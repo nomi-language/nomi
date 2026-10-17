@@ -380,9 +380,9 @@ value through a pattern after its name.
 
 ```nomi-run
 group "user labels" {
-    setup {name: "Ada", role: "admin"}
+    setup #{name: "Ada", role: "admin"}
 
-    test "setup value is explicit", {name, role} {
+    test "setup value is explicit", #{name, role} {
         assert name == "Ada"
         assert role == "admin"
     }
@@ -396,7 +396,7 @@ group "user labels" {
 A test sees only the value `setup` returns. Names bound inside the `setup`
 block don't reach the tests.
 
-The value can be anything. A test can bind a record with `{name, role}`, a
+The value can be anything. A test can bind a record with `#{name, role}`, a
 tuple with `#(left, right)`, or the whole value with a name, as in
 `test "loads rows", db { ... }`. The pattern has to match every value setup
 can produce, so a pattern such as `Some(n)` is an error. Bind a name instead,
@@ -431,7 +431,7 @@ fn main() {
 }
 
 group "app-backed behavior" {
-    boot boot(Startup{env: %{"APP_ENV" => "test"}})
+    boot boot(Startup{env: Map{"APP_ENV" => "test"}})
 
     test "reads the booted field" {
         assert Config.env == "test"

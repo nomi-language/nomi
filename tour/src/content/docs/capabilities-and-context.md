@@ -90,7 +90,7 @@ Each line sees the values set by the lines above it.
 
 `with` replaces whole fields of the app struct. To change one part of a
 field, build an updated copy of it:
-`with App.database = {..App.database, host: "localhost"}`.
+`with App.database = #{..App.database, host: "localhost"}`.
 
 ```nomi-run
 import {

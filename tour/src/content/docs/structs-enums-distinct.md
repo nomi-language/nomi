@@ -55,9 +55,10 @@ You build a struct with `TypeName{field: value, ...}` and read a field with
 `.field`. A field can have a default value, like `age: Int = 0`. Then you can
 leave that field out when you build the struct.
 
-You can often leave out the type name too. When the code around a brace
-literal already says which struct it needs, the literal builds that struct.
-That happens with a type annotation, a parameter, a field or a return type:
+You can often leave out the type name too. Write `#` in its place: when the
+code around a `#{...}` literal already says which struct it needs, the literal
+builds that struct. That happens with a type annotation, a parameter, a field or
+a return type:
 
 ```nomi-run
 struct Address {
@@ -72,7 +73,7 @@ struct Person {
 
 fn main() {
     // The annotation names Person, and Person's field names Address.
-    ada: Person = {name: "Ada", address: {street: "1 Main", city: "Bath"}}
+    ada: Person = #{name: "Ada", address: #{street: "1 Main", city: "Bath"}}
     dbg ada
 }
 
@@ -81,31 +82,37 @@ fn main() {
 dbg line 14: ada = Person{name: "Ada", address: Address{street: "1 Main", city: "Bath"}}
 -->
 
-When nothing says which struct is needed, a brace literal is an anonymous
-struct.
+When nothing says which struct is needed, a `#{...}` literal is an anonymous
+struct. A plain `{` always opens a block.
 
 ## Anonymous structs
 
 ```nomi-run
 fn main() {
-    point = {x: 10, y: 20}
+    point = #{x: 10, y: 20}
     dbg point
     dbg point.x + point.y
 }
 
 ```
 <!-- expect
-dbg line 3: point = {x: 10, y: 20}
+dbg line 3: point = #{x: 10, y: 20}
 dbg line 4: point.x + point.y = 30
 -->
 
 An anonymous struct is a quick record with no declared type. Its type is just
-its fields, here `{x: Int, y: Int}`. You read its fields the same way.
+its fields, written the way the value is: here `#{x: Int, y: Int}`. You read
+its fields the same way. Punning works here too: with a binding `name` in scope,
+`#{name}` is `#{name: name}`.
+
+The `#` marks a literal with no type name of its own, for a struct as for a
+tuple's `#(...)` below. Collections name their type instead: `Vector[1, 2]`,
+`Set[1, 2]`, `Map{"a" => 1}` ([Collections](/collections/)).
 
 ## Updating a struct
 
 A value never changes. To change a field, you build a new value from the old
-one. `{..base, field: value}` copies `base` and replaces the fields you write
+one. `#{..base, field: value}` copies `base` and replaces the fields you write
 after it:
 
 ```nomi-run
@@ -116,22 +123,22 @@ struct User {
 
 fn main() {
     alice = User{name: "Alice", age: 30}
-    older = {..alice, age: 31}
+    older = #{..alice, age: 31}
     dbg older
 
-    point = {x: 10, y: 20}
-    dbg {..point, x: 9}
+    point = #{x: 10, y: 20}
+    dbg #{..point, x: 9}
 
     // Punning works after a spread: `age` means `age: age`.
     age = 32
-    dbg {..alice, age}
+    dbg #{..alice, age}
 }
 
 ```
 <!-- expect
 dbg line 9: older = User{name: "Alice", age: 31}
-dbg line 12: {..point, x: 9} = {x: 9, y: 20}
-dbg line 16: {..alice, age} = User{name: "Alice", age: 32}
+dbg line 12: #{..point, x: 9} = #{x: 9, y: 20}
+dbg line 16: #{..alice, age} = User{name: "Alice", age: 32}
 -->
 
 The result has the same type as `base`. Update a `User` and you get a `User`;
@@ -152,15 +159,15 @@ struct Person {
 }
 
 fn main() {
-    ada = Person{name: "Ada", address: {street: "1 Main", city: "Bath"}}
-    dbg {..ada, address: {..ada.address, city: "NYC"}}
-    dbg {..ada, address: {.., city: "NYC"}}
+    ada = Person{name: "Ada", address: #{street: "1 Main", city: "Bath"}}
+    dbg #{..ada, address: #{..ada.address, city: "NYC"}}
+    dbg #{..ada, address: #{.., city: "NYC"}}
 }
 
 ```
 <!-- expect
-dbg line 13: {..ada, address: {..ada.address, city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
-dbg line 14: {..ada, address: {.., city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
+dbg line 13: #{..ada, address: #{..ada.address, city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
+dbg line 14: #{..ada, address: #{.., city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
 -->
 
 The first line spreads `ada.address` by name. The second writes a `..` with
@@ -169,13 +176,13 @@ the city and keep the street.
 
 [`Struct.update`](/reference/structs/) does the same as a function call. It
 takes the changes as an argument:
-`Struct.update(ada, {address: {.., city: "NYC"}})`. Use it when the changes
+`Struct.update(ada, #{address: #{.., city: "NYC"}})`. Use it when the changes
 are computed, or as a step in a pipe.
 
 Anything else you put in a field replaces the whole value. That includes a
-brace literal without `..`. So `{..ada, address: {city: "NYC"}}` is an error,
+`#{...}` literal without `..`. So `#{..ada, address: #{city: "NYC"}}` is an error,
 because it builds a new `Address` with no street. The compiler says
-`missing field 'street' of Address` and suggests `{.., city: "NYC"}`.
+`missing field 'street' of Address` and suggests `#{.., city: "NYC"}`.
 
 A field whose type is an interface can only be replaced whole. An interface
 declares no fields, so there are none to update.
@@ -462,7 +469,7 @@ enum Event {
 
 fn main() {
     // Each event constructed standalone — no `Event.Click{...}` wrapping.
-    // Structs use `{...}`; the bare type is just its name.
+    // Structs use `Name{...}`; the bare type is just its name.
     events: List<Event> = [Click{x: 10, y: 20}, KeyDown{key: "Enter"}, FocusLost]
     dbg events
 }
@@ -513,7 +520,7 @@ fn main() {
 }
 ```
 <!-- expect
-dbg line 21: result = %{"evens" => [4, 2], "odds" => [1]}
+dbg line 21: result = Map{"evens" => [4, 2], "odds" => [1]}
 -->
 
 A `typealias` is another name for an existing type. `Index` and

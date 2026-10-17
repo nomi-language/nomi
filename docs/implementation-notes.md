@@ -8,18 +8,18 @@ describes the pipeline as a whole.
 ## Formatter: brace-bounded field constructs
 
 The formatter renders anonymous struct types by width: short shapes stay flat
-(`{name: String, age: Int}`), and long shapes break onto multiple lines with
+(`#{name: String, age: Int}`), and long shapes break onto multiple lines with
 each field indented and trailing-commaed. The break decision happens at the
 anonymous struct itself, so a long parameter annotation breaks its own
 anonymous struct rather than just spilling the parameter list. The same rule
 applies to struct-shaped enum variant payloads (`HttpError {status: Int, ...}`)
 and to struct literals (named `Point{x: 3, y: 4}` and anonymous
-`{x: 3, y: 4}`), since the surface syntax is identical. An anonymous struct
+`#{x: 3, y: 4}`), since the surface syntax is identical. An anonymous struct
 nested inside another type expression also breaks at its own column:
-`#(String, {long anon})`, `List<{long anon}>` and
-`Map<String, List<{long anon}>>` all keep the outer container inline and flow
+`#(String, #{long anon})`, `List<#{long anon}>` and
+`Map<String, List<#{long anon}>>` all keep the outer container inline and flow
 the inner anonymous struct multi-line. The one exception is an anonymous struct
-inside a function type's parameter list (`({long anon}) -> R`): the function
+inside a function type's parameter list (`(#{long anon}) -> R`): the function
 type wraps its parameter list in a Group so the whole signature including
 `-> R` is fit-checked as one unit, so a too-long signature breaks at the
 parameter list rather than inside the anonymous struct, which then sits flat at
@@ -101,7 +101,7 @@ A block as a call's last argument hugs its `)` (`})`).
 
 ## Formatter: filled literal lists
 
-A list, vector (`#[...]`) or set (`#{...}`) literal too wide for its line
+A list, vector (`Vector[...]`) or set (`Set[...]`) literal too wide for its line
 breaks after its opening bracket. When every element is a number literal
 (an Int, Float or Decimal literal, alone, after a unary `-` or in
 parentheses the formatter drops), the formatter then fills: it packs as
@@ -129,7 +129,7 @@ fits, since three levels of brackets on one line are hard to match up
 (`maxCompoundDepth` and `compoundDepth` in `internal/format/emit.go`). Each
 of those literals and patterns adds a level. A call (`Ok(...)`), an enum
 pattern's payload, a tuple, an `as` or `or` pattern and parentheses add
-none but pass their contents' depth through, so `[#("a", #[#[0, 1]])]` is
+none but pass their contents' depth through, so `[#("a", Vector[Vector[0, 1]])]` is
 three deep. Only the literal or pattern that reaches the depth breaks for
 it: its elements are laid out on their own merits, by width and by their
 own depth, so `[R{p: P{x: 0, y: 0}, n: 1}]` breaks the list and keeps

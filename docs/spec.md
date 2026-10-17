@@ -448,7 +448,7 @@ fn add_pair(#(a, b): #(Int, Int)) -> Int {
     a + b
 } // tuple needs an annotation
 
-fn rename({name: n, age: a}: Person) -> String {
+fn rename(#{name: n, age: a}: Person) -> String {
     n
 } // anon struct, renaming fields
 
@@ -458,13 +458,13 @@ sub = fn Duration(x), Duration(y) -> Duration(x - y) // lambdas too
 **The self-typing annotation rule.** A parameter's type comes from *either* its `: Type` annotation *or* a pattern whose head names a concrete type. So:
 
 - **Self-typing → annotation optional.** A pattern whose head names a type carries that type itself: distinct `Duration(x)`, typed struct `Point{x, y}`, qualified single-variant enum `E.V(x)`. Writing the redundant annotation (`Duration(x): Duration`) stays legal but `fmt` strips it. A head with nothing after it keeps its annotation: `fn f(Label)` is a parameter with a type and no name, an error (`parameter 'Label' needs a name`), so `fmt` leaves `Label: Label` alone.
-- **Type-less → annotation required.** A pattern with no type head has nothing to infer from, so it needs `: Type`: tuple `#(a, b): #(Int, Int)`, anonymous struct `{x, y}: Point`, dot-enum `.V(x): E`, and the plain `x: Int`. A generic newtype without type arguments (`Box(x)`) also still needs an annotation — it can't pin its type parameters from the head alone.
+- **Type-less → annotation required.** A pattern with no type head has nothing to infer from, so it needs `: Type`: tuple `#(a, b): #(Int, Int)`, anonymous struct `#{x, y}: Point`, dot-enum `.V(x): E`, and the plain `x: Int`. A generic newtype without type arguments (`Box(x)`) also still needs an annotation — it can't pin its type parameters from the head alone.
 
 **Only irrefutable patterns are allowed.** A pattern is irrefutable when *every* value of the parameter's type necessarily matches it. Refutable patterns are **rejected by design** with a diagnostic pointing the author at a body `case`:
 
 - literals (`42`, `"x"`, `true`)
 - multi-variant enum variants (`.Some(x)`, `Color.Red`) — a value of the enum may be a *different* variant
-- map patterns (`%{"k" => v}`) — the key may be absent at runtime
+- map patterns (`Map{"k" => v}`) — the key may be absent at runtime
 - list patterns (`[a, b]`, `[h, ..t]`) — the length may not match
 - any pattern nesting a refutable sub-pattern
 
@@ -540,7 +540,7 @@ This rule also governs partial application: a named placeholder targets its name
 
 A name needs a declaration to name. A declared `fn`, a lambda bound to a name and a partial application bound to a name have parameter names. A value whose type is only a function type does not: a parameter or struct field typed `(String, Int) -> String`, a binding that copies another function value (`g = connect`), a call's result, or a value taken out of a `Maybe` or a list. A named argument through such a value, full or `_`, is the error `no parameter named 'port'`, whose help says a function type's parameters have no names and to pass the arguments by position. Such a value has no defaults either, even when it came from a function with some, except a copy of a lambda or partial application bound to a name, which keeps them: a call through it passes every argument, and leaving one out is the error `expected 2 arguments, got 1`, whose help says a function type's parameters have no defaults.
 
-A positional construction has no names either: a variant's payload (`Some(1)`, `Shape.Square(2.0)`, `.Square(2.0)`, `Some(_)`), a distinct type's wrapped value (`UserId(5)`) and a struct's record call form (`Point({x: 1})`). `Some(value: 1)` is the error `no parameter named 'value'` at the name, and its help says the payload is positional. An interface-qualified call takes the interface function's own parameter names: `Display.to_string(value: 1)`, `T.to_string(value: x)` and `Struct.update(updates: {x: 2}, original: p)`.
+A positional construction has no names either: a variant's payload (`Some(1)`, `Shape.Square(2.0)`, `.Square(2.0)`, `Some(_)`), a distinct type's wrapped value (`UserId(5)`) and a struct's record call form (`Point(#{x: 1})`). `Some(value: 1)` is the error `no parameter named 'value'` at the name, and its help says the payload is positional. An interface-qualified call takes the interface function's own parameter names: `Display.to_string(value: 1)`, `T.to_string(value: x)` and `Struct.update(updates: #{x: 2}, original: p)`.
 
 ### Anonymous Functions (Lambdas)
 
@@ -594,7 +594,7 @@ Iter.loop(fn attempts = 0 -> {
 
 There is no implicit `it` parameter — every lambda names its parameters explicitly.
 
-A parameter's type comes from its annotation, from its default, or from the function type the lambda's position expects: a call's parameter, an annotated binding, a return. A generic call's parameter counts when the call's own expected type fixes it: in `f: (Int) -> Int = ident(fn x -> x + 1)`, `ident`'s `T` is `(Int) -> Int`, so `x` is an `Int`. A generic constructor's field or payload counts the same way: in `f: Box<(Int) -> Int> = Box{v: fn x -> x + 1}` (or `Box({v: ...})`) and `g: Maybe<(Int) -> Int> = Some(fn x -> x * 3)`, `x` is an `Int`. A lambda in a position that expects no type, such as an unannotated binding (`f = fn x -> 1`) or a tuple or list element (`#(fn x -> 1, 2)`), must annotate each parameter that has no default; otherwise it is `cannot infer type for parameter x`. A later use never types a parameter.
+A parameter's type comes from its annotation, from its default, or from the function type the lambda's position expects: a call's parameter, an annotated binding, a return. A generic call's parameter counts when the call's own expected type fixes it: in `f: (Int) -> Int = ident(fn x -> x + 1)`, `ident`'s `T` is `(Int) -> Int`, so `x` is an `Int`. A generic constructor's field or payload counts the same way: in `f: Box<(Int) -> Int> = Box{v: fn x -> x + 1}` (or `Box(#{v: ...})`) and `g: Maybe<(Int) -> Int> = Some(fn x -> x * 3)`, `x` is an `Int`. A lambda in a position that expects no type, such as an unannotated binding (`f = fn x -> 1`) or a tuple or list element (`#(fn x -> 1, 2)`), must annotate each parameter that has no default; otherwise it is `cannot infer type for parameter x`. A later use never types a parameter.
 
 ### Lambda Default Parameters
 
@@ -811,7 +811,7 @@ export fn new_game(word: String) -> Game {
 }
 
 export fn guess(game: Game, letter: String) -> Game {
-    {..game, guesses: [letter, ..game.guesses]}
+    #{..game, guesses: [letter, ..game.guesses]}
 }
 ```
 
@@ -1038,7 +1038,7 @@ above it offers `loadRuntime(reactor)`, which compiles the module once;
 to a program whose `exports` are the load's signatures and whose
 `call(name, ...args)` JSON-encodes the arguments, calls `nomi_call`, and
 resolves with `ok` or rejects with an `Error` carrying `error`; and
-`runtime.run(nomic, {stdin, args, env})`, which loads into a fresh instance,
+`runtime.run(nomic, #{stdin, args, env})`, which loads into a fresh instance,
 calls `nomi_main`, and resolves with its exit status and output. Without
 `nomic`, `load()` and `run()` call `nomi_load` with length 0, so they use
 the program built into the module, and reject with that error result on a
@@ -1313,7 +1313,7 @@ Struct *declarations* take a single space before `{` (matching every other brace
 
 Each name in a declaration is declared once: a struct field, a struct-shaped variant's field, an enum variant, an interface function, or a function's or lambda's parameter declared twice is a compile error at the second (``field 'x' is declared twice in struct `Point`; the first is at line 2``), as a repeated field in an anonymous record type is. Two fields on one line of a struct body, or two functions on one line of an interface body, are a parse error; a semicolon may separate them.
 
-The newline-separated field layout applies only to **declaration bodies**. Anonymous struct *type expressions* (`{name: String, age: Int}` in type position), struct construction literals (`Foo{a: 3}`), struct-shaped enum variant payloads (`Card {rank: Int}`), and pattern syntax all keep their comma-separated shape unchanged.
+The newline-separated field layout applies only to **declaration bodies**. Anonymous struct *type expressions* (`#{name: String, age: Int}` in type position), struct construction literals (`Foo{a: 3}`), struct-shaped enum variant payloads (`Card {rank: Int}`), and pattern syntax all keep their comma-separated shape unchanged.
 
 ### Shape and Implementations
 
@@ -1403,14 +1403,14 @@ Struct construction uses braces with named fields. Field punning is a shorthand:
 ```nomi
 user = User{name: "Alice", age: 30}
 
-// destructuring — type name not needed, just use braces
-{name, age} = user
+// destructuring — type name not needed: `#{...}` takes the value's struct
+#{name, age} = user
 
-{name: n, age: a} = user
+#{name: n, age: a} = user
 
 // field punning — `name` and `age` are bound already, so the field names
 // on their own are enough
-punned = User{name, age} // same as {name: name, age: age}
+punned = User{name, age} // same as User{name: name, age: age}
 
 bumped = User{name, age: age + 1} // mix punning and explicit
 ```
@@ -1424,7 +1424,7 @@ A struct can also be constructed in **call-form** by passing a single anonymous 
 ```nomi
 f1 = User{name: "Alice", age: 30} // literal-attach
 
-f2 = User({name: "Alice", age: 30}) // call-form
+f2 = User(#{name: "Alice", age: 30}) // call-form
 ```
 
 The two forms are equivalent — pick whichever reads better. The call-form passes an anonymous struct value to the constructor, which coerces it to the nominal struct. Field names and types must match exactly; defaulted fields can be omitted just like in literal-attach:
@@ -1435,7 +1435,7 @@ struct Defaulted {
     b: String = "default"
 }
 
-d = Defaulted({a: 7}) // b takes its default
+d = Defaulted(#{a: 7}) // b takes its default
 ```
 
 Generic structs work the same way — type parameters are inferred from the anonymous struct's shape:
@@ -1445,12 +1445,12 @@ struct Box<T> {
     v: T
 }
 
-b = Box({v: 1}) // T = Int, inferred
+b = Box(#{v: 1}) // T = Int, inferred
 ```
 
 #### Target-typed construction
 
-A brace literal with no type name and no spread builds the nominal struct its position expects, so the type name can be left out where the context already says it:
+`#{...}`, a struct literal with no type name and no spread, builds the nominal struct its position expects, so the type name can be left out where the context already says it. The `#` marks a literal with no type name, as it does for a tuple's `#(...)`:
 
 ```nomi
 struct Address {
@@ -1465,13 +1465,13 @@ struct Person {
 }
 
 fn home() -> Address {
-    {street: "1 Main", city: "Bath"} // the return type says Address
+    #{street: "1 Main", city: "Bath"} // the return type says Address
 }
 
 fn main() {
-    a: Address = {street: "2 Main", city: "Bath"} // the annotation says Address
-    ada = Person{name: "Ada", address: {street: "3 Main", city: "York"}} // the field says Address
-    people: List<Person> = [{name: "Bo", address: a}] // the element type says Person
+    a: Address = #{street: "2 Main", city: "Bath"} // the annotation says Address
+    ada = Person{name: "Ada", address: #{street: "3 Main", city: "York"}} // the field says Address
+    people: List<Person> = [#{name: "Bo", address: a}] // the element type says Person
     dbg a == Address{street: "2 Main", city: "Bath"}
     dbg home().zip
     dbg ada.address.city
@@ -1480,11 +1480,13 @@ fn main() {
 }
 ```
 
-The positions that supply the struct are the ones that supply an enum to `.Variant` (see *Variant resolution*): an annotated binding or `once`, a struct field in construction, a function or constructor argument, a return value or block tail, an element of a typed `List`, `Set`, `Vector` or `Map` literal, a `case` or `if` arm whose result has an expected type, an operand of `==`, `!=`, `<`, `>`, `<=` or `>=` (`p == {x: 1, y: 2}` builds `p`'s struct), and a generic position once its type argument is known (`b: Box<Int> = {item: 3}` builds `Box<Int>`; `Some({street: "1 Main", city: "Bath"})` under `Maybe<Address>` builds an `Address`).
+The positions that supply the struct are the ones that supply an enum to `.Variant` (see *Variant resolution*): an annotated binding or `once`, a struct field in construction, a function or constructor argument, a return value or block tail, an element of a typed `List`, `Set`, `Vector` or `Map` literal, a `case` or `if` arm whose result has an expected type, an operand of `==`, `!=`, `<`, `>`, `<=` or `>=` (`p == #{x: 1, y: 2}` builds `p`'s struct), and a generic position once its type argument is known (`b: Box<Int> = #{item: 3}` builds `Box<Int>`; `Some(#{street: "1 Main", city: "Bath"})` under `Maybe<Address>` builds an `Address`).
 
 The literal follows the ordinary construction rules and builds exactly the value `Address{...}` builds: every field without a default is given, defaults fill in the rest, an unknown field is rejected, and an opaque struct is constructed this way only in its defining file. Errors name the struct: `missing field 'street' of Address`, `field 'city' of Address: expected String, got Int`, `Address has no field 'zip'`.
 
-Where no struct type is expected, `{...}` is an anonymous struct, as below. It also stays anonymous where the expected type is an anonymous struct type, an interface, a type parameter or an enum: none of them names one struct to build, so the checker does not guess, and a mismatch there reports the anonymous struct's type (`expected Display, got {street: String, city: String}`). Under a struct-update spread a brace without `..` is still a new struct; a literal with a bare `..` (`{.., city: "NYC"}`) updates the field's current value instead (see *Struct Updates*).
+Where no struct type is expected, `#{...}` is an anonymous struct, as below. It also stays anonymous where the expected type is an anonymous struct type, an interface, a type parameter or an enum: none of them names one struct to build, so the checker does not guess, and a mismatch there reports the anonymous struct's type (`expected Display, got #{street: String, city: String}`). An empty `#{}` builds a struct its position expects, from the struct's field defaults; where none is expected it is the error `an anonymous struct has at least one field`. Under a struct-update spread a literal without `..` is still a new struct; a literal with a bare `..` (`#{.., city: "NYC"}`) updates the field's current value instead (see *Struct Updates*).
+
+A plain `{` always opens a block, so `{x: 1}` is a block whose first statement is `x: 1`, a parse error, and `{name}` is a block whose value is `name`.
 
 ### Tuples
 
@@ -1523,57 +1525,57 @@ Tuples are structurally typed — the type is `#(Int, String)`, `#(Float, Float)
 
 ### Anonymous Structs
 
-Anonymous structs use braces without a type name. Always have named fields:
+An anonymous struct is written `#{...}`, braces with `#` in place of a type name, and always has named fields. A lone field may be punned: `#{name}` is `#{name: name}`.
 
 ```nomi
-g = {morning: "Good Morning", night: "Good Evening"}
+g = #{morning: "Good Morning", night: "Good Evening"}
 
 g.morning // "Good Morning"
 
 g.night // "Good Evening"
 
 // Destructuring (field punning)
-{morning, night} = g
+#{morning, night} = g
 
 // Destructuring with rename
-{morning: m, night: n} = g
+#{morning: m, night: n} = g
 ```
 
-Anonymous structs are structurally typed — the type is its shape (`{morning: String, night: String}`), not a name. Two anon struct types are equal when their field sets (name → type) match, regardless of declared order: `{a: Int, b: String}` and `{b: String, a: Int}` are the same type. A function expecting `{morning: String, night: String}` accepts any anonymous struct with those fields and types. There is no nominal distinction.
+Anonymous structs are structurally typed — the type is its shape, written as the value is (`#{morning: String, night: String}`), not a name. Two anon struct types are equal when their field sets (name → type) match, regardless of declared order: `#{a: Int, b: String}` and `#{b: String, a: Int}` are the same type. A function expecting `#{morning: String, night: String}` accepts any anonymous struct with those fields and types. There is no nominal distinction.
 
-Anon struct types are writable in any nested type position: function parameters, distinct-type tuple elements, generic type arguments, struct fields, and `typealias` right-hand sides. Top-level `type Foo {...}` (anon struct as the bare RHS of a `type` declaration) is reserved for the `struct` keyword:
+Anon struct types are writable in any nested type position: function parameters, distinct-type tuple elements, generic type arguments, struct fields, and `typealias` right-hand sides. A distinct type directly over an anonymous struct, `type Foo #{...}`, is the error `a type over an anonymous struct is a struct`: the `struct` keyword declares record types.
 
 ```nomi
-fn greet(p: {name: String, age: Int}) -> String {
+fn greet(p: #{name: String, age: Int}) -> String {
     p.name
 }
 
-type Tagged #(String, {tag: String, payload: Int})
+type Tagged #(String, #{tag: String, payload: Int})
 
 struct Box {
-    value: {x: Int, y: Int}
+    value: #{x: Int, y: Int}
     // struct keyword for top-level
 }
 
-typealias Point {x: Int, y: Int} // a name for the shape
+typealias Point #{x: Int, y: Int} // a name for the shape
 ```
 
-A function parameter typed `{name: String, age: Int}` accepts any anonymous struct value with those fields and types — field order at the call site doesn't matter. Error messages and hover render the type in the order it was declared at its source site, so two equivalent shapes can render differently; that's intentional. Nominal struct values (declared with the `struct` keyword) do *not* coerce — they're nominal.
+A function parameter typed `#{name: String, age: Int}` accepts any anonymous struct value with those fields and types — field order at the call site doesn't matter. Error messages and hover render the type in the order it was declared at its source site, so two equivalent shapes can render differently; that's intentional. Nominal struct values (declared with the `struct` keyword) do *not* coerce — they're nominal.
 
-`nomi fmt` keeps a short anonymous struct type or struct literal on one line and breaks a long one with a field per line. It keeps an anonymous struct type you wrote across lines that way, and a struct literal broken after its `{`; the layout rules are in [`implementation-notes.md`](implementation-notes.md#formatter-brace-bounded-field-constructs).
+`nomi fmt` keeps a short anonymous struct type or struct literal on one line and breaks a long one with a field per line. It keeps an anonymous struct type you wrote across lines that way, and a struct literal broken after its `#{` or `{`; the layout rules are in [`implementation-notes.md`](implementation-notes.md#formatter-brace-bounded-field-constructs).
 
-**No width subtyping.** A function parameter typed `{x: Int, y: Int}` accepts only values with *exactly* that shape — not anon structs with additional fields, and not nominal structs that happen to have matching fields. Width is part of the type's identity. This is a deliberate choice against TypeScript-style structural over-acceptance: field-name coincidence is not a semantic contract (an `id: String` on `User`, `Order`, and `Invoice` shares a type but rarely a meaning), and silent acceptance erodes trust as the codebase grows. Code that genuinely needs to operate across multiple struct shapes has three explicit alternatives — declare an interface for the shared *behavior* (not the shared shape); construct an anon struct at the callsite (`distance({x: p.x, y: p.y}, {x: q.x, y: q.y})`); or define a nominal domain type and write a conversion function (`to_coord(p: Point) -> Coord2D`) so mismatches surface where they can be seen.
+**No width subtyping.** A function parameter typed `#{x: Int, y: Int}` accepts only values with *exactly* that shape — not anon structs with additional fields, and not nominal structs that happen to have matching fields. Width is part of the type's identity. This is a deliberate choice against TypeScript-style structural over-acceptance: field-name coincidence is not a semantic contract (an `id: String` on `User`, `Order`, and `Invoice` shares a type but rarely a meaning), and silent acceptance erodes trust as the codebase grows. Code that genuinely needs to operate across multiple struct shapes has three explicit alternatives — declare an interface for the shared *behavior* (not the shared shape); construct an anon struct at the callsite (`distance(#{x: p.x, y: p.y}, #{x: q.x, y: q.y})`); or define a nominal domain type and write a conversion function (`to_coord(p: Point) -> Coord2D`) so mismatches surface where they can be seen.
 
 ### Struct Updates
 
 `Struct.update` returns a new struct with selected fields replaced. It is the sole function of `Struct`, the universal interface every struct — named or anonymous — satisfies, so it is reached type-qualified (`Struct` is in the prelude, so no import is needed). Its signature is `update(original: self, updates: Partial<self>) -> self`; for a call such as `Struct.update(point, ...)`, `self` denotes `Point`, so the return type is `Point`, not an abstract `Struct`. `updates` is a `Partial<self>`, a built-in type (like `List<T>` / `Map<K, V>`) describing a *partial* of the struct: an anonymous struct whose fields are a subset of the target's. Each field it writes is a whole value of that field, or, in a literal patch, a literal with a bare `..` that updates the field's current value (*Nested updates* below).
 
 ```nomi
-updated = Struct.update(user, {name: "Bob", age: 42})
+updated = Struct.update(user, #{name: "Bob", age: 42})
 
 // works naturally with pipes (inside users.nomi)
 user
-|> Struct.update({name: "Bob"})
+|> Struct.update(#{name: "Bob"})
 |> users.validate()
 |> try users.save()
 ```
@@ -1582,16 +1584,16 @@ user
 
 ```nomi
 // `..` is user.address: only city changes, street and zip are kept
-Struct.update(user, {address: {.., city: "NYC"}})
+Struct.update(user, #{address: #{.., city: "NYC"}})
 
 // means:
-Struct.update(user, {address: {..user.address, city: "NYC"}})
+Struct.update(user, #{address: #{..user.address, city: "NYC"}})
 
 // nests to any depth
-Struct.update(company, {
-    ceo: {
+Struct.update(company, #{
+    ceo: #{
         ..,
-        address: {
+        address: #{
             ..,
             city: "NYC",
         },
@@ -1599,50 +1601,50 @@ Struct.update(company, {
 })
 
 // no `..`: a whole new Address replaces the field
-Struct.update(user, {address: {street: "123 Main", city: "NYC", zip: "10001"}})
+Struct.update(user, #{address: #{street: "123 Main", city: "NYC", zip: "10001"}})
 ```
 
-`{address: {city: "NYC"}}` is therefore a whole `Address` with no `street`, and is the error `missing field 'street' of Address`, whose help suggests `{.., city: "NYC"}`. The same holds for an anonymous-typed field: there is no width subtyping, so a brace that leaves out a field is not the field's type.
+`#{address: #{city: "NYC"}}` is therefore a whole `Address` with no `street`, and is the error `missing field 'street' of Address`, whose help suggests `#{.., city: "NYC"}`. The same holds for an anonymous-typed field: there is no width subtyping, so a brace that leaves out a field is not the field's type.
 
 The `..` works at any field or key of an update, for every value that has a spread form:
 
 | At a field or key holding | Write | Means |
 |---|---|---|
-| a struct | `{.., f: v}` | the struct with `f` replaced, as `{..old, f: v}` |
-| a map | `%{.., k => v}` | `Map.merge(old, %{k => v})` |
+| a struct | `#{.., f: v}` | the struct with `f` replaced, as `#{..old, f: v}` |
+| a map | `Map{.., k => v}` | `Map.merge(old, Map{k => v})` |
 | a list | `[x, ..]` | `[x, ..old]`; the `..` is last, as in any list spread |
-| a set | `#{.., x}` | `Set.union(old, #{x})`; the `..` is first, as in a set spread |
-| a vector | `#[.., x]` or `#[x, ..]` | `Vector.concat(old, #[x])` or `Vector.concat(#[x], old)` |
+| a set | `Set[.., x]` | `Set.union(old, Set[x])`; the `..` is first, as in a set spread |
+| a vector | `Vector[.., x]` or `Vector[x, ..]` | `Vector.concat(old, Vector[x])` or `Vector.concat(Vector[x], old)` |
 
-**Where a bare `..` is legal.** Only as the spread of a literal written as the value at a field or key of a literal that is itself an update: one with a named spread (`{..base, ...}`), one that is a bare-`..` literal, or the literal patch of a `Struct.update` call (whose fields are always update positions, since an update is partial). Anywhere else there is no current value, and the `..` is the error `a bare \`..\` has no value to update here`: at the top of a plain literal (`x = {.., a: 1}`), in a list element (`[{.., a: 1}]`, which has no key), in an operand of `+` or `Map.merge` (which stay shallow), in a call argument, and in a patch passed to any function other than `Struct.update`. The top-level spread always names its base. A literal whose `..` is followed by nothing (`{..}`, `[..]`) is `an update with nothing after \`..\` changes nothing; leave this field or key out`.
+**Where a bare `..` is legal.** Only as the spread of a literal written as the value at a field or key of a literal that is itself an update: one with a named spread (`#{..base, ...}`, `Map{..base, ...}`), one that is a bare-`..` literal, or the literal patch of a `Struct.update` call (whose fields are always update positions, since an update is partial). Anywhere else there is no current value, and the `..` is the error `a bare \`..\` has no value to update here`: at the top of a plain literal (`x = #{.., a: 1}`), in a list element (`[#{.., a: 1}]`, which has no key), in an operand of `+` or `Map.merge` (which stay shallow), in a call argument, and in a patch passed to any function other than `Struct.update`. The top-level spread always names its base. A literal whose `..` is followed by nothing (`#{..}`, `[..]`) is `an update with nothing after \`..\` changes nothing; leave this field or key out`.
 
-**A `..` must stand for a value of its literal's kind.** `{.., f: v}` at a list field is `struct spread \`..\` requires a struct, got List<String>`, and likewise for the other forms. A `Maybe`-typed field has no `..` form: the position may hold no value, so `{.., city: "NYC"}` at a `Maybe<Address>` is `struct spread \`..\` requires a struct, got Maybe<Address>`, and the field takes a whole value (`Some(...)`, `None`). `Some({.., ...})` is a call argument, so it has no value to update either. An interface-typed field takes values only, as below.
+**A `..` must stand for a value of its literal's kind.** `#{.., f: v}` at a list field is `struct spread \`..\` requires a struct, got List<String>`, and likewise for the other forms. A `Maybe`-typed field has no `..` form: the position may hold no value, so `#{.., city: "NYC"}` at a `Maybe<Address>` is `struct spread \`..\` requires a struct, got Maybe<Address>`, and the field takes a whole value (`Some(...)`, `None`). `Some(#{.., ...})` is a call argument, so it has no value to update either. An interface-typed field takes values only, as below.
 
 **A missing map key is created.** In a map update, the base may lack an entry's key, so a `..` at a key may have no old value. It then stands for nothing, and the literal builds the value: an empty map, list, set or vector with the entries or elements written, or a struct from the fields written and the struct's field defaults (*Default Values*). Positions inside a missing value are missing too, so a whole missing chain is built:
 
 ```nomi
-// no "address" key: the result has "address" => %{"city" => "Atlanta"}
-%{..team, "address" => %{.., "city" => "Atlanta"}}
+// no "address" key: the result has "address" => Map{"city" => "Atlanta"}
+Map{..team, "address" => Map{.., "city" => "Atlanta"}}
 
 // Geo{lat: Int = 0, city: String = "?"}: a missing "rome" builds Geo{lat: 0, city: "Rome"}
-%{..geos, "oslo" => {.., lat: 59}, "rome" => {.., city: "Rome"}}
+Map{..geos, "oslo" => #{.., lat: 59}, "rome" => #{.., city: "Rome"}}
 ```
 
 The compiler knows which fields a struct literal leaves out, so a struct whose omitted field has no default is a compile error, never a runtime trap: `a missing key leaves \`..\` no Address to update, and field 'street' has no default`. A struct field always has a value, so this applies only under a map key.
 
 **Conformance is structural.** Every struct value satisfies `Struct`; no non-struct type does, with no conformance entry written anywhere. Requiring `Struct` of a non-struct — calling `Struct.update(5, …)`, or passing a non-struct to a `where T: Struct` bound — is a compile-time error (`Int does not implement Struct`), never a runtime trap. The compiler also verifies the patch's field names and types against the target via `Partial<self>`: an unknown field name (`User has no field 'bogus'`) or a type-mismatched override (`field 'age' of User: expected Int, got String`) is a compile error; only the top-level patch target must be a struct, while its *fields* may be any type. A patch held in a binding is checked by its type, and its fields must be whole values. Because `Struct` is a genuine interface, it is also usable as a **bound** (`fn widen<T>(x: T) -> T where T: Struct`) and an **existential** (`fn dump(s: Struct)`, `List<Struct>` holding heterogeneous structs). It is **not hand-implementable**, though: conformance is decided by shape, not a registered impl, and `update` is a host-backed final default — so an `impl Struct for T { ... }` block couldn't change what satisfies `Struct` and is rejected (`Struct` is a built-in structural marker and cannot be implemented).
 
-**Opacity restricts the operation, not the conformance.** An *opaque* struct (§15 *Opaque distinct types*) satisfies `Struct` exactly like any other struct — at a `where T: Struct` bound, at a `Struct` existential, and everywhere else conformance is asked — because conformance is a property of the type's shape and nothing else. What opacity closes is the one place `Struct.update` names a private field: **a patch may not name a field of an opaque struct from outside that struct's defining file** (`cannot update field 'value' of opaque type 'Counter' outside its defining module`). This is the same rule as the field-access row of §15 *Opaque distinct types*, applied to the patch, and it composes through nesting — `Struct.update(box, {inner: {.., value: 0}})` is rejected when `Box.inner` is an opaque `Counter`, even though `Box` itself is transparent. Replacing a value wholesale names no field and stays legal, including replacing an opaque field: `Struct.update(box, {inner: counter.new()})` is fine. Deciding this at the operation rather than at the conformance is the same choice the auto-`Debug` default makes for an opaque type (§15 *Opaque distinct types*): `Debug` stays satisfied by every type, and only the *body* goes name-only.
+**Opacity restricts the operation, not the conformance.** An *opaque* struct (§15 *Opaque distinct types*) satisfies `Struct` exactly like any other struct — at a `where T: Struct` bound, at a `Struct` existential, and everywhere else conformance is asked — because conformance is a property of the type's shape and nothing else. What opacity closes is the one place `Struct.update` names a private field: **a patch may not name a field of an opaque struct from outside that struct's defining file** (`cannot update field 'value' of opaque type 'Counter' outside its defining module`). This is the same rule as the field-access row of §15 *Opaque distinct types*, applied to the patch, and it composes through nesting — `Struct.update(box, #{inner: #{.., value: 0}})` is rejected when `Box.inner` is an opaque `Counter`, even though `Box` itself is transparent. Replacing a value wholesale names no field and stays legal, including replacing an opaque field: `Struct.update(box, #{inner: counter.new()})` is fine. Deciding this at the operation rather than at the conformance is the same choice the auto-`Debug` default makes for an opaque type (§15 *Opaque distinct types*): `Debug` stays satisfied by every type, and only the *body* goes name-only.
 
 #### Struct update by spread
 
-`{..base, field: value}` is the same operation written as a literal. One spread, written first, followed by the fields that change.
+`#{..base, field: value}` is the same operation written as a literal. One spread, written first, followed by the fields that change.
 
 ```nomi
-updated = {..point, x: 9}
+updated = #{..point, x: 9}
 ```
 
-**A spread changes at least one field.** `{..point}` is rejected (`a struct spread with no fields is its base value; write \`point\``): values are immutable and have no identity, so a copy could do nothing the value itself does not.
+**A spread changes at least one field.** `#{..point}` is rejected (`a struct spread with no fields is its base value; write \`point\``): values are immutable and have no identity, so a copy could do nothing the value itself does not.
 
 **The result has the spread head's type.** A nominal struct in gives that nominal struct out, an anonymous struct in gives an anonymous struct out — which is `Struct.update`'s `update(original: self, …) -> self` rule in literal form. That is also why there is no named spelling: `Cfg{..base, f: v}` is rejected (`struct spread \`..\` has no named form`), because the head already carries the type and the name would repeat what the compiler knows.
 
@@ -1655,27 +1657,27 @@ updated = {..point, x: 9}
 **The two forms are the same operation.** A spread and `Struct.update`'s `Partial<self>` admit the same fields and the same `..` literals, so these are one operation written two ways:
 
 ```nomi
-moved = Struct.update(user, {address: {.., city: "NYC"}})
-same = {..user, address: {.., city: "NYC"}}
+moved = Struct.update(user, #{address: #{.., city: "NYC"}})
+same = #{..user, address: #{.., city: "NYC"}}
 ```
 
 Both leave `address.street` and `address.zip` in place. The nested-spread spelling is still legal and still equivalent:
 
 ```nomi
-also_same = {..user, address: {..user.address, city: "NYC"}}
+also_same = #{..user, address: #{..user.address, city: "NYC"}}
 ```
 
-**A `..` literal updates; everything else at a field position is a value.** A brace without `..` (`{street: …, city: …, zip: …}`) or a nominal literal *replaces* the field wholesale, a binding or a call is the value it evaluates to, and a nested spread with a named head is already a complete value of the field's type — so its own head is the base, not the enclosing field. The discrimination is syntactic: the `..` says which literal updates.
+**A `..` literal updates; everything else at a field position is a value.** A literal without `..` (`#{street: …, city: …, zip: …}`) or a nominal literal *replaces* the field wholesale, a binding or a call is the value it evaluates to, and a nested spread with a named head is already a complete value of the field's type — so its own head is the base, not the enclosing field. The discrimination is syntactic: the `..` says which literal updates.
 
-**An interface-typed field takes values only.** You cannot update through an interface that does not name its fields, so `{..stage, who: {n: 2}}` is `field 'who' of Stage: expected Speaker, got {n: Int}` and `{..stage, who: {.., n: 2}}` is `struct spread \`..\` requires a struct, got Speaker`, while `{..stage, who: Quiet{n: 2}}` is accepted. A field whose declared type is a type parameter takes a `..` literal once the argument is solved (`Box<Address>`) and only a value while it is not (`Box<T>` inside a generic function).
+**An interface-typed field takes values only.** You cannot update through an interface that does not name its fields, so `#{..stage, who: #{n: 2}}` is `field 'who' of Stage: expected Speaker, got #{n: Int}` and `#{..stage, who: #{.., n: 2}}` is `struct spread \`..\` requires a struct, got Speaker`, while `#{..stage, who: Quiet{n: 2}}` is accepted. A field whose declared type is a type parameter takes a `..` literal once the argument is solved (`Box<Address>`) and only a value while it is not (`Box<T>` inside a generic function).
 
-**A brace without `..` is the field's whole value, in an update or not.** `Person{name: "Ada", address: {city: "NYC"}}` has no base for `address.street` to come from, so the brace is a target-typed `Address` (see *Target-typed construction*) and reports `missing field 'street' of Address`. `{..ada, address: {city: "NYC"}}` reports the same, and its help suggests `{.., city: "NYC"}`.
+**A brace without `..` is the field's whole value, in an update or not.** `Person{name: "Ada", address: #{city: "NYC"}}` has no base for `address.street` to come from, so the brace is a target-typed `Address` (see *Target-typed construction*) and reports `missing field 'street' of Address`. `#{..ada, address: #{city: "NYC"}}` reports the same, and its help suggests `#{.., city: "NYC"}`.
 
-**A diagnostic names the type the mistake is in.** `{..user, address: {.., zip: 10001}}` reports `Address has no field 'zip'`, and `{..user, address: {.., city: 10001}}` reports `field 'city' of Address: expected String, got Int` — the nested type and the nested field, not `Person.address`.
+**A diagnostic names the type the mistake is in.** `#{..user, address: #{.., zip: 10001}}` reports `Address has no field 'zip'`, and `#{..user, address: #{.., city: 10001}}` reports `field 'city' of Address: expected String, got Int` — the nested type and the nested field, not `Person.address`.
 
-**Field punning works after a spread at any arity**, including one: `{..base, name}` means `{..base, name: name}`. A lone punned field without a spread does *not* pun — `{name}` re-parses as a block whose value is `name`, so the formatter writes `{name: name}` there. The spread removes that ambiguity structurally rather than by special case: a block's first token is never `..`.
+**Field punning works after a spread at any arity**, including one: `#{..base, name}` means `#{..base, name: name}`, as `#{name}` means `#{name: name}`.
 
-Opacity applies as it does to a patch: `{..counter, value: 9}` from outside `Counter`'s defining file is rejected with the same diagnostic.
+Opacity applies as it does to a patch: `#{..counter, value: 9}` from outside `Counter`'s defining file is rejected with the same diagnostic.
 
 `Struct.update` stays. It is the reachable-by-name form, it is what a pipe stage uses, and it is the one of the two that takes a patch as a *value* — a computed patch, held in a binding, which the spread's syntax cannot express.
 
@@ -1779,7 +1781,7 @@ embeds UserId // distinct type
 
 Only struct types and distinct types can be embedded. Embedding an interface (`embeds SomeIface`) is rejected by the checker — there is no meaningful subtyping relationship to install (open polymorphism over an interface would be `dyn Trait`-style dispatch, which Nomi does not support; see §13). For an interface-typed payload, use a single-payload variant: `Render Renderable`. Embedding an enum (`embeds Shape`), directly or through a `typealias` that names one, is rejected at the embedded name; carry the enum in a single-payload variant instead (`Shape Shape`, matched as `Drawable.Shape(Shape.Square(n))`). A distinct over an enum (`type Boxed Shape`) is a distinct type and embeds.
 
-Embedded structs and embedded distinct types are types of their own and can be used as function parameter types (see "Variants as Parameter Types" below). Struct variants and embedded structs are constructed with a struct's two forms — braces, or the record call form `Shape.Rectangle({...})` — and matched with braces; a struct-shaped variant's paren pattern matches the anonymous struct of its fields, so `.Rectangle(r)` binds that record and `.Rectangle({width, height: 0.0})` is a record pattern over it. Single-payload variants use parens at construction and pattern sites (only the declaration drops the parens). §8 "Embedded Types" states the construction rule in full.
+Embedded structs and embedded distinct types are types of their own and can be used as function parameter types (see "Variants as Parameter Types" below). Struct variants and embedded structs are constructed with a struct's two forms — braces, or the record call form `Shape.Rectangle(#{...})` — and matched with braces; a struct-shaped variant's paren pattern matches the anonymous struct of its fields, so `.Rectangle(r)` binds that record and `.Rectangle(#{width, height: 0.0})` is a record pattern over it. Single-payload variants use parens at construction and pattern sites (only the declaration drops the parens). §8 "Embedded Types" states the construction rule in full.
 
 ### Examples
 
@@ -1846,7 +1848,7 @@ shape = Circle{radius: 5.0} // bare-callable after the owner selector import
 shape = Point
 ```
 
-A selected variant of a generic enum infers the enum's type arguments as the qualified spelling does: after `import shapes.Holder.{Of}`, `Of{value: 1}` is a `Holder<Int>`, from the field or from the expected type where there is one. A list- or map-payload variant written in literal-attach form infers the same way, in every spelling, from its elements: with `Items List<T>` and `Named Map<String, T>` in `Bag<T>`, `shapes.Bag.Items[1, 2]`, `Bag.Items[1, 2]` in the declaring file and `Items[1, 2]` after `import shapes.Bag.{Items}` are each a `Bag<Int>`, and so is `Named%{"a" => 4}`. An empty literal (`Items[]`) takes its arguments from the expected type, and without one its binding needs an annotation, as `[]`'s does.
+A selected variant of a generic enum infers the enum's type arguments as the qualified spelling does: after `import shapes.Holder.{Of}`, `Of{value: 1}` is a `Holder<Int>`, from the field or from the expected type where there is one. A list- or map-payload variant written in literal-attach form infers the same way, in every spelling, from its elements: with `Items List<T>` and `Named Map<String, T>` in `Bag<T>`, `shapes.Bag.Items[1, 2]`, `Bag.Items[1, 2]` in the declaring file and `Items[1, 2]` after `import shapes.Bag.{Items}` are each a `Bag<Int>`, and so is `Named{"a" => 4}`. An empty literal (`Items[]`, `Named{}`) takes its arguments from the expected type, and without one its binding needs an annotation, as `[]`'s does. The std collections are written in this form too, `Vector[1, 2]`, `Set[1, 2]` and `Map{"a" => 1}`, and infer the same way: `Set[]` takes its element type from the expected type.
 
 **A variant's name never takes a type's place.** Because a same-file variant is never referenced bare, its name does not compete with the file's other names. A variant may share its name with a type, interface or function the same file declares, or with a name the file imports, in either source order, and that other name is what the bare spelling means: in type position, in an `impl` header, as the owner of a call, and as a value. The variant stays reachable as `Enum.Variant`, as `.Variant` and in patterns. No legal program is made ambiguous by this, because the only reference whose meaning changes is a bare same-file variant, which is an error either way. A variant imported with an owner selector is an import like any other, and two non-variant declarations of one name remain the error "'X' is already defined in this scope".
 
@@ -1910,7 +1912,7 @@ Qualified pattern forms (`Shape.Circle{radius} -> ...`) are also accepted when d
 
 ### Variant Resolution
 
-A `.Variant` expression (or `.Variant(payload)` / `.Variant{fields}` / `.Variant[elements]`) resolves to the variant `Variant` of enum `E` when, at the expression's syntactic position, the **expected type** — as determined by the checker's standard outside-in walk from the position to the enclosing declaration — is `E`. The walk passes through transparent constructs (`case`/`if-else` arm result positions, block-expression returns, `return` statements, list, tuple and map literal elements, and generic-function argument positions whose `T` is constrained by the call's return type against an outer expected type, including the head of a pipe into such a call). The constraint is solved before the arguments are checked, so it reaches a variant nested anywhere inside them: `exits: Map<Direction, Place> = Iter.to_map([#(.North, .Cave)])` checks the list against `Iter<#(Direction, Place)>`. A list, vector or set literal checked against `Iter<T>` checks each item against `T`, as it would against `List<T>`. An operand of `==`, `!=`, `<`, `>`, `<=` or `>=` is a determining position too: the two operands have one type (§22), so each is checked against the other's. The operand whose type depends on its position (a `.Variant` in any spelling, or a brace literal with no type name) is checked second, against the type of the other: `k == .Deposit` and `.Deposit == k` both resolve against `k`'s enum, and `p == {x: 1, y: 2}` builds `p`'s struct. The comparison's own expected type (`Bool`, or none at a statement or `if` condition) is never its operands'. When both operands are dot-leading (`.Deposit == .Withdrawal`), neither names the enum, and the comparison is an error that asks for one to be qualified. A **generic variant constructor** is exactly such a position: `Ok(.Quit)` in a `fn (): Result<Input, String>` resolves `.Quit` to `Input.Quit`, because `Ok`'s payload param is pinned from `Ok`'s `Result<T, E>` return against the outer `Result<Input, String>` — and likewise inside a `case`/`if` arm, an annotated binding, or an argument slot. It does **not** look at later uses, unannotated `=` bindings, a bare `.Variant` standing alone as a **pipe stage** (`… |> .Guess() |> Ok()`, where the enum would have to be read from the downstream `Ok()`), or any other site that would require backward inference. This matches Nomi's broader explicit-types philosophy — the same outside-in walk the checker already does for ordinary type checking, reused for variant resolution.
+A `.Variant` expression (or `.Variant(payload)` / `.Variant{fields}` / `.Variant[elements]`) resolves to the variant `Variant` of enum `E` when, at the expression's syntactic position, the **expected type** — as determined by the checker's standard outside-in walk from the position to the enclosing declaration — is `E`. The walk passes through transparent constructs (`case`/`if-else` arm result positions, block-expression returns, `return` statements, list, tuple and map literal elements, and generic-function argument positions whose `T` is constrained by the call's return type against an outer expected type, including the head of a pipe into such a call). The constraint is solved before the arguments are checked, so it reaches a variant nested anywhere inside them: `exits: Map<Direction, Place> = Iter.to_map([#(.North, .Cave)])` checks the list against `Iter<#(Direction, Place)>`. A list, vector or set literal checked against `Iter<T>` checks each item against `T`, as it would against `List<T>`. An operand of `==`, `!=`, `<`, `>`, `<=` or `>=` is a determining position too: the two operands have one type (§22), so each is checked against the other's. The operand whose type depends on its position (a `.Variant` in any spelling, or a `#{...}` literal with no type name) is checked second, against the type of the other: `k == .Deposit` and `.Deposit == k` both resolve against `k`'s enum, and `p == #{x: 1, y: 2}` builds `p`'s struct. The comparison's own expected type (`Bool`, or none at a statement or `if` condition) is never its operands'. When both operands are dot-leading (`.Deposit == .Withdrawal`), neither names the enum, and the comparison is an error that asks for one to be qualified. A **generic variant constructor** is exactly such a position: `Ok(.Quit)` in a `fn (): Result<Input, String>` resolves `.Quit` to `Input.Quit`, because `Ok`'s payload param is pinned from `Ok`'s `Result<T, E>` return against the outer `Result<Input, String>` — and likewise inside a `case`/`if` arm, an annotated binding, or an argument slot. It does **not** look at later uses, unannotated `=` bindings, a bare `.Variant` standing alone as a **pipe stage** (`… |> .Guess() |> Ok()`, where the enum would have to be read from the downstream `Ok()`), or any other site that would require backward inference. This matches Nomi's broader explicit-types philosophy — the same outside-in walk the checker already does for ordinary type checking, reused for variant resolution.
 
 Concrete consequences:
 
@@ -1922,7 +1924,7 @@ Concrete consequences:
 | `Iter.sort_with(xs, fn a, b -> .Equal)` | ✓ the lambda's result is checked against the callback's declared result, `Ordering`; a declared result holding a type parameter supplies no enum |
 | `paint(case x { 1 -> .Red; _ -> .Blue })` | ✓ propagates through case arms |
 | `palette: List<Color> = [.Red, .Green]` | ✓ element type from annotation |
-| `themes: Map<String, Color> = %{"a" => .Red}` | ✓ map value type from annotation |
+| `themes: Map<String, Color> = Map{"a" => .Red}` | ✓ map value type from annotation |
 | `c: Color = .Red` | ✓ binding annotation |
 | `c: Color = id(.Red)` (generic `id<T>(x: T): T`) | ✓ annotation pins `T` through `id`'s return |
 | `pair: #(Color, Size) = #(.Red, .Large)` | ✓ element types from annotation |
@@ -1934,7 +1936,7 @@ Concrete consequences:
 | `pub fn default_color() -> Color { .Red }` | ✓ annotated return position |
 | `c == .Red`, `.Red != c`, `if c == .Red { … }` (`c: Color`) | ✓ the other operand's type is `Color` |
 | `size < .Large` (`size: Size`, `Size` is `Comparable`) | ✓ the other operand's type is `Size` |
-| `p == {x: 1, y: 2}` (`p: Point`) | ✓ builds a `Point` from the other operand's type |
+| `p == #{x: 1, y: 2}` (`p: Point`) | ✓ builds a `Point` from the other operand's type |
 | Patterns: `case (jv: Json) { .Obj{...} -> ... }` | ✓ scrutinee's type is enum |
 | `c = .Red` (unannotated binding) | ✗ no enclosing expected type |
 | `id(.Red)` alone (statement position) | ✗ `T` unconstrained |
@@ -1952,7 +1954,7 @@ Concrete consequences:
 - *Expected type isn't an enum.* The walk found an expected type, but it's not an enum. Example: `b: Box = .Red`. Resolution: check the binding's type, or qualify.
 - *No such variant on the enum.* The expected type is an enum, but the named variant doesn't exist on it. Example: `c: Color = .Purple`. Resolution: pick a valid variant.
 
-**Struct literals use the same walk.** A brace literal with no type name and no spread at a position whose expected type is a nominal struct builds that struct: `Box{color: .Red}` resolves `.Red` from the field type, and `Person{name: "Ada", address: {street: "1 Main", city: "Bath"}}` builds an `Address` from the field type the same way. The positions are this section's, and so are the limits: an unannotated binding has no expected type, so `a = {street: "1 Main", city: "Bath"}` is an anonymous struct. See *Target-typed construction*.
+**Struct literals use the same walk.** A `#{...}` literal, with no type name and no spread, at a position whose expected type is a nominal struct builds that struct: `Box{color: .Red}` resolves `.Red` from the field type, and `Person{name: "Ada", address: #{street: "1 Main", city: "Bath"}}` builds an `Address` from the field type the same way. The positions are this section's, and so are the limits: an unannotated binding has no expected type, so `a = #{street: "1 Main", city: "Bath"}` is an anonymous struct. See *Target-typed construction*.
 
 ### Field Accessors
 
@@ -2157,9 +2159,9 @@ enum Session {
 // A struct shape, inline or embedded: the brace form and the record call
 // form, piped or not. Omitted fields take their defaults.
 a = Shape.Circle{radius: 2.0}
-b = Shape.Circle({radius: 2.0})
+b = Shape.Circle(#{radius: 2.0})
 c = Shape.Circle({})                        // Circle{radius: 1.0}
-d = {height: 3.0} |> Shape.Rectangle()      // Rectangle{width: 2.0, height: 3.0}
+d = #{height: 3.0} |> Shape.Rectangle()      // Rectangle{width: 2.0, height: 3.0}
 e = Shape.Rectangle(dimensions)             // a record value, as `Circle(rec)` takes one
 
 // An embedded wrapping distinct: the distinct's call form, from its inner value.
@@ -2179,7 +2181,7 @@ The built value is the same value as V widened into the enum. `Session.UserId("a
 **Variant payload shape.** The variant's payload type — what the constructor takes and what the pattern destructures — depends on which kind of type is embedded:
 
 - **Struct embed** (`embeds Circle`): the payload is the struct itself. `case s { Shape.Circle{radius} -> ... }` destructures the struct fields.
-- **Wrapping-distinct embed** (`embeds UserId` where `type UserId String`): pattern destructure binds the *inner* value directly: `case id { Identifier.UserId(name) -> ... }` binds `name: String`. Qualified construction is the distinct's own call form, `Identifier.UserId("alice")`, which builds a `UserId` from the inner String; the value is a `UserId`, equal to `UserId("alice")` widened into `Identifier`. A distinct over any other value works the same way: for `type Wrapped Circle`, `Shape.Wrapped({r})` is a struct pattern over the Circle, and `Shape.Wrapped(Circle{r: 1})` builds a `Wrapped`.
+- **Wrapping-distinct embed** (`embeds UserId` where `type UserId String`): pattern destructure binds the *inner* value directly: `case id { Identifier.UserId(name) -> ... }` binds `name: String`. Qualified construction is the distinct's own call form, `Identifier.UserId("alice")`, which builds a `UserId` from the inner String; the value is a `UserId`, equal to `UserId("alice")` widened into `Identifier`. A distinct over any other value works the same way: for `type Wrapped Circle`, `Shape.Wrapped(#{r})` is a struct pattern over the Circle, and `Shape.Wrapped(Circle{r: 1})` builds a `Wrapped`.
 - **Zero-sized distinct embed** (`embeds Expired` where `type Expired`): the payload is the (zero-sized) distinct. The variant takes no arguments — `Session.Expired` is field-access, not a call.
 
 **Reading a field off the enum.** `s.radius` on a value typed as the enum reads the field of whichever variant the value is, from a struct-shaped variant or an embedded struct. A value of a variant without the field faults at run time (`variant 'Rect' has no field 'radius'`). Every variant that has the field must give it the same type: `w: Int` in one variant and `w: Float` in another makes `s.w` the error `field 'w' is Int in Shape.Rect and Float in Shape.Circle, so reading it off a Shape has no one type`; read it in a `case` arm that matches the variant.
@@ -2331,7 +2333,7 @@ case shape {
 }
 ```
 
-Variant patterns use the dot-leading form (`.Circle`) or the fully-qualified form (`Shape.Circle`); a bare variant prefix (`Circle`, `Circle{radius}`, `Items[x, y]`, `Named%{"k" => v}`) is accepted only for a prelude variant or one an owner selector imported (`import shape.Shape.{Circle}`, or an alias it binds), and is rejected otherwise. The qualifier of the fully-qualified form must name the scrutinee's enum (or a module-qualified or imported spelling of it): an unknown name is an error (`C6lor.Blue`: `unknown type "C6lor"`), and so is another type, even one with a variant of that name (`Mood.Blue` against a `Color`). The dot-leading prefix resolves against the scrutinee's enum type — the same outside-in walk described in §8's *Variant Resolution* subsection, with the case's scrutinee as the determining position. Prelude variants (`Ok`, `Err`, `Some`, `None`, `True`, `False`) remain bare-callable in patterns via the prelude scope export.
+Variant patterns use the dot-leading form (`.Circle`) or the fully-qualified form (`Shape.Circle`); a bare variant prefix (`Circle`, `Circle{radius}`, `Items[x, y]`, `Named{"k" => v}`) is accepted only for a prelude variant or one an owner selector imported (`import shape.Shape.{Circle}`, or an alias it binds), and is rejected otherwise. The qualifier of the fully-qualified form must name the scrutinee's enum (or a module-qualified or imported spelling of it): an unknown name is an error (`C6lor.Blue`: `unknown type "C6lor"`), and so is another type, even one with a variant of that name (`Mood.Blue` against a `Color`). The dot-leading prefix resolves against the scrutinee's enum type — the same outside-in walk described in §8's *Variant Resolution* subsection, with the case's scrutinee as the determining position. Prelude variants (`Ok`, `Err`, `Some`, `None`, `True`, `False`) remain bare-callable in patterns via the prelude scope export.
 
 A literal pattern (`3`, `-1`, `2.5`, `1.50d`, `"a"`, `'a'`) has its literal's type, and the value it is matched against must have that same type, at any depth: a `case` arm, a variant payload, a tuple element, a struct field, a list element, a map value, an `assert` pattern or a binding's `else` pattern. A literal never converts, so `case n { "a" -> ... }` over an `Int` is the compile error `pattern "a" is a String, but the value is an Int`, and `3` does not match a `Float` (write `3.0`).
 
@@ -2474,7 +2476,7 @@ The rules:
 
 - **Every alternative binds the same names, each at one type.** `.Circle{r} or .Square{side: r}` binds `r` from whichever alternative matched. A name one alternative lacks is the error ``` `r` is bound by `.Circle{r}` but not by `.Point`; every alternative of an `or` pattern must bind the same names ```, and a name bound at two types names both: ``` `v` is an Int in `.N(v)` but a String in `.S(v)`; a name an `or` pattern binds has one type in every alternative ```. A discard name (`_`, `_rest`) binds nothing and need not appear in every alternative. The name is one binding: it is read, renamed and reported unused as one, and go-to-definition shows each alternative's site.
 - **Alternatives are tried left to right**, and the first that matches binds the names.
-- **`or` nests** inside any pattern that holds subpatterns: a variant's payload (`Some(.Equilateral or .Isosceles)`), a tuple element (`#(0, x) or #(x, 0)`), a struct field (`P{kind: .A or .B, n}`), a list element (`[')' or ']' as c, ..rest]`) and a map value (`%{"k" => 1 or 2}`). Alternatives may be literals of any type a literal pattern takes (`1 or 2 or 3`, `"yes" or "y"`, `'a' or 'b'`).
+- **`or` nests** inside any pattern that holds subpatterns: a variant's payload (`Some(.Equilateral or .Isosceles)`), a tuple element (`#(0, x) or #(x, 0)`), a struct field (`P{kind: .A or .B, n}`), a list element (`[')' or ']' as c, ..rest]`) and a map value (`Map{"k" => 1 or 2}`). Alternatives may be literals of any type a literal pattern takes (`1 or 2 or 3`, `"yes" or "y"`, `'a' or 'b'`).
 - **`or` binds looser than every pattern construct but `as`.** `A or B as x` names the whole value whichever alternative matched (*Naming the Whole Match*). Parentheses group: `(.A(n) as a) or (.B(n) as a)` names each alternative's value, and `.A(n) as a or .B(n)` is the parse error ``` an `as` names the whole `or` pattern, so it goes after the last alternative; to name one alternative, parenthesize it: `(P as a) or ...` ```. A parenthesized `or` among alternatives is the same pattern as without the parentheses: `(A or B) or C` is `A or B or C`.
 - **A guard applies to the whole arm.** `.A(n) or .B(n) when n > 0 -> ...` matches either alternative, then tests `n > 0`. When the guard is `False`, matching continues with the next arm, not with the next alternative.
 - **Coverage is the union of the alternatives.** `.Red or .Green -> ...` and `.Blue -> ...` cover a three-variant `Color` with no `_` (*Exhaustiveness Checking*).
@@ -2500,12 +2502,12 @@ case user {
 
 // type name optional when not matching enum variants
 case user {
-    {name, age} when age > 18 -> "adult: ${name}"
+    #{name, age} when age > 18 -> "adult: ${name}"
     _ -> "minor"
 }
 ```
 
-A written type name must name the value's struct, directly or through a `typealias`; any other name is a compile error at the pattern. A typed pattern does not match an anonymous struct: `User{name} = {name: "Ada"}` is an error, and `{name} = {name: "Ada"}` destructures it.
+A written type name must name the value's struct, directly or through a `typealias`; any other name is a compile error at the pattern. A typed pattern does not match an anonymous struct: `User{name} = #{name: "Ada"}` is an error, and `#{name} = #{name: "Ada"}` destructures it.
 
 A struct pattern names each field at most once: `User{age: 1, age: a}` is the error `field 'age' is given twice in this User pattern`, at the second `age`, and an anonymous one says `this struct pattern`. A punned repeat (`User{age, age}`) also binds `age` twice, which is the pattern error below.
 
@@ -2552,7 +2554,7 @@ The rules:
 - **A pattern binds each name once**, the `as` name included: `Some(n) as n` is the error ``` `n` is bound twice in one pattern; give each binding its own name ```, at the second `n`.
 - **The name follows the rules of any other pattern name**: it is in scope in the arm's guard and body (or after the binding), may shadow an earlier binding, must be read unless it starts with `_`, and an `_name` is a discard.
 
-`as` is allowed wherever a pattern is: `case` arms (piped ones too), `if P as name = v`, bindings and bindings with `else` (`Some(n) as m = find() else { return 0 }`), `assert P as name = v`, parameter and lambda-parameter patterns (irrefutable ones, as always: `fn total(#(a, b) as pair: #(Int, Int))`, `fn {x, y} as p -> ...`), a test's setup pattern, and nested inside variant payloads, tuples, lists, maps and struct fields.
+`as` is allowed wherever a pattern is: `case` arms (piped ones too), `if P as name = v`, bindings and bindings with `else` (`Some(n) as m = find() else { return 0 }`), `assert P as name = v`, parameter and lambda-parameter patterns (irrefutable ones, as always: `fn total(#(a, b) as pair: #(Int, Int))`, `fn #{x, y} as p -> ...`), a test's setup pattern, and nested inside variant payloads, tuples, lists, maps and struct fields.
 
 A binding's `else` fallback stands in for the payload of the variant the pattern names (*Bindings with `else`*), so an `as` around the whole pattern rules a fallback out: in `Some(n) as m = find() else { 0 }` the fallback supplies `n` but there is no `Maybe` to bind to `m`, and the error is the one for a pattern with no single payload. An `as` inside the payload is fine: `Ok(#(w, h) as size) = r else { #(80, 24) }` binds `size` to the fallback when `r` is an `Err`.
 
@@ -2618,41 +2620,41 @@ List patterns are refutable — a `_` catch-all or `[]` base case is required fo
 
 ### Map Destructuring
 
-Maps can be destructured in patterns using the same `%{key => pattern}` syntax as map construction. A key is an ordinary expression evaluated in the branch scope, exactly like a map-construction key — so **any keyable value matches** (variants, tuples, lists, structs, distinct types, …), not just scalar literals, and computed keys are allowed (`%{x => v}` matches the entry whose key equals the current value of `x`). A key sees the names in scope before the pattern, never a name the pattern itself binds: after `a = "host"`, `%{"mode" => a, a => b}` looks up `"host"` for `b` and binds the mode's value to `a`. Matching is partial — extra keys in the map are ignored (consistent with struct patterns):
+Maps can be destructured in patterns using the same `Map{key => pattern}` syntax as map construction. A key is an ordinary expression evaluated in the branch scope, exactly like a map-construction key — so **any keyable value matches** (variants, tuples, lists, structs, distinct types, …), not just scalar literals, and computed keys are allowed (`Map{x => v}` matches the entry whose key equals the current value of `x`). A key sees the names in scope before the pattern, never a name the pattern itself binds: after `a = "host"`, `Map{"mode" => a, a => b}` looks up `"host"` for `b` and binds the mode's value to `a`. Matching is partial — extra keys in the map are ignored (consistent with struct patterns):
 
 ```nomi
-config = %{"host" => "localhost", "port" => 8080, "debug" => True}
+config = Map{"host" => "localhost", "port" => 8080, "debug" => True}
 
 case config {
-    %{"debug" => True, "port" => p} -> "debug on port ${p}"
-    %{"port" => p} -> "port ${p}"
+    Map{"debug" => True, "port" => p} -> "debug on port ${p}"
+    Map{"port" => p} -> "port ${p}"
     _ -> "no port"
 }
 
 // literal value matching
 case headers {
-    %{"content-type" => "application/json"} -> parse_json(body)
-    %{"content-type" => ct} -> parse_other(ct, body)
+    Map{"content-type" => "application/json"} -> parse_json(body)
+    Map{"content-type" => ct} -> parse_other(ct, body)
     _ -> Err("no content type")
 }
 
 // integer keys
 case grid {
-    %{0 => first_row} -> first_row
+    Map{0 => first_row} -> first_row
     _ -> []
 }
 
 // wildcard values — check key exists without binding
 case env {
-    %{"DATABASE_URL" => _} -> "db configured"
+    Map{"DATABASE_URL" => _} -> "db configured"
     _ -> "no db"
 }
 
 // non-literal keys: any keyable value, including computed ones
 case scores {
-    %{#(1, 2) => v} -> v // tuple key
-    %{Color.Red => v} -> v // variant key
-    %{target => v} -> v // computed — matches the entry equal to `target`
+    Map{#(1, 2) => v} -> v // tuple key
+    Map{Color.Red => v} -> v // variant key
+    Map{target => v} -> v // computed — matches the entry equal to `target`
     _ -> 0
 }
 ```
@@ -2669,28 +2671,28 @@ stand in for, so every path through the `else` leaves:
 
 ```nomi
 fn address(config: Map<String, String>) -> String {
-    %{"host" => host, "port" => port} = config else { return "no address" }
+    Map{"host" => host, "port" => port} = config else { return "no address" }
     "${host}:${port}"
 }
 
 fn port_of(config: Map<String, Int>) -> Int {
-    %{"port" => port} = config else {
-        %{"fallback" => fallback} -> return fallback
+    Map{"port" => port} = config else {
+        Map{"fallback" => fallback} -> return fallback
         _ -> return 80
     }
     port
 }
 ```
 
-Without `else`, `%{"port" => port} = config` is the error `` this pattern can fail
+Without `else`, `Map{"port" => port} = config` is the error `` this pattern can fail
 to match a value of type Map<String, Int>; add `else { ... }` to handle a value
 it does not match, or match it with `case` or `if Pattern = expr` ``, with the
 help `` a map pattern does not match a map that lacks one of its keys. Handle a
 missing key with `else { ... }`, or read one key with `Map.get`, which returns
-a `Maybe` ``. In a test, `assert %{"port" => port} = config` fails the assertion
+a `Maybe` ``. In a test, `assert Map{"port" => port} = config` fails the assertion
 when a key is missing and binds `port` when none is.
 
-A map pattern that names the same constant key twice (`%{"k" => a, "k" => b}`) is a compile error at the second key, `` key `"k"` is given twice in this map pattern; match its value once ``, by the rule for map literals (§19, Map, *Repeated keys*). Keys equal only at run time (`%{target => a, other => b}`) both look up the one entry, and both patterns must match its value.
+A map pattern that names the same constant key twice (`Map{"k" => a, "k" => b}`) is a compile error at the second key, `` key `"k"` is given twice in this map pattern; match its value once ``, by the rule for map literals (§19, Map, *Repeated keys*). Keys equal only at run time (`Map{target => a, other => b}`) both look up the one entry, and both patterns must match its value.
 
 ### Distinct Type Destructuring
 
@@ -2702,7 +2704,7 @@ type Kvs Map<String, Int>
 
 p = Pair(1, "hello")
 
-kv = Kvs%{"a" => 1, "b" => 2}
+kv = Kvs{"a" => 1, "b" => 2}
 
 // tuple-distinct: flat destructure or nested
 case p {
@@ -2712,8 +2714,8 @@ case p {
 
 // map-distinct: literal-attach or call-form
 case kv {
-    Kvs%{"a" => v} -> v // literal-attach
-    Kvs(%{"b" => v}) -> v // call-form
+    Kvs{"a" => v} -> v // literal-attach
+    Kvs(Map{"b" => v}) -> v // call-form
 }
 ```
 
@@ -2791,7 +2793,7 @@ The braces hold case arms when their first item is `pattern ->` (or `pattern whe
 - If it does not match, the `else` runs. Arms match the value that failed, which has the right-hand side's type. The binding's pattern and the arms together must be exhaustive, by `case`'s rules (§*Exhaustiveness Checking*), including its `_` requirements; the error is `non-exhaustive `else` on Result: missing Err`.
 - Every path through the `else` either **leaves** — `return`, `break` or `continue` (inside an iteration callback, §12), or a branch every path of which leaves — or **produces a fallback**.
 - A fallback is allowed only when the pattern names one variant with a payload, `Variant(inner)` or `.Variant{fields}`, whose own pattern always matches. The fallback's type is the payload's (for a struct-shaped variant, the anonymous struct of its fields), and the inner pattern binds from it exactly as it would from a match: `Some(email) = m else { "none" }` binds `email` to `"none"`, and `Ok(#(w, h)) = r else { #(80, 24) }` binds `w` to 80 and `h` to 24. A fallback of another type is the error `the fallback stands in for Some's payload of type String, got Int`.
-- A pattern with no single payload to stand in for — a list pattern such as `[first, ..rest]`, a map pattern such as `%{"port" => p}`, a nested refutable pattern such as `Ok(Some(x))`, a literal, a tuple with a refutable part — requires every path to leave. A path that produces a value is the error `this pattern has no single payload a fallback could stand in for; every path through `else` must return, break or continue`.
+- A pattern with no single payload to stand in for — a list pattern such as `[first, ..rest]`, a map pattern such as `Map{"port" => p}`, a nested refutable pattern such as `Ok(Some(x))`, a literal, a tuple with a refutable part — requires every path to leave. A path that produces a value is the error `this pattern has no single payload a fallback could stand in for; every path through `else` must return, break or continue`.
 - A pattern that always matches takes no `else`: `#(x, y) = pair else { ... }` is the error `this pattern always matches; remove the else`.
 - A single-variant enum's pattern always matches, as it does as a parameter (§5 *Parameter Destructuring*): for `enum Only { One Int }`, `Only.One(p) = only` binds `p` to the Int with no `else`, and over a struct-shaped variant `Rec.Fields(r) = rec` binds `r` to the anonymous struct of its fields.
 - A pattern that can fail requires one. `Some(n) = maybe` alone is the error `this pattern can fail to match a value of type Maybe<Int>; add `else { ... }` to handle a value it does not match, or match it with `case` or `if Pattern = expr``. On `Ok(x)` over a `Result` or `Some(x)` over a `Maybe` its help points at `try`, which unwraps the value and returns early on `Err` or `None`: write `x = try ...`, or, when the value is a pipe, end it with `|> try`.
@@ -2807,7 +2809,7 @@ enum Check {
 
 fn label(check: Check) -> String {
     .Valid{addr, score} = check else {
-        .Invalid(_) -> {addr: "unknown", score: 0}
+        .Invalid(_) -> #{addr: "unknown", score: 0}
     }
 
     "${addr}: ${score}"
@@ -3125,7 +3127,7 @@ account = Iter.loop(fn account = Account{} -> {
     io.print("What is the starting balance?")
     Ok(input) = io.read_line() else { break }
     case parse_amount(input) {
-        Ok(amount) -> break {..account, balance: amount}
+        Ok(amount) -> break #{..account, balance: amount}
         Err(msg) -> {
             io.print(msg)
             account
@@ -3215,10 +3217,10 @@ fn parse_args_acc(args: List<String>, config: Config) -> Config {
             config
 
         ["--port", value, ..rest] ->
-            parse_args_acc(rest, Struct.update(config, {port: String.to_int(value) |> Maybe.with_default(8080)}))
+            parse_args_acc(rest, Struct.update(config, #{port: String.to_int(value) |> Maybe.with_default(8080)}))
 
         ["--verbose", ..rest] ->
-            parse_args_acc(rest, Struct.update(config, {verbose: True}))
+            parse_args_acc(rest, Struct.update(config, #{verbose: True}))
 
         [_, ..rest] ->
             parse_args_acc(rest, config)
@@ -3238,10 +3240,10 @@ fn parse_args(args: List<String>) -> Config {
                 break state
 
             ["--port", value, ..rest] ->
-                #(rest, Struct.update(config, {port: String.to_int(value) |> Maybe.with_default(8080)}))
+                #(rest, Struct.update(config, #{port: String.to_int(value) |> Maybe.with_default(8080)}))
 
             ["--verbose", ..rest] ->
-                #(rest, Struct.update(config, {verbose: True}))
+                #(rest, Struct.update(config, #{verbose: True}))
 
             [_, ..rest] ->
                 #(rest, config)
@@ -3416,7 +3418,7 @@ The `Iter` interface defines a **push** iterator: `each_while` walks the collect
 
 `List`, `Vector`, and `Map` also implement `Equatable` and `Hashable` (structural; map equality and hashing are order-insensitive), so a type with a collection field can write `derive Equatable` / `derive Hashable`. `List<T>` and `Vector<T>` additionally implement `Comparable` (lexicographic) when `T` does, so a List of tuples or anonymous structs has no order: `List.compare`, `<`, `Comparable.compare` and `Iter.sort` over one are compile errors, as `<` on a tuple is. `Map` is intentionally **not** `Comparable` — it has no natural total order (matching Rust's `HashMap`).
 
-A tuple is `Equatable` and `Hashable` structurally, and not `Comparable` (as Rust derives `Hash` and `Eq` for tuples; the order is left undeclared here for the reason `<` on a tuple is an error). `Hashable.hash(#(a, b, c))` is the `derive Hashable` mix over the slots, `(Hashable.hash(a) * 31 + Hashable.hash(b)) * 31 + Hashable.hash(c)` with wrapping arithmetic, each slot hashed by its own type's impl — the same number a positional variant carrying those slots mixes before its variant index. So `Hashable.hash(#(1, 2)) == 33`. An anonymous record is `Equatable` and `Hashable` the same way, over its fields in name order, so `{b: 2, a: 1}` hashes as `#(1, 2)` does, and `Equatable.equal?` over two tuples or two records is `==`.
+A tuple is `Equatable` and `Hashable` structurally, and not `Comparable` (as Rust derives `Hash` and `Eq` for tuples; the order is left undeclared here for the reason `<` on a tuple is an error). `Hashable.hash(#(a, b, c))` is the `derive Hashable` mix over the slots, `(Hashable.hash(a) * 31 + Hashable.hash(b)) * 31 + Hashable.hash(c)` with wrapping arithmetic, each slot hashed by its own type's impl — the same number a positional variant carrying those slots mixes before its variant index. So `Hashable.hash(#(1, 2)) == 33`. An anonymous record is `Equatable` and `Hashable` the same way, over its fields in name order, so `#{b: 2, a: 1}` hashes as `#(1, 2)` does, and `Equatable.equal?` over two tuples or two records is `==`.
 
 ### Interface Body Items — the Kinds
 
@@ -4436,9 +4438,9 @@ String.to_codepoints("é")
 - `Result<T, E>` — `Ok(value)` or `Err(error)`. For fallible operations.
 - `List<T>` — linked list. Primary collection type.
 - `Map<K, V>` — key-value collection. Keys may be any *keyable* value — primitives, tuples, lists, structs, distinct types — not just primitives; keys match by Nomi's `==`, so e.g. a `#(Int, Int)` or a record can be a key. (A function value, an `Iter`, a handle to running state such as a `Task` or a `Sender`, or a value holding one has no equality (§30), so it can't be a key: a literal, call or pipe that builds such a `Map` or `Set` is a compile error.) Because key matching uses Nomi's `==`, Float keys behave consistently with it: `NaN` is retrievable (reflexive) and `-0.0` / `+0.0` are the same key. **A key of a declared type with a hand-written `impl Equatable` matches through that impl, at any depth** — as the key itself, or inside a tuple, a list, a struct field or an enum payload — so two values its `equal?` calls equal are one key, exactly as `==` would say. The bucket is chosen by the type's hand-written `impl Hashable` when it has one; a type whose `Equatable` is hand-written and whose `Hashable` is not hashes by its type alone, so equal values always share a bucket and `equal?` decides (correct by construction, at the cost of that type's keys sharing one bucket). Every other value — a derived impl included — keys by structural hash and structural equality, which is what a derived `Equatable`/`Hashable` answers. An `impl Hashable` must give equal values equal hashes; one that does not is the author's broken contract, as in Rust and Java.
-- `Set<T>` — an insertion-ordered collection of unique values, backed by `Map` (elements may be any keyable value, same as map keys, and are unique under `==` by the same rule). Literal syntax: `#{1, 2, 3}`; empty sets need type context (`empty: Set<Int> = #{}`). `Equatable`/`Hashable` but not `Comparable`.
+- `Set<T>` — an insertion-ordered collection of unique values, backed by `Map` (elements may be any keyable value, same as map keys, and are unique under `==` by the same rule). Literal syntax: `Set[1, 2, 3]`; empty sets need type context (`empty: Set<Int> = Set[]`). `Equatable`/`Hashable` but not `Comparable`.
 - `#(A, B, ...)` — tuples. Positional, fixed-size, heterogeneous. No single-element tuples: `(A)` is `A`.
-- `{name: A, age: B, ...}` — anonymous structs. Named fields, fixed-size, heterogeneous.
+- `#{name: A, age: B, ...}` — anonymous structs. Named fields, fixed-size, heterogeneous.
 - `(A, B) -> C` — function type. `fn` defines functions, `(Args) -> Return` is the type.
 
 All are immutable. Defined in detail in their respective sections (§7, §9, §19).
@@ -4478,7 +4480,7 @@ Id(_) = id         // assert type without binding
 
 The call form takes the one value the type wraps, checked against the wrapped type, prefix or piped: `Id(42)` and `42 |> Id()` build an `Id`, and `Id("42")` is an error naming both (`Id wraps Int, so Id(...) takes an Int; got String`). A tuple-distinct also takes its elements flat (`Pair(1, "x")`); piped, it takes the whole tuple (`#(1, "x") |> Pair()`), and `1 |> Pair("x")` is an error (`Pair takes the piped value as its only argument, got 1 more`), as for a variant.
 
-A distinct's value is read by destructuring, in any pattern position: a binding (`Id(n) = id`), a `case` arm, an `if` pattern, a binding with `else`, or a function or lambda parameter (`fn raw(Id(n)) -> Int`). Destructuring reads one level: for `type A Int` and `type B A`, `B(a) = b` binds an `A`. A file that reads a distinct's value often defines an accessor for it. Calling a type name is not a conversion and not an unwrap: `Int(id)`, `Int("4")` and `String(4)` are errors (`` `Int` is a type, not a function ``). On a distinct argument the hint names the destructuring to write instead (`Id(n) = id`); otherwise it names the conversion to call, `String.to_int` (a `Maybe<Int>`), `Int.to_float`, `Float.to_int`, or interpolation `"${x}"` for a String. Calling any other type name is an error too (`Dir(1)`, `Maybe(3)`, `Display(x)`); the type names with a call form are a struct (`Point({x: 1})`) and a distinct type. A pipe into a type name is the same call with the piped value first: a struct takes the piped record (`{x: 1} |> Point()`), so `1 |> Point()` is an error (`Point expects an anonymous struct literal {...} matching its fields, got Int`). An opaque struct or distinct (`Range`, `Instant`) has no call form outside its defining module, prefix or piped.
+A distinct's value is read by destructuring, in any pattern position: a binding (`Id(n) = id`), a `case` arm, an `if` pattern, a binding with `else`, or a function or lambda parameter (`fn raw(Id(n)) -> Int`). Destructuring reads one level: for `type A Int` and `type B A`, `B(a) = b` binds an `A`. A file that reads a distinct's value often defines an accessor for it. Calling a type name is not a conversion and not an unwrap: `Int(id)`, `Int("4")` and `String(4)` are errors (`` `Int` is a type, not a function ``). On a distinct argument the hint names the destructuring to write instead (`Id(n) = id`); otherwise it names the conversion to call, `String.to_int` (a `Maybe<Int>`), `Int.to_float`, `Float.to_int`, or interpolation `"${x}"` for a String. Calling any other type name is an error too (`Dir(1)`, `Maybe(3)`, `Display(x)`); the type names with a call form are a struct (`Point(#{x: 1})`) and a distinct type. A pipe into a type name is the same call with the piped value first: a struct takes the piped record (`#{x: 1} |> Point()`), so `1 |> Point()` is an error (`Point expects an anonymous struct literal {...} matching its fields, got Int`). An opaque struct or distinct (`Range`, `Instant`) has no call form outside its defining module, prefix or piped.
 
 A distinct type that wraps a value, named without a call, is its constructor as a function value: `Id` is an `(Int) -> Id`, so `Iter.map(ns, Id)` builds an `Id` from each Int, `f = Id` binds the function, and `Id` passes where an `(Int) -> Id` is expected. A tuple-distinct's function takes the tuple (`(#(Int, String)) -> Pair`); §8 *Constructors as Function Values* states the rule for variants too. Any other type name is not a value, a `host type` such as `Map` or `List` included, wherever it stands (a binding, an argument, a statement): `f = Int`, `x = Point`, `m = Map` and `Iter.map(xs, String)` are errors (`` `Int` is a type, not a value ``). The other names that are values are an enum variant (`Dir.North`, and a positional variant as its constructor), a zero-sized type (`Expired`), `True`, `False` and `Unit`, and a type name where a `Type<T>` witness is expected (`Context.value(c, TraceId)`).
 
@@ -4565,15 +4567,17 @@ impl Server for LoggingHandler {
 
 #### Distinct Types Over Tuples and Maps
 
-Distinct types whose underlying type has a shape literal (tuple, list, map, or struct body) support two construction forms — **literal-attach** (no parens around the inner literal) and **call-form** (parens around the inner value). Both are equivalent; pick whichever reads better. A literal-attach form always builds the type it names, never the underlying shape, wherever it stands: `Ids[1, 2]` is an `Ids` even where a `List<Int>` is expected (a type mismatch there), and a prefix that names no type is an error. The same holds for a variant whose payload is a list (`Json.Arr[...]`, `.Arr[...]`).
+Distinct types whose underlying type has a shape literal (tuple, list, map, or struct body) support two construction forms — **literal-attach** (no parens around the inner literal) and **call-form** (parens around the inner value). Both are equivalent; pick whichever reads better. A literal-attach form always builds the type it names, never the underlying shape, wherever it stands: `Ids[1, 2]` is an `Ids` even where a `List<Int>` is expected (a type mismatch there), and a prefix that names no type is an error. The same holds for a variant whose payload is a list or a map (`Json.Arr[...]`, `.Obj{"k" => v}`).
+
+The std collection types use the same two forms: `Vector[1, 2]`, `Set[1, 2]` and `Map{"a" => 1}` are literal syntax, not calls, since `Vector`, `Set` and `Map` are reserved names. A brace after a name attaches a map when an entry's `=>` stands directly inside it (`Kvs{"a" => 1}`) and builds a struct otherwise (`User{name}`). An empty brace is decided by what the name is: `Kvs{}` and `Json.Obj{}` are the empty map attached to a map-shaped name, `Map{}` is the empty map, and `User{}` builds a struct from its field defaults. A spread has no named form: `Kvs{..base, "a" => 1}` is `map spread \`..\` has no named form; write \`Map{..base, key => value}\``.
 
 | Distinct over | Literal-attach | Call-form |
 |---|---|---|
 | `type Id Int` | (no parallel — primitive has no shape literal) | `Id(42)` |
 | `type Pair #(Int, String)` | `Pair(1, "x")` | `Pair(#(1, "x"))` |
 | `type Ids List<Int>` | `Ids[1, 2]` | `Ids(some_list_value)` |
-| `type Kvs Map<String, Int>` | `Kvs%{"a" => 1, "b" => 2}` | `Kvs(some_map_value)` |
-| `struct User` (fields `name: String`, `age: Int`) | `User{name: "Alice", age: 30}` | `User({name: "Alice", age: 30})` |
+| `type Kvs Map<String, Int>` | `Kvs{"a" => 1, "b" => 2}` | `Kvs(some_map_value)` |
+| `struct User` (fields `name: String`, `age: Int`) | `User{name: "Alice", age: 30}` | `User(#{name: "Alice", age: 30})` |
 | `type Expired` (zero-sized) | `Expired` (no parens) | `Expired` (no parens) |
 
 Tuple-distinct types require **arity ≥ 2** — `type Wrap (Int)` is treated as `type Wrap Int` (wrapping a single non-tuple type), since 1-tuples don't exist in Nomi.
@@ -4589,7 +4593,7 @@ p2 = Pair(#(2, "world")) // call-form — explicit inner tuple
 
 t = Triple(1, 2, 3) // arity 3
 
-kv1 = Kvs%{"a" => 1, "b" => 2} // literal-attach — inline map literal
+kv1 = Kvs{"a" => 1, "b" => 2} // literal-attach — inline map literal
 
 kv2 = Kvs(some_existing_map) // call-form — wrap an existing value
 ```
@@ -4629,7 +4633,7 @@ Inside `positive.nomi`, every form of the construction surface works — that's 
 | `PositiveInt(5)` (constructor) | **Rejected** — go through an exported constructor |
 | `PositiveInt(n) = p`, `case p { PositiveInt(n) -> ... }` (destructuring) | **Rejected** — go through an exported accessor |
 | `u.name` (field access on an opaque struct) | **Rejected** — go through an exported accessor |
-| `Struct.update(u, {name: "x"})` (a patch naming an opaque struct's field) | **Rejected** — go through an exported constructor |
+| `Struct.update(u, #{name: "x"})` (a patch naming an opaque struct's field) | **Rejected** — go through an exported constructor |
 
 `==` and `!=` on opaque values still work — Nomi's structural equality runs through the runtime's value comparison, never through user-visible code. Calling interface functions (`Display.to_string(p)`) works whether the impl lives in the owning module or another module — dispatch is on the type, and the impl body decides what to show.
 
@@ -4738,7 +4742,7 @@ A `typealias` creates a transparent synonym for an existing type. The alias and 
 ```nomi
 typealias UserResults Map<String, List<Result<User, Error>>>
 
-results = %{"alice" => [Ok(user)]}
+results = Map{"alice" => [Ok(user)]}
 
 Map.keys(results) // works — UserResults IS Map<String, ...>
 ```
@@ -4751,7 +4755,7 @@ Type aliases can also be generic:
 typealias Lookup<V> Map<String, V>
 
 fn get_ages() -> Lookup<Int> {
-    %{"Alice" => 30}
+    Map{"Alice" => 30}
 }
 ```
 
@@ -4780,7 +4784,7 @@ fn add(x: Int, y: Int) -> Int {
 
 names = ["Alice", "Bob"] // inferred as List<String>
 
-ages = %{"Alice" => 30} // inferred as Map<String, Int>
+ages = Map{"Alice" => 30} // inferred as Map<String, Int>
 ```
 
 Annotations are also accepted, optionally, on bindings (`name: Type = value` — see §2), struct fields, function parameters, and lambda parameters. On a binding the annotation drives bidirectional inference into the right-hand side and is a checked assertion against the inferred type. Destructuring patterns do not yet accept annotations.
@@ -4954,7 +4958,7 @@ sql = """
 
 **Literal `${`**: Write `\${` for a literal `${...}` in a string. `"\${HOME}"` produces the text `${HOME}` — useful for shell snippets and templating-language content. A `$` not followed by `{` is ordinary text, so `$5` and `$$` need nothing; `$${n}` is a `$` followed by an interpolation.
 
-**Hashes**: `#`, `##` and `#{` are ordinary text in a string. `#{...}` is the set literal in code (§6) and nothing inside a string.
+**Hashes**: `#`, `##` and `#{` are ordinary text in a string. `#{...}` is a struct literal in code (§7) and nothing inside a string.
 
 **Interpolation dispatches `Display`**: `${expr}` calls `Display.to_string(expr)` at runtime. The value's type must implement `Display` (via an `impl Display for T { ... }` block or `derive Display`); otherwise interpolation errors. See *Display and Debug* at the end of §16 for the full rule table.
 
@@ -5384,12 +5388,14 @@ Containers recurse through the **same** interface as the caller — Display cont
 | Type | Display | Debug |
 |---|---|---|
 | `List<T>` | `[Display(v1), Display(v2), ...]`, `[]` for empty | `[Debug(...), ...]` |
-| `Map<K, V>` | `%{Display(k) => Display(v), ...}`, `%{}` for empty | `%{Debug(...) => Debug(...), ...}` |
+| `Vector<T>` | `Vector[Display(v1), ...]`, `Vector[]` for empty | `Vector[Debug(...), ...]` |
+| `Set<T>` | `Set[Display(v1), ...]`, `Set[]` for empty | `Set[Debug(...), ...]` |
+| `Map<K, V>` | `Map{Display(k) => Display(v), ...}`, `Map{}` for empty | `Map{Debug(...) => Debug(...), ...}` |
 | `Maybe<T>` | `Some(Display(v))`, `None` | `Some(Debug(v))`, `None` |
 | `Result<T, E>` | `Ok(Display(v))`, `Err(Display(e))` | `Ok(Debug(v))`, `Err(Debug(e))` |
 | `Range<T>` | `Debug(start)..Debug(end)`, `Debug(start)..=Debug(end)`, `Debug(start)..` for unbounded integer ranges | identical |
 | Tuple `#(...)` | `#(Display(a), Display(b), ...)` | `#(Debug(a), Debug(b), ...)` |
-| Anon struct `{f: V, ...}` | `{f: Display(v), ...}` | `{f: Debug(v), ...}` |
+| Anon struct `#{f: V, ...}` | `#{f: Display(v), ...}` | `#{f: Debug(v), ...}` |
 
 Tuples and anon structs are syntactic intrinsics with no named type to attach an impl to; they get language-level rendering (similar to how their literal syntax is privileged). Every other intrinsic gets a Nomi-side impl in stdlib.
 
@@ -5530,7 +5536,7 @@ value itself and traps when the position does not exist (`Vector.at`,
 `Bytes.at`): the caller is promising it does.
 
 A map pattern follows the rule too. Whether a key is present is data, so
-`%{"port" => p} = config` is refutable: it needs an `else`, a `case` or an
+`Map{"port" => p} = config` is refutable: it needs an `else`, a `case` or an
 `if` (§10 *Map Destructuring*).
 
 ## 18. Comments
@@ -5636,7 +5642,7 @@ numbers = [1, 2, 3, 4, 5]
 - Homogeneous — all elements must be the same type
 - Immutable — operations return new lists
 - `..tail` after a comma spreads (cons): `[item, ..list]` is O(1), supports structural sharing. The spread must be the last element (`list spread ".." must be the last element`), because cons cells make prepending O(1) and appending O(n). The struct-update spread (§7) must be *first* instead; the rules differ because a list's is about representation and a record's is about notation.
-- At a field or key of an update, a bare `..` tail is the list already there: `{..account, log: [t, ..]}` puts `t` in front of the old `log` (§7 *Nested updates*). A missing map key starts from `[]`.
+- At a field or key of an update, a bare `..` tail is the list already there: `#{..account, log: [t, ..]}` puts `t` in front of the old `log` (§7 *Nested updates*). A missing map key starts from `[]`.
 - A spread construction evaluates its tail first, then its head expressions from left to right. Each expression runs once. A plain list literal evaluates its elements from left to right.
 - Works in both construction and pattern matching:
   ```nomi
@@ -5724,12 +5730,16 @@ Immutable random-access sequence. Use it when indexed lookup and push-at-end are
 the natural operations.
 
 ```nomi
-names = #["Alice", "Bob", "Carol"]
+names = Vector["Alice", "Bob", "Carol"]
 
-empty: Vector<Int> = #[]
+empty: Vector<Int> = Vector[]
 ```
 
-- Literal syntax: `#[1, 2, 3]`
+- Literal syntax: `Vector[1, 2, 3]`, the type's name and the elements in
+  brackets. It is literal syntax, not a call: `Vector`, `Set` and `Map` are
+  reserved names, so the head always names the std type. The empty vector is
+  `Vector[]`, which takes its element type from the expected type, as `[]`
+  does
 - Homogeneous — all elements must be the same type
 - Immutable — operations return new vectors
 - `Vector.get`, `Vector.at`, `Vector.push`, `Vector.set`, `Vector.concat` and
@@ -5742,27 +5752,30 @@ empty: Vector<Int> = #[]
   line of the call. Use `get`
   when the index comes from data and may miss, and `at` and `set` when the
   program guarantees it (§17 *Traps, `Maybe` and `Result`*)
-- `#[..v, x]` is `Vector.concat(v, #[x])` and `#[x, ..v]` is
-  `Vector.concat(#[x], v)`, written as a literal. A vector takes its spread at
+- `Vector[..v, x]` is `Vector.concat(v, Vector[x])` and `Vector[x, ..v]` is
+  `Vector.concat(Vector[x], v)`, written as a literal. A vector takes its spread at
   either end, since appending and prepending are both a concatenation; a list
-  takes it last (`[x, ..xs]`) and a map or set first (`%{..m, k => v}`,
-  `#{..s, x}`). One spread per literal: a `..` between elements is `vector
+  takes it last (`[x, ..xs]`) and a map or set first (`Map{..m, k => v}`,
+  `Set[..s, x]`). One spread per literal: a `..` between elements is `vector
   spread ".." must be the first or the last element`, and a second spread
-  (`#[..a, ..b]`) is `a vector literal takes one spread ".."; join two vectors
+  (`Vector[..a, ..b]`) is `a vector literal takes one spread ".."; join two vectors
   with \`Vector.concat\``, since `Vector.concat(a, b)` already says it. The
   spread must be a vector (`vector spread ".." requires a vector, got
   List<String>`, whose help names `Iter.to_vector`), each element has its
   element type, with the coercions a vector literal's elements take, and an
-  empty `#[]` spread takes the elements' type. A spread with no elements is
+  empty `Vector[]` spread takes the elements' type. A spread with no elements is
   `a vector spread with no elements is its base value; write \`v\``. The
   spread is evaluated first, then the elements from left to right, as in a
   list spread. At a field or key of an update the spread may be a bare `..`,
-  the vector already there (§7 *Nested updates*): `#[.., x]` is
-  `Vector.concat(old, #[x])` and `#[x, ..]` is `Vector.concat(#[x], old)`. A
-  missing map key starts from `#[]`.
+  the vector already there (§7 *Nested updates*): `Vector[.., x]` is
+  `Vector.concat(old, Vector[x])` and `Vector[x, ..]` is `Vector.concat(Vector[x], old)`. A
+  missing map key starts from `Vector[]`.
 - Generic transforms still go through `Iter`, then materialize explicitly when
   needed: `1..=3 |> Iter.map(f) |> Iter.to_vector()` builds the vector in one
   pass with no intermediate list
+- A vector has no pattern: `Vector[a, ..rest]` in a pattern is the error `a
+  Vector is not taken apart by a pattern`. Bind it to a name, or turn it into a
+  list with `Iter.to_list` and take the list apart
 
 ### Set
 
@@ -5770,101 +5783,105 @@ Collection of unique values, backed by `Map`. Elements may be any keyable value,
 same as map keys. Iteration follows first-occurrence insertion order.
 
 ```nomi
-roles = #{"admin", "editor"}
+roles = Set["admin", "editor"]
 
-empty: Set<String> = #{}
+empty: Set<String> = Set[]
 ```
 
-- Literal syntax: `#{1, 2, 3}`
+- Literal syntax: `Set[1, 2, 3]`, the type's name and the elements in brackets,
+  as a vector's. The empty set is `Set[]`
 - Elements equal at run time make one element; the same constant given twice
-  (`#{1, 2, 1}`) is a compile error, by the rule for map keys (Map, *Repeated
+  (`Set[1, 2, 1]`) is a compile error, by the rule for map keys (Map, *Repeated
   keys*)
-- Empty set literals need type context
+- An empty `Set[]` takes its element type from the expected type, as `[]` does;
+  with none, its binding needs an annotation
 - Homogeneous — all elements must be the same type
 - Immutable — operations return new sets
 - `Set.insert`, `Set.remove`, `Set.contains?`, `Set.union`,
   `Set.intersection`, `Set.difference`, `Set.subset?`, and `Set.size` are
   container-specific operations
 - `a + b` is `Set.union(a, b)` and `a - b` is `Set.difference(a, b)`; both
-  operands are sets, so one element is `s + #{x}`
-- `#{..s, x}` is `Set.union(s, #{x})` written as a literal: one spread, first,
+  operands are sets, so one element is `s + Set[x]`
+- `Set[..s, x]` is `Set.union(s, Set[x])` written as a literal: one spread, first,
   as a map update's (`set spread ".." must be the first element`), so the
   base's elements keep their places and new ones follow. The spread goes
-  first because `#{..s, x}` is one insert into `s`, while putting elements
-  before an existing set would rebuild it; write `Set.union(#{x}, s)` for that
+  first because `Set[..s, x]` is one insert into `s`, while putting elements
+  before an existing set would rebuild it; write `Set.union(Set[x], s)` for that
   order. It requires a set
   (`set spread ".." requires a set, got List<Int>`) and at least one element
   (`a set spread with no elements is its base value; write \`s\``). At a field
-  or key of an update, the bare `#{.., x}` adds to the set already there (§7
-  *Nested updates*); a missing map key starts from `#{}`
+  or key of an update, the bare `Set[.., x]` adds to the set already there (§7
+  *Nested updates*); a missing map key starts from `Set[]`
 - `Set<T>` implements `Equatable` and `Hashable`, but not `Comparable`
+- A set has no pattern, as a vector has none (`a Set is not taken apart by a
+  pattern`)
 
 ### Map
 
 Key-value collection. Any keyable value can be a key (safe because all values are immutable). Functions and values holding functions cannot be keys since they don't support `==`.
 
 ```nomi
-ages = %{"Alice" => 30, "Bob" => 25}
+ages = Map{"Alice" => 30, "Bob" => 25}
 
 name = Map.get(ages, "Alice") // Maybe<Int>
 
 updated = Map.put(ages, "Carol", 28) // new map with Carol added
 
-updated = Map.merge(ages, %{"Alice" => 31, "Bob" => 26}) // new map with values changed
+updated = Map.merge(ages, Map{"Alice" => 31, "Bob" => 26}) // new map with values changed
 ```
 
-- Literal syntax: `%{key => value}`. The empty map is `%{}`. A map-distinct type prefixes its literal: `Kvs%{"a" => 1}` (the `%{` follows the name directly).
-- `%{` opens a map literal or pattern and `=>` separates keys from values. A bare `{` is a struct, an anonymous struct or a block, never a map, and `%` followed by a space is the remainder operator.
+- Literal syntax: `Map{key => value}`. The empty map is `Map{}`, which takes its key and value types from the expected type. A map-distinct type or a map-payload variant attaches its literal the same way: `Kvs{"a" => 1}`, `Json.Obj{"k" => v}` (§15 *Distinct Types Over Tuples and Maps*).
+- `Name{` opens a map literal when an entry's `=>` stands directly inside the braces, and a struct literal when its entries are `field: value` or punned fields. An empty `Name{}` is decided by what `Name` is: the empty map for `Map`, a map-distinct type or a map-payload variant, and a struct literal for a struct or a struct-shaped variant. A plain `{` is a block, never a map, and `%` is only the remainder operator.
 - Keys are always expressions — string literals require quotes, bare identifiers are evaluated as variables, and any keyable value works (tuples, variants, lists, structs, distinct types), not just scalars
 - `Map.get` returns `Maybe` since key might not exist
 - `Map.put` adds a single key-value pair, `Map.merge` combines two maps (second map wins on conflicts)
-- `a + b` is `Map.merge(a, b)`; both operands are maps, so one entry is `m + %{k => v}`. There is no `Map - Map`
+- `a + b` is `Map.merge(a, b)`; both operands are maps, so one entry is `m + Map{k => v}`. There is no `Map - Map`
 - Operations return new maps
 - Maps iterate in insertion order. `Map.put(m, k, v)` appends the entry at the end when `k` is new, or preserves position when `k` already exists (only the value is updated). `Map.merge(a, b)` preserves `a`'s order, then appends any new keys from `b` in `b`'s order.
-- `%{..m, k => v}` is `Map.merge(m, %{k => v})`, written as a literal (see *Map update by spread* below)
+- `Map{..m, k => v}` is `Map.merge(m, Map{k => v})`, written as a literal (see *Map update by spread* below)
 
 ```nomi
-%{"name" => "Alice"} // string literal key
+Map{"name" => "Alice"} // string literal key
 
-%{key => "Alice"} // variable key — evaluates key
+Map{key => "Alice"} // variable key — evaluates key
 
-%{String.to_lower(k) => "Alice"} // any expression as key
+Map{String.to_lower(k) => "Alice"} // any expression as key
 
-%{#(1, 2) => "origin"} // composite key — tuple
+Map{#(1, 2) => "origin"} // composite key — tuple
 
-%{Color.Red => "danger"} // composite key — variant
+Map{Color.Red => "danger"} // composite key — variant
 
-%{Point{x: 1, y: 2} => "p"} // composite key — struct
+Map{Point{x: 1, y: 2} => "p"} // composite key — struct
 ```
 
 #### Map update by spread
 
-`%{..base, key => value}` is `Map.merge(base, %{key => value})` written as a literal: the base's entries, then the literal's, a literal key replacing the base's value and keeping its position, a new key appended in the order written.
+`Map{..base, key => value}` is `Map.merge(base, Map{key => value})` written as a literal: the base's entries, then the literal's, a literal key replacing the base's value and keeping its position, a new key appended in the order written.
 
 ```nomi
-defaults = %{"theme" => "light", "font" => "mono"}
-prefs = %{..defaults, "theme" => "dark", "size" => "12"}
-// %{"theme" => "dark", "font" => "mono", "size" => "12"}
+defaults = Map{"theme" => "light", "font" => "mono"}
+prefs = Map{..defaults, "theme" => "dark", "size" => "12"}
+// Map{"theme" => "dark", "font" => "mono", "size" => "12"}
 ```
 
 The rules mirror the struct spread's (§7 *Struct update by spread*):
 
 - **Exactly one spread, and it is the first element.** A spread after an entry, or a second spread, is `map spread \`..\` must be the first element`.
-- **At least one entry follows it.** `%{..m}` is `a map spread with no entries is its base value; write \`m\``.
-- **The result has the base's type.** The base must be a `Map<K, V>` (`map spread \`..\` requires a map, got Point` otherwise), and each entry's key must be a `K` and its value a `V`, with the coercions any map literal's entries get from an expected type: `None` for a `Maybe<V>`, `[]` for a `List<T>`. A key or value of the wrong type is `map spread key type mismatch: expected String, got Int` (or `value`). A base whose types are still open, such as `Map.empty()`, takes them from the entries: `%{..Map.empty(), "a" => 1}` is a `Map<String, Int>`.
+- **At least one entry follows it.** `Map{..m}` is `a map spread with no entries is its base value; write \`m\``.
+- **The result has the base's type.** The base must be a `Map<K, V>` (`map spread \`..\` requires a map, got Point` otherwise), and each entry's key must be a `K` and its value a `V`, with the coercions any map literal's entries get from an expected type: `None` for a `Maybe<V>`, `[]` for a `List<T>`. A key or value of the wrong type is `map spread key type mismatch: expected String, got Int` (or `value`). A base whose types are still open, such as `Map.empty()`, takes them from the entries: `Map{..Map.empty(), "a" => 1}` is a `Map<String, Int>`.
 - **A key may repeat the base's; it may not repeat the literal's.** Replacing a base key is the point of the form, but two equal constant keys among the literal's entries are the error *Repeated keys* below describes.
 
 **An entry replaces the value at its key whole**, even when that value is itself a map, unless the value is written with a bare `..` (§7 *Nested updates*). The `..` stands for the value already at the key, so only the entries or fields written change; where the base lacks the key, it starts from an empty collection or builds a struct from its field defaults:
 
 ```nomi
-team = %{"home" => %{"city" => "Atlanta", "arena" => "State Farm"}}
-moved = %{..team, "home" => %{.., "city" => "Decatur"}, "away" => %{.., "city" => "Leeds"}}
-// %{"home" => %{"city" => "Decatur", "arena" => "State Farm"}, "away" => %{"city" => "Leeds"}}
+team = Map{"home" => Map{"city" => "Atlanta", "arena" => "State Farm"}}
+moved = Map{..team, "home" => Map{.., "city" => "Decatur"}, "away" => Map{.., "city" => "Leeds"}}
+// Map{"home" => Map{"city" => "Decatur", "arena" => "State Farm"}, "away" => Map{"city" => "Leeds"}}
 ```
 
-The same works at a struct's map field: `{..cfg, prefs: %{.., "theme" => "dark"}}`.
+The same works at a struct's map field: `#{..cfg, prefs: Map{.., "theme" => "dark"}}`.
 
-`m + %{k => v}` and `Map.merge(m, other)` say the same thing, and both stay shallow: a bare `..` in either operand has no value to update. The spread reads best when the entries are written out; `+` and `Map.merge` when the other map is a value already in hand.
+`m + Map{k => v}` and `Map.merge(m, other)` say the same thing, and both stay shallow: a bare `..` in either operand has no value to update. The spread reads best when the entries are written out; `+` and `Map.merge` when the other map is a value already in hand.
 
 ```nomi
 import std/io
@@ -5875,20 +5892,20 @@ struct Settings {
 }
 
 fn with_entry<K, V>(m: Map<K, V>, k: K, v: V) -> Map<K, V> {
-    %{..m, k => v}
+    Map{..m, k => v}
 }
 
 fn main() {
-    base = %{"a" => 1, "b" => 2}
-    io.print(%{..base, "b" => 20, "c" => 3})
-    s = Settings{name: "x", prefs: %{"theme" => "light", "font" => "mono"}}
-    dark = {..s, prefs: %{.., "theme" => "dark"}}
+    base = Map{"a" => 1, "b" => 2}
+    io.print(Map{..base, "b" => 20, "c" => 3})
+    s = Settings{name: "x", prefs: Map{"theme" => "light", "font" => "mono"}}
+    dark = #{..s, prefs: Map{.., "theme" => "dark"}}
     io.print(dark.prefs)
-    teams = %{"home" => %{"city" => "Atlanta"}}
-    io.print(%{..teams, "home" => %{.., "arena" => "State Farm"}, "away" => %{.., "city" => "Leeds"}})
-    io.print(with_entry(%{1 => "one"}, 2, "two"))
-    scores: Map<String, Maybe<Int>> = %{"ada" => Some(3)}
-    io.print(%{..scores, "bob" => None})
+    teams = Map{"home" => Map{"city" => "Atlanta"}}
+    io.print(Map{..teams, "home" => Map{.., "arena" => "State Farm"}, "away" => Map{.., "city" => "Leeds"}})
+    io.print(with_entry(Map{1 => "one"}, 2, "two"))
+    scores: Map<String, Maybe<Int>> = Map{"ada" => Some(3)}
+    io.print(Map{..scores, "bob" => None})
 }
 ```
 
@@ -5901,7 +5918,7 @@ keeps the earlier entry's position, as `Map.put` would place it.
 ```nomi
 x = 1
 y = 1
-m = %{x => "a", 2 => "c", y => "b"} // %{1 => "b", 2 => "c"}
+m = Map{x => "a", 2 => "c", y => "b"} // Map{1 => "b", 2 => "c"}
 ```
 
 When two keys are the same constant, the earlier entry can never be read, so
@@ -5922,10 +5939,10 @@ compile time:
 
 Any other key, a variable, a call, a struct or a value of a type with its own
 `impl Equatable`, is never compared at compile time, and the later entry wins.
-The same rule holds for a set literal (`#{1, 2, 1}` is
+The same rule holds for a set literal (`Set[1, 2, 1]` is
 `` element `1` is given twice in this set literal; a set holds it once ``)
 and for a map pattern, where both entries would match the one value
-(`%{"k" => a, "k" => b}` is
+(`Map{"k" => a, "k" => b}` is
 `` key `"k"` is given twice in this map pattern; match its value once ``).
 A set literal's elements equal only at run time make one element.
 
@@ -6236,7 +6253,7 @@ Tuples are fixed-size, positional and heterogeneous; see §7 *Tuples*.
 Anonymous structs always have named fields. See §7 for full syntax.
 
 ```nomi
-point = {x: 1.0, y: 2.0}
+point = #{x: 1.0, y: 2.0}
 
 point.x // 1.0
 ```
@@ -6695,8 +6712,8 @@ On a collection, `+` and `-` combine two collections of the same type:
 `List<T> + List<T>` and `Vector<T> + Vector<T>` concatenate, `Set<T> + Set<T>`
 is the union and `Set<T> - Set<T>` the difference, and `Map<K, V> + Map<K, V>`
 is `Map.merge`, the right-hand map winning on a shared key. Map has no `-`.
-There is no collection-plus-element form; a single element is `s + #{x}`,
-`list + [x]` or `m + %{k => v}`.
+There is no collection-plus-element form; a single element is `s + Set[x]`,
+`list + [x]` or `m + Map{k => v}`.
 
 An operator impl may be generic over the receiver's type parameters, and its
 interface arguments may name them. The arguments are read at the left
@@ -6710,8 +6727,8 @@ impl Add<Set<T>, Set<T>> for Set<T> {
     }
 }
 
-#{1, 2} + #{2, 3} // #{1, 2, 3}
-#{1} + 2 // error: binary + right operand mismatch: Add expects Set<Int>, got Int
+Set[1, 2] + Set[2, 3] // Set[1, 2, 3]
+Set[1] + 2 // error: binary + right operand mismatch: Add expects Set<Int>, got Int
 ```
 
 The same holds for a user type (`impl Add<T, Box<T>> for Box<T>`) and inside
@@ -7350,7 +7367,7 @@ fn publish_quietly() {
 
 There is no whole-application override and no nested-field override. Replace a
 structured field with an immutable update such as
-`with App.database = {..App.database, host: "localhost"}`.
+`with App.database = #{..App.database, host: "localhost"}`.
 
 The parser and checker reject the other shapes. A comma after the value is
 `` a `with` statement replaces one field; write one `with` line per field ``. A
@@ -7545,7 +7562,7 @@ Shape.Circle{radius: 5.0} == Shape.Rectangle{width: 5.0, height: 5.0} // False
 // collections — deep equality
 [1, 2, 3] == [1, 2, 3] // True
 
-%{"a" => 1} == %{"a" => 1} // True
+Map{"a" => 1} == Map{"a" => 1} // True
 
 // tuples
 #(1, "hello") == #(1, "hello") // True
@@ -7553,7 +7570,7 @@ Shape.Circle{radius: 5.0} == Shape.Rectangle{width: 5.0, height: 5.0} // False
 
 **NaN equality is reflexive.** IEEE 754 says `NaN != NaN`, but Nomi's `==` is reflexive on `Float` so that pattern matching, `Maybe`/`Result` equality, and structural equality on containers all behave consistently — `nan == nan` is `True`, and `Some(nan) == Some(nan)` is `True`. This deviates from IEEE 754 in `==` only; the underlying Float64 representation and arithmetic are unchanged. To test for NaN-ness specifically, use `Float.nan?(x)`.
 
-**Functions and Iters cannot be compared.** Using `==` or `!=` on a function or an `Iter<T>` is a compiler error: a function's only identity is its closure, and an `Iter` is a function over its source, so comparing two would either compare closures or run both sources. A value that holds one — a struct field, a tuple or record part, a list element, a `Maybe`/`Result` or enum payload — is also incomparable, and `==` on it is a compiler error naming the part (`` `==` cannot compare `Feed`: it holds `Iter<Int>`, and an Iter has no equality ``). A struct or enum with its own `impl Equatable` compares through that impl, so write one to compare such a type by its other fields; to compare an Iter's elements, materialize it with `Iter.to_list` first. A `Set` finds its elements and a `Map` its keys by equality, so such a value cannot be either: building a `Set` or `Map` over one (`#{it}`, `%{f => 1}`) is a compiler error at the expression that builds it (`` `Iter<Int>` cannot be a Set element: an Iter has no equality or hashing ``).
+**Functions and Iters cannot be compared.** Using `==` or `!=` on a function or an `Iter<T>` is a compiler error: a function's only identity is its closure, and an `Iter` is a function over its source, so comparing two would either compare closures or run both sources. A value that holds one — a struct field, a tuple or record part, a list element, a `Maybe`/`Result` or enum payload — is also incomparable, and `==` on it is a compiler error naming the part (`` `==` cannot compare `Feed`: it holds `Iter<Int>`, and an Iter has no equality ``). A struct or enum with its own `impl Equatable` compares through that impl, so write one to compare such a type by its other fields; to compare an Iter's elements, materialize it with `Iter.to_list` first. A `Set` finds its elements and a `Map` its keys by equality, so such a value cannot be either: building a `Set` or `Map` over one (`Set[it]`, `Map{f => 1}`) is a compiler error at the expression that builds it (`` `Iter<Int>` cannot be a Set element: an Iter has no equality or hashing ``).
 
 **Handles to running state cannot be compared.** std's `Task<T>`, `Sender<T>`, `Receiver<T>`, `Context` and `Supervisor` each refer to something the runtime is running: a task, one half of a channel, a cancellation scope, a supervisor's workload. None has a value to compare, so `==` or `!=` on one, or on a value that holds one, is a compiler error under the same rule as a function (`` `==` cannot compare `Sender<Int>`: a handle to running state has no equality ``), and none can be a `Map` key or a `Set` element.
 
@@ -7577,7 +7594,7 @@ a == a
 
 `==` on a type *without* an `impl Equatable` block uses the structural fallback above — no declaration needed. A hand-written `impl Equatable` block **overrides** the structural default: `==` / `!=` on a struct type with a registered `Equatable.equal?` route through that impl. That's how `std/calendar`'s `OffsetDateTime` / `DateTime` get instant-only equality (same moment in two zones is `==`; the zone is display metadata, not identity — see §39). Primitives keep the direct-comparison path and never dispatch.
 
-The override holds wherever the value sits. `==` on a container, a tuple, or a struct or enum whose own `Equatable` is derived or absent compares each nested value of such a type through its impl (as a derived impl's field-by-field `==` does; Rust's derived `PartialEq` is the same rule), and a `Map` key or `Set` element matches the same way (see `Map<K, V>` in the collections list for how the bucket is chosen). So `[a] == [b]`, `Some(a) == Some(b)`, `#{a, b}` and `Map.get(%{a => 1}, b)` all agree with `a == b`.
+The override holds wherever the value sits. `==` on a container, a tuple, or a struct or enum whose own `Equatable` is derived or absent compares each nested value of such a type through its impl (as a derived impl's field-by-field `==` does; Rust's derived `PartialEq` is the same rule), and a `Map` key or `Set` element matches the same way (see `Map<K, V>` in the collections list for how the bucket is chosen). So `[a] == [b]`, `Some(a) == Some(b)`, `Set[a, b]` and `Map.get(Map{a => 1}, b)` all agree with `a == b`.
 
 ### Ordering requires a declared `Comparable`
 
@@ -7599,7 +7616,7 @@ Point{x: 1, y: 2} < Point{x: 3, y: 4}
 // help: add `derive Comparable` to `Point` or write an `impl Comparable for Point` block
 ```
 
-Add `derive Comparable` (field-by-field lexicographic, §38.1) or a hand-written `Comparable.compare` function and the operators work, routed through `Comparable.compare`. The stdlib declares `Comparable` for the naturally-ordered types — `Int`, `Float`, `Decimal`, `String`, `Bool`, `List` (lexicographic), `Duration`, and the `std/calendar` ladder — while `Map` is deliberately non-`Comparable` (no natural total order) and opaque `Instant` exposes `Instant.before?` instead. Nameless structural types — **anonymous structs** (`{x: 1} < {x: 2}`) and **tuples** (`#(1, 2) < #(3, 4)`) — are *also* a compile-time error here, and unrecoverably so: there is no declaration to attach an impl (or `derive Comparable`) to, so the diagnostic reads `no impl of `Comparable` for `{x: Int}` … anonymous struct types cannot implement `Comparable` rather than suggesting a fix. (Equality is unaffected — `{x: 1} == {x: 1}` works via the structural fallback.) This is Python's line (positional containers compare, records don't), and the opt-in posture matches Rust/Haskell; OCaml/Erlang-style universal compare is a known footgun Nomi declines.
+Add `derive Comparable` (field-by-field lexicographic, §38.1) or a hand-written `Comparable.compare` function and the operators work, routed through `Comparable.compare`. The stdlib declares `Comparable` for the naturally-ordered types — `Int`, `Float`, `Decimal`, `String`, `Bool`, `List` (lexicographic), `Duration`, and the `std/calendar` ladder — while `Map` is deliberately non-`Comparable` (no natural total order) and opaque `Instant` exposes `Instant.before?` instead. Nameless structural types — **anonymous structs** (`#{x: 1} < #{x: 2}`) and **tuples** (`#(1, 2) < #(3, 4)`) — are *also* a compile-time error here, and unrecoverably so: there is no declaration to attach an impl (or `derive Comparable`) to, so the diagnostic reads `no impl of `Comparable` for `#{x: Int}` … anonymous struct types cannot implement `Comparable` rather than suggesting a fix. (Equality is unaffected — `#{x: 1} == #{x: 1}` works via the structural fallback.) This is Python's line (positional containers compare, records don't), and the opt-in posture matches Rust/Haskell; OCaml/Erlang-style universal compare is a known footgun Nomi declines.
 
 ## 31. Module & Dependency Management
 
@@ -8111,9 +8128,9 @@ test "new user" {
 }
 
 group "defaults" {
-    setup {name: "No Name"}
+    setup #{name: "No Name"}
 
-    test "default user", {name} {
+    test "default user", #{name} {
         user = users.default()
         assert user.name == name
     }
@@ -8126,7 +8143,7 @@ groups tests. A `test` is declared at the top level of a file or in a
 lambda's, a test's, an attached test's or a `once` initializer's) is the error
 `` a `test` is declared at the top level of a file or in a `group`; it cannot be nested inside a body ``,
 or `` a `group` is declared at the top level of a file; it cannot be nested inside a body ``. A group's `setup` produces a value, and a test receives it
-through a pattern after the test's name (`test "default user", {name}` above).
+through a pattern after the test's name (`test "default user", #{name}` above).
 `group` is a keyword only at the top level and before the group's name
 string; anywhere else it is an ordinary name, so `group = Iter.group_by(...)`, a
 parameter or a field named `group` work as written. A top-level `group {`
@@ -8219,7 +8236,7 @@ fn main() {
 ```nomi
 // test_support.nomi
 pub fn startup() -> Startup {
-    Startup{env: %{"SENDER" => "ada"}}
+    Startup{env: Map{"SENDER" => "ada"}}
 }
 ```
 
@@ -8287,7 +8304,7 @@ as it ends a function; the setup's type is the type its final value and every
 `return` agree on. A test
 binds the value with a pattern after its name: a name
 (`test "loads rows", db`), a tuple (`test "pair", #(left, right)`), or a record
-(`test "default user", {name}`). A test with no pattern ignores the value. The
+(`test "default user", #{name}`). A test with no pattern ignores the value. The
 pattern must match every value of the setup's type; a refutable pattern such as
 `Some(n)` or a literal is
 `a test's pattern must match every setup value; bind it with a name or an irrefutable pattern and match it in the body`.
@@ -8882,7 +8899,7 @@ impl Config {
             _ -> base
         }
 
-        Struct.update(configured, {
+        Struct.update(configured, #{
             deployment: deployment,
             database_url: case Map.get(startup.env, "DATABASE_URL") {
                 Some(value) -> value
@@ -8913,7 +8930,7 @@ fn main() {
 import app.Config
 
 pub fn configure(config: Config) -> Config {
-    Struct.update(config, {max_connections: 20})
+    Struct.update(config, #{max_connections: 20})
 }
 ```
 
@@ -8922,7 +8939,7 @@ pub fn configure(config: Config) -> Config {
 import app.Config
 
 pub fn configure(config: Config) -> Config {
-    Struct.update(config, {
+    Struct.update(config, #{
         database_url: "postgres://localhost/myapp_test",
         max_connections: 2,
     })
@@ -8954,7 +8971,7 @@ import {
 }
 
 group "limited app config" {
-    boot main.boot(Startup{env: %{"NOMI_ENV" => "test"}})
+    boot main.boot(Startup{env: Map{"NOMI_ENV" => "test"}})
 
     test "handles connection limit" {
         assert Config.max_connections == 2
@@ -8985,7 +9002,7 @@ its line is a parse error.
 
 ### 38.1 `derive` — Compile-time impl synthesis
 
-> **Limitations.** A derive over a struct with an anonymous-struct field (e.g. `value: {x: Int, y: Int}`) type-checks, but the synthesized body is not lowered, so a program that calls it is refused with a "not supported yet" error (§25). Interface-typed fields (existentials) are skipped at the `derive` site — the static check can't know the runtime concrete type, so missing inner impls surface as runtime "no impl found" rather than at the `derive` site. The Hashable mix is `*31 + h` (Java-string-style) — fine for in-process bucketing, but collisions are easy to construct (e.g. `Hashable.hash(Point{x: 0, y: 31}) == Hashable.hash(Point{x: 1, y: 0}) == 31`); upgrade to FNV-1a / SipHash if a real workload demands it.
+> **Limitations.** A derive over a struct with an anonymous-struct field (e.g. `value: #{x: Int, y: Int}`) type-checks, but the synthesized body is not lowered, so a program that calls it is refused with a "not supported yet" error (§25). Interface-typed fields (existentials) are skipped at the `derive` site — the static check can't know the runtime concrete type, so missing inner impls surface as runtime "no impl found" rather than at the `derive` site. The Hashable mix is `*31 + h` (Java-string-style) — fine for in-process bucketing, but collisions are easy to construct (e.g. `Hashable.hash(Point{x: 0, y: 31}) == Hashable.hash(Point{x: 1, y: 0}) == 31`); upgrade to FNV-1a / SipHash if a real workload demands it.
 
 > **`derive Debug` is redundant.** Debug is **universal and automatic** (§38.2) — the compiler auto-synthesizes a structural Debug impl, byte-identical to `derive Debug`, for every declared type that lacks one. So you never need to write `derive Debug`; the only reason to mention Debug in `impl Debug` is to *override* the default (e.g. a **structural** override on an opaque type, whose auto default is name-only `<opaque T>` — see Opaque types below). `derive Debug` remains valid (it's just the explicit form of what happens automatically); the examples in this section keep it for illustration.
 
@@ -9053,7 +9070,7 @@ Names referenced only by the **synthesized** code resolve through the compiler-k
 | `FromJson` | Struct fields decode from JSON objects with missing `Maybe<T>` fields as `None` and missing defaulted fields from their declaration defaults; distinct wrappers decode through their inner value; enums decode what derived `ToJson` writes: a bare variant from the string of its name, a payload variant from an object whose key is its name (an array for a tuple payload, an object of the fields for a struct variant), with an error naming the variant and field that did not match. Callers name the target with the implementing type (`User.from_json(value)`), an explicit target type argument on the interface (`FromJson.from_json<User>(value)`), or an expected target type (`user: User = try FromJson.from_json(value)`). `FromJson.Options{rename_all: ...}` controls expected field keys with a `Json.Case` variant. |
 | `Variants` | Enums only, and only an enum without type parameters whose variants all carry no data. `variants()` takes no argument and returns a `List` of every variant in declaration order, the order derived `Comparable` ranks them in: `derive Variants for Coin` gives `Coin.variants() == [Coin.Penny, Coin.Nickel, Coin.Dime, Coin.Quarter]`. Generic code calls it through a bound (`T.variants()` with `where T: Variants`). Deriving it for a struct, a distinct type, a generic enum, or an enum with a variant that carries data is a compile error at the derive that names the reason (`` `derive Variants for Shape`: variant `Shape.Circle` carries data, and `Variants` lists only variants that carry none; ... ``). |
 
-`Display` **is** derivable — `derive Display` synthesizes the same structural shape as `derive Debug`, except nested strings render unquoted (`C{name: bob}` where Debug emits `C{name: "bob"}`). It's a convenience for throwaway / structural output and for generic code that just needs *some* `Display` impl to satisfy a bound. Real user-facing presentation usually wants a per-type opinion rather than the structural dump, so authors typically hand-write a `Display.to_string` function instead — the same split Rust draws between `Debug` (`#[derive]`-friendly) and `Display` (hand-written), except Nomi *also* lets you derive `Display` when the structural form is good enough.
+`Display` **is** derivable — `derive Display` synthesizes the same structural shape as `derive Debug`, except nested strings render unquoted (`C{name: bob}` where Debug emits `C{name: "bob"}`). It's a convenience for throwaway / structural output and for generic code that just needs *some* `Display` impl to satisfy a bound. Real user-facing presentation usually wants a per-type opinion rather than the structural dump, so authors typically hand-write a `Display.to_string` function instead — the same split Rust draws between `Debug` (`Vector[derive]`-friendly) and `Display` (hand-written), except Nomi *also* lets you derive `Display` when the structural form is good enough.
 
 #### Field-type requirements
 

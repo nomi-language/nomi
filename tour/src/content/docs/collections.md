@@ -13,6 +13,12 @@ A collection never changes. An operation that adds, removes or replaces
 something gives you a new collection, and the original stays as it was.
 Collections that work this way are called persistent.
 
+A collection literal names its type: `Vector[1, 2]`, `Set[1, 2]` and
+`Map{"a" => 1}`. A list, the commonest, is written without a name, `[1, 2]`.
+A literal with no type name of its own is marked with `#`: a tuple `#(1, "a")`
+and a struct `#{x: 1}` ([Structs, Enums and Distinct
+Types](/structs-enums-distinct/)).
+
 Every stdlib function takes the collection it works on as its first argument.
 That is what lets you chain calls with pipes.
 
@@ -105,7 +111,7 @@ this.
 ```nomi-run
 fn main() {
     names =
-        #["Ada", "Grace"]
+        Vector["Ada", "Grace"]
         |> Vector.push("Katherine")
 
     dbg names
@@ -113,21 +119,21 @@ fn main() {
     dbg Vector.get(names, 1)
     dbg Vector.get(names, 5)
     dbg Vector.at(names, 1)
-    dbg names + #["Dorothy"]
+    dbg names + Vector["Dorothy"]
     Unit
 }
 
 ```
 <!-- expect
-dbg line 6: names = #["Ada", "Grace", "Katherine"]
+dbg line 6: names = Vector["Ada", "Grace", "Katherine"]
 dbg line 7: Vector.length(names) = 3
 dbg line 8: Vector.get(names, 1) = Some("Grace")
 dbg line 9: Vector.get(names, 5) = None
 dbg line 10: Vector.at(names, 1) = "Grace"
-dbg line 11: names + #["Dorothy"] = #["Ada", "Grace", "Katherine", "Dorothy"]
+dbg line 11: names + Vector["Dorothy"] = Vector["Ada", "Grace", "Katherine", "Dorothy"]
 -->
 
-You write a vector as `#[a, b, c]`.
+You write a vector as `Vector[a, b, c]`.
 [`Iter.to_vector`](/reference/iter/#iterto_vector) builds one from any `Iter`.
 
 A vector is a sequence you can read by position. Use a vector when you look
@@ -150,7 +156,7 @@ index and stops the program the same way.
 
 ```nomi-run
 fn main() {
-    config = %{"host" => "localhost", "port" => "8080"}
+    config = Map{"host" => "localhost", "port" => "8080"}
 
     dbg Map.size(config)
     dbg Map.get(config, "host")
@@ -164,7 +170,7 @@ dbg line 5: Map.get(config, "host") = Some("localhost")
 dbg line 6: Map.get(config, "user") = None
 -->
 
-You write a map as `%{"key" => value, ...}`, and the empty map as `%{}`.
+You write a map as `Map{"key" => value, ...}`, and the empty map as `Map{}`.
 
 [`Map.get`](/reference/maps/#mapget) returns a [`Maybe<V>`](/reference/maybe/).
 That is `Some(value)` when the key is there and `None` when it is not.
@@ -183,8 +189,8 @@ fn main() {
     dbg Set.size(s)
     dbg Set.contains?(s, 2)
     dbg Set.contains?(s, 9)
-    dbg s + #{4, 5}
-    dbg s - #{1}
+    dbg s + Set[4, 5]
+    dbg s - Set[1]
 }
 
 ```
@@ -192,19 +198,20 @@ fn main() {
 dbg line 4: Set.size(s) = 3
 dbg line 5: Set.contains?(s, 2) = True
 dbg line 6: Set.contains?(s, 9) = False
-dbg line 7: s + #{4, 5} = #{1, 2, 3, 4, 5}
-dbg line 8: s - #{1} = #{2, 3}
+dbg line 7: s + Set[4, 5] = Set[1, 2, 3, 4, 5]
+dbg line 8: s - Set[1] = Set[2, 3]
 -->
 
-You write a set as `#{a, b, c}`. A set holds each value once, so the set built
+You write a set as `Set[a, b, c]`. A set holds each value once, so the set built
 from `[1, 2, 3, 2, 1]` has three values. It keeps them in the order each one
 first appeared.
 
-If you write the same value twice in a set literal, as in `#{1, 2, 1}`, the
+If you write the same value twice in a set literal, as in `Set[1, 2, 1]`, the
 compiler reports an error. It does the same for a key written twice in a map
 literal.
 
-An empty set needs its type written out: `empty: Set<Int> = #{}`.
+An empty set takes its element type from where it is used. On a binding with no
+other use to go by, write the type: `empty: Set<Int> = Set[]`.
 
 `a + b` is every value in either set, and `a - b` is the values of `a` that are
 not in `b`. [`Set.union`](/reference/sets/#setunion) and
@@ -219,32 +226,32 @@ A spread, written `..`, builds a new collection from an existing one:
 ```nomi-run
 fn main() {
     xs = ["Bo"]
-    v = #["Bo"]
-    s = #{"red"}
-    m = %{"host" => "localhost", "port" => "8080"}
+    v = Vector["Bo"]
+    s = Set["red"]
+    m = Map{"host" => "localhost", "port" => "8080"}
 
     dbg ["Ada", ..xs]
-    dbg #[..v, "Cy"]
-    dbg #["Ada", ..v]
-    dbg #{..s, "blue"}
-    dbg %{..m, "port" => "9090", "user" => "ada"}
+    dbg Vector[..v, "Cy"]
+    dbg Vector["Ada", ..v]
+    dbg Set[..s, "blue"]
+    dbg Map{..m, "port" => "9090", "user" => "ada"}
 }
 
 ```
 <!-- expect
 dbg line 7: ["Ada", ..xs] = ["Ada", "Bo"]
-dbg line 8: #[..v, "Cy"] = #["Bo", "Cy"]
-dbg line 9: #["Ada", ..v] = #["Ada", "Bo"]
-dbg line 10: #{..s, "blue"} = #{"red", "blue"}
-dbg line 11: %{..m, "port" => "9090", "user" => "ada"} = %{"host" => "localhost", "port" => "9090", "user" => "ada"}
+dbg line 8: Vector[..v, "Cy"] = Vector["Bo", "Cy"]
+dbg line 9: Vector["Ada", ..v] = Vector["Ada", "Bo"]
+dbg line 10: Set[..s, "blue"] = Set["red", "blue"]
+dbg line 11: Map{..m, "port" => "9090", "user" => "ada"} = Map{"host" => "localhost", "port" => "9090", "user" => "ada"}
 -->
 
 Where the spread goes depends on the collection:
 
 - In a list it goes last, so you add items at the front.
 - In a vector it can go first or last.
-- In a set or a map it goes first. `#{..s, x}` is `s` with `x` added.
-  `%{..m, k => v}` is `m` with the entry `k => v` added or replaced.
+- In a set or a map it goes first. `Set[..s, x]` is `s` with `x` added.
+  `Map{..m, k => v}` is `m` with the entry `k => v` added or replaced.
 
 A spread also works inside a struct or a map that you are updating. There, a
 `..` with nothing after it means the value that is already there:
@@ -257,20 +264,20 @@ struct Team {
 }
 
 fn main() {
-    team = Team{members: ["Bo"], roster: #["Bo"], tags: #{"red"}}
-    dbg {..team, members: ["Ada", ..], roster: #[.., "Cy"], tags: #{.., "blue"}}
+    team = Team{members: ["Bo"], roster: Vector["Bo"], tags: Set["red"]}
+    dbg #{..team, members: ["Ada", ..], roster: Vector[.., "Cy"], tags: Set[.., "blue"]}
 
-    teams = %{"hawks" => %{"name" => "Hawks"}}
-    scores = %{"ada" => [3]}
-    dbg %{..teams, "hawks" => %{.., "city" => "Atlanta"}, "kites" => %{.., "city" => "Leeds"}}
-    dbg %{..scores, "ada" => [5, ..], "bob" => [1, ..]}
+    teams = Map{"hawks" => Map{"name" => "Hawks"}}
+    scores = Map{"ada" => [3]}
+    dbg Map{..teams, "hawks" => Map{.., "city" => "Atlanta"}, "kites" => Map{.., "city" => "Leeds"}}
+    dbg Map{..scores, "ada" => [5, ..], "bob" => [1, ..]}
 }
 
 ```
 <!-- expect
-dbg line 9: {..team, members: ["Ada", ..], roster: #[.., "Cy"], tags: #{.., "blue"}} = Team{members: ["Ada", "Bo"], roster: #["Bo", "Cy"], tags: #{"red", "blue"}}
-dbg line 13: %{..teams, "hawks" => %{.., "city" => "Atlanta"}, "kites" => %{.., "city" => "Leeds"}} = %{"hawks" => %{"name" => "Hawks", "city" => "Atlanta"}, "kites" => %{"city" => "Leeds"}}
-dbg line 14: %{..scores, "ada" => [5, ..], "bob" => [1, ..]} = %{"ada" => [5, 3], "bob" => [1]}
+dbg line 9: #{..team, members: ["Ada", ..], roster: Vector[.., "Cy"], tags: Set[.., "blue"]} = Team{members: ["Ada", "Bo"], roster: Vector["Bo", "Cy"], tags: Set["red", "blue"]}
+dbg line 13: Map{..teams, "hawks" => Map{.., "city" => "Atlanta"}, "kites" => Map{.., "city" => "Leeds"}} = Map{"hawks" => Map{"name" => "Hawks", "city" => "Atlanta"}, "kites" => Map{"city" => "Leeds"}}
+dbg line 14: Map{..scores, "ada" => [5, ..], "bob" => [1, ..]} = Map{"ada" => [5, 3], "bob" => [1]}
 -->
 
 `members: ["Ada", ..]` puts `"Ada"` in front of the members the team already
@@ -376,7 +383,7 @@ dbg line 5:
 
 ```nomi-run
 fn main() {
-    m1 = %{"a" => 1, "b" => 2}
+    m1 = Map{"a" => 1, "b" => 2}
     m2 = Map.put(m1, "c", 3)
 
     dbg Map.size(m1)

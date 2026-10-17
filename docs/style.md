@@ -161,7 +161,7 @@ fn pad(generation: Int) -> String {
 ```
 
 ```nomi
-s = #{1, 2, 3}
+s = Set[1, 2, 3]
 Set.size(s) |> io.print() // expect: 3
 Set.contains?(s, 2) |> io.print() // expect: True
 
@@ -272,7 +272,7 @@ impl RetryPolicy {
     }
 
     pub fn with_attempts(policy: RetryPolicy, attempts: Int) -> RetryPolicy {
-        {..policy, attempts}
+        #{..policy, attempts}
     }
 }
 
@@ -327,7 +327,7 @@ a yes/no question about its subject; a plain snake_case name is equally fine.
 
 Bindings are bare `name = expr` (optionally `name: T = expr`), never
 `let name = …`. This applies to every binding shape: simple, tuple destructure
-(`#(a, b) = …`), struct destructure (`{a, b} = …`) and distinct destructure
+(`#(a, b) = …`), struct destructure (`#{a, b} = …`) and distinct destructure
 (`Id(n) = …`). File-level values use `once name = …`.
 
 Read binding-position `=` as match-and-bind, not assignment: the value on the
@@ -479,8 +479,8 @@ them as runnable examples. The stdlib does this throughout (`std/sets.nomi`,
 ```nomi
 impl Set<T> {
     /// Returns a new set with `elem` added (no-op if already present).
-    //! assert Set.insert(#{1, 2}, 3) == #{1, 2, 3}
-    //! assert Set.insert(#{1, 2}, 2) == #{1, 2}
+    //! assert Set.insert(Set[1, 2], 3) == Set[1, 2, 3]
+    //! assert Set.insert(Set[1, 2], 2) == Set[1, 2]
     //
     pub fn insert<T>(s: Set<T>, elem: T) -> Set<T> {
         Set{items: Map.put(s.items, elem, True)}
@@ -715,7 +715,7 @@ Startup with only the fields it sets; the rest default to empty:
 import server.Mailer
 
 pub fn startup() -> Startup {
-    Startup{env: %{"SENDER" => "test@example.com"}}
+    Startup{env: Map{"SENDER" => "test@example.com"}}
 }
 
 pub type FakeMailer
@@ -755,7 +755,7 @@ group "signup" {
 ```
 
 A test that needs a different startup builds it from the shared one:
-`{..test_support.startup(), args: ["--dry-run"]}`. Groups do not nest; write
+`#{..test_support.startup(), args: ["--dry-run"]}`. Groups do not nest; write
 sibling groups, and share setup between them through a function.
 
 **A group's lines may be written in any order.** `clock`, `boot` and `setup`
@@ -1295,15 +1295,16 @@ count =
 
 ## 17. Leave out a struct literal's type name where the context names it
 
-A brace literal builds the struct its position expects (spec, *Target-typed
-construction*), so where an annotation, a parameter, a field or a return type
-already names the struct, write the fields alone:
+`#{...}`, a struct literal with no type name, builds the struct its position
+expects (spec, *Target-typed construction*), so where an annotation, a
+parameter, a field or a return type already names the struct, write `#` in
+place of the name:
 
 ```nomi
-ada = Person{name: "Ada", address: {street: "1 Main", city: "Bath"}}
+ada = Person{name: "Ada", address: #{street: "1 Main", city: "Bath"}}
 
 fn origin() -> Point {
-    {x: 0, y: 0}
+    #{x: 0, y: 0}
 }
 ```
 
@@ -1312,15 +1313,17 @@ the literal's own line: an argument to a function defined far away, an
 element deep inside a nested call, or a literal whose struct shares field
 names with another struct the reader might expect. `Address{...}` at the top
 of an expression also says what is being built before the fields do, so keep
-it on an unannotated binding (`home = Address{...}`), where leaving it out
-would make an anonymous struct instead.
+it on an unannotated binding (`home = Address{...}`), where `#{...}` would
+make an anonymous struct instead.
 
 ## 18. Use a tuple for a local pairing and a struct once it travels
 
 Use a tuple, `#(a, b)`, for a small, local pairing whose positions are
-obvious: a function returning two values, a map entry. Switch to an anonymous struct (or a
-struct) once a slot is updated, or read by position far from where the tuple
-was built. A named field reads better than `.1`, and an anonymous struct
+obvious: a function returning two values, a map entry. Switch to an anonymous
+struct, `#{x: 1, y: 2}` (or a struct), once a slot is updated, or read by
+position far from where the tuple was built. The `#` is the mark of a literal
+with no type name, for both; a collection names its type
+(`Vector[1, 2]`, `Set[1, 2]`, `Map{"a" => 1}`). A named field reads better than `.1`, and an anonymous struct
 already supports a spread update, which a tuple does not: there is no
 `Tuple.update`, because its result type would depend on a literal index.
 
@@ -1329,15 +1332,15 @@ fn divide(x: Int, y: Int) -> #(Int, Int) {
     #(x / y, x % y)
 }
 
-fn step(point: {x: Int, y: Int}) -> {x: Int, y: Int} {
-    {..point, y: point.y + 1}
+fn step(point: #{x: Int, y: Int}) -> #{x: Int, y: Int} {
+    #{..point, y: point.y + 1}
 }
 ```
 
 To change part of a nested value inside an update, write the bare `..`
-(`{..user, address: {.., city: "NYC"}}`) rather than repeating the path as a
-base (`{..user.address, city: "NYC"}`); write a brace without `..` only when
-the field gets a whole new value.
+(`#{..user, address: #{.., city: "NYC"}}`) rather than repeating the path as a
+base (`#{..user.address, city: "NYC"}`); write a literal without `..` only
+when the field gets a whole new value.
 
 ## 19. Use a codepoint literal for codepoint work and a string for text
 
@@ -1434,7 +1437,7 @@ fn clamp(n: Int) -> Int {
 `fmt` applies this for you. It removes a `return` that is the last thing a
 function, lambda or test body does, including the last expression of each
 branch of a tail `if` and each arm of a tail `case`; a brace value such as
-`return {..p, x: 0}` becomes `{..p, x: 0}`. A bare `return` at the end of a
+`return #{..p, x: 0}` becomes `#{..p, x: 0}`. A bare `return` at the end of a
 `Unit` body goes too when an expression statement comes before it. In a test
 body, a tail `if` or `case` keeps its `return value`s, since its branches'
 values need not share a type there.
