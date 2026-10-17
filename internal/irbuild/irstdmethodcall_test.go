@@ -31,7 +31,7 @@ fn main() { io.print(Duration.as_hours(Duration{n: 9})) }
 // function values.
 func TestIRStdMethodCall_BesideAFunctionMapFieldRuns(t *testing.T) {
 	verifyLambdaProgram(t, "import { std/io std/duration.Duration }\nstruct Point { x: Int }\nstruct Outer { p: List<Point>\n hooks: Map<String, (Int) -> Int> = Map.empty() }\nfn main() { n = Duration.as_hours(Duration.hours(2)) io.inspect(Outer{p: [Point{x: n}]}) }\n",
-		"Outer{p: [Point{x: 2}], hooks: %{}}\n")
+		"Outer{p: [Point{x: 2}], hooks: Map{}}\n")
 }
 
 func TestIRStdMethodCall_HostBodiesStayOutsideRetainedCalls(t *testing.T) {

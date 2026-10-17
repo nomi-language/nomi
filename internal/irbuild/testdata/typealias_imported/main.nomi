@@ -24,7 +24,7 @@ fn total_x(points: shapes.Points) -> Int {
 }
 
 fn main() {
-    cells = #{#(1, 2), #(3, 4)}
+    cells = Set[#(1, 2), #(3, 4)]
     io.print(flat_size(cells))
     io.print(board_size(cells))
     io.print(weight(cells))

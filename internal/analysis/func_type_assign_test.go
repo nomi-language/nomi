@@ -148,7 +148,7 @@ func TestFuncTypeAssign_SoundIsAccepted(t *testing.T) {
 		"  m: (Int) -> Iter<Int> = fn n: Int -> [n]\n  _ = m(1)\n",
 		"  s: (Circle) -> Int = fn sh: Shape -> case sh {\n    .Circle{r} -> r\n    .Dot -> 0\n  }\n  _ = s(Circle{r: 1})\n",
 		"  _ = Iter.map([1, 2], shown) |> Iter.to_list()\n",
-		"  _ = Map.map_values(%{\"a\" => [1]}, cnt)\n",
+		"  _ = Map.map_values(Map{\"a\" => [1]}, cnt)\n",
 		"  c = pick(True, shown, shown)\n  _ = c(1)\n",
 		"  c = pick(True, float_str, fn x -> shown(x))\n  _ = c(1.5)\n",
 	} {

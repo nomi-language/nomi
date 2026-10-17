@@ -116,7 +116,7 @@ func TestIRJSON_DecodedValueAndDebug(t *testing.T) {
 }
 
 fn wrap(j: Json) -> Json {
-  Json.Obj%{"items" => j}
+  Json.Obj{"items" => j}
 }
 
 fn main() {

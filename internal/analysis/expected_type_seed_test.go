@@ -75,7 +75,7 @@ func TestExpectedTypeSeed_ListElement(t *testing.T) {
 
 func TestExpectedTypeSeed_MapValue(t *testing.T) {
 	src := seedEnums + `fn demo() -> Map<String, Map<Direction, Place>> {
-  %{"hall" => Iter.to_map([#(.North, .Cave)])}
+  Map{"hall" => Iter.to_map([#(.North, .Cave)])}
 }`
 	expectNoErrorsT(t, checkWithStdlib(src))
 }
@@ -209,10 +209,10 @@ fn piped() -> Map<Direction, Maybe<Exit>> {
 
 func TestExpectedTypeSeed_IterParam_VectorAndSetLiterals(t *testing.T) {
 	src := seedEnums + `fn v() -> Vector<#(Direction, Place)> {
-  Iter.to_vector(#[#(.North, .Cave)])
+  Iter.to_vector(Vector[#(.North, .Cave)])
 }
 fn s() -> Set<Direction> {
-  #{.North, .East} |> Iter.to_set()
+  Set[.North, .East] |> Iter.to_set()
 }
 fn l() -> List<Direction> {
   Iter.to_list([.North])
@@ -246,20 +246,20 @@ func TestExpectedTypeSeed_IterParam_ItemMismatch(t *testing.T) {
 // literal, as it does in a list literal, in either order.
 func TestCollectionLiteral_BareNoneTakesTheItemsType(t *testing.T) {
 	src := `fn v() -> Vector<Maybe<Int>> {
-  x = #[Some(1), None]
+  x = Vector[Some(1), None]
   x
 }
 fn w() -> Vector<Maybe<String>> {
-  y = #[None, Some("a")]
+  y = Vector[None, Some("a")]
   y
 }
 fn s() -> Set<Maybe<Int>> {
-  z = #{None, Some(2)}
+  z = Set[None, Some(2)]
   z
 }`
 	expectNoErrorsT(t, checkWithStdlib(src))
 	expectErrorContaining(t, checkWithStdlib(`fn main() {
-  _ = #[Some(1), Some("a")]
+  _ = Vector[Some(1), Some("a")]
 }`), "vector element type mismatch: expected Maybe<Int>, got Maybe<String>")
 }
 

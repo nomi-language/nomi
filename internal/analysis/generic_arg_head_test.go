@@ -23,7 +23,7 @@ fn main() {
   _ = Map.size(1.5)
   _ = first_or(3, 1)
   _ = Maybe.some?(4)
-  _ = Set.size(#{1})
+  _ = Set.size(Set[1])
   _ = first_or([1], 2)
   _ = List.head(1..3 |> Iter.to_list())
 }
@@ -64,13 +64,13 @@ fn main() {
   _ = Vector.at(1, 0)
   _ = Task.await(1)
   _ = Vector.length([1])
-  _ = List.head(#[1])
+  _ = List.head(Vector[1])
   _ = first(UserId(1))
   _ = "" |> Vector.length()
-  _ = Vector.get(#[1], 0)
-  _ = Vector.length(#[])
-  _ = Vector.concat(#[1], #[])
-  _ = first(#["a"])
+  _ = Vector.get(Vector[1], 0)
+  _ = Vector.length(Vector[])
+  _ = Vector.concat(Vector[1], Vector[])
+  _ = first(Vector["a"])
 }
 `)
 	var got []string

@@ -33,7 +33,7 @@ fn main() {
     io.print("user equal? Id(1) Id(2) = ${Equatable.equal?(Id(1), Id(2))}")
 
     // And the map keys by both.
-    m = %{Id(1) => "one", Id(2) => "two"}
+    m = Map{Id(1) => "one", Id(2) => "two"}
     io.print("size = ${Map.size(m)}")
     io.print("get Id(1) = ${found(m, Id(1))}")
     io.print("get Id(2) = ${found(m, Id(2))}")

@@ -66,7 +66,7 @@ fn nested(xs: List<#(Maybe<Int>, String)>, m: Map<String, Kind>, l: Line) -> Int
         _ -> 0
     }
     b = case m {
-        %{"k" => .Deposit as kind} -> case kind { .Deposit -> 1, .Withdrawal -> 2 }
+        Map{"k" => .Deposit as kind} -> case kind { .Deposit -> 1, .Withdrawal -> 2 }
         _ -> 0
     }
     c = case l {
@@ -76,7 +76,7 @@ fn nested(xs: List<#(Maybe<Int>, String)>, m: Map<String, Kind>, l: Line) -> Int
     a + b + c
 }
 
-fn param({start, end} as tx: Tx) -> Int {
+fn param(#{start, end} as tx: Tx) -> Int {
     start + end + tx.start
 }
 

@@ -26,7 +26,7 @@ func TestPartialApplication_TypeSolvedByALaterUse(t *testing.T) {
 		},
 		{
 			name: "Map.get",
-			body: "    g = Map.get(_, noted(1))\n    io.inspect(g(%{1 => \"a\"}))\n    io.inspect(g(%{2 => \"b\"}))\n",
+			body: "    g = Map.get(_, noted(1))\n    io.inspect(g(Map{1 => \"a\"}))\n    io.inspect(g(Map{2 => \"b\"}))\n",
 			want: "made 1\nSome(\"a\")\nNone\n",
 		},
 		{

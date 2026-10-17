@@ -73,8 +73,8 @@ test "an anonymous application boots, and code that reads no field runs under it
           std/io
         }
 
-        fn boot() -> {tag: String, execution: Context} {
-          {tag: "anonymous", execution: Context.root()}
+        fn boot() -> #{tag: String, execution: Context} {
+          #{tag: "anonymous", execution: Context.root()}
         }
 
         fn main() {

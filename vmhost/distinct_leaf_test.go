@@ -231,8 +231,8 @@ fn main() {
 				src.WriteString("    io.print(\"${a == b} ${a == W(" + c.v1 + ")}\")\n")
 			}
 			if has("Hashable") {
-				src.WriteString("    io.inspect(Map.get(%{a => 1, b => 2}, b))\n")
-				src.WriteString("    io.print(\"${Set.contains?(#{a}, a)} ${Set.contains?(#{a}, b)}\")\n")
+				src.WriteString("    io.inspect(Map.get(Map{a => 1, b => 2}, b))\n")
+				src.WriteString("    io.print(\"${Set.contains?(Set[a], a)} ${Set.contains?(Set[a], b)}\")\n")
 			}
 			if has("Comparable") {
 				src.WriteString("    io.print(\"${a < b} ${b < a}\")\n")

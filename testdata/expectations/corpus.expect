@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 366
-declared-cases 1110
+records 367
+declared-cases 1118
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -797,6 +797,20 @@ T ok <root>/tests/06-collections/maps_test.nomi :: map bulk construction and tra
 T ok <root>/tests/06-collections/maps_test.nomi :: maps merge with +
 T test result: ok. 6 passed, 0 failed
 T
+C 06-collections/named_literals_test.nomi
+E 0
+N 8
+H d7f6601407043260ea6b181e0b67ccdd1e296b51b43ee1e8fd00ec57925e2548
+T ok <root>/tests/06-collections/named_literals_test.nomi :: each collection literal builds its named type
+T ok <root>/tests/06-collections/named_literals_test.nomi :: an empty literal takes its element type from the expected type
+T ok <root>/tests/06-collections/named_literals_test.nomi :: each collection renders as it is written
+T ok <root>/tests/06-collections/named_literals_test.nomi :: a punned field alone is a struct
+T ok <root>/tests/06-collections/named_literals_test.nomi :: a brace after a map-shaped name attaches a map, and an empty one is the empty map
+T ok <root>/tests/06-collections/named_literals_test.nomi :: an empty brace builds the struct its position expects from the defaults
+T ok <root>/tests/06-collections/named_literals_test.nomi :: the spreads take the new heads
+T ok <root>/tests/06-collections/named_literals_test.nomi :: map and struct patterns
+T test result: ok. 8 passed, 0 failed
+T
 C 06-collections/sets_test.nomi
 E 0
 N 8
@@ -916,14 +930,14 @@ T
 C 07-structs-and-enums/nested_update/nested_update_test.nomi
 E 0
 N 23
-H e8454e680cb007a4fef00aff38098156068ebf55daf0aa8ea4c2347d7478bdd7
+H 2a09bdcf6c04b08768a50691cfa91e6843ffaccd6092382942a637ee99a3be95
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a `..` literal at a struct field changes only the fields it writes
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a brace without `..` replaces the field whole
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: updates nest three deep
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a list field takes `[x, ..]`, the new element then the old list
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a set field takes `#{.., x}`, the old set then the new element
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a vector field takes `..` at either end
-T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a map field takes `%{.., k => v}`, merged over the old map
+T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a map field takes `Map{.., k => v}`, merged over the old map
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a `..` literal at a present key updates the value there
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a missing key starts from an empty collection
 T ok <root>/tests/07-structs-and-enums/nested_update/nested_update_test.nomi :: a missing key builds a struct from the fields written and the defaults

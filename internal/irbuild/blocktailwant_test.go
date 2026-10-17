@@ -23,7 +23,7 @@ fn main() {
     io.inspect(Hold{
         v: {
             io.print("in the block")
-            #{}
+            Set[]
         },
     })
     s = Shown{
@@ -35,5 +35,5 @@ fn main() {
     io.print(s.v |> Iter.map(fn d -> Display.to_string(d)) |> String.join(","))
 }
 `
-	irRunSource(t, src, "in the block\nHold{v: #{}}\nin the other block\n1,a\n")
+	irRunSource(t, src, "in the block\nHold{v: Set[]}\nin the other block\n1,a\n")
 }

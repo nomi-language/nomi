@@ -43,7 +43,7 @@ test "package-local types can use impl blocks" {
             entry_points = ["main"]
             """
         ),
-        files: %{
+        files: Map{
             "main" => """
                 interface Label {
                   fn label(value: self) -> String
@@ -76,7 +76,7 @@ test "package-local types can use impl blocks" {
 test "duplicate type-owned functions report coherence diagnostics" {
     diagnostics = compiler.check_project(Project{
         entry_point: "main",
-        files: %{
+        files: Map{
             "main" => """
                 struct Cookie {
                   flavor: String

@@ -95,13 +95,13 @@ func TestOrPattern_Nested(t *testing.T) {
 	}
 	orPatternOf(t, sp.Fields[0].Pattern, 2)
 
-	sp, ok = caseArmPattern(t, "{x: a or b}").(*ast.StructPattern)
+	sp, ok = caseArmPattern(t, "#{x: a or b}").(*ast.StructPattern)
 	if !ok {
 		t.Fatal("want an anonymous struct pattern")
 	}
 	orPatternOf(t, sp.Fields[0].Pattern, 2)
 
-	mp, ok := caseArmPattern(t, `%{"k" => 1 or 2}`).(*ast.MapPattern)
+	mp, ok := caseArmPattern(t, `Map{"k" => 1 or 2}`).(*ast.MapPattern)
 	if !ok {
 		t.Fatal("want a map pattern")
 	}

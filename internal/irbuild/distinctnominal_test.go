@@ -88,12 +88,12 @@ fn main() {
     io.inspect(p.x)
     io.inspect(C(Color.Green))
     io.print(Display.to_string(WP(P{x: 4})))
-    io.inspect(Ids(#{1, 2}) == Ids(#{2, 1}))
-    io.inspect(Vs(#[1, 2]))
+    io.inspect(Ids(Set[1, 2]) == Ids(Set[2, 1]))
+    io.inspect(Vs(Vector[1, 2]))
     io.inspect(Ms([Meters(1)]))
     io.inspect(first([Wrapped(Some(1))]))
     io.inspect([1, 2] |> Iter.map(fn n -> Wrapped(Some(n))) |> Iter.to_list())
-    io.inspect(Map.get(%{Wrapped(Some(1)) => "a"}, Wrapped(Some(1))))
+    io.inspect(Map.get(Map{Wrapped(Some(1)) => "a"}, Wrapped(Some(1))))
     h = H{p: WP(P{x: 2}), w: Wrapped(None)}
     io.inspect(h)
     io.inspect(h == H{p: WP(P{x: 2}), w: Wrapped(Some(1))})
@@ -118,7 +118,7 @@ fn main() {
 		"C(Green)\n" +
 		"wp 4\n" +
 		"True\n" +
-		"Vs(#[1, 2])\n" +
+		"Vs(Vector[1, 2])\n" +
 		"Ms([Meters(1)])\n" +
 		"Some(Wrapped(Some(1)))\n" +
 		"[Wrapped(Some(1)), Wrapped(Some(2))]\n" +

@@ -144,7 +144,7 @@ fn arm(b: Bool) -> #(Int, List<String>) {
 }
 
 fn keyed() -> Map<String, List<String>> {
-    %{"k" => help}
+    Map{"k" => help}
 }
 
 fn name(d: Direction) -> String {

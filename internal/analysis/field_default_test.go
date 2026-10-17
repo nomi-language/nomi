@@ -623,7 +623,7 @@ fn main() {
 // survivor the census prints is `structs-enums-distinct.md:L29`'s `age@3:3`.
 var fieldDefaultDenominator = map[string]int{
 	"std":             13,
-	"tests":           42,
+	"tests":           44,
 	"tour (nomi-run)": 1,
 	"tour (nomi)":     0,
 }

@@ -222,13 +222,13 @@ fn classify_maybe(m: Maybe<Int>) -> String {
 
 fn classify_map(m: Map<String, Int>) -> String {
     case m {
-        %{"k" => -2} -> "neg val"
+        Map{"k" => -2} -> "neg val"
         _ -> "other"
     }
 }
 
 test "negative numeric literals can appear in pattern positions" {
-    neg_value_map = %{"k" => -2}
+    neg_value_map = Map{"k" => -2}
 
     assert classify_int(-2) == "neg two"
     assert classify_float(-2.5) == "neg float"

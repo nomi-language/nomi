@@ -98,7 +98,7 @@ pub fn run(
             Ok(#(tasks, list(tasks, status)))
 
         Command.Mark{id, status} -> {
-            task = {..try find(tasks, id), status}
+            task = #{..try find(tasks, id), status}
             try Store.save(store, task)
             Ok(#(Map.put(tasks, id, task), [Task.render(task)]))
         }

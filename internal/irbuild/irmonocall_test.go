@@ -18,7 +18,7 @@ fn main() {
   io.inspect(pair(1, "a"))
   io.inspect(Outer{p: [Point{x: 2}]})
 }
-`, "#(1, \"a\")\nOuter{p: [Point{x: 2}], hooks: %{}}\n")
+`, "#(1, \"a\")\nOuter{p: [Point{x: 2}], hooks: Map{}}\n")
 }
 
 func TestIRMonoCall_MissingCheckedSignatureKeepsNativeFallback(t *testing.T) {

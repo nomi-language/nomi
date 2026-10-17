@@ -39,14 +39,14 @@ test "a tuple" {
 }
 
 test "a map" {
-  m = %{"a" => 1, "b" => 2}
+  m = Map{"a" => 1, "b" => 2}
   assert Map.size(Map.put(m, "c", 3)) == 3
   assert Map.size(m) == 3
 }
 
 test "a set and a vector" {
-  s = #{1, 2, 1 + 1}
-  v = #[1, 2, 3]
+  s = Set[1, 2, 1 + 1]
+  v = Vector[1, 2, 3]
   assert Set.size(s) == 2
   assert Vector.length(v) == 4
 }
@@ -70,7 +70,7 @@ test "a tagged literal" {
 }
 `
 	out := irTestBodyVM(t, src, 6)
-	for _, want := range []string{`= %{"a" => 1, "b" => 2}`, "= #[1, 2, 3]", `= "ABC"`} {
+	for _, want := range []string{`= Map{"a" => 1, "b" => 2}`, "= Vector[1, 2, 3]", `= "ABC"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the report lacks %q:\n%s", want, out)
 		}

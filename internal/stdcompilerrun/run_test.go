@@ -100,7 +100,7 @@ func TestRunIsTheVMsPipeline(t *testing.T) {
 		// names no line, so it is given the line of the program's call that
 		// was blocked when it ran out: `timer.sleep` on line 18 (spec, "Where
 		// a trap is reported").
-		src :="import {\n  std/duration.Duration\n  std/io\n  std/timer\n}\n\n" +
+		src := "import {\n  std/duration.Duration\n  std/io\n  std/timer\n}\n\n" +
 			"struct Run {\n  context: Context\n}\n\n" +
 			"fn boot() -> Run {\n  Run{context: Context.root()}\n}\n\n" +
 			"fn main() {\n  with Run.context = Context.with_timeout(Run.context, Duration.milliseconds(20))\n" +

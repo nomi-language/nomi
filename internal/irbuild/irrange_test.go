@@ -13,7 +13,7 @@ struct Outer {
   hooks: Map<String, (Int) -> Int> = Map.empty()
 }
 fn main() { r = 1..5 io.inspect(Outer{p: [Point{x: if Range.contains?(r, 3) { 1 } else { 0 }}]}) }
-`, "Outer{p: [Point{x: 1}], hooks: %{}}\n")
+`, "Outer{p: [Point{x: 1}], hooks: Map{}}\n")
 }
 
 func TestIRRange_NaNOrdering(t *testing.T) {

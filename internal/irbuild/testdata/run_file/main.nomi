@@ -91,7 +91,7 @@ fn main() {
     // this one.
     io.print("with_env = " + out(RunFile{
             entry_point: "target",
-            env: %{"NOMI_RUN_FILE_FIXTURE_PROBE" => "arrived"},
+            env: Map{"NOMI_RUN_FILE_FIXTURE_PROBE" => "arrived"},
         }))
 
     // --- 4. A SECOND KEY, so the map is a MAP and not one slot -------------
@@ -99,7 +99,7 @@ fn main() {
     // entry only, or that overwrote, answers row 3's text here too.
     io.print("two_keys = " + out(RunFile{
             entry_point: "target",
-            env: %{
+            env: Map{
                 "NOMI_RUN_FILE_FIXTURE_OTHER" => "ignored",
                 "NOMI_RUN_FILE_FIXTURE_PROBE" => "second",
             },

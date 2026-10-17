@@ -55,7 +55,7 @@ enum Shape {
 }
 
 fn main() {
-  s: Shape = Circle{r: 2, kids: %{"a" => Shape.Dot}}
+  s: Shape = Circle{r: 2, kids: Map{"a" => Shape.Dot}}
   io.inspect(s)
 }
 `,
@@ -157,7 +157,7 @@ func TestCheck_EmbeddedStructReachingItsEnumBackLowers(t *testing.T) {
 	want := map[string]string{
 		"direct":               "Circle{r: 2, inner: Some(Circle{r: 1, inner: Some(Dot)})}\n",
 		"list":                 "Circle{r: 2, kids: [Dot, Circle{r: 1, kids: []}]}\n",
-		"map value":            "Circle{r: 2, kids: %{\"a\" => Dot}}\n",
+		"map value":            "Circle{r: 2, kids: Map{\"a\" => Dot}}\n",
 		"tuple":                "Circle{r: 2, pair: #(1, Some(Dot))}\n",
 		"two steps":            "Circle{r: 2, b: Box{inner: Some(Dot)}}\n",
 		"distinct":             "Wrapped(Circle{r: 2, inner: Some(Dot)})\n",
@@ -205,16 +205,16 @@ derive Display for Shape
 
 fn depth(s: Shape) -> Int {
   case s {
-    Shape.Circle({r: _, inner: Some(next)}) -> 1 + depth(next)
-    Shape.Circle({r: _, inner: None}) -> 1
+    Shape.Circle(#{r: _, inner: Some(next)}) -> 1 + depth(next)
+    Shape.Circle(#{r: _, inner: None}) -> 1
     Shape.Dot -> 0
   }
 }
 
 fn nested_two(s: Shape) -> String {
   case s {
-    Shape.Circle({r, inner: Some(Shape.Circle({r: r2, inner: _}))}) -> "two ${r} ${r2}"
-    Shape.Circle({r, inner: Some(Shape.Dot)}) -> "dot under ${r}"
+    Shape.Circle(#{r, inner: Some(Shape.Circle(#{r: r2, inner: _}))}) -> "two ${r} ${r2}"
+    Shape.Circle(#{r, inner: Some(Shape.Dot)}) -> "dot under ${r}"
     Shape.Circle(c) -> "one ${c.r}"
     Shape.Dot -> "dot"
   }
@@ -239,13 +239,13 @@ fn main() {
   io.print(nested_two(c))
   io.print(nested_two(Shape.Dot))
   io.print("${a == b} ${a == c}")
-  io.print("set ${Set.size(#{a, b, c, Shape.Dot})}")
-  m = %{a => "a", c => "c"}
+  io.print("set ${Set.size(Set[a, b, c, Shape.Dot])}")
+  m = Map{a => "a", c => "c"}
   io.inspect(Map.get(m, b))
   deep = build(1000, Shape.Dot)
   io.print("depth ${depth(deep)}")
   io.print("deep equal ${deep == build(1000, Shape.Dot)}")
-  io.print("deep set ${Set.size(#{deep, build(1000, Shape.Dot), a})}")
+  io.print("deep set ${Set.size(Set[deep, build(1000, Shape.Dot), a])}")
 }
 `)
 	want := strings.Join([]string{
@@ -287,7 +287,7 @@ enum Shape {
 
 fn total(s: Shape) -> Int {
   case s {
-    Shape.Wrapped({r, kids}) -> kids |> Iter.map(fn k -> total(k)) |> Iter.reduce(fn acc = r, n -> acc + n)
+    Shape.Wrapped(#{r, kids}) -> kids |> Iter.map(fn k -> total(k)) |> Iter.reduce(fn acc = r, n -> acc + n)
     Shape.Dot -> 0
   }
 }
@@ -314,9 +314,9 @@ enum Fruit {
 
 fn weigh(s: Loop) -> Int {
   case s {
-    Loop.Ring({r, other: Some(Fruit.Apple({w, other: Some(inner)}))}) -> r + w + weigh(inner)
-    Loop.Ring({r, other: Some(Fruit.Apple({w, other: None}))}) -> r + w
-    Loop.Ring({r, other: _}) -> r
+    Loop.Ring(#{r, other: Some(Fruit.Apple(#{w, other: Some(inner)}))}) -> r + w + weigh(inner)
+    Loop.Ring(#{r, other: Some(Fruit.Apple(#{w, other: None}))}) -> r + w
+    Loop.Ring(#{r, other: _}) -> r
     Loop.Stop -> 0
   }
 }
@@ -326,11 +326,11 @@ fn main() {
   io.inspect(s)
   io.print("total ${total(s)}")
   io.print("${s == Wrapped(Circle{r: 2, kids: [Shape.Dot, Wrapped(Circle{r: 5, kids: []})]})}")
-  io.print("set ${Set.size(#{s, Shape.Dot, s})}")
+  io.print("set ${Set.size(Set[s, Shape.Dot, s])}")
   l: Loop = Ring{r: 2, other: Some(Apple{w: 3, other: Some(Ring{r: 4, other: Some(Fruit.Pip)})})}
   io.inspect(l)
   io.print("weight ${weigh(l)}")
-  io.print("set ${Set.size(#{l, l, Loop.Stop})}")
+  io.print("set ${Set.size(Set[l, l, Loop.Stop])}")
 }
 `)
 	want := strings.Join([]string{
@@ -358,9 +358,9 @@ enum Tree {
 }
 
 fn main() {
-  t = #{Tree.N([Tree.Leaf]), Tree.Leaf, Tree.N([Tree.Leaf])}
+  t = Set[Tree.N([Tree.Leaf]), Tree.Leaf, Tree.N([Tree.Leaf])]
   io.print("${Set.size(t)}")
-  m = %{Tree.N([Tree.Leaf, Tree.Leaf]) => 2}
+  m = Map{Tree.N([Tree.Leaf, Tree.Leaf]) => 2}
   io.inspect(Map.get(m, Tree.N([Tree.Leaf, Tree.Leaf])))
   io.inspect(Map.get(m, Tree.N([Tree.Leaf])))
 }

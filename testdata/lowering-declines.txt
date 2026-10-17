@@ -218,7 +218,7 @@ b	irScalarBuilder.currentValue | note | "a bare `..` with no current value recor
 b	irScalarBuilder.emptyOf | note | "a bare `..` at a missing key of kind " + k.nomi()#1	ircurrentvalue.go:108	-	missing-key `..` literals are only struct (updateBuild) or list/map/set/vector forms; checker rejects the others ("struct spread `..` requires a struct, got Maybe<...>")
 b	irScalarBuilder.emptyOf | false | !ok ¦¦ got != k#1	ircurrentvalue.go:113	-	coerceEmpty of an empty collection to its own collection kind always succeeds (fence)
 b	irScalarBuilder.updateBuild | false | !found#1	ircurrentvalue.go:127	-	field names in an update literal are checked by the checker ("X has no field")
-b	irScalarBuilder.updateBuild | false | unguarded#1	ircurrentvalue.go:139	-	`{.., f: v}` at a missing key requires a struct or record, which the two arms cover
+b	irScalarBuilder.updateBuild | false | unguarded#1	ircurrentvalue.go:139	-	`#{.., f: v}` at a missing key requires a struct or record, which the two arms cover
 b	irScalarBuilder.updateEntry | note | "a bare `..` at a key of a map whose kind is open"#1	ircurrentvalue.go:161	-	checker rejects an open nested map base: "map spread `..` requires a map, got ?2"
 b	irScalarBuilder.updateEntry | false | !ok ¦¦ mk.def == nil#1	ircurrentvalue.go:167	-	maybeOf of a retained value kind always answers (fence)
 b	irScalarBuilder.updateEntry | false | some == nil ¦¦ len(some.payloads) != 1 ¦¦ ty == nil#1	ircurrentvalue.go:172	-	Maybe's Some always has one payload and vk is a retained kind (fence)
@@ -307,7 +307,7 @@ b	irScalarBuilder.containerEqualCall | false | unguarded#1	irequality.go:445	-	f
 a	irScalarBuilder.existentialDebugImpls | computed | return len(impls) != 0#1	irequality.go:511	expect,irbuild,vmhost	
 b	irScalarBuilder.fieldAccessor | false | bl.g.fa == nil#1	irfieldaccessor.go:21	-	defensive: fa is set whenever a body is lowered from a checked file
 b	irScalarBuilder.fieldAccessor | false | !found#1	irfieldaccessor.go:25	-	checker records every accessor it accepts in FieldAccessors; a rejected one never reaches the builder
-c	irScalarBuilder.fieldAccessor | note | "a field accessor over a type outside the domain: " + pk.nomi()#1	irfieldaccessor.go:29	-	pinned as gapFieldAccessorRecordExistential (reason: a field accessor over a type outside the domain: {d: Display, x: Int})
+c	irScalarBuilder.fieldAccessor | note | "a field accessor over a type outside the domain: " + pk.nomi()#1	irfieldaccessor.go:29	-	pinned as gapFieldAccessorRecordExistential (reason: a field accessor over a type outside the domain: #{d: Display, x: Int})
 b	irScalarBuilder.fieldAccessor | false | !irRetainedTupleKind(k) ¦¦ index < 0 ¦¦ index >= len(k.comp.parts)#1	irfieldaccessor.go:44	-	checker types tuple-index accessors against the tuple's arity (`.1.0` on nested tuples lowers, g5/e_fields.nomi)
 d	irScalarBuilder.fieldAccessor | note | "a field accessor result outside the domain: " + k.nomi()#1	irfieldaccessor.go:57	-	needs a field whose kind is not callable on a parameter kind that is; a struct holding such a record declines earlier at its literal
 b	irScalarBuilder.fieldAccessor | note | "a field accessor graph that does not lint: " + err.Error()#1	irfieldaccessor.go:62	-	defensive: the accessor graph is built from parts that each lint; no failing case found
@@ -574,7 +574,7 @@ d	irScalarBuilder.loopGuard | false | !ok ¦¦ (t.CondPattern == nil && ck != ki
 b	irScalarBuilder.loopGuard | false | unguarded#1	irloop.go:601	-	loopGuardShape and the final-if path admit only break/return/continue exits
 b	irScalarBuilder.loopValue | false | isNilNode(value)#1	irloop.go:626	-	checker rejects a bare `return` in a non-Unit loop guard ("return type mismatch: expected Int, got Unit")
 c	irScalarBuilder.loopValue | false | !ok ¦¦ vk != k#1	irloop.go:630	-	pinned as gapCLoopGuardReturnEmptyList (reason: an Iter.loop guard outside `if c { break v | return v | continue }`)
-b	irScalarBuilder.mapMakeOf | false | len(t.Entries) == 0#1	irmap.go:185	-	the checker rejects a map update with no entries (`%{..m}` is m; `%{..}` changes nothing)
+b	irScalarBuilder.mapMakeOf | false | len(t.Entries) == 0#1	irmap.go:185	-	the checker rejects a map update with no entries (`Map{..m}` is m; `Map{..}` changes nothing)
 d	irScalarBuilder.mapUpdate | false | bk != lk ¦¦ !irRetainedMapKind(lk)#1	irmap.go:250	-	needs a map spread whose entries lower but whose kind differs from the base or is not a retained map; not found
 c	irScalarBuilder.mapEntriesOver | false | !joined ¦¦ (j == 0 && !irMapKeyKind(k) && !bl.g.irStructEqualityKind(k) && !bl.g.irStructu…#1	irmap.go:334	-	pinned as gapMapOfFunctions (reason: a MapLit)
 b	irScalarBuilder.mapEntriesOver | false | !ok#1	irmap.go:344	-	fence: the key test at irmap.go:273 already admits only kinds irMapKeyOK admits
@@ -931,7 +931,7 @@ b	irScalarBuilder.variantCallOf | false | pk.tag != tagTuple ¦¦ pk.comp == nil
 b	irScalarBuilder.variantCallOf | false | !ok ¦¦ k != v.payloads[0].k#1	irvariantvalues.go:889	-	tried embedded-struct, list, Maybe, function-value and tuple payloads that widen: coerceEmpty covers them
 b	irScalarBuilder.variantCallForm | false | len(call.Args) != 1#1	irvariantvalues.go:905	-	checker arity for the record call form
 b	irScalarBuilder.variantFromLit | false | !ok ¦¦ k != named(v.embeds)#1	irvariantvalues.go:921	-	the embedded struct literal is typed by the checker; tried literal and record forms
-d	irScalarBuilder.variantStructLit | false | !ok ¦¦ k.tag != tagNamed ¦¦ k.def == nil#1	irvariantvalues.go:944	-	generic struct variant whose args the checker did not record; `Box.Named({value: 5})` is rejected by the checker (expected T, got Int), so not reached
+d	irScalarBuilder.variantStructLit | false | !ok ¦¦ k.tag != tagNamed ¦¦ k.def == nil#1	irvariantvalues.go:944	-	generic struct variant whose args the checker did not record; `Box.Named(#{value: 5})` is rejected by the checker (expected T, got Int), so not reached
 a	irScalarBuilder.variantStructLit | false | !found#1	irvariantvalues.go:955	irbuild	
 d	irScalarBuilder.variantStructLitOf | false | !irRetainedEnumKind(d)#1	irvariantvalues.go:964	-	`S.Rec{w: 1, n: 2}` with `typealias S Shape` declines as `a struct literal: S.Rec`; could not tell whether here or at variantStructLit's unlisted !found
 d	irScalarBuilder.variantStructLitOf | false | v == nil ¦¦ !irStructShapedVariant(v)#1	irvariantvalues.go:967	-	same as :952

@@ -46,7 +46,7 @@ fn add(a: Int, b: Int) -> Int {
     // Trailing in-block comment after the last statement.
 }
 
-fn greet(p: {
+fn greet(p: #{
     name: String,
     // Inter-field comment in an anonymous struct type.
     age: Int,
@@ -65,15 +65,15 @@ test "comments are accepted around declarations and expressions" {
     }
 
     // Anonymous struct literal comments use the same trivia paths.
-    _q = {
-        name: greet({name: "alice", age: 30}),
+    _q = #{
+        name: greet(#{name: "alice", age: 30}),
         // Inter-field comment in an anonymous struct literal.
         age: 30,
         // Trailing comment inside anon struct literal body.
     }
 
     // Map literal trailing comments attach to the map literal.
-    m = %{
+    m = Map{
         "first" => 1,
         "second" => 2,
         // Trailing comment inside map literal body.
@@ -89,7 +89,7 @@ test "comments are accepted around declarations and expressions" {
 
     // Map and list patterns exercise the same comment paths on destructuring.
     first = case m {
-        %{
+        Map{
             "first" => v,
             // Trailing comment inside map pattern body.
         } -> v

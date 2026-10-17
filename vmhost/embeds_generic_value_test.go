@@ -46,7 +46,7 @@ struct Holder<T> {
 fn describe(s: Shape) -> String {
   case s {
     Shape.Circle{r} -> "circle ${r}"
-    Shape.Wrapped({r}) -> "wrapped ${r}"
+    Shape.Wrapped(#{r}) -> "wrapped ${r}"
     Shape.Dot -> "dot"
   }
 }
@@ -108,14 +108,14 @@ fn main() {
   io.inspect(l == [s, Circle{r: 3}])
   io.inspect([s, Shape.Dot] == l)
   io.inspect(l != [s, Shape.Dot])
-  st = #{c}
+  st = Set[c]
   sw: Set<Shape> = st
   io.inspect(Set.contains?(sw, s))
-  mp = %{c => Circle{r: 5}}
+  mp = Map{c => Circle{r: 5}}
   mw: Map<Shape, Shape> = mp
   io.inspect(Map.get(mw, s))
-  io.inspect(mp == %{s => Shape.Dot})
-  io.inspect(%{s => Circle{r: 5}} == mp)
+  io.inspect(mp == Map{s => Shape.Dot})
+  io.inspect(Map{s => Circle{r: 5}} == mp)
   b = Box.Full(c)
   bw: Box<Shape> = b
   io.print(boxed(bw))
@@ -240,14 +240,14 @@ fn main() {
   io.inspect(t == Chain.Link{head: Shape.Dot, tail: Chain.End})
   io.inspect(t == w)
   c = Circle{r: 1}
-  v = #[c]
+  v = Vector[c]
   vw: Vector<Shape> = v
   io.inspect(vw)
-  io.inspect(v == #[Shape.Dot])
-  r = {a: c, n: 1}
-  rw: {a: Shape, n: Int} = r
+  io.inspect(v == Vector[Shape.Dot])
+  r = #{a: c, n: 1}
+  rw: #{a: Shape, n: Int} = r
   io.inspect(rw)
-  io.inspect(r == {a: Shape.Dot, n: 1})
+  io.inspect(r == #{a: Shape.Dot, n: 1})
 }
 `)
 	if err != nil {
@@ -258,9 +258,9 @@ circle 1 -> circle 2 -> end
 circle 1 -> circle 2 -> end | end
 False
 True
-#[Circle{r: 1}]
+Vector[Circle{r: 1}]
 False
-{a: Circle{r: 1}, n: 1}
+#{a: Circle{r: 1}, n: 1}
 False
 `
 	if out != want {
@@ -297,8 +297,8 @@ fn main() {
   m = Some(c)
   io.inspect(m == Some(Plain.Spot))
   io.inspect(Some(Plain.Spot) != m)
-  io.inspect(%{c => c} == %{s => Plain.Spot})
-  io.inspect(%{s => Plain.Circle{r: 1}} == %{c => c})
+  io.inspect(Map{c => c} == Map{s => Plain.Spot})
+  io.inspect(Map{s => Plain.Circle{r: 1}} == Map{c => c})
   io.inspect([Some(c)] == [Some(s), Some(Plain.Spot)])
 }
 `)

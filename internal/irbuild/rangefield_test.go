@@ -47,7 +47,7 @@ fn main() {
     Hold{v: r} = h
     io.inspect(r)
     sp = Spans{f: 1.0..2.0, s: "a"..="c"}
-    io.inspect(#{sp} |> Set.size())
+    io.inspect(Set[sp] |> Set.size())
     io.print(case E.A(sp) {
         E.A(Spans{f, s}) -> "${Debug.inspect(f)} ${Debug.inspect(s)}"
         E.B -> "b"

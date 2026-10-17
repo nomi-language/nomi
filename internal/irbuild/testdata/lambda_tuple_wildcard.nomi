@@ -5,7 +5,7 @@ fn vals<K, V>(m: Map<K, V>) -> List<V> {
 }
 
 fn main() {
-    m = %{"a" => 1, "b" => 2}
+    m = Map{"a" => 1, "b" => 2}
     pairs = [#("x", 10), #("y", 20)]
     nested = [#(1, #(2, 3)), #(4, #(5, 6))]
 

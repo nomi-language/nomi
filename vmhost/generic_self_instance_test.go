@@ -50,7 +50,7 @@ fn main() {
 }
 
 fn main() {
-  io.inspect(Tree.Node(%{"a" => Tree.Leaf(1)}))
+  io.inspect(Tree.Node(Map{"a" => Tree.Leaf(1)}))
 }
 `,
 	"set": `enum Tree<T> {
@@ -59,7 +59,7 @@ fn main() {
 }
 
 fn main() {
-  io.inspect(Tree.Node(#{Tree.Leaf(1)}))
+  io.inspect(Tree.Node(Set[Tree.Leaf(1)]))
 }
 `,
 	"struct-shaped variant": `enum Tree<T> {
@@ -147,7 +147,7 @@ fn main() {
 }
 
 fn main() {
-  io.inspect(Tree.Node(#{Tree.Leaf(1)}))
+  io.inspect(Tree.Node(Set[Tree.Leaf(1)]))
 }
 `,
 	"non-generic maybe": `enum Tree {
@@ -168,8 +168,8 @@ func TestCheck_GenericTypeHoldingItsOwnInstanceLowers(t *testing.T) {
 		"list":                    "Node([Leaf(1), Node([])])\n",
 		"maybe":                   "Node(Some(Leaf(1)))\n",
 		"tuple":                   "Node(Leaf(1), Leaf(2))\n",
-		"map":                     "Node(%{\"a\" => Leaf(1)})\n",
-		"set":                     "Node(#{Leaf(1)})\n",
+		"map":                     "Node(Map{\"a\" => Leaf(1)})\n",
+		"set":                     "Node(Set[Leaf(1)])\n",
 		"struct-shaped variant":   "Node{kids: [Leaf(1)], label: \"x\"}\n",
 		"struct-shaped maybe":     "Node{next: Some(Leaf(1))}\n",
 		"iter":                    "2\n",
@@ -177,7 +177,7 @@ func TestCheck_GenericTypeHoldingItsOwnInstanceLowers(t *testing.T) {
 		"generic struct maybe":    "Link{value: 1, next: Some(Link{value: 2, next: None})}\n",
 		"generic struct and enum": "N(Node{value: 1, kids: [Leaf]})\n",
 		"mutual":                  "E([O(Zero(1))])\n",
-		"non-generic set":         "Node(#{Leaf(1)})\n",
+		"non-generic set":         "Node(Set[Leaf(1)])\n",
 		"non-generic maybe":       "Node(Some(Leaf(1)))\n",
 	}
 	for name, body := range genericSelfShapes {
@@ -285,7 +285,7 @@ fn main() {
 
     io.print("size ${size(a)}")
 
-    io.print("set ${Set.size(#{a, b, Tree.Leaf(1)})} ${Set.size(#{s, s})} ${Set.size(#{
+    io.print("set ${Set.size(Set[a, b, Tree.Leaf(1)])} ${Set.size(Set[s, s])} ${Set.size(Set[
             p,
             Tree.Node([
                 Tree.Leaf(Point{
@@ -293,9 +293,9 @@ fn main() {
                     y: 2,
                 }),
             ]),
-        })}")
+        ])}")
 
-    m = %{a => "a", Tree.Leaf(9) => "nine"}
+    m = Map{a => "a", Tree.Leaf(9) => "nine"}
     io.inspect(Map.get(m, b))
     io.inspect(Map.get(m, Tree.Leaf(8)))
     deep = build(1000, Tree.Leaf("s"))
@@ -305,7 +305,7 @@ fn main() {
         "deep equal ${deep == build(1000, Tree.Leaf("s"))} ${deep == build(999, Tree.Leaf("s"))}"
     )
 
-    io.print("deep set ${Set.size(#{deep, build(1000, Tree.Leaf("s")), s})}")
+    io.print("deep set ${Set.size(Set[deep, build(1000, Tree.Leaf("s")), s])}")
 
     io.print(
         "generic ${same(p, Tree.Node([Tree.Leaf(Point{x: 1, y: 2})]))} ${same(a, b)} ${same(
@@ -455,7 +455,7 @@ fn build_dict(n: Int, acc: Dict<Point>) -> Dict<Point> {
     if n == 0 {
         acc
     } else {
-        build_dict(n - 1, Dict.Obj(%{"k" => acc}))
+        build_dict(n - 1, Dict.Obj(Map{"k" => acc}))
     }
 }
 
@@ -509,8 +509,8 @@ fn main() {
     )
 
     io.print(
-        "set ${Set.size(#{c, c, Chain.Next(None)})} ${Map.get(
-            %{c => 1},
+        "set ${Set.size(Set[c, c, Chain.Next(None)])} ${Map.get(
+            Map{c => 1},
             Chain.Next(Some(Chain.Next(Some(Chain.End(1))))),
         )}"
     )
@@ -524,7 +524,7 @@ fn main() {
 
     p = Pair.Both(#(Pair.One("a"), Pair.Both(#(Pair.One("b"), Pair.One("c")))))
     io.inspect(p)
-    io.print("${p} ${left(p)} ${p == p} ${Set.size(#{p, Pair.One("a"), p})}")
+    io.print("${p} ${left(p)} ${p == p} ${Set.size(Set[p, Pair.One("a"), p])}")
 
     io.print(
         "deep ${left(build_pair(1000, Pair.One("bottom")))} ${build_pair(
@@ -533,15 +533,15 @@ fn main() {
         ) == build_pair(1000, Pair.One("z"))}"
     )
 
-    d = Dict.Obj(%{"a" => Dict.Val(Point{x: 1, y: 2}), "b" => Dict.Val(Point{x: 0, y: 0})})
+    d = Dict.Obj(Map{"a" => Dict.Val(Point{x: 1, y: 2}), "b" => Dict.Val(Point{x: 0, y: 0})})
     io.inspect(d)
     io.print("${d}")
     io.inspect(lookup(d, "a"))
 
     io.print(
         "${d == Dict.Obj(
-            %{"b" => Dict.Val(Point{x: 0, y: 0}), "a" => Dict.Val(Point{x: 1, y: 2})}
-        )} ${Set.size(#{d, d})} ${Map.get(%{d => "d"}, d)}"
+            Map{"b" => Dict.Val(Point{x: 0, y: 0}), "a" => Dict.Val(Point{x: 1, y: 2})}
+        )} ${Set.size(Set[d, d])} ${Map.get(Map{d => "d"}, d)}"
     )
 
     io.print("deep ${dict_depth(build_dict(1000, Dict.Val(Point{x: 0, y: 0})))}")
@@ -567,20 +567,20 @@ fn main() {
 
     io.inspect(r)
 
-    io.print("${r} ${rose_total(r)} ${r == r} ${Set.size(#{
+    io.print("${r} ${rose_total(r)} ${r == r} ${Set.size(Set[
             r,
             r,
             Rose{
                 value: 1,
                 kids: [],
             },
-        })}")
+        ])}")
 
     io.print("deep ${rose_total(build_rose(1000, Rose{value: 0, kids: []}))}")
 
     e = Even.E([Odd.O(Even.E([Odd.O(Even.Zero("z"))]))])
     io.inspect(e)
-    io.print("${e} ${evens(e)} ${e == e} ${Set.size(#{e, Even.Zero("z"), e})}")
+    io.print("${e} ${evens(e)} ${e == e} ${Set.size(Set[e, Even.Zero("z"), e])}")
     io.print("deep ${evens(build_even(1000, Even.Zero("z")))}")
 
     io.inspect(twice(c))
@@ -596,8 +596,8 @@ fn main() {
 		"Both(One(\"a\"), Both(One(\"b\"), One(\"c\")))",
 		"Both(One(a), Both(One(b), One(c))) left a True 2",
 		"deep left bottom True",
-		"Obj(%{\"a\" => Val(Point{x: 1, y: 2}), \"b\" => Val(Point{x: 0, y: 0})})",
-		"Obj(%{a => Val(Point{x: 1, y: 2}), b => Val(Point{x: 0, y: 0})})",
+		"Obj(Map{\"a\" => Val(Point{x: 1, y: 2}), \"b\" => Val(Point{x: 0, y: 0})})",
+		"Obj(Map{a => Val(Point{x: 1, y: 2}), b => Val(Point{x: 0, y: 0})})",
 		"Some(Val(Point{x: 1, y: 2}))",
 		"True 1 Some(d)",
 		"deep 1000",
@@ -681,11 +681,11 @@ fn main() {
     wt: Tree<Shape> = t
     io.inspect(wt)
 
-    d: Dict<Circle> = Dict.Obj(%{
+    d: Dict<Circle> = Dict.Obj(Map{
         "a" => Dict.Val(Circle{
             r: 1,
         }),
-        "b" => Dict.Obj(%{
+        "b" => Dict.Obj(Map{
             "c" => Dict.Val(Circle{
                 r: 2,
             }),
@@ -695,29 +695,29 @@ fn main() {
     wd: Dict<Shape> = d
     io.inspect(wd)
 
-    b: Bag<Circle> = Bag.Many(#{
+    b: Bag<Circle> = Bag.Many(Set[
         Bag.Item(Circle{
             r: 1,
         }),
-        Bag.Many(#{
+        Bag.Many(Set[
             Bag.Item(Circle{
                 r: 2,
             }),
-        }),
-    })
+        ]),
+    ])
 
     wb: Bag<Shape> = b
 
-    io.print("${wb == Bag.Many(#{
-            Bag.Many(#{
+    io.print("${wb == Bag.Many(Set[
+            Bag.Many(Set[
                 Bag.Item(Circle{
                     r: 2,
                 }),
-            }),
+            ]),
             Bag.Item(Circle{
                 r: 1,
             }),
-        })}")
+        ])}")
 
     e: Even<Circle> = Even.E([
         Odd.O(Even.E([
@@ -736,7 +736,7 @@ fn main() {
 `)
 	want := strings.Join([]string{
 		"Node([Leaf(Circle{r: 1}), Node([Leaf(Circle{r: 2})])])",
-		"Obj(%{\"a\" => Val(Circle{r: 1}), \"b\" => Obj(%{\"c\" => Val(Circle{r: 2})})})",
+		"Obj(Map{\"a\" => Val(Circle{r: 1}), \"b\" => Obj(Map{\"c\" => Val(Circle{r: 2})})})",
 		"True",
 		"E([O(E([O(Zero(Circle{r: 3}))]))])",
 		"Some(Node([Leaf(Circle{r: 1}), Node([Leaf(Circle{r: 2})])]))",

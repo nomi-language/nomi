@@ -61,7 +61,7 @@ test "a struct field takes any source" {
 test "an Iter is a tuple part and a record field" {
     pair = #(1, [1, 2] |> Iter.map(fn x -> x * 10))
     #(_, tens) = pair
-    record = {label: "r", items: [3] |> Iter.map(fn x -> x + 1)}
+    record = #{label: "r", items: [3] |> Iter.map(fn x -> x + 1)}
 
     assert Iter.to_list(tens) == [10, 20]
     assert Iter.to_list(record.items) == [4]
@@ -117,12 +117,12 @@ test "a lambda parameter is an Iter" {
 }
 
 test "every source enters an Iter parameter" {
-    v: Vector<Int> = #[1, 2]
+    v: Vector<Int> = Vector[1, 2]
 
     assert total([1, 2]) == 3
     assert total([]) == 0
     assert total(1..4) == 6
-    assert total(#{5, 6}) == 11
+    assert total(Set[5, 6]) == 11
     assert total(v) == 3
     assert total(Countdown{from: 3}) == 6
 }
@@ -140,7 +140,7 @@ test "an Iter over a source keeps the source's count" {
 
     assert known([1, 2, 3]) == Some(3)
     assert known(1..4) == Some(3)
-    assert known(#{1, 2}) == Some(2)
+    assert known(Set[1, 2]) == Some(2)
     assert known(Countdown{from: 2}) == None
     assert known(mapped) == None
 }

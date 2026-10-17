@@ -9,7 +9,7 @@ func TestIRMap_CompletePrograms(t *testing.T) {
 fn add(m: Map<String, Int>) -> Map<String, Int> { Map.put(m, "c", 3) }
 fn main() {
   a = "a"
-  original = %{a => 1, "b" => 2, a => 4}
+  original = Map{a => 1, "b" => 2, a => 4}
   updated = add(original)
   io.print(Map.size(original))
   io.print(Map.size(updated))
@@ -18,7 +18,7 @@ fn main() {
   io.inspect(Map.get(updated, "c"))
   get = fn key: String -> Map.get(updated, key)
   io.inspect(get("b"))
-  config = %{"host" => "localhost", "port" => "8080"}
+  config = Map{"host" => "localhost", "port" => "8080"}
   io.inspect(Map.get(config, "host"))
   io.inspect(Map.get(config, "user"))
 }
@@ -31,7 +31,7 @@ fn key(s: String) -> String { io.print(s) s }
 fn val(n: Int) -> Int { io.print(n) n }
 fn mark(m: Map<String, Int>) -> Map<String, Int> { io.print("map") m }
 fn main() {
-  m = %{key("a") => val(1), key("b") => val(2)}
+  m = Map{key("a") => val(1), key("b") => val(2)}
   n = Map.put(mark(m), key("c"), val(3))
   io.inspect(Map.get(mark(n), key("c")))
   io.print(Map.size(m))
@@ -43,13 +43,13 @@ func TestIRMap_FloatAndBoolKeys(t *testing.T) {
 	verifyLambdaProgram(t, `import std/io
 fn main() {
   nan = 0.0 / 0.0
-  m = %{nan => "first", 0.0 / 0.0 => "last", -0.0 => "zero"}
+  m = Map{nan => "first", 0.0 / 0.0 => "last", -0.0 => "zero"}
   io.print(Map.size(m))
   io.inspect(Map.get(m, nan))
   io.inspect(Map.get(m, 0.0))
-  flags = %{True => 7, False => 8}
+  flags = Map{True => 7, False => 8}
   io.inspect(Map.get(flags, False))
-  nums = %{1 => True, 2 => False}
+  nums = Map{1 => True, 2 => False}
   io.inspect(Map.get(nums, 2))
 }
 `, "2\nSome(\"last\")\nSome(\"zero\")\nSome(8)\nSome(False)\n")
@@ -63,7 +63,7 @@ fn pick(b: Bool, a: Map<String, Int>, c: Map<String, Int>) -> Map<String, Int> {
   if b { a } else { c }
 }
 fn main() {
-  a = %{
+  a = Map{
     key("a") => val(1),
     key("b") => val(2)
   }
@@ -87,9 +87,9 @@ struct Outer {
   hooks: Map<String, (Int) -> Int> = Map.empty()
 }
 fn main() {
-  m = %{"a" => 1}
+  m = Map{"a" => 1}
   io.inspect(Outer{p: [Point{x: Map.size(m)}]})
-  io.inspect(Outer{p: [], hooks: %{"inc" => fn x: Int -> x + 1}})
+  io.inspect(Outer{p: [], hooks: Map{"inc" => fn x: Int -> x + 1}})
 }
-`, "Outer{p: [Point{x: 1}], hooks: %{}}\nOuter{p: [], hooks: %{\"inc\" => <function>}}\n")
+`, "Outer{p: [Point{x: 1}], hooks: Map{}}\nOuter{p: [], hooks: Map{\"inc\" => <function>}}\n")
 }

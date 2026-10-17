@@ -772,7 +772,7 @@ func TestCheckerRejectsOwnerCollectionConversions(t *testing.T) {
 	cases := []struct {
 		name, src, want string
 	}{
-		{"Vector.to_list", "fn f() -> List<Int> {\n    Vector.to_list(#[1])\n}\n", "type 'Vector' has no member 'to_list'"},
+		{"Vector.to_list", "fn f() -> List<Int> {\n    Vector.to_list(Vector[1])\n}\n", "type 'Vector' has no member 'to_list'"},
 		{"Vector.from_list", "fn f() -> Vector<Int> {\n    Vector.from_list([1])\n}\n", "type 'Vector' has no member 'from_list'"},
 		{"Set.from_list", "fn f() -> Set<Int> {\n    Set.from_list([1])\n}\n", "type 'Set' has no member 'from_list'"},
 		{"Map.from_list", "fn f() -> Map<String, Int> {\n    Map.from_list([#(\"a\", 1)])\n}\n", "type 'Map' has no member 'from_list'"},
@@ -810,8 +810,8 @@ fn f() -> List<String> {
     [
         String.join(["a", "b", "c"], ", "),
         String.join(["a", "b"]),
-        #{"a"} |> String.join("-"),
-        #["a", "b"] |> String.join(),
+        Set["a"] |> String.join("-"),
+        Vector["a", "b"] |> String.join(),
         "héllo" |> Iter.map(String.to_upper) |> String.join(),
         1..=3 |> Iter.map(Int.to_string) |> String.join("-"),
     ]

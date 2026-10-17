@@ -557,16 +557,16 @@ pub fn sum_money(amounts: List<Money>) -> Money {
 
 /// A place on a page, held as a record.
 pub struct Spot {
-    at: {x: Int, y: Int}
+    at: #{x: Int, y: Int}
 }
 
 /// The spot at n.
 pub fn spot(n: Int) -> Spot {
-    Spot{at: {x: n, y: n + 1}}
+    Spot{at: #{x: n, y: n + 1}}
 }
 
 /// Where a spot is.
-pub fn place(s: Spot) -> {x: Int, y: Int} {
+pub fn place(s: Spot) -> #{x: Int, y: Int} {
     s.at
 }
 
@@ -908,7 +908,7 @@ func renderFn(u *unit, k int, r *rand.Rand) string {
         Err(message) -> String.length(message)
     }`, i, c, prev)
 	case 5:
-		body = fmt.Sprintf(`    table = %%{"a" => n, "b" => n + %[2]d, "c" => %[3]s}
+		body = fmt.Sprintf(`    table = Map{"a" => n, "b" => n + %[2]d, "c" => %[3]s}
     Map.get(table, "b")
     |> Maybe.with_default(0)`, i, c, prev)
 	case 6:

@@ -39,7 +39,7 @@ fn main() {
         })
         |> Iter.to_list()
     io.inspect(counts)
-    ms = [%{"a" => 1}]
+    ms = [Map{"a" => 1}]
     io.inspect(case ms {
         [m] -> Map.get(m, "a")
         _ -> None

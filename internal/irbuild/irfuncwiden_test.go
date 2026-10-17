@@ -55,9 +55,9 @@ fn pair(n: Int) -> List<Int> {
 }
 
 fn main() {
-    io.print(Map.map_values(%{"a" => 1, "b" => 22}, Int.to_string))
-    io.print(Map.map_values(%{"a" => "x", "b" => "yz"}, String.length))
-    m = %{"a" => [1, 2], "b" => [3]}
+    io.print(Map.map_values(Map{"a" => 1, "b" => 22}, Int.to_string))
+    io.print(Map.map_values(Map{"a" => "x", "b" => "yz"}, String.length))
+    m = Map{"a" => [1, 2], "b" => [3]}
     io.print(Map.map_values(m, cnt_list))
     io.print(Map.map_values(m, cnt))
     io.print(Map.map_values(m, cnt_int))
@@ -76,7 +76,7 @@ fn main() {
     io.print(Map.map_values(m, c))
     fs = [cnt_int]
     Iter.each(fs, fn f -> io.print(Map.map_values(m, f)))
-    held = {count: cnt_int}
+    held = #{count: cnt_int}
     io.print(Map.map_values(m, held.count))
     f: (List<Int>) -> Int = cnt_int
     io.print(f([1]))
@@ -89,13 +89,13 @@ fn main() {
     io.print(apply(adders, Iter.count))
 }
 `
-	const want = "%{a => 1, b => 22}\n" +
-		"%{a => 1, b => 2}\n" +
-		"%{a => 2, b => 1}\n" +
-		"%{a => 2, b => 1}\n" +
-		"%{a => 2, b => 1}\n" +
-		"%{a => 2, b => 1}\n" +
-		"%{a => Some(1), b => Some(3)}\n" +
+	const want = "Map{a => 1, b => 22}\n" +
+		"Map{a => 1, b => 2}\n" +
+		"Map{a => 2, b => 1}\n" +
+		"Map{a => 2, b => 1}\n" +
+		"Map{a => 2, b => 1}\n" +
+		"Map{a => 2, b => 1}\n" +
+		"Map{a => Some(1), b => Some(3)}\n" +
 		"[2, 1]\n" +
 		"[2, 1]\n" +
 		"[3, 1]\n" +
@@ -105,9 +105,9 @@ fn main() {
 		"2\n" +
 		"[1, 2]\n" +
 		"[1, 2]\n" +
-		"%{a => 2, b => 1}\n" +
-		"%{a => 2, b => 1}\n" +
-		"%{a => 2, b => 1}\n" +
+		"Map{a => 2, b => 1}\n" +
+		"Map{a => 2, b => 1}\n" +
+		"Map{a => 2, b => 1}\n" +
 		"1\n" +
 		"2\n" +
 		"[3, 6]\n" +

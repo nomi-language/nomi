@@ -136,6 +136,11 @@
 04-scalars-and-text/words_and_lines_test.nomi:count_non_empty_lines	ran
 04-scalars-and-text/words_and_lines_test.nomi:sum_numbers	ran
 06-collections/lists_test.nomi:sum	ran
+06-collections/named_literals_test.nomi:Ids.inspect	ran
+06-collections/named_literals_test.nomi:Json.inspect	ran
+06-collections/named_literals_test.nomi:Kvs.inspect	ran
+06-collections/named_literals_test.nomi:Settings.inspect	ran
+06-collections/named_literals_test.nomi:depth_of	ran
 06-collections/tuples_test.nomi:classify	ran
 06-collections/tuples_test.nomi:divide	ran
 06-collections/vectors_test.nomi:Countdown.each_while	ran

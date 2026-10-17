@@ -38,7 +38,7 @@ func TestIRGenericStruct_MissingFieldMetadataKeepsNativeFallback(t *testing.T) {
 // Map of function values.
 func TestIRGenericStruct_BesideAFunctionMapFieldRuns(t *testing.T) {
 	verifyLambdaProgram(t, "import std/io\nstruct Box<T> { value: T }\nstruct Point { x: Int }\nstruct Outer { p: List<Point>\n f: Map<String, (Int) -> Int> }\nfn main() { box = Box{value: 42} io.print(box.value) io.inspect(Outer{p: [Point{x: 2}], f: Map.empty()}) }\n",
-		"42\nOuter{p: [Point{x: 2}], f: %{}}\n")
+		"42\nOuter{p: [Point{x: 2}], f: Map{}}\n")
 }
 
 func TestIRGenericStruct_CompletePrograms(t *testing.T) {

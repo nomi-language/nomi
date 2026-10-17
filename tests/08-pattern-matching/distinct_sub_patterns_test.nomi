@@ -67,14 +67,14 @@ fn top(s: Stack) -> Int {
 
 fn kvs(m: Map<String, Kvs>) -> Int {
     case m {
-        %{"k" => Kvs%{"a" => v}} -> v
+        Map{"k" => Kvs{"a" => v}} -> v
         _ -> 0
     }
 }
 
-fn record_stack(c: {r: Int, q: Stack}) -> Int {
+fn record_stack(c: #{r: Int, q: Stack}) -> Int {
     case c {
-        {q: Stack[a, .._]} -> a
+        #{q: Stack[a, .._]} -> a
         _ -> 0
     }
 }
@@ -106,8 +106,8 @@ test "distinct sub-patterns in variants" {
 test "list and map distinct sub-patterns" {
     assert top(Stack([4, 5])) == 4
     assert top(Stack([])) == -1
-    assert kvs(%{"k" => Kvs(%{"a" => 6})}) == 6
-    assert kvs(%{"k" => Kvs(%{"b" => 6})}) == 0
-    assert record_stack({r: 1, q: Stack([8])}) == 8
-    assert record_stack({r: 1, q: Stack([])}) == 0
+    assert kvs(Map{"k" => Kvs(Map{"a" => 6})}) == 6
+    assert kvs(Map{"k" => Kvs(Map{"b" => 6})}) == 0
+    assert record_stack(#{r: 1, q: Stack([8])}) == 8
+    assert record_stack(#{r: 1, q: Stack([])}) == 0
 }

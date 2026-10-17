@@ -174,15 +174,15 @@ var mxFeatures = []mxFeature{
 	{name: "empty list", typ: "List<Int>", expr: "[]", want: "[]", tags: tagUntyped | tagBareOK, reject: mxUnsolved},
 	{name: "list", typ: "List<Int>", expr: "[1, 2]", want: "[1, 2]"},
 	{name: "list spread", typ: "List<Int>", expr: "[0, ..[1, 2]]", want: "[0, 1, 2]"},
-	{name: "empty vector", typ: "Vector<Int>", expr: "#[]", want: "#[]", tags: tagUntyped | tagBareOK, reject: mxUnsolved},
-	{name: "vector", typ: "Vector<Int>", expr: "#[1, 2]", want: "#[1, 2]"},
-	{name: "empty set", typ: "Set<Int>", expr: "#{}", want: "#{}", tags: tagUntyped | tagBareOK, reject: mxUnsolved},
-	{name: "set", typ: "Set<Int>", expr: "#{3, 4}", want: "#{3, 4}"},
-	{name: "map", typ: "Map<String, Int>", expr: `%{"a" => 1}`, want: `%{"a" => 1}`},
-	{name: "map spread", typ: "Map<String, Int>", expr: `%{..%{"a" => 1}, "b" => 2}`, want: `%{"a" => 1, "b" => 2}`},
-	{name: "empty map", typ: "Map<String, Int>", expr: "Map.empty()", want: "%{}", tags: tagUntyped | tagBareOK, reject: mxUnsolved},
+	{name: "empty vector", typ: "Vector<Int>", expr: "Vector[]", want: "Vector[]", tags: tagUntyped | tagBareOK, reject: mxUnsolved},
+	{name: "vector", typ: "Vector<Int>", expr: "Vector[1, 2]", want: "Vector[1, 2]"},
+	{name: "empty set", typ: "Set<Int>", expr: "Set[]", want: "Set[]", tags: tagUntyped | tagBareOK, reject: mxUnsolved},
+	{name: "set", typ: "Set<Int>", expr: "Set[3, 4]", want: "Set[3, 4]"},
+	{name: "map", typ: "Map<String, Int>", expr: `Map{"a" => 1}`, want: `Map{"a" => 1}`},
+	{name: "map spread", typ: "Map<String, Int>", expr: `Map{..Map{"a" => 1}, "b" => 2}`, want: `Map{"a" => 1, "b" => 2}`},
+	{name: "empty map", typ: "Map<String, Int>", expr: "Map.empty()", want: "Map{}", tags: tagUntyped | tagBareOK, reject: mxUnsolved},
 	{name: "tuple", typ: "#(Int, String)", expr: `#(1, "a")`, want: `#(1, "a")`},
-	{name: "record", typ: "{a: Int, b: String}", expr: `{a: 1, b: "x"}`, want: `{a: 1, b: "x"}`},
+	{name: "record", typ: "#{a: Int, b: String}", expr: `#{a: 1, b: "x"}`, want: `#{a: 1, b: "x"}`},
 	{name: "range", typ: "Range<Int>", expr: "1..4", want: "1..4"},
 
 	// Declared types.
@@ -199,10 +199,10 @@ var mxFeatures = []mxFeature{
 	{name: "generic struct", decls: mxBox, typ: "Box<Int>", expr: "Box{v: 1}", want: "Box{v: 1}"},
 	{name: "generic enum", decls: mxTree, typ: "Tree<String>", expr: `Tree.Leaf("a")`, want: `Leaf("a")`},
 	{name: "generic bare variant", decls: mxTree, typ: "Tree<Int>", expr: "Tree.Nil", want: "Nil", tags: tagUntyped | tagBareOK, reject: mxUnsolved},
-	{name: "recursive vector enum", decls: mxVTree, typ: "VTree", expr: "VTree.Node(#[VTree.Leaf(1), VTree.Node(#[])])",
-		obs: `"${Debug.inspect($v)} ${$v == $v}"`, want: "Node(#[Leaf(1), Node(#[])]) True"},
-	{name: "recursive vector struct", decls: mxVDir, typ: "VDir", expr: `VDir{name: "r", kids: #[VDir{name: "a", kids: #[]}]}`,
-		want: `VDir{name: "r", kids: #[VDir{name: "a", kids: #[]}]}`},
+	{name: "recursive vector enum", decls: mxVTree, typ: "VTree", expr: "VTree.Node(Vector[VTree.Leaf(1), VTree.Node(Vector[])])",
+		obs: `"${Debug.inspect($v)} ${$v == $v}"`, want: "Node(Vector[Leaf(1), Node(Vector[])]) True"},
+	{name: "recursive vector struct", decls: mxVDir, typ: "VDir", expr: `VDir{name: "r", kids: Vector[VDir{name: "a", kids: Vector[]}]}`,
+		want: `VDir{name: "r", kids: Vector[VDir{name: "a", kids: Vector[]}]}`},
 
 	// Function values.
 	{name: "named function", decls: "fn twice(n: Int) -> Int {\n    n * 2\n}", typ: "(Int) -> Int", expr: "twice",
@@ -243,9 +243,9 @@ var mxFeatures = []mxFeature{
 	{name: "ok", typ: "Result<Int, String>", expr: "Ok(1)", want: "Ok(1)", tags: tagPartial, reject: mxRows},
 	{name: "err", typ: "Result<Int, String>", expr: `Err("bad")`, want: `Err("bad")`, tags: tagPartial, reject: mxRows},
 	{name: "maybe map", typ: "Maybe<Int>", expr: "Maybe.map(Some(2), fn n -> n * 3)", want: "Some(6)"},
-	{name: "maybe grid", typ: "Maybe<Vector<Vector<Int>>>", expr: "Vector.get(#[#[#[1]], #[#[3]]], 1)",
-		want: "Some(#[#[3]])"},
-	{name: "vector at", typ: "String", expr: `Vector.at(#["a", "b"], 1)`, want: `"b"`, tags: tagCall},
+	{name: "maybe grid", typ: "Maybe<Vector<Vector<Int>>>", expr: "Vector.get(Vector[Vector[Vector[1]], Vector[Vector[3]]], 1)",
+		want: "Some(Vector[Vector[3]])"},
+	{name: "vector at", typ: "String", expr: `Vector.at(Vector["a", "b"], 1)`, want: `"b"`, tags: tagCall},
 
 	// Iter chains.
 	{name: "iter chain", typ: "Iter<Int>", expr: "[1, 2, 3] |> Iter.map(fn n -> n * 2) |> Iter.filter(fn n -> n > 2)",
@@ -276,12 +276,12 @@ var mxFeatures = []mxFeature{
 	{name: "pipe", typ: "Int", expr: `"abc" |> String.length()`, want: "3"},
 	{name: "then stage", typ: "Int", expr: "4 |> then fn n -> n * n", want: "16"},
 	{name: "field access", decls: mxPoint, typ: "Int", expr: "Point{x: 5}.x", want: "5"},
-	{name: "struct update", decls: mxPoint, typ: "Point", expr: "Struct.update(Point{x: 1}, {y: 9})",
+	{name: "struct update", decls: mxPoint, typ: "Point", expr: "Struct.update(Point{x: 1}, #{y: 9})",
 		want: "Point{x: 1, y: 9}"},
 	{name: "struct spread", decls: mxPoint + "\n\nfn origin() -> Point {\n    Point{x: 0, y: 0}\n}", typ: "Point",
-		expr: "{..origin(), x: 7}", want: "Point{x: 7, y: 0}"},
+		expr: "#{..origin(), x: 7}", want: "Point{x: 7, y: 0}"},
 	{name: "nested spread", decls: mxPoint + "\n\nstruct Line {\n    a: Point\n    b: Point\n}\n\nfn line0() -> Line {\n    Line{a: Point{x: 0}, b: Point{x: 1}}\n}",
-		typ: "Line", expr: "{..line0(), a: {.., x: 5}}", want: "Line{a: Point{x: 5, y: 2}, b: Point{x: 1, y: 2}}"},
+		typ: "Line", expr: "#{..line0(), a: #{.., x: 5}}", want: "Line{a: Point{x: 5, y: 2}, b: Point{x: 1, y: 2}}"},
 
 	// Patterns.
 	{name: "tuple pattern", typ: "String", expr: "case #(1, \"a\") {\n    #(n, s) -> \"${n}${s}\"\n}", want: `"1a"`, tags: tagNested},
@@ -291,7 +291,7 @@ var mxFeatures = []mxFeature{
 		want: "6", tags: tagNested},
 	{name: "variant guard pattern", decls: mxShape, typ: "String",
 		expr: "case Shape.Circle(3.0) {\n    .Circle(r) when r > 2.0 -> \"big\"\n    _ -> \"other\"\n}", want: `"big"`, tags: tagNested},
-	{name: "map pattern", typ: "Int", expr: "case %{\"k\" => 4} {\n    %{\"k\" => w} -> w\n    _ -> 0\n}", want: "4",
+	{name: "map pattern", typ: "Int", expr: "case Map{\"k\" => 4} {\n    Map{\"k\" => w} -> w\n    _ -> 0\n}", want: "4",
 		tags: tagNested},
 	{name: "prefix pattern", typ: "String", expr: "case \"/u/7\" {\n    \"/u/\" + id -> id\n    _ -> \"\"\n}", want: `"7"`,
 		tags: tagNested},
@@ -506,7 +506,7 @@ var mxWraps = []*mxContext{
 	}),
 	wrapCtx("record field", true, mxFlows, func(b *mxBuild, n int) {
 		r := fmt.Sprintf("r%d", n)
-		b.expr = mxBlock(fmt.Sprintf("%s = {f: %s, g: 0}", r, b.expr), r+".f")
+		b.expr = mxBlock(fmt.Sprintf("%s = #{f: %s, g: 0}", r, b.expr), r+".f")
 	}),
 	wrapCtx("enum payload", true, mxGives, func(b *mxBuild, n int) {
 		b.decls = append(b.decls, fmt.Sprintf("enum Pay%d {\n    Has %s\n    Gone\n}", n, mxPayload(b.typ)))
@@ -536,7 +536,7 @@ var mxWraps = []*mxContext{
 		b.expr = fmt.Sprintf("case [%s] {\n    [p%d] -> p%d\n    _ -> todo\n}", b.expr, n, n)
 	}),
 	wrapCtx("map value", true, mxFlows, func(b *mxBuild, n int) {
-		b.expr = fmt.Sprintf("case Map.get(%%{\"k\" => %s}, \"k\") {\n    Some(p%d) -> p%d\n    None -> todo\n}",
+		b.expr = fmt.Sprintf("case Map.get(Map{\"k\" => %s}, \"k\") {\n    Some(p%d) -> p%d\n    None -> todo\n}",
 			b.expr, n, n)
 	}),
 	wrapCtx("tuple element", true, mxFlows, func(b *mxBuild, n int) {

@@ -68,7 +68,7 @@ fn main() {
 		{"a vector source", `import std/io
 
 fn main() {
-  v = #[3, 1, 4, 1, 5]
+  v = Vector[3, 1, 4, 1, 5]
   v |> Iter.map(fn x -> x * 2) |> Iter.to_list() |> io.inspect()
   Iter.count(v) |> io.print()
   v |> Iter.sort() |> io.inspect()

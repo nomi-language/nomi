@@ -43,6 +43,7 @@
 05-calendar-and-time/times_test.nomi
 06-collections/lists_test.nomi
 06-collections/maps_test.nomi
+06-collections/named_literals_test.nomi
 06-collections/sets_test.nomi
 06-collections/tuples_test.nomi
 06-collections/vectors_test.nomi

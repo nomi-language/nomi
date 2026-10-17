@@ -53,7 +53,7 @@ fn main() {
     x > 4
   })
   io.print("find break False: ${refused}")
-  entry = Iter.find(%{"a" => 1, "b" => 2, "c" => 3}, fn #(k, v) -> {
+  entry = Iter.find(Map{"a" => 1, "b" => 2, "c" => 3}, fn #(k, v) -> {
     if k == "a" { continue }
     v % 2 == 1
   })
@@ -99,7 +99,7 @@ fn main() {
     if x == 2 { break False }
     x == 4
   })}")
-  io.print("any? over a map: ${Iter.any?(%{"a" => 1, "b" => 2}, fn #(k, v) -> {
+  io.print("any? over a map: ${Iter.any?(Map{"a" => 1, "b" => 2}, fn #(k, v) -> {
     if k == "b" { continue }
     v == 2
   })}")
@@ -118,7 +118,7 @@ fn main() {
     if x == 1 { break False }
     True
   })}")
-  io.print("all? over a map: ${%{"a" => 1, "b" => 20} |> Iter.all?(fn #(k, v) -> {
+  io.print("all? over a map: ${Map{"a" => 1, "b" => 20} |> Iter.all?(fn #(k, v) -> {
     if k == "b" { continue }
     v < 10
   })}")
@@ -172,7 +172,7 @@ fn main() {
   }) |> Iter.to_list()
   io.print("drop_while break True: ${dropped}")
   io.print("drop_while named: ${Iter.drop_while([5, 1, 2, 6, 1], drop_small) |> Iter.to_list()}")
-  io.print("drop_while over a map: ${Iter.drop_while(%{"a" => 1, "b" => 2, "c" => 3}, fn #(k, v) -> {
+  io.print("drop_while over a map: ${Iter.drop_while(Map{"a" => 1, "b" => 2, "c" => 3}, fn #(k, v) -> {
     if k == "b" { break False }
     v < 5
   }) |> Iter.to_list()}")
@@ -193,7 +193,7 @@ fn main() {
     if x == 2 { break Iter.take(Iter.repeat(x), 3) }
     Iter.take(Iter.repeat(x), 1)
   }) |> Iter.to_list()}")
-  io.print("flat_map over a map: ${%{"a" => 1, "b" => 2} |> Iter.flat_map(fn #(k, v) -> {
+  io.print("flat_map over a map: ${Map{"a" => 1, "b" => 2} |> Iter.flat_map(fn #(k, v) -> {
     if k == "a" { continue }
     [k, "${v}"]
   }) |> Iter.to_list()}")
@@ -230,7 +230,7 @@ fn shout_until_b(k: String) -> String {
 }
 
 fn main() {
-  m = %{"a" => 1, "b" => 2, "c" => 3}
+  m = Map{"a" => 1, "b" => 2, "c" => 3}
   io.print("map_values continue: ${Map.map_values(m, fn v -> {
     if v == 2 { continue }
     v * 10
@@ -255,10 +255,10 @@ fn main() {
   })}")
   io.print("map_keys named: ${Map.map_keys(m, shout_until_b)}")
 }
-`, "map_values continue: %{a => 10, c => 30}\nmap_values break: %{a => 10}\n"+
-		"map_values break value: %{a => 10, b => 0}\nmap_values named: %{a => 10, c => 30}\n"+
-		"map_values named piped: %{a => 10, c => 30}\nmap_keys continue: %{b! => 2, c! => 3}\n"+
-		"map_keys break: %{a! => 1}\nmap_keys named: %{a! => 1, B => 2}\n")
+`, "map_values continue: Map{a => 10, c => 30}\nmap_values break: Map{a => 10}\n"+
+		"map_values break value: Map{a => 10, b => 0}\nmap_values named: Map{a => 10, c => 30}\n"+
+		"map_values named piped: Map{a => 10, c => 30}\nmap_keys continue: Map{b! => 2, c! => 3}\n"+
+		"map_keys break: Map{a! => 1}\nmap_keys named: Map{a! => 1, B => 2}\n")
 }
 
 // In a fused pipeline a stage's `break` stops the source, so the consuming

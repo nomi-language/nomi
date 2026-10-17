@@ -331,7 +331,7 @@ func TestManifestRecursesIntoGenericContainerTypeArgs(t *testing.T) {
 	src := `import { std/io }
 
 fn main() {
-  ages = %{"alice" => 30, "bob" => 25}
+  ages = Map{"alice" => 30, "bob" => 25}
   io.print(ages)
 }`
 	fa, errs := checkSourceWithStdlib(src)
@@ -355,7 +355,7 @@ func TestManifestRecordsInterfaceBoundsThroughPipe(t *testing.T) {
 	src := `import { std/io }
 
 fn main() {
-  ages = %{"alice" => 30, "bob" => 25}
+  ages = Map{"alice" => 30, "bob" => 25}
   ages |> io.print()
 }`
 	fa, errs := checkSourceWithStdlib(src)

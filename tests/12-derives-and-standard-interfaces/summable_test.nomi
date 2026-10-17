@@ -48,9 +48,9 @@ test "adding empty_sum changes nothing" {
     assert adds_nothing(Duration.milliseconds(1500))
     assert adds_nothing("nomi")
     assert adds_nothing([1, 2])
-    assert adds_nothing(#[1, 2])
-    assert adds_nothing(#{1, 2})
-    assert adds_nothing(%{"a" => 1})
+    assert adds_nothing(Vector[1, 2])
+    assert adds_nothing(Set[1, 2])
+    assert adds_nothing(Map{"a" => 1})
     a = try Byte.from_int(97)
     assert adds_nothing(Bytes.from_list([a]))
     assert adds_nothing(Cents(5))
@@ -73,13 +73,13 @@ test "Iter.sum over each kind of value" {
 
     assert Iter.sum(["a", "b", "c"]) == "abc"
     assert Iter.sum([[1], [], [2, 3]]) == [1, 2, 3]
-    assert Iter.sum([#{1, 2}, #{2, 3}]) == #{1, 2, 3}
-    assert Iter.sum([#[1], #[2]]) == #[1, 2]
+    assert Iter.sum([Set[1, 2], Set[2, 3]]) == Set[1, 2, 3]
+    assert Iter.sum([Vector[1], Vector[2]]) == Vector[1, 2]
     assert Iter.sum([Cents(3), Cents(4)]) == Cents(7)
 }
 
 test "summing maps lets a later map win on a shared key" {
-    assert Iter.sum([%{"a" => 1, "b" => 2}, %{"a" => 9}]) == %{"a" => 9, "b" => 2}
+    assert Iter.sum([Map{"a" => 1, "b" => 2}, Map{"a" => 9}]) == Map{"a" => 9, "b" => 2}
 }
 
 test "Iter.sum over a Range and a lazy chain" {

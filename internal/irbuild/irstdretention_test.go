@@ -199,11 +199,11 @@ import std/compiler.Project
 import std/toml.Toml
 
 fn project() -> Project {
-  Project{entry_point: "main", files: %{"main" => "fn main() {}"}}
+  Project{entry_point: "main", files: Map{"main" => "fn main() {}"}}
 }
 
 fn configured(p: Project) -> Project {
-  {..p, manifest: Some(Toml"[module]\nname = \"demo\"\n")}
+  #{..p, manifest: Some(Toml"[module]\nname = \"demo\"\n")}
 }
 
 fn has_manifest?(p: Project) -> Bool {

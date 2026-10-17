@@ -1762,7 +1762,7 @@ func TestLambdaTupleDestructureMultiParams(t *testing.T) {
 }
 
 func TestLambdaStructDestructureParam(t *testing.T) {
-	expr := parseExpr(t, "fn {x, y} -> x + y")
+	expr := parseExpr(t, "fn #{x, y} -> x + y")
 	lam, ok := expr.(*ast.Lambda)
 	if !ok {
 		t.Fatalf("expected *ast.Lambda, got %T", expr)
@@ -1790,7 +1790,7 @@ func TestLambdaStructDestructureParam(t *testing.T) {
 }
 
 func TestLambdaStructDestructureRenameParam(t *testing.T) {
-	expr := parseExpr(t, "fn {name: n, age: a} -> n")
+	expr := parseExpr(t, "fn #{name: n, age: a} -> n")
 	lam, ok := expr.(*ast.Lambda)
 	if !ok {
 		t.Fatalf("expected *ast.Lambda, got %T", expr)
@@ -1808,7 +1808,7 @@ func TestLambdaStructDestructureRenameParam(t *testing.T) {
 }
 
 func TestLambdaMapDestructureParam(t *testing.T) {
-	expr := parseExpr(t, `fn %{"name" => n} -> n`)
+	expr := parseExpr(t, `fn Map{"name" => n} -> n`)
 	lam, ok := expr.(*ast.Lambda)
 	if !ok {
 		t.Fatalf("expected *ast.Lambda, got %T", expr)
@@ -2162,7 +2162,7 @@ func TestParseMultilineList(t *testing.T) {
 }
 
 func TestParseVectorLiteral(t *testing.T) {
-	expr := parseExpr(t, "#[1, 2, 3]")
+	expr := parseExpr(t, "Vector[1, 2, 3]")
 	vector, ok := expr.(*ast.VectorLit)
 	if !ok {
 		t.Fatalf("expected *ast.VectorLit, got %T", expr)
@@ -2173,7 +2173,7 @@ func TestParseVectorLiteral(t *testing.T) {
 }
 
 func TestParseEmptyVectorLiteral(t *testing.T) {
-	expr := parseExpr(t, "#[]")
+	expr := parseExpr(t, "Vector[]")
 	vector, ok := expr.(*ast.VectorLit)
 	if !ok {
 		t.Fatalf("expected *ast.VectorLit, got %T", expr)
@@ -2184,7 +2184,7 @@ func TestParseEmptyVectorLiteral(t *testing.T) {
 }
 
 func TestParseSetLiteral(t *testing.T) {
-	expr := parseExpr(t, "#{1, 2, 3}")
+	expr := parseExpr(t, "Set[1, 2, 3]")
 	set, ok := expr.(*ast.SetLit)
 	if !ok {
 		t.Fatalf("expected *ast.SetLit, got %T", expr)
@@ -2195,7 +2195,7 @@ func TestParseSetLiteral(t *testing.T) {
 }
 
 func TestParseEmptySetLiteral(t *testing.T) {
-	expr := parseExpr(t, "#{}")
+	expr := parseExpr(t, "Set[]")
 	set, ok := expr.(*ast.SetLit)
 	if !ok {
 		t.Fatalf("expected *ast.SetLit, got %T", expr)
@@ -2963,7 +2963,7 @@ func TestLexerTryLongestMatch(t *testing.T) {
 }
 
 func TestStructDestructurePunning(t *testing.T) {
-	nodes := parse(t, "{x, y} = point")
+	nodes := parse(t, "#{x, y} = point")
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 node, got %d", len(nodes))
 	}
@@ -2983,7 +2983,7 @@ func TestStructDestructurePunning(t *testing.T) {
 }
 
 func TestStructDestructureRename(t *testing.T) {
-	nodes := parse(t, "{x: a, y: b} = point")
+	nodes := parse(t, "#{x: a, y: b} = point")
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 node, got %d", len(nodes))
 	}
@@ -3018,7 +3018,7 @@ func TestPatternAssertionBindingEnumPattern(t *testing.T) {
 
 func TestCaseAnonStructPattern(t *testing.T) {
 	expr := parseExpr(t, `case point {
-	{x: 1} -> "one"
+	#{x: 1} -> "one"
 	_ -> "other"
 }`)
 	ce, ok := expr.(*ast.Case)
@@ -3039,7 +3039,7 @@ func TestCaseAnonStructPattern(t *testing.T) {
 
 func TestCaseAnonStructPatternBinding(t *testing.T) {
 	expr := parseExpr(t, `case point {
-	{x, y} -> x + y
+	#{x, y} -> x + y
 	_ -> 0
 }`)
 	ce, ok := expr.(*ast.Case)
@@ -3062,11 +3062,11 @@ func TestCaseAnonStructPatternBinding(t *testing.T) {
 }
 
 // `_` in a struct-pattern field position is a wildcard — accepts any
-// value for that field without binding. Both anon (`{a: _}`) and
+// value for that field without binding. Both anon (`#{a: _}`) and
 // variant-qualified (`Foo.Bar{a: _}`) struct patterns accept it.
 func TestCaseStructPatternWildcardField(t *testing.T) {
 	expr := parseExpr(t, `case point {
-  {x: 1, y: _} -> "x=1"
+  #{x: 1, y: _} -> "x=1"
   _ -> "other"
 }`)
 	ce, ok := expr.(*ast.Case)
@@ -3090,7 +3090,7 @@ func TestCaseStructPatternWildcardField(t *testing.T) {
 
 func TestCaseStructPatternFloat(t *testing.T) {
 	expr := parseExpr(t, `case point {
-	{score: 3.14} -> "pi"
+	#{score: 3.14} -> "pi"
 	_ -> "other"
 }`)
 	ce, ok := expr.(*ast.Case)
@@ -3112,7 +3112,7 @@ func TestCaseStructPatternFloat(t *testing.T) {
 
 func TestCaseStructPatternNegativeInt(t *testing.T) {
 	expr := parseExpr(t, `case point {
-	{x: -1} -> "negative"
+	#{x: -1} -> "negative"
 	_ -> "other"
 }`)
 	ce, ok := expr.(*ast.Case)
@@ -3176,13 +3176,13 @@ func TestCaseNamedStructPatternNegativeInt(t *testing.T) {
 	}
 }
 
-// Map-distinct call-form pattern: `Kvs(%{"a" => v})` parses as an
+// Map-distinct call-form pattern: `Kvs(Map{"a" => v})` parses as an
 // EnumPattern wrapping an anonymous MapPattern (TypeName=nil). Mirrors
 // `Pair(#(a, b))` for tuple-distinct patterns. The literal-attach form
-// `Kvs%{"a" => v}` (a MapPattern with TypeName=Kvs) is unaffected.
+// `Kvs{"a" => v}` (a MapPattern with TypeName=Kvs) is unaffected.
 func TestParser_MapPattern_CallForm(t *testing.T) {
 	expr := parseExpr(t, `case kv {
-	Kvs(%{"a" => v}) -> v
+	Kvs(Map{"a" => v}) -> v
 }`)
 	ce, ok := expr.(*ast.Case)
 	if !ok {
@@ -3222,7 +3222,7 @@ func TestParser_MapPattern_CallForm(t *testing.T) {
 }
 
 func TestMapLiteral(t *testing.T) {
-	expr := parseExpr(t, `%{"alice" => 30, "bob" => 25}`)
+	expr := parseExpr(t, `Map{"alice" => 30, "bob" => 25}`)
 	ml, ok := expr.(*ast.MapLit)
 	if !ok {
 		t.Fatalf("expected MapLit, got %T", expr)
@@ -3240,7 +3240,7 @@ func TestMapLiteral(t *testing.T) {
 }
 
 func TestMapLiteralSingleEntry(t *testing.T) {
-	expr := parseExpr(t, `%{1 => "one"}`)
+	expr := parseExpr(t, `Map{1 => "one"}`)
 	ml, ok := expr.(*ast.MapLit)
 	if !ok {
 		t.Fatalf("expected MapLit, got %T", expr)
@@ -3251,7 +3251,7 @@ func TestMapLiteralSingleEntry(t *testing.T) {
 }
 
 func TestMapLiteralWithVariableKeys(t *testing.T) {
-	expr := parseExpr(t, `%{x => 1, y => 2}`)
+	expr := parseExpr(t, `Map{x => 1, y => 2}`)
 	ml, ok := expr.(*ast.MapLit)
 	if !ok {
 		t.Fatalf("expected MapLit, got %T", expr)
@@ -3261,12 +3261,12 @@ func TestMapLiteralWithVariableKeys(t *testing.T) {
 	}
 }
 
-// TypeName%{"k" => v, ...} parses as a MapLit with a TypeName attached, NOT
+// TypeName{"k" => v, ...} parses as a MapLit with a TypeName attached, NOT
 // as a struct literal. The presence of `=>` (instead of `:`) after the first
 // key disambiguates: brace literals with `=>` separators are map literals,
 // brace literals with `:` are struct literals.
 func TestParser_MapLit_TypePrefixed(t *testing.T) {
-	expr := parseExpr(t, `Kvs%{"a" => 1, "b" => 2}`)
+	expr := parseExpr(t, `Kvs{"a" => 1, "b" => 2}`)
 	ml, ok := expr.(*ast.MapLit)
 	if !ok {
 		t.Fatalf("expected MapLit, got %T", expr)
@@ -3300,7 +3300,7 @@ func TestParser_StructLit_TypePrefixed_StillWorks(t *testing.T) {
 // A LITERAL BODY ATTACHES TO A MODULE-QUALIFIED NAME. Without that, none of
 // these parsed as a literal: the chain stopped at the member access and the
 // body became a separate anonymous struct or list, which the checker then
-// reported as `non-final expression has type {r: Int}`.
+// reported as `non-final expression has type #{r: Int}`.
 //
 // The boundary is the LITERAL-ATTACH forms specifically. `shapes.Shape.Square(4)`
 // worked throughout because a call is a postfix form; `{` and `[` are only
@@ -3410,12 +3410,12 @@ func TestParser_LiteralAttach_ModuleQualifiedHeadLeavesMemberAccessAlone(t *test
 
 	// A SECOND LOWERCASE SEGMENT IS NOT PART OF ANY NOMI NAME, so the scan
 	// must not start at all: the chain is a lowercase head followed by
-	// UPPERCASE segments. `a.b.Outer` stays member access and `{v: 1}` stays
+	// UPPERCASE segments. `a.b.Outer` stays member access and `#{v: 1}` stays
 	// its own anonymous struct — TWO statements, exactly as before the scan
 	// existed. It gets its own assertion because `parseExpr` requires a
 	// single statement and so cannot express a two-statement parse.
-	t.Run("a.b.Outer{v: 1} stays two statements", func(t *testing.T) {
-		nodes, err := Parse(lexer.Lex("fn main() {\n  a.b.Outer{v: 1}\n}\n"))
+	t.Run("a.b.Outer#{v: 1} stays two statements", func(t *testing.T) {
+		nodes, err := Parse(lexer.Lex("fn main() {\n  a.b.Outer#{v: 1}\n}\n"))
 		if err != nil {
 			t.Fatalf("parse failed: %v", err)
 		}
@@ -5573,11 +5573,11 @@ func TestParseRawTaggedTriple(t *testing.T) {
 
 // TestParser_AnonStructTypeInTuple verifies that an anonymous struct type
 // can appear as an element of a distinct-tuple type:
-// `type Tagged (String, {name: String, age: Int})`. The InnerTypeExpr is a
+// `type Tagged (String, #{name: String, age: Int})`. The InnerTypeExpr is a
 // tuple-form FuncType (Return == nil) whose second element is an
 // AnonStructType with two StructField entries, no defaults.
 func TestParser_AnonStructTypeInTuple(t *testing.T) {
-	nodes := parse(t, "type Tagged #(String, {name: String, age: Int})\n")
+	nodes := parse(t, "type Tagged #(String, #{name: String, age: Int})\n")
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 statement, got %d", len(nodes))
 	}
@@ -5619,7 +5619,7 @@ func TestParser_AnonStructTypeInTuple(t *testing.T) {
 // TestParser_AnonStructTypeInFunctionParam verifies an anon struct type as
 // a function parameter annotation.
 func TestParser_AnonStructTypeInFunctionParam(t *testing.T) {
-	nodes := parse(t, "fn greet(p: {name: String, age: Int}) -> String { p.name }\n")
+	nodes := parse(t, "fn greet(p: #{name: String, age: Int}) -> String { p.name }\n")
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 statement, got %d", len(nodes))
 	}
@@ -5646,10 +5646,10 @@ func TestParser_AnonStructTypeInFunctionParam(t *testing.T) {
 }
 
 // TestParser_AnonStructTypeInGenericArg verifies an anon struct type as a
-// generic type argument: `List<{x: Int, y: Int}>`. The function param's
+// generic type argument: `List<#{x: Int, y: Int}>`. The function param's
 // TypeAnnotation is a GenericType whose Params[0] is the AnonStructType.
 func TestParser_AnonStructTypeInGenericArg(t *testing.T) {
-	nodes := parse(t, "fn first(_xs: List<{x: Int, y: Int}>) -> Int { 0 }\n")
+	nodes := parse(t, "fn first(_xs: List<#{x: Int, y: Int}>) -> Int { 0 }\n")
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 statement, got %d", len(nodes))
 	}
@@ -5704,11 +5704,11 @@ func TestParser_AnonStructType_RejectedAtTopLevelType(t *testing.T) {
 
 // TestParser_AnonStructType_RequiresSeparatorBetweenFields pins the rule
 // that adjacent fields must be separated by a comma or a newline. Run-on
-// fields like `{a: Int b: Int}` are rejected — they're indistinguishable
+// fields like `#{a: Int b: Int}` are rejected — they're indistinguishable
 // from a field type that happens to start with another identifier, and
 // reading them is unpleasant.
 func TestParser_AnonStructType_RequiresSeparatorBetweenFields(t *testing.T) {
-	tokens := lexer.Lex("fn f(p: {a: Int b: Int}) -> Int { p.a }\n")
+	tokens := lexer.Lex("fn f(p: #{a: Int b: Int}) -> Int { p.a }\n")
 	_, err := Parse(tokens)
 	if err == nil {
 		t.Fatal("expected parse error, got nil")
@@ -6067,7 +6067,7 @@ func TestParseTestsSetupExpression(t *testing.T) {
 	nodes, err := Parse(lexer.Lex(`group "fixture" {
   setup Config{name: "Ada"}
 
-  test "reads setup", {name} {
+  test "reads setup", #{name} {
     assert name == "Ada"
   }
 }
@@ -6296,7 +6296,7 @@ func TestParseDotVariant_StructLit(t *testing.T) {
 }
 
 func TestParseDotVariant_MapLit(t *testing.T) {
-	expr := parseExpr(t, `.Obj%{"k" => 1}`)
+	expr := parseExpr(t, `.Obj{"k" => 1}`)
 	ml, ok := expr.(*ast.MapLit)
 	if !ok {
 		t.Fatalf("expected *ast.MapLit, got %T", expr)
@@ -6398,8 +6398,8 @@ func TestParseDotVariant_StructPatternInPattern(t *testing.T) {
 }
 
 func TestParseDotVariant_MapPatternInPattern(t *testing.T) {
-	// case x { .Obj%{"k" => v} -> v }
-	src := `case x { .Obj%{"k" => v} -> v }`
+	// case x { .Obj{"k" => v} -> v }
+	src := `case x { .Obj{"k" => v} -> v }`
 	expr := parseExpr(t, src)
 	cs, ok := expr.(*ast.Case)
 	if !ok {

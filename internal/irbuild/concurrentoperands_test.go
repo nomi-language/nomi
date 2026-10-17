@@ -55,14 +55,14 @@ fn main() {
     _ = Task.await_all([Supervisor.spawn(h.sup, job)])
     _ = Task.await_all([Supervisor.spawn(if n > 0 { App.work } else { h.sup }, job)])
     xs = concurrent {
-        from_vector = Task.spawn_all(#[1, 2], double, max_running: 2)
-        from_set = Task.spawn_all(#{3}, double, max_running: 1)
+        from_vector = Task.spawn_all(Vector[1, 2], double, max_running: 2)
+        from_set = Task.spawn_all(Set[3], double, max_running: 1)
         from_range = Task.spawn_all(1..=2, double, max_running: 1)
         from_iter = Task.spawn_all([4] |> Iter.map(fn x: Int -> x + 1), double, max_running: 1)
         [from_vector, from_set, from_range, from_iter] |> Iter.map(Task.await_all) |> Iter.to_list()
     }
     io.inspect(xs)
-    _ = Task.await_all(Supervisor.spawn_all(App.work, #[1], fn x: Int -> io.inspect(x)))
+    _ = Task.await_all(Supervisor.spawn_all(App.work, Vector[1], fn x: Int -> io.inspect(x)))
     _ = Task.await_all(Supervisor.spawn_all(App.work, [2] |> Iter.map(fn x: Int -> x + 1), fn x: Int -> io.inspect(x)))
     _ = Task.await_all(Supervisor.spawn_all(App.work, 5..=5, fn x: Int -> io.inspect(x)))
 }

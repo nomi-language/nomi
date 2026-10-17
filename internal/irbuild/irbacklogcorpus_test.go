@@ -70,7 +70,7 @@ fn main() {
   io.inspect(c)
   io.inspect(c == Coord(3, 4))
   io.inspect(c == Coord(#(3, 5)))
-  k = Kvs%{"a" => 1}
+  k = Kvs{"a" => 1}
   io.inspect(k)
   cb = Callback(fn s -> s + "!")
   io.print(run(cb, "go"))
@@ -84,5 +84,5 @@ fn main() {
 fn run(cb: Callback, s: String) -> String {
   cb(s)
 }
-`, "\"both\"\n\"one\"\n\"none\"\na\n0\n[-0.0, 0.0, 1.0, 2.0, 3.0]\n[True, False, True, True, True, True]\nCoord(3, 4)\nTrue\nFalse\nKvs(%{\"a\" => 1})\ngo!\nhi Rex/Rex\nHI Rex\n\"neg\"\n\"zero\"\n2\n")
+`, "\"both\"\n\"one\"\n\"none\"\na\n0\n[-0.0, 0.0, 1.0, 2.0, 3.0]\n[True, False, True, True, True, True]\nCoord(3, 4)\nTrue\nFalse\nKvs(Map{\"a\" => 1})\ngo!\nhi Rex/Rex\nHI Rex\n\"neg\"\n\"zero\"\n2\n")
 }

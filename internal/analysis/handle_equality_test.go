@@ -22,7 +22,7 @@ func TestHandleEquality_IsRejected(t *testing.T) {
 			"`==` cannot compare `Task<Int>`: a handle to running state has no equality"},
 		{"held in a Maybe", "c = Some(Context.root())\n    _ = c == c",
 			"`==` cannot compare `Maybe<Context>`: it holds `Context`, and a handle to running state has no equality"},
-		{"map key", "m = %{Context.root() => 1}\n    _ = m",
+		{"map key", "m = Map{Context.root() => 1}\n    _ = m",
 			"`Context` cannot be a Map key: a handle to running state has no equality or hashing"},
 	}
 	for _, tc := range cases {

@@ -63,7 +63,7 @@ fn ev(e: Ev) -> String {
 fn shape(s: Shape) -> String {
     case s {
         .Circle{r} or .Square{r} -> "round-ish ${r}"
-        .Rect({w: 0.0, h: x} or {w: x, h: 0.0}) -> "flat ${x}"
+        .Rect(#{w: 0.0, h: x} or #{w: x, h: 0.0}) -> "flat ${x}"
         .Rect(_) or .Point -> "other"
     }
 }
@@ -109,7 +109,7 @@ fn field(p: P) -> String {
 
 fn entry(m: Map<String, Int>) -> String {
     case m {
-        %{"k" => 1 or 2 as v} -> "low ${v}"
+        Map{"k" => 1 or 2 as v} -> "low ${v}"
         _ -> "other"
     }
 }
@@ -191,8 +191,8 @@ fn main() {
     io.print(field(P{kind: Tri.Isosceles, n: 5}))
     io.print(field(P{kind: Tri.Scalene, n: 2}))
     io.print(field(P{kind: Tri.Scalene, n: 9}))
-    io.print(entry(%{"k" => 2}))
-    io.print(entry(%{"k" => 3}))
+    io.print(entry(Map{"k" => 2}))
+    io.print(entry(Map{"k" => 3}))
     io.print(nested(Some(Ev.B(6))))
     io.print(nested(None))
     io.print(whole(Ev.B(1)))

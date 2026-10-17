@@ -78,12 +78,12 @@ test "a struct holds itself through a Maybe" {
 test "a struct holds itself through a Map" {
     root = Dir{
         name: "/",
-        entries: %{"usr" => Dir{name: "usr", entries: Map.empty()}},
+        entries: Map{"usr" => Dir{name: "usr", entries: Map.empty()}},
     }
 
     assert Map.size(root.entries) == 1
     text = Debug.inspect(root)
-    assert text == "Dir{name: \"/\", entries: %{\"usr\" => Dir{name: \"usr\", entries: %{}}}}"
+    assert text == "Dir{name: \"/\", entries: Map{\"usr\" => Dir{name: \"usr\", entries: Map{}}}}"
 }
 
 test "a struct holds itself through an Iter" {

@@ -25,7 +25,7 @@ fn handle(req: Request) -> Result<Response, String> {
         "/echo" ->
             Ok(Response{
                 status: 200,
-                headers: %{"content-type" => "application/octet-stream"},
+                headers: Map{"content-type" => "application/octet-stream"},
                 body: req.body,
             })
 
@@ -46,7 +46,7 @@ fn handle(req: Request) -> Result<Response, String> {
 fn text(status: Int, body: String) -> Response {
     Response{
         status,
-        headers: %{"content-type" => "text/plain"},
+        headers: Map{"content-type" => "text/plain"},
         body: String.to_bytes(body),
     }
 }

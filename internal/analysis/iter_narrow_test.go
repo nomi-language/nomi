@@ -197,7 +197,7 @@ fn as_area() -> Area {
 fn main() {
   _ = total([1, 2])
   _ = [1, 2] |> total()
-  _ = total(#{1, 2})
+  _ = total(Set[1, 2])
   _ = bounded([3, 4])
   d: Iter<Int> = [5]
   _ = d

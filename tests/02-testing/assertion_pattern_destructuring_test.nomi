@@ -18,11 +18,11 @@ test "assert can destructure list tuple struct map type and enum patterns" {
     assert left == "Ada"
     assert right == 36
 
-    assert {name, age} = {name: "Grace", age: 37}
+    assert #{name, age} = #{name: "Grace", age: 37}
     assert name == "Grace"
     assert age == 37
 
-    assert %{"name" => map_name, "role" => map_role} = %{
+    assert Map{"name" => map_name, "role" => map_role} = Map{
         "name" => "Katherine",
         "role" => "mathematician",
     }

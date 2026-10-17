@@ -14,7 +14,7 @@ struct Outer {
   hooks: Map<String, (Int) -> Int> = Map.empty()
 }
 fn main() { s = String.trim(" x ") io.inspect(Outer{p: [Point{x: s}]}) }
-`, "Outer{p: [Point{x: \"x\"}], hooks: %{}}\n")
+`, "Outer{p: [Point{x: \"x\"}], hooks: Map{}}\n")
 }
 
 func TestIRStringHost_PipelineConstructors(t *testing.T) {

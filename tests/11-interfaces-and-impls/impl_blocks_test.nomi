@@ -154,7 +154,7 @@ test "Literal impl blocks back typed literals" {
 test "functions in type bodies are rejected" {
     diagnostics = compiler.check_project(Project{
         entry_point: "main",
-        files: %{
+        files: Map{
             "main" => """
                 struct Thing {
                   name: String
@@ -188,7 +188,7 @@ test "functions in type bodies are rejected" {
 test "old inherent impl block syntax is rejected" {
     diagnostics = compiler.check_project(Project{
         entry_point: "main",
-        files: %{
+        files: Map{
             "main" => """
                 import {
                   api: api

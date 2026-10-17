@@ -20,7 +20,7 @@ fn work() -> Result<Int, String> {
   Ok(n)
 }
 fn main() { io.inspect(work()) }
-`, "Outer{p: [Point{x: 42}], hooks: %{}}\nOk(42)\n")
+`, "Outer{p: [Point{x: 42}], hooks: Map{}}\nOk(42)\n")
 }
 
 func TestIRRetainedTry_CompletePrograms(t *testing.T) {

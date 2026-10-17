@@ -57,7 +57,7 @@ func TestIRUndeterminedTypeArgument_StdShapesRun(t *testing.T) {
 
 fn main() {
     io.inspect(Some([]))
-    io.inspect(Some(#{}))
+    io.inspect(Some(Set[]))
     io.inspect(Ok([]))
     io.inspect(Some(Some([])))
     io.inspect(Some(Map.empty()))
@@ -70,13 +70,13 @@ fn main() {
     io.inspect(#(Map.empty(), 1))
     io.inspect(Map.empty() == Map.empty())
     io.print("${Map.empty()}")
-    io.inspect(Set.size(#{}))
-    io.inspect(Set.union(#{}, #{}))
+    io.inspect(Set.size(Set[]))
+    io.inspect(Set.union(Set[], Set[]))
     io.inspect(Vector.length(Vector.empty()))
     io.inspect(Iter.zip([], []) |> Iter.to_list())
     io.inspect(Iter.zip([], [1]) |> Iter.count())
     io.inspect(Iter.concat([], []) |> Iter.to_list())
-    io.inspect(Iter.concat(#{}, []) |> Iter.to_list())
+    io.inspect(Iter.concat(Set[], []) |> Iter.to_list())
     io.inspect(Iter.to_list(Vector.empty()))
     io.inspect(Iter.count(Map.empty()))
     fn apply<T, U>(x: T, f: (T) -> U) -> U {
@@ -86,21 +86,21 @@ fn main() {
 }
 `
 	const want = "Some([])\n" +
-		"Some(#{})\n" +
+		"Some(Set[])\n" +
 		"Ok([])\n" +
 		"Some(Some([]))\n" +
-		"Some(%{})\n" +
-		"Some(#[])\n" +
-		"%{}\n" +
+		"Some(Map{})\n" +
+		"Some(Vector[])\n" +
+		"Map{}\n" +
 		"0\n" +
 		"0\n" +
 		"[]\n" +
-		"[%{}]\n" +
-		"#(%{}, 1)\n" +
+		"[Map{}]\n" +
+		"#(Map{}, 1)\n" +
 		"True\n" +
-		"%{}\n" +
+		"Map{}\n" +
 		"0\n" +
-		"#{}\n" +
+		"Set[]\n" +
 		"0\n" +
 		"[]\n" +
 		"0\n" +
@@ -119,7 +119,7 @@ func TestIRUndeterminedTypeArgument_DbgOfAnOpenEmpty(t *testing.T) {
 	}
 	const src = `fn main() {
     dbg Map.empty()
-    dbg #{}
+    dbg Set[]
     dbg Vector.empty()
 }
 `
@@ -127,7 +127,7 @@ func TestIRUndeterminedTypeArgument_DbgOfAnOpenEmpty(t *testing.T) {
 		t.Fatalf("the front end rejects this, so nothing below is tested: %v", err)
 	}
 	got := vmReference(writeTemp(t, src))
-	want := "dbg line 2: Map.empty() = %{}\ndbg line 3: #{} = #{}\ndbg line 4: Vector.empty() = #[]\n"
+	want := "dbg line 2: Map.empty() = Map{}\ndbg line 3: Set[] = Set[]\ndbg line 4: Vector.empty() = Vector[]\n"
 	if got.stdout+got.stderr != want || got.exit != 0 {
 		t.Fatalf("VM run (exit %d):\n--- stdout ---\n%s--- stderr ---\n%s--- want ---\n%s", got.exit, got.stdout, got.stderr, want)
 	}
@@ -164,10 +164,10 @@ fn main() {
     io.inspect(Map.get(Map.empty(), "k") == None)
     io.inspect(Iter.zip([], Map.empty()) |> Iter.to_list())
     io.inspect(Iter.zip([1], Map.empty()) |> Iter.count())
-    io.inspect(Iter.zip([1], %{1 => 2}) |> Iter.to_list())
+    io.inspect(Iter.zip([1], Map{1 => 2}) |> Iter.to_list())
     io.inspect(Iter.zip([1, 2], 5..9) |> Iter.to_list())
     io.inspect(Iter.zip(["a", "b"], Countdown{from: 3}) |> Iter.to_list())
-    io.inspect(Iter.concat([#(1, 2)], %{3 => 4}) |> Iter.to_list())
+    io.inspect(Iter.concat([#(1, 2)], Map{3 => 4}) |> Iter.to_list())
     io.inspect(Iter.concat([9], Countdown{from: 2}) |> Iter.to_list())
 }
 `

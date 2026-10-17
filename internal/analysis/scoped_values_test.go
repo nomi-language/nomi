@@ -49,7 +49,7 @@ func TestAppFieldsAppWithoutAContext(t *testing.T) {
 // it; it has no name a read could use.
 func TestAppFieldsAnonymousBootReadsNothing(t *testing.T) {
 	expectNoErrorsT(t, buildProjectForDefaultConfig(`
- fn boot() -> {execution: Context, port: Int} { {execution: Context.root(), port: 3} }
+ fn boot() -> #{execution: Context, port: Int} { #{execution: Context.root(), port: 3} }
  fn main() { _ = 1 }
  `))
 }
@@ -115,9 +115,9 @@ func TestAppFieldsUnbootedStructIsNotAnApplicationType(t *testing.T) {
 
 func TestAppFieldsBootValidation(t *testing.T) {
 	for schema, want := range map[string]string{
-		`{a: Context, b: Context}`: "at most one Context-typed field",
-		`Int`:                      "boot must return a struct",
-		`#(Context, Int)`:          "boot must return a struct",
+		`#{a: Context, b: Context}`: "at most one Context-typed field",
+		`Int`:                       "boot must return a struct",
+		`#(Context, Int)`:           "boot must return a struct",
 	} {
 		expectErrorT(t, buildProjectForDefaultConfig(`
  fn boot(startup: Startup) -> `+schema+` { 3 }
@@ -137,7 +137,7 @@ func TestAppFieldsBootValidation(t *testing.T) {
  fn main() {}
  `), bootSignatureMsg)
 	expectErrorT(t, buildProjectForDefaultConfig(` struct Ctx { n: Int }
- fn boot(_startup: Ctx) -> {execution: Context} { {execution: Context.root()} }
+ fn boot(_startup: Ctx) -> #{execution: Context} { #{execution: Context.root()} }
  fn main() {}
  `), bootSignatureMsg)
 }

@@ -49,7 +49,7 @@ struct App {
 }
 
 fn boot(_startup: Startup) -> App {
-    App{cache: %{"a" => 1}}
+    App{cache: Map{"a" => 1}}
 }
 
 fn size() -> Int {

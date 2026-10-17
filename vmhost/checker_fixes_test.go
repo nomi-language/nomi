@@ -32,8 +32,8 @@ fn heads<T>(a: Vector<T>, b: Vector<T>) -> Int {
 }
 
 fn main() {
-    io.inspect(heads(#[1], #[2]))
-    io.inspect(Comparable.compare(#[1, 2], #[1, 3]))
+    io.inspect(heads(Vector[1], Vector[2]))
+    io.inspect(Comparable.compare(Vector[1, 2], Vector[1, 3]))
 }
 `,
 		want: "2\nLess\n",
@@ -62,7 +62,7 @@ enum Slot<T> {
 fn main() {
     f: Box<(Int) -> Int> = Box{v: fn x -> x + 1}
     io.inspect(f.v(2))
-    c: Box<(Int) -> Int> = Box({v: fn x -> x * 10})
+    c: Box<(Int) -> Int> = Box(#{v: fn x -> x * 10})
     io.inspect(c.v(2))
     h: Pair<Int, (Int) -> String> = Pair{a: 1, b: fn n -> "n=${n}"}
     io.print(h.b(h.a))

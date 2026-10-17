@@ -383,7 +383,7 @@ func TestIRTestBody_WalkOnlyBoundaries(t *testing.T) {
 	const src = `type Id Int
 
 test "two vectors compared with ==" {
-  assert #[1, 2] == #[1, 2]
+  assert Vector[1, 2] == Vector[1, 2]
 }
 
 test "two lists of a distinct compared with ==" {
@@ -430,9 +430,9 @@ test "second, walk-only" {
 }
 
 group "grouped" {
-  setup {n: 5}
+  setup #{n: 5}
 
-  test "third, grouped", {n} {
+  test "third, grouped", #{n} {
     assert n == 5
   }
 }

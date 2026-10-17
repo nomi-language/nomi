@@ -52,7 +52,7 @@ fn main() {
     // `Map` is a value struct (`rt.Map`), so the two exercise different
     // conversion paths.
     items = Items([4, 5, 6])
-    kvs = Kvs%{"a" => 1, "b" => 2}
+    kvs = Kvs{"a" => 1, "b" => 2}
 
     io.print("items=${Debug.inspect(items)}")
     io.print("kvs=${Debug.inspect(kvs)}")
@@ -82,7 +82,7 @@ fn main() {
 
     // A distinct over a container used as a MAP KEY, which reaches the hash and
     // the equality unwrap — two more sites that spelled the conversion bare.
-    keyed = %{Items([1, 2]) => "one-two"}
+    keyed = Map{Items([1, 2]) => "one-two"}
     hit = Map.get(keyed, Items([1, 2])) |> Maybe.with_default("?")
 
     miss = Map.get(keyed, Items([9])) |> Maybe.with_default("?")

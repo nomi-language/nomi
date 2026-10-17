@@ -444,7 +444,7 @@ func TestParse_InterfaceBody_TrailingComment_Preserved(t *testing.T) {
 // separator loop (silent data loss in fmt). Now captured on
 // AnonStructType.EndTrivia.
 func TestParse_AnonStructType_TrailingComment_Preserved(t *testing.T) {
-	src := "fn greet(p: {\n  name: String,\n  age: Int,\n  // trailing comment\n}) -> String {\n  p.name\n}\n"
+	src := "fn greet(p: #{\n  name: String,\n  age: Int,\n  // trailing comment\n}) -> String {\n  p.name\n}\n"
 	nodes, err := Parse(lexer.Lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
@@ -513,7 +513,7 @@ func TestParse_StructLit_TrailingComment_Preserved(t *testing.T) {
 // with "expected field name in struct literal". Now captured on the
 // (shared) StructLit.EndTrivia field.
 func TestParse_AnonStructLit_TrailingComment_Preserved(t *testing.T) {
-	src := "fn main() {\n  p = {\n    name: \"alice\",\n    age: 30,\n    // trailing comment\n  }\n  p\n}\n"
+	src := "fn main() {\n  p = #{\n    name: \"alice\",\n    age: 30,\n    // trailing comment\n  }\n  p\n}\n"
 	nodes, err := Parse(lexer.Lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
@@ -551,7 +551,7 @@ func TestParse_AnonStructLit_TrailingComment_Preserved(t *testing.T) {
 // the last entry and the closing `}` ("expected `}` to close map
 // literal"). Now captured on MapLit.EndTrivia.
 func TestParse_MapLit_TrailingComment_Preserved(t *testing.T) {
-	src := "fn main() {\n  m = %{\n    \"a\" => 1,\n    // trailing comment\n  }\n  m\n}\n"
+	src := "fn main() {\n  m = Map{\n    \"a\" => 1,\n    // trailing comment\n  }\n  m\n}\n"
 	nodes, err := Parse(lexer.Lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
@@ -621,7 +621,7 @@ func TestParse_ListLit_TrailingComment_Preserved(t *testing.T) {
 // inside a case-branch map pattern body. Now captured on
 // MapPattern.EndTrivia.
 func TestParse_MapPattern_TrailingComment_Preserved(t *testing.T) {
-	src := "fn main() {\n  m = %{\"a\" => 1}\n  case m {\n    %{\n      \"a\" => x,\n      // trailing comment\n    } -> x\n    _ -> 0\n  }\n}\n"
+	src := "fn main() {\n  m = Map{\"a\" => 1}\n  case m {\n    Map{\n      \"a\" => x,\n      // trailing comment\n    } -> x\n    _ -> 0\n  }\n}\n"
 	nodes, err := Parse(lexer.Lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
@@ -799,7 +799,7 @@ func TestParse_InterfaceBody_InterMemberComment_Preserved(t *testing.T) {
 // parseAnonStructType now captures inter-field comments on
 // StructField.LeadingComments inside the anon-struct-type body.
 func TestParse_AnonStructType_InterFieldComment_Preserved(t *testing.T) {
-	src := "fn greet(p: {\n  name: String,\n  // a comment between two anon-type fields\n  age: Int,\n}) -> String {\n  p.name\n}\n"
+	src := "fn greet(p: #{\n  name: String,\n  // a comment between two anon-type fields\n  age: Int,\n}) -> String {\n  p.name\n}\n"
 	nodes, err := Parse(lexer.Lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)

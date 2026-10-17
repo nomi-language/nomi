@@ -235,7 +235,7 @@ func TestStdModuleQualifiedOwnFamily_Runs(t *testing.T) {
 fn main() {
     io.inspect(lists.List.head([4, 5]))
     io.inspect(iter.Iter.find([1, 2, 3], fn x -> x > 1))
-    io.inspect(maps.Map.get(%{1 => "z"}, 1))
+    io.inspect(maps.Map.get(Map{1 => "z"}, 1))
     io.inspect(maybe.Maybe.with_default(None, 3))
     f: (List<String>) -> Maybe<String> = lists.List.head
     io.inspect(f(["a"]))

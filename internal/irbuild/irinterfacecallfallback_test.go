@@ -19,7 +19,7 @@ struct Outer {
 interface Named { fn name(value: self) -> String }
 impl Named for Token { fn name(value: Token) -> String { _ = value; "token" } }
 fn main() { io.print(Named.name(Token)); io.inspect(Outer{p: [Point{x: 1}]}) }
-`, "token\nOuter{p: [Point{x: 1}], hooks: %{}}\n")
+`, "token\nOuter{p: [Point{x: 1}], hooks: Map{}}\n")
 }
 
 // An interface-typed parameter is an existential: the call through it is a

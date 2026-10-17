@@ -124,7 +124,7 @@ test "a tuple" {
 }
 
 test "a map" {
-    m = %{"a" => 1, "b" => 2}
+    m = Map{"a" => 1, "b" => 2}
     assert no_map(m)
 }
 

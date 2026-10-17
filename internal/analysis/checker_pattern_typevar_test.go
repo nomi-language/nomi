@@ -44,8 +44,8 @@ func TestChecker_PatternsResolveABoundTypeVariable(t *testing.T) {
     .Has(.Nothing) -> 0
     .Nothing -> 0
   }`},
-		{"map", `case pick(True, Opt.Nothing, Opt.Has(%{"k" => 8})) {
-    .Has(%{"k" => v}) -> v
+		{"map", `case pick(True, Opt.Nothing, Opt.Has(Map{"k" => 8})) {
+    .Has(Map{"k" => v}) -> v
     .Has(_) -> 0
     .Nothing -> 0
   }`},
