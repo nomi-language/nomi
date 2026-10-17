@@ -160,67 +160,25 @@ type checker struct {
 	structUpdatePatches map[*ast.StructLit]bool
 }
 
-// findEnumForVariant walks the file's module-scope enum definitions for one
-// whose Members include the given variant name. Returns the enum name or ""
-// if no in-file enum claims the variant. Used to populate "did you mean
-// Shape.Circle?" hints when bare variant construction is rejected and to
-// route bare literal-attach prefixes (`Obj{"k" => v}`) to their owning
-// enum in resolveVariantPrefix.
-//
-// Walks three sources, in this order so same-file definitions take
-// precedence on a tie (matters when an imported enum happens to share a
-// variant name with a local enum — keeping local wins preserves the
-// previous behavior):
-//
-//  1. Same-file enums (`SymbolEnum` directly in ModuleScope).
-//  2. Imported enums — `import std/json.{Json}` registers a
-//     `SymbolBinding` whose `Resolved` chains to the real `SymbolEnum`
-//     in the dep module; follow the chain and probe its Members.
-//  3. Drill-through-imported variants — `import std/json.Json.{Obj}`
-//     registers `Obj` as a `SymbolBinding` resolving to a
-//     `SymbolEnumVariant`; the enum is recovered from the variant's
-//     `Type.(*FuncType).Return.(*EnumType).Name` (bare variants carry
-//     the EnumType directly as Type).
-//
-// Source (3) only fires when the parent enum was NOT also brought into
-// scope (via `self`, or a separate `import std/json.{Json}`) — in
-// that case source (2) already finds the enum and the variant lookup
-// succeeds through its Members map.
-func (c *checker) findEnumForVariant(variant string) string {
+// enumsForVariant names every enum in scope that declares the variant, in
+// the order enumsDeclaringVariant gives, or the enum of a variant imported
+// on its own (`import std/json.Json.{Obj}`) when no enum in scope declares
+// it. It feeds the "use 'Shape.Circle'" hints when a bare variant is
+// refused, so a hint never depends on map order: two enums that share a
+// variant name are both named.
+func (c *checker) enumsForVariant(variant string) []string {
 	if c.fa == nil || c.fa.ModuleScope == nil {
-		return ""
+		return nil
 	}
-	// Pass 1: same-file enums (priority).
-	for _, sym := range c.fa.ModuleScope.Symbols {
-		if sym.Resolved != nil {
-			continue
-		}
-		if sym.Kind != SymbolEnum || sym.Members == nil {
-			continue
-		}
-		if _, ok := sym.Members[variant]; ok {
-			return sym.Name
-		}
+	var names []string
+	for _, sym := range enumsDeclaringVariant(c.fa.ModuleScope, variant) {
+		names = append(names, sym.Name)
 	}
-	// Pass 2: imported enums (binding whose Resolved chains to SymbolEnum).
-	for _, sym := range c.fa.ModuleScope.Symbols {
-		if sym.Resolved == nil {
-			continue
-		}
-		real := sym
-		for real.Resolved != nil {
-			real = real.Resolved
-		}
-		if real.Kind != SymbolEnum || real.Members == nil {
-			continue
-		}
-		if _, ok := real.Members[variant]; ok {
-			return real.Name
-		}
+	if len(names) > 0 {
+		return names
 	}
-	// Pass 3: drill-through-imported variant — the local binding's
-	// resolved kind is SymbolEnumVariant. Recover the enclosing enum's
-	// name from the variant's Type.
+	// A variant imported on its own: the local binding resolves to the
+	// variant, whose type names its enum.
 	if local := c.fa.ModuleScope.Lookup(variant); local != nil {
 		real := local
 		for real.Resolved != nil {
@@ -228,11 +186,51 @@ func (c *checker) findEnumForVariant(variant string) string {
 		}
 		if real.Kind == SymbolEnumVariant {
 			if name := enumNameFromVariantType(real.Type); name != "" {
-				return name
+				return []string{name}
 			}
 		}
 	}
-	return ""
+	return nil
+}
+
+// qualifyVariantHint is the tail of a "must be qualified" error for a bare
+// variant: "; use 'A.Origin'" when one enum declares it, and "; 'Origin' is
+// a variant of both 'A' and 'B', so use 'A.Origin' or 'B.Origin'" when
+// several do. spelled follows each qualified name (`{...}` for a struct
+// variant). fallback is the enum named when none in scope declares it.
+func (c *checker) qualifyVariantHint(variant, spelled, fallback string) string {
+	enums := c.enumsForVariant(variant)
+	if len(enums) == 0 && fallback != "" {
+		enums = []string{fallback}
+	}
+	switch len(enums) {
+	case 0:
+		return ""
+	case 1:
+		return "; use '" + enums[0] + "." + variant + spelled + "'"
+	}
+	owners := make([]string, len(enums))
+	uses := make([]string, len(enums))
+	for i, e := range enums {
+		owners[i] = "'" + e + "'"
+		uses[i] = "'" + e + "." + variant + spelled + "'"
+	}
+	both := ""
+	if len(enums) == 2 {
+		both = "both "
+	}
+	return "; '" + variant + "' is a variant of " + both + joinWords(owners, "and") + ", so use " + joinWords(uses, "or")
+}
+
+// joinWords joins items as prose: "a", "a and b", "a, b and c".
+func joinWords(items []string, conj string) string {
+	switch len(items) {
+	case 0:
+		return ""
+	case 1:
+		return items[0]
+	}
+	return strings.Join(items[:len(items)-1], ", ") + " " + conj + " " + items[len(items)-1]
 }
 
 // enumNameFromVariantType pulls the enclosing enum's name out of a
@@ -252,45 +250,69 @@ func enumNameFromVariantType(t Type) string {
 	return ""
 }
 
-// enumDeclaringVariant returns the enum in scope, declared in this file
-// first and then imported, whose members include variant, or nil.
+// enumDeclaringVariant returns the first enum enumsDeclaringVariant gives
+// (one declared in this file before an imported one), or nil.
 func enumDeclaringVariant(scope *Scope, variant string) *Symbol {
-	// Pass 1: same-file enums (priority).
-	for _, sym := range scope.Symbols {
-		if sym.Resolved != nil {
-			continue
-		}
-		if sym.Kind != SymbolEnum || sym.Members == nil {
-			continue
-		}
-		if _, ok := sym.Members[variant]; ok {
-			return sym
-		}
-	}
-	// Pass 2: imported enums.
-	for _, sym := range scope.Symbols {
-		if sym.Resolved == nil {
-			continue
-		}
-		real := sym
-		for real.Resolved != nil {
-			real = real.Resolved
-		}
-		if real.Kind != SymbolEnum || real.Members == nil {
-			continue
-		}
-		if _, ok := real.Members[variant]; ok {
-			return real
-		}
+	if enums := enumsDeclaringVariant(scope, variant); len(enums) > 0 {
+		return enums[0]
 	}
 	return nil
 }
 
+// enumsDeclaringVariant returns every enum in scope whose members include
+// variant, each once: the enums this file declares, in declaration order,
+// then the imported ones (a binding whose Resolved chain ends at the enum),
+// ordered by declaring file and then position. The scope's symbols are a
+// map, so the order is imposed here; a caller that picks one, or names
+// them all, answers the same on every run.
+func enumsDeclaringVariant(scope *Scope, variant string) []*Symbol {
+	var local, imported []*Symbol
+	seen := map[*Symbol]bool{}
+	for _, sym := range scope.Symbols {
+		real := sym
+		for real.Resolved != nil {
+			real = real.Resolved
+		}
+		if real.Kind != SymbolEnum || real.Members == nil || seen[real] {
+			continue
+		}
+		if _, ok := real.Members[variant]; !ok {
+			continue
+		}
+		seen[real] = true
+		if sym.Resolved == nil {
+			local = append(local, real)
+		} else {
+			imported = append(imported, real)
+		}
+	}
+	byDeclaration := func(syms []*Symbol) {
+		sort.Slice(syms, func(i, j int) bool {
+			a, b := syms[i], syms[j]
+			if a.SourceFile != b.SourceFile {
+				return a.SourceFile < b.SourceFile
+			}
+			if a.Pos.File != b.Pos.File {
+				return a.Pos.File < b.Pos.File
+			}
+			if a.Pos.Line != b.Pos.Line {
+				return a.Pos.Line < b.Pos.Line
+			}
+			if a.Pos.Col != b.Pos.Col {
+				return a.Pos.Col < b.Pos.Col
+			}
+			return a.Name < b.Name
+		})
+	}
+	byDeclaration(local)
+	byDeclaration(imported)
+	return append(local, imported...)
+}
+
 // findOwningEnumSymForVariant returns the (resolved) SymbolEnum that
-// owns the variant named `variant`, walking the same three sources as
-// findEnumForVariant. Returns nil when no enum in scope claims the
-// variant. Distinct from findEnumForVariant in that it returns the
-// real `*Symbol` directly — needed by resolveVariantPrefix's bare-
+// owns the variant named `variant`: the first enumsDeclaringVariant gives,
+// else the enum of a variant imported on its own. Returns nil when no enum
+// in scope claims the variant. It returns the real `*Symbol` — needed by resolveVariantPrefix's bare-
 // prefix path so a drill-through-imported variant (whose owning enum
 // isn't bound in the file's scope under its bare name) can still
 // hand the right Symbol off to variantPayloadFromSymbol.
@@ -840,14 +862,15 @@ func (c *checker) dotVariantNoEnumError(variantName string, line, col int) TypeE
 	}
 	e := TypeError{Line: line, Col: col,
 		Message: "." + variantName + " cannot be resolved here: nothing at this position determines its enum"}
-	enumName := "Enum"
-	if sym := c.findOwningEnumSymForVariant(variantName); sym != nil {
-		for sym.Resolved != nil {
-			sym = sym.Resolved
-		}
-		enumName = sym.Name
+	enums := c.enumsForVariant(variantName)
+	if len(enums) == 0 {
+		enums = []string{"Enum"}
 	}
-	return e.WithHint(fmt.Sprintf("qualify the variant with its enum: `%s.%s`", enumName, variantName))
+	uses := make([]string, len(enums))
+	for i, e := range enums {
+		uses[i] = "`" + e + "." + variantName + "`"
+	}
+	return e.WithHint("qualify the variant with its enum: " + joinWords(uses, "or"))
 }
 
 // expectedTypeIsOpen reports whether the expected type staged for a
@@ -954,10 +977,7 @@ func (c *checker) checkDotVariant(n *ast.DotVariant) Type {
 // same whether the user wrote `Obj{...}` (flat) or `Pos(1, 2)`
 // (call-form).
 func (c *checker) emitBareVariantValuePosError(variant, enumName string, line, col int) {
-	hint := ""
-	if enumName != "" {
-		hint = "; use '" + enumName + "." + variant + "'"
-	}
+	hint := c.qualifyVariantHint(variant, "", enumName)
 	c.errors = append(c.errors, TypeError{
 		Line:    line,
 		Col:     col,
@@ -4842,11 +4862,7 @@ func (c *checker) checkTypeIdent(n *ast.TypeIdent) Type {
 		// `Definitions`) remain valid bare.
 		if sym.Resolved == nil && sym.Kind == SymbolEnumVariant {
 			if def, hasDef := c.fa.Definitions[sym.Pos]; hasDef && def == sym {
-				enumName := c.findEnumForVariant(sym.Name)
-				hint := ""
-				if enumName != "" {
-					hint = "; use '" + enumName + "." + sym.Name + "'"
-				}
+				hint := c.qualifyVariantHint(sym.Name, "", variantSymbolEnumName(sym))
 				c.errors = append(c.errors, TypeError{
 					Line:    n.Line,
 					Col:     n.Col,
@@ -13937,7 +13953,7 @@ func (c *checker) patternQualifierSymbolIsType(qt *ast.QualifiedType, sym *Symbo
 	case SymbolEnumVariant:
 		owner := variantSymbolEnumName(real)
 		if owner == "" {
-			owner = c.findEnumForVariant(real.Name)
+			owner = joinWords(c.enumsForVariant(real.Name), "or")
 		}
 		if owner != "" {
 			e.Message = fmt.Sprintf("`%s` is a variant of %s, not a type", qt.Module, owner)
@@ -16167,11 +16183,7 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 				// file's Definitions) stay valid.
 				if sym.Resolved == nil && sym.Kind == SymbolEnumVariant {
 					if def, hasDef := c.fa.Definitions[sym.Pos]; hasDef && def == sym {
-						enumName := c.findEnumForVariant(sym.Name)
-						hint := ""
-						if enumName != "" {
-							hint = "; use '" + enumName + "." + sym.Name + "{...}'"
-						}
+						hint := c.qualifyVariantHint(sym.Name, "{...}", variantSymbolEnumName(sym))
 						c.errors = append(c.errors, TypeError{
 							Line:    st.Line,
 							Col:     st.Col,
