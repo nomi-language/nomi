@@ -175,7 +175,7 @@ func (bl *irScalarBuilder) mapMake(t *ast.MapLit) (ir.Temp, kind, bool, bool) {
 func (bl *irScalarBuilder) mapMakeOf(t *ast.MapLit, wants []kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if t.TypeName != nil {
-		// `Json.Obj%{"k" => v}` is the variant call over the anonymous map.
+		// `Json.Obj{"k" => v}` is the variant call over the anonymous map.
 		anon := *t
 		anon.TypeName = nil
 		return bl.attachedVariant(t, t.TypeName, &anon)
@@ -192,7 +192,7 @@ func (bl *irScalarBuilder) mapMakeOf(t *ast.MapLit, wants []kind) (ir.Temp, kind
 	return bl.mapEntries(t, wants)
 }
 
-// emptyMapLit builds `%{}`, the empty map. Like `[]`, it is the map its
+// emptyMapLit builds `Map{}`, the empty map. Like `[]`, it is the map its
 // position makes it when the checker solved the key and value types there,
 // and otherwise the empty map of no type yet.
 func (bl *irScalarBuilder) emptyMapLit(t *ast.MapLit, wants []kind) (ir.Temp, kind, bool, bool) {
@@ -214,7 +214,7 @@ func (bl *irScalarBuilder) emptyMapLit(t *ast.MapLit, wants []kind) (ir.Temp, ki
 	return n.Dst(), kindEmptyMap, true, true
 }
 
-// mapUpdate builds `%{..base, key => value}`: the base, then the entries as
+// mapUpdate builds `Map{..base, key => value}`: the base, then the entries as
 // a map literal, then `Map.merge(base, literal)`, so the entries win and
 // keep the order Map.merge gives them. The checker typed the literal as the
 // base's `Map<K, V>`, which is the kind both operands are lowered to.
@@ -241,7 +241,7 @@ func (bl *irScalarBuilder) mapUpdate(t *ast.MapLit, wants []kind) (ir.Temp, kind
 		return no()
 	}
 	if bk == kindEmptyMap {
-		// `%{..Map.empty(), "a" => 1}`: the entries say what the base holds.
+		// `Map{..Map.empty(), "a" => 1}`: the entries say what the base holds.
 		if base, bk, ok = bl.coerceEmpty(t.Spread, base, bk, lk); !ok {
 			return no()
 		}
@@ -280,7 +280,7 @@ func (bl *irScalarBuilder) mapEntriesOver(t *ast.MapLit, wants []kind, base ir.T
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	// Keys and values are lowered in source order. Entries whose keys (or
 	// values) differ only by an embedded type join to the enum that embeds
-	// it (`%{1 => circle, 2 => shape}` is a `Map<Int, Shape>`), as the
+	// it (`Map{1 => circle, 2 => shape}` is a `Map<Int, Shape>`), as the
 	// checker joins them; the embedded ones are widened afterwards.
 	var temps [2][]ir.Temp
 	var items [2][]ast.Node
@@ -535,7 +535,7 @@ func (bl *irScalarBuilder) mapMapValuesPlan(t *ast.Call, args irQualArgs, method
 
 // emptyCollection recognizes `Set.new()` and `Vector.empty()`, the empty
 // constructors std declares for Set and Vector, as their empty literals:
-// `#{}` and `#[]`. The literal takes its element type from the context, as
+// `Set[]` and `Vector[]`. The literal takes its element type from the context, as
 // `Map.empty()` does; explicit type arguments take the call's checked result.
 func (bl *irScalarBuilder) emptyCollection(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }

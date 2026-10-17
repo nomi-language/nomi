@@ -3838,7 +3838,7 @@ func fromJsonStructFieldsExpr(fields []ast.StructField, build func([]ast.StructF
 		// declaration's node with the synthesized body: uniquifyPositions
 		// would restamp the declaration's positions into the synthesized
 		// band, and would refuse any default expression its walker does not
-		// list (`#{}`, a lambda).
+		// list (`Set[]`, a lambda).
 		missing = fromJsonStructFieldsExpr(fields, build, opts, idx+1, decoded, line, col)
 	default:
 		missing = errCall(&ast.StructLit{

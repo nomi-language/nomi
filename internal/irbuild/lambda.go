@@ -244,7 +244,7 @@ func (g *gen) destructure(pat ast.Node, src expr, at ast.Node) bool {
 		// checker rejects both in a parameter with "refutable pattern in
 		// parameter; bind the parameter and use a `case` in the body", and this
 		// arm has no source that reaches it: `|[a, b]: List<Int>|` and
-		// `|%{"a" => v}: Map<String, Int>|` are both front-end errors.
+		// `|Map{"a" => v}: Map<String, Int>|` are both front-end errors.
 		//
 		// It refuses rather than being omitted, because the alternative for a switch
 		// default is falling through to `return true` and binding nothing,
@@ -271,10 +271,10 @@ func (g *gen) bindDestructured(nomi string, src expr, at ast.Node) {
 func (g *gen) destructureStruct(p *ast.StructPattern, src expr, at ast.Node) bool {
 	if p.TypeName == nil {
 		if src.k.tag == tagAnonStruct {
-			// `{x, y} = point` over a RECORD. See anonstruct.go.
+			// `#{x, y} = point` over a RECORD. See anonstruct.go.
 			return g.destructureAnonStruct(p, src, at)
 		}
-		// `fn {x, y}: Point ->` — an anonymous struct pattern over a NAMED struct.
+		// `fn #{x, y}: Point ->` — an anonymous struct pattern over a NAMED struct.
 		// A different feature from the record above: the pattern's field set is
 		// a SUBSET of a DECLARATION's rather than the whole of a record's type,
 		// so the field list comes from the def and the match is against a type
@@ -480,7 +480,7 @@ func (g *gen) destructureField(f ast.StructPatternField, fe expr, at ast.Node) b
 	return true
 }
 
-// destructureAnonStruct binds `{x, y: p} = record` — destructureStruct with the
+// destructureAnonStruct binds `#{x, y: p} = record` — destructureStruct with the
 // field list read from the interned record kind rather than from a declaration.
 func (g *gen) destructureAnonStruct(p *ast.StructPattern, src expr, at ast.Node) bool {
 	ok := true

@@ -129,6 +129,9 @@ func DumpFileForTest(fa *FileAnalysis, errs []TypeError, root string) string {
 	for n, t := range fa.SubtestsRowTypes {
 		lines = append(lines, fmt.Sprintf("subtests %s = %s", at(n), typ(t)))
 	}
+	for n := range fa.EmptyMapBraces {
+		lines = append(lines, fmt.Sprintf("empty map brace %s", at(n)))
+	}
 	for n := range fa.CoveringOrPatterns {
 		lines = append(lines, fmt.Sprintf("covering or %s", at(n)))
 	}

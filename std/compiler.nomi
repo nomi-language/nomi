@@ -129,7 +129,7 @@ pub host fn hover(source: String) -> Result<Hover, String>
 //!         entry_points = ["main"]
 //!         """
 //!     ),
-//!     files: %{
+//!     files: Map{
 //!         "main" => """
 //!             import api.{Widget, make}
 //!

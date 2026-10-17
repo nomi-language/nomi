@@ -18,7 +18,7 @@ import (
 // patterns.
 func irNominalCaseKind(k kind) bool {
 	if irRetainedRecordKind(k) {
-		// An anonymous record's `{x: 10, y}` pattern reads its fields the
+		// An anonymous record's `#{x: 10, y}` pattern reads its fields the
 		// same way; the checker types the pattern against the record.
 		return true
 	}
@@ -74,7 +74,7 @@ func (bl *irScalarBuilder) nominalCaseTest(pattern ast.Node, subj ir.Temp, k kin
 			}
 		}
 	case *ast.MapPattern:
-		// `Kvs%{"a" => v}` over a distinct of a map, or the bare `%{"a" => v}`
+		// `Kvs{"a" => v}` over a distinct of a map, or the bare `Map{"a" => v}`
 		// that matches against the inner map: the inner map's pattern.
 		if !irCompositeDistinct(k.def) || k.def.inner.tag != tagMap || (p.TypeName != nil && typeText(p.TypeName) != k.def.nomi) {
 			return false

@@ -82,7 +82,7 @@ func (bl *irScalarBuilder) vectorCallPlan(t *ast.Call, args irQualArgs, method s
 		k = args.kinds[1]
 	}
 	if k == kindEmptyVector {
-		// `Vector.next_item(#[])`: an element operand types the vector;
+		// `Vector.next_item(Vector[])`: an element operand types the vector;
 		// with none, nothing constrains the element and no value of it
 		// is built or observed, so it is typed as listCallPlan types
 		// `List.head([])`.
@@ -131,13 +131,13 @@ func (bl *irScalarBuilder) vectorCallPlan(t *ast.Call, args irQualArgs, method s
 
 // lowerSameKindItems lowers a vector or set literal's items, left to right,
 // to one element kind that accept admits. A bare `None` beside typed items
-// (`#[Some(1), None]`) takes their kind, as the checker gives it: it is
+// (`Vector[Some(1), None]`) takes their kind, as the checker gives it: it is
 // lowered after them, and having no effect, lowering it later reorders
 // nothing. Items that differ only by an embedded type join to the enum
-// that embeds it (`#[circle, shape]` is a `Vector<Shape>`), as the checker
+// that embeds it (`Vector[circle, shape]` is a `Vector<Shape>`), as the checker
 // joins them: the embedded ones are widened after every item is lowered.
 // listMakeOf does the same for a list. Items that join no other way
-// (`#{[], [1]}`) take literal at's checked element type (of tagEmptySet or
+// (`Set[[], [1]]`) take literal at's checked element type (of tagEmptySet or
 // tagEmptyVector), each coerced to it (literalItemsCoerced).
 //
 // want, when not kindInvalid, is the element kind (literalParts): every item
@@ -176,8 +176,8 @@ func (bl *irScalarBuilder) lowerSameKindItems(at ast.Node, of tag, items []ast.N
 	}
 	elem, joined := irEmbedsJoin(typedKinds)
 	if !joined || !accept(elem) || untypedLiteral(elem) {
-		// Items that differ by an empty collection (`#{[], [1]}`), or are
-		// all empty (`#{[]}` inside `#{#{[]}, #{[1]}}`), take the checked
+		// Items that differ by an empty collection (`Set[[], [1]]`), or are
+		// all empty (`Set[[]]` inside `Set[Set[[]], Set[[1]]]`), take the checked
 		// element type, as a list's items do.
 		if checked, ok := bl.literalItemsCoerced(at, of, 0, typedItems, typedValues, typedKinds); ok {
 			elem, joined = checked, true

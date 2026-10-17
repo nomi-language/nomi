@@ -109,24 +109,23 @@ func TestHashTupleNeedsTwoItems(t *testing.T) {
 	wantParseError(t, "x = #()", "tuple")
 }
 
-func TestPercentMaps(t *testing.T) {
-	wantShape(t, "m = %{\"a\" => 1, \"b\" => 2}", "map")
-	wantShape(t, "m = %{}", "map")
-	wantShape(t, "m = %{..base, \"a\" => 1}", "map-update")
-	wantShape(t, "m = %{..teams, \"hawks\" => %{.., \"city\" => \"Atlanta\"}}", "map-update map-update")
-	wantShape(t, "m = Kvs%{\"a\" => 1}", "typed-map")
-	wantShape(t, "x = case m {\n    %{\"k\" => v} -> v\n    _ -> 0\n}", "map-pattern")
-	wantShape(t, "%{\"k\" => v} = m else { return 0 }", "map-pattern")
+func TestNamedMaps(t *testing.T) {
+	wantShape(t, "m = Map{\"a\" => 1, \"b\" => 2}", "map")
+	wantShape(t, "m = Map{}", "map")
+	wantShape(t, "m = Map{..base, \"a\" => 1}", "map-update")
+	wantShape(t, "m = Map{..teams, \"hawks\" => Map{.., \"city\" => \"Atlanta\"}}", "map-update map-update")
+	wantShape(t, "m = Kvs{\"a\" => 1}", "typed-map")
+	wantShape(t, "x = case m {\n    Map{\"k\" => v} -> v\n    _ -> 0\n}", "map-pattern")
+	wantShape(t, "Map{\"k\" => v} = m else { return 0 }", "map-pattern")
 }
 
-// A brace never opens a map, and `%` opens one only when `{` follows it
-// directly.
+// A plain brace never opens a map: a map literal names its type.
 func TestABraceIsNeverAMap(t *testing.T) {
 	_, err := Parse(lexer.Lex("m = {\"a\" => 1}"))
 	if err == nil {
 		t.Errorf("a brace holding `=>` parses")
 	}
-	wantShape(t, "x = a % {b: 1}.b", "")
+	wantShape(t, "x = a % #{b: 1}.b", "")
 }
 
 func TestLambdaPositions(t *testing.T) {
@@ -137,14 +136,14 @@ func TestLambdaPositions(t *testing.T) {
 		"f = fn x: Int = 1 -> x",
 		"f = fn #(a, b) -> a + b",
 		"f = fn Duration(ns) -> ns",
-		"f = fn {x, y} -> x + y",
+		"f = fn #{x, y} -> x + y",
 		"f = fn x -> {\n    x + 1\n}",
 		"_ = g(fn x -> x)",
 		"_ = g(1, fn x -> x, 2)",
 		"_ = g(by: fn x -> x)",
 		"_ = [fn x -> x, fn y -> y]",
 		"_ = #(fn x -> x, 1)",
-		"_ = %{\"inc\" => fn x -> x + 1}",
+		"_ = Map{\"inc\" => fn x -> x + 1}",
 		"_ = Box{f: fn x -> x}",
 		"_ = xs |> Iter.map(fn x -> x * 2)",
 		"_ = 1 |> then fn v -> v + 1",
@@ -232,9 +231,145 @@ func TestOldSpellingsAreErrors(t *testing.T) {
 		"f = |x| x + 1",
 		"m = {\"a\" => 1}",
 		"x = (1, 2)",
+		"v = #[1, 2]",
+		"s = #{1, 2}",
+		"m = %{\"a\" => 1}",
+		"k = Kvs%{\"a\" => 1}",
+		"p = {x: 1}",
+		"fn f(p: {x: Int}) -> Int { p.x }",
 	} {
 		if _, err := Parse(lexer.Lex(src)); err == nil {
 			t.Errorf("Parse(%q): the parser accepts it", src)
 		}
 	}
+}
+
+// literalKinds lists, in source order, the collection and struct literal,
+// pattern and type nodes of src, and the blocks.
+func literalKinds(t *testing.T, src string) string {
+	t.Helper()
+	nodes, err := Parse(lexer.Lex(src))
+	if err != nil {
+		t.Fatalf("Parse(%q): %v", src, err)
+	}
+	var out []string
+	for _, n := range nodes {
+		ast.Inspect(n, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.VectorLit:
+				if n.Spread != nil {
+					out = append(out, "vector-spread")
+				} else {
+					out = append(out, "vector")
+				}
+			case *ast.SetLit:
+				if n.Spread != nil {
+					out = append(out, "set-spread")
+				} else {
+					out = append(out, "set")
+				}
+			case *ast.MapLit:
+				if n.TypeName != nil {
+					out = append(out, "map "+n.TypeName.TypeString())
+				} else {
+					out = append(out, "map")
+				}
+			case *ast.MapPattern:
+				out = append(out, "map-pattern")
+			case *ast.StructLit:
+				switch {
+				case n.TypeName != nil:
+					out = append(out, "struct "+n.TypeName.TypeString())
+				case n.Spread != nil:
+					out = append(out, "struct-update")
+				default:
+					out = append(out, "struct")
+				}
+			case *ast.StructPattern:
+				out = append(out, "struct-pattern")
+			case *ast.StructDestructure:
+				out = append(out, "struct-destructure")
+			case *ast.AnonStructType:
+				out = append(out, "struct-type")
+			case *ast.ListLit:
+				if n.TypeName != nil {
+					out = append(out, "list "+n.TypeName.TypeString())
+				}
+			case *ast.Block:
+				out = append(out, "block")
+			}
+			return true
+		})
+	}
+	return strings.Join(out, " ")
+}
+
+func wantKinds(t *testing.T, src, want string) {
+	t.Helper()
+	if got := literalKinds(t, src); got != want {
+		t.Errorf("Parse(%q) = %q, want %q", src, got, want)
+	}
+}
+
+// The collection literals name their type, and `#{...}` is a struct with
+// no type name: the struct its position expects, or an anonymous one.
+func TestNamedCollectionLiterals(t *testing.T) {
+	wantKinds(t, "v = Vector[1, 2]", "vector")
+	wantKinds(t, "v = Vector[]", "vector")
+	wantKinds(t, "v = Vector[..xs, 3]", "vector-spread")
+	wantKinds(t, "s = Set[38, 89]", "set")
+	wantKinds(t, "s = Set[]", "set")
+	wantKinds(t, "s = Set[..s, x]", "set-spread")
+	wantKinds(t, "m = Map{\"hello\" => 7}", "map")
+	wantKinds(t, "m = Map{}", "map")
+	wantKinds(t, "p = #{x: 1, y: 2}", "struct")
+	wantKinds(t, "p = #{}", "struct")
+	wantKinds(t, "p = #{..base, x: 1}", "struct-update")
+	wantKinds(t, "p = Point{x: 1}", "struct Point")
+	// A lone punned field is a struct: a block opens with a plain `{`.
+	wantKinds(t, "p = #{name}", "struct")
+	wantKinds(t, "p = {name}", "block")
+	wantKinds(t, "x = {\n    y = 1\n    y\n}", "block")
+	// `#{x}` is a struct whatever x is; a set of x is `Set[x]`.
+	wantKinds(t, "s = #{x}", "struct")
+	wantKinds(t, "s = Set[x]", "set")
+}
+
+func TestNamedCollectionPatternsAndTypes(t *testing.T) {
+	wantKinds(t, "x = case p {\n    #{x, y} -> x\n    _ -> 0\n}", "struct-pattern")
+	wantKinds(t, "x = case p {\n    #{x: 0, y} -> y\n    _ -> 0\n}", "struct-pattern")
+	wantKinds(t, "#{x, y} = p", "struct-destructure")
+	wantKinds(t, "fn f(#{x, y}: Point) -> Int { x }", "struct-pattern block")
+	wantKinds(t, "fn f(p: #{x: Int, y: List<#{z: Int}>}) -> Int { p.x }", "struct-type struct-type block")
+	wantKinds(t, "x = case m {\n    Map{\"k\" => v} -> v\n    _ -> 0\n}", "map-pattern")
+	wantKinds(t, "x = case m {\n    Kvs{\"k\" => v} -> v\n    _ -> 0\n}", "map-pattern")
+	wantKinds(t, "x = case p {\n    Point{x} -> x\n    _ -> 0\n}", "struct-pattern")
+}
+
+// A brace after a name is a map attach when an entry's `=>` stands directly
+// inside it, and a struct literal otherwise. An empty brace parses as a
+// struct literal; the analyzer reads it as the empty map when the name is
+// map-shaped.
+func TestBraceAfterANameIsAStructOrAMap(t *testing.T) {
+	wantKinds(t, "k = Kvs{\"a\" => 4}", "map Kvs")
+	wantKinds(t, "k = Kvs{key => 4}", "map Kvs")
+	wantKinds(t, "k = Kvs{f(x) => 4}", "map Kvs")
+	wantKinds(t, "b = shapes.Bag.Named{\"a\" => 4}", "map shapes.Bag.Named")
+	wantKinds(t, "j: Json = .Obj{\"k\" => v}", "map .Obj")
+	wantKinds(t, "p = Point{x}", "struct Point")
+	wantKinds(t, "p = Point{x: Map{1 => 2}}", "struct Point map")
+	wantKinds(t, "p = Point{f: fn x -> case x {\n    1 -> 2\n    _ -> 3\n}}", "struct Point block")
+	wantKinds(t, "k = Kvs{}", "struct Kvs")
+	wantParseError(t, "k = Kvs{..m, \"a\" => 1}", "map spread `..` has no named form; write `Map{..base, key => value}`")
+	wantParseError(t, "p = Point{..q, x: 1}", "struct spread `..` has no named form; write `#{..base, field: value}`")
+}
+
+// A vector or a set is not taken apart by a pattern, and a type over an
+// anonymous struct is written as a struct.
+func TestNamedCollectionRefusals(t *testing.T) {
+	wantParseError(t, "x = case v {\n    Vector[a, .._] -> a\n    _ -> 0\n}", "a Vector is not taken apart by a pattern")
+	wantParseError(t, "x = case s {\n    Set[a] -> a\n    _ -> 0\n}", "a Set is not taken apart by a pattern")
+	wantParseError(t, "type Wrap #{x: Int}", "a type over an anonymous struct is a struct: write `struct Wrap { ... }`")
+	wantParseError(t, "v = #[1, 2]", "expected '{' or '(' after '#'")
+	wantParseError(t, "s = #{1, 2}", "expected field name in struct literal")
 }

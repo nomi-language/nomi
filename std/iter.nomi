@@ -12,7 +12,7 @@
 //#
 //# The **terminals** are also type functions on `Iter` —
 //# `Iter.reduce(xs, f)` — over any `Iter<T>`. The `Iter` interface itself is
-//# just the `{ each_while, known_count }` protocol. Terminals come in two kinds:
+//# just the `#{ each_while, known_count }` protocol. Terminals come in two kinds:
 //# - Streaming: `reduce`, `each`, `find`, `any?`, `all?`, `empty?` produce a
 //# scalar; no concrete collection is ever built.
 //# - Materializing: `to_list`/`to_vector`/`to_set`/`sort`, plus `to_map`,
@@ -412,7 +412,7 @@ impl Iter<T> {
     /// Groups elements by a key function. Each group preserves the original order
     /// of its members. Materializing.
     //
-    //! assert Iter.group_by([1, 2, 3, 4], fn x -> x % 2) == %{1 => [1, 3], 0 => [2, 4]}
+    //! assert Iter.group_by([1, 2, 3, 4], fn x -> x % 2) == Map{1 => [1, 3], 0 => [2, 4]}
     //
     pub fn group_by<T, K>(source: Iter<T>, key_fn: (T) -> K) -> Map<K, List<T>> {
         bucketed = reduce(source, fn acc: Map<K, List<T>> = Map.empty(), item -> {
@@ -429,7 +429,7 @@ impl Iter<T> {
     /// elements, in the order each first appears; `group_by` keeps the
     /// elements themselves instead of their count. Materializing.
     //
-    //! assert Iter.frequencies(["a", "b", "a"]) == %{"a" => 2, "b" => 1}
+    //! assert Iter.frequencies(["a", "b", "a"]) == Map{"a" => 2, "b" => 1}
     //! assert Iter.frequencies("banana") |> Map.keys() == ["b", "a", "n"]
     //! assert Iter.frequencies([3, 1, 3, 3]) |> Map.get(3) == Some(3)
     //!
@@ -455,8 +455,8 @@ impl Iter<T> {
     /// List, and a source that knows its count (a List, Set or Map) sizes it
     /// once up front. A `Vector` argument is returned as-is.
     //
-    //! assert Iter.to_vector([1, 2, 3]) == #[1, 2, 3]
-    //! assert 1..=3 |> Iter.to_vector() == #[1, 2, 3]
+    //! assert Iter.to_vector([1, 2, 3]) == Vector[1, 2, 3]
+    //! assert 1..=3 |> Iter.to_vector() == Vector[1, 2, 3]
     //!
     //! tens =
     //!     [1, 2, 3, 4]
@@ -464,18 +464,18 @@ impl Iter<T> {
     //!     |> Iter.map(fn x -> x * 10)
     //!     |> Iter.to_vector()
     //!
-    //! assert tens == #[20, 40]
+    //! assert tens == Vector[20, 40]
     //!
     //! empty: List<Int> = []
-    //! assert Iter.to_vector(empty) == #[]
+    //! assert Iter.to_vector(empty) == Vector[]
     //
     pub host fn to_vector<T>(source: Iter<T>) -> Vector<T>
 
     /// Consumes the iterator and materializes its elements into a Set, discarding
     /// duplicates.
     //
-    //! assert Iter.to_set([1, 2, 2, 3]) == #{1, 2, 3}
-    //! assert 1..=3 |> Iter.to_set() == #{1, 2, 3}
+    //! assert Iter.to_set([1, 2, 2, 3]) == Set[1, 2, 3]
+    //! assert 1..=3 |> Iter.to_set() == Set[1, 2, 3]
     //
     pub fn to_set<T>(source: Iter<T>) -> Set<T> {
         reduce(source, fn set = Set.new(), item -> Set.insert(set, item))
@@ -686,7 +686,7 @@ impl Iter<T> {
     /// Consumes the iterator and materializes its #(K, V) pair elements into a Map.
     /// A later pair with a key already seen replaces the earlier value.
     //
-    //! assert Iter.to_map([#("a", 1), #("b", 2)]) == %{"a" => 1, "b" => 2}
+    //! assert Iter.to_map([#("a", 1), #("b", 2)]) == Map{"a" => 1, "b" => 2}
     //
     pub host fn to_map<K, V>(source: Iter<#(K, V)>) -> Map<K, V>
 

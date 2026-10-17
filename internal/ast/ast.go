@@ -284,7 +284,7 @@ func (*SelfType) typeExpr()            {}
 func (n *SelfType) TypeString() string { return "self" }
 
 // AnonStructType is an anonymous struct type expression like
-// `{name: String, age: Int}`. It can appear in any type-expression slot
+// `#{name: String, age: Int}`. It can appear in any type-expression slot
 // (function parameter type, struct field type, tuple element type, generic
 // type argument, …) but not as the bare RHS of a top-level `type Foo`
 // declaration — that form is reserved for the `struct` keyword. The
@@ -314,7 +314,7 @@ func (*AnonStructType) NodeType() string { return "AnonStructType" }
 func (n *AnonStructType) LineNum() int   { return n.Line }
 func (*AnonStructType) typeExpr()        {}
 func (n *AnonStructType) TypeString() string {
-	s := "{"
+	s := "#{"
 	for i, f := range n.Fields {
 		if i > 0 {
 			s += ", "
@@ -328,7 +328,7 @@ func (n *AnonStructType) TypeString() string {
 // in TypeName positions of literal-attach forms and patterns. Examples:
 //
 //	StructLit{TypeName: &DotVariantType{Name: "Rect"}}  // .Rect{w: 4.0}
-//	MapLit{TypeName: &DotVariantType{Name: "Obj"}}      // .Obj%{"k" => v}
+//	MapLit{TypeName: &DotVariantType{Name: "Obj"}}      // .Obj{"k" => v}
 //	ListLit{TypeName: &DotVariantType{Name: "Arr"}}     // .Arr[1, 2, 3]
 //	StructPattern{TypeName: &DotVariantType{Name: ...}} // case x { .Rect{...} -> ... }
 //
@@ -541,15 +541,15 @@ type ListLit struct {
 func (*ListLit) NodeType() string { return "ListLit" }
 func (n *ListLit) LineNum() int   { return n.Line }
 
-// VectorLit represents a vector literal: #[item, item, ...], or one with a
-// spread at either end, `#[..v, item]` / `#[item, ..v]`, whose `..` is bare
-// at a field or key of an update (`#[.., item]` / `#[item, ..]`).
+// VectorLit represents a vector literal: Vector[item, item, ...], or one with a
+// spread at either end, `Vector[..v, item]` / `Vector[item, ..v]`, whose `..` is bare
+// at a field or key of an update (`Vector[.., item]` / `Vector[item, ..]`).
 type VectorLit struct {
 	TriviaCarrier
 	SpanCarrier
 	Items []Node
-	// Spread is the vector of `#[..v, x]` (v, then x) or `#[x, ..v]` (x,
-	// then v), a *CurrentValue for the bare `..` of `#[.., x]` / `#[x, ..]`
+	// Spread is the vector of `Vector[..v, x]` (v, then x) or `Vector[x, ..v]` (x,
+	// then v), a *CurrentValue for the bare `..` of `Vector[.., x]` / `Vector[x, ..]`
 	// (the old vector at a field or key of an update), or nil. SpreadLast is
 	// set when it is written last.
 	Spread     Node
@@ -579,15 +579,15 @@ func (n *VectorLit) Operands() []Node {
 	return append([]Node{n.Spread}, n.Items...)
 }
 
-// SetLit represents a set literal: #{item, item, ...}, or a set update
-// `#{..base, item, ...}`.
+// SetLit represents a set literal: Set[item, item, ...], or a set update
+// `Set[..base, item, ...]`.
 type SetLit struct {
 	TriviaCarrier
 	SpanCarrier
 	Items []Node
-	// Spread holds the base of a set update, `#{..base, item}`: the literal
-	// means `Set.union(base, #{item})`. Nil for every other set literal.
-	// A bare `#{.., item}` holds a *CurrentValue.
+	// Spread holds the base of a set update, `Set[..base, item]`: the literal
+	// means `Set.union(base, Set[item])`. Nil for every other set literal.
+	// A bare `Set[.., item]` holds a *CurrentValue.
 	Spread Node
 	// SpreadLine / SpreadCol are the position of the `..` token.
 	SpreadLine int
@@ -621,19 +621,19 @@ type MapEntry struct {
 	Value Node
 }
 
-// MapLit represents a map literal: %{key => value, ...}, or a map update
-// `%{..base, key => value, ...}`.
+// MapLit represents a map literal: Map{key => value, ...}, or a map update
+// `Map{..base, key => value, ...}`.
 //
 // TypeName is non-nil for type-prefixed map literals like
-// `Kvs%{"a" => 1}` — the literal-attach construction form for
-// map-distinct types. nil for anonymous map literals `%{"a" => 1}`.
+// `Kvs{"a" => 1}` — the literal-attach construction form for
+// map-distinct types. nil for anonymous map literals `Map{"a" => 1}`.
 type MapLit struct {
 	TriviaCarrier
 	SpanCarrier
 	TypeName TypeExpr // nil for anonymous map literals
 	Entries  []MapEntry
-	// Spread holds the base of a map update, `%{..base, key => value}`:
-	// the literal means `Map.merge(base, %{key => value})`. Nil for every
+	// Spread holds the base of a map update, `Map{..base, key => value}`:
+	// the literal means `Map.merge(base, Map{key => value})`. Nil for every
 	// other map literal, and only ever set on the anonymous form. Entries
 	// then hold the overrides, at least one.
 	Spread Node
@@ -1011,7 +1011,7 @@ func (n *Call) LineNum() int   { return n.Line }
 // the no-payload (`.Red`) and call-form (`.Circle(1.0)`) cases.
 //
 // Bare `.X` is a *DotVariant directly; `.X(args)` is a Call whose Func is a
-// *DotVariant. The literal-attach forms (`.X{...}`, `.X[...]`, `.X%{"k" => v}`)
+// *DotVariant. The literal-attach forms (`.X{...}`, `.X[...]`, `.X{"k" => v}`)
 // produce StructLit / ListLit / MapLit with `TypeName: &DotVariantType{...}`
 // rather than wrapping them in a DotVariant — those literal nodes already
 // carry the payload directly, and they own their own TypeName slot.
@@ -1184,7 +1184,7 @@ type StructLit struct {
 	TypeName TypeExpr
 	Fields   []StructFieldVal
 	// Spread holds the head expression of a struct-update literal,
-	// `{..base, field: value}` — the `base`. Nil for every other struct
+	// `#{..base, field: value}` — the `base`. Nil for every other struct
 	// literal. It is only ever set on the anonymous form (TypeName == nil):
 	// the head carries the result type, so `Cfg{..base}` has no meaning and
 	// the parser does not produce it. Fields then hold only the overrides,
@@ -1198,7 +1198,7 @@ type StructLit struct {
 	// EndTrivia holds trailing comments / blank lines between the last
 	// field and the closing `}`. Covers both nominal struct literals
 	// (`Foo{a: 1, // comment\n}`) and the anonymous literal form
-	// (`{a: 1, // comment\n}`) since they share this AST node.
+	// (`#{a: 1, // comment\n}`) since they share this AST node.
 	EndTrivia []Trivia
 	Line      int
 	Col       int
@@ -1405,7 +1405,7 @@ type TupleDestructure struct {
 func (*TupleDestructure) NodeType() string { return "TupleDestructure" }
 func (n *TupleDestructure) LineNum() int   { return n.Line }
 
-// StructDestructure binds struct fields to names: {x, y} = expr or {x: a, y: b} = expr
+// StructDestructure binds struct fields to names: #{x, y} = expr or #{x: a, y: b} = expr
 type StructDestructure struct {
 	TriviaCarrier
 	SpanCarrier
@@ -2293,9 +2293,9 @@ func (*Tap) NodeType() string { return "Tap" }
 func (n *Tap) LineNum() int   { return n.Line }
 
 // CurrentValue is a bare `..` written as the spread of an update literal:
-// `{.., city: "NYC"}`, `%{.., "k" => v}`, `#{.., x}` or `[t, ..]`. It stands
+// `#{.., city: "NYC"}`, `Map{.., "k" => v}`, `Set[.., x]` or `[t, ..]`. It stands
 // for the value already at the field or key the literal is written at, so
-// `{..user, address: {.., city: "NYC"}}` changes only `address.city`. It is
+// `#{..user, address: #{.., city: "NYC"}}` changes only `address.city`. It is
 // only ever the Spread of a StructLit, MapLit or SetLit or the TailSpread of a
 // ListSpreadLit; the checker decides whether that position has a current
 // value.
@@ -2565,11 +2565,11 @@ type MapPatternEntry struct {
 	Pattern Node // value pattern: IdentPattern, WildcardPattern, literal, nested
 }
 
-// MapPattern matches a map in a case branch: %{"key" => val, 0 => x}
+// MapPattern matches a map in a case branch: Map{"key" => val, 0 => x}
 // Matching is partial — extra keys in the map are ignored.
 //
 // TypeName is non-nil for type-prefixed map patterns like
-// `Kvs%{"a" => v}` — the literal-attach destructure form for
+// `Kvs{"a" => v}` — the literal-attach destructure form for
 // map-distinct types. nil for anonymous map patterns.
 type MapPattern struct {
 	TriviaCarrier

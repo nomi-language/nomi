@@ -402,15 +402,15 @@ func emptyLiteralText(n ast.Node) (string, bool) {
 		}
 	case *ast.VectorLit:
 		if len(v.Items) == 0 && v.Spread == nil {
-			return "#[]", true
+			return "Vector[]", true
 		}
 	case *ast.SetLit:
 		if len(v.Items) == 0 && v.Spread == nil {
-			return "#{}", true
+			return "Set[]", true
 		}
 	case *ast.MapLit:
 		if len(v.Entries) == 0 && v.TypeName == nil {
-			return "%{}", true
+			return "Map{}", true
 		}
 	}
 	return "", false

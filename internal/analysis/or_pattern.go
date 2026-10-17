@@ -93,6 +93,12 @@ func (c *checker) checkOrPattern(n *ast.OrPattern, expectedTy Type) {
 	}
 }
 
+// EmptyBraceIsMap reports whether lit, an empty brace after a name in fa's
+// file, is the empty map attached to that name (EmptyMapBraces).
+func (fa *FileAnalysis) EmptyBraceIsMap(lit *ast.StructLit) bool {
+	return fa != nil && fa.EmptyMapBraces[lit]
+}
+
 // OrPatternCovers reports whether the alternatives of or, a pattern of fa's
 // file, together match every value of the type at its position
 // (CoveringOrPatterns).
@@ -219,6 +225,8 @@ func patternText(n ast.Node) string {
 		var b strings.Builder
 		if p.TypeName != nil {
 			b.WriteString(p.TypeName.TypeString())
+		} else {
+			b.WriteString("#")
 		}
 		b.WriteString("{")
 		for i, f := range p.Fields {
@@ -252,11 +260,11 @@ func patternText(n ast.Node) string {
 		}
 		return prefix + "[" + strings.Join(parts, ", ") + "]"
 	case *ast.MapPattern:
-		prefix := ""
+		prefix := "Map"
 		if p.TypeName != nil {
 			prefix = p.TypeName.TypeString()
 		}
-		return prefix + "%{..}"
+		return prefix + "{..}"
 	}
 	return "_"
 }

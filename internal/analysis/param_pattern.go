@@ -72,7 +72,7 @@ func paramPatternHeadType(pattern ast.Node, reg *TypeRegistry, typeParams map[st
 		}
 	case *ast.StructPattern:
 		if p.TypeName == nil {
-			return nil, nil // anonymous struct `{x, y}` — no type head
+			return nil, nil // anonymous struct `#{x, y}` — no type head
 		}
 		if qt, ok := p.TypeName.(*ast.QualifiedType); ok {
 			// `Outer.Inner{...}` may name a qualified struct type. Prefer the

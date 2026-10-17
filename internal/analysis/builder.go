@@ -1489,6 +1489,19 @@ func (b *builder) buildModuleBodies(nodes []ast.Node, scope *Scope) {
 	}
 }
 
+// literalHead records the head of a collection literal, the `Vector` of
+// `Vector[...]`, the `Set` of `Set[...]` or the `Map` of `Map{...}`, at
+// line and col as a reference to that type, so hover, go-to-definition and
+// semantic tokens read it as the type it names.
+func (b *builder) literalHead(name string, line, col int, scope *Scope) {
+	if line <= 0 || IsSynthesizedLine(line) {
+		return
+	}
+	if sym := scope.Lookup(name); sym != nil {
+		b.file.References[Pos{Line: line, Col: col}] = sym
+	}
+}
+
 func (b *builder) walkTypeExpr(te ast.TypeExpr, scope *Scope) {
 	if te == nil {
 		return
@@ -3526,8 +3539,8 @@ func (b *builder) registerImplDefaults(scope *Scope) {
 	}
 }
 
-// IsPunnedField reports whether a struct-literal field is punned, `{x}` for
-// `{x: x}`: the parser gives the label and the variable read one position.
+// IsPunnedField reports whether a struct-literal field is punned, `#{x}` for
+// `#{x: x}`: the parser gives the label and the variable read one position.
 func IsPunnedField(f ast.StructFieldVal) bool {
 	id, ok := f.Value.(*ast.Ident)
 	return ok && f.Line > 0 && id.Line == f.Line && id.Col == f.Col
@@ -4682,7 +4695,7 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		b.registerStructLitFieldRefs(n, scope)
 		// The struct-update spread's head is an ordinary expression, so
 		// it binds and resolves like any other — this is what makes
-		// `{..p, x: 9}` count as a read of `p`, and what gives hover on
+		// `#{..p, x: 9}` count as a read of `p`, and what gives hover on
 		// the head.
 		if n.Spread != nil {
 			b.walkNode(n.Spread, scope)
@@ -4703,11 +4716,13 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		}
 
 	case *ast.VectorLit:
+		b.literalHead("Vector", n.Line, n.Col, scope)
 		for _, item := range n.Operands() {
 			b.walkNode(item, scope)
 		}
 
 	case *ast.SetLit:
+		b.literalHead("Set", n.Line, n.Col, scope)
 		if n.Spread != nil {
 			b.walkNode(n.Spread, scope)
 		}
@@ -4729,11 +4744,13 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		}
 
 	case *ast.MapLit:
-		// Type-prefixed map literals (`Kvs%{"a" => 1}`) attach a TypeName for
+		// Type-prefixed map literals (`Kvs{"a" => 1}`) attach a TypeName for
 		// the map-distinct's name; resolve it like StructLit does so hover
 		// and goto-definition work on the type name.
 		if n.TypeName != nil {
 			b.walkTypeExpr(n.TypeName, scope)
+		} else {
+			b.literalHead("Map", n.Line, n.Col, scope)
 		}
 		if n.Spread != nil {
 			b.walkNode(n.Spread, scope)
@@ -5392,10 +5409,12 @@ func (b *builder) definePatternOwned(node ast.Node, scope *Scope, owner ast.Node
 		}
 
 	case *ast.MapPattern:
-		// Type-prefixed map patterns (`Kvs%{"a" => v}`) resolve the type
+		// Type-prefixed map patterns (`Kvs{"a" => v}`) resolve the type
 		// name like StructPattern does — supports hover/goto on the prefix.
 		if n.TypeName != nil {
 			b.walkTypeExpr(n.TypeName, scope)
+		} else {
+			b.literalHead("Map", n.Line, n.Col, scope)
 		}
 		for _, entry := range n.Entries {
 			b.walkNode(entry.Key, scope)
