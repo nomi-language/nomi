@@ -15,8 +15,8 @@ func TestFormat_DestructurePipeBindingBreaksLikeAPlainBinding(t *testing.T) {
 		{"plain", "pair"},
 		{"tuple", "#(first, rest)"},
 		{"tuple with a wildcard", "#(first, _)"},
-		{"struct", "{first, rest}"},
-		{"map", `%{"first" => first}`},
+		{"struct", "#{first, rest}"},
+		{"map", `Map{"first" => first}`},
 		{"distinct", "Pair(pair)"},
 	}
 	for _, c := range cases {

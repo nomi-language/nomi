@@ -106,9 +106,9 @@ fn wildcard_binding(pair: #(Int, Int)) -> Int {
 }
 
 fn map_binding(m: Map<String, Int>, key: String) -> Int {
-    %{"a" => _a, key => b} = m else { return 0 }
-    //       ^ comment
-    //           ^ variable
+    Map{"a" => _a, key => b} = m else { return 0 }
+    //         ^ comment
+    //             ^ variable
     b
 }
 
@@ -149,9 +149,9 @@ fn as_binding(pair: #(Int, Int)) -> Int {
 }
 
 fn struct_as_binding(q: Point) -> Int {
-    {x: _c, y} as p = q
-    //  ^ comment
-    //      ^ variable
+    #{x: _c, y} as p = q
+    //   ^ comment
+    //       ^ variable
     y + p.x
 }
 
@@ -172,8 +172,8 @@ fn nested_destructure(pair: #(#(Int, Int), Int)) -> Int {
 }
 
 fn struct_else(q: Slot) -> Int {
-    {x: Some(_n), y} = q else {
-        //   ^ comment
+    #{x: Some(_n), y} = q else {
+        //    ^ comment
         return 0
     }
 
@@ -204,10 +204,10 @@ fn strings(s: String) -> Int {
 
 fn maps(m: Map<String, #(Int, Int)>, key: String) -> Int {
     case m {
-        %{"a" => _l, key => #(_p, q)} -> q
-        //       ^ comment
-        //           ^ variable
-        //                    ^ comment
+        Map{"a" => _l, key => #(_p, q)} -> q
+        //         ^ comment
+        //             ^ variable
+        //                      ^ comment
         _other -> 0
         // <- comment
     }
@@ -230,8 +230,8 @@ fn shapes(shape: Shape) -> Int {
         //       ^ comment
         Shape.Ring(Point{x: _px, y}) -> y
         //                  ^ comment
-        Shape.Tags%{"a" => _tag} -> 0
-        //                 ^ comment
+        Shape.Tags{"a" => _tag} -> 0
+        //                ^ comment
         .Items[_first, .._more] -> 0
         //     ^ comment
         //               ^ comment

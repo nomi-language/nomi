@@ -16,11 +16,8 @@
   (list)
   (list_pattern)
   (map_construction)
-  (map_literal)
-  (map_update)
   (parameters)
   (paren_expression)
-  (set)
   (struct_body)
   (struct_construction)
   (struct_pattern)
@@ -32,7 +29,6 @@
   (type_body)
   (type_parameters)
   (typed_list)
-  (vector)
   (where_clause)
 ] @indent
 

@@ -2,14 +2,15 @@
 Map update with one entry
 ================================================================================
 
-once m = %{..base, "b" => 2}
+once m = Map{..base, "b" => 2}
 
 --------------------------------------------------------------------------------
 
 (source_file
   (once_binding
     name: (identifier)
-    value: (map_update
+    value: (map_construction
+      (type_identifier)
       (map_update_spread
         head: (identifier))
       (map_entry
@@ -21,14 +22,15 @@ once m = %{..base, "b" => 2}
 Map update with several entries and a trailing comma
 ================================================================================
 
-once m = %{..f(x), "b" => 2, "c" => 3,}
+once m = Map{..f(x), "b" => 2, "c" => 3,}
 
 --------------------------------------------------------------------------------
 
 (source_file
   (once_binding
     name: (identifier)
-    value: (map_update
+    value: (map_construction
+      (type_identifier)
       (map_update_spread
         head: (call_expression
           function: (identifier)
@@ -46,7 +48,7 @@ once m = %{..f(x), "b" => 2, "c" => 3,}
 Stacked map update
 ================================================================================
 
-once m = %{
+once m = Map{
   ..base
   "b" => 2
 }
@@ -56,7 +58,8 @@ once m = %{
 (source_file
   (once_binding
     name: (identifier)
-    value: (map_update
+    value: (map_construction
+      (type_identifier)
       (map_update_spread
         head: (identifier))
       (map_entry
@@ -68,7 +71,7 @@ once m = %{
 Map update inside a call: the brace is not whitespace-preceded
 ================================================================================
 
-once m = f(%{..base, "b" => 2})
+once m = f(Map{..base, "b" => 2})
 
 --------------------------------------------------------------------------------
 
@@ -77,7 +80,8 @@ once m = f(%{..base, "b" => 2})
     name: (identifier)
     value: (call_expression
       function: (identifier)
-      (map_update
+      (map_construction
+        (type_identifier)
         (map_update_spread
           head: (identifier))
         (map_entry
@@ -89,7 +93,7 @@ once m = f(%{..base, "b" => 2})
 Nested map update inside a struct update
 ================================================================================
 
-once c = {..cfg, prefs: %{..cfg.prefs, "theme" => "dark"}}
+once c = #{..cfg, prefs: Map{..cfg.prefs, "theme" => "dark"}}
 
 --------------------------------------------------------------------------------
 
@@ -101,7 +105,8 @@ once c = {..cfg, prefs: %{..cfg.prefs, "theme" => "dark"}}
         head: (identifier))
       (struct_update_field
         field_name: (identifier)
-        (map_update
+        (map_construction
+          (type_identifier)
           (map_update_spread
             head: (field_access
               (identifier)

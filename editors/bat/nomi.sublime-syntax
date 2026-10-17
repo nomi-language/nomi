@@ -156,10 +156,6 @@ contexts:
       scope: constant.language.nomi
 
   operators:
-    # A map literal's `%{` opens a collection, as `#{` does; only a `%`
-    # standing alone is the remainder operator.
-    - match: '%(?=\{)'
-      scope: punctuation.section.nomi
     - match: '\|>|->|=>|==|!=|<=|>=|\.\.=|\.\.'
       scope: keyword.operator.nomi
     - match: '[+\-*/%<>!=]'
@@ -186,7 +182,8 @@ contexts:
       scope: variable.other.nomi
 
   punctuation:
-    - match: '#(?=[\[\{(])'
+    # `#{` opens a struct with no type name and `#(` a tuple.
+    - match: '#(?=[\{(])'
       scope: punctuation.section.nomi
     - match: '[,.:;]'
       scope: punctuation.separator.nomi

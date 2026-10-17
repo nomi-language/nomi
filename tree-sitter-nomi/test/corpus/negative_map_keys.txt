@@ -1,13 +1,13 @@
-==========
+================================================================================
 Negative integer key in map pattern
-==========
+================================================================================
 
 once r = case m {
-  %{-2 => v} -> v
+  Map{-2 => v} -> v
   _ -> "no"
 }
 
----
+--------------------------------------------------------------------------------
 
 (source_file
   (once_binding
@@ -16,6 +16,7 @@ once r = case m {
       (identifier)
       (case_branch
         (struct_pattern
+          (type_identifier)
           (unary_expression
             (integer))
           (identifier))

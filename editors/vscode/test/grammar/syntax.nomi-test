@@ -95,8 +95,12 @@ adults = Iter.filter(people, fn p -> p.age >= 18)
 // <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~-- keyword.operator.comparison.nomi
 pair = #(1, 2)
 // <~~~~~~~- punctuation.section.nomi
-ages = %{"ada" => 36}
-// <~~~~~~~- punctuation.section.nomi
+ages = Map{"ada" => 36}
+// <~~~~~~~--- entity.name.type.nomi
+point = #{x: 1}
+// <~~~~~~~~- punctuation.section.nomi
+digits = Vector[1, 2]
+// <~~~~~~~~~------ entity.name.type.nomi
 shape = .Circle(1.0)
 // <~~~~~~~~- punctuation.accessor.nomi
 // <~~~~~~~~~------ variable.other.enummember.nomi

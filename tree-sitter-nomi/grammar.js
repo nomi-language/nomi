@@ -35,15 +35,6 @@ module.exports = grammar({
     // complete statement (`x = a`, `f`, `Foo`) would extend into the next line
     // as `a - 1`, the call `f (2)` or the typed list `Foo [1]`.
     $._statement_end,
-    // Opening brace of a headless anonymous-struct literal after whitespace.
-    // The scanner classifies the brace by content (`IDENT:` with no top-level
-    // `=` -> struct, a leading `..` -> struct update) and emits this token;
-    // otherwise a plain `{`. The dedicated token lets `anon_struct` leave the
-    // block `body` states early. The rules also accept a plain `{` (a brace
-    // with no whitespace before it, `f({a: 1})`), whose block/literal overlap
-    // the explicit conflicts resolve. A map opens with `%{`, so no brace is a
-    // map's.
-    $._anon_struct_open,
     // Line-leading attached test prompts. The first prompt opens an attached
     // test node; following body-line prompts are named extras so prompted
     // attached tests keep normal Nomi parsing/highlighting after each `//!`.
@@ -80,6 +71,11 @@ module.exports = grammar({
     [$.struct_construction, $.pattern_field],
     [$.map_construction, $._simple_type],
     [$.map_construction, $.struct_pattern],
+    // `Name{}` is a struct literal or the empty map attached to Name, and
+    // `Name{` before its first entry either; the entry's `:` or `=>`
+    // decides, and the compiler decides the empty brace by what Name is.
+    [$.struct_construction, $.map_construction],
+    [$.struct_pattern],
     [$._expression, $._expression_or_statement],
     [$._expression, $._callable_expression],
     [$._expression, $._lambda_body_expression],
@@ -97,13 +93,6 @@ module.exports = grammar({
     [$._expression, $.pattern_field],
     [$.destructuring_binding, $.pattern_field],
     [$.destructuring_binding, $._expression, $.pattern_field],
-    [$.body, $.anon_struct],
-    // `{..base, f: v}` reaches here through a plain `{` whenever the brace is
-    // NOT whitespace-preceded (`f({..base, x: 1})`), because that is the one
-    // case `scan_headless_brace` declines to classify. The contents decide:
-    // `body` has no production for a leading `..`, so it dies and the update
-    // literal wins.
-    [$.body, $.struct_update],
     [$.module_path],
     [$.lambda_parameter, $._expression],
     // A single `_import_body` covers all import shapes (bare module, single
@@ -146,12 +135,11 @@ module.exports = grammar({
     [$.enum_variant],
     // `Ok(n) = r` is a pattern_binding unless an `else` follows its value.
     [$.pattern_binding, $._else_binding_pattern],
-    // `{y, x: _c}`: a punned field before a labeled one keeps a block, an
-    // anonymous struct (a struct pattern with `as`) and a destructure alive
-    // until the labeled field or the `=` decides.
-    [$.anon_struct, $.destructuring_binding, $._expression],
+    // `#{y, x: _c}`: an anonymous struct (a struct pattern with `as`) and a
+    // destructure stay alive until the `=` decides.
     [$.anon_struct, $.destructuring_binding],
-    [$.anon_struct, $._expression],
+    // `Map{"k" => v} = m`: a map literal or a map destructure until the `=`.
+    [$.map_construction, $.destructuring_binding],
     // `#(#(a, b) as inner, c) = pair`: a destructure's nested pattern reads as
     // the expression it is spelled as until the `=` decides.
     [$._destructuring_subpattern, $._expression],
@@ -543,8 +531,7 @@ module.exports = grammar({
     // The inner type is `_distinct_inner_type` (not the full `_type`):
     // the Go parser only admits TYPE_IDENT / IDENT / LPAREN / `#(` starts there,
     // which keeps a brace after the name unambiguous — `type Foo {` is
-    // always the item body, never an anon-struct-type RHS (top-level
-    // `type Foo {a: Int}` is rejected; `struct` owns record types).
+    // always the item body (`struct` owns record types).
     type_definition: $ => prec.right(seq(
       optional($.pub),
       optional('opaque'),
@@ -573,9 +560,9 @@ module.exports = grammar({
     ),
 
     // The type expressions admitted as a distinct type's RHS — everything
-    // except `self` and a bare anonymous struct type (whose `{` belongs
-    // to the item body instead; anon structs remain reachable in nested
-    // positions like tuple elements and generic args).
+    // except `self` and an anonymous struct type (`struct` owns record
+    // types; anon structs remain reachable in nested positions like tuple
+    // elements and generic args).
     _distinct_inner_type: $ => choice(
       $._simple_type,
       $.qualified_type,
@@ -747,7 +734,7 @@ module.exports = grammar({
     ),
 
     // `test "name" { }`, or `test "name", pattern { }` binding the group's
-    // setup value with any irrefutable pattern (`db`, `#(a, b)`, `{a, b}`).
+    // setup value with any irrefutable pattern (`db`, `#(a, b)`, `#{a, b}`).
     test_declaration: $ => seq(
       'test',
       field('name', $.string),
@@ -934,20 +921,13 @@ module.exports = grammar({
       ')',
     ),
 
-    // Anonymous struct type — appears in any type-expression slot (function
-    // parameter type, distinct-type tuple element, generic type argument,
-    // struct field type). Top-level `type Foo {...}` is still rejected by the
-    // Go parser at parseTypeDef; reaching this rule requires the surrounding
-    // context to be a type slot. Field types are full type expressions; no
-    // defaults (`=`) are allowed in type position.
-    //
-    // `prec(2)` biases the parse toward this rule when `{` appears in a
-    // nested type-expression position — disambiguating from `body`-shaped
-    // expressions (blocks, maps, anon-struct *literals*) that share the
-    // brace syntax. Pairs with `prec(3)` on `field_definition` so struct
-    // bodies and enum struct-payload variants prefer the with-default form.
+    // Anonymous struct type, `#{x: Int, y: Int}`, as its value is written —
+    // appears in any type-expression slot (function parameter type,
+    // distinct-type tuple element, generic type argument, struct field type).
+    // Field types are full type expressions; no defaults (`=`) are allowed in
+    // type position.
     anon_struct_type: $ => prec(2, seq(
-      '{',
+      '#{',
       optional(seq(
         $.anon_struct_type_field,
         repeat(seq(',', $.anon_struct_type_field)),
@@ -963,10 +943,8 @@ module.exports = grammar({
     ),
 
     // Body (block). Lambdas live in their own rule (`fn params -> body`). A
-    // block holds no `anon_struct_field`: `{a: 1}` reaches `anon_struct`
-    // through the [body, anon_struct] conflict, and a block item that read
-    // `x:` as a field name would win over the typed binding `x: Int = 5` and
-    // fail at its `=`.
+    // `{` always opens a block: a struct literal with no type name opens with
+    // `#{`.
     body: $ => seq('{', repeat(seq($._item, optional(','), optional($._statement_end))), '}'),
 
     // A lambda, `fn params -> body`. Its body runs to the end of its
@@ -1018,8 +996,6 @@ module.exports = grammar({
       $.raw_tagged_string,
       $.boolean,
       $.list,
-      $.vector,
-      $.set,
       $.body,
       $.lambda,
       $.if_expression,
@@ -1029,8 +1005,6 @@ module.exports = grammar({
       $.map_construction,
       $.anon_struct,
       $.struct_update,
-      $.map_literal,
-      $.map_update,
       $.typed_list,
       $.call_expression,
       $.field_access,
@@ -1060,52 +1034,39 @@ module.exports = grammar({
 
     anon_struct_field: $ => prec(1, seq($._field_identifier, ':', $._expression)),
 
-    // Headless anonymous-struct literals as values. They accept both the
-    // scanner-classified brace token and a plain `{`; explicit conflicts with
-    // `body` keep the ambiguous block/literal states alive until the contents
-    // decide the parse. A head-hugging `Type{…}` brace stays construction.
-    //
-    // A punned field (`{x: _c, y}`) is a bare identifier child, as a struct
-    // update's punned field is: it names a variable. At least one field is
-    // labeled, since an all-punned `{x, y}` is a block.
+    // A struct literal with no type name, `#{x: 1, y: 2}`: the struct its
+    // position expects, or an anonymous struct. A punned field (`#{x, y}`)
+    // is a bare identifier child, as a struct update's punned field is: it
+    // names a variable.
     anon_struct: $ => prec(6, seq(
-      choice('{', $._anon_struct_open),
-      repeat(seq($.identifier, ',')),
-      $.anon_struct_field,
-      repeat(seq(',', choice($.anon_struct_field, $.identifier))),
-      optional(','),
+      '#{',
+      commaSep(choice($.anon_struct_field, $.identifier)),
       '}',
     )),
 
-    // A map literal, `%{k => v, ...}`; `%{}` is the empty map.
-    map_literal: $ => prec(6, seq('%{', commaSep($.map_entry), '}')),
-
     map_entry: $ => prec(2, seq($._expression, '=>', $._expression)),
 
-    // Struct update by spread: `{..base, f: v}` — copy `base`, override the
+    // Struct update by spread: `#{..base, f: v}` — copy `base`, override the
     // named fields. The result takes the spread head's type, so no type name is
     // written, and `..` at the first position inside the brace is the whole
-    // distinction from `anon_struct` (`{f: v}`). The external scanner classifies
-    // such a brace as `_anon_struct_open` for exactly that reason.
+    // distinction from `anon_struct` (`#{f: v}`).
     //
     // Position mirrors the list literal's spread rather than copying it. `list`
     // puts `..` LAST because a List is cons cells and prepending is the cheap
     // end; an update's order is pure notation, and base-then-overrides is the
     // only order under which "a later field wins" reads correctly. So: exactly
-    // one spread, and it is the FIRST element. `{a: 1, ..b}` and `{..a, ..b}`
+    // one spread, and it is the FIRST element. `#{a: 1, ..b}` and `#{..a, ..b}`
     // are not accepted here and land in the surrounding block/ERROR recovery,
     // matching the Go parser's `struct spread ".." must be the first element`.
     //
     // Separators are `optional(',')` rather than `commaSep`. `/\s/` is an extra,
-    // so this one spelling covers the inline `{..base, x: 9}`, the trailing
+    // so this one spelling covers the inline `#{..base, x: 9}`, the trailing
     // comma the formatter emits on every multi-line comma list, and the stacked
-    //   { \n ..base \n x: 9 \n }
+    //   #{ \n ..base \n x: 9 \n }
     // form the Go parser also accepts (its field loop eats a COMMA or NEWLINE
-    // run). `anon_struct` cannot do that — its stacked form degrades to a `body`
-    // holding bare `anon_struct_field`s — so the update literal is the
-    // better-resolved of the two, and a formatted file highlights either way.
+    // run).
     struct_update: $ => prec(6, seq(
-      choice('{', $._anon_struct_open),
+      '#{',
       $.struct_update_spread,
       repeat(seq(optional(','), $.struct_update_field)),
       optional(','),
@@ -1114,31 +1075,17 @@ module.exports = grammar({
 
     // The spread element. `head` is a full expression, matching the Go parser,
     // which calls `parseExpr(1)` after the `..` exactly as the list spread does
-    // — so `{..config, tag: "x"}`, `{..f(x), a: 1}` and `{..a.b, c: 2}` all
+    // — so `#{..config, tag: "x"}`, `#{..f(x), a: 1}` and `#{..a.b, c: 2}` all
     // parse here and the checker, not the grammar, decides what is a struct.
-    // A `..` with no head (`{.., city: "NYC"}`) is the bare spread: the value
+    // A `..` with no head (`#{.., city: "NYC"}`) is the bare spread: the value
     // already at the field or key the literal is written at. The token after
     // it, a `,` or the closing `}`, decides it.
     struct_update_spread: $ => prec.right(seq('..', optional(field('head', $._expression)))),
 
-    // Map update by spread: `%{..base, k => v}` means
-    // `Map.merge(base, %{k => v})`. The same position rule as the struct
-    // update: one spread, first, and at least one entry after it.
-    map_update: $ => prec(6, seq(
-      '%{',
-      $.map_update_spread,
-      repeat1(seq(optional(','), $.map_entry)),
-      optional(','),
-      '}',
-    )),
-
     map_update_spread: $ => prec.right(seq('..', optional(field('head', $._expression)))),
 
-    // A field in an update. Shaped like `struct_construction`'s field rather
-    // than reusing `anon_struct_field`, because an update's field may be punned:
-    // `{..base, x}` means `x: x`. `anon_struct_field` has no punned form — a
-    // headless `{x}` classifies as a block — and widening it would make `{x}`
-    // ambiguous between a block and a literal, so this stays a separate node.
+    // A field in an update, shaped like `struct_construction`'s field: it may
+    // be punned, `#{..base, x}` meaning `x: x`.
     struct_update_field: $ => choice(
       seq(field('field_name', $._field_identifier), ':', $._expression),
       field('field_name', $._field_identifier),
@@ -1186,9 +1133,9 @@ module.exports = grammar({
     // `=` commits to this rule without making a statement-leading pattern
     // compete with the expression it looks like. A bare name is left out: it
     // always matches, and admitting it would let `x = if c { a } else { b }`
-    // read its `else` as this rule's. A brace-led pattern (`%{"k" => v}`,
-    // `{a, b}`) and a tuple of names are a destructuring_binding that an
-    // `else` follows.
+    // read its `else` as this rule's. A map pattern (`Map{"k" => v}`), a
+    // struct pattern with no type name (`#{a, b}`) and a tuple of names are a
+    // destructuring_binding that an `else` follows.
     //
     // Its dynamic precedence outranks pattern_binding's: where `else` is not
     // valid it lexes as an identifier, so `Some(e) = m` followed by the
@@ -1224,8 +1171,7 @@ module.exports = grammar({
     // expression spelling, as else_binding's is, so a statement-leading
     // pattern never competes with the expression it looks like; an
     // expression statement is never followed by `as`, so the `as` commits.
-    // A headless struct pattern is an anon_struct (`{x: _c, y} as p`), or a
-    // body when every field is punned (`{x, y} as p`).
+    // A struct pattern with no type name is an anon_struct (`#{x: _c, y} as p`).
     as_binding: $ => prec.right(seq(
       field('pattern', alias($._expression_as_pattern, $.as_pattern)),
       '=',
@@ -1249,7 +1195,7 @@ module.exports = grammar({
     // headless `{...}`: after `else {` a block and arms are both possible,
     // and the static precedence that makes a case arm's `#(a, b)` a
     // tuple_pattern would make a block's `{ #(80, 24) }` or
-    // `{ {addr: "", score: 0} }` a pattern too. Those patterns still parse,
+    // `{ #{addr: "", score: 0} }` a pattern too. Those patterns still parse,
     // through the expression escape a case arm has.
     else_arm: $ => choice(
       prec.dynamic(20, seq(
@@ -1296,11 +1242,6 @@ module.exports = grammar({
       field('name', choice($.identifier, $.type_identifier)),
     )),
 
-    // The annotated form names its binding with `_field_identifier`, as an
-    // `anon_struct_field` does, so that at `x:` after a brace that may open a
-    // block or an anonymous struct (a lambda or case-arm body) the parser
-    // keeps both readings until `=` or `}` decides. With a plain `identifier`
-    // here, precedence would commit to the field at `:`.
     binding: $ => prec(-1, choice(
       seq($.identifier, '=', choice($.assertion, $._expression)),
       seq($._field_identifier, ':', $._type, '=', choice($.assertion, $._expression)),
@@ -1342,16 +1283,13 @@ module.exports = grammar({
         '=',
         field('value', $._expression),
       ),
-      // Struct: {name, age} = expr  or  {name: n, age: a} = expr. The opening
-      // brace may be scanner-classified `_anon_struct_open` (the `{name: n}`
-      // rename form classifies as anon-struct) or plain `{` (`{name, age}`
-      // punning classifies as a block).
+      // Struct: #{name, age} = expr  or  #{name: n, age: a} = expr.
       seq(
-        choice('{', $._anon_struct_open),
+        '#{',
         commaSep1(choice(
           field('binding', $.identifier),
           // `_field_identifier`, as anon_struct_field's name is, so the two
-          // readings of `{x: a` stay alive until `=` decides.
+          // readings of `#{x: a` stay alive until `=` decides.
           seq(field('field', $._field_identifier), ':', choice(
             field('binding', choice($.identifier, '_')),
             field('pattern', $._destructuring_subpattern),
@@ -1361,10 +1299,11 @@ module.exports = grammar({
         '=',
         field('value', $._expression),
       ),
-      // Map: %{key => binding, ...} = expr — flat destructure binding the
+      // Map: Map{key => binding, ...} = expr — flat destructure binding the
       // value at each key. Keys are expressions (string/int/tuple/bool/...).
       seq(
-        '%{',
+        $.type_identifier,
+        token.immediate('{'),
         commaSep1(seq($._expression, '=>', choice(
           field('binding', choice($.identifier, '_')),
           field('pattern', $._destructuring_subpattern),
@@ -1376,18 +1315,18 @@ module.exports = grammar({
     ),
 
     // A destructure's nested pattern other than a name, in its expression
-    // spelling: `#(#(a, b) as inner, c) = pair`, `{x: Some(a), y} = q else
-    // { ... }`, `%{"k" => #(a, b)} = m`.
+    // spelling: `#(#(a, b) as inner, c) = pair`, `#{x: Some(a), y} = q else
+    // { ... }`, `Map{"k" => #(a, b)} = m`.
     _destructuring_subpattern: $ => choice(
       alias($._expression_as_pattern, $.as_pattern),
       $.call_expression,
       $.tuple_expression,
       $.list,
       $.struct_construction,
+      $.map_construction,
       $.anon_struct,
-      $.map_literal,
-      // A literal or a bare variant a field must equal, `{x: 0, y} = p else
-      // { ... }` or `{done: True, n} = s else { ... }`, which only a binding
+      // A literal or a bare variant a field must equal, `#{x: 0, y} = p else
+      // { ... }` or `#{done: True, n} = s else { ... }`, which only a binding
       // with `else` can use.
       $.integer,
       $.float,
@@ -1423,8 +1362,6 @@ module.exports = grammar({
       $.raw_tagged_string,
       $.boolean,
       $.list,
-      $.vector,
-      $.set,
       $.body,
       $.lambda,
       $.if_expression,
@@ -1434,8 +1371,6 @@ module.exports = grammar({
       $.map_construction,
       $.anon_struct,
       $.struct_update,
-      $.map_literal,
-      $.map_update,
       $.typed_list,
       $.call_expression,
       $.field_access,
@@ -1485,8 +1420,6 @@ module.exports = grammar({
       $.raw_tagged_string,
       $.boolean,
       $.list,
-      $.vector,
-      $.set,
       $.if_expression,
       $.case_expression,
       $.concurrent_block,
@@ -1494,8 +1427,6 @@ module.exports = grammar({
       $.map_construction,
       $.anon_struct,
       $.struct_update,
-      $.map_literal,
-      $.map_update,
       $.typed_list,
       $.call_expression,
       $.lambda,
@@ -1654,35 +1585,6 @@ module.exports = grammar({
       )),
       ']',
     ),
-
-    // A vector takes one spread, first or last: `#[..v, x]`, `#[x, ..v]`,
-    // or a bare `..` (`#[.., x]`, `#[x, ..]`), the vector already at the
-    // field or key the literal is written at. As for a list, the grammar
-    // admits a spread at any element; the Go parser holds it to one, at
-    // either end.
-    vector: $ => seq(
-      '#[',
-      optional(seq(
-        choice(seq('..', $._expression), '..', $._expression),
-        repeat(seq(',', choice(seq('..', $._expression), '..', $._expression))),
-        optional(','),
-      )),
-      ']',
-    ),
-
-    // A set update, `#{..base, x}` or the bare `#{.., x}`, takes its spread
-    // first, as a map update does.
-    set: $ => seq(
-      '#{',
-      optional(seq(
-        choice($.set_spread, $._expression),
-        repeat(seq(',', $._expression)),
-        optional(','),
-      )),
-      '}',
-    ),
-
-    set_spread: $ => prec.right(seq('..', optional(field('head', $._expression)))),
 
     paren_expression: $ => seq('(', $._expression, ')'),
 
@@ -1864,21 +1766,15 @@ module.exports = grammar({
       // `Type { ... }` form above (which params also use, so leaving that one
       // untouched keeps parameter destructuring intact).
       seq($.type_identifier, repeat1(seq(token.immediate('.'), $.type_identifier)), token.immediate('{'), commaSep($.pattern_field), '}'),
-      // Anonymous struct pattern: { field, field: pat }. The opening brace may
-      // arrive as the scanner-classified `_anon_struct_open` (a `{field: pat}`
-      // pattern in a whitespace-preceded case-arm position classifies the same
-      // as an anon-struct value) or as a plain `{` (`{field, field}` punning
-      // classifies as a block; a no-space `({…}` isn't scanner-classified).
-      seq(choice('{', $._anon_struct_open), commaSep($.pattern_field), '}'),
-      // Anonymous map pattern: %{ key => pat, key => pat }.
-      seq('%{', commaSep(seq($._expression, '=>', $._case_pattern)), '}'),
-      // Typed map pattern: TypeName%{ key => pat, key => pat } — flat
-      // destructure of distinct map types (e.g., `Kvs%{"a" => v}`).
-      seq($.type_identifier, repeat(seq(token.immediate('.'), $.type_identifier)), token.immediate('%{'), commaSep(seq($._expression, '=>', $._case_pattern)), '}'),
+      // Struct pattern with no type name: #{ field, field: pat }.
+      seq('#{', commaSep($.pattern_field), '}'),
+      // Map pattern: Map{ key => pat }, or with a map-distinct or variant
+      // name, Kvs{ key => pat } — a flat destructure of the map.
+      seq($.type_identifier, repeat(seq(token.immediate('.'), $.type_identifier)), token.immediate('{'), commaSep1(seq($._expression, '=>', $._case_pattern)), '}'),
       // Dot-leading struct-variant pattern: .Variant{ field, field: pat }
       seq($.dot_variant, token.immediate('{'), commaSep($.pattern_field), '}'),
-      // Dot-leading typed-map pattern: .Variant%{ key => pat, key => pat }
-      seq($.dot_variant, token.immediate('%{'), commaSep(seq($._expression, '=>', $._case_pattern)), '}'),
+      // Dot-leading map pattern: .Variant{ key => pat, key => pat }
+      seq($.dot_variant, token.immediate('{'), commaSep1(seq($._expression, '=>', $._case_pattern)), '}'),
     )),
 
     pattern_field: $ => choice(
@@ -2004,21 +1900,27 @@ module.exports = grammar({
       '}',
     ))),
 
-    // Map literal-attach: TypeName%{key => value, ...} — used to construct
-    // distinct map types (e.g., `pub type Kvs Map<String, Int>` followed by
-    // `Kvs%{"a" => 1}`). Parallel to struct_construction but with `=>` entries
-    // instead of `:` fields; the anonymous form is `map_literal`.
+    // A map literal, `Map{"a" => 1}`, or one attached to a map-distinct type
+    // or a map-payload variant, `Kvs{"a" => 1}`. Parallel to
+    // struct_construction but with `=>` entries instead of `:` fields. A
+    // map update, `Map{..base, k => v}`, takes its spread first. The empty
+    // `Map{}` reads as an empty struct_construction, as the empty brace after
+    // any other name does: only the name says which it is.
     map_construction: $ => prec.dynamic(10, prec(10, seq(
       choice($.type_identifier, $.type_field_access, $.dot_variant),
-      // No-whitespace `%{` — see struct_construction above.
-      token.immediate('%{'),
-      commaSep($.map_entry),
+      // No-whitespace `{` — see struct_construction above.
+      token.immediate('{'),
+      choice(
+        seq($.map_update_spread, repeat(seq(optional(','), $.map_entry)), optional(',')),
+        commaSep1($.map_entry),
+      ),
       '}',
     ))),
 
-    // Type-prefixed list literal: `Items[1, 2, 3]`, `JV.Arr[...]`, `.Arr[...]`
-    // — attaches a list payload to a list-distinct type or a list-payload enum
-    // variant. The list-literal sibling of map_construction (`Kvs%{k => v}`).
+    // A vector or set literal, `Vector[1, 2]` or `Set[1, 2]`, or a list
+    // attached to a list-distinct type or a list-payload enum variant,
+    // `Items[1, 2, 3]`, `JV.Arr[...]`, `.Arr[...]`. The sibling of
+    // map_construction (`Map{k => v}`, `Kvs{k => v}`).
     typed_list: $ => prec.dynamic(10, prec(10, seq(
       choice($.type_identifier, $.type_field_access, $.dot_variant),
       $.list,

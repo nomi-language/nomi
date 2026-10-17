@@ -44,7 +44,7 @@ func TestClassifyCompletion(t *testing.T) {
 		{"return type", "fn f() -> ‸ {}\n", ctxType},
 		{"struct literal field", "fn f() {\n  p = Point{x: 1, ‸}\n}\n", ctxStructField},
 		{"struct literal field, unclosed", "fn f() {\n  p = Point{x: 1, ‸\n}\n", ctxStructField},
-		{"struct update field", "fn f() {\n  p = {..base, ‸}\n}\n", ctxStructField},
+		{"struct update field", "fn f() {\n  p = #{..base, ‸}\n}\n", ctxStructField},
 		{"case arm", "fn f(c: Color) {\n  case c {\n    ‸\n  }\n}\n", ctxCaseArm},
 		{"second case arm", "fn f(c: Color) {\n  case c {\n    .Red -> 1\n    ‸\n  }\n}\n", ctxCaseArm},
 		{"import path", "import ‸\n", ctxImportPath},

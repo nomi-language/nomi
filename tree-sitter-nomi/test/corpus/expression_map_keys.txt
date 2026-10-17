@@ -1,13 +1,13 @@
-==========
+================================================================================
 Variant expression key in map pattern
-==========
+================================================================================
 
 once r = case m {
-  %{Color.Red => v} -> v
+  Map{Color.Red => v} -> v
   _ -> "no"
 }
 
----
+--------------------------------------------------------------------------------
 
 (source_file
   (once_binding
@@ -16,6 +16,7 @@ once r = case m {
       (identifier)
       (case_branch
         (struct_pattern
+          (type_identifier)
           (type_field_access
             (type_identifier)
             (type_identifier))
@@ -25,16 +26,16 @@ once r = case m {
         (string
           (string_content))))))
 
-==========
+================================================================================
 Tuple expression key in map pattern
-==========
+================================================================================
 
 once r = case m {
-  %{#(1, 2) => v} -> v
+  Map{#(1, 2) => v} -> v
   _ -> "no"
 }
 
----
+--------------------------------------------------------------------------------
 
 (source_file
   (once_binding
@@ -43,6 +44,7 @@ once r = case m {
       (identifier)
       (case_branch
         (struct_pattern
+          (type_identifier)
           (tuple_expression
             (integer)
             (integer))
@@ -52,16 +54,16 @@ once r = case m {
         (string
           (string_content))))))
 
-==========
+================================================================================
 Computed (identifier) key in map pattern
-==========
+================================================================================
 
 once r = case m {
-  %{k => v} -> v
+  Map{k => v} -> v
   _ -> "no"
 }
 
----
+--------------------------------------------------------------------------------
 
 (source_file
   (once_binding
@@ -70,6 +72,7 @@ once r = case m {
       (identifier)
       (case_branch
         (struct_pattern
+          (type_identifier)
           (identifier)
           (identifier))
         (identifier))

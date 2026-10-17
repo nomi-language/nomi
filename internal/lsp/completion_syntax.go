@@ -338,7 +338,7 @@ func classifyCompletionWalking(content string, off int, atCursor bool) completio
 				ctx.hit = &h
 				classifyHit(&ctx)
 				if ctx.kind == ctxStructField && !startsField(content, start) {
-					// `{..p, address: {}‸}`: the reparse reads the word
+					// `#{..p, address: {}‸}`: the reparse reads the word
 					// as a field, but no `,` or line break separates it
 					// from the value before.
 					ctx.kind = ctxNone

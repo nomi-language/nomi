@@ -1,6 +1,6 @@
-==========
+================================================================================
 If condition can match a pattern
-==========
+================================================================================
 
 fn main() {
   label = if Some(name) = maybe_name {
@@ -10,7 +10,7 @@ fn main() {
   }
 }
 
----
+--------------------------------------------------------------------------------
 
 (source_file
   (function_definition
@@ -36,9 +36,9 @@ A map pattern in an if condition
 ================================================================================
 
 fn host_or(config: Map<String, String>, fallback: String) -> String {
-    if %{"host" => host} = config {
+    if Map{"host" => host} = config {
         host
-    } else if %{"mode" => "debug", "port" => port} = config {
+    } else if Map{"mode" => "debug", "port" => port} = config {
         port
     } else {
         fallback
@@ -65,6 +65,7 @@ fn host_or(config: Map<String, String>, fallback: String) -> String {
       (if_expression
         (if_match_condition
           (struct_pattern
+            (type_identifier)
             (string
               (string_content))
             (identifier))
@@ -74,6 +75,7 @@ fn host_or(config: Map<String, String>, fallback: String) -> String {
         (if_expression
           (if_match_condition
             (struct_pattern
+              (type_identifier)
               (string
                 (string_content))
               (string
@@ -94,7 +96,7 @@ A struct pattern with punned fields in an if condition
 fn f(p: Point) -> Int {
     if Point{x, y} = p {
         x + y
-    } else if {x: 0, y} = p {
+    } else if #{x: 0, y} = p {
         y
     } else {
         0
@@ -148,7 +150,7 @@ fn f(xs: List<Int>, m: Map<String, Int>) -> Int {
         first
     } else if [a] or [a, _] = xs {
         a
-    } else if %{"a" => v} or %{"b" => v} = m {
+    } else if Map{"a" => v} or Map{"b" => v} = m {
         v
     } else {
         0
@@ -196,10 +198,12 @@ fn f(xs: List<Int>, m: Map<String, Int>) -> Int {
             (if_match_condition
               (or_pattern
                 (struct_pattern
+                  (type_identifier)
                   (string
                     (string_content))
                   (identifier))
                 (struct_pattern
+                  (type_identifier)
                   (string
                     (string_content))
                   (identifier)))

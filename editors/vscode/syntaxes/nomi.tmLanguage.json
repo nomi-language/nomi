@@ -333,11 +333,6 @@
     "operators": {
       "patterns": [
         {
-          "comment": "A map literal's `%{` opens a collection, as `#{` does; only a `%` standing alone is the remainder operator.",
-          "name": "punctuation.section.nomi",
-          "match": "%(?=\\{)"
-        },
-        {
           "name": "keyword.operator.pipe.nomi",
           "match": "\\|>"
         },
@@ -430,8 +425,9 @@
     "punctuation": {
       "patterns": [
         {
+          "comment": "`#{` opens a struct with no type name and `#(` a tuple.",
           "name": "punctuation.section.nomi",
-          "match": "#(?=[\\[{(])"
+          "match": "#(?=[{(])"
         },
         {
           "name": "punctuation.separator.nomi",

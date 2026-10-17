@@ -82,66 +82,66 @@ fn dot_variant_literal() -> Shape {
     //              ^ type
 }
 
-fn record() -> {a: Int, b: Int} {
-    //         ^ punctuation.bracket
-    //                        ^ punctuation.bracket
-    //                          ^ punctuation.bracket
-    {a: 1, b: 2}
+fn record() -> #{a: Int, b: Int} {
+    //          ^ punctuation.bracket
+    //                         ^ punctuation.bracket
+    //                           ^ punctuation.bracket
+    #{a: 1, b: 2}
     // <- type
-    //         ^ type
+    //          ^ type
 }
 
-fn take(r: {a: Int}) -> Int {
+fn take(r: #{a: Int}) -> Int {
     r.a
 }
 
 fn record_argument() -> Int {
-    take({a: 1})
+    take(#{a: 1})
     //  ^ punctuation.bracket
-    //   ^ type
-    //        ^ type
-    //         ^ punctuation.bracket
+    //    ^ type
+    //         ^ type
+    //          ^ punctuation.bracket
 }
 
 fn record_binding() -> Int {
-    r = {a: 1, b: 2}
-    //  ^ type
-    //             ^ type
+    r = #{a: 1, b: 2}
+    //   ^ type
+    //              ^ type
     r.a + r.b
 }
 
 fn map_literal() -> Map<String, Int> {
-    %{"k" => 1, "j" => 2}
+    Map{"k" => 1, "j" => 2}
     // <- type
-    //                  ^ type
+    //                    ^ type
 }
 
 fn map_construction() -> Kvs {
-    Kvs%{"k" => 1}
-    //  ^ type
-    //           ^ type
+    Kvs{"k" => 1}
+    // ^ type
+    //          ^ type
 }
 
 fn struct_update(user: User) -> User {
-    {..user, name: "x"}
+    #{..user, name: "x"}
     // <- type
-    //                ^ type
+    //                 ^ type
 }
 
 fn bare_update(user: User) -> User {
-    {..user, geo: {.., city: "NYC"}, tags: [0, ..]}
+    #{..user, geo: #{.., city: "NYC"}, tags: [0, ..]}
     // <- type
-    //            ^ type
-    //                            ^ type
-    //                                     ^ type
-    //                                           ^ type
-    //                                            ^ type
+    //              ^ type
+    //                              ^ type
+    //                                       ^ type
+    //                                             ^ type
+    //                                              ^ type
 }
 
 fn map_update(m: Map<String, Int>) -> Map<String, Int> {
-    %{..m, "k" => 3}
+    Map{..m, "k" => 3}
     // <- type
-    //             ^ type
+    //               ^ type
 }
 
 fn list_literal(xs: List<Int>) -> List<Int> {
@@ -157,15 +157,15 @@ fn typed_list() -> Items {
 }
 
 fn vector_literal() -> Vector<Int> {
-    #[1, 2]
+    Vector[1, 2]
     // <- type
-    //    ^ type
+    //         ^ type
 }
 
 fn set_literal(s: Set<Int>) -> Set<Int> {
-    #{..s, 3}
+    Set[..s, 3]
     // <- type
-    //      ^ type
+    //        ^ type
 }
 
 fn tuple_literal() -> #(Int, String) {
@@ -250,12 +250,12 @@ fn bindings(pair: #(Int, Int), user: User, m: Map<String, Int>) -> Int {
     #(a, b) = pair
     // <- type
     //    ^ type
-    {name, geo} = user
+    #{name, geo} = user
     // <- type
-    //        ^ type
-    %{"k" => v} = m else { return 0 }
-    //        ^ type
-    //                   ^ punctuation.bracket
+    //         ^ type
+    Map{"k" => v} = m else { return 0 }
+    //          ^ type
+    //                     ^ punctuation.bracket
     a + b + v + String.length(name) + String.length(geo.city)
 }
 
@@ -264,13 +264,13 @@ fn nested_bindings(nested: #(#(Int, Int), Int), p: Point) -> Int {
     // <- type
     //      ^ type
     //          ^ type
-    {x: _c, y} as q = p
+    #{x: _c, y} as q = p
     // <- type
-    //       ^ type
+    //        ^ type
     a + b + c + y + q.x
 }
 
-fn else_bindings(found: Maybe<#(Int, List<Int>)>, r: Result<{a: Int}, String>) -> Int {
+fn else_bindings(found: Maybe<#(Int, List<Int>)>, r: Result<#{a: Int}, String>) -> Int {
     Some(#(n, [first, .._rest])) = found else {
         //    ^ type
         //                   ^ type
@@ -278,8 +278,8 @@ fn else_bindings(found: Maybe<#(Int, List<Int>)>, r: Result<{a: Int}, String>) -
         return 0
     }
 
-    Ok({a: 1} as whole) = r else {
-        //  ^ type
+    Ok(#{a: 1} as whole) = r else {
+        //   ^ type
         _ -> return 1
     }
 
@@ -307,9 +307,9 @@ fn case_arms(r: Result<#(Int, Point), String>, v: List<Int>, m: Map<String, Int>
     }
 
     from_m = case m {
-        %{"k" => k} -> k
+        Map{"k" => k} -> k
         // <- type
-        //        ^ type
+        //          ^ type
         _ -> 0
     }
 
@@ -357,11 +357,11 @@ test "pattern assertion" {
     //                              ^ type
     //                               ^ type
     assert m + first == 3
-    rec: Result<{a: Int, b: Int}, String> = Ok({a: 1, b: 2})
-    assert Ok({a: 1, b}) = rec
+    rec: Result<#{a: Int, b: Int}, String> = Ok(#{a: 1, b: 2})
+    assert Ok(#{a: 1, b}) = rec
     //       ^ type
-    //        ^ type
-    //                ^ type
+    //         ^ type
+    //                 ^ type
     assert b == 2
     e: Result<Int, String> = Err("no")
     //                          ^ type

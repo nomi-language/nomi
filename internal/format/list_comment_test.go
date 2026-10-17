@@ -67,16 +67,16 @@ var listCommentCases = []struct {
 }
 `},
 	{"set", `fn main() {
-    x = #{
+    x = Set[
         // the first
         1,
         2, // the second
         // the end
-    }
+    ]
 }
 `},
 	{"vector", `fn main() {
-    x = #[
+    x = Vector[
         // the first
         1,
         2, // the second
@@ -85,7 +85,7 @@ var listCommentCases = []struct {
 }
 `},
 	{"map", `fn main() {
-    x = %{
+    x = Map{
         // the first
         "a" => 1,
         "b" => 2, // the second
@@ -103,7 +103,7 @@ var listCommentCases = []struct {
 }
 `},
 	{"anonymous struct", `fn main() {
-    x = {
+    x = #{
         a: 1, // the first
         b, // the second
     }
@@ -205,7 +205,7 @@ var listCommentCases = []struct {
 `},
 	{"map pattern", `fn main() {
     y = case xs {
-        %{
+        Map{
             // the first
             "a" => a,
             "b" => b, // the second
@@ -226,7 +226,7 @@ var listCommentCases = []struct {
 `},
 	{"anonymous struct pattern", `fn main() {
     y = case xs {
-        {
+        #{
             a, // the first
             b: c,
             // the end
@@ -292,7 +292,7 @@ var listCommentCases = []struct {
 }
 `},
 	{"struct destructure", `fn main() {
-    {
+    #{
         // the first
         a,
         b: c, // the second
@@ -300,7 +300,7 @@ var listCommentCases = []struct {
 }
 `},
 	{"map destructure", `fn main() {
-    %{
+    Map{
         "a" => a, // the first
         // the second
         "b" => b,
@@ -332,7 +332,7 @@ var listCommentCases = []struct {
 }
 `},
 	{"type-prefixed literals", `fn main() {
-    x = Kvs%{
+    x = Kvs{
         "a" => 1, // the first
     }
 
@@ -441,8 +441,8 @@ func TestListComment_AtTheBrackets(t *testing.T) {
 		},
 		{
 			"inside a map pattern",
-			"fn f(m: Map<String, Int>) -> Int {\n    case m {\n        %{ // the key\n            \"a\" => n,\n        } -> n\n        _ -> 0\n    }\n}\n",
-			"fn f(m: Map<String, Int>) -> Int {\n    case m {\n        %{\n            // the key\n            \"a\" => n,\n        } -> n\n        _ -> 0\n    }\n}\n",
+			"fn f(m: Map<String, Int>) -> Int {\n    case m {\n        Map{ // the key\n            \"a\" => n,\n        } -> n\n        _ -> 0\n    }\n}\n",
+			"fn f(m: Map<String, Int>) -> Int {\n    case m {\n        Map{\n            // the key\n            \"a\" => n,\n        } -> n\n        _ -> 0\n    }\n}\n",
 		},
 		{
 			"closing a spread list",
@@ -461,8 +461,8 @@ func TestListComment_AtTheBrackets(t *testing.T) {
 		},
 		{
 			"a map pattern in a variant pattern",
-			"fn f(j: Maybe<Map<String, Int>>) -> Int {\n    case j {\n        Some(%{ // t10\n            \"a_rather_long_key_rather_long_key_rather_long_key\" => a,\n            \"b_rather_long_key_rather_long_key_rather_long_key\" => b,\n        }) -> a + b\n        _ -> 0\n    }\n}\n",
-			"fn f(j: Maybe<Map<String, Int>>) -> Int {\n    case j {\n        Some(%{\n            // t10\n            \"a_rather_long_key_rather_long_key_rather_long_key\" => a,\n            \"b_rather_long_key_rather_long_key_rather_long_key\" => b,\n        }) -> a + b\n        _ -> 0\n    }\n}\n",
+			"fn f(j: Maybe<Map<String, Int>>) -> Int {\n    case j {\n        Some(Map{ // t10\n            \"a_rather_long_key_rather_long_key_rather_long_key\" => a,\n            \"b_rather_long_key_rather_long_key_rather_long_key\" => b,\n        }) -> a + b\n        _ -> 0\n    }\n}\n",
+			"fn f(j: Maybe<Map<String, Int>>) -> Int {\n    case j {\n        Some(Map{\n            // t10\n            \"a_rather_long_key_rather_long_key_rather_long_key\" => a,\n            \"b_rather_long_key_rather_long_key_rather_long_key\" => b,\n        }) -> a + b\n        _ -> 0\n    }\n}\n",
 		},
 		{
 			// The parentheses stay for the comment, which they hold.
@@ -517,8 +517,8 @@ func TestListComment_KeepsMeaningOnFoundLayouts(t *testing.T) {
 			// A comment after a map destructure's `{` used to move below
 			// the statement, leaving the file without its last newline
 			// (vmhost's gapMapPatternOpeningCommentEndsFileWithoutNewline).
-			"x = 1\n\n%{ // t4\n \"a\" => y} = m // end\n",
-			"x = 1\n\n%{\n    // t4\n    \"a\" => y,\n} = m // end\n",
+			"x = 1\n\nMap{ // t4\n \"a\" => y} = m // end\n",
+			"x = 1\n\nMap{\n    // t4\n    \"a\" => y,\n} = m // end\n",
 		},
 		{
 			// A comment the last statement could not end goes below it as
@@ -536,8 +536,8 @@ func TestListComment_KeepsMeaningOnFoundLayouts(t *testing.T) {
 			// A struct spread's comments, two comments after one item,
 			// and comments in parentheses around a parameter, a
 			// destructured name, a `with` value and a variant's payload.
-			"fn main() {\n    also_same = {.. // c1\n           user, address: {..user.address, city: \"NYC\"}}\n    f = fn ( // a23\n     _acc1) = 1, e2 -> e2\n    #(numbers, (\n    // b10\n  errors)) = pair\n    with App.clock = ( // a9\nFakeClock{at: 1})\n    y = case xs {\n        .Dynamic( // a3\n         v) -> v\n    }\n}\n\ninterface Formatted {\n    fn format(\n   // b1\n             value: self // c2\n            , // a3\n\tstyle: String) -> String // t4\n}\n",
-			"fn main() {\n    also_same = {\n        ..user, // c1\n        address: {..user.address, city: \"NYC\"},\n    }\n\n    f = fn\n        // a23\n        _acc1 = 1,\n        e2\n    -> e2\n\n    #(\n        numbers,\n        // b10\n        errors\n    ) = pair\n\n    with App.clock = (\n        // a9\n        FakeClock{at: 1}\n    )\n\n    y = case xs {\n        .Dynamic(\n            // a3\n            v\n        ) -> v\n    }\n}\n\ninterface Formatted {\n    fn format(\n        // b1\n        value: self, // c2\n        // a3\n        style: String,\n    ) -> String // t4\n}\n",
+			"fn main() {\n    also_same = #{.. // c1\n           user, address: #{..user.address, city: \"NYC\"}}\n    f = fn ( // a23\n     _acc1) = 1, e2 -> e2\n    #(numbers, (\n    // b10\n  errors)) = pair\n    with App.clock = ( // a9\nFakeClock{at: 1})\n    y = case xs {\n        .Dynamic( // a3\n         v) -> v\n    }\n}\n\ninterface Formatted {\n    fn format(\n   // b1\n             value: self // c2\n            , // a3\n\tstyle: String) -> String // t4\n}\n",
+			"fn main() {\n    also_same = #{\n        ..user, // c1\n        address: #{..user.address, city: \"NYC\"},\n    }\n\n    f = fn\n        // a23\n        _acc1 = 1,\n        e2\n    -> e2\n\n    #(\n        numbers,\n        // b10\n        errors\n    ) = pair\n\n    with App.clock = (\n        // a9\n        FakeClock{at: 1}\n    )\n\n    y = case xs {\n        .Dynamic(\n            // a3\n            v\n        ) -> v\n    }\n}\n\ninterface Formatted {\n    fn format(\n        // b1\n        value: self, // c2\n        // a3\n        style: String,\n    ) -> String // t4\n}\n",
 		},
 	} {
 		formatsKeepingMeaning(t, c.src, c.want)

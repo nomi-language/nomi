@@ -1,6 +1,6 @@
-==========
+================================================================================
 A binding else takes a block
-==========
+================================================================================
 
 fn main() {
   Some(email) = user.email else {
@@ -9,11 +9,11 @@ fn main() {
   Some(e) = m else { "none" }
   Ok(#(w, h)) = parse(text) else { #(80, 24) }
   [first, ..rest] = xs else { return 0 }
-  .Valid(r) = c else { {addr: "none", score: 0} }
-  %{"a" => a} = m else { return 0 }
+  .Valid(r) = c else { #{addr: "none", score: 0} }
+  Map{"a" => a} = m else { return 0 }
 }
 
----
+--------------------------------------------------------------------------------
 
 (source_file
   (function_definition
@@ -79,6 +79,7 @@ fn main() {
               (integer)))))
       (else_binding
         binding: (destructuring_binding
+          (type_identifier)
           (string
             (string_content))
           binding: (identifier)
@@ -87,9 +88,9 @@ fn main() {
           (return_statement
             (integer)))))))
 
-==========
+================================================================================
 A binding else takes case arms, and an if keeps its own else
-==========
+================================================================================
 
 fn main() {
   Ok(user) = load(id) else {
@@ -101,7 +102,7 @@ fn main() {
   label = if ok { "a" } else { "b" }
 }
 
----
+--------------------------------------------------------------------------------
 
 (source_file
   (function_definition
@@ -159,20 +160,20 @@ Map, struct, list and or patterns in a binding with else
 ================================================================================
 
 fn f(m: Map<String, Int>, p: Point, xs: List<Int>) -> Int {
-    %{"port" => port} = m else {
-        %{"fallback" => fallback} -> return fallback
+    Map{"port" => port} = m else {
+        Map{"fallback" => fallback} -> return fallback
         _ -> return 80
     }
-    {x: 0, y} = p else {
+    #{x: 0, y} = p else {
         return 0
     }
-    {done: True, n} = p else {
+    #{done: True, n} = p else {
         return 0
     }
     [first, ..rest] = xs else {
         return 0
     }
-    %{"a" => v} or %{"b" => v} = m else {
+    Map{"a" => v} or Map{"b" => v} = m else {
         return 0
     }
     port + y + n + first + v
@@ -202,13 +203,15 @@ fn f(m: Map<String, Int>, p: Point, xs: List<Int>) -> Int {
     (body
       (else_binding
         (destructuring_binding
+          (type_identifier)
           (string
             (string_content))
           (identifier)
           (identifier))
         (else_arms
           (else_arm
-            (map_literal
+            (map_construction
+              (type_identifier)
               (map_entry
                 (string
                   (string_content))
@@ -246,12 +249,14 @@ fn f(m: Map<String, Int>, p: Point, xs: List<Int>) -> Int {
             (integer))))
       (else_binding
         (binary_expression
-          (map_literal
+          (map_construction
+            (type_identifier)
             (map_entry
               (string
                 (string_content))
               (identifier)))
-          (map_literal
+          (map_construction
+            (type_identifier)
             (map_entry
               (string
                 (string_content))
@@ -282,7 +287,7 @@ host fn now() -> Int
 
 fn address(host: String) -> Server {
     host = String.trim(host)
-    %{"host" => h} = config() else {
+    Map{"host" => h} = config() else {
         return Server{host}
     }
     host
@@ -321,6 +326,7 @@ fn address(host: String) -> Server {
           (identifier)))
       (else_binding
         (destructuring_binding
+          (type_identifier)
           (string
             (string_content))
           (identifier)
