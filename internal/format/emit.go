@@ -2445,10 +2445,33 @@ func structLitComments(v *ast.StructLit) []*ast.ItemComments {
 
 // fieldValueIsPun reports whether a field's value is exactly its own name, the
 // shape both the parser's punning synthesis and an explicit `name: name` land
-// on.
+// on. Parentheses around the name count, `t: (t)`, unless a comment sits in
+// or beside them: emitGroupedExpr drops them around an identifier, so
+// writing `t: t` would leave a second format to pun it.
 func fieldValueIsPun(f ast.StructFieldVal) bool {
-	id, ok := f.Value.(*ast.Ident)
+	v := f.Value
+	for g, ok := v.(*ast.GroupedExpr); ok; g, ok = v.(*ast.GroupedExpr) {
+		if g.Expr == nil || groupedHasComments(g) || nodeHasDangling(g) {
+			return false
+		}
+		v = g.Expr
+	}
+	id, ok := v.(*ast.Ident)
 	return ok && id.Name == f.Name
+}
+
+// patternFieldIsPun reports whether a struct pattern field's pattern is a
+// name pattern for the field's own name with no comment, as `t: (t)` parses.
+func patternFieldIsPun(f ast.StructPatternField) bool {
+	id, ok := f.Pattern.(*ast.IdentPattern)
+	return ok && id.Name == f.Name && itemComments(id) == nil && !nodeHasDangling(id)
+}
+
+// nodeHasDangling reports whether n carries a dangling comment before or
+// after it.
+func nodeHasDangling(n ast.Node) bool {
+	h, ok := n.(ast.HasDangling)
+	return ok && (len(h.GetDanglingBefore()) > 0 || len(h.GetDanglingAfter()) > 0)
 }
 
 // emitStructFieldValWithLeading renders one struct-literal field with
@@ -3332,6 +3355,11 @@ func emitPatternNode(n ast.Node) Doc {
 		elems := make([]Doc, 0, len(v.Fields))
 		for _, f := range v.Fields {
 			switch {
+			case patternFieldIsPun(f):
+				// `name: (name)`: the parser drops the parentheses and
+				// keeps the name as a pattern, which `name: name` would
+				// read back as a binding, so pun it now.
+				elems = append(elems, Text(f.Name))
 			case f.Pattern != nil:
 				// Value match: `name: <pattern>`.
 				elems = append(elems, Concat(Text(f.Name), Text(": "), emitGroupedPattern(f.Pattern)))
