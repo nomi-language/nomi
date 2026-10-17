@@ -310,68 +310,63 @@ func enumsDeclaringVariant(scope *Scope, variant string) []*Symbol {
 }
 
 // findOwningEnumSymForVariant returns the (resolved) SymbolEnum that
-// owns the variant named `variant`: the first enumsDeclaringVariant gives,
-// else the enum of a variant imported on its own. Returns nil when no enum
-// in scope claims the variant. It returns the real `*Symbol` — needed by resolveVariantPrefix's bare-
-// prefix path so a drill-through-imported variant (whose owning enum
-// isn't bound in the file's scope under its bare name) can still
-// hand the right Symbol off to variantPayloadFromSymbol.
+// owns the variant named `variant`, or nil when no enum in scope claims it.
+// A name an import binds to a variant (`import a.Json.{Obj}`) is owned by
+// the enum whose Members hold that very symbol, found by identity in the
+// scope chain: an enum that only shares the variant's name, or only shares
+// the owner's name (another file's `Json`, imported as it is or under an
+// alias), is a different enum. When the owner is bound nowhere in scope the
+// answer is nil, and the callers compute the payload from the variant
+// symbol itself. Any other name is owned by the first enum
+// enumsDeclaringVariant gives, else, for a variant the file binds without
+// an import, by the enum holding it in an outer scope. It returns the real
+// `*Symbol`, which resolveVariantPrefix hands to variantPayloadFromSymbol.
 func (c *checker) findOwningEnumSymForVariant(variant string) *Symbol {
 	if c.fa == nil || c.fa.ModuleScope == nil {
 		return nil
 	}
+	var bound *Symbol
+	local := c.fa.ModuleScope.Lookup(variant)
+	if local != nil {
+		bound = local
+		for bound.Resolved != nil {
+			bound = bound.Resolved
+		}
+		if bound.Kind != SymbolEnumVariant {
+			bound = nil
+		}
+	}
+	if bound != nil && symbolCameFromImport(local) {
+		return enumHoldingVariant(c.fa.ModuleScope, variant, bound)
+	}
 	if sym := enumDeclaringVariant(c.fa.ModuleScope, variant); sym != nil {
 		return sym
 	}
-	// Pass 3: drill-through-imported variant — find any enum in scope
-	// (same-file or imported) whose Members contain a variant whose
-	// resolved symbol matches the locally bound variant. We can't just
-	// trust the variant's Type to point at the right *Symbol — Type is
-	// a *EnumType (the value), not the *Symbol (the scope entry).
-	// Resolve the variant first, then enumerate enums in scope until
-	// one of them lists this variant.
-	if local := c.fa.ModuleScope.Lookup(variant); local != nil {
-		real := local
-		for real.Resolved != nil {
-			real = real.Resolved
-		}
-		if real.Kind == SymbolEnumVariant {
-			enumName := enumNameFromVariantType(real.Type)
-			if enumName == "" {
-				return nil
+	if bound != nil {
+		return enumHoldingVariant(c.fa.ModuleScope, variant, bound)
+	}
+	return nil
+}
+
+// enumHoldingVariant returns the enum visible from scope whose member named
+// variant is the symbol v, or nil. Membership is by identity, so the answer
+// does not depend on the order the scopes' maps yield their symbols.
+func enumHoldingVariant(scope *Scope, variant string, v *Symbol) *Symbol {
+	for s := scope; s != nil; s = s.Parent {
+		for _, sym := range s.Symbols {
+			cand := sym
+			for cand.Resolved != nil {
+				cand = cand.Resolved
 			}
-			// The owning enum may or may not be bound in this file's
-			// scope. Walk the same source as Pass 1+2 by name — if no
-			// match, synthesize a minimal *Symbol from the variant's
-			// EnumType so variantPayloadFromSymbol still works (we
-			// already have the right Members map via the variant's
-			// enclosing enum's TypeBuilder output: the variant's
-			// `real` IS one of those members, but we need its
-			// siblings too).
-			// First try the cheap path: look the enum up by name.
-			if enumSym := c.lookupEnumSymByName(enumName); enumSym != nil {
-				return enumSym
+			if cand.Kind != SymbolEnum || cand.Members == nil {
+				continue
 			}
-			// Fallback: scan the parent scope (prelude) for any
-			// SymbolEnum named enumName whose Members include this
-			// variant. Walks ancestor scopes so prelude / stdlib
-			// enums also resolve.
-			for scope := c.fa.ModuleScope; scope != nil; scope = scope.Parent {
-				for _, sym := range scope.Symbols {
-					cand := sym
-					for cand.Resolved != nil {
-						cand = cand.Resolved
-					}
-					if cand.Kind != SymbolEnum || cand.Name != enumName {
-						continue
-					}
-					if cand.Members == nil {
-						continue
-					}
-					if _, ok := cand.Members[variant]; ok {
-						return cand
-					}
-				}
+			m := cand.Members[variant]
+			for m != nil && m.Resolved != nil {
+				m = m.Resolved
+			}
+			if m == v {
+				return cand
 			}
 		}
 	}
