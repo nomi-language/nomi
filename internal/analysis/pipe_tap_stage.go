@@ -16,7 +16,10 @@ func (c *checker) checkTapStage(n *ast.Tap, left Type) Type {
 	errsBefore := len(c.errors)
 	// A body that already failed to check (a `try` with nothing to
 	// propagate to, a mismatched `return`) is not also reported here.
-	if ft, ok := c.checkLambdaExpecting(n.Lambda, expectedFT).(*FuncType); ok && len(c.errors) == errsBefore {
+	lamTy := c.checkLambdaExpecting(n.Lambda, expectedFT)
+	// Recorded as an argument's lambda is, for the hover on its `fn`.
+	c.fa.recordExprType(n.Lambda, lamTy)
+	if ft, ok := lamTy.(*FuncType); ok && len(c.errors) == errsBefore {
 		c.checkTapReturnsUnit(n, ft.Return)
 	}
 	c.registerControlFlowHover(n.Line, n.Col, "tap", left, left, left != nil, false)

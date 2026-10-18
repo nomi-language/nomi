@@ -6303,7 +6303,11 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			}
 			if pipeLambda != nil {
 				expectedFT := &FuncType{Params: []Type{left}, Return: expected}
-				if ft, ok := c.checkLambdaExpecting(pipeLambda, expectedFT).(*FuncType); ok {
+				lamTy := c.checkLambdaExpecting(pipeLambda, expectedFT)
+				// Recorded as an argument's lambda is, for the hover on
+				// its `fn`.
+				c.fa.recordExprType(pipeLambda, lamTy)
+				if ft, ok := lamTy.(*FuncType); ok {
 					right = ft.Return
 				}
 			}
