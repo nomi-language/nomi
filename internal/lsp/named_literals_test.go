@@ -3,16 +3,16 @@ package lsp
 import "testing"
 
 // Inside a collection literal, the cursor is where a value goes: an element
-// of `Vector[` or `Set[`, a key or a value of `Map{`. The names in scope are
+// of `#[` or `%[`, a key or a value of `%{`, named or not. The names in scope are
 // offered there, and no struct field is.
 func TestCompletion_InsideNamedCollectionLiteralsOffersValues(t *testing.T) {
 	const decls = "struct Point {\n    x: Int\n    y: Int\n}\n\n"
 	for _, src := range []string{
-		"fn f(count: Int) -> Vector<Int> {\n    Vector[1, co‸]\n}\n",
-		"fn f(count: Int) -> Set<Int> {\n    Set[co‸]\n}\n",
-		"fn f(count: Int) -> Map<Int, Int> {\n    Map{co‸}\n}\n",
-		"fn f(count: Int) -> Map<Int, Int> {\n    Map{1 => co‸}\n}\n",
-		"fn f(count: Int, m: Map<Int, Int>) -> Map<Int, Int> {\n    Map{..m, co‸}\n}\n",
+		"fn f(count: Int) -> Vector<Int> {\n    #[1, co‸]\n}\n",
+		"fn f(count: Int) -> Set<Int> {\n    %[co‸]\n}\n",
+		"fn f(count: Int) -> Map<Int, Int> {\n    %{co‸}\n}\n",
+		"fn f(count: Int) -> Map<Int, Int> {\n    %{1 => co‸}\n}\n",
+		"fn f(count: Int, m: Map<Int, Int>) -> Map<Int, Int> {\n    %{..m, co‸}\n}\n",
 	} {
 		items := complete(t, decls+src)
 		labelsInclude(t, items, "count")
@@ -20,14 +20,19 @@ func TestCompletion_InsideNamedCollectionLiteralsOffersValues(t *testing.T) {
 	}
 }
 
-// The head of a collection literal is a reference to the type it names, so
-// hover and semantic tokens read `Vector`, `Set` and `Map` as types.
-func TestHover_NamedCollectionLiteralHeads(t *testing.T) {
+// The name written after a literal's symbol is a reference to the type it
+// names, so hover, go-to-definition and semantic tokens read it as a type;
+// the symbol itself names nothing.
+func TestHover_NamedShapeLiteralHeads(t *testing.T) {
+	const decls = "type Path Vector<Int>\ntype Tags Set<String>\ntype Kvs Map<String, Int>\ntype Pair #(Int, Int)\nstruct Point {\n    x: Int\n}\n\n"
 	for _, tc := range []struct{ src, want string }{
-		{"fn f() -> Vector<Int> {\n    ▮Vector[1]\n}\n", "Vector"},
-		{"fn f() -> Set<Int> {\n    ▮Set[1]\n}\n", "Set"},
-		{"fn f() -> Map<Int, Int> {\n    ▮Map{1 => 2}\n}\n", "Map"},
+		{decls + "fn f() -> Path {\n    #▮Path[1]\n}\n", "Path"},
+		{decls + "fn f() -> Tags {\n    %▮Tags[\"a\"]\n}\n", "Tags"},
+		{decls + "fn f() -> Kvs {\n    %▮Kvs{\"a\" => 1}\n}\n", "Kvs"},
+		{decls + "fn f() -> Pair {\n    #▮Pair(1, 2)\n}\n", "Pair"},
+		{decls + "fn f() -> Point {\n    #▮Point{x: 1}\n}\n", "Point"},
 	} {
+
 		input, pos := hoverMarkerPosition(t, tc.src)
 		s := NewServer()
 		s.docs.Open("file:///heads.nomi", input)

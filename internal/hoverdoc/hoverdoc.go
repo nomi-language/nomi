@@ -1019,7 +1019,7 @@ func renderTypeExprSubstitutingSelf(te ast.TypeExpr, receiver string) string {
 }
 
 // ParamDisplayName renders a parameter's surface name for a signature: the
-// destructuring pattern (`Dur(x)`, `Point{x, y}`) when the param destructures,
+// destructuring pattern (`Dur(x)`, `#Point{x, y}`) when the param destructures,
 // otherwise the plain name. Destructure params carry a synthetic `__destr_*`
 // Name (a binding slot) that must never reach hover.
 func ParamDisplayName(p ast.Param) string {
@@ -1050,7 +1050,10 @@ func renderParamPattern(n ast.Node) string {
 		}
 		return strings.Join(parts, " or ")
 	case *ast.EnumPattern:
-		// `Dur(x)`, `Wrapper.Only(n)`, `Foo(#(a, b))`.
+		// `Dur(x)`, `Wrapper.Only(n)`, `Foo(#(a, b))`. A flat tuple payload
+		// (`.Pos(a, b)`) renders its elements directly inside the `()` the
+		// enum supplies — renderParamPattern of a flat TuplePattern omits its
+		// own parens.
 		s := p.Variant.TypeString()
 		switch {
 		case p.Payload != nil:
@@ -1085,6 +1088,10 @@ func renderParamPattern(n ast.Node) string {
 		parts := make([]string, len(p.Patterns))
 		for i, el := range p.Patterns {
 			parts[i] = renderParamPattern(el)
+		}
+		if p.Flat {
+			// Caller (EnumPattern) supplies the surrounding parens.
+			return strings.Join(parts, ", ")
 		}
 		head := "#"
 		if p.TypeName != nil {

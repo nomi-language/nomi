@@ -49,11 +49,11 @@ fn f() {
     a,
     b // second
   -> a
-  v = Set[
+  v = %[
     1, // one
     2,
   ]
-  s = Map{
+  s = %{
     "a" => 1, // one
   }
   r = #(
@@ -85,16 +85,13 @@ fn f() {
           (identifier)))
       (binding
         (identifier)
-        (typed_list
-          (type_identifier)
-          (list
-            (integer)
-            (line_comment)
-            (integer))))
+        (set
+          (integer)
+          (line_comment)
+          (integer)))
       (binding
         (identifier)
         (map_construction
-          (type_identifier)
           (map_entry
             (string
               (string_content))

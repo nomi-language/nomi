@@ -41,6 +41,8 @@
 //   SUBTESTS_KEYWORD, GROUP_KEYWORD, HOST_KEYWORD — the contextual keywords
 //                                `subtests`, `group` and `host`, each emitted
 //                                only where what follows makes it one.
+//   NEWLINE_BRACE              — zero-width mark before a `{` that starts
+//                                its line.
 //
 // Each string scanner emits at least one character; if the first character
 // is already a boundary, the scanner returns false and lets the main
@@ -69,6 +71,9 @@ enum TokenType {
     // The contextual keyword `host` that opens a host declaration, emitted
     // only when `fn` or `type` follows it on its line (scan_host_keyword).
     HOST_KEYWORD,
+    // Zero-width, before a `{` that starts its line, where that brace may
+    // open a block statement or a declaration's body.
+    NEWLINE_BRACE,
 };
 
 typedef struct {
@@ -546,12 +551,22 @@ static bool scan_layout(Scanner *scanner, TSLexer *lexer, const bool *valid_symb
 
     // A line break ends the statement or arm in progress, as the Go lexer
     // ends one, unless the next line continues it. A brace on the next line
-    // is left to the grammar: after a declaration's signature it opens the
-    // body.
+    // is NEWLINE_BRACE's.
     if (valid_symbols[STATEMENT_END] && line_break && lexer->lookahead != '{') {
         lexer->mark_end(lexer);
         if (line_continues(lexer)) return false;
         lexer->result_symbol = STATEMENT_END;
+        return true;
+    }
+
+    // A `{` that starts its line, after a statement that may end there: a
+    // block statement, or, after a declaration's signature, its body. Only
+    // here may a block follow a statement without a separator, so a name
+    // followed by a brace on its line (`p = Point{}`) is not a name and a
+    // block.
+    if (valid_symbols[NEWLINE_BRACE] && line_break && lexer->lookahead == '{') {
+        lexer->mark_end(lexer);
+        lexer->result_symbol = NEWLINE_BRACE;
         return true;
     }
 

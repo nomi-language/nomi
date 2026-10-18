@@ -105,18 +105,16 @@ f = Html"""
       (triple_string_content))))
 
 ================================================================================
-A #{ outside a string is still a set literal
+A set literal outside a string
 ================================================================================
 
-g = Set[1, 2]
+g = %[1, 2]
 
 --------------------------------------------------------------------------------
 
 (source_file
   (binding
     (identifier)
-    (typed_list
-      (type_identifier)
-      (list
-        (integer)
-        (integer)))))
+    (set
+      (integer)
+      (integer))))

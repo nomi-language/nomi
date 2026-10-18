@@ -48,7 +48,7 @@ once d = x - -y
 Negative value in map literal
 ================================================================================
 
-once m = Map{1 => -2}
+once m = %{1 => -2}
 
 --------------------------------------------------------------------------------
 
@@ -56,7 +56,6 @@ once m = Map{1 => -2}
   (once_binding
     (identifier)
     (map_construction
-      (type_identifier)
       (map_entry
         (integer)
         (unary_expression

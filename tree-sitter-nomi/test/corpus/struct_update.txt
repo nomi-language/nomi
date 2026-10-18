@@ -131,7 +131,7 @@ once p = #{
         (integer)))))
 
 ================================================================================
-Struct update inside a call: the brace is not whitespace-preceded
+Struct update inside a call
 ================================================================================
 
 once p = take(#{..base, x: 1})

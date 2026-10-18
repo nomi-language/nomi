@@ -1090,9 +1090,12 @@ func bareStartsDestructure(pattern ast.Node) bool {
 	}
 	switch p := pattern.(type) {
 	case *ast.TuplePattern:
-		if len(p.Patterns) < 2 {
+		// `#Pair(a, b) = v` is a pattern binding; only `#(a, b) = v` is
+		// the tuple destructure.
+		if len(p.Patterns) < 2 || p.TypeName != nil {
 			return false
 		}
+
 		for _, e := range p.Patterns {
 			if !isName(e) {
 				return false
@@ -2156,8 +2159,8 @@ func emitDocsBlockForceBroken(parts []Doc, endTrivia []ast.Trivia) Doc {
 //
 // Only the literal or pattern whose own depth reaches the threshold
 // breaks. Its elements are laid out on their own merits, by width and by
-// their own depth, so in `[R{p: P{x: 0, y: 0}, n: 1}]` the list breaks
-// and the depth-2 `R{...}` stays on one line inside it.
+// their own depth, so in `[#R{p: #P{x: 0, y: 0}, n: 1}]` the list breaks
+// and the depth-2 `#R{...}` stays on one line inside it.
 const maxCompoundDepth = 3
 
 // tooDeep reports whether n, a compound literal or pattern with count
@@ -2274,7 +2277,7 @@ func compoundDepth(n ast.Node) int {
 		// `Some(x)`, `Ok(...)`, `String(s)`, generic calls — the call
 		// itself doesn't count as compound, but the inner payload's
 		// compound depth still drives the wrapping caller's decision
-		// (e.g. `Ok(Obj{Obj{Obj{v}}})` should break the Obj chain).
+		// (e.g. `Ok(%Obj{%Obj{%Obj{v}}})` should break the Obj chain).
 		d := 0
 		for _, a := range v.Args {
 			if c := compoundDepth(a); c > d {
@@ -2283,13 +2286,13 @@ func compoundDepth(n ast.Node) int {
 		}
 		return d
 	case *ast.EnumPattern:
-		// `Some(x)` / `Ok(Obj{...})` etc. — payload pattern is one node.
+		// `Some(x)` / `Ok(%Obj{...})` etc. — payload pattern is one node.
 		return compoundDepth(v.Payload)
 	case *ast.AsPattern:
-		// `Obj{...} as o` — the name adds no level.
+		// `%Obj{...} as o` — the name adds no level.
 		return compoundDepth(v.Pattern)
 	case *ast.OrPattern:
-		// `Obj{...} or Obj{...}` — the deepest alternative's level.
+		// `%Obj{...} or %Obj{...}` — the deepest alternative's level.
 		d := 0
 		for _, alt := range v.Alternatives {
 			if c := compoundDepth(alt); c > d {
@@ -2358,7 +2361,7 @@ func bracedList(open, close string, elems []Doc, lastComma bool) Doc {
 	))
 }
 
-// emitStructLit renders a struct literal, nominal (`User{...}`) or with no
+// emitStructLit renders a struct literal, nominal (`#User{...}`) or with no
 // type name (`#{...}`). Field punning — where the parser synthesizes
 // Value=Ident{Name:FieldName} — is re-emitted as just the field name.
 //
@@ -3381,11 +3384,27 @@ func emitPatternNode(n ast.Node) Doc {
 			// Fast-path: Variant(binding).
 			return Concat(name, Text("("), Text(v.Binding), Text(")"))
 		case v.Payload != nil:
+			// The flat payload of a tuple-payload variant, `.Pos(a, b)`,
+			// keeps its comma list inside the variant's parentheses.
+			if tp, ok := v.Payload.(*ast.TuplePattern); ok && tp.Flat {
+				elems, cs, ok := patternItems(tp.Patterns)
+				if ok {
+					return Concat(name, emitCommentedListNoLastComma("(", ")", elems, cs))
+				}
+				parts := make([]Doc, 0, len(tp.Patterns)*2+3)
+				parts = append(parts, name, Text("("))
+				for i, e := range elems {
+					if i > 0 {
+						parts = append(parts, Text(", "))
+					}
+					parts = append(parts, e)
+				}
+				parts = append(parts, Text(")"))
+				return Concat(parts...)
+			}
 			// Variant(<nested pattern>): the payload is a single pattern.
-			// Tuple-payload variants spell their tuple destructuring
-			// explicitly (`Some(#(n, s))`), and a distinct type over a
-			// tuple is taken apart by the tuple pattern that names it,
-			// `#Pair(a, b)`.
+			// A distinct type over a tuple is taken apart by the tuple
+			// pattern that names it, `#Pair(a, b)`.
 			elems, cs, ok := patternItems([]ast.Node{v.Payload})
 			if ok {
 				return Concat(name, emitCommentedListNoLastComma("(", ")", elems, cs))
@@ -3855,7 +3874,7 @@ func emitTypeExprNode(t ast.TypeExpr) Doc {
 		return Concat(Text(n.Module), Text("."), emitTypeExpr(n.Member))
 	case *ast.DotVariantType:
 		// Dot-leading variant shorthand used in TypeName slots of
-		// literal-attach forms (`.Obj{"k" => v}`, `.Arr[...]`, `.Rect{w, h}`)
+		// literal-attach forms (`%.Obj{"k" => v}`, `.Arr[...]`, `#.Rect{w, h}`)
 		// and patterns. Same round-trip-as-written semantics as DotVariant.
 		return Concat(Text("."), Text(n.Name))
 	case *ast.GenericType:

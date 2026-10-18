@@ -3,7 +3,7 @@ Variant expression key in map pattern
 ================================================================================
 
 once r = case m {
-  Map{Color.Red => v} -> v
+  %{Color.Red => v} -> v
   _ -> "no"
 }
 
@@ -15,8 +15,7 @@ once r = case m {
     (case_expression
       (identifier)
       (case_branch
-        (struct_pattern
-          (type_identifier)
+        (map_pattern
           (type_field_access
             (type_identifier)
             (type_identifier))
@@ -31,7 +30,7 @@ Tuple expression key in map pattern
 ================================================================================
 
 once r = case m {
-  Map{#(1, 2) => v} -> v
+  %{#(1, 2) => v} -> v
   _ -> "no"
 }
 
@@ -43,8 +42,7 @@ once r = case m {
     (case_expression
       (identifier)
       (case_branch
-        (struct_pattern
-          (type_identifier)
+        (map_pattern
           (tuple_expression
             (integer)
             (integer))
@@ -59,7 +57,7 @@ Computed (identifier) key in map pattern
 ================================================================================
 
 once r = case m {
-  Map{k => v} -> v
+  %{k => v} -> v
   _ -> "no"
 }
 
@@ -71,8 +69,7 @@ once r = case m {
     (case_expression
       (identifier)
       (case_branch
-        (struct_pattern
-          (type_identifier)
+        (map_pattern
           (identifier)
           (identifier))
         (identifier))

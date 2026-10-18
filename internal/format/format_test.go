@@ -111,7 +111,7 @@ func TestFormat_NegativeNumericPatternPreservation(t *testing.T) {
 	// Negation in a struct-field pattern is a separate parser path
 	// (the MINUS is consumed before the literal token); make sure the
 	// stored lexeme keeps the sign so the formatter can round-trip it.
-	src := "case p { Point{x: -1_000, y: -3.5} -> 1, _ -> 0 }\n"
+	src := "case p { #Point{x: -1_000, y: -3.5} -> 1, _ -> 0 }\n"
 	got, err := Format(src)
 	if err != nil {
 		t.Fatal(err)
@@ -910,7 +910,7 @@ func TestFormat_Case_VariantWithTuplePattern(t *testing.T) {
 func TestFormat_Case_StructPattern(t *testing.T) {
 	// Struct patterns with field punning
 	src := `x = case user {
-    User{name, age} -> name
+    #User{name, age} -> name
     _ -> "unknown"
 }
 `
@@ -937,13 +937,13 @@ func TestFormat_Case_LongArmWraps(t *testing.T) {
 	// two levels in (one for the case body, one for the arm body continuation).
 	// The input below is 106 cols flat — comfortably over the default budget.
 	src := `x = case user {
-    Member{level} when level > 5 -> build_very_very_long_senior_report_name_xyz(user, config, extra_options)
+    #Member{level} when level > 5 -> build_very_very_long_senior_report_name_xyz(user, config, extra_options)
     _ -> default()
 }
 `
 	got, _ := Format(src)
 	// Expect: the long arm wraps body to the next line two levels in
-	wantSubstr := "Member{level} when level > 5 ->\n        build_very_very_long_senior_report_name_xyz"
+	wantSubstr := "#Member{level} when level > 5 ->\n        build_very_very_long_senior_report_name_xyz"
 	if !strings.Contains(got, wantSubstr) {
 		t.Errorf("expected long arm body wrap, got:\n%s", got)
 	}
@@ -988,7 +988,7 @@ func TestFormat_Case_NoScrutinee(t *testing.T) {
 }
 
 func TestFormat_StructLit_Short_Flat(t *testing.T) {
-	src := `u = User{name: "Alice", age: 30}` + "\n"
+	src := `u = #User{name: "Alice", age: 30}` + "\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q", got)
@@ -996,8 +996,8 @@ func TestFormat_StructLit_Short_Flat(t *testing.T) {
 }
 
 func TestFormat_StructLit_Punning(t *testing.T) {
-	// User{name, age} — field punning preserved
-	src := "u = User{name, age}\n"
+	// #User{name, age} — field punning preserved
+	src := "u = #User{name, age}\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q", got)
@@ -1006,9 +1006,9 @@ func TestFormat_StructLit_Punning(t *testing.T) {
 
 func TestFormat_StructLit_Long_Breaks(t *testing.T) {
 	// Long struct breaks to one-field-per-line with trailing comma
-	long := `u = User{name: "Alice", age: 30, tags: ["new", "unverified"], metadata: "lots_of_stuff_here_to_exceed_budget"}` + "\n"
+	long := `u = #User{name: "Alice", age: 30, tags: ["new", "unverified"], metadata: "lots_of_stuff_here_to_exceed_budget"}` + "\n"
 	got, _ := Format(long)
-	if !strings.Contains(got, "User{\n    name") {
+	if !strings.Contains(got, "#User{\n    name") {
 		t.Errorf("expected broken form, got:\n%s", got)
 	}
 	if !strings.Contains(got, ",\n}\n") {
@@ -1028,7 +1028,7 @@ func TestFormat_AnonStructLit(t *testing.T) {
 // user wrote across multiple source lines stays multi-line, even when it
 // would fit flat. Mirrors the enum preserve-user-multi-line rule.
 func TestFormat_StructLit_PreservesUserMultiLine(t *testing.T) {
-	src := `x = User{
+	src := `x = #User{
     name: "Alice",
     age: 30,
 }
@@ -1094,7 +1094,7 @@ func TestFormat_EnumDef_StructVariantPayload_PreservesUserMultiLine(t *testing.T
 // a single source line keep their flat layout. Regression guard against
 // the user-multi-line rule being too aggressive.
 func TestFormat_StructLit_FlatStaysFlat_Regression(t *testing.T) {
-	src := "x = User{name: \"Alice\", age: 30}\n"
+	src := "x = #User{name: \"Alice\", age: 30}\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q", got)
@@ -1124,29 +1124,29 @@ func TestFormat_List_LongBreaks(t *testing.T) {
 }
 
 func TestFormat_Vector_Empty(t *testing.T) {
-	got, _ := Format("x = Vector[]\n")
-	if got != "x = Vector[]\n" {
+	got, _ := Format("x = #[]\n")
+	if got != "x = #[]\n" {
 		t.Errorf("got %q", got)
 	}
 }
 
 func TestFormat_Vector_Flat(t *testing.T) {
-	got, _ := Format("x = Vector[1, 2, 3]\n")
-	if got != "x = Vector[1, 2, 3]\n" {
+	got, _ := Format("x = #[1, 2, 3]\n")
+	if got != "x = #[1, 2, 3]\n" {
 		t.Errorf("got %q", got)
 	}
 }
 
 func TestFormat_Set_Empty(t *testing.T) {
-	got, _ := Format("x = Set[]\n")
-	if got != "x = Set[]\n" {
+	got, _ := Format("x = %[]\n")
+	if got != "x = %[]\n" {
 		t.Errorf("got %q", got)
 	}
 }
 
 func TestFormat_Set_Flat(t *testing.T) {
-	got, _ := Format("x = Set[1, 2, 3]\n")
-	if got != "x = Set[1, 2, 3]\n" {
+	got, _ := Format("x = %[1, 2, 3]\n")
+	if got != "x = %[1, 2, 3]\n" {
 		t.Errorf("got %q", got)
 	}
 }
@@ -1170,7 +1170,7 @@ func TestFormat_ListSpread_NoHeads(t *testing.T) {
 }
 
 func TestFormat_Map_Flat(t *testing.T) {
-	src := `x = Map{"a" => 1, "b" => 2}` + "\n"
+	src := `x = %{"a" => 1, "b" => 2}` + "\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q", got)
@@ -1178,7 +1178,7 @@ func TestFormat_Map_Flat(t *testing.T) {
 }
 
 func TestFormat_Map_LongBreaks(t *testing.T) {
-	long := `x = Map{"aaaaa" => 1111, "bbbbb" => 2222, "ccccc" => 3333, "ddddd" => 4444, "eeeee" => 5555, "fffff" => 6666}` + "\n"
+	long := `x = %{"aaaaa" => 1111, "bbbbb" => 2222, "ccccc" => 3333, "ddddd" => 4444, "eeeee" => 5555, "fffff" => 6666}` + "\n"
 	got, _ := Format(long)
 	if !strings.Contains(got, "{\n  ") {
 		t.Errorf("expected broken map, got:\n%s", got)
@@ -1783,7 +1783,7 @@ func TestFormat_TestBootLine(t *testing.T) {
 	src := `group "env" {
   clock Clock.Virtual
   boot   server.boot( startup() )
-  setup Fixture{port: 3000}
+  setup #Fixture{port: 3000}
   test "reads active app", #{port} {
     assert Config.port == port
   }
@@ -1793,7 +1793,7 @@ func TestFormat_TestBootLine(t *testing.T) {
     clock Clock.Virtual
 
     boot server.boot(startup())
-    setup Fixture{port: 3000}
+    setup #Fixture{port: 3000}
 
     test "reads active app", #{port} {
         assert Config.port == port
@@ -1810,7 +1810,7 @@ func TestFormat_TestGroupLinesKeepComments(t *testing.T) {
     // why this boot
     boot server.boot(startup()) // trailing
     // about setup
-    setup Fixture{a: 1} // after setup
+    setup #Fixture{a: 1} // after setup
 
     test "t", #{a} {
         assert a == 1
@@ -1866,7 +1866,7 @@ func TestFormat_TestGroupLinesReorderedKeepComments(t *testing.T) {
     }
 
     // about setup
-    setup Fixture{a: 1} // after setup
+    setup #Fixture{a: 1} // after setup
 
     // why this boot
     // and its startup
@@ -1884,7 +1884,7 @@ func TestFormat_TestGroupLinesReorderedKeepComments(t *testing.T) {
     // and its startup
     boot server.boot(startup()) // trailing
     // about setup
-    setup Fixture{a: 1} // after setup
+    setup #Fixture{a: 1} // after setup
 
     test "t", #{a} {
         assert a == 1
@@ -1951,7 +1951,7 @@ func TestFormat_TestSetupExpression(t *testing.T) {
 func TestFormat_TestSetupStructLiteralExpression(t *testing.T) {
 	src := `group "fixture" {
     setup {
-        User{
+        #User{
             name: "Ada",
             role: "admin",
         }
@@ -1963,7 +1963,7 @@ func TestFormat_TestSetupStructLiteralExpression(t *testing.T) {
 }
 `
 	want := `group "fixture" {
-    setup User{
+    setup #User{
         name: "Ada",
         role: "admin",
     }
@@ -3359,7 +3359,7 @@ func TestFormat_TripleStringCallArg_Interp(t *testing.T) {
 
 func TestFormat_TripleStringSingleArgWrapperInStructField(t *testing.T) {
 	src := "fn main() {\n" +
-		"    p = Project{\n" +
+		"    p = #Project{\n" +
 		"        manifest: Some(\n" +
 		"            \"\"\"\n" +
 		"                [module]\n" +
@@ -3369,7 +3369,7 @@ func TestFormat_TripleStringSingleArgWrapperInStructField(t *testing.T) {
 		"    }\n" +
 		"}\n"
 	want := "fn main() {\n" +
-		"    p = Project{\n" +
+		"    p = #Project{\n" +
 		"        manifest: Some(\n" +
 		"            \"\"\"\n" +
 		"            [module]\n" +
@@ -3466,7 +3466,7 @@ func TestFormat_Continue(t *testing.T) {
 func TestFormat_Range_StructLit(t *testing.T) {
 	// Range struct literal round-trip (still buildable manually; the
 	// preferred form is the literal `0..10`).
-	src := "x = Range{start: 0, end: Some(10), inclusive: False}\n"
+	src := "x = #Range{start: 0, end: Some(10), inclusive: False}\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q", got)
@@ -3690,31 +3690,31 @@ func TestFormat_DistinctDestructure_Wildcard(t *testing.T) {
 }
 
 func TestFormat_MapDestructure(t *testing.T) {
-	// Map destructure: Map{"key" => binding, ...} = expr.
+	// Map destructure: %{"key" => binding, ...} = expr.
 	src := `fn main() {
-  Map{"host" => host, "port" => port} = config
+  %{"host" => host, "port" => port} = config
 }
 `
 	got, _ := Format(src)
-	if !strings.Contains(got, `Map{"host" => host, "port" => port} = config`) {
+	if !strings.Contains(got, `%{"host" => host, "port" => port} = config`) {
 		t.Errorf("map destructure not emitted correctly, got:\n%s", got)
 	}
 }
 
-// Map-distinct call-form pattern round-trips as `Kvs(Map{"a" => v})`,
+// Map-distinct call-form pattern round-trips as `Kvs(%{"a" => v})`,
 // preserving the inner parens that distinguish it from the flat
-// `Kvs{"a" => v}` literal-attach form.
+// `%Kvs{"a" => v}` literal-attach form.
 func TestFormat_MapPattern_CallForm_RoundTrip(t *testing.T) {
 	src := `type Kvs Map<String, Int>
 fn main() {
-  kv = Kvs{"a" => 1}
+  kv = %Kvs{"a" => 1}
   case kv {
-    Kvs(Map{"a" => v}) -> v
+    Kvs(%{"a" => v}) -> v
   }
 }
 `
 	got, _ := Format(src)
-	if !strings.Contains(got, `Kvs(Map{"a" => v}) -> v`) {
+	if !strings.Contains(got, `Kvs(%{"a" => v}) -> v`) {
 		t.Errorf("call-form map pattern not preserved, got:\n%s", got)
 	}
 	// Idempotent: applying Format twice should match.
@@ -4627,7 +4627,7 @@ func TestFormat_TypeExpr_SimpleRoundTrip(t *testing.T) {
 func TestFormat_CompoundDepth_Depth1_StaysFlat(t *testing.T) {
 	src := `fn main() {
     case x {
-        Obj{"name" => String(n)} -> n
+        %Obj{"name" => String(n)} -> n
         _ -> "miss"
     }
 }
@@ -4642,7 +4642,7 @@ func TestFormat_CompoundDepth_Depth1_StaysFlat(t *testing.T) {
 func TestFormat_CompoundDepth_Depth2_FitsStaysFlat(t *testing.T) {
 	src := `fn main() {
     case x {
-        Obj{"data" => Obj{"k" => v}} -> v
+        %Obj{"data" => %Obj{"k" => v}} -> v
         _ -> "miss"
     }
 }
@@ -4659,15 +4659,15 @@ func TestFormat_CompoundDepth_Depth2_FitsStaysFlat(t *testing.T) {
 func TestFormat_CompoundDepth_Depth3_BreaksEvenWhenFits(t *testing.T) {
 	src := `fn extract(x: Maybe<JV>) -> Maybe<String> {
     case x {
-        Ok(Obj{"a" => Obj{"b" => Obj{"c" => String(v)}}}) -> Some(v)
+        Ok(%Obj{"a" => %Obj{"b" => %Obj{"c" => String(v)}}}) -> Some(v)
         _ -> None
     }
 }
 `
 	want := `fn extract(x: Maybe<JV>) -> Maybe<String> {
     case x {
-        Ok(Obj{
-            "a" => Obj{"b" => Obj{"c" => String(v)}},
+        Ok(%Obj{
+            "a" => %Obj{"b" => %Obj{"c" => String(v)}},
         }) -> Some(v)
         _ -> None
     }
@@ -4682,17 +4682,17 @@ func TestFormat_CompoundDepth_Depth3_BreaksEvenWhenFits(t *testing.T) {
 func TestFormat_CompoundDepth_EachLevelDecidesOnItsOwn(t *testing.T) {
 	src := `fn main() {
     case x {
-        Obj{"a" => Obj{"b" => Obj{"c" => Obj{"d" => Obj{"e" => v}}}}} -> v
+        %Obj{"a" => %Obj{"b" => %Obj{"c" => %Obj{"d" => %Obj{"e" => v}}}}} -> v
         _ -> 0
     }
 }
 `
 	want := `fn main() {
     case x {
-        Obj{
-            "a" => Obj{
-                "b" => Obj{
-                    "c" => Obj{"d" => Obj{"e" => v}},
+        %Obj{
+            "a" => %Obj{
+                "b" => %Obj{
+                    "c" => %Obj{"d" => %Obj{"e" => v}},
                 },
             },
         } -> v
@@ -4711,30 +4711,30 @@ func TestFormat_CompoundDepth_Depth2_WidthBreaks(t *testing.T) {
 	// depth rule alone wouldn't fire — width does the breaking here.
 	src := `fn main() {
     case x {
-        Obj{"some_long_field_name" => Obj{"other_field_with_a_longer_name" => String(some_long_binding_name)}} -> 1
+        %Obj{"some_long_field_name" => %Obj{"other_field_with_a_longer_name" => String(some_long_binding_name)}} -> 1
         _ -> 0
     }
 }
 `
 	got, _ := Format(src)
-	if !strings.Contains(got, "Obj{\n            \"some_long_field_name\"") {
+	if !strings.Contains(got, "%Obj{\n            \"some_long_field_name\"") {
 		t.Errorf("depth-2 over-width pattern did not break.\ngot:\n%s", got)
 	}
 }
 
-// Wrapped variants don't bump depth — Some(Obj{...}) stays single-line
+// Wrapped variants don't bump depth — Some(%Obj{...}) stays single-line
 // because the only compound is the inner Obj (depth 1).
 func TestFormat_CompoundDepth_Wrapped_DoesntBumpDepth(t *testing.T) {
 	src := `fn main() {
     case x {
-        Some(Obj{"k" => v}) -> v
+        Some(%Obj{"k" => v}) -> v
         _ -> 0
     }
 }
 `
 	got, _ := Format(src)
 	if got != src {
-		t.Errorf("Some(Obj{...}) wrapper bumped depth and broke unexpectedly.\ngot:\n%s\nwant:\n%s", got, src)
+		t.Errorf("Some(#Obj{...}) wrapper bumped depth and broke unexpectedly.\ngot:\n%s\nwant:\n%s", got, src)
 	}
 }
 
@@ -4742,11 +4742,11 @@ func TestFormat_CompoundDepth_Wrapped_DoesntBumpDepth(t *testing.T) {
 // the single-line form would fit.
 func TestFormat_CompoundDepth_MapLit_Depth3_Breaks(t *testing.T) {
 	src := `fn main() {
-    m = Map{"a" => Map{"b" => Map{"c" => 1}}}
+    m = %{"a" => %{"b" => %{"c" => 1}}}
 }
 `
 	got, _ := Format(src)
-	if !strings.Contains(got, "m = Map{\n        \"a\" => ") {
+	if !strings.Contains(got, "m = %{\n        \"a\" => ") {
 		t.Errorf("depth-3 nested map literal did not break.\ngot:\n%s", got)
 	}
 }
@@ -4772,27 +4772,27 @@ func TestFormat_CompoundDepth_Idempotent(t *testing.T) {
 	srcs := []string{
 		`fn main() {
   case x {
-    Obj{"name" => String(n)} -> n
+    %Obj{"name" => String(n)} -> n
     _ -> "miss"
   }
 }
 `,
 		`fn main() {
   case x {
-    Obj{"data" => Obj{"k" => v}} -> v
+    %Obj{"data" => %Obj{"k" => v}} -> v
     _ -> "miss"
   }
 }
 `,
 		`fn extract(x: Maybe<JV>) -> Maybe<String> {
   case x {
-    Ok(Obj{"a" => Obj{"b" => Obj{"c" => String(v)}}}) -> Some(v)
+    Ok(%Obj{"a" => %Obj{"b" => %Obj{"c" => String(v)}}}) -> Some(v)
     _ -> None
   }
 }
 `,
 		`fn main() {
-  m = Map{"a" => Map{"b" => Map{"c" => 1}}}
+  m = %{"a" => %{"b" => %{"c" => 1}}}
 }
 `,
 		"fn main() {\n  xs = [[[1, 2]], [[3, 4]]]\n}\n",
@@ -5055,7 +5055,7 @@ func TestFormat_AnonStructType_TrailingComment_Preserved(t *testing.T) {
 // literals in expression position. Pre-fix: separator loop's skipNewlines
 // silently dropped the COMMENT.
 func TestFormat_StructLit_TrailingComment_Preserved(t *testing.T) {
-	src := "fn main() {\n    p = Point{\n        x: 3,\n        y: 4,\n        // trailing comment\n    }\n\n    p\n}\n"
+	src := "fn main() {\n    p = #Point{\n        x: 3,\n        y: 4,\n        // trailing comment\n    }\n\n    p\n}\n"
 	got, err := Format(src)
 	if err != nil {
 		t.Fatalf("format failed: %v", err)
@@ -5098,7 +5098,7 @@ func TestFormat_AnonStructLit_TrailingComment_Preserved(t *testing.T) {
 // close map literal" — users couldn't write a map literal with a
 // trailing in-body comment at all.
 func TestFormat_MapLit_TrailingComment_Preserved(t *testing.T) {
-	src := "fn main() {\n    m = Map{\n        \"a\" => 1,\n        \"b\" => 2,\n        // trailing comment\n    }\n\n    m\n}\n"
+	src := "fn main() {\n    m = %{\n        \"a\" => 1,\n        \"b\" => 2,\n        // trailing comment\n    }\n\n    m\n}\n"
 	got, err := Format(src)
 	if err != nil {
 		t.Fatalf("format failed: %v", err)
@@ -5141,7 +5141,7 @@ func TestFormat_ListLit_TrailingComment_Preserved(t *testing.T) {
 // inside a case branch. Pre-fix: same parse error as MapLit (shared
 // parseMapPatternEntries code path).
 func TestFormat_MapPattern_TrailingComment_Preserved(t *testing.T) {
-	src := "fn main() {\n    m = Map{\"a\" => 1}\n\n    case m {\n        Map{\n            \"a\" => x,\n            // trailing comment\n        } -> x\n        _ -> 0\n    }\n}\n"
+	src := "fn main() {\n    m = %{\"a\" => 1}\n\n    case m {\n        %{\n            \"a\" => x,\n            // trailing comment\n        } -> x\n        _ -> 0\n    }\n}\n"
 	got, err := Format(src)
 	if err != nil {
 		t.Fatalf("format failed: %v", err)
@@ -5266,7 +5266,7 @@ func TestFormat_AnonStructType_InterFieldComment_Preserved(t *testing.T) {
 // New StructFieldVal.LeadingComments slot. A leading comment on any
 // field forces the broken (multi-line) form.
 func TestFormat_StructLit_InterFieldComment_Preserved(t *testing.T) {
-	src := "fn main() {\n    p = Point{\n        x: 3,\n        // a comment between two literal fields\n        y: 4,\n    }\n\n    p\n}\n"
+	src := "fn main() {\n    p = #Point{\n        x: 3,\n        // a comment between two literal fields\n        y: 4,\n    }\n\n    p\n}\n"
 	got, err := Format(src)
 	if err != nil {
 		t.Fatalf("format failed: %v", err)

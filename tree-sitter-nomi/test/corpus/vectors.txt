@@ -2,25 +2,23 @@
 Vector literal
 ================================================================================
 
-once xs = Vector[1, 2, 3]
+once xs = #[1, 2, 3]
 
 --------------------------------------------------------------------------------
 
 (source_file
   (once_binding
     (identifier)
-    (typed_list
-      (type_identifier)
-      (list
-        (integer)
-        (integer)
-        (integer)))))
+    (vector
+      (integer)
+      (integer)
+      (integer))))
 
 ================================================================================
 Empty vector literal
 ================================================================================
 
-once xs: Vector<Int> = Vector[]
+once xs: Vector<Int> = #[]
 
 --------------------------------------------------------------------------------
 
@@ -30,33 +28,29 @@ once xs: Vector<Int> = Vector[]
     (generic_type
       (type_identifier)
       (type_identifier))
-    (typed_list
-      (type_identifier)
-      (list))))
+    (vector)))
 
 ================================================================================
 Set literal
 ================================================================================
 
-once xs = Set[1, 2, 3]
+once xs = %[1, 2, 3]
 
 --------------------------------------------------------------------------------
 
 (source_file
   (once_binding
     (identifier)
-    (typed_list
-      (type_identifier)
-      (list
-        (integer)
-        (integer)
-        (integer)))))
+    (set
+      (integer)
+      (integer)
+      (integer))))
 
 ================================================================================
 Empty set literal
 ================================================================================
 
-once xs: Set<Int> = Set[]
+once xs: Set<Int> = %[]
 
 --------------------------------------------------------------------------------
 
@@ -66,6 +60,4 @@ once xs: Set<Int> = Set[]
     (generic_type
       (type_identifier)
       (type_identifier))
-    (typed_list
-      (type_identifier)
-      (list))))
+    (set)))

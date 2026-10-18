@@ -1,9 +1,9 @@
 // The delimiters of data shape are highlighted as type, the colour of a struct
-// name: a literal that builds a value (struct, anonymous struct, map, set and
-// update braces, list and vector brackets, tuple parentheses), a constructor
-// call's parentheses (`Some(1)`, `Shape.Circle(2)`, `Balance(5)`), and every
-// pattern's delimiters, including a pattern spelled as the expression it
-// looks like. Program structure keeps punctuation.bracket: blocks,
+// name: a literal that builds a value (struct, anonymous struct, map and
+// update braces, list, vector and set brackets, tuple parentheses, and the
+// `#` or `%` a literal starts with), a constructor call's parentheses
+// (`Some(1)`, `Shape.Circle(2)`, `Balance(5)`), and every pattern's
+// delimiters, including a pattern spelled as the expression it looks like. Program structure keeps punctuation.bracket: blocks,
 // declaration bodies, function calls, grouping, parameter lists and types. A
 // string interpolation keeps punctuation.special. The caret lines below each
 // line name the highlight of the token they point at.
@@ -58,9 +58,10 @@ impl Named for Point {
 fn struct_literal() -> Point {
     //           ^ punctuation.bracket
     //                       ^ punctuation.bracket
-    Point{x: 1, y: 2}
-    //   ^ type
-    //              ^ type
+    #Point{x: 1, y: 2}
+    // <- type
+    //    ^ type
+    //               ^ type
 }
 
 fn interpolation() -> String {
@@ -71,15 +72,15 @@ fn interpolation() -> String {
 }
 
 fn variant_literal() -> Shape {
-    Shape.Rect{w: 2, h: 3}
-    //        ^ type
-    //                   ^ type
+    #Shape.Rect{w: 2, h: 3}
+    //         ^ type
+    //                    ^ type
 }
 
 fn dot_variant_literal() -> Shape {
-    .Rect{w: 2, h: 3}
-    //   ^ type
-    //              ^ type
+    #.Rect{w: 2, h: 3}
+    //    ^ type
+    //               ^ type
 }
 
 fn record() -> #{a: Int, b: Int} {
@@ -111,15 +112,16 @@ fn record_binding() -> Int {
 }
 
 fn map_literal() -> Map<String, Int> {
-    Map{"k" => 1, "j" => 2}
+    %{"k" => 1, "j" => 2}
     // <- type
-    //                    ^ type
+    //                  ^ type
 }
 
 fn map_construction() -> Kvs {
-    Kvs{"k" => 1}
-    // ^ type
-    //          ^ type
+    %Kvs{"k" => 1}
+    // <- type
+    //  ^ type
+    //           ^ type
 }
 
 fn struct_update(user: User) -> User {
@@ -139,9 +141,9 @@ fn bare_update(user: User) -> User {
 }
 
 fn map_update(m: Map<String, Int>) -> Map<String, Int> {
-    Map{..m, "k" => 3}
+    %{..m, "k" => 3}
     // <- type
-    //               ^ type
+    //             ^ type
 }
 
 fn list_literal(xs: List<Int>) -> List<Int> {
@@ -157,15 +159,59 @@ fn typed_list() -> Items {
 }
 
 fn vector_literal() -> Vector<Int> {
-    Vector[1, 2]
+    #[1, 2]
     // <- type
-    //         ^ type
+    //    ^ type
 }
 
 fn set_literal(s: Set<Int>) -> Set<Int> {
-    Set[..s, 3]
+    %[..s, 3]
     // <- type
+    //      ^ type
+}
+
+type Path Vector<Int>
+
+type Tags Set<String>
+
+type Pair #(Int, Int)
+
+fn named_literals() -> #(Path, Tags, Int) {
+    path = #Path[1, 2]
+    //     ^ type
+    //          ^ type
+    //               ^ type
+    tags = %Tags["a"]
+    //     ^ type
+    //          ^ type
+    //              ^ type
+    pair = #Pair(1, 2)
+    //     ^ type
+    //          ^ type
+    //               ^ type
+    #Pair(a, b) = pair
+    // <- type
+    //   ^ type
     //        ^ type
+    #(path, tags, a + b)
+}
+
+fn shape_arms(v: Vector<Int>, s: Set<String>) -> Int {
+    from_v = case v {
+        #[a, ..] -> a
+        // <- type
+        //     ^ type
+        _ -> 0
+    }
+
+    from_s = case s {
+        %["a", ..] -> 1
+        // <- type
+        //       ^ type
+        _ -> 0
+    }
+
+    from_v + from_s
 }
 
 fn tuple_literal() -> #(Int, String) {
@@ -225,12 +271,12 @@ fn blocks(xs: List<Int>, n: Int) -> Int {
     }
 }
 
-fn tuple_param(#(a, b): #(Int, Int), Point{x, y}) -> Int {
+fn tuple_param(#(a, b): #(Int, Int), #Point{x, y}) -> Int {
     //          ^ type
     //               ^ type
     //                   ^ punctuation.bracket
-    //                                    ^ type
-    //                                         ^ type
+    //                                     ^ type
+    //                                          ^ type
     a + b + x + y
 }
 
@@ -241,9 +287,9 @@ fn tuple_lambda(pairs: List<#(Int, Int)>) -> Int {
 }
 
 fn struct_lambda(points: List<Point>) -> Int {
-    points |> Iter.map(fn Point{x, y: _y} -> x) |> Iter.reduce(fn s = 0, n -> s + n)
-    //                         ^ type
-    //                                  ^ type
+    points |> Iter.map(fn #Point{x, y: _y} -> x) |> Iter.reduce(fn s = 0, n -> s + n)
+    //                          ^ type
+    //                                   ^ type
 }
 
 fn bindings(pair: #(Int, Int), user: User, m: Map<String, Int>) -> Int {
@@ -253,9 +299,9 @@ fn bindings(pair: #(Int, Int), user: User, m: Map<String, Int>) -> Int {
     #{name, geo} = user
     // <- type
     //         ^ type
-    Map{"k" => v} = m else { return 0 }
-    //          ^ type
-    //                     ^ punctuation.bracket
+    %{"k" => v} = m else { return 0 }
+    //        ^ type
+    //                   ^ punctuation.bracket
     a + b + v + String.length(name) + String.length(geo.city)
 }
 
@@ -288,11 +334,11 @@ fn else_bindings(found: Maybe<#(Int, List<Int>)>, r: Result<#{a: Int}, String>) 
 
 fn case_arms(r: Result<#(Int, Point), String>, v: List<Int>, m: Map<String, Int>) -> Int {
     from_r = case r {
-        Ok(#(0, Point{x, y})) -> x + y
+        Ok(#(0, #Point{x, y})) -> x + y
         //  ^ type
-        //           ^ type
-        //                ^ type
+        //            ^ type
         //                 ^ type
+        //                  ^ type
         Ok(#(n, _)) -> n
         //  ^ type
         //       ^ type
@@ -307,9 +353,9 @@ fn case_arms(r: Result<#(Int, Point), String>, v: List<Int>, m: Map<String, Int>
     }
 
     from_m = case m {
-        Map{"k" => k} -> k
+        %{"k" => k} -> k
         // <- type
-        //          ^ type
+        //        ^ type
         _ -> 0
     }
 

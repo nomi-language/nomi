@@ -14,7 +14,7 @@ const pointDecls = `struct Point {
 
 impl Point {
     pub fn origin() -> Point {
-        Point{x: 0, y: 0}
+        #Point{x: 0, y: 0}
     }
 }
 
@@ -186,7 +186,7 @@ impl App {
 }
 
 fn boot(_startup: Startup) -> App {
-    App{port: 3, context: Context.root()}
+    #App{port: 3, context: Context.root()}
 }
 `
 

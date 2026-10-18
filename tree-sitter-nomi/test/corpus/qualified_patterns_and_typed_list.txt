@@ -26,7 +26,7 @@ once r = case s {
 Map destructuring binding
 ================================================================================
 
-fn m() { Map{"a" => x} = cfg }
+fn m() { %{"a" => x} = cfg }
 
 --------------------------------------------------------------------------------
 
@@ -36,7 +36,6 @@ fn m() { Map{"a" => x} = cfg }
     (parameters)
     (body
       (destructuring_binding
-        (type_identifier)
         (string
           (string_content))
         (identifier)

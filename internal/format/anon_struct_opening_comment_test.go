@@ -25,8 +25,8 @@ func TestFormat_AnonStructLiteralKeepsItsOpeningComment(t *testing.T) {
 				"}\n",
 		},
 		"before a map spread": {
-			src: "moved = Map{ // moved\n    ..m, \"x\" => 3.0}\n",
-			want: "moved = Map{\n" +
+			src: "moved = %{ // moved\n    ..m, \"x\" => 3.0}\n",
+			want: "moved = %{\n" +
 				"    // moved\n" +
 				"    ..m,\n" +
 				"    \"x\" => 3.0,\n" +

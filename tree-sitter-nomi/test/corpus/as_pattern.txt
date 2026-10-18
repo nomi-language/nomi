@@ -4,7 +4,7 @@ An as pattern names the whole value in every pattern position
 
 fn describe(r: Result<Tx, String>) -> Int {
     case r {
-        Ok(Tx{kind: .Deposit} as t) -> t.end
+        Ok(#Tx{kind: .Deposit} as t) -> t.end
         Ok(_) as whole -> 0
         Err(_) -> 1
     }
@@ -45,7 +45,7 @@ test "pattern assert" {
             (type_identifier)
             (as_pattern
               pattern: (struct_pattern
-                (type_identifier)
+                type: (type_identifier)
                 (pattern_field
                   name: (identifier)
                   (dot_variant
@@ -189,7 +189,7 @@ fn bindings(q: P, pair: #(#(Int, Int), Int), xs: List<Int>, m: Map<String, Int>)
     #(#(a, b) as inner, c) as t = pair
     [x, ..rest] as all = xs else { return 0 }
     Some(#(a, b) as inner) as n = opt else { return 0 }
-    Map{"a" => #(a, b) as v} as all = m else { return 0 }
+    %{"a" => #(a, b) as v} as all = m else { return 0 }
     0
 }
 
@@ -198,7 +198,7 @@ fn nested_destructures(q: P, pair: #(#(Int, Int), Int)) -> Int {
     #(#(a, b) as inner, c) = pair
     #{x: #(a, b), y} = q
     #{x: Some(a), y} = q else { return 0 }
-    Map{"a" => #(a, b)} = m else { return 0 }
+    %{"a" => #(a, b)} = m else { return 0 }
     0
 }
 
@@ -320,7 +320,6 @@ test "pattern assert" {
       (as_binding
         pattern: (as_pattern
           pattern: (map_construction
-            (type_identifier)
             (map_entry
               (string
                 (string_content))
@@ -384,7 +383,6 @@ test "pattern assert" {
             (integer))))
       (else_binding
         binding: (destructuring_binding
-          (type_identifier)
           (string
             (string_content))
           pattern: (tuple_expression
