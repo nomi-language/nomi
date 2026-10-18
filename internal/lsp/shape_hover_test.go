@@ -95,7 +95,8 @@ func TestHover_UnnamedStructLiteral(t *testing.T) {
 		{"the # of a target-typed literal", "fn main() {\n  p: Point = ▮#{x: 1, y: 2}\n  io.inspect(p)\n}\n", []string{pointCard, "*from the expected type*", "A point on the plane."}, nil},
 		{"its brace", "fn main() {\n  p: Point = #▮{x: 1, y: 2}\n  io.inspect(p)\n}\n", []string{pointCard, "*from the expected type*"}, nil},
 		{"its closing brace", "fn main() {\n  p: Point = #{x: 1, y: 2▮}\n  io.inspect(p)\n}\n", []string{pointCard, "*from the expected type*"}, nil},
-		{"an anonymous struct", "fn main() {\n  p = ▮#{x: 1, y: \"a\"}\n  io.inspect(p.x)\n}\n", []string{"#{x: Int, y: String}"}, []string{"struct Point"}},
+		{"an anonymous struct", "fn main() {\n  p = ▮#{x: 1, y: \"a\"}\n  io.inspect(p.x)\n}\n", []string{"```nomi\nanonymous struct #{x: Int, y: String}\n```"}, []string{"struct Point"}},
+		{"a binding of an anonymous struct keeps its form", "fn main() {\n  ▮p = #{x: 1, y: \"a\"}\n  io.inspect(p.x)\n}\n", []string{"p: #{x: Int, y: String}"}, []string{"anonymous"}},
 	})
 }
 
@@ -123,8 +124,9 @@ func TestHover_CollectionLiteral(t *testing.T) {
 		{"the ] of %[", "fn main() {\n  s = %[\"a\"▮]\n  io.inspect(s)\n}\n", []string{"```nomi\nSet<String>\n```"}, nil},
 		{"#[", "fn main() {\n  v = #▮[1, 2]\n  io.inspect(v)\n}\n", []string{"```nomi\nVector<Int>\n```"}, nil},
 		{"%{", "fn main() {\n  m = ▮%{\"a\" => 1}\n  io.inspect(m)\n}\n", []string{"```nomi\nMap<String, Int>\n```"}, nil},
-		{"#(", "fn main() {\n  p = ▮#(1, \"a\")\n  io.inspect(p)\n}\n", []string{"```nomi\n#(Int, String)\n```"}, nil},
-		{"the ) of #(", "fn main() {\n  p = #(1, \"a\"▮)\n  io.inspect(p)\n}\n", []string{"```nomi\n#(Int, String)\n```"}, nil},
+		{"#(", "fn main() {\n  p = ▮#(1, \"a\")\n  io.inspect(p)\n}\n", []string{"```nomi\ntuple #(Int, String)\n```"}, nil},
+		{"the ) of #(", "fn main() {\n  p = #(1, \"a\"▮)\n  io.inspect(p)\n}\n", []string{"```nomi\ntuple #(Int, String)\n```"}, nil},
+		{"a binding of a tuple keeps its form", "fn main() {\n  ▮p = #(1, \"a\")\n  io.inspect(p)\n}\n", []string{"p: #(Int, String)"}, []string{"tuple"}},
 		{"a multi-line map's closing brace", "fn main() {\n  m = %{\n    \"a\" => 1,\n    \"b\" => 2,\n  ▮}\n  io.inspect(m)\n}\n", []string{"```nomi\nMap<String, Int>\n```"}, nil},
 		{"a list", "fn main() {\n  xs = ▮[1, 2]\n  io.inspect(xs)\n}\n", []string{"```nomi\nList<Int>\n```"}, nil},
 		{"an element is unchanged", "fn main() {\n  m = %{\"a\" => ▮1}\n  io.inspect(m)\n}\n", nil, nil},

@@ -278,6 +278,20 @@ func (s *shapeSearch) nameSymbol(name ast.TypeExpr) *analysis.Symbol {
 	return s.symbolIn(sp.StartLine, sp.StartCol, sp.EndCol-sp.StartCol)
 }
 
+// shapeWord leads a literal's type with the word for its shape when the
+// type is spelled in symbols only: `tuple #(Int, String)`, `anonymous
+// struct #{x: Int}`. `Set<String>` and the other named collections say
+// their shape already.
+func shapeWord(t string) string {
+	switch {
+	case strings.HasPrefix(t, "#("):
+		return "tuple " + t
+	case strings.HasPrefix(t, "#{"):
+		return "anonymous struct " + t
+	}
+	return t
+}
+
 // fence is code in a nomi fence.
 func fence(code string) string { return "```nomi\n" + code + "\n```" }
 
@@ -314,7 +328,7 @@ func (s *shapeSearch) structLit(n *ast.StructLit) string {
 	if ty == nil {
 		return ""
 	}
-	return fence(displayValueType(ty))
+	return fence(shapeWord(displayValueType(ty)))
 }
 
 // targetStruct is the hover of a `#{` that builds the struct st because the
@@ -355,7 +369,7 @@ func (s *shapeSearch) collectionLit(n ast.Node, name ast.TypeExpr) string {
 		if ty == nil {
 			return ""
 		}
-		return fence(displayValueType(ty))
+		return fence(shapeWord(displayValueType(ty)))
 	}
 	sym := s.nameSymbol(name)
 	if sym == nil {
