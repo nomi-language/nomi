@@ -1583,3 +1583,23 @@ such as a grid's row and column. A set pattern tests membership, so reach
 for one when an arm needs several elements present at once
 (`%["admin", "owner", ..]`) or binds the rest; to test one element,
 `Set.contains?` is shorter.
+
+## 30. Test membership with `contains?`
+
+Every collection answers membership with `contains?`: `Set.contains?`,
+`Map.contains?` (a key), `Range.contains?`, `List.contains?`,
+`Vector.contains?`, `Bytes.contains?`, `String.contains?` and, for any
+iterable, `Iter.contains?`.
+
+```nomi
+if List.contains?(reserved, name) {
+    Err("${name} is reserved")
+} else {
+    Ok(name)
+}
+```
+
+not `Iter.any?(reserved, fn r -> r == name)`, which spells out the comparison
+`contains?` makes. Keep `Iter.any?` for a predicate other than `==`. A `List`,
+`Vector`, `Bytes` or `Iter` lookup is a linear scan, so a value looked up
+repeatedly belongs in a `Set`: convert once with `Iter.to_set` and test that.

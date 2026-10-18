@@ -31,7 +31,7 @@ group "named task groups" {
         // alternative is sleeping and hoping.
         _ = Supervisor.flush(Config.audit)
 
-        assert Iter.any?(drain_alerts(), fn m -> m == "audited 7")
+        assert List.contains?(drain_alerts(), "audited 7")
     }
 
     test "a failure nobody awaits still goes somewhere" {

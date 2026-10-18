@@ -6245,7 +6245,7 @@ T get Id(1) = Some(two)
 T get Id(2) = Some(two)
 T get Id(3) = Some(two)
 T
-C internal/irbuild/testdata/maps.nomi@a99e7dfd10f70efa
+C internal/irbuild/testdata/maps.nomi@a541335481facfde
 E 0
 N 0
 H 655576e2ed8ad0202788828bab077dcc9dff256306cd1fdc9b8568303b9e837b
@@ -7234,7 +7234,7 @@ T label = a..z
 T label bare = m..n
 T equal = True
 T
-C internal/irbuild/testdata/siblingcompare_alias/main.nomi@a574b01f43ad3968
+C internal/irbuild/testdata/siblingcompare_alias/main.nomi@f89b269b0fa724ab
 E 0
 N 0
 H a20f020d90886f35c197a1d254bddab5172e280c4f14dc5d27f3c81417656fcb
@@ -9891,7 +9891,7 @@ T [INFO] hello, Ada
 T [WARN] config checked
 T console ready
 T
-C tests/16-concurrency/supervisors/supervisors_test.nomi@46348cdf135c12c1
+C tests/16-concurrency/supervisors/supervisors_test.nomi@cc8c14cd0b980828
 E 0
 N 0
 H d2caeccdfc0a9c5e2d9a1ecff6e49c162eb0c8e7eaa586b4fe9f2ddebefe06fe

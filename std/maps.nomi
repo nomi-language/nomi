@@ -1,6 +1,7 @@
 import {
     add.Add
     bool.Bool
+    contains.Contains
     debug.Debug
     display.Display
     equatable.Equatable
@@ -78,14 +79,6 @@ impl Map<K, V> {
         Iter.map(m, fn #(_, v) -> v) |> Iter.to_list()
     }
 
-    /// Returns true if the map contains the key.
-    //! assert Map.contains_key?(%{"a" => 1}, "a")
-    //! refute Map.contains_key?(%{"a" => 1}, "z")
-    //
-    pub fn contains_key?<K, V>(m: Map<K, V>, key: K) -> Bool {
-        Map.get(m, key) |> Maybe.some?()
-    }
-
     /// Transforms each value by applying a function. Keys are unchanged.
     //! assert Map.map_values(%{"a" => 1, "b" => 2}, fn v -> v * 10) == %{"a" => 10, "b" => 20}
     //
@@ -99,6 +92,19 @@ impl Map<K, V> {
     //
     pub fn map_keys<K, V, J>(m: Map<K, V>, f: (K) -> J) -> Map<J, V> {
         Iter.map(m, fn #(k, v) -> #(f(k), v)) |> Iter.to_map()
+    }
+}
+
+impl Contains for Map<K, V> {
+    /// True if `x` is a key of the map: a hash lookup. A value is not a key.
+    //! assert Map.contains?(%{"a" => 1}, "a")
+    //! refute Map.contains?(%{"a" => 1}, "z")
+    //! refute Map.contains?(%{"a" => "b"}, "b")
+    //! empty: Map<String, Int> = %{}
+    //! refute Map.contains?(empty, "a")
+    //
+    fn contains?(c: Map<K, V>, x: K) -> Bool {
+        Map.get(c, x) |> Maybe.some?()
     }
 }
 
