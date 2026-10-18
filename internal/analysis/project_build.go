@@ -801,31 +801,39 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	// them here. Callers that layer CheckTypes / AnalyzeIterSensitivity
 	// on top should append to fa.TypeErrors rather than overwrite it.
 	//
-	// The impl type-argument pass (recordImplTypeArgs) reads the interface an
-	// impl header names, which may be declared in a file built after the
-	// impl's, so it runs for each file once every file's declarations are
-	// typed. Run with its file, `impl Holds<Int> for Box` in a file built
-	// before Holds's read a shell with no type parameters. Each file's errors
-	// keep the order buildTypes gives them.
-	type typedHalves struct {
+	// Every file takes each of BuildTypes' steps (fileTyping) before any
+	// file takes the next, since a step reads what an earlier one built of
+	// declarations in other files: an impl over a generic struct reads the
+	// struct's type parameters, and the impl type-argument pass
+	// (recordImplTypeArgs) the interface's. Typed a file at a time, `impl
+	// Greets for Wrap<T>` and `impl Holds<Int> for Box` in a file built
+	// before Wrap's or Holds's read a shell with no type parameters. Each
+	// file's errors keep the order buildTypes gives them.
+	type fileTyped struct {
+		*fileTyping
 		from               int
 		declErrs, bodyErrs []TypeError
-		reg                *TypeRegistry
 	}
-	halves := make([]typedHalves, len(built))
+	typed := make([]fileTyped, len(built))
 	for i, fb := range built {
-		h := &halves[i]
-		h.from = len(fb.fa.TypeErrors)
-		h.declErrs, h.bodyErrs, h.reg = buildTypeHalves(fb.fa, fb.nodes, stdlibScopes)
+		typed[i].from = len(fb.fa.TypeErrors)
+		typed[i].fileTyping = startFileTyping(fb.fa, fb.nodes, stdlibScopes)
+		typed[i].typeDeclarations()
+	}
+	for _, ft := range typed {
+		ft.typeSignatures()
+	}
+	for i := range typed {
+		typed[i].declErrs, typed[i].bodyErrs = typed[i].finish()
 	}
 	for i, fb := range built {
-		h := halves[i]
-		recordImplTypeArgs(fb.fa, h.reg, fb.nodes)
+		ft := typed[i]
+		recordImplTypeArgs(fb.fa, ft.reg, fb.nodes)
 		if k := fb.fa.kept; k != nil {
-			k.typeErrors = append(slices.Clone(fb.fa.TypeErrors[h.from:]), h.declErrs...)
+			k.typeErrors = append(slices.Clone(fb.fa.TypeErrors[ft.from:]), ft.declErrs...)
 		}
-		fb.fa.TypeErrors = append(fb.fa.TypeErrors, h.declErrs...)
-		fb.fa.TypeErrors = append(fb.fa.TypeErrors, h.bodyErrs...)
+		fb.fa.TypeErrors = append(fb.fa.TypeErrors, ft.declErrs...)
+		fb.fa.TypeErrors = append(fb.fa.TypeErrors, ft.bodyErrs...)
 	}
 
 	// The build's files now have their types, and with them the primitives
