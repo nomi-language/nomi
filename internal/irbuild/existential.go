@@ -683,7 +683,16 @@ func (g *gen) bindsImpl(d *ifaceDef, k kind) bool {
 	// Additive in the safe direction: this can only turn a "no" into a "yes" for
 	// an impl THIS gen registered and marked lowerable, never the reverse.
 	impl := g.implsByIface[d.nomi][k]
-	return impl != nil && impl.lowerable
+	if impl != nil && impl.lowerable {
+		return true
+	}
+	if k.tag == tagNamed && k.def != nil && (k.def.genericOf != nil || k.def.instOrigin != nil) && d.decl != nil {
+		// A generic instance whose impl another file registers for it
+		// (siblingtemplateimpl.go), or the owner does for a mirror here.
+		_, impl := g.instanceImplAnywhere(instIdentity(k.def), d.nomi, "")
+		return impl != nil && impl.lowerable && impl.iface != nil && impl.iface.decl == d.decl
+	}
+	return false
 }
 
 // paramBoundNames is every name parameter p binds: its name, or each name

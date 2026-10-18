@@ -273,6 +273,7 @@ func implWhereNamesTemplateParams(ib *ast.ImplBlock, tpl *genericTemplate) bool 
 // front end is acceptable rather than merely convenient.
 func (g *gen) registerInstanceImpls(tpl *genericTemplate, d *typeDef, args []kind) (string, string) {
 	if len(tpl.impls) == 0 {
+		tpl.registerSiblingInstances(d)
 		return "", ""
 	}
 	recv := named(d)
@@ -300,6 +301,7 @@ func (g *gen) registerInstanceImpls(tpl *genericTemplate, d *typeDef, args []kin
 		g.genericImplQueue = append(g.genericImplQueue,
 			&genericImplInst{impl: id, tpl: tpl, args: args})
 	}
+	tpl.registerSiblingInstances(d)
 	return "", ""
 }
 

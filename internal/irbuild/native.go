@@ -932,6 +932,9 @@ type gen struct {
 	// instantiation's identity there, which is the property genericInstKey
 	// establishes. See foreign.go's importGenericInstance.
 	foreignInstDefs map[*typeDef]*typeDef
+	// siblingInstDone is each (impl block, owner instance) pair registered
+	// here for another file's template. See siblingtemplateimpl.go.
+	siblingInstDone map[siblingInstKey]bool
 	importWhy       string
 	typesBusy       bool
 	typesDone       bool

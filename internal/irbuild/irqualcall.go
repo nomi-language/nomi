@@ -1055,9 +1055,9 @@ func (bl *irScalarBuilder) qualSiblingIfaceImplPlan(t *ast.Call, args irQualArgs
 	if d == nil || !d.lowerable || d.decl == nil {
 		return nil
 	}
-	if d.instOrigin != nil {
-		// Another file's generic instance: its impls are the owner's
-		// instance's, not the template's written sites.
+	if d.instOrigin != nil || d.genericOf != nil {
+		// A generic instance, another file's or this one's: its impls are
+		// registered per instance, not at the template's written sites.
 		return bl.siblingInstanceImplPlan(t, args, d, method, iface)
 	}
 	if site := g.siblingImplSite(d, method, iface); site != nil && site.withheld != nil {

@@ -215,6 +215,9 @@ func (m *ifaceMethod) hasTable() bool { return m.table }
 
 // implDef is one `impl Iface for Type` or inherent `impl Type` block.
 type implDef struct {
+	// siblingTemplate is the other file's template a block over it is
+	// registered per instance for; the block itself lowers nothing.
+	siblingTemplate *genericTemplate
 	// ifaceName is the interface as written, "" for an inherent block. It is
 	// recorded even when the interface is NOT declared in this module — an
 	// `impl Debug for Member` still lowers its function, and
@@ -708,6 +711,12 @@ func (g *gen) registerImpl(ib *ast.ImplBlock) {
 	if g.registerOwnerImpl(d, ib) {
 		// An inherent block on a generic type or an interface: d holds its
 		// owner functions. See ownerimpl.go.
+		return
+	}
+	if tpl, ok := g.siblingImplTemplate(ib); ok {
+		// An impl over another file's generic type, registered per instance.
+		// See siblingtemplateimpl.go.
+		g.registerSiblingTemplateImpl(d, ib, tpl)
 		return
 	}
 	if len(ib.Generics) > 0 || len(ib.WhereClauses) > 0 {
@@ -1320,7 +1329,7 @@ func (g *gen) implDecl(ib *ast.ImplBlock) {
 		g.rejectWithheldItems(d, ib)
 		return
 	}
-	if g.isGenericImplTemplate(ib) {
+	if g.isGenericImplTemplate(ib) || d.siblingTemplate != nil {
 		// A TEMPLATE, not an impl. Lowers nothing and REFUSES nothing, which is
 		// funcDecl's rule for a monomorphized generic `fn` verbatim: a template
 		// is not a function, it is a rule for making them. Every instance is

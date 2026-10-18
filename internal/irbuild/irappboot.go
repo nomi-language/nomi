@@ -137,6 +137,12 @@ func (g *gen) irErases(want, have kind) bool {
 			g.erasedInstances = map[kind]bool{}
 		}
 		g.erasedInstances[have] = true
+		if g.reg != nil {
+			if g.reg.erasedInsts == nil {
+				g.reg.erasedInsts = map[*typeDef]bool{}
+			}
+			g.reg.erasedInsts[instIdentity(have.def)] = true
+		}
 	}
 	return erases
 }
@@ -397,7 +403,12 @@ func (g *gen) irInstanceImpls() []*implDef {
 	var entries []entry
 	for iface, byRecv := range g.implsByIface {
 		for recv, d := range byRecv {
-			if d == nil || !g.erasedInstances[recv] || recv.def.preludeOf != nil {
+			if d == nil || recv.def == nil || recv.def.preludeOf != nil {
+				continue
+			}
+			if !g.erasedInstances[recv] && (g.reg == nil || !g.reg.erasedInsts[instIdentity(recv.def)]) {
+				// Held erased nowhere. Another file may hold erased the
+				// instance an impl written here is for.
 				continue
 			}
 			v := g.irValType(recv)
