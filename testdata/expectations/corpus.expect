@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 368
-declared-cases 1128
+records 369
+declared-cases 1139
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -760,6 +760,23 @@ T ok <root>/tests/05-calendar-and-time/times_test.nomi :: time equality uses tim
 T ok <root>/tests/05-calendar-and-time/times_test.nomi :: times sort chronologically
 T ok <root>/tests/05-calendar-and-time/times_test.nomi :: time construction rejects invalid components
 T test result: ok. 6 passed, 0 failed
+T
+C 06-collections/contains_test.nomi
+E 0
+N 11
+H 06d34474b7e3759890402465b6f9a9b91ae1cf086026a9272929cc480f1655c2
+T ok <root>/tests/06-collections/contains_test.nomi :: a set holds its members
+T ok <root>/tests/06-collections/contains_test.nomi :: a map holds its keys and not its values
+T ok <root>/tests/06-collections/contains_test.nomi :: a range holds what lies between its ends
+T ok <root>/tests/06-collections/contains_test.nomi :: a list and a vector hold elements equal to the value
+T ok <root>/tests/06-collections/contains_test.nomi :: a list compares a struct by its own equal?
+T ok <root>/tests/06-collections/contains_test.nomi :: Float membership is reflexive for NaN and joins the zeros
+T ok <root>/tests/06-collections/contains_test.nomi :: bytes hold their octets
+T ok <root>/tests/06-collections/contains_test.nomi :: a string holds substrings, regex matches and codepoints
+T ok <root>/tests/06-collections/contains_test.nomi :: Iter.contains? scans any iterable and stops at the first match
+T ok <root>/tests/06-collections/contains_test.nomi :: Contains is the one interface the collections share
+T ok <root>/tests/06-collections/contains_test.nomi :: a bound takes any collection that implements Contains
+T test result: ok. 11 passed, 0 failed
 T
 C 06-collections/index_traps_test.nomi
 E 0

@@ -9891,7 +9891,7 @@ T [INFO] hello, Ada
 T [WARN] config checked
 T console ready
 T
-C tests/16-concurrency/supervisors/supervisors_test.nomi@46348cdf135c12c1
+C tests/16-concurrency/supervisors/supervisors_test.nomi@cc8c14cd0b980828
 E 0
 N 0
 H d2caeccdfc0a9c5e2d9a1ecff6e49c162eb0c8e7eaa586b4fe9f2ddebefe06fe
