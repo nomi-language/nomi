@@ -23,12 +23,13 @@ import (
 // the same contract and nominal identity as the editor.
 //
 // nodes are the file's syntax trees the analysis was built from, which the
-// hover on a literal's or pattern's punctuation reads (ShapeAt).
+// hover on a literal's or pattern's punctuation and on a pipe's `|>`
+// reads (SyntaxAt).
 func At(fa *analysis.FileAnalysis, nodes []ast.Node, pos analysis.Pos) string {
 	if fa == nil {
 		return ""
 	}
-	if content, _, _, ok := ShapeAt(fa, nodes, pos); ok {
+	if content, _, _, ok := SyntaxAt(fa, nodes, pos); ok {
 		return content
 	}
 	sym := fa.SymbolAt(pos)

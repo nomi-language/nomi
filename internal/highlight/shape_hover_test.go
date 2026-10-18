@@ -51,7 +51,7 @@ fn main() {
 			if got := hoverdoc.At(fa, nodes, c.pos); got != c.want {
 				t.Errorf("tour hover = %q, want %q", got, c.want)
 			}
-			if got, _, _, _ := hoverdoc.ShapeAt(editor, editorNodes, c.pos); got != c.want {
+			if got, _, _, _ := hoverdoc.SyntaxAt(editor, editorNodes, c.pos); got != c.want {
 				t.Errorf("editor hover = %q, want %q", got, c.want)
 			}
 		})

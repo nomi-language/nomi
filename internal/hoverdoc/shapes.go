@@ -8,21 +8,23 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// Hover on the punctuation of a shape-symbol literal or pattern, and on a
-// variant's leading `.` and opening `(`.
+// Hover on syntax no symbol covers: the punctuation of a shape-symbol
+// literal or pattern, a variant's leading `.` and opening `(`, and a pipe's
+// `|>` (pipes.go).
 //
 // An editor asks for the hover of the character under the cursor, which on
 // `#Point{`, `%[`, `#.Circle{` or the `]` that ends a long literal is
-// punctuation no symbol covers. ShapeAt answers there: every position of a
+// punctuation no symbol covers. SyntaxAt answers there: every position of a
 // literal's head (the symbol, the name and the opening bracket) and its
 // closing bracket, the `..` of a pattern's `..rest`, and the `.` and `(` of
-// a variant. An element, key, field or value inside answers as it always
-// did, since none of those positions is one ShapeAt claims.
+// a variant, and both characters of a pipe's `|>`. An element, key, field
+// or value inside answers as it always did, since none of those positions
+// is one SyntaxAt claims.
 
-// ShapeAt is the hover at pos when pos is one of the positions above: the
+// SyntaxAt is the hover at pos when pos is one of the positions above: the
 // markdown, and the start and length of the source text it describes. ok is
 // false anywhere else.
-func ShapeAt(fa *analysis.FileAnalysis, nodes []ast.Node, pos analysis.Pos) (content string, start analysis.Pos, length int, ok bool) {
+func SyntaxAt(fa *analysis.FileAnalysis, nodes []ast.Node, pos analysis.Pos) (content string, start analysis.Pos, length int, ok bool) {
 	if fa == nil {
 		return "", analysis.Pos{}, 0, false
 	}
@@ -57,6 +59,9 @@ type shapeSearch struct {
 	fa   *analysis.FileAnalysis
 	pos  analysis.Pos
 	best *shapeHit
+	// pipeOuter maps a pipe to the pipe the parser built around it for a
+	// prefixed stage (pipes.go).
+	pipeOuter map[*ast.Binary]*ast.Binary
 }
 
 // claim offers the text at (line, col) of length n for the node n of extent
@@ -158,6 +163,10 @@ func (s *shapeSearch) visit(n ast.Node) {
 		}
 	case *ast.Call:
 		s.variantOpen(n, n.Func)
+	case *ast.Binary:
+		if n.Op == "|>" {
+			s.pipe(n)
+		}
 	}
 }
 
