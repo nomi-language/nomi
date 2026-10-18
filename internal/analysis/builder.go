@@ -4417,6 +4417,9 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 	case *ast.GroupedExpr:
 		b.walkNode(n.Expr, scope)
 
+	case *ast.PlaceholderFunc:
+		b.walkNode(n.Expr, scope)
+
 	case *ast.ConcurrentBlock:
 		// `concurrent { body }` is the structured-concurrency scope —
 		// for the symbol/reference walk it's a child scope wrapping
@@ -4843,7 +4846,7 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 	// Nodes that need no traversal: literals, patterns (handled via definePattern),
 	// Placeholder, WildcardPattern. (StructDef/EnumDef/TypeDef/ExternType/
 	// TypeAlias/InterfaceDef/ImportStmt are handled above for nested-decl support.)
-	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.CodepointLit, *ast.StringLit, *ast.Placeholder,
+	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.CodepointLit, *ast.StringLit, *ast.Placeholder, *ast.PlaceholderParam,
 		*ast.WildcardPattern,
 		*ast.IdentPattern, *ast.AsPattern, *ast.OrPattern, *ast.EnumPattern, *ast.StructPattern,
 		*ast.TuplePattern, *ast.ListPattern, *ast.MapPattern, *ast.VectorPattern, *ast.SetPattern,

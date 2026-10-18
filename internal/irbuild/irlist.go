@@ -588,6 +588,7 @@ func (bl *irScalarBuilder) lowerWant(at ast.Node, want kind) (ir.Temp, kind, boo
 // lowerTypedOperand supplies branch storage's type without moving coercion
 // ahead of the caller's effect-ordering and operand-forcing decisions.
 func (bl *irScalarBuilder) lowerTypedOperand(at ast.Node, want kind) (ir.Temp, kind, bool, bool) {
+	at = bl.g.holeRead(at)
 	if x, witness := typeWitnessArg(want); witness {
 		// A type name where a `Type<T>` is expected is the witness, not the
 		// value a marker's name would otherwise be (ircontextvalue.go).

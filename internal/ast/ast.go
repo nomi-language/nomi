@@ -1,6 +1,7 @@
 package ast
 
 import (
+	"sort"
 	"strings"
 	"unicode"
 )
@@ -2354,16 +2355,126 @@ func UpdateHole(n Node) *CurrentValue {
 	return cv
 }
 
-// Placeholder represents _ in expressions (partial application).
+// Placeholder is a placeholder `&N` that leaves an argument of a call open:
+// a partial application's own argument (`add(1, &1)`), or the argument of
+// a pipe stage the piped value fills (`x |> divide(100, &1)`). The parser
+// reads every `&N` as a PlaceholderParam, and its slot rule
+// (parser/placeholders.go) writes one of these in its place when the call
+// is one of those two.
 type Placeholder struct {
 	TriviaCarrier
 	SpanCarrier
+	// N is the placeholder's number: the partial's parameter it is, or 1
+	// for the piped value.
+	N    int
 	Line int
 	Col  int
 }
 
 func (*Placeholder) NodeType() string { return "Placeholder" }
 func (n *Placeholder) LineNum() int   { return n.Line }
+
+// PlaceholderFunc is an expression that a placeholder `&N` inside it makes
+// a function (spec §5, *Partial Application*): the whole expression in the
+// innermost slot that properly contains a placeholder, as the parser's slot
+// rule (parser/placeholders.go) finds it. `&1 > 2`, `&1 * 2 + 1`,
+// `#Point{x: &1, y: 0}` and `Int.max(&1, 0) + 1` are each one. A call whose
+// placeholders are its own arguments, numbered `&1`, `&2`, ... in the order
+// they are written (`add(1, &1)`), is a partial application and is not
+// wrapped; its placeholders are Placeholders, open arguments.
+//
+// Expr is the expression, whose placeholders are PlaceholderParams: `&N` is
+// the function's parameter N (Holes). A call of the function evaluates Expr
+// with them filled. The wrapper has no syntax of its own, so it holds no
+// trivia and no span: those it is asked for or given are Expr's.
+type PlaceholderFunc struct {
+	Expr Node
+	Line int
+	Col  int
+}
+
+func (*PlaceholderFunc) NodeType() string { return "PlaceholderFunc" }
+func (n *PlaceholderFunc) LineNum() int   { return n.Line }
+
+func (n *PlaceholderFunc) GetSpan() Span {
+	if s, ok := n.Expr.(HasSpan); ok {
+		return s.GetSpan()
+	}
+	return Span{}
+}
+
+func (n *PlaceholderFunc) SetSpan(sp Span) {
+	if s, ok := n.Expr.(HasSpan); ok {
+		s.SetSpan(sp)
+	}
+}
+
+func (n *PlaceholderFunc) GetLeading() []Trivia  { return n.carrier().GetLeading() }
+func (n *PlaceholderFunc) GetTrailing() []Trivia { return n.carrier().GetTrailing() }
+func (n *PlaceholderFunc) AddLeading(x Trivia)   { n.carrier().AddLeading(x) }
+func (n *PlaceholderFunc) AddTrailing(x Trivia)  { n.carrier().AddTrailing(x) }
+func (n *PlaceholderFunc) SetLeading(x []Trivia) { n.carrier().SetLeading(x) }
+func (n *PlaceholderFunc) GetDanglingBefore() []Trivia {
+	return n.carrier().GetDanglingBefore()
+}
+func (n *PlaceholderFunc) GetDanglingAfter() []Trivia      { return n.carrier().GetDanglingAfter() }
+func (n *PlaceholderFunc) AddDanglingBefore(x Trivia)      { n.carrier().AddDanglingBefore(x) }
+func (n *PlaceholderFunc) AddDanglingAfter(x Trivia)       { n.carrier().AddDanglingAfter(x) }
+func (n *PlaceholderFunc) GetItemComments() *ItemComments  { return n.carrier().GetItemComments() }
+func (n *PlaceholderFunc) SetItemComments(c *ItemComments) { n.carrier().SetItemComments(c) }
+
+// triviaHolder is a node that embeds TriviaCarrier: every expression.
+type triviaHolder interface {
+	HasTrivia
+	HasDangling
+	HasItemComments
+	SetLeading([]Trivia)
+}
+
+// carrier is Expr's trivia.
+func (n *PlaceholderFunc) carrier() triviaHolder {
+	if t, ok := n.Expr.(triviaHolder); ok {
+		return t
+	}
+	return &TriviaCarrier{}
+}
+
+// Holes is the placeholders of the function's expression, in the order
+// they are written; `&N` stands for parameter N, and one may stand several
+// times. A placeholder of a placeholder function or a lambda inside the
+// expression is that one's.
+func (n *PlaceholderFunc) Holes() []*PlaceholderParam {
+	var holes []*PlaceholderParam
+	Inspect(n.Expr, func(m Node) bool {
+		switch v := m.(type) {
+		case *PlaceholderParam:
+			holes = append(holes, v)
+		case *PlaceholderFunc, *Lambda:
+			return false
+		}
+		return true
+	})
+	sort.SliceStable(holes, func(i, j int) bool {
+		a, b := holes[i], holes[j]
+		return a.Line < b.Line || a.Line == b.Line && a.Col < b.Col
+	})
+	return holes
+}
+
+// PlaceholderParam is a placeholder, `&N`: parameter N of the function the
+// slot around it forms (parser/placeholders.go).
+type PlaceholderParam struct {
+	TriviaCarrier
+	SpanCarrier
+	// N is the parameter's number, from 1: `&2` is the function's second
+	// parameter.
+	N    int
+	Line int
+	Col  int
+}
+
+func (*PlaceholderParam) NodeType() string { return "PlaceholderParam" }
+func (n *PlaceholderParam) LineNum() int   { return n.Line }
 
 // NamedArg represents a named argument at a call site: name: expr
 type NamedArg struct {

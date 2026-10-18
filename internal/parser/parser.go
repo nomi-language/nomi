@@ -133,7 +133,7 @@ func (p *Parser) parse() ([]ast.Node, error) {
 			return nil, err
 		}
 	}
-
+	bindPlaceholders(stmts)
 	return stmts, nil
 }
 
@@ -229,6 +229,7 @@ func (p *Parser) parseWithRecovery() ([]ast.Node, []ParseError) {
 			return a.Line < b.Line || a.Line == b.Line && a.Col < b.Col
 		})
 	}
+	bindPlaceholders(stmts)
 	return stmts, withStrayPrompts(p.tokens, p.errors)
 }
 
@@ -960,6 +961,8 @@ func firstNestedAssertion(n ast.Node) (line, col int, ok bool) {
 	case *ast.Unary:
 		return firstNestedAssertion(v.Right)
 	case *ast.GroupedExpr:
+		return firstNestedAssertion(v.Expr)
+	case *ast.PlaceholderFunc:
 		return firstNestedAssertion(v.Expr)
 	case *ast.Call:
 		if line, col, ok := firstNestedAssertion(v.Func); ok {
@@ -2544,8 +2547,15 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		return &ast.Unary{Op: "-", Right: right, Line: tok.Line, Col: tok.Col}, nil
 
 	case token.UNDERSCORE:
+		// `_` is a discard name; read as a value it is the checker's
+		// error, which says a placeholder is written `&1`.
 		p.advance()
-		return &ast.Placeholder{Line: tok.Line, Col: tok.Col}, nil
+		return &ast.Ident{Name: "_", Line: tok.Line, Col: tok.Col}, nil
+
+	case token.PLACEHOLDER:
+		p.advance()
+		n, _ := strconv.Atoi(tok.Lexeme[1:])
+		return &ast.PlaceholderParam{N: n, Line: tok.Line, Col: tok.Col}, nil
 
 	case token.DOT:
 		// Dot-leading variant shorthand: `.X`, `.X(args)`, `.X[...]`. Must
@@ -4174,7 +4184,7 @@ func (p *Parser) statementEnds() error {
 	next := p.peek()
 	switch next.Type {
 	case token.LBRACE, token.LBRACKET, token.LPAREN, token.HASH, token.PERCENT,
-		token.IDENT, token.TYPE_IDENT, token.SELF, token.DOT, token.UNDERSCORE,
+		token.IDENT, token.TYPE_IDENT, token.SELF, token.DOT, token.UNDERSCORE, token.PLACEHOLDER,
 		token.INT, token.FLOAT, token.DECIMAL, token.CODEPOINT_LITERAL,
 		token.STRING_LITERAL, token.TRIPLE_STRING_LITERAL, token.RAW_STRING_LITERAL,
 		token.RAW_TRIPLE_STRING_LITERAL, token.STRING_START, token.TRIPLE_STRING_START:

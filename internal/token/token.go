@@ -66,6 +66,7 @@ const (
 	CONTINUE
 	IT
 	UNDERSCORE
+	PLACEHOLDER // &1, &2, ...: a parameter of the function a slot forms
 	INTERFACE   // Interface
 	IMPL        // impl
 	AS          // as
@@ -213,6 +214,7 @@ var tokenNames = [...]string{
 	CONTINUE:                         "CONTINUE",
 	IT:                               "IT",
 	UNDERSCORE:                       "UNDERSCORE",
+	PLACEHOLDER:                      "PLACEHOLDER",
 	INTERFACE:                        "INTERFACE",
 	IMPL:                             "IMPL",
 	AS:                               "AS",

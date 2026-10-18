@@ -4,7 +4,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// The `_` placeholder, which is TWO operations under one spelling — and one
+// The `&1` placeholder, which is TWO operations under one spelling — and one
 // shared primitive that lets both be desugarings rather than second lowerings.
 //
 // # The two operations
@@ -54,7 +54,7 @@ import (
 // testdata/placeholder.nomi pins both, and pins them as ORDER and COUNT rather
 // than as values for exactly that reason.
 
-// placeholderSlots is the written positions holding a bare `_`.
+// placeholderSlots is the written positions holding a bare `&1`.
 func placeholderSlots(args []ast.Node) []int {
 	var out []int
 	for i, a := range args {

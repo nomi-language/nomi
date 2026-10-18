@@ -2,7 +2,7 @@ package analysis_test
 
 import "testing"
 
-const placeholderValueMsg = "`_` has no value here\nhelp: `_` stands for a missing argument only in a call, as in add(1, _)"
+const discardValueMsg = "`_` is a discard name, not a value\nhelp: a placeholder is written `&1`, as in `Iter.map(xs, &1 * 2)`"
 
 const placeholderDecls = `struct Point {
     x: Int
@@ -16,58 +16,106 @@ enum E {
 
 fn add(a: Int, b: Int) -> Int { a + b }
 
+fn connect(host: String, port: Int = 80) -> String { "${host}:${port}" }
+
 `
 
-// `_` read as a value anywhere but a call's argument list has no value.
-func TestPlaceholder_OutsideACallIsRejected(t *testing.T) {
+// `_` is a discard name: read as a value anywhere it is the error that says
+// a placeholder is written `&1`.
+func TestDiscard_ReadAsAValueIsRejected(t *testing.T) {
 	for name, body := range map[string]string{
-		"struct field value":                  "fn f() -> Point { #Point{x: _, y: 1} }\n",
-		"case arm body":                       "fn f(e: E) -> Int {\n    case e {\n        .A -> _\n        .B -> 1\n    }\n}\n",
-		"function body":                       "fn f() -> Int { _ }\n",
-		"binding value":                       "fn f() -> Int {\n    x = _\n    x\n}\n",
-		"list element":                        "fn f() -> List<Int> { [1, _] }\n",
-		"tuple element":                       "fn f() -> #(Int, Int) { #(1, _) }\n",
-		"operator operand":                    "fn f() -> Int { 1 + _ }\n",
-		"lambda body":                         "fn f() -> (Int) -> Int { fn _n: Int -> _ }\n",
-		"if branch":                           "fn f(b: Bool) -> Int { if b { _ } else { 2 } }\n",
-		"inside a call's argument expression": "fn f() -> Int { add(1 + _, 2) }\n",
+		"case arm body":         "fn f(e: E) -> Int {\n    case e {\n        .A -> _\n        .B -> 1\n    }\n}\n",
+		"function body":         "fn f() -> Int { _ }\n",
+		"binding value":         "fn f() -> Int {\n    x = _\n    x\n}\n",
+		"list element":          "fn f() -> List<Int> { [1, _] }\n",
+		"lambda body":           "fn f() -> (Int) -> Int { fn _n: Int -> _ }\n",
+		"if branch":             "fn f(b: Bool) -> Int { if b { _ } else { 2 } }\n",
+		"parenthesized operand": "fn f() -> (Int) -> Int { (_) + 1 }\n",
+		"string interpolation":  "fn f() -> (Int) -> String { \"${_}\" }\n",
+		"set element":           "fn f() -> (Int) -> Set<Int> { %[_] }\n",
+		"vector element":        "fn f() -> (Int) -> Vector<Int> { #[_] }\n",
+		"map value":             "fn f() -> (Int) -> Map<String, Int> { %{\"k\" => _} }\n",
+		"struct spread":         "fn f(p: Point) -> Point { #{.._, x: 1} }\n",
+		"pipe operand":          "fn f() -> (Int) -> Int { _ |> add(1) }\n",
+		"operator operand":      "fn f() -> (Int) -> Bool { _ > 2 }\n",
+		"struct field":          "fn f() -> (Int) -> Point { #Point{x: _, y: 0} }\n",
 	} {
-		_, errs := checkSourceWithStdlib(placeholderDecls + body)
-		var msgs []string
-		hits := 0
-		for _, e := range errs {
-			msgs = append(msgs, diagText(e))
-			if diagText(e) == placeholderValueMsg {
-				hits++
+		t.Run(name, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(placeholderDecls + body)
+			var msgs []string
+			for _, e := range errs {
+				msgs = append(msgs, diagText(e))
+				if diagText(e) == discardValueMsg {
+					return
+				}
 			}
-		}
-		if hits == 0 {
-			t.Errorf("%s: got %d %q errors, want at least 1; all errors: %q", name, hits, placeholderValueMsg, msgs)
-		}
+			t.Fatalf("errors = %q, want one to be %q", msgs, discardValueMsg)
+		})
 	}
 }
 
-// Every legal `_`: partial application (positional, named, of a variant
-// constructor), the slot a pipe fills, discard bindings and parameters,
-// patterns, and the subject-less case's catch-all arm.
+// Each spelling of the `_` placeholder a call used to write is the error,
+// once per call, and its help writes the call with the placeholders
+// numbered; a pipe stage's are each `&1`, the piped value.
+func TestDiscard_TheOldPlaceholderSpellingsSayToNumber(t *testing.T) {
+	for _, tc := range []struct{ name, body, want string }{
+		{"a partial application", "fn f() -> (Int) -> Int { add(1, _) }\n",
+			"`_` is a discard name, not a value\nhelp: a placeholder is written `&1`: `add(1, &1)`"},
+		{"two placeholders", "fn f() -> (String, Int) -> String { connect(_, port: _) }\n",
+			"`_` is a discard name, not a value\nhelp: number the placeholders `&1`, `&2`, ... in the order they are written: `connect(&1, port: &2)`"},
+		{"a variant constructor", "fn f() -> (Int) -> Maybe<Int> { Some(_) }\n",
+			"`_` is a discard name, not a value\nhelp: a placeholder is written `&1`: `Some(&1)`"},
+		{"a pipe stage", "fn f() -> Int { 10 |> add(100, _) }\n",
+			"`_` is a discard name, not a value\nhelp: a placeholder is written `&1`: `add(100, &1)`"},
+		{"a pipe stage with two", "fn f() -> Int { 10 |> add(_, _) }\n",
+			"`_` is a discard name, not a value\nhelp: the piped value fills each `&1`: `add(&1, &1)`"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(placeholderDecls + tc.body)
+			var msgs []string
+			hits := 0
+			for _, e := range errs {
+				msgs = append(msgs, diagText(e))
+				if diagText(e) == tc.want {
+					hits++
+				}
+			}
+			if hits != 1 {
+				t.Fatalf("errors = %q, want exactly one %q", msgs, tc.want)
+			}
+		})
+	}
+}
+
+// Every legal `_` and `&N`: partial application (positional, named, of a
+// variant constructor), the slot a pipe fills, and `_` as a discard in each
+// pattern and parameter position.
 func TestPlaceholder_LegalPositionsAreAccepted(t *testing.T) {
 	for name, body := range map[string]string{
-		"partial application":    "fn f() -> Int {\n    inc = add(1, _)\n    inc(2)\n}\n",
-		"named partial":          "fn f() -> Int {\n    inc = add(a: 1, b: _)\n    inc(2)\n}\n",
-		"variant ctor partial":   "fn f() -> Maybe<Int> {\n    wrap: (Int) -> Maybe<Int> = Some(_)\n    wrap(1)\n}\n",
-		"pipe slot":              "fn f() -> Int { 10 |> add(100, _) }\n",
-		"discard binding":        "fn f() -> Int {\n    _ = add(1, 2)\n    3\n}\n",
-		"discard parameter":      "fn f(_: Int) -> Int { 1 }\n",
-		"lambda discard param":   "fn f() -> Int {\n    g = fn _: Int -> 3\n    g(0)\n}\n",
-		"tuple pattern":          "fn f() -> Int {\n    #(a, _) = #(1, 2)\n    a\n}\n",
-		"case wildcard":          "fn f(e: E) -> Int {\n    case e {\n        .A -> 1\n        _ -> 2\n    }\n}\n",
-		"variant pattern":        "fn f(m: Maybe<Int>) -> Int {\n    case m {\n        Some(_) -> 1\n        None -> 0\n    }\n}\n",
-		"subject-less catch-all": "fn f(n: Int) -> Int {\n    case {\n        n > 3 -> 1\n        _ -> 2\n    }\n}\n",
-		"numeric separator":      "fn f() -> Int { 1_000 }\n",
+		"partial application":     "fn f() -> Int {\n    inc = add(1, &1)\n    inc(2)\n}\n",
+		"named partial":           "fn f() -> Int {\n    inc = add(a: 1, b: &1)\n    inc(2)\n}\n",
+		"variant ctor partial":    "fn f() -> Maybe<Int> {\n    wrap: (Int) -> Maybe<Int> = Some(&1)\n    wrap(1)\n}\n",
+		"pipe slot":               "fn f() -> Int { 10 |> add(100, &1) }\n",
+		"pipe slot twice":         "fn f() -> Int { 10 |> add(&1, &1) }\n",
+		"discard binding":         "fn f() -> Int {\n    _ = add(1, 2)\n    3\n}\n",
+		"discard parameter":       "fn f(_: Int) -> Int { 1 }\n",
+		"named discard parameter": "fn f(_n: Int) -> Int { 1 }\n",
+		"lambda discard param":    "fn f() -> Int {\n    g = fn _: Int -> 3\n    g(0)\n}\n",
+		"lambda tuple param":      "fn f() -> List<Int> { [#(1, 2)] |> Iter.map(fn #(_, v) -> v) |> Iter.to_list() }\n",
+		"tuple pattern":           "fn f() -> Int {\n    #(a, _) = #(1, 2)\n    a\n}\n",
+		"struct pattern":          "fn f(p: Point) -> Int {\n    #Point{x, y: _} = p\n    x\n}\n",
+		"list pattern":            "fn f(xs: List<Int>) -> Int {\n    case xs {\n        [_, b, .._] -> b\n        _ -> 0\n    }\n}\n",
+		"case wildcard":           "fn f(e: E) -> Int {\n    case e {\n        .A -> 1\n        _ -> 2\n    }\n}\n",
+		"variant pattern":         "fn f(m: Maybe<Int>) -> Int {\n    case m {\n        Some(_) -> 1\n        None -> 0\n    }\n}\n",
+		"binding else":            "fn f(m: Maybe<Int>) -> Int {\n    Some(_) = m else { return 0 }\n    1\n}\n",
+		"subject-less catch-all":  "fn f(n: Int) -> Int {\n    case {\n        n > 3 -> 1\n        _ -> 2\n    }\n}\n",
+		"numeric separator":       "fn f() -> Int { 1_000 }\n",
 	} {
-		_, errs := checkSourceWithStdlib(placeholderDecls + body)
-		for _, e := range errs {
-			t.Errorf("%s: unexpected error %q", name, e.Message)
-		}
+		t.Run(name, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(placeholderDecls + body)
+			for _, e := range errs {
+				t.Errorf("unexpected error %q", diagText(e))
+			}
+		})
 	}
 }

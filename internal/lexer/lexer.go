@@ -3,6 +3,7 @@ package lexer
 import (
 	"github.com/nomi-language/nomi/internal/strlit"
 	"github.com/nomi-language/nomi/internal/token"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -1093,9 +1094,25 @@ func (l *lexer) scanOperatorOrDelimiter() {
 		l.advance()
 		l.tokens = append(l.tokens, token.Token{Type: token.PERCENT, Lexeme: "%", Line: startLine, Col: startCol})
 	case '&':
-		// Nomi has no `&` operator. `&&` is the C-family spelling of `and`,
-		// so it is one ILLEGAL token that says so.
-		if l.peekAt(1) == '&' {
+		// `&1`, `&2`, ...: a placeholder, the parameter of that number of
+		// the function the slot around it forms (spec §5, *Partial
+		// Application*). Nomi has no `&` operator otherwise. `&&` is the
+		// C-family spelling of `and`, so it is one ILLEGAL token that says
+		// so.
+		if isDigit(l.peekAt(1)) {
+			l.advance()
+			digits := ""
+			for !l.atEnd() && isDigit(l.peek()) {
+				digits += string(l.peek())
+				l.advance()
+			}
+			tok := token.Token{Type: token.PLACEHOLDER, Lexeme: "&" + digits, Line: startLine, Col: startCol}
+			if n, err := strconv.Atoi(digits); err != nil || n < 1 || digits[0] == '0' {
+				tok.Type = token.ILLEGAL
+				tok.Problem = "a placeholder is numbered from 1, with no leading zero: write `&1` for the first parameter, `&2` for the second"
+			}
+			l.tokens = append(l.tokens, tok)
+		} else if l.peekAt(1) == '&' {
 			l.advance()
 			l.advance()
 			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "&&",
@@ -1278,7 +1295,7 @@ func canEndStatement(tt token.TokenType) bool {
 		token.RPAREN, token.RBRACKET, token.RBRACE, token.GT,
 		token.RETURN, token.BREAK, token.CONTINUE,
 		token.ASSERT, token.REFUTE, token.TRY, token.DBG, token.TODO,
-		token.UNDERSCORE:
+		token.UNDERSCORE, token.PLACEHOLDER:
 		return true
 	default:
 		return false

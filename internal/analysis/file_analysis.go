@@ -199,6 +199,11 @@ type FileBodies struct {
 	// accessor as a one-parameter closure over that type. Nil until the
 	// first record.
 	FieldAccessors map[*ast.FieldAccessor]Type
+	// Placeholders holds each placeholder `&N` the checker met, a partial
+	// application's or a pipe stage's open argument or a placeholder
+	// function's parameter, by position, with its length in bytes: the
+	// semantic tokens color it as a parameter. Nil until the first record.
+	Placeholders map[Pos]int
 	// ImplManifest records (interfaceName, typeName) pairs the file's
 	// call sites statically demand impls for, along with the list of
 	// Recording entries that each demanded the pair. Populated by the

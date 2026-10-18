@@ -852,6 +852,10 @@ type gen struct {
 	// the binding lowers its own lambda before anything else can ask.
 	lambdaWantFor *ast.Lambda
 	lambdaWant    kind
+	// holeSubst names, while a placeholder function's body lowers, the
+	// binding each of its `_`s and written operands is read from
+	// (placeholderfunc.go).
+	holeSubst map[ast.Node]string
 	// unitFnLambda is the lambda a nested Unit `fn` is lowering as: its
 	// body may end in a `dbg` observation, whose value is discarded.
 	unitFnLambda *ast.Lambda

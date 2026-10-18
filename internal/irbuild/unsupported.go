@@ -402,6 +402,7 @@ var constructNames = map[string]string{
 	"BindingElse":        "binding else",
 	"PatternDestructure": "pattern destructuring",
 	"Placeholder":        "placeholder",
+	"PlaceholderFunc":    "placeholder function",
 	"RangeLit":           "range literal",
 	"SetLit":             "set literal",
 	"StructDef":          "struct declaration",

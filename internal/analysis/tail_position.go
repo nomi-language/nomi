@@ -81,6 +81,9 @@ func mark(n ast.Node, tail bool) {
 		mark(x.Expr, tail)
 	case *ast.GroupedExpr:
 		mark(x.Expr, tail)
+	case *ast.PlaceholderFunc:
+		// The value is the function, not its expression's.
+		mark(x.Expr, false)
 	case *ast.Binding:
 		// Binding evaluates to Unit; its RHS is never tail.
 		mark(x.Value, false)

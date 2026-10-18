@@ -20,7 +20,7 @@ type pipeHead struct {
 	call *ast.Call
 	// slot is the parameter the value fills.
 	slot int
-	// hole is the `_` the value fills, nil when it fills the first argument.
+	// hole is the `&1` the value fills, nil when it fills the first argument.
 	hole ast.Node
 	// name is the parameter a named `_` names (`w` in `f(1, w: _)`), empty
 	// for a positional one.
@@ -28,7 +28,7 @@ type pipeHead struct {
 }
 
 // pipeFill is one slot a pipe's value fills in its stage call: parameter
-// slot, named by the `_` at call.Args[arg], or the prepended first argument
+// slot, named by the `&1` at call.Args[arg], or the prepended first argument
 // when arg is -1.
 type pipeFill struct {
 	slot int

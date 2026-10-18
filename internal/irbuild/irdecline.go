@@ -228,6 +228,7 @@ func (bl *irScalarBuilder) lower(n ast.Node) (ir.Temp, kind, bool, bool) {
 // lowerExact is lower without retyping a value of Infallible: the operand of
 // a construct that never runs because of it (irnever.go's neverOperand).
 func (bl *irScalarBuilder) lowerExact(n ast.Node) (ir.Temp, kind, bool, bool) {
+	n = bl.g.holeRead(n)
 	planted := plantedDeclineAt(n)
 	t, k := ir.NoTemp, kindInvalid
 	var m, ok, handled bool

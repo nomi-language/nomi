@@ -249,7 +249,7 @@ func call(n ast.Node) (callee ast.Node, args []ast.Node, ok bool) {
 						return nil, nil, false
 					}
 					filled = true
-					// A named `_` (`w: _`) passes the piped value by name.
+					// A named `&1` (`w: &1`) passes the piped value by name.
 					if na, named := a.(*ast.NamedArg); named {
 						out = append(out, &ast.NamedArg{Name: na.Name, Value: x.Left, Line: na.Line, Col: na.Col})
 						continue
@@ -544,6 +544,8 @@ func (r *selfRecursion) mustRecurse(n ast.Node, tail, clean bool) bool {
 		return r.mustRecurse(x.Expr, tail, clean)
 	case *ast.GroupedExpr:
 		return r.mustRecurse(x.Expr, tail, clean)
+	case *ast.PlaceholderFunc:
+		return r.mustRecurse(x.Expr, false, clean)
 	case *ast.Block:
 		if x == nil {
 			return false
@@ -702,11 +704,13 @@ func (r *selfRecursion) mayCallUncached(n ast.Node) bool {
 	case nil:
 		return false
 	case *ast.Ident, *ast.TypeIdent, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit,
-		*ast.CodepointLit, *ast.StringLit, *ast.Lambda, *ast.FuncDef, *ast.Placeholder:
+		*ast.CodepointLit, *ast.StringLit, *ast.Lambda, *ast.FuncDef, *ast.Placeholder, *ast.PlaceholderParam:
 		return false
 	case *ast.ExprStmt:
 		return r.mayCall(x.Expr)
 	case *ast.GroupedExpr:
+		return r.mayCall(x.Expr)
+	case *ast.PlaceholderFunc:
 		return r.mayCall(x.Expr)
 	case *ast.Binding:
 		return r.mayCall(x.Value)
@@ -792,13 +796,15 @@ func (r *selfRecursion) mayExitUncached(n ast.Node) bool {
 	case nil:
 		return false
 	case *ast.Ident, *ast.TypeIdent, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit,
-		*ast.CodepointLit, *ast.StringLit, *ast.Lambda, *ast.FuncDef, *ast.Placeholder:
+		*ast.CodepointLit, *ast.StringLit, *ast.Lambda, *ast.FuncDef, *ast.Placeholder, *ast.PlaceholderParam:
 		return false
 	case *ast.Return, *ast.TryOp, *ast.Break, *ast.Continue:
 		return true
 	case *ast.ExprStmt:
 		return r.mayExit(x.Expr)
 	case *ast.GroupedExpr:
+		return r.mayExit(x.Expr)
+	case *ast.PlaceholderFunc:
 		return r.mayExit(x.Expr)
 	case *ast.Binding:
 		return r.mayExit(x.Value)

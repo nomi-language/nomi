@@ -544,7 +544,7 @@ func irClosedLiteral(n ast.Node) bool {
 	return false
 }
 
-// hasPlaceholder reports a call with a `_` argument, positional or named
+// hasPlaceholder reports a call with a `&1` argument, positional or named
 // (`port: _`).
 func hasPlaceholder(args []ast.Node) bool {
 	for _, a := range args {

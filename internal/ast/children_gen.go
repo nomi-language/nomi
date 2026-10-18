@@ -205,6 +205,11 @@ func generatedChildren(n Node, fn func(Node)) bool {
 			childrenOfPatternDestructure(n, fn)
 		}
 	case *Placeholder:
+	case *PlaceholderFunc:
+		if n != nil {
+			childrenOfPlaceholderFunc(n, fn)
+		}
+	case *PlaceholderParam:
 	case *QualifiedType:
 		if n != nil {
 			childrenOfQualifiedType(n, fn)
@@ -442,6 +447,10 @@ func absent(n Node) bool {
 	case *PatternDestructure:
 		return n == nil
 	case *Placeholder:
+		return n == nil
+	case *PlaceholderFunc:
+		return n == nil
+	case *PlaceholderParam:
 		return n == nil
 	case *QualifiedType:
 		return n == nil
@@ -1241,6 +1250,12 @@ func childrenOfPatternDestructure(x *PatternDestructure, fn func(Node)) {
 	}
 }
 
+func childrenOfPlaceholderFunc(x *PlaceholderFunc, fn func(Node)) {
+	if !absent(x.Expr) {
+		fn(x.Expr)
+	}
+}
+
 func childrenOfQualifiedType(x *QualifiedType, fn func(Node)) {
 	if !absent(x.Member) {
 		fn(x.Member)
@@ -1672,6 +1687,8 @@ var generatedTypes = []any{
 	(*PatternBinding)(nil),
 	(*PatternDestructure)(nil),
 	(*Placeholder)(nil),
+	(*PlaceholderFunc)(nil),
+	(*PlaceholderParam)(nil),
 	(*QualifiedType)(nil),
 	(*RangeLit)(nil),
 	(*Return)(nil),
