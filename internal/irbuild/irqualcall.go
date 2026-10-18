@@ -1013,10 +1013,22 @@ func (bl *irScalarBuilder) operQualPlan(args irQualArgs, owner, method string) *
 		return nil
 	}
 	it, _, rival := bl.g.operImplFor(spec.nomi, lk, spec.method, []kind{lk, rk})
-	if rival || it == nil || !it.lowerable || len(it.params) != 2 || len(it.params0) != 2 || it.params[0] != lk || it.params[1] != rk || !irCallableValueKind(it.result) {
+	var og *gen
+	params, result := []kind{lk, rk}, kindInvalid
+	if it != nil {
+		params, result = it.params, it.result
+	} else if !rival && bl.g.stdModule == "" {
+		// An impl another file writes.
+		og, it, params, result, rival = bl.g.siblingOperImpl(spec, lk, rk)
+	}
+	if rival || it == nil || !it.lowerable || len(params) != 2 || len(it.params0) != 2 || params[0] != lk || params[1] != rk || !irCallableValueKind(result) {
 		return nil
 	}
-	return &irQualPlan{token: it, name: spec.nomi + "." + spec.method, result: it.result}
+	p := &irQualPlan{token: it, name: spec.nomi + "." + spec.method, result: result}
+	if og != nil {
+		p.sym = og.irCalleeSym(it, spec.nomi+"."+spec.method)
+	}
+	return p
 }
 
 // qualSiblingImplPlan resolves `Owner.method(args)` to an impl function a
