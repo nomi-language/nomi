@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 369
-declared-cases 1139
+records 373
+declared-cases 1146
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1504,6 +1504,40 @@ H 706d16cd65b39d135fe03375fd3e2fd411cc5888c67cad2f4f671848617c7cb8
 T ok <root>/tests/11-interfaces-and-impls/block_impl_diagnostics_test.nomi :: an impl block inside a test body is rejected
 T ok <root>/tests/11-interfaces-and-impls/block_impl_diagnostics_test.nomi :: a derive inside a lambda body is rejected
 T test result: ok. 2 passed, 0 failed
+T
+C 11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi
+E 0
+N 7
+H ca54e83bcc4aa6fb76374fa945b6299fdfec008b83600e17d12ec670ec30374e
+T ok <root>/tests/11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi :: an interface-qualified call reaches each file's impl
+T ok <root>/tests/11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi :: a type-qualified call reaches each file's impl
+T ok <root>/tests/11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi :: an interface default the impl does not override
+T ok <root>/tests/11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi :: a call through a bound
+T ok <root>/tests/11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi :: a value held as the interface dispatches at run time
+T ok <root>/tests/11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi :: a generic interface implemented in another file
+T ok <root>/tests/11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi :: an operator implemented in another file
+T test result: ok. 7 passed, 0 failed
+T
+C 11-interfaces-and-impls/cross_file_impls/impls.nomi
+E 1
+N 0
+H 54163f82797f22d6450c62655c987b962f0560f79d877bdffd0a33376b6abd35
+T --- stderr ---
+T nomi run: <root>/tests/11-interfaces-and-impls/cross_file_impls/impls.nomi declares no `fn main`, so there is no program to run
+T
+C 11-interfaces-and-impls/cross_file_impls/protocols.nomi
+E 1
+N 0
+H 8ec2dfd2e131103eac7126416221690c1d0e6a627133fb82350dd9dcb1068c6e
+T --- stderr ---
+T nomi run: <root>/tests/11-interfaces-and-impls/cross_file_impls/protocols.nomi declares no `fn main`, so there is no program to run
+T
+C 11-interfaces-and-impls/cross_file_impls/things.nomi
+E 1
+N 0
+H 90e32620e9cab1095fca9af2288b3fdc0aec17f875fd01662cf29153c5f541fc
+T --- stderr ---
+T nomi run: <root>/tests/11-interfaces-and-impls/cross_file_impls/things.nomi declares no `fn main`, so there is no program to run
 T
 C 11-interfaces-and-impls/impl_blocks_test.nomi
 E 0

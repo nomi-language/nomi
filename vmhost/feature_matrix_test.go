@@ -162,6 +162,9 @@ const (
 	mxVTree = "enum VTree {\n    Leaf Int\n    Node Vector<VTree>\n}\n\nderive Equatable for VTree"
 	mxVDir  = "struct VDir {\n    name: String\n    kids: Vector<VDir>\n}"
 	mxHolds = "fn has<C, T>(c: C, x: T) -> Bool where C: Contains<T> {\n    C.contains?(c, x)\n}"
+	// An interface with a default, implemented for a generic struct.
+	mxLabeled = "interface Labeled {\n    fn label(value: self) -> String\n    fn loud(value: self) -> String {\n        Labeled.label(value) + \"!\"\n    }\n}\n\nstruct Bx<T> {\n    v: T\n}\n\nimpl Labeled for Bx<T> {\n    fn label(b: Bx<T>) -> String {\n        \"bx${Debug.inspect(b.v)}\"\n    }\n}"
+	mxGets    = "interface Gets<T> {\n    fn got(value: self) -> T\n}\n\nstruct Bag {\n    s: String\n}\n\nimpl Gets<String> for Bag {\n    fn got(b: Bag) -> String {\n        b.s\n    }\n}"
 )
 
 var mxFeatures = []mxFeature{
@@ -234,6 +237,10 @@ var mxFeatures = []mxFeature{
 		expr: "named_of(4)", obs: "Named.shout($v)", want: "pt4!", tags: tagExistential},
 	{name: "existential widening", decls: mxNamed, typ: "Named", expr: "#Pt{x: 5}", obs: "Named.shout($v)",
 		want: "pt5!", tags: tagExistential | tagWidens},
+	{name: "generic existential", decls: mxLabeled, typ: "Labeled", expr: "#Bx{v: 3}", obs: "Labeled.loud($v)",
+		want: "bx3!", tags: tagExistential | tagWidens},
+	{name: "generic interface call", decls: mxGets, typ: "String", expr: `Gets.got(#Bag{s: "x"})`, want: `"x"`,
+		tags: tagCall},
 	{name: "existential list", typ: "List<Display>", expr: `[1, "a"]`,
 		obs: `$v |> Iter.map(fn d -> Display.to_string(d)) |> String.join(",")`, want: "1,a",
 		tags: tagExistential | tagExpects, reject: "list element type mismatch"},
@@ -277,6 +284,8 @@ var mxFeatures = []mxFeature{
 		expr: "{\n    f = fn -> {\n        h = try Some(8)\n        Some(h + 1)\n    }\n    f()\n}", want: "Some(9)", tags: tagNested},
 	{name: "dbg", typ: "Int", expr: "dbg 7", want: "7", tags: tagDbg},
 	{name: "and or", typ: "Bool", expr: "1 > 2 or (3 > 2 and True)", want: "True"},
+	{name: "user operator", decls: "struct Money {\n    n: Int\n}\n\nimpl Add<Int, Int> for Money {\n    fn add(lhs: Money, rhs: Int) -> Int {\n        lhs.n + rhs\n    }\n}",
+		typ: "Int", expr: "#Money{n: 1} + 4", want: "5"},
 	{name: "pipe", typ: "Int", expr: `"abc" |> String.length()`, want: "3"},
 	{name: "then stage", typ: "Int", expr: "4 |> then fn n -> n * n", want: "16"},
 	{name: "field access", decls: mxPoint, typ: "Int", expr: "#Point{x: 5}.x", want: "5"},
@@ -677,6 +686,43 @@ var mxPlacements = []*mxContext{
 		b.decls = nil
 		b.expr = "produce()"
 	}},
+	mxPlaceImpls,
+}
+
+// mxPlaceImpls keeps the feature's impl blocks in the entry file
+// and moves its types and interfaces to another, so each impl is in a file
+// apart from what it implements and for what.
+var mxPlaceImpls = &mxContext{name: "impls apart from their types", fragile: true, place: func(b *mxBuild, featureDecls []string) {
+	var impls []string
+	for _, d := range featureDecls {
+		for _, part := range strings.Split(d, "\n\n") {
+			if mxImplDecl(part) {
+				impls = append(impls, part)
+			} else {
+				b.lib = append(b.lib, part)
+			}
+		}
+	}
+	b.decls = append(impls, b.decls[len(featureDecls):]...)
+}}
+
+// mxHasImpl reports whether a feature's declarations hold an impl block.
+func mxHasImpl(decls string) bool {
+	if decls == "" {
+		return false
+	}
+	for _, part := range strings.Split(decls, "\n\n") {
+		if mxImplDecl(part) {
+			return true
+		}
+	}
+	return false
+}
+
+// mxImplDecl reports whether a top-level declaration is an impl block. A
+// derive stays with its type, which the checker requires.
+func mxImplDecl(decl string) bool {
+	return strings.HasPrefix(decl, "impl ")
 }
 
 // mxCell is one program of the matrix.
@@ -819,6 +865,9 @@ var mxDbgLine = regexp.MustCompile(`(?m)^dbg line \d+: .*\n`)
 // mxCheckerRules lists the pairs the checker rejects for reasons of its
 // own.
 func mxExpectedRejection(c mxCell) (want, why, skip string) {
+	if c.place == mxPlaceImpls && !mxHasImpl(c.f.decls) {
+		return "", "", "the " + c.f.name + " declares no impl to place apart"
+	}
 	for _, r := range mxCheckerRules {
 		if r.applies(c) {
 			return r.want, r.why, ""

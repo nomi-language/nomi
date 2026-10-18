@@ -15,12 +15,10 @@ import (
 // holding the declarations under test "%s", once as a.nomi and once as
 // z.nomi, so the front end types it before the files that read it (user
 // files are typed in the order of their module keys) and after them. Each
-// time the front end must accept main.nomi, and running main must end the
-// same way both times: the same output and the same error, if any, with the
-// directory and the file's name taken out.
-func loadInEveryFileOrder(t *testing.T, files map[string]string) {
+// time the front end must accept main.nomi, and running main must print
+// want and end without an error.
+func loadInEveryFileOrder(t *testing.T, files map[string]string, want string) {
 	t.Helper()
-	outcomes := map[string]string{}
 	for _, name := range []string{"a", "z"} {
 		dir := t.TempDir()
 		for file, text := range files {
@@ -35,16 +33,13 @@ func loadInEveryFileOrder(t *testing.T, files map[string]string) {
 			continue
 		}
 		var out bytes.Buffer
-		runErr := p.Run(context.Background(), &out, nil, false)
-		outcome := out.String()
-		if runErr != nil {
-			outcome += "error: " + runErr.Error()
+		if err := p.Run(context.Background(), &out, nil, false); err != nil {
+			t.Errorf("declared in %s.nomi: run: %v\noutput so far:\n%s", name, err, out.String())
+			continue
 		}
-		outcome = strings.ReplaceAll(outcome, dir, "<dir>")
-		outcomes[name] = strings.ReplaceAll(outcome, name+".", "<decl>.")
-	}
-	if len(outcomes) == 2 && outcomes["a"] != outcomes["z"] {
-		t.Errorf("the run depends on the file order\ndeclared in a.nomi:\n%s\ndeclared in z.nomi:\n%s", outcomes["a"], outcomes["z"])
+		if got := out.String(); got != want {
+			t.Errorf("declared in %s.nomi: output %q, want %q", name, got, want)
+		}
 	}
 }
 
@@ -99,7 +94,7 @@ fn main() {
     io.print("${first(#Box{n: 2})} ${second(#Bag{s: "x"})}")
 }
 `,
-	})
+	}, "2 x\n")
 }
 
 // An impl over a generic struct declared in a file typed after the impl's
@@ -145,7 +140,7 @@ fn main() {
     io.print(Greets.name(#Shown{item: 7}))
 }
 `,
-	})
+	}, "wrap 1\nshown 7\n")
 }
 
 // The same impls above the generic structs they are for, in one file. The
