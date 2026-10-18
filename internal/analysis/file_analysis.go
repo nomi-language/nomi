@@ -180,6 +180,11 @@ type FileBodies struct {
 	// the first record.
 	ExprTypes     map[ast.Node]Type
 	ExpectedTypes map[ast.Node]Type
+	// PatternTypes maps each list, vector, set, map, struct and tuple
+	// pattern the checker checked to the type of the value it matches. The
+	// editor's hover reads it to say what a pattern matches. Nil until the
+	// first record.
+	PatternTypes map[ast.Node]Type
 	// TargetStructs maps a brace literal with no type name and no spread
 	// (`#{street: "1 Main", city: "Bath"}`) to the nominal struct it builds
 	// because the position expected that struct (checkTargetTypedStructLit).

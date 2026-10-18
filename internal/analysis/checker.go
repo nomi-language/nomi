@@ -14017,6 +14017,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 	// tuple). Every arm below type-switches on the expected type, so follow
 	// the binding once here rather than in each arm.
 	expectedTy = resolveTypeVar(expectedTy)
+	c.fa.recordPatternType(pattern, expectedTy)
 	switch n := pattern.(type) {
 	case *ast.WildcardPattern:
 		// Wildcard binds nothing, but the position has a known type from
