@@ -2088,8 +2088,11 @@ type FuncDef struct {
 	// ImplIfaceSourceQualified is retained for legacy ASTs. Source no longer
 	// accepts qualified implementation function headers.
 	ImplIfaceSourceQualified bool
-	Line                     int
-	Col                      int
+	// Line is the line of the `fn` keyword and Col the column of the name;
+	// FnCol is the keyword's column, which the editor's hover answers on.
+	Line  int
+	Col   int
+	FnCol int
 }
 
 func (*FuncDef) NodeType() string { return "FuncDef" }
@@ -2216,6 +2219,10 @@ type Lambda struct {
 	Col     int
 	EndLine int // one past the last token of the body; for ScopeAt span (fixes synthesized single-expr Body.EndLine == 0)
 	EndCol  int
+	// ArrowLine and ArrowCol are the position of the `->` that ends the
+	// parameters, which the editor's hover answers on.
+	ArrowLine int
+	ArrowCol  int
 }
 
 func (*Lambda) NodeType() string { return "Lambda" }

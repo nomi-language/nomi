@@ -4768,8 +4768,10 @@ func (p *Parser) parseLambdaStop(stopAtPipe bool) (ast.Node, error) {
 	var params []ast.Param
 	var lc listComments
 
+	var arrow token.Token
 	// Zero-parameter form: `fn -> body`.
 	if !p.atEnd() && p.peek().Type == token.ARROW {
+		arrow = p.peek()
 		p.advance() // consume ARROW
 	} else {
 		lc.open(p)
@@ -4797,6 +4799,7 @@ func (p *Parser) parseLambdaStop(stopAtPipe bool) (ast.Node, error) {
 			}
 			if p.peek().Type == token.ARROW {
 				lc.close()
+				arrow = p.peek()
 				p.advance() // consume ARROW
 				break
 			}
@@ -4828,12 +4831,14 @@ func (p *Parser) parseLambdaStop(stopAtPipe bool) (ast.Node, error) {
 		// be.
 		errNode := p.recoverStmtInBlock(bodyStart, err)
 		return &ast.Lambda{
-			Params:  params,
-			Body:    &ast.Block{Stmts: []ast.Node{errNode}, Line: errNode.Line, Col: startTok.Col, EndLine: errNode.EndLine, EndCol: errNode.EndCol},
-			Line:    startTok.Line,
-			Col:     startTok.Col,
-			EndLine: errNode.EndLine,
-			EndCol:  errNode.EndCol,
+			Params:    params,
+			Body:      &ast.Block{Stmts: []ast.Node{errNode}, Line: errNode.Line, Col: startTok.Col, EndLine: errNode.EndLine, EndCol: errNode.EndCol},
+			Line:      startTok.Line,
+			Col:       startTok.Col,
+			EndLine:   errNode.EndLine,
+			EndCol:    errNode.EndCol,
+			ArrowLine: arrow.Line,
+			ArrowCol:  arrow.Col,
 		}, nil
 	}
 
@@ -4851,12 +4856,14 @@ func (p *Parser) parseLambdaStop(stopAtPipe bool) (ast.Node, error) {
 
 	endLine, endCol := tokenEnd(p.tokens[p.pos-1])
 	lam := &ast.Lambda{
-		Params:  params,
-		Body:    body,
-		Line:    startTok.Line,
-		Col:     startTok.Col,
-		EndLine: endLine,
-		EndCol:  endCol,
+		Params:    params,
+		Body:      body,
+		Line:      startTok.Line,
+		Col:       startTok.Col,
+		EndLine:   endLine,
+		EndCol:    endCol,
+		ArrowLine: arrow.Line,
+		ArrowCol:  arrow.Col,
 	}
 	if body.EndLine == 0 && !p.atEnd() && p.peek().Type == token.NEWLINE {
 		if p.lambdaHeads == nil {
@@ -5125,6 +5132,7 @@ func (p *Parser) parseFuncDef(public bool, allowImplQualifier bool) (ast.Node, e
 		ImplIfaceSourceQualified: sourceQualified,
 		Line:                     tok.Line,
 		Col:                      nameTok.Col,
+		FnCol:                    tok.Col,
 	}, nil
 }
 
