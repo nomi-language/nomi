@@ -151,7 +151,7 @@ fn area(s: Shape) -> Float {
 
 fn describe(s: Shape) -> String {
     case s {
-        #.Rectangle{width, height} as square when width == height -> "a square of area ${area(square)}"
+        #.Rectangle{width, height} as sq when width == height -> "a square of area ${area(sq)}"
         other -> "a shape of area ${area(other)}"
     }
 }
@@ -167,11 +167,11 @@ dbg line 22: describe(.Circle(1.0)) = "a shape of area 3.0"
 -->
 
 The first arm reads `width` and `height`, and passes the whole rectangle to
-`area` as `square`. Without `as`, it would have to build the rectangle again.
+`area` as `sq`. Without `as`, it would have to build the rectangle again.
 
 `as` names the whole pattern to its left. `Ok(x) as r` names the whole `Result`.
 `Ok(#Point{x, y} as p)` names only the `Point` inside. The name has the type of
-the value it names, so `square` is a `Shape`.
+the value it names, so `sq` is a `Shape`.
 
 `as` works anywhere a pattern does, including `if`, bindings, parameters and
 inside other patterns.
