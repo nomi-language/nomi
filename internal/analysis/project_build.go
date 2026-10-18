@@ -800,14 +800,32 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	// slice (it does not append to fa.TypeErrors itself), so capture
 	// them here. Callers that layer CheckTypes / AnalyzeIterSensitivity
 	// on top should append to fa.TypeErrors rather than overwrite it.
-	for _, fb := range built {
-		from := len(fb.fa.TypeErrors)
-		declErrs, bodyErrs := buildTypeHalves(fb.fa, fb.nodes, stdlibScopes)
+	//
+	// The impl type-argument pass (recordImplTypeArgs) reads the interface an
+	// impl header names, which may be declared in a file built after the
+	// impl's, so it runs for each file once every file's declarations are
+	// typed. Run with its file, `impl Holds<Int> for Box` in a file built
+	// before Holds's read a shell with no type parameters. Each file's errors
+	// keep the order buildTypes gives them.
+	type typedHalves struct {
+		from               int
+		declErrs, bodyErrs []TypeError
+		reg                *TypeRegistry
+	}
+	halves := make([]typedHalves, len(built))
+	for i, fb := range built {
+		h := &halves[i]
+		h.from = len(fb.fa.TypeErrors)
+		h.declErrs, h.bodyErrs, h.reg = buildTypeHalves(fb.fa, fb.nodes, stdlibScopes)
+	}
+	for i, fb := range built {
+		h := halves[i]
+		recordImplTypeArgs(fb.fa, h.reg, fb.nodes)
 		if k := fb.fa.kept; k != nil {
-			k.typeErrors = append(slices.Clone(fb.fa.TypeErrors[from:]), declErrs...)
+			k.typeErrors = append(slices.Clone(fb.fa.TypeErrors[h.from:]), h.declErrs...)
 		}
-		fb.fa.TypeErrors = append(fb.fa.TypeErrors, declErrs...)
-		fb.fa.TypeErrors = append(fb.fa.TypeErrors, bodyErrs...)
+		fb.fa.TypeErrors = append(fb.fa.TypeErrors, h.declErrs...)
+		fb.fa.TypeErrors = append(fb.fa.TypeErrors, h.bodyErrs...)
 	}
 
 	// The build's files now have their types, and with them the primitives

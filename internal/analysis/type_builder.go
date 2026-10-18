@@ -225,18 +225,19 @@ func BuildTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 // buildTypes is BuildTypes against the stdlib module scopes stdlib, which a
 // project build passes before its files have their Program.
 func buildTypes(fa *FileAnalysis, nodes []ast.Node, stdlib map[string]*Scope) []TypeError {
-	declErrs, bodyErrs := buildTypeHalves(fa, nodes, stdlib)
+	declErrs, bodyErrs, reg := buildTypeHalves(fa, nodes, stdlib)
+	recordImplTypeArgs(fa, reg, nodes)
 	return append(declErrs, bodyErrs...)
 }
 
-// buildTypeHalves is buildTypes with its errors in two halves: those about
-// the file's declarations, and those about what its bodies declare
-// (buildBodyTypes). The impl type-argument pass appends its own errors to
-// fa.TypeErrors, which come before both. When fa is kept (keepDecls), the
-// work on declarations is recorded (typingDecls), and so is the registry the
-// bodies are typed with.
-func buildTypeHalves(fa *FileAnalysis, nodes []ast.Node, stdlib map[string]*Scope) (declErrs, bodyErrs []TypeError) {
-	reg := NewTypeRegistry()
+// buildTypeHalves is buildTypes up to the impl type-argument pass
+// (recordImplTypeArgs), with its errors in two halves: those about the
+// file's declarations, and those about what its bodies declare
+// (buildBodyTypes). It answers the registry it typed the file with, which
+// that pass reads. When fa is kept (keepDecls), the work on declarations is
+// recorded (typingDecls), and so is that registry.
+func buildTypeHalves(fa *FileAnalysis, nodes []ast.Node, stdlib map[string]*Scope) (declErrs, bodyErrs []TypeError, reg *TypeRegistry) {
+	reg = NewTypeRegistry()
 
 	// Pre-populate registry with types from parent scopes (e.g. primitives types
 	// like Result, Maybe) so that modules can reference them. The
@@ -368,20 +369,28 @@ func buildTypeHalves(fa *FileAnalysis, nodes []ast.Node, stdlib map[string]*Scop
 
 	bodyErrs = buildBodyTypes(fa, reg, nodes)
 
-	// Pass 3: after all impl/extend method signatures are resolved, solve the
-	// interface type-argument template for each `impl Iface for T` block. The
-	// unifier consults these templates to bind any generic interface's type
-	// parameters from a concrete receiver — `Iter<T>` against std/iter's `Seq`
-	// or a user iterator binds `T` from `each_while`'s `yield: (T) -> Bool`
-	// parameter, and a user `Chooser<T>` binds `T` from whichever
-	// method carries it. See recordImplTypeArgsFromBlock + the
-	// general-interface-typearg-inference design.
-	fa.typingDecls(func() { recordImplTypeArgsInNodes(fa, reg, nodes) })
-
 	if fa.kept != nil {
 		fa.kept.types = reg
 	}
-	return declErrs, bodyErrs
+	return declErrs, bodyErrs, reg
+}
+
+// recordImplTypeArgs is BuildTypes' pass 3: after all impl method signatures
+// are resolved, it solves the interface type-argument template for each
+// `impl Iface for T` block in nodes, and appends its errors to
+// fa.TypeErrors. The unifier consults these templates to bind any generic
+// interface's type parameters from a concrete receiver: `Iter<T>` against
+// std/iter's `Seq` or a user iterator binds `T` from `each_while`'s
+// `yield: (T) -> Bool` parameter, and a user `Chooser<T>` binds `T` from
+// whichever method carries it. See recordImplTypeArgsFromBlock.
+//
+// The pass reads each named interface's type parameters and method
+// signatures, so it runs once that interface is built. A project build runs
+// it for every file after every file's passes 1 and 2 (buildProject's Sweep
+// C-types), since an interface declared in a file built later is a shell
+// with neither until its own file is typed.
+func recordImplTypeArgs(fa *FileAnalysis, reg *TypeRegistry, nodes []ast.Node) {
+	fa.typingDecls(func() { recordImplTypeArgsInNodes(fa, reg, nodes) })
 }
 
 // buildDeclTypes is BuildTypes' pass 2: it types the file's declarations
