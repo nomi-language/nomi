@@ -271,6 +271,8 @@ func (c *hintCollector) walkNode(node ast.Node) {
 
 	case *ast.GroupedExpr:
 		c.walkNode(n.Expr)
+	case *ast.PlaceholderFunc:
+		c.walkNode(n.Expr)
 
 	case *ast.NamedArg:
 		c.walkNode(n.Value)

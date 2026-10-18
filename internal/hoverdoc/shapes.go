@@ -9,8 +9,9 @@ import (
 )
 
 // Hover on syntax no symbol covers: the punctuation of a shape-symbol
-// literal or pattern, a variant's leading `.` and opening `(`, and a pipe's
-// `|>` (pipes.go).
+// literal or pattern, a variant's leading `.` and opening `(`, a pipe's
+// `|>` (pipes.go), and the `&1` of an operator or a literal that makes it a
+// function (lambdas.go).
 //
 // An editor asks for the hover of the character under the cursor, which on
 // `#Point{`, `%[`, `#.Circle{` or the `]` that ends a long literal is
@@ -177,6 +178,8 @@ func (s *shapeSearch) visit(n ast.Node) {
 		}
 	case *ast.Lambda:
 		s.lambda(n)
+	case *ast.PlaceholderFunc:
+		s.placeholderFunc(n)
 	case *ast.FuncDef:
 		s.funcKeyword(n)
 	}

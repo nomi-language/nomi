@@ -1360,6 +1360,7 @@ module.exports = grammar({
     // Expressions
     _expression: $ => choice(
       $.identifier,
+      $.placeholder,
       $.self_expression,
       $.type_identifier,
       $.dot_variant,
@@ -2084,6 +2085,8 @@ module.exports = grammar({
     // Identifiers
     _field_identifier: $ => prec(1, $.identifier),
     identifier: $ => /[a-z_][a-zA-Z0-9_]*\??/,
+    // `&1`, `&2`, ...: a parameter of the function the slot around it forms.
+    placeholder: $ => /&[1-9][0-9]*/,
     type_identifier: $ => /[A-Z][a-zA-Z0-9_]*/,
 
     // Comments

@@ -105,6 +105,8 @@ func normalizeNestedImportLayout(node ast.Node) {
 		normalizeNestedImportLayout(n.Call)
 	case *ast.GroupedExpr:
 		normalizeNestedImportLayout(n.Expr)
+	case *ast.PlaceholderFunc:
+		normalizeNestedImportLayout(n.Expr)
 	case *ast.Unary:
 		normalizeNestedImportLayout(n.Right)
 	case *ast.Binary:

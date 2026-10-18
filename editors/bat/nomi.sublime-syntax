@@ -179,6 +179,9 @@ contexts:
         2: storage.type.nomi
     - match: '\b{{type_ident}}\b'
       scope: storage.type.nomi
+    # A placeholder, `&1`: a parameter of the function its slot forms.
+    - match: '&[1-9][0-9]*'
+      scope: variable.parameter.nomi
     - match: '\b_(?!_)[a-zA-Z0-9_]*\??\b'
       scope: comment.discard.nomi
     - match: '\b{{ident}}(?=\s*\()'

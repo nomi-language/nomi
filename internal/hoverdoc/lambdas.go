@@ -6,6 +6,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/format"
 )
 
 // Hover on a lambda's `fn` and `->`, and on a function declaration's `fn`.
@@ -16,6 +17,48 @@ import (
 // parameter of the call it is passed to, the piped value of a `then` or
 // `tap` stage, the expected type, or the annotation. A declaration's `fn`
 // shows what its name shows.
+
+// placeholderFunc claims each placeholder `&N` of a function the slot rule
+// forms (`&1 > 2`, `#Point{x: &1, y: 0}`): the function, and which of its
+// parameters the placeholder is.
+func (s *shapeSearch) placeholderFunc(n *ast.PlaceholderFunc) {
+	size := spanSize(spanOf(n))
+	if size <= 0 {
+		size = 1 << 30
+	}
+	for _, h := range n.Holes() {
+		s.claim(h.Line, h.Col, 1+len(strconv.Itoa(h.N)), size, func() string { return s.renderPlaceholderFunc(n, h) })
+	}
+}
+
+// renderPlaceholderFunc is the hover of the placeholder h of n.
+func (s *shapeSearch) renderPlaceholderFunc(n *ast.PlaceholderFunc, h *ast.PlaceholderParam) string {
+	ft, _ := analysis.ResolveTypeVar(s.fa.ExprTypes[n]).(*analysis.FuncType)
+	if ft == nil || h.N < 1 || h.N > len(ft.Params) {
+		return ""
+	}
+	params := make([]string, len(ft.Params))
+	for j, p := range ft.Params {
+		if params[j] = s.pipeType(p); params[j] == "" {
+			params[j] = "_"
+		}
+	}
+	result := s.pipeType(ft.Return)
+	if result == "" {
+		result = "_"
+	}
+	return fence("("+strings.Join(params, ", ")+") -> "+result) + "\n\n" +
+		"`&" + strconv.Itoa(h.N) + "` is the " + ordinalWord(h.N) + " parameter of the function `" + format.RenderNode(n.Expr) + "` forms, of type `" + params[h.N-1] + "`."
+}
+
+// ordinalWord spells n as an ordinal: first, second, ..., 12th.
+func ordinalWord(n int) string {
+	words := []string{"first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"}
+	if n >= 1 && n <= len(words) {
+		return words[n-1]
+	}
+	return strconv.Itoa(n) + "th"
+}
 
 // lambdaArg is where a lambda stands as a call's argument: the call and
 // the parameter it fills.
@@ -93,7 +136,7 @@ func (s *shapeSearch) noteLambdaArgs(call *ast.Call) {
 	}
 }
 
-// pipeHolesOf is the indexes of call's `_` arguments, positional or named.
+// pipeHolesOf is the indexes of call's `&1` arguments, positional or named.
 func pipeHolesOf(call *ast.Call) []int {
 	var holes []int
 	for i, a := range call.Args {

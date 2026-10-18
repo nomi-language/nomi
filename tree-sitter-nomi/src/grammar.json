@@ -6548,6 +6548,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "placeholder"
+        },
+        {
+          "type": "SYMBOL",
           "name": "self_expression"
         },
         {
@@ -11210,6 +11214,10 @@
     "identifier": {
       "type": "PATTERN",
       "value": "[a-z_][a-zA-Z0-9_]*\\??"
+    },
+    "placeholder": {
+      "type": "PATTERN",
+      "value": "&[1-9][0-9]*"
     },
     "type_identifier": {
       "type": "PATTERN",

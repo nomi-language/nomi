@@ -309,7 +309,7 @@ func fillPhrase(slots []int, names []string) string {
 	return "The piped value fills " + strings.Join(parts, " and ") + "."
 }
 
-// pipeSlots is each parameter the piped value fills: those its `_`s name,
+// pipeSlots is each parameter the piped value fills: those its placeholders name,
 // positional or named, or else the first.
 func pipeSlots(call *ast.Call, names []string) []int {
 	var slots []int

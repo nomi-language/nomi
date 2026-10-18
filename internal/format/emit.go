@@ -493,6 +493,11 @@ func hasTrailingLineComment(n ast.Node) bool {
 // emit dispatches to a per-node-kind emit function. Unimplemented node kinds
 // panic — later bundles fill in the remaining cases.
 func emit(n ast.Node) Doc {
+	if w, ok := n.(*ast.PlaceholderFunc); ok {
+		// `_ > 2` is written as the expression it wraps, which holds the
+		// trivia (ast.PlaceholderFunc).
+		return emit(w.Expr)
+	}
 	if pipe, ok := n.(*ast.Binary); ok && pipe.Op == "|>" {
 		return withPipeDangling(pipe, emitNode(n))
 	}
@@ -653,6 +658,8 @@ func emitNode(n ast.Node) Doc {
 		return emitBinary(v, followsOther)
 	case *ast.GroupedExpr:
 		return emitGroupedExpr(v)
+	case *ast.PlaceholderFunc:
+		return emitNode(v.Expr)
 	case *ast.Unary:
 		return emitUnary(v, followsOther)
 	case *ast.Block:
@@ -941,7 +948,9 @@ func emitNode(n ast.Node) Doc {
 		}
 		return Concat(Text("continue "), emit(v.Value))
 	case *ast.Placeholder:
-		return Text("_")
+		return Text("&" + strconv.Itoa(v.N))
+	case *ast.PlaceholderParam:
+		return Text("&" + strconv.Itoa(v.N))
 	case *ast.ImportStmt:
 		return emitImport(v)
 	case *ast.ImportBlock:
@@ -1806,7 +1815,7 @@ func emitIfCondition(v *ast.If) Doc {
 func isAtomicExpr(n ast.Node) bool {
 	switch v := stripDroppedParens(n).(type) {
 	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.CodepointLit, *ast.StringLit,
-		*ast.Ident, *ast.SelfExpr, *ast.TypeIdent, *ast.Placeholder:
+		*ast.Ident, *ast.SelfExpr, *ast.TypeIdent, *ast.Placeholder, *ast.PlaceholderParam:
 		return true
 	case *ast.FieldAccess:
 		return isAtomicExpr(v.Object)
@@ -3555,7 +3564,7 @@ func emitBinary(v *ast.Binary, next follower) Doc {
 	// same precedence level DOES need parens to preserve the tree shape
 	// (e.g., `1 - (2 - 3)`).
 	var right Doc
-	if b, ok := v.Right.(*ast.Binary); ok && b.Op != "|>" && precedence(b.Op) <= p {
+	if b, ok := unwrapPlaceholderFunc(v.Right).(*ast.Binary); ok && b.Op != "|>" && precedence(b.Op) <= p {
 		right = Concat(Text("("), emit(v.Right), Text(")"))
 	} else {
 		right = emitOperand(v.Right, p, next)
@@ -3583,6 +3592,7 @@ func emitUnary(v *ast.Unary, next follower) Doc {
 //     `{` as the literal (braceAttaches), so dropping them from
 //     `case (Shape) {` writes `case Shape {`, which opens a literal.
 func emitOperand(child ast.Node, minPrec int, next follower) Doc {
+	child = unwrapPlaceholderFunc(child)
 	if b, ok := child.(*ast.Binary); ok && precedence(b.Op) < minPrec {
 		return Concat(Text("("), emit(child), Text(")"))
 	}
@@ -3633,6 +3643,16 @@ func emitOperand(child ast.Node, minPrec int, next follower) Doc {
 		}
 	}
 	return emit(child)
+}
+
+// unwrapPlaceholderFunc is the expression n wraps when n is a
+// PlaceholderFunc (`_ > 2`), which is written as that expression, and n
+// otherwise.
+func unwrapPlaceholderFunc(n ast.Node) ast.Node {
+	if w, ok := n.(*ast.PlaceholderFunc); ok {
+		return w.Expr
+	}
+	return n
 }
 
 // braceAttaches reports whether n, written as the formatter writes it with
