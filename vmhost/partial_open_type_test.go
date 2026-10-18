@@ -15,33 +15,33 @@ func TestPartialApplication_TypeSolvedByALaterUse(t *testing.T) {
 	}{
 		{
 			name: "inherent function with a default",
-			body: "    f = Box.pad(_, noted(7))\n    io.inspect(f(\"a\"))\n    io.inspect(f(\"b\"))\n" +
-				"    g: (Int) -> #(Int, Int) = Box.pad(_)\n    io.inspect(g(3))\n",
+			body: "    f = Box.pad(&1, noted(7))\n    io.inspect(f(\"a\"))\n    io.inspect(f(\"b\"))\n" +
+				"    g: (Int) -> #(Int, Int) = Box.pad(&1)\n    io.inspect(g(3))\n",
 			want: "made 7\n#(\"a\", 7)\n#(\"b\", 7)\n#(3, 2)\n",
 		},
 		{
 			name: "same-file generic function with a default",
-			body: "    k = pad(_, noted(4))\n    io.inspect(k(True))\n    io.inspect(k(False))\n",
+			body: "    k = pad(&1, noted(4))\n    io.inspect(k(True))\n    io.inspect(k(False))\n",
 			want: "made 4\n#(True, 4)\n#(False, 4)\n",
 		},
 		{
 			name: "Map.get",
-			body: "    g = Map.get(_, noted(1))\n    io.inspect(g(%{1 => \"a\"}))\n    io.inspect(g(%{2 => \"b\"}))\n",
+			body: "    g = Map.get(&1, noted(1))\n    io.inspect(g(%{1 => \"a\"}))\n    io.inspect(g(%{2 => \"b\"}))\n",
 			want: "made 1\nSome(\"a\")\nNone\n",
 		},
 		{
 			name: "List.head",
-			body: "    h = List.head(_)\n    io.inspect(h([4, 5]))\n    e: List<String> = []\n    j = List.head(_)\n    io.inspect(j(e))\n",
+			body: "    h = List.head(&1)\n    io.inspect(h([4, 5]))\n    e: List<String> = []\n    j = List.head(&1)\n    io.inspect(j(e))\n",
 			want: "Some(4)\nNone\n",
 		},
 		{
 			name: "Result.map",
-			body: "    r = Result.map(_, adder(noted(1)))\n    ok: Result<Int, String> = Ok(1)\n    io.inspect(r(ok))\n    io.inspect(r(Err(\"no\")))\n",
+			body: "    r = Result.map(&1, adder(noted(1)))\n    ok: Result<Int, String> = Ok(1)\n    io.inspect(r(ok))\n    io.inspect(r(Err(\"no\")))\n",
 			want: "made 1\nOk(2)\nErr(\"no\")\n",
 		},
 		{
 			name: "Iter.map with the function open",
-			body: "    m = Iter.map([noted(4), 5], _)\n    io.inspect(m(fn n -> n * 2) |> Iter.to_list())\n    io.inspect(m(fn n -> n + 1) |> Iter.to_list())\n",
+			body: "    m = Iter.map([noted(4), 5], &1)\n    io.inspect(m(fn n -> n * 2) |> Iter.to_list())\n    io.inspect(m(fn n -> n + 1) |> Iter.to_list())\n",
 			want: "made 4\n[8, 10]\n[5, 6]\n",
 		},
 	} {

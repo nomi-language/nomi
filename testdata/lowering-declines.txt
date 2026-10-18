@@ -636,7 +636,7 @@ a	irScalarBuilder.partialApplication/no | note | "a partial application over a c
 c	irScalarBuilder.partialApplication | false | !ok ¦¦ len(params) != len(kinds)#1	irpartial.go:43	-	pinned as gapPartialCapturedLambda (reason: a partial application over a callee whose parameters the builder cannot see, or with a non-literal default)
 d	irScalarBuilder.partialApplication | false | !planned#1	irpartial.go:56	-	named placeholders on local/sibling callees plan fine; a bad name is a checker error; not found
 b	irScalarBuilder.partialApplication | false | slot < 0 ¦¦ slot >= len(params) ¦¦ filled[slot]#1	irpartial.go:65	-	a slot given twice is a checker error (argument slot planning)
-d	irScalarBuilder.partialApplication | false | !ok ¦¦ k != kinds[slot]#1	irpartial.go:78	-	no decline found; nearby, `show(5, _)` with an existential slot is an internal compiler error (partial_existential_arg_ice.nomi), not a decline
+d	irScalarBuilder.partialApplication | false | !ok ¦¦ k != kinds[slot]#1	irpartial.go:78	-	no decline found; nearby, `show(5, &1)` with an existential slot is an internal compiler error (partial_existential_arg_ice.nomi), not a decline
 b	irScalarBuilder.partialApplication | false | len(open) == 0#1	irpartial.go:85	-	a call with no placeholder is not a partial application (the builder only routes calls containing `_` here)
 c	irScalarBuilder.partialApplication | false | unguarded#1	irpartial.go:150	-	pinned as gapPartialOmittedNonliteralDefault (reason: a partial application over a callee whose parameters the builder cannot see, or with a non-literal default)
 -	irScalarBuilder.partialApplication | false | names[slot] == "" ¦¦ names[slot] == "_"#1	irpartial.go:154	-	

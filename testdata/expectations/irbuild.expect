@@ -6747,7 +6747,7 @@ T lambda = 42
 T piped into print
 T total = 6
 T
-C internal/irbuild/testdata/placeholder.nomi@9d1d9d3f2fa86c00
+C internal/irbuild/testdata/placeholder.nomi@eded9f992240845b
 E 0
 N 0
 H 64d122fa3ca3890694c1ef26d5c3d4719dcea8f5c1e95ea330dea6e79e496c63
@@ -9762,7 +9762,7 @@ T ok <dir>/struct_spread_test.nomi :: ordinary construction is not a patch
 T ok <dir>/struct_spread_test.nomi :: a spread with no fields is rejected
 T test result: ok. 23 passed, 0 failed
 T
-C tests/09-functions-and-control-flow/call_semantics_test.nomi@547a4327191e34fe
+C tests/09-functions-and-control-flow/call_semantics_test.nomi@fb6918dd531add1d
 E 0
 N 0
 H cd1ef70afeeadd6e49dfb427623801901d9c8e1075fabcc7af411addf41331aa
@@ -9844,7 +9844,7 @@ T ok <dir>/add_test.nomi :: Add impl identity includes rhs type
 T ok <dir>/add_test.nomi :: generic operators use their interface output type
 T test result: ok. 6 passed, 0 failed
 T
-C tests/13-iterators-and-pipes/pipes_test.nomi@c28a1cec33e58f1d
+C tests/13-iterators-and-pipes/pipes_test.nomi@05d6351b7b41dd1b
 E 0
 N 0
 H 9e0436ed2f67a56e40284d844885c425b0e97ac92c29c89fa7aa2cb312dab2b1

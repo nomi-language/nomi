@@ -97,12 +97,12 @@ func TestHover_PipeCallStages(t *testing.T) {
   io.inspect([1, 2, 3] ▮|> Iter.filter(fn x -> x > 2) |> Iter.to_list())
 }
 `, "`List<Int>` → `Iter.filter(source, pred)` → `Iter<Int>`\n\n```nomi\nfn filter(source: Iter<Int>, pred: (Int) -> Bool) -> Iter<Int>\n```\n\nThe piped value fills `source`."},
-		{"a positional `_`", `fn main() {
-  io.inspect(10 ▮|> divide(100, _))
+		{"a positional `&1`", `fn main() {
+  io.inspect(10 ▮|> divide(100, &1))
 }
 `, "`Int` → `divide(a, b)` → `Int`\n\n```nomi\nfn divide(a: Int, b: Int) -> Int\n```\n\nThe piped value fills `b`."},
-		{"a named `_`", `fn main() {
-  io.inspect(10 ▮|> divide(a: 100, b: _))
+		{"a named `&1`", `fn main() {
+  io.inspect(10 ▮|> divide(a: 100, b: &1))
 }
 `, "`Int` → `divide(a, b)` → `Int`\n\n```nomi\nfn divide(a: Int, b: Int) -> Int\n```\n\nThe piped value fills `b`."},
 		{"a pipe inside a lambda body", `fn main() {

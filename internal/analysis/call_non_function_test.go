@@ -83,7 +83,7 @@ fn piped<T>(x: Int, y: T) -> Int {
 }
 
 fn partial<T>(x: T) -> Int {
-  h = x(_)
+  h = x(&1)
   h(1)
 }
 

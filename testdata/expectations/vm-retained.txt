@@ -468,6 +468,14 @@
 09-functions-and-control-flow/parameter_destructuring/parameter_destructuring_test.nomi:unwrap	ran
 09-functions-and-control-flow/parameter_destructuring/test_helpers.nomi:has_diagnostic?	ran
 09-functions-and-control-flow/parameter_destructuring/test_helpers.nomi:hover_signature	ran
+09-functions-and-control-flow/placeholder_functions_test.nomi:Box.inspect	ran
+09-functions-and-control-flow/placeholder_functions_test.nomi:Point.inspect	ran
+09-functions-and-control-flow/placeholder_functions_test.nomi:Rule.inspect	ran
+09-functions-and-control-flow/placeholder_functions_test.nomi:Shape.inspect	ran
+09-functions-and-control-flow/placeholder_functions_test.nomi:above	ran
+09-functions-and-control-flow/placeholder_functions_test.nomi:apply2	ran
+09-functions-and-control-flow/placeholder_functions_test.nomi:halve	ran
+09-functions-and-control-flow/placeholder_functions_test.nomi:tens	ran
 09-functions-and-control-flow/tail_calls_test.nomi:Down.inspect	ran
 09-functions-and-control-flow/tail_calls_test.nomi:Down.step	ran
 09-functions-and-control-flow/tail_calls_test.nomi:count	ran

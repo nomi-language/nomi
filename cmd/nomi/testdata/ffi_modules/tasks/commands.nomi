@@ -121,7 +121,7 @@ fn list(tasks: Map<Int, Task>, status: Maybe<Status>) -> List<String> {
     lines =
         tasks
         |> Map.values()
-        |> Iter.filter(shown?(_, status))
+        |> Iter.filter(shown?(&1, status))
         |> Iter.sort_by(.id)
         |> Iter.map(fn task -> Task.render(task))
         |> Iter.to_list()

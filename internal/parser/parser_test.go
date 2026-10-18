@@ -2060,7 +2060,7 @@ func TestParsePipeBindsTighterThanEquality(t *testing.T) {
 
 func TestParsePlaceholder(t *testing.T) {
 	// "add(1, _)" → Call{Ident{"add"}, [IntLit{1}, Placeholder{}]}
-	expr := parseExpr(t, "add(1, _)")
+	expr := parseExpr(t, "add(1, &1)")
 	call, ok := expr.(*ast.Call)
 	if !ok {
 		t.Fatalf("expected *ast.Call, got %T", expr)
@@ -2207,7 +2207,7 @@ func TestParseEmptySetLiteral(t *testing.T) {
 
 func TestParsePipePlaceholder(t *testing.T) {
 	// "10 |> divide(100, _)" → Binary{IntLit{10}, "|>", Call{Ident{"divide"}, [IntLit{100}, Placeholder{}]}}
-	expr := parseExpr(t, "10 |> divide(100, _)")
+	expr := parseExpr(t, "10 |> divide(100, &1)")
 	bin, ok := expr.(*ast.Binary)
 	if !ok {
 		t.Fatalf("expected *ast.Binary, got %T", expr)

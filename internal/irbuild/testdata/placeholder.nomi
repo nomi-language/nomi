@@ -1,4 +1,4 @@
-// The `_` placeholder, which is TWO operations under one spelling: it claims
+// The `&1` placeholder, which is TWO operations under one spelling: it claims
 // the PIPED slot in a pipe stage, and it opens a slot in a PARTIAL
 // APPLICATION. Both are here because both refused under one key.
 //
@@ -27,26 +27,26 @@ fn main() {
     // A placeholder claims the piped slot INSTEAD of index 0, in both positions.
     // Prepending would make the arity wrong; a lowering that only ever handled
     // slot 0 would be indistinguishable from prepending.
-    io.print("slot 1:  ${10 |> divide(100, _)}")
-    io.print("slot 0:  ${10 |> divide(_, 2)}")
+    io.print("slot 1:  ${10 |> divide(100, &1)}")
+    io.print("slot 0:  ${10 |> divide(&1, 2)}")
 
     // The piped value is evaluated ONCE however many placeholders name it — one
     // `eval piped` line, not two.
     io.print("two holes:")
-    io.print("  = ${noisy("piped", 10) |> add(_, _)}")
+    io.print("  = ${noisy("piped", 10) |> add(&1, &1)}")
 
     // ORDER. The LEFT operand is evaluated BEFORE any sibling argument, so
     // `eval left` must precede `eval right`. Splicing the operand's NODE into
     // the placeholder's slot would reverse these two lines while leaving the
     // VALUE unchanged, which is why the value alone is not the pin.
     io.print("order:")
-    io.print("  = ${noisy("left", 100) |> divide(noisy("right", 500), _)}")
+    io.print("  = ${noisy("left", 100) |> divide(noisy("right", 500), &1)}")
 
     // A partial application is a function VALUE with one parameter per
     // placeholder, in encounter order, mapped back to that placeholder's slot.
-    add1 = add(1, _)
-    half = divide(_, 2)
-    both = add(_, _)
+    add1 = add(1, &1)
+    half = divide(&1, 2)
+    both = add(&1, &2)
     io.print("add1:    ${add1(9)}")
     io.print("half:    ${half(20)}")
     io.print("both:    ${both(3, 4)}")
@@ -55,12 +55,12 @@ fn main() {
     // one `eval bound` line above the two results, not one per invocation and
     // not one per placeholder.
     io.print("eager:")
-    eager = add(noisy("bound", 100), _)
+    eager = add(noisy("bound", 100), &1)
     io.print("  a = ${eager(1)}")
     io.print("  b = ${eager(2)}")
 
     // And it is an ordinary value: passable to a parameter of function type.
-    io.print("passed:  ${apply(add(1, _), 9)}")
+    io.print("passed:  ${apply(add(1, &1), 9)}")
 
     // A placeholder in a pipe stage whose callee is reached through a partial's
     // own value, so the two operations meet.

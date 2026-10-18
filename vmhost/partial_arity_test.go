@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// A partial application's `_` is an argument like any other, so the call
+// A partial application's `&1` is an argument like any other, so the call
 // is held to the callee's argument count. The front end skipped the count
 // for any call with a `_`, accepted `pick(False, _, x, 0)` against a
 // three-parameter pick and `add(_)` against a two-parameter add, and the
@@ -16,12 +16,12 @@ func TestPartialApplication_ArgumentCountIsChecked(t *testing.T) {
 	cases := []struct {
 		name, call, want string
 	}{
-		{"generic callee, too many", "pick(False, _, case Some(1) {\n        .Some(o) -> o\n        .None -> 0\n    }, 0)", "expected 3 arguments, got 4"},
-		{"plain callee, too many", "add(_, 1, 2)", "expected 2 arguments, got 3"},
-		{"plain callee, too few", "add(_)", "expected 2 arguments, got 1"},
-		{"generic callee, too few", "pick(False, _)", "expected 3 arguments, got 2"},
-		{"defaulted callee, too many", "connect(_, 1, 2, 3)", "expected 1 to 3 arguments, got 4"},
-		{"required slot skipped by a default", "middle(_, 2)", "missing argument for parameter 'c'"},
+		{"generic callee, too many", "pick(False, &1, case Some(1) {\n        .Some(o) -> o\n        .None -> 0\n    }, 0)", "expected 3 arguments, got 4"},
+		{"plain callee, too many", "add(&1, 1, 2)", "expected 2 arguments, got 3"},
+		{"plain callee, too few", "add(&1)", "expected 2 arguments, got 1"},
+		{"generic callee, too few", "pick(False, &1)", "expected 3 arguments, got 2"},
+		{"defaulted callee, too many", "connect(&1, 1, 2, 3)", "expected 1 to 3 arguments, got 4"},
+		{"required slot skipped by a default", "middle(&1, 2)", "missing argument for parameter 'c'"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -85,7 +85,7 @@ fn connect(host: String, port: Int = 80, timeout: Int = 30) -> String {
 fn main() {
     p = pick(
         noisy("c", 0) == 1,
-        _,
+        &1,
         case Some(noisy("b", 7)) {
             .Some(o) -> o
             .None -> 0
@@ -94,7 +94,7 @@ fn main() {
     io.print("made")
     io.inspect(p(1))
     io.inspect(p(2))
-    f = connect(_, port: _)
+    f = connect(&1, port: &2)
     io.print(f("h", 8080))
     io.print(f("h"))
 }

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 373
-declared-cases 1146
+records 374
+declared-cases 1156
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1357,6 +1357,22 @@ N 0
 H 2421b6cdb73e0ba29369f3f2a2ece45a32a632c6699d585ecca077fa4c9e8602
 T --- stderr ---
 T nomi run: <root>/tests/09-functions-and-control-flow/parameter_destructuring/test_helpers.nomi declares no `fn main`, so there is no program to run
+T
+C 09-functions-and-control-flow/placeholder_functions_test.nomi
+E 0
+N 10
+H d354a5b6eb05aac5f0317ab0c0db868ecab20f85a703c80d1409f1f498d11d5e
+T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: an operator with a placeholder is a function of it
+T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: a placeholder names its parameter by number
+T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: ranges and unary operators
+T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: a struct or tuple literal with a placeholder is a construction of it
+T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: a field of function type takes one
+T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: a placeholder makes a function of the innermost slot around it
+T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: a callee and a pipe stage end a placeholder's reach
+T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: `and` and `or` are not calls
+T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: with no expected function type a placeholder has no type
+T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: `_` is a discard, not a placeholder
+T test result: ok. 10 passed, 0 failed
 T
 C 09-functions-and-control-flow/tail_calls_test.nomi
 E 0

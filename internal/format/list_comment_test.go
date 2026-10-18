@@ -262,7 +262,7 @@ var listCommentCases = []struct {
     f = add(
         // the first
         1,
-        _, // the open one
+        &1, // the open one
     )
 }
 `},

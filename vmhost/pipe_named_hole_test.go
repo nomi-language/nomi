@@ -2,7 +2,7 @@ package vmhost_test
 
 import "testing"
 
-// A pipe fills a named `_` with the piped value: a plain function, one with
+// A pipe fills a named `&1` with the piped value: a plain function, one with
 // defaults the `_` skips, an owner function, an interface-qualified call, a
 // generic function whose type argument comes from the piped value, and a
 // `try` stage. A trailing positional argument after the named `_` fills the
@@ -43,24 +43,24 @@ fn word(s: String) -> String {
 }
 
 fn run(n: Int) -> Result<Int, String> {
-    half = n |> try halve(by: 2, n: _)
+    half = n |> try halve(by: 2, n: &1)
     Ok(half + 1)
 }
 
 fn main() {
-    io.print("x" |> tag(1, w: _))
-    io.print("y" |> tag(w: _, a: 2))
-    io.print("z" |> spaced(w: _))
-    io.print("q" |> spaced(5, w: _))
-    io.print(4 |> spaced(b: _, w: "r", 7))
-    io.print("3" |> String.pad_start(width: 4, s: _))
-    io.inspect("s" |> copies(n: 2, item: _))
-    io.print(7 |> Display.to_string(value: _))
+    io.print("x" |> tag(1, w: &1))
+    io.print("y" |> tag(w: &1, a: 2))
+    io.print("z" |> spaced(w: &1))
+    io.print("q" |> spaced(5, w: &1))
+    io.print(4 |> spaced(b: &1, w: "r", 7))
+    io.print("3" |> String.pad_start(width: 4, s: &1))
+    io.inspect("s" |> copies(n: 2, item: &1))
+    io.print(7 |> Display.to_string(value: &1))
     io.inspect(run(8))
     io.inspect(run(7))
-    io.print(word("first") |> tag(noted(9), w: _))
-    io.print(word("again") |> tag(w: _, a: noted(8)))
-    io.print(noted(4) |> add(_, b: _))
+    io.print(word("first") |> tag(noted(9), w: &1))
+    io.print(word("again") |> tag(w: &1, a: noted(8)))
+    io.print(noted(4) |> add(&1, b: &1))
 }
 `})
 	want := "1:x\n2:y\n1/2/z\n5/2/q\n7/4/r\n   3\n[\"s\", \"s\"]\n7\nOk(5)\nErr(\"odd 7\")\n" +
