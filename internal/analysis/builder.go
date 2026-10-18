@@ -861,6 +861,10 @@ type builder struct {
 	// blocks in one file can collectively claim methods of the same interface;
 	// the override set has to span all of them before defaults are registered.
 	implOverrides map[string]map[string]map[string]bool
+	// implOverrideOrder lists implOverrides' (typeName, ifaceName) pairs in
+	// the order their first impl block appears in the file, so
+	// registerImplDefaults visits the interfaces in source order.
+	implOverrideOrder []implPair
 
 	// inherentTypeMethods marks the file.TypeMethods slots whose incumbent was
 	// written by an INHERENT `impl T { ... }` block, so defineImplBlockStub can
@@ -1713,6 +1717,21 @@ func (b *builder) lookupImportedTypeSymbol(name string, scope *Scope) *Symbol {
 	// go-to-def see the same type reference the checker sees. An import at
 	// the top of a block binds only inside that block, so it answers only
 	// where scope sees it.
+	//
+	// Two imports may bind one name (selective imports of a name resolve
+	// last-wins). The innermost one scope binds answers; failing that, the
+	// last one declared, as the scope slot would hold. Definitions is a map,
+	// so the choice is made by scope and position, never by iteration order.
+	for s := scope; s != nil; s = s.Parent {
+		sym := s.Symbols[name]
+		if sym == nil || !isTypeRefSymbol(sym) || b.file.Definitions[sym.Pos] != sym {
+			continue
+		}
+		if _, ok := sym.Node.(*ast.ImportStmt); ok {
+			return sym
+		}
+	}
+	var best *Symbol
 	for _, sym := range b.file.Definitions {
 		if sym == nil || sym.Name != name || !isTypeRefSymbol(sym) {
 			continue
@@ -1724,9 +1743,11 @@ func (b *builder) lookupImportedTypeSymbol(name string, scope *Scope) *Symbol {
 		if b.blockImports[imp] && !scopeDefines(scope, sym) {
 			continue
 		}
-		return sym
+		if best == nil || earlierDeclaration(best, sym) {
+			best = sym
+		}
 	}
-	return nil
+	return best
 }
 
 // scopeDefines reports that sym is defined in scope or an enclosing scope.
@@ -2935,6 +2956,7 @@ func (b *builder) recordInterfaceImpl(typeName, ifaceName, methodName string) {
 	}
 	if b.implOverrides[typeName][ifaceName] == nil {
 		b.implOverrides[typeName][ifaceName] = make(map[string]bool)
+		b.implOverrideOrder = append(b.implOverrideOrder, implPair{typeName: typeName, iface: ifaceName})
 	}
 	b.implOverrides[typeName][ifaceName][methodName] = true
 }
@@ -3492,49 +3514,60 @@ func (b *builder) walkTypeDeclDecoratorArgs(decorators []ast.Decorator, scope *S
 // recordInterfaceImpl as the block stubs are defined) rather than a single
 // block's method list, so default registration sees every impl block for a
 // given (type, iface) before deciding which defaults to register.
+//
+// The scope entry exists so a bare call to the default (`describe(r)`) is
+// reported as bare-name dispatch naming its interface, rather than as an
+// undefined name. A default is the weakest occupant of its name's slot, as a
+// public interface function is (see checkRedeclareInScopeKind): it takes the
+// slot only when nothing holds it, so a file function, an import or an earlier
+// interface function of the same name keeps it, and a bare call to a file
+// function stays an ordinary call. Interfaces are visited in the source order
+// of their impl blocks, so when two interfaces' defaults share a name the
+// first one's holds the slot, in every build of the file.
 func (b *builder) registerImplDefaults(scope *Scope) {
-	for _, ifaceMap := range b.implOverrides {
-		for ifaceName, overrides := range ifaceMap {
-			ifaceSym := scope.Lookup(ifaceName)
-			if ifaceSym == nil {
-				continue
+	for _, pair := range b.implOverrideOrder {
+		overrides := b.implOverrides[pair.typeName][pair.iface]
+		ifaceSym := scope.Lookup(pair.iface)
+		if ifaceSym == nil {
+			continue
+		}
+		real := ifaceSym
+		if real.Resolved != nil {
+			real = real.Resolved
+		}
+		if real.Kind != SymbolInterface {
+			continue
+		}
+		ifaceDef, ok := real.Node.(*ast.InterfaceDef)
+		if !ok {
+			continue
+		}
+		for i := range ifaceDef.Methods {
+			m := &ifaceDef.Methods[i]
+			if m.Body == nil {
+				continue // not a default
 			}
-			real := ifaceSym
-			if real.Resolved != nil {
-				real = real.Resolved
+			if overrides[m.Name] {
+				continue // user-implemented somewhere in this file
 			}
-			if real.Kind != SymbolInterface {
-				continue
-			}
-			ifaceDef, ok := real.Node.(*ast.InterfaceDef)
+			methodSym, ok := real.Members[m.Name]
 			if !ok {
 				continue
 			}
-			for i := range ifaceDef.Methods {
-				m := &ifaceDef.Methods[i]
-				if m.Body == nil {
-					continue // not a default
-				}
-				if overrides[m.Name] {
-					continue // user-implemented somewhere in this file
-				}
-				methodSym, ok := real.Members[m.Name]
-				if !ok {
-					continue
-				}
-				// NOTE: must Define the SAME *Symbol pointer that lives in
-				// real.Members[m.Name]. bareNameDispatchInterface in
-				// checker.go (shape 2, the pointer-identity scan) relies on
-				// `ic.Members[real.Name] == real` to find a default
-				// method's owning interface. Cloning/defensively copying
-				// the symbol here would silently break bare-name dispatch
-				// marking for default methods.
+			// NOTE: must Define the SAME *Symbol pointer that lives in
+			// real.Members[m.Name]. bareNameDispatchInterface in
+			// checker.go (shape 2, the pointer-identity scan) relies on
+			// `ic.Members[real.Name] == real` to find a default
+			// method's owning interface. Cloning/defensively copying
+			// the symbol here would silently break bare-name dispatch
+			// marking for default methods.
+			if scope.LookupLocal(m.Name) == nil {
 				scope.Define(methodSym)
-				if b.file.DispatchNames == nil {
-					b.file.DispatchNames = make(map[string]bool)
-				}
-				b.file.DispatchNames[m.Name] = true
 			}
+			if b.file.DispatchNames == nil {
+				b.file.DispatchNames = make(map[string]bool)
+			}
+			b.file.DispatchNames[m.Name] = true
 		}
 	}
 }
@@ -3598,12 +3631,17 @@ func (b *builder) registerStructLitFieldRefs(n *ast.StructLit, scope *Scope) {
 	// Look up the embedded struct via Definitions (scope.Lookup would find
 	// the variant, since it shares the embedded type's name) so
 	// `Drawable.Circle2{radius: …}` can hover the field name.
+	// Blocks may each declare a struct of that name; the first declared
+	// answers, so the choice never depends on map order.
 	if holder != nil && holder.Kind == SymbolEnumVariant && len(holder.Members) == 0 {
+		var embedded *Symbol
 		for _, defSym := range b.file.Definitions {
-			if defSym.Name == holder.Name && defSym.Kind == SymbolStruct {
-				holder = defSym
-				break
+			if defSym.Name == holder.Name && defSym.Kind == SymbolStruct && (embedded == nil || earlierDeclaration(defSym, embedded)) {
+				embedded = defSym
 			}
+		}
+		if embedded != nil {
+			holder = embedded
 		}
 	}
 	if holder == nil || holder.Members == nil {

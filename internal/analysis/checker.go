@@ -17388,7 +17388,11 @@ func (c *checker) fileTypeOnceSymbol(owner, name string) *Symbol {
 				byName = map[string]*Symbol{}
 				c.ownTypeOnces[sym.OwningType] = byName
 			}
-			byName[sym.Name] = sym
+			// A redeclared `once` is an error; the first declared answers,
+			// whatever order the map yields them in.
+			if prior := byName[sym.Name]; prior == nil || earlierDeclaration(sym, prior) {
+				byName[sym.Name] = sym
+			}
 		}
 	}
 	return c.ownTypeOnces[owner][name]
