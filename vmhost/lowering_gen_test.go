@@ -868,7 +868,7 @@ func (g *gen) sortedStd(u *gt, list string) string {
 		return "Iter.sort_by(" + list + ", " + dir + ", fn " + x + " -> " + x + ")"
 	case 3:
 		a, b := g.fresh("a"), g.fresh("b")
-		return list + " |> Iter.sort_with(|" + a + ", " + b + "| if " + a + " < " + b + " { .Greater } else { .Less })"
+		return list + " |> Iter.sort_with(fn " + a + ", " + b + " -> if " + a + " < " + b + " { .Greater } else { .Less })"
 	}
 	return list
 }
