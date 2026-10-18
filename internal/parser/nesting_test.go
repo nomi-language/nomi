@@ -42,13 +42,13 @@ var nestedForms = []struct {
 		return "fn main() {\n  _x = " + strings.Repeat("#{a: ", d) + "1" + strings.Repeat("}", d) + "\n}\n"
 	}},
 	{"maps", func(d int) string {
-		return "fn main() {\n  _x = " + strings.Repeat("Map{1 => ", d) + "1" + strings.Repeat("}", d) + "\n}\n"
+		return "fn main() {\n  _x = " + strings.Repeat("%{1 => ", d) + "1" + strings.Repeat("}", d) + "\n}\n"
 	}},
 	{"map keys", func(d int) string {
-		return "fn main() {\n  _x = " + strings.Repeat("Map{", d) + "1" + strings.Repeat(" => 1}", d) + "\n}\n"
+		return "fn main() {\n  _x = " + strings.Repeat("%{", d) + "1" + strings.Repeat(" => 1}", d) + "\n}\n"
 	}},
 	{"map patterns", func(d int) string {
-		return "fn main() {\n  " + strings.Repeat("Map{1 => ", d) + "x" + strings.Repeat("}", d) + " = todo\n}\n"
+		return "fn main() {\n  " + strings.Repeat("%{1 => ", d) + "x" + strings.Repeat("}", d) + " = todo\n}\n"
 	}},
 	{"tuple patterns", func(d int) string {
 		return "fn main() {\n  " + strings.Repeat("#(", d) + "a, b" + strings.Repeat(", c)", d) + " = todo\n}\n"

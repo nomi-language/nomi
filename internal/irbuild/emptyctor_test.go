@@ -74,11 +74,11 @@ fn main() {
 		t.Fatal(err)
 	}
 	const want = `[]
-Vector[]
+#[]
 0
-Vector[1]
+#[1]
 []
-Set["a"]
+%["a"]
 []
 []
 []

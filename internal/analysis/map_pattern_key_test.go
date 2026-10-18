@@ -46,7 +46,7 @@ func j6KeyErrors(src string) string {
 func TestMapPatternKeyIsTypeChecked(t *testing.T) {
 	got := j6KeyErrors(`fn f(m: Map<Int, String>) -> String {
   case m {
-    Map{Int.to_string(1, 2, 3) => v} -> v
+    %{Int.to_string(1, 2, 3) => v} -> v
     _ -> "?"
   }
 }
@@ -65,7 +65,7 @@ func TestMapPatternKeyIsTypeChecked(t *testing.T) {
 // with `else`.
 func TestMapDestructureKeyIsTypeChecked(t *testing.T) {
 	got := j6KeyErrors(`fn f(m: Map<Int, String>) -> String {
-  Map{Int.to_string(1, 2, 3) => v} = m else { return "" }
+  %{Int.to_string(1, 2, 3) => v} = m else { return "" }
   v
 }
 `)
@@ -88,7 +88,7 @@ func TestMapDestructureKeyIsTypeChecked(t *testing.T) {
 // other side.
 func TestMapLiteralKeyIsTypeChecked(t *testing.T) {
 	got := j6KeyErrors(`fn f() -> Map<Int, String> {
-  Map{Int.to_string(1, 2, 3) => "x"}
+  %{Int.to_string(1, 2, 3) => "x"}
 }
 `)
 	if !strings.Contains(got, "arguments") {
@@ -105,7 +105,7 @@ func TestMapLiteralKeyIsTypeChecked(t *testing.T) {
 // map_patterns_test.nomi` writes, and asserts the answer of:
 //
 //	fallthrough = case flags {        // flags: Map<Bool, String>
-//	  Map{Color.Blue => v} -> v
+//	  %{Color.Blue => v} -> v
 //	  _ -> "fallthrough"
 //	}
 //	assert fallthrough == "fallthrough"
@@ -128,7 +128,7 @@ func TestMapPatternKeyOfAnUnrelatedTypeStaysLegal(t *testing.T) {
 
 fn f(m: Map<Bool, String>) -> String {
   case m {
-    Map{Color.Blue => v} -> v
+    %{Color.Blue => v} -> v
     _ -> "fallthrough"
   }
 }
@@ -151,7 +151,7 @@ func TestMapDestructureKeyOfAnUnrelatedTypeStaysLegal(t *testing.T) {
 }
 
 fn f(m: Map<Bool, String>) -> String {
-  Map{Color.Blue => v} = m else { return "" }
+  %{Color.Blue => v} = m else { return "" }
   v
 }
 `)
@@ -175,7 +175,7 @@ fn f(m: Map<Bool, String>) -> String {
 func TestMapPatternKeyPreludeConstructorIsAccepted(t *testing.T) {
 	got := j6KeyErrors(`fn f(m: Map<Maybe<Int>, String>) -> String {
   case m {
-    Map{Some(2) => v} -> v
+    %{Some(2) => v} -> v
     _ -> "?"
   }
 }

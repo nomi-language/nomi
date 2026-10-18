@@ -31,29 +31,29 @@ derive Hashable for Shape
 
 fn radius(s: Shape) -> Int {
   case s {
-    .Circle{r: r} -> r
+    #.Circle{r: r} -> r
     .Dot -> 0
   }
 }
 
 fn main() {
-  c = Circle{r: 1}
+  c = #Circle{r: 1}
   s: Shape = .Dot
-  m = Map{1 => c, 2 => s}
+  m = %{1 => c, 2 => s}
   io.inspect(m)
-  io.inspect(Map{1 => s, 2 => c})
-  io.inspect(Map{c => 1, s => 2})
+  io.inspect(%{1 => s, 2 => c})
+  io.inspect(%{c => 1, s => 2})
   io.inspect([c, s])
-  io.inspect(Vector[c, s])
-  io.inspect(Set[c, s])
+  io.inspect(#[c, s])
+  io.inspect(%[c, s])
   io.inspect([#(1, c), #(2, s)])
   io.inspect([[c], [s]])
-  io.inspect([Set[c], Set[s]])
-  io.inspect([Vector[c], Vector[s]])
-  io.inspect([Map{1 => c}, Map{2 => s}])
-  io.inspect(Map{1 => #(1, c), 2 => #(2, s)})
-  io.inspect(Vector[#(1, c), #(2, s)])
-  io.inspect(Set[#(1, c), #(2, s)])
+  io.inspect([%[c], %[s]])
+  io.inspect([#[c], #[s]])
+  io.inspect([%{1 => c}, %{2 => s}])
+  io.inspect(%{1 => #(1, c), 2 => #(2, s)})
+  io.inspect(#[#(1, c), #(2, s)])
+  io.inspect(%[#(1, c), #(2, s)])
   ta: List<#(Int, Shape)> = [#(1, c), #(2, s)]
   io.inspect(ta)
   na: List<List<Shape>> = [[c], [s]]
@@ -62,22 +62,22 @@ fn main() {
 }
 `)
 	want := strings.Join([]string{
-		"Map{1 => Circle{r: 1}, 2 => Dot}",
-		"Map{1 => Dot, 2 => Circle{r: 1}}",
-		"Map{Circle{r: 1} => 1, Dot => 2}",
-		"[Circle{r: 1}, Dot]",
-		"Vector[Circle{r: 1}, Dot]",
-		"Set[Circle{r: 1}, Dot]",
-		"[#(1, Circle{r: 1}), #(2, Dot)]",
-		"[[Circle{r: 1}], [Dot]]",
-		"[Set[Circle{r: 1}], Set[Dot]]",
-		"[Vector[Circle{r: 1}], Vector[Dot]]",
-		"[Map{1 => Circle{r: 1}}, Map{2 => Dot}]",
-		"Map{1 => #(1, Circle{r: 1}), 2 => #(2, Dot)}",
-		"Vector[#(1, Circle{r: 1}), #(2, Dot)]",
-		"Set[#(1, Circle{r: 1}), #(2, Dot)]",
-		"[#(1, Circle{r: 1}), #(2, Dot)]",
-		"[[Circle{r: 1}], [Dot]]",
+		"%{1 => #Circle{r: 1}, 2 => Dot}",
+		"%{1 => Dot, 2 => #Circle{r: 1}}",
+		"%{#Circle{r: 1} => 1, Dot => 2}",
+		"[#Circle{r: 1}, Dot]",
+		"#[#Circle{r: 1}, Dot]",
+		"%[#Circle{r: 1}, Dot]",
+		"[#(1, #Circle{r: 1}), #(2, Dot)]",
+		"[[#Circle{r: 1}], [Dot]]",
+		"[%[#Circle{r: 1}], %[Dot]]",
+		"[#[#Circle{r: 1}], #[Dot]]",
+		"[%{1 => #Circle{r: 1}}, %{2 => Dot}]",
+		"%{1 => #(1, #Circle{r: 1}), 2 => #(2, Dot)}",
+		"#[#(1, #Circle{r: 1}), #(2, Dot)]",
+		"%[#(1, #Circle{r: 1}), #(2, Dot)]",
+		"[#(1, #Circle{r: 1}), #(2, Dot)]",
+		"[[#Circle{r: 1}], [Dot]]",
 		"[1, 0]",
 		"",
 	}, "\n")

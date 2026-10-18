@@ -58,7 +58,7 @@ func TestCaseExhaustive_CompoundScrutineesRejected(t *testing.T) {
 			"non-exhaustive case on #(Maybe<Int>, Int): missing #(None, _)",
 		},
 		"tuple of enum and Bool": {
-			"fn f(s: Shape, b: Bool) -> Int {\n  case #(s, b) {\n    #(.Circle(_), True) -> 1\n    #(.Rect{w, h}, _) -> 2\n    #(.Empty, _) -> 3\n  }\n}",
+			"fn f(s: Shape, b: Bool) -> Int {\n  case #(s, b) {\n    #(.Circle(_), True) -> 1\n    #(#.Rect{w, h}, _) -> 2\n    #(.Empty, _) -> 3\n  }\n}",
 			"non-exhaustive case on #(Shape, Bool): missing #(Circle(_), False)",
 		},
 		"list missing longer lists": {
@@ -79,14 +79,14 @@ func TestCaseExhaustive_CompoundScrutineesRejected(t *testing.T) {
 		},
 		"struct with an enum field": {
 			"fn f(s: Slot) -> Int {\n  case s {\n    #{name, value: Some(v)} -> v\n  }\n}",
-			"non-exhaustive case on Slot: missing Slot{value: None, ..}",
+			"non-exhaustive case on Slot: missing #Slot{value: None, ..}",
 		},
 		"distinct over an enum": {
 			"fn f(w: Wrapped) -> Int {\n  case w {\n    Wrapped(Some(v)) -> v\n  }\n}",
 			"non-exhaustive case on Wrapped: missing Wrapped(None)",
 		},
 		"map naming a key": {
-			"fn f(m: Map<String, Int>) -> Int {\n  case m {\n    Map{\"a\" => v} -> v\n  }\n}",
+			"fn f(m: Map<String, Int>) -> Int {\n  case m {\n    %{\"a\" => v} -> v\n  }\n}",
 			"non-exhaustive case: add a `_` arm",
 		},
 		"guarded tuple arm": {
@@ -122,7 +122,7 @@ func TestCaseExhaustive_CompoundScrutineesAccepted(t *testing.T) {
 		"struct with enum field":       "fn f(s: Slot) -> Int {\n  case s {\n    #{name, value: Some(v)} -> v\n    #{name, value: None} -> 0\n  }\n}",
 		"struct literal field and _":   "fn f(p: Point) -> Int {\n  case p {\n    #{x: 0, y} -> y\n    _ -> 0\n  }\n}",
 		"distinct over an enum":        "fn f(w: Wrapped) -> Int {\n  case w {\n    Wrapped(Some(v)) -> v\n    Wrapped(None) -> 0\n  }\n}",
-		"map naming a key and _":       "fn f(m: Map<String, Int>) -> Int {\n  case m {\n    Map{\"a\" => v} -> v\n    _ -> 0\n  }\n}",
+		"map naming a key and _":       "fn f(m: Map<String, Int>) -> Int {\n  case m {\n    %{\"a\" => v} -> v\n    _ -> 0\n  }\n}",
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(compoundDecls + body)

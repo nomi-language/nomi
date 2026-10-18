@@ -30,7 +30,7 @@ fn note(s: String) -> String {
 }
 
 fn map_constant(m: Map<String, String>) -> String {
-  if Map{"mode" => b} = m {
+  if %{"mode" => b} = m {
     "mode ${b}"
   } else {
     "no mode"
@@ -38,7 +38,7 @@ fn map_constant(m: Map<String, String>) -> String {
 }
 
 fn map_computed(m: Map<String, Maybe<Int>>) -> String {
-  if Map{note("n") => Some(n)} = m {
+  if %{note("n") => Some(n)} = m {
     "n ${n}"
   } else {
     "no n"
@@ -47,7 +47,7 @@ fn map_computed(m: Map<String, Maybe<Int>>) -> String {
 
 fn map_rebind(m: Map<String, String>) -> String {
   a = "host"
-  if Map{"mode" => a, a => b} = m {
+  if %{"mode" => a, a => b} = m {
     "rebind ${a} ${b}"
   } else {
     "rebind miss ${a}"
@@ -55,7 +55,7 @@ fn map_rebind(m: Map<String, String>) -> String {
 }
 
 fn map_statement(m: Map<String, String>) {
-  if Map{"mode" => b} = m {
+  if %{"mode" => b} = m {
     io.print("statement ${b}")
   }
   io.print("after")
@@ -94,7 +94,7 @@ fn string_lit(s: String) -> String {
 }
 
 fn struct_field(p: Point) -> String {
-  if Point{x: 0, y} = p {
+  if #Point{x: 0, y} = p {
     "on axis at ${y}"
   } else {
     "off axis"
@@ -110,7 +110,7 @@ fn as_list(xs: List<Int>) -> String {
 }
 
 fn as_map(m: Map<String, String>) -> String {
-  if Map{"mode" => md} as whole = m {
+  if %{"mode" => md} as whole = m {
     "${md} in ${Map.size(whole)}"
   } else {
     "no mode in ${Map.size(m)}"
@@ -126,15 +126,15 @@ fn nested(v: Maybe<List<#(Int, String)>>) -> String {
 }
 
 fn main() {
-  io.print(map_constant(Map{"mode" => "debug", "host" => "h1"}))
-  io.print(map_constant(Map{"host" => "h1"}))
-  io.print(map_computed(Map{"n" => Some(3)}))
-  io.print(map_computed(Map.put(Map{"n" => Some(1)}, "n", None)))
-  io.print(map_computed(Map{"m" => Some(1)}))
-  io.print(map_rebind(Map{"mode" => "debug", "host" => "h1"}))
-  io.print(map_rebind(Map{"host" => "h1"}))
-  map_statement(Map{"mode" => "debug"})
-  map_statement(Map{"host" => "h1"})
+  io.print(map_constant(%{"mode" => "debug", "host" => "h1"}))
+  io.print(map_constant(%{"host" => "h1"}))
+  io.print(map_computed(%{"n" => Some(3)}))
+  io.print(map_computed(Map.put(%{"n" => Some(1)}, "n", None)))
+  io.print(map_computed(%{"m" => Some(1)}))
+  io.print(map_rebind(%{"mode" => "debug", "host" => "h1"}))
+  io.print(map_rebind(%{"host" => "h1"}))
+  map_statement(%{"mode" => "debug"})
+  map_statement(%{"host" => "h1"})
   io.print(list_rest([1, 2, 3]))
   io.print(list_rest([]))
   io.print(tuple_part(#(0, 5)))
@@ -143,12 +143,12 @@ fn main() {
   io.print(int_lit(2))
   io.print(string_lit("go"))
   io.print(string_lit("no"))
-  io.print(struct_field(Point{x: 0, y: 4}))
-  io.print(struct_field(Point{x: 1, y: 4}))
+  io.print(struct_field(#Point{x: 0, y: 4}))
+  io.print(struct_field(#Point{x: 1, y: 4}))
   io.print(as_list([7, 8]))
   io.print(as_list([7]))
-  io.print(as_map(Map{"mode" => "m", "a" => "b"}))
-  io.print(as_map(Map{"a" => "b"}))
+  io.print(as_map(%{"mode" => "m", "a" => "b"}))
+  io.print(as_map(%{"a" => "b"}))
   io.print(nested(Some([#(0, "zero"), #(1, "one")])))
   io.print(nested(Some([#(1, "one")])))
   io.print(nested(None))
@@ -180,11 +180,11 @@ func TestRun_PatternIfOverMapListAndTupleInATestBody(t *testing.T) {
 	p, err := vmhost.LoadSource(name, `import std/io
 
 test "pattern if kinds" {
-  m = Map{"mode" => "debug"}
-  if Map{"mode" => b} = m {
+  m = %{"mode" => "debug"}
+  if %{"mode" => b} = m {
     io.print("mode ${b}")
   }
-  if Map{"host" => h} = m {
+  if %{"host" => h} = m {
     io.print("host ${h}")
   }
   r = if #(0, y) = #(0, 5) { y } else { -1 }

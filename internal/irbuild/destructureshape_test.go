@@ -19,7 +19,7 @@ func TestUnsupported_DestructureShapesStillRefused(t *testing.T) {
 		"refutable pattern in parameter",
 	}, {
 		"a map pattern: its keys may be absent, so it is refutable",
-		"fn main() {\n  _ = fn Map{\"a\" => v}: Map<String, Int> -> v\n}\n",
+		"fn main() {\n  _ = fn %{\"a\" => v}: Map<String, Int> -> v\n}\n",
 		"refutable pattern in parameter",
 	}}
 	for _, tc := range cases {

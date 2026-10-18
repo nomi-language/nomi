@@ -30,8 +30,8 @@ func TestChecker_PatternsResolveABoundTypeVariable(t *testing.T) {
     .Has(#(s, t)) -> s + String.length(t)
     .Nothing -> 0
   }`},
-		{"struct", `case pick(True, Opt.Nothing, Opt.Has(Pt{x: 3, y: 4})) {
-    .Has(Pt{x, y}) -> x + y
+		{"struct", `case pick(True, Opt.Nothing, Opt.Has(#Pt{x: 3, y: 4})) {
+    .Has(#Pt{x, y}) -> x + y
     .Nothing -> 0
   }`},
 		{"list", `case pick(True, Opt.Nothing, Opt.Has([1, 2])) {
@@ -44,8 +44,8 @@ func TestChecker_PatternsResolveABoundTypeVariable(t *testing.T) {
     .Has(.Nothing) -> 0
     .Nothing -> 0
   }`},
-		{"map", `case pick(True, Opt.Nothing, Opt.Has(Map{"k" => 8})) {
-    .Has(Map{"k" => v}) -> v
+		{"map", `case pick(True, Opt.Nothing, Opt.Has(%{"k" => 8})) {
+    .Has(%{"k" => v}) -> v
     .Has(_) -> 0
     .Nothing -> 0
   }`},
@@ -71,7 +71,7 @@ func TestChecker_PatternMismatchThroughATypeVariableIsRejected(t *testing.T) {
     .Nothing -> 0
   }`, "tuple pattern requires a tuple type, got Int"},
 		{"struct", `case pick(True, Opt.Nothing, Opt.Has(5)) {
-    .Has(Pt{x, y}) -> x
+    .Has(#Pt{x, y}) -> x
     .Nothing -> 0
   }`, "struct pattern requires a struct type, got Int"},
 		{"list", `case pick(True, Opt.Nothing, Opt.Has(5)) {

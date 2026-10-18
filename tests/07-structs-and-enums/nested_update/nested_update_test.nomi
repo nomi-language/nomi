@@ -6,7 +6,7 @@
 // that position, so the literal is that value with the changes written:
 //
 //   #{..user, address: #{.., city: "NYC"}}          // address.city changes
-//   Map{..team, "home" => Map{.., "city" => "Atlanta"}} // the map at "home" gains a key
+//   %{..team, "home" => %{.., "city" => "Atlanta"}} // the map at "home" gains a key
 //   #{..account, log: [t, ..]}                      // t, then the old list
 //
 // A literal without `..` is a whole new value and replaces the old one. A map
@@ -45,7 +45,7 @@ struct Geo {
 derive Display for Geo
 
 struct Floor {
-    geo: Geo = Geo{}
+    geo: Geo = #Geo{}
     rooms: Int = 1
 }
 
@@ -68,13 +68,13 @@ struct Wrap {
 }
 
 fn ada() -> Person {
-    Person{
+    #Person{
         name: "Ada",
-        address: Address{street: "1 Main", city: "Bath", zip: "BA1"},
+        address: #Address{street: "1 Main", city: "Bath", zip: "BA1"},
         tags: ["math"],
-        seen: Set[1, 2],
-        recent: Vector[7, 8],
-        notes: Map{"lang" => "en"},
+        seen: %[1, 2],
+        recent: #[7, 8],
+        notes: %{"lang" => "en"},
     }
 }
 
@@ -92,7 +92,7 @@ fn at(diagnostics: List<Diagnostic>, line: Int, col: Int, message: String) -> Bo
 test "a `..` literal at a struct field changes only the fields it writes" {
     moved = #{..ada(), address: #{.., city: "NYC"}}
 
-    assert Display.to_string(moved.address) == "Address{street: 1 Main, city: NYC, zip: BA1}"
+    assert Display.to_string(moved.address) == "#Address{street: 1 Main, city: NYC, zip: BA1}"
     assert moved.name == "Ada"
 }
 
@@ -100,13 +100,13 @@ test "a brace without `..` replaces the field whole" {
     replaced = #{..ada(), address: #{street: "2 Elm", city: "NYC"}}
 
     // `zip` takes its default: the brace is a new Address, not an update.
-    assert Display.to_string(replaced.address) == "Address{street: 2 Elm, city: NYC, zip: 00000}"
+    assert Display.to_string(replaced.address) == "#Address{street: 2 Elm, city: NYC, zip: 00000}"
 }
 
 test "updates nest three deep" {
-    b = Building{
+    b = #Building{
         name: "HQ",
-        floor: Floor{geo: Geo{lat: 5, city: "Oslo"}, rooms: 9},
+        floor: #Floor{geo: #Geo{lat: 5, city: "Oslo"}, rooms: 9},
     }
 
     moved = #{
@@ -116,7 +116,7 @@ test "updates nest three deep" {
 
     assert Display.to_string(
         moved
-    ) == "Building{name: HQ, floor: Floor{geo: Geo{lat: 5, city: Bergen}, rooms: 9}}"
+    ) == "#Building{name: HQ, floor: #Floor{geo: #Geo{lat: 5, city: Bergen}, rooms: 9}}"
 }
 
 // --- collections at a field ---------------------------------------------
@@ -127,67 +127,67 @@ test "a list field takes `[x, ..]`, the new element then the old list" {
 }
 
 test "a set field takes `#{.., x}`, the old set then the new element" {
-    p = #{..ada(), seen: Set[.., 3, 1]}
+    p = #{..ada(), seen: %[.., 3, 1]}
 
     assert Iter.to_list(p.seen) == [1, 2, 3]
 }
 
 test "a vector field takes `..` at either end" {
-    p = #{..ada(), recent: Vector[.., 9]}
-    q = #{..ada(), recent: Vector[6, ..]}
+    p = #{..ada(), recent: #[.., 9]}
+    q = #{..ada(), recent: #[6, ..]}
 
-    assert p.recent == Vector[7, 8, 9]
-    assert q.recent == Vector[6, 7, 8]
+    assert p.recent == #[7, 8, 9]
+    assert q.recent == #[6, 7, 8]
 }
 
-test "a map field takes `Map{.., k => v}`, merged over the old map" {
-    p = #{..ada(), notes: Map{.., "lang" => "fr", "tz" => "CET"}}
+test "a map field takes `%{.., k => v}`, merged over the old map" {
+    p = #{..ada(), notes: %{.., "lang" => "fr", "tz" => "CET"}}
 
-    assert p.notes == Map{"lang" => "fr", "tz" => "CET"}
+    assert p.notes == %{"lang" => "fr", "tz" => "CET"}
 }
 
 // --- maps, and keys the base lacks ---------------------------------------
 test "a `..` literal at a present key updates the value there" {
-    team = Map{"home" => Map{"city" => "Atlanta", "arena" => "State Farm"}}
-    moved = Map{..team, "home" => Map{.., "city" => "Decatur"}}
+    team = %{"home" => %{"city" => "Atlanta", "arena" => "State Farm"}}
+    moved = %{..team, "home" => %{.., "city" => "Decatur"}}
 
-    assert moved == Map{"home" => Map{"city" => "Decatur", "arena" => "State Farm"}}
+    assert moved == %{"home" => %{"city" => "Decatur", "arena" => "State Farm"}}
 }
 
 test "a missing key starts from an empty collection" {
-    team = Map{"name" => Map{"short" => "Hawks"}}
-    t = Map{..team, "address" => Map{.., "city" => "Atlanta"}}
-    scores = Map{"ada" => [3]}
-    s = Map{..scores, "ada" => [5, ..], "bob" => [1, ..]}
-    rooms = Map{"a" => Vector[1]}
-    r = Map{..rooms, "b" => Vector[.., 2]}
-    sets = Map{"a" => Set[1]}
-    u = Map{..sets, "b" => Set[.., 4]}
+    team = %{"name" => %{"short" => "Hawks"}}
+    t = %{..team, "address" => %{.., "city" => "Atlanta"}}
+    scores = %{"ada" => [3]}
+    s = %{..scores, "ada" => [5, ..], "bob" => [1, ..]}
+    rooms = %{"a" => #[1]}
+    r = %{..rooms, "b" => #[.., 2]}
+    sets = %{"a" => %[1]}
+    u = %{..sets, "b" => %[.., 4]}
 
-    assert t == Map{"name" => Map{"short" => "Hawks"}, "address" => Map{"city" => "Atlanta"}}
-    assert s == Map{"ada" => [5, 3], "bob" => [1]}
-    assert r == Map{"a" => Vector[1], "b" => Vector[2]}
-    assert u == Map{"a" => Set[1], "b" => Set[4]}
+    assert t == %{"name" => %{"short" => "Hawks"}, "address" => %{"city" => "Atlanta"}}
+    assert s == %{"ada" => [5, 3], "bob" => [1]}
+    assert r == %{"a" => #[1], "b" => #[2]}
+    assert u == %{"a" => %[1], "b" => %[4]}
 }
 
 test "a missing key builds a struct from the fields written and the defaults" {
-    geos = Map{"oslo" => Geo{lat: 60, city: "Oslo"}}
-    moved = Map{..geos, "oslo" => #{.., lat: 59}, "rome" => #{.., city: "Rome"}}
+    geos = %{"oslo" => #Geo{lat: 60, city: "Oslo"}}
+    moved = %{..geos, "oslo" => #{.., lat: 59}, "rome" => #{.., city: "Rome"}}
 
     assert Display.to_string(
         moved
-    ) == "Map{oslo => Geo{lat: 59, city: Oslo}, rome => Geo{lat: 0, city: Rome}}"
+    ) == "%{oslo => #Geo{lat: 59, city: Oslo}, rome => #Geo{lat: 0, city: Rome}}"
 }
 
 test "a whole missing chain is built" {
-    sites = Map{
-        "hq" => Map{"f1" => Floor{}},
+    sites = %{
+        "hq" => %{"f1" => #Floor{}},
     }
 
-    grown = Map{
+    grown = %{
         ..sites,
-        "hq" => Map{.., "f1" => #{.., rooms: 4}},
-        "lab" => Map{
+        "hq" => %{.., "f1" => #{.., rooms: 4}},
+        "lab" => %{
             ..,
             "f1" => #{.., geo: #{.., lat: 7}},
         },
@@ -195,13 +195,13 @@ test "a whole missing chain is built" {
 
     assert Display.to_string(
         grown
-    ) == "Map{hq => Map{f1 => Floor{geo: Geo{lat: 0, city: ?}, rooms: 4}}, lab => Map{f1 => Floor{geo: Geo{lat: 7, city: ?}, rooms: 1}}}"
+    ) == "%{hq => %{f1 => #Floor{geo: #Geo{lat: 0, city: ?}, rooms: 4}}, lab => %{f1 => #Floor{geo: #Geo{lat: 7, city: ?}, rooms: 1}}}"
 }
 
 test "a set spread names its base too" {
-    s = Set[1, 2]
+    s = %[1, 2]
 
-    assert Iter.to_list(Set[..s, 3, 1]) == [1, 2, 3]
+    assert Iter.to_list(%[..s, 3, 1]) == [1, 2, 3]
 }
 
 // --- Struct.update ---------------------------------------------------------
@@ -211,7 +211,7 @@ test "Struct.update takes `..` at its patch's fields, in a pipeline" {
         |> Struct.update(#{name: "Ada L", address: #{.., zip: "BA2"}, tags: ["cs", ..]})
 
     assert moved == #{..ada(), name: "Ada L", address: #{.., zip: "BA2"}, tags: ["cs", ..]}
-    assert Display.to_string(moved.address) == "Address{street: 1 Main, city: Bath, zip: BA2}"
+    assert Display.to_string(moved.address) == "#Address{street: 1 Main, city: Bath, zip: BA2}"
 }
 
 test "Struct.update with the patch named first" {
@@ -232,7 +232,7 @@ test "an update in an assertion subject" {
 }
 
 test "a failing assertion shows the updated value" {
-    w = Wrap{p: Pair{a: 1, b: 2}}
+    w = #Wrap{p: #Pair{a: 1, b: 2}}
     assert Err(failure) = testing.check(Struct.update(w, #{p: #{.., a: 5}}) == w)
 
     // The patch's row shows each `..` field as the value it became.
@@ -241,13 +241,13 @@ test "a failing assertion shows the updated value" {
           check Struct.update(w, #{p: #{.., a: 5}}) == w
           values:
             w
-              = Wrap{p: Pair{a: 1, b: 2}}
+              = #Wrap{p: #Pair{a: 1, b: 2}}
             #{p: #{.., a: 5}}
-              = #{p: Pair{a: 5, b: 2}}
+              = #{p: #Pair{a: 5, b: 2}}
             Struct.update(w, #{p: #{.., a: 5}})
-              = Wrap{p: Pair{a: 5, b: 2}}
+              = #Wrap{p: #Pair{a: 5, b: 2}}
             w
-              = Wrap{p: Pair{a: 1, b: 2}}
+              = #Wrap{p: #Pair{a: 1, b: 2}}
         """
 }
 
@@ -265,7 +265,7 @@ test "a brace without `..` at an update must be whole" {
         }
 
         fn main() {
-          p = Person{address: Address{street: "1 Main", city: "Bath"}}
+          p = #Person{address: #Address{street: "1 Main", city: "Bath"}}
           dbg #{..p, address: #{city: "NYC"}}
           dbg Struct.update(p, #{address: #{city: "NYC"}})
         }
@@ -285,14 +285,14 @@ test "a bare `..` outside a field or key of an update has no value" {
         }
 
         fn main() {
-          m = Map{"a" => Map{"x" => 1}}
+          m = %{"a" => %{"x" => 1}}
           _a = #{.., x: 1}
           _b = [#{.., x: 1}]
-          _c = m + Map{.., "a" => Map{"y" => 2}}
-          _d = Map.merge(m, Map{.., "a" => Map{"y" => 2}})
+          _c = m + %{.., "a" => %{"y" => 2}}
+          _d = Map.merge(m, %{.., "a" => %{"y" => 2}})
           _e = take(#{.., x: 1})
           _f = [1, ..]
-          _g = Vector[.., 1]
+          _g = #[.., 1]
         }
         """
     )
@@ -301,11 +301,11 @@ test "a bare `..` outside a field or key of an update has no value" {
 
     assert at(diagnostics, 7, 10, no_value)
     assert at(diagnostics, 8, 11, no_value)
-    assert at(diagnostics, 9, 16, no_value)
-    assert at(diagnostics, 10, 25, no_value)
+    assert at(diagnostics, 9, 14, no_value)
+    assert at(diagnostics, 10, 23, no_value)
     assert at(diagnostics, 11, 15, no_value)
     assert at(diagnostics, 12, 12, no_value)
-    assert at(diagnostics, 13, 15, no_value)
+    assert at(diagnostics, 13, 10, no_value)
 }
 
 test "a missing key needs a default for every field not written" {
@@ -318,8 +318,8 @@ test "a missing key needs a default for every field not written" {
         }
 
         fn main() {
-          m = Map{"a" => Address{street: "s", city: "c"}}
-          _a = Map{..m, "b" => #{.., city: "x"}}
+          m = %{"a" => #Address{street: "s", city: "c"}}
+          _a = %{..m, "b" => #{.., city: "x"}}
         }
         """
     )
@@ -327,7 +327,7 @@ test "a missing key needs a default for every field not written" {
     assert at(
         diagnostics,
         9,
-        26,
+        24,
         "a missing key leaves `..` no Address to update, and field 'street' has no default",
     )
 }
@@ -344,7 +344,7 @@ test "a bare `..` cannot reach inside a Maybe" {
         }
 
         fn main() {
-          p = Person{address: None}
+          p = #Person{address: None}
           _a = #{..p, address: #{.., city: "x"}}
         }
         """
@@ -362,8 +362,8 @@ test "a `..` at a position of another kind is refused" {
         }
 
         fn main() {
-          p = Person{tags: [], n: 1}
-          _a = #{..p, tags: Set[.., "x"]}
+          p = #Person{tags: [], n: 1}
+          _a = #{..p, tags: %[.., "x"]}
           _b = #{..p, n: [1, ..]}
           _c = #{..p, tags: #{..}}
           _d = #{..p, tags: [..]}
@@ -371,7 +371,7 @@ test "a `..` at a position of another kind is refused" {
         """
     )
 
-    assert at(diagnostics, 8, 25, "set spread `..` requires a set, got List<String>")
+    assert at(diagnostics, 8, 23, "set spread `..` requires a set, got List<String>")
     assert at(diagnostics, 9, 22, "list spread `..` requires a list, got Int")
     assert at(diagnostics, 10, 23, "struct spread `..` requires a struct, got List<String>")
 
@@ -384,9 +384,9 @@ test "a `..` at a position of another kind is refused" {
 }
 
 test "an opaque struct's fields stay closed through a nested `..`" {
-    diagnostics = compiler.check_project(Project{
+    diagnostics = compiler.check_project(#Project{
         entry_point: "main",
-        files: Map{
+        files: %{
             "main" => """
                 import counter.{self, Counter}
 
@@ -396,7 +396,7 @@ test "an opaque struct's fields stay closed through a nested `..`" {
                 }
 
                 fn main() {
-                  b = Box{inner: counter.new(), label: "x"}
+                  b = #Box{inner: counter.new(), label: "x"}
                   _a = #{..b, inner: #{.., value: 9}}
                   _b = Struct.update(b, #{inner: #{.., value: 9}})
                   _c = #{..b, label: "y", inner: counter.new()}
@@ -408,7 +408,7 @@ test "an opaque struct's fields stay closed through a nested `..`" {
                 }
 
                 pub fn new() -> Counter {
-                  Counter{value: 0}
+                  #Counter{value: 0}
                 }
                 """,
         },
@@ -434,7 +434,7 @@ test "hover inside a `..` literal reads the field of the old value" {
         }
 
         fn main() {
-          p = Person{address: Address{street: "1 Main", city: "Bath"}}
+          p = #Person{address: #Address{street: "1 Main", city: "Bath"}}
           _a = #{..p, address: #{.., ciˇty: "NYC"}}
         }
         """

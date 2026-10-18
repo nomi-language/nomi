@@ -23,18 +23,18 @@ enum Shape {
 fn total(it: Iter<Shape>) -> Int {
     it
         |> Iter.map(fn s -> case s {
-            Shape.Circle{r} -> r
+            #Shape.Circle{r} -> r
             Shape.Dot -> 100
         })
         |> Iter.reduce(fn acc = 0, n -> acc + n)
 }
 
 fn main() {
-    c = Circle{r: 2}
-    v: Vector<Iter<Shape>> = Vector[[c], [Shape.Dot, c]]
+    c = #Circle{r: 2}
+    v: Vector<Iter<Shape>> = #[[c], [Shape.Dot, c]]
     io.print(Vector.length(v))
     io.inspect(v |> Iter.map(fn s -> total(s)) |> Iter.to_list())
-    w: Vector<Iter<Int>> = Vector[[1, 2], [3]]
+    w: Vector<Iter<Int>> = #[[1, 2], [3]]
     io.print(Iter.count(w))
     io.inspect(w |> Iter.map(fn s -> Iter.to_list(s)) |> Iter.to_list())
 }

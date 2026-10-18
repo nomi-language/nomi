@@ -61,9 +61,7 @@ fn eval(expr: Expr) -> Int {
 }
 
 fn sample() -> Tree {
-    Tree.Node(
-        Vector[Tree.Leaf(1), Tree.Node(Vector[Tree.Leaf(2), Tree.Leaf(3)]), Tree.Node(Vector[])]
-    )
+    Tree.Node(#[Tree.Leaf(1), Tree.Node(#[Tree.Leaf(2), Tree.Leaf(3)]), Tree.Node(#[])])
 }
 
 test "an enum holds itself through a Vector" {
@@ -72,15 +70,13 @@ test "an enum holds itself through a Vector" {
     assert sum(tree) == 6
     assert depth(tree) == 3
 
-    assert Debug.inspect(
-        tree
-    ) == "Node(Vector[Leaf(1), Node(Vector[Leaf(2), Leaf(3)]), Node(Vector[])])"
+    assert Debug.inspect(tree) == "Node(#[Leaf(1), Node(#[Leaf(2), Leaf(3)]), Node(#[])])"
 }
 
 test "a Vector tree compares and hashes by value" {
     assert sample() == sample()
-    assert sample() != Tree.Node(Vector[Tree.Leaf(1)])
-    assert Set.size(Set[sample(), sample(), Tree.Leaf(1)]) == 2
+    assert sample() != Tree.Node(#[Tree.Leaf(1)])
+    assert Set.size(%[sample(), sample(), Tree.Leaf(1)]) == 2
 }
 
 test "a Vector tree grows by pushing a kid" {
@@ -92,17 +88,17 @@ test "a Vector tree grows by pushing a kid" {
 }
 
 test "a struct holds itself through a Vector" {
-    leaf = Dir{name: "a", size: 2, kids: Vector[]}
+    leaf = #Dir{name: "a", size: 2, kids: #[]}
 
-    root = Dir{
+    root = #Dir{
         name: "root",
         size: 1,
-        kids: Vector[
+        kids: #[
             leaf,
-            Dir{
+            #Dir{
                 name: "b",
                 size: 3,
-                kids: Vector[
+                kids: #[
                     leaf,
                 ],
             },
@@ -116,15 +112,15 @@ test "a struct holds itself through a Vector" {
 }
 
 test "an enum and a struct hold each other through Vectors" {
-    program = Expr.Block(Vector[
-        Stmt{
+    program = Expr.Block(#[
+        #Stmt{
             label: "a",
             body: Expr.Num(1),
         },
-        Stmt{
+        #Stmt{
             label: "b",
-            body: Expr.Block(Vector[
-                Stmt{
+            body: Expr.Block(#[
+                #Stmt{
                     label: "c",
                     body: Expr.Num(4),
                 },

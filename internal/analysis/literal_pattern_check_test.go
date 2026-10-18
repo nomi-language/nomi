@@ -76,7 +76,7 @@ func TestLiteralPatternMustMatchTheValuesType(t *testing.T) {
 
 fn f(p: P) -> Int {
   case p {
-    P { x: "no" } -> 1
+    #P { x: "no" } -> 1
     _ -> 2
   }
 }
@@ -90,7 +90,7 @@ fn f(p: P) -> Int {
 `, `pattern "q" is a String, but the value is an Int`},
 		{"map value", `fn f(m: Map<String, Int>) -> Int {
   case m {
-    Map{ "k" => "v" } -> 1
+    %{ "k" => "v" } -> 1
     _ -> 2
   }
 }

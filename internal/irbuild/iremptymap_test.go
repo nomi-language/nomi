@@ -10,8 +10,8 @@ func TestIREmptyMap_ASetValueRuns(t *testing.T) {
 fn main() {
   m: Map<String, Set<Int>> = Map.empty<String, Set<Int>>()
   io.print(Map.size(m))
-  n = Map.put(m, "k", Set[1, 2])
-  io.print(Map.get(n, "k") == Some(Set[2, 1]))
+  n = Map.put(m, "k", %[1, 2])
+  io.print(Map.get(n, "k") == Some(%[2, 1]))
 }
 `, "0\nTrue\n")
 }
@@ -52,7 +52,7 @@ func TestIREmptyMap_EffectsAndContext(t *testing.T) {
 fn empty() -> Map<String, Int> { io.print("empty") Map.empty() }
 fn size(m: Map<String, Int> = Map.empty()) -> Int { Map.size(m) }
 fn choose(b: Bool) -> Map<String, Int> {
-  if b { Map.empty() } else { Map{"a" => 1} }
+  if b { Map.empty() } else { %{"a" => 1} }
 }
 fn main() {
   m: Map<String, Int> = empty()

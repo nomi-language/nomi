@@ -18,7 +18,7 @@ const genericOperatorBox = `struct Box<T> {
 
 impl Add<T, Box<T>> for Box<T> {
     fn add(b: Box<T>, rhs: T) -> Box<T> {
-        Box{items: b.items + [rhs]}
+        #Box{items: b.items + [rhs]}
     }
 }
 `
@@ -29,17 +29,17 @@ func TestGenericOperatorImpl_Accepted(t *testing.T) {
 		src  string
 	}{
 		{"set union", `fn main() {
-    s: Set<Int> = Set[1, 2] + Set[3]
+    s: Set<Int> = %[1, 2] + %[3]
     _ = s
 }
 `},
 		{"set difference", `fn main() {
-    s: Set<String> = Set["a", "b"] - Set["a"]
+    s: Set<String> = %["a", "b"] - %["a"]
     _ = s
 }
 `},
 		{"interface-qualified", `fn main() {
-    s: Set<Int> = Add.add(Set[1], Set[2])
+    s: Set<Int> = Add.add(%[1], %[2])
     _ = s
 }
 `},
@@ -48,11 +48,11 @@ func TestGenericOperatorImpl_Accepted(t *testing.T) {
 }
 
 fn main() {
-    _ = f(Set[1], Set[2])
+    _ = f(%[1], %[2])
 }
 `},
 		{"map merge", `fn main() {
-    m: Map<String, Int> = Map{"a" => 1} + Map{"b" => 2}
+    m: Map<String, Int> = %{"a" => 1} + %{"b" => 2}
     _ = m
 }
 `},
@@ -61,12 +61,12 @@ fn main() {
 }
 
 fn main() {
-    _ = f(Map{1 => "x"}, Map{2 => "y"})
+    _ = f(%{1 => "x"}, %{2 => "y"})
 }
 `},
 		{"user generic type", genericOperatorBox + `
 fn main() {
-    b: Box<String> = Box{items: ["a"]} + "b"
+    b: Box<String> = #Box{items: ["a"]} + "b"
     _ = b
 }
 `},
@@ -76,7 +76,7 @@ fn grow<T>(b: Box<T>, x: T) -> Box<T> {
 }
 
 fn main() {
-    _ = grow(Box{items: [1]}, 2)
+    _ = grow(#Box{items: [1]}, 2)
 }
 `},
 	}
@@ -96,32 +96,32 @@ func TestGenericOperatorImpl_RightOperandMismatch(t *testing.T) {
 		want string
 	}{
 		{"set plus element", `fn main() {
-    _ = Set[1] + 2
+    _ = %[1] + 2
 }
 `, "binary + right operand mismatch: Add expects Set<Int>, got Int"},
 		{"set minus element", `fn main() {
-    _ = Set["a"] - 1
+    _ = %["a"] - 1
 }
 `, "binary - right operand mismatch: Subtract expects Set<String>, got Int"},
 		{"set plus other element type", `fn main() {
-    _ = Set[1] + Set["x"]
+    _ = %[1] + %["x"]
 }
 `, "binary + right operand mismatch: Add expects Set<Int>, got Set<String>"},
 		{"map plus key", `fn main() {
-    _ = Map{"a" => 1} + "b"
+    _ = %{"a" => 1} + "b"
 }
 `, "binary + right operand mismatch: Add expects Map<String, Int>, got String"},
 		{"map plus other value type", `fn main() {
-    _ = Map{"a" => 1} + Map{"a" => "x"}
+    _ = %{"a" => 1} + %{"a" => "x"}
 }
 `, "binary + right operand mismatch: Add expects Map<String, Int>, got Map<String, String>"},
 		{"interface-qualified", `fn main() {
-    _ = Add.add(Set[1], 2)
+    _ = Add.add(%[1], 2)
 }
 `, "argument 2: expected Set<Int>, got Int"},
 		{"user generic type", genericOperatorBox + `
 fn main() {
-    _ = Box{items: [1]} + "x"
+    _ = #Box{items: [1]} + "x"
 }
 `, "binary + right operand mismatch: Add expects Int, got String"},
 	}
@@ -178,7 +178,7 @@ fn main() {
 // (by key, or by entry), so `-` on two maps is the missing-impl error.
 func TestGenericOperatorImpl_NoMapSubtract(t *testing.T) {
 	src := `fn main() {
-    _ = Map{"a" => 1} - Map{"a" => 1}
+    _ = %{"a" => 1} - %{"a" => 1}
 }
 `
 	errs := diagnosticsFor(t, src)

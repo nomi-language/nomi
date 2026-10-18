@@ -30,7 +30,7 @@ derive ToJson for State
 derive FromJson for State
 
 export fn new_game(word: String) -> Game {
-    Game{word, guesses: [], state: State.Playing}
+    #Game{word, guesses: [], state: State.Playing}
 }
 
 export fn guess(game: Game, letter: String) -> Game {

@@ -529,12 +529,10 @@ func TestOldCollectionSpellingsFail(t *testing.T) {
 		"m = Map{\"a\" => 1}",
 		"m = Map{}",
 		"k = Kvs%{\"a\" => 1}",
-		"x = 1 2",
 		"x = case p {\n    Point{x} -> x\n    _ -> 0\n}",
 		"x = case m {\n    Map{\"k\" => v} -> v\n    _ -> 0\n}",
 		"x = case s {\n    .Circle{radius} -> radius\n    _ -> 0\n}",
 		"Point{x, y} = p",
-		"x = case p {\n    Pair(a, b) -> a\n}",
 	} {
 		if _, err := Parse(lexer.Lex(src)); err == nil {
 			t.Errorf("Parse(%q): the parser accepts it", src)

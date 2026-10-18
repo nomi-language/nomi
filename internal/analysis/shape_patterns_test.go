@@ -109,3 +109,25 @@ func TestSetPatternsCheck(t *testing.T) {
         _ -> 0
     }`, "set pattern requires a set, got Vector<Int>")
 }
+
+// The spellings the shape symbols replace that still parse are checker
+// errors, never another meaning.
+func TestOldShapeSpellingsAreCheckerErrors(t *testing.T) {
+	const decls = "type Pair #(Int, String)\n\n"
+	check := func(body, want string) {
+		t.Helper()
+		_, errs := checkSourceWithStdlib(decls + "fn run(p: Pair) -> Int {\n    _ = p\n" + body + "\n    0\n}\n")
+		for _, e := range errs {
+			if strings.Contains(e.Message, want) {
+				return
+			}
+		}
+		t.Errorf("checking\n%s\nreported %v, want an error containing %q", body, errs, want)
+	}
+	check(`    _ = Vector[1, 2]`, "Vector is not a list-distinct type")
+	check(`    _ = Set[1, 2]`, "Set is not a list-distinct type")
+	check(`    _ = Pair(1, "a")`, "Pair takes one argument, its tuple #(Int, String); got 2")
+	check(`    _ = case p {
+        Pair(n, s) -> n
+    }`, "Pair takes one value, its tuple #(Int, String); a pattern takes it apart with `#Pair(...)`")
+}

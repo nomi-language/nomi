@@ -63,7 +63,7 @@ fn main() {
     built = List.concat([1], [2, 3])
     drained = List.concat(empty, empty)
     empty_m: Map<String, Int> = Map.empty()
-    filled_m = Map{"a" => 1}
+    filled_m = %{"a" => 1}
 
     io.print("absent-eq    ${absent == None} ${None == absent}")
     io.print("present-eq   ${present == None} ${None == present}")

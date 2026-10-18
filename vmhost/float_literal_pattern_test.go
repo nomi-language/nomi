@@ -62,7 +62,7 @@ fn decimal_payload(m: Maybe<Decimal>) -> String {
 fn field(p: Price) -> String {
   case p {
     #{amount: 1.50d, weight: 2.0} -> "field both"
-    Price{amount: 1.5d} -> "field amount"
+    #Price{amount: 1.5d} -> "field amount"
     _ -> "field miss"
   }
 }
@@ -83,7 +83,7 @@ fn decimal_list(xs: List<Decimal>) -> String {
 
 fn map_value(m: Map<String, Decimal>) -> String {
   case m {
-    Map{"a" => 2.0d} -> "map a"
+    %{"a" => 2.0d} -> "map a"
     _ -> "map miss"
   }
 }
@@ -140,15 +140,15 @@ fn main() {
   io.print(payload(Some(2.5)))
   io.print(decimal_payload(Some(1.500d)))
   io.print(decimal_payload(Some(1.6d)))
-  io.print(field(Price{amount: 1.5d, weight: 2.0}))
-  io.print(field(Price{amount: 1.50d, weight: 3.0}))
-  io.print(field(Price{amount: 2d, weight: 2.0}))
+  io.print(field(#Price{amount: 1.5d, weight: 2.0}))
+  io.print(field(#Price{amount: 1.50d, weight: 3.0}))
+  io.print(field(#Price{amount: 2d, weight: 2.0}))
   io.print(list_head([1.5, 2.0, 3.0]))
   io.print(list_head([2.0]))
   io.print(decimal_list([1d, 2.00d]))
   io.print(decimal_list([1d, 2.01d]))
-  io.print(map_value(Map{"a" => 2.00d}))
-  io.print(map_value(Map{"a" => 2.01d}))
+  io.print(map_value(%{"a" => 2.00d}))
+  io.print(map_value(%{"a" => 2.01d}))
   io.print(as_whole(#(2.5, 1)))
   io.print(as_whole(#(2.4, 1)))
   io.print(pattern_if(#(1.50d, 7)))

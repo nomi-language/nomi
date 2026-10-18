@@ -28,7 +28,7 @@ func TestExpectedTypeSeed_StructField(t *testing.T) {
   exits: Map<Direction, Place>
 }
 fn demo() -> Room {
-  Room{exits: Iter.to_map([#(.North, .Cave), #(.East, .Hall)])}
+  #Room{exits: Iter.to_map([#(.North, .Cave), #(.East, .Hall)])}
 }`
 	expectNoErrorsT(t, checkWithStdlib(src))
 }
@@ -75,7 +75,7 @@ func TestExpectedTypeSeed_ListElement(t *testing.T) {
 
 func TestExpectedTypeSeed_MapValue(t *testing.T) {
 	src := seedEnums + `fn demo() -> Map<String, Map<Direction, Place>> {
-  Map{"hall" => Iter.to_map([#(.North, .Cave)])}
+  %{"hall" => Iter.to_map([#(.North, .Cave)])}
 }`
 	expectNoErrorsT(t, checkWithStdlib(src))
 }
@@ -134,7 +134,7 @@ func TestExpectedTypeSeed_EmptyList_StructField(t *testing.T) {
   words: Map<String, List<Int>>
 }
 fn demo() -> Index {
-  Index{words: Iter.to_map([])}
+  #Index{words: Iter.to_map([])}
 }`
 	expectNoErrorsT(t, checkWithStdlib(src))
 }
@@ -209,10 +209,10 @@ fn piped() -> Map<Direction, Maybe<Exit>> {
 
 func TestExpectedTypeSeed_IterParam_VectorAndSetLiterals(t *testing.T) {
 	src := seedEnums + `fn v() -> Vector<#(Direction, Place)> {
-  Iter.to_vector(Vector[#(.North, .Cave)])
+  Iter.to_vector(#[#(.North, .Cave)])
 }
 fn s() -> Set<Direction> {
-  Set[.North, .East] |> Iter.to_set()
+  %[.North, .East] |> Iter.to_set()
 }
 fn l() -> List<Direction> {
   Iter.to_list([.North])
@@ -246,20 +246,20 @@ func TestExpectedTypeSeed_IterParam_ItemMismatch(t *testing.T) {
 // literal, as it does in a list literal, in either order.
 func TestCollectionLiteral_BareNoneTakesTheItemsType(t *testing.T) {
 	src := `fn v() -> Vector<Maybe<Int>> {
-  x = Vector[Some(1), None]
+  x = #[Some(1), None]
   x
 }
 fn w() -> Vector<Maybe<String>> {
-  y = Vector[None, Some("a")]
+  y = #[None, Some("a")]
   y
 }
 fn s() -> Set<Maybe<Int>> {
-  z = Set[None, Some(2)]
+  z = %[None, Some(2)]
   z
 }`
 	expectNoErrorsT(t, checkWithStdlib(src))
 	expectErrorContaining(t, checkWithStdlib(`fn main() {
-  _ = Vector[Some(1), Some("a")]
+  _ = #[Some(1), Some("a")]
 }`), "vector element type mismatch: expected Maybe<Int>, got Maybe<String>")
 }
 

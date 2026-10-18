@@ -14,12 +14,12 @@ import std/duration.{Duration}
 import std/supervisors.{Backoff}
 
 fn main() {
-  a: Backoff = Backoff.Exponential{}
-  b: Backoff = Backoff.Exponential{max_restarts: 3, max_elapsed: Duration.minutes(1)}
+  a: Backoff = #Backoff.Exponential{}
+  b: Backoff = #Backoff.Exponential{max_restarts: 3, max_elapsed: Duration.minutes(1)}
   io.inspect(a)
   io.print(Debug.inspect(b))
 }
-`, "Exponential{max_restarts: 10, max_elapsed: 15m}\nExponential{max_restarts: 3, max_elapsed: 1m}\n"},
+`, "#Exponential{max_restarts: 10, max_elapsed: 15m}\n#Exponential{max_restarts: 3, max_elapsed: 1m}\n"},
 		{"Range.from and Range.naturals as function values", `import std/io
 
 fn main() {
@@ -36,7 +36,7 @@ fn main() {
   a = String.to_bytes("ab")
   io.print(Hashable.hash(a) == Hashable.hash(String.to_bytes("ab")))
   io.print(Hashable.hash(a) == Hashable.hash(String.to_bytes("ba")))
-  io.print(Set.size(Set[a, String.to_bytes("ab")]))
+  io.print(Set.size(%[a, String.to_bytes("ab")]))
 }
 `, "True\nFalse\n1\n"},
 		{"OffsetDateTime keys by instant", `import std/io
@@ -46,15 +46,15 @@ fn main() {
   a = OffsetDateTime"2024-01-01T12:00:00+00:00"
   b = OffsetDateTime"2024-01-01T13:00:00+01:00"
   io.print(a == b)
-  io.print(Set.size(Set[a, b]))
-  io.print(Map.get(Map{a => 1}, b))
+  io.print(Set.size(%[a, b]))
+  io.print(Map.get(%{a => 1}, b))
 }
 `, "True\n1\nSome(1)\n"},
 		{"Decimal sorts and fills a Vector", `import std/io
 
 fn main() {
   io.inspect(Iter.sort([2.50d, 1.5d, 10d]))
-  io.inspect(Vector.get(Vector[1.5d, 2.5d], 1))
+  io.inspect(Vector.get(#[1.5d, 2.5d], 1))
 }
 `, "[1.5d, 2.50d, 10d]\nSome(2.5d)\n"},
 		{"Hashable.hash on a tuple is the derive mix", `import std/io
@@ -79,7 +79,7 @@ derive Hashable for E
 fn main() {
   io.print(Hashable.hash(#(1, 2)))
   io.print(Hashable.hash(#(1, 2, 3)))
-  io.print(Hashable.hash(#(H{k: 2, note: "x"}, 3)))
+  io.print(Hashable.hash(#(#H{k: 2, note: "x"}, 3)))
   io.print(Hashable.hash(E.Pair(#(1, 2))) == Hashable.hash(#(1, 2)))
 }
 `, "33\n1026\n62003\nTrue\n"},
@@ -114,9 +114,9 @@ impl Equatable for Tag {
 }
 
 fn main() {
-  io.print(#(Tag{name: "x", note: "1"}, 1) == #(Tag{name: "x", note: "2"}, 1))
-  io.print(Some(Tag{name: "x", note: "1"}) == Some(Tag{name: "x", note: "2"}))
-  io.print([Tag{name: "x", note: "1"}] == [Tag{name: "x", note: "2"}])
+  io.print(#(#Tag{name: "x", note: "1"}, 1) == #(#Tag{name: "x", note: "2"}, 1))
+  io.print(Some(#Tag{name: "x", note: "1"}) == Some(#Tag{name: "x", note: "2"}))
+  io.print([#Tag{name: "x", note: "1"}] == [#Tag{name: "x", note: "2"}])
 }
 `, "True\nTrue\nTrue\n"},
 		{"a hand-written Equatable with no Hashable keys by equal?", `import std/io
@@ -133,9 +133,9 @@ impl Equatable for Loose {
 }
 
 fn main() {
-  s = Set[Loose{name: "x", note: "1"}, Loose{name: "x", note: "2"}, Loose{name: "y", note: "3"}]
+  s = %[#Loose{name: "x", note: "1"}, #Loose{name: "x", note: "2"}, #Loose{name: "y", note: "3"}]
   io.print(Set.size(s))
-  io.print(Map.get(Map{Loose{name: "y", note: "a"} => 7}, Loose{name: "y", note: "b"}))
+  io.print(Map.get(%{#Loose{name: "y", note: "a"} => 7}, #Loose{name: "y", note: "b"}))
 }
 `, "2\nSome(7)\n"},
 	}

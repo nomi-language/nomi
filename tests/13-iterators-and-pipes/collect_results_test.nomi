@@ -25,7 +25,7 @@ fn parse_message(text: String) -> Result<Int, String> {
 
 fn point_at(n: Int) -> Maybe<Point> {
     if n >= 0 {
-        Some(Point{x: n, y: n * 2})
+        Some(#Point{x: n, y: n * 2})
     } else {
         None
     }
@@ -51,7 +51,7 @@ test "Result.collect returns the first Err" {
 
 test "Result.collect accepts a list, a vector and an empty input" {
     assert Result.collect([Ok(1), Err("a")]) == Err("a")
-    assert Result.collect(Vector[Ok(1), Ok(2)]) == Ok([1, 2])
+    assert Result.collect(#[Ok(1), Ok(2)]) == Ok([1, 2])
 
     none: List<Result<Int, String>> = []
     assert Result.collect(none) == Ok([])
@@ -80,7 +80,7 @@ test "Result.partition keeps input order on both sides" {
     assert numbers == [1, 2, 3]
     assert errors == [ParseError.NotANumber("x"), ParseError.Blank]
 
-    #(oks, messages) = Vector["4", "z"] |> Iter.map(fn t -> parse_message(t)) |> Result.partition()
+    #(oks, messages) = #["4", "z"] |> Iter.map(fn t -> parse_message(t)) |> Result.partition()
 
     assert oks == [4]
     assert messages == ["bad: z"]
@@ -89,7 +89,7 @@ test "Result.partition keeps input order on both sides" {
 test "Maybe.collect of a user struct" {
     points = [0, 1, 2] |> Iter.map(fn n -> point_at(n)) |> Maybe.collect()
 
-    assert points == Some([Point{x: 0, y: 0}, Point{x: 1, y: 2}, Point{x: 2, y: 4}])
+    assert points == Some([#Point{x: 0, y: 0}, #Point{x: 1, y: 2}, #Point{x: 2, y: 4}])
 
     missing = [0, -1, 2] |> Iter.map(fn n -> point_at(n)) |> Maybe.collect()
 
@@ -106,7 +106,7 @@ test "Maybe.collect stops pulling at the first None" {
 }
 
 test "Maybe.values drops every None" {
-    xs = Vector[0, -1, 2, -3] |> Iter.map(fn n -> point_at(n)) |> Maybe.values()
+    xs = #[0, -1, 2, -3] |> Iter.map(fn n -> point_at(n)) |> Maybe.values()
 
-    assert xs == [Point{x: 0, y: 0}, Point{x: 2, y: 4}]
+    assert xs == [#Point{x: 0, y: 0}, #Point{x: 2, y: 4}]
 }

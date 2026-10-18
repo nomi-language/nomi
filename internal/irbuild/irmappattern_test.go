@@ -22,32 +22,32 @@ enum JV {
 
 fn describe(m: Map<String, Int>) -> String {
   case m {
-    Map{"a" => 1, "b" => b} -> "one and ${b}"
-    Map{"a" => a} -> "a=${a}"
+    %{"a" => 1, "b" => b} -> "one and ${b}"
+    %{"a" => a} -> "a=${a}"
     _ -> "none"
   }
 }
 
 fn pick(m: Map<Int, String>) -> String {
-  Map{1 => one, 2 => _} = m else { return "missing" }
+  %{1 => one, 2 => _} = m else { return "missing" }
   one
 }
 
 fn nested(x: Maybe<Map<Int, String>>) -> String {
   case x {
-    Some(Map{-2 => v}) -> v
+    Some(%{-2 => v}) -> v
     _ -> "no match"
   }
 }
 
 fn composite(m: Map<#(Int, Int), String>, flags: Map<Bool, String>) -> String {
   a = case m {
-    Map{#(3, 4) => v} -> v
+    %{#(3, 4) => v} -> v
     _ -> "?"
   }
   b = case flags {
-    Map{JV.Num(1) => v} -> v
-    Map{True => v} -> v
+    %{JV.Num(1) => v} -> v
+    %{True => v} -> v
     _ -> "?"
   }
   a + b
@@ -55,7 +55,7 @@ fn composite(m: Map<#(Int, Int), String>, flags: Map<Bool, String>) -> String {
 
 fn attached(j: JV) -> String {
   case j {
-    .Obj{"k" => .Num(n)} -> "obj ${n}"
+    %.Obj{"k" => .Num(n)} -> "obj ${n}"
     .Arr[.Num(a), .Num(b), ..rest] -> "arr ${a} ${b} ${Iter.count(rest)}"
     .Pos(x, y) -> "pos ${x} ${y}"
     _ -> "other"
@@ -63,18 +63,18 @@ fn attached(j: JV) -> String {
 }
 
 fn main() {
-  io.print(describe(Map{"a" => 1, "b" => 7}))
-  io.print(describe(Map{"a" => 3}))
-  io.print(describe(Map{"z" => 3}))
-  io.print(pick(Map{1 => "x", 2 => "y"}))
-  io.print(nested(Some(Map{-2 => "neg"})))
+  io.print(describe(%{"a" => 1, "b" => 7}))
+  io.print(describe(%{"a" => 3}))
+  io.print(describe(%{"z" => 3}))
+  io.print(pick(%{1 => "x", 2 => "y"}))
+  io.print(nested(Some(%{-2 => "neg"})))
   io.print(nested(None))
-  io.print(composite(Map{#(1, 2) => "a", #(3, 4) => "b"}, Map{True => "t"}))
-  io.print(attached(JV.Obj{"k" => JV.Num(7)}))
+  io.print(composite(%{#(1, 2) => "a", #(3, 4) => "b"}, %{True => "t"}))
+  io.print(attached(%JV.Obj{"k" => JV.Num(7)}))
   io.print(attached(JV.Arr[JV.Num(1), JV.Num(2), JV.Num(3)]))
   io.print(attached(JV.Arr[JV.Num(1)]))
   io.print(attached(JV.Pos(4, 5)))
-  io.inspect(JV.Obj{"k" => JV.Arr[JV.Num(1), JV.Pos(2, 3)]})
+  io.inspect(%JV.Obj{"k" => JV.Arr[JV.Num(1), JV.Pos(2, 3)]})
 }
 `
 
@@ -92,7 +92,7 @@ func TestIRMapPattern_CaseDestructureAndAttach(t *testing.T) {
 	}
 	verifyLambdaProgram(t, irMapPatternSource,
 		"one and 7\na=3\nnone\nx\nneg\nno match\nbt\nobj 7\narr 1 2 1\nother\npos 4 5\n"+
-			"Obj(Map{\"k\" => Arr([Num(1), Pos(2, 3)])})\n")
+			"Obj(%{\"k\" => Arr([Num(1), Pos(2, 3)])})\n")
 }
 
 // A map binding whose key the map lacks runs its `else`: a map pattern is
@@ -107,13 +107,13 @@ fn note(k: Int) -> Int {
 }
 
 fn pick(m: Map<Int, String>) -> String {
-  Map{note(1) => one, note(2) => _} = m else { return "missing" }
+  %{note(1) => one, note(2) => _} = m else { return "missing" }
   one
 }
 
 fn main() {
-  io.print(pick(Map{1 => "x"}))
-  io.print(pick(Map{1 => "x", 2 => "y"}))
+  io.print(pick(%{1 => "x"}))
+  io.print(pick(%{1 => "x", 2 => "y"}))
 }
 `, "key 1\nkey 2\nmissing\nkey 1\nkey 2\nx\n")
 }
@@ -123,17 +123,17 @@ const irMapFuncsSource = `import std/io
 type Key Int
 
 fn main() {
-  io.inspect(Map.get(Map{Key(1) => 2}, Key(1)))
-  m = Map{"q" => 1, "r" => 2}
+  io.inspect(Map.get(%{Key(1) => 2}, Key(1)))
+  m = %{"q" => 1, "r" => 2}
   io.inspect(Map.keys(m))
   io.inspect(Map.values(Map.remove(m, "q")))
   io.inspect(Map.map_values(m, fn v -> v * 10))
   io.inspect(Map.contains_key?(m, "r"))
-  io.inspect(Map.merge(m, Map{"r" => 9, "s" => 3}))
-  io.inspect(Map.map_keys(Map{"a" => 1, "b" => 2, "c" => 3}, fn k -> k == "c"))
+  io.inspect(Map.merge(m, %{"r" => 9, "s" => 3}))
+  io.inspect(Map.map_keys(%{"a" => 1, "b" => 2, "c" => 3}, fn k -> k == "c"))
   s: Set<Int> = Set.new()
   io.inspect(Set.size(s))
-  io.inspect(Set[1, 2] == Set[2, 1])
+  io.inspect(%[1, 2] == %[2, 1])
 }
 `
 
@@ -141,7 +141,7 @@ fn main() {
 // intrinsics over rt's map, in the keys' insertion order.
 func TestIRMapFuncs_Intrinsics(t *testing.T) {
 	verifyLambdaProgram(t, irMapFuncsSource,
-		"Some(2)\n[\"q\", \"r\"]\n[2]\nMap{\"q\" => 10, \"r\" => 20}\nTrue\nMap{\"q\" => 1, \"r\" => 9, \"s\" => 3}\nMap{False => 2, True => 3}\n0\nTrue\n")
+		"Some(2)\n[\"q\", \"r\"]\n[2]\n%{\"q\" => 10, \"r\" => 20}\nTrue\n%{\"q\" => 1, \"r\" => 9, \"s\" => 3}\n%{False => 2, True => 3}\n0\nTrue\n")
 }
 
 const irEnumFieldSource = `import std/io
@@ -168,11 +168,11 @@ fn height(s: Shape) -> Int {
 }
 
 fn main() {
-  r = Shape.Rect{height: 2}
+  r = #Shape.Rect{height: 2}
   io.print(r.height)
   io.print(r.label)
-  io.print(height(Shape.Circle2{radius: 1.0, height: 9}))
-  w = Shape.Wrap(Circle{radius: 2.5})
+  io.print(height(#Shape.Circle2{radius: 1.0, height: 9}))
+  w = Shape.Wrap(#Circle{radius: 2.5})
   io.print(w.radius)
   io.print(height(w))
 }

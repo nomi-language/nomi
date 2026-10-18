@@ -50,7 +50,7 @@ fn twice(f: (Int) -> Int, n: Int) -> Int {
 
 fn main_like(p: Point) -> Int {
     q = #{..p, y: 2}
-    Point{x, y} = q
+    #Point{x, y} = q
     foo = Foo(#{a: x})
     shifted = twice(fn n -> n + y, foo.a)
     case shifted {

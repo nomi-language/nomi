@@ -125,7 +125,7 @@ fn listed() -> List<List<String>> {
 }
 
 fn boxed() -> Box {
-    Box { items: help }
+    #Box { items: help }
 }
 
 fn count(xs: List<String>) -> Int {
@@ -144,7 +144,7 @@ fn arm(b: Bool) -> #(Int, List<String>) {
 }
 
 fn keyed() -> Map<String, List<String>> {
-    Map{"k" => help}
+    %{"k" => help}
 }
 
 fn name(d: Direction) -> String {

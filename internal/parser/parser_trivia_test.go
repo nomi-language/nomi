@@ -478,7 +478,7 @@ func TestParse_AnonStructType_TrailingComment_Preserved(t *testing.T) {
 // comments via skipNewlines (silent data loss in fmt). Now captured on
 // StructLit.EndTrivia.
 func TestParse_StructLit_TrailingComment_Preserved(t *testing.T) {
-	src := "fn main() {\n  p = Point{\n    x: 3,\n    y: 4,\n    // trailing comment\n  }\n  p\n}\n"
+	src := "fn main() {\n  p = #Point{\n    x: 3,\n    y: 4,\n    // trailing comment\n  }\n  p\n}\n"
 	nodes, err := Parse(lexer.Lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
@@ -551,7 +551,7 @@ func TestParse_AnonStructLit_TrailingComment_Preserved(t *testing.T) {
 // the last entry and the closing `}` ("expected `}` to close map
 // literal"). Now captured on MapLit.EndTrivia.
 func TestParse_MapLit_TrailingComment_Preserved(t *testing.T) {
-	src := "fn main() {\n  m = Map{\n    \"a\" => 1,\n    // trailing comment\n  }\n  m\n}\n"
+	src := "fn main() {\n  m = %{\n    \"a\" => 1,\n    // trailing comment\n  }\n  m\n}\n"
 	nodes, err := Parse(lexer.Lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
@@ -621,7 +621,7 @@ func TestParse_ListLit_TrailingComment_Preserved(t *testing.T) {
 // inside a case-branch map pattern body. Now captured on
 // MapPattern.EndTrivia.
 func TestParse_MapPattern_TrailingComment_Preserved(t *testing.T) {
-	src := "fn main() {\n  m = Map{\"a\" => 1}\n  case m {\n    Map{\n      \"a\" => x,\n      // trailing comment\n    } -> x\n    _ -> 0\n  }\n}\n"
+	src := "fn main() {\n  m = %{\"a\" => 1}\n  case m {\n    %{\n      \"a\" => x,\n      // trailing comment\n    } -> x\n    _ -> 0\n  }\n}\n"
 	nodes, err := Parse(lexer.Lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
@@ -833,7 +833,7 @@ func TestParse_AnonStructType_InterFieldComment_Preserved(t *testing.T) {
 // StructFieldVal.LeadingComments — previously rejected with "expected
 // field name in struct literal".
 func TestParse_StructLit_InterFieldComment_Preserved(t *testing.T) {
-	src := "fn main() {\n  p = Point{\n    x: 3,\n    // a comment between two literal fields\n    y: 4,\n  }\n  p\n}\n"
+	src := "fn main() {\n  p = #Point{\n    x: 3,\n    // a comment between two literal fields\n    y: 4,\n  }\n  p\n}\n"
 	nodes, err := Parse(lexer.Lex(src))
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)

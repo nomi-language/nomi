@@ -55,9 +55,9 @@ fn pair(n: Int) -> List<Int> {
 }
 
 fn main() {
-    io.print(Map.map_values(Map{"a" => 1, "b" => 22}, Int.to_string))
-    io.print(Map.map_values(Map{"a" => "x", "b" => "yz"}, String.length))
-    m = Map{"a" => [1, 2], "b" => [3]}
+    io.print(Map.map_values(%{"a" => 1, "b" => 22}, Int.to_string))
+    io.print(Map.map_values(%{"a" => "x", "b" => "yz"}, String.length))
+    m = %{"a" => [1, 2], "b" => [3]}
     io.print(Map.map_values(m, cnt_list))
     io.print(Map.map_values(m, cnt))
     io.print(Map.map_values(m, cnt_int))
@@ -89,13 +89,13 @@ fn main() {
     io.print(apply(adders, Iter.count))
 }
 `
-	const want = "Map{a => 1, b => 22}\n" +
-		"Map{a => 1, b => 2}\n" +
-		"Map{a => 2, b => 1}\n" +
-		"Map{a => 2, b => 1}\n" +
-		"Map{a => 2, b => 1}\n" +
-		"Map{a => 2, b => 1}\n" +
-		"Map{a => Some(1), b => Some(3)}\n" +
+	const want = "%{a => 1, b => 22}\n" +
+		"%{a => 1, b => 2}\n" +
+		"%{a => 2, b => 1}\n" +
+		"%{a => 2, b => 1}\n" +
+		"%{a => 2, b => 1}\n" +
+		"%{a => 2, b => 1}\n" +
+		"%{a => Some(1), b => Some(3)}\n" +
 		"[2, 1]\n" +
 		"[2, 1]\n" +
 		"[3, 1]\n" +
@@ -105,9 +105,9 @@ fn main() {
 		"2\n" +
 		"[1, 2]\n" +
 		"[1, 2]\n" +
-		"Map{a => 2, b => 1}\n" +
-		"Map{a => 2, b => 1}\n" +
-		"Map{a => 2, b => 1}\n" +
+		"%{a => 2, b => 1}\n" +
+		"%{a => 2, b => 1}\n" +
+		"%{a => 2, b => 1}\n" +
 		"1\n" +
 		"2\n" +
 		"[3, 6]\n" +
@@ -156,7 +156,7 @@ fn shown(x: Display) -> String {
 
 fn area(s: Shape) -> Int {
     case s {
-        .Circle{r} -> r * r
+        #.Circle{r} -> r * r
         .Dot -> 0
     }
 }
@@ -178,7 +178,7 @@ fn use_show(f: (Int) -> String) -> String {
 }
 
 fn use_circle(f: (Circle) -> Int) -> Int {
-    f(Circle{r: 3})
+    f(#Circle{r: 3})
 }
 
 fn use_iter(f: (Int) -> Iter<Int>) -> List<Int> {
@@ -225,9 +225,9 @@ fn main() {
     io.print(f([1, 2]))
     fs: List<(List<Int>) -> Int> = [cnt, fn xs -> Iter.count(xs) + 100]
     io.print(Iter.map(fs, fn g -> g([1, 2, 3])) |> Iter.to_list())
-    h = Holder{f: cnt}
+    h = #Holder{f: cnt}
     io.print(h.f([1]))
-    b: Box<(List<Int>) -> Int> = Box{v: f}
+    b: Box<(List<Int>) -> Int> = #Box{v: f}
     io.print(b.v([9]))
     io.print(returns_fn()([1, 2, 3, 4]))
     io.print(returns_early(True)([1]))
@@ -235,7 +235,7 @@ fn main() {
     c = pick(True, fn x: Float -> Float.to_string(x), fn x -> shown(x))
     io.print(c(1.5))
     d: (Circle) -> Int = area
-    io.print(d(Circle{r: 4}))
+    io.print(d(#Circle{r: 4}))
 }
 `
 	const want = "3\n" +

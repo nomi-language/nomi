@@ -4,7 +4,7 @@ test "vector at traps on an index past the end" {
     result =
         """
             fn main() {
-              _ = Vector.at(Vector[1, 2, 3, 4, 5], 7)
+              _ = Vector.at(#[1, 2, 3, 4, 5], 7)
             }
             """
         |> compiler.run()
@@ -17,7 +17,7 @@ test "vector at traps on a negative index" {
     result =
         """
             fn main() {
-              _ = Vector.at(Vector[1, 2], -1)
+              _ = Vector.at(#[1, 2], -1)
             }
             """
         |> compiler.run()
@@ -30,7 +30,7 @@ test "vector set traps on an index outside the vector" {
     result =
         """
             fn main() {
-              _ = Vector.set(Vector["a"], 1, "b")
+              _ = Vector.set(#["a"], 1, "b")
             }
             """
         |> compiler.run()
@@ -56,7 +56,7 @@ test "an index trap inside a std call is reported at the program's call" {
     result =
         """
             fn main() {
-              rows = [Vector[1, 2], Vector[3]]
+              rows = [#[1, 2], #[3]]
               _ = rows |> Iter.map(Vector.at(_, 1)) |> Iter.to_list()
             }
             """
@@ -67,6 +67,6 @@ test "an index trap inside a std call is reported at the program's call" {
 }
 
 test "the get siblings answer None where at traps" {
-    assert Vector.get(Vector[1, 2, 3, 4, 5], 7) == None
+    assert Vector.get(#[1, 2, 3, 4, 5], 7) == None
     assert Bytes.get(String.to_bytes("hi"), 2) == None
 }

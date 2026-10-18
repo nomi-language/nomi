@@ -313,13 +313,13 @@ fn f(xs: List<Int>) -> Result<Unit, AssertionFailure> {
     subtests 1..3, n {
         assert n > 0
     }
-    subtests Set[1, 2], n {
+    subtests %[1, 2], n {
         assert n > 0
     }
-    subtests Vector[1, 2], n {
+    subtests #[1, 2], n {
         assert n > 0
     }
-    subtests Map{"a" => 1}, #(k, v) {
+    subtests %{"a" => 1}, #(k, v) {
         assert k == "a" and v == 1
     }
     subtests [1, 2] |> Iter.map(fn n -> n * 2), n {

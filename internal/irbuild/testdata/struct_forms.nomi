@@ -51,7 +51,7 @@ fn main() {
     #{x: y, y: x} = p
     io.print("swapped x=${x} y=${y}")
 
-    u = User{name: "Ada", age: 36}
+    u = #User{name: "Ada", age: 36}
     #{age, name} = u
     io.print("${name}/${age}")
 
@@ -71,10 +71,10 @@ fn main() {
     e = Defaulted(#{a: 8, b: "named"})
     io.print("${e.a}/${e.b}")
 
-    // `AllDefaults({})` — the empty form, whose argument parses as a
-    // zero-statement Block rather than as a StructLit. It is the one shape
-    // `checkStructCallForm` accommodates separately, so it needs its own line.
-    z = AllDefaults({})
+    // `AllDefaults(#{})` — the empty record, which builds a struct whose
+    // every field has a default; a plain `{}` would be a block. It has a
+    // line of its own.
+    z = AllDefaults(#{})
     io.print("${z.p}${z.q}")
 
     q = #{a: 1, a0: 2}

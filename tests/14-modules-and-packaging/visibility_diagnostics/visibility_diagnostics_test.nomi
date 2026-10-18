@@ -4,9 +4,9 @@ import {
 }
 
 test "private functions cannot be imported" {
-    diagnostics = compiler.check_project(Project{
+    diagnostics = compiler.check_project(#Project{
         entry_point: "main",
-        files: Map{
+        files: %{
             "main" => """
                 import api.ping
 
@@ -27,14 +27,14 @@ test "private functions cannot be imported" {
 }
 
 test "private types cannot be imported through public modules" {
-    diagnostics = compiler.check_project(Project{
+    diagnostics = compiler.check_project(#Project{
         entry_point: "main",
-        files: Map{
+        files: %{
             "main" => """
                 import api.Hidden
 
                 fn main() {
-                  _ = Hidden{name: "Ada"}
+                  _ = #Hidden{name: "Ada"}
                 }
                 """,
             "api" => """
@@ -50,9 +50,9 @@ test "private types cannot be imported through public modules" {
 }
 
 test "private helpers are hidden from imported modules" {
-    diagnostics = compiler.check_project(Project{
+    diagnostics = compiler.check_project(#Project{
         entry_point: "main",
-        files: Map{
+        files: %{
             "main" => """
                 import api.{self, Widget}
 
@@ -75,7 +75,7 @@ test "private helpers are hidden from imported modules" {
                 }
 
                 pub fn make(name: String) -> Widget {
-                  Widget{name}
+                  #Widget{name}
                 }
                 """,
         },

@@ -57,7 +57,7 @@ fn greet(p: #{
 
 test "comments are accepted around declarations and expressions" {
     // Nominal struct literal comments attach to the next field or end of body.
-    p = Point{
+    p = #Point{
         x: 3,
         // Inter-field comment in a nominal struct literal.
         y: 4,
@@ -73,7 +73,7 @@ test "comments are accepted around declarations and expressions" {
     }
 
     // Map literal trailing comments attach to the map literal.
-    m = Map{
+    m = %{
         "first" => 1,
         "second" => 2,
         // Trailing comment inside map literal body.
@@ -89,7 +89,7 @@ test "comments are accepted around declarations and expressions" {
 
     // Map and list patterns exercise the same comment paths on destructuring.
     first = case m {
-        Map{
+        %{
             "first" => v,
             // Trailing comment inside map pattern body.
         } -> v

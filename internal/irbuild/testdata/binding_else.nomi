@@ -81,14 +81,14 @@ fn port(text: String) -> Result<Int, String> {
 
 fn check(n: Int) -> Check {
     if n > 0 {
-        Check.Valid{addr: "a${n}", score: n}
+        #Check.Valid{addr: "a${n}", score: n}
     } else {
         Check.Invalid("neg")
     }
 }
 
 fn describe(n: Int) -> String {
-    .Valid{addr, score} = check(n) else {
+    #.Valid{addr, score} = check(n) else {
         .Invalid(_) -> #{addr: "unknown", score: 0}
     }
 
@@ -138,7 +138,7 @@ fn unit_arms(r: Result<Int, String>) {
 }
 
 fn lookup(m: Map<String, Int>) -> Int {
-    Map{"a" => a} = m else { return 0 }
+    %{"a" => a} = m else { return 0 }
     a
 }
 
@@ -192,7 +192,7 @@ fn main() {
     io.print(port("y"))
     io.print(describe(3))
     io.print(describe(-1))
-    io.print(whole(Check.Valid{addr: "x", score: 7}))
+    io.print(whole(#Check.Valid{addr: "x", score: 7}))
     io.print(whole(Check.Invalid("bad")))
     io.print(first_or([4, 5]))
     io.print(first_or([]))
@@ -207,8 +207,8 @@ fn main() {
     unit_leave(None)
     unit_arms(Ok(2))
     unit_arms(Err("e"))
-    io.print(lookup(Map{"a" => 5}))
-    io.print(lookup(Map{"b" => 5}))
+    io.print(lookup(%{"a" => 5}))
+    io.print(lookup(%{"b" => 5}))
     io.print(pair(#(Some(1), 2)))
     io.print(pair(#(None, 2)))
     io.print(via_try(Ok(1), Ok(5)))

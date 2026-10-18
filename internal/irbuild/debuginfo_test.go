@@ -158,7 +158,7 @@ func TestDebugInfo_AVariableIsDeclaredAtItsName(t *testing.T) {
 }
 
 fn main() {
-  #{x, y: why} = P{x: 1, y: 2}
+  #{x, y: why} = #P{x: 1, y: 2}
   m = case Some(x) {
     Some(n) as whole -> #(n, whole)
     None -> #(0, None)
@@ -242,12 +242,12 @@ enum Tree<T> {
 }
 
 fn main() {
-  bs = [Box{item: Box{item: "s"}}]
-  tr: Tree<Int> = Tree.Node{value: 1}
+  bs = [#Box{item: #Box{item: "s"}}]
+  tr: Tree<Int> = #Tree.Node{value: 1}
   g = fn b: Box<Int> -> b.item
   o: Maybe<Box<Int>> = None
-  m: Map<String, Box<Int>> = Map{"a" => Box{item: 2}}
-  pair = #(Box{item: 1}, [Box{item: 2.5}])
+  m: Map<String, Box<Int>> = %{"a" => #Box{item: 2}}
+  pair = #(#Box{item: 1}, [#Box{item: 2.5}])
   _ = #(bs, tr, g, o, m, pair)
 }
 `
