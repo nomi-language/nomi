@@ -39,12 +39,6 @@ impl Map<K, V> {
     //
     pub host fn put<K, V>(m: Map<K, V>, key: K, value: V) -> Map<K, V>
 
-    /// Returns an empty map.
-    //! m: Map<String, Int> = Map.empty()
-    //! assert Map.size(m) == 0
-    //
-    pub host fn empty<K, V>() -> Map<K, V>
-
     /// Returns a new map with the key removed. No-op if the key is absent.
     //! assert Map.remove(%{"a" => 1, "b" => 2}, "a") == %{"b" => 2}
     //
@@ -58,14 +52,14 @@ impl Map<K, V> {
 
     /// Returns the next key-value pair and remaining map, or None if empty.
     /// Drives the `Iter` implementation for `Map`.
-    //! assert Map.map_next(%{"a" => 1}) == Some(#(#("a", 1), Map.empty()))
+    //! assert Map.map_next(%{"a" => 1}) == Some(#(#("a", 1), %{}))
     //
     pub host fn map_next<K, V>(m: Map<K, V>) -> Maybe<#(#(K, V), Map<K, V>)>
 
     /// Returns the number of entries in the map. O(1) — read from the backing
     /// map's size (host-backed), not folded.
     //! assert Map.size(%{"a" => 1, "b" => 2}) == 2
-    //! m: Map<String, Int> = Map.empty()
+    //! m: Map<String, Int> = %{}
     //! assert Map.size(m) == 0
     //
     pub host fn size<K, V>(m: Map<K, V>) -> Int
@@ -178,7 +172,7 @@ impl Hashable for Map<K, V> where K: Hashable, V: Hashable {
 impl Add<Map<K, V>, Map<K, V>> for Map<K, V> {
     /// `a + b` is `Map.merge(a, b)`: the right-hand map wins on a shared key.
     //! assert %{"a" => 1} + %{"a" => 9, "b" => 2} == %{"a" => 9, "b" => 2}
-    //! empty: Map<String, Int> = Map.empty()
+    //! empty: Map<String, Int> = %{}
     //! assert empty + %{"a" => 1} == %{"a" => 1}
     //
     fn add(a: Map<K, V>, rhs: Map<K, V>) -> Map<K, V> {
@@ -195,6 +189,6 @@ impl Summable for Map<K, V> {
     //! assert Iter.sum([%{"a" => 1}, %{"a" => 9, "b" => 2}]) == %{"a" => 9, "b" => 2}
     //
     fn empty_sum() -> Map<K, V> {
-        Map.empty()
+        %{}
     }
 }

@@ -4392,7 +4392,7 @@ func (c *checker) checkMapLitExpecting(n *ast.MapLit, keyTy, valTy Type) Type {
 // and the result has its type. Each entry's key must be a K and its value a
 // V, with the coercions a map literal's entries get under an expected type
 // (`None` for a `Maybe`, `[]` for a list). An open base, such as
-// `Map.empty()`, takes its K and V from the entries. expected, when
+// `%{}`, takes its K and V from the entries. expected, when
 // non-nil, is the type the position expects, pushed into the base.
 func (c *checker) checkMapUpdateLit(n *ast.MapLit, expected Type) Type {
 	var head Type
@@ -9506,10 +9506,10 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 
 	retTy := Substitute(ft.Return, subs)
 
-	// Nullary calls to a generic function (e.g. `Map.empty()`) have no args
+	// Nullary calls to a generic function (e.g. `%{}`) have no args
 	// to drive type-param solving. Instantiate any callee TypeParam_s left
 	// in retTy as fresh inference vars so downstream uses can resolve them
-	// — `Map.empty()` ends up as `Map<?α, ?β>` instead of `Map<K, V>`.
+	// — `%{}` ends up as `Map<?α, ?β>` instead of `Map<K, V>`.
 	// Caller-scope TypeParam_s (c.fnTypeParams) are preserved.
 	//
 	// Run this BEFORE the c.returnTy fallback below: that fallback would
@@ -11130,7 +11130,7 @@ func (c *checker) attachCallType(funcNode ast.Node, ct Type) {
 // from its own line. It rejects a binding whose type carries *no* concrete
 // information — a "wholly unresolved" type: a bare inference var, or a
 // generic whose every direct type argument is an unbound var (e.g.
-// `ch = Channel.buffered(4)` → Channel<?>, `m = Map.empty()` →
+// `ch = Channel.buffered(4)` → Channel<?>, `m = %{}` →
 // Map<?, ?>, `xs = []` → List<?>, `x = None` → Maybe<?>). The fix is an LHS
 // annotation or an RHS turbofish.
 //
@@ -11360,7 +11360,7 @@ func (c *checker) checkBinding(n *ast.Binding) Type {
 	var valTy Type
 	if declared != nil {
 		// Push the declared type into the RHS so polymorphic returns
-		// (e.g. `Map.empty() -> Map<K, V>`) can resolve to a concrete type
+		// (e.g. `%{} -> Map<K, V>`) can resolve to a concrete type
 		// instead of leaving fresh TypeVars unbound.
 		valTy = c.checkNodeExpecting(n.Value, declared)
 		// Validate: the RHS type must unify with the declared type. The
@@ -12420,7 +12420,7 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 
 	// Step 2: dispatch qualified-name access via the References table.
 	// This is the primary path for module-qualified calls (`io.print`,
-	// `Map.empty`) and enum-qualified variant access (`Maybe.None`,
+	// `Map.get`) and enum-qualified variant access (`Maybe.None`,
 	// `Direction.North`) — the builder pre-populates References[fieldPos]
 	// with the resolved member symbol whenever `n.Object` is a known
 	// module or enum. Under the collision-error rule, an identifier
@@ -12553,8 +12553,12 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 					return nil
 				}
 			}
+			hint := emptyCollectionLiteralHint(c.reg.Lookup(tqTypeName), n.Field.Name)
+			if hint == "" {
+				hint = didYouMean(n.Field.Name, c.typeMemberNames(tqTypeName))
+			}
 			c.report(TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
-				"type '%s' has no member '%s'", tqTypeName, n.Field.Name)}.WithHint(didYouMean(n.Field.Name, c.typeMemberNames(tqTypeName))))
+				"type '%s' has no member '%s'", tqTypeName, n.Field.Name)}.WithHint(hint))
 		}
 		return nil
 	}

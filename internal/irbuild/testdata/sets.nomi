@@ -45,7 +45,7 @@ fn size_of(s: Set<Int>) -> Int {
 }
 
 fn singleton(n: Int) -> Set<Int> {
-    Set.insert(Set.new(), n)
+    Set.insert(%[], n)
 }
 
 fn main() {

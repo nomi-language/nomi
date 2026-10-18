@@ -1262,7 +1262,7 @@ func irUnsolvedIfaceArg(t analysis.Type) bool {
 
 // projectFilledHoles is the kind of ty with the holes the checker left open
 // filled as a user generic call's are (checkedMonoTypeArgsFilled): a hole
-// that is a collection's element or key (`Map.empty()`'s, `[]`'s) as Int, the
+// that is a collection's element or key (`%{}`'s, `[]`'s) as Int, the
 // representation of an element the program never holds, and any other hole
 // (`Ok(1)`'s error type) as Unit. It answers kindInvalid when the filled
 // type has no representation.

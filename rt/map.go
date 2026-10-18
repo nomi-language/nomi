@@ -115,7 +115,7 @@ type mapEntry[K, V any] struct {
 // Map is Nomi's `Map<K, V>`.
 //
 // A value, not a pointer, so the zero Map is the empty map — the analogue of
-// nil being the empty List. That makes `Map.empty()` free (no allocation and no
+// nil being the empty List. That makes `%{}` free (no allocation and no
 // constructor to emit) and makes a Map-typed struct field correct without
 // initialization, which matters because Nomi has no zero values and a caller
 // would otherwise have to invent one here.

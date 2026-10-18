@@ -176,9 +176,9 @@ func TestFormat_Binding_WithTypeAnnotation(t *testing.T) {
 }
 
 func TestFormat_Binding_WithGenericTypeAnnotation(t *testing.T) {
-	src := "m: Map<String, Int> = Map.empty()\n"
+	src := "m: Map<String, Int> = %{}\n"
 	got, _ := Format(src)
-	want := "m: Map<String, Int> = Map.empty()\n"
+	want := "m: Map<String, Int> = %{}\n"
 	if got != want {
 		t.Errorf("\nwant: %q\ngot:  %q", want, got)
 	}

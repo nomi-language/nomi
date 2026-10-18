@@ -96,10 +96,10 @@ lexically resolved binding, including a local callable parameter or an ordinary
 file function. Same-owner method lookup supplies a callee only when no such
 binding resolves the name. This precedence also applies to pipeline calls.
 
-A binding may carry an optional inline type annotation: `name: Type = value`. The annotation drives bidirectional inference into the value (so `m: Map<String, Int> = Map.empty()` constrains the polymorphic `empty()` return to a concrete map type) and is also a checked assertion — a value whose inferred type cannot unify with the annotation is a compile error. A function-typed annotation also drives each lambda parameter's type, so `f: (Int) -> Int = fn x -> x + 1` is accepted without per-param annotations on the lambda. Annotations are not yet supported on destructuring patterns (`#(a, b) = pair`).
+A binding may carry an optional inline type annotation: `name: Type = value`. The annotation drives bidirectional inference into the value (so `m: Map<String, Int> = %{}` gives the empty map literal its key and value types) and is also a checked assertion — a value whose inferred type cannot unify with the annotation is a compile error. A function-typed annotation also drives each lambda parameter's type, so `f: (Int) -> Int = fn x -> x + 1` is accepted without per-param annotations on the lambda. Annotations are not yet supported on destructuring patterns (`#(a, b) = pair`).
 
 ```nomi
-m: Map<String, Int> = Map.empty() // pins the polymorphic return
+m: Map<String, Int> = %{} // types the empty literal
 
 count: Int = try parse_int("42") // assertion: Int or compile error
 
@@ -113,7 +113,7 @@ Type inference and the requirement to annotate are **decoupled**. The checker pr
 A binding is rejected when its type is *wholly unresolved* — it carries no concrete information because its only type parameters are unsolved with nothing on the line to pin them:
 
 ```nomi
-m = Map.empty() // ✗ Map<?, ?> — not locally determined
+m = %{} // ✗ Map<?, ?> — not locally determined
 
 ch = Channel.buffered(4) // ✗ Channel<?>
 
@@ -125,7 +125,7 @@ x = None // ✗ Maybe<?>
 Supply the type with an **LHS annotation** or an **RHS turbofish** — explicit type arguments on a call, `f<T>(...)`, which mirror the callee's signature `<...>`:
 
 ```nomi
-m: Map<String, Int> = Map.empty() // LHS annotation
+m: Map<String, Int> = %{} // LHS annotation
 
 ch = Channel.buffered<Int>(4) // RHS turbofish on a type-qualified callee
 
@@ -174,7 +174,7 @@ dbg Iter.map([], fn x -> x) // ✗ the element type of `[]` is not determined: x
 dbg Iter.sum([]) // ✗ the element type of `[]` is not determined: `empty_sum()` makes a T
 ```
 
-An unsolved type argument that no value has is not an error: the element of an empty collection (`dbg []`, `Iter.to_list([])`, `List.head([])`, `Vector.empty()`, and `Iter.sum([[]])`, whose T is a `List` and whose sum is `[]`) or the variant a value is not (`Ok(1)`, `Result.collect([Ok(1)])`, whose E only passes an error through). Fix the error as a binding: annotate the empty value (`xs: List<Result<Int, String>> = []`) or give the call its type arguments (`Result.collect<Int, String>([])`).
+An unsolved type argument that no value has is not an error: the element of an empty collection (`dbg []`, `Iter.to_list([])`, `List.head([])`, `dbg #[]`, and `Iter.sum([[]])`, whose T is a `List` and whose sum is `[]`) or the variant a value is not (`Ok(1)`, `Result.collect([Ok(1)])`, whose E only passes an error through). Fix the error as a binding: annotate the empty value (`xs: List<Result<Int, String>> = []`) or give the call its type arguments (`Result.collect<Int, String>([])`).
 
 ### `once` Bindings
 
@@ -4448,7 +4448,7 @@ Accessing a member the value's resolved type does not have is a **compile-time e
 - **A value of a concrete type** — `p.field` on a struct, anonymous struct, primitive, list, map, enum, tuple, or function — must name a field that type declares. A missing field (a typo, `#Point{x, y}` accessed as `p.z`) is a compile error: `struct 'Point' has no field 'z'`. A function of the type is not a field: where `impl HasName for Person` writes `fn name`, `p.name` is `struct 'Person' has no field 'name'`, and its hint names the call, `Person.name(p)` or `HasName.name(p)`. (Tuples index by position: `pair.0`, `pair.1`. Indices chain left to right, so `nested.1.0` is `(nested.1).0`. An index is decimal digits with no leading zero; `pair.01`, `pair.1_0` and `pair.0x1` are parse errors.)
 - **A value of interface type** (an existential) has no fields, because an interface declares functions only. `s.x` on a `Struct`-typed value is `interface 'Struct' has no field 'x'`. A value the interface requires is read through a function requirement, `HasName.name(n)` (§13 *Requiring a Value*). Only the interface's name qualifies its functions: `n.name` is `interface 'HasName' has no field 'name'` even though `HasName` declares `fn name`, bare, as a function value or called.
 - **A value of type-parameter type** `T` has no fields, bounded or not. `x.name` on `T: HasName` is ``type parameter `T` has no field 'name'``; call the bound's function, `T.name(x)`.
-- **A type qualifier** — `Type.member` — must name a real member of that type: an interface function, a constructor, or (for enums) a variant. A missing member is a compile error (`type 'List' has no member 'empty'`, `enum 'Maybe' has no variant 'Bogus'`), for both the call form `Type.member(...)` and a bare value `Type.member`. Cross-module members resolve too — an imported type's interface functions are visible to single-file analysis (the editor), so `User.to_string(user)` on an imported `User` is checked, not merely tolerated.
+- **A type qualifier** — `Type.member` — must name a real member of that type: an interface function, a constructor, or (for enums) a variant. A missing member is a compile error (`type 'List' has no member 'empty'`, `enum 'Maybe' has no variant 'Bogus'`), for both the call form `Type.member(...)` and a bare value `Type.member`. `empty` or `new` on `Map`, `Set` or `Vector` adds a hint naming the collection's empty literal (`write the empty map as %{}`). Cross-module members resolve too — an imported type's interface functions are visible to single-file analysis (the editor), so `User.to_string(user)` on an imported `User` is checked, not merely tolerated.
 
 Only members the static type can prove present are reachable; an unresolved member is reported where it is written. The lone exception is a value whose type is still being inferred (an unresolved type variable) — that defers rather than erroring, since inference resolves it first.
 
@@ -5841,7 +5841,7 @@ empty: Vector<Int> = #[]
 
 - Literal syntax: `#[1, 2, 3]`, the `#` and the elements in brackets. The
   empty vector is `#[]`, which takes its element type from the expected type,
-  as `[]` does. A type over a vector writes its name after the `#`,
+  as `[]` does. There is no empty constructor: `#[]` is the empty value. A type over a vector writes its name after the `#`,
   `#Path[1, 2]`, and so does a vector-payload variant, `#.Items[1, 2]`.
   `Vector[1, 2]` is not a vector: it is a list literal naming a type that is
   not a list type, an error
@@ -5895,7 +5895,7 @@ empty: Set<String> = %[]
 ```
 
 - Literal syntax: `%[1, 2, 3]`, the `%` and the elements in brackets. The
-  empty set is `%[]`. A type over a set writes its name after the `%`,
+  empty set is `%[]`, and there is no empty constructor. A type over a set writes its name after the `%`,
   `%Tags["a"]`
 - Elements equal at run time make one element; the same constant given twice
   (`%[1, 2, 1]`) is a compile error, by the rule for map keys (Map, *Repeated
@@ -5939,7 +5939,7 @@ updated = Map.put(ages, "Carol", 28) // new map with Carol added
 updated = Map.merge(ages, %{"Alice" => 31, "Bob" => 26}) // new map with values changed
 ```
 
-- Literal syntax: `%{key => value}`. The empty map is `%{}`, which takes its key and value types from the expected type. A map-distinct type or a map-payload variant writes its name after the `%`: `%Kvs{"a" => 1}`, `%Json.Obj{"k" => v}`, `%.Obj{"k" => v}` (§15 *Distinct Types Over Tuples and Maps*).
+- Literal syntax: `%{key => value}`. The empty map is `%{}`, which takes its key and value types from the expected type; there is no empty constructor. A map-distinct type or a map-payload variant writes its name after the `%`: `%Kvs{"a" => 1}`, `%Json.Obj{"k" => v}`, `%.Obj{"k" => v}` (§15 *Distinct Types Over Tuples and Maps*).
 - `%{` and `%Name{` always open a map literal and `#{` and `#Name{` a struct literal, so `%Kvs{}` is always the empty map and `#Point{}` always a struct. A plain `{` is a block, never a map, and a name followed by `{` never starts a literal (`Map{"a" => 1}` is a parse error). Where an operand begins, `%{`, `%[` and `%Name` start a literal, written with no space after the `%`; after an operand, `%` is the remainder operator (`a % b`).
 - Keys are always expressions — string literals require quotes, bare identifiers are evaluated as variables, and any keyable value works (tuples, variants, lists, structs, distinct types), not just scalars
 - `Map.get` returns `Maybe` since key might not exist
@@ -5977,7 +5977,7 @@ The rules mirror the struct spread's (§7 *Struct update by spread*):
 
 - **Exactly one spread, and it is the first element.** A spread after an entry, or a second spread, is `map spread \`..\` must be the first element`.
 - **At least one entry follows it.** `%{..m}` is `a map spread with no entries is its base value; write \`m\``.
-- **The result has the base's type.** The base must be a `Map<K, V>` (`map spread \`..\` requires a map, got Point` otherwise), and each entry's key must be a `K` and its value a `V`, with the coercions any map literal's entries get from an expected type: `None` for a `Maybe<V>`, `[]` for a `List<T>`. A key or value of the wrong type is `map spread key type mismatch: expected String, got Int` (or `value`). A base whose types are still open, such as `Map.empty()`, takes them from the entries: `%{..Map.empty(), "a" => 1}` is a `Map<String, Int>`.
+- **The result has the base's type.** The base must be a `Map<K, V>` (`map spread \`..\` requires a map, got Point` otherwise), and each entry's key must be a `K` and its value a `V`, with the coercions any map literal's entries get from an expected type: `None` for a `Maybe<V>`, `[]` for a `List<T>`. A key or value of the wrong type is `map spread key type mismatch: expected String, got Int` (or `value`). A base whose types are still open, such as `%{}`, takes them from the entries: `%{..%{}, "a" => 1}` is a `Map<String, Int>`.
 - **A key may repeat the base's; it may not repeat the literal's.** Replacing a base key is the point of the form, but two equal constant keys among the literal's entries are the error *Repeated keys* below describes.
 
 **An entry replaces the value at its key whole**, even when that value is itself a map, unless the value is written with a bare `..` (§7 *Nested updates*). The `..` stands for the value already at the key, so only the entries or fields written change; where the base lacks the key, it starts from an empty collection or builds a struct from its field defaults:
@@ -6059,7 +6059,6 @@ A set literal's elements equal only at run time make one element.
 
 ```nomi
 // Construction & access
-fn empty() -> Map<K, V>
 fn get(m: Map<K, V>, key: K) -> Maybe<V>
 fn put(m: Map<K, V>, key: K, value: V) -> Map<K, V>
 fn remove(m: Map<K, V>, key: K) -> Map<K, V>
@@ -7382,7 +7381,7 @@ environment and arguments:
 
 ```nomi
 pub struct Startup {
-    env: Map<String, String> = Map.empty()
+    env: Map<String, String> = %{}
     args: List<String> = []
 }
 ```

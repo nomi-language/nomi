@@ -23,12 +23,6 @@ import {
 pub host type Vector<T>
 
 impl Vector<T> {
-    /// Returns an empty vector.
-    //! v: Vector<Int> = Vector.empty()
-    //! assert Vector.length(v) == 0
-    //
-    pub host fn empty<T>() -> Vector<T>
-
     /// Returns the number of elements. O(1).
     //! assert Vector.length(#["a", "b"]) == 2
     //
@@ -104,7 +98,7 @@ impl Summable for Vector<T> {
     //! assert Iter.sum([#[1], #[2, 3]]) == #[1, 2, 3]
     //
     fn empty_sum() -> Vector<T> {
-        Vector.empty()
+        #[]
     }
 }
 

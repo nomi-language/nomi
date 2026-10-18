@@ -64,7 +64,7 @@ fn main() {
     io.print("merged = ${Map.keys(Map.merge(%{"a" => 1}, %{"b" => 2, "a" => 9}))}")
 
     // Empty map: an empty list, not a fault.
-    blank: Map<String, Int> = Map.empty()
+    blank: Map<String, Int> = %{}
     io.print("blank keys = ${Map.keys(blank)}")
     io.print("blank values = ${Map.values(blank)}")
     io.print("blank map_values = ${Map.map_values(blank, fn v -> v + 1)}")

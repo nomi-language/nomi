@@ -78,7 +78,9 @@ test "a struct holds itself through a Maybe" {
 test "a struct holds itself through a Map" {
     root = #Dir{
         name: "/",
-        entries: %{"usr" => #Dir{name: "usr", entries: Map.empty()}},
+        entries: %{
+            "usr" => #Dir{name: "usr", entries: %{}},
+        },
     }
 
     assert Map.size(root.entries) == 1

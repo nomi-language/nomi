@@ -75,20 +75,20 @@ T
 C bindings-and-expressions.md:L302
 E 0
 N 0
-H 8c6dfb5513662047e95ccae0c2b1c0c42a186eaf9a7a80762ce0a67252cd45a9
+H 9cdd8df3d8a08da393ad126b6fb120c24295f5428b46ea8b70c1951c7d44238c
 T dbg line 5: Map.size(scores) = 0
 T dbg line 12:
-T   Map.empty<String, Int>()
+T   Iter.to_map<String, Int>([])
 T   |> Map.size()
 T   = 0
 T
-C bindings-and-expressions.md:L340
+C bindings-and-expressions.md:L342
 E 0
 N 0
 H 43b613d8570e1fd94b76c24cf0c81073887de870e640dc2f2a0eaff21897d114
 T dbg line 8: total = 30
 T
-C bindings-and-expressions.md:L364
+C bindings-and-expressions.md:L366
 E 0
 N 0
 H f3443d8a6076b8cbdaee47df7e54478e1ee5f705d73a1494a47f308b1a9a4b83
@@ -96,7 +96,7 @@ T dbg line 5: size = "small"
 T dbg line 13: label = "many"
 T dbg line 22: range = "medium"
 T
-C bindings-and-expressions.md:L406
+C bindings-and-expressions.md:L408
 E 0
 N 0
 H 2c5d5933a76b066781c055af8e23078df59868d2d4fe8e12893d5bcdbf35e2f7

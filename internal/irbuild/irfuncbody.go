@@ -599,12 +599,6 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		if hasPlaceholder(t.Args) {
 			return bl.partialApplication(t)
 		}
-		if dst, k, mobile, ok := bl.emptyMap(t); ok {
-			return dst, k, mobile, true
-		}
-		if dst, k, mobile, ok := bl.emptyCollection(t); ok {
-			return dst, k, mobile, true
-		}
 		if dst, k, mobile, ok := bl.preludeCall(t); ok {
 			return dst, k, mobile, true
 		}

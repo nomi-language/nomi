@@ -344,7 +344,7 @@ type mapFn struct {
 // `contains_key?`, each a direct rt symbol with a uniform "coerce every
 // argument, then join" shape.
 //
-// Use across the corpus: get 20, size 14, empty 9, put 8, remove 1.
+// Use across the corpus: get 20, size 14, put 8, remove 1.
 //
 // # The projections are NOT here
 //

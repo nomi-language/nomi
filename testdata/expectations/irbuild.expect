@@ -3664,7 +3664,7 @@ T 5
 T 42
 T 3 7
 T
-C internal/irbuild/testdata/branch_untyped_literal.nomi@0ed0efbd52edcf6e
+C internal/irbuild/testdata/branch_untyped_literal.nomi@2b1e27931b4988c1
 E 0
 N 0
 H 3cfe6f0c9ab1da1bcdebef53fce680078a4a070e069eb35d6160a6eb17e8a92a
@@ -5874,7 +5874,7 @@ T get     True
 T miss    False
 T empty   True
 T
-C internal/irbuild/testdata/iter_untyped_containers.nomi@55d0ea4ebeea4035
+C internal/irbuild/testdata/iter_untyped_containers.nomi@16357b31acb08dd3
 E 0
 N 0
 H 02b16afea69f5fc989550d9b58bd43c782fbc97f8736fd35c851ae9070ed4ffb
@@ -6197,7 +6197,7 @@ T distinct call = b=2
 T distinct bare = bare a=1
 T distinct bare miss = bare miss
 T
-C internal/irbuild/testdata/map_surface.nomi@760f7670f09efecb
+C internal/irbuild/testdata/map_surface.nomi@cfc7afe5b3ee76a7
 E 0
 N 0
 H f6ae051d1e2563adf8570561c742c007a17f9a446629837ef7b6d4187ca2bd7f
@@ -6245,7 +6245,7 @@ T get Id(1) = Some(two)
 T get Id(2) = Some(two)
 T get Id(3) = Some(two)
 T
-C internal/irbuild/testdata/maps.nomi@b1011b93f9a87b99
+C internal/irbuild/testdata/maps.nomi@a99e7dfd10f70efa
 E 0
 N 0
 H 655576e2ed8ad0202788828bab077dcc9dff256306cd1fdc9b8568303b9e837b
@@ -7018,7 +7018,7 @@ T 1 pt5
 T pt6
 T pt7
 T
-C internal/irbuild/testdata/run_file/main.nomi@a59ae5382da45e7a
+C internal/irbuild/testdata/run_file/main.nomi@c168f93a4905cdc8
 E 0
 N 0
 H daf9ffb34b5cd91077f0a0a45cdfe3b0e9e3eed1946b987d0d8ce21e26c0f036
@@ -7083,7 +7083,7 @@ T 7
 T 1,a
 T 9
 T
-C internal/irbuild/testdata/sets.nomi@0156dfdc135f3571
+C internal/irbuild/testdata/sets.nomi@812f8c4bb5b620d7
 E 0
 N 0
 H 92594ba64d4666d7f272ad8bf660a286db600e9049b96d036fac50ffba818458
@@ -8048,7 +8048,7 @@ T     assert 1 == 2
 T ok <dir>/tests_mixed.nomi :: third still runs
 T test result: FAILED. 2 passed, 1 failed
 T
-C internal/irbuild/testdata/tests_operands.nomi@52fdc6b59252ad3a
+C internal/irbuild/testdata/tests_operands.nomi@4938ec8f3389b289
 E 1
 N 0
 H e612a38f2af3657cf950897da896c653c47628782d625e53a874226437654856
@@ -8392,7 +8392,7 @@ T   after the lambda
 T ok <dir>/try_in_test.nomi :: the case after a propagating one still runs
 T test result: FAILED. 3 passed, 4 failed
 T
-C internal/irbuild/testdata/tuple_coerce_and_pattern.nomi@1a1a51d356ce13b1
+C internal/irbuild/testdata/tuple_coerce_and_pattern.nomi@461f06ff4e21d970
 E 0
 N 0
 H f7417b0b336cecaddde47cd35eeedbf61ff98fff935b4b37132e7cf113aaaafa
@@ -8503,7 +8503,7 @@ T       nothing()
 T         = Unit
 T test result: FAILED. 2 passed, 1 failed
 T
-C internal/irbuild/testdata/untyped_equality.nomi@58ac097a4fcccd72
+C internal/irbuild/testdata/untyped_equality.nomi@309acbebcf97a993
 E 0
 N 0
 H adb7b7d2e8e6b4bade01a1cdce85a21edf3ece7dade8df8049418e45c488770d
@@ -8642,7 +8642,7 @@ T 5/1
 T lib
 T entry
 T
-C internal/irbuild/testdata/vectors.nomi@ee22eb355bcaf74b
+C internal/irbuild/testdata/vectors.nomi@30edb15164ace55b
 E 0
 N 0
 H 46f2348481122360191e51fa5a00dfe8e0fbfb3fee487894c34ce08f2a98b717
@@ -9640,7 +9640,7 @@ T       3 < 4
 T ok <dir>/pattern_test.nomi :: a passing bare name
 T test result: FAILED. 4 passed, 7 failed
 T
-C tests/01-foundations/inline_annotations/inline_annotations_test.nomi@efa8b10ba2e7cdaf
+C tests/01-foundations/inline_annotations/inline_annotations_test.nomi@097c522d04571d56
 E 0
 N 0
 H 5021b367003179fc2b49a2322a84aea55c7880ec1461fcbec43b7bf84f8e5451

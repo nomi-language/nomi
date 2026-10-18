@@ -664,7 +664,7 @@ func TestBinding_WithTypeAnnotation(t *testing.T) {
 }
 
 func TestBinding_WithGenericTypeAnnotation(t *testing.T) {
-	src := `m: Map<String, Int> = Map.empty()`
+	src := `m: Map<String, Int> = %{}`
 	tokens := lexer.Lex(src)
 	nodes, errs := ParseWithRecovery(tokens)
 	if len(errs) != 0 {

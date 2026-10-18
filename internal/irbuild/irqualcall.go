@@ -186,7 +186,7 @@ func (bl *irScalarBuilder) qualTypeEmptyArgs(t *ast.Call, a *irQualArgs) {
 		want := bl.g.project(ft.Params[i])
 		// kindInvalid: lookup — an unsolved parameter type tries its filled holes next.
 		if want == kindInvalid && irUnsolvedType(ft.Params[i]) {
-			// `Map.size(Map.empty())`: nothing determines the element
+			// `Map.size(%{})`: nothing determines the element
 			// types and no value of them is made (spec, "Determined
 			// type arguments"), so the holes are filled as a generic
 			// call's are.
@@ -194,7 +194,7 @@ func (bl *irScalarBuilder) qualTypeEmptyArgs(t *ast.Call, a *irQualArgs) {
 		}
 		// kindInvalid: lookup — a parameter with no kind tries the operand's checked type next.
 		if at := bl.g.checkedExprType(t.Args[i]); want == kindInvalid && irUnsolvedType(at) {
-			// `Iter.count(Map.empty())`: a parameter typed by a bound
+			// `Iter.count(%{})`: a parameter typed by a bound
 			// (`I` where `I: Iter<T>`) names no collection, and the
 			// operand's own checked type is the one with the holes.
 			want = bl.g.projectFilledHoles(at)
@@ -215,7 +215,7 @@ func (bl *irScalarBuilder) qualTypeEmptyArgs(t *ast.Call, a *irQualArgs) {
 
 // emptyAtIterParam is the collection an empty literal of kind k stands for
 // where its parameter is an `Iter<E>` whose element the checker left open
-// (`Iter.count(Map.empty())`, `Iter.zip([], [])`): the literal's own
+// (`Iter.count(%{})`, `Iter.zip([], [])`): the literal's own
 // collection over E, each open hole of E filled as a collection element's is
 // (projectFilledHoles). It answers kindInvalid for any other parameter.
 func (g *gen) emptyAtIterParam(k kind, param analysis.Type) kind {
@@ -248,7 +248,7 @@ func (g *gen) emptyAtIterParam(k kind, param analysis.Type) kind {
 }
 
 // typeOpenEmpty gives an empty collection literal that no position types
-// (`io.inspect(Map.empty())`, `dbg %[]`) the collection over Int, the fill an
+// (`io.inspect(%{})`, `dbg %[]`) the collection over Int, the fill an
 // open element takes (projectFilledHoles); nothing reads an element, so the
 // value shows as the literal does. Any other value is answered unchanged.
 func (bl *irScalarBuilder) typeOpenEmpty(n ast.Node, src ir.Temp, k kind) (ir.Temp, kind, bool) {

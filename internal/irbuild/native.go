@@ -128,7 +128,7 @@ const (
 	// EMITTED function values rather than anything the tag carries, because a
 	// Nomi map key is compared structurally and not by any user impl.
 	tagMap
-	// tagEmptyMap is `Map.empty()` before its type arguments are known — the
+	// tagEmptyMap is `%{}` before its type arguments are known — the
 	// third untyped literal, alongside tagEmptyList and tagBareNone, and it
 	// exists for the same reason: the checker solves the type from context and
 	// coerce discharges it at the one place that context is known.
@@ -197,7 +197,7 @@ var (
 	// kindBareNone is the prelude `None` before its type argument is known.
 	// See prelude.go: it exists only to be discharged by coerce.
 	kindBareNone = kind{tag: tagBareNone}
-	// kindEmptyMap is `Map.empty()` before its type arguments are known. Its
+	// kindEmptyMap is `%{}` before its type arguments are known. Its
 	// Go type is the only one an entry-less map can be given, and it is never
 	// wrong because there is no entry to observe. See maps.go.
 	kindEmptyMap = kind{tag: tagEmptyMap}

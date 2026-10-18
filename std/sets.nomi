@@ -21,14 +21,6 @@ pub opaque struct Set<T> {
 }
 
 impl Set<T> {
-    /// The empty set.
-    //! s: Set<Int> = Set.new()
-    //! assert Set.size(s) == 0
-    //
-    pub fn new<T>() -> Set<T> {
-        #Set{items: Map.empty()}
-    }
-
     /// Returns a new set with `elem` added (no-op if already present).
     //! assert Set.insert(%[1, 2], 3) == %[1, 2, 3]
     //! assert Set.insert(%[1, 2], 2) == %[1, 2]
@@ -162,7 +154,7 @@ impl Summable for Set<T> {
     //! assert Iter.sum([%[1, 2], %[2, 3]]) == %[1, 2, 3]
     //
     fn empty_sum() -> Set<T> {
-        Set.new()
+        %[]
     }
 }
 

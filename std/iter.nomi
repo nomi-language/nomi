@@ -415,7 +415,7 @@ impl Iter<T> {
     //! assert Iter.group_by([1, 2, 3, 4], fn x -> x % 2) == %{1 => [1, 3], 0 => [2, 4]}
     //
     pub fn group_by<T, K>(source: Iter<T>, key_fn: (T) -> K) -> Map<K, List<T>> {
-        bucketed = reduce(source, fn acc: Map<K, List<T>> = Map.empty(), item -> {
+        bucketed = reduce(source, fn acc: Map<K, List<T>> = %{}, item -> {
             k = key_fn(item)
             current: List<T> = Maybe.with_default(Map.get(acc, k), [])
             Map.put(acc, k, [item, ..current])
@@ -437,7 +437,7 @@ impl Iter<T> {
     //! assert Iter.frequencies(empty) |> Map.size() == 0
     //
     pub fn frequencies<T>(source: Iter<T>) -> Map<T, Int> {
-        reduce(source, fn acc: Map<T, Int> = Map.empty(), item -> {
+        reduce(source, fn acc: Map<T, Int> = %{}, item -> {
             Map.put(acc, item, Maybe.with_default(Map.get(acc, item), 0) + 1)
         })
     }
@@ -478,7 +478,7 @@ impl Iter<T> {
     //! assert 1..=3 |> Iter.to_set() == %[1, 2, 3]
     //
     pub fn to_set<T>(source: Iter<T>) -> Set<T> {
-        reduce(source, fn set = Set.new(), item -> Set.insert(set, item))
+        reduce(source, fn set = %[], item -> Set.insert(set, item))
     }
 
     // ---------------------------------------------------------------------------

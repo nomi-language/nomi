@@ -95,7 +95,7 @@ fn total(v: Vector<Int>) -> Int {
 }
 
 fn pair_of(a: String, b: String) -> Vector<String> {
-    Vector.push(Vector.push(Vector.empty(), a), b)
+    Vector.push(Vector.push(#[], a), b)
 }
 
 fn main() {

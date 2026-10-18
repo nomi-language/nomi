@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
 records 34
-declared-cases 333
+declared-cases 330
 failing 0
 C assertions
 E 0
@@ -301,11 +301,10 @@ T ok List.tail
 T ok List.empty_sum (impl Summable for List<T>)
 C maps
 E 0
-N 14
-H 72a6ea2ecee33458bf53fa2c5fb286450c9f7629a9657e0141eddb3abaa49f87
+N 13
+H 7e0d7f5e6ce0aa9509915c092bca9e3c1577c40d76b66a9af5c399d7bb2d849a
 T ok Map.get
 T ok Map.put
-T ok Map.empty
 T ok Map.remove
 T ok Map.merge
 T ok Map.map_next
@@ -384,9 +383,8 @@ T ok Result.collect
 T ok Result.partition
 C sets
 E 0
-N 12
-H abcb58b91ac8fa5a8018673d7b035f986ba28b8967ca6d513ffa89d846bebd1b
-T ok Set.new
+N 11
+H ec924ce031d4c69cfd307a0f7e10af4b7b2a3a8a3d5686ee803d6aa13d086bb9
 T ok Set.insert
 T ok Set.remove
 T ok Set.contains?
@@ -471,9 +469,8 @@ H f01ff405457379af3a290ce9aab350978e30af5a10358920b9a8ea7d31e0eafb
 T ok interface Variants
 C vectors
 E 0
-N 10
-H b31a77d2036a86b950a6494e355c97b3f934ba824e710b751c1a170c7596b57a
-T ok Vector.empty
+N 9
+H cd8809c18c014b1c815edfe12eabab3b831036ef28a52aec5f6c0cd04712b721
 T ok Vector.length
 T ok Vector.get
 T ok Vector.at

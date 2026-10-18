@@ -1308,7 +1308,7 @@ func (g *gen) erasedBlock() string {
 			name("ea"), name("eb"), name("ev"))
 		fmt.Fprintf(&out, "io.print(\"${Display.to_string(%s)} ${Int.to_string(%s)}\")\n", name("ea"), name("eb"))
 	case 11:
-		fmt.Fprintf(&out, "%s: Map<String, Display> = Map.put(Map.put(Map.empty(), \"a\", %s), \"b\", %s)\n", name("ev"), val(), val())
+		fmt.Fprintf(&out, "%s: Map<String, Display> = Map.put(Map.put(%%{}, \"a\", %s), \"b\", %s)\n", name("ev"), val(), val())
 		fmt.Fprintf(&out, "io.print(Map.values(%s) |> Iter.map(Display.to_string) |> String.join(\",\"))\n", name("ev"))
 	case 12:
 		fmt.Fprintf(&out, "%s: Display = %s\n%s = [#{n: 1, d: %s}]\n", name("ed"), val(), name("ev"), name("ed"))

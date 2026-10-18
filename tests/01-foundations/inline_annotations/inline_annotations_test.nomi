@@ -26,7 +26,7 @@ test "concrete annotations assert the inferred type" {
 }
 
 test "annotations drive otherwise-unconstrained generic inference" {
-    ages: Map<String, Int> = Map.empty()
+    ages: Map<String, Int> = %{}
     scores: List<Int> = []
     buckets: List<Map<String, Int>> = []
 

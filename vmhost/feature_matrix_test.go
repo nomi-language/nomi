@@ -180,7 +180,7 @@ var mxFeatures = []mxFeature{
 	{name: "set", typ: "Set<Int>", expr: "%[3, 4]", want: "%[3, 4]"},
 	{name: "map", typ: "Map<String, Int>", expr: `%{"a" => 1}`, want: `%{"a" => 1}`},
 	{name: "map spread", typ: "Map<String, Int>", expr: `%{..%{"a" => 1}, "b" => 2}`, want: `%{"a" => 1, "b" => 2}`},
-	{name: "empty map", typ: "Map<String, Int>", expr: "Map.empty()", want: "%{}", tags: tagUntyped | tagBareOK, reject: mxUnsolved},
+	{name: "empty map", typ: "Map<String, Int>", expr: "%{}", want: "%{}", tags: tagUntyped | tagBareOK, reject: mxUnsolved},
 	{name: "tuple", typ: "#(Int, String)", expr: `#(1, "a")`, want: `#(1, "a")`},
 	{name: "record", typ: "#{a: Int, b: String}", expr: `#{a: 1, b: "x"}`, want: `#{a: 1, b: "x"}`},
 	{name: "range", typ: "Range<Int>", expr: "1..4", want: "1..4"},
