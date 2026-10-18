@@ -222,11 +222,11 @@ func VectorEqual[T any](a, b Vector[T], eq func(T, T) bool) bool {
 // are this function with a different `render`.
 func FormatVector[T any](v Vector[T], render func(T) string) string {
 	if v.Len == 0 {
-		return "Vector[]"
+		return "#[]"
 	}
 	parts := make([]string, v.Len)
 	for i := range v.Len {
 		parts[i] = render(v.Items[v.Start+i])
 	}
-	return "Vector[" + strings.Join(parts, ", ") + "]"
+	return "#[" + strings.Join(parts, ", ") + "]"
 }

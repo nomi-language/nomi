@@ -155,7 +155,7 @@ func displayRecordWith(r *Record, elem func(any) string) string {
 		case VariantPositional:
 			return FormatVariant(v.Name, elem(r.Field(0)))
 		}
-		return FormatVariant(v.Name, InspectStruct(ShortTypeName(v.Name), namedParts(r, elem)))
+		return InspectStruct(ShortTypeName(v.Name), namedParts(r, elem))
 	case KindDistinct:
 		if r.NumFields() == 0 {
 			return r.Desc.Short
@@ -216,13 +216,13 @@ func FormatVariant(name, payload string) string { return name + "(" + payload + 
 // when empty, `Map{k => v, w => x}` otherwise. FormatMap is this over an rt.Map.
 func FormatMapPairs(keys, vals []string) string {
 	if len(keys) == 0 {
-		return "Map{}"
+		return "%{}"
 	}
 	parts := make([]string, len(keys))
 	for i := range keys {
 		parts[i] = keys[i] + " => " + vals[i]
 	}
-	return "Map{" + strings.Join(parts, ", ") + "}"
+	return "%{" + strings.Join(parts, ", ") + "}"
 }
 
 // DebugHook renders a nominal value through the Debug impl the program linked

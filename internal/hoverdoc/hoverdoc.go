@@ -1050,10 +1050,7 @@ func renderParamPattern(n ast.Node) string {
 		}
 		return strings.Join(parts, " or ")
 	case *ast.EnumPattern:
-		// `Dur(x)`, `Wrapper.Only(n)`, `Foo(#(a, b))`. A flat tuple payload
-		// (`Foo(a, b)`) renders its elements directly inside the `()` the
-		// enum supplies — renderParamPattern of a flat TuplePattern omits its
-		// own parens.
+		// `Dur(x)`, `Wrapper.Only(n)`, `Foo(#(a, b))`.
 		s := p.Variant.TypeString()
 		switch {
 		case p.Payload != nil:
@@ -1064,10 +1061,9 @@ func renderParamPattern(n ast.Node) string {
 		return s
 	case *ast.StructPattern:
 		var b strings.Builder
+		b.WriteString("#")
 		if p.TypeName != nil {
 			b.WriteString(p.TypeName.TypeString())
-		} else {
-			b.WriteString("#")
 		}
 		b.WriteString("{")
 		for i, f := range p.Fields {
@@ -1090,12 +1086,11 @@ func renderParamPattern(n ast.Node) string {
 		for i, el := range p.Patterns {
 			parts[i] = renderParamPattern(el)
 		}
-		inner := strings.Join(parts, ", ")
-		if p.Flat {
-			// Caller (EnumPattern) supplies the surrounding parens.
-			return inner
+		head := "#"
+		if p.TypeName != nil {
+			head += p.TypeName.TypeString()
 		}
-		return "#(" + inner + ")"
+		return head + "(" + strings.Join(parts, ", ") + ")"
 	default:
 		return ""
 	}

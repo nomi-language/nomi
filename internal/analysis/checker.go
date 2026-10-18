@@ -4155,6 +4155,10 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		}
 		return c.checkNode(n)
 	case *ast.VectorLit:
+		if n.TypeName != nil {
+			// `#Path[...]` builds the type it names, whatever is expected.
+			return c.checkNode(n)
+		}
 		if elemTy, ok := vectorElemType(expected); ok {
 			return c.checkVectorLitExpecting(n, elemTy)
 		}
@@ -4163,6 +4167,9 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		}
 		return c.checkNode(n)
 	case *ast.SetLit:
+		if n.TypeName != nil {
+			return c.checkNode(n)
+		}
 		if n.Spread != nil {
 			return c.checkSetUpdateLit(n, expected)
 		}
@@ -4177,7 +4184,7 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		// A tuple literal against a tuple type of its arity pushes each element
 		// type into its item, so `#(.North, .Cave)` checked against
 		// `#(Direction, Place)` resolves both variants.
-		if tt, ok := resolveTypeVar(expected).(*TupleType); ok && len(tt.Elems) == len(n.Items) {
+		if tt, ok := resolveTypeVar(expected).(*TupleType); ok && len(tt.Elems) == len(n.Items) && n.TypeName == nil {
 			return c.checkTupleLitExpecting(n, tt.Elems)
 		}
 		return c.checkNode(n)
@@ -4372,34 +4379,6 @@ func (c *checker) checkMapLitExpecting(n *ast.MapLit, keyTy, valTy Type) Type {
 		}
 	}
 	return &MapType{Key: keyTy, Val: valTy}
-}
-
-// emptyBraceIsMap reports whether te, the name before an empty brace,
-// names something a map is attached to: a map-distinct type, or a variant
-// whose payload is a map. Nothing is reported; the literal's own check
-// names whatever is wrong with it.
-func (c *checker) emptyBraceIsMap(te ast.TypeExpr) bool {
-	if dvt, ok := te.(*ast.DotVariantType); ok {
-		if c.expectedEnum == nil {
-			return false
-		}
-		for _, v := range c.expectedEnum.Variants {
-			if v.Name == dvt.Name {
-				_, isMap := v.DataType.(*MapType)
-				return isMap
-			}
-		}
-		return false
-	}
-	if _, payload, _ := c.resolveVariantPrefix(te); payload != nil {
-		_, isMap := payload.(*MapType)
-		return isMap
-	}
-	if dt, ok := c.reg.Lookup(te.TypeString()).(*DistinctType); ok {
-		_, isMap := dt.Inner.(*MapType)
-		return isMap
-	}
-	return false
 }
 
 // checkMapUpdateLit checks a map update, `Map{..base, key => value}`, which
@@ -4678,15 +4657,24 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		return c.checkListLit(n)
 
 	case *ast.VectorLit:
+		if n.TypeName != nil {
+			return c.checkNamedVectorLit(n)
+		}
 		return c.checkVectorLit(n)
 
 	case *ast.SetLit:
+		if n.TypeName != nil {
+			return c.checkNamedSetLit(n)
+		}
 		return c.checkSetLit(n)
 
 	case *ast.ListSpreadLit:
 		return c.checkListSpreadLit(n)
 
 	case *ast.TupleLit:
+		if n.TypeName != nil {
+			return c.checkNamedTupleLit(n)
+		}
 		return c.checkTupleLit(n)
 
 	case *ast.MapLit:
@@ -9183,11 +9171,11 @@ func needsExpectedType(node ast.Node) bool {
 	case *ast.ListLit:
 		return v.TypeName == nil && (len(v.Items) == 0 || callArgsNeedExpectedType(v.Items))
 	case *ast.VectorLit:
-		return len(v.Items) == 0 || callArgsNeedExpectedType(v.Items)
+		return v.TypeName == nil && (len(v.Items) == 0 || callArgsNeedExpectedType(v.Items))
 	case *ast.SetLit:
-		return len(v.Items) == 0 || callArgsNeedExpectedType(v.Items)
+		return v.TypeName == nil && (len(v.Items) == 0 || callArgsNeedExpectedType(v.Items))
 	case *ast.TupleLit:
-		return callArgsNeedExpectedType(v.Items)
+		return v.TypeName == nil && callArgsNeedExpectedType(v.Items)
 	case *ast.StructLit:
 		// A brace literal builds the nominal struct its slot expects
 		// (`Some(#{street: …, city: …})` under `Maybe<Address>`), and only
@@ -9244,11 +9232,11 @@ func (c *checker) argTakesExpectedType(node ast.Node) bool {
 	case *ast.ListLit:
 		return v.TypeName == nil && (len(v.Items) > 1 || c.argsTakeExpectedType(v.Items))
 	case *ast.VectorLit:
-		return len(v.Items) > 1 || c.argsTakeExpectedType(v.Items)
+		return v.TypeName == nil && (len(v.Items) > 1 || c.argsTakeExpectedType(v.Items))
 	case *ast.SetLit:
-		return len(v.Items) > 1 || c.argsTakeExpectedType(v.Items)
+		return v.TypeName == nil && (len(v.Items) > 1 || c.argsTakeExpectedType(v.Items))
 	case *ast.TupleLit:
-		return c.argsTakeExpectedType(v.Items)
+		return v.TypeName == nil && c.argsTakeExpectedType(v.Items)
 	}
 	// A call's arguments take their types from its own parameters, not
 	// from this call's expected type.
@@ -10297,19 +10285,12 @@ func (c *checker) callParamName(funcNode ast.Node, paramIdx int) string {
 	return "_"
 }
 
-// checkTupleDistinctArgs validates a call to a tuple-distinct constructor.
-// Two construction forms are accepted:
-//   - call-form:      Pair(#(1, "x"))   — a single argument whose type unifies
-//     with the inner tuple type.
-//   - literal-attach: Pair(1, "x")     — N positional args matching the
-//     inner tuple's element types.
-//
-// Mismatches surface targeted error messages:
-//   - wrong arity:    "Pair takes 2 arguments, got N; expected Pair(Int, String)"
-//   - wrong arg type: "argument I of Pair: expected T, got U"
+// checkTupleDistinctArgs validates a call to a tuple-distinct constructor,
+// `Pair(#(1, "x"))`: like every distinct type's constructor it takes one
+// value, here a tuple whose type unifies with the inner tuple type. The
+// literal of the type, built from the tuple's elements, is `#Pair(1, "x")`
+// (checkNamedTupleLit).
 func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *TupleType) {
-	arity := len(inner.Elems)
-
 	// Call-form: exactly one arg whose type matches the inner tuple type.
 	if len(n.Args) == 1 {
 		argTy := c.checkNodeExpecting(n.Args[0], inner)
@@ -10327,37 +10308,21 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 			}
 			return
 		}
-		// Single non-tuple arg — likely an attempted literal-attach with the
-		// wrong arity. Flag as arity mismatch pointing at the expected shape.
-		c.addError(n.Line, 1, fmt.Sprintf(
-			"%s takes %d arguments, got 1; expected %s%s",
-			dt.Name, arity, dt.Name, inner.String()))
-		return
-	}
-
-	// Literal-attach: N args, each matching the corresponding inner element.
-	if len(n.Args) == arity {
-		for i, arg := range n.Args {
-			expected := inner.Elems[i]
-			argTy := c.checkNodeExpecting(arg, expected)
-			if argTy == nil {
-				continue
-			}
-			argLine, argCol := nodeLineCol(arg)
-			if !c.argMatchesParam(argTy, expected, c.recPos(argLine, argCol), RecordingKindCallSite) {
-				c.addMismatch(n.Line, 1, expected, argTy, c.typef("argument %d of %s: expected %s, got %s", i+1, dt.Name, expected, argTy))
-			}
+		// Single non-tuple arg.
+		if argTy != nil {
+			c.addMismatch(n.Line, 1, inner, argTy, c.typef("%s wraps %s, got %s", dt.Name, inner, argTy))
 		}
 		return
 	}
 
-	// Wrong arity — still descend into args so nested calls get checked.
+	// Several arguments: a constructor takes one value. Still descend into
+	// the args so nested calls get checked.
 	for _, arg := range n.Args {
 		c.checkNode(arg)
 	}
-	c.addError(n.Line, 1, fmt.Sprintf(
-		"%s takes %d arguments, got %d; expected %s%s",
-		dt.Name, arity, len(n.Args), dt.Name, inner.String()))
+	c.report(TypeError{Line: n.Line, Col: 1, Message: fmt.Sprintf(
+		"%s takes one argument, its tuple %s; got %d", dt.Name, inner, len(n.Args))}.WithHint(fmt.Sprintf(
+		"build it from the elements with `#%s(...)`, or from a tuple with `%s(#(...))`", dt.Name, dt.Name)))
 }
 
 // checkStructCallForm validates a call to a nominal struct constructor
@@ -10973,7 +10938,7 @@ func (c *checker) checkStructUpdateLit(n *ast.StructLit) Type {
 		err := TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 			"struct spread `..` requires a struct, got %s", formatTypeForError(head))}
 		if mapBase {
-			err = err.WithHint("a map update is written `Map{..base, key => value}`")
+			err = err.WithHint("a map update is written `%{..base, key => value}`")
 		}
 		if et, isEnum := head.(*EnumType); isEnum && et.Name == "Maybe" && bare {
 			err = err.WithHint("a bare `..` cannot reach inside a Maybe, which may hold no value; write a whole value")
@@ -13358,7 +13323,7 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 			return nil
 		}
 		dt, ok := named.(*DistinctType)
-		if !ok {
+		if !ok || dt.Inner == nil {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
 				"%s is not a list-distinct type; type-prefixed list literal requires `type %s List<T>`",
 				typeName, typeName))
@@ -14086,6 +14051,10 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		c.checkPattern(binding, TypeString)
 	case *ast.TuplePattern:
+		if n.TypeName != nil {
+			c.checkNamedTuplePattern(n, expectedTy)
+			return
+		}
 		if expectedTy == nil {
 			for _, sub := range n.Patterns {
 				c.checkPattern(sub, nil)
@@ -14278,12 +14247,6 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		// Bind the inner value if present.
 		if n.Payload != nil {
-			// Flat-destructure shorthand `Variant(a, b, ...)` is now
-			// accepted for variants whose payload is a tuple of arity ≥ 2,
-			// mirroring the tuple-distinct literal-attach pattern form
-			// (`Pair(a, b)`). The flat TuplePattern's arity / element
-			// types fall through to the regular tuple-pattern check below,
-			// which produces the same diagnostics either way.
 			c.checkPattern(n.Payload, dataType)
 		} else if n.Binding != "" {
 			sym := c.fa.Definitions[Pos{Line: n.Line, Col: n.BindingCol}]
@@ -15987,17 +15950,7 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 }
 
 func (c *checker) checkStructLit(n *ast.StructLit) Type {
-	// An empty brace after a map-shaped name, `Kvs{}` or `.Obj{}`, is the
-	// empty map attached to it. The parser cannot tell it from an empty
-	// struct literal; the name's declaration does.
-	if n.TypeName != nil && n.Spread == nil && len(n.Fields) == 0 && c.emptyBraceIsMap(n.TypeName) {
-		if c.fa.EmptyMapBraces == nil {
-			c.fa.EmptyMapBraces = map[*ast.StructLit]bool{}
-		}
-		c.fa.EmptyMapBraces[n] = true
-		return c.checkMapLit(&ast.MapLit{TypeName: n.TypeName, Line: n.Line, Col: n.Col})
-	}
-	// Dot-leading struct-variant literal-attach (`.Rect{w: 4.0, h: 3.0}`).
+	// Dot-leading struct-variant literal (`#.Rect{w: 4.0, h: 3.0}`).
 	// The TypeName carries a *ast.DotVariantType; resolution proceeds
 	// against c.expectedEnum staged by checkNodeExpecting. Same diagnostics
 	// as the call-form / list-form dot-leading paths.

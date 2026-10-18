@@ -625,10 +625,6 @@ func irRetainedValueKind(k kind) bool {
 // `Json.ShapeError` shares the simple name's construction; struct-shaped
 // variants and leading-dot shorthand go through variantStructLit.
 func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bool) {
-	if bl.g.fa != nil && bl.g.srcFA().EmptyBraceIsMap(t) {
-		// `Kvs{}` / `.Obj{}`: the empty map attached to the name.
-		return bl.attachedVariant(t, t.TypeName, &ast.MapLit{Line: t.Line, Col: t.Col})
-	}
 	if t.TypeName == nil {
 		if st := bl.g.targetStruct(t); st != nil {
 			// A target-typed brace literal (`a: Address = #{...}`) builds the

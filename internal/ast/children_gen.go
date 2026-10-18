@@ -1251,6 +1251,9 @@ func childrenOfReturn(x *Return, fn func(Node)) {
 }
 
 func childrenOfSetLit(x *SetLit, fn func(Node)) {
+	if !absent(x.TypeName) {
+		fn(x.TypeName)
+	}
 	for _, e1 := range x.Items {
 		if !absent(e1) {
 			fn(e1)
@@ -1449,6 +1452,9 @@ func childrenOfTupleDestructure(x *TupleDestructure, fn func(Node)) {
 }
 
 func childrenOfTupleLit(x *TupleLit, fn func(Node)) {
+	if !absent(x.TypeName) {
+		fn(x.TypeName)
+	}
 	for _, e1 := range x.Items {
 		if !absent(e1) {
 			fn(e1)
@@ -1457,6 +1463,9 @@ func childrenOfTupleLit(x *TupleLit, fn func(Node)) {
 }
 
 func childrenOfTuplePattern(x *TuplePattern, fn func(Node)) {
+	if !absent(x.TypeName) {
+		fn(x.TypeName)
+	}
 	for _, e1 := range x.Patterns {
 		if !absent(e1) {
 			fn(e1)
@@ -1518,6 +1527,9 @@ func childrenOfUnary(x *Unary, fn func(Node)) {
 }
 
 func childrenOfVectorLit(x *VectorLit, fn func(Node)) {
+	if !absent(x.TypeName) {
+		fn(x.TypeName)
+	}
 	for _, e1 := range x.Items {
 		if !absent(e1) {
 			fn(e1)

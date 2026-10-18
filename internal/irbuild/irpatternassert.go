@@ -49,7 +49,7 @@ func (bl *irScalarBuilder) patternAssert(t *ast.PatternDestructure) bool {
 	refutable := true
 	// `assert P as name = v`: P is tested, and name binds v on its success
 	// edge.
-	pattern := ast.WithoutAs(t.Pattern)
+	pattern := irPattern(ast.WithoutAs(t.Pattern))
 	tupleBinds := irRetainedTupleKind(sk) && tupleCaseIrrefutable(pattern, sk)
 	switch pattern.(type) {
 	case *ast.WildcardPattern, *ast.IdentPattern:

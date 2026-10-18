@@ -1341,10 +1341,7 @@ func enumVariantPattern(enumName string, v ast.EnumVariant, suffix string, line,
 	case "positional":
 		// DataTypeExpr is either a single type or a FuncType (tuple) for
 		// arity ≥ 2. Single → one ident binding. Tuple → nested tuple
-		// pattern with one ident per arg. Canonical form is
-		// `Variant(#(a0, a1, ...))` (Flat: false); the analyzer rejects
-		// the flat shorthand for variant payloads (checker.go: "variant
-		// pattern '...': multi-binding is not supported").
+		// pattern with one ident per arg: `Variant(#(a0, a1, ...))`.
 		if ft, isTuple := v.DataTypeExpr.(*ast.FuncType); isTuple && ft.Return == nil && len(ft.Params) >= 2 {
 			patterns := make([]ast.Node, len(ft.Params))
 			for i := range ft.Params {
@@ -1353,7 +1350,7 @@ func enumVariantPattern(enumName string, v ast.EnumVariant, suffix string, line,
 			}
 			return &ast.EnumPattern{
 				Variant: variantTypeExpr,
-				Payload: &ast.TuplePattern{Patterns: patterns, Flat: false, Line: line, Col: col},
+				Payload: &ast.TuplePattern{Patterns: patterns, Line: line, Col: col},
 				Line:    line,
 				Col:     col,
 			}
@@ -3154,10 +3151,10 @@ func stringifyBody(iface string, typeNode ast.Node, wrapping map[string]bool, li
 
 // stringifyStructExpr builds the struct body's interpolation expression. Each
 // field renders as `<name>: ${<iface>.to_string(value.<name>)}`. Empty struct
-// → static `"TypeName{}"` literal.
+// → static `"#TypeName{}"` literal.
 func stringifyStructExpr(iface, typeName string, fields []ast.StructField, line, col int) ast.Node {
 	if len(fields) == 0 {
-		return staticString(typeName+"{}", line, col)
+		return staticString("#"+typeName+"{}", line, col)
 	}
 	exprs := make([]fieldDbg, len(fields))
 	for i, f := range fields {
@@ -3265,7 +3262,8 @@ func stringifyDistinctStmts(iface string, t *ast.TypeDef, line, col int) []ast.N
 		for i := range ft.Params {
 			exprs[i] = fieldAccess(identExpr("inner", line, col), strconv.Itoa(i), line, col)
 		}
-		stmts = append(stmts, exprStmt(stringifyTupleLikeBody(iface, t.Name, exprs, line, col), line, col))
+		// `#Pair(1, "x")`: the literal that builds it.
+		stmts = append(stmts, exprStmt(stringifyTupleLikeBody(iface, "#"+t.Name, exprs, line, col), line, col))
 		return stmts
 	}
 	// Single inner value → `TypeName(<iface inner>)`.
@@ -3283,17 +3281,17 @@ type fieldDbg struct {
 
 // stringifyStructLikeBody emits the interpolation for a record-shaped value:
 //
-//	"TypeName{f1: ${<iface>.to_string(<expr1>)}, f2: ${<iface>.to_string(<expr2>)}, ...}"
+//	"#TypeName{f1: ${<iface>.to_string(<expr1>)}, f2: ${<iface>.to_string(<expr2>)}, ...}"
 //
-// 0 fields collapses to the static `"TypeName{}"` (no interpolation slots).
+// 0 fields collapses to the static `"#TypeName{}"` (no interpolation slots).
 // Reused for top-level structs and enum struct-payload variants.
 func stringifyStructLikeBody(iface, typeName string, fields []fieldDbg, line, col int) ast.Node {
 	if len(fields) == 0 {
-		return staticString(typeName+"{}", line, col)
+		return staticString("#"+typeName+"{}", line, col)
 	}
 	parts := make([]ast.StringPart, 0, 2*len(fields)+2)
-	// Leading "TypeName{f1: "
-	parts = append(parts, ast.StringText{Value: typeName + "{" + fields[0].name + ": "})
+	// Leading "#TypeName{f1: "
+	parts = append(parts, ast.StringText{Value: "#" + typeName + "{" + fields[0].name + ": "})
 	parts = append(parts, ast.StringExpr{Expr: stringifyToStringCall(iface, fields[0].expr, line, col)})
 	for i := 1; i < len(fields); i++ {
 		parts = append(parts, ast.StringText{Value: ", " + fields[i].name + ": "})

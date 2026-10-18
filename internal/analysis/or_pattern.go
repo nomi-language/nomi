@@ -93,12 +93,6 @@ func (c *checker) checkOrPattern(n *ast.OrPattern, expectedTy Type) {
 	}
 }
 
-// EmptyBraceIsMap reports whether lit, an empty brace after a name in fa's
-// file, is the empty map attached to that name (EmptyMapBraces).
-func (fa *FileAnalysis) EmptyBraceIsMap(lit *ast.StructLit) bool {
-	return fa != nil && fa.EmptyMapBraces[lit]
-}
-
 // OrPatternCovers reports whether the alternatives of or, a pattern of fa's
 // file, together match every value of the type at its position
 // (CoveringOrPatterns).
@@ -213,9 +207,6 @@ func patternText(n ast.Node) string {
 		s := p.Variant.TypeString()
 		switch {
 		case p.Payload != nil:
-			if tp, ok := p.Payload.(*ast.TuplePattern); ok && tp.Flat {
-				return s + "(" + patternListText(tp.Patterns) + ")"
-			}
 			return s + "(" + patternText(p.Payload) + ")"
 		case p.Binding != "":
 			return s + "(" + p.Binding + ")"
@@ -223,11 +214,7 @@ func patternText(n ast.Node) string {
 		return s
 	case *ast.StructPattern:
 		var b strings.Builder
-		if p.TypeName != nil {
-			b.WriteString(p.TypeName.TypeString())
-		} else {
-			b.WriteString("#")
-		}
+		b.WriteString(shapeHeadText("#", p.TypeName))
 		b.WriteString("{")
 		for i, f := range p.Fields {
 			if i > 0 {
@@ -245,7 +232,7 @@ func patternText(n ast.Node) string {
 		b.WriteString("}")
 		return b.String()
 	case *ast.TuplePattern:
-		return "#(" + patternListText(p.Patterns) + ")"
+		return shapeHeadText("#", p.TypeName) + "(" + patternListText(p.Patterns) + ")"
 	case *ast.ListPattern:
 		parts := make([]string, 0, len(p.Heads)+1)
 		for _, h := range p.Heads {
@@ -260,11 +247,7 @@ func patternText(n ast.Node) string {
 		}
 		return prefix + "[" + strings.Join(parts, ", ") + "]"
 	case *ast.MapPattern:
-		prefix := "Map"
-		if p.TypeName != nil {
-			prefix = p.TypeName.TypeString()
-		}
-		return prefix + "{..}"
+		return shapeHeadText("%", p.TypeName) + "{..}"
 	}
 	return "_"
 }
@@ -275,4 +258,14 @@ func patternListText(ps []ast.Node) string {
 		parts[i] = patternText(p)
 	}
 	return strings.Join(parts, ", ")
+}
+
+// shapeHeadText is how a literal or pattern of a built-in shape starts: its
+// symbol and, when it names one, the type built on the shape (`#`, `#Point`,
+// `%Kvs`, `#.Circle`).
+func shapeHeadText(sigil string, name ast.TypeExpr) string {
+	if name == nil {
+		return sigil
+	}
+	return sigil + name.TypeString()
 }

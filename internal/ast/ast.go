@@ -541,15 +541,20 @@ type ListLit struct {
 func (*ListLit) NodeType() string { return "ListLit" }
 func (n *ListLit) LineNum() int   { return n.Line }
 
-// VectorLit represents a vector literal: Vector[item, item, ...], or one with a
-// spread at either end, `Vector[..v, item]` / `Vector[item, ..v]`, whose `..` is bare
-// at a field or key of an update (`Vector[.., item]` / `Vector[item, ..]`).
+// VectorLit represents a vector literal: #[item, item, ...], or one with a
+// spread at either end, `#[..v, item]` / `#[item, ..v]`, whose `..` is bare
+// at a field or key of an update (`#[.., item]` / `#[item, ..]`).
+//
+// TypeName is non-nil for a vector literal that names a type built on a
+// vector: a distinct type over one, `#Path[1, 2]`, or a variant whose payload
+// is one, `#.Items[1, 2]`. Line and Col are the `#` either way.
 type VectorLit struct {
 	TriviaCarrier
 	SpanCarrier
-	Items []Node
-	// Spread is the vector of `Vector[..v, x]` (v, then x) or `Vector[x, ..v]` (x,
-	// then v), a *CurrentValue for the bare `..` of `Vector[.., x]` / `Vector[x, ..]`
+	TypeName TypeExpr // nil for `#[...]`
+	Items    []Node
+	// Spread is the vector of `#[..v, x]` (v, then x) or `#[x, ..v]` (x,
+	// then v), a *CurrentValue for the bare `..` of `#[.., x]` / `#[x, ..]`
 	// (the old vector at a field or key of an update), or nil. SpreadLast is
 	// set when it is written last.
 	Spread     Node
@@ -579,15 +584,19 @@ func (n *VectorLit) Operands() []Node {
 	return append([]Node{n.Spread}, n.Items...)
 }
 
-// SetLit represents a set literal: Set[item, item, ...], or a set update
-// `Set[..base, item, ...]`.
+// SetLit represents a set literal: %[item, item, ...], or a set update
+// `%[..base, item, ...]`.
+//
+// TypeName is non-nil for a set literal that names a type built on a set,
+// `%Tags["a", "b"]`. Line and Col are the `%` either way.
 type SetLit struct {
 	TriviaCarrier
 	SpanCarrier
-	Items []Node
-	// Spread holds the base of a set update, `Set[..base, item]`: the literal
-	// means `Set.union(base, Set[item])`. Nil for every other set literal.
-	// A bare `Set[.., item]` holds a *CurrentValue.
+	TypeName TypeExpr // nil for `%[...]`
+	Items    []Node
+	// Spread holds the base of a set update, `%[..base, item]`: the literal
+	// means `Set.union(base, %[item])`. Nil for every other set literal.
+	// A bare `%[.., item]` holds a *CurrentValue.
 	Spread Node
 	// SpreadLine / SpreadCol are the position of the `..` token.
 	SpreadLine int
@@ -621,19 +630,19 @@ type MapEntry struct {
 	Value Node
 }
 
-// MapLit represents a map literal: Map{key => value, ...}, or a map update
-// `Map{..base, key => value, ...}`.
+// MapLit represents a map literal: %{key => value, ...}, or a map update
+// `%{..base, key => value, ...}`.
 //
-// TypeName is non-nil for type-prefixed map literals like
-// `Kvs{"a" => 1}` — the literal-attach construction form for
-// map-distinct types. nil for anonymous map literals `Map{"a" => 1}`.
+// TypeName is non-nil for a map literal that names a type built on a map: a
+// distinct type over one, `%Kvs{"a" => 1}`, or a variant whose payload is
+// one, `%.Obj{"k" => v}`. nil for `%{"a" => 1}`. Line and Col are the `%`.
 type MapLit struct {
 	TriviaCarrier
 	SpanCarrier
 	TypeName TypeExpr // nil for anonymous map literals
 	Entries  []MapEntry
-	// Spread holds the base of a map update, `Map{..base, key => value}`:
-	// the literal means `Map.merge(base, Map{key => value})`. Nil for every
+	// Spread holds the base of a map update, `%{..base, key => value}`:
+	// the literal means `Map.merge(base, %{key => value})`. Nil for every
 	// other map literal, and only ever set on the anonymous form. Entries
 	// then hold the overrides, at least one.
 	Spread Node
@@ -652,12 +661,16 @@ type MapLit struct {
 func (*MapLit) NodeType() string { return "MapLit" }
 func (n *MapLit) LineNum() int   { return n.Line }
 
+// TupleLit is a tuple literal, `#(a, b)`. TypeName is non-nil for a tuple
+// literal that names a distinct type over a tuple, `#Pair(1, "x")`. Line and
+// Col are the `#`.
 type TupleLit struct {
 	TriviaCarrier
 	SpanCarrier
-	Items []Node
-	Line  int
-	Col   int
+	TypeName TypeExpr // nil for `#(...)`
+	Items    []Node
+	Line     int
+	Col      int
 }
 
 func (*TupleLit) NodeType() string { return "TupleLit" }
@@ -2516,21 +2529,15 @@ type StructPattern struct {
 func (*StructPattern) NodeType() string { return "StructPattern" }
 func (n *StructPattern) LineNum() int   { return n.Line }
 
-// TuplePattern matches a tuple value in a case branch: (pattern, pattern, ...)
+// TuplePattern matches a tuple value in a case branch: #(pattern, pattern, ...)
 //
-// Flat is true when the parser synthesized this TuplePattern from the
-// flat-destructure shorthand `Foo(a, b, ...)` (no inner parens around the
-// comma list). The comma-separated patterns sit directly inside a variant's
-// argument list. This flag lets the type-checker accept the shape only for
-// tuple-distinct constructors of arity ≥ 2 (where the parallel construction
-// form is the literal-attach `Foo(1, "x")`) and reject it for variant
-// patterns with tuple payloads, where `Foo(#(a, b))` remains the canonical
-// form. For explicit `#(a, b)` patterns Flat is false.
+// TypeName is non-nil for a tuple pattern that names a distinct type over a
+// tuple, `#Pair(a, b)`, which takes the distinct apart and its tuple with it.
 type TuplePattern struct {
 	TriviaCarrier
 	SpanCarrier
-	Patterns []Node // each can be a literal, IdentPattern, WildcardPattern
-	Flat     bool
+	TypeName TypeExpr // nil for `#(...)`
+	Patterns []Node   // each can be a literal, IdentPattern, WildcardPattern
 	Line     int
 	Col      int
 }
@@ -2565,12 +2572,11 @@ type MapPatternEntry struct {
 	Pattern Node // value pattern: IdentPattern, WildcardPattern, literal, nested
 }
 
-// MapPattern matches a map in a case branch: Map{"key" => val, 0 => x}
+// MapPattern matches a map in a case branch: %{"key" => val, 0 => x}
 // Matching is partial — extra keys in the map are ignored.
 //
-// TypeName is non-nil for type-prefixed map patterns like
-// `Kvs{"a" => v}` — the literal-attach destructure form for
-// map-distinct types. nil for anonymous map patterns.
+// TypeName is non-nil for a map pattern that names a type built on a map,
+// `%Kvs{"a" => v}` or `%.Obj{"k" => v}`. nil for `%{...}`.
 type MapPattern struct {
 	TriviaCarrier
 	SpanCarrier

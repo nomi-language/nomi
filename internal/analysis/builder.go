@@ -1493,19 +1493,6 @@ func (b *builder) buildModuleBodies(nodes []ast.Node, scope *Scope) {
 	}
 }
 
-// literalHead records the head of a collection literal, the `Vector` of
-// `Vector[...]`, the `Set` of `Set[...]` or the `Map` of `Map{...}`, at
-// line and col as a reference to that type, so hover, go-to-definition and
-// semantic tokens read it as the type it names.
-func (b *builder) literalHead(name string, line, col int, scope *Scope) {
-	if line <= 0 || IsSynthesizedLine(line) {
-		return
-	}
-	if sym := scope.Lookup(name); sym != nil {
-		b.file.References[Pos{Line: line, Col: col}] = sym
-	}
-}
-
 func (b *builder) walkTypeExpr(te ast.TypeExpr, scope *Scope) {
 	if te == nil {
 		return
@@ -4754,13 +4741,19 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		}
 
 	case *ast.VectorLit:
-		b.literalHead("Vector", n.Line, n.Col, scope)
+		// A literal that names a type built on a vector (`#Path[1, 2]`,
+		// `#.Items[1]`) resolves the name as a list literal's prefix.
+		if n.TypeName != nil {
+			b.walkTypeExpr(n.TypeName, scope)
+		}
 		for _, item := range n.Operands() {
 			b.walkNode(item, scope)
 		}
 
 	case *ast.SetLit:
-		b.literalHead("Set", n.Line, n.Col, scope)
+		if n.TypeName != nil {
+			b.walkTypeExpr(n.TypeName, scope)
+		}
 		if n.Spread != nil {
 			b.walkNode(n.Spread, scope)
 		}
@@ -4777,18 +4770,20 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		}
 
 	case *ast.TupleLit:
+		// `#Pair(1, 2)` resolves the distinct type it names.
+		if n.TypeName != nil {
+			b.walkTypeExpr(n.TypeName, scope)
+		}
 		for _, item := range n.Items {
 			b.walkNode(item, scope)
 		}
 
 	case *ast.MapLit:
-		// Type-prefixed map literals (`Kvs{"a" => 1}`) attach a TypeName for
-		// the map-distinct's name; resolve it like StructLit does so hover
-		// and goto-definition work on the type name.
+		// A map literal that names a type built on a map (`%Kvs{"a" => 1}`)
+		// resolves the name like StructLit does, so hover and goto-definition
+		// work on it.
 		if n.TypeName != nil {
 			b.walkTypeExpr(n.TypeName, scope)
-		} else {
-			b.literalHead("Map", n.Line, n.Col, scope)
 		}
 		if n.Spread != nil {
 			b.walkNode(n.Spread, scope)
@@ -5429,6 +5424,10 @@ func (b *builder) definePatternOwned(node ast.Node, scope *Scope, owner ast.Node
 		}
 
 	case *ast.TuplePattern:
+		// `#Pair(a, b)` resolves the distinct type it names.
+		if n.TypeName != nil {
+			b.walkTypeExpr(n.TypeName, scope)
+		}
 		for _, p := range n.Patterns {
 			b.definePatternOwned(p, scope, owner)
 		}
@@ -5447,12 +5446,10 @@ func (b *builder) definePatternOwned(node ast.Node, scope *Scope, owner ast.Node
 		}
 
 	case *ast.MapPattern:
-		// Type-prefixed map patterns (`Kvs{"a" => v}`) resolve the type
-		// name like StructPattern does — supports hover/goto on the prefix.
+		// A map pattern that names its type (`%Kvs{"a" => v}`) resolves
+		// the name like StructPattern does — supports hover/goto on it.
 		if n.TypeName != nil {
 			b.walkTypeExpr(n.TypeName, scope)
-		} else {
-			b.literalHead("Map", n.Line, n.Col, scope)
 		}
 		for _, entry := range n.Entries {
 			b.walkNode(entry.Key, scope)

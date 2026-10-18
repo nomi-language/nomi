@@ -228,33 +228,17 @@ func (bl *irScalarBuilder) distinctMakeOf(t *ast.Call, d *typeDef) (ir.Temp, kin
 	return m.Dst(), out, pure, true
 }
 
-// compositeDistinctMake lowers `Coord(3, 4)` and `Coord(#(3, 4))` over a tuple
-// inner, and `Headers(#{...})` over a map inner: the inner value, built at the
-// declared inner type, wrapped by MakeDistinct. A tuple inner written flat
-// is one argument per component.
+// compositeDistinctMake lowers `Coord(#(3, 4))` over a tuple inner, and
+// `Headers(%{...})` over a map inner: the inner value, built at the declared
+// inner type, wrapped by MakeDistinct. The named literals `#Coord(3, 4)`,
+// `%Headers{...}` and `#Path[...]` reach it through attachedVariant as the
+// call of the constructor on the anonymous literal.
 func (bl *irScalarBuilder) compositeDistinctMake(t *ast.Call, d *typeDef) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	var src ir.Temp
-	var ok bool
-	var k kind
-	flat := d.inner.tag == tagTuple && len(t.Args) == len(d.inner.comp.parts) && len(t.Args) > 1
-	switch {
-	case flat:
-		values := make([]ir.Temp, len(t.Args))
-		for i, a := range t.Args {
-			v, vk, _, vok := bl.lowerWant(a, d.inner.comp.parts[i])
-			if !vok || vk != d.inner.comp.parts[i] {
-				return no()
-			}
-			values[i] = v
-		}
-		n := ir.NewMakeTuple(bl.g.irNodePos(t), bl.f.NewTemp(), values)
-		bl.b.Append(n)
-		bl.side(n.Dst(), irScalarSide{k: d.inner})
-		src, k, ok = n.Dst(), d.inner, true
-	case len(t.Args) == 1:
-		src, k, _, ok = bl.lowerWant(t.Args[0], d.inner)
+	if len(t.Args) != 1 {
+		return no()
 	}
+	src, k, _, ok := bl.lowerWant(t.Args[0], d.inner)
 	if !ok || k != d.inner {
 		return no()
 	}

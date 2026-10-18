@@ -188,14 +188,6 @@ type FileBodies struct {
 	// struct. Generic structs carry their solved type arguments. Nil until
 	// the first record.
 	TargetStructs map[*ast.StructLit]*StructType
-	// EmptyMapBraces holds each empty brace after a name, `Kvs{}` or
-	// `.Obj{}`, that is the empty map attached to that name rather than a
-	// struct literal: the name is a map-distinct type or a variant whose
-	// payload is a map. The parser reads every empty brace after a name as
-	// a struct literal, since only the name's declaration says which it
-	// is. The IR builder lowers a literal in this map as the map literal
-	// attached to the name. Nil until the first record.
-	EmptyMapBraces map[*ast.StructLit]bool
 	// FieldAccessors maps a field accessor (`.name`, `.address.city`) the
 	// checker accepted to the type it reads from: the parameter type of the
 	// function type its position expected. The IR builder lowers the

@@ -29,6 +29,7 @@ func irNominalCaseKind(k kind) bool {
 // on success with the pattern's names bound and branching to next on
 // failure.
 func (bl *irScalarBuilder) nominalCaseTest(pattern ast.Node, subj ir.Temp, k kind, arm, next *ir.Block) bool {
+	pattern = irPattern(pattern)
 	if p, isStruct := pattern.(*ast.StructPattern); isStruct && irRetainedRecordKind(k) {
 		if p.TypeName != nil || !bl.recordCaseFields(p, subj, k, next) {
 			return false

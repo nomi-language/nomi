@@ -31,5 +31,5 @@ func FormatSetElems[T any](elems []T, render func(T) string) string {
 	for i, e := range elems {
 		parts[i] = render(e)
 	}
-	return "Set[" + strings.Join(parts, ", ") + "]"
+	return "%[" + strings.Join(parts, ", ") + "]"
 }

@@ -149,14 +149,13 @@ func (r *completionRequest) patternSlotType(h *sentinelHit, hop int) analysis.Ty
 			return nil
 		}
 		idx := h.path[len(h.path)-1-hop].index
-		if tt, ok := analysis.ResolveTypeVar(r.patternSlotType(h, hop+1)).(*analysis.TupleType); ok && idx >= 0 && idx < len(tt.Elems) {
-			return tt.Elems[idx]
+		slot := analysis.ResolveTypeVar(r.patternSlotType(h, hop+1))
+		if dt, ok := slot.(*analysis.DistinctType); ok && p.TypeName != nil {
+			// `#Pair(a, b)` takes the distinct's tuple apart.
+			slot = analysis.ResolveTypeVar(dt.Inner)
 		}
-		if p.Flat {
-			// A flat payload `.V(a, b)` destructures the variant's tuple.
-			if tt, ok := analysis.ResolveTypeVar(r.patternType(h, hop+2)).(*analysis.TupleType); ok && idx >= 0 && idx < len(tt.Elems) {
-				return tt.Elems[idx]
-			}
+		if tt, ok := slot.(*analysis.TupleType); ok && idx >= 0 && idx < len(tt.Elems) {
+			return tt.Elems[idx]
 		}
 	}
 	return nil

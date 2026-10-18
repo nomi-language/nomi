@@ -791,19 +791,20 @@ func emitNode(n ast.Node) Doc {
 		fills = fills && v.Spread == nil
 		if hasEndTrivia || nodesHaveComments(items) || tooDeep(v, len(v.Items)) || authored && !fills {
 			cs, _ := nodesComments(items)
-			return commentedList("Vector[", "]", elems, cs, v.EndTrivia, lastComma)
+			return commentedList(shapeOpen("#", v.TypeName, "["), "]", elems, cs, v.EndTrivia, lastComma)
 		}
 		if fills {
-			return filledList("Vector[", "]", texts, authored)
+			return filledList(shapeOpen("#", v.TypeName, "["), "]", texts, authored)
 		}
-		return bracedList("Vector[", "]", elems, lastComma)
+		return bracedList(shapeOpen("#", v.TypeName, "["), "]", elems, lastComma)
 	case *ast.SetLit:
+		open := shapeOpen("%", v.TypeName, "[")
 		hasEndTrivia := trailingHasComment(v.EndTrivia)
 		items := setLitItems(v)
 		// `..base` leads, always: a spread anywhere else does not parse.
 		elems := setLitElems(v, emit)
 		if hasEndTrivia || nodesHaveComments(items) || tooDeep(v, len(v.Items)) {
-			return forceBrokenItems("Set[", "]", elems, items, v.EndTrivia)
+			return forceBrokenItems(open, "]", elems, items, v.EndTrivia)
 		}
 		first := 0
 		if v.Spread != nil {
@@ -813,12 +814,12 @@ func emitNode(n ast.Node) Doc {
 		}
 		authored := brokenAfterOpen(v.Line, first)
 		if texts, ok := fillTexts(items); ok && v.Spread == nil {
-			return filledList("Set[", "]", texts, authored)
+			return filledList(open, "]", texts, authored)
 		}
 		if authored {
-			return forceBrokenItems("Set[", "]", elems, items, v.EndTrivia)
+			return forceBrokenItems(open, "]", elems, items, v.EndTrivia)
 		}
-		return emitBracedList("Set[", "]", elems)
+		return emitBracedList(open, "]", elems)
 	case *ast.ListSpreadLit:
 		// [head1, head2, ..tail] — emit flat with literal delimiters. We
 		// don't bother with the broken form: spread literals are
@@ -847,10 +848,7 @@ func emitNode(n ast.Node) Doc {
 		parts = append(parts, Text(".."), emit(v.TailSpread), Text("]"))
 		return Concat(parts...)
 	case *ast.MapLit:
-		open := "Map{"
-		if v.TypeName != nil {
-			open = v.TypeName.TypeString() + "{"
-		}
+		open := shapeOpen("%", v.TypeName, "{")
 		hasEndTrivia := trailingHasComment(v.EndTrivia)
 		elems := make([]Doc, 0, len(v.Entries)+1)
 		// `..base` leads, always: a spread anywhere else does not parse.
@@ -2367,10 +2365,7 @@ func bracedList(open, close string, elems []Doc, lastComma bool) Doc {
 // Width-based, except that a literal whose source breaks the line after
 // its `{` stays broken even when it would fit flat (brokenAfterOpen).
 func emitStructLit(v *ast.StructLit) Doc {
-	open := "#{"
-	if v.TypeName != nil {
-		open = v.TypeName.TypeString() + "{"
-	}
+	open := shapeOpen("#", v.TypeName, "{")
 	hasEndTrivia := trailingHasComment(v.EndTrivia)
 	hasInterFieldTrivia := structFieldValsHaveLeading(v.Fields) || v.Spread != nil && itemComments(v.Spread) != nil
 	elems := make([]Doc, 0, len(v.Fields)+1)
@@ -3333,12 +3328,13 @@ func emitPatternNode(n ast.Node) Doc {
 	case *ast.OrPattern:
 		return emitOrPattern(v)
 	case *ast.TuplePattern:
+		open := shapeOpen("#", v.TypeName, "(")
 		elems, cs, ok := patternItems(v.Patterns)
 		if ok {
-			return emitCommentedListNoLastComma("#(", ")", elems, cs)
+			return emitCommentedListNoLastComma(open, ")", elems, cs)
 		}
 		parts := make([]Doc, 0, len(v.Patterns)*2+1)
-		parts = append(parts, Text("#("))
+		parts = append(parts, Text(open))
 		for i, e := range elems {
 			if i > 0 {
 				parts = append(parts, Text(", "))
@@ -3348,10 +3344,7 @@ func emitPatternNode(n ast.Node) Doc {
 		parts = append(parts, Text(")"))
 		return Concat(parts...)
 	case *ast.StructPattern:
-		open := "#{"
-		if v.TypeName != nil {
-			open = v.TypeName.TypeString() + "{"
-		}
+		open := shapeOpen("#", v.TypeName, "{")
 		elems := make([]Doc, 0, len(v.Fields))
 		for _, f := range v.Fields {
 			switch {
@@ -3388,32 +3381,11 @@ func emitPatternNode(n ast.Node) Doc {
 			// Fast-path: Variant(binding).
 			return Concat(name, Text("("), Text(v.Binding), Text(")"))
 		case v.Payload != nil:
-			// Flat-destructure shorthand `Variant(a, b, ...)` — preserved as
-			// authored. The parser sets Flat=true only when the user wrote
-			// the comma list directly inside the variant's parens (no inner
-			// parens around the tuple). Emit the comma list without
-			// re-parenthesizing so `Pair(a, b)` round-trips intact.
-			if tp, ok := v.Payload.(*ast.TuplePattern); ok && tp.Flat {
-				elems, cs, ok := patternItems(tp.Patterns)
-				if ok {
-					return Concat(name, emitCommentedListNoLastComma("(", ")", elems, cs))
-				}
-				parts := make([]Doc, 0, len(tp.Patterns)*2+3)
-				parts = append(parts, name, Text("("))
-				for i, e := range elems {
-					if i > 0 {
-						parts = append(parts, Text(", "))
-					}
-					parts = append(parts, e)
-				}
-				parts = append(parts, Text(")"))
-				return Concat(parts...)
-			}
-			// General: Variant(<nested pattern>) — the payload is a single
-			// pattern. Tuple-payload variants spell their tuple destructuring
-			// explicitly (`Some(#(n, s))`), preserving the 1-arg-constructor
-			// invariant. The flat shorthand above only applies to tuple-
-			// distinct constructors.
+			// Variant(<nested pattern>): the payload is a single pattern.
+			// Tuple-payload variants spell their tuple destructuring
+			// explicitly (`Some(#(n, s))`), and a distinct type over a
+			// tuple is taken apart by the tuple pattern that names it,
+			// `#Pair(a, b)`.
 			elems, cs, ok := patternItems([]ast.Node{v.Payload})
 			if ok {
 				return Concat(name, emitCommentedListNoLastComma("(", ")", elems, cs))
@@ -3464,10 +3436,7 @@ func emitPatternNode(n ast.Node) Doc {
 		}
 		return emitBracedList(open, "]", elems)
 	case *ast.MapPattern:
-		open := "Map{"
-		if v.TypeName != nil {
-			open = v.TypeName.TypeString() + "{"
-		}
+		open := shapeOpen("%", v.TypeName, "{")
 		hasEndTrivia := trailingHasComment(v.EndTrivia)
 		elems := make([]Doc, 0, len(v.Entries))
 		for _, e := range v.Entries {
@@ -5836,4 +5805,14 @@ func emitDecoratedPipeStage(stage ast.Node, keyword ast.Node, more bool) (Doc, b
 	default:
 		return nil, false
 	}
+}
+
+// shapeOpen is the opening of a literal or pattern of a built-in shape: its
+// symbol, the name of the type built on the shape when there is one, and its
+// bracket. `#{`, `#Point{`, `#.Circle{`, `%Kvs{`, `#Path[`.
+func shapeOpen(sigil string, name ast.TypeExpr, bracket string) string {
+	if name == nil {
+		return sigil + bracket
+	}
+	return sigil + name.TypeString() + bracket
 }

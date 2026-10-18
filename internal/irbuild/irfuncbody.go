@@ -472,8 +472,19 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 	case *ast.MapLit:
 		return bl.mapMake(t)
 	case *ast.VectorLit:
+		if t.TypeName != nil {
+			// `#Path[1, 2]`, `#.Items[1]`: the type it names over the vector.
+			anon := *t
+			anon.TypeName = nil
+			return bl.attachedVariant(t, t.TypeName, &anon)
+		}
 		return bl.vectorMake(t)
 	case *ast.SetLit:
+		if t.TypeName != nil {
+			anon := *t
+			anon.TypeName = nil
+			return bl.attachedVariant(t, t.TypeName, &anon)
+		}
 		return bl.setMake(t)
 	case *ast.RangeLit:
 		return bl.rangeMake(t)
@@ -489,6 +500,12 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 	case *ast.ListSpreadLit:
 		return bl.listMake(t, t.Heads, t.TailSpread)
 	case *ast.TupleLit:
+		if t.TypeName != nil {
+			// `#Pair(1, "x")`: the distinct type over the tuple.
+			anon := *t
+			anon.TypeName = nil
+			return bl.attachedVariant(t, t.TypeName, &anon)
+		}
 		return bl.tupleMake(t)
 
 	case *ast.StructLit:

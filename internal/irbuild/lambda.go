@@ -199,6 +199,7 @@ func (g *gen) patternParamKind(p ast.Param, at ast.Node) (kind, bool) {
 // destructure emits the bindings an irrefutable pattern introduces from src,
 // and reports whether the whole pattern was lowered.
 func (g *gen) destructure(pat ast.Node, src expr, at ast.Node) bool {
+	pat = irPattern(pat)
 	switch p := pat.(type) {
 	case *ast.WildcardPattern:
 		return true

@@ -662,12 +662,12 @@ func MapHash[K, V any](m Map[K, V], hashKey func(K) uint64, hashVal func(V) uint
 // deliberately no InspectMap, for the reason there is no InspectList.
 func FormatMap[K, V any](m Map[K, V], renderKey func(K) string, renderVal func(V) string) string {
 	if m.n == 0 {
-		return "Map{}"
+		return "%{}"
 	}
 	ents := MapEntries(m)
 	parts := make([]string, len(ents))
 	for i, e := range ents {
 		parts[i] = renderKey(e.Key) + " => " + renderVal(e.Val)
 	}
-	return "Map{" + strings.Join(parts, ", ") + "}"
+	return "%{" + strings.Join(parts, ", ") + "}"
 }

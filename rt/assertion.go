@@ -467,12 +467,12 @@ func FunctionInspectText() string { return "<function>" }
 // InspectSeq is how an `Iter<T>` reads in a `values:` row: IterInspectText.
 func InspectSeq[T any](Seq[T]) string { return IterInspectText() }
 
-// InspectStruct is how a struct-shaped value reads in a `values:` row:
-// `Point{x: 1, y: 2}`, and `Empty{}` for one with no fields; an anonymous
-// record (typeName "") is `#{x: 1}`. typeName is the
-// declared name with any module qualifier already removed — nothing user-facing
-// shows the qualifier (ShortTypeName). A struct-shaped enum variant is the
-// same shape under the variant's name: `Rect(Rect{height: "z", width: 1})`.
+// InspectStruct is how a struct-shaped value reads in a `values:` row, as
+// the literal that builds it: `#Point{x: 1, y: 2}`, and `#Empty{}` for one
+// with no fields; an anonymous record (typeName "") is `#{x: 1}`. typeName
+// is the declared name with any module qualifier already removed — nothing
+// user-facing shows the qualifier (ShortTypeName). A struct-shaped enum
+// variant is the same shape under the variant's name: `#Rect{height: "z", width: 1}`.
 //
 // fields are `name: value` pairs already rendered by the caller. They are
 // ordered by field name, which is the order `Debug.inspect` renders an
@@ -486,10 +486,7 @@ func InspectStruct(typeName string, fields []string) string {
 	sort.SliceStable(fields, func(i, j int) bool {
 		return inspectFieldName(fields[i]) < inspectFieldName(fields[j])
 	})
-	if typeName == "" {
-		typeName = "#"
-	}
-	return typeName + "{" + strings.Join(fields, ", ") + "}"
+	return "#" + typeName + "{" + strings.Join(fields, ", ") + "}"
 }
 
 // inspectFieldName is the name half of a rendered `name: value` pair. A field
