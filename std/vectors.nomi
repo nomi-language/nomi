@@ -3,6 +3,7 @@ import {
     bool.Bool
     comparable.Comparable
     comparable.Ordering.{self, Equal, Greater, Less}
+    contains.Contains
     debug.Debug
     display.Display
     equatable.Equatable
@@ -77,6 +78,18 @@ impl Iter for Vector<T> {
     fn known_count(vector: Vector<T>) -> Maybe<Int> {
         Some(length(vector))
     }
+}
+
+impl Contains for Vector<T> where T: Equatable {
+    /// True if an element of the vector is `==` to `x`. A linear scan that
+    /// the runtime runs, comparing each element as `==` does; convert to a
+    /// `Set` for repeated lookups.
+    //! assert Vector.contains?(#[1, 2, 3], 2)
+    //! refute Vector.contains?(#[1, 2, 3], 9)
+    //! empty: Vector<Int> = #[]
+    //! refute Vector.contains?(empty, 1)
+    //
+    host fn contains?(c: Vector<T>, x: T) -> Bool
 }
 
 impl Add<Vector<T>, Vector<T>> for Vector<T> {

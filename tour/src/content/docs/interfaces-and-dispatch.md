@@ -612,15 +612,12 @@ You still sometimes need `derive Equatable` or `derive Hashable`, for one of
 two reasons.
 
 The first is generic bounds. A function with `where T: Equatable` accepts only
-types that implement `Equatable`. Built-in `==` doesn't count. Without the
-derive, this call is a compile error:
+types that implement `Equatable`. Built-in `==` doesn't count. `List`'s
+`contains?` is one: `impl Contains for List<T> where T: Equatable`. Without
+the derive, this call is a compile error:
 
 ```nomi
-fn contains<T>(xs: List<T>, needle: T) -> Bool where T: Equatable {
-    Iter.any?(xs, fn x -> x == needle)
-}
-
-contains([#Point{x: 1, y: 2}], #Point{x: 1, y: 2})
+List.contains?([#Point{x: 1, y: 2}], #Point{x: 1, y: 2})
 // error: Point does not implement Equatable (required by `where T: Equatable`)
 ```
 

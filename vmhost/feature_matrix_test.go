@@ -161,6 +161,7 @@ const (
 	mxCoin  = "enum Coin {\n    Penny\n    Dime\n}"
 	mxVTree = "enum VTree {\n    Leaf Int\n    Node Vector<VTree>\n}\n\nderive Equatable for VTree"
 	mxVDir  = "struct VDir {\n    name: String\n    kids: Vector<VDir>\n}"
+	mxHolds = "fn has<C, T>(c: C, x: T) -> Bool where C: Contains<T> {\n    C.contains?(c, x)\n}"
 )
 
 var mxFeatures = []mxFeature{
@@ -246,6 +247,9 @@ var mxFeatures = []mxFeature{
 	{name: "maybe grid", typ: "Maybe<Vector<Vector<Int>>>", expr: "Vector.get(#[#[#[1]], #[#[3]]], 1)",
 		want: "Some(#[#[3]])"},
 	{name: "vector at", typ: "String", expr: `Vector.at(#["a", "b"], 1)`, want: `"b"`, tags: tagCall},
+	{name: "list contains", typ: "Bool", expr: `List.contains?(["a", "b"], "b")`, want: "True", tags: tagCall},
+	{name: "contains bound", decls: mxHolds, typ: "Bool", expr: `has(%{"k" => 1}, "k") and !has(#[1, 2], 3)`,
+		want: "True", tags: tagCall},
 
 	// Iter chains.
 	{name: "iter chain", typ: "Iter<Int>", expr: "[1, 2, 3] |> Iter.map(fn n -> n * 2) |> Iter.filter(fn n -> n > 2)",

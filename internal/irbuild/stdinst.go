@@ -971,6 +971,17 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, method string) (
 		}
 		return no()
 	}
+	if method == "contains?" && (base == "Set" || base == "Map" || base == "List" || base == "Vector") {
+		// `C.contains?(c, x)` at a Set, Map, List or Vector: the impl is the
+		// intrinsic the owner-qualified call reaches (`Set.contains?`), not
+		// a body to instantiate.
+		call := *t
+		call.TypeArgs = nil
+		call.Func = &ast.FieldAccess{Object: &ast.TypeIdent{Name: base, Line: fa.Line, Col: fa.Col},
+			Field: fa.Field, Line: fa.Line, Col: fa.Col}
+		v, rk, mobile, ok := bl.lower(&call)
+		return v, rk, mobile, ok, true
+	}
 	f := bl.g.stdGenericTemplate(base, method)
 	if f == nil {
 		return no()

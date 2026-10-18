@@ -3993,7 +3993,7 @@ fn sort<T>(list: List<T>) -> List<T> where T: Comparable
 
 `T` must implement `Comparable`. The bound is also what the body may use: a generic body runs for every type argument its callers pass, so an interface it needs of a value of type `T` (an interface-qualified call or pipe, `"${value}"`, an ordering or arithmetic operator, a call of a generic function bounding it) must be one of `T`'s bounds, from the function's `where`, its impl block's or its type's declaration. Without it the use is an error, `` `x` is a `T`, and `f` does not require Display of `T` ``, with a hint showing the signature with `where T: Display` added; a value that holds `T` (`xs: List<T>` in `"${xs}"`) is reported as `` `xs` holds values of `T` ``. On an interface impl the hint shows the bound on the block (`impl Display for Box<T> where T: Display`), and on an inherent impl, whose block has no `where`, on the function. `Debug` needs no bound, since every type implements it, and neither does `==`, which compares structurally. The compiler rejects calls with types that don't satisfy the bound: `sort([#(1, 2)])` fails with ``no impl of `Comparable` for `#(Int, Int)`; tuple types cannot implement `Comparable` ``.
 
-The error's help offers what the program can write. For a type it declares, that is `derive` when the interface is derivable (§38.1) and an impl block spelled with the interface's required functions (``write an `impl Shape for Point` block with `fn area(s: Point) -> Float` ``). Where it declares neither the type nor the interface, the orphan rule forbids the impl, and the help says so. For an interface at most four types implement, it names them: `String.split("a1b", 1)` reports ``Int does not implement Matcher (required by `where M: Matcher`)`` with the help ``only std can implement `Matcher` for `Int`; `Regex` and `String` implement it``. For one that more types implement, it says to wrap the type: ``only std can implement `Hashable` for `Ordering`; wrap it in a type of your own that implements `Hashable` ``.
+The error's help offers what the program can write. For a type it declares, that is `derive` when the interface is derivable (§38.1) and an impl block spelled with the interface's required functions (``write an `impl Shape for Point` block with `fn area(s: Point) -> Float` ``). Where it declares neither the type nor the interface, the orphan rule forbids the impl, and the help says so. For an interface at most four types implement, it names them: `String.split("a1b", 1)` reports ``Int does not implement Matcher (required by `where M: Matcher`)`` with the help ``only std can implement `Matcher` for `Int`; `Codepoint`, `Regex` and `String` implement it``. For one that more types implement, it says to wrap the type: ``only std can implement `Hashable` for `Ordering`; wrap it in a type of your own that implements `Hashable` ``.
 
 Multiple bounds are joined with `and`:
 
@@ -4118,7 +4118,7 @@ interface Container<T> {
 
 In interface definitions, `self` implicitly includes the type parameters — so `self` in `Container<T>` means the full implementing type with its type arguments. A generic implementation writes the concrete implementing type explicitly (`impl Container for Shelf<T> { ... }`); `T` is the type parameter declared by `Shelf`.
 
-Interface arguments may be inferred from the implementation function signatures or written in the impl header when the interface identity needs to be explicit. For example, `impl Container for Shelf<T>` can infer the contained item type from `fn get(...) -> Maybe<T>`, while `impl Add<Days, Day> for Day` says up front that `Day + Days` returns `Day`. A type can implement distinct instantiations of the same generic interface when those instantiations represent different contracts, such as `impl Add<Days, Day> for Day` and `impl Add<Weeks, Day> for Day`.
+Interface arguments may be inferred from the implementation function signatures or written in the impl header when the interface identity needs to be explicit. For example, `impl Container for Shelf<T>` can infer the contained item type from `fn get(...) -> Maybe<T>`, while `impl Add<Days, Day> for Day` says up front that `Day + Days` returns `Day`. A type can implement distinct instantiations of the same generic interface when those instantiations represent different contracts, such as `impl Add<Days, Day> for Day` and `impl Add<Weeks, Day> for Day`. That holds for the four operator interfaces (`Add`, `Subtract`, `Multiply`, `Divide`), whose dispatch carries the right-hand type. Any other generic interface dispatches on the implementing type alone, so a type implements it once: `impl Holds<Int> for Box` beside `impl Holds<String> for Box` is the compile error `` `Box` implements `Holds` more than once at one dispatch key ``.
 
 Example implementation:
 
@@ -4358,7 +4358,7 @@ Name collisions between specific imports are a compiler error.
 - File API aliases use `as`: `import http/request as req`, then `req.get(...)`.
 - Stdlib files use the `std/` prefix: `import std/io`, `import std/iter`. The `std/` prefix routes to the embedded stdlib filesystem and prevents user modules from shadowing stdlib names. `std` alone, like any other module's short name alone, is a directory and names no file: `import std` and `import std.io` (which selects `io` from a file `std`) are errors whose hint spells `import std/io`.
 - Variants must come through their enum. `import shape.Circle` (a flat selective variant import) is rejected with a clear error pointing at the owner selector form (`import shape.Shape.Circle`) or the qualified form (`import shape.Shape` then `Shape.Circle`). The owner selector path makes the originating enum visible at the import line, so cross-module collisions are caught at the import rather than silently shadowed.
-- Every user file is preceded conceptually by the imports listed in `std/prelude.nomi`. That file pulls in the primitives (`Int`, `Float`, `Decimal`, `String`, `Unit`, `Infallible`, `Byte`, `Bytes`, `Codepoint`, `List`, `Vector`, `Map`, `Set`), `Bool` (with `True`/`False` variants) from `std/bool`, the `Maybe`/`Some`/`None` and `Result`/`Ok`/`Err` enums, the `Range` struct (so range literals like `1..=10` resolve everywhere), the core interfaces (`Add`/`Subtract`/`Multiply`/`Divide`/`Comparable`/`Display`/`Equatable`/`Hashable`/`Discrete`/`Iter`/`Steppable`/`Struct`/`Distinct`/`Summable`/`Variants`, plus universal `Debug`), `Ordering`, `Type`, and the application lifecycle types `Startup` and `Context`. Owner functions on those types need no import (`Iter.map`, `String.trim`, `Map.get`, `Result.ok?`). The prelude exports no file API objects, so a file-level function needs its file imported (`import std/io` for `io.print`), and an owner function on a type outside the prelude needs that type imported (`import std/assertions.AssertionFailure` for `AssertionFailure.format`). The `std/literals` cluster (`Literal`/`Fragment`) and niche/helper types such as `Assertable` and `AssertionFailure` are *not* preluded — their authors import them explicitly. The prelude exports no bare functions — bare names are types, interfaces, and variant constructors only. Anything not listed in the prelude must be imported explicitly. Stdlib files do not receive the prelude — they import their dependencies by hand. See §24 for details.
+- Every user file is preceded conceptually by the imports listed in `std/prelude.nomi`. That file pulls in the primitives (`Int`, `Float`, `Decimal`, `String`, `Unit`, `Infallible`, `Byte`, `Bytes`, `Codepoint`, `List`, `Vector`, `Map`, `Set`), `Bool` (with `True`/`False` variants) from `std/bool`, the `Maybe`/`Some`/`None` and `Result`/`Ok`/`Err` enums, the `Range` struct (so range literals like `1..=10` resolve everywhere), the core interfaces (`Add`/`Subtract`/`Multiply`/`Divide`/`Comparable`/`Display`/`Equatable`/`Hashable`/`Discrete`/`Iter`/`Steppable`/`Struct`/`Distinct`/`Summable`/`Contains`/`Variants`, plus universal `Debug`), `Ordering`, `Type`, and the application lifecycle types `Startup` and `Context`. Owner functions on those types need no import (`Iter.map`, `String.trim`, `Map.get`, `Result.ok?`). The prelude exports no file API objects, so a file-level function needs its file imported (`import std/io` for `io.print`), and an owner function on a type outside the prelude needs that type imported (`import std/assertions.AssertionFailure` for `AssertionFailure.format`). The `std/literals` cluster (`Literal`/`Fragment`) and niche/helper types such as `Assertable` and `AssertionFailure` are *not* preluded — their authors import them explicitly. The prelude exports no bare functions — bare names are types, interfaces, and variant constructors only. Anything not listed in the prelude must be imported explicitly. Stdlib files do not receive the prelude — they import their dependencies by hand. See §24 for details.
 - Imports may appear inside a function body. A nested `import` binds names in the enclosing block's scope only and shadows any file-level binding of the same name. The file load itself is cached, so a nested import has no per-call cost beyond the first.
 
 ```nomi
@@ -5366,7 +5366,7 @@ fn length(s: String) -> Int                                          // grapheme
 fn slice(s: String, start: Int, end: Int) -> String                  // grapheme indices
 fn pad_start(s: String, width: Int, fill: String = " ") -> String    // to `width` graphemes; never truncates
 fn pad_end(s: String, width: Int, fill: String = " ") -> String
-fn contains?<M>(s: String, needle: M) -> Bool where M: Matcher
+fn contains?<M>(s: String, needle: M) -> Bool where M: Matcher     // membership: substring, regex or codepoint
 fn starts_with?<M>(s: String, prefix: M) -> Bool where M: Matcher
 fn ends_with?<M>(s: String, suffix: M) -> Bool where M: Matcher
 fn to_upper(s: String) -> String                                     // Unicode-aware, locale-independent
@@ -5391,7 +5391,7 @@ fn strip_suffix(s: String, suffix: String) -> Maybe<String>
 fn join(parts: Iter<String>, separator: String = "") -> String       // any Iter<String>, driven once
 ```
 
-The search functions take any `Matcher` (`std/matcher`) as the thing to look for: a `String` matches its own text and a `Regex` (`std/regex`) matches its pattern, so `String.split("a,b", ",")` and `` String.split(text, Regex`\s+`) `` are the same function. Each Matcher function answers one of these operations with the matcher first (`contained_in?`, `prefix_of?`, `suffix_of?`, `split_in`, `replace_in`, `find_all_in`, `find_in`), and a type of your own implements it to become searchable. A generic function of your own takes either with `where M: Matcher`. "Pattern" is not the name because a pattern in Nomi is a destructuring shape (§10). `String.replace` inserts its replacement literally for a regex too; `Regex.replace_all` expands `$1` capture references. `String.captures` and `String.captures_all` take a `Regex` rather than any `Matcher`, since only a regex has groups. Each match gives one entry per group from group 1 in the order the pattern opens them (the whole match is `String.find`'s answer, not an entry), `Some` of the text for a group that took part, even an empty one, and `None` for one that did not: `` String.captures("b", Regex`(a)|(b)`) `` is `Some([None, Some("b")])`. `String.split` and the other search functions are generic, so naming one as a value needs a function type to settle `M`: `contains: (String, String) -> Bool = String.contains?`.
+The search functions take any `Matcher` (`std/matcher`) as the thing to look for: a `String` matches its own text, a `Regex` (`std/regex`) matches its pattern, and a `Codepoint` matches itself, so `String.split("a,b", ",")` and `` String.split(text, Regex`\s+`) `` are the same function. Each Matcher function answers one of these operations with the matcher first (`contained_in?`, `prefix_of?`, `suffix_of?`, `split_in`, `replace_in`, `find_all_in`, `find_in`), and a type of your own implements it to become searchable. A generic function of your own takes either with `where M: Matcher`. "Pattern" is not the name because a pattern in Nomi is a destructuring shape (§10). `String.replace` inserts its replacement literally for a regex too; `Regex.replace_all` expands `$1` capture references. `String.captures` and `String.captures_all` take a `Regex` rather than any `Matcher`, since only a regex has groups. Each match gives one entry per group from group 1 in the order the pattern opens them (the whole match is `String.find`'s answer, not an entry), `Some` of the text for a group that took part, even an empty one, and `None` for one that did not: `` String.captures("b", Regex`(a)|(b)`) `` is `Some([None, Some("b")])`. `String.split` and the other search functions are generic, so naming one as a value needs a function type to settle `M`: `contains: (String, String) -> Bool = String.contains?`.
 
 `String` also implements `Iter<String>` (one grapheme cluster per step), so every `Iter` owner function works on a string. To map or filter graphemes, run the generic adapter and join the result back into a `String`: `Iter.map(s, f) |> String.join()`, `Iter.filter(s, p) |> String.join()`. `String.join` takes any `Iter<String>` (a List, Set or Vector, graphemes, or a lazy chain) and a separator that defaults to `""`. `String.reverse`/`String.length` stay container-specific (native, by grapheme cluster).
 
@@ -5410,10 +5410,11 @@ fn concat(a: Bytes, b: Bytes) -> Bytes
 fn to_list(data: Bytes) -> List<Byte>
 fn from_list(items: List<Byte>) -> Bytes
 fn to_string(data: Bytes) -> Result<String, String> // UTF-8 decode
+fn contains?(c: Bytes, x: Byte) -> Bool            // Contains<Byte> impl; linear scan
 ```
 
-`Bytes` implements `Iter<Byte>`, `Add<Bytes, Bytes>`, `Display`, `Debug`,
-`Equatable`, and `Hashable`. `Byte` intentionally does not implement arithmetic
+`Bytes` implements `Contains<Byte>`, `Iter<Byte>`, `Add<Bytes, Bytes>`,
+`Display`, `Debug`, `Equatable`, and `Hashable`. `Byte` intentionally does not implement arithmetic
 operators; use `Byte.to_int` for numeric work.
 
 ### Display and Debug
@@ -5731,6 +5732,64 @@ Every literal of a built-in shape except a list starts with that shape's symbol:
 - A plain `{` only opens a block, and a name followed by `{` never starts a literal. `Point{x: 1}`, `.Circle{radius: 1.0}`, `Kvs{"a" => 1}` and `Map{"a" => 1}` are parse errors, and `Vector[1]` and `Set[1]` are list literals naming a type that is not a list type.
 - A payload variant and a distinct type over a scalar are calls, not literals: `Some(1)`, `.Circle(2.0)`, `UserId(5)`.
 
+### Membership: `Contains`
+
+Every collection answers "does it hold this value?" with one function name,
+`contains?`. The collections implement the prelude interface `Contains`
+(`std/contains`):
+
+```nomi
+interface Contains<T> {
+    fn contains?(c: self, x: T) -> Bool
+}
+```
+
+| Implementor | `contains?(c, x)` is true when | Cost |
+|---|---|---|
+| `Set<T>` | `x` is a member | hash lookup |
+| `Map<K, V>`, at its key type `K` | `x` is a key; a value is not a key | hash lookup |
+| `Range<T>` | `x` lies between the ends; an exclusive range leaves out its end, an unbounded one checks only its start | two comparisons |
+| `List<T>` where `T: Equatable` | an element is `==` to `x` | linear scan |
+| `Vector<T>` where `T: Equatable` | an element is `==` to `x` | linear scan |
+| `Bytes`, at `Byte` | a byte equals `x` | linear scan |
+
+`String` and `Iter` answer membership under the same name without implementing
+`Contains`. `String.contains?(s, needle)` takes any `Matcher`: a `String`
+needle is a substring, a `Regex` matches anywhere, and a `Codepoint` occurs in
+the text (§*String Functions*). `Iter.contains?(source, x)`, where `T:
+Equatable`, scans any iterable, a lazy pipeline included (§*`std/iter`*).
+
+```nomi
+Set.contains?(%["admin"], "admin")  // True
+Map.contains?(%{"a" => 1}, "a")     // True
+Map.contains?(%{"a" => 1}, 1)       // compile error: 1 is not a key type
+Range.contains?(1..5, 5)            // False: the end is excluded
+List.contains?([1, 2, 3], 2)        // True
+String.contains?("a-b", '-')        // True
+Iter.contains?(Iter.from(0), 1_000) // True, and stops there
+```
+
+A linear scan stops at its first match, so `Iter.contains?` ends on an
+infinite source that holds `x`. It compares each element with `==`: a struct
+with a hand-written `impl Equatable` is compared by it, and every other value
+in the runtime, with no Nomi call per element. Float equality is reflexive
+(§*Float Special Values*), so `List.contains?([Float.nan()], Float.nan())` is
+`True` and `List.contains?([0.0], -0.0)` is `True`, as for a `Set` or a `Map`
+key. For repeated lookups in a `List`, `Vector` or `Bytes`, build a `Set` once.
+
+A generic function takes any implementor with a bound:
+
+```nomi
+fn all_present<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T> {
+    Iter.all?(wanted, fn x -> C.contains?(c, x))
+}
+```
+
+String has no `Contains` impl because it would need three, at `String`,
+`Regex` and `Codepoint`, and interface dispatch is keyed on the receiver alone
+for a non-operator interface (§*Generic Interfaces*). `where C: Contains<String>`
+therefore does not accept a `String`.
+
 ### List
 
 Linked list. Use it for cons-style recursion, structural pattern matching, and
@@ -5745,6 +5804,7 @@ numbers = [1, 2, 3, 4, 5]
 - Literal syntax: `[1, 2, 3]`
 - Homogeneous — all elements must be the same type
 - Immutable — operations return new lists
+- `List.contains?(xs, x)` is the `Contains` impl, a linear scan (§*Membership: `Contains`*)
 - `..tail` after a comma spreads (cons): `[item, ..list]` is O(1), supports structural sharing. The spread must be the last element (`list spread ".." must be the last element`), because cons cells make prepending O(1) and appending O(n). The struct-update spread (§7) must be *first* instead; the rules differ because a list's is about representation and a record's is about notation.
 - At a field or key of an update, a bare `..` tail is the list already there: `#{..account, log: [t, ..]}` puts `t` in front of the old `log` (§7 *Nested updates*). A missing map key starts from `[]`.
 - A spread construction evaluates its tail first, then its head expressions from left to right. Each expression runs once. A plain list literal evaluates its elements from left to right.
@@ -5761,7 +5821,7 @@ numbers = [1, 2, 3, 4, 5]
 
 #### List Operations
 
-`List`'s owner API is small: it carries only the ops that read or rebuild a `List`'s cons structure (`head`, `tail`, `concat`, `next_item`) plus the `Iter` protocol (`each_while`, `known_count`). **Every generic operation — transform, filter, reduce, sort, count, index access — is an `Iter` owner function** over any `Iter<T>`, and a `List` is an `Iter<T>`. The adapters are lazy and fuse; end a chain with `Iter.to_list()` to materialize a `List` back (one allocation, at the visible step):
+`List`'s owner API is small: it carries only the ops that read or rebuild a `List`'s cons structure (`head`, `tail`, `concat`, `next_item`), the `Contains` impl (`contains?`), and the `Iter` protocol (`each_while`, `known_count`). **Every generic operation — transform, filter, reduce, sort, count, index access — is an `Iter` owner function** over any `Iter<T>`, and a `List` is an `Iter<T>`. The adapters are lazy and fuse; end a chain with `Iter.to_list()` to materialize a `List` back (one allocation, at the visible step):
 
 ```nomi
 names = ["Alice", "Bob"]
@@ -5788,6 +5848,7 @@ fn head(list: List<T>) -> Maybe<T>          // first element (cons-list idiom)
 fn tail(list: List<T>) -> Maybe<List<T>>    // all but the first
 fn concat(a: List<T>, b: List<T>) -> List<T>
 fn next_item(list: List<T>) -> Maybe<#(T, List<T>)> // head and tail together
+fn contains?(c: List<T>, x: T) -> Bool where T: Equatable // Contains impl; linear scan
 ```
 
 Plus the `Iter` protocol — `each_while`, and `known_count` (O(1), read from the cached length). Everything else is generic and lives on `Iter`:
@@ -5819,7 +5880,7 @@ Iter.scan(xs, fn acc = start, x -> f(acc, x)) / Iter.map_reduce(xs, fn acc = sta
 
 Iter.min(xs) / Iter.max(xs) / Iter.min_by(xs, key) / Iter.max_by(xs, key) / Iter.sum(xs)
 
-Iter.any?(xs, p) / Iter.all?(xs, p)
+Iter.any?(xs, p) / Iter.all?(xs, p) / Iter.contains?(xs, x)
 
 Iter.sort(xs) / Iter.sort_by(xs, key) / Iter.sort_with(xs, cmp)
 
@@ -5847,8 +5908,9 @@ empty: Vector<Int> = #[]
   not a list type, an error
 - Homogeneous — all elements must be the same type
 - Immutable — operations return new vectors
-- `Vector.get`, `Vector.at`, `Vector.push`, `Vector.set`, `Vector.concat` and
-  `Vector.length` are container-specific operations. Converting is `Iter`'s
+- `Vector.get`, `Vector.at`, `Vector.push`, `Vector.set`, `Vector.concat`,
+  `Vector.length` and `Vector.contains?` (the `Contains` impl, a linear scan)
+  are container-specific operations. Converting is `Iter`'s
   job: `Iter.to_list(v)` and `Iter.to_vector(xs)`
 - Indexes start at 0. `Vector.get(v, i)` answers `None` for an index outside
   `0 <= i < length`; `Vector.at(v, i)` returns the element and traps on such an
@@ -5904,9 +5966,9 @@ empty: Set<String> = %[]
   with none, its binding needs an annotation
 - Homogeneous — all elements must be the same type
 - Immutable — operations return new sets
-- `Set.insert`, `Set.remove`, `Set.contains?`, `Set.union`,
-  `Set.intersection`, `Set.difference`, `Set.subset?`, and `Set.size` are
-  container-specific operations
+- `Set.insert`, `Set.remove`, `Set.contains?` (the `Contains` impl, a hash
+  lookup), `Set.union`, `Set.intersection`, `Set.difference`, `Set.subset?`,
+  and `Set.size` are container-specific operations
 - `a + b` is `Set.union(a, b)` and `a - b` is `Set.difference(a, b)`; both
   operands are sets, so one element is `s + %[x]`
 - `%[..s, x]` is `Set.union(s, %[x])` written as a literal: one spread, first,
@@ -6065,7 +6127,7 @@ fn remove(m: Map<K, V>, key: K) -> Map<K, V>
 fn merge(a: Map<K, V>, b: Map<K, V>) -> Map<K, V>
 fn keys(m: Map<K, V>) -> List<K>
 fn values(m: Map<K, V>) -> List<V>
-fn contains_key?(m: Map<K, V>, key: K) -> Bool
+fn contains?(c: Map<K, V>, x: K) -> Bool          // Contains<K> impl: x is a key
 fn size(m: Map<K, V>) -> Int                       // O(1); the generic count is Iter.count
 fn map_next(m: Map<K, V>) -> Maybe<#(#(K, V), Map<K, V>)> // first entry and the rest
 
@@ -6120,7 +6182,7 @@ Range.from(1) |> Iter.take(5) |> Iter.to_list() // [1, 2, 3, 4, 5]
 #### Range functions (container-specific)
 
 ```nomi
-fn contains?<T>(r: Range<T>, n: T) -> Bool
+fn contains?(c: Range<T>, x: T) -> Bool    // Contains impl: two comparisons
 fn bounded?<T>(r: Range<T>) -> Bool
 fn from(n: Int) -> Range<Int>              // unbounded ascending from n
 fn naturals() -> Range<Int>                // unbounded from 0
@@ -6186,7 +6248,7 @@ There are **no eager collection-adapter functions** (`List.map`, `Set.filter`, �
 The `std/iter` file hosts the `Iter<T>` interface and its owner functions. The protocol surface is only `each_while` (required) and the lone `open` default `known_count` (`Maybe<Int>`; `None` unless a type stores its size). Every generic iteration op lives on `Iter`, reached `Iter.X(...)`:
 
 - **Adapters** (lazy, return `Iter<...>` — one closure over the upstream's push loop, allocated when the chain is built rather than rebuilt per element, so pipelines fuse): `map`/`filter`/`take`/`drop`/`take_while`/`drop_while`/`flat_map`/`zip`/`cycle`/`concat`/`with_index`/`chunks`/`chunk_by`.
-- **Terminals** (consume, produce a scalar): `reduce`/`find`/`each`/`any?`/`all?`/`empty?`/`not_empty?`/`first`/`last`/`get`/`count`/`min`/`max`/`min_by`/`max_by`/`sum`/`sort`/`sort_by`/`sort_with`/`partition`/`group_by`/`frequencies`.
+- **Terminals** (consume, produce a scalar): `reduce`/`find`/`each`/`any?`/`all?`/`contains?`/`empty?`/`not_empty?`/`first`/`last`/`get`/`count`/`min`/`max`/`min_by`/`max_by`/`sum`/`sort`/`sort_by`/`sort_with`/`partition`/`group_by`/`frequencies`.
 - **Materializers / constructors** (consume or seed): `to_list`/`to_vector`/`to_set`/`to_map`/`reverse`/`flatten`/`from`/`repeat`/`iterate`.
 
 Because they're owner functions, `Iter.map` / `Iter.reduce` are not dispatch calls — the protocol functions remain `Iter.each_while` and `Iter.known_count`. `Iter.count` is O(1) on any source that stores or can compute its count (`List`/`Vector`/`Map`/`Set`/bounded countable ranges, via `known_count`) and an O(n) fold otherwise; like every full-consuming terminal it **does not terminate on an infinite source** — bound it with `Iter.take(n)` first.
@@ -6227,6 +6289,7 @@ fn each(source: Iter<T>, f: (T) -> Unit) -> Unit
 fn find(source: Iter<T>, f: (T) -> Bool) -> Maybe<T>
 fn any?(source: Iter<T>, f: (T) -> Bool) -> Bool
 fn all?(source: Iter<T>, f: (T) -> Bool) -> Bool
+fn contains?<T>(source: Iter<T>, x: T) -> Bool where T: Equatable   // an element == x; stops at the first
 fn empty?(source: Iter<T>) -> Bool
 fn not_empty?(source: Iter<T>) -> Bool
 fn first(source: Iter<T>) -> Maybe<T>
@@ -6975,7 +7038,7 @@ The stdlib `.nomi` files are embedded in the compiler binary and analyzed once p
 
 ### Prelude
 
-One stdlib file, `std/prelude.nomi`, has a special role: it lists the imports every user file gets implicitly. It is itself a regular Nomi file containing only a `pub import` block — no special syntax. After every other stdlib module loads, the analyzer and runtime each evaluate `prelude.nomi`; the resulting module scope becomes the parent scope of every user file (analysis side) and the bindings are written into the root environment (runtime side). The set is intentionally minimal: primitives (`Int`/`Float`/`Decimal`/`String`/`Unit`/`Infallible`/`Byte`/`Bytes`/`Codepoint`/`List`/`Vector`/`Map`/`Set`), `Bool`/`True`/`False` from `std/bool`, `Maybe`/`Some`/`None`, `Result`/`Ok`/`Err`, the `Range` struct (so range literals work everywhere), the core interfaces (`Add`/`Subtract`/`Multiply`/`Divide`/`Comparable`/`Display`/`Equatable`/`Hashable`/`Discrete`/`Iter`/`Steppable`/`Struct`/`Distinct`/`Summable`/`Variants`, plus universal `Debug`), the `Ordering` and `Type` types, and the application lifecycle types `Startup` and `Context`. File API objects are deliberately left out: importing `String` into the prelude does not import `strings`, importing `Map` does not import `maps`, and importing `Iter` does not import `iter`. Type-qualified calls such as `String.to_upper`, `Map.get`, `Iter.map`, and `Context.root` use the prelude types directly. File-qualified calls such as `io.print` require the corresponding file import (`import std/io`). `Ordering`'s `Less`/`Equal`/`Greater` variants are deliberately left out: `derive Comparable`'s synthesized body references them *qualified* (`Ordering.Less`), so nothing depends on the bare names being in scope, and — like the `std/literals` cluster (`Literal`/`Fragment` and the `Fragment` variants) and assertion-authoring types such as `Assertable`/`AssertionFailure` — they're named only by a narrower authoring audience that imports them explicitly. The prelude exports no bare functions. Anything else must be imported explicitly.
+One stdlib file, `std/prelude.nomi`, has a special role: it lists the imports every user file gets implicitly. It is itself a regular Nomi file containing only a `pub import` block — no special syntax. After every other stdlib module loads, the analyzer and runtime each evaluate `prelude.nomi`; the resulting module scope becomes the parent scope of every user file (analysis side) and the bindings are written into the root environment (runtime side). The set is intentionally minimal: primitives (`Int`/`Float`/`Decimal`/`String`/`Unit`/`Infallible`/`Byte`/`Bytes`/`Codepoint`/`List`/`Vector`/`Map`/`Set`), `Bool`/`True`/`False` from `std/bool`, `Maybe`/`Some`/`None`, `Result`/`Ok`/`Err`, the `Range` struct (so range literals work everywhere), the core interfaces (`Add`/`Subtract`/`Multiply`/`Divide`/`Comparable`/`Display`/`Equatable`/`Hashable`/`Discrete`/`Iter`/`Steppable`/`Struct`/`Distinct`/`Summable`/`Contains`/`Variants`, plus universal `Debug`), the `Ordering` and `Type` types, and the application lifecycle types `Startup` and `Context`. File API objects are deliberately left out: importing `String` into the prelude does not import `strings`, importing `Map` does not import `maps`, and importing `Iter` does not import `iter`. Type-qualified calls such as `String.to_upper`, `Map.get`, `Iter.map`, and `Context.root` use the prelude types directly. File-qualified calls such as `io.print` require the corresponding file import (`import std/io`). `Ordering`'s `Less`/`Equal`/`Greater` variants are deliberately left out: `derive Comparable`'s synthesized body references them *qualified* (`Ordering.Less`), so nothing depends on the bare names being in scope, and — like the `std/literals` cluster (`Literal`/`Fragment` and the `Fragment` variants) and assertion-authoring types such as `Assertable`/`AssertionFailure` — they're named only by a narrower authoring audience that imports them explicitly. The prelude exports no bare functions. Anything else must be imported explicitly.
 
 Stdlib files themselves do **not** receive the prelude — they each import their dependencies by hand. The "is this a stdlib file?" check is the only place that distinguishes who gets the implicit imports. A stdlib file's `//!` prompts are part of the file and see the file's scope, as its bodies do: a prompt that writes a bare `False` or `Some` needs the file to import it (`import bool.Bool.False`). `nomi test`, `nomi check`, the language server and the reference editors all check a prompt in that scope.
 
@@ -8024,7 +8087,7 @@ Container-specific functions (`std/ranges`):
 ```nomi
 fn from(n: Int) -> Range<Int>              // unbounded ascending from n
 fn naturals() -> Range<Int>                // unbounded ascending from 0
-fn contains?<T>(r: Range<T>, n: T) -> Bool
+fn contains?(c: Range<T>, x: T) -> Bool    // Contains impl
 fn bounded?<T>(r: Range<T>) -> Bool
 ```
 

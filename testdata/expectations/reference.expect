@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
-records 34
-declared-cases 330
+records 35
+declared-cases 335
 failing 0
 C assertions
 E 0
@@ -26,8 +26,8 @@ H c38eff71742a56683ebc1beaadb1f546559e2f2ee154e3040c583e73d9c11969
 T ok enum Bool
 C bytes
 E 0
-N 16
-H 3824b2e545a9688ab5a5353607a56cba799e6251bcbdf1ffa731251b63de9c81
+N 17
+H 05ee5bafcc0ad6ed2150b3ef54d11ea2db5e4c32084f8aea2b7471a643e88229
 T ok Byte.from_int
 T ok Byte.to_int
 T ok Bytes.length
@@ -39,6 +39,7 @@ T ok Bytes.to_list
 T ok Bytes.from_list
 T ok Bytes.to_string
 T ok Bytes.each_while (impl Iter for Bytes)
+T ok Bytes.contains? (impl Contains for Bytes)
 T ok Bytes.add (impl Add<Bytes, Bytes> for Bytes)
 T ok Bytes.empty_sum (impl Summable for Bytes)
 T ok Bytes.to_string Display (impl Display for Bytes)
@@ -109,6 +110,11 @@ T ok compiler.check
 T ok compiler.run
 T ok compiler.hover
 T ok compiler.check_project
+C contains
+E 0
+N 1
+H ff0a1b6514bb2273879732cfc46038a211d8ef12993ce73256ad3c725ed80ed4
+T ok interface Contains
 C context
 E 0
 N 7
@@ -234,8 +240,8 @@ T ok io.capture
 T ok io.replay
 C iter
 E 0
-N 47
-H 69ecfad0c0ba169c00e4652ac931e17ccff1567a0e178ac416741b728e142fff
+N 48
+H b32f485bcedb55d81048bb2fc905456b8ede7bc1ee9e48ed7cc085fe0ac18c6e
 T ok Iter.loop
 T ok Iter.reduce
 T ok Iter.scan
@@ -246,6 +252,7 @@ T ok Iter.sort
 T ok Iter.sort_by
 T ok Iter.each
 T ok Iter.any?
+T ok Iter.contains?
 T ok Iter.all?
 T ok Iter.empty?
 T ok Iter.not_empty?
@@ -292,17 +299,18 @@ T ok Json.encode
 T ok Json.to_dynamic
 C lists
 E 0
-N 5
-H c366a91933888cb49743ccbea396e5a06f4e4f635ce827b91c08d2a0952f7278
+N 6
+H e4bd37c6109452d7d771f8f508a6fb5d23ce2acbd43fead784002ea3d0305ef2
 T ok List.next_item
 T ok List.concat
 T ok List.head
 T ok List.tail
+T ok List.contains? (impl Contains for List<T>)
 T ok List.empty_sum (impl Summable for List<T>)
 C maps
 E 0
 N 13
-H 7e0d7f5e6ce0aa9509915c092bca9e3c1577c40d76b66a9af5c399d7bb2d849a
+H e0f596e9b4540d789e2482ccb2cdae01bd26c5bbded98ff158a736639b00f252
 T ok Map.get
 T ok Map.put
 T ok Map.remove
@@ -311,9 +319,9 @@ T ok Map.map_next
 T ok Map.size
 T ok Map.keys
 T ok Map.values
-T ok Map.contains_key?
 T ok Map.map_values
 T ok Map.map_keys
+T ok Map.contains? (impl Contains for Map<K, V>)
 T ok Map.add (impl Add<Map<K, V>, Map<K, V>> for Map<K, V>)
 T ok Map.empty_sum (impl Summable for Map<K, V>)
 C matcher
@@ -352,12 +360,12 @@ T ok Generator.list
 C ranges
 E 0
 N 5
-H e2f82c8ebcc79800ca0ebaeaf948d10c8f5ab510fc1fdda778f91d6ea1048e82
+H 9b978ec0d04e95364f1a59fab9d3e0c93188018df94f946feb5210a8398de35a
 T ok Range.from
 T ok Range.naturals
 T ok Range.step_by
-T ok Range.contains?
 T ok Range.bounded?
+T ok Range.contains? (impl Contains for Range<T>)
 C regex
 E 0
 N 5
@@ -384,15 +392,15 @@ T ok Result.partition
 C sets
 E 0
 N 11
-H ec924ce031d4c69cfd307a0f7e10af4b7b2a3a8a3d5686ee803d6aa13d086bb9
+H 1d187e89ab14db45af0ce4b458be0618c0c684c84da7ec714477121ffbfeffb7
 T ok Set.insert
 T ok Set.remove
-T ok Set.contains?
 T ok Set.size
 T ok Set.union
 T ok Set.intersection
 T ok Set.difference
 T ok Set.subset?
+T ok Set.contains? (impl Contains for Set<T>)
 T ok Set.add (impl Add<Set<T>, Set<T>> for Set<T>)
 T ok Set.empty_sum (impl Summable for Set<T>)
 T ok Set.subtract (impl Subtract<Set<T>, Set<T>> for Set<T>)
@@ -469,8 +477,8 @@ H f01ff405457379af3a290ce9aab350978e30af5a10358920b9a8ea7d31e0eafb
 T ok interface Variants
 C vectors
 E 0
-N 9
-H cd8809c18c014b1c815edfe12eabab3b831036ef28a52aec5f6c0cd04712b721
+N 10
+H fb7cc37d93199c951548ab3d88dbc4e18c899650e7c7743e8cc2e3a168eeed53
 T ok Vector.length
 T ok Vector.get
 T ok Vector.at
@@ -478,5 +486,6 @@ T ok Vector.push
 T ok Vector.set
 T ok Vector.concat
 T ok Vector.next_item
+T ok Vector.contains? (impl Contains for Vector<T>)
 T ok Vector.add (impl Add<Vector<T>, Vector<T>> for Vector<T>)
 T ok Vector.empty_sum (impl Summable for Vector<T>)

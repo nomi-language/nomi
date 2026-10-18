@@ -3,6 +3,7 @@ import {
     bool.Bool
     comparable.Comparable
     comparable.Ordering.{self, Equal, Greater, Less}
+    contains.Contains
     debug.Debug
     display.Display
     equatable.Equatable
@@ -78,6 +79,17 @@ impl Iter for List<T> {
     // A List tracks its element count, so report it directly (O(1)) instead of
     // folding through the generic default.
     host fn known_count(list: List<T>) -> Maybe<Int>
+}
+
+impl Contains for List<T> where T: Equatable {
+    /// True if an element of the list is `==` to `x`. A linear scan that the
+    /// runtime runs, comparing each element as `==` does; convert to a `Set`
+    /// for repeated lookups.
+    //! assert List.contains?([1, 2, 3], 2)
+    //! refute List.contains?([1, 2, 3], 9)
+    //! refute List.contains?([], 1)
+    //
+    host fn contains?(c: List<T>, x: T) -> Bool
 }
 
 impl Add<List<T>, List<T>> for List<T> {

@@ -307,6 +307,25 @@ impl Iter<T> {
         })
     }
 
+    /// Returns true if an element is `==` to `x`. A linear scan through the
+    /// push protocol that stops at the first match, so it ends on an infinite
+    /// source that holds `x`. For any iterable, including a lazy pipeline; a
+    /// collection's own `contains?` (the `Contains` interface) may be faster.
+    //
+    //! assert Iter.contains?([1, 2, 3], 2)
+    //! refute Iter.contains?(Iter.map([1, 2], fn x -> x * 10), 2)
+    //! assert Iter.contains?(Iter.from(0), 1_000)
+    //
+    pub fn contains?<T>(source: Iter<T>, x: T) -> Bool where T: Equatable {
+        reduce(source, fn _acc = False, item -> {
+            if item == x {
+                break True
+            } else {
+                False
+            }
+        })
+    }
+
     /// Returns true if all elements match the predicate. Vacuously true for an
     /// empty iterator. Short-circuits on the first miss.
     //

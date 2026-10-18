@@ -313,6 +313,26 @@ func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, ifac
 	if base == "" {
 		return no()
 	}
+	if iface == "Contains" && method == "contains?" {
+		// `Contains.contains?(set, x)`: each container's impl is the
+		// intrinsic its type-qualified call reaches (`Set.contains?`), so the
+		// interface-qualified call is that call.
+		var plan *irQualPlan
+		switch base {
+		case "Set":
+			plan = bl.setCallPlan(t, args, method)
+		case "Map":
+			plan = bl.mapCallPlan(t, args, method)
+		case "List":
+			plan = bl.listCallPlan(t, args, method)
+		case "Vector":
+			plan = bl.vectorCallPlan(t, args, method)
+		}
+		if plan != nil {
+			v, k, mobile, ok := bl.qualEmit(t, args, plan)
+			return v, k, mobile, ok, true
+		}
+	}
 	f := bl.g.stdGenericTemplate(base, method)
 	if f == nil || bl.g.stdInsts == nil {
 		return no()
