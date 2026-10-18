@@ -109,7 +109,7 @@ Iter.to_set([1, 2, 3])
   the call is the whole expression: `Iter.reduce([1, 2, 3], fn acc = 0, n -> acc + n)`.
 - An incidental, non-subject argument stays nested:
   `Map.put(m, k, compute(v))`. `compute(v)` is a value being stored, not the
-  pipeline subject. Reach for `|> f(a, _)` placeholder placement only when the
+  pipeline subject. Reach for `|> f(a, &1)` placeholder placement only when the
   nested call is the subject.
 
 **Operators and fields:**
@@ -1603,3 +1603,33 @@ not `Iter.any?(reserved, fn r -> r == name)`, which spells out the comparison
 `contains?` makes. Keep `Iter.any?` for a predicate other than `==`. A `List`,
 `Vector`, `Bytes` or `Iter` lookup is a linear scan, so a value looked up
 repeatedly belongs in a `Set`: convert once with `Iter.to_set` and test that.
+
+## 31. Prefer `&1` for a one-step lambda
+
+Prefer a placeholder (spec, *Partial Application*) when a lambda's body is
+one call, one operator or one construction, and it uses its parameter
+once. `&1` says what the lambda says without a parameter name to invent.
+
+Keep `fn x -> ...` when any of these holds:
+
+- the body takes more than one step (`fn x -> x * 2 + 1`);
+- it uses the parameter twice (`fn n -> n * n`);
+- it takes the parameter apart with a pattern (`fn #(k, v) -> v`);
+- it reads a field off the parameter (`fn o -> o.total > 100`); a bare field
+  read is `.total` (rule 21);
+- it needs a seed (`fn total = 0, x -> total + x`);
+- no expected function type gives the parameter its type (`f = fn x: Int ->
+  x > 2`, where `f = &1 > 2` is an error).
+
+| Lambda | Write |
+|---|---|
+| `fn s -> s > 50` | `&1 > 50` |
+| `fn x -> #Point{x: x, y: 0}` | `#Point{x: &1, y: 0}` |
+| `fn l -> Set.contains?(letters, l)` | `Set.contains?(letters, &1)` |
+| `fn x -> x * 2 + 1` | unchanged: two steps |
+| `fn o -> o.total > 100` | unchanged: a field read and a comparison |
+| `fn #(k, v) -> v` | unchanged: a pattern |
+
+The language allows more than this rule uses: `&1 * 2 + 1`, `&1 * &1` and
+`f(&2, &1)` are all functions. A placeholder used twice or out of order reads
+better as a lambda whose parameters have names.

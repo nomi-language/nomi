@@ -90,7 +90,7 @@ Two phases: `BuildTypes` registers and resolves type definitions, `CheckTypes` w
 ### Working
 
 - [x] Function bodies: return types, argument types and counts, named arguments, defaults.
-- [x] Operators, pipes, partial application (`_`), string interpolation.
+- [x] Operators, pipes, partial application and placeholder functions (`&1`), string interpolation.
 - [x] Operator impls on a generic receiver (`impl Add<T, Box<T>> for Box<T>`), read at the left operand's type arguments, including in generic code.
 - [x] Generic call-site unification, consistent type variables across parameters, generic propagation through higher-order functions.
 - [x] Function type assignability (spec §5 *Type Annotations*): contravariant parameters and covariant results at every position a function value flows into (`UnifyInto` in `internal/analysis/unify.go`), with the builder's adapter closure doing the conversion (`internal/irbuild/irfuncwiden.go`); joins of two function types require the same type.

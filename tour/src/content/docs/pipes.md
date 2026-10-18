@@ -83,9 +83,9 @@ dbg line 9:
 Both give `3`. The nested version runs from the inside out, so you read it
 backwards. The pipeline runs in the order you read it.
 
-## The `_` placeholder
+## The `&1` placeholder
 
-To pass the value as some argument other than the first, write `_` where it
+To pass the value as some argument other than the first, write `&1` where it
 should go:
 
 ```nomi-run
@@ -94,18 +94,19 @@ fn divide(x: Int, y: Int) -> Int {
 }
 
 fn main() {
-    10 |> divide(100, _) |> dbg
-    100 |> divide(y: 4, x: _) |> dbg
+    10 |> divide(100, &1) |> dbg
+    100 |> divide(y: 4, x: &1) |> dbg
 }
 
 ```
 <!-- expect
-dbg line 6: 10 |> divide(100, _) = 10
-dbg line 7: 100 |> divide(y: 4, x: _) = 25
+dbg line 6: 10 |> divide(100, &1) = 10
+dbg line 7: 100 |> divide(y: 4, x: &1) = 25
 -->
 
-`10 |> divide(100, _)` is `divide(100, 10)`. A named argument can be `_`
-too: `100 |> divide(y: 4, x: _)` is `divide(100, 4)`.
+`10 |> divide(100, &1)` is `divide(100, 10)`. A named argument can be `&1`
+too: `100 |> divide(y: 4, x: &1)` is `divide(100, 4)`. The stage passes one
+value, so its placeholders are all `&1`.
 
 ## The `then` stage
 
