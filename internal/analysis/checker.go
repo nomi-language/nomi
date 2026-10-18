@@ -134,7 +134,7 @@ type checker struct {
 	// Nested functions and boundaries isolate their exits from this accumulator.
 	returnUnwinds *[]boundaryReturn
 	// expectedAt / expectedEnum track the in-flight expected type for
-	// dot-leading variant resolution (`.Red`, `.Obj{...}`). Set by
+	// dot-leading variant resolution (`.Red`, `%.Obj{...}`). Set by
 	// checkNodeExpecting whenever a non-nil expected is pushed in; defer-
 	// restored to nest naturally. expectedAt is the raw expected type;
 	// expectedEnum is a cached *EnumType view (nil when expectedAt isn't
@@ -203,18 +203,24 @@ func (c *checker) qualifyVariantHint(variant, spelled, fallback string) string {
 	if len(enums) == 0 && fallback != "" {
 		enums = []string{fallback}
 	}
+	// A struct variant's literal starts with `#`: `#A.Origin{...}`.
+	sigil := ""
+	if strings.HasPrefix(spelled, "{") {
+		sigil = "#"
+	}
 	switch len(enums) {
 	case 0:
 		return ""
 	case 1:
-		return "; use '" + enums[0] + "." + variant + spelled + "'"
+		return "; use '" + sigil + enums[0] + "." + variant + spelled + "'"
 	}
 	owners := make([]string, len(enums))
 	uses := make([]string, len(enums))
 	for i, e := range enums {
 		owners[i] = "'" + e + "'"
-		uses[i] = "'" + e + "." + variant + spelled + "'"
+		uses[i] = "'" + sigil + e + "." + variant + spelled + "'"
 	}
+
 	both := ""
 	if len(enums) == 2 {
 		both = "both "
@@ -394,7 +400,7 @@ func (c *checker) lookupEnumSymByName(name string) *Symbol {
 }
 
 // resolveVariantPrefix takes a TypeExpr written at a literal-attach prefix
-// position (e.g. the `Obj` in `Obj{"k" => v}`, the `Arr` in `Arr[1, 2, 3]`)
+// position (e.g. the `Obj` in `%Obj{"k" => v}`, the `Arr` in `Arr[1, 2, 3]`)
 // and decides whether it names an enum variant. Returns the variant's
 // enclosing EnumType, the variant's payload type (after substitution of any
 // enum type-args attached to the prefix), and the variant's bare name.
@@ -532,7 +538,7 @@ func (c *checker) resolveVariantPrefixOrDot(typeExpr ast.TypeExpr, et *EnumType)
 
 // resolveVariantPrefixInValuePos is the value-position counterpart to
 // resolveVariantPrefix. Used by checkListLit / checkMapLit when the
-// literal-attach prefix appears at a CONSTRUCTION site (`obj = Obj{...}`,
+// literal-attach prefix appears at a CONSTRUCTION site (`obj = %Obj{...}`,
 // `xs = Arr[...]`), rather than a pattern position.
 //
 // The rule mirrors checkTypeIdent's existing call-form rule (which
@@ -600,11 +606,11 @@ func (c *checker) resolveVariantPrefixInValuePos(typeExpr ast.TypeExpr, line, co
 		et, payload, vname := c.resolveVariantPrefix(typeExpr)
 		return et, payload, vname, true
 	case *ast.DotVariantType:
-		// Dot-leading literal-attach form (`.Obj{"k" => v}`, `.Arr[1,2,3]`,
-		// `.Rect{w: 4.0, h: 3.0}`). Resolves against c.expectedEnum staged
+		// Dot-leading literal-attach form (`%.Obj{"k" => v}`, `.Arr[1,2,3]`,
+		// `#.Rect{w: 4.0, h: 3.0}`). Resolves against c.expectedEnum staged
 		// by checkNodeExpecting. Diagnostics mirror checkDotVariant's so the
 		// user sees the same message whether they wrote a bare `.Variant`
-		// or a literal-attach `.Variant{...}`.
+		// or a literal-attach `#.Variant{...}`.
 		if c.expectedEnum == nil {
 			c.errors = append(c.errors, c.dotVariantNoEnumError(t.Name, t.Line, t.Col))
 			return nil, nil, "", false
@@ -969,7 +975,7 @@ func (c *checker) checkDotVariant(n *ast.DotVariant) Type {
 // emitBareVariantValuePosError records the standard "bare variant
 // must be qualified" diagnostic for value-position literal-attach
 // sites. Mirrors checkTypeIdent's wording so the error reads the
-// same whether the user wrote `Obj{...}` (flat) or `Pos(1, 2)`
+// same whether the user wrote `%Obj{...}` (flat) or `Pos(1, 2)`
 // (call-form).
 func (c *checker) emitBareVariantValuePosError(variant, enumName string, line, col int) {
 	hint := c.qualifyVariantHint(variant, "", enumName)
@@ -2227,8 +2233,8 @@ func (c *checker) checkFunc(fn *ast.FuncDef) {
 			}
 			// The declared result is the tail's expected type, as an
 			// annotation is a binding's and as it is a `return`'s value
-			// (checkReturn): what `t: #(Int, Named) = #(1, Pt{x: 5})`
-			// accepts, `fn pair() -> #(Int, Named) { #(1, Pt{x: 5}) }`
+			// (checkReturn): what `t: #(Int, Named) = #(1, #Pt{x: 5})`
+			// accepts, `fn pair() -> #(Int, Named) { #(1, #Pt{x: 5}) }`
 			// accepts.
 			if !matched && c.unifiesAsResult(c.returnTy, bodyTy, c.fnTypeParams) {
 				matched = true
@@ -2237,7 +2243,7 @@ func (c *checker) checkFunc(fn *ast.FuncDef) {
 			// concrete struct that `impl`s the declared interface type
 			// satisfies the declaration, including the interface's type
 			// arguments. Most prominent use: `fn boot() -> App {
-			// AppEnv{...} }` — AppEnv is concrete, App is the
+			// #AppEnv{...} }` — AppEnv is concrete, App is the
 			// interface, and an `impl App for AppEnv` block makes
 			// the substitution legal. This is narrow on purpose — we
 			// don't allow arbitrary concrete-where-interface elsewhere,
@@ -4024,7 +4030,7 @@ func (c *checker) checkBlockExpecting(block *ast.Block, expected Type) Type {
 //
 // Dot-leading variant resolution piggy-backs on this hook: when the
 // expected type is an *EnumType, we stage it on c.expectedEnum (defer-
-// restored) so any `.Variant` / `.Variant{...}` / `.Variant(...)` inside
+// restored) so any `.Variant` / `#.Variant{...}` / `.Variant(...)` inside
 // the subtree can read it. The field persists through nested checkNode
 // recursion, which is how propagation through transparent constructs
 // (case/if arms, blocks, generic-fn args with returns unified to the
@@ -4215,7 +4221,7 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 	case *ast.MapLit:
 		// Annotated map literal — push expected K/V down to each entry so
 		// dot-leading variant resolution sees the right expected enum at
-		// value positions (`themes: Map<String, Color> = Map{"a" => .Red}`).
+		// value positions (`themes: Map<String, Color> = %{"a" => .Red}`).
 		// Skip the literal-attach path (n.TypeName != nil); that's the
 		// variant/distinct construction site and routes through checkMapLit
 		// independently.
@@ -4381,8 +4387,8 @@ func (c *checker) checkMapLitExpecting(n *ast.MapLit, keyTy, valTy Type) Type {
 	return &MapType{Key: keyTy, Val: valTy}
 }
 
-// checkMapUpdateLit checks a map update, `Map{..base, key => value}`, which
-// means `Map.merge(base, Map{key => value})`. The base must be a `Map<K, V>`,
+// checkMapUpdateLit checks a map update, `%{..base, key => value}`, which
+// means `Map.merge(base, %{key => value})`. The base must be a `Map<K, V>`,
 // and the result has its type. Each entry's key must be a K and its value a
 // V, with the coercions a map literal's entries get under an expected type
 // (`None` for a `Maybe`, `[]` for a list). An open base, such as
@@ -6462,7 +6468,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			// Recursing (recordBoundConformanceRecording, not
 			// recordConformanceRecording): a container's `impl
 			// Comparable` body dispatches Comparable on its ELEMENTS,
-			// so `Vector["a"] < Vector["b"]` needs (Comparable, String) as well
+			// so `#["a"] < #["b"]` needs (Comparable, String) as well
 			// as (Comparable, Vector). Without the recursion it
 			// recorded only the container and faulted at dispatch —
 			// the same shape as the type-qualified call site in
@@ -7753,7 +7759,7 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 			// Tuple-distinct (inner is a TupleType of arity N>=2) accepts
 			// either a single tuple-typed arg (call-form: `Pair(#(1, "x"))`)
 			// or N positional args matching the inner element types
-			// (literal-attach: `Pair(1, "x")`). Other shapes are arity errors.
+			// (literal-attach: `#Pair(1, "x")`). Other shapes are arity errors.
 			if innerTup, ok := dt.Inner.(*TupleType); ok && len(innerTup.Elems) >= 2 {
 				c.checkTupleDistinctArgs(n, dt, innerTup)
 				return dt
@@ -7785,7 +7791,7 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 		// Nominal struct call-form: Foo(#{a: 1, b: "x"}) and
 		// Foo(defaults()) both coerce an anonymous struct into the
 		// named struct value. Parallels the literal-attach form
-		// Foo{a: 1, b: "x"}. An argument that is not a record is an
+		// #Foo{a: 1, b: "x"}. An argument that is not a record is an
 		// error — the coercion is keyed on the CALL and nothing
 		// wider.
 		if st, ok := resolved.(*StructType); ok {
@@ -7837,7 +7843,7 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 			c.checkNode(arg)
 		}
 		// A variant constructor's callee can carry its enum's type (an
-		// embedded host-type payload, `Wrap.One(Vector[1])`); it is a function.
+		// embedded host-type payload, `Wrap.One(#[1])`); it is a function.
 		if notFn := notCallable(fnTy); notFn != nil && !calleeIsVariantConstructor(c, n.Func) {
 			c.report(errAt(n.Func, c.typef("`%s` is not a function", notFn)))
 		}
@@ -8680,7 +8686,7 @@ func (c *checker) argMatchesParam(argTy, paramTy Type, recPos Pos, recKind Recor
 //     also how a struct FIELD is checked in the constructor-call record forms
 //     (`checkStructLitAgainstStruct` / `checkAnonStructTypeAgainstStruct`).
 //   - `deepPartialMatches` — an interface-typed field inside a `Partial<T>`
-//     patch, i.e. `Struct.update(cfg, #{clock: FakeClock{...}})`. That position
+//     patch, i.e. `Struct.update(cfg, #{clock: #FakeClock{...}})`. That position
 //     was refused before this helper existed, because the deep-partial walk
 //     tested each field with bare `Unify` and interface admission lives here
 //     rather than in the unifier. See partial.go's header.
@@ -10327,7 +10333,7 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 
 // checkStructCallForm validates a call to a nominal struct constructor
 // (`Foo(#{a: 1, b: "x"})`), the parallel to the literal-attach form
-// `Foo{a: 1, b: "x"}`. The single argument is either an anonymous struct
+// `#Foo{a: 1, b: "x"}`. The single argument is either an anonymous struct
 // LITERAL or an expression whose inferred type is an anonymous struct —
 // `Foo(defaults())`, `Foo(m)` — and either way its fields must shape-match
 // the nominal struct: every field name must exist on the struct, every
@@ -10343,7 +10349,7 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 //
 // For generic structs (`type Box<T> { v: T }`), type parameters are
 // inferred by unifying declared field types against the supplied values'
-// types, mirroring how `Box{v: 1}` (literal-attach) infers `Box<Int>`.
+// types, mirroring how `#Box{v: 1}` (literal-attach) infers `Box<Int>`.
 // The returned StructType carries the inferred TypeArgs.
 func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 	c.checkOpaqueStructCall(n, st)
@@ -10372,17 +10378,6 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 		c.fa.recordExprType(lit, ty)
 		return ty
 	}
-	// Empty `{}` parses as a zero-statement Block (typed Unit), not as a
-	// StructLit. Treat it as an empty anon-struct literal so that
-	// `Empty({})` and `AllDefaults({})` type-check — every field is either
-	// absent and defaulted, or absent and triggers a missing-required-field
-	// error. Without this branch the call falls into the non-literal arm
-	// below and rejects empty/all-defaulted structs.
-	if blk, isBlk := arg.(*ast.Block); isBlk && len(blk.Stmts) == 0 {
-		empty := &ast.StructLit{TypeName: nil, Fields: nil, Line: blk.Line, Col: blk.Col}
-		return c.checkStructLitAgainstStruct(empty, st, false)
-	}
-
 	// Non-literal argument — accepted when its inferred type is an
 	// AnonStructType whose shape matches, which is what makes
 	// `MyApp(defaults())` work alongside `MyApp(#{...})`. Construction
@@ -10540,7 +10535,7 @@ func (c *checker) checkAnonStructTypeAgainstStruct(at ast.Node, anon *AnonStruct
 
 // checkStructLitAgainstStruct IS THE VALIDATOR for a struct literal checked
 // against a nominal struct, for both spellings that reach one: the
-// literal-attach form `Cfg{port: 80}` and the constructor-call record form
+// literal-attach form `#Cfg{port: 80}` and the constructor-call record form
 // `Cfg(#{port: 80})`. It validates the field NAMES, checks each field VALUE
 // through `argMatchesParam`, requires every field that carries no default,
 // infers the struct's type arguments when the site supplies none, and returns
@@ -10548,7 +10543,7 @@ func (c *checker) checkAnonStructTypeAgainstStruct(at ast.Node, anon *AnonStruct
 //
 // Routing both spellings through one validator is what keeps them in
 // agreement. Without it, the literal-attach form would accept
-// `Point{x: "s", y: 1}` where `x: Int`, an unknown field, or a missing field,
+// `#Point{x: "s", y: 1}` where `x: Int`, an unknown field, or a missing field,
 // while the constructor-call form refused all of them.
 //
 // `argMatchesParam` is why this stays lenient: it is the same rule struct
@@ -10568,7 +10563,7 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 	subs := map[*TypeParam_]Type{}
 	canInferArgs := len(st.TypeParamDefs) > 0 && len(st.TypeArgs) == 0
 	// The type the literal is expected to have, when it is this struct with
-	// its arguments (`f: Box<(Int) -> Int> = Box{v: fn x -> x + 1}`), says what
+	// its arguments (`f: Box<(Int) -> Int> = #Box{v: fn x -> x + 1}`), says what
 	// a field whose type the values have not yet solved should be checked
 	// against, so a lambda there gets its parameter types. It only steers
 	// the field's check: the values still decide the arguments, and the
@@ -10596,7 +10591,7 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 		// current value, and is checked as the update it is, with the `..`
 		// standing for the field (atUpdatePosition, current_value.go). Any
 		// other value, a brace literal without `..` included, is a whole
-		// new value of the field's type, checked below as in `Cfg{...}`.
+		// new value of the field's type, checked below as in `#Cfg{...}`.
 		if patch && c.holesAllowed(lit) {
 			c.atUpdatePosition(f.Value, declared, c.updateMissing(lit))
 		} else if patch {
@@ -10663,13 +10658,13 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 
 	// THE FIELD LABEL'S HOVER, once the substitution exists. This has to run
 	// after the loop, not inside it, because the loop is what solves `subs` —
-	// a symbol minted at field 1 of `Pair{first: 1, second: "hi"}` would carry
+	// a symbol minted at field 1 of `#Pair{first: 1, second: "hi"}` would carry
 	// an unsolved parameter. That is the defect the literal-attach form fixed
 	// for itself and the call form did not: it registered `Type: declared`
-	// inline, so `Box(#{v: 1})` hovered `v: T` where `Box{v: 1}` hovered
+	// inline, so `Box(#{v: 1})` hovered `v: T` where `#Box{v: 1}` hovered
 	// `v: Int`. One call site now, so they agree.
 	// A value of an embedded type where the expected type has the enum that
-	// embeds it (`h: Holder<Shape> = Holder{value: c}` for `c: Circle`)
+	// embeds it (`h: Holder<Shape> = #Holder{value: c}` for `c: Circle`)
 	// builds the expected instance, as a generic call does
 	// (embedsWidenedSubs).
 	if canInferArgs && len(hints) > 0 {
@@ -10681,7 +10676,7 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 	// For generic structs, return the substituted instance carrying the
 	// inferred TypeArgs (e.g. `Box<Int>` instead of bare `Box`). Mirrors
 	// the shape checkStructLit returns for the literal-attach form.
-	// A parameter no field solved (`Tag{n: 3}` for `struct Tag<T>`) is a
+	// A parameter no field solved (`#Tag{n: 3}` for `struct Tag<T>`) is a
 	// fresh inference variable, as a struct variant's is
 	// (instantiateVariantLit), so a later use solves it.
 	if canInferArgs {
@@ -10707,7 +10702,7 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 
 // expectedStructArgs maps st's type parameters to the arguments of the type
 // the expression being checked is expected to have, when that is st's own
-// declaration instantiated, as in `f: Box<(Int) -> Int> = Box{...}`. It is
+// declaration instantiated, as in `f: Box<(Int) -> Int> = #Box{...}`. It is
 // nil otherwise, and leaves out an argument that is itself unsolved.
 func (c *checker) expectedStructArgs(st *StructType) map[*TypeParam_]Type {
 	if len(st.TypeParamDefs) == 0 || len(st.TypeArgs) != 0 {
@@ -10742,9 +10737,9 @@ func (c *checker) expectedStructArgs(st *StructType) map[*TypeParam_]Type {
 // spread at a position that expects the nominal struct `want`:
 //
 //	a: Address = #{street: "1 Main", city: "Bath"}
-//	Person{name: "Ada", address: #{street: "1 Main", city: "Bath"}}
+//	#Person{name: "Ada", address: #{street: "1 Main", city: "Bath"}}
 //
-// The literal builds `want`, exactly as `Address{...}` would: the same
+// The literal builds `want`, exactly as `#Address{...}` would: the same
 // validator (checkStructLitAgainstStruct, not as a patch, so a field it omits
 // without a default is missing), the same opacity guard as checkStructLit's
 // named head, and the IR builder lowers it as the named literal through
@@ -10755,7 +10750,7 @@ func (c *checker) expectedStructArgs(st *StructType) map[*TypeParam_]Type {
 // A generic `want` whose arguments are all known (`b: Box<Int> = #{item: 3}`)
 // checks the fields against the substituted declaration and returns `want`.
 // One whose arguments still hold a type parameter or an unsolved variable
-// (a generic callee's `Box<T>`) infers them from the fields, as `Box{...}`
+// (a generic callee's `Box<T>`) infers them from the fields, as `#Box{...}`
 // does, and the caller unifies the result.
 func (c *checker) checkTargetTypedStructLit(lit *ast.StructLit, want *StructType) Type {
 	canon := canonicalStructForFieldAccess(c, want)
@@ -10820,7 +10815,7 @@ func typeArgsKnown(args []Type) bool {
 // the remaining fields go through `checkStructLitAgainstStruct`, which is
 // already the one place a struct literal's field names are validated and its
 // field values admitted (through `argMatchesParam`, so an interface-typed or
-// type-parameter field stays exactly as lenient here as in `Cfg{...}`).
+// type-parameter field stays exactly as lenient here as in `#Cfg{...}`).
 // Two rules differ and both live inside that validator, keyed on its
 // `patch` parameter: a field the literal omits is not missing, and each
 // field is an update position, where a literal with a bare `..` updates the
@@ -10965,7 +10960,7 @@ func (c *checker) checkStructUpdateLit(n *ast.StructLit) Type {
 // omission: a `Partial<T>` stops at an interface for the same reason, because
 // an interface does not name its fields and there is nothing to patch through.
 // The field still takes a value, admitted by `argMatchesParam` reaching
-// `ifaceParamAdmits`, so `#{..stage, who: Quiet{n: 2}}` is unaffected.
+// `ifaceParamAdmits`, so `#{..stage, who: #Quiet{n: 2}}` is unaffected.
 //
 // Nil for a type parameter as well, which is the same answer read off a
 // different absence: an UNSOLVED `T` is not struct-shaped. A SOLVED one is
@@ -11214,6 +11209,20 @@ func patternSites(pattern ast.Node) []patternSite {
 			}
 			if n.TailSpread != nil {
 				walk(n.TailSpread)
+			}
+		case *ast.VectorPattern:
+			for _, h := range n.Heads {
+				walk(h)
+			}
+			if n.Rest != nil {
+				walk(n.Rest)
+			}
+			for _, t := range n.Tails {
+				walk(t)
+			}
+		case *ast.SetPattern:
+			if n.Rest != nil {
+				walk(n.Rest)
 			}
 		case *ast.MapPattern:
 			for _, e := range n.Entries {
@@ -11615,10 +11624,10 @@ func (c *checker) checkStructDestructure(n *ast.StructDestructure) Type {
 // an unknown-identifier bug and stayed invisible for the checker's whole life.
 //
 // MEASURED, as a paired positive/negative rather than an absence:
-// `Map{Int.to_string(1, 2, 3) => "x"}` — a map LITERAL — is a front-end error
+// `%{Int.to_string(1, 2, 3) => "x"}` — a map LITERAL — is a front-end error
 // ("expected 1 arguments, got 3"), because checkMapLit calls
 // checkNodeExpecting on its keys. The SAME expression as a map PATTERN key,
-// `case m { Map{Int.to_string(1, 2, 3) => v} -> v }`, was ACCEPTED. One expression,
+// `case m { %{Int.to_string(1, 2, 3) => v} -> v }`, was ACCEPTED. One expression,
 // two answers, and the literal path is the one that is right. So this is a
 // known-present check that was simply not wired to a second position, not a
 // check nobody had written.
@@ -11628,7 +11637,7 @@ func (c *checker) checkStructDestructure(n *ast.StructDestructure) Type {
 // The obvious spelling is checkNodeExpecting(entry.Key, mt.Key), matching the
 // literal path exactly. It is WRONG here, and 08-pattern-matching/
 // map_patterns_test.nomi:108-121 is the counterexample: it writes
-// `Map{Color.Blue => v}` against a `Map<Bool, String>` and asserts the arm does
+// `%{Color.Blue => v}` against a `Map<Bool, String>` and asserts the arm does
 // NOT match, falling through to `_` with the value "fallthrough". A map
 // pattern's key is an EXPRESSION evaluated against the map and then looked up,
 // so a key of an unrelated type is not a type error — it is a guaranteed miss,
@@ -11644,7 +11653,7 @@ func (c *checker) checkStructDestructure(n *ast.StructDestructure) Type {
 //
 // # The consequence that motivated finding it
 //
-// A prelude constructor in key position — `Map{Some(2) => v}` — records no
+// A prelude constructor in key position — `%{Some(2) => v}` — records no
 // instantiated signature when nothing checks it, so `Symbol.CallType` is nil
 // and internal/irbuild's preludeArgs refuses it under `generic enum over a type
 // parameter | Maybe.Some at Maybe<T>`. That reads as a missing SOURCE of type
@@ -11696,6 +11705,11 @@ func refutableBindingMessage(t Type) string {
 const mapBindingHint = "a map pattern does not match a map that lacks one of its keys. " +
 	"Handle a missing key with `else { ... }`, or read one key with `Map.get`, which returns a `Maybe`"
 
+// setBindingHint is the help on a set pattern bound with no `else`: a set
+// pattern tests whether the set holds its elements, which is data.
+const setBindingHint = "a set pattern does not match a set that lacks one of its elements. " +
+	"Handle that with `else { ... }`, or test one element with `Set.contains?`"
+
 // tryUnwrapHint is the help on a refutable binding `Ok(x) = r` or
 // `Some(x) = m`, whose author usually wants `try`: it unwraps the value and
 // returns early on `Err` or `None`. binding is the name the payload binds.
@@ -11739,7 +11753,7 @@ const noFallbackPayloadMessage = "this pattern has no single payload a fallback 
 // Infallible: return, break, continue, or a branch whose paths all do) or
 // produces a fallback. A fallback is allowed only when the pattern is one
 // variant with a payload whose own pattern always matches (`Some(email)`,
-// `Ok(#(w, h))`, `.Valid{addr, score}`): the fallback stands in for that
+// `Ok(#(w, h))`, `#.Valid{addr, score}`): the fallback stands in for that
 // payload, and the inner pattern binds from it as it would on a match. In
 // the arms form the arms match the value that failed, and the binding's
 // pattern plus the arms must be exhaustive by case's rules.
@@ -11760,8 +11774,11 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 					}
 				}
 			}
-			if _, ok := ast.WithoutAs(n.Pattern).(*ast.MapPattern); ok {
+			switch ast.WithoutAs(n.Pattern).(type) {
+			case *ast.MapPattern:
 				e.Hints = []string{mapBindingHint}
+			case *ast.SetPattern:
+				e.Hints = []string{setBindingHint}
 			}
 			c.report(e)
 		}
@@ -11835,7 +11852,7 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 // own payload pattern always matches. variant is that variant's name.
 //
 // `Some(email)` over Maybe<String> answers String; `Ok(#(w, h))` answers the
-// tuple; `.Valid{addr, score}` and `.Valid(v)` over a struct variant answer
+// tuple; `#.Valid{addr, score}` and `.Valid(v)` over a struct variant answer
 // the anonymous struct of its fields. A pattern with no single payload to
 // stand in for (`[first, ..rest]`, `Ok(Some(x))`, a literal) answers false.
 func (c *checker) bindingFallbackPayload(pattern ast.Node, t Type) (Type, string, bool) {
@@ -13517,7 +13534,7 @@ func (c *checker) joinLitElem(have, ty Type) (Type, bool) {
 		return have, false
 	}
 	// TypesEqual lets Infallible stand for any type, a type variable
-	// included, so `Set[r, Ok(4)]` with r a `Result<Int, Infallible>` is
+	// included, so `%[r, Ok(4)]` with r a `Result<Int, Infallible>` is
 	// equal and solves nothing. Unifying binds the variable (Ok(4)'s error
 	// type to Infallible), or the item is left open.
 	if open {
@@ -13708,14 +13725,14 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 	if n.Spread != nil {
 		return c.checkMapUpdateLit(n, nil)
 	}
-	// Type-prefixed map literals (`Kvs{"a" => 1}`) are the literal-attach
+	// Type-prefixed map literals (`%Kvs{"a" => 1}`) are the literal-attach
 	// construction form for map-distinct types. The named type must be a
 	// DistinctType wrapping a MapType — check entries against the inner
 	// K/V and return the named distinct type. Anything else (struct,
 	// non-map distinct, etc.) is a type error.
 	if n.TypeName != nil {
 		typeName := n.TypeName.TypeString()
-		// Variant literal-attach (value position): `Obj{"k" => v}` where
+		// Variant literal-attach (value position): `%Obj{"k" => v}` where
 		// `Obj` is an enum variant with a Map payload. Enforces
 		// qualification for bare same-file / imported-enum variants —
 		// only drill-through-imported and qualified `EnumName.Variant`
@@ -13961,7 +13978,7 @@ func variantSymbolEnumName(sym *Symbol) string {
 
 // checkAsPattern checks `P as name`: P against the value, and name bound to
 // the whole value, with the type of the position the pattern sits in. The
-// name is not narrowed by P: `.Circle{r} as s` over a Shape binds s as a
+// name is not narrowed by P: `#.Circle{r} as s` over a Shape binds s as a
 // Shape.
 //
 // An `as` whose pattern is itself a name or `_` binds nothing a plain name
@@ -14104,7 +14121,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 				variantPos = Pos{Line: sm.Line, Col: sm.Col}
 			}
 		case *ast.DotVariantType:
-			// Dot-leading variant pattern (`case x { .Obj{...} -> ... }`).
+			// Dot-leading variant pattern (`case x { %.Obj{...} -> ... }`).
 			// The scrutinee's type IS the type-determined context here, so
 			// the lookup proceeds without c.expectedEnum — the expectedTy
 			// parameter already carries the scrutinee's enum. Record a
@@ -14143,6 +14160,13 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			if dt.Opaque && (c.fa == nil || c.fa.FilePath != dt.OwningSourceFile) {
 				c.addError(n.Line, n.Col, fmt.Sprintf(
 					"cannot destructure opaque type '%s' outside its defining module", dt.Name))
+				return
+			}
+			if tp, flat := n.Payload.(*ast.TuplePattern); flat && tp.Flat {
+				c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
+					"%s takes one value, its tuple %s; a pattern takes it apart with `#%s(...)`", dt.Name, dt.Inner, patternName)}.WithHint(
+					fmt.Sprintf("or match the tuple as one value: `%s(#(...))`", patternName)))
+				c.checkPattern(n.Payload, nil)
 				return
 			}
 			if n.Payload != nil {
@@ -14247,6 +14271,9 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		// Bind the inner value if present.
 		if n.Payload != nil {
+			// A flat payload, `.Pos(a, b)`, is the tuple pattern of a
+			// tuple payload; the tuple check below gives its arity and
+			// element diagnostics.
 			c.checkPattern(n.Payload, dataType)
 		} else if n.Binding != "" {
 			sym := c.fa.Definitions[Pos{Line: n.Line, Col: n.BindingCol}]
@@ -14292,7 +14319,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			}
 		case *AnonStructType:
 			if n.TypeName != nil {
-				// `Person{name} = #{name: "Ada"}`: an anonymous struct is no
+				// `#Person{name} = #{name: "Ada"}`: an anonymous struct is no
 				// declared struct's value (no width or nominal subtyping),
 				// so the named pattern never describes it.
 				if c.structPatternTypeKnown(n) {
@@ -14307,7 +14334,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			fields = st.Fields
 			structName = st.String()
 		case *EnumType:
-			// Struct variant pattern: Error.HttpError{status, message}
+			// Struct variant pattern: #Error.HttpError{status, message}
 			// Look up the variant from the pattern's TypeName.
 			variantName := ""
 			if n.TypeName != nil {
@@ -14331,7 +14358,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 						variantName = sym.Resolved.Name
 					}
 				case *ast.DotVariantType:
-					// Dot-leading struct-variant pattern (`.Rect{w, h}`).
+					// Dot-leading struct-variant pattern (`#.Rect{w, h}`).
 					// The scrutinee's type pins the enum; record a hover/
 					// go-to-def reference at the identifier position so the
 					// LSP can resolve the variant the way it does for the
@@ -14351,7 +14378,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 				}
 				return
 			}
-			// Bare-prefix struct-variant pattern (`Rect{w, h}` against an
+			// Bare-prefix struct-variant pattern (`#Rect{w, h}` against an
 			// enum scrutinee): the same rule as EnumPattern's above, so a
 			// drill-through import (`import shapes.Holder.{Of}`) is
 			// accepted and a same-file variant is not.
@@ -14363,7 +14390,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			// Embed variants carry their fields on the underlying struct's
 			// DataType, not on `vd.Fields` (which is empty). Mirror what
 			// `fieldTypeFromObject` does for `*EnumType` field access so
-			// `case s { Shape.Rectangle{width, height} -> ... }` can
+			// `case s { #Shape.Rectangle{width, height} -> ... }` can
 			// destructure through to the embedded struct.
 			if len(fields) == 0 && vd.DataType != nil {
 				if est, ok := vd.DataType.(*StructType); ok {
@@ -14431,6 +14458,12 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 				}
 			}
 		}
+
+	case *ast.VectorPattern:
+		c.checkVectorPattern(n, expectedTy)
+
+	case *ast.SetPattern:
+		c.checkSetPattern(n, expectedTy)
 
 	case *ast.ListPattern:
 		// Variant literal-attach destructure: `Arr[a, b, ..rest]` against
@@ -14534,10 +14567,10 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 	case *ast.MapPattern:
 		// Unwrap a map-distinct DistinctType to its inner MapType so the
 		// pattern can match the underlying map. Type-prefixed map patterns
-		// (`Kvs{"a" => v}`) additionally verify the prefix name agrees
+		// (`%Kvs{"a" => v}`) additionally verify the prefix name agrees
 		// with the scrutinee's distinct type.
 		actualTy := expectedTy
-		// Variant literal-attach destructure: `Obj{"k" => v}` against an
+		// Variant literal-attach destructure: `%Obj{"k" => v}` against an
 		// EnumType. Resolve the prefix to the matching variant and
 		// destructure the variant's Map payload — the variant must agree
 		// with the scrutinee's enum.
@@ -14550,7 +14583,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 				c.checkMapPatternEntries(n.Entries, nil)
 				return
 			}
-			// Bare-prefix map-variant pattern (`Obj{"k" => v}` against an
+			// Bare-prefix map-variant pattern (`%Obj{"k" => v}` against an
 			// enum): the same rule as the other pattern-position paths.
 			if st, ok := n.TypeName.(*ast.SimpleType); ok && !c.allowsBareVariantPattern(st.Name, Pos{Line: st.Line, Col: st.Col}) {
 				c.addError(st.Line, st.Col, bareVariantPatternMessage(st.Name, et.Name))
@@ -14865,10 +14898,10 @@ func (c *checker) variantCovered(v VariantDef, subs map[*TypeParam_]Type, patter
 
 // structPatternNames reports whether the struct pattern n's type name, when
 // it writes one, names st, the struct its value has: by the declared name
-// (`Point{x, y}`, `geo.Point{x, y}`, `Box{v}` over a `Box<Int>`), or through
+// (`#Point{x, y}`, `#geo.Point{x, y}`, `#Box{v}` over a `Box<Int>`), or through
 // the type the name resolves to (an alias). Otherwise it reports the
 // mismatch, or the unknown name, at the pattern. A name nothing declares
-// (`Invalissert{name, age}`) was accepted, and the IR builder declined the
+// (`#Invalissert{name, age}`) was accepted, and the IR builder declined the
 // binding.
 func (c *checker) structPatternNames(n *ast.StructPattern, st *StructType) bool {
 	if n.TypeName == nil {
@@ -14940,7 +14973,7 @@ func (c *checker) checkPatternFieldsUntyped(n *ast.StructPattern) {
 
 // variantPatternPayload returns the pattern p matches variant `variant`'s
 // payload against, when p names that variant: `.V(x)`'s payload pattern, or a
-// struct-variant pattern `.V{a, b}`'s fields as an anonymous struct pattern.
+// struct-variant pattern `#.V{a, b}`'s fields as an anonymous struct pattern.
 func (c *checker) variantPatternPayload(p ast.Node, variant string) (ast.Node, bool) {
 	switch v := ast.WithoutAs(p).(type) {
 	case *ast.EnumPattern:
@@ -14970,6 +15003,21 @@ func (c *checker) variantPatternPayload(p ast.Node, variant string) (ast.Node, b
 		entries := *v
 		entries.TypeName = nil
 		return &entries, true
+	case *ast.VectorPattern:
+		// `#.Items[h, ..t]` matches a vector-payload variant's vector.
+		if v.TypeName == nil || variantNameOf(v.TypeName) != variant {
+			return nil, false
+		}
+		vec := *v
+		vec.TypeName = nil
+		return &vec, true
+	case *ast.SetPattern:
+		if v.TypeName == nil || variantNameOf(v.TypeName) != variant {
+			return nil, false
+		}
+		set := *v
+		set.TypeName = nil
+		return &set, true
 	}
 	return nil, false
 }
@@ -15063,7 +15111,8 @@ func isUnconstrainedPattern(p ast.Node) bool {
 		}
 		return true
 	}
-	// EnumPattern, literal nodes, ListPattern, MapPattern — all constrained.
+	// EnumPattern, literal nodes, ListPattern, VectorPattern, SetPattern,
+	// MapPattern — all constrained.
 	return false
 }
 
@@ -16055,7 +16104,7 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 	}
 	resolved, err := ResolveTypeExpr(n.TypeName, c.reg, nil, c.fa.References)
 	if err != nil {
-		// Enum-qualified struct variant: `Error.HttpError{...}`, and with the
+		// Enum-qualified struct variant: `#Error.HttpError{...}`, and with the
 		// parser's module-qualified chain, `random.Error.OsEntropy{...}` — the
 		// head is the enum's whole dotted name either way, so one lookup
 		// serves both. This is the branch that validated nothing; it now goes
@@ -16122,8 +16171,8 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 					return nil
 				}
 				// Reject bare struct-variant construction in the same file:
-				// `enum Error { HttpError{status: Int, ...} | ... }` requires
-				// `Error.HttpError{...}`, never bare `HttpError{...}`. This
+				// `enum Error { HttpError {status: Int, ...} ... }` requires
+				// `#Error.HttpError{...}`, never bare `#HttpError{...}`. This
 				// mirrors checkTypeIdent's rule for positional/nullary forms;
 				// without it the user got a confusing function-type mismatch
 				// instead of the qualified-form hint. Imported variants
@@ -16153,7 +16202,7 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 				if real.Kind == SymbolEnumVariant {
 					// An imported variant spelled bare
 					// (`import std/supervisors.Backoff.Exponential`, then
-					// `Exponential{}`): the literal builds the variant, as
+					// `#Exponential{}`): the literal builds the variant, as
 					// the qualified spelling does, not its constructor.
 					if et := enumOfVariantSymbol(real); et != nil {
 						return c.checkStructVariantLit(n, et, real.Name, st.Line, st.Col)
@@ -16165,9 +16214,9 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 		}
 		if err != nil {
 			// An unresolvable struct-literal type name must be reported
-			// here. If the checker gave up silently, `Bogus{a: 1}` would
+			// here. If the checker gave up silently, `#Bogus{a: 1}` would
 			// type-check clean, and so would a bare
-			// `Counter{value: -999, increments: 1}` naming an opaque struct
+			// `#Counter{value: -999, increments: 1}` naming an opaque struct
 			// in a module-imported sibling, while execution resolved the
 			// bare name and built a real `Counter`. Reporting the
 			// resolution failure is what makes the opacity guard below
@@ -16254,8 +16303,8 @@ func variantDefNamed(et *EnumType, name string) *VariantDef {
 }
 
 // checkStructVariantLit IS THE VALIDATOR for a struct-variant literal, for
-// every spelling that reaches one: `Enum.Variant{...}`, `mod.Enum.Variant{...}`,
-// the dot-leading `.Variant{...}`, and the block-scoped fallback that resolves
+// every spelling that reaches one: `#Enum.Variant{...}`, `mod.Enum.Variant{...}`,
+// the dot-leading `#.Variant{...}`, and the block-scoped fallback that resolves
 // the head through a SymbolEnumVariant reference. It validates the field
 // names, checks each field VALUE against its declared type, infers the enum's
 // type arguments when the site does not supply them, and returns the enum
@@ -16264,15 +16313,15 @@ func variantDefNamed(et *EnumType, name string) *VariantDef {
 // IT EXISTS BECAUSE THERE WAS NO SHARED VALIDATOR AND THE PATHS HAD DIVERGED.
 // The dot-leading branch validated field names and field
 // types but never inferred an argument, so it was correct only under an
-// annotation that supplied one. The `Enum.Variant{...}` branch did NONE of the
+// annotation that supplied one. The `#Enum.Variant{...}` branch did NONE of the
 // three — it walked each value with a bare checkNode and returned the enum's
 // declared type — so it accepted anything at all. The rows that size that:
 //
-//	Shape.Wrap{inner: "x"}   where `inner: Int`, NON-GENERIC
-//	  -> zero diagnostics, AND IT RAN, printing `Wrap{inner: "x"}`
-//	Shape.Wrap{bogus: 3}
+//	#Shape.Wrap{inner: "x"}   where `inner: Int`, NON-GENERIC
+//	  -> zero diagnostics, AND IT RAN, printing `#Wrap{inner: "x"}`
+//	#Shape.Wrap{bogus: 3}
 //	  -> zero diagnostics; caught only at run time, as a trap
-//	take(x: Shape<String>) fed Shape.Wrap{inner: 3}
+//	take(x: Shape<String>) fed #Shape.Wrap{inner: 3}
 //	  -> zero diagnostics, where `Box`'s literal path reports
 //	     `expected Box<String>, got Box<Int>`
 //
@@ -16284,7 +16333,7 @@ func variantDefNamed(et *EnumType, name string) *VariantDef {
 // annotated form report a useless message. When the site already knows the
 // arguments — a dot-leading literal under `s: Shape<String>`, or an expected
 // type naming this same enum — those arguments WIN and the fields are checked
-// against them, so `s: Shape<String> = Shape.Wrap{inner: 3}` now faults
+// against them, so `s: Shape<String> = #Shape.Wrap{inner: 3}` now faults
 // `inner`. At the twin it reported `type mismatch: expected Shape<String>, got
 // Shape`: an error, but only from comparing the annotation against the BARE
 // enum, naming neither `inner` nor `Int`, and identical for every wrong value.
@@ -16370,8 +16419,8 @@ func (c *checker) checkStructVariantLit(n *ast.StructLit, et *EnumType, variantN
 
 	// The field LABEL's hover, once the substitution exists — the same
 	// re-recording the struct path needs, for the same reason, through the
-	// same function. At the twin `Shape.Wrap{inner: 3}` hovered `inner: _`
-	// while `Box{value: 1}` hovered `value: Int`.
+	// same function. At the twin `#Shape.Wrap{inner: 3}` hovered `inner: _`
+	// while `#Box{value: 1}` hovered `value: Int`.
 	c.recordLitFieldLabelTypes(n, fields, subs)
 
 	return c.instantiateVariantLit(et, subs)
@@ -16379,10 +16428,10 @@ func (c *checker) checkStructVariantLit(n *ast.StructLit, et *EnumType, variantN
 
 // seedVariantTypeArgs is the start of a variant construction's inference,
 // for the struct-variant literal and the list- and map-payload
-// literal-attach forms (`Bag.Items[1, 2]`, `Named{"a" => 4}`). It seeds
+// literal-attach forms (`Bag.Items[1, 2]`, `%Named{"a" => 4}`). It seeds
 // the substitution from arguments the site already supplies: the resolved
 // enum's own TypeArgs first, then an expected type naming THIS enum. The
-// name guard is what keeps `s: Maybe<Int> = Shape.Wrap{inner: 3}` from
+// name guard is what keeps `s: Maybe<Int> = #Shape.Wrap{inner: 3}` from
 // seeding Shape's parameter out of Maybe's argument list. canInfer reports
 // that the enum is generic and nothing seeded it, so the payload's values
 // bind its parameters.
@@ -16403,7 +16452,7 @@ func (c *checker) seedVariantTypeArgs(et *EnumType) (subs map[*TypeParam_]Type, 
 	for i, def := range et.TypeParamDefs {
 		if c.containsForeignTypeParam(args[i]) {
 			// An expected argument that is a generic callee's own
-			// parameter (`left(Either2.R{b: "s"})` for
+			// parameter (`left(#Either2.R{b: "s"})` for
 			// `fn left<A, B>(e: Either2<A, B>)`) is the call's to solve,
 			// not an answer: the payload's values bind it, or it stays a
 			// fresh variable (instantiateVariantLit).
@@ -16507,7 +16556,7 @@ func (c *checker) instantiateVariantLit(et *EnumType, subs map[*TypeParam_]Type)
 // A generic enum's constructor returns the enum applied to its own
 // parameters (`Holder<T>`). Those are not arguments the site supplied, so
 // the enum is returned as its declaration, with no TypeArgs, which is what
-// the registry hands the qualified spelling (`Holder.Of{...}`).
+// the registry hands the qualified spelling (`#Holder.Of{...}`).
 // checkStructVariantLit then seeds from the expected type or infers from
 // the fields, as it does for that spelling.
 func enumOfVariantSymbol(sym *Symbol) *EnumType {
@@ -16542,16 +16591,16 @@ func enumAsDeclared(et *EnumType) *EnumType {
 
 // recordStructLitFieldTypes re-records the reference at each of a struct
 // literal's field LABELS with the field's INSTANTIATED type, so hovering the
-// label inside `Box{value: 1}` reads `value: Int` rather than `value: _`.
+// label inside `#Box{value: 1}` reads `value: Int` rather than `value: _`.
 //
 // WHY NOT THE BUILDER. `registerStructLitFieldRefs` (builder.go) is what
 // creates these references, and it points each label at the struct's own
 // field declaration symbol. For a generic struct that symbol's Type is the
 // unbound type parameter, so every generic struct literal in the repo
-// hovered `_`: `Box{value: 1}` gave `value: _`, `Pair{left: 1, right: "x"}`
-// gave `left: _` and `right: _`, `App{config: load()}` gave `config: _`, and
+// hovered `_`: `#Box{value: 1}` gave `value: _`, `#Pair{left: 1, right: "x"}`
+// gave `left: _` and `right: _`, `#App{config: load()}` gave `config: _`, and
 // a field declared `inner: Box<T>` gave `inner: Box<_>`. A non-generic
-// `Point{x: 1}` was already right, which is what localises the fault to
+// `#Point{x: 1}` was already right, which is what localises the fault to
 // substitution rather than to the reference. The builder cannot do better:
 // the literal names no type arguments, so the field's instantiated type comes
 // from unifying each VALUE's inferred type against the declared field type,
@@ -16566,7 +16615,7 @@ func enumAsDeclared(et *EnumType) *EnumType {
 // both synthesized literals (`derive_synthesis.go:3415,3471`) use
 // `*ast.SimpleType` too. A `typealias IntBox Box<Int>` does resolve to an
 // instantiated struct, but `registerStructLitFieldRefs` records nothing for
-// `IntBox{value: 1}` — the alias symbol is not `SymbolStruct` — so there is
+// `#IntBox{value: 1}` — the alias symbol is not `SymbolStruct` — so there is
 // no reference for this function to re-record and its label hovers nothing at
 // all, measured identical at the base twin. Flipping the arm to `if false`
 // changed no test, which is what identified it as dead.
@@ -16586,8 +16635,8 @@ func enumAsDeclared(et *EnumType) *EnumType {
 //
 // IT TAKES A FIELD LIST, NOT A *StructType, because an ENUM's struct-variant
 // literal needs exactly this and needed it for exactly this reason:
-// `Shape.Wrap{inner: 3}` hovered `inner: _` while
-// `Box{value: 1}` hovered `value: Int`. The fix for the struct half
+// `#Shape.Wrap{inner: 3}` hovered `inner: _` while
+// `#Box{value: 1}` hovered `value: Int`. The fix for the struct half
 // declined the enum half on the ground that the checker concluded bare `Shape`
 // for the literal, so writing `inner: Int` would have reported a type nothing
 // had derived. checkStructVariantLit now derives it, which is what makes the
@@ -16956,8 +17005,8 @@ func (c *checker) recordInterfaceConformanceFromParam(argTy, paramTy Type, recPo
 // The *DistinctType arm covers a generic `host type` / `opaque type`,
 // which is how `Vector<T>` and `Set<T>` are declared. It was missing,
 // and the omission was NOT specific to any one recording site: with it
-// absent, `Vector["a"] < Vector["b"]` (the ordering-operator recorder) and
-// `Iter.sort([Vector["a"], Vector["b"]])` (the declared-`<T: Comparable>`-bound
+// absent, `#["a"] < #["b"]` (the ordering-operator recorder) and
+// `Iter.sort([#["a"], #["b"]])` (the declared-`<T: Comparable>`-bound
 // recorder) BOTH recorded (Comparable, Vector) and stopped, so both
 // faulted at dispatch on the element type. Only TypeArgs are walked,
 // not Inner: a newtype's impl delegating to its representation is a
@@ -16971,7 +17020,7 @@ func (c *checker) recordBoundConformance(t Type, ifaceName string, recPos Pos, r
 // caller-built Recording, for the operator sites that attach extra
 // provenance (Recording.Op, so the missing-impl diagnostic can name the
 // operator token). Splitting it out is what lets the ORDERING operator
-// recurse without losing its `Op`: `Vector["a"] < Vector["b"]` desugars to
+// recurse without losing its `Op`: `#["a"] < #["b"]` desugars to
 // Comparable.compare on Vector<String>, whose std impl body raises the
 // Comparable demand at the bare element `T`, so the element pair is as
 // necessary here as at any other Comparable site.

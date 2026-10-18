@@ -90,7 +90,7 @@ import {
 ///             True
 ///         } else {
 ///             if yield(c.from) {
-///                 each_while(Countdown{from: c.from - 1}, yield)
+///                 each_while(#Countdown{from: c.from - 1}, yield)
 ///             } else {
 ///                 False
 ///             }

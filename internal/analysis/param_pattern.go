@@ -42,6 +42,10 @@ func paramShapeName(pattern ast.Node) string {
 		return "map"
 	case *ast.ListPattern:
 		return "list"
+	case *ast.VectorPattern:
+		return "vector"
+	case *ast.SetPattern:
+		return "set"
 	}
 	return "destructuring"
 }
@@ -82,10 +86,10 @@ func paramPatternHeadType(pattern ast.Node, reg *TypeRegistry, typeParams map[st
 			return nil, nil // anonymous struct `#{x, y}` — no type head
 		}
 		if qt, ok := p.TypeName.(*ast.QualifiedType); ok {
-			// `Outer.Inner{...}` may name a qualified struct type. Prefer the
-			// full dotted type when it exists; otherwise `E.V{...}` is an enum
+			// `#Outer.Inner{...}` may name a qualified struct type. Prefer the
+			// full dotted type when it exists; otherwise `#E.V{...}` is an enum
 			// struct variant pattern where the qualifier E is the type and V is
-			// the variant (e.g. `Shape.Circle{radius}`).
+			// the variant (e.g. `#Shape.Circle{radius}`).
 			if t, err := ResolveTypeExpr(qt, reg, typeParams, refs); err == nil && t != nil {
 				return t, nil
 			}
@@ -216,6 +220,10 @@ func patternColOf(n ast.Node) int {
 		return p.Col
 	case *ast.ListPattern:
 		return p.Col
+	case *ast.VectorPattern:
+		return p.Col
+	case *ast.SetPattern:
+		return p.Col
 	case *ast.AsPattern:
 		return p.Col
 	case *ast.OrPattern:
@@ -250,6 +258,11 @@ func (c *checker) checkParamPatternRefutable(pattern ast.Node, ty Type, addError
 
 	case *ast.ListPattern:
 		addError(p.Line, p.Col, refutableParamMsg)
+
+	case *ast.VectorPattern, *ast.SetPattern:
+		// Refutable as a list pattern is: a vector's length and a set's
+		// elements are not in their types.
+		addError(p.LineNum(), patternColOf(p), refutableParamMsg)
 
 	case *ast.EnumPattern:
 		if _, isSelf := p.Variant.(*ast.SelfType); isSelf {

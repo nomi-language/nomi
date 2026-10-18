@@ -83,6 +83,20 @@ func patternBinders(p ast.Node) []string {
 		}
 		return append(out, patternBinders(t.TailSpread)...)
 
+	case *ast.VectorPattern:
+		var out []string
+		for _, sub := range t.Heads {
+			out = append(out, patternBinders(sub)...)
+		}
+		out = append(out, patternBinders(t.Rest)...)
+		for _, sub := range t.Tails {
+			out = append(out, patternBinders(sub)...)
+		}
+		return out
+
+	case *ast.SetPattern:
+		return patternBinders(t.Rest)
+
 	case *ast.MapPattern:
 		var out []string
 		for _, e := range t.Entries {
@@ -94,8 +108,8 @@ func patternBinders(p ast.Node) []string {
 	return nil
 }
 
-// appendPatternField adds the name a struct-pattern field binds. `Point{x}` puns
-// (Binding == Name); `Point{x: a}` renames; `Point{x: 1}` matches and binds
+// appendPatternField adds the name a struct-pattern field binds. `#Point{x}` puns
+// (Binding == Name); `#Point{x: a}` renames; `#Point{x: 1}` matches and binds
 // nothing, which is what a non-nil Pattern means.
 func appendPatternField(out []string, f ast.StructPatternField) []string {
 	if f.Pattern != nil {

@@ -148,7 +148,7 @@ pub host fn hover(source: String) -> Result<Hover, String>
 //!             }
 //!
 //!             pub fn make(name: String) -> Widget {
-//!               Widget{name}
+//!               #Widget{name}
 //!             }
 //!             """,
 //!     },

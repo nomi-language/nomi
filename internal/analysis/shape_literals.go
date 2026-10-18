@@ -220,3 +220,148 @@ func (c *checker) checkNamedTuplePattern(n *ast.TuplePattern, expectedTy Type) {
 		c.checkPattern(sub, tt.Elems[i])
 	}
 }
+
+// shapePatternTarget is the type a vector or set pattern takes apart at
+// expectedTy: the vector or set itself, the one a distinct type over it
+// wraps, or a variant's payload when the pattern names the variant. shape
+// is "vector" or "set", sigil its symbol, and fits reports a type of the
+// shape. It is nil after an error is reported.
+func (c *checker) shapePatternTarget(typeName ast.TypeExpr, line, col int, expectedTy Type, shape, sigil string, fits func(Type) bool) Type {
+	if fits(expectedTy) && typeName == nil {
+		return expectedTy
+	}
+	if et, ok := expectedTy.(*EnumType); ok && typeName != nil {
+		pet, payload, vname := c.resolveVariantPrefixOrDot(typeName, et)
+		if pet == nil || vname == "" {
+			c.addError(line, col, fmt.Sprintf(
+				"%s pattern `%s%s[...]` names no variant of %s",
+				shape, sigil, typeName.TypeString(), et.Name))
+			return nil
+		}
+		if st, ok := typeName.(*ast.SimpleType); ok && !c.allowsBareVariantPattern(st.Name, Pos{Line: st.Line, Col: st.Col}) {
+			c.addError(st.Line, st.Col, bareVariantPatternMessage(st.Name, et.Name))
+		}
+		if pet.Name != et.Name {
+			c.addError(line, col, fmt.Sprintf("variant %s belongs to %s, not scrutinee type %s", vname, pet.Name, et.Name))
+		}
+		payload = substituteScrutineeArgs(payload, et)
+		if !fits(payload) {
+			c.addError(line, col, fmt.Sprintf(
+				"variant %s does not take a %s payload; a `%s%s[...]` pattern requires a variant whose payload is one",
+				vname, shape, sigil, typeName.TypeString()))
+			return nil
+		}
+		return payload
+	}
+	if dt, ok := expectedTy.(*DistinctType); ok && !fits(dt) && fits(dt.Inner) {
+		if typeName != nil && !distinctTypeNameMatches(typeName.TypeString(), dt.Name) {
+			c.addError(line, col, fmt.Sprintf(
+				"%s pattern prefix %s does not match scrutinee type %s", shape, typeName.TypeString(), dt.Name))
+		}
+		if dt.Opaque && (c.fa == nil || c.fa.FilePath != dt.OwningSourceFile) {
+			c.addError(line, col, fmt.Sprintf(
+				"cannot destructure opaque type '%s' outside its defining module", dt.Name))
+			return nil
+		}
+		return dt.Inner
+	}
+	if typeName != nil {
+		c.addError(line, col, fmt.Sprintf(
+			"%s pattern `%s%s[...]` requires a type over a %s, got %s",
+			shape, sigil, typeName.TypeString(), shape, expectedTy))
+		return nil
+	}
+	c.addError(line, col, fmt.Sprintf("%s pattern requires a %s, got %s", shape, shape, expectedTy))
+	return nil
+}
+
+// checkVectorPattern checks `#[first, ..rest]`, `#[.., last]` and the rest:
+// each element pattern against the element type, and the rest, a name or
+// `_`, against the vector type, since it binds a vector of the elements in
+// between.
+func (c *checker) checkVectorPattern(n *ast.VectorPattern, expectedTy Type) {
+	check := func(elem, vec Type) {
+		for _, h := range n.Heads {
+			c.checkPattern(h, elem)
+		}
+		if n.Rest != nil {
+			c.checkPattern(n.Rest, vec)
+		}
+		for _, t := range n.Tails {
+			c.checkPattern(t, elem)
+		}
+	}
+	if expectedTy == nil {
+		check(nil, nil)
+		return
+	}
+	vec := c.shapePatternTarget(n.TypeName, n.Line, n.Col, expectedTy, "vector", "#", isVectorType)
+	if vec == nil {
+		check(nil, nil)
+		return
+	}
+	elem, _ := vectorElemType(vec)
+	check(elem, vec)
+}
+
+// setPatternElementMessage is the error for something written in a set
+// pattern's element place that would bind a name: an element is a value the
+// set must contain, looked up as a map pattern's key is.
+const setPatternElementMessage = "an element of a set pattern is a value to look up, not a place to bind: %s"
+
+// checkSetPattern checks `%["admin", ..rest]`: each element is an
+// expression whose value the set must contain, checked against the element
+// type, and the rest, a name or `_`, binds the set of the other elements.
+func (c *checker) checkSetPattern(n *ast.SetPattern, expectedTy Type) {
+	var set, elem Type
+	if expectedTy != nil {
+		set = c.shapePatternTarget(n.TypeName, n.Line, n.Col, expectedTy, "set", "%", isSetType)
+		elem, _ = setElemType(set)
+	}
+	for _, e := range n.Elems {
+		switch v := e.(type) {
+		case *ast.Placeholder:
+			c.addError(v.Line, v.Col, fmt.Sprintf(setPatternElementMessage, "`_` names no value; `..` matches the other elements"))
+			continue
+		case *ast.Ident:
+			if c.fa.References[Pos{Line: v.Line, Col: v.Col}] == nil {
+				c.addError(v.Line, v.Col, fmt.Sprintf(setPatternElementMessage, fmt.Sprintf("`%s` is not in scope, and `..%s` binds the other elements", v.Name, v.Name)))
+				continue
+			}
+		}
+		if elem == nil {
+			c.checkNode(e)
+			continue
+		}
+		ty := c.checkNodeExpecting(e, elem)
+		if ty != nil && !c.litOpenElemFits(elem, ty) {
+			c.report(errAt(e, c.typef("set pattern element type mismatch: expected %s, got %s", elem, ty)).WithHint(mismatchHint(elem, ty)))
+		}
+	}
+	if n.Rest != nil {
+		c.checkPattern(n.Rest, set)
+	}
+}
+
+// LiteralSigil is the symbol a literal headed by the name of t starts with:
+// '#' for a struct, an enum (whose variants a literal names), and a
+// distinct type over a tuple or vector; '%' for a distinct type over a map
+// or set; 0 for a type whose name heads no shape literal.
+func LiteralSigil(t Type) byte {
+	switch t := resolveTypeVar(t).(type) {
+	case *StructType, *EnumType:
+		return '#'
+	case *DistinctType:
+		inner := resolveTypeVar(t.Inner)
+		switch {
+		case isTupleType(inner), isVectorType(inner):
+			return '#'
+		case isSetType(inner):
+			return '%'
+		}
+		if _, ok := inner.(*MapType); ok {
+			return '%'
+		}
+	}
+	return 0
+}

@@ -399,7 +399,7 @@ func RecordOperand(trace *[]AssertionValueContext, expr, value string, suppressR
 // The two are different renderings of the same value. A `values:` row is
 // RowText, a purely structural rendering with no Nomi dispatch in it at all. A
 // user's `impl Display for Point` changes `${p}` and does not change the row,
-// which stays `Point{x: 1, y: 2}`; a user's `impl Debug for Point` does not
+// which stays `#Point{x: 1, y: 2}`; a user's `impl Debug for Point` does not
 // change it either.
 //
 // The consequence for a composite is that the structure is shared with Format*
@@ -423,10 +423,10 @@ func InspectUnit(Unit) string { return "Unit" }
 // A constant, not derived from the type's name. The failing assertion
 //
 //	ch = Channel.buffered<Int>(1)
-//	h = Holder{s: ch.sender}
+//	h = #Holder{s: ch.sender}
 //	assert tag(h) == 2
 //
-// reports `h = Holder{s: <channel>}`. It is not the host-type bare name: `Sender` and
+// reports `h = #Holder{s: <channel>}`. It is not the host-type bare name: `Sender` and
 // `Receiver` are `pub host type` declarations and the auto-Debug for those is
 // a bare name, which would give `Sender`. And it does not
 // distinguish the two halves — a `Receiver<T>` reads `<channel>` as well —

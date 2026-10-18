@@ -46,8 +46,8 @@ func (g *gen) retainedEnumPattern(pattern ast.Node, k kind) (*ast.EnumPattern, *
 		return nil, nil, false
 	}
 	if attached := irAttachedVariantPattern(pat.Payload); attached != pat.Payload {
-		// `Some(.Obj{"k" => v})`: the payload is a literal-attach pattern,
-		// which is the nested variant pattern `.Obj(Map{"k" => v})`.
+		// `Some(%.Obj{"k" => v})`: the payload is a literal-attach pattern,
+		// which is the nested variant pattern `.Obj(%{"k" => v})`.
 		copied := *pat
 		copied.Payload = attached
 		pat = &copied
@@ -87,7 +87,7 @@ func (g *gen) retainedEnumPattern(pattern ast.Node, k kind) (*ast.EnumPattern, *
 			return nil, nil, false
 		}
 	case *ast.MapPattern:
-		// A map pattern over a map payload (`Some(Map{"k" => v})`), tested
+		// A map pattern over a map payload (`Some(%{"k" => v})`), tested
 		// against the projected payload as a map case arm is.
 		if pat.Binding != "" || pk.tag != tagMap || !irRetainedMapKind(pk) {
 			return nil, nil, false
@@ -104,7 +104,7 @@ func (g *gen) retainedEnumPattern(pattern ast.Node, k kind) (*ast.EnumPattern, *
 		if _, ok := tupleCaseComponents(pat.Payload, pk); pat.Binding != "" || !ok {
 			return nil, nil, false
 		}
-	case *ast.AsPattern, *ast.Binary, *ast.OrPattern:
+	case *ast.AsPattern, *ast.Binary, *ast.OrPattern, *ast.VectorPattern, *ast.SetPattern:
 		// `Some(P as name)`: P tested against the projected payload as a
 		// field's sub-pattern is, and name bound to the payload.
 		// `Some("/users/" + id)` is a string prefix test of the payload.
@@ -195,7 +195,7 @@ func irPattern(pattern ast.Node) ast.Node {
 }
 
 // irAttachedVariantPattern reads a literal-attach pattern over an enum
-// (`.Obj{"k" => v}`, `.Arr[a, b]`) as the variant pattern it means,
+// (`%.Obj{"k" => v}`, `.Arr[a, b]`) as the variant pattern it means,
 // `.Obj(%{"k" => v})`: a typed map or list pattern's prefix is the variant's
 // name, and the payload is matched against the anonymous pattern. A tuple
 // pattern that names a distinct type is irPattern's distinct pattern. Any
@@ -204,6 +204,20 @@ func irAttachedVariantPattern(pattern ast.Node) ast.Node {
 	switch p := pattern.(type) {
 	case *ast.TuplePattern:
 		return irPattern(p)
+	case *ast.VectorPattern:
+		if p.TypeName == nil {
+			return pattern
+		}
+		inner := *p
+		inner.TypeName = nil
+		return &ast.EnumPattern{Variant: p.TypeName, Payload: &inner, Line: p.Line, Col: p.Col}
+	case *ast.SetPattern:
+		if p.TypeName == nil {
+			return pattern
+		}
+		inner := *p
+		inner.TypeName = nil
+		return &ast.EnumPattern{Variant: p.TypeName, Payload: &inner, Line: p.Line, Col: p.Col}
 	case *ast.MapPattern:
 		if p.TypeName == nil {
 			return pattern
@@ -324,6 +338,11 @@ func (bl *irScalarBuilder) enumCaseTest(pattern ast.Node, subj ir.Temp, k kind, 
 	if _, nestedOr := pat.Payload.(*ast.OrPattern); nestedOr {
 		// `Some(.A or .B)` tests the projected payload as an `as` payload
 		// does.
+		nestedAs = true
+	}
+	switch pat.Payload.(type) {
+	case *ast.VectorPattern, *ast.SetPattern:
+		// `Some(#[x, ..])`, `.Tags(%["a", ..])`: tested as a nested pattern.
 		nestedAs = true
 	}
 	if _, _, prefix := strPrefixPattern(pat.Payload); prefix {
@@ -574,7 +593,7 @@ func irFieldSubPattern(p ast.Node, k kind) bool {
 		return k == codepointKind()
 	case *ast.EnumPattern:
 		// `retryable: True`, `kind: .Some(n)`: a variant test on the field,
-		// which patternValueTest builds; `Id(n)` or `Pair(a, _)` over a
+		// which patternValueTest builds; `Id(n)` or `#Pair(a, _)` over a
 		// distinct unwraps it.
 		return k == kindBool || (k.tag == tagNamed && (irRetainedEnumKind(k.def) || irDistinctOverValue(k.def)))
 	case *ast.StructPattern:
@@ -585,6 +604,10 @@ func irFieldSubPattern(p ast.Node, k kind) bool {
 		return (k.tag == tagMap && irRetainedMapKind(k)) || irDistinctOverKind(k, tagMap)
 	case *ast.ListPattern:
 		return irCaseListKind(k) || irDistinctOverKind(k, tagList)
+	case *ast.VectorPattern:
+		return irVectorCaseKind(k) || irDistinctOverVector(k)
+	case *ast.SetPattern:
+		return irSetCaseKind(k) || irDistinctOverSet(k)
 	case *ast.AsPattern:
 		// The name binds the field; its pattern decides the test.
 		return irFieldSubPattern(ast.WithoutAs(p), k)

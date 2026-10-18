@@ -3435,6 +3435,10 @@ func emitPatternNode(n ast.Node) Doc {
 			return emitCommentedList(open, "]", elems, cs, v.EndTrivia)
 		}
 		return emitBracedList(open, "]", elems)
+	case *ast.VectorPattern:
+		return emitVectorPattern(v)
+	case *ast.SetPattern:
+		return emitSetPattern(v)
 	case *ast.MapPattern:
 		open := shapeOpen("%", v.TypeName, "{")
 		hasEndTrivia := trailingHasComment(v.EndTrivia)
@@ -5815,4 +5819,93 @@ func shapeOpen(sigil string, name ast.TypeExpr, bracket string) string {
 		return sigil + bracket
 	}
 	return sigil + name.TypeString() + bracket
+}
+
+// spreadRestDoc is a vector or set pattern's `..` with what follows it: a
+// name, `_`, or nothing.
+func spreadRestDoc(rest ast.Node) Doc {
+	if rest == nil {
+		return Text("..")
+	}
+	return Concat(Text(".."), emitPattern(rest))
+}
+
+// emitVectorPattern writes `#[heads, ..rest, tails]`. As a list pattern with
+// a spread, one with a `..` stays on one line unless a comment breaks it.
+func emitVectorPattern(v *ast.VectorPattern) Doc {
+	open := shapeOpen("#", v.TypeName, "[")
+	items := append([]ast.Node{}, v.Heads...)
+	if v.Spread && v.Rest != nil {
+		items = append(items, v.Rest)
+	}
+	items = append(items, v.Tails...)
+	elems, cs, commented := patternItems(items)
+	if v.Spread {
+		// The `..` stands between the heads and the tails, with its rest
+		// pattern's Doc when there is one.
+		at := len(v.Heads)
+		spread := Text("..")
+		if v.Rest != nil {
+			spread = Concat(Text(".."), elems[at])
+			elems = append(elems[:at:at], append([]Doc{spread}, elems[at+1:]...)...)
+		} else {
+			elems = append(elems[:at:at], append([]Doc{spread}, elems[at:]...)...)
+			if cs != nil {
+				cs = append(cs[:at:at], append([]*ast.ItemComments{nil}, cs[at:]...)...)
+			}
+		}
+		if commented || trailingHasComment(v.EndTrivia) {
+			return emitCommentedList(open, "]", elems, cs, v.EndTrivia)
+		}
+		parts := make([]Doc, 0, len(elems)*2+2)
+		parts = append(parts, Text(open))
+		for i, e := range elems {
+			if i > 0 {
+				parts = append(parts, Text(", "))
+			}
+			parts = append(parts, e)
+		}
+		parts = append(parts, Text("]"))
+		return Concat(parts...)
+	}
+	if trailingHasComment(v.EndTrivia) || commented || tooDeep(v, len(v.Heads)) || itemsBrokenAfterOpen(v.Line, v.Heads) {
+		return emitCommentedList(open, "]", elems, cs, v.EndTrivia)
+	}
+	return emitBracedList(open, "]", elems)
+}
+
+// emitSetPattern writes `%[elems, ..rest]`. Its elements are expressions.
+func emitSetPattern(v *ast.SetPattern) Doc {
+	open := shapeOpen("%", v.TypeName, "[")
+	elems := make([]Doc, 0, len(v.Elems)+1)
+	for _, e := range v.Elems {
+		elems = append(elems, emit(e))
+	}
+	items := append([]ast.Node{}, v.Elems...)
+	if v.Spread {
+		elems = append(elems, spreadRestDoc(v.Rest))
+		if v.Rest != nil {
+			items = append(items, v.Rest)
+		}
+	}
+	if trailingHasComment(v.EndTrivia) || nodesHaveComments(items) || itemsBrokenAfterOpen(v.Line, v.Elems) {
+		cs, _ := nodesComments(items)
+		if v.Spread && v.Rest == nil && cs != nil {
+			cs = append(cs, nil)
+		}
+		return emitCommentedList(open, "]", elems, cs, v.EndTrivia)
+	}
+	if v.Spread {
+		parts := make([]Doc, 0, len(elems)*2+2)
+		parts = append(parts, Text(open))
+		for i, e := range elems {
+			if i > 0 {
+				parts = append(parts, Text(", "))
+			}
+			parts = append(parts, e)
+		}
+		parts = append(parts, Text("]"))
+		return Concat(parts...)
+	}
+	return emitBracedList(open, "]", elems)
 }

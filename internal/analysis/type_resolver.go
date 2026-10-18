@@ -71,7 +71,7 @@ func ResolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 //     the block's own (type_builder.go). Supplying them explicitly is allowed and
 //     already arity-checked there. Sites across std/, tests/ and the tour
 //     are this shape.
-//   - A struct LITERAL's type name and a pattern's head. `Box{inner: 1}` takes
+//   - A struct LITERAL's type name and a pattern's head. `#Box{inner: 1}` takes
 //     its argument from the field values, and there is no turbofish on a struct
 //     literal — `Box<Int>{…}` parses as a comparison — so there is no spelling
 //     that would satisfy a rule here. Many sites in the same trees are this shape.

@@ -58,7 +58,7 @@ pub enum Backoff {
     ///
     /// Both bounds have defaults, so `#.Exponential{}` is the built-in
     /// schedule and what you get by choosing a disposition and nothing
-    /// else. Naming one field keeps the other — `.Exponential{max_restarts:
+    /// else. Naming one field keeps the other — `#.Exponential{max_restarts:
     /// 3}` still gives up after fifteen minutes.
     ///
     /// Those are the two questions worth answering — how many times, and
@@ -181,7 +181,7 @@ pub enum FlushOutcome {
 /// }
 ///
 /// fn boot() -> Config {
-///     Config{context: Context.root(),
+///     #Config{context: Context.root(),
 ///         audit: Supervisor.new(shutdown_timeout: Duration.seconds(30), max_running: 4),
 ///         notify: Supervisor.new(shutdown_timeout: Duration.milliseconds(200), max_running: 50),
 ///     }

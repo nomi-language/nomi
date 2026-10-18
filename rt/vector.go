@@ -26,7 +26,7 @@ type Vector[T any] struct {
 
 // --- construction -----------------------------------------------------------
 
-// VectorOf builds `Vector[a, b, c]`, copying the elements so the literal's slice
+// VectorOf builds `#[a, b, c]`, copying the elements so the literal's slice
 // cannot be aliased by a later push into the same backing array.
 func VectorOf[T any](elems []T) Vector[T] {
 	if len(elems) == 0 {
@@ -154,6 +154,20 @@ func VectorTail[T any](v Vector[T]) Vector[T] {
 	return Vector[T]{Items: v.Items, Start: v.Start + 1, Len: v.Len - 1}
 }
 
+// VectorSlice is the window of v from position from up to drop elements
+// before its end, in O(1): the `..rest` of a vector pattern
+// `#[a, ..rest, z]`, with from the heads and drop the tails. Like
+// VectorTail it shares v's storage, so a recursive `#[x, ..rest]` walk
+// reads each element once instead of copying the rest at every step. A
+// window that would be empty or negative is the empty vector.
+func VectorSlice[T any](v Vector[T], from, drop int) Vector[T] {
+	n := v.Len - from - drop
+	if from < 0 || drop < 0 || n <= 0 {
+		return Vector[T]{}
+	}
+	return Vector[T]{Items: v.Items, Start: v.Start + from, Len: n}
+}
+
 // --- iteration --------------------------------------------------------------
 
 // VectorEachWhile is `impl Iter for Vector<T>`'s `each_while`.
@@ -211,7 +225,7 @@ func VectorEqual[T any](a, b Vector[T], eq func(T, T) bool) bool {
 
 // --- rendering --------------------------------------------------------------
 
-// FormatVector renders a Vector as `Vector[a, b]`, and `Vector[]` when empty.
+// FormatVector renders a Vector as `#[a, b]`, and `#[]` when empty.
 //
 // The brackets and the separator are all it decides; which of Nomi's renderings
 // you get is decided by `render`, exactly as in FormatListCells, FormatMap and

@@ -265,7 +265,7 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 		} else if rk.tag == tagList && lk.tag == tagEmptyList {
 			lhs, lk, ok = bl.coerceEmpty(t.Left, lhs, lk, rk)
 		} else if irEmptyCollectionKind(rk) && !irEmptyCollectionKind(lk) {
-			// `v == Vector[]`: the empty Vector, Set or Map takes the other
+			// `v == #[]`: the empty Vector, Set or Map takes the other
 			// operand's element types.
 			rhs, rk, ok = bl.coerceEmpty(t.Right, rhs, rk, lk)
 		} else if irEmptyCollectionKind(lk) && !irEmptyCollectionKind(rk) {

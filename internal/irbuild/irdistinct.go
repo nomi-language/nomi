@@ -149,7 +149,7 @@ func irDistinctOverValue(d *typeDef) bool {
 
 // irDistinctOverKind reports whether k is a composite distinct whose inner
 // is a map or a list (inner), which a map or list pattern matches through the
-// distinct (`Kvs{"a" => v}`, `Stack[a, .._]`, or the bare `[a, .._]`).
+// distinct (`%Kvs{"a" => v}`, `Stack[a, .._]`, or the bare `[a, .._]`).
 func irDistinctOverKind(k kind, inner tag) bool {
 	return k.tag == tagNamed && irCompositeDistinct(k.def) && k.def.inner.tag == inner
 }
@@ -181,7 +181,7 @@ func irRetainedLeafKind(k kind) bool {
 // the caller falls back to `blockInto`, and `gen.call` reaches the same owner
 // and reports there. So every check here is a decline and none is a reject.
 //
-// THE TUPLE-FLAT ARM IS NOT REPRODUCED. `Coord(3, 4)` writes a tuple inner
+// THE TUPLE-FLAT ARM IS NOT REPRODUCED. `#Coord(3, 4)` writes a tuple inner
 // flat, which is the other legal arity; a tuple inner is not a scalar so
 // `irWrappingDistinct` has already declined the declaration.
 func (bl *irScalarBuilder) distinctMake(t *ast.Call, ti *ast.TypeIdent) (ir.Temp, kind, bool, bool) {
@@ -331,7 +331,7 @@ func (g *gen) irTypeSymName(d *typeDef) string {
 	}
 	if spec := d.genStructOf; spec != nil {
 		// A std generic struct instance (`Generator<Int>`) is its
-		// declaration: it renders as `Generator{...}`, and d.nomi
+		// declaration: it renders as `#Generator{...}`, and d.nomi
 		// spells the arguments only to key the instance.
 		return irModuleQualifier(spec.origin) + "." + spec.nomi
 	}

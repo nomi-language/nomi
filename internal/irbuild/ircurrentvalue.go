@@ -4,7 +4,7 @@ package irbuild
 // the field or key the literal is written at.
 //
 //	#{..user, address: #{.., city: "NYC"}}
-//	Map{..team, "address" => Map{.., "city" => "Atlanta"}}
+//	%{..team, "address" => %{.., "city" => "Atlanta"}}
 //	#{..account, transactions: [t, ..]}
 //
 // The update that owns the position reads the old value there and records it
@@ -221,7 +221,7 @@ func patchHasHole(lit *ast.StructLit) bool {
 	return false
 }
 
-// setUpdate builds `Set[..base, x]`: the base, then the elements as a set
+// setUpdate builds `%[..base, x]`: the base, then the elements as a set
 // literal, then `Set.union(base, literal)`, so the base's elements keep their
 // places and new ones follow, as Map.merge orders a map's keys.
 func (bl *irScalarBuilder) setUpdate(t *ast.SetLit) (ir.Temp, kind, bool, bool) {
@@ -322,10 +322,10 @@ func (bl *irScalarBuilder) structUpdateHoles(t *ast.Call, ops structUpdateArgs, 
 	return n.Dst(), k, false, true
 }
 
-// vectorUpdate builds `Vector[..v, x]` as `Vector.concat(v, Vector[x])` and
-// `Vector[x, ..v]` as `Vector.concat(Vector[x], v)`, where v is the spread, or the
+// vectorUpdate builds `#[..v, x]` as `Vector.concat(v, #[x])` and
+// `#[x, ..v]` as `Vector.concat(#[x], v)`, where v is the spread, or the
 // vector a bare `..` stands for. The spread is lowered before the elements,
-// as a list spread's tail is. An empty spread (`Vector[..Vector[], x]`) takes the
+// as a list spread's tail is. An empty spread (`#[..#[], x]`) takes the
 // elements' kind.
 func (bl *irScalarBuilder) vectorUpdate(t *ast.VectorLit) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }

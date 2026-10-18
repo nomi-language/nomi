@@ -18,7 +18,7 @@ func irRetainedRecordKind(k kind) bool {
 }
 
 func (bl *irScalarBuilder) recordMake(t *ast.StructLit) (ir.Temp, kind, bool, bool) {
-	// `#{f: Set[], g: 0}` whose set a later use fixes (`r.f` stored in a
+	// `#{f: %[], g: 0}` whose set a later use fixes (`r.f` stored in a
 	// `Set<Int>` field): the checker's type of the record types each
 	// field, as a tuple's does (tupleMake).
 	if k := bl.g.project(bl.g.checkedExprType(t)); t.Spread == nil && len(t.Fields) != 0 && k.tag == tagAnonStruct && irNestedCollection(k) && irFullyTyped(k) {

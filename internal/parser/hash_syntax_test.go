@@ -140,6 +140,7 @@ func TestLambdaPositions(t *testing.T) {
 		"f = fn #(a, b) -> a + b",
 		"f = fn Duration(ns) -> ns",
 		"f = fn #{x, y} -> x + y",
+		"f = fn #[x, ..] -> x",
 		"f = fn %{\"k\" => v} -> v",
 		"f = fn x -> {\n    x + 1\n}",
 		"_ = g(fn x -> x)",
@@ -281,6 +282,10 @@ func literalKinds(t *testing.T, src string) string {
 				out = append(out, named("tuple", n.TypeName))
 			case *ast.MapPattern:
 				out = append(out, named("map-pattern", n.TypeName))
+			case *ast.VectorPattern:
+				out = append(out, named("vector-pattern", n.TypeName))
+			case *ast.SetPattern:
+				out = append(out, named("set-pattern", n.TypeName))
 			case *ast.TuplePattern:
 				out = append(out, named("tuple-pattern", n.TypeName))
 			case *ast.StructLit:
@@ -403,6 +408,113 @@ func TestShapeSymbolPatternsAndTypes(t *testing.T) {
 	wantKinds(t, "x = case p {\n    #Pair(a, b) -> a\n}", "tuple-pattern Pair")
 	wantKinds(t, "#Pair(a, b) = p", "tuple-pattern Pair")
 	wantKinds(t, "x = case p {\n    Pair(#(a, b)) -> a\n}", "variant-pattern Pair tuple-pattern")
+}
+
+func TestVectorPatterns(t *testing.T) {
+	vec := func(src string) *ast.VectorPattern {
+		t.Helper()
+		var found *ast.VectorPattern
+		nodes := parse(t, src)
+		for _, n := range nodes {
+			ast.Inspect(n, func(n ast.Node) bool {
+				if v, ok := n.(*ast.VectorPattern); ok && found == nil {
+					found = v
+				}
+				return true
+			})
+		}
+		if found == nil {
+			t.Fatalf("Parse(%q): no vector pattern", src)
+		}
+		return found
+	}
+	arms := func(pat string) string { return "x = case v {\n    " + pat + " -> 0\n    _ -> 1\n}" }
+	for _, c := range []struct {
+		pat          string
+		heads, tails int
+		spread       bool
+		rest         string
+	}{
+		{"#[]", 0, 0, false, ""},
+		{"#[a, b]", 2, 0, false, ""},
+		{"#[first, ..rest]", 1, 0, true, "rest"},
+		{"#[.., last]", 0, 1, true, ""},
+		{"#[a, b, ..]", 2, 0, true, ""},
+		{"#[a, ..mid, z]", 1, 1, true, "mid"},
+		{"#[.._]", 0, 0, true, "_"},
+		{"#[..all]", 0, 0, true, "all"},
+	} {
+		v := vec(arms(c.pat))
+		rest := ""
+		switch r := v.Rest.(type) {
+		case *ast.IdentPattern:
+			rest = r.Name
+		case *ast.WildcardPattern:
+			rest = "_"
+		}
+		if len(v.Heads) != c.heads || len(v.Tails) != c.tails || v.Spread != c.spread || rest != c.rest {
+			t.Errorf("%s: heads %d tails %d spread %v rest %q", c.pat, len(v.Heads), len(v.Tails), v.Spread, rest)
+		}
+	}
+	wantKinds(t, arms("#[#(a, b), ..rest]"), "vector-pattern tuple-pattern")
+	wantKinds(t, arms("#[Some(x), ..]"), "vector-pattern variant-pattern Some")
+	wantKinds(t, arms("#[a] or #[a, _]"), "vector-pattern vector-pattern")
+	wantKinds(t, arms("#[a, ..] as whole"), "vector-pattern")
+	wantKinds(t, arms("#Path[a, ..]"), "vector-pattern Path")
+	wantKinds(t, "#[first, ..rest] = v else { return 0 }", "vector-pattern block")
+	wantKinds(t, "x = if #[a, ..] = v { a } else { 0 }", "vector-pattern block block")
+	wantKinds(t, "f = fn #[a, ..] -> a", "vector-pattern block")
+	wantParseError(t, arms("#[a, .., b, ..]"), "a vector pattern takes one `..`")
+	wantParseError(t, arms("#[..Some(x)]"), "the rest of a vector pattern is a name, `_` or nothing")
+}
+
+func TestSetPatterns(t *testing.T) {
+	set := func(src string) *ast.SetPattern {
+		t.Helper()
+		var found *ast.SetPattern
+		for _, n := range parse(t, src) {
+			ast.Inspect(n, func(n ast.Node) bool {
+				if v, ok := n.(*ast.SetPattern); ok && found == nil {
+					found = v
+				}
+				return true
+			})
+		}
+		if found == nil {
+			t.Fatalf("Parse(%q): no set pattern", src)
+		}
+		return found
+	}
+	arms := func(pat string) string { return "x = case s {\n    " + pat + " -> 0\n    _ -> 1\n}" }
+	for _, c := range []struct {
+		pat    string
+		elems  int
+		spread bool
+		rest   string
+	}{
+		{"%[]", 0, false, ""},
+		{"%[1, 2]", 2, false, ""},
+		{"%[\"admin\", ..rest]", 1, true, "rest"},
+		{"%[\"admin\", ..]", 1, true, ""},
+		{"%[role, ..]", 1, true, ""},
+		{"%[..all]", 0, true, "all"},
+	} {
+		v := set(arms(c.pat))
+		rest := ""
+		if r, ok := v.Rest.(*ast.IdentPattern); ok {
+			rest = r.Name
+		}
+		if len(v.Elems) != c.elems || v.Spread != c.spread || rest != c.rest {
+			t.Errorf("%s: elems %d spread %v rest %q", c.pat, len(v.Elems), v.Spread, rest)
+		}
+	}
+	// An element is an expression, the value the set must hold.
+	if _, ok := set(arms("%[role, ..]")).Elems[0].(*ast.Ident); !ok {
+		t.Errorf("a set pattern element is not parsed as an expression")
+	}
+	wantKinds(t, arms("%Tags[\"a\", ..]"), "set-pattern Tags")
+	wantKinds(t, "%[\"a\", ..rest] = s else { return 0 }", "set-pattern block")
+	wantParseError(t, arms("%[..rest, 1]"), "set pattern `..` must be the last element")
 }
 
 // A name followed by `{` never starts a literal or a pattern, and the

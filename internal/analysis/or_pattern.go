@@ -207,6 +207,9 @@ func patternText(n ast.Node) string {
 		s := p.Variant.TypeString()
 		switch {
 		case p.Payload != nil:
+			if tp, ok := p.Payload.(*ast.TuplePattern); ok && tp.Flat {
+				return s + "(" + patternListText(tp.Patterns) + ")"
+			}
 			return s + "(" + patternText(p.Payload) + ")"
 		case p.Binding != "":
 			return s + "(" + p.Binding + ")"
@@ -233,6 +236,24 @@ func patternText(n ast.Node) string {
 		return b.String()
 	case *ast.TuplePattern:
 		return shapeHeadText("#", p.TypeName) + "(" + patternListText(p.Patterns) + ")"
+	case *ast.VectorPattern:
+		parts := make([]string, 0, len(p.Heads)+len(p.Tails)+1)
+		for _, h := range p.Heads {
+			parts = append(parts, patternText(h))
+		}
+		if p.Spread {
+			rest := ".."
+			if p.Rest != nil {
+				rest += patternText(p.Rest)
+			}
+			parts = append(parts, rest)
+		}
+		for _, t := range p.Tails {
+			parts = append(parts, patternText(t))
+		}
+		return shapeHeadText("#", p.TypeName) + "[" + strings.Join(parts, ", ") + "]"
+	case *ast.SetPattern:
+		return shapeHeadText("%", p.TypeName) + "[..]"
 	case *ast.ListPattern:
 		parts := make([]string, 0, len(p.Heads)+1)
 		for _, h := range p.Heads {

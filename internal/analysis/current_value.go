@@ -9,7 +9,7 @@ import (
 )
 
 // A bare `..` (*ast.CurrentValue) is the spread of an update literal with no
-// head: `#{.., city: "NYC"}`, `Map{.., "k" => v}`, `Set[.., x]`, `[t, ..]`. It
+// head: `#{.., city: "NYC"}`, `%{.., "k" => v}`, `%[.., x]`, `[t, ..]`. It
 // stands for the value already at the field or key the literal is written
 // at, so
 //
@@ -210,8 +210,8 @@ func (c *checker) checkPatchLit(lit *ast.StructLit, target Type) (Type, bool) {
 	return &AnonStructType{Fields: fields}, true
 }
 
-// checkSetUpdateLit checks a set update, `Set[..base, x]`, which means
-// `Set.union(base, Set[x])`. The base must be a `Set<T>` and each element a T;
+// checkSetUpdateLit checks a set update, `%[..base, x]`, which means
+// `Set.union(base, %[x])`. The base must be a `Set<T>` and each element a T;
 // the result has the base's type.
 func (c *checker) checkSetUpdateLit(n *ast.SetLit, expected Type) Type {
 	var head Type
@@ -257,12 +257,12 @@ func (c *checker) checkSetUpdateLit(n *ast.SetLit, expected Type) Type {
 }
 
 // checkVectorUpdateLit checks a vector with a spread at either end:
-// `Vector[..v, x]` is `Vector.concat(v, Vector[x])` and `Vector[x, ..v]` is
-// `Vector.concat(Vector[x], v)`; a bare `..` (`Vector[.., x]`, `Vector[x, ..]`) stands for
+// `#[..v, x]` is `Vector.concat(v, #[x])` and `#[x, ..v]` is
+// `Vector.concat(#[x], v)`; a bare `..` (`#[.., x]`, `#[x, ..]`) stands for
 // the vector at a field or key of an update. The spread must be a
 // `Vector<T>` and each element a T; the result has the spread's type. elemTy,
 // when not nil, is the element type the context expects, which an open
-// spread (`Vector[..Vector[], x]`) takes.
+// spread (`#[..#[], x]`) takes.
 func (c *checker) checkVectorUpdateLit(n *ast.VectorLit, elemTy Type) Type {
 	_, bare := n.Spread.(*ast.CurrentValue)
 	var head Type

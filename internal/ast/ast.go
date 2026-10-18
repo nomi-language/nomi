@@ -327,10 +327,10 @@ func (n *AnonStructType) TypeString() string {
 // DotVariantType is the TypeExpr produced by the leading-dot variant shorthand
 // in TypeName positions of literal-attach forms and patterns. Examples:
 //
-//	StructLit{TypeName: &DotVariantType{Name: "Rect"}}  // .Rect{w: 4.0}
-//	MapLit{TypeName: &DotVariantType{Name: "Obj"}}      // .Obj{"k" => v}
+//	StructLit{TypeName: &DotVariantType{Name: "Rect"}}  // #.Rect{w: 4.0}
+//	MapLit{TypeName: &DotVariantType{Name: "Obj"}}      // %.Obj{"k" => v}
 //	ListLit{TypeName: &DotVariantType{Name: "Arr"}}     // .Arr[1, 2, 3]
-//	StructPattern{TypeName: &DotVariantType{Name: ...}} // case x { .Rect{...} -> ... }
+//	StructPattern{TypeName: &DotVariantType{Name: ...}} // case x { #.Rect{...} -> ... }
 //
 // The analyzer treats this TypeExpr as "resolve via expected type at this
 // position": at any expression / pattern position whose expected type is
@@ -1024,7 +1024,7 @@ func (n *Call) LineNum() int   { return n.Line }
 // the no-payload (`.Red`) and call-form (`.Circle(1.0)`) cases.
 //
 // Bare `.X` is a *DotVariant directly; `.X(args)` is a Call whose Func is a
-// *DotVariant. The literal-attach forms (`.X{...}`, `.X[...]`, `.X{"k" => v}`)
+// *DotVariant. The literal-attach forms (`#.X{...}`, `.X[...]`, `%.X{"k" => v}`)
 // produce StructLit / ListLit / MapLit with `TypeName: &DotVariantType{...}`
 // rather than wrapping them in a DotVariant — those literal nodes already
 // carry the payload directly, and they own their own TypeName slot.
@@ -1149,7 +1149,7 @@ type StructDef struct {
 	// Opaque is set when the parser saw `opaque` before `struct`. It marks
 	// the type as opaque per spec §15 *Opaque distinct types*: outside the owning module the
 	// type name is usable (signatures, generic args) but the field set is
-	// hidden — no `Name{...}` construction, no destructuring, no field
+	// hidden — no `#Name{...}` construction, no destructuring, no field
 	// access. The flag flows through to the symbol and StructType during
 	// analysis so the opacity boundary is enforced at use sites.
 	Opaque     bool
@@ -1199,7 +1199,7 @@ type StructLit struct {
 	// Spread holds the head expression of a struct-update literal,
 	// `#{..base, field: value}` — the `base`. Nil for every other struct
 	// literal. It is only ever set on the anonymous form (TypeName == nil):
-	// the head carries the result type, so `Cfg{..base}` has no meaning and
+	// the head carries the result type, so `#Cfg{..base}` has no meaning and
 	// the parser does not produce it. Fields then hold only the overrides,
 	// and "missing field" stops being an error because the spread supplies
 	// every field (analysis/checker.go's checkStructLitAgainstStruct).
@@ -1210,7 +1210,7 @@ type StructLit struct {
 	SpreadCol  int
 	// EndTrivia holds trailing comments / blank lines between the last
 	// field and the closing `}`. Covers both nominal struct literals
-	// (`Foo{a: 1, // comment\n}`) and the anonymous literal form
+	// (`#Foo{a: 1, // comment\n}`) and the anonymous literal form
 	// (`#{a: 1, // comment\n}`) since they share this AST node.
 	EndTrivia []Trivia
 	Line      int
@@ -1742,7 +1742,7 @@ func (n *ImplBlock) LineNum() int   { return n.Line }
 // exactly one interface. Receiver is the type being derived for. Derive
 // requests the structurally-synthesized impl and has no method body. Options is
 // the optional compile-time codegen configuration expression in
-// `derive Iface for Type with Options{...}`.
+// `derive Iface for Type with #Options{...}`.
 type ImplConformance struct {
 	TriviaCarrier
 	SpanCarrier
@@ -2306,7 +2306,7 @@ func (*Tap) NodeType() string { return "Tap" }
 func (n *Tap) LineNum() int   { return n.Line }
 
 // CurrentValue is a bare `..` written as the spread of an update literal:
-// `#{.., city: "NYC"}`, `Map{.., "k" => v}`, `Set[.., x]` or `[t, ..]`. It stands
+// `#{.., city: "NYC"}`, `%{.., "k" => v}`, `%[.., x]` or `[t, ..]`. It stands
 // for the value already at the field or key the literal is written at, so
 // `#{..user, address: #{.., city: "NYC"}}` changes only `address.city`. It is
 // only ever the Spread of a StructLit, MapLit or SetLit or the TailSpread of a
@@ -2436,7 +2436,7 @@ func (*IdentPattern) NodeType() string { return "IdentPattern" }
 func (n *IdentPattern) LineNum() int   { return n.Line }
 
 // AsPattern matches Pattern and also binds the whole matched value to Name:
-// `Ok(t) as r`, `Ok(Tx{kind: .Deposit} as t)`. `as` binds looser than any
+// `Ok(t) as r`, `Ok(#Tx{kind: .Deposit} as t)`. `as` binds looser than any
 // other pattern construct, so the name always covers everything to its left
 // within the enclosing pattern position. Line/Col are the inner pattern's
 // start; NameLine/NameCol are the name's.
@@ -2455,7 +2455,7 @@ func (*AsPattern) NodeType() string { return "AsPattern" }
 func (n *AsPattern) LineNum() int   { return n.Line }
 
 // OrPattern matches when any of its alternatives matches:
-// `.Circle{r} or .Square{r}`. Every alternative binds the same names at the
+// `#.Circle{r} or #.Square{r}`. Every alternative binds the same names at the
 // same types, and the names bind from whichever alternative matched. `or`
 // binds looser than every pattern construct but `as`, so `A or B as x` names
 // the whole value; parentheses group (`(A as a) or (B as a)`). The parser
@@ -2533,11 +2533,18 @@ func (n *StructPattern) LineNum() int   { return n.Line }
 //
 // TypeName is non-nil for a tuple pattern that names a distinct type over a
 // tuple, `#Pair(a, b)`, which takes the distinct apart and its tuple with it.
+//
+// Flat is true when the parser read the comma list of a variant's payload
+// written without the tuple's own `#(...)`: `.Pos(a, b)` takes apart a
+// variant whose payload is a tuple, as `.Pos(1, 2)` builds one. The
+// patterns sit directly inside the variant's parentheses. A distinct type
+// over a tuple is not taken apart flat; its pattern is `#Pair(a, b)`.
 type TuplePattern struct {
 	TriviaCarrier
 	SpanCarrier
 	TypeName TypeExpr // nil for `#(...)`
 	Patterns []Node   // each can be a literal, IdentPattern, WildcardPattern
+	Flat     bool
 	Line     int
 	Col      int
 }
@@ -2565,6 +2572,68 @@ type ListPattern struct {
 
 func (*ListPattern) NodeType() string { return "ListPattern" }
 func (n *ListPattern) LineNum() int   { return n.Line }
+
+// VectorPattern matches a vector: `#[]`, `#[a, b]` (exactly two elements),
+// `#[first, ..rest]`, `#[.., last]`, `#[a, ..rest, z]`, `#[a, b, ..]`.
+//
+// Heads are the element patterns before the `..`, Tails those after it.
+// Spread is set when a `..` is written; Rest is the name or `_` after it, or
+// nil for a bare `..`. Without a spread the vector has exactly len(Heads)
+// elements; with one, at least len(Heads)+len(Tails), and Rest binds the
+// elements between them.
+//
+// TypeName is non-nil for a vector pattern that names a type built on a
+// vector: a distinct type over one, `#Path[a, ..]`, or a vector-payload
+// variant, `#.Items[x]`.
+type VectorPattern struct {
+	TriviaCarrier
+	SpanCarrier
+	TypeName TypeExpr // nil for `#[...]`
+	Heads    []Node
+	Spread   bool
+	Rest     Node // *IdentPattern or *WildcardPattern after `..`; nil for a bare `..`
+	Tails    []Node
+	// SpreadLine / SpreadCol are the position of the `..` token.
+	SpreadLine int
+	SpreadCol  int
+	// EndTrivia holds trailing comments / blank lines before the closing `]`.
+	EndTrivia []Trivia
+	Line      int
+	Col       int
+}
+
+func (*VectorPattern) NodeType() string { return "VectorPattern" }
+func (n *VectorPattern) LineNum() int   { return n.Line }
+
+// SetPattern matches a set by membership: `%["admin", ..rest]` matches a set
+// that contains "admin" and binds the other elements to rest, `%["admin", ..]`
+// only tests membership, and `%[1, 2]` matches exactly that set.
+//
+// Elems are expressions, evaluated as a map pattern's keys are: they see the
+// names in scope before the pattern, never one the pattern binds. Spread is
+// set when a `..` is written, last; Rest is the name or `_` after it, or nil
+// for a bare `..`.
+//
+// TypeName is non-nil for a set pattern that names a distinct type over a
+// set, `%Tags["a", ..]`.
+type SetPattern struct {
+	TriviaCarrier
+	SpanCarrier
+	TypeName TypeExpr // nil for `%[...]`
+	Elems    []Node
+	Spread   bool
+	Rest     Node // *IdentPattern or *WildcardPattern after `..`; nil for a bare `..`
+	// SpreadLine / SpreadCol are the position of the `..` token.
+	SpreadLine int
+	SpreadCol  int
+	// EndTrivia holds trailing comments / blank lines before the closing `]`.
+	EndTrivia []Trivia
+	Line      int
+	Col       int
+}
+
+func (*SetPattern) NodeType() string { return "SetPattern" }
+func (n *SetPattern) LineNum() int   { return n.Line }
 
 // MapPatternEntry is one key => pattern pair in a map pattern.
 type MapPatternEntry struct {
