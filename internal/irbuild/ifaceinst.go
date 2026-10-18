@@ -98,14 +98,14 @@ type ifaceInstKey struct {
 }
 
 // ifaceTemplate is the *ast.InterfaceDef of a generic interface declared in this
-// module, or nil.
+// file or, when its signatures mean the same here, in a sibling file, or nil.
 //
-// Read off `g.ifaces` rather than kept in a second map: the template def is
-// already there, already carries the declaration, and already carries the
-// refusal every unreached mention reports. A parallel registry would be a
-// second place for "which interfaces are generic" to be answered.
+// Read off the interface's def rather than kept in a second map: the template
+// def already carries the declaration and the refusal every unreached mention
+// reports. A parallel registry would be a second place for "which interfaces
+// are generic" to be answered.
 func (g *gen) ifaceTemplate(name string) *ast.InterfaceDef {
-	d := g.ifaces[name]
+	d, _ := g.ifaceNamed(name)
 	if d == nil || d.lowerable || d.instOf != nil {
 		return nil
 	}
@@ -119,7 +119,42 @@ func (g *gen) ifaceTemplate(name string) *ast.InterfaceDef {
 	if len(d.decl.TypeParams) == 0 || len(d.decl.WhereClauses) > 0 {
 		return nil
 	}
+	if d.foreign != "" && !g.portableSignatures(d) {
+		return nil
+	}
 	return d.decl
+}
+
+// portableSignatures reports whether a sibling file's generic interface can
+// be instantiated here: its functions' signatures are resolved in this file,
+// so every name they mention must resolve to the same declaration in both
+// files, by portableDefault's rule.
+func (g *gen) portableSignatures(d *ifaceDef) bool {
+	if g.reg == nil || d.unit < 0 || d.unit >= len(g.reg.gens) {
+		return false
+	}
+	owner := g.reg.gens[d.unit]
+	if owner == nil || owner.fa == nil || g.fa == nil {
+		return false
+	}
+	names := map[string]bool{}
+	for i := range d.decl.Methods {
+		im := &d.decl.Methods[i]
+		for j := range im.Params {
+			walkNames(im.Params[j].TypeAnnotation, names, pickAnyName)
+		}
+		walkNames(im.ReturnTypeExpr, names, pickAnyName)
+	}
+	for name := range names {
+		there, here := resolvedTypeSymbol(owner.fa, name), resolvedTypeSymbol(g.fa, name)
+		switch {
+		case there == nil && here == nil:
+			// A type parameter, `self`, or a name neither file binds.
+		case there == nil || here == nil || there.Node != here.Node:
+			return false
+		}
+	}
+	return true
 }
 
 // ifaceInstanceFor is the instance an impl block of a generic interface binds
@@ -153,6 +188,11 @@ func (g *gen) ifaceInstanceFor(tpl *ast.InterfaceDef, ib *ast.ImplBlock, recv ki
 		lowerable: true,
 		instOf:    tpl,
 		unit:      -1,
+	}
+	if m := g.ifaces[tpl.Name]; m != nil && m.decl == tpl && m.foreign != "" {
+		// A sibling file's template: an inherited default is copied from
+		// that file, which inheritDefaults checks through these.
+		d.foreign, d.pkg, d.unit = m.foreign, m.pkg, m.unit
 	}
 	inst := &ifaceInst{def: d, subst: subst}
 	// Interned BEFORE resolving, so a default body that reaches this interface

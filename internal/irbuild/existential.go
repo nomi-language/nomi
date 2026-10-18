@@ -141,6 +141,9 @@ func (g *gen) mirrorIface(o *typeOwner) *ifaceDef {
 			d = g.blockedIface(o, "duplicate interface declaration", o.fileKey+"."+o.nomi)
 		case !src.lowerable:
 			d = g.blockedIface(o, src.why, o.fileKey+"."+o.nomi)
+			// A generic interface's template stays usable through a
+			// concrete qualifier here as in its own file.
+			d.useSiteOnly = src.useSiteOnly
 		case deferred:
 			// A member of this file's type group, whose interface signatures
 			// are not resolved yet. See typecycle.go.
