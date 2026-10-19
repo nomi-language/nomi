@@ -14,6 +14,7 @@ package ffirun
 
 import (
 	"fmt"
+	"go/build"
 	"go/importer"
 	gotoken "go/token"
 	"go/types"
@@ -43,6 +44,12 @@ func (gt *goTypes) importPkg(path, srcDir string) (*types.Package, error) {
 		return p, nil
 	}
 	if gt.importer == nil {
+		// go/build finds a package of another module by running GOROOT/bin/go
+		// list, and a -trimpath binary (every release) knows no GOROOT of
+		// its own: give it the toolchain's.
+		if root := stdToolchain().root; root != "" && build.Default.GOROOT == "" {
+			build.Default.GOROOT = root
+		}
 		imp, ok := importer.ForCompiler(gotoken.NewFileSet(), "source", nil).(types.ImporterFrom)
 		if !ok {
 			return nil, fmt.Errorf("Go package %q: no source importer", path)

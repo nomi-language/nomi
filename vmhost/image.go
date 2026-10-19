@@ -9,9 +9,12 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/cldrdata"
+	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/compilerhosts"
 	"github.com/nomi-language/nomi/internal/format"
 	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/internal/stdlibbindings"
 	"github.com/nomi-language/nomi/internal/vm"
 	"github.com/nomi-language/nomi/internal/webtypes"
 	"github.com/nomi-language/nomi/std"
@@ -142,8 +145,21 @@ func (p *Program) buildImage(withExports bool) (image []byte, usesCompiler bool,
 		HasMain:  p.HasMain(),
 		Root:     root,
 		Exports:  exports,
+		Locales:  cldrfull.Bundle(p.locales, localeParts(vm.ReachedCrossings(p.entry, p.res.IRModules(), roots, boots))),
 	}, ir.WithFileNames(p.imageName))
 	return image, usesCompiler, err
+}
+
+// localeParts is the parts of the CLDR data the crossings read
+// (stdlibbindings.LocaleParts): what an image of a program that reaches
+// them carries. A program that reaches none carries no locale data.
+func localeParts(crossings []string) cldrdata.Parts {
+	table := stdlibbindings.LocaleParts()
+	var parts cldrdata.Parts
+	for _, c := range crossings {
+		parts |= table[c]
+	}
+	return parts
 }
 
 // imageName is how a built image names a source file, as `go build

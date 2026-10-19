@@ -20,6 +20,7 @@ import (
 	"golang.org/x/text/language"
 
 	"github.com/nomi-language/nomi/internal/cldrdata"
+	"github.com/nomi-language/nomi/rt"
 )
 
 // The Kind values of a LocaleAttempt, in std/locale's `LocaleError`
@@ -198,8 +199,7 @@ func likelyScript(tag string) string {
 // region and no script whose region implies a script other than the
 // language's own (zh-TW is Traditional, zh is Simplified) inherits from the
 // language with that script, as CLDR's zh-TW is an alias of zh-Hant-TW.
-func parentOf(p parts, explicit func(string) (string, bool), insertScript bool) (parts, bool) {
-	root := cldrdata.Embedded()
+func parentOf(root *cldrdata.Data, p parts, explicit func(string) (string, bool), insertScript bool) (parts, bool) {
 	if par, ok := explicit(p.String()); ok {
 		if par == "und" || par == "root" {
 			return parts{}, false
@@ -232,7 +232,7 @@ func parentOf(p parts, explicit func(string) (string, bool), insertScript bool) 
 
 // chain is tag, then the tag without extensions when that differs, then its
 // ancestors, nearest first, root excluded.
-func chain(tag string, explicit func(string) (string, bool), insertScript bool) []string {
+func chain(d *cldrdata.Data, tag string, explicit func(string) (string, bool), insertScript bool) []string {
 	t := mustParse(tag)
 	out := []string{}
 	if t != language.Und {
@@ -243,7 +243,7 @@ func chain(tag string, explicit func(string) (string, bool), insertScript bool) 
 		out = append(out, s)
 	}
 	for {
-		next, ok := parentOf(p, explicit, insertScript)
+		next, ok := parentOf(d, p, explicit, insertScript)
 		if !ok {
 			return out
 		}
@@ -254,18 +254,54 @@ func chain(tag string, explicit func(string) (string, bool), insertScript bool) 
 
 // Fallbacks is the chain locale data is looked up along: tag itself, then
 // its CLDR parents, nearest first, root excluded.
-func Fallbacks(tag string) []string {
-	return chain(tag, cldrdata.Embedded().Parent, true)
+func Fallbacks(d *cldrdata.Data, tag string) []string {
+	return chain(d, tag, d.Parent, true)
 }
 
 // PluralFallbacks is the chain plural rules are looked up along, which
 // follows the plurals component's parent locales rather than the main ones.
-func PluralFallbacks(tag string) []string {
-	return chain(tag, cldrdata.Embedded().PluralParent, false)
+func PluralFallbacks(d *cldrdata.Data, tag string) []string {
+	return chain(d, tag, d.PluralParent, false)
+}
+
+// Data is the CLDR data the machine running fr carries: its program's
+// locales (cldrdata.From). A nil frame reads cldrdata.Default.
+func Data(fr *rt.Frame) *cldrdata.Data {
+	if fr == nil {
+		return cldrdata.Default()
+	}
+	return cldrdata.From(fr.Context())
+}
+
+// Extension is the value of a Unicode extension key in tag (`nu` in
+// `ar-EG-u-nu-latn` is `latn`), or "".
+func Extension(tag, key string) string {
+	t, err := language.Parse(tag)
+	if err != nil {
+		return ""
+	}
+	return t.TypeForKey(key)
 }
 
 // FFIFallbacks is `Locale.fallbacks`.
-func FFIFallbacks(tag string) []string { return Fallbacks(tag) }
+func FFIFallbacks(fr *rt.Frame, tag string) []string { return Fallbacks(Data(fr), tag) }
+
+// FFIAvailable is `Locale.available`: the locales the program's nomi.toml
+// lists in `[i18n].locales`, in its order, or every locale the data has when
+// it lists none.
+func FFIAvailable(fr *rt.Frame) []string {
+	d := Data(fr)
+	if tags, ok := d.Available(); ok {
+		return tags
+	}
+	var out []string
+	for _, tag := range d.Locales() {
+		if tag != "und" {
+			out = append(out, tag)
+		}
+	}
+	return out
+}
 
 // FFINegotiate is `Locale.negotiate`: the available locale that best
 // matches the requested ones, in order of preference, by CLDR language

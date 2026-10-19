@@ -16,7 +16,6 @@ import (
 
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
-	"golang.org/x/mod/modfile"
 )
 
 func (s *Server) textDocumentDefinition(ctx *glsp.Context, params *protocol.DefinitionParams) (any, error) {
@@ -267,7 +266,8 @@ func positionWithinName(pos analysis.Pos, line, col int, name string) bool {
 // builder resolves a `gopkg` through. It need not sit at the Nomi project
 // root: an extensionless script in a module's bin/ is rooted at bin/. A Go
 // standard library package needs no go.mod: its directory is in the Go
-// toolchain's GOROOT.
+// toolchain's GOROOT. A package of a required module is read from the Go
+// module cache when `nomi fetch`, or the go command, put it there.
 func resolveLocalGoImportDir(declaringFile, importPath string) (string, bool) {
 	if dir, ok := ffirun.StdPackageDir(importPath); ok {
 		return dir, true
@@ -276,49 +276,7 @@ func resolveLocalGoImportDir(declaringFile, importPath string) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	f, err := parseGoMod(projectRoot)
-	if err != nil {
-		return "", false
-	}
-	bestPrefix := ""
-	bestDir := ""
-	for _, r := range f.Replace {
-		if r.New.Version != "" || r.New.Path == "" {
-			continue
-		}
-		if importPath != r.Old.Path && !strings.HasPrefix(importPath, r.Old.Path+"/") {
-			continue
-		}
-		target := r.New.Path
-		if !filepath.IsAbs(target) {
-			target = filepath.Join(projectRoot, target)
-		}
-		suffix := strings.TrimPrefix(importPath, r.Old.Path)
-		if len(r.Old.Path) > len(bestPrefix) {
-			bestPrefix = r.Old.Path
-			bestDir = filepath.Join(target, filepath.FromSlash(strings.TrimPrefix(suffix, "/")))
-		}
-	}
-	if bestDir != "" {
-		return filepath.Clean(bestDir), true
-	}
-	if f.Module != nil {
-		modPath := f.Module.Mod.Path
-		if importPath == modPath || strings.HasPrefix(importPath, modPath+"/") {
-			suffix := strings.TrimPrefix(importPath, modPath)
-			return filepath.Clean(filepath.Join(projectRoot, filepath.FromSlash(strings.TrimPrefix(suffix, "/")))), true
-		}
-	}
-	return "", false
-}
-
-func parseGoMod(projectRoot string) (*modfile.File, error) {
-	goModPath := filepath.Join(projectRoot, "go.mod")
-	data, err := os.ReadFile(goModPath)
-	if err != nil {
-		return nil, err
-	}
-	return modfile.Parse(goModPath, data, nil)
+	return ffirun.GoPackageDir(projectRoot, importPath)
 }
 
 // findGoTopLevelDefinition finds the function or type name declares at the
@@ -542,10 +500,19 @@ func (s *Server) resolveImportDefinition(currentURI string, imp *ast.ImportStmt,
 		// Resolve relative to the project root (so an import in a
 		// sub-directory file resolves against the same root the runtime
 		// uses, not the file's immediate parent).
-		dir := s.docs.FindProjectRoot(uriToPath(currentURI))
-		filePath := filepath.Join(append([]string{dir}, modPath...)...) + ".nomi"
-
-		if _, err := os.Stat(filePath); err != nil {
+		// A drill-through form (`import shape.Shape.{Circle}`) ends in the
+		// type it selects through, which is not a path segment.
+		filePath := ""
+		for i := len(imp.ModulePath); i > 0; i-- {
+			if path, ok := analysis.ImportFile(s.docs.FindProjectRoot(uriToPath(currentURI)), modPath[:i]); ok {
+				filePath = path
+				break
+			}
+			if _, isType := imp.ModulePath[i-1].(*ast.TypeIdent); !isType {
+				break
+			}
+		}
+		if filePath == "" {
 			return nil, nil // file doesn't exist, no definition
 		}
 
@@ -652,6 +619,9 @@ func (s *Server) moduleKeyToURI(key, openDocURI string) protocol.DocumentUri {
 		return protocol.DocumentUri(s.stdFileURI(strings.TrimPrefix(key, "std/")))
 	default:
 		root := s.docs.FindProjectRoot(uriToPath(openDocURI))
+		if path, ok := analysis.ImportFile(root, strings.Split(key, "/")); ok {
+			return protocol.DocumentUri(pathToURI(path))
+		}
 		absPath := filepath.Join(root, filepath.FromSlash(key)) + ".nomi"
 		return protocol.DocumentUri(pathToURI(absPath))
 	}

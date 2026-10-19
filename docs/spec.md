@@ -4506,7 +4506,13 @@ The rule keeps coherence because only the module that declares `Rate` can write 
 > `go.mod`'s `require`/`replace`. A file may also prefix its own module's
 > short name (`import my_app/models/user` inside `my_app`). An import that
 > is the short name alone is an ordinary path: inside module `sqlite`,
-> `import sqlite` names `sqlite.nomi` at the module root. Entry-point
+> `import sqlite` names `sqlite.nomi` at the module root. From another
+> module, a dependency's short name alone names the file of that name at
+> the dependency's root: `import sqlite` is `import sqlite/sqlite` when
+> module `sqlite` holds `sqlite.nomi`, and binds `sqlite` either way. A
+> dependency's name wins over a file of the same name in the importing
+> module. A module with no such file is imported by path (`import
+> sqlite/driver`), and its short name alone names no file. Entry-point
 > declarations live in `nomi.toml`'s `[module].entry_points`. The orphan
 > rule (§13) applies at this boundary.
 
@@ -4646,7 +4652,7 @@ Name collisions between specific imports are a compiler error.
 - Unused imports are a compiler error (see *Unused imports are errors* below)
 - `as` aliases work on imported items: `import std/maybe.Maybe.Some as Just`
 - File API aliases use `as`: `import http/request as req`, then `req.get(...)`.
-- Stdlib files use the `std/` prefix: `import std/io`, `import std/iter`. The `std/` prefix routes to the embedded stdlib filesystem and prevents user modules from shadowing stdlib names. `std` alone, like any other module's short name alone, is a directory and names no file: `import std` and `import std.io` (which selects `io` from a file `std`) are errors whose hint spells `import std/io`.
+- Stdlib files use the `std/` prefix: `import std/io`, `import std/iter`. The `std/` prefix routes to the embedded stdlib filesystem and prevents user modules from shadowing stdlib names. `std` alone, like the short name of any module with no file of that name at its root, is a directory and names no file: `import std` and `import std.io` (which selects `io` from a file `std`) are errors whose hint spells `import std/io`.
 - Variants must come through their enum. `import shape.Circle` (a flat selective variant import) is rejected with a clear error pointing at the owner selector form (`import shape.Shape.Circle`) or the qualified form (`import shape.Shape` then `Shape.Circle`). The owner selector path makes the originating enum visible at the import line, so cross-module collisions are caught at the import rather than silently shadowed.
 - Every user file is preceded conceptually by the imports listed in `std/prelude.nomi`. That file pulls in the primitives (`Int`, `Float`, `Decimal`, `String`, `Unit`, `Infallible`, `Byte`, `Bytes`, `Codepoint`, `List`, `Vector`, `Map`, `Set`), `Bool` (with `True`/`False` variants) from `std/bool`, the `Maybe`/`Some`/`None` and `Result`/`Ok`/`Err` enums, the `Range` struct (so range literals like `1..=10` resolve everywhere), the core interfaces (`Add`/`Subtract`/`Multiply`/`Divide`/`Comparable`/`Display`/`Equatable`/`Hashable`/`Discrete`/`Iter`/`Steppable`/`Struct`/`Distinct`/`Summable`/`Contains`/`Variants`, plus universal `Debug`), `Ordering`, `Type`, and the application lifecycle types `Startup` and `Context`. Owner functions on those types need no import (`Iter.map`, `String.trim`, `Map.get`, `Result.ok?`). The prelude exports no file API objects, so a file-level function needs its file imported (`import std/io` for `io.print`), and an owner function on a type outside the prelude needs that type imported (`import std/assertions.AssertionFailure` for `AssertionFailure.format`). The `std/literals` cluster (`Literal`/`Fragment`) and niche/helper types such as `Assertable` and `AssertionFailure` are *not* preluded — their authors import them explicitly. The prelude exports no bare functions — bare names are types, interfaces, and variant constructors only. Anything not listed in the prelude must be imported explicitly. Stdlib files do not receive the prelude — they import their dependencies by hand. See §24 for details.
 - Imports may appear inside a function body. A nested `import` binds names in the enclosing block's scope only and shadows any file-level binding of the same name. The file load itself is cached, so a nested import has no per-call cost beyond the first.
@@ -4678,7 +4684,7 @@ Real value cycles in `once` bindings — where forcing one binding transitively 
 ### File Rules
 
 - One import source per file, derived from the file path (no declaration)
-- An import path that names no file is a compile-time error at the path, in every import form, whether or not the file uses the import: `import lib` with no `lib.nomi` reports ``no module `lib`: no file lib.nomi in this file's directory``. The message names the directory searched, relative to the importing file, and a hint names a sibling file the path is a misspelling of, or a file inside a directory the path names (`sub` is a directory, not a file). `import std/x` with no standard library module `x` is the same error. A selected name the file does not export is an error at the name: `file 'std/io' has no exported name 'nosuchname'`.
+- An import path that names no file is a compile-time error at the path, in every import form, whether or not the file uses the import: `import lib` with no `lib.nomi` reports ``no module `lib`: no file lib.nomi in this file's directory``. The message names the directory searched, relative to the importing file, and a hint names a sibling file the path is a misspelling of, or a file inside a directory the path names (`sub` is a directory, not a file). `import std/x` with no standard library module `x` is the same error. When `go.mod` requires a module the Go module cache does not hold (§31), the hint names it and says to run `nomi fetch`. A selected name the file does not export is an error at the name: `file 'std/io' has no exported name 'nosuchname'`.
 - The `/`-joined segments always name the file: `import utils/inner.Thing` needs `utils/inner.nomi`, and is not a lookup of `inner` inside `utils.nomi`.
 - Files cannot be reopened or split across files
 - Importing `http` does not import `http/request` — each must be imported separately. A facade file can flatten this for its own consumers by re-exporting the items they need (`pub import http/request.{Request, get}` in `http.nomi` lets consumers write `import http.{Request, get}`); it cannot re-export the file `request` itself (see §3 *Re-exporting imported names*).
@@ -4764,7 +4770,7 @@ Resolution rules per `X`:
 - **Scale is display-significant, equality is value-based (Model C).** A `Decimal` remembers its scale for display — `1.50d` prints `"1.50"`, `Decimal.scale(1.50d) == 2` — but `==`, `Comparable`, `Hashable`, and pattern matching are *scale-insensitive*: `1.50d == 1.5d` is `True`, and the two are one `Map`/`Set` key. This is the same value-vs-representation split `Float` already has (`-0.0 == +0.0`, reflexive `NaN == NaN`), not a new principle. Two `==`-equal decimals remain observably distinguishable via `Decimal.scale` / display.
 - **Literals** carry a `d` (or `D`) suffix, and the literal's text determines its scale: `1.50d` → scale 2, `1.5d` → scale 1, `5d` → scale 0. Underscore digit separators are allowed between two digits, as in Int and Float literals (`1_000.00d`; `1__0.5d` and `1_d` are errors); exponent notation is not. Runtime/parsed values come from `Decimal.from_string`.
 
-The arithmetic, conversion, and shaping functions live in `std/decimal` (`from_int` / `from_string` / `to_string` / `to_int` / `to_float` / `from_float` / `divide` / `round` / `normalize` / `scale` / `abs` / `negate` / `sign` / `zero?` / `compare` / `min` / `max`), along with the `RoundingMode` enum (`Up | Down | Ceiling | Floor | HalfUp | HalfDown | HalfEven | Unnecessary`), display/debug/equality/hash/order impls, and the standard arithmetic operator impls. A currency-aware `Money` type and locale-aware formatting are deliberately deferred to later stdlib layers that build on `Decimal` without changing it.
+The arithmetic, conversion, and shaping functions live in `std/decimal` (`from_int` / `from_string` / `to_string` / `to_int` / `to_float` / `from_float` / `divide` / `round` / `normalize` / `scale` / `abs` / `negate` / `sign` / `zero?` / `compare` / `min` / `max`), along with the `RoundingMode` enum (`Up | Down | Ceiling | Floor | HalfUp | HalfDown | HalfEven | Unnecessary`), display/debug/equality/hash/order impls, and the standard arithmetic operator impls. `Decimal.format`, `Decimal.format_percent`, `Decimal.parse_in` and `Decimal.parse_percent_in` format and parse it for a locale (§41). A currency-aware `Money` type is deliberately deferred to a later stdlib layer that builds on `Decimal` without changing it.
 
 `Unit` is the type for functions that don't return a meaningful value. Can be omitted from function signatures:
 
@@ -7354,7 +7360,7 @@ host fn abs(n: Int) -> Int
 - `host fn name(params) -> ReturnType` — declares a function signature with no body (implementation is host-provided). Also legal as an impl-block item, where the host key is derived as `module.Type.function`.
 - Host declarations can have doc comments (`///`) like any other declaration.
 - User-facing Go interop binds ordinary Go packages through `gopkg` declarations. A declaration such as `gopkg "example.com/app/ffi" as ffi` introduces a compile-time package handle whose import path is resolved by Go's normal module machinery. The path must be a valid Go import path. A Go standard library package (`gopkg "strings"`) needs no `go.mod` and no Go package of the project's own: its source is the Go toolchain's, and a script binding only the standard library runs from a directory with no `go.mod` at all. A package internal to the standard library (`internal/abi`) is a check error, since no other module may import it. Any other path must be provided by the nearest `go.mod` above the declaring file: a package of the project's own module, or a package of a module that `go.mod` requires or replaces. Any other is a check error at the path, such as `gopkg "callback:= f(s": not a valid Go import path: invalid char ':'`, or one naming the project's module for a path outside all of those. A Go type binding must be opaque. It may remain private as a raw implementation handle (`opaque type RawConn go ffi.Conn`) behind a Nomi facade, or it may be intentionally public as a public opaque foreign type (`pub opaque type Regex go ffi.Regex`) when the module deliberately commits to that Go-backed representation. Public opaque foreign types can be named and passed across the module boundary but cannot be constructed, unwrapped, or inspected structurally. A Go function binding maps an exported Go function into a local Nomi function name: `fn open_raw(path: String) -> Result<RawConn, String> go ffi.OpenRaw`. The alias in `go alias.Symbol` must be one a `gopkg` declaration of the same file introduces; any other is a check error at the alias. A `gopkg` is a top-level declaration, as the bindings that use it are; one inside a body is the error `` a `gopkg` declaration belongs at the top level of a file, beside the `go` bindings that use it; it cannot appear inside a body ``.
-- A program with `gopkg` bindings needs a Go toolchain: `nomi run`, `nomi check` and `nomi test` build a cached Go wrapper that links the bound packages (see [`implementation-notes.md`](implementation-notes.md#go-ffi-wrapper)). Pure-Nomi programs and tests need no toolchain.
+- A program with `gopkg` bindings needs a Go toolchain: `nomi run`, `nomi check` and `nomi test` build a cached Go wrapper that links the bound packages (see [`implementation-notes.md`](implementation-notes.md#go-ffi-wrapper)). With no `go` on `PATH`, `nomi` downloads the Go release it was built with and uses that (§31, *Dependencies*). A bound package may be in a module from the Go module cache, a dependency's included; its adapters are generated from its source there. The wrapper builds with `CGO_ENABLED=0`, so a `gopkg` naming a package that needs cgo, itself or through a package it imports, is a check error at the path: `` gopkg "example.com/app/wrap": needs cgo: it imports example.com/cdriver/internal/csql (...), whose files import "C", and Go bindings build with CGO_ENABLED=0 ``. Pure-Nomi programs and tests need no toolchain.
 - Every std declaration is a bare `host fn` / `host type`, so importing any std module, Go-backed ones such as `std/regex` included, needs no Go toolchain — see "The rule: `host` for the standard library, `go` for user FFI" below. A user's own Go binding is declared in Nomi source with `gopkg` and `go alias.Symbol`; there is no Go-side registration function. A Go program that embeds Nomi answers the `host fn`s its program declares from a host table passed to `vmhost.Load` (`vmhost.WithHosts`). A plain `host type` in such a program is an opaque handle: the table's functions create and read its values, which Nomi code passes around and stores and reads only through those functions, and the type itself needs no registration.
 - Go binding signatures project Nomi `String` → Go `string`, `Bool` → `bool`, `Int` → `int64` (Go `int` and the sized signed widths project to `Int`, as do the unsigned widths other than `uint8` when the value fits `int64`; every narrowing is range-checked in both directions rather than truncated), `Byte` → `uint8` (`Byte` is its own Nomi type, so an `Int` does not fill a `uint8` parameter and a `Byte` does not fill an `int64` one), `Float` → `float64` (a `float32` slot is range-checked; `NaN` and `±Inf` cross unchanged, and `NaN` stays reflexive under Nomi's equality so it remains usable as a map key), `Bytes` → `[]byte`, `Duration` → `time.Duration`, `Instant` → `time.Time` (an `Instant` is nanoseconds since the Unix epoch, so a `time.Time` outside that window is rejected rather than wrapped, and an `Instant` returns to Go as UTC — the projection carries no zone and no monotonic reading, so two round-tripped times are `Equal`, not `==`), `List<T>` → `[]T`, `Map<K, V>` → `map[K]V` (the projected key must be a valid Go map key; a Nomi `Map` iterates in a defined order and a Go map has none, so a Go map projects with its keys in ascending order rather than inheriting Go's randomized walk, and two keys that would collapse into one on either side fail the conversion rather than silently drop an entry), `Maybe<T>` → `*T`, a declared Nomi struct → a Go struct with the matching exported fields (snake_case by default, overridable with a `nomi:"..."` tag), where the Nomi type identity always comes from the declaration at that position — the `host fn`'s declared return type, or the declared parameter type of the Nomi function being called — never from the Go type, because `Point` and `Vec` are one Go shape and a struct with no identity misses every impl keyed on it, bound opaque Go types → their registered Go pointer type, and direct callback parameters `(A, ...) -> R` → `func(A, ...) R`. A user-declared `enum` has no Go projection: the only enums that cross are `Result`, `Maybe`, and `Bool`, as a trailing Go `error`, `*T`, and `bool`, and they are matched on the stdlib type's own runtime identity — a same-named type from another module is a different type and is rejected rather than projected as the stdlib one. The return position is driven by the Go signature: counting the non-`error` results as `N`, `N == 0` projects to `Unit`, `N == 1` to that value, and `N >= 2` to the tuple `#(A, B, ...)`; an optional trailing `error` wraps whatever that produced in `Result<_, String>`, so `error` alone is `Result<Unit, String>`, `#(T, error)` is `Result<T, String>`, and `#(A, B, error)` is `Result<#(A, B), String>`. `N` is uncapped, so a Go function that naturally returns several values needs no carrier struct. Tuples project one way only: a tuple in *parameter* position is rejected because Go has no tuple type to bind it to, and a plain Go struct against a Nomi struct of the same shape already carries several values in both directions. Type/function bindings are preflighted against the Go source of the project's own packages, of packages reached through a local `replace`, and of bound standard library packages (read from the toolchain's GOROOT with this platform's build constraints) for missing bound names, generic Go functions (a binding needs one concrete signature, so bind a non-generic Go function that calls the generic one) and signature mismatches. Unsupported projected shapes fail before program load with a diagnostic that points back to the binding declaration.
 - An opaque distinct type is unwrapped to its representation before the projection table is consulted, so `pub opaque type Meters Int` crosses as whatever `Int` crosses as. That is what gives `Duration` and `Instant` — both `opaque type ... Int` in the stdlib — a second legal Go spelling alongside `time.Duration` and `time.Time`: an `int64` slot carries either one. A distinct type therefore has no *unique* Go spelling, which is what the preflight below relies on.
@@ -7390,7 +7396,7 @@ Batteries-included philosophy (like Go): minimize the need for third-party depen
 | `tasks`, `channels`, `supervisors`, `timer`, `context`, `startup` | Structured concurrency (§20), `timer.sleep`, `Context` (§28), `Startup` (§27) |
 | `duration`, `instant`, `calendar` | `Duration`, `Instant` (`Instant.now`), and the civil date-time types (§39) |
 | `random` | Pure, seeded random generation (§40) |
-| `locale`, `plural` | `Locale` with a ``Locale`pt-BR` `` typed literal, CLDR fallback chains and negotiation; `PluralCategory` and CLDR's cardinal and ordinal plural rules (§41) |
+| `locale`, `plural`, `localize` | `Locale` with a ``Locale`pt-BR` `` typed literal, CLDR fallback chains and negotiation; `PluralCategory` and CLDR's cardinal and ordinal plural rules; `Localize` and `NumberParseError`, for the locale-aware `format`, `format_percent` and `parse_in` functions of `Int`, `Float` and `Decimal` and `String.join_list` (§41) |
 | `json`, `toml`, `dynamic` | `Json` with `ToJson`/`FromJson` and their derives, the `Toml` typed literal, `Dynamic` for untyped host data |
 | `regex` | `Regex`, with a `Regex"..."` typed literal. A `Regex` is a `Matcher`, so `String.contains?`, `String.find`, `String.find_all`, `String.split` and the other search functions take one; `String.captures` and `String.captures_all` take only a `Regex` and answer its capture groups; `Regex.replace_all` (`$1` expansion) is its own |
 | `literals` | `Literal` and `Fragment`, for typed-literal authors (§16) |
@@ -7418,7 +7424,7 @@ A program `nomi run` would refuse is refused at build time with the same text, a
 3. A `nomi-vm` downloaded earlier for this release and target.
 4. Download: the target's archive from the release this `nomi` was cut as, verified against the release's checksum file, with only `nomi-vm` extracted and cached. `nomi build` prints the URL it downloads, and with no network the error names it.
 
-A prebuilt `nomi-vm` must come from the same commit as `nomi`; both carry it in their build information, and `nomi build` refuses a `nomi-vm` from another commit. So a release builds executables for every platform with no Go toolchain, and a built binary needs nothing at all. Two kinds of program still need `go`, which builds their own `nomi-vm` from the compiler module at the release's version: a project with Go FFI bindings, whose `nomi-vm` links them, and a program importing `std/compiler`, whose `nomi-vm` links the front end and is not shipped.
+A prebuilt `nomi-vm` must come from the same commit as `nomi`; both carry it in their build information, and `nomi build` refuses a `nomi-vm` from another commit. So a release builds executables for every platform with no Go toolchain, and a built binary needs nothing at all. Two kinds of program still need Go, which builds their own `nomi-vm` from the compiler module at the release's version: a project with Go FFI bindings, whose `nomi-vm` links them, and a program importing `std/compiler`, whose `nomi-vm` links the front end and is not shipped. That Go is the `go` on `PATH`, or, with none, the Go release `nomi` was built with, which `nomi` downloads (§31, *Dependencies*), so neither needs Go installed.
 
 A WebAssembly target, `js/wasm` or `wasip1/wasm`, writes `<name>.wasm` by default. Nothing may follow a module's last section, so the program goes inside the module:
 
@@ -8127,11 +8133,11 @@ Add `derive Comparable` (field-by-field lexicographic, §38.1) or a hand-written
 ## 31. Module & Dependency Management
 
 A Nomi module's identity is split between `go.mod` (Go-side identity and
-dependencies) and `nomi.toml` (Nomi-side identity and entry points).
-Dependencies on sibling modules through a local `replace` work. Resolution
-without a local `replace`, `nomi add` / `nomi publish`, a registry, and
-compiler-enforced semver are not implemented; each carries a status callout
-below.
+dependencies) and `nomi.toml` (Nomi-side identity and entry points). A
+Nomi module is a Go module, so it is published by pushing a version tag and
+fetched through the Go module proxy, without the `go` command. `nomi
+publish`, a registry, and compiler-enforced semver are not implemented;
+each carries a status callout below.
 
 ### Project config
 
@@ -8162,14 +8168,73 @@ replace example.com/shared_kit => ../shared_kit
 ```
 
 The two files are siblings; neither subsumes the other. Cross-module
-dependencies use Go's `require` + `replace` directives: a `require` whose
-`replace` points at a local directory with its own `nomi.toml` makes that
-module importable under its `[module].name`.
+dependencies are Go's `require` directives: a required module whose root
+holds a `nomi.toml` is importable under its `[module].name` (§14). A
+`replace` that points a requirement at a local directory makes that
+directory the module, as in Go.
 
-> **Status: not yet implemented.** A `require` with no local `replace`
-> is skipped: Nomi does not resolve modules through the Go module proxy,
-> so a dependency must be checked out beside the project and replaced
-> into it. Track via `feature-status.md`.
+### Dependencies
+
+A required module comes from the Go module proxy, as the `go` command
+fetches it, with no Go toolchain needed for a module that is all Nomi:
+
+- **Which modules.** A project needs the modules its `go.mod` requires
+  directly (no `// indirect`), and, for each that is a Nomi module, the
+  modules that module's `go.mod` requires and the project's `go.mod` also
+  lists. Each is taken at the version the project's `go.mod` requires; `nomi
+  add` and `nomi fetch` keep that list complete, as `go mod tidy` does.
+  `run`, `test`, `check` and `build` download them for a Nomi module (a
+  `nomi.toml` beside its `go.mod`); a Go module that merely holds `.nomi`
+  files leaves its Go dependencies to the `go` command.
+- **Download.** Module zips come from `GOPROXY` (default
+  `https://proxy.golang.org,direct`) through the module proxy protocol, into
+  the Go module cache (`GOMODCACHE`), which the `go` command shares; a module
+  already there is not downloaded again. A module that `GOPROXY`,
+  `GONOPROXY` or `GOPRIVATE` sends `direct` is read from its version control
+  repository by the `go` command.
+- **Verification.** Each zip's hash is checked against `go.sum`. A module
+  `go.sum` does not list is checked against the checksum database
+  (`GOSUMDB`, default `sum.golang.org`; `GONOSUMDB`, `GOPRIVATE` and
+  `GOSUMDB=off` exempt modules as they do for Go). A hash that differs from
+  either is an error and installs nothing.
+- **When `go.sum` changes.** `nomi add` and `nomi fetch` write the checksums
+  of what they download to `go.sum`. `nomi run`, `test`, `check` and `build`
+  download what is missing but, as Go's `-mod=readonly` default, refuse a
+  module `go.sum` does not list and say to run `nomi fetch`;
+  `GOFLAGS=-mod=mod` lets them write it.
+- **The language server** reads only the module cache and never downloads.
+  An import of a module that is required and not in the cache is an error
+  whose hint says to run `nomi fetch`.
+
+A module's Go code (§24's `gopkg` bindings), in the project or in a
+dependency, is built into the program's runner with a Go toolchain: the `go`
+on `PATH`; or, with none, the Go release `nomi` was built with, which `nomi`
+downloads once from go.dev, checks against a SHA-256 compiled into `nomi`,
+and keeps in its cache (`<user cache>/nomi/go/`). `NOMI_GO` names a `go` (or
+a Go root) to use instead of both. The language server uses that toolchain
+only once it is downloaded. Go bindings build with `CGO_ENABLED=0`, so a
+`gopkg` naming a Go package that needs cgo (one whose files, or those of a
+package it imports, import `"C"`) is an error at the `gopkg`.
+
+### Locales: `[i18n]`
+
+`nomi.toml`'s `[i18n]` table names the locales whose CLDR data the program
+carries (§41 *A program's locale data*):
+
+```toml
+# nomi.toml
+[i18n]
+locales = ["en", "pl", "pt-BR"]
+```
+
+Each entry is a BCP 47 tag, read as `Locale.parse` reads one and kept in its
+canonical spelling (`"PL"` is `pl`), in the order written, which is the
+order `Locale.available()` answers. A program with no `[i18n]` table carries
+every locale. Each of these is an error at the manifest, which `nomi check`,
+`nomi run` and the editor report: an empty list, an entry that is not a tag
+(`"pt_BR"`, whose error suggests `pt-BR`), one listed twice after
+canonicalization, `und` (CLDR's root, which every program carries), and a
+tag for which neither CLDR nor any parent of it but root has data (`qaa`).
 
 ### CLI
 
@@ -8215,29 +8280,44 @@ The `nomi` CLI is the single tool:
   folder on localhost, rebuilding and reloading the page when the source
   changes and reloading it when a static file changes.
 - `nomi fmt [-w|-l|-d] <paths>` — format Nomi source.
+- `nomi add <module>[@version]` — require a module in `go.mod` (its latest
+  release when no version is given, else a full version such as `v1.2.3`),
+  with at least the versions of what it requires, download it, and write
+  the checksums to `go.sum`.
+- `nomi fetch [--target <goos>/<goarch>]... [dir]` — download everything the
+  project needs: the modules (adding to `go.mod` what a Nomi dependency
+  requires), and, for a project with Go bindings, the Go toolchain when
+  there is no `go`, the Go modules its bindings link, and the runner for
+  each `--target`. A later command with `--offline` then needs no network.
+- `--offline` on `run`, `test`, `check`, `build`, `fetch` and `add` —
+  download nothing; a module or toolchain the caches lack is an error that
+  names it. `GOPROXY=off` refuses module downloads the same way.
 - `nomi version` — print the version.
 
-> **Status: not yet implemented.** The following surface is reserved
-> for future work: `nomi add <module>`, `nomi publish`.
-> For now, add deps by editing `go.mod` directly.
+> **Status: not yet implemented.** `nomi publish` is reserved. Publishing
+> a module is pushing a version tag to its repository, as for any Go
+> module; the module proxy serves it from there.
 
 ### Registry & Distribution
 
-> **Status: not yet implemented.** No Nomi-specific registry. The
-> intent is that distribution rides on the Go module proxy by virtue
-> of a Nomi module being a Go module, so `go.mod`'s `require` lines
-> resolve through the standard Go ecosystem once a module is
-> published to a public location (GitHub, GitLab, etc.); that needs
-> the proxy resolution above. A separate Nomi-side registry is not
-> planned; if Nomi-specific module discovery becomes a need, the
+Distribution rides on the Go module proxy: a Nomi module is a Go module,
+so a module pushed with a version tag to a public repository (GitHub,
+GitLab, etc.) is served by `proxy.golang.org` and fetched as *Dependencies*
+above describes. Several modules may share one repository, each in a
+subdirectory with its own `go.mod` and tags prefixed by it
+(`sqlite/v0.3.0`), as Go lays them out.
+
+> **Status: not yet implemented.** No Nomi-specific registry, and none
+> is planned; if Nomi-specific module discovery becomes a need, the
 > simplest path is metadata indexing on top of existing Go module
 > hosting rather than a parallel registry.
 
 ### Lock File
 
 Nomi has no lock file of its own. A Nomi module's dependencies are Go
-module requirements, so Go's `go.sum` is the artifact that pins them;
-a separate `nomi.lock` is not planned.
+module requirements, so `go.mod` pins their versions and `go.sum` their
+contents, and `nomi` checks every download against it (*Dependencies*
+above); a separate `nomi.lock` is not planned.
 
 ### Compiler-Enforced Semver
 
@@ -10026,7 +10106,10 @@ any composite generator when one is needed.
 ## 41. Locales and Plural Rules
 
 `std/locale` provides `Locale`, and `std/plural` provides CLDR's plural
-rules. Their locale data comes from one pinned CLDR release, 48.2.
+rules. `Int`, `Float`, `Decimal` and `String` format and parse numbers and
+join lists for a locale, and `std/localize` holds the `Localize` interface
+and the parse error. All the locale data comes from one pinned CLDR release,
+48.2, and a program carries the locales its `nomi.toml` lists.
 
 ### `Locale`
 
@@ -10172,6 +10255,173 @@ else root's, under which every number is `Other`. The plural chain follows
 CLDR's parent locales for the plurals component, which in CLDR 48.2 is
 truncation alone: `pt-BR` uses `pt`'s rules, `pt-PT` has its own, and
 `zh-Hant-HK` uses `zh`'s.
+
+### A program's locale data
+
+A program carries the CLDR data of the locales its `nomi.toml` lists under
+`[i18n].locales` (§31 *Locales*), and nothing else. A program with no
+`[i18n]` table, a script outside any project among them, carries every locale
+CLDR has data for. `Locale.available()` lists the carried locales, in the
+manifest's order, or every locale when none is listed:
+
+```nomi
+fn available() -> List<Locale>
+```
+
+Every function that reads locale data (plural rules, number and list
+formatting, parsing) looks a locale up along its fallback chain among the
+carried locales, and then in CLDR's root. A locale the program does not list
+is therefore not an error: listing only `de`, `de-CH` formats as `de`, and
+`fr`, which has no listed locale on its chain, formats as root, which groups
+with `,` and writes `.` for the decimal point, and whose plural rules make
+every number `Other`. The literal `` Locale`fr` `` stays valid; whether the
+program carries `fr` is `Locale.available()`'s question at run time.
+`Locale.fallbacks` answers from CLDR's parent locales for any tag, carried or
+not.
+
+`nomi run`, `nomi test`, the REPL and a built program (§25) read the same
+data, so a program prints the same text under each. A built program carries
+the data in its image, cut to the parts it reaches: one that formats numbers
+and never lists items carries no list patterns, and one that reads no locale
+data carries none.
+
+### Formatting numbers
+
+`Display` stays locale-independent: `"${1234567}"` is `1234567` everywhere,
+because that text goes into file names, URLs, headers and CSV. Text for a
+reader comes from owner functions that take a `Locale`, with options as named
+arguments:
+
+```nomi
+// Int
+fn format(n: Int, locale: Locale, grouping: Bool = True, min_digits: Int = 1) -> String
+
+// Float
+fn format(f: Float, locale: Locale, min_fraction: Int = 0, max_fraction: Int = 3, grouping: Bool = True) -> String
+fn format_percent(f: Float, locale: Locale, max_fraction: Int = 0) -> String
+
+// Decimal
+fn format(d: Decimal, locale: Locale, grouping: Bool = True) -> String
+fn format_percent(d: Decimal, locale: Locale) -> String
+```
+
+```nomi
+Int.format(1234567, Locale`en`)                      // "1,234,567"
+Int.format(1234567, Locale`de`)                      // "1.234.567"
+Int.format(1234567, Locale`hi`)                      // "12,34,567"
+Int.format(1234567, Locale`ar-EG`)                   // "١٬٢٣٤٬٥٦٧"
+Int.format(1234567, Locale`ar-EG-u-nu-latn`)         // "1,234,567"
+Float.format(1234.5, Locale`fr`, min_fraction: 2)    // "1 234,50" (U+202F)
+Float.format_percent(0.256, Locale`de`)              // "26 %" (U+00A0)
+Decimal.format(1234.50d, Locale`de`)                 // "1.234,50"
+Decimal.format_percent(0.125d, Locale`en`)           // "12.5%"
+```
+
+- **Symbols and patterns** are the locale's CLDR decimal and percent
+  patterns and number symbols: decimal and group separators, plus, minus and
+  percent signs, infinity and NaN. Grouping follows the pattern's sizes
+  (`#,##,##0` groups lakhs), and CLDR's minimum grouping digits: Polish and
+  Spanish group only from five integer digits, so `1234` in `pl` is `1234`
+  and `12345` is `12 345`.
+- **Digits** are the locale's default numbering system's (`ar-EG` writes
+  Arabic-Indic digits). A `-u-nu-` extension naming a numeric system
+  overrides it (`ar-EG-u-nu-latn`, `en-u-nu-arab`), and `-u-nu-native` picks
+  the locale's native system. When the locale has no symbols for that system,
+  its Latin symbols stand.
+- **`Int.format`** pads to `min_digits` digits (1 to 100). **`Float.format`**
+  rounds half to even to at most `max_fraction` digits and pads to at least
+  `min_fraction` (0 to 100, `min_fraction <= max_fraction`); the rounding
+  works on the shortest decimal that reads back as the float, so `1.015`
+  rounds to `1.02`, as the digits a reader sees say. Infinity and NaN are the
+  locale's symbols. An option out of range traps:
+  `Int.format: min_digits must be 1 to 100, got 0`.
+- **`Decimal.format`** writes every digit of the Decimal's scale and rounds
+  none. **`format_percent`** multiplies by 100 (a Decimal exactly, keeping
+  its digits: `0.125d` is `12.5%`) and places the locale's percent sign
+  where its pattern puts it (`%26` in `tr`).
+
+### Parsing numbers
+
+```nomi
+// Int, Float and Decimal
+fn parse_in(text: String, locale: Locale, lenient: Bool = False) -> Result<Int, NumberParseError>
+// Decimal
+fn parse_percent_in(text: String, locale: Locale, lenient: Bool = False) -> Result<Decimal, NumberParseError>
+
+pub enum NumberParseError {     // std/localize
+    Empty
+    Unexpected {at: Int, text: String}
+    Grouping {at: Int}
+    OutOfRange
+}
+```
+
+Parsing never guesses the locale: `1.234` is one thousand two hundred
+thirty-four in `de` and one point two three four in `en`.
+
+- **Strict** (the default) accepts what the matching formatter writes for
+  the locale, with three allowances: group separators may be left out, any
+  Unicode space stands for a space the locale writes (a reader cannot type
+  U+202F), and ASCII digits stand for the locale's own. Anything else is an
+  error: a group separator where the pattern puts none is `Grouping` (`en`
+  `12,34,567` is `Grouping{at: 2}`; `hi` `1,234,567` is `Grouping{at: 1}`),
+  and any other text is `Unexpected`, including a group separator after the
+  decimal separator (`en` `1.234,5` is `Unexpected{at: 5, text: ","}`),
+  surrounding space, a leading `+` and a fraction in an `Int`. Text that
+  stops early is `Unexpected` at the text's length with empty `text`
+  (`Decimal.parse_percent_in("12.5", Locale`en`)`). `at` counts grapheme
+  clusters, as `String.length` does.
+- **Lenient** (`lenient: True`) also accepts group separators anywhere in
+  the integer part, space around the text, a leading `+`, a minus sign after
+  the number (`12-`) or parentheses around it (`(12)`), ASCII `-` and `%` for
+  the locale's signs, the percent sign on either side, and leaves out the
+  invisible direction marks some locales' signs carry.
+- **Results.** A number outside the type is `OutOfRange` (an `Int` past
+  64 bits; a `Float` whose digits overflow to infinity). `Decimal.parse_in`
+  keeps the digits typed after the decimal separator as the scale, so `12,50`
+  in `pl` is `12.50d`. `Decimal.parse_percent_in` divides by 100 exactly:
+  `12,5 %` in `de` is `0.125d`. `Float.parse_in` reads the infinity and NaN
+  symbols. A formatted number parses back to its value in either mode.
+
+### Lists
+
+```nomi
+// String
+fn join_list(items: List<String>, locale: Locale, style: ListStyle = ListStyle.And, width: ListWidth = ListWidth.Wide) -> String
+
+pub enum ListStyle {   // std/strings
+    And
+    Or
+    Unit
+}
+
+pub enum ListWidth {   // std/strings
+    Wide
+    Short
+    Narrow
+}
+```
+
+`String.join_list` joins items as a reader of the locale lists them, with
+CLDR's list patterns: `And` for all of the items, `Or` for one of them, and
+`Unit` for the parts of one measure ("5 ft 3 in"); the width picks the
+pattern's wide, short or narrow words. The last two items join by the
+pattern's end form, each earlier one by its middle form and the first by its
+start form, so `en` writes `a, b, and c` and `a and b`, `en-GB` `a, b and c`,
+`pl` `a, b i c` and `ja` `a、b、c`. An `Iter` is materialized first
+(`Iter.to_list()`).
+
+### `Localize`
+
+```nomi
+pub interface Localize {   // std/localize
+    fn localize(value: self, locale: Locale) -> String
+}
+```
+
+`Localize` is how a type reads in a locale, as `Display` is how it reads in a
+log line. `Int`, `Float` and `Decimal` implement it with their `format` and
+its defaults, and `String` with itself.
 
 ## 42. UUIDs
 

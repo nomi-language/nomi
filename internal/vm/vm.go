@@ -54,6 +54,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/rt"
 )
@@ -105,6 +106,9 @@ type Machine struct {
 	liveTests io.Writer
 	// input is what `io.read_line` reads, or nil for no input. See WithInput.
 	input *rt.Input
+	// locales is the CLDR data the program carries, or nil for
+	// cldrdata.Default. See WithLocaleData.
+	locales *cldrdata.Data
 	// hosts is the Go function each marked crossing lands on, keyed on the
 	// callee's printed name.
 	//
@@ -204,14 +208,27 @@ func (m *Machine) WithInput(in *rt.Input) *Machine {
 	return m
 }
 
-// withDiagnostics answers ctx carrying the machine's error output and its
-// input, for a frame built over it.
+// WithLocaleData sets the CLDR data the program carries, which std's
+// locale, plural and formatting adapters read through the frames the
+// machine runs (cldrdata.From): the bundle a built image holds, or the one
+// vmhost makes for the locales the program's nomi.toml lists. Without it
+// they read cldrdata.Default.
+func (m *Machine) WithLocaleData(d *cldrdata.Data) *Machine {
+	m.locales = d
+	return m
+}
+
+// withDiagnostics answers ctx carrying the machine's error output, its
+// input and its locale data, for a frame built over it.
 func (m *Machine) withDiagnostics(ctx context.Context) context.Context {
 	if m.errOut != nil {
 		ctx = rt.WithDiagnosticOutput(ctx, m.errOut)
 	}
 	if m.input != nil {
 		ctx = rt.WithInput(ctx, m.input)
+	}
+	if m.locales != nil {
+		ctx = cldrdata.WithData(ctx, m.locales)
 	}
 	return ctx
 }

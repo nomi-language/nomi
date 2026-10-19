@@ -48,10 +48,12 @@ func Table() hostgen.Table {
 
 // stdRowModule is the std module a stdlib row's `host fn` is declared in. An
 // rt function implements a declaration whose key is module-qualified
-// (`strings.String.trim`), so the module is the key's first segment; any other
-// function lives in a first-party adapter package, which names its module.
+// (`strings.String.trim`), so the module is the key's first segment; so does
+// internal/stdformat, whose functions implement file-level helpers of several
+// modules (`int.int_format`, `strings.join_list_raw`). Any other function
+// lives in a first-party adapter package, which names its module.
 func stdRowModule(row hostgen.FuncRow) (string, error) {
-	if goPackageOf(row.Fn) == rtPackage {
+	if pkg := goPackageOf(row.Fn); pkg == rtPackage || pkg == formatPackage {
 		module, _, found := strings.Cut(row.Name, ".")
 		if !found {
 			return "", fmt.Errorf("the key of an rt row is not module-qualified")
@@ -61,7 +63,10 @@ func stdRowModule(row hostgen.FuncRow) (string, error) {
 	return stdModuleOf(row.Fn)
 }
 
-const rtPackage = "github.com/nomi-language/nomi/rt"
+const (
+	rtPackage     = "github.com/nomi-language/nomi/rt"
+	formatPackage = "github.com/nomi-language/nomi/internal/stdformat"
+)
 
 // goPackageOf is the import path of the package a function value is declared
 // in, or "" when it has no symbol.

@@ -169,6 +169,16 @@ impl Locale {
         Locale(locale_negotiate(wanted, offered, fallback))
     }
 
+    /// The locales the program carries CLDR data for: those its `nomi.toml`
+    /// lists under `[i18n].locales`, in that order, or every locale CLDR has
+    /// data for when it lists none. A locale outside them still formats, as
+    /// its nearest listed parent or as CLDR's root.
+    //! assert Iter.contains?(Locale.available(), Locale`pl`)
+    //
+    pub fn available() -> List<Locale> {
+        locale_available() |> Iter.map(fn t -> Locale(t)) |> Iter.to_list()
+    }
+
     fn lift(attempt: LocaleAttempt) -> Result<Locale, LocaleError> {
         case attempt.kind {
             0 -> Ok(Locale(attempt.value))
@@ -232,6 +242,8 @@ host fn locale_script(tag: String) -> Maybe<String>
 host fn locale_region(tag: String) -> Maybe<String>
 
 host fn locale_fallbacks(tag: String) -> List<String>
+
+host fn locale_available() -> List<String>
 
 host fn locale_negotiate(
     requested: List<String>,

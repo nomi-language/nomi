@@ -47,7 +47,7 @@ import (
 
 // FormatVersion is the version the encoder writes and the only one the
 // decoder reads. Bump it with any change to what is written.
-const FormatVersion = 32
+const FormatVersion = 33
 
 // formatMagic opens every encoded image.
 const formatMagic = "NOMIIR\x00"
@@ -73,6 +73,10 @@ type Image struct {
 	// Exports are the program's exported functions (`export fn`), the
 	// functions a host calls by name, in declaration order.
 	Exports []Export
+	// Locales is the CLDR data the program carries (internal/cldrdata's
+	// text format): the locales its nomi.toml lists, cut to the parts it
+	// reaches. Empty for a program that reaches no locale data.
+	Locales []byte
 }
 
 // Export is one exported function as a host calls it: each argument's JSON
@@ -303,6 +307,7 @@ func EncodeImage(im Image, opts ...EncodeOption) ([]byte, error) {
 		w.uv(e.str(x.Result))
 		w.uv(e.fn(x.Encode))
 	}
+	w.uv(e.str(string(im.Locales)))
 	e.drain()
 	if e.err != nil {
 		return nil, e.err

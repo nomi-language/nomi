@@ -513,6 +513,7 @@ func newProgram(prog *irbuild.Program, res *irbuild.Result, declines map[string]
 	}
 	p.hosts = append(p.hosts, compilerhosts.Table(prog.Root, prog.VirtualFiles))
 	p.hosts = append(p.hosts, cfg.hosts...)
+	p.locales = programLocales(prog.Root, cfg.manifest)
 	entryPath := prog.Entry().Path
 	for _, m := range res.IR {
 		if m.Name() == entryPath {
@@ -520,6 +521,23 @@ func newProgram(prog *irbuild.Program, res *irbuild.Result, declines map[string]
 		}
 	}
 	return p
+}
+
+// programLocales is the program's `[i18n].locales`: the staged manifest's,
+// else the one at root's, nil when it lists none (every locale). The front
+// end already reported a manifest it cannot read, so one is read here as
+// listing none.
+func programLocales(root string, staged *analysis.Manifest) []string {
+	if staged != nil {
+		return staged.Locales
+	}
+	if root == "" {
+		return nil
+	}
+	if m, err := analysis.LoadManifest(root); err == nil && m != nil {
+		return m.Locales
+	}
+	return nil
 }
 
 // SplitMultiFile splits a tour-style source holding `// FILE: <name>` markers

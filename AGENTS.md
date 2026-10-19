@@ -37,7 +37,7 @@ The repository root is the compiler's Go module,
 | `vmhost/` | The public embedding API. |
 | `vmrunner/` | What `nomi-vm` and a built executable run. Generated FFI runners import it. |
 | `hostadapt/` | Support package that generated FFI wrappers import. |
-| `internal/` | Everything else. Syntax: `lexer`, `parser`, `ast`, `token`, `strlit`. `analysis` (resolution and the type checker), `frontend` (the whole front end as one call), `dap` (`nomi dap`), `irbuild` (IR builder), `ir` (IR, lint, image encoding), `vm` (bytecode VM), `lsp`, `format`, `ffirun` (Go FFI wrapper and runner builds), `std*` (Go-backed stdlib adapters), and the tooling behind them. |
+| `internal/` | Everything else. Syntax: `lexer`, `parser`, `ast`, `token`, `strlit`. `analysis` (resolution and the type checker), `frontend` (the whole front end as one call), `dap` (`nomi dap`), `irbuild` (IR builder), `ir` (IR, lint, image encoding), `vm` (bytecode VM), `lsp`, `format`, `ffirun` (Go FFI wrapper and runner builds), `gotoolchain` (the `go` builds run, and the managed toolchain), `modcache` and `modfetch` (dependencies), `std*` (Go-backed stdlib adapters), and the tooling behind them. |
 | `std/` | The standard library's `.nomi` sources, embedded into the binaries. |
 | `rt/` | The runtime library, `github.com/nomi-language/nomi/rt`. The VM runs over it and built executables link it. It may import only the standard library and `github.com/rivo/uniseg` (`TestRuntimeImportsOnlyItsAllowlist`). |
 | `docs/` | The spec, style guide, feature status, roadmap and install guide. |
@@ -216,14 +216,28 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   Go-backed modules (`std/calendar`, `std/locale`, `std/plural`,
   `std/random`, `std/regex`) and `RtFuncs()` for functions over rt values.
   `internal/stdlibadapters/adapters_gen.go` is generated from it.
-- **Locale data.** `std/locale` and `std/plural` read CLDR data from
-  `internal/cldrdata/root.cldr`, a text blob of plural rules and parent
-  locales that `internal/cldrgen` writes from the CLDR release vendored in
-  `internal/cldrgen/data` (cldr-json 48.2, unchanged files). `go generate
-  ./internal/cldrdata` rewrites it; `TestGeneratedRootIsCurrent` fails while
-  it is stale, and `TestEverySampleSelectsItsCategory` checks every CLDR
-  sample against the rules. The blob is compiled in with go:embed today;
-  `cldrdata.Decode` reads one from any source. x/text is used only for BCP 47
+- **Locale data.** `std/locale`, `std/plural` and the locale-aware
+  formatting and parsing (`internal/stdformat`: `Int.format`,
+  `Decimal.parse_in`, `String.join_list`, ...) read CLDR data that
+  `internal/cldrgen` writes into `internal/cldrfull`: `root.cldr` (plural
+  rules, parent locales, numbering-system digits) and `locales.cldr` (each
+  locale's number symbols, decimal and percent patterns and list patterns,
+  only what its parents do not already give it). The source is cldr-json 48.2
+  vendored in `internal/cldrgen/data`: cldr-core supplemental files
+  unchanged, and `numbers.json` and `listPatterns.json`, every locale's file
+  gathered into one with the keys cldrgen reads, which `go run
+  ./internal/cldrgen/extract <dir>` writes from the unpacked npm packages.
+  `go generate ./internal/cldrfull` rewrites the blobs;
+  `TestGeneratedDataIsCurrent` fails while they are stale. A program carries
+  the locales its `nomi.toml` lists under `[i18n]` (every locale without
+  one), cut to the parts it reaches: `nomi build` writes that bundle into the
+  image (`ir.Image.Locales`, `cldrdata.Data.Select`, the parts each crossing
+  reads in `stdlibbindings.LocaleParts`), and `nomi run`, `nomi test` and the
+  REPL give the machine the same data from `cldrfull.ForProgram`. A machine
+  hands it to the adapters on its frames' context
+  (`vm.Machine.WithLocaleData`, `cldrdata.From`); a Go function that reads it
+  takes the `*rt.Frame` first. Runners never link `cldrfull`
+  (`TestRuntimeArtifactLinksNoFrontEnd`). x/text is used only for BCP 47
   syntax and matching, never inside `rt`.
 - **Embedding.** `github.com/nomi-language/nomi/vmhost` is the public Go API: `Load`/`LoadSource` with
   options (`WithHosts`, `WithVirtualFiles`, `WithOutput`, `WithInput`, ...),
@@ -247,7 +261,31 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   that checkout in either case. `.nomi` edits need
   no rebuild; Go changes invalidate the cache key. Tests must set
   `NOMI_FFIRUN_CACHE_ROOT`: `cacheRoot()` refuses the real cache under
-  `go test`. The cache is safe to delete.
+  `go test`. The cache is safe to delete. A bound package of a required
+  module is read from the Go module cache (`ffirun.GoPackageDir`), and one
+  that needs cgo is an error at its `gopkg` (`internal/ffirun/cgo.go`):
+  wrappers build with `CGO_ENABLED=0`. The `go` every build runs is
+  `gotoolchain`'s: `NOMI_GO`, else the one on PATH, else the managed
+  toolchain, the Go release `nomi` was built with, downloaded from go.dev
+  (`NOMI_GO_DOWNLOAD_URL`) into `<user cache>/nomi/go/<version>`
+  (`NOMI_TOOLCHAIN_ROOT`, which tests must set; refused under `go test`
+  otherwise) and checked against `internal/gotoolchain/pinned_gen.go`. Only
+  the CLI may download it (`gotoolchain.AllowDownload`). After bumping the
+  Go version, `go generate ./internal/gotoolchain` pins the new archives;
+  `scripts/release.sh` refuses a Go it does not pin.
+- **Modules.** A project's dependencies are the modules its `go.mod`
+  requires. `internal/modcache` answers which it needs and where each is (a
+  local `replace`, or the Go module cache), reading only the disk; the
+  front end's `BuildModuleIndex`, FFI discovery and the language server use
+  it. `internal/modfetch` downloads missing ones through the module proxy
+  protocol and the checksum database with `golang.org/x/mod`, no `go`
+  command, and writes `go.mod` and `go.sum` for `nomi add` and `nomi
+  fetch`. The CLI installs it as `modcache.SetFetcher`, so `run`, `test`,
+  `check` and `build` download, for a Nomi module, before the front end
+  reads the cache; the language server installs none and never downloads.
+  Under `go test` a download refuses unless `GOMODCACHE` is set; tests
+  serve modules from a `file://` GOPROXY and a fake checksum database
+  (`internal/modfetch`'s tests), never the network.
 - **`nomi build`.** Writes one executable: the `nomi-vm` binary with the
   program's linked IR image appended (`ir.EncodeImage`). The image holds
   only the functions the VM's own reachability walk (`vm.Machine.Reached`,
@@ -763,17 +801,25 @@ The spec is canonical; these are the rules most often gotten wrong.
 A new Go-backed module also needs its package in `hostPackages`
 (`internal/irbuild/stdlib.go`), its crossings in `vm`'s `pureCrossings` when
 they act on nothing outside the machine (a typed literal's handler may only
-reach those), and a row in `stdlibInventory`. In a module lowered once for
-the process, a std type that a public signature names (an enum, an opaque
-distinct, a carrier struct a host function returns) needs an rt Go type and
-a row in `internal/irbuild`'s `stdenum.go`, `opaque.go` or `stdstruct.go`,
-and an interface used as a value needs a `stdIfaceSpecs` row and an rt
-dispatch table; without them, every call whose signature names the type is
-reported as not supported yet. A module written only in Nomi (no `host fn`,
-no `host type`) that no shared std module imports needs none of that: add
-its name to `programStdModules` (`internal/irbuild/programstd.go`) and a row
-in `stdlibInventory`, and it is lowered with each program like the
-program's own files (`std/uuid` is).
+reach those), and a row in `stdlibInventory`. In a module lowered once for the
+process, a std type that a public signature names (an enum, an opaque
+distinct, a carrier struct a host function returns) needs an rt Go type and a
+row in `internal/irbuild`'s `stdenum.go`, `opaque.go` or `stdstruct.go`, and
+an interface used as a value needs a `stdIfaceSpecs` row and an rt dispatch
+table; without them, every call whose signature names the type is reported as
+not supported yet. The std modules are lowered once in import order
+(`stdLoweringOrder`), and a body that calls into a module lowered after its
+own is refused, so a foundational module that names a later one's type
+(std/int naming `Locale`) passes the value to its host function rather than
+calling the later module's functions on it (`"${locale}"` would call its
+`Display`); `typeOnlyImportModules` keeps such an import from reordering the
+modules. In a shared module, a function's parameter cannot be an `Iter<T>`
+unless it is generic, and a generic function's defaults cannot be left out at
+a call. A module written only in Nomi (no `host fn`, no `host type`) that no
+shared std module imports needs none of that: add its name to
+`programStdModules` (`internal/irbuild/programstd.go`) and a row in
+`stdlibInventory`, and it is lowered with each program like the program's own
+files (`std/uuid` is).
 
 `TestGeneratedFileIsCurrent` fails until you regenerate, and generation refuses
 a row whose Go signature does not match its declaration. An adapter returning a
@@ -975,7 +1021,9 @@ Rules enforced by something in the repository:
 - `TestScriptsNameGoPackagesThatExist` and `TestScriptsAreExecutable` hold
   `scripts/` to the tree.
 - `internal/ffirun`'s cache refuses the real user cache under `go test`; set
-  `NOMI_FFIRUN_CACHE_ROOT`.
+  `NOMI_FFIRUN_CACHE_ROOT`. The managed toolchain's cache refuses it too
+  (`NOMI_TOOLCHAIN_ROOT`), and a module download refuses a `GOMODCACHE`
+  the test did not set.
 - The tree-sitter CLI reads a global parser-directories config that may point
   at another checkout; `scripts/tree-sitter.sh` runs it from this checkout's
   `tree-sitter-nomi/`.

@@ -154,6 +154,13 @@ func Prepare(entryPath string) (*Result, error) {
 	if !script {
 		sourceRoot = findNomiPackageRoot(sourceRoot, projectRoot)
 	}
+	return prepareModule(projectRoot, sourceRoot, absEntry)
+}
+
+// prepareModule is Prepare for a program whose files are under sourceRoot,
+// in the Go module at projectRoot; absEntry is its entry, or "" for every
+// binding the module's files declare.
+func prepareModule(projectRoot, sourceRoot, absEntry string) (*Result, error) {
 	discovered, err := discoverForEntry(projectRoot, sourceRoot, absEntry)
 	if err != nil {
 		return nil, err

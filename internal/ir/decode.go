@@ -260,6 +260,9 @@ func (d *decoder) image(r *rbuf) Image {
 		}
 		im.Exports = append(im.Exports, x)
 	}
+	if locales := d.str(modSec.uv()); locales != "" {
+		im.Locales = []byte(locales)
+	}
 	for _, s := range []*rbuf{vtSec, tySec, fnSec, modSec} {
 		if s.err != nil {
 			d.fail("%v", s.err)

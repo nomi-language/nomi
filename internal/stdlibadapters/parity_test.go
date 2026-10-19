@@ -10,6 +10,9 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/hostadapt"
+	// Every locale's CLDR data, which an adapter called with no frame reads
+	// (cldrdata.Default).
+	_ "github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/stdlibbindings"
 	"github.com/nomi-language/nomi/rt"
 )
@@ -248,16 +251,67 @@ func localeCases() map[string][]argSet {
 	}
 }
 
+// loc is a std/locale `Locale`, which the plural and formatting rows take
+// as itself.
+func loc(tag string) any { return rb.Distinct("locale.Locale", tag) }
+
 func pluralCases() map[string][]argSet {
-	locales := sets(a(s("en")), a(s("pl")), a(s("ar")), a(s("ja")), a(s("pt-PT")), a(s("und")))
+	locales := sets(a(loc("en")), a(loc("pl")), a(loc("ar")), a(loc("ja")), a(loc("pt-PT")), a(loc("und")))
 	return map[string][]argSet{
-		"plural.plural_cardinal_tag": sets(a(s("en"), s("1")), a(s("en"), s("1.0")), a(s("en"), s("-1")),
-			a(s("pl"), s("22")), a(s("pl"), s("12")), a(s("pl"), s("1.5")), a(s("ar"), s("0")),
-			a(s("fr"), s("1000000")), a(s("pt-PT"), s("0")), a(s("ja"), s("1")), a(s("en"), s("not a number"))),
-		"plural.plural_ordinal_tag": sets(a(s("en"), i(1)), a(s("en"), i(2)), a(s("en"), i(3)), a(s("en"), i(11)),
-			a(s("en"), i(21)), a(s("en"), i(math.MinInt64)), a(s("pl"), i(1))),
+		"plural.plural_cardinal_tag": sets(a(loc("en"), s("1")), a(loc("en"), s("1.0")), a(loc("en"), s("-1")),
+			a(loc("pl"), s("22")), a(loc("pl"), s("12")), a(loc("pl"), s("1.5")), a(loc("ar"), s("0")),
+			a(loc("fr"), s("1000000")), a(loc("pt-PT"), s("0")), a(loc("ja"), s("1")), a(loc("en"), s("not a number"))),
+		"plural.plural_ordinal_tag": sets(a(loc("en"), i(1)), a(loc("en"), i(2)), a(loc("en"), i(3)), a(loc("en"), i(11)),
+			a(loc("en"), i(21)), a(loc("en"), i(math.MinInt64)), a(loc("pl"), i(1))),
 		"plural.plural_cardinal_tags": locales,
 		"plural.plural_ordinal_tags":  locales,
+	}
+}
+
+// formatCases covers the locale-aware formatting and parsing rows: the
+// grouping, digit, sign and percent shapes the adapters convert, and each
+// parse error's payload.
+func formatCases() map[string][]argSet {
+	ints := []int64{0, -42, 1234567, math.MinInt64}
+	var intFormats []argSet
+	for _, l := range []string{"en", "de", "hi", "ar-EG", "fr"} {
+		for _, n := range ints {
+			intFormats = append(intFormats, argSet{args: a(loc(l), i(n), true, i(1))})
+		}
+	}
+	intFormats = append(intFormats, sets(a(loc("en"), i(1234), false, i(1)), a(loc("en"), i(7), true, i(3)),
+		a(loc("en"), i(7), true, i(0)))...)
+	parses := func(texts ...string) []argSet {
+		var out []argSet
+		for _, l := range []string{"en", "de"} {
+			for _, text := range texts {
+				for _, lenient := range []bool{false, true} {
+					out = append(out, argSet{args: a(s(text), loc(l), lenient)})
+				}
+			}
+		}
+		return out
+	}
+	return map[string][]argSet{
+		"int.int_format": intFormats,
+		"int.int_parse_in": parses("1,234,567", "1.234.567", "12,34", " 7 ", "", "x", "9223372036854775808",
+			"(5)", "1.5"),
+		"float.float_format": sets(a(loc("en"), 1234.5678, i(0), i(3), true), a(loc("de"), -0.5, i(2), i(2), true),
+			a(loc("fr"), math.Inf(1), i(0), i(3), true), a(loc("en"), math.NaN(), i(0), i(3), false),
+			a(loc("en"), 2.5, i(0), i(0), true), a(loc("en"), 1.0, i(3), i(2), true)),
+		"float.float_format_percent": sets(a(loc("en"), 0.256, i(0)), a(loc("fr"), 0.256, i(1)),
+			a(loc("tr"), -0.5, i(0)), a(loc("en"), 0.5, i(-1))),
+		"float.float_parse_in": parses("1,234.5", "1.234,5", "-∞", "NaN", "1e5"),
+		"decimal.decimal_format": sets(a(loc("de"), s("1234.50"), true), a(loc("en"), s("-0.001"), true),
+			a(loc("hi"), s("1234567.5"), false), a(loc("ar-EG"), s("12.5"), true)),
+		"decimal.decimal_format_percent": sets(a(loc("en"), s("0.125")), a(loc("de"), s("-1")),
+			a(loc("fr"), s("0.0001"))),
+		"decimal.decimal_parse_in":         parses("12,50", "12.50", "1,23", ".5", "12."),
+		"decimal.decimal_parse_percent_in": parses("12.5%", "12,5 %", "12.5", "%12"),
+		"strings.join_list_raw": sets(a(loc("en"), strs("a", "b", "c"), i(1), i(1)), a(loc("en"), strs("a", "b"), i(2), i(1)),
+			a(loc("en"), strs("a", "b", "c"), i(1), i(2)), a(loc("pl"), strs("a", "b", "c"), i(3), i(1)),
+			a(loc("ja"), strs("a", "b", "c"), i(1), i(3)), a(loc("en"), strs(), i(1), i(1)), a(loc("en"), strs("solo"), i(2), i(2))),
+		"locale.locale_available": sets(a()),
 	}
 }
 
@@ -440,6 +494,7 @@ func TestParity_EveryBindingReproducesItsRecordedOutcomes(t *testing.T) {
 	p.run(randomCases())
 	p.run(localeCases())
 	p.run(pluralCases())
+	p.run(formatCases())
 	p.regex()
 
 	updateOutcomes(t, funcsGoldenPath, p.lines)

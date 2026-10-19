@@ -74,7 +74,8 @@ func (gt *goTypes) pkg(importPath string) (*goSourcePkg, error) {
 		return nil, err
 	}
 	if !readable {
-		return nil, fmt.Errorf("Go package %q is neither in the Go standard library nor local to the project (a local `replace` or the project's own module), so its source is not read", importPath)
+		return nil, fmt.Errorf("Go package %q is not in the Go standard library, the project's own module, a local `replace`, "+
+			"or a required module in the Go module cache, so its source is not read; run `nomi fetch` if go.mod requires it", importPath)
 	}
 	syms, err := src.symbols()
 	if err != nil {

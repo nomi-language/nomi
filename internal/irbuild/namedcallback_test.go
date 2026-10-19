@@ -300,6 +300,26 @@ test "a failing named call reports the written arguments" {
 	}
 }
 
+// A named argument that leaves a std function's trailing defaults out is a
+// std short call inside an assertion subject too, as it is outside one: its
+// positional form goes through the whole call dispatch. `String.pad_start`
+// with `width:` named and `fill` left out was BLOCKED there.
+func TestNamedCallback_StdShortCallWithANamedArgumentInAnAssertion(t *testing.T) {
+	const src = `test "a named argument before an omitted trailing default" {
+  assert String.pad_start("7", width: 3) == "  7"
+}
+
+test "a failing one reports the written arguments" {
+  w = 3
+  assert String.pad_start("7", width: w) == "7"
+}
+`
+	out := irTestBodyVM(t, src, 2)
+	if !strings.Contains(out, "String.pad_start(\"7\", width: w)\n        = \"  7\"") {
+		t.Errorf("the failing case does not report the named call's value:\n%s", out)
+	}
+}
+
 // A non-scalar `${x}` hole in a std body renders as it does in user code, so
 // the body is retained. This isolates the std-side gate with a structural
 // value, which needs no impl lookup in the one-module std this harness builds.

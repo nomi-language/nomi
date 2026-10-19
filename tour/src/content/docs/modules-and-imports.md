@@ -325,20 +325,31 @@ with a `nomi.toml` is a Nomi module, and the files under it import each other.
 The `nomi.toml` alone makes a module. The standard library is one module, with
 a `nomi.toml` and no `go.mod`.
 
-A module you distribute also needs a `go.mod`, because Nomi uses Go's tools to
-fetch dependencies. Create it the way you would for a Go project:
+A module you distribute, or one that uses other modules, also needs a
+`go.mod`, because a Nomi module is versioned and fetched as a Go module is.
+Write it by hand (or with `go mod init`, if you have Go):
 
 ```text
-mkdir myproject
-cd myproject
-go mod init myproject
-# then add nomi.toml + your .nomi files
+module github.com/you/myproject
+
+go 1.27.0
 ```
 
 `nomi.toml` describes the Nomi module, and `go.mod` lists its dependencies.
-To use another module, fetch it with Go's tools, as in
-`go get github.com/user/somelib`. Then import files from `somelib` in your
-Nomi code.
+To use another module, add it:
+
+```text
+nomi add github.com/user/somelib
+```
+
+`nomi add` writes the requirement to `go.mod`, downloads the module through
+the Go module proxy, and records its checksums in `go.sum`, which pins it.
+After that, `nomi run`, `nomi test` and `nomi build` download whatever
+`go.mod` requires that isn't on your machine yet, and `nomi fetch` downloads
+it all ahead of time. Import a dependency's files by its name from its
+`nomi.toml`: `import somelib/parse`, or `import somelib` for the file at its
+root named after it, `somelib.nomi`. Publishing a module is pushing a version
+tag, such as `v0.1.0`, to its repository.
 
 A Nomi module is built on a Go module, which is why both use the word
 "module". When the tour says "Go package", it means Go code that a `gopkg`

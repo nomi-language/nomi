@@ -1,0 +1,52 @@
+package rt
+
+// NumberParseError is `std/localize.NumberParseError`: why text is not a
+// number in a locale.
+//
+// Here for LocaleError's reason (rt/localeerror.go): declared in a std
+// module and named from user modules, so `Result<Int, NumberParseError>`
+// needs a representation every generated package shares. The parsing itself
+// is internal/stdformat's.
+type NumberParseError struct {
+	// Tag is 1..4 in std/localize.nomi's declaration order. 0 means never
+	// constructed.
+	Tag uint8
+	// At is `Unexpected`'s and `Grouping`'s grapheme index.
+	At int64
+	// Text is `Unexpected`'s offending text.
+	Text string
+}
+
+// Tag values for NumberParseError, in std/localize.nomi's declaration order.
+const (
+	TagNumberParseEmpty uint8 = iota + 1
+	TagNumberParseUnexpected
+	TagNumberParseGrouping
+	TagNumberParseOutOfRange
+)
+
+// ListStyle is `std/strings.ListStyle`: which list pattern
+// `String.join_list` uses (And, Or, Unit), a bare enum.
+type ListStyle struct {
+	Tag uint8
+}
+
+// ListWidth is `std/strings.ListWidth`: how long the list pattern's words
+// are (Wide, Short, Narrow), a bare enum.
+type ListWidth struct {
+	Tag uint8
+}
+
+// Tag values for ListStyle and ListWidth, in std/strings.nomi's declaration
+// order.
+const (
+	TagListAnd uint8 = iota + 1
+	TagListOr
+	TagListUnit
+)
+
+const (
+	TagListWide uint8 = iota + 1
+	TagListShort
+	TagListNarrow
+)

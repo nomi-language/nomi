@@ -20,6 +20,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/cldrdata"
+	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/doctest"
 	"github.com/nomi-language/nomi/internal/expectation"
 	"github.com/nomi-language/nomi/internal/ir"
@@ -307,7 +310,7 @@ func vmRun(path string) (transcript string, reason string) {
 	if err != nil {
 		return "", "the link hook refused it: " + err.Error()
 	}
-	machine := vm.NewProgram(mod, mods, &out)
+	machine := vm.NewProgram(mod, mods, &out).WithLocaleData(programLocales(prog))
 	booted, err := machine.Boot()
 	if err != nil {
 		return "", "the VM could not boot it: " + err.Error()
@@ -316,6 +319,18 @@ func vmRun(path string) (transcript string, reason string) {
 		return "", "the VM ran part of it: " + err.Error()
 	}
 	return out.String(), ""
+}
+
+// programLocales is the CLDR data prog runs with, as vmhost gives it: the
+// locales its nomi.toml lists under [i18n], or every locale.
+func programLocales(prog *irbuild.Program) *cldrdata.Data {
+	var locales []string
+	if prog.Root != "" {
+		if m, err := analysis.LoadManifest(prog.Root); err == nil && m != nil {
+			locales = m.Locales
+		}
+	}
+	return cldrfull.ForProgram(locales)
 }
 
 // vmLink is the module set a harness run hands the machine, given the entry
