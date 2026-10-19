@@ -83,10 +83,11 @@ dbg line 9:
 Both give `3`. The nested version runs from the inside out, so you read it
 backwards. The pipeline runs in the order you read it.
 
-## The `&1` placeholder
+## Piping into another argument
 
-To pass the value as some argument other than the first, write `&1` where it
-should go:
+A stage takes the piped value as its first argument. To pass it as another
+argument, write a `then` stage with a
+[capture](/functions-and-lambdas/#captures), whose `&1` is the piped value:
 
 ```nomi-run
 fn divide(x: Int, y: Int) -> Int {
@@ -104,9 +105,11 @@ dbg line 6: 10 |> then &divide(100, &1) = 10
 dbg line 7: 100 |> then &divide(y: 4, x: &1) = 25
 -->
 
-`10 |> divide(100, &1)` is `divide(100, 10)`. A named argument can be `&1`
-too: `100 |> divide(y: 4, x: &1)` is `divide(100, 4)`. The stage passes one
-value, so its placeholders are all `&1`.
+`10 |> then &divide(100, &1)` is `divide(100, 10)`. A named argument can
+be `&1` too: `100 |> then &divide(y: 4, x: &1)` is `divide(100, 4)`. The
+stage passes one value, so the capture takes one parameter. A bare `&1` in
+a call stage, as in `10 |> divide(100, &1)`, is an error that suggests the
+`then` stage.
 
 ## The `then` stage
 
@@ -133,10 +136,10 @@ dbg line 12:
   = True
 -->
 
-`then` calls a lambda with the piped value and passes on what the lambda
-returns. Use it for a small step that no named function does. The lambda's
-body ends at the next `|>`, so the stages after it are still part of the
-pipeline.
+`then` calls a lambda, or a capture, with the piped value and passes on
+what it returns. Use it for a small step that no named function does. The
+lambda's body ends at the next `|>`, so the stages after it are still part
+of the pipeline.
 
 ## The `tap` stage
 
