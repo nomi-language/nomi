@@ -749,6 +749,17 @@
 11-interfaces-and-impls/module_qualified_impl_dispatch/users.nomi:user	ran
 11-interfaces-and-impls/module_qualified_impl_dispatch/users/teams.nomi:Member.inspect	ran
 11-interfaces-and-impls/module_qualified_impl_dispatch/users/teams.nomi:member	ran
+11-interfaces-and-impls/multiple_instantiations_test.nomi:Box.got	ran
+11-interfaces-and-impls/multiple_instantiations_test.nomi:Box.got	ran
+11-interfaces-and-impls/multiple_instantiations_test.nomi:Box.holds?	ran
+11-interfaces-and-impls/multiple_instantiations_test.nomi:Box.holds?	ran
+11-interfaces-and-impls/multiple_instantiations_test.nomi:Box.holds_none?	ran
+11-interfaces-and-impls/multiple_instantiations_test.nomi:Box.holds_none?	ran
+11-interfaces-and-impls/multiple_instantiations_test.nomi:Box.inspect	ran
+11-interfaces-and-impls/multiple_instantiations_test.nomi:holds_by	ran
+11-interfaces-and-impls/multiple_instantiations_test.nomi:holds_by	ran
+11-interfaces-and-impls/multiple_instantiations_test.nomi:number	PROBE: a synthesized argument is not a value of the declared type
+11-interfaces-and-impls/multiple_instantiations_test.nomi:text	PROBE: a synthesized argument is not a value of the declared type
 11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi:Error.inspect	ran
 11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi:Error.to_string	ran
 11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi:Seed.from_int	ran

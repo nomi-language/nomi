@@ -399,6 +399,9 @@ strings.nomi:Codepoint.split_in	ran
 strings.nomi:Codepoint.suffix_of?	ran
 strings.nomi:NormalForm.inspect	ran
 strings.nomi:NormalForm.to_string	ran
+strings.nomi:String.Contains<Codepoint>.contains?	ran
+strings.nomi:String.Contains<Regex>.contains?	ran
+strings.nomi:String.Contains<String>.contains?	ran
 strings.nomi:String.compare	ran
 strings.nomi:String.empty_sum	ran
 strings.nomi:String.equal?	ran

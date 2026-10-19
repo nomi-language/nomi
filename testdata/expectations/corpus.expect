@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 374
-declared-cases 1156
+records 375
+declared-cases 1162
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1691,6 +1691,18 @@ N 0
 H 5f7c12367be673f9cd6b123dfda2b6e85f10f5e77e8766c6c9a2aff89fb3fe70
 T --- stderr ---
 T nomi run: <root>/tests/11-interfaces-and-impls/module_qualified_impl_dispatch/users/teams.nomi declares no `fn main`, so there is no program to run
+T
+C 11-interfaces-and-impls/multiple_instantiations_test.nomi
+E 0
+N 6
+H 7964392b418036804408fcf61ceb9a486fa3670a737dbf23b0b49537b7aae6c1
+T ok <root>/tests/11-interfaces-and-impls/multiple_instantiations_test.nomi :: a call takes the impl its argument's type chooses
+T ok <root>/tests/11-interfaces-and-impls/multiple_instantiations_test.nomi :: a result-only type argument is chosen by the expected type
+T ok <root>/tests/11-interfaces-and-impls/multiple_instantiations_test.nomi :: a value held as an instantiation dispatches at its own arguments
+T ok <root>/tests/11-interfaces-and-impls/multiple_instantiations_test.nomi :: String contains a String, a Regex and a Codepoint
+T ok <root>/tests/11-interfaces-and-impls/multiple_instantiations_test.nomi :: an argument that does not choose an impl is an error
+T ok <root>/tests/11-interfaces-and-impls/multiple_instantiations_test.nomi :: a generic impl beside a concrete one overlaps
+T test result: ok. 6 passed, 0 failed
 T
 C 11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi
 E 0

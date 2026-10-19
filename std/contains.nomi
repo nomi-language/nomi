@@ -17,11 +17,13 @@ import {
 /// - `List<T>` and `Vector<T>`: whether an element is `==` to `x`, by a
 ///   linear scan.
 /// - `Bytes`: whether a byte equals `x`, by a linear scan.
+/// - `String`, at three type arguments: whether a `String` occurs as a
+///   substring, a `Regex` matches anywhere, or a `Codepoint` occurs. A call
+///   takes the impl its argument's type chooses.
 ///
-/// `String.contains?` and `Iter.contains?` answer membership under the same
-/// name without implementing the interface: `String.contains?` takes any
-/// `Matcher` (a `String`, a `Regex` or a `Codepoint`), and `Iter.contains?`
-/// scans any iterable, a lazy pipeline included.
+/// `Iter.contains?` answers membership under the same name without
+/// implementing the interface: it scans any iterable, a lazy pipeline
+/// included.
 ///
 /// `List`, `Vector`, `Bytes`, `String` and `Iter` membership is linear in the
 /// collection's size, and stops at the first match. For repeated lookups,

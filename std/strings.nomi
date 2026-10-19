@@ -5,6 +5,7 @@ import {
     codepoints.Codepoint
     comparable.Comparable
     comparable.Ordering.{self, Equal, Greater, Less}
+    contains.Contains
     debug.Debug
     display.Display
     equatable.Equatable
@@ -22,33 +23,50 @@ import {
 //# `reverse`, ...) and the grapheme-cluster iterator used to drive lazy `iter`
 //# pipelines over a `String`. Transform graphemes with `Iter.map(s, f) |>
 //# String.join()`; join any `Iter<String>` back into one string with `String.join`.
-//# The search functions (`contains?`, `starts_with?`, `ends_with?`, `replace`,
-//# `split`, `find`, `find_all`) take any `Matcher`: a `String`, a `Regex` or a
-//# `Codepoint`.
+//# The search functions (`starts_with?`, `ends_with?`, `replace`, `split`,
+//# `find`, `find_all`) take any `Matcher`: a `String`, a `Regex` or a
+//# `Codepoint`. `contains?` takes the same three as String's `Contains` impls.
 
 /// UTF-8 encoded string.
 pub host type String
 
-impl String {
-    /// True if `needle` matches anywhere in `s`: a linear search. `needle` is
-    /// any `Matcher`: a `String` matches as a substring, a `Regex` by its
-    /// pattern, and a `Codepoint` by occurring in `s`. This is String's
-    /// membership test, under the name every collection's `Contains` impl
-    /// uses.
-    //! import std/regex.Regex
-    //!
+// String's membership test is `Contains` at three type arguments: a `String`
+// occurs as a substring, a `Regex` matches anywhere, and a `Codepoint` occurs
+// in the text. Each is a linear search.
+impl Contains<String> for String {
+    /// True if `x` occurs in `c` as a substring. Every string holds `""`.
     //! assert String.contains?("hello world", "world")
     //! refute String.contains?("hello", "xyz")
     //! assert String.contains?("hello", "")
+    //
+    fn contains?(c: String, x: String) -> Bool {
+        String.contained_in?(x, c)
+    }
+}
+
+impl Contains<Regex> for String {
+    /// True if `x` matches anywhere in `c`.
+    //! import std/regex.Regex
+    //!
     //! assert String.contains?("order 66", Regex`\d+`)
     //! refute String.contains?("room", Regex`\d+`)
+    //
+    fn contains?(c: String, x: Regex) -> Bool {
+        Regex.contained_in?(x, c)
+    }
+}
+
+impl Contains<Codepoint> for String {
+    /// True if `x` occurs in `c`.
     //! assert String.contains?("a-b", '-')
     //! refute String.contains?("ab", '-')
     //
-    pub fn contains?<M>(s: String, needle: M) -> Bool where M: Matcher {
-        M.contained_in?(needle, s)
+    fn contains?(c: String, x: Codepoint) -> Bool {
+        Codepoint.contained_in?(x, c)
     }
+}
 
+impl String {
     /// True if `prefix` matches at the start of `s`. `prefix` is a `String` or
     /// a `Regex`.
     //! import std/regex.Regex

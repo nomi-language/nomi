@@ -3599,7 +3599,7 @@ T   line 126: check failed
 T     check 1 == 2
 T test result: ok. 7 passed, 0 failed
 T
-C internal/irbuild/testdata/bare_import/main.nomi@22dc430b73d34b21
+C internal/irbuild/testdata/bare_import/main.nomi@c0586fd28c5f1869
 E 0
 N 0
 H fd3448865f18c02171a2a3673a95a38749f133ecb4eb8b29741f24bfc050d6d6
