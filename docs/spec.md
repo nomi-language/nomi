@@ -10140,7 +10140,52 @@ CLDR's parent locales for the plurals component, which in CLDR 48.2 is
 truncation alone: `pt-BR` uses `pt`'s rules, `pt-PT` has its own, and
 `zh-Hant-HK` uses `zh`'s.
 
-## 42. Open Design Questions
+## 42. UUIDs
+
+`std/uuid` provides `Uuid`, a 128-bit identifier as
+[RFC 9562](https://www.rfc-editor.org/rfc/rfc9562) defines it. It is an
+opaque type: values come from parsing, from bytes, or from generation.
+`Uuid` is `Equatable`, `Hashable` and `Comparable`. Two UUIDs compare by
+their 128 bits as an unsigned number, which is the order of their text and of
+their bytes. `Display` gives the lowercase hyphenated form
+(`6ba7b810-9dad-11d1-80b4-00c04fd430c8`); `Debug` gives the literal.
+
+The functions are owner functions of `Uuid` (`Uuid.parse(text)`):
+
+```nomi
+fn parse(text: String) -> Result<Uuid, UuidError>
+fn nil() -> Uuid
+fn from_bytes(data: Bytes) -> Result<Uuid, UuidError>
+fn to_bytes(id: Uuid) -> Bytes
+fn version(id: Uuid) -> Int
+fn v4() -> Result<Uuid, random.Error>
+fn v7() -> Result<Uuid, random.Error>
+```
+
+- **Parsing** reads the 36-character hyphenated form in either case. Braces,
+  a `urn:uuid:` prefix and the 32 digits without hyphens are not accepted. A
+  failure is a `UuidError`: `Length {length}` for text that is not 36
+  characters (or bytes that are not 16), `Separator {index, found}` for a
+  missing hyphen, and `Digit {index, found}` for a character that is not a
+  hexadecimal digit. `index` counts characters from 0.
+- **The typed literal.** `` Uuid`6ba7b810-9dad-11d1-80b4-00c04fd430c8` `` is a
+  `Uuid`. Its handler is `Uuid.parse`, so by the raw-literal rule (§16
+  *Typed literals*) a malformed UUID is a compile error at the literal.
+- **Bytes** are the 16 bytes most significant first, as a `bytea` or `BLOB`
+  column holds them.
+- **`version`** is the version field: 4 for a random UUID, 7 for a
+  time-ordered one, 0 for the nil UUID.
+- **`v4`** fills 122 bits from the operating system's entropy source and sets
+  the version and the variant. **`v7`** puts the Unix time in milliseconds
+  from `Instant.now` in the first 48 bits and fills the remaining 74 bits
+  that are not version or variant from the entropy source. A v7 UUID made in
+  a later millisecond compares greater, so v7 keys keep a database index in
+  insertion order; two made in the same millisecond are in random order.
+  Under a test group's virtual clock (§36) the time is the virtual one. Both
+  return `Err(.OsEntropy{reason})` when the entropy source is unavailable,
+  as `Seed.from_os` does (§40).
+
+## 43. Open Design Questions
 
 1. **Exhaustive struct pattern opt-in.** Struct pattern matching is partial by
    default: unmentioned fields are ignored. A `!..` marker could opt into

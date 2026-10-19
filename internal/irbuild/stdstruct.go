@@ -813,6 +813,17 @@ var stdStructSpecs = []stdStructSpec{{
 		stdScalarField("detail", kindString),
 	},
 	transparent: true,
+}, {
+	// std/uuid's UUID, written in Nomi over two Int halves. No host function
+	// takes or returns it; the row is what lets `Uuid.parse`'s result and a
+	// `Uuid` parameter cross into user code. See rt/uuid.go.
+	origin: "std/uuid",
+	nomi:   "Uuid",
+	goType: reflect.TypeFor[rt.Uuid](),
+	fields: []stdStructField{
+		stdScalarField("high", kindInt),
+		stdScalarField("low", kindInt),
+	},
 }}
 
 // The spec indices a row needs to name another row. Constants rather than
