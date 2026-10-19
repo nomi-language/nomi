@@ -1,0 +1,149 @@
+package vmhost
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+
+	"github.com/nomi-language/nomi/std"
+)
+
+// A reference editor of a std module lowered with its program runs in the
+// module's scope, typed literal included, and with the module's own names
+// imported in its context, as a module page's editors are.
+func TestProgramStd_AReferenceEditorRuns(t *testing.T) {
+	for _, c := range []struct{ name, context string }{
+		{"in the module's scope", ""},
+		{"with the module imported", "import std/uuid.{self, Uuid}"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var out strings.Builder
+			body := "id = Uuid`0190A0B2-7F3C-7C3E-8A1B-1F2E3D4C5B6A`\n" +
+				"assert Uuid.parse(\"0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a\") == Ok(id)\n" +
+				"assert Uuid.version(id) == 7\n" +
+				"io.print(Debug.inspect(id))\n"
+			cases, err := StdlibReference("uuid", "import std/io\n"+body, c.context, &out)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(cases) != 1 || cases[0].Err != nil || len(cases[0].Blocked) > 0 {
+				t.Fatalf("cases %+v\n%s", cases, out.String())
+			}
+			if want := "Uuid`0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a`\n"; cases[0].Output != want {
+				t.Errorf("output %q, want %q", cases[0].Output, want)
+			}
+		})
+	}
+}
+
+// A std interface used as a value, implemented by the program, runs: std's
+// test-only std/_fixtures/conn declares Conn and FromValue and a Pool that
+// holds a Conn and a function, and is lowered with the program
+// (irbuild's programstd.go), so none of it has an rt type or a row. The
+// program's Memory is boxed as a Conn and dispatched from std's body, std's
+// generic Pool.column decodes through std's and the program's FromValue,
+// std's enums cross both ways, Debug renders a Pool holding std's Closed
+// or the program's Memory, and std's functions over an Iter, generic or
+// not, are called with their default left out.
+//
+// The fixture is in the stdlib only for a test binary run with
+// NOMI_STD_FIXTURES=1, so the test runs itself again in a child process with
+// it set.
+func TestProgramStd_AStdInterfaceValueWithAProgramImplRuns(t *testing.T) {
+	if !std.FixturesLoaded() {
+		cmd := exec.Command(os.Args[0], "-test.run=^TestProgramStd_AStdInterfaceValueWithAProgramImplRuns$", "-test.count=1", "-test.v")
+		cmd.Env = append(os.Environ(), "NOMI_STD_FIXTURES=1")
+		out, err := cmd.CombinedOutput()
+		if err != nil || !strings.Contains(string(out), "--- PASS: TestProgramStd_AStdInterfaceValueWithAProgramImplRuns") {
+			t.Fatalf("the child with std's fixtures failed: %v\n%s", err, out)
+		}
+		return
+	}
+	const src = `import std/io
+import std/_fixtures/conn
+import std/_fixtures/conn.{Closed, Conn, ConnError, FromValue, Pool, Value}
+
+struct Memory {
+    label: String
+    rows: List<List<Value>>
+}
+
+impl Conn for Memory {
+    fn query(conn: Memory, sql: String) -> Result<List<List<Value>>, ConnError> {
+        if sql == "refuse" {
+            Err(#ConnError.Refused{reason: "closed"})
+        } else {
+            Ok(conn.rows)
+        }
+    }
+
+    fn name(conn: Memory) -> String {
+        conn.label
+    }
+}
+
+struct Celsius {
+    degrees: Int
+}
+
+impl FromValue for Celsius {
+    fn from_value(value: Value, column: Int) -> Result<Celsius, ConnError> {
+        case value {
+            Value.Number(n) -> Ok(#Celsius{degrees: n})
+            _ -> Err(#ConnError.Refused{reason: "column ${column} is not a temperature"})
+        }
+    }
+}
+
+fn main() {
+    memory = #Memory{label: "memory", rows: [[Value.Number(1)], [Value.Number(2)]]}
+    pool = #Pool{conn: memory, log: &("conn " + &1)}
+    io.print(Pool.describe(pool))
+    ints: Result<List<Int>, ConnError> = Pool.column(pool, "select")
+    io.print(Debug.inspect(ints))
+    temps: Result<List<Celsius>, ConnError> = Pool.column(pool, "select")
+    io.print(Debug.inspect(temps))
+    texts: Result<List<String>, ConnError> = Pool.column(pool, "select")
+    io.print(Debug.inspect(texts))
+    refused: Result<List<Int>, ConnError> = Pool.column(pool, "refuse")
+    io.print(Debug.inspect(refused))
+    conns: List<Conn> = [memory, #Closed{name: "closed"}]
+    io.print(Debug.inspect(#Pool{conn: #Closed{name: "shut"}, log: &(&1)}))
+    io.print(Debug.inspect(pool))
+    shut: Result<List<Int>, ConnError> = Pool.column(#Pool{conn: #Closed{name: "shut"}, log: &(&1)}, "select")
+    io.print(Debug.inspect(shut))
+    io.print(conn.names(conns))
+    io.print(conn.names(conns, " | "))
+    io.print(conn.shown([1, 2, 3]))
+    io.print(conn.shown(%["x"], "/"))
+}
+`
+	p, err := LoadSource("main", src)
+	if err != nil {
+		t.Fatalf("the front end rejects the program: %v", err)
+	}
+	if err := p.Unsupported(); err != nil {
+		t.Fatalf("the program does not lower: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatalf("run: %v\n%s", err, out.String())
+	}
+	want := "conn memory\n" +
+		"Ok([1, 2])\n" +
+		"Ok([#Celsius{degrees: 1}, #Celsius{degrees: 2}])\n" +
+		"Err(#Decode{column: 0, found: Number})\n" +
+		"Err(#Refused{reason: \"closed\"})\n" +
+		"#Pool{conn: #Closed{name: \"shut\"}, log: <function>}\n" +
+		"#Pool{conn: #Memory{label: \"memory\", rows: [[Number(1)], [Number(2)]]}, log: <function>}\n" +
+		"Err(#Refused{reason: \"shut is closed to select\"})\n" +
+		"memory, closed\n" +
+		"memory | closed\n" +
+		"1, 2, 3\n" +
+		"x\n"
+	if out.String() != want {
+		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
+	}
+}

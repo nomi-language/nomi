@@ -68,6 +68,9 @@ func TestBuildCommand_TheBinaryRunsAsNomiRunDoes(t *testing.T) {
 	cacheRoot := t.TempDir()
 	env := append(buildEnv(cacheRoot), "NOMI_BUILD_TEST=configured")
 	programs := map[string]string{
+		// std/uuid is lowered with the program, so its bodies are in the
+		// image.
+		"uuid.nomi": imagePrograms["uuid.nomi"],
 		"startup.nomi": `import {
  std/io
 }

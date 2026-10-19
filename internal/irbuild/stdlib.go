@@ -802,7 +802,7 @@ func buildStdlibIndex() *stdlibIndex {
 	done := map[string]bool{}
 	for _, name := range stdLoweringOrder(names, lib) {
 		nodes := lib.Nodes[name]
-		if len(nodes) == 0 {
+		if len(nodes) == 0 || isProgramStd(name) {
 			continue
 		}
 		pkg := idx.modulePkg[name]

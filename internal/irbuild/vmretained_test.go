@@ -27,6 +27,7 @@ import (
 	"github.com/nomi-language/nomi/internal/expectation"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/vm"
+	"github.com/nomi-language/nomi/std"
 
 	"github.com/nomi-language/nomi/rt"
 	"github.com/nomi-language/nomi/rt/vclock"
@@ -768,7 +769,12 @@ func vmCorpusPopulation(t *testing.T) (entries []vmProbeEntry, modules, copies i
 				}
 				seen[key] = true
 				decl := f.Rel
-				if rel, err := filepath.Rel(root, fn.Pos().File()); err == nil &&
+				if name, isStd := std.ImageName(fn.Pos().File()); isStd {
+					// A std module lowered with the program
+					// (programstd.go) is declared in std, not in the
+					// corpus file that reached it.
+					decl = name
+				} else if rel, err := filepath.Rel(root, fn.Pos().File()); err == nil &&
 					!strings.HasPrefix(rel, "..") && filepath.IsAbs(fn.Pos().File()) {
 					decl = filepath.ToSlash(rel)
 				}

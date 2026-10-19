@@ -779,25 +779,6 @@ var stdEnumSpecs = []stdEnumSpec{{
 		bareVariant("Few"), bareVariant("Many"), bareVariant("Other"),
 	},
 }, {
-	// std/uuid's `UuidError`, the error of `Uuid.parse`, `Uuid.from_bytes`
-	// and the ``Uuid`…` `` literal. Separator and Digit share their two
-	// slots. See rt/uuid.go.
-	origin:   "std/uuid",
-	nomi:     "UuidError",
-	goType:   reflect.TypeFor[rt.UuidError](),
-	tagField: "Tag",
-	variants: []stdEnumVariantSpec{
-		structScalarVariant("Length", "length", "Length", kindInt),
-		structFieldsVariant("Separator",
-			scalarField("index", "Index", kindInt, ""),
-			scalarField("found", "Found", kindString, ""),
-		),
-		structFieldsVariant("Digit",
-			scalarField("index", "Index", kindInt, ""),
-			scalarField("found", "Found", kindString, ""),
-		),
-	},
-}, {
 	// std/localize's `NumberParseError`, the error of every `parse_in`. The
 	// host functions answer `Result<_, NumberParseError>` themselves
 	// (internal/stdformat), so the row is both what lets the signature lower

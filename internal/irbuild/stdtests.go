@@ -89,6 +89,9 @@ func StdlibTestModule(file string) string {
 // with one `test` appended (vmhost.StdlibReference), whose other
 // declarations are the same Nomi as the cache's.
 func GenerateStdlibTestIR(module string, nodes []ast.Node, fa *analysis.FileAnalysis) (*Program, *Result, error) {
+	if isProgramStd(module) {
+		return generateProgramStdTestIR(module, nodes, fa)
+	}
 	std := stdlibLowering()
 	v := std.views[module]
 	if v == nil {
@@ -231,7 +234,7 @@ func (bl *irScalarBuilder) testImport(n *ast.ImportStmt) bool {
 		if outer == nil {
 			continue
 		}
-		if real := resolveSymbol(sym); outer != real && !g.stdTypeRebind(real) {
+		if real := resolveSymbol(sym); outer != real && !g.stdTypeRebind(real) && !g.twinOf(real, outer) {
 			return no()
 		}
 	}

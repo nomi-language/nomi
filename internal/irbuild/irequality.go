@@ -526,7 +526,35 @@ func (bl *irScalarBuilder) existentialDebugImpls(k kind) ([]ir.DebugImpl, bool) 
 		return impls, held
 	}
 	impls, found, ok := bl.unitExistentialDebugImpls(k, true)
-	return impls, ok && found
+	if !ok {
+		return nil, false
+	}
+	if reg := bl.g.reg; reg != nil && k.iface != nil {
+		// The program's other files implement and box into the interface
+		// too: `struct Pool { conn: Conn }` in the file that declares
+		// Conn, and `impl Conn for Memory` in the file that builds one.
+		seen := make(map[ir.DebugImpl]bool, len(impls))
+		for _, im := range impls {
+			seen[im] = true
+		}
+		for _, og := range reg.gens {
+			if og == nil || og == bl.g {
+				continue
+			}
+			got, held, ok := (&irScalarBuilder{g: og}).unitExistentialDebugImpls(k, false)
+			if !ok {
+				return nil, false
+			}
+			found = found || held
+			for _, im := range got {
+				if !seen[im] {
+					seen[im] = true
+					impls = append(impls, im)
+				}
+			}
+		}
+	}
+	return impls, found
 }
 
 // unitExistentialDebugImpls is existentialDebugImpls over this unit's impls
