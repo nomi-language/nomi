@@ -44,8 +44,9 @@ func TestProgramStd_AReferenceEditorRuns(t *testing.T) {
 // (irbuild's programstd.go), so none of it has an rt type or a row. The
 // program's Memory is boxed as a Conn and dispatched from std's body, std's
 // generic Pool.column decodes through std's and the program's FromValue,
-// std's enums cross both ways, and Debug renders a Pool holding std's
-// Closed or the program's Memory.
+// std's enums cross both ways, Debug renders a Pool holding std's Closed
+// or the program's Memory, and std's functions over an Iter, generic or
+// not, are called with their default left out.
 //
 // The fixture is in the stdlib only for a test binary run with
 // NOMI_STD_FIXTURES=1, so the test runs itself again in a child process with
@@ -61,6 +62,7 @@ func TestProgramStd_AStdInterfaceValueWithAProgramImplRuns(t *testing.T) {
 		return
 	}
 	const src = `import std/io
+import std/_fixtures/conn
 import std/_fixtures/conn.{Closed, Conn, ConnError, FromValue, Pool, Value}
 
 struct Memory {
@@ -112,7 +114,10 @@ fn main() {
     io.print(Debug.inspect(pool))
     shut: Result<List<Int>, ConnError> = Pool.column(#Pool{conn: #Closed{name: "shut"}, log: &(&1)}, "select")
     io.print(Debug.inspect(shut))
-    io.print(Iter.map(conns, &Conn.name(&1)) |> String.join(", "))
+    io.print(conn.names(conns))
+    io.print(conn.names(conns, " | "))
+    io.print(conn.shown([1, 2, 3]))
+    io.print(conn.shown(%["x"], "/"))
 }
 `
 	p, err := LoadSource("main", src)
@@ -134,7 +139,10 @@ fn main() {
 		"#Pool{conn: #Closed{name: \"shut\"}, log: <function>}\n" +
 		"#Pool{conn: #Memory{label: \"memory\", rows: [[Number(1)], [Number(2)]]}, log: <function>}\n" +
 		"Err(#Refused{reason: \"shut is closed to select\"})\n" +
-		"memory, closed\n"
+		"memory, closed\n" +
+		"memory | closed\n" +
+		"1, 2, 3\n" +
+		"x\n"
 	if out.String() != want {
 		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
 	}
