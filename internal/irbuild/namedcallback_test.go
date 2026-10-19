@@ -169,10 +169,10 @@ test "iterate stops" {
 	}
 }
 
-// An iter-sensitive function called directly, even from inside a callback
-// lambda the checker admits, has nowhere to send its signal: the builder
-// declines the caller rather than leaking the signal as a value.
-func TestNamedCallback_IterSensitiveDirectCallDeclines(t *testing.T) {
+// An iter-sensitive function called from inside a callback lambda sends its
+// signal through the lambda to the iteration (irsignalcall.go), so nothing
+// declines. irsignalcall_test.go runs such calls.
+func TestNamedCallback_IterSensitiveCallFromACallbackLowers(t *testing.T) {
 	const src = `import std/io
 
 fn skip_odd(n: Int) -> Int {
@@ -190,9 +190,8 @@ fn main() {
   io.print(evens([1, 2]))
 }
 `
-	declined := irDeclinesOf(t, src)
-	if got := declined["evens"]; !strings.Contains(got, "a direct call to a function that uses break or continue: skip_odd") {
-		t.Fatalf("evens declined for %q; want the direct-call reason (all: %v)", got, declined)
+	if declined := irDeclinesOf(t, src); len(declined) != 0 {
+		t.Fatalf("declined %v; want every body lowered", declined)
 	}
 }
 

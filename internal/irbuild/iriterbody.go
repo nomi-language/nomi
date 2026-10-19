@@ -539,7 +539,7 @@ func (bl *irScalarBuilder) iterReduceCall(t *ast.Call, method string) (ir.Temp, 
 	if method == "reduce" {
 		named = bl.reduceForwardee(lam)
 	}
-	if named == nil && !callbackCarriesSignal(lam) {
+	if named == nil && !bl.g.callbackCarriesSignal(lam) {
 		return bl.iterCall(t, bl.irQualLowerArgs(t), method)
 	}
 	// The order is the source, then the seed at the accumulator's kind, then
@@ -548,9 +548,10 @@ func (bl *irScalarBuilder) iterReduceCall(t *ast.Call, method string) (ir.Temp, 
 	if named != nil {
 		// `fn acc = 0, x -> sum_valid(acc, x)` over an iter-sensitive `sum_valid`:
 		// its signals stop this reduction, so the callback is the function
-		// itself, lowered in the reduce form by its own body
-		// (irNamedCtlForm), from the lambda's seed.
-		defer bl.markCtlRef(named, "reduce")()
+		// itself, lowered in the adapter form by its own body
+		// (namedCtlForm), whose skip and stop the reduction reads as
+		// keeping its accumulator, from the lambda's seed.
+		defer bl.markCtlRef(named)()
 	} else if method == "reduce" {
 		defer bl.markCtl(lam, irCtlReduce)()
 	} else {
@@ -639,7 +640,7 @@ func (bl *irScalarBuilder) reduceForwardee(lam *ast.Lambda) *ast.Ident {
 		return nil
 	}
 	sig := bl.g.funcs[fn.Name]
-	if sig == nil || irNamedCtlForm(sig.decl) != irCtlReduce {
+	if sig == nil || bl.g.namedCtlForm(sig.decl) == irCtlNone || len(sig.decl.Params) != 2 {
 		return nil
 	}
 	return fn
@@ -1091,20 +1092,35 @@ func (bl *irScalarBuilder) markCtl(lam *ast.Lambda, form irCtlForm) func() {
 	return func() { delete(bl.ctlCallbacks, lam) }
 }
 
-// markCtlRef admits a reference to an iter-sensitive named function as the
-// callback of the Iter operation method while its enclosing call's arguments
-// lower, and answers the undo. A reduction drives the reduce form and the
-// other operations the adapter form, so a function whose arity gives it the
-// other form is not admitted.
-func (bl *irScalarBuilder) markCtlRef(ref *ast.Ident, method string) func() {
-	form := irCtlAdapter
-	if method == "reduce" {
-		form = irCtlReduce
+// markCtlCapture widens the lambda a capture callback lowers as
+// (captureFunc, partialApplication) to the adapter's signalling form while
+// its enclosing call's arguments lower, and answers the undo.
+func (bl *irScalarBuilder) markCtlCapture(c *ast.Capture) func() {
+	if bl.ctlCaptures == nil {
+		bl.ctlCaptures = map[*ast.Capture]bool{}
 	}
+	bl.ctlCaptures[c] = true
+	return func() { delete(bl.ctlCaptures, c) }
+}
+
+// lambdaOfCapture lowers lam, the lambda capture c stands for, widened to
+// the signalling form when c is a signalling callback (markCtlCapture).
+func (bl *irScalarBuilder) lambdaOfCapture(c *ast.Capture, lam *ast.Lambda) (ir.Temp, kind, bool, bool) {
+	if bl.ctlCaptures[c] {
+		defer bl.markCtl(lam, irCtlAdapter)()
+	}
+	return bl.lambda(lam)
+}
+
+// markCtlRef admits a reference to an iter-sensitive named function as the
+// callback of an Iter operation while its enclosing call's arguments lower,
+// and answers the undo. Such a function signals in the adapter form
+// (namedCtlForm), which every operation's driver reads.
+func (bl *irScalarBuilder) markCtlRef(ref *ast.Ident) func() {
 	if bl.ctlRefs == nil {
 		bl.ctlRefs = map[ast.Node]irCtlForm{}
 	}
-	bl.ctlRefs[ref] = form
+	bl.ctlRefs[ref] = irCtlAdapter
 	return func() { delete(bl.ctlRefs, ref) }
 }
 

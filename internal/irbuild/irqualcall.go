@@ -573,23 +573,50 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 	return bl.qualEmit(t, args, plan)
 }
 
+// signallingOwner reports whether Owner.method drives its second operand as
+// a signalling callback (irSignallingCallback), with `Map` std's.
+func (bl *irScalarBuilder) signallingOwner(owner, method string) bool {
+	if !irSignallingCallback(owner, method) {
+		return false
+	}
+	if owner == "Map" {
+		// A program's own `Map` type takes no signalling callback.
+		if _, shadowed := bl.g.namedType("Map"); shadowed && bl.g.stdModule == "" {
+			return false
+		}
+	}
+	return true
+}
+
+// markSignalCallback widens cb, an unseeded iteration operation's callback,
+// to the adapter's signalling form when its own body can signal, and
+// answers the undo: a lambda (markCtl), or a capture (markCtlCapture). A
+// callback of any other shape whose body would signal cannot be widened.
+func (bl *irScalarBuilder) markSignalCallback(cb ast.Node) (func(), bool) {
+	if !bl.g.callbackCarriesSignal(cb) {
+		return func() {}, true
+	}
+	switch cb := cb.(type) {
+	case *ast.Lambda:
+		return bl.markCtl(cb, irCtlAdapter), true
+	case *ast.Capture:
+		// `Iter.map(xs, &keep(&1))`: the lambda the capture lowers as.
+		return bl.markCtlCapture(cb), true
+	}
+	return nil, false
+}
+
 // typeQualCall lowers `Owner.method(args)` for the type owner ti, which
 // qualCallLowered resolved from the qualifier and the bare std-method route
 // from the declaration the checker bound the callee to (bareStdMethodCall).
 // Every fact it reads about the call is keyed on t, the call as written.
 func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	signalOwner := len(t.Args) == 2 && irSignallingCallback(ti.Name, method)
-	if signalOwner && ti.Name == "Map" {
-		// A program's own `Map` type takes no signalling callback.
-		if _, shadowed := bl.g.namedType("Map"); shadowed && bl.g.stdModule == "" {
-			signalOwner = false
-		}
-	}
+	signalOwner := len(t.Args) == 2 && bl.signallingOwner(ti.Name, method)
 	if signalOwner {
 		// The operations the VM drives a signalling callback through.
-		if ident, named := t.Args[1].(*ast.Ident); named {
-			defer bl.markCtlRef(ident, method)()
+		if ident, named := argExpr(t.Args[1]).(*ast.Ident); named {
+			defer bl.markCtlRef(ident)()
 		}
 	}
 	if ti.Name == "Iter" && irSeededIterMethod(method) {
@@ -598,12 +625,12 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	if ti.Name == "Struct" && method == "update" && !bl.g.isBoundTypeParam("Struct") {
 		return bl.structUpdateCall(t)
 	}
-	if signalOwner && !irSeededIterMethod(method) && callbackCarriesSignal(t.Args[1]) {
-		lam, ok := t.Args[1].(*ast.Lambda)
+	if signalOwner && !irSeededIterMethod(method) {
+		undo, ok := bl.markSignalCallback(argExpr(t.Args[1]))
 		if !ok {
 			return no()
 		}
-		defer bl.markCtl(lam, irCtlAdapter)()
+		defer undo()
 	}
 	if ti.Name == "Iter" && method == "loop" {
 		// The callback is inlined rather than lowered as a value.

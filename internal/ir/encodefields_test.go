@@ -72,6 +72,8 @@ var encodedFields = map[reflect.Type]string{
 	reflect.TypeFor[ir.DebugImpl]():     "Type Inst Fn",
 	reflect.TypeFor[ir.Try]():           "pos src text",
 	reflect.TypeFor[ir.Subtests]():      "pos rows row text name nameLine nameText",
+	reflect.TypeFor[ir.CtlRead]():       "pos dst src part",
+	reflect.TypeFor[ir.ArmStop]():       "pos",
 }
 
 func TestImage_EveryNodeFieldIsEncoded(t *testing.T) {

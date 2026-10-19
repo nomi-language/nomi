@@ -610,7 +610,11 @@ func (dm *DocumentManager) rebuildEditedBodies(prev *CheckedProgram, edits []Pro
 	for _, e := range plan {
 		next.Texts[e.key] = editedText(edits, e.key)
 		c.build[e.key] = slices.Clone(e.fa.TypeErrors)
-		c.check[e.key] = CheckTypes(e.fa, e.nodes)
+		if e.key == prev.Entry {
+			c.check[e.key] = CheckTypes(e.fa, e.nodes)
+		} else {
+			c.check[e.key] = checkSibling(e.fa, e.nodes)
+		}
 		if e.key == prev.Entry {
 			c.frontEnd = e.frontEnd
 			entryEdited = true

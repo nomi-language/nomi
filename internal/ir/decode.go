@@ -703,6 +703,10 @@ func (d *decoder) instr(r *rbuf) Instr {
 		return n
 	case tagTry:
 		return &Try{pos: d.pos(r), src: r.temp(), text: d.str(r.uv())}
+	case tagCtlRead:
+		return &CtlRead{pos: d.pos(r), dst: r.temp(), src: r.temp(), part: CtlPart(r.byte1())}
+	case tagArmStop:
+		return &ArmStop{pos: d.pos(r)}
 	default:
 		d.fail("instruction tag %d", tag)
 		r.fail("instruction")

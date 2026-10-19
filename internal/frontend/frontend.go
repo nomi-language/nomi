@@ -271,6 +271,9 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 		}
 		own := c.buildErrors(sibFA)
 		sibErrs[key] = append(own, c.kept(analysis.CheckTypes(sibFA, siblingNodes[key]))...)
+		// Its break and continue placement, which only its own call sites
+		// decide (analysis.AnalyzeIterSensitivity).
+		sibErrs[key] = append(sibErrs[key], c.kept(analysis.AnalyzeIterSensitivity(sibFA, siblingNodes[key]))...)
 		program = append(program, analysis.ProgramFile{FA: sibFA, Nodes: siblingNodes[key]})
 	}
 	// The application-field roots of every file, now that every file is

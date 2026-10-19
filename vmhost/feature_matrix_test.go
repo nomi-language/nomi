@@ -346,6 +346,14 @@ var mxFeatures = []mxFeature{
 	{name: "iter reduce pattern seed", typ: "#(Int, List<Int>)",
 		expr: "[1, 2, 3] |> Iter.reduce(fn #(n, xs) = #(0, []), x -> {\n    if x == 2 { continue }\n    #(n + x, xs + [x])\n})",
 		want: "#(4, [1, 3])", tags: tagNested},
+	// An iter-sensitive helper called inside a callback rather than as its
+	// tail: its `continue` skips the element, so the rest of the callback
+	// does not run, and its `break v` stops once the callback answers.
+	{name: "iter-sensitive call", decls: "fn skip_two(n: Int) -> Int {\n    if n == 2 { continue }\n    n * 10\n}",
+		typ: "List<Int>", expr: "[1, 2, 3] |> Iter.map(fn x -> {\n    y = skip_two(x)\n    y + 1\n}) |> Iter.to_list()",
+		want: "[11, 31]", tags: tagNested},
+	{name: "iter-sensitive call break", decls: "fn stop_big(acc: Int, n: Int) -> Int {\n    if n > 2 { break acc * 10 }\n    acc + n\n}",
+		typ: "Int", expr: "[1, 2, 3, 4] |> Iter.reduce(fn acc = 0, n -> stop_big(acc, n) + 1)", want: "51"},
 	// `Summable.empty_sum()` makes a T with no element, so T must be
 	// determined: by the position over `[]`, or by the inner lists' List.
 	{name: "sum of an empty list", typ: "Int", expr: "Iter.sum([])", want: "0", tags: tagUntyped, reject: mxUnsolved},
@@ -1043,7 +1051,19 @@ var mxCheckerRules = []mxCheckerRule{
 	{match: mxBindsWhollyOpen, want: mxUnsolved,
 		why: "`Iter.sum([])`'s whole type is the T nothing has fixed yet, and the context binds a generic " +
 			"type whose type argument is that T before anything fixes it"},
+	{feature: "iter-sensitive call", context: "declarations in another file", want: mxIterSensitivePub, why: mxIterSensitivePubWhy},
+	{feature: "iter-sensitive call break", context: "declarations in another file", want: mxIterSensitivePub, why: mxIterSensitivePubWhy},
+	{feature: "iter-sensitive call", context: "value from another file", want: mxIterSensitivePub, why: mxIterSensitivePubWhy},
+	{feature: "iter-sensitive call break", context: "value from another file", want: mxIterSensitivePub, why: mxIterSensitivePubWhy},
 }
+
+// mxIterSensitivePub matches the rejection of a `pub` function that uses
+// `break` or `continue`, which the declarations-in-another-file
+// and value-from-another-file placements make of the iter-sensitive helpers.
+const mxIterSensitivePub = "uses break/continue \\(directly or transitively\\), so it cannot be pub"
+
+const mxIterSensitivePubWhy = "the checker validates an iter-sensitive function's call sites one file at a time, " +
+	"so such a function may not be called from another file"
 
 // mxBindsWhollyOpen matches the sum of an empty list inside a context
 // whose own unannotated binding has a generic type whose type argument is

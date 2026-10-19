@@ -365,7 +365,6 @@ func (dm *DocumentManager) documentBuild(p *CheckedProgram, key, content, manife
 	} else {
 		errs = append(errs, c.check[key]...)
 		errs = append(errs, c.appRoots[key]...)
-		errs = append(errs, AnalyzeIterSensitivity(fa, own)...)
 		errs = append(errs, CheckConcurrentScope(fa, own)...)
 		errs = append(errs, CheckBootScope(fa, own)...)
 		errs = append(errs, CheckTaskLifetime(fa, own)...)

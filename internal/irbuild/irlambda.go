@@ -729,7 +729,7 @@ func (bl *irScalarBuilder) funcRef(t *ast.Ident) (ir.Temp, kind, bool, bool) {
 	if !irCallableValueKind(fk) {
 		return no()
 	}
-	ctl := irNamedCtlForm(sig.decl)
+	ctl := bl.g.namedCtlForm(sig.decl)
 	if ctl != irCtlNone && bl.ctlRefs[t] != ctl {
 		irDeclineNote("an iter-sensitive function passed where its break or continue cannot be caught: " + t.Name)
 		return no()

@@ -40,7 +40,7 @@ type irScalarSide struct {
 	// function that answers a value.
 	deferrable bool
 	// ctl is the signalling form of the iter-sensitive named function an
-	// `ir.Ref` names (irNamedCtlForm), or irCtlNone.
+	// `ir.Ref` names (namedCtlForm), or irCtlNone.
 	ctl irCtlForm
 }
 
@@ -167,11 +167,14 @@ type irScalarBuilder struct {
 	ctlCallbacks map[*ast.Lambda]irCtlForm
 	// ctlRefs marks the named-function arguments an enclosing Iter call
 	// drives in the signalling form their own bodies were lowered under
-	// (irNamedCtlForm). A reference to such a function anywhere else
+	// (namedCtlForm). A reference to such a function anywhere else
 	// declines, because nothing there reads its control answer.
 	ctlRefs map[ast.Node]irCtlForm
-	ctl     irCtlForm
-	ctlAcc  ir.Temp
+	// ctlCaptures marks the capture callbacks an enclosing Iter call widens,
+	// as ctlCallbacks marks lambdas (markCtlCapture).
+	ctlCaptures map[*ast.Capture]bool
+	ctl         irCtlForm
+	ctlAcc      ir.Temp
 	// ctlSeed is a signalling reduce's seed, lowered before its callback.
 	ctlSeed ir.Temp
 	// recording is how deep inside an assertion subject the builder is:
@@ -1215,9 +1218,12 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// The result domain is the operand domain. See irCallOperandKind.
 		return no()
 	}
-	if irNamedCtlForm(sig.decl) != irCtlNone {
-		// Its `break` or `continue` would have to leave this caller too.
-		irDeclineNote("a direct call to a function that uses break or continue: " + callee.Name)
+	signalling := bl.g.namedCtlForm(sig.decl) != irCtlNone
+	if signalling && bl.loop == nil && bl.ctl == irCtlNone {
+		// Its `break` or `continue` would have to leave this caller too,
+		// and nothing here reads a signal. The checker admits such a call
+		// only in a callback's own scope or an iter-sensitive function's.
+		irDeclineNote("a call to a function that uses break or continue outside an iteration callback: " + callee.Name)
 		return no()
 	}
 	plan, planned := argSlotPlan(t.Args, sig.params, sigParamNames(sig))
@@ -1260,6 +1266,9 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	// failure report text.
 	if t != bl.pipedCall {
 		bl.recordCallSlots(t.Args, plan, sigParamNames(sig), args, sig.params, sig.result)
+	}
+	if signalling {
+		return bl.signallingCall(t, sig, args)
 	}
 	c := ir.NewCall(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), irCallSite(t),
 		bl.g.irFunctionCallee(sig), args...)
@@ -2039,7 +2048,7 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, plan *tailPlan, sh *
 		body:        fd.Body,
 		root:        fd,
 	}
-	if form := irNamedCtlForm(fd); form != irCtlNone && len(sh.paramTemps) == len(fd.Params) {
+	if form := g.namedCtlForm(fd); form != irCtlNone && len(sh.paramTemps) == len(fd.Params) {
 		// An iter-sensitive function signals as a callback lambda does:
 		// `continue` and `break` leave it with rt's control answer.
 		bl.ctl = form

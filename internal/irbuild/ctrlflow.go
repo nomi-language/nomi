@@ -27,11 +27,12 @@ import (
 //     analysis of break/continue propagation
 //     (analysis/iter_sensitive.go:1152).
 //
-// The consequence for this file is that only the FIRST shape — a control
-// statement lexically inside the callback whose boundary we emitted — is
-// lowered. Everything else takes the `break` / `continue` refusal, because
-// reproducing a payload the language silently rewrites is not something to
-// improvise.
+// The consequence for this file is that a control statement lexically
+// inside the callback whose boundary we emitted is lowered, and so is a call
+// from the callback's own scope to an iter-sensitive named function, whose
+// signal the caller passes on (irsignalcall.go). The checker rejects a
+// `break` or `continue` in any other lambda, and a call to an iter-sensitive
+// function from one.
 //
 // # The encoding: Go's own break, because `loop` has no closure
 //
@@ -117,23 +118,37 @@ func ctrlSignalIn(n ast.Node) bool {
 	return false
 }
 
-// callbackCarriesSignal reports whether a call's callback ARGUMENT is a lambda
-// literal whose own body can produce a control signal.
+// signalIn reports whether a node's own scope can produce a control signal:
+// a `break` or `continue` of its own (ctrlSignalIn), or a call to an
+// iter-sensitive function of this file, whose signal reaches the iteration
+// through the caller (analysis.SignalsIteration).
+func (g *gen) signalIn(n ast.Node) bool {
+	if fa := g.srcFA(); fa != nil {
+		return fa.SignalsIteration(n)
+	}
+	return ctrlSignalIn(n)
+}
+
+// callbackCarriesSignal reports whether a call's callback ARGUMENT is a
+// function literal (a lambda, or a capture, which lowers as one) whose own
+// body can produce a control signal.
 //
-// Separate from ctrlSignalIn because the two answer opposite questions about
-// the same node: ctrlSignalIn stops AT a lambda (it is walking one lambda's own
+// Separate from signalIn because the two answer opposite questions about
+// the same node: signalIn stops AT a lambda (it is walking one lambda's own
 // scope), and this one starts INSIDE the callback's. Folding them into one
 // function with a flag makes it easy for a call site to pass the lambda itself
 // and silently get false.
-func callbackCarriesSignal(arg ast.Node) bool {
-	lam, isLambda := arg.(*ast.Lambda)
-	if !isLambda {
-		// A callback reached through a binding is refused for the seed's reason
-		// before this matters, and a non-lambda cannot be walked for a boundary
-		// this builder would own.
-		return false
+func (g *gen) callbackCarriesSignal(arg ast.Node) bool {
+	switch t := arg.(type) {
+	case *ast.Lambda:
+		return g.signalIn(t.Body)
+	case *ast.Capture:
+		return g.signalIn(t.Body)
 	}
-	return ctrlSignalIn(lam.Body)
+	// A callback reached through a binding is refused for the seed's reason
+	// before this matters, and a non-lambda cannot be walked for a boundary
+	// this builder would own.
+	return false
 }
 
 // irSignallingCallback reports whether owner.method is an operation whose
@@ -160,24 +175,28 @@ func irSeededIterMethod(method string) bool {
 	return method == "reduce" || method == "scan" || method == "map_reduce"
 }
 
-// irNamedCtlForm is the signalling form a named function's own body is lowered
-// under when it uses `break` or `continue` at its own boundary (an
-// iter-sensitive function, spec "Named Functions as Callbacks"). The checker
-// admits such a function only as an iteration callback, so every use of its
-// value is one, and its arity says which: two parameters is a reduction's
-// `(acc, item)`, one is an adapter's or `Iter.each`'s element. Any other
-// arity, or no direct signal, is irCtlNone.
-func irNamedCtlForm(fd *ast.FuncDef) irCtlForm {
-	if fd == nil || fd.Body == nil || !ctrlSignalIn(fd.Body) {
+// namedCtlForm is the signalling form a named function's own body is lowered
+// under when it uses `break` or `continue` at its own boundary, directly or
+// through a call to another function that does (an iter-sensitive function,
+// spec "Named Functions as Callbacks"), or irCtlNone. The checker admits
+// such a function only as an iteration callback or called from a callback's
+// own scope, so every caller reads its answer as a signal: an iteration
+// driver, or a signalling call (signallingCall). It is always the adapter
+// form, whatever its arity, since a direct caller has to tell its
+// `continue` from a value; a reduction reads the adapter's skip and stop as
+// keeping its accumulator.
+func (g *gen) namedCtlForm(fd *ast.FuncDef) irCtlForm {
+	if fd == nil || fd.Body == nil {
 		return irCtlNone
 	}
-	switch len(fd.Params) {
-	case 2:
-		return irCtlReduce
-	case 1:
-		return irCtlAdapter
+	if fa := g.srcFA(); fa != nil {
+		if !fa.IterSensitive(fd) {
+			return irCtlNone
+		}
+	} else if !ctrlSignalIn(fd.Body) {
+		return irCtlNone
 	}
-	return irCtlNone
+	return irCtlAdapter
 }
 
 // --- Iter.reduce with a control signal ---------------------------------------
