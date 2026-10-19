@@ -295,8 +295,8 @@ Why std does not use the `go` spelling:
 
 - **It would need a Go toolchain.** A `go`-bound module makes `internal/ffirun`
   stage and build a wrapper, so a program importing it needs a Go toolchain;
-  on a machine without Go, `nomi run` fails with
-  `exec: "go": executable file not found`.
+  on a machine without Go, the first `nomi run` downloads one (the managed
+  toolchain, about 70 MB) and every new set of bindings is a Go build.
   `internal/ffirun/hostkeyword_toolchain_test.go` asserts that no stdlib import
   takes that path.
 - **It pays the FFI projection on every call.** An `rt`-backed `host fn` is

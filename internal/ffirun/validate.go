@@ -56,6 +56,13 @@ func validateDiscoveredGoBindings(projectRoot string, packages []DiscoveredPacka
 				packageLocation(projectRoot, pkg), pkg.ImportPath))
 			continue
 		}
+		if !src.std {
+			if why := cgoProblem(projectRoot, pkg.ImportPath); why != "" {
+				problems = append(problems, fmt.Sprintf("%s: Go package %q %s",
+					packageLocation(projectRoot, pkg), pkg.ImportPath, why))
+				continue
+			}
+		}
 		symbols, err := src.symbols()
 		if err != nil {
 			problems = append(problems, fmt.Sprintf("%s: %v", packageLocation(projectRoot, pkg), err))

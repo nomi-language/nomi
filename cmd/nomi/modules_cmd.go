@@ -10,6 +10,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ffirun"
+	"github.com/nomi-language/nomi/internal/gotoolchain"
 	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/modfetch"
 )
@@ -40,10 +41,12 @@ func takeOffline(cmd string, args []string) ([]string, bool) {
 
 // enableDownloads lets this command download what a project needs: the Nomi
 // and Go modules its go.mod requires (internal/modfetch, run before the
-// front end reads the module cache). Offline, it refuses and names what is
-// missing, and the go command, for a wrapper build, is held to its cache with
-// GOPROXY=off.
+// front end reads the module cache), and the managed Go toolchain for Go
+// bindings. Offline, both refuse and name what is missing, and the go
+// command, for a wrapper build, is held to its cache with GOPROXY=off.
 func enableDownloads(offline bool, log io.Writer) {
+	gotoolchain.AllowDownload(log)
+	gotoolchain.SetOffline(offline)
 	if offline {
 		_ = os.Setenv("GOPROXY", "off")
 	}
