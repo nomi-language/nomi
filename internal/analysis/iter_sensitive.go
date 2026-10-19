@@ -457,12 +457,12 @@ func (s *iterSensitivity) walkBody(owner *Symbol, n ast.Node, caughtHere bool) {
 		// walk the top-level declarations. Don't descend.
 
 	case *ast.Lambda:
-		// A Lambda's body runs with the enclosing caughtHere flag intact: if
-		// the surrounding caller placed this lambda at an iter-callback slot,
-		// caughtHere will already be true (set by the Call case below).
+		// A lambda is an activation of its own: a `break` or `continue` in
+		// its body is caught by the iteration it is the callback of, or is an
+		// error (reportStrayBreaks), and never unwinds through owner.
 		if node.Body != nil {
 			for _, stmt := range node.Body.Stmts {
-				s.walkBody(owner, stmt, caughtHere)
+				s.walkBody(owner, stmt, true)
 			}
 		}
 
@@ -486,7 +486,10 @@ func (s *iterSensitivity) walkBody(owner *Symbol, n ast.Node, caughtHere bool) {
 	case *ast.GroupedExpr:
 		s.walkBody(owner, node.Expr, caughtHere)
 	case *ast.Capture:
-		s.walkBody(owner, node.Body, caughtHere)
+		// A capture is a function, as a lambda is.
+		s.walkBody(owner, node.Body, true)
+	case *ast.NamedArg:
+		s.walkBody(owner, node.Value, caughtHere)
 	case *ast.If:
 		s.walkBody(owner, node.Cond, caughtHere)
 		s.walkBody(owner, node.Then, caughtHere)
@@ -672,6 +675,19 @@ func (s *iterSensitivity) validate(nodes []ast.Node) {
 		if !s.sensitive[fsym] {
 			continue
 		}
+		if fd := s.funcBody[fsym]; fd != nil && fd.Public {
+			// Another file's call is checked against that file's own
+			// functions only, so it could run this function's break or
+			// continue with no iteration to control.
+			s.errors = append(s.errors, TypeError{
+				Line: fsym.Pos.Line, Col: fsym.Pos.Col,
+				Message: fmt.Sprintf(
+					"'%s' uses break/continue (directly or transitively), so it cannot be pub: only calls from this file are checked for an iter-callback position",
+					fsym.Name,
+				),
+			})
+			continue
+		}
 		sites := callSites[fsym]
 		if len(sites) == 0 {
 			// No call sites for an iter-sensitive function — a break somewhere
@@ -728,6 +744,12 @@ func (s *iterSensitivity) collectCallSites(nodes []ast.Node) map[*Symbol][]callS
 	// validated separately against their own iter-callback context.
 
 	var walk func(n ast.Node, inIter bool)
+	// callbacks holds the function literals written directly as an
+	// iteration function's callback. Only such a literal's body is a
+	// callback position; any other function literal is an activation whose
+	// calls the analyzer cannot follow, so its body is not one, even inside
+	// a callback.
+	callbacks := map[ast.Node]bool{}
 	// walkCall analyzes a Call, optionally with a pipe LHS prepended. When
 	// pipeLHS != nil, iter-callback slot indices shift by +1 against call.Args.
 	walkCall := func(call *ast.Call, pipeLHS ast.Node, inIter bool) {
@@ -750,6 +772,7 @@ func (s *iterSensitivity) collectCallSites(nodes []ast.Node) map[*Symbol][]callS
 			lhsInIter := inIter
 			if slots != nil && slots[0] {
 				lhsInIter = true
+				callbacks[unwrapNamedArg(pipeLHS)] = true
 			}
 			walk(pipeLHS, lhsInIter)
 			slotOffset = 1
@@ -759,12 +782,13 @@ func (s *iterSensitivity) collectCallSites(nodes []ast.Node) map[*Symbol][]callS
 			isIterCbArg := slots != nil && slots[i+slotOffset]
 			if isIterCbArg {
 				argInIter = true
+				callbacks[unwrapNamedArg(arg)] = true
 			}
 			// When an iter-sensitive in-file function is passed as a
 			// direct argument at an iter-callback slot, treat that as
 			// a "call site" for the purpose of call-site validation.
 			if isIterCbArg {
-				if refSym := s.resolveCalleeSym(arg); refSym != nil {
+				if refSym := s.resolveCalleeSym(unwrapNamedArg(arg)); refSym != nil {
 					result[refSym] = append(result[refSym], callSite{
 						call:           call,
 						inIterCallback: true,
@@ -792,6 +816,11 @@ func (s *iterSensitivity) collectCallSites(nodes []ast.Node) map[*Symbol][]callS
 			if sym != nil && s.sensitive[sym] {
 				bodyInIter = true
 			}
+			for _, p := range node.Params {
+				// A default is evaluated for the caller, where no
+				// iteration reads a signal.
+				walk(p.Default, false)
+			}
 			if node.Body != nil {
 				for _, stmt := range node.Body.Stmts {
 					walk(stmt, bodyInIter)
@@ -799,12 +828,12 @@ func (s *iterSensitivity) collectCallSites(nodes []ast.Node) map[*Symbol][]callS
 			}
 
 		case *ast.Lambda:
-			// A lambda's body inherits the inIter flag as set by the caller
-			// that placed this lambda (the Call case below sets inIter=true
-			// when the lambda occupies an iter-callback slot).
+			// A lambda's body is a callback position when the lambda is
+			// itself an iteration function's callback, and not otherwise:
+			// `apply(fn y -> stop(y), x)` calls stop from inside apply.
 			if node.Body != nil {
 				for _, stmt := range node.Body.Stmts {
-					walk(stmt, inIter)
+					walk(stmt, callbacks[node])
 				}
 			}
 
@@ -835,7 +864,17 @@ func (s *iterSensitivity) collectCallSites(nodes []ast.Node) map[*Symbol][]callS
 		case *ast.GroupedExpr:
 			walk(node.Expr, inIter)
 		case *ast.Capture:
-			walk(node.Body, inIter)
+			// A capture is a function, as a lambda is.
+			walk(node.Body, callbacks[node])
+		case *ast.NamedArg:
+			walk(node.Value, inIter)
+		case *ast.Defer:
+			// The deferred call runs as its scope exits, where no
+			// iteration can take a signal from it.
+			walk(node.Call, false)
+		case *ast.ConcurrentBlock:
+			// The block runs as an activation of its own.
+			walk(node.Body, false)
 		case *ast.If:
 			walk(node.Cond, inIter)
 			walk(node.Then, inIter)
@@ -942,6 +981,11 @@ func (s *iterSensitivity) collectCallSites(nodes []ast.Node) map[*Symbol][]callS
 					walk(se.Expr, inIter)
 				}
 			}
+		default:
+			// Any other node (a struct's field defaults, a `once`, an impl
+			// or interface body, a test group) holds call sites the same
+			// way: a callback in it is a callback position.
+			ast.Children(n, func(c ast.Node) { walk(c, inIter) })
 		}
 	}
 
@@ -1160,6 +1204,11 @@ func (s *iterSensitivity) findFirstDirectBC(n ast.Node) (int, int, bool) {
 func (s *iterSensitivity) reportStrayBreaks(nodes []ast.Node) {
 	// Track: current enclosing function (if any), and immediate-iter flag.
 	var walk func(n ast.Node, enclosing *Symbol, immediateIter bool)
+	// callbacks holds the function literals written directly as an
+	// iteration function's callback, as in collectCallSites: a `break` in
+	// any other function literal has nothing to catch it, whatever encloses
+	// the literal.
+	callbacks := map[ast.Node]bool{}
 	// walkCallValidate analyzes a Call, optionally with a pipe LHS prepended.
 	// When pipeLHS != nil, iter-callback slot indices shift by +1 against
 	// call.Args.
@@ -1171,6 +1220,7 @@ func (s *iterSensitivity) reportStrayBreaks(nodes []ast.Node) {
 			lhsIter := immediateIter
 			if slots != nil && slots[0] {
 				lhsIter = true
+				callbacks[unwrapNamedArg(pipeLHS)] = true
 			}
 			walk(pipeLHS, enclosing, lhsIter)
 			slotOffset = 1
@@ -1179,6 +1229,7 @@ func (s *iterSensitivity) reportStrayBreaks(nodes []ast.Node) {
 			argIter := immediateIter
 			if slots != nil && slots[i+slotOffset] {
 				argIter = true
+				callbacks[unwrapNamedArg(arg)] = true
 			}
 			walk(arg, enclosing, argIter)
 		}
@@ -1190,18 +1241,26 @@ func (s *iterSensitivity) reportStrayBreaks(nodes []ast.Node) {
 		switch node := n.(type) {
 		case *ast.FuncDef:
 			sym := s.fa.Definitions[Pos{Line: node.Line, Col: node.Col}]
+			for _, p := range node.Params {
+				walk(p.Default, nil, false)
+			}
 			if node.Body != nil {
 				for _, stmt := range node.Body.Stmts {
 					walk(stmt, sym, false)
 				}
 			}
 		case *ast.Lambda:
-			// immediateIter for the body is inherited from what the caller
-			// passed in (the Call case below sets it true for iter-callback
-			// slot args).
+			// The body of an iteration function's callback catches its
+			// `break` and `continue`. Any other lambda is an activation of
+			// its own that nothing catches them in, inside a callback or an
+			// iter-sensitive function as much as anywhere.
 			if node.Body != nil {
 				for _, stmt := range node.Body.Stmts {
-					walk(stmt, enclosing, immediateIter)
+					if callbacks[node] {
+						walk(stmt, enclosing, true)
+					} else {
+						walk(stmt, nil, false)
+					}
 				}
 			}
 		case *ast.Break, *ast.Continue:
@@ -1248,7 +1307,13 @@ func (s *iterSensitivity) reportStrayBreaks(nodes []ast.Node) {
 		case *ast.GroupedExpr:
 			walk(node.Expr, enclosing, immediateIter)
 		case *ast.Capture:
-			walk(node.Body, enclosing, immediateIter)
+			if callbacks[node] {
+				walk(node.Body, enclosing, true)
+			} else {
+				walk(node.Body, nil, false)
+			}
+		case *ast.NamedArg:
+			walk(node.Value, enclosing, immediateIter)
 		case *ast.If:
 			walk(node.Cond, enclosing, immediateIter)
 			walk(node.Then, enclosing, immediateIter)
@@ -1353,6 +1418,8 @@ func (s *iterSensitivity) reportStrayBreaks(nodes []ast.Node) {
 					walk(se.Expr, enclosing, immediateIter)
 				}
 			}
+		default:
+			ast.Children(n, func(c ast.Node) { walk(c, enclosing, immediateIter) })
 		}
 	}
 	for _, node := range nodes {
@@ -1490,4 +1557,13 @@ func reduceSeedHints(fn string, cb ast.Node) []string {
 		return hints
 	}
 	return []string{"pass a lambda whose accumulator has a starting value: `fn acc = <start>, x -> ...`"}
+}
+
+// unwrapNamedArg is the value a call argument passes: a named argument's
+// value, or the argument itself.
+func unwrapNamedArg(arg ast.Node) ast.Node {
+	if na, ok := arg.(*ast.NamedArg); ok {
+		return na.Value
+	}
+	return arg
 }

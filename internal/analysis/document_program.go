@@ -442,7 +442,7 @@ func (dm *DocumentManager) checkProgramFrom(root, entry string, texts map[string
 			c.build[key], c.check[key] = from.checks.build[key], from.checks.check[key]
 		} else {
 			c.build[key] = slices.Clone(fa.TypeErrors)
-			c.check[key] = CheckTypes(fa, siblingNodes[key])
+			c.check[key] = checkSibling(fa, siblingNodes[key])
 		}
 		c.program = append(c.program, ProgramFile{FA: fa, Nodes: siblingNodes[key]})
 		c.checked = append(c.checked, key)
@@ -540,6 +540,14 @@ func (c *programChecks) reduce(p *CheckedProgram) {
 		c.implImports[key] = unused[fa]
 	}
 	c.coherence = FinalizeCoherence(c.entry)
+}
+
+// checkSibling is a file's check other than the entry's, in the front
+// end's order: CheckTypes, then the placement of its `break` and
+// `continue`, which only its own call sites decide. The entry's placement
+// is among its own checks (checkEntry).
+func checkSibling(fa *FileAnalysis, nodes []ast.Node) []TypeError {
+	return append(CheckTypes(fa, nodes), AnalyzeIterSensitivity(fa, nodes)...)
 }
 
 // checkEntry runs the entry's own checks over its bodies.

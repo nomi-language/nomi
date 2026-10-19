@@ -238,6 +238,11 @@ func (s *shapes) written(in Instr, depth int) ValShape {
 	switch n := in.(type) {
 	case *Not:
 		return ValBool
+	case *CtlRead:
+		if n.Part() == CtlPartCode {
+			return ValInt
+		}
+		return ValUnknown
 	case *Compare:
 		// A comparison's answer is a Bool whatever its operands are, which is
 		// why the node states its OPERANDS' shape and not its destination's.

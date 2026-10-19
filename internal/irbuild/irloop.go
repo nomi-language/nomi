@@ -69,6 +69,11 @@ type irLoopBuild struct {
 	// head or out to the exit runs what the iteration registered, in it and
 	// in the blocks it opened, so a `defer` runs when its iteration ends.
 	defers *irDeferScope
+	// pending is a Bool the body writes True when a function it calls
+	// answers `break v` (signallingCall), or ir.NoTemp when the body calls
+	// none that can: the iteration then ends as it would have, and the
+	// jump back to the head leaves for the exit with the state instead.
+	pending ir.Temp
 }
 
 // irBodyWrites reports whether a callback body holds a `with` statement in
@@ -136,6 +141,17 @@ func (bl *irScalarBuilder) loopJump(b *ir.Block, at ast.Node, lp *irLoopBuild, t
 	}
 	if lp.scope != ir.NoTemp {
 		b.Append(ir.NewStoreScope(bl.g.irNodePos(at), bl.g.irTypes().Symbol(irScopeHandle{}, "$scope"), lp.scope))
+	}
+	if target == lp.head && lp.pending != ir.NoTemp {
+		// A call in this iteration answered `break v`: the loop stops
+		// with the state the iteration ends with.
+		pos := bl.g.irNodePos(at)
+		stop := bl.f.NewBlock(pos, "loop stopped by a call")
+		b.SetTerm(ir.NewBranch(pos, lp.pending, stop.ID(), target.ID()))
+		stop.Append(ir.NewCopy(pos, lp.answer, lp.state))
+		stop.SetTerm(ir.NewJump(pos, lp.exit.ID()))
+		lp.broke = true
+		return
 	}
 	b.SetTerm(ir.NewJump(bl.g.irNodePos(at), target.ID()))
 }
@@ -233,7 +249,19 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	bl.side(answer, irScalarSide{k: sk})
 	lp := &irLoopBuild{state: state.Dst(), answer: answer, k: sk,
 		head: bl.f.NewBlock(pos, "loop head"), exit: bl.f.NewBlock(pos, "loop exit"),
-		scope: ir.NoTemp}
+		scope: ir.NoTemp, pending: ir.NoTemp}
+	if fa := bl.g.srcFA(); fa != nil && fa.CallsIterBreak(lam.Body) {
+		// The body calls a function whose `break v` stops the loop once
+		// the iteration ends. Once set the loop leaves, so the flag is
+		// never cleared.
+		off := ir.NewBool(pos, bl.f.NewTemp(), false)
+		bl.b.Append(off)
+		bl.side(off.Dst(), irScalarSide{k: kindBool})
+		pending := ir.NewBind(pos, bl.f.NewTemp(), off.Dst(), ir.NewSymbol("$stop"))
+		bl.b.Append(pending)
+		bl.side(pending.Dst(), irScalarSide{k: kindBool})
+		lp.pending = pending.Dst()
+	}
 	bl.b.SetTerm(ir.NewJump(pos, lp.head.ID()))
 
 	// The callback body is its own lexical scope.

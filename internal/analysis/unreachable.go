@@ -200,9 +200,11 @@ func stmtStart(n ast.Node) (int, int) {
 func (fa *FileAnalysis) AlwaysExits(stmt ast.Node) bool { return fa.alwaysExits(stmt) != 0 }
 
 // LoopNeverBreaks reports whether n, a node of fa's file, is a call
-// `Iter.loop(|…| body)` whose callback body holds no `break` of its own. A
-// `break` inside a lambda or a nested `fn` in the body belongs to that
-// callback, not to this loop. In the callback `return v` and `continue` go
+// `Iter.loop(|…| body)` whose callback body holds no `break` of its own,
+// and calls no function of this file that can break (an iter-sensitive
+// function's `break` acts on the loop that calls it). A `break` inside a
+// lambda or a nested `fn` in the body belongs to that callback, not to this
+// loop. In the callback `return v` and `continue` go
 // round again, so nothing reaches the loop's exit: a trap, the task's
 // cancellation or the end of the process stops it, and no code after it
 // runs. The loop still has its state type S, as every `Iter.loop` does; it
@@ -222,17 +224,7 @@ func (fa *FileAnalysis) LoopNeverBreaks(n ast.Node) bool {
 	if !isLambda || lam == nil || lam.Body == nil {
 		return false
 	}
-	breaks := false
-	ast.Inspect(lam.Body, func(m ast.Node) bool {
-		switch m.(type) {
-		case *ast.Break:
-			breaks = true
-		case *ast.Lambda, *ast.FuncDef:
-			return false
-		}
-		return !breaks
-	})
-	return !breaks
+	return !fa.breaksIteration(lam.Body)
 }
 
 // isIterLoopCallee reports whether a call's callee is std's `Iter.loop`.

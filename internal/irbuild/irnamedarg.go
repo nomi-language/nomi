@@ -95,8 +95,24 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 	for i := range temps {
 		temps[i] = ir.NoTemp
 	}
+	// An iteration operation's callback given by name (`Iter.find(xs, f:
+	// is_big)`) is widened to its signalling form as typeQualCall widens a
+	// positional one, before it is lowered here.
+	ti, typeOwner := fa.Object.(*ast.TypeIdent)
+	signalOwner := typeOwner && len(names) == 2 && bl.signallingOwner(ti.Name, fa.Field.Name) &&
+		(ti.Name != "Iter" || !irSeededIterMethod(fa.Field.Name))
 	for _, i := range plan.order {
 		a := argExpr(t.Args[i])
+		if signalOwner && plan.slots[i] == 1 {
+			if ident, named := a.(*ast.Ident); named {
+				defer bl.markCtlRef(ident)()
+			}
+			undo, ok := bl.markSignalCallback(a)
+			if !ok {
+				return no()
+			}
+			defer undo()
+		}
 		src, k, _, ok := bl.lower(a)
 		if !ok || !irCallOperandKind(k) {
 			return no()

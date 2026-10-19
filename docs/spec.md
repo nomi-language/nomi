@@ -3297,7 +3297,32 @@ result = Iter.reduce(values, fn total = 0, value -> sum_valid(total, value))
 
 `Iter.reduce` takes its starting value only from its callback lambda's first-parameter default, so a named function is passed to it from a seeded lambda that forwards both parameters, `fn total = 0, value -> sum_valid(total, value)`. The lambda only forwards, so `sum_valid`'s `break` and `continue` act on the reduction. Passing the function itself, `Iter.reduce(values, sum_valid)`, is a compile error (§19).
 
-Using the keywords makes the function **iter-sensitive**: the analyzer requires every call site to be an iter-callback position (passed as the callback to an iteration function, as above). Calling an iter-sensitive function directly — outside any iteration context — is a compiler error, because `break`/`continue` would have no iteration to control. So is naming one as a value anywhere but directly as an iteration function's callback: `f = stop`, `apply(stop, 1)` and `[stop]` are errors, since a call through the value is a call site the analyzer cannot see. Write `Iter.map(xs, stop)`, or a lambda that calls it in a callback position.
+Using the keywords makes the function **iter-sensitive**, and so does calling an iter-sensitive function from its own body. The analyzer requires every call site to be an iter-callback position: passed as the callback to an iteration function, as above, or called anywhere in the own scope of an iteration callback or of another iter-sensitive function. The own scope is the callback's body, its `if` and `case` arms, its bindings and the arguments of its calls, but not the bodies of the functions it builds: a lambda or a capture passed to anything other than an iteration function, a `defer`, or a `concurrent` block.
+
+The called function's signal acts on the iteration whose callback made the call, as the callback's own `break` or `continue` would. Its `continue` skips the element: the callback stops where the call is, so nothing after the call runs for that element. Its bare `break` stops the iteration there. Its `break value` is `return value` then stop: the call answers `value`, the callback runs on with it, and the iteration stops once the callback has answered. A `defer` in the called function runs as it leaves, then each `defer` of the callback as the signal leaves it. Through a chain of calls the signal passes from caller to caller until it reaches the callback.
+
+```nomi
+import std/io
+
+fn checked(n: Int) -> Int {
+    if n < 0 { continue }
+    if n > 100 { break n }
+    n
+}
+
+fn main() {
+    doubled =
+        Iter.map([3, -1, 4, 500, 6], fn n -> {
+            v = checked(n)
+            io.print("kept ${v}") // not printed for -1
+            v * 2
+        })
+        |> Iter.to_list()
+    io.inspect(doubled) // [6, 8, 1000]
+}
+```
+
+Calling an iter-sensitive function anywhere else is a compiler error, because `break`/`continue` would have no iteration to control: outside any callback, or from a lambda that is not itself an iteration function's callback (`Iter.map(xs, fn x -> apply(fn y -> stop(y), x))`), since `apply` calls it where no iteration reads the signal. A `break` or `continue` written in such a lambda is the same error. So is naming an iter-sensitive function as a value anywhere but directly as an iteration function's callback: `f = stop`, `apply(stop, 1)` and `[stop]` are errors, since a call through the value is a call site the analyzer cannot see. Write `Iter.map(xs, stop)`, or a lambda that calls it in a callback position. An iter-sensitive function cannot be `pub`: the analyzer checks call sites one file at a time, so a call from another file would go unchecked.
 
 Summary:
 

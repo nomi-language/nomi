@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
 records 383
-declared-cases 1202
+declared-cases 1203
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2113,8 +2113,8 @@ T nomi run: <root>/tests/13-iterators-and-pipes/constrained_sort/sort_widget.nom
 T
 C 13-iterators-and-pipes/control_flow_test.nomi
 E 0
-N 7
-H 7d12009fbaddf37d04058479029f17431caaccb76c9a7e8a673c8b938a3ca532
+N 8
+H 77bc86a81a4f8909e5719821ead1a88c2030d07669afafc9470f93fafe95c7f0
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: reduce supports break and continue
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: map supports break and continue
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: filter supports break values
@@ -2122,7 +2122,8 @@ T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: find returns 
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: each accepts break continue and return in callbacks
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: return inside iter callbacks is lambda scoped
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: reduce with a pattern seed supports continue
-T test result: ok. 7 passed, 0 failed
+T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: a callback's call to an iter-sensitive function carries its signal
+T test result: ok. 8 passed, 0 failed
 T
 C 13-iterators-and-pipes/infinite_test.nomi
 E 0

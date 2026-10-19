@@ -209,7 +209,7 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		}
 		if n.Signalling() {
 			fold := func(runtime *rt.Frame, acc, item any) (any, bool) {
-				return reduceOutcome(m.iterInvoke(f, runtime, acc, item))
+				return reduceOutcome(m.iterInvoke(f, runtime, acc, item), acc)
 			}
 			fr.write(n.Dst(), rt.SeqReduceCtl(fr.runtime, seq, seed, fold))
 			return nil
@@ -886,16 +886,25 @@ func (m *Machine) ctlPredicate(f *functionValue, op ir.IterOp) func(*rt.Frame, a
 }
 
 // reduceOutcome reads a reduce callback's answer as rt.SeqReduceCtl's
-// (accumulator, keepGoing) pair. An ordinary return keeps going.
-func reduceOutcome(v any) (any, bool) {
+// (accumulator, keepGoing) pair, acc being the accumulator the callback was
+// given. An ordinary return keeps going. A reduce-form lambda answers its
+// `continue` and bare `break` with the accumulator itself; an iter-sensitive
+// named function, which signals in the adapter form whatever calls it,
+// answers them as CtlSkip and CtlStop, which keep the accumulator.
+func reduceOutcome(v, acc any) (any, bool) {
 	c, ok := v.(*ctlValue)
 	if !ok {
 		return v, true
 	}
-	if c.ctl != ir.CtlEmitStop {
-		panic(iterationFailure{fmt.Errorf("vm: reduce callback answered %s", c.ctl)})
+	switch c.ctl {
+	case ir.CtlEmitStop:
+		return c.v, false
+	case ir.CtlSkip:
+		return acc, true
+	case ir.CtlStop:
+		return acc, false
 	}
-	return c.v, false
+	panic(iterationFailure{fmt.Errorf("vm: reduce callback answered %s", c.ctl)})
 }
 
 // knownCount answers `Iter.known_count` for a family the source's static kind

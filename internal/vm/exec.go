@@ -70,7 +70,7 @@ func (s *regStack) newFrame() *frame {
 	if fr.trace != nil || fr.stages != nil || fr.deferred != nil || fr.releases != nil || fr.next != nil || fr.bad != nil {
 		fr.trace, fr.stages, fr.deferred, fr.releases, fr.next, fr.bad = nil, nil, nil, nil, nil, nil
 	}
-	fr.guarded, fr.stdEntry = false, nil
+	fr.guarded, fr.stdEntry, fr.armed = false, nil, false
 	s.nf++
 	if s.nf > s.hw {
 		s.hw = s.nf
@@ -235,6 +235,9 @@ type frame struct {
 	// guarded says the activation's exit hooks are installed. See
 	// execGuarded.
 	guarded bool
+	// armed says a callee this activation called answered `break v`, so
+	// its own answer stops the iteration (ir.ArmStop). See ctl.go.
+	armed bool
 	// bad is a value a handler wrote that its destination's bank cannot
 	// hold. The loop reports it after the handler returns.
 	bad error
@@ -683,6 +686,9 @@ func (m *Machine) fault(fr *frame, pc int, err error) (int, error) {
 			return -1, propagated
 		}
 		fr.stk.setRet(propagated.value)
+		if fr.armed {
+			fr.armedAnswer()
+		}
 		return -1, nil
 	}
 	if st == nil || !st.faults {
@@ -1137,9 +1143,15 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 					return m.finish(fr, err)
 				}
 			}
+			if fr.armed {
+				fr.armedAnswer()
+			}
 			return m.finish(fr, nil)
 		case opRetU:
 			stk.rcls, stk.rty = bankNone, nil
+			if fr.armed {
+				fr.armedAnswer()
+			}
 			return m.finish(fr, nil)
 		case opRetCtl:
 			t := c.ctls[d]
@@ -1150,6 +1162,9 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 				}
 			}
 			stk.setRet(out)
+			if fr.armed {
+				fr.armedAnswer()
+			}
 			return m.finish(fr, nil)
 
 		case opIR:
