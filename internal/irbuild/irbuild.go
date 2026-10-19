@@ -16,7 +16,10 @@
 // # The stdlib
 //
 // The standard library is lowered once per process (stdlibLowering), and a
-// program's IR links every cached stdlib module (Result.IRModules).
+// program's IR links every cached stdlib module (Result.IRModules). The std
+// modules listed in programStdModules are the exception: each is lowered
+// with every program that imports it, as one of the program's own files
+// (programstd.go).
 //
 // # Correctness
 //

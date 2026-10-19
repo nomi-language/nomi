@@ -121,7 +121,18 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   functions, impl functions, `once` initializers, test bodies, lambdas, stdlib
   bodies) into an `ir.Func`. Generic functions, types and impls are
   instantiated per type-argument tuple a program reaches; generic stdlib
-  bodies are instantiated per program, never in the shared cache. Every IR
+  bodies are instantiated per program, never in the shared cache. A std
+  module in `programStdModules` is not in the shared cache at all:
+  `GenerateIR` appends each one the program's files import, directly or
+  through another listed module, to the program as one more `Module` built
+  from the shared analysis, and lowers it as it lowers the program's own
+  files (`withProgramStd`). Its types are the program's types, keyed by
+  declaration node in the program's type registry, so one program has one
+  descriptor for each; its interfaces are program interfaces, boxed and
+  dispatched by the VM's ordinary path; nothing of it is cached between
+  programs. `TestProgramStdModulesQualify` holds each listed module to the
+  rule: no `host fn` or `host type`, no shared std module imports it, and it
+  checks and lowers with no decline. Every IR
   temporary has a stored value type (`ir.ValType`), and a retained graph must
   pass `ir.Lint`. The shared stdlib lowering skips lint outside `go test`
   (`lintEmbeddedStdlib`), since it is the same in every process of a binary;
@@ -185,13 +196,20 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   standard library, `uniseg` and itself (`TestRuntimeImportsOnlyItsAllowlist`).
   Its internal organization may change freely to serve the VM.
 - **Stdlib.** `std/` is one Nomi module embedded into the binaries. Each
-  process analyzes it once (`std.Shared`) and lowers it once. The analysis
+  process analyzes it once (`std.Shared`) and lowers it once, except the
+  modules listed in `programStdModules` (`internal/irbuild/programstd.go`),
+  which are lowered with each program that imports them. The analysis
   also works out the stdlib's share of a program's impl index and coherence
   facts once (`analysis.StdBase`, `std.StdLib.Base`); a build given those
   analyses folds only its own files and lays them over the base, which no
   build writes (`TestStdBase_*` in `internal/analysis` and `vmhost` hold it
   to a build that folds every file). Stdlib files import each other with
   bare paths (`import iter.Iter`); code outside writes `std/iter`.
+  `std/_fixtures/<name>.nomi` files are test-only modules
+  (`std/_fixtures/<name>`), in the stdlib only of a test binary run with
+  `NOMI_STD_FIXTURES=1` (`std.FixturesLoaded`); a test that needs one runs
+  itself again in a child process with it set. They are always lowered per
+  program.
 - **Host functions.** A stdlib `host fn` is answered either by a VM intrinsic
   (tasks, channels, collection kernels, `io.print`) or by a generated adapter.
   `internal/stdlibbindings` is the one hand-maintained table: `Funcs()` for the
@@ -745,11 +763,17 @@ The spec is canonical; these are the rules most often gotten wrong.
 A new Go-backed module also needs its package in `hostPackages`
 (`internal/irbuild/stdlib.go`), its crossings in `vm`'s `pureCrossings` when
 they act on nothing outside the machine (a typed literal's handler may only
-reach those), and a row in `stdlibInventory`. A std type that a public
-signature names (an enum, an opaque distinct, a carrier struct a host
-function returns) needs an rt Go type and a row in `internal/irbuild`'s
-`stdenum.go`, `opaque.go` or `stdstruct.go`; without one, every call whose
-signature names it is reported as not supported yet.
+reach those), and a row in `stdlibInventory`. In a module lowered once for
+the process, a std type that a public signature names (an enum, an opaque
+distinct, a carrier struct a host function returns) needs an rt Go type and
+a row in `internal/irbuild`'s `stdenum.go`, `opaque.go` or `stdstruct.go`,
+and an interface used as a value needs a `stdIfaceSpecs` row and an rt
+dispatch table; without them, every call whose signature names the type is
+reported as not supported yet. A module written only in Nomi (no `host fn`,
+no `host type`) that no shared std module imports needs none of that: add
+its name to `programStdModules` (`internal/irbuild/programstd.go`) and a row
+in `stdlibInventory`, and it is lowered with each program like the
+program's own files (`std/uuid` is).
 
 `TestGeneratedFileIsCurrent` fails until you regenerate, and generation refuses
 a row whose Go signature does not match its declaration. An adapter returning a
