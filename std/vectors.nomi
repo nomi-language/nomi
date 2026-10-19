@@ -130,7 +130,7 @@ impl Debug for Vector<T> {
     fn inspect(vector: Vector<T>) -> String {
         body =
             vector
-            |> Iter.map(Debug.inspect(&1))
+            |> Iter.map(&Debug.inspect(&1))
             |> String.join(", ")
 
         "#[" + body + "]"

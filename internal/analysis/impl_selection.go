@@ -449,7 +449,7 @@ func isArgUndetermined(arg ast.Node) bool {
 		arg = na.Value
 	}
 	switch arg.(type) {
-	case *ast.Placeholder, *ast.PlaceholderFunc, *ast.DotVariant:
+	case *ast.Placeholder, *ast.Capture, *ast.DotVariant:
 		return true
 	}
 	return false
@@ -515,9 +515,6 @@ func (c *checker) selectCallImpl(n *ast.Call, expected Type, piped ast.Node, pip
 	argNodes := make([]ast.Node, len(m.Params))
 	shift := 0
 	if piped != nil {
-		if callHasPlaceholder(n.Args) {
-			return nil, false
-		}
 		argNodes[0] = piped
 		shift = 1
 	}

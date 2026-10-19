@@ -49,6 +49,10 @@ func generatedChildren(n Node, fn func(Node)) bool {
 		if n != nil {
 			childrenOfCall(n, fn)
 		}
+	case *Capture:
+		if n != nil {
+			childrenOfCapture(n, fn)
+		}
 	case *Case:
 		if n != nil {
 			childrenOfCase(n, fn)
@@ -205,10 +209,6 @@ func generatedChildren(n Node, fn func(Node)) bool {
 			childrenOfPatternDestructure(n, fn)
 		}
 	case *Placeholder:
-	case *PlaceholderFunc:
-		if n != nil {
-			childrenOfPlaceholderFunc(n, fn)
-		}
 	case *PlaceholderParam:
 	case *QualifiedType:
 		if n != nil {
@@ -352,6 +352,8 @@ func absent(n Node) bool {
 		return n == nil
 	case *Call:
 		return n == nil
+	case *Capture:
+		return n == nil
 	case *Case:
 		return n == nil
 	case *CodepointLit:
@@ -447,8 +449,6 @@ func absent(n Node) bool {
 	case *PatternDestructure:
 		return n == nil
 	case *Placeholder:
-		return n == nil
-	case *PlaceholderFunc:
 		return n == nil
 	case *PlaceholderParam:
 		return n == nil
@@ -696,6 +696,12 @@ func childrenOfCall(x *Call, fn func(Node)) {
 		if !absent(e2) {
 			fn(e2)
 		}
+	}
+}
+
+func childrenOfCapture(x *Capture, fn func(Node)) {
+	if !absent(x.Body) {
+		fn(x.Body)
 	}
 }
 
@@ -1250,12 +1256,6 @@ func childrenOfPatternDestructure(x *PatternDestructure, fn func(Node)) {
 	}
 }
 
-func childrenOfPlaceholderFunc(x *PlaceholderFunc, fn func(Node)) {
-	if !absent(x.Expr) {
-		fn(x.Expr)
-	}
-}
-
 func childrenOfQualifiedType(x *QualifiedType, fn func(Node)) {
 	if !absent(x.Member) {
 		fn(x.Member)
@@ -1443,6 +1443,9 @@ func childrenOfTap(x *Tap, fn func(Node)) {
 	if x.Lambda != nil {
 		fn(x.Lambda)
 	}
+	if x.Capture != nil {
+		fn(x.Capture)
+	}
 }
 
 func childrenOfTestDecl(x *TestDecl, fn func(Node)) {
@@ -1466,6 +1469,9 @@ func childrenOfTestDecl(x *TestDecl, fn func(Node)) {
 func childrenOfThen(x *Then, fn func(Node)) {
 	if x.Lambda != nil {
 		fn(x.Lambda)
+	}
+	if x.Capture != nil {
+		fn(x.Capture)
 	}
 }
 
@@ -1639,6 +1645,7 @@ var generatedTypes = []any{
 	(*Block)(nil),
 	(*Break)(nil),
 	(*Call)(nil),
+	(*Capture)(nil),
 	(*Case)(nil),
 	(*CodepointLit)(nil),
 	(*ConcurrentBlock)(nil),
@@ -1687,7 +1694,6 @@ var generatedTypes = []any{
 	(*PatternBinding)(nil),
 	(*PatternDestructure)(nil),
 	(*Placeholder)(nil),
-	(*PlaceholderFunc)(nil),
 	(*PlaceholderParam)(nil),
 	(*QualifiedType)(nil),
 	(*RangeLit)(nil),

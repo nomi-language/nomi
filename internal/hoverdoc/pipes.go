@@ -1,11 +1,11 @@
 package hoverdoc
 
 import (
-	"strconv"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/format"
 )
 
 // Hover on a pipe's `|>`: the type flowing into the stage, what the stage
@@ -118,9 +118,17 @@ func (s *shapeSearch) describeStage(b *ast.Binary, in string) pipeStage {
 	case *ast.Call:
 		return s.callStage(r, in, out)
 	case *ast.Then:
+		if r.Capture != nil {
+			return pipeStage{text: "then " + format.RenderNode(r.Capture), out: out,
+				detail: []string{"`&1` is the `" + in + "`; the stage answers the capture's result."}}
+		}
 		return pipeStage{text: "then fn " + lambdaParams(r.Lambda) + " -> …", out: out,
 			detail: []string{lambdaBinds(r.Lambda, in) + "; the stage answers the lambda's result."}}
 	case *ast.Tap:
+		if r.Capture != nil {
+			return pipeStage{text: "tap " + format.RenderNode(r.Capture), out: out,
+				detail: []string{"`&1` is the `" + in + "`; the capture runs for its effect and the value passes on unchanged."}}
+		}
 		return pipeStage{text: "tap fn " + lambdaParams(r.Lambda) + " -> …", out: out,
 			detail: []string{lambdaBinds(r.Lambda, in) + "; the lambda runs for its effect and the value passes on unchanged."}}
 	case *ast.TryOp:
@@ -232,7 +240,6 @@ func (s *shapeSearch) callStage(call *ast.Call, in, out string) pipeStage {
 		name = "…"
 	}
 	sym := s.calleeSymbol(call.Func)
-	slots := pipeSlots(call, paramNamesOf(sym))
 	st := pipeStage{out: out}
 	if sym != nil && sym.Kind == analysis.SymbolEnumVariant {
 		st.text = name + "(…)"
@@ -265,8 +272,8 @@ func (s *shapeSearch) callStage(call *ast.Call, in, out string) pipeStage {
 			st.detail = append(st.detail, sig)
 		}
 	}
-	if fill := fillPhrase(slots, paramNamesOf(sym)); fill != "" && (sym != nil || ft != nil) {
-		st.detail = append(st.detail, fill)
+	if sym != nil || ft != nil {
+		st.detail = append(st.detail, fillPhrase(paramNamesOf(sym)))
 	}
 	return st
 }
@@ -293,44 +300,12 @@ func (s *shapeSearch) calleeFuncType(callee ast.Node, sym *analysis.Symbol) anal
 	return analysis.ResolveTypeVar(s.fa.ExprTypes[callee])
 }
 
-// fillPhrase says which parameters the piped value fills.
-func fillPhrase(slots []int, names []string) string {
-	if len(slots) == 0 {
-		return ""
+// fillPhrase says which parameter the piped value fills: the first.
+func fillPhrase(names []string) string {
+	if len(names) > 0 {
+		return "The piped value fills `" + names[0] + "`."
 	}
-	parts := make([]string, len(slots))
-	for i, slot := range slots {
-		if slot < len(names) && names != nil {
-			parts[i] = "`" + names[slot] + "`"
-		} else {
-			parts[i] = "argument " + strconv.Itoa(slot+1)
-		}
-	}
-	return "The piped value fills " + strings.Join(parts, " and ") + "."
-}
-
-// pipeSlots is each parameter the piped value fills: those its placeholders name,
-// positional or named, or else the first.
-func pipeSlots(call *ast.Call, names []string) []int {
-	var slots []int
-	for i, a := range call.Args {
-		switch a := a.(type) {
-		case *ast.Placeholder:
-			slots = append(slots, i)
-		case *ast.NamedArg:
-			if _, ok := a.Value.(*ast.Placeholder); ok {
-				for j, n := range names {
-					if n == a.Name {
-						slots = append(slots, j)
-					}
-				}
-			}
-		}
-	}
-	if len(slots) == 0 {
-		slots = []int{0}
-	}
-	return slots
+	return "The piped value fills argument 1."
 }
 
 // paramNamesOf is the declared parameter names of the function sym names,

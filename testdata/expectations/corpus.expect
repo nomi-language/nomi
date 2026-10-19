@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
 records 378
-declared-cases 1171
+declared-cases 1175
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1279,6 +1279,29 @@ T ok <root>/tests/09-functions-and-control-flow/call_semantics_test.nomi :: a po
 T ok <root>/tests/09-functions-and-control-flow/call_semantics_test.nomi :: trailing lambdas route across defaulted parameters and pipes
 T test result: ok. 8 passed, 0 failed
 T
+C 09-functions-and-control-flow/captures_test.nomi
+E 0
+N 14
+H ce6795c68afe680fdfb6f60942d43a60b39d30ce46146e9d4f00fee8be7b1ca4
+T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a parenthesized operator is a function of its parameters
+T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a capture names its parameters by number
+T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: ranges and unary operators
+T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a literal with a parameter is a construction of it
+T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a field of function type takes one
+T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: the `&` marks the function's body
+T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a partial capture takes the callee's parameters
+T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a then stage applies a capture to the piped value
+T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a capture evaluates its body on each call
+T   made
+T   noisy 1
+T   noisy 1
+T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a parameter outside a capture is an error
+T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: a pipe fills the first argument
+T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: captures do not nest
+T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: with no expected function type a capture has no type
+T ok <root>/tests/09-functions-and-control-flow/captures_test.nomi :: `_` is a discard, not a capture's parameter
+T test result: ok. 14 passed, 0 failed
+T
 C 09-functions-and-control-flow/closures_and_lambdas_test.nomi
 E 0
 N 3
@@ -1357,22 +1380,6 @@ N 0
 H 2421b6cdb73e0ba29369f3f2a2ece45a32a632c6699d585ecca077fa4c9e8602
 T --- stderr ---
 T nomi run: <root>/tests/09-functions-and-control-flow/parameter_destructuring/test_helpers.nomi declares no `fn main`, so there is no program to run
-T
-C 09-functions-and-control-flow/placeholder_functions_test.nomi
-E 0
-N 10
-H d354a5b6eb05aac5f0317ab0c0db868ecab20f85a703c80d1409f1f498d11d5e
-T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: an operator with a placeholder is a function of it
-T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: a placeholder names its parameter by number
-T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: ranges and unary operators
-T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: a struct or tuple literal with a placeholder is a construction of it
-T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: a field of function type takes one
-T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: a placeholder makes a function of the innermost slot around it
-T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: a callee and a pipe stage end a placeholder's reach
-T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: `and` and `or` are not calls
-T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: with no expected function type a placeholder has no type
-T ok <root>/tests/09-functions-and-control-flow/placeholder_functions_test.nomi :: `_` is a discard, not a placeholder
-T test result: ok. 10 passed, 0 failed
 T
 C 09-functions-and-control-flow/tail_calls_test.nomi
 E 0

@@ -426,8 +426,8 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return bl.lambda(t)
 	case *ast.FieldAccessor:
 		return bl.fieldAccessor(t)
-	case *ast.PlaceholderFunc:
-		return bl.placeholderFunc(t)
+	case *ast.Capture:
+		return bl.captureFunc(t)
 	case *ast.ConcurrentBlock:
 		return bl.concurrent(t)
 
@@ -598,9 +598,6 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return bl.fieldRead(t)
 
 	case *ast.Call:
-		if hasPlaceholder(t.Args) {
-			return bl.partialApplication(t)
-		}
 		if dst, k, mobile, ok := bl.preludeCall(t); ok {
 			return dst, k, mobile, true
 		}
@@ -1832,9 +1829,6 @@ func (g *gen) exitingOperand(n ast.Node) (prefix []ast.Node, region ast.Node, ok
 	case *ast.Unary:
 		return in(v.Right)
 	case *ast.GroupedExpr:
-		return in(v.Expr)
-	case *ast.PlaceholderFunc:
-		// Its written operands are evaluated when the function is made.
 		return in(v.Expr)
 	case *ast.TryOp:
 		return in(v.Expr)

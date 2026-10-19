@@ -48,7 +48,7 @@ fn main() {
     total = 2 + 3
     io.print("computed")
     [1, 2, 3]
-    |> Iter.map(&1 * total)
+    |> Iter.map(&(&1 * total))
     |> Iter.to_list()
     |> dbg
 }
@@ -202,7 +202,7 @@ Rules:
 - **No early exits.** An initializer is not a function body, so it has nothing for `try`, `return`, `break`, `continue` or an assertion to exit. One written directly in the initializer is a compile error at the keyword (`once port = try parse(text)` is `` `try` cannot be used in the initializer of `once port`: a `once` has no function to return from ``); bind the `Result` or `Maybe` and handle it where it is read, or compute the value inside a function. A lambda, a nested `fn` or a `concurrent` block inside the initializer is a boundary of its own, and an exit there leaves it as it does anywhere else.
 - **Cycles are rejected at evaluation time.** If `once a` transitively reads itself while forcing, the runtime reports a cyclic-binding error rather than stack-overflowing.
 - **Exportable like other container members.** `once` bindings can carry the `pub` modifier (see §3).
-- **A function value has no defaults.** A `once` that holds a lambda or a partial application is a value, not a declaration: a call through it passes every argument, as a call through a parameter does (§5, *Default Arguments*).
+- **A function value has no defaults.** A `once` that holds a lambda or a partial capture is a value, not a declaration: a call through it passes every argument, as a call through a parameter does (§5, *Default Arguments*).
 
 ## 3. Visibility
 
@@ -427,10 +427,10 @@ f: (String) -> Maybe<Int> = parse // error: the same mismatch
 
 Iter.map(words, fn w -> parse(w)) // OK
 
-Iter.map(words, parse(&1)) // OK — a partial application leaves strict to its default
+Iter.map(words, &parse(&1)) // OK — a partial capture leaves strict to its default
 ```
 
-A call through the value passes every argument too, since only a call of `parse` by name fills its defaults. After `g = parse`, `g("12")` is the error `` expected 2 arguments, got 1: `g` holds the function `parse` as a value, and defaults apply only to a call of `parse` by name ``, whose help suggests calling `parse` directly or binding `g = fn s -> parse(s)`. The same holds for `"12" |> g()`, for `(parse)("12")`, and for a value passed through a parameter, a field or a generic function. The value's parameters have no names either (*Named Arguments* below). A lambda's own defaults (*Lambda Default Parameters*) and a partial application's open defaults belong to the name the value is bound to and its copies, so `h = fn x = 1 -> x` is called as `h()`, and so is `g = h`, by a call or a pipe (`1 |> g()`). The value passed on or taken out of a container has no defaults (*Named Arguments*), and neither has one reached through anything but a local name: `(h)()`, `(if b { h } else { k })()` and a pipe into a call's result each pass every argument. A `once` holding a lambda or a partial (`once ping = connect(&1, port: &2)`) has no defaults either: its value is computed once in its own initializer, so `ping("a")` is `expected 2 arguments, got 1`, and `ping("a", 80)` runs.
+A call through the value passes every argument too, since only a call of `parse` by name fills its defaults. After `g = parse`, `g("12")` is the error `` expected 2 arguments, got 1: `g` holds the function `parse` as a value, and defaults apply only to a call of `parse` by name ``, whose help suggests calling `parse` directly or binding `g = fn s -> parse(s)`. The same holds for `"12" |> g()`, for `(parse)("12")`, and for a value passed through a parameter, a field or a generic function. The value's parameters have no names either (*Named Arguments* below). A lambda's own defaults (*Lambda Default Parameters*) and a partial capture's open defaults belong to the name the value is bound to and its copies, so `h = fn x = 1 -> x` is called as `h()`, and so is `g = h`, by a call or a pipe (`1 |> g()`). The value passed on or taken out of a container has no defaults (*Named Arguments*), and neither has one reached through anything but a local name: `(h)()`, `(if b { h } else { k })()` and a pipe into a call's result each pass every argument. A `once` holding a lambda or a partial capture (`once ping = &connect(&1, port: &2)`) has no defaults either: its value is computed once in its own initializer, so `ping("a")` is `expected 2 arguments, got 1`, and `ping("a", 80)` runs.
 
 ### Parameter Destructuring
 
@@ -490,7 +490,7 @@ do_thing(5, option_a: "custom", fn x -> x + 1) // override option_a; the trailin
 
 **Trailing-callback routing:** when the function's last parameter is still empty, the *final positional* argument is automatically routed into that last slot — even if defaulted parameters sit between it and the preceding positional args. This lets a required trailing callback stay unnamed in the common pattern (`Iter.each(items, fn x -> ...)`, `Iter.reduce(items, fn acc = 0, x -> ...)`) without forcing the caller to name it whenever a middle default is skipped.
 
-The routing is decided by the parameter list, not by how the argument was written, so `each(items, process)` routes exactly like `each(items, fn x -> process(x))`. A lambda routes on sight, and so do a field accessor (`Iter.sort_by(users, .age)`, §8 Field Accessors) and a placeholder function, a partial application included (`Iter.sort_by(names, String.length(&1))`, `do_thing(5, &1 * 2)`, §5 Partial Application). An argument written as a bare name routes when the last parameter takes a function and the slot it would otherwise fill does not — where both take functions there is a genuine choice, and the left-to-right order the call already states wins.
+The routing is decided by the parameter list, not by how the argument was written, so `each(items, process)` routes exactly like `each(items, fn x -> process(x))`. A lambda routes on sight, and so do a field accessor (`Iter.sort_by(users, .age)`, §8 Field Accessors) and a capture, a partial one included (`Iter.sort_by(names, &String.length(&1))`, `do_thing(5, &(&1 * 2))`, §5 Captures). An argument written as a bare name routes when the last parameter takes a function and the slot it would otherwise fill does not — where both take functions there is a genuine choice, and the left-to-right order the call already states wins.
 
 A single trailing positional may also follow named arguments (`each(items, opts: cfg, process)`): the named argument has already claimed its slot, so the positional skips past it. A positional written *before* a named argument still means the slot it sits in, which keeps `sum(1, a: 2)` the duplicate it reads as.
 
@@ -538,11 +538,11 @@ add(1, y: 2) // OK — positional fills x, named fills y
 add(1, x: 2) // error — x already filled by the positional 1
 ```
 
-This rule also governs partial application: a named placeholder targets its named slot, and any positional placeholder/value still fills `0..N` strictly. The placeholder may be named (`port: &1`); either way, the partial's parameter at that slot takes the callee's name for it (see §5 Partial Application).
+This rule also governs a partial capture: a named `&N` targets its named slot, and any positional `&N` or value still fills `0..N` strictly. The `&N` may be named (`port: &1`); either way, the partial's parameter at that slot takes the callee's name for it (see §5 Captures).
 
-A name needs a declaration to name. A declared `fn`, a lambda bound to a name and a partial application bound to a name have parameter names. A value whose type is only a function type does not: a parameter or struct field typed `(String, Int) -> String`, a binding that copies another function value (`g = connect`), a call's result, or a value taken out of a `Maybe` or a list. A named argument through such a value, full or a placeholder, is the error `no parameter named 'port'`, whose help says a function type's parameters have no names and to pass the arguments by position. Such a value has no defaults either, even when it came from a function with some, except a copy of a lambda or partial application bound to a name, which keeps them: a call through it passes every argument, and leaving one out is the error `expected 2 arguments, got 1`, whose help says a function type's parameters have no defaults.
+A name needs a declaration to name. A declared `fn`, a lambda bound to a name and a partial capture bound to a name have parameter names. A value whose type is only a function type does not: a parameter or struct field typed `(String, Int) -> String`, a binding that copies another function value (`g = connect`), a call's result, or a value taken out of a `Maybe` or a list. A named argument through such a value, in a call or a partial capture, is the error `no parameter named 'port'`, whose help says a function type's parameters have no names and to pass the arguments by position. Such a value has no defaults either, even when it came from a function with some, except a copy of a lambda or partial capture bound to a name, which keeps them: a call through it passes every argument, and leaving one out is the error `expected 2 arguments, got 1`, whose help says a function type's parameters have no defaults.
 
-A positional construction has no names either: a variant's payload (`Some(1)`, `Shape.Square(2.0)`, `.Square(2.0)`, `Some(&1)`), a distinct type's wrapped value (`UserId(5)`) and a struct's record call form (`Point(#{x: 1})`). `Some(value: 1)` is the error `no parameter named 'value'` at the name, and its help says the payload is positional. An interface-qualified call takes the interface function's own parameter names: `Display.to_string(value: 1)`, `T.to_string(value: x)` and `Struct.update(updates: #{x: 2}, original: p)`.
+A positional construction has no names either: a variant's payload (`Some(1)`, `Shape.Square(2.0)`, `.Square(2.0)`, `&Some(&1)`), a distinct type's wrapped value (`UserId(5)`) and a struct's record call form (`Point(#{x: 1})`). `Some(value: 1)` is the error `no parameter named 'value'` at the name, and its help says the payload is positional. An interface-qualified call takes the interface function's own parameter names: `Display.to_string(value: 1)`, `T.to_string(value: x)` and `Struct.update(updates: #{x: 2}, original: p)`.
 
 ### Anonymous Functions (Lambdas)
 
@@ -667,46 +667,119 @@ fn examples() {
 
 The reverse is a compile error, since the function would receive a value it does not accept: `fn float_str(f: Float) -> String` is not a `(Display) -> String`, and `fn total(xs: List<Int>) -> Int` is not an `(Iter<Int>) -> Int`. Where nothing says which way a value flows, two function types must be the same: the branches of an `if` or `case`, the elements of an unannotated list, and two arguments for one type parameter (`pick(c, shown, float_str)` with `fn pick<T>(c: Bool, a: T, b: T) -> T`). Pass a lambda of the one type instead (`pick(c, float_str, fn x -> shown(x))`).
 
-### Partial Application
+### Captures
 
-A placeholder, `&1`, `&2`, ..., stands for a parameter of a function written in place: `&N` is parameter N. `add(1, &1)` is `fn x -> add(1, x)`, `&1 > 2` is `fn x -> x > 2`, and `&2 - &1` is `fn a, b -> b - a`. `&` followed by a decimal number from 1, with no leading zero, is one token; `&0` and `&01` are errors that say so, and a bare `&` and `&&` keep their own errors.
-
-`_` is not a placeholder. It is a discard name, in a pattern or as a parameter or binding name (§2, *Bindings*). Read as a value, `_` is the error `` `_` is a discard name, not a value ``. When the `_` is a call's argument, the help writes the call with its placeholders numbered: `add(1, _)` says to write `add(1, &1)`, and `connect(_, port: _)` says to number them `&1`, `&2`, ... in the order they are written, as in `connect(&1, port: &2)`.
-
-#### The slot rule
-
-Which expression a placeholder makes a function is decided by slots. A slot is a place an expression stands on its own: a call's argument, positional or named; a struct or tuple literal's field or element; a collection literal's element, key or value; an interpolation's hole; the value of a binding, a `return`, a default or an `assert`; the subject of a `case` or `if`; a field value in a struct update; an operand of `and`, `or` and `|>`; a call's callee; and a statement or a body's result. An operator's operands, a range's ends, a field read's receiver and the inside of parentheses are not slots.
-
-> A placeholder turns the whole expression in the innermost slot that properly contains it into a function. A placeholder that is the entire content of a slot by itself (`f(&1)`, `#Point{x: &1}`, `#(&1, 0)`) does not bind there; it reaches the next enclosing slot. `&N` is parameter N of that function.
-
-So `Iter.map(xs, &1 * 2 + 1)` is `Iter.map(xs, fn x -> x * 2 + 1)`, `Iter.filter(xs, &1 % 2 == 0)` is `Iter.filter(xs, fn x -> x % 2 == 0)`, `Iter.map(xs, Int.max(&1, 0) + 1)` is `Iter.map(xs, fn x -> Int.max(x, 0) + 1)`, and `Iter.map(xs, #Point{x: &1, y: 0})` is `Iter.map(xs, fn x -> #Point{x: x, y: 0})`. `0..&1` is `fn n -> 0..n`, `-&1` is `fn x -> -x`, `!&1` is `fn b -> !b`, and `&1.total > 100` is `fn o -> o.total > 100`. A struct literal is a construction, so `#{x: &1, y: 0}` where a `Point` is expected, `#.Circle{radius: &1}` and `#Shape.Circle{radius: &1}` are functions too, and so is a tuple, `#(&1, &2)`. `Iter.map(xs, Int.max(&1, 0))` and `g(Int.max(&1, 0))` pass `fn x -> Int.max(x, 0)`, and `#(Int.max(&1, 0), 1)` is a tuple holding that function, since the tuple's element is the slot the placeholder reaches.
+A capture is a function written in place: `&` and the function's body, in
+which `&1`, `&2`, ... stand for its parameters.
 
 ```nomi
-big = Iter.filter(xs, &1 > 2) |> Iter.to_list()
-points = Iter.map(xs, #Point{x: &1, y: 0}) |> Iter.to_list()
-odd_doubled = Iter.map(xs, &1 * 2 + 1) |> Iter.to_list()
-add: (Int, Int) -> Int = &1 + &2
+big = Iter.filter(xs, &(&1 > 2)) |> Iter.to_list()
+points = Iter.map(xs, &#Point{x: &1, y: 0}) |> Iter.to_list()
+lengths = Iter.map(names, &String.length(&1)) |> Iter.to_list()
+add: (Int, Int) -> Int = &(&1 + &2)
 ```
 
-The innermost slot wins. Within one function, every placeholder belongs to it; a nested slot that forms its own function has its own `&1`. `Iter.map(xs, Some(&1 + 1))` is `Iter.map(xs, Some(fn x -> x + 1))`, since `&1 + 1` is `Some`'s argument; where nothing gives that function's parameter a type it is `` cannot infer type for `&1` in `&1 + 1` ``, whose help says to write `fn x -> Some(x + 1)` for a function of the whole argument. Parentheses are no slot, so `(&1 * 2) + 1` is `fn x -> (x * 2) + 1`.
+The `&` is written against the body, with no space, and the body is one of
+these:
 
-Two boundaries keep what a partial application and a pipe mean:
+- a call: `&Int.max(&1, 0)`, `&String.length(&1)`, `&Some(&1 + 1)`,
+  `&T.from_json(&1)`, `&f(&2, &1)`;
+- a parenthesized expression: `&(&1 > 2)`, `&(&1 * 2 + 1)`,
+  `&(&1 % 2 == 0)`, `&(&2)`, `&(!&1)`;
+- a literal or a construction: `&#Point{x: &1, y: 0}`, `&#(&1, 0)`,
+  `&#.Circle{radius: &1}`, `&%{&1 => 0}`, `&[&1, 0]`, `&#[&1]`, `&%[&1]`.
 
-1. **A call's callee is a slot.** `f(2, &1)(4)` builds the partial `f(2, &1)` and calls it with 4: it is `f(2, 4)`.
-2. **A pipe stage is a slot.** The stage is the function its placeholders form, applied to the piped value, so each of its own arguments that is a placeholder is `&1`, which the piped value fills: `10 |> divide(100, &1)` is `divide(100, 10)`, `100 |> divide(y: 4, x: &1)` is `divide(100, 4)`, and `3 |> tens(&1, &1)` is `tens(3, 3)`. A stage passes one argument, so `x |> f(&1, &2)` is `` a pipe stage passes one argument, the piped value; `&2` names a second ``. A placeholder deeper in a stage's argument forms that argument's function: `xs |> Iter.map(&1 * 2)`.
+The body is one postfix-level operand, as a prefix `try`'s is. So
+`&f(&1)(2)` captures the call `f(&1)(2)`, and `&f(&1) + 1` adds 1 to a
+capture, which is a type error; the function of the sum is
+`&(f(&1) + 1)`. Anything else after `&` is the parse error `` a capture
+is `&` and a call, a parenthesized expression or a literal, as in `&f(&1)`
+or `&(&1 > 2)` ``: `&x`, `&f(&1).x` (write `&(f(&1).x)`), and `&Int.max`,
+which is no call (the function itself is `Int.max`). `& (x)`, with a
+space, is the error that says the `&` goes against its body.
+
+`&N` is parameter N of the capture around it: `&(&1 > 2)` is `fn x -> x >
+2`, `&(&2 - &1)` is `fn a, b -> b - a`, and `&#Point{x: &1, y: 0}` is `fn
+x -> #Point{x: x, y: 0}`. `&` followed by a decimal number from 1, with
+no leading zero, is one token; `&0` and `&01` are errors that say so, and
+`&&` keeps its own error (Nomi spells it `and`).
+
+Each `&N` belongs to one capture, so captures do not nest: `&f(&1,
+&g(&1))` is the error `` captures do not nest; write the inner one as `fn
+x -> ...` ``, whose help names the inner capture. A lambda is a function
+of its own: a capture inside a lambda inside a capture is no nesting, and
+an `&N` in a lambda's body belongs to no capture outside the lambda.
+
+An `&N` outside every capture is the error `` `&1` is a capture's
+parameter: write the function as `&(...)` or `&f(...)` ``. Its help writes
+the capture the `&N` most likely belongs to: the call it is an argument of
+(`Iter.map(xs, Int.max(&1, 0))` says to write `&Int.max(&1, 0)`), the
+expression an operator, a range, a field read or parentheses make of it
+(`Iter.map(xs, &1 * 2 + 1)` says `&(&1 * 2 + 1)`), or the literal it is a
+field or element of (`&#Point{x: &1, y: 0}`). In a pipe stage the help
+says the pipe fills the first argument (§6, *The `then` stage*). A
+capture with no `&N` in it is the error `` a capture uses at least `&1`
+``, whose help writes the function of no arguments as a lambda (`fn ->
+f()`).
+
+`_` is not a capture's parameter. It is a discard name, in a pattern or as
+a parameter or binding name (§2, *Bindings*). Read as a value, `_` is the
+error `` `_` is a discard name, not a value ``. When the `_` is a call's
+argument, the help writes the call as a capture with its parameters
+numbered: `add(1, _)` says to write `&add(1, &1)`, `connect(_, port: _)`
+says `&connect(&1, port: &2)`, and a pipe stage's `|> add(100, _)` says
+`|> then &add(100, &1)`.
 
 #### Parameters and their types
 
-The function type a placeholder function's position expects fixes how many parameters it has and their types, as it gives an unannotated lambda's (*Anonymous Functions* above): a call's parameter (`Iter.map(xs, &1 * 2)` solves `Iter.map`'s result from the body), an annotated binding, a field of function type (`#Rule{keep: &1 > 2}`), a return. Each `&N` must name one of its parameters: `Iter.map(xs, &2 + 1)` is `` `Iter.map` passes one argument; `&2` names a second ``, and `g: (Int) -> Int = &1 + &3` is `` the function expected here takes one argument; `&3` names a third ``. A parameter no `&N` names is ignored, so `apply2(&2 * 10)`, where `apply2` takes an `(Int, Int) -> Int`, is `fn _a, b -> b * 10`. One `&N` may stand several times (`&1 * &1` is `fn x -> x * x`), and in any order (`f(&2, &1)`). With no function type expected, `f = &1 > 2` is `` cannot infer type for `&1` in `&1 > 2` ``, whose help says to annotate the binding (`f: (Int) -> Bool = &1 > 2`) or to write a lambda with an annotated parameter (`fn x: Int -> x > 2`).
+The function type a capture's position expects fixes how many parameters
+it has and their types, as it gives an unannotated lambda's (*Anonymous
+Functions* above): a call's parameter (`Iter.map(xs, &(&1 * 2))` solves
+`Iter.map`'s result from the body), an annotated binding, a field of
+function type (`#Rule{keep: &(&1 > 2)}`), a return, and the piped value
+of a `then` stage. Each `&N` must name one of those parameters:
+`Iter.map(xs, &(&2 + 1))` is `` `Iter.map` passes one argument; `&2`
+names a second ``, and `g: (Int) -> Int = &(&1 + &3)` is `` the function
+expected here takes one argument; `&3` names a third ``. A parameter no
+`&N` names is ignored, so `apply2(&(&2))`, where `apply2` takes an
+`(Int, Int) -> Int`, is `fn _a, b -> b`. One `&N` may stand several times
+(`&(&1 * &1)` is `fn x -> x * x`), and the parameters in any order
+(`&f(&2, &1)`).
 
-A partial application is the one case that needs no expected type: a call each of whose placeholders is one of its own arguments, numbered `&1`, `&2`, ... in the order they are written, each once. It takes its parameters from the callee's parameters at those slots, with their types, names and defaults, and is held to the callee's argument count as a full call is: `add(&1, 1, 2)` against a two-parameter `add` is `expected 2 arguments, got 3`. A generic callee's type parameters are solved from the expected function type when there is one: `f: (Int) -> Int = pick(True, &1, 4)` instantiates `pick` at `Int`. A call whose placeholders repeat or come in another order (`add(&1, &1)`, `add(&2, &1)`) is a placeholder function like any other, and takes its types from the expected function type.
+With no function type expected, `f = &(&1 > 2)` is `` cannot infer type
+for `&1` in `&(&1 > 2)` ``, whose help says to annotate the binding (`f:
+(Int) -> Bool = &(&1 > 2)`) or to write a lambda with an annotated
+parameter (`fn x: Int -> x > 2`). A capture that is the argument of a
+construction is this error when nothing expects the construction to hold
+a function, and its help writes the construction as the capture:
+`Some(&(&1 + 1))` is a `Maybe` holding a function, and `&Some(&1 + 1)` is
+a function answering a `Maybe`.
+
+A partial capture is the one that needs no expected type: a capture whose
+body is a call taking each of its `&N` as one of its own arguments,
+positional or named, numbered `&1`, `&2`, ... in the order they are
+written, each once (`&add(1, &1)`, `&connect(&1, port: &2)`). It is a
+partial application of the callee. Its parameters are the callee's
+parameters at those slots, with their types, names and defaults, and it
+is held to the callee's argument count as a full call is: `&add(&1, 1,
+2)` against a two-parameter `add` is `expected 2 arguments, got 3`. A
+generic callee's type parameters are solved from the expected function
+type when there is one: `f: (Int) -> Int = &pick(True, &1, 4)`
+instantiates `pick` at `Int`. An expected function type of more
+parameters gives the ones past the partial's, which it ignores
+(`apply2(&add(&1, 100))` is `fn a, _b -> add(a, 100)`); one of fewer is
+the error for an `&N` past the arity. A call whose `&N`s repeat, come in
+another order or stand deeper than its own arguments (`&add(&1, &1)`,
+`&add(&2, &1)`, `&Some(&1 + 1)`) is no partial, and takes its types from
+the expected function type, and so is a parenthesized call (`&(add(1,
+&1))`).
 
 ```nomi
-halve = divide(&1, 2)
+halve = &divide(&1, 2)
 
-divide_from_10 = divide(10, &1)
+divide_from_10 = &divide(10, &1)
 
-connect_local = connect("localhost", port: &1, timeout: 10)
+connect_local = &connect("localhost", port: &1, timeout: 10)
 
 connect_local(3000) // connect("localhost", 3000, 10)
 ```
@@ -714,7 +787,7 @@ connect_local(3000) // connect("localhost", 3000, 10)
 Partial application with defaults:
 
 ```nomi
-f = connect(&1, port: &2)
+f = &connect(&1, port: &2)
 
 f("localhost", 3000) // timeout uses default 30
 
@@ -731,28 +804,44 @@ fn connect(host: String, port: Int = 8080, timeout: Int = 30) -> String {
 }
 
 fn main() {
-    c = connect(&1, port: &2)
+    c = &connect(&1, port: &2)
     io.print(c(port: 80, host: "x")) // x:80/30
-    io.print(c(port: &1, host: "x")(9)) // x:9/30
+    io.print((&c(port: &1, host: "x"))(9)) // x:9/30
     io.print(c("y")) // y:8080/30
 }
 ```
 
-Any other placeholder function's parameters have no names and no defaults, except a struct literal whose placeholders are its whole fields, each once, which takes the fields' names: after `mk: (Int) -> Point = #Point{x: &1, y: 0}`, `mk(x: 3)` is `#Point{x: 3, y: 0}`, and `big(lhs: 3)` after `big: (Int) -> Bool = &1 > 2` is `no parameter named 'lhs'`. A field's default fills a field the literal leaves out, and a field written `&1` is not left out, so a call passes every argument.
+Any other capture's parameters have no names and no defaults, except a
+struct literal whose `&N`s are its whole fields, each once, which takes
+the fields' names: after `mk: (Int) -> Point = &#Point{x: &1, y: 0}`,
+`mk(x: 3)` is `#Point{x: 3, y: 0}`, and `big(lhs: 3)` after `big: (Int)
+-> Bool = &(&1 > 2)` is `no parameter named 'lhs'`. A field's default
+fills a field the literal leaves out, and a field written `&1` is not left
+out, so a call passes every argument.
 
 #### Evaluation
 
-What is written beside the placeholders is evaluated when the function is made, once and in the order it is written, as a partial call's arguments are: each largest part of the expression with no placeholder in it, an operand or an argument on the way to one. A call of the function evaluates the rest with its parameters filled. So `big: (Int) -> Bool = &1 > limit()` calls `limit` once. A callee is read when the function is called. A placeholder function is a function value like any other: it is routed as a trailing callback as a lambda is (`apply(xs, &1 * 10)` past a defaulted parameter), and it is no reduction's starting value (`Iter.reduce(xs, &1 + &2)` is `` `Iter.reduce` needs a starting value ``).
+A capture is a function value, and nothing in its body runs when it is
+made. A call of it evaluates the whole body with its parameters filled,
+as the equivalent `fn` does: `big: (Int) -> Bool = &(&1 > limit())` calls
+`limit` on each call of `big`, and `f: (Int) -> Int = &add(noted(1),
+&1)` calls `noted` on each call of `f`. A partial capture's written
+arguments run in the order its call would run them: the positional ones,
+then the named ones, each in the order they are written (*Named
+Arguments* above).
 
-#### Where a placeholder forms nothing
-
-`and` and `or` are not calls: the right operand runs only when the left does not decide the answer. Their operands are slots of their own. A placeholder that is a whole operand is `` `&1` cannot stand for an operand of `and`, which is not a call ``, whose help says to write `fn x -> x and ready`. A placeholder deeper in an operand makes that operand the function, which the operator does not take: `&1 > 2 and ready` is `` `&1 > 2` is a function here, and `and` does not take one ``, whose help says to write `fn x -> x > 2 and ready`.
-
-A placeholder that is a whole slot of any other kind than an argument names no parameter and is `` `&1` names no function's parameter here ``: a binding's value (`x = &1`), a collection element (`[&1, 1]`, `#[&1]`, `%[&1]`, `%{k => &1}`; collection literals read like patterns, so a whole placeholder does not make them functions), an interpolation (`"${&1}"`), a spread (`#{..&1, x: 1}`), a pipe's left operand (`&1 |> f()`), and the inside of parentheses (`(&1) + 1`). A placeholder deeper in a collection element makes that element the function: `[&1 + 1]` is a list holding `fn x -> x + 1`.
+A capture routes to a trailing callback as a lambda does
+(`do_thing(5, &(&1 * 2))` past a defaulted parameter, *Lambdas at Call
+Sites* above), and it is no reduction's starting value
+(`Iter.reduce(xs, &(&1 + &2))` is `` `Iter.reduce` needs a starting value
+``). It is an operand like any other value: in `&(&1 > 2) and ready`
+nothing expects a function of the capture, so it is `` cannot infer type
+for `&1` in `&(&1 > 2)` ``, and the function of the whole condition is
+`&(&1 > 2 and ready)`.
 
 ### No Auto-Currying
 
-Functions are not automatically curried. Use a placeholder (`&1`) for partial application instead.
+Functions are not automatically curried. Use a partial capture (`&add(1, &1)`) instead.
 
 ### No Overloaded Functions
 
@@ -1090,17 +1179,17 @@ links no project's Go bindings.
 
 ## 6. Pipe Operator
 
-Left-to-right piping with `|>`. A stage is a call, and by default the piped value fills its **first argument**. Use `_` to override placement:
+Left-to-right piping with `|>`. A stage is a call, and the piped value fills its **first argument**. To put the value anywhere else, apply a capture to it with `then` (*The `then` stage* below):
 
 ```nomi
-// default: fills the first argument
+// a call stage: the value fills the first argument
 [1, 2, 3] |> Iter.filter(fn x -> x > 2)
 
-// explicit: fills a different position
-10 |> divide(100, &1)
+// a capture applied to the value, which is its `&1`
+10 |> then &divide(100, &1)
 
-// or the argument a named `&1` names
-"7" |> String.pad_start(width: 3, s: &1)
+// `&1` may be a named argument
+"7" |> then &String.pad_start(width: 3, s: &1)
 
 // works with case — piped value becomes the match target
 value
@@ -1110,14 +1199,14 @@ value
 }
 ```
 
-A `&1` in a stage may be positional or named. The piped value fills it and
-the call's other arguments fill the remaining parameters as they would in a
-direct call, so `x |> connect(port: &1, "localhost")` is
-`connect("localhost", port: x)` and a named `&1` may skip a defaulted
-parameter. A stage with several `&1`s passes the piped value to each, computed
-once: `n |> add(&1, b: &1)` is `add(n, n)`. A stage passes one value, so
-every placeholder that is its own argument is `&1` (§5, *Partial
-Application*). Outside a pipe stage a named `&1` is a partial application.
+A pipe fills the first argument only. An `&N` in a call stage is outside
+every capture, so `x |> divide(100, &1)` is the error `` `&1` is a capture's
+parameter: write the function as `&(...)` or `&f(...)` ``, whose help says
+`` a pipe fills the first argument; write `|> then &divide(100, &1)` ``. In
+a `then` stage the capture's `&1` is the piped value wherever it stands,
+positional or named, and as often as it is written, computed once: `x |>
+then &connect(port: &1, "localhost")` is `connect("localhost", port: x)`,
+and `n |> then &add(&1, b: &1)` is `add(n, b: n)` (§5, *Captures*).
 
 **A stage is a call.** `x |> f()` is `f(x)` and `x |> f(a)` is `f(x, a)`:
 the pipe inserts its value into the call that follows it. A name without
@@ -1131,11 +1220,13 @@ stage cannot see its enum (§8). The stages that are not calls are the
 `then` and `tap` stages and the keyword stages below.
 
 **A stage that does not take the piped value is the error.** It is reported
-at the stage (at its `_` when one names the slot) and names the argument the
-value fills: `` `String.pad_start` takes a String as its first argument, but
-the pipe passes a Fahrenheit ``, or, for a named `_`, the parameter
-(`` `label` takes a String as `text`, but the pipe passes an Int ``), with a
-note at the expression the value comes from. When the value's type implements `Display` and the stage takes a
+at the stage and names the argument the value fills: `` `String.pad_start`
+takes a String as its first argument, but the pipe passes a Fahrenheit ``,
+with a note at the expression the value comes from. A `then` stage's
+partial capture that does not take the value at its `&1` is reported the
+same way, at the `&1`: `` `label` takes a String as its second argument ``,
+or, for a named `&1`, the parameter (`` `label` takes a String as `text`,
+but the pipe passes an Int ``). When the value's type implements `Display` and the stage takes a
 `String`, the help says to add `|> Display.to_string()` before the stage, and
 the language server offers a quick fix that inserts it.
 
@@ -1146,12 +1237,17 @@ maps each string to an `Int`, and `fn n -> n * 2 |> dbg` is a lambda whose body
 ends in `dbg`. The one exception is the lambda of a `then` or `tap` stage.
 
 **The `then` stage:** `x |> then fn v -> body` applies the lambda to the piped
-value, as `(fn v -> body)(x)` would. `then` is followed by the lambda itself;
-anything else after it (`x |> then f`) is the parse error
-`` `then` takes a lambda: write `then fn v -> ...` ``, and the same holds for
-`tap`. The lambda takes one parameter, which may
-be a destructuring pattern (`then fn #(a, b) -> a + b`). Its body ends at the next
-`|>` of the pipeline, so the stages after it stay in the pipeline:
+value, as `(fn v -> body)(x)` would, and `x |> then &f(a, &1)` applies the
+capture, as `(&f(a, &1))(x)` would. `then` is followed by the lambda or the
+capture itself; anything else after it (`x |> then f`) is the parse error
+`` `then` takes a lambda or a capture: write `then fn v -> ...` or `then &f(&1)` ``,
+and the same holds for `tap`. The function takes one parameter, the piped
+value: a lambda's may be a destructuring pattern (`then fn #(a, b) -> a +
+b`), and a capture's is `&1` (`then &add(&1, &2)` is `` the function
+expected here takes one argument; `&2` names a second ``). A capture ends
+with its body, so `10 |> then &divide(100, &1) |> dbg` divides and then
+prints. A lambda's body ends at the next `|>` of the pipeline, so the
+stages after it stay in the pipeline:
 
 ```nomi
 total =
@@ -1166,15 +1262,19 @@ Braces keep a pipe inside the body:
 bare `then` body used in a later stage is an error that says where the body
 ended. A lambda is not a stage without `then`: `xs |> fn n -> n * 2` is the error
 `` a lambda is not a pipe stage: write `then fn n -> ...` ``, and the language
-server offers a quick fix that inserts the `then`. `then` is a reserved word
-and stands only after `|>`; a keyword stage does not prefix it
-(`|> try then fn v -> ...` is an error), so a `try` after a `then` is its own
-stage. `nomi fmt` puts each stage of a pipeline with a `then` stage on its
-own line.
+server offers a quick fix that inserts the `then`. A capture is not a
+stage without `then` either: `x |> &f(&1)` is `` a capture is not a pipe
+stage: write `then &f(&1)` ``. `then` is a reserved word and stands only
+after `|>`; a keyword stage does not prefix it (`|> try then fn v -> ...`
+is an error), so a `try` after a `then` is its own stage. `nomi fmt` puts
+each stage of a pipeline with a `then` lambda on its own line; a `then`
+capture, which ends with its body, does not move the pipeline off one
+line.
 
 **The `tap` stage:** `x |> tap fn v -> body` runs the lambda on the piped value
-for its effect and passes the value on unchanged. The value is computed once,
-and the lambda runs exactly once, at that point in the pipeline:
+for its effect and passes the value on unchanged, and so does `x |> tap
+&io.print(&1)` with its capture. The value is computed once, and the
+function runs exactly once, at that point in the pipeline:
 
 ```nomi
 import std/io
@@ -1205,8 +1305,8 @@ replace the value. A body may end in a `dbg` observation (`tap fn v -> dbg v`), 
 a `Unit` function body may. `try` and `return` inside the lambda exit the
 lambda, as they do in any lambda, so a body that uses `try` answers a
 `Result` or a `Maybe` and is rejected: handle the failure inside the body, or
-use `then`. `nomi fmt` stacks a pipeline with a `tap` stage as it does one
-with a `then` stage.
+use `then`. `nomi fmt` stacks a pipeline with a `tap` lambda as it does one
+with a `then` lambda.
 
 **Keyword stages:** `dbg` and `try` are unary pipe stages. Read them as
 built-in one-argument functions over the current pipe value, written without
@@ -1920,7 +2020,7 @@ somes: List<Maybe<Int>> = Iter.map([1, 2], Some) |> Iter.to_list()
 ```
 
 - **A generic constructor is instantiated as a generic function used as a value is** (§5): its type parameters are solved from the function type its position expects. `Iter.map(ns, Some)` solves `T` from the elements. `Ok` and `Err` leave the other parameter to the result, so `Iter.map(ns, Ok)` needs an annotated destination (`rs: List<Result<Int, String>> = Iter.map(ns, Ok) |> Iter.to_list()`) or an annotated function (`f: (String) -> Result<Int, String> = Err`). With nothing to solve it from, `f = Some` is the error "cannot infer type parameter T of generic constructor 'Some' used as a value".
-- **A variant over a tuple takes the tuple.** A variant has one payload, so its function takes one argument. `Shape.Segment` is a `(#(Int, Int)) -> Shape`, and `Iter.map(pairs, Shape.Segment)` builds one from each tuple. The flat call `Shape.Segment(1, 2)` is a call form of that one tuple, not a second parameter list. A tuple-distinct (`type Pair #(Int, String)`) has the same function, `(#(Int, String)) -> Pair`, but no flat call: `Pair(1, "x")` is an error, and the literal `#Pair(1, "x")` builds one from its elements (§15 *Distinct Types*). A variant's flat call takes the elements as a call takes arguments: a generic variant's type arguments are solved from them as from the tuple (`Two.Both(1, "x")` is a `Two<Int, String>`), a pipe's head is the first (`2 |> Shape.Segment(3)`), and a placeholder leaves one open (`Shape.Segment(&1, 0)` is an `(Int) -> Shape`).
+- **A variant over a tuple takes the tuple.** A variant has one payload, so its function takes one argument. `Shape.Segment` is a `(#(Int, Int)) -> Shape`, and `Iter.map(pairs, Shape.Segment)` builds one from each tuple. The flat call `Shape.Segment(1, 2)` is a call form of that one tuple, not a second parameter list. A tuple-distinct (`type Pair #(Int, String)`) has the same function, `(#(Int, String)) -> Pair`, but no flat call: `Pair(1, "x")` is an error, and the literal `#Pair(1, "x")` builds one from its elements (§15 *Distinct Types*). A variant's flat call takes the elements as a call takes arguments: a generic variant's type arguments are solved from them as from the tuple (`Two.Both(1, "x")` is a `Two<Int, String>`), a pipe's head is the first (`2 |> Shape.Segment(3)`), and a partial capture leaves one open (`&Shape.Segment(&1, 0)` is an `(Int) -> Shape`).
 - **A payload-free variant is a value, not a function.** `Shape.Point` is a `Shape`.
 - **A struct-shaped variant is not a function value**, as a struct is not: `Iter.map(records, Shape.Rectangle)` is an error naming the brace and record forms.
 - **`.Variant` is not a function value.** A dot-leading variant resolves only where the expected type is its enum (*Variant Resolution* below), and a function type is not an enum: `f: (Float) -> Shape = .Circle` is an error whose hint names `Shape.Circle`.
@@ -4162,7 +4262,7 @@ A type may implement one generic interface at several type arguments: `impl Cont
 
 The orphan rule applies to each impl as to any other (§*Foreign Types*): the interface or the receiver is the module's own. A type argument the module declares counts for neither, so `impl Contains<Tag> for String` outside std is an orphan impl.
 
-A call takes the impl its arguments' types choose, statically, and calls it directly: `String.contains?(s, "x")`, `Contains.contains?(s, '-')`, a pipe stage `` s |> String.contains?(Regex`\d`) ``, a partial application `String.contains?(&1, "x")` where a `(String) -> Bool` is expected, an operator, and a generic call whose bound `where C: Contains<T>` the call solves (`all_present(s, ["a"])` takes `Contains<String>`) all select the same way. A type argument that no parameter names, only the result, is chosen by the type the result is expected to have, as a generic call's result-only type parameter is (§2): with `impl Make<Int> for Factory` and `impl Make<String> for Factory`, `n: Int = Factory.make(f)` calls the first. When the arguments and the expected type do not choose one impl, the call is an error that names the candidates: `Box.holds?(b, .Red)` with `Holds` implemented at `Color` and `Shade` is `` `Holds.holds?` for `Box` has impls at `Color` and `Shade`; the argument's type does not choose one: annotate it ``, an unannotated `Factory.make(f)` is `` `Make.make` for `Factory` has impls at `Int` and `String`; only the result's type tells them apart, and nothing here expects one: annotate the result ``, and an argument no impl takes is `` `Holds.holds?` for `Box` has impls at `Int`, `String` and `Color`, and none takes `Float` ``. An argument whose type its parameter decides (`.Variant`, a placeholder with nothing expected) does not choose.
+A call takes the impl its arguments' types choose, statically, and calls it directly: `String.contains?(s, "x")`, `Contains.contains?(s, '-')`, a pipe stage `` s |> String.contains?(Regex`\d`) ``, a partial capture `&String.contains?(&1, "x")` where a `(String) -> Bool` is expected, an operator, and a generic call whose bound `where C: Contains<T>` the call solves (`all_present(s, ["a"])` takes `Contains<String>`) all select the same way. A type argument that no parameter names, only the result, is chosen by the type the result is expected to have, as a generic call's result-only type parameter is (§2): with `impl Make<Int> for Factory` and `impl Make<String> for Factory`, `n: Int = Factory.make(f)` calls the first. When the arguments and the expected type do not choose one impl, the call is an error that names the candidates: `Box.holds?(b, .Red)` with `Holds` implemented at `Color` and `Shade` is `` `Holds.holds?` for `Box` has impls at `Color` and `Shade`; the argument's type does not choose one: annotate it ``, an unannotated `Factory.make(f)` is `` `Make.make` for `Factory` has impls at `Int` and `String`; only the result's type tells them apart, and nothing here expects one: annotate the result ``, and an argument no impl takes is `` `Holds.holds?` for `Box` has impls at `Int`, `String` and `Color`, and none takes `Float` ``. An argument whose type its parameter decides (`.Variant`, a partial capture's open `&1` with nothing expected) does not choose.
 
 A value held as an instantiation, `h: Holds<Int>` or a `List<Holds<Int>>`, takes any type with an impl at those arguments, and a call through it dispatches to that impl; a type implementing two instantiations is held as either.
 
@@ -5879,7 +5979,7 @@ A generic function takes any implementor with a bound:
 
 ```nomi
 fn all_present<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T> {
-    Iter.all?(wanted, C.contains?(c, &1))
+    Iter.all?(wanted, &C.contains?(c, &1))
 }
 ```
 
@@ -6419,7 +6519,7 @@ fn flatten(source: Iter<Iter<U>>) -> List<U>
 
 To join an `Iter<String>` into one `String`, use `String.join(parts, separator)`.
 
-`Iter.reduce` starts from the default of its callback lambda's first parameter: `Iter.reduce(xs, fn sum = 0, x -> sum + x)` is 0 for an empty `xs`. That default is the only starting value. A callback without one is a compile error at the callback, "`Iter.reduce` needs a starting value": a function value (`Iter.reduce(xs, Int.add)`, `xs |> Iter.reduce(add)`), a lambda whose first parameter has no default (`fn a, b -> a + b`), a partial application, a callback slot left open (`Iter.reduce(xs, &1)`) and `Iter.reduce` named as a value. There is no first-element fallback, so a reduction never fails at run time for an empty source. For the least or greatest element, which has no answer for an empty source, use `Iter.min` and `Iter.max`: each answers a `Maybe`, `None` when the source is empty.
+`Iter.reduce` starts from the default of its callback lambda's first parameter: `Iter.reduce(xs, fn sum = 0, x -> sum + x)` is 0 for an empty `xs`. That default is the only starting value. A callback without one is a compile error at the callback, "`Iter.reduce` needs a starting value": a function value (`Iter.reduce(xs, Int.add)`, `xs |> Iter.reduce(add)`), a lambda whose first parameter has no default (`fn a, b -> a + b`), a capture (`&add(&1, &2)`), a callback slot left open (`&Iter.reduce(xs, &1)`) and `Iter.reduce` named as a value. There is no first-element fallback, so a reduction never fails at run time for an empty source. For the least or greatest element, which has no answer for an empty source, use `Iter.min` and `Iter.max`: each answers a `Maybe`, `None` when the source is empty.
 
 `Iter.scan` and `Iter.map_reduce` take their starting value the same way, and a callback without one is the same error with their own name ("`Iter.scan` needs a starting value"). `Iter.scan` is lazy: it runs the fold and yields each state after the starting value, one per element, so an empty source yields nothing. `Iter.map_reduce` is eager: its callback answers `#(output, next_state)` for each element, and the call answers the outputs in order with the final state, `#([], start)` for an empty source.
 
@@ -6881,7 +6981,7 @@ concurrent {
             url
             |> try fetch()
             |> try parse()
-            |> Sender.send(ch.sender, &1)
+            |> then &Sender.send(ch.sender, &1)
             |> Result.map_err(fn _ -> "channel closed")
         })
     }) |> Iter.to_list()

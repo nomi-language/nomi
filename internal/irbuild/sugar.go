@@ -270,10 +270,8 @@ func argSlotPlan(args []ast.Node, params []kind, names []string) (argPlan, bool)
 		if lastSlot != lastParam && !filled[lastParam] {
 			routed := false
 			switch args[lastWritten].(type) {
-			case *ast.Lambda, *ast.Block, *ast.FieldAccessor, *ast.PlaceholderFunc:
+			case *ast.Lambda, *ast.Block, *ast.FieldAccessor, *ast.Capture:
 				routed = true
-			case *ast.Call:
-				routed = ast.IsPartialApplication(args[lastWritten])
 			case *ast.Ident:
 				// The SLOT the argument currently occupies decides, not its
 				// written position. Identical while every argument is

@@ -65,10 +65,13 @@ type shapeSearch struct {
 	pipeOuter map[*ast.Binary]*ast.Binary
 	// pipedCalls are the calls that are a pipe's stage, lambdaArgs the
 	// lambdas passed to a call, and lambdaStages the lambdas of a `then`
-	// or `tap` stage (lambdas.go).
-	pipedCalls   map[*ast.Call]bool
-	lambdaArgs   map[*ast.Lambda]lambdaArg
-	lambdaStages map[*ast.Lambda]string
+	// or `tap` stage (lambdas.go); captureArgs and captureStages are the
+	// same for captures.
+	pipedCalls    map[*ast.Call]bool
+	lambdaArgs    map[*ast.Lambda]lambdaArg
+	lambdaStages  map[*ast.Lambda]string
+	captureArgs   map[*ast.Capture]lambdaArg
+	captureStages map[*ast.Capture]string
 }
 
 // claim offers the text at (line, col) of length n for the node n of extent
@@ -178,8 +181,8 @@ func (s *shapeSearch) visit(n ast.Node) {
 		}
 	case *ast.Lambda:
 		s.lambda(n)
-	case *ast.PlaceholderFunc:
-		s.placeholderFunc(n)
+	case *ast.Capture:
+		s.capture(n)
 	case *ast.FuncDef:
 		s.funcKeyword(n)
 	}
@@ -297,6 +300,7 @@ func (s *shapeSearch) nameSymbol(name ast.TypeExpr) *analysis.Symbol {
 // lambda.
 func (s *shapeSearch) notePipeStage(stage ast.Node) {
 	var lam *ast.Lambda
+	var capture *ast.Capture
 	word := ""
 	switch st := stage.(type) {
 	case *ast.Call:
@@ -306,9 +310,16 @@ func (s *shapeSearch) notePipeStage(stage ast.Node) {
 		s.pipedCalls[st] = true
 		return
 	case *ast.Then:
-		lam, word = st.Lambda, "then"
+		lam, capture, word = st.Lambda, st.Capture, "then"
 	case *ast.Tap:
-		lam, word = st.Lambda, "tap"
+		lam, capture, word = st.Lambda, st.Capture, "tap"
+	}
+	if capture != nil {
+		if s.captureStages == nil {
+			s.captureStages = map[*ast.Capture]string{}
+		}
+		s.captureStages[capture] = word
+		return
 	}
 	if lam == nil {
 		return

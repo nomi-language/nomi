@@ -95,7 +95,7 @@ test "a receiverless function, by turbofish, result type and bound" {
 
 test "pipes, placeholders and lambdas" {
     assert [1, 2] |> Show.show() == "[i1 i2]"
-    assert [[3], [4]] |> Iter.map(Show.show(&1)) |> String.join(";") == "[i3];[i4]"
+    assert [[3], [4]] |> Iter.map(&Show.show(&1)) |> String.join(";") == "[i3];[i4]"
     assert [[5]] |> Iter.map(fn xs -> List.loud(xs)) |> String.join(";") == "[i5]!"
 }
 

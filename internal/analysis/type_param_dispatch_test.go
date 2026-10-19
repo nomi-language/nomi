@@ -73,7 +73,7 @@ fn both<T>(n: Int, f: (Int) -> T) -> Pair<T> {
 impl Decode for Pair<T> where T: Decode {
   fn decode(n: Int) -> Pair<T> {
     _ = T.decode(n)
-    both(n, T.decode(&1))
+    both(n, &T.decode(&1))
   }
 }
 `
@@ -81,7 +81,7 @@ impl Decode for Pair<T> where T: Decode {
 	if len(errs) != 0 {
 		t.Fatalf("the front end rejects this, so nothing below is tested: %v", errs)
 	}
-	for _, pos := range []analysis.Pos{{Line: 16, Col: 11}, {Line: 17, Col: 15}} {
+	for _, pos := range []analysis.Pos{{Line: 16, Col: 11}, {Line: 17, Col: 16}} {
 		sym := fa.References[pos]
 		if sym == nil || sym.Kind != analysis.SymbolInterfaceMethod || sym.OwningInterface != "Decode" {
 			t.Errorf("%d:%d: reference %+v, want the Decode interface's decode", pos.Line, pos.Col, sym)

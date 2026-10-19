@@ -66,7 +66,8 @@ const (
 	CONTINUE
 	IT
 	UNDERSCORE
-	PLACEHOLDER // &1, &2, ...: a parameter of the function a slot forms
+	PLACEHOLDER // &1, &2, ...: a parameter of the capture around it
+	CAPTURE     // `&` before a capture's body: `&f(&1)`, `&(&1 > 2)`, `&#Point{x: &1}`
 	INTERFACE   // Interface
 	IMPL        // impl
 	AS          // as
@@ -215,6 +216,7 @@ var tokenNames = [...]string{
 	IT:                               "IT",
 	UNDERSCORE:                       "UNDERSCORE",
 	PLACEHOLDER:                      "PLACEHOLDER",
+	CAPTURE:                          "CAPTURE",
 	INTERFACE:                        "INTERFACE",
 	IMPL:                             "IMPL",
 	AS:                               "AS",

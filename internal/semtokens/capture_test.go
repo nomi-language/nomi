@@ -10,19 +10,19 @@ import (
 	"github.com/nomi-language/nomi/std"
 )
 
-// A placeholder `&N` is colored as a parameter, whether a placeholder
-// function's or a partial application's.
-func TestCollect_PlaceholdersAreParameters(t *testing.T) {
+// A capture's `&N` is colored as a parameter, whether the capture is a
+// partial application or not.
+func TestCollect_CaptureParametersAreParameters(t *testing.T) {
 	src := `fn add(a: Int, b: Int) -> Int {
   a + b
 }
 
 fn f() -> (Int) -> Bool {
-  &1 > 2
+  &(&1 > 2)
 }
 
 fn g() -> (Int) -> Int {
-  add(1, &1)
+  &add(1, &1)
 }
 `
 	nodes, err := parser.Parse(lexer.Lex(src))
@@ -34,7 +34,7 @@ fn g() -> (Int) -> Int {
 	analysis.AttachStdlibProjectImpls(fa, lib.Files)
 	analysis.BuildTypes(fa, nodes)
 	analysis.CheckTypes(fa, nodes)
-	want := map[[2]int]bool{{6, 3}: false, {10, 10}: false}
+	want := map[[2]int]bool{{6, 5}: false, {10, 11}: false}
 	for _, tok := range semtokens.Collect(fa) {
 		key := [2]int{tok.Line, tok.Col}
 		if _, ok := want[key]; ok && tok.Type == "parameter" && tok.Length == 2 {

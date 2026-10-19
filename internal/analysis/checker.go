@@ -11,20 +11,23 @@ import (
 
 // checker walks function bodies and validates type consistency.
 type checker struct {
-	// callHoles holds the open arguments (`&1`) of the partial applications
-	// and pipe stages checked so far (markCallHoles).
+	// callHoles holds the open arguments (`&1`) of the partial captures
+	// checked so far (markCallHoles).
 	callHoles map[*ast.Placeholder]bool
-	// funcHoles holds the placeholders of the placeholder functions being checked
-	// (`_ > 2`, placeholder_func.go), each with the type the function's
-	// parameter has there, nil when nothing gave it one.
+	// funcHoles holds the `&N`s of the captures being checked (captures.go),
+	// each with the type the function's parameter has there, nil when
+	// nothing gave it one.
 	funcHoles map[*ast.PlaceholderParam]Type
-	// funcOperands marks a placeholder function written as an operand of
-	// `and` or `or` (`_ > 2` in `_ > 2 and ready`), whose missing type the
-	// operator's error explains.
-	funcOperands map[*ast.PlaceholderFunc]bool
+	// captures is the captures being checked, innermost last; a lambda's
+	// body starts with none (captures do not nest).
+	captures []*ast.Capture
+	// fileNodes is the file's top-level nodes, and strays each `&N` among
+	// them outside a capture (strayPlaceholders).
+	fileNodes []ast.Node
+	strays    map[*ast.PlaceholderParam]*strayPlaceholder
 	// exprStack is the expressions checkNode and checkNodeExpecting are
 	// inside, innermost last, by which a diagnostic finds the call an
-	// argument stands in (placeholder_func.go).
+	// argument stands in (captures.go).
 	exprStack []ast.Node
 	// discardsReported holds the `_`s read as values that an error at
 	// another `_` of the same call already covers (checkDiscardRead).
@@ -1190,7 +1193,7 @@ func nodeLineCol(n ast.Node) (int, int) {
 		return v.Line, v.Col
 	case *ast.GroupedExpr:
 		return v.Line, v.Col
-	case *ast.PlaceholderFunc:
+	case *ast.Capture:
 		return v.Line, v.Col
 	case *ast.Unary:
 		return v.Line, v.Col
@@ -1336,7 +1339,7 @@ func newChecker(fa *FileAnalysis, nodes []ast.Node) *checker {
 	// for the symmetry rationale with destructured-import lookups.
 	registerModuleQualifiedTypes(reg, fa.ModuleScope)
 
-	c := &checker{fa: fa, reg: reg}
+	c := &checker{fa: fa, reg: reg, fileNodes: nodes}
 	c.indexFileImplBlocks(nodes)
 	return c
 }
@@ -3213,9 +3216,11 @@ func (c *checker) checkBoundaryBody(body *ast.Block, expected Type, line, col in
 // resolves against expected or reports that nothing names its enum, never
 // against the callback type around it.
 func (c *checker) checkLambdaBody(n *ast.Lambda, expected Type) Type {
-	prevAt, prevEnum := c.expectedAt, c.expectedEnum
-	c.expectedAt, c.expectedEnum = nil, nil
-	defer func() { c.expectedAt, c.expectedEnum = prevAt, prevEnum }()
+	prevAt, prevEnum, prevCaptures := c.expectedAt, c.expectedEnum, c.captures
+	// A capture in the body is no capture's inside: the lambda is the
+	// function around it (captures.go).
+	c.expectedAt, c.expectedEnum, c.captures = nil, nil, nil
+	defer func() { c.expectedAt, c.expectedEnum, c.captures = prevAt, prevEnum, prevCaptures }()
 	return c.checkBoundaryBody(n.Body, expected, n.Line, n.Col)
 }
 
@@ -4066,8 +4071,8 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 	if expected == nil {
 		return c.checkNode(node)
 	}
-	if pf, ok := node.(*ast.PlaceholderFunc); ok {
-		return c.checkPlaceholderFunc(pf, expected)
+	if capture, ok := node.(*ast.Capture); ok {
+		return c.checkCapture(capture, expected)
 	}
 	if ty, ok := c.checkTypeWitnessExpr(node, expected); ok {
 		return ty
@@ -4593,8 +4598,8 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 	case *ast.GroupedExpr:
 		return c.checkNode(n.Expr)
 
-	case *ast.PlaceholderFunc:
-		return c.checkPlaceholderFunc(n, nil)
+	case *ast.Capture:
+		return c.checkCapture(n, nil)
 
 	case *ast.PlaceholderParam:
 		return c.checkPlaceholderParam(n)
@@ -4645,10 +4650,9 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		return c.checkCurrentValue(n)
 
 	case *ast.Placeholder:
-		// `_` is a value only as a call's argument, where it leaves that
-		// argument open (partial application, or the slot a pipe fills).
-		// A `&1` the parser's slot rule made a function's parameter is a
-		// PlaceholderParam (placeholder_func.go).
+		// An open argument of a partial capture's call (`&add(1, &1)`),
+		// which the call leaves open; any other `&N` is a PlaceholderParam
+		// (captures.go).
 		if !c.callHoles[n] {
 			c.report(errAt(n, placeholderValueMsg).WithHint(placeholderValueHint))
 		}
@@ -6222,17 +6226,6 @@ func (c *checker) rejectAssertionOperand(a *ast.Assertion, op string) {
 
 func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	if n.Op != "|>" {
-		if c.rejectLogicalHoles(n) {
-			// Reported at the `_`; the expression has no type.
-			c.checkNode(n.Left)
-			c.checkNode(n.Right)
-			return nil
-		}
-		if n.Op == "and" || n.Op == "or" {
-			defer c.placeholderOperands(n, n.Left, n.Right)()
-		}
-	}
-	if n.Op != "|>" {
 		for _, side := range []ast.Node{n.Left, n.Right} {
 			if a, isAssert := ungroupExpr(side).(*ast.Assertion); isAssert && !a.Check {
 				c.rejectAssertionOperand(a, n.Op)
@@ -6251,7 +6244,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	var earlyCallee Type
 	earlyCall := false
 	if n.Op == "|>" && needsExpectedType(n.Left) && concreteExpected(expected) {
-		if call, ok := n.Right.(*ast.Call); ok && !callHasPlaceholder(call.Args) {
+		if call, ok := n.Right.(*ast.Call); ok {
 			earlyCallee = c.pipeCalleeType(call)
 			earlyCall = true
 			// A struct-shaped variant's head is a record, not the struct
@@ -6291,7 +6284,9 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	var pipeAssertion *ast.Assertion
 	var pipeIf *ast.If
 	var pipeCase *ast.Case
-	var pipeLambda *ast.Lambda
+	// pipeLambda is the function a `then` stage applies: a lambda or a
+	// capture.
+	var pipeLambda ast.Node
 	var pipeTap *ast.Tap
 	if n.Op == "|>" {
 		rhs := n.Right
@@ -6332,25 +6327,39 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		if pipeTry == nil && pipeAssertion == nil && !pipeDbg && pipeIf == nil && pipeCase == nil {
 			if tap, ok := rhs.(*ast.Tap); ok {
 				pipeTap = tap
-				right = c.checkTapStage(tap, left)
+				right = c.checkTapStage(n, tap, left)
 			} else if then, ok := rhs.(*ast.Then); ok {
-				pipeLambda = then.Lambda
-				c.checkPipeLambdaArity(then.Lambda, "then")
+				pipeLambda = then.Fn()
+				if then.Lambda != nil {
+					c.checkPipeLambdaArity(then.Lambda, "then")
+				}
 			} else if lambda, ok := ungroupExpr(rhs).(*ast.Lambda); ok {
 				// `x |> fn v -> ...` is not a stage (pipe_stage_call.go). The
 				// lambda is still checked against the piped value, so the
 				// rest of the pipeline is typed as the `then` it should be.
 				pipeLambda = lambda
 				c.reportLambdaPipeStage(lambda)
+			} else if capture, ok := ungroupExpr(rhs).(*ast.Capture); ok {
+				// `x |> &f(&1)`: as for a lambda, `then` applies it.
+				pipeLambda = capture
+				c.reportCapturePipeStage(capture)
 			}
 			if pipeLambda != nil {
 				expectedFT := &FuncType{Params: []Type{left}, Return: expected}
-				lamTy := c.checkLambdaExpecting(pipeLambda, expectedFT)
+				var lamTy Type
+				if lam, ok := pipeLambda.(*ast.Lambda); ok {
+					lamTy = c.checkLambdaExpecting(lam, expectedFT)
+				} else {
+					lamTy = c.checkCapture(pipeLambda.(*ast.Capture), expectedFT)
+				}
 				// Recorded as an argument's lambda is, for the hover on
 				// its `fn`.
 				c.fa.recordExprType(pipeLambda, lamTy)
 				if ft, ok := lamTy.(*FuncType); ok {
 					right = ft.Return
+					if capture, ok := pipeLambda.(*ast.Capture); ok && len(ft.Params) > 0 {
+						c.checkThenCaptureTakes(n, capture, left, ft.Params[0])
+					}
 				}
 			}
 			if then, ok := rhs.(*ast.Then); ok {
@@ -6379,8 +6388,6 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			c.addError(acc.Line, acc.Col, fieldAccessorPipeStageMessage(acc))
 		} else if call, ok := rhs.(*ast.Call); ok {
 			pipeCall = call
-			c.markCallHoles(call)
-			c.checkStageHoles(call)
 			if earlyCall {
 				right = earlyCallee
 			} else {
@@ -6585,11 +6592,9 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		}
 		if pipeCall != nil {
 			if form, ok := c.variantCtorCallee(pipeCall.Func, right); ok {
-				if !callHasPlaceholder(pipeCall.Args) {
-					return c.openVariantEnum(c.checkPipedVariantCtor(pipeCall, n.Left, left, form))
-				}
+				return c.openVariantEnum(c.checkPipedVariantCtor(pipeCall, n.Left, left, form))
 			}
-			if dt, ok := right.(*DistinctType); ok && isTypeConstructorCallee(pipeCall.Func) && !callHasPlaceholder(pipeCall.Args) {
+			if dt, ok := right.(*DistinctType); ok && isTypeConstructorCallee(pipeCall.Func) {
 				if ty := c.checkPipedDistinctCtor(pipeCall, n.Left, left, dt); ty != nil {
 					return ty
 				}
@@ -6970,40 +6975,26 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 		}
 		return nil
 	}
-	// `1 |> Some(l: _)`: a positional variant's payload has no name.
+	// `1 |> Some(l: 2)`: a positional variant's payload has no name.
 	if pipeCall != nil && c.calleeIsPositionalVariant(pipeCall.Func, ft) &&
 		c.reportNamedCtorArgs(pipeCall.Args, variantPayloadNameHint) {
 		return nil
 	}
 	// `9 |> Two.Both("nine")`: the flat call of a tuple-payload variant,
-	// its head the first element (or the one its `_` names).
+	// its head the first element.
 	if pipeCall != nil {
-		piped := 1
-		if callHasPlaceholder(pipeCall.Args) {
-			piped = 0
-		}
-		if flat := c.flatVariantCallType(pipeCall.Func, ft, pipeCall.Args, piped); flat != nil {
+		if flat := c.flatVariantCallType(pipeCall.Func, ft, pipeCall.Args, 1); flat != nil {
 			ft = flat
 		}
 	}
 
-	// Pipe semantics: when the call has explicit placeholders, positional or named
-	// (`w: _`), the piped value fills each of them in place, so explicit
-	// args fill slots from 0 and each `&1`'s slot is a piped one. Without a
-	// `&1`, the piped value is prepended as the first arg, so explicit args
-	// fill slots 1..N.
+	// Pipe semantics: the piped value is prepended as the first arg, so
+	// explicit args fill slots 1..N.
 	pipedSlot := 0
 	argShift := 1
-	var holes []int
-	if pipeCall != nil {
-		holes = pipeHoles(pipeCall.Args)
-		if len(holes) > 0 {
-			argShift = 0
-		}
-	}
-	// fills is each slot the piped value fills, with the `&1` that names
-	// it (index into pipeCall.Args, -1 for the prepended first argument).
-	fills := []pipeFill{{slot: 0, arg: -1}}
+	// fills is the slot the piped value fills: the first, as the prepended
+	// first argument (arg -1).
+	fills := []pipeFill{{slot: 0}}
 
 	// Pre-compute the slot mapping for explicit args. Mirrors
 	// computePositionalSlots from the direct-call path: identity mapping
@@ -7045,30 +7036,10 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 			}
 		}
 		pipeSlots = computePipeArgSlots(pipeCall.Args, argShift, c.callDefParams(pipeCall.Func), ft.Params)
-		if len(holes) > 0 {
-			fills = fills[:0]
-			for _, i := range holes {
-				slot := pipeSlots[i]
-				if na, ok := pipeCall.Args[i].(*ast.NamedArg); ok {
-					// `x |> f(1, w: _)` fills `w`; an unknown name is
-					// reported with the other named arguments below.
-					slot = namedArgSlot(na.Name, c.callDefParams(pipeCall.Func))
-					if slot < 0 {
-						slot = len(ft.Params)
-					}
-				}
-				fills = append(fills, pipeFill{slot: slot, arg: i})
-			}
-			pipedSlot = fills[0].slot
-		}
 		for _, na := range positionalNamedConflicts(pipeCall.Args, pipeSlots, c.callDefParams(pipeCall.Func), argShift) {
 			c.addError(na.Line, 1, fmt.Sprintf("parameter '%s' already has a value", na.Name))
 		}
-		if argShift == 1 {
-			c.checkRequiredSlotsFilled(pipeCall, pipeCall.Args, pipeSlots, pipedSlot, ft.Params)
-		} else {
-			c.checkRequiredSlotsFilled(pipeCall, pipeCall.Args, pipeSlots, -1, ft.Params)
-		}
+		c.checkRequiredSlotsFilled(pipeCall, pipeCall.Args, pipeSlots, pipedSlot, ft.Params)
 	}
 
 	// Check if the function is generic.
@@ -7120,14 +7091,6 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 					slot := namedArgSlot(na.Name, defParams)
 					if slot >= 0 && slot < len(ft.Params) {
 						expectedTy := Substitute(ft.Params[slot], subs)
-						if ph, ok := na.Value.(*ast.Placeholder); ok && expectedTy != nil {
-							c.fa.References[Pos{Line: ph.Line, Col: ph.Col}] = &Symbol{
-								Name: "_",
-								Kind: SymbolBinding,
-								Pos:  Pos{Line: ph.Line, Col: ph.Col},
-								Type: expectedTy,
-							}
-						}
 						valTy := c.checkNodeExpecting(na.Value, expectedTy)
 						if valTy != nil {
 							slotArgs[slot] = na.Value
@@ -7145,16 +7108,6 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 				}
 				if paramIdx >= 0 && paramIdx < len(ft.Params) {
 					expectedTy := Substitute(ft.Params[paramIdx], subs)
-					// `&1` placeholder in a pipe call gets a hover Symbol
-					// carrying the slot's expected type.
-					if ph, ok := arg.(*ast.Placeholder); ok && expectedTy != nil {
-						c.fa.References[Pos{Line: ph.Line, Col: ph.Col}] = &Symbol{
-							Name: "_",
-							Kind: SymbolBinding,
-							Pos:  Pos{Line: ph.Line, Col: ph.Col},
-							Type: expectedTy,
-						}
-					}
 					explicitArgTy := c.checkNodeExpecting(arg, expectedTy)
 					if explicitArgTy != nil {
 						slotArgs[paramIdx] = arg
@@ -7978,7 +7931,7 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 	if !isDispatch {
 		if flat := c.flatVariantCallType(n.Func, ft, n.Args, 0); flat != nil {
 			ft, flatVariant = flat, true
-			// A partial (`Seg.Pair(_, "c")`) is built over the elements,
+			// A partial (`&Seg.Pair(&1, "c")`) is built over the elements,
 			// which the IR builder reads off the call's recorded
 			// signature; a generic one records it once solved.
 			if callHasPlaceholder(n.Args) && !ContainsTypeParam(ft) {
@@ -8001,7 +7954,7 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 	}
 
 	// Check argument count (skip for dispatch methods). A partial
-	// application's `_` is an argument like any other: `add(_, 1, 2)` gives a
+	// application's `&1` is an argument like any other: `&add(&1, 1, 2)` gives a
 	// two-parameter add three, and `add(_)` leaves b with nothing.
 	minArgs := len(ft.Params) - ft.DefaultCount
 	if !isDispatch && (len(n.Args) < minArgs || len(n.Args) > len(ft.Params)) {
@@ -8642,25 +8595,23 @@ func routesAsTrailingFunc(arg ast.Node, params []Type, currentSlot int) bool {
 }
 
 // isLambdaArg reports whether a call-site arg is a lambda (or block, used
-// as an implicit-`it` lambda in some forms). A field accessor `.name`, a
-// placeholder function (`&1 * 2`) and a partial application
-// (`String.length(&1)`) are functions written in place, and route as a
-// lambda does (`Iter.sort_by(users, .name)`).
+// as an implicit-`it` lambda in some forms). A field accessor `.name` and a
+// capture (`&(&1 * 2)`, `&String.length(&1)`) are functions written in
+// place, and route as a lambda does (`Iter.sort_by(users, .name)`).
 func isLambdaArg(n ast.Node) bool {
 	switch n.(type) {
-	case *ast.Lambda, *ast.FieldAccessor, *ast.PlaceholderFunc:
+	case *ast.Lambda, *ast.FieldAccessor, *ast.Capture:
 		return true
 	case *ast.Block:
 		return true
 	}
-	return ast.IsPartialApplication(n)
+	return false
 }
 
 // markCallHoles records each open argument (`&1`) of call, positional or
-// named (`port: &1`): a partial application's parameter, or the slot a pipe
-// fills.
-// Every path that checks the arguments may then visit the `_` without
-// knowing it is one.
+// named (`port: &1`): a partial capture's parameter (`&connect("h", port:
+// &1)`). Every path that checks the arguments may then visit the `&1`
+// without knowing it is one.
 func (c *checker) markCallHoles(call *ast.Call) {
 	for _, arg := range call.Args {
 		if na, ok := arg.(*ast.NamedArg); ok {
@@ -8677,14 +8628,15 @@ func (c *checker) markCallHoles(call *ast.Call) {
 }
 
 // placeholderValueMsg is the error for an open argument no call claimed,
-// and placeholderValueHint says where a placeholder forms a function.
+// and placeholderValueHint says where `&N` forms a function.
 const (
-	placeholderValueMsg  = "this placeholder has no call to leave an argument of"
-	placeholderValueHint = "a placeholder forms a function of the innermost argument or other slot around it, as in `Iter.map(xs, &1 * 2)`"
+	placeholderValueMsg  = "this `&N` has no call to leave an argument of"
+	placeholderValueHint = "`&N` is the parameter of the capture around it, as in `&Int.max(&1, 0)`"
 )
 
-// callHasPlaceholder reports whether any call-site arg is a `&1` placeholder,
-// either positionally or as a named-arg value (`f(port: _)`).
+// callHasPlaceholder reports whether any call-site arg is an open `&N`
+// argument of a partial capture, either positionally or as a named-arg
+// value (`port: &1`).
 func callHasPlaceholder(args []ast.Node) bool {
 	for _, arg := range args {
 		switch a := arg.(type) {
@@ -8697,18 +8649,6 @@ func callHasPlaceholder(args []ast.Node) bool {
 		}
 	}
 	return false
-}
-
-// pipeHoles is the index in a pipe stage's args of each `&1` argument,
-// positional or named (`w: _`). The piped value fills the first.
-func pipeHoles(args []ast.Node) []int {
-	var out []int
-	for i, arg := range args {
-		if isPlaceholderArg(arg) {
-			out = append(out, i)
-		}
-	}
-	return out
 }
 
 // callDefParams returns the param-name list of the function being called via
@@ -9274,9 +9214,10 @@ func needsExpectedType(node ast.Node) bool {
 		return needsExpectedType(v.Value)
 	case *ast.GroupedExpr:
 		return needsExpectedType(v.Expr)
-	case *ast.PlaceholderFunc:
-		// `_ > 2` takes its parameters' types from the function type its
-		// position expects, as a lambda without annotations does.
+	case *ast.Capture:
+		// `&(&1 > 2)` takes its parameters' types from the function type
+		// its position expects, as a lambda without annotations does; a
+		// partial capture's callee may be generic.
 		return true
 	case *ast.Lambda:
 		// A parameter with no annotation or default takes its type from
@@ -10345,12 +10286,14 @@ func (c *checker) calleeParamsDepth(funcNode ast.Node, depth int) []ast.Param {
 		switch v := def.Value.(type) {
 		case *ast.Lambda:
 			return v.Params
-		case *ast.Call:
-			if callHasPlaceholder(v.Args) && depth < maxPartialChain {
-				return c.partialOpenParams(v, depth+1)
+		case *ast.Capture:
+			if call := v.PartialCall(); call != nil {
+				if depth < maxPartialChain {
+					return c.partialOpenParams(call, depth+1)
+				}
+				return nil
 			}
-		case *ast.PlaceholderFunc:
-			return placeholderFuncParams(v)
+			return captureParams(v)
 		}
 	}
 	return nil

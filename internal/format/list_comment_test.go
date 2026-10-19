@@ -259,7 +259,7 @@ var listCommentCases = []struct {
 }
 `},
 	{"partial application", `fn main() {
-    f = add(
+    f = &add(
         // the first
         1,
         &1, // the open one

@@ -8,16 +8,17 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// "Use a placeholder" rewrites a lambda as the placeholder function it
-// says (spec §5, *Partial Application*; style rule 31): `fn s -> s > 50`
-// becomes `&1 > 50`, `fn l -> Set.contains?(letters, l)` becomes
-// `Set.contains?(letters, &1)`. "Write as a lambda" is the way back: a
-// placeholder function or a partial call becomes `fn x -> ...`, each
-// parameter named for the callee's parameter it fills, else `x`, `y`, ...
+// "Use a capture" rewrites a lambda as the capture it says (spec §5,
+// *Captures*; style rule 31): `fn s -> s > 50` becomes `&(&1 > 50)`, `fn l
+// -> Set.contains?(letters, l)` becomes `&Set.contains?(letters, &1)`, `fn
+// x -> #Point{x: x, y: 0}` becomes `&#Point{x: &1, y: 0}`. "Write as a
+// lambda" is the way back: a capture becomes `fn x -> ...`, each parameter
+// named for the callee's parameter it fills, else `x`, `y`, ...
 //
-// lambdaPlaceholder decides which lambdas the first applies to, and the
-// placeholder sweep of the repository used the same function. A lambda
-// qualifies when
+// lambdaPlaceholder decides which lambdas the first applies to. A capture
+// evaluates its body on each call as the lambda does, so the rewrite keeps
+// what the lambda does; the rule keeps a lambda whose body is more than one
+// step. A lambda qualifies when
 //
 //   - it has one parameter, or two, each a plain name with no annotation
 //     and no default;
@@ -25,24 +26,18 @@ import (
 //     than `and`, `or` and `|>`, or a struct or tuple literal;
 //   - each parameter stands in that expression exactly once, as a whole
 //     argument, operand or field, in the order the parameters are written;
-//   - everything else the expression holds is a name, a literal, a field
-//     read or an operator over those. A placeholder function evaluates
-//     those parts once, when it is made, where the lambda evaluates them
-//     at each call, so a part that calls anything would run a different
-//     number of times;
-//   - it stands in a slot (an argument, a field, a tuple element, a
-//     binding's value, a return, a body's result) where the checker
-//     expected a function type of its arity, which gives `&N` its type;
+//   - the checker expected a function type of its arity where it stands,
+//     which gives `&N` its type;
 //   - for a call, each parameter's type is the one the callee's parameter
-//     declares, up to the callee's own type parameters: a partial call
+//     declares, up to the callee's own type parameters: a partial capture
 //     takes the callee's parameter types, so a lambda over a List passed
 //     where the callee takes an Iter keeps its lambda.
 //
 // Both rewrites need an expected function type, so a lambda bound with no
 // annotation, whose parameter only its body types, keeps its form.
 
-// placeholderRewrite is one lambda's placeholder form: the byte range of
-// the lambda's text and the text that replaces it.
+// placeholderRewrite is one lambda's capture form: the byte range of the
+// lambda's text and the text that replaces it.
 type placeholderRewrite struct {
 	start, end int
 	text       string
@@ -57,10 +52,10 @@ type placeholderUse struct {
 	pun bool
 }
 
-// lambdaPlaceholder answers the placeholder form of l. When l does not
-// qualify it answers why: notPlaceholderShape when the style rule keeps
-// the lambda for its shape (a pattern, two steps, two uses, a field read,
-// a seed), else what the position or the other arguments lack.
+// lambdaPlaceholder answers the capture form of l. When l does not qualify
+// it answers why: notPlaceholderShape when the style rule keeps the lambda
+// for its shape (a pattern, two steps, two uses, a field read, a seed),
+// else what the position or the other arguments lack.
 func (r *refactorRequest) lambdaPlaceholder(l *ast.Lambda) (placeholderRewrite, string) {
 	var none placeholderRewrite
 	if len(l.Params) == 0 || len(l.Params) > 2 || l.Body == nil || l.Body.EndLine != 0 || len(l.Body.Stmts) != 1 {
@@ -120,7 +115,6 @@ func (r *refactorRequest) lambdaPlaceholder(l *ast.Lambda) (placeholderRewrite, 
 		return none, notPlaceholderShape
 	}
 	var uses []placeholderUse
-	settled := true
 	for _, op := range operands {
 		if id, ok := op.(*ast.Ident); ok {
 			if i, isParam := names[id.Name]; isParam {
@@ -131,7 +125,6 @@ func (r *refactorRequest) lambdaPlaceholder(l *ast.Lambda) (placeholderRewrite, 
 		if mentions(op, names) {
 			return none, notPlaceholderShape
 		}
-		settled = settled && settledValue(op)
 	}
 	if len(uses) != len(l.Params) {
 		return none, notPlaceholderShape
@@ -141,15 +134,16 @@ func (r *refactorRequest) lambdaPlaceholder(l *ast.Lambda) (placeholderRewrite, 
 			return none, notPlaceholderShape
 		}
 	}
-	if !r.isFunctionSlot(l) {
-		return none, "it does not stand in a slot"
-	}
 	ft, ok := analysis.ResolveTypeVar(r.fa.ExpectedTypes[l]).(*analysis.FuncType)
+	switch p := r.parent[l].(type) {
+	case *ast.Then, *ast.Tap:
+		// A `then` or `tap` stage's lambda takes the piped value.
+		if p.(interface{ Fn() ast.Node }).Fn() == ast.Node(l) {
+			ft, ok = analysis.ResolveTypeVar(r.fa.ExprTypes[l]).(*analysis.FuncType)
+		}
+	}
 	if !ok || len(ft.Params) != len(l.Params) {
 		return none, "no function type is expected where it stands"
-	}
-	if !settled {
-		return none, "another part of the body calls something, which a placeholder function would run once"
 	}
 	if sl, ok := body.(*ast.StructLit); ok {
 		for i := range uses {
@@ -174,8 +168,9 @@ func (r *refactorRequest) lambdaPlaceholder(l *ast.Lambda) (placeholderRewrite, 
 // style rule keeps for its shape.
 const notPlaceholderShape = "the rule keeps its shape"
 
-// placeholderText is the rewrite of l to its body with each use written
-// `&N`.
+// placeholderText is the rewrite of l to the capture of its body with each
+// use written `&N`: `&` against a call or a literal, `&(...)` around an
+// operator.
 func (r *refactorRequest) placeholderText(l *ast.Lambda, uses []placeholderUse) (placeholderRewrite, string) {
 	var none placeholderRewrite
 	if l.Line <= 0 || l.EndLine <= 0 || analysis.IsSynthesizedLine(l.Line) {
@@ -201,6 +196,17 @@ func (r *refactorRequest) placeholderText(l *ast.Lambda, uses []placeholderUse) 
 		bodyStart++
 	}
 	var b strings.Builder
+	_, literal := l.Body.Stmts[0].(*ast.ExprStmt).Expr.(*ast.StructLit)
+	if _, tuple := l.Body.Stmts[0].(*ast.ExprStmt).Expr.(*ast.TupleLit); tuple {
+		literal = true
+	}
+	_, call := l.Body.Stmts[0].(*ast.ExprStmt).Expr.(*ast.Call)
+	wrap := !literal && !call
+	if wrap {
+		b.WriteString("&(")
+	} else {
+		b.WriteString("&")
+	}
 	at := bodyStart
 	for i, u := range uses {
 		off := posToOffset(r.offs, u.id.Line, u.id.Col)
@@ -215,13 +221,17 @@ func (r *refactorRequest) placeholderText(l *ast.Lambda, uses []placeholderUse) 
 		b.WriteString(hole)
 		at = off + len(u.id.Name)
 	}
-	b.WriteString(r.content[at:end])
+	b.WriteString(strings.TrimRight(r.content[at:end], " \t\r\n"))
+	if wrap {
+		b.WriteString(")")
+	}
 	return placeholderRewrite{start: start, end: end, text: b.String()}, ""
 }
 
-// isFunctionSlot reports whether n stands where a placeholder function
-// takes the place n holds: a call's argument, a struct field's value, a
-// tuple element, a binding's value, a return's value or a statement.
+// isFunctionSlot reports whether n stands where a lambda can take the
+// place n holds, its body ending where n ends: a call's argument, a struct
+// field's value, a tuple element, a binding's value, a return's value, a
+// statement or a `then` or `tap` stage's function.
 func (r *refactorRequest) isFunctionSlot(n ast.Node) bool {
 	switch p := r.parent[n].(type) {
 	case *ast.Call:
@@ -251,6 +261,10 @@ func (r *refactorRequest) isFunctionSlot(n ast.Node) bool {
 		return p.Value == n
 	case *ast.ExprStmt:
 		return p.Expr == n
+	case *ast.Then:
+		return p.Capture == n
+	case *ast.Tap:
+		return p.Capture == n
 	}
 	return false
 }
@@ -263,51 +277,6 @@ func isCalleeName(n ast.Node) bool {
 		return true
 	case *ast.FieldAccess:
 		return isCalleeName(v.Object)
-	}
-	return false
-}
-
-// settledValue reports whether evaluating n runs nothing but reads and
-// arithmetic: a name, a literal, a field read, a variant with no payload,
-// an operator over those, or a collection, tuple or struct of them.
-func settledValue(n ast.Node) bool {
-	switch v := n.(type) {
-	case *ast.Ident, *ast.TypeIdent, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.CodepointLit, *ast.DotVariant:
-		return true
-	case *ast.StringLit:
-		return true
-	case *ast.FieldAccess:
-		return settledValue(v.Object)
-	case *ast.GroupedExpr:
-		return settledValue(v.Expr)
-	case *ast.Unary:
-		return settledValue(v.Right)
-	case *ast.Binary:
-		return v.Op != "|>" && settledValue(v.Left) && settledValue(v.Right)
-	case *ast.ListLit:
-		for _, e := range v.Items {
-			if !settledValue(e) {
-				return false
-			}
-		}
-		return true
-	case *ast.TupleLit:
-		for _, e := range v.Items {
-			if !settledValue(e) {
-				return false
-			}
-		}
-		return true
-	case *ast.StructLit:
-		if v.Spread != nil {
-			return false
-		}
-		for _, f := range v.Fields {
-			if !settledValue(f.Value) {
-				return false
-			}
-		}
-		return true
 	}
 	return false
 }
@@ -328,7 +297,7 @@ func mentions(n ast.Node, names map[string]int) bool {
 
 // fillsDeclaredType reports whether the argument id has the type the
 // callee's parameter declares, up to the callee's type parameters. A
-// partial call takes the callee's parameter type, so an argument the call
+// partial capture takes the callee's parameter type, so an argument the call
 // converts (a List where an Iter is declared) would change the function's
 // type.
 func (r *refactorRequest) fillsDeclaredType(id *ast.Ident) bool {
@@ -348,9 +317,9 @@ func (r *refactorRequest) fillsDeclaredType(id *ast.Ident) bool {
 	return wantOwner != "" && wantOwner == analysis.TypeOwnerName(got) && analysis.ContainsTypeParam(want)
 }
 
-// usePlaceholder offers "Use a placeholder" on the innermost lambda under
-// the range that qualifies.
-func (r *refactorRequest) usePlaceholder() (string, string, bool) {
+// useCapture offers "Use a capture" on the innermost lambda under the
+// range that qualifies.
+func (r *refactorRequest) useCapture() (string, string, bool) {
 	var found *ast.Lambda
 	for _, n := range r.all {
 		l, ok := n.(*ast.Lambda)
@@ -370,27 +339,32 @@ func (r *refactorRequest) usePlaceholder() (string, string, bool) {
 	if why != "" {
 		return "", "", false
 	}
-	return "Use a placeholder", r.replace(rw.start, rw.end, rw.text), true
+	return "Use a capture", r.replace(rw.start, rw.end, rw.text), true
 }
 
-// writeAsLambda offers "Write as a lambda" on the innermost placeholder
-// function or partial call under the range.
+// writeAsLambda offers "Write as a lambda" on the innermost capture under
+// the range: `&(&1 > 2)` becomes `fn x -> x > 2`. It needs a function type
+// expected where the capture stands, which gives the lambda's parameters
+// theirs, or a `then` or `tap` stage, whose piped value does.
 func (r *refactorRequest) writeAsLambda() (string, string, bool) {
-	target := r.innermost(func(n ast.Node) bool {
-		switch v := n.(type) {
-		case *ast.PlaceholderFunc:
-			return true
-		case *ast.Call:
-			return isPartialCall(v) && !r.isPipeStage(v)
-		}
-		return false
+	found := r.innermost(func(n ast.Node) bool {
+		_, ok := n.(*ast.Capture)
+		return ok
 	})
+	target, _ := found.(*ast.Capture)
 	if target == nil || !r.isFunctionSlot(target) {
 		return "", "", false
 	}
-	ft, ok := analysis.ResolveTypeVar(r.fa.ExpectedTypes[target]).(*analysis.FuncType)
+	ft, ok := analysis.ResolveTypeVar(r.fa.ExprTypes[target]).(*analysis.FuncType)
 	if !ok {
 		return "", "", false
+	}
+	switch r.parent[target].(type) {
+	case *ast.Then, *ast.Tap:
+	default:
+		if _, expected := analysis.ResolveTypeVar(r.fa.ExpectedTypes[target]).(*analysis.FuncType); !expected {
+			return "", "", false
+		}
 	}
 	type hole struct {
 		n         int
@@ -398,20 +372,10 @@ func (r *refactorRequest) writeAsLambda() (string, string, bool) {
 		width     int
 	}
 	var holes []hole
-	switch v := target.(type) {
-	case *ast.PlaceholderFunc:
-		for _, h := range v.Holes() {
-			holes = append(holes, hole{n: h.N, line: h.Line, col: h.Col, width: len(fmt.Sprintf("&%d", h.N))})
-		}
-	case *ast.Call:
-		for _, a := range v.Args {
-			if na, ok := a.(*ast.NamedArg); ok {
-				a = na.Value
-			}
-			if p, ok := a.(*ast.Placeholder); ok {
-				holes = append(holes, hole{n: p.N, line: p.Line, col: p.Col, width: len(fmt.Sprintf("&%d", p.N))})
-			}
-		}
+	for _, h := range target.Holes() {
+		n := ast.HoleNumber(h)
+		line, col := nodePos(h)
+		holes = append(holes, hole{n: n, line: line, col: col, width: len(fmt.Sprintf("&%d", n))})
 	}
 	if len(holes) == 0 {
 		return "", "", false
@@ -421,7 +385,15 @@ func (r *refactorRequest) writeAsLambda() (string, string, bool) {
 			return "", "", false
 		}
 	}
-	start, end, ok := r.span(target)
+	capStart, capEnd, ok := r.span(target)
+	if !ok {
+		return "", "", false
+	}
+	body := target.Body
+	if g, grouped := body.(*ast.GroupedExpr); grouped {
+		body = g.Expr
+	}
+	start, end, ok := r.span(body)
 	if !ok {
 		return "", "", false
 	}
@@ -460,26 +432,12 @@ func (r *refactorRequest) writeAsLambda() (string, string, bool) {
 	}
 	b.WriteString(r.content[at:end])
 	text := "fn " + strings.Join(params, ", ") + " -> " + b.String()
-	return "Write as a lambda", r.replace(start, end, text), true
+	return "Write as a lambda", r.replace(capStart, capEnd, text), true
 }
 
-// isPartialCall reports whether call holds a placeholder as one of its own
-// arguments: a partial application.
-func isPartialCall(call *ast.Call) bool {
-	for _, a := range call.Args {
-		if na, ok := a.(*ast.NamedArg); ok {
-			a = na.Value
-		}
-		if _, ok := a.(*ast.Placeholder); ok {
-			return true
-		}
-	}
-	return false
-}
-
-// holeParamName is the name for parameter n of the placeholder function
-// target: the callee's name for the parameter a hole `&n` fills as a whole
-// argument, else `x`, `y`, `z`.
+// holeParamName is the name for parameter n of the capture target: the
+// callee's name for the parameter a hole `&n` fills as a whole argument,
+// else `x`, `y`, `z`.
 func (r *refactorRequest) holeParamName(target ast.Node, n int) string {
 	var name string
 	ast.Inspect(target, func(m ast.Node) bool {
@@ -488,8 +446,11 @@ func (r *refactorRequest) holeParamName(target ast.Node, n int) string {
 		}
 		call, ok := m.(*ast.Call)
 		if !ok {
-			if _, nested := m.(*ast.Lambda); nested {
+			switch m.(type) {
+			case *ast.Lambda:
 				return false
+			case *ast.Capture:
+				return m == target
 			}
 			return true
 		}
@@ -501,7 +462,7 @@ func (r *refactorRequest) holeParamName(target ast.Node, n int) string {
 			} else {
 				positional++
 			}
-			if holeNumber(a) != n {
+			if ast.HoleNumber(a) != n {
 				continue
 			}
 			if named != "" {
@@ -530,17 +491,6 @@ func (r *refactorRequest) holeParamName(target ast.Node, n int) string {
 		return "z"
 	}
 	return fmt.Sprintf("x%d", n)
-}
-
-// holeNumber is the number of the placeholder a is, or 0.
-func holeNumber(a ast.Node) int {
-	switch v := a.(type) {
-	case *ast.Placeholder:
-		return v.N
-	case *ast.PlaceholderParam:
-		return v.N
-	}
-	return 0
 }
 
 // calleeParamName is the name the declaration of call's callee gives its

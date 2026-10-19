@@ -136,7 +136,7 @@ func Collect(fa *analysis.FileAnalysis) []Token {
 	for pos, sym := range fa.Definitions {
 		add(pos, sym, false)
 	}
-	// A placeholder `&N` is a parameter of the function its slot forms.
+	// `&N` is a parameter of the capture around it.
 	for pos, length := range fa.Placeholders {
 		if !seen[pos] {
 			toks = append(toks, Token{Line: pos.Line, Col: pos.Col, Length: length, Type: "parameter"})
