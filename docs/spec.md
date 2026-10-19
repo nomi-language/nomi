@@ -4225,6 +4225,10 @@ and a value of the struct it embeds. Two values of one concrete type compare
 as `==` on that type does (§30): through its hand-written `impl Equatable`
 when it has one, structurally otherwise. Hashing follows the type's
 hand-written `impl Hashable`, as a key of that type does (`Map<K, V>`).
+This holds for std's `Display` and `Debug` as for an interface of your own:
+two empty lists of different element types held as `Display` are two
+values, and an `embeds` enum's value held as `Display` renders through the
+enum's `impl Display`, not the one of the struct it embeds.
 
 A value of interface type, a generic interface's instance (`Has<Int>`)
 included, therefore satisfies an `Equatable` or `Hashable` bound with that

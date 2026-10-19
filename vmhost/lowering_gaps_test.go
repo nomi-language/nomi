@@ -40,7 +40,52 @@ type loweringGap struct {
 	src    string
 }
 
-var knownLoweringGaps = []loweringGap{}
+var knownLoweringGaps = []loweringGap{
+	{
+		name: "gapDebugOfBoxedEmbedsEnumWithItsOwnDebug",
+		fix: "builder: `Debug.inspect(s)` over an interface value that may hold an `embeds` enum " +
+			"with a hand-written `impl Debug` declines in existentialDebugImpls, which cannot name " +
+			"that enum's Debug body as a leaf; the box names the enum, so the renderer could select it",
+		reason: "qualified call, Type.method: Debug.inspect",
+		noSkip: true,
+		src: `import std/io
+
+interface Says {
+    fn says(s: self) -> String
+}
+
+struct Circle {
+    r: Int
+}
+
+enum Shape {
+    embeds Circle
+    Dot
+}
+
+impl Says for Shape {
+    fn says(_s: Shape) -> String {
+        "shape"
+    }
+}
+
+impl Debug for Shape {
+    fn inspect(_s: Shape) -> String {
+        "a shape"
+    }
+}
+
+fn shape(r: Int) -> Shape {
+    #Circle{r}
+}
+
+fn main() {
+    s: Says = shape(4)
+    io.print(Debug.inspect(s))
+}
+`,
+	},
+}
 
 // knownGapFor is the known gap every one of reasons matches, or nil.
 func knownGapFor(reasons []string) *loweringGap {

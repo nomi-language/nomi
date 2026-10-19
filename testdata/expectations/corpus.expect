@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 384
-declared-cases 1207
+records 385
+declared-cases 1211
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1545,6 +1545,16 @@ N 0
 H 77b1a162a2eba3e46a0e699dcb6004c986f9b9af5baeacc699c4603969c508ec
 T --- stderr ---
 T nomi run: <root>/tests/11-interfaces-and-impls/boxed_existentials/protocols.nomi declares no `fn main`, so there is no program to run
+T
+C 11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi
+E 0
+N 4
+H 1a046e1dbe154613c510dc924ca55dfd72f16f2059fa71a069419deca33e64dd
+T ok <root>/tests/11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi :: empty lists of different element types held as Display are unequal
+T ok <root>/tests/11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi :: a container held as Display renders and compares by its value
+T ok <root>/tests/11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi :: an embeds enum's value held as Display renders through the enum's impl
+T ok <root>/tests/11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi :: containers held as Debug are boxed too
+T test result: ok. 4 passed, 0 failed
 T
 C 11-interfaces-and-impls/container_impls/container_impls_test.nomi
 E 0

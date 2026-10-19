@@ -172,6 +172,103 @@ fn main() {
 	}
 }
 
+// std's Display and Debug box as a program interface does: a container or an
+// `embeds` enum's value held as one is boxed, named by its static type, so
+// two empty lists of different element types are two values; a struct, a
+// plain enum and a scalar are held unchanged and build nothing.
+func TestIRBoxedExistential_StdInterfacesBoxOnlyWhereTheValueNamesNoImpl(t *testing.T) {
+	const src = `struct P {
+    x: Int
+}
+
+enum Coin {
+    Penny
+    Dime
+}
+
+struct Circle {
+    r: Int
+}
+
+enum Shape {
+    embeds Circle
+    Dot
+}
+
+impl Display for P {
+    fn to_string(p: P) -> String {
+        "p${p.x}"
+    }
+}
+
+impl Display for Coin {
+    fn to_string(_c: Coin) -> String {
+        "coin"
+    }
+}
+
+impl Display for Shape {
+    fn to_string(_s: Shape) -> String {
+        "shape"
+    }
+}
+
+fn plain() -> List<Display> {
+    [#P{x: 1}, Coin.Penny, 3, "s"]
+}
+
+fn plain_debug() -> List<Debug> {
+    [#P{x: 1}, Coin.Penny, 3]
+}
+
+fn boxed() -> List<Display> {
+    s: Shape = #Circle{r: 1}
+    ints: List<Int> = []
+    strings: List<String> = []
+    [ints, strings, s, %{"a" => 1}]
+}
+
+fn boxed_debug() -> List<Debug> {
+    s: Shape = #Circle{r: 1}
+    [[1], Some(2), s]
+}
+
+fn main() {
+    _ = plain()
+    _ = plain_debug()
+    _ = boxed()
+    _ = boxed_debug()
+}
+`
+	res := lowerIROnly(t, src)
+	keys := map[string][]string{}
+	for _, m := range res.IR {
+		for _, f := range m.Funcs() {
+			for _, b := range f.Blocks() {
+				for _, in := range b.Instrs() {
+					if mk, ok := in.(*ir.Make); ok && mk.Kind() == ir.MakeExistential {
+						keys[f.Name()] = append(keys[f.Name()], mk.Typ().Name())
+					}
+				}
+			}
+		}
+	}
+	for _, name := range []string{"plain", "plain_debug"} {
+		if len(keys[name]) != 0 {
+			t.Errorf("%s: a struct, a plain enum and a scalar held as a std interface built boxes %v", name, keys[name])
+		}
+	}
+	for name, want := range map[string][]string{
+		"boxed":       {"List<Int>", "List<String>", "main.Shape", "Map<String, Int>"},
+		"boxed_debug": {"List<Int>", "maybe.Maybe<Int>", "main.Shape"},
+	} {
+		got := keys[name]
+		if strings.Join(got, ",") != strings.Join(want, ",") {
+			t.Errorf("%s built boxes %v, want one each named %v", name, got, want)
+		}
+	}
+}
+
 // `==` and `!=` on two interface values are one comparison each of the
 // interface-value shape, which the machine answers by the operands'
 // run-time types; `==` on two values of a concrete type is unchanged.
