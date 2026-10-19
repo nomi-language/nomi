@@ -30,56 +30,6 @@ fn main() {
 }
 `,
 	},
-	{
-		name: "a declined constructor argument leaves its block terminated",
-		fix: "builder: `Some({...})` whose block argument holds an `Iter.loop` and a `case` with a `todo` arm, and " +
-			"declines inside, is retried as a call of the constructor's function value, which appends to the block " +
-			"the abandoned attempt terminated",
-		reason: "ir: Block.Append after jump",
-		panics: true,
-		noSkip: true,
-		src: `interface Show {
-    fn show(value: self) -> String
-}
-
-enum Coin {
-    Penny
-    Dime
-}
-
-impl Show for Coin {
-    fn show(c: Coin) -> String {
-        case c {
-            .Penny -> "p"
-            .Dime -> "d"
-        }
-    }
-}
-
-fn main() {
-    got = case Some(
-        {
-            m1 = Iter.loop(fn s1: Maybe<Show> = None -> {
-                case s1 {
-                    Some(_) -> break s1
-                    None -> Some(Coin.Dime)
-                }
-            })
-
-            case m1 {
-                Some(p1) -> p1
-                None -> todo
-            }
-        }
-    ) {
-        Some(p2) -> p2
-        None -> todo
-    }
-
-    _ = Show.show(got)
-}
-`,
-	},
 }
 
 // matrixCheckerGaps are the expressions the matrix found the checker

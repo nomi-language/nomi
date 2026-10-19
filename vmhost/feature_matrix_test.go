@@ -1063,20 +1063,7 @@ var mxKnown = []struct {
 	gap   string
 	match func(c mxCell) bool
 }{
-	{gap: "a declined constructor argument leaves its block terminated", match: func(c mxCell) bool {
-		return c.f.name == "container existential" && mxHas(c, "Iter.loop callback")
-	}},
 	{gap: "std container held as a program interface", match: func(c mxCell) bool { return c.f.name == "container existential" }},
-}
-
-// mxHas reports whether one of c's wrapping contexts is named name.
-func mxHas(c mxCell, name string) bool {
-	for _, w := range c.wraps {
-		if w.name == name {
-			return true
-		}
-	}
-	return false
 }
 
 func mxKnownFor(c mxCell) string {
