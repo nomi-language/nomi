@@ -1034,8 +1034,8 @@ func mxBindsWhollyOpen(c mxCell) bool {
 // mxOutcome is what checking and running one cell found.
 type mxOutcome struct {
 	// class: "rejected", "ok", or a failure: "unexpected rejection",
-	// "accepted, expected a rejection", "declines", "panics", "untyped",
-	// "crash", "wrong output".
+	// "accepted, expected a rejection", "declines", "declines without a
+	// cause", "panics", "untyped", "crash", "wrong output".
 	class  string
 	detail string
 	// gap names the known gap that excuses a failure.
@@ -1096,9 +1096,13 @@ func checkCellAlone(dir string, c mxCell) mxOutcome {
 			o.gap = gap.name
 		}
 		return o
-	case len(lo.unplaced) > 0 || len(lo.declines) > 0:
+	case len(lo.unplaced) > 0:
+		// A decline that lost its cause is a builder bug wherever it is,
+		// and no gap excuses it, by its reason or by the cell's shape.
+		return mxOutcome{class: "declines without a cause", detail: strings.Join(lo.unplaced, "\n")}
+	case len(lo.declines) > 0:
 		o := mxOutcome{class: "declines", detail: strings.Join(lo.declines, "\n")}
-		if gap := knownGapFor(lo.reasons); gap != nil && len(lo.unplaced) == 0 {
+		if gap := knownGapFor(lo.reasons); gap != nil {
 			o.gap = gap.name
 		}
 		return o

@@ -193,6 +193,7 @@ func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.No
 		var ok bool
 		values[i], _, ok = bl.coerceEmpty(items[i], values[i], kinds[i], elem)
 		if !ok {
+			irDeclineNote("a list element of kind " + kinds[i].nomi() + " where " + elem.nomi() + " is expected")
 			return no()
 		}
 	}
