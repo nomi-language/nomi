@@ -165,6 +165,15 @@ const (
 	// An interface with a default, implemented for a generic struct.
 	mxLabeled = "interface Labeled {\n    fn label(value: self) -> String\n    fn loud(value: self) -> String {\n        Labeled.label(value) + \"!\"\n    }\n}\n\nstruct Bx<T> {\n    v: T\n}\n\nimpl Labeled for Bx<T> {\n    fn label(b: Bx<T>) -> String {\n        \"bx${Debug.inspect(b.v)}\"\n    }\n}"
 	mxGets    = "interface Gets<T> {\n    fn got(value: self) -> T\n}\n\nstruct Bag {\n    s: String\n}\n\nimpl Gets<String> for Bag {\n    fn got(b: Bag) -> String {\n        b.s\n    }\n}"
+	// Two generic interfaces, each implemented for one type at two type
+	// arguments: Takes chosen by an argument, Gives by the result.
+	mxTwo = "interface Takes<T> {\n    fn takes(value: self, x: T) -> String\n}\n\ninterface Gives<T> {\n    fn gives(value: self) -> T\n}\n\nstruct Two {\n    n: Int\n}\n\n" +
+		"impl Takes<Int> for Two {\n    fn takes(t: Two, x: Int) -> String {\n        \"int${t.n + x}\"\n    }\n}\n\n" +
+		"impl Takes<String> for Two {\n    fn takes(_t: Two, x: String) -> String {\n        \"str${x}\"\n    }\n}\n\n" +
+		"impl Gives<Int> for Two {\n    fn gives(t: Two) -> Int {\n        t.n\n    }\n}\n\n" +
+		"impl Gives<String> for Two {\n    fn gives(_t: Two) -> String {\n        \"two\"\n    }\n}\n\n" +
+		"fn took<C, T>(c: C, x: T) -> String where C: Takes<T> {\n    C.takes(c, x)\n}\n\n" +
+		"fn gives_text(g: Gives<String>) -> String {\n    Gives.gives(g)\n}"
 )
 
 var mxFeatures = []mxFeature{
@@ -248,6 +257,14 @@ var mxFeatures = []mxFeature{
 		want: "bx3!", tags: tagExistential | tagWidens},
 	{name: "generic interface call", decls: mxGets, typ: "String", expr: `Gets.got(#Bag{s: "x"})`, want: `"x"`,
 		tags: tagCall},
+	{name: "two-instantiation call", decls: mxTwo, typ: "String",
+		expr: `Takes.takes(#Two{n: 1}, 2) + Two.takes(#Two{n: 1}, "a")`, want: `"int3stra"`, tags: tagCall},
+	{name: "two-instantiation bound", decls: mxTwo, typ: "String", expr: `took(#Two{n: 2}, "b") + took(#Two{n: 2}, 5)`,
+		want: `"strbint7"`, tags: tagCall},
+	{name: "two-instantiation existential", decls: mxTwo, typ: "Gives<String>", expr: "#Two{n: 4}",
+		obs: "gives_text($v)", want: "two", tags: tagExistential | tagWidens},
+	{name: "two-instantiation result", decls: mxTwo, typ: "Int", expr: "Gives.gives(#Two{n: 6})", want: "6",
+		tags: tagExpects, reject: "only the result's type tells them apart"},
 	{name: "existential list", typ: "List<Display>", expr: `[1, "a"]`,
 		obs: `$v |> Iter.map(fn d -> Display.to_string(d)) |> String.join(",")`, want: "1,a",
 		tags: tagExistential | tagExpects, reject: "list element type mismatch"},

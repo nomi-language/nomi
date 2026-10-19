@@ -861,7 +861,7 @@ func irQualIsLocal(bl *irScalarBuilder, name string) bool {
 // A local receiver's implementation takes precedence over a stdlib type with
 // the same spelling. The stdlib resolver independently rejects local shadows.
 func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
-	if p := bl.operQualPlan(args, owner, method); p != nil {
+	if p := bl.operQualPlan(t, args, owner, method); p != nil {
 		return p
 	}
 	key := owner + "." + method
@@ -893,6 +893,25 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 		var only *implItem
 		for _, d := range bl.g.implsOf(k) {
 			if d.recv != k || !d.lowerable {
+				continue
+			}
+			if defs := bl.g.instImpls[d.ifaceName][k]; len(defs) > 1 {
+				// `Box.holds?(b, 1)` where Box implements Holds at several
+				// type arguments: one of them, the call's own.
+				if d != defs[0] {
+					continue
+				}
+				_, item := bl.pickInstImpl(t, defs, method, args)
+				if item == nil {
+					if defs[0].items[method] != nil {
+						return nil
+					}
+					continue
+				}
+				if only != nil {
+					return nil
+				}
+				only = item
 				continue
 			}
 			item := d.items[method]
@@ -988,7 +1007,7 @@ func (bl *irScalarBuilder) siblingReceiverPlan(t *ast.Call, args irQualArgs, own
 // one operator interface at several right-hand types. The impl is the one
 // `Day(10) + Days(4)` selects (operImplFor), so the operator and its two
 // qualified spellings reach one declaration.
-func (bl *irScalarBuilder) operQualPlan(args irQualArgs, owner, method string) *irQualPlan {
+func (bl *irScalarBuilder) operQualPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
 	if !args.ok || len(args.kinds) != 2 {
 		return nil
 	}
@@ -1012,7 +1031,7 @@ func (bl *irScalarBuilder) operQualPlan(args irQualArgs, owner, method string) *
 	if spec == nil {
 		return nil
 	}
-	it, _, rival := bl.g.operImplFor(spec.nomi, lk, spec.method, []kind{lk, rk})
+	it, _, rival := bl.g.operImplFor(spec.nomi, lk, spec.method, []kind{lk, rk}, bl.g.checkedKind(t))
 	var og *gen
 	params, result := []kind{lk, rk}, kindInvalid
 	if it != nil {
@@ -1072,7 +1091,8 @@ func (bl *irScalarBuilder) qualSiblingIfaceImplPlan(t *ast.Call, args irQualArgs
 		// registered per instance, not at the template's written sites.
 		return bl.siblingInstanceImplPlan(t, args, d, method, iface)
 	}
-	if site := g.siblingImplSite(d, method, iface); site != nil && site.withheld != nil {
+	pick := bl.siblingInstPick(t, args)
+	if site := g.siblingImplSiteBy(d, method, iface, pick); site != nil && site.withheld != nil {
 		// `leaf.Box.ident(6)`: a generic member, instantiated by its file.
 		if site.fn.why != "generic impl function" {
 			// A private inherent member, which the checker already refuses.
@@ -1080,7 +1100,7 @@ func (bl *irScalarBuilder) qualSiblingIfaceImplPlan(t *ast.Call, args irQualArgs
 		}
 		return bl.siblingMethodPlan(t, args, g.reg.gens[site.unit], site.withheld, method)
 	}
-	chosen, params, result, owning := g.siblingImplMember(d, method, iface)
+	chosen, params, result, owning := g.siblingImplMemberBy(d, method, iface, pick)
 	if chosen == nil {
 		return nil
 	}
@@ -1115,21 +1135,40 @@ func (bl *irScalarBuilder) qualSiblingIfaceImplPlan(t *ast.Call, args irQualArgs
 // its type d under `method`, narrowed to iface's impls when iface is not
 // empty, or nil when there is none or more than one.
 func (g *gen) siblingImplSite(d *typeDef, method, iface string) *implMemberSite {
+	return g.siblingImplSiteBy(d, method, iface, nil)
+}
+
+// siblingImplSiteBy is siblingImplSite where several sites of one interface
+// are its impls at several type arguments, and pick, when not nil, chooses
+// the call's (instimpl.go).
+func (g *gen) siblingImplSiteBy(d *typeDef, method, iface string, pick func([]implMemberSite) *implMemberSite) *implMemberSite {
 	if g.files == nil || g.fileUnit < 0 || g.reg == nil || d == nil || d.decl == nil {
 		return nil
 	}
-	var chosen *implMemberSite
+	var sites []implMemberSite
 	for _, site := range writtenImplMembers(g.files.implMembers[implMemberKey{recv: d.decl, method: method}]) {
 		if site.unit == g.fileUnit || (iface != "" && site.iface != iface) {
 			continue
 		}
-		if chosen != nil {
-			return nil
-		}
-		site := site
-		chosen = &site
+		sites = append(sites, site)
 	}
-	return chosen
+	switch {
+	case len(sites) == 1:
+		return &sites[0]
+	case len(sites) > 1 && pick != nil && site0Iface(sites):
+		return pick(sites)
+	}
+	return nil
+}
+
+// site0Iface reports whether every site implements one interface.
+func site0Iface(sites []implMemberSite) bool {
+	for _, s := range sites {
+		if s.iface == "" || s.iface != sites[0].iface {
+			return false
+		}
+	}
+	return true
 }
 
 // siblingImplMember is the one impl function another file declares for its
@@ -1138,7 +1177,13 @@ func (g *gen) siblingImplSite(d *typeDef, method, iface string) *implMemberSite 
 // that declares it. A nil site is no such function, more than one (native
 // reports `ambiguous type-qualified call`), or one this unit cannot type.
 func (g *gen) siblingImplMember(d *typeDef, method, iface string) (*implMemberSite, []kind, kind, *gen) {
-	chosen := g.siblingImplSite(d, method, iface)
+	return g.siblingImplMemberBy(d, method, iface, nil)
+}
+
+// siblingImplMemberBy is siblingImplMember choosing among a receiver's
+// impls of one interface at several type arguments with pick.
+func (g *gen) siblingImplMemberBy(d *typeDef, method, iface string, pick func([]implMemberSite) *implMemberSite) (*implMemberSite, []kind, kind, *gen) {
+	chosen := g.siblingImplSiteBy(d, method, iface, pick)
 	if chosen == nil || chosen.item == nil || !chosen.fn.lowerable() {
 		return nil, nil, kindInvalid, nil
 	}

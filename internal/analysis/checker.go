@@ -1242,41 +1242,33 @@ func nodeLineCol(n ast.Node) (int, int) {
 
 // implTypeArgsContext returns the interface type-argument template tables the
 // unifier should consult, file-local first then project-level
-// (c.fa.Program().ImplIndex.ImplTypeArgs, the union of every reachable FA's
-// ImplTypeArgs built by buildProjectImplIndex). File-local entries take
-// precedence so a user-defined impl with the same type name as a stdlib type
-// resolves to the user's template. These templates bind any generic interface's
-// type parameters from a concrete receiver, Iter's element type included.
-func (c *checker) implTypeArgsContext() []map[string]map[string]*ImplTypeArgs {
+// (c.fa.Program().ImplIndex.ImplTypeArgSets, the union of every reachable
+// FA's ImplTypeArgSets). File-local entries come first so a user-defined impl
+// with the same type name as a stdlib type resolves to the user's template.
+// These templates bind any generic interface's type parameters from a
+// concrete receiver, Iter's element type included. Each table holds every
+// impl of an interface for a type, so the unifier can choose among several
+// (impl_selection.go).
+func (c *checker) implTypeArgsContext() []map[string]map[string][]*ImplTypeArgs {
 	return c.fa.implTypeArgsContext()
 }
 
-func (fa *FileAnalysis) implTypeArgsContext() []map[string]map[string]*ImplTypeArgs {
+func (fa *FileAnalysis) implTypeArgsContext() []map[string]map[string][]*ImplTypeArgs {
 	if fa == nil {
 		return nil
 	}
-	tables := make([]map[string]map[string]*ImplTypeArgs, 0, 2)
-	if fa.ImplTypeArgs != nil {
-		tables = append(tables, fa.ImplTypeArgs)
+	tables := make([]map[string]map[string][]*ImplTypeArgs, 0, 2)
+	if fa.ImplTypeArgSets != nil {
+		tables = append(tables, fa.ImplTypeArgSets)
 	}
-	if idx := fa.Program().ImplIndex; idx != nil && idx.ImplTypeArgs != nil {
-		tables = append(tables, idx.ImplTypeArgs)
+	if idx := fa.Program().ImplIndex; idx != nil && idx.ImplTypeArgSets != nil {
+		tables = append(tables, idx.ImplTypeArgSets)
 	}
 	return tables
 }
 
 func (c *checker) implTypeArgSetsContext() []map[string]map[string][]*ImplTypeArgs {
-	if c.fa == nil {
-		return nil
-	}
-	tables := make([]map[string]map[string][]*ImplTypeArgs, 0, 2)
-	if c.fa.ImplTypeArgSets != nil {
-		tables = append(tables, c.fa.ImplTypeArgSets)
-	}
-	if idx := c.fa.Program().ImplIndex; idx != nil && idx.ImplTypeArgSets != nil {
-		tables = append(tables, idx.ImplTypeArgSets)
-	}
-	return tables
+	return c.fa.implTypeArgsContext()
 }
 
 // unify performs a type unification using the checker's impl context. It
@@ -5281,6 +5273,7 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 		c.checkImplReceiverDeclared(n)
 		if n.Interface != nil {
 			c.checkImplInterfaceArgsResolve(n)
+			c.checkImplInstantiations(n)
 		}
 	}
 
@@ -5908,6 +5901,9 @@ func (c *checker) recordWhereBoundDemands(ft *FuncType, subs map[*TypeParam_]Typ
 				c.boundArgsError(line, errCol, concrete, bound, wb.Param.Name_, subs, have)
 				continue
 			}
+			if c.boundArgsAmbiguous(line, errCol, concrete, bound, subs) {
+				continue
+			}
 			c.recordBoundConformance(concrete, bound.Name, c.recPos(line, col), RecordingKindGenericBoundCheck)
 		}
 	}
@@ -6416,7 +6412,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		if left == nil || right == nil {
 			return left // best effort
 		}
-		return c.checkOperatorBinary(n, left, right)
+		return c.checkOperatorBinary(n, left, right, expected)
 
 	case "%":
 		if left == nil || right == nil {
@@ -6601,6 +6597,15 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			if ty, handled := c.checkPipedTypeNameCall(pipeCall, n.Left, left, right); handled {
 				return ty
 			}
+			// `s |> String.contains?(Regex`x`)`: the stage's impl, chosen
+			// from the piped value and the stage's own arguments.
+			if sel, handled := c.selectCallImpl(pipeCall, expected, n.Left, left); handled {
+				if sel == nil {
+					return nil
+				}
+				right = sel.ft
+				defer c.recordSelectedImpl(pipeCall, sel)
+			}
 		}
 		return c.checkPipe(n, left, right, pipeCall, expected)
 
@@ -6657,12 +6662,12 @@ func operandPos(operand ast.Node, opLine, opCol int) Pos {
 	return Pos{Line: opLine, Col: opCol}
 }
 
-func (c *checker) checkOperatorBinary(n *ast.Binary, left, right Type) Type {
+func (c *checker) checkOperatorBinary(n *ast.Binary, left, right, expected Type) Type {
 	opIface, ok := operatorInterfaceForOp(n.Op)
 	if !ok {
 		return left
 	}
-	if result, ok := c.checkOperatorInterface(n, opIface, left, right); ok {
+	if result, ok := c.checkOperatorInterface(n, opIface, left, right, expected); ok {
 		return result
 	}
 	if result, ok := c.checkBuiltinOperator(n, left, right); ok {
@@ -6684,7 +6689,7 @@ func (c *checker) checkOperatorBinary(n *ast.Binary, left, right Type) Type {
 	return left
 }
 
-func (c *checker) checkOperatorInterface(n *ast.Binary, opIface operatorInterface, left, right Type) (Type, bool) {
+func (c *checker) checkOperatorInterface(n *ast.Binary, opIface operatorInterface, left, right, expected Type) (Type, bool) {
 	leftResolved := resolveTypeVar(left)
 	switch lt := leftResolved.(type) {
 	case *TypeParam_:
@@ -6721,7 +6726,11 @@ func (c *checker) checkOperatorInterface(n *ast.Binary, opIface operatorInterfac
 	if name == "" || !interfaceImplemented(name, opIface.Interface, OriginUnresolved, c.implsContext()) {
 		return nil, false
 	}
-	rhsExpected, result, matched := c.lookupOperatorImplTypeArgs(opIface, leftResolved, right)
+	rhsExpected, result, matched, ambiguous := c.selectOperatorImpl(opIface, leftResolved, right, expected)
+	if len(ambiguous) > 0 {
+		c.reportAmbiguousOperator(n.Line, n.Col, opIface, left, ambiguous)
+		return nil, true
+	}
 	if !matched {
 		if isBuiltinOperatorCandidate(n.Op, leftResolved) {
 			return nil, false
@@ -6741,61 +6750,82 @@ func (c *checker) checkOperatorInterface(n *ast.Binary, opIface operatorInterfac
 	return c.checkOperatorRhs(n, opIface, right, rhsExpected, result)
 }
 
-// lookupOperatorImplTypeArgs selects the operator impl for `left op right` and
+// selectOperatorImpl selects the operator impl for `left op right` and
 // returns its right-hand and output types at left's type arguments
-// (`Box<Int>`'s `impl Add<T, Box<T>>` takes Int and gives Box<Int>). On a
-// miss it still returns the one impl's types when exactly one impl's
-// receiver matches, so the caller can report the right operand instead of a
-// missing impl; matched is false either way.
-func (c *checker) lookupOperatorImplTypeArgs(opIface operatorInterface, left, right Type) (Type, Type, bool) {
+// (`Box<Int>`'s `impl Add<T, Box<T>>` takes Int and gives Box<Int>). It is
+// the operator interfaces' share of impl selection (impl_selection.go): the
+// impl of opIface for left whose right-hand type
+// takes right, and among several that differ only in their output, the one
+// whose output fits the expected type. matched is false on a miss, with the
+// one impl's types when there is one, so the caller reports the right
+// operand. ambiguous is every impl the operands admit when they do not
+// choose one; the caller reports them.
+func (c *checker) selectOperatorImpl(opIface operatorInterface, left, right, expected Type) (Type, Type, bool, []implCandidate) {
 	if c == nil || c.fa == nil {
-		return nil, nil, false
+		return nil, nil, false, nil
 	}
 	concrete := resolveTypeVar(left)
-	name := concreteTypeName(concrete)
-	if name == "" {
-		return nil, nil, false
+	if concreteTypeName(concrete) == "" {
+		return nil, nil, false, nil
 	}
-	cargs := concreteTypeArgs(concrete)
-	candidates := lookupImplTypeArgSets(name, opIface.Interface, c.implTypeArgSetsContext())
-	if len(candidates) == 0 {
-		if info := lookupImplTypeArgs(name, opIface.Interface, c.implTypeArgsContext()); info != nil {
-			candidates = []*ImplTypeArgs{info}
+	var cands []implCandidate
+	for _, cand := range c.implCandidates(concrete, opIface.Interface, OriginUnresolved) {
+		if len(cand.args) == 2 {
+			cands = append(cands, cand)
 		}
 	}
-	// The right-hand and output types of every impl whose receiver matches.
-	// When there is exactly one, a miss against it is a right-operand
-	// mismatch rather than a missing impl.
-	var rhsSeen, outSeen []Type
-	for _, info := range candidates {
-		if info == nil || len(info.Args) != 2 {
-			continue
+	var fits []implCandidate
+	for _, cand := range cands {
+		if c.fitsInto(cand.args[0], right) || TypesEqual(cand.args[0], right) {
+			fits = append(fits, cand)
 		}
-		if !implReceiverMatches(info, concrete, c.implsContext(), c.implTypeArgsContext()) {
-			continue
+	}
+	switch len(fits) {
+	case 0:
+		if len(cands) == 1 {
+			// One impl for this receiver, so the right operand is what is
+			// wrong.
+			return cands[0].args[0], cands[0].args[1], false, nil
 		}
-		rhs := substituteTypeParamDefs(info.TypeParamDefs, cargs, info.Args[0])
-		out := substituteTypeParamDefs(info.TypeParamDefs, cargs, info.Args[1])
-		if c.unify(rhs, right, nil) == nil || TypesEqual(rhs, right) {
-			return rhs, out, true
+		return nil, nil, false, nil
+	case 1:
+		return c.bindOperatorRhs(fits[0], right)
+	}
+	sameRhs := true
+	for _, f := range fits[1:] {
+		if !TypesEqual(f.args[0], fits[0].args[0]) {
+			sameRhs = false
 		}
-		// The same block can reach this loop from the file's table and the
-		// project's, so keep distinct right-hand types only.
-		seen := false
-		for _, prior := range rhsSeen {
-			if TypesEqual(prior, rhs) {
-				seen = true
-				break
+	}
+	if sameRhs && expected != nil && !containsTypeVar(expected) {
+		var byResult []implCandidate
+		for _, f := range fits {
+			if c.fitsInto(expected, f.args[1]) {
+				byResult = append(byResult, f)
 			}
 		}
-		if !seen {
-			rhsSeen, outSeen = append(rhsSeen, rhs), append(outSeen, out)
+		if len(byResult) == 1 {
+			return c.bindOperatorRhs(byResult[0], right)
 		}
 	}
-	if len(rhsSeen) == 1 {
-		return rhsSeen[0], outSeen[0], false
+	return nil, nil, false, fits
+}
+
+func (c *checker) bindOperatorRhs(cand implCandidate, right Type) (Type, Type, bool, []implCandidate) {
+	_ = c.unify(cand.args[0], right, nil)
+	return cand.args[0], cand.args[1], true, nil
+}
+
+// reportAmbiguousOperator is the error at an operator, or its function's
+// call, whose operands and expected type do not choose one impl.
+func (c *checker) reportAmbiguousOperator(line, col int, opIface operatorInterface, left Type, fits []implCandidate) {
+	sameRhs := true
+	for _, f := range fits[1:] {
+		if !TypesEqual(f.args[0], fits[0].args[0]) {
+			sameRhs = false
+		}
 	}
-	return nil, nil, false
+	c.addError(line, col, ambiguousImplMessage(&InterfaceType{Name: opIface.Interface}, opIface.Method, resolveTypeVar(left), fits, !sameRhs))
 }
 
 func (c *checker) checkOperatorRhs(n *ast.Binary, opIface operatorInterface, right, rhsExpected, result Type) (Type, bool) {
@@ -7522,7 +7552,20 @@ func (c *checker) checkTypeParamQualifiedCall(n *ast.Call) (Type, bool) {
 		return nil, false
 	}
 	if len(providers) == 1 {
-		return typeParamQualifiedMethodFuncType(providers[0], fa.Field.Name, tp), true
+		ft := typeParamQualifiedMethodFuncType(providers[0], fa.Field.Name, tp)
+		if ft != nil && len(providers[0].TypeArgs) > 0 {
+			// `C.make(c)` under `where C: Make<T>`: the bound's arguments
+			// name which of C's impls an instance calls, when C implements
+			// Make at several (impl_selection.go), so the reference keeps
+			// the signature they give.
+			pos := Pos{Line: fa.Field.Line, Col: fa.Field.Col}
+			if existing := c.fa.References[pos]; existing != nil {
+				ref := *existing
+				ref.CallType = ft
+				c.fa.References[pos] = &ref
+			}
+		}
+		return ft, true
 	}
 	// Zero providers, or more than one, is the same mistake whether the member
 	// is called or taken bare, so the diagnostic is checkFieldAccess's — the
@@ -7855,11 +7898,22 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 		return c.checkTypeNameCall(ref, resolved, n.Args, argTys)
 	}
 
+	// A function of a generic interface its receiver implements at several
+	// type arguments: the call is typed by the impl its arguments choose
+	// (impl_selection.go).
+	if sel, handled := c.selectCallImpl(n, expected, nil, nil); handled {
+		if sel == nil {
+			return nil
+		}
+		fnTy = sel.ft
+		defer c.recordSelectedImpl(n, sel)
+	}
+
 	// Operator-interface functions (`add`, `divide`, etc.) are selected from
 	// their full operand shape. Run that selection before the older bare-name
 	// dispatch rejection so `divide(10, nz)` can resolve to
 	// `impl Divide<NonZeroInt, Int> for Int`.
-	if ty, handled := c.checkOperatorInterfaceCall(n); handled {
+	if ty, handled := c.checkOperatorInterfaceCall(n, expected); handled {
 		return ty
 	}
 
@@ -8171,7 +8225,7 @@ func isTypeConstructorCallee(n ast.Node) bool {
 	}
 }
 
-func (c *checker) checkOperatorInterfaceCall(n *ast.Call) (Type, bool) {
+func (c *checker) checkOperatorInterfaceCall(n *ast.Call, expected Type) (Type, bool) {
 	if len(n.Args) != 2 {
 		return nil, false
 	}
@@ -8184,7 +8238,12 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call) (Type, bool) {
 	if left == nil || right == nil {
 		return nil, true
 	}
-	rhsExpected, result, matched := c.lookupOperatorImplTypeArgs(opIface, left, right)
+	rhsExpected, result, matched, ambiguous := c.selectOperatorImpl(opIface, left, right, expected)
+	if len(ambiguous) > 0 {
+		at := operandPos(n, n.Line, n.Col)
+		c.reportAmbiguousOperator(at.Line, at.Col, opIface, left, ambiguous)
+		return nil, true
+	}
 	if !matched {
 		if rhsExpected != nil {
 			// One impl for this receiver: argument 2 is what is wrong.
@@ -9300,6 +9359,12 @@ func (c *checker) argTakesExpectedType(node ast.Node) bool {
 		return v.TypeName == nil && (len(v.Items) > 1 || c.argsTakeExpectedType(v.Items))
 	case *ast.TupleLit:
 		return v.TypeName == nil && c.argsTakeExpectedType(v.Items)
+	case *ast.Call:
+		// `Some(Gives.gives(t))` where `Maybe<Int>` is expected: a call
+		// whose receiver may implement the function's interface at several
+		// type arguments that only its result names is chosen by the type
+		// its result is expected to have (impl_selection.go).
+		return c.selectsByResult(v)
 	}
 	// A call's arguments take their types from its own parameters, not
 	// from this call's expected type.

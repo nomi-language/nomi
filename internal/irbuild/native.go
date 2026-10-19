@@ -729,6 +729,13 @@ type gen struct {
 	// them by (interface spelling, receiver kind) for dispatch.
 	implOrder    []*implDef
 	implsByIface map[string]map[kind]*implDef
+	// instImpls holds the impls of a generic interface a receiver implements
+	// at several type arguments (`impl Contains<String> for Text` beside
+	// `impl Contains<Regex> for Text`), keyed (interface, receiver), each
+	// at its own instArgs. Such a receiver has no implsByIface entry for the
+	// interface, so a lookup there never answers one of several; a call
+	// selects among these (instimpl.go).
+	instImpls map[string]map[kind][]*implDef
 	// erasedInstances are the generic struct instances this unit holds as
 	// an interface's existential (irErases), whose per-instance impls
 	// irInstanceImpls records for the VM's dispatch.

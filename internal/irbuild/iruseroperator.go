@@ -18,7 +18,7 @@ func (bl *irScalarBuilder) userOperatorCall(at *ast.Binary, left, right ir.Temp,
 		return ir.NoTemp, kindInvalid, false, false
 	}
 	og := bl.g
-	it, _, rival := og.operImplFor(spec.nomi, lk, spec.method, []kind{lk, rk})
+	it, _, rival := og.operImplFor(spec.nomi, lk, spec.method, []kind{lk, rk}, bl.g.checkedKind(at))
 	params, result := []kind{lk, rk}, kindInvalid
 	if it != nil {
 		params, result = it.params, it.result

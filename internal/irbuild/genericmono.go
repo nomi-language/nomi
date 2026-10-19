@@ -772,6 +772,15 @@ func (g *gen) checkedExprType(n ast.Node) analysis.Type {
 	return g.srcFA().ExprTypes[n]
 }
 
+// checkedKind is the kind of the type the checker gave n, or kindInvalid.
+func (g *gen) checkedKind(n ast.Node) kind {
+	t := g.checkedExprType(n)
+	if t == nil || irUnsolvedType(t) {
+		return kindInvalid
+	}
+	return g.project(t)
+}
+
 // irUnsolvedType reports whether an inference variable the checker never
 // solved appears anywhere in t.
 func irUnsolvedType(t analysis.Type) bool {

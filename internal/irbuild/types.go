@@ -1163,6 +1163,11 @@ func (g *gen) typeOf(te ast.TypeExpr) kind {
 		if k, isUserGeneric := g.userGenericTypeOf(gt.Name, gt.Params); isUserGeneric {
 			return k
 		}
+		// `Gets<String>`: a value held as a generic interface at type
+		// arguments, the existential of that instantiation. See instimpl.go.
+		if k, isInst := g.ifaceInstTypeOf(gt.Name, gt.Params); isInst {
+			return k
+		}
 	}
 	if qt, isQualified := te.(*ast.QualifiedType); isQualified {
 		// `shapes.Holder<Int>` — a generic template named through an imported

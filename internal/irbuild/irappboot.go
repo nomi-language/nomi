@@ -540,6 +540,10 @@ func irKeyImplRecv(k kind) bool {
 // dispatch in one file finds an impl recorded in another. nil when the
 // declaring unit's gen or its declaration is not available.
 func (g *gen) irIfaceMethodSym(d *ifaceDef, m *ifaceMethod) *ir.Symbol {
+	if d.instOf != nil {
+		// `Gets<String>.got`: the instance's own table (instimpl.go).
+		return g.instMethodSym(d, m)
+	}
 	if d.foreign == "" {
 		return g.irCalleeSym(m, d.nomi+"."+m.name)
 	}

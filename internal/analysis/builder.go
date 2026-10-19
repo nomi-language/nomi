@@ -24,6 +24,15 @@ type ImplTypeArgs struct {
 	TypeParamDefs []*TypeParam_
 	Args          []Type
 	Receiver      Type
+	// Block is the impl block the template was recorded from, and Written
+	// says its header wrote the interface's type arguments. A receiver with
+	// several impls of one interface is selected among them by Args, and the
+	// chosen block's function is the impl a call names (impl_selection.go).
+	Block   *ast.ImplBlock
+	Written bool
+	// Origin is the interface declaration's build key, so impls of two
+	// same-named interfaces are never candidates for one call.
+	Origin string
 }
 
 // InherentMethodRecord captures one compiler-synthesized type-owned function for
