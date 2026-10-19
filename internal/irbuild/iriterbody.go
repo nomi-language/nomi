@@ -563,12 +563,10 @@ func (bl *irScalarBuilder) iterReduceCall(t *ast.Call, method string) (ir.Temp, 
 	}
 	args.temps[0], args.kinds[0], args.mobile[0] = src, sk, mobile
 	seed := lam.Params[0].Default
-	var accK kind
-	if lam.Params[0].TypeAnnotation != nil {
-		accK = bl.g.typeOf(lam.Params[0].TypeAnnotation)
-	} else {
-		_, accK = bl.g.inferredParamKind(lam.Params[0])
-	}
+	// The accumulator's kind as the callback's first parameter takes it, so a
+	// pattern seed (`fn #(n, xs) = #(0, []), x ->`) is lowered whole at the
+	// kind its `continue` answers.
+	accK := bl.g.lambdaParamKind(lam.Params[0])
 	v, k, _, ok := bl.lowerWant(seed, accK)
 	if !ok {
 		return no()

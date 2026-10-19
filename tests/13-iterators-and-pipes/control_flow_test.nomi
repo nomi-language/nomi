@@ -159,3 +159,14 @@ test "return inside iter callbacks is lambda scoped" {
     assert special_mapped == [10, 20, 300, 40, 50]
     assert sum_classified == 185
 }
+
+test "reduce with a pattern seed supports continue" {
+    kept =
+        [1, 2, 3]
+        |> Iter.reduce(fn #(n, xs) = #(0, []), x -> {
+            if x == 2 { continue }
+            #(n + x, xs + [x])
+        })
+
+    assert kept == #(4, [1, 3])
+}

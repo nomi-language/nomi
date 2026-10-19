@@ -342,6 +342,10 @@ var mxFeatures = []mxFeature{
 		obs: "Debug.inspect(Iter.to_list($v))", want: "[3, 4, 8]", tags: tagIter},
 	{name: "iter map_reduce", typ: "#(List<String>, Int)", expr: `["a", "bb"] |> Iter.map_reduce(fn at = 0, s -> #("${at}${s}", at + 1))`,
 		want: `#(["0a", "1bb"], 2)`},
+	// A seed bound by a pattern, which `continue` keeps whole.
+	{name: "iter reduce pattern seed", typ: "#(Int, List<Int>)",
+		expr: "[1, 2, 3] |> Iter.reduce(fn #(n, xs) = #(0, []), x -> {\n    if x == 2 { continue }\n    #(n + x, xs + [x])\n})",
+		want: "#(4, [1, 3])", tags: tagNested},
 	// `Summable.empty_sum()` makes a T with no element, so T must be
 	// determined: by the position over `[]`, or by the inner lists' List.
 	{name: "sum of an empty list", typ: "Int", expr: "Iter.sum([])", want: "0", tags: tagUntyped, reject: mxUnsolved},
