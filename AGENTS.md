@@ -143,7 +143,12 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   values: scalars, `*rt.Record` for structs, enums, tuples and the like, and
   `rt`'s persistent collections. Tail calls replace the caller's activation.
   Interface dispatch selects an impl body by the runtime type name of the
-  declared `self` operand. The VM links no front end
+  declared `self` operand. A value whose runtime type names no impl (a std
+  container, a value widened into an `embeds` variant) is boxed where it
+  becomes an interface value (`ir.MakeExistential`, `rt.Box`): the box
+  names the static type, dispatch selects by that name and opens the box
+  for a body that takes the concrete type, and equality, hashing and
+  rendering see through it (`rt.Unbox`). The VM links no front end
   (`TestVM_ReadsTheIRAndNothingElse`).
 - **Debugging.** The builder records each function's variables
   (`ir.Func.Vars`: name, temporary, Nomi type, scope) and statement marks
