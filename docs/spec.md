@@ -4325,7 +4325,7 @@ A type may implement one generic interface at several type arguments: `impl Cont
 - **Each writes its type arguments.** An impl whose header leaves them to be inferred beside another impl of the interface for the type is the error `` `Box` implements `Holds` more than once, so each impl writes its type arguments in its header ``, whose help is the header to write (`` write `impl Holds<Int> for Box` ``).
 - **No two overlap.** Either every impl names its interface type arguments with distinct concrete types, or there is exactly one impl, which may be generic in them. `impl Holds<T> for Wrap<T>` beside `impl Holds<Int> for Wrap<T>` is the error `` overlapping impls: `Holds<T>` for `Wrap` is generic in its type arguments, so it covers `Holds<Int>`, which `Wrap` also implements ``. Two impls at the same arguments are a duplicate impl, `` duplicate impl: `Holds<Int>` is implemented for `Box` by modules main (function `holds?`); a type implements an interface once at each set of type arguments ``.
 
-The orphan rule applies to each impl as to any other (§*Foreign Types*): the interface or the receiver is the module's own. A type argument the module declares counts for neither, so `impl Contains<Tag> for String` outside std is an orphan impl.
+The orphan rule applies to each impl as to any other (§*Foreign Types*): the interface, the receiver, or a type heading an input type argument is the module's own. So `impl Contains<Tag> for String` is allowed in the module that declares `Tag`, since `contains?` takes a `Tag`, and `impl Contains<Int> for String` outside std is an orphan impl.
 
 A call takes the impl its arguments' types choose, statically, and calls it directly: `String.contains?(s, "x")`, `Contains.contains?(s, '-')`, a pipe stage `` s |> String.contains?(Regex`\d`) ``, a partial capture `&String.contains?(&1, "x")` where a `(String) -> Bool` is expected, an operator, and a generic call whose bound `where C: Contains<T>` the call solves (`all_present(s, ["a"])` takes `Contains<String>`) all select the same way. A type argument that no parameter names, only the result, is chosen by the type the result is expected to have, as a generic call's result-only type parameter is (§2): with `impl Make<Int> for Factory` and `impl Make<String> for Factory`, `n: Int = Factory.make(f)` calls the first. When the arguments and the expected type do not choose one impl, the call is an error that names the candidates: `Box.holds?(b, .Red)` with `Holds` implemented at `Color` and `Shade` is `` `Holds.holds?` for `Box` has impls at `Color` and `Shade`; the argument's type does not choose one: annotate it ``, an unannotated `Factory.make(f)` is `` `Make.make` for `Factory` has impls at `Int` and `String`; only the result's type tells them apart, and nothing here expects one: annotate the result ``, and an argument no impl takes is `` `Holds.holds?` for `Box` has impls at `Int`, `String` and `Color`, and none takes `Float` ``. An argument whose type its parameter decides (`.Variant`, a partial capture's open `&1` with nothing expected) does not choose.
 
@@ -4448,11 +4448,44 @@ impl Html for User {
 
 Any file that can see the impl calls it through the implementing type or the interface — `User.to_html(user)` or `Html.to_html(user)`. Coherence guarantees at most one `Html` impl for `User` program-wide, so there is never anything to disambiguate by location.
 
-A std generic container is an imported type like any other, so an interface of the module's own may be implemented for it: generically (`impl Show for List<T> where T: Show`), at a partly concrete instance (`impl Show for Map<String, V> where V: Show`) or at a concrete one (`impl Sized for List<Int>`). The call `Show.show([[1], [2]])` takes the `List<T>` impl at `T = List<Int>`, whose `T.show` takes it again at `T = Int`. A concrete instance beside a generic impl of the same interface over the same container is a duplicate impl. A std interface on a std container is an orphan impl.
+A std generic container is an imported type like any other, so an interface of the module's own may be implemented for it: generically (`impl Show for List<T> where T: Show`), at a partly concrete instance (`impl Show for Map<String, V> where V: Show`) or at a concrete one (`impl Sized for List<Int>`). The call `Show.show([[1], [2]])` takes the `List<T>` impl at `T = List<Int>`, whose `T.show` takes it again at `T = Int`. A concrete instance beside a generic impl of the same interface over the same container is a duplicate impl. A std interface on a std container is an orphan impl, unless a type the module declares heads an input type argument (the orphan rule below).
 
 An impl block is part of a program when its file is, and a file is part of a program when some file in the program imports it. Once it is, the impl applies everywhere in the program, including files that do not import its file. A file that holds only impls for types and interfaces declared elsewhere is brought in with an import that names nothing from it (`import html_impls`); that import is used when the program uses one of those impls (§*Unused imports are errors*). The standard library's impls are always part of the program.
 
 **Orphan rule.** An `impl Iface for T { ... }` block must have either `Iface` or `T` declared in the *current Nomi module* (the directory tree rooted at `nomi.toml` + `go.mod`, per the module model in §14 and §31). A program outside any module is one module of its own, rooted at its project root (§26, *Project root discovery*), so `impl Debug for Bool` in a lone script is an orphan impl too. A third-party module that owns neither side cannot write the impl directly — the normal escape is a wrapper (newtype) the module owns. The whole-program collision check is the correctness backstop; the orphan rule is the hygiene layer that makes the common case of "two libraries both implementing `Display` for `Int`" unrepresentable.
+
+**A local type argument.** An impl of a foreign interface for a foreign receiver is also allowed when a type the module declares heads one of the interface's type arguments, and that argument is an *input*. A unit library that declares `Rate` may write `impl Multiply<Rate, Decimal> for Decimal`, and then `d * rate` works wherever the impl is part of the program:
+
+```nomi
+import std/io
+
+struct Rate {
+    per_unit: Decimal
+}
+
+impl Multiply<Rate, Decimal> for Decimal {
+    fn multiply(lhs: Decimal, rhs: Rate) -> Decimal {
+        lhs * rhs.per_unit
+    }
+}
+
+fn main() {
+    rate = #Rate{per_unit: 4.25d}
+    io.print(Decimal.to_string(12.5d * rate))              // 53.125
+    io.print(Decimal.to_string(Decimal.multiply(2d, rate)))  // 8.50
+    io.print(Decimal.to_string(2d * 3d))                     // 6: std's impl
+}
+```
+
+A type argument is an input when the interface names its type parameter in a parameter type of one of its functions: `Rhs` in `Multiply<Rhs, Out>`, whose `multiply(lhs: self, rhs: Rhs) -> Out` takes it, and `T` in `Contains<T>`. One the interface names only in results, as `Multiply` names `Out`, is not. A type parameter named by both a parameter and a result is an input. The impl must also meet three conditions, which are Rust's (RFC 2451) narrowed to inputs:
+
+- **The local type heads the argument.** `Rate` and `Rate<Int>` count; `List<Rate>` does not, since `List` is std's and std keeps the freedom to implement an interface generically over its own container in that position. The error says `` `Rate` is declared in this module but does not head the type argument `List<Rate>` ``.
+- **No bare type parameter comes first.** Neither the receiver nor a type argument before the local one is a bare type parameter: `impl<T> Multiply<Rate, T> for T` would claim every type as its receiver, std's own included, and is the error ``its receiver is the bare type parameter `T` ``.
+- **Not generic in that position.** `impl Contains<Tagged<T>> for List<T>` names no one concrete argument where the local type stands, and is the error ``the impl is generic in `Contains`'s type parameter `T` (`Tagged<T>`)``.
+
+A local type in a result-only position is still an orphan impl: ``impl Multiply<Decimal, Rate> for Decimal`` is the error `` `Rate` stands in `Multiply`'s type parameter `Out`, which only results name ``, because it would compete for calls that already exist: an unannotated `m * 2d` would have two results to choose between. std's `Literal` admits no impl this way (``a typed literal's handler is chosen by its type alone``): a typed literal's handler is chosen by its type and not by an argument (§*Typed literals*), so a library's `impl Literal<Rate, ..> for Date` would take `Date"2024-01-01"` away from std's impl. Any other impl whose interface and receiver are both foreign is an orphan impl whose message says one of the three must be the module's own.
+
+The rule keeps coherence because only the module that declares `Rate` can write an impl naming it: another module may import `Rate`, but `Rate` is not its own, so its `impl Multiply<Rate, Decimal> for Decimal` is an orphan impl. Two libraries can each add their own instantiation to one std interface and receiver, `Multiply<Rate, Decimal>` in one and `Multiply<Shares, Decimal>` in another, and both stand in one program beside std's `Multiply<Decimal, Decimal>`, because they name distinct concrete type arguments (§*Several instantiations for one type*). A call takes the impl its arguments choose, as for any receiver with several impls, and since the local type is an input, a new impl answers only calls that pass one. An impl generic in that type argument beside them is the overlap error of that section. When the generic impl is std's, the program's impl reports it, since std is checked once apart from every program: `impl Contains<Rate> for List<Rate>` beside std's `impl Contains<T> for List<T>` is ``overlapping impls: std's `Contains<T>` for `List` is generic in its type arguments, so it covers `Contains<Rate>`, which this impl implements``. Between two of the program's own impls the generic one reports it, as above. The cost falls on the owner of the interface and the receiver: once such impls exist, adding an impl generic in that position overlaps them.
 
 ## 14. Files and Imports
 
@@ -5501,7 +5534,7 @@ fn from_fragments(fragments: List<Fragment<I>>) -> R
 
 At each `${expr}` slot, the analyzer checks that the slot expression's type implements `I`; a mismatch is a type error pointing at the offending slot. The interface in `List<Fragment<I>>` is used as an *existential* — slot values are heterogeneous per element, each implementing `I` in its own way (see §15 on interface-as-existential).
 
-**Coherence.** A typed-literal handler is an ordinary interface impl, so it inherits the impl rules wholesale — nothing typed-literal-specific. At most one `(Literal, <Tag>)` impl program-wide (the coherence check), and the orphan rule requires either `Literal` or the tag type to be declared in the implementing package.
+**Coherence.** A typed-literal handler is an ordinary interface impl, so it inherits the impl rules wholesale — nothing typed-literal-specific. At most one `(Literal, <Tag>)` impl program-wide (the coherence check), and the orphan rule requires either `Literal` or the tag type to be declared in the implementing package. A type argument the package declares does not admit a `Literal` impl, as it admits other impls (§13, *Foreign Types*): the handler is chosen by the tag alone, so a second impl for a tag would take its literals away from the first.
 
 **Raw typed literals.** A backtick delimiter disables `${...}` parsing inside the body. The body becomes a single `Static` fragment containing the verbatim text — no `Dynamic` slots. The same handler signature applies. Useful when `${...}` or backslashes appear literally in the embedded language.
 

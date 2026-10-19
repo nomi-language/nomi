@@ -741,9 +741,11 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		return ir.NoTemp, kindInvalid, false, false
 	}
 	if lk != rk {
-		// A mixed-type operator or arithmetic on a named type is declined;
-		// the body is stubbed and refused if reachable.
-		return ir.NoTemp, kindInvalid, false, false
+		// A std receiver's operator at a right-hand type the program
+		// declares (`d * rate`, `impl Multiply<Rate, Decimal> for
+		// Decimal`) is the program's impl. Any other mixed-type operator
+		// is declined; the body is stubbed and refused if reachable.
+		return bl.userOperatorCall(t, lhs, rhs, lk, rk)
 	}
 	if lk == kindString {
 		// `"a" + "b"` is concatenation, not arithmetic, and `+` is

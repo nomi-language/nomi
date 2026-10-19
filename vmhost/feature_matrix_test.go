@@ -189,6 +189,13 @@ const (
 	mxHas = "interface Has<T> {\n    fn count_of(value: self, x: T) -> String\n}\n\n" +
 		"impl Has<Int> for List<Int> {\n    fn count_of(xs: List<Int>, x: Int) -> String {\n" +
 		"        if (xs |> Iter.filter(&(&1 == x)) |> Iter.count()) == 2 {\n            \"two\"\n        } else {\n            \"other\"\n        }\n    }\n}"
+	// std interfaces implemented for std receivers at a type argument the
+	// program declares, which the orphan rule admits through it: an
+	// operator on Int and a Contains on String.
+	mxPct = "type Pct Int\n\nstruct Sep {\n    s: String\n}\n\n" +
+		"impl Multiply<Pct, Int> for Int {\n    fn multiply(lhs: Int, rhs: Pct) -> Int {\n        Pct(p) = rhs\n        lhs * p / 100\n    }\n}\n\n" +
+		"impl Contains<Sep> for String {\n    fn contains?(c: String, x: Sep) -> Bool {\n        String.contains?(c, x.s)\n    }\n}\n\n" +
+		"fn scaled<T>(x: T, p: Pct) -> T where T: Multiply<Pct, T> {\n    x * p\n}"
 	// An interface implemented for an enum with an `embeds` variant and for
 	// the struct it embeds.
 	mxSays = mxShape + "\n\ninterface Says {\n    fn says(value: self) -> String\n}\n\n" +
@@ -293,6 +300,12 @@ var mxFeatures = []mxFeature{
 		obs: "gives_text($v)", want: "two", tags: tagExistential | tagWidens},
 	{name: "two-instantiation result", decls: mxTwo, typ: "Int", expr: "Gives.gives(#Two{n: 6})", want: "6",
 		tags: tagExpects, reject: "only the result's type tells them apart"},
+	{name: "local type argument operator", decls: mxPct, typ: "Int",
+		expr: "300 * Pct(50) + Int.multiply(10, Pct(30)) + Multiply.multiply(100, Pct(1)) + scaled(40, Pct(50)) + 2 * 3",
+		want: "180"},
+	{name: "local type argument contains", decls: mxPct, typ: "Bool",
+		expr: `String.contains?("a-b", #Sep{s: "-"}) and Contains.contains?("ab", #Sep{s: "b"}) and String.contains?("ab", "a")`,
+		want: "True"},
 	{name: "container impl call", decls: mxShow, typ: "String",
 		expr: `Show.loud([[1], [2]]) + List.show([3]) + Show.show(%{"a" => 1})`, want: `"[[i1] [i2]]![i3]map1"`, tags: tagCall},
 	{name: "container impl bound", decls: mxShow, typ: "String", expr: "shown(Some([4]))", want: `"some [i4]!"`,

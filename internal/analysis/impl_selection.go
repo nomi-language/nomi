@@ -757,6 +757,7 @@ func (c *checker) checkImplInstantiations(n *ast.ImplBlock) {
 		return
 	}
 	if !ContainsTypeParam(&TupleType{Elems: own.Args}) {
+		c.checkCoveredByStdImpl(n, own, others, header, recvName)
 		return
 	}
 	var rivals []string
@@ -771,6 +772,32 @@ func (c *checker) checkImplInstantiations(n *ast.ImplBlock) {
 	c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
 		"overlapping impls: `%s` for `%s` is generic in its type arguments, so it covers %s, which `%s` also implements",
 		header, recvName, quotedAnd(rivals), recvName)}.WithHint(
+		"a receiver implements an interface either once, generic in its type arguments, or once per distinct concrete argument list"))
+}
+
+// checkCoveredByStdImpl reports an impl at concrete type arguments that a
+// std impl generic in them covers: `impl Contains<Rate> for List<Rate>`
+// beside std's `impl Contains<T> for List<T>`, which the orphan rule admits
+// through `Rate`. Between two of the program's own impls the generic one
+// reports the overlap (checkImplInstantiations), but std is checked once,
+// apart from every program, so its impl never sees a program's; the
+// program's impl reports it instead.
+func (c *checker) checkCoveredByStdImpl(n *ast.ImplBlock, own *ImplTypeArgs, others []*ImplTypeArgs, header, recvName string) {
+	if strings.HasPrefix(own.File, "std/") {
+		return
+	}
+	var rivals []string
+	for _, o := range others {
+		if strings.HasPrefix(o.File, "std/") && ContainsTypeParam(&TupleType{Elems: o.Args}) && argsMayOverlap(own.Args, o.Args) {
+			rivals = append(rivals, "`"+(&InterfaceType{Name: TypeExprBaseName(n.Interface), TypeArgs: o.Args}).String()+"`")
+		}
+	}
+	if len(rivals) == 0 {
+		return
+	}
+	c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
+		"overlapping impls: std's %s for `%s` is generic in its type arguments, so it covers `%s`, which this impl implements",
+		quotedAnd(rivals), recvName, header)}.WithHint(
 		"a receiver implements an interface either once, generic in its type arguments, or once per distinct concrete argument list"))
 }
 

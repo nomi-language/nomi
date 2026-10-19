@@ -807,6 +807,43 @@ so it can't write `impl Display for Int` either. To implement someone else's int
 in your own. Declare `type MyId Int` in your module, and then
 `impl Display for MyId { ... }` is allowed, because `MyId` is yours.
 
+A generic interface gives one more way in. If a type you declare is a type
+argument that the interface's functions take as a parameter, you may
+implement that interface for someone else's type. `Multiply<Rhs, Out>`
+takes its `Rhs`, so a module that declares `Rate` may write
+`impl Multiply<Rate, Decimal> for Decimal`, and `price * rate` works:
+
+```nomi-run
+import std/io
+
+struct Rate {
+    per_unit: Decimal
+}
+
+impl Multiply<Rate, Decimal> for Decimal {
+    fn multiply(lhs: Decimal, rhs: Rate) -> Decimal {
+        lhs * rhs.per_unit
+    }
+}
+
+fn main() {
+    rate = #Rate{per_unit: 4.25d}
+    io.print(Decimal.to_string(12.5d * rate))
+}
+```
+<!-- expect
+53.125
+-->
+
+No other module can write an impl that names your `Rate`, so two libraries
+can't clash this way. One library's `Multiply<Rate, Decimal>` and another's
+`Multiply<Shares, Decimal>` are two impls at different type arguments, and a
+call takes the one its argument's type chooses. Your type must be the
+argument itself, not inside one (`List<Rate>` doesn't count), and it must be
+a parameter's type. `impl Multiply<Decimal, Rate> for Decimal` puts `Rate`
+in `Out`, which only the result names, and is still an orphan impl: it would
+give an existing `price * 2d` a second result to choose from.
+
 Any file can write ordinary functions that take an imported type. But it
 can't add a function, field or variant to that type, or an impl the orphan
 rule forbids.

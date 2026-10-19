@@ -354,12 +354,15 @@ works, though it may mean the code should be split differently.
 ## The orphan rule
 
 The [orphan rule](/interfaces-and-dispatch/#the-orphan-rule) says an impl must
-be in the Nomi module that declares either the interface or the type. It
-applies to every `impl Iface for T { ... }` block, including generic ones such
-as `impl Iface for Box<T> where T: Bound { ... }`. So you can't write an impl
-of one library's interface for another library's type. If two of your
-dependencies each wrote that same impl, no program could use both of them.
-Breaking the rule is a compile error.
+be in the Nomi module that declares either the interface or the type, or a
+type the interface's functions take as a type argument
+(`impl Multiply<Rate, Decimal> for Decimal` in the module that declares
+`Rate`). It applies to every `impl Iface for T { ... }` block, including
+generic ones such as `impl Iface for Box<T> where T: Bound { ... }`. So you
+can't write an impl of one library's interface for another library's type
+unless one of your types is its argument. If two of your dependencies each
+wrote that same impl, no program could use both of them. Breaking the rule is
+a compile error.
 
 The next chapter, [App Fields, Defer & Context](/capabilities-and-context/),
 shows how to give code things like a logger or a config without global
