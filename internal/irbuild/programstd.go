@@ -50,9 +50,11 @@ var programStdModules = map[string]bool{
 }
 
 // isProgramStd reports whether the std module named name (`uuid`, without
-// `std/`) is lowered with each program rather than once for the process.
+// `std/`) is lowered with each program rather than once for the process. A
+// test-only module under `_fixtures/` (std.FixturesLoaded) always is: that
+// is what the fixtures are for.
 func isProgramStd(name string) bool {
-	return programStdModules[name]
+	return programStdModules[name] || strings.HasPrefix(name, "_fixtures/")
 }
 
 // programStdModuleNodes is each listed module's analyzed nodes from the shared
