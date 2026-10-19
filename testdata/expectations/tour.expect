@@ -275,10 +275,10 @@ T
 C collections.md:L86
 E 0
 N 0
-H 634c98ad4048d2ebaeb3a722788eeebb7a0466454e7188383be8702f6b63cbca
+H 713800f9ab33b487bc5bb05b569caee15829c376bd8940e6860186da900c6876
 T dbg line 8:
 T   xs
-T   |> Iter.filter(&1 > 2)
+T   |> Iter.filter(&(&1 > 2))
 T   |> Iter.map(fn n -> n * n)
 T   |> Iter.sum()
 T   = 50
@@ -446,11 +446,11 @@ T
 C functions-and-lambdas.md:L72
 E 0
 N 0
-H 1b5729c4dc6e30b879a0f30b6bed1544a4f6812e90d8b5218d7d2bc99741915f
-T dbg line 8: xs |> Iter.filter(&1 > 1) |> Iter.to_list() = [2, 3]
-T dbg line 9: xs |> Iter.map(&1 * 2 + 1) |> Iter.to_list() = [3, 5, 7]
-T dbg line 10: xs |> Iter.map(#Point{x: &1, y: 0}) |> Iter.to_list() = [#Point{x: 1, y: 0}, #Point{x: 2, y: 0}, #Point{x: 3, y: 0}]
-T dbg line 11: xs |> Iter.map(Int.max(&1, 2)) |> Iter.to_list() = [2, 2, 3]
+H ac0d090600800bf092984bb9f56b976690266a1af0ddf98b68cc80c6ed65e409
+T dbg line 8: xs |> Iter.filter(&(&1 > 1)) |> Iter.to_list() = [2, 3]
+T dbg line 9: xs |> Iter.map(&(&1 * 2 + 1)) |> Iter.to_list() = [3, 5, 7]
+T dbg line 10: xs |> Iter.map(&#Point{x: &1, y: 0}) |> Iter.to_list() = [#Point{x: 1, y: 0}, #Point{x: 2, y: 0}, #Point{x: 3, y: 0}]
+T dbg line 11: xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list() = [2, 2, 3]
 T
 C generics.md:L105
 E 0
@@ -811,20 +811,20 @@ T
 C pipes.md:L61
 E 0
 N 0
-H c08d4622ecc27e30876dc7526f8f43acd3b37e934b4732312f524fa43cf32939
-T dbg line 3: Iter.count(Iter.filter([1, 2, 3, 4, 5], &1 > 2)) = 3
+H 25bb188bbd86e71039fcccc607f51c8387162f126c4b8e226329b31ea6d59f88
+T dbg line 3: Iter.count(Iter.filter([1, 2, 3, 4, 5], &(&1 > 2))) = 3
 T dbg line 9:
 T   [1, 2, 3, 4, 5]
-T   |> Iter.filter(&1 > 2)
+T   |> Iter.filter(&(&1 > 2))
 T   |> Iter.count()
 T   = 3
 T
 C pipes.md:L91
 E 0
 N 0
-H 57940af8dfa8b63ca70252b1713a08ef6a408710d61f4ed879cf677c7485f819
-T dbg line 6: 10 |> divide(100, &1) = 10
-T dbg line 7: 100 |> divide(y: 4, x: &1) = 25
+H 2876bfc0caac1aefa2e0bbe450a2ecc97317495c62355a74ae265d0bd8f46996
+T dbg line 6: 10 |> then &divide(100, &1) = 10
+T dbg line 7: 100 |> then &divide(y: 4, x: &1) = 25
 T
 C scalars-and-strings.md:L121
 E 0

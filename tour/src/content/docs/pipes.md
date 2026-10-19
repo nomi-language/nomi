@@ -61,21 +61,21 @@ is used. Here is the same calculation written both ways:
 ```nomi-run
 fn main() {
     // inside-out
-    dbg Iter.count(Iter.filter([1, 2, 3, 4, 5], &1 > 2))
+    dbg Iter.count(Iter.filter([1, 2, 3, 4, 5], &(&1 > 2)))
 
     // pipeline — data first, transformations next, output last
     [1, 2, 3, 4, 5]
-    |> Iter.filter(&1 > 2)
+    |> Iter.filter(&(&1 > 2))
     |> Iter.count()
     |> dbg
 }
 
 ```
 <!-- expect
-dbg line 3: Iter.count(Iter.filter([1, 2, 3, 4, 5], &1 > 2)) = 3
+dbg line 3: Iter.count(Iter.filter([1, 2, 3, 4, 5], &(&1 > 2))) = 3
 dbg line 9:
   [1, 2, 3, 4, 5]
-  |> Iter.filter(&1 > 2)
+  |> Iter.filter(&(&1 > 2))
   |> Iter.count()
   = 3
 -->
@@ -94,14 +94,14 @@ fn divide(x: Int, y: Int) -> Int {
 }
 
 fn main() {
-    10 |> divide(100, &1) |> dbg
-    100 |> divide(y: 4, x: &1) |> dbg
+    10 |> then &divide(100, &1) |> dbg
+    100 |> then &divide(y: 4, x: &1) |> dbg
 }
 
 ```
 <!-- expect
-dbg line 6: 10 |> divide(100, &1) = 10
-dbg line 7: 100 |> divide(y: 4, x: &1) = 25
+dbg line 6: 10 |> then &divide(100, &1) = 10
+dbg line 7: 100 |> then &divide(y: 4, x: &1) = 25
 -->
 
 `10 |> divide(100, &1)` is `divide(100, 10)`. A named argument can be `&1`

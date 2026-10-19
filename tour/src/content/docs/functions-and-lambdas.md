@@ -77,18 +77,18 @@ struct Point {
 
 fn main() {
     xs = [1, 2, 3]
-    dbg xs |> Iter.filter(&1 > 1) |> Iter.to_list()
-    dbg xs |> Iter.map(&1 * 2 + 1) |> Iter.to_list()
-    dbg xs |> Iter.map(#Point{x: &1, y: 0}) |> Iter.to_list()
-    dbg xs |> Iter.map(Int.max(&1, 2)) |> Iter.to_list()
+    dbg xs |> Iter.filter(&(&1 > 1)) |> Iter.to_list()
+    dbg xs |> Iter.map(&(&1 * 2 + 1)) |> Iter.to_list()
+    dbg xs |> Iter.map(&#Point{x: &1, y: 0}) |> Iter.to_list()
+    dbg xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list()
 }
 
 ```
 <!-- expect
-dbg line 8: xs |> Iter.filter(&1 > 1) |> Iter.to_list() = [2, 3]
-dbg line 9: xs |> Iter.map(&1 * 2 + 1) |> Iter.to_list() = [3, 5, 7]
-dbg line 10: xs |> Iter.map(#Point{x: &1, y: 0}) |> Iter.to_list() = [#Point{x: 1, y: 0}, #Point{x: 2, y: 0}, #Point{x: 3, y: 0}]
-dbg line 11: xs |> Iter.map(Int.max(&1, 2)) |> Iter.to_list() = [2, 2, 3]
+dbg line 8: xs |> Iter.filter(&(&1 > 1)) |> Iter.to_list() = [2, 3]
+dbg line 9: xs |> Iter.map(&(&1 * 2 + 1)) |> Iter.to_list() = [3, 5, 7]
+dbg line 10: xs |> Iter.map(&#Point{x: &1, y: 0}) |> Iter.to_list() = [#Point{x: 1, y: 0}, #Point{x: 2, y: 0}, #Point{x: 3, y: 0}]
+dbg line 11: xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list() = [2, 2, 3]
 -->
 
 A placeholder writes a small function in place. `&1` is its first
