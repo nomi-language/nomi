@@ -66,6 +66,16 @@ func TestExistentialDemand_AnotherInterfaceIsAnError(t *testing.T) {
 			help: "`fn f<T>(other: T) -> String where T: Scale and Display`",
 		},
 		{
+			// `==` on two Scale values compares them, but a generic
+			// function bounded by Equatable demands the interface itself,
+			// which Scale does not require.
+			name: "equality bound",
+			bad:  "fn f(xs: List<Scale>, a: Scale) -> Bool {\n    List.contains?(xs, a)\n}\n",
+			good: "fn f<T>(xs: List<T>, a: T) -> Bool where T: Scale and Equatable {\n    List.contains?(xs, a)\n}\n",
+			want: "main.nomi:8:24: `a` is a `Scale`, and Scale does not require Equatable of its implementors",
+			help: "`where T: Scale and Equatable`",
+		},
+		{
 			name: "list elements",
 			bad:  "fn f(xs: List<Scale>) -> List<Scale> {\n    Iter.sort(xs)\n}\n",
 			good: "fn f<T>(xs: List<T>) -> List<T> where T: Scale and Comparable {\n    Iter.sort(xs)\n}\n",
@@ -83,9 +93,10 @@ func TestExistentialDemand_AnotherInterfaceIsAnError(t *testing.T) {
 	}
 }
 
-// Debug is universal, `==` compares structurally, and the interface's own
-// functions are what it requires, so none of them is an error on a value of
-// interface type; and the type parameter form the hint writes runs.
+// Debug is universal, `==` compares the held values (unequal across concrete
+// types), a Set holds them, and the interface's own functions are what it
+// requires, so none of them is an error on a value of interface type; and the
+// type parameter form the hint writes runs.
 func TestExistentialDemand_AllowedUsesRun(t *testing.T) {
 	got := runSiblingProgram(t, map[string]string{"main.nomi": `import std/io
 
@@ -110,7 +121,7 @@ impl Display for Two {
 }
 
 fn look(a: Scale, b: Scale) -> String {
-    "${Debug.inspect(a)} ${Scale.factor(a)} ${b |> Scale.factor()}"
+    "${Debug.inspect(a)} ${Scale.factor(a)} ${b |> Scale.factor()} ${a == b} ${Set.size(%[a, b])}"
 }
 
 fn told<T>(other: T) -> String where T: Scale and Display {
@@ -122,7 +133,7 @@ fn main() {
     io.print(told(#Two { n: 3 }))
 }
 `})
-	if want := "#Two{n: 1} 2 2\ntwo 3 x6\n"; got != want {
+	if want := "#Two{n: 1} 2 2 True 1\ntwo 3 x6\n"; got != want {
 		t.Fatalf("output %q, want %q", got, want)
 	}
 }

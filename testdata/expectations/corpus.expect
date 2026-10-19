@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 381
-declared-cases 1190
+records 383
+declared-cases 1202
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1608,6 +1608,33 @@ N 0
 H 90e32620e9cab1095fca9af2288b3fdc0aec17f875fd01662cf29153c5f541fc
 T --- stderr ---
 T nomi run: <root>/tests/11-interfaces-and-impls/cross_file_impls/things.nomi declares no `fn main`, so there is no program to run
+T
+C 11-interfaces-and-impls/existential_equality/existential_equality_test.nomi
+E 0
+N 12
+H e696b0fc4d6aa21e0ef2dc551385eb888f5f81ccbf1ccb7edfc4f5790685b770
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: two values of one struct type compare by its fields
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: values of two concrete types are unequal
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: a hand-written Equatable decides
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: a boxed container compares by the type it was held at, then its value
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: an embeds enum's value is unequal to its embedded struct's
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: an embeds enum's hand-written Equatable decides for its values
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: inside a tuple, a Maybe and a list
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: a Set keeps one of each equal value
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: a Map keyed by interface values
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: a Map keyed by lists of interface values
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: Debug renders each concrete value through its own impl
+T   [Point(1, 2), 3, [4]]
+T   %[Point(1, 2), #Name{text: "Ada"}]
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_equality_test.nomi :: std's generic functions over interface values
+T test result: ok. 12 passed, 0 failed
+T
+C 11-interfaces-and-impls/existential_equality/protocols.nomi
+E 1
+N 0
+H 85fbdaed59e529b2454f14021d3eea2969d8ac4b8975f48eab07bcd4514e43e6
+T --- stderr ---
+T nomi run: <root>/tests/11-interfaces-and-impls/existential_equality/protocols.nomi declares no `fn main`, so there is no program to run
 T
 C 11-interfaces-and-impls/impl_blocks_test.nomi
 E 0

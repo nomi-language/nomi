@@ -147,9 +147,13 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   container, a value widened into an `embeds` variant) is boxed where it
   becomes an interface value (`ir.MakeExistential`, `rt.Box`): the box
   names the static type, dispatch selects by that name and opens the box
-  for a body that takes the concrete type, and equality, hashing and
-  rendering see through it (`rt.Unbox`). The VM links no front end
-  (`TestVM_ReadsTheIRAndNothingElse`).
+  for a body that takes the concrete type, and hashing and rendering see
+  through it (`rt.Unbox`). `==` on two interface values (`ir.ValIface`), a
+  Set element and a Map key compare by run-time type: values of two types
+  (two box names) are unequal, and values of one type compare through its
+  hand-written `Equatable` and `Hashable` when the module records them
+  (`vm/keys.go`, which a box's name reaches too), structurally otherwise.
+  The VM links no front end (`TestVM_ReadsTheIRAndNothingElse`).
 - **Debugging.** The builder records each function's variables
   (`ir.Func.Vars`: name, temporary, Nomi type, scope) and statement marks
   (`ir.Block.Stmts`: statements, arms, loop iterations, pipe stages); the

@@ -12,10 +12,10 @@ import (
 // I's own functions. A conformance demanded of such a value (an
 // interface-qualified call or pipe, an interpolation, an ordering or
 // arithmetic operator, a generic call bounding it) must therefore be I
-// itself. Debug is universal and `==` falls back to structural equality, so
-// neither needs one. Without the rule a program using Display on a `Scale`
-// value was accepted and then could not run. This is the existential
-// counterpart of type_param_bound.go and default_self_bound.go.
+// itself. Debug is universal and `==` compares the held values by their own
+// types (ir.ValIface), so neither needs one. Without the rule a program
+// using Display on a `Scale` value was accepted and then could not run. This
+// is the existential counterpart of type_param_bound.go and default_self_bound.go.
 
 // checkExistentialDemand reports a conformance to ifaceName demanded of a
 // value of interface type it by rec.

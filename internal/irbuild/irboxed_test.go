@@ -171,3 +171,55 @@ fn main() {
 		}
 	}
 }
+
+// `==` and `!=` on two interface values are one comparison each of the
+// interface-value shape, which the machine answers by the operands'
+// run-time types; `==` on two values of a concrete type is unchanged.
+func TestIRExistentialEquality_IsOneInterfaceComparison(t *testing.T) {
+	const src = `interface Show {
+    fn show(value: self) -> String
+}
+
+struct P {
+    x: Int
+}
+
+impl Show for P {
+    fn show(p: P) -> String {
+        "p${p.x}"
+    }
+}
+
+fn held(a: Show, b: Show) -> Bool {
+    a == b and !(a != b)
+}
+
+fn plain(a: P, b: P) -> Bool {
+    a == b
+}
+
+fn main() {
+    _ = held(#P{x: 1}, #P{x: 1})
+    _ = plain(#P{x: 1}, #P{x: 1})
+}
+`
+	res := lowerIROnly(t, src)
+	shapes := map[string][]ir.ValShape{}
+	for _, m := range res.IR {
+		for _, f := range m.Funcs() {
+			for _, b := range f.Blocks() {
+				for _, in := range b.Instrs() {
+					if c, ok := in.(*ir.Compare); ok {
+						shapes[f.Name()] = append(shapes[f.Name()], c.Shape())
+					}
+				}
+			}
+		}
+	}
+	if got := shapes["held"]; len(got) != 2 || got[0] != ir.ValIface || got[1] != ir.ValIface {
+		t.Errorf("held compares %v, want two interface-value comparisons", got)
+	}
+	if got := shapes["plain"]; len(got) != 1 || got[0] != ir.ValStruct {
+		t.Errorf("plain compares %v, want one struct comparison", got)
+	}
+}

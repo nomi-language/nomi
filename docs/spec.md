@@ -4203,13 +4203,24 @@ its upstream as an existential `Iter<T>`, and typed literals pass
 A value of interface type may hold any implementor, and an interface
 requires nothing of its implementors but its own functions; there are no
 supertraits. So the only interfaces a value of type `Scale` can be used at
-are `Scale` itself and `Debug`, and `==` compares it structurally. Using
-another one on it (`Display.to_string(other)`, `"${other}"`, `a < b`, a
-generic call whose bound names another interface, or the same through a
-`List<Scale>`) is an error at the use, `` `other` is a `Scale`, and Scale
-does not require Display of its implementors ``, whose hint writes a type
-parameter bounded by both: `fn f<T>(other: T) -> String where T: Scale and
-Display`.
+are `Scale` itself and `Debug`. Using another one on it
+(`Display.to_string(other)`, `"${other}"`, `a < b`, a generic call whose
+bound names another interface, `Equatable` and `Hashable` among them as in
+`List.contains?(scales, s)`, or the same through a `List<Scale>`) is an
+error at the use, `` `other` is a `Scale`, and Scale does not require
+Display of its implementors ``, whose hint writes a type parameter bounded by
+both: `fn f<T>(other: T) -> String where T: Scale and Display`.
+
+`==` and `!=` on two values of interface type compare the values they hold,
+and a `Set` element or a `Map` key of interface type (`Set<Scale>`,
+`Map<Scale, Int>`, `Map<List<Scale>, Int>`) matches by the same rule. Two
+values held as different concrete types are unequal: a `Point` and a `Spot`
+with the same fields, an `Int` and a `String`, a `List<Int>` and a
+`List<String>` (each empty), or a value of an enum with an `embeds` variant
+and a value of the struct it embeds. Two values of one concrete type compare
+as `==` on that type does (§30): through its hand-written `impl Equatable`
+when it has one, structurally otherwise. Hashing follows the type's
+hand-written `impl Hashable`, as a key of that type does (`Map<K, V>`).
 
 A call through the interface on such a value needs nothing but the receiver
 to be the implementor. `Sized.same(e)` with `fn same(x: self) -> self`, a

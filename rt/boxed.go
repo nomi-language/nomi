@@ -16,10 +16,12 @@ import "sync"
 // descriptor's Name is the static type it had there; dispatch selects the
 // impl by that name and passes the value inside.
 //
-// Everywhere else a box is its value: Equal, Hash and every rendering see
-// through it (Unbox), so a boxed value compares, hashes and prints exactly as
-// the plain one does. A value whose own runtime type names its impl is never
-// boxed, and costs nothing.
+// Everywhere else a box is its value: Hash and every rendering see through
+// it (Unbox), and Equal compares two boxes of one name as their values. Its
+// name is the one thing equality keeps: boxes of two static types, or a box
+// and a value that is none, are unequal, since they held two types where
+// they became interface values. A value whose own runtime type names its
+// impl is never boxed, and costs nothing.
 
 var boxDescs sync.Map // name -> *TypeDesc
 

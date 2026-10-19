@@ -7,20 +7,33 @@ func boxedListFixture() (*List[any], *Record) {
 	return l, Box(BoxDesc("List<Int>"), l)
 }
 
-// A box is its value to every kernel but dispatch: it compares and hashes
-// as the value it holds, against a plain value or another box, and every
-// rendering and the debugger's tree show the value.
+// A box is its value to every kernel but dispatch and equality's type
+// identity: two boxes of one static type compare and hash as the values they
+// hold, and every rendering and the debugger's tree show the value. Boxes of
+// two static types, or a box and a value that is none, held two types where
+// they became interface values, so they are unequal (`List<Int>`'s `[]` is
+// not `List<String>`'s).
 func TestBox_IsItsValueEverywhereButDispatch(t *testing.T) {
 	l, b := boxedListFixture()
 	other := Box(BoxDesc("List<Int>"), Cons[any](int64(1), Cons[any](int64(2), nil)))
-	if !Equal(b, l) || !Equal(l, b) || !Equal(b, other) {
-		t.Fatal("a box is not equal to its value")
+	if !Equal(b, other) || !Equal(other, b) {
+		t.Fatal("boxes of one type and equal values compare unequal")
 	}
 	if Equal(b, Box(BoxDesc("List<Int>"), Cons[any](int64(3), nil))) {
 		t.Fatal("boxes of unequal values compare equal")
 	}
+	if Equal(b, l) || Equal(l, b) {
+		t.Fatal("a box compares equal to a value that is no box")
+	}
+	var empty *List[any]
+	if Equal(Box(BoxDesc("List<Int>"), empty), Box(BoxDesc("List<String>"), empty)) {
+		t.Fatal("boxes of two static types compare equal")
+	}
 	if Hash(b) != Hash(l) || Hash(b) != Hash(other) {
 		t.Fatal("a box hashes apart from its value")
+	}
+	if !Equal(Cons[any](b, nil), Cons[any](other, nil)) {
+		t.Fatal("lists of equal boxes compare unequal")
 	}
 	for name, got := range map[string]string{
 		"RowText":     RowText(b),
@@ -77,3 +90,43 @@ func TestBox_APlainExistentialAllocatesNothingExtra(t *testing.T) {
 var onceList, onceBox = boxedListFixture()
 
 func boxedListFixtureOnce() (*List[any], *Record) { return onceList, onceBox }
+
+// boxHooks owns the static type "main.Shape": its values are equal when
+// their Ints have one parity, and hash by that parity.
+type boxHooks struct{}
+
+func (boxHooks) EqualRecord(a, b *Record) (bool, bool) {
+	if a.Desc.Name != "main.Shape" {
+		return false, false
+	}
+	return Unbox(a).(int64)%2 == Unbox(b).(int64)%2, true
+}
+
+func (boxHooks) HashRecord(r *Record) (uint64, bool) {
+	if r.Desc.Name != "main.Shape" {
+		return 0, false
+	}
+	return HashInt(Unbox(r).(int64) % 2), true
+}
+
+// A box's static type answers for the values inside: the hooks are asked
+// about the box, by its name, before the values are compared or hashed as
+// themselves, and a box they do not own is its value.
+func TestBox_KeyHooksAnswerForTheBoxedType(t *testing.T) {
+	k := &Keys{Hooks: boxHooks{}}
+	shape := BoxDesc("main.Shape")
+	one, three, two := Box(shape, int64(1)), Box(shape, int64(3)), Box(shape, int64(2))
+	if !k.Equal(one, three) || k.Equal(one, two) {
+		t.Fatal("the boxed type's own equality was not used")
+	}
+	if k.Hash(one) != k.Hash(three) || k.Hash(one) != HashInt(1) {
+		t.Fatal("the boxed type's own hash was not used")
+	}
+	plain := BoxDesc("List<Int>")
+	if !k.Equal(Box(plain, int64(1)), Box(plain, int64(1))) || k.Equal(Box(plain, int64(1)), Box(plain, int64(3))) {
+		t.Fatal("a box the hooks do not own does not compare as its value")
+	}
+	if k.Equal(one, Box(plain, int64(1))) {
+		t.Fatal("boxes of two static types compare equal")
+	}
+}
