@@ -12,7 +12,7 @@
 population failure
 what one record per deliberately-red fixture under internal/irbuild/testdata, run as the command that owns it would. Every record FAILS on purpose, so every record carries its transcript verbatim: this is the only population in the repo with power over a wrong failure message. Membership is measured by TestExpectation_FailureCensus.
 records 53
-declared-cases 280
+declared-cases 282
 failing 53
 C anon_struct.nomi
 E 1
@@ -648,8 +648,8 @@ T test result: FAILED. 0 passed, 7 failed
 T
 C infinite_iter_traps.nomi
 E 1
-N 33
-H f05414d7e2a1518f051850c43ddc7adeba639a77c50e4d4fef3bf3a2d188b856
+N 35
+H 19061d595e2d0afd62474b6b49882f13dacd3a4019de074ba507166791af6122
 T ok <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: a user source that says it is infinite
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: to_list of repeat
 T   line 50: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
@@ -715,7 +715,11 @@ T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: zip of two i
 T   line 195: `Iter.to_list` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: concat with an infinite source
 T   line 199: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-T test result: FAILED. 1 passed, 32 failed
+T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: sort_with
+T   line 203: `Iter.sort_with` of an infinite iterator (`Iter.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T FAIL <root>/internal/irbuild/testdata/infinite_iter_traps.nomi :: to_list of an unbounded range from a negative start
+T   line 207: `Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+T test result: FAILED. 1 passed, 34 failed
 T
 C inspect_through_list.nomi
 E 1

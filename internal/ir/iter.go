@@ -253,6 +253,10 @@ const (
 	IterMapReduce
 	// IterInfinite is `Iter.infinite?`: whether the sequence never ends.
 	IterInfinite
+	// IterSort is `Iter.sort`: IterSortWith's operands, the comparator
+	// being the element's `Comparable.compare`. It is its own operation so
+	// a trap names the function the program called.
+	IterSort
 )
 
 // iterOpSpec is one operation's Nomi-level facts: how it is spelled, what it
@@ -359,6 +363,7 @@ var iterOpSpecs = map[IterOp]iterOpSpec{
 	// `infinite?` reads the sequence's own answer and drives nothing; every
 	// source family reaches it through its view.
 	IterInfinite: {name: "infinite?", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
+	IterSort:     {name: "sort", form: IterFormTerminal, min: 2, max: 3, over: overSeq},
 }
 
 // Name is the operation's Nomi spelling. `IterView` has none, because no

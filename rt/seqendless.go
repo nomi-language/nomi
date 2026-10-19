@@ -162,12 +162,14 @@ const rangeEndlessMin = 1 << 48
 
 // rangeEndless is an unbounded Range's answer. std builds an unbounded Range
 // only over Int (`Range.from`, `Range.naturals`), which ends at
-// `Int.max_value`; one that starts near it ends, and any other is endless.
+// `Int.max_value`; one that starts near it ends, and any other, a negative
+// start included, is endless.
 func rangeEndless[T any](r Range[T]) func(fr *Frame) string {
 	if r.End.Tag == TagSome {
 		return nil
 	}
-	if n, ok := any(r.Start).(int64); ok && math.MaxInt64-n < rangeEndlessMin {
+	// Unsigned, so the distance from a negative start does not overflow.
+	if n, ok := any(r.Start).(int64); ok && uint64(math.MaxInt64)-uint64(n) < rangeEndlessMin {
 		return nil
 	}
 	return endlessRange

@@ -73,6 +73,20 @@ func TestSeqEndlessPerSourceAndAdapter(t *testing.T) {
 		{"step_by that does not move", StepByRangeSeq(unbounded, int64(0), intCmp, step), ""},
 		{"step_by down from the top", StepByRangeSeq(Range[int64]{Start: math.MaxInt64, End: None[int64]()}, int64(-1), intCmp, step), "Range.step_by"},
 		{"step_by up near the top", StepByRangeSeq(nearMax, int64(1), intCmp, step), ""},
+		{"an unbounded range from -1", RangeSeq(Range[int64]{Start: -1, End: None[int64]()}, intCmp, next), "Range.from"},
+		{"an unbounded range from Int.min_value", RangeSeq(Range[int64]{Start: math.MinInt64, End: None[int64]()}, intCmp, next), "Range.from"},
+		{"an unbounded range just below the threshold", RangeSeq(Range[int64]{Start: math.MaxInt64 - rangeEndlessMin, End: None[int64]()}, intCmp, next), "Range.from"},
+		{"an unbounded range just above the threshold", RangeSeq(Range[int64]{Start: math.MaxInt64 - rangeEndlessMin + 1, End: None[int64]()}, intCmp, next), ""},
+		{"an unbounded range from Int.max_value", RangeSeq(Range[int64]{Start: math.MaxInt64, End: None[int64]()}, intCmp, next), ""},
+		{"step_by up from -1", StepByRangeSeq(Range[int64]{Start: -1, End: None[int64]()}, int64(1), intCmp, step), "Range.step_by"},
+		{"step_by up from Int.min_value", StepByRangeSeq(Range[int64]{Start: math.MinInt64, End: None[int64]()}, int64(3), intCmp, step), "Range.step_by"},
+		{"step_by down from -1", StepByRangeSeq(Range[int64]{Start: -1, End: None[int64]()}, int64(-2), intCmp, step), "Range.step_by"},
+		{"step_by down from 0", StepByRangeSeq(Range[int64]{Start: 0, End: None[int64]()}, int64(-1), intCmp, step), "Range.step_by"},
+		{"step_by down near Int.min_value", StepByRangeSeq(Range[int64]{Start: math.MinInt64 + 5, End: None[int64]()}, int64(-1), intCmp, step), ""},
+		{"step_by down just above the threshold", StepByRangeSeq(Range[int64]{Start: math.MinInt64 + rangeEndlessMin, End: None[int64]()}, int64(-1), intCmp, step), "Range.step_by"},
+		{"step_by down just below the threshold", StepByRangeSeq(Range[int64]{Start: math.MinInt64 + rangeEndlessMin - 1, End: None[int64]()}, int64(-1), intCmp, step), ""},
+		{"step_by up just below the threshold", StepByRangeSeq(Range[int64]{Start: math.MaxInt64 - rangeEndlessMin, End: None[int64]()}, int64(1), intCmp, step), "Range.step_by"},
+		{"step_by up just above the threshold", StepByRangeSeq(Range[int64]{Start: math.MaxInt64 - rangeEndlessMin + 1, End: None[int64]()}, int64(1), intCmp, step), ""},
 	} {
 		if got := SeqEndless(fr, c.seq); got != c.want {
 			t.Errorf("%s: SeqEndless = %q, want %q", c.name, got, c.want)
