@@ -613,6 +613,7 @@
 10-generics-and-type-wrappers/type_wrappers_test.nomi:run	ran
 10-generics-and-type-wrappers/type_wrappers_test.nomi:shape_size	ran
 11-interfaces-and-impls/block_impl_diagnostics_test.nomi:only	ran
+11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi:Holder.inspect	ran
 11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi:circle_shape	ran
 11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi:give	ran
 11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi:of	ran
@@ -1325,6 +1326,7 @@
 15-app-and-defer/file_store_pattern_test.nomi:serialize_one	ran
 15-app-and-defer/file_store_pattern_test.nomi:write_all	ran
 15-app-and-defer/import_vs_app/helper.nomi:format	ran
+15-app-and-defer/import_vs_app/import_app.nomi:ImportApp.inspect	ran
 15-app-and-defer/import_vs_app/import_app.nomi:boot	ran
 15-app-and-defer/import_vs_app/import_app.nomi:main	ran
 15-app-and-defer/import_vs_app/wallclock.nomi:FakeClock.inspect	ran
