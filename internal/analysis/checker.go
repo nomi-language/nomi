@@ -7553,11 +7553,14 @@ func (c *checker) checkTypeParamQualifiedCall(n *ast.Call) (Type, bool) {
 	}
 	if len(providers) == 1 {
 		ft := typeParamQualifiedMethodFuncType(providers[0], fa.Field.Name, tp)
-		if ft != nil && len(providers[0].TypeArgs) > 0 {
-			// `C.make(c)` under `where C: Make<T>`: the bound's arguments
-			// name which of C's impls an instance calls, when C implements
-			// Make at several (impl_selection.go), so the reference keeps
-			// the signature they give.
+		if ft != nil {
+			// The reference keeps the signature the call is typed by, with
+			// self as T: `T.zero(n)` is `(Int) -> T`, which an instance's
+			// substitution makes concrete, and which names the instance a
+			// call with no receiver operand reaches (`T.zero(n)` at
+			// `T = Box<String>`). Under `where C: Make<T>`, the bound's
+			// arguments also name which of C's impls an instance calls,
+			// when C implements Make at several (impl_selection.go).
 			pos := Pos{Line: fa.Field.Line, Col: fa.Field.Col}
 			if existing := c.fa.References[pos]; existing != nil {
 				ref := *existing
