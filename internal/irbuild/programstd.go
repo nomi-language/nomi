@@ -45,7 +45,9 @@ import (
 // module with a host function stay shared: the VM has intrinsics and rows
 // for them, and their host functions cross into Go over rt types. A new
 // module written in Nomi needs no rt type and no row: list it here.
-var programStdModules = map[string]bool{}
+var programStdModules = map[string]bool{
+	"uuid": true,
+}
 
 // isProgramStd reports whether the std module named name (`uuid`, without
 // `std/`) is lowered with each program rather than once for the process.

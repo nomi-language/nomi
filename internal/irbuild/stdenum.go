@@ -778,25 +778,6 @@ var stdEnumSpecs = []stdEnumSpec{{
 		bareVariant("Zero"), bareVariant("One"), bareVariant("Two"),
 		bareVariant("Few"), bareVariant("Many"), bareVariant("Other"),
 	},
-}, {
-	// std/uuid's `UuidError`, the error of `Uuid.parse`, `Uuid.from_bytes`
-	// and the ``Uuid`…` `` literal. Separator and Digit share their two
-	// slots. See rt/uuid.go.
-	origin:   "std/uuid",
-	nomi:     "UuidError",
-	goType:   reflect.TypeFor[rt.UuidError](),
-	tagField: "Tag",
-	variants: []stdEnumVariantSpec{
-		structScalarVariant("Length", "length", "Length", kindInt),
-		structFieldsVariant("Separator",
-			scalarField("index", "Index", kindInt, ""),
-			scalarField("found", "Found", kindString, ""),
-		),
-		structFieldsVariant("Digit",
-			scalarField("index", "Index", kindInt, ""),
-			scalarField("found", "Found", kindString, ""),
-		),
-	},
 }}
 
 // opaqueDuration indexes the `Duration` row of opaqueSpecs, which two variant
