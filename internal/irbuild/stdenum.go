@@ -750,6 +750,21 @@ var stdEnumSpecs = []stdEnumSpec{{
 		bareVariant("ZeroWeightTotal"),
 		structScalarVariant("OsEntropy", "reason", "Reason", kindString),
 	},
+}, {
+	// std/locale's `LocaleError`, the error of `Locale.parse`,
+	// `Locale.from_posix` and the ``Locale`…` `` literal. Random's Error
+	// shape: struct-shaped scalar payloads beside a bare variant, one slot
+	// each. See rt/localeerror.go.
+	origin:   "std/locale",
+	nomi:     "LocaleError",
+	goType:   reflect.TypeFor[rt.LocaleError](),
+	tagField: "Tag",
+	variants: []stdEnumVariantSpec{
+		bareVariant("Empty"),
+		structScalarVariant("Underscore", "suggestion", "Suggestion", kindString),
+		structScalarVariant("Malformed", "text", "Text", kindString),
+		structScalarVariant("UnknownSubtag", "subtag", "Subtag", kindString),
+	},
 }}
 
 // opaqueDuration indexes the `Duration` row of opaqueSpecs, which two variant

@@ -799,6 +799,20 @@ var stdStructSpecs = []stdStructSpec{{
 		stdStructRowField("failure", stdSpecAssertionFailure),
 	},
 	transparent: true,
+}, {
+	// std/locale's fallible-constructor carrier, the calendar carriers'
+	// arrangement: `Locale.parse` and `Locale.from_posix` cross as data and
+	// locale.nomi's `Locale.lift` rebuilds the `LocaleError` variant. The
+	// value is the canonical tag's String, so every field is a scalar.
+	origin: "std/locale",
+	nomi:   "LocaleAttempt",
+	goType: reflect.TypeFor[rt.LocaleResult](),
+	fields: []stdStructField{
+		stdScalarField("value", kindString),
+		stdScalarField("kind", kindInt),
+		stdScalarField("detail", kindString),
+	},
+	transparent: true,
 }}
 
 // The spec indices a row needs to name another row. Constants rather than

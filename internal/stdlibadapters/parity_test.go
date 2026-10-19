@@ -231,6 +231,23 @@ func randomCases() map[string][]argSet {
 	}
 }
 
+func localeCases() map[string][]argSet {
+	tags := sets(a(s("pt-BR")), a(s("zh-Hant-HK")), a(s("es-419")), a(s("und")), a(s("en-US-u-nu-latn")))
+	return map[string][]argSet{
+		"locale.locale_parse_raw": sets(a(s("EN-us")), a(s("iw")), a(s("pt_BR")), a(s("")), a(s("en--US")),
+			a(s("xx")), a(s("zh-hant-hk"))),
+		"locale.locale_from_posix_raw": sets(a(s("pl_PL.UTF-8")), a(s("en_US@euro")), a(s("C")), a(s("POSIX")),
+			a(s("sr_RS@latin")), a(s("")), a(s("not a locale"))),
+		"locale.locale_language":  tags,
+		"locale.locale_script":    tags,
+		"locale.locale_region":    tags,
+		"locale.locale_fallbacks": append(tags, sets(a(s("es-MX")), a(s("en-150")), a(s("zh-TW")))...),
+		"locale.locale_negotiate": sets(a(strs("pl-PL"), strs("en", "pl", "es"), s("en")),
+			a(strs("de", "es-MX"), strs("en", "pl", "es"), s("en")), a(strs("ja"), strs("en", "pl"), s("en")),
+			a(strs(), strs("en"), s("pl")), a(strs("pl"), strs(), s("en"))),
+	}
+}
+
 // parity holds one comparison run.
 type parity struct {
 	t       *testing.T
@@ -408,6 +425,7 @@ func TestParity_EveryBindingReproducesItsRecordedOutcomes(t *testing.T) {
 	p := newParity(t)
 	p.run(calendarCases())
 	p.run(randomCases())
+	p.run(localeCases())
 	p.regex()
 
 	updateOutcomes(t, funcsGoldenPath, p.lines)

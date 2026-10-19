@@ -196,6 +196,10 @@ var pureCrossings = map[string]bool{
 	"Map.remove": true, "Map.contains?": true, "Map.merge": true, "Map.keys": true,
 	"Map.values": true, "Map.map_values": true, "Map.map_keys": true, "Map.map_next": true,
 
+	"locale.locale_fallbacks": true, "locale.locale_from_posix_raw": true, "locale.locale_language": true,
+	"locale.locale_negotiate": true, "locale.locale_parse_raw": true, "locale.locale_region": true,
+	"locale.locale_script": true,
+
 	"Date.days_between": true, "Date.to_string": true,
 	"DateTime.day": true, "DateTime.hour": true, "DateTime.minute": true, "DateTime.month": true,
 	"DateTime.nanosecond": true, "DateTime.second": true, "DateTime.to_offset": true,
