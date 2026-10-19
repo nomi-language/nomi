@@ -220,6 +220,9 @@ async function runNomi(args: string[], file: vscode.Uri): Promise<void> {
     `nomi ${args.map((a) => (a === file.fsPath ? path.basename(a) : a)).join(" ")}`,
     "nomi",
     new vscode.ShellExecution(nomi, args, { cwd: rootOf(file) }),
+    // A failed test (an assertion, a trap, a test stopped by its time
+    // limit) becomes a problem at its line: package.json's nomi-test matcher.
+    args[0] === "test" ? ["$nomi-test"] : [],
   );
   task.presentationOptions = {
     reveal: vscode.TaskRevealKind.Always,
