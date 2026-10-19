@@ -16,7 +16,10 @@ and its forks:
   for the `test`, `group` or `//!` attached test under the cursor) and
   **Nomi: Restart Language Server**. Runs happen in a shared task terminal,
   from the nearest directory holding `nomi.toml` (else `.git`, else the
-  workspace folder). A run still in flight is stopped first.
+  workspace folder). A run still in flight is stopped first. A test run's
+  failures (an assertion, a trap, a test stopped by its time limit) appear
+  in the Problems panel at their lines, through the extension's `$nomi-test`
+  problem matcher.
 - Code lenses from `nomi-lsp`: **Run test**, **Run group** and **Run attached
   test** above each `test`, `group` and `//!` test (the lens command
   `nomi.runTest`, which runs `nomi test <file> --line N`), and **Run** above

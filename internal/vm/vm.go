@@ -52,6 +52,7 @@ import (
 	"io"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/rt"
@@ -143,6 +144,9 @@ type Machine struct {
 	// stopCtx is StopOn's context, which the frames the machine starts
 	// from Go are built over, or nil.
 	stopCtx context.Context
+	// caseLimit is how long each test case RunCases runs may take, or zero
+	// for no limit. See caselimit.go.
+	caseLimit time.Duration
 	// dbg is the debugger this machine reports to, or nil. A machine with
 	// one compiles its functions with statement hooks (debug.go).
 	dbg *Debugger

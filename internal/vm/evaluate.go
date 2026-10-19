@@ -48,6 +48,12 @@ type fuel struct {
 	stop    <-chan struct{}
 	stopped atomic.Bool
 	ticks   atomic.Uint32
+	// watch says the fuel counts nothing and only answers whether stopped
+	// was set: a test case's time limit (caselimit.go), whose timer sets it.
+	// A step then costs one atomic load, which no task contends for. outer
+	// is the fuel of the machine the case runs on, StopOn's, still burned.
+	watch bool
+	outer *fuel
 }
 
 func newFuel(lim Limits) *fuel {
@@ -60,6 +66,15 @@ func newFuel(lim Limits) *fuel {
 // so a program that catches the failure and loops fails again at its next
 // call or backward branch.
 func (f *fuel) burn() error {
+	if f.watch {
+		if f.stopped.Load() {
+			return ErrStopped
+		}
+		if f.outer != nil {
+			return f.outer.burn()
+		}
+		return nil
+	}
 	if f.left.Add(-1) < 0 {
 		if f.stopped.Load() {
 			return ErrStopped

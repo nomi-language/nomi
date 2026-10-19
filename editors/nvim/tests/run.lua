@@ -389,6 +389,32 @@ test('neotest output shows the coloured report, diagnostics the plain message', 
   eq(results[path].status, 'failed', 'file status')
 end)
 
+-- A case `nomi test --timeout` stopped is a failed record at the line it was
+-- running, its message the limit and then the stack.
+test('neotest shows a timed-out test as failed at the line it was running', function()
+  stub_neotest_lib()
+  local path = write('timeout_test.nomi', source)
+  local message = '  line 7: did not finish within 10s, so it was stopped\n'
+    .. '  it was running:\n'
+    .. '    timeout_test.nomi:7 in spin\n'
+    .. '    timeout_test.nomi:6 in bad\n'
+    .. '  help: `nomi test --timeout <duration>` sets how long a case may run (10s unless given), '
+    .. 'and `--timeout 0` removes the limit'
+  local records = {
+    record({ file = path, line = 1, name = 'a :: ok', status = 'passed', message = '' }),
+    record({ file = path, line = 5, name = 'a :: bad', status = 'failed', message = message, error_line = 7 }),
+    '{"type":"summary","passed":1,"failed":1,"blocked":0}',
+  }
+  local results = run_results(path, records)
+  local bad = results[path .. '::bad']
+  eq(bad.status, 'failed', 'status')
+  eq(bad.short, 'line 7: did not finish within 10s, so it was stopped', 'short')
+  eq(bad.errors[1].line, 6, 'error line')
+  check(bad.errors[1].message:find('timeout_test.nomi:7 in spin', 1, true) ~= nil,
+    'the message carries the stack: ' .. bad.errors[1].message)
+  eq(results[path].status, 'failed', 'file status')
+end)
+
 test('neotest output falls back to plain text without a report', function()
   stub_neotest_lib()
   local path = write('plain_test.nomi', source)

@@ -17,6 +17,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 )
 
 var (
@@ -41,10 +42,12 @@ const usage = `usage:
   nomi <file> [args]                    the same as nomi run, for a file that ends in
                                         .nomi or starts with #!; with a first line of
                                         #!/usr/bin/env nomi it runs as an executable script
-  nomi test [path] [--line N] [--format text|json] [--watch]
+  nomi test [path] [--line N] [--format text|json] [--timeout <duration>] [--watch]
                                         run test files on the VM; --watch runs them
                                         again whenever a .nomi file under path, or a
-                                        file the tests load, changes
+                                        file the tests load, changes; a case that runs
+                                        longer than --timeout (default 10s, 0 for none)
+                                        is stopped and fails
   nomi check [--format full|short] <path>
                                         analyze and lower without running, test
                                         files and their cases included; short prints
@@ -511,12 +514,12 @@ func runTest(args []string) error {
 	if parsed.watch {
 		os.Exit(testWatchCommand(parsed))
 	}
-	return runTestVM(parsed.root, parsed.opts, parsed.format)
+	return runTestVM(parsed.root, parsed.opts, parsed.format, parsed.timeout)
 }
 
 func isStdlibTestPath(path string) bool { return vmcmd.IsStdlibPath(path) }
 
-const testUsage = "usage: nomi test [path] [--line N] [--format text|json] [--watch]"
+const testUsage = "usage: nomi test [path] [--line N] [--format text|json] [--timeout <duration>] [--watch]"
 
 // testArgs is `nomi test`'s parsed command line. Flags may appear in any order
 // around the path.
@@ -526,10 +529,13 @@ type testArgs struct {
 	format vmhost.TestFormat
 	// watch is --watch: run the tests again on every change (watch_cmd.go).
 	watch bool
+	// timeout is --timeout: how long each case may run, or zero for no
+	// limit (vmhost.DefaultTestTimeout unless given).
+	timeout time.Duration
 }
 
 func parseTestArgs(args []string) (testArgs, error) {
-	parsed := testArgs{root: ".", format: vmhost.TestFormatText}
+	parsed := testArgs{root: ".", format: vmhost.TestFormatText, timeout: vmhost.DefaultTestTimeout}
 	usage := func() (testArgs, error) { return testArgs{}, errors.New(testUsage) }
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
@@ -547,6 +553,20 @@ func parseTestArgs(args []string) (testArgs, error) {
 			parsed.opts.LineSet = true
 		case arg == "--watch":
 			parsed.watch = true
+		case arg == "--timeout" || strings.HasPrefix(arg, "--timeout="):
+			value, inline := strings.CutPrefix(arg, "--timeout=")
+			if !inline {
+				i++
+				if i >= len(args) {
+					return usage()
+				}
+				value = args[i]
+			}
+			timeout, err := parseTestTimeout(value)
+			if err != nil {
+				return testArgs{}, err
+			}
+			parsed.timeout = timeout
 		case arg == "--format" || strings.HasPrefix(arg, "--format="):
 			value, inline := strings.CutPrefix(arg, "--format=")
 			if !inline {
@@ -571,6 +591,16 @@ func parseTestArgs(args []string) (testArgs, error) {
 		}
 	}
 	return parsed, nil
+}
+
+// parseTestTimeout reads a `--timeout` value: a Go duration (`30s`, `2m`,
+// `500ms`), with `0` for no limit.
+func parseTestTimeout(value string) (time.Duration, error) {
+	d, err := time.ParseDuration(value)
+	if err != nil || d < 0 {
+		return 0, fmt.Errorf("nomi test: invalid --timeout %q: want a duration such as 30s, 2m or 500ms, or 0 for no limit", value)
+	}
+	return d, nil
 }
 
 func discoverTestFiles(root string) ([]string, error) {
