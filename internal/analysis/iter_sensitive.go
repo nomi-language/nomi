@@ -383,6 +383,9 @@ func AnalyzeIterSensitivity(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	// Validate call sites and stray break/continue statements.
 	s.validate(nodes)
 
+	// A terminal that must drain a source it can see never ends.
+	s.checkInfiniteIters(nodes)
+
 	return s.errors
 }
 
