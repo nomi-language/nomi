@@ -6434,6 +6434,18 @@ line 3: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; l
 
 Those terminals are `to_list`, `to_vector`, `to_set`, `to_map`, `count`, `last`, `reverse`, `flatten`, `sort`, `sort_by`, `sort_with`, `partition`, `group_by`, `frequencies`, `min`, `max`, `min_by`, `max_by`, `sum`, `String.join`, `Maybe.values`, `Result.partition`, `Task.spawn_all`, `Supervisor.spawn_all`, and `reduce`, `each` and `map_reduce` when their callback cannot `break`. The terminals that may stop early do not trap: `first`, `find`, `any?`, `all?`, `contains?`, `get`, `empty?`, `not_empty?`, `each_while`, `Maybe.collect`, `Result.collect`, and a `reduce`, `each` or `map_reduce` whose callback can `break`. An iterator that never ends without saying so (a user type that does not write `infinite?`, a `take_while` whose predicate never fails) still runs until it is stopped.
 
+When the whole pipeline is written where the terminal is, the checker reports the trap as a compile error instead, with the same words, at the terminal and naming the source:
+
+```nomi
+fn coins(coin: Int) -> List<Int> {
+    coin
+    |> Iter.repeat()
+    |> Iter.to_list() // error: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; ...
+}
+```
+
+It follows the rules above through pipes, nested calls (`Iter.to_list(Iter.map(Iter.from(0), f))`) and local bindings whose value is such a pipeline, through any number of them (`xs = Iter.from(0)`, then `ys = Iter.map(xs, f)`, then `Iter.sum(ys)`). It reads only what the source spells: a `Range.from` whose start is an `Int` literal at least 0 and at least 2^48 below `Int.max_value`, `Range.step_by` of such a `Range.from` starting at most 2^60, or of `Range.naturals`, by a literal step between -1024 and 1024 other than 0, `Iter.chunks` with a literal size above 0, and `Iter.cycle` of an infinite source or of a non-empty list, vector, set or map literal. A callback with `break` or `continue` in it, or one it cannot see into, ends the analysis, as `take` and `take_while` do. A parameter, a field, a `once`, a function's result and a user `impl Iter` are not followed, and the runtime trap still catches them. The language server offers to put `|> Iter.take(todo)` before such a pipe stage.
+
 Implementing it means walking your own structure and stopping as soon as `yield` says to:
 
 ```nomi

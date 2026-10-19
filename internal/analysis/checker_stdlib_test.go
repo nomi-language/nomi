@@ -1025,7 +1025,7 @@ fn f() -> List<#(Int, String)> { Iter.zip([1, 2, 3], ["a", "b"]) |> Iter.to_list
 func TestIterToListOnZipIter(t *testing.T) {
 	_, errs := checkSourceWithStdlib(`
 fn f() -> List<#(Int, Int)> {
-    Iter.to_list(Iter.zip(Iter.from(0), Iter.from(10)))
+    Iter.to_list(Iter.zip(Iter.from(0), [10, 11]))
 }
 `)
 	expectNoStdlibErrors(t, errs)

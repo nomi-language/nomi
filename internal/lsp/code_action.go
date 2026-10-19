@@ -31,6 +31,8 @@ import (
 //     this stage" for a Display value piped into a stage that takes a String.
 //   - "Remove the `return`" for a bare return that ends a body
 //     (code_action_useless_return.go).
+//   - "Limit with `Iter.take`" for a pipe stage that drains an infinite
+//     iterator (code_action_infinite.go).
 //   - the fix a parse error carries: braces around a body written over
 //     several lines, `//` for a `///` or `//!` inside a body
 //     (code_action_parse_fix.go).
@@ -52,6 +54,7 @@ func (s *Server) textDocumentCodeAction(_ *glsp.Context, params *protocol.CodeAc
 		actions = append(actions, buildLambdaPipeStageActions(snap.Content, uri, params.Context.Diagnostics)...)
 		actions = append(actions, buildPipeToStringActions(snap.Content, uri, params.Context.Diagnostics)...)
 		actions = append(actions, buildUselessReturnActions(snap.Content, uri, params.Context.Diagnostics)...)
+		actions = append(actions, buildLimitInfiniteActions(snap.Content, uri, params.Context.Diagnostics)...)
 		actions = append(actions, buildParseFixActions(snap.Content, uri, snap.Errors, params.Context.Diagnostics)...)
 	}
 	actions = append(actions, s.buildRefactorActions(snap.Content, snap.Nodes, snap.Analysis, uri, params.Range, params.Context.Diagnostics, only)...)
