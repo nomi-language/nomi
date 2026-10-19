@@ -208,6 +208,10 @@ type implDef struct {
 	// siblingTemplate is the other file's template a block over it is
 	// registered per instance for; the block itself lowers nothing.
 	siblingTemplate *genericTemplate
+	// stdRecvTemplate is the block over a std generic container this def
+	// stands for; it lowers nothing, and each container kind a call needs
+	// registers a def of its own (stdrecvimpl.go).
+	stdRecvTemplate *stdRecvTemplate
 	// ifaceName is the interface as written, "" for an inherent block. It is
 	// recorded even when the interface is NOT declared in this module — an
 	// `impl Debug for Member` still lowers its function, and
@@ -713,6 +717,11 @@ func (g *gen) registerImpl(ib *ast.ImplBlock) {
 		g.registerSiblingTemplateImpl(d, ib, tpl)
 		return
 	}
+	if g.registerStdRecvTemplate(d, ib) {
+		// An impl over a std generic container, registered per container
+		// kind when a call needs it. See stdrecvimpl.go.
+		return
+	}
 	if len(ib.Generics) > 0 || len(ib.WhereClauses) > 0 {
 		d.lowerable, d.why, d.whyDetail = false, "generic impl block", typeText(ib.Receiver)
 		return
@@ -831,7 +840,7 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 	// kindInvalid: sentinel — an in-band request, never an operand.
 	if recv == kindInvalid {
 		var ok bool
-		recv, ok = g.receiverKind(ib.Receiver)
+		recv, ok = g.receiverKind(ib)
 		if !ok {
 			// The RECEIVER's own reason, exactly as the interface arm above
 			// reports the INTERFACE's. An impl block adds no reason of its own
@@ -932,9 +941,22 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 // A builtin scalar is admitted: `impl Numberish for Int` is legal under the
 // orphan rule as long as the interface is local, and it is precisely the case a
 // Go method could not express.
-func (g *gen) receiverKind(te ast.TypeExpr) (kind, bool) {
+func (g *gen) receiverKind(ib *ast.ImplBlock) (kind, bool) {
+	te := ib.Receiver
 	switch q := te.(type) {
 	case *ast.SimpleType:
+	case *ast.GenericType:
+		// `impl Show for List<Int>`: a std container at concrete arguments,
+		// for an interface of the program's own (stdrecvimpl.go). A user
+		// generic type's receiver is its template's (genericimpl.go).
+		if !g.programIface(ib) {
+			return kindInvalid, false
+		}
+		k := g.typeOf(te)
+		if _, _, std := stdRecvParts(k); !std {
+			return kindInvalid, false
+		}
+		return k, true
 	case *ast.QualifiedType:
 		// `impl Display for lib.Dog`: another file's type, which this file
 		// may give an impl of an interface it declares or std declares.
@@ -1327,7 +1349,7 @@ func (g *gen) implDecl(ib *ast.ImplBlock) {
 		g.rejectWithheldItems(d, ib)
 		return
 	}
-	if g.isGenericImplTemplate(ib) || d.siblingTemplate != nil {
+	if g.isGenericImplTemplate(ib) || d.siblingTemplate != nil || d.stdRecvTemplate != nil {
 		// A TEMPLATE, not an impl. Lowers nothing and REFUSES nothing, which is
 		// funcDecl's rule for a monomorphized generic `fn` verbatim: a template
 		// is not a function, it is a rule for making them. Every instance is

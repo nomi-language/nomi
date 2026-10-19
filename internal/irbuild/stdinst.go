@@ -971,6 +971,11 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, method string) (
 		}
 		return no()
 	}
+	if v, rk, mobile, ok, handled := bl.stdRecvKindCall(t, k, method); handled {
+		// `T.zero(n)` at a `List<Int>`, `Zero.zero<Maybe<Int>>(1)`: the
+		// program's impl over the container. See stdrecvimpl.go.
+		return v, rk, mobile, ok, true
+	}
 	if method == "contains?" && (base == "Set" || base == "Map" || base == "List" || base == "Vector") {
 		// `C.contains?(c, x)` at a Set, Map, List or Vector: the impl is the
 		// intrinsic the owner-qualified call reaches (`Set.contains?`), not

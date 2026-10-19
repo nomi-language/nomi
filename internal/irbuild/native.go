@@ -946,9 +946,14 @@ type gen struct {
 	// siblingInstDone is each (impl block, owner instance) pair registered
 	// here for another file's template. See siblingtemplateimpl.go.
 	siblingInstDone map[siblingInstKey]bool
-	importWhy       string
-	typesBusy       bool
-	typesDone       bool
+	// stdRecvTemplates are this file's impl blocks over a std generic
+	// container, and stdRecvDone each one registered at one of its kinds
+	// (nil when it declined there). See stdrecvimpl.go.
+	stdRecvTemplates []*stdRecvTemplate
+	stdRecvDone      map[stdRecvKey]*implDef
+	importWhy        string
+	typesBusy        bool
+	typesDone        bool
 	// building is the type group this file's types are built in, a group
 	// of this file alone when it is on no cycle; nil until the build starts
 	// and for a stdlib module. See typecycle.go.

@@ -174,6 +174,17 @@ const (
 		"impl Gives<String> for Two {\n    fn gives(_t: Two) -> String {\n        \"two\"\n    }\n}\n\n" +
 		"fn took<C, T>(c: C, x: T) -> String where C: Takes<T> {\n    C.takes(c, x)\n}\n\n" +
 		"fn gives_text(g: Gives<String>) -> String {\n    Gives.gives(g)\n}"
+	// A program interface implemented for std containers: generically over
+	// List and Maybe, at a concrete Map, and receiverless for List.
+	mxShow = "interface Show {\n    fn show(value: self) -> String\n    fn loud(value: self) -> String {\n        Show.show(value) + \"!\"\n    }\n}\n\n" +
+		"interface Zero {\n    fn zero(n: Int) -> self\n}\n\n" +
+		"impl Show for Int {\n    fn show(n: Int) -> String {\n        \"i${n}\"\n    }\n}\n\n" +
+		"impl Zero for Int {\n    fn zero(n: Int) -> Int {\n        n\n    }\n}\n\n" +
+		"impl Show for List<T> where T: Show {\n    fn show(xs: List<T>) -> String {\n        \"[\" + (xs |> Iter.map(T.show(&1)) |> String.join(\" \")) + \"]\"\n    }\n}\n\n" +
+		"impl Show for Maybe<T> where T: Show {\n    fn show(m: Maybe<T>) -> String {\n        case m {\n            Some(x) -> \"some \" + T.show(x)\n            None -> \"none\"\n        }\n    }\n}\n\n" +
+		"impl Show for Map<String, Int> {\n    fn show(m: Map<String, Int>) -> String {\n        \"map${Map.size(m)}\"\n    }\n}\n\n" +
+		"impl Zero for List<T> where T: Zero {\n    fn zero(n: Int) -> List<T> {\n        Iter.repeat(T.zero(n)) |> Iter.take(2) |> Iter.to_list()\n    }\n}\n\n" +
+		"fn shown<T>(x: T) -> String where T: Show {\n    T.loud(x)\n}"
 )
 
 var mxFeatures = []mxFeature{
@@ -265,6 +276,14 @@ var mxFeatures = []mxFeature{
 		obs: "gives_text($v)", want: "two", tags: tagExistential | tagWidens},
 	{name: "two-instantiation result", decls: mxTwo, typ: "Int", expr: "Gives.gives(#Two{n: 6})", want: "6",
 		tags: tagExpects, reject: "only the result's type tells them apart"},
+	{name: "container impl call", decls: mxShow, typ: "String",
+		expr: `Show.loud([[1], [2]]) + List.show([3]) + Show.show(%{"a" => 1})`, want: `"[[i1] [i2]]![i3]map1"`, tags: tagCall},
+	{name: "container impl bound", decls: mxShow, typ: "String", expr: "shown(Some([4]))", want: `"some [i4]!"`,
+		tags: tagCall},
+	{name: "container receiverless impl", decls: mxShow, typ: "List<List<Int>>", expr: "Zero.zero<List<List<Int>>>(5)",
+		want: "[[5, 5], [5, 5]]", tags: tagCall},
+	{name: "container existential", decls: mxShow, typ: "Show", expr: "[1, 2]", obs: "Show.loud($v)", want: "[i1 i2]!",
+		tags: tagExistential | tagWidens},
 	{name: "existential list", typ: "List<Display>", expr: `[1, "a"]`,
 		obs: `$v |> Iter.map(fn d -> Display.to_string(d)) |> String.join(",")`, want: "1,a",
 		tags: tagExistential | tagExpects, reject: "list element type mismatch"},
@@ -1043,7 +1062,12 @@ func checkCell(dir string, c mxCell) mxOutcome {
 var mxKnown = []struct {
 	gap   string
 	match func(c mxCell) bool
-}{}
+}{
+	{gap: "a declined constructor argument leaves its block terminated", match: func(c mxCell) bool {
+		return c.f.name == "container existential" && mxHas(c, "Iter.loop callback")
+	}},
+	{gap: "std container held as a program interface", match: func(c mxCell) bool { return c.f.name == "container existential" }},
+}
 
 // mxHas reports whether one of c's wrapping contexts is named name.
 func mxHas(c mxCell, name string) bool {

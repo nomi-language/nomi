@@ -719,7 +719,10 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 			return r, kindString, false, true
 		}
 	}
-	if ti.Name == "Result" && method == "map_err" {
+	if p := bl.stdRecvOwnerPlan(t, args, ti.Name, method); p != nil {
+		// `List.show(xs)`: the program's impl over a std container.
+		plan = p
+	} else if ti.Name == "Result" && method == "map_err" {
 		plan = bl.resultMapErrPlan(t, args)
 	} else if ti.Name == "Maybe" && method == "to_result" {
 		plan = bl.preludeToResultPlan(t, args)

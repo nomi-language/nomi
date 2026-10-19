@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 375
-declared-cases 1162
+records 378
+declared-cases 1171
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1520,6 +1520,35 @@ H 706d16cd65b39d135fe03375fd3e2fd411cc5888c67cad2f4f671848617c7cb8
 T ok <root>/tests/11-interfaces-and-impls/block_impl_diagnostics_test.nomi :: an impl block inside a test body is rejected
 T ok <root>/tests/11-interfaces-and-impls/block_impl_diagnostics_test.nomi :: a derive inside a lambda body is rejected
 T test result: ok. 2 passed, 0 failed
+T
+C 11-interfaces-and-impls/container_impls/container_impls_test.nomi
+E 0
+N 9
+H 389fa8ab306acee85895d8053321713c3831807adb6f4cd942e7802ce2bd5acf
+T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: an interface-qualified call reaches each container's impl
+T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: a generic interface implemented for a container at several type arguments
+T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: a type-qualified call
+T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: nested instances
+T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: an interface default the impl does not override
+T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: a call through a bound
+T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: a receiverless function, by turbofish, result type and bound
+T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: pipes, placeholders and lambdas
+T ok <root>/tests/11-interfaces-and-impls/container_impls/container_impls_test.nomi :: std's own impls for the containers are unchanged
+T test result: ok. 9 passed, 0 failed
+T
+C 11-interfaces-and-impls/container_impls/impls.nomi
+E 1
+N 0
+H a01620cb9cd27eedd318510dbbbe32a9441546b196568f745622078b942b9541
+T --- stderr ---
+T nomi run: <root>/tests/11-interfaces-and-impls/container_impls/impls.nomi declares no `fn main`, so there is no program to run
+T
+C 11-interfaces-and-impls/container_impls/protocols.nomi
+E 1
+N 0
+H 68e12310733f53c7a13650fba605203d747e7052f5503c2811423ed8587906b4
+T --- stderr ---
+T nomi run: <root>/tests/11-interfaces-and-impls/container_impls/protocols.nomi declares no `fn main`, so there is no program to run
 T
 C 11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi
 E 0

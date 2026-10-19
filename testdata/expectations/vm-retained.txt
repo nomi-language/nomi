@@ -612,6 +612,55 @@
 10-generics-and-type-wrappers/type_wrappers_test.nomi:run	ran
 10-generics-and-type-wrappers/type_wrappers_test.nomi:shape_size	ran
 11-interfaces-and-impls/block_impl_diagnostics_test.nomi:only	ran
+11-interfaces-and-impls/container_impls/container_impls_test.nomi:List<Int>.size	ran
+11-interfaces-and-impls/container_impls/container_impls_test.nomi:Maybe<String>.size	ran
+11-interfaces-and-impls/container_impls/container_impls_test.nomi:has	PROBE: a synthesized argument is not a value of the declared type
+11-interfaces-and-impls/container_impls/container_impls_test.nomi:has	ran
+11-interfaces-and-impls/container_impls/container_impls_test.nomi:has	ran
+11-interfaces-and-impls/container_impls/container_impls_test.nomi:has	ran
+11-interfaces-and-impls/container_impls/container_impls_test.nomi:made	ran
+11-interfaces-and-impls/container_impls/container_impls_test.nomi:shown	PROBE: a synthesized argument is not a value of the declared type
+11-interfaces-and-impls/container_impls/container_impls_test.nomi:shown	ran
+11-interfaces-and-impls/container_impls/impls.nomi:List<Int>.holds?	ran
+11-interfaces-and-impls/container_impls/impls.nomi:List<Int>.loud	ran
+11-interfaces-and-impls/container_impls/impls.nomi:List<Int>.show	ran
+11-interfaces-and-impls/container_impls/impls.nomi:List<Int>.zero	ran
+11-interfaces-and-impls/container_impls/impls.nomi:List<List<Int>>.loud	ran
+11-interfaces-and-impls/container_impls/impls.nomi:List<List<Int>>.show	ran
+11-interfaces-and-impls/container_impls/impls.nomi:List<List<Int>>.zero	ran
+11-interfaces-and-impls/container_impls/impls.nomi:List<Maybe<Int>>.loud	ran
+11-interfaces-and-impls/container_impls/impls.nomi:List<String>.holds?	ran
+11-interfaces-and-impls/container_impls/impls.nomi:List<String>.loud	ran
+11-interfaces-and-impls/container_impls/impls.nomi:List<String>.show	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Map<String, Int>.loud	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Map<String, Int>.show	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Map<String, List<Int>>.loud	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Map<String, List<Int>>.show	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Maybe<Int>.holds?	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Maybe<Int>.loud	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Maybe<Int>.show	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Maybe<Int>.zero	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Maybe<List<Int>>.zero	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Maybe<List<Maybe<Int>>>.loud	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Maybe<List<Maybe<Int>>>.show	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Maybe<String>.loud	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Maybe<String>.show	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Maybe<Vector<Int>>.loud	PROBE: a synthesized argument is not a value of the declared type
+11-interfaces-and-impls/container_impls/impls.nomi:Maybe<Vector<Int>>.show	PROBE: a synthesized argument is not a value of the declared type
+11-interfaces-and-impls/container_impls/impls.nomi:Result<Int, String>.loud	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Result<Int, String>.show	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Set<String>.loud	PROBE: a synthesized argument is not a value of the declared type
+11-interfaces-and-impls/container_impls/impls.nomi:Set<String>.show	PROBE: a synthesized argument is not a value of the declared type
+11-interfaces-and-impls/container_impls/impls.nomi:Show.show	ran
+11-interfaces-and-impls/container_impls/impls.nomi:Vector<Int>.holds?	PROBE: a synthesized argument is not a value of the declared type
+11-interfaces-and-impls/container_impls/impls.nomi:Vector<Int>.holds?	PROBE: a synthesized argument is not a value of the declared type
+11-interfaces-and-impls/container_impls/impls.nomi:Vector<Int>.loud	PROBE: a synthesized argument is not a value of the declared type
+11-interfaces-and-impls/container_impls/impls.nomi:Vector<Int>.show	PROBE: a synthesized argument is not a value of the declared type
+11-interfaces-and-impls/container_impls/protocols.nomi:Int.loud	ran
+11-interfaces-and-impls/container_impls/protocols.nomi:Int.show	ran
+11-interfaces-and-impls/container_impls/protocols.nomi:Int.zero	ran
+11-interfaces-and-impls/container_impls/protocols.nomi:String.loud	ran
+11-interfaces-and-impls/container_impls/protocols.nomi:String.show	ran
 11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi:Tally.got	ran
 11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi:Tally.held	ran
 11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi:Tally.inspect	ran
