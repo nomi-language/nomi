@@ -2285,29 +2285,49 @@ func (*TryOp) NodeType() string { return "TryOp" }
 func (n *TryOp) LineNum() int   { return n.Line }
 
 // Then is the pipe stage `x |> then fn v -> body`, which applies Lambda to the
-// piped value: `(fn v -> body)(x)`. It is only ever the right operand of a `|>`.
-// Line and Col are the `then` keyword's.
+// piped value: `(fn v -> body)(x)`, or `x |> then &f(a, &1)`, which applies
+// Capture to it. Exactly one of Lambda and Capture is set. It is only ever
+// the right operand of a `|>`. Line and Col are the `then` keyword's.
 type Then struct {
 	TriviaCarrier
 	SpanCarrier
-	Lambda *Lambda
-	Line   int
-	Col    int
+	Lambda  *Lambda
+	Capture *Capture
+	Line    int
+	Col     int
+}
+
+// Fn is the stage's function: its lambda or its capture.
+func (n *Then) Fn() Node {
+	if n.Capture != nil {
+		return n.Capture
+	}
+	return n.Lambda
 }
 
 func (*Then) NodeType() string { return "Then" }
 func (n *Then) LineNum() int   { return n.Line }
 
-// Tap is the pipe stage `x |> tap fn v -> body`, which runs Lambda on the piped
-// value for its effect and passes the value on unchanged. The lambda returns
-// Unit. It is only ever the right operand of a `|>`. Line and Col are the
-// `tap` keyword's.
+// Tap is the pipe stage `x |> tap fn v -> body` (or `x |> tap &f(&1)`),
+// which runs Lambda (or Capture) on the piped value for its effect and
+// passes the value on unchanged. Exactly one of Lambda and Capture is set,
+// and the function returns Unit. It is only ever the right operand of a
+// `|>`. Line and Col are the `tap` keyword's.
 type Tap struct {
 	TriviaCarrier
 	SpanCarrier
-	Lambda *Lambda
-	Line   int
-	Col    int
+	Lambda  *Lambda
+	Capture *Capture
+	Line    int
+	Col     int
+}
+
+// Fn is the stage's function: its lambda or its capture.
+func (n *Tap) Fn() Node {
+	if n.Capture != nil {
+		return n.Capture
+	}
+	return n.Lambda
 }
 
 func (*Tap) NodeType() string { return "Tap" }
@@ -2355,17 +2375,15 @@ func UpdateHole(n Node) *CurrentValue {
 	return cv
 }
 
-// Placeholder is a placeholder `&N` that leaves an argument of a call open:
-// a partial application's own argument (`add(1, &1)`), or the argument of
-// a pipe stage the piped value fills (`x |> divide(100, &1)`). The parser
-// reads every `&N` as a PlaceholderParam, and its slot rule
-// (parser/placeholders.go) writes one of these in its place when the call
-// is one of those two.
+// Placeholder is an `&N` that is one of a partial capture's own arguments:
+// `&1` in `&add(1, &1)` and `&connect("h", port: &1)` (Capture.PartialCall).
+// The parser writes one in place of the PlaceholderParam it read, so the
+// checker and the builder read the call as the partial application it is,
+// which takes the callee's parameter types, names and defaults.
 type Placeholder struct {
 	TriviaCarrier
 	SpanCarrier
-	// N is the placeholder's number: the partial's parameter it is, or 1
-	// for the piped value.
+	// N is the open argument's number: the partial's parameter it is.
 	N    int
 	Line int
 	Col  int
@@ -2374,116 +2392,92 @@ type Placeholder struct {
 func (*Placeholder) NodeType() string { return "Placeholder" }
 func (n *Placeholder) LineNum() int   { return n.Line }
 
-// PlaceholderFunc is an expression that a placeholder `&N` inside it makes
-// a function (spec §5, *Partial Application*): the whole expression in the
-// innermost slot that properly contains a placeholder, as the parser's slot
-// rule (parser/placeholders.go) finds it. `&1 > 2`, `&1 * 2 + 1`,
-// `#Point{x: &1, y: 0}` and `Int.max(&1, 0) + 1` are each one. A call whose
-// placeholders are its own arguments, numbered `&1`, `&2`, ... in the order
-// they are written (`add(1, &1)`), is a partial application and is not
-// wrapped; its placeholders are Placeholders, open arguments.
-//
-// Expr is the expression, whose placeholders are PlaceholderParams: `&N` is
-// the function's parameter N (Holes). A call of the function evaluates Expr
-// with them filled. The wrapper has no syntax of its own, so it holds no
-// trivia and no span: those it is asked for or given are Expr's.
-type PlaceholderFunc struct {
-	Expr Node
+// Capture is a function written as `&` and its body (spec §5, *Captures*):
+// a call (`&Int.max(&1, 0)`), a parenthesized expression (`&(&1 > 2)`) or a
+// literal (`&#Point{x: &1, y: 0}`, `&#(&1, 0)`, `&[&1]`). Each `&N` in Body
+// (a PlaceholderParam, or a Placeholder in a partial capture) is the
+// function's parameter N. A call of the function evaluates Body with the
+// parameters filled, as the equivalent lambda would. Line and Col are the
+// `&`'s.
+type Capture struct {
+	TriviaCarrier
+	SpanCarrier
+	Body Node
 	Line int
 	Col  int
 }
 
-func (*PlaceholderFunc) NodeType() string { return "PlaceholderFunc" }
-func (n *PlaceholderFunc) LineNum() int   { return n.Line }
+func (*Capture) NodeType() string { return "Capture" }
+func (n *Capture) LineNum() int   { return n.Line }
 
-func (n *PlaceholderFunc) GetSpan() Span {
-	if s, ok := n.Expr.(HasSpan); ok {
-		return s.GetSpan()
-	}
-	return Span{}
-}
-
-func (n *PlaceholderFunc) SetSpan(sp Span) {
-	if s, ok := n.Expr.(HasSpan); ok {
-		s.SetSpan(sp)
-	}
-}
-
-func (n *PlaceholderFunc) GetLeading() []Trivia  { return n.carrier().GetLeading() }
-func (n *PlaceholderFunc) GetTrailing() []Trivia { return n.carrier().GetTrailing() }
-func (n *PlaceholderFunc) AddLeading(x Trivia)   { n.carrier().AddLeading(x) }
-func (n *PlaceholderFunc) AddTrailing(x Trivia)  { n.carrier().AddTrailing(x) }
-func (n *PlaceholderFunc) SetLeading(x []Trivia) { n.carrier().SetLeading(x) }
-func (n *PlaceholderFunc) GetDanglingBefore() []Trivia {
-	return n.carrier().GetDanglingBefore()
-}
-func (n *PlaceholderFunc) GetDanglingAfter() []Trivia      { return n.carrier().GetDanglingAfter() }
-func (n *PlaceholderFunc) AddDanglingBefore(x Trivia)      { n.carrier().AddDanglingBefore(x) }
-func (n *PlaceholderFunc) AddDanglingAfter(x Trivia)       { n.carrier().AddDanglingAfter(x) }
-func (n *PlaceholderFunc) GetItemComments() *ItemComments  { return n.carrier().GetItemComments() }
-func (n *PlaceholderFunc) SetItemComments(c *ItemComments) { n.carrier().SetItemComments(c) }
-
-// triviaHolder is a node that embeds TriviaCarrier: every expression.
-type triviaHolder interface {
-	HasTrivia
-	HasDangling
-	HasItemComments
-	SetLeading([]Trivia)
-}
-
-// carrier is Expr's trivia.
-func (n *PlaceholderFunc) carrier() triviaHolder {
-	if t, ok := n.Expr.(triviaHolder); ok {
-		return t
-	}
-	return &TriviaCarrier{}
-}
-
-// Holes is the placeholders of the function's expression, in the order
-// they are written; `&N` stands for parameter N, and one may stand several
-// times. A placeholder of a placeholder function or a lambda inside the
-// expression is that one's.
-func (n *PlaceholderFunc) Holes() []*PlaceholderParam {
-	var holes []*PlaceholderParam
-	Inspect(n.Expr, func(m Node) bool {
-		switch v := m.(type) {
-		case *PlaceholderParam:
-			holes = append(holes, v)
-		case *PlaceholderFunc, *Lambda:
+// Holes is the parameters the capture's body reads, in the order they are
+// written; `&N` stands for parameter N, and one may stand several times. An
+// `&N` inside a lambda or another capture in the body is not this one's.
+// A partial capture's holes are its call's open arguments (Placeholder).
+func (n *Capture) Holes() []Node {
+	var holes []Node
+	Inspect(n.Body, func(m Node) bool {
+		switch m.(type) {
+		case *PlaceholderParam, *Placeholder:
+			holes = append(holes, m)
+		case *Capture, *Lambda:
 			return false
 		}
 		return true
 	})
 	sort.SliceStable(holes, func(i, j int) bool {
-		a, b := holes[i], holes[j]
-		return a.Line < b.Line || a.Line == b.Line && a.Col < b.Col
+		al, ac := holePos(holes[i])
+		bl, bc := holePos(holes[j])
+		return al < bl || al == bl && ac < bc
 	})
 	return holes
 }
 
-// IsPartialApplication reports whether n is a partial application: a call
-// one of whose own arguments, positional or named, is an open argument `&N`
-// (`add(1, &1)`, `connect("h", port: &1)`). Like a PlaceholderFunc, it is
-// a function written in place, so it routes as a trailing callback as a
-// lambda does (spec §5, *Lambdas at Call Sites*).
-func IsPartialApplication(n Node) bool {
-	call, ok := n.(*Call)
-	if !ok {
-		return false
+// HoleNumber is the parameter an `&N` names, either kind.
+func HoleNumber(h Node) int {
+	switch v := h.(type) {
+	case *PlaceholderParam:
+		return v.N
+	case *Placeholder:
+		return v.N
 	}
-	for _, arg := range call.Args {
-		if na, named := arg.(*NamedArg); named {
-			arg = na.Value
-		}
-		if _, open := arg.(*Placeholder); open {
-			return true
-		}
-	}
-	return false
+	return 0
 }
 
-// PlaceholderParam is a placeholder, `&N`: parameter N of the function the
-// slot around it forms (parser/placeholders.go).
+func holePos(h Node) (int, int) {
+	switch v := h.(type) {
+	case *PlaceholderParam:
+		return v.Line, v.Col
+	case *Placeholder:
+		return v.Line, v.Col
+	}
+	return 0, 0
+}
+
+// PartialCall is the call a partial capture applies: a capture whose body
+// is a call taking each of the capture's `&N` as one of its own arguments,
+// positional or named, numbered `&1`, `&2`, ... in the order they are
+// written, each once (`&add(1, &1)`, `&connect(&1, port: &2)`). Such a
+// capture takes the callee's parameter types, names and defaults. nil for
+// any other capture.
+func (n *Capture) PartialCall() *Call {
+	call, ok := n.Body.(*Call)
+	if !ok {
+		return nil
+	}
+	for _, a := range call.Args {
+		if na, named := a.(*NamedArg); named {
+			a = na.Value
+		}
+		if _, open := a.(*Placeholder); open {
+			return call
+		}
+	}
+	return nil
+}
+
+// PlaceholderParam is `&N` in a capture's body: the capture's parameter N.
+// One the parser finds outside any capture is the checker's error.
 type PlaceholderParam struct {
 	TriviaCarrier
 	SpanCarrier

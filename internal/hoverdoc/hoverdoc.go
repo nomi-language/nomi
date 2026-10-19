@@ -238,8 +238,8 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 	case analysis.SymbolEnumVariant:
 		return renderVariant(sym, false)
 	case analysis.SymbolArgHint:
-		// Synthetic hover-only marker for literal call args / `_`
-		// placeholders. Render as `<param_name>: <type>` so a hover on
+		// Synthetic hover-only marker for literal call args and the
+		// open `&N` of a partial capture. Render as `<param_name>: <type>` so a hover on
 		// `100` in `divide(100, 50)` shows `x: Int`.
 		if sym.Type != nil {
 			sig = sym.Name + ": " + displayValueType(sym.Type)

@@ -97,14 +97,10 @@ func TestHover_PipeCallStages(t *testing.T) {
   io.inspect([1, 2, 3] ▮|> Iter.filter(fn x -> x > 2) |> Iter.to_list())
 }
 `, "`List<Int>` → `Iter.filter(source, pred)` → `Iter<Int>`\n\n```nomi\nfn filter(source: Iter<Int>, pred: (Int) -> Bool) -> Iter<Int>\n```\n\nThe piped value fills `source`."},
-		{"a positional `&1`", `fn main() {
-  io.inspect(10 ▮|> divide(100, &1))
+		{"a then stage's capture", `fn main() {
+  io.inspect(10 ▮|> then &divide(100, &1))
 }
-`, "`Int` → `divide(a, b)` → `Int`\n\n```nomi\nfn divide(a: Int, b: Int) -> Int\n```\n\nThe piped value fills `b`."},
-		{"a named `&1`", `fn main() {
-  io.inspect(10 ▮|> divide(a: 100, b: &1))
-}
-`, "`Int` → `divide(a, b)` → `Int`\n\n```nomi\nfn divide(a: Int, b: Int) -> Int\n```\n\nThe piped value fills `b`."},
+`, "`Int` → `then &divide(100, &1)` → `Int`\n\n`&1` is the `Int`; the stage answers the capture's result."},
 		{"a pipe inside a lambda body", `fn main() {
   xs = [1, 2] |> Iter.map(fn n -> n ▮|> Int.to_string()) |> Iter.to_list()
   io.inspect(xs)

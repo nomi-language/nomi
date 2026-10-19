@@ -117,9 +117,9 @@ func (w *unresolvedWalk) visit(n ast.Node) bool {
 			case *ast.TryOp:
 				w.notValue[st.Expr] = true
 			case *ast.Then:
-				w.notValue[st.Lambda] = true
+				w.notValue[st.Fn()] = true
 			case *ast.Tap:
-				w.notValue[st.Lambda] = true
+				w.notValue[st.Fn()] = true
 			case *ast.If:
 				w.notValue[st.Cond] = true
 			}
@@ -290,7 +290,7 @@ func isValueExpr(n ast.Node) bool {
 		*ast.Binary, *ast.GroupedExpr, *ast.If, *ast.Call, *ast.DotVariant,
 		*ast.FieldAccess, *ast.StructLit, *ast.RangeLit, *ast.Lambda, *ast.TryOp, *ast.Then, *ast.Tap,
 		*ast.Case, *ast.ConcurrentBlock, *ast.Dbg, *ast.Return, *ast.Break, *ast.Continue,
-		*ast.CurrentValue, *ast.PlaceholderFunc, *ast.PlaceholderParam:
+		*ast.CurrentValue, *ast.Capture, *ast.PlaceholderParam:
 		return true
 	}
 	return false

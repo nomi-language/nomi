@@ -1125,12 +1125,8 @@ func (bl *irScalarBuilder) recordCallSlots(args []ast.Node, plan argPlan, names 
 		slot := i
 		if i == len(positional)-1 && i != len(params)-1 && len(positional) <= len(params) {
 			switch arg.(type) {
-			case *ast.Lambda, *ast.Block, *ast.FieldAccessor, *ast.PlaceholderFunc:
+			case *ast.Lambda, *ast.Block, *ast.FieldAccessor, *ast.Capture:
 				slot = len(params) - 1
-			case *ast.Call:
-				if ast.IsPartialApplication(arg) {
-					slot = len(params) - 1
-				}
 			}
 		}
 		recordAt(arg, slot)

@@ -51,12 +51,12 @@ fn pick<T>(c: Bool, a: T, b: T) -> T {
 
 fn main() {
     n = Iter.count({
-        q = pick(True, &1, [Ok(1)])
+        q = &pick(True, &1, [Ok(1)])
         q([Ok<Int, String>(2), Ok(3)])
     })
     io.inspect(n)
     m = Iter.count({
-        q = pick(False, &1, [Ok(1)])
+        q = &pick(False, &1, [Ok(1)])
         q([Ok<Int, String>(2), Ok(3)])
     })
     io.inspect(m)

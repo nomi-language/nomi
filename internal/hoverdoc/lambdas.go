@@ -6,7 +6,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/format"
 )
 
 // Hover on a lambda's `fn` and `->`, and on a function declaration's `fn`.
@@ -18,26 +17,32 @@ import (
 // `tap` stage, the expected type, or the annotation. A declaration's `fn`
 // shows what its name shows.
 
-// placeholderFunc claims each placeholder `&N` of a function the slot rule
-// forms (`&1 > 2`, `#Point{x: &1, y: 0}`): the function, and which of its
-// parameters the placeholder is.
-func (s *shapeSearch) placeholderFunc(n *ast.PlaceholderFunc) {
+// capture claims the `&` of a capture (`&(&1 > 2)`, `&Int.max(&1, 0)`),
+// which shows the function's type and where its parameter types came from,
+// as a lambda's `fn` does, and each `&N` of its body, which shows which of
+// the function's parameters it is. A partial capture's open arguments keep
+// the hover of the parameter they leave open.
+func (s *shapeSearch) capture(n *ast.Capture) {
 	size := spanSize(spanOf(n))
 	if size <= 0 {
 		size = 1 << 30
 	}
+	s.claim(n.Line, n.Col, 1, size, func() string { return s.renderCapture(n) })
 	for _, h := range n.Holes() {
-		s.claim(h.Line, h.Col, 1+len(strconv.Itoa(h.N)), size, func() string { return s.renderPlaceholderFunc(n, h) })
+		if p, ok := h.(*ast.PlaceholderParam); ok {
+			s.claim(p.Line, p.Col, 1+len(strconv.Itoa(p.N)), size, func() string { return s.renderCaptureParam(n, p) })
+		}
 	}
 }
 
-// renderPlaceholderFunc is the hover of the placeholder h of n.
-func (s *shapeSearch) renderPlaceholderFunc(n *ast.PlaceholderFunc, h *ast.PlaceholderParam) string {
+// captureSignature is the capture's function type, `(Int, Int) -> Int`,
+// and its parameters' types; ok is false when the checker gave it none.
+func (s *shapeSearch) captureSignature(n *ast.Capture) (sig string, params []string, ok bool) {
 	ft, _ := analysis.ResolveTypeVar(s.fa.ExprTypes[n]).(*analysis.FuncType)
-	if ft == nil || h.N < 1 || h.N > len(ft.Params) {
-		return ""
+	if ft == nil {
+		return "", nil, false
 	}
-	params := make([]string, len(ft.Params))
+	params = make([]string, len(ft.Params))
 	for j, p := range ft.Params {
 		if params[j] = s.pipeType(p); params[j] == "" {
 			params[j] = "_"
@@ -47,8 +52,55 @@ func (s *shapeSearch) renderPlaceholderFunc(n *ast.PlaceholderFunc, h *ast.Place
 	if result == "" {
 		result = "_"
 	}
-	return fence("("+strings.Join(params, ", ")+") -> "+result) + "\n\n" +
-		"`&" + strconv.Itoa(h.N) + "` is the " + ordinalWord(h.N) + " parameter of the function `" + format.RenderNode(n.Expr) + "` forms, of type `" + params[h.N-1] + "`."
+	return "(" + strings.Join(params, ", ") + ") -> " + result, params, true
+}
+
+// renderCapture is the hover of a capture's `&`.
+func (s *shapeSearch) renderCapture(n *ast.Capture) string {
+	sig, _, ok := s.captureSignature(n)
+	if !ok {
+		return ""
+	}
+	out := fence(sig)
+	if from := s.captureSource(n); from != "" {
+		out += "\n\n" + from
+	}
+	return out
+}
+
+// captureSource says where a capture's parameter types came from: the
+// parameter of the call it is passed to, the piped value of a `then` or
+// `tap` stage, the callee of a partial capture, or the expected type.
+func (s *shapeSearch) captureSource(n *ast.Capture) string {
+	if arg, ok := s.captureArgs[n]; ok {
+		if fills := s.filledParam(arg); fills != "" {
+			return "Fills " + fills + ", which gives its parameter types."
+		}
+	}
+	if stage := s.captureStages[n]; stage != "" {
+		return "The `" + stage + "` stage's capture; `&1` is the piped value."
+	}
+	if call := n.PartialCall(); call != nil {
+		if callee := calleeText(call.Func); callee != "" {
+			return "A partial application of `" + callee + "`: its parameters are `" + callee + "`'s at the `&N` it leaves open, with their names and defaults."
+		}
+	}
+	if want := s.fa.ExpectedTypes[n]; want != nil {
+		if spelled := s.pipeType(want); spelled != "" {
+			return "Parameter types from the expected type `" + spelled + "`."
+		}
+	}
+	return ""
+}
+
+// renderCaptureParam is the hover of the `&N` h of the capture n.
+func (s *shapeSearch) renderCaptureParam(n *ast.Capture, h *ast.PlaceholderParam) string {
+	sig, params, ok := s.captureSignature(n)
+	if !ok || h.N < 1 || h.N > len(params) {
+		return ""
+	}
+	return fence(sig) + "\n\n" +
+		"`&" + strconv.Itoa(h.N) + "` is the capture's " + ordinalWord(h.N) + " parameter, of type `" + params[h.N-1] + "`."
 }
 
 // ordinalWord spells n as an ordinal: first, second, ..., 12th.
@@ -103,53 +155,43 @@ func (s *shapeSearch) funcKeyword(fd *ast.FuncDef) {
 // parameter it fills. piped is whether a pipe passes call its first
 // argument.
 func (s *shapeSearch) noteLambdaArgs(call *ast.Call) {
-	piped := s.pipedCalls[call] && len(pipeHolesOf(call)) == 0
+	piped := s.pipedCalls[call]
 	positional := 0
 	for _, a := range call.Args {
-		var l *ast.Lambda
+		var fn ast.Node
 		slot := -1
 		switch a := a.(type) {
 		case *ast.NamedArg:
-			l, _ = a.Value.(*ast.Lambda)
-			if l != nil {
-				for j, n := range paramNamesOf(s.calleeSymbol(call.Func)) {
-					if n == a.Name {
-						slot = j
-					}
+			fn = a.Value
+			for j, n := range paramNamesOf(s.calleeSymbol(call.Func)) {
+				if n == a.Name {
+					slot = j
 				}
 			}
 		default:
-			l, _ = a.(*ast.Lambda)
+			fn = a
 			slot = positional
 			if piped {
 				slot++
 			}
 			positional++
 		}
-		if l == nil || slot < 0 {
+		if slot < 0 {
 			continue
 		}
-		if s.lambdaArgs == nil {
-			s.lambdaArgs = map[*ast.Lambda]lambdaArg{}
-		}
-		s.lambdaArgs[l] = lambdaArg{call: call, slot: slot}
-	}
-}
-
-// pipeHolesOf is the indexes of call's `&1` arguments, positional or named.
-func pipeHolesOf(call *ast.Call) []int {
-	var holes []int
-	for i, a := range call.Args {
-		switch a := a.(type) {
-		case *ast.Placeholder:
-			holes = append(holes, i)
-		case *ast.NamedArg:
-			if _, ok := a.Value.(*ast.Placeholder); ok {
-				holes = append(holes, i)
+		switch fn := fn.(type) {
+		case *ast.Lambda:
+			if s.lambdaArgs == nil {
+				s.lambdaArgs = map[*ast.Lambda]lambdaArg{}
 			}
+			s.lambdaArgs[fn] = lambdaArg{call: call, slot: slot}
+		case *ast.Capture:
+			if s.captureArgs == nil {
+				s.captureArgs = map[*ast.Capture]lambdaArg{}
+			}
+			s.captureArgs[fn] = lambdaArg{call: call, slot: slot}
 		}
 	}
-	return holes
 }
 
 func (s *shapeSearch) renderLambda(l *ast.Lambda) string {

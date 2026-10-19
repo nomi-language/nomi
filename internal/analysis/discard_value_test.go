@@ -2,7 +2,7 @@ package analysis_test
 
 import "testing"
 
-const discardValueMsg = "`_` is a discard name, not a value\nhelp: a placeholder is written `&1`, as in `Iter.map(xs, &1 * 2)`"
+const discardValueMsg = "`_` is a discard name, not a value\nhelp: a capture's parameter is written `&1`, as in `Iter.map(xs, &(&1 * 2))`"
 
 const placeholderDecls = `struct Point {
     x: Int
@@ -21,7 +21,7 @@ fn connect(host: String, port: Int = 80) -> String { "${host}:${port}" }
 `
 
 // `_` is a discard name: read as a value anywhere it is the error that says
-// a placeholder is written `&1`.
+// a capture's parameter is written `&1`.
 func TestDiscard_ReadAsAValueIsRejected(t *testing.T) {
 	for name, body := range map[string]string{
 		"case arm body":         "fn f(e: E) -> Int {\n    case e {\n        .A -> _\n        .B -> 1\n    }\n}\n",
@@ -55,20 +55,21 @@ func TestDiscard_ReadAsAValueIsRejected(t *testing.T) {
 }
 
 // Each spelling of the `_` placeholder a call used to write is the error,
-// once per call, and its help writes the call with the placeholders
-// numbered; a pipe stage's are each `&1`, the piped value.
+// once per call, and its help writes the call as a capture with its
+// parameters numbered; a pipe stage's is a `then` stage, whose capture
+// takes the piped value as each `&1`.
 func TestDiscard_TheOldPlaceholderSpellingsSayToNumber(t *testing.T) {
 	for _, tc := range []struct{ name, body, want string }{
 		{"a partial application", "fn f() -> (Int) -> Int { add(1, _) }\n",
-			"`_` is a discard name, not a value\nhelp: a placeholder is written `&1`: `add(1, &1)`"},
+			"`_` is a discard name, not a value\nhelp: a capture's parameter is written `&1`: `&add(1, &1)`"},
 		{"two placeholders", "fn f() -> (String, Int) -> String { connect(_, port: _) }\n",
-			"`_` is a discard name, not a value\nhelp: number the placeholders `&1`, `&2`, ... in the order they are written: `connect(&1, port: &2)`"},
+			"`_` is a discard name, not a value\nhelp: number the capture's parameters `&1`, `&2`, ... in the order they are written: `&connect(&1, port: &2)`"},
 		{"a variant constructor", "fn f() -> (Int) -> Maybe<Int> { Some(_) }\n",
-			"`_` is a discard name, not a value\nhelp: a placeholder is written `&1`: `Some(&1)`"},
+			"`_` is a discard name, not a value\nhelp: a capture's parameter is written `&1`: `&Some(&1)`"},
 		{"a pipe stage", "fn f() -> Int { 10 |> add(100, _) }\n",
-			"`_` is a discard name, not a value\nhelp: a placeholder is written `&1`: `add(100, &1)`"},
+			"`_` is a discard name, not a value\nhelp: a pipe fills the first argument; write `|> then &add(100, &1)`"},
 		{"a pipe stage with two", "fn f() -> Int { 10 |> add(_, _) }\n",
-			"`_` is a discard name, not a value\nhelp: the piped value fills each `&1`: `add(&1, &1)`"},
+			"`_` is a discard name, not a value\nhelp: a pipe fills the first argument; write `|> then &add(&1, &1)`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(placeholderDecls + tc.body)
@@ -87,16 +88,16 @@ func TestDiscard_TheOldPlaceholderSpellingsSayToNumber(t *testing.T) {
 	}
 }
 
-// Every legal `_` and `&N`: partial application (positional, named, of a
-// variant constructor), the slot a pipe fills, and `_` as a discard in each
-// pattern and parameter position.
+// Every legal `_` and `&N`: a partial capture (positional, named, of a
+// variant constructor), a `then` stage's capture, and `_` as a discard in
+// each pattern and parameter position.
 func TestPlaceholder_LegalPositionsAreAccepted(t *testing.T) {
 	for name, body := range map[string]string{
-		"partial application":     "fn f() -> Int {\n    inc = add(1, &1)\n    inc(2)\n}\n",
-		"named partial":           "fn f() -> Int {\n    inc = add(a: 1, b: &1)\n    inc(2)\n}\n",
-		"variant ctor partial":    "fn f() -> Maybe<Int> {\n    wrap: (Int) -> Maybe<Int> = Some(&1)\n    wrap(1)\n}\n",
-		"pipe slot":               "fn f() -> Int { 10 |> add(100, &1) }\n",
-		"pipe slot twice":         "fn f() -> Int { 10 |> add(&1, &1) }\n",
+		"partial application":     "fn f() -> Int {\n    inc = &add(1, &1)\n    inc(2)\n}\n",
+		"named partial":           "fn f() -> Int {\n    inc = &add(a: 1, b: &1)\n    inc(2)\n}\n",
+		"variant ctor partial":    "fn f() -> Maybe<Int> {\n    wrap: (Int) -> Maybe<Int> = &Some(&1)\n    wrap(1)\n}\n",
+		"pipe slot":               "fn f() -> Int { 10 |> then &add(100, &1) }\n",
+		"pipe slot twice":         "fn f() -> Int { 10 |> then &add(&1, &1) }\n",
 		"discard binding":         "fn f() -> Int {\n    _ = add(1, 2)\n    3\n}\n",
 		"discard parameter":       "fn f(_: Int) -> Int { 1 }\n",
 		"named discard parameter": "fn f(_n: Int) -> Int { 1 }\n",

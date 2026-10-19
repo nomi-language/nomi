@@ -41,7 +41,7 @@ fn both<T>(n: Int, f: (Int) -> T) -> Pair<T> {
 
 impl Decode for Pair<T> where T: Decode {
     fn decode(n: Int) -> Pair<T> {
-        both(n, T.decode(&1))
+        both(n, &T.decode(&1))
     }
 }
 
@@ -57,7 +57,7 @@ impl Show for Int {
 
 impl Show for Pair<T> where T: Show {
     fn show(value: Pair<T>) -> String {
-        Iter.map([value.a, value.b], T.show(&1)) |> String.join("+")
+        Iter.map([value.a, value.b], &T.show(&1)) |> String.join("+")
     }
 }
 

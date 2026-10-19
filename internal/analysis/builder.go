@@ -4438,8 +4438,8 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 	case *ast.GroupedExpr:
 		b.walkNode(n.Expr, scope)
 
-	case *ast.PlaceholderFunc:
-		b.walkNode(n.Expr, scope)
+	case *ast.Capture:
+		b.walkNode(n.Body, scope)
 
 	case *ast.ConcurrentBlock:
 		// `concurrent { body }` is the structured-concurrency scope —
@@ -4729,10 +4729,10 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		b.walkNode(n.Expr, scope)
 
 	case *ast.Then:
-		b.walkNode(n.Lambda, scope)
+		b.walkNode(n.Fn(), scope)
 
 	case *ast.Tap:
-		b.walkNode(n.Lambda, scope)
+		b.walkNode(n.Fn(), scope)
 
 	case *ast.StructLit:
 		b.walkTypeExpr(n.TypeName, scope)

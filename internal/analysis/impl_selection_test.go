@@ -96,7 +96,7 @@ fn main() {
     variant: Bool = Box.holds?(b, Color.Red)
     piped: Bool = b |> Box.holds?("b")
     bounded: Bool = via(b, 2)
-    partial: (String) -> Bool = Holds.holds?(b, &1)
+    partial: (String) -> Bool = &Holds.holds?(b, &1)
     _ok = direct and qualified and !variant and !piped and !bounded and !partial("z")
 }
 `, nil)
@@ -139,7 +139,7 @@ fn main() {
 func TestImplSelection_AnUndeterminedArgumentIsAnError(t *testing.T) {
 	for name, call := range map[string]string{
 		"variant":     "Box.holds?(b, .Red)",
-		"placeholder": "Holds.holds?(b, &1)",
+		"placeholder": "&Holds.holds?(b, &1)",
 	} {
 		t.Run(name, func(t *testing.T) {
 			errs := buildProjectExpectingErrors(t, holdsBox+`

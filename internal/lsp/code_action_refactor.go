@@ -115,7 +115,7 @@ func (s *Server) buildRefactorActions(content string, nodes []ast.Node, fa *anal
 	if title, edited, ok := r.inlineVariable(); ok {
 		add(protocol.CodeActionKindRefactorInline, title, edited, nil)
 	}
-	if title, edited, ok := r.usePlaceholder(); ok {
+	if title, edited, ok := r.useCapture(); ok {
 		add(protocol.CodeActionKindRefactorRewrite, title, edited, nil)
 	}
 	if title, edited, ok := r.writeAsLambda(); ok {

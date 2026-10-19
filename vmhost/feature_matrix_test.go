@@ -134,8 +134,8 @@ const (
 	tagUnit
 	tagExistential
 	tagIter
-	// tagCall: the feature is a call with named arguments, defaults or
-	// placeholders, or a call qualified other than by its file.
+	// tagCall: the feature is a call with named arguments or defaults, a
+	// capture, or a call qualified other than by its file.
 	tagCall
 	// tagDbg: the program prints a `dbg` line, which the transcript
 	// comparison leaves out.
@@ -225,17 +225,23 @@ var mxFeatures = []mxFeature{
 		tags: tagFn | tagExpects, reject: "cannot infer type for parameter"},
 	{name: "captured lambda", typ: "(Int) -> Int", expr: "{\n    k = 5\n    fn n: Int -> n + k\n}",
 		obs: "Debug.inspect($v(2))", want: "7", tags: tagFn | tagNested},
-	{name: "partial", decls: mxAdd3, typ: "(Int) -> Int", expr: "add3(&1, 10)", obs: "Debug.inspect($v(2))", want: "112",
+	{name: "partial", decls: mxAdd3, typ: "(Int) -> Int", expr: "&add3(&1, 10)", obs: "Debug.inspect($v(2))", want: "112",
 		tags: tagFn | tagCall},
-	{name: "named partial", decls: mxAdd3, typ: "(Int) -> Int", expr: "add3(1, b: &1)", obs: "Debug.inspect($v(2))",
+	{name: "named partial", decls: mxAdd3, typ: "(Int) -> Int", expr: "&add3(1, b: &1)", obs: "Debug.inspect($v(2))",
 		want: "103", tags: tagFn | tagCall},
-	{name: "operator placeholder", typ: "(Int) -> Bool", expr: "&1 > 2", obs: "Debug.inspect($v(3))", want: "True",
+	{name: "operator capture", typ: "(Int) -> Bool", expr: "&(&1 > 2)", obs: "Debug.inspect($v(3))", want: "True",
 		tags: tagFn | tagExpects | tagCall, reject: "cannot infer type for `&1`"},
-	{name: "struct placeholder", decls: mxPoint, typ: "(Int) -> Point", expr: "#Point{x: &1, y: 5}",
+	{name: "struct capture", decls: mxPoint, typ: "(Int) -> Point", expr: "&#Point{x: &1, y: 5}",
 		obs: "Debug.inspect($v(1))", want: "#Point{x: 1, y: 5}", tags: tagFn | tagExpects | tagCall,
 		reject: "cannot infer type for `&1`"},
-	{name: "numbered placeholders", typ: "(Int, Int) -> Int", expr: "&2 * &2 - &1", obs: "Debug.inspect($v(1, 10))",
+	{name: "numbered capture parameters", typ: "(Int, Int) -> Int", expr: "&(&2 * &2 - &1)", obs: "Debug.inspect($v(1, 10))",
 		want: "99", tags: tagFn | tagExpects | tagCall, reject: "cannot infer type for `&2`"},
+	{name: "capture ignoring a parameter", typ: "(Int, Int) -> Int", expr: "&(&2)", obs: "Debug.inspect($v(1, 10))",
+		want: "10", tags: tagFn | tagExpects | tagCall, reject: "cannot infer type for `&2`"},
+	{name: "reordering capture", decls: mxAdd3, typ: "(Int, Int) -> Int", expr: "&add3(&2, 0, c: &1)",
+		obs: "Debug.inspect($v(1, 10))", want: "11", tags: tagFn | tagExpects | tagCall, reject: "cannot infer type for `&2`"},
+	{name: "list capture", typ: "(Int) -> List<Int>", expr: "&[&1, 0]", obs: "Debug.inspect($v(4))",
+		want: "[4, 0]", tags: tagFn | tagExpects | tagCall, reject: "cannot infer type for `&1`"},
 	{name: "constructor value", decls: mxShape, typ: "(Float) -> Shape", expr: "Shape.Circle",
 		obs: "Debug.inspect($v(2.0))", want: "Circle(2.0)", tags: tagFn},
 	{name: "owner function value", typ: "(String) -> Int", expr: "String.length", obs: `Debug.inspect($v("abc"))`,
@@ -245,7 +251,7 @@ var mxFeatures = []mxFeature{
 		reject: "cannot infer type parameter"},
 	{name: "unit function", decls: "fn noop(_n: Int) {}", typ: "(Int) -> Unit", expr: "noop",
 		obs: "Debug.inspect($v(1))", want: "Unit", tags: tagFn | tagUnit},
-	{name: "intrinsic partial", typ: "(String) -> String", expr: "String.pad_start(&1, width: 3, fill: \"0\")",
+	{name: "intrinsic partial", typ: "(String) -> String", expr: "&String.pad_start(&1, width: 3, fill: \"0\")",
 		obs: `Debug.inspect($v("7"))`, want: `"007"`, tags: tagFn | tagCall},
 
 	// Interface values.
@@ -366,7 +372,7 @@ var mxFeatures = []mxFeature{
 		expr: "span(3)", want: "9", tags: tagCall},
 	{name: "intrinsic named arguments", typ: "String", expr: `String.pad_start("7", fill: "0", width: 3)`,
 		want: `"007"`, tags: tagCall},
-	{name: "captured partial named call", decls: mxAdd3, typ: "Int", expr: "{\n    g = add3(&1, b: &2)\n    g(b: 2, 1)\n}",
+	{name: "captured partial named call", decls: mxAdd3, typ: "Int", expr: "{\n    g = &add3(&1, b: &2)\n    g(b: 2, 1)\n}",
 		want: "103", tags: tagCall | tagNested},
 	{name: "owner qualified call", typ: "Int", expr: "Maybe.with_default(Some(5), 0)", want: "5", tags: tagCall},
 	{name: "interface qualified call", typ: "String", expr: "Display.to_string(12)", want: `"12"`, tags: tagCall},

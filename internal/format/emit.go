@@ -493,11 +493,6 @@ func hasTrailingLineComment(n ast.Node) bool {
 // emit dispatches to a per-node-kind emit function. Unimplemented node kinds
 // panic — later bundles fill in the remaining cases.
 func emit(n ast.Node) Doc {
-	if w, ok := n.(*ast.PlaceholderFunc); ok {
-		// `_ > 2` is written as the expression it wraps, which holds the
-		// trivia (ast.PlaceholderFunc).
-		return emit(w.Expr)
-	}
 	if pipe, ok := n.(*ast.Binary); ok && pipe.Op == "|>" {
 		return withPipeDangling(pipe, emitNode(n))
 	}
@@ -658,8 +653,8 @@ func emitNode(n ast.Node) Doc {
 		return emitBinary(v, followsOther)
 	case *ast.GroupedExpr:
 		return emitGroupedExpr(v)
-	case *ast.PlaceholderFunc:
-		return emitNode(v.Expr)
+	case *ast.Capture:
+		return emitCapture(v)
 	case *ast.Unary:
 		return emitUnary(v, followsOther)
 	case *ast.Block:
@@ -2937,12 +2932,18 @@ func emitLambda(v *ast.Lambda) Doc {
 // written with: the body of a bare `then` lambda ends at the next `|>`, so
 // braces around a body that holds a pipe cannot go.
 func emitThen(v *ast.Then) Doc {
+	if v.Capture != nil {
+		return Concat(Text("then "), emit(v.Capture))
+	}
 	return Concat(Text("then "), emitLambdaKeepingBraces(v.Lambda, true))
 }
 
 // emitTap renders a `tap` stage, whose lambda keeps its braces as a `then`
 // stage's does.
 func emitTap(v *ast.Tap) Doc {
+	if v.Capture != nil {
+		return Concat(Text("tap "), emit(v.Capture))
+	}
 	return Concat(Text("tap "), emitLambdaKeepingBraces(v.Lambda, true))
 }
 
@@ -3564,7 +3565,7 @@ func emitBinary(v *ast.Binary, next follower) Doc {
 	// same precedence level DOES need parens to preserve the tree shape
 	// (e.g., `1 - (2 - 3)`).
 	var right Doc
-	if b, ok := unwrapPlaceholderFunc(v.Right).(*ast.Binary); ok && b.Op != "|>" && precedence(b.Op) <= p {
+	if b, ok := v.Right.(*ast.Binary); ok && b.Op != "|>" && precedence(b.Op) <= p {
 		right = Concat(Text("("), emit(v.Right), Text(")"))
 	} else {
 		right = emitOperand(v.Right, p, next)
@@ -3592,7 +3593,6 @@ func emitUnary(v *ast.Unary, next follower) Doc {
 //     `{` as the literal (braceAttaches), so dropping them from
 //     `case (Shape) {` writes `case Shape {`, which opens a literal.
 func emitOperand(child ast.Node, minPrec int, next follower) Doc {
-	child = unwrapPlaceholderFunc(child)
 	if b, ok := child.(*ast.Binary); ok && precedence(b.Op) < minPrec {
 		return Concat(Text("("), emit(child), Text(")"))
 	}
@@ -3645,14 +3645,29 @@ func emitOperand(child ast.Node, minPrec int, next follower) Doc {
 	return emit(child)
 }
 
-// unwrapPlaceholderFunc is the expression n wraps when n is a
-// PlaceholderFunc (`_ > 2`), which is written as that expression, and n
-// otherwise.
-func unwrapPlaceholderFunc(n ast.Node) ast.Node {
-	if w, ok := n.(*ast.PlaceholderFunc); ok {
-		return w.Expr
+// emitCapture writes a capture as `&` against its body. A parenthesized
+// body keeps its parentheses, whatever it holds: `&(f(&1))` is a function
+// of its body, where `&f(&1)` is a partial application, which takes the
+// callee's parameter names and defaults.
+func emitCapture(v *ast.Capture) Doc {
+	if g, ok := v.Body.(*ast.GroupedExpr); ok && g.Expr != nil {
+		return Concat(Text("&"), withDangling(g, captureParens(g)))
 	}
-	return n
+	return Concat(Text("&"), emit(v.Body))
+}
+
+// captureParens writes a capture's parenthesized body, keeping the
+// parentheses emitGroupedExpr would drop. A comment inside them puts the
+// expression on its own line, and doubled parentheses (`&((x))`) write one
+// pair, their comments kept.
+func captureParens(g *ast.GroupedExpr) Doc {
+	if c := itemComments(g.Expr); c != nil {
+		return emitCommentedListNoLastComma("(", ")", []Doc{emit(g.Expr)}, []*ast.ItemComments{c})
+	}
+	if inner, ok := g.Expr.(*ast.GroupedExpr); ok && inner.Expr != nil {
+		return withDangling(inner, captureParens(inner))
+	}
+	return Concat(Text("("), emit(g.Expr), Text(")"))
 }
 
 // braceAttaches reports whether n, written as the formatter writes it with
@@ -5630,18 +5645,25 @@ func collectPipeChain(n *ast.Binary) (ast.Node, []ast.Node) {
 
 // pipeChainStacked reports whether a pipeline puts each stage on its own
 // line: when the author wrote it across lines, or when it has a `then` or
-// `tap` stage. Such a lambda's bare body ends at the next `|>`, which one line
-// hides (`5 |> then fn n -> n + 1 |> then fn n -> n * 2` reads as one lambda); a
-// line per stage shows where each body ends.
+// `tap` stage with a lambda. Such a lambda's bare body ends at the next `|>`,
+// which one line hides (`5 |> then fn n -> n + 1 |> then fn n -> n * 2` reads
+// as one lambda); a line per stage shows where each body ends. A capture
+// ends with its body, so a stage applying one stays on the line.
 func pipeChainStacked(source ast.Node, steps []ast.Node) bool {
 	return pipeChainAuthoredMultiline(source, steps) || pipeChainHasThenStage(steps)
 }
 
 func pipeChainHasThenStage(steps []ast.Node) bool {
 	for _, step := range steps {
-		switch step.(type) {
-		case *ast.Then, *ast.Tap:
-			return true
+		switch s := step.(type) {
+		case *ast.Then:
+			if s.Lambda != nil {
+				return true
+			}
+		case *ast.Tap:
+			if s.Lambda != nil {
+				return true
+			}
 		}
 	}
 	return false

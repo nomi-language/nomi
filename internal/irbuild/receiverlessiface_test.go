@@ -42,7 +42,7 @@ impl Zero for Box<T> where T: Zero {
 }
 
 fn make_all<T>(ns: List<Int>) -> List<T> where T: Zero {
-    Iter.map(ns, T.zero(&1)) |> Iter.to_list()
+    Iter.map(ns, &T.zero(&1)) |> Iter.to_list()
 }
 
 fn make_all_lambda<T>(ns: List<Int>) -> List<T> where T: Zero {
@@ -55,7 +55,7 @@ fn main() {
     nested: Box<Box<Int>> = Zero.zero(3)
     io.inspect(nested)
     io.inspect(Iter.map([4, 5], fn n -> Zero.zero<Box<Box<Int>>>(n)) |> Iter.to_list())
-    io.inspect(Iter.map([6], Zero.zero<Box<Box<String>>>(&1)) |> Iter.to_list())
+    io.inspect(Iter.map([6], &Zero.zero<Box<Box<String>>>(&1)) |> Iter.to_list())
     boxes: List<Box<String>> = make_all([7, 8])
     io.inspect(boxes)
     deep: List<Box<Box<Int>>> = make_all_lambda([9])
