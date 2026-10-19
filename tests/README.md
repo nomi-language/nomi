@@ -141,8 +141,10 @@ Nomi-side Go FFI binding discovery.
 ### 19-locales
 
 Locales and plural rules: `Locale` parsing, canonicalization, POSIX values,
-CLDR fallback chains and negotiation; plural categories; and an app that
-keeps its locale in an application field.
+CLDR fallback chains and negotiation; plural categories; an app that keeps
+its locale in an application field; locale-aware number formatting and
+parsing and list joining; and a project whose `nomi.toml` lists its locales
+under `[i18n]` (`listed_locales/`), with how an unlisted locale falls back.
 
 ## Adding Or Moving A Program
 

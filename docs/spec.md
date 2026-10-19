@@ -4731,7 +4731,7 @@ Resolution rules per `X`:
 - **Scale is display-significant, equality is value-based (Model C).** A `Decimal` remembers its scale for display — `1.50d` prints `"1.50"`, `Decimal.scale(1.50d) == 2` — but `==`, `Comparable`, `Hashable`, and pattern matching are *scale-insensitive*: `1.50d == 1.5d` is `True`, and the two are one `Map`/`Set` key. This is the same value-vs-representation split `Float` already has (`-0.0 == +0.0`, reflexive `NaN == NaN`), not a new principle. Two `==`-equal decimals remain observably distinguishable via `Decimal.scale` / display.
 - **Literals** carry a `d` (or `D`) suffix, and the literal's text determines its scale: `1.50d` → scale 2, `1.5d` → scale 1, `5d` → scale 0. Underscore digit separators are allowed between two digits, as in Int and Float literals (`1_000.00d`; `1__0.5d` and `1_d` are errors); exponent notation is not. Runtime/parsed values come from `Decimal.from_string`.
 
-The arithmetic, conversion, and shaping functions live in `std/decimal` (`from_int` / `from_string` / `to_string` / `to_int` / `to_float` / `from_float` / `divide` / `round` / `normalize` / `scale` / `abs` / `negate` / `sign` / `zero?` / `compare` / `min` / `max`), along with the `RoundingMode` enum (`Up | Down | Ceiling | Floor | HalfUp | HalfDown | HalfEven | Unnecessary`), display/debug/equality/hash/order impls, and the standard arithmetic operator impls. A currency-aware `Money` type and locale-aware formatting are deliberately deferred to later stdlib layers that build on `Decimal` without changing it.
+The arithmetic, conversion, and shaping functions live in `std/decimal` (`from_int` / `from_string` / `to_string` / `to_int` / `to_float` / `from_float` / `divide` / `round` / `normalize` / `scale` / `abs` / `negate` / `sign` / `zero?` / `compare` / `min` / `max`), along with the `RoundingMode` enum (`Up | Down | Ceiling | Floor | HalfUp | HalfDown | HalfEven | Unnecessary`), display/debug/equality/hash/order impls, and the standard arithmetic operator impls. `Decimal.format`, `Decimal.format_percent`, `Decimal.parse_in` and `Decimal.parse_percent_in` format and parse it for a locale (§41). A currency-aware `Money` type is deliberately deferred to a later stdlib layer that builds on `Decimal` without changing it.
 
 `Unit` is the type for functions that don't return a meaningful value. Can be omitted from function signatures:
 
@@ -7357,7 +7357,7 @@ Batteries-included philosophy (like Go): minimize the need for third-party depen
 | `tasks`, `channels`, `supervisors`, `timer`, `context`, `startup` | Structured concurrency (§20), `timer.sleep`, `Context` (§28), `Startup` (§27) |
 | `duration`, `instant`, `calendar` | `Duration`, `Instant` (`Instant.now`), and the civil date-time types (§39) |
 | `random` | Pure, seeded random generation (§40) |
-| `locale`, `plural` | `Locale` with a ``Locale`pt-BR` `` typed literal, CLDR fallback chains and negotiation; `PluralCategory` and CLDR's cardinal and ordinal plural rules (§41) |
+| `locale`, `plural`, `localize` | `Locale` with a ``Locale`pt-BR` `` typed literal, CLDR fallback chains and negotiation; `PluralCategory` and CLDR's cardinal and ordinal plural rules; `Localize` and `NumberParseError`, for the locale-aware `format`, `format_percent` and `parse_in` functions of `Int`, `Float` and `Decimal` and `String.join_list` (§41) |
 | `json`, `toml`, `dynamic` | `Json` with `ToJson`/`FromJson` and their derives, the `Toml` typed literal, `Dynamic` for untyped host data |
 | `regex` | `Regex`, with a `Regex"..."` typed literal. A `Regex` is a `Matcher`, so `String.contains?`, `String.find`, `String.find_all`, `String.split` and the other search functions take one; `String.captures` and `String.captures_all` take only a `Regex` and answer its capture groups; `Regex.replace_all` (`$1` expansion) is its own |
 | `literals` | `Literal` and `Fragment`, for typed-literal authors (§16) |
@@ -8137,6 +8137,26 @@ module importable under its `[module].name`.
 > is skipped: Nomi does not resolve modules through the Go module proxy,
 > so a dependency must be checked out beside the project and replaced
 > into it. Track via `feature-status.md`.
+
+### Locales: `[i18n]`
+
+`nomi.toml`'s `[i18n]` table names the locales whose CLDR data the program
+carries (§41 *A program's locale data*):
+
+```toml
+# nomi.toml
+[i18n]
+locales = ["en", "pl", "pt-BR"]
+```
+
+Each entry is a BCP 47 tag, read as `Locale.parse` reads one and kept in its
+canonical spelling (`"PL"` is `pl`), in the order written, which is the
+order `Locale.available()` answers. A program with no `[i18n]` table carries
+every locale. Each of these is an error at the manifest, which `nomi check`,
+`nomi run` and the editor report: an empty list, an entry that is not a tag
+(`"pt_BR"`, whose error suggests `pt-BR`), one listed twice after
+canonicalization, `und` (CLDR's root, which every program carries), and a
+tag for which neither CLDR nor any parent of it but root has data (`qaa`).
 
 ### CLI
 
@@ -9993,7 +10013,10 @@ any composite generator when one is needed.
 ## 41. Locales and Plural Rules
 
 `std/locale` provides `Locale`, and `std/plural` provides CLDR's plural
-rules. Their locale data comes from one pinned CLDR release, 48.2.
+rules. `Int`, `Float`, `Decimal` and `String` format and parse numbers and
+join lists for a locale, and `std/localize` holds the `Localize` interface
+and the parse error. All the locale data comes from one pinned CLDR release,
+48.2, and a program carries the locales its `nomi.toml` lists.
 
 ### `Locale`
 
@@ -10139,6 +10162,173 @@ else root's, under which every number is `Other`. The plural chain follows
 CLDR's parent locales for the plurals component, which in CLDR 48.2 is
 truncation alone: `pt-BR` uses `pt`'s rules, `pt-PT` has its own, and
 `zh-Hant-HK` uses `zh`'s.
+
+### A program's locale data
+
+A program carries the CLDR data of the locales its `nomi.toml` lists under
+`[i18n].locales` (§31 *Locales*), and nothing else. A program with no
+`[i18n]` table, a script outside any project among them, carries every locale
+CLDR has data for. `Locale.available()` lists the carried locales, in the
+manifest's order, or every locale when none is listed:
+
+```nomi
+fn available() -> List<Locale>
+```
+
+Every function that reads locale data (plural rules, number and list
+formatting, parsing) looks a locale up along its fallback chain among the
+carried locales, and then in CLDR's root. A locale the program does not list
+is therefore not an error: listing only `de`, `de-CH` formats as `de`, and
+`fr`, which has no listed locale on its chain, formats as root, which groups
+with `,` and writes `.` for the decimal point, and whose plural rules make
+every number `Other`. The literal `` Locale`fr` `` stays valid; whether the
+program carries `fr` is `Locale.available()`'s question at run time.
+`Locale.fallbacks` answers from CLDR's parent locales for any tag, carried or
+not.
+
+`nomi run`, `nomi test`, the REPL and a built program (§25) read the same
+data, so a program prints the same text under each. A built program carries
+the data in its image, cut to the parts it reaches: one that formats numbers
+and never lists items carries no list patterns, and one that reads no locale
+data carries none.
+
+### Formatting numbers
+
+`Display` stays locale-independent: `"${1234567}"` is `1234567` everywhere,
+because that text goes into file names, URLs, headers and CSV. Text for a
+reader comes from owner functions that take a `Locale`, with options as named
+arguments:
+
+```nomi
+// Int
+fn format(n: Int, locale: Locale, grouping: Bool = True, min_digits: Int = 1) -> String
+
+// Float
+fn format(f: Float, locale: Locale, min_fraction: Int = 0, max_fraction: Int = 3, grouping: Bool = True) -> String
+fn format_percent(f: Float, locale: Locale, max_fraction: Int = 0) -> String
+
+// Decimal
+fn format(d: Decimal, locale: Locale, grouping: Bool = True) -> String
+fn format_percent(d: Decimal, locale: Locale) -> String
+```
+
+```nomi
+Int.format(1234567, Locale`en`)                      // "1,234,567"
+Int.format(1234567, Locale`de`)                      // "1.234.567"
+Int.format(1234567, Locale`hi`)                      // "12,34,567"
+Int.format(1234567, Locale`ar-EG`)                   // "١٬٢٣٤٬٥٦٧"
+Int.format(1234567, Locale`ar-EG-u-nu-latn`)         // "1,234,567"
+Float.format(1234.5, Locale`fr`, min_fraction: 2)    // "1 234,50" (U+202F)
+Float.format_percent(0.256, Locale`de`)              // "26 %" (U+00A0)
+Decimal.format(1234.50d, Locale`de`)                 // "1.234,50"
+Decimal.format_percent(0.125d, Locale`en`)           // "12.5%"
+```
+
+- **Symbols and patterns** are the locale's CLDR decimal and percent
+  patterns and number symbols: decimal and group separators, plus, minus and
+  percent signs, infinity and NaN. Grouping follows the pattern's sizes
+  (`#,##,##0` groups lakhs), and CLDR's minimum grouping digits: Polish and
+  Spanish group only from five integer digits, so `1234` in `pl` is `1234`
+  and `12345` is `12 345`.
+- **Digits** are the locale's default numbering system's (`ar-EG` writes
+  Arabic-Indic digits). A `-u-nu-` extension naming a numeric system
+  overrides it (`ar-EG-u-nu-latn`, `en-u-nu-arab`), and `-u-nu-native` picks
+  the locale's native system. When the locale has no symbols for that system,
+  its Latin symbols stand.
+- **`Int.format`** pads to `min_digits` digits (1 to 100). **`Float.format`**
+  rounds half to even to at most `max_fraction` digits and pads to at least
+  `min_fraction` (0 to 100, `min_fraction <= max_fraction`); the rounding
+  works on the shortest decimal that reads back as the float, so `1.015`
+  rounds to `1.02`, as the digits a reader sees say. Infinity and NaN are the
+  locale's symbols. An option out of range traps:
+  `Int.format: min_digits must be 1 to 100, got 0`.
+- **`Decimal.format`** writes every digit of the Decimal's scale and rounds
+  none. **`format_percent`** multiplies by 100 (a Decimal exactly, keeping
+  its digits: `0.125d` is `12.5%`) and places the locale's percent sign
+  where its pattern puts it (`%26` in `tr`).
+
+### Parsing numbers
+
+```nomi
+// Int, Float and Decimal
+fn parse_in(text: String, locale: Locale, lenient: Bool = False) -> Result<Int, NumberParseError>
+// Decimal
+fn parse_percent_in(text: String, locale: Locale, lenient: Bool = False) -> Result<Decimal, NumberParseError>
+
+pub enum NumberParseError {     // std/localize
+    Empty
+    Unexpected {at: Int, text: String}
+    Grouping {at: Int}
+    OutOfRange
+}
+```
+
+Parsing never guesses the locale: `1.234` is one thousand two hundred
+thirty-four in `de` and one point two three four in `en`.
+
+- **Strict** (the default) accepts what the matching formatter writes for
+  the locale, with three allowances: group separators may be left out, any
+  Unicode space stands for a space the locale writes (a reader cannot type
+  U+202F), and ASCII digits stand for the locale's own. Anything else is an
+  error: a group separator where the pattern puts none is `Grouping` (`en`
+  `12,34,567` is `Grouping{at: 2}`; `hi` `1,234,567` is `Grouping{at: 1}`),
+  and any other text is `Unexpected`, including a group separator after the
+  decimal separator (`en` `1.234,5` is `Unexpected{at: 5, text: ","}`),
+  surrounding space, a leading `+` and a fraction in an `Int`. Text that
+  stops early is `Unexpected` at the text's length with empty `text`
+  (`Decimal.parse_percent_in("12.5", Locale`en`)`). `at` counts grapheme
+  clusters, as `String.length` does.
+- **Lenient** (`lenient: True`) also accepts group separators anywhere in
+  the integer part, space around the text, a leading `+`, a minus sign after
+  the number (`12-`) or parentheses around it (`(12)`), ASCII `-` and `%` for
+  the locale's signs, the percent sign on either side, and leaves out the
+  invisible direction marks some locales' signs carry.
+- **Results.** A number outside the type is `OutOfRange` (an `Int` past
+  64 bits; a `Float` whose digits overflow to infinity). `Decimal.parse_in`
+  keeps the digits typed after the decimal separator as the scale, so `12,50`
+  in `pl` is `12.50d`. `Decimal.parse_percent_in` divides by 100 exactly:
+  `12,5 %` in `de` is `0.125d`. `Float.parse_in` reads the infinity and NaN
+  symbols. A formatted number parses back to its value in either mode.
+
+### Lists
+
+```nomi
+// String
+fn join_list(items: List<String>, locale: Locale, style: ListStyle = ListStyle.And, width: ListWidth = ListWidth.Wide) -> String
+
+pub enum ListStyle {   // std/strings
+    And
+    Or
+    Unit
+}
+
+pub enum ListWidth {   // std/strings
+    Wide
+    Short
+    Narrow
+}
+```
+
+`String.join_list` joins items as a reader of the locale lists them, with
+CLDR's list patterns: `And` for all of the items, `Or` for one of them, and
+`Unit` for the parts of one measure ("5 ft 3 in"); the width picks the
+pattern's wide, short or narrow words. The last two items join by the
+pattern's end form, each earlier one by its middle form and the first by its
+start form, so `en` writes `a, b, and c` and `a and b`, `en-GB` `a, b and c`,
+`pl` `a, b i c` and `ja` `a、b、c`. An `Iter` is materialized first
+(`Iter.to_list()`).
+
+### `Localize`
+
+```nomi
+pub interface Localize {   // std/localize
+    fn localize(value: self, locale: Locale) -> String
+}
+```
+
+`Localize` is how a type reads in a locale, as `Display` is how it reads in a
+log line. `Int`, `Float` and `Decimal` implement it with their `format` and
+its defaults, and `String` with itself.
 
 ## 42. Open Design Questions
 

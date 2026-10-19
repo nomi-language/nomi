@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
-records 37
-declared-cases 351
+records 38
+declared-cases 365
 failing 0
 C assertions
 E 0
@@ -128,8 +128,8 @@ T ok Context.with_value
 T ok Context.value
 C decimal
 E 0
-N 18
-H 59eb2962f7a69e0cc9e7a57be178a7052762cbef8d399dc3435ae5736780d14c
+N 22
+H 0e55a1262ad1928f42f7cb725cfd439ba06948a1aa8bfc2489e4d30bdb8c23c9
 T ok Decimal.from_int
 T ok Decimal.from_string
 T ok Decimal.to_int
@@ -145,6 +145,10 @@ T ok Decimal.sign
 T ok Decimal.zero?
 T ok Decimal.min
 T ok Decimal.max
+T ok Decimal.format
+T ok Decimal.format_percent
+T ok Decimal.parse_in
+T ok Decimal.parse_percent_in
 T ok Decimal.to_string (impl Display for Decimal)
 T ok Decimal.empty_sum (impl Summable for Decimal)
 T ok Decimal.step_by (impl Steppable for Decimal)
@@ -173,8 +177,8 @@ T ok Duration.to_string (impl Display for Duration)
 T ok Duration.inspect (impl Debug for Duration)
 C float
 E 0
-N 17
-H 8e1e412687f3e3661b8900962643b4d919690296dd54ebd61babfcfb5084bf6e
+N 20
+H 98ab14d854bb5aad8aaaf679391ff3802ee9b38003de6de1ede693ed6f3f6821
 T ok Float.nan
 T ok Float.positive_infinity
 T ok Float.negative_infinity
@@ -190,6 +194,9 @@ T ok Float.abs
 T ok Float.sign
 T ok Float.min
 T ok Float.max
+T ok Float.format
+T ok Float.format_percent
+T ok Float.parse_in
 T ok Float.to_string (impl Display for Float)
 T ok Float.empty_sum (impl Summable for Float)
 C instant
@@ -207,8 +214,8 @@ T ok Instant.subtract Subtract<Duration, Instant> (impl Subtract<Duration, Insta
 T ok Instant.subtract Subtract<Instant, Duration> (impl Subtract<Instant, Duration> for Instant)
 C int
 E 0
-N 23
-H d3eaa850fc70e798a85049cafd1b951f498606be2f47f36c01d74a94466f9c5f
+N 25
+H 9b43056a06b8f43b7b2094279622e2ab8d33539bd3b894b7cc4ec7db9e515945
 T ok Int.max_value
 T ok Int.min_value
 T ok Int.to_non_zero
@@ -228,6 +235,8 @@ T ok Int.abs
 T ok Int.sign
 T ok Int.min
 T ok Int.max
+T ok Int.format
+T ok Int.parse_in
 T ok Int.to_string (impl Display for Int)
 T ok Int.empty_sum (impl Summable for Int)
 T ok Int.divide Divide<NonZeroInt, Int> (impl Divide<NonZeroInt, Int> for Int)
@@ -309,8 +318,8 @@ T ok List.contains? (impl Contains for List<T>)
 T ok List.empty_sum (impl Summable for List<T>)
 C locale
 E 0
-N 9
-H 2e4191b6248e23a958eb097400244c896e13137edab7f5cacbeedad5850f2d67
+N 10
+H a86e886e525e493a7229ed6a8030ffcea49b1f45cb7082a25244fd29615baf79
 T ok type Locale
 T ok Locale.parse
 T ok Locale.from_posix
@@ -319,7 +328,15 @@ T ok Locale.script
 T ok Locale.region
 T ok Locale.fallbacks
 T ok Locale.negotiate
+T ok Locale.available
 T ok LocaleError.to_string (impl Display for LocaleError)
+C localize
+E 0
+N 3
+H c6f2113efec00b65698dc88633bbe444211b9005ce9d85df8738b9a186ac8639
+T ok interface Localize
+T ok enum NumberParseError
+T ok NumberParseError.to_string (impl Display for NumberParseError)
 C maps
 E 0
 N 13
@@ -428,8 +445,8 @@ T ok Set.empty_sum (impl Summable for Set<T>)
 T ok Set.subtract (impl Subtract<Set<T>, Set<T>> for Set<T>)
 C strings
 E 0
-N 30
-H 0ee9835069765a92f0f0f94dd19b8982f5ba5f9f0e277d78c8f37551cce634b9
+N 31
+H 78e2c0b362f79a546ebbb8f2cec06b434d8615e140dcd9a7891824245b5a3e1c
 T ok String.contains? Contains<String> (impl Contains<String> for String)
 T ok String.contains? Contains<Regex> (impl Contains<Regex> for String)
 T ok String.contains? Contains<Codepoint> (impl Contains<Codepoint> for String)
@@ -445,6 +462,7 @@ T ok String.slice
 T ok String.pad_start
 T ok String.pad_end
 T ok String.join
+T ok String.join_list
 T ok String.split
 T ok String.find_all
 T ok String.find

@@ -198,14 +198,28 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   Go-backed modules (`std/calendar`, `std/locale`, `std/plural`,
   `std/random`, `std/regex`) and `RtFuncs()` for functions over rt values.
   `internal/stdlibadapters/adapters_gen.go` is generated from it.
-- **Locale data.** `std/locale` and `std/plural` read CLDR data from
-  `internal/cldrdata/root.cldr`, a text blob of plural rules and parent
-  locales that `internal/cldrgen` writes from the CLDR release vendored in
-  `internal/cldrgen/data` (cldr-json 48.2, unchanged files). `go generate
-  ./internal/cldrdata` rewrites it; `TestGeneratedRootIsCurrent` fails while
-  it is stale, and `TestEverySampleSelectsItsCategory` checks every CLDR
-  sample against the rules. The blob is compiled in with go:embed today;
-  `cldrdata.Decode` reads one from any source. x/text is used only for BCP 47
+- **Locale data.** `std/locale`, `std/plural` and the locale-aware
+  formatting and parsing (`internal/stdformat`: `Int.format`,
+  `Decimal.parse_in`, `String.join_list`, ...) read CLDR data that
+  `internal/cldrgen` writes into `internal/cldrfull`: `root.cldr` (plural
+  rules, parent locales, numbering-system digits) and `locales.cldr` (each
+  locale's number symbols, decimal and percent patterns and list patterns,
+  only what its parents do not already give it). The source is cldr-json 48.2
+  vendored in `internal/cldrgen/data`: cldr-core supplemental files
+  unchanged, and `numbers.json` and `listPatterns.json`, every locale's file
+  gathered into one with the keys cldrgen reads, which `go run
+  ./internal/cldrgen/extract <dir>` writes from the unpacked npm packages.
+  `go generate ./internal/cldrfull` rewrites the blobs;
+  `TestGeneratedDataIsCurrent` fails while they are stale. A program carries
+  the locales its `nomi.toml` lists under `[i18n]` (every locale without
+  one), cut to the parts it reaches: `nomi build` writes that bundle into the
+  image (`ir.Image.Locales`, `cldrdata.Data.Select`, the parts each crossing
+  reads in `stdlibbindings.LocaleParts`), and `nomi run`, `nomi test` and the
+  REPL give the machine the same data from `cldrfull.ForProgram`. A machine
+  hands it to the adapters on its frames' context
+  (`vm.Machine.WithLocaleData`, `cldrdata.From`); a Go function that reads it
+  takes the `*rt.Frame` first. Runners never link `cldrfull`
+  (`TestRuntimeArtifactLinksNoFrontEnd`). x/text is used only for BCP 47
   syntax and matching, never inside `rt`.
 - **Embedding.** `github.com/nomi-language/nomi/vmhost` is the public Go API: `Load`/`LoadSource` with
   options (`WithHosts`, `WithVirtualFiles`, `WithOutput`, `WithInput`, ...),
@@ -749,7 +763,15 @@ reach those), and a row in `stdlibInventory`. A std type that a public
 signature names (an enum, an opaque distinct, a carrier struct a host
 function returns) needs an rt Go type and a row in `internal/irbuild`'s
 `stdenum.go`, `opaque.go` or `stdstruct.go`; without one, every call whose
-signature names it is reported as not supported yet.
+signature names it is reported as not supported yet. The std modules are
+lowered once in import order (`stdLoweringOrder`), and a body that calls into
+a module lowered after its own is refused, so a foundational module that
+names a later one's type (std/int naming `Locale`) passes the value to its
+host function rather than calling the later module's functions on it
+(`"${locale}"` would call its `Display`); `typeOnlyImportModules` keeps such
+an import from reordering the modules. A std function's parameter cannot be
+an `Iter<T>` unless it is generic, and a generic std function's defaults
+cannot be left out at a call.
 
 `TestGeneratedFileIsCurrent` fails until you regenerate, and generation refuses
 a row whose Go signature does not match its declaration. An adapter returning a
