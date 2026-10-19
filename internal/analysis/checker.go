@@ -9629,13 +9629,19 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// Coin. Solved here, the parameter's bounds are checked below and the
 	// call's instantiation is recorded, as an argument-solved one's is.
 	// Only parameters still open are taken: what the arguments solved
-	// stands.
-	if len(openSlots) == 0 && !skipReturnInfer && concreteExpected(expected) && c.containsForeignTypeParam(Substitute(ft.Return, subs)) {
+	// stands. The expected type may hold an inference variable, as
+	// `n: Int = try Row.get(row, "id")` expects `Result<Int, ?E>`: the trial
+	// unify may bind it, so its variables are restored afterwards, and only
+	// a parameter solved to a type with no variable in it is taken.
+	if len(openSlots) == 0 && !skipReturnInfer && expected != nil && !ContainsTypeParam(expected) && c.containsForeignTypeParam(Substitute(ft.Return, subs)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
 		for k, v := range subs {
 			trial[k] = v
 		}
-		if c.unifyInto(expected, ft.Return, trial) == nil {
+		saved := saveTypeVars(expected, ft.Return)
+		err := c.unifyInto(expected, ft.Return, trial)
+		saved.restore()
+		if err == nil {
 			for tp, t := range trial {
 				if _, solved := subs[tp]; !solved && !ContainsTypeParam(t) && !containsTypeVar(t) {
 					subs[tp] = t
@@ -9766,10 +9772,23 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// are operands, which have none, so retTy holds the fresh variables
 	// instantiateUnboundCalleeParams made. The operator solves them, and the
 	// call is recorded at those variables, which the IR builder reads once
-	// they are solved, as it reads a partial application's below.
-	if !attached && len(ft.Params) == 0 && len(openSlots) == 0 && containsTypeVar(retTy) && !c.containsForeignTypeParam(retTy) {
-		c.attachCallType(n.Func, &FuncType{Return: retTy})
-		attached = true
+	// they are solved, as it reads a partial application's below. A call
+	// whose parameters name none of the parameters its result names is the
+	// same case: `1 + try Row.get(row, "id")` solves `get`'s T only through
+	// the operator.
+	if !attached && len(openSlots) == 0 && containsTypeVar(retTy) && !c.containsForeignTypeParam(retTy) {
+		instParams := make([]Type, len(ft.Params))
+		concrete := true
+		for i, p := range ft.Params {
+			instParams[i] = Substitute(p, subs)
+			if ContainsTypeParam(instParams[i]) {
+				concrete = false
+			}
+		}
+		if concrete {
+			c.attachCallType(n.Func, &FuncType{Params: instParams, Return: retTy})
+			attached = true
+		}
 	}
 	c.recordInstantiation(n, subs, instArgs)
 

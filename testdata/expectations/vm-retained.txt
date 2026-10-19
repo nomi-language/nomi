@@ -1547,6 +1547,17 @@
 19-locales/plural_test.nomi:literal Locale`ru` at 50:42 failure	ran
 19-locales/plural_test.nomi:literal Locale`und` at 95:39 failure	ran
 19-locales/plural_test.nomi:literal Locale`zh-Hant-HK` at 94:39 failure	ran
+20-data-access/uuid_test.nomi:generated	PROBE: a synthesized argument is not a value of the declared type
+20-data-access/uuid_test.nomi:hex48	ran
+20-data-access/uuid_test.nomi:literal Uuid`00000000-0000-0000-7fff-ffffffffffff` at 133:12 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid`00000000-0000-0000-8000-000000000000` at 133:57 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid`00112233-4455-6677-8899-aabbccddeeff` at 48:10 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid`6ba7b810-9dad-11d1-80b4-00c04fd430c8` at 139:9 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid`6ba7b810-9dad-11d1-80b4-00c04fd430c8` at 13:18 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid`7fffffff-ffff-ffff-ffff-ffffffffffff` at 130:11 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid`80000000-0000-0000-0000-000000000000` at 131:12 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid`ffffffff-ffff-ffff-ffff-ffffffffffff` at 16:15 failure	ran
+20-data-access/uuid_test.nomi:shaped?	ran
 exercism/acronym/acronym.nomi:abbreviate	ran
 exercism/allergies/allergies.nomi:Allergen.inspect	ran
 exercism/allergies/allergies.nomi:Allergen.variants	ran

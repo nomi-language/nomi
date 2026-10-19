@@ -144,6 +144,11 @@ Locales and plural rules: `Locale` parsing, canonicalization, POSIX values,
 CLDR fallback chains and negotiation; plural categories; and an app that
 keeps its locale in an application field.
 
+### 20-data-access
+
+Data access vocabulary: `Uuid` parsing, bytes, typed errors, v4 and v7
+generation, v7 ordering under a virtual clock, and UUIDs as map keys.
+
 ## Adding Or Moving A Program
 
 Put the file in the category that owns the behavior being exercised. If a file

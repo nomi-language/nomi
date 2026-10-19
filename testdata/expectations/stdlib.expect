@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 37
-declared-cases 354
+records 38
+declared-cases 363
 failing 0
 C assertions
 E 0
@@ -566,6 +566,21 @@ N 1
 H 471bd926a46daa6cc7cb97c2c3d7972bd35e1650e91450f26149b9359031cb7e
 T ok <root>/std/unit.nomi :: Unit //! test lines 20-22
 T test result: ok. 1 passed, 0 failed
+T
+C uuid
+E 0
+N 9
+H 3511b7f4257aedc0e7ed4e4f665afb3975792500acba6bba69a88bbd0f0bf6e3
+T ok <root>/std/uuid.nomi :: Uuid //! test lines 34-36
+T ok <root>/std/uuid.nomi :: impl / parse //! test lines 79-91
+T ok <root>/std/uuid.nomi :: impl / nil //! test line 117
+T ok <root>/std/uuid.nomi :: impl / from_bytes //! test lines 125-127
+T ok <root>/std/uuid.nomi :: impl / to_bytes //! test line 138
+T ok <root>/std/uuid.nomi :: impl / version //! test line 146
+T ok <root>/std/uuid.nomi :: impl / v4 //! test lines 154-155
+T ok <root>/std/uuid.nomi :: impl / v7 //! test lines 169-170
+T ok <root>/std/uuid.nomi :: impl / compare //! test line 184
+T test result: ok. 9 passed, 0 failed
 T
 C variants
 E 0

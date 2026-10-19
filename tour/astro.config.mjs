@@ -58,6 +58,7 @@ const referenceItems = [
 		'toml',
 		'type',
 		'unit',
+		'uuid',
 		'variants',
 		'vectors',
 	].map((name) => ({ label: `std/${name}`, link: `/reference/${name}/` })),

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
-records 37
-declared-cases 351
+records 38
+declared-cases 360
 failing 0
 C assertions
 E 0
@@ -494,6 +494,19 @@ E 0
 N 1
 H d844d8776c7fd46ddf735722ffe49dd805be4b36bcd8cc2ffdf6f6fb8ed07ef4
 T ok type Unit
+C uuid
+E 0
+N 9
+H 99d736f0db9b69259fa74002111e3b2014be729dbf40c8bf7f3bd247df15c73b
+T ok struct Uuid
+T ok Uuid.parse
+T ok Uuid.nil
+T ok Uuid.from_bytes
+T ok Uuid.to_bytes
+T ok Uuid.version
+T ok Uuid.v4
+T ok Uuid.v7
+T ok Uuid.compare (impl Comparable for Uuid)
 C variants
 E 0
 N 1

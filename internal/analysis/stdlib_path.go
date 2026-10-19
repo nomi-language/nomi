@@ -129,7 +129,7 @@ var StdlibLoadOrder = []string{
 	"compiler", "startup", "random", "toml",
 	"calendar", "locale", "plural",
 	"dynamic",
-	"json",
+	"json", "uuid",
 	"channels", "tasks", "supervisors",
 }
 

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 389
-declared-cases 1236
+records 390
+declared-cases 1246
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3197,6 +3197,22 @@ T ok <root>/tests/19-locales/plural_test.nomi :: English ordinals: 1st 2nd 3rd 4
 T ok <root>/tests/19-locales/plural_test.nomi :: the categories a locale uses
 T ok <root>/tests/19-locales/plural_test.nomi :: categories display as CLDR's keywords
 T test result: ok. 12 passed, 0 failed
+T
+C 20-data-access/uuid_test.nomi
+E 0
+N 10
+H c353d1eadc4f3aea7bc69a39cf97735cb4c476029bd89fc5fc70d270ec0c9036
+T ok <root>/tests/20-data-access/uuid_test.nomi :: parsing reads either case and displays lowercase
+T ok <root>/tests/20-data-access/uuid_test.nomi :: invalid text is a typed error
+T ok <root>/tests/20-data-access/uuid_test.nomi :: bytes round trip, most significant first
+T ok <root>/tests/20-data-access/uuid_test.nomi :: v4 has version 4 and the RFC 9562 variant
+T ok <root>/tests/20-data-access/uuid_test.nomi :: v4 values differ
+T ok <root>/tests/20-data-access/uuid_test.nomi :: v7 has version 7 and the RFC 9562 variant
+T ok <root>/tests/20-data-access/uuid_test.nomi :: v7 under a virtual clock / the first 48 bits are the Unix time in milliseconds
+T ok <root>/tests/20-data-access/uuid_test.nomi :: v7 under a virtual clock / a later millisecond sorts after an earlier one
+T ok <root>/tests/20-data-access/uuid_test.nomi :: order is the unsigned order of the bits
+T ok <root>/tests/20-data-access/uuid_test.nomi :: equal UUIDs are one key
+T test result: ok. 10 passed, 0 failed
 T
 C exercism/acronym/acronym.nomi
 E 1

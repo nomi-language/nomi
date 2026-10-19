@@ -73,6 +73,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "toml"},
 	{module: "type"},
 	{module: "unit"},
+	{module: "uuid"},
 	{module: "variants"},
 	{module: "vectors"},
 }
