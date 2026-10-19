@@ -802,7 +802,8 @@ module that declares either `Iface` or `T`. Code that declares neither can't
 write the impl.
 
 A Nomi module is the directory tree that holds its `nomi.toml` and `go.mod`.
-To implement someone else's interface for someone else's type, wrap the type
+A program with no `nomi.toml`, such as a lone script, is a module of its own,
+so it can't write `impl Display for Int` either. To implement someone else's interface for someone else's type, wrap the type
 in your own. Declare `type MyId Int` in your module, and then
 `impl Display for MyId { ... }` is allowed, because `MyId` is yours.
 

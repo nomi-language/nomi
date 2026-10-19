@@ -1035,17 +1035,18 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 				crossModuleSegments[shortName] = true
 			}
 		}
+		ownModule := orphanRuleModule(currentModuleName, proj)
 		var declModule map[string][]string
 		if share != nil {
-			declModule = share.declaringModules(orphanRuleNames(ifaceImpls, implBlockReceivers), currentModuleName, crossModuleSegments)
+			declModule = share.declaringModules(orphanRuleNames(ifaceImpls, implBlockReceivers), ownModule, crossModuleSegments)
 		} else {
 			declModule = declaringModuleIndex(
-				filesByKey, currentModuleName,
+				filesByKey, ownModule,
 				nil, nil, crossModuleSegments,
 			)
 		}
 		implModuleOf := func(fn *ast.FuncDef) string {
-			return moduleNameFromKey(ifaceImplFiles[fn], currentModuleName, crossModuleSegments)
+			return moduleNameFromKey(ifaceImplFiles[fn], ownModule, crossModuleSegments)
 		}
 		programErrs = append(
 			programErrs,

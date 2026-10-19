@@ -1413,7 +1413,7 @@ func orphanImplError(iface, method, recv, ifaceMod, recvMod, implMod string, fn 
 		Line: fn.Line,
 		Col:  fn.Col,
 		Message: fmt.Sprintf(
-			"orphan impl: `%s` (declared in file %q) for `%s` (declared in file %q) cannot be implemented in file %q (function `%s`) — at least one of the interface or the implementing type must be declared in the implementing file",
+			"orphan impl: `%s` (declared in module %q) for `%s` (declared in module %q) cannot be implemented in module %q (function `%s`) — at least one of the interface or the implementing type must be declared in the implementing module",
 			iface, ifaceMod, recv, recvMod, implMod, method),
 	}
 }
