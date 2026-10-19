@@ -153,6 +153,9 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   (two box names) are unequal, and values of one type compare through its
   hand-written `Equatable` and `Hashable` when the module records them
   (`vm/keys.go`, which a box's name reaches too), structurally otherwise.
+  So an interface value satisfies an `Equatable` or `Hashable` bound:
+  `Equatable.equal?` on two is the same `ir.ValIface` comparison, and
+  `Hashable.hash` on one is the `vm.hash_value` intrinsic over the same keys.
   The VM links no front end (`TestVM_ReadsTheIRAndNothingElse`).
 - **Debugging.** The builder records each function's variables
   (`ir.Func.Vars`: name, temporary, Nomi type, scope) and statement marks

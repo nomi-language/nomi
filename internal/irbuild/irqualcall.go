@@ -670,6 +670,9 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	if v, ok, owned := bl.structuralEqualCall(t, args, ti.Name, method); owned {
 		return v, kindBool, false, ok
 	}
+	if v, owned := bl.existentialHashCall(t, args, ti.Name, method); owned {
+		return v, kindInt, false, true
+	}
 	if method == "to_string" && (ti.Name == "Int" || ti.Name == "Float" || ti.Name == "Bool" || ti.Name == "String") {
 		return bl.scalarTextCall(t, args, ti.Name)
 	}

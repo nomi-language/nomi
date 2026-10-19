@@ -223,3 +223,76 @@ fn main() {
 		t.Errorf("plain compares %v, want one struct comparison", got)
 	}
 }
+
+// `Equatable.equal?` on two interface values is the one comparison `==` is,
+// and `Hashable.hash` on one is one call of the machine's hash of a value,
+// both written out and inside a body instantiated at the interface through
+// an Equatable or Hashable bound.
+func TestIRExistentialBounds_CompareAndHashAsTheMachineDoes(t *testing.T) {
+	const src = `interface Show {
+    fn show(value: self) -> String
+}
+
+struct P {
+    x: Int
+}
+
+impl Show for P {
+    fn show(p: P) -> String {
+        "p${p.x}"
+    }
+}
+
+fn same<T>(a: T, b: T) -> Bool where T: Equatable {
+    Equatable.equal?(a, b)
+}
+
+fn bucket<T>(x: T) -> Int where T: Hashable {
+    Hashable.hash(x)
+}
+
+fn held(a: Show, b: Show) -> Bool {
+    Equatable.equal?(a, b) and Hashable.hash(a) == Hashable.hash(b)
+}
+
+fn main() {
+    a: Show = #P{x: 1}
+    _ = held(a, a)
+    _ = same(a, a)
+    _ = bucket(a)
+}
+`
+	res := lowerIROnly(t, src)
+	compares, hashes := map[string][]ir.ValShape{}, map[string]int{}
+	for _, m := range res.IR {
+		for _, f := range m.Funcs() {
+			for _, b := range f.Blocks() {
+				for _, in := range b.Instrs() {
+					if c, ok := in.(*ir.Compare); ok && c.Shape() == ir.ValIface {
+						compares[f.Name()] = append(compares[f.Name()], c.Shape())
+					}
+					if c, ok := in.(*ir.Call); ok && c.Crosses() && c.Callee().Name() == irHashValueHost {
+						hashes[f.Name()]++
+					}
+				}
+			}
+		}
+	}
+	if len(compares["held"]) != 1 || hashes["held"] != 2 {
+		t.Errorf("held has %d interface comparisons and %d value hashes, want 1 and 2", len(compares["held"]), hashes["held"])
+	}
+	var sameCompares, bucketHashes int
+	for name, cs := range compares {
+		if strings.HasPrefix(name, "same") {
+			sameCompares += len(cs)
+		}
+	}
+	for name, n := range hashes {
+		if strings.HasPrefix(name, "bucket") {
+			bucketHashes += n
+		}
+	}
+	if sameCompares != 1 || bucketHashes != 1 {
+		t.Errorf("same<Show> has %d interface comparisons and bucket<Show> %d value hashes, want 1 each (%v %v)", sameCompares, bucketHashes, compares, hashes)
+	}
+}

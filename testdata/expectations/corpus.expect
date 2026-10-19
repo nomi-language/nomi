@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 383
-declared-cases 1202
+records 384
+declared-cases 1207
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1608,6 +1608,17 @@ N 0
 H 90e32620e9cab1095fca9af2288b3fdc0aec17f875fd01662cf29153c5f541fc
 T --- stderr ---
 T nomi run: <root>/tests/11-interfaces-and-impls/cross_file_impls/things.nomi declares no `fn main`, so there is no program to run
+T
+C 11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi
+E 0
+N 5
+H 50357f38c78fde38593904c591323fdfca36611097a2e1e200e30032c3193736
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi :: List.contains? and Iter.contains? find a value by its own equality
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi :: a generic function bounded by Equatable takes interface values
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi :: a generic function bounded by Hashable takes interface values
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi :: Iter.chunk_by keys by interface values
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi :: a derived Equatable and Hashable compare an interface-typed field by its value
+T test result: ok. 5 passed, 0 failed
 T
 C 11-interfaces-and-impls/existential_equality/existential_equality_test.nomi
 E 0

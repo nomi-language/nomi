@@ -741,6 +741,10 @@
 11-interfaces-and-impls/cross_file_impls/things.nomi:Wrap.inspect	ran
 11-interfaces-and-impls/cross_file_impls/things.nomi:Wrap.inspect	ran
 11-interfaces-and-impls/cross_file_impls/things.nomi:Wrap.inspect	ran
+11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi:has	PROBE: a synthesized argument is not a value of the declared type
+11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi:hashes_alike	ran
+11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi:kinds	ran
+11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi:same	ran
 11-interfaces-and-impls/existential_equality/existential_equality_test.nomi:circle_glyph	ran
 11-interfaces-and-impls/existential_equality/existential_equality_test.nomi:circle_shape	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Circle.inspect	ran
@@ -749,6 +753,9 @@
 11-interfaces-and-impls/existential_equality/protocols.nomi:Glyph.inspect	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Glyph.show	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Int.show	ran
+11-interfaces-and-impls/existential_equality/protocols.nomi:Labeled.equal?	ran
+11-interfaces-and-impls/existential_equality/protocols.nomi:Labeled.hash	ran
+11-interfaces-and-impls/existential_equality/protocols.nomi:Labeled.inspect	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:List<Int>.show	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:List<String>.show	ran
 11-interfaces-and-impls/existential_equality/protocols.nomi:Name.equal?	ran

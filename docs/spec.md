@@ -4202,14 +4202,18 @@ its upstream as an existential `Iter<T>`, and typed literals pass
 
 A value of interface type may hold any implementor, and an interface
 requires nothing of its implementors but its own functions; there are no
-supertraits. So the only interfaces a value of type `Scale` can be used at
-are `Scale` itself and `Debug`. Using another one on it
-(`Display.to_string(other)`, `"${other}"`, `a < b`, a generic call whose
-bound names another interface, `Equatable` and `Hashable` among them as in
-`List.contains?(scales, s)`, or the same through a `List<Scale>`) is an
-error at the use, `` `other` is a `Scale`, and Scale does not require
-Display of its implementors ``, whose hint writes a type parameter bounded by
-both: `fn f<T>(other: T) -> String where T: Scale and Display`.
+supertraits. So the interfaces a value of type `Scale` can be used at are
+`Scale` itself, `Debug`, `Equatable` and `Hashable`. Every type has a
+`Debug`, and equality and hashing need nothing of the implementor (below).
+Using any other one on it (`Display.to_string(other)`, `"${other}"`, `a <
+b`, `Iter.sort(scales)`, a generic call whose bound names another interface,
+or the same through a `List<Scale>`) is an error at the use, `` `other` is a
+`Scale`, and Scale does not require Display of its implementors ``, whose
+hint writes a type parameter bounded by both: `fn f<T>(other: T) -> String
+where T: Scale and Display`. `Comparable` is never satisfied, since two
+values of different types have no order, and its error says so: `` `a` is a
+`Scale`, and Scale does not require Comparable of its implementors: values
+of different types have no order ``.
 
 `==` and `!=` on two values of interface type compare the values they hold,
 and a `Set` element or a `Map` key of interface type (`Set<Scale>`,
@@ -4221,6 +4225,17 @@ and a value of the struct it embeds. Two values of one concrete type compare
 as `==` on that type does (§30): through its hand-written `impl Equatable`
 when it has one, structurally otherwise. Hashing follows the type's
 hand-written `impl Hashable`, as a key of that type does (`Map<K, V>`).
+
+A value of interface type, a generic interface's instance (`Has<Int>`)
+included, therefore satisfies an `Equatable` or `Hashable` bound with that
+meaning: `List.contains?(scales, s)`, `Iter.contains?`, `Iter.chunk_by` with
+an interface-valued key, `Iter.to_set`, a function of your own `where T:
+Equatable` or `where T: Hashable` given a `Scale`, and a `derive Equatable`
+or `derive Hashable` on a struct with a `Scale` field each compare and hash
+the held values that way. `Equatable.equal?(a, b)` on two `Scale` values is
+`a == b`, and `Hashable.hash(s)` is the hash a `Set<Scale>` gives `s`, so two
+values `==` calls equal hash alike. An `Iter<T>` value is the exception: it
+is a function and has no equality (§30).
 
 A call through the interface on such a value needs nothing but the receiver
 to be the implementor. `Sized.same(e)` with `fn same(x: self) -> self`, a

@@ -332,6 +332,8 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		// argument it filled itself (irbuild's holeBoundCall). It faults with
 		// the builder's text if control ever arrives.
 		"vm.unreachable": unreachableHost,
+		// `Hashable.hash` of an interface value (keys.go).
+		"vm.hash_value":  hashValueHost,
 		"List.compare":   containerCompareHost("List.compare"),
 		"Vector.compare": containerCompareHost("Vector.compare"),
 
