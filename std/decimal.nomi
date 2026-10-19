@@ -1,6 +1,6 @@
 import {
     add.Add
-    bool.Bool
+    bool.Bool.{self, False, True}
     comparable.{Comparable, Ordering}
     debug.Debug
     display.Display
@@ -9,8 +9,11 @@ import {
     float.Float
     hashable.Hashable
     int.Int
+    locale.Locale
+    localize.NumberParseError
     maybe.Maybe.{self, None, Some}
     multiply.Multiply
+    results.Result.{self, Err, Ok}
     steppable.Steppable
     strings.String
     subtract.Subtract
@@ -160,7 +163,94 @@ impl Decimal {
     pub fn max(a: Decimal, b: Decimal) -> Decimal {
         if a >= b { a } else { b }
     }
+
+    /// `d` as a reader of `locale` writes it, every digit of its scale kept
+    /// and none rounded: `1234.50d` keeps its zero.
+    //! assert Decimal.format(1234.50d, Locale`de`) == "1.234,50"
+    //! assert Decimal.format(1234567.89d, Locale`en`) == "1,234,567.89"
+    //! assert Decimal.format(-0.5d, Locale`sv`) == "−0,5"
+    //! assert Decimal.format(1234.5d, Locale`en`, False) == "1234.5"
+    //
+    pub fn format(d: Decimal, locale: Locale, grouping: Bool = True) -> String {
+        decimal_format(locale, Display.to_string(d), grouping)
+    }
+
+    /// `d` as a percentage in `locale`: `d` times 100, exactly, every digit
+    /// kept.
+    //! assert Decimal.format_percent(0.125d, Locale`en`) == "12.5%"
+    //! assert Decimal.format_percent(0.5d, Locale`de`) == "50\u{a0}%"
+    //
+    pub fn format_percent(d: Decimal, locale: Locale) -> String {
+        decimal_format_percent(locale, Display.to_string(d))
+    }
+
+    /// Read text a reader of `locale` wrote as a `Decimal`, strictly unless
+    /// `lenient: True`, as `Int.parse_in` reads an `Int`. The digits typed
+    /// after the decimal separator are the scale: `12,50` is `12.50d`.
+    //! assert Decimal.parse_in("1.234,5", Locale`de`) == Ok(1234.5d)
+    //! assert Decimal.parse_in("12,50", Locale`pl`) |> Result.map(&Display.to_string(&1)) == Ok("12.50")
+    //!
+    //! assert Decimal.parse_in("1.234,5", Locale`en`) == Err(
+    //!     #NumberParseError.Unexpected{at: 5, text: ","}
+    //! )
+    //
+    pub fn parse_in(
+        text: String,
+        locale: Locale,
+        lenient: Bool = False,
+    ) -> Result<Decimal, NumberParseError> {
+        Decimal.lift(decimal_parse_in(text, locale, lenient))
+    }
+
+    /// Read a percentage a reader of `locale` wrote, as a fraction:
+    /// `12,5 %` is `0.125d`. The percent sign is required, where the locale
+    /// puts it unless `lenient: True`.
+    //! assert Decimal.parse_percent_in("12,5\u{a0}%", Locale`de`) == Ok(0.125d)
+    //! assert Decimal.parse_percent_in("12.5%", Locale`en`) == Ok(0.125d)
+    //!
+    //! assert Decimal.parse_percent_in("12.5", Locale`en`) == Err(
+    //!     #NumberParseError.Unexpected{at: 4, text: ""}
+    //! )
+    //
+    pub fn parse_percent_in(
+        text: String,
+        locale: Locale,
+        lenient: Bool = False,
+    ) -> Result<Decimal, NumberParseError> {
+        Decimal.lift(decimal_parse_percent_in(text, locale, lenient))
+    }
+
+    // The Decimal of the number text the Go half read.
+    fn lift(read: Result<String, NumberParseError>) -> Result<Decimal, NumberParseError> {
+        case read {
+            Err(e) ->
+                Err(e)
+
+            Ok(text) -> {
+                case Decimal.from_string(text) {
+                    Some(d) -> Ok(d)
+                    None -> Err(NumberParseError.OutOfRange)
+                }
+            }
+        }
+    }
 }
+
+host fn decimal_format(locale: Locale, text: String, grouping: Bool) -> String
+
+host fn decimal_format_percent(locale: Locale, text: String) -> String
+
+host fn decimal_parse_in(
+    text: String,
+    locale: Locale,
+    lenient: Bool,
+) -> Result<String, NumberParseError>
+
+host fn decimal_parse_percent_in(
+    text: String,
+    locale: Locale,
+    lenient: Bool,
+) -> Result<String, NumberParseError>
 
 impl Display for Decimal {
     /// Returns the canonical scale-preserving string form of `d`, matching the

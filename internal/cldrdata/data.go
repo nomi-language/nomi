@@ -1,0 +1,310 @@
+// Package cldrdata holds the locale data Nomi takes from CLDR, and reads it.
+//
+// internal/cldrgen writes the data from the pinned CLDR release vendored in
+// internal/cldrgen/data, as two blobs in internal/cldrfull: root.cldr (plural
+// rules, parent locales, numbering-system digits) and locales.cldr (each
+// locale's number symbols and patterns and list patterns). This package
+// decodes a blob from any source and answers questions of the decoded Data;
+// it embeds nothing.
+//
+// # Where a program's data comes from
+//
+// A program carries the data of the locales its nomi.toml lists
+// (`[i18n].locales`), cut down to the parts it reaches, in its image
+// (Select writes that bundle). A built executable decodes the bundle from its
+// image; `nomi run`, `nomi test` and the REPL build the same bundle from the
+// data internal/cldrfull compiles into `nomi`. A machine hands its Data to the
+// std adapters through the frames it runs on (WithData, From), so the
+// runner, which links no cldrfull, never carries data a program did not ask
+// for.
+//
+// # Format
+//
+// Text, one record per line, fields separated by tabs:
+//
+//	nomi-cldr	2                         format version
+//	cldr	48.2                              CLDR release
+//	parent	<tag>	<parent tag>             CLDR parentLocales ("und" is root)
+//	plural-parent	<tag>	<parent tag>     parentLocales for the plurals component
+//	nonlikely-script-parent	<tag>          a tag whose script is not the language's likely one has this parent
+//	cardinal	<tag,tag,...>	<category> <rule>	...   cardinal rules, shared by the listed locales
+//	ordinal	<tag,tag,...>	<category> <rule>	...    ordinal rules
+//	digits	<system>	<ten digits>       a numeric numbering system's digits, zero first
+//	available	<tag,tag,...>            the locales a program lists (Locale.available)
+//	locale	<tag>                           opens a locale's section; the records below are its own
+//	numbering	<default system>	<native system>
+//	min-grouping	<n>                     CLDR's minimumGroupingDigits
+//	symbols	<system>	<decimal>	<group>	<percent>	<plus>	<minus>	<infinity>	<nan>
+//	decimal	<system>	<pattern>          the standard decimal pattern
+//	percent	<system>	<pattern>          the standard percent pattern
+//	list	<type>	<start>	<middle>	<end>	<two>   a list pattern (standard, or-short, unit-narrow, ...)
+//
+// A rule set lists every category but `other`, which is what matches when
+// no rule does. A locale section may hold only the records its CLDR parents
+// do not already give it; Resolve looks a record up along the locale's chain
+// and then in und, which always holds every record.
+package cldrdata
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+)
+
+// FormatVersion is the blob format this package reads.
+const FormatVersion = "2"
+
+// Record keys of a locale section's single records. The others are keyed by
+// kind and their first field ("symbols\tlatn", "list\tor-short").
+const (
+	KeyNumbering   = "numbering"
+	KeyMinGrouping = "min-grouping"
+)
+
+// Data is decoded CLDR data: the root records every locale shares, and the
+// sections of the locales it carries.
+type Data struct {
+	// Version is the CLDR release the data was generated from.
+	Version string
+	// NonlikelyScriptParent is the parent of a language-script tag whose
+	// script is not the language's likely script ("und": root).
+	NonlikelyScriptParent string
+
+	parents       map[string]string
+	pluralParents map[string]string
+	cardinal      map[string]*RuleSet
+	ordinal       map[string]*RuleSet
+	// cardinalSets and ordinalSets are the rule-set records as written, for
+	// Select to write them again.
+	cardinalSets []setRecord
+	ordinalSets  []setRecord
+	digits       map[string][]string
+	locales      map[string]map[string]string
+	available    []string
+	hasAvailable bool
+}
+
+type setRecord struct {
+	tags  []string
+	rules string
+}
+
+func newData() *Data {
+	return &Data{
+		parents:       map[string]string{},
+		pluralParents: map[string]string{},
+		cardinal:      map[string]*RuleSet{},
+		ordinal:       map[string]*RuleSet{},
+		digits:        map[string][]string{},
+		locales:       map[string]map[string]string{},
+	}
+}
+
+// Empty is data with nothing in it: no parents, no plural rules (every
+// number is `other`) and no locales.
+func Empty() *Data { return newData() }
+
+// Decode reads blobs, each a whole blob with its own header, into one Data.
+// A later blob's record replaces an earlier one's.
+func Decode(blobs ...[]byte) (*Data, error) {
+	d := newData()
+	for _, blob := range blobs {
+		if err := d.decode(blob); err != nil {
+			return nil, err
+		}
+	}
+	if d.Version == "" {
+		return nil, fmt.Errorf("the data names no CLDR release")
+	}
+	return d, nil
+}
+
+// localeKinds are the records a locale section holds, and how many fields
+// each has after its kind.
+var localeKinds = map[string]int{
+	KeyNumbering: 2, KeyMinGrouping: 1, "symbols": 8, "decimal": 2, "percent": 2, "list": 5,
+}
+
+// keyed reports whether a locale record kind is keyed by its first field.
+func keyed(kind string) bool { return kind != KeyNumbering && kind != KeyMinGrouping }
+
+func (d *Data) decode(blob []byte) error {
+	lines := strings.Split(strings.TrimSuffix(string(blob), "\n"), "\n")
+	if len(lines) == 0 || lines[0] != "nomi-cldr\t"+FormatVersion {
+		return fmt.Errorf("not a version %s CLDR blob", FormatVersion)
+	}
+	var section map[string]string
+	for n, line := range lines[1:] {
+		fields := strings.Split(line, "\t")
+		bad := func(err string) error { return fmt.Errorf("CLDR blob, line %d: %s", n+2, err) }
+		if want, ok := localeKinds[fields[0]]; ok {
+			if section == nil {
+				return bad(fields[0] + " outside a locale section")
+			}
+			if len(fields) != want+1 {
+				return bad(fmt.Sprintf("%s takes %d fields", fields[0], want))
+			}
+			key, value := fields[0], strings.Join(fields[1:], "\t")
+			if keyed(fields[0]) {
+				key, value = fields[0]+"\t"+fields[1], strings.Join(fields[2:], "\t")
+			}
+			section[key] = value
+			continue
+		}
+		switch fields[0] {
+		case "cldr":
+			if len(fields) != 2 {
+				return bad("cldr takes one field")
+			}
+			if d.Version != "" && d.Version != fields[1] {
+				return bad(fmt.Sprintf("CLDR %s, beside CLDR %s", fields[1], d.Version))
+			}
+			d.Version = fields[1]
+		case "parent", "plural-parent":
+			if len(fields) != 3 {
+				return bad(fields[0] + " takes two fields")
+			}
+			table := d.parents
+			if fields[0] == "plural-parent" {
+				table = d.pluralParents
+			}
+			table[fields[1]] = fields[2]
+		case "nonlikely-script-parent":
+			if len(fields) != 2 {
+				return bad("nonlikely-script-parent takes one field")
+			}
+			d.NonlikelyScriptParent = fields[1]
+		case "cardinal", "ordinal":
+			if len(fields) < 2 {
+				return bad(fields[0] + " names no locale")
+			}
+			var cats []Category
+			var rules []*Rule
+			for _, f := range fields[2:] {
+				name, text, _ := strings.Cut(f, " ")
+				c, ok := CategoryNamed(name)
+				if !ok || c == Other {
+					return bad(fmt.Sprintf("bad category %q", name))
+				}
+				rule, err := ParseRule(text)
+				if err != nil {
+					return bad(err.Error())
+				}
+				cats = append(cats, c)
+				rules = append(rules, rule)
+			}
+			set := NewRuleSet(cats, rules)
+			table, records := d.cardinal, &d.cardinalSets
+			if fields[0] == "ordinal" {
+				table, records = d.ordinal, &d.ordinalSets
+			}
+			tags := strings.Split(fields[1], ",")
+			for _, tag := range tags {
+				table[tag] = set
+			}
+			*records = append(*records, setRecord{tags: tags, rules: strings.Join(fields[2:], "\t")})
+		case "digits":
+			if len(fields) != 3 {
+				return bad("digits takes two fields")
+			}
+			ds := strings.Split(fields[2], "")
+			if len(ds) != 10 {
+				return bad(fmt.Sprintf("%s has %d digits", fields[1], len(ds)))
+			}
+			d.digits[fields[1]] = ds
+		case "available":
+			if len(fields) != 2 {
+				return bad("available takes one field")
+			}
+			d.available, d.hasAvailable = nil, true
+			if fields[1] != "" {
+				d.available = strings.Split(fields[1], ",")
+			}
+		case "locale":
+			if len(fields) != 2 || fields[1] == "" {
+				return bad("locale takes one field")
+			}
+			section = d.locales[fields[1]]
+			if section == nil {
+				section = map[string]string{}
+				d.locales[fields[1]] = section
+			}
+		default:
+			return bad(fmt.Sprintf("unknown record %q", fields[0]))
+		}
+	}
+	return nil
+}
+
+// Parent is CLDR's explicit parent of tag, if parentLocales names one.
+func (d *Data) Parent(tag string) (string, bool) {
+	p, ok := d.parents[tag]
+	return p, ok
+}
+
+// PluralParent is the parent the plurals component gives tag, if any.
+func (d *Data) PluralParent(tag string) (string, bool) {
+	p, ok := d.pluralParents[tag]
+	return p, ok
+}
+
+// Cardinal is the cardinal rule set CLDR keys by tag exactly.
+func (d *Data) Cardinal(tag string) (*RuleSet, bool) {
+	rs, ok := d.cardinal[tag]
+	return rs, ok
+}
+
+// Ordinal is the ordinal rule set CLDR keys by tag exactly.
+func (d *Data) Ordinal(tag string) (*RuleSet, bool) {
+	rs, ok := d.ordinal[tag]
+	return rs, ok
+}
+
+// CardinalTags lists every tag with cardinal rules, sorted.
+func (d *Data) CardinalTags() []string { return sortedKeys(d.cardinal) }
+
+// OrdinalTags lists every tag with ordinal rules, sorted.
+func (d *Data) OrdinalTags() []string { return sortedKeys(d.ordinal) }
+
+// Digits are a numeric numbering system's ten digits, zero first.
+func (d *Data) Digits(system string) ([]string, bool) {
+	ds, ok := d.digits[system]
+	return ds, ok
+}
+
+// Locales lists every locale with a section, sorted.
+func (d *Data) Locales() []string { return sortedKeys(d.locales) }
+
+// HasLocale reports whether tag has a section.
+func (d *Data) HasLocale(tag string) bool {
+	_, ok := d.locales[tag]
+	return ok
+}
+
+// Available is the locales the program lists, in its order, and false when
+// the data does not say (no `available` record).
+func (d *Data) Available() ([]string, bool) {
+	return append([]string(nil), d.available...), d.hasAvailable
+}
+
+// Resolve is the record key of the first locale on chain whose section has
+// it, else und's, and the locale that gave it. chain is a locale's
+// fallbacks, nearest first; locales without a section are skipped.
+func (d *Data) Resolve(chain []string, key string) (value, from string, ok bool) {
+	for _, tag := range chain {
+		if v, ok := d.locales[tag][key]; ok {
+			return v, tag, true
+		}
+	}
+	v, ok := d.locales["und"][key]
+	return v, "und", ok
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}

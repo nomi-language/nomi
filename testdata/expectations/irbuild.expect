@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 392
+records 393
 declared-cases 0
-failing 79
+failing 80
 C assert_subject_test.nomi@52b656b5ada294aa
 E 1
 N 0
@@ -1649,6 +1649,32 @@ S
 S
 T ok <dir>/control_test.nomi :: present, absent and mistyped optional fields
 T test result: ok. 1 passed, 0 failed
+T
+C control_test.nomi@f5d6099dd830e022
+E 1
+N 0
+H 9a98854f1643c34019c0fedc5e2fb0b6c6e0e3ed994e9bc3381b84c8460b2629
+S -- control_test.nomi 225 --
+S test "a named argument before an omitted trailing default" {
+S   assert String.pad_start("7", width: 3) == "  7"
+S }
+S
+S test "a failing one reports the written arguments" {
+S   w = 3
+S   assert String.pad_start("7", width: w) == "7"
+S }
+S
+S
+T ok <dir>/control_test.nomi :: a named argument before an omitted trailing default
+T FAIL <dir>/control_test.nomi :: a failing one reports the written arguments
+T   line 7: assertion failed
+T     assert String.pad_start("7", width: w) == "7"
+T     values:
+T       w
+T         = 3
+T       String.pad_start("7", width: w)
+T         = "  7"
+T test result: FAILED. 1 passed, 1 failed
 T
 C control_test.nomi@fa2377359441a82b
 E 1

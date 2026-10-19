@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 390
-declared-cases 1246
+records 394
+declared-cases 1263
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3165,6 +3165,36 @@ N 0
 H 96b3d6873d97cd04aa0fd9547919ef490c118dc29fcf72ea94882bde7d787eb7
 T pl-PL: Cześć
 T
+C 19-locales/list_format_test.nomi
+E 0
+N 4
+H c434595e47b487de4be0e027fc6b898649609f35229cd253d397d7354be6eab8
+T ok <root>/tests/19-locales/list_format_test.nomi :: English uses the Oxford comma in a standard list
+T ok <root>/tests/19-locales/list_format_test.nomi :: styles and widths
+T ok <root>/tests/19-locales/list_format_test.nomi :: Polish and Japanese
+T ok <root>/tests/19-locales/list_format_test.nomi :: an Iter is materialized first
+T test result: ok. 4 passed, 0 failed
+T
+C 19-locales/listed_locales/main.nomi
+E 0
+N 0
+H 0b1fc9e45355cc17bddddc39d46b67d9b9d78db9eb9f57ae960e021fd6405b28
+T [de, pl]
+T 1.234.567
+T 1.234.567
+T 1,234,567
+T a, b i c
+T
+C 19-locales/listed_locales/main_test.nomi
+E 0
+N 4
+H c5bc7acb5d610e9f909c8781ff35576edb60719bcc6916d55f47a9f33cd477de
+T ok <root>/tests/19-locales/listed_locales/main_test.nomi :: the listed locales, canonical and in order
+T ok <root>/tests/19-locales/listed_locales/main_test.nomi :: a listed locale formats as itself
+T ok <root>/tests/19-locales/listed_locales/main_test.nomi :: an unlisted locale formats as its nearest listed parent
+T ok <root>/tests/19-locales/listed_locales/main_test.nomi :: an unlisted locale with no listed parent formats as CLDR's root
+T test result: ok. 4 passed, 0 failed
+T
 C 19-locales/locale_test.nomi
 E 0
 N 9
@@ -3178,6 +3208,21 @@ T ok <root>/tests/19-locales/locale_test.nomi :: fallback chains follow CLDR's p
 T ok <root>/tests/19-locales/locale_test.nomi :: negotiation picks the best available locale
 T ok <root>/tests/19-locales/locale_test.nomi :: locales are map keys
 T ok <root>/tests/19-locales/locale_test.nomi :: Debug gives the literal
+T test result: ok. 9 passed, 0 failed
+T
+C 19-locales/number_format_test.nomi
+E 0
+N 9
+H 0fd968a1c87017dc07adb01b29ddb2b1d8a2966eb3c2cb20c4667819be1c2bc5
+T ok <root>/tests/19-locales/number_format_test.nomi :: grouping follows the locale
+T ok <root>/tests/19-locales/number_format_test.nomi :: options are named arguments
+T ok <root>/tests/19-locales/number_format_test.nomi :: signs, digits and percent
+T ok <root>/tests/19-locales/number_format_test.nomi :: a Decimal keeps its scale and a Float rounds half to even
+T ok <root>/tests/19-locales/number_format_test.nomi :: Display is the same everywhere; Localize is not
+T ok <root>/tests/19-locales/number_format_test.nomi :: strict parsing reads what the formatter writes
+T ok <root>/tests/19-locales/number_format_test.nomi :: strict parsing rejects with typed errors
+T ok <root>/tests/19-locales/number_format_test.nomi :: lenient parsing accepts more
+T ok <root>/tests/19-locales/number_format_test.nomi :: a format reads back as its value
 T test result: ok. 9 passed, 0 failed
 T
 C 19-locales/plural_test.nomi

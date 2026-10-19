@@ -203,9 +203,14 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 	// Inside an assertion subject the rows name the written arguments, by
 	// the slots they filled, as a direct call's do (recordCallSlots); the
 	// stand-ins record nothing.
+	//
+	// The positional call goes through the whole dispatch, as a call
+	// written positionally outside an assertion would: one that leaves a
+	// std function's trailing defaults out (`Int.format(n, l, grouping:
+	// False)`) is a std short call, which qualCall alone does not reach.
 	recording := bl.recording
 	bl.recording = 0
-	v, k, mobile, ok := bl.qualCall(positional, fa)
+	v, k, mobile, ok := bl.call(positional)
 	bl.recording = recording
 	if ok {
 		bl.recordCallSlots(t.Args, plan, names, temps, kinds, k)

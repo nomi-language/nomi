@@ -270,15 +270,26 @@ compiler.nomi:RunFile.inspect	ran
 context.nomi:Context.inspect	ran
 decimal.nomi:Decimal.abs	ran
 decimal.nomi:Decimal.empty_sum	ran
+decimal.nomi:Decimal.format	ran
+decimal.nomi:Decimal.format_percent	ran
 decimal.nomi:Decimal.inspect	ran
+decimal.nomi:Decimal.lift	ran
 decimal.nomi:Decimal.max	ran
 decimal.nomi:Decimal.min	ran
 decimal.nomi:Decimal.negate	ran
+decimal.nomi:Decimal.parse_in	ran
+decimal.nomi:Decimal.parse_percent_in	ran
 decimal.nomi:Decimal.sign	ran
 decimal.nomi:Decimal.step_by	ran
 decimal.nomi:Decimal.zero?	ran
 decimal.nomi:RoundingMode.inspect	ran
 decimal.nomi:RoundingMode.to_string	ran
+decimal.nomi:decimal.Decimal.format arity 2	ran
+decimal.nomi:decimal.Decimal.format default 3	ran
+decimal.nomi:decimal.Decimal.parse_in arity 2	ran
+decimal.nomi:decimal.Decimal.parse_in default 3	ran
+decimal.nomi:decimal.Decimal.parse_percent_in arity 2	ran
+decimal.nomi:decimal.Decimal.parse_percent_in default 3	ran
 duration.nomi:Duration.Add<Duration, Duration>.add	ran
 duration.nomi:Duration.Divide<Int, Duration>.divide	ran
 duration.nomi:Duration.Multiply<Int, Duration>.multiply	ran
@@ -309,12 +320,25 @@ float.nomi:Float.compare	ran
 float.nomi:Float.empty_sum	ran
 float.nomi:Float.equal?	ran
 float.nomi:Float.finite?	ran
+float.nomi:Float.format	ran
+float.nomi:Float.format_percent	ran
 float.nomi:Float.hash	ran
 float.nomi:Float.infinite?	ran
 float.nomi:Float.inspect	ran
 float.nomi:Float.max	ran
 float.nomi:Float.min	ran
+float.nomi:Float.parse_in	ran
 float.nomi:Float.sign	ran
+float.nomi:float.Float.format arity 2	ran
+float.nomi:float.Float.format arity 3	ran
+float.nomi:float.Float.format arity 4	ran
+float.nomi:float.Float.format default 3	ran
+float.nomi:float.Float.format default 4	ran
+float.nomi:float.Float.format default 5	ran
+float.nomi:float.Float.format_percent arity 2	ran
+float.nomi:float.Float.format_percent default 3	ran
+float.nomi:float.Float.parse_in arity 2	ran
+float.nomi:float.Float.parse_in default 3	ran
 instant.nomi:Instant.Add<Duration, Instant>.add	ran
 instant.nomi:Instant.Subtract<Duration, Instant>.subtract	ran
 instant.nomi:Instant.Subtract<Instant, Duration>.subtract	ran
@@ -330,12 +354,14 @@ int.nomi:Int.abs	ran
 int.nomi:Int.compare	ran
 int.nomi:Int.empty_sum	ran
 int.nomi:Int.equal?	ran
+int.nomi:Int.format	ran
 int.nomi:Int.hash	ran
 int.nomi:Int.inspect	ran
 int.nomi:Int.max	ran
 int.nomi:Int.min	ran
 int.nomi:Int.modulo	ran
 int.nomi:Int.next	ran
+int.nomi:Int.parse_in	ran
 int.nomi:Int.sign	ran
 int.nomi:Int.step_by	ran
 int.nomi:Int.steps_between	ran
@@ -346,6 +372,12 @@ int.nomi:NonZeroInt.to_string	ran
 int.nomi:PositiveInt.inspect	ran
 int.nomi:PositiveInt.to_non_zero	ran
 int.nomi:PositiveInt.to_string	ran
+int.nomi:int.Int.format arity 2	ran
+int.nomi:int.Int.format arity 3	ran
+int.nomi:int.Int.format default 3	ran
+int.nomi:int.Int.format default 4	ran
+int.nomi:int.Int.parse_in arity 2	ran
+int.nomi:int.Int.parse_in default 3	ran
 io.nomi:IOError.equal?	ran
 io.nomi:IOError.inspect	ran
 io.nomi:IOError.to_string	ran
@@ -369,6 +401,7 @@ json.nomi:String.from_json	ran
 json.nomi:String.to_json	ran
 json.nomi:shape_error_prepend	ran
 json.nomi:shape_error_root	ran
+locale.nomi:Locale.available	ran
 locale.nomi:Locale.equal?	ran
 locale.nomi:Locale.fallbacks	ran
 locale.nomi:Locale.from_fragments	ran
@@ -386,6 +419,13 @@ locale.nomi:LocaleAttempt.inspect	ran
 locale.nomi:LocaleError.equal?	ran
 locale.nomi:LocaleError.inspect	ran
 locale.nomi:LocaleError.to_string	ran
+localize.nomi:Decimal.localize	ran
+localize.nomi:Float.localize	ran
+localize.nomi:Int.localize	ran
+localize.nomi:NumberParseError.equal?	ran
+localize.nomi:NumberParseError.inspect	ran
+localize.nomi:NumberParseError.to_string	ran
+localize.nomi:String.localize	ran
 plural.nomi:Decimal.plural_operand	ran
 plural.nomi:Int.plural_operand	ran
 plural.nomi:PluralCategory.cardinals	ran
@@ -424,6 +464,10 @@ strings.nomi:Codepoint.prefix_of?	ran
 strings.nomi:Codepoint.replace_in	ran
 strings.nomi:Codepoint.split_in	ran
 strings.nomi:Codepoint.suffix_of?	ran
+strings.nomi:ListStyle.equal?	ran
+strings.nomi:ListStyle.inspect	ran
+strings.nomi:ListWidth.equal?	ran
+strings.nomi:ListWidth.inspect	ran
 strings.nomi:NormalForm.inspect	ran
 strings.nomi:NormalForm.to_string	ran
 strings.nomi:String.Contains<Codepoint>.contains?	ran
@@ -434,10 +478,15 @@ strings.nomi:String.empty_sum	ran
 strings.nomi:String.equal?	ran
 strings.nomi:String.find_in	ran
 strings.nomi:String.inspect	ran
+strings.nomi:String.join_list	ran
 strings.nomi:String.pad_end	ran
 strings.nomi:String.pad_start	ran
 strings.nomi:String.to_string	ran
 strings.nomi:padding	ran
+strings.nomi:strings.String.join_list arity 2	ran
+strings.nomi:strings.String.join_list arity 3	ran
+strings.nomi:strings.String.join_list default 3	ran
+strings.nomi:strings.String.join_list default 4	ran
 strings.nomi:strings.String.pad_end arity 2	ran
 strings.nomi:strings.String.pad_end default 3	ran
 strings.nomi:strings.String.pad_start arity 2	ran

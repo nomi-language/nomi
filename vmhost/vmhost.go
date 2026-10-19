@@ -32,6 +32,8 @@ import (
 	"time"
 
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/cldrdata"
+	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/irbuild"
@@ -75,7 +77,14 @@ type Program struct {
 	// cfg is the configuration the program was loaded with, which a debugger
 	// expression (CompileExpr) is loaded with too.
 	cfg config
+	// locales is the program's nomi.toml `[i18n].locales`, nil when it lists
+	// none: whose CLDR data its machines read and its image carries.
+	locales []string
 }
+
+// localeData is the CLDR data the program's machines read: the locales
+// its nomi.toml lists, as an image built from it carries them.
+func (p *Program) localeData() *cldrdata.Data { return cldrfull.ForProgram(p.locales) }
 
 // HostTable is a table of host adapters: bound against a machine's Env, it
 // answers each adapter by the key the program's `host fn` crosses under. A
@@ -175,7 +184,7 @@ func (p *Program) RequireMain(verb string) error {
 }
 
 func (p *Program) machine(out io.Writer) *vm.Machine {
-	m := vm.NewProgram(p.entry, p.res.IRModules(), out).WithHosts(p.hosts...)
+	m := vm.NewProgram(p.entry, p.res.IRModules(), out).WithHosts(p.hosts...).WithLocaleData(p.localeData())
 	if p.errOut != nil {
 		m = m.WithErrorOutput(p.errOut)
 	}

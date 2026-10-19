@@ -1,10 +1,28 @@
 package stdlocale
 
 import (
+	"os"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/nomi-language/nomi/internal/cldrdata"
 )
+
+// full is the root data internal/cldrfull compiles in, read from its file:
+// cldrfull imports this package, so its test cannot import cldrfull.
+func full(t *testing.T) *cldrdata.Data {
+	t.Helper()
+	blob, err := os.ReadFile("../cldrfull/root.cldr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := cldrdata.Decode(blob)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
 
 func TestParse(t *testing.T) {
 	for _, c := range []struct {
@@ -80,11 +98,11 @@ func TestFallbacks(t *testing.T) {
 		"ca-ES-valencia":  "ca-ES-valencia ca-ES ca",
 		"und":             "",
 	} {
-		if got := strings.Join(Fallbacks(in), " "); got != want {
+		if got := strings.Join(Fallbacks(full(t), in), " "); got != want {
 			t.Errorf("fallbacks(%s) = %q, want %q", in, got, want)
 		}
 	}
-	if got := strings.Join(PluralFallbacks("zh-Hant-HK"), " "); got != "zh-Hant-HK zh-Hant zh" {
+	if got := strings.Join(PluralFallbacks(full(t), "zh-Hant-HK"), " "); got != "zh-Hant-HK zh-Hant zh" {
 		t.Errorf("plural fallbacks(zh-Hant-HK) = %q: plural rules follow the plurals component, which truncates", got)
 	}
 }
@@ -127,7 +145,7 @@ func TestParts(t *testing.T) {
 	if r := FFIRegion("pl"); r != nil {
 		t.Errorf("pl spells no region, got %s", *r)
 	}
-	if !slices.Equal(Fallbacks("pl"), []string{"pl"}) {
-		t.Errorf("fallbacks(pl) = %v", Fallbacks("pl"))
+	if !slices.Equal(Fallbacks(full(t), "pl"), []string{"pl"}) {
+		t.Errorf("fallbacks(pl) = %v", Fallbacks(full(t), "pl"))
 	}
 }

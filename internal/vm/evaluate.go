@@ -198,9 +198,15 @@ var pureCrossings = map[string]bool{
 
 	"locale.locale_fallbacks": true, "locale.locale_from_posix_raw": true, "locale.locale_language": true,
 	"locale.locale_negotiate": true, "locale.locale_parse_raw": true, "locale.locale_region": true,
-	"locale.locale_script": true,
+	"locale.locale_script": true, "locale.locale_available": true,
 	"plural.plural_cardinal_tag": true, "plural.plural_cardinal_tags": true,
 	"plural.plural_ordinal_tag": true, "plural.plural_ordinal_tags": true,
+	// Locale-aware formatting reads the machine's own CLDR data.
+	"int.int_format": true, "int.int_parse_in": true,
+	"float.float_format": true, "float.float_format_percent": true, "float.float_parse_in": true,
+	"decimal.decimal_format": true, "decimal.decimal_format_percent": true,
+	"decimal.decimal_parse_in": true, "decimal.decimal_parse_percent_in": true,
+	"strings.join_list_raw": true,
 
 	"Date.days_between": true, "Date.to_string": true,
 	"DateTime.day": true, "DateTime.hour": true, "DateTime.minute": true, "DateTime.month": true,

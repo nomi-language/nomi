@@ -2,6 +2,7 @@ package cldrgen
 
 import (
 	"bytes"
+	"fmt"
 	"math/big"
 	"os"
 	"path/filepath"
@@ -9,20 +10,25 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/cldrdata"
+	"github.com/nomi-language/nomi/internal/cldrfull"
+	"github.com/nomi-language/nomi/internal/stdlocale"
+	"github.com/nomi-language/nomi/internal/stdplural"
 )
 
-func TestGeneratedRootIsCurrent(t *testing.T) {
-	want, err := Generate("data")
+func TestGeneratedDataIsCurrent(t *testing.T) {
+	root, locales, err := GenerateAll("data")
 	if err != nil {
 		t.Fatalf("generation fails: %v", err)
 	}
-	got, err := os.ReadFile(filepath.Join("..", "cldrdata", OutputFile))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(got, want) {
-		t.Fatalf("internal/cldrdata/%s is stale (%d bytes checked in, %d generated); run "+
-			"`go generate ./internal/cldrdata` from the repository root", OutputFile, len(got), len(want))
+	for name, want := range map[string][]byte{RootFile: root, LocalesFile: locales} {
+		got, err := os.ReadFile(filepath.Join("..", "cldrfull", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(got, want) {
+			t.Errorf("internal/cldrfull/%s is stale (%d bytes checked in, %d generated); run "+
+				"`go generate ./internal/cldrfull` from the repository root", name, len(got), len(want))
+		}
 	}
 }
 
@@ -34,7 +40,7 @@ func TestEverySampleSelectsItsCategory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	root := cldrdata.Embedded()
+	root := cldrfull.Full()
 	if root.Version != Release {
 		t.Fatalf("the embedded blob is CLDR %s, the pinned release is %s", root.Version, Release)
 	}
@@ -138,5 +144,107 @@ func TestOperands(t *testing.T) {
 		if _, err := cldrdata.ParseOperands(bad); err == nil {
 			t.Errorf("%q: parsed, want an error", bad)
 		}
+	}
+}
+
+// Every record of every locale, looked up along its chain in the generated
+// data (where a section leaves out what its parents give it), is the value
+// the vendored cldr-json gives that locale.
+func TestEveryLocaleResolvesToItsSourceRecords(t *testing.T) {
+	src, err := ReadLocales("data")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := cldrfull.Full()
+	checked := 0
+	for tag, recs := range src.Records {
+		chain := stdlocale.Fallbacks(d, tag)
+		if tag == "und" {
+			chain = nil
+		}
+		for key, want := range recs {
+			got, from, ok := d.Resolve(chain, key)
+			if !ok || got != want {
+				t.Errorf("%s %q: resolves to %q (from %s), cldr-json says %q", tag, key, got, from, want)
+			}
+			checked++
+		}
+	}
+	if len(src.Records) < 700 || checked < 700*15 {
+		t.Fatalf("checked %d records of %d locales; the reader is not reading the data", checked, len(src.Records))
+	}
+}
+
+// A program's bundle holds each listed locale resolved, so it answers every
+// record as the full data does, with no ancestor beside it.
+func TestABundleAnswersAsTheFullData(t *testing.T) {
+	full := cldrfull.Full()
+	listed := []string{"de-CH", "pl", "ar-EG", "hi", "en-GB"}
+	d, err := cldrdata.Decode(cldrfull.Bundle(listed, cldrdata.AllParts))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tag := range listed {
+		chain := stdlocale.Fallbacks(full, tag)
+		if got := stdlocale.Fallbacks(d, tag); strings.Join(got, " ") != strings.Join(chain, " ") {
+			t.Errorf("%s: the bundle's chain is %v, the full data's %v", tag, got, chain)
+		}
+		for _, key := range []string{cldrdata.KeyNumbering, cldrdata.KeyMinGrouping, "symbols\tlatn", "decimal\tlatn",
+			"percent\tlatn", "list\tstandard", "list\tunit-narrow"} {
+			want, _, _ := full.Resolve(chain, key)
+			if got, _, _ := d.Resolve(chain, key); got != want {
+				t.Errorf("%s %q: the bundle gives %q, the full data %q", tag, key, got, want)
+			}
+		}
+	}
+	if got, _ := d.Available(); strings.Join(got, ",") != strings.Join(listed, ",") {
+		t.Errorf("available: %v", got)
+	}
+	if d.HasLocale("de") || d.HasLocale("ar") {
+		t.Errorf("the bundle carries an ancestor of a listed locale: %v", d.Locales())
+	}
+	// A bundle with only the list part carries no number symbols, and one
+	// with no part carries nothing.
+	lists := string(cldrfull.Bundle(listed, cldrdata.PartLists))
+	if strings.Contains(lists, "symbols\t") || strings.Contains(lists, "digits\t") || strings.Contains(lists, "cardinal\t") {
+		t.Errorf("a lists-only bundle carries other parts:\n%s", lists)
+	}
+	if b := cldrfull.Bundle(listed, 0); len(b) != 0 {
+		t.Errorf("a bundle with no parts holds %d bytes", len(b))
+	}
+}
+
+// A bundle that keeps only the parent locales of its languages resolves
+// every tag, listed or not, as one with every parent does.
+func TestListedParentsResolveAsEveryParent(t *testing.T) {
+	listed := []string{"no", "es-419", "en-001", "zh-Hant"}
+	decode := func(parts cldrdata.Parts) *cldrdata.Data {
+		d, err := cldrdata.Decode(cldrfull.Bundle(listed, parts))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	sections := cldrdata.PartNumbers | cldrdata.PartLists | cldrdata.PartPlurals
+	pruned, whole := decode(cldrdata.PartListedParents|sections), decode(cldrdata.PartParents|sections)
+	for _, tag := range []string{"nb", "nn", "no", "es-MX", "es-AR", "es", "en-GB", "en-AU", "en-150", "en",
+		"zh-Hant-HK", "zh-TW", "zh", "fr", "de-CH", "pt-AO", "az-Arab", "sr-Latn-RS"} {
+		for _, key := range []string{"symbols\tlatn", "decimal\tlatn", "list\tstandard", cldrdata.KeyMinGrouping} {
+			want, wantFrom, _ := whole.Resolve(stdlocale.Fallbacks(whole, tag), key)
+			got, from, _ := pruned.Resolve(stdlocale.Fallbacks(pruned, tag), key)
+			if got != want || from != wantFrom {
+				t.Errorf("%s %q: with the listed languages' parents %q (from %s); with every parent %q (from %s)",
+					tag, key, got, from, want, wantFrom)
+			}
+		}
+		if a, b := stdplural.Rules(pruned, tag, false), stdplural.Rules(whole, tag, false); fmt.Sprint(a.Categories()) != fmt.Sprint(b.Categories()) {
+			t.Errorf("%s: plural categories %v with the listed parents, %v with every parent", tag, a.Categories(), b.Categories())
+		}
+	}
+	// English and Spanish have most of CLDR's explicit parents; German and
+	// Polish have none.
+	few := []string{"de", "pl"}
+	if p, w := len(cldrfull.Bundle(few, cldrdata.PartListedParents)), len(cldrfull.Bundle(few, cldrdata.PartParents)); p*10 > w {
+		t.Errorf("de's and pl's parents take %d bytes, every parent %d", p, w)
 	}
 }

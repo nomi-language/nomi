@@ -35,6 +35,7 @@ const referenceItems = [
 		'lists',
 		'literals',
 		'locale',
+		'localize',
 		'maps',
 		'matcher',
 		'maybe',

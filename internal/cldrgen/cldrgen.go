@@ -1,15 +1,26 @@
 // Package cldrgen generates Nomi's locale data from one pinned CLDR release.
 //
-// The source is cldr-json at Release, vendored under data/: the
-// supplemental files plurals.json, ordinals.json and parentLocales.json from
-// cldr-core, unchanged, and the Unicode license they are published under.
+// The source is cldr-json at Release, vendored under data/ with the Unicode
+// license it is published under:
+//
+//   - from cldr-core, unchanged: supplemental/plurals.json, ordinals.json,
+//     parentLocales.json and numberingSystems.json;
+//   - numbers.json and listPatterns.json, every locale's
+//     main/<tag>/numbers.json (cldr-numbers-full) and listPatterns.json
+//     (cldr-misc-full) gathered into one file each, keeping only the keys
+//     this package reads, with their values unchanged. ./extract writes them
+//     from the unpacked npm packages.
+//
 // Building Nomi needs no network; upgrading CLDR is replacing those files
 // with a newer release's, changing Release, and running `go generate
-// ./internal/cldrdata`.
+// ./internal/cldrfull`.
 //
-// It writes internal/cldrdata/root.cldr, whose format that package's
-// comment gives. The rules are kept as CLDR writes them, without samples;
-// every one must parse with cldrdata.ParseRule. The samples stay in the
+// It writes internal/cldrfull's root.cldr (plural rules, parent locales and
+// numbering-system digits) and locales.cldr (every locale's number symbols,
+// decimal and percent patterns and list patterns), in the format
+// internal/cldrdata's comment gives. The rules are kept as CLDR writes them,
+// without samples; every one must parse with cldrdata.ParseRule, and every
+// number pattern with cldrdata.ParsePattern. The samples stay in the
 // vendored files, where the tests check every one against the generated
 // rules.
 package cldrgen
@@ -23,6 +34,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/cldrdata"
+	"github.com/nomi-language/nomi/internal/stdlocale"
 )
 
 // Release is the pinned CLDR release, and SourceURL where its files were
@@ -32,10 +44,10 @@ const (
 	SourceURL = "https://github.com/unicode-org/cldr-json/tree/48.2.0/cldr-json/cldr-core/supplemental"
 )
 
-// OutputFile is the generated blob, relative to internal/cldrdata.
-const OutputFile = "root.cldr"
+// RootFile is the generated root blob, relative to internal/cldrfull.
+const RootFile = "root.cldr"
 
-// DataDir is the vendored data's directory relative to internal/cldrdata,
+// DataDir is the vendored data's directory relative to internal/cldrfull,
 // which `go generate` runs the generator from.
 const DataDir = "../cldrgen/data"
 
@@ -177,6 +189,22 @@ func readRules(byLocale map[string]map[string]string) (map[string][]Rule, error)
 	return out, nil
 }
 
+// GenerateAll renders both blobs from the vendored data in dir: the root
+// blob, then the locales blob, whose sections leave out what each locale's
+// parents give it along the chain stdlocale.Fallbacks walks over the root
+// blob's parents.
+func GenerateAll(dir string) (root, locales []byte, err error) {
+	if root, err = Generate(dir); err != nil {
+		return nil, nil, err
+	}
+	d, err := cldrdata.Decode(root)
+	if err != nil {
+		return nil, nil, err
+	}
+	locales, err = GenerateLocales(dir, func(tag string) []string { return stdlocale.Fallbacks(d, tag) })
+	return root, locales, err
+}
+
 // Generate renders the root blob from the vendored data in dir.
 func Generate(dir string) ([]byte, error) {
 	src, err := Read(dir)
@@ -197,6 +225,13 @@ func Generate(dir string) ([]byte, error) {
 	}
 	writeSets(&b, "cardinal", src.Cardinal)
 	writeSets(&b, "ordinal", src.Ordinal)
+	locales, err := ReadLocales(dir)
+	if err != nil {
+		return nil, err
+	}
+	for _, sys := range sortedKeys(locales.Digits) {
+		fmt.Fprintf(&b, "digits\t%s\t%s\n", sys, locales.Digits[sys])
+	}
 	return []byte(b.String()), nil
 }
 

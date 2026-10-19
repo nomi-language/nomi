@@ -1,0 +1,2610 @@
+nomi-cldr	2
+cldr	48.2
+locale	und
+decimal	latn	#,##0.###
+list	or	{0}, {1}	{0}, {1}	{0}, or {1}	{0} or {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, or {1}	{0} or {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, or {1}	{0} or {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, {1}	{0}, {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, {1}	{0}, {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, {1}	{0}, {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, {1}	{0}, {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0}, {1}	{0}, {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, {1}	{0}, {1}
+min-grouping	1
+numbering	latn	latn
+percent	latn	#,##0%
+symbols	latn	.	,	%	+	-	∞	NaN
+locale	aa
+locale	aa-DJ
+locale	aa-ER
+locale	ab
+locale	af
+list	or	{0}, {1}	{0}, {1}	{0} of {1}	{0} of {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} of {1}	{0} of {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} of {1}	{0} of {1}
+list	standard	{0}, {1}	{0}, {1}	{0} en {1}	{0} en {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, {1}	{0} en {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} en {1}	{0} en {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	af-NA
+locale	agq
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	ak
+list	or	{0}, {1}	{0}, {1}	{0}, anaa {1}	{0} anaa {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, anaa {1}	{0} anaa {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, anaa {1}	{0} anaa {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, ne {1}	{0} ne {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, ne {1}	{0} ne {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, ne {1}	{0} ne {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, ne {1}	{0} ne {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, ne {1}	{0} ne {1}
+locale	am
+list	or	{0}፣ {1}	{0}፣ {1}	{0} ወይም {1}	{0} ወይም {1}
+list	or-narrow	{0}፣ {1}	{0}፣ {1}	{0} ወይም {1}	{0} ወይም {1}
+list	or-short	{0}፣ {1}	{0}፣ {1}	{0} ወይም {1}	{0} ወይም {1}
+list	standard	{0}፣ {1}	{0}፣ {1}	{0} እና {1}	{0} እና {1}
+list	standard-narrow	{0}፣ {1}	{0}፣ {1}	{0} እና {1}	{0} እና {1}
+list	standard-short	{0}፣ {1}	{0}፣ {1}	{0} እና {1}	{0} እና {1}
+list	unit	{0}፣ {1}	{0}፣ {1}	{0} እና {1}	{0} እና {1}
+list	unit-narrow	{0}፣ {1}	{0}፣ {1}	{0} እና {1}	{0} እና {1}
+list	unit-short	{0}፣ {1}	{0}፣ {1}	{0} እና {1}	{0} እና {1}
+symbols	latn	.	,	%	+	-	∞	በቁጥር ሊገለጽ የማይችል
+locale	an
+locale	ann
+locale	apc
+locale	ar
+decimal	arab	#,##0.###
+list	or	{0} أو {1}	{0} أو {1}	{0} أو {1}	{0} أو {1}
+list	or-narrow	{0} أو {1}	{0} أو {1}	{0} أو {1}	{0} أو {1}
+list	or-short	{0} أو {1}	{0} أو {1}	{0} أو {1}	{0} أو {1}
+list	standard	{0} و{1}	{0} و{1}	{0} و{1}	{0} و{1}
+list	standard-narrow	{0} و{1}	{0} و{1}	{0} و{1}	{0} و{1}
+list	standard-short	{0} و{1}	{0} و{1}	{0} و{1}	{0} و{1}
+list	unit	{0}، و{1}	{0}، و{1}	{0}، و{1}	{0} و{1}
+list	unit-narrow	{0} و{1}	{0} و{1}	{0} و{1}	{0} و{1}
+list	unit-short	{0}، و{1}	{0}، و{1}	{0}، و{1}	{0} و{1}
+numbering	latn	arab
+percent	arab	#,##0%
+symbols	arab	٫	٬	٪؜	؜+	؜-	∞	ليس رقمًا
+symbols	latn	.	,	‎%‎	‎+	‎-	∞	ليس رقمًا
+locale	ar-AE
+locale	ar-BH
+numbering	arab	arab
+locale	ar-DJ
+numbering	arab	arab
+locale	ar-DZ
+symbols	latn	,	.	‎%‎	‎+	‎-	∞	ليس رقمًا
+locale	ar-EG
+numbering	arab	arab
+locale	ar-EH
+locale	ar-ER
+numbering	arab	arab
+locale	ar-IL
+numbering	arab	arab
+locale	ar-IQ
+numbering	arab	arab
+locale	ar-JO
+numbering	arab	arab
+locale	ar-KM
+numbering	arab	arab
+locale	ar-KW
+numbering	arab	arab
+locale	ar-LB
+numbering	arab	arab
+symbols	latn	,	.	‎%‎	‎+	‎-	∞	ليس رقمًا
+locale	ar-LY
+symbols	latn	,	.	‎%‎	‎+	‎-	∞	ليس رقمًا
+locale	ar-MA
+symbols	latn	,	.	‎%‎	‎+	‎-	∞	ليس رقمًا
+locale	ar-MR
+numbering	arab	arab
+symbols	latn	,	.	‎%‎	‎+	‎-	∞	ليس رقمًا
+locale	ar-OM
+numbering	arab	arab
+locale	ar-PS
+numbering	arab	arab
+locale	ar-QA
+numbering	arab	arab
+locale	ar-SA
+numbering	arab	arab
+symbols	latn	.	,	٪	‎+	‎-	∞	ليس رقمًا
+locale	ar-SD
+numbering	arab	arab
+locale	ar-SO
+numbering	arab	arab
+symbols	latn	.	,	٪	‎+	‎-	∞	ليس رقمًا
+locale	ar-SS
+numbering	arab	arab
+locale	ar-SY
+numbering	arab	arab
+locale	ar-TD
+numbering	arab	arab
+locale	ar-TN
+symbols	latn	,	.	‎%‎	‎+	‎-	∞	ليس رقمًا
+locale	ar-YE
+numbering	arab	arab
+locale	arn
+locale	as
+decimal	beng	#,##,##0.###
+decimal	latn	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0} বা {1}	{0} বা {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} বা {1}	{0} বা {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} বা {1}	{0} বা {1}
+list	standard	{0}, {1}	{0}, {1}	{0} আৰু {1}	{0} আৰু {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} আৰু {1}	{0} আৰু {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+numbering	beng	beng
+percent	beng	#,##,##0%
+percent	latn	#,##,##0%
+symbols	beng	.	,	%	+	-	∞	NaN
+locale	asa
+locale	ast
+list	or	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	standard	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+list	unit	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+symbols	latn	,	.	%	+	-	∞	ND
+locale	az
+list	or	{0}, {1}	{0}, {1}	{0}, yaxud {1}	{0} yaxud {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, yaxud {1}	{0}, yaxud {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, yaxud {1}	{0}, yaxud {1}
+list	standard	{0}, {1}	{0}, {1}	{0} və {1}	{0} və {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} və {1}	{0} və {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	az-Arab
+decimal	arabext	#,##0.###
+numbering	arabext	arabext
+percent	arabext	#,##0%
+symbols	arabext	٫	٬	٪	‎+‎	‎-‎	∞	NaN
+locale	az-Arab-IQ
+locale	az-Arab-TR
+locale	az-Cyrl
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	az-Latn
+locale	ba
+list	or	{0}, {1}	{0}, {1}	{0} йәки {1}	{0} йәки {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} йәки {1}	{0} йәки {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} йәки {1}	{0} йәки {1}
+list	standard	{0}, {1}	{0}, {1}	{0} һәм {1}	{0} һәм {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} һәм {1}	{0} һәм {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} һәм {1}	{0} һәм {1}
+list	unit	{0}, {1}	{0}, {1}	{0} һәм {1}	{0} һәм {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} һәм {1}	{0} һәм {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} һәм {1}	{0} һәм {1}
+symbols	latn	.	 	%	+	-	∞	NaN
+locale	bal
+locale	bal-Arab
+locale	bal-Latn
+locale	bas
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	be
+list	or	{0}, {1}	{0}, {1}	{0} ці {1}	{0} ці {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ці {1}	{0} ці {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ці {1}	{0} ці {1}
+list	standard	{0}, {1}	{0}, {1}	{0} і {1}	{0} і {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} і {1}	{0} і {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} і {1}	{0} і {1}
+list	unit	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+min-grouping	2
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	be-tarask
+locale	bem
+locale	bew
+locale	bez
+locale	bg
+list	or	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
+list	standard	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} и {1}	{0}, {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	unit	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0}, {1}	{0} и {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, {1}	{0} и {1}
+min-grouping	2
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	bgc
+decimal	deva	#,##0.###
+numbering	deva	latn
+percent	deva	#,##0%
+symbols	deva	.	,	%	+	-	∞	NaN
+locale	bgn
+decimal	arabext	#,##0.###
+list	standard	{0}، {1}	{0}، {1}	{0}، و {1}	{0} و {1}
+list	standard-narrow	{0}، {1}	{0}، {1}	{0}، و {1}	{0} و {1}
+list	standard-short	{0}، {1}	{0}، {1}	{0}، و {1}	{0} و {1}
+list	unit	{0}، {1}	{0}، {1}	{0}، {1}	{0}، {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}، {1}	{0}، {1}	{0}، {1}	{0}، {1}
+numbering	arabext	arabext
+percent	arabext	#,##0%
+symbols	arabext	٫	٬	٪	‎+‎	‎-‎	∞	NaN
+symbols	latn	٫	،	٪	+	-	∞	ناعدد
+locale	bgn-AE
+locale	bgn-AF
+locale	bgn-IR
+locale	bgn-OM
+locale	bho
+decimal	deva	#,##0.###
+numbering	deva	latn
+percent	deva	#,##0%
+symbols	deva	.	,	%	+	-	∞	NaN
+locale	blo
+list	or	{0}, {1}	{0}, {1}	{0} koo {1}	{0} koo {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} koo {1}	{0} koo {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} koo {1}	{0} koo {1}
+list	standard	{0}, {1}	{0}, {1}	{0} na {1}	{0} na {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} & {1}	{0} & {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} & {1}	{0} & {1}
+list	unit	{0}, {1}	{0}, {1}	{0} na {1}	{0} na {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} na {1}	{0} na {1}
+percent	latn	% #,#0;% -#,#0
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	blt
+locale	bm
+locale	bm-Nkoo
+decimal	nkoo	#,##0.###
+numbering	latn	nkoo
+percent	nkoo	#,##0%
+symbols	nkoo	.	,	%	+	-	∞	NaN
+locale	bn
+decimal	beng	#,##,##0.###
+decimal	latn	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0}, বা {1}	{0} বা {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, বা {1}	{0} বা {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, বা {1}	{0} বা {1}
+list	standard	{0}, {1}	{0}, {1}	{0} এবং {1}	{0} এবং {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} এবং {1}	{0} এবং {1}
+numbering	beng	beng
+percent	beng	#,##0%
+percent	latn	#,##,##0%
+symbols	beng	.	,	%	+	-	∞	NaN
+locale	bn-IN
+locale	bo
+decimal	tibt	#,##0.###
+numbering	latn	tibt
+percent	tibt	#,##0%
+symbols	tibt	.	,	%	+	-	∞	ཨང་མེན་
+locale	bo-IN
+locale	bqi
+locale	br
+list	or	{0}, {1}	{0}, {1}	{0} pe {1}	{0} pe {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} pe {1}	{0} pe {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} pe {1}	{0} pe {1}
+list	standard	{0}, {1}	{0}, {1}	{0} ha {1}	{0} ha {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} & {1}	{0} & {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} & {1}	{0} & {1}
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	brx
+decimal	deva	#,##,##0.###
+decimal	latn	#,##,##0.###
+list	standard	{0}, {1}	{0}, {1}	{0}, आरो {1}	{0} आरो {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, आरो {1}	{0} आरो {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, आरो {1}	{0} आरो {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, आरो {1}	{0} आरो {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0}, आरो {1}	{0} आरो {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, आरो {1}	{0} आरो {1}
+numbering	latn	deva
+percent	deva	#,##,##0%
+percent	latn	#,##,##0%
+symbols	deva	.	,	%	+	-	∞	NaN
+locale	bs
+list	or	{0}, {1}	{0}, {1}	{0} ili {1}	{0} ili {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ili {1}	{0} ili {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ili {1}	{0} ili {1}
+list	standard	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	unit	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	bs-Cyrl
+list	standard	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	unit	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	bs-Latn
+locale	bss
+list	standard	{0}, {1}	{0}, {1}	{0} {1}	{0}, {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} {1}	{0}, {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} {1}	{0}, {1}
+list	unit	{0}, {1}	{0}, {1}	{0} {1}	{0}, {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} {1}	{0}, {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} {1}	{0}, {1}
+locale	bua
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	byn
+locale	ca
+list	or	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	standard	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	unit	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	ca-AD
+locale	ca-ES-valencia
+locale	ca-FR
+locale	ca-IT
+locale	cad
+locale	cch
+locale	ccp
+decimal	cakm	#,##,##0.###
+decimal	latn	#,##,##0.###
+list	standard	{0}, {1}	{0}, {1}	{0} 𑄃𑄳𑄃 {1}	{0} 𑄃𑄳𑄃 {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} 𑄃𑄳𑄃 {1}	{0} 𑄃𑄳𑄃 {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} 𑄃𑄳𑄃 {1}	{0} 𑄃𑄳𑄃 {1}
+numbering	cakm	cakm
+percent	cakm	#,##0%
+percent	latn	#,##,##0%
+symbols	cakm	.	,	%	+	-	∞	NaN
+locale	ccp-IN
+locale	ce
+percent	latn	#,##0 %
+symbols	latn	.	,	%	+	-	∞	Терхьаш дац
+locale	ceb
+list	or	{0}, {1}	{0}, {1}	{0}, o {1}	{0} o {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, o {1}	{0} o {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, o {1}	{0} o {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, ug {1}	{0} ug {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, ug {1}	{0} ug {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+locale	cgg
+locale	cho
+locale	chr
+list	or	{0}, {1}	{0}, {1}	{0}, ᎠᎴᏱᎩ {1}	{0} ᎠᎴᏱᎩ {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, ᎠᎴᏱᎩ {1}	{0} ᎠᎴᏱᎩ {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, ᎠᎴᏱᎩ {1}	{0} ᎠᎴᏱᎩ {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, ᎠᎴ {1}	{0} ᎠᎴ {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, & {1}	{0}, {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, & {1}	{0} & {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+locale	cic
+locale	ckb
+decimal	arab	#,##0.###
+numbering	arab	arab
+percent	arab	#,##0 %
+symbols	arab	٫	٬	٪	‏+	‏-	∞	NaN
+symbols	latn	.	,	%	‎+	-	∞	NaN
+locale	ckb-IR
+locale	co
+locale	cop
+locale	cs
+list	or	{0}, {1}	{0}, {1}	{0} nebo {1}	{0} nebo {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} nebo {1}	{0} nebo {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} nebo {1}	{0} nebo {1}
+list	standard	{0}, {1}	{0}, {1}	{0} a {1}	{0} a {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} a {1}	{0} a {1}
+list	unit	{0}, {1}	{0}, {1}	{0} a {1}	{0} a {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} a {1}	{0}, {1}
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	csw
+list	or	{0}, {1}	{0}, {1}	{0}, ᐊᐍᑳ {1}	{0} ᐊᐍᑳ {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, ᐊᐍᑳ {1}	{0} ᐊᐍᑳ {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, ᐊᐍᑳ {1}	{0} ᐊᐍᑳ {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, {1}	{0} ᐊᐠᐘ {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, {1}	{0} ᐊᐠᐘ {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, {1}	{0} ᐊᐠᐘ {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, {1}	{0} ᐊᐠᐘ {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0}, {1}	{0} ᐊᐠᐘ {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, {1}	{0} ᐊᐠᐘ {1}
+locale	cu
+locale	cv
+list	or	{0}, {1}	{0}, {1}	{0} е {1}	{0} е {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} е {1}	{0} е {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} е {1}	{0} е {1}
+list	standard	{0}, {1}	{0}, {1}	{0} тата {1}	{0} тата {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} тата {1}	{0} тата {1}
+list	unit	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	хисеп мар
+locale	cy
+list	or	{0}, {1}	{0}, {1}	{0} neu {1}	{0} neu {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} neu {1}	{0} neu {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} neu {1}	{0} neu {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, a(c) {1}	{0} a(c) {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, a(c) {1}	{0} a(c) {1}
+locale	da
+list	or	{0}, {1}	{0}, {1}	{0} eller {1}	{0} eller {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} el. {1}	{0} el. {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} el. {1}	{0} el. {1}
+list	standard	{0}, {1}	{0}, {1}	{0} og {1}	{0} og {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} og {1}	{0} og {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} og {1}	{0} og {1}
+list	unit	{0}, {1}	{0}, {1}	{0} og {1}	{0} og {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} og {1}	{0} og {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} og {1}	{0} og {1}
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	da-GL
+locale	dav
+locale	de
+list	or	{0}, {1}	{0}, {1}	{0} oder {1}	{0} oder {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} oder {1}	{0} oder {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} oder {1}	{0} oder {1}
+list	standard	{0}, {1}	{0}, {1}	{0} und {1}	{0} und {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} und {1}	{0} und {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} und {1}	{0} und {1}
+list	unit	{0}, {1}	{0}, {1}	{0} und {1}	{0}, {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} und {1}	{0}, {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} und {1}	{0}, {1}
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	de-AT
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	de-BE
+locale	de-CH
+percent	latn	#,##0%
+symbols	latn	.	'	%	+	-	∞	NaN
+locale	de-IT
+locale	de-LI
+percent	latn	#,##0%
+symbols	latn	.	'	%	+	-	∞	NaN
+locale	de-LU
+locale	dje
+symbols	latn	.	 	%	+	-	∞	NaN
+locale	doi
+decimal	deva	#,##0.###
+list	standard	{0}, {1}	{0}, {1}	{0}, ते {1}	{0} ते {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, ते {1}	{0} ते {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, ते {1}	{0} ते {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, ते {1}	{0} ते {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0}, ते {1}	{0} ते {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, ते {1}	{0} ते {1}
+numbering	latn	deva
+percent	deva	#,##0%
+symbols	deva	.	,	%	+	-	∞	NaN
+locale	dsb
+list	or	{0}, {1}	{0}, {1}	{0} abo {1}	{0} abo {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} abo {1}	{0} abo {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} abo {1}	{0} abo {1}
+list	standard	{0}, {1}	{0}, {1}	{0} a {1}	{0} a {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} a {1}	{0} a {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} a {1}	{0} a {1}
+list	unit	{0}, {1}	{0}, {1}	{0} a {1}	{0} a {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} a {1}	{0}, {1}
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	dua
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	dv
+decimal	arab	#,##0.###
+numbering	latn	arab
+percent	arab	#,##0%
+symbols	arab	٫	٬	٪؜	؜+	؜-	∞	NaN
+locale	dyo
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	dz
+decimal	latn	#,##,##0.###
+decimal	tibt	#,##,##0.###
+list	standard	{0} དང་ {1}	{0} དང་ {1}	{0} དང་ {1}	{0} དང་ {1}
+list	standard-narrow	{0} དང་ {1}	{0} དང་ {1}	{0} དང་ {1}	{0} དང་ {1}
+list	standard-short	{0} དང་ {1}	{0} དང་ {1}	{0} དང་ {1}	{0} དང་ {1}
+list	unit	{0} དང་ {1}	{0} དང་ {1}	{0} དང་ {1}	{0} དང་ {1}
+list	unit-narrow	{0} དང་ {1}	{0} དང་ {1}	{0} དང་ {1}	{0} དང་ {1}
+list	unit-short	{0} དང་ {1}	{0} དང་ {1}	{0} དང་ {1}	{0} དང་ {1}
+numbering	tibt	tibt
+percent	latn	#,##,##0 %
+percent	tibt	#,##,##0 %
+symbols	tibt	.	,	%	+	-	གྲངས་མེད	ཨང་མད
+locale	ebu
+locale	ee
+list	standard	{0}, {1}	{0}, {1}	{0}, kple {1}	{0} kple {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, kple {1}	{0} kple {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, kple {1}	{0} kple {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, kple {1}	{0} kple {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0}, kple {1}	{0} kple {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, kple {1}	{0} kple {1}
+min-grouping	3
+symbols	latn	.	,	%	+	-	∞	mnn
+locale	ee-TG
+locale	el
+list	or	{0}, {1}	{0}, {1}	{0} ή {1}	{0} ή {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ή {1}	{0} ή {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ή {1}	{0} ή {1}
+list	standard	{0}, {1}	{0}, {1}	{0} και {1}	{0} και {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} και {1}	{0} και {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	el-CY
+locale	el-polyton
+locale	en
+list	standard	{0}, {1}	{0}, {1}	{0}, and {1}	{0} and {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, & {1}	{0} & {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+locale	en-001
+list	or	{0}, {1}	{0}, {1}	{0} or {1}	{0} or {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} or {1}	{0} or {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} or {1}	{0} or {1}
+list	standard	{0}, {1}	{0}, {1}	{0} and {1}	{0} and {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} and {1}	{0} and {1}
+locale	en-150
+locale	en-AE
+locale	en-AG
+locale	en-AI
+locale	en-AS
+locale	en-AT
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	en-AU
+locale	en-BB
+locale	en-BE
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	en-BI
+locale	en-BM
+locale	en-BS
+locale	en-BW
+locale	en-BZ
+locale	en-CA
+list	or	{0}, {1}	{0}, {1}	{0} or {1}	{0} or {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} or {1}	{0} or {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} or {1}	{0} or {1}
+list	standard	{0}, {1}	{0}, {1}	{0} and {1}	{0} and {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} and {1}	{0} and {1}
+locale	en-CC
+locale	en-CH
+symbols	latn	.	'	%	+	-	∞	NaN
+locale	en-CK
+locale	en-CM
+locale	en-CX
+locale	en-CY
+locale	en-CZ
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	en-DE
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	en-DG
+locale	en-DK
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	en-DM
+locale	en-Dsrt
+locale	en-EE
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	en-ER
+locale	en-ES
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	en-FI
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	en-FJ
+locale	en-FK
+locale	en-FM
+locale	en-FR
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	en-GB
+locale	en-GD
+locale	en-GE
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	en-GG
+locale	en-GH
+locale	en-GI
+locale	en-GM
+locale	en-GS
+locale	en-GU
+locale	en-GY
+locale	en-HK
+locale	en-HU
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	en-ID
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	en-IE
+locale	en-IL
+locale	en-IM
+locale	en-IN
+decimal	latn	#,##,##0.###
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, and {1}	{0}, {1}
+percent	latn	#,##,##0%
+locale	en-IO
+locale	en-IT
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	en-JE
+locale	en-JM
+locale	en-JP
+locale	en-KE
+locale	en-KI
+locale	en-KN
+locale	en-KY
+locale	en-LC
+locale	en-LR
+locale	en-LS
+locale	en-LT
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	en-LV
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	en-MG
+locale	en-MH
+locale	en-MO
+locale	en-MP
+locale	en-MS
+locale	en-MT
+locale	en-MU
+locale	en-MV
+locale	en-MW
+locale	en-MY
+locale	en-NA
+locale	en-NF
+locale	en-NG
+locale	en-NL
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	en-NO
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	en-NR
+locale	en-NU
+locale	en-NZ
+locale	en-PG
+locale	en-PH
+locale	en-PK
+locale	en-PL
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	en-PN
+locale	en-PR
+locale	en-PT
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	en-PW
+locale	en-RO
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	en-RW
+locale	en-SB
+locale	en-SC
+locale	en-SD
+locale	en-SE
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	en-SG
+locale	en-SH
+locale	en-SI
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	en-SK
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	en-SL
+locale	en-SS
+locale	en-SX
+locale	en-SZ
+locale	en-Shaw
+locale	en-TC
+locale	en-TK
+locale	en-TO
+locale	en-TT
+locale	en-TV
+locale	en-TZ
+locale	en-UA
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	en-UG
+locale	en-UM
+locale	en-VC
+locale	en-VG
+locale	en-VI
+locale	en-VU
+locale	en-WS
+locale	en-ZA
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	en-ZM
+locale	en-ZW
+locale	eo
+list	or	{0}, {1}	{0}, {1}	{0} aŭ {1}	{0} aŭ {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} aŭ {1}	{0} aŭ {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} aŭ {1}	{0} aŭ {1}
+list	standard	{0}, {1}	{0}, {1}	{0} kaj {1}	{0} kaj {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} k {1}	{0} k {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	es
+list	or	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	standard	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+list	unit	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, {1}	{0} y {1}
+min-grouping	2
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	es-419
+min-grouping	1
+percent	latn	#,##0%
+symbols	latn	.	,	%	+	-	∞	NaN
+locale	es-AR
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	es-BO
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	es-BR
+locale	es-BZ
+locale	es-CL
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	es-CO
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	es-CR
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	es-CU
+locale	es-DO
+list	unit-narrow	{0} {1}	{0} {1}	{0} y {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+locale	es-EA
+locale	es-EC
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	es-GQ
+locale	es-GT
+locale	es-HN
+locale	es-IC
+locale	es-MX
+locale	es-NI
+locale	es-PA
+locale	es-PE
+locale	es-PH
+locale	es-PR
+locale	es-PY
+list	unit-short	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	es-SV
+locale	es-US
+list	unit-short	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+locale	es-UY
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	es-VE
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	et
+list	or	{0}, {1}	{0}, {1}	{0} või {1}	{0} või {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} või {1}	{0} või {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} või {1}	{0} või {1}
+list	standard	{0}, {1}	{0}, {1}	{0} ja {1}	{0} ja {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} ja {1}	{0} ja {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+min-grouping	2
+symbols	latn	,	 	%	+	−	∞	NaN
+locale	eu
+list	or	{0}, {1}	{0}, {1}	{0} edo {1}	{0} edo {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} edo {1}	{0} edo {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} edo {1}	{0} edo {1}
+list	standard	{0}, {1}	{0}, {1}	{0} eta {1}	{0} eta {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} eta {1}	{0} eta {1}
+list	unit	{0}, {1}	{0}, {1}	{0} eta {1}	{0} eta {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} eta {1}	{0} eta {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} eta {1}	{0} eta {1}
+percent	latn	% #,##0
+symbols	latn	,	.	%	+	−	∞	NaN
+locale	ewo
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	fa
+decimal	arabext	#,##0.###
+list	or	{0}،‏ {1}	{0}،‏ {1}	{0}، یا {1}	{0} یا {1}
+list	or-narrow	{0}،‏ {1}	{0}،‏ {1}	{0}، یا {1}	{0} یا {1}
+list	or-short	{0}،‏ {1}	{0}،‏ {1}	{0}، یا {1}	{0} یا {1}
+list	standard	{0}،‏ {1}	{0}،‏ {1}	{0}، و {1}	{0} و {1}
+list	standard-narrow	{0}،‏ {1}	{0}،‏ {1}	{0}،‏ {1}	{0}،‏ {1}
+list	standard-short	{0}،‏ {1}	{0}،‏ {1}	{0}، و {1}	{0} و {1}
+list	unit	{0}،‏ {1}	{0}،‏ {1}	{0}، و {1}	{0} و {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}،‏ {1}	{0}،‏ {1}	{0}، و {1}	{0}،‏ {1}
+numbering	arabext	arabext
+percent	arabext	#,##0%
+symbols	arabext	٫	٬	٪	‎+	‎−	∞	ناعدد
+symbols	latn	.	,	%	‎+	‎−	∞	ناعدد
+locale	fa-AF
+locale	ff
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	ff-Adlm
+decimal	adlm	#,##0.###
+list	or	{0}⹁ {1}	{0}⹁ {1}	{0}⹁ 𞤥𞤢𞥄𞤯𞤵𞤲 {1}	{0} 𞤥𞤢𞥄𞤯𞤵𞤲 {1}
+list	or-narrow	{0}⹁ {1}	{0}⹁ {1}	{0}⹁ 𞤥𞤢𞥄𞤯𞤵𞤲 {1}	{0} 𞤥𞤢𞥄𞤯𞤵𞤲 {1}
+list	or-short	{0}⹁ {1}	{0}⹁ {1}	{0}⹁ 𞤥𞤢𞥄𞤯𞤵𞤲 {1}	{0} 𞤥𞤢𞥄𞤯𞤵𞤲 {1}
+list	standard	{0}⹁ {1}	{0}⹁ {1}	{0}⹁ 𞤫 {1}	{0} 𞤫 {1}
+list	standard-narrow	{0}⹁ {1}	{0}⹁ {1}	{0}⹁ {1}	{0}⹁ {1}
+list	standard-short	{0}⹁ {1}	{0}⹁ {1}	{0}⹁ & {1}	{0} & {1}
+list	unit	{0}⹁ {1}	{0}, {1}	{0} 𞤫 {1}	{0} 𞤫 {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}⹁ {1}	{0}, {1}	{0}, {1}	{0} 𞤫 {1}
+numbering	adlm	adlm
+percent	adlm	#,##0%
+symbols	adlm	.	⹁	%	+	-	∞	NaN
+symbols	latn	.	⹁	%	+	-	∞	NaN
+locale	ff-Adlm-BF
+locale	ff-Adlm-CM
+locale	ff-Adlm-GH
+locale	ff-Adlm-GM
+locale	ff-Adlm-GW
+locale	ff-Adlm-LR
+locale	ff-Adlm-MR
+locale	ff-Adlm-NE
+locale	ff-Adlm-NG
+locale	ff-Adlm-SL
+locale	ff-Adlm-SN
+locale	ff-Latn
+locale	ff-Latn-BF
+locale	ff-Latn-CM
+locale	ff-Latn-GH
+locale	ff-Latn-GM
+locale	ff-Latn-GN
+locale	ff-Latn-GW
+locale	ff-Latn-LR
+locale	ff-Latn-MR
+locale	ff-Latn-NE
+locale	ff-Latn-NG
+locale	ff-Latn-SL
+locale	fi
+list	or	{0}, {1}	{0}, {1}	{0} tai {1}	{0} tai {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} tai {1}	{0} tai {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} tai {1}	{0} tai {1}
+list	standard	{0}, {1}	{0}, {1}	{0} ja {1}	{0} ja {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} ja {1}	{0} ja {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} ja {1}	{0} ja {1}
+list	unit	{0}, {1}	{0}, {1}	{0} ja {1}	{0} ja {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	−	∞	epäluku
+locale	fil
+list	or	{0}, {1}	{0}, {1}	{0}, o {1}	{0} o {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, o {1}	{0} o {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, o {1}	{0} o {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, at {1}	{0} at {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, at {1}	{0} at {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+locale	fo
+list	or	{0}, {1}	{0}, {1}	{0}, ella {1}	{0} ella {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, ella {1}	{0} ella {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, ella {1}	{0} ella {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, og {1}	{0} og {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, & {1}	{0} & {1}
+list	unit	{0}, {1}	{0}, {1}	{0} og {1}	{0}, {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	−	∞	NaN
+locale	fo-DK
+locale	fr
+list	or	{0}, {1}	{0}, {1}	{0} ou {1}	{0} ou {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ou {1}	{0} ou {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ou {1}	{0} ou {1}
+list	standard	{0}, {1}	{0}, {1}	{0} et {1}	{0} et {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} et {1}	{0} et {1}
+list	unit	{0}, {1}	{0}, {1}	{0} et {1}	{0} et {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} et {1}	{0} et {1}
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	fr-BE
+locale	fr-BF
+locale	fr-BI
+locale	fr-BJ
+locale	fr-BL
+locale	fr-CA
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	fr-CD
+locale	fr-CF
+locale	fr-CG
+locale	fr-CH
+percent	latn	#,##0%
+symbols	latn	,	'	%	+	-	∞	NaN
+locale	fr-CI
+locale	fr-CM
+locale	fr-DJ
+locale	fr-DZ
+locale	fr-GA
+locale	fr-GF
+locale	fr-GN
+locale	fr-GP
+locale	fr-GQ
+locale	fr-HT
+locale	fr-KM
+locale	fr-LU
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	fr-MA
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	fr-MC
+locale	fr-MF
+locale	fr-MG
+locale	fr-ML
+locale	fr-MQ
+locale	fr-MR
+locale	fr-MU
+locale	fr-NC
+locale	fr-NE
+locale	fr-PF
+locale	fr-PM
+locale	fr-RE
+locale	fr-RW
+locale	fr-SC
+locale	fr-SN
+locale	fr-SY
+locale	fr-TD
+locale	fr-TG
+locale	fr-TN
+locale	fr-VU
+locale	fr-WF
+locale	fr-YT
+locale	frr
+locale	fur
+list	standard	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	fy
+list	standard	{0}, {1}	{0}, {1}	{0} en {1}	{0} en {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} en {1}	{0} en {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} en {1}	{0} en {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, {1}	{0} en {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	ga
+list	or	{0}, {1}	{0}, {1}	{0} nó {1}	{0} nó {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} nó {1}	{0} nó {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} nó {1}	{0} nó {1}
+list	standard	{0}, {1}	{0}, {1}	{0} agus {1}	{0} agus {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} agus {1}	{0} agus {1}
+list	unit	{0}, {1}	{0}, {1}	{0} agus {1}	{0} agus {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+symbols	latn	.	,	%	+	-	∞	Nuimh
+locale	ga-GB
+locale	gaa
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, kɛ {1}	{0} kɛ {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, kɛ {1}	{0} kɛ {1}
+locale	gd
+list	or	{0}, {1}	{0}, {1}	{0} no {1}	{0} no {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} no {1}	{0} no {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} no {1}	{0} no {1}
+list	standard	{0}, {1}	{0}, {1}	{0} agus {1}	{0} agus {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} ⁊ {1}	{0} ⁊ {1}
+list	unit	{0}, {1}	{0}, {1}	{0} agus {1}	{0} agus {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} ’s {1}	{0} ’s {1}
+locale	gez
+locale	gez-ER
+locale	gl
+list	or	{0}, {1}	{0}, {1}	{0} ou {1}	{0} ou {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ou {1}	{0} ou {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ou {1}	{0} ou {1}
+list	standard	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	gn
+locale	gsw
+list	standard	{0}, {1}	{0}, {1}	{0} und {1}	{0} und {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} und {1}	{0} und {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} und {1}	{0} und {1}
+list	unit	{0}, {1}	{0}, {1}	{0} und {1}	{0} und {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} und {1}	{0} und {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} und {1}	{0} und {1}
+percent	latn	#,##0 %
+symbols	latn	.	'	%	+	−	∞	NaN
+locale	gsw-FR
+locale	gsw-LI
+locale	gu
+decimal	gujr	#,##,##0.###
+decimal	latn	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0}, અથવા {1}	{0} અથવા {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} અથવા {1}	{0} અથવા {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} અથવા {1}	{0} અથવા {1}
+list	standard	{0}, {1}	{0}, {1}	{0} અને {1}	{0} અને {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} અને {1}	{0} અને {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, {1}	{0} અને {1}
+numbering	latn	gujr
+percent	gujr	#,##0%
+percent	latn	#,##,##0%
+symbols	gujr	.	,	%	+	-	∞	NaN
+locale	guz
+locale	gv
+locale	ha
+list	or	{0}, {1}	{0}, {1}	{0} ko {1}	{0} ko {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ko {1}	{0} ko {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ko {1}	{0} ko {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, da {1}	{0} da {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, da {1}	{0} da {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, da {1}	{0} da {1}
+locale	ha-Arab
+decimal	arab	#,##0.###
+numbering	latn	arab
+percent	arab	#,##0%
+symbols	arab	٫	٬	٪؜	؜+	؜-	∞	NaN
+locale	ha-Arab-SD
+locale	ha-GH
+locale	ha-NE
+locale	haw
+locale	he
+list	or	{0}, {1}	{0}, {1}	{0} או {1}	{0} או {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} או {1}	{0} או {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} או {1}	{0} או {1}
+list	standard	{0}, {1}	{0}, {1}	{0} ו{1}	{0} ו{1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} ו{1}	{0} ו{1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} ו{1}	{0} ו{1}
+list	unit	{0}, {1}	{0}, {1}	{0} ו-{1}	{0}, {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+symbols	latn	.	,	%	‎+	‎-	∞	NaN
+locale	hi
+decimal	deva	#,##,##0.###
+decimal	latn	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0} या {1}	{0} या {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} या {1}	{0} या {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} या {1}	{0} या {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, और {1}	{0} और {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} और {1}	{0} और {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} और {1}	{0} और {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, और {1}	{0} और {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} {1}	{0} {1}
+numbering	latn	deva
+percent	deva	#,##,##0%
+percent	latn	#,##,##0%
+symbols	deva	.	,	%	+	-	∞	NaN
+locale	hi-Latn
+list	or	{0}, {1}	{0}, {1}	{0} yaa {1}	{0} yaa {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} yaa {1}	{0} yaa {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} yaa {1}	{0} yaa {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, aur {1}	{0} aur {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, {1}	{0} aur {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, aur {1}	{0} aur {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, aur {1}	{0} aur {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0}, {1}	{0}, {1}
+locale	hnj
+decimal	hmnp	#,##0.###
+numbering	hmnp	latn
+percent	hmnp	#,##0%
+symbols	hmnp	.	,	%	+	-	∞	NaN
+locale	hnj-Hmnp
+decimal	hmnp	#,##0.###
+numbering	hmnp	latn
+percent	hmnp	#,##0%
+symbols	hmnp	.	,	%	+	-	∞	NaN
+locale	hr
+list	or	{0}, {1}	{0}, {1}	{0} ili {1}	{0} ili {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ili {1}	{0} ili {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ili {1}	{0} ili {1}
+list	standard	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	unit	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	−	∞	NaN
+locale	hr-BA
+locale	hsb
+list	or	{0}, {1}	{0}, {1}	{0} abo {1}	{0} abo {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} abo {1}	{0} abo {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} abo {1}	{0} abo {1}
+list	standard	{0}, {1}	{0}, {1}	{0} a {1}	{0} a {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} a {1}	{0} a {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} a {1}	{0} a {1}
+list	unit	{0}, {1}	{0}, {1}	{0} a {1}	{0} a {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} a {1}	{0}, {1}
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	ht
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	hu
+list	or	{0}, {1}	{0}, {1}	{0} vagy {1}	{0} vagy {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} vagy {1}	{0} vagy {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} vagy {1}	{0} vagy {1}
+list	standard	{0}, {1}	{0}, {1}	{0} és {1}	{0} és {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} és {1}	{0} és {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} és {1}	{0} és {1}
+list	unit	{0}, {1}	{0}, {1}	{0} és {1}	{0} és {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} és {1}	{0} és {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} és {1}	{0} és {1}
+min-grouping	2
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	hy
+list	or	{0}, {1}	{0}, {1}	{0} կամ {1}	{0} կամ {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} կամ {1}	{0} կամ {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} կամ {1}	{0} կամ {1}
+list	standard	{0}, {1}	{0}, {1}	{0} և {1}	{0} և {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} և {1}	{0} և {1}
+list	unit	{0}, {1}	{0}, {1}	{0} և {1}	{0} և {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0} {1}	{0} {1}	{0} և {1}	{0} և {1}
+min-grouping	2
+symbols	latn	,	 	%	+	-	∞	ՈչԹ
+locale	ia
+list	or	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	standard	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+min-grouping	2
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	id
+list	or	{0}, {1}	{0}, {1}	{0}, atau {1}	{0} atau {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, atau {1}	{0} atau {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, atau {1}	{0} atau {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, dan {1}	{0} dan {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, dan {1}	{0} dan {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	ie
+list	standard	{0}, {1}	{0}, {1}	{0}, {1}	{0} e {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, {1}	{0} e {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, {1}	{0} e {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, {1}	{0} e {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0}, {1}	{0} e {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, {1}	{0} e {1}
+min-grouping	2
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	ig
+list	or	{0}, {1}	{0}, {1}	{0}, ma ọ bụ {1}	{0} ma ọ bụ {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, ma ọ bụ {1}	{0} ma ọ bụ {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, ma ọ bụ {1}	{0} ma ọ bụ {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, na {1}	{0} na {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, na {1}	{0} na {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} {1}	{0} {1}
+locale	ii
+list	or	{0}、{1}	{0}、{1}	{0}ꅀ{1}	{0}ꅀ{1}
+list	or-narrow	{0}、{1}	{0}、{1}	{0}ꅀ{1}	{0}ꅀ{1}
+list	or-short	{0}、{1}	{0}、{1}	{0}ꅀ{1}	{0}ꅀ{1}
+list	standard	{0}、{1}	{0}、{1}	{0}ꌋꆀ{1}	{0}ꌋꆀ{1}
+list	standard-narrow	{0}、{1}	{0}、{1}	{0}ꌋꆀ{1}	{0}ꌋꆀ{1}
+list	standard-short	{0}、{1}	{0}、{1}	{0}ꌋꆀ{1}	{0}ꌋꆀ{1}
+list	unit	{0}、{1}	{0}、{1}	{0}ꌋꆀ{1}	{0}ꌋꆀ{1}
+list	unit-narrow	{0}、{1}	{0}、{1}	{0}ꌋꆀ{1}	{0}ꌋꆀ{1}
+list	unit-short	{0}、{1}	{0}、{1}	{0}ꌋꆀ{1}	{0}ꌋꆀ{1}
+locale	io
+locale	is
+list	or	{0}, {1}	{0}, {1}	{0} eða {1}	{0} eða {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} eða {1}	{0} eða {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} eða {1}	{0} eða {1}
+list	standard	{0}, {1}	{0}, {1}	{0} og {1}	{0} og {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} og {1}	{0} og {1}
+list	unit	{0}, {1}	{0}, {1}	{0} og {1}	{0} og {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} og {1}	{0} og {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} og {1}	{0} og {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	it
+list	or	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	standard	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+min-grouping	2
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	it-CH
+symbols	latn	.	'	%	+	-	∞	NaN
+locale	it-SM
+locale	it-VA
+locale	iu
+locale	iu-Latn
+locale	ja
+list	or	{0}、{1}	{0}、{1}	{0}、または{1}	{0}または{1}
+list	or-narrow	{0}、{1}	{0}、{1}	{0}、または{1}	{0}または{1}
+list	or-short	{0}、{1}	{0}、{1}	{0}、または{1}	{0}または{1}
+list	standard	{0}、{1}	{0}、{1}	{0}、{1}	{0}、{1}
+list	standard-narrow	{0}、{1}	{0}、{1}	{0}、{1}	{0}、{1}
+list	standard-short	{0}、{1}	{0}、{1}	{0}、{1}	{0}、{1}
+list	unit	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-narrow	{0}{1}	{0}{1}	{0}{1}	{0}{1}
+list	unit-short	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+locale	jbo
+locale	jgo
+list	standard	{0}, ŋ́gɛ {1}	{0}, ŋ́gɛ {1}	{0}, ḿbɛn ŋ́gɛ {1}	{0} pɔp {1}
+list	standard-narrow	{0}, ŋ́gɛ {1}	{0}, ŋ́gɛ {1}	{0}, ḿbɛn ŋ́gɛ {1}	{0} pɔp {1}
+list	standard-short	{0}, ŋ́gɛ {1}	{0}, ŋ́gɛ {1}	{0}, ḿbɛn ŋ́gɛ {1}	{0} pɔp {1}
+list	unit	{0}, ŋ́gɛ {1}	{0}, ŋ́gɛ {1}	{0}, ḿbɛn ŋ́gɛ {1}	{0} pɔp {1}
+list	unit-narrow	{0}, ŋ́gɛ {1}	{0}, ŋ́gɛ {1}	{0}, ḿbɛn ŋ́gɛ {1}	{0} pɔp {1}
+list	unit-short	{0}, ŋ́gɛ {1}	{0}, ŋ́gɛ {1}	{0}, ḿbɛn ŋ́gɛ {1}	{0} pɔp {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	jmc
+locale	jv
+decimal	java	#,##0.###
+list	or	{0}, {1}	{0}, {1}	{0}, utowo {1}	{0} utowo {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, utowo {1}	{0} utowo {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, utowo {1}	{0} utowo {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, lan {1}	{0} lan {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, lan {1}	{0} lan {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+numbering	latn	java
+percent	java	#,##0%
+symbols	java	,	.	%	+	-	∞	NaN
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	ka
+list	or	{0}, {1}	{0}, {1}	{0} ან {1}	{0} ან {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ან {1}	{0} ან {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ან {1}	{0} ან {1}
+list	standard	{0}, {1}	{0}, {1}	{0} და {1}	{0} და {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} და {1}	{0} და {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} და {1}	{0} და {1}
+min-grouping	2
+symbols	latn	,	 	%	+	-	∞	არ არის რიცხვი
+locale	kaa
+locale	kaa-Cyrl
+locale	kaa-Latn
+locale	kab
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	kaj
+locale	kam
+locale	kcg
+locale	kde
+locale	kea
+list	or	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	standard	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	unit	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	kek
+locale	ken
+locale	kgp
+list	or	{0}, {1}	{0}, {1}	{0} ketũmỹr {1}	{0} ketũmỹr {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ketũmỹr {1}	{0} ketũmỹr {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ketũmỹr {1}	{0} ketũmỹr {1}
+list	standard	{0}, {1}	{0}, {1}	{0} kar {1}	{0} kar {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} kar {1}	{0} kar {1}
+list	unit	{0}, {1}	{0}, {1}	{0} kar {1}	{0} kar {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} kar {1}	{0} kar {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	khq
+symbols	latn	.	 	%	+	-	∞	NaN
+locale	ki
+locale	kk
+list	or	{0}, {1}	{0}, {1}	{0}, не болмаса {1}	{0} не {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, не болмаса {1}	{0} не {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, не болмаса {1}	{0} не {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, {1}	{0} және {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, {1}	{0} және {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, {1}	{0} және {1}
+list	unit	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+symbols	latn	,	 	%	+	-	∞	сан емес
+locale	kk-Arab
+list	or	{0}، {1}	{0}، {1}	{0} نە {1}	{0} نە {1}
+list	or-narrow	{0}، {1}	{0}، {1}	{0} نە {1}	{0} نە {1}
+list	or-short	{0}، {1}	{0}، {1}	{0} نە {1}	{0} نە {1}
+list	standard	{0}، {1}	{0}، {1}	{0} جانە {1}	{0} جانە {1}
+list	standard-narrow	{0}، {1}	{0}، {1}	{0} جانە {1}	{0} جانە {1}
+list	standard-short	{0}، {1}	{0}، {1}	{0} جانە {1}	{0} جانە {1}
+list	unit	{0}، {1}	{0}، {1}	{0}، {1}	{0}، {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}، {1}	{0}، {1}	{0}، {1}	{0}، {1}
+symbols	latn	.	,	%	+	-	∞	سان ەمەس
+locale	kk-Cyrl
+locale	kk-KZ
+locale	kkj
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	kl
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	kln
+locale	km
+decimal	khmr	#,##0.###
+list	or	{0}, {1}	{0}, {1}	{0} ឬ {1}	{0} ឬ {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ឬ {1}	{0} ឬ {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ឬ {1}	{0} ឬ {1}
+list	standard	{0}, {1}	{0}, {1}	{0} និង {1}	{0} និង​{1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} និង {1}	{0} និង {1}
+list	unit	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+numbering	latn	khmr
+percent	khmr	#,##0%
+symbols	khmr	,	.	%	+	-	∞	NaN
+locale	kn
+decimal	knda	#,##0.###
+list	or	{0}, {1}	{0}, {1}	{0}, ಅಥವಾ {1}	{0} ಅಥವಾ {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, ಅಥವಾ {1}	{0} ಅಥವಾ {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, ಅಥವಾ {1}	{0} ಅಥವಾ {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, ಮತ್ತು {1}	{0} ಮತ್ತು {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, ಮತ್ತು {1}	{0} ಮತ್ತು {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0}, {1}	{0} {1}
+numbering	latn	knda
+percent	knda	#,##0%
+symbols	knda	.	,	%	+	-	∞	NaN
+locale	ko
+list	or	{0}, {1}	{0}, {1}	{0} 또는 {1}	{0} 또는 {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} 또는 {1}	{0} 또는 {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} 또는 {1}	{0} 또는 {1}
+list	standard	{0}, {1}	{0}, {1}	{0} 및 {1}	{0} 및 {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} 및 {1}	{0} 및 {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} 및 {1}	{0} 및 {1}
+list	unit	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+locale	ko-CN
+locale	ko-KP
+locale	kok
+decimal	deva	#,##,##0.###
+decimal	latn	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0}, वा {1}	{0} वा {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, & {1}	{0} & {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+numbering	latn	deva
+percent	deva	#,##0%
+symbols	deva	.	,	%	+	-	∞	0/0
+locale	kok-Deva
+locale	kok-Latn
+decimal	latn	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0}, vo {1}	{0} vo {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, vo {1}	{0} vo {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, vo {1}	{0} vo {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, ani {1}	{0} ani {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, & {1}	{0} & {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, & {1}	{0} & {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, ani {1}	{0} ani {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, ani {1}	{0} ani {1}
+locale	kpe
+locale	kpe-GN
+locale	ks
+decimal	arabext	#,##0.###
+list	standard	{0}، {1}	{0}، {1}	{0}، تٕہ {1}	{0} تٕہ {1}
+list	standard-narrow	{0}، {1}	{0}، {1}	{0}، تٕہ {1}	{0} تٕہ {1}
+list	standard-short	{0}، {1}	{0}، {1}	{0}، تٕہ {1}	{0} تٕہ {1}
+list	unit	{0}، {1}	{0}، {1}	{0}، تٕہ {1}	{0} تٕہ {1}
+list	unit-narrow	{0}، {1}	{0}، {1}	{0}، تٕہ {1}	{0} تٕہ {1}
+list	unit-short	{0}، {1}	{0}، {1}	{0}، تٕہ {1}	{0} تٕہ {1}
+numbering	arabext	arabext
+percent	arabext	#,##0%
+symbols	arabext	٫	٬	٪	‎+‎	‎-‎	∞	NaN
+symbols	latn	.	،	%	+	-	∞	NaN
+locale	ks-Arab
+locale	ks-Deva
+list	standard	{0}, {1}	{0}, {1}	{0}, ति {1}	{0} ति {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, ति {1}	{0} ति {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, ति {1}	{0} ति {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, ति {1}	{0} ति {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0}, ति {1}	{0} ति {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, ति {1}	{0} ति {1}
+locale	ksb
+locale	ksf
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	ksh
+list	standard	{0}, {1}	{0}, {1}	{0} un {1}	{0} un {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} un {1}	{0} un {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} un {1}	{0} un {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	−	∞	NaN
+locale	ku
+list	or	{0}, {1}	{0}, {1}	{0} an {1}	{0} an {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} an {1}	{0} an {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} an {1}	{0} an {1}
+list	standard	{0}, {1}	{0}, {1}	{0} û {1}	{0} û {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} û {1}	{0} û {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} û {1}	{0} û {1}
+list	unit	{0}, {1}	{0}, {1}	{0} û {1}	{0} û {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} û {1}	{0} û {1}
+percent	latn	%#,##0
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	ku-Arab
+locale	ku-Arab-IR
+locale	ku-Latn
+locale	ku-Latn-IQ
+locale	ku-Latn-SY
+locale	ku-TR
+locale	kw
+locale	kxv
+decimal	latn	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0}, aadtẽ {1}	{0} aaḍẽ {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, aadtẽ {1}	{0} aaḍẽ {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, aadtẽ {1}	{0} aaḍẽ {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, aḍe {1}	{0} aḍe {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, aḍe {1}	{0} aḍe {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, aḍe {1}	{0} aḍe {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+locale	kxv-Deva
+decimal	deva	#,##,##0.###
+decimal	latn	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0}, आआतेँ {1}	{0} आआतेँ {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, आआतेँ {1}	{0} आआतेँ {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, आआतेँ {1}	{0} आआतेँ {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, ऑड़े {1}	{0} ऑड़े {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, ऑड़े {1}	{0} ऑड़े {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, ऑड़े {1}	{0} ऑड़े {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, ऑड़े {1}	{0} ऑड़े {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, ऑड़े {1}	{0} ऑड़े {1}
+numbering	latn	deva
+percent	deva	#,##0%
+symbols	deva	.	,	%	+	-	∞	NaN
+locale	kxv-Latn
+decimal	latn	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0}, aadtẽ {1}	{0} aaḍẽ {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, aadtẽ {1}	{0} aaḍẽ {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, aadtẽ {1}	{0} aaḍẽ {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, aḍe {1}	{0} aḍe {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, aḍe {1}	{0} aḍe {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, aḍe {1}	{0} aḍe {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+locale	kxv-Orya
+decimal	latn	#,##,##0.###
+decimal	orya	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0}, ଆଆତେଁ {1}	{0} ଆଆତେଁ {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, ଆଆତେଁ {1}	{0} ଆଆତେଁ {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, ଆଆତେଁ {1}	{0} ଆଆତେଁ {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, ଅଡ଼େ {1}	{0} ଅଡ଼େ {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, ଅଡ଼େ {1}	{0} ଅଡ଼େ {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, ଅଡ଼େ {1}	{0} ଅଡ଼େ {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, ଅଡ଼େ {1}	{0} ଅଡ଼େ {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, ଅଡ଼େ {1}	{0} ଅଡ଼େ {1}
+numbering	latn	orya
+percent	orya	#,##0%
+symbols	orya	.	,	%	+	-	∞	NaN
+locale	kxv-Telu
+decimal	latn	#,##,##0.###
+decimal	telu	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0}, లేదా {1}	{0} లేదా {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, లేదా {1}	{0} లేదా {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, లేదా {1}	{0} లేదా {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, మరియు {1}	{0} మరియు {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, మరియు {1}	{0} మరియు {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, మరియు {1}	{0} మరియు {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, మరియు {1}	{0} మరియు {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, మరియు {1}	{0} మరియు {1}
+numbering	latn	telu
+percent	telu	#,##0%
+symbols	telu	.	,	%	+	-	∞	NaN
+locale	ky
+list	or	{0}, {1}	{0}, {1}	{0} же {1}	{0} же {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} же {1}	{0} же {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} же {1}	{0} же {1}
+list	standard	{0}, {1}	{0}, {1}	{0} жана {1}	{0} жана {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} жана {1}	{0} жана {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} жана {1}	{0} жана {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+symbols	latn	,	 	%	+	-	∞	сан эмес
+locale	la
+locale	lag
+locale	lb
+list	standard	{0}, {1}	{0}, {1}	{0} a(n) {1}	{0} a(n) {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} a(n) {1}	{0} a(n) {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} a(n) {1}	{0} a(n) {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	lg
+locale	lij
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	lkt
+locale	lld
+list	or	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	standard	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+list	unit	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	lmo
+symbols	latn	,	'	%	+	-	∞	NaN
+locale	ln
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	ln-AO
+locale	ln-CF
+locale	ln-CG
+locale	lo
+decimal	laoo	#,##0.###
+list	or	{0}, {1}	{0}, {1}	{0} ຫຼື {1}	{0} ຫຼື {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ຫຼື {1}	{0} ຫຼື {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ຫຼື {1}	{0} ຫຼື {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, {1}	{0} ແລະ {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, {1}	{0} ແລະ {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} ແລະ {1}	{0} ແລະ {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+numbering	latn	laoo
+percent	laoo	#,##0%
+symbols	laoo	,	.	%	+	-	∞	ບໍ່​ແມ່ນ​ໂຕ​ເລກ
+symbols	latn	,	.	%	+	-	∞	ບໍ່​ແມ່ນ​ໂຕ​ເລກ
+locale	lrc
+decimal	arabext	#,##0.###
+numbering	arabext	arabext
+percent	arabext	#,##0%
+symbols	arabext	٫	٬	٪	‎+‎	‎-‎	∞	NaN
+locale	lrc-IQ
+locale	lt
+list	or	{0}, {1}	{0}, {1}	{0} ar {1}	{0} ar {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ar {1}	{0} ar {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ar {1}	{0} ar {1}
+list	standard	{0}, {1}	{0}, {1}	{0} ir {1}	{0} ir {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} ir {1}	{0} ir {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} ir {1}	{0} ir {1}
+list	unit	{0} {1}	{0} {1}	{0} ir {1}	{0} ir {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	−	∞	NaN
+locale	ltg
+locale	lu
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	luo
+locale	luy
+locale	lv
+list	or	{0}, {1}	{0}, {1}	{0} vai {1}	{0} vai {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} vai {1}	{0} vai {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} vai {1}	{0} vai {1}
+list	standard	{0}, {1}	{0}, {1}	{0} un {1}	{0} un {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} un {1}	{0} un {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} un {1}	{0} un {1}
+list	unit	{0}, {1}	{0}, {1}	{0} un {1}	{0} un {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} un {1}	{0} un {1}
+min-grouping	2
+symbols	latn	,	 	%	+	-	∞	NS
+locale	lzz
+locale	mai
+decimal	deva	#,##0.###
+list	standard	{0}, {1}	{0}, {1}	{0}, और {1}	{0} और {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, और {1}	{0} और {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, और {1}	{0} और {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, और {1}	{0} और {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0}, और {1}	{0} और {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, और {1}	{0} और {1}
+numbering	latn	deva
+percent	deva	#,##0%
+symbols	deva	.	,	%	+	-	∞	NaN
+locale	mas
+locale	mas-TZ
+locale	mdf
+locale	mer
+locale	mfe
+symbols	latn	.	 	%	+	-	∞	NaN
+locale	mg
+locale	mgh
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	mgo
+locale	mhn
+locale	mi
+list	or	{0}, {1}	{0}, {1}	{0}, {1} rānei	{0}, {1} rānei
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, {1} rānei	{0}, {1} rānei
+list	or-short	{0}, {1}	{0}, {1}	{0}, {1} rānei	{0}, {1} rānei
+list	standard-short	{0}, {1}	{0}, {1}	{0}, & {1}	{0} & {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+locale	mic
+locale	mk
+list	or	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
+list	standard	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	unit	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	ml
+decimal	latn	#,##,##0.###
+decimal	mlym	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0}, അല്ലെങ്കിൽ {1}	{0} അല്ലെങ്കിൽ {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, അല്ലെങ്കിൽ {1}	{0} അല്ലെങ്കിൽ {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, അല്ലെങ്കിൽ {1}	{0} അല്ലെങ്കിൽ {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0}, {1}
+numbering	latn	mlym
+percent	mlym	#,##0%
+symbols	mlym	.	,	%	+	-	∞	NaN
+locale	mn
+list	or	{0}, {1}	{0}, {1}	{0}, {1} зэргийн аль нэг	{0} эсвэл {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, {1} зэргийн аль нэг	{0} эсвэл {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, {1} зэргийн аль нэг	{0} эсвэл {1}
+list	unit	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+locale	mn-Mong
+decimal	mong	#,##0.###
+numbering	latn	mong
+percent	mong	#,##0%
+symbols	mong	.	,	%	+	-	∞	NaN
+locale	mn-Mong-MN
+locale	mni
+decimal	beng	#,##0.###
+list	standard	{0}, {1}	{0}, {1}	{0} অমসুং {1}	{0} অমসুং {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} অমসুং {1}	{0} অমসুং {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} অমসুং {1}	{0} অমসুং {1}
+list	unit	{0}, {1}	{0}, {1}	{0} অমসুং {1}	{0} অমসুং {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} অমসুং {1}	{0} অমসুং {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} অমসুং {1}	{0} অমসুং {1}
+numbering	beng	latn
+percent	beng	#,##0%
+symbols	beng	.	,	%	+	-	∞	NaN
+locale	mni-Beng
+locale	mni-Mtei
+decimal	mtei	#,##0.###
+numbering	mtei	latn
+percent	mtei	#,##0%
+symbols	mtei	.	,	%	+	-	∞	NaN
+locale	moh
+locale	mr
+decimal	deva	#,##,##0.###
+decimal	latn	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0}, किंवा {1}	{0} किंवा {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} किंवा {1}	{0} किंवा {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} किंवा {1}	{0} किंवा {1}
+list	standard	{0}, {1}	{0}, {1}	{0} आणि {1}	{0} आणि {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} आणि {1}	{0} आणि {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} आणि {1}	{0} आणि {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+numbering	deva	deva
+percent	deva	#,##0%
+symbols	deva	.	,	%	+	-	∞	NaN
+locale	ms
+list	or	{0}, {1}	{0}, {1}	{0}, atau {1}	{0} atau {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, atau {1}	{0} atau {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, atau {1}	{0} atau {1}
+list	standard	{0}, {1}	{0}, {1}	{0} dan {1}	{0} dan {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} dan {1}	{0} dan {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} dan {1}	{0} dan {1}
+locale	ms-Arab
+locale	ms-Arab-BN
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	ms-BN
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	ms-ID
+list	or	{0}, {1}	{0}, {1}	{0}, atau {1}	{0} atau {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, atau {1}	{0} atau {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, atau {1}	{0} atau {1}
+list	standard	{0}, {1}	{0}, {1}	{0} dan {1}	{0} dan {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} dan {1}	{0} dan {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} dan {1}	{0} dan {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	ms-SG
+locale	mt
+list	standard	{0}, {1}	{0}, {1}	{0}, u {1}	{0} u {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, u {1}	{0} u {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, u {1}	{0} u {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, u {1}	{0} u {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, u {1}	{0} u {1}
+locale	mua
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	mus
+locale	mww
+decimal	hmnp	#,##0.###
+numbering	hmnp	latn
+percent	hmnp	#,##0%
+symbols	hmnp	.	,	%	+	-	∞	NaN
+locale	mww-Hmnp
+decimal	hmnp	#,##0.###
+numbering	hmnp	latn
+percent	hmnp	#,##0%
+symbols	hmnp	.	,	%	+	-	∞	NaN
+locale	my
+decimal	mymr	#,##0.###
+list	or	{0} - {1}	{0} - {1}	{0} သို့မဟုတ် {1}	{0} သို့မဟုတ် {1}
+list	or-narrow	{0} - {1}	{0} - {1}	{0} သို့မဟုတ် {1}	{0} သို့မဟုတ် {1}
+list	or-short	{0} - {1}	{0} - {1}	{0} သို့မဟုတ် {1}	{0} သို့မဟုတ် {1}
+list	standard	{0} - {1}	{0} - {1}	{0}နှင့် {1}	{0}နှင့် {1}
+list	standard-narrow	{0} - {1}	{0} - {1}	{0}နှင့် {1}	{0}နှင့် {1}
+list	standard-short	{0} - {1}	{0} - {1}	{0}နှင့် {1}	{0}နှင့် {1}
+list	unit	{0}- {1}	{0}- {1}	{0}နှင့် {1}	{0}နှင့် {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0}နှင့် {1}	{0}နှင့် {1}
+list	unit-short	{0} - {1}	{0} - {1}	{0}နှင့် {1}	{0}နှင့် {1}
+numbering	mymr	mymr
+percent	mymr	#,##0%
+symbols	latn	.	,	%	+	-	∞	ဂဏန်းမဟုတ်သော
+symbols	mymr	.	,	%	+	-	∞	ဂဏန်းမဟုတ်သော
+locale	myv
+locale	mzn
+decimal	arabext	#,##0.###
+numbering	arabext	arabext
+percent	arabext	#,##0%
+symbols	arabext	٫	٬	٪	‎+‎	‎-‎	∞	NaN
+locale	naq
+locale	nb
+locale	nb-SJ
+locale	nd
+locale	nds
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	nds-NL
+locale	ne
+decimal	deva	#,##,##0.###
+decimal	latn	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0}, वा {1}	{0} वा {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, वा {1}	{0} वा {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, वा {1}	{0} वा {1}
+list	standard	{0}, {1}	{0}, {1}	{0} र {1}	{0} र {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} र {1}	{0} र {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, {1}	{0} {1}
+numbering	deva	deva
+percent	deva	#,##,##0%
+symbols	deva	.	,	%	+	-	∞	NaN
+locale	ne-IN
+locale	nl
+list	or	{0}, {1}	{0}, {1}	{0} of {1}	{0} of {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} of {1}	{0} of {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} of {1}	{0} of {1}
+list	standard	{0}, {1}	{0}, {1}	{0} en {1}	{0} en {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} & {1}	{0} & {1}
+list	unit	{0}, {1}	{0}, {1}	{0} en {1}	{0} en {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	nl-AW
+locale	nl-BE
+locale	nl-BQ
+locale	nl-CW
+locale	nl-SR
+locale	nl-SX
+locale	nmg
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	nn
+list	unit	{0}, {1}	{0}, {1}	{0}, {1}	{0}, {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+locale	nnh
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	no
+list	or	{0}, {1}	{0}, {1}	{0} eller {1}	{0} eller {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} eller {1}	{0} eller {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} eller {1}	{0} eller {1}
+list	standard	{0}, {1}	{0}, {1}	{0} og {1}	{0} og {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} og {1}	{0} og {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} og {1}	{0} og {1}
+list	unit	{0}, {1}	{0}, {1}	{0} og {1}	{0} og {1}
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	−	∞	NaN
+locale	nqo
+decimal	nkoo	#,##0.###
+numbering	nkoo	nkoo
+percent	nkoo	#,##0%
+symbols	latn	.	،	%	+	-	∞	NaN
+symbols	nkoo	.	،	%	+	-	∞	NaN
+locale	nr
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	nso
+locale	nus
+locale	nv
+locale	ny
+locale	nyn
+locale	oc
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	oc-ES
+locale	oka
+locale	oka-US
+locale	om
+locale	om-KE
+locale	or
+decimal	latn	#,##,##0.###
+decimal	orya	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0} କିମ୍ବା {1}	{0} କିମ୍ବା {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} କିମ୍ବା {1}	{0} କିମ୍ବା {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} କିମ୍ବା {1}	{0} କିମ୍ବା {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, ଓ {1}	{0} ଓ {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, ଓ {1}	{0} ଓ {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, ଓ {1}	{0} ଓ {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+numbering	latn	orya
+percent	orya	#,##0%
+symbols	orya	.	,	%	+	-	∞	NaN
+locale	os
+list	standard	{0}, {1}	{0}, {1}	{0} ӕмӕ {1}	{0} ӕмӕ {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} ӕмӕ {1}	{0} ӕмӕ {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} ӕмӕ {1}	{0} ӕмӕ {1}
+list	unit	{0}, {1}	{0}, {1}	{0} ӕмӕ {1}	{0} ӕмӕ {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} ӕмӕ {1}	{0} ӕмӕ {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} ӕмӕ {1}	{0} ӕмӕ {1}
+symbols	latn	,	 	%	+	-	∞	НН
+locale	os-RU
+locale	osa
+locale	pa
+decimal	guru	#,##,##0.###
+decimal	latn	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0} ਜਾਂ {1}	{0} ਜਾਂ {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, ਜਾਂ {1}	{0} ਜਾਂ {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, ਜਾਂ {1}	{0} ਜਾਂ {1}
+list	standard	{0}, {1}	{0}, {1}	{0} ਅਤੇ {1}	{0} ਅਤੇ {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} ਅਤੇ {1}	{0} ਅਤੇ {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+numbering	latn	guru
+percent	guru	#,##,##0%
+percent	latn	#,##,##0%
+symbols	guru	.	,	%	+	-	∞	NaN
+locale	pa-Arab
+decimal	arabext	#,##0.###
+numbering	arabext	arabext
+percent	arabext	#,##0%
+symbols	arabext	٫	٬	٪	‎+‎	‎-‎	∞	NaN
+symbols	latn	.	,	%	‎+	‎-	∞	NaN
+locale	pa-Guru
+locale	pap
+locale	pap-AW
+locale	pcm
+list	or	{0}, {1}	{0}, {1}	{0} ọ {1}	{0} ọ {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ọ {1}	{0} ọ {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, ọ {1}	{0} ọ {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, an {1}	{0} an {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, ọ {1}	{0}, {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, & {1}	{0} & {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+locale	pi
+locale	pi-Latn
+locale	pis
+locale	pl
+list	or	{0}, {1}	{0}, {1}	{0} lub {1}	{0} lub {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} lub {1}	{0} lub {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} lub {1}	{0} lub {1}
+list	standard	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	unit	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+min-grouping	2
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	pms
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	prg
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	ps
+decimal	arabext	#,##0.###
+list	or	{0}, {1}	{0}, {1}	{0}, یا {1}	{0} or {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, یا {1}	{0} or {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, یا {1}	{0} or {1}
+list	standard	{0}، {1}	{0}، {1}	{0}، او {1}	{0} او {1}
+list	standard-narrow	{0}، {1}	{0}، {1}	{0}، او {1}	{0}، {1}
+list	standard-short	{0}، {1}	{0}، {1}	{0}، او {1}	{0} او {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, {1}	{0} او {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, {1}	{0} و {1}
+numbering	arabext	arabext
+percent	arabext	#,##0%
+symbols	arabext	٫	٬	٪	‎+‎	‎-‎	∞	NaN
+symbols	latn	,	.	%	‎+	‎−	∞	NaN
+locale	ps-PK
+locale	pt
+list	or	{0}, {1}	{0}, {1}	{0} ou {1}	{0} ou {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ou {1}	{0} ou {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ou {1}	{0} ou {1}
+list	standard	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	pt-AO
+min-grouping	1
+locale	pt-CH
+locale	pt-CV
+locale	pt-GQ
+locale	pt-GW
+locale	pt-LU
+locale	pt-MO
+locale	pt-MZ
+locale	pt-PT
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+min-grouping	2
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	pt-ST
+locale	pt-TL
+locale	qu
+list	or	{0}, {1}	{0}, {1}	{0}, utaq {1}	{0} utaq {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, utaq {1}	{0} utaq {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, utaq {1}	{0} utaq {1}
+percent	latn	#,##0 %
+locale	qu-BO
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	qu-EC
+locale	quc
+locale	raj
+decimal	deva	#,##0.###
+numbering	deva	latn
+percent	deva	#,##0%
+symbols	deva	.	,	%	+	-	∞	NaN
+locale	rhg
+locale	rhg-Rohg
+locale	rhg-Rohg-BD
+locale	rif
+locale	rm
+list	or	{0}, {1}	{0}, {1}	{0} u {1}	{0} u {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} u {1}	{0} u {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} u {1}	{0} u {1}
+list	standard	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	rn
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	ro
+list	or	{0}, {1}	{0}, {1}	{0} sau {1}	{0} sau {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} sau {1}	{0} sau {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} sau {1}	{0} sau {1}
+list	standard	{0}, {1}	{0}, {1}	{0} și {1}	{0} și {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} și {1}	{0} și {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, {1}	{0} și {1}
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	ro-MD
+locale	rof
+locale	ru
+list	or	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
+list	standard	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	unit	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	не число
+locale	ru-BY
+locale	ru-KG
+locale	ru-KZ
+locale	ru-MD
+locale	ru-UA
+min-grouping	2
+locale	rw
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	rwk
+locale	sa
+decimal	deva	#,##,##0.###
+decimal	latn	#,##,##0.###
+list	standard	{0}, {1}	{0}, {1}	{0}, तथा {1}	{0} तथा {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, तथा {1}	{0} तथा {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, तथा {1}	{0} तथा {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, तथा {1}	{0} तथा {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0}, तथा {1}	{0} तथा {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, तथा {1}	{0} तथा {1}
+numbering	deva	deva
+percent	deva	#,##,##0%
+percent	latn	#,##,##0%
+symbols	deva	.	,	%	+	-	∞	NaN
+locale	sah
+list	standard	{0}, {1}	{0}, {1}	{0} уонна {1}	{0} уонна {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} уонна {1}	{0} уонна {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} уонна {1}	{0} уонна {1}
+list	unit	{0}, {1}	{0}, {1}	{0} уонна {1}	{0} уонна {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} уонна {1}	{0} уонна {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} уонна {1}	{0} уонна {1}
+symbols	latn	,	 	%	+	-	∞	чыыһыла буотах
+locale	saq
+locale	sat
+decimal	olck	#,##0.###
+numbering	olck	latn
+percent	olck	#,##0%
+symbols	olck	.	,	%	+	-	∞	NaN
+locale	sat-Deva
+decimal	deva	#,##0.###
+numbering	deva	latn
+percent	deva	#,##0%
+symbols	deva	.	,	%	+	-	∞	NaN
+locale	sat-Olck
+decimal	olck	#,##0.###
+numbering	olck	latn
+percent	olck	#,##0%
+symbols	olck	.	,	%	+	-	∞	NaN
+locale	sbp
+locale	sc
+list	or	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	standard	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	scn
+list	or	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
+list	standard	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	sd
+decimal	arab	#,##0.###
+list	or	{0}, {1}	{0}, {1}	{0}, يا {1}	{0} يا {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, يا {1}	{0} يا {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, يا {1}	{0} يا {1}
+list	standard	{0}، {1}	{0}، {1}	{0}، ۽ {1}	{0} ۽ {1}
+list	standard-narrow	{0}، {1}	{0}، {1}	{0}, {1}	{0}، {1}
+list	standard-short	{0}، {1}	{0}، {1}	{0}، ۽ {1}	{0} ۽ {1}
+list	unit	{0}، {1}	{0}، {1}	{0}, {1}	{0}، {1}
+list	unit-narrow	{0}، {1}	{0}، {1}	{0}, {1}	{0}، {1}
+list	unit-short	{0}، {1}	{0}، {1}	{0}, {1}	{0}، {1}
+numbering	arab	arab
+percent	arab	#,##0%
+symbols	arab	.	٬	٪؜	؜+	؜-	∞	NaN
+locale	sd-Arab
+locale	sd-Deva
+locale	sdh
+decimal	arab	#,##0.###
+numbering	arab	arab
+percent	arab	#,##0%
+symbols	arab	٫	٬	٪؜	؜+	؜-	∞	NaN
+locale	sdh-IQ
+locale	se
+list	standard	{0}, {1}	{0}, {1}	{0} ja {1}	{0} ja {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} ja {1}	{0} ja {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} ja {1}	{0} ja {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	−	∞	NaN
+locale	se-FI
+locale	se-SE
+locale	seh
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	ses
+symbols	latn	.	 	%	+	-	∞	NaN
+locale	sg
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	sgs
+locale	shi
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	shi-Latn
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	shi-Tfng
+locale	shn
+list	or	{0}၊ {1}	{0}၊ {1}	{0}၊ ႁိုဝ် {1}	{0} ႁိုဝ် {1}
+list	or-narrow	{0}၊ {1}	{0}၊ {1}	{0}၊ ႁိုဝ် {1}	{0} ႁိုဝ် {1}
+list	or-short	{0}၊ {1}	{0}၊ {1}	{0}၊ ႁိုဝ် {1}	{0} ႁိုဝ် {1}
+list	standard	{0}၊ {1}	{0}၊ {1}	{0} လႄႈ {1}	{0} လႄႈ {1}
+list	standard-narrow	{0}၊ {1}	{0}၊ {1}	{0} လႄႈ {1}	{0} လႄႈ {1}
+list	standard-short	{0}၊ {1}	{0}၊ {1}	{0} လႄႈ {1}	{0} လႄႈ {1}
+list	unit	{0}၊ {1}	{0}၊ {1}	{0} လႄႈ {1}	{0} လႄႈ {1}
+list	unit-narrow	{0}၊ {1}	{0}၊ {1}	{0} လႄႈ {1}	{0} လႄႈ {1}
+list	unit-short	{0}၊ {1}	{0}၊ {1}	{0} လႄႈ {1}	{0} လႄႈ {1}
+locale	shn-TH
+locale	si
+list	or	{0}, {1}	{0}, {1}	{0}, හෝ {1}	{0} හෝ {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, හෝ {1}	{0} හෝ {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, හෝ {1}	{0} හෝ {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, සහ {1}	{0} සහ {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, සහ {1}	{0} සහ {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, සහ {1}	{0} සහ {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, සහ {1}	{0} සහ {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0}, සහ {1}	{0} සහ {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, සහ {1}	{0} සහ {1}
+locale	sid
+locale	sk
+list	or	{0}, {1}	{0}, {1}	{0} alebo {1}	{0} alebo {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} alebo {1}	{0} alebo {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} alebo {1}	{0} alebo {1}
+list	standard	{0}, {1}	{0}, {1}	{0} a {1}	{0} a {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} a {1}	{0} a {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} a {1}	{0} a {1}
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	skr
+locale	sl
+list	or	{0}, {1}	{0}, {1}	{0} ali {1}	{0} ali {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ali {1}	{0} ali {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ali {1}	{0} ali {1}
+list	standard	{0}, {1}	{0}, {1}	{0} in {1}	{0} in {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} in {1}	{0} in {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} in {1}	{0} in {1}
+list	unit	{0}, {1}	{0}, {1}	{0} in {1}	{0} in {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} in {1}	{0} in {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} in {1}	{0} in {1}
+min-grouping	2
+percent	latn	#,##0 %
+symbols	latn	,	.	%	+	−	∞	NaN
+locale	sma
+locale	sma-NO
+locale	smj
+locale	smj-NO
+locale	smn
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	epiloho
+locale	sms
+locale	sn
+locale	so
+list	or	{0}, {1}	{0}, {1}	{0} ama {1}	{0} ama {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ama {1}	{0} ama {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ama {1}	{0} ama {1}
+list	standard	{0}, {1}	{0}, {1}	{0} iyo {1}	{0} iyo {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} & {1}	{0} & {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, {1}	{0} iyo {1}
+symbols	latn	.	,	%	+	-	∞	MaL
+locale	so-DJ
+locale	so-ET
+locale	so-KE
+locale	sq
+list	or	{0}, {1}	{0}, {1}	{0} ose {1}	{0} ose {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ose {1}	{0} ose {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ose {1}	{0} ose {1}
+list	standard	{0}, {1}	{0}, {1}	{0} dhe {1}	{0} dhe {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} dhe {1}	{0} dhe {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} dhe {1}	{0} dhe {1}
+list	unit	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+min-grouping	2
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	sq-MK
+locale	sq-XK
+locale	sr
+list	or	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
+list	standard	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	unit	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	sr-Cyrl
+locale	sr-Cyrl-BA
+locale	sr-Cyrl-ME
+locale	sr-Cyrl-XK
+locale	sr-Latn
+list	or	{0}, {1}	{0}, {1}	{0} ili {1}	{0} ili {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ili {1}	{0} ili {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ili {1}	{0} ili {1}
+list	standard	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	unit	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} i {1}	{0} i {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	sr-Latn-BA
+locale	sr-Latn-ME
+locale	sr-Latn-XK
+locale	ss
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	ss-SZ
+locale	ssy
+locale	st
+locale	st-LS
+locale	su
+list	standard	{0}, {1}	{0}, {1}	{0}, sareng {1}	{0} sareng {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, sareng {1}	{0} sareng {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, sareng {1}	{0} sareng {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, sareng {1}	{0} sareng {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0}, sareng {1}	{0} sareng {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, sareng {1}	{0} sareng {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	su-Latn
+locale	suz
+locale	suz-Deva
+locale	suz-Sunu
+locale	sv
+list	or	{0}, {1}	{0}, {1}	{0} eller {1}	{0} eller {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} eller {1}	{0} eller {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} eller {1}	{0} eller {1}
+list	standard	{0}, {1}	{0}, {1}	{0} och {1}	{0} och {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} och {1}	{0} och {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	−	∞	NaN
+locale	sv-AX
+locale	sv-FI
+locale	sw
+list	or	{0}, {1}	{0}, {1}	{0} au {1}	{0} au {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, au {1}	{0} au {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, au {1}	{0} au {1}
+list	standard	{0}, {1}	{0}, {1}	{0} na {1}	{0} na {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} na {1}	{0}, {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} na {1}	{0} na {1}
+list	unit	{0}, {1}	{0}, {1}	{0} na {1}	{0} na {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} na {1}	{0} na {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} na {1}	{0} na {1}
+locale	sw-CD
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	sw-KE
+locale	sw-UG
+locale	syr
+list	or	{0} ܐܘ {1}	{0} ܐܘ {1}	{0} ܐܘ {1}	{0} ܐܘ {1}
+list	or-narrow	{0} ܐܘ {1}	{0} ܐܘ {1}	{0} ܐܘ {1}	{0} ܐܘ {1}
+list	or-short	{0} ܐܘ {1}	{0} ܐܘ {1}	{0} ܐܘ {1}	{0} ܐܘ {1}
+list	standard	{0} ܘ{1}	{0} ܘ{1}	{0} ܘ{1}	{0} ܘ{1}
+list	standard-narrow	{0} ܘ{1}	{0} ܘ{1}	{0} ܘ{1}	{0} ܘ{1}
+list	standard-short	{0} ܘ{1}	{0} ܘ{1}	{0} ܘ{1}	{0} ܘ{1}
+list	unit	{0} ܘ{1}	{0} ܘ{1}	{0} ܘ{1}	{0} ܘ{1}
+list	unit-narrow	{0} ܘ{1}	{0} ܘ{1}	{0} ܘ{1}	{0} ܘ{1}
+list	unit-short	{0} ܘ{1}	{0} ܘ{1}	{0} ܘ{1}	{0} ܘ{1}
+symbols	latn	.	,	%	+	-	∞	ܠܝܬ ܡܢܝܢܐ
+locale	syr-SY
+locale	szl
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	ta
+decimal	latn	#,##,##0.###
+decimal	tamldec	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0} அல்லது {1}	{0} அல்லது {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} அல்லது {1}	{0} அல்லது {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} அல்லது {1}	{0} அல்லது {1}
+list	standard	{0}, {1}	{0}, {1}	{0} மற்றும் {1}	{0} மற்றும் {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} மற்றும் {1}	{0} மற்றும் {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} மற்றும் {1}	{0} மற்றும் {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+numbering	latn	tamldec
+percent	latn	#,##,##0%
+percent	tamldec	#,##,##0%
+symbols	tamldec	.	,	%	+	-	∞	NaN
+locale	ta-LK
+locale	ta-MY
+decimal	latn	#,##0.###
+decimal	tamldec	#,##0.###
+percent	latn	#,##0%
+percent	tamldec	#,##0%
+locale	ta-SG
+decimal	latn	#,##0.###
+decimal	tamldec	#,##0.###
+percent	latn	#,##0%
+percent	tamldec	#,##0%
+locale	te
+decimal	latn	#,##,##0.###
+decimal	telu	#,##0.###
+list	or	{0}, {1}	{0}, {1}	{0} లేదా {1}	{0} లేదా {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} లేదా {1}	{0} లేదా {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} లేదా {1}	{0} లేదా {1}
+list	standard	{0}, {1}	{0}, {1}	{0} మరియు {1}	{0} మరియు {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} మరియు {1}	{0} మరియు {1}
+numbering	latn	telu
+percent	telu	#,##0%
+symbols	telu	.	,	%	+	-	∞	NaN
+locale	teo
+locale	teo-KE
+locale	tg
+list	or	{0}, {1}	{0}, {1}	{0}, ё {1}	{0}, ё {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, ё {1}	{0}, ё {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, ё {1}	{0}, ё {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, {1}	{0} ва {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, {1}	{0} ва {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, {1}	{0} ва {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, {1}	{0} ва {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, {1}	{0} ва {1}
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	th
+decimal	thai	#,##0.###
+list	or	{0}, {1}	{0}, {1}	{0} หรือ {1}	{0} หรือ {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} หรือ {1}	{0}หรือ{1}
+list	or-short	{0}, {1}	{0}, {1}	{0} หรือ {1}	{0}หรือ{1}
+list	standard	{0} {1}	{0} {1}	{0} และ{1}	{0}และ{1}
+list	standard-narrow	{0} {1}	{0} {1}	{0} และ{1}	{0}และ{1}
+list	standard-short	{0} {1}	{0} {1}	{0} และ{1}	{0}และ{1}
+list	unit	{0} {1}	{0} {1}	{0} และ {1}	{0} และ {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0} {1}	{0} {1}	{0} และ {1}	{0} {1}
+numbering	latn	thai
+percent	thai	#,##0%
+symbols	thai	.	,	%	+	-	∞	NaN
+locale	ti
+list	or	{0}፣ {1}	{0}፣ {1}	{0} ወይ {1}	{0} ወይ {1}
+list	or-narrow	{0}፣ {1}	{0}፣ {1}	{0} ወይ {1}	{0} ወይ {1}
+list	or-short	{0}፣ {1}	{0}፣ {1}	{0} ወይ {1}	{0} ወይ {1}
+list	standard	{0}፣ {1}	{0}፣ {1}	{0}ን {1}ን	{0}ን {1}ን
+list	standard-narrow	{0}፣ {1}	{0}፣ {1}	{0}ን {1}ን	{0}፣ {1}
+list	standard-short	{0}፣ {1}	{0}፣ {1}	{0}ን {1}ን	{0}ን {1}ን
+list	unit	{0}፣ {1}	{0}፣ {1}	{0}፣ {1}	{0}፣ {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}፣ {1}	{0}፣ {1}	{0}፣ {1}	{0}፣ {1}
+locale	ti-ER
+locale	tig
+locale	tk
+list	or	{0}, {1}	{0}, {1}	{0} ýa-da {1}	{0} ýa-da {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} ýa-da {1}	{0} ýa-da {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} ýa-da {1}	{0} ýa-da {1}
+list	standard	{0}, {1}	{0}, {1}	{0} we {1}	{0} we {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} we {1}	{0} we {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	san däl
+locale	tn
+symbols	latn	.	'	%	+	-	∞	NaN
+locale	tn-BW
+locale	to
+list	or	{0}, {1}	{0}, {1}	{0}, pē {1}	{0} pē {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, pē {1}	{0} pē {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, pē {1}	{0} pē {1}
+list	standard	{0} mo {1}	{0} mo {1}	{0} mo {1}	{0} mo {1}
+list	standard-narrow	{0} mo {1}	{0} mo {1}	{0} mo {1}	{0} mo {1}
+list	standard-short	{0} mo {1}	{0} mo {1}	{0} mo {1}	{0} mo {1}
+list	unit	{0}, {1}	{0}, {1}	{0} mo e {1}	{0} mo e {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} mo e {1}	{0} mo e {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} mo e {1}	{0} mo e {1}
+symbols	latn	.	,	%	+	-	∞	TF
+locale	tok
+decimal	latn	#,#0.###
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	tpi
+locale	tr
+list	or	{0}, {1}	{0}, {1}	{0} veya {1}	{0} veya {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} veya {1}	{0} veya {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} veya {1}	{0} veya {1}
+list	standard	{0}, {1}	{0}, {1}	{0} ve {1}	{0} ve {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} ve {1}	{0} ve {1}
+list	unit	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+percent	latn	%#,##0
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	tr-CY
+locale	trv
+locale	trw
+locale	ts
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	tt
+list	or	{0}, {1}	{0}, {1}	{0}, яки {1}	{0} яки {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, яки {1}	{0} яки {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, яки {1}	{0} яки {1}
+list	standard	{0}, {1}	{0}, {1}	{0} һәм {1}	{0} һәм {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} һәм {1}	{0} һәм {1}
+list	unit-narrow	{0}, {1}	{0} {1}	{0} {1}	{0} {1}
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	twq
+symbols	latn	.	 	%	+	-	∞	NaN
+locale	tyv
+symbols	latn	.	 	%	+	-	∞	NaN
+locale	tzm
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	ug
+decimal	arabext	#,##0.###
+list	standard	{0}, {1}	{0}, {1}	{0}, and {1}	{0} and {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, and {1}	{0} and {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, and {1}	{0} and {1}
+list	unit	{0}, {1}	{0}, {1}	{0}, and {1}	{0} and {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0}, and {1}	{0} and {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, and {1}	{0} and {1}
+numbering	latn	arabext
+percent	arabext	#,##0%
+symbols	arabext	٫	٬	٪	‎+‎	‎-‎	∞	NaN
+locale	uk
+list	or	{0}, {1}	{0}, {1}	{0} або {1}	{0} або {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} або {1}	{0} або {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} або {1}	{0} або {1}
+list	standard	{0}, {1}	{0}, {1}	{0} і {1}	{0} і {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} і {1}	{0} і {1}
+list	unit	{0}, {1}	{0}, {1}	{0} і {1}	{0} і {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} і {1}	{0} і {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} і {1}	{0} і {1}
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	ur
+decimal	arabext	#,##0.###
+list	or	{0}، {1}	{0}، {1}	{0}، یا {1}	{0} یا {1}
+list	or-narrow	{0}، {1}	{0}، {1}	{0}، یا {1}	{0} یا {1}
+list	or-short	{0}، {1}	{0}، {1}	{0}، یا {1}	{0} یا {1}
+list	standard	{0}، {1}	{0}، {1}	{0}، اور {1}	{0} اور {1}
+list	standard-narrow	{0}، {1}	{0}، {1}	{0}، {1}	{0}، {1}
+list	standard-short	{0}، {1}	{0}، {1}	{0}، اور {1}	{0} اور {1}
+list	unit	{0}, {1}	{0}, {1}	{0}، اور {1}	{0}، {1}
+list	unit-narrow	{0}، {1}	{0}، {1}	{0}، اور {1}	{0} اور {1}
+list	unit-short	{0}، {1}	{0}، {1}	{0}، اور {1}	{0} اور {1}
+numbering	latn	arabext
+percent	arabext	#,##0%
+symbols	arabext	٫	٬	%	‎+‎	‎-‎	∞	NaN
+symbols	latn	.	,	%	‎+	‎-	∞	NaN
+locale	ur-IN
+numbering	arabext	arabext
+locale	uz
+list	or	{0}, {1}	{0}, {1}	{0} yoki {1}	{0} yoki {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} yoki {1}	{0} yoki {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} yoki {1}	{0} yoki {1}
+list	standard	{0}, {1}	{0}, {1}	{0} va {1}	{0} va {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} va {1}	{0} va {1}
+list	unit	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+symbols	latn	,	 	%	+	-	∞	son emas
+locale	uz-Arab
+decimal	arabext	#,##0.###
+numbering	arabext	arabext
+percent	arabext	#,##0%
+symbols	arabext	٫	٬	٪	‎+‎	‎-‎	∞	NaN
+symbols	latn	,	.	%	‎+	‎−	∞	NaN
+locale	uz-Cyrl
+symbols	latn	,	 	%	+	-	∞	ҳақиқий сон эмас
+locale	uz-Latn
+locale	vai
+decimal	vaii	#,##0.###
+numbering	latn	vaii
+percent	vaii	#,##0%
+symbols	vaii	.	,	%	+	-	∞	NaN
+locale	vai-Latn
+decimal	vaii	#,##0.###
+numbering	latn	vaii
+percent	vaii	#,##0%
+symbols	vaii	.	,	%	+	-	∞	NaN
+locale	vai-Vaii
+locale	ve
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	vec
+list	or	{0}, {1}	{0}, {1}	{0}, o {1}	{0} o {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, o {1}	{0} o {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, o {1}	{0} o {1}
+list	standard	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, {1}	{0} e {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} e {1}	{0} e {1}
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	vi
+list	or	{0}, {1}	{0}, {1}	{0} hoặc {1}	{0} hoặc {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} hoặc {1}	{0} hoặc {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} hoặc {1}	{0} hoặc {1}
+list	standard	{0}, {1}	{0}, {1}	{0} và {1}	{0} và {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} và {1}	{0} và {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	vmw
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	vo
+locale	vun
+locale	wa
+locale	wae
+list	standard	{0}, {1}	{0}, {1}	{0} und {1}	{0} und {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} und {1}	{0} und {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} und {1}	{0} und {1}
+list	unit	{0}, {1}	{0}, {1}	{0} und {1}	{0} und {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} und {1}	{0} und {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} und {1}	{0} und {1}
+symbols	latn	,	'	%	+	-	∞	NaN
+locale	wal
+locale	wbp
+locale	wo
+list	standard-narrow	{0}, {1}	{0}, {1}	{0}, & {1}	{0} & {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, & {1}	{0} & {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0}, {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	xh
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, okanye {1}	{0} okanye {1}
+symbols	latn	.	 	%	+	-	∞	NaN
+locale	xnr
+decimal	deva	#,##,##0.###
+decimal	latn	#,##,##0.###
+list	or	{0}, {1}	{0}, {1}	{0} या {1}	{0} या {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} या {1}	{0} या {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} या {1}	{0} या {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, कने {1}	{0} कने {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} कने {1}	{0} कने {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} कने {1}	{0} कने {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} {1}	{0} {1}
+numbering	latn	deva
+percent	deva	#,##,##0%
+percent	latn	#,##,##0%
+symbols	deva	.	,	%	+	-	∞	NaN
+locale	xog
+locale	yav
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	yi
+list	standard	{0}, {1}	{0}, {1}	{0} און {1}	{0} און {1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} און {1}	{0} און {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} און {1}	{0} און {1}
+list	unit	{0}, {1}	{0}, {1}	{0} און {1}	{0} און {1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} און {1}	{0} און {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} און {1}	{0} און {1}
+locale	yo
+list	or	{0}, {1}	{0}, {1}	{0}, tabi {1}	{0} tàbí {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0}, tabi {1}	{0} tàbí {1}
+list	or-short	{0}, {1}	{0}, {1}	{0}, tabi {1}	{0} tàbí {1}
+list	standard	{0}, {1}	{0}, {1}	{0}, {1}	{0} àti{1}
+list	standard-narrow	{0}, {1}	{0}, {1}	{0} àti {1}	{0} àti{1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} àti {1}	{0} àti{1}
+list	unit	{0}, {1}	{0}, {1}	{0}, {1}	{0} àti{1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} àti{1}
+list	unit-short	{0}, {1}	{0}, {1}	{0}, {1}	{0} àti{1}
+locale	yo-BJ
+locale	yrl
+list	or	{0}, {1}	{0}, {1}	{0} u {1}	{0} u {1}
+list	or-narrow	{0}, {1}	{0}, {1}	{0} u {1}	{0} u {1}
+list	or-short	{0}, {1}	{0}, {1}	{0} u {1}	{0} u {1}
+list	standard	{0}, {1}	{0}, {1}	{0} asuí {1}	{0} asuí {1}
+list	standard-short	{0}, {1}	{0}, {1}	{0} asuí {1}	{0} asuí {1}
+list	unit	{0}, {1}	{0}, {1}	{0} asuí {1}	{0} asuí {1}
+list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-short	{0}, {1}	{0}, {1}	{0} asuí {1}	{0} asuí {1}
+symbols	latn	,	.	%	+	-	∞	NaN
+locale	yrl-CO
+locale	yrl-VE
+locale	yue
+decimal	hanidec	#,##0.###
+list	or	{0}、{1}	{0}、{1}	{0} 或 {1}	{0} 或 {1}
+list	or-narrow	{0}、{1}	{0}、{1}	{0} 或 {1}	{0} 或 {1}
+list	or-short	{0}、{1}	{0}、{1}	{0} 或 {1}	{0} 或 {1}
+list	standard	{0}、{1}	{0}、{1}	{0}同{1}	{0}同{1}
+list	standard-narrow	{0}、{1}	{0}、{1}	{0}同{1}	{0}同{1}
+list	standard-short	{0}、{1}	{0}、{1}	{0}同{1}	{0}同{1}
+list	unit	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-narrow	{0}{1}	{0}{1}	{0}{1}	{0}{1}
+list	unit-short	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+numbering	latn	hanidec
+percent	hanidec	#,##0%
+symbols	hanidec	.	,	%	+	-	∞	非數值
+symbols	latn	.	,	%	+	-	∞	非數值
+locale	yue-Hans
+decimal	hanidec	#,##0.###
+list	or	{0}、{1}	{0}、{1}	{0} 或 {1}	{0} 或 {1}
+list	or-narrow	{0}、{1}	{0}、{1}	{0} 或 {1}	{0} 或 {1}
+list	or-short	{0}、{1}	{0}、{1}	{0} 或 {1}	{0} 或 {1}
+list	standard	{0}、{1}	{0}、{1}	{0}同{1}	{0}同{1}
+list	standard-narrow	{0}、{1}	{0}、{1}	{0}同{1}	{0}同{1}
+list	standard-short	{0}、{1}	{0}、{1}	{0}同{1}	{0}同{1}
+list	unit	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-narrow	{0}{1}	{0}{1}	{0}{1}	{0}{1}
+list	unit-short	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+numbering	latn	hanidec
+percent	hanidec	#,##0%
+symbols	hanidec	.	,	%	+	-	∞	非数值
+symbols	latn	.	,	%	+	-	∞	非数值
+locale	yue-Hant
+locale	yue-Hant-CN
+locale	yue-Hant-MO
+locale	za
+locale	zgh
+percent	latn	#,##0 %
+symbols	latn	,	 	%	+	-	∞	NaN
+locale	zh
+decimal	hanidec	#,##0.###
+list	or	{0}、{1}	{0}、{1}	{0}或{1}	{0}或{1}
+list	or-narrow	{0}、{1}	{0}、{1}	{0}或{1}	{0}或{1}
+list	or-short	{0}、{1}	{0}、{1}	{0}或{1}	{0}或{1}
+list	standard	{0}、{1}	{0}、{1}	{0}和{1}	{0}和{1}
+list	standard-narrow	{0}、{1}	{0}、{1}	{0}、{1}	{0}、{1}
+list	standard-short	{0}、{1}	{0}、{1}	{0}和{1}	{0}和{1}
+list	unit	{0}{1}	{0}{1}	{0}{1}	{0}{1}
+list	unit-narrow	{0}{1}	{0}{1}	{0}{1}	{0}{1}
+list	unit-short	{0}{1}	{0}{1}	{0}{1}	{0}{1}
+numbering	latn	hanidec
+percent	hanidec	#,##0%
+symbols	hanidec	.	,	%	+	-	∞	NaN
+locale	zh-Hans
+locale	zh-Hans-HK
+locale	zh-Hans-MO
+locale	zh-Hans-MY
+locale	zh-Hans-SG
+locale	zh-Hant
+decimal	hanidec	#,##0.###
+list	or	{0}、{1}	{0}、{1}	{0}或{1}	{0}或{1}
+list	or-narrow	{0}、{1}	{0}、{1}	{0}或{1}	{0}或{1}
+list	or-short	{0}、{1}	{0}、{1}	{0}或{1}	{0}或{1}
+list	standard	{0}、{1}	{0}、{1}	{0}和{1}	{0}和{1}
+list	standard-narrow	{0}、{1}	{0}、{1}	{0}和{1}	{0}、{1}
+list	standard-short	{0}、{1}	{0}、{1}	{0}和{1}	{0}和{1}
+list	unit	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+list	unit-narrow	{0}{1}	{0}{1}	{0}{1}	{0}{1}
+list	unit-short	{0} {1}	{0} {1}	{0} {1}	{0} {1}
+numbering	latn	hanidec
+percent	hanidec	#,##0%
+symbols	hanidec	.	,	%	+	-	∞	非數值
+symbols	latn	.	,	%	+	-	∞	非數值
+locale	zh-Hant-HK
+list	standard	{0}、{1}	{0}、{1}	{0}及{1}	{0}及{1}
+list	standard-narrow	{0}、{1}	{0}、{1}	{0}及{1}	{0}及{1}
+list	standard-short	{0}、{1}	{0}、{1}	{0}及{1}	{0}及{1}
+locale	zh-Hant-MO
+locale	zh-Hant-MY
+locale	zh-Latn
+locale	zu
+list	standard	{0}, {1}	{0}, {1}	{0}, ne-{1}	{0} ne-{1}
+list	standard-short	{0}, {1}	{0}, {1}	{0}, ne-{1}	{0} ne-{1}
+list	unit-narrow	{0}, {1}	{0}, {1}	{0} {1}	{0}, {1}

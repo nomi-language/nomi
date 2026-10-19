@@ -1,0 +1,19 @@
+// A program whose nomi.toml lists de and pl under [i18n] carries their CLDR
+// data and nothing else. A locale it does not list formats as its nearest
+// listed parent (de-CH as de), or as CLDR's root (fr).
+import {
+    std/io
+    std/locale.Locale
+}
+
+pub fn total(n: Int, locale: Locale) -> String {
+    Int.format(n, locale)
+}
+
+fn main() {
+    io.print("${Locale.available()}")
+    io.print(total(1234567, Locale`de`))
+    io.print(total(1234567, Locale`de-CH`))
+    io.print(total(1234567, Locale`fr`))
+    io.print(String.join_list(["a", "b", "c"], Locale`pl`))
+}

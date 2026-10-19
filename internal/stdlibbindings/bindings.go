@@ -5,8 +5,11 @@
 //   - Funcs: the stdlib modules whose implementation is Go (std/calendar,
 //     std/locale, std/plural, std/random and std/regex), in their FFI-shaped surface,
 //     plus std/strings' `String.captures` and `String.captures_all`, which
-//     take a `Regex` handle and so cannot be RtFuncs rows. The VM calls them
-//     through generated adapters (internal/stdlibadapters).
+//     take a `Regex` handle and so cannot be RtFuncs rows, and the
+//     locale-aware formatting and parsing behind `Int.format`,
+//     `Float.format`, `Decimal.format` and `String.join_list`
+//     (internal/stdformat), which read the program's CLDR data. The VM calls
+//     them through generated adapters (internal/stdlibadapters).
 //   - RtFuncs: the rt functions the VM reaches for std's scalar, text, byte,
 //     JSON, Decimal and concurrency primitives. The VM calls every row
 //     through a generated adapter, and internal/irbuild's IR builder retains a
@@ -79,7 +82,9 @@
 package stdlibbindings
 
 import (
+	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/stdcalendar"
+	"github.com/nomi-language/nomi/internal/stdformat"
 	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/internal/stdlocale"
 	"github.com/nomi-language/nomi/internal/stdplural"
@@ -189,6 +194,16 @@ func Funcs() []Binding {
 		{Name: "calendar.zoned_offset_nanos", Fn: stdcalendar.FFIZonedOffsetNanos},
 		{Name: "calendar.zoned_parse_raw", Fn: stdcalendar.FFIZonedParse},
 		{Name: "calendar.zoned_with_zone_raw", Fn: stdcalendar.FFIZonedWithZone},
+		{Name: "decimal.decimal_format", Fn: stdformat.FFIFormatDecimal},
+		{Name: "decimal.decimal_format_percent", Fn: stdformat.FFIFormatDecimalPercent},
+		{Name: "decimal.decimal_parse_in", Fn: stdformat.FFIParseDecimal},
+		{Name: "decimal.decimal_parse_percent_in", Fn: stdformat.FFIParseDecimalPercent},
+		{Name: "float.float_format", Fn: stdformat.FFIFormatFloat, PanicsPropagate: true},
+		{Name: "float.float_format_percent", Fn: stdformat.FFIFormatFloatPercent, PanicsPropagate: true},
+		{Name: "float.float_parse_in", Fn: stdformat.FFIParseFloat},
+		{Name: "int.int_format", Fn: stdformat.FFIFormatInt, PanicsPropagate: true},
+		{Name: "int.int_parse_in", Fn: stdformat.FFIParseInt},
+		{Name: "locale.locale_available", Fn: stdlocale.FFIAvailable},
 		{Name: "locale.locale_fallbacks", Fn: stdlocale.FFIFallbacks},
 		{Name: "locale.locale_from_posix_raw", Fn: stdlocale.FFIFromPosix},
 		{Name: "locale.locale_language", Fn: stdlocale.FFILanguage},
@@ -217,6 +232,36 @@ func Funcs() []Binding {
 		{Name: "Regex.suffix_of?", Fn: stdregex.FFISuffixOf},
 		{Name: "String.captures", Fn: stdstrings.FFICaptures},
 		{Name: "String.captures_all", Fn: stdstrings.FFICapturesAll},
+		{Name: "strings.join_list_raw", Fn: stdformat.FFIJoinList},
+	}
+}
+
+// LocaleParts names, for each Funcs row that reads the program's CLDR data,
+// the parts of it the row reads. `nomi build` writes into an image only the
+// parts of the data the program's reachable crossings name here, so a row
+// that reads data and is missing here would find none in a built program;
+// vmhost's TestEveryRowThatReadsLocaleDataNamesItsParts holds every row
+// whose Go function takes the frame in a locale package to an entry.
+func LocaleParts() map[string]cldrdata.Parts {
+	numbers := cldrdata.PartListedParents | cldrdata.PartNumbers
+	plurals := cldrdata.PartListedParents | cldrdata.PartPlurals
+	return map[string]cldrdata.Parts{
+		"locale.locale_fallbacks":          cldrdata.PartParents,
+		"locale.locale_available":          cldrdata.PartAvailable,
+		"plural.plural_cardinal_tag":       plurals,
+		"plural.plural_cardinal_tags":      plurals,
+		"plural.plural_ordinal_tag":        plurals,
+		"plural.plural_ordinal_tags":       plurals,
+		"int.int_format":                   numbers,
+		"int.int_parse_in":                 numbers,
+		"float.float_format":               numbers,
+		"float.float_format_percent":       numbers,
+		"float.float_parse_in":             numbers,
+		"decimal.decimal_format":           numbers,
+		"decimal.decimal_format_percent":   numbers,
+		"decimal.decimal_parse_in":         numbers,
+		"decimal.decimal_parse_percent_in": numbers,
+		"strings.join_list_raw":            cldrdata.PartListedParents | cldrdata.PartLists,
 	}
 }
 

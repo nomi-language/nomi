@@ -1,0 +1,28 @@
+import {
+    std/locale.Locale
+    std/plural.PluralCategory
+    main
+}
+
+test "the listed locales, canonical and in order" {
+    assert Locale.available() == [Locale`de`, Locale`pl`]
+}
+
+test "a listed locale formats as itself" {
+    assert main.total(1234567, Locale`de`) == "1.234.567"
+    assert String.join_list(["a", "b", "c"], Locale`pl`) == "a, b i c"
+}
+
+test "an unlisted locale formats as its nearest listed parent" {
+    // de-CH groups with an apostrophe; the program carries only de.
+    assert main.total(1234567, Locale`de-CH`) == "1.234.567"
+    assert main.total(1234567, Locale`de-AT`) == "1.234.567"
+}
+
+test "an unlisted locale with no listed parent formats as CLDR's root" {
+    assert main.total(1234567, Locale`fr`) == "1,234,567"
+    assert String.join_list(["a", "b", "c"], Locale`en`) == "a, b, c"
+    // Root's plural rules make every number `other`.
+    assert PluralCategory.cardinal(1, Locale`en`) == PluralCategory.Other
+    assert PluralCategory.cardinal(3, Locale`pl`) == PluralCategory.Few
+}

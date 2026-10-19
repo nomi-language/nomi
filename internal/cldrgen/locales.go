@@ -1,0 +1,226 @@
+package cldrgen
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"github.com/nomi-language/nomi/internal/cldrdata"
+)
+
+// SymbolKeys are the number symbols cldrgen reads from a numbering system's
+// symbols, in the order a `symbols` record writes them.
+var SymbolKeys = []string{"decimal", "group", "percentSign", "plusSign", "minusSign", "infinity", "nan"}
+
+// ListTypes are the list pattern types cldrgen reads, in the order std's
+// `ListStyle` and `ListWidth` select them (style-major).
+var ListTypes = []string{
+	"standard", "standard-short", "standard-narrow",
+	"or", "or-short", "or-narrow",
+	"unit", "unit-short", "unit-narrow",
+}
+
+// LocalesFile is the generated per-locale data, relative to
+// internal/cldrfull.
+const LocalesFile = "locales.cldr"
+
+// LocaleSource is the vendored per-locale data, read: each locale's records,
+// keyed as cldrdata.Record keys them, fully resolved as cldr-json gives them.
+type LocaleSource struct {
+	// Records maps a locale tag to its records, by record key.
+	Records map[string]map[string]string
+	// Digits maps each numeric numbering system to its ten digits.
+	Digits map[string]string
+}
+
+// ReadLocales reads the vendored number and list data from dir.
+func ReadLocales(dir string) (*LocaleSource, error) {
+	src := &LocaleSource{Records: map[string]map[string]string{}, Digits: map[string]string{}}
+	var ns struct {
+		Supplemental struct {
+			NumberingSystems map[string]struct {
+				Digits string `json:"_digits"`
+				Type   string `json:"_type"`
+			} `json:"numberingSystems"`
+		} `json:"supplemental"`
+	}
+	if err := readJSON(filepath.Join(dir, "numberingSystems.json"), &ns); err != nil {
+		return nil, err
+	}
+	for name, s := range ns.Supplemental.NumberingSystems {
+		if s.Type == "numeric" {
+			if n := len([]rune(s.Digits)); n != 10 {
+				return nil, fmt.Errorf("numberingSystems.json: %s has %d digits", name, n)
+			}
+			src.Digits[name] = s.Digits
+		}
+	}
+	var numbers struct {
+		Main map[string]struct {
+			Default     string            `json:"defaultNumberingSystem"`
+			MinGrouping string            `json:"minimumGroupingDigits"`
+			Other       map[string]string `json:"otherNumberingSystems"`
+		} `json:"main"`
+	}
+	var rawNumbers struct {
+		Main map[string]map[string]json.RawMessage `json:"main"`
+	}
+	if err := readJSON(filepath.Join(dir, "numbers.json"), &numbers); err != nil {
+		return nil, err
+	}
+	if err := readJSON(filepath.Join(dir, "numbers.json"), &rawNumbers); err != nil {
+		return nil, err
+	}
+	for tag, n := range numbers.Main {
+		recs := map[string]string{}
+		src.Records[tag] = recs
+		if n.Default == "" {
+			return nil, fmt.Errorf("numbers.json: %s has no default numbering system", tag)
+		}
+		native := n.Other["native"]
+		if native == "" {
+			native = n.Default
+		}
+		recs[cldrdata.KeyNumbering] = n.Default + "\t" + native
+		if n.MinGrouping == "" {
+			return nil, fmt.Errorf("numbers.json: %s has no minimumGroupingDigits", tag)
+		}
+		recs[cldrdata.KeyMinGrouping] = n.MinGrouping
+		for key, raw := range rawNumbers.Main[tag] {
+			kind, system, ok := strings.Cut(key, "-numberSystem-")
+			if !ok {
+				continue
+			}
+			var m map[string]string
+			if err := json.Unmarshal(raw, &m); err != nil {
+				return nil, fmt.Errorf("numbers.json: %s %s: %w", tag, key, err)
+			}
+			switch kind {
+			case "symbols":
+				fields := make([]string, len(SymbolKeys))
+				for i, k := range SymbolKeys {
+					v, ok := m[k]
+					if !ok || v == "" || strings.ContainsAny(v, "\t\n") {
+						return nil, fmt.Errorf("numbers.json: %s %s: symbol %s is %q", tag, key, k, v)
+					}
+					fields[i] = v
+				}
+				recs["symbols\t"+system] = strings.Join(fields, "\t")
+			case "decimalFormats", "percentFormats":
+				p := m["standard"]
+				if p == "" {
+					return nil, fmt.Errorf("numbers.json: %s %s has no standard pattern", tag, key)
+				}
+				if _, err := cldrdata.ParsePattern(p); err != nil {
+					return nil, fmt.Errorf("numbers.json: %s %s: %w", tag, key, err)
+				}
+				recs[strings.TrimSuffix(kind, "Formats")+"\t"+system] = p
+			}
+		}
+	}
+	var lists struct {
+		Main map[string]map[string]map[string]string `json:"main"`
+	}
+	if err := readJSON(filepath.Join(dir, "listPatterns.json"), &lists); err != nil {
+		return nil, err
+	}
+	for tag, pats := range lists.Main {
+		recs := src.Records[tag]
+		if recs == nil {
+			return nil, fmt.Errorf("listPatterns.json: %s has no number data", tag)
+		}
+		for _, typ := range ListTypes {
+			p, ok := pats["listPattern-type-"+typ]
+			if !ok {
+				return nil, fmt.Errorf("listPatterns.json: %s has no %s pattern", tag, typ)
+			}
+			fields := []string{p["start"], p["middle"], p["end"], p["2"]}
+			for _, f := range fields {
+				if !strings.Contains(f, "{0}") || !strings.Contains(f, "{1}") || strings.ContainsAny(f, "\t\n") {
+					return nil, fmt.Errorf("listPatterns.json: %s %s: bad pattern %q", tag, typ, f)
+				}
+			}
+			if p["3"] != "" {
+				return nil, fmt.Errorf("listPatterns.json: %s %s has a three-item pattern, which cldrdata does not read", tag, typ)
+			}
+			recs["list\t"+typ] = strings.Join(fields, "\t")
+		}
+	}
+	for tag, recs := range src.Records {
+		if _, ok := recs["list\tstandard"]; !ok {
+			return nil, fmt.Errorf("numbers.json: %s has no list patterns", tag)
+		}
+		def, _, _ := strings.Cut(recs[cldrdata.KeyNumbering], "\t")
+		if _, ok := recs["symbols\t"+def]; !ok {
+			return nil, fmt.Errorf("numbers.json: %s has no symbols for its default system %s", tag, def)
+		}
+		if _, ok := recs["symbols\tlatn"]; !ok {
+			return nil, fmt.Errorf("numbers.json: %s has no latn symbols", tag)
+		}
+	}
+	if src.Records["und"] == nil {
+		return nil, fmt.Errorf("the vendored data has no root locale (und)")
+	}
+	return src, nil
+}
+
+func readJSON(path string, into any) error {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(b, into); err != nil {
+		return fmt.Errorf("%s: %w", filepath.Base(path), err)
+	}
+	return nil
+}
+
+// GenerateLocales renders the per-locale blob from the vendored data in dir.
+// Each locale's section holds only the records its CLDR parent chain does
+// not already give it (cldrdata.Data resolves a locale along the same chain),
+// so a regional locale is a few lines. The root locale, und, holds every
+// record.
+func GenerateLocales(dir string, chain func(tag string) []string) ([]byte, error) {
+	src, err := ReadLocales(dir)
+	if err != nil {
+		return nil, err
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "nomi-cldr\t%s\n", cldrdata.FormatVersion)
+	fmt.Fprintf(&b, "cldr\t%s\n", Release)
+	tags := sortedKeys(src.Records)
+	// und first: every other section resolves against it.
+	sort.SliceStable(tags, func(i, j int) bool { return tags[i] == "und" && tags[j] != "und" })
+	for _, tag := range tags {
+		recs := src.Records[tag]
+		var lines []string
+		for _, key := range sortedKeys(recs) {
+			if tag != "und" && inherited(src, chain(tag), key) == recs[key] {
+				continue
+			}
+			lines = append(lines, key+"\t"+recs[key])
+		}
+		fmt.Fprintf(&b, "locale\t%s\n", tag)
+		for _, l := range lines {
+			b.WriteString(l + "\n")
+		}
+	}
+	return []byte(b.String()), nil
+}
+
+// inherited is the value key resolves to from a locale's parents: the first
+// ancestor on chain (the locale itself first, so skipped) with data that has
+// the key, else und's.
+func inherited(src *LocaleSource, chain []string, key string) string {
+	for _, anc := range chain[1:] {
+		if recs, ok := src.Records[anc]; ok {
+			if v, ok := recs[key]; ok {
+				return v
+			}
+		}
+	}
+	return src.Records["und"][key]
+}

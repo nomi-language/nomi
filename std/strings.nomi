@@ -13,6 +13,7 @@ import {
     int.Int
     iter.Iter
     lists.List
+    locale.Locale
     matcher.Matcher
     maybe.Maybe.{self, None, Some}
     regex.Regex
@@ -198,6 +199,54 @@ impl String {
     //
     pub host fn join(parts: Iter<String>, separator: String = "") -> String
 
+    /// Joins `items` into one phrase as a reader of `locale` lists things,
+    /// with CLDR's list patterns: `style` says what the list means (`And`,
+    /// `Or`, or `Unit` for the parts of one measure, such as "3 feet, 2
+    /// inches") and `width` how short its words are. Materialize an `Iter`
+    /// with `Iter.to_list()` first.
+    //! assert String.join_list(["a", "b", "c"], Locale`en`) == "a, b, and c"
+    //!
+    //! assert [1000, 2000]
+    //! |> Iter.map(&Int.format(&1, Locale`de`))
+    //! |> Iter.to_list()
+    //! |> String.join_list(Locale`de`) == "1.000 und 2.000"
+    //!
+    //! assert String.join_list(["a", "b", "c"], Locale`en-GB`) == "a, b and c"
+    //! assert String.join_list(["a", "b"], Locale`en`, ListStyle.Or) == "a or b"
+    //! assert String.join_list(["a", "b", "c"], Locale`en`, ListStyle.And, ListWidth.Short) == "a, b, & c"
+    //! assert String.join_list(["a", "b", "c"], Locale`pl`) == "a, b i c"
+    //! assert String.join_list(["a", "b", "c"], Locale`ja`) == "a、b、c"
+    //!
+    //! assert String.join_list(
+    //!     ["3 quarters", "1 dime"],
+    //!     Locale`en`,
+    //!     ListStyle.Unit,
+    //! ) == "3 quarters, 1 dime"
+    //!
+    //! items: List<String> = []
+    //! assert String.join_list(items, Locale`en`) == ""
+    //
+    pub fn join_list(
+        items: List<String>,
+        locale: Locale,
+        style: ListStyle = ListStyle.And,
+        width: ListWidth = ListWidth.Wide,
+    ) -> String {
+        style_tag = case style {
+            ListStyle.And -> 1
+            ListStyle.Or -> 2
+            ListStyle.Unit -> 3
+        }
+
+        width_tag = case width {
+            ListWidth.Wide -> 1
+            ListWidth.Short -> 2
+            ListWidth.Narrow -> 3
+        }
+
+        join_list_raw(locale, items, style_tag, width_tag)
+    }
+
     /// Splits a string into a list of substrings on every non-overlapping
     /// match of `separator`, a `String` or a `Regex`. The separator itself is
     /// consumed and never appears in the output. Adjacent matches produce
@@ -368,6 +417,34 @@ impl String {
     //
     pub host fn length(s: String) -> Int
 }
+
+/// What a list `String.join_list` writes means: CLDR's list pattern types.
+pub enum ListStyle {
+    /// All of the items: "a, b, and c".
+    And
+    /// One of the items: "a, b, or c".
+    Or
+    /// The parts of one measure: "3 feet, 2 inches".
+    Unit
+}
+
+derive Equatable for ListStyle
+
+/// How short the words `String.join_list` writes between items are. English
+/// writes "and" wide and "&" short; many locales write the same at every
+/// width.
+pub enum ListWidth {
+    Wide
+    Short
+    Narrow
+}
+
+derive Equatable for ListWidth
+
+/// Joins items with the list pattern of a style and width (1-based, in
+/// `ListStyle` and `ListWidth` order) for a locale tag. Private helper
+/// behind `String.join_list`.
+host fn join_list_raw(locale: Locale, items: List<String>, style: Int, width: Int) -> String
 
 /// Byte-lexicographic comparison of UTF-8 bytes. Returns -1 if `a < b`,
 /// 1 if `a > b`, 0 if equal. Private helper backing the `Comparable` impl.
