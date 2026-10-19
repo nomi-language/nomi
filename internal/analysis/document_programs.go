@@ -342,7 +342,8 @@ func ownNodes(p *CheckedProgram, key string) []ast.Node {
 //     application-field roots', the iteration and concurrency checks',
 //     coherence over every file, the unused whole-file imports, and the
 //     derive-lowering and duplicate test name errors;
-//   - another file: the build's (derive lowering's among them), CheckTypes',
+//   - another file: the build's (derive lowering's among them), the
+//     program's own that are about it (TypeError.File), CheckTypes',
 //     the application-field roots', the iteration and concurrency checks
 //     over its own nodes, the missing impls its own demands find, its
 //     unused whole-file imports, and its duplicate test names.
@@ -363,6 +364,7 @@ func (dm *DocumentManager) documentBuild(p *CheckedProgram, key, content, manife
 		errs = append(errs, c.implImports[key]...)
 		errs = append(errs, c.frontEnd...)
 	} else {
+		errs = append(errs, errorsNamingFile(fa.FilePath, fa.Program().Errors)...)
 		errs = append(errs, c.check[key]...)
 		errs = append(errs, c.appRoots[key]...)
 		errs = append(errs, CheckConcurrentScope(fa, own)...)

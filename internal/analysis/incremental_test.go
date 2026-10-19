@@ -613,6 +613,12 @@ var rateEdits = []editStep{
 	replace("impl removed", "rate",
 		"impl Contains<Rate> for String {\n    fn contains?(c: String, x: Rate) -> Bool {\n        String.contains?(c, Decimal.to_string(x.per_unit))\n    }\n}\n", ""),
 	restore("impl back", "rate"),
+	replace("impl header names no local type", "rate",
+		"impl Contains<Rate> for String {\n    fn contains?(c: String, x: Rate) -> Bool {\n        String.contains?(c, Decimal.to_string(x.per_unit))",
+		"impl Contains<Decimal> for String {\n    fn contains?(c: String, x: Decimal) -> Bool {\n        String.contains?(c, Decimal.to_string(x))"),
+	// The program's orphan-impl error is about rate, and moves with it.
+	replace("body only, the orphan impl below moves", "rate", "        lhs * rhs.per_unit\n", "        per = rhs.per_unit\n        lhs * per\n"),
+	restore("impl header and body back", "rate"),
 	appendText("impl added in the entry", "main",
 		"\nimpl Add<Rate, Decimal> for Decimal {\n    fn add(lhs: Decimal, rhs: Rate) -> Decimal {\n        lhs + rhs.per_unit\n    }\n}\n"),
 	replace("impl body only in the entry", "main", "lhs + rhs.per_unit", "rhs.per_unit + lhs"),

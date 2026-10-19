@@ -542,7 +542,8 @@ func (dm *DocumentManager) rebuildEditedBodies(prev *CheckedProgram, edits []Pro
 	}
 	prog := prev.Files[prev.Entry].Program()
 	if moves && len(prog.Errors) > 0 && prog.programErrors == nil {
-		// They name no file, so which of them to move is not known.
+		// They are not moved by the file each names; only working them
+		// out again places them.
 		return nil, "the program has errors of its own and positions move"
 	}
 
@@ -571,8 +572,8 @@ func (dm *DocumentManager) rebuildEditedBodies(prev *CheckedProgram, edits []Pro
 		}
 	}
 	if moves && prog.programErrors != nil {
-		// They name no file; they are worked out again from the
-		// declarations, which now hold the new positions.
+		// They are worked out again from the declarations, which now
+		// hold the new positions.
 		prog.Errors = prog.programErrors()
 	}
 
