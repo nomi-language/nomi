@@ -84,7 +84,7 @@ test "a value held as an instantiation dispatches at its own arguments" {
     b = #Box{n: 2, s: "two"}
     assert text(b) == "two" and number(b) == 2
     texts: List<Gets<String>> = [b, #Box{n: 3, s: "three"}]
-    assert Iter.map(texts, fn g -> Gets.got(g)) |> String.join(",") == "two,three"
+    assert Iter.map(texts, Gets.got(&1)) |> String.join(",") == "two,three"
 }
 
 test "String contains a String, a Regex and a Codepoint" {

@@ -61,21 +61,21 @@ is used. Here is the same calculation written both ways:
 ```nomi-run
 fn main() {
     // inside-out
-    dbg Iter.count(Iter.filter([1, 2, 3, 4, 5], fn n -> n > 2))
+    dbg Iter.count(Iter.filter([1, 2, 3, 4, 5], &1 > 2))
 
     // pipeline — data first, transformations next, output last
     [1, 2, 3, 4, 5]
-    |> Iter.filter(fn n -> n > 2)
+    |> Iter.filter(&1 > 2)
     |> Iter.count()
     |> dbg
 }
 
 ```
 <!-- expect
-dbg line 3: Iter.count(Iter.filter([1, 2, 3, 4, 5], fn n -> n > 2)) = 3
+dbg line 3: Iter.count(Iter.filter([1, 2, 3, 4, 5], &1 > 2)) = 3
 dbg line 9:
   [1, 2, 3, 4, 5]
-  |> Iter.filter(fn n -> n > 2)
+  |> Iter.filter(&1 > 2)
   |> Iter.count()
   = 3
 -->

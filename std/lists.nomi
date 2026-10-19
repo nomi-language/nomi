@@ -126,7 +126,7 @@ impl Debug for List<T> {
     fn inspect(value: List<T>) -> String {
         body =
             value
-            |> Iter.map(fn item -> Debug.inspect(item))
+            |> Iter.map(Debug.inspect(&1))
             |> String.join(", ")
 
         "[" + body + "]"

@@ -4889,7 +4889,7 @@ T 2/B/Qz
 T A/none
 T B/none
 T
-C internal/irbuild/testdata/erased_operand.nomi@c0813c3825104754
+C internal/irbuild/testdata/erased_operand.nomi@733002e127d9466e
 E 1
 N 0
 H 955da1da83f4b194271d9af2bbcf3cd38387340038dc42886643af2ce6986994
@@ -5594,7 +5594,7 @@ T None
 T #{a: 1, a0: 2}
 T ["a", "b"]
 T
-C internal/irbuild/testdata/iter_adapter_ctrl.nomi@edc28f4e7adfa32b
+C internal/irbuild/testdata/iter_adapter_ctrl.nomi@42c133a905758139
 E 0
 N 0
 H 994fc8b79823b3190674867707473ac4a361d6b9dd3b20f591b6e3a85fdfcce6
@@ -5636,7 +5636,7 @@ T count 1
 T count 1
 T shadowed rebinding: 1 (outer count still 0)
 T
-C internal/irbuild/testdata/iter_operand_report.nomi@18ca4a88405c085b
+C internal/irbuild/testdata/iter_operand_report.nomi@3251dd3d60098045
 E 1
 N 0
 H 8a281ebfa6773314c2a51339ef2363789350fab08bef2a446bef605ee8293106
@@ -5668,7 +5668,7 @@ T       Iter.count(pair)
 T         = 2
 T test result: FAILED. 0 passed, 3 failed
 T
-C internal/irbuild/testdata/iter_pipeline.nomi@354341a67089e2ce
+C internal/irbuild/testdata/iter_pipeline.nomi@23524bc8dacc5f7b
 E 0
 N 0
 H 30f73bbdc150bf19eb9881cff00688c5db4db34202e41a41cd83097450e58c6a
@@ -5713,7 +5713,7 @@ T return advances the accumulator: 3
 T break before the element keeps the fold so far: 9
 T done
 T
-C internal/irbuild/testdata/iter_reduce_seed.nomi@8793042a03f4483b
+C internal/irbuild/testdata/iter_reduce_seed.nomi@5d86995b11411af8
 E 0
 N 0
 H ce1f3b13bc640f2c2f1d4b4ec17deba3679802ea091be7507f456fb5c83b0b87
@@ -5735,7 +5735,7 @@ T   src 2
 T   seed 100
 T 103
 T
-C internal/irbuild/testdata/iter_sources.nomi@fa844e56780aaf0d
+C internal/irbuild/testdata/iter_sources.nomi@7da0f7c1826eabf3
 E 0
 N 0
 H 35f663d3c65de434531405dd4050686f5ae2c928b57b01ede8a8f5769fbccaf1
@@ -5792,7 +5792,7 @@ T [[#(0, 2), #(1, 3)], [#(2, 4), #(3, 5)]]
 T [1, 2, 1]
 T [1, 2, 1]
 T
-C internal/irbuild/testdata/iter_terminals.nomi@d0a63fd21a8a3290
+C internal/irbuild/testdata/iter_terminals.nomi@511c222355a06f52
 E 0
 N 0
 H 560183231f2adff9bc44049f2b97bab2854e296068c8ea09dff2503f17a222cf
@@ -5892,7 +5892,7 @@ T a
 T b
 T 2
 T
-C internal/irbuild/testdata/iter_user_source.nomi@34e3fc4f48d483f3
+C internal/irbuild/testdata/iter_user_source.nomi@ca1168870de7d562
 E 0
 N 0
 H 969bd65fead316ddb746753295eb207253d4fd93bc0ce4fd0a3e55b14089217c
@@ -6197,7 +6197,7 @@ T distinct call = b=2
 T distinct bare = bare a=1
 T distinct bare miss = bare miss
 T
-C internal/irbuild/testdata/map_surface.nomi@cfc7afe5b3ee76a7
+C internal/irbuild/testdata/map_surface.nomi@18f81696d8e2a7ee
 E 0
 N 0
 H f6ae051d1e2563adf8570561c742c007a17f9a446629837ef7b6d4187ca2bd7f
@@ -6840,7 +6840,7 @@ T piped none:   1
 T agree:        True
 T differ:       False
 T
-C internal/irbuild/testdata/prelude_hof.nomi@8992a60d8fca5b3f
+C internal/irbuild/testdata/prelude_hof.nomi@853eea9605622a62
 E 0
 N 0
 H 42b56b2b97878f75c4e62f904ab3829f6657733007467e4617790c43a4b209ea
@@ -6922,7 +6922,7 @@ H 4ff5f12ba4d28d29fcee8a449e73034b0ec4f7a2134aefd130f4c2e296216f05
 T label=staged
 T tier=7
 T
-C internal/irbuild/testdata/ranges.nomi@8062532e45c096d7
+C internal/irbuild/testdata/ranges.nomi@9f3b3118b7b0ce92
 E 0
 N 0
 H a70248c59fc13f38a409040f940d68d8b2ea979d8787ccdefd975015a12d5649
@@ -7010,7 +7010,7 @@ T before
 T 0
 T after
 T
-C internal/irbuild/testdata/result_widening.nomi@7aef2520a3b229be
+C internal/irbuild/testdata/result_widening.nomi@5615ba8e4a37666e
 E 0
 N 0
 H 5a1de0867ae3f850e25811d8e6790fbde61043404c33c16dc71cecbc65bd55b8
@@ -7075,7 +7075,7 @@ T FAIL <dir>/scalar_operator_traps.nomi :: an impl-form Multiply overflow blames
 T   line 63: integer overflow: 9223372036854775807 * 2
 T test result: FAILED. 2 passed, 6 failed
 T
-C internal/irbuild/testdata/seed_function_value.nomi@943e11493e07f3d5
+C internal/irbuild/testdata/seed_function_value.nomi@04540fc5bfb51907
 E 0
 N 0
 H 8f221c680225939632cb74346cd5bfe9639b2c94cdb428a8958be7574c8389a8
@@ -7083,7 +7083,7 @@ T 7
 T 1,a
 T 9
 T
-C internal/irbuild/testdata/sets.nomi@812f8c4bb5b620d7
+C internal/irbuild/testdata/sets.nomi@68a12f2d5ae7ce3b
 E 0
 N 0
 H 92594ba64d4666d7f272ad8bf660a286db600e9049b96d036fac50ffba818458
@@ -8642,7 +8642,7 @@ T 5/1
 T lib
 T entry
 T
-C internal/irbuild/testdata/vectors.nomi@30edb15164ace55b
+C internal/irbuild/testdata/vectors.nomi@3c341bbef19fa75e
 E 0
 N 0
 H 46f2348481122360191e51fa5a00dfe8e0fbfb3fee487894c34ce08f2a98b717
@@ -9640,7 +9640,7 @@ T       3 < 4
 T ok <dir>/pattern_test.nomi :: a passing bare name
 T test result: FAILED. 4 passed, 7 failed
 T
-C tests/01-foundations/inline_annotations/inline_annotations_test.nomi@097c522d04571d56
+C tests/01-foundations/inline_annotations/inline_annotations_test.nomi@6b94f13d4ac86a43
 E 0
 N 0
 H 5021b367003179fc2b49a2322a84aea55c7880ec1461fcbec43b7bf84f8e5451
@@ -9684,7 +9684,7 @@ T ok <dir>/dbg_test.nomi :: dbg expression prints source and returns value
 T ok <dir>/dbg_test.nomi :: dbg pipe stage prints source and passes the value through
 T test result: ok. 2 passed, 0 failed
 T
-C tests/03-tooling-and-diagnostics/formatting_test.nomi@0c75ff854ccb21b1
+C tests/03-tooling-and-diagnostics/formatting_test.nomi@21369ca7c1165506
 E 0
 N 0
 H 87e33a9a852ce0988ab214be2ae4be8516c91906447ed1feee4f44af456bd563
@@ -9891,7 +9891,7 @@ T [INFO] hello, Ada
 T [WARN] config checked
 T console ready
 T
-C tests/16-concurrency/supervisors/supervisors_test.nomi@cc8c14cd0b980828
+C tests/16-concurrency/supervisors/supervisors_test.nomi@9233b57f5d28f679
 E 0
 N 0
 H d2caeccdfc0a9c5e2d9a1ecff6e49c162eb0c8e7eaa586b4fe9f2ddebefe06fe

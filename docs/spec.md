@@ -48,7 +48,7 @@ fn main() {
     total = 2 + 3
     io.print("computed")
     [1, 2, 3]
-    |> Iter.map(fn n -> n * total)
+    |> Iter.map(&1 * total)
     |> Iter.to_list()
     |> dbg
 }
@@ -5877,7 +5877,7 @@ A generic function takes any implementor with a bound:
 
 ```nomi
 fn all_present<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T> {
-    Iter.all?(wanted, fn x -> C.contains?(c, x))
+    Iter.all?(wanted, C.contains?(c, &1))
 }
 ```
 

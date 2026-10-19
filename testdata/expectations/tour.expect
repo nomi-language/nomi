@@ -275,10 +275,10 @@ T
 C collections.md:L86
 E 0
 N 0
-H f53d3738b6e5a474e130b498522620100f4f9e3b4c35ab6c94dd53b79d901240
+H 634c98ad4048d2ebaeb3a722788eeebb7a0466454e7188383be8702f6b63cbca
 T dbg line 8:
 T   xs
-T   |> Iter.filter(fn n -> n > 2)
+T   |> Iter.filter(&1 > 2)
 T   |> Iter.map(fn n -> n * n)
 T   |> Iter.sum()
 T   = 50
@@ -811,11 +811,11 @@ T
 C pipes.md:L61
 E 0
 N 0
-H 99bc577b14cfb5d9f5c0be4726bdd036ed3836dc94da4a8568cb091250e5d7d6
-T dbg line 3: Iter.count(Iter.filter([1, 2, 3, 4, 5], fn n -> n > 2)) = 3
+H c08d4622ecc27e30876dc7526f8f43acd3b37e934b4732312f524fa43cf32939
+T dbg line 3: Iter.count(Iter.filter([1, 2, 3, 4, 5], &1 > 2)) = 3
 T dbg line 9:
 T   [1, 2, 3, 4, 5]
-T   |> Iter.filter(fn n -> n > 2)
+T   |> Iter.filter(&1 > 2)
 T   |> Iter.count()
 T   = 3
 T
