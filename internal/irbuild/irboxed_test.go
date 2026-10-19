@@ -1,0 +1,173 @@
+package irbuild
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/internal/vm"
+)
+
+// A boxed value renders as the value: in `dbg`, in `io.inspect` and in a
+// failed assertion's `values:` rows.
+func TestIRBoxedExistential_RendersAsTheValue(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "boxed_test.nomi")
+	src := `import std/io
+
+interface Show {
+  fn show(value: self) -> String
+}
+
+impl Show for List<T> {
+  fn show(xs: List<T>) -> String {
+    "n${Iter.count(xs)}"
+  }
+}
+
+test "rows" {
+  a: Show = [1, 2]
+  dbg(a)
+  io.inspect(a)
+  xs: List<Show> = [a]
+  ys: List<Show> = [["s"]]
+  assert xs == ys
+}
+`
+	if err := os.WriteFile(path, []byte(src), 0600); err != nil {
+		t.Fatal(err)
+	}
+	p, err := Analyze(path)
+	if err != nil {
+		t.Fatalf("the front end rejects the fixture, so nothing below is tested: %v", err)
+	}
+	res, _, err := GenerateIR(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range res.IR {
+		if m.Name() != path || len(m.Tests()) != 1 {
+			continue
+		}
+		var out bytes.Buffer
+		_, reason := vm.NewProgram(m, res.IRModules(), &out).RunTests(path)
+		if reason != "" {
+			t.Fatalf("the VM could not run the case: %s", reason)
+		}
+		got := strings.ReplaceAll(out.String(), path, "<path>")
+		for _, want := range []string{
+			"dbg line 15: a = [1, 2]\n",
+			"  [1, 2]\n",
+			"      xs\n        = [[1, 2]]\n      ys\n        = [[\"s\"]]\n",
+		} {
+			if !strings.Contains(got, want) {
+				t.Errorf("the report lacks %q:\n%s", want, got)
+			}
+		}
+		return
+	}
+	t.Fatal("the fixture retained no case")
+}
+
+// A value enters a program interface boxed only when its runtime value does
+// not name its impl: a std container instance or an enum with an `embeds`
+// variant. A struct, a plain enum and a scalar enter unchanged, so holding
+// one as an existential builds nothing. Counted per erasure in main.
+func TestIRBoxedExistential_OnlyWhereTheValueNamesNoImpl(t *testing.T) {
+	const src = `interface Show {
+    fn show(value: self) -> String
+}
+
+struct P {
+    x: Int
+}
+
+enum Coin {
+    Penny
+    Dime
+}
+
+struct Circle {
+    r: Int
+}
+
+enum Shape {
+    embeds Circle
+    Dot
+}
+
+impl Show for P {
+    fn show(p: P) -> String {
+        "p${p.x}"
+    }
+}
+
+impl Show for Coin {
+    fn show(_c: Coin) -> String {
+        "coin"
+    }
+}
+
+impl Show for Int {
+    fn show(n: Int) -> String {
+        "i${n}"
+    }
+}
+
+impl Show for Shape {
+    fn show(_s: Shape) -> String {
+        "shape"
+    }
+}
+
+impl Show for List<T> where T: Show {
+    fn show(xs: List<T>) -> String {
+        xs |> Iter.map(&T.show(&1)) |> String.join(" ")
+    }
+}
+
+fn plain() -> List<Show> {
+    [#P{x: 1}, Coin.Penny, 3]
+}
+
+fn boxed() -> List<Show> {
+    s: Shape = #Circle{r: 1}
+    [[1], s, [[2]]]
+}
+
+fn main() {
+    _ = plain()
+    _ = boxed()
+}
+`
+	res := lowerIROnly(t, src)
+	counts := map[string]int{}
+	keys := map[string][]string{}
+	for _, m := range res.IR {
+		for _, f := range m.Funcs() {
+			for _, b := range f.Blocks() {
+				for _, in := range b.Instrs() {
+					if mk, ok := in.(*ir.Make); ok && mk.Kind() == ir.MakeExistential {
+						counts[f.Name()]++
+						keys[f.Name()] = append(keys[f.Name()], mk.Typ().Name())
+					}
+				}
+			}
+		}
+	}
+	if counts["plain"] != 0 {
+		t.Errorf("a struct, a plain enum and an Int held as Show built %d box(es): %v", counts["plain"], keys["plain"])
+	}
+	want := []string{"List<Int>", "main.Shape", "List<List<Int>>"}
+	got := keys["boxed"]
+	if len(got) != len(want) {
+		t.Fatalf("boxed built %v, want one box each named %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("box %d is named %q, want %q", i, got[i], want[i])
+		}
+	}
+}

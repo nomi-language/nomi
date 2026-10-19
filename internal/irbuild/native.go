@@ -740,6 +740,10 @@ type gen struct {
 	// an interface's existential (irErases), whose per-instance impls
 	// irInstanceImpls records for the VM's dispatch.
 	erasedInstances map[kind]bool
+	// boxes is what this unit boxes into existentials (irboxed.go): each
+	// (interface, kind) pair's plan, the impl entries the boxes dispatch
+	// through, and the enums it boxes when the program has no registry.
+	boxes irBoxes
 	// ownerImpls is the owner functions of each inherent block on a generic
 	// type or an interface, by the owner's name: the functions whose
 	// signature names none of the block's type parameters, built once with

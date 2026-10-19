@@ -613,6 +613,38 @@
 10-generics-and-type-wrappers/type_wrappers_test.nomi:run	ran
 10-generics-and-type-wrappers/type_wrappers_test.nomi:shape_size	ran
 11-interfaces-and-impls/block_impl_diagnostics_test.nomi:only	ran
+11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi:circle_shape	ran
+11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi:give	ran
+11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi:of	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Circle.inspect	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Circle.loud	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Circle.show	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Int.loud	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Int.show	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:List<Int>.count_of	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:List<Int>.loud	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:List<Int>.show	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:List<List<Int>>.loud	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:List<List<Int>>.show	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:List<String>.loud	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:List<String>.show	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Map<String, Int>.loud	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Map<String, Int>.show	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Maybe<String>.loud	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Maybe<String>.show	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Result<Int, String>.loud	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Result<Int, String>.show	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Set<String>.loud	PROBE: a synthesized argument is not a value of the declared type
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Set<String>.show	PROBE: a synthesized argument is not a value of the declared type
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Shape.inspect	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Shape.loud	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Shape.show	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:String.loud	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:String.show	ran
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Vector<Int>.loud	PROBE: a synthesized argument is not a value of the declared type
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Vector<Int>.show	PROBE: a synthesized argument is not a value of the declared type
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Vector<String>.loud	PROBE: a synthesized argument is not a value of the declared type
+11-interfaces-and-impls/boxed_existentials/protocols.nomi:Vector<String>.show	PROBE: a synthesized argument is not a value of the declared type
 11-interfaces-and-impls/container_impls/container_impls_test.nomi:List<Int>.size	ran
 11-interfaces-and-impls/container_impls/container_impls_test.nomi:Maybe<String>.size	ran
 11-interfaces-and-impls/container_impls/container_impls_test.nomi:has	PROBE: a synthesized argument is not a value of the declared type

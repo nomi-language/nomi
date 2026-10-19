@@ -503,12 +503,29 @@ func (bl *irScalarBuilder) existentialDebugImpls(k kind) ([]ir.DebugImpl, bool) 
 			continue
 		}
 		nested, ok := bl.nestedDebugImpls(named(d.recv.def))
-		if !ok {
+		if !ok && !irDebugValueKind(d.recv) {
+			// A std container instance with no declared leaf (an impl for
+			// `Maybe<Int>` or `Vector<Int>`) renders structurally.
 			return nil, false
 		}
 		impls = append(impls, nested...)
 	}
-	return impls, len(impls) != 0
+	// A container or `embeds` enum this unit boxes into the interface
+	// (irboxed.go): the box renders as its value, whose nested declared
+	// types are named as a container's leaves are.
+	boxed := false
+	for _, key := range bl.g.boxes.order {
+		if p := bl.g.boxes.plans[key]; p == nil || key.iface != k.iface {
+			continue
+		}
+		nested, ok := bl.nestedDebugImpls(key.have)
+		if !ok && !irDebugValueKind(key.have) {
+			return nil, false
+		}
+		impls = append(impls, nested...)
+		boxed = true
+	}
+	return impls, len(impls) != 0 || boxed
 }
 
 // recordedPreludeKind is the instance of a's prelude enum the checker
