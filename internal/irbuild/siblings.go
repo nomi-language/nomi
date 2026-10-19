@@ -737,6 +737,9 @@ func stdFileOfScope(fa *analysis.FileAnalysis, scope *analysis.Scope) (string, b
 		return "", false
 	}
 	for canon, std := range fa.Program().StdlibModuleScopes {
+		if isProgramStd(canon) {
+			continue
+		}
 		if std == scope {
 			return canon, true
 		}

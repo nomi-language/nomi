@@ -897,6 +897,8 @@ type gen struct {
 	tests         []loweredTest
 	declaresTests bool
 	inTest        bool
+	// twins is the module's Module.twins.
+	twins map[ast.Node]ast.Node
 	// std is the lowered standard library as this module's call sites see it,
 	// or nil for a module lowered without one. See stdlib.go.
 	std *stdlibIndex
@@ -1055,6 +1057,7 @@ type gen struct {
 func newGen(m *Module, pkg string, std *stdlibIndex, files *fileIndex, unit int, reg *typeRegistry) *gen {
 	g := &gen{nomiPath: m.Path, pkg: pkg, fa: m.FA, funcs: map[string]*fnSig{}, onces: map[string]*onceDef{}, oncesByDecl: map[ast.Node]*onceDef{}, types: map[string]*typeDef{}, blockTypes: map[*ast.Block]*blockTypeDecls{}, ifaces: map[string]*ifaceDef{}, implsByIface: map[string]map[kind]*implDef{}, tids: map[kind]bool{}, anonTids: map[kind]bool{}, std: std, files: files, fileUnit: unit, reg: reg, foreignDefs: map[ast.Node]*typeDef{}, foreignIfaces: map[ast.Node]*ifaceDef{}, nodes: m.Nodes}
 	g.declaresTests = m.DeclaresTests
+	g.twins = m.twins
 	// Loaded here rather than on first use, so no builder arm's answer
 	// depends on whether an earlier expression happened to load them
 	// (TestPreludeAnchorsDoNotDependOnOrder).

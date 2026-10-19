@@ -852,6 +852,9 @@ func stdBareFileFunc(fa *analysis.FileAnalysis, id *ast.Ident) (string, string, 
 		return "", "", false
 	}
 	for module, scope := range fa.Program().StdlibModuleScopes {
+		if isProgramStd(module) {
+			continue
+		}
 		if scope != nil && resolveSymbol(scope.Lookup(sym.Name)) == sym {
 			return module, sym.Name, true
 		}
