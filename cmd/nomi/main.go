@@ -54,6 +54,16 @@ const usage = `usage:
                                         path:line:col: lines, not source snippets
                                         (NOMI_DIAGNOSTICS=short does so for every command)
   nomi fmt [-w|-l] <paths>              format source
+  nomi add <module>[@version]           require a module in go.mod (its latest release
+                                        when no version is given), download it, and
+                                        record its checksums in go.sum
+  nomi fetch [--target <goos>/<goarch>]... [dir]
+                                        download everything the project needs: the
+                                        modules go.mod requires and, for Go bindings,
+                                        Go itself when there is no go on PATH and each
+                                        --target's runner, so --offline works later
+  --offline                             on run, test, check, build, fetch and add:
+                                        download nothing, and name what is missing
   nomi build <file> [-o <out>] [--target <goos>/<goarch>]
                                         build a single executable: nomi-vm with the
                                         program's IR appended (runs at nomi run speed)
@@ -78,6 +88,25 @@ const usage = `usage:
 `
 
 func main() {
+	command := ""
+	if len(os.Args) > 1 {
+		command = os.Args[1]
+	}
+	offline := false
+	switch command {
+	case "run", "test", "check", "build", "fetch", "add":
+		var rest []string
+		rest, offline = takeOffline(command, os.Args[2:])
+		os.Args = append([]string{os.Args[0], command}, rest...)
+	}
+	switch command {
+	case "dap", dap.TerminalCommand, "fmt", "version", "help", "--help", "-h":
+		// The debugger is started by an editor, which never downloads, and
+		// the others build nothing.
+	default:
+		enableDownloads(offline, os.Stderr)
+	}
+
 	if versionRequested(os.Args) {
 		runVersion()
 	} else if len(os.Args) > 1 && (os.Args[1] == "help" || os.Args[1] == "--help" || os.Args[1] == "-h") {
@@ -124,6 +153,16 @@ func main() {
 			if !errors.Is(err, errBuildRefused) {
 				fmt.Fprintln(os.Stderr, err)
 			}
+			os.Exit(1)
+		}
+	} else if command == "fetch" {
+		if err := runFetch(os.Args[2:], offline); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	} else if command == "add" {
+		if err := runAdd(os.Args[2:], offline); err != nil {
+			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
 	} else if len(os.Args) > 1 && os.Args[1] == "build-vm" {

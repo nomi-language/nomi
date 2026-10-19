@@ -13,8 +13,11 @@ import (
 	"strings"
 
 	"github.com/iancoleman/strcase"
+	"golang.org/x/mod/modfile"
+
 	nomiast "github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ffitypes"
+	"github.com/nomi-language/nomi/internal/modcache"
 )
 
 func validateDiscoveredGoBindings(projectRoot string, packages []DiscoveredPackage) error {
@@ -35,8 +38,15 @@ func validateDiscoveredGoBindings(projectRoot string, packages []DiscoveredPacka
 			if !goModProvidesImportPath(projectRoot, pkg.ImportPath) {
 				problems = append(problems, fmt.Sprintf(
 					"%s: Go package %q is not provided by the current Go module, a require, or a replace in go.mod; "+
-						"add it with `go get %s` or add an explicit require/replace",
-					packageLocation(projectRoot, pkg), pkg.ImportPath, pkg.ImportPath))
+						"add its module with `nomi add <module>` or add an explicit require/replace",
+					packageLocation(projectRoot, pkg), pkg.ImportPath))
+			} else {
+				// A required module whose source is not on disk: the
+				// adapters are generated from that source.
+				problems = append(problems, fmt.Sprintf(
+					"%s: Go package %q is in a module go.mod requires, which is not in the Go module cache; "+
+						"run `nomi fetch` to download it",
+					packageLocation(projectRoot, pkg), pkg.ImportPath))
 			}
 			continue
 		}
@@ -570,6 +580,18 @@ func (s goSource) symbols() (goPackageSymbols, error) {
 	return readGoPackageFiles(s.dir, files)
 }
 
+// GoPackageDir is the directory of the Go package importPath as the project
+// whose go.mod is at projectRoot sees it, when its source is on disk: a
+// package of a module the go.mod replaces with a local directory, of the
+// project's own module, or of a module the go.mod requires whose files are in
+// the Go module cache (put there by `nomi fetch`, or by any go command). A
+// Go standard library package is not answered here (StdPackageDir).
+func GoPackageDir(projectRoot, importPath string) (string, bool) {
+	dir, ok, err := resolveLocalImportDir(projectRoot, importPath)
+	return dir, ok && err == nil
+}
+
+// resolveLocalImportDir is GoPackageDir with go.mod's read error.
 func resolveLocalImportDir(projectRoot, importPath string) (string, bool, error) {
 	f, err := parseProjectGoMod(projectRoot)
 	if err != nil {
@@ -604,7 +626,42 @@ func resolveLocalImportDir(projectRoot, importPath string) (string, bool, error)
 			return filepath.Clean(filepath.Join(projectRoot, filepath.FromSlash(strings.TrimPrefix(suffix, "/")))), true, nil
 		}
 	}
+	if dir, ok := cachedImportDir(f, importPath); ok {
+		return dir, true, nil
+	}
 	return "", false, nil
+}
+
+// cachedImportDir is the directory of importPath in the module cache's copy
+// of the module f requires that provides it (the longest module path that
+// prefixes it), at the version f requires, or false when the cache does not
+// hold that module.
+func cachedImportDir(f *modfile.File, importPath string) (string, bool) {
+	var best *modfile.Require
+	for _, r := range f.Require {
+		if importPathMatchesModule(importPath, r.Mod.Path) && (best == nil || len(r.Mod.Path) > len(best.Mod.Path)) {
+			best = r
+		}
+	}
+	if best == nil {
+		return "", false
+	}
+	cache, err := modcache.Root()
+	if err != nil {
+		return "", false
+	}
+	src := best.Mod
+	for _, r := range f.Replace {
+		if r.Old.Path == src.Path && (r.Old.Version == "" || r.Old.Version == src.Version) && r.New.Version != "" {
+			src = r.New
+		}
+	}
+	root := modcache.Cached(cache, src)
+	if root == "" {
+		return "", false
+	}
+	suffix := strings.TrimPrefix(strings.TrimPrefix(importPath, best.Mod.Path), "/")
+	return filepath.Join(root, filepath.FromSlash(suffix)), true
 }
 
 func goModProvidesImportPath(projectRoot, importPath string) bool {

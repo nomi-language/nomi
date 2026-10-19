@@ -10,6 +10,7 @@ import (
 
 	nomiast "github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/modcache"
 	nomiparser "github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -172,6 +173,11 @@ func collectNomiSourceFiles(projectRoot, sourceRoot string) ([]string, error) {
 		sourceRoot = projectRoot
 	}
 	roots := append([]string{sourceRoot}, localReplaceDirs(projectRoot)...)
+	fetched, err := fetchedNomiDirs(projectRoot)
+	if err != nil {
+		return nil, err
+	}
+	roots = append(roots, fetched...)
 	seenRoots := make(map[string]bool, len(roots))
 	for _, root := range roots {
 		clean, err := filepath.Abs(root)
@@ -254,6 +260,23 @@ func isFile(path string) bool {
 // isNomiSourceName reports whether a file name has the `.nomi` extension.
 func isNomiSourceName(name string) bool {
 	return strings.HasSuffix(name, ".nomi")
+}
+
+// fetchedNomiDirs are the roots of the Nomi modules the project needs that
+// are in the Go module cache (modcache.Load, which in the CLI downloads them
+// first), so a binding a fetched module declares is in the wrapper.
+func fetchedNomiDirs(projectRoot string) ([]string, error) {
+	g, err := modcache.Load(projectRoot)
+	if err != nil || g == nil {
+		return nil, err
+	}
+	var out []string
+	for _, d := range g.Deps {
+		if d.Nomi && !d.Local {
+			out = append(out, d.Dir)
+		}
+	}
+	return out, nil
 }
 
 func localReplaceDirs(projectRoot string) []string {

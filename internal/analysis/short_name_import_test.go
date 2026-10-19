@@ -110,3 +110,33 @@ func TestShortNameImport_AModuleWithoutARootFileIsNotAFile(t *testing.T) {
 		t.Errorf("got\n  %s\nwant\n  %s", strings.Join(errs, "\n  "), want)
 	}
 }
+
+// A module in the module cache resolves as a local replace does, and one the
+// cache lacks is an import error whose hint says to run `nomi fetch`. Nothing
+// is downloaded: the analysis never fetches.
+func TestShortNameImport_FromTheModuleCacheAndMissingFromIt(t *testing.T) {
+	cache := filepath.Join(t.TempDir(), "modcache")
+	t.Setenv("GOMODCACHE", cache)
+	t.Setenv("GOPROXY", "off")
+	src := "import {\n    greet\n    std/io\n}\n\nfn main() {\n    io.print(greet.hello(\"you\"))\n}\n"
+
+	root, entry := shortNameProject(t, src, "")
+	errs := projectErrors(t, root, entry)
+	if len(errs) == 0 {
+		t.Fatal("the front end admits an import of a module the cache does not hold")
+	}
+	hint := "go.mod requires module example.com/greet v0.1.0, which is not in the module cache; run `nomi fetch` to download it"
+	if !strings.Contains(errs[0], "no module `greet`") || !strings.Contains(errs[0], hint) {
+		t.Errorf("the missing module's error:\n  %s\nwant one with the hint %q", strings.Join(errs, "\n  "), hint)
+	}
+	if _, err := os.Stat(cache); err == nil {
+		t.Errorf("the analysis created the module cache %s", cache)
+	}
+
+	// Put greet in the cache as the go command (and nomi fetch) lays it out.
+	greetModule(t, filepath.Join(cache, "example.com", "greet@v0.1.0"), true)
+	writeTestFile(t, filepath.Join(cache, "cache", "download", "example.com", "greet", "@v", "v0.1.0.ziphash"), "h1:x\n")
+	if errs := projectErrors(t, root, entry); len(errs) != 0 {
+		t.Errorf("with greet in the module cache:\n  %s", strings.Join(errs, "\n  "))
+	}
+}

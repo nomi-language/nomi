@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/modcache"
 )
 
 // importMiss is an import path the loader has no file for.
@@ -66,6 +67,14 @@ func (b *builder) reportMissingModule(n *ast.ImportStmt, segs []ast.Node, miss *
 		}
 		if miss.root != "" {
 			hint = missingModuleHint(dir, leaf, written)
+		}
+		// The path may name a module go.mod requires that is not
+		// downloaded yet: the language server never downloads, so it says
+		// how to.
+		if miss.dep == "" && b.projectRoot != "" {
+			if fetch := modcache.MissingHint(b.projectRoot); fetch != "" {
+				hint = fetch
+			}
 		}
 	}
 

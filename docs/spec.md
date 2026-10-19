@@ -4684,7 +4684,7 @@ Real value cycles in `once` bindings — where forcing one binding transitively 
 ### File Rules
 
 - One import source per file, derived from the file path (no declaration)
-- An import path that names no file is a compile-time error at the path, in every import form, whether or not the file uses the import: `import lib` with no `lib.nomi` reports ``no module `lib`: no file lib.nomi in this file's directory``. The message names the directory searched, relative to the importing file, and a hint names a sibling file the path is a misspelling of, or a file inside a directory the path names (`sub` is a directory, not a file). `import std/x` with no standard library module `x` is the same error. A selected name the file does not export is an error at the name: `file 'std/io' has no exported name 'nosuchname'`.
+- An import path that names no file is a compile-time error at the path, in every import form, whether or not the file uses the import: `import lib` with no `lib.nomi` reports ``no module `lib`: no file lib.nomi in this file's directory``. The message names the directory searched, relative to the importing file, and a hint names a sibling file the path is a misspelling of, or a file inside a directory the path names (`sub` is a directory, not a file). `import std/x` with no standard library module `x` is the same error. When `go.mod` requires a module the Go module cache does not hold (§31), the hint names it and says to run `nomi fetch`. A selected name the file does not export is an error at the name: `file 'std/io' has no exported name 'nosuchname'`.
 - The `/`-joined segments always name the file: `import utils/inner.Thing` needs `utils/inner.nomi`, and is not a lookup of `inner` inside `utils.nomi`.
 - Files cannot be reopened or split across files
 - Importing `http` does not import `http/request` — each must be imported separately. A facade file can flatten this for its own consumers by re-exporting the items they need (`pub import http/request.{Request, get}` in `http.nomi` lets consumers write `import http.{Request, get}`); it cannot re-export the file `request` itself (see §3 *Re-exporting imported names*).
@@ -7360,7 +7360,7 @@ host fn abs(n: Int) -> Int
 - `host fn name(params) -> ReturnType` — declares a function signature with no body (implementation is host-provided). Also legal as an impl-block item, where the host key is derived as `module.Type.function`.
 - Host declarations can have doc comments (`///`) like any other declaration.
 - User-facing Go interop binds ordinary Go packages through `gopkg` declarations. A declaration such as `gopkg "example.com/app/ffi" as ffi` introduces a compile-time package handle whose import path is resolved by Go's normal module machinery. The path must be a valid Go import path. A Go standard library package (`gopkg "strings"`) needs no `go.mod` and no Go package of the project's own: its source is the Go toolchain's, and a script binding only the standard library runs from a directory with no `go.mod` at all. A package internal to the standard library (`internal/abi`) is a check error, since no other module may import it. Any other path must be provided by the nearest `go.mod` above the declaring file: a package of the project's own module, or a package of a module that `go.mod` requires or replaces. Any other is a check error at the path, such as `gopkg "callback:= f(s": not a valid Go import path: invalid char ':'`, or one naming the project's module for a path outside all of those. A Go type binding must be opaque. It may remain private as a raw implementation handle (`opaque type RawConn go ffi.Conn`) behind a Nomi facade, or it may be intentionally public as a public opaque foreign type (`pub opaque type Regex go ffi.Regex`) when the module deliberately commits to that Go-backed representation. Public opaque foreign types can be named and passed across the module boundary but cannot be constructed, unwrapped, or inspected structurally. A Go function binding maps an exported Go function into a local Nomi function name: `fn open_raw(path: String) -> Result<RawConn, String> go ffi.OpenRaw`. The alias in `go alias.Symbol` must be one a `gopkg` declaration of the same file introduces; any other is a check error at the alias. A `gopkg` is a top-level declaration, as the bindings that use it are; one inside a body is the error `` a `gopkg` declaration belongs at the top level of a file, beside the `go` bindings that use it; it cannot appear inside a body ``.
-- A program with `gopkg` bindings needs a Go toolchain: `nomi run`, `nomi check` and `nomi test` build a cached Go wrapper that links the bound packages (see [`implementation-notes.md`](implementation-notes.md#go-ffi-wrapper)). Pure-Nomi programs and tests need no toolchain.
+- A program with `gopkg` bindings needs a Go toolchain: `nomi run`, `nomi check` and `nomi test` build a cached Go wrapper that links the bound packages (see [`implementation-notes.md`](implementation-notes.md#go-ffi-wrapper)). A bound package may be in a module from the Go module cache, a dependency's included; its adapters are generated from its source there. Pure-Nomi programs and tests need no toolchain.
 - Every std declaration is a bare `host fn` / `host type`, so importing any std module, Go-backed ones such as `std/regex` included, needs no Go toolchain — see "The rule: `host` for the standard library, `go` for user FFI" below. A user's own Go binding is declared in Nomi source with `gopkg` and `go alias.Symbol`; there is no Go-side registration function. A Go program that embeds Nomi answers the `host fn`s its program declares from a host table passed to `vmhost.Load` (`vmhost.WithHosts`). A plain `host type` in such a program is an opaque handle: the table's functions create and read its values, which Nomi code passes around and stores and reads only through those functions, and the type itself needs no registration.
 - Go binding signatures project Nomi `String` → Go `string`, `Bool` → `bool`, `Int` → `int64` (Go `int` and the sized signed widths project to `Int`, as do the unsigned widths other than `uint8` when the value fits `int64`; every narrowing is range-checked in both directions rather than truncated), `Byte` → `uint8` (`Byte` is its own Nomi type, so an `Int` does not fill a `uint8` parameter and a `Byte` does not fill an `int64` one), `Float` → `float64` (a `float32` slot is range-checked; `NaN` and `±Inf` cross unchanged, and `NaN` stays reflexive under Nomi's equality so it remains usable as a map key), `Bytes` → `[]byte`, `Duration` → `time.Duration`, `Instant` → `time.Time` (an `Instant` is nanoseconds since the Unix epoch, so a `time.Time` outside that window is rejected rather than wrapped, and an `Instant` returns to Go as UTC — the projection carries no zone and no monotonic reading, so two round-tripped times are `Equal`, not `==`), `List<T>` → `[]T`, `Map<K, V>` → `map[K]V` (the projected key must be a valid Go map key; a Nomi `Map` iterates in a defined order and a Go map has none, so a Go map projects with its keys in ascending order rather than inheriting Go's randomized walk, and two keys that would collapse into one on either side fail the conversion rather than silently drop an entry), `Maybe<T>` → `*T`, a declared Nomi struct → a Go struct with the matching exported fields (snake_case by default, overridable with a `nomi:"..."` tag), where the Nomi type identity always comes from the declaration at that position — the `host fn`'s declared return type, or the declared parameter type of the Nomi function being called — never from the Go type, because `Point` and `Vec` are one Go shape and a struct with no identity misses every impl keyed on it, bound opaque Go types → their registered Go pointer type, and direct callback parameters `(A, ...) -> R` → `func(A, ...) R`. A user-declared `enum` has no Go projection: the only enums that cross are `Result`, `Maybe`, and `Bool`, as a trailing Go `error`, `*T`, and `bool`, and they are matched on the stdlib type's own runtime identity — a same-named type from another module is a different type and is rejected rather than projected as the stdlib one. The return position is driven by the Go signature: counting the non-`error` results as `N`, `N == 0` projects to `Unit`, `N == 1` to that value, and `N >= 2` to the tuple `#(A, B, ...)`; an optional trailing `error` wraps whatever that produced in `Result<_, String>`, so `error` alone is `Result<Unit, String>`, `#(T, error)` is `Result<T, String>`, and `#(A, B, error)` is `Result<#(A, B), String>`. `N` is uncapped, so a Go function that naturally returns several values needs no carrier struct. Tuples project one way only: a tuple in *parameter* position is rejected because Go has no tuple type to bind it to, and a plain Go struct against a Nomi struct of the same shape already carries several values in both directions. Type/function bindings are preflighted against the Go source of the project's own packages, of packages reached through a local `replace`, and of bound standard library packages (read from the toolchain's GOROOT with this platform's build constraints) for missing bound names, generic Go functions (a binding needs one concrete signature, so bind a non-generic Go function that calls the generic one) and signature mismatches. Unsupported projected shapes fail before program load with a diagnostic that points back to the binding declaration.
 - An opaque distinct type is unwrapped to its representation before the projection table is consulted, so `pub opaque type Meters Int` crosses as whatever `Int` crosses as. That is what gives `Duration` and `Instant` — both `opaque type ... Int` in the stdlib — a second legal Go spelling alongside `time.Duration` and `time.Time`: an `int64` slot carries either one. A distinct type therefore has no *unique* Go spelling, which is what the preflight below relies on.
@@ -7425,7 +7425,6 @@ A program `nomi run` would refuse is refused at build time with the same text, a
 4. Download: the target's archive from the release this `nomi` was cut as, verified against the release's checksum file, with only `nomi-vm` extracted and cached. `nomi build` prints the URL it downloads, and with no network the error names it.
 
 A prebuilt `nomi-vm` must come from the same commit as `nomi`; both carry it in their build information, and `nomi build` refuses a `nomi-vm` from another commit. So a release builds executables for every platform with no Go toolchain, and a built binary needs nothing at all. Two kinds of program still need `go`, which builds their own `nomi-vm` from the compiler module at the release's version: a project with Go FFI bindings, whose `nomi-vm` links them, and a program importing `std/compiler`, whose `nomi-vm` links the front end and is not shipped.
-
 A WebAssembly target, `js/wasm` or `wasip1/wasm`, writes `<name>.wasm` by default. Nothing may follow a module's last section, so the program goes inside the module:
 
 - A `wasip1/wasm` module carries it as one more active data segment, which the WebAssembly engine writes into a 4 MiB area of the `nomi-vm`'s own memory when it instantiates the module. The module reads its program from there, so it needs no file access: `wasmtime run hello.wasm` runs it, and so does a browser's WASI shim with no file system. The area is uninitialized memory in the `nomi-vm`, so it adds nothing to the file; it raises the module's declared initial memory by 4 MiB, to 9.8 MiB for the reactor. A program whose compiled form is larger than the area is refused by `nomi build`, naming the limit.
@@ -8133,11 +8132,11 @@ Add `derive Comparable` (field-by-field lexicographic, §38.1) or a hand-written
 ## 31. Module & Dependency Management
 
 A Nomi module's identity is split between `go.mod` (Go-side identity and
-dependencies) and `nomi.toml` (Nomi-side identity and entry points).
-Dependencies on sibling modules through a local `replace` work. Resolution
-without a local `replace`, `nomi add` / `nomi publish`, a registry, and
-compiler-enforced semver are not implemented; each carries a status callout
-below.
+dependencies) and `nomi.toml` (Nomi-side identity and entry points). A
+Nomi module is a Go module, so it is published by pushing a version tag and
+fetched through the Go module proxy, without the `go` command. `nomi
+publish`, a registry, and compiler-enforced semver are not implemented;
+each carries a status callout below.
 
 ### Project config
 
@@ -8168,14 +8167,46 @@ replace example.com/shared_kit => ../shared_kit
 ```
 
 The two files are siblings; neither subsumes the other. Cross-module
-dependencies use Go's `require` + `replace` directives: a `require` whose
-`replace` points at a local directory with its own `nomi.toml` makes that
-module importable under its `[module].name`.
+dependencies are Go's `require` directives: a required module whose root
+holds a `nomi.toml` is importable under its `[module].name` (§14). A
+`replace` that points a requirement at a local directory makes that
+directory the module, as in Go.
 
-> **Status: not yet implemented.** A `require` with no local `replace`
-> is skipped: Nomi does not resolve modules through the Go module proxy,
-> so a dependency must be checked out beside the project and replaced
-> into it. Track via `feature-status.md`.
+### Dependencies
+
+A required module comes from the Go module proxy, as the `go` command
+fetches it, with no Go toolchain needed for a module that is all Nomi:
+
+- **Which modules.** A project needs the modules its `go.mod` requires
+  directly (no `// indirect`), and, for each that is a Nomi module, the
+  modules that module's `go.mod` requires and the project's `go.mod` also
+  lists. Each is taken at the version the project's `go.mod` requires; `nomi
+  add` and `nomi fetch` keep that list complete, as `go mod tidy` does.
+  `run`, `test`, `check` and `build` download them for a Nomi module (a
+  `nomi.toml` beside its `go.mod`); a Go module that merely holds `.nomi`
+  files leaves its Go dependencies to the `go` command.
+- **Download.** Module zips come from `GOPROXY` (default
+  `https://proxy.golang.org,direct`) through the module proxy protocol, into
+  the Go module cache (`GOMODCACHE`), which the `go` command shares; a module
+  already there is not downloaded again. A module that `GOPROXY`,
+  `GONOPROXY` or `GOPRIVATE` sends `direct` is read from its version control
+  repository by the `go` command.
+- **Verification.** Each zip's hash is checked against `go.sum`. A module
+  `go.sum` does not list is checked against the checksum database
+  (`GOSUMDB`, default `sum.golang.org`; `GONOSUMDB`, `GOPRIVATE` and
+  `GOSUMDB=off` exempt modules as they do for Go). A hash that differs from
+  either is an error and installs nothing.
+- **When `go.sum` changes.** `nomi add` and `nomi fetch` write the checksums
+  of what they download to `go.sum`. `nomi run`, `test`, `check` and `build`
+  download what is missing but, as Go's `-mod=readonly` default, refuse a
+  module `go.sum` does not list and say to run `nomi fetch`;
+  `GOFLAGS=-mod=mod` lets them write it.
+- **The language server** reads only the module cache and never downloads.
+  An import of a module that is required and not in the cache is an error
+  whose hint says to run `nomi fetch`.
+
+A module's Go code (§24's `gopkg` bindings), in the project or in a
+dependency, is built into the program's runner with the `go` on `PATH`.
 
 ### CLI
 
@@ -8221,29 +8252,43 @@ The `nomi` CLI is the single tool:
   folder on localhost, rebuilding and reloading the page when the source
   changes and reloading it when a static file changes.
 - `nomi fmt [-w|-l|-d] <paths>` — format Nomi source.
+- `nomi add <module>[@version]` — require a module in `go.mod` (its latest
+  release when no version is given, else a full version such as `v1.2.3`),
+  with at least the versions of what it requires, download it, and write
+  the checksums to `go.sum`.
+- `nomi fetch [--target <goos>/<goarch>]... [dir]` — download everything the
+  project needs: the modules (adding to `go.mod` what a Nomi dependency
+  requires), and, for a project with Go bindings, the Go modules its
+  bindings link and the runner for each `--target`. A later command with `--offline` then needs no network.
+- `--offline` on `run`, `test`, `check`, `build`, `fetch` and `add` —
+  download nothing; a module the module cache lacks is an error that
+  names it. `GOPROXY=off` refuses module downloads the same way.
 - `nomi version` — print the version.
 
-> **Status: not yet implemented.** The following surface is reserved
-> for future work: `nomi add <module>`, `nomi publish`.
-> For now, add deps by editing `go.mod` directly.
+> **Status: not yet implemented.** `nomi publish` is reserved. Publishing
+> a module is pushing a version tag to its repository, as for any Go
+> module; the module proxy serves it from there.
 
 ### Registry & Distribution
 
-> **Status: not yet implemented.** No Nomi-specific registry. The
-> intent is that distribution rides on the Go module proxy by virtue
-> of a Nomi module being a Go module, so `go.mod`'s `require` lines
-> resolve through the standard Go ecosystem once a module is
-> published to a public location (GitHub, GitLab, etc.); that needs
-> the proxy resolution above. A separate Nomi-side registry is not
-> planned; if Nomi-specific module discovery becomes a need, the
+Distribution rides on the Go module proxy: a Nomi module is a Go module,
+so a module pushed with a version tag to a public repository (GitHub,
+GitLab, etc.) is served by `proxy.golang.org` and fetched as *Dependencies*
+above describes. Several modules may share one repository, each in a
+subdirectory with its own `go.mod` and tags prefixed by it
+(`sqlite/v0.3.0`), as Go lays them out.
+
+> **Status: not yet implemented.** No Nomi-specific registry, and none
+> is planned; if Nomi-specific module discovery becomes a need, the
 > simplest path is metadata indexing on top of existing Go module
 > hosting rather than a parallel registry.
 
 ### Lock File
 
 Nomi has no lock file of its own. A Nomi module's dependencies are Go
-module requirements, so Go's `go.sum` is the artifact that pins them;
-a separate `nomi.lock` is not planned.
+module requirements, so `go.mod` pins their versions and `go.sum` their
+contents, and `nomi` checks every download against it (*Dependencies*
+above); a separate `nomi.lock` is not planned.
 
 ### Compiler-Enforced Semver
 
