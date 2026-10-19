@@ -6733,7 +6733,7 @@ func importFileSegments(path []ast.Node, slashSegments int) int {
 
 // fileReExportError reports a re-export of an import that binds a file:
 // `pub import leaf`, `pub import leaf as lf`, or a brace list whose `self` is
-// the file (`pub import std/io.{self, IOError}`). A facade publishes the items
+// the file (`pub import std/io.{self, Error}`). A facade publishes the items
 // it lists, never a whole file. The parser can tell these apart from an item
 // re-export because the `/`-joined segments always name the file and
 // everything after the first `.` is an item or owner: `self` after an owner

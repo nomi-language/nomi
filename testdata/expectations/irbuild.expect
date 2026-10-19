@@ -5621,16 +5621,16 @@ T   default ran
 T   default ran
 T test result: ok. 4 passed, 0 failed
 T
-C internal/irbuild/testdata/io_files.nomi@6c8beccad8b7d1a4
+C internal/irbuild/testdata/io_files.nomi@3700bec4a5cb5d0e
 E 0
 N 0
-H 203c38e483aa3f47cf607c6cdc4489a77e94b317ddd3c380e1fe0f2a70f29574
+H cc76fa773117913fa0e6e69dad02685bf3371761608421340034593db1f87886
 T ok <dir>/io_files.nomi :: write_file then read_file round-trips the contents
 T ok <dir>/io_files.nomi :: write_file replaces rather than appending
 T ok <dir>/io_files.nomi :: a missing file reads as NotFound carrying the path verbatim
-T ok <dir>/io_files.nomi :: IOError renders through its Display impl
+T ok <dir>/io_files.nomi :: io.Error renders through its Display impl
 T ok <dir>/io_files.nomi :: a write whose parent is not a directory reports Other
-T ok <dir>/io_files.nomi :: IOError values compare by variant and payload
+T ok <dir>/io_files.nomi :: io.Error values compare by variant and payload
 T test result: ok. 6 passed, 0 failed
 T
 C internal/irbuild/testdata/io_inspect_surfaces.nomi@c3d27a32a93659e6
@@ -7427,7 +7427,7 @@ T lt True
 T ge False
 T compare Less
 T
-C internal/irbuild/testdata/std_dynamic_boundary.nomi@fcf24f47754c77c6
+C internal/irbuild/testdata/std_dynamic_boundary.nomi@c88c2ada9576e1a5
 E 0
 N 0
 H 12c16db4de7bf0a0265b1598f57ce80bd46baa34710fb852953ea2fc00dd4072
@@ -7721,7 +7721,7 @@ T explicit.reason = explicit
 T explicit.actual = Some(41)
 T explicit.details = []
 T
-C internal/irbuild/testdata/stdstruct_dynamic.nomi@aa972d7dc605b2d7
+C internal/irbuild/testdata/stdstruct_dynamic.nomi@e75beef6de348f56
 E 0
 N 0
 H 1914e2a91730e19c2b4f41fd69af1ad185608a61a1135873c982e1c58fd9716d

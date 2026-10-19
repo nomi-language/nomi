@@ -1780,6 +1780,9 @@ exercism/wordy/wordy.nomi:answer	ran
 exercism/wordy/wordy.nomi:apply	ran
 exercism/wordy/wordy.nomi:evaluate	ran
 exercism/wordy/wordy.nomi:operand	ran
+std/uuid.nomi:Error.equal?	ran
+std/uuid.nomi:Error.inspect	ran
+std/uuid.nomi:Error.to_string	ran
 std/uuid.nomi:Uuid.compare	ran
 std/uuid.nomi:Uuid.equal?	ran
 std/uuid.nomi:Uuid.from_bytes	ran
@@ -1793,9 +1796,6 @@ std/uuid.nomi:Uuid.to_string	ran
 std/uuid.nomi:Uuid.v4	ran
 std/uuid.nomi:Uuid.v7	ran
 std/uuid.nomi:Uuid.version	ran
-std/uuid.nomi:UuidError.equal?	ran
-std/uuid.nomi:UuidError.inspect	ran
-std/uuid.nomi:UuidError.to_string	ran
 std/uuid.nomi:half_bytes	ran
 std/uuid.nomi:hex	ran
 std/uuid.nomi:hex_digit	ran

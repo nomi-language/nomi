@@ -29,14 +29,14 @@ pub enum Found {
 }
 
 /// Why a query or a column read failed.
-pub enum ConnError {
+pub enum Error {
     Refused {reason: String}
     Decode {column: Int, found: Found}
 }
 
 /// A connection the program implements.
 pub interface Conn {
-    fn query(conn: self, sql: String) -> Result<List<List<Value>>, ConnError>
+    fn query(conn: self, sql: String) -> Result<List<List<Value>>, Error>
     fn name(conn: self) -> String
 }
 
@@ -46,8 +46,8 @@ pub struct Closed {
 }
 
 impl Conn for Closed {
-    fn query(conn: Closed, sql: String) -> Result<List<List<Value>>, ConnError> {
-        Err(#ConnError.Refused{reason: "${conn.name} is closed to ${sql}"})
+    fn query(conn: Closed, sql: String) -> Result<List<List<Value>>, Error> {
+        Err(#Error.Refused{reason: "${conn.name} is closed to ${sql}"})
     }
 
     fn name(conn: Closed) -> String {
@@ -57,23 +57,23 @@ impl Conn for Closed {
 
 /// A value a column decodes to.
 pub interface FromValue {
-    fn from_value(value: Value, column: Int) -> Result<self, ConnError>
+    fn from_value(value: Value, column: Int) -> Result<self, Error>
 }
 
 impl FromValue for Int {
-    fn from_value(value: Value, column: Int) -> Result<Int, ConnError> {
+    fn from_value(value: Value, column: Int) -> Result<Int, Error> {
         case value {
             Value.Number(n) -> Ok(n)
-            other -> Err(#ConnError.Decode{column, found: found(other)})
+            other -> Err(#Error.Decode{column, found: found(other)})
         }
     }
 }
 
 impl FromValue for String {
-    fn from_value(value: Value, column: Int) -> Result<String, ConnError> {
+    fn from_value(value: Value, column: Int) -> Result<String, Error> {
         case value {
             Value.Text(s) -> Ok(s)
-            other -> Err(#ConnError.Decode{column, found: found(other)})
+            other -> Err(#Error.Decode{column, found: found(other)})
         }
     }
 }
@@ -94,7 +94,7 @@ pub struct Pool {
 
 impl Pool {
     /// The first column of every row the query answers, decoded.
-    pub fn column<T>(pool: Pool, sql: String) -> Result<List<T>, ConnError> where T: FromValue {
+    pub fn column<T>(pool: Pool, sql: String) -> Result<List<T>, Error> where T: FromValue {
         rows = try Conn.query(pool.conn, sql)
         decode(rows, [])
     }
@@ -105,10 +105,7 @@ impl Pool {
     }
 }
 
-fn decode<T>(
-    rows: List<List<Value>>,
-    done: List<T>,
-) -> Result<List<T>, ConnError> where T: FromValue {
+fn decode<T>(rows: List<List<Value>>, done: List<T>) -> Result<List<T>, Error> where T: FromValue {
     case rows {
         [] ->
             Ok(

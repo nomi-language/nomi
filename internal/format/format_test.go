@@ -4330,9 +4330,9 @@ func TestFormat_PubImportSectionSplitsFromImports(t *testing.T) {
 	src := "pub import std/io.{print}\n" +
 		"import std/lists.List\n" +
 		"pub import std/maps.Map\n" +
-		"import std/io.{IOError}\n"
+		"import std/io.{Error}\n"
 	want := "import {\n" +
-		"    std/io.IOError\n" +
+		"    std/io.Error\n" +
 		"    std/lists.List\n" +
 		"}\n" +
 		"pub import {\n" +

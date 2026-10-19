@@ -63,7 +63,7 @@ func TestProgramStd_AStdInterfaceValueWithAProgramImplRuns(t *testing.T) {
 	}
 	const src = `import std/io
 import std/_fixtures/conn
-import std/_fixtures/conn.{Closed, Conn, ConnError, FromValue, Pool, Value}
+import std/_fixtures/conn.{Closed, Conn, FromValue, Pool, Value}
 
 struct Memory {
     label: String
@@ -71,9 +71,9 @@ struct Memory {
 }
 
 impl Conn for Memory {
-    fn query(conn: Memory, sql: String) -> Result<List<List<Value>>, ConnError> {
+    fn query(conn: Memory, sql: String) -> Result<List<List<Value>>, conn.Error> {
         if sql == "refuse" {
-            Err(#ConnError.Refused{reason: "closed"})
+            Err(#conn.Error.Refused{reason: "closed"})
         } else {
             Ok(conn.rows)
         }
@@ -89,10 +89,10 @@ struct Celsius {
 }
 
 impl FromValue for Celsius {
-    fn from_value(value: Value, column: Int) -> Result<Celsius, ConnError> {
+    fn from_value(value: Value, column: Int) -> Result<Celsius, conn.Error> {
         case value {
             Value.Number(n) -> Ok(#Celsius{degrees: n})
-            _ -> Err(#ConnError.Refused{reason: "column ${column} is not a temperature"})
+            _ -> Err(#conn.Error.Refused{reason: "column ${column} is not a temperature"})
         }
     }
 }
@@ -101,18 +101,18 @@ fn main() {
     memory = #Memory{label: "memory", rows: [[Value.Number(1)], [Value.Number(2)]]}
     pool = #Pool{conn: memory, log: &("conn " + &1)}
     io.print(Pool.describe(pool))
-    ints: Result<List<Int>, ConnError> = Pool.column(pool, "select")
+    ints: Result<List<Int>, conn.Error> = Pool.column(pool, "select")
     io.print(Debug.inspect(ints))
-    temps: Result<List<Celsius>, ConnError> = Pool.column(pool, "select")
+    temps: Result<List<Celsius>, conn.Error> = Pool.column(pool, "select")
     io.print(Debug.inspect(temps))
-    texts: Result<List<String>, ConnError> = Pool.column(pool, "select")
+    texts: Result<List<String>, conn.Error> = Pool.column(pool, "select")
     io.print(Debug.inspect(texts))
-    refused: Result<List<Int>, ConnError> = Pool.column(pool, "refuse")
+    refused: Result<List<Int>, conn.Error> = Pool.column(pool, "refuse")
     io.print(Debug.inspect(refused))
     conns: List<Conn> = [memory, #Closed{name: "closed"}]
     io.print(Debug.inspect(#Pool{conn: #Closed{name: "shut"}, log: &(&1)}))
     io.print(Debug.inspect(pool))
-    shut: Result<List<Int>, ConnError> = Pool.column(#Pool{conn: #Closed{name: "shut"}, log: &(&1)}, "select")
+    shut: Result<List<Int>, conn.Error> = Pool.column(#Pool{conn: #Closed{name: "shut"}, log: &(&1)}, "select")
     io.print(Debug.inspect(shut))
     io.print(conn.names(conns))
     io.print(conn.names(conns, " | "))

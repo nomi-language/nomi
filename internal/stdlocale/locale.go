@@ -23,7 +23,7 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// The Kind values of a LocaleAttempt, in std/locale's `LocaleError`
+// The Kind values of a LocaleAttempt, in std/locale's `Error`
 // declaration order; 0 is success.
 const (
 	KindOK int64 = iota
@@ -33,7 +33,7 @@ const (
 	KindUnknownSubtag
 )
 
-// LocaleAttempt carries `Result<Locale, LocaleError>` across the boundary:
+// LocaleAttempt carries `Result<Locale, locale.Error>` across the boundary:
 // the canonical tag when Kind is 0, else the error's kind and its fields.
 // Detail is the underscore error's suggestion, the malformed text or the unknown subtag.
 type LocaleAttempt struct {

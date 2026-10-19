@@ -33,7 +33,7 @@ func TestLocaleLiteral_IsItsCanonicalLocale(t *testing.T) {
 }
 
 // A malformed backtick Locale is a compile error at the literal, worded by
-// LocaleError's Display.
+// locale.Error's Display.
 func TestLocaleLiteral_InvalidTagIsACompileError(t *testing.T) {
 	for _, c := range []struct{ literal, message string }{
 		{"Locale`pt_BR`", "typed literal Locale`pt_BR` is invalid: a locale tag separates subtags with `-`, not `_`: write `pt-BR` (Locale.from_posix reads a POSIX value)"},
