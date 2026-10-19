@@ -129,6 +129,15 @@ func DumpFileForTest(fa *FileAnalysis, errs []TypeError, root string) string {
 	for n, t := range fa.PatternTypes {
 		lines = append(lines, fmt.Sprintf("pattern %s = %s", at(n), typ(t)))
 	}
+	for n, op := range fa.OperatorImpls {
+		l, c := implMethodPos(op.Method)
+		args := make([]string, len(op.Args))
+		for i, a := range op.Args {
+			args[i] = typ(a)
+		}
+		file, _ := fa.Program().ImplMethodFile(op.Method)
+		lines = append(lines, fmt.Sprintf("operator %s %s = %s<%s> for %s at %q %d:%d derived %v", at(n), n.Op, op.Interface, strings.Join(args, ", "), typ(op.Receiver), file, l, c, op.Derived()))
+	}
 	for n, t := range fa.LambdaPatternTypes {
 		lines = append(lines, fmt.Sprintf("lambda pattern %s = %s", at(n), typ(t)))
 	}

@@ -6491,6 +6491,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		// falls back to structural `rt.Equal`.
 		c.recordConformanceRecording(left, "Equatable",
 			Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindEqualityOperator, Op: n.Op})
+		c.recordComparisonImpl(n, left, "Equatable", "equal?")
 		return TypeBool
 
 	case "<", ">", "<=", ">=":
@@ -6531,6 +6532,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			c.recordBoundConformanceRecording(left, "Comparable",
 				Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindOrderingOperator, Op: n.Op})
 			restoreSubjects()
+			c.recordComparisonImpl(n, left, "Comparable", "compare")
 		}
 		return TypeBool
 
@@ -6731,7 +6733,7 @@ func (c *checker) checkOperatorInterface(n *ast.Binary, opIface operatorInterfac
 	if name == "" || !interfaceImplemented(name, opIface.Interface, OriginUnresolved, c.implsContext()) {
 		return nil, false
 	}
-	rhsExpected, result, matched, ambiguous := c.selectOperatorImpl(opIface, leftResolved, right, expected)
+	rhsExpected, result, matched, ambiguous, chosen := c.selectOperatorImpl(opIface, leftResolved, right, expected)
 	if len(ambiguous) > 0 {
 		c.reportAmbiguousOperator(n.Line, n.Col, opIface, left, ambiguous)
 		return nil, true
@@ -6751,12 +6753,13 @@ func (c *checker) checkOperatorInterface(n *ast.Binary, opIface operatorInterfac
 	}
 	c.fa.RecordManifest(name, opIface.Interface,
 		Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindOperator, Op: n.Op})
+	c.recordArithmeticImpl(n, opIface, leftResolved, chosen)
 	c.recordImplReceiverBoundConformances(leftResolved, opIface.Interface, c.recPos(n.Line, n.Col), RecordingKindOperator)
 	return c.checkOperatorRhs(n, opIface, right, rhsExpected, result)
 }
 
 // selectOperatorImpl selects the operator impl for `left op right` and
-// returns its right-hand and output types at left's type arguments
+// returns its right-hand and output types at left's type arguments, and the impl it chose,
 // (`Box<Int>`'s `impl Add<T, Box<T>>` takes Int and gives Box<Int>). It is
 // the operator interfaces' share of impl selection (impl_selection.go): the
 // impl of opIface for left whose right-hand type
@@ -6765,13 +6768,13 @@ func (c *checker) checkOperatorInterface(n *ast.Binary, opIface operatorInterfac
 // one impl's types when there is one, so the caller reports the right
 // operand. ambiguous is every impl the operands admit when they do not
 // choose one; the caller reports them.
-func (c *checker) selectOperatorImpl(opIface operatorInterface, left, right, expected Type) (Type, Type, bool, []implCandidate) {
+func (c *checker) selectOperatorImpl(opIface operatorInterface, left, right, expected Type) (Type, Type, bool, []implCandidate, *implCandidate) {
 	if c == nil || c.fa == nil {
-		return nil, nil, false, nil
+		return nil, nil, false, nil, nil
 	}
 	concrete := resolveTypeVar(left)
 	if concreteTypeName(concrete) == "" {
-		return nil, nil, false, nil
+		return nil, nil, false, nil, nil
 	}
 	var cands []implCandidate
 	for _, cand := range c.implCandidates(concrete, opIface.Interface, OriginUnresolved) {
@@ -6790,9 +6793,9 @@ func (c *checker) selectOperatorImpl(opIface operatorInterface, left, right, exp
 		if len(cands) == 1 {
 			// One impl for this receiver, so the right operand is what is
 			// wrong.
-			return cands[0].args[0], cands[0].args[1], false, nil
+			return cands[0].args[0], cands[0].args[1], false, nil, nil
 		}
-		return nil, nil, false, nil
+		return nil, nil, false, nil, nil
 	case 1:
 		return c.bindOperatorRhs(fits[0], right)
 	}
@@ -6813,12 +6816,12 @@ func (c *checker) selectOperatorImpl(opIface operatorInterface, left, right, exp
 			return c.bindOperatorRhs(byResult[0], right)
 		}
 	}
-	return nil, nil, false, fits
+	return nil, nil, false, fits, nil
 }
 
-func (c *checker) bindOperatorRhs(cand implCandidate, right Type) (Type, Type, bool, []implCandidate) {
+func (c *checker) bindOperatorRhs(cand implCandidate, right Type) (Type, Type, bool, []implCandidate, *implCandidate) {
 	_ = c.unify(cand.args[0], right, nil)
-	return cand.args[0], cand.args[1], true, nil
+	return cand.args[0], cand.args[1], true, nil, &cand
 }
 
 // reportAmbiguousOperator is the error at an operator, or its function's
@@ -8194,7 +8197,7 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call, expected Type) (Type, 
 	if left == nil || right == nil {
 		return nil, true
 	}
-	rhsExpected, result, matched, ambiguous := c.selectOperatorImpl(opIface, left, right, expected)
+	rhsExpected, result, matched, ambiguous, _ := c.selectOperatorImpl(opIface, left, right, expected)
 	if len(ambiguous) > 0 {
 		at := operandPos(n, n.Line, n.Col)
 		c.reportAmbiguousOperator(at.Line, at.Col, opIface, left, ambiguous)
