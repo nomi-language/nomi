@@ -500,10 +500,10 @@ func irEqualityContainerKind(k kind) bool {
 // body), as nestedDebugImpls names a container's leaves.
 // Any implementer whose Debug the renderer cannot name declines.
 func (bl *irScalarBuilder) existentialDebugImpls(k kind) ([]ir.DebugImpl, bool) {
-	if s := bl.g.stdInsts; bl.g.stdModule != "" && s != nil && len(s.program) > 0 && k.iface != nil && !k.iface.stdShared {
-		// A std instance's body at a program's interface
-		// (`List.inspect<Show>`): the implementers and boxes are the
-		// program's, in every unit.
+	if s := bl.g.stdInsts; bl.g.stdModule != "" && s != nil && len(s.program) > 0 && k.iface != nil {
+		// A std instance's body at a program's interface or at std's
+		// Display or Debug (`List.inspect<Show>`, `List.inspect<Debug>`):
+		// the implementers and boxes are the program's, in every unit.
 		var impls []ir.DebugImpl
 		seen := map[ir.DebugImpl]bool{}
 		held := false

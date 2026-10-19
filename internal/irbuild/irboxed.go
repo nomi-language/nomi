@@ -83,7 +83,10 @@ func (g *gen) irBoxPlanFor(want, have kind) *irBoxPlan {
 		return nil
 	}
 	d := want.iface
-	if d.stdShared || d.universal || d.decl == nil || !d.lowerable {
+	if d.universal || d.decl == nil || !d.lowerable {
+		return nil
+	}
+	if d.stdShared && !irStdBoxingIface(d) {
 		return nil
 	}
 	key := irBoxKey{iface: d, have: have}
@@ -103,7 +106,21 @@ func (g *gen) irBoxPlanFor(want, have kind) *irBoxPlan {
 	return p
 }
 
+// irStdBoxingIface reports whether d is a std interface whose existential
+// boxes: std's Display and Debug, the two a program holds values as. The
+// box gives a container or an `embeds` enum's value the identity a program
+// interface's box gives it, so `==`, hashing and an erased Display rendering
+// tell a `List<Int>` from a `List<String>` and a `Shape` from the `Circle`
+// it embeds. Comparable's two `self` operands refuse every call on its
+// existential, and Struct is universal (structs only).
+func irStdBoxingIface(d *ifaceDef) bool {
+	return d.stdShared && !d.universal && (d.nomi == "Display" || d.nomi == "Debug")
+}
+
 func (g *gen) irBoxPlan(d *ifaceDef, have kind) *irBoxPlan {
+	if d.stdShared {
+		return g.irStdBoxPlan(d, have)
+	}
 	if irBoxedEnum(have) {
 		if !g.implements(d, have) {
 			return nil
@@ -171,6 +188,49 @@ func (g *gen) irBoxPlan(d *ifaceDef, have kind) *irBoxPlan {
 		p.impls = append(p.impls, irBoxedImpl{method: method, typ: p.typ, fn: fn, owner: found.g})
 	}
 	return p
+}
+
+// irStdBoxPlan is the plan that boxes have into std's Display or Debug
+// existential d. Neither dispatches through the module's impl tables, so the
+// plan records no impls and only names the box: an erased Display rendering
+// selects the recorded `impl Display` of the box's name (an `embeds` enum's,
+// irRecordDisplayImpls) or renders a container structurally
+// (vm.displayErased), and Debug renders the value inside. A container enters
+// Display boxed only where its Display text is structural
+// (irDisplayErasedContainer), as it entered unboxed before.
+func (g *gen) irStdBoxPlan(d *ifaceDef, have kind) *irBoxPlan {
+	if irBoxedEnum(have) {
+		if !g.implements(d, have) {
+			return nil
+		}
+		if have.def.genericOf != nil {
+			// An instance's Display is recorded under its instance key
+			// (irInstanceImpls), which names the box.
+			if g.erasedInstances == nil {
+				g.erasedInstances = map[kind]bool{}
+			}
+			g.erasedInstances[have] = true
+			if g.reg != nil {
+				if g.reg.erasedInsts == nil {
+					g.reg.erasedInsts = map[*typeDef]bool{}
+				}
+				g.reg.erasedInsts[instIdentity(have.def)] = true
+			}
+		}
+		return &irBoxPlan{typ: g.irImplTypeSym(have)}
+	}
+	if _, _, container := stdRecvParts(have); !container {
+		return nil
+	}
+	if d.nomi == "Display" && !g.irDisplayErasedContainer(existential(d), have) {
+		return nil
+	}
+	vt := g.irValType(have)
+	if vt == nil || vt.Erased() {
+		return nil
+	}
+	name := vt.String()
+	return &irBoxPlan{typ: g.irTypes().Symbol(irBoxTypeToken{name}, name)}
 }
 
 // sameIfaceInstance reports whether a and b are one interface at one set of

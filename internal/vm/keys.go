@@ -115,6 +115,17 @@ func (kc *keyCaller) HashRecord(r *rt.Record) (uint64, bool) {
 	return 0, false
 }
 
+// hashValueHost is `vm.hash_value`, `Hashable.hash` of an interface value:
+// the hash a Map key or Set element of interface type takes, so two values
+// `==` calls equal hash alike.
+func hashValueHost(mach *Machine, _ ir.Pos, args []any) (_ any, err error) {
+	defer recoverKey(&err)
+	if len(args) != 1 {
+		return nil, fmt.Errorf("vm: vm.hash_value: expected 1 operand, got %d", len(args))
+	}
+	return int64(mach.keysOver(nil, args[0]).HashFunc()(args[0])), nil
+}
+
 // recoverKey turns a keyFailure unwinding out of a key kernel into the error
 // it carries. Deferred by each operation that hashes or compares through
 // keysFor: `defer recoverKey(&err)`.

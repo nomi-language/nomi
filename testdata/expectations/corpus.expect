@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 383
-declared-cases 1203
+records 385
+declared-cases 1212
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1546,6 +1546,16 @@ H 77b1a162a2eba3e46a0e699dcb6004c986f9b9af5baeacc699c4603969c508ec
 T --- stderr ---
 T nomi run: <root>/tests/11-interfaces-and-impls/boxed_existentials/protocols.nomi declares no `fn main`, so there is no program to run
 T
+C 11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi
+E 0
+N 4
+H 1a046e1dbe154613c510dc924ca55dfd72f16f2059fa71a069419deca33e64dd
+T ok <root>/tests/11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi :: empty lists of different element types held as Display are unequal
+T ok <root>/tests/11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi :: a container held as Display renders and compares by its value
+T ok <root>/tests/11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi :: an embeds enum's value held as Display renders through the enum's impl
+T ok <root>/tests/11-interfaces-and-impls/boxed_existentials/std_interface_boxes_test.nomi :: containers held as Debug are boxed too
+T test result: ok. 4 passed, 0 failed
+T
 C 11-interfaces-and-impls/container_impls/container_impls_test.nomi
 E 0
 N 9
@@ -1608,6 +1618,17 @@ N 0
 H 90e32620e9cab1095fca9af2288b3fdc0aec17f875fd01662cf29153c5f541fc
 T --- stderr ---
 T nomi run: <root>/tests/11-interfaces-and-impls/cross_file_impls/things.nomi declares no `fn main`, so there is no program to run
+T
+C 11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi
+E 0
+N 5
+H 50357f38c78fde38593904c591323fdfca36611097a2e1e200e30032c3193736
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi :: List.contains? and Iter.contains? find a value by its own equality
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi :: a generic function bounded by Equatable takes interface values
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi :: a generic function bounded by Hashable takes interface values
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi :: Iter.chunk_by keys by interface values
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi :: a derived Equatable and Hashable compare an interface-typed field by its value
+T test result: ok. 5 passed, 0 failed
 T
 C 11-interfaces-and-impls/existential_equality/existential_equality_test.nomi
 E 0

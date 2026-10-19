@@ -148,3 +148,13 @@ impl Equatable for Glyph {
         }
     }
 }
+
+// A struct with an interface-typed field, whose derived impls compare and
+// hash the field by the value it holds.
+pub struct Labeled {
+    label: Show
+    count: Int
+}
+
+derive Equatable for Labeled
+derive Hashable for Labeled

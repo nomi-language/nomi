@@ -323,6 +323,19 @@ var mxFeatures = []mxFeature{
 		obs: "Debug.inspect(Map.get($v, [1]))", want: "Some(7)", tags: tagExistential | tagExpects, reject: "map key type mismatch"},
 	{name: "container existential set", decls: mxShow, typ: "Set<Show>", expr: "%[[1], 1, [1]]",
 		obs: "Debug.inspect(Set.size($v))", want: "2", tags: tagExistential | tagExpects, reject: "set element type mismatch"},
+	// Containers and an `embeds` enum's value held as std's Display: boxed
+	// with the type each had there, so a List and a Vector are two values
+	// and the enum renders through its own impl.
+	{name: "std container existential set", typ: "Set<Display>", expr: "%[[1], Iter.to_vector([1]), [1]]",
+		obs: "Debug.inspect(Set.size($v))", want: "2", tags: tagExistential | tagExpects, reject: "set element type mismatch"},
+	{name: "embeds display existential", decls: mxSays + "\n\nimpl Display for Shape {\n    fn to_string(_s: Shape) -> String {\n        \"a shape\"\n    }\n}\n\n" +
+		"impl Display for Spot {\n    fn to_string(_s: Spot) -> String {\n        \"a spot\"\n    }\n}",
+		typ: "Display", expr: "spot_shape()", obs: "Display.to_string($v)", want: "a shape", tags: tagExistential | tagWidens},
+	// Interface values through an Equatable and a Hashable bound: each
+	// instance compares and hashes them as `==` and a Set do.
+	{name: "existential equality bounds", decls: mxShow + "\n\nfn kinds<T>(xs: List<T>) -> String where T: Equatable and Hashable {\n" +
+		"    \"${Set.size(Iter.to_set(xs))} ${xs |> Iter.filter(&List.contains?(xs, &1)) |> Iter.count()}\"\n}",
+		typ: "List<Show>", expr: "[[1], 1, [1]]", obs: "kinds($v)", want: "2 3", tags: tagExistential | tagExpects, reject: "list element type mismatch"},
 	{name: "existential list", typ: "List<Display>", expr: `[1, "a"]`,
 		obs: `$v |> Iter.map(fn d -> Display.to_string(d)) |> String.join(",")`, want: "1,a",
 		tags: tagExistential | tagExpects, reject: "list element type mismatch"},

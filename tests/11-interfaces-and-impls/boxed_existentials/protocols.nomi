@@ -95,3 +95,18 @@ impl Show for Shape {
         }
     }
 }
+
+impl Display for Circle {
+    fn to_string(c: Circle) -> String {
+        "circle ${c.r}"
+    }
+}
+
+impl Display for Shape {
+    fn to_string(s: Shape) -> String {
+        case s {
+            #.Circle{r} -> "shape circle ${r}"
+            .Dot -> "shape dot"
+        }
+    }
+}
