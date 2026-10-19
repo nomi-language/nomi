@@ -973,6 +973,13 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 				only = item
 				continue
 			}
+			if impl := bl.g.dispatchedImpl(t); impl != nil && d.instArgs != nil && !blockWrites(d.decl, impl) {
+				// `String.contains?(s, "x")` beside the program's
+				// `impl Contains<Rate> for String`: the receiver's other
+				// impls of the interface are std's, which the front end
+				// chose and the stdlib route answers.
+				continue
+			}
 			item := d.items[method]
 			if item == nil {
 				item = bl.genericMethodItem(t, d, method)
@@ -1050,8 +1057,18 @@ func (bl *irScalarBuilder) implItemPlan(t *ast.Call, args irQualArgs, only *impl
 // and `"${p}"` reach the impl the written `Display.to_string(p)` reaches.
 func (bl *irScalarBuilder) siblingReceiverPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
 	// kindInvalid: lookup — the owner names no type, so it is an interface whose receiver another file may declare.
-	if !args.ok || len(args.kinds) == 0 || args.kinds[0].tag != tagNamed || args.kinds[0].def == nil ||
-		bl.g.qualifierKind(owner) != kindInvalid {
+	if !args.ok || len(args.kinds) == 0 || bl.g.qualifierKind(owner) != kindInvalid {
+		return nil
+	}
+	if _, undeclared := undeclaredRecvOwner(args.kinds[0]); undeclared && bl.g.stdModule == "" {
+		// `Contains.contains?(s, rate)`: a program's impl of a std
+		// interface for a receiver no file declares, which the orphan
+		// rule admits through a type argument the program declares
+		// (`impl Contains<Rate> for String`), in whichever file writes it.
+		_, item := bl.stdRecvCallee(t)
+		return bl.stdRecvPick(t, args, bl.g.stdRecvCandidates(args.kinds[0], method, owner, item), method)
+	}
+	if args.kinds[0].tag != tagNamed || args.kinds[0].def == nil {
 		return nil
 	}
 	if p := bl.qualSiblingIfaceImplPlan(t, args, args.kinds[0].def, method, owner); p != nil {
@@ -1071,7 +1088,12 @@ func (bl *irScalarBuilder) operQualPlan(t *ast.Call, args irQualArgs, owner, met
 		return nil
 	}
 	lk, rk := args.kinds[0], args.kinds[1]
-	if lk.def == nil || isDecimalKind(lk) {
+	// kindInvalid: lookup — an operand with no kind has no impl to find.
+	if lk == kindInvalid || ((lk.def == nil || isDecimalKind(lk)) && lk == rk) {
+		// A std receiver at its own type (`Decimal.add(a, b)`) is std's
+		// impl, which the stdlib route answers. At another right-hand type
+		// it is the program's (`Decimal.multiply(d, rate)`, which the
+		// orphan rule admits through `Rate`).
 		return nil
 	}
 	var spec *operIfaceSpec
@@ -1080,7 +1102,7 @@ func (bl *irScalarBuilder) operQualPlan(t *ast.Call, args irQualArgs, owner, met
 			return nil
 		}
 		spec = s
-	} else if bl.g.qualifierKind(owner) == lk {
+	} else if bl.operQualifierNames(owner, lk) {
 		for i := range operIfaceSpecs {
 			if operIfaceSpecs[i].method == method {
 				spec = &operIfaceSpecs[i]
@@ -1107,6 +1129,18 @@ func (bl *irScalarBuilder) operQualPlan(t *ast.Call, args irQualArgs, owner, met
 		p.sym = og.irCalleeSym(it, spec.nomi+"."+spec.method)
 	}
 	return p
+}
+
+// operQualifierNames reports whether the type qualifier owner names lk, an
+// operator call's left operand: `Day.add(d, w)`, and `Decimal.multiply(d,
+// rate)` for std's host type Decimal, which qualifierKind does not name.
+func (bl *irScalarBuilder) operQualifierNames(owner string, lk kind) bool {
+	qk := bl.g.qualifierKind(owner)
+	if qk == lk {
+		return true
+	}
+	// kindInvalid: lookup — qualifierKind names no std host type, so Decimal is asked by name.
+	return qk == kindInvalid && isDecimalKind(lk) && owner == "Decimal"
 }
 
 // qualSiblingImplPlan resolves `Owner.method(args)` to an impl function a

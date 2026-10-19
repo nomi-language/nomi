@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover.
-records 153
+records 154
 declared-cases 21
 failing 0
 C bindings-and-expressions.md:L116
@@ -595,6 +595,12 @@ H b24fe6511e454a5e722bce222b443a440f52dadd74493d534cf20802de47a821
 T Rex says woof
 T Rex says woof
 T 42
+T
+C interfaces-and-dispatch.md:L816
+E 0
+N 0
+H 4407083af216f5bc9252370a3029d7e4c7d86e595014bf4cb3b16dd3c794b4da
+T 53.125
 T
 C iteration-and-loops.md:L103
 E 0

@@ -566,6 +566,59 @@ pub fn describe() -> String {
 	}}
 }
 
+// rateProject implements std interfaces for std receivers at a type it
+// declares, which the orphan rule admits through that type: an operator
+// for Decimal and Contains for String, used from the entry.
+func rateProject() incrementalProject {
+	return incrementalProject{name: "rate", entry: "main", texts: map[string]string{
+		"main": `import {
+    std/io
+    rate.Rate
+}
+
+fn main() {
+    r = #Rate{per_unit: 4d}
+    io.print(Decimal.to_string(2.5d * r))
+    io.print(Bool.to_string(String.contains?("x4", r)))
+}
+`,
+		"rate": `pub struct Rate {
+    per_unit: Decimal
+}
+
+impl Multiply<Rate, Decimal> for Decimal {
+    fn multiply(lhs: Decimal, rhs: Rate) -> Decimal {
+        lhs * rhs.per_unit
+    }
+}
+
+impl Contains<Rate> for String {
+    fn contains?(c: String, x: Rate) -> Bool {
+        String.contains?(c, Decimal.to_string(x.per_unit))
+    }
+}
+`,
+	}}
+}
+
+// rateEdits change those impls: a body, a header that moves the local type
+// to a result-only position (an orphan impl), an impl removed and one
+// added in the entry, each followed by the way back.
+var rateEdits = []editStep{
+	replace("impl body only", "rate", "lhs * rhs.per_unit", "rhs.per_unit * lhs"),
+	replace("impl header moves the local type to a result", "rate",
+		"impl Multiply<Rate, Decimal> for Decimal {\n    fn multiply(lhs: Decimal, rhs: Rate) -> Decimal {\n        rhs.per_unit * lhs",
+		"impl Multiply<Decimal, Rate> for Decimal {\n    fn multiply(lhs: Decimal, rhs: Decimal) -> Rate {\n        #Rate{per_unit: lhs * rhs}"),
+	restore("impl header back", "rate"),
+	replace("impl removed", "rate",
+		"impl Contains<Rate> for String {\n    fn contains?(c: String, x: Rate) -> Bool {\n        String.contains?(c, Decimal.to_string(x.per_unit))\n    }\n}\n", ""),
+	restore("impl back", "rate"),
+	appendText("impl added in the entry", "main",
+		"\nimpl Add<Rate, Decimal> for Decimal {\n    fn add(lhs: Decimal, rhs: Rate) -> Decimal {\n        lhs + rhs.per_unit\n    }\n}\n"),
+	replace("impl body only in the entry", "main", "lhs + rhs.per_unit", "rhs.per_unit + lhs"),
+	restore("impl removed from the entry", "main"),
+}
+
 // dispatchEdits change the entry's interface while shade holds its impl.
 var dispatchEdits = []editStep{
 	appendText("declaration added, a file the entry imports calls its impl", "main", "\npub fn extra() -> Int {\n    1\n}\n"),
@@ -663,6 +716,22 @@ func TestIncrementalMatchesFull(t *testing.T) {
 		if errs := fullCheck(p, p.texts).Errors; len(errs["main"])+len(errs["shade"]) > 0 {
 			t.Errorf("the project does not check: %v", errs)
 		}
+	})
+	t.Run("local type argument", func(t *testing.T) {
+		p := rateProject()
+		if errs := fullCheck(p, p.texts).Errors; len(errs["main"])+len(errs["rate"]) > 0 {
+			t.Fatalf("the project does not check: %v", errs)
+		}
+		// The second step's header is an orphan impl.
+		cur := p.texts["rate"]
+		for _, s := range rateEdits[:2] {
+			cur, _ = s.change(cur, p.texts["rate"])
+		}
+		texts := map[string]string{"main": p.texts["main"], "rate": cur}
+		if dump := analysis.DumpProgramForTest(fullCheck(p, texts)); !strings.Contains(dump, "only results name") {
+			t.Fatalf("the result-only header is not reported as an orphan impl:\n%s", dump)
+		}
+		runChecked(t, p, rateEdits, recheck)
 	})
 	t.Run("order", func(t *testing.T) {
 		p := orderIncremental()

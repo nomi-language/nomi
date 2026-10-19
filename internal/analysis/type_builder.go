@@ -722,6 +722,7 @@ func recordImplTypeArgsFromBlock(fa *FileAnalysis, reg *TypeRegistry, n *ast.Imp
 		Block:         n,
 		Written:       len(headerArgs) > 0 || headerWritesTypeArgs(n.Interface),
 		Origin:        iface.Origin,
+		File:          declaredOrigin(fa),
 	}
 	if fa.ImplTypeArgs[implTypeName][ifaceName] == nil {
 		fa.ImplTypeArgs[implTypeName][ifaceName] = info

@@ -1349,6 +1349,7 @@ func detectOrphanImpls(
 	declModule map[string][]string,
 	implModuleOf func(*ast.FuncDef) string,
 	receivers map[*ast.FuncDef]string,
+	facts *orphanFacts,
 ) []TypeError {
 	var errs []TypeError
 	ifaceNames := make([]string, 0, len(index))
@@ -1382,6 +1383,13 @@ func detectOrphanImpls(
 				// and TestDetectOrphanImpls_SkipsWhenIfaceUnresolved.
 				// Trade-off: a real orphan is masked when an unrelated
 				// unresolved-name bug coexists in the same build.
+				if ifaceKnown && !recvKnown && facts.bareReceiver(fn, iface, recv) {
+					// `impl<T> Multiply<Rate, T> for T`: a receiver
+					// that is the impl's own type parameter is declared
+					// nowhere, and claims every type, so only a local
+					// interface admits the impl.
+					recvKnown, recvMod = true, ""
+				}
 				if !ifaceKnown || !recvKnown {
 					continue
 				}
@@ -1397,7 +1405,13 @@ func detectOrphanImpls(
 				if declaredInModule(declModule, iface, implMod) || declaredInModule(declModule, recv, implMod) {
 					continue // local on at least one side — rule satisfied
 				}
-				errs = append(errs, orphanImplError(iface, method, recv, ifaceMod, recvMod, implMod, fn))
+				// Neither side is local: a type argument the module
+				// declares may still admit the impl (orphan_type_args.go).
+				admitted, reason := facts.verdict(fn, iface, recv, implMod)
+				if admitted {
+					continue
+				}
+				errs = append(errs, orphanImplError(iface, method, recv, ifaceMod, recvMod, implMod, reason, fn))
 			}
 		}
 	}
@@ -1408,13 +1422,24 @@ func detectOrphanImpls(
 // anchored at the FuncDef's position and names both foreign sides plus
 // the offending impl's home file, so the user can see the full
 // triangle that violates the rule.
-func orphanImplError(iface, method, recv, ifaceMod, recvMod, implMod string, fn *ast.FuncDef) TypeError {
+//
+// reason, when not empty, says why a type argument the module declares does
+// not admit the impl either.
+func orphanImplError(iface, method, recv, ifaceMod, recvMod, implMod, reason string, fn *ast.FuncDef) TypeError {
+	why := "the interface, the implementing type, or a type heading a type argument the interface's functions take must be declared in the implementing module"
+	if reason != "" {
+		why = reason
+	}
+	forRecv := fmt.Sprintf("`%s` (declared in module %q)", recv, recvMod)
+	if recvMod == "" {
+		forRecv = fmt.Sprintf("the type parameter `%s`", recv)
+	}
 	return TypeError{
 		Line: fn.Line,
 		Col:  fn.Col,
 		Message: fmt.Sprintf(
-			"orphan impl: `%s` (declared in module %q) for `%s` (declared in module %q) cannot be implemented in module %q (function `%s`) — at least one of the interface or the implementing type must be declared in the implementing module",
-			iface, ifaceMod, recv, recvMod, implMod, method),
+			"orphan impl: `%s` (declared in module %q) for %s cannot be implemented in module %q (function `%s`): %s",
+			iface, ifaceMod, forRecv, implMod, method, why),
 	}
 }
 

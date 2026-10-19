@@ -42,6 +42,31 @@ type loweringGap struct {
 
 var knownLoweringGaps = []loweringGap{
 	{
+		name: "gapStdGenericInterfaceExistential",
+		fix: "builder: a value held as an instantiation of a std generic interface (`Contains<Int>`) " +
+			"has no kind: ifaceInstTypeOf instantiates only a program interface's template, and std's " +
+			"generic interfaces have no rt dispatch table (stdIfaceSpec.matches refuses type parameters)",
+		reason: "a binding annotation outside the retained value domain: an unsupported type",
+		noSkip: true,
+		src: `import std/io
+
+struct Bag {
+    n: Int
+}
+
+impl Contains<Int> for Bag {
+    fn contains?(c: Bag, x: Int) -> Bool {
+        c.n == x
+    }
+}
+
+fn main() {
+    b: Contains<Int> = #Bag{n: 3}
+    io.print(Bool.to_string(Contains.contains?(b, 3)))
+}
+`,
+	},
+	{
 		name: "gapDebugOfBoxedEmbedsEnumWithItsOwnDebug",
 		fix: "builder: `Debug.inspect(s)` over an interface value that may hold an `embeds` enum " +
 			"with a hand-written `impl Debug` declines in existentialDebugImpls, which cannot name " +

@@ -33,6 +33,9 @@ type ImplTypeArgs struct {
 	// Origin is the interface declaration's build key, so impls of two
 	// same-named interfaces are never candidates for one call.
 	Origin string
+	// File is the Origin of the file that writes the impl: "std/lists" for
+	// std's `impl Contains<T> for List<T>`.
+	File string
 }
 
 // InherentMethodRecord captures one compiler-synthesized type-owned function for

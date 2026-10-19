@@ -1048,9 +1048,21 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		implModuleOf := func(fn *ast.FuncDef) string {
 			return moduleNameFromKey(ifaceImplFiles[fn], ownModule, crossModuleSegments)
 		}
+		facts := &orphanFacts{
+			typeArgs: func(fn *ast.FuncDef, iface, recv string) (*ImplTypeArgs, *InterfaceType) {
+				return implTypeArgsIn(filesByKey[ifaceImplFiles[fn]], fn, iface, recv)
+			},
+			originModule: func(origin string) string {
+				key := origin
+				if origin == OriginEntry {
+					key = ""
+				}
+				return moduleNameFromKey(key, ownModule, crossModuleSegments)
+			},
+		}
 		programErrs = append(
 			programErrs,
-			detectOrphanImpls(ifaceImpls, declModule, implModuleOf, implBlockReceivers)...,
+			detectOrphanImpls(ifaceImpls, declModule, implModuleOf, implBlockReceivers, facts)...,
 		)
 		// Inherent-block orphan rule: the receiver type must be declared in the
 		// same file as the inherent impl. Type-qualified functions are the type's
