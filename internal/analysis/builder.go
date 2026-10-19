@@ -3422,6 +3422,18 @@ func (b *builder) walkImplBlockBodies(n *ast.ImplBlock, scope *Scope) {
 		inner = NewScope(scope)
 	}
 	inner.ReceiverDisplay = receiverDisplay
+	// A block-level `where T: Decode` bounds the block's T in every body, so
+	// `T.decode` there resolves to the bound's method, as it does under a
+	// function's own `where` (walkNode's FieldAccess arm reads the bounds).
+	for _, wc := range n.WhereClauses {
+		if sym := inner.LookupLocal(wc.Name); sym != nil {
+			for _, bound := range wc.Bounds {
+				if bn := TypeExprBaseName(bound); bn != "" && !stringSliceContains(sym.TypeParamBounds, bn) {
+					sym.TypeParamBounds = append(sym.TypeParamBounds, bn)
+				}
+			}
+		}
+	}
 	// The self/generics scope spans the whole impl block.
 	setScopeSpan(inner, n.Line, n.Col, n.EndLine, n.EndCol)
 	for _, item := range n.Items {
