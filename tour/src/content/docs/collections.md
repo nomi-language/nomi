@@ -71,6 +71,15 @@ dbg line 14: result = [16, 25]
 `Range.naturals()` counts 0, 1, 2 and on without end. The program still
 finishes, and it squares only 0 through 5.
 
+Without the `Iter.take(2)`, it would stop at once with an error instead of
+running until it ran out of memory. `Range.naturals()` knows it never ends
+([`Iter.infinite?`](/reference/iter/#iterinfinite)), and so do `Iter.map` and
+`Iter.filter` over it, so `Iter.to_list` refuses it before squaring anything:
+
+```text
+`Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+```
+
 That is because `Iter.map`, `Iter.filter` and `Iter.take` are lazy. Each one
 describes a step but runs nothing, and no list is built between steps. The work
 starts when a final call asks for values. Here that is `Iter.to_list`. Others

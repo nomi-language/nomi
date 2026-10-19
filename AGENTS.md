@@ -655,8 +655,9 @@ The spec is canonical; these are the rules most often gotten wrong.
   `Map.get(m, k)`). `duration.seconds(1)` is the checker's "file 'duration'
   has no member 'seconds'" error, whose hint names the owner. `x.field` is only
   field access.
-- **Iteration.** `Iter` is a push protocol (`each_while`, `known_count`), and
-  every generic algorithm is an owner function: `Iter.map`, `Iter.filter`,
+- **Iteration.** `Iter` is a push protocol (`each_while`, `known_count`,
+  `infinite?`), and every generic algorithm is an owner function: `Iter.map`,
+  `Iter.filter`,
   `Iter.reduce`, `Iter.count`. Lazy adapters fuse; materialize explicitly with
   `Iter.to_list()`, `to_set`, `to_map` or `to_vector`, and join an
   `Iter<String>` with `String.join`. There is no `List.map`.

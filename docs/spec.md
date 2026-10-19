@@ -3650,7 +3650,7 @@ An interface body is an item list. Each item's *form* determines its role, on tw
 
 Every bodied/host item is part of the contract (a default), reachable both interface-qualified (`Iter.known_count(xs)`) and type-qualified on an implementor (`List.known_count(xs)`) with full generic inference — the two are the *same* function, selected by the concrete type bound to `self`. Operations that take no `self` are **not** interface functions — put them in an inherent `impl Iface { ... }` block beside the interface and call them owner-qualified (`Iter.from(0)`).
 
-> The example uses `known_count` because, for `Iter`, that is the *only* default — the interface is pure protocol, just `each_while` (required) plus the lone `open` default `known_count`. **Every generic iteration algorithm is an `Iter` owner function, not a dispatched interface function**: the adapters (`map`/`scan`/`filter`/`take`/`drop`/`take_while`/`drop_while`/`flat_map`/`zip`/`cycle`/`concat`/`with_index`), the terminals (`reduce`/`map_reduce`/`find`/`each`/`any?`/`all?`/`empty?`/`first`/`last`/`get`/`count`/`min`/`max`/`min_by`/`max_by`/`sum`/`sort`/`sort_by`/`partition`/`group_by`/`frequencies`), and the materializers (`to_list`/`to_vector`/`to_set`/`to_map`/`reverse`/`flatten`). So `Iter.map(xs, f)` and `Iter.reduce(xs, f)` are owner-qualified calls, not dispatch calls. There are also no eager collection-adapter functions: a `List` back from a chain is the explicit `Iter.map(xs, f) |> Iter.to_list()`. Container-specific work a generic adapter can't express because it reads or rebuilds a container's structure lives on the relevant owner — `Map.map_values`, `Set.union`, `List.concat`, `Vector.get`, `Map.size`/`Set.size`, native `String.reverse`. The one rule: generic over any iterable → `Iter.X`; specific to a container → that container's owner. `known_count` is the single op that's a dispatched default rather than an owner function, because it's the protocol hook `Iter.count` consults for an O(1) count (see §19).
+> The example uses `known_count` because, for `Iter`, the defaults are protocol hooks — the interface is pure protocol, just `each_while` (required) plus the two `open` defaults `known_count` and `infinite?`. **Every generic iteration algorithm is an `Iter` owner function, not a dispatched interface function**: the adapters (`map`/`scan`/`filter`/`take`/`drop`/`take_while`/`drop_while`/`flat_map`/`zip`/`cycle`/`concat`/`with_index`), the terminals (`reduce`/`map_reduce`/`find`/`each`/`any?`/`all?`/`empty?`/`first`/`last`/`get`/`count`/`min`/`max`/`min_by`/`max_by`/`sum`/`sort`/`sort_by`/`partition`/`group_by`/`frequencies`), and the materializers (`to_list`/`to_vector`/`to_set`/`to_map`/`reverse`/`flatten`). So `Iter.map(xs, f)` and `Iter.reduce(xs, f)` are owner-qualified calls, not dispatch calls. There are also no eager collection-adapter functions: a `List` back from a chain is the explicit `Iter.map(xs, f) |> Iter.to_list()`. Container-specific work a generic adapter can't express because it reads or rebuilds a container's structure lives on the relevant owner — `Map.map_values`, `Set.union`, `List.concat`, `Vector.get`, `Map.size`/`Set.size`, native `String.reverse`. The one rule: generic over any iterable → `Iter.X`; specific to a container → that container's owner. `known_count` and `infinite?` are the only ops that are dispatched defaults rather than owner functions, because they are the protocol hooks `Iter.count` consults for an O(1) count and every full-consuming terminal consults before it starts (see §19).
 
 A Nomi-bodied default function may give its **trailing parameters default values**, exactly like a free `fn` (`fn announce(value: self, loud: Bool = False) -> String { … }`); a caller omitting the trailing argument gets the default. Defaults are rejected on a required or host-backed function — only a Nomi default body carries the value at runtime.
 
@@ -6386,11 +6386,11 @@ fn naturals() -> Range<Int>                // unbounded from 0
 fn step_by<T, S>(r: Range<T>, by: S) -> Iter<T> where T: Comparable and Steppable<S>
 ```
 
-Plus the `Iter` protocol for ranges whose endpoint type implements `Discrete`: `Iter.known_count(r)` reports `Some(n)` for bounded discrete ranges that can count steps and `None` for an unbounded one (the safe, non-consuming bounded count). Everything else is generic over iterables — materialize with `Iter.to_list(r)` (hangs on an unbounded range; bound with `Iter.take` first), count with `Iter.count(r)`.
+Plus the `Iter` protocol for ranges whose endpoint type implements `Discrete`: `Iter.known_count(r)` reports `Some(n)` for bounded discrete ranges that can count steps and `None` for an unbounded one (the safe, non-consuming bounded count). Everything else is generic over iterables — materialize with `Iter.to_list(r)` (traps on an unbounded range, which is `Iter.infinite?`; bound with `Iter.take` first), count with `Iter.count(r)`.
 
 ### Iter Interface
 
-The single iteration protocol is `Iter<T>`, defined in `std/iter`. It is pure protocol — two functions, no algorithms:
+The single iteration protocol is `Iter<T>`, defined in `std/iter`. It is pure protocol — three functions, no algorithms:
 
 ```nomi
 interface Iter<T> {
@@ -6402,10 +6402,37 @@ interface Iter<T> {
     open fn known_count(_collection: self) -> Maybe<Int> {
         None
     }
+
+    // True if this iterator never ends on its own, so a terminal that must
+    // reach its end could never answer. False means it may end.
+    open fn infinite?(_collection: self) -> Bool {
+        False
+    }
 }
 ```
 
 `each_while` walks the collection and pushes each element to `yield`; returning `False` from `yield` asks the source to stop, and `each_while` itself answers `True` when the source ran out and `False` when a consumer stopped it. That single Bool is the whole early-termination mechanism: `Iter.take(3)` over an infinite source stops it by refusing a fourth element, and `find`/`any?`/`all?`/`first` stop at the first decisive one. Because `each_while` reads a value it never mutates, Nomi iterators are replayable. An `Iter<T>` is an ordinary value: a binding, a parameter or result, a struct field, a tuple or record part, a `Some`/`Ok` or enum payload, a list element and a closure capture can all hold one. Holding it runs nothing, and each consumer runs it from its start, so a field read twice with `Iter.to_list` yields the same list twice. Any source can enter a position declared `Iter<T>` — a `List`, `Vector`, `Set`, `Map`, `String`, `Bytes`, range or a user type that implements `Iter` — and it keeps its own `known_count` there: `Iter.known_count(xs)` for an `xs: Iter<Int>` holding `[1, 2, 3]` is `Some(3)`. `List`, `Vector`, `Map`, `String` (via the grapheme iterator), and ranges over `Discrete` values all implement `Iter<T>` — so they feed the `Iter` owner functions directly. `List`/`Vector`/`Map`/`Set` and bounded ranges whose element type can count steps override `known_count`; everything else inherits the `None` default.
+
+**Infinite iterators.** `infinite?` says that an iterator never ends. `Iter.repeat`, `Iter.from`, `Iter.iterate` (whose step cannot `break`), `Range.from` and `Range.naturals` (unless the start is within 2^48 of `Int.max_value`, where the range ends), `Range.step_by` of an unbounded range whose step moves, and `Iter.cycle` of a source that is infinite or knows a non-zero count answer `True`; a user type answers `False` unless its `impl Iter` writes `infinite?`. The adapters carry the answer when the pipeline is built, so it costs nothing per element:
+
+| Adapter | Infinite when |
+|---|---|
+| `map`, `filter`, `drop`, `drop_while`, `with_index`, `scan`, `chunk_by`, `flat_map` | the source is, unless the callback can `break` |
+| `chunks(n)` | the source is and `n > 0` |
+| `cycle` | the source is, or knows a count above zero |
+| `concat(a, b)` | either is |
+| `zip(a, b)` | both are |
+| `take`, `take_while` | never |
+
+`filter` of an infinite source stays infinite even when nothing passes, since driving it to its end never finishes either way. `flat_map` is infinite only through its outer source: an inner iterator is not known until it runs. When in doubt the answer is `False`, so a pipeline that might end is never refused. `Iter.take(n)` also answers `known_count`: `n` over an infinite source, and the lesser of `n` and the source's count when it has one.
+
+A terminal that has to reach the end of its source asks `infinite?` before taking anything from it and traps on `True` (§17 *Traps, `Maybe` and `Result`*), naming the terminal the program called and the source that never ends, at the program's own line:
+
+```text
+line 3: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+```
+
+Those terminals are `to_list`, `to_vector`, `to_set`, `to_map`, `count`, `last`, `reverse`, `flatten`, `sort`, `sort_by`, `sort_with`, `partition`, `group_by`, `frequencies`, `min`, `max`, `min_by`, `max_by`, `sum`, `String.join`, `Maybe.values`, `Result.partition`, `Task.spawn_all`, `Supervisor.spawn_all`, and `reduce`, `each` and `map_reduce` when their callback cannot `break`. The terminals that may stop early do not trap: `first`, `find`, `any?`, `all?`, `contains?`, `get`, `empty?`, `not_empty?`, `each_while`, `Maybe.collect`, `Result.collect`, and a `reduce`, `each` or `map_reduce` whose callback can `break`. An iterator that never ends without saying so (a user type that does not write `infinite?`, a `take_while` whose predicate never fails) still runs until it is stopped.
 
 Implementing it means walking your own structure and stopping as soon as `yield` says to:
 
@@ -6442,13 +6469,13 @@ There are **no eager collection-adapter functions** (`List.map`, `Set.filter`, �
 
 ### `std/iter`
 
-The `std/iter` file hosts the `Iter<T>` interface and its owner functions. The protocol surface is only `each_while` (required) and the lone `open` default `known_count` (`Maybe<Int>`; `None` unless a type stores its size). Every generic iteration op lives on `Iter`, reached `Iter.X(...)`:
+The `std/iter` file hosts the `Iter<T>` interface and its owner functions. The protocol surface is only `each_while` (required) and the two `open` defaults `known_count` (`Maybe<Int>`; `None` unless a type stores its size) and `infinite?` (`Bool`; `False` unless the source never ends). Every generic iteration op lives on `Iter`, reached `Iter.X(...)`:
 
 - **Adapters** (lazy, return `Iter<...>` — one closure over the upstream's push loop, allocated when the chain is built rather than rebuilt per element, so pipelines fuse): `map`/`filter`/`take`/`drop`/`take_while`/`drop_while`/`flat_map`/`zip`/`cycle`/`concat`/`with_index`/`chunks`/`chunk_by`.
 - **Terminals** (consume, produce a scalar): `reduce`/`find`/`each`/`any?`/`all?`/`contains?`/`empty?`/`not_empty?`/`first`/`last`/`get`/`count`/`min`/`max`/`min_by`/`max_by`/`sum`/`sort`/`sort_by`/`sort_with`/`partition`/`group_by`/`frequencies`.
 - **Materializers / constructors** (consume or seed): `to_list`/`to_vector`/`to_set`/`to_map`/`reverse`/`flatten`/`from`/`repeat`/`iterate`.
 
-Because they're owner functions, `Iter.map` / `Iter.reduce` are not dispatch calls — the protocol functions remain `Iter.each_while` and `Iter.known_count`. `Iter.count` is O(1) on any source that stores or can compute its count (`List`/`Vector`/`Map`/`Set`/bounded countable ranges, via `known_count`) and an O(n) fold otherwise; like every full-consuming terminal it **does not terminate on an infinite source** — bound it with `Iter.take(n)` first.
+Because they're owner functions, `Iter.map` / `Iter.reduce` are not dispatch calls — the protocol functions remain `Iter.each_while`, `Iter.known_count` and `Iter.infinite?`. `Iter.count` is O(1) on any source that stores or can compute its count (`List`/`Vector`/`Map`/`Set`/bounded countable ranges, via `known_count`) and an O(n) fold otherwise; like every full-consuming terminal it traps on an infinite source (*Infinite iterators* above) — bound it with `Iter.take(n)` first.
 
 **Infinite constructors** (return iterators, consume nothing):
 
@@ -6556,7 +6583,7 @@ String.join([1, 2, 3], ", ") // type error: Iter<String> expected, got Iter<Int>
 
 This works for built-in iteration sources (`List`, `Vector`, `Map`, `String`, `Range`) and for any user-defined `Iter` impl — the unifier consults file-local impl element types first, then the package-wide stdlib registry.
 
-`break` and `continue` work in all `Iter` callbacks — same semantics as everywhere else (see §12). Short-circuit terminals (`find`, `any?`, `all?`, `empty?`, `first`) terminate on infinite sources when the predicate permits; full-consuming terminals (`count`, `reduce`, `last`, `sort`, `to_list`, …) do not — bound the source with `Iter.take(n)` first.
+`break` and `continue` work in all `Iter` callbacks — same semantics as everywhere else (see §12). Short-circuit terminals (`find`, `any?`, `all?`, `empty?`, `first`) terminate on infinite sources when the predicate permits; full-consuming terminals (`count`, `reduce`, `last`, `sort`, `to_list`, …) trap on one that is `Iter.infinite?` and never finish on one that never ends without saying so — bound the source with `Iter.take(n)` first.
 
 `Iter.zip` truncates to the shorter iterator:
 
@@ -8278,7 +8305,7 @@ opaque struct Range<T> where T: Comparable {
 }
 ```
 
-`end` is `None` only when the value is built via `Range.from(N)` or `Range.naturals()`; in that case `inclusive` carries no meaning and is canonically `False`. `Range<T>` implements `Iter<T>` when `T` implements `Discrete`, because iteration needs a successor operation. Bounded discrete ranges terminate; unbounded integer ranges don't, so bound them with `Iter.take(N)` downstream — `Range.from(1) |> Iter.take(10) |> Iter.to_list()`. Non-discrete ranges are interval values: use `Range.contains?("a".."m", "h")`, `Range.bounded?(0.0..=1.0)`, `Range.contains?(1.25d..=2.50d, 1.50d)`, and similar queries.
+`end` is `None` only when the value is built via `Range.from(N)` or `Range.naturals()`; in that case `inclusive` carries no meaning and is canonically `False`. `Range<T>` implements `Iter<T>` when `T` implements `Discrete`, because iteration needs a successor operation. Bounded discrete ranges terminate; unbounded integer ranges don't (they are `Iter.infinite?`, and a terminal that must reach their end traps), so bound them with `Iter.take(N)` downstream — `Range.from(1) |> Iter.take(10) |> Iter.to_list()`. Non-discrete ranges are interval values: use `Range.contains?("a".."m", "h")`, `Range.bounded?(0.0..=1.0)`, `Range.contains?(1.25d..=2.50d, 1.50d)`, and similar queries.
 
 Container-specific functions (`std/ranges`):
 
@@ -8289,7 +8316,7 @@ fn contains?(c: Range<T>, x: T) -> Bool    // Contains impl
 fn bounded?<T>(r: Range<T>) -> Bool
 ```
 
-Plus the `Iter` protocol for ranges whose endpoint type implements `Discrete` — `Iter.known_count(r)` is `Some(n)` for bounded discrete ranges that can count steps, `None` for an unbounded one (the safe bounded count). Generic ops are `Iter` owner functions: `Iter.to_list(r)` (hangs on unbounded; bound with `Iter.take` first), `Iter.count(r)`.
+Plus the `Iter` protocol for ranges whose endpoint type implements `Discrete` — `Iter.known_count(r)` is `Some(n)` for bounded discrete ranges that can count steps, `None` for an unbounded one (the safe bounded count). Generic ops are `Iter` owner functions: `Iter.to_list(r)` (traps on unbounded, which is `Iter.infinite?`; bound with `Iter.take` first), `Iter.count(r)`.
 
 Range operator precedence sits above pipes and below arithmetic — `1+2..5+6` groups as `(1+2)..(5+6)`. Pipe precedence sits above comparison, so `xs |> Iter.to_list() == [1, 2, 3]` groups as `(xs |> Iter.to_list()) == [1, 2, 3]`; range comparisons still group naturally as `(1..5) == (1..5)`. Range operands must have the same `Comparable` type.
 

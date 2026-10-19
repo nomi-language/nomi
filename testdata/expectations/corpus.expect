@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 380
-declared-cases 1180
+records 381
+declared-cases 1189
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2095,6 +2095,21 @@ T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: find returns 
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: each accepts break continue and return in callbacks
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: return inside iter callbacks is lambda scoped
 T test result: ok. 6 passed, 0 failed
+T
+C 13-iterators-and-pipes/infinite_test.nomi
+E 0
+N 9
+H becc11e8db90b050fe0a9ce9b9cf735a03b58f7e9895b94ddab1dec30fec9d89
+T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: the sources that never end say so
+T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: finite sources do not
+T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: a user source that does not write infinite? behaves as before
+T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: adapters keep it
+T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: adapters that can stop it make it finite or unknown
+T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: zip is infinite only when both sides are, concat when either is
+T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: take counts what it keeps
+T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: terminals that can stop early finish on an infinite source
+T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: Maybe.collect stops an infinite source at the first miss
+T test result: ok. 9 passed, 0 failed
 T
 C 13-iterators-and-pipes/iter_equality_test.nomi
 E 0

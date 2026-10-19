@@ -21,7 +21,7 @@ func irIterOwnArity(method string) (int, bool) {
 	case "map", "filter", "reduce", "scan", "map_reduce", "take", "sort_with", "sort_by", "any?", "all?", "each_while", "find", "zip", "concat", "get", "partition", "group_by",
 		"drop", "take_while", "drop_while", "each", "flat_map", "chunks", "chunk_by", "join":
 		return 2, true
-	case "to_list", "count", "empty?", "not_empty?", "sort", "first", "last", "reverse", "with_index", "known_count",
+	case "to_list", "count", "empty?", "not_empty?", "sort", "first", "last", "reverse", "with_index", "known_count", "infinite?",
 		"cycle", "to_set", "to_vector", "to_map", "flatten":
 		return 1, true
 	}
@@ -351,6 +351,10 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string)
 		// through the view.
 		mk, _ := bl.iterMaybeKind(kindInt)
 		return appendOp(t, ir.IterKnownCount, ir.IterOverSeq, mk, src), mk, false, true
+	case "infinite?":
+		// Every family is asked through its view: a collection's view never
+		// ends, a Range's and a user source's answer their own.
+		return appendOp(t, ir.IterInfinite, ir.IterOverSeq, kindBool, src), kindBool, false, true
 	case "get":
 		mk, ok := bl.iterMaybeKind(elem)
 		if !ok || args.kinds[1] != kindInt {
@@ -674,7 +678,21 @@ func (bl *irScalarBuilder) userSource(sk kind) (*implItem, kind) {
 	if kc := bl.g.implsByIface["Iter"][sk].items["known_count"]; kc != nil && !kc.inherited && bl.userKnownCount(sk) == nil {
 		return nil, kindInvalid
 	}
+	if inf := bl.g.implsByIface["Iter"][sk].items["infinite?"]; inf != nil && !inf.inherited && bl.userInfinite(sk) == nil {
+		return nil, kindInvalid
+	}
 	return it, elem
+}
+
+// userInfinite is the `infinite?` a named source's own `impl Iter` writes,
+// when its body is one the VM can link, or nil: the view asks it whether the
+// source never ends.
+func (bl *irScalarBuilder) userInfinite(sk kind) *implItem {
+	inf := bl.g.implsByIface["Iter"][sk].items["infinite?"]
+	if inf == nil || inf.inherited || !inf.lowerable || irImplSource(inf) == nil || len(inf.params) != 1 || inf.params[0] != sk || inf.result != kindBool {
+		return nil
+	}
+	return inf
 }
 
 // userKnownCount is the `known_count` a named source's own `impl Iter`
@@ -693,18 +711,29 @@ func (bl *irScalarBuilder) userKnownCount(sk kind) *implItem {
 }
 
 // userView views a user source through rt.UserSeq. The view's second operand
-// references the impl's `each_while`, and a third its written `known_count`.
+// references the impl's `each_while`, a third its written `known_count`, and
+// a fourth its written `infinite?`. A view with a fourth and no written
+// `known_count` holds Unit third: the source inherits the declining default.
 func (bl *irScalarBuilder) userView(at ast.Node, src ir.Temp, sk kind, it *implItem, elem kind) ir.Temp {
 	pos := bl.g.irNodePos(at)
-	ref := ir.NewRefFunc(pos, bl.f.NewTemp(), bl.g.irCalleeSym(it, sk.nomi()+"."+it.name))
-	bl.b.Append(ref)
-	bl.side(ref.Dst(), irScalarSide{k: funcKindIn(bl.g, it.params, it.result)})
-	operands := []ir.Temp{src, ref.Dst()}
+	refTo := func(it *implItem) ir.Temp {
+		ref := ir.NewRefFunc(pos, bl.f.NewTemp(), bl.g.irCalleeSym(it, sk.nomi()+"."+it.name))
+		bl.b.Append(ref)
+		bl.side(ref.Dst(), irScalarSide{k: funcKindIn(bl.g, it.params, it.result)})
+		return ref.Dst()
+	}
+	operands := []ir.Temp{src, refTo(it)}
 	if kc := bl.userKnownCount(sk); kc != nil {
-		count := ir.NewRefFunc(pos, bl.f.NewTemp(), bl.g.irCalleeSym(kc, sk.nomi()+"."+kc.name))
-		bl.b.Append(count)
-		bl.side(count.Dst(), irScalarSide{k: funcKindIn(bl.g, kc.params, kc.result)})
-		operands = append(operands, count.Dst())
+		operands = append(operands, refTo(kc))
+	}
+	if inf := bl.userInfinite(sk); inf != nil {
+		if len(operands) == 2 {
+			unit := ir.NewUnit(pos, bl.f.NewTemp())
+			bl.b.Append(unit)
+			bl.side(unit.Dst(), irScalarSide{k: kindUnit})
+			operands = append(operands, unit.Dst())
+		}
+		operands = append(operands, refTo(inf))
 	}
 	n := ir.NewIter(pos, bl.f.NewTemp(), ir.IterView, ir.IterOverUserImpl, operands...)
 	bl.b.Append(n)

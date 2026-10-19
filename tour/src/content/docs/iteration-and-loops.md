@@ -194,7 +194,10 @@ Iteration is built from three pieces:
 - **The [`Iter` interface](/reference/iter/#interface-iter).** A type
   implements one function, `each_while`, which hands each element to a
   callback until the callback returns `False`. A type that knows its size can
-  also override `known_count`. Then every `Iter` function (`map`, `filter`,
+  also override `known_count`, and one that never ends can override
+  `infinite?`, so that `Iter.to_list`, `Iter.count` and the other functions
+  that need every element stop with an error instead of running forever. Then
+  every `Iter` function (`map`, `filter`,
   `reduce`, `take_while`, `find`, `count` and the rest) works on that type.
 - **[`Iter.loop`](/reference/iter/#iterloop)**, for any loop with its own
   state and stopping rule.

@@ -1114,6 +1114,8 @@
 13-iterators-and-pipes/constrained_sort/sort_widget.nomi:SortWidget.compare	ran
 13-iterators-and-pipes/constrained_sort/sort_widget.nomi:SortWidget.inspect	ran
 13-iterators-and-pipes/constrained_sort/sort_widget.nomi:make	ran
+13-iterators-and-pipes/infinite_test.nomi:Countdown.each_while	ran
+13-iterators-and-pipes/infinite_test.nomi:Countdown.inspect	ran
 13-iterators-and-pipes/iter_equality_test.nomi:reports?	ran
 13-iterators-and-pipes/iter_test.nomi:Tree.each_while	PROBE: a synthesized argument is not a value of the declared type
 13-iterators-and-pipes/iter_test.nomi:Tree.inspect	PROBE: a synthesized argument is not a value of the declared type

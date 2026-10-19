@@ -485,6 +485,7 @@ var failureFixtures = []string{
 	"func_operand_row.nomi",
 	"generic_struct.nomi",
 	"impl_call_operand_row.nomi",
+	"infinite_iter_traps.nomi",
 	"inspect_through_list.nomi",
 	"iter_operand_report.nomi",
 	"ordering.nomi",
