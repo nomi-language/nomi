@@ -145,6 +145,96 @@ and `reduce` keeps the total as it was.
 output. In `filter`, `break True` keeps this element and `break False` drops
 it.
 
+## Helper functions that `break` or `continue`
+
+A named function can use `break` and `continue` too. They act on the
+iteration the function is the callback of, so pass the function itself as the
+callback, or make it the whole body of a callback lambda that passes its
+parameters on:
+
+```nomi-run
+fn keep_small(x: Int) -> Int {
+    if x > 100 { continue }
+    x
+}
+
+fn add_until_zero(total: Int, x: Int) -> Int {
+    if x == 0 { break }
+    total + x
+}
+
+fn main() {
+    small =
+        [5, 500, 7]
+        |> Iter.map(keep_small)
+        |> Iter.to_list()
+
+    dbg small
+
+    total =
+        [1, 2, 0, 4]
+        |> Iter.reduce(fn total = 0, x -> add_until_zero(total, x))
+
+    dbg total
+}
+
+```
+<!-- expect
+dbg line 17: small = [5, 7]
+dbg line 23: total = 3
+-->
+
+`reduce` needs the lambda because its starting value is the default of the
+lambda's first parameter, `total = 0`, and a named function has nowhere to
+write one. The lambda only passes its parameters on, so `add_until_zero`'s
+`break` stops the reduction.
+
+Calling such a helper anywhere else in a callback is an error, as here, where
+the call follows a binding:
+
+```nomi
+total =
+    [1, 2, 0, 4]
+    |> Iter.reduce(fn total = 0, x -> {
+        doubled = x * 2
+        add_until_zero(total, doubled)
+    })
+```
+
+```text
+`add_until_zero` uses `break`, so it can only be passed as an iteration callback itself (`Iter.map(xs, add_until_zero)`) or be the whole body of a callback lambda (`fn x -> add_until_zero(x)`)
+```
+
+A `break` or `continue` inside a call would stop or skip the rest of the
+callback without the callback saying so, and Nomi has no non-local control
+flow. When the callback should decide, have the helper return a `Maybe` (or
+an enum) and write the `continue` in the callback:
+
+```nomi-run
+fn small(x: Int) -> Maybe<Int> {
+    if x > 100 { None } else { Some(x) }
+}
+
+fn main() {
+    doubled =
+        [5, 500, 7]
+        |> Iter.map(fn x -> {
+            n = case small(x) {
+                Some(n) -> n
+                None -> continue
+            }
+            n * 2
+        })
+        |> Iter.to_list()
+
+    dbg doubled
+}
+
+```
+<!-- expect
+dbg line 17: doubled = [10, 14]
+-->
+
 ## `return` is lambda-scoped
 
 ```nomi-run

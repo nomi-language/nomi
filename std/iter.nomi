@@ -54,6 +54,12 @@
 //# `Iter` also hosts `loop`, the state-threading repetition primitive —
 //# it takes no collection, but its callback speaks the same `break`/`continue`
 //# protocol as every other iteration callback here.
+//#
+//# A named function that uses `break` or `continue` acts only on an
+//# iteration it is directly the callback of: pass it as the callback
+//# (`Iter.map(xs, keep)`), or make it the whole body of a callback lambda
+//# (`fn acc = 0, x -> keep(acc, x)`). See
+//# [helper functions that break or continue](/iteration-and-loops/#helper-functions-that-break-or-continue).
 
 import {
     add.Add
