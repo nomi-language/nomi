@@ -135,6 +135,10 @@ type typeRegistry struct {
 	// owner's def: an impl another file writes for it is recorded for
 	// dispatch there (irInstanceImpls).
 	erasedInsts map[*typeDef]bool
+	// boxedEnums is every enum declaration with an `embeds` variant some
+	// file boxes into an existential (irboxed.go), whose impls its declaring
+	// file records under the enum's own name for the box's dispatch.
+	boxedEnums map[ast.Node]bool
 	// aliasOwner is the Go-spelled PACKAGE plus mirror name of every foreign
 	// alias some gen has already claimed, so exactly one gen declares it.
 	//

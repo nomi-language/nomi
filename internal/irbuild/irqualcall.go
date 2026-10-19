@@ -134,6 +134,12 @@ func (bl *irScalarBuilder) irQualLowerArgs(t *ast.Call) irQualArgs {
 				src, k, mobile = adapted, want, false
 			}
 		}
+		if want, boxes := bl.qualCheckedBoxWant(t, i, k); boxes {
+			// `P.pair(p, [1, 2])` with a `Show` parameter: a value whose
+			// runtime type does not name its impl enters boxed
+			// (irboxed.go), so the callee's selection sees the parameter.
+			src, k, mobile = bl.eraseBoxed(arg, src, want, k), want, false
+		}
 		// Materialize before the next argument can emit statements. Delaying
 		// this copy until qualEmit would reorder effects.
 		if !mobile && i != len(t.Args)-1 {
@@ -419,6 +425,26 @@ func (bl *irScalarBuilder) qualCheckedFuncWant(t *ast.Call, i int, k kind) (kind
 		}
 	}
 	return kindInvalid, false
+}
+
+// qualCheckedBoxWant is the existential the checker solved for operand i of
+// t when a value of kind k enters it boxed (irBoxedErasure).
+func (bl *irScalarBuilder) qualCheckedBoxWant(t *ast.Call, i int, k kind) (kind, bool) {
+	if k.tag == tagIface || bl.g.stdModule != "" {
+		return kindInvalid, false
+	}
+	if _, _, container := stdRecvParts(k); !container && !irBoxedEnum(k) {
+		return kindInvalid, false
+	}
+	ft := bl.g.checkedCallSignature(t)
+	if ft == nil {
+		ft = bl.g.declaredCallSignature(t)
+	}
+	if ft == nil || i >= len(ft.Params) || irUnsolvedType(ft.Params[i]) {
+		return kindInvalid, false
+	}
+	want := bl.g.project(ft.Params[i])
+	return want, want != k && bl.g.irBoxedErasure(want, k)
 }
 
 // declaredCallSignature is the callee's declared function type, for a

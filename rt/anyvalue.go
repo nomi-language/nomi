@@ -108,7 +108,7 @@ func (k *Keys) HashFunc() func(any) uint64 {
 
 // Equal is Nomi's equality over Values with k's impls; see Keys.
 func (k *Keys) Equal(a, b any) bool {
-	a, b = EmbeddedPayload(a), EmbeddedPayload(b)
+	a, b = EmbeddedPayload(Unbox(a)), EmbeddedPayload(Unbox(b))
 	switch av := a.(type) {
 	case int64:
 		bv, ok := b.(int64)
@@ -315,6 +315,7 @@ func Hash(v any) uint64 { return (*Keys)(nil).Hash(v) }
 
 // Hash is the hash consistent with k.Equal; see Keys.
 func (k *Keys) Hash(v any) uint64 {
+	v = Unbox(v)
 	switch x := v.(type) {
 	case int64:
 		return HashInt(x)

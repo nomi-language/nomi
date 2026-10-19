@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 378
-declared-cases 1175
+records 380
+declared-cases 1180
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1527,6 +1527,24 @@ H 706d16cd65b39d135fe03375fd3e2fd411cc5888c67cad2f4f671848617c7cb8
 T ok <root>/tests/11-interfaces-and-impls/block_impl_diagnostics_test.nomi :: an impl block inside a test body is rejected
 T ok <root>/tests/11-interfaces-and-impls/block_impl_diagnostics_test.nomi :: a derive inside a lambda body is rejected
 T test result: ok. 2 passed, 0 failed
+T
+C 11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi
+E 0
+N 5
+H 55a11559b94b1811cf3b8b9c1af025db1582cbb56aa9710c6d87ff272ccc3c91
+T ok <root>/tests/11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi :: each container held as the interface dispatches to its instance's impl
+T ok <root>/tests/11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi :: a parameter, a result, a list element, a field and a payload
+T ok <root>/tests/11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi :: a generic interface's instance held by a container
+T ok <root>/tests/11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi :: an embeds enum's struct variant beside its own variant and the struct
+T ok <root>/tests/11-interfaces-and-impls/boxed_existentials/boxed_existentials_test.nomi :: a boxed value compares and renders as the value
+T test result: ok. 5 passed, 0 failed
+T
+C 11-interfaces-and-impls/boxed_existentials/protocols.nomi
+E 1
+N 0
+H 77b1a162a2eba3e46a0e699dcb6004c986f9b9af5baeacc699c4603969c508ec
+T --- stderr ---
+T nomi run: <root>/tests/11-interfaces-and-impls/boxed_existentials/protocols.nomi declares no `fn main`, so there is no program to run
 T
 C 11-interfaces-and-impls/container_impls/container_impls_test.nomi
 E 0

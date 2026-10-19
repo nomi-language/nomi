@@ -154,6 +154,7 @@ const (
 	KindTuple                          // `#(1, "a")`
 	KindEnum                           // a variant of a named enum
 	KindDistinct                       // a distinct value `Id(5)` or a marker `Expired`
+	KindBoxed                          // a boxed existential: see Box
 )
 
 // VariantShape is how one enum variant carries its payload.

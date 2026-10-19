@@ -482,6 +482,11 @@ func (bl *irScalarBuilder) coerceEmpty(at ast.Node, v ir.Temp, have, want kind) 
 		d, variant, _ := embedsVariant(want, have)
 		return bl.embedWiden(at, v, d, variant)
 	}
+	if bl.g.irBoxedErasure(want, have) {
+		// A value whose runtime type does not name its impl enters boxed
+		// with the type it has here (irboxed.go).
+		return bl.eraseBoxed(at, v, want, have), want, true
+	}
 	if bl.g.irErases(want, have) {
 		// A concrete value passed where its interface is expected: the VM's
 		// existential is the concrete value itself, as a struct literal's

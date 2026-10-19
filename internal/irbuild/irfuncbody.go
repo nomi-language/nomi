@@ -3007,6 +3007,11 @@ func (bl *irScalarBuilder) bindingExpression(b *ast.Binding) (ir.Temp, kind, boo
 		// name: a record or tuple built from it (`#{d: d}`) then has the
 		// kind the checker gives it.
 		v, k, _, ok := bl.lowerTypedOperand(b.Value, want)
+		if ok && k != want && bl.g.irBoxedErasure(want, k) {
+			// A value whose runtime type does not name its impl enters
+			// boxed with the type it has here (irboxed.go).
+			return bl.eraseBoxed(b.Value, v, want, k), want, true
+		}
 		if ok && k != want && !bl.g.irErases(want, k) {
 			irDeclineNote("a value of kind " + k.nomi() + " held as the existential " + want.nomi())
 		}

@@ -185,6 +185,17 @@ const (
 		"impl Show for Map<String, Int> {\n    fn show(m: Map<String, Int>) -> String {\n        \"map${Map.size(m)}\"\n    }\n}\n\n" +
 		"impl Zero for List<T> where T: Zero {\n    fn zero(n: Int) -> List<T> {\n        Iter.repeat(T.zero(n)) |> Iter.take(2) |> Iter.to_list()\n    }\n}\n\n" +
 		"fn shown<T>(x: T) -> String where T: Show {\n    T.loud(x)\n}"
+	// A program's generic interface implemented for a std container.
+	mxHas = "interface Has<T> {\n    fn count_of(value: self, x: T) -> String\n}\n\n" +
+		"impl Has<Int> for List<Int> {\n    fn count_of(xs: List<Int>, x: Int) -> String {\n" +
+		"        if (xs |> Iter.filter(&(&1 == x)) |> Iter.count()) == 2 {\n            \"two\"\n        } else {\n            \"other\"\n        }\n    }\n}"
+	// An interface implemented for an enum with an `embeds` variant and for
+	// the struct it embeds.
+	mxSays = mxShape + "\n\ninterface Says {\n    fn says(value: self) -> String\n}\n\n" +
+		"impl Says for Shape {\n    fn says(s: Shape) -> String {\n        case s {\n            #.Spot{n} -> \"shape spot ${n}\"\n            _ -> \"shape other\"\n        }\n    }\n}\n\n" +
+		"impl Says for Spot {\n    fn says(s: Spot) -> String {\n        \"spot ${s.n}\"\n    }\n}\n\n" +
+		"impl Says for Int {\n    fn says(n: Int) -> String {\n        \"int ${n}\"\n    }\n}\n\n" +
+		"fn spot_shape() -> Shape {\n    #Spot{n: 2}\n}"
 )
 
 var mxFeatures = []mxFeature{
@@ -290,6 +301,20 @@ var mxFeatures = []mxFeature{
 		want: "[[5, 5], [5, 5]]", tags: tagCall},
 	{name: "container existential", decls: mxShow, typ: "Show", expr: "[1, 2]", obs: "Show.loud($v)", want: "[i1 i2]!",
 		tags: tagExistential | tagWidens},
+	// Two instances of one container in one list of existentials: each
+	// element's box names its own instance, whose body differs.
+	{name: "container existential instances", decls: mxShow, typ: "List<Show>", expr: "[[1], [[2]], Some(3)]",
+		obs: `$v |> Iter.map(&Show.show(&1)) |> String.join(",")`, want: "[i1],[[i2]],some i3",
+		tags: tagExistential | tagExpects, reject: "list element type mismatch"},
+	{name: "container generic existential", decls: mxHas, typ: "Has<Int>", expr: "[1, 2, 2]", obs: "Has.count_of($v, 2)",
+		want: "two", tags: tagExistential | tagWidens},
+	// An `embeds` enum's widened struct and its own variant held as the
+	// interface beside the embedded struct, which implements it too.
+	{name: "embeds existential", decls: mxSays, typ: "Says", expr: "spot_shape()", obs: "Says.says($v)",
+		want: "shape spot 2", tags: tagExistential | tagWidens},
+	{name: "embeds existential list", decls: mxSays, typ: "List<Says>", expr: "[spot_shape(), 5, Shape.Dot, #Spot{n: 4}]",
+		obs: `$v |> Iter.map(&Says.says(&1)) |> String.join(",")`, want: "shape spot 2,int 5,shape other,spot 4",
+		tags: tagExistential | tagExpects, reject: "list element type mismatch"},
 	{name: "existential list", typ: "List<Display>", expr: `[1, "a"]`,
 		obs: `$v |> Iter.map(fn d -> Display.to_string(d)) |> String.join(",")`, want: "1,a",
 		tags: tagExistential | tagExpects, reject: "list element type mismatch"},
@@ -1068,9 +1093,7 @@ func checkCell(dir string, c mxCell) mxOutcome {
 var mxKnown = []struct {
 	gap   string
 	match func(c mxCell) bool
-}{
-	{gap: "std container held as a program interface", match: func(c mxCell) bool { return c.f.name == "container existential" }},
-}
+}{}
 
 func mxKnownFor(c mxCell) string {
 	for _, k := range mxKnown {
