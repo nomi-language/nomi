@@ -1,0 +1,267 @@
+nomi-cldr	1
+cldr	48.2
+parent	az-Arab	und
+parent	az-Cyrl	und
+parent	bal-Latn	und
+parent	blt-Latn	und
+parent	bm-Nkoo	und
+parent	bs-Cyrl	und
+parent	byn-Latn	und
+parent	cu-Glag	und
+parent	dje-Arab	und
+parent	dyo-Arab	und
+parent	en-150	en-001
+parent	en-AG	en-001
+parent	en-AI	en-001
+parent	en-AT	en-150
+parent	en-AU	en-001
+parent	en-BB	en-001
+parent	en-BE	en-150
+parent	en-BM	en-001
+parent	en-BS	en-001
+parent	en-BW	en-001
+parent	en-BZ	en-001
+parent	en-CC	en-001
+parent	en-CH	en-150
+parent	en-CK	en-001
+parent	en-CM	en-001
+parent	en-CX	en-001
+parent	en-CY	en-001
+parent	en-CZ	en-150
+parent	en-DE	en-150
+parent	en-DG	en-001
+parent	en-DK	en-150
+parent	en-DM	en-001
+parent	en-Dsrt	und
+parent	en-EE	en-150
+parent	en-ER	en-001
+parent	en-ES	en-150
+parent	en-FI	en-150
+parent	en-FJ	en-001
+parent	en-FK	en-001
+parent	en-FM	en-001
+parent	en-FR	en-150
+parent	en-GB	en-001
+parent	en-GD	en-001
+parent	en-GE	en-150
+parent	en-GG	en-001
+parent	en-GH	en-001
+parent	en-GI	en-001
+parent	en-GM	en-001
+parent	en-GS	en-001
+parent	en-GY	en-001
+parent	en-HK	en-001
+parent	en-HU	en-150
+parent	en-ID	en-001
+parent	en-IE	en-001
+parent	en-IL	en-001
+parent	en-IM	en-001
+parent	en-IN	en-001
+parent	en-IO	en-001
+parent	en-IT	en-150
+parent	en-JE	en-001
+parent	en-JM	en-001
+parent	en-KE	en-001
+parent	en-KI	en-001
+parent	en-KN	en-001
+parent	en-KY	en-001
+parent	en-LC	en-001
+parent	en-LR	en-001
+parent	en-LS	en-001
+parent	en-LT	en-150
+parent	en-LV	en-150
+parent	en-MG	en-001
+parent	en-MO	en-001
+parent	en-MS	en-001
+parent	en-MT	en-001
+parent	en-MU	en-001
+parent	en-MV	en-001
+parent	en-MW	en-001
+parent	en-MY	en-001
+parent	en-NA	en-001
+parent	en-NF	en-001
+parent	en-NG	en-001
+parent	en-NL	en-150
+parent	en-NO	en-150
+parent	en-NR	en-001
+parent	en-NU	en-001
+parent	en-NZ	en-001
+parent	en-PG	en-001
+parent	en-PK	en-001
+parent	en-PL	en-150
+parent	en-PN	en-001
+parent	en-PT	en-150
+parent	en-PW	en-001
+parent	en-RO	en-150
+parent	en-RW	en-001
+parent	en-SB	en-001
+parent	en-SC	en-001
+parent	en-SD	en-001
+parent	en-SE	en-150
+parent	en-SG	en-001
+parent	en-SH	en-001
+parent	en-SI	en-150
+parent	en-SK	en-150
+parent	en-SL	en-001
+parent	en-SS	en-001
+parent	en-SX	en-001
+parent	en-SZ	en-001
+parent	en-Shaw	und
+parent	en-TC	en-001
+parent	en-TK	en-001
+parent	en-TO	en-001
+parent	en-TT	en-001
+parent	en-TV	en-001
+parent	en-TZ	en-001
+parent	en-UA	en-150
+parent	en-UG	en-001
+parent	en-VC	en-001
+parent	en-VG	en-001
+parent	en-VU	en-001
+parent	en-WS	en-001
+parent	en-ZA	en-001
+parent	en-ZM	en-001
+parent	en-ZW	en-001
+parent	es-AR	es-419
+parent	es-BO	es-419
+parent	es-BR	es-419
+parent	es-BZ	es-419
+parent	es-CL	es-419
+parent	es-CO	es-419
+parent	es-CR	es-419
+parent	es-CU	es-419
+parent	es-DO	es-419
+parent	es-EC	es-419
+parent	es-GT	es-419
+parent	es-HN	es-419
+parent	es-JP	es-419
+parent	es-MX	es-419
+parent	es-NI	es-419
+parent	es-PA	es-419
+parent	es-PE	es-419
+parent	es-PR	es-419
+parent	es-PY	es-419
+parent	es-SV	es-419
+parent	es-US	es-419
+parent	es-UY	es-419
+parent	es-VE	es-419
+parent	ff-Adlm	und
+parent	ff-Arab	und
+parent	ha-Arab	und
+parent	hi-Latn	en-IN
+parent	ht	fr-HT
+parent	iu-Latn	und
+parent	kaa-Latn	und
+parent	kk-Arab	und
+parent	kok-Latn	und
+parent	ks-Deva	und
+parent	ku-Arab	und
+parent	kxv-Deva	und
+parent	kxv-Orya	und
+parent	kxv-Telu	und
+parent	ky-Arab	und
+parent	ky-Latn	und
+parent	ml-Arab	und
+parent	mn-Mong	und
+parent	mni-Mtei	und
+parent	ms-Arab	und
+parent	nb	no
+parent	nn	no
+parent	no-NO	no
+parent	pa-Arab	und
+parent	pt-AO	pt-PT
+parent	pt-CH	pt-PT
+parent	pt-CV	pt-PT
+parent	pt-FR	pt-PT
+parent	pt-GQ	pt-PT
+parent	pt-GW	pt-PT
+parent	pt-LU	pt-PT
+parent	pt-MO	pt-PT
+parent	pt-MZ	pt-PT
+parent	pt-ST	pt-PT
+parent	pt-TL	pt-PT
+parent	sat-Deva	und
+parent	sd-Deva	und
+parent	sd-Khoj	und
+parent	sd-Sind	und
+parent	shi-Latn	und
+parent	so-Arab	und
+parent	sr-Latn	und
+parent	suz-Sunu	und
+parent	sw-Arab	und
+parent	tg-Arab	und
+parent	ug-Cyrl	und
+parent	uz-Arab	und
+parent	uz-Cyrl	und
+parent	vai-Latn	und
+parent	wo-Arab	und
+parent	yo-Arab	und
+parent	yue-Hans	und
+parent	zh-Hant	und
+parent	zh-Hant-MO	zh-Hant-HK
+nonlikely-script-parent	und
+cardinal	af,an,asa,az,bal,bem,bez,bg,brx,ce,cgg,chr,ckb,dv,ee,el,eo,eu,fo,fur,gsw,ha,haw,hu,jgo,jmc,ka,kaj,kcg,kk,kkj,kl,ks,ksb,ku,ky,lb,lg,mas,mgo,ml,mn,mr,nah,nb,nd,ne,nn,nnh,no,nr,ny,nyn,om,or,os,pap,ps,rm,rof,rwk,saq,sd,sdh,seh,sn,so,sq,ss,ssy,st,syr,ta,te,teo,tig,tk,tn,tr,ts,ug,uz,ve,vo,vun,wae,xh,xog	one n = 1
+cardinal	ak,bho,csw,guw,ln,mg,nso,pa,ti,wa	one n = 0..1
+cardinal	am,as,bn,doi,fa,gu,hi,kn,kok,kok-Latn,pcm,zu	one i = 0 or n = 1
+cardinal	ar,ars	zero n = 0	one n = 1	two n = 2	few n % 100 = 3..10	many n % 100 = 11..99
+cardinal	ast,de,en,et,fi,fy,gl,ia,ie,io,lij,nl,sc,sv,sw,ur,yi	one i = 1 and v = 0
+cardinal	be	one n % 10 = 1 and n % 100 != 11	few n % 10 = 2..4 and n % 100 != 12..14	many n % 10 = 0 or n % 10 = 5..9 or n % 100 = 11..14
+cardinal	blo,cv,ksh	zero n = 0	one n = 1
+cardinal	bm,bo,dz,hnj,id,ig,ii,ja,jbo,jv,jw,kde,kea,km,ko,lkt,lo,ms,my,nqo,osa,sah,ses,sg,su,th,to,tpi,und,vi,wo,yo,yue,zh
+cardinal	br	one n % 10 = 1 and n % 100 != 11,71,91	two n % 10 = 2 and n % 100 != 12,72,92	few n % 10 = 3..4,9 and n % 100 != 10..19,70..79,90..99	many n != 0 and n % 1000000 = 0
+cardinal	bs,hr,sh,sr	one v = 0 and i % 10 = 1 and i % 100 != 11 or f % 10 = 1 and f % 100 != 11	few v = 0 and i % 10 = 2..4 and i % 100 != 12..14 or f % 10 = 2..4 and f % 100 != 12..14
+cardinal	ca,it,lld,pt-PT,scn,vec	one i = 1 and v = 0	many e = 0 and i != 0 and i % 1000000 = 0 and v = 0 or e != 0..5
+cardinal	ceb,fil,tl	one v = 0 and i = 1,2,3 or v = 0 and i % 10 != 4,6,9 or v != 0 and f % 10 != 4,6,9
+cardinal	cs,sk	one i = 1 and v = 0	few i = 2..4 and v = 0	many v != 0
+cardinal	cy	zero n = 0	one n = 1	two n = 2	few n = 3	many n = 6
+cardinal	da	one n = 1 or t != 0 and i = 0,1
+cardinal	dsb,hsb	one v = 0 and i % 100 = 1 or f % 100 = 1	two v = 0 and i % 100 = 2 or f % 100 = 2	few v = 0 and i % 100 = 3..4 or f % 100 = 3..4
+cardinal	es	one n = 1	many e = 0 and i != 0 and i % 1000000 = 0 and v = 0 or e != 0..5
+cardinal	ff,hy,kab	one i = 0,1
+cardinal	fr	one i = 0,1	many e = 0 and i != 0 and i % 1000000 = 0 and v = 0 or e != 0..5
+cardinal	ga	one n = 1	two n = 2	few n = 3..6	many n = 7..10
+cardinal	gd	one n = 1,11	two n = 2,12	few n = 3..10,13..19
+cardinal	gv	one v = 0 and i % 10 = 1	two v = 0 and i % 10 = 2	few v = 0 and i % 100 = 0,20,40,60,80	many v != 0
+cardinal	he	one i = 1 and v = 0 or i = 0 and v != 0	two i = 2 and v = 0
+cardinal	is	one t = 0 and i % 10 = 1 and i % 100 != 11 or t % 10 = 1 and t % 100 != 11
+cardinal	iu,naq,sat,se,sma,smi,smj,smn,sms	one n = 1	two n = 2
+cardinal	kw	zero n = 0	one n = 1	two n % 100 = 2,22,42,62,82 or n % 1000 = 0 and n % 100000 = 1000..20000,40000,60000,80000 or n != 0 and n % 1000000 = 100000	few n % 100 = 3,23,43,63,83	many n != 1 and n % 100 = 1,21,41,61,81
+cardinal	lag	zero n = 0	one i = 0,1 and n != 0
+cardinal	lt	one n % 10 = 1 and n % 100 != 11..19	few n % 10 = 2..9 and n % 100 != 11..19	many f != 0
+cardinal	lv,prg	zero n % 10 = 0 or n % 100 = 11..19 or v = 2 and f % 100 = 11..19	one n % 10 = 1 and n % 100 != 11 or v = 2 and f % 10 = 1 and f % 100 != 11 or v != 2 and f % 10 = 1
+cardinal	mk	one v = 0 and i % 10 = 1 and i % 100 != 11 or f % 10 = 1 and f % 100 != 11
+cardinal	mo,ro	one i = 1 and v = 0	few v != 0 or n = 0 or n != 1 and n % 100 = 1..19
+cardinal	mt	one n = 1	two n = 2	few n = 0 or n % 100 = 3..10	many n % 100 = 11..19
+cardinal	pl	one i = 1 and v = 0	few v = 0 and i % 10 = 2..4 and i % 100 != 12..14	many v = 0 and i != 1 and i % 10 = 0..1 or v = 0 and i % 10 = 5..9 or v = 0 and i % 100 = 12..14
+cardinal	pt	one i = 0..1	many e = 0 and i != 0 and i % 1000000 = 0 and v = 0 or e != 0..5
+cardinal	ru,uk	one v = 0 and i % 10 = 1 and i % 100 != 11	few v = 0 and i % 10 = 2..4 and i % 100 != 12..14	many v = 0 and i % 10 = 0 or v = 0 and i % 10 = 5..9 or v = 0 and i % 100 = 11..14
+cardinal	sgs	one n % 10 = 1 and n % 100 != 11	two n = 2	few n != 2 and n % 10 = 2..9 and n % 100 != 11..19	many f != 0
+cardinal	shi	one i = 0 or n = 1	few n = 2..10
+cardinal	si	one n = 0,1 or i = 0 and f = 1
+cardinal	sl	one v = 0 and i % 100 = 1	two v = 0 and i % 100 = 2	few v = 0 and i % 100 = 3..4 or v != 0
+cardinal	tzm	one n = 0..1 or n = 11..99
+ordinal	af,am,an,ar,ast,bg,bs,ce,cs,cv,da,de,dsb,el,es,et,eu,fa,fi,fy,gl,gsw,he,hr,hsb,ia,id,ie,is,ja,km,kn,ko,ky,lt,lv,ml,mn,my,nb,nl,no,pa,pl,prg,ps,pt,ru,sd,sh,si,sk,sl,sr,sw,ta,te,th,tpi,tr,und,ur,uz,yue,zh,zu
+ordinal	as,bn	one n = 1,5,7,8,9,10	two n = 2,3	few n = 4	many n = 6
+ordinal	az	one i % 10 = 1,2,5,7,8 or i % 100 = 20,50,70,80	few i % 10 = 3,4 or i % 1000 = 100,200,300,400,500,600,700,800,900	many i = 0 or i % 10 = 6 or i % 100 = 40,60,90
+ordinal	bal,fil,fr,ga,hy,lo,mo,ms,ro,tl,vi	one n = 1
+ordinal	be	few n % 10 = 2,3 and n % 100 != 12,13
+ordinal	blo	zero i = 0	one i = 1	few i = 2,3,4,5,6
+ordinal	ca	one n = 1,3	two n = 2	few n = 4
+ordinal	cy	zero n = 0,7,8,9	one n = 1	two n = 2	few n = 3,4	many n = 5,6
+ordinal	en	one n % 10 = 1 and n % 100 != 11	two n % 10 = 2 and n % 100 != 12	few n % 10 = 3 and n % 100 != 13
+ordinal	gd	one n = 1,11	two n = 2,12	few n = 3,13
+ordinal	gu,hi	one n = 1	two n = 2,3	few n = 4	many n = 6
+ordinal	hu	one n = 1,5
+ordinal	it,lld,sc,vec	many n = 11,8,80,800
+ordinal	ka	one i = 1	many i = 0 or i % 100 = 2..20,40,60,80
+ordinal	kk	many n % 10 = 6 or n % 10 = 9 or n % 10 = 0 and n != 0
+ordinal	kok,kok-Latn,mr	one n = 1	two n = 2,3	few n = 4
+ordinal	kw	one n = 1..4 or n % 100 = 1..4,21..24,41..44,61..64,81..84	many n = 5 or n % 100 = 5
+ordinal	lij,scn	many n = 11,8,80..89,800..899
+ordinal	mk	one i % 10 = 1 and i % 100 != 11	two i % 10 = 2 and i % 100 != 12	many i % 10 = 7,8 and i % 100 != 17,18
+ordinal	ne	one n = 1..4
+ordinal	or	one n = 1,5,7..9	two n = 2,3	few n = 4	many n = 6
+ordinal	sq	one n = 1	many n % 10 = 4 and n % 100 != 14
+ordinal	sv	one n % 10 = 1,2 and n % 100 != 11,12
+ordinal	tk	few n % 10 = 6,9 or n = 10
+ordinal	uk	few n % 10 = 3 and n % 100 != 13
