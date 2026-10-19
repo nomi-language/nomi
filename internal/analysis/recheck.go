@@ -96,8 +96,9 @@ func isPositionField(f reflect.StructField) bool {
 // depend on: every top-level declaration as the parser wrote it, its
 // visibility, signature, type parameters and bounds, type body, impl and
 // derive headers with their items' signatures, imports, `once` bindings with
-// their values, parameter defaults and interface default bodies, and whether
-// the file has `main` and `boot`. It leaves out what bodyFields name,
+// their values, parameter defaults and interface default bodies, which of
+// `break` and `continue` each function's body uses, and whether the file
+// has `main` and `boot`. It leaves out what bodyFields name,
 // positions and comments. Two texts of a file with the same fingerprint
 // differ only inside bodies, in layout or in comments. nodes are the file's
 // nodes as parsed, before derive lowering consumes any.
@@ -132,6 +133,14 @@ func fingerprintValue(b *strings.Builder, v reflect.Value) {
 			b.WriteByte(':')
 			fingerprintValue(b, v.Field(i))
 			b.WriteByte(' ')
+		}
+		if t == reflect.TypeFor[ast.FuncDef]() && v.CanAddr() {
+			// Which of `break` and `continue` a function's body uses is
+			// part of how other files may use it (iter_signal.go), and of
+			// what they report: an edit that adds or removes one rechecks
+			// the files that import it, as a signature edit does.
+			sig := FuncIterSignals(v.Addr().Interface().(*ast.FuncDef))
+			fmt.Fprintf(b, "iter:%t,%t ", sig.Break, sig.Continue)
 		}
 		b.WriteByte('}')
 	case reflect.Slice, reflect.Array:

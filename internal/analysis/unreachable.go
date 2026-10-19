@@ -201,8 +201,9 @@ func (fa *FileAnalysis) AlwaysExits(stmt ast.Node) bool { return fa.alwaysExits(
 
 // LoopNeverBreaks reports whether n, a node of fa's file, is a call
 // `Iter.loop(|…| body)` whose callback body holds no `break` of its own,
-// and calls no function of this file that can break (an iter-sensitive
-// function's `break` acts on the loop that calls it). A `break` inside a
+// and does not forward to a function that can break (ForwardedCall: the
+// body is only a call to an iter-sensitive function, whose `break` acts on
+// the loop). A `break` inside a
 // lambda or a nested `fn` in the body belongs to that callback, not to this
 // loop. In the callback `return v` and `continue` go
 // round again, so nothing reaches the loop's exit: a trap, the task's
@@ -224,7 +225,7 @@ func (fa *FileAnalysis) LoopNeverBreaks(n ast.Node) bool {
 	if !isLambda || lam == nil || lam.Body == nil {
 		return false
 	}
-	return !fa.breaksIteration(lam.Body)
+	return !fa.breaksIteration(lam)
 }
 
 // isIterLoopCallee reports whether a call's callee is std's `Iter.loop`.

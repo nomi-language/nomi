@@ -1,118 +1,231 @@
 package analysis
 
-import "github.com/nomi-language/nomi/internal/ast"
+import (
+	"strings"
 
-// SignalsIteration reports whether n's own scope can `break` or `continue`
-// the iteration whose callback it is part of: a `break` or `continue`
-// statement in it, or a call to a function of this file that can, directly
-// or through further calls (an iter-sensitive function, spec "Named
-// Functions as Callbacks"). The bodies of the functions n builds (a lambda,
-// a capture, a nested `fn`, a `concurrent` block) and a `defer`'s call are
-// activations of their own and are not n's scope; a `break` there is not
-// n's, and iter_sensitive.go rejects one with no callback of its own.
-//
-// n is a node of fa's file. The IR builder asks it of a callback's body, to
-// lower the callback in the signalling form, and of a named function's body.
-func (fa *FileAnalysis) SignalsIteration(n ast.Node) bool {
-	return fa.signalsIn(n, false, map[*ast.FuncDef]bool{})
+	"github.com/nomi-language/nomi/internal/ast"
+)
+
+// An iter-sensitive function is a top-level function whose own scope holds a
+// `break` or a `continue` (spec "Named Functions as Callbacks"). Its signal
+// acts only on an iteration it is directly the callback of, so it may be
+// used in two ways: passed as the callback itself (`Iter.map(xs, keep)`), or
+// called as the whole body of a callback lambda that passes its parameters
+// on (`fn acc = 0, x -> keep(acc, x)`, ForwardedCall). Nomi has no non-local
+// control flow, so any other call is an error (iter_sensitive.go).
+
+// IterSignals is which of `break` and `continue` a function's own scope
+// uses.
+type IterSignals struct {
+	Break, Continue bool
 }
 
-// IterSensitive reports whether fd, a function declared in fa's file, uses
-// `break` or `continue` at its own level, directly or through a call to
-// another function of this file that does: the iter-sensitive functions the
-// checker admits only in an iteration callback's own scope.
-func (fa *FileAnalysis) IterSensitive(fd *ast.FuncDef) bool {
+// Any reports whether the scope uses either.
+func (s IterSignals) Any() bool { return s.Break || s.Continue }
+
+// Words names the keywords used, as an error message writes them:
+// "`break`", "`continue`" or "`break` and `continue`".
+func (s IterSignals) Words() string {
+	var w []string
+	if s.Break {
+		w = append(w, "`break`")
+	}
+	if s.Continue {
+		w = append(w, "`continue`")
+	}
+	return strings.Join(w, " and ")
+}
+
+// FuncIterSignals is the `break` and `continue` fd's own scope uses. The
+// bodies of the functions it builds (a lambda, a capture, a nested `fn`)
+// and a `concurrent` block are not its scope: a signal there is theirs, or
+// an error.
+func FuncIterSignals(fd *ast.FuncDef) IterSignals {
 	if fd == nil || fd.Body == nil {
-		return false
+		return IterSignals{}
 	}
-	return fa.signalsIn(fd.Body, false, map[*ast.FuncDef]bool{fd: true})
+	return OwnScopeSignals(fd.Body)
 }
 
-// breaksIteration is SignalsIteration for `break` alone: whether n's own
-// scope can end the iteration, which `continue` never does. LoopNeverBreaks
-// asks it.
-func (fa *FileAnalysis) breaksIteration(n ast.Node) bool {
-	return fa.signalsIn(n, true, map[*ast.FuncDef]bool{})
-}
+// IterSensitive reports whether fd uses `break` or `continue` in its own
+// scope. The checker admits such a top-level function only as an iteration
+// callback or as a forwarding callback's whole body, and the IR builder
+// lowers its body in the signalling form.
+func IterSensitive(fd *ast.FuncDef) bool { return FuncIterSignals(fd).Any() }
 
-func (fa *FileAnalysis) signalsIn(n ast.Node, breakOnly bool, seen map[*ast.FuncDef]bool) bool {
+// OwnScopeSignals is the `break` and `continue` n's own scope holds, as
+// FuncIterSignals reads a function body.
+func OwnScopeSignals(n ast.Node) IterSignals {
+	var s IterSignals
 	if n == nil {
-		return false
+		return s
 	}
-	found := false
 	ast.Inspect(n, func(m ast.Node) bool {
-		if found {
-			return false
-		}
-		switch t := m.(type) {
+		switch m.(type) {
 		case *ast.Break:
-			found = true
-			return false
+			s.Break = true
 		case *ast.Continue:
-			if !breakOnly {
-				found = true
-			}
+			s.Continue = true
+		case *ast.Lambda, *ast.FuncDef, *ast.Capture, *ast.ConcurrentBlock:
 			return false
-		case *ast.Lambda, *ast.FuncDef, *ast.Capture, *ast.ConcurrentBlock, *ast.Defer:
-			return false
-		case *ast.Call:
-			if fd := fa.fileFuncCallee(t); fd != nil && !seen[fd] && fd.Body != nil {
-				seen[fd] = true
-				if fa.signalsIn(fd.Body, breakOnly, seen) {
-					found = true
-					return false
-				}
-			}
 		}
 		return true
 	})
-	return found
+	return s
 }
 
-// fileFuncCallee is the declaration of the function of fa's own file a call
-// names by a bare name, or nil: a call through a local value, to another
-// file's function or to the stdlib's is none.
-func (fa *FileAnalysis) fileFuncCallee(call *ast.Call) *ast.FuncDef {
-	id, isIdent := call.Func.(*ast.Ident)
-	if fa == nil || !isIdent || id == nil {
+// ForwardedCall is the call a callback's whole body is when the callback
+// only forwards to it, or nil: a lambda whose body is one call whose
+// arguments are the lambda's parameters, each once and in order, a pattern
+// parameter written as the same pattern rebuilt (`fn #(n, xs) = #(0, []), x
+// -> keep(#(n, xs), x)`), or a capture whose call takes its holes in order
+// (`&keep(&1)`). Such a callback answers whatever the call answers, so the
+// callee's `break` and `continue` act on the callback's iteration.
+func ForwardedCall(cb ast.Node) *ast.Call {
+	switch t := cb.(type) {
+	case *ast.Lambda:
+		return lambdaForwardedCall(t)
+	case *ast.Capture:
+		call, ok := t.Body.(*ast.Call)
+		if !ok || call == nil {
+			return nil
+		}
+		for i, a := range call.Args {
+			if ast.HoleNumber(a) != i+1 {
+				return nil
+			}
+		}
+		return call
+	}
+	return nil
+}
+
+func lambdaForwardedCall(lam *ast.Lambda) *ast.Call {
+	if lam == nil || lam.Body == nil || len(lam.Body.Stmts) != 1 {
 		return nil
 	}
-	sym := resolvedSymbol(fa.References[Pos{Line: id.Line, Col: id.Col}])
-	if sym == nil || sym.Kind != SymbolFunction {
+	body := lam.Body.Stmts[0]
+	if es, wrapped := body.(*ast.ExprStmt); wrapped {
+		body = es.Expr
+	}
+	call, ok := body.(*ast.Call)
+	if !ok || call == nil || len(call.Args) != len(lam.Params) {
 		return nil
 	}
-	fd, isFunc := sym.Node.(*ast.FuncDef)
-	if !isFunc || fd == nil || fa.Definitions[Pos{Line: fd.Line, Col: fd.Col}] != sym {
+	for i, p := range lam.Params {
+		if !rebuildsParam(p, call.Args[i]) {
+			return nil
+		}
+	}
+	return call
+}
+
+// rebuildsParam reports whether arg is parameter p as written: its name, or
+// its pattern rebuilt as a literal of the same shape.
+func rebuildsParam(p ast.Param, arg ast.Node) bool {
+	if p.Destructure == nil {
+		id, ok := arg.(*ast.Ident)
+		return ok && p.Name != "" && !ast.IsDiscardName(p.Name) && id.Name == p.Name
+	}
+	return rebuildsPattern(p.Destructure, arg)
+}
+
+func rebuildsPattern(pat, expr ast.Node) bool {
+	switch p := pat.(type) {
+	case *ast.IdentPattern:
+		id, ok := expr.(*ast.Ident)
+		return ok && !ast.IsDiscardName(p.Name) && id.Name == p.Name
+	case *ast.TuplePattern:
+		lit, ok := expr.(*ast.TupleLit)
+		if !ok || p.Flat || len(lit.Items) != len(p.Patterns) || !sameTypeName(p.TypeName, lit.TypeName) {
+			return false
+		}
+		for i := range p.Patterns {
+			if !rebuildsPattern(p.Patterns[i], lit.Items[i]) {
+				return false
+			}
+		}
+		return true
+	case *ast.StructPattern:
+		lit, ok := expr.(*ast.StructLit)
+		if !ok || lit.Spread != nil || len(lit.Fields) != len(p.Fields) || !sameTypeName(p.TypeName, lit.TypeName) {
+			return false
+		}
+		for i, f := range p.Fields {
+			v := lit.Fields[i]
+			if v.Name != f.Name {
+				return false
+			}
+			if f.Pattern != nil {
+				if !rebuildsPattern(f.Pattern, v.Value) {
+					return false
+				}
+				continue
+			}
+			id, ok := v.Value.(*ast.Ident)
+			if !ok || ast.IsDiscardName(f.Binding) || id.Name != f.Binding {
+				return false
+			}
+		}
+		return true
+	}
+	return false
+}
+
+func sameTypeName(a, b ast.TypeExpr) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return typeExprHoverString(a) == typeExprHoverString(b)
+}
+
+// IterSensitiveCallee is the declaration of the iter-sensitive function a
+// callee or a reference names (`keep`, `other.keep`, a generic one's
+// per-call-site reference), in this file or another, or nil.
+func (fa *FileAnalysis) IterSensitiveCallee(fn ast.Node) *ast.FuncDef {
+	fd := fa.topLevelFunc(fn)
+	if fd == nil || !IterSensitive(fd) {
 		return nil
 	}
 	return fd
 }
 
-// CallsIterBreak reports whether n's own scope, as SignalsIteration reads
-// it, calls a function of this file that can `break` the iteration,
-// directly or through further calls. The IR builder asks it of an inline
-// `Iter.loop` body: such a call's `break v` stops the loop once the body
-// has answered.
-func (fa *FileAnalysis) CallsIterBreak(n ast.Node) bool {
-	if n == nil || fa == nil {
-		return false
+// topLevelFunc is the declaration of the top-level function an Ident or a
+// file-qualified FieldAccess names, or nil.
+func (fa *FileAnalysis) topLevelFunc(fn ast.Node) *ast.FuncDef {
+	if fa == nil {
+		return nil
 	}
-	found := false
-	ast.Inspect(n, func(m ast.Node) bool {
-		if found {
-			return false
+	var pos Pos
+	switch n := fn.(type) {
+	case *ast.Ident:
+		if n == nil {
+			return nil
 		}
-		switch t := m.(type) {
-		case *ast.Lambda, *ast.FuncDef, *ast.Capture, *ast.ConcurrentBlock, *ast.Defer:
-			return false
-		case *ast.Call:
-			if fd := fa.fileFuncCallee(t); fd != nil && fd.Body != nil &&
-				fa.signalsIn(fd.Body, true, map[*ast.FuncDef]bool{fd: true}) {
-				found = true
-				return false
-			}
+		pos = Pos{Line: n.Line, Col: n.Col}
+	case *ast.FieldAccess:
+		if n == nil || n.Field == nil {
+			return nil
 		}
+		pos = Pos{Line: n.Field.Line, Col: n.Field.Col}
+	default:
+		return nil
+	}
+	sym := resolvedSymbol(fa.References[pos])
+	if sym == nil || sym.Kind != SymbolFunction || sym.OwningType != "" {
+		return nil
+	}
+	fd, _ := sym.Node.(*ast.FuncDef)
+	return fd
+}
+
+// breaksIteration reports whether a callback body can end its iteration: a
+// `break` of its own, or a forwarded call (ForwardedCall) to a function
+// whose own scope breaks. LoopNeverBreaks asks it.
+func (fa *FileAnalysis) breaksIteration(lam *ast.Lambda) bool {
+	if OwnScopeSignals(lam.Body).Break {
 		return true
-	})
-	return found
+	}
+	call := ForwardedCall(lam)
+	return call != nil && FuncIterSignals(fa.IterSensitiveCallee(call.Func)).Break
 }

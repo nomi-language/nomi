@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-const iterSensitiveValueError = "'stop' uses break/continue (directly or transitively), so it can only be " +
-	"called from an iter-callback position or passed directly as an iteration function's callback, not used as a value here"
+// iterSensitiveValueError is the error at a value use of stop.
+var iterSensitiveValueError = iterSensitiveUseError("stop", "`break`")
 
 const iterSensitiveStop = `fn stop(x: Int) -> Int {
     if x > 2 {
@@ -57,7 +57,7 @@ fn main() {
 `
 	_, errs := checkSourceWithStdlib(src)
 	for _, e := range errs {
-		if strings.Contains(e.Message, "break/continue") {
+		if strings.Contains(e.Message, "uses `break`") || strings.Contains(e.Message, "break/continue") {
 			t.Errorf("rejected: %s", e.Message)
 		}
 	}

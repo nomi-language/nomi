@@ -174,22 +174,24 @@ test "reduce with a pattern seed supports continue" {
 fn checked_score(n: Int) -> Int {
     if n < 0 { continue }
     if n > 100 { break n }
-    n
+    n * 2
 }
 
-test "a callback's call to an iter-sensitive function carries its signal" {
+fn add_checked(acc: Int, n: Int) -> Int {
+    if n < 0 { continue }
+    acc + n
+}
+
+test "an iter-sensitive function acts as the callback or its whole body" {
     doubled =
         [3, -1, 4, 500, 6]
-        |> Iter.map(fn n -> {
-            v = checked_score(n)
-            v * 2
-        })
+        |> Iter.map(checked_score)
         |> Iter.to_list()
 
     total =
         [3, -1, 4]
-        |> Iter.reduce(fn acc = 0, n -> acc + checked_score(n))
+        |> Iter.reduce(fn acc = 0, n -> add_checked(acc, n))
 
-    assert doubled == [6, 8, 1000]
+    assert doubled == [6, 8, 500]
     assert total == 7
 }

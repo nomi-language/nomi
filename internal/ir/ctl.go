@@ -2,22 +2,20 @@ package ir
 
 import "strconv"
 
-// A call to an iter-sensitive function made inside an iteration callback.
+// A call to an iter-sensitive function that is an iteration callback's
+// whole body (`fn acc = 0, x -> keep(acc, x)`).
 //
 // The callee is lowered as a signalling callback is (Return.Ctl), so its
 // answer may be a control outcome rather than a value: its `continue`, its
-// bare `break`, or its `break v`. The caller's call writes that answer whole
-// into a destination of type Any, and the two nodes here read it:
+// bare `break`, or its `break v`. The callback's call writes that answer
+// whole into a destination of type Any, and CtlRead reads it:
 //
 //	o    = call keep(acc, x)        Any: the value, or the control outcome
 //	code = ctl code o               Int: Ctl, CtlNone for an ordinary value
 //	v    = ctl value o              the value, or `break v`'s v
 //
-// What the caller does with the code is its own graph: a `continue` or bare
-// `break` leaves the caller as its own `continue` or bare `break` would, and
-// `break v` hands v on as the call's value and arms a stop (ArmStop), since
-// `break v` is `return v` then stop: the caller runs on, and the iteration
-// stops after the callback answers.
+// What the callback does with the code is its own graph: it leaves with the
+// callee's outcome as its own `continue`, `break` or `break v` would.
 
 // CtlPart is which part of a signalling call's answer CtlRead reads.
 type CtlPart uint8
@@ -73,25 +71,3 @@ func (n *CtlRead) String() string {
 }
 func (n *CtlRead) irNode()  {}
 func (n *CtlRead) irInstr() {}
-
-// ArmStop arms the activation's pending stop: a callee it called answered
-// `break v`, so once this activation answers, the iteration stops. From
-// here its ordinary answer leaves as `break` with that answer (CtlEmitStop),
-// and its `continue` as a bare `break`. An activation that tail-calls keeps
-// it armed for the callee that replaces it.
-type ArmStop struct {
-	pos Pos
-}
-
-// NewArmStop arms the activation's pending stop.
-func NewArmStop(pos Pos) *ArmStop {
-	requirePos(pos, "ir.NewArmStop")
-	return &ArmStop{pos: pos}
-}
-
-func (n *ArmStop) Pos() Pos                     { return n.pos }
-func (n *ArmStop) Dst() Temp                    { return NoTemp }
-func (n *ArmStop) AppendUses(dst []Temp) []Temp { return dst }
-func (n *ArmStop) String() string               { return "armstop" }
-func (n *ArmStop) irNode()                      {}
-func (n *ArmStop) irInstr()                     {}

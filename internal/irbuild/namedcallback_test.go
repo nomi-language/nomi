@@ -169,10 +169,10 @@ test "iterate stops" {
 	}
 }
 
-// An iter-sensitive function called from inside a callback lambda sends its
-// signal through the lambda to the iteration (irsignalcall.go), so nothing
-// declines. irsignalcall_test.go runs such calls.
-func TestNamedCallback_IterSensitiveCallFromACallbackLowers(t *testing.T) {
+// A callback lambda whose whole body forwards to an iter-sensitive function
+// answers its signals as its own (irsignalcall.go), so nothing declines.
+// irsignalcall_test.go runs such callbacks.
+func TestNamedCallback_IterSensitiveForwardedFromACallbackLowers(t *testing.T) {
 	const src = `import std/io
 
 fn skip_odd(n: Int) -> Int {

@@ -207,6 +207,12 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	}
 	if supplier < 0 {
 		child.ctl = bl.ctlCallbacks[t]
+		if child.ctl != irCtlNone {
+			// `fn acc = 0, x -> keep(acc, x)`: a body that is one call may
+			// forward to an iter-sensitive keep, whose signals are the
+			// callback's.
+			child.signalCall = signalForward(lead, body)
+		}
 	}
 	var patterned []irPatternParam
 	// A supplier takes the parameters before its slot in the group's fill

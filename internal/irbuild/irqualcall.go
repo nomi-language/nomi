@@ -615,8 +615,8 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	signalOwner := len(t.Args) == 2 && bl.signallingOwner(ti.Name, method)
 	if signalOwner {
 		// The operations the VM drives a signalling callback through.
-		if ident, named := argExpr(t.Args[1]).(*ast.Ident); named {
-			defer bl.markCtlRef(ident)()
+		if ref := irFuncRefNode(argExpr(t.Args[1])); ref != nil {
+			defer bl.markCtlRef(ref)()
 		}
 	}
 	if ti.Name == "Iter" && irSeededIterMethod(method) {
@@ -1590,6 +1590,23 @@ func (bl *irScalarBuilder) qualEmit(t *ast.Call, args irQualArgs, p *irQualPlan)
 	if callee == nil {
 		callee = bl.g.irCalleeSym(p.token, p.name)
 	}
+	if decl := irQualPlanDecl(p); decl != nil {
+		// `fn x -> lib.keep(x)` over another file's iter-sensitive keep.
+		signalling, ok := bl.iterSensitiveCall(t, decl, p.name)
+		if !ok {
+			return ir.NoTemp, kindInvalid, false, false
+		}
+		if signalling {
+			if p.host || p.dispatch {
+				irDeclineNote("a host or dispatched call to a function that uses break or continue: " + p.name)
+				return ir.NoTemp, kindInvalid, false, false
+			}
+			if p.args != nil {
+				args = *p.args
+			}
+			return bl.signallingCall(t, decl, callee, args.temps, p.result)
+		}
+	}
 	constructor := ir.NewCall
 	if p.host {
 		constructor = ir.NewHostCall
@@ -1607,6 +1624,18 @@ func (bl *irScalarBuilder) qualEmit(t *ast.Call, args irQualArgs, p *irQualPlan)
 	bl.b.Append(c)
 	bl.side(c.Dst(), irScalarSide{k: p.result, deferrable: true})
 	return c.Dst(), p.result, false, true
+}
+
+// irQualPlanDecl is the user function declaration a qualified call's plan
+// calls, or nil.
+func irQualPlanDecl(p *irQualPlan) *ast.FuncDef {
+	switch tok := p.token.(type) {
+	case *fileFunc:
+		return tok.decl
+	case *fnSig:
+		return tok.decl
+	}
+	return nil
 }
 
 // irDisplayScalar is a kind whose `Display.to_string` is the scalar renderer

@@ -587,11 +587,67 @@ var appTypeEdits = []editStep{
 	restore("boot back", "main"),
 }
 
+// signalProject is a project whose entry uses another file's functions as
+// iteration callbacks: keep as the callback itself, step as a forwarding
+// loop body, and score called inside a callback's own code. Which of `break`
+// and `continue` a function uses is part of its file's interface
+// (iter_signal.go): it decides where the entry may use it, and whether its
+// loop ever ends.
+func signalProject() incrementalProject {
+	return incrementalProject{name: "signal", entry: "main", texts: map[string]string{
+		"main": `import {
+    std/io
+    lib
+    label
+}
+
+fn main() {
+    io.inspect(Iter.map([1, -2, 3], lib.keep) |> Iter.to_list())
+    io.inspect(Iter.map([1, 2], fn x -> lib.score(x) * 2) |> Iter.to_list())
+    Iter.loop(fn n = 0 -> lib.step(n))
+    io.print(label.text())
+}
+`,
+		"lib": `pub fn keep(n: Int) -> Int {
+    if n < 0 { continue }
+    n * 2
+}
+
+pub fn score(n: Int) -> Int {
+    n + 1
+}
+
+pub fn step(n: Int) -> Int {
+    if n < 0 { continue }
+    n + 1
+}
+`,
+		"label": `pub fn text() -> String {
+    "done"
+}
+`,
+	}}
+}
+
+// signalEdits add and remove `continue` and `break` in another file's
+// function bodies, which changes what the entry may do with them, and
+// change a body keeping its keywords.
+var signalEdits = []editStep{
+	replace("a body gains continue, another file calls it [dependents]", "lib", "    n + 1\n}\n\npub fn step", "    if n > 9 { continue }\n    n + 1\n}\n\npub fn step"),
+	restore("continue removed [dependents]", "lib"),
+	replace("a forwarded body gains break, the loop now ends [dependents]", "lib", "    if n < 0 { continue }\n    n + 1", "    if n < 0 { continue }\n    if n > 3 { break n }\n    n + 1"),
+	restore("break removed [dependents]", "lib"),
+	replace("body only, keeping its keywords", "lib", "    n * 2", "    n * 3"),
+}
+
 func TestIncrementalMatchesFull(t *testing.T) {
 	dm := newManager()
 	recheck := dm.RecheckWithOutcome
 	t.Run("layered", func(t *testing.T) {
 		runChecked(t, layeredProject(), layeredEdits, recheck)
+	})
+	t.Run("signal", func(t *testing.T) {
+		runChecked(t, signalProject(), signalEdits, recheck)
 	})
 	t.Run("dispatch", func(t *testing.T) {
 		p := dispatchProject()

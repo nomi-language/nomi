@@ -47,7 +47,7 @@ import (
 
 // FormatVersion is the version the encoder writes and the only one the
 // decoder reads. Bump it with any change to what is written.
-const FormatVersion = 31
+const FormatVersion = 32
 
 // formatMagic opens every encoded image.
 const formatMagic = "NOMIIR\x00"
@@ -155,7 +155,6 @@ const (
 	tagTodo
 	tagSubtests
 	tagCtlRead
-	tagArmStop
 )
 
 const (
@@ -951,9 +950,6 @@ func (e *encoder) instr(w *wbuf, in Instr) {
 		w.temp(n.dst)
 		w.temp(n.src)
 		w.byte1(byte(n.part))
-	case *ArmStop:
-		w.byte1(tagArmStop)
-		e.pos(w, n.pos)
 	default:
 		e.fail("unknown instruction %T", in)
 	}

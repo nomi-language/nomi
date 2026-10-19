@@ -1,41 +1,69 @@
 package irbuild
 
 import (
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// A call to an iter-sensitive function from inside an iteration callback.
+// A forwarding callback's call to an iter-sensitive function.
 //
-// The checker admits such a call anywhere in a callback's own scope (its
-// tail, a binding followed by more code, an `if` or `case` arm, an
-// argument) and in an iter-sensitive function's own body, which is itself
-// called from one. The callee's body is lowered in the adapter's signalling
-// form (namedCtlForm), so its answer is a value or a control outcome; the
-// call writes it whole into a temporary of type Any and the caller reads it
-// (ir.CtlRead, internal/ir/ctl.go):
+// The checker admits a call to an iter-sensitive function in one place:
+// as the whole body of an iteration callback that forwards its parameters
+// to it (analysis.ForwardedCall), `fn acc = 0, x -> keep(acc, x)` or
+// `Iter.loop(fn n = 0 -> step(n))`. The callee's body is lowered in the
+// adapter's signalling form (namedCtlForm), so its answer is a value or a
+// control outcome; the call writes it whole into a temporary of type Any
+// and the callback reads it (ir.CtlRead, internal/ir/ctl.go):
 //
-//	continue   the caller leaves as its own `continue` would: the rest of
-//	           the callback does not run
-//	break      the caller leaves as its own bare `break` would
-//	break v    v is the call's value and the caller runs on; the iteration
-//	           stops once the callback answers (`break v` is `return v`
-//	           then stop). In a callback or a named function that is
-//	           ir.ArmStop; in an inline Iter.loop body it is the loop's
-//	           pending flag, which loopJump reads at the end of the
-//	           iteration.
-//	otherwise  the value
+//	continue   the callback leaves as its own `continue` would
+//	break      the callback leaves as its own bare `break` would
+//	break v    the callback leaves as its own `break v` would
+//	otherwise  the value is the callback's answer
 //
-// A caller that is itself an iter-sensitive function passes the signal on
-// to its own caller the same way, so a chain of calls ends at the iteration
-// the outermost callback belongs to. A `defer` in the caller runs as it
-// leaves, as for its own `break` or `continue`.
+// The call is the callback's whole body, so nothing of the callback's runs
+// after it, and its signal is the callback's own.
 
-// signallingCall emits the call to sig with args and the reading of its
+// forwardsSignal reports whether cb, an iteration callback, forwards to an
+// iter-sensitive function: the callee's signals are then the callback's.
+func (g *gen) forwardsSignal(cb ast.Node) bool {
+	call := analysis.ForwardedCall(cb)
+	return call != nil && g.srcFA().IterSensitiveCallee(call.Func) != nil
+}
+
+// signalForward is the call a lambda body or an inline Iter.loop body
+// forwards to when its whole body is one call (the statements before the
+// tail, lead, are none), or nil. A call to an iter-sensitive function
+// lowers only as this call (signallingCall).
+func signalForward(lead []ast.Node, tail ast.Node) *ast.Call {
+	if len(lead) != 0 {
+		return nil
+	}
+	call, _ := tail.(*ast.Call)
+	return call
+}
+
+// iterSensitiveCall reports whether a call to decl must lower as
+// signallingCall, and declines when it cannot: decl is iter-sensitive and
+// the call is not the forwarding call of the callback being lowered, which
+// the checker rejects.
+func (bl *irScalarBuilder) iterSensitiveCall(t *ast.Call, decl *ast.FuncDef, name string) (signalling, ok bool) {
+	if !analysis.IterSensitive(decl) {
+		return false, true
+	}
+	if t == nil || t != bl.signalCall || (bl.ctl == irCtlNone && bl.loop == nil) {
+		irDeclineNote("a call to a function that uses break or continue that is not the whole body of an iteration callback: " + name)
+		return true, false
+	}
+	return true, true
+}
+
+// signallingCall emits the forwarding call t to callee with args, whose
+// declaration is decl and result kind result, and the reading of its
 // answer, and answers the call's value.
-func (bl *irScalarBuilder) signallingCall(t *ast.Call, sig *fnSig, args []ir.Temp) (ir.Temp, kind, bool, bool) {
+func (bl *irScalarBuilder) signallingCall(t *ast.Call, decl *ast.FuncDef, callee *ir.Symbol, args []ir.Temp, result kind) (ir.Temp, kind, bool, bool) {
 	pos := bl.g.irPos(t.Line, t.Col)
-	c := ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, bl.g.irFunctionCallee(sig), args...)
+	c := ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, callee, args...)
 	bl.b.Append(c)
 	bl.f.SetType(c.Dst(), ir.AnyType)
 	code := ir.NewCtlRead(pos, bl.f.NewTemp(), c.Dst(), ir.CtlPartCode)
@@ -45,37 +73,44 @@ func (bl *irScalarBuilder) signallingCall(t *ast.Call, sig *fnSig, args []ir.Tem
 	join := bl.f.NewBlock(pos, "call answered")
 	signalled := bl.f.NewBlock(pos, "call signalled")
 	bl.b.SetTerm(ir.NewBranch(pos, bl.ctlIs(pos, code.Dst(), ir.CtlNone), join.ID(), signalled.ID()))
-
 	bl.b = signalled
-	skip := bl.f.NewBlock(pos, "call continued")
-	other := bl.f.NewBlock(pos, "call broke")
-	bl.b.SetTerm(ir.NewBranch(pos, bl.ctlIs(pos, code.Dst(), ir.CtlSkip), skip.ID(), other.ID()))
-	bl.b = skip
-	bl.signalLeave(t, pos, false)
-
-	bl.b = other
-	stop := bl.f.NewBlock(pos, "call stopped")
-	arm := bl.f.NewBlock(pos, "call broke with a value")
-	bl.b.SetTerm(ir.NewBranch(pos, bl.ctlIs(pos, code.Dst(), ir.CtlStop), stop.ID(), arm.ID()))
-	bl.b = stop
-	bl.signalLeave(t, pos, true)
-
-	bl.b = arm
-	if lp := bl.loop; lp != nil && lp.pending == ir.NoTemp {
-		// A callee that cannot `break` (analysis.CallsIterBreak) never
-		// answers here.
-	} else if lp != nil {
-		on := ir.NewBool(pos, bl.f.NewTemp(), true)
-		bl.b.Append(on)
-		bl.side(on.Dst(), irScalarSide{k: kindBool})
-		bl.loopCopy(t, lp.pending, on.Dst())
+	if !analysis.FuncIterSignals(decl).Break {
+		// A callee with no `break` answers a value or its `continue`.
+		bl.signalLeave(t, pos, false)
 	} else {
-		bl.b.Append(ir.NewArmStop(pos))
+		skip := bl.f.NewBlock(pos, "call continued")
+		other := bl.f.NewBlock(pos, "call broke")
+		bl.b.SetTerm(ir.NewBranch(pos, bl.ctlIs(pos, code.Dst(), ir.CtlSkip), skip.ID(), other.ID()))
+		bl.b = skip
+		bl.signalLeave(t, pos, false)
+
+		bl.b = other
+		stop := bl.f.NewBlock(pos, "call stopped")
+		valued := bl.f.NewBlock(pos, "call broke with a value")
+		bl.b.SetTerm(ir.NewBranch(pos, bl.ctlIs(pos, code.Dst(), ir.CtlStop), stop.ID(), valued.ID()))
+		bl.b = stop
+		bl.signalLeave(t, pos, true)
+
+		bl.b = valued
+		if result == kindUnit {
+			// `break` with a Unit answer is a bare `break`.
+			bl.signalLeave(t, pos, true)
+		} else {
+			v := ir.NewCtlRead(pos, bl.f.NewTemp(), c.Dst(), ir.CtlPartValue)
+			bl.b.Append(v)
+			bl.side(v.Dst(), irScalarSide{k: result})
+			if lp := bl.loop; lp != nil {
+				bl.loopCopy(t, lp.answer, v.Dst())
+				bl.loopJump(bl.b, t, lp, lp.exit)
+				lp.broke = true
+			} else {
+				bl.b.SetTerm(ir.NewReturnCtl(pos, v.Dst(), ir.CtlEmitStop))
+			}
+		}
 	}
-	bl.b.SetTerm(ir.NewJump(pos, join.ID()))
 
 	bl.b = join
-	if sig.result == kindUnit {
+	if result == kindUnit {
 		u := ir.NewUnit(pos, bl.f.NewTemp())
 		bl.b.Append(u)
 		bl.side(u.Dst(), irScalarSide{k: kindUnit})
@@ -83,8 +118,8 @@ func (bl *irScalarBuilder) signallingCall(t *ast.Call, sig *fnSig, args []ir.Tem
 	}
 	v := ir.NewCtlRead(pos, bl.f.NewTemp(), c.Dst(), ir.CtlPartValue)
 	bl.b.Append(v)
-	bl.side(v.Dst(), irScalarSide{k: sig.result})
-	return v.Dst(), sig.result, false, true
+	bl.side(v.Dst(), irScalarSide{k: result})
+	return v.Dst(), result, false, true
 }
 
 // ctlIs answers a Bool temporary: whether the control outcome code holds
@@ -99,10 +134,10 @@ func (bl *irScalarBuilder) ctlIs(pos ir.Pos, code ir.Temp, want ir.Ctl) ir.Temp 
 	return eq.Dst()
 }
 
-// signalLeave ends the current block as the caller's own `continue` (brk
-// false) or bare `break` (brk true) would: the loop's, inside an inline
-// Iter.loop body, and otherwise the callback's or iter-sensitive
-// function's return with that outcome.
+// signalLeave ends the current block as the callback's own `continue`
+// (brk false) or bare `break` (brk true) would: the loop's, inside an
+// inline Iter.loop body, and otherwise the callback's return with that
+// outcome.
 func (bl *irScalarBuilder) signalLeave(at ast.Node, pos ir.Pos, brk bool) {
 	lp := bl.loop
 	if lp == nil {

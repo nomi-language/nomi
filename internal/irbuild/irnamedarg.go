@@ -104,8 +104,8 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 	for _, i := range plan.order {
 		a := argExpr(t.Args[i])
 		if signalOwner && plan.slots[i] == 1 {
-			if ident, named := a.(*ast.Ident); named {
-				defer bl.markCtlRef(ident)()
+			if ref := irFuncRefNode(a); ref != nil {
+				defer bl.markCtlRef(ref)()
 			}
 			undo, ok := bl.markSignalCallback(a)
 			if !ok {

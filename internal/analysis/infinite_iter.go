@@ -395,7 +395,7 @@ func nonEmptyCountedLiteral(n ast.Node) bool {
 
 // mayStop reports whether a callback can stop the sequence that runs it: a
 // lambda or capture with `break` or `continue` in it, or one that calls an
-// iter-sensitive function of this file, or such a function itself. Anything
+// iter-sensitive function, or such a function itself. Anything
 // the check cannot see into may stop it. A missing argument cannot.
 func (c *infiniteIterCheck) mayStop(cb ast.Node) bool {
 	switch node := cb.(type) {
@@ -412,7 +412,7 @@ func (c *infiniteIterCheck) mayStop(cb ast.Node) bool {
 			case *ast.FuncDef:
 				return false
 			case *ast.Ident, *ast.FieldAccess:
-				if sym := c.s.resolveCalleeSym(inner); sym != nil && c.s.sensitive[sym] {
+				if c.s.sensitiveFunc(inner) != nil {
 					stops = true
 				}
 			}
@@ -424,7 +424,7 @@ func (c *infiniteIterCheck) mayStop(cb ast.Node) bool {
 		if sym == nil || sym.Kind != SymbolFunction {
 			return true
 		}
-		return c.s.sensitive[sym]
+		return c.s.sensitiveFunc(node) != nil
 	}
 	return true
 }

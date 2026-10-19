@@ -778,9 +778,6 @@ func (m *Machine) irInstr(fr *frame, in ir.Instr) error {
 		return m.runDeferInstr(fr, n)
 	case *ir.CtlRead:
 		return ctlReadInstr(fr, n)
-	case *ir.ArmStop:
-		fr.armed = true
-		return nil
 	case *ir.Iter:
 		if m.dbg != nil {
 			view := *m.at(fr)

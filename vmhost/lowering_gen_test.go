@@ -1226,27 +1226,40 @@ func (g *gen) divergingBlock(sc []gvar) string {
 	switch r.Intn(10) {
 	case 8:
 		// An iter-sensitive helper, declared beside the program's helpers,
-		// called from inside a callback rather than as its tail: its
-		// `continue` skips the element, so the statements after the call
-		// do not run for it, and its `break v` stops the iteration once
-		// the callback answers.
+		// as the callback itself or as the whole body of a callback lambda
+		// that passes its parameters on: its `continue` skips the element,
+		// and its `break` and `break v` stop the iteration, as the
+		// callback's own would.
+		if g.local {
+			// The helpers are nested fns, and only a top-level function may
+			// use `break` or `continue`.
+			return "{\n" + name + " = " + loop + "\nio.inspect(" + name + ")\n}\n"
+		}
 		helper := fmt.Sprintf("dsig%d", g.dn)
-		g.helpers = append(g.helpers, "fn "+helper+"(dx: Int) -> Int {\ncase dx {\n"+
-			arms("dx", "2", []string{"break", "break dx + 7"}[r.Intn(2)], "return dx * 10")+"}\n}")
+		declare := func(params, body string) {
+			g.helpers = append(g.helpers, "fn "+helper+"("+params+") -> "+body+"\n}")
+		}
 		switch r.Intn(4) {
 		case 0:
-			cb := "fn dacc = " + src() + ", dx -> dacc + " + helper + "(dx)"
+			declare("dacc: Int, dx: Int", "Int {\ncase dx {\n"+
+				arms("dx", "2", []string{"break", "break dacc + 7"}[r.Intn(2)], "return dacc + dx * 10")+"}")
+			cb := "fn dacc = " + src() + ", dx -> " + helper + "(dacc, dx)"
 			return "{\n" + name + " = Iter.reduce(" + xs + ", " + cb + ")\nio.inspect(" + name + ")\n}\n"
 		case 1:
-			// The loop counts up to a limit, so it ends whatever the helper
-			// does.
-			body := "dy = " + helper + "(di)\ncase di > " + limit + " {\nTrue -> break dy\nFalse -> di + 1\n}"
-			return "{\n" + name + " = Iter.loop(fn di = 0 -> {\n" + body + "\n})\nio.inspect(" + name + ")\n}\n"
+			// The state counts up to the limit, where the helper stops the
+			// loop.
+			declare("di: Int", "Int {\ncase di {\n"+
+				arms("di", limit, []string{"break", "break di + 7"}[r.Intn(2)], "return di + 1")+"}")
+			return "{\n" + name + " = Iter.loop(fn di = 0 -> " + helper + "(di))\nio.inspect(" + name + ")\n}\n"
 		case 2:
-			cb := "fn dx -> " + helper + "(dx) > 15"
+			declare("dx: Int", "Bool {\ncase dx {\n"+
+				arms("dx", "2", []string{"break", "break True", "break False"}[r.Intn(3)], "return dx == 1")+"}")
+			cb := []string{helper, "f: " + helper, "fn dx -> " + helper + "(dx)"}[r.Intn(3)]
 			return "{\n" + name + " = Iter.find(" + xs + ", " + cb + ")\nio.inspect(" + name + ")\n}\n"
 		}
-		cb := "fn dx -> {\ndy = " + helper + "(dx)\nio.inspect(dy)\ndy + 1\n}"
+		declare("dx: Int", "Int {\ncase dx {\n"+
+			arms("dx", "2", []string{"break", "break dx + 7"}[r.Intn(2)], "return dx * 10")+"}")
+		cb := []string{helper, "&" + helper + "(&1)", "fn dx -> " + helper + "(dx)"}[r.Intn(3)]
 		return "{\n" + name + " = Iter.map(" + xs + ", " + cb + ") |> Iter.to_list()\nio.inspect(" + name + ")\n}\n"
 	case 7:
 		// The other callback positions: find, any?, all?, drop_while,

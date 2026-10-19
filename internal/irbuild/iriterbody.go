@@ -1112,11 +1112,21 @@ func (bl *irScalarBuilder) lambdaOfCapture(c *ast.Capture, lam *ast.Lambda) (ir.
 	return bl.lambda(lam)
 }
 
-// markCtlRef admits a reference to an iter-sensitive named function as the
-// callback of an Iter operation while its enclosing call's arguments lower,
-// and answers the undo. Such a function signals in the adapter form
-// (namedCtlForm), which every operation's driver reads.
-func (bl *irScalarBuilder) markCtlRef(ref *ast.Ident) func() {
+// irFuncRefNode is n when it may name a function as a value, `keep` or
+// `lib.keep`, and nil otherwise.
+func irFuncRefNode(n ast.Node) ast.Node {
+	switch n.(type) {
+	case *ast.Ident, *ast.FieldAccess:
+		return n
+	}
+	return nil
+}
+
+// markCtlRef admits a reference to an iter-sensitive named function, `keep`
+// or `lib.keep`, as the callback of an Iter operation while its enclosing
+// call's arguments lower, and answers the undo. Such a function signals in
+// the adapter form (namedCtlForm), which every operation's driver reads.
+func (bl *irScalarBuilder) markCtlRef(ref ast.Node) func() {
 	if bl.ctlRefs == nil {
 		bl.ctlRefs = map[ast.Node]irCtlForm{}
 	}

@@ -1149,6 +1149,7 @@
 13-iterators-and-pipes/constrained_sort/sort_widget.nomi:SortWidget.compare	ran
 13-iterators-and-pipes/constrained_sort/sort_widget.nomi:SortWidget.inspect	ran
 13-iterators-and-pipes/constrained_sort/sort_widget.nomi:make	ran
+13-iterators-and-pipes/control_flow_test.nomi:add_checked	ran
 13-iterators-and-pipes/control_flow_test.nomi:checked_score	ran
 13-iterators-and-pipes/infinite_test.nomi:Countdown.each_while	ran
 13-iterators-and-pipes/infinite_test.nomi:Countdown.inspect	ran

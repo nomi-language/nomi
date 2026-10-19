@@ -348,7 +348,7 @@ fn add(x: Int, y: Int) -> Int {
 - Types inferred within function body
 - Function bodies always render across multiple lines — `fn add(x: Int, y: Int) -> Int { x + y }` reformats to the multi-line shape shown above. This matches the dominant convention from gofmt, Prettier, dart format, zig fmt, swift-format, and rustfmt's default. Empty bodies stay flat as `{}`. The rule applies to top-level `fn`s, impl-block functions, and interface default functions; inline expression-position blocks like `if cond { x }` keep their flat form (see §11).
 - Last expression is the return value
-- `return` keyword for early exit — `return value` exits the nearest function boundary with `value`. This applies equally to named functions (`fn name(...)`) and lambdas (`fn ... -> ...`) — no non-local returns. Bare `return` is valid when the function returns `Unit`. A bare `return` that the body would reach its end without is a compiler error: one that is the last statement of a function, lambda or test body, reached through the last statement of a block, either branch of a final `if` or any arm of a final `case` (`` this `return` does nothing: it is the last statement of `reset` ``), and a final `if` or `case` whose every branch is empty or a bare `return` (`` this `if` does nothing: every branch returns and nothing follows it ``). A bare `return` after a `dbg`, or after an assertion outside a test body, is not one: it discards that statement's value. A tail `return value` is legal, and `nomi fmt` rewrites it to `value`. A statement after one that always exits can never run, and is a compiler error at that statement whose help is "remove it". A statement always exits when it is a `return`, `break` or `continue` (`unreachable code after return`); an `if` with an `else` whose every branch always exits (`` unreachable code: the `if` above returns in every branch ``); a `case` whose every arm always exits (`` unreachable code: the `case` above returns in every arm ``); or a block statement that holds one (`unreachable code: the block above always returns`). An `Iter.loop` statement whose callback holds no `break` of its own never finishes, and counts the same way (`unreachable code after a loop that never breaks`, with the help "remove it, or give the loop a `break` that ends it"); see §12 *`loop`*. A `todo` statement is `Unit` and does not exit, so code after a stub stays legal while it is written, and no other call counts as an exit.
+- `return` keyword for early exit — `return value` exits the nearest function boundary with `value`. This applies equally to named functions (`fn name(...)`) and lambdas (`fn ... -> ...`) — no non-local returns. There is no non-local `break` or `continue` either: each acts on the iteration whose callback holds it, and a function that uses one acts only on an iteration it is directly the callback of (§12 *Named Functions as Callbacks*). Bare `return` is valid when the function returns `Unit`. A bare `return` that the body would reach its end without is a compiler error: one that is the last statement of a function, lambda or test body, reached through the last statement of a block, either branch of a final `if` or any arm of a final `case` (`` this `return` does nothing: it is the last statement of `reset` ``), and a final `if` or `case` whose every branch is empty or a bare `return` (`` this `if` does nothing: every branch returns and nothing follows it ``). A bare `return` after a `dbg`, or after an assertion outside a test body, is not one: it discards that statement's value. A tail `return value` is legal, and `nomi fmt` rewrites it to `value`. A statement after one that always exits can never run, and is a compiler error at that statement whose help is "remove it". A statement always exits when it is a `return`, `break` or `continue` (`unreachable code after return`); an `if` with an `else` whose every branch always exits (`` unreachable code: the `if` above returns in every branch ``); a `case` whose every arm always exits (`` unreachable code: the `case` above returns in every arm ``); or a block statement that holds one (`unreachable code: the block above always returns`). An `Iter.loop` statement whose callback holds no `break` of its own, and does not forward to a function that breaks, never finishes, and counts the same way (`unreachable code after a loop that never breaks`, with the help "remove it, or give the loop a `break` that ends it"); see §12 *`loop`*. A `todo` statement is `Unit` and does not exit, so code after a stub stays legal while it is written, and no other call counts as an exit.
 - `try x` is sugar for `case x { Ok(val) -> val, Err(e) -> return Err(e) }` (and similarly for `Maybe`). Since `return` exits the nearest function boundary, `try` inside a lambda returns from that lambda, not from an outer function.
 - `defer call(args)` evaluates the call's operands where it stands and runs the call when the block it is written in ends, the most recently registered first. A function's or a lambda's body is such a block, so a `defer` in a lambda runs when that invocation of the lambda ends, and one in an `Iter.loop` or other iteration callback runs at the end of each iteration, before the next starts. Every way out of the block runs them: reaching its end, `return`, a callback's `break` or `continue`, `try` propagating a failure, and a trap.
 - `->` separates the parameter list from the return type: `fn add(x: Int, y: Int) -> Int`. In a generic function the return type comes before the `where` clause: `fn shown<T>(x: T) -> String where T: Display { ... }`.
@@ -3295,34 +3295,44 @@ fn sum_valid(total: Int, value: Int) -> Int {
 result = Iter.reduce(values, fn total = 0, value -> sum_valid(total, value))
 ```
 
-`Iter.reduce` takes its starting value only from its callback lambda's first-parameter default, so a named function is passed to it from a seeded lambda that forwards both parameters, `fn total = 0, value -> sum_valid(total, value)`. The lambda only forwards, so `sum_valid`'s `break` and `continue` act on the reduction. Passing the function itself, `Iter.reduce(values, sum_valid)`, is a compile error (§19).
+`Iter.reduce` takes its starting value only from its callback lambda's first-parameter default, so a named function is passed to it from a seeded lambda that forwards both parameters, `fn total = 0, value -> sum_valid(total, value)`. Passing the function itself, `Iter.reduce(values, sum_valid)`, is a compile error (§19).
 
-Using the keywords makes the function **iter-sensitive**, and so does calling an iter-sensitive function from its own body. The analyzer requires every call site to be an iter-callback position: passed as the callback to an iteration function, as above, or called anywhere in the own scope of an iteration callback or of another iter-sensitive function. The own scope is the callback's body, its `if` and `case` arms, its bindings and the arguments of its calls, but not the bodies of the functions it builds: a lambda or a capture passed to anything other than an iteration function, a `defer`, or a `concurrent` block.
+Using the keywords makes the function **iter-sensitive**. Its `break` and `continue` act only on an iteration it is directly the callback of, so it can be used in exactly two ways:
 
-The called function's signal acts on the iteration whose callback made the call, as the callback's own `break` or `continue` would. Its `continue` skips the element: the callback stops where the call is, so nothing after the call runs for that element. Its bare `break` stops the iteration there. Its `break value` is `return value` then stop: the call answers `value`, the callback runs on with it, and the iteration stops once the callback has answered. A `defer` in the called function runs as it leaves, then each `defer` of the callback as the signal leaves it. Through a chain of calls the signal passes from caller to caller until it reaches the callback.
+- As the callback itself: `Iter.map(xs, keep)`, `Iter.find(xs, f: is_big)`, or a capture that takes the callback's parameters in order, `Iter.map(xs, &keep(&1))`.
+- As the whole body of a callback lambda that passes its parameters on, each once and in order: `fn total = 0, value -> sum_valid(total, value)` above, or `Iter.loop(fn n = 0 -> step(n))`. A parameter bound by a pattern is passed as the same pattern rebuilt: `fn #(n, xs) = #(0, []), x -> keep(#(n, xs), x)`. The lambda answers whatever the function answers, so the function's `continue`, `break` and `break value` are the lambda's own.
+
+Any other use is a compiler error at the use: a call after a binding, in an `if` or `case` arm, as an argument or an operand, from another function, in a `defer` or a `concurrent` block, or from a lambda that is not itself an iteration callback, and naming the function as a value (`f = keep`, `apply(keep, 1)`, `[keep]`). A `continue` inside such a call would skip the rest of the callback without the callback saying so, and Nomi has no non-local control flow (§5). The error reads:
+
+```text
+`keep` uses `continue`, so it can only be passed as an iteration callback itself (`Iter.map(xs, keep)`) or be the whole body of a callback lambda (`fn x -> keep(x)`)
+```
+
+To decide inside a callback, have the helper answer a `Maybe` or an enum, and write the `continue` in the callback:
 
 ```nomi
 import std/io
 
-fn checked(n: Int) -> Int {
-    if n < 0 { continue }
-    if n > 100 { break n }
-    n
+fn score(n: Int) -> Maybe<Int> {
+    if n < 0 { None } else { Some(n * 2) }
 }
 
 fn main() {
     doubled =
-        Iter.map([3, -1, 4, 500, 6], fn n -> {
-            v = checked(n)
-            io.print("kept ${v}") // not printed for -1
-            v * 2
+        Iter.map([3, -1, 4], fn n -> {
+            s = case score(n) {
+                Some(s) -> s
+                None -> continue
+            }
+            io.print("kept ${s}")
+            s
         })
         |> Iter.to_list()
-    io.inspect(doubled) // [6, 8, 1000]
+    io.inspect(doubled) // [6, 8]
 }
 ```
 
-Calling an iter-sensitive function anywhere else is a compiler error, because `break`/`continue` would have no iteration to control: outside any callback, or from a lambda that is not itself an iteration function's callback (`Iter.map(xs, fn x -> apply(fn y -> stop(y), x))`), since `apply` calls it where no iteration reads the signal. A `break` or `continue` written in such a lambda is the same error. So is naming an iter-sensitive function as a value anywhere but directly as an iteration function's callback: `f = stop`, `apply(stop, 1)` and `[stop]` are errors, since a call through the value is a call site the analyzer cannot see. Write `Iter.map(xs, stop)`, or a lambda that calls it in a callback position. An iter-sensitive function cannot be `pub`: the analyzer checks call sites one file at a time, so a call from another file would go unchecked.
+A `break` or `continue` written in a lambda or capture that is not itself an iteration callback, in a nested `fn`, or directly in a `concurrent` block has no iteration to act on, and is a compiler error too. An iter-sensitive function may be `pub`: which of `break` and `continue` a function uses is part of how other files may use it, and each file's uses are checked as the declaring file's are.
 
 Summary:
 

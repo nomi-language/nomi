@@ -175,6 +175,10 @@ type irScalarBuilder struct {
 	ctlCaptures map[*ast.Capture]bool
 	ctl         irCtlForm
 	ctlAcc      ir.Temp
+	// signalCall is the call a signalling callback's or an inline
+	// Iter.loop's whole body is, or nil: the one place a call to an
+	// iter-sensitive function lowers (irsignalcall.go).
+	signalCall *ast.Call
 	// ctlSeed is a signalling reduce's seed, lowered before its callback.
 	ctlSeed ir.Temp
 	// recording is how deep inside an assertion subject the builder is:
@@ -1218,12 +1222,8 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// The result domain is the operand domain. See irCallOperandKind.
 		return no()
 	}
-	signalling := bl.g.namedCtlForm(sig.decl) != irCtlNone
-	if signalling && bl.loop == nil && bl.ctl == irCtlNone {
-		// Its `break` or `continue` would have to leave this caller too,
-		// and nothing here reads a signal. The checker admits such a call
-		// only in a callback's own scope or an iter-sensitive function's.
-		irDeclineNote("a call to a function that uses break or continue outside an iteration callback: " + callee.Name)
+	signalling, ok := bl.iterSensitiveCall(t, sig.decl, callee.Name)
+	if !ok {
 		return no()
 	}
 	plan, planned := argSlotPlan(t.Args, sig.params, sigParamNames(sig))
@@ -1268,7 +1268,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		bl.recordCallSlots(t.Args, plan, sigParamNames(sig), args, sig.params, sig.result)
 	}
 	if signalling {
-		return bl.signallingCall(t, sig, args)
+		return bl.signallingCall(t, sig.decl, bl.g.irFunctionCallee(sig), args, sig.result)
 	}
 	c := ir.NewCall(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), irCallSite(t),
 		bl.g.irFunctionCallee(sig), args...)
@@ -3090,6 +3090,18 @@ func (g *gen) lambdaResultWant(lam *ast.Lambda, line, col int) func() {
 	return func() { g.lambdaWantFor, g.lambdaWant = prevFor, prev }
 }
 
+// boundInScope reports whether name is bound in this body or a body
+// enclosing it, rather than naming a module declaration.
+func (bl *irScalarBuilder) boundInScope(name string) bool {
+	for b := bl; b != nil; b = b.parent {
+		if _, ok := b.bound[name]; ok {
+			return true
+		}
+	}
+	_, ok := bl.g.lookup(name)
+	return ok
+}
+
 // identRead reads the value t names, at the type its binding holds.
 func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind, bool, bool) {
 	if held, isBound := bl.bound[t.Name]; isBound {
@@ -3115,6 +3127,12 @@ func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind
 	}
 	if v, k, mobile, ok := bl.onceValue(t); ok {
 		return v, k, mobile, true
+	}
+	if bl.parent != nil && bl.ctlRefs[t] != irCtlNone && !bl.boundInScope(t.Name) {
+		// An iter-sensitive module function passed as a callback inside a
+		// lambda: a reference of its own, which the enclosing Iter call
+		// drives in the signalling form, not a capture of the parent's.
+		return bl.funcRef(t)
 	}
 	if bl.parent != nil {
 		return bl.capture(t)

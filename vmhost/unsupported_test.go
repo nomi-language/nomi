@@ -40,8 +40,6 @@ fn main() {
 		reason string
 		hint   string
 	}{
-		{"a call to a function that uses break or continue outside an iteration callback: skip_odd",
-			"`skip_odd` uses break or continue, so call it only from inside an iteration function's callback, as in `Iter.map(xs, fn x -> skip_odd(x))`"},
 		{"an iter-sensitive function passed where its break or continue cannot be caught: is_big",
 			"runs as a callback only when the iteration function is named with its owner, as in `Iter.find(xs, is_big)`"},
 	}
