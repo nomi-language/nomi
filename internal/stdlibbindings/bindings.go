@@ -3,7 +3,7 @@
 // lists.
 //
 //   - Funcs: the stdlib modules whose implementation is Go (std/calendar,
-//     std/locale, std/random and std/regex), in their FFI-shaped surface,
+//     std/locale, std/plural, std/random and std/regex), in their FFI-shaped surface,
 //     plus std/strings' `String.captures` and `String.captures_all`, which
 //     take a `Regex` handle and so cannot be RtFuncs rows. The VM calls them
 //     through generated adapters (internal/stdlibadapters).
@@ -82,6 +82,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdcalendar"
 	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/internal/stdlocale"
+	"github.com/nomi-language/nomi/internal/stdplural"
 	"github.com/nomi-language/nomi/internal/stdrandom"
 	"github.com/nomi-language/nomi/internal/stdregex"
 	"github.com/nomi-language/nomi/internal/stdstrings"
@@ -195,6 +196,10 @@ func Funcs() []Binding {
 		{Name: "locale.locale_parse_raw", Fn: stdlocale.FFIParse},
 		{Name: "locale.locale_region", Fn: stdlocale.FFIRegion},
 		{Name: "locale.locale_script", Fn: stdlocale.FFIScript},
+		{Name: "plural.plural_cardinal_tag", Fn: stdplural.FFICardinalTag},
+		{Name: "plural.plural_cardinal_tags", Fn: stdplural.FFICardinalTags},
+		{Name: "plural.plural_ordinal_tag", Fn: stdplural.FFIOrdinalTag},
+		{Name: "plural.plural_ordinal_tags", Fn: stdplural.FFIOrdinalTags},
 		{Name: "random.between_state", Fn: stdrandom.FFIBetween},
 		{Name: "random.os_state", Fn: stdrandom.FFIFromOS},
 		{Name: "random.require_float_range", Fn: stdrandom.FFIRequireFloatRange, PanicsPropagate: true},

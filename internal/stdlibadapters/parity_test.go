@@ -248,6 +248,19 @@ func localeCases() map[string][]argSet {
 	}
 }
 
+func pluralCases() map[string][]argSet {
+	locales := sets(a(s("en")), a(s("pl")), a(s("ar")), a(s("ja")), a(s("pt-PT")), a(s("und")))
+	return map[string][]argSet{
+		"plural.plural_cardinal_tag": sets(a(s("en"), s("1")), a(s("en"), s("1.0")), a(s("en"), s("-1")),
+			a(s("pl"), s("22")), a(s("pl"), s("12")), a(s("pl"), s("1.5")), a(s("ar"), s("0")),
+			a(s("fr"), s("1000000")), a(s("pt-PT"), s("0")), a(s("ja"), s("1")), a(s("en"), s("not a number"))),
+		"plural.plural_ordinal_tag": sets(a(s("en"), i(1)), a(s("en"), i(2)), a(s("en"), i(3)), a(s("en"), i(11)),
+			a(s("en"), i(21)), a(s("en"), i(math.MinInt64)), a(s("pl"), i(1))),
+		"plural.plural_cardinal_tags": locales,
+		"plural.plural_ordinal_tags":  locales,
+	}
+}
+
 // parity holds one comparison run.
 type parity struct {
 	t       *testing.T
@@ -426,6 +439,7 @@ func TestParity_EveryBindingReproducesItsRecordedOutcomes(t *testing.T) {
 	p.run(calendarCases())
 	p.run(randomCases())
 	p.run(localeCases())
+	p.run(pluralCases())
 	p.regex()
 
 	updateOutcomes(t, funcsGoldenPath, p.lines)

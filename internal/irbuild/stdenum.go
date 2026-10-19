@@ -765,6 +765,19 @@ var stdEnumSpecs = []stdEnumSpec{{
 		structScalarVariant("Malformed", "text", "Text", kindString),
 		structScalarVariant("UnknownSubtag", "subtag", "Subtag", kindString),
 	},
+}, {
+	// std/plural's `PluralCategory`, six bare variants. The host functions
+	// answer a category's position as an Int and std/plural.nomi builds the
+	// variant, so the row is what lets `PluralCategory.cardinal`'s result and
+	// `Set<PluralCategory>` cross into user code. See rt/pluralcategory.go.
+	origin:   "std/plural",
+	nomi:     "PluralCategory",
+	goType:   reflect.TypeFor[rt.PluralCategory](),
+	tagField: "Tag",
+	variants: []stdEnumVariantSpec{
+		bareVariant("Zero"), bareVariant("One"), bareVariant("Two"),
+		bareVariant("Few"), bareVariant("Many"), bareVariant("Other"),
+	},
 }}
 
 // opaqueDuration indexes the `Duration` row of opaqueSpecs, which two variant
