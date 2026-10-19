@@ -4506,7 +4506,13 @@ The rule keeps coherence because only the module that declares `Rate` can write 
 > `go.mod`'s `require`/`replace`. A file may also prefix its own module's
 > short name (`import my_app/models/user` inside `my_app`). An import that
 > is the short name alone is an ordinary path: inside module `sqlite`,
-> `import sqlite` names `sqlite.nomi` at the module root. Entry-point
+> `import sqlite` names `sqlite.nomi` at the module root. From another
+> module, a dependency's short name alone names the file of that name at
+> the dependency's root: `import sqlite` is `import sqlite/sqlite` when
+> module `sqlite` holds `sqlite.nomi`, and binds `sqlite` either way. A
+> dependency's name wins over a file of the same name in the importing
+> module. A module with no such file is imported by path (`import
+> sqlite/driver`), and its short name alone names no file. Entry-point
 > declarations live in `nomi.toml`'s `[module].entry_points`. The orphan
 > rule (§13) applies at this boundary.
 
@@ -4646,7 +4652,7 @@ Name collisions between specific imports are a compiler error.
 - Unused imports are a compiler error (see *Unused imports are errors* below)
 - `as` aliases work on imported items: `import std/maybe.Maybe.Some as Just`
 - File API aliases use `as`: `import http/request as req`, then `req.get(...)`.
-- Stdlib files use the `std/` prefix: `import std/io`, `import std/iter`. The `std/` prefix routes to the embedded stdlib filesystem and prevents user modules from shadowing stdlib names. `std` alone, like any other module's short name alone, is a directory and names no file: `import std` and `import std.io` (which selects `io` from a file `std`) are errors whose hint spells `import std/io`.
+- Stdlib files use the `std/` prefix: `import std/io`, `import std/iter`. The `std/` prefix routes to the embedded stdlib filesystem and prevents user modules from shadowing stdlib names. `std` alone, like the short name of any module with no file of that name at its root, is a directory and names no file: `import std` and `import std.io` (which selects `io` from a file `std`) are errors whose hint spells `import std/io`.
 - Variants must come through their enum. `import shape.Circle` (a flat selective variant import) is rejected with a clear error pointing at the owner selector form (`import shape.Shape.Circle`) or the qualified form (`import shape.Shape` then `Shape.Circle`). The owner selector path makes the originating enum visible at the import line, so cross-module collisions are caught at the import rather than silently shadowed.
 - Every user file is preceded conceptually by the imports listed in `std/prelude.nomi`. That file pulls in the primitives (`Int`, `Float`, `Decimal`, `String`, `Unit`, `Infallible`, `Byte`, `Bytes`, `Codepoint`, `List`, `Vector`, `Map`, `Set`), `Bool` (with `True`/`False` variants) from `std/bool`, the `Maybe`/`Some`/`None` and `Result`/`Ok`/`Err` enums, the `Range` struct (so range literals like `1..=10` resolve everywhere), the core interfaces (`Add`/`Subtract`/`Multiply`/`Divide`/`Comparable`/`Display`/`Equatable`/`Hashable`/`Discrete`/`Iter`/`Steppable`/`Struct`/`Distinct`/`Summable`/`Contains`/`Variants`, plus universal `Debug`), `Ordering`, `Type`, and the application lifecycle types `Startup` and `Context`. Owner functions on those types need no import (`Iter.map`, `String.trim`, `Map.get`, `Result.ok?`). The prelude exports no file API objects, so a file-level function needs its file imported (`import std/io` for `io.print`), and an owner function on a type outside the prelude needs that type imported (`import std/assertions.AssertionFailure` for `AssertionFailure.format`). The `std/literals` cluster (`Literal`/`Fragment`) and niche/helper types such as `Assertable` and `AssertionFailure` are *not* preluded — their authors import them explicitly. The prelude exports no bare functions — bare names are types, interfaces, and variant constructors only. Anything not listed in the prelude must be imported explicitly. Stdlib files do not receive the prelude — they import their dependencies by hand. See §24 for details.
 - Imports may appear inside a function body. A nested `import` binds names in the enclosing block's scope only and shadows any file-level binding of the same name. The file load itself is cached, so a nested import has no per-call cost beyond the first.

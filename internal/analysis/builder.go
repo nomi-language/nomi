@@ -1002,7 +1002,7 @@ func (b *builder) resolveImportOrMiss(modulePath []string) (*Scope, string, *imp
 	if b.loader == nil {
 		return nil, "", nil
 	}
-	modulePath = b.stdlibSiblingPath(modulePath)
+	modulePath = ShortNameImport(b.stdlibSiblingPath(modulePath), b.moduleIndex, b.currentModuleName)
 	loadRoot := b.projectRoot
 	loadPath := modulePath
 	cacheKey := strings.Join(modulePath, "/")
