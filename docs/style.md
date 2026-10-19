@@ -309,6 +309,23 @@ Types use `PascalCase`; functions, bindings and parameters use `snake_case`
 distinguish it from. A lone `foo_basic` with no `foo_advanced` is noise; call
 it `foo`.
 
+Write an acronym as a word: `Json`, `Toml`, `Uuid`, `HttpClient`, `IoError`.
+
+Don't repeat the file's name in a type the file is about. A module with one
+error type calls it `Error`, and code outside writes it with the file's name:
+`uuid.Error`, `random.Error`, `locale.Error`. Two modules' errors then never
+collide, and `uuid.Error` says no less than `UuidError`. A module with several
+error types names each for what failed: `json.DecodeError`,
+`NumberParseError`.
+
+```nomi
+import std/uuid.Uuid
+
+fn read_id(text: String) -> Result<Uuid, uuid.Error> {
+    Uuid.parse(text)
+}
+```
+
 Nomi does not overload functions by argument type. When two operations would
 want the same verb, put the distinction in the owner or the name.
 `String.to_int(text)` and `Date.parse(text)` are fine because the owners
