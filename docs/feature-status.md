@@ -66,7 +66,8 @@ match each item above.
 - [x] Strong `Comparable` demand: `<`/`>`/`<=`/`>=` on a type with no `Comparable` impl is a compile error.
 - [x] Opacity is enforced at the operation, including `Struct.update`.
 - [x] Member access is fail-loud: a member a resolved value does not have is a compile error.
-- [x] `Iter` is a push protocol (`each_while`, plus the `known_count` default); every algorithm is an `Iter` owner function.
+- [x] `Iter` is a push protocol (`each_while`, plus the `known_count` and `infinite?` defaults); every algorithm is an `Iter` owner function.
+- [x] Infinite iterators say so (`Iter.infinite?`): `Iter.repeat`, `Iter.from`, `Iter.iterate`, `Iter.cycle`, `Range.from` and the adapters over them, and a user `impl Iter` that writes `infinite?`. A terminal that must reach the end (`to_list`, `count`, `reduce`, `sum`, `sort`, `String.join`, ...) traps at once on one, naming itself and the source. No compile-time warning yet for a literal `Iter.repeat(x) |> Iter.to_list()`.
 - [x] A declared `Iter<T>` is a value type: struct fields, tuple and record parts, `Some`/`Ok` and enum payloads, parameters, results, list elements and closure captures all hold one, and a collection, Range or user `Iter` implementor passed where an `Iter<T>` is declared keeps its known count and its Debug text.
 - [x] `Struct.update` through the universal `Struct` interface.
 - [x] Scoped application fields, `boot`, `Context` and `defer` (spec §27, §28): an entry file's `fn boot() -> App` or `fn boot(startup: Startup) -> App` (the parameter may have a default) builds the application value, reads name the application type (`App.field`), the statement `with App.field = v` replaces a field to the end of its block, and each `main` and test is checked against its own boot.
