@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 391
+records 392
 declared-cases 0
-failing 78
+failing 79
 C assert_subject_test.nomi@52b656b5ada294aa
 E 1
 N 0
@@ -1511,6 +1511,37 @@ T ok <dir>/control_test.nomi :: a namespaced variant, bare and with a payload
 T ok <dir>/control_test.nomi :: a namespaced type's impl function
 T ok <dir>/control_test.nomi :: a stdlib module's type-owned function
 T test result: ok. 3 passed, 0 failed
+T
+C control_test.nomi@ccb4d1d58c273caa
+E 1
+N 0
+H de45ac7011274d5c758391141c6f2a0700600ca0781d2a464e60abbea3bb6754
+S -- control_test.nomi 415 --
+S fn do_thing(required: Int, option_a: String = "default", f: (Int) -> Int) -> Int {
+S     f(required) + String.length(option_a)
+S }
+S
+S test "a trailing partial routes past the default" {
+S     assert do_thing(5, Int.max(&1, 70)) == 77
+S     assert Iter.sort_by(["ccc", "a"], String.length(&1)) == ["a", "ccc"]
+S }
+S
+S test "a failing assertion records the routed partial" {
+S     n = 5
+S     assert do_thing(n, Int.max(&1, 70)) == 0
+S }
+S
+S
+T ok <dir>/control_test.nomi :: a trailing partial routes past the default
+T FAIL <dir>/control_test.nomi :: a failing assertion records the routed partial
+T   line 12: assertion failed
+T     assert do_thing(n, Int.max(&1, 70)) == 0
+T     values:
+T       n
+T         = 5
+T       do_thing(n, Int.max(&1, 70))
+T         = 77
+T test result: FAILED. 1 passed, 1 failed
 T
 C control_test.nomi@e4097eb62b09a587
 E 1
@@ -5735,7 +5766,7 @@ T   src 2
 T   seed 100
 T 103
 T
-C internal/irbuild/testdata/iter_sources.nomi@7da0f7c1826eabf3
+C internal/irbuild/testdata/iter_sources.nomi@e6f197e83f081ec8
 E 0
 N 0
 H 35f663d3c65de434531405dd4050686f5ae2c928b57b01ede8a8f5769fbccaf1

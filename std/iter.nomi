@@ -266,7 +266,7 @@ impl Iter<T> {
     /// be passed with `direction` omitted (`Iter.sort_by(xs, .k)`); the
     /// default fills the skipped slot.
     //
-    //! assert Iter.sort_by(["bb", "a", "ccc"], fn s -> String.length(s)) == ["a", "bb", "ccc"]
+    //! assert Iter.sort_by(["bb", "a", "ccc"], String.length(&1)) == ["a", "bb", "ccc"]
     //! assert Iter.sort_by([1, 2, 3], Direction.Descending, fn n -> n) == [3, 2, 1]
     //
     pub fn sort_by<T, K>(

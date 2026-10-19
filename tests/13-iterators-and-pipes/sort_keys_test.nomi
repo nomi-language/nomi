@@ -37,7 +37,7 @@ test "sort and sort_by take a std type's own compare" {
     one = Duration.seconds(1)
     two = Duration.seconds(2)
 
-    assert Iter.sort_by([2, 1], fn n -> Duration.seconds(n)) == [1, 2]
+    assert Iter.sort_by([2, 1], Duration.seconds(&1)) == [1, 2]
     assert Iter.sort([two, one]) == [one, two]
 }
 

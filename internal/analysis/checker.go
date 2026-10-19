@@ -8639,9 +8639,10 @@ func routesAsTrailingFunc(arg ast.Node, params []Type, currentSlot int) bool {
 }
 
 // isLambdaArg reports whether a call-site arg is a lambda (or block, used
-// as an implicit-`it` lambda in some forms). A field accessor `.name` is a
-// function written in place, and routes as a lambda does
-// (`Iter.sort_by(users, .name)`).
+// as an implicit-`it` lambda in some forms). A field accessor `.name`, a
+// placeholder function (`&1 * 2`) and a partial application
+// (`String.length(&1)`) are functions written in place, and route as a
+// lambda does (`Iter.sort_by(users, .name)`).
 func isLambdaArg(n ast.Node) bool {
 	switch n.(type) {
 	case *ast.Lambda, *ast.FieldAccessor, *ast.PlaceholderFunc:
@@ -8649,7 +8650,7 @@ func isLambdaArg(n ast.Node) bool {
 	case *ast.Block:
 		return true
 	}
-	return false
+	return ast.IsPartialApplication(n)
 }
 
 // markCallHoles records each open argument (`&1`) of call, positional or

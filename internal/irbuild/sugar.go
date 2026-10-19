@@ -272,6 +272,8 @@ func argSlotPlan(args []ast.Node, params []kind, names []string) (argPlan, bool)
 			switch args[lastWritten].(type) {
 			case *ast.Lambda, *ast.Block, *ast.FieldAccessor, *ast.PlaceholderFunc:
 				routed = true
+			case *ast.Call:
+				routed = ast.IsPartialApplication(args[lastWritten])
 			case *ast.Ident:
 				// The SLOT the argument currently occupies decides, not its
 				// written position. Identical while every argument is

@@ -2461,6 +2461,27 @@ func (n *PlaceholderFunc) Holes() []*PlaceholderParam {
 	return holes
 }
 
+// IsPartialApplication reports whether n is a partial application: a call
+// one of whose own arguments, positional or named, is an open argument `&N`
+// (`add(1, &1)`, `connect("h", port: &1)`). Like a PlaceholderFunc, it is
+// a function written in place, so it routes as a trailing callback as a
+// lambda does (spec §5, *Lambdas at Call Sites*).
+func IsPartialApplication(n Node) bool {
+	call, ok := n.(*Call)
+	if !ok {
+		return false
+	}
+	for _, arg := range call.Args {
+		if na, named := arg.(*NamedArg); named {
+			arg = na.Value
+		}
+		if _, open := arg.(*Placeholder); open {
+			return true
+		}
+	}
+	return false
+}
+
 // PlaceholderParam is a placeholder, `&N`: parameter N of the function the
 // slot around it forms (parser/placeholders.go).
 type PlaceholderParam struct {

@@ -153,7 +153,7 @@ fn main() {
     // STABILITY, and it is only observable through a projection that collides:
     // three distinct strings with two distinct lengths. A non-stable sort may
     // print `[a, cc, bb]`, which is correctly ordered by key and wrong.
-    io.print("${Iter.sort_by(["bb", "a", "cc"], fn s -> String.length(s))}")
+    io.print("${Iter.sort_by(["bb", "a", "cc"], String.length(&1))}")
     io.print("${Iter.sort_by(["bb", "a", "cc"], Direction.Descending, String.length(&1))}")
 
     // --- materializers ---------------------------------------------------------
