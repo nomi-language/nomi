@@ -1409,6 +1409,8 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 			c.checkGoImport(n)
 		case *ast.InterfaceDef:
 			c.checkInterfaceDefaults(n)
+		case *ast.KeywordDecl:
+			c.errors = append(c.errors, unexpandedKeywordError(n))
 		}
 	}
 

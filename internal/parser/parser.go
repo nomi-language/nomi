@@ -1229,6 +1229,9 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 			return nil, errorAt(pubTok.Line, pubTok.Col, "an exported function takes no `pub`: write `export fn`")
 		case token.IDENT:
 			if p.peek().Lexeme != "host" {
+				if p.peekAt(1).Type == token.IDENT {
+					return p.parseKeywordDecl(true)
+				}
 				return nil, errorAt(pubTok.Line, pubTok.Col, "'pub' is not valid before %s", p.peek().Type)
 			}
 			return p.parseHost(true, false)
@@ -1282,6 +1285,12 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 	// Top-level derive: derive [<generics>] Iface for Receiver.
 	if p.peek().Type == token.IDENT && p.peek().Lexeme == "derive" {
 		return p.parseDeriveDecl()
+	}
+
+	// A keyword declaration: two names in a row at the top level, by the
+	// general rule `[pub] keyword name [(params)] [-> type] [raw body]`.
+	if p.blockDepth == 0 && p.peek().Type == token.IDENT && p.peekAt(1).Type == token.IDENT {
+		return p.parseKeywordDecl(false)
 	}
 
 	// Top-level impl: impl [<generics>] Iface for Receiver { ... }.
@@ -9352,6 +9361,8 @@ func attachDoc(node ast.Node, doc string) bool {
 		n.Doc = doc
 	case *ast.OnceBinding:
 		n.Doc = doc
+	case *ast.KeywordDecl:
+		n.Doc = doc
 	default:
 		return false
 	}
@@ -9421,6 +9432,73 @@ func (p *Parser) parseOnceBinding(public bool) (ast.Node, error) {
 		Line:           onceTok.Line,
 		Col:            nameTok.Col,
 	}, nil
+}
+
+// ---------------------------------------------------------------------------
+// Keyword declarations
+// ---------------------------------------------------------------------------
+
+// parseKeywordDecl parses a declaration by the general rule
+//
+//	[pub] keyword name [(params)] [-> type] [raw body]
+//
+// with the cursor at the keyword. The grammar does not know the keyword;
+// the analysis decides what it means (ast.KeywordDecl).
+func (p *Parser) parseKeywordDecl(public bool) (ast.Node, error) {
+	kwTok := p.peek()
+	p.advance() // consume the keyword
+	nameTok := p.peek()
+	p.advance() // consume the name
+	decl := &ast.KeywordDecl{
+		Keyword:  kwTok.Lexeme,
+		Name:     nameTok.Lexeme,
+		Public:   public,
+		Line:     kwTok.Line,
+		Col:      kwTok.Col,
+		NameLine: nameTok.Line,
+		NameCol:  nameTok.Col,
+	}
+	if !p.atEnd() && p.peek().Type == token.LPAREN {
+		p.advance() // consume LPAREN
+		params, paramsEnd, err := p.parseFuncParamList(kwTok)
+		if err != nil {
+			return nil, err
+		}
+		if p.atEnd() || p.peek().Type != token.RPAREN {
+			return nil, errorAt(kwTok.Line, kwTok.Col, "expected ')' after parameters")
+		}
+		p.advance() // consume RPAREN
+		decl.HasParams, decl.Params, decl.ParamsEndTrivia = true, params, paramsEnd
+	}
+	if !p.atEnd() && p.peek().Type == token.ARROW {
+		p.advance() // consume ARROW
+		rt, err := p.parseTypeAnnotation()
+		if err != nil {
+			return nil, err
+		}
+		decl.ReturnTypeExpr = rt
+	}
+	if !p.atEnd() {
+		switch tok := p.peek(); tok.Type {
+		case token.RAW_STRING_LITERAL:
+			p.advance()
+			decl.Body = &ast.StringLit{Value: tok.Lexeme, Raw: true, Line: tok.Line, Col: tok.Col}
+		case token.RAW_TRIPLE_STRING_LITERAL:
+			p.advance()
+			decl.Body = &ast.StringLit{Value: tok.Lexeme, Triple: true, Raw: true, Line: tok.Line, Col: tok.Col, EndLine: tok.EndLine, EndCol: tok.EndCol}
+			decl.BodyCol = tok.Indent + 1
+		case token.STRING_LITERAL, token.TRIPLE_STRING_LITERAL, token.STRING_START, token.TRIPLE_STRING_START:
+			return nil, errorAt(tok.Line, tok.Col, "the body of a `%s` declaration is a raw string: write it between backticks", kwTok.Lexeme)
+		}
+	}
+	if !p.atEnd() {
+		switch tok := p.peek(); tok.Type {
+		case token.NEWLINE, token.SEMICOLON, token.BLANK_LINE, token.COMMENT, token.EOF:
+		default:
+			return nil, errorAt(tok.Line, tok.Col, "unexpected %s in a `%s` declaration; it is `%s name(params) -> Type `body``, each part after the name optional", tok.Lexeme, kwTok.Lexeme, kwTok.Lexeme)
+		}
+	}
+	return decl, nil
 }
 
 // ---------------------------------------------------------------------------

@@ -164,6 +164,10 @@ func generatedChildren(n Node, fn func(Node)) bool {
 		if n != nil {
 			childrenOfInterfaceMethod(n, fn)
 		}
+	case *KeywordDecl:
+		if n != nil {
+			childrenOfKeywordDecl(n, fn)
+		}
 	case *Lambda:
 		if n != nil {
 			childrenOfLambda(n, fn)
@@ -426,6 +430,8 @@ func absent(n Node) bool {
 		return n == nil
 	case *InterfaceMethod:
 		return n == nil
+	case *KeywordDecl:
+		return n == nil
 	case *Lambda:
 		return n == nil
 	case *ListLit:
@@ -541,6 +547,8 @@ func childrenOfDynamic(v any, fn func(Node)) {
 		if v != nil {
 			childrenOfEnumVariant(v, fn)
 		}
+	case Expansion:
+	case *Expansion:
 	case ItemComments:
 	case *ItemComments:
 	case MapEntry:
@@ -1080,6 +1088,18 @@ func childrenOfInterfaceMethod(x *InterfaceMethod, fn func(Node)) {
 	}
 	for i3 := range x.WhereClauses {
 		childrenOfWhereConstraint(&x.WhereClauses[i3], fn)
+	}
+}
+
+func childrenOfKeywordDecl(x *KeywordDecl, fn func(Node)) {
+	for i1 := range x.Params {
+		childrenOfParam(&x.Params[i1], fn)
+	}
+	if !absent(x.ReturnTypeExpr) {
+		fn(x.ReturnTypeExpr)
+	}
+	if x.Body != nil {
+		fn(x.Body)
 	}
 }
 
@@ -1687,6 +1707,7 @@ var generatedTypes = []any{
 	(*IntLit)(nil),
 	(*InterfaceDef)(nil),
 	(*InterfaceMethod)(nil),
+	(*KeywordDecl)(nil),
 	(*Lambda)(nil),
 	(*ListLit)(nil),
 	(*ListPattern)(nil),
@@ -1735,6 +1756,7 @@ var generatedTypes = []any{
 	*new(AttachedTestAfter), (*AttachedTestAfter)(nil),
 	*new(CaseBranch), (*CaseBranch)(nil),
 	*new(EnumVariant), (*EnumVariant)(nil),
+	*new(Expansion), (*Expansion)(nil),
 	*new(ItemComments), (*ItemComments)(nil),
 	*new(MapEntry), (*MapEntry)(nil),
 	*new(MapPatternEntry), (*MapPatternEntry)(nil),
