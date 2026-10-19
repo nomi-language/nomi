@@ -13,8 +13,8 @@ import (
 //
 // A type's runtime identity as a STRING assembled at construction sites and
 // re-parsed at lookup sites fails silently: shortening `json.Json.DecodeError`
-// to `DecodeError` would make two impls share one dispatch slot. Here a Nomi
-// type's identity IS the
+// to `DecodeError` would make it share a dispatch slot with any other file's
+// `DecodeError`. Here a Nomi type's identity IS the
 // `*typeDef` its declaration produced: `kind` carries that pointer, kind
 // equality is Go pointer equality, and two same-named structs declared in two
 // modules are two pointers, two Go type declarations, and two Go packages.

@@ -311,8 +311,8 @@ duration.nomi:Duration.milliseconds	ran
 duration.nomi:Duration.minutes	ran
 duration.nomi:Duration.nanoseconds	ran
 duration.nomi:Duration.seconds	ran
-dynamic.nomi:DecodeError.inspect	ran
-dynamic.nomi:DecodeError.to_string	ran
+dynamic.nomi:Error.inspect	ran
+dynamic.nomi:Error.to_string	ran
 dynamic.nomi:PathSegment.inspect	ran
 dynamic.nomi:PathSegment.to_string	ran
 float.nomi:Float.abs	ran
@@ -378,9 +378,9 @@ int.nomi:int.Int.format default 3	ran
 int.nomi:int.Int.format default 4	ran
 int.nomi:int.Int.parse_in arity 2	ran
 int.nomi:int.Int.parse_in default 3	ran
-io.nomi:IOError.equal?	ran
-io.nomi:IOError.inspect	ran
-io.nomi:IOError.to_string	ran
+io.nomi:Error.equal?	ran
+io.nomi:Error.inspect	ran
+io.nomi:Error.to_string	ran
 io.nomi:Replayed.failure	ran
 io.nomi:Replayed.inspect	ran
 io.nomi:replay_reason	ran
@@ -401,6 +401,9 @@ json.nomi:String.from_json	ran
 json.nomi:String.to_json	ran
 json.nomi:shape_error_prepend	ran
 json.nomi:shape_error_root	ran
+locale.nomi:Error.equal?	ran
+locale.nomi:Error.inspect	ran
+locale.nomi:Error.to_string	ran
 locale.nomi:Locale.available	ran
 locale.nomi:Locale.equal?	ran
 locale.nomi:Locale.fallbacks	ran
@@ -416,9 +419,6 @@ locale.nomi:Locale.region	ran
 locale.nomi:Locale.script	ran
 locale.nomi:Locale.to_string	ran
 locale.nomi:LocaleAttempt.inspect	ran
-locale.nomi:LocaleError.equal?	ran
-locale.nomi:LocaleError.inspect	ran
-locale.nomi:LocaleError.to_string	ran
 localize.nomi:Decimal.localize	ran
 localize.nomi:Float.localize	ran
 localize.nomi:Int.localize	ran

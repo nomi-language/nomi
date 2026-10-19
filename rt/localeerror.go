@@ -1,9 +1,9 @@
 package rt
 
-// LocaleError is `std/locale.LocaleError`: why text is not a locale tag.
+// LocaleError is `std/locale.Error`: why text is not a locale tag.
 //
 // Here for IOError's reason (internal/irbuild/stdenum.go): declared in a std
-// module and named from user modules, so `Result<Locale, LocaleError>` needs a
+// module and named from user modules, so `Result<Locale, locale.Error>` needs a
 // representation every generated package shares. The classification itself
 // is internal/stdlocale's.
 type LocaleError struct {
@@ -18,7 +18,7 @@ type LocaleError struct {
 	Subtag string
 }
 
-// LocaleResult carries `Result<Locale, LocaleError>` from std/locale's host
+// LocaleResult carries `Result<Locale, locale.Error>` from std/locale's host
 // functions: the canonical tag when Kind is 0, else the error's tag and its
 // one field. See internal/irbuild/stdstruct.go's carrier rows.
 type LocaleResult struct {

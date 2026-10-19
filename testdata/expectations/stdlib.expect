@@ -590,16 +590,16 @@ T
 C uuid
 E 0
 N 9
-H 3511b7f4257aedc0e7ed4e4f665afb3975792500acba6bba69a88bbd0f0bf6e3
+H 4d32ad3f761ceb1a00a32639e7aa177461cb7be18c2166a56a9d5273357ad4bc
 T ok <root>/std/uuid.nomi :: Uuid //! test lines 34-36
-T ok <root>/std/uuid.nomi :: impl / parse //! test lines 79-91
-T ok <root>/std/uuid.nomi :: impl / nil //! test line 117
-T ok <root>/std/uuid.nomi :: impl / from_bytes //! test lines 125-127
-T ok <root>/std/uuid.nomi :: impl / to_bytes //! test line 138
-T ok <root>/std/uuid.nomi :: impl / version //! test line 146
-T ok <root>/std/uuid.nomi :: impl / v4 //! test lines 154-155
-T ok <root>/std/uuid.nomi :: impl / v7 //! test lines 169-170
-T ok <root>/std/uuid.nomi :: impl / compare //! test line 184
+T ok <root>/std/uuid.nomi :: impl / parse //! test lines 79-89
+T ok <root>/std/uuid.nomi :: impl / nil //! test line 115
+T ok <root>/std/uuid.nomi :: impl / from_bytes //! test lines 123-125
+T ok <root>/std/uuid.nomi :: impl / to_bytes //! test line 136
+T ok <root>/std/uuid.nomi :: impl / version //! test line 144
+T ok <root>/std/uuid.nomi :: impl / v4 //! test lines 152-153
+T ok <root>/std/uuid.nomi :: impl / v7 //! test lines 167-168
+T ok <root>/std/uuid.nomi :: impl / compare //! test line 182
 T test result: ok. 9 passed, 0 failed
 T
 C variants

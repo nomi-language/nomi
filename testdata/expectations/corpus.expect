@@ -3014,8 +3014,8 @@ T
 C 18-ffi-and-dynamic/dynamic_decoder_test.nomi
 E 0
 N 1
-H 56f0e51e107a31d74a1a6a5f589f2c35e637a617b3a32ae9f1d371140dbe67a5
-T ok <root>/tests/18-ffi-and-dynamic/dynamic_decoder_test.nomi :: DecodeError display renders root field and index paths
+H 178e3b2a5eeae3725d85ee030cbf0365c69349f8b9b87951434827fb6cb88b7b
+T ok <root>/tests/18-ffi-and-dynamic/dynamic_decoder_test.nomi :: dynamic.Error display renders root field and index paths
 T test result: ok. 1 passed, 0 failed
 T
 C 18-ffi-and-dynamic/inline_go_block_app/ffi.nomi

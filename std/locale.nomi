@@ -41,7 +41,7 @@ derive Equatable for Locale
 derive Hashable for Locale
 
 /// Why text is not a locale tag.
-pub enum LocaleError {
+pub enum Error {
     /// The text is empty.
     Empty
     /// The text separates subtags with `_`, as a POSIX value does.
@@ -53,30 +53,30 @@ pub enum LocaleError {
     UnknownSubtag {subtag: String}
 }
 
-derive Equatable for LocaleError
+derive Equatable for Error
 
-impl Display for LocaleError {
+impl Display for Error {
     /// What is wrong, as a compile error at a ``Locale`…` `` literal shows it.
     //! assert Display.to_string(
-    //!     #LocaleError.Underscore{suggestion: "pt-BR"}
+    //!     #Error.Underscore{suggestion: "pt-BR"}
     //! ) == "a locale tag separates subtags with `-`, not `_`: write `pt-BR` (Locale.from_posix reads a POSIX value)"
     //!
     //! assert Display.to_string(
-    //!     #LocaleError.UnknownSubtag{subtag: "xx"}
+    //!     #Error.UnknownSubtag{subtag: "xx"}
     //! ) == "`xx` is not a known language, script or region subtag"
     //
-    fn to_string(e: LocaleError) -> String {
+    fn to_string(e: Error) -> String {
         case e {
-            LocaleError.Empty ->
+            Error.Empty ->
                 "a locale tag cannot be empty"
 
-            #LocaleError.Underscore{suggestion} ->
+            #Error.Underscore{suggestion} ->
                 "a locale tag separates subtags with `-`, not `_`: write `${suggestion}` (Locale.from_posix reads a POSIX value)"
 
-            #LocaleError.Malformed{text} ->
+            #Error.Malformed{text} ->
                 "`${text}` is not a well-formed BCP 47 tag"
 
-            #LocaleError.UnknownSubtag{subtag} ->
+            #Error.UnknownSubtag{subtag} ->
                 "`${subtag}` is not a known language, script or region subtag"
         }
     }
@@ -89,12 +89,12 @@ impl Locale {
     /// suggests the tag; use `Locale.from_posix` for those.
     //! assert Locale.parse("zh-hant-hk") == Ok(Locale`zh-Hant-HK`)
     //! assert Locale.parse("in") == Ok(Locale`id`)
-    //! assert Locale.parse("pt_BR") == Err(#LocaleError.Underscore{suggestion: "pt-BR"})
-    //! assert Locale.parse("") == Err(LocaleError.Empty)
-    //! assert Locale.parse("en--US") == Err(#LocaleError.Malformed{text: "en--US"})
-    //! assert Locale.parse("xx") == Err(#LocaleError.UnknownSubtag{subtag: "xx"})
+    //! assert Locale.parse("pt_BR") == Err(#Error.Underscore{suggestion: "pt-BR"})
+    //! assert Locale.parse("") == Err(Error.Empty)
+    //! assert Locale.parse("en--US") == Err(#Error.Malformed{text: "en--US"})
+    //! assert Locale.parse("xx") == Err(#Error.UnknownSubtag{subtag: "xx"})
     //
-    pub fn parse(tag: String) -> Result<Locale, LocaleError> {
+    pub fn parse(tag: String) -> Result<Locale, Error> {
         Locale.lift(locale_parse_raw(tag))
     }
 
@@ -109,7 +109,7 @@ impl Locale {
     //! assert Locale.from_posix("C") == Ok(Locale`und`)
     //! assert Locale.from_posix("POSIX") == Ok(Locale`und`)
     //
-    pub fn from_posix(value: String) -> Result<Locale, LocaleError> {
+    pub fn from_posix(value: String) -> Result<Locale, Error> {
         Locale.lift(locale_from_posix_raw(value))
     }
 
@@ -179,13 +179,13 @@ impl Locale {
         locale_available() |> Iter.map(fn t -> Locale(t)) |> Iter.to_list()
     }
 
-    fn lift(attempt: LocaleAttempt) -> Result<Locale, LocaleError> {
+    fn lift(attempt: LocaleAttempt) -> Result<Locale, Error> {
         case attempt.kind {
             0 -> Ok(Locale(attempt.value))
-            1 -> Err(LocaleError.Empty)
-            2 -> Err(#LocaleError.Underscore{suggestion: attempt.detail})
-            3 -> Err(#LocaleError.Malformed{text: attempt.detail})
-            _ -> Err(#LocaleError.UnknownSubtag{subtag: attempt.detail})
+            1 -> Err(Error.Empty)
+            2 -> Err(#Error.Underscore{suggestion: attempt.detail})
+            3 -> Err(#Error.Malformed{text: attempt.detail})
+            _ -> Err(#Error.UnknownSubtag{subtag: attempt.detail})
         }
     }
 }
@@ -194,7 +194,7 @@ impl Literal for Locale {
     /// ``Locale`pt-BR` `` is the locale `Locale.parse` gives for its text. A
     /// raw literal is checked when the program is checked, so a malformed tag
     /// is a compile error at the literal.
-    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Locale, LocaleError> {
+    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Locale, Error> {
         body = Iter.reduce(fragments, fn acc = "", frag -> {
             case frag {
                 .Static(s) -> acc + s
@@ -223,7 +223,7 @@ impl Debug for Locale {
 }
 
 /// One `Locale.parse` or `Locale.from_posix` as the Go half reports it:
-/// `kind` 0 with the canonical tag in `value`, or the `LocaleError` variant's
+/// `kind` 0 with the canonical tag in `value`, or the `Error` variant's
 /// position (1 is `Empty`) with its one field in `detail`.
 struct LocaleAttempt {
     value: String

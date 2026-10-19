@@ -4185,7 +4185,7 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 					}
 				}
 			} else {
-				// A file import with `self` (`import std/io.{self, IOError}`):
+				// A file import with `self` (`import std/io.{self, Error}`):
 				// bind the last path segment as the file API object, as
 				// `import std/io` does.
 				last := n.ModulePath[len(n.ModulePath)-1]
