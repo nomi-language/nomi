@@ -4,6 +4,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ffirun"
+	"github.com/nomi-language/nomi/internal/hoverdoc"
 	goast "go/ast"
 	goparser "go/parser"
 	gotoken "go/token"
@@ -33,6 +34,15 @@ func (s *Server) textDocumentDefinition(ctx *glsp.Context, params *protocol.Defi
 
 	sym := doc.Analysis.SymbolAt(pos)
 	if sym == nil {
+		// An operator: the function of the impl the checker chose for it
+		// (`fn add` of `impl Add<Days, Date> for Date`, std/int's `host
+		// fn add` for `Int + Int`).
+		if impl := hoverdoc.OperatorImplAt(doc.Analysis, doc.Nodes, pos); impl != nil {
+			if loc, ok := s.dispatchImplLocation(doc.Analysis, impl, uri); ok {
+				return s.toUTF16Location(loc), nil
+			}
+			return nil, nil
+		}
 		if loc, ok := s.foreignGoAliasDefinitionLocation(doc.Nodes, pos, uri); ok {
 			return s.toUTF16Location(loc), nil
 		}
