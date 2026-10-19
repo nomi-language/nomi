@@ -166,14 +166,17 @@ module gobindings
 go 1.27.0
 ```
 
-To use a third-party Go package, run `go get` in the project directory and
-import the package from your `.go` file.
+To use a third-party Go package, add its module with `nomi add` (or `go get`)
+in the project directory and import the package from your `.go` file. A
+`gopkg` can also name a package of a required module directly. The Go side is
+built without cgo, so a package that calls C can't be bound.
 
-Go bindings need the Go toolchain installed. Your Go code is compiled
-together with Nomi's own Go module. A released `nomi` uses the module at its
-own version, which Go downloads like any other dependency. A `nomi` you built
-from a clone of the repository uses that clone. Programs without Go bindings
-don't need Go.
+Go bindings are compiled with Go: your Go code together with Nomi's own Go
+module. A released `nomi` uses the module at its own version, which Go
+downloads like any other dependency. A `nomi` you built from a clone of the
+repository uses that clone. If there is no `go` on your `PATH`, `nomi`
+downloads the Go release it was built with, once, and checks it against a
+checksum built into `nomi`. Programs without Go bindings don't need Go.
 
 `nomi run`, `nomi test` and `nomi check` compile the Go side for you. The
 first run of a project is slower while that happens. Later runs reuse the

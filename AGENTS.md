@@ -37,7 +37,7 @@ The repository root is the compiler's Go module,
 | `vmhost/` | The public embedding API. |
 | `vmrunner/` | What `nomi-vm` and a built executable run. Generated FFI runners import it. |
 | `hostadapt/` | Support package that generated FFI wrappers import. |
-| `internal/` | Everything else. Syntax: `lexer`, `parser`, `ast`, `token`, `strlit`. `analysis` (resolution and the type checker), `frontend` (the whole front end as one call), `dap` (`nomi dap`), `irbuild` (IR builder), `ir` (IR, lint, image encoding), `vm` (bytecode VM), `lsp`, `format`, `ffirun` (Go FFI wrapper and runner builds), `std*` (Go-backed stdlib adapters), and the tooling behind them. |
+| `internal/` | Everything else. Syntax: `lexer`, `parser`, `ast`, `token`, `strlit`. `analysis` (resolution and the type checker), `frontend` (the whole front end as one call), `dap` (`nomi dap`), `irbuild` (IR builder), `ir` (IR, lint, image encoding), `vm` (bytecode VM), `lsp`, `format`, `ffirun` (Go FFI wrapper and runner builds), `gotoolchain` (the `go` builds run, and the managed toolchain), `modcache` and `modfetch` (dependencies), `std*` (Go-backed stdlib adapters), and the tooling behind them. |
 | `std/` | The standard library's `.nomi` sources, embedded into the binaries. |
 | `rt/` | The runtime library, `github.com/nomi-language/nomi/rt`. The VM runs over it and built executables link it. It may import only the standard library and `github.com/rivo/uniseg` (`TestRuntimeImportsOnlyItsAllowlist`). |
 | `docs/` | The spec, style guide, feature status, roadmap and install guide. |
@@ -229,7 +229,31 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   that checkout in either case. `.nomi` edits need
   no rebuild; Go changes invalidate the cache key. Tests must set
   `NOMI_FFIRUN_CACHE_ROOT`: `cacheRoot()` refuses the real cache under
-  `go test`. The cache is safe to delete.
+  `go test`. The cache is safe to delete. A bound package of a required
+  module is read from the Go module cache (`ffirun.GoPackageDir`), and one
+  that needs cgo is an error at its `gopkg` (`internal/ffirun/cgo.go`):
+  wrappers build with `CGO_ENABLED=0`. The `go` every build runs is
+  `gotoolchain`'s: `NOMI_GO`, else the one on PATH, else the managed
+  toolchain, the Go release `nomi` was built with, downloaded from go.dev
+  (`NOMI_GO_DOWNLOAD_URL`) into `<user cache>/nomi/go/<version>`
+  (`NOMI_TOOLCHAIN_ROOT`, which tests must set; refused under `go test`
+  otherwise) and checked against `internal/gotoolchain/pinned_gen.go`. Only
+  the CLI may download it (`gotoolchain.AllowDownload`). After bumping the
+  Go version, `go generate ./internal/gotoolchain` pins the new archives;
+  `scripts/release.sh` refuses a Go it does not pin.
+- **Modules.** A project's dependencies are the modules its `go.mod`
+  requires. `internal/modcache` answers which it needs and where each is (a
+  local `replace`, or the Go module cache), reading only the disk; the
+  front end's `BuildModuleIndex`, FFI discovery and the language server use
+  it. `internal/modfetch` downloads missing ones through the module proxy
+  protocol and the checksum database with `golang.org/x/mod`, no `go`
+  command, and writes `go.mod` and `go.sum` for `nomi add` and `nomi
+  fetch`. The CLI installs it as `modcache.SetFetcher`, so `run`, `test`,
+  `check` and `build` download, for a Nomi module, before the front end
+  reads the cache; the language server installs none and never downloads.
+  Under `go test` a download refuses unless `GOMODCACHE` is set; tests
+  serve modules from a `file://` GOPROXY and a fake checksum database
+  (`internal/modfetch`'s tests), never the network.
 - **`nomi build`.** Writes one executable: the `nomi-vm` binary with the
   program's linked IR image appended (`ir.EncodeImage`). The image holds
   only the functions the VM's own reachability walk (`vm.Machine.Reached`,
@@ -951,7 +975,9 @@ Rules enforced by something in the repository:
 - `TestScriptsNameGoPackagesThatExist` and `TestScriptsAreExecutable` hold
   `scripts/` to the tree.
 - `internal/ffirun`'s cache refuses the real user cache under `go test`; set
-  `NOMI_FFIRUN_CACHE_ROOT`.
+  `NOMI_FFIRUN_CACHE_ROOT`. The managed toolchain's cache refuses it too
+  (`NOMI_TOOLCHAIN_ROOT`), and a module download refuses a `GOMODCACHE`
+  the test did not set.
 - The tree-sitter CLI reads a global parser-directories config that may point
   at another checkout; `scripts/tree-sitter.sh` runs it from this checkout's
   `tree-sitter-nomi/`.
