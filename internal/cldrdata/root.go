@@ -86,7 +86,7 @@ func Decode(blob []byte) (*Root, error) {
 	}
 	for n, line := range lines[1:] {
 		fields := strings.Split(line, "\t")
-		bad := func(err string) error { return fmt.Errorf("line %d: %s", n+2, err) }
+		bad := func(err string) error { return fmt.Errorf("root blob, line %d: %s", n+2, err) }
 		switch fields[0] {
 		case "cldr":
 			if len(fields) != 2 {
