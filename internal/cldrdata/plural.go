@@ -300,3 +300,22 @@ func (rs *RuleSet) Rule(c Category) *Rule {
 	}
 	return nil
 }
+
+// CategoryOf is the name of the category the number written as decimal
+// text falls in ("few"), or "other" for text that is not a number.
+func (rs *RuleSet) CategoryOf(number string) string {
+	o, err := ParseOperands(number)
+	if err != nil {
+		return Other.String()
+	}
+	return rs.Select(o).String()
+}
+
+// CategoryNames are Categories' names.
+func (rs *RuleSet) CategoryNames() []string {
+	var out []string
+	for _, c := range rs.Categories() {
+		out = append(out, c.String())
+	}
+	return out
+}

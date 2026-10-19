@@ -1,0 +1,350 @@
+package mf2
+
+import (
+	"sort"
+	"strconv"
+	"strings"
+)
+
+// Value is one argument of a message as Format reads it.
+type Value struct {
+	Kind Kind
+	// Number is an Int's, Float's or Decimal's value as decimal text
+	// (`-12.50`); a Decimal's keeps its scale.
+	Number string
+	// Key is a String's text or an enum variant's name: what `:string`
+	// formats and selects by.
+	Key string
+	// Text is the value as `Localize` writes it in the locale, which an
+	// unannotated placeholder formats to.
+	Text string
+}
+
+// NumberFormat is how Env.Number writes a number.
+type NumberFormat struct {
+	// Percent writes the number, already times 100, with the locale's
+	// percent pattern.
+	Percent bool
+	// Grouping is `useGrouping`: auto, always, never or min2.
+	Grouping string
+	// MinInteger pads the integer digits; MinFraction and MaxFraction bound
+	// the fraction digits, MaxFraction -1 keeping every digit the number has.
+	MinInteger, MinFraction, MaxFraction int
+}
+
+// Env is what Format reads of a locale.
+type Env interface {
+	// Plural is the category the locale's plural rules (ordinal ones when
+	// ordinal) select for the decimal text number.
+	Plural(number string, ordinal bool) string
+	// Number writes the decimal text number as the locale writes it.
+	Number(number string, f NumberFormat) string
+	// RTL reports that the locale is written right to left: each
+	// placeholder is then wrapped in Unicode isolates.
+	RTL() bool
+}
+
+// Format renders m with args, by name, in env's locale. m is a message
+// Validate accepted; a value it cannot format renders as MF2's fallback,
+// `{$name}`.
+func Format(m *Message, args map[string]Value, env Env) string {
+	f := &formatter{env: env, args: args, locals: map[string]resolved{}}
+	for _, d := range m.Declarations {
+		if d.Local {
+			f.locals[d.Name] = f.resolve(&d.Value)
+		} else {
+			f.locals[d.Name] = f.resolve(&d.Value)
+		}
+	}
+	if !m.Matches() {
+		return f.pattern(m.Pattern)
+	}
+	return f.pattern(f.choose(m))
+}
+
+// resolved is a variable's or expression's value with the function that
+// annotates it.
+type resolved struct {
+	value    Value
+	function *Function
+	ok       bool
+	name     string
+}
+
+type formatter struct {
+	env    Env
+	args   map[string]Value
+	locals map[string]resolved
+}
+
+func (f *formatter) variable(name string) resolved {
+	if r, ok := f.locals[name]; ok {
+		return r
+	}
+	v, ok := f.args[name]
+	return resolved{value: v, ok: ok, name: name}
+}
+
+func (f *formatter) resolve(e *Expression) resolved {
+	var r resolved
+	switch {
+	case e.Operand == nil:
+		r = resolved{ok: false}
+	case e.Operand.Variable:
+		r = f.variable(e.Operand.Value)
+	default:
+		lit := e.Operand.Value
+		k := literalKind(lit)
+		v := Value{Kind: k, Key: lit, Text: lit}
+		if k == KindInt || k == KindDecimal {
+			v.Number = plainNumber(lit)
+		}
+		r = resolved{value: v, ok: true, name: "|" + lit + "|"}
+	}
+	if e.Function != nil {
+		r.function = e.Function
+	}
+	return r
+}
+
+// plainNumber writes an MF2 number literal without an exponent.
+func plainNumber(lit string) string {
+	if !strings.ContainsAny(lit, "eE") {
+		return lit
+	}
+	f, err := strconv.ParseFloat(lit, 64)
+	if err != nil {
+		return lit
+	}
+	return strconv.FormatFloat(f, 'f', -1, 64)
+}
+
+func (f *formatter) choose(m *Message) Pattern {
+	matches := make([][]string, len(m.Selectors))
+	for i, s := range m.Selectors {
+		r := f.variable(s.Name)
+		var keys []string
+		for _, vr := range m.Variants {
+			if i < len(vr.Keys) && !vr.Keys[i].CatchAll {
+				keys = append(keys, vr.Keys[i].Value)
+			}
+		}
+		matches[i] = f.match(r, keys)
+	}
+	type candidate struct {
+		v    *Variant
+		rank []int
+	}
+	var cands []candidate
+	for vi := range m.Variants {
+		vr := &m.Variants[vi]
+		if len(vr.Keys) != len(m.Selectors) {
+			continue
+		}
+		rank := make([]int, len(vr.Keys))
+		ok := true
+		for i, k := range vr.Keys {
+			if k.CatchAll {
+				rank[i] = len(matches[i])
+				continue
+			}
+			pos := -1
+			for j, mk := range matches[i] {
+				if mk == k.Value {
+					pos = j
+					break
+				}
+			}
+			if pos < 0 {
+				ok = false
+				break
+			}
+			rank[i] = pos
+		}
+		if ok {
+			cands = append(cands, candidate{vr, rank})
+		}
+	}
+	// MF2 sorts by the last selector first, stably, so the first selector
+	// decides most.
+	for i := len(m.Selectors) - 1; i >= 0; i-- {
+		sort.SliceStable(cands, func(a, b int) bool { return cands[a].rank[i] < cands[b].rank[i] })
+	}
+	if len(cands) == 0 {
+		return Pattern{}
+	}
+	return cands[0].v.Pattern
+}
+
+// match lists the keys that match r's value, best first.
+func (f *formatter) match(r resolved, keys []string) []string {
+	if !r.ok || r.function == nil {
+		return nil
+	}
+	switch r.function.Name {
+	case "string":
+		for _, k := range keys {
+			if k == r.value.Key {
+				return []string{k}
+			}
+		}
+		return nil
+	case "integer", "number", "percent":
+		mode := "plural"
+		if o, ok := r.function.Option("select"); ok {
+			mode = o.Value.Value
+		}
+		n := f.operand(r)
+		var exact, category []string
+		for _, k := range keys {
+			if IsNumber(k) {
+				if sameNumber(k, n) {
+					exact = append(exact, k)
+				}
+			}
+		}
+		if mode != "exact" {
+			cat := f.env.Plural(n, mode == "ordinal")
+			for _, k := range keys {
+				if k == cat {
+					category = append(category, k)
+				}
+			}
+		}
+		return append(exact, category...)
+	}
+	return nil
+}
+
+// operand is the decimal text a numeric value selects and formats by:
+// truncated to an integer by `:integer`, its fraction padded by
+// `minimumFractionDigits`, times 100 by `:percent`.
+func (f *formatter) operand(r resolved) string {
+	n := r.value.Number
+	if n == "" {
+		n = "0"
+	}
+	switch r.function.Name {
+	case "integer":
+		n, _, _ = strings.Cut(n, ".")
+		if n == "-0" {
+			n = "0"
+		}
+	case "percent":
+		n = shiftDecimal(n, 2)
+	}
+	if o, ok := r.function.Option("minimumFractionDigits"); ok {
+		if want, err := strconv.Atoi(o.Value.Value); err == nil {
+			ip, fp, _ := strings.Cut(n, ".")
+			if len(fp) < want {
+				fp += strings.Repeat("0", want-len(fp))
+			}
+			if fp != "" {
+				n = ip + "." + fp
+			}
+		}
+	}
+	return n
+}
+
+// shiftDecimal multiplies the decimal text n by 10^places.
+func shiftDecimal(n string, places int) string {
+	neg := strings.HasPrefix(n, "-")
+	n = strings.TrimPrefix(n, "-")
+	ip, fp, _ := strings.Cut(n, ".")
+	fp += strings.Repeat("0", max(0, places-len(fp)))
+	ip, fp = ip+fp[:places], fp[places:]
+	ip = strings.TrimLeft(ip, "0")
+	if ip == "" {
+		ip = "0"
+	}
+	out := ip
+	if fp != "" {
+		out += "." + fp
+	}
+	if neg && strings.Trim(out, "0.") != "" {
+		out = "-" + out
+	}
+	return out
+}
+
+// sameNumber reports whether two decimal texts are one value.
+func sameNumber(a, b string) bool {
+	x, err1 := strconv.ParseFloat(plainNumber(a), 64)
+	y, err2 := strconv.ParseFloat(plainNumber(b), 64)
+	return err1 == nil && err2 == nil && x == y
+}
+
+func (f *formatter) pattern(p Pattern) string {
+	var b strings.Builder
+	for _, part := range p.Parts {
+		switch {
+		case part.Expr != nil:
+			text := f.placeholder(part.Expr)
+			if f.env.RTL() {
+				text = "⁨" + text + "⁩"
+			}
+			b.WriteString(text)
+		case part.Markup != nil:
+		default:
+			b.WriteString(part.Text)
+		}
+	}
+	return b.String()
+}
+
+func (f *formatter) placeholder(e *Expression) string {
+	r := f.resolve(e)
+	if !r.ok {
+		if e.Operand != nil && e.Operand.Variable {
+			return "{$" + e.Operand.Value + "}"
+		}
+		return "{�}"
+	}
+	if r.function == nil {
+		return r.value.Text
+	}
+	switch r.function.Name {
+	case "string":
+		return r.value.Key
+	case "integer", "number", "percent":
+		return f.env.Number(f.operand(r), numberFormat(r))
+	}
+	return "{" + r.name + "}"
+}
+
+func numberFormat(r resolved) NumberFormat {
+	nf := NumberFormat{Grouping: "auto", MinInteger: 1, MaxFraction: -1}
+	fn := r.function
+	switch fn.Name {
+	case "integer":
+		nf.MaxFraction = 0
+	case "percent":
+		nf.Percent = true
+		nf.MaxFraction = 0
+	default:
+		if r.value.Kind == KindFloat {
+			nf.MaxFraction = 3
+		}
+	}
+	for _, o := range fn.Options {
+		n, _ := strconv.Atoi(o.Value.Value)
+		switch o.Name {
+		case "useGrouping":
+			nf.Grouping = o.Value.Value
+		case "minimumIntegerDigits":
+			nf.MinInteger = n
+		case "minimumFractionDigits":
+			nf.MinFraction = n
+			if nf.MaxFraction >= 0 && nf.MaxFraction < n {
+				nf.MaxFraction = n
+			}
+		case "maximumFractionDigits":
+			nf.MaxFraction = n
+			if nf.MinFraction > n {
+				nf.MinFraction = n
+			}
+		}
+	}
+	return nf
+}
