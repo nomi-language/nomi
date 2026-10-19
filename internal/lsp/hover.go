@@ -36,8 +36,8 @@ func (s *Server) textDocumentHover(ctx *glsp.Context, params *protocol.HoverPara
 		}, nil
 	}
 	// The punctuation of a shape literal or pattern, a variant's `.` and
-	// `(`, a pattern's `..rest`, a pipe's `|>` and an operator
-	// (hoverdoc.SyntaxAt).
+	// `(`, a pattern's `..rest`, a pipe's `|>`, an operator and a discard
+	// `_` (hoverdoc.SyntaxAt).
 	if content, at, n, ok := hoverdoc.SyntaxAt(doc.Analysis, doc.Nodes, pos); ok {
 		return tokenHover(doc.Content, content, at, n), nil
 	}

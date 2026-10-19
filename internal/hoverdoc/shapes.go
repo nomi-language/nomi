@@ -11,7 +11,8 @@ import (
 // Hover on syntax no symbol covers: the punctuation of a shape-symbol
 // literal or pattern, a variant's leading `.` and opening `(`, a pipe's
 // `|>` (pipes.go), the `&1` of an operator or a literal that makes it a
-// function (lambdas.go), and an operator (operators.go).
+// function (lambdas.go), an operator (operators.go), and a discard `_`
+// (discards.go).
 //
 // An editor asks for the hover of the character under the cursor, which on
 // `#Point{`, `%[`, `#.Circle{` or the `]` that ends a long literal is
@@ -74,6 +75,10 @@ type shapeSearch struct {
 	lambdaStages  map[*ast.Lambda]string
 	captureArgs   map[*ast.Capture]lambdaArg
 	captureStages map[*ast.Capture]string
+	// refutable are the `_`s that stand where a match may fail, and
+	// conditionArms the `_` arms of a `case` with no subject (discards.go).
+	refutable     map[*ast.WildcardPattern]bool
+	conditionArms map[*ast.WildcardPattern]bool
 }
 
 // claim offers the text at (line, col) of length n for the node n of extent
@@ -189,10 +194,21 @@ func (s *shapeSearch) visit(n ast.Node) {
 		s.rangeOp(n)
 	case *ast.Lambda:
 		s.lambda(n)
+		s.discardParams(n.Params, func() *analysis.FuncType {
+			ft, _ := analysis.ResolveTypeVar(s.fa.ExprTypes[n]).(*analysis.FuncType)
+			return ft
+		})
 	case *ast.Capture:
 		s.capture(n)
 	case *ast.FuncDef:
 		s.funcKeyword(n)
+		s.discardParams(n.Params, func() *analysis.FuncType { return s.funcDefType(n) })
+	case *ast.WildcardPattern:
+		s.discard(n)
+	case *ast.Binding:
+		s.discardBinding(n)
+	case *ast.Case, *ast.If, *ast.PatternBinding, *ast.PatternDestructure:
+		s.noteRefutablePositions(n)
 	}
 }
 

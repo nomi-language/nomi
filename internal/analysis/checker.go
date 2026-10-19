@@ -11577,9 +11577,15 @@ func (c *checker) checkTupleDestructure(n *ast.TupleDestructure) Type {
 		return TypeUnit
 	}
 
+	discard := 0
 	for i, binding := range n.Bindings {
 		if binding == nil {
-			continue // wildcard _
+			// wildcard _
+			if discard < len(n.Discards) {
+				c.fa.recordPatternType(n.Discards[discard], tt.Elems[i])
+			}
+			discard++
+			continue
 		}
 		sym := c.fa.Definitions[Pos{Line: binding.Line, Col: binding.Col}]
 		if sym != nil {

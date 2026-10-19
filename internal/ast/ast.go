@@ -1411,6 +1411,8 @@ type TupleDestructure struct {
 	TriviaCarrier
 	SpanCarrier
 	Bindings []*Ident // binding identifiers, nil for wildcard "_"
+	// Discards holds the `_` of each nil entry of Bindings, in order.
+	Discards []*WildcardPattern
 	Value    Node
 	Line     int
 	Col      int
