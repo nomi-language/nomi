@@ -879,6 +879,7 @@ func detectImplCollisions(
 	receivers map[*ast.FuncDef]string,
 	interfaceKeys map[*ast.FuncDef]string,
 	ifaceOrigins map[*ast.FuncDef]string,
+	pathOf func(key string) string,
 ) []TypeError {
 	var errs []TypeError
 	// Deterministic iteration for stable error ordering.
@@ -939,7 +940,7 @@ func detectImplCollisions(
 					if len(bucket) < 2 {
 						continue
 					}
-					errs = append(errs, implCollisionError(iface, method, displayRecv, bucket, files, interfaceKeys))
+					errs = append(errs, implCollisionError(iface, method, displayRecv, bucket, files, interfaceKeys, pathOf))
 				}
 			}
 		}
@@ -1221,6 +1222,7 @@ func implCollisionError(
 	group []*ast.FuncDef,
 	files map[*ast.FuncDef]string,
 	interfaceKeys map[*ast.FuncDef]string,
+	pathOf func(key string) string,
 ) TypeError {
 	mods := make([]string, 0, len(group))
 	seen := map[string]bool{}
@@ -1243,16 +1245,28 @@ func implCollisionError(
 	msg := fmt.Sprintf(
 		"duplicate impl: `%s` is implemented for `%s` by modules %s (function `%s`); a type implements an interface once at each set of type arguments",
 		label, recv, strings.Join(mods, ", "), method)
-	line, col := collisionAnchor(group, files)
+	anchor := collisionAnchor(group, files)
 	return TypeError{
-		Line:    line,
-		Col:     col,
+		Line:    anchor.Line,
+		Col:     anchor.Col,
 		Message: msg,
+		File:    fileAt(pathOf, files[anchor]),
 	}
 }
 
-// collisionAnchor picks the position a reader can act on: a PROJECT impl over
-// a stdlib one, and a real source line over a synthesized one.
+// fileAt is the path of the file with module key key, which a program-level
+// diagnostic names as its file (TypeError.File): pathOf's answer, or "" when
+// there is no pathOf.
+func fileAt(pathOf func(key string) string, key string) string {
+	if pathOf == nil {
+		return ""
+	}
+	return pathOf(key)
+}
+
+// collisionAnchor picks the impl whose position a reader can act on, where
+// the error is reported: a PROJECT impl over a stdlib one, and a real source
+// line over a synthesized one.
 //
 // Both preferences come from a measured case — see implCollisionError's
 // header for the two positions this replaces. IsSynthesizedLine is the
@@ -1261,7 +1275,7 @@ func implCollisionError(
 // Falls back to group[0] when every member is synthesized or homed in std,
 // which is correct there: a stdlib-internal duplicate is a stdlib bug, and
 // `std/...` is a position its maintainer can open.
-func collisionAnchor(group []*ast.FuncDef, files map[*ast.FuncDef]string) (int, int) {
+func collisionAnchor(group []*ast.FuncDef, files map[*ast.FuncDef]string) *ast.FuncDef {
 	best := group[0]
 	bestScore := -1
 	for _, fn := range group {
@@ -1276,7 +1290,7 @@ func collisionAnchor(group []*ast.FuncDef, files map[*ast.FuncDef]string) (int, 
 			best, bestScore = fn, score
 		}
 	}
-	return best.Line, best.Col
+	return best
 }
 
 // distinctInterfaceHeaders is the sorted set of interface headers the group's
@@ -1338,6 +1352,8 @@ func quotedList(items []string) string {
 //     same first-segment / entry-module logic declaringModuleIndex
 //     uses for project files. A "" return means unkeyable —
 //     conservative skip (same posture as funcDefReceiverBaseName == "").
+//   - fileOf: returns the path of the file declaring a given impl
+//     FuncDef, which the error names (TypeError.File); nil names none.
 //
 // Complements detectImplCollisions: collisions reject duplicate
 // (Iface, Type) pairs within one build; the orphan rule prevents
@@ -1350,6 +1366,7 @@ func detectOrphanImpls(
 	implModuleOf func(*ast.FuncDef) string,
 	receivers map[*ast.FuncDef]string,
 	facts *orphanFacts,
+	fileOf func(*ast.FuncDef) string,
 ) []TypeError {
 	var errs []TypeError
 	ifaceNames := make([]string, 0, len(index))
@@ -1411,7 +1428,11 @@ func detectOrphanImpls(
 				if admitted {
 					continue
 				}
-				errs = append(errs, orphanImplError(iface, method, recv, ifaceMod, recvMod, implMod, reason, fn))
+				e := orphanImplError(iface, method, recv, ifaceMod, recvMod, implMod, reason, fn)
+				if fileOf != nil {
+					e.File = fileOf(fn)
+				}
+				errs = append(errs, e)
 			}
 		}
 	}
@@ -1454,7 +1475,7 @@ func orphanImplError(iface, method, recv, ifaceMod, recvMod, implMod, reason str
 //
 // Deterministic ordering for stable diagnostics: bare keys sorted, buckets in
 // first-appearance order within a key, position-sorted anchor within a bucket.
-func detectInherentImplCollisions(inherents []InherentMethodRecord) []TypeError {
+func detectInherentImplCollisions(inherents []InherentMethodRecord, pathOf func(key string) string) []TypeError {
 	byKey := map[string][]InherentMethodRecord{}
 	for _, rec := range inherents {
 		if rec.Receiver == "" || rec.Method == "" {
@@ -1493,13 +1514,14 @@ func detectInherentImplCollisions(inherents []InherentMethodRecord) []TypeError 
 				Message: fmt.Sprintf(
 					"duplicate type-owned function: `%s.%s` is defined %d times — a type may define each function at most once",
 					first.Receiver, first.Method, len(bucket)),
+				File: fileAt(pathOf, first.Module),
 			})
 		}
 	}
 	return errs
 }
 
-func detectInherentImplBlockCollisions(blocks []InherentImplBlockRecord) []TypeError {
+func detectInherentImplBlockCollisions(blocks []InherentImplBlockRecord, pathOf func(key string) string) []TypeError {
 	byKey := map[string][]InherentImplBlockRecord{}
 	for _, rec := range blocks {
 		if rec.Signature == "" {
@@ -1533,6 +1555,7 @@ func detectInherentImplBlockCollisions(blocks []InherentImplBlockRecord) []TypeE
 			Message: fmt.Sprintf(
 				"duplicate type-owned impl: `impl %s { ... }` appears %d times in file %q — merge its functions into one block",
 				first.Signature, len(group), displayModuleKey(first.Module)),
+			File: fileAt(pathOf, first.Module),
 		})
 	}
 	return errs
@@ -1545,6 +1568,7 @@ func detectInherentImplBlockCollisions(blocks []InherentImplBlockRecord) []TypeE
 func detectInherentImplBlockOrphans(
 	blocks []InherentImplBlockRecord,
 	declaredLocally func(module, name string) bool,
+	pathOf func(key string) string,
 ) []TypeError {
 	// Deterministic ordering.
 	sorted := append([]InherentImplBlockRecord(nil), blocks...)
@@ -1568,6 +1592,7 @@ func detectInherentImplBlockOrphans(
 				Message: fmt.Sprintf(
 					"orphan impl: inherent `impl %s { ... }` is not allowed — a generic type variable is not a locality anchor; inherent impls require a concrete implementing type declared in this file",
 					rec.Signature),
+				File: fileAt(pathOf, rec.Module),
 			})
 			continue
 		}
@@ -1580,6 +1605,7 @@ func detectInherentImplBlockOrphans(
 			Message: fmt.Sprintf(
 				"orphan impl: inherent `impl %s { ... }` in file %q cannot extend `%s` — inherent impls must be declared in the same file as their receiver type",
 				rec.Signature, displayModuleKey(rec.Module), recv),
+			File: fileAt(pathOf, rec.Module),
 		})
 	}
 	return errs

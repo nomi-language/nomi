@@ -30,7 +30,7 @@ func TestDetectImplCollisions_TwoModulesSamePair(t *testing.T) {
 	}
 	files := map[*ast.FuncDef]string{fnA: "app/widgets", fnB: "app/legacy"}
 
-	errs := detectImplCollisions(index, files, nil, nil, nil)
+	errs := detectImplCollisions(index, files, nil, nil, nil, nil)
 	if len(errs) != 1 {
 		t.Fatalf("expected 1 collision error, got %d: %v", len(errs), errs)
 	}
@@ -52,7 +52,7 @@ func TestDetectImplCollisions_MultiReceiverNotACollision(t *testing.T) {
 	}
 	files := map[*ast.FuncDef]string{fnDog: "animals", fnCat: "animals"}
 
-	if errs := detectImplCollisions(index, files, nil, nil, nil); len(errs) != 0 {
+	if errs := detectImplCollisions(index, files, nil, nil, nil, nil); len(errs) != 0 {
 		t.Fatalf("expected no collision for multi-receiver impl, got: %v", errs)
 	}
 }
@@ -67,7 +67,7 @@ func TestDetectImplCollisions_MultiMethodOneImplNotACollision(t *testing.T) {
 	}
 	files := map[*ast.FuncDef]string{fnCompare: "m", fnEquals: "m"}
 
-	if errs := detectImplCollisions(index, files, nil, nil, nil); len(errs) != 0 {
+	if errs := detectImplCollisions(index, files, nil, nil, nil, nil); len(errs) != 0 {
 		t.Fatalf("expected no collision for multi-method impl, got: %v", errs)
 	}
 }
@@ -80,7 +80,7 @@ func TestDetectImplCollisions_NoReceiverTypeSkipped(t *testing.T) {
 	index := map[string]map[string][]*ast.FuncDef{"Display": {"to_string": {fn}}}
 	files := map[*ast.FuncDef]string{fn: "m"}
 
-	if errs := detectImplCollisions(index, files, nil, nil, nil); len(errs) != 0 {
+	if errs := detectImplCollisions(index, files, nil, nil, nil, nil); len(errs) != 0 {
 		t.Fatalf("expected no error for receiver-less FuncDef, got: %v", errs)
 	}
 }
@@ -285,7 +285,7 @@ func TestDetectImplCollisions_NamespacedAndBareReceiverAreDistinct(t *testing.T)
 		fnDynamic: "dynamic.DecodeError",
 	}
 
-	if errs := detectImplCollisions(index, files, receivers, nil, nil); len(errs) != 0 {
+	if errs := detectImplCollisions(index, files, receivers, nil, nil, nil); len(errs) != 0 {
 		t.Fatalf("expected no collision between Json.DecodeError and DecodeError, got: %v", errs)
 	}
 }
@@ -302,7 +302,7 @@ func TestDetectImplCollisions_TwoImplsForOneNamespacedReceiver(t *testing.T) {
 		fnB: "json.Json.DecodeError",
 	}
 
-	errs := detectImplCollisions(index, files, receivers, nil, nil)
+	errs := detectImplCollisions(index, files, receivers, nil, nil, nil)
 	if len(errs) != 1 {
 		t.Fatalf("expected 1 collision error, got %d: %v", len(errs), errs)
 	}

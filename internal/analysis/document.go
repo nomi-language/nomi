@@ -987,6 +987,9 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 				// IR carries as ir.Call.Tail. Must run
 				// on the same `nodes` slice the doc holds.
 				MarkTailCalls(nodes)
+				// The program's own errors about this file (an orphan or
+				// duplicate impl in it), which the entry carries.
+				fa.TypeErrors = append(fa.TypeErrors, errorsNamingFile(fa.FilePath, fa.Program().Errors)...)
 				fa.TypeErrors = append(fa.TypeErrors, checkErrs...)
 				fa.TypeErrors = append(fa.TypeErrors, iterErrs...)
 				// Concurrency layer 1 structural rules.
@@ -1036,9 +1039,10 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 	rec := &loadRecord{}
 	docEntryFA, docSiblings, docSiblingNodes := BuildProjectFromEntryWithManifest(fallbackDocPath, prog, dm.primitives, dm.modules, dm.stdlibFAs, root, dm.makeRecordingLoaderWithOverride(uri, nodes, rec), nil, entryModRel, true)
 	fa = docEntryFA
-	// The program's own errors (duplicate and orphan impls) are shown with
+	// The program's own errors (duplicate and orphan impls) are carried by
 	// the document that is its entry, after its build-phase errors, as the
-	// front end reports them.
+	// front end reports them; one about another file names it
+	// (TypeError.File), and that file's document shows it.
 	fa.TypeErrors = append(fa.TypeErrors, fa.Program().Errors...)
 	checkErrs := CheckTypes(fa, prog)
 	checkErrs = append(checkErrs, CheckAppRoots(fa, prog)...)

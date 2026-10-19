@@ -30,10 +30,14 @@ func dumpType(t Type) string {
 	return typeVarID.ReplaceAllString(t.String(), "?")
 }
 
-// dumpErrors renders errs in order, prefix starting each.
+// dumpErrors renders errs in order, prefix starting each, with the file an
+// error names as the one its position is in (TypeError.File).
 func dumpErrors(b *strings.Builder, prefix string, errs []TypeError, path func(string) string) {
 	for _, e := range errs {
 		fmt.Fprintf(b, "%s%d:%d-%d:%d %s", prefix, e.Line, e.Col, e.EndLine, e.EndCol, e.Message)
+		if e.File != "" {
+			fmt.Fprintf(b, " (in %s)", path(e.File))
+		}
 		if e.Code != "" {
 			fmt.Fprintf(b, " [%s]", e.Code)
 		}
@@ -274,7 +278,10 @@ func DumpProgramForTest(p *CheckedProgram) string {
 	}
 	b.WriteString("\n== printed\n")
 	for _, d := range printedDiagnostics(p) {
-		dumpErrors(&b, d.file+":", []TypeError{d.err}, path)
+		// The prefix names the file it is printed in.
+		e := d.err
+		e.File = ""
+		dumpErrors(&b, d.file+":", []TypeError{e}, path)
 	}
 	return b.String()
 }
