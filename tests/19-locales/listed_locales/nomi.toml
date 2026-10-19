@@ -1,0 +1,6 @@
+[module]
+name = "listedlocales"
+entry_points = ["main"]
+
+[i18n]
+locales = ["de", "PL"]

@@ -48,6 +48,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "json"},
 	{module: "lists"},
 	{module: "locale"},
+	{module: "localize"},
 	{module: "literals"},
 	{module: "maps"},
 	{module: "matcher"},

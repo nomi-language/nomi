@@ -3,8 +3,10 @@
 //
 // A locale's rules are the first rule set found along its plural fallback
 // chain (stdlocale.PluralFallbacks), and root's (`und`, every number is
-// `other`) when none is. Categories cross as their position in std/plural's
-// `PluralCategory` declaration, which is cldrdata.Category's numbering.
+// `other`) when none is. The data is the running program's
+// (stdlocale.Data): the rules of the locales its nomi.toml lists. Categories
+// cross as their position in std/plural's `PluralCategory` declaration,
+// which is cldrdata.Category's numbering.
 package stdplural
 
 import (
@@ -12,51 +14,51 @@ import (
 
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/stdlocale"
+	"github.com/nomi-language/nomi/rt"
 )
 
-// rules is the rule set of one kind for locale.
-func rules(locale string, lookup func(*cldrdata.Root, string) (*cldrdata.RuleSet, bool)) *cldrdata.RuleSet {
-	root := cldrdata.Embedded()
-	for _, tag := range append(stdlocale.PluralFallbacks(locale), "und") {
-		if rs, ok := lookup(root, tag); ok {
+// Rules is the rule set of one kind for locale in d.
+func Rules(d *cldrdata.Data, locale string, ordinal bool) *cldrdata.RuleSet {
+	lookup := d.Cardinal
+	if ordinal {
+		lookup = d.Ordinal
+	}
+	for _, tag := range append(stdlocale.PluralFallbacks(d, locale), "und") {
+		if rs, ok := lookup(tag); ok {
 			return rs
 		}
 	}
 	return cldrdata.NewRuleSet(nil, nil)
 }
 
-func cardinalRules(locale string) *cldrdata.RuleSet {
-	return rules(locale, (*cldrdata.Root).Cardinal)
-}
-
-func ordinalRules(locale string) *cldrdata.RuleSet {
-	return rules(locale, (*cldrdata.Root).Ordinal)
-}
-
 // FFICardinalTag is the cardinal category of value in locale. value is a
 // Decimal's Display text, whose fraction digits are the visible ones.
-func FFICardinalTag(locale, value string) int64 {
+func FFICardinalTag(fr *rt.Frame, locale, value string) int64 {
 	ops, err := cldrdata.ParseOperands(value)
 	if err != nil {
 		return int64(cldrdata.Other)
 	}
-	return int64(cardinalRules(locale).Select(ops))
+	return int64(Rules(stdlocale.Data(fr), locale, false).Select(ops))
 }
 
 // FFIOrdinalTag is the ordinal category of value in locale.
-func FFIOrdinalTag(locale string, value int64) int64 {
+func FFIOrdinalTag(fr *rt.Frame, locale string, value int64) int64 {
 	ops, err := cldrdata.ParseOperands(strconv.FormatInt(value, 10))
 	if err != nil {
 		return int64(cldrdata.Other)
 	}
-	return int64(ordinalRules(locale).Select(ops))
+	return int64(Rules(stdlocale.Data(fr), locale, true).Select(ops))
 }
 
 // FFICardinalTags lists the cardinal categories locale's rules can select.
-func FFICardinalTags(locale string) []int64 { return tags(cardinalRules(locale)) }
+func FFICardinalTags(fr *rt.Frame, locale string) []int64 {
+	return tags(Rules(stdlocale.Data(fr), locale, false))
+}
 
 // FFIOrdinalTags lists the ordinal categories locale's rules can select.
-func FFIOrdinalTags(locale string) []int64 { return tags(ordinalRules(locale)) }
+func FFIOrdinalTags(fr *rt.Frame, locale string) []int64 {
+	return tags(Rules(stdlocale.Data(fr), locale, true))
+}
 
 func tags(rs *cldrdata.RuleSet) []int64 {
 	var out []int64

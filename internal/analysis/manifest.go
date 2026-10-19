@@ -8,6 +8,9 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
+
+	"github.com/nomi-language/nomi/internal/cldrfull"
+	"github.com/nomi-language/nomi/internal/stdlocale"
 )
 
 // ErrManifestMissing is returned by LoadManifest when nomi.toml is
@@ -24,6 +27,11 @@ var ErrManifestMissing = errors.New("nomi.toml not found")
 type Manifest struct {
 	Name        string   // [module].name
 	EntryPoints []string // [module].entry_points (paths under module root, .nomi implicit)
+	// Locales is [i18n].locales, each tag canonical, in the manifest's
+	// order: the locales whose CLDR data the program carries. Nil when the
+	// manifest has no [i18n] table or no locales in it, which carries every
+	// locale.
+	Locales []string
 }
 
 // manifestFile is the TOML decoding shape. Separate from Manifest so
@@ -33,6 +41,56 @@ type manifestFile struct {
 		Name        string   `toml:"name"`
 		EntryPoints []string `toml:"entry_points"`
 	} `toml:"module"`
+	I18n struct {
+		Locales *[]string `toml:"locales"`
+	} `toml:"i18n"`
+}
+
+// i18nLocales checks [i18n].locales and answers each tag canonical: a
+// well-formed BCP 47 tag, listed once, that is not root (und) and that CLDR
+// has data for, on its own or through a parent other than root.
+func i18nLocales(raw *[]string, sourceLabel string) ([]string, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	if len(*raw) == 0 {
+		return nil, fmt.Errorf("%s: [i18n] locales is empty; list the locales the program carries, or remove it to carry every locale", sourceLabel)
+	}
+	full := cldrfull.Full()
+	seen := map[string]string{}
+	out := make([]string, 0, len(*raw))
+	for _, tag := range *raw {
+		a := stdlocale.FFIParse(tag)
+		if a.Kind != stdlocale.KindOK {
+			return nil, fmt.Errorf("%s: [i18n] locales: %q is not a locale tag%s", sourceLabel, tag, localeHint(a))
+		}
+		if prev, dup := seen[a.Value]; dup {
+			return nil, fmt.Errorf("%s: [i18n] locales lists %s twice (%q and %q)", sourceLabel, a.Value, prev, tag)
+		}
+		if a.Value == "und" {
+			return nil, fmt.Errorf("%s: [i18n] locales: und is CLDR's root, which every program carries, not a locale to list", sourceLabel)
+		}
+		known := false
+		for _, t := range stdlocale.Fallbacks(full, a.Value) {
+			if full.HasLocale(t) {
+				known = true
+				break
+			}
+		}
+		if !known {
+			return nil, fmt.Errorf("%s: [i18n] locales: CLDR %s has no data for %s or a parent of it", sourceLabel, full.Version, a.Value)
+		}
+		seen[a.Value] = tag
+		out = append(out, a.Value)
+	}
+	return out, nil
+}
+
+func localeHint(a stdlocale.LocaleAttempt) string {
+	if a.Kind == stdlocale.KindUnderscore {
+		return fmt.Sprintf("; write %q", a.Detail)
+	}
+	return ""
 }
 
 // LoadManifest reads nomi.toml from the given directory and returns
@@ -89,9 +147,14 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool) (*Man
 		}
 		seen[e] = true
 	}
+	locales, err := i18nLocales(raw.I18n.Locales, sourceLabel)
+	if err != nil {
+		return nil, err
+	}
 	return &Manifest{
 		Name:        raw.Module.Name,
 		EntryPoints: append([]string(nil), raw.Module.EntryPoints...),
+		Locales:     locales,
 	}, nil
 }
 

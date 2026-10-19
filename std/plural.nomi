@@ -85,7 +85,7 @@ impl PluralCategory {
     //! assert PluralCategory.cardinal(0, Locale`fr`) == PluralCategory.One
     //
     pub fn cardinal<N>(value: N, locale: Locale) -> PluralCategory where N: PluralOperand {
-        PluralCategory.of(plural_cardinal_tag("${locale}", "${N.plural_operand(value)}"))
+        PluralCategory.of(plural_cardinal_tag(locale, "${N.plural_operand(value)}"))
     }
 
     /// The ordinal category `value` selects in `locale`: the form of "1st",
@@ -96,7 +96,7 @@ impl PluralCategory {
     //! assert PluralCategory.ordinal(11, Locale`en`) == PluralCategory.Other
     //
     pub fn ordinal(value: Int, locale: Locale) -> PluralCategory {
-        PluralCategory.of(plural_ordinal_tag("${locale}", value))
+        PluralCategory.of(plural_ordinal_tag(locale, value))
     }
 
     /// The cardinal categories `locale`'s rules can select, `Other` always
@@ -105,7 +105,7 @@ impl PluralCategory {
     //! assert PluralCategory.cardinals(Locale`en`) == %[PluralCategory.One, PluralCategory.Other]
     //
     pub fn cardinals(locale: Locale) -> Set<PluralCategory> {
-        plural_cardinal_tags("${locale}")
+        plural_cardinal_tags(locale)
         |> Iter.map(fn tag -> PluralCategory.of(tag))
         |> Iter.to_set()
     }
@@ -119,7 +119,7 @@ impl PluralCategory {
     //! ]
     //
     pub fn ordinals(locale: Locale) -> Set<PluralCategory> {
-        plural_ordinal_tags("${locale}")
+        plural_ordinal_tags(locale)
         |> Iter.map(fn tag -> PluralCategory.of(tag))
         |> Iter.to_set()
     }
@@ -138,10 +138,10 @@ impl PluralCategory {
     }
 }
 
-host fn plural_cardinal_tag(locale: String, value: String) -> Int
+host fn plural_cardinal_tag(locale: Locale, value: String) -> Int
 
-host fn plural_ordinal_tag(locale: String, value: Int) -> Int
+host fn plural_ordinal_tag(locale: Locale, value: Int) -> Int
 
-host fn plural_cardinal_tags(locale: String) -> List<Int>
+host fn plural_cardinal_tags(locale: Locale) -> List<Int>
 
-host fn plural_ordinal_tags(locale: String) -> List<Int>
+host fn plural_ordinal_tags(locale: Locale) -> List<Int>

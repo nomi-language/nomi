@@ -778,6 +778,40 @@ var stdEnumSpecs = []stdEnumSpec{{
 		bareVariant("Zero"), bareVariant("One"), bareVariant("Two"),
 		bareVariant("Few"), bareVariant("Many"), bareVariant("Other"),
 	},
+}, {
+	// std/localize's `NumberParseError`, the error of every `parse_in`. The
+	// host functions answer `Result<_, NumberParseError>` themselves
+	// (internal/stdformat), so the row is both what lets the signature lower
+	// and what the adapter builds. `Unexpected` and `Grouping` share the
+	// `At` slot. See rt/numberformat.go.
+	origin:   "std/localize",
+	nomi:     "NumberParseError",
+	goType:   reflect.TypeFor[rt.NumberParseError](),
+	tagField: "Tag",
+	variants: []stdEnumVariantSpec{
+		bareVariant("Empty"),
+		structFieldsVariant("Unexpected",
+			scalarField("at", "At", kindInt, ""),
+			scalarField("text", "Text", kindString, ""),
+		),
+		structScalarVariant("Grouping", "at", "At", kindInt),
+		bareVariant("OutOfRange"),
+	},
+}, {
+	// std/strings' `ListStyle` and `ListWidth`, the bare enums
+	// `String.join_list` takes. std/strings.nomi turns each into its position
+	// before the crossing, so these rows only let the signature lower.
+	origin:   "std/strings",
+	nomi:     "ListStyle",
+	goType:   reflect.TypeFor[rt.ListStyle](),
+	tagField: "Tag",
+	variants: []stdEnumVariantSpec{bareVariant("And"), bareVariant("Or"), bareVariant("Unit")},
+}, {
+	origin:   "std/strings",
+	nomi:     "ListWidth",
+	goType:   reflect.TypeFor[rt.ListWidth](),
+	tagField: "Tag",
+	variants: []stdEnumVariantSpec{bareVariant("Wide"), bareVariant("Short"), bareVariant("Narrow")},
 }}
 
 // opaqueDuration indexes the `Duration` row of opaqueSpecs, which two variant
