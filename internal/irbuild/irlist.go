@@ -277,7 +277,7 @@ func (bl *irScalarBuilder) literalParts(at ast.Node, of tag) []kind {
 	}
 	parts := bl.literalPartsOf(ty, of)
 	for _, p := range parts {
-		if irNestedEmbeds(p) || ((irIsCollection(p) || irNestedCollection(p)) && irFullyTyped(p)) {
+		if irNestedEmbeds(p) || ((irIsCollection(p) || irNestedCollection(p)) && irFullyTyped(p)) || irHoldsExistential(p) {
 			return parts
 		}
 	}

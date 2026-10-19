@@ -91,6 +91,9 @@ type stdInstances struct {
 	// building is the instance whose body is being built, so an instance it
 	// discovers measures its chain from there.
 	building *stdInst
+	// program is the program's own units, which a std instance body at a
+	// program's interface reads the implementers from.
+	program []*gen
 	// caller is the gen whose call asks for an instance. An instance gen
 	// interns its structural kinds, prelude, std generic struct and std
 	// generic host instances in the caller's tables, so `Maybe<Point>` or

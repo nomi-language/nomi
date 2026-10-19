@@ -315,6 +315,14 @@ var mxFeatures = []mxFeature{
 	{name: "embeds existential list", decls: mxSays, typ: "List<Says>", expr: "[spot_shape(), 5, Shape.Dot, #Spot{n: 4}]",
 		obs: `$v |> Iter.map(&Says.says(&1)) |> String.join(",")`, want: "shape spot 2,int 5,shape other,spot 4",
 		tags: tagExistential | tagExpects, reject: "list element type mismatch"},
+	// Interface values compared, and as a Map's keys and a Set's elements:
+	// by the concrete value's type, then its value.
+	{name: "existential equality", decls: mxNamed + "\n\nfn self_equal(n: Named) -> String {\n    \"${n == n} ${n != n}\"\n}",
+		typ: "Named", expr: "#Pt{x: 5}", obs: "self_equal($v)", want: "True False", tags: tagExistential | tagWidens},
+	{name: "existential map key", decls: mxShow, typ: "Map<Show, Int>", expr: "%{[1] => 7, 1 => 8}",
+		obs: "Debug.inspect(Map.get($v, [1]))", want: "Some(7)", tags: tagExistential | tagExpects, reject: "map key type mismatch"},
+	{name: "container existential set", decls: mxShow, typ: "Set<Show>", expr: "%[[1], 1, [1]]",
+		obs: "Debug.inspect(Set.size($v))", want: "2", tags: tagExistential | tagExpects, reject: "set element type mismatch"},
 	{name: "existential list", typ: "List<Display>", expr: `[1, "a"]`,
 		obs: `$v |> Iter.map(fn d -> Display.to_string(d)) |> String.join(",")`, want: "1,a",
 		tags: tagExistential | tagExpects, reject: "list element type mismatch"},

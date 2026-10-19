@@ -4395,11 +4395,11 @@ func (c *checker) checkMapLitExpecting(n *ast.MapLit, keyTy, valTy Type) Type {
 	}
 	for _, entry := range n.Entries {
 		kt := c.checkNodeExpecting(entry.Key, keyTy)
-		if kt != nil && !c.litOpenElemFits(keyTy, kt) {
+		if kt != nil && !c.litOpenElemFits(keyTy, kt) && !c.litElemFits(keyTy, kt, entry.Key) {
 			c.addMismatch(n.Line, 1, keyTy, kt, c.typef("map key type mismatch: expected %s, got %s", keyTy, kt))
 		}
 		vt := c.checkNodeExpecting(entry.Value, valTy)
-		if vt != nil && !c.litOpenElemFits(valTy, vt) {
+		if vt != nil && !c.litOpenElemFits(valTy, vt) && !c.litElemFits(valTy, vt, entry.Value) {
 			c.addMismatch(n.Line, 1, valTy, vt, c.typef("map value type mismatch: expected %s, got %s", valTy, vt))
 		}
 	}
@@ -9274,7 +9274,8 @@ func needsExpectedType(node ast.Node) bool {
 // function named as a value, which a generic one needs to be instantiated
 // (§5, `Some(Display.to_string)` under a Maybe<(Int) -> String>), and a
 // collection literal of several items, each of which widens to the expected
-// element type on its own (`Some([1, "a"])` under a Maybe<List<Display>>).
+// element type on its own (`Some([1, "a"])` under a Maybe<List<Display>>), a map literal of
+// several entries among them.
 // A lambda takes its parameter types from the same seed. The caller does not
 // seed these from a Unit expectation (a Unit function's tail): a callback
 // slot whose result is Unit takes a function of any result, so `run(make)`
@@ -9305,6 +9306,10 @@ func (c *checker) argTakesExpectedType(node ast.Node) bool {
 		return v.TypeName == nil && (len(v.Items) > 1 || c.argsTakeExpectedType(v.Items))
 	case *ast.SetLit:
 		return v.TypeName == nil && (len(v.Items) > 1 || c.argsTakeExpectedType(v.Items))
+	case *ast.MapLit:
+		// `Some(%{[1] => 7, 1 => 8})` under a Maybe<Map<Show, Int>>: each
+		// key and value widens to the expected one, as a list's items do.
+		return v.TypeName == nil && v.Spread == nil && len(v.Entries) > 1
 	case *ast.TupleLit:
 		return v.TypeName == nil && c.argsTakeExpectedType(v.Items)
 	case *ast.Call:
@@ -13634,8 +13639,9 @@ func (c *checker) litElemFits(want, ty Type, item ast.Node) bool {
 // litOpenElemFits reports whether a map key or value of type ty fits the
 // expected key or value type want: assignable to it, or open in a type
 // variable that unifies with it (`None` where a `Maybe<Int>` is expected).
-// Unlike litElemFits it admits no interface conformance, since the IR
-// builder has no map of interface values (`Map<String, Display>`).
+// Unlike litElemFits it admits no interface conformance; a map literal under
+// an expected type asks litElemFits as well, so a key or value enters an
+// interface-typed position as a list element does.
 func (c *checker) litOpenElemFits(want, ty Type) bool {
 	return TypeAssignable(want, ty) || (containsTypeVar(ty) && c.unifyInto(want, ty, nil) == nil)
 }

@@ -25,7 +25,8 @@ import (
 // static type the checker knew at the erasure. The impls of that type are
 // recorded under the same name (irRecordBoxedImpls, and irRecordImpls for an
 // enum), the dispatch selects by the box's name and passes the value inside
-// (vm.unboxSelves), and everything else sees through the box (rt.Unbox). A
+// (vm.unboxSelves), equality compares two boxes by their names and then their
+// values, and everything else sees through the box (rt.Unbox). A
 // value whose own runtime type names its impl is erased unchanged
 // (irErases), so a struct, a plain enum or a scalar costs nothing.
 
