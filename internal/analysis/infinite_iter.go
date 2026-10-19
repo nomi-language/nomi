@@ -285,10 +285,9 @@ func (c *infiniteIterCheck) endlessCall(call *ast.Call, piped ast.Node, depth in
 		return &endlessAt{key, call}
 	case "Range.from":
 		// rt's rangeEndless: a range that starts within rangeEndlessMin of
-		// `Int.max_value` ends. Its difference wraps for a negative start,
-		// which the runtime then does not call endless, so neither does
-		// this.
-		if n, ok := intLiteral(args.at(iterArg{0, "n"})); ok && n >= 0 && math.MaxInt64-n >= rangeEndlessMin {
+		// `Int.max_value` ends, and any other, a negative start included,
+		// never does.
+		if n, ok := intLiteral(args.at(iterArg{0, "n"})); ok && uint64(math.MaxInt64)-uint64(n) >= rangeEndlessMin {
 			return &endlessAt{"Range.from", call}
 		}
 		return nil
@@ -353,7 +352,7 @@ func (c *infiniteIterCheck) endlessStepBy(args iterArgs, depth int) *endlessAt {
 		}
 	}
 	by, ok := intLiteral(args.at(iterArg{1, "by"}))
-	if !ok || by == 0 || by > 1<<10 || by < -(1<<10) || start > 1<<60 {
+	if !ok || by == 0 || by > 1<<10 || by < -(1<<10) || start > 1<<60 || start < -(1<<60) {
 		return nil
 	}
 	return &endlessAt{"Range.step_by", r.at}

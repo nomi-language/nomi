@@ -285,14 +285,14 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			return fmt.Errorf("vm: take requires an Int count")
 		}
 		fr.write(n.Dst(), rt.SeqTake(seq, count))
-	case ir.IterSortWith:
+	case ir.IterSort, ir.IterSortWith:
 		arg, err := fr.read(n.Arg(1))
 		if err != nil {
 			return err
 		}
 		cmp, ok := arg.(*functionValue)
 		if !ok || cmp == nil || cmp.arity != 2 {
-			return fmt.Errorf("vm: sort_with requires a binary comparator")
+			return fmt.Errorf("vm: %s requires a binary comparator", n.Op().Name())
 		}
 		desc, err := sortDescending(fr, n, 2)
 		if err != nil {
@@ -792,7 +792,7 @@ func (m *Machine) userView(fr *frame, n *ir.Iter, src any) error {
 // `each_while`) stop early by design.
 func mustReachEnd(n *ir.Iter) bool {
 	switch n.Op() {
-	case ir.IterToList, ir.IterCount, ir.IterLast, ir.IterJoin, ir.IterSortWith, ir.IterSortBy,
+	case ir.IterToList, ir.IterCount, ir.IterLast, ir.IterJoin, ir.IterSort, ir.IterSortWith, ir.IterSortBy,
 		ir.IterPartition, ir.IterGroupBy, ir.IterReverse, ir.IterToSet, ir.IterToVector, ir.IterToMap,
 		ir.IterFlatten, ir.IterFlattenList:
 		return true
@@ -811,12 +811,8 @@ func terminalName(fr *frame, n *ir.Iter) string {
 			return name
 		}
 	}
-	switch n.Op() {
-	case ir.IterJoin:
+	if n.Op() == ir.IterJoin {
 		return "String.join"
-	case ir.IterSortWith:
-		// `Iter.sort` and `Iter.sort_with` are both this operation.
-		return "Iter.sort"
 	}
 	return "Iter." + n.Op().Name()
 }

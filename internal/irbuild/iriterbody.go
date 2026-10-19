@@ -403,7 +403,7 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string)
 		return appendOp(t, ir.IterTake, ir.IterOverSeq, result, src, args.temps[1]), result, false, true
 	case "sort":
 		cmp := bl.comparatorOperand(t, elem, localCompare, siblingCompare, comparator)
-		return appendOp(t, ir.IterSortWith, ir.IterOverSeq, result, sortOperands(direction, src, cmp)...), result, false, true
+		return appendOp(t, ir.IterSort, ir.IterOverSeq, result, sortOperands(direction, src, cmp)...), result, false, true
 	case "sort_with":
 		return appendOp(t, ir.IterSortWith, ir.IterOverSeq, result, src, args.temps[1]), result, false, true
 	case "sort_by":

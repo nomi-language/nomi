@@ -44,9 +44,14 @@ var infiniteIterCases = []infiniteIterCase{
 	{"Range.from", []string{"Range.from"}, pipe("Range.from(1)", " |> Iter.to_list()"), true},
 	{"Range.from at the bound", []string{"Range.from"}, pipe("Range.from(9_223_090_561_878_065_151)", " |> Iter.to_list()"), true},
 	{"Range.from past the bound", []string{"Range.from"}, pipe("Range.from(9_223_372_036_854_775_800)", " |> Iter.to_list()"), false},
+	{"Range.from a negative start", []string{"Range.from"}, pipe("Range.from(-1)", " |> Iter.to_list()"), true},
+	{"Range.from the least Int", []string{"Range.from"}, pipe("Range.from(-9_223_372_036_854_775_807)", " |> Iter.count()"), true},
 	{"Range.naturals", []string{"Range.naturals"}, pipe("Range.naturals()", " |> Iter.count()"), true},
 	{"Range.step_by", []string{"Range.step_by"}, pipe("Range.from(1) |> Range.step_by(2)", " |> Iter.to_list()"), true},
 	{"Range.step_by down", []string{"Range.step_by"}, pipe("Range.naturals() |> Range.step_by(-3)", " |> Iter.to_list()"), true},
+	{"Range.step_by down from a negative start", []string{"Range.step_by"}, pipe("Range.from(-5) |> Range.step_by(-2)", " |> Iter.to_list()"), true},
+	{"Range.step_by up from a negative start", []string{"Range.step_by"}, pipe("Range.from(-5) |> Range.step_by(2)", " |> Iter.to_list()"), true},
+	{"Range.step_by down near the least Int", []string{"Range.step_by"}, pipe("Range.from(-9_223_372_036_854_775_000) |> Range.step_by(-1)", " |> Iter.count()"), false},
 	{"Range.step_by that does not move", []string{"Range.step_by"}, pipe("Range.from(1) |> Range.step_by(0)", " |> Iter.to_list()"), false},
 	// Adapters, each between a hidden infinite source and a terminal.
 	{"map", []string{"Iter.map"}, pipe("Iter.from(0)", " |> Iter.map(&(&1 * 2)) |> Iter.to_list()"), true},
@@ -127,12 +132,8 @@ var infiniteIterCases = []infiniteIterCase{
 }
 
 // infiniteIterRuntimeNames is each case whose trap names a terminal other
-// than the one the program called, and that name. The VM spells the
-// operation `Iter.sort_with` lowers to as `Iter.sort`; the checker names
-// the function the program called.
-var infiniteIterRuntimeNames = map[string]string{
-	"sort_with": "Iter.sort",
-}
+// than the one the program called, and that name.
+var infiniteIterRuntimeNames = map[string]string{}
 
 // infiniteIterUntested names the std functions the agreement test does not
 // run, with the reason.

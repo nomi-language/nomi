@@ -198,3 +198,11 @@ test "zip of two infinite sources" {
 test "concat with an infinite source" {
     assert Iter.concat([1, 2], hide(Iter.repeat(3))) |> Iter.to_list() == []
 }
+
+test "sort_with" {
+    assert hide(Iter.from(0)) |> Iter.sort_with(&Int.compare(&1, &2)) == []
+}
+
+test "to_list of an unbounded range from a negative start" {
+    assert hide(Range.from(-1)) |> Iter.to_list() == []
+}
