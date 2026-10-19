@@ -582,6 +582,14 @@ The fake clock is off by default because it changes how a test behaves:
 The first two usually point to a problem in the test. Still, they change
 behaviour, so each group opts in.
 
+## A Test That Never Finishes
+
+A test that is still running after 10 seconds is stopped and fails. The
+report gives the line it was running and the calls that led there, and the
+next test runs as usual. `nomi test --timeout 30s` gives each test longer,
+and `--timeout 0` removes the limit. A test under `nomi dap` has no limit,
+so pausing it never makes it fail.
+
 ## Debugging A Test
 
 In VS Code and Neovim (with nvim-dap), click Debug test beside a test. In

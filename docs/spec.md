@@ -8045,9 +8045,10 @@ The `nomi` CLI is the single tool:
   `nomi.toml`'s entry_points; see §26).
 - `nomi run --watch <file> [args]` — run the program, and stop it and run
   it again whenever a file it is built from changes (see §26).
-- `nomi test [path] [--line N] [--format text|json] [--watch]` — run tests
-  in a `.nomi` file or discover tests under a directory; `--watch` runs them
-  again on every change; see §36.
+- `nomi test [path] [--line N] [--format text|json] [--timeout <duration>] [--watch]`
+  — run tests in a `.nomi` file or discover tests under a directory;
+  `--watch` runs them again on every change, and a test that runs longer
+  than `--timeout` (10 seconds unless given) is stopped and fails; see §36.
 - `nomi` — the REPL.
 - `nomi check <path>` — type-check and compile without running; code
   the program reaches that the compiler cannot lower is the error at its
@@ -8420,6 +8421,30 @@ tests import, changes, as `nomi run --watch` does (§26): tests still running
 are stopped, `<file> changed; running again` is printed on standard error,
 and a file that fails to compile is reported as `nomi test` reports it. A
 new test file under the path is picked up by the next run.
+
+Each test may run for 10 seconds of wall-clock time, counting its group's
+`clock`, `boot` and `setup` with its body; a `group` with
+`clock Clock.Virtual` is held to real time too. `--timeout <duration>`
+changes the limit, written as `30s`, `2m` or `500ms`, and `--timeout 0`
+removes it. A test still running when its limit passes is stopped, tasks it
+started included, and fails; the tests after it run as usual. Its failure
+is at the line it was running in its own file, outside the standard
+library, and lists where it was running, innermost call first, each as
+`<path>:<line> in <function>` (a test body is named by its test):
+
+```text
+FAIL coins_test.nomi :: flips forever
+  line 7: did not finish within 10s, so it was stopped
+  it was running:
+    coins_test.nomi:7 in flips
+    coins_test.nomi:12 in flips forever
+  help: `nomi test --timeout <duration>` sets how long a case may run (10s unless given), and `--timeout 0` removes the limit
+```
+
+A `subtests` table is one test, so its rows share the limit. `nomi run` has
+no limit, and neither has a test run under the debugger (`nomi dap`), where
+a paused test must not time out. Work inside a single call into Go (a Go
+binding, say) cannot be stopped until the call returns.
 
 What a test writes while it runs (`io.print`, `io.write`, `io.inspect` and
 `dbg`) is reported under the test, not where it was written. Each test's

@@ -29,6 +29,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/frontend"
@@ -67,6 +68,10 @@ type Program struct {
 	// liveTests receives each test case's output as it is written
 	// (StreamTestOutput).
 	liveTests io.Writer
+	// testTimeout and testTimeoutHint are each test case's limit and the
+	// hint its failure ends with (SetTestTimeout).
+	testTimeout     time.Duration
+	testTimeoutHint string
 	// cfg is the configuration the program was loaded with, which a debugger
 	// expression (CompileExpr) is loaded with too.
 	cfg config
@@ -182,6 +187,9 @@ func (p *Program) machine(out io.Writer) *vm.Machine {
 	}
 	if p.liveTests != nil {
 		m = m.WithLiveTestOutput(p.liveTests)
+	}
+	if p.testTimeout > 0 && p.debugger == nil {
+		m = m.WithCaseLimit(p.testTimeout)
 	}
 	if p.cfg.stop != nil && p.cfg.stop.Done() != nil {
 		m = m.StopOn(p.cfg.stop)
@@ -400,6 +408,10 @@ func (p *Program) Cases(out io.Writer, opts TestOptions) []CaseResult {
 			results[i].blockedBy(&Blocked{Reasons: []string{"[vm] machine limit: " + limits[o.run]}})
 		case o.run >= 0:
 			results[i].Err = internalError(failures[o.run])
+			var timedOut *TimedOut
+			if errors.As(results[i].Err, &timedOut) {
+				timedOut.Hint = p.testTimeoutHint
+			}
 		default:
 			results[i].Err = o.err
 		}
