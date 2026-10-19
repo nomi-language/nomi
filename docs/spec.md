@@ -3760,7 +3760,7 @@ impl Formatted for User {
 }
 ```
 
-Once accepted, every manual impl feeds the same implementation model: coherence ("one impl per `#(Iface, Type)` program-wide"), the orphan rule, missing-impl diagnostics, and dispatch. Duplicate `impl Iface for Type` declarations collide.
+Once accepted, every manual impl feeds the same implementation model: coherence ("one impl per `#(Iface, Type)` and type arguments, program-wide"), the orphan rule, missing-impl diagnostics, and dispatch. Duplicate `impl Iface for Type` declarations collide.
 
 **The `impl ... for` rule:** an `impl Iface for Type` declaration declares exactly one implementation. Add a `{ ... }` body only when the interface has functions to implement. Implement several interfaces with one declaration each. Generic implementing types name their receiver parameters in the receiver type: `impl Iface for Box<T>`.
 
@@ -4151,7 +4151,64 @@ interface Container<T> {
 
 In interface definitions, `self` implicitly includes the type parameters — so `self` in `Container<T>` means the full implementing type with its type arguments. A generic implementation writes the concrete implementing type explicitly (`impl Container for Shelf<T> { ... }`); `T` is the type parameter declared by `Shelf`.
 
-Interface arguments may be inferred from the implementation function signatures or written in the impl header when the interface identity needs to be explicit. For example, `impl Container for Shelf<T>` can infer the contained item type from `fn get(...) -> Maybe<T>`, while `impl Add<Days, Day> for Day` says up front that `Day + Days` returns `Day`. A type can implement distinct instantiations of the same generic interface when those instantiations represent different contracts, such as `impl Add<Days, Day> for Day` and `impl Add<Weeks, Day> for Day`. That holds for the four operator interfaces (`Add`, `Subtract`, `Multiply`, `Divide`), whose dispatch carries the right-hand type. Any other generic interface dispatches on the implementing type alone, so a type implements it once: `impl Holds<Int> for Box` beside `impl Holds<String> for Box` is the compile error `` `Box` implements `Holds` more than once at one dispatch key ``.
+Interface arguments may be inferred from the implementation function signatures or written in the impl header when the interface identity needs to be explicit. For example, `impl Container for Shelf<T>` can infer the contained item type from `fn get(...) -> Maybe<T>`, while `impl Add<Days, Day> for Day` says up front that `Day + Days` returns `Day`.
+
+#### Several instantiations for one type
+
+A type may implement one generic interface at several type arguments: `impl Contains<String> for String`, `impl Contains<Regex> for String` and `impl Contains<Codepoint> for String` are three impls, as are `impl Add<Days, Day> for Day` and `impl Add<Weeks, Day> for Day`. The operator interfaces follow the same rule as every other generic interface. Two rules keep the impls apart:
+
+- **Each writes its type arguments.** An impl whose header leaves them to be inferred beside another impl of the interface for the type is the error `` `Box` implements `Holds` more than once, so each impl writes its type arguments in its header ``, whose help is the header to write (`` write `impl Holds<Int> for Box` ``).
+- **No two overlap.** Either every impl names its interface type arguments with distinct concrete types, or there is exactly one impl, which may be generic in them. `impl Holds<T> for Wrap<T>` beside `impl Holds<Int> for Wrap<T>` is the error `` overlapping impls: `Holds<T>` for `Wrap` is generic in its type arguments, so it covers `Holds<Int>`, which `Wrap` also implements ``. Two impls at the same arguments are a duplicate impl, `` duplicate impl: `Holds<Int>` is implemented for `Box` by modules main (function `holds?`); a type implements an interface once at each set of type arguments ``.
+
+The orphan rule applies to each impl as to any other (§*Foreign Types*): the interface or the receiver is the module's own. A type argument the module declares counts for neither, so `impl Contains<Tag> for String` outside std is an orphan impl.
+
+A call takes the impl its arguments' types choose, statically, and calls it directly: `String.contains?(s, "x")`, `Contains.contains?(s, '-')`, a pipe stage `` s |> String.contains?(Regex`\d`) ``, a partial application `String.contains?(&1, "x")` where a `(String) -> Bool` is expected, an operator, and a generic call whose bound `where C: Contains<T>` the call solves (`all_present(s, ["a"])` takes `Contains<String>`) all select the same way. A type argument that no parameter names, only the result, is chosen by the type the result is expected to have, as a generic call's result-only type parameter is (§2): with `impl Make<Int> for Factory` and `impl Make<String> for Factory`, `n: Int = Factory.make(f)` calls the first. When the arguments and the expected type do not choose one impl, the call is an error that names the candidates: `Box.holds?(b, .Red)` with `Holds` implemented at `Color` and `Shade` is `` `Holds.holds?` for `Box` has impls at `Color` and `Shade`; the argument's type does not choose one: annotate it ``, an unannotated `Factory.make(f)` is `` `Make.make` for `Factory` has impls at `Int` and `String`; only the result's type tells them apart, and nothing here expects one: annotate the result ``, and an argument no impl takes is `` `Holds.holds?` for `Box` has impls at `Int`, `String` and `Color`, and none takes `Float` ``. An argument whose type its parameter decides (`.Variant`, a placeholder with nothing expected) does not choose.
+
+A value held as an instantiation, `h: Holds<Int>` or a `List<Holds<Int>>`, takes any type with an impl at those arguments, and a call through it dispatches to that impl; a type implementing two instantiations is held as either.
+
+```nomi
+import std/io
+
+interface Holds<T> {
+    fn holds?(b: self, x: T) -> Bool
+}
+
+struct Box {
+    n: Int
+    s: String
+}
+
+impl Holds<Int> for Box {
+    fn holds?(b: Box, x: Int) -> Bool {
+        b.n == x
+    }
+}
+
+impl Holds<String> for Box {
+    fn holds?(b: Box, x: String) -> Bool {
+        b.s == x
+    }
+}
+
+fn held_by<C, T>(c: C, x: T) -> Bool where C: Holds<T> {
+    C.holds?(c, x)
+}
+
+fn first_text(hs: List<Holds<String>>) -> Bool {
+    case hs {
+        [h, .._] -> Holds.holds?(h, "a")
+        [] -> False
+    }
+}
+
+fn main() {
+    b = #Box{n: 1, s: "a"}
+    io.print(Bool.to_string(Box.holds?(b, 1)))         // True: Holds<Int>
+    io.print(Bool.to_string(Holds.holds?(b, "b")))     // False: Holds<String>
+    io.print(Bool.to_string(held_by(b, "a")))          // True: the bound at String
+    io.print(Bool.to_string(first_text([b])))          // True
+}
+```
 
 Example implementation:
 
@@ -4204,7 +4261,7 @@ fn saw_any?<T, I>(it: I) -> Bool where I: Iter<T> {
 saw_any?([10, 20, 30]) // True — I = List<Int>, T = Int
 ```
 
-This `<T>` is the same one the impl receiver names, seen from the other direction. A generic interface's type parameter is *determined* by each implementor (one impl per type), so it is never written on the interface name where the implementor is already known (`impl Iter for List<T>`, not `impl Iter<T> for List<T>`). Where it earns a name is exactly where the implementor is *unknown*: an interface-typed parameter (`container: Container<T>`) or a bound (`I: Iter<T>`), abstracting over an arbitrary conformer and projecting its element type. The projection resolves by inference — `saw_any?([10, 20, 30])` pins `I = List<Int>` and `T = Int` from the argument — precisely because the one-impl-per-type rule makes the element type a function of the implementor. A type parameter that only a bound and the result name is projected the same way, wherever the call sits: `plus(Day(10), Days(4))` for `fn plus<L, R, Out>(lhs: L, rhs: R) -> Out where L: Add<R, Out>` is a `Day`, because `impl Add<Days, Day> for Day` is Day's impl of `Add` at `Days`. This is the multi-parameter interface encoding of associated types: there is no separate associated-type declaration or projection syntax (no `I::Item`), because the type parameter plus the coherence rule already supply both the name and the functional dependency that would otherwise require one.
+This `<T>` is the same one the impl receiver names, seen from the other direction. When a type implements a generic interface once, the interface's type parameter is *determined* by the implementor, so the impl may leave it unwritten (`impl Iter for List<T>`, not `impl Iter<T> for List<T>`); a type that implements the interface at several type arguments writes them on each impl (§*Several instantiations for one type*). Where the parameter earns a name is where the implementor is *unknown*: an interface-typed parameter (`container: Container<T>`) or a bound (`I: Iter<T>`), abstracting over an arbitrary conformer and projecting its element type. The projection resolves by inference: `saw_any?([10, 20, 30])` pins `I = List<Int>` and `T = Int` from the argument, because List's one impl of `Iter` makes the element type a function of the implementor. A type parameter that only a bound and the result name is projected the same way, wherever the call sits: `plus(Day(10), Days(4))` for `fn plus<L, R, Out>(lhs: L, rhs: R) -> Out where L: Add<R, Out>` is a `Day`, because `impl Add<Days, Day> for Day` is Day's impl of `Add` at `Days`. When the subject has several impls, the call's arguments and expected type choose among them, and a bound they leave open is the error `` `Box` implements `Holds` at `Int` and `String`, and the call's arguments do not choose one for this bound: annotate them ``. This is the multi-parameter interface encoding of associated types: there is no separate associated-type declaration or projection syntax (no `I::Item`).
 
 ### Foreign Types
 
@@ -5399,7 +5456,9 @@ fn length(s: String) -> Int                                          // grapheme
 fn slice(s: String, start: Int, end: Int) -> String                  // grapheme indices
 fn pad_start(s: String, width: Int, fill: String = " ") -> String    // to `width` graphemes; never truncates
 fn pad_end(s: String, width: Int, fill: String = " ") -> String
-fn contains?<M>(s: String, needle: M) -> Bool where M: Matcher     // membership: substring, regex or codepoint
+fn contains?(c: String, x: String) -> Bool                         // Contains<String> impl: a substring
+fn contains?(c: String, x: Regex) -> Bool                          // Contains<Regex> impl: a match anywhere
+fn contains?(c: String, x: Codepoint) -> Bool                      // Contains<Codepoint> impl: it occurs
 fn starts_with?<M>(s: String, prefix: M) -> Bool where M: Matcher
 fn ends_with?<M>(s: String, suffix: M) -> Bool where M: Matcher
 fn to_upper(s: String) -> String                                     // Unicode-aware, locale-independent
@@ -5424,7 +5483,7 @@ fn strip_suffix(s: String, suffix: String) -> Maybe<String>
 fn join(parts: Iter<String>, separator: String = "") -> String       // any Iter<String>, driven once
 ```
 
-The search functions take any `Matcher` (`std/matcher`) as the thing to look for: a `String` matches its own text, a `Regex` (`std/regex`) matches its pattern, and a `Codepoint` matches itself, so `String.split("a,b", ",")` and `` String.split(text, Regex`\s+`) `` are the same function. Each Matcher function answers one of these operations with the matcher first (`contained_in?`, `prefix_of?`, `suffix_of?`, `split_in`, `replace_in`, `find_all_in`, `find_in`), and a type of your own implements it to become searchable. A generic function of your own takes either with `where M: Matcher`. "Pattern" is not the name because a pattern in Nomi is a destructuring shape (§10). `String.replace` inserts its replacement literally for a regex too; `Regex.replace_all` expands `$1` capture references. `String.captures` and `String.captures_all` take a `Regex` rather than any `Matcher`, since only a regex has groups. Each match gives one entry per group from group 1 in the order the pattern opens them (the whole match is `String.find`'s answer, not an entry), `Some` of the text for a group that took part, even an empty one, and `None` for one that did not: `` String.captures("b", Regex`(a)|(b)`) `` is `Some([None, Some("b")])`. `String.split` and the other search functions are generic, so naming one as a value needs a function type to settle `M`: `contains: (String, String) -> Bool = String.contains?`.
+The search functions take any `Matcher` (`std/matcher`) as the thing to look for: a `String` matches its own text, a `Regex` (`std/regex`) matches its pattern, and a `Codepoint` matches itself, so `String.split("a,b", ",")` and `` String.split(text, Regex`\s+`) `` are the same function. `String.contains?` is String's `Contains` impl at the same three types, chosen by the needle's type (§*Several instantiations for one type*), so a `String` also satisfies `where C: Contains<String>` (§*Membership: `Contains`*). Each Matcher function answers one of these operations with the matcher first (`contained_in?`, `prefix_of?`, `suffix_of?`, `split_in`, `replace_in`, `find_all_in`, `find_in`), and a type of your own implements it to become searchable. A generic function of your own takes either with `where M: Matcher`. "Pattern" is not the name because a pattern in Nomi is a destructuring shape (§10). `String.replace` inserts its replacement literally for a regex too; `Regex.replace_all` expands `$1` capture references. `String.captures` and `String.captures_all` take a `Regex` rather than any `Matcher`, since only a regex has groups. Each match gives one entry per group from group 1 in the order the pattern opens them (the whole match is `String.find`'s answer, not an entry), `Some` of the text for a group that took part, even an empty one, and `None` for one that did not: `` String.captures("b", Regex`(a)|(b)`) `` is `Some([None, Some("b")])`. `String.split` and the other Matcher search functions are generic, so naming one as a value needs a function type to settle `M`: `split: (String, String) -> List<String> = String.split`.
 
 `String` also implements `Iter<String>` (one grapheme cluster per step), so every `Iter` owner function works on a string. To map or filter graphemes, run the generic adapter and join the result back into a `String`: `Iter.map(s, f) |> String.join()`, `Iter.filter(s, p) |> String.join()`. `String.join` takes any `Iter<String>` (a List, Set or Vector, graphemes, or a lazy chain) and a separator that defaults to `""`. `String.reverse`/`String.length` stay container-specific (native, by grapheme cluster).
 
@@ -5785,12 +5844,16 @@ interface Contains<T> {
 | `List<T>` where `T: Equatable` | an element is `==` to `x` | linear scan |
 | `Vector<T>` where `T: Equatable` | an element is `==` to `x` | linear scan |
 | `Bytes`, at `Byte` | a byte equals `x` | linear scan |
+| `String`, at `String` | `x` occurs as a substring | linear search |
+| `String`, at `Regex` | `x` matches anywhere | linear search |
+| `String`, at `Codepoint` | `x` occurs in the text | linear search |
 
-`String` and `Iter` answer membership under the same name without implementing
-`Contains`. `String.contains?(s, needle)` takes any `Matcher`: a `String`
-needle is a substring, a `Regex` matches anywhere, and a `Codepoint` occurs in
-the text (§*String Functions*). `Iter.contains?(source, x)`, where `T:
-Equatable`, scans any iterable, a lazy pipeline included (§*`std/iter`*).
+`String` implements `Contains` at three type arguments, and a call takes the
+one its argument's type chooses (§*Several instantiations for one type*):
+`String.contains?(s, "x")`, `` Contains.contains?(s, Regex`\d`) `` and
+`String.contains?(s, '-')` are three impls. `Iter` answers membership under the
+same name without implementing `Contains`: `Iter.contains?(source, x)`, where
+`T: Equatable`, scans any iterable, a lazy pipeline included (§*`std/iter`*).
 
 ```nomi
 Set.contains?(%["admin"], "admin")  // True
@@ -5818,10 +5881,9 @@ fn all_present<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T> {
 }
 ```
 
-String has no `Contains` impl because it would need three, at `String`,
-`Regex` and `Codepoint`, and interface dispatch is keyed on the receiver alone
-for a non-operator interface (§*Generic Interfaces*). `where C: Contains<String>`
-therefore does not accept a `String`.
+`all_present("a word", ["a", "word"])` takes String's impl at `String`, and
+`all_present("a-b", ['-'])` its impl at `Codepoint`: the bound's `T` is solved
+from `wanted`, and that chooses the impl.
 
 ### List
 

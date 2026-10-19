@@ -781,6 +781,14 @@ A type can implement an interface only once in a whole program. Two
 `impl Display for User { ... }` blocks anywhere in the program are a compile
 error, reported before anything runs.
 
+A generic interface is the one exception: a type may implement it once at
+each set of type arguments. `String` implements `Contains<String>`,
+`Contains<Regex>` and `Contains<Codepoint>`, and each call takes the impl its
+argument's type chooses, so `String.contains?(s, "x")` and
+`String.contains?(s, '-')` call different impls. Each such impl writes its
+type arguments in its header, and a generic impl such as
+`impl Holds<T> for Wrap<T>` must stand alone.
+
 Two types with the same name in different files are different types. So a
 `Display` impl for one file's `Date` doesn't clash with a `Display` impl for
 another file's `Date`.
