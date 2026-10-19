@@ -1437,6 +1437,116 @@
 18-ffi-and-dynamic/time_ffi_app/ffi.nomi:created_at	UNLINKED: a project Go binding this process does not link
 18-ffi-and-dynamic/time_ffi_app/ffi.nomi:plus_second	UNLINKED: a project Go binding this process does not link
 18-ffi-and-dynamic/time_ffi_app/main.nomi:main	UNLINKED: a project Go binding this process does not link
+19-locales/app_locale/app_locale_test.nomi:boot startup	ran
+19-locales/app_locale/app_locale_test.nomi:boot startup	ran
+19-locales/app_locale/app_locale_test.nomi:boot startup	ran
+19-locales/app_locale/app_locale_test.nomi:literal Locale`en-US` at 27:27 failure	ran
+19-locales/app_locale/app_locale_test.nomi:literal Locale`en` at 19:30 failure	ran
+19-locales/app_locale/app_locale_test.nomi:literal Locale`pl-PL` at 10:30 failure	ran
+19-locales/app_locale/main.nomi:App.inspect	ran
+19-locales/app_locale/main.nomi:boot	ran
+19-locales/app_locale/main.nomi:greeting	ran
+19-locales/app_locale/main.nomi:literal Locale`en` at 16:31 failure	ran
+19-locales/app_locale/main.nomi:literal Locale`pl-PL` at 31:23 failure	ran
+19-locales/app_locale/main.nomi:main	ran
+19-locales/locale_test.nomi:literal Locale`EN-us` at 9:12 failure	ran
+19-locales/locale_test.nomi:literal Locale`PL` at 74:27 failure	ran
+19-locales/locale_test.nomi:literal Locale`de-CH-u-nu-latn` at 53:29 failure	ran
+19-locales/locale_test.nomi:literal Locale`de-CH-u-nu-latn` at 54:9 failure	ran
+19-locales/locale_test.nomi:literal Locale`de-CH` at 55:9 failure	ran
+19-locales/locale_test.nomi:literal Locale`de` at 56:9 failure	ran
+19-locales/locale_test.nomi:literal Locale`de` at 67:30 failure	ran
+19-locales/locale_test.nomi:literal Locale`en-001` at 49:65 failure	ran
+19-locales/locale_test.nomi:literal Locale`en-150` at 49:29 failure	ran
+19-locales/locale_test.nomi:literal Locale`en-150` at 49:49 failure	ran
+19-locales/locale_test.nomi:literal Locale`en-US` at 36:50 failure	ran
+19-locales/locale_test.nomi:literal Locale`en-US` at 4:40 failure	ran
+19-locales/locale_test.nomi:literal Locale`en-US` at 9:29 failure	ran
+19-locales/locale_test.nomi:literal Locale`en` at 49:81 failure	ran
+19-locales/locale_test.nomi:literal Locale`en` at 63:18 failure	ran
+19-locales/locale_test.nomi:literal Locale`en` at 65:57 failure	ran
+19-locales/locale_test.nomi:literal Locale`en` at 66:57 failure	ran
+19-locales/locale_test.nomi:literal Locale`en` at 67:69 failure	ran
+19-locales/locale_test.nomi:literal Locale`en` at 68:54 failure	ran
+19-locales/locale_test.nomi:literal Locale`en` at 68:69 failure	ran
+19-locales/locale_test.nomi:literal Locale`en` at 73:39 failure	ran
+19-locales/locale_test.nomi:literal Locale`es-419` at 45:63 failure	ran
+19-locales/locale_test.nomi:literal Locale`es-419` at 46:29 failure	ran
+19-locales/locale_test.nomi:literal Locale`es-419` at 46:49 failure	ran
+19-locales/locale_test.nomi:literal Locale`es-MX` at 45:29 failure	ran
+19-locales/locale_test.nomi:literal Locale`es-MX` at 45:48 failure	ran
+19-locales/locale_test.nomi:literal Locale`es-MX` at 66:30 failure	ran
+19-locales/locale_test.nomi:literal Locale`es` at 45:79 failure	ran
+19-locales/locale_test.nomi:literal Locale`es` at 46:65 failure	ran
+19-locales/locale_test.nomi:literal Locale`es` at 63:57 failure	ran
+19-locales/locale_test.nomi:literal Locale`es` at 66:72 failure	ran
+19-locales/locale_test.nomi:literal Locale`he` at 6:37 failure	ran
+19-locales/locale_test.nomi:literal Locale`id` at 7:37 failure	ran
+19-locales/locale_test.nomi:literal Locale`ja` at 68:30 failure	ran
+19-locales/locale_test.nomi:literal Locale`pl-PL` at 35:51 failure	ran
+19-locales/locale_test.nomi:literal Locale`pl-PL` at 65:30 failure	ran
+19-locales/locale_test.nomi:literal Locale`pl` at 30:26 failure	ran
+19-locales/locale_test.nomi:literal Locale`pl` at 63:30 failure	ran
+19-locales/locale_test.nomi:literal Locale`pl` at 65:72 failure	ran
+19-locales/locale_test.nomi:literal Locale`pl` at 69:44 failure	ran
+19-locales/locale_test.nomi:literal Locale`pl` at 69:59 failure	ran
+19-locales/locale_test.nomi:literal Locale`pl` at 73:15 failure	ran
+19-locales/locale_test.nomi:literal Locale`pt-AO` at 48:29 failure	ran
+19-locales/locale_test.nomi:literal Locale`pt-AO` at 48:48 failure	ran
+19-locales/locale_test.nomi:literal Locale`pt-BR` at 29:26 failure	ran
+19-locales/locale_test.nomi:literal Locale`pt-BR` at 67:42 failure	ran
+19-locales/locale_test.nomi:literal Locale`pt-BR` at 78:26 failure	ran
+19-locales/locale_test.nomi:literal Locale`pt-PT` at 47:29 failure	ran
+19-locales/locale_test.nomi:literal Locale`pt-PT` at 47:48 failure	ran
+19-locales/locale_test.nomi:literal Locale`pt-PT` at 48:63 failure	ran
+19-locales/locale_test.nomi:literal Locale`pt-PT` at 63:42 failure	ran
+19-locales/locale_test.nomi:literal Locale`pt-PT` at 67:84 failure	ran
+19-locales/locale_test.nomi:literal Locale`pt` at 47:63 failure	ran
+19-locales/locale_test.nomi:literal Locale`pt` at 48:78 failure	ran
+19-locales/locale_test.nomi:literal Locale`sr-Latn-RS` at 37:51 failure	ran
+19-locales/locale_test.nomi:literal Locale`sr-Latn` at 8:37 failure	ran
+19-locales/locale_test.nomi:literal Locale`und` at 31:28 failure	ran
+19-locales/locale_test.nomi:literal Locale`und` at 38:41 failure	ran
+19-locales/locale_test.nomi:literal Locale`und` at 39:45 failure	ran
+19-locales/locale_test.nomi:literal Locale`und` at 40:47 failure	ran
+19-locales/locale_test.nomi:literal Locale`und` at 59:29 failure	ran
+19-locales/locale_test.nomi:literal Locale`zh-Hant-HK` at 26:28 failure	ran
+19-locales/locale_test.nomi:literal Locale`zh-Hant-HK` at 27:26 failure	ran
+19-locales/locale_test.nomi:literal Locale`zh-Hant-HK` at 28:26 failure	ran
+19-locales/locale_test.nomi:literal Locale`zh-Hant-HK` at 50:29 failure	ran
+19-locales/locale_test.nomi:literal Locale`zh-Hant-HK` at 50:53 failure	ran
+19-locales/locale_test.nomi:literal Locale`zh-Hant-HK` at 5:45 failure	ran
+19-locales/locale_test.nomi:literal Locale`zh-Hant` at 50:73 failure	ran
+19-locales/locale_test.nomi:literal Locale`zh-Hant` at 51:63 failure	ran
+19-locales/locale_test.nomi:literal Locale`zh-TW` at 51:29 failure	ran
+19-locales/locale_test.nomi:literal Locale`zh-TW` at 51:48 failure	ran
+19-locales/plural_test.nomi:cardinals_of	ran
+19-locales/plural_test.nomi:literal Locale`ar` at 54:61 failure	ran
+19-locales/plural_test.nomi:literal Locale`cy` at 74:48 failure	ran
+19-locales/plural_test.nomi:literal Locale`en-GB` at 93:39 failure	ran
+19-locales/plural_test.nomi:literal Locale`en` at 101:55 failure	ran
+19-locales/plural_test.nomi:literal Locale`en` at 109:37 failure	ran
+19-locales/plural_test.nomi:literal Locale`en` at 110:36 failure	ran
+19-locales/plural_test.nomi:literal Locale`en` at 11:40 failure	ran
+19-locales/plural_test.nomi:literal Locale`en` at 12:40 failure	ran
+19-locales/plural_test.nomi:literal Locale`en` at 16:40 failure	ran
+19-locales/plural_test.nomi:literal Locale`en` at 17:42 failure	ran
+19-locales/plural_test.nomi:literal Locale`en` at 18:43 failure	ran
+19-locales/plural_test.nomi:literal Locale`fr` at 68:36 failure	ran
+19-locales/plural_test.nomi:literal Locale`fr` at 69:42 failure	ran
+19-locales/plural_test.nomi:literal Locale`fr` at 70:45 failure	ran
+19-locales/plural_test.nomi:literal Locale`ja` at 86:41 failure	ran
+19-locales/plural_test.nomi:literal Locale`ja` at 87:37 failure	ran
+19-locales/plural_test.nomi:literal Locale`pl` at 108:37 failure	ran
+19-locales/plural_test.nomi:literal Locale`pl` at 111:36 failure	ran
+19-locales/plural_test.nomi:literal Locale`pl` at 22:67 failure	ran
+19-locales/plural_test.nomi:literal Locale`pl` at 36:42 failure	ran
+19-locales/plural_test.nomi:literal Locale`pt-BR` at 91:39 failure	ran
+19-locales/plural_test.nomi:literal Locale`pt-PT` at 92:39 failure	ran
+19-locales/plural_test.nomi:literal Locale`ru` at 40:53 failure	ran
+19-locales/plural_test.nomi:literal Locale`ru` at 50:42 failure	ran
+19-locales/plural_test.nomi:literal Locale`und` at 95:39 failure	ran
+19-locales/plural_test.nomi:literal Locale`zh-Hant-HK` at 94:39 failure	ran
 exercism/acronym/acronym.nomi:abbreviate	ran
 exercism/allergies/allergies.nomi:Allergen.inspect	ran
 exercism/allergies/allergies.nomi:Allergen.variants	ran

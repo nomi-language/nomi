@@ -2,8 +2,8 @@
 // functions: which Go function implements each std `host fn`. It holds two
 // lists.
 //
-//   - Funcs: the three stdlib modules whose implementation is Go
-//     (std/calendar, std/random and std/regex), in their FFI-shaped surface,
+//   - Funcs: the stdlib modules whose implementation is Go (std/calendar,
+//     std/locale, std/plural, std/random and std/regex), in their FFI-shaped surface,
 //     plus std/strings' `String.captures` and `String.captures_all`, which
 //     take a `Regex` handle and so cannot be RtFuncs rows. The VM calls them
 //     through generated adapters (internal/stdlibadapters).
@@ -81,6 +81,8 @@ package stdlibbindings
 import (
 	"github.com/nomi-language/nomi/internal/stdcalendar"
 	"github.com/nomi-language/nomi/internal/stdio"
+	"github.com/nomi-language/nomi/internal/stdlocale"
+	"github.com/nomi-language/nomi/internal/stdplural"
 	"github.com/nomi-language/nomi/internal/stdrandom"
 	"github.com/nomi-language/nomi/internal/stdregex"
 	"github.com/nomi-language/nomi/internal/stdstrings"
@@ -187,6 +189,17 @@ func Funcs() []Binding {
 		{Name: "calendar.zoned_offset_nanos", Fn: stdcalendar.FFIZonedOffsetNanos},
 		{Name: "calendar.zoned_parse_raw", Fn: stdcalendar.FFIZonedParse},
 		{Name: "calendar.zoned_with_zone_raw", Fn: stdcalendar.FFIZonedWithZone},
+		{Name: "locale.locale_fallbacks", Fn: stdlocale.FFIFallbacks},
+		{Name: "locale.locale_from_posix_raw", Fn: stdlocale.FFIFromPosix},
+		{Name: "locale.locale_language", Fn: stdlocale.FFILanguage},
+		{Name: "locale.locale_negotiate", Fn: stdlocale.FFINegotiate},
+		{Name: "locale.locale_parse_raw", Fn: stdlocale.FFIParse},
+		{Name: "locale.locale_region", Fn: stdlocale.FFIRegion},
+		{Name: "locale.locale_script", Fn: stdlocale.FFIScript},
+		{Name: "plural.plural_cardinal_tag", Fn: stdplural.FFICardinalTag},
+		{Name: "plural.plural_cardinal_tags", Fn: stdplural.FFICardinalTags},
+		{Name: "plural.plural_ordinal_tag", Fn: stdplural.FFIOrdinalTag},
+		{Name: "plural.plural_ordinal_tags", Fn: stdplural.FFIOrdinalTags},
 		{Name: "random.between_state", Fn: stdrandom.FFIBetween},
 		{Name: "random.os_state", Fn: stdrandom.FFIFromOS},
 		{Name: "random.require_float_range", Fn: stdrandom.FFIRequireFloatRange, PanicsPropagate: true},

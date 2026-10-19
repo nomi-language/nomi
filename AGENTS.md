@@ -195,9 +195,18 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
 - **Host functions.** A stdlib `host fn` is answered either by a VM intrinsic
   (tasks, channels, collection kernels, `io.print`) or by a generated adapter.
   `internal/stdlibbindings` is the one hand-maintained table: `Funcs()` for the
-  Go-backed modules (`std/calendar`, `std/random`, `std/regex`) and
-  `RtFuncs()` for functions over rt values. `internal/stdlibadapters/adapters_gen.go`
-  is generated from it.
+  Go-backed modules (`std/calendar`, `std/locale`, `std/plural`,
+  `std/random`, `std/regex`) and `RtFuncs()` for functions over rt values.
+  `internal/stdlibadapters/adapters_gen.go` is generated from it.
+- **Locale data.** `std/locale` and `std/plural` read CLDR data from
+  `internal/cldrdata/root.cldr`, a text blob of plural rules and parent
+  locales that `internal/cldrgen` writes from the CLDR release vendored in
+  `internal/cldrgen/data` (cldr-json 48.2, unchanged files). `go generate
+  ./internal/cldrdata` rewrites it; `TestGeneratedRootIsCurrent` fails while
+  it is stale, and `TestEverySampleSelectsItsCategory` checks every CLDR
+  sample against the rules. The blob is compiled in with go:embed today;
+  `cldrdata.Decode` reads one from any source. x/text is used only for BCP 47
+  syntax and matching, never inside `rt`.
 - **Embedding.** `github.com/nomi-language/nomi/vmhost` is the public Go API: `Load`/`LoadSource` with
   options (`WithHosts`, `WithVirtualFiles`, `WithOutput`, `WithInput`, ...),
   `Program.Run`, `Program.Call`, `Program.Test`, and `Check`. The CLI, REPL,
@@ -732,6 +741,15 @@ The spec is canonical; these are the rules most often gotten wrong.
 3. `go generate ./internal/stdlibadapters`.
 4. Add recorded cases for the new row (`internal/stdlibadapters/testdata/*.golden`).
 5. `go test ./internal/hostpair ./internal/stdlibadapters ./internal/hostgen/...`.
+
+A new Go-backed module also needs its package in `hostPackages`
+(`internal/irbuild/stdlib.go`), its crossings in `vm`'s `pureCrossings` when
+they act on nothing outside the machine (a typed literal's handler may only
+reach those), and a row in `stdlibInventory`. A std type that a public
+signature names (an enum, an opaque distinct, a carrier struct a host
+function returns) needs an rt Go type and a row in `internal/irbuild`'s
+`stdenum.go`, `opaque.go` or `stdstruct.go`; without one, every call whose
+signature names it is reported as not supported yet.
 
 `TestGeneratedFileIsCurrent` fails until you regenerate, and generation refuses
 a row whose Go signature does not match its declaration. An adapter returning a

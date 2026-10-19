@@ -7357,6 +7357,7 @@ Batteries-included philosophy (like Go): minimize the need for third-party depen
 | `tasks`, `channels`, `supervisors`, `timer`, `context`, `startup` | Structured concurrency (§20), `timer.sleep`, `Context` (§28), `Startup` (§27) |
 | `duration`, `instant`, `calendar` | `Duration`, `Instant` (`Instant.now`), and the civil date-time types (§39) |
 | `random` | Pure, seeded random generation (§40) |
+| `locale`, `plural` | `Locale` with a ``Locale`pt-BR` `` typed literal, CLDR fallback chains and negotiation; `PluralCategory` and CLDR's cardinal and ordinal plural rules (§41) |
 | `json`, `toml`, `dynamic` | `Json` with `ToJson`/`FromJson` and their derives, the `Toml` typed literal, `Dynamic` for untyped host data |
 | `regex` | `Regex`, with a `Regex"..."` typed literal. A `Regex` is a `Matcher`, so `String.contains?`, `String.find`, `String.find_all`, `String.split` and the other search functions take one; `String.captures` and `String.captures_all` take only a `Regex` and answer its capture groups; `Regex.replace_all` (`$1` expansion) is its own |
 | `literals` | `Literal` and `Fragment`, for typed-literal authors (§16) |
@@ -7953,7 +7954,7 @@ Boot’s declared return type defines the available application fields, and code
 
 ### Context Values
 
-Context values are for request- or execution-scoped metadata that should follow the current unit of work: trace IDs, auth subjects, locale, request IDs, or similar metadata that crosses API boundaries. They are **not** the dependency/capability mechanism; use ordinary payload fields such as `App.store` and `App.logger` for dependencies.
+Context values are for request- or execution-scoped metadata that should follow the current unit of work: trace IDs, auth subjects, request IDs, or similar metadata that crosses API boundaries. They are **not** the dependency/capability mechanism; use ordinary payload fields such as `App.store` and `App.logger` for dependencies. A locale is not a context value either: a function whose output depends on one takes a `Locale` argument, and an application keeps the current one in an application field (§41 *Locales and Plural Rules*).
 
 Values are addressed by their Nomi type:
 
@@ -7967,7 +7968,7 @@ case Context.value(App.context, TraceId) {
 }
 ```
 
-The value's Nomi type is the context key. `Context.with_value` returns a child context with the value associated to its type; parent contexts are not mutated. `Context.value(context, T)` walks from the current context to its ancestors and returns the nearest value of type `T`. In that second argument position, `T` is a contextual `Type<T>` witness: a bare type name becomes a value only because the function expects `Type<T>`. The type should usually be a domain type (`trace.Id`, `Auth.Subject`, `Locale`) rather than a raw scalar, so unrelated metadata cannot collide on `String`.
+The value's Nomi type is the context key. `Context.with_value` returns a child context with the value associated to its type; parent contexts are not mutated. `Context.value(context, T)` walks from the current context to its ancestors and returns the nearest value of type `T`. In that second argument position, `T` is a contextual `Type<T>` witness: a bare type name becomes a value only because the function expects `Type<T>`. The type should usually be a domain type (`trace.Id`, `Auth.Subject`) rather than a raw scalar, so unrelated metadata cannot collide on `String`.
 
 The usual pattern is to wrap a context value in a tiny file so callers do not traffic in the low-level `Context.value(context, T)` form:
 
@@ -9989,7 +9990,157 @@ other work (e.g. across turns of an interactive loop). The applicative
 `step` makes hand-threading the natural move, and `flat_map` + `map` express
 any composite generator when one is needed.
 
-## 41. Open Design Questions
+## 41. Locales and Plural Rules
+
+`std/locale` provides `Locale`, and `std/plural` provides CLDR's plural
+rules. Their locale data comes from one pinned CLDR release, 48.2.
+
+### `Locale`
+
+A `Locale` is a canonical [BCP 47](https://www.rfc-editor.org/rfc/rfc5646)
+language tag, Unicode extensions included (`en-US-u-nu-latn`). It is an opaque
+type: values come from parsing, and two spellings of one locale are equal.
+`Locale` is `Equatable` and `Hashable`, so it is a map key, and it is not
+`Comparable`. `Display` gives the tag; `Debug` gives the literal.
+
+The functions are owner functions of `Locale` (`Locale.parse(tag)`):
+
+```nomi
+fn parse(tag: String) -> Result<Locale, LocaleError>
+fn from_posix(value: String) -> Result<Locale, LocaleError>
+fn language(locale: Locale) -> String
+fn script(locale: Locale) -> Maybe<String>
+fn region(locale: Locale) -> Maybe<String>
+fn fallbacks(locale: Locale) -> List<Locale>
+fn negotiate(requested: List<Locale>, available: List<Locale>, default: Locale) -> Locale
+```
+
+- **Parsing canonicalizes.** Case is normalized (`EN-us` is `en-US`,
+  `zh-hant-hk` is `zh-Hant-HK`) and deprecated subtags are replaced (`iw` is
+  `he`, `in` is `id`, `sh` is `sr-Latn`). A failure is a `LocaleError`:
+  `Empty`; `Underscore {suggestion}` for a POSIX spelling such as `pt_BR`,
+  whose suggestion is `pt-BR`; `Malformed {text}` for text that is not a
+  well-formed tag; `UnknownSubtag {subtag}` for a well-formed tag with an
+  unregistered subtag (`xx`).
+- **The typed literal.** `` Locale`pt-BR` `` is a `Locale`. Its handler is
+  `Locale.parse`, so by the raw-literal rule (§16 *Typed literals*) a
+  malformed tag is a compile error at the literal, worded by `LocaleError`'s
+  `Display`:
+  ``typed literal Locale`pt_BR` is invalid: a locale tag separates subtags with `-`, not `_`: write `pt-BR` (Locale.from_posix reads a POSIX value)``.
+  The literal does not check that the program has data for the locale.
+- **POSIX values.** `Locale.from_posix` reads what `LANG` and `LC_ALL` hold,
+  `language[_territory][.codeset][@modifier]`. The codeset is dropped.
+  `@latin`, `@cyrillic` and `@devanagari` become the script and `@valencia`
+  the variant; any other modifier (`@euro`) is dropped. `C` and `POSIX`, with
+  or without a codeset, name no language and are `und`. `pl_PL.UTF-8` is
+  `pl-PL`, and `sr_RS@latin` is `sr-Latn-RS`.
+- **Parts.** `Locale.language` is the language subtag, `und` when the tag
+  names none. `Locale.script` and `Locale.region` are the subtags the tag
+  spells; neither guesses a likely one.
+- **Fallback chains.** `Locale.fallbacks` is the chain locale data is looked
+  up along, nearest first: the locale, the locale without its extensions
+  when it has any, then its ancestors by CLDR's parent locales, with root
+  (`und`) excluded. A parent is the one CLDR's parentLocales names, else the
+  tag with its last subtag removed. Two rules refine truncation. A tag with a
+  region and no script whose region implies a different script than the
+  language's own inherits from the language with that script (`zh-TW` goes to
+  `zh-Hant`). A language-and-script tag whose script is not the language's
+  likely one has root as its parent (`ru-Latn` has no ancestor). So `es-MX`
+  is `[es-MX, es-419, es]`, `en-150` is `[en-150, en-001, en]`, `pt-AO` is
+  `[pt-AO, pt-PT, pt]`, `pt-BR` is `[pt-BR, pt]`, and `zh-Hant-HK` is
+  `[zh-Hant-HK, zh-Hant]`, never reaching `zh`.
+- **Negotiation.** `Locale.negotiate` is CLDR language matching: the locale
+  in `available` that best serves a reader who asked for `requested`, in
+  order of preference, or `default` when none is close enough.
+  `[pl-PL]` against `[en, pl, es]` is `pl`; `[ja]` against the same is the
+  default.
+
+### How code gets a locale
+
+Nothing reads a locale implicitly. A function whose output depends on one
+takes it as an argument, and an application keeps the current one in an
+application field (§27), by convention named `locale`. A library cannot read
+application fields, so it takes the `Locale` it needs. A locale is not a
+`Context` value (§28).
+
+```nomi
+pub struct App {
+    locale: Locale
+}
+
+pub fn boot(startup: Startup) -> App {
+    locale =
+        Map.get(startup.env, "LANG")
+        |> Maybe.flat_map(fn value -> Locale.from_posix(value) |> Result.to_maybe())
+        |> Maybe.with_default(Locale`en`)
+
+    #App{locale}
+}
+```
+
+A test group pins the locale through its boot, or overrides it with a `with`
+line in `setup` (§36).
+
+### Plural rules
+
+```nomi
+pub enum PluralCategory {
+    Zero
+    One
+    Two
+    Few
+    Many
+    Other
+}
+
+pub interface PluralOperand {
+    fn plural_operand(value: self) -> Decimal
+}
+```
+
+The functions are owner functions of `PluralCategory`
+(``PluralCategory.cardinal(3, Locale`pl`)``):
+
+```nomi
+fn cardinal<N>(value: N, locale: Locale) -> PluralCategory where N: PluralOperand
+fn ordinal(value: Int, locale: Locale) -> PluralCategory
+fn cardinals(locale: Locale) -> Set<PluralCategory>
+fn ordinals(locale: Locale) -> Set<PluralCategory>
+```
+
+`PluralCategory.cardinal` is the category a count selects, the form of a noun
+it counts; `PluralCategory.ordinal` is the category of an ordinal ("1st",
+"2nd"). `cardinals` and `ordinals` list the categories a locale's rules can
+select, `Other` always among them. `Display` gives CLDR's keyword (`one`,
+`few`).
+
+`Int` and `Decimal` implement `PluralOperand`. A type implements it by giving
+the number as its reader sees it, a `Decimal` whose scale is the number of
+visible fraction digits; the sign does not matter. CLDR's operands (`n`, `i`,
+`v`, `w`, `f`, `t`, `e`) are computed exactly from that Decimal's digits, at
+any size, and `e` is always 0. Visible trailing zeros count: `1d` is `One` in
+English and `1.0d` is `Other`. `Float` does not implement `PluralOperand`,
+because its category depends on how many digits are shown, which a `Float`
+does not carry; round it to a `Decimal` first (`Decimal.from_float`).
+
+| Locale | Cardinal |
+|---|---|
+| `en` | 1 is `One`; 0, 2 and 1.0 are `Other` |
+| `fr` | 0, 1 and 1.5 are `One`; 1000000 is `Many` |
+| `pl` | 1 is `One`; 2–4, 22–24 are `Few`; 0, 5–21, 25 are `Many`; 1.5 is `Other` |
+| `ar` | 0 `Zero`, 1 `One`, 2 `Two`, 3–10 `Few`, 11–99 `Many`, 100 `Other` |
+| `ja` | every number is `Other` |
+
+In English, ordinals 1, 21 and 101 are `One`, 2 and 22 are `Two`, 3 and 23
+are `Few`, and 4 and 11 to 13 are `Other`.
+
+A locale's rules are the first CLDR rule set on its plural fallback chain,
+else root's, under which every number is `Other`. The plural chain follows
+CLDR's parent locales for the plurals component, which in CLDR 48.2 is
+truncation alone: `pt-BR` uses `pt`'s rules, `pt-PT` has its own, and
+`zh-Hant-HK` uses `zh`'s.
+
+## 42. Open Design Questions
 
 1. **Exhaustive struct pattern opt-in.** Struct pattern matching is partial by
    default: unmentioned fields are ignored. A `!..` marker could opt into

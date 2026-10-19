@@ -1,0 +1,240 @@
+//# Locales: which language, script and region text is for.
+//# A `Locale` holds a canonical BCP 47 tag such as `pt-BR` or
+//# `zh-Hant-HK`, Unicode extensions included (`en-US-u-nu-latn`). Write a
+//# fixed one as a raw typed literal, ``Locale`pt-BR` ``, which is checked when
+//# the program is checked; parse text with `Locale.parse`, and read a POSIX
+//# value such as `LANG` with `Locale.from_posix`.
+//# Nothing reads a locale implicitly: every function whose output depends on
+//# one takes it as an argument. An application keeps the current locale in an
+//# application field (by convention `App.locale`) and passes it on.
+//# `Locale.fallbacks` gives the chain locale data is looked up along, by
+//# CLDR's parent locales, and `Locale.negotiate` picks the best of the
+//# locales a program offers for the ones a reader asked for.
+
+import {
+    debug.Debug
+    display.Display
+    equatable.Equatable
+    hashable.Hashable
+    int.Int
+    iter.Iter
+    lists.List
+    literals.{Fragment, Literal}
+    maybe.Maybe
+    results.Result.{self, Err, Ok}
+    strings.String
+}
+
+/// A locale: a canonical BCP 47 language tag.
+///
+/// Parsing canonicalizes, so two spellings of one locale are equal:
+/// `EN-us` is `en-US`, and the deprecated `iw` is `he`. `Display` gives the
+/// tag; `Debug` gives the literal that builds it.
+//! assert Display.to_string(Locale`pt-BR`) == "pt-BR"
+//! assert Locale.parse("EN-us") == Ok(Locale`en-US`)
+//! assert Locale`iw` == Locale`he`
+//! assert Debug.inspect(Locale`zh-Hant-HK`) == "Locale`zh-Hant-HK`"
+//
+pub opaque type Locale String
+
+derive Equatable for Locale
+derive Hashable for Locale
+
+/// Why text is not a locale tag.
+pub enum LocaleError {
+    /// The text is empty.
+    Empty
+    /// The text separates subtags with `_`, as a POSIX value does.
+    /// `suggestion` is the tag written with `-`.
+    Underscore {suggestion: String}
+    /// `text` is not a well-formed BCP 47 tag.
+    Malformed {text: String}
+    /// The tag is well-formed, but `subtag` is not a registered subtag.
+    UnknownSubtag {subtag: String}
+}
+
+derive Equatable for LocaleError
+
+impl Display for LocaleError {
+    /// What is wrong, as a compile error at a ``Locale`…` `` literal shows it.
+    //! assert Display.to_string(
+    //!     #LocaleError.Underscore{suggestion: "pt-BR"}
+    //! ) == "a locale tag separates subtags with `-`, not `_`: write `pt-BR` (Locale.from_posix reads a POSIX value)"
+    //!
+    //! assert Display.to_string(
+    //!     #LocaleError.UnknownSubtag{subtag: "xx"}
+    //! ) == "`xx` is not a known language, script or region subtag"
+    //
+    fn to_string(e: LocaleError) -> String {
+        case e {
+            LocaleError.Empty ->
+                "a locale tag cannot be empty"
+
+            #LocaleError.Underscore{suggestion} ->
+                "a locale tag separates subtags with `-`, not `_`: write `${suggestion}` (Locale.from_posix reads a POSIX value)"
+
+            #LocaleError.Malformed{text} ->
+                "`${text}` is not a well-formed BCP 47 tag"
+
+            #LocaleError.UnknownSubtag{subtag} ->
+                "`${subtag}` is not a known language, script or region subtag"
+        }
+    }
+}
+
+impl Locale {
+    /// Parse a BCP 47 tag into its canonical `Locale`. Case is normalized,
+    /// deprecated subtags are replaced (`iw` is `he`, `in` is `id`), and
+    /// Unicode extensions are kept. A POSIX value (`pt_BR`) is an error that
+    /// suggests the tag; use `Locale.from_posix` for those.
+    //! assert Locale.parse("zh-hant-hk") == Ok(Locale`zh-Hant-HK`)
+    //! assert Locale.parse("in") == Ok(Locale`id`)
+    //! assert Locale.parse("pt_BR") == Err(#LocaleError.Underscore{suggestion: "pt-BR"})
+    //! assert Locale.parse("") == Err(LocaleError.Empty)
+    //! assert Locale.parse("en--US") == Err(#LocaleError.Malformed{text: "en--US"})
+    //! assert Locale.parse("xx") == Err(#LocaleError.UnknownSubtag{subtag: "xx"})
+    //
+    pub fn parse(tag: String) -> Result<Locale, LocaleError> {
+        Locale.lift(locale_parse_raw(tag))
+    }
+
+    /// Read a POSIX locale value, as `LANG` and `LC_ALL` hold it
+    /// (`language[_territory][.codeset][@modifier]`). The codeset is dropped;
+    /// `@latin`, `@cyrillic` and `@devanagari` become the script and
+    /// `@valencia` the variant, and any other modifier is dropped. `C` and
+    /// `POSIX` name no language, so they are `und`.
+    //! assert Locale.from_posix("pl_PL.UTF-8") == Ok(Locale`pl-PL`)
+    //! assert Locale.from_posix("en_US@euro") == Ok(Locale`en-US`)
+    //! assert Locale.from_posix("sr_RS@latin") == Ok(Locale`sr-Latn-RS`)
+    //! assert Locale.from_posix("C") == Ok(Locale`und`)
+    //! assert Locale.from_posix("POSIX") == Ok(Locale`und`)
+    //
+    pub fn from_posix(value: String) -> Result<Locale, LocaleError> {
+        Locale.lift(locale_from_posix_raw(value))
+    }
+
+    /// The language subtag, `und` when the tag names none.
+    //! assert Locale.language(Locale`zh-Hant-HK`) == "zh"
+    //
+    pub fn language(locale: Locale) -> String {
+        Locale(tag) = locale
+        locale_language(tag)
+    }
+
+    /// The script subtag the tag spells, if any.
+    //! assert Locale.script(Locale`zh-Hant-HK`) == Maybe.Some("Hant")
+    //! assert Locale.script(Locale`pt-BR`) == Maybe.None
+    //
+    pub fn script(locale: Locale) -> Maybe<String> {
+        Locale(tag) = locale
+        locale_script(tag)
+    }
+
+    /// The region subtag the tag spells, if any.
+    //! assert Locale.region(Locale`es-419`) == Maybe.Some("419")
+    //! assert Locale.region(Locale`pl`) == Maybe.None
+    //
+    pub fn region(locale: Locale) -> Maybe<String> {
+        Locale(tag) = locale
+        locale_region(tag)
+    }
+
+    /// The chain locale data is looked up along: the locale itself, the
+    /// locale without its extensions, then its parents by CLDR's parent
+    /// locales, nearest first, root excluded. A parent is not always the tag
+    /// with its last subtag removed: `es-MX` goes to `es-419` before `es`,
+    /// `en-GB` to `en-001` before `en`, and `zh-Hant-HK` never reaches `zh`.
+    //! assert Locale.fallbacks(Locale`es-MX`) == [Locale`es-MX`, Locale`es-419`, Locale`es`]
+    //! assert Locale.fallbacks(Locale`pt-BR`) == [Locale`pt-BR`, Locale`pt`]
+    //! assert Locale.fallbacks(Locale`zh-Hant-HK`) == [Locale`zh-Hant-HK`, Locale`zh-Hant`]
+    //
+    pub fn fallbacks(locale: Locale) -> List<Locale> {
+        Locale(tag) = locale
+        locale_fallbacks(tag) |> Iter.map(fn t -> Locale(t)) |> Iter.to_list()
+    }
+
+    /// The locale in `available` that best serves a reader who asked for
+    /// `requested`, in order of preference, by CLDR language matching; or
+    /// `default` when none is close enough. A web framework parses
+    /// `Accept-Language` into `requested`.
+    //! available = [Locale`en`, Locale`pl`, Locale`es`]
+    //! assert Locale.negotiate([Locale`pl-PL`], available, Locale`en`) == Locale`pl`
+    //! assert Locale.negotiate([Locale`de`, Locale`es-MX`], available, Locale`en`) == Locale`es`
+    //! assert Locale.negotiate([Locale`ja`], available, Locale`en`) == Locale`en`
+    //
+    pub fn negotiate(requested: List<Locale>, available: List<Locale>, default: Locale) -> Locale {
+        Locale(fallback) = default
+        wanted = requested |> Iter.map(fn Locale(t) -> t) |> Iter.to_list()
+        offered = available |> Iter.map(fn Locale(t) -> t) |> Iter.to_list()
+        Locale(locale_negotiate(wanted, offered, fallback))
+    }
+
+    fn lift(attempt: LocaleAttempt) -> Result<Locale, LocaleError> {
+        case attempt.kind {
+            0 -> Ok(Locale(attempt.value))
+            1 -> Err(LocaleError.Empty)
+            2 -> Err(#LocaleError.Underscore{suggestion: attempt.detail})
+            3 -> Err(#LocaleError.Malformed{text: attempt.detail})
+            _ -> Err(#LocaleError.UnknownSubtag{subtag: attempt.detail})
+        }
+    }
+}
+
+impl Literal for Locale {
+    /// ``Locale`pt-BR` `` is the locale `Locale.parse` gives for its text. A
+    /// raw literal is checked when the program is checked, so a malformed tag
+    /// is a compile error at the literal.
+    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Locale, LocaleError> {
+        body = Iter.reduce(fragments, fn acc = "", frag -> {
+            case frag {
+                .Static(s) -> acc + s
+                .Dynamic(v) -> acc + v
+            }
+        })
+
+        Locale.parse(body)
+    }
+}
+
+impl Display for Locale {
+    /// The canonical BCP 47 tag.
+    fn to_string(locale: Locale) -> String {
+        Locale(tag) = locale
+        tag
+    }
+}
+
+impl Debug for Locale {
+    /// The raw literal that builds the locale.
+    fn inspect(locale: Locale) -> String {
+        Locale(tag) = locale
+        "Locale`${tag}`"
+    }
+}
+
+/// One `Locale.parse` or `Locale.from_posix` as the Go half reports it:
+/// `kind` 0 with the canonical tag in `value`, or the `LocaleError` variant's
+/// position (1 is `Empty`) with its one field in `detail`.
+struct LocaleAttempt {
+    value: String
+    kind: Int
+    detail: String
+}
+
+host fn locale_parse_raw(tag: String) -> LocaleAttempt
+
+host fn locale_from_posix_raw(value: String) -> LocaleAttempt
+
+host fn locale_language(tag: String) -> String
+
+host fn locale_script(tag: String) -> Maybe<String>
+
+host fn locale_region(tag: String) -> Maybe<String>
+
+host fn locale_fallbacks(tag: String) -> List<String>
+
+host fn locale_negotiate(
+    requested: List<String>,
+    available: List<String>,
+    fallback: String,
+) -> String

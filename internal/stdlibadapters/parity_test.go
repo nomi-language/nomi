@@ -231,6 +231,36 @@ func randomCases() map[string][]argSet {
 	}
 }
 
+func localeCases() map[string][]argSet {
+	tags := sets(a(s("pt-BR")), a(s("zh-Hant-HK")), a(s("es-419")), a(s("und")), a(s("en-US-u-nu-latn")))
+	return map[string][]argSet{
+		"locale.locale_parse_raw": sets(a(s("EN-us")), a(s("iw")), a(s("pt_BR")), a(s("")), a(s("en--US")),
+			a(s("xx")), a(s("zh-hant-hk"))),
+		"locale.locale_from_posix_raw": sets(a(s("pl_PL.UTF-8")), a(s("en_US@euro")), a(s("C")), a(s("POSIX")),
+			a(s("sr_RS@latin")), a(s("")), a(s("not a locale"))),
+		"locale.locale_language":  tags,
+		"locale.locale_script":    tags,
+		"locale.locale_region":    tags,
+		"locale.locale_fallbacks": append(tags, sets(a(s("es-MX")), a(s("en-150")), a(s("zh-TW")))...),
+		"locale.locale_negotiate": sets(a(strs("pl-PL"), strs("en", "pl", "es"), s("en")),
+			a(strs("de", "es-MX"), strs("en", "pl", "es"), s("en")), a(strs("ja"), strs("en", "pl"), s("en")),
+			a(strs(), strs("en"), s("pl")), a(strs("pl"), strs(), s("en"))),
+	}
+}
+
+func pluralCases() map[string][]argSet {
+	locales := sets(a(s("en")), a(s("pl")), a(s("ar")), a(s("ja")), a(s("pt-PT")), a(s("und")))
+	return map[string][]argSet{
+		"plural.plural_cardinal_tag": sets(a(s("en"), s("1")), a(s("en"), s("1.0")), a(s("en"), s("-1")),
+			a(s("pl"), s("22")), a(s("pl"), s("12")), a(s("pl"), s("1.5")), a(s("ar"), s("0")),
+			a(s("fr"), s("1000000")), a(s("pt-PT"), s("0")), a(s("ja"), s("1")), a(s("en"), s("not a number"))),
+		"plural.plural_ordinal_tag": sets(a(s("en"), i(1)), a(s("en"), i(2)), a(s("en"), i(3)), a(s("en"), i(11)),
+			a(s("en"), i(21)), a(s("en"), i(math.MinInt64)), a(s("pl"), i(1))),
+		"plural.plural_cardinal_tags": locales,
+		"plural.plural_ordinal_tags":  locales,
+	}
+}
+
 // parity holds one comparison run.
 type parity struct {
 	t       *testing.T
@@ -408,6 +438,8 @@ func TestParity_EveryBindingReproducesItsRecordedOutcomes(t *testing.T) {
 	p := newParity(t)
 	p.run(calendarCases())
 	p.run(randomCases())
+	p.run(localeCases())
+	p.run(pluralCases())
 	p.regex()
 
 	updateOutcomes(t, funcsGoldenPath, p.lines)

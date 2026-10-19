@@ -1,0 +1,237 @@
+// Package cldrgen generates Nomi's locale data from one pinned CLDR release.
+//
+// The source is cldr-json at Release, vendored under data/: the
+// supplemental files plurals.json, ordinals.json and parentLocales.json from
+// cldr-core, unchanged, and the Unicode license they are published under.
+// Building Nomi needs no network; upgrading CLDR is replacing those files
+// with a newer release's, changing Release, and running `go generate
+// ./internal/cldrdata`.
+//
+// It writes internal/cldrdata/root.cldr, whose format that package's
+// comment gives. The rules are kept as CLDR writes them, without samples;
+// every one must parse with cldrdata.ParseRule. The samples stay in the
+// vendored files, where the tests check every one against the generated
+// rules.
+package cldrgen
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"github.com/nomi-language/nomi/internal/cldrdata"
+)
+
+// Release is the pinned CLDR release, and SourceURL where its files were
+// taken from.
+const (
+	Release   = "48.2"
+	SourceURL = "https://github.com/unicode-org/cldr-json/tree/48.2.0/cldr-json/cldr-core/supplemental"
+)
+
+// OutputFile is the generated blob, relative to internal/cldrdata.
+const OutputFile = "root.cldr"
+
+// DataDir is the vendored data's directory relative to internal/cldrdata,
+// which `go generate` runs the generator from.
+const DataDir = "../cldrgen/data"
+
+// Rule is one category's rule as CLDR's JSON writes it.
+type Rule struct {
+	Category cldrdata.Category
+	// Condition is the rule without samples.
+	Condition string
+	// Integer and Decimal are the `@integer` and `@decimal` samples, as
+	// written (ranges `a~b`, and `…`).
+	Integer []string
+	Decimal []string
+}
+
+// Source is the vendored data, read.
+type Source struct {
+	Version       string
+	Cardinal      map[string][]Rule
+	Ordinal       map[string][]Rule
+	Parents       map[string]string
+	PluralParents map[string]string
+	// NonlikelyScriptParent is `_localeRules.parentLocale.nonlikelyScript`.
+	NonlikelyScriptParent string
+}
+
+// Read reads the vendored data from dir.
+func Read(dir string) (*Source, error) {
+	src := &Source{}
+	var plurals, ordinals struct {
+		Supplemental struct {
+			Version struct {
+				CLDR string `json:"_cldrVersion"`
+			} `json:"version"`
+			Cardinal map[string]map[string]string `json:"plurals-type-cardinal"`
+			Ordinal  map[string]map[string]string `json:"plurals-type-ordinal"`
+		} `json:"supplemental"`
+	}
+	var parents struct {
+		Supplemental struct {
+			Version struct {
+				CLDR string `json:"_cldrVersion"`
+			} `json:"version"`
+			ParentLocales struct {
+				ParentLocale map[string]string `json:"parentLocale"`
+				Plurals      map[string]string `json:"plurals"`
+				Rules        struct {
+					ParentLocale map[string]string `json:"parentLocale"`
+				} `json:"_localeRules"`
+			} `json:"parentLocales"`
+		} `json:"supplemental"`
+	}
+	for _, f := range []struct {
+		name string
+		into any
+	}{{"plurals.json", &plurals}, {"ordinals.json", &ordinals}, {"parentLocales.json", &parents}} {
+		b, err := os.ReadFile(filepath.Join(dir, f.name))
+		if err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(b, f.into); err != nil {
+			return nil, fmt.Errorf("%s: %w", f.name, err)
+		}
+	}
+	major, _, _ := strings.Cut(Release, ".")
+	for name, v := range map[string]string{
+		"plurals.json":       plurals.Supplemental.Version.CLDR,
+		"ordinals.json":      ordinals.Supplemental.Version.CLDR,
+		"parentLocales.json": parents.Supplemental.Version.CLDR,
+	} {
+		if v != major && v != Release {
+			return nil, fmt.Errorf("%s is CLDR %s, not the pinned %s", name, v, Release)
+		}
+	}
+	src.Version = Release
+	var err error
+	if src.Cardinal, err = readRules(plurals.Supplemental.Cardinal); err != nil {
+		return nil, fmt.Errorf("plurals.json: %w", err)
+	}
+	if src.Ordinal, err = readRules(ordinals.Supplemental.Ordinal); err != nil {
+		return nil, fmt.Errorf("ordinals.json: %w", err)
+	}
+	pl := parents.Supplemental.ParentLocales
+	src.Parents = pl.ParentLocale
+	src.PluralParents = pl.Plurals
+	src.NonlikelyScriptParent = pl.Rules.ParentLocale["nonlikelyScript"]
+	if src.NonlikelyScriptParent == "root" {
+		src.NonlikelyScriptParent = "und"
+	}
+	return src, nil
+}
+
+func readRules(byLocale map[string]map[string]string) (map[string][]Rule, error) {
+	out := map[string][]Rule{}
+	for locale, rules := range byLocale {
+		for key, text := range rules {
+			name, ok := strings.CutPrefix(key, "pluralRule-count-")
+			if !ok {
+				return nil, fmt.Errorf("%s: unknown key %q", locale, key)
+			}
+			c, ok := cldrdata.CategoryNamed(name)
+			if !ok {
+				return nil, fmt.Errorf("%s: unknown category %q", locale, name)
+			}
+			r := Rule{Category: c}
+			cond, samples, _ := strings.Cut(text, "@")
+			r.Condition = strings.Join(strings.Fields(cond), " ")
+			if samples != "" {
+				samples = "@" + samples
+			}
+			for _, part := range strings.Split(samples, "@")[1:] {
+				kind, list, _ := strings.Cut(part, " ")
+				var vals []string
+				for _, v := range strings.Split(list, ",") {
+					if v = strings.TrimSpace(v); v != "" {
+						vals = append(vals, v)
+					}
+				}
+				switch kind {
+				case "integer":
+					r.Integer = vals
+				case "decimal":
+					r.Decimal = vals
+				default:
+					return nil, fmt.Errorf("%s %s: unknown sample kind %q", locale, name, kind)
+				}
+			}
+			if c == cldrdata.Other && r.Condition != "" {
+				return nil, fmt.Errorf("%s: other has a condition", locale)
+			}
+			if c != cldrdata.Other {
+				if _, err := cldrdata.ParseRule(r.Condition); err != nil {
+					return nil, fmt.Errorf("%s %s: %w", locale, name, err)
+				}
+			}
+			out[locale] = append(out[locale], r)
+		}
+		sort.Slice(out[locale], func(i, j int) bool { return out[locale][i].Category < out[locale][j].Category })
+	}
+	return out, nil
+}
+
+// Generate renders the root blob from the vendored data in dir.
+func Generate(dir string) ([]byte, error) {
+	src, err := Read(dir)
+	if err != nil {
+		return nil, err
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "nomi-cldr\t%s\n", cldrdata.FormatVersion)
+	fmt.Fprintf(&b, "cldr\t%s\n", src.Version)
+	for _, k := range sortedKeys(src.Parents) {
+		fmt.Fprintf(&b, "parent\t%s\t%s\n", k, src.Parents[k])
+	}
+	for _, k := range sortedKeys(src.PluralParents) {
+		fmt.Fprintf(&b, "plural-parent\t%s\t%s\n", k, src.PluralParents[k])
+	}
+	if src.NonlikelyScriptParent != "" {
+		fmt.Fprintf(&b, "nonlikely-script-parent\t%s\n", src.NonlikelyScriptParent)
+	}
+	writeSets(&b, "cardinal", src.Cardinal)
+	writeSets(&b, "ordinal", src.Ordinal)
+	return []byte(b.String()), nil
+}
+
+// writeSets writes one line per distinct rule set, naming every locale that
+// shares it, in the order of each set's first locale.
+func writeSets(b *strings.Builder, kind string, byLocale map[string][]Rule) {
+	var order []string
+	sharing := map[string][]string{}
+	for _, locale := range sortedKeys(byLocale) {
+		var fields []string
+		for _, r := range byLocale[locale] {
+			if r.Category != cldrdata.Other {
+				fields = append(fields, r.Category.String()+" "+r.Condition)
+			}
+		}
+		key := strings.Join(fields, "\t")
+		if _, seen := sharing[key]; !seen {
+			order = append(order, key)
+		}
+		sharing[key] = append(sharing[key], locale)
+	}
+	for _, key := range order {
+		fmt.Fprintf(b, "%s\t%s", kind, strings.Join(sharing[key], ","))
+		if key != "" {
+			b.WriteString("\t" + key)
+		}
+		b.WriteString("\n")
+	}
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}

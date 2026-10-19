@@ -138,6 +138,12 @@ Boundary values and decoding fixtures: `Dynamic`, JSON, and FFI-shaped examples.
 `tagged_ffi_app/` is a browsable `nomi run` and `nomi test` fixture for
 Nomi-side Go FFI binding discovery.
 
+### 19-locales
+
+Locales and plural rules: `Locale` parsing, canonicalization, POSIX values,
+CLDR fallback chains and negotiation; plural categories; and an app that
+keeps its locale in an application field.
+
 ## Adding Or Moving A Program
 
 Put the file in the category that owns the behavior being exercised. If a file

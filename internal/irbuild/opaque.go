@@ -161,6 +161,10 @@ var opaqueSpecs = []opaqueSpec{
 	// `Seed.from_int(n: Int) -> Seed` is the Nomi body `Seed(n)`. See
 	// rt/random.go for why no rule belongs beside the type.
 	{origin: "std/random", nomi: "Seed", form: formOpaque, inner: kindInt, goType: reflect.TypeFor[rt.Seed]()},
+	// std/locale's canonical BCP 47 tag. No extern takes or returns it: the
+	// host functions trade in the tag's String, and std/locale's Nomi bodies
+	// wrap and unwrap it. See rt/locale.go.
+	{origin: "std/locale", nomi: "Locale", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.Locale]()},
 	// std/calendar's civil periods. Ten rows for ten declarations rather than
 	// one parameterised entry, because each is a DISTINCT Nomi type with a
 	// distinct rt Go type and the whole point of the family is that

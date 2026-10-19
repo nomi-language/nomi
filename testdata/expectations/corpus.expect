@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 385
-declared-cases 1212
+records 389
+declared-cases 1236
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3149,6 +3149,54 @@ H f6aed4f1296b2ae2d5f4c1ee9b973692d81678385d8fb423610cca4d9632996d
 T ok <root>/tests/18-ffi-and-dynamic/time_ffi_app/main_test.nomi :: Go time.Time projects to Nomi Instant
 T ok <root>/tests/18-ffi-and-dynamic/time_ffi_app/main_test.nomi :: Nomi Instant passes back to Go time.Time
 T test result: ok. 2 passed, 0 failed
+T
+C 19-locales/app_locale/app_locale_test.nomi
+E 0
+N 3
+H 0bdef60a3aeb9426bc73e5fd3e4b7b6f4131eefa7ef6b28b75a7e73a0537d8d0
+T ok <root>/tests/19-locales/app_locale/app_locale_test.nomi :: Polish from LANG / the boot reads the POSIX value
+T ok <root>/tests/19-locales/app_locale/app_locale_test.nomi :: no LANG / the boot falls back to English
+T ok <root>/tests/19-locales/app_locale/app_locale_test.nomi :: pinned in setup / a with line in setup holds for the test
+T test result: ok. 3 passed, 0 failed
+T
+C 19-locales/app_locale/main.nomi
+E 0
+N 0
+H 96b3d6873d97cd04aa0fd9547919ef490c118dc29fcf72ea94882bde7d787eb7
+T pl-PL: Cześć
+T
+C 19-locales/locale_test.nomi
+E 0
+N 9
+H 6a622f79793d366fc8b5d458c0ddb01bf386e6672bb14ccb0f97ad153c604dc6
+T ok <root>/tests/19-locales/locale_test.nomi :: parsing canonicalizes case and deprecated subtags
+T ok <root>/tests/19-locales/locale_test.nomi :: unicode extensions are kept
+T ok <root>/tests/19-locales/locale_test.nomi :: invalid tags are typed errors
+T ok <root>/tests/19-locales/locale_test.nomi :: the parts of a locale
+T ok <root>/tests/19-locales/locale_test.nomi :: POSIX values
+T ok <root>/tests/19-locales/locale_test.nomi :: fallback chains follow CLDR's parent locales
+T ok <root>/tests/19-locales/locale_test.nomi :: negotiation picks the best available locale
+T ok <root>/tests/19-locales/locale_test.nomi :: locales are map keys
+T ok <root>/tests/19-locales/locale_test.nomi :: Debug gives the literal
+T test result: ok. 9 passed, 0 failed
+T
+C 19-locales/plural_test.nomi
+E 0
+N 12
+H 8ab26ec9b301052439590399103af24f7321c3ad51ff50d244f458af09a6b9f1
+T ok <root>/tests/19-locales/plural_test.nomi :: English has one and other
+T ok <root>/tests/19-locales/plural_test.nomi :: a Decimal's visible fraction digits count
+T ok <root>/tests/19-locales/plural_test.nomi :: Polish integers are one, few or many, and fractions other
+T ok <root>/tests/19-locales/plural_test.nomi :: Russian
+T ok <root>/tests/19-locales/plural_test.nomi :: Arabic uses all six
+T ok <root>/tests/19-locales/plural_test.nomi :: French counts 0 and 1 as one
+T ok <root>/tests/19-locales/plural_test.nomi :: Welsh
+T ok <root>/tests/19-locales/plural_test.nomi :: Japanese has only other
+T ok <root>/tests/19-locales/plural_test.nomi :: regional locales use their language's rules, or their own
+T ok <root>/tests/19-locales/plural_test.nomi :: English ordinals: 1st 2nd 3rd 4th 11th 21st
+T ok <root>/tests/19-locales/plural_test.nomi :: the categories a locale uses
+T ok <root>/tests/19-locales/plural_test.nomi :: categories display as CLDR's keywords
+T test result: ok. 12 passed, 0 failed
 T
 C exercism/acronym/acronym.nomi
 E 1

@@ -127,7 +127,7 @@ var StdlibLoadOrder = []string{
 	"iter", "lists", "vectors", "bytes", "strings", "regex", "maps", "sets", "ranges",
 	"io", "duration", "instant", "timer", "context", "structs", "type",
 	"compiler", "startup", "random", "toml",
-	"calendar",
+	"calendar", "locale", "plural",
 	"dynamic",
 	"json",
 	"channels", "tasks", "supervisors",

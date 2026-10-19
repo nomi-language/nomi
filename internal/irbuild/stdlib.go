@@ -202,7 +202,19 @@ var hostPackages = [...]struct{ path, local string }{
 	{regexHostPath, "stdregex"},
 	{randomHostPath, "stdrandom"},
 	{calendarHostPath, "stdcalendar"},
+	{localeHostPath, "stdlocale"},
+	{pluralHostPath, "stdplural"},
 }
+
+// pluralHostPath is std/plural's host implementation, CLDR plural rule
+// selection. Its boundary is String, Int and List<Int>; std/plural.nomi
+// turns a category's position back into the `PluralCategory` variant.
+const pluralHostPath = "github.com/nomi-language/nomi/internal/stdplural"
+
+// localeHostPath is std/locale's host implementation, a co-located adapter
+// over golang.org/x/text/language and Nomi's CLDR data. Its boundary is
+// String, Int and List<String>; the `Locale` type itself never crosses.
+const localeHostPath = "github.com/nomi-language/nomi/internal/stdlocale"
 
 // calendarHostPath is std/calendar's implementation, and it is the FIRST row
 // that is the co-located adapter ITSELF rather than a shim beside one.
