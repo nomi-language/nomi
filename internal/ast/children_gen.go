@@ -1493,6 +1493,11 @@ func childrenOfTupleDestructure(x *TupleDestructure, fn func(Node)) {
 			fn(e1)
 		}
 	}
+	for _, e2 := range x.Discards {
+		if e2 != nil {
+			fn(e2)
+		}
+	}
 	if !absent(x.Value) {
 		fn(x.Value)
 	}

@@ -1473,6 +1473,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		p.advance() // consume LPAREN
 
 		var bindings []*ast.Ident
+		var discards []*ast.WildcardPattern
 		var lc listComments
 		lc.open(p)
 		valid := true
@@ -1498,6 +1499,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 				lc.pending = append(lc.pending, inner...)
 				lc.item(nil)
 				bindings = append(bindings, nil) // nil = wildcard
+				discards = append(discards, &ast.WildcardPattern{Line: t.Line, Col: t.Col})
 			}
 			p.listAfter(&lc)
 
@@ -1524,7 +1526,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 			if err != nil {
 				return nil, err
 			}
-			return p.withBindingElse(savedPos, &ast.TupleDestructure{Bindings: bindings, Value: val, Line: line, Col: col}, val, line, col)
+			return p.withBindingElse(savedPos, &ast.TupleDestructure{Bindings: bindings, Discards: discards, Value: val, Line: line, Col: col}, val, line, col)
 		}
 
 		// Not a tuple destructure — restore position
