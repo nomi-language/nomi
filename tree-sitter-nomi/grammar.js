@@ -1654,10 +1654,26 @@ module.exports = grammar({
       optional(seq('else', choice($.if_expression, $.body))),
     )),
 
-    if_match_condition: $ => seq(
-      field('pattern', $._case_pattern),
-      '=',
-      field('value', $._expression),
+    // The pattern may be read in its expression spelling, as a case arm's
+    // escape reads it, with its `or` and `as`: in `if Shape.Circle(r) = s` the head `Shape.Circle`
+    // is a type_field_access by static precedence before the `=` shows the
+    // whole is a pattern. Where both readings parse, the pattern wins.
+    if_match_condition: $ => choice(
+      prec.dynamic(20, seq(
+        field('pattern', $._case_pattern),
+        '=',
+        field('value', $._expression),
+      )),
+      seq(
+        field('pattern', choice(
+          $.call_expression,
+          // `Shape.A(n) or Shape.B(n)`, the boolean `or` of their spellings.
+          $.binary_expression,
+          alias($._expression_as_pattern, $.as_pattern),
+        )),
+        '=',
+        field('value', $._expression),
+      ),
     ),
 
     // Application field override, a statement: `with MyApp.logger = #Silent{}`.

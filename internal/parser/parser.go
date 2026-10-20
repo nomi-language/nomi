@@ -8243,11 +8243,13 @@ func (p *Parser) parseTypePrefixedListPattern(typeName ast.TypeExpr, line, col i
 // `field:`) and stores it on spf. A bare identifier is a rename binding
 // (`#{x: y}` binds field x to local y); anything else is a full nested pattern
 // parsed via parseSinglePattern, so struct / enum / tuple / literal / wildcard
-// patterns nest arbitrarily in field position (`#{inner: #Inner{v: vv}}`). The
+// patterns nest arbitrarily in field position (`#{inner: #Inner{v: vv}}`). An
+// identifier followed by `or` starts an or-pattern, and one followed by `.`
+// names a file, as in the variant `#{err: sql.Error.Closed}`. The
 // COLON has already been consumed. Shared by the typed-struct pattern parser
 // (parseTypePrefixedBracePattern) and the case-branch anonymous-struct parser.
 func (p *Parser) parseStructFieldValue(spf *ast.StructPatternField) error {
-	if !p.atEnd() && p.peek().Type == token.IDENT && p.peekAt(1).Type != token.OR {
+	if !p.atEnd() && p.peek().Type == token.IDENT && p.peekAt(1).Type != token.OR && p.peekAt(1).Type != token.DOT {
 		valTok := p.peek()
 		p.advance()
 		spf.Binding = valTok.Lexeme

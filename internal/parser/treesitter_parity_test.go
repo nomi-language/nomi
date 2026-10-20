@@ -450,7 +450,9 @@ var patternInputs = []parityInput{
 	{"if condition file-qualified variants", "fn main() {\n    if Err(sql.Error.Closed) = r {\n        1\n    }\n    if sql.Error.Constraint(n) = r { n } else { 0 }\n}\n"},
 	{"else arm file-qualified variants", "fn main() {\n    Ok(v) = r else {\n        sql.Error.Closed -> return 1\n        sql.Error.A or sql.Error.B -> return 2\n        Err(sql.Error.C(_)) as e -> return 3\n        shapes.Bag.Items[a] -> return a\n        _ -> return 0\n    }\n    v\n}\n"},
 	{"binding and assertion file-qualified variants", "test \"t\" {\n    Err(sql.Error.Constraint(k)) = r else { return }\n    shapes.Wrap.W(m) = w\n    assert Err(sql.Error.Closed) = r\n}\n"},
-	{"parameter and lambda file-qualified variants", "fn f(shapes.Wrap.W(n)) -> Int {\n    g = fn shapes.Wrap.W(m) -> m\n    n\n}\n"},
+	{"struct pattern field file-qualified variants", "fn main() {\n    x = case s {\n        #{err: sql.Error.Closed} -> 1\n        #Slot{shape: shapes.Shape.Square(n), bag} -> n\n        _ -> 0\n    }\n    if #{err: sql.Error.Closed} = s { 1 } else { 0 }\n}\n"},
+	{"if condition type-qualified variants", "fn main() {\n    if Shape.Circle(r) = s {\n        return r\n    }\n    if Probe.Reading.Steady(r) = s {\n        return r\n    }\n    if Shape.Circle(r) as c = s {\n        return r\n    }\n    if Shape.Circle(r) or Shape.Square(r) = s {\n        return r\n    }\n    if Shape.Circle(#(a, _b)) = s { a } else { 0 }\n}\n"},
+	{"parameter and lambda file-qualified variants","fn f(shapes.Wrap.W(n)) -> Int {\n    g = fn shapes.Wrap.W(m) -> m\n    n\n}\n"},
 }
 
 // treeSitterCLI returns a function that runs scripts/tree-sitter.sh with its
