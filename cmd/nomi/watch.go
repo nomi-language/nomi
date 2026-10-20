@@ -35,6 +35,11 @@ type watchSet struct {
 	// by ", ". It runs on the watching goroutine, so the next poll waits for
 	// it.
 	changed func(names string)
+	// then, when set, runs once the set's files have been read again after
+	// changed: an action that starts work which outlives it (a run) starts
+	// it here, so a file changed while the work runs is never taken as the
+	// stamp the next poll compares with.
+	then func()
 }
 
 // watchFiles polls each set's files until ctx is done. Once a set's files
@@ -96,6 +101,9 @@ func watchFiles(ctx context.Context, sets ...watchSet) {
 				if st, ok := now[i][f]; ok {
 					last[i][f] = st
 				}
+			}
+			if s.then != nil {
+				s.then()
 			}
 		}
 	}

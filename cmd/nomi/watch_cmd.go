@@ -155,7 +155,8 @@ func nomiFilesUnder(root string) []string {
 
 // watchRuns runs run, and whenever one of files() changes stops it if it is
 // still running, prints the status line and runs it again, until ctx is
-// done. refresh, called as each run starts, updates what files answers.
+// done. refresh, called before each run after the first starts, updates
+// what files answers.
 func watchRuns(ctx context.Context, stdout, stderr io.Writer, stdin io.Reader,
 	files func() []string, refresh func(),
 	run func(ctx context.Context, stdout, stderr io.Writer, stdin io.Reader)) {
@@ -178,9 +179,9 @@ func watchRuns(ctx context.Context, stdout, stderr io.Writer, stdin io.Reader,
 		changed: func(names string) {
 			stop()
 			watchSeparator(stderr, names)
-			stop = start()
 			refresh()
 		},
+		then: func() { stop = start() },
 	})
 	stop()
 }
