@@ -10601,8 +10601,19 @@ was not declared as a message stands out and layouts are tried at another
 length and direction.
 
 The language server reports a catalog's errors in the catalog file, open or
-not, rechecks when a catalog changes, and lists a message's catalog entries
-under go to implementations.
+not, and rechecks when a catalog changes. Go to definition on a call of a
+message lands on its declaration, and go to implementations lists its
+catalog entries. Hover on a message shows its signature, its doc comment and
+its text in the source locale and in each listed and partial locale, naming
+the locale whose text a locale with no current translation shows. In a
+catalog it completes the file's message names in a table's header, the
+message's parameters after `$`, and a variant's keys: the plural categories
+the locale's rules select for the selector, or the enum's variants. Its
+quick fixes add a listed locale's missing translation (the source text as
+`source`, and as `text` with every arm the locale needs), mark a stale
+translation current as `nomi messages accept` does, and add the plural or
+enum arms a translation lacks. An editor attaches the server to the TOML
+files under `[i18n].catalogs`; the server answers no other TOML file.
 
 ## 42. UUIDs
 
