@@ -148,7 +148,7 @@ func TestValidateRefuses(t *testing.T) {
 		{"unknown variable", "Hi {$nme}", en, "$nme", "en: `$nme` is not a parameter of `cart_items`"},
 		{"unknown function", "{$count :money}", en, ":money", "en: unknown function `:money`"},
 		{"later function", "{$total :currency}", en, ":currency", "en: `:currency` is not supported yet"},
-		{"noun", "{$item :nomi:noun}", en, ":nomi:noun", "en: `:nomi:noun` is not supported yet: nouns are not built"},
+		{"noun", "{$item :nomi:noun}", en, ":nomi:noun", "en: `:nomi:noun` takes a `Noun`, and `$item` is an `Item`"},
 		{"option", "{$count :integer style=long}", en, "style", "en: `:integer` has no option `style`"},
 		{"option value", "{$count :number select=many}", en, "many", "en: `select` is `plural`, `ordinal` or `exact`, not `many`"},
 		{"option twice", "{$count :number useGrouping=never useGrouping=always}", en, "useGrouping=always", "en: the option `useGrouping` is given twice"},
@@ -209,6 +209,28 @@ func (e env) Number(n string, f mf2.NumberFormat) string {
 }
 func (e env) RTL() bool            { return e.rtl }
 func (e env) Text(s string) string { return s }
+
+// Noun writes the noun's form in the env's locale, or its source's.
+func (e env) Noun(noun, kase, count string) string {
+	t, err := mf2.DecodeNoun(noun)
+	if err != nil {
+		return "{noun}"
+	}
+	for _, l := range []string{e.tag, t.Source} {
+		if m, ok := mf2.NounForm(noun, l, kase); ok {
+			return mf2.Format(m, map[string]mf2.Value{mf2.NounParam: {Kind: mf2.KindInt, Number: count}}, e)
+		}
+	}
+	return "{noun}"
+}
+
+func (e env) Gender(noun string) string {
+	t, err := mf2.DecodeNoun(noun)
+	if err != nil {
+		return ""
+	}
+	return t.Genders[e.tag]
+}
 
 func TestFormatSelectsAndRenders(t *testing.T) {
 	plSrc := ".input {$count :integer}\n.match $count\none {{{$count} produkt w koszyku}}\nfew {{{$count} produkty w koszyku}}\nmany {{{$count} produktów w koszyku}}\n* {{{$count} produktu w koszyku}}"

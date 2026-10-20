@@ -11,9 +11,9 @@
 // loader and an extension wrapper can all call it unchanged.
 //
 // The functions Nomi formats are the stable defaults `:string`,
-// `:number`, `:integer` and `:percent`. The others MF2 defines, and Nomi's
-// own `:nomi:noun` and `:nomi:gender`, parse and are refused by Validate as
-// not supported yet.
+// `:number`, `:integer` and `:percent`, and Nomi's own `:nomi:noun` and
+// `:nomi:gender` (nouns.go), `:nomi:list` and `:nomi:weekday`. The others
+// MF2 defines parse and are refused by Validate as not supported yet.
 package mf2
 
 import (

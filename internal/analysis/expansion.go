@@ -134,6 +134,23 @@ func ExpansionOf(fn *ast.FuncDef) *ExpansionInfo {
 	return nil
 }
 
+// ExpansionOfNode is the span map of the declaration n when an expansion
+// wrote it: a function, or the `once` a `noun` names; else nil.
+func ExpansionOfNode(n ast.Node) *ExpansionInfo {
+	switch d := n.(type) {
+	case *ast.FuncDef:
+		return ExpansionOf(d)
+	case *ast.OnceBinding:
+		if d == nil || d.Expansion == nil {
+			return nil
+		}
+		if x, ok := d.Expansion.Detail().(expansionDetail); ok {
+			return x.info()
+		}
+	}
+	return nil
+}
+
 // ExpansionInputs are the inputs the expansions among nodes read, each
 // once, in the order they were read.
 func ExpansionInputs(nodes []ast.Node) []ExpansionInput {
@@ -143,6 +160,8 @@ func ExpansionInputs(nodes []ast.Node) []ExpansionInput {
 		var x *ast.Expansion
 		switch d := n.(type) {
 		case *ast.FuncDef:
+			x = d.Expansion
+		case *ast.OnceBinding:
 			x = d.Expansion
 		case *ast.KeywordDecl:
 			x = d.Expansion
@@ -183,8 +202,9 @@ func (c *checker) checkExpansionBody(fn *ast.FuncDef) {
 }
 
 // ExpandDeclarations answers nodes with each keyword declaration expanded
-// at site: a `message` becomes the function it declares, in its place, and
-// the file gains the hidden import its expansions name std/message by; a
+// at site: a `message` becomes the function it declares and a `noun` the
+// `once` it names, in its place, and the file gains the hidden imports its
+// expansions name std/message by; a
 // declaration written with an imported extension's keyword is followed by
 // the declarations the extension expanded it to (expandExtension). A
 // declaration of any other keyword stays, for the checker to refuse.
@@ -202,9 +222,8 @@ func ExpandDeclarations(nodes []ast.Node, site *ExpansionSite) []ast.Node {
 	for _, n := range nodes {
 		if kd, ok := n.(*ast.KeywordDecl); ok && kd.Expansion == nil {
 			switch kd.Keyword {
-			case keywordMessage:
+			case keywordMessage, keywordNoun:
 				hasMessage = true
-			case keywordNoun:
 			default:
 				hasExtension = true
 			}
@@ -233,10 +252,12 @@ func ExpandDeclarations(nodes []ast.Node, site *ExpansionSite) []ast.Node {
 	for _, n := range nodes {
 		kd, ok := n.(*ast.KeywordDecl)
 		switch {
-		case !ok || kd.Expansion != nil || kd.Keyword == keywordNoun:
+		case !ok || kd.Expansion != nil:
 			add(n)
 		case kd.Keyword == keywordMessage:
 			add(expandMessage(kd, site, cats, synthSlot(synthOriginDecl, index, synthKindEquatable)))
+		case kd.Keyword == keywordNoun:
+			add(expandNoun(kd, site, cats, synthSlot(synthOriginDecl, index, synthKindEquatable)))
 		default:
 			add(expandExtension(kd, nodes, site, synthSlot(synthOriginDecl, index, synthKindExpansion))...)
 		}

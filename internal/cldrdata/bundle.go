@@ -33,15 +33,20 @@ const (
 	// PartAvailable is the list of locales the program names
 	// (Locale.available).
 	PartAvailable
+	// PartGrammar is each selected locale's grammatical genders and cases.
+	PartGrammar
 
 	// AllParts is every part.
-	AllParts = PartParents | PartListedParents | PartPlurals | PartNumbers | PartLists | PartAvailable
+	AllParts = PartParents | PartListedParents | PartPlurals | PartNumbers | PartLists | PartAvailable | PartGrammar
 )
 
 // partOf is the part a locale record belongs to.
 func partOf(key string) Parts {
 	if strings.HasPrefix(key, "list\t") {
 		return PartLists
+	}
+	if key == KeyGenders || key == KeyCases {
+		return PartGrammar
 	}
 	return PartNumbers
 }
@@ -140,7 +145,7 @@ func (d *Data) Select(sel Selection) []byte {
 			}
 		}
 	}
-	sections := sel.Parts & (PartNumbers | PartLists)
+	sections := sel.Parts & (PartNumbers | PartLists | PartGrammar)
 	if sections == 0 {
 		return []byte(b.String())
 	}

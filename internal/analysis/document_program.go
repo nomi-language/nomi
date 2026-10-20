@@ -558,7 +558,8 @@ type programChecks struct {
 	// reads (CheckCatalogTree).
 	catalogTree []TypeError
 	// extensionChecks holds what each extension's ProgramCheck reports,
-	// by module key, "" for the entry to report (CheckExtensionPrograms).
+	// and the agreement of nouns and messages, by module key, "" for the
+	// entry to report (CheckProgramDeclarations).
 	extensionChecks map[string][]TypeError
 	// frontEnd holds the derive-lowering and duplicate test name errors the
 	// front end reports before analysis.
@@ -614,7 +615,7 @@ func (c *programChecks) reduce(p *CheckedProgram) {
 	c.coherence = FinalizeCoherence(c.entry)
 	m, _ := LoadManifest(p.Root)
 	c.catalogTree = CheckCatalogTree(p.Root, m, p.Nodes)
-	c.extensionChecks = CheckExtensionPrograms(p.Nodes)
+	c.extensionChecks = CheckProgramDeclarations(p.Nodes)
 }
 
 // checkSibling is a file's check other than the entry's, in the front

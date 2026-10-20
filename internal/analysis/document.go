@@ -1126,7 +1126,7 @@ func programExtensionChecks(entryKey string, entry []ast.Node, files map[string]
 		}
 	}
 	all[entryKey] = entry
-	return CheckExtensionPrograms(all)
+	return CheckProgramDeclarations(all)
 }
 
 // checkProgramFiles runs over an entry's other files what the front end

@@ -378,14 +378,15 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 		errs = append(errs, implImportErrs[fa]...)
 	}
 	// Each extension's whole-module check, over every declaration of its
-	// keyword the program's files expanded.
+	// keyword the program's files expanded, and the agreement of every
+	// noun with every message.
 	extFiles := map[string][]ast.Node{c.entryModRel: nodes}
 	for _, key := range sibKeys {
 		if !analysis.IsStdlibKey(key) {
 			extFiles[key] = siblingNodes[key]
 		}
 	}
-	extChecks := analysis.CheckExtensionPrograms(extFiles)
+	extChecks := analysis.CheckProgramDeclarations(extFiles)
 	errs = append(errs, extChecks[c.entryModRel]...)
 	if c.entryModRel != "" {
 		errs = append(errs, extChecks[""]...)

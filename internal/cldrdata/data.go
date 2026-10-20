@@ -38,6 +38,8 @@
 //	decimal	<system>	<pattern>          the standard decimal pattern
 //	percent	<system>	<pattern>          the standard percent pattern
 //	list	<type>	<start>	<middle>	<end>	<two>   a list pattern (standard, or-short, unit-narrow, ...)
+//	genders	<gender,gender,...>        the grammatical genders of the language's nouns
+//	cases	<case,case,...>            the grammatical cases of the language's nouns
 //
 // A rule set lists every category but `other`, which is what matches when
 // no rule does. A locale section may hold only the records its CLDR parents
@@ -52,13 +54,18 @@ import (
 )
 
 // FormatVersion is the blob format this package reads.
-const FormatVersion = "2"
+const FormatVersion = "3"
 
 // Record keys of a locale section's single records. The others are keyed by
 // kind and their first field ("symbols\tlatn", "list\tor-short").
 const (
 	KeyNumbering   = "numbering"
 	KeyMinGrouping = "min-grouping"
+	// KeyGenders and KeyCases are a language's grammatical genders and
+	// cases (CLDR's grammaticalFeatures for nouns), comma-separated in
+	// CLDR's order.
+	KeyGenders = "genders"
+	KeyCases   = "cases"
 )
 
 // Data is decoded CLDR data: the root records every locale shares, and the
@@ -123,10 +130,13 @@ func Decode(blobs ...[]byte) (*Data, error) {
 // each has after its kind.
 var localeKinds = map[string]int{
 	KeyNumbering: 2, KeyMinGrouping: 1, "symbols": 8, "decimal": 2, "percent": 2, "list": 5,
+	KeyGenders: 1, KeyCases: 1,
 }
 
 // keyed reports whether a locale record kind is keyed by its first field.
-func keyed(kind string) bool { return kind != KeyNumbering && kind != KeyMinGrouping }
+func keyed(kind string) bool {
+	return kind != KeyNumbering && kind != KeyMinGrouping && kind != KeyGenders && kind != KeyCases
+}
 
 func (d *Data) decode(blob []byte) error {
 	lines := strings.Split(strings.TrimSuffix(string(blob), "\n"), "\n")
@@ -285,6 +295,20 @@ func (d *Data) HasLocale(tag string) bool {
 // the data does not say (no `available` record).
 func (d *Data) Available() ([]string, bool) {
 	return append([]string(nil), d.available...), d.hasAvailable
+}
+
+// Grammar is the grammatical genders and cases of the first locale on
+// chain whose section names them, else und's, which names none: what a
+// noun of the language may be and the forms it may take. chain is as
+// Resolve's.
+func (d *Data) Grammar(chain []string) (genders, cases []string) {
+	if v, _, ok := d.Resolve(chain, KeyGenders); ok && v != "" {
+		genders = strings.Split(v, ",")
+	}
+	if v, _, ok := d.Resolve(chain, KeyCases); ok && v != "" {
+		cases = strings.Split(v, ",")
+	}
+	return genders, cases
 }
 
 // Resolve is the record key of the first locale on chain whose section has

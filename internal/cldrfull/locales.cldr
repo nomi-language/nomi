@@ -1,4 +1,4 @@
-nomi-cldr	2
+nomi-cldr	3
 cldr	48.2
 locale	und
 decimal	latn	#,##0.###
@@ -42,6 +42,7 @@ list	unit	{0}, {1}	{0}, {1}	{0}, ne {1}	{0} ne {1}
 list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
 list	unit-short	{0}, {1}	{0}, {1}	{0}, ne {1}	{0} ne {1}
 locale	am
+cases	nominative,accusative
 list	or	{0}፣ {1}	{0}፣ {1}	{0} ወይም {1}	{0} ወይም {1}
 list	or-narrow	{0}፣ {1}	{0}፣ {1}	{0} ወይም {1}	{0} ወይም {1}
 list	or-short	{0}፣ {1}	{0}፣ {1}	{0} ወይም {1}	{0} ወይም {1}
@@ -56,7 +57,9 @@ locale	an
 locale	ann
 locale	apc
 locale	ar
+cases	nominative,genitive,accusative
 decimal	arab	#,##0.###
+genders	masculine,feminine
 list	or	{0} أو {1}	{0} أو {1}	{0} أو {1}	{0} أو {1}
 list	or-narrow	{0} أو {1}	{0} أو {1}	{0} أو {1}	{0} أو {1}
 list	or-short	{0} أو {1}	{0} أو {1}	{0} أو {1}	{0} أو {1}
@@ -153,6 +156,7 @@ list	unit-narrow	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
 list	unit-short	{0}, {1}	{0}, {1}	{0} y {1}	{0} y {1}
 symbols	latn	,	.	%	+	-	∞	ND
 locale	az
+cases	nominative,genitive,dative,accusative,ablative,locative
 list	or	{0}, {1}	{0}, {1}	{0}, yaxud {1}	{0} yaxud {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0}, yaxud {1}	{0}, yaxud {1}
 list	or-short	{0}, {1}	{0}, {1}	{0}, yaxud {1}	{0}, yaxud {1}
@@ -260,6 +264,7 @@ numbering	latn	nkoo
 percent	nkoo	#,##0%
 symbols	nkoo	.	,	%	+	-	∞	NaN
 locale	bn
+cases	nominative,accusative,genitive,locative
 decimal	beng	#,##,##0.###
 decimal	latn	#,##,##0.###
 list	or	{0}, {1}	{0}, {1}	{0}, বা {1}	{0} বা {1}
@@ -333,6 +338,7 @@ percent	latn	#,##0 %
 symbols	latn	,	 	%	+	-	∞	NaN
 locale	byn
 locale	ca
+genders	masculine,feminine
 list	or	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
@@ -392,6 +398,8 @@ locale	ckb-IR
 locale	co
 locale	cop
 locale	cs
+cases	nominative,genitive,dative,accusative,instrumental,vocative,locative
+genders	animate,inanimate,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0} nebo {1}	{0} nebo {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} nebo {1}	{0} nebo {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} nebo {1}	{0} nebo {1}
@@ -431,6 +439,8 @@ list	or-short	{0}, {1}	{0}, {1}	{0} neu {1}	{0} neu {1}
 list	standard	{0}, {1}	{0}, {1}	{0}, a(c) {1}	{0} a(c) {1}
 list	standard-short	{0}, {1}	{0}, {1}	{0}, a(c) {1}	{0} a(c) {1}
 locale	da
+cases	nominative,genitive
+genders	common,neuter
 list	or	{0}, {1}	{0}, {1}	{0} eller {1}	{0} eller {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} el. {1}	{0} el. {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} el. {1}	{0} el. {1}
@@ -445,6 +455,8 @@ symbols	latn	,	.	%	+	-	∞	NaN
 locale	da-GL
 locale	dav
 locale	de
+cases	nominative,genitive,dative,accusative
+genders	masculine,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0} oder {1}	{0} oder {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} oder {1}	{0} oder {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} oder {1}	{0} oder {1}
@@ -526,6 +538,8 @@ min-grouping	3
 symbols	latn	.	,	%	+	-	∞	mnn
 locale	ee-TG
 locale	el
+cases	nominative,genitive,accusative,vocative
+genders	masculine,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0} ή {1}	{0} ή {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} ή {1}	{0} ή {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} ή {1}	{0} ή {1}
@@ -718,6 +732,7 @@ list	standard-short	{0}, {1}	{0}, {1}	{0} k {1}	{0} k {1}
 list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
 symbols	latn	,	 	%	+	-	∞	NaN
 locale	es
+genders	masculine,feminine
 list	or	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
@@ -852,6 +867,7 @@ locale	ff-Latn-NE
 locale	ff-Latn-NG
 locale	ff-Latn-SL
 locale	fi
+cases	nominative,abessive,ablative,adessive,allative,comitative,elative,essive,genitive,illative,inessive,instrumental,partitive,translative
 list	or	{0}, {1}	{0}, {1}	{0} tai {1}	{0} tai {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} tai {1}	{0} tai {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} tai {1}	{0} tai {1}
@@ -881,6 +897,7 @@ percent	latn	#,##0 %
 symbols	latn	,	.	%	+	−	∞	NaN
 locale	fo-DK
 locale	fr
+genders	masculine,feminine
 list	or	{0}, {1}	{0}, {1}	{0} ou {1}	{0} ou {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} ou {1}	{0} ou {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} ou {1}	{0} ou {1}
@@ -1003,8 +1020,10 @@ symbols	latn	.	'	%	+	−	∞	NaN
 locale	gsw-FR
 locale	gsw-LI
 locale	gu
+cases	nominative,genitive,accusative,dative,locative,instrumental,vocative
 decimal	gujr	#,##,##0.###
 decimal	latn	#,##,##0.###
+genders	masculine,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0}, અથવા {1}	{0} અથવા {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} અથવા {1}	{0} અથવા {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} અથવા {1}	{0} અથવા {1}
@@ -1034,6 +1053,7 @@ locale	ha-GH
 locale	ha-NE
 locale	haw
 locale	he
+genders	masculine,feminine
 list	or	{0}, {1}	{0}, {1}	{0} או {1}	{0} או {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} או {1}	{0} או {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} או {1}	{0} או {1}
@@ -1044,8 +1064,10 @@ list	unit	{0}, {1}	{0}, {1}	{0} ו-{1}	{0}, {1}
 list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
 symbols	latn	.	,	%	‎+	‎-	∞	NaN
 locale	hi
+cases	nominative,oblique
 decimal	deva	#,##,##0.###
 decimal	latn	#,##,##0.###
+genders	masculine,feminine
 list	or	{0}, {1}	{0}, {1}	{0} या {1}	{0} या {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} या {1}	{0} या {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} या {1}	{0} या {1}
@@ -1078,6 +1100,8 @@ numbering	hmnp	latn
 percent	hmnp	#,##0%
 symbols	hmnp	.	,	%	+	-	∞	NaN
 locale	hr
+cases	nominative,genitive,dative,accusative,instrumental,vocative,locative
+genders	animate,inanimate,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0} ili {1}	{0} ili {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} ili {1}	{0} ili {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} ili {1}	{0} ili {1}
@@ -1104,6 +1128,7 @@ symbols	latn	,	.	%	+	-	∞	NaN
 locale	ht
 symbols	latn	,	 	%	+	-	∞	NaN
 locale	hu
+cases	nominative,ablative,accusative,adessive,allative,causal,dative,delative,elative,essive,illative,inessive,instrumental,sublative,superessive,terminative,translative
 list	or	{0}, {1}	{0}, {1}	{0} vagy {1}	{0} vagy {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} vagy {1}	{0} vagy {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} vagy {1}	{0} vagy {1}
@@ -1116,6 +1141,7 @@ list	unit-short	{0}, {1}	{0}, {1}	{0} és {1}	{0} és {1}
 min-grouping	2
 symbols	latn	,	 	%	+	-	∞	NaN
 locale	hy
+cases	nominative,ablative,dative,locative,instrumental
 list	or	{0}, {1}	{0}, {1}	{0} կամ {1}	{0} կամ {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} կամ {1}	{0} կամ {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} կամ {1}	{0} կամ {1}
@@ -1170,6 +1196,8 @@ list	unit-narrow	{0}、{1}	{0}、{1}	{0}ꌋꆀ{1}	{0}ꌋꆀ{1}
 list	unit-short	{0}、{1}	{0}、{1}	{0}ꌋꆀ{1}	{0}ꌋꆀ{1}
 locale	io
 locale	is
+cases	nominative,genitive,dative,accusative
+genders	masculine,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0} eða {1}	{0} eða {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} eða {1}	{0} eða {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} eða {1}	{0} eða {1}
@@ -1180,6 +1208,7 @@ list	unit-narrow	{0} {1}	{0} {1}	{0} og {1}	{0} og {1}
 list	unit-short	{0}, {1}	{0}, {1}	{0} og {1}	{0} og {1}
 symbols	latn	,	.	%	+	-	∞	NaN
 locale	it
+genders	masculine,feminine
 list	or	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} o {1}	{0} o {1}
@@ -1272,6 +1301,7 @@ locale	khq
 symbols	latn	.	 	%	+	-	∞	NaN
 locale	ki
 locale	kk
+cases	nominative,genitive,dative,accusative,instrumental,ablative,locative
 list	or	{0}, {1}	{0}, {1}	{0}, не болмаса {1}	{0} не {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0}, не болмаса {1}	{0} не {1}
 list	or-short	{0}, {1}	{0}, {1}	{0}, не болмаса {1}	{0} не {1}
@@ -1315,7 +1345,9 @@ numbering	latn	khmr
 percent	khmr	#,##0%
 symbols	khmr	,	.	%	+	-	∞	NaN
 locale	kn
+cases	nominative,genitive,accusative,dative,locative,instrumental,vocative
 decimal	knda	#,##0.###
+genders	masculine,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0}, ಅಥವಾ {1}	{0} ಅಥವಾ {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0}, ಅಥವಾ {1}	{0} ಅಥವಾ {1}
 list	or-short	{0}, {1}	{0}, {1}	{0}, ಅಥವಾ {1}	{0} ಅಥವಾ {1}
@@ -1473,6 +1505,7 @@ numbering	latn	telu
 percent	telu	#,##0%
 symbols	telu	.	,	%	+	-	∞	NaN
 locale	ky
+cases	nominative,genitive,dative,accusative,ablative,locative
 list	or	{0}, {1}	{0}, {1}	{0} же {1}	{0} же {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} же {1}	{0} же {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} же {1}	{0} же {1}
@@ -1532,6 +1565,8 @@ percent	arabext	#,##0%
 symbols	arabext	٫	٬	٪	‎+‎	‎-‎	∞	NaN
 locale	lrc-IQ
 locale	lt
+cases	nominative,genitive,dative,accusative,instrumental,vocative,locative
+genders	masculine,feminine
 list	or	{0}, {1}	{0}, {1}	{0} ar {1}	{0} ar {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} ar {1}	{0} ar {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} ar {1}	{0} ar {1}
@@ -1549,6 +1584,8 @@ symbols	latn	,	.	%	+	-	∞	NaN
 locale	luo
 locale	luy
 locale	lv
+cases	nominative,genitive,dative,accusative,vocative,locative
+genders	masculine,feminine
 list	or	{0}, {1}	{0}, {1}	{0} vai {1}	{0} vai {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} vai {1}	{0} vai {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} vai {1}	{0} vai {1}
@@ -1603,8 +1640,10 @@ list	unit-short	{0}, {1}	{0}, {1}	{0} и {1}	{0} и {1}
 percent	latn	#,##0 %
 symbols	latn	,	.	%	+	-	∞	NaN
 locale	ml
+cases	nominative,genitive,dative,accusative,instrumental,locative,comitative,locativecopulative,sociative
 decimal	latn	#,##,##0.###
 decimal	mlym	#,##,##0.###
+genders	animate,inanimate,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0}, അല്ലെങ്കിൽ {1}	{0} അല്ലെങ്കിൽ {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0}, അല്ലെങ്കിൽ {1}	{0} അല്ലെങ്കിൽ {1}
 list	or-short	{0}, {1}	{0}, {1}	{0}, അല്ലെങ്കിൽ {1}	{0} അല്ലെങ്കിൽ {1}
@@ -1644,8 +1683,10 @@ percent	mtei	#,##0%
 symbols	mtei	.	,	%	+	-	∞	NaN
 locale	moh
 locale	mr
+cases	nominative,accusative,dative,ergative,locative,ablative,genitive
 decimal	deva	#,##,##0.###
 decimal	latn	#,##,##0.###
+genders	masculine,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0}, किंवा {1}	{0} किंवा {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} किंवा {1}	{0} किंवा {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} किंवा {1}	{0} किंवा {1}
@@ -1742,6 +1783,7 @@ percent	deva	#,##,##0%
 symbols	deva	.	,	%	+	-	∞	NaN
 locale	ne-IN
 locale	nl
+genders	common,neuter
 list	or	{0}, {1}	{0}, {1}	{0} of {1}	{0} of {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} of {1}	{0} of {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} of {1}	{0} of {1}
@@ -1763,6 +1805,8 @@ list	unit-narrow	{0} {1}	{0} {1}	{0} {1}	{0} {1}
 locale	nnh
 symbols	latn	,	.	%	+	-	∞	NaN
 locale	no
+cases	nominative,genitive
+genders	masculine,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0} eller {1}	{0} eller {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} eller {1}	{0} eller {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} eller {1}	{0} eller {1}
@@ -1817,8 +1861,10 @@ symbols	latn	,	 	%	+	-	∞	НН
 locale	os-RU
 locale	osa
 locale	pa
+cases	nominative,oblique
 decimal	guru	#,##,##0.###
 decimal	latn	#,##,##0.###
+genders	masculine,feminine
 list	or	{0}, {1}	{0}, {1}	{0} ਜਾਂ {1}	{0} ਜਾਂ {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0}, ਜਾਂ {1}	{0} ਜਾਂ {1}
 list	or-short	{0}, {1}	{0}, {1}	{0}, ਜਾਂ {1}	{0} ਜਾਂ {1}
@@ -1850,6 +1896,8 @@ locale	pi
 locale	pi-Latn
 locale	pis
 locale	pl
+cases	nominative,genitive,dative,accusative,instrumental,vocative,locative
+genders	animate,inanimate,personal,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0} lub {1}	{0} lub {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} lub {1}	{0} lub {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} lub {1}	{0} lub {1}
@@ -1882,6 +1930,7 @@ symbols	arabext	٫	٬	٪	‎+‎	‎-‎	∞	NaN
 symbols	latn	,	.	%	‎+	‎−	∞	NaN
 locale	ps-PK
 locale	pt
+genders	masculine,feminine
 list	or	{0}, {1}	{0}, {1}	{0} ou {1}	{0} ou {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} ou {1}	{0} ou {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} ou {1}	{0} ou {1}
@@ -1936,6 +1985,8 @@ locale	rn
 percent	latn	#,##0 %
 symbols	latn	,	.	%	+	-	∞	NaN
 locale	ro
+cases	nominative,genitive
+genders	masculine,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0} sau {1}	{0} sau {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} sau {1}	{0} sau {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} sau {1}	{0} sau {1}
@@ -1947,6 +1998,8 @@ symbols	latn	,	.	%	+	-	∞	NaN
 locale	ro-MD
 locale	rof
 locale	ru
+cases	nominative,genitive,dative,accusative,instrumental,prepositional,vocative,locative
+genders	masculine,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
@@ -2081,6 +2134,8 @@ list	unit-narrow	{0}၊ {1}	{0}၊ {1}	{0} လႄႈ {1}	{0} လႄႈ {1}
 list	unit-short	{0}၊ {1}	{0}၊ {1}	{0} လႄႈ {1}	{0} လႄႈ {1}
 locale	shn-TH
 locale	si
+cases	nominative,genitive,ablative,accusative,dative
+genders	masculine,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0}, හෝ {1}	{0} හෝ {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0}, හෝ {1}	{0} හෝ {1}
 list	or-short	{0}, {1}	{0}, {1}	{0}, හෝ {1}	{0} හෝ {1}
@@ -2092,6 +2147,8 @@ list	unit-narrow	{0}, {1}	{0}, {1}	{0}, සහ {1}	{0} සහ {1}
 list	unit-short	{0}, {1}	{0}, {1}	{0}, සහ {1}	{0} සහ {1}
 locale	sid
 locale	sk
+cases	nominative,genitive,dative,accusative,instrumental,vocative,locative
+genders	animate,inanimate,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0} alebo {1}	{0} alebo {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} alebo {1}	{0} alebo {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} alebo {1}	{0} alebo {1}
@@ -2102,6 +2159,8 @@ percent	latn	#,##0 %
 symbols	latn	,	 	%	+	-	∞	NaN
 locale	skr
 locale	sl
+cases	nominative,genitive,accusative,dative,instrumental,locative
+genders	masculine,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0} ali {1}	{0} ali {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} ali {1}	{0} ali {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} ali {1}	{0} ali {1}
@@ -2149,6 +2208,8 @@ symbols	latn	,	 	%	+	-	∞	NaN
 locale	sq-MK
 locale	sq-XK
 locale	sr
+cases	nominative,genitive,dative,accusative,instrumental,vocative,locative
+genders	animate,inanimate,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} или {1}	{0} или {1}
@@ -2196,6 +2257,8 @@ locale	suz
 locale	suz-Deva
 locale	suz-Sunu
 locale	sv
+cases	nominative,genitive
+genders	common,neuter
 list	or	{0}, {1}	{0}, {1}	{0} eller {1}	{0} eller {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} eller {1}	{0} eller {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} eller {1}	{0} eller {1}
@@ -2235,6 +2298,7 @@ locale	syr-SY
 locale	szl
 symbols	latn	,	 	%	+	-	∞	NaN
 locale	ta
+cases	nominative,genitive,accusative,dative,locative,instrumental,ablative,vocative
 decimal	latn	#,##,##0.###
 decimal	tamldec	#,##,##0.###
 list	or	{0}, {1}	{0}, {1}	{0} அல்லது {1}	{0} அல்லது {1}
@@ -2260,6 +2324,7 @@ decimal	tamldec	#,##0.###
 percent	latn	#,##0%
 percent	tamldec	#,##0%
 locale	te
+cases	nominative,oblique,accusative,dative,locative,instrumental
 decimal	latn	#,##,##0.###
 decimal	telu	#,##0.###
 list	or	{0}, {1}	{0}, {1}	{0} లేదా {1}	{0} లేదా {1}
@@ -2337,6 +2402,7 @@ decimal	latn	#,#0.###
 symbols	latn	,	 	%	+	-	∞	NaN
 locale	tpi
 locale	tr
+cases	nominative,genitive,dative,accusative,instrumental,ablative,locative
 list	or	{0}, {1}	{0}, {1}	{0} veya {1}	{0} veya {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} veya {1}	{0} veya {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} veya {1}	{0} veya {1}
@@ -2379,6 +2445,8 @@ numbering	latn	arabext
 percent	arabext	#,##0%
 symbols	arabext	٫	٬	٪	‎+‎	‎-‎	∞	NaN
 locale	uk
+cases	nominative,genitive,dative,accusative,instrumental,vocative,locative
+genders	masculine,feminine,neuter
 list	or	{0}, {1}	{0}, {1}	{0} або {1}	{0} або {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} або {1}	{0} або {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} або {1}	{0} або {1}
@@ -2389,7 +2457,9 @@ list	unit-narrow	{0}, {1}	{0}, {1}	{0} і {1}	{0} і {1}
 list	unit-short	{0}, {1}	{0}, {1}	{0} і {1}	{0} і {1}
 symbols	latn	,	 	%	+	-	∞	NaN
 locale	ur
+cases	nominative,oblique
 decimal	arabext	#,##0.###
+genders	masculine,feminine
 list	or	{0}، {1}	{0}، {1}	{0}، یا {1}	{0} یا {1}
 list	or-narrow	{0}، {1}	{0}، {1}	{0}، یا {1}	{0} یا {1}
 list	or-short	{0}، {1}	{0}، {1}	{0}، یا {1}	{0} یا {1}
@@ -2406,6 +2476,7 @@ symbols	latn	.	,	%	‎+	‎-	∞	NaN
 locale	ur-IN
 numbering	arabext	arabext
 locale	uz
+cases	nominative,genitive,dative,accusative,ablative,locative
 list	or	{0}, {1}	{0}, {1}	{0} yoki {1}	{0} yoki {1}
 list	or-narrow	{0}, {1}	{0}, {1}	{0} yoki {1}	{0} yoki {1}
 list	or-short	{0}, {1}	{0}, {1}	{0} yoki {1}	{0} yoki {1}

@@ -206,7 +206,10 @@ func Funcs() []Binding {
 		{Name: "int.int_parse_in", Fn: stdformat.FFIParseInt},
 		{Name: "locale.locale_available", Fn: stdlocale.FFIAvailable},
 		{Name: "messageformat.format_raw", Fn: stdmessageformat.FFIFormat, PanicsPropagate: true},
+		{Name: "messageformat.noun_raw", Fn: stdmessageformat.FFINoun, PanicsPropagate: true},
+		{Name: "locale.locale_cases", Fn: stdlocale.FFICases},
 		{Name: "locale.locale_fallbacks", Fn: stdlocale.FFIFallbacks},
+		{Name: "locale.locale_genders", Fn: stdlocale.FFIGenders},
 		{Name: "locale.locale_from_posix_raw", Fn: stdlocale.FFIFromPosix},
 		{Name: "locale.locale_language", Fn: stdlocale.FFILanguage},
 		{Name: "locale.locale_negotiate", Fn: stdlocale.FFINegotiate},
@@ -250,6 +253,8 @@ func LocaleParts() map[string]cldrdata.Parts {
 	return map[string]cldrdata.Parts{
 		"locale.locale_fallbacks":          cldrdata.PartParents,
 		"locale.locale_available":          cldrdata.PartAvailable,
+		"locale.locale_genders":            cldrdata.PartListedParents | cldrdata.PartGrammar,
+		"locale.locale_cases":              cldrdata.PartListedParents | cldrdata.PartGrammar,
 		"plural.plural_cardinal_tag":       plurals,
 		"plural.plural_cardinal_tags":      plurals,
 		"plural.plural_ordinal_tag":        plurals,
@@ -265,6 +270,7 @@ func LocaleParts() map[string]cldrdata.Parts {
 		"decimal.decimal_parse_percent_in": numbers,
 		"strings.join_list_raw":            cldrdata.PartListedParents | cldrdata.PartLists,
 		"messageformat.format_raw":         cldrdata.PartListedParents | cldrdata.PartPlurals | cldrdata.PartNumbers,
+		"messageformat.noun_raw":           cldrdata.PartListedParents | cldrdata.PartPlurals | cldrdata.PartNumbers,
 	}
 }
 

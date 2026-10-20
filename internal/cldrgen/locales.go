@@ -27,6 +27,10 @@ var ListTypes = []string{
 // internal/cldrfull.
 const LocalesFile = "locales.cldr"
 
+// GrammarFile is the vendored grammatical features, cldr-core's
+// supplemental/grammaticalFeatures.json unchanged.
+const GrammarFile = "grammaticalFeatures.json"
+
 // LocaleSource is the vendored per-locale data, read: each locale's records,
 // keyed as cldrdata.Record keys them, fully resolved as cldr-json gives them.
 type LocaleSource struct {
@@ -164,7 +168,62 @@ func ReadLocales(dir string) (*LocaleSource, error) {
 	if src.Records["und"] == nil {
 		return nil, fmt.Errorf("the vendored data has no root locale (und)")
 	}
+	if err := readGrammar(dir, src); err != nil {
+		return nil, err
+	}
 	return src, nil
+}
+
+// readGrammar adds each language's grammatical genders and cases, from
+// grammaticalFeatures.json's `<language>-targets-nominal` entries, to its
+// locale's records (cldrdata.KeyGenders, cldrdata.KeyCases): the values CLDR
+// lists for nouns, in its order. A language CLDR gives neither has no
+// record, and resolves to und's, which has none.
+func readGrammar(dir string, src *LocaleSource) error {
+	var g struct {
+		Supplemental struct {
+			Version struct {
+				CLDR string `json:"_cldrVersion"`
+			} `json:"version"`
+			Data map[string]map[string]json.RawMessage `json:"grammaticalData"`
+		} `json:"supplemental"`
+	}
+	if err := readJSON(filepath.Join(dir, GrammarFile), &g); err != nil {
+		return err
+	}
+	major, _, _ := strings.Cut(Release, ".")
+	if v := g.Supplemental.Version.CLDR; v != major && v != Release {
+		return fmt.Errorf("%s is CLDR %s, not the pinned %s", GrammarFile, v, Release)
+	}
+	for key, features := range g.Supplemental.Data {
+		lang, ok := strings.CutSuffix(key, "-targets-nominal")
+		if !ok {
+			continue
+		}
+		recs := src.Records[lang]
+		if recs == nil {
+			return fmt.Errorf("%s: %s has no number data to add its grammatical features to", GrammarFile, lang)
+		}
+		for field, rec := range map[string]string{"grammaticalGender": cldrdata.KeyGenders, "grammaticalCase": cldrdata.KeyCases} {
+			raw, ok := features[field]
+			if !ok {
+				continue
+			}
+			var values []string
+			if err := json.Unmarshal(raw, &values); err != nil {
+				return fmt.Errorf("%s: %s %s: %w", GrammarFile, lang, field, err)
+			}
+			for _, v := range values {
+				if v == "" || strings.ContainsAny(v, ",\t\n") {
+					return fmt.Errorf("%s: %s %s: bad value %q", GrammarFile, lang, field, v)
+				}
+			}
+			if len(values) > 0 {
+				recs[rec] = strings.Join(values, ",")
+			}
+		}
+	}
+	return nil
 }
 
 func readJSON(path string, into any) error {

@@ -13,10 +13,13 @@ type Value struct {
 	// (`-12.50`); a Decimal's keeps its scale.
 	Number string
 	// Key is a String's text or an enum variant's name: what `:string`
-	// formats and selects by.
+	// formats and selects by; a Date's ISO 8601 text (`2026-10-20`), which
+	// `:nomi:weekday` selects by.
 	Key string
 	// Text is the value as `Localize` writes it in the locale, which an
-	// unannotated placeholder formats to.
+	// unannotated placeholder formats to: for a list the items joined as
+	// the locale joins them, whose count is Number, and for a noun its
+	// table (EncodeNoun).
 	Text string
 }
 
@@ -45,6 +48,13 @@ type Env interface {
 	// Text is a pattern's literal text as the locale shows it: itself, or a
 	// pseudo-locale's transform of it.
 	Text(s string) string
+	// Noun writes the noun whose table is noun (EncodeNoun) in case kase,
+	// for count things (decimal text), in the locale of the message's
+	// text.
+	Noun(noun, kase, count string) string
+	// Gender is the gender of the noun whose table is noun in the locale
+	// of the message's text, "" when it has none there.
+	Gender(noun string) string
 }
 
 // Format renders m with args, by name, in env's locale. m is a message
@@ -192,7 +202,26 @@ func (f *formatter) match(r resolved, keys []string) []string {
 			}
 		}
 		return nil
-	case "integer", "number", "percent":
+	case "nomi:gender":
+		if r.value.Kind != KindNoun {
+			return nil
+		}
+		g := f.env.Gender(r.value.Text)
+		for _, k := range keys {
+			if g != "" && k == g {
+				return []string{k}
+			}
+		}
+		return nil
+	case "nomi:weekday":
+		day := Weekday(r.value.Key)
+		for _, k := range keys {
+			if day != "" && k == day {
+				return []string{k}
+			}
+		}
+		return nil
+	case "integer", "number", "percent", "nomi:list":
 		mode := "plural"
 		if o, ok := r.function.Option("select"); ok {
 			mode = o.Value.Value
@@ -304,6 +333,9 @@ func (f *formatter) placeholder(e *Expression) string {
 		}
 		return "{�}"
 	}
+	if r.value.Kind == KindNoun && (r.function == nil || r.function.Name == "nomi:noun" || r.function.Name == "nomi:gender") {
+		return f.noun(r)
+	}
 	if r.function == nil {
 		return r.value.Text
 	}
@@ -312,8 +344,77 @@ func (f *formatter) placeholder(e *Expression) string {
 		return r.value.Key
 	case "integer", "number", "percent":
 		return f.env.Number(f.operand(r), numberFormat(r))
+	case "nomi:list":
+		if r.value.Kind == KindList {
+			return r.value.Text
+		}
 	}
 	return "{" + r.name + "}"
+}
+
+// noun writes a noun value in the case and for the count `:nomi:noun`'s
+// options name, the nominative and 1 when they name none.
+func (f *formatter) noun(r resolved) string {
+	kase, count := Nominative, "1"
+	if r.function != nil && r.function.Name == "nomi:noun" {
+		if o, ok := r.function.Option("case"); ok && !o.Value.Variable {
+			kase = o.Value.Value
+		}
+		if o, ok := r.function.Option("count"); ok {
+			if o.Value.Variable {
+				if c := f.variable(o.Value.Value); c.ok && c.value.Number != "" {
+					count = c.value.Number
+				}
+			} else {
+				count = o.Value.Value
+			}
+		}
+	}
+	return f.env.Noun(r.value.Text, kase, count)
+}
+
+// Weekday is the day of the week of the ISO 8601 date text (`2026-10-20`
+// is a `tuesday`), as `:nomi:weekday` names it, or "" for text that is no
+// date.
+func Weekday(date string) string {
+	neg := strings.HasPrefix(date, "-")
+	date = strings.TrimLeft(date, "+-")
+	parts := strings.Split(date, "-")
+	if len(parts) != 3 {
+		return ""
+	}
+	var ymd [3]int64
+	for i, p := range parts {
+		n, err := strconv.ParseInt(p, 10, 64)
+		if err != nil {
+			return ""
+		}
+		ymd[i] = n
+	}
+	y, m, d := ymd[0], ymd[1], ymd[2]
+	if neg {
+		y = -y
+	}
+	if m < 1 || m > 12 || d < 1 || d > 31 {
+		return ""
+	}
+	// Days from 1970-01-01 in the proleptic Gregorian calendar (Howard
+	// Hinnant's days_from_civil).
+	if m <= 2 {
+		y--
+	}
+	era := y / 400
+	if y < 0 && y%400 != 0 {
+		era--
+	}
+	yoe := y - era*400
+	mp := (m + 9) % 12
+	doy := (153*mp+2)/5 + d - 1
+	doe := yoe*365 + yoe/4 - yoe/100 + doy
+	days := era*146097 + doe - 719468
+	// 1970-01-01 was a Thursday.
+	i := (days%7 + 7 + 3) % 7
+	return Weekdays[i]
 }
 
 func numberFormat(r resolved) NumberFormat {

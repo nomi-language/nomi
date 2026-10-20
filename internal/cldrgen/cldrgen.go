@@ -4,7 +4,8 @@
 // license it is published under:
 //
 //   - from cldr-core, unchanged: supplemental/plurals.json, ordinals.json,
-//     parentLocales.json and numberingSystems.json;
+//     parentLocales.json, numberingSystems.json and grammaticalFeatures.json
+//     (each language's grammatical genders and cases);
 //   - numbers.json and listPatterns.json, every locale's
 //     main/<tag>/numbers.json (cldr-numbers-full) and listPatterns.json
 //     (cldr-misc-full) gathered into one file each, keeping only the keys
@@ -17,7 +18,8 @@
 //
 // It writes internal/cldrfull's root.cldr (plural rules, parent locales and
 // numbering-system digits) and locales.cldr (every locale's number symbols,
-// decimal and percent patterns and list patterns), in the format
+// decimal and percent patterns, list patterns, and grammatical genders and
+// cases), in the format
 // internal/cldrdata's comment gives. The rules are kept as CLDR writes them,
 // without samples; every one must parse with cldrdata.ParseRule, and every
 // number pattern with cldrdata.ParsePattern. The samples stay in the

@@ -179,6 +179,39 @@ impl Locale {
         locale_available() |> Iter.map(fn t -> Locale(t)) |> Iter.to_list()
     }
 
+    /// The grammatical genders of the nouns of the locale's language, as
+    /// CLDR lists them, or none for a language whose nouns have none. Polish
+    /// splits the masculine three ways. A `noun` declaration's translation
+    /// names one of these as its `gender`.
+    //! assert Locale.genders(Locale`pl`) == ["animate", "inanimate", "personal", "feminine", "neuter"]
+    //! assert Locale.genders(Locale`pt-BR`) == ["masculine", "feminine"]
+    //! assert Locale.genders(Locale`en`) == []
+    //
+    pub fn genders(locale: Locale) -> List<String> {
+        Locale(tag) = locale
+        locale_genders(tag)
+    }
+
+    /// The grammatical cases of the nouns of the locale's language, as CLDR
+    /// lists them, nominative first, or none for a language CLDR gives no
+    /// cases. A message asks a noun for one with `:nomi:noun case=...`.
+    //! assert Locale.cases(Locale`pl`) == [
+    //!     "nominative",
+    //!     "genitive",
+    //!     "dative",
+    //!     "accusative",
+    //!     "instrumental",
+    //!     "vocative",
+    //!     "locative",
+    //! ]
+    //!
+    //! assert Locale.cases(Locale`en`) == []
+    //
+    pub fn cases(locale: Locale) -> List<String> {
+        Locale(tag) = locale
+        locale_cases(tag)
+    }
+
     fn lift(attempt: LocaleAttempt) -> Result<Locale, Error> {
         case attempt.kind {
             0 -> Ok(Locale(attempt.value))
@@ -244,6 +277,10 @@ host fn locale_region(tag: String) -> Maybe<String>
 host fn locale_fallbacks(tag: String) -> List<String>
 
 host fn locale_available() -> List<String>
+
+host fn locale_genders(tag: String) -> List<String>
+
+host fn locale_cases(tag: String) -> List<String>
 
 host fn locale_negotiate(
     requested: List<String>,

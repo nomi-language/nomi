@@ -38,7 +38,7 @@ func TestParseRefusesWhatACatalogIsNot(t *testing.T) {
 		{"[a]\nsource = 3\n", "a catalog's values are strings: write `source = '''...'''`"},
 		{"[a.b]\n", "a catalog's tables are messages: `[name]`, with no dotted name"},
 		{"[[a]]\n", "a catalog has no arrays of tables: each message is one `[name]` table"},
-		{"[a]\ngender = 'x'\n", "`gender` is not a key of a message's entry; an entry holds `source` and `text`"},
+		{"[a]\ngender = 'x'\ngender = 'y'\n", "`a` gives `gender` twice"},
 		{"[a]\ntext = 'x'\ntext = 'y'\n", "`a` gives `text` twice"},
 		{"[a]\n[a]\n", "`a` has two tables in this catalog"},
 		{"[a]\ntext = '''x\n", "this `'''` string is not closed"},

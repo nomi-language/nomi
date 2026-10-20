@@ -148,7 +148,10 @@ under `[i18n]` (`listed_locales/`), with how an unlisted locale falls back;
 and a shop whose `message` declarations are translated in catalogs
 (`shop/`, with `locales/<tag>/cart.toml`): plurals, an enum selector,
 fallbacks through `pt-PT` and partial locales, right-to-left isolation and
-the pseudo-locales.
+the pseudo-locales; and its `noun` declarations (`order.nomi`): Polish and
+Portuguese gender agreement, a case form asked for with `case=genitive`, a
+noun's form following a count, `:nomi:list` with the verb agreeing with the
+list's length, and `:nomi:weekday`.
 
 ### 20-data-access
 

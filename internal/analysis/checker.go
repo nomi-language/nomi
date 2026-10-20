@@ -1382,6 +1382,12 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 		case *ast.ExternFunc:
 			c.checkExternFunc(n)
 		case *ast.OnceBinding:
+			if e := nounExpansionOf(n); e != nil {
+				if !c.checkNoun(n, e) {
+					c.checkOnce(n)
+				}
+				continue
+			}
 			c.checkOnce(n)
 		case *ast.ImportStmt:
 			c.checkImportVisibility(n)

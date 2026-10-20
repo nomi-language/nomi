@@ -19,6 +19,13 @@ type SelectorKeys struct {
 	// Plural reports a plural or ordinal selector, whose numeric keys
 	// match exactly and are always allowed.
 	Plural bool
+	// Gender reports a `:nomi:gender` selector, whose Known keys are the
+	// language's genders and Needed ones those the program's nouns have
+	// (Locale.NounGenders).
+	Gender bool
+	// Weekday reports a `:nomi:weekday` selector, which needs every day
+	// once a variant names one.
+	Weekday bool
 }
 
 // Selectors are the keys each selector of m takes in loc, in order, as
@@ -37,8 +44,24 @@ func Selectors(m *Message, sig Signature, loc Locale) []SelectorKeys {
 	for i, s := range m.Selectors {
 		out[i] = selectorKeysIn(v.read(s.Span, s.Name), loc)
 		out[i].Name = s.Name
+		if out[i].Weekday && !namesKey(m, i, len(m.Selectors)) {
+			// A day-of-the-week selector whose variants name no day needs
+			// none.
+			out[i].Needed = nil
+		}
 	}
 	return out
+}
+
+// namesKey reports whether a variant of m names a key other than `*` at
+// selector position i of n.
+func namesKey(m *Message, i, n int) bool {
+	for _, vr := range m.Variants {
+		if len(vr.Keys) == n && !vr.Keys[i].CatchAll {
+			return true
+		}
+	}
+	return false
 }
 
 // selectorKeysIn are the keys a selector holding b takes in loc.
@@ -48,7 +71,10 @@ func selectorKeysIn(b binding, loc Locale) SelectorKeys {
 		return SelectorKeys{}
 	}
 	switch f.Name {
-	case "integer", "number", "percent":
+	case "integer", "number", "percent", "nomi:list":
+		if f.Name == "nomi:list" && b.param.Kind != KindList {
+			return SelectorKeys{}
+		}
 		rules, needed, _, ok := pluralKeys(f, b.param, loc)
 		if !ok {
 			return SelectorKeys{}
@@ -59,6 +85,22 @@ func selectorKeysIn(b binding, loc Locale) SelectorKeys {
 			return SelectorKeys{}
 		}
 		return SelectorKeys{Needed: b.param.Variants, Known: b.param.Variants}
+	case "nomi:gender":
+		if b.param.Kind != KindNoun || len(loc.Genders) == 0 {
+			return SelectorKeys{}
+		}
+		var needed []string
+		for _, g := range loc.Genders {
+			if contains(loc.NounGenders, g) {
+				needed = append(needed, g)
+			}
+		}
+		return SelectorKeys{Needed: needed, Known: loc.Genders, Gender: true}
+	case "nomi:weekday":
+		if b.param.Kind != KindDate {
+			return SelectorKeys{}
+		}
+		return SelectorKeys{Needed: Weekdays, Known: Weekdays, Weekday: true}
 	}
 	return SelectorKeys{}
 }
@@ -83,7 +125,7 @@ func pluralKeys(f *Function, p Param, loc Locale) (rules Rules, needed []string,
 		return nil, nil, "", false
 	}
 	cats := rules.CategoryNames()
-	if f.Name == "integer" || p.Kind == KindInt {
+	if f.Name == "integer" || f.Name == "nomi:list" || p.Kind == KindInt {
 		cats = integerCategories(rules)
 	}
 	for _, c := range cats {

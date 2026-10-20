@@ -5,15 +5,14 @@ import (
 	"testing"
 )
 
-// A keyword declaration whose keyword Nomi does not know, and a `noun`,
-// which is parsed and not built yet, are each refused at the keyword.
-func TestKeywordDecl_UnknownAndUnbuiltKeywordsAreRefused(t *testing.T) {
+// A keyword declaration whose keyword Nomi does not know is refused at the
+// keyword.
+func TestKeywordDecl_UnknownKeywordsAreRefused(t *testing.T) {
 	for _, tc := range []struct {
 		name, src, want string
 		line, col       int
 	}{
 		{"unknown", "database main\n", "unknown declaration keyword `database`", 1, 1},
-		{"noun", "pub noun item `{{item}}`\n", "`noun` declarations are not supported yet", 1, 5},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(tc.src)

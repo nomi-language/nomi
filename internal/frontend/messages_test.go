@@ -76,8 +76,8 @@ func shopFiles() map[string]string {
 }
 
 // checkShop writes files into a project and checks main.nomi, answering
-// each diagnostic as `file:line:col: message`, file relative to the
-// project.
+// each diagnostic as `file:line:col: message` with a `help:` line per
+// hint, file relative to the project.
 func checkShop(t *testing.T, files map[string]string) []string {
 	t.Helper()
 	dir := t.TempDir()
@@ -107,7 +107,11 @@ func checkShop(t *testing.T, files map[string]string) []string {
 				rel = filepath.ToSlash(r)
 			}
 		}
-		out = append(out, rel+":"+itoa(d.Line)+":"+itoa(d.Col)+": "+d.Message)
+		line := rel + ":" + itoa(d.Line) + ":" + itoa(d.Col) + ": " + d.Message
+		for _, h := range d.Hints {
+			line += "\n  help: " + h
+		}
+		out = append(out, line)
 	}
 	return out
 }
@@ -142,7 +146,7 @@ func TestMessages_EachCheckRefuses(t *testing.T) {
 		}, "cart.nomi:6:13: pt: `cart_items` has no translation"},
 		{"stray entry", func(f map[string]string) {
 			f["locales/pl/cart.toml"] += entry("ghost", "x", "y")
-		}, "locales/pl/cart.toml:25:1: pl: `ghost` is not a message of cart.nomi"},
+		}, "locales/pl/cart.toml:25:1: pl: `ghost` is not a message or noun of cart.nomi"},
 		{"catalog with no Nomi file", func(f map[string]string) {
 			f["locales/pl/gone.toml"] = entry("x", "x", "x")
 		}, "locales/pl/gone.toml:1:1: pl: this catalog is for gone.nomi, which does not exist"},
@@ -187,7 +191,7 @@ func TestMessages_EachCheckRefuses(t *testing.T) {
 		}, "locales/pl/cart.toml:25:1: pl: a catalog's tables are messages: `[name]`, with no dotted name"},
 		{"noun function", func(f map[string]string) {
 			f["locales/pl/cart.toml"] = strings.Replace(f["locales/pl/cart.toml"], "{{{$count} produkt}}", "{{{$count :nomi:noun}}}", 1)
-		}, "locales/pl/cart.toml:8:15: pl: `:nomi:noun` is not supported yet: nouns are not built"},
+		}, "locales/pl/cart.toml:8:15: pl: `:nomi:noun` takes a `Noun`, and `$count` is an `Int`"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

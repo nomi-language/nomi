@@ -264,6 +264,16 @@ func messageWrapper(p ast.Param, u *mf2.Use) string {
 		return "text"
 	case "Message":
 		return "localized"
+	case "Noun":
+		return "noun"
+	case "List":
+		if u != nil && u.Functions["nomi:list"] {
+			return "list"
+		}
+	case "Date":
+		if u != nil && u.Functions["nomi:weekday"] {
+			return "weekday"
+		}
 	}
 	if u != nil && u.Functions["string"] {
 		if u.Bare {

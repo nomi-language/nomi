@@ -2023,6 +2023,10 @@ type OnceBinding struct {
 	Doc            string
 	Line           int
 	Col            int
+	// Expansion is set on the value a `noun` declaration expanded into: it
+	// keeps the declaration and the catalogs it read. Nil for a `once` as
+	// the parser reads it.
+	Expansion *Expansion
 }
 
 func (*OnceBinding) NodeType() string { return "OnceBinding" }
@@ -2131,7 +2135,8 @@ func (*ExtensionDecl) NodeType() string { return "ExtensionDecl" }
 func (n *ExtensionDecl) LineNum() int   { return n.Line }
 
 // Expansion marks a declaration a keyword declaration expanded into: the
-// function a `message` declares. Keyword is the declaration's keyword.
+// function a `message` declares, or the `once` a `noun` names. Keyword is
+// the declaration's keyword.
 // What the expanding keyword keeps about the declaration (its body, its
 // inputs, the span map back to them) is Detail, which this package never
 // reads; it is unexported so that no walk of the tree reaches into it.

@@ -22,6 +22,14 @@ const (
 	KindEnum
 	// KindMessage is another message.
 	KindMessage
+	// KindNoun is a `Noun`: a `noun` declaration, which `:nomi:noun`
+	// writes and `:nomi:gender` selects by.
+	KindNoun
+	// KindList is a `List<String>`, which `:nomi:list` joins and selects by
+	// its length.
+	KindList
+	// KindDate is a calendar `Date`, which `:nomi:weekday` selects by.
+	KindDate
 )
 
 // Param is one parameter of a message's signature.
@@ -74,25 +82,53 @@ type Locale struct {
 	// Source reports that the text is the declaration's own, the source
 	// locale's: it must use every parameter.
 	Source bool
+	// Genders and Cases are the grammatical genders and cases CLDR lists
+	// for the nouns of the locale's language; none for a language that
+	// has none. `nominative` is a case in every language: it is the form a
+	// noun is written in when a text names no case.
+	Genders, Cases []string
+	// NounGenders are the genders the program's nouns have in this locale,
+	// which a `:nomi:gender` selector needs an arm for (Selectors); nil
+	// when they are not known, as in Validate, which checks only that each
+	// key is a gender of the language.
+	NounGenders []string
 }
+
+// Nominative is the case a noun is written in when a text names none.
+const Nominative = "nominative"
+
+// CaseNames are the cases a text in loc may ask a noun for: CLDR's, or
+// only the nominative for a language CLDR lists no cases for.
+func (loc Locale) CaseNames() []string {
+	if len(loc.Cases) == 0 {
+		return []string{Nominative}
+	}
+	return loc.Cases
+}
+
+// Weekdays are `:nomi:weekday`'s keys, Monday first.
+var Weekdays = []string{"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"}
 
 // The functions Validate knows.
 var (
-	formatFunctions = map[string]bool{"string": true, "number": true, "integer": true, "percent": true}
-	laterFunctions  = map[string]string{
-		"currency":    "`:currency` is not supported yet",
-		"offset":      "`:offset` is not supported yet",
-		"date":        "`:date` is not supported yet",
-		"time":        "`:time` is not supported yet",
-		"datetime":    "`:datetime` is not supported yet",
-		"unit":        "`:unit` is not supported yet",
-		"nomi:noun":   "`:nomi:noun` is not supported yet: nouns are not built",
-		"nomi:gender": "`:nomi:gender` is not supported yet: nouns are not built",
+	formatFunctions = map[string]bool{
+		"string": true, "number": true, "integer": true, "percent": true,
+		"nomi:noun": true, "nomi:gender": true, "nomi:list": true, "nomi:weekday": true,
+	}
+	laterFunctions = map[string]string{
+		"currency": "`:currency` is not supported yet",
+		"offset":   "`:offset` is not supported yet",
+		"date":     "`:date` is not supported yet",
+		"time":     "`:time` is not supported yet",
+		"datetime": "`:datetime` is not supported yet",
+		"unit":     "`:unit` is not supported yet",
 	}
 	// numberOptions are the options `:number` and `:percent` take, and
-	// integerOptions those of `:integer`.
+	// integerOptions those of `:integer`, nounOptions those of
+	// `:nomi:noun`.
 	numberOptions  = map[string]bool{"select": true, "useGrouping": true, "minimumIntegerDigits": true, "minimumFractionDigits": true, "maximumFractionDigits": true}
 	integerOptions = map[string]bool{"select": true, "useGrouping": true, "minimumIntegerDigits": true}
+	nounOptions    = map[string]bool{"case": true, "count": true}
 )
 
 // binding is what a variable in a text holds: a parameter, possibly
@@ -264,7 +300,7 @@ func (v *validator) function(f *Function, b binding, operand *Operand) {
 	}
 	if !formatFunctions[f.Name] {
 		v.errorf(f.Span, "unknown function `:%s`", f.Name).Hints = []string{
-			"the functions are `:string`, `:number`, `:integer` and `:percent`",
+			"the functions are `:string`, `:number`, `:integer`, `:percent`, `:nomi:noun`, `:nomi:gender`, `:nomi:list` and `:nomi:weekday`",
 		}
 		return
 	}
@@ -318,6 +354,20 @@ func (v *validator) function(f *Function, b binding, operand *Operand) {
 		default:
 			v.errorf(f.Span, "`:string` formats a `String` or an enum whose variants carry nothing, and %s is %s", what, typePhrase(p))
 		}
+	case "nomi:noun", "nomi:gender":
+		if p.Kind != KindNoun {
+			v.errorf(f.Span, "`:%s` takes a `Noun`, and %s is %s", f.Name, what, typePhrase(p)).Hints = []string{
+				"a `Noun` is the value a `noun` declaration names, passed as a parameter typed `Noun`",
+			}
+		}
+	case "nomi:list":
+		if p.Kind != KindList {
+			v.errorf(f.Span, "`:nomi:list` formats a `List<String>`, and %s is %s", what, typePhrase(p))
+		}
+	case "nomi:weekday":
+		if p.Kind != KindDate {
+			v.errorf(f.Span, "`:nomi:weekday` selects by a `Date`'s day of the week, and %s is %s", what, typePhrase(p))
+		}
 	}
 }
 
@@ -337,7 +387,9 @@ func (v *validator) option(fn string, o Option) {
 	switch fn {
 	case "integer":
 		allowed = integerOptions
-	case "string":
+	case "nomi:noun":
+		allowed = nounOptions
+	case "string", "nomi:gender", "nomi:list", "nomi:weekday":
 		allowed = nil
 	}
 	if !allowed[o.Name] {
@@ -353,11 +405,30 @@ func (v *validator) option(fn string, o Option) {
 		return
 	}
 	if o.Value.Variable {
+		if fn == "nomi:noun" && o.Name == "count" {
+			if b := v.read(o.Value.Span, o.Value.Value); !b.unknown && !b.literal && b.param.Kind != KindInt {
+				v.errorf(o.Value.Span, "`count` is an `Int`, and `$%s` is %s", o.Value.Value, typePhrase(b.param))
+			}
+			return
+		}
 		v.errorf(o.Value.Span, "the option `%s` takes a literal here, not a variable", o.Name)
 		return
 	}
 	val := o.Value.Value
 	switch o.Name {
+	case "case":
+		if !contains(v.loc.CaseNames(), val) {
+			d := v.errorf(o.Value.Span, "`%s` is not a case in %s", val, v.loc.Language)
+			if len(v.loc.Cases) == 0 {
+				d.Hints = []string{fmt.Sprintf("%s's nouns have one form, the `nominative`, which `:nomi:noun` writes when the text names no case", v.loc.Language)}
+			} else {
+				d.Hints = []string{fmt.Sprintf("%s has %s", v.loc.Language, joinAnd(quoteAll(v.loc.Cases)))}
+			}
+		}
+	case "count":
+		if n, err := strconv.Atoi(val); err != nil || n < 0 {
+			v.errorf(o.Value.Span, "`count` is a whole number of zero or more, or an `Int` parameter, not `%s`", val)
+		}
 	case "select":
 		if val != "plural" && val != "ordinal" && val != "exact" {
 			v.errorf(o.Value.Span, "`select` is `plural`, `ordinal` or `exact`, not `%s`", val)
@@ -412,6 +483,13 @@ func (v *validator) placeholder(e *Expression) {
 	}
 	if e.Function != nil {
 		v.function(e.Function, b, e.Operand)
+		if e.Function.Name == "nomi:weekday" {
+			v.weekdayPlaceholder(e)
+		}
+		return
+	}
+	if b.function != nil && b.function.Name == "nomi:weekday" {
+		v.weekdayPlaceholder(e)
 		return
 	}
 	if b.function != nil || b.literal || b.unknown || b.param.Localize {
@@ -419,6 +497,14 @@ func (v *validator) placeholder(e *Expression) {
 	}
 	v.errorf(e.Span, "`$%s` is %s, which does not implement `Localize`", b.param.Name, typePhrase(b.param)).Hints = []string{
 		fmt.Sprintf("a placeholder with no function formats its value with `Localize`: implement `Localize for %s`, or annotate it, as `{$%s :string}` for an enum", b.param.Type, b.param.Name),
+	}
+}
+
+// weekdayPlaceholder reports a placeholder that writes a `:nomi:weekday`
+// value: the function selects, and writes nothing.
+func (v *validator) weekdayPlaceholder(e *Expression) {
+	v.errorf(e.Span, "`:nomi:weekday` selects by the day of the week and writes nothing").Hints = []string{
+		"select with it, `.input {$date :nomi:weekday}` then `.match $date`, and write each day's name in its arm",
 	}
 }
 
@@ -500,7 +586,10 @@ func plural(n int, one, other string) string {
 func (v *validator) selectorKeys(name string, b binding, keys []Key, whole Span) {
 	f := b.function
 	switch f.Name {
-	case "integer", "number", "percent":
+	case "integer", "number", "percent", "nomi:list":
+		if f.Name == "nomi:list" && b.param.Kind != KindList {
+			return
+		}
 		mode := "plural"
 		if o, ok := f.Option("select"); ok && !o.Value.Variable {
 			mode = o.Value.Value
@@ -526,7 +615,7 @@ func (v *validator) selectorKeys(name string, b binding, keys []Key, whole Span)
 		if !ok {
 			return
 		}
-		integers := f.Name == "integer" || b.param.Kind == KindInt
+		integers := f.Name == "integer" || f.Name == "nomi:list" || b.param.Kind == KindInt
 		known := map[string]bool{}
 		for _, c := range rules.CategoryNames() {
 			known[c] = true
@@ -581,6 +670,49 @@ func (v *validator) selectorKeys(name string, b binding, keys []Key, whole Span)
 		for _, n := range b.param.Variants {
 			if !has[n] {
 				v.errorf(whole, "`%s` has no `%s` arm; `.match $%s` needs an arm for every variant of `%s`", v.sig.Name, n, name, b.param.Type)
+			}
+		}
+	case "nomi:noun":
+		v.errorf(whole, "`:nomi:noun` writes a noun and selects nothing").Hints = []string{
+			fmt.Sprintf("select on the noun's gender with `.input {$%s :nomi:gender}`", name),
+		}
+	case "nomi:gender":
+		if b.param.Kind != KindNoun {
+			return
+		}
+		if len(v.loc.Genders) == 0 {
+			v.errorf(whole, "%s nouns have no grammatical gender, so `%s` cannot select on `$%s`'s", v.loc.Language, v.sig.Name, name).Hints = []string{
+				"select on a gender only in a translation into a language whose nouns have one",
+			}
+			return
+		}
+		for _, k := range keys {
+			if !contains(v.loc.Genders, k.Value) {
+				v.errorf(k.Span, "`%s` is not a gender in %s", k.Value, v.loc.Language).Hints = []string{
+					fmt.Sprintf("%s has %s", v.loc.Language, joinAnd(quoteAll(v.loc.Genders))),
+				}
+			}
+		}
+	case "nomi:weekday":
+		if b.param.Kind != KindDate {
+			return
+		}
+		has := map[string]bool{}
+		for _, k := range keys {
+			if !contains(Weekdays, k.Value) {
+				v.errorf(k.Span, "`%s` is not a day of the week", k.Value).Hints = []string{
+					fmt.Sprintf("the days are %s", joinAnd(quoteAll(Weekdays))),
+				}
+				continue
+			}
+			has[k.Value] = true
+		}
+		if len(has) == 0 {
+			return
+		}
+		for _, d := range Weekdays {
+			if !has[d] {
+				v.errorf(whole, "`%s` has no `%s` arm; a `.match` on `$%s`'s day of the week that names one day needs all seven", v.sig.Name, d, name)
 			}
 		}
 	}

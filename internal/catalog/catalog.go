@@ -12,6 +12,11 @@
 //	source = '''{$count :integer} items in your cart'''
 //	text = '''...'''
 //
+// A noun's table holds its `source`, its `gender` and a form per
+// grammatical case instead of `text`; Parse keeps every key besides
+// `source` and `text` in Fields, and the compiler says which keys an
+// entry may hold.
+//
 // Parse reads the subset of TOML a catalog is written in: comments, tables
 // with bare or quoted names, and keys whose values are strings of any of
 // TOML's four kinds. Everything it answers is placed by byte offset into
@@ -62,6 +67,28 @@ type Entry struct {
 	// Source and Text are the entry's two strings; a missing one has
 	// Present false.
 	Source, Text Value
+	// Fields are its other keys, in the order they are written.
+	Fields []Field
+}
+
+// Field is a key of an entry other than `source` and `text`.
+type Field struct {
+	Name  string
+	Value Value
+}
+
+// Field returns the value of the key name other than `source` and `text`,
+// with Present false when the entry has none.
+func (e *Entry) Field(name string) Value {
+	if e == nil {
+		return Value{}
+	}
+	for _, f := range e.Fields {
+		if f.Name == name {
+			return f.Value
+		}
+	}
+	return Value{}
 }
 
 // Value is a string a key holds.
@@ -269,7 +296,11 @@ func (p *parser) keyValue() {
 		}
 		p.cur.Text = v
 	default:
-		p.errorf(start, keyEnd, "`%s` is not a key of a message's entry; an entry holds `source` and `text`", key)
+		if p.cur.Field(key).Present {
+			p.errorf(start, keyEnd, "`%s` gives `%s` twice", p.cur.Name, key)
+			return
+		}
+		p.cur.Fields = append(p.cur.Fields, Field{Name: key, Value: v})
 	}
 }
 

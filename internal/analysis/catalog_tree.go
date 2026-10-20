@@ -77,8 +77,8 @@ func CheckCatalogTree(root string, m *Manifest, files map[string][]ast.Node) []T
 				l, c := catalog.LineCol(text, entry.Span.Start)
 				el, ec := catalog.LineCol(text, entry.Span.End)
 				errs = append(errs, TypeError{File: path, Line: l, Col: c, EndLine: el, EndCol: ec,
-					Message: fmt.Sprintf("%s: `%s` is not a message of %s", loc, entry.Name, filepath.Base(key)+".nomi")}.
-					WithHint("a catalog holds the translations of its Nomi file's `message` declarations; remove the entry, or declare the message"))
+					Message: fmt.Sprintf("%s: `%s` is not a message or noun of %s", loc, entry.Name, filepath.Base(key)+".nomi")}.
+					WithHint("a catalog holds the translations of its Nomi file's `message` and `noun` declarations; remove the entry, or declare it"))
 			}
 		}
 	}
@@ -98,7 +98,8 @@ func catalogFiles(dir string) []string {
 	return out
 }
 
-// declaresMessages reports whether nodes hold a message, expanded or not.
+// declaresMessages reports whether nodes hold a message or a noun,
+// expanded or not.
 func declaresMessages(nodes []ast.Node) bool {
 	for _, n := range nodes {
 		switch d := n.(type) {
@@ -106,8 +107,12 @@ func declaresMessages(nodes []ast.Node) bool {
 			if messageExpansionOf(d) != nil {
 				return true
 			}
+		case *ast.OnceBinding:
+			if nounExpansionOf(d) != nil {
+				return true
+			}
 		case *ast.KeywordDecl:
-			if d.Keyword == keywordMessage {
+			if d.Keyword == keywordMessage || d.Keyword == keywordNoun {
 				return true
 			}
 		}

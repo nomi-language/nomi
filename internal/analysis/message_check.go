@@ -110,6 +110,16 @@ func messageParamOf(fa *FileAnalysis, name string, t Type) mf2.Param {
 			p.Kind, p.Localize = mf2.KindMessage, true
 			return p
 		}
+		if st, ok := t.(*StructType); ok && st.Name == "Noun" && st.Origin == "std/message" {
+			p.Kind, p.Localize = mf2.KindNoun, true
+			return p
+		}
+		if st, ok := t.(*StructType); ok && st.Name == "Date" && st.Origin == "std/calendar" {
+			p.Kind = mf2.KindDate
+		}
+		if lt, ok := t.(*ListType); ok && TypesEqual(lt.Elem, TypeString) {
+			p.Kind = mf2.KindList
+		}
 		if it, ok := t.(*InterfaceType); ok {
 			p.Localize = it.Name == "Localize"
 			return p
@@ -148,6 +158,9 @@ func (c *checker) checkMessageWrapper(p ast.Param, param mf2.Param, wrapper stri
 	}
 	if name, scalar := written[wrapper]; scalar && want[param.Kind] != wrapper {
 		c.errors = append(c.errors, errAt(at, fmt.Sprintf("this `%s` is not std's `%s`, which a message parameter written `%s` must be", name, name, name)))
+	}
+	if wrapper == "noun" && param.Kind != mf2.KindNoun {
+		c.errors = append(c.errors, errAt(at, "this `Noun` is not std/message's `Noun`, which a message parameter written `Noun` must be"))
 	}
 }
 
@@ -200,6 +213,10 @@ func (c *checker) checkMessageEntry(e *messageExpansion, cat *messageCatalog, si
 		}
 		c.errors = append(c.errors, e2.WithHint(hint).WithHint(fmt.Sprintf("or list %s in `[i18n].partial_locales`, where a message may be left untranslated", cat.locale)))
 		return
+	}
+	for _, f := range entry.Fields {
+		c.errors = append(c.errors, catalogError(cat, f.Value.KeySpan.Start, f.Value.KeySpan.End,
+			fmt.Sprintf("%s: `%s` is not a key of a message's entry; an entry holds `source` and `text`", cat.locale, f.Name)))
 	}
 	if !entry.Text.Present {
 		c.errors = append(c.errors, catalogError(cat, entry.Span.Start, entry.Span.End, fmt.Sprintf("%s: `%s` has no `text`", cat.locale, kd.Name), "write its translation as `text = '''...'''`"))
@@ -270,23 +287,30 @@ func (e *messageExpansion) fallsBack(locale, source string) bool {
 }
 
 // relativePath is p from the module root, for a hint.
-func (e *messageExpansion) relativePath(p string) string {
-	if rel, err := filepath.Rel(e.root, p); err == nil && !strings.HasPrefix(rel, "..") {
+func (e *messageExpansion) relativePath(p string) string { return relativeToRoot(e.root, p) }
+
+// relativeToRoot is p from the module root, for a hint.
+func relativeToRoot(root, p string) string {
+	if rel, err := filepath.Rel(root, p); err == nil && !strings.HasPrefix(rel, "..") {
 		return filepath.ToSlash(rel)
 	}
 	return p
 }
 
 // pluralLocale is the locale a text is checked in: its tag, its language's
-// English name and its CLDR plural rules.
+// English name, its CLDR plural rules and its grammatical genders and
+// cases.
 func pluralLocale(tag string, source bool) mf2.Locale {
 	d := cldrfull.Full()
+	genders, cases := d.Grammar(stdlocale.Fallbacks(d, tag))
 	return mf2.Locale{
 		Tag:      tag,
 		Language: languageName(tag),
 		Cardinal: stdplural.Rules(d, tag, false),
 		Ordinal:  stdplural.Rules(d, tag, true),
 		Source:   source,
+		Genders:  genders,
+		Cases:    cases,
 	}
 }
 
@@ -307,26 +331,35 @@ func languageName(tag string) string {
 }
 
 // checkFileCatalogs reports what is wrong in the catalogs the file's
-// messages read that no one message's check reports: a catalog that is
-// not TOML a catalog may be written in, and an entry that names no message
-// of the file.
+// messages and nouns read that no one declaration's check reports: a
+// catalog that is not TOML a catalog may be written in, and an entry that
+// names no message or noun of the file.
 func (c *checker) checkFileCatalogs(nodes []ast.Node) {
-	var exps []*messageExpansion
+	var catalogs [][]*messageCatalog
+	module := ""
 	names := map[string]bool{}
 	for _, n := range nodes {
-		if fn, ok := n.(*ast.FuncDef); ok {
-			if e := messageExpansionOf(fn); e != nil {
-				exps = append(exps, e)
+		switch d := n.(type) {
+		case *ast.FuncDef:
+			if e := messageExpansionOf(d); e != nil {
+				catalogs = append(catalogs, e.catalogs)
 				names[e.decl.Name] = true
+				module = e.module
+			}
+		case *ast.OnceBinding:
+			if e := nounExpansionOf(d); e != nil {
+				catalogs = append(catalogs, e.catalogs)
+				names[e.decl.Name] = true
+				module = e.module
 			}
 		}
 	}
-	if len(exps) == 0 {
+	if len(catalogs) == 0 {
 		return
 	}
 	seen := map[*messageCatalog]bool{}
-	for _, e := range exps {
-		for _, cat := range e.catalogs {
+	for _, cats := range catalogs {
+		for _, cat := range cats {
 			if seen[cat] || !cat.found {
 				continue
 			}
@@ -337,8 +370,8 @@ func (c *checker) checkFileCatalogs(nodes []ast.Node) {
 			for _, entry := range cat.file.Entries {
 				if !names[entry.Name] {
 					c.errors = append(c.errors, catalogError(cat, entry.Span.Start, entry.Span.End,
-						fmt.Sprintf("%s: `%s` is not a message of %s", cat.locale, entry.Name, path.Base(e.module)+".nomi"),
-						"a catalog holds the translations of its Nomi file's `message` declarations; remove the entry, or declare the message"))
+						fmt.Sprintf("%s: `%s` is not a message or noun of %s", cat.locale, entry.Name, path.Base(module)+".nomi"),
+						"a catalog holds the translations of its Nomi file's `message` and `noun` declarations; remove the entry, or declare it"))
 				}
 			}
 		}

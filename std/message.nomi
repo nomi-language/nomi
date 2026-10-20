@@ -16,9 +16,22 @@
 //# was translated from the current text. The declaration is a function that
 //# returns a `Message`, which holds which message and its arguments and is
 //# formatted in a locale later, with `Message.format`.
+//#
+//# A `noun` declaration names a thing a message talks about, in the source
+//# language, as a `Noun`:
+//#
+//#     pub noun book `.input {$count :integer} .match $count one {{book}} * {{books}}`
+//#
+//# Its translation in each catalog gives its grammatical `gender`, where
+//# the language has genders, and a form per grammatical case. A message
+//# writes it with `:nomi:noun` and chooses words that agree with it with
+//# `:nomi:gender`, and the compiler checks that every noun has each form a
+//# message asks for and every message an arm for each gender the program's
+//# nouns have.
 
 import {
     bool.Bool.False
+    calendar.Date
     debug.Debug
     decimal.Decimal
     display.Display
@@ -54,6 +67,45 @@ pub opaque enum Argument {
     Text String
     Variant String
     Localized {shown: String, name: String, localize: (Locale) -> String}
+    Named Noun
+    Items List<String>
+    Day Date
+}
+
+/// A thing a message talks about, such as a product category: what a
+/// `noun` declaration names. It holds the noun's forms in each locale and
+/// its gender where the language has genders, which a message reads with
+/// `:nomi:noun` and `:nomi:gender`. A `Noun` is made only by a declaration,
+/// so the compiler knows every noun of a program and holds every message to
+/// them; a name read at run time, such as a product's title from a
+/// database, is a `String`, which a message writes with `{$title}` but
+/// cannot agree with. Two nouns are equal when they are the same
+/// declaration.
+pub opaque struct Noun {
+    name: String
+    table: String
+}
+
+impl Equatable for Noun {
+    fn equal?(a: Noun, b: Noun) -> Bool {
+        a.name == b.name
+    }
+}
+
+impl Debug for Noun {
+    /// The noun's qualified name, `shop.book`.
+    fn inspect(noun: Noun) -> String {
+        noun.name
+    }
+}
+
+impl Localize for Noun {
+    /// The noun's nominative for one thing in `locale`, or in the nearest
+    /// locale its catalogs translate it into, else the source's: what a
+    /// placeholder with no function writes.
+    fn localize(noun: Noun, locale: Locale) -> String {
+        messageformat.noun_text(noun.table, locale)
+    }
 }
 
 impl Equatable for Argument {
@@ -80,6 +132,15 @@ impl Equatable for Argument {
                 localize: _,
             }) ->
                 x == y and m == n
+
+            #(Argument.Named(x), Argument.Named(y)) ->
+                x == y
+
+            #(Argument.Items(x), Argument.Items(y)) ->
+                x == y
+
+            #(Argument.Day(x), Argument.Day(y)) ->
+                x == y
 
             _ ->
                 False
@@ -114,6 +175,9 @@ fn argument_kind(argument: Argument) -> Int {
         Argument.Text(_) -> 3
         Argument.Variant(_) -> 4
         #Argument.Localized{shown: _, name, localize: _} -> if name == "" { 5 } else { 4 }
+        Argument.Named(_) -> 6
+        Argument.Items(_) -> 7
+        Argument.Day(_) -> 8
     }
 }
 
@@ -122,6 +186,7 @@ fn argument_number(argument: Argument) -> String {
         Argument.Integer(n) -> Display.to_string(n)
         Argument.Floating(f) -> Display.to_string(f)
         Argument.Exact(d) -> Display.to_string(d)
+        Argument.Items(items) -> Display.to_string(Iter.count(items))
         _ -> ""
     }
 }
@@ -131,6 +196,7 @@ fn argument_key(argument: Argument) -> String {
         Argument.Text(s) -> s
         Argument.Variant(name) -> name
         #Argument.Localized{shown: _, name, localize: _} -> name
+        Argument.Day(date) -> Display.to_string(date)
         _ -> ""
     }
 }
@@ -143,6 +209,9 @@ fn argument_text(argument: Argument, locale: Locale) -> String {
         Argument.Text(s) -> s
         Argument.Variant(name) -> name
         #Argument.Localized{shown: _, name: _, localize} -> localize(locale)
+        Argument.Named(noun) -> noun.table
+        Argument.Items(items) -> String.join_list(items, locale)
+        Argument.Day(date) -> Display.to_string(date)
     }
 }
 
@@ -170,6 +239,9 @@ fn argument_shown(argument: Argument) -> String {
         Argument.Text(s) -> Debug.inspect(s)
         Argument.Variant(name) -> name
         #Argument.Localized{shown, name: _, localize: _} -> shown
+        Argument.Named(noun) -> Debug.inspect(noun)
+        Argument.Items(items) -> Debug.inspect(items)
+        Argument.Day(date) -> Debug.inspect(date)
     }
 }
 
@@ -221,6 +293,32 @@ pub fn localized_variant<T>(name: String, value: T) -> Argument where T: Localiz
         name,
         localize: fn locale -> T.localize(value, locale),
     }
+}
+
+/// The noun `name` whose forms and genders are `table`: the value a `noun`
+/// declaration names. Write the declaration.
+pub fn compiled_noun(name: String, table: String) -> Noun {
+    #Noun{name, table}
+}
+
+/// A `Noun` argument, which `:nomi:noun` writes and `:nomi:gender` selects
+/// by.
+pub fn noun(value: Noun) -> Argument {
+    Argument.Named(value)
+}
+
+/// A `List<String>` argument, which `:nomi:list` joins as the locale joins
+/// a list and selects by its length.
+//! assert list(["Anna", "Ben"]) == list(["Anna", "Ben"])
+//
+pub fn list(items: List<String>) -> Argument {
+    Argument.Items(items)
+}
+
+/// A `Date` argument, which `:nomi:weekday` selects by its day of the
+/// week.
+pub fn weekday(value: Date) -> Argument {
+    Argument.Day(value)
 }
 
 /// An argument of any other type, which a placeholder formats with its
