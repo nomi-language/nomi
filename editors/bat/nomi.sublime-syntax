@@ -112,7 +112,7 @@ contexts:
       scope: keyword.declaration.nomi
     # A keyword declaration Nomi builds in (`message cart_items(...)`,
     # `noun item`): its keyword and its name, at the start of a line.
-    - match: '^(?:(pub)\s+)?(message|noun)\s+([a-z_][A-Za-z0-9_?]*)'
+    - match: '^(?:(pub)\s+)?(message|noun|extension)\s+([a-z_][A-Za-z0-9_?]*)'
       captures:
         1: keyword.declaration.nomi
         2: keyword.declaration.nomi

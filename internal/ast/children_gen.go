@@ -99,6 +99,10 @@ func generatedChildren(n Node, fn func(Node)) bool {
 		if n != nil {
 			childrenOfExprStmt(n, fn)
 		}
+	case *ExtensionDecl:
+		if n != nil {
+			childrenOfExtensionDecl(n, fn)
+		}
 	case *ExternFunc:
 		if n != nil {
 			childrenOfExternFunc(n, fn)
@@ -389,6 +393,8 @@ func absent(n Node) bool {
 	case *ErrorNode:
 		return n == nil
 	case *ExprStmt:
+		return n == nil
+	case *ExtensionDecl:
 		return n == nil
 	case *ExternFunc:
 		return n == nil
@@ -852,6 +858,12 @@ func childrenOfEnumVariantValue(x EnumVariant, fn func(Node)) {
 func childrenOfExprStmt(x *ExprStmt, fn func(Node)) {
 	if !absent(x.Expr) {
 		fn(x.Expr)
+	}
+}
+
+func childrenOfExtensionDecl(x *ExtensionDecl, fn func(Node)) {
+	if !absent(x.Impl) {
+		fn(x.Impl)
 	}
 }
 
@@ -1687,6 +1699,7 @@ var generatedTypes = []any{
 	(*EnumPattern)(nil),
 	(*ErrorNode)(nil),
 	(*ExprStmt)(nil),
+	(*ExtensionDecl)(nil),
 	(*ExternFunc)(nil),
 	(*ExternPackage)(nil),
 	(*ExternType)(nil),

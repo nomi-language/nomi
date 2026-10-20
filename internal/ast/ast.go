@@ -2067,6 +2067,12 @@ type KeywordDecl struct {
 	Col             int
 	NameLine        int
 	NameCol         int
+	// Expansion is set on a declaration an extension expanded
+	// (ExtensionDecl): the declarations it expanded into follow it in its
+	// file's nodes, and Expansion keeps what they were made of. Nil for a
+	// declaration as the parser reads it, and for a `message`, which is
+	// replaced by the function it declares.
+	Expansion *Expansion
 }
 
 func (*KeywordDecl) NodeType() string { return "KeywordDecl" }
@@ -2097,6 +2103,32 @@ func (n *KeywordDecl) BodyPosition(offset int) (line, col int) {
 	}
 	return n.Body.Line + 1 + nl, n.BodyCol + (offset - last - 1)
 }
+
+// ExtensionDecl declares a declaration keyword a library adds, and the type
+// whose impls expand it:
+//
+//	[pub] extension name: Type
+//
+// A file that imports the keyword (`import constkit.{const_table}`) writes
+// declarations by the general rule (KeywordDecl) with it, and the compiler
+// expands each by running the type's `Extension` impl (std/extension) on the
+// VM. Line and Col are the `extension` keyword's position, NameLine and
+// NameCol the name's.
+type ExtensionDecl struct {
+	TriviaCarrier
+	SpanCarrier
+	Name     string
+	Public   bool
+	Impl     TypeExpr
+	Doc      string
+	Line     int
+	Col      int
+	NameLine int
+	NameCol  int
+}
+
+func (*ExtensionDecl) NodeType() string { return "ExtensionDecl" }
+func (n *ExtensionDecl) LineNum() int   { return n.Line }
 
 // Expansion marks a declaration a keyword declaration expanded into: the
 // function a `message` declares. Keyword is the declaration's keyword.

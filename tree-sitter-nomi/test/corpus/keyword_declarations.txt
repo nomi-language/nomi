@@ -56,6 +56,21 @@ query user_by_email(email: String) -> Maybe<User> `select 1`
       (raw_string_content))))
 
 ================================================================================
+An extension declaration names its implementing type
+================================================================================
+
+pub extension const_table: ConstTable
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (keyword_declaration
+    (pub)
+    keyword: (identifier)
+    name: (identifier)
+    implementation: (type_identifier)))
+
+================================================================================
 Two names on two lines are two statements
 ================================================================================
 

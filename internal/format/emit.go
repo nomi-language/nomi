@@ -916,6 +916,8 @@ func emitNode(n ast.Node) Doc {
 		return emitExternFunc(v)
 	case *ast.KeywordDecl:
 		return emitKeywordDecl(v)
+	case *ast.ExtensionDecl:
+		return emitExtensionDecl(v)
 	case *ast.ExternType:
 		return emitExternType(v)
 	case *ast.ExternPackage:
@@ -5319,6 +5321,16 @@ func emitKeywordDecl(v *ast.KeywordDecl) Doc {
 	if v.Body != nil {
 		parts = append(parts, Text(" "), emit(v.Body))
 	}
+	return Concat(parts...)
+}
+
+// emitExtensionDecl renders `[pub] extension name: Type`.
+func emitExtensionDecl(v *ast.ExtensionDecl) Doc {
+	parts := emitDocBeforeAttachedTests(v.Doc, nil)
+	if v.Public {
+		parts = append(parts, Text("pub "))
+	}
+	parts = append(parts, Text("extension "+v.Name+": "), emitTypeExpr(v.Impl))
 	return Concat(parts...)
 }
 

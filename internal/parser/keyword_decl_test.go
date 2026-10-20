@@ -80,6 +80,37 @@ func TestParseKeywordDeclPositions(t *testing.T) {
 	}
 }
 
+// `[pub] extension name: Type` declares a keyword; it is no keyword
+// declaration.
+func TestParseExtensionDecl(t *testing.T) {
+	nodes, err := Parse(lexer.Lex("/// Tables from CSV.\npub extension const_table: ConstTable\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, ok := nodes[0].(*ast.ExtensionDecl)
+	if !ok {
+		t.Fatalf("got %T, want *ast.ExtensionDecl", nodes[0])
+	}
+	if d.Name != "const_table" || !d.Public || d.Impl.TypeString() != "ConstTable" || d.Doc != "Tables from CSV." {
+		t.Errorf("got %+v", d)
+	}
+	if d.Line != 2 || d.Col != 5 || d.NameLine != 2 || d.NameCol != 15 {
+		t.Errorf("keyword %d:%d, name %d:%d", d.Line, d.Col, d.NameLine, d.NameCol)
+	}
+	for _, c := range []struct{ src, want string }{
+		{"extension const_table\n", "an `extension` declaration names the type whose impls expand it: write `extension const_table: Type`"},
+		{"extension const_table: ConstTable `x`\n", "unexpected x in an `extension` declaration; it is `extension name: Type`"},
+	} {
+		_, errs := ParseWithRecovery(lexer.Lex(c.src))
+		if len(errs) == 0 {
+			t.Fatalf("the parser accepts %q", c.src)
+		}
+		if errs[0].Message != c.want {
+			t.Errorf("%q: got %q, want %q", c.src, errs[0].Message, c.want)
+		}
+	}
+}
+
 func TestParseKeywordDeclRefusals(t *testing.T) {
 	cases := []struct {
 		name, src, want string

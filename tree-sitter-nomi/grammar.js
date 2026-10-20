@@ -188,10 +188,14 @@ module.exports = grammar({
     // the grammar does not know: `message cart_items(count: Int) `...``,
     // `noun item `...``. Two names in a row at the top level start nothing
     // else; a line break between them ends a statement, as in the Go parser.
+    // `extension name: Type` declares a keyword (the Go parser's
+    // ast.ExtensionDecl); the grammar reads it by this rule with the
+    // implementing type after a colon.
     keyword_declaration: $ => prec.right(seq(
       optional($.pub),
       field('keyword', $.identifier),
       field('name', $.identifier),
+      optional(seq(':', field('implementation', $._type))),
       optional($.parameters),
       optional(seq('->', field('return_type', $._type))),
       optional(field('body', $.raw_string)),

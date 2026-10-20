@@ -9363,6 +9363,8 @@ func attachDoc(node ast.Node, doc string) bool {
 		n.Doc = doc
 	case *ast.KeywordDecl:
 		n.Doc = doc
+	case *ast.ExtensionDecl:
+		n.Doc = doc
 	default:
 		return false
 	}
@@ -9449,6 +9451,9 @@ func (p *Parser) parseKeywordDecl(public bool) (ast.Node, error) {
 	p.advance() // consume the keyword
 	nameTok := p.peek()
 	p.advance() // consume the name
+	if kwTok.Lexeme == "extension" {
+		return p.parseExtensionDecl(public, kwTok, nameTok)
+	}
 	decl := &ast.KeywordDecl{
 		Keyword:  kwTok.Lexeme,
 		Name:     nameTok.Lexeme,
@@ -9502,6 +9507,35 @@ func (p *Parser) parseKeywordDecl(public bool) (ast.Node, error) {
 		}
 	}
 	return decl, nil
+}
+
+// parseExtensionDecl parses `[pub] extension name: Type` (ast.ExtensionDecl)
+// with the keyword and the name consumed.
+func (p *Parser) parseExtensionDecl(public bool, kwTok, nameTok token.Token) (ast.Node, error) {
+	if p.atEnd() || p.peek().Type != token.COLON {
+		return nil, errorAt(nameTok.Line, nameTok.Col, "an `extension` declaration names the type whose impls expand it: write `extension %s: Type`", nameTok.Lexeme)
+	}
+	p.advance() // consume COLON
+	impl, err := p.parseTypeAnnotation()
+	if err != nil {
+		return nil, err
+	}
+	if !p.atEnd() {
+		switch tok := p.peek(); tok.Type {
+		case token.NEWLINE, token.SEMICOLON, token.BLANK_LINE, token.COMMENT, token.EOF:
+		default:
+			return nil, errorAt(tok.Line, tok.Col, "unexpected %s in an `extension` declaration; it is `extension name: Type`", tok.Lexeme)
+		}
+	}
+	return &ast.ExtensionDecl{
+		Name:     nameTok.Lexeme,
+		Public:   public,
+		Impl:     impl,
+		Line:     kwTok.Line,
+		Col:      kwTok.Col,
+		NameLine: nameTok.Line,
+		NameCol:  nameTok.Col,
+	}, nil
 }
 
 // ---------------------------------------------------------------------------
