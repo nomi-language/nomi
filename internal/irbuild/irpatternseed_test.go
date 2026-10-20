@@ -79,10 +79,9 @@ fn main() {
 `, "#Acc{total: 4, items: [1, 3]}\n#(4, #(1, 3))\n")
 }
 
-// A seeded lambda that forwards to a named function whose own accumulator
-// parameter is a pattern: the function is the callback, from the lambda's
-// seed.
-func TestIRPatternSeed_ForwardedNamedFunction(t *testing.T) {
+// A named function whose own accumulator parameter is a pattern, passed as
+// the callback with its starting value as `from:`.
+func TestIRPatternSeed_NamedFunctionFrom(t *testing.T) {
 	verifyLambdaProgram(t, `import std/io
 
 fn keep(#(n, xs): #(Int, List<Int>), x: Int) -> #(Int, List<Int>) {
@@ -91,7 +90,7 @@ fn keep(#(n, xs): #(Int, List<Int>), x: Int) -> #(Int, List<Int>) {
 }
 
 fn main() {
-  kept = Iter.reduce([1, 2, 3], fn acc = #(0, []), x -> keep(acc, x))
+  kept = Iter.reduce([1, 2, 3], keep, from: #(0, []))
   io.print(Debug.inspect(kept))
 }
 `, "#(4, [1, 3])\n")

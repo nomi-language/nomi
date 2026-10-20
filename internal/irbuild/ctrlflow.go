@@ -108,8 +108,7 @@ func ctrlSignalIn(n ast.Node) bool {
 
 // callbackCarriesSignal reports whether a call's callback ARGUMENT is a
 // function literal (a lambda, or a capture, which lowers as one) whose own
-// body can produce a control signal: a `break` or `continue` of its own, or
-// a forwarded call to an iter-sensitive function (forwardsSignal).
+// body can produce a control signal: a `break` or `continue` of its own.
 //
 // Separate from ctrlSignalIn because the two answer opposite questions about
 // the same node: ctrlSignalIn stops AT a lambda (it is walking one lambda's
@@ -119,9 +118,9 @@ func ctrlSignalIn(n ast.Node) bool {
 func (g *gen) callbackCarriesSignal(arg ast.Node) bool {
 	switch t := arg.(type) {
 	case *ast.Lambda:
-		return ctrlSignalIn(t.Body) || g.forwardsSignal(t)
+		return ctrlSignalIn(t.Body)
 	case *ast.Capture:
-		return ctrlSignalIn(t.Body) || g.forwardsSignal(t)
+		return ctrlSignalIn(t.Body)
 	}
 	// A callback reached through a binding is refused for the seed's reason
 	// before this matters, and a non-lambda cannot be walked for a boundary
@@ -157,12 +156,11 @@ func irSeededIterMethod(method string) bool {
 // under when it uses `break` or `continue` in its own scope (an
 // iter-sensitive function, analysis.IterSensitive, spec "Named Functions as
 // Callbacks"), or irCtlNone. The checker admits such a function only as an
-// iteration callback itself or as the whole body of a forwarding callback,
-// so every caller reads its answer as a signal: an iteration driver, or a
-// forwarding callback (signallingCall). It is always the adapter form,
-// whatever its arity, since a forwarding callback has to tell its
-// `continue` from a value; a reduction reads the adapter's skip and stop as
-// keeping its accumulator.
+// iteration callback itself, so every caller reads its answer as a signal:
+// an iteration driver, or an `Iter.loop` over it as a named step
+// (signallingCall). It is always the adapter form, whatever its arity,
+// since the loop has to tell its `continue` from a value; a reduction reads
+// the adapter's skip and stop as keeping its accumulator.
 func (g *gen) namedCtlForm(fd *ast.FuncDef) irCtlForm {
 	if !analysis.IterSensitive(fd) {
 		return irCtlNone

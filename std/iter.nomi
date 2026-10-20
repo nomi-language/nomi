@@ -56,9 +56,9 @@
 //# protocol as every other iteration callback here.
 //#
 //# A named function that uses `break` or `continue` acts only on an
-//# iteration it is directly the callback of: pass it as the callback
-//# (`Iter.map(xs, keep)`), or make it the whole body of a callback lambda
-//# (`fn acc = 0, x -> keep(acc, x)`). See
+//# iteration it is directly the callback of, so it is passed as the callback
+//# itself and never called: `Iter.map(xs, keep)`, or with the starting value
+//# by name for a fold, `Iter.reduce(xs, add_until_zero, from: 0)`. See
 //# [helper functions that break or continue](/iteration-and-loops/#helper-functions-that-break-or-continue).
 
 import {
@@ -145,16 +145,19 @@ pub interface Iter<T> {
 
 impl Iter<T> {
     /// Loops indefinitely, invoking `f` each iteration. The callback either
-    /// carries state (declare its first parameter with a default — that default
-    /// is the initial state, e.g. `fn n = 0 ->`) or is stateless (`fn -> body`). The
-    /// callback's return value becomes the next iteration's state. The state
-    /// type, the `break` value type, and the loop's result type are all one
-    /// type `S`: for a stated callback `S` comes from the default, and a
+    /// carries state or is stateless (`fn -> body`). The starting state is
+    /// `from`, or the default of the callback lambda's parameter
+    /// (`fn n = 0 ->`): exactly one of the two, so a named function is
+    /// passed with `from:` (`Iter.loop(step, from: 0)`). The callback's
+    /// return value becomes the next iteration's state. The state type, the
+    /// `break` value type, and the loop's result type are all one type `S`:
+    /// for a stated callback `S` comes from the starting state, and a
     /// stateless callback has state `Unit`, so it breaks with `break` alone
     /// and the loop answers `Unit`.
     ///
     /// Use `break value` to exit with `value`, or bare `break` to exit with
-    /// the current state. Without an explicit break this loops forever.
+    /// the current state. `continue` starts the next round with the state
+    /// unchanged. Without an explicit break this loops forever.
     //
     //! assert Iter.loop(fn n = 0 -> {
     //!     if n >= 3 {
@@ -165,8 +168,19 @@ impl Iter<T> {
     //! }) == 3
     //!
     //! assert Iter.loop(fn -> { break }) == Unit
+    //!
+    //! assert Iter.loop(
+    //!     fn n -> {
+    //!         if n >= 3 {
+    //!             break n
+    //!         } else {
+    //!             n + 1
+    //!         }
+    //!     },
+    //!     from: 1,
+    //! ) == 3
     //
-    pub host fn loop<S>(f: (S) -> S) -> S
+    pub host fn loop<S>(from: S, f: (S) -> S) -> S
 
     // ---------------------------------------------------------------------------
     // Terminals. Owner functions over any `Iter<T>` — `Iter.reduce(xs, f)`,
@@ -183,27 +197,27 @@ impl Iter<T> {
     // ---------------------------------------------------------------------------
     /// Reduces a collection to a single value by folding.
     ///
-    /// The starting value is the default of the callback lambda's first
-    /// parameter: `fn acc = 0, x -> acc + x`. It is the answer for an empty
-    /// source. A callback without one (a function value such as `Int.add`, or
-    /// `fn a, b -> ...`) is a compile error; to fold with a named function, forward
-    /// to it from a seeded lambda, `fn acc = 0, x -> add(acc, x)`. For the least
-    /// or greatest element use `Iter.min` or `Iter.max`.
+    /// The starting value is `from`, or the default of the callback lambda's
+    /// first parameter: `Iter.reduce(xs, Int.add, from: 0)` and
+    /// `Iter.reduce(xs, fn acc = 0, x -> acc + x)` are the same fold. Exactly
+    /// one of the two gives it; both, or neither, is a compile error. It is
+    /// the answer for an empty source. For the least or greatest element use
+    /// `Iter.min` or `Iter.max`.
     ///
     /// Supports `break` / `break value` / `continue` in the callback.
     //! assert Iter.reduce([1, 2, 3], fn acc = 0, x -> acc + x) == 6
     //! assert Iter.reduce([], fn acc = 0, x -> acc + x) == 0
+    //! assert Iter.reduce([1, 2, 3], Int.add, from: 10) == 16
     //
-    pub host fn reduce<T, U>(source: Iter<T>, f: (U, T) -> U) -> U
+    pub host fn reduce<T, U>(source: Iter<T>, from: U, f: (U, T) -> U) -> U
 
     // `scan` and `map_reduce` are the folds that keep more than the final
-    // state. Both take their starting value as `reduce` does, from the
-    // callback lambda's first-parameter default.
+    // state. Both take their starting value as `reduce` does, from `from`
+    // or the callback lambda's first-parameter default.
     /// Lazy: runs a fold and yields each state after it. The starting value
-    /// is the default of the callback lambda's first parameter, as in
-    /// `Iter.reduce`, and is not itself yielded, so there is one state per
-    /// element and an empty source yields nothing. A callback without a
-    /// starting value is a compile error.
+    /// is `from` or the default of the callback lambda's first parameter, as
+    /// in `Iter.reduce`, and is not itself yielded, so there is one state per
+    /// element and an empty source yields nothing.
     ///
     /// In the callback, `continue` skips the element: no state is yielded
     /// and the state stays as it was. `break value` yields `value` as the
@@ -215,14 +229,14 @@ impl Iter<T> {
     //! peaks = [2, 5, 3, 7] |> Iter.scan(fn peak = 0, x -> Int.max(peak, x)) |> Iter.to_list()
     //! assert peaks == [2, 5, 5, 7]
     //
-    pub host fn scan<T, U>(source: Iter<T>, f: (U, T) -> U) -> Iter<U>
+    pub host fn scan<T, U>(source: Iter<T>, from: U, f: (U, T) -> U) -> Iter<U>
 
     /// Maps each element with a state threaded through, and returns the
     /// outputs in order with the final state. The callback takes the state
     /// and an element and returns `#(output, next_state)`; the starting state
-    /// is the default of its first parameter, as in `Iter.reduce`. An empty
-    /// source answers no outputs and the starting state. Consumes the whole
-    /// iterator.
+    /// is `from` or the default of its first parameter, as in `Iter.reduce`.
+    /// An empty source answers no outputs and the starting state. Consumes the
+    /// whole iterator.
     ///
     /// In the callback, `continue` skips the element: no output, and the
     /// state stays as it was. `break #(output, state)` keeps that output and
@@ -245,7 +259,7 @@ impl Iter<T> {
     //! none: List<String> = []
     //! assert Iter.map_reduce(none, fn n = 0, s -> #(s, n + 1)) == #([], 0)
     //
-    pub host fn map_reduce<T, U, A>(source: Iter<T>, f: (A, T) -> #(U, A)) -> #(List<U>, A)
+    pub host fn map_reduce<T, U, A>(source: Iter<T>, from: A, f: (A, T) -> #(U, A)) -> #(List<U>, A)
 
     /// Returns the first element matching the predicate, or None.
     //

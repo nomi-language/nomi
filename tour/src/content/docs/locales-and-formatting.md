@@ -3,16 +3,11 @@ title: "Locales & Formatting"
 description: "Write numbers, prices, percentages and lists the way a reader's language writes them, pick that language from what the reader asked for, and read numbers they type."
 ---
 
-A shop's order page shows the same facts to every customer: how many items
-are in the cart, what they cost, and who else is watching an item. How those
-facts are written depends on the reader. An English reader sees
-`1,299.50`, a German one `1.299,50`, and a Polish reader counts "2 produkty"
-but "5 produktów".
+The standard library writes numbers, lists and counts in a reader's
+language:
 
-Nomi keeps this in a few standard library modules:
-
-- [`std/locale`](/reference/locale/) has `Locale`, which names the reader's
-  language, script and region.
+- [`std/locale`](/reference/locale/) has `Locale`, which names a language,
+  script and region.
 - [`std/plural`](/reference/plural/) has CLDR's plural rules.
 - [`std/localize`](/reference/localize/) has the `Localize` interface and the
   error that number parsing reports.
@@ -21,8 +16,9 @@ Nomi keeps this in a few standard library modules:
 
 All of the data comes from one pinned release of
 [CLDR](https://cldr.unicode.org/), the Unicode project's collection of
-locale data. Nothing reads a locale behind your back. Every function whose
-output depends on one takes it as an argument.
+locale data. Every function whose output depends on a locale takes it as an
+argument; none reads one implicitly. The examples in this chapter come from a
+shop's order page: cart counts, prices, and the people watching an item.
 
 ## `Locale`
 

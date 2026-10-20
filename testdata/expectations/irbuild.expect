@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 393
+records 394
 declared-cases 0
-failing 80
+failing 81
 C assert_subject_test.nomi@52b656b5ada294aa
 E 1
 N 0
@@ -881,6 +881,103 @@ T   line 65: assertion failed
 T     assert False
 T test result: FAILED. 4 passed, 1 failed
 T
+C control_test.nomi@517742633c495702
+E 0
+N 0
+H 19754445e4c69a310e32165423ec8f01856350ca7bed9dc209af9fea4dc4c8a6
+S -- control_test.nomi 1432 --
+S import std/io
+S
+S fn skip_odd(n: Int) -> Int {
+S   if n % 2 == 1 {
+S     continue
+S   }
+S   n * 10
+S }
+S
+S fn keep_until_big(n: Int) -> Bool {
+S   if n > 3 {
+S     break
+S   }
+S   n % 2 == 0
+S }
+S
+S fn below_five(n: Int) -> Bool {
+S   if n >= 5 {
+S     break False
+S   }
+S   True
+S }
+S
+S fn sum_small(total: Int, n: Int) -> Int {
+S   if n < 0 {
+S     continue
+S   }
+S   if total > 10 {
+S     break total
+S   }
+S   total + n
+S }
+S
+S fn stop_at_zero(total: Int, n: Int) -> Int {
+S   if n == 0 {
+S     break
+S   }
+S   total + n
+S }
+S
+S fn show_until_three(n: Int) -> Unit {
+S   if n == 3 {
+S     break
+S   }
+S   io.print("each ${n}")
+S }
+S
+S fn double_until(n: Int) -> Int {
+S   if n > 20 {
+S     break
+S   }
+S   n * 2
+S }
+S
+S test "map skips with continue" {
+S   assert Iter.map([1, 2, 3, 4], skip_odd) |> Iter.to_list() == [20, 40]
+S   assert [1, 2, 3, 4] |> Iter.map(skip_odd) |> Iter.to_list() == [20, 40]
+S }
+S
+S test "filter stops with a bare break" {
+S   assert Iter.filter([1, 2, 3, 4, 5, 6], keep_until_big) |> Iter.to_list() == [2]
+S }
+S
+S test "take_while stops with break False" {
+S   assert Iter.take_while([1, 2, 7, 3], below_five) |> Iter.to_list() == [1, 2]
+S }
+S
+S test "reduce continues and breaks with the accumulator" {
+S   assert Iter.reduce([1, -5, 2, 3, 20, 4], sum_small, from: 0) == 26
+S   assert Iter.reduce([1, 2, 0, 4], stop_at_zero, from: 0) == 3
+S }
+S
+S test "each stops" {
+S   Iter.each([1, 2, 3, 4], show_until_three)
+S   assert True
+S }
+S
+S test "iterate stops" {
+S   assert Iter.iterate(1, double_until) |> Iter.to_list() == [1, 2, 4, 8, 16]
+S }
+S
+S
+T ok <dir>/control_test.nomi :: map skips with continue
+T ok <dir>/control_test.nomi :: filter stops with a bare break
+T ok <dir>/control_test.nomi :: take_while stops with break False
+T ok <dir>/control_test.nomi :: reduce continues and breaks with the accumulator
+T ok <dir>/control_test.nomi :: each stops
+T   each 1
+T   each 2
+T ok <dir>/control_test.nomi :: iterate stops
+T test result: ok. 6 passed, 0 failed
+T
 C control_test.nomi@5433bdebe41a9edf
 E 0
 N 0
@@ -1060,9 +1157,9 @@ T 9 |     Date{year, month, day}
 T   |         ^
 T
 C control_test.nomi@6914938acaf5dea9
-E 0
+E 1
 N 0
-H 19754445e4c69a310e32165423ec8f01856350ca7bed9dc209af9fea4dc4c8a6
+H c06f2ff3c7c7f734eaa2faae46fe40f2e3bfca624f1fb98a1cf768b7744d6bb3
 S -- control_test.nomi 1472 --
 S import std/io
 S
@@ -1146,15 +1243,21 @@ S   assert Iter.iterate(1, double_until) |> Iter.to_list() == [1, 2, 4, 8, 16]
 S }
 S
 S
-T ok <dir>/control_test.nomi :: map skips with continue
-T ok <dir>/control_test.nomi :: filter stops with a bare break
-T ok <dir>/control_test.nomi :: take_while stops with break False
-T ok <dir>/control_test.nomi :: reduce continues and breaks with the accumulator
-T ok <dir>/control_test.nomi :: each stops
-T   each 1
-T   each 2
-T ok <dir>/control_test.nomi :: iterate stops
-T test result: ok. 6 passed, 0 failed
+T FAIL <dir>/control_test.nomi
+T error: `sum_small` uses `break` and `continue`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.reduce(xs, sum_small, from: <start>)`
+T   --> <dir>/control_test.nomi:69:63
+T    |
+T 69 |   assert Iter.reduce([1, -5, 2, 3, 20, 4], fn total = 0, n -> sum_small(total, n)) == 26
+T    |                                                               ^^^^^^^^^
+T    = help: to decide in this callback instead, return a `Maybe` or an enum from `sum_small` and write `break` and `continue` here
+T
+T error: `stop_at_zero` uses `break`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.reduce(xs, stop_at_zero, from: <start>)`
+T   --> <dir>/control_test.nomi:70:55
+T    |
+T 70 |   assert Iter.reduce([1, 2, 0, 4], fn total = 0, n -> stop_at_zero(total, n)) == 3
+T    |                                                       ^^^^^^^^^^^^
+T    = help: to decide in this callback instead, return a `Maybe` or an enum from `stop_at_zero` and write `break` here
+T test result: FAILED. 0 passed, 1 failed
 T
 C control_test.nomi@6960112d30ff227d
 E 1
