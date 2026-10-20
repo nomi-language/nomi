@@ -149,6 +149,7 @@ export default defineConfig({
 						{ label: 'Concurrency', link: '/concurrency/' },
 						{ label: 'Dates & Times', link: '/dates-and-times/' },
 						{ label: 'Typed Literals', link: '/typed-literals/' },
+						{ label: 'Locales & Formatting', link: '/locales-and-formatting/' },
 						{ label: 'FFI & Dynamic', link: '/ffi-and-dynamic/' },
 						{ label: 'Building & Shipping', link: '/building-and-shipping/' },
 					],

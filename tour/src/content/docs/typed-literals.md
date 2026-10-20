@@ -197,6 +197,6 @@ dbg line 5: String.captures("b", Regex`(a)|(b)`) = Some([None, Some("b")])
 dbg line 6: "a=1, b=22" |> String.captures_all(Regex`(\w)=(\d+)`) = [[Some("a"), Some("1")], [Some("b"), Some("22")]]
 -->
 
-The next chapter, [FFI & Dynamic](/ffi-and-dynamic/), shows how Nomi calls
-Go code, and how to handle a value whose shape you don't know yet with
-[`Dynamic`](/reference/dynamic/).
+The next chapter, [Locales & Formatting](/locales-and-formatting/), uses
+another checked literal, ``Locale`pt-BR` ``, to write numbers and lists the
+way a reader's language writes them.
