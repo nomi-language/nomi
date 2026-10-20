@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 43
-declared-cases 395
+declared-cases 396
 failing 0
 C assertions
 E 0
@@ -520,30 +520,31 @@ T
 C sql
 E 0
 N 11
-H b1c33b5041b3cf2880faafe6c0dec68734ae297836e009facbb4cde6e90300ad
-T ok <root>/std/sql.nomi :: Statement //! test lines 71-74
-T ok <root>/std/sql.nomi :: impl / from_fragments //! test lines 103-107
-T ok <root>/std/sql.nomi :: impl / kind //! test line 149
-T ok <root>/std/sql.nomi :: ToSql //! test lines 174-176
-T ok <root>/std/sql.nomi :: FromSql //! test lines 187-189
-T ok <root>/std/sql.nomi :: Row //! test lines 408-412
-T ok <root>/std/sql.nomi :: impl / value //! test lines 450-452
-T ok <root>/std/sql.nomi :: impl / value_position //! test lines 465-470
-T ok <root>/std/sql.nomi :: impl / get //! test lines 491-500
-T ok <root>/std/sql.nomi :: impl / to_string //! test lines 543-544
-T ok <root>/std/sql.nomi :: impl / to_string //! test lines 604-605
+H 3b8b3ef39484466a181c9e300ee6c329ed809f30b10f884b5fd6812b2d00647f
+T ok <root>/std/sql.nomi :: Statement //! test lines 80-83
+T ok <root>/std/sql.nomi :: impl / from_fragments //! test lines 112-116
+T ok <root>/std/sql.nomi :: impl / kind //! test line 158
+T ok <root>/std/sql.nomi :: ToSql //! test lines 183-185
+T ok <root>/std/sql.nomi :: FromSql //! test lines 196-198
+T ok <root>/std/sql.nomi :: Row //! test lines 417-421
+T ok <root>/std/sql.nomi :: impl / value //! test lines 459-461
+T ok <root>/std/sql.nomi :: impl / value_position //! test lines 474-479
+T ok <root>/std/sql.nomi :: impl / get //! test lines 500-509
+T ok <root>/std/sql.nomi :: impl / to_string //! test lines 552-553
+T ok <root>/std/sql.nomi :: impl / to_string //! test lines 618-619
 T test result: ok. 11 passed, 0 failed
 T
 C sqltest
 E 0
-N 5
-H d5310270dbbd68d3b994dd2f5ef7cb149b8fa991cf6ada1d3a66b0ab7d0c2876
-T ok <root>/std/sqltest.nomi :: Fake //! test lines 38-47
-T ok <root>/std/sqltest.nomi :: impl / new //! test lines 75-78
-T ok <root>/std/sqltest.nomi :: impl / committed //! test lines 113-121
-T ok <root>/std/sqltest.nomi :: conformance //! test line 351
-T ok <root>/std/sqltest.nomi :: rules //! test line 366
-T test result: ok. 5 passed, 0 failed
+N 6
+H cb4b0f8952c8a11c0247b0d08af2e91a21e6b03d1679239009a8c8cc541552c4
+T ok <root>/std/sqltest.nomi :: Fake //! test lines 39-48
+T ok <root>/std/sqltest.nomi :: impl / new //! test lines 77-80
+T ok <root>/std/sqltest.nomi :: impl / committed //! test lines 116-124
+T ok <root>/std/sqltest.nomi :: impl / closed? //! test lines 135-140
+T ok <root>/std/sqltest.nomi :: conformance //! test line 410
+T ok <root>/std/sqltest.nomi :: rules //! test line 425
+T test result: ok. 6 passed, 0 failed
 T
 C strings
 E 0

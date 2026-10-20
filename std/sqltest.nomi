@@ -7,7 +7,7 @@
 //# savepoints above all, and names each rule a driver breaks.
 
 import {
-    bool.Bool.{self, False}
+    bool.Bool.{self, False, True}
     channels.{Channel, Receiver, Sender}
     display.Display
     equatable.Equatable
@@ -33,8 +33,9 @@ import {
 /// passes the conformance suite, and record what a driver would send:
 /// `BEGIN`, `COMMIT` and `ROLLBACK` for a transaction, and `SAVEPOINT sp1`,
 /// `RELEASE SAVEPOINT sp1` and `ROLLBACK TO SAVEPOINT sp1` for a savepoint,
-/// numbered by its depth. Every `Conn` that `begin` returns shares the
-/// connection's record.
+/// numbered by its depth. `close` follows them too, and records `CLOSE`
+/// the first time; it discards the effects of every transaction still
+/// open. Every `Conn` that `begin` returns shares the connection's record.
 //! fake = Fake.new()
 //!
 //! result = Db.transaction(fake, fn tx -> {
@@ -62,6 +63,7 @@ struct State {
     statements: List<Statement>
     levels: List<Level>
     next_id: Int
+    closed: Bool
 }
 
 struct Level {
@@ -90,6 +92,7 @@ impl Fake {
                 #Level{id: 0, effects: []},
             ],
             next_id: 1,
+            closed: False,
         }
 
         _ = Sender.send(state.sender, first)
@@ -126,6 +129,19 @@ impl Fake {
             None -> []
         }
     }
+
+    /// Whether `close` was called on the fake or on a `Conn` its `begin`
+    /// returned.
+    //! fake = Fake.new()
+    //! answer = Db.with_connection(fn -> Ok(fake), fn conn -> Conn.exec(conn, Sql"DELETE FROM t"))
+    //! assert answer == Ok(0)
+    //! assert Fake.closed?(fake)
+    //! assert Conn.ping(fake) == Err(sql.Error.Closed)
+    //! assert Fake.log(fake) == ["DELETE FROM t", "CLOSE"]
+    //
+    pub fn closed?(fake: Fake) -> Bool {
+        peek(fake).closed
+    }
 }
 
 impl Conn for Fake {
@@ -146,6 +162,11 @@ impl Conn for Fake {
 
     fn begin(conn: Fake) -> Result<Conn, sql.Error> {
         state = take(conn)
+
+        if state.closed {
+            put(conn, state)
+            return Err(sql.Error.Closed)
+        }
 
         case depth(state, conn.id) {
             None -> {
@@ -179,6 +200,11 @@ impl Conn for Fake {
     fn commit(tx: Fake) -> Result<Unit, sql.Error> {
         state = take(tx)
 
+        if state.closed {
+            put(tx, state)
+            return Err(sql.Error.Closed)
+        }
+
         case depth(state, tx.id) {
             Some(index) when index > 0 -> {
                 line = if index == 1 {
@@ -210,6 +236,11 @@ impl Conn for Fake {
     fn rollback(tx: Fake) -> Result<Unit, sql.Error> {
         state = take(tx)
 
+        if state.closed {
+            put(tx, state)
+            return Err(sql.Error.Closed)
+        }
+
         case depth(state, tx.id) {
             Some(index) when index > 0 -> {
                 line = if index == 1 {
@@ -229,12 +260,35 @@ impl Conn for Fake {
         Ok(Unit)
     }
 
-    fn ping(_: Fake) -> Result<Unit, sql.Error> {
-        Ok(Unit)
+    fn ping(conn: Fake) -> Result<Unit, sql.Error> {
+        if peek(conn).closed {
+            Err(sql.Error.Closed)
+        } else {
+            Ok(Unit)
+        }
     }
 
     fn dialect(conn: Fake) -> Dialect {
         conn.dialect
+    }
+
+    // The connection's level stays, with the committed statements; every
+    // transaction and savepoint ends.
+    fn close(conn: Fake) -> Result<Unit, sql.Error> {
+        state = take(conn)
+
+        if state.closed {
+            put(conn, state)
+        } else {
+            put(conn, #{
+                ..state,
+                log: state.log + ["CLOSE"],
+                levels: Iter.take(state.levels, 1) |> Iter.to_list(),
+                closed: True,
+            })
+        }
+
+        Ok(Unit)
     }
 }
 
@@ -248,7 +302,7 @@ fn answer_nothing(_: Statement, _: List<Statement>) -> Result<List<Row>, sql.Err
 fn take(fake: Fake) -> State {
     case Receiver.receive(fake.state.receiver) {
         Some(state) -> state
-        None -> #State{log: [], statements: [], levels: [], next_id: 0}
+        None -> #State{log: [], statements: [], levels: [], next_id: 0, closed: False}
     }
 }
 
@@ -281,6 +335,11 @@ fn savepoint(index: Int) -> String {
 // fake sent it.
 fn run(fake: Fake, statement: Statement) -> Result<List<Row>, sql.Error> {
     state = take(fake)
+
+    if state.closed {
+        put(fake, state)
+        return Err(sql.Error.Closed)
+    }
 
     if Maybe.none?(depth(state, fake.id)) {
         put(fake, state)
@@ -331,8 +390,8 @@ impl Display for Failure {
 
 /// Run every conformance rule against connections from `open`, and answer
 /// the rules broken, in the order `rules` lists them: none for a driver
-/// that conforms. Each rule opens a fresh connection and creates a
-/// temporary table on it,
+/// that conforms. Each rule opens a fresh connection, closes it when the
+/// rule ends, and creates a temporary table on it,
 ///
 /// ```sql
 /// CREATE TEMPORARY TABLE nomi_conformance (n INTEGER NOT NULL, t TEXT)
@@ -407,14 +466,23 @@ fn read_all() -> Statement {
     Sql"SELECT n, t FROM nomi_conformance ORDER BY n"
 }
 
-// Opens a connection, creates the suite's table, and runs check on it.
+// Opens a connection, creates the suite's table, runs check on it, and
+// closes it. A close that fails after the check passed breaks the rule.
 fn check_with<C>(
     open: () -> Result<C, sql.Error>,
     check: (Conn) -> Result<Unit, String>,
 ) -> Result<Unit, String> where C: Conn {
     conn: Conn = try step(open(), "open a connection")
+    defer release(conn)
     _ = try step(Conn.exec(conn, create_table()), "create the table")
-    check(conn)
+    try check(conn)
+    close(conn)
+}
+
+// Closes conn when check_with leaves it early. A close after a close is a
+// no-op, and a `defer` cannot answer anything, so its result is dropped.
+fn release(conn: Conn) {
+    _ = Conn.close(conn)
 }
 
 // A step's error as the message of the rule that took it.
@@ -452,6 +520,29 @@ fn expect_finished<T>(result: Result<T, sql.Error>, what: String) -> Result<Unit
         Err(e) -> Err("${what} answered `${e}`, not Finished")
         Ok(_) -> Err("${what} answered Ok, not Finished")
     }
+}
+
+fn expect_closed<T>(result: Result<T, sql.Error>, what: String) -> Result<Unit, String> {
+    case result {
+        Err(sql.Error.Closed) -> Ok(Unit)
+        Err(e) -> Err("${what} answered `${e}`, not Closed")
+        Ok(_) -> Err("${what} answered Ok, not Closed")
+    }
+}
+
+// Every operation of conn, which `whose` names, answers Closed.
+fn expect_all_closed(conn: Conn, whose: String) -> Result<Unit, String> {
+    try expect_closed(Conn.ping(conn), "${whose} ping")
+    try expect_closed(Conn.query(conn, read_all()), "${whose} query")
+    try expect_closed(Conn.each_row(conn, read_all(), fn _ -> True), "${whose} each_row")
+    try expect_closed(Conn.exec(conn, insert(1, None)), "${whose} exec")
+    try expect_closed(Conn.begin(conn), "${whose} begin")
+    try expect_closed(Conn.commit(conn), "${whose} commit")
+    expect_closed(Conn.rollback(conn), "${whose} rollback")
+}
+
+fn close(conn: Conn) -> Result<Unit, String> {
+    step(Conn.close(conn), "close")
 }
 
 fn begin(conn: Conn) -> Result<Conn, String> {
@@ -737,6 +828,87 @@ fn checks() -> List<#(String, (Conn) -> Result<Unit, String>)> {
                 }
 
                 expect_ns(conn, [1])
+            },
+        ),
+        #(
+            "close after close is a no-op",
+            fn conn -> {
+                try close(conn)
+                step(Conn.close(conn), "a second close")
+            },
+        ),
+        #(
+            "every operation after close is Closed",
+            fn conn -> {
+                try close(conn)
+                expect_all_closed(conn, "the connection's")
+            },
+        ),
+        #(
+            "closing a transaction closes its connection",
+            fn conn -> {
+                tx = try begin(conn)
+                try add(tx, 1)
+                try close(tx)
+                try expect_all_closed(tx, "the transaction's")
+                expect_all_closed(conn, "the connection's")
+            },
+        ),
+        #(
+            "closing a connection ends its transaction",
+            fn conn -> {
+                tx = try begin(conn)
+                try add(tx, 1)
+                savepoint = try begin(tx)
+                try close(conn)
+                try expect_all_closed(tx, "the transaction's")
+                expect_all_closed(savepoint, "the savepoint's")
+            },
+        ),
+        #(
+            "Db.with_connection closes on Ok",
+            fn conn -> {
+                answer = Db.with_connection(fn -> Ok(conn), insert_then(1, Ok(5)))
+
+                if answer != Ok(5) {
+                    return Err("Db.with_connection answered ${answer}, not Ok(5)")
+                }
+
+                expect_closed(Conn.ping(conn), "ping after Db.with_connection")
+            },
+        ),
+        #(
+            "Db.with_connection closes on Err",
+            fn conn -> {
+                failed: Result<Int, sql.Error> = Err(sql.Error.Timeout)
+                answer = Db.with_connection(fn -> Ok(conn), insert_then(1, failed))
+
+                if answer != Err(sql.Error.Timeout) {
+                    return Err("Db.with_connection answered ${answer}, not the body's Err")
+                }
+
+                expect_closed(Conn.ping(conn), "ping after Db.with_connection")
+            },
+        ),
+        #(
+            "Db.with_connection closes on a trap",
+            fn conn -> {
+                outcome = concurrent {
+                    task = Task.spawn(fn -> {
+                        Db.with_connection(fn -> Ok(conn), fn c -> {
+                            _ = try Conn.exec(c, insert(1, None))
+                            zero = Iter.count([])
+                            Ok(1 / zero)
+                        })
+                    })
+
+                    Task.outcome(task)
+                }
+
+                case outcome {
+                    .Failed(_) -> expect_closed(Conn.ping(conn), "ping after the trap")
+                    _ -> Err("the trapping body's task did not fail")
+                }
             },
         ),
     ]

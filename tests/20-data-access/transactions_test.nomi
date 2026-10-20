@@ -204,10 +204,34 @@ test "the fake passes the conformance suite" {
 
 test "the suite names its rules" {
     rules = sqltest.rules()
-    assert Iter.count(rules) == 20
+    assert Iter.count(rules) == 27
     assert Iter.contains?(rules, "rollback after commit is a no-op")
     assert Iter.contains?(rules, "savepoints nest")
     assert Iter.contains?(rules, "Db.transaction rolls back on a trap")
+    assert Iter.contains?(rules, "closing a transaction closes its connection")
+}
+
+test "the suite closes every connection it opens" {
+    opened: Channel<Fake> = Channel.buffered(Iter.count(sqltest.rules()))
+
+    open = fn -> {
+        fake = Fake.new(answer: sqltest.conformance_answer)
+        _ = Sender.send(opened.sender, fake)
+        Ok(fake)
+    }
+
+    assert sqltest.conformance(open) == []
+    Sender.close(opened.sender)
+
+    fakes = Iter.loop(fn fakes = [] -> {
+        case Receiver.receive(opened.receiver) {
+            Some(fake) -> fakes + [fake]
+            None -> break fakes
+        }
+    })
+
+    assert Iter.count(fakes) == Iter.count(sqltest.rules())
+    assert Iter.all?(fakes, Fake.closed?)
 }
 
 // A driver that sends rollback and ignores it: everything it rolls back
@@ -253,6 +277,10 @@ impl Conn for ForgetsRollback {
     fn dialect(conn: ForgetsRollback) -> Dialect {
         Conn.dialect(conn.inner)
     }
+
+    fn close(conn: ForgetsRollback) -> Result<Unit, sql.Error> {
+        Conn.close(conn.inner)
+    }
 }
 
 test "the suite names each rule a broken driver breaks" {
@@ -272,8 +300,201 @@ test "the suite names each rule a broken driver breaks" {
         "Db.transaction rolls back on Err",
         "Db.transaction rolls back on a trap",
         "an inner Db.transaction that fails rolls back only its own work",
+        // Its rollback answers Ok even on a closed connection.
+        "every operation after close is Closed",
+        "closing a transaction closes its connection",
+        "closing a connection ends its transaction",
     ]
 
     assert Some(first) = Iter.first(failures)
     assert "${first}" == "rollback discards a transaction's writes: expected the rows [], found [1]"
+}
+
+// A driver whose close answers Ok and closes nothing.
+struct NeverCloses {
+    inner: Conn
+}
+
+impl Conn for NeverCloses {
+    fn query(conn: NeverCloses, statement: Statement) -> Result<List<Row>, sql.Error> {
+        Conn.query(conn.inner, statement)
+    }
+
+    fn each_row(
+        conn: NeverCloses,
+        statement: Statement,
+        f: (Row) -> Bool,
+    ) -> Result<Unit, sql.Error> {
+        Conn.each_row(conn.inner, statement, f)
+    }
+
+    fn exec(conn: NeverCloses, statement: Statement) -> Result<Int, sql.Error> {
+        Conn.exec(conn.inner, statement)
+    }
+
+    fn begin(conn: NeverCloses) -> Result<Conn, sql.Error> {
+        tx = try Conn.begin(conn.inner)
+        Ok(#NeverCloses{inner: tx})
+    }
+
+    fn commit(tx: NeverCloses) -> Result<Unit, sql.Error> {
+        Conn.commit(tx.inner)
+    }
+
+    fn rollback(tx: NeverCloses) -> Result<Unit, sql.Error> {
+        Conn.rollback(tx.inner)
+    }
+
+    fn ping(conn: NeverCloses) -> Result<Unit, sql.Error> {
+        Conn.ping(conn.inner)
+    }
+
+    fn dialect(conn: NeverCloses) -> Dialect {
+        Conn.dialect(conn.inner)
+    }
+
+    fn close(_: NeverCloses) -> Result<Unit, sql.Error> {
+        Ok(Unit)
+    }
+}
+
+test "the suite names the close rules a driver that never closes breaks" {
+    open = fn -> {
+        inner: Conn = Fake.new(answer: sqltest.conformance_answer)
+        Ok(#NeverCloses{inner})
+    }
+
+    failures = sqltest.conformance(open)
+
+    assert Iter.map(failures, .rule) |> Iter.to_list() == [
+        "every operation after close is Closed",
+        "closing a transaction closes its connection",
+        "closing a connection ends its transaction",
+        "Db.with_connection closes on Ok",
+        "Db.with_connection closes on Err",
+        "Db.with_connection closes on a trap",
+    ]
+
+    assert Some(first) = Iter.first(failures)
+    assert "${first}" == "every operation after close is Closed: the connection's ping answered Ok, not Closed"
+}
+
+fn closed?<T>(result: Result<T, sql.Error>) -> Bool {
+    case result {
+        Err(sql.Error.Closed) -> True
+        _ -> False
+    }
+}
+
+// Every operation of conn answers Closed.
+fn all_closed?(conn: Conn) -> Bool {
+    [
+        closed?(Conn.ping(conn)),
+        closed?(Conn.query(conn, Sql"SELECT 1")),
+        closed?(Conn.each_row(conn, Sql"SELECT 1", fn _ -> True)),
+        closed?(insert(conn, "Edsger")),
+        closed?(Conn.begin(conn)),
+        closed?(Conn.commit(conn)),
+        closed?(Conn.rollback(conn)),
+    ]
+    |> Iter.all?(fn closed -> closed)
+}
+
+test "close ends every transaction, refuses everything after, and a second close is a no-op" {
+    fake = Fake.new()
+    assert insert(fake, "Ada") == Ok(Unit)
+    assert Ok(tx) = Conn.begin(fake)
+    assert insert(tx, "Grace") == Ok(Unit)
+    assert Ok(sp) = Conn.begin(tx)
+    assert Conn.close(fake) == Ok(Unit)
+    assert Conn.close(fake) == Ok(Unit)
+    assert Fake.closed?(fake)
+
+    // The open transaction's write is gone; the committed one stays.
+    assert names(Fake.committed(fake)) == [Value.Text("Ada")]
+
+    assert all_closed?(fake)
+    assert all_closed?(tx)
+    assert all_closed?(sp)
+
+    assert Conn.dialect(tx) == Dialect.Other("fake")
+
+    assert Fake.log(fake) == [
+        "INSERT INTO users (name) VALUES ($1)",
+        "BEGIN",
+        "INSERT INTO users (name) VALUES ($1)",
+        "SAVEPOINT sp1",
+        "CLOSE",
+    ]
+}
+
+test "closing a transaction closes its connection" {
+    fake = Fake.new()
+    assert Ok(tx) = Conn.begin(fake)
+    assert insert(tx, "Ada") == Ok(Unit)
+    assert Conn.close(tx) == Ok(Unit)
+    assert Fake.closed?(fake)
+    assert Conn.ping(fake) == Err(sql.Error.Closed)
+    assert Fake.committed(fake) == []
+    assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES ($1)", "CLOSE"]
+}
+
+test "a closed connection's transaction answers Closed" {
+    fake = Fake.new()
+    assert Conn.close(fake) == Ok(Unit)
+    assert Db.transaction(fake, fn tx -> insert(tx, "Ada")) == Err(sql.Error.Closed)
+    assert Fake.log(fake) == ["CLOSE"]
+}
+
+test "Db.with_connection closes the connection on Ok and on Err" {
+    kept = Fake.new()
+    assert Db.with_connection(fn -> Ok(kept), fn conn -> insert(conn, "Ada")) == Ok(Unit)
+    assert Fake.log(kept) == ["INSERT INTO users (name) VALUES ($1)", "CLOSE"]
+
+    failed = Fake.new()
+
+    answer = Db.with_connection<Fake, Unit>(fn -> Ok(failed), fn conn -> {
+        try insert(conn, "Ada")
+        Err(sql.Error.Timeout)
+    })
+
+    assert answer == Err(sql.Error.Timeout)
+    assert Fake.log(failed) == ["INSERT INTO users (name) VALUES ($1)", "CLOSE"]
+}
+
+test "Db.with_connection closes the connection when its body traps" {
+    fake = Fake.new()
+
+    outcome = concurrent {
+        task = Task.spawn(fn -> {
+            Db.with_connection(fn -> Ok(fake), fn conn -> {
+                try insert(conn, "Ada")
+                zero = Iter.count([])
+                Ok(1 / zero)
+            })
+        })
+
+        Task.outcome(task)
+    }
+
+    assert Outcome.Failed(_) = outcome
+    assert Fake.closed?(fake)
+}
+
+test "Db.with_connection answers open's Err and runs no body" {
+    refused: Result<Fake, sql.Error> = Err(#sql.Error.Connection{message: "refused"})
+    answer = Db.with_connection(fn -> refused, fn conn -> insert(conn, "Ada"))
+    assert answer == Err(#sql.Error.Connection{message: "refused"})
+}
+
+test "a transaction inside Db.with_connection commits before the close" {
+    fake = Fake.new()
+
+    answer = Db.with_connection(fn -> Ok(fake), fn conn -> {
+        Db.transaction(conn, fn tx -> insert(tx, "Ada"))
+    })
+
+    assert answer == Ok(Unit)
+    assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES ($1)", "COMMIT", "CLOSE"]
+    assert names(Fake.committed(fake)) == [Value.Text("Ada")]
 }

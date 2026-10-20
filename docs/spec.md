@@ -10764,6 +10764,7 @@ pub enum Error {
     MissingColumn {query: String, column: String}
     ColumnPosition {query: String, position: Int, count: Int}
     Finished
+    Closed
     Timeout
 }
 
@@ -10782,7 +10783,10 @@ pub enum ConstraintKind {
 map it to a field. `Serialization` means the transaction conflicted with
 another and should run again. `Database` carries the engine's own code (a
 Postgres SQLSTATE, an SQLite result code). `Finished` is an operation on a
-transaction already committed or rolled back. Both enums are `Equatable` and
+transaction already committed or rolled back; the connection still works.
+`Closed` is an operation on a connection that was closed; the caller needs a
+new connection, which is why it is a variant of its own rather than
+`Finished`. Both enums are `Equatable` and
 `Display`: ``unique constraint `users_email_key` on `users.email` failed``.
 
 ### Connections and transactions
@@ -10797,6 +10801,7 @@ pub interface Conn {
     fn rollback(tx: self) -> Result<Unit, Error>
     fn ping(conn: self) -> Result<Unit, Error>
     fn dialect(conn: self) -> Dialect
+    fn close(conn: self) -> Result<Unit, Error>
 }
 
 pub enum Dialect {
@@ -10818,6 +10823,15 @@ checks:
 - A statement's parameters are sent as values, never spliced into its SQL.
 - `each_row` calls `f` with each row in order and stops when `f` answers
   `False`; `exec` answers the number of rows the statement changed.
+- `close` closes the connection, whichever of its `Conn`s it is called on:
+  the connection or a transaction or savepoint that `begin` returned. A
+  transaction's `Conn` is a view of its connection, so there is one thing to
+  close, and closing only the transaction would be `rollback`. A transaction
+  still open is rolled back with every savepoint inside it, as SQLite and
+  Postgres do when a connection ends. After that every operation of every
+  `Conn` of the connection, `rollback` included, is `Err(.Closed)`; `dialect`
+  still answers. `close` again is a no-op that answers `Ok`, as `rollback`
+  after a finished transaction is.
 
 `Dialect` names the engine for code whose SQL differs between them; its
 `Display` is `SQLite`, `Postgres` or the other engine's name.
@@ -10837,6 +10851,29 @@ A trap ends the task it happens in (§17 *Traps, `Maybe` and `Result`*), so
 the rollback on a trap is seen from another task, after a spawned task's
 `Failed` outcome.
 
+```nomi
+fn with_connection<C, T>(open: () -> Result<C, Error>, body: (Conn) -> Result<T, Error>) -> Result<T, Error> where C: Conn
+```
+
+`Db.with_connection` opens a connection with `open`, runs `body` on it and
+closes it. It answers the body's result, or the `Err` of an `open` that
+failed (the body does not run) or of a `close` that failed after the body
+answered `Ok`. The close is also a `defer`, so the connection closes when the
+body answers `Err` or traps; after the close on `Ok` it is the no-op the rules
+above make it.
+
+```nomi
+count = Db.with_connection(fn -> sqlite.open("app.db"), fn conn -> {
+    Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")
+})
+```
+
+It is the one closing helper. A `defer` call answers `Unit`, so it cannot
+report a failed close; `with_connection` reports it, and code that keeps a
+connection past one body, such as a test group's `setup`, closes it with a
+two-line function of its own that drops the result, as `Db.transaction`'s
+rollback does.
+
 ### Testing with `std/sqltest`
 
 `Fake` is a `Conn` that runs no SQL. It records everything sent to it, keeps
@@ -10848,6 +10885,7 @@ fn new(dialect: Dialect = Dialect.Other("fake"), answer: (Statement, List<Statem
 fn log(fake: Fake) -> List<String>
 fn statements(fake: Fake) -> List<Statement>
 fn committed(fake: Fake) -> List<Statement>
+fn closed?(fake: Fake) -> Bool
 ```
 
 `answer` gets the statement and the statements in effect as the connection
@@ -10858,9 +10896,12 @@ transaction or savepoint; one answered `Err` does not. `log` is everything
 sent, each statement as `Statement`'s `Display` writes it and each
 transaction command as a driver would send it: `BEGIN`, `COMMIT` and
 `ROLLBACK` for a transaction, `SAVEPOINT sp1`, `RELEASE SAVEPOINT sp1` and
-`ROLLBACK TO SAVEPOINT sp1` for a savepoint, numbered by depth. `committed` is
-the statements in effect outside every transaction. Every `Conn` that `begin`
-returns shares its connection's record, and the fake follows `Conn`'s rules.
+`ROLLBACK TO SAVEPOINT sp1` for a savepoint, numbered by depth, and `CLOSE` for
+the first `close`. `committed` is the statements in effect outside every
+transaction; a close discards those of every transaction still open.
+`closed?` is whether `close` was called on the fake or on a `Conn` its `begin`
+returned. Every `Conn` that `begin` returns shares its connection's record,
+and the fake follows `Conn`'s rules.
 
 ```nomi
 fn conformance<C>(open: () -> Result<C, sql.Error>) -> List<Failure> where C: Conn
@@ -10875,7 +10916,8 @@ pub struct Failure {
 
 `conformance` runs every rule against connections from `open` and answers
 the rules broken, in the order `rules` lists them; a driver that conforms
-answers `[]`. Each rule opens a fresh connection, creates
+answers `[]`. Each rule opens a fresh connection, closes it when the rule
+ends (a close that fails breaks the rule), creates
 `CREATE TEMPORARY TABLE nomi_conformance (n INTEGER NOT NULL, t TEXT)` on it,
 writes it with `INSERT INTO nomi_conformance (n, t) VALUES ($1, $2)` and reads
 it with `SELECT n, t FROM nomi_conformance ORDER BY n`. The rules cover
@@ -10885,7 +10927,12 @@ own writes, commit and rollback, savepoints (rolled back, committed inside a
 rolled-back transaction, and three deep), rollback after commit and after
 rollback as no-ops, commit and a statement after commit as `Finished`, and
 `Db.transaction` committing on `Ok` and rolling back on `Err`, on a trap and
-in a failed inner transaction. `Failure`'s `Display` is
+in a failed inner transaction, a second close as a no-op, every operation
+after close as `Closed`, closing a transaction closing its connection,
+closing a connection ending its transaction and savepoint, and
+`Db.with_connection` closing on `Ok`, on `Err` and on a trap. The rollback of
+an open transaction by a close is not checked: the suite's table is temporary
+and goes with the connection. `Failure`'s `Display` is
 `rule: message`. `conformance_answer` is an `answer` for `Fake.new` that reads
 the suite's table back from its inserts in effect, so the suite runs against
 the fake:
