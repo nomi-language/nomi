@@ -84,6 +84,10 @@ const usage = `usage:
                                         programs in it in a browser or Node
   nomi dap                              serve the Debug Adapter Protocol on stdin and
                                         stdout, for an editor's debugger
+  nomi expand <file>                    print what the file's declarations written
+                                        with an extension's keyword expand to
+  nomi tool <module> <name> [args]      run a module's tool, tools/<name>.nomi:
+                                        an extension's work that needs effects
   nomi messages accept <locale> <msg>   mark a locale's translation of a message
                                         current, recording the message's text as
                                         the source it was translated from
@@ -190,6 +194,16 @@ func main() {
 			os.Exit(1)
 		}
 		os.Exit(dap.RunTerminal(os.Args[2], os.Stdin, os.Stdout))
+	} else if command == "expand" {
+		if err := runExpand(os.Args[2:], os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	} else if command == "tool" {
+		if err := runTool(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
 	} else if command == "messages" {
 		if err := runMessages(os.Args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, err)
