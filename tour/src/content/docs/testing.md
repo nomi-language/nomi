@@ -584,11 +584,17 @@ behaviour, so each group opts in.
 
 ## A Test That Never Finishes
 
-A test that is still running after 10 seconds is stopped and fails. The
-report gives the line it was running and the calls that led there, and the
-next test runs as usual. `nomi test --timeout 30s` gives each test longer,
-and `--timeout 0` removes the limit. A test under `nomi dap` has no limit,
-so pausing it never makes it fail.
+`nomi test` gives each test 10 seconds. A test that is still running after
+that is stopped and reported as failed. The report shows the line the test was
+running and the calls that led to it. Then the next test runs as usual.
+
+- The 10 seconds are real time, even in a group with a fake clock.
+- They cover the whole test: its group's `clock`, `boot` and `setup` lines as
+  well as the test's own block.
+- `nomi test --timeout 30s` gives each test 30 seconds instead.
+  `--timeout 0` removes the limit.
+- A test run in the debugger, described next, has no limit, so pausing it
+  never makes it fail.
 
 ## Debugging A Test
 
