@@ -7052,6 +7052,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 			}
 		}
 		pipeSlots = computePipeArgSlots(pipeCall.Args, argShift, c.callDefParams(pipeCall.Func), ft.Params)
+		c.routeAroundSeed(pipeCall, pipeCall.Args, pipeSlots, len(ft.Params))
 		for _, na := range positionalNamedConflicts(pipeCall.Args, pipeSlots, c.callDefParams(pipeCall.Func), argShift) {
 			c.addError(na.Line, 1, fmt.Sprintf("parameter '%s' already has a value", na.Name))
 		}
@@ -8430,8 +8431,9 @@ func (c *checker) checkRequiredSlotsFilled(call *ast.Call, args []ast.Node, slot
 			positional[slot] = true
 		}
 	}
+	seed := c.optionalSeedSlot(call)
 	for j := 0; j < nParams; j++ {
-		if filled[j] || defaults[j] {
+		if filled[j] || defaults[j] || j == seed {
 			continue
 		}
 		msg := fmt.Sprintf("missing argument for parameter '%s'", names[j])
@@ -9359,8 +9361,12 @@ func (c *checker) namesFunction(pos Pos) bool {
 func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bool, expected Type, flatVariant bool) Type {
 	errMark := len(c.errors)
 
-	// Check argument count.
+	// Check argument count. A seeded iteration function's `from` may be
+	// left out (optionalSeedSlot).
 	minArgs := len(ft.Params) - ft.DefaultCount
+	if c.optionalSeedSlot(n) >= 0 {
+		minArgs--
+	}
 	if len(n.Args) < minArgs || len(n.Args) > len(ft.Params) {
 		if c.tooFewThroughFuncValue(n, len(ft.Params), len(n.Args), false) {
 			// Reported, as in checkCall.
@@ -9475,6 +9481,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// `spread(1, twice: True)` as "argument 2: expected List<Int>, got Bool".
 	defParams := c.callDefParams(n.Func)
 	posSlots := computePositionalSlots(n.Args, ft.Params, defParams)
+	c.routeAroundSeed(n, n.Args, posSlots, len(ft.Params))
 	for _, na := range positionalNamedConflicts(n.Args, posSlots, c.callDefParams(n.Func), 0) {
 		c.addError(na.Line, 1, fmt.Sprintf("parameter '%s' already has a value", na.Name))
 	}

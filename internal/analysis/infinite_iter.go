@@ -292,7 +292,7 @@ func (c *infiniteIterCheck) endlessCall(call *ast.Call, piped ast.Node, depth in
 		}
 		return nil
 	case "Range.naturals":
-		return &endlessAt{"Range.from", call}
+		return &endlessAt{"Range.naturals", call}
 	case "Range.step_by":
 		return c.endlessStepBy(args, depth)
 	}
@@ -339,7 +339,7 @@ func (c *infiniteIterCheck) endlessCall(call *ast.Call, piped ast.Node, depth in
 // that in either direction.
 func (c *infiniteIterCheck) endlessStepBy(args iterArgs, depth int) *endlessAt {
 	r := c.endless(args.at(iterArg{0, "r"}), depth)
-	if r == nil || r.name != "Range.from" {
+	if r == nil || (r.name != "Range.from" && r.name != "Range.naturals") {
 		return nil
 	}
 	start := int64(0)

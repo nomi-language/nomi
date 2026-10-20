@@ -3,33 +3,42 @@ title: "Locales & Formatting"
 description: "Write numbers, prices, percentages and lists the way a reader's language writes them, pick that language from what the reader asked for, and read numbers they type."
 ---
 
-A shop's order page shows the same facts to every customer: how many items
-are in the cart, what they cost, and who else is watching an item. How those
-facts are written depends on the reader. An English reader sees
-`1,299.50`, a German one `1.299,50`, and a Polish reader counts "2 produkty"
-but "5 produktów".
+People write the same number in different ways. An American writes
+`1,299.50`, a German writes `1.299,50`, and a French reader writes
+`1 299,50`. Lists and plurals differ too. A **locale** names one of these
+ways of writing: a language, and sometimes a country or region, such as
+English as written in Britain.
 
-Nomi keeps this in a few standard library modules:
+The standard library has what you need to write text for a reader's locale:
 
-- [`std/locale`](/reference/locale/) has `Locale`, which names the reader's
-  language, script and region.
-- [`std/plural`](/reference/plural/) has CLDR's plural rules.
+- [`std/locale`](/reference/locale/) has the `Locale` type.
+- [`std/plural`](/reference/plural/) tells you which plural form a number
+  needs.
 - [`std/localize`](/reference/localize/) has the `Localize` interface and the
-  error that number parsing reports.
-- `Int`, `Float`, `Decimal` and `String` have the functions that format and
-  parse numbers and join lists for a locale.
+  error you get when a typed-in number can't be read.
+- `Int`, `Float`, `Decimal` and `String` have functions that format numbers,
+  read numbers back, and join lists.
 
-All of the data comes from one pinned release of
-[CLDR](https://cldr.unicode.org/), the Unicode project's collection of
-locale data. Nothing reads a locale behind your back. Every function whose
-output depends on one takes it as an argument.
+The rules for every locale come from
+[CLDR](https://cldr.unicode.org/), a shared collection of locale data kept by
+the Unicode project. Nomi never guesses the locale. Every function whose
+result depends on one takes the locale as an argument.
+
+The examples in this chapter come from a shop's order page: how many items
+are in the cart, what they cost, and who else is looking at an item.
 
 ## `Locale`
 
-A [`Locale`](/reference/locale/) holds a BCP 47 language tag such as `pt-BR`.
-Write a fixed one as a backtick typed literal. Text from somewhere else, such
-as a query parameter, goes through `Locale.parse`, and a POSIX value such as
-the `LANG` environment variable goes through `Locale.from_posix`:
+A [`Locale`](/reference/locale/) is written as a short code called a
+language tag. `en` is English, `pt-BR` is Portuguese as written in Brazil, and
+`en-GB` is English as written in Britain. The language comes first, then the
+region.
+
+When you know the locale while writing the program, write it as a literal
+with backticks, `` Locale`pt-BR` ``. When it comes from outside, such as a
+web address or a setting, use `Locale.parse`. The `LANG` environment
+variable on Linux and macOS uses a different spelling, such as
+`pl_PL.UTF-8`. `Locale.from_posix` reads that spelling.
 
 ```nomi-run
 import std/locale.Locale
@@ -56,32 +65,33 @@ dbg line 10: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale`pl-PL`)
 dbg line 11: Locale.fallbacks(Locale`es-MX`) = [Locale`es-MX`, Locale`es-419`, Locale`es`]
 -->
 
-Parsing puts the tag in its canonical spelling, so `EN-gb` and `en-GB` are
-the same locale. Interpolating a locale gives the tag. `pt_BR` is how POSIX
-writes it, and `Locale.parse` refuses it with an error that suggests the tag.
-`Locale.from_posix` reads that spelling and drops the `.UTF-8` codeset.
+`Locale.parse` fixes the capital letters, so `EN-gb` becomes `en-GB`.
+Putting a locale in a string gives its code. `pt_BR`, with an underscore, is
+the `LANG` spelling, so `Locale.parse` turns it down and suggests `pt-BR`.
+`Locale.from_posix` accepts it and ignores the `.UTF-8` at the end.
 
-`Locale.fallbacks` is the chain that locale data is looked up along, nearest
-first. Mexican Spanish falls back to Latin American Spanish (`es-419`) before
-plain Spanish.
+When Nomi has no rules for a locale, it uses the nearest one that it has.
+`Locale.fallbacks` shows the order it tries. Mexican Spanish (`es-MX`) falls
+back to Latin American Spanish (`es-419`), then to Spanish (`es`).
 
-A backtick literal is checked when the program is checked, as the
+The compiler checks a backtick literal, as
 [Typed Literals](/typed-literals/#backtick-literals-are-checked-at-compile-time)
-chapter explains. ``Locale`pt_BR` `` does not compile:
+explains, so a misspelled code is caught before the program runs.
+``Locale`pt_BR` `` gives this error:
 
 ```text
 typed literal Locale`pt_BR` is invalid: a locale tag separates subtags with `-`, not `_`: write `pt-BR` (Locale.from_posix reads a POSIX value)
 ```
 
-The check is about the tag's spelling. It does not ask whether the program
-carries data for the locale; the [last section](#which-locales-a-program-carries)
-covers that.
+The check is only about spelling. Whether the program has the data for a
+locale is a separate question, answered in the
+[last section](#which-locales-a-program-carries).
 
 ### Picking the reader's locale
 
-A browser sends the languages its reader prefers, best first. The shop has
-pages in a few languages. `Locale.negotiate` picks the shop locale that
-serves the reader best, or the default when none is close enough:
+A browser tells each website which languages its reader prefers, best first.
+The shop has pages in only a few languages. `Locale.negotiate` picks the one
+that suits the reader best, or a default when none comes close:
 
 ```nomi-run
 import std/locale.Locale
@@ -108,19 +118,19 @@ dbg line 12: page_locale([Locale`ja`, Locale`pl`]) = Locale`pl`
 dbg line 13: page_locale([Locale`ja`]) = Locale`en`
 -->
 
-A Brazilian reader gets the shop's Portuguese and an Austrian one its German.
-The third reader prefers Japanese, which the shop lacks, so their second
-choice wins. The matching is CLDR's, so it knows which languages are close
-to each other.
+A reader from Brazil gets Portuguese, and a reader from Austria gets German.
+The third reader wants Japanese first. The shop has no Japanese, so they get
+their second choice, Polish. The last reader wants only Japanese and gets the
+default, English.
 
 ## Where the locale lives
 
-An application keeps the current locale in an
-[app field](/capabilities-and-context/). Any name works; `locale` is the
-convention. `boot` sets the default, and a request handler replaces it with
-a `with` line for the rest of the request. Formatting functions still take
-the locale as an argument, so the code that formats reads `App.locale` and
-passes it on:
+A program usually keeps the reader's locale in an
+[app field](/capabilities-and-context/). You can call the field anything;
+`locale` is the usual name. `boot` sets a default. Code that handles one
+request replaces it with a `with` line, which lasts until the request is
+done. The functions that format text don't read the field themselves, so
+pass it to them:
 
 ```nomi-run
 import {
@@ -169,19 +179,20 @@ fn cart_total(total: Decimal) -> String {
 /cart in en: 1,299.50
 -->
 
-`accept` stands for the languages a browser sends in its `Accept-Language`
-header. A real `boot` would read the default from the environment, for example
-`Map.get(startup.env, "LANG")` through `Locale.from_posix`. A library cannot
-read your app fields, so a library function that formats text takes a
-`Locale` parameter.
+`accept` stands in for the list of languages a browser sends. In a real
+program, `boot` would take the default from the `LANG` environment variable
+with `Locale.from_posix`. A library can't see your app fields, so a library
+function that writes text for people should take a `Locale` argument.
 
-## Plural categories
+## Plural forms
 
-"1 item" and "2 items" use different forms of the noun. English has two
-forms. Polish has three for whole numbers: "1 produkt", "2 produkty",
-"5 produktów", and "22 produkty" again. CLDR names these forms with plural
-categories, and `PluralCategory.cardinal` gives the category a count selects
-in a locale:
+English has two forms of a noun for counting: "1 item" and "2 items". Other
+languages have more. Polish has three for whole numbers: "1 produkt",
+"2 produkty" and "5 produktów". The form doesn't just grow with the number,
+either: 22 uses the same form as 2, "22 produkty".
+
+CLDR gives each form a name, such as `one`, `few`, `many` or `other`.
+`PluralCategory.cardinal` tells you which form a number needs in a locale:
 
 ```nomi-run
 import {
@@ -221,23 +232,24 @@ ordinal 21: one
 ordinal 22: two
 -->
 
-`PluralCategory.ordinal` is the category of a position. English writes 1st,
-2nd, 3rd and 4th, but 11th and 12th, and then 21st and 22nd again.
+`PluralCategory.ordinal` does the same for positions: 1st, 2nd, 3rd, 4th.
+English has a twist here as well: 11th and 12th, then 21st and 22nd.
 
-Turning a category into the right word is what messages do, and they come
-in a later section. This section shows the categories themselves.
+These names tell you which form to use, not the words themselves. Choosing
+the words is the job of messages, which a later section covers.
 
-A count is an `Int` or a `Decimal`. A Decimal's visible digits count, so
-`1.0d` is `Other` in English ("1.0 items"). A `Float` is not a count, because
-its category depends on how many digits are shown; round it to a `Decimal`
-first.
+Count with an `Int` or a `Decimal`. A `Decimal` keeps the digits you wrote,
+and they change the form: English says "1 item" but "1.0 items", so `1.0d` is
+`other`. A `Float` doesn't keep track of its digits, so it can't be used as
+a count. Turn it into a `Decimal` first.
 
 ## Numbers
 
-`Int.format`, `Float.format` and `Decimal.format` write a number as a reader
-of a locale writes it, and `format_percent` writes a fraction as a
-percentage. A price is a `Decimal`, so it keeps its cents. Formatting money
-with its currency comes later; the examples here print the amount alone.
+`Int.format`, `Float.format` and `Decimal.format` write a number the way a
+reader of a locale expects. `format_percent` writes a fraction as a
+percentage, so `0.15` becomes `15%`. Use `Decimal` for prices, so the cents
+stay exact. Showing the currency with a price comes in a later release; these
+examples print the amount on its own.
 
 ```nomi-run
 import {
@@ -276,20 +288,26 @@ ar-EG: ١٬٢٣٤٬٥٦٧ sold, ١٬٢٩٩٫٥٠, ١٥٪؜ off
 ar-EG-u-nu-latn: 1,234,567 sold, 1,299.50, 15‎%‎ off
 -->
 
-Each locale has its own separators and its own spaces: French groups with a
-narrow no-break space, and German puts a no-break space before `%`. Hindi
-groups by lakhs, so a million is `12,34,567`. Egyptian Arabic writes
-Arabic-Indic digits. The `-u-nu-latn` extension on the tag asks for Latin
-digits in the same locale.
+German swaps the comma and the dot. French separates thousands with a thin
+space that never breaks across lines. Hindi groups digits in twos after the
+first three, so a million is `12,34,567`. Egyptian Arabic uses Arabic digits.
+Adding `-u-nu-latn` to a locale keeps its punctuation but uses the digits
+0 to 9.
 
-`Display` does none of this. `"${sold}"` is `1234567` in every locale,
-because interpolated text goes into URLs, headers and CSV files, where it
-must not change with the reader.
+Putting a number in a string, as in `"${sold}"`, always gives `1234567`.
+That text often ends up in web addresses, headers or CSV files, which a
+program reads, so it must not change from reader to reader.
 
-The options are named arguments. `Int.format` takes `grouping` and
-`min_digits`, `Float.format` takes `min_fraction`, `max_fraction` and
-`grouping`, and `Float.format_percent` takes `max_fraction`. A `Float` is
-rounded half to even; a `Decimal` keeps every digit it has.
+Each format function takes options as named arguments:
+
+- `Int.format`: `grouping` turns the thousands separators on or off, and
+  `min_digits` pads with zeros.
+- `Float.format`: `min_fraction` and `max_fraction` set how many digits come
+  after the decimal point, and `grouping` works as for `Int`.
+- `Float.format_percent`: `max_fraction`.
+
+A `Float` with too many digits is rounded; a tie rounds to the even digit. A
+`Decimal` is never rounded, so every digit it has is shown.
 
 ```nomi-run
 import std/locale.Locale
@@ -316,14 +334,14 @@ dbg line 10: Int.format(7, Locale`en`, min_digits: 2) = "07"
 dbg line 11: Int.format(1234, Locale`pl`) = "1234"
 -->
 
-Polish groups only from five digits, so `1234` stays as it is and `12345`
-is `12 345`.
+Polish leaves four-digit numbers alone, so `1234` has no separator, but
+`12345` is written `12 345`.
 
-## Parsing input
+## Reading numbers people type
 
-A quantity or a price the reader types comes back through `parse_in`, which
-reads the text the matching formatter writes. It never guesses the locale:
-`1.200` is twelve hundred in German and one point two in English.
+When a reader types a quantity or a price, read it with `parse_in` and the
+same locale you used to show numbers to them. The locale matters: `1.200`
+means twelve hundred in German but one point two in English.
 
 ```nomi-run
 import {
@@ -356,24 +374,26 @@ dbg line 12: Int.parse_in(" 3 ", Locale`en`, lenient: True) = Ok(3)
 not a quantity: unexpected `.` at 1
 -->
 
-Parsing is strict by default. It allows a few things a reader does without
-thinking: leaving out the group separators, typing an ordinary space where
-the locale writes a special one, and typing ASCII digits in a locale that
-writes others. Anything else is a
-[`NumberParseError`](/reference/localize/#enum-numberparseerror) that says
-where the text went wrong: `Unexpected`, `Grouping` for a separator where the
-locale puts none, `Empty`, or `OutOfRange`. `at` counts characters from the
-start of the text.
+By default `parse_in` is strict, but it still accepts a few things people
+type without thinking:
 
-`lenient: True` also accepts separators anywhere, space around the number, a
-leading `+`, and a percent sign on either side. `Decimal.parse_in` keeps the
-digits the reader typed, so `49,90` is `49.90d`, and
-`Decimal.parse_percent_in` reads `15 %` as `0.15d`.
+- a number without its thousands separators;
+- an ordinary space where the locale uses a special one;
+- the digits 0 to 9 in a locale that writes other digits.
+
+Anything else gives a
+[`NumberParseError`](/reference/localize/#enum-numberparseerror), which says
+what went wrong and where. `at` counts characters from the start of the text.
+
+`lenient: True` accepts more: separators in any position, spaces around the
+number, a leading `+`, and a percent sign on either side.
+`Decimal.parse_in` keeps the digits the reader typed, so `49,90` becomes
+`49.90d`. `Decimal.parse_percent_in` reads `15 %` as `0.15d`.
 
 ## Lists
 
-The page lists the people watching an item. `String.join_list` joins items
-as a reader of the locale lists them:
+The page shows who else is looking at an item. `String.join_list` joins the
+names the way the reader's language joins them:
 
 ```nomi-run
 import {
@@ -410,21 +430,29 @@ dbg line 17: String.join_list(watching, Locale`en`, width: .Short) = "Anna, Ben,
 dbg line 18: String.join_list(["2 kg", "300 g"], Locale`en`, style: .Unit) = "2 kg, 300 g"
 -->
 
-American English puts a comma before "and", British English does not, and
-Polish writes "i". The `style` is
-[`ListStyle`](/reference/strings/#enum-liststyle): `And` (the default) means
-all of the items, `Or` one of them, and `Unit` the parts of one measure. The
-`width` is [`ListWidth`](/reference/strings/#enum-listwidth): `Wide` (the
-default), `Short` or `Narrow`. To join numbers, format each one first, then
-join the strings.
+American English puts a comma before "and" and British English doesn't.
+Polish uses "i" for "and" and "lub" for "or".
+
+The `style` argument
+([`ListStyle`](/reference/strings/#enum-liststyle)) says what the list means:
+
+- `And`, the default: all of the items.
+- `Or`: one of the items.
+- `Unit`: the parts of one amount, such as a weight.
+
+The `width` argument ([`ListWidth`](/reference/strings/#enum-listwidth))
+chooses `Wide` (the default), `Short` or `Narrow`. To join numbers, format
+each number first, then join the strings.
 
 ## `Localize`
 
-[`Localize`](/reference/localize/#interface-localize) is how a type reads in
-a locale, as `Display` is how it reads in a log line. Its one function is
-`localize(value, locale)`. `Int`, `Float` and `Decimal` implement it with
-their `format`, and `String` returns itself. A type of your own implements
-both when it has both kinds of reader:
+A type can describe itself in two ways. [`Display`](/reference/display/)
+gives text that is the same for everyone, used by `"${...}"` and in logs.
+[`Localize`](/reference/localize/#interface-localize) gives text for a
+reader in a given locale. Its one function is `localize(value, locale)`.
+`Int`, `Float` and `Decimal` implement it with their `format` function, and
+a `String` gives itself back. Give your own type both when it is shown to
+programs and to people:
 
 ```nomi-run
 import {
@@ -465,15 +493,12 @@ en: ships at 1.25 kg
 de: ships at 1,25 kg
 -->
 
-Keep the two apart. Interpolation uses `Display`, which is the same for
-every reader, so it is safe in URLs, headers and CSV rows. Text a person
-reads goes through `Localize` or a `format` function with the reader's
-locale.
+The first line is a CSV row for another program, so it uses `Display`. The
+other two are for people, so they use `Localize` with each reader's locale.
 
 ## Which locales a program carries
 
-A program carries the CLDR data of the locales its `nomi.toml` lists under
-`[i18n]`:
+List the locales your program supports in `nomi.toml`:
 
 ```toml
 # nomi.toml
@@ -481,9 +506,10 @@ A program carries the CLDR data of the locales its `nomi.toml` lists under
 locales = ["en", "de", "pl"]
 ```
 
-`Locale.available()` lists them, in that order. A program with no `[i18n]`
-table, such as a script outside any project or the examples on this page,
-carries every locale CLDR has data for:
+The program then carries the CLDR data for those locales only.
+`Locale.available()` returns them, in the order you wrote them. A program
+without an `[i18n]` section carries every locale CLDR has. That includes a
+single script outside any project, and the examples on this page:
 
 ```nomi-run
 import std/locale.Locale
@@ -500,12 +526,13 @@ dbg line 4: Iter.contains?(Locale.available(), Locale`pl`) = True
 dbg line 5: Iter.count(Locale.available()) = 765
 -->
 
-A locale the program does not list is not an error. It is looked up along
-its fallback chain among the listed locales, then in CLDR's root data. With
-`de` and `pl` listed, `de-CH` formats as `de`, and `fr` formats as root,
-which writes `1,234,567`. Each listed locale adds a few hundred bytes,
-compressed, to a built program, and `nomi build` keeps only the parts of the
-data the program uses.
+Using a locale you didn't list isn't an error. Nomi follows its fallbacks to
+the nearest listed locale. If none matches, it uses CLDR's basic rules, which
+look like English: `1,234,567`. For example, with `de` and `pl` listed,
+`de-CH` (Swiss German) is formatted as German, and `fr` gets the basic rules.
+
+The data is small. Each locale adds a few hundred bytes to a built program,
+and `nomi build` keeps only the parts the program uses.
 
 The next chapter, [FFI & Dynamic](/ffi-and-dynamic/), shows how Nomi calls
 Go code, and how to handle a value whose shape you don't know yet with

@@ -7,12 +7,13 @@ import (
 )
 
 // An iter-sensitive function is a top-level function whose own scope holds a
-// `break` or a `continue` (spec "Named Functions as Callbacks"). Its signal
-// acts only on an iteration it is directly the callback of, so it may be
-// used in two ways: passed as the callback itself (`Iter.map(xs, keep)`), or
-// called as the whole body of a callback lambda that passes its parameters
-// on (`fn acc = 0, x -> keep(acc, x)`, ForwardedCall). Nomi has no non-local
-// control flow, so any other call is an error (iter_sensitive.go).
+// `break` or a `continue` (spec "Named Functions as Callbacks"). Nomi has no
+// non-local control flow: `return`, `break` and `continue` each leave only
+// the function they are written in, and `break` and `continue` hand a signal
+// to the iteration function that called it. So such a function may only be
+// passed as an iteration callback itself (`Iter.map(xs, keep)`,
+// `Iter.reduce(xs, keep, from: 0)`); any call of it is an error
+// (iter_sensitive.go).
 
 // IterSignals is which of `break` and `continue` a function's own scope
 // uses.
@@ -49,8 +50,7 @@ func FuncIterSignals(fd *ast.FuncDef) IterSignals {
 
 // IterSensitive reports whether fd uses `break` or `continue` in its own
 // scope. The checker admits such a top-level function only as an iteration
-// callback or as a forwarding callback's whole body, and the IR builder
-// lowers its body in the signalling form.
+// callback itself, and the IR builder lowers its body in the signalling form.
 func IterSensitive(fd *ast.FuncDef) bool { return FuncIterSignals(fd).Any() }
 
 // OwnScopeSignals is the `break` and `continue` n's own scope holds, as
@@ -72,111 +72,6 @@ func OwnScopeSignals(n ast.Node) IterSignals {
 		return true
 	})
 	return s
-}
-
-// ForwardedCall is the call a callback's whole body is when the callback
-// only forwards to it, or nil: a lambda whose body is one call whose
-// arguments are the lambda's parameters, each once and in order, a pattern
-// parameter written as the same pattern rebuilt (`fn #(n, xs) = #(0, []), x
-// -> keep(#(n, xs), x)`), or a capture whose call takes its holes in order
-// (`&keep(&1)`). Such a callback answers whatever the call answers, so the
-// callee's `break` and `continue` act on the callback's iteration.
-func ForwardedCall(cb ast.Node) *ast.Call {
-	switch t := cb.(type) {
-	case *ast.Lambda:
-		return lambdaForwardedCall(t)
-	case *ast.Capture:
-		call, ok := t.Body.(*ast.Call)
-		if !ok || call == nil {
-			return nil
-		}
-		for i, a := range call.Args {
-			if ast.HoleNumber(a) != i+1 {
-				return nil
-			}
-		}
-		return call
-	}
-	return nil
-}
-
-func lambdaForwardedCall(lam *ast.Lambda) *ast.Call {
-	if lam == nil || lam.Body == nil || len(lam.Body.Stmts) != 1 {
-		return nil
-	}
-	body := lam.Body.Stmts[0]
-	if es, wrapped := body.(*ast.ExprStmt); wrapped {
-		body = es.Expr
-	}
-	call, ok := body.(*ast.Call)
-	if !ok || call == nil || len(call.Args) != len(lam.Params) {
-		return nil
-	}
-	for i, p := range lam.Params {
-		if !rebuildsParam(p, call.Args[i]) {
-			return nil
-		}
-	}
-	return call
-}
-
-// rebuildsParam reports whether arg is parameter p as written: its name, or
-// its pattern rebuilt as a literal of the same shape.
-func rebuildsParam(p ast.Param, arg ast.Node) bool {
-	if p.Destructure == nil {
-		id, ok := arg.(*ast.Ident)
-		return ok && p.Name != "" && !ast.IsDiscardName(p.Name) && id.Name == p.Name
-	}
-	return rebuildsPattern(p.Destructure, arg)
-}
-
-func rebuildsPattern(pat, expr ast.Node) bool {
-	switch p := pat.(type) {
-	case *ast.IdentPattern:
-		id, ok := expr.(*ast.Ident)
-		return ok && !ast.IsDiscardName(p.Name) && id.Name == p.Name
-	case *ast.TuplePattern:
-		lit, ok := expr.(*ast.TupleLit)
-		if !ok || p.Flat || len(lit.Items) != len(p.Patterns) || !sameTypeName(p.TypeName, lit.TypeName) {
-			return false
-		}
-		for i := range p.Patterns {
-			if !rebuildsPattern(p.Patterns[i], lit.Items[i]) {
-				return false
-			}
-		}
-		return true
-	case *ast.StructPattern:
-		lit, ok := expr.(*ast.StructLit)
-		if !ok || lit.Spread != nil || len(lit.Fields) != len(p.Fields) || !sameTypeName(p.TypeName, lit.TypeName) {
-			return false
-		}
-		for i, f := range p.Fields {
-			v := lit.Fields[i]
-			if v.Name != f.Name {
-				return false
-			}
-			if f.Pattern != nil {
-				if !rebuildsPattern(f.Pattern, v.Value) {
-					return false
-				}
-				continue
-			}
-			id, ok := v.Value.(*ast.Ident)
-			if !ok || ast.IsDiscardName(f.Binding) || id.Name != f.Binding {
-				return false
-			}
-		}
-		return true
-	}
-	return false
-}
-
-func sameTypeName(a, b ast.TypeExpr) bool {
-	if a == nil || b == nil {
-		return a == nil && b == nil
-	}
-	return typeExprHoverString(a) == typeExprHoverString(b)
 }
 
 // IterSensitiveCallee is the declaration of the iter-sensitive function a
@@ -219,13 +114,16 @@ func (fa *FileAnalysis) topLevelFunc(fn ast.Node) *ast.FuncDef {
 	return fd
 }
 
-// breaksIteration reports whether a callback body can end its iteration: a
-// `break` of its own, or a forwarded call (ForwardedCall) to a function
-// whose own scope breaks. LoopNeverBreaks asks it.
-func (fa *FileAnalysis) breaksIteration(lam *ast.Lambda) bool {
-	if OwnScopeSignals(lam.Body).Break {
-		return true
+// breaksIteration reports whether a callback can end its iteration: a
+// lambda or a capture with a `break` of its own, or an iter-sensitive
+// function whose own scope breaks, passed as the callback itself. Any other
+// function value cannot signal. LoopNeverBreaks asks it.
+func (fa *FileAnalysis) breaksIteration(cb ast.Node) bool {
+	switch t := cb.(type) {
+	case *ast.Lambda:
+		return t.Body != nil && OwnScopeSignals(t.Body).Break
+	case *ast.Capture:
+		return OwnScopeSignals(t.Body).Break
 	}
-	call := ForwardedCall(lam)
-	return call != nil && FuncIterSignals(fa.IterSensitiveCallee(call.Func)).Break
+	return FuncIterSignals(fa.IterSensitiveCallee(cb)).Break
 }

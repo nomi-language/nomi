@@ -1544,6 +1544,18 @@ under a `take`. Use `map_reduce` when each element has its own output and
 the state only carries what the next one needs. Keep `Iter.reduce` when only
 the final state is wanted.
 
+A fold's starting value goes where its callback is written. A lambda carries
+it as its first parameter's default; a named function is passed itself, with
+the starting value as `from:`:
+
+```nomi
+total = Iter.reduce(orders, add_order, from: 0)
+```
+
+not `Iter.reduce(orders, fn total = 0, o -> add_order(total, o))`, a lambda
+that only passes its parameters on. `Iter.loop` takes a named step the same
+way, `Iter.loop(step, from: start)`.
+
 ## 28. Return `Maybe` for data, trap for a broken promise
 
 When a function you write cannot give the answer asked for, decide by who

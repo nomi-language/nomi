@@ -47,7 +47,7 @@ func TestInfiniteIter_Rejected(t *testing.T) {
 		{"Range.from", "_ = Range.from(1) |> Iter.to_list()", "Iter.to_list", "Range.from"},
 		{"Range.from a negative start", "_ = Range.from(-1) |> Iter.to_list()", "Iter.to_list", "Range.from"},
 		{"Range.from a large negative start", "_ = Range.from(-9_223_372_036_854_775_807) |> Iter.count()", "Iter.count", "Range.from"},
-		{"Range.naturals", "_ = Range.naturals() |> Iter.count()", "Iter.count", "Range.from"},
+		{"Range.naturals", "_ = Range.naturals() |> Iter.count()", "Iter.count", "Range.naturals"},
 		{"Range.step_by", "_ = Range.from(1) |> Range.step_by(2) |> Iter.to_list()", "Iter.to_list", "Range.step_by"},
 		{"Range.step_by down", "_ = Range.naturals() |> Range.step_by(-3) |> Iter.to_list()", "Iter.to_list", "Range.step_by"},
 		{"Range.step_by down from a negative start", "_ = Range.from(-5) |> Range.step_by(-2) |> Iter.to_list()", "Iter.to_list", "Range.step_by"},

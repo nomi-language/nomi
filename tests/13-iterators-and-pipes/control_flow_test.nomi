@@ -182,7 +182,7 @@ fn add_checked(acc: Int, n: Int) -> Int {
     acc + n
 }
 
-test "an iter-sensitive function acts as the callback or its whole body" {
+test "an iter-sensitive function is passed as the callback itself" {
     doubled =
         [3, -1, 4, 500, 6]
         |> Iter.map(checked_score)
@@ -190,7 +190,7 @@ test "an iter-sensitive function acts as the callback or its whole body" {
 
     total =
         [3, -1, 4]
-        |> Iter.reduce(fn acc = 0, n -> add_checked(acc, n))
+        |> Iter.reduce(add_checked, from: 0)
 
     assert doubled == [6, 8, 500]
     assert total == 7

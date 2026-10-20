@@ -45,7 +45,7 @@ func loadIterSensitiveProject(t *testing.T, entry, other string) (*vmhost.Progra
 }
 
 // Another file's iter-sensitive function may be `pub`, and is used from the
-// entry as the callback itself or as a forwarding callback's whole body.
+// entry as the callback itself, a fold's with its starting value as `from:`.
 func TestIterSensitive_AnotherFilesFunctionAsACallback(t *testing.T) {
 	p, err := loadIterSensitiveProject(t, `import {
   std/io
@@ -54,7 +54,7 @@ func TestIterSensitive_AnotherFilesFunctionAsACallback(t *testing.T) {
 
 fn main() {
   io.inspect(Iter.map([3, -1, 4, 500, 6], lib.keep) |> Iter.to_list())
-  io.inspect(Iter.reduce([1, -5, 2], fn acc = 0, n -> lib.add(acc, n)))
+  io.inspect(Iter.reduce([1, -5, 2], lib.add, from: 0))
 }
 `, "")
 	if err != nil {
@@ -69,8 +69,17 @@ fn main() {
 // the call, in the entry and in a file the entry imports, as a call to one
 // of the file's own is.
 func TestIterSensitive_AnotherFilesFunctionCalledDirectlyIsRejected(t *testing.T) {
-	const want = "`lib.keep` uses `break` and `continue`, so it can only be passed as an iteration callback itself"
+	const want = "`lib.keep` uses `break` and `continue`, so it cannot be called: pass it as an iteration callback itself"
 	for _, c := range []struct{ name, entry, other, file string }{
+		{"as the whole body of a callback lambda", `import {
+  std/io
+  lib
+}
+
+fn main() {
+  io.inspect(Iter.map([1, 2], fn x -> lib.keep(x)) |> Iter.to_list())
+}
+`, "", "main.nomi:7:"},
 		{"from the entry", `import {
   std/io
   lib

@@ -382,20 +382,26 @@ var mxFeatures = []mxFeature{
 	{name: "iter reduce pattern seed", typ: "#(Int, List<Int>)",
 		expr: "[1, 2, 3] |> Iter.reduce(fn #(n, xs) = #(0, []), x -> {\n    if x == 2 { continue }\n    #(n + x, xs + [x])\n})",
 		want: "#(4, [1, 3])", tags: tagNested},
-	// An iter-sensitive helper is the callback itself, or the whole body of
-	// a callback lambda that passes its parameters on: its `continue` skips
+	// A fold's starting value given by name, with a named function.
+	{name: "iter reduce from", typ: "Int", expr: "[1, 2, 3] |> Iter.reduce(Int.add, from: 10)", want: "16"},
+	// An iter-sensitive helper is the callback itself: its `continue` skips
 	// the element and its `break v` answers v and stops, as the callback's
-	// own would.
+	// own would. A fold and a loop take their starting value as `from:`.
 	{name: "iter-sensitive callback", decls: "fn skip_two(n: Int) -> Int {\n    if n == 2 { continue }\n    n * 10\n}",
 		typ: "List<Int>", expr: "[1, 2, 3] |> Iter.map(skip_two) |> Iter.to_list()", want: "[10, 30]", tags: tagNested},
-	{name: "iter-sensitive forwarded break", decls: "fn stop_big(acc: Int, n: Int) -> Int {\n    if n > 2 { break acc * 10 }\n    acc + n\n}",
-		typ: "Int", expr: "[1, 2, 3, 4] |> Iter.reduce(fn acc = 0, n -> stop_big(acc, n))", want: "30", tags: tagNested},
-	// Called anywhere else in a callback, its `continue` would skip the rest
-	// of the callback without the callback saying so: rejected in every
+	{name: "iter-sensitive fold break", decls: "fn stop_big(acc: Int, n: Int) -> Int {\n    if n > 2 { break acc * 10 }\n    acc + n\n}",
+		typ: "Int", expr: "[1, 2, 3, 4] |> Iter.reduce(stop_big, from: 0)", want: "30", tags: tagNested},
+	{name: "iter-sensitive loop step", decls: "fn count_up(n: Int) -> Int {\n    if n == 1 { return 3 }\n    if n > 4 { break n * 10 }\n    n + 1\n}",
+		typ: "Int", expr: "Iter.loop(count_up, from: 0)", want: "50", tags: tagNested},
+	// Called anywhere, the whole body of a callback lambda included, its
+	// `continue` would cross the caller's boundary too: rejected in every
 	// context.
 	{name: "iter-sensitive call", decls: "fn skip_two(n: Int) -> Int {\n    if n == 2 { continue }\n    n * 10\n}",
 		typ: "List<Int>", expr: "[1, 2, 3] |> Iter.map(fn x -> {\n    y = skip_two(x)\n    y + 1\n}) |> Iter.to_list()",
 		want: "[11, 31]", tags: tagNested},
+	{name: "iter-sensitive lambda body", decls: "fn skip_two(n: Int) -> Int {\n    if n == 2 { continue }\n    n * 10\n}",
+		typ: "List<Int>", expr: "[1, 2, 3] |> Iter.map(fn x -> skip_two(x)) |> Iter.to_list()",
+		want: "[10, 30]", tags: tagNested},
 	// `Summable.empty_sum()` makes a T with no element, so T must be
 	// determined: by the position over `[]`, or by the inner lists' List.
 	{name: "sum of an empty list", typ: "Int", expr: "Iter.sum([])", want: "0", tags: tagUntyped, reject: mxUnsolved},
@@ -1095,15 +1101,14 @@ var mxCheckerRules = []mxCheckerRule{
 	{match: mxBindsWhollyOpen, want: mxUnsolved,
 		why: "`Iter.sum([])`'s whole type is the T nothing has fixed yet, and the context binds a generic " +
 			"type whose type argument is that T before anything fixes it"},
-	{match: func(c mxCell) bool { return c.f.name == "iter-sensitive call" }, want: mxIterSensitiveUse,
-		why: "an iter-sensitive function may only be an iteration callback itself or a forwarding callback's " +
-			"whole body, and this callback calls it before more code"},
+	{match: func(c mxCell) bool { return c.f.name == "iter-sensitive call" || c.f.name == "iter-sensitive lambda body" },
+		want: mxIterSensitiveUse,
+		why: "an iter-sensitive function may only be passed as an iteration callback itself, and this callback calls it"},
 }
 
 // mxIterSensitiveUse matches the rejection of a call to an iter-sensitive
-// function that is neither an iteration callback itself nor a forwarding
-// callback's whole body.
-const mxIterSensitiveUse = "uses `continue`, so it can only be passed as an iteration callback itself"
+// function.
+const mxIterSensitiveUse = "uses `continue`, so it cannot be called: pass it as an iteration callback itself"
 
 // mxBindsWhollyOpen matches the sum of an empty list inside a context
 // whose own unannotated binding has a generic type whose type argument is

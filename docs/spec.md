@@ -348,7 +348,7 @@ fn add(x: Int, y: Int) -> Int {
 - Types inferred within function body
 - Function bodies always render across multiple lines — `fn add(x: Int, y: Int) -> Int { x + y }` reformats to the multi-line shape shown above. This matches the dominant convention from gofmt, Prettier, dart format, zig fmt, swift-format, and rustfmt's default. Empty bodies stay flat as `{}`. The rule applies to top-level `fn`s, impl-block functions, and interface default functions; inline expression-position blocks like `if cond { x }` keep their flat form (see §11).
 - Last expression is the return value
-- `return` keyword for early exit — `return value` exits the nearest function boundary with `value`. This applies equally to named functions (`fn name(...)`) and lambdas (`fn ... -> ...`) — no non-local returns. There is no non-local `break` or `continue` either: each acts on the iteration whose callback holds it, and a function that uses one acts only on an iteration it is directly the callback of (§12 *Named Functions as Callbacks*). Bare `return` is valid when the function returns `Unit`. A bare `return` that the body would reach its end without is a compiler error: one that is the last statement of a function, lambda or test body, reached through the last statement of a block, either branch of a final `if` or any arm of a final `case` (`` this `return` does nothing: it is the last statement of `reset` ``), and a final `if` or `case` whose every branch is empty or a bare `return` (`` this `if` does nothing: every branch returns and nothing follows it ``). A bare `return` after a `dbg`, or after an assertion outside a test body, is not one: it discards that statement's value. A tail `return value` is legal, and `nomi fmt` rewrites it to `value`. A statement after one that always exits can never run, and is a compiler error at that statement whose help is "remove it". A statement always exits when it is a `return`, `break` or `continue` (`unreachable code after return`); an `if` with an `else` whose every branch always exits (`` unreachable code: the `if` above returns in every branch ``); a `case` whose every arm always exits (`` unreachable code: the `case` above returns in every arm ``); or a block statement that holds one (`unreachable code: the block above always returns`). An `Iter.loop` statement whose callback holds no `break` of its own, and does not forward to a function that breaks, never finishes, and counts the same way (`unreachable code after a loop that never breaks`, with the help "remove it, or give the loop a `break` that ends it"); see §12 *`loop`*. A `todo` statement is `Unit` and does not exit, so code after a stub stays legal while it is written, and no other call counts as an exit.
+- `return` keyword for early exit — `return value` exits the nearest function boundary with `value`. This applies equally to named functions (`fn name(...)`) and lambdas (`fn ... -> ...`). Nomi has no non-local control flow: `return`, `break` and `continue` each leave only the function they are written in, with no exceptions (§12 *Named Functions as Callbacks*). Bare `return` is valid when the function returns `Unit`. A bare `return` that the body would reach its end without is a compiler error: one that is the last statement of a function, lambda or test body, reached through the last statement of a block, either branch of a final `if` or any arm of a final `case` (`` this `return` does nothing: it is the last statement of `reset` ``), and a final `if` or `case` whose every branch is empty or a bare `return` (`` this `if` does nothing: every branch returns and nothing follows it ``). A bare `return` after a `dbg`, or after an assertion outside a test body, is not one: it discards that statement's value. A tail `return value` is legal, and `nomi fmt` rewrites it to `value`. A statement after one that always exits can never run, and is a compiler error at that statement whose help is "remove it". A statement always exits when it is a `return`, `break` or `continue` (`unreachable code after return`); an `if` with an `else` whose every branch always exits (`` unreachable code: the `if` above returns in every branch ``); a `case` whose every arm always exits (`` unreachable code: the `case` above returns in every arm ``); or a block statement that holds one (`unreachable code: the block above always returns`). An `Iter.loop` statement whose callback holds no `break` of its own, a lambda or a named step passed as the callback, never finishes, and counts the same way (`unreachable code after a loop that never breaks`, with the help "remove it, or give the loop a `break` that ends it"); see §12 *`loop`*. A `todo` statement is `Unit` and does not exit, so code after a stub stays legal while it is written, and no other call counts as an exit.
 - `try x` is sugar for `case x { Ok(val) -> val, Err(e) -> return Err(e) }` (and similarly for `Maybe`). Since `return` exits the nearest function boundary, `try` inside a lambda returns from that lambda, not from an outer function.
 - `defer call(args)` evaluates the call's operands where it stands and runs the call when the block it is written in ends, the most recently registered first. A function's or a lambda's body is such a block, so a `defer` in a lambda runs when that invocation of the lambda ends, and one in an `Iter.loop` or other iteration callback runs at the end of each iteration, before the next starts. Every way out of the block runs them: reaching its end, `return`, a callback's `break` or `continue`, `try` propagating a failure, and a trap.
 - `->` separates the parameter list from the return type: `fn add(x: Int, y: Int) -> Int`. In a generic function the return type comes before the `where` clause: `fn shown<T>(x: T) -> String where T: Display { ... }`.
@@ -834,7 +834,7 @@ A capture routes to a trailing callback as a lambda does
 (`do_thing(5, &(&1 * 2))` past a defaulted parameter, *Lambdas at Call
 Sites* above), and it is no reduction's starting value
 (`Iter.reduce(xs, &(&1 + &2))` is `` `Iter.reduce` needs a starting value
-``). It is an operand like any other value: in `&(&1 > 2) and ready`
+``; `Iter.reduce(xs, &(&1 + &2), from: 0)` gives it one). It is an operand like any other value: in `&(&1 > 2) and ready`
 nothing expects a function of the capture, so it is `` cannot infer type
 for `&1` in `&(&1 > 2)` ``, and the function of the whole condition is
 `&(&1 > 2 and ready)`.
@@ -3292,23 +3292,21 @@ fn sum_valid(total: Int, value: Int) -> Int {
     total + value
 }
 
-result = Iter.reduce(values, fn total = 0, value -> sum_valid(total, value))
+result = Iter.reduce(values, sum_valid, from: 0)
 ```
 
-`Iter.reduce` takes its starting value only from its callback lambda's first-parameter default, so a named function is passed to it from a seeded lambda that forwards both parameters, `fn total = 0, value -> sum_valid(total, value)`. Passing the function itself, `Iter.reduce(values, sum_valid)`, is a compile error (§19).
+Nomi has no non-local control flow. `return`, `break` and `continue` each leave only the function they are written in. `return value` hands a value back to the caller; `continue`, `break` and `break value` hand a signal back to the iteration function that called the callback. There are no exceptions.
 
-Using the keywords makes the function **iter-sensitive**. Its `break` and `continue` act only on an iteration it is directly the callback of, so it can be used in exactly two ways:
+Using the keywords makes the function **iter-sensitive**, and so it is used in one way only: passed as an iteration callback itself, positional, by name or piped (`Iter.map(xs, keep)`, `Iter.find(xs, f: is_big)`, `xs |> Iter.map(keep)`). A fold or a loop takes its starting value by name, `from:` (§19 *Iter Interface*, *Starting values*, and *`loop`* below): `Iter.reduce(values, sum_valid, from: 0)`, `Iter.loop(step, from: 0)`. The iteration function calls it, so its signal reaches the iteration function.
 
-- As the callback itself: `Iter.map(xs, keep)`, `Iter.find(xs, f: is_big)`, or a capture that takes the callback's parameters in order, `Iter.map(xs, &keep(&1))`.
-- As the whole body of a callback lambda that passes its parameters on, each once and in order: `fn total = 0, value -> sum_valid(total, value)` above, or `Iter.loop(fn n = 0 -> step(n))`. A parameter bound by a pattern is passed as the same pattern rebuilt: `fn #(n, xs) = #(0, []), x -> keep(#(n, xs), x)`. The lambda answers whatever the function answers, so the function's `continue`, `break` and `break value` are the lambda's own.
-
-Any other use is a compiler error at the use: a call after a binding, in an `if` or `case` arm, as an argument or an operand, from another function, in a `defer` or a `concurrent` block, or from a lambda that is not itself an iteration callback, and naming the function as a value (`f = keep`, `apply(keep, 1)`, `[keep]`). A `continue` inside such a call would skip the rest of the callback without the callback saying so, and Nomi has no non-local control flow (§5). The error reads:
+Any call of it is a compiler error at the call, since the signal would cross the caller's boundary too: as the whole body of a callback lambda (`fn x -> keep(x)`) or a capture (`&keep(&1)`), after a binding, in an `if` or `case` arm, as an argument or an operand, from another function, in a `defer` or a `concurrent` block, or outside every callback. Naming the function as a value (`f = keep`, `apply(keep, 1)`, `[keep]`) is an error too. The error suggests passing the function, in a call its parameters fit: the iteration whose callback holds the call when the function fits that callback, otherwise `Iter.map` for one parameter, or `Iter.reduce` with `from:` for two whose first parameter's type is its result's:
 
 ```text
-`keep` uses `continue`, so it can only be passed as an iteration callback itself (`Iter.map(xs, keep)`) or be the whole body of a callback lambda (`fn x -> keep(x)`)
+`keep` uses `continue`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.map(xs, keep)`
+`add_until_zero` uses `break`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.reduce(xs, add_until_zero, from: <start>)`
 ```
 
-To decide inside a callback, have the helper answer a `Maybe` or an enum, and write the `continue` in the callback:
+Inside a callback the help is "to decide in this callback instead, return a `Maybe` or an enum from `keep` and write `continue` here". To decide inside a callback, have the helper answer a `Maybe` or an enum, and write the `continue` in the callback:
 
 ```nomi
 import std/io
@@ -3320,10 +3318,7 @@ fn score(n: Int) -> Maybe<Int> {
 fn main() {
     doubled =
         Iter.map([3, -1, 4], fn n -> {
-            s = case score(n) {
-                Some(s) -> s
-                None -> continue
-            }
+            Some(s) = score(n) else { continue }
             io.print("kept ${s}")
             s
         })
@@ -3353,7 +3348,7 @@ countdown = Iter.loop(fn n = 5 -> {
 })
 ```
 
-The callback's type is `(S) -> S` — one parameter for the current state, returning the next state. The next state is the callback's result, never an operand of `continue`: bare `continue` repeats with the state unchanged, and `continue #(i + 1, s)` is rejected rather than read as a new state. The default value (`n = 5`) provides the initial state and pins the type `S`. This is the same pattern as `Iter.reduce`, where the accumulator parameter's default provides the initial value. That default is the only initial state, so a callback without one is a compile error at the callback, "`Iter.loop` needs a starting state": a lambda whose parameter has no default (`Iter.loop(fn n: Int -> …)`) and a function value (`Iter.loop(step)`). To loop with a named function, call it from a seeded lambda: `Iter.loop(fn n = 0 -> step(n))`.
+The callback's type is `(S) -> S` — one parameter for the current state, returning the next state. The next state is the callback's result, never an operand of `continue`: bare `continue` starts the next round with the state unchanged, and `continue #(i + 1, s)` is rejected rather than read as a new state. A stateless loop's `continue` is the next round of a read loop; a loop with a state and no effect whose `continue` is reached runs forever, as any loop that reaches no `break` does. The default value (`n = 5`) provides the initial state and pins the type `S`. The initial state may be given by name instead, `from:`, with any callback: `Iter.loop(step, from: 5)` over a named function, or `Iter.loop(fn n -> …, from: 5)`. This is the same rule as `Iter.reduce`'s: exactly one of `from:` and the parameter's default gives the initial state. A callback with neither is a compile error at the callback, "`Iter.loop` needs a starting state", whose help names both spellings: a lambda whose parameter has no default (`Iter.loop(fn n: Int -> …)`) and a function value (`Iter.loop(step)`). Both is "`Iter.loop` has two starting states: `from:` and the default of the callback's parameter", at `from:`, and `from:` beside a stateless callback is "a stateless `Iter.loop` takes no starting state". A starting state written positionally (`Iter.loop(step, 5)`) is "`Iter.loop` takes its starting state by name".
 
 `break value` exits the loop and produces the final value. The state type and the break type are the same type `S` — `break "hello"` inside `Iter.loop(fn n = 5 -> …)` is a compile error.
 
@@ -3443,7 +3438,7 @@ A loop whose callback holds no `break` of its own never finishes. A `break` insi
 Iteration in Nomi composes from a closed set of primitives. There is no user-defined-iteration-function escape hatch — and we haven't found one we'd need:
 
 - **The `Iter` interface** — implement `each_while` (push each element to a `yield` callback until it returns `False`) on a type, and every `Iter` owner function (`Iter.map`, `Iter.reduce`, `Iter.take_while`, …) applies to values of that type.
-- **`Iter.loop`** — general state-threading; covers anything you'd reach for an imperative loop.
+- **`Iter.loop`** — general state-threading; covers anything you'd reach for an imperative loop. Its starting state is the callback lambda's parameter default or `from:` (`Iter.loop(step, from: 0)`).
 - **Composing existing iter ops via pipes** — `Iter.filter`, `Iter.take_while`, `Iter.reduce`, and the rest chain freely.
 
 Every generic iteration op is an `Iter` owner function; container-specific ops (`Map.map_values`, `Set.union`, …) build on them internally. The set of call-sites that accept `break`/`continue` is the closed list of iter-family functions plus `Iter.loop`, and the analyzer enforces that closure. The lowering target for `break`/`continue`/`return` is the compiler/runtime-internal signal described in "`break` and `continue` in Callbacks" above — not a Nomi type, with no surface spelling.
@@ -6175,9 +6170,9 @@ Iter.flat_map(xs, f) / Iter.flatten(xss) / Iter.zip(a, b) / Iter.with_index(xs)
 
 Iter.chunks(xs, n) / Iter.chunk_by(xs, key)
 
-Iter.reduce(xs, fn acc = start, x -> f(acc, x)) / Iter.each(xs, f) / Iter.find(xs, p)
+Iter.reduce(xs, f, from: start) / Iter.each(xs, f) / Iter.find(xs, p)
 
-Iter.scan(xs, fn acc = start, x -> f(acc, x)) / Iter.map_reduce(xs, fn acc = start, x -> #(out, next))
+Iter.scan(xs, f, from: start) / Iter.map_reduce(xs, fn acc = start, x -> #(out, next))
 
 Iter.min(xs) / Iter.max(xs) / Iter.min_by(xs, key) / Iter.max_by(xs, key) / Iter.sum(xs)
 
@@ -6662,9 +6657,9 @@ fn flatten(source: Iter<Iter<U>>) -> List<U>
 
 To join an `Iter<String>` into one `String`, use `String.join(parts, separator)`.
 
-`Iter.reduce` starts from the default of its callback lambda's first parameter: `Iter.reduce(xs, fn sum = 0, x -> sum + x)` is 0 for an empty `xs`. That default is the only starting value. A callback without one is a compile error at the callback, "`Iter.reduce` needs a starting value": a function value (`Iter.reduce(xs, Int.add)`, `xs |> Iter.reduce(add)`), a lambda whose first parameter has no default (`fn a, b -> a + b`), a capture (`&add(&1, &2)`), a callback slot left open (`&Iter.reduce(xs, &1)`) and `Iter.reduce` named as a value. There is no first-element fallback, so a reduction never fails at run time for an empty source. For the least or greatest element, which has no answer for an empty source, use `Iter.min` and `Iter.max`: each answers a `Maybe`, `None` when the source is empty.
+**Starting values.** `Iter.reduce` starts from `from`, or from the default of its callback lambda's first parameter: `Iter.reduce(xs, Int.add, from: 0)` and `Iter.reduce(xs, fn sum = 0, x -> sum + x)` are the same fold, 0 for an empty `xs`. `from:` works with any callback: a named function, a capture, a lambda without a default. Exactly one of the two gives the starting value. A call with neither is a compile error at the callback, "`Iter.reduce` needs a starting value", whose help names both spellings (`` give it with `from:`: `Iter.reduce(xs, add, from: <start>)` ``, and for a lambda also its accumulator's default): a function value (`Iter.reduce(xs, Int.add)`, `xs |> Iter.reduce(add)`), a lambda whose first parameter has no default (`fn a, b -> a + b`), a capture (`&add(&1, &2)`), a callback slot left open (`&Iter.reduce(xs, &1)`) and `Iter.reduce` named as a value. A call with both is "`Iter.reduce` has two starting values: `from:` and the default of the callback's first parameter", at `from:`, with the help "keep one: remove `from:`, or remove the default from `acc`". `from` is given by name: `Iter.reduce(xs, 0, add)` is "`Iter.reduce` takes its starting value by name". The callback is the positional argument after the source wherever `from:` is written, so `Iter.reduce(xs, from: 0, add)` is the same call. There is no first-element fallback, so a reduction never fails at run time for an empty source. For the least or greatest element, which has no answer for an empty source, use `Iter.min` and `Iter.max`: each answers a `Maybe`, `None` when the source is empty.
 
-`Iter.scan` and `Iter.map_reduce` take their starting value the same way, and a callback without one is the same error with their own name ("`Iter.scan` needs a starting value"). `Iter.scan` is lazy: it runs the fold and yields each state after the starting value, one per element, so an empty source yields nothing. `Iter.map_reduce` is eager: its callback answers `#(output, next_state)` for each element, and the call answers the outputs in order with the final state, `#([], start)` for an empty source.
+`Iter.scan` and `Iter.map_reduce` take their starting value the same way, `from:` or the callback lambda's first-parameter default, and the errors are the same with their own names ("`Iter.scan` needs a starting value"). `Iter.scan` is lazy: it runs the fold and yields each state after the starting value, one per element, so an empty source yields nothing. `Iter.map_reduce` is eager: its callback answers `#(output, next_state)` for each element, and the call answers the outputs in order with the final state, `#([], start)` for an empty source.
 
 ```nomi
 [3, 1, 4] |> Iter.scan(fn total = 0, x -> total + x) |> Iter.to_list() // [3, 4, 8]

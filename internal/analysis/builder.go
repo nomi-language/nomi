@@ -4912,7 +4912,7 @@ func (b *builder) resolveTaggedStringTag(n *ast.TaggedString, scope *Scope) {
 		b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
 			Line:    tagLine,
 			Col:     tagCol,
-			Message: fmt.Sprintf("tag '%s' is not in scope — a typed literal `%s\"...\"` requires `%s` to be a type with an `impl Literal for %s` block", n.Tag, n.Tag, n.Tag, n.Tag),
+			Message: fmt.Sprintf("tag '%s' is not in scope — a typed literal %s requires `%s` to be a type with an `impl Literal for %s` block", n.Tag, taggedStringShape(n), n.Tag, n.Tag),
 		})
 		return
 	}
@@ -4950,6 +4950,20 @@ func (b *builder) resolveTaggedStringTag(n *ast.TaggedString, scope *Scope) {
 			Col:     tagCol,
 			Message: fmt.Sprintf("'%s' is a %s, not a typed-literal tag — a tag must be a type with an `impl Literal for %s` block", n.Tag, kindLabel(real), n.Tag),
 		})
+	}
+}
+
+// taggedStringShape spells a typed literal's form as written, in a code
+// span: T"...", T"""...""", or T`...` for a raw literal, whose backtick
+// needs a doubled-backtick span.
+func taggedStringShape(n *ast.TaggedString) string {
+	switch {
+	case n.Raw:
+		return "``" + n.Tag + "`...` ``"
+	case n.Triple:
+		return "`" + n.Tag + `"""..."""` + "`"
+	default:
+		return "`" + n.Tag + `"..."` + "`"
 	}
 }
 
