@@ -23,10 +23,21 @@ import (
 // all of them together, each once. An input whose sources stop reporting
 // anything about it is published empty, which clears it.
 
-// isInputURI reports whether uri is an input the server follows: a TOML
-// file, which is what catalogs are.
+// isInputURI reports whether uri may be an input: a TOML file, which is
+// what catalogs are. An editor sends the server every TOML buffer when it
+// attaches by language rather than by path (Zed), so what the server does
+// with one waits for readsInput.
 func isInputURI(uri string) bool {
 	return filepath.Ext(uriToPath(uri)) == ".toml"
+}
+
+// readsInput reports whether an analysis reads the TOML file at uri: it is
+// a message catalog, under a module's `[i18n].catalogs` directory in a
+// listed locale's. Editing any other TOML file, a Cargo.toml in the same
+// workspace, rechecks nothing.
+func readsInput(uri string) bool {
+	_, ok := analysis.CatalogAt(uriToPath(uri))
+	return ok
 }
 
 // inputDiagnostics holds what each document's analysis said about each
@@ -142,7 +153,7 @@ func (s *Server) publishInputs(notify glsp.NotifyFunc, source string, errs []ana
 // open document, through the programs that read it again, and the closed
 // files of its project.
 func (s *Server) inputChanged(uri string) {
-	if s.notify == nil {
+	if s.notify == nil || !readsInput(uri) {
 		return
 	}
 	go func() {
@@ -163,6 +174,9 @@ type openInputs struct {
 
 // setInput makes text an open input's content and rechecks what reads it.
 func (s *Server) setInput(uri, text string) {
+	if !readsInput(uri) {
+		return
+	}
 	s.openInputs.mu.Lock()
 	if s.openInputs.uris == nil {
 		s.openInputs.uris = map[string]bool{}

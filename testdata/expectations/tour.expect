@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover.
-records 164
+records 166
 declared-cases 21
 failing 0
 C bindings-and-expressions.md:L116
@@ -642,14 +642,14 @@ N 0
 H 705c065f1a3c20be19bef8698b675a80529cdc10531725085cab506eec22c30b
 T dbg line 7: running = [3, 4, 8, 9, 14]
 T
-C locales-and-formatting.md:L135
+C locales-and-formatting.md:L137
 E 0
 N 0
 H f08f52da162cf50ad134e649f7ea5b6b8ef21d8420370a7782f25606cf84a3b1
 T /cart in de: 1.299,50
 T /cart in en: 1,299.50
 T
-C locales-and-formatting.md:L197
+C locales-and-formatting.md:L199
 E 0
 N 0
 H 419669247f9fedff213a2ec9b0bb3da84d6d7ac16a849fdb7adb7236e62e7386
@@ -666,7 +666,7 @@ T ordinal 12: other
 T ordinal 21: one
 T ordinal 22: two
 T
-C locales-and-formatting.md:L254
+C locales-and-formatting.md:L256
 E 0
 N 0
 H 3962eb8f79edd08a72416e1c24d260a8b2ff80922622b3761d0e08d7a217ff1b
@@ -677,7 +677,7 @@ T hi: 12,34,567 sold, 1,299.50, 15% off
 T ar-EG: ١٬٢٣٤٬٥٦٧ sold, ١٬٢٩٩٫٥٠, ١٥٪؜ off
 T ar-EG-u-nu-latn: 1,234,567 sold, 1,299.50, 15‎%‎ off
 T
-C locales-and-formatting.md:L312
+C locales-and-formatting.md:L314
 E 0
 N 0
 H e750df6d9f62acb51af341f5a156791703dc54035f6d1832652f06f154a292cf
@@ -688,7 +688,7 @@ T dbg line 9: Int.format(1234567, Locale`en`, grouping: False) = "1234567"
 T dbg line 10: Int.format(7, Locale`en`, min_digits: 2) = "07"
 T dbg line 11: Int.format(1234, Locale`pl`) = "1234"
 T
-C locales-and-formatting.md:L346
+C locales-and-formatting.md:L348
 E 0
 N 0
 H 44b7c7dc96008dc08ebc7b2505ce70a34805df451e46a23461cf812ccdf4fe20
@@ -700,7 +700,7 @@ T dbg line 11: Int.parse_in(" 3 ", Locale`en`) = Err(#Unexpected{at: 0, text: " 
 T dbg line 12: Int.parse_in(" 3 ", Locale`en`, lenient: True) = Ok(3)
 T not a quantity: unexpected `.` at 1
 T
-C locales-and-formatting.md:L398
+C locales-and-formatting.md:L400
 E 0
 N 0
 H a838f3e15dacf9dd7a41b97f9d63cf060f975f11b738c6c06df785b0a1676bef
@@ -714,7 +714,7 @@ T dbg line 16: String.join_list(["S", "M", "L"], Locale`pl`, style: .Or) = "S, M
 T dbg line 17: String.join_list(watching, Locale`en`, width: .Short) = "Anna, Ben, & Chloé"
 T dbg line 18: String.join_list(["2 kg", "300 g"], Locale`en`, style: .Unit) = "2 kg, 300 g"
 T
-C locales-and-formatting.md:L43
+C locales-and-formatting.md:L45
 E 0
 N 0
 H 1fa1c46a2659605daffd477fb4efb25ca721ef2322e8c4692f918d97f1941025
@@ -725,7 +725,7 @@ T dbg line 9: Locale.parse("pt_BR") = Err(#Underscore{suggestion: "pt-BR"})
 T dbg line 10: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale`pl-PL`)
 T dbg line 11: Locale.fallbacks(Locale`es-MX`) = [Locale`es-MX`, Locale`es-419`, Locale`es`]
 T
-C locales-and-formatting.md:L457
+C locales-and-formatting.md:L459
 E 0
 N 0
 H 23940fab77260b72ebca136e0f6239dd7fa268044d445488bd54c8365757adf9
@@ -733,14 +733,36 @@ T order-1042,1250g
 T en: ships at 1.25 kg
 T de: ships at 1,25 kg
 T
-C locales-and-formatting.md:L514
+C locales-and-formatting.md:L571
+E 0
+N 0
+H 6cd765881f6eed0d7cad6f3cc930980c28d2dbb649c94ff0e8742ae72aadf395
+T 1 item in your cart | 1 produkt w koszyku
+T 2 items in your cart | 2 produkty w koszyku
+T 5 items in your cart | 5 produktów w koszyku
+T 22 items in your cart | 22 produkty w koszyku
+T
+C locales-and-formatting.md:L671
+E 0
+N 0
+H e871b8f1e4633a576f119b003f27e9f5183da23a65aed5a953b615c3757341bf
+T 3 items in your cart
+T Your order is on its way
+T Anna, Ben, and Chloé are watching this item
+T Anna, you have 22 items in your cart
+T 3 produkty w koszyku
+T Zamówienie zostało wysłane
+T Anna, Ben i Chloé oglądają ten produkt
+T Anna, masz 22 produkty w koszyku
+T
+C locales-and-formatting.md:L946
 E 0
 N 0
 H 22fb84e53d4ac3ffacef140a51bce73268d4e51a676f0b43bb171c0c30a5c06d
 T dbg line 4: Iter.contains?(Locale.available(), Locale`pl`) = True
 T dbg line 5: Iter.count(Locale.available()) = 765
 T
-C locales-and-formatting.md:L96
+C locales-and-formatting.md:L98
 E 0
 N 0
 H de7262b3296091d1275aa5fa9cae608a1340bb25bc5348439158a76f5a22f830

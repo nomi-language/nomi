@@ -48,6 +48,9 @@ type Server struct {
 	completions completionResolveCache
 	// snippetSupport is the client's completionItem.snippetSupport.
 	snippetSupport bool
+	// createFiles reports a client whose workspace edits may create
+	// files, which writing a locale's first catalog takes.
+	createFiles bool
 	// relatedInformation is the client's publishDiagnostics.relatedInformation.
 	relatedInformation bool
 	// literals caches the evaluations of static typed literals
@@ -182,10 +185,12 @@ func (s *Server) initialize(ctx *glsp.Context, params *protocol.InitializeParams
 	// answers any other `>`, `{`, quote, `:` or `,` with nothing. Items
 	// carry no documentation until the client resolves them.
 	capabilities.CompletionProvider = &protocol.CompletionOptions{
-		TriggerCharacters: []string{".", ">", "{", "}", `"`, "`", ":", ",", "#", "%"},
+		// `$` and `[` complete in catalogs only (catalogs.go).
+		TriggerCharacters: []string{".", ">", "{", "}", `"`, "`", ":", ",", "#", "%", "$", "["},
 		ResolveProvider:   boolPtr(true),
 	}
 	s.snippetSupport = clientSnippetSupport(params)
+	s.createFiles = clientCreatesFiles(params)
 	s.relatedInformation = clientRelatedInformation(params)
 	s.settings.apply(params.InitializationOptions)
 
@@ -391,6 +396,21 @@ func boolPtr(b bool) *bool { return &b }
 
 // clientSnippetSupport reports whether the client accepts snippet
 // completion items.
+// clientCreatesFiles reports whether the client applies a workspace edit's
+// file creations.
+func clientCreatesFiles(params *protocol.InitializeParams) bool {
+	ws := params.Capabilities.Workspace
+	if ws == nil || ws.WorkspaceEdit == nil || ws.WorkspaceEdit.DocumentChanges == nil || !*ws.WorkspaceEdit.DocumentChanges {
+		return false
+	}
+	for _, op := range ws.WorkspaceEdit.ResourceOperations {
+		if op == protocol.ResourceOperationKindCreate {
+			return true
+		}
+	}
+	return false
+}
+
 func clientSnippetSupport(params *protocol.InitializeParams) bool {
 	td := params.Capabilities.TextDocument
 	if td == nil || td.Completion == nil || td.Completion.CompletionItem == nil {

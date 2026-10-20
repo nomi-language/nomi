@@ -61,7 +61,7 @@ func (c *checker) checkMessage(fn *ast.FuncDef, e *messageExpansion) bool {
 		if ft != nil && i < len(ft.Params) {
 			t = ft.Params[i]
 		}
-		param := c.messageParam(p.Name, t)
+		param := messageParamOf(c.fa, p.Name, t)
 		sig.Params = append(sig.Params, param)
 		c.checkMessageWrapper(p, param, e.wrappers[p.Name])
 	}
@@ -86,8 +86,9 @@ func (c *checker) checkMessage(fn *ast.FuncDef, e *messageExpansion) bool {
 	return len(c.errors) > before
 }
 
-// messageParam is what mf2.Validate reads of a parameter of type t.
-func (c *checker) messageParam(name string, t Type) mf2.Param {
+// messageParamOf is what mf2.Validate reads of a parameter of type t, in
+// the file fa analyzes.
+func messageParamOf(fa *FileAnalysis, name string, t Type) mf2.Param {
 	t = resolveTypeVar(t)
 	p := mf2.Param{Name: name, Kind: mf2.KindOther}
 	if t != nil {
@@ -126,7 +127,7 @@ func (c *checker) messageParam(name string, t Type) mf2.Param {
 			}
 		}
 		if name := concreteTypeName(t); name != "" {
-			p.Localize = c.fa.HasImpl(name, "Localize")
+			p.Localize = fa != nil && fa.HasImpl(name, "Localize")
 		}
 	}
 	return p
@@ -214,7 +215,7 @@ func (c *checker) checkMessageEntry(e *messageExpansion, cat *messageCatalog, si
 	case !mf2.Same(entry.Source.Text, source):
 		if !partial {
 			c.errors = append(c.errors, catalogError(cat, entry.Source.KeySpan.Start, entry.Source.Span.End,
-				fmt.Sprintf("%s: `%s` was translated from an older %s text\n  was: %s\n  now: %s", cat.locale, kd.Name, languageName(e.source), shownText(entry.Source.Text), shownText(source)),
+				fmt.Sprintf("%s: `%s` was translated from an older %s text\n  was:%s\n  now:%s", cat.locale, kd.Name, languageName(e.source), shownText(entry.Source.Text), shownText(source)),
 				fmt.Sprintf("update the translation, then accept it with the quick fix or `nomi messages accept %s %s`", cat.locale, kd.Name)))
 		}
 	}
@@ -234,12 +235,12 @@ func (c *checker) checkMessageEntry(e *messageExpansion, cat *messageCatalog, si
 	}
 }
 
-// shownText is a message text as a diagnostic shows it: on one line when
-// it is one, else indented under the line that names it.
+// shownText is a message text as a diagnostic shows it after the word that
+// names it: on that line when it is one line, else indented under it.
 func shownText(s string) string {
 	s = strings.TrimSpace(s)
 	if !strings.Contains(s, "\n") {
-		return s
+		return " " + s
 	}
 	return "\n        " + strings.ReplaceAll(s, "\n", "\n        ")
 }

@@ -25,7 +25,9 @@ import (
 
 // Config is what a Checker resolves a program against.
 type Config struct {
-	// VirtualFiles are in-memory sibling sources by bare module name, consulted
+	// VirtualFiles are in-memory sibling sources by bare module name, and
+	// an in-memory program's message catalogs by their path with `.toml`
+	// (read through a staged VirtualManifest's `[i18n]`), consulted
 	// before disk for a one-segment import (the tour playground and the REPL).
 	VirtualFiles map[string]string
 	// VirtualManifest is a pre-parsed nomi.toml for a program with no project
@@ -143,14 +145,30 @@ func (c *Checker) manifest() *analysis.Manifest {
 
 // site is the expansion site of the project file with module path
 // modulePath: its catalogs are read from disk under the root when the root
-// has a manifest.
+// has a manifest, and from the virtual files for an in-memory program with
+// a staged one, whose module root is the virtual files' `.`.
 func (c *Checker) site(modulePath string) *analysis.ExpansionSite {
 	m := c.manifest()
 	s := &analysis.ExpansionSite{ModulePath: modulePath, Manifest: m}
-	if m != nil && c.cfg.VirtualManifest == nil {
+	switch {
+	case m == nil:
+	case c.cfg.VirtualManifest == nil:
 		s.Root = c.root
+	default:
+		s.Root = "."
+		s.Read = c.virtualInput
 	}
 	return s
+}
+
+// virtualInput reads an input of an in-memory program from its virtual
+// files, by its path from the virtual module root.
+func (c *Checker) virtualInput(path string) (string, bool) {
+	if filepath.IsAbs(path) || !strings.HasSuffix(path, ".toml") {
+		return "", false
+	}
+	text, ok := c.cfg.VirtualFiles[filepath.ToSlash(filepath.Clean(path))]
+	return text, ok
 }
 
 // Loader is the file loader analysis runs with: virtual files first for a

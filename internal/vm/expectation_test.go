@@ -1006,9 +1006,10 @@ func stageTourBlock(t *testing.T, dir, code string) string {
 }
 
 // tourFileName is an import-path key as a file name, idempotent over a name
-// that already carries the suffix.
+// that already carries the suffix; a message catalog's key is its path,
+// `.toml` included.
 func tourFileName(name string) string {
-	if strings.HasSuffix(name, ".nomi") {
+	if strings.HasSuffix(name, ".nomi") || strings.HasSuffix(name, ".toml") {
 		return name
 	}
 	return name + ".nomi"
