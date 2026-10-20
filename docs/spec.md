@@ -226,10 +226,10 @@ pub enum Error {
 fn validate_internal(c: Config) -> Bool { ... }              // private
 ```
 
-A file qualifies the declarations it exports. Other files import the file and call through its file API object (`io.print(...)`, `#io.IOError.NotFound{...}`). The file API object is only a qualifier: `io` alone, as a statement, a bound value or an argument, is the error `` `io` is a file, not a value ``. Inside the defining file, sibling declarations remain bare (`IOError`, `print`). Plain imports are lexical aliases only. An item imported with `pub import` is re-exported by the current file and becomes part of its public surface; a file itself is never re-exported, so a file's public surface is its own declarations and the items it lists.
+A file qualifies the declarations it exports. Other files import the file and call through its file API object (`io.print(...)`, `#io.Error.NotFound{...}`). The file API object is only a qualifier: `io` alone, as a statement, a bound value or an argument, is the error `` `io` is a file, not a value ``. Inside the defining file, sibling declarations remain bare (`Error`, `print`). Plain imports are lexical aliases only. An item imported with `pub import` is re-exported by the current file and becomes part of its public surface; a file itself is never re-exported, so a file's public surface is its own declarations and the items it lists.
 
 ```nomi
-pub enum IOError {
+pub enum Error {
     NotFound {path: String}
 }
 
@@ -291,7 +291,7 @@ A file or module can re-export items it imports, making them part of its own pub
 
 ```nomi
 // Every selected item, re-exported under its imported name.
-pub import std/io.{IOError, print}
+pub import std/io.{print, write}
 
 // An aliased item is re-exported under its alias.
 pub import other.{Helper as Helpr, Thing}
@@ -308,7 +308,7 @@ pub import {
 
 Rules:
 
-- **Items only, never a file.** A facade publishes exactly the items it lists. Re-exporting a file is a compile-time error at the `pub`, in every spelling: `pub import leaf`, `pub import leaf as lf`, and a brace list whose `self` is the file (`pub import std/io.{self, IOError}`) all report `` `leaf` is a file, and a file cannot be re-exported ``, with a hint to list the items or have importers import the file directly. `self` after an owner type (`Bool.{self, False, True}`) is the type, not a file, and re-exports like any item. A file a facade imports is not one of its items either: `import facade.{leaf}` is the error `` `leaf` is a file that `facade` imports, not an item it exports; import `leaf` directly ``.
+- **Items only, never a file.** A facade publishes exactly the items it lists. Re-exporting a file is a compile-time error at the `pub`, in every spelling: `pub import leaf`, `pub import leaf as lf`, and a brace list whose `self` is the file (`pub import std/io.{self, Error}`) all report `` `leaf` is a file, and a file cannot be re-exported ``, with a hint to list the items or have importers import the file directly. `self` after an owner type (`Bool.{self, False, True}`) is the type, not a file, and re-exports like any item. A file a facade imports is not one of its items either: `import facade.{leaf}` is the error `` `leaf` is a file that `facade` imports, not an item it exports; import `leaf` directly ``.
 - **The whole statement.** `pub` re-exports every item the statement selects, and in a block every entry. A file that re-exports some items and imports others privately writes two statements, an `import { ... }` and a `pub import { ... }`; `nomi fmt` groups each run of imports into those two blocks, the private one first.
 - **One name per item.** A re-exported item is public under its local name: the `as` alias when there is one, the imported name otherwise. Importers of the file see the same name the file itself uses.
 - **No globbing.** There is no `import path.*` form. Each re-exported name is enumerated. This keeps the public surface explicit and prevents upstream changes from silently expanding a downstream module's API.
@@ -7392,7 +7392,7 @@ Batteries-included philosophy (like Go): minimize the need for third-party depen
 | `iter` | The `Iter` interface and every generic iteration owner function, plus `Iter.loop` |
 | `maybe`, `results` | `Maybe`, `Result`, `Infallible` |
 | `add`, `subtract`, `multiply`, `divide`, `comparable`, `equatable`, `hashable`, `discrete`, `steppable`, `variants`, `display`, `debug`, `structs`, `type` | The core interfaces, `Ordering`, `Direction`, and `Type<T>` |
-| `io` | `print`, `write` (no trailing newline), `inspect`, `read_line`, `read_file`, `write_file`, `IOError`, and `capture`, which runs a function against given input and collects what it prints (§36) |
+| `io` | `print`, `write` (no trailing newline), `inspect`, `read_line`, `read_file`, `write_file`, `Error`, and `capture`, which runs a function against given input and collects what it prints (§36) |
 | `tasks`, `channels`, `supervisors`, `timer`, `context`, `startup` | Structured concurrency (§20), `timer.sleep`, `Context` (§28), `Startup` (§27) |
 | `duration`, `instant`, `calendar` | `Duration`, `Instant` (`Instant.now`), and the civil date-time types (§39) |
 | `random` | Pure, seeded random generation (§40) |
@@ -7433,7 +7433,7 @@ A WebAssembly target, `js/wasm` or `wasip1/wasm`, writes `<name>.wasm` by defaul
 
 A `wasip1/wasm` program with at least one `export fn` is written as a WASI reactor instead of a command module (§5, *Exported Functions*): the program is appended to `nomi-vm-reactor`, the same VM linked as a reactor, found, built and downloaded as `nomi-vm` is and checked the same way. `nomi-wasi.js` and `nomi-wasi.d.ts`, the JavaScript host for it, are written beside the module.
 
-The `js/wasm` build keeps the browser build's limits: `io.read_file` and `io.write_file` fail with an `IOError`, even under Node, and a call nests at most 1,000 deep. A command-line program that reads files belongs on `wasip1/wasm`. Every release ships a runner-only archive for each WebAssembly target, so a release `nomi` downloads it as it would any other platform's; the `js/wasm` archive also carries the `wasm_exec.js` of the Go that built its `nomi-vm`, and the `wasip1/wasm` archive carries `nomi-vm-reactor` beside `nomi-vm`.
+The `js/wasm` build keeps the browser build's limits: `io.read_file` and `io.write_file` fail with an `io.Error`, even under Node, and a call nests at most 1,000 deep. A command-line program that reads files belongs on `wasip1/wasm`. Every release ships a runner-only archive for each WebAssembly target, so a release `nomi` downloads it as it would any other platform's; the `js/wasm` archive also carries the `wasm_exec.js` of the Go that built its `nomi-vm`, and the `wasip1/wasm` archive carries `nomi-vm-reactor` beside `nomi-vm`.
 
 ### Compiled programs and nomi-vm
 
@@ -7502,7 +7502,7 @@ const { exitCode, fatal } = await run("./app.wasm", {
 
 `run` fetches and compiles the module once per URL; every later run of it reuses the compiled module. Each run gets a fresh instance in its own worker, so a page stays responsive while a program loops, and `timeoutMs` and `signal` can stop it: the run then resolves with exit code 124 (timeout) or 130 (abort) and a `fatal` text. `worker: false` runs on the page's own thread, one run at a time; a timeout or abort then resolves the run and drops its output, but cannot stop the program. Output reaches the callbacks as written, so a prompt written with `io.write` and no newline appears before the program waits for input. Standard input is a string, served and then ended; an async function, asked for one line at a time, with `null` ending the input; or absent, so `io.read_line` returns `Err("eof")` at once. The environment holds what `env` gives plus `NOMI_COLOR=never`, unless `env` sets it, so diagnostics carry no colour codes; nothing comes from the page's URL or cookies. Arguments and environment together must fit in the 8 KB Go's loader reserves for them.
 
-The exit code is `nomi run`'s: 0, or 1 for a `main` returning `Err`, a trap or a failed assertion. When the Go runtime stops (an allocation past the 1 GiB cap, a deadlock), the run resolves with exit code 2 and Go's own line, such as `fatal error: out of memory`, as `fatal`. The browser build's limits apply as under `--target js/wasm`: file access fails with an `IOError`, a call nests at most 1,000 deep, and no signal arrives. The clock, `std/random`, tasks, channels and `sleep` work; tasks share the worker's one thread, so a task that never yields starves the others.
+The exit code is `nomi run`'s: 0, or 1 for a `main` returning `Err`, a trap or a failed assertion. When the Go runtime stops (an allocation past the 1 GiB cap, a deadlock), the run resolves with exit code 2 and Go's own line, such as `fatal error: out of memory`, as `fatal`. The browser build's limits apply as under `--target js/wasm`: file access fails with an `io.Error`, a call nests at most 1,000 deep, and no signal arrives. The clock, `std/random`, tasks, channels and `sleep` work; tasks share the worker's one thread, so a task that never yields starves the others.
 
 `index.html` loads `nomi.js` with a `<script type="module" src>` and no inline script, so it works under a strict `script-src`. `nomi.js` mounts itself on every element with a `data-nomi-program="app.wasm"` attribute: an output pane with standard error in a distinct colour, an input line that is enabled while the program waits for a line (Enter sends it, Ctrl-D on an empty line ends the input), the exit status, and a button that runs the program again. A page that imports `run` itself needs no such element. The page needs a server, since a browser does not fetch modules from `file:` URLs: `python3 -m http.server -d hello-web` serves one locally. Serve `app.wasm` as `Content-Type: application/wasm`, compressed with brotli or gzip (a hello world is 11 MB, 2 MB with brotli); Cloudflare Pages, Netlify and Vercel do both themselves. Without that content type the loader still works, compiling from the whole response instead of streaming it.
 
@@ -10122,8 +10122,8 @@ type: values come from parsing, and two spellings of one locale are equal.
 The functions are owner functions of `Locale` (`Locale.parse(tag)`):
 
 ```nomi
-fn parse(tag: String) -> Result<Locale, LocaleError>
-fn from_posix(value: String) -> Result<Locale, LocaleError>
+fn parse(tag: String) -> Result<Locale, Error>
+fn from_posix(value: String) -> Result<Locale, Error>
 fn language(locale: Locale) -> String
 fn script(locale: Locale) -> Maybe<String>
 fn region(locale: Locale) -> Maybe<String>
@@ -10133,14 +10133,14 @@ fn negotiate(requested: List<Locale>, available: List<Locale>, default: Locale) 
 
 - **Parsing canonicalizes.** Case is normalized (`EN-us` is `en-US`,
   `zh-hant-hk` is `zh-Hant-HK`) and deprecated subtags are replaced (`iw` is
-  `he`, `in` is `id`, `sh` is `sr-Latn`). A failure is a `LocaleError`:
+  `he`, `in` is `id`, `sh` is `sr-Latn`). A failure is a `locale.Error`:
   `Empty`; `Underscore {suggestion}` for a POSIX spelling such as `pt_BR`,
   whose suggestion is `pt-BR`; `Malformed {text}` for text that is not a
   well-formed tag; `UnknownSubtag {subtag}` for a well-formed tag with an
   unregistered subtag (`xx`).
 - **The typed literal.** `` Locale`pt-BR` `` is a `Locale`. Its handler is
   `Locale.parse`, so by the raw-literal rule (§16 *Typed literals*) a
-  malformed tag is a compile error at the literal, worded by `LocaleError`'s
+  malformed tag is a compile error at the literal, worded by `locale.Error`'s
   `Display`:
   ``typed literal Locale`pt_BR` is invalid: a locale tag separates subtags with `-`, not `_`: write `pt-BR` (Locale.from_posix reads a POSIX value)``.
   The literal does not check that the program has data for the locale.
@@ -10436,9 +10436,9 @@ their bytes. `Display` gives the lowercase hyphenated form
 The functions are owner functions of `Uuid` (`Uuid.parse(text)`):
 
 ```nomi
-fn parse(text: String) -> Result<Uuid, UuidError>
+fn parse(text: String) -> Result<Uuid, Error>
 fn nil() -> Uuid
-fn from_bytes(data: Bytes) -> Result<Uuid, UuidError>
+fn from_bytes(data: Bytes) -> Result<Uuid, Error>
 fn to_bytes(id: Uuid) -> Bytes
 fn version(id: Uuid) -> Int
 fn v4() -> Result<Uuid, random.Error>
@@ -10447,7 +10447,7 @@ fn v7() -> Result<Uuid, random.Error>
 
 - **Parsing** reads the 36-character hyphenated form in either case. Braces,
   a `urn:uuid:` prefix and the 32 digits without hyphens are not accepted. A
-  failure is a `UuidError`: `Length {length}` for text that is not 36
+  failure is a `uuid.Error`: `Length {length}` for text that is not 36
   characters (or bytes that are not 16), `Separator {index, found}` for a
   missing hyphen, and `Digit {index, found}` for a character that is not a
   hexadecimal digit. `index` counts characters from 0.

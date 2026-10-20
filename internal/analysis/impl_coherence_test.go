@@ -273,16 +273,16 @@ func TestPopulateQualifiedReceivers_KeepsNamespaceSegment(t *testing.T) {
 
 func TestDetectImplCollisions_NamespacedAndBareReceiverAreDistinct(t *testing.T) {
 	// impl Display for Json.DecodeError (std/json) alongside
-	// impl Display for DecodeError (std/dynamic). Two types, two slots.
+	// impl Display for DecodeError (app/errors). Two types, two slots.
 	fnJSON := implFuncDef("to_string", "Display", "Json.DecodeError")
-	fnDynamic := implFuncDef("to_string", "Display", "DecodeError")
+	fnBare := implFuncDef("to_string", "Display", "DecodeError")
 	index := map[string]map[string][]*ast.FuncDef{
-		"Display": {"to_string": {fnJSON, fnDynamic}},
+		"Display": {"to_string": {fnJSON, fnBare}},
 	}
-	files := map[*ast.FuncDef]string{fnJSON: "std/json", fnDynamic: "std/dynamic"}
+	files := map[*ast.FuncDef]string{fnJSON: "std/json", fnBare: "app/errors"}
 	receivers := map[*ast.FuncDef]string{
-		fnJSON:    "json.Json.DecodeError",
-		fnDynamic: "dynamic.DecodeError",
+		fnJSON: "json.Json.DecodeError",
+		fnBare: "errors.DecodeError",
 	}
 
 	if errs := detectImplCollisions(index, files, receivers, nil, nil, nil); len(errs) != 0 {

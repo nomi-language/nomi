@@ -661,6 +661,11 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 			// `#Json.ShapeError{...}` builds like a simple struct name.
 			return bl.structMakeOf(t, d)
 		}
+		if k, isStd := bl.g.qualifiedStdKind(tn); isStd && k.tag == tagNamed && k.def != nil && !k.def.isEnum {
+			// `#dynamic.Error{...}`: a std struct named through its module's
+			// qualifier, which the program's registry does not hold.
+			return bl.structMakeOf(t, k.def)
+		}
 		return bl.variantStructLit(t, tn.Module, tn.Member.TypeString())
 	case *ast.DotVariantType:
 		if tn.ResolvedEnum == "" {

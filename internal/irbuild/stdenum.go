@@ -174,8 +174,8 @@ const (
 	// The Nomi field NAME is part of the representation here in a way no other
 	// form's is, and that is what makes this a separate form rather than
 	// payloadScalar with a flag. A positional payload is reached by position, so
-	// `IOError.NotFound(p)` and `Error.InvalidValue(m)` bind identically; a
-	// struct-shaped one is reached by NAME, and `case e { #IOError.NotFound{path}
+	// `io.Error.NotFound(p)` and `Error.InvalidValue(m)` bind identically; a
+	// struct-shaped one is reached by NAME, and `case e { #io.Error.NotFound{path}
 	// -> … }` binds `path` because the declaration spells it `path`. So the spec
 	// has to state the Nomi name, the shape check has to hold std's declaration
 	// to it, and the variantDef has to carry it — three places a positional row
@@ -437,7 +437,7 @@ func (v *stdEnumVariantSpec) declaredShapeOK(te ast.TypeExpr, specs []stdEnumSpe
 // The default is rejected rather than honoured, and that is the same standard
 // stdstruct.go applies to a defaulted stdlib field: a default is Nomi source
 // belonging to the declaring module, and a shared def has no gen to lower it in.
-// A std edit that gave `IOError.NotFound` a `path: String = ""` therefore
+// A std edit that gave `io.Error.NotFound` a `path: String = ""` therefore
 // produces no anchor and the type keeps refusing, which is a refusal rather than
 // a silently-dropped initializer.
 func (v *stdEnumVariantSpec) declaredStructShapeOK(fields []ast.StructField) bool {
@@ -544,10 +544,10 @@ var stdEnumSpecs = []stdEnumSpec{{
 		scalarVariant("Ambiguous", "Msg", kindString),
 	},
 }, {
-	// std/dynamic's path segment. It is here because `DecodeError.path` is
+	// std/dynamic's path segment. It is here because `Error.path` is
 	// `List<PathSegment>`, so without it that struct's field resolves to
 	// nothing and the whole type refuses as `stdlib type |
-	// std/dynamic.DecodeError`.
+	// std/dynamic.Error`.
 	//
 	// The first row whose two payloads are DIFFERENT Go types. calendar.Error's
 	// five variants all carry a String and share one `Msg` field; `Field String`
@@ -628,12 +628,12 @@ var stdEnumSpecs = []stdEnumSpec{{
 		bareVariant("Null"),
 	},
 }, {
-	// std/io's `IOError`, and the FIRST STRUCT-SHAPED PAYLOAD in this family.
+	// std/io's `Error`, and the FIRST STRUCT-SHAPED PAYLOAD in this family.
 	//
 	// After the Json row, for the reason that row states: rows name each other
 	// POSITIONALLY through the index constants below.
 	//
-	// `Result<String, IOError>` and `Result<Unit, IOError>` are the result types
+	// `Result<String, Error>` and `Result<Unit, Error>` are the result types
 	// of `io.read_file` and `io.write_file`, so without it neither signature
 	// projects.
 	//
@@ -641,7 +641,7 @@ var stdEnumSpecs = []stdEnumSpec{{
 	// over one `Msg`: a struct-shaped payload's field name is part of the
 	// declaration being anchored, so `path` and `reason` get one slot each.
 	origin:   "std/io",
-	nomi:     "IOError",
+	nomi:     "Error",
 	goType:   reflect.TypeFor[rt.IOError](),
 	tagField: "Tag",
 	variants: []stdEnumVariantSpec{
@@ -751,12 +751,12 @@ var stdEnumSpecs = []stdEnumSpec{{
 		structScalarVariant("OsEntropy", "reason", "Reason", kindString),
 	},
 }, {
-	// std/locale's `LocaleError`, the error of `Locale.parse`,
+	// std/locale's `Error`, the error of `Locale.parse`,
 	// `Locale.from_posix` and the ``Locale`…` `` literal. Random's Error
 	// shape: struct-shaped scalar payloads beside a bare variant, one slot
 	// each. See rt/localeerror.go.
 	origin:   "std/locale",
-	nomi:     "LocaleError",
+	nomi:     "Error",
 	goType:   reflect.TypeFor[rt.LocaleError](),
 	tagField: "Tag",
 	variants: []stdEnumVariantSpec{
@@ -853,7 +853,7 @@ const stdEnumOrdering = 0
 const stdEnumDirection = 1
 
 // stdEnumPathSegment indexes the PathSegment spec, which std/dynamic's
-// `DecodeError.path` names as its element type. An index rather than a name
+// `Error.path` names as its element type. An index rather than a name
 // lookup for stdEnumOrdering's reason, and pinned by
 // TestStdEnumSpecIndicesNameTheirRow so a row inserted above it fails by name
 // rather than silently repointing the field at another enum.

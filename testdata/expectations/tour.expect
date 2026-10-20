@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover.
-records 154
+records 164
 declared-cases 21
 failing 0
 C bindings-and-expressions.md:L116
@@ -641,6 +641,113 @@ E 0
 N 0
 H 705c065f1a3c20be19bef8698b675a80529cdc10531725085cab506eec22c30b
 T dbg line 7: running = [3, 4, 8, 9, 14]
+T
+C locales-and-formatting.md:L125
+E 0
+N 0
+H f08f52da162cf50ad134e649f7ea5b6b8ef21d8420370a7782f25606cf84a3b1
+T /cart in de: 1.299,50
+T /cart in en: 1,299.50
+T
+C locales-and-formatting.md:L186
+E 0
+N 0
+H 419669247f9fedff213a2ec9b0bb3da84d6d7ac16a849fdb7adb7236e62e7386
+T 1 in the cart: en one, pl one
+T 2 in the cart: en other, pl few
+T 5 in the cart: en other, pl many
+T 22 in the cart: en other, pl few
+T ordinal 1: one
+T ordinal 2: two
+T ordinal 3: few
+T ordinal 4: other
+T ordinal 11: other
+T ordinal 12: other
+T ordinal 21: one
+T ordinal 22: two
+T
+C locales-and-formatting.md:L242
+E 0
+N 0
+H 3962eb8f79edd08a72416e1c24d260a8b2ff80922622b3761d0e08d7a217ff1b
+T en: 1,234,567 sold, 1,299.50, 15% off
+T de: 1.234.567 sold, 1.299,50, 15 % off
+T fr: 1 234 567 sold, 1 299,50, 15 % off
+T hi: 12,34,567 sold, 1,299.50, 15% off
+T ar-EG: ١٬٢٣٤٬٥٦٧ sold, ١٬٢٩٩٫٥٠, ١٥٪؜ off
+T ar-EG-u-nu-latn: 1,234,567 sold, 1,299.50, 15‎%‎ off
+T
+C locales-and-formatting.md:L294
+E 0
+N 0
+H e750df6d9f62acb51af341f5a156791703dc54035f6d1832652f06f154a292cf
+T dbg line 6: Float.format(rating, Locale`de`, max_fraction: 1) = "4,8"
+T dbg line 7: Float.format(4.5, Locale`de`, min_fraction: 2) = "4,50"
+T dbg line 8: Float.format_percent(0.256, Locale`en`) = "26%"
+T dbg line 9: Int.format(1234567, Locale`en`, grouping: False) = "1234567"
+T dbg line 10: Int.format(7, Locale`en`, min_digits: 2) = "07"
+T dbg line 11: Int.format(1234, Locale`pl`) = "1234"
+T
+C locales-and-formatting.md:L328
+E 0
+N 0
+H 44b7c7dc96008dc08ebc7b2505ce70a34805df451e46a23461cf812ccdf4fe20
+T dbg line 7: Int.parse_in("1.200", Locale`de`) = Ok(1200)
+T dbg line 8: Int.parse_in("1200", Locale`de`) = Ok(1200)
+T dbg line 9: Decimal.parse_in("49,90", Locale`pl`) = Ok(49.90d)
+T dbg line 10: Int.parse_in("1,200", Locale`de`) = Err(#Unexpected{at: 1, text: ","})
+T dbg line 11: Int.parse_in(" 3 ", Locale`en`) = Err(#Unexpected{at: 0, text: " "})
+T dbg line 12: Int.parse_in(" 3 ", Locale`en`, lenient: True) = Ok(3)
+T not a quantity: unexpected `.` at 1
+T
+C locales-and-formatting.md:L34
+E 0
+N 0
+H 1fa1c46a2659605daffd477fb4efb25ca721ef2322e8c4692f918d97f1941025
+T dbg line 6: brazil = Locale`pt-BR`
+T dbg line 7: "${brazil}" = "pt-BR"
+T dbg line 8: Locale.parse("EN-gb") = Ok(Locale`en-GB`)
+T dbg line 9: Locale.parse("pt_BR") = Err(#Underscore{suggestion: "pt-BR"})
+T dbg line 10: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale`pl-PL`)
+T dbg line 11: Locale.fallbacks(Locale`es-MX`) = [Locale`es-MX`, Locale`es-419`, Locale`es`]
+T
+C locales-and-formatting.md:L378
+E 0
+N 0
+H a838f3e15dacf9dd7a41b97f9d63cf060f975f11b738c6c06df785b0a1676bef
+T en: Anna, Ben, and Chloé
+T en-GB: Anna, Ben and Chloé
+T pl: Anna, Ben i Chloé
+T ja: Anna、Ben、Chloé
+T dbg line 14: String.join_list(["Anna", "Ben"], Locale`en`) = "Anna and Ben"
+T dbg line 15: String.join_list(["S", "M", "L"], Locale`en`, style: .Or) = "S, M, or L"
+T dbg line 16: String.join_list(["S", "M", "L"], Locale`pl`, style: .Or) = "S, M lub L"
+T dbg line 17: String.join_list(watching, Locale`en`, width: .Short) = "Anna, Ben, & Chloé"
+T dbg line 18: String.join_list(["2 kg", "300 g"], Locale`en`, style: .Unit) = "2 kg, 300 g"
+T
+C locales-and-formatting.md:L429
+E 0
+N 0
+H 23940fab77260b72ebca136e0f6239dd7fa268044d445488bd54c8365757adf9
+T order-1042,1250g
+T en: ships at 1.25 kg
+T de: ships at 1,25 kg
+T
+C locales-and-formatting.md:L488
+E 0
+N 0
+H 22fb84e53d4ac3ffacef140a51bce73268d4e51a676f0b43bb171c0c30a5c06d
+T dbg line 4: Iter.contains?(Locale.available(), Locale`pl`) = True
+T dbg line 5: Iter.count(Locale.available()) = 765
+T
+C locales-and-formatting.md:L86
+E 0
+N 0
+H de7262b3296091d1275aa5fa9cae608a1340bb25bc5348439158a76f5a22f830
+T dbg line 10: page_locale([Locale`pt-BR`, Locale`en-US`]) = Locale`pt`
+T dbg line 11: page_locale([Locale`de-AT`]) = Locale`de`
+T dbg line 12: page_locale([Locale`ja`, Locale`pl`]) = Locale`pl`
+T dbg line 13: page_locale([Locale`ja`]) = Locale`en`
 T
 C modules-and-imports.md:L120
 E 0

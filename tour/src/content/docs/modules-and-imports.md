@@ -288,7 +288,7 @@ from several files, so its users import from one place:
 pub import other/parser.Parser
 
 // Re-export several items at once.
-pub import std/io.{IOError, print}
+pub import std/io.{print, write}
 
 // An alias is the name consumers see: `parse_source`, not `parse`.
 pub import other/parser.{parse as parse_source}

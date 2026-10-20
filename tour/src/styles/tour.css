@@ -96,6 +96,12 @@ pre.nomi-tour {
   line-height: 1.5;
   white-space: pre;
 }
+/* Every other fenced block (```text output, error messages) scrolls inside
+   its box like the highlighted ones, rather than spilling past its border. */
+.sl-markdown-content pre:not(.nomi-tour) {
+  max-width: 100%;
+  overflow-x: auto;
+}
 pre.nomi-tour.nomi-code-nomi,
 pre.nomi-tour.nomi-code-go,
 pre.nomi-tour.nomi-code-js {

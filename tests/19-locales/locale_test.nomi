@@ -1,4 +1,4 @@
-import std/locale.{Locale, LocaleError}
+import std/locale.{self, Locale}
 
 test "parsing canonicalizes case and deprecated subtags" {
     assert Locale.parse("EN-us") == Ok(Locale`en-US`)
@@ -15,11 +15,11 @@ test "unicode extensions are kept" {
 }
 
 test "invalid tags are typed errors" {
-    assert Locale.parse("") == Err(LocaleError.Empty)
-    assert Locale.parse("pt_BR") == Err(#LocaleError.Underscore{suggestion: "pt-BR"})
-    assert Locale.parse("en--US") == Err(#LocaleError.Malformed{text: "en--US"})
-    assert Locale.parse("C") == Err(#LocaleError.Malformed{text: "C"})
-    assert Locale.parse("xx") == Err(#LocaleError.UnknownSubtag{subtag: "xx"})
+    assert Locale.parse("") == Err(locale.Error.Empty)
+    assert Locale.parse("pt_BR") == Err(#locale.Error.Underscore{suggestion: "pt-BR"})
+    assert Locale.parse("en--US") == Err(#locale.Error.Malformed{text: "en--US"})
+    assert Locale.parse("C") == Err(#locale.Error.Malformed{text: "C"})
+    assert Locale.parse("xx") == Err(#locale.Error.UnknownSubtag{subtag: "xx"})
 }
 
 test "the parts of a locale" {
@@ -38,7 +38,7 @@ test "POSIX values" {
     assert Locale.from_posix("C") == Ok(Locale`und`)
     assert Locale.from_posix("POSIX") == Ok(Locale`und`)
     assert Locale.from_posix("C.UTF-8") == Ok(Locale`und`)
-    assert Locale.from_posix("") == Err(LocaleError.Empty)
+    assert Locale.from_posix("") == Err(locale.Error.Empty)
 }
 
 test "fallback chains follow CLDR's parent locales" {
