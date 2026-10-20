@@ -79,7 +79,7 @@ test "an owner-qualified impl fn" {
 // function) passed as the callback of the iteration operations that catch
 // them. Its body is lowered in the signalling form its arity names: two
 // parameters is a reduction's, one an adapter's or `Iter.each`'s. A
-// reduction reaches it through a seeded lambda that only forwards to it, so
+// reduction takes it as its callback with the starting value as `from:`, so
 // its signals stop the reduction.
 func TestNamedCallback_IterSensitiveFunctionsRun(t *testing.T) {
 	const src = `import std/io
@@ -150,8 +150,8 @@ test "take_while stops with break False" {
 }
 
 test "reduce continues and breaks with the accumulator" {
-  assert Iter.reduce([1, -5, 2, 3, 20, 4], fn total = 0, n -> sum_small(total, n)) == 26
-  assert Iter.reduce([1, 2, 0, 4], fn total = 0, n -> stop_at_zero(total, n)) == 3
+  assert Iter.reduce([1, -5, 2, 3, 20, 4], sum_small, from: 0) == 26
+  assert Iter.reduce([1, 2, 0, 4], stop_at_zero, from: 0) == 3
 }
 
 test "each stops" {
@@ -166,32 +166,6 @@ test "iterate stops" {
 	out := irTestBodyVM(t, src, 6)
 	if !strings.Contains(out, ":: each stops\n  each 1\n  each 2\n") || strings.Contains(out, "each 3") {
 		t.Errorf("Iter.each did not stop at the named callback's break:\n%s", out)
-	}
-}
-
-// A callback lambda whose whole body forwards to an iter-sensitive function
-// answers its signals as its own (irsignalcall.go), so nothing declines.
-// irsignalcall_test.go runs such callbacks.
-func TestNamedCallback_IterSensitiveForwardedFromACallbackLowers(t *testing.T) {
-	const src = `import std/io
-
-fn skip_odd(n: Int) -> Int {
-  if n % 2 == 1 {
-    continue
-  }
-  n
-}
-
-fn evens(xs: List<Int>) -> List<Int> {
-  Iter.map(xs, fn x -> skip_odd(x)) |> Iter.to_list()
-}
-
-fn main() {
-  io.print(evens([1, 2]))
-}
-`
-	if declined := irDeclinesOf(t, src); len(declined) != 0 {
-		t.Fatalf("declined %v; want every body lowered", declined)
 	}
 }
 

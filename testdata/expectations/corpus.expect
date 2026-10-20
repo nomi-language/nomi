@@ -2135,7 +2135,7 @@ T
 C 13-iterators-and-pipes/control_flow_test.nomi
 E 0
 N 8
-H 0b81c1f17dbeb874ecf5c8424684743144f04b06fddac3e8446f9486f410e9c6
+H 1af2f8a8c56befbe525fbefc0988a2696ae0113405f9e2838608b2b2b81e2a9c
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: reduce supports break and continue
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: map supports break and continue
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: filter supports break values
@@ -2143,7 +2143,7 @@ T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: find returns 
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: each accepts break continue and return in callbacks
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: return inside iter callbacks is lambda scoped
 T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: reduce with a pattern seed supports continue
-T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: an iter-sensitive function acts as the callback or its whole body
+T ok <root>/tests/13-iterators-and-pipes/control_flow_test.nomi :: an iter-sensitive function is passed as the callback itself
 T test result: ok. 8 passed, 0 failed
 T
 C 13-iterators-and-pipes/infinite_test.nomi

@@ -6,7 +6,7 @@ import (
 )
 
 // iterSensitiveValueError is the error at a value use of stop.
-var iterSensitiveValueError = iterSensitiveUseError("stop", "`break`")
+var iterSensitiveValueError = iterSensitiveUseError("stop", "`break`", "Iter.map(xs, stop)")
 
 const iterSensitiveStop = `fn stop(x: Int) -> Int {
     if x > 2 {
@@ -51,7 +51,7 @@ func TestIterSensitiveValue_AdmitsADirectCallback(t *testing.T) {
 fn main() {
     _ = [1, 2, 3] |> Iter.map(stop) |> Iter.to_list()
     _ = Iter.map([1], stop) |> Iter.to_list()
-    _ = [1] |> Iter.map(fn x -> stop(x)) |> Iter.to_list()
+    _ = Iter.map([1], f: stop) |> Iter.to_list()
     _ = apply(fn x -> x, 1)
 }
 `

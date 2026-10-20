@@ -6,12 +6,25 @@ import (
 	"testing"
 )
 
-// iterSensitiveUseError is the error at a use of the iter-sensitive function
-// name, which uses words (`break`, `continue`, or both), that is not an
-// iteration callback itself or a forwarding callback's whole body.
-func iterSensitiveUseError(name, words string) string {
-	return fmt.Sprintf("`%s` uses %s, so it can only be passed as an iteration callback itself (`Iter.map(xs, %s)`) "+
-		"or be the whole body of a callback lambda (`fn x -> %s(x)`)", name, words, name, name)
+// iterSensitiveCallError is the error at a call of the iter-sensitive
+// function name, which uses words (`break`, `continue`, or both); shape is
+// the callback call the message suggests, or "" for none.
+func iterSensitiveCallError(name, words, shape string) string {
+	if shape == "" {
+		return fmt.Sprintf("`%s` uses %s, so it cannot be called: pass it as an iteration callback itself", name, words)
+	}
+	return fmt.Sprintf("`%s` uses %s, so it cannot be called: pass it as an iteration callback itself, as in `%s`", name, words, shape)
+}
+
+// iterSensitiveUseError is the error at a value use of the iter-sensitive
+// function name, which suggests shape.
+func iterSensitiveUseError(name, words, shape string) string {
+	return fmt.Sprintf("`%s` uses %s, so it can only be passed as an iteration callback itself, as in `%s`", name, words, shape)
+}
+
+// iterSensitiveDecideHint is the help at a call of name inside a callback.
+func iterSensitiveDecideHint(name, words string) string {
+	return fmt.Sprintf("to decide in this callback instead, return a `Maybe` or an enum from `%s` and write %s here", name, words)
 }
 
 const strayContinueError = "'continue' can only be used inside an iter-callback (e.g. a lambda passed to Iter.map/Iter.filter/Iter.loop/etc.)"
@@ -75,26 +88,28 @@ func iterSensitivityErrors(src string) []string {
 	return got
 }
 
-// The two ways an iter-sensitive function may be used: as an iteration
-// callback itself, positional, by name, piped or as a capture, and as the
-// whole body of a callback lambda that passes its parameters on, a pattern
-// parameter rebuilt as written, for every iteration function.
-func TestIterSensitiveCall_AdmitsTheTwoForms(t *testing.T) {
+// The one way an iter-sensitive function may be used: as an iteration
+// callback itself, positional, by name, piped, or after a seeded call's
+// `from:`, for every iteration function, a fold's and a loop's with their
+// starting value as `from:`, tuple and struct starting values included.
+func TestIterSensitiveCall_AdmitsTheCallbackItself(t *testing.T) {
 	src := keepHelpers + `
 fn main() {
     _ = Iter.map([1, 2], skip) |> Iter.to_list()
     _ = [1, 2] |> Iter.map(skip) |> Iter.to_list()
-    _ = Iter.map([1, 2], &skip(&1)) |> Iter.to_list()
-    _ = Iter.map([1, 2], fn x -> skip(x)) |> Iter.to_list()
+    _ = Iter.filter([1, 2], big) |> Iter.to_list()
     _ = Iter.find([1, 2], f: big)
-    _ = Iter.find([1, 2], f: fn x -> big(x))
-    _ = Iter.iterate(1, fn n -> step(n)) |> Iter.take(2) |> Iter.to_list()
-    _ = Iter.reduce([1, 2], fn acc = 0, x -> keep(acc, x))
-    _ = Iter.scan([1, 2], fn acc = 0, x -> keep(acc, x)) |> Iter.to_list()
-    _ = Iter.map_reduce([1, 2], fn s = 0, x -> emit(s, x))
-    _ = Iter.loop(fn n = 0 -> step(n))
-    _ = Iter.reduce([1, 2], fn #(n, xs) = #(0, []), x -> add(#(n, xs), x))
-    _ = Iter.reduce([1, 2], fn #Acc{total, items} = #Acc{total: 0, items: []}, x -> add_acc(#Acc{total, items}, x))
+    _ = Iter.iterate(1, step) |> Iter.take(2) |> Iter.to_list()
+    _ = Iter.reduce([1, 2], keep, from: 0)
+    _ = [1, 2] |> Iter.reduce(keep, from: 0)
+    _ = Iter.reduce([1, 2], f: keep, from: 0)
+    _ = Iter.reduce([1, 2], from: 0, keep)
+    _ = Iter.scan([1, 2], keep, from: 0) |> Iter.to_list()
+    _ = Iter.map_reduce([1, 2], emit, from: 0)
+    _ = Iter.loop(step, from: 0)
+    _ = Iter.reduce([1, 2], add, from: #(0, []))
+    _ = Iter.reduce([1, 2], add_acc, from: #Acc{total: 0, items: []})
+    _ = Map.map_values(%{"a" => 1}, skip)
 }
 `
 	if got := iterSensitivityErrors(src); len(got) != 0 {
@@ -102,43 +117,100 @@ fn main() {
 	}
 }
 
-// Every other use is an error at the use, which names the keyword the
-// function uses: a binding then the call, an `if` or `case` arm, a computed
-// argument, a call as another call's argument, a call from another
-// function (a two-level chain), a block with other statements, a lambda or
-// capture that is not itself an iteration callback, a `defer`, a
-// `concurrent` block, a callback lambda whose parameters are not passed on
-// as written, and a value.
-func TestIterSensitiveCall_RejectsEveryOtherUse(t *testing.T) {
-	for _, c := range []struct{ name, body, callee, words string }{
-		{"a binding then the call", "_ = Iter.reduce([1], fn acc = 0, x -> {\n        y = x * 10\n        keep(acc, y)\n    })", "keep", "`continue`"},
-		{"an if arm", "_ = Iter.reduce([1], fn acc = 0, x -> if x > 1 { keep(acc, x) } else { acc })", "keep", "`continue`"},
-		{"a case arm", "_ = Iter.map([1], fn x -> case x {\n        1 -> skip(x)\n        _ -> 0\n    }) |> Iter.to_list()", "skip", "`break` and `continue`"},
-		{"a computed argument", "_ = Iter.reduce([1], fn acc = 0, x -> keep(acc, x * 2))", "keep", "`continue`"},
-		{"the parameters out of order", "_ = Iter.reduce([1], fn acc = 0, x -> keep(x, acc))", "keep", "`continue`"},
-		{"an argument of another call", "_ = Iter.map([1], fn x -> apply(fn y -> y, skip(x))) |> Iter.to_list()", "skip", "`break` and `continue`"},
-		{"an operand", "_ = Iter.map([1], fn x -> skip(x) + 1) |> Iter.to_list()", "skip", "`break` and `continue`"},
-		{"a lambda passed to another function", "_ = Iter.map([1], fn x -> apply(fn y -> skip(y), x)) |> Iter.to_list()", "skip", "`break` and `continue`"},
-		{"a capture passed to another function", "_ = Iter.map([1], fn x -> apply(&skip(&1), x)) |> Iter.to_list()", "skip", "`break` and `continue`"},
-		{"a capture with a value argument", "_ = Iter.reduce([1], fn acc = 0, x -> keep(acc, x))\n    _ = Iter.map([1], &keep(1, &1)) |> Iter.to_list()", "keep", "`continue`"},
-		{"a defer", "_ = Iter.map([1], fn x -> {\n        defer io.print(skip(x))\n        x\n    }) |> Iter.to_list()", "skip", "`break` and `continue`"},
-		{"a concurrent block", "_ = Iter.map([1], fn x -> {\n        concurrent {\n            _ = skip(x)\n        }\n        x\n    }) |> Iter.to_list()", "skip", "`break` and `continue`"},
-		{"a value", "f = skip\n    _ = Iter.map([1], f) |> Iter.to_list()", "skip", "`break` and `continue`"},
-		{"outside every callback", "_ = skip(1)", "skip", "`break` and `continue`"},
+// Every call is an error at the call, which names the keyword the function
+// uses and suggests passing the function itself in a shape that fits it:
+// the whole body of a callback lambda or a capture, which once forwarded
+// the signal, a binding then the call, an `if` or `case` arm, a computed
+// argument, a call as another call's argument, a lambda or capture that is
+// not itself an iteration callback, a `defer`, a `concurrent` block, and a
+// call outside every callback. A value is an error too.
+func TestIterSensitiveCall_RejectsEveryCall(t *testing.T) {
+	const both, cont = "`break` and `continue`", "`continue`"
+	const mapSkip, reduceKeep = "Iter.map(xs, skip)", "Iter.reduce(xs, keep, from: <start>)"
+	for _, c := range []struct {
+		name, body, callee, words, shape string
+		inCallback                        bool
+	}{
+		{"the whole body of a map lambda", "_ = Iter.map([1], fn x -> skip(x)) |> Iter.to_list()", "skip", both, mapSkip, true},
+		{"the whole body of a capture", "_ = Iter.map([1], &skip(&1)) |> Iter.to_list()", "skip", both, mapSkip, true},
+		{"the whole body of a find lambda", "_ = Iter.find([1], f: fn x -> big(x))", "big", cont, "Iter.find(xs, big)", true},
+		{"the whole body of an iterate lambda", "_ = Iter.iterate(1, fn n -> step(n)) |> Iter.take(2) |> Iter.to_list()", "step", "`break`", "Iter.iterate(seed, step)", true},
+		{"the whole body of a reduce lambda", "_ = Iter.reduce([1], fn acc = 0, x -> keep(acc, x))", "keep", cont, reduceKeep, true},
+		{"the whole body of a scan lambda", "_ = Iter.scan([1], fn acc = 0, x -> keep(acc, x)) |> Iter.to_list()", "keep", cont, "Iter.scan(xs, keep, from: <start>)", true},
+		{"the whole body of a map_reduce lambda", "_ = Iter.map_reduce([1], fn s = 0, x -> emit(s, x))", "emit", cont, "Iter.map_reduce(xs, emit, from: <start>)", true},
+		{"the whole body of a loop lambda", "_ = Iter.loop(fn n = 0 -> step(n))", "step", "`break`", "Iter.loop(step, from: <start>)", true},
+		{"a pattern parameter rebuilt", "_ = Iter.reduce([1], fn #(n, xs) = #(0, []), x -> add(#(n, xs), x))", "add", cont, "Iter.reduce(xs, add, from: <start>)", true},
+		{"a binding then the call", "_ = Iter.reduce([1], fn acc = 0, x -> {\n        y = x * 10\n        keep(acc, y)\n    })", "keep", cont, reduceKeep, true},
+		{"an if arm", "_ = Iter.reduce([1], fn acc = 0, x -> if x > 1 { keep(acc, x) } else { acc })", "keep", cont, reduceKeep, true},
+		{"a case arm", "_ = Iter.map([1], fn x -> case x {\n        1 -> skip(x)\n        _ -> 0\n    }) |> Iter.to_list()", "skip", both, mapSkip, true},
+		{"a computed argument", "_ = Iter.reduce([1], fn acc = 0, x -> keep(acc, x * 2))", "keep", cont, reduceKeep, true},
+		{"an argument of another call", "_ = Iter.map([1], fn x -> apply(fn y -> y, skip(x))) |> Iter.to_list()", "skip", both, mapSkip, true},
+		{"an operand", "_ = Iter.map([1], fn x -> skip(x) + 1) |> Iter.to_list()", "skip", both, mapSkip, true},
+		{"a lambda passed to another function", "_ = Iter.map([1], fn x -> apply(fn y -> skip(y), x)) |> Iter.to_list()", "skip", both, mapSkip, true},
+		{"a capture passed to another function", "_ = Iter.map([1], fn x -> apply(&skip(&1), x)) |> Iter.to_list()", "skip", both, mapSkip, true},
+		{"a capture with a value argument", "_ = Iter.map([1], &keep(1, &1)) |> Iter.to_list()", "keep", cont, reduceKeep, true},
+		{"a defer", "_ = Iter.map([1], fn x -> {\n        defer io.print(skip(x))\n        x\n    }) |> Iter.to_list()", "skip", both, mapSkip, true},
+		{"a concurrent block", "_ = Iter.map([1], fn x -> {\n        concurrent {\n            _ = skip(x)\n        }\n        x\n    }) |> Iter.to_list()", "skip", both, mapSkip, true},
+		{"outside every callback", "_ = skip(1)", "skip", both, mapSkip, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			src := "import std/io\n\n" + keepHelpers + "\nfn main() {\n    " + c.body + "\n}\n"
-			got := iterSensitivityErrors(src)
-			want := iterSensitiveUseError(c.callee, c.words)
-			for _, g := range got {
-				if g == want {
+			_, errs := checkSourceWithStdlib(src)
+			want := iterSensitiveCallError(c.callee, c.words, c.shape)
+			if c.inCallback {
+				want += "\nhelp: " + iterSensitiveDecideHint(c.callee, c.words)
+			}
+			var got []string
+			for _, e := range errs {
+				if diagText(e) == want {
 					return
 				}
+				got = append(got, diagText(e))
 			}
-			t.Errorf("the checker admits this or reports something else; want %q, got %v\n%s", want, got, src)
+			t.Errorf("the checker admits this or reports something else; want %q, got %q\n%s", want, got, src)
 		})
 	}
 }
+
+// The suggested callback call fits the helper: the iteration that holds the
+// call when the helper fits its callback, by arity and, for a fold, a loop
+// and a predicate, by its result; else `Iter.map` for one parameter and
+// `Iter.reduce` with `from:` for two whose accumulator is its result; else
+// none.
+func TestIterSensitiveCall_SuggestsAShapeThatFits(t *testing.T) {
+	for _, c := range []struct{ body, callee, words, shape string }{
+		// A one-parameter helper in a fold's callback cannot be the fold's.
+		{"_ = Iter.reduce([1], fn t = 0, x -> t + skip(x))", "skip", "`break` and `continue`", "Iter.map(xs, skip)"},
+		// An Int-answering helper in a filter cannot be its predicate.
+		{"_ = Iter.filter([1], fn x -> skip(x) > 0) |> Iter.to_list()", "skip", "`break` and `continue`", "Iter.map(xs, skip)"},
+		{"_ = Iter.filter([1], fn x -> big(x)) |> Iter.to_list()", "big", "`continue`", "Iter.filter(xs, big)"},
+		// A two-parameter helper in a map's callback is a fold's.
+		{"_ = Iter.map([1], fn x -> keep(0, x)) |> Iter.to_list()", "keep", "`continue`", "Iter.reduce(xs, keep, from: <start>)"},
+		// A loop's step answers its state.
+		{"_ = Iter.loop(fn n = 0 -> { if n > 3 { break n }\n        step(n) })", "step", "`break`", "Iter.loop(step, from: <start>)"},
+		// Three parameters fit no callback.
+		{"_ = Iter.map([1], fn x -> three(x, 1, 2)) |> Iter.to_list()", "three", "`continue`", ""},
+	} {
+		src := "import std/io\n\n" + keepHelpers + threeHelper + "\nfn main() {\n    " + c.body + "\n}\n"
+		want := iterSensitiveCallError(c.callee, c.words, c.shape)
+		got := iterSensitivityErrors(src)
+		found := false
+		for _, g := range got {
+			found = found || g == want
+		}
+		if !found {
+			t.Errorf("want %q, got %q\n%s", want, got, src)
+		}
+	}
+}
+
+// threeHelper takes three parameters, which no iteration's callback does.
+const threeHelper = `
+fn three(a: Int, b: Int, c: Int) -> Int {
+    if a < 0 { continue }
+    a + b + c
+}
+`
 
 // A two-level chain: outer calls inner, which uses `break`. The call in
 // outer is the error, and outer, which uses neither keyword, is an ordinary
@@ -157,7 +229,7 @@ fn main() {
 }
 `
 	got := iterSensitivityErrors(src)
-	if len(got) != 1 || got[0] != iterSensitiveUseError("inner", "`break`") {
+	if len(got) != 1 || got[0] != iterSensitiveCallError("inner", "`break`", "Iter.map(xs, inner)") {
 		t.Errorf("want the one error at outer's call of inner; got %v", got)
 	}
 }
@@ -205,6 +277,29 @@ fn main() {
 	}
 }
 
+// A `continue` in a fold's callback lambda written before `from:` is the
+// fold's: the lambda is the callback wherever the named argument stands.
+func TestIterSensitiveCall_AdmitsASignalInACallbackBeforeFrom(t *testing.T) {
+	src := `fn main() {
+    _ = Iter.reduce([1, 2], fn acc, x -> {
+        if x > 1 { continue }
+        acc + x
+    }, from: 0)
+    _ = Iter.reduce([1, 2], from: 0, fn acc, x -> {
+        if x > 1 { break acc }
+        acc + x
+    })
+    _ = Iter.loop(fn n -> {
+        if n > 1 { break n }
+        n + 1
+    }, from: 0)
+}
+`
+	if got := iterSensitivityErrors(src); len(got) != 0 {
+		t.Errorf("the checker rejects a callback's own signal: %v", got)
+	}
+}
+
 // A `break` or `continue` directly in a `concurrent` block cannot leave it,
 // in a callback or in an iter-sensitive function's own body.
 func TestIterSensitiveCall_RejectsASignalInAConcurrentBlock(t *testing.T) {
@@ -241,8 +336,9 @@ fn main() {
 	}
 }
 
-// A generic iter-sensitive function passed as a callback or forwarded to is
-// a use the checker sees, through the reference each generic call records.
+// A generic iter-sensitive function passed as a callback is a use the
+// checker sees, through the reference each generic call records, and a call
+// of one is rejected as any other's is.
 func TestIterSensitiveCall_AdmitsAGenericFunction(t *testing.T) {
 	src := `fn head_or_skip<T>(xs: List<T>) -> T {
     case List.head(xs) {
@@ -253,16 +349,16 @@ func TestIterSensitiveCall_AdmitsAGenericFunction(t *testing.T) {
 
 fn main() {
     _ = Iter.map([[1], []], head_or_skip) |> Iter.to_list()
-    _ = Iter.map([["a"], []], fn xs -> head_or_skip(xs)) |> Iter.to_list()
+    _ = Iter.map([["a"], []], head_or_skip) |> Iter.to_list()
 }
 `
 	if got := iterSensitivityErrors(src); len(got) != 0 {
 		t.Errorf("the checker rejects a generic iter-sensitive callback: %v", got)
 	}
-	bad := strings.Replace(src, "fn xs -> head_or_skip(xs)", "fn xs -> [head_or_skip(xs)]", 1)
-	want := iterSensitiveUseError("head_or_skip", "`continue`")
+	bad := strings.Replace(src, "Iter.map([[\"a\"], []], head_or_skip)", "Iter.map([[\"a\"], []], fn xs -> head_or_skip(xs))", 1)
+	want := iterSensitiveCallError("head_or_skip", "`continue`", "Iter.map(xs, head_or_skip)")
 	got := iterSensitivityErrors(bad)
 	if len(got) != 1 || got[0] != want {
-		t.Errorf("want %q for a generic call in a literal; got %v", want, got)
+		t.Errorf("want %q for a generic call in a lambda; got %v", want, got)
 	}
 }

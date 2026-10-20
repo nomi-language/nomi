@@ -1055,7 +1055,10 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			// enters an `Iter<Int>` parameter as it does in a local call.
 			return bl.siblingCall(t, site)
 		}
-		if hasNamed {
+		if hasNamed && !irSeededIterCallee(fa) {
+			// A seeded iteration call places its own `from:` and `f:`
+			// (iterReduceCall, iterLoop), since its callback is lowered in a
+			// signalling form and its seed may come from the callback.
 			return bl.namedQualCall(t, fa)
 		}
 		// Output primitives take rendered text, so insert Render before resolving
@@ -1065,7 +1068,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		}
 		return bl.qualCall(t, fa)
 	}
-	if id, ok := t.Func.(*ast.Ident); ok && !hasNamed && bl.bareIterLoop(id) {
+	if id, ok := t.Func.(*ast.Ident); ok && bl.bareIterLoop(id) {
 		// `import std/iter.Iter.{loop}` then `loop(...)`: Iter.loop.
 		return bl.iterLoop(t)
 	}
@@ -1387,6 +1390,14 @@ func (bl *irScalarBuilder) structFromRecord(t *ast.Call, of func(rec kind) *type
 
 // bareIterLoop reports whether a bare callee name is std's Iter.loop brought
 // into scope by a selective import, and not a local or a file function.
+// irSeededIterCallee reports whether fa names std's `Iter.reduce`, `scan`,
+// `map_reduce` or `loop`: `Iter` is a reserved type name, so the qualified
+// spelling is always std's.
+func irSeededIterCallee(fa *ast.FieldAccess) bool {
+	ti, isType := fa.Object.(*ast.TypeIdent)
+	return isType && ti.Name == "Iter" && fa.Field != nil && (irSeededIterMethod(fa.Field.Name) || fa.Field.Name == "loop")
+}
+
 func (bl *irScalarBuilder) bareIterLoop(id *ast.Ident) bool {
 	name := id.Name
 	if _, local := bl.g.funcs[name]; local {

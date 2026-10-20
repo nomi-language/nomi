@@ -647,8 +647,8 @@ var appTypeEdits = []editStep{
 }
 
 // signalProject is a project whose entry uses another file's functions as
-// iteration callbacks: keep as the callback itself, step as a forwarding
-// loop body, and score called inside a callback's own code. Which of `break`
+// iteration callbacks: keep as the callback itself, step as a loop's named
+// step with `from:`, and score called inside a callback's own code. Which of `break`
 // and `continue` a function uses is part of its file's interface
 // (iter_signal.go): it decides where the entry may use it, and whether its
 // loop ever ends.
@@ -663,7 +663,7 @@ func signalProject() incrementalProject {
 fn main() {
     io.inspect(Iter.map([1, -2, 3], lib.keep) |> Iter.to_list())
     io.inspect(Iter.map([1, 2], fn x -> lib.score(x) * 2) |> Iter.to_list())
-    Iter.loop(fn n = 0 -> lib.step(n))
+    Iter.loop(lib.step, from: 0)
     io.print(label.text())
 }
 `,
@@ -694,7 +694,7 @@ pub fn step(n: Int) -> Int {
 var signalEdits = []editStep{
 	replace("a body gains continue, another file calls it [dependents]", "lib", "    n + 1\n}\n\npub fn step", "    if n > 9 { continue }\n    n + 1\n}\n\npub fn step"),
 	restore("continue removed [dependents]", "lib"),
-	replace("a forwarded body gains break, the loop now ends [dependents]", "lib", "    if n < 0 { continue }\n    n + 1", "    if n < 0 { continue }\n    if n > 3 { break n }\n    n + 1"),
+	replace("a loop step's body gains break, the loop now ends [dependents]", "lib", "    if n < 0 { continue }\n    n + 1", "    if n < 0 { continue }\n    if n > 3 { break n }\n    n + 1"),
 	restore("break removed [dependents]", "lib"),
 	replace("body only, keeping its keywords", "lib", "    n * 2", "    n * 3"),
 }
