@@ -39,6 +39,8 @@ const referenceItems = [
 		'maps',
 		'matcher',
 		'maybe',
+		'message',
+		'messageformat',
 		'multiply',
 		'plural',
 		'random',

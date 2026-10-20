@@ -8219,12 +8219,16 @@ package it imports, import `"C"`) is an error at the `gopkg`.
 ### Locales: `[i18n]`
 
 `nomi.toml`'s `[i18n]` table names the locales whose CLDR data the program
-carries (§41 *A program's locale data*):
+carries (§41 *A program's locale data*) and how its messages are translated
+(§41 *Messages*):
 
 ```toml
 # nomi.toml
 [i18n]
-locales = ["en", "pl", "pt-BR"]
+source_locale = "en"
+locales = ["en", "pl", "pt", "pt-PT"]
+partial_locales = ["de"]
+catalogs = "locales"
 ```
 
 Each entry is a BCP 47 tag, read as `Locale.parse` reads one and kept in its
@@ -8235,6 +8239,14 @@ every locale. Each of these is an error at the manifest, which `nomi check`,
 (`"pt_BR"`, whose error suggests `pt-BR`), one listed twice after
 canonicalization, `und` (CLDR's root, which every program carries), and a
 tag for which neither CLDR nor any parent of it but root has data (`qaa`).
+
+`source_locale` is the locale a `message` declaration's own text is in,
+English when it is left out. `partial_locales` are locales whose catalogs may
+leave a message out, which then shows in the source locale; they need
+`locales`, are checked as its entries are, may not repeat one, and the
+program carries their data too. `catalogs` is the directory under the module
+root holding a directory of catalogs per locale, `locales` when it is left
+out; it must stay under the root.
 
 ### CLI
 
@@ -10107,8 +10119,9 @@ any composite generator when one is needed.
 
 `std/locale` provides `Locale`, and `std/plural` provides CLDR's plural
 rules. `Int`, `Float`, `Decimal` and `String` format and parse numbers and
-join lists for a locale, and `std/localize` holds the `Localize` interface
-and the parse error. All the locale data comes from one pinned CLDR release,
+join lists for a locale, `std/localize` holds the `Localize` interface
+and the parse error, and `std/message` holds the `Message` a `message`
+declaration returns (*Messages* below). All the locale data comes from one pinned CLDR release,
 48.2, and a program carries the locales its `nomi.toml` lists.
 
 ### `Locale`
@@ -10421,7 +10434,180 @@ pub interface Localize {   // std/localize
 
 `Localize` is how a type reads in a locale, as `Display` is how it reads in a
 log line. `Int`, `Float` and `Decimal` implement it with their `format` and
-its defaults, and `String` with itself.
+its defaults, `String` with itself, and `Message` with `Message.format`.
+
+### Messages
+
+Text a person reads is declared once, in the program's source language,
+with `message`, and translated in catalogs, one TOML file per locale. The
+text is [MessageFormat 2](https://www.unicode.org/reports/tr35/tr35-messageFormat.html)
+(MF2), the Unicode standard stable since CLDR 47, so translation tools read
+it.
+
+```nomi
+/// How many items the cart holds.
+pub message cart_items(count: Int) `
+    .input {$count :integer}
+    .match $count
+    one {{{$count} item in your cart}}
+    * {{{$count} items in your cart}}
+    `
+```
+
+#### Keyword declarations
+
+A top-level declaration that starts with two names is a **keyword
+declaration**, read by one rule whatever the keyword:
+
+```
+[pub] keyword name [(params)] [-> type] [raw body]
+```
+
+Each part after the name may be left out: `message cart_items(count: Int)
+`...``, `noun item `...`` and `database main` all fit it. Two names in a row
+start nothing else at the top of a file, and a line break between them ends
+a statement. The body is a backtick raw string. The keyword decides what the
+declaration means: `message` is the one Nomi builds; `noun` parses and is
+the error `` `noun` declarations are not supported yet ``; any other keyword
+is `` unknown declaration keyword `database` ``. `nomi fmt` prints each part
+that was written.
+
+#### The declaration
+
+A `message` declares a function of the same name whose parameters are the
+message's and whose result is a `Message` (`std/message`). It is called like
+any function of its file, `cart.cart_items(3)`, and takes a doc comment and
+`pub`. It writes no `-> type`. Its body is the text in the source locale,
+`[i18n].source_locale` (English unless the manifest says otherwise).
+
+A `Message` is locale-free: it holds which message and its arguments, and
+`Message.format(message, locale)` writes it in a locale. Libraries return
+messages and leave the formatting to the code that knows the reader's
+locale. Two messages are equal when they are the same declaration with equal
+arguments, `Debug` shows `cart.cart_items(3)`, and `Message` implements
+`Localize`, so a message passed to another message is formatted in the same
+locale.
+
+The functions MF2 text formats with are the stable `:string`, `:number`,
+`:integer` and `:percent`:
+
+| Function | Parameter type | Options |
+|---|---|---|
+| `:integer` | `Int` | `select`, `useGrouping`, `minimumIntegerDigits` |
+| `:number`, `:percent` | `Int`, `Float`, `Decimal` | those, `minimumFractionDigits`, `maximumFractionDigits` |
+| `:string` | `String`, an enum whose variants carry nothing | none |
+
+`select` is `plural` (the default), `ordinal` or `exact`; `useGrouping` is
+`auto`, `always`, `never` or `min2`. A placeholder with no function, `{$name}`,
+writes its value with `Localize`, so its type must implement `Localize`
+(`Int`, `Float`, `Decimal`, `String` and `Message` do). An enum selected or
+written with `:string` reads as its variant's name (`Shipped`), whatever its
+`Debug` says. `:currency`, `:offset`, the date functions and Nomi's
+`:nomi:noun` and `:nomi:gender` are each `` `:currency` is not supported
+yet ``.
+
+#### Catalogs
+
+Each translation is an entry in a catalog: a TOML file at the declaring
+file's path under the catalog directory, in a directory per locale, so
+`shop/cart.nomi`'s Polish catalog is `locales/pl/shop/cart.toml`. An entry is
+a table named by the message, holding `text`, the translation, and `source`,
+the source text it was translated from:
+
+```toml
+# locales/pl/cart.toml
+[cart_items]
+source = '''
+.input {$count :integer}
+.match $count
+one {{{$count} item in your cart}}
+* {{{$count} items in your cart}}
+'''
+text = '''
+.input {$count :integer}
+.match $count
+one {{{$count} produkt w koszyku}}
+few {{{$count} produkty w koszyku}}
+many {{{$count} produktów w koszyku}}
+* {{{$count} produktu w koszyku}}
+'''
+```
+
+A catalog holds comments, tables with bare or quoted names, and the two keys
+as strings of any TOML kind; `'''` strings need no escaping of MF2's braces.
+`[i18n]` names the locales (§31 *Locales*): `locales` must each have every
+message, and `partial_locales` may leave any out.
+
+#### What the compiler checks
+
+Every check is an error, at the declaration, in its text, or in the catalog
+entry it is about:
+
+1. **Completeness.** Every message has text in every locale `locales`
+   lists: in that locale's catalog, or in a listed ancestor's on its CLDR
+   fallback chain (`pt-PT` may leave out what `pt` says), or because the
+   source locale is that ancestor. A locale in `partial_locales` may leave a
+   message out, and the message then shows in the source locale.
+2. **No stray entries.** A catalog entry that names no message of its file
+   (`` pl: `ghost` is not a message of cart.nomi ``), a catalog file whose
+   Nomi file does not exist, and a catalog directory for a locale `[i18n]`
+   does not list, or for the source locale, whose text is the declarations'.
+3. **Parameters.** Every variable a text reads is a parameter or a variable
+   the text declares (`` pl: `$cnt` is not a parameter of `cart_items` ``),
+   and the source text uses every parameter.
+4. **Types.** Each function takes the type its row above names, and an
+   unannotated placeholder's type implements `Localize`.
+5. **Plural arms.** A plural selector has an arm for every category the
+   locale's rules select for the operand's type, except `other`, which `*`
+   covers: for an `Int` English needs `one`, and Polish `one`, `few` and
+   `many`. An English-shaped Polish translation is
+   `` pl: `cart_items` has no `few` arm; 2, 3 and 4 select `few` in Polish ``.
+   A key that is not one of the locale's categories (or a number) is an
+   error, and a `Float` is no plural operand: its category depends on the
+   digits it shows, which a `Decimal` keeps.
+6. **Enum selectors.** A `:string` selector over an enum has an arm for each
+   variant and no other key, as `case` does.
+7. **Freshness.** An entry's `source` is the declaration's current text,
+   compared as MF2 data models, so layout and the order of declarations do
+   not count. A stale entry in `locales` is an error:
+
+   ```
+   pl: `cart_items` was translated from an older English text
+     was: {$count :integer} items
+     now: {$count :integer} items in your cart
+   help: update the translation, then accept it with the quick fix or `nomi messages accept pl cart_items`
+   ```
+
+   In `partial_locales` a stale entry counts as missing: the message shows
+   in the source locale, never in a translation of the old meaning.
+8. **MF2 validity**, including MF2's mandatory variant whose keys are all
+   `*`, kept even where the other arms cover every value, so catalogs stay
+   valid MF2 for other tools.
+
+`nomi messages accept <locale> <message>` records a message's current text as
+a translation's `source`, once the translation says what it says.
+
+#### Formatting
+
+`Message.format` writes the text of the requested locale when the program has
+one, else that of the nearest locale on its CLDR fallback chain that has one,
+else the source text, so an unlisted locale shows the source. Numbers are
+written with the requested locale's symbols and patterns, and plural
+categories are its rules', from the CLDR data the program carries (§41 *A
+program's locale data*). In a right-to-left locale each placeholder is
+wrapped in Unicode isolates (U+2068 and U+2069), as MF2 recommends. Each
+message's texts are stored in the function it declares, so a program carries
+the texts of the messages it reaches and no others.
+
+Two pseudo-locales need no catalog: `` Locale`en-XA` `` writes the source text
+accented, bracketed and about a third longer (`[3 îţéɱš îñ ýöûŕ çåŕţ one
+two]`), and `` Locale`ar-XB` `` writes it mirrored right to left, so text that
+was not declared as a message stands out and layouts are tried at another
+length and direction.
+
+The language server reports a catalog's errors in the catalog file, open or
+not, rechecks when a catalog changes, and lists a message's catalog entries
+under go to implementations.
 
 ## 42. UUIDs
 

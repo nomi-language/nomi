@@ -1644,6 +1644,28 @@
 19-locales/plural_test.nomi:literal Locale`ru` at 50:42 failure	ran
 19-locales/plural_test.nomi:literal Locale`und` at 95:39 failure	ran
 19-locales/plural_test.nomi:literal Locale`zh-Hant-HK` at 94:39 failure	ran
+19-locales/shop/cart.nomi:Status.inspect	ran
+19-locales/shop/cart.nomi:cart_items	ran
+19-locales/shop/cart.nomi:cart_summary	ran
+19-locales/shop/cart.nomi:order_status	ran
+19-locales/shop/cart.nomi:watching	ran
+19-locales/shop/cart_test.nomi:literal Locale`ar-XB` at 85:23 failure	ran
+19-locales/shop/cart_test.nomi:literal Locale`ar` at 56:10 failure	ran
+19-locales/shop/cart_test.nomi:literal Locale`de` at 42:10 failure	ran
+19-locales/shop/cart_test.nomi:literal Locale`en-XA` at 82:49 failure	ran
+19-locales/shop/cart_test.nomi:literal Locale`en` at 21:52 failure	ran
+19-locales/shop/cart_test.nomi:literal Locale`en` at 28:23 failure	ran
+19-locales/shop/cart_test.nomi:literal Locale`en` at 67:23 failure	ran
+19-locales/shop/cart_test.nomi:literal Locale`en` at 74:10 failure	ran
+19-locales/shop/cart_test.nomi:literal Locale`en` at 9:10 failure	ran
+19-locales/shop/cart_test.nomi:literal Locale`fr` at 52:49 failure	ran
+19-locales/shop/cart_test.nomi:literal Locale`pl` at 10:10 failure	ran
+19-locales/shop/cart_test.nomi:literal Locale`pl` at 22:52 failure	ran
+19-locales/shop/cart_test.nomi:literal Locale`pl` at 23:53 failure	ran
+19-locales/shop/cart_test.nomi:literal Locale`pl` at 31:23 failure	ran
+19-locales/shop/cart_test.nomi:literal Locale`pl` at 70:23 failure	ran
+19-locales/shop/cart_test.nomi:literal Locale`pt-PT` at 38:49 failure	ran
+19-locales/shop/cart_test.nomi:literal Locale`pt` at 34:23 failure	ran
 20-data-access/uuid_test.nomi:generated	PROBE: a synthesized argument is not a value of the declared type
 20-data-access/uuid_test.nomi:hex48	ran
 20-data-access/uuid_test.nomi:literal Uuid`00000000-0000-0000-7fff-ffffffffffff` at 133:12 failure	ran
@@ -1780,6 +1802,24 @@ exercism/wordy/wordy.nomi:answer	ran
 exercism/wordy/wordy.nomi:apply	ran
 exercism/wordy/wordy.nomi:evaluate	ran
 exercism/wordy/wordy.nomi:operand	ran
+std/message.nomi:Argument.equal?	ran
+std/message.nomi:Argument.inspect	ran
+std/message.nomi:Message.equal?	ran
+std/message.nomi:Message.format	PROBE: a synthesized argument is not a value of the declared type
+std/message.nomi:Message.inspect	ran
+std/message.nomi:Message.localize	PROBE: a synthesized argument is not a value of the declared type
+std/message.nomi:argument_key	ran
+std/message.nomi:argument_kind	ran
+std/message.nomi:argument_number	ran
+std/message.nomi:argument_shown	ran
+std/message.nomi:argument_text	ran
+std/message.nomi:compiled	ran
+std/message.nomi:decimal	ran
+std/message.nomi:float	ran
+std/message.nomi:integer	ran
+std/message.nomi:localized	ran
+std/message.nomi:text	ran
+std/message.nomi:variant	ran
 std/uuid.nomi:Error.equal?	ran
 std/uuid.nomi:Error.inspect	ran
 std/uuid.nomi:Error.to_string	ran
