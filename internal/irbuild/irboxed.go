@@ -145,11 +145,11 @@ func (g *gen) irBoxPlan(d *ifaceDef, have kind) *irBoxPlan {
 	if _, scalar := irDispatchScalarName(have); scalar {
 		return nil
 	}
-	if _, _, container := stdRecvParts(have); !container {
-		return nil
-	}
 	vt := g.irValType(have)
 	if vt == nil || vt.Erased() {
+		return nil
+	}
+	if _, _, container := stdRecvParts(have); !container && !irStdLeafBoxes(have, vt) {
 		return nil
 	}
 	name := vt.String()
@@ -188,6 +188,19 @@ func (g *gen) irBoxPlan(d *ifaceDef, have kind) *irBoxPlan {
 		p.impls = append(p.impls, irBoxedImpl{method: method, typ: p.typ, fn: fn, owner: found.g})
 	}
 	return p
+}
+
+// irStdLeafBoxes reports whether have, a value of a std type, enters a
+// program interface's existential boxed: a std type whose value is no record
+// (`Decimal`, `Instant`, `Bytes`) names no type the dispatch can read, so
+// `impl ToSql for Decimal` is recorded under the box's name. A std struct or
+// enum (`Date`, `Json`) is a record naming its type, and enters unboxed.
+func irStdLeafBoxes(have kind, vt *ir.ValType) bool {
+	if _, std := stdNamedRecv(have); !std {
+		return false
+	}
+	k := vt.Kind()
+	return k != ir.KindStruct && k != ir.KindEnum
 }
 
 // irStdBoxPlan is the plan that boxes have into std's Display or Debug
