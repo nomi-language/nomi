@@ -999,6 +999,12 @@ func vmProbeArgFailure(fn *ir.Func, err error) bool {
 		// generic Vector only a host call reads).
 		return true
 	}
+	if strings.Contains(err.Error(), ": expected one Receiver") || strings.Contains(err.Error(), ": expected one Sender") {
+		// A channel half read off a struct the probe built (std/sqltest's
+		// Fake keeps its state in a Channel field): the probe makes up a
+		// leaf for a handle only `Channel.buffered` creates.
+		return true
+	}
 	for _, p := range fn.Params() {
 		t := fn.TempType(p.Temp)
 		if t == nil {

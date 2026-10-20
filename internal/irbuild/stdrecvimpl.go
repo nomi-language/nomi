@@ -425,6 +425,7 @@ func (bl *irScalarBuilder) stdRecvOwnerPlan(t *ast.Call, args irQualArgs, owner,
 			return at(k)
 		}
 	}
+	// kindInvalid: lookup — an owner naming no type tries the checked result.
 	if k := bl.ownerKind(t, owner); k != kindInvalid {
 		// `Date.from_sql(v)`, `Int.from_sql(v)`: a function with no operand
 		// of its owner's type, of an owner that takes no type arguments, is
