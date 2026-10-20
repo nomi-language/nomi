@@ -101,10 +101,13 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   expands any left with no site): a `message` becomes the function it
   declares, in its place, with the declaration's parameter nodes and its
   name's position, a body in the synthesized band, and two hidden imports
-  (`message$`, `messageformat$`) no source can name. The expansion reads
-  inputs, the message's catalogs, and records each with its text
-  (`ExpansionInputs`); `ExpansionOf` is its span map (the declaration and
-  each catalog entry). An error in an input is a `TypeError` whose `File` is
+  (`message$`, `messageformat$`) no source can name; a `noun` becomes the
+  `once` of std/message's `Noun` it names, the same way. The expansion reads
+  inputs, the catalogs, and records each with its text
+  (`ExpansionInputs`); `ExpansionOf` and `ExpansionOfNode` are its span map
+  (the declaration and each catalog entry). Agreement of nouns and messages
+  is checked over the whole program beside each extension's program check
+  (`analysis.CheckProgramDeclarations`). An error in an input is a `TypeError` whose `File` is
   the input, which `nomi check` prints with the input's text and the
   language server publishes on its URI (`internal/lsp/inputs.go`). A kept
   program records its inputs (`CheckedProgram.Inputs`); a changed one is an

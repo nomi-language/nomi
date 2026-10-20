@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover.
-records 166
+records 167
 declared-cases 21
 failing 0
 C bindings-and-expressions.md:L116
@@ -642,6 +642,13 @@ N 0
 H 705c065f1a3c20be19bef8698b675a80529cdc10531725085cab506eec22c30b
 T dbg line 7: running = [3, 4, 8, 9, 14]
 T
+C locales-and-formatting.md:L1168
+E 0
+N 0
+H 22fb84e53d4ac3ffacef140a51bce73268d4e51a676f0b43bb171c0c30a5c06d
+T dbg line 4: Iter.contains?(Locale.available(), Locale`pl`) = True
+T dbg line 5: Iter.count(Locale.available()) = 765
+T
 C locales-and-formatting.md:L137
 E 0
 N 0
@@ -742,7 +749,7 @@ T 2 items in your cart | 2 produkty w koszyku
 T 5 items in your cart | 5 produktów w koszyku
 T 22 items in your cart | 22 produkty w koszyku
 T
-C locales-and-formatting.md:L671
+C locales-and-formatting.md:L679
 E 0
 N 0
 H e871b8f1e4633a576f119b003f27e9f5183da23a65aed5a953b615c3757341bf
@@ -755,12 +762,15 @@ T Zamówienie zostało wysłane
 T Anna, Ben i Chloé oglądają ten produkt
 T Anna, masz 22 produkty w koszyku
 T
-C locales-and-formatting.md:L946
+C locales-and-formatting.md:L878
 E 0
 N 0
-H 22fb84e53d4ac3ffacef140a51bce73268d4e51a676f0b43bb171c0c30a5c06d
-T dbg line 4: Iter.contains?(Locale.available(), Locale`pl`) = True
-T dbg line 5: Iter.count(Locale.available()) = 765
+H 11391a6b33dd658aac2f664f680e330192f2265442c0a0e94c38d9762dfc741f
+T Your book has shipped. | Twoja książka została wysłana.
+T Your laptop has shipped. | Twój laptop został wysłany.
+T Your phone case has shipped. | Twoje etui zostało wysłane.
+T Brak książek.
+T Brak laptopów.
 T
 C locales-and-formatting.md:L98
 E 0

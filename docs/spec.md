@@ -10291,6 +10291,15 @@ program carries `fr` is `Locale.available()`'s question at run time.
 `Locale.fallbacks` answers from CLDR's parent locales for any tag, carried or
 not.
 
+The grammatical genders and cases of a locale's nouns, as CLDR's
+grammatical features list them, are carried data too. They are what a
+`noun`'s catalog entries may give (§41 *Nouns and agreement*):
+
+```nomi
+fn genders(locale: Locale) -> List<String>   // pl: animate, inanimate, personal, feminine, neuter
+fn cases(locale: Locale) -> List<String>     // pl: nominative, genitive, ... locative; en: none
+```
+
 `nomi run`, `nomi test`, the REPL and a built program (§25) read the same
 data, so a program prints the same text under each. A built program carries
 the data in its image, cut to the parts it reaches: one that formats numbers
@@ -10466,8 +10475,7 @@ Each part after the name may be left out: `message cart_items(count: Int)
 `...``, `noun item `...`` and `database main` all fit it. Two names in a row
 start nothing else at the top of a file, and a line break between them ends
 a statement. The body is a backtick raw string. The keyword decides what the
-declaration means: `message` is the one Nomi builds; `noun` parses and is
-the error `` `noun` declarations are not supported yet ``; a keyword the file
+declaration means: `message` and `noun` are Nomi's; a keyword the file
 imports from another module's `extension` declaration is that extension's
 (§44); any other keyword is `` unknown declaration keyword `database` ``.
 `nomi fmt` prints each part that was written.
@@ -10489,22 +10497,33 @@ arguments, `Debug` shows `cart.cart_items(3)`, and `Message` implements
 locale.
 
 The functions MF2 text formats with are the stable `:string`, `:number`,
-`:integer` and `:percent`:
+`:integer` and `:percent`, and four of Nomi's own, in the `nomi:` namespace
+MF2 gives a function an implementation adds (a tool that does not know one
+still parses the text):
 
 | Function | Parameter type | Options |
 |---|---|---|
 | `:integer` | `Int` | `select`, `useGrouping`, `minimumIntegerDigits` |
 | `:number`, `:percent` | `Int`, `Float`, `Decimal` | those, `minimumFractionDigits`, `maximumFractionDigits` |
 | `:string` | `String`, an enum whose variants carry nothing | none |
+| `:nomi:noun` | `Noun` | `case` (a case of the locale's language, `nominative` when left out), `count` (a whole number or an `Int` parameter, 1 when left out) |
+| `:nomi:gender` | `Noun` | none |
+| `:nomi:list` | `List<String>` | none |
+| `:nomi:weekday` | `Date` (std/calendar) | none |
+
+`:nomi:list` writes the list as `String.join_list` joins it in the locale and
+selects by its length, as a plural selector of an `Int` does. `:nomi:weekday`
+only selects, by the date's day of the week: its keys are `monday` through
+`sunday`, and a selector that names one day needs all seven. A placeholder
+that writes it is an error. `:nomi:noun` and `:nomi:gender` are below.
 
 `select` is `plural` (the default), `ordinal` or `exact`; `useGrouping` is
 `auto`, `always`, `never` or `min2`. A placeholder with no function, `{$name}`,
 writes its value with `Localize`, so its type must implement `Localize`
 (`Int`, `Float`, `Decimal`, `String` and `Message` do). An enum selected or
 written with `:string` reads as its variant's name (`Shipped`), whatever its
-`Debug` says. `:currency`, `:offset`, the date functions and Nomi's
-`:nomi:noun` and `:nomi:gender` are each `` `:currency` is not supported
-yet ``.
+`Debug` says. `:currency`, `:offset` and the date functions are each
+`` `:currency` is not supported yet ``.
 
 #### Catalogs
 
@@ -10537,6 +10556,73 @@ A catalog holds comments, tables with bare or quoted names, and the two keys
 as strings of any TOML kind; `'''` strings need no escaping of MF2's braces.
 `[i18n]` names the locales (§31 *Locales*): `locales` must each have every
 message, and `partial_locales` may leave any out.
+
+#### Nouns and agreement
+
+A message often has to agree with a noun: in Polish "Your book has shipped"
+is "Twoja książka została wysłana" and "Your laptop has shipped" is "Twój
+laptop został wysłany", because the possessive, the auxiliary and the
+participle follow the noun's gender. A `noun` declaration names such a
+thing as a value of std/message's `Noun`:
+
+```nomi
+pub noun book `.input {$count :integer} .match $count one {{book}} * {{books}}`
+
+/// Sent when a parcel leaves the warehouse.
+pub message has_shipped(product: Noun) `Your {$product :nomi:noun} has shipped.`
+```
+
+The declaration takes no parameters and no `-> type`; its body is its form in
+the source locale, MF2 over one implicit `$count: Int`, how many things the
+text names. `shop.book` is the noun, a `Noun` a message takes as an argument
+and a struct may hold. Its catalog entry, in the same catalog as the file's
+messages, gives the `source` it was translated from, its `gender` where the
+language's nouns have one, and a form per grammatical case, each MF2 over
+`$count`:
+
+```toml
+[book]
+source = '''.input {$count :integer} .match $count one {{book}} * {{books}}'''
+gender = "feminine"
+nominative = '''.input {$count :integer} .match $count one {{książka}} few {{książki}} many {{książek}} * {{książki}}'''
+genitive = '''.input {$count :integer} .match $count one {{książki}} few {{książek}} many {{książek}} * {{książki}}'''
+
+[has_shipped]
+source = '''Your {$product :nomi:noun} has shipped.'''
+text = '''
+.input {$product :nomi:gender}
+.match $product
+feminine {{Twoja {$product :nomi:noun} została wysłana.}}
+inanimate {{Twój {$product :nomi:noun} został wysłany.}}
+* {{Twoja przesyłka została wysłana.}}
+'''
+```
+
+The genders and cases a language has are CLDR's grammatical features
+(`Locale.genders`, `Locale.cases`): Polish has `animate`, `inanimate`,
+`personal`, `feminine` and `neuter`, and seven cases; English has neither, so
+an English noun has only its `nominative`, the form the declaration gives. A
+language CLDR lists no cases for has the `nominative` alone.
+
+`{$product :nomi:noun}` writes the noun's form for `case` and `count` in the
+locale of the message's text. `.input {$product :nomi:gender}` selects by its
+gender there; a placeholder with no function, `{$product}`, and `Localize`
+write its `nominative` for one thing. A noun is formatted only through a
+message or `Localize`, never by `Display`. Two nouns are equal when they are
+the same declaration, and `Debug` shows `shop.book`.
+
+The set of nouns is closed: every `Noun` is a declaration in a file the
+program reaches, so agreement is checked over the whole program, as
+coherence is. A message may be given any noun, so in each locale every noun
+must have every form any message there asks for, and every selector on
+gender needs an arm for every gender any noun there has. A product's own name
+read at run time, such as a title from a database, is a `String`; passing one
+where a `Noun` is wanted is the type error `` expected Noun, got String ``,
+whose hint says a noun is a declaration. A message writes such a name with a
+`String` parameter, in a sentence that does not agree with it.
+
+A `noun` must be declared in a source locale whose language has no
+grammatical gender: the declaration has no place to give one.
 
 #### What the compiler checks
 
@@ -10583,6 +10669,22 @@ entry it is about:
 8. **MF2 validity**, including MF2's mandatory variant whose keys are all
    `*`, kept even where the other arms cover every value, so catalogs stay
    valid MF2 for other tools.
+9. **Agreement.** Every noun has a translation in every listed locale, as a
+   message does, recording its `source`, with no `text`. Its entry has a
+   `gender` exactly when the language's nouns have one, and it is one CLDR
+   lists (`` pl: `masculine` is not a gender in Polish ``); every other key
+   is a case of the language (`` pl: `genetive` is not a case in Polish, nor
+   a key of a noun's entry ``), the `nominative` is there, and each form has
+   the plural arms the locale needs. A `case=` names a case of the language
+   (`` en: `genitive` is not a case in English ``). Over the whole program,
+   every noun has each form some message in the locale asks for
+   (`` pl: `laptop` has no `genitive` form, which `sold_out` asks for ``, at
+   the noun's entry), and each selector on gender has an arm for every gender
+   some noun has there, naming the noun that has it
+   (`` pl: `has_shipped` has no `personal` arm; the noun `staff.courier` is
+   personal in Polish ``). A selector on gender in a language with none is
+   `` en: English nouns have no grammatical gender, so `has_shipped` cannot
+   select on `$product`'s ``.
 
 `nomi messages accept <locale> <message>` records a message's current text as
 a translation's `source`, once the translation says what it says.
@@ -10599,6 +10701,14 @@ wrapped in Unicode isolates (U+2068 and U+2069), as MF2 recommends. Each
 message's texts are stored in the function it declares, so a program carries
 the texts of the messages it reaches and no others.
 
+Plural categories are selected by the reader's locale's rules when the text
+is a translation into its language (`pt`'s text read in `pt-PT` selects by
+`pt-PT`'s rules), and by the text's own language's otherwise, since its arms
+are keyed by that language's categories (an unlisted `fr` reads the English
+text by English rules). A noun is written in the locale of the message's
+text: its entry there, or the nearest listed ancestor's, else its source
+form.
+
 Two pseudo-locales need no catalog: `` Locale`en-XA` `` writes the source text
 accented, bracketed and about a third longer (`[3 îţéɱš îñ ýöûŕ çåŕţ one
 two]`), and `` Locale`ar-XB` `` writes it mirrored right to left, so text that
@@ -10613,12 +10723,17 @@ its text in the source locale and in each listed and partial locale, naming
 the locale whose text a locale with no current translation shows. In a
 catalog it completes the file's message names in a table's header, the
 message's parameters after `$`, and a variant's keys: the plural categories
-the locale's rules select for the selector, or the enum's variants. Its
-quick fixes add a listed locale's missing translation (the source text as
-`source`, and as `text` with every arm the locale needs), mark a stale
-translation current as `nomi messages accept` does, and add the plural or
-enum arms a translation lacks. An editor attaches the server to the TOML
-files under `[i18n].catalogs`; the server answers no other TOML file.
+the locale's rules select for the selector, the enum's variants, or the
+genders the module's nouns have; in a noun's entry, its `gender` and cases,
+the language's genders as its `gender`, and the cases after `case=`. Hover
+on a noun shows its gender and forms in each locale, and go to
+implementations lists its catalog entries. Its quick fixes add a listed
+locale's missing translation (the source text as `source`, and as `text`
+with every arm the locale needs), mark a stale translation current as `nomi
+messages accept` does, add the plural, enum or gender arms a translation
+lacks, and add each form a noun lacks that the locale's messages ask for, a
+copy of its nominative. An editor attaches the server to the TOML files
+under `[i18n].catalogs`; the server answers no other TOML file.
 
 ## 42. UUIDs
 

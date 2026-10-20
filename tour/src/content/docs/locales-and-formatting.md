@@ -658,13 +658,21 @@ The `*` variant can't be reached here, since the three keys cover every
 `Status`. MessageFormat still requires it, so that other tools can read the
 text.
 
-### Values that format themselves, and messages inside messages
+### Lists, and messages inside messages
 
-A placeholder with no function, such as `{$people}`, writes its value with
-[`Localize`](#localize) in the message's locale. Any type that implements
-`Localize` can be a parameter. Here `People` joins its names the way the
-reader's language joins a list. A `Message` implements `Localize` too, so
-one message can hold another.
+A placeholder with no function, such as `{$name}`, writes its value with
+[`Localize`](#localize) in the message's locale, so any type that implements
+`Localize` can be a parameter. A `Message` implements `Localize` too, so one
+message can hold another.
+
+A list of names needs more than that. `:nomi:list` takes a `List<String>`,
+joins it the way the reader's language joins a list (from [Lists](#lists)),
+and lets `.match` choose by how many items there are. That is how the verb
+can agree with the number of people.
+
+`:nomi:list` is one of Nomi's own functions. Their names start with `nomi:`,
+which is how MessageFormat marks a function a program adds, so other tools
+still read the text.
 
 The full cart page puts these together:
 
@@ -678,11 +686,10 @@ import {
 }
 
 fn main() {
-    watchers = #cart.People{names: ["Anna", "Ben", "Chloé"]}
     lines = [
         cart.cart_count(3),
         cart.order_status(.Shipped),
-        cart.watching(watchers, 3),
+        cart.watching(["Anna", "Ben", "Chloé"]),
         cart.greeting("Anna", cart.cart_count(22)),
     ]
 
@@ -693,28 +700,13 @@ fn main() {
 }
 
 // FILE: cart.nomi
-import {
-    std/locale.Locale
-    std/localize.Localize
-    std/message.Message
-}
+import std/message.Message
 
 /// Where an order is.
 pub enum Status {
     Pending
     Shipped
     Delivered
-}
-
-/// The names of the people looking at an item.
-pub struct People {
-    names: List<String>
-}
-
-impl Localize for People {
-    fn localize(people: People, locale: Locale) -> String {
-        String.join_list(people.names, locale)
-    }
 }
 
 /// The cart badge, such as "3 items in your cart".
@@ -736,9 +728,9 @@ pub message order_status(status: Status) `
     `
 
 /// Other shoppers looking at the same item.
-pub message watching(people: People, count: Int) `
-    .input {$count :integer}
-    .match $count
+pub message watching(people: List<String>) `
+    .input {$people :nomi:list}
+    .match $people
     one {{{$people} is watching this item}}
     * {{{$people} are watching this item}}
     `
@@ -783,14 +775,14 @@ Delivered {{Zamówienie zostało dostarczone}}
 
 [watching]
 source = '''
-.input {$count :integer}
-.match $count
+.input {$people :nomi:list}
+.match $people
 one {{{$people} is watching this item}}
 * {{{$people} are watching this item}}
 '''
 text = '''
-.input {$count :integer}
-.match $count
+.input {$people :nomi:list}
+.match $people
 one {{{$people} ogląda ten produkt}}
 few {{{$people} oglądają ten produkt}}
 many {{{$people} oglądają ten produkt}}
@@ -828,26 +820,254 @@ What each line shows:
 - **The order status.** Each variant of `Status` gets its own sentence.
 - **The watchers.** The names are joined in each locale's way: English puts
   a comma before "and", Polish uses "i". The verb follows how many people
-  there are: one person "ogląda" (is watching), more "oglądają". The
-  message takes the count as its own parameter to choose the verb.
+  there are: one person "ogląda" (is watching), more "oglądają". Polish
+  needs `one`, `few` and `many` here, as it does for any count.
 - **The greeting.** The cart badge inside it is formatted in the same
   locale as the greeting, so the Polish reads "22 produkty".
 
 A locale the program has no translation for gets the English text. A
 locale near one it has gets that one's: `pl-PL` shows the Polish.
 
+### Words that agree with a noun
+
+When a parcel ships, the shop says "Your book has shipped." In Polish the
+words around "book" change with it:
+
+| English | Polish |
+|---|---|
+| Your book has shipped. | Twoja książka została wysłana. |
+| Your laptop has shipped. | Twój laptop został wysłany. |
+| Your phone case has shipped. | Twoje etui zostało wysłane. |
+
+"Your", "has" and "shipped" all follow the noun's **gender**: "książka"
+(book) is feminine, "laptop" is masculine, and "etui" (phone case) is
+neuter. English never shows this, so one English sentence becomes three
+Polish ones.
+
+A **noun** declaration names a thing a message can talk about. Its text is
+the English word, as a small message whose `$count` says how many there
+are:
+
+```nomi
+pub noun book `
+    .input {$count :integer}
+    .match $count
+    one {{book}}
+    * {{books}}
+    `
+```
+
+`shop.book` is then a value of type `Noun`, which a message takes as a
+parameter like any other. The catalog gives each noun's Polish **gender**
+and its **forms**. A form is the word as the sentence needs it: Polish
+writes "książka" (book) as the subject, but "Brak książek" (no books) after
+"brak". Grammar calls these forms **cases**: the plain one is the
+`nominative`, and the one after "brak" is the `genitive`.
+
+A message uses two functions with a noun:
+
+- `{$product :nomi:noun}` writes the noun. `case=` picks the form, and
+  `count=` how many, so `{$product :nomi:noun case=genitive count=5}` is
+  "książek".
+- `.input {$product :nomi:gender}` lets `.match` choose by the noun's
+  gender, so each gender gets its own sentence.
+
+Here are the shipping notice and an out-of-stock line in English and
+Polish:
+
+```nomi-run
+// FILE: main.nomi
+import {
+    std/io
+    std/locale.Locale
+    std/message.Message
+    shop
+}
+
+fn main() {
+    [shop.book, shop.laptop, shop.phone_case]
+    |> Iter.each(fn product -> {
+        shipped = shop.has_shipped(product)
+        en = Message.format(shipped, Locale`en`)
+        pl = Message.format(shipped, Locale`pl`)
+        io.print("${en} | ${pl}")
+    })
+    io.print(Message.format(shop.sold_out(shop.book), Locale`pl`))
+    io.print(Message.format(shop.sold_out(shop.laptop), Locale`pl`))
+}
+
+// FILE: shop.nomi
+import std/message.Noun
+
+pub noun book `
+    .input {$count :integer}
+    .match $count
+    one {{book}}
+    * {{books}}
+    `
+
+pub noun laptop `
+    .input {$count :integer}
+    .match $count
+    one {{laptop}}
+    * {{laptops}}
+    `
+
+pub noun phone_case `
+    .input {$count :integer}
+    .match $count
+    one {{phone case}}
+    * {{phone cases}}
+    `
+
+/// Sent when a parcel leaves the warehouse.
+pub message has_shipped(product: Noun) `Your {$product :nomi:noun} has shipped.`
+
+/// Shown on a category page that has nothing in stock.
+pub message sold_out(product: Noun) `No {$product :nomi:noun count=2} left.`
+
+// FILE: locales/pl/shop.toml
+[book]
+source = '''
+.input {$count :integer}
+.match $count
+one {{book}}
+* {{books}}
+'''
+gender = "feminine"
+nominative = '''
+.input {$count :integer}
+.match $count
+one {{książka}}
+few {{książki}}
+many {{książek}}
+* {{książki}}
+'''
+genitive = '''
+.input {$count :integer}
+.match $count
+one {{książki}}
+few {{książek}}
+many {{książek}}
+* {{książki}}
+'''
+
+[laptop]
+source = '''
+.input {$count :integer}
+.match $count
+one {{laptop}}
+* {{laptops}}
+'''
+gender = "inanimate"
+nominative = '''
+.input {$count :integer}
+.match $count
+one {{laptop}}
+few {{laptopy}}
+many {{laptopów}}
+* {{laptopa}}
+'''
+genitive = '''
+.input {$count :integer}
+.match $count
+one {{laptopa}}
+few {{laptopów}}
+many {{laptopów}}
+* {{laptopa}}
+'''
+
+[phone_case]
+source = '''
+.input {$count :integer}
+.match $count
+one {{phone case}}
+* {{phone cases}}
+'''
+gender = "neuter"
+nominative = '''etui'''
+genitive = '''etui'''
+
+[has_shipped]
+source = '''Your {$product :nomi:noun} has shipped.'''
+text = '''
+.input {$product :nomi:gender}
+.match $product
+feminine {{Twoja {$product :nomi:noun} została wysłana.}}
+inanimate {{Twój {$product :nomi:noun} został wysłany.}}
+neuter {{Twoje {$product :nomi:noun} zostało wysłane.}}
+* {{Twoja przesyłka została wysłana.}}
+'''
+
+[sold_out]
+source = '''No {$product :nomi:noun count=2} left.'''
+text = '''Brak {$product :nomi:noun case=genitive count=5}.'''
+
+// FILE: nomi.toml
+[module]
+name = "shop"
+entry_points = ["main"]
+
+[i18n]
+locales = ["en", "pl"]
+```
+<!-- expect
+Your book has shipped. | Twoja książka została wysłana.
+Your laptop has shipped. | Twój laptop został wysłany.
+Your phone case has shipped. | Twoje etui zostało wysłane.
+Brak książek.
+Brak laptopów.
+-->
+
+Some things to notice:
+
+- Polish splits the masculine three ways: `personal` for people,
+  `animate` for animals, and `inanimate` for things such as a laptop. The
+  genders and cases each language has come from CLDR, and
+  `Locale.genders` and `Locale.cases` list them.
+- "etui" never changes, so its forms are plain text with no `.match`.
+- The `*` variant of `has_shipped` reads "Your parcel has shipped". It is
+  never reached here, since the three other keys cover every noun.
+- English has no genders and no cases, so the English text just writes the
+  noun.
+
+The compiler holds every noun to every message. A message can be given any
+noun the program declares, so in each locale:
+
+- Every noun has a `gender` the language has.
+- Every noun has each form a message asks for. Adding `sold_out` means
+  every Polish noun needs a `genitive`.
+- A `.match` on gender has a variant for every gender the program's nouns
+  have. Declare a courier, "kurier", which is `personal`, anywhere in the
+  program, and `has_shipped` fails until it has a `personal` variant:
+
+```text
+error: pl: `has_shipped` has no `personal` arm; the noun `staff.courier` is personal in Polish
+```
+
+A `Noun` is always a declaration, so the compiler knows the whole list. A
+product's own name read from a database, such as "The Pragmatic
+Programmer", is a `String`. Passing it where a `Noun` goes is an error:
+nothing says what its gender is. Write such a name with a plain `{$title}`
+in a sentence that doesn't need to agree with it, or behind a declared noun
+("Your book has shipped").
+
 ### What the compiler checks
 
 The compiler reads the catalogs with the program and holds each
 translation to its message. Every one of these is an error:
 
-- A locale in `locales` has no translation of a message.
-- A catalog entry names no message, or a catalog belongs to no Nomi file.
+- A locale in `locales` has no translation of a message or a noun.
+- A catalog entry names no message or noun, or a catalog belongs to no
+  Nomi file.
 - A text uses a parameter the message doesn't have. The English text must
   use every parameter, so a translator can see what each one is for.
 - A function is used on the wrong type, such as `:integer` on a `String`.
 - A plural `.match` is missing a form the locale needs, or an enum
   `.match` is missing a variant.
+- A noun has no gender, or lacks a form a message asks for, or a `.match`
+  on gender is missing a gender, as in
+  [Words that agree with a noun](#words-that-agree-with-a-noun).
 - A translation was made from an older English text.
 
 A Polish `cart_count` with no `few` variant gives this error:
@@ -893,11 +1113,13 @@ the Polish, `nomi messages accept pl cart_count` records the new English as
 its `source`, and the error goes away.
 
 The editor helps with each of these. Hovering a message shows its text in
-every locale. In a catalog, the editor completes message names, parameter
-names after `$`, and the keys a `.match` needs. Its quick fixes add a
-missing translation (a copy of the English with every form the locale
-needs, ready to translate), add missing variants, and accept a stale
-translation once it is updated.
+every locale, and hovering a noun its gender and forms. In a catalog, the
+editor completes message and noun names, parameter names after `$`, the
+keys a `.match` needs (genders included), a noun's genders and cases, and
+the case after `case=`. Its quick fixes add a missing translation (a copy
+of the English with every form the locale needs, ready to translate), add
+missing variants (a missing gender too), add the forms a noun lacks, and
+accept a stale translation once it is updated.
 
 ### The `[i18n]` settings
 
