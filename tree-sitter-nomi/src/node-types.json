@@ -681,6 +681,10 @@
             "named": true
           },
           {
+            "type": "qualified_variant",
+            "named": true
+          },
+          {
             "type": "range_expression",
             "named": true
           },
@@ -2890,6 +2894,10 @@
         },
         {
           "type": "placeholder",
+          "named": true
+        },
+        {
+          "type": "qualified_variant",
           "named": true
         },
         {
@@ -5138,6 +5146,10 @@
           "named": true
         },
         {
+          "type": "qualified_variant",
+          "named": true
+        },
+        {
           "type": "range_expression",
           "named": true
         },
@@ -5628,6 +5640,10 @@
         },
         {
           "type": "or_pattern",
+          "named": true
+        },
+        {
+          "type": "qualified_variant",
           "named": true
         },
         {
@@ -7097,7 +7113,15 @@
             "named": true
           },
           {
+            "type": "binary_expression",
+            "named": true
+          },
+          {
             "type": "boolean",
+            "named": true
+          },
+          {
+            "type": "call_expression",
             "named": true
           },
           {
@@ -7138,6 +7162,10 @@
           },
           {
             "type": "or_pattern",
+            "named": true
+          },
+          {
+            "type": "qualified_variant",
             "named": true
           },
           {
@@ -9228,6 +9256,10 @@
           "named": true
         },
         {
+          "type": "qualified_variant",
+          "named": true
+        },
+        {
           "type": "set_pattern",
           "named": true
         },
@@ -9648,6 +9680,10 @@
         },
         {
           "type": "placeholder",
+          "named": true
+        },
+        {
+          "type": "qualified_variant",
           "named": true
         },
         {
@@ -10312,6 +10348,10 @@
           },
           {
             "type": "or_pattern",
+            "named": true
+          },
+          {
+            "type": "qualified_variant",
             "named": true
           },
           {
@@ -11502,6 +11542,10 @@
           "named": true
         },
         {
+          "type": "qualified_variant",
+          "named": true
+        },
+        {
           "type": "set_pattern",
           "named": true
         },
@@ -11804,6 +11848,32 @@
     "type": "qualified_type_identifier",
     "named": true,
     "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "type_identifier",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "qualified_variant",
+    "named": true,
+    "fields": {
+      "module": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    },
     "children": {
       "multiple": true,
       "required": true,
@@ -15388,6 +15458,10 @@
           "named": true
         },
         {
+          "type": "qualified_variant",
+          "named": true
+        },
+        {
           "type": "set_pattern",
           "named": true
         },
@@ -16376,6 +16450,10 @@
         },
         {
           "type": "pattern_spread",
+          "named": true
+        },
+        {
+          "type": "qualified_variant",
           "named": true
         },
         {

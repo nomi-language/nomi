@@ -92,6 +92,12 @@ module.exports = grammar({
     // `)` decides, as for `Type(...)` above.
     [$.self_type, $.self_expression],
     [$.list, $.list_pattern],
+    // `sql.Error.Closed` after `if` or in a case arm is the pattern or the
+    // expression it looks like, until the `=` or `->` decides.
+    [$._expression, $.qualified_variant],
+    // `fn sql.Error.` starts a function named through an interface or a
+    // lambda whose parameter is `sql.Error.V(n)`, until the `->` decides.
+    [$.function_definition, $.qualified_variant],
     [$._expression, $.pattern_field],
     [$.destructuring_binding, $.pattern_field],
     [$.destructuring_binding, $._expression, $.pattern_field],
@@ -1253,6 +1259,7 @@ module.exports = grammar({
       $.identifier,
       $.type_identifier,
       seq($.type_identifier, repeat1(seq(token.immediate('.'), $.type_identifier))),
+      $.qualified_variant,
       $.dot_variant,
       '_',
       // Patterns that name their type, `#.Valid{addr}`, `#Check.Valid{addr}`
@@ -1647,10 +1654,26 @@ module.exports = grammar({
       optional(seq('else', choice($.if_expression, $.body))),
     )),
 
-    if_match_condition: $ => seq(
-      field('pattern', $._case_pattern),
-      '=',
-      field('value', $._expression),
+    // The pattern may be read in its expression spelling, as a case arm's
+    // escape reads it, with its `or` and `as`: in `if Shape.Circle(r) = s` the head `Shape.Circle`
+    // is a type_field_access by static precedence before the `=` shows the
+    // whole is a pattern. Where both readings parse, the pattern wins.
+    if_match_condition: $ => choice(
+      prec.dynamic(20, seq(
+        field('pattern', $._case_pattern),
+        '=',
+        field('value', $._expression),
+      )),
+      seq(
+        field('pattern', choice(
+          $.call_expression,
+          // `Shape.A(n) or Shape.B(n)`, the boolean `or` of their spellings.
+          $.binary_expression,
+          alias($._expression_as_pattern, $.as_pattern),
+        )),
+        '=',
+        field('value', $._expression),
+      ),
     ),
 
     // Application field override, a statement: `with MyApp.logger = #Silent{}`.
@@ -1760,6 +1783,7 @@ module.exports = grammar({
       // overlaps the bare one. (Payload forms are enum_pattern `Type.V(args)`
       // and struct_pattern `#Type.V{fields}`.)
       seq($.type_identifier, repeat1(seq(token.immediate('.'), $.type_identifier))),
+      $.qualified_variant,
       $.dot_variant,
       $.string,
       $.integer,
@@ -1896,6 +1920,16 @@ module.exports = grammar({
       prec(11, seq($.self_type, '(', commaSep($._case_pattern), ')')),
       // Dot-leading: .Variant(args)
       prec(11, seq($.dot_variant, '(', commaSep($._case_pattern), ')')),
+      // Named through a file: sql.Error.Constraint(args)
+      prec(11, seq($.qualified_variant, '(', commaSep($._case_pattern), ')')),
+    ),
+
+    // A variant named through the file that declares its type:
+    // `sql.Error.Closed`, `geo.Deep.Enum.V`. The file is the module, every
+    // segment but the last names the type, and the last is the variant.
+    qualified_variant: $ => seq(
+      field('module', $.identifier),
+      repeat1(seq(token.immediate('.'), $.type_identifier)),
     ),
 
     list_pattern: $ => choice(
@@ -1908,9 +1942,10 @@ module.exports = grammar({
         )),
         ']',
       ),
-      // Dot-leading list-variant pattern: .Variant[a, b, ..rest]
+      // A list-variant pattern: .Variant[a, b, ..rest], Bag.Items[a],
+      // shapes.Bag.Items[a, ..rest]
       seq(
-        $.dot_variant,
+        choice($.dot_variant, $._simple_type, $.qualified_variant),
         '[',
         optional(seq(
           choice(seq('..', $._case_pattern), $._case_pattern),

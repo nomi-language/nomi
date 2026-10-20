@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
 records 398
-declared-cases 1317
+declared-cases 1319
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2451,8 +2451,8 @@ T test result: ok. 3 passed, 0 failed
 T
 C 14-modules-and-packaging/module_qualified_literals/module_qualified_literals_test.nomi
 E 0
-N 7
-H b4c5f6950014830c8609d9344c34227056d86273da7b89748cabfdf8543c9b7c
+N 9
+H c2c76631108766f58f0176d8551dabf37e647e0458de261e6d53f53716452abd
 T ok <root>/tests/14-modules-and-packaging/module_qualified_literals/module_qualified_literals_test.nomi :: a module-qualified struct literal
 T ok <root>/tests/14-modules-and-packaging/module_qualified_literals/module_qualified_literals_test.nomi :: a module-qualified struct-VARIANT literal, three segments
 T ok <root>/tests/14-modules-and-packaging/module_qualified_literals/module_qualified_literals_test.nomi :: CONTROL — the call form at the same depth, which always worked
@@ -2460,7 +2460,9 @@ T ok <root>/tests/14-modules-and-packaging/module_qualified_literals/module_qual
 T ok <root>/tests/14-modules-and-packaging/module_qualified_literals/module_qualified_literals_test.nomi :: the module-qualified variant is the same value the dot form builds
 T ok <root>/tests/14-modules-and-packaging/module_qualified_literals/module_qualified_literals_test.nomi :: a GENERIC enum's struct variant infers its argument across a module
 T ok <root>/tests/14-modules-and-packaging/module_qualified_literals/module_qualified_literals_test.nomi :: the inferred argument is the field's type, not the declaration's
-T test result: ok. 7 passed, 0 failed
+T ok <root>/tests/14-modules-and-packaging/module_qualified_literals/module_qualified_literals_test.nomi :: a struct pattern field names a variant through its module
+T ok <root>/tests/14-modules-and-packaging/module_qualified_literals/module_qualified_literals_test.nomi :: a module-qualified field variant in an if condition and a binding with else
+T test result: ok. 9 passed, 0 failed
 T
 C 14-modules-and-packaging/module_qualified_literals/shapes.nomi
 E 1

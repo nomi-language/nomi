@@ -135,6 +135,14 @@ var infiniteIterCases = []infiniteIterCase{
 // than the one the program called, and that name.
 var infiniteIterRuntimeNames = map[string]string{}
 
+// infiniteIterRuntimeSources is each case whose source the runtime cannot
+// tell apart from another, and the name its trap gives. `Range.naturals()`
+// is the value `Range.from(0)` builds, so the trap names `Range.from`; the
+// checker sees the call and names `Range.naturals`.
+var infiniteIterRuntimeSources = map[string]string{
+	"Range.naturals": "Range.from",
+}
+
 // infiniteIterUntested names the std functions the agreement test does not
 // run, with the reason.
 var infiniteIterUntested = map[string]string{
@@ -225,6 +233,12 @@ func TestInfiniteIterCheckAgreesWithTheRuntime(t *testing.T) {
 					t.Fatalf("the runtime now traps with %q, not naming `%s`; remove the case from infiniteIterRuntimeNames", trapped, runtimeName)
 				}
 				trapped = strings.Replace(trapped, "`"+runtimeName+"`", "`"+c.fns[0]+"`", 1)
+			}
+			if runtimeSource, ok := infiniteIterRuntimeSources[c.name]; ok {
+				if !strings.Contains(trapped, "(`"+runtimeSource+"`)") {
+					t.Fatalf("the runtime now traps with %q, not naming `%s`; remove the case from infiniteIterRuntimeSources", trapped, runtimeSource)
+				}
+				trapped = strings.Replace(trapped, "(`"+runtimeSource+"`)", "(`"+c.name+"`)", 1)
 			}
 			if checked != trapped {
 				t.Fatalf("the checker reports %q where the runtime traps with %q\n%s", checked, trapped, direct)

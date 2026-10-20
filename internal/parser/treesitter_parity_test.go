@@ -365,7 +365,8 @@ var rejectedInputs = []parityInput{
 	{"a map attach written Kvs{...}", "fn main() {\n    _k = Kvs{\"a\" => 1}\n}\n"},
 	{"a struct pattern written Name{...}", "fn main() {\n    Point{x, y} = p\n}\n"},
 	{"a dot variant struct pattern written .Variant{...}", "fn main() {\n    x = case s {\n        .Circle{r: 1} -> 0\n        _ -> 1\n    }\n}\n"},
-	{"a map pattern written Map{...}", "fn main() {\n    x = case m {\n        Map{\"k\" => v} -> v\n        _ -> 0\n    }\n}\n"},
+	{"a file-qualified variant struct pattern written file.Type.Variant{...}", "fn main() {\n    x = case r {\n        Err(sql.Error.Constraint{kind}) -> 0\n        _ -> 1\n    }\n}\n"},
+	{"a map pattern written Map{...}","fn main() {\n    x = case m {\n        Map{\"k\" => v} -> v\n        _ -> 0\n    }\n}\n"},
 	{"a percent with a space before its bracket", "fn main() {\n    _s = % [1, 2]\n}\n"},
 	{"a hash with no shape after its name", "fn main() {\n    _p = #Point\n}\n"},
 }
@@ -444,6 +445,14 @@ var patternInputs = []parityInput{
 	{"lambda vector and map patterns", "fn main() {\n    f = fn #[x, ..] -> x\n    g = fn %{\"k\" => v} -> v\n}\n"},
 	{"pattern assertion named patterns", "test \"t\" {\n    assert #Point{x, y} = #Point{x: 3, y: 4}\n    assert #[a, ..] = #[1, 2]\n}\n"},
 	{"self as a value", "interface S {\n    fn f(_t: self, ns: List<Int>) -> Int where self: Distinct<Int> {\n        make = self\n        ns |> Iter.map(self) |> Iter.count()\n    }\n}\n"},
+	// A variant named through the file that declares its type.
+	{"case arm file-qualified variants", "fn main() {\n    x = case r {\n        Err(sql.Error.Closed) -> 1\n        Err(sql.Error.Constraint(k)) -> 2\n        Err(shapes.Bag.Items[a, ..rest]) -> 3\n        Err(sql.Error.Closed or sql.Error.Finished) -> 4\n        Err(sql.Error.Closed as e) -> 5\n        sql.Error.Closed -> 6\n        sql.Error.Constraint(k) when k > 0 -> 7\n        sql.Error.A or sql.Error.B -> 8\n        sql.Error.C(n) as e -> 9\n        shapes.Bag.Items[a] -> 10\n        geo.Deep.Enum.V -> 11\n        [sql.Error.A, ..rest] -> 12\n        %{\"k\" => sql.Error.A} -> 13\n        (sql.Error.A) -> 14\n        _ -> 0\n    }\n}\n"},
+	{"if condition file-qualified variants", "fn main() {\n    if Err(sql.Error.Closed) = r {\n        1\n    }\n    if sql.Error.Constraint(n) = r { n } else { 0 }\n}\n"},
+	{"else arm file-qualified variants", "fn main() {\n    Ok(v) = r else {\n        sql.Error.Closed -> return 1\n        sql.Error.A or sql.Error.B -> return 2\n        Err(sql.Error.C(_)) as e -> return 3\n        shapes.Bag.Items[a] -> return a\n        _ -> return 0\n    }\n    v\n}\n"},
+	{"binding and assertion file-qualified variants", "test \"t\" {\n    Err(sql.Error.Constraint(k)) = r else { return }\n    shapes.Wrap.W(m) = w\n    assert Err(sql.Error.Closed) = r\n}\n"},
+	{"struct pattern field file-qualified variants", "fn main() {\n    x = case s {\n        #{err: sql.Error.Closed} -> 1\n        #Slot{shape: shapes.Shape.Square(n), bag} -> n\n        _ -> 0\n    }\n    if #{err: sql.Error.Closed} = s { 1 } else { 0 }\n}\n"},
+	{"if condition type-qualified variants", "fn main() {\n    if Shape.Circle(r) = s {\n        return r\n    }\n    if Probe.Reading.Steady(r) = s {\n        return r\n    }\n    if Shape.Circle(r) as c = s {\n        return r\n    }\n    if Shape.Circle(r) or Shape.Square(r) = s {\n        return r\n    }\n    if Shape.Circle(#(a, _b)) = s { a } else { 0 }\n}\n"},
+	{"parameter and lambda file-qualified variants","fn f(shapes.Wrap.W(n)) -> Int {\n    g = fn shapes.Wrap.W(m) -> m\n    n\n}\n"},
 }
 
 // treeSitterCLI returns a function that runs scripts/tree-sitter.sh with its

@@ -1225,6 +1225,8 @@
 14-modules-and-packaging/imports_and_modules_test.nomi:canonical_header_name	ran
 14-modules-and-packaging/imports_and_modules_test.nomi:origin	ran
 14-modules-and-packaging/imports_and_modules_test.nomi:vertical_axis	ran
+14-modules-and-packaging/module_qualified_literals/module_qualified_literals_test.nomi:Slot.inspect	ran
+14-modules-and-packaging/module_qualified_literals/module_qualified_literals_test.nomi:describe	ran
 14-modules-and-packaging/module_qualified_literals/shapes.nomi:Bag.inspect	ran
 14-modules-and-packaging/module_qualified_literals/shapes.nomi:Circle.inspect	ran
 14-modules-and-packaging/module_qualified_literals/shapes.nomi:Holder.inspect	ran
