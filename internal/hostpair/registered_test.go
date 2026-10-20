@@ -214,7 +214,7 @@ func TestEveryHostDeclarationInAGoBackedModuleIsRegistered(t *testing.T) {
 			"the walk is not reaching most of the stdlib and the Go-backed set below is a lower bound",
 			report.Silent)
 	}
-	if got, want := strings.Join(report.GoBacked, " "), "calendar decimal float int locale plural random regex strings"; got != want {
+	if got, want := strings.Join(report.GoBacked, " "), "calendar decimal float int locale messageformat plural random regex strings"; got != want {
 		t.Errorf("Go-backed std modules derived as %q, want %q. A NEW module here is fine — "+
 			"update this control. A MISSING one means its rows stopped matching its declarations.",
 			got, want)
@@ -233,8 +233,9 @@ func TestEveryHostDeclarationInAGoBackedModuleIsRegistered(t *testing.T) {
 // (`int.int_format`, ...) are Funcs rows into internal/stdformat, and their
 // arithmetic is rt rows. Their Funcs rows must still each claim a
 // declaration (the orphan check), but their other declarations are not
-// missing rows.
-var mixedBackingModules = map[string]bool{"strings": true, "int": true, "float": true, "decimal": true}
+// missing rows. std/messageformat's `format_raw` is a Funcs row and its
+// `variant_name` a VM intrinsic.
+var mixedBackingModules = map[string]bool{"strings": true, "int": true, "float": true, "decimal": true, "messageformat": true}
 
 // unregisteredModule is the module of a report.Unregistered entry, which reads
 // "func <module>.<key>" or "type <module>.<name>".

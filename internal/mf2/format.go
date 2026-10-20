@@ -42,6 +42,9 @@ type Env interface {
 	// RTL reports that the locale is written right to left: each
 	// placeholder is then wrapped in Unicode isolates.
 	RTL() bool
+	// Text is a pattern's literal text as the locale shows it: itself, or a
+	// pseudo-locale's transform of it.
+	Text(s string) string
 }
 
 // Format renders m with args, by name, in env's locale. m is a message
@@ -287,7 +290,7 @@ func (f *formatter) pattern(p Pattern) string {
 			b.WriteString(text)
 		case part.Markup != nil:
 		default:
-			b.WriteString(part.Text)
+			b.WriteString(f.env.Text(part.Text))
 		}
 	}
 	return b.String()

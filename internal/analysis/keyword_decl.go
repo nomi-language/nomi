@@ -24,7 +24,9 @@ func unexpandedKeywordError(n *ast.KeywordDecl) TypeError {
 		e.Message = "`noun` declarations are not supported yet"
 		return e.WithHint("until nouns are built, a message takes a noun's text as a `String` parameter")
 	case keywordMessage:
-		e.Message = "`message` declarations are not supported yet"
+		// LowerDerives expands every message; one that reaches the checker
+		// is a defect of the path that prepared its file.
+		e.Message = "this `message` declaration was not expanded, a defect in Nomi"
 		return e
 	}
 	e.Message = fmt.Sprintf("unknown declaration keyword `%s`", n.Keyword)

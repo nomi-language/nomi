@@ -529,13 +529,13 @@ func newProgram(prog *irbuild.Program, res *irbuild.Result, declines map[string]
 // listing none.
 func programLocales(root string, staged *analysis.Manifest) []string {
 	if staged != nil {
-		return staged.Locales
+		return staged.CarriedLocales()
 	}
 	if root == "" {
 		return nil
 	}
 	if m, err := analysis.LoadManifest(root); err == nil && m != nil {
-		return m.Locales
+		return m.CarriedLocales()
 	}
 	return nil
 }

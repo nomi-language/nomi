@@ -485,7 +485,7 @@ func (v *validator) matcher(m *Message) {
 				keys = append(keys, vr.Keys[i])
 			}
 		}
-		v.selectorKeys(s.name, s.b, keys, m.Span)
+		v.selectorKeys(s.name, s.b, keys, s.sp)
 	}
 }
 
@@ -667,6 +667,81 @@ func examples(r Rules, category string, integers bool) []string {
 				}
 			}
 		}
+	}
+	return out
+}
+
+// Use is how a text uses one variable: the functions it formats or selects
+// it with, and whether a placeholder writes it with none.
+type Use struct {
+	Functions map[string]bool
+	Bare      bool
+}
+
+// Uses are how m uses each variable that is not one of its own `.local`s,
+// by name: through a `.local` declared from it, an `.input`, a placeholder
+// or an option.
+func Uses(m *Message) map[string]*Use {
+	out := map[string]*Use{}
+	locals := map[string]string{} // a local -> the variable it is declared from
+	annotated := map[string]bool{}
+	use := func(name string) *Use {
+		for {
+			src, ok := locals[name]
+			if !ok {
+				break
+			}
+			name = src
+		}
+		u := out[name]
+		if u == nil {
+			u = &Use{Functions: map[string]bool{}}
+			out[name] = u
+		}
+		return u
+	}
+	for _, d := range m.Declarations {
+		e := d.Value
+		if e.Operand != nil && e.Operand.Variable {
+			u := use(e.Operand.Value)
+			if e.Function != nil {
+				u.Functions[e.Function.Name] = true
+			}
+		}
+		if d.Local {
+			if e.Operand != nil && e.Operand.Variable {
+				locals[d.Name] = e.Operand.Value
+			}
+		}
+		if e.Function != nil {
+			annotated[d.Name] = true
+		}
+	}
+	var pattern func(p Pattern)
+	pattern = func(p Pattern) {
+		for _, part := range p.Parts {
+			e := part.Expr
+			if e == nil || e.Operand == nil || !e.Operand.Variable {
+				continue
+			}
+			u := use(e.Operand.Value)
+			switch {
+			case e.Function != nil:
+				u.Functions[e.Function.Name] = true
+			case !annotated[e.Operand.Value]:
+				u.Bare = true
+			}
+		}
+	}
+	pattern(m.Pattern)
+	for _, s := range m.Selectors {
+		use(s.Name)
+	}
+	for _, v := range m.Variants {
+		pattern(v.Pattern)
+	}
+	for name := range locals {
+		delete(out, name)
 	}
 	return out
 }

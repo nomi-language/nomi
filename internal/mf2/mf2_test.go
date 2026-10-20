@@ -160,10 +160,10 @@ func TestValidateRefuses(t *testing.T) {
 		{"key count", ".input {$count :integer}\n.match $count\none two {{a}}\n* {{b}}", en, "one two", "en: this variant has 2 keys and the `.match` 1 selector"},
 		{"duplicate variant", ".input {$count :integer}\n.match $count\none {{a}}\none {{b}}\n* {{c}}", en, "one {{b}}", "en: two variants have the keys `one`"},
 		{"unannotated selector", ".match $count\none {{a}}\n* {{b}}", en, "$count", "en: the selector `$count` has no function to select by"},
-		{"missing plural arm", ".input {$count :integer}\n.match $count\none {{a}}\n* {{b}}", pl, ".input", "pl: `cart_items` has no `few` arm; 2, 3 and 4 select `few` in Polish"},
+		{"missing plural arm", ".input {$count :integer}\n.match $count\none {{a}}\n* {{b}}", pl, "$count\none", "pl: `cart_items` has no `few` arm; 2, 3 and 4 select `few` in Polish"},
 		{"not a category", ".input {$count :integer}\n.match $count\none {{a}}\nmany {{b}}\n* {{c}}", en, "many", "en: `many` is not a plural category in English"},
 		{"Float selector", ".input {$total :number}\n.match $total\none {{a}}\n* {{b}}", en, ":number", "en: a `Float` cannot select a plural category: its category depends on the digits it shows, which a `Float` does not keep"},
-		{"enum missing arm", ".input {$status :string}\n.match $status\nPending {{a}}\nShipped {{b}}\n* {{c}}", pl, ".input", "pl: `cart_items` has no `Delivered` arm; `.match $status` needs an arm for every variant of `Status`"},
+		{"enum missing arm", ".input {$status :string}\n.match $status\nPending {{a}}\nShipped {{b}}\n* {{c}}", pl, "$status\nPending", "pl: `cart_items` has no `Delivered` arm; `.match $status` needs an arm for every variant of `Status`"},
 		{"enum stray key", ".input {$status :string}\n.match $status\nPending {{a}}\nShipped {{b}}\nDelivered {{b}}\nLost {{d}}\n* {{c}}", pl, "Lost", "pl: `Lost` is not a variant of `Status`"},
 		{"unused parameter", "{$count :integer} items", mf2.Locale{Tag: "en", Language: "English", Cardinal: cardinal("en"), Source: true}, "{$count", "en: the source text of `cart_items` does not use `$name`"},
 		{"declared twice", ".input {$count :integer}\n.input {$count :number}\n{{x}}", en, "$count :number", "en: `$count` is declared twice"},
@@ -207,7 +207,8 @@ func (e env) Number(n string, f mf2.NumberFormat) string {
 	}
 	return n
 }
-func (e env) RTL() bool { return e.rtl }
+func (e env) RTL() bool            { return e.rtl }
+func (e env) Text(s string) string { return s }
 
 func TestFormatSelectsAndRenders(t *testing.T) {
 	plSrc := ".input {$count :integer}\n.match $count\none {{{$count} produkt w koszyku}}\nfew {{{$count} produkty w koszyku}}\nmany {{{$count} produktów w koszyku}}\n* {{{$count} produktu w koszyku}}"

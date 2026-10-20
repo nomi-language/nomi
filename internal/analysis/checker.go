@@ -1369,6 +1369,12 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 		c.checkAttachedTests(node)
 		switch n := node.(type) {
 		case *ast.FuncDef:
+			if e := messageExpansionOf(n); e != nil {
+				if !c.checkMessage(n, e) {
+					c.checkExpansionBody(n)
+				}
+				continue
+			}
 			c.checkFunc(n)
 			c.checkMainParams(n)
 			c.checkMainReturn(n)
@@ -1414,6 +1420,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 		}
 	}
 
+	c.checkFileCatalogs(nodes)
 	c.rejectValueAssertions(nodes)
 	c.checkRepeatedKeys(nodes)
 	c.checkGoAliases(nodes)
@@ -1997,14 +2004,18 @@ func (c *checker) requireTypeParamName(name string, line, col int) {
 }
 
 func (c *checker) requireSnakeCase(name string, line, col int, kind string) {
-	if name == "" || isSnakeCase(name) {
+	// A name the compiler wrote (a message expansion's hidden import) is
+	// no source's to follow the conventions.
+	if name == "" || IsSynthesizedLine(line) || isSnakeCase(name) {
 		return
 	}
 	c.addError(line, col, fmt.Sprintf("%s %q must be snake_case", kind, name))
 }
 
 func (c *checker) requireStrictSnakeCase(name string, line, col int, kind string) {
-	if name == "" || isStrictSnakeCase(name) {
+	// A name the compiler wrote (a message expansion's hidden import) is
+	// no source's to follow the conventions.
+	if name == "" || IsSynthesizedLine(line) || isStrictSnakeCase(name) {
 		return
 	}
 	c.addError(line, col, fmt.Sprintf("%s %q must be snake_case", kind, name))

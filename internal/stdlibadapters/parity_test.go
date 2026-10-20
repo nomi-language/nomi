@@ -64,6 +64,18 @@ func strs(v ...string) any {
 	return rtList(items...)
 }
 
+func intList(v ...int64) any {
+	items := make([]any, len(v))
+	for k, x := range v {
+		items[k] = x
+	}
+	return rtList(items...)
+}
+
+// cartItems is a message table (mf2.Table) as a `message` declaration's
+// function holds it.
+const cartItems = `{"name": "shop.cart_items", "params": ["count"], "source": "en", "texts": {"en": ".input {$count :integer}\n.match $count\none {{{$count} item}}\n* {{{$count} items}}", "pl": ".input {$count :integer}\n.match $count\none {{{$count} produkt}}\nfew {{{$count} produkty}}\nmany {{{$count} produktów}}\n* {{{$count} produktu}}"}}`
+
 func record(name string, kv ...any) *rt.Record {
 	pairs := make([]any, 0, len(kv))
 	for k := 0; k < len(kv); k += 2 {
@@ -312,6 +324,12 @@ func formatCases() map[string][]argSet {
 			a(loc("en"), strs("a", "b", "c"), i(1), i(2)), a(loc("pl"), strs("a", "b", "c"), i(3), i(1)),
 			a(loc("ja"), strs("a", "b", "c"), i(1), i(3)), a(loc("en"), strs(), i(1), i(1)), a(loc("en"), strs("solo"), i(2), i(2))),
 		"locale.locale_available": sets(a()),
+		"messageformat.format_raw": sets(
+			a(s(cartItems), loc("en"), intList(0), strs("1"), strs(""), strs("1")),
+			a(s(cartItems), loc("pl"), intList(0), strs("3"), strs(""), strs("3")),
+			a(s(cartItems), loc("pl"), intList(0), strs("25"), strs(""), strs("25")),
+			a(s(cartItems), loc("pt-PT"), intList(0), strs("2"), strs(""), strs("2")),
+			a(s(cartItems), loc("en-XA"), intList(0), strs("2"), strs(""), strs("2"))),
 	}
 }
 

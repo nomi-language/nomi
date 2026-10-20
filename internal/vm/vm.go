@@ -350,9 +350,11 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		// the builder's text if control ever arrives.
 		"vm.unreachable": unreachableHost,
 		// `Hashable.hash` of an interface value (keys.go).
-		"vm.hash_value":  hashValueHost,
-		"List.compare":   containerCompareHost("List.compare"),
-		"Vector.compare": containerCompareHost("Vector.compare"),
+		"vm.hash_value": hashValueHost,
+		// std/messageformat's `variant_name`: an enum value's variant.
+		"messageformat.variant_name": variantNameHost,
+		"List.compare":               containerCompareHost("List.compare"),
+		"Vector.compare":             containerCompareHost("Vector.compare"),
 
 		"Range.contains?":      rangeHost(true),
 		"Range.step_by":        rangeStepBy,
@@ -1279,4 +1281,17 @@ func widenedEmbed(ty *ir.ValType, subj any) bool {
 		}
 	}
 	return false
+}
+
+// variantNameHost answers the name of the variant its one operand, an enum
+// value, is.
+func variantNameHost(_ *Machine, _ ir.Pos, args []any) (any, error) {
+	if len(args) != 1 {
+		return nil, fmt.Errorf("vm: messageformat.variant_name: expected one operand, got %d", len(args))
+	}
+	r, ok := enumRecord(args[0])
+	if !ok {
+		return nil, fmt.Errorf("vm: messageformat.variant_name: the operand is %T, not an enum value", args[0])
+	}
+	return variantName(r), nil
 }
