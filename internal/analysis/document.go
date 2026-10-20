@@ -10,6 +10,7 @@ import (
 	"github.com/nomi-language/nomi/internal/syntheticextern"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -189,6 +190,9 @@ type DocumentManager struct {
 	// inputs holds the expansion inputs an editor has open
 	// (SetInputOverlay).
 	inputs inputOverlays
+	// Extensions runs the extensions documents' declarations are written
+	// with; the language server sets vmhost's. Nil runs none.
+	Extensions ExtensionHost
 }
 
 // DocSnapshot is a frozen view of a Document, taken under the manager's
@@ -1018,6 +1022,7 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 				// files won't surface until those files are opened.
 				fa.TypeErrors = append(fa.TypeErrors, MissingImpls(fa.Program(), []*FileAnalysis{fa})...)
 				fa.TypeErrors = append(fa.TypeErrors, checkDocImplImports(fa, nodes, entryFA, mainNodes, cache, siblingNodes)...)
+				fa.TypeErrors = append(fa.TypeErrors, programExtensionChecks(relModuleKey(root, mainPath), mainNodes, siblingNodes)[docKey]...)
 				return
 			}
 		}
@@ -1076,8 +1081,16 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 	// entry FA, so its post-CheckTypes ImplManifest is what
 	// FinalizeCoherence reads.
 	fa.TypeErrors = append(fa.TypeErrors, FinalizeCoherence(fa)...)
+	// Each extension's whole-module check over the program's declarations
+	// (CheckExtensionPrograms): the document's own, and those in no file.
+	extChecks := programExtensionChecks(entryModRel, prog, docSiblingNodes)
+	entryExt := append(slices.Clone(extChecks[entryModRel]), extChecks[""]...)
 	if !importsProjectFile(docSiblings, docSiblingNodes) {
 		fa.TypeErrors = append(fa.TypeErrors, checkDocImplImports(fa, prog, docEntryFA, prog, docSiblings, docSiblingNodes)...)
+		fa.TypeErrors = append(fa.TypeErrors, entryExt...)
+		if len(entryExt) > 0 {
+			return fa, nil
+		}
 		return fa, &EntryProgram{Nodes: prog, Root: root, Manifest: manifestText(root)}
 	}
 	// The document imports other project files. They are checked as the
@@ -1085,14 +1098,35 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 	// imports, or when the document is clean so far and its program could
 	// be offered.
 	if len(fa.ImplImports) == 0 && (!wantProgram || len(fa.TypeErrors) > 0) {
+		fa.TypeErrors = append(fa.TypeErrors, entryExt...)
 		return fa, nil
 	}
 	docImplErrs, clean := checkProgramFiles(fa, prog, docSiblings, docSiblingNodes)
 	fa.TypeErrors = append(fa.TypeErrors, docImplErrs...)
+	fa.TypeErrors = append(fa.TypeErrors, entryExt...)
+	for key, es := range extChecks {
+		if key != "" && key != entryModRel && len(es) > 0 {
+			clean = false
+		}
+	}
 	if !wantProgram || !clean || len(fa.TypeErrors) > 0 {
 		return fa, nil
 	}
 	return fa, programOf(prog, root, rec, docSiblings, docSiblingNodes)
+}
+
+// programExtensionChecks is CheckExtensionPrograms over a build's entry,
+// under entryKey, and its other files: what each extension's ProgramCheck
+// reports, by the key of the file it is in.
+func programExtensionChecks(entryKey string, entry []ast.Node, files map[string][]ast.Node) map[string][]TypeError {
+	all := make(map[string][]ast.Node, len(files)+1)
+	for key, nodes := range files {
+		if !IsStdlibKey(key) {
+			all[key] = nodes
+		}
+	}
+	all[entryKey] = entry
+	return CheckExtensionPrograms(all)
 }
 
 // checkProgramFiles runs over an entry's other files what the front end

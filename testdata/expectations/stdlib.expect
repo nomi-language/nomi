@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 43
-declared-cases 395
+records 44
+declared-cases 401
 failing 0
 C assertions
 E 0
@@ -197,6 +197,18 @@ T ok <root>/std/duration.nomi :: impl / divide //! test line 164
 T ok <root>/std/duration.nomi :: impl / to_string //! test lines 174-177
 T ok <root>/std/duration.nomi :: impl / inspect //! test line 185
 T test result: ok. 19 passed, 0 failed
+T
+C extension
+E 0
+N 6
+H 18ec809ffb847674ed9423b9f71757499569a9d185b8418e53b27001a3fd3fcf
+T ok <root>/std/extension.nomi :: impl / on_line //! test lines 55-57
+T ok <root>/std/extension.nomi :: impl / line //! test lines 66-72
+T ok <root>/std/extension.nomi :: impl / span //! test lines 114-117
+T ok <root>/std/extension.nomi :: impl / find //! test lines 197-199
+T ok <root>/std/extension.nomi :: Source //! test lines 249-259
+T ok <root>/std/extension.nomi :: config //! test lines 317-318
+T test result: ok. 6 passed, 0 failed
 T
 C float
 E 0

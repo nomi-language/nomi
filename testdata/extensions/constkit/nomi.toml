@@ -1,0 +1,3 @@
+[module]
+name = "constkit"
+entry_points = ["tools/rows"]

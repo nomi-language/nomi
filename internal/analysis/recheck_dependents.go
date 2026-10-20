@@ -116,6 +116,11 @@ func (dm *DocumentManager) recheckDependents(prev *CheckedProgram, edits []Progr
 		if !ok || pf.implFingerprint != was {
 			return nil, "the impls the file brings changed"
 		}
+		if len(extensionExpansions(prev.Nodes[e.Key])) > 0 {
+			// The impls an extension expands to are not in the text the
+			// impls fingerprint reads.
+			return nil, "the file has declarations an extension expanded"
+		}
 		if exportsFunctions(pf.nodes) {
 			return nil, "the program exports functions"
 		}

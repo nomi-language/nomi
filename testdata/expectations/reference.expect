@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
-records 43
-declared-cases 392
+records 44
+declared-cases 398
 failing 0
 C assertions
 E 0
@@ -175,6 +175,16 @@ T ok Duration.multiply (impl Multiply<Int, Duration> for Duration)
 T ok Duration.divide (impl Divide<Int, Duration> for Duration)
 T ok Duration.to_string (impl Display for Duration)
 T ok Duration.inspect (impl Debug for Duration)
+C extension
+E 0
+N 6
+H 9f03dfa8d8154a882ba7ae5a40356e84bda143158e5dc41e7663f09c5ffbe712
+T ok Span.on_line
+T ok Span.line
+T ok Body.span
+T ok Input.find
+T ok struct Source
+T ok extension.config
 C float
 E 0
 N 20

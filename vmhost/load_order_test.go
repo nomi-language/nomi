@@ -80,16 +80,21 @@ func loadOrderSample(t *testing.T) []loweringSeed {
 	}
 	// Always in the sample: libraries' impls for std receivers, which the
 	// impl indexes key by a receiver no program file declares.
-	fixed := loweringSeed{name: "local type argument impls", src: localTypeArgumentProgram}
+	// And a program whose front end builds and runs an extension, whose
+	// build and expansion are cached for the process.
+	fixed := []loweringSeed{
+		{name: "local type argument impls", src: localTypeArgumentProgram},
+		{name: "an extension's expansion", src: extensionLoadOrderProgram},
+	}
 	if n >= len(all) {
-		return append(all, fixed)
+		return append(all, fixed...)
 	}
 	step := len(all) / n
-	out := make([]loweringSeed, 0, n+1)
+	out := make([]loweringSeed, 0, n+len(fixed))
 	for i := 0; i < len(all) && len(out) < n; i += step {
 		out = append(out, all[i])
 	}
-	return append(out, fixed)
+	return append(out, fixed...)
 }
 
 func loadOrderChild(t *testing.T, mode, outPath string) {

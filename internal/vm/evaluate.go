@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"math/bits"
+	"runtime/metrics"
 	"sort"
 	"sync/atomic"
 	"time"
@@ -28,13 +30,39 @@ import (
 // steps; zero means none. A single crossing into Go is not interrupted, so
 // pureCrossings admits only crossings whose cost follows from the size of
 // their operands, which the steps bound.
+//
+// Memory, when not zero, bounds how far the heap grows while the evaluation
+// runs, in bytes: the process's heap objects (runtime/metrics), measured
+// against the heap when it starts. It is read every few steps, more often
+// as the growth nears the bound: a pure crossing at most doubles what its
+// operands hold, so between two reads the heap cannot pass twice the bound.
+// The process's other goroutines grow the same heap, so the bound is
+// approximate; an extension's run sets it as a backstop against one that
+// would take the language server down.
 type Limits struct {
 	Steps    int64
 	Deadline time.Time
+	Memory   int64
+	// Spent, when set, receives the steps the evaluation took.
+	Spent *int64
 }
 
 // ErrLimit is what Evaluate answers when the evaluation used up its Limits.
 var ErrLimit = errors.New("vm: the evaluation reached its step or time limit")
+
+// ErrMemoryLimit is Evaluate's answer when the evaluation grew the heap past
+// Limits.Memory. It is an ErrLimit.
+var ErrMemoryLimit = fmt.Errorf("%w: memory", ErrLimit)
+
+// heapObjects is the bytes of heap objects now.
+func heapObjects() int64 {
+	s := []metrics.Sample{{Name: "/memory/classes/heap/objects:bytes"}}
+	metrics.Read(s)
+	if s[0].Value.Kind() != metrics.KindUint64 {
+		return 0
+	}
+	return int64(s[0].Value.Uint64())
+}
 
 // fuel is a running evaluation's remaining Limits, shared by every view of the
 // machine it runs on, a task's included, so its counters are atomic. Nil on a
@@ -54,12 +82,39 @@ type fuel struct {
 	// is the fuel of the machine the case runs on, StopOn's, still burned.
 	watch bool
 	outer *fuel
+	// memory is Limits.Memory, heapBase the heap when the run started,
+	// memoryCheck the steps until the heap is read again, and overMemory
+	// records that the run passed the bound.
+	memory, heapBase int64
+	memoryCheck      atomic.Int32
+	overMemory       atomic.Bool
 }
 
 func newFuel(lim Limits) *fuel {
-	f := &fuel{deadline: lim.Deadline}
+	f := &fuel{deadline: lim.Deadline, memory: lim.Memory}
 	f.left.Store(lim.Steps)
+	if f.memory > 0 {
+		f.heapBase = heapObjects()
+		f.memoryCheck.Store(1)
+	}
 	return f
+}
+
+// checkMemory reads the heap when its countdown is done, and answers
+// whether the run is past its bound. The next read is fewer steps away the
+// nearer the growth is to the bound: as many as the times the growth could
+// double before it passes the bound, less one.
+func (f *fuel) checkMemory() bool {
+	if f.memoryCheck.Add(-1) > 0 {
+		return false
+	}
+	grown := max(heapObjects()-f.heapBase, 1)
+	if grown > f.memory {
+		f.overMemory.Store(true)
+		return true
+	}
+	f.memoryCheck.Store(int32(min(max(bits.Len64(uint64(f.memory/grown))-1, 1), 64)))
+	return false
 }
 
 // burn spends one step. Once the steps are gone every later burn fails too,
@@ -79,7 +134,14 @@ func (f *fuel) burn() error {
 		if f.stopped.Load() {
 			return ErrStopped
 		}
+		if f.overMemory.Load() {
+			return ErrMemoryLimit
+		}
 		return ErrLimit
+	}
+	if f.memory > 0 && f.checkMemory() {
+		f.left.Store(-1)
+		return ErrMemoryLimit
 	}
 	if (!f.deadline.IsZero() || f.stop != nil) && f.ticks.Add(1)&1023 == 0 {
 		if !f.deadline.IsZero() && time.Now().After(f.deadline) {
@@ -169,6 +231,12 @@ func (m *Machine) Evaluate(ctx context.Context, f *ir.Func, args []any, lim Limi
 		}
 		if run.fuel.spent() {
 			result, err = nil, ErrLimit
+			if run.fuel.overMemory.Load() {
+				err = ErrMemoryLimit
+			}
+		}
+		if lim.Spent != nil {
+			*lim.Spent = lim.Steps - max(run.fuel.left.Load(), 0)
 		}
 	}()
 	return run.callWithFrame(f, args, fr)

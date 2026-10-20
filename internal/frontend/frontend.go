@@ -57,6 +57,15 @@ type Config struct {
 	// session is the one user: every input's program carries the imports of
 	// the inputs before it, which that input need not use.
 	AllowUnusedImports bool
+	// Extensions runs the extensions the program's declarations are
+	// written with (analysis.ExtensionHost); nil runs none, and each such
+	// declaration is an error. vmhost sets it.
+	Extensions analysis.ExtensionHost
+	// ExtensionDrivers adds to the entry, an extension's file, the hidden
+	// functions the compiler calls to run each extension it declares
+	// (analysis.ExtensionDrivers). vmhost's extension runner sets it when
+	// it builds an extension module.
+	ExtensionDrivers bool
 	// AllowUnusedBindings drops unused-binding errors, in the entry and its
 	// siblings. The language server is the one user: it lowers the program
 	// being edited to evaluate its typed literals, and a binding typed but
@@ -146,7 +155,7 @@ func (c *Checker) manifest() *analysis.Manifest {
 // has a manifest.
 func (c *Checker) site(modulePath string) *analysis.ExpansionSite {
 	m := c.manifest()
-	s := &analysis.ExpansionSite{ModulePath: modulePath, Manifest: m}
+	s := &analysis.ExpansionSite{ModulePath: modulePath, Manifest: m, Extensions: c.cfg.Extensions}
 	if m != nil && c.cfg.VirtualManifest == nil {
 		s.Root = c.root
 	}
@@ -168,7 +177,7 @@ func (c *Checker) Loader() analysis.FileLoader {
 		if filepath.Clean(projectRoot) != filepath.Clean(c.root) {
 			// A file of another module: its own root and manifest.
 			m, _ := analysis.LoadManifest(projectRoot)
-			site = &analysis.ExpansionSite{ModulePath: strings.Join(modulePath, "/"), Manifest: m}
+			site = &analysis.ExpansionSite{ModulePath: strings.Join(modulePath, "/"), Manifest: m, Extensions: c.cfg.Extensions}
 			if m != nil {
 				site.Root = projectRoot
 			}
@@ -250,6 +259,9 @@ func (c *Checker) Prepare(src string, mode Mode) ([]ast.Node, error) {
 		return nil, err
 	}
 	nodes = analysis.ExpandDeclarations(nodes, c.site(c.entryModRel))
+	if c.cfg.ExtensionDrivers {
+		nodes = append(nodes, analysis.ExtensionDrivers(nodes)...)
+	}
 	nodes, err = lowerDerives(c.diagPath, src, nodes)
 	if err != nil {
 		return nil, err
@@ -347,6 +359,24 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 	if !c.cfg.AllowUnusedImports {
 		errs = append(errs, implImportErrs[fa]...)
 	}
+	// Each extension's whole-module check, over every declaration of its
+	// keyword the program's files expanded.
+	extFiles := map[string][]ast.Node{c.entryModRel: nodes}
+	for _, key := range sibKeys {
+		if !analysis.IsStdlibKey(key) {
+			extFiles[key] = siblingNodes[key]
+		}
+	}
+	extChecks := analysis.CheckExtensionPrograms(extFiles)
+	errs = append(errs, extChecks[c.entryModRel]...)
+	if c.entryModRel != "" {
+		errs = append(errs, extChecks[""]...)
+	}
+	for _, key := range sibKeys {
+		if key != c.entryModRel {
+			sibErrs[key] = append(sibErrs[key], extChecks[key]...)
+		}
+	}
 	var sibDiags Diagnostics
 	for _, key := range sibKeys {
 		sibFA := siblingFAs[key]
@@ -357,7 +387,7 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 		if sibPath == "" {
 			sibPath = key + ".nomi"
 		}
-		own := sibErrs[key]
+		own := analysis.RelocateExpansionErrors(siblingNodes[key], sibErrs[key])
 		if !c.cfg.AllowUnusedImports {
 			own = append(own, implImportErrs[sibFA]...)
 		}
@@ -413,7 +443,7 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 	if len(errs) == 0 && len(sibDiags) == 0 {
 		return fa, modules, nil
 	}
-	return fa, modules, append(c.entryDiagnostics(fa, errs), sibDiags...)
+	return fa, modules, append(c.entryDiagnostics(fa, analysis.RelocateExpansionErrors(nodes, errs)), sibDiags...)
 }
 
 // entryDiagnostics renders the errors reported with the entry fa, each in

@@ -14,6 +14,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/std"
+	"github.com/nomi-language/nomi/vmhost"
 )
 
 // The equivalence harness an incremental check is held to. A recheck
@@ -54,6 +55,8 @@ func newManager() *analysis.DocumentManager {
 	lib := std.Shared()
 	dm := analysis.NewDocumentManager()
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)
+	// Extensions run on the VM, as the language server runs them.
+	dm.Extensions = vmhost.Extensions()
 	return dm
 }
 
@@ -109,7 +112,7 @@ func runEdits(tb testing.TB, p incrementalProject, steps []editStep, recheck rec
 	var outcomes []analysis.RecheckOutcome
 	for i, s := range steps {
 		input := ""
-		if strings.HasSuffix(s.key, ".toml") {
+		if isInputKey(s.key) {
 			input = filepath.Join(p.dir, filepath.FromSlash(s.key))
 		}
 		cur, ok := prev.Texts[s.key]
@@ -159,6 +162,14 @@ func runEdits(tb testing.TB, p incrementalProject, steps []editStep, recheck rec
 	return "", outcomes
 }
 
+// isInputKey reports whether an edit step's key names an input of the
+// project's expansions, a path from its directory with its extension (a
+// catalog, an extension's table, an extension's own source), rather than a
+// project file's module key, which has none.
+func isInputKey(key string) bool {
+	return filepath.Ext(key) != ""
+}
+
 // bodyOnly reports whether a step of kind changes only bodies, so that the
 // recheck must rebuild the edited file's bodies alone: a function's body, or
 // the value of a `once` whose type stays the same (early cutoff).
@@ -186,6 +197,11 @@ var dependentsMayBeFull = map[string]bool{
 	"every file of the program depends on the edited files":                true,
 	"a file that does not import the edited files holds something of them": true,
 	"the program exports functions":                                        true,
+	// An extension's expansion may bring impls the text does not show, and
+	// a program that uses one reads its source from the other module.
+	"the file has declarations an extension expanded": true,
+	"the program reads files of other modules":        true,
+	"an extension's source file changed":              true,
 }
 
 // checkPaths fails tb for each step whose recheck went the wrong way. A
@@ -737,6 +753,13 @@ func TestIncrementalMatchesFull(t *testing.T) {
 			t.Fatalf("the project does not check: %v", errs)
 		}
 		runChecked(t, p, messagesEdits, recheck)
+	})
+	t.Run("extensions", func(t *testing.T) {
+		p := extensionsProject(t)
+		if errs := fullCheck(p, p.texts).Errors; len(errs["main"])+len(errs["tables"]) > 0 {
+			t.Fatalf("the project does not check: %v", errs)
+		}
+		runChecked(t, p, extensionsEdits, recheck)
 	})
 	t.Run("dispatch", func(t *testing.T) {
 		p := dispatchProject()

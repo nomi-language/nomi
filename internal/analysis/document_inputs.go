@@ -22,6 +22,8 @@ import (
 type inputOverlays struct {
 	mu    sync.RWMutex
 	texts map[string]string
+	// read holds the path of every input a program read (IsInput).
+	read sync.Map
 }
 
 // SetInputOverlay makes text the content of the input file at path, as an
@@ -44,6 +46,7 @@ func (dm *DocumentManager) ClearInputOverlay(path string) {
 
 // readInput reads an input: an editor's text, else the disk's.
 func (dm *DocumentManager) readInput(path string) (string, bool) {
+	dm.inputs.read.Store(filepath.Clean(path), true)
 	dm.inputs.mu.RLock()
 	text, open := dm.inputs.texts[filepath.Clean(path)]
 	dm.inputs.mu.RUnlock()
@@ -54,9 +57,10 @@ func (dm *DocumentManager) readInput(path string) (string, bool) {
 }
 
 // expansionSite is the site of the file with module key under root, whose
-// manifest is m, reading inputs with read.
-func expansionSite(root, key string, m *Manifest, read InputReader) *ExpansionSite {
-	s := &ExpansionSite{ModulePath: key, Manifest: m, Read: read}
+// manifest is m, reading inputs with read and running extensions with the
+// manager's host.
+func (dm *DocumentManager) expansionSite(root, key string, m *Manifest, read InputReader) *ExpansionSite {
+	s := &ExpansionSite{ModulePath: key, Manifest: m, Read: read, Extensions: dm.Extensions}
 	if m != nil {
 		s.Root = root
 	}
@@ -67,14 +71,24 @@ func expansionSite(root, key string, m *Manifest, read InputReader) *ExpansionSi
 // language server loaded from projectRoot.
 func (dm *DocumentManager) expandLoaded(projectRoot string, modulePath []string, nodes []ast.Node) []ast.Node {
 	m, _ := LoadManifest(projectRoot)
-	return ExpandDeclarations(nodes, expansionSite(projectRoot, strings.Join(modulePath, "/"), m, dm.readInput))
+	return ExpandDeclarations(nodes, dm.expansionSite(projectRoot, strings.Join(modulePath, "/"), m, dm.readInput))
 }
 
 // expandDocument expands the keyword declarations of an open document at
 // docPath under root.
 func (dm *DocumentManager) expandDocument(root, docPath string, nodes []ast.Node) []ast.Node {
 	m, _ := LoadManifest(root)
-	return ExpandDeclarations(nodes, SiteFor(root, docPath, m, dm.readInput))
+	site := SiteFor(root, docPath, m, dm.readInput)
+	site.Extensions = dm.Extensions
+	return ExpandDeclarations(nodes, site)
+}
+
+// IsInput reports whether a program the manager keeps read the file at
+// path as an input of an expansion: a catalog, a file an extension asked
+// for, or an extension's own source file.
+func (dm *DocumentManager) IsInput(path string) bool {
+	_, ok := dm.inputs.read.Load(filepath.Clean(path))
+	return ok
 }
 
 // recordingInputs is a reader over dm's inputs that records each read in
@@ -110,6 +124,11 @@ func (dm *DocumentManager) changedInputs(p *CheckedProgram) []string {
 	}
 	var keys []string
 	for key, nodes := range p.Nodes {
+		if fa := p.Files[key]; fa != nil && changed[filepath.Clean(fa.FilePath)] {
+			// An extension's own source, which the program imports too.
+			keys = append(keys, key)
+			continue
+		}
 		for _, in := range ExpansionInputs(nodes) {
 			if changed[in.Path] {
 				keys = append(keys, key)

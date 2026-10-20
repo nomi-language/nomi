@@ -1,0 +1,344 @@
+// `const_table`: a lookup function whose rows are a CSV file's, checked
+// when the program is checked.
+//
+//     /// Exchange rates to the euro, in basis points.
+//     pub const_table rate(code: String) -> Int `rates.csv`
+//
+// expands to
+//
+//     /// Exchange rates to the euro, in basis points.
+//     pub fn rate(code: String) -> Maybe<Int> {
+//         case code {
+//             "usd" -> Some(9200)
+//             _ -> None
+//         }
+//     }
+//
+// The body names the file, under the directory `dir` of the module's
+// `[constkit]` table. Its first row is a header; every other row is a key
+// and a value. A key is a String when the parameter is one, and a value
+// when the result is one; any other key or value is written into the code
+// as it is in the file, so the checker checks it against the declared type
+// and reports a mistake at its cell.
+//
+// This module is written against std/extension alone.
+import {
+    std/extension.{Action, Completion, Declaration, Diagnostic, Edit, Expansion, Extension}
+    std/extension.{Input, Navigation, ProgramCheck, Request, Site, Source, Span}
+    std/json.Json
+}
+
+/// A lookup function over the rows of a CSV file.
+pub extension const_table: ConstTable
+
+type ConstTable
+
+/// One row of a table: its line, its key and value cells and their text.
+struct Row {
+    line: Int
+    key: String
+    value: String
+    text: String
+}
+
+impl Extension for ConstTable {
+    fn request(decl: Declaration, config: Json) -> Request {
+        case table_path(decl, config) {
+            Some(path) -> #Request{files: [path], sites: []}
+            None -> #Request{files: [], sites: []}
+        }
+    }
+
+    fn expand(
+        decl: Declaration,
+        config: Json,
+        inputs: List<Input>,
+        sites: List<Site>,
+    ) -> Expansion {
+        _ = sites
+
+        param = case decl.params {
+            [p] -> p
+            _ -> return Declaration.error(decl, "a const_table takes one parameter, its key")
+        }
+
+        result = case decl.result {
+            Some(t) -> t
+            None -> return Declaration.error(decl, "a const_table names its value type: `-> Int`")
+        }
+
+        path = case table_path(decl, config) {
+            Some(p) -> p
+            None -> return Declaration.error(decl, "a const_table names its CSV file in backticks")
+        }
+
+        input = case Input.find(inputs, path) {
+            Some(i) -> i
+            None -> return #Expansion{
+                source: "",
+                spans: [],
+                diagnostics: [
+                    #Diagnostic{
+                        span: body_span(decl),
+                        message: "no file ${path}",
+                        hints: ["the path is under the module root, after `[constkit].dir`"],
+                    },
+                ],
+            }
+        }
+
+        #(rows, problems) = read_rows(input)
+
+        if !Iter.empty?(problems) {
+            return #Expansion{source: "", spans: [], diagnostics: problems}
+        }
+
+        quote_keys = param.type_text.text == "String"
+        quote_values = result.text == "String"
+
+        doc =
+            decl.doc
+            |> String.lines()
+            |> Iter.map(fn line -> "/// ${line}\n")
+            |> String.join()
+
+        visibility = if decl.public { "pub " } else { "" }
+
+        header =
+            Source.new()
+            |> Source.add("${doc}${visibility}fn ${decl.name}(")
+            |> Source.mapped(param.name, param.span)
+            |> Source.add(": ")
+            |> Source.mapped(param.type_text.text, param.type_text.span)
+            |> Source.add(") -> Maybe<")
+            |> Source.mapped(result.text, result.span)
+            |> Source.add("> {\n    case ${param.name} {\n")
+
+        arms = Iter.reduce(
+            rows,
+            fn src, row -> {
+                key_span = Span.on_line(input.path, row.line, "", row.key)
+                value_span = Span.on_line(input.path, row.line, row.key + ",", row.value)
+                key = if quote_keys { quote(row.key) } else { row.key }
+
+                value = if quote_values {
+                    quote(row.value)
+                } else {
+                    row.value
+                }
+
+                src
+                |> Source.add("        ")
+                |> Source.mapped_with_hint(
+                    key,
+                    key_span,
+                    Some("a key of `${decl.name}` is a `${param.type_text.text}`"),
+                )
+                |> Source.add(" -> ")
+                |> Source.mapped_with_hint(
+                    "Some(${value})",
+                    value_span,
+                    Some("a value of `${decl.name}` is a `${result.text}`"),
+                )
+                |> Source.add("\n")
+            },
+            from: header,
+        )
+
+        arms
+        |> Source.add("        _ -> None\n    }\n}\n")
+        |> Source.expansion()
+    }
+}
+
+impl ProgramCheck for ConstTable {
+    fn check_all(decls: List<Declaration>, config: Json, inputs: List<Input>) -> List<Diagnostic> {
+        _ = inputs
+
+        #(_, problems) = Iter.reduce(
+            decls,
+            fn acc: #(Map<String, String>, List<Diagnostic>), decl -> {
+                #(seen, problems) = acc
+
+                case table_path(decl, config) {
+                    None ->
+                        acc
+
+                    Some(path) ->
+                        case Map.get(seen, path) {
+                            Some(other) -> #(seen, problems + [
+                                #Diagnostic{
+                                    span: body_span(decl),
+                                    message: "`${other}` reads ${path} too; a table is read by one const_table",
+                                    hints: [],
+                                },
+                            ])
+                            None -> #(Map.put(seen, path, decl.name), problems)
+                        }
+                }
+            },
+            from: #(%{}, []),
+        )
+
+        problems
+    }
+}
+
+impl Navigation for ConstTable {
+    fn hover(decl: Declaration, inputs: List<Input>, line: Int, col: Int) -> Maybe<String> {
+        _ = line
+        _ = col
+
+        Iter.first(inputs)
+        |> Maybe.map(fn input -> {
+            #(rows, _) = read_rows(input)
+            "`${decl.name}`: ${Iter.count(rows)} rows from ${input.path}"
+        })
+    }
+
+    fn definition(decl: Declaration, inputs: List<Input>, line: Int, col: Int) -> Maybe<Span> {
+        _ = decl
+        _ = line
+        _ = col
+
+        Iter.first(inputs)
+        |> Maybe.map(fn input -> #Span{file: input.path, line: 1, col: 1, end_line: 1, end_col: 1})
+    }
+
+    fn complete(decl: Declaration, inputs: List<Input>, line: Int, col: Int) -> List<Completion> {
+        _ = decl
+        _ = line
+        _ = col
+
+        inputs
+        |> Iter.map(fn input -> #Completion{
+            label: input.path,
+            detail: "CSV table",
+            insert: input.path,
+        })
+        |> Iter.to_list()
+    }
+
+    fn actions(decl: Declaration, inputs: List<Input>, diagnostic: Diagnostic) -> List<Action> {
+        _ = decl
+        _ = inputs
+
+        if String.starts_with?(diagnostic.message, "duplicate key") {
+            span = diagnostic.span
+
+            [
+                #Action{
+                    title: "Remove the duplicate row",
+                    edits: [
+                        #Edit{
+                            span: #Span{
+                                file: span.file,
+                                line: span.line,
+                                col: 1,
+                                end_line: span.line + 1,
+                                end_col: 1,
+                            },
+                            text: "",
+                        },
+                    ],
+                },
+            ]
+        } else {
+            []
+        }
+    }
+}
+
+/// The file decl reads: its body, under the configuration's `dir`.
+fn table_path(decl: Declaration, config: Json) -> Maybe<String> {
+    dir = case config {
+        Json.Obj(fields) ->
+            case Map.get(fields, "dir") {
+                Some(Json.String(d)) -> d + "/"
+                _ -> ""
+            }
+
+        _ ->
+            ""
+    }
+
+    decl.body
+    |> Maybe.map(fn body -> String.trim(body.text))
+    |> Maybe.flat_map(fn text -> if text == "" { None } else { Some(dir + text) })
+}
+
+/// The span of decl's body, or of decl when it has none.
+fn body_span(decl: Declaration) -> Span {
+    case decl.body {
+        Some(body) -> body.span
+        None -> decl.span
+    }
+}
+
+/// The rows of a CSV input after its header, and what is wrong with them.
+fn read_rows(input: Input) -> #(List<Row>, List<Diagnostic>) {
+    #(rows, problems, _) =
+        input.text
+        |> String.lines()
+        |> Iter.with_index()
+        |> Iter.drop(1)
+        |> Iter.reduce(
+            fn acc: #(List<Row>, List<Diagnostic>, Map<String, Int>), #(index, text) -> {
+                #(rows, problems, keys) = acc
+                line = index + 1
+                cells = String.split(text, ",")
+
+                case cells {
+                    [""] ->
+                        acc
+
+                    [key, value] ->
+                        case Map.get(keys, key) {
+                            Some(first) -> {
+                                problem = #Diagnostic{
+                                    span: Span.on_line(input.path, line, "", key),
+                                    message: "duplicate key ${key}: line ${first} has it already",
+                                    hints: [],
+                                }
+
+                                #(rows, [problem, ..problems], keys)
+                            }
+
+                            None ->
+                                #(
+                                    [#Row{line, key, value, text}, ..rows],
+                                    problems,
+                                    Map.put(keys, key, line),
+                                )
+                        }
+
+                    _ -> {
+                        count = Iter.count(cells)
+
+                        problem = #Diagnostic{
+                            span: Span.line(input.path, line, text),
+                            message: "this row has ${count} cells; a const_table row is a key and a value",
+                            hints: [],
+                        }
+
+                        #(rows, [problem, ..problems], keys)
+                    }
+                }
+            },
+            from: #([], [], %{}),
+        )
+
+    // Each list was built last first.
+    #(Iter.reverse(rows), Iter.reverse(problems))
+}
+
+/// s as a Nomi string literal.
+fn quote(s: String) -> String {
+    escaped =
+        s
+        |> String.replace("\\", "\\\\")
+        |> String.replace("\"", "\\\"")
+        |> String.replace("$", "\\$")
+
+    "\"${escaped}\""
+}

@@ -25,6 +25,7 @@ const referenceItems = [
 		'duration',
 		'dynamic',
 		'equatable',
+		'extension',
 		'float',
 		'hashable',
 		'instant',

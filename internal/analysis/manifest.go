@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -43,6 +44,10 @@ type Manifest struct {
 	// Catalogs is [i18n].catalogs: the directory under the module root
 	// holding one directory of catalogs per locale. "locales" when unset.
 	Catalogs string
+	// Tables holds every table other than [module] and [i18n], by name: an
+	// extension module's configuration is the table named after it
+	// (ExtensionConfig).
+	Tables map[string]map[string]any
 }
 
 // CarriedLocales are the locales whose CLDR data the program carries:
@@ -247,7 +252,31 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool) (*Man
 	if err := i18nMessageSettings(m, raw, sourceLabel); err != nil {
 		return nil, err
 	}
+	var tables map[string]any
+	if err := toml.Unmarshal(data, &tables); err == nil {
+		for name, v := range tables {
+			if t, ok := v.(map[string]any); ok && name != "module" && name != "i18n" {
+				if m.Tables == nil {
+					m.Tables = map[string]map[string]any{}
+				}
+				m.Tables[name] = t
+			}
+		}
+	}
 	return m, nil
+}
+
+// ExtensionConfig is the table an extension module named module reads
+// from this manifest, `[module]`, as JSON text: "null" when there is none.
+func (m *Manifest) ExtensionConfig(module string) string {
+	if m == nil || m.Tables[module] == nil {
+		return "null"
+	}
+	data, err := json.Marshal(m.Tables[module])
+	if err != nil {
+		return "null"
+	}
+	return string(data)
 }
 
 // IsForeignStdlibDir reports whether dir is the root of a standard library

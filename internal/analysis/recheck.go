@@ -346,6 +346,12 @@ func (g *grafter) fields(o, n reflect.Value) {
 			if fo.Int() != fn.Int() {
 				g.set(fo, fn)
 			}
+			// The end of an extent in the synthesized band, where an
+			// expansion's code grew or shrank: no declaration is found by
+			// it, so it moves with no place in the text.
+			if f.Name == "EndLine" && IsSynthesizedLine(int(fo.Int())) && IsSynthesizedLine(int(fn.Int())) {
+				continue
+			}
 			if name, ok := strings.CutSuffix(f.Name, "Line"); ok {
 				if col := o.FieldByName(name + "Col"); col.IsValid() && col.Kind() == reflect.Int {
 					g.moves = append(g.moves, [4]int{int(fo.Int()), int(col.Int()), int(fn.Int()), int(n.FieldByName(name + "Col").Int())})
@@ -521,7 +527,7 @@ func (dm *DocumentManager) rebuildEditedBodies(prev *CheckedProgram, edits []Pro
 		}
 		delete(parsed, key)
 		var mu sync.Mutex
-		site := expansionSite(prev.Root, key, manifest, dm.recordingInputs(prev, &mu))
+		site := dm.expansionSite(prev.Root, key, manifest, dm.recordingInputs(prev, &mu))
 		prepared, frontEnd := preparedNodes(pf.nodes, key == prev.Entry, nodes, site)
 		if len(prepared) != len(nodes) {
 			return nil, "the prepared declarations differ in number"

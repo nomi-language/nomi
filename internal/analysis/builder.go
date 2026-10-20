@@ -2377,6 +2377,20 @@ func (b *builder) defineSymbolStub(node ast.Node, scope *Scope) {
 	case *ast.OnceBinding:
 		b.defineOnce(n, scope)
 
+	case *ast.ExtensionDecl:
+		sym := &Symbol{
+			Name:   n.Name,
+			Kind:   SymbolExtension,
+			Pos:    Pos{Line: n.NameLine, Col: n.NameCol},
+			Public: n.Public,
+			Doc:    n.Doc,
+			Node:   n,
+		}
+		if !b.checkRedeclareInScope(scope, n.Name, n.NameLine, n.NameCol) {
+			scope.Define(sym)
+		}
+		b.define(sym.Pos, sym)
+
 	case *ast.ImplBlock:
 		b.defineImplBlockStub(n, scope)
 
@@ -2468,6 +2482,17 @@ func (b *builder) defineSymbolAnnotations(node ast.Node, scope *Scope) {
 	case *ast.OnceBinding:
 		// Walk the type annotation so its type identifiers are tracked as references.
 		b.walkTypeExpr(n.TypeAnnotation, scope)
+
+	case *ast.ExtensionDecl:
+		b.walkTypeExpr(n.Impl, scope)
+
+	case *ast.KeywordDecl:
+		// A declaration written with an imported extension's keyword uses
+		// the keyword: hover and go to definition on it reach the
+		// `extension` declaration, and its import is used.
+		if sym := scope.Lookup(n.Keyword); sym != nil && sym.Kind == SymbolExtension {
+			b.file.References[Pos{Line: n.Line, Col: n.Col}] = sym
+		}
 
 	case *ast.ImplBlock:
 		// A synthesized block's header errors name the declaration it

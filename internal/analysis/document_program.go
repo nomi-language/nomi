@@ -143,6 +143,7 @@ func (dm *DocumentManager) recheckLocked(prev *CheckedProgram, edits []ProgramEd
 	}
 	var changed []ProgramEdit
 	inputs := map[string]bool{}
+	sourceChanged := false
 	for _, e := range edits {
 		if e.Input != "" {
 			if old, ok := prev.Inputs[e.Input]; !ok || !old.Found || old.Text != e.Text {
@@ -160,6 +161,13 @@ func (dm *DocumentManager) recheckLocked(prev *CheckedProgram, edits []ProgramEd
 			if slices.ContainsFunc(changed, func(e ProgramEdit) bool { return e.Key == key }) {
 				continue
 			}
+			if fa := prev.Files[key]; fa != nil && inputs[filepath.Clean(fa.FilePath)] {
+				// The input is a file of the program too: an extension's
+				// own source, of another module, which the program imports
+				// for its keyword and reads from the disk.
+				sourceChanged = true
+				continue
+			}
 			for _, in := range ExpansionInputs(prev.Nodes[key]) {
 				if inputs[in.Path] {
 					changed = append(changed, ProgramEdit{Key: key, Text: prev.Texts[key]})
@@ -168,13 +176,17 @@ func (dm *DocumentManager) recheckLocked(prev *CheckedProgram, edits []ProgramEd
 			}
 		}
 	}
-	if len(changed) == 0 {
+	if len(changed) == 0 && !sourceChanged {
 		return prev, RecheckOutcome{Path: RecheckUnchanged}
 	}
 	parsed := parseEdits(changed)
-	next, outcome := dm.recheckIncremental(prev, changed, parsed)
-	if next != nil {
-		return next, outcome
+	outcome := RecheckOutcome{Path: RecheckFull, Reason: "an extension's source file changed"}
+	if !sourceChanged {
+		var next *CheckedProgram
+		next, outcome = dm.recheckIncremental(prev, changed, parsed)
+		if next != nil {
+			return next, outcome
+		}
 	}
 	texts := maps.Clone(prev.Texts)
 	for _, e := range changed {
@@ -374,7 +386,7 @@ func (dm *DocumentManager) checkProgramFrom(root, entry string, texts map[string
 	manifest, _ := LoadManifest(root)
 	inputs := dm.recordingInputs(p, &mu)
 	expand := func(key string, nodes []ast.Node) []ast.Node {
-		return ExpandDeclarations(nodes, expansionSite(root, key, manifest, inputs))
+		return ExpandDeclarations(nodes, dm.expansionSite(root, key, manifest, inputs))
 	}
 	entryText, _ := text(entry)
 	nodes := expand(entry, parse(entry, entryText))
@@ -399,8 +411,15 @@ func (dm *DocumentManager) checkProgramFrom(root, entry string, texts map[string
 	elsewhere := func(projectRoot string, modulePath []string) ([]ast.Node, error) {
 		nodes, err := base(projectRoot, modulePath)
 		if err == nil {
+			path := filepath.Clean(ResolveModulePath(projectRoot, modulePath))
 			mu.Lock()
-			p.unread = true
+			// An extension's source file, which the program imports for
+			// its keyword, is an input its expansions read from the disk:
+			// an edit to it is seen there (changedInputs), unless an
+			// editor holds another text of it.
+			if in, read := p.Inputs[path]; !read || !in.Found || dm.IsOpen("file://"+path) {
+				p.unread = true
+			}
 			mu.Unlock()
 		}
 		return nodes, err
@@ -538,6 +557,9 @@ type programChecks struct {
 	// catalogTree holds the errors about the module's catalogs that nothing
 	// reads (CheckCatalogTree).
 	catalogTree []TypeError
+	// extensionChecks holds what each extension's ProgramCheck reports,
+	// by module key, "" for the entry to report (CheckExtensionPrograms).
+	extensionChecks map[string][]TypeError
 	// frontEnd holds the derive-lowering and duplicate test name errors the
 	// front end reports before analysis.
 	frontEnd []TypeError
@@ -592,6 +614,7 @@ func (c *programChecks) reduce(p *CheckedProgram) {
 	c.coherence = FinalizeCoherence(c.entry)
 	m, _ := LoadManifest(p.Root)
 	c.catalogTree = CheckCatalogTree(p.Root, m, p.Nodes)
+	c.extensionChecks = CheckExtensionPrograms(p.Nodes)
 }
 
 // checkSibling is a file's check other than the entry's, in the front
@@ -620,10 +643,11 @@ func (c *programChecks) assemble(p *CheckedProgram) {
 	errs = append(errs, c.check[p.Entry]...)
 	errs = append(errs, c.appRoots[p.Entry]...)
 	errs = append(errs, c.implImports[p.Entry]...)
+	errs = append(errs, c.entryExtensionChecks(p)...)
 	errs = append(errs, c.coherence...)
 	errs = append(errs, c.catalogTree...)
 	errs = append(errs, c.entryChecks...)
-	p.Errors[p.Entry] = append(errs, c.frontEnd...)
+	p.Errors[p.Entry] = RelocateExpansionErrors(p.Nodes[p.Entry], append(errs, c.frontEnd...))
 	for _, key := range c.checked {
 		if IsStdlibKey(key) {
 			continue
@@ -631,6 +655,17 @@ func (c *programChecks) assemble(p *CheckedProgram) {
 		errs := slices.Clone(c.build[key])
 		errs = append(errs, c.check[key]...)
 		errs = append(errs, c.appRoots[key]...)
-		p.Errors[key] = append(errs, c.implImports[key]...)
+		errs = append(errs, c.extensionChecks[key]...)
+		p.Errors[key] = RelocateExpansionErrors(p.Nodes[key], append(errs, c.implImports[key]...))
 	}
+}
+
+// entryExtensionChecks are the extensions' ProgramCheck diagnostics the
+// entry reports: its own, and those in no file of the program.
+func (c *programChecks) entryExtensionChecks(p *CheckedProgram) []TypeError {
+	errs := slices.Clone(c.extensionChecks[p.Entry])
+	if p.Entry != "" {
+		errs = append(errs, c.extensionChecks[""]...)
+	}
+	return errs
 }

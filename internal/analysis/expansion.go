@@ -62,6 +62,10 @@ type ExpansionSite struct {
 	Manifest *Manifest
 	// Read reads an input; nil reads the disk.
 	Read InputReader
+	// Extensions runs the extensions the file's declarations are written
+	// with (extension_expand.go); nil runs none, and each such declaration
+	// is an error.
+	Extensions ExtensionHost
 }
 
 func (s *ExpansionSite) read(path string) (string, bool) {
@@ -136,11 +140,14 @@ func ExpansionInputs(nodes []ast.Node) []ExpansionInput {
 	var out []ExpansionInput
 	seen := map[string]bool{}
 	for _, n := range nodes {
-		fn, ok := n.(*ast.FuncDef)
-		if !ok || fn.Expansion == nil {
-			continue
+		var x *ast.Expansion
+		switch d := n.(type) {
+		case *ast.FuncDef:
+			x = d.Expansion
+		case *ast.KeywordDecl:
+			x = d.Expansion
 		}
-		d, ok := fn.Expansion.Detail().(expansionDetail)
+		d, ok := x.Detail().(expansionDetail)
 		if !ok {
 			continue
 		}
@@ -175,40 +182,64 @@ func (c *checker) checkExpansionBody(fn *ast.FuncDef) {
 	}
 }
 
-// ExpandDeclarations answers nodes with each keyword declaration Nomi
-// builds in expanded at site: a `message` becomes the function it declares,
-// in its place, and the file gains the hidden import its expansions name
-// std/message by. A declaration of any other keyword stays, for the checker
-// to refuse. Expanding again is a no-op: an expanded file holds no
-// `message` declaration. A nil site expands with no inputs, as a file with
-// no project.
+// ExpandDeclarations answers nodes with each keyword declaration expanded
+// at site: a `message` becomes the function it declares, in its place, and
+// the file gains the hidden import its expansions name std/message by; a
+// declaration written with an imported extension's keyword is followed by
+// the declarations the extension expanded it to (expandExtension). A
+// declaration of any other keyword stays, for the checker to refuse.
+// Expanding again is a no-op: an expanded file holds no `message`
+// declaration, and an expanded extension declaration carries its
+// expansion. A nil site expands messages with no inputs, as a file with no
+// project, and no extension.
+//
+// Each expansion is positioned at the band slot of its declaration's
+// index among the expanded file's source nodes (sourceIndices), the index
+// derive synthesis gives what it synthesizes for a node, so the two never
+// share a slot.
 func ExpandDeclarations(nodes []ast.Node, site *ExpansionSite) []ast.Node {
-	has := false
+	hasMessage, hasExtension := false, false
 	for _, n := range nodes {
-		if kd, ok := n.(*ast.KeywordDecl); ok && kd.Keyword == keywordMessage {
-			has = true
-			break
+		if kd, ok := n.(*ast.KeywordDecl); ok && kd.Expansion == nil {
+			switch kd.Keyword {
+			case keywordMessage:
+				hasMessage = true
+			case keywordNoun:
+			default:
+				hasExtension = true
+			}
 		}
 	}
-	if !has {
+	if !hasMessage && (!hasExtension || site == nil) {
 		return nodes
 	}
 	if site == nil {
 		site = &ExpansionSite{}
 	}
-	index := sourceIndices(nodes)
 	cats := &catalogSet{site: site, files: map[string]*messageCatalog{}}
 	out := make([]ast.Node, 0, len(nodes)+1)
-	if !hasMessageImport(nodes) {
+	if hasMessage && !hasMessageImport(nodes) {
 		out = append(out, messageImports()...)
 	}
-	for i, n := range nodes {
-		kd, ok := n.(*ast.KeywordDecl)
-		if !ok || kd.Keyword != keywordMessage {
+	index := 0
+	add := func(ns ...ast.Node) {
+		for _, n := range ns {
 			out = append(out, n)
-			continue
+			if imp, ok := n.(*ast.ImportStmt); !ok || !isPreludeInjectLine(imp.Line) {
+				index++
+			}
 		}
-		out = append(out, expandMessage(kd, site, cats, synthSlot(synthOriginDecl, index[i], synthKindEquatable)))
+	}
+	for _, n := range nodes {
+		kd, ok := n.(*ast.KeywordDecl)
+		switch {
+		case !ok || kd.Expansion != nil || kd.Keyword == keywordNoun:
+			add(n)
+		case kd.Keyword == keywordMessage:
+			add(expandMessage(kd, site, cats, synthSlot(synthOriginDecl, index, synthKindEquatable)))
+		default:
+			add(expandExtension(kd, nodes, site, synthSlot(synthOriginDecl, index, synthKindExpansion))...)
+		}
 	}
 	return out
 }
