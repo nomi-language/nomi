@@ -315,7 +315,7 @@ Don't repeat the file's name in a type the file is about. A module with one
 error type calls it `Error`, and code outside writes it with the file's name:
 `uuid.Error`, `random.Error`, `locale.Error`. Two modules' errors then never
 collide, and `uuid.Error` says no less than `UuidError`. A module with several
-error types names each for what failed: `json.DecodeError`,
+error types names each for what failed: `Json.DecodeError`,
 `NumberParseError`.
 
 ```nomi

@@ -319,7 +319,7 @@ T ok List.empty_sum (impl Summable for List<T>)
 C locale
 E 0
 N 10
-H a86e886e525e493a7229ed6a8030ffcea49b1f45cb7082a25244fd29615baf79
+H a7e4da46b0acc64e170080922c8384e3c5201b522566ef3e2aac60822f44b213
 T ok type Locale
 T ok Locale.parse
 T ok Locale.from_posix
@@ -329,7 +329,7 @@ T ok Locale.region
 T ok Locale.fallbacks
 T ok Locale.negotiate
 T ok Locale.available
-T ok LocaleError.to_string (impl Display for LocaleError)
+T ok Error.to_string (impl Display for Error)
 C localize
 E 0
 N 3

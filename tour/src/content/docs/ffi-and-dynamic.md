@@ -198,7 +198,7 @@ decoded payload, loosely typed configuration, or data from another runtime.
 Take the value in as `Dynamic`, then decode it into a real type once you
 know what shape to expect. Every function in
 [`std/dynamic`](/reference/dynamic/) that reads a `Dynamic` returns a
-`Result`. Its error is a [`DecodeError`](/reference/dynamic/#struct-decodeerror),
+`Result`. Its error is a [`dynamic.Error`](/reference/dynamic/#struct-error),
 which holds the path to the bad part, what was expected, and what was
 there. So when a payload is wrong, the error tells you where.
 

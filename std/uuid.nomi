@@ -22,7 +22,7 @@ import {
     lists.List
     literals.{Fragment, Literal}
     maybe.Maybe.{self, None, Some}
-    random.{Error, Generator, Seed}
+    random.{self, Generator, Seed}
     results.Result.{self, Err, Ok}
     strings.String
 }
@@ -44,7 +44,7 @@ derive Equatable for Uuid
 derive Hashable for Uuid
 
 /// Why text or bytes are not a UUID. `index` counts characters from 0.
-pub enum UuidError {
+pub enum Error {
     /// The text is not 36 characters, or the bytes are not 16.
     Length {length: Int}
 
@@ -55,18 +55,18 @@ pub enum UuidError {
     Digit {index: Int, found: String}
 }
 
-derive Equatable for UuidError
+derive Equatable for Error
 
-impl Display for UuidError {
-    fn to_string(e: UuidError) -> String {
+impl Display for Error {
+    fn to_string(e: Error) -> String {
         case e {
-            #UuidError.Length{length} ->
+            #Error.Length{length} ->
                 "a UUID is 36 characters or 16 bytes, not ${length}"
 
-            #UuidError.Separator{index, found} ->
+            #Error.Separator{index, found} ->
                 "expected `-` at index ${index} of a UUID, found `${found}`"
 
-            #UuidError.Digit{index, found} ->
+            #Error.Digit{index, found} ->
                 "expected a hexadecimal digit at index ${index} of a UUID, found `${found}`"
         }
     }
@@ -80,22 +80,20 @@ impl Uuid {
     //!     try Uuid.parse("6BA7B810-9DAD-11D1-80B4-00C04FD430C8")
     //! ) == "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
     //!
-    //! assert Uuid.parse("6ba7b810") == Err(#UuidError.Length{length: 8})
+    //! assert Uuid.parse("6ba7b810") == Err(#Error.Length{length: 8})
     //!
     //! assert Uuid.parse("6ba7b810+9dad-11d1-80b4-00c04fd430c8") == Err(
-    //!     #UuidError.Separator{index: 8, found: "+"}
+    //!     #Error.Separator{index: 8, found: "+"}
     //! )
     //!
-    //! assert Uuid.parse("6ba7b81g-9dad-11d1-80b4-00c04fd430c8") == Err(
-    //!     #UuidError.Digit{index: 7, found: "g"}
-    //! )
+    //! assert Uuid.parse("6ba7b81g-9dad-11d1-80b4-00c04fd430c8") == Err(#Error.Digit{index: 7, found: "g"})
     //
-    pub fn parse(text: String) -> Result<Uuid, UuidError> {
+    pub fn parse(text: String) -> Result<Uuid, Error> {
         codepoints = String.to_codepoints(text)
         count = Iter.count(codepoints)
 
         if count != 36 {
-            return Err(#UuidError.Length{length: count})
+            return Err(#Error.Length{length: count})
         }
 
         #(_, high, low, failure) = Iter.reduce(codepoints, fn acc = #(0, 0, 0, None), cp -> {
@@ -124,11 +122,11 @@ impl Uuid {
     /// `bytea` and `BLOB` columns hold it.
     //! id = Uuid`6ba7b810-9dad-11d1-80b4-00c04fd430c8`
     //! assert Uuid.from_bytes(Uuid.to_bytes(id)) == Ok(id)
-    //! assert Uuid.from_bytes(Bytes.from_list([])) == Err(#UuidError.Length{length: 0})
+    //! assert Uuid.from_bytes(Bytes.from_list([])) == Err(#Error.Length{length: 0})
     //
-    pub fn from_bytes(data: Bytes) -> Result<Uuid, UuidError> {
+    pub fn from_bytes(data: Bytes) -> Result<Uuid, Error> {
         if Bytes.length(data) != 16 {
-            return Err(#UuidError.Length{length: Bytes.length(data)})
+            return Err(#Error.Length{length: Bytes.length(data)})
         }
 
         Ok(#Uuid{high: read_half(data, 0), low: read_half(data, 8)})
@@ -154,7 +152,7 @@ impl Uuid {
     //! id = try Uuid.v4()
     //! assert Uuid.version(id) == 4
     //
-    pub fn v4() -> Result<Uuid, Error> {
+    pub fn v4() -> Result<Uuid, random.Error> {
         high = try random_int()
         low = try random_int()
         Ok(#Uuid{high: with_version(high, 4), low: with_variant(low)})
@@ -169,7 +167,7 @@ impl Uuid {
     //! id = try Uuid.v7()
     //! assert Uuid.version(id) == 7
     //
-    pub fn v7() -> Result<Uuid, Error> {
+    pub fn v7() -> Result<Uuid, random.Error> {
         millis = Instant.as_nanos(Instant.now()) / 1000000
         random_high = try random_int()
         low = try random_int()
@@ -196,7 +194,7 @@ impl Literal for Uuid {
     /// `Uuid.parse` reads from its text. A raw literal is checked when the
     /// program is checked, so a malformed one is a compile error at the
     /// literal.
-    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Uuid, UuidError> {
+    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Uuid, Error> {
         body = Iter.reduce(fragments, fn acc = "", frag -> {
             case frag {
                 .Static(s) -> acc + s
@@ -238,7 +236,7 @@ fn unsigned_key(half: Int) -> Int {
 // One character of the 36: a hyphen at 8, 13, 18 and 23, otherwise a digit
 // shifted into the half it belongs to (the first 16 digits are the high
 // half).
-fn read_char(high: Int, low: Int, index: Int, cp: Codepoint) -> #(Int, Int, Int, Maybe<UuidError>) {
+fn read_char(high: Int, low: Int, index: Int, cp: Codepoint) -> #(Int, Int, Int, Maybe<Error>) {
     found = Display.to_string(cp)
     next = index + 1
 
@@ -247,12 +245,12 @@ fn read_char(high: Int, low: Int, index: Int, cp: Codepoint) -> #(Int, Int, Int,
             return #(next, high, low, None)
         }
 
-        return #(next, high, low, Some(#UuidError.Separator{index, found}))
+        return #(next, high, low, Some(#Error.Separator{index, found}))
     }
 
     case hex_value(Codepoint.to_int(cp)) {
         None ->
-            #(next, high, low, Some(#UuidError.Digit{index, found}))
+            #(next, high, low, Some(#Error.Digit{index, found}))
 
         Some(digit) ->
             if index < 19 {
@@ -313,7 +311,7 @@ fn half_bytes(half: Int) -> Bytes {
 
 // 64 bits from a fresh OS-entropy seed. The generator's first draw over the
 // whole of Int is a bijection of the seed, so the bits are the entropy's.
-fn random_int() -> Result<Int, Error> {
+fn random_int() -> Result<Int, random.Error> {
     seed = try Seed.from_os()
     #(n, _) = Generator.step(Generator.int(Int.min_value, Int.max_value), seed)
     Ok(n)

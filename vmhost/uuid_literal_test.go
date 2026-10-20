@@ -33,7 +33,7 @@ func TestUuidLiteral_IsTheParsedUuid(t *testing.T) {
 }
 
 // A malformed backtick Uuid is a compile error at the literal, worded by
-// UuidError's Display.
+// uuid.Error's Display.
 func TestUuidLiteral_InvalidTextIsACompileError(t *testing.T) {
 	for _, c := range []struct{ literal, message string }{
 		{"Uuid`6ba7b810`", "typed literal Uuid`6ba7b810` is invalid: a UUID is 36 characters or 16 bytes, not 8"},
