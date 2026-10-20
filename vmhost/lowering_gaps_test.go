@@ -42,6 +42,27 @@ type loweringGap struct {
 
 var knownLoweringGaps = []loweringGap{
 	{
+		name: "gapPartialStdNonliteralDefault",
+		fix: "builder: a partial whose open slot is a std function's parameter with a non-literal " +
+			"default (`style: ListStyle = ListStyle.And`) needs that default as the slot's supplier; " +
+			"partialCalleeDefault reaches only this file's functions, local function values and " +
+			"sibling files' default accessors, and std has none",
+		reason: "a partial's open slot whose default is not a literal, over a callee outside this file's functions",
+		src: `import {
+    std/io
+    std/locale.Locale
+    std/strings.ListStyle
+}
+
+fn main() {
+    names = ["Ann", "Bo"]
+    [ListStyle.And, ListStyle.Or]
+    |> Iter.map(&String.join_list(names, Locale` + "`en`" + `, style: &1))
+    |> Iter.each(fn s -> io.print(s))
+}
+`,
+	},
+	{
 		name: "gapStdGenericInterfaceExistential",
 		fix: "builder: a value held as an instantiation of a std generic interface (`Contains<Int>`) " +
 			"has no kind: ifaceInstTypeOf instantiates only a program interface's template, and std's " +
