@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 398
-declared-cases 1319
+records 400
+declared-cases 1327
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3268,6 +3268,27 @@ T ok <root>/tests/19-locales/shop/cart_test.nomi :: a list of names fills a plac
 T ok <root>/tests/19-locales/shop/cart_test.nomi :: the pseudo-locales need no catalog
 T ok <root>/tests/19-locales/shop/cart_test.nomi :: a message is a value: equal when its declaration and arguments are
 T test result: ok. 11 passed, 0 failed
+T
+C 19-locales/shop/order.nomi
+E 1
+N 0
+H 483efbf42d7bd69e8a941fd212710f92954fa60d24b128737712a70287144862
+T --- stderr ---
+T nomi run: <root>/tests/19-locales/shop/order.nomi declares no `fn main`, so there is no program to run
+T
+C 19-locales/shop/order_test.nomi
+E 0
+N 8
+H badb648de4eabcf52ffbb462cb414f5e34a67522f677f2aa69fe5c31b8aaa2ee
+T ok <root>/tests/19-locales/shop/order_test.nomi :: a noun's gender chooses the words that agree with it
+T ok <root>/tests/19-locales/shop/order_test.nomi :: Portuguese nouns are masculine or feminine
+T ok <root>/tests/19-locales/shop/order_test.nomi :: a message asks a noun for a case
+T ok <root>/tests/19-locales/shop/order_test.nomi :: a noun's form follows a count
+T ok <root>/tests/19-locales/shop/order_test.nomi :: a list is joined as the locale joins one, and the verb agrees with its length
+T ok <root>/tests/19-locales/shop/order_test.nomi :: a date selects by its day of the week
+T ok <root>/tests/19-locales/shop/order_test.nomi :: a noun formats itself as its nominative for one thing
+T ok <root>/tests/19-locales/shop/order_test.nomi :: a noun is a value: equal when it is the same declaration
+T test result: ok. 8 passed, 0 failed
 T
 C 20-data-access/sql_test.nomi
 E 0

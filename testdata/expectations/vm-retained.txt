@@ -1668,6 +1668,29 @@
 19-locales/shop/cart_test.nomi:literal Locale`pl` at 70:23 failure	ran
 19-locales/shop/cart_test.nomi:literal Locale`pt-PT` at 38:49 failure	ran
 19-locales/shop/cart_test.nomi:literal Locale`pt` at 34:23 failure	ran
+19-locales/shop/order.nomi:has_shipped	ran
+19-locales/shop/order.nomi:in_cart	ran
+19-locales/shop/order.nomi:ships_on	ran
+19-locales/shop/order.nomi:sold_out	ran
+19-locales/shop/order.nomi:watching	ran
+19-locales/shop/order_test.nomi:literal Locale`en` at 10:10 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`en` at 34:57 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`en` at 42:59 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`en` at 43:59 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`en` at 51:10 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`en` at 72:54 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`en` at 81:44 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`fr` at 83:42 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pl` at 11:10 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pl` at 33:10 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pl` at 41:10 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pl` at 52:10 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pl` at 68:10 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pl` at 80:42 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pt-PT` at 29:23 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pt` at 21:10 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pt` at 64:23 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pt` at 76:53 failure	ran
 20-data-access/sql_test.nomi:literal Date`2026-10-19` at 121:25 failure	ran
 20-data-access/sql_test.nomi:literal Date`2026-10-19` at 138:25 failure	ran
 20-data-access/sql_test.nomi:literal Date`2026-10-19` at 138:57 failure	ran
@@ -1869,18 +1892,25 @@ std/message.nomi:Message.equal?	ran
 std/message.nomi:Message.format	PROBE: a synthesized argument is not a value of the declared type
 std/message.nomi:Message.inspect	ran
 std/message.nomi:Message.localize	PROBE: a synthesized argument is not a value of the declared type
+std/message.nomi:Noun.equal?	ran
+std/message.nomi:Noun.inspect	ran
+std/message.nomi:Noun.localize	ran
 std/message.nomi:argument_key	ran
 std/message.nomi:argument_kind	ran
 std/message.nomi:argument_number	ran
 std/message.nomi:argument_shown	ran
 std/message.nomi:argument_text	ran
 std/message.nomi:compiled	ran
+std/message.nomi:compiled_noun	ran
 std/message.nomi:decimal	ran
 std/message.nomi:float	ran
 std/message.nomi:integer	ran
+std/message.nomi:list	ran
 std/message.nomi:localized	ran
+std/message.nomi:noun	ran
 std/message.nomi:text	ran
 std/message.nomi:variant	ran
+std/message.nomi:weekday	ran
 std/sql.nomi:Bool.from_sql	ran
 std/sql.nomi:Bool.to_sql	ran
 std/sql.nomi:Bytes.from_sql	ran

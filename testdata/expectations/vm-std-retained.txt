@@ -407,10 +407,12 @@ locale.nomi:Error.equal?	ran
 locale.nomi:Error.inspect	ran
 locale.nomi:Error.to_string	ran
 locale.nomi:Locale.available	ran
+locale.nomi:Locale.cases	ran
 locale.nomi:Locale.equal?	ran
 locale.nomi:Locale.fallbacks	ran
 locale.nomi:Locale.from_fragments	ran
 locale.nomi:Locale.from_posix	ran
+locale.nomi:Locale.genders	ran
 locale.nomi:Locale.hash	ran
 locale.nomi:Locale.inspect	ran
 locale.nomi:Locale.language	ran
@@ -429,6 +431,7 @@ localize.nomi:NumberParseError.inspect	ran
 localize.nomi:NumberParseError.to_string	ran
 localize.nomi:String.localize	ran
 messageformat.nomi:format	ran
+messageformat.nomi:noun_text	ran
 plural.nomi:Decimal.plural_operand	ran
 plural.nomi:Int.plural_operand	ran
 plural.nomi:PluralCategory.cardinals	ran
