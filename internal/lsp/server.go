@@ -49,6 +49,9 @@ type Server struct {
 	completions completionResolveCache
 	// snippetSupport is the client's completionItem.snippetSupport.
 	snippetSupport bool
+	// createFiles reports a client whose workspace edits may create
+	// files, which writing a locale's first catalog takes.
+	createFiles bool
 	// relatedInformation is the client's publishDiagnostics.relatedInformation.
 	relatedInformation bool
 	// literals caches the evaluations of static typed literals
@@ -186,10 +189,12 @@ func (s *Server) initialize(ctx *glsp.Context, params *protocol.InitializeParams
 	// answers any other `>`, `{`, quote, `:` or `,` with nothing. Items
 	// carry no documentation until the client resolves them.
 	capabilities.CompletionProvider = &protocol.CompletionOptions{
-		TriggerCharacters: []string{".", ">", "{", "}", `"`, "`", ":", ",", "#", "%"},
+		// `$` and `[` complete in catalogs only (catalogs.go).
+		TriggerCharacters: []string{".", ">", "{", "}", `"`, "`", ":", ",", "#", "%", "$", "["},
 		ResolveProvider:   boolPtr(true),
 	}
 	s.snippetSupport = clientSnippetSupport(params)
+	s.createFiles = clientCreatesFiles(params)
 	s.relatedInformation = clientRelatedInformation(params)
 	s.settings.apply(params.InitializationOptions)
 
@@ -295,7 +300,7 @@ func (s *Server) setTrace(ctx *glsp.Context, params *protocol.SetTraceParams) er
 // document, after loweringDelay for an edit (lowering.go).
 func (s *Server) textDocumentDidOpen(ctx *glsp.Context, params *protocol.DidOpenTextDocumentParams) error {
 	uri := string(params.TextDocument.URI)
-	if s.isInputURI(uri) {
+	if s.followsInput(uri) {
 		s.setInput(uri, params.TextDocument.Text)
 		return nil
 	}
@@ -324,7 +329,7 @@ func (s *Server) textDocumentDidSave(ctx *glsp.Context, params *protocol.DidSave
 
 func (s *Server) textDocumentDidChange(ctx *glsp.Context, params *protocol.DidChangeTextDocumentParams) error {
 	uri := string(params.TextDocument.URI)
-	if s.isInputURI(uri) {
+	if s.followsInput(uri) {
 		for _, change := range params.ContentChanges {
 			if c, ok := change.(protocol.TextDocumentContentChangeEventWhole); ok {
 				s.setInput(uri, c.Text)
@@ -351,7 +356,7 @@ func (s *Server) textDocumentDidChange(ctx *glsp.Context, params *protocol.DidCh
 // text; any other has its diagnostics cleared.
 func (s *Server) textDocumentDidClose(ctx *glsp.Context, params *protocol.DidCloseTextDocumentParams) error {
 	uri := string(params.TextDocument.URI)
-	if s.isInputURI(uri) {
+	if s.followsInput(uri) {
 		s.closeInput(uri)
 		return nil
 	}
@@ -399,6 +404,21 @@ func boolPtr(b bool) *bool { return &b }
 
 // clientSnippetSupport reports whether the client accepts snippet
 // completion items.
+// clientCreatesFiles reports whether the client applies a workspace edit's
+// file creations.
+func clientCreatesFiles(params *protocol.InitializeParams) bool {
+	ws := params.Capabilities.Workspace
+	if ws == nil || ws.WorkspaceEdit == nil || ws.WorkspaceEdit.DocumentChanges == nil || !*ws.WorkspaceEdit.DocumentChanges {
+		return false
+	}
+	for _, op := range ws.WorkspaceEdit.ResourceOperations {
+		if op == protocol.ResourceOperationKindCreate {
+			return true
+		}
+	}
+	return false
+}
+
 func clientSnippetSupport(params *protocol.InitializeParams) bool {
 	td := params.Capabilities.TextDocument
 	if td == nil || td.Completion == nil || td.Completion.CompletionItem == nil {
@@ -471,7 +491,7 @@ func (s *Server) workspaceDidChangeWatchedFiles(ctx *glsp.Context, params *proto
 			s.publishFFIInvalidation(ctx)
 			continue
 		}
-		if s.isInputURI(uri) {
+		if s.followsInput(uri) {
 			// An editor's text of an open input wins over the disk's.
 			if !s.inputOpen(uri) {
 				s.inputChanged(uri)

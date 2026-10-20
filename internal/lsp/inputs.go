@@ -23,19 +23,26 @@ import (
 // all of them together, each once. An input whose sources stop reporting
 // anything about it is published empty, which clears it.
 
-// isInputURI reports whether uri is an input the server follows: a TOML
-// file, which is what catalogs are.
-func (s *Server) isInputURI(uri string) bool {
+// isInputURI reports whether uri may be a catalog: a TOML file. An editor
+// sends the server every TOML buffer when it attaches by language rather
+// than by path (Zed), so what the server does with one waits for
+// readsInput.
+func isInputURI(uri string) bool {
+	return filepath.Ext(uriToPath(uri)) == ".toml"
+}
+
+// followsInput reports whether the server follows uri as an input rather
+// than as a document: a TOML file (isInputURI), or a file an extension's
+// request named, which an analysis read. An extension's own source file is
+// an input too, but a .nomi file stays a document (watchedNomiInput).
+func (s *Server) followsInput(uri string) bool {
 	path := uriToPath(uri)
 	switch filepath.Ext(path) {
 	case ".toml":
 		return true
 	case ".nomi":
-		// An extension's own source file is an input of the declarations
-		// it expands, and a document all the same (watchedNomiInput).
 		return false
 	}
-	// A file an extension's request named.
 	return s.docs.IsInput(path)
 }
 
@@ -46,6 +53,17 @@ func (s *Server) watchedNomiInput(uri string) {
 	if s.docs.IsInput(uriToPath(uri)) {
 		s.inputChanged(uri)
 	}
+}
+
+// readsInput reports whether an analysis reads the file at uri as an input:
+// a message catalog, under a module's `[i18n].catalogs` directory in a
+// listed locale's, or a file an extension's expansion read. Editing any
+// other TOML file, a Cargo.toml in the same workspace, rechecks nothing.
+func (s *Server) readsInput(uri string) bool {
+	if _, ok := analysis.CatalogAt(uriToPath(uri)); ok {
+		return true
+	}
+	return s.docs.IsInput(uriToPath(uri))
 }
 
 // inputDiagnostics holds what each document's analysis said about each
@@ -161,7 +179,7 @@ func (s *Server) publishInputs(notify glsp.NotifyFunc, source string, errs []ana
 // open document, through the programs that read it again, and the closed
 // files of its project.
 func (s *Server) inputChanged(uri string) {
-	if s.notify == nil {
+	if s.notify == nil || !s.readsInput(uri) {
 		return
 	}
 	go func() {
@@ -182,6 +200,9 @@ type openInputs struct {
 
 // setInput makes text an open input's content and rechecks what reads it.
 func (s *Server) setInput(uri, text string) {
+	if !s.readsInput(uri) {
+		return
+	}
 	s.openInputs.mu.Lock()
 	if s.openInputs.uris == nil {
 		s.openInputs.uris = map[string]bool{}

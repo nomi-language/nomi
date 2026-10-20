@@ -319,7 +319,9 @@ func moduleRootOf(path string) string {
 // no import brings stays unexpanded, for the checker to refuse.
 func expandExtension(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite, slot int) []ast.Node {
 	extName, importPath, ok := importedExtension(nodes, kd.Keyword)
-	if !ok || site.Root == "" || len(importPath) == 0 || importPath[0] == "std" {
+	// An in-memory program's root is its virtual files' `.`, which names no
+	// module on disk an extension could come from.
+	if !ok || !filepath.IsAbs(site.Root) || len(importPath) == 0 || importPath[0] == "std" {
 		return []ast.Node{kd}
 	}
 	file, found := ImportFile(site.Root, importPath)

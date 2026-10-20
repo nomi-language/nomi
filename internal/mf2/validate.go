@@ -522,19 +522,11 @@ func (v *validator) selectorKeys(name string, b binding, keys []Key, whole Span)
 			}
 			return
 		}
-		rules := v.loc.Cardinal
-		kind := "plural"
-		if mode == "ordinal" {
-			rules, kind = v.loc.Ordinal, "ordinal"
-		}
-		if rules == nil {
+		rules, needed, kind, ok := pluralKeys(f, b.param, v.loc)
+		if !ok {
 			return
 		}
 		integers := f.Name == "integer" || b.param.Kind == KindInt
-		cats := rules.CategoryNames()
-		if integers {
-			cats = integerCategories(rules)
-		}
 		known := map[string]bool{}
 		for _, c := range rules.CategoryNames() {
 			known[c] = true
@@ -557,8 +549,8 @@ func (v *validator) selectorKeys(name string, b binding, keys []Key, whole Span)
 			}
 			has[k.Value] = true
 		}
-		for _, c := range cats {
-			if c == "other" || has[c] {
+		for _, c := range needed {
+			if has[c] {
 				continue
 			}
 			ex := examples(rules, c, integers)

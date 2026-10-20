@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
 records 398
-declared-cases 1306
+declared-cases 1317
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3295,8 +3295,8 @@ T test result: ok. 20 passed, 0 failed
 T
 C 20-data-access/transactions_test.nomi
 E 0
-N 12
-H 0f7cb203d6eb4652b2212f81da2649214da131e20db1a12ad5bc364da50ae96b
+N 23
+H 93911ad98678f0b7ef374d26eab1388b7075bd2ae1cfa04b0310e36ae4995715
 T ok <root>/tests/20-data-access/transactions_test.nomi :: the fake records every statement and answers with no rows
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a fake answers each statement with the function it was given
 T ok <root>/tests/20-data-access/transactions_test.nomi :: each_row stops when the callback answers False
@@ -3308,8 +3308,19 @@ T ok <root>/tests/20-data-access/transactions_test.nomi :: a savepoint committed
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a finished transaction refuses commit and statements, and its rollback is a no-op
 T ok <root>/tests/20-data-access/transactions_test.nomi :: the fake passes the conformance suite
 T ok <root>/tests/20-data-access/transactions_test.nomi :: the suite names its rules
+T ok <root>/tests/20-data-access/transactions_test.nomi :: the suite closes every connection it opens
 T ok <root>/tests/20-data-access/transactions_test.nomi :: the suite names each rule a broken driver breaks
-T test result: ok. 12 passed, 0 failed
+T ok <root>/tests/20-data-access/transactions_test.nomi :: the suite names the close rules a driver that never closes breaks
+T ok <root>/tests/20-data-access/transactions_test.nomi :: close ends every transaction, refuses everything after, and a second close is a no-op
+T ok <root>/tests/20-data-access/transactions_test.nomi :: closing a transaction closes its connection
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a closed connection's transaction answers Closed
+T ok <root>/tests/20-data-access/transactions_test.nomi :: Db.with_connection closes the connection on Ok and on Err
+T ok <root>/tests/20-data-access/transactions_test.nomi :: Db.with_connection closes the connection when its body traps
+T ok <root>/tests/20-data-access/transactions_test.nomi :: Db.with_connection answers open's Err and runs no body
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a transaction inside Db.with_connection commits before the close
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a connection setup opens and a defer closes / the connection is open while the test runs
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a connection setup opens and a defer closes / each test has its own connection
+T test result: ok. 23 passed, 0 failed
 T
 C 20-data-access/uuid_test.nomi
 E 0

@@ -89,8 +89,8 @@ type ProjectImplIndex struct {
 	ImplBlockInterfaceKey map[*ast.FuncDef]string
 
 	// QualifiedReceiver is ImplBlockReceiver with the receiver's
-	// DECLARING module attached (`bool.Bool`, `shapes.Point`) — the
-	// impl's runtime identity rather than its base name.
+	// DECLARING module's key attached (qualifyReceiver: `std/bool` and
+	// `Bool`) — the impl's nominal identity rather than its base name.
 	//
 	// Deliberately separate from ImplBlockReceiver rather than replacing
 	// it. Base names are what the checker, the orphan rule, the
@@ -591,8 +591,9 @@ func primitiveOriginIndex(filesByKey map[string]*FileAnalysis) map[string]string
 	return out
 }
 
-// qualifyReceiver renders an impl block's receiver as its runtime
-// identity: the module that DECLARED the receiver type, plus the name.
+// qualifyReceiver renders an impl block's receiver as its nominal
+// identity: the key of the module that DECLARED the receiver type, plus the
+// name, joined by receiverOriginSep (receiverDisplay renders it).
 //
 // Only the per-impl receiver maps (ImplBlockReceiver, keyed by
 // *ast.FuncDef) carry the qualified form. The type-keyed maps —
@@ -610,17 +611,13 @@ func primitiveOriginIndex(filesByKey map[string]*FileAnalysis) map[string]string
 // to no declaration (a type parameter, an unresolved import) stays
 // bare; it has no identity to qualify with.
 //
-// This is the same qualifier a value's runtime type name carries
-// (`bool.Bool`, `shapes.Point`). The two must agree, or registration and
-// lookup miss each other.
-//
 // `primitives` (primitiveOriginIndex) covers the one kind whose declaring
 // module is not recoverable from the type: a built-in *PrimitiveType is a shared
 // singleton with no Origin, so `Int` reached through the prelude had no
 // identity and keyed bare. Nil is accepted — the callers that pass nil
 // (single-file paths) get exactly the previous answer.
 //
-// The program entry's own types key bare, as their runtime type names do.
+// The program entry's own types key bare.
 // entryOrigin is the entry's Origin, its module key (entryOriginOf); the
 // entry is a fact about the program, not about the file that declares the
 // type.
@@ -643,7 +640,25 @@ func qualifyReceiver(fa *FileAnalysis, typeName string, primitives map[string]st
 	if origin == "" || origin == OriginEntry || origin == entryOrigin {
 		return typeName
 	}
-	return lastSegment(origin) + "." + typeName
+	return origin + receiverOriginSep + typeName
+}
+
+// receiverOriginSep joins a qualified receiver's declaring module key to its
+// name. The key is the whole module key, never its last segment: a user
+// module's `sql_literals/sql.nomi` and `std/sql.nomi` both end in `sql`, and
+// each may declare its own `Sql`. A module key may hold any character a path
+// may, so the separator is one no path holds.
+const receiverOriginSep = "\x01"
+
+// receiverDisplay renders a qualified receiver as a diagnostic names it: the
+// declaring module's last segment and the name (`bool.Bool`, `sql.Sql`). A
+// bare receiver renders as itself.
+func receiverDisplay(qualified string) string {
+	origin, name, ok := strings.Cut(qualified, receiverOriginSep)
+	if !ok {
+		return qualified
+	}
+	return lastSegment(origin) + "." + name
 }
 
 // declaringOriginOfType finds the Origin of the type `name` denotes in
@@ -918,7 +933,7 @@ func detectImplCollisions(
 
 			for _, recv := range receivers {
 				group := byReceiver[recv]
-				displayRecv := implCollisionKeyReceiver(recv)
+				displayRecv := receiverDisplay(implCollisionKeyReceiver(recv))
 				// Universal default Debug gives every type a Debug impl, and
 				// dispatch is keyed by unqualified base name — so a project type
 				// can share a base name with an unrelated stdlib type (e.g. a

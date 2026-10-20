@@ -198,6 +198,18 @@ func buildTypeRegistry(p *Program) *typeRegistry {
 			}
 		}
 	}
+	// A std module checked from edited source (a reference editor, `nomi test`
+	// of an edited std file) is the entry in place of its shared copy, and a
+	// module lowered beside it that imports it (std/sqltest beside an edited
+	// std/sql) names the shared copy's declarations: each of them is the
+	// edited declaration's (implFuncTwins).
+	for i := range p.Modules {
+		for shared, edited := range p.Modules[i].twins {
+			if o := r.byDecl[edited]; o != nil && r.byDecl[shared] == nil {
+				r.byDecl[shared] = o
+			}
+		}
+	}
 	return r
 }
 

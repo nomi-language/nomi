@@ -6,7 +6,9 @@
 //# `FromSql`, with NULL as `Maybe`'s `None`. A result row is a `Row`, read
 //# by column name or position. Failures are a `sql.Error`, which keeps a
 //# violated constraint's name. `Db.transaction` runs a body in a
-//# transaction, or in a savepoint when the connection already is one.
+//# transaction, or in a savepoint when the connection already is one, and
+//# `Db.with_connection` runs a body on a connection it opens and closes;
+//# `Db.close_quietly` closes one in a `defer`.
 //#
 //# std holds no driver: drivers are modules of their own, and
 //# `std/sqltest` has a recording fake `Conn` and the conformance suite
@@ -52,6 +54,13 @@ import {
 /// - `each_row` calls `f` with each row in order and stops when `f`
 ///   returns `False`.
 /// - `exec` answers the number of rows the statement changed.
+/// - `close` closes the connection, whichever of its `Conn`s it is called
+///   on: the connection itself or a transaction or savepoint `begin`
+///   returned. A transaction still open is rolled back with every savepoint
+///   inside it, as the engine does when a connection ends. After that,
+///   every operation of every `Conn` of the connection but `dialect`,
+///   `rollback` included, is `Err(.Closed)`, and `close` again is a no-op
+///   that returns `Ok`.
 pub interface Conn {
     fn query(conn: self, statement: Statement) -> Result<List<Row>, Error>
     fn each_row(conn: self, statement: Statement, f: (Row) -> Bool) -> Result<Unit, Error>
@@ -61,6 +70,7 @@ pub interface Conn {
     fn rollback(tx: self) -> Result<Unit, Error>
     fn ping(conn: self) -> Result<Unit, Error>
     fn dialect(conn: self) -> Dialect
+    fn close(conn: self) -> Result<Unit, Error>
 }
 
 /// A statement and its parameters: `parts` is the SQL around each
@@ -591,8 +601,13 @@ pub enum Error {
     /// counts from 0.
     ColumnPosition {query: String, position: Int, count: Int}
 
-    /// The transaction was already committed or rolled back.
+    /// The transaction was already committed or rolled back. The
+    /// connection still works.
     Finished
+
+    /// The connection was closed, by `close` on it or on one of its
+    /// transactions. Open a new one.
+    Closed
 
     /// The statement or the connection ran out of time.
     Timeout
@@ -636,6 +651,9 @@ impl Display for Error {
             Error.Finished ->
                 "the transaction was already committed or rolled back"
 
+            Error.Closed ->
+                "the connection was closed"
+
             Error.Timeout ->
                 "the database did not answer in time"
         }
@@ -674,7 +692,7 @@ impl Display for ConstraintKind {
     }
 }
 
-/// The owner of `Db.transaction`.
+/// The owner of `Db.transaction`, `Db.with_connection` and `Db.close_quietly`.
 pub type Db
 
 impl Db {
@@ -690,6 +708,58 @@ impl Db {
         value = try body(tx)
         try Conn.commit(tx)
         Ok(value)
+    }
+
+    /// Open a connection with `open`, run `body` on it, and close it:
+    /// after the body returns `Ok`, `Err` or traps, and on every other way
+    /// out. The answer is the body's, or the `Err` of an `open` or a
+    /// `close` that failed after the body answered `Ok`.
+    //! import std/sqltest.Fake
+    //!
+    //! fake = Fake.new()
+    //!
+    //! count = Db.with_connection(fn -> Ok(fake), fn conn -> {
+    //!     Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")
+    //! })
+    //!
+    //! assert count == Ok(0)
+    //! assert Fake.closed?(fake)
+    //! assert Fake.log(fake) == ["DELETE FROM sessions WHERE expired", "CLOSE"]
+    //
+    pub fn with_connection<C, T>(
+        open: () -> Result<C, Error>,
+        body: (Conn) -> Result<T, Error>,
+    ) -> Result<T, Error> where C: Conn {
+        conn: Conn = try open()
+        // After the close on `Ok` this is a no-op (Conn's rules).
+        defer Db.close_quietly(conn)
+        value = try body(conn)
+        try Conn.close(conn)
+        Ok(value)
+    }
+
+    /// Close `conn` and drop a failed close: `Conn.close` for a `defer`,
+    /// which cannot answer anything. Use it for a connection held past one
+    /// body, such as one a test group's `setup` opens for each test and
+    /// closes when the test ends. Nothing reports or records a close that
+    /// fails, so when the code that uses the connection is one body, run it
+    /// in `Db.with_connection`, which answers a failed close.
+    //! import std/sqltest.Fake
+    //!
+    //! fake = Fake.new()
+    //!
+    //! {
+    //!     defer Db.close_quietly(fake)
+    //!     refute Fake.closed?(fake)
+    //!     _ = Conn.exec(fake, Sql"DELETE FROM t")
+    //! }
+    //!
+    //! assert Fake.closed?(fake)
+    //! Db.close_quietly(fake)
+    //! assert Fake.log(fake) == ["DELETE FROM t", "CLOSE"]
+    //
+    pub fn close_quietly(conn: Conn) {
+        _ = Conn.close(conn)
     }
 }
 
