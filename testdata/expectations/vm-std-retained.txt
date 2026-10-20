@@ -428,6 +428,7 @@ localize.nomi:NumberParseError.equal?	ran
 localize.nomi:NumberParseError.inspect	ran
 localize.nomi:NumberParseError.to_string	ran
 localize.nomi:String.localize	ran
+messageformat.nomi:format	ran
 plural.nomi:Decimal.plural_operand	ran
 plural.nomi:Int.plural_operand	ran
 plural.nomi:PluralCategory.cardinals	ran

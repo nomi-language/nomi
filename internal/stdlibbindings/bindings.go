@@ -87,6 +87,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdformat"
 	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/internal/stdlocale"
+	"github.com/nomi-language/nomi/internal/stdmessageformat"
 	"github.com/nomi-language/nomi/internal/stdplural"
 	"github.com/nomi-language/nomi/internal/stdrandom"
 	"github.com/nomi-language/nomi/internal/stdregex"
@@ -204,6 +205,7 @@ func Funcs() []Binding {
 		{Name: "int.int_format", Fn: stdformat.FFIFormatInt, PanicsPropagate: true},
 		{Name: "int.int_parse_in", Fn: stdformat.FFIParseInt},
 		{Name: "locale.locale_available", Fn: stdlocale.FFIAvailable},
+		{Name: "messageformat.format_raw", Fn: stdmessageformat.FFIFormat, PanicsPropagate: true},
 		{Name: "locale.locale_fallbacks", Fn: stdlocale.FFIFallbacks},
 		{Name: "locale.locale_from_posix_raw", Fn: stdlocale.FFIFromPosix},
 		{Name: "locale.locale_language", Fn: stdlocale.FFILanguage},
@@ -262,6 +264,7 @@ func LocaleParts() map[string]cldrdata.Parts {
 		"decimal.decimal_parse_in":         numbers,
 		"decimal.decimal_parse_percent_in": numbers,
 		"strings.join_list_raw":            cldrdata.PartListedParents | cldrdata.PartLists,
+		"messageformat.format_raw":         cldrdata.PartListedParents | cldrdata.PartPlurals | cldrdata.PartNumbers,
 	}
 }
 

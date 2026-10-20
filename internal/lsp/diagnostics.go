@@ -298,6 +298,7 @@ func (s *Server) publishSnapshot(notify glsp.NotifyFunc, snap *analysis.DocSnaps
 		URI:         protocol.DocumentUri(snap.URI),
 		Diagnostics: diags,
 	})
+	s.publishInputs(notify, snap.URI, snap.Analysis.TypeErrors)
 }
 
 // stdSyntaxDiagnostic is an error on every document's first line when the

@@ -281,6 +281,21 @@
           "match": "\\bhost\\b(?=\\s+(?:fn|type)\\b)"
         },
         {
+          "comment": "A keyword declaration Nomi builds in (`message cart_items(...)`, `noun item`): its keyword and its name, at the start of a line.",
+          "match": "^(?:(pub)\\s+)?(message|noun)\\s+([a-z_][A-Za-z0-9_?]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.nomi"
+            },
+            "2": {
+              "name": "keyword.declaration.nomi"
+            },
+            "3": {
+              "name": "entity.name.function.nomi"
+            }
+          }
+        },
+        {
           "comment": "`variant`, `open` and `derive` are contextual keywords; like the bat syntax, match them everywhere.",
           "name": "keyword.declaration.nomi",
           "match": "\\b(?:pub|opaque|export|once|fn|type|struct|enum|interface|impl|derive|for|go|gopkg|extends|embeds|typealias|extern|import|as|where|with|defer|test|setup|self|variant|open)\\b"

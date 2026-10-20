@@ -379,6 +379,12 @@
   impl_interface: (type_identifier) @type)
 (function_definition
   name: (identifier) @function)
+
+; Keyword declarations: `message cart_items(count: Int) `...``.
+(keyword_declaration
+  keyword: (identifier) @keyword)
+(keyword_declaration
+  name: (identifier) @function)
 (function_definition
   name: (type_identifier) @function)
 

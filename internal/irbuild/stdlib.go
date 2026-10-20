@@ -205,7 +205,13 @@ var hostPackages = [...]struct{ path, local string }{
 	{localeHostPath, "stdlocale"},
 	{pluralHostPath, "stdplural"},
 	{formatHostPath, "stdformat"},
+	{messageHostPath, "stdmessageformat"},
 }
+
+// messageHostPath is std/messageformat's host implementation, the
+// MessageFormat 2 formatter. Its boundary is String, List<Int> and
+// List<String>; the `Locale` crosses as its tag.
+const messageHostPath = "github.com/nomi-language/nomi/internal/stdmessageformat"
 
 // formatHostPath is the host implementation of locale-aware number and list
 // formatting and number parsing (`Int.format`, `Decimal.parse_in`,

@@ -37,7 +37,7 @@ The repository root is the compiler's Go module,
 | `vmhost/` | The public embedding API. |
 | `vmrunner/` | What `nomi-vm` and a built executable run. Generated FFI runners import it. |
 | `hostadapt/` | Support package that generated FFI wrappers import. |
-| `internal/` | Everything else. Syntax: `lexer`, `parser`, `ast`, `token`, `strlit`. `analysis` (resolution and the type checker), `frontend` (the whole front end as one call), `dap` (`nomi dap`), `irbuild` (IR builder), `ir` (IR, lint, image encoding), `vm` (bytecode VM), `lsp`, `format`, `ffirun` (Go FFI wrapper and runner builds), `gotoolchain` (the `go` builds run, and the managed toolchain), `modcache` and `modfetch` (dependencies), `std*` (Go-backed stdlib adapters), and the tooling behind them. |
+| `internal/` | Everything else. Syntax: `lexer`, `parser`, `ast`, `token`, `strlit`. `analysis` (resolution and the type checker), `frontend` (the whole front end as one call), `dap` (`nomi dap`), `irbuild` (IR builder), `ir` (IR, lint, image encoding), `vm` (bytecode VM), `lsp`, `format`, `ffirun` (Go FFI wrapper and runner builds), `gotoolchain` (the `go` builds run, and the managed toolchain), `modcache` and `modfetch` (dependencies), `std*` (Go-backed stdlib adapters), `mf2` (MessageFormat 2) and `catalog` (message catalogs), and the tooling behind them. |
 | `std/` | The standard library's `.nomi` sources, embedded into the binaries. |
 | `rt/` | The runtime library, `github.com/nomi-language/nomi/rt`. The VM runs over it and built executables link it. It may import only the standard library and `github.com/rivo/uniseg` (`TestRuntimeImportsOnlyItsAllowlist`). |
 | `docs/` | The spec, style guide, feature status, roadmap and install guide. |
@@ -86,11 +86,31 @@ also evaluates double-quoted typed literals with no `${...}`, the same way,
 for hovers and diagnostics (`internal/lsp/literal_eval.go`).
 
 - **Front end.** `internal/frontend` parses, injects synthetic host
-  declarations, lowers derives, synthesizes universal `Debug`, and runs
+  declarations, expands keyword declarations, lowers derives, synthesizes
+  universal `Debug`, and runs
   whole-program analysis. The checker (`internal/analysis/checker.go`) is two-phase:
   `BuildTypes` registers types, `CheckTypes` walks bodies. Names resolve
   whole-program, so the import graph may be cyclic and import order never
   matters.
+- **Keyword declarations and their inputs.** A top-level declaration that
+  starts with two names (`message cart_items(count: Int) `...``) is an
+  `ast.KeywordDecl`, read by one rule whatever the keyword. Every path that
+  prepares a file expands the ones Nomi builds in
+  (`analysis.ExpandDeclarations`, at an `ExpansionSite`: the module root, the
+  file's path under it, the manifest and an `InputReader`; `LowerDerives`
+  expands any left with no site): a `message` becomes the function it
+  declares, in its place, with the declaration's parameter nodes and its
+  name's position, a body in the synthesized band, and two hidden imports
+  (`message$`, `messageformat$`) no source can name. The expansion reads
+  inputs, the message's catalogs, and records each with its text
+  (`ExpansionInputs`); `ExpansionOf` is its span map (the declaration and
+  each catalog entry). An error in an input is a `TypeError` whose `File` is
+  the input, which `nomi check` prints with the input's text and the
+  language server publishes on its URI (`internal/lsp/inputs.go`). A kept
+  program records its inputs (`CheckedProgram.Inputs`); a changed one is an
+  edit to the files that read it with their text unchanged, so a catalog
+  edit that keeps every message's signature rebuilds one file's bodies
+  (`ProgramEdit.Input`, `programFor`, `InputsChanged`).
 - **Language server analysis.** An open document is analyzed as part of a
   whole program the `DocumentManager` keeps per project root and entry
   (`internal/analysis/document_programs.go`): the program of the first entry
@@ -527,7 +547,10 @@ proves a stale recheck fails it. `go test ./internal/analysis -run '^$' -fuzz
 '^FuzzIncrementalMatchesFull$' -fuzztime 5m -fuzzminimizetime 5s -parallel 4`
 mutates a project file and edits it the same way, and
 `TestIncrementalMatchesFullSample` (about 2 seconds) runs a fixed sample of
-those edits under plain `go test`.
+those edits under plain `go test`. Its `messages` project holds catalogs on
+disk: an edit step whose key ends in `.toml` writes the catalog and rechecks
+with an input edit, and `TestOpenDocumentCatalogEditsMatchFreshBuilds` holds
+open documents to fresh builds through the same edits.
 
 **Rotating sets.** Those fixed inputs are the regression baseline; five
 tests check a rotating set beside them, from a start seed that changes

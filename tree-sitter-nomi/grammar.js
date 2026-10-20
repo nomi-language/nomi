@@ -154,7 +154,7 @@ module.exports = grammar({
   rules: {
     // A `#!` interpreter line, allowed only as the file's first line, so a
     // script runs as `./hi.nomi`. The compiler's lexer skips it.
-    source_file: $ => seq(optional($.shebang), statements($)),
+    source_file: $ => seq(optional($.shebang), statements($, $._top_item)),
 
     shebang: _ => token(seq('#!', /.*/)),
 
@@ -178,6 +178,24 @@ module.exports = grammar({
       $.gopkg_declaration,
       $._expression_or_statement,
     ),
+
+    // A top-level item: any item, or a keyword declaration, which starts
+    // nothing in a body.
+    _top_item: $ => choice($.keyword_declaration, $._item),
+
+    // A declaration by the general rule
+    // `[pub] keyword name [(params)] [-> type] [raw body]`, whose keyword
+    // the grammar does not know: `message cart_items(count: Int) `...``,
+    // `noun item `...``. Two names in a row at the top level start nothing
+    // else; a line break between them ends a statement, as in the Go parser.
+    keyword_declaration: $ => prec.right(seq(
+      optional($.pub),
+      field('keyword', $.identifier),
+      field('name', $.identifier),
+      optional($.parameters),
+      optional(seq('->', field('return_type', $._type))),
+      optional(field('body', $.raw_string)),
+    )),
 
     // Visibility marker: `pub` makes a top-level declaration part of
     // the module's public surface. Wrapped as an explicit `pub` rule so
@@ -2155,9 +2173,9 @@ function commaSep1(rule) {
 // item after it, so no item's subtree starts with an empty token: an editor
 // asking for the node at an item's first column (Neovim's get_node) finds
 // the item, not the zero-width separator.
-function statements($) {
+function statements($, item = $._item) {
   const separator = repeat1(choice(';', $._statement_end));
-  const run = seq($._item, repeat($.decorated_item));
+  const run = seq(item, repeat($.decorated_item));
   return seq(
     repeat(';'),
     repeat(seq(run, choice(separator, $._newline_brace))),

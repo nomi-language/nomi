@@ -186,6 +186,9 @@ type DocumentManager struct {
 	// disk holds the project files programs were checked from, as read
 	// (readProjectFile).
 	disk diskTexts
+	// inputs holds the expansion inputs an editor has open
+	// (SetInputOverlay).
+	inputs inputOverlays
 }
 
 // DocSnapshot is a frozen view of a Document, taken under the manager's
@@ -552,7 +555,11 @@ func (dm *DocumentManager) makeRecordingLoader(rec *loadRecord) FileLoader {
 		if ok {
 			nodes, errs, _ := parser.ParseResilient(lexer.Lex(text))
 			rec.read(filePath, text, len(errs))
-			return syntheticextern.Inject(nodes, decls, false)
+			nodes, err := syntheticextern.Inject(nodes, decls, false)
+			if err != nil {
+				return nil, err
+			}
+			return dm.expandLoaded(projectRoot, modulePath, nodes), nil
 		}
 
 		// Read from disk, lex, and parse.
@@ -563,7 +570,11 @@ func (dm *DocumentManager) makeRecordingLoader(rec *loadRecord) FileLoader {
 		tokens := lexer.Lex(string(data))
 		nodes, errs := parser.ParseWithRecovery(tokens)
 		rec.read(filePath, string(data), len(errs))
-		return syntheticextern.Inject(nodes, decls, false)
+		nodes, err = syntheticextern.Inject(nodes, decls, false)
+		if err != nil {
+			return nil, err
+		}
+		return dm.expandLoaded(projectRoot, modulePath, nodes), nil
 	}
 }
 
@@ -864,6 +875,9 @@ func (dm *DocumentManager) build(uri, content string) builtAnalysis {
 	externs := dm.syntheticExternsForRoot(root)
 	if injected, err := syntheticextern.Inject(nodes, externs, isFFIEntryPath(docPath)); err == nil {
 		nodes = injected
+	}
+	if root != "" && !dm.isStdlibFile(uri) {
+		nodes = dm.expandDocument(root, docPath, nodes)
 	}
 	// Type-body lowering on the doc's own slice, BEFORE any build below.
 	// The build pipelines lower internally, but their extended slices stay

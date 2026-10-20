@@ -53,6 +53,8 @@ var stdlibInventory = []stdModuleRow{
 	{module: "maps"},
 	{module: "matcher"},
 	{module: "maybe"},
+	{module: "message"},
+	{module: "messageformat"},
 	{module: "multiply"},
 	{module: "plural"},
 	{module: "startup"},

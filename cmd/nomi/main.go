@@ -84,6 +84,9 @@ const usage = `usage:
                                         programs in it in a browser or Node
   nomi dap                              serve the Debug Adapter Protocol on stdin and
                                         stdout, for an editor's debugger
+  nomi messages accept <locale> <msg>   mark a locale's translation of a message
+                                        current, recording the message's text as
+                                        the source it was translated from
   nomi version                          print the version
 `
 
@@ -100,7 +103,7 @@ func main() {
 		os.Args = append([]string{os.Args[0], command}, rest...)
 	}
 	switch command {
-	case "dap", dap.TerminalCommand, "fmt", "version", "help", "--help", "-h":
+	case "dap", dap.TerminalCommand, "fmt", "messages", "version", "help", "--help", "-h":
 		// The debugger is started by an editor, which never downloads, and
 		// the others build nothing.
 	default:
@@ -187,6 +190,11 @@ func main() {
 			os.Exit(1)
 		}
 		os.Exit(dap.RunTerminal(os.Args[2], os.Stdin, os.Stdout))
+	} else if command == "messages" {
+		if err := runMessages(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
 	} else if len(os.Args) > 1 && os.Args[1] == "fmt" {
 		if err := runFmt(os.Args[2:]); err != nil {
 			if !errors.Is(err, errFormatFailed) {

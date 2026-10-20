@@ -2055,7 +2055,9 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, plan *tailPlan, sh *
 		returnKind: sig.result,
 		sides:      sh.sides,
 		bound:      map[string]ir.Temp{}, boundK: map[string]kind{},
-		synthesized: analysis.IsSynthesizedLine(declLine),
+		// A function a keyword declaration expanded into keeps its name's
+		// position and has the body it was given in the synthesized band.
+		synthesized: analysis.IsSynthesizedLine(declLine) || fd.Expansion != nil,
 		deferOK:     true,
 		boot:        g.irBoot,
 		body:        fd.Body,

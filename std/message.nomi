@@ -1,0 +1,234 @@
+//# Messages: text a person reads, declared once in the program's source
+//# language and translated in catalogs. A `message` declaration names a
+//# message, its typed parameters and its MessageFormat 2 text:
+//#
+//#     pub message cart_items(count: Int) `
+//#         .input {$count :integer}
+//#         .match $count
+//#         one {{{$count} item in your cart}}
+//#         * {{{$count} items in your cart}}
+//#         `
+//#
+//# Each translation is an entry of a catalog, a TOML file per locale beside
+//# the declaring file under `[i18n].catalogs`, which the compiler checks
+//# against the declaration: every listed locale has one, it uses only the
+//# parameters, its plural arms are the ones the locale's rules need, and it
+//# was translated from the current text. The declaration is a function that
+//# returns a `Message`, which holds which message and its arguments and is
+//# formatted in a locale later, with `Message.format`.
+
+import {
+    bool.Bool.False
+    debug.Debug
+    decimal.Decimal
+    display.Display
+    equatable.Equatable
+    float.Float
+    int.Int
+    iter.Iter
+    lists.List
+    locale.Locale
+    localize.Localize
+    messageformat
+    strings.String
+}
+
+/// A message with its arguments, in no locale yet: what a `message`
+/// declaration's function returns. Libraries hand one to whoever knows the
+/// reader's locale, which formats it with `Message.format`. Two messages are
+/// equal when they are the same declaration with equal arguments.
+pub opaque struct Message {
+    name: String
+    table: String
+    arguments: List<Argument>
+}
+
+/// One argument of a message, as the formatter reads it. A value of any
+/// other type is held as its `Localize` text in a locale, with its `Debug`
+/// text, which compares and shows it, and its variant's name when a
+/// `:string` names it.
+pub opaque enum Argument {
+    Integer Int
+    Floating Float
+    Exact Decimal
+    Text String
+    Variant String
+    Localized {shown: String, name: String, localize: (Locale) -> String}
+}
+
+impl Equatable for Argument {
+    fn equal?(a: Argument, b: Argument) -> Bool {
+        case #(a, b) {
+            #(Argument.Integer(x), Argument.Integer(y)) ->
+                x == y
+
+            #(Argument.Floating(x), Argument.Floating(y)) ->
+                x == y
+
+            #(Argument.Exact(x), Argument.Exact(y)) ->
+                x == y
+
+            #(Argument.Text(x), Argument.Text(y)) ->
+                x == y
+
+            #(Argument.Variant(x), Argument.Variant(y)) ->
+                x == y
+
+            #(#Argument.Localized{shown: x, name: m, localize: _}, #Argument.Localized{
+                shown: y,
+                name: n,
+                localize: _,
+            }) ->
+                x == y and m == n
+
+            _ ->
+                False
+        }
+    }
+}
+
+derive Equatable for Message
+
+impl Message {
+    /// The message's text in `locale`: the translation the program's
+    /// catalogs give for it, or for the nearest locale it falls back to,
+    /// or the declaration's own text, with the arguments formatted as the
+    /// locale writes them. `en-XA` and `ar-XB` are pseudo-locales: the
+    /// source text accented, padded and bracketed, and mirrored right to
+    /// left, for finding text a program does not translate.
+    pub fn format(message: Message, locale: Locale) -> String {
+        arguments = message.arguments
+        kinds = arguments |> Iter.map(&argument_kind(&1)) |> Iter.to_list()
+        numbers = arguments |> Iter.map(&argument_number(&1)) |> Iter.to_list()
+        keys = arguments |> Iter.map(&argument_key(&1)) |> Iter.to_list()
+        texts = arguments |> Iter.map(&argument_text(&1, locale)) |> Iter.to_list()
+        messageformat.format(message.table, locale, kinds, numbers, keys, texts)
+    }
+}
+
+fn argument_kind(argument: Argument) -> Int {
+    case argument {
+        Argument.Integer(_) -> 0
+        Argument.Floating(_) -> 1
+        Argument.Exact(_) -> 2
+        Argument.Text(_) -> 3
+        Argument.Variant(_) -> 4
+        #Argument.Localized{shown: _, name, localize: _} -> if name == "" { 5 } else { 4 }
+    }
+}
+
+fn argument_number(argument: Argument) -> String {
+    case argument {
+        Argument.Integer(n) -> Display.to_string(n)
+        Argument.Floating(f) -> Display.to_string(f)
+        Argument.Exact(d) -> Display.to_string(d)
+        _ -> ""
+    }
+}
+
+fn argument_key(argument: Argument) -> String {
+    case argument {
+        Argument.Text(s) -> s
+        Argument.Variant(name) -> name
+        #Argument.Localized{shown: _, name, localize: _} -> name
+        _ -> ""
+    }
+}
+
+fn argument_text(argument: Argument, locale: Locale) -> String {
+    case argument {
+        Argument.Integer(n) -> Localize.localize(n, locale)
+        Argument.Floating(f) -> Localize.localize(f, locale)
+        Argument.Exact(d) -> Localize.localize(d, locale)
+        Argument.Text(s) -> s
+        Argument.Variant(name) -> name
+        #Argument.Localized{shown: _, name: _, localize} -> localize(locale)
+    }
+}
+
+impl Localize for Message {
+    /// A message formats in a locale as `Message.format` does, so a message
+    /// that is the argument of another is formatted in the same locale.
+    fn localize(message: Message, locale: Locale) -> String {
+        Message.format(message, locale)
+    }
+}
+
+impl Debug for Message {
+    /// The message's name and its arguments.
+    fn inspect(message: Message) -> String {
+        arguments = message.arguments |> Iter.map(&argument_shown(&1)) |> String.join(", ")
+        "${message.name}(${arguments})"
+    }
+}
+
+fn argument_shown(argument: Argument) -> String {
+    case argument {
+        Argument.Integer(n) -> Debug.inspect(n)
+        Argument.Floating(f) -> Debug.inspect(f)
+        Argument.Exact(d) -> Debug.inspect(d)
+        Argument.Text(s) -> Debug.inspect(s)
+        Argument.Variant(name) -> name
+        #Argument.Localized{shown, name: _, localize: _} -> shown
+    }
+}
+
+// What the function a `message` declaration expands into calls: the
+// compiled texts and the arguments, each wrapped by its parameter's type.
+// Nomi code builds a Message by calling that function.
+/// A message `name` whose compiled texts are `table`, with its arguments.
+/// What a `message` declaration's function calls; write the declaration.
+pub fn compiled(name: String, table: String, arguments: List<Argument>) -> Message {
+    #Message{name, table, arguments}
+}
+
+/// An `Int` argument. Two arguments are equal when they hold equal values
+/// of one kind.
+//! assert integer(3) == integer(3)
+//! refute integer(3) == text("3")
+//
+pub fn integer(value: Int) -> Argument {
+    Argument.Integer(value)
+}
+
+/// A `Float` argument.
+pub fn float(value: Float) -> Argument {
+    Argument.Floating(value)
+}
+
+/// A `Decimal` argument.
+pub fn decimal(value: Decimal) -> Argument {
+    Argument.Exact(value)
+}
+
+/// A `String` argument.
+pub fn text(value: String) -> Argument {
+    Argument.Text(value)
+}
+
+/// An argument whose type is an enum with bare variants, by the name of its
+/// variant (`messageformat.variant_name`), which `:string` formats and
+/// selects by.
+pub fn variant(name: String) -> Argument {
+    Argument.Variant(name)
+}
+
+/// An enum argument, by its variant's name, that a placeholder with no
+/// function also formats, with its `Localize`.
+pub fn localized_variant<T>(name: String, value: T) -> Argument where T: Localize {
+    #Argument.Localized{
+        shown: Debug.inspect(value),
+        name,
+        localize: fn locale -> T.localize(value, locale),
+    }
+}
+
+/// An argument of any other type, which a placeholder formats with its
+/// `Localize`.
+pub fn localized<T>(value: T) -> Argument where T: Localize {
+    #Argument.Localized{
+        shown: Debug.inspect(value),
+        name: "",
+        localize: fn locale -> T.localize(value, locale),
+    }
+}

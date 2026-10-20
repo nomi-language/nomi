@@ -1,0 +1,47 @@
+//# The MessageFormat 2 formatter that `Message.format` (std/message) runs.
+//# A `message` declaration's text and its catalogs' translations are
+//# MessageFormat 2, which the compiler checks and stores in the program;
+//# formatting one picks the text for the locale, selects its variant by the
+//# locale's plural rules or an enum's variant, and writes its numbers as
+//# the locale does, from the CLDR data the program carries. Programs call
+//# `Message.format`, not this module.
+
+import {
+    int.Int
+    lists.List
+    locale.Locale
+    strings.String
+}
+
+/// The name of the variant `value` is, for an enum whose variants carry
+/// nothing: what a message's `:string` formats and selects such a value by.
+/// It is the name the declaration writes, whatever the enum's `Debug` says.
+//! import std/comparable.Ordering
+//!
+//! assert messageformat.variant_name(Ordering.Less) == "Less"
+//
+pub host fn variant_name<T>(value: T) -> String
+
+/// The message `table` (the compiled texts a `message` declaration's
+/// function holds) in `locale`, with its arguments in parameter order: each
+/// one's kind, its number as decimal text, its `:string` key and its text
+/// as `Localize` writes it in `locale`.
+pub fn format(
+    table: String,
+    locale: Locale,
+    kinds: List<Int>,
+    numbers: List<String>,
+    keys: List<String>,
+    texts: List<String>,
+) -> String {
+    format_raw(table, locale, kinds, numbers, keys, texts)
+}
+
+host fn format_raw(
+    table: String,
+    locale: Locale,
+    kinds: List<Int>,
+    numbers: List<String>,
+    keys: List<String>,
+    texts: List<String>,
+) -> String

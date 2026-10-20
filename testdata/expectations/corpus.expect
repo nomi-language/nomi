@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 396
-declared-cases 1295
+records 398
+declared-cases 1306
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3242,6 +3242,30 @@ T ok <root>/tests/19-locales/plural_test.nomi :: English ordinals: 1st 2nd 3rd 4
 T ok <root>/tests/19-locales/plural_test.nomi :: the categories a locale uses
 T ok <root>/tests/19-locales/plural_test.nomi :: categories display as CLDR's keywords
 T test result: ok. 12 passed, 0 failed
+T
+C 19-locales/shop/cart.nomi
+E 1
+N 0
+H 9ff8574ba64698b75c041b457c949ed26fa8077f7e7cd9e4763119b5e63a77bc
+T --- stderr ---
+T nomi run: <root>/tests/19-locales/shop/cart.nomi declares no `fn main`, so there is no program to run
+T
+C 19-locales/shop/cart_test.nomi
+E 0
+N 11
+H 12cb823c1352d29798f847ab4c3781e932cad81a37cf09d0c61ec74187251968
+T ok <root>/tests/19-locales/shop/cart_test.nomi :: a count selects English's and Polish's plural forms
+T ok <root>/tests/19-locales/shop/cart_test.nomi :: a number is written as the locale writes it
+T ok <root>/tests/19-locales/shop/cart_test.nomi :: an enum selects its variant's arm
+T ok <root>/tests/19-locales/shop/cart_test.nomi :: pt-PT falls back to pt
+T ok <root>/tests/19-locales/shop/cart_test.nomi :: a partial locale falls back to the source for what it lacks
+T ok <root>/tests/19-locales/shop/cart_test.nomi :: an unlisted locale shows the source
+T ok <root>/tests/19-locales/shop/cart_test.nomi :: a placeholder is isolated in a right-to-left locale
+T ok <root>/tests/19-locales/shop/cart_test.nomi :: a message's argument is another message, formatted in the same locale
+T ok <root>/tests/19-locales/shop/cart_test.nomi :: a list of names fills a placeholder
+T ok <root>/tests/19-locales/shop/cart_test.nomi :: the pseudo-locales need no catalog
+T ok <root>/tests/19-locales/shop/cart_test.nomi :: a message is a value: equal when its declaration and arguments are
+T test result: ok. 11 passed, 0 failed
 T
 C 20-data-access/sql_test.nomi
 E 0

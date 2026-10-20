@@ -335,3 +335,40 @@ func FFIFormatDecimalPercent(fr *rt.Frame, locale, text string) string {
 	intDigits, frac = trimLeadingZeros(intDigits+frac[:2]), frac[2:]
 	return n.render(neg, intDigits, frac, n.percent, true)
 }
+
+// Number writes the decimal text number (`-1234.5`) as locale writes it,
+// for a message's `:number`, `:integer` and `:percent`: with the percent
+// pattern when percent (the number is already times 100), grouping as
+// MessageFormat's `useGrouping` says (auto and always group as the
+// locale's pattern does, min2 only from two digits more than a group,
+// never not at all), at least minInteger integer digits, and between
+// minFraction and maxFraction fraction digits, rounded half to even;
+// maxFraction -1 keeps every digit the number has.
+func Number(d *cldrdata.Data, locale, number string, percent bool, grouping string, minInteger, minFraction, maxFraction int) string {
+	n := numbersFor(d, locale)
+	p := n.decimal
+	if percent {
+		p = n.percent
+	}
+	neg, intDigits, frac := decimalParts(number)
+	if maxFraction >= 0 {
+		intDigits, frac = roundHalfEven(intDigits, frac, maxFraction)
+		for len(frac) > minFraction && strings.HasSuffix(frac, "0") {
+			frac = frac[:len(frac)-1]
+		}
+	}
+	if len(frac) < minFraction {
+		frac += strings.Repeat("0", minFraction-len(frac))
+	}
+	if len(intDigits) < minInteger {
+		intDigits = strings.Repeat("0", minInteger-len(intDigits)) + intDigits
+	}
+	if neg && strings.Trim(intDigits+frac, "0") == "" {
+		neg = false
+	}
+	group := grouping != "never"
+	if grouping == "min2" && p.Primary > 0 && len(intDigits)-p.Primary < 2 {
+		group = false
+	}
+	return n.render(neg, intDigits, frac, p, group)
+}

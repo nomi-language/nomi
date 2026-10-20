@@ -207,6 +207,9 @@ var pureCrossings = map[string]bool{
 	"decimal.decimal_format": true, "decimal.decimal_format_percent": true,
 	"decimal.decimal_parse_in": true, "decimal.decimal_parse_percent_in": true,
 	"strings.join_list_raw": true,
+	// A message's formatting, and the intrinsic that names an enum
+	// value's variant.
+	"messageformat.format_raw": true, "messageformat.variant_name": true,
 
 	"Date.days_between": true, "Date.to_string": true,
 	"DateTime.day": true, "DateTime.hour": true, "DateTime.minute": true, "DateTime.month": true,

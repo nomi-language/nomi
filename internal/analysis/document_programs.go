@@ -250,6 +250,13 @@ func (dm *DocumentManager) programFor(root, entry, docKey, uri, content, manifes
 			changed = append(changed, k)
 		}
 	}
+	// A file whose expansions read an input that changed is edited, with
+	// its own text unchanged.
+	for _, k := range dm.changedInputs(prev) {
+		if !slices.Contains(changed, k) {
+			changed = append(changed, k)
+		}
+	}
 	if len(changed) == 0 && prev.Files[docKey] == nil {
 		// The program does not reach the document, so nothing of it is
 		// installed for it.
@@ -323,7 +330,9 @@ func ownNodes(p *CheckedProgram, key string) []ast.Node {
 		return nodes[:min(p.entryOwn, len(nodes))]
 	}
 	start := 0
-	for start < len(nodes) && isPreludeInjectLine(nodes[start].LineNum()) {
+	// A message expansion's hidden imports are the file's own, as a build
+	// of the file alone has them.
+	for start < len(nodes) && isPreludeInjectLine(nodes[start].LineNum()) && nodes[start].LineNum() != messageImportLine {
 		start++
 	}
 	end := min(start+p.Files[key].ownNodes, len(nodes))

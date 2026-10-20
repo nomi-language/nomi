@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/BurntSushi/toml"
@@ -32,7 +33,50 @@ type Manifest struct {
 	// manifest has no [i18n] table or no locales in it, which carries every
 	// locale.
 	Locales []string
+	// SourceLocale is [i18n].source_locale, canonical: the locale a
+	// `message` declaration's own text is in. "en" when unset.
+	SourceLocale string
+	// PartialLocales is [i18n].partial_locales, canonical: locales whose
+	// catalogs may leave a message out, which then shows in the source
+	// locale. The program carries their data too.
+	PartialLocales []string
+	// Catalogs is [i18n].catalogs: the directory under the module root
+	// holding one directory of catalogs per locale. "locales" when unset.
+	Catalogs string
 }
+
+// CarriedLocales are the locales whose CLDR data the program carries:
+// Locales and PartialLocales, or nil (every locale) when Locales is nil.
+func (m *Manifest) CarriedLocales() []string {
+	if m == nil || m.Locales == nil {
+		return nil
+	}
+	return append(append([]string(nil), m.Locales...), m.PartialLocales...)
+}
+
+// Source is the source locale: SourceLocale, or the default for a
+// manifest built in memory without one.
+func (m *Manifest) Source() string {
+	if m == nil || m.SourceLocale == "" {
+		return DefaultSourceLocale
+	}
+	return m.SourceLocale
+}
+
+// CatalogDir is the catalog directory under the module root: Catalogs, or
+// the default.
+func (m *Manifest) CatalogDir() string {
+	if m == nil || m.Catalogs == "" {
+		return DefaultCatalogs
+	}
+	return m.Catalogs
+}
+
+// DefaultSourceLocale and DefaultCatalogs are [i18n]'s defaults.
+const (
+	DefaultSourceLocale = "en"
+	DefaultCatalogs     = "locales"
+)
 
 // manifestFile is the TOML decoding shape. Separate from Manifest so
 // the exported type doesn't expose nested anonymous structs.
@@ -42,7 +86,10 @@ type manifestFile struct {
 		EntryPoints []string `toml:"entry_points"`
 	} `toml:"module"`
 	I18n struct {
-		Locales *[]string `toml:"locales"`
+		Locales        *[]string `toml:"locales"`
+		SourceLocale   *string   `toml:"source_locale"`
+		PartialLocales *[]string `toml:"partial_locales"`
+		Catalogs       *string   `toml:"catalogs"`
 	} `toml:"i18n"`
 }
 
@@ -84,6 +131,45 @@ func i18nLocales(raw *[]string, sourceLabel string) ([]string, error) {
 		out = append(out, a.Value)
 	}
 	return out, nil
+}
+
+// i18nMessageSettings reads [i18n]'s settings for messages into m:
+// source_locale, a tag that locales lists when it lists any; partial_locales,
+// tags that locales does not list; and catalogs, a relative directory that
+// stays under the module root.
+func i18nMessageSettings(m *Manifest, raw manifestFile, sourceLabel string) error {
+	if raw.I18n.SourceLocale != nil {
+		tags, err := i18nLocales(&[]string{*raw.I18n.SourceLocale}, sourceLabel)
+		if err != nil {
+			return errors.New(strings.Replace(err.Error(), "[i18n] locales", "[i18n] source_locale", 1))
+		}
+		m.SourceLocale = tags[0]
+	}
+	if raw.I18n.PartialLocales != nil {
+		if m.Locales == nil {
+			return fmt.Errorf("%s: [i18n] partial_locales needs locales: list the locales every message is translated into", sourceLabel)
+		}
+		if len(*raw.I18n.PartialLocales) > 0 {
+			tags, err := i18nLocales(raw.I18n.PartialLocales, sourceLabel)
+			if err != nil {
+				return errors.New(strings.Replace(err.Error(), "[i18n] locales", "[i18n] partial_locales", 1))
+			}
+			for _, t := range tags {
+				if slices.Contains(m.Locales, t) {
+					return fmt.Errorf("%s: [i18n] lists %s in both locales and partial_locales; a locale is complete or partial", sourceLabel, t)
+				}
+			}
+			m.PartialLocales = tags
+		}
+	}
+	if raw.I18n.Catalogs != nil {
+		dir := filepath.ToSlash(filepath.Clean(*raw.I18n.Catalogs))
+		if *raw.I18n.Catalogs == "" || filepath.IsAbs(*raw.I18n.Catalogs) || dir == "." || dir == ".." || strings.HasPrefix(dir, "../") {
+			return fmt.Errorf("%s: [i18n] catalogs %q is not a directory under the module root", sourceLabel, *raw.I18n.Catalogs)
+		}
+		m.Catalogs = dir
+	}
+	return nil
 }
 
 func localeHint(a stdlocale.LocaleAttempt) string {
@@ -151,11 +237,17 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool) (*Man
 	if err != nil {
 		return nil, err
 	}
-	return &Manifest{
-		Name:        raw.Module.Name,
-		EntryPoints: append([]string(nil), raw.Module.EntryPoints...),
-		Locales:     locales,
-	}, nil
+	m := &Manifest{
+		Name:         raw.Module.Name,
+		EntryPoints:  append([]string(nil), raw.Module.EntryPoints...),
+		Locales:      locales,
+		SourceLocale: DefaultSourceLocale,
+		Catalogs:     DefaultCatalogs,
+	}
+	if err := i18nMessageSettings(m, raw, sourceLabel); err != nil {
+		return nil, err
+	}
+	return m, nil
 }
 
 // IsForeignStdlibDir reports whether dir is the root of a standard library

@@ -104,6 +104,9 @@ type Checker struct {
 	// siblingSyntax holds the syntax errors of every project file the
 	// loader read, by path.
 	siblingSyntax map[string][]parser.ParseError
+	// rootManifest is the root's nomi.toml once read (manifestRead).
+	rootManifest *analysis.Manifest
+	manifestRead bool
 }
 
 // New returns a Checker over the embedded standard library.
@@ -116,15 +119,65 @@ func New(cfg Config) *Checker {
 func (c *Checker) SetEntry(absPath, root string) {
 	c.entryPath = absPath
 	c.root = root
+	c.manifestRead = false
 }
 
 // VirtualFiles are the configured in-memory siblings.
 func (c *Checker) VirtualFiles() map[string]string { return c.cfg.VirtualFiles }
 
+// manifest is the program's nomi.toml: the staged one, else the one at the
+// root, nil for none.
+func (c *Checker) manifest() *analysis.Manifest {
+	if c.cfg.VirtualManifest != nil {
+		return c.cfg.VirtualManifest
+	}
+	if c.root == "" {
+		return nil
+	}
+	if !c.manifestRead {
+		c.manifestRead = true
+		c.rootManifest, _ = analysis.LoadManifest(c.root)
+	}
+	return c.rootManifest
+}
+
+// site is the expansion site of the project file with module path
+// modulePath: its catalogs are read from disk under the root when the root
+// has a manifest.
+func (c *Checker) site(modulePath string) *analysis.ExpansionSite {
+	m := c.manifest()
+	s := &analysis.ExpansionSite{ModulePath: modulePath, Manifest: m}
+	if m != nil && c.cfg.VirtualManifest == nil {
+		s.Root = c.root
+	}
+	return s
+}
+
 // Loader is the file loader analysis runs with: virtual files first for a
 // one-segment import, then the embedded stdlib and disk, with the synthetic
-// host declarations injected into every loaded file.
+// host declarations injected into every loaded file and its keyword
+// declarations expanded.
 func (c *Checker) Loader() analysis.FileLoader {
+	inner := c.innerLoader()
+	return func(projectRoot string, modulePath []string) ([]ast.Node, error) {
+		nodes, err := inner(projectRoot, modulePath)
+		if err != nil || len(modulePath) > 0 && modulePath[0] == "std" {
+			return nodes, err
+		}
+		site := c.site(strings.Join(modulePath, "/"))
+		if filepath.Clean(projectRoot) != filepath.Clean(c.root) {
+			// A file of another module: its own root and manifest.
+			m, _ := analysis.LoadManifest(projectRoot)
+			site = &analysis.ExpansionSite{ModulePath: strings.Join(modulePath, "/"), Manifest: m}
+			if m != nil {
+				site.Root = projectRoot
+			}
+		}
+		return analysis.ExpandDeclarations(nodes, site), nil
+	}
+}
+
+func (c *Checker) innerLoader() analysis.FileLoader {
 	base := std.MakeReportingLoader(c.recordSyntax)
 	synth := c.cfg.SyntheticExterns
 	if len(c.cfg.VirtualFiles) == 0 && len(synth) == 0 {
@@ -196,6 +249,7 @@ func (c *Checker) Prepare(src string, mode Mode) ([]ast.Node, error) {
 	if err != nil {
 		return nil, err
 	}
+	nodes = analysis.ExpandDeclarations(nodes, c.site(c.entryModRel))
 	nodes, err = lowerDerives(c.diagPath, src, nodes)
 	if err != nil {
 		return nil, err
@@ -311,12 +365,20 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 		if len(own) == 0 {
 			continue
 		}
-		sibDiags = append(sibDiags, typeDiagnostics(sibPath, c.sourceOf(sibPath), own)...)
+		sibDiags = append(sibDiags, c.fileDiagnostics(sibPath, "", own)...)
 	}
 	// After every file is checked, so the missing-impl check sees every
 	// recording site. Its errors are the program's; they are reported with
 	// the entry's.
 	errs = append(errs, analysis.FinalizeCoherence(fa)...)
+	if c.cfg.VirtualManifest == nil {
+		// The module's catalogs that nothing reads.
+		files := map[string][]ast.Node{c.entryModRel: nodes}
+		for key, n := range siblingNodes {
+			files[key] = n
+		}
+		errs = append(errs, analysis.CheckCatalogTree(c.root, c.manifest(), files)...)
+	}
 	errs = append(errs, analysis.AnalyzeIterSensitivity(fa, nodes)...)
 	errs = append(errs, analysis.CheckConcurrentScope(fa, nodes)...)
 	errs = append(errs, analysis.CheckBootScope(fa, nodes)...)
@@ -359,8 +421,16 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 // error says so (TypeError.File), as a derive's missing impl in an imported
 // file does. The order is kept.
 func (c *Checker) entryDiagnostics(fa *analysis.FileAnalysis, errs []analysis.TypeError) Diagnostics {
+	return c.fileDiagnostics(c.diagPath, fa.FilePath, errs)
+}
+
+// fileDiagnostics renders the errors reported with the file at path (also
+// known as alias), each in the file its position is in: path's own, or
+// another file's when the error names it (TypeError.File), as a catalog's
+// errors do. A non-Nomi file is shown with its own text. The order is kept.
+func (c *Checker) fileDiagnostics(path, alias string, errs []analysis.TypeError) Diagnostics {
 	fileOf := func(e analysis.TypeError) string {
-		if e.File == "" || e.File == fa.FilePath || samePath(e.File, c.diagPath) {
+		if e.File == "" || alias != "" && e.File == alias || samePath(e.File, path) {
 			return ""
 		}
 		return e.File
@@ -373,7 +443,7 @@ func (c *Checker) entryDiagnostics(fa *analysis.FileAnalysis, errs []analysis.Ty
 			j++
 		}
 		if file == "" {
-			out = append(out, typeDiagnostics(c.diagPath, c.entrySrc, errs[i:j])...)
+			out = append(out, typeDiagnostics(path, c.sourceOf(path), errs[i:j])...)
 		} else {
 			out = append(out, typeDiagnostics(file, c.sourceOf(file), errs[i:j])...)
 		}

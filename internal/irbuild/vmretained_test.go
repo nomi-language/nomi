@@ -1013,6 +1013,13 @@ func vmProbeArgFailure(fn *ir.Func, err error) bool {
 		if t.Kind() == ir.KindIface {
 			return true
 		}
+		// A distinct parameter of a std type the program does not declare,
+		// held as the distinct (std/message's `Message.format` takes a
+		// `Locale`): no trial leaf is one, so every trial is refused at the
+		// write, the last one with the root Context.
+		if t.Kind() == ir.KindDistinct && strings.Contains(err.Error(), " holds "+t.String()+" and received rt.Context") {
+			return true
+		}
 		// A Set, Map or Vector parameter the body compares with `==` gets
 		// the list the probe builds for any container a comparison reads
 		// (vmShaper.argFor's Compare arm), so a Set or Map operation on it
