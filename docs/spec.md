@@ -10463,7 +10463,254 @@ fn v7() -> Result<Uuid, random.Error>
   return `Err(.OsEntropy{reason})` when the entropy source is unavailable,
   as `Seed.from_os` does (§40).
 
-## 43. Open Design Questions
+## 43. SQL Databases
+
+`std/sql` is the vocabulary every SQL driver and SQL library shares; it
+holds no driver. A driver module implements `Conn` for its engine, and code
+that reads or writes a database takes a `Conn`, so one function serves a
+connection, a transaction and a test's fake. `std/sqltest` holds a recording
+fake `Conn` and the conformance suite every driver runs. Both are written in
+Nomi.
+
+### Statements and the `Sql` literal
+
+```nomi
+pub struct Statement {
+    parts: List<String>
+    params: List<Value>
+}
+```
+
+A `Statement` is the SQL text around its parameters (`parts`, always one
+more than `params`) and the parameters themselves, so a driver writes its own
+dialect's placeholders between the parts. `Sql"..."` builds one: `Sql` is the
+tag type, and its `Literal` impl takes `List<Fragment<ToSql>>` (§16 *Typed
+literals*). The text between the slots is the SQL, and each `${...}` slot's
+value, which must implement `ToSql`, becomes a parameter. A value never
+becomes SQL text, so a slot cannot inject SQL whatever it holds:
+
+```nomi
+name = "x'); DROP TABLE users; --"
+s = Sql"SELECT id FROM users WHERE name = ${name}"
+// s.parts == ["SELECT id FROM users WHERE name = ", ""]
+// s.params == [Value.Text(name)]
+```
+
+Two slots side by side, or a slot at either end, have an empty part between
+them or beside them. `Statement` is `Equatable`; `Display` writes the SQL with
+`$1`, `$2`, ... for the parameters
+(`SELECT id FROM users WHERE name = $1`).
+
+### Values
+
+```nomi
+pub enum Value {
+    Null
+    Int Int
+    Float Float
+    Decimal Decimal
+    Text String
+    Bool Bool
+    Bytes Bytes
+    Date Date
+    Time Time
+    Timestamp NaiveDateTime
+    Timestamptz Instant
+    Uuid Uuid
+    Json Json
+}
+
+pub interface ToSql {
+    fn to_sql(value: self) -> Value
+}
+
+pub interface FromSql {
+    fn from_sql(value: Value) -> Result<self, String>
+}
+```
+
+`Value` is a value as it crosses to or from a database; `Null` is SQL's NULL.
+std implements `ToSql` and `FromSql` for `Int`, `Float`, `Decimal`, `String`,
+`Bool`, `Bytes`, `Date`, `Time`, `NaiveDateTime`, `Instant`, `Uuid` (§42),
+`Json`, `Value` itself, and `Maybe<T>` for any `T` that implements them, whose
+`None` is NULL. Each type maps to its own variant and reads back only from it:
+`Float.from_sql(Value.Int(1))` is an `Err`. `from_sql` answers `Err` with the
+name of the type it expected (`"Int"`). `Value.kind(v)` is the variant's name.
+
+### Rows
+
+A `Row` is one result row: each column's name and value in order, and the SQL
+of the statement that read it, which its errors name. It is opaque; a driver
+builds it with `Row.new`. The functions are owner functions of `Row`:
+
+```nomi
+fn new(query: String, cells: List<#(String, Value)>) -> Row
+fn query(row: Row) -> String
+fn columns(row: Row) -> List<String>
+fn values(row: Row) -> List<Value>
+fn value(row: Row, column: String) -> Result<Value, Error>
+fn value_position(row: Row, position: Int) -> Result<Value, Error>
+fn get<T>(row: Row, column: String) -> Result<T, Error> where T: FromSql
+fn get_position<T>(row: Row, position: Int) -> Result<T, Error> where T: FromSql
+```
+
+A column is found by its name (the first of that name) or by its position
+from 0. A missing name is `Err(.MissingColumn{query, column})`, a position past
+either end `Err(.ColumnPosition{query, position, count})`. `get` reads the
+value as a `T`: NULL read as a type that is not a `Maybe` is
+`Err(.UnexpectedNull{query, column})`, and any other value `T` cannot hold is
+`Err(.Decode{query, column, expected, found})`, where `expected` is what
+`from_sql` answered and `found` the value's `Value.kind`. `T` is inferred from
+the expected type (`n: Int = try Row.get(row, "n")`) or given
+(`Row.get<Int>(row, "n")`).
+
+### Errors
+
+```nomi
+pub enum Error {
+    Connection {message: String}
+    Constraint {kind: ConstraintKind, name: String, table: Maybe<String>, column: Maybe<String>}
+    Serialization {message: String}
+    Database {code: String, message: String}
+    RowCount {query: String, expected: String, found: Int}
+    UnexpectedNull {query: String, column: String}
+    Decode {query: String, column: String, expected: String, found: String}
+    MissingColumn {query: String, column: String}
+    ColumnPosition {query: String, position: Int, count: Int}
+    Finished
+    Timeout
+}
+
+pub enum ConstraintKind {
+    Unique
+    ForeignKey
+    NotNull
+    Check
+    Exclusion
+}
+```
+
+`sql.Error` is every failure. A driver maps its engine's errors to these.
+`Constraint` keeps the violated constraint's name as the schema declares it
+(`users_email_key`), which both SQLite and Postgres report, so a library can
+map it to a field. `Serialization` means the transaction conflicted with
+another and should run again. `Database` carries the engine's own code (a
+Postgres SQLSTATE, an SQLite result code). `Finished` is an operation on a
+transaction already committed or rolled back. Both enums are `Equatable` and
+`Display`: ``unique constraint `users_email_key` on `users.email` failed``.
+
+### Connections and transactions
+
+```nomi
+pub interface Conn {
+    fn query(conn: self, statement: Statement) -> Result<List<Row>, Error>
+    fn each_row(conn: self, statement: Statement, f: (Row) -> Bool) -> Result<Unit, Error>
+    fn exec(conn: self, statement: Statement) -> Result<Int, Error>
+    fn begin(conn: self) -> Result<Conn, Error>
+    fn commit(tx: self) -> Result<Unit, Error>
+    fn rollback(tx: self) -> Result<Unit, Error>
+    fn ping(conn: self) -> Result<Unit, Error>
+    fn dialect(conn: self) -> Dialect
+}
+
+pub enum Dialect {
+    Sqlite
+    Postgres
+    Other String
+}
+```
+
+Every driver follows these rules, which `std/sqltest`'s conformance suite
+checks:
+
+- `begin` on a connection starts a transaction. `begin` on a transaction
+  starts a savepoint inside it; the returned `Conn`'s `commit` releases the
+  savepoint and its `rollback` rolls back to it.
+- `commit` or `rollback` of a transaction ends it and every savepoint inside
+  it. After that, `commit` and any statement are `Err(.Finished)`, and
+  `rollback` is a no-op that answers `Ok`.
+- A statement's parameters are sent as values, never spliced into its SQL.
+- `each_row` calls `f` with each row in order and stops when `f` answers
+  `False`; `exec` answers the number of rows the statement changed.
+
+`Dialect` names the engine for code whose SQL differs between them; its
+`Display` is `SQLite`, `Postgres` or the other engine's name.
+
+```nomi
+fn transaction<T>(conn: Conn, body: (Conn) -> Result<T, Error>) -> Result<T, Error>
+```
+
+`Db.transaction` runs `body` in a transaction on `conn`: it calls `begin`,
+then `commit` when the body answers `Ok`, or `rollback` when the body answers
+`Err` or traps, and answers the body's result or the `Err` of a `begin` or
+`commit` that failed. On a `conn` that is itself a transaction the
+transaction is a savepoint, so an inner `Db.transaction` that fails rolls back
+only its own work. The rollback is a `defer` that runs whenever the
+transaction is left; after a commit it is the no-op the rules above make it.
+A trap ends the task it happens in (§17 *Traps, `Maybe` and `Result`*), so
+the rollback on a trap is seen from another task, after a spawned task's
+`Failed` outcome.
+
+### Testing with `std/sqltest`
+
+`Fake` is a `Conn` that runs no SQL. It records everything sent to it, keeps
+track of which statements took effect, and answers each statement with a
+function the test gives it:
+
+```nomi
+fn new(dialect: Dialect = Dialect.Other("fake"), answer: (Statement, List<Statement>) -> Result<List<Row>, sql.Error> = ...) -> Fake
+fn log(fake: Fake) -> List<String>
+fn statements(fake: Fake) -> List<Statement>
+fn committed(fake: Fake) -> List<Statement>
+```
+
+`answer` gets the statement and the statements in effect as the connection
+sees them (the committed ones, then those of each open transaction and
+savepoint); by default it answers no rows. `exec` answers the number of rows
+`answer` gives. A statement answered `Ok` takes effect in the innermost open
+transaction or savepoint; one answered `Err` does not. `log` is everything
+sent, each statement as `Statement`'s `Display` writes it and each
+transaction command as a driver would send it: `BEGIN`, `COMMIT` and
+`ROLLBACK` for a transaction, `SAVEPOINT sp1`, `RELEASE SAVEPOINT sp1` and
+`ROLLBACK TO SAVEPOINT sp1` for a savepoint, numbered by depth. `committed` is
+the statements in effect outside every transaction. Every `Conn` that `begin`
+returns shares its connection's record, and the fake follows `Conn`'s rules.
+
+```nomi
+fn conformance<C>(open: () -> Result<C, sql.Error>) -> List<Failure> where C: Conn
+fn rules() -> List<String>
+fn conformance_answer(statement: Statement, visible: List<Statement>) -> Result<List<Row>, sql.Error>
+
+pub struct Failure {
+    rule: String
+    message: String
+}
+```
+
+`conformance` runs every rule against connections from `open` and answers
+the rules broken, in the order `rules` lists them; a driver that conforms
+answers `[]`. Each rule opens a fresh connection, creates
+`CREATE TEMPORARY TABLE nomi_conformance (n INTEGER NOT NULL, t TEXT)` on it,
+writes it with `INSERT INTO nomi_conformance (n, t) VALUES ($1, $2)` and reads
+it with `SELECT n, t FROM nomi_conformance ORDER BY n`. The rules cover
+`ping`, parameters as values (a text holding quotes and `--`), NULL, reading
+a row by name and by position, `each_row` stopping, a transaction seeing its
+own writes, commit and rollback, savepoints (rolled back, committed inside a
+rolled-back transaction, and three deep), rollback after commit and after
+rollback as no-ops, commit and a statement after commit as `Finished`, and
+`Db.transaction` committing on `Ok` and rolling back on `Err`, on a trap and
+in a failed inner transaction. `Failure`'s `Display` is
+`rule: message`. `conformance_answer` is an `answer` for `Fake.new` that reads
+the suite's table back from its inserts in effect, so the suite runs against
+the fake:
+
+```nomi
+test "the driver conforms" {
+    assert sqltest.conformance(fn -> Ok(Fake.new(answer: sqltest.conformance_answer))) == []
+}
+```
+
+## 44. Open Design Questions
 
 1. **Exhaustive struct pattern opt-in.** Struct pattern matching is partial by
    default: unmentioned fields are ignored. A `!..` marker could opt into

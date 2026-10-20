@@ -931,6 +931,14 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, method string) (
 	if !qualified || fa.Field == nil {
 		return no()
 	}
+	if _, std := stdNamedRecv(k); std {
+		// `T.from_sql(v)` at a `Date`: a program's impl for a std type,
+		// which no operand may name. A call std's own impl answers has
+		// no candidate here and is spelled by the owner below.
+		if v, rk, mobile, ok, handled := bl.stdRecvKindCall(t, k, method); handled {
+			return v, rk, mobile, ok, true
+		}
+	}
 	if owner := irKindOwnerName(bl.g, k); owner != "" {
 		call := *t
 		call.TypeArgs = nil

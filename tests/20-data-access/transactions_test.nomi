@@ -1,0 +1,279 @@
+import {
+    std/channels.{Channel, Receiver, Sender}
+    std/sql.{self, Conn, Db, Dialect, Row, Sql, Statement, Value}
+    std/sqltest.{self, Fake}
+    std/tasks.{Outcome, Task}
+}
+
+fn insert(conn: Conn, name: String) -> Result<Unit, sql.Error> {
+    _ = try Conn.exec(conn, Sql"INSERT INTO users (name) VALUES (${name})")
+    Ok(Unit)
+}
+
+fn names(statements: List<Statement>) -> List<Value> {
+    statements |> Iter.flat_map(.params) |> Iter.to_list()
+}
+
+test "the fake records every statement and answers with no rows" {
+    fake = Fake.new()
+    assert Conn.query(fake, Sql"SELECT * FROM users") == Ok([])
+    assert Conn.exec(fake, Sql"DELETE FROM users WHERE id = ${3}") == Ok(0)
+    assert Fake.log(fake) == ["SELECT * FROM users", "DELETE FROM users WHERE id = $1"]
+
+    assert Fake.statements(fake) == [
+        Sql"SELECT * FROM users",
+        Sql"DELETE FROM users WHERE id = ${3}",
+    ]
+
+    assert Conn.ping(fake) == Ok(Unit)
+    assert Conn.dialect(fake) == Dialect.Other("fake")
+}
+
+test "a fake answers each statement with the function it was given" {
+    fake = Fake.new(
+        dialect: Dialect.Sqlite,
+        answer: fn statement, _ -> {
+            if statement.parts == ["SELECT name FROM users"] {
+                Ok([Row.new("${statement}", [#("name", Value.Text("Ada"))])])
+            } else {
+                Err(
+                    #sql.Error.Constraint{
+                        kind: .Unique,
+                        name: "users_name_key",
+                        table: Some("users"),
+                        column: None,
+                    }
+                )
+            }
+        },
+    )
+
+    assert Conn.dialect(fake) == Dialect.Sqlite
+    assert Ok([row]) = Conn.query(fake, Sql"SELECT name FROM users")
+    assert Row.get<String>(row, "name") == Ok("Ada")
+    assert Err(#sql.Error.Constraint{name}) = insert(fake, "Ada")
+    assert name == "users_name_key"
+
+    // A statement the answer refused took no effect.
+    assert Fake.committed(fake) == [Sql"SELECT name FROM users"]
+}
+
+test "each_row stops when the callback answers False" {
+    rows =
+        [1, 2, 3] |> Iter.map(fn n -> Row.new("SELECT n", [#("n", Value.Int(n))])) |> Iter.to_list()
+
+    fake = Fake.new(answer: fn _, _ -> Ok(rows))
+    seen: Channel<Int> = Channel.buffered(3)
+
+    result = Conn.each_row(fake, Sql"SELECT n", fn row -> {
+        n = Row.get<Int>(row, "n") |> Result.with_default(0)
+        _ = Sender.send(seen.sender, n)
+        n < 2
+    })
+
+    assert result == Ok(Unit)
+    assert Receiver.receive(seen.receiver) == Some(1)
+    assert Receiver.receive(seen.receiver) == Some(2)
+    Sender.close(seen.sender)
+    assert Receiver.receive(seen.receiver) == None
+}
+
+test "a transaction commits when its body returns Ok" {
+    fake = Fake.new()
+
+    answer = Db.transaction(fake, fn tx -> {
+        try insert(tx, "Ada")
+        try insert(tx, "Grace")
+        Ok(2)
+    })
+
+    assert answer == Ok(2)
+
+    assert Fake.log(fake) == [
+        "BEGIN",
+        "INSERT INTO users (name) VALUES ($1)",
+        "INSERT INTO users (name) VALUES ($1)",
+        "COMMIT",
+    ]
+
+    assert names(Fake.committed(fake)) == [Value.Text("Ada"), Value.Text("Grace")]
+}
+
+test "a transaction rolls back when its body returns Err, and answers that Err" {
+    fake = Fake.new()
+
+    answer = Db.transaction<Int>(fake, fn tx -> {
+        try insert(tx, "Ada")
+        Err(sql.Error.Timeout)
+    })
+
+    assert answer == Err(sql.Error.Timeout)
+    assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES ($1)", "ROLLBACK"]
+    assert Fake.committed(fake) == []
+}
+
+test "a transaction rolls back when its body traps" {
+    fake = Fake.new()
+
+    outcome = concurrent {
+        task = Task.spawn(fn -> {
+            Db.transaction(fake, fn tx -> {
+                try insert(tx, "Ada")
+                zero = Iter.count([])
+                Ok(1 / zero)
+            })
+        })
+
+        Task.outcome(task)
+    }
+
+    assert Outcome.Failed(_) = outcome
+    assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES ($1)", "ROLLBACK"]
+    assert Fake.committed(fake) == []
+}
+
+test "a transaction inside a transaction is a savepoint" {
+    fake = Fake.new()
+
+    answer = Db.transaction(fake, fn tx -> {
+        try insert(tx, "Ada")
+
+        inner = Db.transaction(tx, fn sp -> {
+            try insert(sp, "Grace")
+            Ok("kept")
+        })
+
+        failed = Db.transaction(tx, fn sp -> {
+            try insert(sp, "Edsger")
+
+            Db.transaction<Unit>(sp, fn deeper -> {
+                try insert(deeper, "Barbara")
+                Err(sql.Error.Timeout)
+            })
+        })
+
+        Ok(#(inner, failed))
+    })
+
+    assert answer == Ok(#(Ok("kept"), Err(sql.Error.Timeout)))
+
+    assert Fake.log(fake) == [
+        "BEGIN",
+        "INSERT INTO users (name) VALUES ($1)",
+        "SAVEPOINT sp1",
+        "INSERT INTO users (name) VALUES ($1)",
+        "RELEASE SAVEPOINT sp1",
+        "SAVEPOINT sp1",
+        "INSERT INTO users (name) VALUES ($1)",
+        "SAVEPOINT sp2",
+        "INSERT INTO users (name) VALUES ($1)",
+        "ROLLBACK TO SAVEPOINT sp2",
+        "ROLLBACK TO SAVEPOINT sp1",
+        "COMMIT",
+    ]
+
+    // Only the failed savepoints' writes are gone.
+    assert names(Fake.committed(fake)) == [Value.Text("Ada"), Value.Text("Grace")]
+}
+
+test "a savepoint committed inside a transaction rolled back is rolled back with it" {
+    fake = Fake.new()
+    assert Ok(tx) = Conn.begin(fake)
+    assert insert(tx, "Ada") == Ok(Unit)
+    assert Ok(sp) = Conn.begin(tx)
+    assert insert(sp, "Grace") == Ok(Unit)
+    assert Conn.commit(sp) == Ok(Unit)
+    assert Conn.rollback(tx) == Ok(Unit)
+    assert Fake.committed(fake) == []
+}
+
+test "a finished transaction refuses commit and statements, and its rollback is a no-op" {
+    fake = Fake.new()
+    assert Ok(tx) = Conn.begin(fake)
+    assert Conn.commit(tx) == Ok(Unit)
+    assert Conn.rollback(tx) == Ok(Unit)
+    assert Conn.commit(tx) == Err(sql.Error.Finished)
+    assert insert(tx, "Ada") == Err(sql.Error.Finished)
+    assert Conn.begin(tx) |> Result.err?()
+    assert Fake.log(fake) == ["BEGIN", "COMMIT"]
+}
+
+test "the fake passes the conformance suite" {
+    assert sqltest.conformance(fn -> Ok(Fake.new(answer: sqltest.conformance_answer))) == []
+}
+
+test "the suite names its rules" {
+    rules = sqltest.rules()
+    assert Iter.count(rules) == 20
+    assert Iter.contains?(rules, "rollback after commit is a no-op")
+    assert Iter.contains?(rules, "savepoints nest")
+    assert Iter.contains?(rules, "Db.transaction rolls back on a trap")
+}
+
+// A driver that sends rollback and ignores it: everything it rolls back
+// stays.
+struct ForgetsRollback {
+    inner: Conn
+}
+
+impl Conn for ForgetsRollback {
+    fn query(conn: ForgetsRollback, statement: Statement) -> Result<List<Row>, sql.Error> {
+        Conn.query(conn.inner, statement)
+    }
+
+    fn each_row(
+        conn: ForgetsRollback,
+        statement: Statement,
+        f: (Row) -> Bool,
+    ) -> Result<Unit, sql.Error> {
+        Conn.each_row(conn.inner, statement, f)
+    }
+
+    fn exec(conn: ForgetsRollback, statement: Statement) -> Result<Int, sql.Error> {
+        Conn.exec(conn.inner, statement)
+    }
+
+    fn begin(conn: ForgetsRollback) -> Result<Conn, sql.Error> {
+        tx = try Conn.begin(conn.inner)
+        Ok(#ForgetsRollback{inner: tx})
+    }
+
+    fn commit(tx: ForgetsRollback) -> Result<Unit, sql.Error> {
+        Conn.commit(tx.inner)
+    }
+
+    fn rollback(_: ForgetsRollback) -> Result<Unit, sql.Error> {
+        Ok(Unit)
+    }
+
+    fn ping(conn: ForgetsRollback) -> Result<Unit, sql.Error> {
+        Conn.ping(conn.inner)
+    }
+
+    fn dialect(conn: ForgetsRollback) -> Dialect {
+        Conn.dialect(conn.inner)
+    }
+}
+
+test "the suite names each rule a broken driver breaks" {
+    open = fn -> {
+        inner: Conn = Fake.new(answer: sqltest.conformance_answer)
+        Ok(#ForgetsRollback{inner})
+    }
+
+    failures = sqltest.conformance(open)
+
+    assert Iter.map(failures, .rule) |> Iter.to_list() == [
+        "rollback discards a transaction's writes",
+        "rolling back a savepoint keeps the transaction's writes",
+        "a committed savepoint is rolled back with its transaction",
+        "savepoints nest",
+        "rollback after rollback is a no-op",
+        "Db.transaction rolls back on Err",
+        "Db.transaction rolls back on a trap",
+        "an inner Db.transaction that fails rolls back only its own work",
+    ]
+
+    assert Some(first) = Iter.first(failures)
+    assert "${first}" == "rollback discards a transaction's writes: expected the rows [], found [1]"
+}

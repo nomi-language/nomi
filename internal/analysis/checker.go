@@ -17995,6 +17995,33 @@ func concreteTypeName(t Type) string {
 	return ""
 }
 
+// literalImplOf is the `from_fragments` of the `impl Literal` for the type tag
+// names in this file, when several modules declare a type of that name with
+// one each (a program's `type Sql` beside std/sql's `Sql`): the impls are
+// compared by their receiver's declaring module, as interfacesWritingMethod
+// compares them. Nil when none, or more than one, is the tag's.
+func (c *checker) literalImplOf(tag string) *ast.FuncDef {
+	idx := c.fa.Program().ImplIndex
+	if idx == nil {
+		return nil
+	}
+	qualified := qualifyReceiver(c.fa, tag, nil, c.fa.Program().entryOrigin())
+	var match *ast.FuncDef
+	for _, fn := range idx.IfaceMethodImpls["Literal"]["from_fragments"] {
+		if fn == nil || idx.ReceiverOf(fn) != tag || IsSynthesizedLine(fn.Line) {
+			continue
+		}
+		if q := idx.QualifiedReceiver[fn]; q != "" && q != qualified {
+			continue
+		}
+		if match != nil && match != fn {
+			return nil
+		}
+		match = fn
+	}
+	return match
+}
+
 // checkTaggedString type-checks a typed literal `<tag>"..."` and
 // returns the literal's value type (the return type of the resolved
 // `<tag>.interpolate`). The flow is:
@@ -18057,6 +18084,9 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 		// matched by name only, so a name-bearing placeholder suffices.
 		tagType := &DistinctType{Name: n.Tag}
 		impl := resolveConcreteImpl(c.fa.Program().ImplIndex, "Literal", "from_fragments", tagType)
+		if impl == nil {
+			impl = c.literalImplOf(n.Tag)
+		}
 		if impl == nil {
 			c.errors = append(c.errors, TypeError{
 				Line:    n.Line,

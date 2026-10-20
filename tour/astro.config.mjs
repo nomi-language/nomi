@@ -46,6 +46,8 @@ const referenceItems = [
 		'regex',
 		'results',
 		'sets',
+		'sql',
+		'sqltest',
 		'startup',
 		'steppable',
 		'strings',

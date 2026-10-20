@@ -1644,6 +1644,49 @@
 19-locales/plural_test.nomi:literal Locale`ru` at 50:42 failure	ran
 19-locales/plural_test.nomi:literal Locale`und` at 95:39 failure	ran
 19-locales/plural_test.nomi:literal Locale`zh-Hant-HK` at 94:39 failure	ran
+20-data-access/sql_test.nomi:literal Date`2026-10-19` at 121:25 failure	ran
+20-data-access/sql_test.nomi:literal Date`2026-10-19` at 138:25 failure	ran
+20-data-access/sql_test.nomi:literal Date`2026-10-19` at 138:57 failure	ran
+20-data-access/sql_test.nomi:literal Date`2026-10-19` at 154:30 failure	ran
+20-data-access/sql_test.nomi:literal Date`2026-10-19` at 48:11 failure	ran
+20-data-access/sql_test.nomi:literal Date`2026-10-19` at 76:11 failure	ran
+20-data-access/sql_test.nomi:literal NaiveDateTime`2026-10-19T09:30:00` at 123:25 failure	ran
+20-data-access/sql_test.nomi:literal NaiveDateTime`2026-10-19T09:30:00` at 141:25 failure	ran
+20-data-access/sql_test.nomi:literal NaiveDateTime`2026-10-19T09:30:00` at 142:9 failure	ran
+20-data-access/sql_test.nomi:literal NaiveDateTime`2026-10-19T09:30:00` at 55:72 failure	ran
+20-data-access/sql_test.nomi:literal NaiveDateTime`2026-10-19T09:30:00` at 63:25 failure	ran
+20-data-access/sql_test.nomi:literal Time`09:30:00` at 122:25 failure	ran
+20-data-access/sql_test.nomi:literal Time`09:30:00` at 139:25 failure	ran
+20-data-access/sql_test.nomi:literal Time`09:30:00` at 139:55 failure	ran
+20-data-access/sql_test.nomi:literal Time`09:30:00` at 55:53 failure	ran
+20-data-access/sql_test.nomi:literal Time`09:30:00` at 62:20 failure	ran
+20-data-access/sql_test.nomi:literal Uuid`0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a` at 126:25 failure	ran
+20-data-access/sql_test.nomi:literal Uuid`0190a0b2-7f3c-7c3e-8a1b-1f2e3d4c5b6a` at 50:10 failure	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:round_trips?	ran
+20-data-access/sql_test.nomi:user_row	ran
+20-data-access/transactions_test.nomi:ForgetsRollback.begin	LINKING: a declaration this module did not retain
+20-data-access/transactions_test.nomi:ForgetsRollback.commit	LINKING: a declaration this module did not retain
+20-data-access/transactions_test.nomi:ForgetsRollback.dialect	LINKING: a declaration this module did not retain
+20-data-access/transactions_test.nomi:ForgetsRollback.each_row	LINKING: a declaration this module did not retain
+20-data-access/transactions_test.nomi:ForgetsRollback.exec	LINKING: a declaration this module did not retain
+20-data-access/transactions_test.nomi:ForgetsRollback.inspect	ran
+20-data-access/transactions_test.nomi:ForgetsRollback.ping	LINKING: a declaration this module did not retain
+20-data-access/transactions_test.nomi:ForgetsRollback.query	LINKING: a declaration this module did not retain
+20-data-access/transactions_test.nomi:ForgetsRollback.rollback	ran
+20-data-access/transactions_test.nomi:insert	PROBE: a synthesized argument is not a value of the declared type
+20-data-access/transactions_test.nomi:names	ran
 20-data-access/uuid_test.nomi:generated	PROBE: a synthesized argument is not a value of the declared type
 20-data-access/uuid_test.nomi:hex48	ran
 20-data-access/uuid_test.nomi:literal Uuid`00000000-0000-0000-7fff-ffffffffffff` at 133:12 failure	ran
@@ -1780,6 +1823,142 @@ exercism/wordy/wordy.nomi:answer	ran
 exercism/wordy/wordy.nomi:apply	ran
 exercism/wordy/wordy.nomi:evaluate	ran
 exercism/wordy/wordy.nomi:operand	ran
+std/sql.nomi:Bool.from_sql	ran
+std/sql.nomi:Bool.to_sql	ran
+std/sql.nomi:Bytes.from_sql	ran
+std/sql.nomi:Bytes.to_sql	ran
+std/sql.nomi:ConstraintKind.inspect	ran
+std/sql.nomi:Date.from_sql	ran
+std/sql.nomi:Date.to_sql	ran
+std/sql.nomi:Db.inspect	ran
+std/sql.nomi:Db.transaction	PROBE: a synthesized argument is not a value of the declared type
+std/sql.nomi:Db.transaction	PROBE: a synthesized argument is not a value of the declared type
+std/sql.nomi:Db.transaction	PROBE: a synthesized argument is not a value of the declared type
+std/sql.nomi:Db.transaction	PROBE: a synthesized argument is not a value of the declared type
+std/sql.nomi:Db.transaction	PROBE: a synthesized argument is not a value of the declared type
+std/sql.nomi:Decimal.from_sql	ran
+std/sql.nomi:Decimal.to_sql	ran
+std/sql.nomi:Dialect.equal?	ran
+std/sql.nomi:Dialect.inspect	ran
+std/sql.nomi:Dialect.to_string	ran
+std/sql.nomi:Display.to_string	ran
+std/sql.nomi:Equatable.equal?	ran
+std/sql.nomi:Error.equal?	ran
+std/sql.nomi:Error.inspect	ran
+std/sql.nomi:Error.to_string	ran
+std/sql.nomi:Float.from_sql	ran
+std/sql.nomi:Float.to_sql	ran
+std/sql.nomi:FromSql.from_sql	ran
+std/sql.nomi:FromSql.from_sql	ran
+std/sql.nomi:FromSql.from_sql	ran
+std/sql.nomi:Instant.from_sql	ran
+std/sql.nomi:Instant.to_sql	ran
+std/sql.nomi:Int.from_sql	ran
+std/sql.nomi:Int.to_sql	ran
+std/sql.nomi:Json.from_sql	ran
+std/sql.nomi:Json.to_sql	ran
+std/sql.nomi:Maybe<Date>.from_sql	ran
+std/sql.nomi:Maybe<Date>.to_sql	ran
+std/sql.nomi:Maybe<Instant>.to_sql	ran
+std/sql.nomi:Maybe<Int>.to_sql	ran
+std/sql.nomi:Maybe<Maybe<Int>>.from_sql	ran
+std/sql.nomi:Maybe<Maybe<Int>>.to_sql	ran
+std/sql.nomi:Maybe<String>.to_sql	ran
+std/sql.nomi:NaiveDateTime.from_sql	ran
+std/sql.nomi:NaiveDateTime.to_sql	ran
+std/sql.nomi:Row.columns	ran
+std/sql.nomi:Row.equal?	ran
+std/sql.nomi:Row.get	ran
+std/sql.nomi:Row.get	ran
+std/sql.nomi:Row.get	ran
+std/sql.nomi:Row.get	ran
+std/sql.nomi:Row.get	ran
+std/sql.nomi:Row.get	ran
+std/sql.nomi:Row.get	ran
+std/sql.nomi:Row.get	ran
+std/sql.nomi:Row.get	ran
+std/sql.nomi:Row.get_position	PROBE: a synthesized struct lacks a field read through a container
+std/sql.nomi:Row.get_position	PROBE: a synthesized struct lacks a field read through a container
+std/sql.nomi:Row.get_position	PROBE: a synthesized struct lacks a field read through a container
+std/sql.nomi:Row.get_position	PROBE: a synthesized struct lacks a field read through a container
+std/sql.nomi:Row.inspect	ran
+std/sql.nomi:Row.new	ran
+std/sql.nomi:Row.query	ran
+std/sql.nomi:Row.value	ran
+std/sql.nomi:Row.value_position	ran
+std/sql.nomi:Row.values	ran
+std/sql.nomi:Sql.from_fragments	ran
+std/sql.nomi:Sql.inspect	ran
+std/sql.nomi:Statement.equal?	ran
+std/sql.nomi:Statement.inspect	ran
+std/sql.nomi:Statement.to_string	ran
+std/sql.nomi:String.from_sql	ran
+std/sql.nomi:String.to_sql	ran
+std/sql.nomi:Time.from_sql	ran
+std/sql.nomi:Time.to_sql	ran
+std/sql.nomi:Uuid.from_sql	ran
+std/sql.nomi:Uuid.to_sql	ran
+std/sql.nomi:Value.equal?	ran
+std/sql.nomi:Value.from_sql	ran
+std/sql.nomi:Value.inspect	ran
+std/sql.nomi:Value.kind	ran
+std/sql.nomi:Value.to_sql	ran
+std/sql.nomi:decode_error	ran
+std/sql.nomi:place	PROBE: a synthesized argument is not a value of the declared type
+std/sql.nomi:settle	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:Failure.equal?	ran
+std/sqltest.nomi:Failure.inspect	ran
+std/sqltest.nomi:Failure.to_string	ran
+std/sqltest.nomi:Fake.begin	PROBE: a synthesized struct lacks a field read through a container
+std/sqltest.nomi:Fake.commit	PROBE: a synthesized struct lacks a field read through a container
+std/sqltest.nomi:Fake.committed	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:Fake.dialect	ran
+std/sqltest.nomi:Fake.each_row	PROBE: a synthesized struct lacks a field read through a container
+std/sqltest.nomi:Fake.exec	PROBE: a synthesized struct lacks a field read through a container
+std/sqltest.nomi:Fake.inspect	ran
+std/sqltest.nomi:Fake.log	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:Fake.new	ran
+std/sqltest.nomi:Fake.new default 1	ran
+std/sqltest.nomi:Fake.new default 2	ran
+std/sqltest.nomi:Fake.ping	ran
+std/sqltest.nomi:Fake.query	PROBE: a synthesized struct lacks a field read through a container
+std/sqltest.nomi:Fake.rollback	PROBE: a synthesized struct lacks a field read through a container
+std/sqltest.nomi:Fake.statements	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:Level.inspect	ran
+std/sqltest.nomi:State.inspect	ran
+std/sqltest.nomi:add	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:answer_nothing	ran
+std/sqltest.nomi:begin	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:check_with	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:check_with	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:checks	ran
+std/sqltest.nomi:commit	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:conformance	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:conformance	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:conformance_answer	ran
+std/sqltest.nomi:create_table	ran
+std/sqltest.nomi:depth	ran
+std/sqltest.nomi:expect_finished	ran
+std/sqltest.nomi:expect_finished	ran
+std/sqltest.nomi:expect_ns	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:insert	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:insert_then	ran
+std/sqltest.nomi:ns	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:peek	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:put	ran
+std/sqltest.nomi:read_all	ran
+std/sqltest.nomi:rollback	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:rules	ran
+std/sqltest.nomi:run	PROBE: a synthesized struct lacks a field read through a container
+std/sqltest.nomi:savepoint	ran
+std/sqltest.nomi:step	ran
+std/sqltest.nomi:step	ran
+std/sqltest.nomi:step	ran
+std/sqltest.nomi:step	ran
+std/sqltest.nomi:step	ran
+std/sqltest.nomi:step	ran
+std/sqltest.nomi:take	ran
+std/sqltest.nomi:with_effect	ran
 std/uuid.nomi:Error.equal?	ran
 std/uuid.nomi:Error.inspect	ran
 std/uuid.nomi:Error.to_string	ran

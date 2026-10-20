@@ -1,0 +1,743 @@
+//# Testing code that uses `std/sql`. `Fake` is a `Conn` that runs no SQL:
+//# it records every statement and transaction command sent to it, keeps
+//# track of which statements took effect (a rolled-back transaction's did
+//# not), and answers each statement with a function the test gives it.
+//# `conformance` is the suite every driver runs against its own
+//# connections: it checks each rule `Conn` states, transactions and
+//# savepoints above all, and names each rule a driver breaks.
+
+import {
+    bool.Bool.{self, False}
+    channels.{Channel, Receiver, Sender}
+    display.Display
+    equatable.Equatable
+    int.Int
+    iter.Iter
+    lists.List
+    maybe.Maybe.{self, None, Some}
+    results.Result.{self, Err, Ok}
+    sql.{self, Conn, Db, Dialect, Row, Sql, Statement, Value}
+    strings.String
+    tasks.Task
+    unit.Unit
+}
+
+/// A recording `Conn` for tests. It runs no SQL: each statement is
+/// answered by `answer`, which gets the statement and the statements in
+/// effect as the connection sees them (committed ones, then those of each
+/// open transaction and savepoint), and an `exec` answers the number of
+/// rows `answer` gives. A statement answered `Ok` takes effect; one
+/// answered `Err` does not.
+///
+/// `begin`, `commit` and `rollback` follow `Conn`'s rules, so the fake
+/// passes the conformance suite, and record what a driver would send:
+/// `BEGIN`, `COMMIT` and `ROLLBACK` for a transaction, and `SAVEPOINT sp1`,
+/// `RELEASE SAVEPOINT sp1` and `ROLLBACK TO SAVEPOINT sp1` for a savepoint,
+/// numbered by its depth. Every `Conn` that `begin` returns shares the
+/// connection's record.
+//! fake = Fake.new()
+//!
+//! result = Db.transaction(fake, fn tx -> {
+//!     _ = try Conn.exec(tx, Sql"INSERT INTO users (name) VALUES (${"Ada"})")
+//!     Ok(Unit)
+//! })
+//!
+//! assert result == Ok(Unit)
+//! assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES ($1)", "COMMIT"]
+//! assert Fake.committed(fake) == [Sql"INSERT INTO users (name) VALUES (${"Ada"})"]
+//
+pub opaque struct Fake {
+    state: Channel<State>
+    id: Int
+    dialect: Dialect
+    answer: (Statement, List<Statement>) -> Result<List<Row>, sql.Error>
+}
+
+// What every Conn of one fake shares. `levels` holds the connection's level
+// first, whose effects are the committed statements, then each open
+// transaction and savepoint, innermost last. A Conn whose level is not open
+// has been committed or rolled back.
+struct State {
+    log: List<String>
+    statements: List<Statement>
+    levels: List<Level>
+    next_id: Int
+}
+
+struct Level {
+    id: Int
+    effects: List<Statement>
+}
+
+impl Fake {
+    /// A fake connection with nothing recorded. By default it calls itself
+    /// `Dialect.Other("fake")` and answers every statement with no rows.
+    //! rows: List<Row> = [Row.new("SELECT 1 AS n", [#("n", Value.Int(1))])]
+    //! fake = Fake.new(answer: fn _, _ -> Ok(rows))
+    //! assert Conn.query(fake, Sql"SELECT 1 AS n") == Ok(rows)
+    //! assert Conn.exec(fake, Sql"DELETE FROM t") == Ok(1)
+    //
+    pub fn new(
+        dialect: Dialect = Dialect.Other("fake"),
+        answer: (Statement, List<Statement>) -> Result<List<Row>, sql.Error> = answer_nothing,
+    ) -> Fake {
+        state: Channel<State> = Channel.buffered(1)
+
+        first = #State{
+            log: [],
+            statements: [],
+            levels: [
+                #Level{id: 0, effects: []},
+            ],
+            next_id: 1,
+        }
+
+        _ = Sender.send(state.sender, first)
+        #Fake{state, id: 0, dialect, answer}
+    }
+
+    /// Everything sent, in order: each statement as `Statement`'s `Display`
+    /// writes it, and each transaction command.
+    pub fn log(fake: Fake) -> List<String> {
+        peek(fake).log
+    }
+
+    /// The statements sent, in order, whether or not they took effect.
+    pub fn statements(fake: Fake) -> List<Statement> {
+        peek(fake).statements
+    }
+
+    /// The statements in effect outside every transaction: those run
+    /// outside one, and those of transactions that committed. A statement
+    /// of a transaction still open, or of one rolled back, is not here.
+    //! fake = Fake.new()
+    //!
+    //! _ = Db.transaction<Unit>(fake, fn tx -> {
+    //!     _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
+    //!     Err(sql.Error.Timeout)
+    //! })
+    //!
+    //! assert Fake.committed(fake) == []
+    //! assert Fake.log(fake) == ["BEGIN", "INSERT INTO t VALUES (1)", "ROLLBACK"]
+    //
+    pub fn committed(fake: Fake) -> List<Statement> {
+        case Iter.first(peek(fake).levels) {
+            Some(level) -> level.effects
+            None -> []
+        }
+    }
+}
+
+impl Conn for Fake {
+    fn query(conn: Fake, statement: Statement) -> Result<List<Row>, sql.Error> {
+        run(conn, statement)
+    }
+
+    fn each_row(conn: Fake, statement: Statement, f: (Row) -> Bool) -> Result<Unit, sql.Error> {
+        rows = try run(conn, statement)
+        _ = Iter.all?(rows, f)
+        Ok(Unit)
+    }
+
+    fn exec(conn: Fake, statement: Statement) -> Result<Int, sql.Error> {
+        rows = try run(conn, statement)
+        Ok(Iter.count(rows))
+    }
+
+    fn begin(conn: Fake) -> Result<Conn, sql.Error> {
+        state = take(conn)
+
+        case depth(state, conn.id) {
+            None -> {
+                put(conn, state)
+                Err(sql.Error.Finished)
+            }
+
+            Some(_) -> {
+                open = Iter.count(state.levels)
+
+                line = if open == 1 {
+                    "BEGIN"
+                } else {
+                    "SAVEPOINT ${savepoint(open)}"
+                }
+
+                level = #Level{id: state.next_id, effects: []}
+
+                put(conn, #{
+                    ..state,
+                    log: state.log + [line],
+                    levels: state.levels + [level],
+                    next_id: state.next_id + 1,
+                })
+
+                Ok(#{..conn, id: level.id})
+            }
+        }
+    }
+
+    fn commit(tx: Fake) -> Result<Unit, sql.Error> {
+        state = take(tx)
+
+        case depth(state, tx.id) {
+            Some(index) when index > 0 -> {
+                line = if index == 1 {
+                    "COMMIT"
+                } else {
+                    "RELEASE SAVEPOINT ${savepoint(index)}"
+                }
+
+                outer = Iter.take(state.levels, index - 1) |> Iter.to_list()
+                inner = Iter.drop(state.levels, index - 1) |> Iter.to_list()
+                parent = Iter.first(inner) |> Maybe.map(.id) |> Maybe.with_default(0)
+
+                merged = #Level{
+                    id: parent,
+                    effects: inner |> Iter.flat_map(.effects) |> Iter.to_list(),
+                }
+
+                put(tx, #{..state, log: state.log + [line], levels: outer + [merged]})
+                Ok(Unit)
+            }
+
+            _ -> {
+                put(tx, state)
+                Err(sql.Error.Finished)
+            }
+        }
+    }
+
+    fn rollback(tx: Fake) -> Result<Unit, sql.Error> {
+        state = take(tx)
+
+        case depth(state, tx.id) {
+            Some(index) when index > 0 -> {
+                line = if index == 1 {
+                    "ROLLBACK"
+                } else {
+                    "ROLLBACK TO SAVEPOINT ${savepoint(index)}"
+                }
+
+                levels = Iter.take(state.levels, index) |> Iter.to_list()
+                put(tx, #{..state, log: state.log + [line], levels})
+            }
+
+            _ ->
+                put(tx, state)
+        }
+
+        Ok(Unit)
+    }
+
+    fn ping(_: Fake) -> Result<Unit, sql.Error> {
+        Ok(Unit)
+    }
+
+    fn dialect(conn: Fake) -> Dialect {
+        conn.dialect
+    }
+}
+
+fn answer_nothing(_: Statement, _: List<Statement>) -> Result<List<Row>, sql.Error> {
+    Ok([])
+}
+
+// The fake's state, taken out of its channel until `put` puts it back. Every
+// Conn of a fake runs in one task at a time between the two, and nothing
+// closes the channel.
+fn take(fake: Fake) -> State {
+    case Receiver.receive(fake.state.receiver) {
+        Some(state) -> state
+        None -> #State{log: [], statements: [], levels: [], next_id: 0}
+    }
+}
+
+fn put(fake: Fake, state: State) {
+    _ = Sender.send(fake.state.sender, state)
+}
+
+fn peek(fake: Fake) -> State {
+    state = take(fake)
+    put(fake, state)
+    state
+}
+
+// Where the level `id` stands among the open ones: 0 for the connection, 1
+// for its transaction, 2 and on for savepoints. None once it has ended.
+fn depth(state: State, id: Int) -> Maybe<Int> {
+    state.levels
+    |> Iter.with_index()
+    |> Iter.find(fn #(_, level) -> level.id == id)
+    |> Maybe.map(fn #(index, _) -> index)
+}
+
+// The savepoint at depth `index`: sp1 is the first inside a transaction.
+fn savepoint(index: Int) -> String {
+    "sp${index - 1}"
+}
+
+// Records statement and answers it. A statement answered Ok takes effect in
+// the innermost open level, as on a real connection, whichever Conn of the
+// fake sent it.
+fn run(fake: Fake, statement: Statement) -> Result<List<Row>, sql.Error> {
+    state = take(fake)
+
+    if Maybe.none?(depth(state, fake.id)) {
+        put(fake, state)
+        return Err(sql.Error.Finished)
+    }
+
+    sent = #{..state, log: state.log + ["${statement}"], statements: state.statements + [statement]}
+    visible = state.levels |> Iter.flat_map(.effects) |> Iter.to_list()
+    answer = fake.answer
+    result = answer(statement, visible)
+
+    case result {
+        Ok(_) -> put(fake, #{..sent, levels: with_effect(state.levels, statement)})
+        Err(_) -> put(fake, sent)
+    }
+
+    result
+}
+
+fn with_effect(levels: List<Level>, statement: Statement) -> List<Level> {
+    last = Iter.count(levels) - 1
+
+    levels
+    |> Iter.with_index()
+    |> Iter.map(fn #(index, level) -> {
+        if index == last {
+            #{..level, effects: level.effects + [statement]}
+        } else {
+            level
+        }
+    })
+    |> Iter.to_list()
+}
+
+/// A conformance rule a driver broke: the rule's name and what happened.
+pub struct Failure {
+    rule: String
+    message: String
+}
+
+derive Equatable for Failure
+
+impl Display for Failure {
+    fn to_string(failure: Failure) -> String {
+        "${failure.rule}: ${failure.message}"
+    }
+}
+
+/// Run every conformance rule against connections from `open`, and answer
+/// the rules broken, in the order `rules` lists them: none for a driver
+/// that conforms. Each rule opens a fresh connection and creates a
+/// temporary table on it,
+///
+/// ```sql
+/// CREATE TEMPORARY TABLE nomi_conformance (n INTEGER NOT NULL, t TEXT)
+/// ```
+///
+/// which it writes with `INSERT INTO nomi_conformance (n, t) VALUES ($1,
+/// $2)` and reads with `SELECT n, t FROM nomi_conformance ORDER BY n`. A
+/// driver's test calls it with a function that opens a connection to a
+/// scratch database:
+///
+/// ```nomi
+/// test "the driver conforms" {
+///     assert sqltest.conformance(fn -> sqlite.open(":memory:")) == []
+/// }
+/// ```
+//! assert conformance(fn -> Ok(Fake.new(answer: conformance_answer))) == []
+//
+pub fn conformance<C>(open: () -> Result<C, sql.Error>) -> List<Failure> where C: Conn {
+    checks()
+    |> Iter.flat_map(fn #(rule, check) -> {
+        case check_with(open, check) {
+            Ok(_) -> []
+            Err(message) -> [#Failure{rule, message}]
+        }
+    })
+    |> Iter.to_list()
+}
+
+/// The names of the conformance rules, in the order `conformance` runs
+/// them.
+//! assert Iter.contains?(rules(), "rollback after commit is a no-op")
+//
+pub fn rules() -> List<String> {
+    checks() |> Iter.map(fn #(rule, _) -> rule) |> Iter.to_list()
+}
+
+/// An `answer` for `Fake.new` that runs the conformance suite's own
+/// statements, so the suite can run against a fake: its query reads back
+/// the rows of the suite's inserts in effect, and every other statement
+/// answers no rows.
+pub fn conformance_answer(
+    statement: Statement,
+    visible: List<Statement>,
+) -> Result<List<Row>, sql.Error> {
+    if statement != read_all() { return Ok([]) }
+
+    query = "${statement}"
+
+    rows =
+        visible
+        |> Iter.filter(fn s -> Iter.first(s.parts) == Iter.first(insert(0, None).parts))
+        |> Iter.map(fn s -> {
+            Row.new(query, [
+                #("n", Iter.get(s.params, 0) |> Maybe.with_default(Value.Null)),
+                #("t", Iter.get(s.params, 1) |> Maybe.with_default(Value.Null)),
+            ])
+        })
+        |> Iter.sort_by(fn row -> Row.get<Int>(row, "n") |> Result.with_default(0))
+
+    Ok(rows)
+}
+
+fn create_table() -> Statement {
+    Sql"CREATE TEMPORARY TABLE nomi_conformance (n INTEGER NOT NULL, t TEXT)"
+}
+
+fn insert(n: Int, t: Maybe<String>) -> Statement {
+    Sql"INSERT INTO nomi_conformance (n, t) VALUES (${n}, ${t})"
+}
+
+fn read_all() -> Statement {
+    Sql"SELECT n, t FROM nomi_conformance ORDER BY n"
+}
+
+// Opens a connection, creates the suite's table, and runs check on it.
+fn check_with<C>(
+    open: () -> Result<C, sql.Error>,
+    check: (Conn) -> Result<Unit, String>,
+) -> Result<Unit, String> where C: Conn {
+    conn: Conn = try step(open(), "open a connection")
+    _ = try step(Conn.exec(conn, create_table()), "create the table")
+    check(conn)
+}
+
+// A step's error as the message of the rule that took it.
+fn step<T>(result: Result<T, sql.Error>, what: String) -> Result<T, String> {
+    case result {
+        Ok(value) -> Ok(value)
+        Err(e) -> Err("${what} failed: ${e}")
+    }
+}
+
+fn add(conn: Conn, n: Int) -> Result<Unit, String> {
+    _ = try step(Conn.exec(conn, insert(n, None)), "insert ${n}")
+    Ok(Unit)
+}
+
+// The n of every row in the table, as conn sees it.
+fn ns(conn: Conn) -> Result<List<Int>, String> {
+    rows = try step(Conn.query(conn, read_all()), "read the table")
+    rows |> Iter.map(fn row -> step(Row.get<Int>(row, "n"), "read n")) |> Result.collect()
+}
+
+fn expect_ns(conn: Conn, expected: List<Int>) -> Result<Unit, String> {
+    found = try ns(conn)
+
+    if found == expected {
+        Ok(Unit)
+    } else {
+        Err("expected the rows ${expected}, found ${found}")
+    }
+}
+
+fn expect_finished<T>(result: Result<T, sql.Error>, what: String) -> Result<Unit, String> {
+    case result {
+        Err(sql.Error.Finished) -> Ok(Unit)
+        Err(e) -> Err("${what} answered `${e}`, not Finished")
+        Ok(_) -> Err("${what} answered Ok, not Finished")
+    }
+}
+
+fn begin(conn: Conn) -> Result<Conn, String> {
+    step(Conn.begin(conn), "begin")
+}
+
+fn commit(tx: Conn) -> Result<Unit, String> {
+    step(Conn.commit(tx), "commit")
+}
+
+fn rollback(tx: Conn) -> Result<Unit, String> {
+    step(Conn.rollback(tx), "rollback")
+}
+
+// A body for Db.transaction that inserts n and then answers with `outcome`.
+fn insert_then<T>(n: Int, outcome: Result<T, sql.Error>) -> (Conn) -> Result<T, sql.Error> {
+    fn tx -> {
+        _ = try Conn.exec(tx, insert(n, None))
+        outcome
+    }
+}
+
+fn checks() -> List<#(String, (Conn) -> Result<Unit, String>)> {
+    [
+        #("ping answers Ok", fn conn -> step(Conn.ping(conn), "ping")),
+        #(
+            "a statement outside a transaction takes effect",
+            fn conn -> {
+                try add(conn, 1)
+                expect_ns(conn, [1])
+            },
+        ),
+        #(
+            "a parameter is a value, never SQL",
+            fn conn -> {
+                text = "it's'); DROP TABLE nomi_conformance; --"
+                _ = try step(Conn.exec(conn, insert(1, Some(text))), "insert the text")
+                rows = try step(Conn.query(conn, read_all()), "read the table")
+
+                found =
+                    rows |> Iter.map(fn row -> Row.get<Maybe<String>>(row, "t")) |> Iter.to_list()
+
+                if found == [Ok(Some(text))] {
+                    Ok(Unit)
+                } else {
+                    Err("expected the text back, found ${found}")
+                }
+            },
+        ),
+        #(
+            "NULL reads back as None",
+            fn conn -> {
+                try add(conn, 1)
+                rows = try step(Conn.query(conn, read_all()), "read the table")
+
+                found =
+                    rows |> Iter.map(fn row -> Row.get<Maybe<String>>(row, "t")) |> Iter.to_list()
+
+                if found == [Ok(None)] {
+                    Ok(Unit)
+                } else {
+                    Err("expected one row with t NULL, found ${found}")
+                }
+            },
+        ),
+        #(
+            "a row reads by name and by position",
+            fn conn -> {
+                _ = try step(Conn.exec(conn, insert(7, Some("seven"))), "insert")
+                rows = try step(Conn.query(conn, read_all()), "read the table")
+
+                Some(row) = Iter.first(rows) else {
+                    None -> return Err("the table read back no rows")
+                }
+
+                by_name = #(Row.get<Int>(row, "n"), Row.get<Maybe<String>>(row, "t"))
+
+                by_position = #(
+                    Row.get_position<Int>(row, 0),
+                    Row.get_position<Maybe<String>>(row, 1),
+                )
+
+                if by_name == #(Ok(7), Ok(Some("seven"))) and by_position == by_name {
+                    Ok(Unit)
+                } else {
+                    Err("by name ${by_name}, by position ${by_position}")
+                }
+            },
+        ),
+        #(
+            "each_row stops when f returns False",
+            fn conn -> {
+                try add(conn, 1)
+                try add(conn, 2)
+                try add(conn, 3)
+                calls: Channel<Unit> = Channel.buffered(3)
+
+                stop = fn _: Row -> {
+                    _ = Sender.send(calls.sender, Unit)
+                    False
+                }
+
+                try step(Conn.each_row(conn, read_all(), stop), "each_row")
+                Sender.close(calls.sender)
+
+                count = Iter.loop(fn count = 0 -> {
+                    case Receiver.receive(calls.receiver) {
+                        Some(_) -> count + 1
+                        None -> break count
+                    }
+                })
+
+                if count == 1 {
+                    Ok(Unit)
+                } else {
+                    Err("f was called ${count} times, not once")
+                }
+            },
+        ),
+        #(
+            "a transaction sees its own writes",
+            fn conn -> {
+                tx = try begin(conn)
+                try add(tx, 1)
+                try expect_ns(tx, [1])
+                rollback(tx)
+            },
+        ),
+        #(
+            "commit keeps a transaction's writes",
+            fn conn -> {
+                tx = try begin(conn)
+                try add(tx, 1)
+                try commit(tx)
+                expect_ns(conn, [1])
+            },
+        ),
+        #(
+            "rollback discards a transaction's writes",
+            fn conn -> {
+                tx = try begin(conn)
+                try add(tx, 1)
+                try rollback(tx)
+                expect_ns(conn, [])
+            },
+        ),
+        #(
+            "rolling back a savepoint keeps the transaction's writes",
+            fn conn -> {
+                tx = try begin(conn)
+                try add(tx, 1)
+                savepoint = try begin(tx)
+                try add(savepoint, 2)
+                try rollback(savepoint)
+                try commit(tx)
+                expect_ns(conn, [1])
+            },
+        ),
+        #(
+            "a committed savepoint is rolled back with its transaction",
+            fn conn -> {
+                tx = try begin(conn)
+                try add(tx, 1)
+                savepoint = try begin(tx)
+                try add(savepoint, 2)
+                try commit(savepoint)
+                try rollback(tx)
+                expect_ns(conn, [])
+            },
+        ),
+        #(
+            "savepoints nest",
+            fn conn -> {
+                tx = try begin(conn)
+                try add(tx, 1)
+                outer = try begin(tx)
+                try add(outer, 2)
+                inner = try begin(outer)
+                try add(inner, 3)
+                try rollback(inner)
+                try commit(outer)
+                try commit(tx)
+                expect_ns(conn, [1, 2])
+            },
+        ),
+        #(
+            "rollback after commit is a no-op",
+            fn conn -> {
+                tx = try begin(conn)
+                try add(tx, 1)
+                try commit(tx)
+                try rollback(tx)
+                expect_ns(conn, [1])
+            },
+        ),
+        #(
+            "rollback after rollback is a no-op",
+            fn conn -> {
+                tx = try begin(conn)
+                try add(tx, 1)
+                try rollback(tx)
+                try rollback(tx)
+                expect_ns(conn, [])
+            },
+        ),
+        #(
+            "commit after commit is Finished",
+            fn conn -> {
+                tx = try begin(conn)
+                try commit(tx)
+                expect_finished(Conn.commit(tx), "a second commit")
+            },
+        ),
+        #(
+            "a statement after commit is Finished",
+            fn conn -> {
+                tx = try begin(conn)
+                try commit(tx)
+                try expect_finished(Conn.exec(tx, insert(1, None)), "an insert")
+                expect_ns(conn, [])
+            },
+        ),
+        #(
+            "Db.transaction commits on Ok",
+            fn conn -> {
+                answer = Db.transaction(conn, insert_then(1, Ok(5)))
+
+                if answer != Ok(5) {
+                    return Err("Db.transaction answered ${answer}, not Ok(5)")
+                }
+
+                expect_ns(conn, [1])
+            },
+        ),
+        #(
+            "Db.transaction rolls back on Err",
+            fn conn -> {
+                failed: Result<Int, sql.Error> = Err(sql.Error.Timeout)
+                answer = Db.transaction(conn, insert_then(1, failed))
+
+                if answer != Err(sql.Error.Timeout) {
+                    return Err("Db.transaction answered ${answer}, not the body's Err")
+                }
+
+                expect_ns(conn, [])
+            },
+        ),
+        #(
+            "Db.transaction rolls back on a trap",
+            fn conn -> {
+                outcome = concurrent {
+                    task = Task.spawn(fn -> {
+                        Db.transaction(conn, fn tx -> {
+                            _ = try Conn.exec(tx, insert(1, None))
+                            // A zero the checker cannot see, so the
+                            // division traps.
+                            zero = Iter.count([])
+                            Ok(1 / zero)
+                        })
+                    })
+
+                    Task.outcome(task)
+                }
+
+                case outcome {
+                    .Failed(_) -> expect_ns(conn, [])
+                    _ -> Err("the trapping body's task did not fail")
+                }
+            },
+        ),
+        #(
+            "an inner Db.transaction that fails rolls back only its own work",
+            fn conn -> {
+                answer = Db.transaction(conn, fn tx -> {
+                    _ = try Conn.exec(tx, insert(1, None))
+                    failed: Result<Int, sql.Error> = Err(sql.Error.Timeout)
+                    inner = Db.transaction(tx, insert_then(2, failed))
+                    Ok(inner)
+                })
+
+                if answer != Ok(Err(sql.Error.Timeout)) {
+                    return Err("Db.transaction answered ${answer}")
+                }
+
+                expect_ns(conn, [1])
+            },
+        ),
+    ]
+}
