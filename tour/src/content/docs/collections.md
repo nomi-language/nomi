@@ -71,20 +71,6 @@ dbg line 14: result = [16, 25]
 `Range.naturals()` counts 0, 1, 2 and on without end. The program still
 finishes, and it squares only 0 through 5.
 
-Without the `Iter.take(2)`, the program would not compile. The compiler sees
-that `Range.naturals()` never ends, that `Iter.map` and `Iter.filter` keep it
-endless, and that `Iter.to_list` must reach its end:
-
-```text
-error: `Iter.to_list` of an infinite iterator (`Range.naturals`) never finishes; limit it with `Iter.take` or `Iter.take_while`
-```
-
-When the compiler cannot see the source, as with an endless iterator passed in
-as a parameter, the program stops with a message like this one when it runs, before
-squaring anything, rather than running until it runs out of memory. An
-iterator knows it never ends through
-[`Iter.infinite?`](/reference/iter/#iterinfinite).
-
 That is because `Iter.map`, `Iter.filter` and `Iter.take` are lazy. Each one
 describes a step but runs nothing, and no list is built between steps. The work
 starts when a final call asks for values. Here that is `Iter.to_list`. Others
@@ -94,6 +80,22 @@ are `Iter.to_vector`, `Iter.to_set`, `Iter.to_map`, `String.join`,
 Each value goes through every step before the next value starts. The work stops
 as soon as the final call has what it needs. `Iter.take(2)` has its two values
 once 25 arrives, so nothing after 5 is squared.
+
+Without the `Iter.take(2)`, the program would never finish, so Nomi doesn't
+compile it. The compiler can see that `Range.naturals()` never ends, that
+`Iter.map` and `Iter.filter` don't change that, and that `Iter.to_list`
+needs every value:
+
+```text
+error: `Iter.to_list` of an infinite iterator (`Range.naturals`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+```
+
+Sometimes the compiler can't see where the values come from, for example
+when an endless iterator is passed in as a parameter. Then the program stops
+with the same message when it reaches `Iter.to_list`, before it squares
+anything, instead of running until it runs out of memory. An iterator says
+that it never ends through
+[`Iter.infinite?`](/reference/iter/#iterinfinite).
 
 ## Lists
 
