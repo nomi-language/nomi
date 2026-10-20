@@ -436,10 +436,11 @@ func LineCol(text string, offset int) (int, int) {
 
 // Literal writes text as a TOML multi-line literal string when it can be,
 // and as a basic string otherwise: the form a tool writes an entry's
-// `source` and `text` in.
+// `source` and `text` in. A text of several lines starts on the line after
+// the opening quotes, which TOML does not count as part of it.
 func Literal(text string) string {
 	if !strings.Contains(text, "'''") && !strings.HasSuffix(text, "'") && !strings.ContainsAny(text, "\r") {
-		if strings.HasPrefix(text, "\n") {
+		if strings.Contains(text, "\n") {
 			return "'''\n" + text + "'''"
 		}
 		return "'''" + text + "'''"
@@ -463,6 +464,18 @@ func Literal(text string) string {
 	return b.String()
 }
 
+// Block writes a message's text as an entry's string: Literal's form, with
+// the text's surrounding line breaks dropped and, for a text of several
+// lines, one line break at its end, so the closing quotes stand on their
+// own line. The line breaks are no part of the message.
+func Block(text string) string {
+	text = strings.Trim(text, "\n")
+	if strings.Contains(text, "\n") {
+		text += "\n"
+	}
+	return Literal(text)
+}
+
 // SetSource rewrites the `source` of name's entry in the catalog text to
 // source, the text its translation was made from, and adds one when the
 // entry has none: what accepting a translation as current writes.
@@ -475,7 +488,7 @@ func SetSource(text, name, source string) (string, error) {
 	if e == nil {
 		return "", fmt.Errorf("the catalog has no entry for `%s`", name)
 	}
-	line := "source = " + Literal(source)
+	line := "source = " + Block(source)
 	if e.Source.Present {
 		return text[:e.Source.KeySpan.Start] + line + text[e.Source.Span.End:], nil
 	}

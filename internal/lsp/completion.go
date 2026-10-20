@@ -127,6 +127,14 @@ type completionRequest struct {
 
 func (s *Server) textDocumentCompletion(_ *glsp.Context, params *protocol.CompletionParams) (any, error) {
 	uri := string(params.TextDocument.URI)
+	if isInputURI(uri) {
+		if d := s.catalogAt(uri); d != nil {
+			if items := s.catalogCompletion(d, params.Position); len(items) > 0 {
+				return &protocol.CompletionList{Items: items}, nil
+			}
+		}
+		return nil, nil
+	}
 	snap := s.docs.Snapshot(uri)
 	if snap == nil {
 		return nil, nil
@@ -253,6 +261,9 @@ func triggerMayOpen(trigger, content string, off int) bool {
 	case ":":
 		// An annotation's `:` follows the annotated name (`game:`).
 		return off >= 2 && content[off-1] == ':' && isWordByte(content[off-2])
+	case "$", "[":
+		// A catalog's triggers (catalogs.go).
+		return false
 	}
 	return true
 }

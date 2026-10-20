@@ -61,7 +61,7 @@ func (c *checker) checkMessage(fn *ast.FuncDef, e *messageExpansion) bool {
 		if ft != nil && i < len(ft.Params) {
 			t = ft.Params[i]
 		}
-		param := c.messageParam(p.Name, t)
+		param := messageParamOf(c.fa, p.Name, t)
 		sig.Params = append(sig.Params, param)
 		c.checkMessageWrapper(p, param, e.wrappers[p.Name])
 	}
@@ -86,8 +86,9 @@ func (c *checker) checkMessage(fn *ast.FuncDef, e *messageExpansion) bool {
 	return len(c.errors) > before
 }
 
-// messageParam is what mf2.Validate reads of a parameter of type t.
-func (c *checker) messageParam(name string, t Type) mf2.Param {
+// messageParamOf is what mf2.Validate reads of a parameter of type t, in
+// the file fa analyzes.
+func messageParamOf(fa *FileAnalysis, name string, t Type) mf2.Param {
 	t = resolveTypeVar(t)
 	p := mf2.Param{Name: name, Kind: mf2.KindOther}
 	if t != nil {
@@ -126,7 +127,7 @@ func (c *checker) messageParam(name string, t Type) mf2.Param {
 			}
 		}
 		if name := concreteTypeName(t); name != "" {
-			p.Localize = c.fa.HasImpl(name, "Localize")
+			p.Localize = fa != nil && fa.HasImpl(name, "Localize")
 		}
 	}
 	return p
