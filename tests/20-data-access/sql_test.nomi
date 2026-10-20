@@ -308,6 +308,7 @@ test "every error displays as a sentence" {
     }}" == "no column at position 4 in a row of 1 columns from `SELECT 1`"
 
     assert "${sql.Error.Finished}" == "the transaction was already committed or rolled back"
+    assert "${sql.Error.Closed}" == "the connection was closed"
     assert "${sql.Error.Timeout}" == "the database did not answer in time"
 }
 

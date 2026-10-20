@@ -166,17 +166,35 @@ module gobindings
 go 1.27.0
 ```
 
-To use a third-party Go package, add its module with `nomi add` (or `go get`)
-in the project directory and import the package from your `.go` file. A
-`gopkg` can also name a package of a required module directly. The Go side is
-built without cgo, so a package that calls C can't be bound.
+To use a third-party Go package, add its module with `nomi add` (or with
+`go get`, if you have Go) in the project directory. Then import the package
+in your `.go` file. A `gopkg` can also name a package from a module you added,
+with no adapter file, as long as its functions use the types in the table
+above.
 
-Go bindings are compiled with Go: your Go code together with Nomi's own Go
-module. A released `nomi` uses the module at its own version, which Go
-downloads like any other dependency. A `nomi` you built from a clone of the
-repository uses that clone. If there is no `go` on your `PATH`, `nomi`
-downloads the Go release it was built with, once, and checks it against a
-checksum built into `nomi`. Programs without Go bindings don't need Go.
+Go has a feature called cgo that lets Go code call C code. Nomi builds the Go
+side without it. A `gopkg` naming a package that needs cgo, itself or through
+a package it imports, is a compile error at the `gopkg`.
+
+Go bindings are compiled with Go. Programs without Go bindings don't need Go
+at all. To find a Go, `nomi` tries these in order:
+
+- the `NOMI_GO` environment variable, which names a `go` command or the
+  folder a Go installation lives in;
+- a `go` on your `PATH`;
+- the Go release `nomi` was built with. `nomi` downloads it from go.dev the
+  first time it needs it, which is about 70 MB. It checks the download against
+  a checksum built into `nomi`, and keeps it so it never downloads it again.
+
+The editor's language server never downloads Go. If you have no `go`, run
+`nomi fetch` in the project once. It downloads Go along with the project's
+modules, and the editor uses that Go from then on. A command given
+`--offline` doesn't download Go either.
+
+Your Go code is compiled together with Nomi's own Go module. A `nomi` from a
+release, or from `go install`, uses that module at its own version, which is
+downloaded like any other dependency. So it needs no copy of Nomi's source. A
+`nomi` you built from a clone of the repository uses that clone.
 
 `nomi run`, `nomi test` and `nomi check` compile the Go side for you. The
 first run of a project is slower while that happens. Later runs reuse the
