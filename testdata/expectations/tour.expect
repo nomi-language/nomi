@@ -642,14 +642,14 @@ N 0
 H 705c065f1a3c20be19bef8698b675a80529cdc10531725085cab506eec22c30b
 T dbg line 7: running = [3, 4, 8, 9, 14]
 T
-C locales-and-formatting.md:L125
+C locales-and-formatting.md:L121
 E 0
 N 0
 H f08f52da162cf50ad134e649f7ea5b6b8ef21d8420370a7782f25606cf84a3b1
 T /cart in de: 1.299,50
 T /cart in en: 1,299.50
 T
-C locales-and-formatting.md:L186
+C locales-and-formatting.md:L182
 E 0
 N 0
 H 419669247f9fedff213a2ec9b0bb3da84d6d7ac16a849fdb7adb7236e62e7386
@@ -666,7 +666,7 @@ T ordinal 12: other
 T ordinal 21: one
 T ordinal 22: two
 T
-C locales-and-formatting.md:L242
+C locales-and-formatting.md:L238
 E 0
 N 0
 H 3962eb8f79edd08a72416e1c24d260a8b2ff80922622b3761d0e08d7a217ff1b
@@ -677,7 +677,7 @@ T hi: 12,34,567 sold, 1,299.50, 15% off
 T ar-EG: ١٬٢٣٤٬٥٦٧ sold, ١٬٢٩٩٫٥٠, ١٥٪؜ off
 T ar-EG-u-nu-latn: 1,234,567 sold, 1,299.50, 15‎%‎ off
 T
-C locales-and-formatting.md:L294
+C locales-and-formatting.md:L290
 E 0
 N 0
 H e750df6d9f62acb51af341f5a156791703dc54035f6d1832652f06f154a292cf
@@ -688,7 +688,18 @@ T dbg line 9: Int.format(1234567, Locale`en`, grouping: False) = "1234567"
 T dbg line 10: Int.format(7, Locale`en`, min_digits: 2) = "07"
 T dbg line 11: Int.format(1234, Locale`pl`) = "1234"
 T
-C locales-and-formatting.md:L328
+C locales-and-formatting.md:L30
+E 0
+N 0
+H 1fa1c46a2659605daffd477fb4efb25ca721ef2322e8c4692f918d97f1941025
+T dbg line 6: brazil = Locale`pt-BR`
+T dbg line 7: "${brazil}" = "pt-BR"
+T dbg line 8: Locale.parse("EN-gb") = Ok(Locale`en-GB`)
+T dbg line 9: Locale.parse("pt_BR") = Err(#Underscore{suggestion: "pt-BR"})
+T dbg line 10: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale`pl-PL`)
+T dbg line 11: Locale.fallbacks(Locale`es-MX`) = [Locale`es-MX`, Locale`es-419`, Locale`es`]
+T
+C locales-and-formatting.md:L324
 E 0
 N 0
 H 44b7c7dc96008dc08ebc7b2505ce70a34805df451e46a23461cf812ccdf4fe20
@@ -700,18 +711,7 @@ T dbg line 11: Int.parse_in(" 3 ", Locale`en`) = Err(#Unexpected{at: 0, text: " 
 T dbg line 12: Int.parse_in(" 3 ", Locale`en`, lenient: True) = Ok(3)
 T not a quantity: unexpected `.` at 1
 T
-C locales-and-formatting.md:L34
-E 0
-N 0
-H 1fa1c46a2659605daffd477fb4efb25ca721ef2322e8c4692f918d97f1941025
-T dbg line 6: brazil = Locale`pt-BR`
-T dbg line 7: "${brazil}" = "pt-BR"
-T dbg line 8: Locale.parse("EN-gb") = Ok(Locale`en-GB`)
-T dbg line 9: Locale.parse("pt_BR") = Err(#Underscore{suggestion: "pt-BR"})
-T dbg line 10: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale`pl-PL`)
-T dbg line 11: Locale.fallbacks(Locale`es-MX`) = [Locale`es-MX`, Locale`es-419`, Locale`es`]
-T
-C locales-and-formatting.md:L378
+C locales-and-formatting.md:L374
 E 0
 N 0
 H a838f3e15dacf9dd7a41b97f9d63cf060f975f11b738c6c06df785b0a1676bef
@@ -725,7 +725,7 @@ T dbg line 16: String.join_list(["S", "M", "L"], Locale`pl`, style: .Or) = "S, M
 T dbg line 17: String.join_list(watching, Locale`en`, width: .Short) = "Anna, Ben, & Chloé"
 T dbg line 18: String.join_list(["2 kg", "300 g"], Locale`en`, style: .Unit) = "2 kg, 300 g"
 T
-C locales-and-formatting.md:L429
+C locales-and-formatting.md:L425
 E 0
 N 0
 H 23940fab77260b72ebca136e0f6239dd7fa268044d445488bd54c8365757adf9
@@ -733,14 +733,14 @@ T order-1042,1250g
 T en: ships at 1.25 kg
 T de: ships at 1,25 kg
 T
-C locales-and-formatting.md:L488
+C locales-and-formatting.md:L484
 E 0
 N 0
 H 22fb84e53d4ac3ffacef140a51bce73268d4e51a676f0b43bb171c0c30a5c06d
 T dbg line 4: Iter.contains?(Locale.available(), Locale`pl`) = True
 T dbg line 5: Iter.count(Locale.available()) = 765
 T
-C locales-and-formatting.md:L86
+C locales-and-formatting.md:L82
 E 0
 N 0
 H de7262b3296091d1275aa5fa9cae608a1340bb25bc5348439158a76f5a22f830
