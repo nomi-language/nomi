@@ -1722,6 +1722,7 @@
 20-data-access/transactions_test.nomi:closed?	ran
 20-data-access/transactions_test.nomi:closed?	ran
 20-data-access/transactions_test.nomi:closed?	ran
+20-data-access/transactions_test.nomi:expect_closed	PROBE: a synthesized argument is not a value of the declared type
 20-data-access/transactions_test.nomi:insert	PROBE: a synthesized argument is not a value of the declared type
 20-data-access/transactions_test.nomi:names	ran
 20-data-access/uuid_test.nomi:generated	PROBE: a synthesized argument is not a value of the declared type
@@ -1885,6 +1886,7 @@ std/sql.nomi:Bytes.to_sql	ran
 std/sql.nomi:ConstraintKind.inspect	ran
 std/sql.nomi:Date.from_sql	ran
 std/sql.nomi:Date.to_sql	ran
+std/sql.nomi:Db.close_quietly	PROBE: a synthesized argument is not a value of the declared type
 std/sql.nomi:Db.inspect	ran
 std/sql.nomi:Db.transaction	PROBE: a synthesized argument is not a value of the declared type
 std/sql.nomi:Db.transaction	PROBE: a synthesized argument is not a value of the declared type
@@ -1963,7 +1965,6 @@ std/sql.nomi:Value.kind	ran
 std/sql.nomi:Value.to_sql	ran
 std/sql.nomi:decode_error	ran
 std/sql.nomi:place	PROBE: a synthesized argument is not a value of the declared type
-std/sql.nomi:release	PROBE: a synthesized argument is not a value of the declared type
 std/sql.nomi:settle	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:Failure.equal?	ran
 std/sqltest.nomi:Failure.inspect	ran

@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
 records 398
-declared-cases 1315
+declared-cases 1317
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3295,8 +3295,8 @@ T test result: ok. 20 passed, 0 failed
 T
 C 20-data-access/transactions_test.nomi
 E 0
-N 21
-H 4a90761bf8622adc7c0bd181e1c1e03d048b599a0683252e6dbf8acb5b4ed91a
+N 23
+H 93911ad98678f0b7ef374d26eab1388b7075bd2ae1cfa04b0310e36ae4995715
 T ok <root>/tests/20-data-access/transactions_test.nomi :: the fake records every statement and answers with no rows
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a fake answers each statement with the function it was given
 T ok <root>/tests/20-data-access/transactions_test.nomi :: each_row stops when the callback answers False
@@ -3318,7 +3318,9 @@ T ok <root>/tests/20-data-access/transactions_test.nomi :: Db.with_connection cl
 T ok <root>/tests/20-data-access/transactions_test.nomi :: Db.with_connection closes the connection when its body traps
 T ok <root>/tests/20-data-access/transactions_test.nomi :: Db.with_connection answers open's Err and runs no body
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a transaction inside Db.with_connection commits before the close
-T test result: ok. 21 passed, 0 failed
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a connection setup opens and a defer closes / the connection is open while the test runs
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a connection setup opens and a defer closes / each test has its own connection
+T test result: ok. 23 passed, 0 failed
 T
 C 20-data-access/uuid_test.nomi
 E 0

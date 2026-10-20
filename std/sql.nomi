@@ -7,7 +7,8 @@
 //# by column name or position. Failures are a `sql.Error`, which keeps a
 //# violated constraint's name. `Db.transaction` runs a body in a
 //# transaction, or in a savepoint when the connection already is one, and
-//# `Db.with_connection` runs a body on a connection it opens and closes.
+//# `Db.with_connection` runs a body on a connection it opens and closes;
+//# `Db.close_quietly` closes one in a `defer`.
 //#
 //# std holds no driver: drivers are modules of their own, and
 //# `std/sqltest` has a recording fake `Conn` and the conformance suite
@@ -691,7 +692,7 @@ impl Display for ConstraintKind {
     }
 }
 
-/// The owner of `Db.transaction` and `Db.with_connection`.
+/// The owner of `Db.transaction`, `Db.with_connection` and `Db.close_quietly`.
 pub type Db
 
 impl Db {
@@ -730,10 +731,35 @@ impl Db {
         body: (Conn) -> Result<T, Error>,
     ) -> Result<T, Error> where C: Conn {
         conn: Conn = try open()
-        defer release(conn)
+        // After the close on `Ok` this is a no-op (Conn's rules).
+        defer Db.close_quietly(conn)
         value = try body(conn)
         try Conn.close(conn)
         Ok(value)
+    }
+
+    /// Close `conn` and drop a failed close: `Conn.close` for a `defer`,
+    /// which cannot answer anything. Use it for a connection held past one
+    /// body, such as one a test group's `setup` opens for each test and
+    /// closes when the test ends. Nothing reports or records a close that
+    /// fails, so when the code that uses the connection is one body, run it
+    /// in `Db.with_connection`, which answers a failed close.
+    //! import std/sqltest.Fake
+    //!
+    //! fake = Fake.new()
+    //!
+    //! {
+    //!     defer Db.close_quietly(fake)
+    //!     refute Fake.closed?(fake)
+    //!     _ = Conn.exec(fake, Sql"DELETE FROM t")
+    //! }
+    //!
+    //! assert Fake.closed?(fake)
+    //! Db.close_quietly(fake)
+    //! assert Fake.log(fake) == ["DELETE FROM t", "CLOSE"]
+    //
+    pub fn close_quietly(conn: Conn) {
+        _ = Conn.close(conn)
     }
 }
 
@@ -742,11 +768,4 @@ impl Db {
 // answer anything, so its result is dropped.
 fn settle(tx: Conn) {
     _ = Conn.rollback(tx)
-}
-
-// Closes conn when with_connection leaves it, by a return, an `Err` or a
-// trap. After the close on `Ok` it is a no-op (Conn's rules), and a `defer`
-// cannot answer anything, so its result is dropped.
-fn release(conn: Conn) {
-    _ = Conn.close(conn)
 }

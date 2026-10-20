@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
 records 43
-declared-cases 394
+declared-cases 395
 failing 0
 C assertions
 E 0
@@ -455,8 +455,8 @@ T ok Set.empty_sum (impl Summable for Set<T>)
 T ok Set.subtract (impl Subtract<Set<T>, Set<T>> for Set<T>)
 C sql
 E 0
-N 12
-H 822d8cbb09ce381fb90353a6da93d974c300950ffa35efee359ab7d272d02127
+N 13
+H fd7ce61478f7a215a03eb41c0d30301018e0b08d190b81f6b2dadf4b88b47bc9
 T ok struct Statement
 T ok Sql.from_fragments (impl Literal for Sql)
 T ok Value.kind
@@ -469,6 +469,7 @@ T ok Row.get
 T ok Dialect.to_string (impl Display for Dialect)
 T ok Error.to_string (impl Display for Error)
 T ok Db.with_connection
+T ok Db.close_quietly
 C sqltest
 E 0
 N 6

@@ -498,3 +498,33 @@ test "a transaction inside Db.with_connection commits before the close" {
     assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES ($1)", "COMMIT", "CLOSE"]
     assert names(Fake.committed(fake)) == [Value.Text("Ada")]
 }
+
+// Registered before the close in the group's setup, so it runs after it: a
+// test's defers run last registered first, once the test has finished. A
+// `defer` cannot assert, so a connection left open traps here, which fails
+// the test as a failed cleanup.
+fn expect_closed(fake: Fake) {
+    if !Fake.closed?(fake) {
+        zero = Iter.count([])
+        _ = 1 / zero
+    }
+}
+
+group "a connection setup opens and a defer closes" {
+    setup {
+        fake = Fake.new()
+        defer expect_closed(fake)
+        defer Db.close_quietly(fake)
+        fake
+    }
+
+    test "the connection is open while the test runs", fake {
+        assert insert(fake, "Ada") == Ok(Unit)
+        refute Fake.closed?(fake)
+    }
+
+    test "each test has its own connection", fake {
+        assert Fake.log(fake) == []
+        assert Conn.ping(fake) == Ok(Unit)
+    }
+}

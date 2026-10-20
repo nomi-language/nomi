@@ -10868,11 +10868,31 @@ count = Db.with_connection(fn -> sqlite.open("app.db"), fn conn -> {
 })
 ```
 
-It is the one closing helper. A `defer` call answers `Unit`, so it cannot
-report a failed close; `with_connection` reports it, and code that keeps a
-connection past one body, such as a test group's `setup`, closes it with a
-two-line function of its own that drops the result, as `Db.transaction`'s
-rollback does.
+```nomi
+fn close_quietly(conn: Conn)
+```
+
+A `defer` call answers `Unit`, so it cannot report a failed close.
+`Db.close_quietly` closes `conn` and drops a failed close, for a `defer` on a
+connection kept past one body, such as one a test group's `setup` opens for
+each test (`defer` in a setup runs when the test finishes, §36). Nothing
+reports or records the dropped error, so code that uses the connection in one
+body runs it in `with_connection`, which answers a failed close.
+`with_connection`'s own `defer` is `close_quietly`.
+
+```nomi
+group "sessions" {
+    setup {
+        conn = try sqlite.open("app.db")
+        defer Db.close_quietly(conn)
+        conn
+    }
+
+    test "deletes expired sessions", conn {
+        assert Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired") == Ok(0)
+    }
+}
+```
 
 ### Testing with `std/sqltest`
 
