@@ -142,6 +142,18 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 		last = len(temps) - 1
 	}
 	if gap && isFunc {
+		if filledHere, handled := bl.namedSiblingImplFill(t, fa, fd, kinds, temps); handled {
+			// `Fake.new(answer: f)`, whose skipped default names what only
+			// the declaring file can: that file's accessors fill every
+			// omitted slot.
+			if !filledHere {
+				return no()
+			}
+			gap = false
+			last = len(temps) - 1
+		}
+	}
+	if gap && isFunc {
 		// `Date.new(2026, day: 5)`: a slot omitted before a supplied one
 		// takes its default here, evaluated in the callee's scope after the
 		// written operands, as a direct call's is (callDefaults). The

@@ -1207,7 +1207,7 @@ func (bl *irScalarBuilder) qualSiblingIfaceImplPlan(t *ast.Call, args irQualArgs
 		// `Powered.describe(e)` omitting a parameter the declaring file
 		// defaults: the default is built here, when every name it mentions
 		// resolves to the same declaration from both files.
-		full, ok := bl.siblingDefaultArgs(t, args, f, params, owning)
+		full, ok := bl.siblingDefaultArgs(t, args, chosen, params, owning)
 		if !ok {
 			return nil
 		}
@@ -1302,10 +1302,11 @@ func (g *gen) siblingImplMemberBy(d *typeDef, method, iface string, pick func([]
 
 // siblingDefaultArgs fills the parameters a short call to a sibling file's
 // impl function omits from their declared defaults, lowered here. A default
-// whose names resolve differently in the two files declines, for
-// portableDefault's reason.
-func (bl *irScalarBuilder) siblingDefaultArgs(t *ast.Call, args irQualArgs, f *fileFunc, params []kind, owning *gen) (irQualArgs, bool) {
+// whose names resolve differently in the two files, for portableDefault's
+// reason, is the declaring file's accessor's instead (siblingAccessorArgs).
+func (bl *irScalarBuilder) siblingDefaultArgs(t *ast.Call, args irQualArgs, site *implMemberSite, params []kind, owning *gen) (irQualArgs, bool) {
 	g := bl.g
+	f := site.fn
 	if len(f.params0) != len(params) || owning.fa == nil || g.fa == nil {
 		return args, false
 	}
@@ -1319,7 +1320,7 @@ func (bl *irScalarBuilder) siblingDefaultArgs(t *ast.Call, args irQualArgs, f *f
 		slots = append(slots, i)
 	}
 	if !bl.siblingDefaultsAgree(f, owning, slots) {
-		return args, false
+		return bl.siblingAccessorArgs(t, args, site, params, owning)
 	}
 	temps := make([]ir.Temp, len(params))
 	copy(temps, args.temps)
