@@ -31,6 +31,10 @@ const (
 	PseudoMirror  = "ar-XB"
 )
 
+// Fallback is what a table that does not decode formats to: MessageFormat
+// 2's fallback representation of a message it cannot format.
+const Fallback = "{\ufffd}"
+
 // The argument kinds std/message's Argument.kind writes.
 const (
 	argInt = iota
@@ -50,7 +54,10 @@ func FFIFormat(fr *rt.Frame, table, locale string, kinds []int64, numbers, keys,
 func Format(d *cldrdata.Data, table, locale string, kinds []int64, numbers, keys, texts []string) string {
 	t, err := mf2.DecodeTable(table)
 	if err != nil {
-		rt.Trap("Message.format: " + err.Error())
+		// Not a table a `message` declaration wrote (`message.compiled`
+		// called by hand): MessageFormat 2's fallback for a message it
+		// cannot format, as formatting never fails.
+		return Fallback
 	}
 	pseudo := ""
 	if locale == PseudoAccents || locale == PseudoMirror {
@@ -70,7 +77,7 @@ func Format(d *cldrdata.Data, table, locale string, kinds []int64, numbers, keys
 	}
 	_, m, err := mf2.TableMessage(table, textLocale)
 	if err != nil {
-		rt.Trap("Message.format: " + err.Error())
+		return Fallback
 	}
 	args := make(map[string]mf2.Value, len(t.Params))
 	for i, name := range t.Params {

@@ -9479,14 +9479,17 @@ func (p *Parser) parseKeywordDecl(public bool) (ast.Node, error) {
 		decl.ReturnTypeExpr = rt
 	}
 	if !p.atEnd() {
+		start := p.pos
 		switch tok := p.peek(); tok.Type {
 		case token.RAW_STRING_LITERAL:
 			p.advance()
 			decl.Body = &ast.StringLit{Value: tok.Lexeme, Raw: true, Line: tok.Line, Col: tok.Col}
+			p.recordSpan(decl.Body, start)
 		case token.RAW_TRIPLE_STRING_LITERAL:
 			p.advance()
 			decl.Body = &ast.StringLit{Value: tok.Lexeme, Triple: true, Raw: true, Line: tok.Line, Col: tok.Col, EndLine: tok.EndLine, EndCol: tok.EndCol}
 			decl.BodyCol = tok.Indent + 1
+			p.recordSpan(decl.Body, start)
 		case token.STRING_LITERAL, token.TRIPLE_STRING_LITERAL, token.STRING_START, token.TRIPLE_STRING_START:
 			return nil, errorAt(tok.Line, tok.Col, "the body of a `%s` declaration is a raw string: write it between backticks", kwTok.Lexeme)
 		}

@@ -181,6 +181,41 @@ func TestParseManifestData_I18nLocales(t *testing.T) {
 	}
 }
 
+// [i18n]'s message settings: their defaults, canonical tags, the carried
+// locales, and each refusal.
+func TestParseManifestData_I18nMessageSettings(t *testing.T) {
+	m, err := ParseManifestData([]byte("[module]\nname = \"app\"\n\n[i18n]\nlocales = [\"pl\"]\n"), "nomi.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Source() != "en" || m.CatalogDir() != "locales" || m.PartialLocales != nil {
+		t.Errorf("defaults: source %q, catalogs %q, partial %v", m.Source(), m.CatalogDir(), m.PartialLocales)
+	}
+	m, err = ParseManifestData([]byte("[module]\nname = \"app\"\n\n[i18n]\nsource_locale = \"PL\"\nlocales = [\"pl\", \"en\"]\npartial_locales = [\"DE\"]\ncatalogs = \"i18n/./catalogs\"\n"), "nomi.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Source() != "pl" || m.CatalogDir() != "i18n/catalogs" || !reflect.DeepEqual(m.PartialLocales, []string{"de"}) {
+		t.Errorf("source %q, catalogs %q, partial %v", m.Source(), m.CatalogDir(), m.PartialLocales)
+	}
+	if want := []string{"pl", "en", "de"}; !reflect.DeepEqual(m.CarriedLocales(), want) {
+		t.Errorf("carried %v, want %v", m.CarriedLocales(), want)
+	}
+	for body, want := range map[string]string{
+		`source_locale = "en_US"`:                          `[i18n] source_locale: "en_US" is not a locale tag; write "en-US"`,
+		`partial_locales = ["de"]`:                         "[i18n] partial_locales needs locales",
+		"locales = [\"de\"]\npartial_locales = [\"de\"]":   "lists de in both locales and partial_locales",
+		"locales = [\"de\"]\npartial_locales = [\"x_y\"]":  `[i18n] partial_locales: "x_y" is not a locale tag`,
+		"locales = [\"de\"]\ncatalogs = \"../outside\"":    `[i18n] catalogs "../outside" is not a directory under the module root`,
+		"locales = [\"de\"]\ncatalogs = \"/abs/catalogs\"": `[i18n] catalogs "/abs/catalogs" is not a directory under the module root`,
+	} {
+		_, err := ParseManifestData([]byte("[module]\nname = \"app\"\n\n[i18n]\n"+body+"\n"), "nomi.toml")
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: error %v, want one containing %q", body, err, want)
+		}
+	}
+}
+
 func TestLoadManifest_EmptyEntryPointString(t *testing.T) {
 	dir := t.TempDir()
 	writeManifestFile(t, dir, "nomi.toml", `[module]

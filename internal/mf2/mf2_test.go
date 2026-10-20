@@ -243,7 +243,7 @@ func TestFormatSelectsAndRenders(t *testing.T) {
 	}
 	ar, _ := mf2.Parse("{$name} اشترى {$count :integer}")
 	got := mf2.Format(ar, map[string]mf2.Value{"name": {Kind: mf2.KindString, Text: "Anna"}, "count": {Kind: mf2.KindInt, Number: "3"}}, env{tag: "ar", rtl: true})
-	if got != "⁨Anna⁩ اشترى ⁨3⁩" {
+	if got != "\u2068Anna\u2069 اشترى \u20683\u2069" {
 		t.Errorf("RTL isolation: %q", got)
 	}
 	pct, _ := mf2.Parse("{$share :percent}")

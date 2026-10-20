@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"golang.org/x/text/language"
-	"golang.org/x/text/language/display"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/catalog"
@@ -290,14 +289,17 @@ func pluralLocale(tag string, source bool) mf2.Locale {
 	}
 }
 
-// languageName is the English name of tag's language: `pl` is Polish.
+//go:generate go run langnames_gen.go
+
+// languageName is the English name of tag's language: `pl` is Polish
+// (languageNames, generated from x/text's display names).
 func languageName(tag string) string {
 	t, err := language.Parse(tag)
 	if err != nil {
 		return tag
 	}
 	base, _ := t.Base()
-	if name := display.English.Languages().Name(base); name != "" {
+	if name, ok := languageNames[base.String()]; ok {
 		return name
 	}
 	return tag
