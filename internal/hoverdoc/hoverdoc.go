@@ -212,6 +212,11 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 		// Render as `once name: T = value` so the kind, type, and value
 		// (when literal-renderable) are visible at hover.
 		sig = "once " + sym.Name
+		if n, ok := sym.Node.(*ast.OnceBinding); ok && n.Expansion != nil && n.Expansion.Keyword == "noun" {
+			// The value a `noun` declaration names: shown as declared.
+			sig, doc = "noun "+sym.Name+": Noun", n.Doc
+			break
+		}
 		switch {
 		case sym.Type != nil:
 			sig = "once " + sym.Name + ": " + displayBindingType(sym)

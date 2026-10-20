@@ -27,6 +27,14 @@ type catalogDoc struct {
 	uri, path, text string
 	place           analysis.CatalogPlace
 	messages        []catalogMessage
+	nouns           []catalogNoun
+	// genders are the genders the nouns of the module's catalogs in this
+	// locale give, which a selector on a noun's gender needs arms for
+	// (analysis.CatalogGenders).
+	genders []string
+	// read reads a catalog as the analysis does: an editor's buffer, else
+	// the disk.
+	read func(string) (string, bool)
 }
 
 // catalogMessage is one `message` of a catalog's Nomi file.
@@ -64,7 +72,10 @@ func (s *Server) catalogAt(uri string) *catalogDoc {
 	d := &catalogDoc{uri: uri, path: path, text: text, place: place}
 	if snap := s.docs.Analyzed(pathToURI(place.NomiPath)); snap != nil {
 		d.messages = messagesOf(snap.Nodes, snap.Analysis)
+		d.nouns = nounsOf(snap.Nodes)
 	}
+	d.read = s.docs.InputText
+	d.genders = analysis.CatalogGenders(place, d.read)
 	return d
 }
 
@@ -82,7 +93,9 @@ func (d *catalogDoc) rules(m catalogMessage, key string) mf2.Locale {
 	if key == "source" {
 		return analysis.MessageRules(m.info.SourceLocale, false)
 	}
-	return analysis.MessageRules(d.place.Locale, false)
+	loc := analysis.MessageRules(d.place.Locale, false)
+	loc.NounGenders = d.genders
+	return loc
 }
 
 // catalogCursor is where an offset of a catalog's text is: in a table's
@@ -206,7 +219,16 @@ func (s *Server) catalogCompletion(d *catalogDoc, pos protocol.Position) []proto
 			}
 			items = append(items, item(m.name(), signatureOf(m), protocol.CompletionItemKindFunction, m.fn.Doc, fmt.Sprintf("%04d", i)))
 		}
+		for i, n := range d.nouns {
+			if e := f.Entry(n.name()); e != nil && n.name() != cur.table {
+				continue
+			}
+			items = append(items, item(n.name(), "noun "+n.name(), protocol.CompletionItemKindConstant, n.once.Doc, fmt.Sprintf("1%04d", i)))
+		}
 		return items
+	}
+	if n, ok := d.noun(cur.table); ok {
+		return d.nounCompletion(n, cur, off, item)
 	}
 	if cur.key == "" {
 		return nil
@@ -214,6 +236,9 @@ func (s *Server) catalogCompletion(d *catalogDoc, pos protocol.Position) []proto
 	m, ok := d.message(cur.table)
 	if !ok {
 		return nil
+	}
+	if items := d.caseCompletion(off, cur, item); items != nil {
+		return items
 	}
 	if wordStart > 0 && d.text[wordStart-1] == '$' {
 		for i, p := range m.sig.Params {
@@ -255,12 +280,26 @@ func (s *Server) catalogCompletion(d *catalogDoc, pos protocol.Position) []proto
 			if sel.Plural {
 				what = fmt.Sprintf("a plural category in %s: %s", rules.Language, pluralExamples(rules, k))
 			}
+			if sel.Gender {
+				what = fmt.Sprintf("a gender a noun has in %s", rules.Language)
+			}
 			sortKey := fmt.Sprintf("1%04d", n)
 			if !have[k] {
 				sortKey = fmt.Sprintf("0%04d", n)
 			}
 			n++
 			items = append(items, item(k, what, protocol.CompletionItemKindEnumMember, "", sortKey))
+		}
+		if sel.Gender {
+			// The language's other genders, which no noun has yet.
+			for _, k := range sel.Known {
+				if seen[k] {
+					continue
+				}
+				seen[k] = true
+				items = append(items, item(k, fmt.Sprintf("a gender in %s, which no noun has yet", rules.Language), protocol.CompletionItemKindEnumMember, "", fmt.Sprintf("1%04d", n)))
+				n++
+			}
 		}
 	}
 	items = append(items, item("*", "the catch-all, which MessageFormat 2 requires", protocol.CompletionItemKindEnumMember, "", "2"))
@@ -333,6 +372,9 @@ func (s *Server) catalogHover(d *catalogDoc, pos protocol.Position) *protocol.Ho
 	if entry == nil {
 		return nil
 	}
+	if n, ok := d.noun(entry.Name); ok {
+		return d.nounHover(n, entry)
+	}
 	m, ok := d.message(entry.Name)
 	if !ok {
 		return nil
@@ -377,11 +419,15 @@ func (s *Server) catalogActions(d *catalogDoc, rng protocol.Range, diags []proto
 		if end < e.Span.Start || start > entryEnd {
 			continue
 		}
+		related := diagnosticsIn(d.text, diags, e.Span.Start, entryEnd)
+		if n, ok := d.noun(e.Name); ok {
+			actions = append(actions, d.nounActions(n, e, len(perrs) == 0, related)...)
+			continue
+		}
 		m, ok := d.message(e.Name)
 		if !ok {
 			continue
 		}
-		related := diagnosticsIn(d.text, diags, e.Span.Start, entryEnd)
 		if len(perrs) == 0 && e.Text.Present && (!e.Source.Present || !mf2.Same(e.Source.Text, m.info.Source)) {
 			if text, err := catalog.SetSource(d.text, e.Name, m.info.Source); err == nil {
 				actions = append(actions, quickFix(
