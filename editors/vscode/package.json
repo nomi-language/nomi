@@ -20,6 +20,7 @@
   "main": "./out/src/extension.js",
   "activationEvents": [
     "onLanguage:nomi",
+    "workspaceContains:**/nomi.toml",
     "onDebugResolve:nomi",
     "onDebugInitialConfigurations"
   ],
