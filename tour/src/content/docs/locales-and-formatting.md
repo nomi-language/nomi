@@ -1121,6 +1121,45 @@ of the English with every form the locale needs, ready to translate), add
 missing variants (a missing gender too), add the forms a noun lacks, and
 accept a stale translation once it is updated.
 
+### Fixing a translation without a new build
+
+A translator may fix a typo after the program has shipped. A web app can
+fetch the fixed text from a translation service and use it at once, with
+`Catalog.load`. The text is a catalog, like the files in `locales/`, except
+that each entry names its file too: `[cart.cart_count]` rather than
+`[cart_count]`, because one catalog can hold the messages of every file.
+
+```nomi
+import {
+    std/io
+    std/locale.Locale
+    std/message.{Catalog, Message}
+    cart
+}
+
+fn refresh(text: String) -> Catalog {
+    #(catalog, rejected) = Catalog.load(text, Locale`pl`)
+    Iter.each(rejected, fn r -> io.print("${r.locale} ${r.key}: ${r.reason}"))
+    catalog
+}
+
+fn badge(catalog: Catalog) -> String {
+    cart.cart_count(3) |> Message.format(Locale`pl`, catalogs: [catalog])
+}
+```
+
+`Message.format` takes the loaded catalogs as `catalogs`. It looks there
+first, and uses the program's own text for any message they don't have.
+
+`Catalog.load` checks every entry the way the compiler checks the files in
+`locales/`: the message exists, the `source` is the current English, the
+text uses only the message's parameters, and it has every form Polish
+needs. An entry that fails is left out, and the message keeps the text the
+program was built with. `load` returns each entry it left out with the
+reason the compiler would give, so a bad translation never reaches a
+reader. A Polish entry with no `few` form is left out with the reason
+`` `cart_count` has no `few` arm; 2, 3 and 4 select `few` in Polish ``.
+
 ### The `[i18n]` settings
 
 `nomi.toml`'s `[i18n]` section takes four settings:
@@ -1149,6 +1188,9 @@ With this, `cart.nomi`'s catalogs are `locales/pl/cart.toml`,
 `locales/pt/cart.toml`, `locales/pt-PT/cart.toml` (which may be left out)
 and `locales/de/cart.toml`. English has no catalog: its text is in the
 declarations.
+
+A fifth setting, `web_embedded`, is for programs that run in a browser. It
+is described in [Locales in the browser](#locales-in-the-browser).
 
 ## Which locales a program carries
 
@@ -1187,6 +1229,42 @@ look like English: `1,234,567`. For example, with `de` and `pl` listed,
 
 The data is small. Each locale adds a few hundred bytes to a built program,
 and `nomi build` keeps only the parts the program uses.
+
+### Locales in the browser
+
+A site may offer twenty languages, but each visitor reads one. So
+`nomi build --web` puts only some locales in `app.wasm`: the source locale,
+or the ones `web_embedded` lists. Every other locale goes in its own file,
+`locales/pl.nomil` for Polish, beside `app.wasm`. The file holds Polish
+numbers and lists, and the Polish translations.
+
+```toml
+# nomi.toml
+[i18n]
+locales = ["en", "pl", "de"]
+web_embedded = ["en"]
+```
+
+The program loads a locale before it shows a page in it:
+
+```nomi
+fn choose_language(locale: Locale) -> Result<Unit, LoadError> {
+    try Locale.load(locale)
+    with App.locale = locale
+    render_page()
+    Ok(Unit)
+}
+```
+
+`Locale.load` fetches the file and waits for it. The rest of the page keeps
+working meanwhile. If the network fails, `load` returns an error that names
+the locale. A file from an older build is refused too, since its text may
+not fit the new program.
+
+Text formatted in Polish before the file arrives comes out in English, with
+plain numbers like `1,234,567`, rather than failing. Loading first keeps a
+page from mixing the two. Outside the browser every listed locale is in the
+program, and `Locale.load` returns `Ok(Unit)` at once.
 
 The next chapter, [FFI & Dynamic](/ffi-and-dynamic/), shows how Nomi calls
 Go code, and how to handle a value whose shape you don't know yet with
