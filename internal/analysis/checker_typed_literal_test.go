@@ -218,6 +218,71 @@ impl Literal for Tag {
 	}
 }
 
+// A tag whose name another module's type with its own `impl Literal` also
+// has resolves to its own type's impl: a program's `type Sql` beside
+// std/sql's `Sql`, told apart by the receiver's declaring module rather
+// than by the name, with an imported tag type beside it.
+func TestTypedLiteral_SameNamedTagsOfTwoModules(t *testing.T) {
+	entry := `import {
+  std/literals.{Fragment, Literal}
+  tags.Tag
+}
+
+type Sql
+
+impl Literal for Sql {
+  fn from_fragments(_fragments: List<Fragment<String>>) -> String {
+    "mine"
+  }
+}
+
+fn main() {
+  s: String = Sql"select 1"
+  q: Tag = Tag"hello"
+}`
+	tag := `import std/literals.{Fragment, Literal}
+
+pub type Tag String
+
+impl Literal for Tag {
+  fn from_fragments(_fragments: List<Fragment<String>>) -> Tag {
+    Tag("ok")
+  }
+}
+`
+	siblings := map[string]string{"tags": tag}
+	errs := checkTypedLiteralProject(t, entry, siblings)
+	for _, e := range errs {
+		if strings.Contains(e.Message, "typed-literal") || strings.Contains(e.Message, "expected") {
+			t.Fatalf("expected each tag to resolve to its own type's impl; got %s", e.Error())
+		}
+	}
+}
+
+// A program's distinct `type Sql String` with its own `impl Literal` is one
+// impl of Literal for its type, not a second one beside std/sql's `Sql`, so
+// its header need not write Literal's type arguments.
+func TestTypedLiteral_ADistinctTagIsNotASecondImplOfStdsSameNamedType(t *testing.T) {
+	entry := `import std/literals.{Fragment, Literal}
+
+type Sql String
+
+impl Literal for Sql {
+  fn from_fragments(_fragments: List<Fragment<String>>) -> Sql {
+    Sql("mine")
+  }
+}
+
+fn main() {
+  s: Sql = Sql"select 1"
+}`
+	for _, e := range checkTypedLiteralProject(t, entry, nil) {
+		if strings.Contains(e.Message, "Literal") || strings.Contains(e.Message, "typed-literal") {
+			t.Fatalf("expected Sql's one impl of Literal; got %s", e.Error())
+		}
+	}
+}
+
 // A PascalCase tag pointing at a non-existent name surfaces a precise
 // not-in-scope diagnostic.
 func TestTypedLiteral_TagMustBeAType(t *testing.T) {

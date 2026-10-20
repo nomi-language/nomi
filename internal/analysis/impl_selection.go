@@ -697,6 +697,21 @@ func implBlockMethod(b *ast.ImplBlock, name string) ast.ImplMethodDecl {
 	return nil
 }
 
+// receiversDiffer reports whether two impls are for two nominal types of one
+// name that two modules declare, a program's `type Sql` and std/sql's `Sql`:
+// two receivers, so neither is a second impl of the other's.
+func receiversDiffer(a, b *ImplTypeArgs) bool {
+	if a.Receiver == nil || b.Receiver == nil {
+		return false
+	}
+	ao, aNominal := nominalOrigin(resolveTypeVar(a.Receiver))
+	bo, bNominal := nominalOrigin(resolveTypeVar(b.Receiver))
+	if !aNominal || !bNominal || ao == "" || bo == "" || ao == OriginUnresolved || bo == OriginUnresolved {
+		return false
+	}
+	return ao != bo
+}
+
 // checkImplInstantiations holds one impl block of a generic interface to the
 // rule for a receiver with several impls of it: each writes its type
 // arguments, and they are distinct concrete types. An impl generic in them
@@ -724,7 +739,8 @@ func (c *checker) checkImplInstantiations(n *ast.ImplBlock) {
 	var others []*ImplTypeArgs
 	ownKey := implDeclKey(own)
 	for _, info := range distinctImpls(lookupImplTypeArgSets(recvName, ifaceName, c.implTypeArgSetsContext())) {
-		if info == own || info.Block == n || implDeclKey(info) == ownKey || !sameNominalIdentity(own.Origin, ifaceName, info.Origin, ifaceName) {
+		if info == own || info.Block == n || implDeclKey(info) == ownKey || !sameNominalIdentity(own.Origin, ifaceName, info.Origin, ifaceName) ||
+			receiversDiffer(own, info) {
 			continue
 		}
 		if typesAllEqual(info.Args, own.Args) {
