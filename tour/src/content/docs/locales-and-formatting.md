@@ -1,6 +1,6 @@
 ---
 title: "Locales & Formatting"
-description: "Write numbers, prices, percentages and lists the way a reader's language writes them, pick that language from what the reader asked for, read numbers they type, and translate a program's text with messages."
+description: "Write numbers, prices, dates, percentages and lists the way a reader's language writes them, pick that language from what the reader asked for, read numbers they type, and translate a program's text with messages."
 ---
 
 People write the same number in different ways. An American writes
@@ -18,6 +18,10 @@ The standard library has what you need to write text for a reader's locale:
   error you get when a typed-in number can't be read.
 - `Int`, `Float`, `Decimal` and `String` have functions that format numbers,
   read numbers back, and join lists.
+- [`std/money`](/reference/money/) has `Money`, an amount in a
+  [`Currency`](/reference/currency/), which formats as a price.
+- The dates and times of [`std/calendar`](/reference/calendar/) format for a
+  locale, and so does a [`Duration`](/reference/duration/).
 - [`std/message`](/reference/message/) has `Message`, the text a `message`
   declaration makes, which is translated into each locale.
 
@@ -250,8 +254,8 @@ a count. Turn it into a `Decimal` first.
 `Int.format`, `Float.format` and `Decimal.format` write a number the way a
 reader of a locale expects. `format_percent` writes a fraction as a
 percentage, so `0.15` becomes `15%`. Use `Decimal` for prices, so the cents
-stay exact. Showing the currency with a price comes in a later release; these
-examples print the amount on its own.
+stay exact. These examples print the amount on its own;
+[Money](#money) shows it with its currency.
 
 ```nomi-run
 import {
@@ -392,6 +396,425 @@ number, a leading `+`, and a percent sign on either side.
 `Decimal.parse_in` keeps the digits the reader typed, so `49,90` becomes
 `49.90d`. `Decimal.parse_percent_in` reads `15 %` as `0.15d`.
 
+## Money
+
+A price is an amount and a currency. [`std/money`](/reference/money/) has
+`Money`, which holds both: a `Decimal` amount and a
+[`Currency`](/reference/currency/). `Money.format` writes a price the way a
+reader of a locale expects, with the currency's symbol in the right place.
+
+```nomi-run
+import {
+    std/currency.Currency
+    std/io
+    std/locale.Locale
+    std/money.Money
+}
+
+fn main() {
+    price = #Money{amount: 1299.5d, currency: Currency`EUR`}
+
+    [Locale`en`, Locale`de`, Locale`pl`, Locale`fr`, Locale`ja`]
+    |> Iter.each(fn locale -> io.print("${locale}: ${Money.format(price, locale)}"))
+
+    dbg "${price}"
+    dbg Money.format(#Money{amount: 1500d, currency: Currency`JPY`}, Locale`ja`)
+    Unit
+}
+
+```
+<!-- expect
+en: €1,299.50
+de: 1.299,50 €
+pl: 1299,50 €
+fr: 1 299,50 €
+ja: €1,299.50
+dbg line 14: "${price}" = "1299.5 EUR"
+dbg line 15: Money.format(#Money{amount: 1500d, currency: Currency`JPY`}, Locale`ja`) = "￥1,500"
+-->
+
+The euro sign comes before the amount in English and after it in German,
+Polish and French, with a space that never breaks. CLDR also knows how many
+digits each currency has after the decimal point. The euro has two, so
+`1299.5` becomes `1,299.50`. The yen has none.
+
+Putting a `Money` in a string, as in `"${price}"`, gives the amount and the
+code: `1299.5 EUR`. Like a number in a string, it is the same for every
+reader.
+
+### Currencies
+
+`` Currency`EUR` `` names a currency by its ISO 4217 code, the three letters
+banks use. The compiler checks the code, so a typo is an error before the
+program runs:
+
+```text
+error: typed literal Currency`ERU` is invalid: `ERU` is not an ISO 4217 currency: a custom currency names its minor digits, as Currency`ERU:2`
+```
+
+A shop may also count in something that isn't money in a bank: loyalty
+points, or a coin with eight digits after the point. A **custom currency**
+has its own code and says how many digits it has, as in `` Currency`PTS:0` ``
+or `` Currency`BTC:8` ``. `Currency.custom` makes one from values the
+program reads at run time. A custom currency can't reuse an ISO code.
+
+`display:` picks how the currency is shown: its symbol (the default), its
+narrow symbol, its code, or its name.
+
+```nomi-run
+import {
+    std/currency.Currency
+    std/locale.Locale
+    std/money.Money
+}
+
+fn main() {
+    usd = #Money{amount: 5d, currency: Currency`USD`}
+    dbg Money.format(usd, Locale`en-CA`)
+    dbg Money.format(usd, Locale`en-CA`, display: .Narrow)
+    dbg Money.format(usd, Locale`en`, display: .Code)
+    dbg Money.format(usd, Locale`en`, display: .Name)
+
+    points = #Money{amount: 1200d, currency: Currency`PTS:0`}
+    dbg Money.format(points, Locale`de`)
+    dbg Currency.custom("BTC", 8)
+    dbg Currency.custom("EUR", 2)
+    Unit
+}
+
+```
+<!-- expect
+dbg line 9: Money.format(usd, Locale`en-CA`) = "US$5.00"
+dbg line 10: Money.format(usd, Locale`en-CA`, display: .Narrow) = "$5.00"
+dbg line 11: Money.format(usd, Locale`en`, display: .Code) = "USD 5.00"
+dbg line 12: Money.format(usd, Locale`en`, display: .Name) = "5.00 US dollars"
+dbg line 15: Money.format(points, Locale`de`) = "1.200 PTS"
+dbg line 16: Currency.custom("BTC", 8) = Ok(Currency`BTC:8`)
+dbg line 17: Currency.custom("EUR", 2) = Err(#IsoCode{code: "EUR"})
+-->
+
+Canadian English writes `US$` for the US dollar, since `$` alone would mean
+the Canadian dollar. `.Narrow` drops the `US`, for a page where the
+currency is clear. A custom currency has no symbol or name in CLDR, so it
+is always shown by its code.
+
+### Adding and rounding
+
+`+`, `-` and `*` by an `Int` work on `Money`, and so does `Iter.sum`. The
+amounts are `Decimal`s, so nothing is lost to rounding:
+
+```nomi-run
+import {
+    std/currency.Currency
+    std/locale.Locale
+    std/money.Money
+}
+
+fn main() {
+    eur = Currency`EUR`
+    book = #Money{amount: 12.5d, currency: eur}
+    pen = #Money{amount: 2.35d, currency: eur}
+
+    total = Iter.sum([book * 2, pen])
+    dbg Money.format(total, Locale`en`)
+
+    third = #Money{amount: Decimal.divide(total.amount, 3d, 6, .HalfEven), currency: eur}
+    dbg Money.format(third, Locale`en`)
+    dbg Money.format(Money.round(third), Locale`en`)
+    Unit
+}
+
+```
+<!-- expect
+dbg line 13: Money.format(total, Locale`en`) = "€27.35"
+dbg line 16: Money.format(third, Locale`en`) = "€9.116667"
+dbg line 17: Money.format(Money.round(third), Locale`en`) = "€9.12"
+-->
+
+Adding a price in euros to one in złoty would give a number with no
+meaning, so it stops the program:
+
+```text
+Money.add: the amounts are in two currencies, EUR and PLN
+```
+
+Convert one amount first, with a rate your program gets from somewhere it
+trusts.
+
+`Money.format` shows every digit the amount has, so a third of `€27.35`
+shows six digits. `Money.round` rounds an amount to its currency's digits.
+It rounds a tie to the even digit unless you pass another `mode:`, such as
+`.HalfUp`.
+
+### Reading prices people type
+
+`Money.parse` reads a price in a locale, in a currency you name. It works
+like `parse_in` for numbers, and gives the same
+[`NumberParseError`](/reference/localize/#enum-numberparseerror) when it
+can't read the text.
+
+```nomi-run
+import {
+    std/currency.Currency
+    std/locale.Locale
+    std/money.Money
+}
+
+fn main() {
+    eur = Currency`EUR`
+    pl = Locale`pl`
+
+    dbg Money.parse("12,50 €", pl, eur)
+    dbg Money.parse("12,50", pl, eur)
+    dbg Money.parse("12,50", pl, eur, lenient: True)
+    dbg Money.parse("12,50 zł", pl, eur)
+    dbg Money.parse("12,505 €", pl, eur)
+    Unit
+}
+
+```
+<!-- expect
+dbg line 11: Money.parse("12,50 €", pl, eur) = Ok(#Money{amount: 12.50d, currency: Currency`EUR`})
+dbg line 12: Money.parse("12,50", pl, eur) = Err(#Unexpected{at: 5, text: ""})
+dbg line 13: Money.parse("12,50", pl, eur, lenient: True) = Ok(#Money{amount: 12.50d, currency: Currency`EUR`})
+dbg line 14: Money.parse("12,50 zł", pl, eur) = Err(#WrongCurrency{expected: Currency`EUR`, found: "zł"})
+dbg line 15: Money.parse("12,505 €", pl, eur) = Err(#TooManyFractionDigits{max: 2})
+-->
+
+By default the price must have the currency's symbol, written where the
+locale writes it. `lenient: True` also accepts the amount alone. A price in
+another currency is an error, and so is a price with more digits than the
+currency has.
+
+## Dates and times
+
+An American writes October 20 as `10/20/26`, a German as `20.10.26`, and a
+Pole writes the month's name in the genitive: `20 października`. The types in
+[`std/calendar`](/reference/calendar/) (`Date`, `Time`, `NaiveDateTime` and
+`DateTime`) each have a `format` that writes them for a locale. `style:`
+picks how long the text is: `.Short`, `.Medium` (the default for a date),
+`.Long` or `.Full`.
+
+```nomi-run
+import {
+    std/calendar.Date
+    std/io
+    std/locale.Locale
+}
+
+fn main() {
+    ships = Date`2026-10-20`
+
+    [Locale`en`, Locale`en-GB`, Locale`de`, Locale`pl`, Locale`ja`]
+    |> Iter.each(fn locale -> {
+        long = Date.format(ships, locale, style: .Long)
+        short = Date.format(ships, locale, style: .Short)
+        io.print("${locale}: ${long} | ${short}")
+    })
+}
+
+```
+<!-- expect
+en: October 20, 2026 | 10/20/26
+en-GB: 20 October 2026 | 20/10/2026
+de: 20. Oktober 2026 | 20.10.26
+pl: 20 października 2026 | 20.10.2026
+ja: 2026年10月20日 | 2026/10/20
+-->
+
+A time is written with the clock the locale uses. A `DateTime` takes a style
+for each half, as `date:` and `time:`:
+
+```nomi-run
+import {
+    std/calendar.{DateTime, Time}
+    std/locale.Locale
+}
+
+fn main() {
+    closes = Time`17:30:00`
+    dbg Time.format(closes, Locale`en`)
+    dbg Time.format(closes, Locale`de`)
+
+    order = DateTime`2026-10-20T17:30:00+02:00[Europe/Warsaw]`
+    dbg DateTime.format(order, Locale`en`)
+    dbg DateTime.format(order, Locale`pl`, date: .Full, time: .Long)
+    Unit
+}
+
+```
+<!-- expect
+dbg line 8: Time.format(closes, Locale`en`) = "5:30 PM"
+dbg line 9: Time.format(closes, Locale`de`) = "17:30"
+dbg line 12: DateTime.format(order, Locale`en`) = "Oct 20, 2026, 5:30 PM"
+dbg line 13: DateTime.format(order, Locale`pl`, date: .Full, time: .Long) = "wtorek, 20 października 2026 17:30:00 GMT+2"
+-->
+
+`.Long` and `.Full` times show the offset from UTC, here two hours.
+
+### Choosing the fields
+
+A style decides which fields appear. To choose them yourself, say what you
+want with a **skeleton**: a few letters, one per field, in any order.
+`MMMM` is the month's full name, `EEEE` the weekday's, `d` the day of the
+month, and `y` the year. CLDR then finds the order and punctuation each
+locale uses for those fields.
+
+```nomi-run
+import {
+    std/calendar.{Date, DateFields}
+    std/io
+    std/locale.Locale
+}
+
+fn main() {
+    ships = Date`2026-10-20`
+
+    [Locale`en`, Locale`de`, Locale`pl`, Locale`fr`, Locale`ja`]
+    |> Iter.each(fn locale -> {
+        day = Date.format_fields(ships, locale, DateFields`MMMMEEEEd`)
+        month = Date.format_fields(ships, locale, DateFields`yMMM`)
+        io.print("${locale}: ${day} | ${month}")
+    })
+}
+
+```
+<!-- expect
+en: Tuesday, October 20 | Oct 2026
+de: Dienstag, 20. Oktober | Okt. 2026
+pl: wtorek, 20 października | paź 2026
+fr: mardi 20 octobre | oct. 2026
+ja: 10月20日火曜日 | 2026年10月
+-->
+
+The skeleton is a `DateFields` for a `Date`, a `TimeFields` for a `Time`,
+and a `DateTimeFields` for both. The compiler checks its letters, so a time
+field in a `DateFields` is an error. When the skeleton is written out in the
+program, as here, `nomi build` works out each locale's pattern ahead of
+time, so the built program carries only those patterns.
+
+### Fixed patterns
+
+A file name, a log line or another program's input needs a date that is the
+same for every reader. A `DatePattern` spells out the exact layout, with
+`yyyy` for the year, `MM` for the month and `dd` for the day:
+
+```nomi-run
+import std/calendar.{Date, DatePattern, DateTimePattern, NaiveDateTime}
+
+fn main() {
+    ships = Date`2026-10-20`
+    dbg Date.to_string_with(ships, DatePattern`yyyyMMdd`)
+    dbg Date.to_string_with(ships, DatePattern`dd/MM/yyyy`)
+    dbg Date.parse_with("20/10/2026", DatePattern`dd/MM/yyyy`)
+
+    stamp = DateTimePattern`yyyy-MM-dd_HHmmss`
+    dbg NaiveDateTime.to_string_with(NaiveDateTime`2026-10-20T17:30:05`, stamp)
+    Unit
+}
+
+```
+<!-- expect
+dbg line 5: Date.to_string_with(ships, DatePattern`yyyyMMdd`) = "20261020"
+dbg line 6: Date.to_string_with(ships, DatePattern`dd/MM/yyyy`) = "20/10/2026"
+dbg line 7: Date.parse_with("20/10/2026", DatePattern`dd/MM/yyyy`) = Ok(2026-10-20)
+dbg line 10: NaiveDateTime.to_string_with(NaiveDateTime`2026-10-20T17:30:05`, stamp) = "2026-10-20_173005"
+-->
+
+`to_string_with` writes a date in the pattern, and `parse_with` reads one
+back. A fixed pattern holds numbers only. A month's name belongs to a
+language, so the compiler refuses it and points you to a skeleton:
+
+```text
+error: typed literal DatePattern`dd MMM yyyy` is invalid: invalid format: `MMM` writes the month's name, which is a word of a language: a fixed pattern writes numbers, the same in every locale; write it for a reader with a skeleton and a locale, as Date.format_fields(date, locale, DateFields`yMMMd`)
+```
+
+### Reading dates people type
+
+`Date.parse_in` reads a date written in a locale's style, `.Short` unless you
+pass another. It is strict by default, like `parse_in` for numbers, except
+that it accepts a day or month written without its leading zero.
+`lenient: True` also accepts the other year length, and spaces around the
+date.
+
+```nomi-run
+import {
+    std/calendar.Date
+    std/locale.Locale
+}
+
+fn main() {
+    de = Locale`de`
+    dbg Date.parse_in("20.10.26", de)
+    dbg Date.parse_in("4.5.26", de)
+    dbg Date.parse_in("4.5.2026", de)
+    dbg Date.parse_in("4.5.2026", de, lenient: True)
+    dbg Date.parse_in("31.2.26", de)
+    dbg Date.parse_in("Oct 20, 2026", Locale`en`, style: .Medium)
+    Unit
+}
+
+```
+<!-- expect
+dbg line 8: Date.parse_in("20.10.26", de) = Ok(2026-10-20)
+dbg line 9: Date.parse_in("4.5.26", de) = Ok(2026-05-04)
+dbg line 10: Date.parse_in("4.5.2026", de) = Err(InvalidFormat("unexpected `2` at 6 after the date"))
+dbg line 11: Date.parse_in("4.5.2026", de, lenient: True) = Ok(2026-05-04)
+dbg line 12: Date.parse_in("31.2.26", de) = Err(InvalidValue("month 2 of 2026 has no day 31"))
+dbg line 13: Date.parse_in("Oct 20, 2026", Locale`en`, style: .Medium) = Ok(2026-10-20)
+-->
+
+A date that doesn't exist, such as 31 February, is an error even when it is
+written correctly.
+
+### Durations and "3 days ago"
+
+`TimeUnit.format_relative` writes a time relative to now: "in 3 days", or
+"yesterday" when the language has a word for it. `Duration.format` writes a
+length of time, such as how long delivery takes.
+
+```nomi-run
+import {
+    std/calendar.TimeUnit
+    std/duration.Duration
+    std/io
+    std/locale.Locale
+}
+
+fn main() {
+    [-1, 3, -3]
+    |> Iter.each(fn n -> {
+        en = TimeUnit.format_relative(n, TimeUnit.Day, Locale`en`)
+        de = TimeUnit.format_relative(n, TimeUnit.Day, Locale`de`)
+        pl = TimeUnit.format_relative(n, TimeUnit.Day, Locale`pl`)
+        io.print("${n}: ${en} | ${de} | ${pl}")
+    })
+
+    [2, 5, 22]
+    |> Iter.each(fn n -> io.print(TimeUnit.format_relative(n, TimeUnit.Week, Locale`pl`)))
+
+    delivery = Duration.minutes(90)
+    io.print(Duration.format(delivery, Locale`en`))
+    io.print(Duration.format(delivery, Locale`pl`))
+    io.print(Duration.format(delivery, Locale`en`, width: .Narrow))
+}
+
+```
+<!-- expect
+-1: yesterday | gestern | wczoraj
+3: in 3 days | in 3 Tagen | za 3 dni
+-3: 3 days ago | vor 3 Tagen | 3 dni temu
+za 2 tygodnie
+za 5 tygodni
+za 22 tygodnie
+1 hour, 30 minutes
+1 godzina i 30 minut
+1h 30m
+-->
+
+Polish needs three forms here too: `2 tygodnie`, `5 tygodni`,
+`22 tygodnie`. `width: .Narrow` gives the short form a timer shows.
+
 ## Lists
 
 The page shows who else is looking at an item. `String.join_list` joins the
@@ -452,8 +875,9 @@ A type can describe itself in two ways. [`Display`](/reference/display/)
 gives text that is the same for everyone, used by `"${...}"` and in logs.
 [`Localize`](/reference/localize/#interface-localize) gives text for a
 reader in a given locale. Its one function is `localize(value, locale)`.
-`Int`, `Float` and `Decimal` implement it with their `format` function, and
-a `String` gives itself back. Give your own type both when it is shown to
+`Int`, `Float`, `Decimal`, `Money`, `Duration` and the calendar types
+implement it with their `format` function, and a `String` gives itself
+back. Give your own type both when it is shown to
 programs and to people:
 
 ```nomi-run
@@ -1052,6 +1476,96 @@ nothing says what its gender is. Write such a name with a plain `{$title}`
 in a sentence that doesn't need to agree with it, or behind a declared noun
 ("Your book has shipped").
 
+### Prices and dates in messages
+
+A message takes a `Money` and the calendar types like any other value.
+`{$total :currency}` writes a price as `Money.format` does, and
+`:date`, `:time` and `:datetime` write dates and times. `:datetime` takes
+either `dateStyle` and `timeStyle`, or the fields to show, as in
+`weekday=long month=long day=numeric`.
+
+Polish says "on Wednesday" as "w środę": the preposition "w", then the
+weekday in the accusative case. Before `wtorek` (Tuesday) it writes "we",
+since "w wtorek" is hard to say. `{$date :nomi:weekday}` lets the
+translation choose a variant by the day of the week:
+
+```nomi-run
+// FILE: main.nomi
+import {
+    std/calendar.Date
+    std/currency.Currency
+    std/io
+    std/locale.Locale
+    std/message.Message
+    std/money.Money
+    order
+}
+
+fn main() {
+    lines = [
+        order.order_total(#Money{amount: 12.5d, currency: Currency`EUR`}),
+        order.ships_on(Date`2026-10-20`),
+        order.ships_on(Date`2026-10-21`),
+    ]
+
+    [Locale`en`, Locale`pl`]
+    |> Iter.each(fn locale -> {
+        lines |> Iter.each(fn line -> io.print(Message.format(line, locale)))
+    })
+}
+
+// FILE: order.nomi
+import {
+    std/calendar.Date
+    std/money.Money
+}
+
+/// The order's total, in its currency.
+pub message order_total(total: Money) `Total: {$total :currency}`
+
+/// The day the order ships.
+pub message ships_on(date: Date) `Ships {$date :datetime weekday=long month=long day=numeric}`
+
+// FILE: locales/pl/order.toml
+[order_total]
+source = '''Total: {$total :currency}'''
+text = '''Razem: {$total :currency}'''
+
+[ships_on]
+source = '''Ships {$date :datetime weekday=long month=long day=numeric}'''
+text = '''
+.local $day = {$date :nomi:weekday}
+.match $day
+monday {{Wysyłka w poniedziałek, {$date :datetime month=long day=numeric}}}
+tuesday {{Wysyłka we wtorek, {$date :datetime month=long day=numeric}}}
+wednesday {{Wysyłka w środę, {$date :datetime month=long day=numeric}}}
+thursday {{Wysyłka w czwartek, {$date :datetime month=long day=numeric}}}
+friday {{Wysyłka w piątek, {$date :datetime month=long day=numeric}}}
+saturday {{Wysyłka w sobotę, {$date :datetime month=long day=numeric}}}
+sunday {{Wysyłka w niedzielę, {$date :datetime month=long day=numeric}}}
+* {{Wysyłka: {$date :datetime weekday=long month=long day=numeric}}}
+'''
+
+// FILE: nomi.toml
+[module]
+name = "shop"
+entry_points = ["main"]
+
+[i18n]
+locales = ["en", "pl"]
+```
+<!-- expect
+Total: €12.50
+Ships Tuesday, October 20
+Ships Wednesday, October 21
+Razem: 12,50 €
+Wysyłka we wtorek, 20 października
+Wysyłka w środę, 21 października
+-->
+
+The compiler checks the types here as well. `:currency` on a `Decimal` is
+an error, since a `Decimal` has no currency, and so is `:date` on a `Time`.
+
 ### What the compiler checks
 
 The compiler reads the catalogs with the program and holds each
@@ -1227,8 +1741,10 @@ the nearest listed locale. If none matches, it uses CLDR's basic rules, which
 look like English: `1,234,567`. For example, with `de` and `pl` listed,
 `de-CH` (Swiss German) is formatted as German, and `fr` gets the basic rules.
 
-The data is small. Each locale adds a few hundred bytes to a built program,
-and `nomi build` keeps only the parts the program uses.
+`nomi build` keeps only the parts of the data the program uses. Numbers,
+plurals and lists add under a kilobyte per locale. Dates add about 3 KB
+more. Money adds 10 to 18 KB, since it carries the symbol and name of every
+currency in use.
 
 ### Locales in the browser
 
@@ -1248,6 +1764,8 @@ web_embedded = ["en"]
 The program loads a locale before it shows a page in it:
 
 ```nomi
+import std/locale.{LoadError, Locale}
+
 fn choose_language(locale: Locale) -> Result<Unit, LoadError> {
     try Locale.load(locale)
     with App.locale = locale
