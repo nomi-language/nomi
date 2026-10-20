@@ -71,7 +71,7 @@ func (p *Program) buildImage(withExports bool) (image []byte, usesCompiler bool,
 	if err != nil {
 		return nil, false, err
 	}
-	im.Locales = cldrfull.Bundle(p.locales, need.parts, need.skeletons)
+	im.Locales = cldrfull.Select(need.selection(p.locales))
 	image, err = ir.EncodeImage(im, ir.WithFileNames(p.imageName))
 	return image, usesCompiler, err
 }
@@ -170,6 +170,14 @@ func init() { cldrfull.Resolver = stdformat.ResolveSkeleton }
 type localeNeed struct {
 	parts     cldrdata.Parts
 	skeletons []string
+	// currencies are the ISO codes of every currency the program can
+	// format, when all are known (nil when some are made while it runs).
+	currencies []string
+}
+
+// selection is the bundle of need for locales.
+func (need localeNeed) selection(locales []string) cldrdata.Selection {
+	return cldrdata.Selection{Locales: locales, Parts: need.parts, Skeletons: need.skeletons, Currencies: need.currencies}
 }
 
 // localeNeeds is the CLDR data an image of mods, which reaches crossings,
@@ -185,28 +193,50 @@ type localeNeed struct {
 // A program whose skeletons are all literals (vm.SkeletonLiterals) or
 // message fields carries each one's resolved pattern instead of the
 // locales' available formats.
+//
+// Currency names, and the plural rules that pick a name's form, are
+// carried only when the program can write one (vm.CurrencyNames, or a
+// message whose `:currency` says `currencyDisplay=name`); and a program
+// whose currencies are all literals (vm.CurrencyLiterals) carries the
+// symbols and names of those currencies alone.
 func localeNeeds(crossings []string, mods []*ir.Module) localeNeed {
 	table := stdlibbindings.LocaleParts()
 	reached := map[string]bool{}
 	var need localeNeed
 	for _, c := range crossings {
-		need.parts |= table[c]
+		parts := table[c]
+		if c == moneyFormat {
+			parts &^= currencyNames
+		}
+		need.parts |= parts
 		reached[c] = true
 	}
+	funcs := vm.ModuleFuncs(mods)
+	names := reached[moneyFormat] && vm.CurrencyNames(mods, funcs)
 	dynamic := false
 	var skeletons []string
 	if reached["messageformat.format_raw"] {
-		messages, _ := vm.MessageTables(mods, vm.ModuleFuncs(mods), stdMessage)
-		parts, fields := messageParts(messages)
+		messages, _ := vm.MessageTables(mods, funcs, stdMessage)
+		parts, fields, named := messageParts(messages)
 		need.parts |= parts
+		names = names || named
 		skeletons = append(skeletons, fields...)
 		if reached["messageformat.load_raw"] {
 			need.parts |= cldrdata.PartCurrencies | cldrdata.PartCurrencyCodes | cldrdata.PartDates | cldrdata.PartSkeletons
+			names = true
 			dynamic = true
 		}
 	}
+	if names {
+		need.parts |= currencyNames | cldrdata.PartListedParents
+	}
+	if need.parts&(cldrdata.PartCurrencies|cldrdata.PartCurrencyNames) != 0 {
+		if codes, made := vm.CurrencyLiterals(mods, funcs); !made {
+			need.currencies = append([]string{}, codes...)
+		}
+	}
 	if need.parts&cldrdata.PartSkeletons != 0 || len(skeletons) > 0 {
-		literals, made := vm.SkeletonLiterals(mods, vm.ModuleFuncs(mods))
+		literals, made := vm.SkeletonLiterals(mods, funcs)
 		skeletons = append(skeletons, literals...)
 		dynamic = dynamic || made
 	}
@@ -220,12 +250,21 @@ func localeNeeds(crossings []string, mods []*ir.Module) localeNeed {
 	return need
 }
 
+// moneyFormat is the crossing behind `Money.format`, and currencyNames
+// the parts it reads only to write a currency's name.
+const (
+	moneyFormat   = "moneyformat.money_format_raw"
+	currencyNames = cldrdata.PartCurrencyNames | cldrdata.PartPlurals
+)
+
 // messageParts are the parts of the CLDR data the functions message
-// tables' texts use need beyond a message's own crossing, and the
-// skeletons their `:datetime` field options name.
-func messageParts(tables []string) (cldrdata.Parts, []string) {
+// tables' texts use need beyond a message's own crossing, the skeletons
+// their `:datetime` field options name, and whether a `:currency` writes a
+// currency's name: `currencyDisplay=name`, or a variable display.
+func messageParts(tables []string) (cldrdata.Parts, []string, bool) {
 	var parts cldrdata.Parts
 	var skeletons []string
+	names := false
 	for _, text := range tables {
 		t, err := mf2.DecodeTable(text)
 		if err != nil {
@@ -239,7 +278,10 @@ func messageParts(tables []string) (cldrdata.Parts, []string) {
 			for _, f := range mf2.Functions(m) {
 				switch f.Name {
 				case "currency":
-					parts |= cldrdata.PartCurrencies | cldrdata.PartCurrencyCodes | cldrdata.PartPlurals
+					parts |= cldrdata.PartCurrencies | cldrdata.PartCurrencyCodes
+					if o, ok := f.Option("currencyDisplay"); ok && (o.Value.Variable || o.Value.Value == "name") {
+						names = true
+					}
 				case "date", "time", "datetime":
 					parts |= cldrdata.PartDates
 					if skel := mf2.Skeleton(f); f.Name == "datetime" && skel != "" {
@@ -249,7 +291,7 @@ func messageParts(tables []string) (cldrdata.Parts, []string) {
 			}
 		}
 	}
-	return parts, skeletons
+	return parts, skeletons, names
 }
 
 // imageName is how a built image names a source file, as `go build

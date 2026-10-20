@@ -119,8 +119,8 @@ type Data struct {
 	ordinalSets  []setRecord
 	digits       map[string][]string
 	// currencies are the ISO 4217 codes CLDR knows, with their minor digits.
-	currencies map[string]int
-	locales    map[string]map[string]string
+	currencies   map[string]int
+	locales      map[string]map[string]string
 	available    []string
 	hasAvailable bool
 	// remote and build are a browser build's split (store.go).
@@ -179,8 +179,8 @@ var localeKinds = map[string]kindSpec{
 	"list":     {5, 1, PartLists},
 	KeyGenders: {1, 0, PartGrammar}, KeyCases: {1, 0, PartGrammar},
 	"currency-symbol": {2, 1, PartCurrencies}, "currency-narrow": {2, 1, PartCurrencies},
-	"currency-names": {7, 1, PartCurrencies}, "currency-pattern": {3, 1, PartCurrencies},
-	"currency-unit": {6, 0, PartCurrencies},
+	"currency-names": {7, 1, PartCurrencyNames}, "currency-pattern": {3, 1, PartCurrencies},
+	"currency-unit": {6, 0, PartCurrencyNames},
 	"months":        {13, 1, PartDates}, "days": {8, 1, PartDates}, "day-periods": {3, 1, PartDates},
 	"eras": {3, 1, PartDates}, "date-format": {2, 1, PartDates}, "time-format": {2, 1, PartDates},
 	"datetime-format": {2, 1, PartDates}, KeyGMT: {3, 0, PartDates},

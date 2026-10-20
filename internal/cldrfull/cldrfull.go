@@ -71,6 +71,10 @@ func FileBundle(locales []string, parts cldrdata.Parts, skeletons []string) []by
 	return selection(cldrdata.Selection{Locales: locales, Parts: parts, File: true, Skeletons: skeletons})
 }
 
+// Select is the bundle sel describes, over every locale's data: Bundle,
+// WebBundle or FileBundle with the rest of sel's cuts (its Currencies).
+func Select(sel cldrdata.Selection) []byte { return selection(sel) }
+
 func selection(sel cldrdata.Selection) []byte {
 	d := Full()
 	sel.Chain = func(tag string) []string { return stdlocale.Fallbacks(d, tag) }

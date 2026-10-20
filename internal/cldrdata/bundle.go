@@ -37,9 +37,13 @@ const (
 	PartGrammar
 	// PartCurrencyCodes is the ISO 4217 codes and their minor digits.
 	PartCurrencyCodes
-	// PartCurrencies is each selected locale's currency symbols, names and
+	// PartCurrencies is each selected locale's currency symbols and
 	// patterns.
 	PartCurrencies
+	// PartCurrencyNames is each selected locale's currency names and the
+	// pattern that writes an amount with one: what `Money.format` reads for
+	// `display: .Name`, and `:currency` for `currencyDisplay=name`.
+	PartCurrencyNames
 	// PartDates is each selected locale's month, weekday, day-period and
 	// era names, its date, time and date-time patterns and its GMT format.
 	PartDates
@@ -55,11 +59,22 @@ const (
 
 	// AllParts is every part.
 	AllParts = PartParents | PartListedParents | PartPlurals | PartNumbers | PartLists | PartAvailable | PartGrammar |
-		PartCurrencyCodes | PartCurrencies | PartDates | PartSkeletons | PartRelative | PartUnits
+		PartCurrencyCodes | PartCurrencies | PartCurrencyNames | PartDates | PartSkeletons | PartRelative | PartUnits
 
 	// sectionParts are the parts that are records of locale sections.
-	sectionParts = PartNumbers | PartLists | PartGrammar | PartCurrencies | PartDates | PartSkeletons | PartRelative | PartUnits
+	sectionParts = PartNumbers | PartLists | PartGrammar | PartCurrencies | PartCurrencyNames | PartDates | PartSkeletons | PartRelative | PartUnits
 )
+
+// currencyRecord is the code a per-currency record (a symbol, narrow
+// symbol or names) is keyed by, and whether key is one.
+func currencyRecord(key string) (string, bool) {
+	kind, rest, _ := strings.Cut(key, "\t")
+	switch kind {
+	case "currency-symbol", "currency-narrow", "currency-names":
+		return rest, true
+	}
+	return "", false
+}
 
 // partOf is the part a locale record belongs to.
 func partOf(key string) Parts {
@@ -99,6 +114,10 @@ type Selection struct {
 	// takes as it is, in place of the locale's available formats.
 	Skeletons []string
 	Resolve   func(d *Data, tag, skeleton string) string
+	// Currencies, when not nil, are the ISO codes of every currency the
+	// program can format: each selected locale's section holds the
+	// symbols and names of those currencies and no others.
+	Currencies []string
 }
 
 // Select writes the bundle a program carries: the data of sel's locales,
@@ -249,9 +268,13 @@ func (d *Data) Select(sel Selection) []byte {
 		}
 		var keys []string
 		for _, key := range sortedKeys(s.recs) {
-			if partOf(key)&keep != 0 {
-				keys = append(keys, key)
+			if partOf(key)&keep == 0 {
+				continue
 			}
+			if code, ok := currencyRecord(key); ok && sel.Currencies != nil && !slices.Contains(sel.Currencies, code) {
+				continue
+			}
+			keys = append(keys, key)
 		}
 		if len(keys) == 0 && s.tag != "und" && sel.Embedded != nil {
 			continue

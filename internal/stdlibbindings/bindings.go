@@ -269,6 +269,10 @@ func Funcs() []Binding {
 // that reads data and is missing here would find none in a built program;
 // vmhost's TestEveryRowThatReadsLocaleDataNamesItsParts holds every row
 // whose Go function takes the frame in a locale package to an entry.
+//
+// A row names every part it may read. vmhost narrows money_format_raw's
+// further: it writes a currency's name, which needs PartCurrencyNames and
+// PartPlurals, only for a program that can ask for one.
 func LocaleParts() map[string]cldrdata.Parts {
 	numbers := cldrdata.PartListedParents | cldrdata.PartNumbers
 	plurals := cldrdata.PartListedParents | cldrdata.PartPlurals
@@ -302,7 +306,7 @@ func LocaleParts() map[string]cldrdata.Parts {
 		"duration.duration_format_raw":     numbers | plurals | cldrdata.PartUnits | cldrdata.PartLists,
 		"currency.currency_check":          cldrdata.PartCurrencyCodes,
 		"currency.currency_digits_of":      cldrdata.PartCurrencyCodes,
-		"moneyformat.money_format_raw":     numbers | cldrdata.PartCurrencies | cldrdata.PartPlurals,
+		"moneyformat.money_format_raw":     numbers | cldrdata.PartCurrencies | cldrdata.PartCurrencyNames | cldrdata.PartPlurals,
 		"moneyformat.money_parse_raw":      numbers | cldrdata.PartCurrencies,
 		"messageformat.format_raw":         cldrdata.PartListedParents | cldrdata.PartPlurals | cldrdata.PartNumbers,
 		"messageformat.noun_raw":           cldrdata.PartListedParents | cldrdata.PartPlurals | cldrdata.PartNumbers,
