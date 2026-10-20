@@ -6,6 +6,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/stdcache"
 	"github.com/nomi-language/nomi/std"
+	"github.com/nomi-language/nomi/vmhost"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -85,6 +86,9 @@ func NewServer() *Server {
 	s := &Server{
 		docs: analysis.NewDocumentManager(),
 	}
+	// Extensions run on the VM, in the sandbox a typed literal's handler
+	// runs in.
+	s.docs.Extensions = vmhost.Extensions()
 	s.startBackground()
 
 	// The process's one stdlib analysis, the one the front end and the IR
@@ -254,6 +258,10 @@ func (s *Server) initialized(ctx *glsp.Context, params *protocol.InitializedPara
 						Watchers: []protocol.FileSystemWatcher{
 							{GlobPattern: "**/*.nomi"},
 							{GlobPattern: "**/*.toml"},
+							// The data files extensions commonly read; an
+							// input of another kind is read again at the
+							// next analysis that reaches it.
+							{GlobPattern: "**/*.{csv,tsv,json,sql,proto,graphql,yaml,yml,txt}"},
 							{GlobPattern: "**/*.go"},
 							{GlobPattern: "**/go.mod"},
 							{GlobPattern: "**/go.sum"},
@@ -287,7 +295,7 @@ func (s *Server) setTrace(ctx *glsp.Context, params *protocol.SetTraceParams) er
 // document, after loweringDelay for an edit (lowering.go).
 func (s *Server) textDocumentDidOpen(ctx *glsp.Context, params *protocol.DidOpenTextDocumentParams) error {
 	uri := string(params.TextDocument.URI)
-	if isInputURI(uri) {
+	if s.isInputURI(uri) {
 		s.setInput(uri, params.TextDocument.Text)
 		return nil
 	}
@@ -316,7 +324,7 @@ func (s *Server) textDocumentDidSave(ctx *glsp.Context, params *protocol.DidSave
 
 func (s *Server) textDocumentDidChange(ctx *glsp.Context, params *protocol.DidChangeTextDocumentParams) error {
 	uri := string(params.TextDocument.URI)
-	if isInputURI(uri) {
+	if s.isInputURI(uri) {
 		for _, change := range params.ContentChanges {
 			if c, ok := change.(protocol.TextDocumentContentChangeEventWhole); ok {
 				s.setInput(uri, c.Text)
@@ -343,7 +351,7 @@ func (s *Server) textDocumentDidChange(ctx *glsp.Context, params *protocol.DidCh
 // text; any other has its diagnostics cleared.
 func (s *Server) textDocumentDidClose(ctx *glsp.Context, params *protocol.DidCloseTextDocumentParams) error {
 	uri := string(params.TextDocument.URI)
-	if isInputURI(uri) {
+	if s.isInputURI(uri) {
 		s.closeInput(uri)
 		return nil
 	}
@@ -463,7 +471,7 @@ func (s *Server) workspaceDidChangeWatchedFiles(ctx *glsp.Context, params *proto
 			s.publishFFIInvalidation(ctx)
 			continue
 		}
-		if isInputURI(uri) {
+		if s.isInputURI(uri) {
 			// An editor's text of an open input wins over the disk's.
 			if !s.inputOpen(uri) {
 				s.inputChanged(uri)
@@ -473,6 +481,7 @@ func (s *Server) workspaceDidChangeWatchedFiles(ctx *glsp.Context, params *proto
 		if !isNomiURI(uri) {
 			continue
 		}
+		s.watchedNomiInput(uri)
 
 		switch event.Type {
 		case protocol.FileChangeTypeCreated:

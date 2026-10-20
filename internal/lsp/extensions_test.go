@@ -1,0 +1,195 @@
+package lsp
+
+import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	protocol "github.com/tliron/glsp/protocol_3_16"
+)
+
+// extensionFixture copies the extension fixture (testdata/extensions:
+// module constkit declares `const_table`, module rates uses it) into a
+// fresh directory and answers rates' root.
+func extensionFixture(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	src := filepath.Join("..", "..", "testdata", "extensions")
+	err := filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(src, path)
+		if d.IsDir() {
+			return os.MkdirAll(filepath.Join(dir, rel), 0o755)
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(filepath.Join(dir, rel), data, 0o644)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return filepath.Join(dir, "rates")
+}
+
+func openFile(t *testing.T, s *Server, path string) (uri, text string) {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	uri = pathToURI(path)
+	s.docs.Open(uri, string(data))
+	return uri, string(data)
+}
+
+func positionParams(uri, text string, off int) protocol.TextDocumentPositionParams {
+	return protocol.TextDocumentPositionParams{
+		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)},
+		Position:     offsetPosition(text, off),
+	}
+}
+
+// What an extension reports about a table, and a type error the checker
+// reports in the code it wrote, are published on the table's URI, and
+// cleared once the table is fixed on disk.
+func TestExtensions_DiagnosticsArePublishedOnTheirInput(t *testing.T) {
+	root := extensionFixture(t)
+	csv := filepath.Join(root, "data", "rates.csv")
+	if err := os.WriteFile(csv, []byte("code,basis_points\nusd,9200\ngbp,1.5\neur,1,2\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s, published := recordingServer()
+	s.docs.SetWorkspaceRoot(root)
+	tablesURI, _ := openFile(t, s, filepath.Join(root, "tables.nomi"))
+	s.publish(s.notify, tablesURI)
+	diags := published()[pathToURI(csv)]
+	if len(diags) != 1 || diags[0].Range.Start.Line != 3 || !strings.Contains(diags[0].Message, "this row has 3 cells") {
+		t.Fatalf("the table's diagnostics are %+v, want the bad row on line 4", diags)
+	}
+
+	// With the rows right, the checker's error in the generated code is the
+	// table's: the Float cell of an Int table.
+	if err := os.WriteFile(csv, []byte("code,basis_points\nusd,9200\ngbp,1.5\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s.docs.InputsChanged(csv)
+	s.publish(s.notify, tablesURI)
+	diags = published()[pathToURI(csv)]
+	if len(diags) != 1 || diags[0].Range.Start.Line != 2 || diags[0].Range.Start.Character != 4 || !strings.Contains(diags[0].Message, "expected Maybe<Int>, got Maybe<Float>") {
+		t.Fatalf("the table's diagnostics are %+v, want the type error at 3:5", diags)
+	}
+
+	if err := os.WriteFile(csv, []byte("code,basis_points\nusd,9200\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s.docs.InputsChanged(csv)
+	s.publish(s.notify, tablesURI)
+	if diags, ok := published()[pathToURI(csv)]; !ok || len(diags) != 0 {
+		t.Errorf("the fixed table's diagnostics are %+v, want them cleared", diags)
+	}
+	for _, d := range published()[tablesURI] {
+		t.Errorf("tables.nomi shows %+v", d)
+	}
+}
+
+// A call of a function a declaration expanded to goes to the declaration,
+// and hovers as the function; the keyword hovers as the extension; inside
+// the body, the extension's Navigation impl answers hover, definition and
+// completion.
+func TestExtensions_Navigation(t *testing.T) {
+	root := extensionFixture(t)
+	s := NewServer()
+	s.docs.SetWorkspaceRoot(root)
+	mainURI, main := openFile(t, s, filepath.Join(root, "main.nomi"))
+	tablesURI, tables := openFile(t, s, filepath.Join(root, "tables.nomi"))
+
+	call := strings.Index(main, "rate(") + 1
+	def, err := s.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: positionParams(mainURI, main, call)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	loc, ok := def.(*protocol.Location)
+	if !ok || string(loc.URI) != tablesURI || loc.Range.Start.Line != 3 || loc.Range.Start.Character != 16 {
+		t.Fatalf("definition %+v, want tables.nomi 4:17, the declaration's name", def)
+	}
+	hover, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: positionParams(mainURI, main, call)})
+	if err != nil || hover == nil {
+		t.Fatalf("no hover on the call: %v", err)
+	}
+	if text := hover.Contents.(protocol.MarkupContent).Value; !strings.Contains(text, "rate(code: String) -> Maybe<Int>") || !strings.Contains(text, "Exchange rates to the euro") {
+		t.Errorf("hover %q, want the function's signature and the declaration's doc", text)
+	}
+
+	keyword := strings.Index(tables, "pub const_table rate") + 5
+	hover, err = s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: positionParams(tablesURI, tables, keyword)})
+	if err != nil || hover == nil {
+		t.Fatalf("no hover on the keyword: %v", err)
+	}
+	if text := hover.Contents.(protocol.MarkupContent).Value; !strings.Contains(text, "extension const_table: ConstTable") || !strings.Contains(text, "A lookup function over the rows of a CSV file.") {
+		t.Errorf("keyword hover %q, want the extension's declaration and doc", text)
+	}
+
+	body := strings.Index(tables, "`rates.csv`") + 3
+	hover, err = s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: positionParams(tablesURI, tables, body)})
+	if err != nil || hover == nil {
+		t.Fatalf("no hover in the body: %v", err)
+	}
+	if text := hover.Contents.(protocol.MarkupContent).Value; text != "`rate`: 3 rows from data/rates.csv" {
+		t.Errorf("body hover %q, want the extension's", text)
+	}
+	def, err = s.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: positionParams(tablesURI, tables, body)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loc, ok := def.(*protocol.Location); !ok || uriToPath(string(loc.URI)) != filepath.Join(root, "data", "rates.csv") || loc.Range.Start.Line != 0 {
+		t.Errorf("body definition %+v, want data/rates.csv's first line", def)
+	}
+	list, err := s.textDocumentCompletion(nil, &protocol.CompletionParams{TextDocumentPositionParams: positionParams(tablesURI, tables, body)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cl, ok := list.(*protocol.CompletionList)
+	if !ok || len(cl.Items) != 1 || cl.Items[0].Label != "data/rates.csv" {
+		t.Errorf("body completions %+v, want the extension's one", list)
+	}
+}
+
+// The extension's quick fix for a diagnostic it reported in a table: the
+// edits its Navigation impl answers, offered on the table's URI.
+func TestExtensions_QuickFixInTheInput(t *testing.T) {
+	root := extensionFixture(t)
+	csv := filepath.Join(root, "data", "rates.csv")
+	if err := os.WriteFile(csv, []byte("code,basis_points\nusd,9200\nusd,9300\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s, published := recordingServer()
+	s.docs.SetWorkspaceRoot(root)
+	tablesURI, _ := openFile(t, s, filepath.Join(root, "tables.nomi"))
+	s.publish(s.notify, tablesURI)
+	diags := published()[pathToURI(csv)]
+	if len(diags) != 1 || !strings.HasPrefix(diags[0].Message, "duplicate key usd") {
+		t.Fatalf("the table's diagnostics are %+v, want the duplicate key", diags)
+	}
+	got, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(pathToURI(csv))},
+		Range:        diags[0].Range,
+		Context:      protocol.CodeActionContext{Diagnostics: diags},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	actions, ok := got.([]protocol.CodeAction)
+	if !ok || len(actions) != 1 || actions[0].Title != "Remove the duplicate row" {
+		t.Fatalf("actions %+v, want the extension's fix", got)
+	}
+	edits := actions[0].Edit.Changes[protocol.DocumentUri(pathToURI(csv))]
+	if len(edits) != 1 || edits[0].NewText != "" || edits[0].Range.Start.Line != 2 || edits[0].Range.End.Line != 3 {
+		t.Errorf("edits %+v, want line 3 removed", edits)
+	}
+}

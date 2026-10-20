@@ -25,8 +25,27 @@ import (
 
 // isInputURI reports whether uri is an input the server follows: a TOML
 // file, which is what catalogs are.
-func isInputURI(uri string) bool {
-	return filepath.Ext(uriToPath(uri)) == ".toml"
+func (s *Server) isInputURI(uri string) bool {
+	path := uriToPath(uri)
+	switch filepath.Ext(path) {
+	case ".toml":
+		return true
+	case ".nomi":
+		// An extension's own source file is an input of the declarations
+		// it expands, and a document all the same (watchedNomiInput).
+		return false
+	}
+	// A file an extension's request named.
+	return s.docs.IsInput(path)
+}
+
+// watchedNomiInput rechecks what reads the .nomi file at uri, which changed
+// on disk, when it is an input: an extension's own source file, whose
+// declarations elsewhere expand again.
+func (s *Server) watchedNomiInput(uri string) {
+	if s.docs.IsInput(uriToPath(uri)) {
+		s.inputChanged(uri)
+	}
 }
 
 // inputDiagnostics holds what each document's analysis said about each

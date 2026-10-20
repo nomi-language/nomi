@@ -40,12 +40,21 @@ import (
 // and the actions over the requested range (code_action_refactor.go).
 func (s *Server) textDocumentCodeAction(_ *glsp.Context, params *protocol.CodeActionParams) (any, error) {
 	uri := string(params.TextDocument.URI)
+	only := params.Context.Only
+	// An extension's fixes for what it reported, in a declaring file or
+	// in an input, which is no document.
+	var extensionFixes []protocol.CodeAction
+	if kindAllowed(only, protocol.CodeActionKindQuickFix) {
+		extensionFixes = s.extensionActions(uri, params.Context.Diagnostics)
+	}
 	snap := s.docs.Snapshot(uri)
 	if snap == nil || snap.Analysis == nil {
+		if len(extensionFixes) > 0 {
+			return extensionFixes, nil
+		}
 		return nil, nil
 	}
-	only := params.Context.Only
-	var actions []protocol.CodeAction
+	actions := extensionFixes
 	if kindAllowed(only, protocol.CodeActionKindQuickFix) {
 		actions = append(actions, buildRemoveUnusedActions(snap.Content, snap.Nodes, snap.Analysis, uri, params.Context.Diagnostics)...)
 		actions = append(actions, buildAddImportActions(snap.Content, snap.Nodes, snap.Analysis, uri, params.Context.Diagnostics)...)

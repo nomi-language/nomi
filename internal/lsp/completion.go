@@ -160,6 +160,10 @@ func (s *Server) textDocumentCompletion(_ *glsp.Context, params *protocol.Comple
 		// typed (blink.cmp) sends that instead: answer it as the `{`.
 		trigger = "{"
 	}
+	// Inside an extension's declaration's body, the extension answers.
+	if items, ok := s.extensionCompletions(doc, positions.scopePos(pos)); ok {
+		return &protocol.CompletionList{Items: items}, nil
+	}
 	// A literal body is read from the latest text (doc.Content here);
 	// literalCompletions reads only names from the analysis.
 	if lb, ok := literalBodyAt(doc.Content, off); ok {
