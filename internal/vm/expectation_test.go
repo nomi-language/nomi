@@ -322,12 +322,12 @@ func vmRun(path string) (transcript string, reason string) {
 }
 
 // programLocales is the CLDR data prog runs with, as vmhost gives it: the
-// locales its nomi.toml lists under [i18n], or every locale.
+// locales its nomi.toml lists under [i18n] (`locales` and `partial_locales`), or every locale.
 func programLocales(prog *irbuild.Program) *cldrdata.Data {
 	var locales []string
 	if prog.Root != "" {
 		if m, err := analysis.LoadManifest(prog.Root); err == nil && m != nil {
-			locales = m.Locales
+			locales = m.CarriedLocales()
 		}
 	}
 	return cldrfull.ForProgram(locales)

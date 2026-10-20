@@ -17,12 +17,12 @@ import (
 )
 
 // localesOf is the CLDR data the program whose entry is path runs with, as
-// vmhost gives it: the locales its project's nomi.toml lists under [i18n],
-// or every locale.
+// vmhost gives it: the locales its project's nomi.toml lists under [i18n]
+// (`locales` and `partial_locales`), or every locale.
 func localesOf(path string) *cldrdata.Data {
 	var locales []string
 	if m, err := analysis.LoadManifest(analysis.ProjectRoot(path, "")); err == nil && m != nil {
-		locales = m.Locales
+		locales = m.CarriedLocales()
 	}
 	return cldrfull.ForProgram(locales)
 }
