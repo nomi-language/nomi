@@ -278,3 +278,27 @@ const implIdentityFallbackPopulation = "Bytes/Add Date/Add Date/Subtract " +
 	"Int/Multiply Int/Subtract List/Add Map/Add NaiveDateTime/Add " +
 	"NaiveDateTime/Subtract OffsetDateTime/Add OffsetDateTime/Subtract " +
 	"Set/Add Set/Subtract String/Add String/Contains Time/Add Time/Subtract Vector/Add"
+
+// A user type that shares a name with a std type implementing an operator
+// interface keeps its own inherent function of the operator's name:
+// `Duration.add` here is the struct's own `add`, not std/duration's `Add`.
+func TestImplIdentity_AnInherentOperatorNameIsNotStdsImpl(t *testing.T) {
+	src := `pub struct Duration {
+    seconds: Int
+}
+
+impl Duration {
+    pub fn add(a: Duration, b: Duration) -> Duration {
+        #Duration{seconds: a.seconds + b.seconds}
+    }
+}
+
+fn main() {
+    total = Duration.add(#Duration{seconds: 1}, #Duration{seconds: 2})
+    _ = total.seconds
+}
+`
+	if msgs := implIdentityErrs(t, src); len(msgs) != 0 {
+		t.Fatalf("the user's own Duration.add should check, got %q", msgs)
+	}
+}

@@ -8277,7 +8277,7 @@ func (c *checker) operatorInterfaceForCall(fn ast.Node) (operatorInterface, bool
 		}
 		for _, provider := range c.interfacesDeclaringMethod(recvName, opIface.Method) {
 			if provider == opIface.Interface {
-				return opIface, true
+				return opIface, c.operatorImplIsThisReceivers(opIface, recvName)
 			}
 		}
 		return operatorInterface{}, false
@@ -8303,6 +8303,36 @@ func (c *checker) operatorInterfaceForCall(fn ast.Node) (operatorInterface, bool
 	default:
 		return operatorInterface{}, false
 	}
+}
+
+// operatorImplIsThisReceivers reports whether `Type.add(a, b)` names an
+// operator impl of the type this file means by recvName. The impl index is
+// keyed by bare type name, so a user's `Money` with an inherent `add` would
+// otherwise read as std/money's `impl Add for Money`. When the index holds
+// impls of the operator for that name and none was written for this file's
+// type, the call is not an operator call.
+func (c *checker) operatorImplIsThisReceivers(opIface operatorInterface, recvName string) bool {
+	idx := c.fa.Program().ImplIndex
+	if idx == nil || declaringOriginOfType(c.fa, recvName, nil) == "" {
+		// No declaration of the name in this scope to tell apart.
+		return true
+	}
+	// The index spells a receiver of the program's entry bare, and the
+	// entry may be a std file (a reference page's example runs in its
+	// module's scope), so both spellings of this file's type count.
+	asEntry := qualifyReceiver(c.fa, recvName, nil, c.fa.Program().entryOrigin())
+	asModule := qualifyReceiver(c.fa, recvName, nil, "")
+	named := false
+	for _, fn := range idx.IfaceMethodImpls[opIface.Interface][opIface.Method] {
+		if fn == nil || idx.ReceiverOf(fn) != recvName {
+			continue
+		}
+		named = true
+		if q := idx.QualifiedReceiver[fn]; q == "" || q == asEntry || q == asModule {
+			return true
+		}
+	}
+	return !named
 }
 
 func operatorInterfaceByMethod(method string) (operatorInterface, bool) {
