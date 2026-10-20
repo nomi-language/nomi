@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
-records 44
-declared-cases 407
+records 46
+declared-cases 450
 failing 0
 C assertions
 E 0
@@ -47,17 +47,32 @@ T ok Bytes.inspect (impl Debug for Bytes)
 T ok Bytes.hash (impl Hashable for Bytes)
 C calendar
 E 0
-N 27
-H e1eb54a450bdc2b95c75c97950a673b0237fb973cd903f98a6f41556d5f93764
+N 53
+H 52cf6d2e0a94f3e84a7e50d69bf8f5dcf01b2dc6d8d3e8231ca4137cfd94f108
 T ok Date.new
 T ok Date.parse
 T ok Date.days_between
+T ok Date.weekday
+T ok Date.format
+T ok Date.format_fields
+T ok Date.parse_in
+T ok Date.to_string_with
+T ok Date.parse_with
 T ok Date.add Add<Months, Date> (impl Add<Months, Date> for Date)
 T ok Time.new
 T ok Time.parse
 T ok Time.between
+T ok Time.format
+T ok Time.format_fields
+T ok Time.parse_in
+T ok Time.to_string_with
+T ok Time.parse_with
 T ok Time.add (impl Add<Duration, Time> for Time)
 T ok Time.subtract (impl Subtract<Duration, Time> for Time)
+T ok NaiveDateTime.format
+T ok NaiveDateTime.format_fields
+T ok NaiveDateTime.to_string_with
+T ok NaiveDateTime.parse_with
 T ok NaiveDateTime.of
 T ok NaiveDateTime.at_midnight
 T ok NaiveDateTime.to_date
@@ -69,6 +84,9 @@ T ok OffsetDateTime.with_offset
 T ok OffsetDateTime.from_instant
 T ok OffsetDateTime.parse
 T ok OffsetDateTime.between
+T ok DateTime.format
+T ok DateTime.format_fields
+T ok DateTime.to_string_with
 T ok DateTime.in_zone
 T ok DateTime.from_instant_in
 T ok DateTime.now_in
@@ -76,6 +94,14 @@ T ok DateTime.to_offset
 T ok DateTime.with_zone
 T ok DateTime.parse
 T ok DateTime.between
+T ok enum Weekday
+T ok TimeUnit.format_relative
+T ok type DateFields
+T ok type TimeFields
+T ok type DateTimeFields
+T ok type DatePattern
+T ok type TimePattern
+T ok type DateTimePattern
 C channels
 E 0
 N 5
@@ -126,6 +152,18 @@ T ok Context.with_deadline
 T ok Context.with_timeout
 T ok Context.with_value
 T ok Context.value
+C currency
+E 0
+N 8
+H 931f7c5efd49dfe28f51181e833962ac26c29b55b5629778bf1f4a3b26296d78
+T ok type Currency
+T ok Currency.parse
+T ok Currency.iso
+T ok Currency.custom
+T ok Currency.code
+T ok Currency.minor_digits
+T ok Currency.iso?
+T ok Error.to_string (impl Display for Error)
 C decimal
 E 0
 N 22
@@ -154,8 +192,8 @@ T ok Decimal.empty_sum (impl Summable for Decimal)
 T ok Decimal.step_by (impl Steppable for Decimal)
 C duration
 E 0
-N 19
-H cd79badf06ef85ed411dc4c43c81a0eba9c6009798b83af7693db82708819dd0
+N 20
+H 5071c1c9f615897fc409dc959f8bd989fe794a7cb817e1f52a389f46d40b5696
 T ok Duration.nanoseconds
 T ok Duration.microseconds
 T ok Duration.milliseconds
@@ -168,6 +206,7 @@ T ok Duration.as_millis
 T ok Duration.as_seconds
 T ok Duration.as_minutes
 T ok Duration.as_hours
+T ok Duration.format
 T ok Duration.add (impl Add<Duration, Duration> for Duration)
 T ok Duration.empty_sum (impl Summable for Duration)
 T ok Duration.subtract (impl Subtract<Duration, Duration> for Duration)
@@ -398,6 +437,18 @@ E 0
 N 1
 H 67e7310fc3e28af69d9d04aba3cf0925d11b44d350dbf0ef4f3a5455e2239db1
 T ok messageformat.variant_name
+C money
+E 0
+N 8
+H c858aa393d2a6cda5e48f31d886feaef6676e554bc234564ac83beba1d8896c1
+T ok struct Money
+T ok Money.format
+T ok Money.round
+T ok Money.parse
+T ok Money.add (impl Add<Money, Money> for Money)
+T ok Money.subtract (impl Subtract<Money, Money> for Money)
+T ok Money.multiply (impl Multiply<Int, Money> for Money)
+T ok Money.empty_sum (impl Summable for Money)
 C plural
 E 0
 N 5

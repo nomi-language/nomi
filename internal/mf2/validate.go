@@ -28,9 +28,21 @@ const (
 	// KindList is a `List<String>`, which `:nomi:list` joins and selects by
 	// its length.
 	KindList
-	// KindDate is a calendar `Date`, which `:nomi:weekday` selects by.
+	// KindDate is a calendar `Date`, which `:date` and `:datetime` write and
+	// `:nomi:weekday` selects by.
 	KindDate
+	// KindTime is a calendar `Time`, which `:time` and `:datetime` write.
+	KindTime
+	// KindDateTime is a calendar `NaiveDateTime` or `DateTime`, a date and
+	// a time of day, which `:date`, `:time` and `:datetime` write.
+	KindDateTime
+	// KindMoney is std/money's `Money`, which `:currency` writes.
+	KindMoney
 )
+
+// calendarKind reports whether k is one of the calendar kinds the date
+// functions write.
+func calendarKind(k Kind) bool { return k == KindDate || k == KindTime || k == KindDateTime }
 
 // Param is one parameter of a message's signature.
 type Param struct {
@@ -112,24 +124,42 @@ var Weekdays = []string{"monday", "tuesday", "wednesday", "thursday", "friday", 
 // The functions Validate knows.
 var (
 	formatFunctions = map[string]bool{
-		"string": true, "number": true, "integer": true, "percent": true,
+		"string": true, "number": true, "integer": true, "percent": true, "currency": true,
+		"date": true, "time": true, "datetime": true,
 		"nomi:noun": true, "nomi:gender": true, "nomi:list": true, "nomi:weekday": true,
 	}
 	laterFunctions = map[string]string{
-		"currency": "`:currency` is not supported yet",
-		"offset":   "`:offset` is not supported yet",
-		"date":     "`:date` is not supported yet",
-		"time":     "`:time` is not supported yet",
-		"datetime": "`:datetime` is not supported yet",
-		"unit":     "`:unit` is not supported yet",
+		"offset": "`:offset` is not supported yet",
+		"unit":   "`:unit` is not supported yet",
 	}
 	// numberOptions are the options `:number` and `:percent` take, and
 	// integerOptions those of `:integer`, nounOptions those of
-	// `:nomi:noun`.
-	numberOptions  = map[string]bool{"select": true, "useGrouping": true, "minimumIntegerDigits": true, "minimumFractionDigits": true, "maximumFractionDigits": true}
-	integerOptions = map[string]bool{"select": true, "useGrouping": true, "minimumIntegerDigits": true}
-	nounOptions    = map[string]bool{"case": true, "count": true}
+	// `:nomi:noun`, currencyOptions those of `:currency`, styleOptions
+	// those of `:date` and `:time`, and DateTimeOptions those of
+	// `:datetime`, with the values each takes.
+	numberOptions   = map[string]bool{"select": true, "useGrouping": true, "minimumIntegerDigits": true, "minimumFractionDigits": true, "maximumFractionDigits": true}
+	integerOptions  = map[string]bool{"select": true, "useGrouping": true, "minimumIntegerDigits": true}
+	nounOptions     = map[string]bool{"case": true, "count": true}
+	currencyOptions = map[string]bool{"currencyDisplay": true}
+	styleOptions    = map[string]bool{"style": true}
+	// DateTimeOptions are `:datetime`'s options, each with the values it
+	// takes: the two styles, or the fields a skeleton names.
+	DateTimeOptions = map[string][]string{
+		"dateStyle": styles, "timeStyle": styles,
+		"weekday": {"long", "short", "narrow"}, "era": {"long", "short", "narrow"},
+		"year": {"numeric", "2-digit"}, "month": {"numeric", "2-digit", "long", "short", "narrow"},
+		"day": {"numeric", "2-digit"}, "hour": {"numeric", "2-digit"}, "minute": {"numeric", "2-digit"},
+		"second": {"numeric", "2-digit"}, "fractionalSecondDigits": {"1", "2", "3"},
+		"hourCycle": {"h11", "h12", "h23", "h24"},
+	}
+	styles           = []string{"full", "long", "medium", "short"}
+	currencyDisplays = []string{"symbol", "narrowSymbol", "code", "name"}
+	// timeFields are `:datetime`'s options that name a time of day.
+	timeFields = map[string]bool{"hour": true, "minute": true, "second": true, "fractionalSecondDigits": true, "hourCycle": true, "timeStyle": true}
 )
+
+// functionNames is every function Nomi formats, for a hint.
+const functionNames = "the functions are `:string`, `:number`, `:integer`, `:percent`, `:currency`, `:date`, `:time`, `:datetime`, `:nomi:noun`, `:nomi:gender`, `:nomi:list` and `:nomi:weekday`"
 
 // binding is what a variable in a text holds: a parameter, possibly
 // annotated by the declaration that named it.
@@ -299,9 +329,7 @@ func (v *validator) function(f *Function, b binding, operand *Operand) {
 		return
 	}
 	if !formatFunctions[f.Name] {
-		v.errorf(f.Span, "unknown function `:%s`", f.Name).Hints = []string{
-			"the functions are `:string`, `:number`, `:integer`, `:percent`, `:nomi:noun`, `:nomi:gender`, `:nomi:list` and `:nomi:weekday`",
-		}
+		v.errorf(f.Span, "unknown function `:%s`", f.Name).Hints = []string{functionNames}
 		return
 	}
 	seen := map[string]bool{}
@@ -368,6 +396,50 @@ func (v *validator) function(f *Function, b binding, operand *Operand) {
 		if p.Kind != KindDate {
 			v.errorf(f.Span, "`:nomi:weekday` selects by a `Date`'s day of the week, and %s is %s", what, typePhrase(p))
 		}
+	case "currency":
+		if operand != nil && !operand.Variable || p.Kind != KindMoney {
+			v.errorf(f.Span, "`:currency` formats a `Money`, and %s is %s", what, typePhrase(p)).Hints = []string{
+				"a `Money` (std/money) carries its amount and its currency; pass one as the parameter",
+			}
+		}
+	case "date", "time", "datetime":
+		if operand != nil && !operand.Variable || !calendarKind(p.Kind) {
+			v.errorf(f.Span, "`:%s` formats a calendar value (std/calendar's `Date`, `Time`, `NaiveDateTime` or `DateTime`), and %s is %s", f.Name, what, typePhrase(p))
+			return
+		}
+		switch {
+		case f.Name == "date" && p.Kind == KindTime:
+			v.errorf(f.Span, "`:date` writes a date, and %s is a `Time`, which has none", what).Hints = []string{"write it with `:time`"}
+		case f.Name == "time" && p.Kind == KindDate:
+			v.errorf(f.Span, "`:time` writes a time of day, and %s is a `Date`, which has none", what).Hints = []string{"write it with `:date`"}
+		case f.Name == "datetime":
+			v.dateTimeFields(f, p, what)
+		}
+	}
+}
+
+// dateTimeFields checks that `:datetime`'s options name parts its value
+// has, and either its styles or its fields.
+func (v *validator) dateTimeFields(f *Function, p Param, what string) {
+	styled, fields := false, false
+	for _, o := range f.Options {
+		if _, known := DateTimeOptions[o.Name]; !known {
+			continue
+		}
+		if o.Name == "dateStyle" || o.Name == "timeStyle" {
+			styled = true
+		} else if o.Name != "hourCycle" {
+			fields = true
+		}
+		switch {
+		case p.Kind == KindDate && timeFields[o.Name]:
+			v.errorf(o.NameSpan, "`%s` names a time of day, and %s is a `Date`, which has none", o.Name, what)
+		case p.Kind == KindTime && !timeFields[o.Name]:
+			v.errorf(o.NameSpan, "`%s` names part of a date, and %s is a `Time`, which has none", o.Name, what)
+		}
+	}
+	if styled && fields {
+		v.errorf(f.Span, "`:datetime` takes `dateStyle` and `timeStyle`, or the fields it writes (`month=long day=numeric`), not both")
 	}
 }
 
@@ -389,6 +461,15 @@ func (v *validator) option(fn string, o Option) {
 		allowed = integerOptions
 	case "nomi:noun":
 		allowed = nounOptions
+	case "currency":
+		allowed = currencyOptions
+	case "date", "time":
+		allowed = styleOptions
+	case "datetime":
+		allowed = map[string]bool{}
+		for name := range DateTimeOptions {
+			allowed[name] = true
+		}
 	case "string", "nomi:gender", "nomi:list", "nomi:weekday":
 		allowed = nil
 	}
@@ -415,6 +496,23 @@ func (v *validator) option(fn string, o Option) {
 		return
 	}
 	val := o.Value.Value
+	oneOf := func(values []string) {
+		if !contains(values, val) {
+			v.errorf(o.Value.Span, "`%s` is %s, not `%s`", o.Name, orList(quoteAll(values)), val)
+		}
+	}
+	if values, ok := DateTimeOptions[o.Name]; ok && fn == "datetime" {
+		oneOf(values)
+		return
+	}
+	switch o.Name {
+	case "style":
+		oneOf(styles)
+		return
+	case "currencyDisplay":
+		oneOf(currencyDisplays)
+		return
+	}
 	switch o.Name {
 	case "case":
 		if !contains(v.loc.CaseNames(), val) {
@@ -676,6 +774,14 @@ func (v *validator) selectorKeys(name string, b binding, keys []Key, whole Span)
 		v.errorf(whole, "`:nomi:noun` writes a noun and selects nothing").Hints = []string{
 			fmt.Sprintf("select on the noun's gender with `.input {$%s :nomi:gender}`", name),
 		}
+	case "currency":
+		v.errorf(whole, "`:currency` writes an amount and selects nothing").Hints = []string{
+			"select on a count instead, as `.input {$count :integer}`",
+		}
+	case "date", "time", "datetime":
+		v.errorf(whole, "`:%s` writes a calendar value and selects nothing", f.Name).Hints = []string{
+			fmt.Sprintf("select by the day of the week with `.input {$%s :nomi:weekday}`", name),
+		}
 	case "nomi:gender":
 		if b.param.Kind != KindNoun {
 			return
@@ -724,6 +830,17 @@ func quoteAll(xs []string) []string {
 		out[i] = "`" + x + "`"
 	}
 	return out
+}
+
+// orList joins items as English does with `or`: `a or b`, `a, b or c`.
+func orList(items []string) string {
+	switch len(items) {
+	case 0:
+		return ""
+	case 1:
+		return items[0]
+	}
+	return strings.Join(items[:len(items)-1], ", ") + " or " + items[len(items)-1]
 }
 
 // joinAnd joins items as English does: `a`, `a and b`, `a, b and c`.

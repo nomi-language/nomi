@@ -7,9 +7,9 @@ import (
 )
 
 // Pattern is a CLDR number pattern (UTS #35 Part 3, "Number Patterns"), as
-// the standard decimal and percent patterns use it: affixes, grouping sizes
-// and digit counts. Scientific, significant-digit, padding and currency
-// patterns are not read.
+// the standard decimal, percent and currency patterns use it: affixes,
+// grouping sizes and digit counts. Scientific, significant-digit and
+// padding patterns are not read.
 type Pattern struct {
 	// Positive and Negative are the two subpatterns' affixes. A pattern with
 	// no negative subpattern has the positive one's with a minus sign before
@@ -29,7 +29,8 @@ type Pattern struct {
 type Affix []AffixPart
 
 // AffixPart is literal Text, or one of the symbols '%', '-' and '+' (the
-// locale's percent, minus and plus signs) when Symbol is set.
+// locale's percent, minus and plus signs) or 'C' (a currency pattern's `¤`,
+// the currency's symbol) when Symbol is set.
 type AffixPart struct {
 	Symbol byte
 	Text   string
@@ -37,9 +38,16 @@ type AffixPart struct {
 
 // Render is the affix with each symbol replaced by the locale's.
 func (a Affix) Render(percent, minus, plus string) string {
+	return a.RenderWith(percent, minus, plus, "")
+}
+
+// RenderWith is Render with the currency symbol in place of a `¤`.
+func (a Affix) RenderWith(percent, minus, plus, currency string) string {
 	var b strings.Builder
 	for _, p := range a {
 		switch p.Symbol {
+		case 'C':
+			b.WriteString(currency)
 		case '%':
 			b.WriteString(percent)
 		case '-':
@@ -75,22 +83,28 @@ func (a Affix) String() string {
 	return b.String()
 }
 
-// ParsePattern reads a number pattern.
-func ParsePattern(text string) (*Pattern, error) {
+// ParsePattern reads a decimal or percent pattern.
+func ParsePattern(text string) (*Pattern, error) { return parsePattern(text, false) }
+
+// ParseCurrencyPattern reads a currency pattern, whose affixes place the
+// currency symbol (`¤`).
+func ParseCurrencyPattern(text string) (*Pattern, error) { return parsePattern(text, true) }
+
+func parsePattern(text string, currency bool) (*Pattern, error) {
 	pos, neg, hasNeg, err := splitPattern(text)
 	if err != nil {
 		return nil, err
 	}
 	p := &Pattern{}
 	var body string
-	if p.PositivePrefix, body, p.PositiveSuffix, err = subpattern(pos); err != nil {
+	if p.PositivePrefix, body, p.PositiveSuffix, err = subpattern(pos, currency); err != nil {
 		return nil, fmt.Errorf("pattern %q: %w", text, err)
 	}
 	if err := p.readBody(body); err != nil {
 		return nil, fmt.Errorf("pattern %q: %w", text, err)
 	}
 	if hasNeg {
-		if p.NegativePrefix, _, p.NegativeSuffix, err = subpattern(neg); err != nil {
+		if p.NegativePrefix, _, p.NegativeSuffix, err = subpattern(neg, currency); err != nil {
 			return nil, fmt.Errorf("pattern %q: %w", text, err)
 		}
 	} else {
@@ -120,10 +134,10 @@ func splitPattern(text string) (pos, neg string, hasNeg bool, err error) {
 func isBodyRune(r rune) bool { return r == '#' || r == '0' || r == ',' || r == '.' }
 
 // subpattern splits one subpattern into its prefix, number body and suffix.
-func subpattern(s string) (prefix Affix, body string, suffix Affix, err error) {
+func subpattern(s string, currency bool) (prefix Affix, body string, suffix Affix, err error) {
 	rs := []rune(s)
 	i := 0
-	prefix, i, err = affix(rs, i)
+	prefix, i, err = affix(rs, i, currency)
 	if err != nil {
 		return nil, "", nil, err
 	}
@@ -135,7 +149,7 @@ func subpattern(s string) (prefix Affix, body string, suffix Affix, err error) {
 	if body == "" {
 		return nil, "", nil, fmt.Errorf("no digits")
 	}
-	suffix, i, err = affix(rs, i)
+	suffix, i, err = affix(rs, i, currency)
 	if err != nil {
 		return nil, "", nil, err
 	}
@@ -146,7 +160,7 @@ func subpattern(s string) (prefix Affix, body string, suffix Affix, err error) {
 }
 
 // affix reads an affix from rs at i up to the next unquoted body rune.
-func affix(rs []rune, i int) (Affix, int, error) {
+func affix(rs []rune, i int, currency bool) (Affix, int, error) {
 	var out Affix
 	text := func(s string) {
 		if n := len(out); n > 0 && out[n-1].Symbol == 0 {
@@ -178,6 +192,11 @@ func affix(rs []rune, i int) (Affix, int, error) {
 		case r == '%' || r == '-' || r == '+':
 			out = append(out, AffixPart{Symbol: byte(r)})
 			i++
+		case r == '¤' && currency:
+			for i < len(rs) && rs[i] == '¤' {
+				i++
+			}
+			out = append(out, AffixPart{Symbol: 'C'})
 		case r == '¤' || r == '‰' || r == '@' || r == 'E' || r == '*':
 			return nil, i, fmt.Errorf("%q is not read in a decimal or percent pattern", r)
 		default:

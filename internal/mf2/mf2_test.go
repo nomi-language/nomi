@@ -147,7 +147,9 @@ func TestValidateRefuses(t *testing.T) {
 	}{
 		{"unknown variable", "Hi {$nme}", en, "$nme", "en: `$nme` is not a parameter of `cart_items`"},
 		{"unknown function", "{$count :money}", en, ":money", "en: unknown function `:money`"},
-		{"later function", "{$total :currency}", en, ":currency", "en: `:currency` is not supported yet"},
+		{"later function", "{$total :offset}", en, ":offset", "en: `:offset` is not supported yet"},
+		{"currency of a number", "{$total :currency}", en, ":currency", "en: `:currency` formats a `Money`, and `$total` is a `Float`"},
+		{"date of a number", "{$total :date}", en, ":date", "en: `:date` formats a calendar value (std/calendar's `Date`, `Time`, `NaiveDateTime` or `DateTime`), and `$total` is a `Float`"},
 		{"noun", "{$item :nomi:noun}", en, ":nomi:noun", "en: `:nomi:noun` takes a `Noun`, and `$item` is an `Item`"},
 		{"option", "{$count :integer style=long}", en, "style", "en: `:integer` has no option `style`"},
 		{"option value", "{$count :number select=many}", en, "many", "en: `select` is `plural`, `ordinal` or `exact`, not `many`"},
@@ -230,6 +232,16 @@ func (e env) Gender(noun string) string {
 		return ""
 	}
 	return t.Genders[e.tag]
+}
+
+// Money and Date show what the formatter asks for, which the stdmessageformat
+// environment answers from CLDR (internal/stdmessageformat's tests).
+func (e env) Money(amount, currency, display string) string {
+	return amount + " " + currency + " (" + display + ")"
+}
+
+func (e env) Date(v mf2.Value, r mf2.DateRequest) string {
+	return v.Key + " (" + r.DateStyle + "/" + r.TimeStyle + " " + r.Skeleton + ")"
 }
 
 func TestFormatSelectsAndRenders(t *testing.T) {

@@ -113,8 +113,18 @@ func messageParamOf(fa *FileAnalysis, name string, t Type) mf2.Param {
 			p.Kind, p.Localize = mf2.KindNoun, true
 			return p
 		}
-		if st, ok := t.(*StructType); ok && st.Name == "Date" && st.Origin == "std/calendar" {
-			p.Kind = mf2.KindDate
+		if st, ok := t.(*StructType); ok && st.Origin == "std/calendar" {
+			switch st.Name {
+			case "Date":
+				p.Kind = mf2.KindDate
+			case "Time":
+				p.Kind = mf2.KindTime
+			case "NaiveDateTime", "DateTime":
+				p.Kind = mf2.KindDateTime
+			}
+		}
+		if st, ok := t.(*StructType); ok && st.Name == "Money" && st.Origin == "std/money" {
+			p.Kind = mf2.KindMoney
 		}
 		if lt, ok := t.(*ListType); ok && TypesEqual(lt.Elem, TypeString) {
 			p.Kind = mf2.KindList
@@ -163,6 +173,20 @@ func (c *checker) checkMessageWrapper(p ast.Param, param mf2.Param, wrapper stri
 	}
 	if wrapper == "noun" && param.Kind != mf2.KindNoun {
 		c.errors = append(c.errors, errAt(at, "this `Noun` is not std/message's `Noun`, which a message parameter written `Noun` must be"))
+	}
+	for w, want := range map[string]struct {
+		kind mf2.Kind
+		std  string
+	}{"money": {mf2.KindMoney, "std/money's `Money`"}, "date": {mf2.KindDate, "std/calendar's `Date`"},
+		"time": {mf2.KindTime, "std/calendar's `Time`"}, "moment": {mf2.KindDateTime, "std/calendar's"}} {
+		if wrapper == w && param.Kind != want.kind {
+			name := TypeExprBaseName(p.TypeAnnotation)
+			std := want.std
+			if w == "moment" {
+				std += " `" + name + "`"
+			}
+			c.errors = append(c.errors, errAt(at, fmt.Sprintf("this `%s` is not %s, which a message parameter written `%s` must be", name, std, name)))
+		}
 	}
 }
 

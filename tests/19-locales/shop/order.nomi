@@ -1,6 +1,7 @@
 import {
     std/calendar.Date
     std/message.Noun
+    std/money.Money
 }
 
 /// A book, one of the shop's product categories.
@@ -48,16 +49,8 @@ pub message watching(people: List<String>) `
     * {{{$people} are watching this item}}
     `
 
-/// The day an order ships.
-pub message ships_on(date: Date) `
-    .input {$date :nomi:weekday}
-    .match $date
-    monday {{Ships on Monday}}
-    tuesday {{Ships on Tuesday}}
-    wednesday {{Ships on Wednesday}}
-    thursday {{Ships on Thursday}}
-    friday {{Ships on Friday}}
-    saturday {{Ships on Saturday}}
-    sunday {{Ships on Sunday}}
-    * {{Ships soon}}
-    `
+/// The order's total, in its currency.
+pub message order_total(total: Money) `Total: {$total :currency}`
+
+/// The day an order ships: the weekday, the month and the day.
+pub message ships_on(date: Date) `Ships {$date :datetime weekday=long month=long day=numeric}`

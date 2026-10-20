@@ -187,7 +187,9 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   declaration node in the program's type registry, so one program has one
   descriptor for each; its interfaces are program interfaces, boxed and
   dispatched by the VM's ordinary path; nothing of it is cached between
-  programs. `TestProgramStdModulesQualify` holds each listed module to the
+  programs. Its positions are stdlib positions (`ir.Pos.WithStdlib`), so a
+  trap inside it is reported at the program's call, as one inside a shared
+  module is. `TestProgramStdModulesQualify` holds each listed module to the
   rule: no `host fn` or `host type`, no shared std module imports it, and it
   checks and lowers with no decline. Every IR
   temporary has a stored value type (`ir.ValType`), and a retained graph must
@@ -270,27 +272,44 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
 - **Host functions.** A stdlib `host fn` is answered either by a VM intrinsic
   (tasks, channels, collection kernels, `io.print`) or by a generated adapter.
   `internal/stdlibbindings` is the one hand-maintained table: `Funcs()` for the
-  Go-backed modules (`std/calendar`, `std/locale`, `std/plural`,
-  `std/random`, `std/regex`) and `RtFuncs()` for functions over rt values.
+  Go-backed modules (`std/calendar`, `std/currency`, `std/locale`,
+  `std/moneyformat`, `std/plural`, `std/random`, `std/regex`, and the
+  formatting rows of `std/int`, `std/float`, `std/decimal`, `std/duration`
+  and `std/strings`) and `RtFuncs()` for functions over rt values.
   `internal/stdlibadapters/adapters_gen.go` is generated from it.
 - **Locale data.** `std/locale`, `std/plural` and the locale-aware
   formatting and parsing (`internal/stdformat`: `Int.format`,
-  `Decimal.parse_in`, `String.join_list`, ...) read CLDR data that
+  `Decimal.parse_in`, `String.join_list`, `Money.format`, `Date.format`,
+  the skeleton generator, `Duration.format`, ...) read CLDR data that
   `internal/cldrgen` writes into `internal/cldrfull`: `root.cldr` (plural
-  rules, parent locales, numbering-system digits) and `locales.cldr` (each
-  locale's number symbols, decimal and percent patterns and list patterns,
-  only what its parents do not already give it). The source is cldr-json 48.2
-  vendored in `internal/cldrgen/data`: cldr-core supplemental files
-  unchanged, and `numbers.json` and `listPatterns.json`, every locale's file
-  gathered into one with the keys cldrgen reads, which `go run
-  ./internal/cldrgen/extract <dir>` writes from the unpacked npm packages.
-  `go generate ./internal/cldrfull` rewrites the blobs;
+  rules, parent locales, numbering-system digits, ISO 4217 codes and their
+  minor digits) and `locales.cldr` (each locale's number symbols, decimal,
+  percent and currency patterns, list patterns, grammatical features,
+  currency symbols and plural names, Gregorian names, patterns and
+  available formats, relative-time forms and duration units, only what its
+  parents do not already give it). The source is cldr-json 48.2 vendored in
+  `internal/cldrgen/data`: cldr-core supplemental files unchanged, except
+  `currencyData.json`, cut to what is read; `numbers.json` and
+  `listPatterns.json`, every locale's file gathered into one with the keys
+  cldrgen reads; and `currencies.json`, `ca-gregorian.json`,
+  `dateFields.json`, `timeZoneNames.json` and `units.json`, gathered the
+  same way but holding each locale's own values only, those its parent does
+  not give it (cldrgen resolves them along the same chain). `go run
+  ./internal/cldrgen/extract <dir>` writes them all from the unpacked npm
+  packages (cldr-core, cldr-numbers-full, cldr-misc-full, cldr-dates-full,
+  cldr-units-full). `go generate ./internal/cldrfull` rewrites the blobs;
   `TestGeneratedDataIsCurrent` fails while they are stale. A program carries
   the locales its `nomi.toml` lists under `[i18n]` (every locale without
   one), cut to the parts it reaches: `nomi build` writes that bundle into the
   image (`ir.Image.Locales`, `cldrdata.Data.Select`, the parts each crossing
-  reads in `stdlibbindings.LocaleParts`), and `nomi run`, `nomi test` and the
-  REPL give the machine the same data from `cldrfull.ForProgram`. A machine
+  reads in `stdlibbindings.LocaleParts`, and the currency and date parts a
+  program's message texts use), and `nomi run`, `nomi test` and the
+  REPL give the machine the same data from `cldrfull.ForProgram`. A built
+  program whose date skeletons are all literals (`vm.SkeletonLiterals`)
+  and message fields carries each one's pattern resolved per listed locale
+  in place of the locales' available formats (`cldrdata.Selection.Skeletons`,
+  resolved by `stdformat.ResolveSkeleton`, which vmhost installs as
+  `cldrfull.Resolver`). A machine
   hands it to the adapters on its frames' context
   (`vm.Machine.WithLocaleData`, `cldrdata.From`); a Go function that reads it
   takes the `*rt.Frame` first. Runners never link `cldrfull`

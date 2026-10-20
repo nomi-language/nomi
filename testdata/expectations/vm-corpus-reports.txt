@@ -144,6 +144,7 @@
 18-ffi-and-dynamic/json_enum_derive_test.nomi
 18-ffi-and-dynamic/json_test.nomi
 19-locales/app_locale/app_locale_test.nomi
+19-locales/date_format_test.nomi
 19-locales/list_format_test.nomi
 19-locales/listed_locales/main_test.nomi
 19-locales/locale_test.nomi

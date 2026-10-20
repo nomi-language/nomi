@@ -1052,6 +1052,21 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 					return v, k, mobile, ok
 				})
 			}
+			if bl.recording > 0 && namedArgNode(t.Args) != nil && bl.stdShortCallShape(t, owner, fa.Field.Name, module) &&
+				bl.stdShortCallLeavesAHole(t, owner, fa.Field.Name, module) {
+				// Inside an assertion subject a named call that leaves out
+				// a default before a written slot
+				// (`String.join_list(xs, l, width: .Short)`) lowers as it
+				// does outside one; its operands record no rows, since the
+				// hole's default sits between them.
+				recording := bl.recording
+				bl.recording = 0
+				v, k, mobile, ok, handled := bl.stdShortCall(t, owner, fa.Field.Name, module)
+				bl.recording = recording
+				if handled {
+					return v, k, mobile, ok
+				}
+			}
 			if v, k, mobile, ok, handled := bl.stdShortCall(t, owner, fa.Field.Name, module); handled {
 				return v, k, mobile, ok
 			}

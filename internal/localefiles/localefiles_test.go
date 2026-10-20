@@ -15,7 +15,7 @@ import (
 // numbers to the store and its texts to the loader, once, and refuses a
 // file of another build or of another locale.
 func TestLoad(t *testing.T) {
-	image := cldrdata.WithBuild(cldrfull.WebBundle([]string{"en", "pl"}, []string{"en"}, cldrdata.AllParts), "b1")
+	image := cldrdata.WithBuild(cldrfull.WebBundle([]string{"en", "pl"}, []string{"en"}, cldrdata.AllParts, nil), "b1")
 	d, err := cldrdata.Decode(image)
 	if err != nil {
 		t.Fatal(err)
@@ -36,7 +36,7 @@ func TestLoad(t *testing.T) {
 	texts.Messages["cart.items"] = "{{rzeczy}}"
 	file := func(build, locale string) []byte {
 		f := &localefiles.File{Build: build, Locales: []string{locale},
-			CLDR: string(cldrfull.FileBundle([]string{locale}, cldrdata.AllParts)), Texts: []*localefiles.Translations{texts}}
+			CLDR: string(cldrfull.FileBundle([]string{locale}, cldrdata.AllParts, nil)), Texts: []*localefiles.Translations{texts}}
 		return f.Encode()
 	}
 	for _, c := range []struct {

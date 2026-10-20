@@ -6,20 +6,33 @@
 //   - from cldr-core, unchanged: supplemental/plurals.json, ordinals.json,
 //     parentLocales.json, numberingSystems.json and grammaticalFeatures.json
 //     (each language's grammatical genders and cases);
+//   - from cldr-core, cut to what is read: currencyData.json (each
+//     currency's minor digits, the codes regions have used and those in use
+//     today);
 //   - numbers.json and listPatterns.json, every locale's
 //     main/<tag>/numbers.json (cldr-numbers-full) and listPatterns.json
 //     (cldr-misc-full) gathered into one file each, keeping only the keys
-//     this package reads, with their values unchanged. ./extract writes them
-//     from the unpacked npm packages.
+//     this package reads, with their values unchanged;
+//   - currencies.json (cldr-numbers-full: symbols, and the plural names of
+//     the currencies in use today), ca-gregorian.json, dateFields.json and
+//     timeZoneNames.json (cldr-dates-full: Gregorian names and patterns,
+//     available formats, relative-time forms, the GMT format) and
+//     units.json (cldr-units-full: the duration units), gathered the same
+//     way but holding each locale's own values only, those its CLDR parent
+//     does not already give it (sources.go reads them back resolved along
+//     the same chain).
 //
-// Building Nomi needs no network; upgrading CLDR is replacing those files
-// with a newer release's, changing Release, and running `go generate
+// ./extract writes them from the unpacked npm packages. Building Nomi needs
+// no network; upgrading CLDR is replacing those files with a newer
+// release's, changing Release, and running `go generate
 // ./internal/cldrfull`.
 //
-// It writes internal/cldrfull's root.cldr (plural rules, parent locales and
-// numbering-system digits) and locales.cldr (every locale's number symbols,
-// decimal and percent patterns, list patterns, and grammatical genders and
-// cases), in the format
+// It writes internal/cldrfull's root.cldr (plural rules, parent locales,
+// numbering-system digits, and ISO 4217 codes with their minor digits) and
+// locales.cldr (every locale's number symbols, decimal, percent and
+// currency patterns, list patterns, grammatical genders and cases, currency
+// symbols and names, calendar names and patterns, available formats,
+// relative-time forms and duration units), in the format
 // internal/cldrdata's comment gives. The rules are kept as CLDR writes them,
 // without samples; every one must parse with cldrdata.ParseRule, and every
 // number pattern with cldrdata.ParsePattern. The samples stay in the
@@ -227,12 +240,28 @@ func Generate(dir string) ([]byte, error) {
 	}
 	writeSets(&b, "cardinal", src.Cardinal)
 	writeSets(&b, "ordinal", src.Ordinal)
-	locales, err := ReadLocales(dir)
+	digits, err := readDigits(dir)
 	if err != nil {
 		return nil, err
 	}
-	for _, sys := range sortedKeys(locales.Digits) {
-		fmt.Fprintf(&b, "digits\t%s\t%s\n", sys, locales.Digits[sys])
+	for _, sys := range sortedKeys(digits) {
+		fmt.Fprintf(&b, "digits\t%s\t%s\n", sys, digits[sys])
+	}
+	codes, err := ReadCurrencyCodes(dir)
+	if err != nil {
+		return nil, err
+	}
+	fmt.Fprintf(&b, "currencies\t%s\n", strings.Join(sortedKeys(codes), ","))
+	byDigits := map[int][]string{}
+	for _, code := range sortedKeys(codes) {
+		if n := codes[code]; n != cldrdata.DefaultCurrencyDigits {
+			byDigits[n] = append(byDigits[n], code)
+		}
+	}
+	for n := 0; n <= 18; n++ {
+		if len(byDigits[n]) > 0 {
+			fmt.Fprintf(&b, "currency-digits\t%d\t%s\n", n, strings.Join(byDigits[n], ","))
+		}
 	}
 	return []byte(b.String()), nil
 }

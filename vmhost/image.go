@@ -14,6 +14,8 @@ import (
 	"github.com/nomi-language/nomi/internal/compilerhosts"
 	"github.com/nomi-language/nomi/internal/format"
 	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/internal/mf2"
+	"github.com/nomi-language/nomi/internal/stdformat"
 	"github.com/nomi-language/nomi/internal/stdlibbindings"
 	"github.com/nomi-language/nomi/internal/vm"
 	"github.com/nomi-language/nomi/internal/webtypes"
@@ -65,31 +67,31 @@ func (p *Program) WebDeclarations() string {
 }
 
 func (p *Program) buildImage(withExports bool) (image []byte, usesCompiler bool, err error) {
-	im, usesCompiler, parts, err := p.image(withExports)
+	im, usesCompiler, need, err := p.image(withExports)
 	if err != nil {
 		return nil, false, err
 	}
-	im.Locales = cldrfull.Bundle(p.locales, parts)
+	im.Locales = cldrfull.Bundle(p.locales, need.parts, need.skeletons)
 	image, err = ir.EncodeImage(im, ir.WithFileNames(p.imageName))
 	return image, usesCompiler, err
 }
 
 // image is the image BuildImage writes, without its locale data, and the
 // parts of that data the program reaches.
-func (p *Program) image(withExports bool) (im ir.Image, usesCompiler bool, parts cldrdata.Parts, err error) {
+func (p *Program) image(withExports bool) (im ir.Image, usesCompiler bool, need localeNeed, err error) {
 	if !withExports || !p.HasExports() {
 		if err := p.RequireMain("build"); err != nil {
-			return ir.Image{}, false, 0, err
+			return ir.Image{}, false, localeNeed{}, err
 		}
 	}
 	if sites := p.leftovers(); len(sites) > 0 {
-		return ir.Image{}, false, 0, &LeftoversRemain{Sites: sites}
+		return ir.Image{}, false, localeNeed{}, &LeftoversRemain{Sites: sites}
 	}
 	var roots []*ir.Func
 	if p.HasMain() {
 		mainFn := p.entryFunc("main")
 		if mainFn == nil {
-			return ir.Image{}, false, 0, p.blockedName("main")
+			return ir.Image{}, false, localeNeed{}, p.blockedName("main")
 		}
 		roots = vm.MainRoots(p.entry, mainFn)
 	}
@@ -97,10 +99,10 @@ func (p *Program) image(withExports bool) (im ir.Image, usesCompiler bool, parts
 	if withExports {
 		for _, e := range p.res.Exports {
 			if e.Func == nil {
-				return ir.Image{}, false, 0, p.blockedName(e.Name)
+				return ir.Image{}, false, localeNeed{}, p.blockedName(e.Name)
 			}
 			if !e.Lowered() {
-				return ir.Image{}, false, 0, &Blocked{Reasons: []string{fmt.Sprintf(
+				return ir.Image{}, false, localeNeed{}, &Blocked{Reasons: []string{fmt.Sprintf(
 					"[%s] the JSON conversion of its arguments or result is not supported yet", e.Name)}}
 			}
 			x := ir.Export{Name: e.Name, Func: e.Func, Encode: e.Encode}
@@ -123,7 +125,7 @@ func (p *Program) image(withExports bool) (im ir.Image, usesCompiler bool, parts
 		}
 	}
 	if found := p.machine(io.Discard).Unretained(roots, boots); len(found) > 0 {
-		return ir.Image{}, false, 0, p.blocked(found)
+		return ir.Image{}, false, localeNeed{}, p.blocked(found)
 	}
 	// The image carries only what the program can run: the functions the
 	// VM's own walk reaches from main, the boot and the exports. A lowering
@@ -157,19 +159,97 @@ func (p *Program) image(withExports bool) (im ir.Image, usesCompiler bool, parts
 		HasMain:  p.HasMain(),
 		Root:     root,
 		Exports:  exports,
-	}, usesCompiler, localeParts(vm.ReachedCrossings(p.entry, p.res.IRModules(), roots, boots)), nil
+	}, usesCompiler, localeNeeds(vm.ReachedCrossings(p.entry, p.res.IRModules(), roots, boots), mods), nil
 }
 
-// localeParts is the parts of the CLDR data the crossings read
-// (stdlibbindings.LocaleParts): what an image of a program that reaches
-// them carries. A program that reaches none carries no locale data.
-func localeParts(crossings []string) cldrdata.Parts {
+func init() { cldrfull.Resolver = stdformat.ResolveSkeleton }
+
+// localeNeed is what of the CLDR data an image carries: the parts its
+// crossings read, and the skeletons it formats dates with when all of them
+// are known (nil when none are, or some are made while it runs).
+type localeNeed struct {
+	parts     cldrdata.Parts
+	skeletons []string
+}
+
+// localeNeeds is the CLDR data an image of mods, which reaches crossings,
+// carries (stdlibbindings.LocaleParts). A program that reaches no crossing
+// that reads locale data carries none.
+//
+// Messages read more than their crossing says: a message's text may use
+// `:currency` or the date functions, so the parts those need are added
+// when the program's message tables use them, and `:datetime`'s fields
+// add their skeletons. A program that loads catalogs while it runs may
+// format any of them, and carries all.
+//
+// A program whose skeletons are all literals (vm.SkeletonLiterals) or
+// message fields carries each one's resolved pattern instead of the
+// locales' available formats.
+func localeNeeds(crossings []string, mods []*ir.Module) localeNeed {
 	table := stdlibbindings.LocaleParts()
-	var parts cldrdata.Parts
+	reached := map[string]bool{}
+	var need localeNeed
 	for _, c := range crossings {
-		parts |= table[c]
+		need.parts |= table[c]
+		reached[c] = true
 	}
-	return parts
+	dynamic := false
+	var skeletons []string
+	if reached["messageformat.format_raw"] {
+		messages, _ := vm.MessageTables(mods, vm.ModuleFuncs(mods), stdMessage)
+		parts, fields := messageParts(messages)
+		need.parts |= parts
+		skeletons = append(skeletons, fields...)
+		if reached["messageformat.load_raw"] {
+			need.parts |= cldrdata.PartCurrencies | cldrdata.PartCurrencyCodes | cldrdata.PartDates | cldrdata.PartSkeletons
+			dynamic = true
+		}
+	}
+	if need.parts&cldrdata.PartSkeletons != 0 || len(skeletons) > 0 {
+		literals, made := vm.SkeletonLiterals(mods, vm.ModuleFuncs(mods))
+		skeletons = append(skeletons, literals...)
+		dynamic = dynamic || made
+	}
+	if !dynamic {
+		need.parts &^= cldrdata.PartSkeletons
+		need.skeletons = skeletons
+		if need.skeletons == nil {
+			need.skeletons = []string{}
+		}
+	}
+	return need
+}
+
+// messageParts are the parts of the CLDR data the functions message
+// tables' texts use need beyond a message's own crossing, and the
+// skeletons their `:datetime` field options name.
+func messageParts(tables []string) (cldrdata.Parts, []string) {
+	var parts cldrdata.Parts
+	var skeletons []string
+	for _, text := range tables {
+		t, err := mf2.DecodeTable(text)
+		if err != nil {
+			continue
+		}
+		for _, src := range t.Texts {
+			m, errs := mf2.Parse(src)
+			if len(errs) > 0 {
+				continue
+			}
+			for _, f := range mf2.Functions(m) {
+				switch f.Name {
+				case "currency":
+					parts |= cldrdata.PartCurrencies | cldrdata.PartCurrencyCodes | cldrdata.PartPlurals
+				case "date", "time", "datetime":
+					parts |= cldrdata.PartDates
+					if skel := mf2.Skeleton(f); f.Name == "datetime" && skel != "" {
+						skeletons = append(skeletons, skel)
+					}
+				}
+			}
+		}
+	}
+	return parts, skeletons
 }
 
 // imageName is how a built image names a source file, as `go build

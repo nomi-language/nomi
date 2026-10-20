@@ -30,6 +30,7 @@ var stdlibInventory = []stdModuleRow{
 	// hover renderer; internal/compilerhosts answers them.
 	{module: "compiler", permanent: true},
 	{module: "contains"},
+	{module: "currency"},
 	{module: "context"},
 	{module: "debug"},
 	{module: "decimal"},
@@ -56,6 +57,8 @@ var stdlibInventory = []stdModuleRow{
 	{module: "maybe"},
 	{module: "message"},
 	{module: "messageformat"},
+	{module: "money"},
+	{module: "moneyformat"},
 	{module: "multiply"},
 	{module: "plural"},
 	{module: "startup"},

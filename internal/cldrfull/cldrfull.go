@@ -22,6 +22,11 @@ import (
 	"github.com/nomi-language/nomi/internal/stdlocale"
 )
 
+// Resolver is the date-time pattern generator a bundle with skeletons
+// resolves each one by (stdformat.ResolveSkeleton, which vmhost installs:
+// stdformat's tests read this package, so it cannot import stdformat).
+var Resolver func(d *cldrdata.Data, tag, skeleton string) string
+
 //go:generate go run ../cldrgen/gen
 
 //go:embed root.cldr
@@ -45,28 +50,35 @@ var Full = sync.OnceValue(func() *cldrdata.Data {
 func Sizes() (root, locales int) { return len(rootBlob), len(localesBlob) }
 
 // Bundle is the data a program carries: locales (canonical tags; nil for
-// every locale) cut to parts, as cldrdata.Data.Select writes it.
-func Bundle(locales []string, parts cldrdata.Parts) []byte {
-	return selection(cldrdata.Selection{Locales: locales, Parts: parts})
+// every locale) cut to parts, as cldrdata.Data.Select writes it. skeletons,
+// when not nil, are every skeleton the program formats dates with, whose
+// patterns the bundle holds resolved for each locale in place of its
+// available formats (cldrdata.Selection.Skeletons).
+func Bundle(locales []string, parts cldrdata.Parts, skeletons []string) []byte {
+	return selection(cldrdata.Selection{Locales: locales, Parts: parts, Skeletons: skeletons})
 }
 
 // WebBundle is the data a browser build's image carries: Bundle's, with
 // the number and list records of the embedded locales alone, the rest
 // named as in locale files.
-func WebBundle(locales, embedded []string, parts cldrdata.Parts) []byte {
-	return selection(cldrdata.Selection{Locales: locales, Parts: parts, Embedded: embedded})
+func WebBundle(locales, embedded []string, parts cldrdata.Parts, skeletons []string) []byte {
+	return selection(cldrdata.Selection{Locales: locales, Parts: parts, Embedded: embedded, Skeletons: skeletons})
 }
 
 // FileBundle is the data a browser build's locale file carries for
 // locales: their number and list records, cut to parts.
-func FileBundle(locales []string, parts cldrdata.Parts) []byte {
-	return selection(cldrdata.Selection{Locales: locales, Parts: parts, File: true})
+func FileBundle(locales []string, parts cldrdata.Parts, skeletons []string) []byte {
+	return selection(cldrdata.Selection{Locales: locales, Parts: parts, File: true, Skeletons: skeletons})
 }
 
 func selection(sel cldrdata.Selection) []byte {
 	d := Full()
 	sel.Chain = func(tag string) []string { return stdlocale.Fallbacks(d, tag) }
 	sel.PluralChain = func(tag string) []string { return stdlocale.PluralFallbacks(d, tag) }
+	sel.Resolve = Resolver
+	if sel.Skeletons != nil && Resolver == nil {
+		panic("cldrfull: a bundle with skeletons needs a Resolver")
+	}
 	return d.Select(sel)
 }
 
@@ -81,7 +93,7 @@ func ForProgram(locales []string) *cldrdata.Data {
 	}
 	key := strings.Join(locales, ",")
 	load, _ := programData.LoadOrStore(key, sync.OnceValue(func() *cldrdata.Data {
-		d, err := cldrdata.Decode(Bundle(locales, cldrdata.AllParts))
+		d, err := cldrdata.Decode(Bundle(locales, cldrdata.AllParts, nil))
 		if err != nil {
 			panic("cldrfull: a program's CLDR bundle does not decode: " + err.Error())
 		}

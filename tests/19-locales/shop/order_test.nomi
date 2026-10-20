@@ -1,8 +1,10 @@
 import {
     std/calendar.Date
+    std/currency.Currency
     std/locale.Locale
     std/localize.Localize
     std/message.Message
+    std/money.Money
     order
 }
 
@@ -64,16 +66,46 @@ test "a list is joined as the locale joins one, and the verb agrees with its len
     |> Message.format(Locale`pt`) == "Anna, Ben e Chloé estão vendo este item"
 }
 
-test "a date selects by its day of the week" {
+test "a total is written as the reader's locale writes an amount in its currency" {
+    total = #Money{amount: 12.5d, currency: Currency`EUR`}
+    assert order.order_total(total) |> Message.format(Locale`en`) == "Total: €12.50"
+    assert order.order_total(total) |> Message.format(Locale`pl`) == "Razem: 12,50\u{a0}€"
+    assert order.order_total(total) |> Message.format(Locale`de`) == "Gesamt: 12,50\u{a0}€"
+    assert order.order_total(total) |> Message.format(Locale`fr`) == "Total\u{202f}: 12,50\u{a0}€"
+    assert order.order_total(total) |> Message.format(Locale`ja`) == "合計: €12.50"
+
+    // The yen has no minor digits, and Japanese writes its own sign.
+    yen = #Money{amount: 1500d, currency: Currency`JPY`}
+    assert order.order_total(yen) |> Message.format(Locale`ja`) == "合計: ￥1,500"
+    assert order.order_total(yen) |> Message.format(Locale`en`) == "Total: ¥1,500"
+
+    // A total of three books, summed in their currency.
+    price = #Money{amount: 4.20d, currency: Currency`EUR`}
+    cart = [price, price, price]
+    assert order.order_total(Iter.sum(cart)) |> Message.format(Locale`pl`) == "Razem: 12,60\u{a0}€"
+}
+
+test "a shipping date names the weekday, the month and the day" {
     pl = Locale`pl`
-    tuesday = try Date"2026-10-20"
-    wednesday = try Date"2026-10-21"
-    sunday = try Date"2026-10-25"
-    assert order.ships_on(tuesday) |> Message.format(Locale`en`) == "Ships on Tuesday"
-    assert order.ships_on(tuesday) |> Message.format(pl) == "Wysyłka we wtorek"
-    assert order.ships_on(wednesday) |> Message.format(pl) == "Wysyłka w środę"
-    assert order.ships_on(sunday) |> Message.format(pl) == "Wysyłka w niedzielę"
-    assert order.ships_on(sunday) |> Message.format(Locale`pt`) == "Envio no domingo"
+    tuesday = Date`2026-10-20`
+    wednesday = Date`2026-10-21`
+    sunday = Date`2026-10-25`
+    assert order.ships_on(tuesday) |> Message.format(Locale`en`) == "Ships Tuesday, October 20"
+    assert order.ships_on(tuesday) |> Message.format(pl) == "Wysyłka we wtorek, 20 października"
+    assert order.ships_on(wednesday) |> Message.format(pl) == "Wysyłka w środę, 21 października"
+    assert order.ships_on(sunday) |> Message.format(pl) == "Wysyłka w niedzielę, 25 października"
+
+    assert order.ships_on(tuesday)
+    |> Message.format(Locale`de`) == "Versand am Dienstag, 20. Oktober"
+
+    assert order.ships_on(tuesday) |> Message.format(Locale`fr`) == "Expédition le mardi 20 octobre"
+    assert order.ships_on(tuesday) |> Message.format(Locale`ja`) == "10月20日火曜日発送"
+    assert order.ships_on(sunday) |> Message.format(Locale`pt`) == "Envio no domingo, 25 de outubro"
+
+    // pt-PT has no catalog of its own: it reads pt's text, and writes the
+    // date as Portugal does.
+    assert order.ships_on(sunday)
+    |> Message.format(Locale`pt-PT`) == "Envio no domingo, 25 de outubro"
 }
 
 test "a noun formats itself as its nominative for one thing" {

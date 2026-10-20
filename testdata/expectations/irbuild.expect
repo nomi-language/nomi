@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 394
+records 395
 declared-cases 0
-failing 81
+failing 82
 C assert_subject_test.nomi@52b656b5ada294aa
 E 1
 N 0
@@ -1301,6 +1301,35 @@ S
 S
 T ok <dir>/control_test.nomi :: a literal argument
 T test result: ok. 1 passed, 0 failed
+T
+C control_test.nomi@76453e9371c0a6e9
+E 1
+N 0
+H 003a684a8c0304067875a181388c087543bc27e2bbf3ef9fd4cc8d5bce49dd95
+S -- control_test.nomi 340 --
+S import {
+S     std/locale.Locale
+S     std/strings.ListWidth
+S }
+S
+S test "a named argument past an omitted default" {
+S   assert String.join_list(["a", "b"], Locale`en`, width: .Short) == "a & b"
+S }
+S
+S test "a failing one still reports the call's value" {
+S   w = ListWidth.Short
+S   assert String.join_list(["a", "b"], Locale`en`, width: w) == "a and b"
+S }
+S
+S
+T ok <dir>/control_test.nomi :: a named argument past an omitted default
+T FAIL <dir>/control_test.nomi :: a failing one still reports the call's value
+T   line 12: assertion failed
+T     assert String.join_list(["a", "b"], Locale`en`, width: w) == "a and b"
+T     values:
+T       String.join_list(["a", "b"], Locale`en`, width: w)
+T         = "a & b"
+T test result: FAILED. 1 passed, 1 failed
 T
 C control_test.nomi@830d067e88adfb32
 E 1

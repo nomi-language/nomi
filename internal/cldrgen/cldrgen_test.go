@@ -180,7 +180,7 @@ func TestEveryLocaleResolvesToItsSourceRecords(t *testing.T) {
 func TestABundleAnswersAsTheFullData(t *testing.T) {
 	full := cldrfull.Full()
 	listed := []string{"de-CH", "pl", "ar-EG", "hi", "en-GB"}
-	d, err := cldrdata.Decode(cldrfull.Bundle(listed, cldrdata.AllParts))
+	d, err := cldrdata.Decode(cldrfull.Bundle(listed, cldrdata.AllParts, nil))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,11 +205,11 @@ func TestABundleAnswersAsTheFullData(t *testing.T) {
 	}
 	// A bundle with only the list part carries no number symbols, and one
 	// with no part carries nothing.
-	lists := string(cldrfull.Bundle(listed, cldrdata.PartLists))
+	lists := string(cldrfull.Bundle(listed, cldrdata.PartLists, nil))
 	if strings.Contains(lists, "symbols\t") || strings.Contains(lists, "digits\t") || strings.Contains(lists, "cardinal\t") {
 		t.Errorf("a lists-only bundle carries other parts:\n%s", lists)
 	}
-	if b := cldrfull.Bundle(listed, 0); len(b) != 0 {
+	if b := cldrfull.Bundle(listed, 0, nil); len(b) != 0 {
 		t.Errorf("a bundle with no parts holds %d bytes", len(b))
 	}
 }
@@ -219,7 +219,7 @@ func TestABundleAnswersAsTheFullData(t *testing.T) {
 func TestListedParentsResolveAsEveryParent(t *testing.T) {
 	listed := []string{"no", "es-419", "en-001", "zh-Hant"}
 	decode := func(parts cldrdata.Parts) *cldrdata.Data {
-		d, err := cldrdata.Decode(cldrfull.Bundle(listed, parts))
+		d, err := cldrdata.Decode(cldrfull.Bundle(listed, parts, nil))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -244,7 +244,7 @@ func TestListedParentsResolveAsEveryParent(t *testing.T) {
 	// English and Spanish have most of CLDR's explicit parents; German and
 	// Polish have none.
 	few := []string{"de", "pl"}
-	if p, w := len(cldrfull.Bundle(few, cldrdata.PartListedParents)), len(cldrfull.Bundle(few, cldrdata.PartParents)); p*10 > w {
+	if p, w := len(cldrfull.Bundle(few, cldrdata.PartListedParents, nil)), len(cldrfull.Bundle(few, cldrdata.PartParents, nil)); p*10 > w {
 		t.Errorf("de's and pl's parents take %d bytes, every parent %d", p, w)
 	}
 }

@@ -4765,7 +4765,7 @@ Resolution rules per `X`:
 - **Scale is display-significant, equality is value-based (Model C).** A `Decimal` remembers its scale for display — `1.50d` prints `"1.50"`, `Decimal.scale(1.50d) == 2` — but `==`, `Comparable`, `Hashable`, and pattern matching are *scale-insensitive*: `1.50d == 1.5d` is `True`, and the two are one `Map`/`Set` key. This is the same value-vs-representation split `Float` already has (`-0.0 == +0.0`, reflexive `NaN == NaN`), not a new principle. Two `==`-equal decimals remain observably distinguishable via `Decimal.scale` / display.
 - **Literals** carry a `d` (or `D`) suffix, and the literal's text determines its scale: `1.50d` → scale 2, `1.5d` → scale 1, `5d` → scale 0. Underscore digit separators are allowed between two digits, as in Int and Float literals (`1_000.00d`; `1__0.5d` and `1_d` are errors); exponent notation is not. Runtime/parsed values come from `Decimal.from_string`.
 
-The arithmetic, conversion, and shaping functions live in `std/decimal` (`from_int` / `from_string` / `to_string` / `to_int` / `to_float` / `from_float` / `divide` / `round` / `normalize` / `scale` / `abs` / `negate` / `sign` / `zero?` / `compare` / `min` / `max`), along with the `RoundingMode` enum (`Up | Down | Ceiling | Floor | HalfUp | HalfDown | HalfEven | Unnecessary`), display/debug/equality/hash/order impls, and the standard arithmetic operator impls. `Decimal.format`, `Decimal.format_percent`, `Decimal.parse_in` and `Decimal.parse_percent_in` format and parse it for a locale (§41). A currency-aware `Money` type is deliberately deferred to a later stdlib layer that builds on `Decimal` without changing it.
+The arithmetic, conversion, and shaping functions live in `std/decimal` (`from_int` / `from_string` / `to_string` / `to_int` / `to_float` / `from_float` / `divide` / `round` / `normalize` / `scale` / `abs` / `negate` / `sign` / `zero?` / `compare` / `min` / `max`), along with the `RoundingMode` enum (`Up | Down | Ceiling | Floor | HalfUp | HalfDown | HalfEven | Unnecessary`), display/debug/equality/hash/order impls, and the standard arithmetic operator impls. `Decimal.format`, `Decimal.format_percent`, `Decimal.parse_in` and `Decimal.parse_percent_in` format and parse it for a locale (§41). `Money` (`std/money`, §41 *Money*) pairs a `Decimal` amount with a `Currency` and builds on `Decimal` without changing it.
 
 `Unit` is the type for functions that don't return a meaningful value. Can be omitted from function signatures:
 
@@ -10027,6 +10027,12 @@ site. A backtick literal (`` Date`2026-05-04` ``) is parsed at compile
 time: it is a `Date`, and a malformed one is a compile error. See §16
 Typed Literals for the underlying mechanism.
 
+A calendar value writes itself for a reader in a locale with `format` (a
+style) and `format_fields` (a skeleton, `` DateFields`yMMMd` ``), reads what
+a reader typed with `parse_in`, and writes and reads a fixed numeric
+pattern, the same in every locale, with `to_string_with` and `parse_with`
+(`` DatePattern`yyyyMMdd` ``); §41 *Dates and times* gives them.
+
 ### Embedded IANA tzdata
 
 `std/calendar` embeds Go's `time/tzdata` package (≈ 450 KB) so IANA
@@ -10123,7 +10129,9 @@ any composite generator when one is needed.
 
 `std/locale` provides `Locale`, and `std/plural` provides CLDR's plural
 rules. `Int`, `Float`, `Decimal` and `String` format and parse numbers and
-join lists for a locale, `std/localize` holds the `Localize` interface
+join lists for a locale, `std/currency` and `std/money` provide `Currency`
+and `Money`, the calendar types and `Duration` format and parse dates,
+times and lengths of time, `std/localize` holds the `Localize` interface
 and the parse error, and `std/message` holds the `Message` a `message`
 declaration returns (*Messages* below). All the locale data comes from one pinned CLDR release,
 48.2, and a program carries the locales its `nomi.toml` lists.
@@ -10427,6 +10435,8 @@ pub enum NumberParseError {     // std/localize
     Unexpected {at: Int, text: String}
     Grouping {at: Int}
     OutOfRange
+    TooManyFractionDigits {max: Int}                   // Money.parse
+    WrongCurrency {expected: Currency, found: String}  // Money.parse
 }
 ```
 
@@ -10485,6 +10495,190 @@ start form, so `en` writes `a, b, and c` and `a and b`, `en-GB` `a, b and c`,
 `pl` `a, b i c` and `ja` `a、b、c`. An `Iter` is materialized first
 (`Iter.to_list()`).
 
+### Money
+
+`std/currency` provides `Currency` and `std/money` provides `Money`, the
+types payment, invoicing and exchange-rate libraries share:
+
+```nomi
+pub opaque type Currency String   // std/currency
+
+fn parse(text: String) -> Result<Currency, Error>                  // `EUR`, or `BTC:8`
+fn iso(code: String) -> Result<Currency, Error>
+fn custom(code: String, minor_digits: Int) -> Result<Currency, Error>
+fn code(currency: Currency) -> String
+fn minor_digits(currency: Currency) -> Int
+fn iso?(currency: Currency) -> Bool
+
+pub struct Money {                // std/money
+    amount: Decimal
+    currency: Currency
+}
+
+pub enum CurrencyDisplay {
+    Symbol
+    Narrow
+    Code
+    Name
+}
+
+fn format(money: Money, locale: Locale, display: CurrencyDisplay = CurrencyDisplay.Symbol) -> String
+fn round(money: Money, mode: RoundingMode = RoundingMode.HalfEven) -> Money
+fn parse(text: String, locale: Locale, currency: Currency, lenient: Bool = False) -> Result<Money, NumberParseError>
+```
+
+- **ISO currencies.** `` Currency`EUR` `` is an ISO 4217 currency, current
+  or historical, as the pinned CLDR lists it, with its minor digits (EUR 2,
+  JPY 0, BHD 3). A code CLDR does not list is a compile error at the literal:
+  ``typed literal Currency`BTC` is invalid: `BTC` is not an ISO 4217
+  currency: a custom currency names its minor digits, as Currency`BTC:2` ``.
+- **Custom currencies.** `` Currency`BTC:8` `` and `Currency.custom("BTC",
+  8)` make a currency ISO does not list: a code of 1 to 12 of `A`–`Z` and
+  `0`–`9` starting with a letter, that is not an ISO code, and 0 to 18 minor
+  digits. Two custom currencies are equal when their codes and digits are,
+  so `PTS:0` and `PTS:2` are two currencies. The literal checks the same
+  rules when the program is checked (`currency.Error`: `Malformed {text}`,
+  `IsoCode {code}`, `NotIso {code}`, `Digits {digits}`). If a CLDR upgrade
+  lists a custom code as ISO, its literal stops compiling.
+- **Arithmetic.** `Money` implements `Add`, `Subtract`, `Multiply<Int,
+  Money>` and `Summable`, all exact. Two amounts in two currencies trap,
+  naming both, as `Int` overflow does: `Money.add: the amounts are in two
+  currencies, EUR and PLN`, and `PTS:0 and PTS:2` for two custom currencies
+  of one code. `Money.empty_sum()` is zero in `XXX`, ISO's code for no
+  currency, which `+` leaves the other amount alone for, so `Iter.sum` of a
+  list of amounts is their total in their currency. Two amounts are equal
+  when their currencies are and their amounts are equal numbers. Std has no
+  exchange rates; a library that converts checks `m.currency` first.
+- **Rounding.** `Money.round` rounds the amount to its currency's minor
+  digits, half to even unless `mode` says otherwise.
+- **Formatting** writes the locale's currency pattern with the currency as
+  `display` says: its `Symbol` (`€`, `US$` in `en-CA`), its `Narrow` symbol
+  (`$`), its ISO `Code`, or its `Name` in the plural form the amount takes,
+  by the locale's unit pattern (`12.50 euros`). The amount shows at least
+  the currency's minor digits and every digit it has, so formatting rounds
+  nothing. A symbol made of letters is kept apart from the digits by CLDR's
+  `alphaNextToNumber` pattern (`BTC 0.50000000` in `en`, U+00A0). A custom
+  currency has no symbol or name in CLDR, so every display writes its code.
+  `Money` implements `Localize` with `format` and `Display` as the amount
+  and the code, the same everywhere (`12.50 EUR`).
+- **Parsing.** `Money.parse` reads what `format` writes, with the currency's
+  symbol, narrow symbol or code where the pattern puts it, and the
+  allowances of `Decimal.parse_in`; lenient also takes the symbol or code on
+  either side of the number, or none. A different currency is
+  `WrongCurrency` (`12,50 zł` read as euros), and more fraction digits than
+  the currency has is `TooManyFractionDigits`. The digits typed are the
+  amount's scale.
+
+```nomi
+Money.format(#Money{amount: 12.5d, currency: Currency`EUR`}, Locale`pl`)          // "12,50 €" (U+00A0)
+Money.format(#Money{amount: 1500d, currency: Currency`JPY`}, Locale`ja`)          // "￥1,500"
+Money.format(#Money{amount: 2d, currency: Currency`EUR`}, Locale`en`, display: .Name)  // "2.00 euros"
+Money.parse("12,50 €", Locale`pl`, Currency`EUR`)                                // Ok(12.50 EUR)
+```
+
+### Dates and times
+
+The calendar types write themselves for a reader in three ways, Gregorian
+only:
+
+```nomi
+// Date (DateStyle and DateFields), and alike for Time (TimeStyle,
+// TimeFields), NaiveDateTime and DateTime (both styles, DateTimeFields)
+fn format(d: Date, locale: Locale, style: DateStyle = DateStyle.Medium) -> String
+fn format_fields(d: Date, locale: Locale, fields: DateFields) -> String
+fn parse_in(text: String, locale: Locale, style: DateStyle = DateStyle.Short, lenient: Bool = False) -> Result<Date, Error>
+fn to_string_with(d: Date, pattern: DatePattern) -> String
+fn parse_with(text: String, pattern: DatePattern) -> Result<Date, Error>
+
+fn format(dt: DateTime, locale: Locale, date: DateStyle = DateStyle.Medium, time: TimeStyle = TimeStyle.Short) -> String
+fn weekday(d: Date) -> Weekday
+```
+
+- **Styles.** `DateStyle` and `TimeStyle` are `Full`, `Long`, `Medium` and
+  `Short`, and the locale decides the rest: `Tuesday, October 20, 2026`,
+  `October 20, 2026`, `Oct 20, 2026` and `10/20/26` in `en`. A date and a
+  time join as the locale's date-time pattern for the date's style joins
+  them. A `Full` or `Long` time of a `DateTime` ends with its offset in the
+  locale's GMT format (`GMT+02:00`, `UTC+2` in `fr`); zone names are not
+  std's. A `Time` and a `NaiveDateTime` have no zone, so their `Full` and
+  `Long` times write what `Medium` does.
+- **Skeletons.** `DateFields`, `TimeFields` and `DateTimeFields` name the
+  fields a value shows and their widths as a CLDR skeleton: `y` the year,
+  `M` or `L` the month (`M` its number, `MMM` its short name, `MMMM` its
+  name), `d` the day, `E` the weekday, `G` the era, `j` the hour as the
+  locale writes it (`h` a 12-hour clock's, `H` a 24-hour one's), `m`, `s`
+  and `S`. Each locale's data gives the order, the punctuation and the
+  words: `` DateFields`MMMMd` `` is `October 20` in `en`, `20 października` in
+  `pl` and `10月20日` in `ja`. This is ICU's date-time pattern generator over
+  the locale's available formats (UTS #35, *Matching Skeletons*): the
+  available skeleton with the same fields and the nearest widths, widened to
+  the widths asked for, except a field the locale writes in another form
+  (`ja` writes a month as a number where a skeleton names it); a skeleton
+  with date and time fields no one format covers is the two joined. The
+  literal is checked when the program is checked: a letter that is no
+  field, a field the type does not hold (an hour in a `DateFields`), a field
+  named twice or too wide is a compile error at the literal. When every
+  skeleton a built program uses is a literal, the build resolves each one
+  for each listed locale and the image carries those patterns instead of
+  the locales' available formats.
+- **Fixed patterns.** `DatePattern`, `TimePattern` and `DateTimePattern`
+  are numeric LDML patterns that write the same text in every locale, for
+  file names, logs and protocols: `y` (`yy` two digits), `M`, `d`, `D`, `H`,
+  `m`, `s` (each doubled for two digits), `S` (one per fraction digit), and
+  quoted or non-letter text. A month or weekday name, AM or PM, an era and a
+  zone are words or need them, so a pattern holds none: ``typed literal
+  DatePattern`dd MMM yyyy` is invalid: invalid format: `MMM` writes the
+  month's name, which is a word of a language: a fixed pattern writes
+  numbers, the same in every locale; write it for a reader with a skeleton
+  and a locale, as Date.format_fields(date, locale, DateFields`yMMMd`)``.
+  `parse_with` reads what `to_string_with` writes, a one-digit field
+  standing for a two-digit one. `DatePattern.parse` and its kin check a
+  pattern made while the program runs.
+- **Parsing.** `parse_in` reads text by the locale's pattern at a style,
+  strictly by default: a two-digit field may be written with one digit, any
+  space stands for a space the locale writes, and ASCII digits for the
+  locale's. Lenient also reads names in any width or case, with or without
+  their final period, any spaces and punctuation between fields, a
+  four-digit year where the locale writes two, and spaces around the text.
+  A two-digit year is 2000 plus its digits. Text that does not read is
+  `Error.InvalidFormat`, naming what was expected where, and a value that
+  is no date `Error.InvalidValue` (`month 2 of 2026 has no day 31`).
+- **`Weekday`** is `Monday` to `Sunday`; `Date.weekday` gives the date's.
+- `Date`, `Time`, `NaiveDateTime` and `DateTime` implement `Localize` with
+  `format`'s defaults. `Display` stays ISO 8601.
+
+### Durations and relative time
+
+```nomi
+fn format(d: Duration, locale: Locale, width: ListWidth = ListWidth.Wide) -> String           // impl Duration
+fn format_relative(count: Int, unit: TimeUnit, locale: Locale, numeric: Bool = False) -> String  // impl TimeUnit
+
+pub enum TimeUnit {   // std/calendar
+    Second
+    Minute
+    Hour
+    Day
+    Week
+    Month
+    Quarter
+    Year
+}
+```
+
+`Duration.format` writes each unit the length has, hours down to
+nanoseconds, in the plural form its count takes, with CLDR's duration unit
+patterns at `width` (long, short or narrow words), joined by the locale's
+unit list pattern: `1 hour, 30 minutes` in `en`, `1 godzina i 30 minut` in
+`pl`. A length is counted in hours, since a day is civil; zero is `0
+seconds`. `Duration` implements `Localize` with it.
+
+`TimeUnit.format_relative` writes `count` units from now: `in 3 days` and
+`3 days ago` in `en`, `vor 3 Tagen` in `de`, `za 3 tygodnie` and `za 5
+tygodni` in `pl`, each in the plural form the count takes. Unless `numeric:
+True`, a count the locale has a word for is that word (`yesterday`,
+`vorgestern`). Relative time takes a civil unit and a count, not a
+`Duration`, because a month is no fixed length.
+
 ### `Localize`
 
 ```nomi
@@ -10495,7 +10689,9 @@ pub interface Localize {   // std/localize
 
 `Localize` is how a type reads in a locale, as `Display` is how it reads in a
 log line. `Int`, `Float` and `Decimal` implement it with their `format` and
-its defaults, `String` with itself, and `Message` with `Message.format`.
+its defaults, `String` with itself, `Money`, `Date`, `Time`,
+`NaiveDateTime`, `DateTime` and `Duration` with theirs, and `Message` with
+`Message.format`.
 
 ### Messages
 
@@ -10550,19 +10746,34 @@ arguments, `Debug` shows `cart.cart_items(3)`, and `Message` implements
 locale.
 
 The functions MF2 text formats with are the stable `:string`, `:number`,
-`:integer` and `:percent`, and four of Nomi's own, in the `nomi:` namespace
-MF2 gives a function an implementation adds (a tool that does not know one
-still parses the text):
+`:integer`, `:percent` and `:currency`, the draft `:date`, `:time` and
+`:datetime`, and four of Nomi's own, in the `nomi:` namespace MF2 gives a
+function an implementation adds (a tool that does not know one still parses
+the text):
 
 | Function | Parameter type | Options |
 |---|---|---|
 | `:integer` | `Int` | `select`, `useGrouping`, `minimumIntegerDigits` |
 | `:number`, `:percent` | `Int`, `Float`, `Decimal` | those, `minimumFractionDigits`, `maximumFractionDigits` |
 | `:string` | `String`, an enum whose variants carry nothing | none |
+| `:currency` | `Money` (std/money) | `currencyDisplay` (`symbol`, `narrowSymbol`, `code`, `name`) |
+| `:date` | `Date`, `NaiveDateTime`, `DateTime` | `style` (`full`, `long`, `medium` when left out, `short`) |
+| `:time` | `Time`, `NaiveDateTime`, `DateTime` | `style` (`short` when left out) |
+| `:datetime` | `Date`, `Time`, `NaiveDateTime`, `DateTime` | `dateStyle`, `timeStyle`, or the fields `weekday`, `era`, `year`, `month`, `day`, `hour`, `minute`, `second`, `fractionalSecondDigits`, with `hourCycle` |
 | `:nomi:noun` | `Noun` | `case` (a case of the locale's language, `nominative` when left out), `count` (a whole number or an `Int` parameter, 1 when left out) |
 | `:nomi:gender` | `Noun` | none |
 | `:nomi:list` | `List<String>` | none |
 | `:nomi:weekday` | `Date` (std/calendar) | none |
+
+`:currency` writes an amount as `Money.format` does. `:date` and `:time`
+write a value at a style, and `:datetime` at its `dateStyle` and
+`timeStyle` or by the fields its options name, as a skeleton
+(`weekday=long month=long day=numeric` is `MMMMEEEEd`; `hour=numeric` is `j`,
+and `hourCycle` makes it `h` or `H`); with neither it writes the date at
+`medium` and the time at `short`. A field the value lacks is an error at the
+option (`` en: `hour` names a time of day, and `$day` is a `Date`, which has
+none ``), and so are styles beside fields. None of these selects: a
+selector by one is an error, whose help points to `:nomi:weekday`.
 
 `:nomi:list` writes the list as `String.join_list` joins it in the locale and
 selects by its length, as a plural selector of an `Int` does. `:nomi:weekday`
@@ -10575,8 +10786,8 @@ that writes it is an error. `:nomi:noun` and `:nomi:gender` are below.
 writes its value with `Localize`, so its type must implement `Localize`
 (`Int`, `Float`, `Decimal`, `String` and `Message` do). An enum selected or
 written with `:string` reads as its variant's name (`Shipped`), whatever its
-`Debug` says. `:currency`, `:offset` and the date functions are each
-`` `:currency` is not supported yet ``.
+`Debug` says. `:offset` and `:unit` are each `` `:offset` is not supported
+yet ``.
 
 #### Catalogs
 

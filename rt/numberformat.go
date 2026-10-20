@@ -8,13 +8,19 @@ package rt
 // needs a representation every generated package shares. The parsing itself
 // is internal/stdformat's.
 type NumberParseError struct {
-	// Tag is 1..4 in std/localize.nomi's declaration order. 0 means never
+	// Tag is 1..6 in std/localize.nomi's declaration order. 0 means never
 	// constructed.
 	Tag uint8
 	// At is `Unexpected`'s and `Grouping`'s grapheme index.
 	At int64
 	// Text is `Unexpected`'s offending text.
 	Text string
+	// Max is `TooManyFractionDigits`' minor digits.
+	Max int64
+	// Expected and Found are `WrongCurrency`'s currency and the text found
+	// where it goes.
+	Expected Currency
+	Found    string
 }
 
 // Tag values for NumberParseError, in std/localize.nomi's declaration order.
@@ -23,6 +29,8 @@ const (
 	TagNumberParseUnexpected
 	TagNumberParseGrouping
 	TagNumberParseOutOfRange
+	TagNumberParseTooManyFractionDigits
+	TagNumberParseWrongCurrency
 )
 
 // ListStyle is `std/strings.ListStyle`: which list pattern

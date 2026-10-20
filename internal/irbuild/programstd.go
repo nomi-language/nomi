@@ -48,6 +48,7 @@ import (
 var programStdModules = map[string]bool{
 	"extension": true,
 	"message":   true,
+	"money":     true,
 	"sql":       true,
 	"sqltest":   true,
 	"uuid":      true,

@@ -12,6 +12,7 @@ func TestStdEnumOpaqueIndicesNameTheirRow(t *testing.T) {
 	}{
 		{opaqueDuration, "std/duration", "Duration"},
 		{opaqueLocale, "std/locale", "Locale"},
+		{opaqueCurrency, "std/currency", "Currency"},
 	} {
 		if got := opaqueSpecs[c.index]; got.origin != c.origin || got.nomi != c.nomi {
 			t.Errorf("opaqueSpecs[%d] is %s.%s, want %s.%s", c.index, got.origin, got.nomi, c.origin, c.nomi)

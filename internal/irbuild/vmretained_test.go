@@ -1020,6 +1020,22 @@ func vmProbeArgFailure(fn *ir.Func, err error) bool {
 		if t.Kind() == ir.KindDistinct && strings.Contains(err.Error(), " holds "+t.String()+" and received rt.Context") {
 			return true
 		}
+		// The same for a struct parameter's field the probe fills with a
+		// trial leaf: std/money's `Money` holds a `Decimal` and a
+		// distinct `Currency`, and no trial leaf is either.
+		if t.Kind() == ir.KindStruct && t.Layout() != nil {
+			for _, f := range t.Layout().Fields {
+				if f.Type == nil {
+					continue
+				}
+				if f.Type.Kind() == ir.KindDistinct && strings.Contains(err.Error(), " holds "+f.Type.String()+" and received rt.Context") {
+					return true
+				}
+				if f.Type.Kind() == ir.KindDecimal && strings.Contains(err.Error(), "a Decimal operation's left operand is rt.Context") {
+					return true
+				}
+			}
+		}
 		// A Set, Map or Vector parameter the body compares with `==` gets
 		// the list the probe builds for any container a comparison reads
 		// (vmShaper.argFor's Compare arm), so a Set or Map operation on it

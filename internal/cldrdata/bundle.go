@@ -12,7 +12,7 @@ import (
 // Parts are the parts of the data a program reaches, which decide what a
 // bundle carries: a program that never formats a number carries no number
 // symbols, and one that touches no locale data carries nothing.
-type Parts uint8
+type Parts uint16
 
 const (
 	// PartParents is CLDR's parent locales, every one: what
@@ -35,18 +35,37 @@ const (
 	PartAvailable
 	// PartGrammar is each selected locale's grammatical genders and cases.
 	PartGrammar
+	// PartCurrencyCodes is the ISO 4217 codes and their minor digits.
+	PartCurrencyCodes
+	// PartCurrencies is each selected locale's currency symbols, names and
+	// patterns.
+	PartCurrencies
+	// PartDates is each selected locale's month, weekday, day-period and
+	// era names, its date, time and date-time patterns and its GMT format.
+	PartDates
+	// PartSkeletons is each selected locale's available formats: the
+	// patterns a skeleton (`DateFields`) is resolved against while the
+	// program runs. A program whose skeletons are all known when it is
+	// built carries their patterns, resolved (Selection.Skeletons), instead.
+	PartSkeletons
+	// PartRelative is each selected locale's relative-time forms.
+	PartRelative
+	// PartUnits is each selected locale's duration unit patterns.
+	PartUnits
 
 	// AllParts is every part.
-	AllParts = PartParents | PartListedParents | PartPlurals | PartNumbers | PartLists | PartAvailable | PartGrammar
+	AllParts = PartParents | PartListedParents | PartPlurals | PartNumbers | PartLists | PartAvailable | PartGrammar |
+		PartCurrencyCodes | PartCurrencies | PartDates | PartSkeletons | PartRelative | PartUnits
+
+	// sectionParts are the parts that are records of locale sections.
+	sectionParts = PartNumbers | PartLists | PartGrammar | PartCurrencies | PartDates | PartSkeletons | PartRelative | PartUnits
 )
 
 // partOf is the part a locale record belongs to.
 func partOf(key string) Parts {
-	if strings.HasPrefix(key, "list\t") {
-		return PartLists
-	}
-	if key == KeyGenders || key == KeyCases {
-		return PartGrammar
+	kind, _, _ := strings.Cut(key, "\t")
+	if spec, ok := localeKinds[kind]; ok {
+		return spec.part
 	}
 	return PartNumbers
 }
@@ -72,6 +91,14 @@ type Selection struct {
 	// File writes a locale file's bundle: only the selected locales'
 	// sections, which the program's own data already has the rest for.
 	File bool
+	// Skeletons are the skeletons the program formats dates with, known
+	// when it is built, and Resolve the pattern a locale's data, d's, gives
+	// one (the date-time pattern generator). With Skeletons and no
+	// PartSkeletons, each selected locale's section holds a `skeleton`
+	// record per skeleton with its resolved pattern, which the generator
+	// takes as it is, in place of the locale's available formats.
+	Skeletons []string
+	Resolve   func(d *Data, tag, skeleton string) string
 }
 
 // Select writes the bundle a program carries: the data of sel's locales,
@@ -90,7 +117,7 @@ func (d *Data) Select(sel Selection) []byte {
 	var b strings.Builder
 	fmt.Fprintf(&b, "nomi-cldr\t%s\ncldr\t%s\n", FormatVersion, d.Version)
 	if sel.File {
-		sel.Parts &= PartNumbers | PartLists
+		sel.Parts &= sectionParts &^ PartGrammar
 	}
 	if sel.Embedded != nil {
 		var remote []string
@@ -166,7 +193,25 @@ func (d *Data) Select(sel Selection) []byte {
 			}
 		}
 	}
-	sections := sel.Parts & (PartNumbers | PartLists | PartGrammar)
+	if sel.Parts&PartCurrencyCodes != 0 && !sel.File {
+		byDigits := map[int][]string{}
+		for _, code := range d.Currencies() {
+			if n := d.currencies[code]; n != DefaultCurrencyDigits {
+				byDigits[n] = append(byDigits[n], code)
+			}
+		}
+		fmt.Fprintf(&b, "currencies\t%s\n", strings.Join(d.Currencies(), ","))
+		digits := make([]int, 0, len(byDigits))
+		for n := range byDigits {
+			digits = append(digits, n)
+		}
+		sort.Ints(digits)
+		for _, n := range digits {
+			fmt.Fprintf(&b, "currency-digits\t%d\t%s\n", n, strings.Join(byDigits[n], ","))
+		}
+	}
+	resolved := sel.Skeletons != nil && sel.Parts&PartSkeletons == 0 && sel.Parts&PartDates != 0 && sel.Resolve != nil
+	sections := sel.Parts & sectionParts
 	if sections == 0 {
 		return []byte(b.String())
 	}
@@ -218,6 +263,13 @@ func (d *Data) Select(sel Selection) []byte {
 			}
 			fmt.Fprintf(&b, "%s\t%s\n", key, s.recs[key])
 		}
+		if resolved && keep&PartDates != 0 {
+			for _, skel := range sortedUnique(sel.Skeletons) {
+				if p := sel.Resolve(d, s.tag, skel); p != "" {
+					fmt.Fprintf(&b, "skeleton\t%s\t%s\n", skel, p)
+				}
+			}
+		}
 	}
 	if sections&PartNumbers != 0 {
 		for _, sys := range sortedKeys(systems) {
@@ -227,6 +279,12 @@ func (d *Data) Select(sel Selection) []byte {
 		}
 	}
 	return []byte(b.String())
+}
+
+func sortedUnique(xs []string) []string {
+	out := append([]string(nil), xs...)
+	sort.Strings(out)
+	return slices.Compact(out)
 }
 
 // language is a tag's language subtag.

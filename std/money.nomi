@@ -1,0 +1,252 @@
+//# Money: an exact amount in a currency. A `Money` pairs a `Decimal`
+//# amount with a `Currency` (std/currency), so payment, invoicing and
+//# exchange-rate libraries share one type:
+//#
+//#     total = #Money{amount: 12.50d, currency: Currency`EUR`}
+//#     Money.format(total, Locale`en`)   // "€12.50"
+//#     Money.format(total, Locale`pl`)   // "12,50 €"
+//#
+//# The amount keeps every digit it has: adding, subtracting and multiplying
+//# are exact, and only `Money.round` rounds, to the currency's minor
+//# digits. Two amounts in different currencies do not add: `+` and `-`
+//# trap and name both, as `Int` overflow traps. Std has no exchange rates;
+//# a library that has them converts and checks the currency first.
+//# `Money.format` writes an amount as a reader of a locale writes it, and
+//# `Money.parse` reads one back, strictly by default.
+
+import {
+    add.Add
+    bool.Bool.{self, False, True}
+    currency.Currency
+    decimal.{Decimal, RoundingMode}
+    display.Display
+    equatable.Equatable
+    hashable.Hashable
+    int.Int
+    locale.Locale
+    localize.{Localize, NumberParseError}
+    moneyformat
+    multiply.Multiply
+    results.Result.{self, Err, Ok}
+    strings.String
+    subtract.Subtract
+    summable.Summable
+}
+
+/// An exact amount in a currency. Two amounts are equal when their
+/// currencies are and their amounts are equal as numbers: `12.5` and
+/// `12.50` euros are one amount. `Display` gives the amount and the code,
+/// `12.50 EUR`, the same in every locale.
+//! price = #Money{amount: 12.50d, currency: Currency`EUR`}
+//! assert Display.to_string(price) == "12.50 EUR"
+//! assert price == #Money{amount: 12.5d, currency: Currency`EUR`}
+//
+pub struct Money {
+    amount: Decimal
+    currency: Currency
+}
+
+derive Equatable for Money
+derive Hashable for Money
+
+/// How `Money.format` shows the currency: its `Symbol` (`€`, `US$` or `$`
+/// as the locale writes it), its `Narrow` symbol (`$` for every dollar),
+/// its `Code` (`EUR`), or its `Name` in the amount's plural form (`12.50
+/// euros`). A custom currency has no symbol or name in CLDR, so every
+/// display writes its code.
+pub enum CurrencyDisplay {
+    Symbol
+    Narrow
+    Code
+    Name
+}
+
+derive Equatable for CurrencyDisplay
+
+impl Money {
+    /// The amount as a reader of `locale` writes it, with the currency where
+    /// the locale's pattern puts it. The amount shows the currency's minor
+    /// digits, more when it has more, and never loses one: format a rounded
+    /// amount (`Money.round`) to round it. A symbol made of letters is kept
+    /// apart from the digits (`BTC 0.50000000`).
+    //! eur = #Money{amount: 12.5d, currency: Currency`EUR`}
+    //! assert Money.format(eur, Locale`en`) == "€12.50"
+    //! assert Money.format(eur, Locale`pl`) == "12,50\u{a0}€"
+    //! assert Money.format(eur, Locale`de`, display: .Code) == "12,50\u{a0}EUR"
+    //! assert Money.format(eur, Locale`en`, display: .Name) == "12.50 euros"
+    //! assert Money.format(#Money{amount: 1234d, currency: Currency`JPY`}, Locale`ja`) == "￥1,234"
+    //!
+    //! assert Money.format(
+    //!     #Money{amount: 0.5d, currency: Currency`BTC:8`},
+    //!     Locale`en`,
+    //! ) == "BTC\u{a0}0.50000000"
+    //
+    pub fn format(
+        money: Money,
+        locale: Locale,
+        display: CurrencyDisplay = CurrencyDisplay.Symbol,
+    ) -> String {
+        shown = case display {
+            CurrencyDisplay.Symbol -> 0
+            CurrencyDisplay.Narrow -> 1
+            CurrencyDisplay.Code -> 2
+            CurrencyDisplay.Name -> 3
+        }
+
+        moneyformat.format(money.amount, money.currency, locale, shown)
+    }
+
+    /// The amount rounded to its currency's minor digits, half to even
+    /// unless `mode` says otherwise: what a conversion or a share of a bill
+    /// rounds to before it is charged.
+    //! eur = Currency`EUR`
+    //!
+    //! assert Money.round(#Money{amount: 53.90875d, currency: eur}) == #Money{
+    //!     amount: 53.91d,
+    //!     currency: eur,
+    //! }
+    //!
+    //! assert Money.round(#Money{amount: 0.125d, currency: eur}) == #Money{amount: 0.12d, currency: eur}
+    //!
+    //! assert Money.round(#Money{amount: 0.125d, currency: eur}, mode: RoundingMode.HalfUp) == #Money{
+    //!     amount: 0.13d,
+    //!     currency: eur,
+    //! }
+    //!
+    //! assert Money.round(#Money{amount: 99.5d, currency: Currency`JPY`}) == #Money{
+    //!     amount: 100d,
+    //!     currency: Currency`JPY`,
+    //! }
+    //
+    pub fn round(money: Money, mode: RoundingMode = RoundingMode.HalfEven) -> Money {
+        digits = Currency.minor_digits(money.currency)
+        #Money{amount: Decimal.round(money.amount, digits, mode), currency: money.currency}
+    }
+
+    /// Read an amount in `currency` that a reader of `locale` wrote, strictly
+    /// unless `lenient: True`. Strict reads what `Money.format` writes, with
+    /// the currency's symbol, narrow symbol or code where the locale puts
+    /// it, and the allowances `Decimal.parse_in` makes. Lenient also takes
+    /// the symbol or code on either side, or none, and what lenient number
+    /// parsing takes. Either way a different currency is `WrongCurrency`,
+    /// and more digits after the decimal point than the currency has is
+    /// `TooManyFractionDigits`.
+    //! eur = Currency`EUR`
+    //! assert Money.parse("12,50 €", Locale`pl`, eur) == Ok(#Money{amount: 12.50d, currency: eur})
+    //! assert Money.parse("€1,299.50", Locale`en`, eur) == Ok(#Money{amount: 1299.5d, currency: eur})
+    //!
+    //! assert Money.parse("12,50", Locale`pl`, eur, lenient: True) == Ok(
+    //!     #Money{amount: 12.5d, currency: eur}
+    //! )
+    //!
+    //! assert Money.parse("12,50 zł", Locale`pl`, eur) == Err(
+    //!     #NumberParseError.WrongCurrency{expected: eur, found: "zł"}
+    //! )
+    //!
+    //! assert Money.parse("€12.505", Locale`en`, eur) == Err(
+    //!     #NumberParseError.TooManyFractionDigits{max: 2}
+    //! )
+    //
+    pub fn parse(
+        text: String,
+        locale: Locale,
+        currency: Currency,
+        lenient: Bool = False,
+    ) -> Result<Money, NumberParseError> {
+        amount = try moneyformat.parse(text, locale, currency, lenient)
+        Ok(#Money{amount, currency})
+    }
+
+    /// Whether the amount is the sum of no amounts, `Money.empty_sum()`.
+    fn empty?(money: Money) -> Bool {
+        money.currency == Currency`XXX` and Decimal.zero?(money.amount)
+    }
+}
+
+impl Add<Money, Money> for Money {
+    /// The sum of two amounts in one currency, exact. Amounts in two
+    /// currencies trap, naming both: `Money.add: the amounts are in two
+    /// currencies, EUR and PLN`. A custom currency is named with its
+    /// digits, so two of one code are told apart (`PTS:0 and PTS:2`).
+    //! eur = Currency`EUR`
+    //!
+    //! assert #Money{amount: 12.50d, currency: eur} + #Money{amount: 0.75d, currency: eur} == #Money{
+    //!     amount: 13.25d,
+    //!     currency: eur,
+    //! }
+    //
+    fn add(lhs: Money, rhs: Money) -> Money {
+        if Money.empty?(lhs) {
+            rhs
+        } else if Money.empty?(rhs) {
+            lhs
+        } else {
+            moneyformat.require_same("Money.add", lhs.currency, rhs.currency)
+            #Money{amount: lhs.amount + rhs.amount, currency: lhs.currency}
+        }
+    }
+}
+
+impl Subtract<Money, Money> for Money {
+    /// The difference of two amounts in one currency, exact; amounts in two
+    /// currencies trap, as `+` does.
+    //! eur = Currency`EUR`
+    //!
+    //! assert #Money{amount: 12.50d, currency: eur} - #Money{amount: 20d, currency: eur} == #Money{
+    //!     amount: -7.50d,
+    //!     currency: eur,
+    //! }
+    //
+    fn subtract(lhs: Money, rhs: Money) -> Money {
+        if Money.empty?(rhs) {
+            lhs
+        } else {
+            moneyformat.require_same("Money.subtract", lhs.currency, rhs.currency)
+            #Money{amount: lhs.amount - rhs.amount, currency: rhs.currency}
+        }
+    }
+}
+
+impl Multiply<Int, Money> for Money {
+    /// The amount times a count, exact: three of a book's price.
+    //! assert #Money{amount: 12.50d, currency: Currency`EUR`} * 3 == #Money{
+    //!     amount: 37.50d,
+    //!     currency: Currency`EUR`,
+    //! }
+    //
+    fn multiply(money: Money, rhs: Int) -> Money {
+        #Money{amount: money.amount * Decimal.from_int(rhs), currency: money.currency}
+    }
+}
+
+impl Summable for Money {
+    /// The sum of no amounts: zero in `XXX`, ISO's code for no currency,
+    /// which `+` leaves the other amount alone for. So `Iter.sum` of a
+    /// cart's prices is their total in their currency, and of an empty cart
+    /// zero in no currency.
+    //! import std/iter.Iter
+    //!
+    //! eur = Currency`EUR`
+    //! prices = [#Money{amount: 12.50d, currency: eur}, #Money{amount: 3d, currency: eur}]
+    //! assert Iter.sum(prices) == #Money{amount: 15.50d, currency: eur}
+    //! empty: List<Money> = []
+    //! assert Iter.sum(empty) == #Money{amount: 0d, currency: Currency`XXX`}
+    //
+    fn empty_sum() -> Money {
+        #Money{amount: Decimal.from_int(0), currency: Currency`XXX`}
+    }
+}
+
+impl Localize for Money {
+    /// The amount as `Money.format` writes it, with the currency's symbol.
+    fn localize(money: Money, locale: Locale) -> String {
+        Money.format(money, locale, CurrencyDisplay.Symbol)
+    }
+}
+
+impl Display for Money {
+    /// The amount, every digit, and the currency's code: `12.50 EUR`.
+    fn to_string(money: Money) -> String {
+        "${money.amount} ${money.currency}"
+    }
+}

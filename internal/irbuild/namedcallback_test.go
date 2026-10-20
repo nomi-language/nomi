@@ -294,6 +294,31 @@ test "a failing one reports the written arguments" {
 	}
 }
 
+// A named argument past a std parameter left to its default (`width:` past
+// `style` in String.join_list) leaves a hole the default fills. Inside an
+// assertion subject it lowers as it does outside one; it was BLOCKED there
+// as "a named argument".
+func TestNamedCallback_StdShortCallWithAHoleInAnAssertion(t *testing.T) {
+	const src = `import {
+    std/locale.Locale
+    std/strings.ListWidth
+}
+
+test "a named argument past an omitted default" {
+  assert String.join_list(["a", "b"], Locale` + "`en`" + `, width: .Short) == "a & b"
+}
+
+test "a failing one still reports the call's value" {
+  w = ListWidth.Short
+  assert String.join_list(["a", "b"], Locale` + "`en`" + `, width: w) == "a and b"
+}
+`
+	out := irTestBodyVM(t, src, 2)
+	if !strings.Contains(out, "= \"a & b\"") {
+		t.Errorf("the failing case does not report the named call's value:\n%s", out)
+	}
+}
+
 // A non-scalar `${x}` hole in a std body renders as it does in user code, so
 // the body is retained. This isolates the std-side gate with a structural
 // value, which needs no impl lookup in the one-module std this harness builds.

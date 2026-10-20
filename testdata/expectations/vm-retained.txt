@@ -1453,6 +1453,122 @@
 19-locales/app_locale/main.nomi:literal Locale`en` at 16:31 failure	ran
 19-locales/app_locale/main.nomi:literal Locale`pl-PL` at 31:23 failure	ran
 19-locales/app_locale/main.nomi:main	ran
+19-locales/date_format_test.nomi:literal DateFields`GyMMMd` at 73:46 failure	ran
+19-locales/date_format_test.nomi:literal DateFields`LLLL` at 71:46 failure	ran
+19-locales/date_format_test.nomi:literal DateFields`MMMMEEEEd` at 63:12 failure	ran
+19-locales/date_format_test.nomi:literal DateFields`MMMMd` at 54:17 failure	ran
+19-locales/date_format_test.nomi:literal DateFields`yMMMd` at 131:44 failure	ran
+19-locales/date_format_test.nomi:literal DateFields`yMd` at 72:46 failure	ran
+19-locales/date_format_test.nomi:literal DatePattern`d.M.yy` at 104:35 failure	ran
+19-locales/date_format_test.nomi:literal DatePattern`dd/MM/yyyy` at 103:35 failure	ran
+19-locales/date_format_test.nomi:literal DatePattern`dd/MM/yyyy` at 106:40 failure	ran
+19-locales/date_format_test.nomi:literal DatePattern`dd/MM/yyyy` at 119:9 failure	ran
+19-locales/date_format_test.nomi:literal DatePattern`dd/MM/yyyy` at 122:42 failure	ran
+19-locales/date_format_test.nomi:literal DatePattern`yyyy-MM-dd` at 101:11 failure	ran
+19-locales/date_format_test.nomi:literal DateTimeFields`MMMMEEEEdjm` at 95:9 failure	ran
+19-locales/date_format_test.nomi:literal DateTimeFields`yMMMdjm` at 89:9 failure	ran
+19-locales/date_format_test.nomi:literal DateTimePattern`yyyyMMdd'T'HHmmss` at 108:13 failure	ran
+19-locales/date_format_test.nomi:literal DateTime`2026-10-20T09:30:00+02:00[Europe/Warsaw]` at 39:14 failure	ran
+19-locales/date_format_test.nomi:literal Date`2000-01-01` at 177:25 failure	ran
+19-locales/date_format_test.nomi:literal Date`2026-05-04` at 100:9 failure	ran
+19-locales/date_format_test.nomi:literal Date`2026-05-04` at 135:54 failure	ran
+19-locales/date_format_test.nomi:literal Date`2026-05-04` at 136:56 failure	ran
+19-locales/date_format_test.nomi:literal Date`2026-05-04` at 158:71 failure	ran
+19-locales/date_format_test.nomi:literal Date`2026-10-20` at 137:56 failure	ran
+19-locales/date_format_test.nomi:literal Date`2026-10-20` at 138:58 failure	ran
+19-locales/date_format_test.nomi:literal Date`2026-10-20` at 139:83 failure	ran
+19-locales/date_format_test.nomi:literal Date`2026-10-20` at 140:58 failure	ran
+19-locales/date_format_test.nomi:literal Date`2026-10-20` at 161:9 failure	ran
+19-locales/date_format_test.nomi:literal Date`2026-10-20` at 165:9 failure	ran
+19-locales/date_format_test.nomi:literal Date`2026-10-20` at 169:9 failure	ran
+19-locales/date_format_test.nomi:literal Date`2026-10-20` at 176:25 failure	ran
+19-locales/date_format_test.nomi:literal Date`2026-10-20` at 220:9 failure	ran
+19-locales/date_format_test.nomi:literal Date`2026-10-20` at 53:9 failure	ran
+19-locales/date_format_test.nomi:literal Date`2026-10-20` at 9:9 failure	ran
+19-locales/date_format_test.nomi:literal Locale`ar-EG` at 19:27 failure	ran
+19-locales/date_format_test.nomi:literal Locale`de` at 135:36 failure	ran
+19-locales/date_format_test.nomi:literal Locale`de` at 136:38 failure	ran
+19-locales/date_format_test.nomi:literal Locale`de` at 142:80 failure	ran
+19-locales/date_format_test.nomi:literal Locale`de` at 150:37 failure	ran
+19-locales/date_format_test.nomi:literal Locale`de` at 158:38 failure	ran
+19-locales/date_format_test.nomi:literal Locale`de` at 16:27 failure	ran
+19-locales/date_format_test.nomi:literal Locale`de` at 189:55 failure	ran
+19-locales/date_format_test.nomi:literal Locale`de` at 190:55 failure	ran
+19-locales/date_format_test.nomi:literal Locale`de` at 204:50 failure	ran
+19-locales/date_format_test.nomi:literal Locale`de` at 29:27 failure	ran
+19-locales/date_format_test.nomi:literal Locale`de` at 43:9 failure	ran
+19-locales/date_format_test.nomi:literal Locale`de` at 57:34 failure	ran
+19-locales/date_format_test.nomi:literal Locale`de` at 79:34 failure	ran
+19-locales/date_format_test.nomi:literal Locale`de` at 80:34 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en-GB` at 14:27 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en-GB` at 229:40 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 10:27 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 11:27 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 12:27 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 137:38 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 13:27 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 146:9 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 154:37 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 160:41 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 164:46 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 172:37 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 182:10 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 203:50 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 211:9 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 215:48 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 216:51 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 224:48 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 27:27 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 28:27 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 37:40 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 55:34 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 64:34 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 72:34 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 73:34 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 78:34 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 81:34 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 88:9 failure	ran
+19-locales/date_format_test.nomi:literal Locale`fr` at 17:27 failure	ran
+19-locales/date_format_test.nomi:literal Locale`fr` at 191:55 failure	ran
+19-locales/date_format_test.nomi:literal Locale`fr` at 207:49 failure	ran
+19-locales/date_format_test.nomi:literal Locale`fr` at 32:27 failure	ran
+19-locales/date_format_test.nomi:literal Locale`fr` at 48:36 failure	ran
+19-locales/date_format_test.nomi:literal Locale`fr` at 58:34 failure	ran
+19-locales/date_format_test.nomi:literal Locale`ja` at 140:40 failure	ran
+19-locales/date_format_test.nomi:literal Locale`ja` at 18:27 failure	ran
+19-locales/date_format_test.nomi:literal Locale`ja` at 199:54 failure	ran
+19-locales/date_format_test.nomi:literal Locale`ja` at 30:27 failure	ran
+19-locales/date_format_test.nomi:literal Locale`ja` at 49:38 failure	ran
+19-locales/date_format_test.nomi:literal Locale`ja` at 59:34 failure	ran
+19-locales/date_format_test.nomi:literal Locale`ja` at 67:34 failure	ran
+19-locales/date_format_test.nomi:literal Locale`pl` at 138:40 failure	ran
+19-locales/date_format_test.nomi:literal Locale`pl` at 139:51 failure	ran
+19-locales/date_format_test.nomi:literal Locale`pl` at 15:27 failure	ran
+19-locales/date_format_test.nomi:literal Locale`pl` at 168:44 failure	ran
+19-locales/date_format_test.nomi:literal Locale`pl` at 183:10 failure	ran
+19-locales/date_format_test.nomi:literal Locale`pl` at 205:50 failure	ran
+19-locales/date_format_test.nomi:literal Locale`pl` at 206:51 failure	ran
+19-locales/date_format_test.nomi:literal Locale`pl` at 20:33 failure	ran
+19-locales/date_format_test.nomi:literal Locale`pl` at 38:40 failure	ran
+19-locales/date_format_test.nomi:literal Locale`pl` at 56:34 failure	ran
+19-locales/date_format_test.nomi:literal Locale`pl` at 65:34 failure	ran
+19-locales/date_format_test.nomi:literal Locale`pl` at 71:34 failure	ran
+19-locales/date_format_test.nomi:literal Locale`pl` at 94:9 failure	ran
+19-locales/date_format_test.nomi:literal NaiveDateTime`2026-10-19T09:30:15` at 109:14 failure	ran
+19-locales/date_format_test.nomi:literal NaiveDateTime`2026-10-20T09:30:00` at 36:13 failure	ran
+19-locales/date_format_test.nomi:literal NaiveDateTime`2026-10-20T21:05:00` at 84:14 failure	ran
+19-locales/date_format_test.nomi:literal TimeFields`Hms` at 81:46 failure	ran
+19-locales/date_format_test.nomi:literal TimeFields`hm` at 80:46 failure	ran
+19-locales/date_format_test.nomi:literal TimeFields`jm` at 78:46 failure	ran
+19-locales/date_format_test.nomi:literal TimeFields`jm` at 79:46 failure	ran
+19-locales/date_format_test.nomi:literal TimePattern`HH:mm:ss.SSS` at 113:13 failure	ran
+19-locales/date_format_test.nomi:literal Time`07:05:00` at 229:24 failure	ran
+19-locales/date_format_test.nomi:literal Time`07:08:09.5` at 114:32 failure	ran
+19-locales/date_format_test.nomi:literal Time`07:08:09.5` at 115:57 failure	ran
+19-locales/date_format_test.nomi:literal Time`21:05:00` at 154:55 failure	ran
+19-locales/date_format_test.nomi:literal Time`21:05:00` at 172:70 failure	ran
+19-locales/date_format_test.nomi:literal Time`21:05:00` at 77:9 failure	ran
+19-locales/date_format_test.nomi:literal Time`21:05:30` at 26:9 failure	ran
 19-locales/list_format_test.nomi:literal Locale`de` at 48:33 failure	ran
 19-locales/list_format_test.nomi:literal Locale`de` at 50:25 failure	ran
 19-locales/list_format_test.nomi:literal Locale`en-GB` at 11:46 failure	ran
@@ -1556,6 +1672,77 @@
 19-locales/locale_test.nomi:literal Locale`zh-Hant` at 51:63 failure	ran
 19-locales/locale_test.nomi:literal Locale`zh-TW` at 51:29 failure	ran
 19-locales/locale_test.nomi:literal Locale`zh-TW` at 51:48 failure	ran
+19-locales/message_functions_test.nomi:arrives	ran
+19-locales/message_functions_test.nomi:literal Currency`EUR` at 33:45 failure	ran
+19-locales/message_functions_test.nomi:literal DateTime`2026-10-20T14:05:00+02:00[Europe/Warsaw]` at 45:14 failure	ran
+19-locales/message_functions_test.nomi:literal Date`2026-10-20` at 34:11 failure	ran
+19-locales/message_functions_test.nomi:literal Locale`de` at 42:23 failure	ran
+19-locales/message_functions_test.nomi:literal Locale`de` at 55:51 failure	ran
+19-locales/message_functions_test.nomi:literal Locale`en` at 37:23 failure	ran
+19-locales/message_functions_test.nomi:literal Locale`en` at 48:23 failure	ran
+19-locales/message_functions_test.nomi:literal Locale`en` at 53:48 failure	ran
+19-locales/message_functions_test.nomi:literal Locale`en` at 54:51 failure	ran
+19-locales/message_functions_test.nomi:literal Locale`pl` at 51:23 failure	ran
+19-locales/message_functions_test.nomi:literal Time`14:05:00` at 44:10 failure	ran
+19-locales/message_functions_test.nomi:messages	ran
+19-locales/message_functions_test.nomi:paid	ran
+19-locales/message_functions_test.nomi:plain	ran
+19-locales/message_functions_test.nomi:weekday_and_day	ran
+19-locales/money_test.nomi:literal Currency`BHD` at 21:40 failure	ran
+19-locales/money_test.nomi:literal Currency`BTC:8` at 169:63 failure	ran
+19-locales/money_test.nomi:literal Currency`BTC:8` at 171:19 failure	ran
+19-locales/money_test.nomi:literal Currency`BTC:8` at 219:11 failure	ran
+19-locales/money_test.nomi:literal Currency`BTC:8` at 51:11 failure	ran
+19-locales/money_test.nomi:literal Currency`EUR` at 10:45 failure	ran
+19-locales/money_test.nomi:literal Currency`EUR` at 131:11 failure	ran
+19-locales/money_test.nomi:literal Currency`EUR` at 176:11 failure	ran
+19-locales/money_test.nomi:literal Currency`EUR` at 201:11 failure	ran
+19-locales/money_test.nomi:literal Currency`EUR` at 227:55 failure	ran
+19-locales/money_test.nomi:literal Currency`EUR` at 26:59 failure	ran
+19-locales/money_test.nomi:literal Currency`EUR` at 77:11 failure	ran
+19-locales/money_test.nomi:literal Currency`JPY` at 164:58 failure	ran
+19-locales/money_test.nomi:literal Currency`JPY` at 166:19 failure	ran
+19-locales/money_test.nomi:literal Currency`JPY` at 18:57 failure	ran
+19-locales/money_test.nomi:literal Currency`JPY` at 195:49 failure	ran
+19-locales/money_test.nomi:literal Currency`JPY` at 44:38 failure	ran
+19-locales/money_test.nomi:literal Currency`PLN` at 40:40 failure	ran
+19-locales/money_test.nomi:literal Currency`PTS:0` at 62:14 failure	ran
+19-locales/money_test.nomi:literal Currency`USD` at 27:55 failure	ran
+19-locales/money_test.nomi:literal Currency`USD` at 33:40 failure	ran
+19-locales/money_test.nomi:literal Locale`de-CH` at 16:30 failure	ran
+19-locales/money_test.nomi:literal Locale`de` at 12:30 failure	ran
+19-locales/money_test.nomi:literal Locale`de` at 63:66 failure	ran
+19-locales/money_test.nomi:literal Locale`en-CA` at 34:30 failure	ran
+19-locales/money_test.nomi:literal Locale`en-CA` at 35:30 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 11:30 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 178:39 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 179:37 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 181:35 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 183:33 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 191:37 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 195:37 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 211:40 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 221:35 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 22:9 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 26:75 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 27:71 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 28:35 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 36:30 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 37:30 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 45:9 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 58:31 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 60:31 failure	ran
+19-locales/money_test.nomi:literal Locale`fr` at 14:30 failure	ran
+19-locales/money_test.nomi:literal Locale`ja` at 15:30 failure	ran
+19-locales/money_test.nomi:literal Locale`ja` at 18:73 failure	ran
+19-locales/money_test.nomi:literal Locale`pl` at 13:30 failure	ran
+19-locales/money_test.nomi:literal Locale`pl` at 177:37 failure	ran
+19-locales/money_test.nomi:literal Locale`pl` at 187:37 failure	ran
+19-locales/money_test.nomi:literal Locale`pl` at 203:33 failure	ran
+19-locales/money_test.nomi:literal Locale`pl` at 207:37 failure	ran
+19-locales/money_test.nomi:literal Locale`pl` at 215:37 failure	ran
+19-locales/money_test.nomi:literal Locale`pl` at 41:30 failure	ran
+19-locales/money_test.nomi:literal Locale`pl` at 59:31 failure	ran
 19-locales/number_format_test.nomi:literal Locale`ar-EG-u-nu-latn` at 30:29 failure	ran
 19-locales/number_format_test.nomi:literal Locale`ar-EG` at 116:61 failure	ran
 19-locales/number_format_test.nomi:literal Locale`ar-EG` at 29:29 failure	ran
@@ -1670,7 +1857,7 @@
 19-locales/shop/cart_test.nomi:literal Locale`pt` at 34:23 failure	ran
 19-locales/shop/loaded_catalog_test.nomi:cart_items	ran
 19-locales/shop/loaded_catalog_test.nomi:literal Locale`en` at 317:49 failure	ran
-19-locales/shop/loaded_catalog_test.nomi:literal Locale`fr` at 313:49 failure	ran
+19-locales/shop/loaded_catalog_test.nomi:literal Locale`es` at 313:49 failure	ran
 19-locales/shop/loaded_catalog_test.nomi:literal Locale`pl-PL` at 50:49 failure	ran
 19-locales/shop/loaded_catalog_test.nomi:literal Locale`pl` at 183:10 failure	ran
 19-locales/shop/loaded_catalog_test.nomi:literal Locale`pl` at 231:10 failure	ran
@@ -1688,27 +1875,46 @@
 19-locales/shop/locale_load_test.nomi:literal Locale`pt` at 19:17 failure	ran
 19-locales/shop/order.nomi:has_shipped	ran
 19-locales/shop/order.nomi:in_cart	ran
+19-locales/shop/order.nomi:order_total	ran
 19-locales/shop/order.nomi:ships_on	ran
 19-locales/shop/order.nomi:sold_out	ran
 19-locales/shop/order.nomi:watching	ran
-19-locales/shop/order_test.nomi:literal Locale`en` at 10:10 failure	ran
-19-locales/shop/order_test.nomi:literal Locale`en` at 34:57 failure	ran
-19-locales/shop/order_test.nomi:literal Locale`en` at 42:59 failure	ran
-19-locales/shop/order_test.nomi:literal Locale`en` at 43:59 failure	ran
-19-locales/shop/order_test.nomi:literal Locale`en` at 51:10 failure	ran
-19-locales/shop/order_test.nomi:literal Locale`en` at 72:54 failure	ran
-19-locales/shop/order_test.nomi:literal Locale`en` at 81:44 failure	ran
-19-locales/shop/order_test.nomi:literal Locale`fr` at 83:42 failure	ran
-19-locales/shop/order_test.nomi:literal Locale`pl` at 11:10 failure	ran
-19-locales/shop/order_test.nomi:literal Locale`pl` at 33:10 failure	ran
-19-locales/shop/order_test.nomi:literal Locale`pl` at 41:10 failure	ran
-19-locales/shop/order_test.nomi:literal Locale`pl` at 52:10 failure	ran
-19-locales/shop/order_test.nomi:literal Locale`pl` at 68:10 failure	ran
-19-locales/shop/order_test.nomi:literal Locale`pl` at 80:42 failure	ran
-19-locales/shop/order_test.nomi:literal Locale`pt-PT` at 29:23 failure	ran
-19-locales/shop/order_test.nomi:literal Locale`pt` at 21:10 failure	ran
-19-locales/shop/order_test.nomi:literal Locale`pt` at 64:23 failure	ran
-19-locales/shop/order_test.nomi:literal Locale`pt` at 76:53 failure	ran
+19-locales/shop/order_test.nomi:literal Currency`EUR` at 70:45 failure	ran
+19-locales/shop/order_test.nomi:literal Currency`EUR` at 83:45 failure	ran
+19-locales/shop/order_test.nomi:literal Currency`JPY` at 78:43 failure	ran
+19-locales/shop/order_test.nomi:literal Date`2026-10-20` at 90:15 failure	ran
+19-locales/shop/order_test.nomi:literal Date`2026-10-21` at 91:17 failure	ran
+19-locales/shop/order_test.nomi:literal Date`2026-10-25` at 92:14 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`de` at 73:55 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`de` at 99:23 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`en` at 113:44 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`en` at 12:10 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`en` at 36:57 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`en` at 44:59 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`en` at 45:59 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`en` at 53:10 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`en` at 71:55 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`en` at 80:53 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`en` at 93:54 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`fr` at 101:54 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`fr` at 115:42 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`fr` at 74:55 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`ja` at 102:54 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`ja` at 75:55 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`ja` at 79:53 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pl` at 112:42 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pl` at 13:10 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pl` at 35:10 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pl` at 43:10 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pl` at 54:10 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pl` at 72:55 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pl` at 85:64 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pl` at 89:10 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pt-PT` at 108:23 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pt-PT` at 31:23 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pt` at 103:53 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pt` at 23:10 failure	ran
+19-locales/shop/order_test.nomi:literal Locale`pt` at 66:23 failure	ran
 20-data-access/sql_test.nomi:literal Date`2026-10-19` at 121:25 failure	ran
 20-data-access/sql_test.nomi:literal Date`2026-10-19` at 138:25 failure	ran
 20-data-access/sql_test.nomi:literal Date`2026-10-19` at 138:57 failure	ran
@@ -1927,16 +2133,40 @@ std/message.nomi:argument_text	ran
 std/message.nomi:catalog_entries	ran
 std/message.nomi:compiled	ran
 std/message.nomi:compiled_noun	ran
+std/message.nomi:currency_key	ran
+std/message.nomi:date	ran
 std/message.nomi:decimal	ran
 std/message.nomi:float	ran
 std/message.nomi:integer	ran
 std/message.nomi:list	ran
+std/message.nomi:moment	ran
+std/message.nomi:money	ran
 std/message.nomi:nested	ran
 std/message.nomi:noun	ran
 std/message.nomi:rejections	ran
 std/message.nomi:text	ran
+std/message.nomi:time	ran
 std/message.nomi:variant	ran
-std/message.nomi:weekday	ran
+std/money.nomi:CurrencyDisplay.equal?	ran
+std/money.nomi:CurrencyDisplay.inspect	ran
+std/money.nomi:Money.add	PROBE: a synthesized argument is not a value of the declared type
+std/money.nomi:Money.empty?	ran
+std/money.nomi:Money.empty_sum	ran
+std/money.nomi:Money.equal?	ran
+std/money.nomi:Money.format	PROBE: a synthesized argument is not a value of the declared type
+std/money.nomi:Money.format default 3	ran
+std/money.nomi:Money.hash	ran
+std/money.nomi:Money.inspect	ran
+std/money.nomi:Money.localize	PROBE: a synthesized argument is not a value of the declared type
+std/money.nomi:Money.multiply	PROBE: a synthesized argument is not a value of the declared type
+std/money.nomi:Money.parse	ran
+std/money.nomi:Money.parse default 4	ran
+std/money.nomi:Money.round	PROBE: a synthesized argument is not a value of the declared type
+std/money.nomi:Money.round default 2	ran
+std/money.nomi:Money.subtract	PROBE: a synthesized argument is not a value of the declared type
+std/money.nomi:Money.to_string	ran
+std/money.nomi:literal Currency`XXX` at 162:27 failure	ran
+std/money.nomi:literal Currency`XXX` at 236:55 failure	ran
 std/sql.nomi:Bool.from_sql	ran
 std/sql.nomi:Bool.to_sql	ran
 std/sql.nomi:Bytes.from_sql	ran

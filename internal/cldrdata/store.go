@@ -60,6 +60,9 @@ func (d *Data) clone() *Data {
 	for k, v := range d.digits {
 		out.digits[k] = v
 	}
+	for k, v := range d.currencies {
+		out.currencies[k] = v
+	}
 	for tag, section := range d.locales {
 		s := make(map[string]string, len(section))
 		for k, v := range section {

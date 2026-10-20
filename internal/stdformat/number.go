@@ -36,6 +36,8 @@ type symbols struct {
 // numbering system's digits and symbols, the two patterns and CLDR's
 // minimum grouping digits.
 type numbers struct {
+	// system is the numbering system the digits are from (`latn`, `arab`).
+	system      string
 	digits      [10]string
 	ascii       bool
 	sym         symbols
@@ -44,21 +46,34 @@ type numbers struct {
 	minGrouping int
 }
 
-var patterns sync.Map // pattern text -> *cldrdata.Pattern
+// patternCache holds patterns parsed once, by their text.
+type patternCache struct {
+	m     sync.Map // pattern text -> *cldrdata.Pattern
+	parse func(string) (*cldrdata.Pattern, error)
+	def   string
+}
 
-func pattern(text string) *cldrdata.Pattern {
-	if p, ok := patterns.Load(text); ok {
+func newPatternCache(parse func(string) (*cldrdata.Pattern, error), def string) *patternCache {
+	return &patternCache{parse: parse, def: def}
+}
+
+func (c *patternCache) get(text string) *cldrdata.Pattern {
+	if p, ok := c.m.Load(text); ok {
 		return p.(*cldrdata.Pattern)
 	}
-	p, err := cldrdata.ParsePattern(text)
+	p, err := c.parse(text)
 	if err != nil {
 		// cldrgen parsed every pattern it wrote; data that does not parse
 		// was not written by it.
-		p, _ = cldrdata.ParsePattern("#,##0.###")
+		p, _ = c.parse(c.def)
 	}
-	patterns.Store(text, p)
+	c.m.Store(text, p)
 	return p
 }
+
+var numberPatterns = newPatternCache(cldrdata.ParsePattern, "#,##0.###")
+
+func pattern(text string) *cldrdata.Pattern { return numberPatterns.get(text) }
 
 // numbersFor resolves locale's number data in d.
 func numbersFor(d *cldrdata.Data, locale string) numbers {
@@ -105,6 +120,7 @@ func numbersFor(d *cldrdata.Data, locale string) numbers {
 	if len(s) != 7 {
 		s = []string{".", ",", "%", "+", "-", "∞", "NaN"}
 	}
+	n.system = system
 	n.sym = symbols{decimal: s[0], group: s[1], percent: s[2], plus: s[3], minus: s[4], infinity: s[5], nan: s[6]}
 	n.decimal = pattern(orDefault(bySystem("decimal"), "#,##0.###"))
 	n.percent = pattern(orDefault(bySystem("percent"), "#,##0%"))

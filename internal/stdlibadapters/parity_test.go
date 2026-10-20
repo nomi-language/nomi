@@ -348,6 +348,57 @@ func formatCases() map[string][]argSet {
 	}
 }
 
+// moneyDateCases covers std/currency's checks, std/moneyformat's money rows
+// and std/calendar's and std/duration's text for a reader: each display,
+// pattern kind, parse answer and error, and the money trap.
+func moneyDateCases() map[string][]argSet {
+	date := intList(2026, 10, 20, 0, 0, 0, 0, 0, 1)
+	clock := intList(1970, 1, 1, 21, 5, 30, 250_000_000, 0, 2)
+	moment := intList(2026, 10, 20, 9, 30, 0, 0, 7200, 7)
+	return map[string][]argSet{
+		"currency.currency_check": sets(a(s("EUR"), i(-1)), a(s("BTC"), i(-1)), a(s("BTC"), i(8)), a(s("EUR"), i(2)),
+			a(s("eur"), i(-1)), a(s("POINTS"), i(19)), a(s("ABCDEFGHIJKLM"), i(0))),
+		"currency.currency_code_of": sets(a(s("EUR")), a(s("BTC:8")), a(s(""))),
+		"currency.currency_digits_of": sets(a(s("EUR")), a(s("JPY")), a(s("BHD")), a(s("BTC:8")), a(s("PTS:x")),
+			a(s("XYZ"))),
+		"moneyformat.money_format_raw": sets(a(loc("en"), s("12.5"), s("EUR"), i(2), true, i(0)),
+			a(loc("pl"), s("1234.5"), s("EUR"), i(2), true, i(0)), a(loc("en-CA"), s("5"), s("USD"), i(2), true, i(1)),
+			a(loc("de"), s("-3"), s("USD"), i(2), true, i(2)), a(loc("en"), s("1"), s("USD"), i(2), true, i(3)),
+			a(loc("ja"), s("1500"), s("JPY"), i(0), true, i(0)), a(loc("en"), s("0.5"), s("BTC"), i(8), false, i(0)),
+			a(loc("ar-EG"), s("12.5"), s("EGP"), i(2), true, i(0))),
+		"moneyformat.money_parse_raw": sets(a(s("12,50 €"), loc("pl"), s("EUR"), i(2), true, false),
+			a(s("€12.505"), loc("en"), s("EUR"), i(2), true, false), a(s("12,50 zł"), loc("pl"), s("EUR"), i(2), true, false),
+			a(s("12.50"), loc("en"), s("EUR"), i(2), true, false), a(s(" 12.50 "), loc("en"), s("EUR"), i(2), true, true),
+			a(s("0.5 BTC"), loc("en"), s("BTC"), i(8), false, true), a(s(""), loc("en"), s("EUR"), i(2), true, false)),
+		"moneyformat.money_mixed": sets(a(s("Money.add"), s("EUR"), s("PLN"))),
+		"calendar.civil_format_style": sets(a(loc("en"), date, s("full/-")), a(loc("pl"), date, s("long/-")),
+			a(loc("en"), clock, s("-/medium")), a(loc("de"), moment, s("full/full")), a(loc("ar-EG"), date, s("short/-"))),
+		"calendar.civil_format_fields": sets(a(loc("en"), date, s("yMMMd")), a(loc("pl"), date, s("MMMMd")),
+			a(loc("ja"), date, s("MMMMEEEEd")), a(loc("en"), clock, s("jms")), a(loc("de"), moment, s("yMMMdjm"))),
+		"calendar.civil_format_pattern": sets(a(date, s("yyyy-MM-dd")), a(clock, s("HH:mm:ss.SSS")),
+			a(moment, s("yyyyMMdd'T'HHmmss"))),
+		"calendar.date_parse_style": sets(a(s("4.5.26"), loc("de"), s("short/-"), false),
+			a(s("4.5.2026"), loc("de"), s("short/-"), false), a(s("4.5.2026"), loc("de"), s("short/-"), true),
+			a(s("31.2.26"), loc("de"), s("short/-"), false), a(s("Oct 20, 2026"), loc("en"), s("medium/-"), false)),
+		"calendar.time_parse_style": sets(a(s("9:05 PM"), loc("en"), s("-/short"), false),
+			a(s("9:05 pm"), loc("en"), s("-/short"), true), a(s("25:00"), loc("de"), s("-/short"), false)),
+		"calendar.date_parse_pattern": sets(a(s("19/10/2026"), s("dd/MM/yyyy")), a(s("2026-10-19"), s("dd/MM/yyyy"))),
+		"calendar.time_parse_pattern": sets(a(s("0905"), s("HHmm")), a(s("09"), s("HHmm"))),
+		"calendar.naive_parse_pattern": sets(a(s("20261019T093000"), s("yyyyMMdd'T'HHmmss")),
+			a(s("20261319T093000"), s("yyyyMMdd'T'HHmmss"))),
+		"calendar.fields_check": sets(a(i(0), s("yMMMd")), a(i(0), s("yMMMdH")), a(i(1), s("jm")), a(i(2), s("yMy")),
+			a(i(0), s("q")), a(i(0), s(""))),
+		"calendar.pattern_check": sets(a(i(0), s("yyyy-MM-dd")), a(i(0), s("dd MMM yyyy")), a(i(1), s("hh:mm a")),
+			a(i(2), s("yyyyMMdd'T'HHmmss")), a(i(0), s("'unclosed"))),
+		"calendar.relative_format_raw": sets(a(loc("en"), i(3), i(3), false), a(loc("en"), i(-1), i(3), false),
+			a(loc("en"), i(-1), i(3), true), a(loc("de"), i(-3), i(3), false), a(loc("pl"), i(5), i(4), false),
+			a(loc("ja"), i(0), i(7), false)),
+		"duration.duration_format_raw": sets(a(loc("en"), i(5_400_000_000_000), i(1)), a(loc("pl"), i(5_400_000_000_000), i(1)),
+			a(loc("en"), i(0), i(1)), a(loc("en"), i(1_500_000_000), i(2)), a(loc("en"), i(-300_000_000_000), i(3)),
+			a(loc("de"), i(math.MinInt64), i(1))),
+	}
+}
+
 // parity holds one comparison run.
 type parity struct {
 	t       *testing.T
@@ -528,6 +579,7 @@ func TestParity_EveryBindingReproducesItsRecordedOutcomes(t *testing.T) {
 	p.run(localeCases())
 	p.run(pluralCases())
 	p.run(formatCases())
+	p.run(moneyDateCases())
 	p.regex()
 
 	updateOutcomes(t, funcsGoldenPath, p.lines)

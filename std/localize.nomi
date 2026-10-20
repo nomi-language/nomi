@@ -13,6 +13,7 @@
 
 import {
     bool.Bool.True
+    currency.Currency
     decimal.Decimal
     display.Display
     equatable.Equatable
@@ -60,6 +61,10 @@ impl Localize for String {
 /// Why text is not a number in a locale. `at` counts grapheme clusters
 /// from the start of the text, as `String.length` does.
 //! assert Int.parse_in("12,34,567", Locale`en`) == Err(#NumberParseError.Grouping{at: 2})
+//!
+//! assert Display.to_string(
+//!     #NumberParseError.WrongCurrency{expected: Currency`EUR`, found: "zł"}
+//! ) == "expected an amount in EUR, found `zł`"
 //
 pub enum NumberParseError {
     /// The text is empty, or only spaces when parsing leniently.
@@ -71,6 +76,12 @@ pub enum NumberParseError {
     Grouping {at: Int}
     /// The number does not fit the type parsed into.
     OutOfRange
+    /// The amount has more digits after the decimal point than its
+    /// currency's `max` minor digits (`Money.parse`).
+    TooManyFractionDigits {max: Int}
+    /// The text names `found` where the amount's currency goes, which is not
+    /// `expected` (`Money.parse`).
+    WrongCurrency {expected: Currency, found: String}
 }
 
 derive Equatable for NumberParseError
@@ -99,6 +110,12 @@ impl Display for NumberParseError {
 
             NumberParseError.OutOfRange ->
                 "the number is out of range"
+
+            #NumberParseError.TooManyFractionDigits{max} ->
+                "the amount has more than ${max} digits after the decimal point"
+
+            #NumberParseError.WrongCurrency{expected, found} ->
+                "expected an amount in ${Currency.code(expected)}, found `${found}`"
         }
     }
 }

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/cldrdata"
+	"github.com/nomi-language/nomi/internal/stdlocale"
 )
 
 // SymbolKeys are the number symbols cldrgen reads from a numbering system's
@@ -22,6 +23,14 @@ var ListTypes = []string{
 	"or", "or-short", "or-narrow",
 	"unit", "unit-short", "unit-narrow",
 }
+
+// RelativeUnits are the dateFields entries cldrgen reads, in the order std's
+// `TimeUnit` declares them.
+var RelativeUnits = []string{"second", "minute", "hour", "day", "week", "month", "quarter", "year"}
+
+// DurationUnits are the duration units cldrgen reads, largest first, as
+// `Duration.format` writes them.
+var DurationUnits = []string{"hour", "minute", "second", "millisecond", "microsecond", "nanosecond"}
 
 // LocalesFile is the generated per-locale data, relative to
 // internal/cldrfull.
@@ -42,26 +51,11 @@ type LocaleSource struct {
 
 // ReadLocales reads the vendored number and list data from dir.
 func ReadLocales(dir string) (*LocaleSource, error) {
-	src := &LocaleSource{Records: map[string]map[string]string{}, Digits: map[string]string{}}
-	var ns struct {
-		Supplemental struct {
-			NumberingSystems map[string]struct {
-				Digits string `json:"_digits"`
-				Type   string `json:"_type"`
-			} `json:"numberingSystems"`
-		} `json:"supplemental"`
-	}
-	if err := readJSON(filepath.Join(dir, "numberingSystems.json"), &ns); err != nil {
+	digits, err := readDigits(dir)
+	if err != nil {
 		return nil, err
 	}
-	for name, s := range ns.Supplemental.NumberingSystems {
-		if s.Type == "numeric" {
-			if n := len([]rune(s.Digits)); n != 10 {
-				return nil, fmt.Errorf("numberingSystems.json: %s has %d digits", name, n)
-			}
-			src.Digits[name] = s.Digits
-		}
-	}
+	src := &LocaleSource{Records: map[string]map[string]string{}, Digits: digits}
 	var numbers struct {
 		Main map[string]struct {
 			Default     string            `json:"defaultNumberingSystem"`
@@ -171,7 +165,51 @@ func ReadLocales(dir string) (*LocaleSource, error) {
 	if err := readGrammar(dir, src); err != nil {
 		return nil, err
 	}
+	if err := readCurrencyFormats(src, rawNumbers.Main); err != nil {
+		return nil, err
+	}
+	root, err := Generate(dir)
+	if err != nil {
+		return nil, err
+	}
+	d, err := cldrdata.Decode(root)
+	if err != nil {
+		return nil, err
+	}
+	chain := func(tag string) []string { return stdlocale.Fallbacks(d, tag) }
+	for _, read := range []func(string, *LocaleSource, func(string) []string) error{
+		readCurrencies, readGregorian, readRelative, readZoneNames, readUnits,
+	} {
+		if err := read(dir, src, chain); err != nil {
+			return nil, err
+		}
+	}
 	return src, nil
+}
+
+// readDigits reads each numeric numbering system's ten digits.
+func readDigits(dir string) (map[string]string, error) {
+	var ns struct {
+		Supplemental struct {
+			NumberingSystems map[string]struct {
+				Digits string `json:"_digits"`
+				Type   string `json:"_type"`
+			} `json:"numberingSystems"`
+		} `json:"supplemental"`
+	}
+	if err := readJSON(filepath.Join(dir, "numberingSystems.json"), &ns); err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	for name, s := range ns.Supplemental.NumberingSystems {
+		if s.Type == "numeric" {
+			if n := len([]rune(s.Digits)); n != 10 {
+				return nil, fmt.Errorf("numberingSystems.json: %s has %d digits", name, n)
+			}
+			out[name] = s.Digits
+		}
+	}
+	return out, nil
 }
 
 // readGrammar adds each language's grammatical genders and cases, from

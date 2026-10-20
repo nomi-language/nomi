@@ -13,8 +13,11 @@ type Value struct {
 	// (`-12.50`); a Decimal's keeps its scale.
 	Number string
 	// Key is a String's text or an enum variant's name: what `:string`
-	// formats and selects by; a Date's ISO 8601 text (`2026-10-20`), which
-	// `:nomi:weekday` selects by.
+	// formats and selects by; a calendar value's ISO 8601 text
+	// (`2026-10-20`, `09:30:00`, `2026-10-20T09:30:00+02:00[Europe/Warsaw]`),
+	// which the date functions write and `:nomi:weekday` selects by; a
+	// Money's currency as its literal writes it (`EUR`, `BTC:8`), whose
+	// amount is Number.
 	Key string
 	// Text is the value as `Localize` writes it in the locale, which an
 	// unannotated placeholder formats to: for a list the items joined as
@@ -55,6 +58,111 @@ type Env interface {
 	// Gender is the gender of the noun whose table is noun in the locale
 	// of the message's text, "" when it has none there.
 	Gender(noun string) string
+	// Money writes the amount (decimal text) in the currency (its literal's
+	// text), showing the currency as display says: symbol, narrowSymbol,
+	// code or name.
+	Money(amount, currency, display string) string
+	// Date writes the calendar value v by request.
+	Date(v Value, request DateRequest) string
+}
+
+// DateRequest is how a date function writes a calendar value: at a date
+// style and a time style ("" for a part not written), or, when Skeleton is
+// set, by the fields the skeleton names.
+type DateRequest struct {
+	DateStyle, TimeStyle string
+	Skeleton             string
+}
+
+// DateRequestOf is how f, one of `:date`, `:time` and `:datetime`, writes a
+// value of kind k: `:date` the date at its `style` (medium), `:time` the
+// time at its (short), and `:datetime` its styles, its fields as a
+// skeleton (Skeleton), or the date at medium and the time at short.
+func DateRequestOf(f *Function, k Kind) DateRequest {
+	opt := func(name string) string {
+		if o, ok := f.Option(name); ok && !o.Value.Variable {
+			return o.Value.Value
+		}
+		return ""
+	}
+	orDefault := func(s, def string) string {
+		if s == "" {
+			return def
+		}
+		return s
+	}
+	hasDate, hasTime := k != KindTime, k != KindDate
+	switch f.Name {
+	case "date":
+		return DateRequest{DateStyle: orDefault(opt("style"), "medium")}
+	case "time":
+		return DateRequest{TimeStyle: orDefault(opt("style"), "short")}
+	}
+	if skel := Skeleton(f); skel != "" {
+		return DateRequest{Skeleton: skel}
+	}
+	var r DateRequest
+	ds, ts := opt("dateStyle"), opt("timeStyle")
+	if ds == "" && ts == "" {
+		ds, ts = "medium", "short"
+	}
+	if hasDate {
+		r.DateStyle = ds
+	}
+	if hasTime {
+		r.TimeStyle = ts
+	}
+	return r
+}
+
+// Skeleton is the CLDR skeleton `:datetime`'s field options name, in UTS
+// #35's canonical order, or "" when it names no field: `weekday=long
+// month=long day=numeric` is `MMMMEEEEd`.
+func Skeleton(f *Function) string {
+	letters := []struct {
+		option string
+		write  func(value string) string
+	}{
+		{"era", func(v string) string {
+			return map[string]string{"long": "GGGG", "short": "G", "narrow": "GGGGG"}[v]
+		}},
+		{"year", func(v string) string { return map[string]string{"numeric": "y", "2-digit": "yy"}[v] }},
+		{"month", func(v string) string {
+			return map[string]string{"numeric": "M", "2-digit": "MM", "long": "MMMM", "short": "MMM", "narrow": "MMMMM"}[v]
+		}},
+		{"weekday", func(v string) string {
+			return map[string]string{"long": "EEEE", "short": "EEE", "narrow": "EEEEE"}[v]
+		}},
+		{"day", func(v string) string { return map[string]string{"numeric": "d", "2-digit": "dd"}[v] }},
+		{"hour", func(v string) string { return map[string]string{"numeric": "j", "2-digit": "jj"}[v] }},
+		{"minute", func(v string) string { return map[string]string{"numeric": "m", "2-digit": "mm"}[v] }},
+		{"second", func(v string) string { return map[string]string{"numeric": "s", "2-digit": "ss"}[v] }},
+		{"fractionalSecondDigits", func(v string) string {
+			return map[string]string{"1": "S", "2": "SS", "3": "SSS"}[v]
+		}},
+	}
+	var b strings.Builder
+	for _, l := range letters {
+		if o, ok := f.Option(l.option); ok && !o.Value.Variable {
+			b.WriteString(l.write(o.Value.Value))
+		}
+	}
+	skel := b.String()
+	if o, ok := f.Option("hourCycle"); ok && strings.Contains(skel, "j") {
+		h := map[string]string{"h11": "K", "h12": "h", "h23": "H", "h24": "k"}[o.Value.Value]
+		if h != "" {
+			skel = strings.ReplaceAll(skel, "j", h)
+		}
+	}
+	return skel
+}
+
+// moneyDisplay is `:currency`'s currencyDisplay, symbol when it names none.
+func moneyDisplay(f *Function) string {
+	if o, ok := f.Option("currencyDisplay"); ok && !o.Value.Variable {
+		return o.Value.Value
+	}
+	return "symbol"
 }
 
 // Format renders m with args, by name, in env's locale. m is a message
@@ -347,6 +455,14 @@ func (f *formatter) placeholder(e *Expression) string {
 	case "nomi:list":
 		if r.value.Kind == KindList {
 			return r.value.Text
+		}
+	case "currency":
+		if r.value.Kind == KindMoney {
+			return f.env.Money(r.value.Number, r.value.Key, moneyDisplay(r.function))
+		}
+	case "date", "time", "datetime":
+		if calendarKind(r.value.Kind) {
+			return f.env.Date(r.value, DateRequestOf(r.function, r.value.Kind))
 		}
 	}
 	return "{" + r.name + "}"

@@ -11,9 +11,12 @@
 // loader and an extension wrapper can all call it unchanged.
 //
 // The functions Nomi formats are the stable defaults `:string`,
-// `:number`, `:integer` and `:percent`, and Nomi's own `:nomi:noun` and
-// `:nomi:gender` (nouns.go), `:nomi:list` and `:nomi:weekday`. The others
-// MF2 defines parse and are refused by Validate as not supported yet.
+// `:number`, `:integer`, `:percent` and `:currency`, the draft `:date`,
+// `:time` and `:datetime`, and Nomi's own `:nomi:noun` and `:nomi:gender`
+// (nouns.go), `:nomi:list` and `:nomi:weekday`. The others MF2 defines
+// (`:offset`, `:unit`) parse and are refused by Validate as not supported
+// yet. The Env writes an amount and a calendar value (Env.Money, Env.Date);
+// `:datetime`'s field options name a CLDR skeleton (Skeleton).
 package mf2
 
 import (

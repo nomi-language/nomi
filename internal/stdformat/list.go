@@ -29,22 +29,7 @@ func listType(style, width int64) string {
 // (UTS #35 Part 6, "List Patterns"): the last two by the end pattern, each
 // earlier item by the middle pattern, the first by the start pattern.
 func FFIJoinList(fr *rt.Frame, locale string, items []string, style, width int64) string {
-	d := stdlocale.Data(fr)
-	switch len(items) {
-	case 0:
-		return ""
-	case 1:
-		return items[0]
-	}
-	start, middle, end, two := listPatterns(d, locale, listType(style, width))
-	if len(items) == 2 {
-		return fill(two, items[0], items[1])
-	}
-	out := fill(end, items[len(items)-2], items[len(items)-1])
-	for i := len(items) - 3; i >= 1; i-- {
-		out = fill(middle, items[i], out)
-	}
-	return fill(start, items[0], out)
+	return JoinList(stdlocale.Data(fr), locale, items, listType(style, width))
 }
 
 func listPatterns(d *cldrdata.Data, locale, typ string) (start, middle, end, two string) {

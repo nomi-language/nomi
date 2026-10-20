@@ -181,6 +181,19 @@ var opaqueSpecs = []opaqueSpec{
 	{origin: "std/calendar", nomi: "Milliseconds", form: formDistinct, inner: kindInt, goType: reflect.TypeFor[rt.Milliseconds]()},
 	{origin: "std/calendar", nomi: "Microseconds", form: formDistinct, inner: kindInt, goType: reflect.TypeFor[rt.Microseconds]()},
 	{origin: "std/calendar", nomi: "Nanoseconds", form: formDistinct, inner: kindInt, goType: reflect.TypeFor[rt.Nanoseconds]()},
+	// std/currency's code, or custom code and digits (`BTC:8`). The host
+	// functions trade in the code, the digits and whether it is ISO;
+	// std/currency's Nomi bodies wrap and unwrap it. See rt/currency.go.
+	{origin: "std/currency", nomi: "Currency", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.Currency]()},
+	// std/calendar's skeletons and fixed patterns, each the text it was
+	// checked as. The host functions take the text; std/calendar's Nomi
+	// bodies wrap and unwrap it. See rt/calendarformat.go.
+	{origin: "std/calendar", nomi: "DateFields", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.DateFields]()},
+	{origin: "std/calendar", nomi: "TimeFields", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.TimeFields]()},
+	{origin: "std/calendar", nomi: "DateTimeFields", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.DateTimeFields]()},
+	{origin: "std/calendar", nomi: "DatePattern", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.DatePattern]()},
+	{origin: "std/calendar", nomi: "TimePattern", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.TimePattern]()},
+	{origin: "std/calendar", nomi: "DateTimePattern", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.DateTimePattern]()},
 }
 
 // opaqueDefs is the process-wide *typeDef per spec, keyed by spec index.

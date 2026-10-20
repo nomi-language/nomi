@@ -99,28 +99,26 @@ many {{{$people} oglądają ten produkt}}
 * {{{$people} oglądają ten produkt}}
 '''
 
+[order_total]
+source = '''Total: {$total :currency}'''
+text = '''Razem: {$total :currency}'''
+
+# After the preposition `w` a weekday is in the accusative, which differs
+# from CLDR's nominative for the feminine days (środa, sobota, niedziela),
+# and `w` becomes `we` before `wtorek`. So the translation selects on the
+# day and writes each one's form; the month, after the day, is in the
+# genitive CLDR gives (października).
 [ships_on]
-source = '''
-.input {$date :nomi:weekday}
-.match $date
-monday {{Ships on Monday}}
-tuesday {{Ships on Tuesday}}
-wednesday {{Ships on Wednesday}}
-thursday {{Ships on Thursday}}
-friday {{Ships on Friday}}
-saturday {{Ships on Saturday}}
-sunday {{Ships on Sunday}}
-* {{Ships soon}}
-'''
+source = '''Ships {$date :datetime weekday=long month=long day=numeric}'''
 text = '''
-.input {$date :nomi:weekday}
-.match $date
-monday {{Wysyłka w poniedziałek}}
-tuesday {{Wysyłka we wtorek}}
-wednesday {{Wysyłka w środę}}
-thursday {{Wysyłka w czwartek}}
-friday {{Wysyłka w piątek}}
-saturday {{Wysyłka w sobotę}}
-sunday {{Wysyłka w niedzielę}}
-* {{Wysyłka wkrótce}}
+.local $day = {$date :nomi:weekday}
+.match $day
+monday {{Wysyłka w poniedziałek, {$date :datetime month=long day=numeric}}}
+tuesday {{Wysyłka we wtorek, {$date :datetime month=long day=numeric}}}
+wednesday {{Wysyłka w środę, {$date :datetime month=long day=numeric}}}
+thursday {{Wysyłka w czwartek, {$date :datetime month=long day=numeric}}}
+friday {{Wysyłka w piątek, {$date :datetime month=long day=numeric}}}
+saturday {{Wysyłka w sobotę, {$date :datetime month=long day=numeric}}}
+sunday {{Wysyłka w niedzielę, {$date :datetime month=long day=numeric}}}
+* {{Wysyłka: {$date :datetime weekday=long month=long day=numeric}}}
 '''

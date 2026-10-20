@@ -255,7 +255,7 @@ func TestImplIdentity_TheFallbackPopulationIsClosed(t *testing.T) {
 // implIdentityFallbackPopulation is every (T, Iface) pair the bare table
 // claims and the identity index cannot judge, measured over the stdlib.
 //
-// They are the impls whose headers write type arguments: the 35 OPERATOR
+// They are the impls whose headers write type arguments: the 38 OPERATOR
 // pairs and String's Contains. One mechanism explains the whole set:
 // `ImplBlockInterfaceKey` spells such an impl with its type arguments
 // (`Add<Days, Date>`, `Contains<Regex>`), while `Impls` and `ImplManifest`
@@ -275,7 +275,8 @@ const implIdentityFallbackPopulation = "Bytes/Add Date/Add Date/Subtract " +
 	"Decimal/Multiply Decimal/Subtract Duration/Add Duration/Divide " +
 	"Duration/Multiply Duration/Subtract Float/Add Float/Divide " +
 	"Float/Multiply Float/Subtract Instant/Add Instant/Subtract Int/Add Int/Divide " +
-	"Int/Multiply Int/Subtract List/Add Map/Add NaiveDateTime/Add " +
+	"Int/Multiply Int/Subtract List/Add Map/Add Money/Add Money/Multiply " +
+	"Money/Subtract NaiveDateTime/Add " +
 	"NaiveDateTime/Subtract OffsetDateTime/Add OffsetDateTime/Subtract " +
 	"Set/Add Set/Subtract String/Add String/Contains Time/Add Time/Subtract Vector/Add"
 

@@ -82,28 +82,23 @@ many {{{$people} estão vendo este item}}
 * {{{$people} estão vendo este item}}
 '''
 
+[order_total]
+source = '''Total: {$total :currency}'''
+text = '''Total: {$total :currency}'''
+
+# Saturday and Sunday are masculine (o sábado, o domingo) and the other
+# days feminine (a segunda-feira), so "on" is `no` or `na` by the day.
 [ships_on]
-source = '''
-.input {$date :nomi:weekday}
-.match $date
-monday {{Ships on Monday}}
-tuesday {{Ships on Tuesday}}
-wednesday {{Ships on Wednesday}}
-thursday {{Ships on Thursday}}
-friday {{Ships on Friday}}
-saturday {{Ships on Saturday}}
-sunday {{Ships on Sunday}}
-* {{Ships soon}}
-'''
+source = '''Ships {$date :datetime weekday=long month=long day=numeric}'''
 text = '''
-.input {$date :nomi:weekday}
-.match $date
-monday {{Envio na segunda-feira}}
-tuesday {{Envio na terça-feira}}
-wednesday {{Envio na quarta-feira}}
-thursday {{Envio na quinta-feira}}
-friday {{Envio na sexta-feira}}
-saturday {{Envio no sábado}}
-sunday {{Envio no domingo}}
-* {{Envio em breve}}
+.local $day = {$date :nomi:weekday}
+.match $day
+monday {{Envio na segunda-feira, {$date :datetime month=long day=numeric}}}
+tuesday {{Envio na terça-feira, {$date :datetime month=long day=numeric}}}
+wednesday {{Envio na quarta-feira, {$date :datetime month=long day=numeric}}}
+thursday {{Envio na quinta-feira, {$date :datetime month=long day=numeric}}}
+friday {{Envio na sexta-feira, {$date :datetime month=long day=numeric}}}
+saturday {{Envio no sábado, {$date :datetime month=long day=numeric}}}
+sunday {{Envio no domingo, {$date :datetime month=long day=numeric}}}
+* {{Envio: {$date :datetime weekday=long month=long day=numeric}}}
 '''

@@ -50,6 +50,9 @@ const (
 	argNoun
 	argList
 	argDate
+	argMoney
+	argTime
+	argDateTime
 )
 
 // FFIFormat is `messageformat.format`.
@@ -197,6 +200,12 @@ func value(kind int64, number, key, text string) mf2.Value {
 		v.Kind = mf2.KindList
 	case argDate:
 		v.Kind = mf2.KindDate
+	case argMoney:
+		v.Kind = mf2.KindMoney
+	case argTime:
+		v.Kind = mf2.KindTime
+	case argDateTime:
+		v.Kind = mf2.KindDateTime
 	default:
 		v.Kind = mf2.KindOther
 	}
@@ -310,6 +319,128 @@ func (e *environment) Plural(n string, ordinal bool) string {
 
 func (e *environment) Number(n string, f mf2.NumberFormat) string {
 	return stdformat.Number(e.d, e.locale, n, f.Percent, f.Grouping, f.MinInteger, f.MinFraction, f.MaxFraction)
+}
+
+// Money writes an amount as std/money's Money.format does, in the reader's
+// locale: currency is the Currency's literal text, `EUR` or `BTC:8`.
+func (e *environment) Money(amount, currency, display string) string {
+	code, digitsText, custom := strings.Cut(currency, ":")
+	digits := cldrdata.DefaultCurrencyDigits
+	if custom {
+		if n, err := strconv.Atoi(digitsText); err == nil {
+			digits = n
+		}
+	} else if n, ok := e.d.CurrencyDigits(code); ok {
+		digits = n
+	}
+	shown := map[string]int{"symbol": 0, "narrowSymbol": 1, "code": 2, "name": 3}[display]
+	return stdformat.Money(e.d, e.locale, amount, code, digits, !custom, shown)
+}
+
+// Date writes a calendar value, given as its ISO 8601 text, as std/calendar's
+// format and format_fields do, in the reader's locale.
+func (e *environment) Date(v mf2.Value, r mf2.DateRequest) string {
+	fields, ok := CivilFields(v.Kind, v.Key)
+	if !ok {
+		return "{" + v.Key + "}"
+	}
+	if r.Skeleton != "" {
+		return stdformat.FormatSkeleton(e.d, e.locale, fields, r.Skeleton)
+	}
+	ds, ts := r.DateStyle, r.TimeStyle
+	if ds == "" {
+		ds = "-"
+	}
+	if ts == "" {
+		ts = "-"
+	}
+	return stdformat.FormatStyle(e.d, e.locale, fields, ds+"/"+ts)
+}
+
+// CivilFields are the fields std/calendar passes its formatter for a
+// calendar value of kind k written as ISO 8601 text: `2026-10-20` (a Date),
+// `09:30:00.25` (a Time), `2026-10-20T09:30:00` (a NaiveDateTime) or
+// `2026-10-20T09:30:00+02:00[Europe/Warsaw]` (a DateTime).
+func CivilFields(k mf2.Kind, text string) ([]int64, bool) {
+	f := make([]int64, 9)
+	var date, clock string
+	switch k {
+	case mf2.KindDate:
+		date = text
+	case mf2.KindTime:
+		clock = text
+	case mf2.KindDateTime:
+		var found bool
+		if date, clock, found = strings.Cut(text, "T"); !found {
+			return nil, false
+		}
+	default:
+		return nil, false
+	}
+	if date != "" {
+		neg := strings.HasPrefix(date, "-")
+		parts := strings.Split(strings.TrimLeft(date, "+-"), "-")
+		if len(parts) != 3 {
+			return nil, false
+		}
+		for i, p := range parts {
+			n, err := strconv.ParseInt(p, 10, 64)
+			if err != nil {
+				return nil, false
+			}
+			f[i] = n
+		}
+		if neg {
+			f[0] = -f[0]
+		}
+		f[8] |= 1
+	}
+	if clock != "" {
+		if i := strings.IndexByte(clock, '['); i >= 0 {
+			clock = clock[:i]
+		}
+		offset := ""
+		if i := strings.IndexAny(clock, "+-Z"); i >= 0 {
+			clock, offset = clock[:i], clock[i:]
+		}
+		hms, frac, _ := strings.Cut(clock, ".")
+		parts := strings.Split(hms, ":")
+		if len(parts) < 2 {
+			return nil, false
+		}
+		for i, p := range parts {
+			n, err := strconv.ParseInt(p, 10, 64)
+			if err != nil || i > 2 {
+				return nil, false
+			}
+			f[3+i] = n
+		}
+		if frac != "" {
+			frac = (frac + "000000000")[:9]
+			f[6], _ = strconv.ParseInt(frac, 10, 64)
+		}
+		f[8] |= 2
+		if offset != "" {
+			f[8] |= 4
+			if offset != "Z" {
+				sign := int64(1)
+				if offset[0] == '-' {
+					sign = -1
+				}
+				hm := strings.Split(offset[1:], ":")
+				h, _ := strconv.ParseInt(hm[0], 10, 64)
+				var m int64
+				if len(hm) > 1 {
+					m, _ = strconv.ParseInt(hm[1], 10, 64)
+				}
+				f[7] = sign * (h*3600 + m*60)
+			}
+		}
+	}
+	if f[8]&1 == 0 {
+		f[0], f[1], f[2] = 1970, 1, 1
+	}
+	return f, true
 }
 
 func (e *environment) RTL() bool { return e.rtl }

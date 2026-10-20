@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 402
-declared-cases 1336
+records 405
+declared-cases 1364
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3167,6 +3167,25 @@ N 0
 H 96b3d6873d97cd04aa0fd9547919ef490c118dc29fcf72ea94882bde7d787eb7
 T pl-PL: Cześć
 T
+C 19-locales/date_format_test.nomi
+E 0
+N 13
+H 13c9a1b640b1d937bb54e50698154fc88c682b98aca6ce921b72634630d57f0c
+T ok <root>/tests/19-locales/date_format_test.nomi :: a date is written at a style's length as the locale writes it
+T ok <root>/tests/19-locales/date_format_test.nomi :: a time is written on the locale's clock
+T ok <root>/tests/19-locales/date_format_test.nomi :: a date and time join as the locale joins them, with the zone's offset
+T ok <root>/tests/19-locales/date_format_test.nomi :: a skeleton names the fields, and each locale orders and words them
+T ok <root>/tests/19-locales/date_format_test.nomi :: a time skeleton takes the locale's clock, or the one it names
+T ok <root>/tests/19-locales/date_format_test.nomi :: a fixed pattern writes the same text everywhere and reads it back
+T ok <root>/tests/19-locales/date_format_test.nomi :: a pattern made while the program runs is checked then
+T ok <root>/tests/19-locales/date_format_test.nomi :: a date a reader typed is read by the locale's short style, strictly
+T ok <root>/tests/19-locales/date_format_test.nomi :: lenient reading takes any case, width and punctuation
+T ok <root>/tests/19-locales/date_format_test.nomi :: a date's day of the week
+T ok <root>/tests/19-locales/date_format_test.nomi :: relative time counts in a civil unit, in the count's plural form
+T ok <root>/tests/19-locales/date_format_test.nomi :: a duration is the units it has, joined as one measure
+T ok <root>/tests/19-locales/date_format_test.nomi :: a style is a value a program passes along
+T test result: ok. 13 passed, 0 failed
+T
 C 19-locales/list_format_test.nomi
 E 0
 N 4
@@ -3211,6 +3230,32 @@ T ok <root>/tests/19-locales/locale_test.nomi :: negotiation picks the best avai
 T ok <root>/tests/19-locales/locale_test.nomi :: locales are map keys
 T ok <root>/tests/19-locales/locale_test.nomi :: Debug gives the literal
 T test result: ok. 9 passed, 0 failed
+T
+C 19-locales/message_functions_test.nomi
+E 0
+N 4
+H 551b816d6e011d28e3623545d653bdd5b66577ae678d29846b043415c15c36af
+T ok <root>/tests/19-locales/message_functions_test.nomi :: the money and date functions write in the reader's locale
+T ok <root>/tests/19-locales/message_functions_test.nomi :: each function takes the type it writes
+T ok <root>/tests/19-locales/message_functions_test.nomi :: options are checked by name and value
+T ok <root>/tests/19-locales/message_functions_test.nomi :: a date or an amount does not select
+T test result: ok. 4 passed, 0 failed
+T
+C 19-locales/money_test.nomi
+E 0
+N 10
+H 74f1ee424973d12527d4abd18bd4de2ae19765519abf5736c7ca0c7f7fcb6b02
+T ok <root>/tests/19-locales/money_test.nomi :: an amount is written in its currency as the locale writes it
+T ok <root>/tests/19-locales/money_test.nomi :: the currency shows as its symbol, narrow symbol, code or name
+T ok <root>/tests/19-locales/money_test.nomi :: a custom currency has its own code and minor digits
+T ok <root>/tests/19-locales/money_test.nomi :: a currency is checked when it is made
+T ok <root>/tests/19-locales/money_test.nomi :: amounts add exactly in one currency
+T ok <root>/tests/19-locales/money_test.nomi :: adding two currencies traps and names both
+T ok <root>/tests/19-locales/money_test.nomi :: an amount rounds to its currency's minor digits
+T ok <root>/tests/19-locales/money_test.nomi :: an amount a reader typed is read strictly by default
+T ok <root>/tests/19-locales/money_test.nomi :: lenient reading takes the currency on either side, or none
+T ok <root>/tests/19-locales/money_test.nomi :: a wrong currency reads as a person reads it
+T test result: ok. 10 passed, 0 failed
 T
 C 19-locales/number_format_test.nomi
 E 0
@@ -3299,17 +3344,18 @@ T nomi run: <root>/tests/19-locales/shop/order.nomi declares no `fn main`, so th
 T
 C 19-locales/shop/order_test.nomi
 E 0
-N 8
-H badb648de4eabcf52ffbb462cb414f5e34a67522f677f2aa69fe5c31b8aaa2ee
+N 9
+H b2a16c67c3845df136578dcfd080c8e687cf728fcb0c0694fb536f3f87bee2e0
 T ok <root>/tests/19-locales/shop/order_test.nomi :: a noun's gender chooses the words that agree with it
 T ok <root>/tests/19-locales/shop/order_test.nomi :: Portuguese nouns are masculine or feminine
 T ok <root>/tests/19-locales/shop/order_test.nomi :: a message asks a noun for a case
 T ok <root>/tests/19-locales/shop/order_test.nomi :: a noun's form follows a count
 T ok <root>/tests/19-locales/shop/order_test.nomi :: a list is joined as the locale joins one, and the verb agrees with its length
-T ok <root>/tests/19-locales/shop/order_test.nomi :: a date selects by its day of the week
+T ok <root>/tests/19-locales/shop/order_test.nomi :: a total is written as the reader's locale writes an amount in its currency
+T ok <root>/tests/19-locales/shop/order_test.nomi :: a shipping date names the weekday, the month and the day
 T ok <root>/tests/19-locales/shop/order_test.nomi :: a noun formats itself as its nominative for one thing
 T ok <root>/tests/19-locales/shop/order_test.nomi :: a noun is a value: equal when it is the same declaration
-T test result: ok. 8 passed, 0 failed
+T test result: ok. 9 passed, 0 failed
 T
 C 20-data-access/sql_test.nomi
 E 0

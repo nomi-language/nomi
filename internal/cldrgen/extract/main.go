@@ -3,18 +3,19 @@
 //
 //	go run ./internal/cldrgen/extract <dir>
 //
-// <dir> holds the npm packages cldr-core, cldr-numbers-full and
-// cldr-misc-full of the pinned release, each unpacked into a directory of its
-// name (cldr-numbers-full/package/main/pl/numbers.json, ...). The files are
-// on the npm registry, for example
+// <dir> holds the npm packages cldr-core, cldr-numbers-full, cldr-misc-full,
+// cldr-dates-full and cldr-units-full of the pinned release, each unpacked
+// into a directory of its name (cldr-numbers-full/package/main/pl/numbers.json,
+// ...). The files are on the npm registry, for example
 // https://registry.npmjs.org/cldr-numbers-full/-/cldr-numbers-full-48.2.0.tgz.
 //
-// It copies cldr-core's numberingSystems.json unchanged, and writes
-// numbers.json and listPatterns.json: every locale's numbers.json and
-// listPatterns.json gathered into one file each, keeping only the keys
-// cldrgen reads (cldrgen.NumberKeys) with their values unchanged. The full
-// files are 7.1 MB; the extract keeps the repository addition small. Each
-// locale is one line, so a CLDR upgrade's diff reads per locale.
+// It copies cldr-core's numberingSystems.json unchanged and writes its
+// currencyData.json cut to each currency's minor digits and the codes
+// regions use. It writes numbers.json, listPatterns.json, currencies.json,
+// ca-gregorian.json, dateFields.json, timeZoneNames.json and units.json:
+// every locale's file of that name gathered into one, keeping only the keys
+// cldrgen reads with their values unchanged. Each locale is one line, so a
+// CLDR upgrade's diff reads per locale.
 package main
 
 import (
@@ -23,10 +24,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 
+	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/cldrgen"
+	"github.com/nomi-language/nomi/internal/stdlocale"
 )
 
 func main() {
@@ -52,7 +56,7 @@ func run(src, out string) error {
 	if err != nil {
 		return err
 	}
-	if err := write(filepath.Join(out, "numbers.json"), "cldr-numbers-full", "numbers", numbers); err != nil {
+	if err := write(filepath.Join(out, "numbers.json"), "cldr-numbers-full", "numbers", "", numbers); err != nil {
 		return err
 	}
 	lists, err := gather(filepath.Join(src, "cldr-misc-full", "package", "main"), "listPatterns.json", "listPatterns",
@@ -60,7 +64,263 @@ func run(src, out string) error {
 	if err != nil {
 		return err
 	}
-	return write(filepath.Join(out, "listPatterns.json"), "cldr-misc-full", "listPatterns", lists)
+	if err := write(filepath.Join(out, "listPatterns.json"), "cldr-misc-full", "listPatterns", "", lists); err != nil {
+		return err
+	}
+	current, err := currencyData(src, out)
+	if err != nil {
+		return err
+	}
+	// The files below are written as each locale's own values: a value its
+	// CLDR parent already gives it is left out (own), as cldrgen would leave
+	// it out of the generated data anyway. cldr-json repeats every
+	// inherited value in every locale, which for currency names alone is
+	// 22 MB.
+	root, err := cldrgen.Generate(out)
+	if err != nil {
+		return err
+	}
+	d, err := cldrdata.Decode(root)
+	if err != nil {
+		return err
+	}
+	chain := func(tag string) []string { return stdlocale.Fallbacks(d, tag) }
+	for _, f := range []struct {
+		pkg, file string
+		path      []string
+		trim      func(map[string]any) map[string]any
+	}{
+		{"cldr-numbers-full", "currencies.json", []string{"numbers", "currencies"}, trimCurrencies(current)},
+		{"cldr-dates-full", "ca-gregorian.json", []string{"dates", "calendars", "gregorian"}, trimGregorian},
+		{"cldr-dates-full", "dateFields.json", []string{"dates", "fields"}, trimFields},
+		{"cldr-dates-full", "timeZoneNames.json", []string{"dates", "timeZoneNames"}, trimZoneNames},
+		{"cldr-units-full", "units.json", []string{"units"}, trimUnits},
+	} {
+		got, err := gatherPath(filepath.Join(src, f.pkg, "package", "main"), f.file, f.path, f.trim)
+		if err != nil {
+			return err
+		}
+		if err := write(filepath.Join(out, f.file), f.pkg, strings.TrimSuffix(f.file, ".json"), ", values a locale's parent gives it removed", own(got, chain)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// own is every locale's values less those its CLDR parent already gives
+// it: the nearest locale on its chain that the data has, else root (und).
+// cldr-json writes each locale resolved, so the parent's values are what
+// the locale inherits. Root keeps every value.
+func own(byLocale map[string]map[string]any, chain func(tag string) []string) map[string]map[string]any {
+	out := map[string]map[string]any{}
+	for tag, v := range byLocale {
+		var parent map[string]any
+		if tag != "und" {
+			parent = byLocale["und"]
+			for _, anc := range chain(tag)[1:] {
+				if p, ok := byLocale[anc]; ok {
+					parent = p
+					break
+				}
+			}
+		}
+		out[tag] = diff(v, parent)
+	}
+	return out
+}
+
+// diff is v less the leaves parent holds with the same value.
+func diff(v, parent map[string]any) map[string]any {
+	out := map[string]any{}
+	for k, x := range v {
+		px, has := parent[k]
+		if m, ok := x.(map[string]any); ok {
+			pm, _ := px.(map[string]any)
+			if d := diff(m, pm); len(d) > 0 {
+				out[k] = d
+			}
+			continue
+		}
+		if has && reflect.DeepEqual(x, px) {
+			continue
+		}
+		out[k] = x
+	}
+	return out
+}
+
+// currencyData writes cldr-core's supplemental currencyData.json with only
+// what cldrgen reads: each currency's minor digits (`fractions`), every
+// code a region has used, and the codes some region uses today (no `_to`
+// date, not marked as no tender). It answers those current codes.
+func currencyData(src, out string) (map[string]bool, error) {
+	var doc struct {
+		Supplemental struct {
+			CurrencyData struct {
+				Fractions map[string]map[string]string              `json:"fractions"`
+				Region    map[string][]map[string]map[string]string `json:"region"`
+			} `json:"currencyData"`
+		} `json:"supplemental"`
+	}
+	b, err := os.ReadFile(filepath.Join(src, "cldr-core", "package", "supplemental", "currencyData.json"))
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(b, &doc); err != nil {
+		return nil, fmt.Errorf("currencyData.json: %w", err)
+	}
+	digits := map[string]string{}
+	for code, f := range doc.Supplemental.CurrencyData.Fractions {
+		digits[code] = f["_digits"]
+	}
+	codes, current := map[string]bool{}, map[string]bool{}
+	for _, uses := range doc.Supplemental.CurrencyData.Region {
+		for _, use := range uses {
+			for code, dates := range use {
+				codes[code] = true
+				if dates["_to"] == "" && dates["_tender"] != "false" {
+					current[code] = true
+				}
+			}
+		}
+	}
+	trimmed := map[string]any{
+		"_source":      fmt.Sprintf("cldr-core %s.0, supplemental/currencyData.json: the fractions' digits, the codes regions have used, and those in use today; keys cldrgen does not read removed", cldrgen.Release),
+		"_cldrVersion": strings.Split(cldrgen.Release, ".")[0],
+		"digits":       digits,
+		"codes":        sortedSet(codes),
+		"current":      sortedSet(current),
+	}
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", " ")
+	if err := enc.Encode(trimmed); err != nil {
+		return nil, err
+	}
+	return current, os.WriteFile(filepath.Join(out, "currencyData.json"), buf.Bytes(), 0o644)
+}
+
+func sortedSet(set map[string]bool) []string {
+	out := make([]string, 0, len(set))
+	for k := range set {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// gatherPath is gather for a file whose locale value sits under a path of
+// keys (`dates`, `calendars`, `gregorian`).
+func gatherPath(dir, file string, path []string, trim func(map[string]any) map[string]any) (map[string]map[string]any, error) {
+	return gather(dir, file, path[0], func(v map[string]any) map[string]any {
+		for _, k := range path[1:] {
+			next, _ := v[k].(map[string]any)
+			v = next
+		}
+		if v == nil {
+			v = map[string]any{}
+		}
+		return trim(v)
+	})
+}
+
+// trimCurrencies keeps each currency's symbols, and the plural forms of
+// the names of those in use today (current), which an amount written with
+// its currency's name reads: a historical currency's name is its code.
+// The name a currency has on its own (`displayName`) is not read.
+func trimCurrencies(current map[string]bool) func(v map[string]any) map[string]any {
+	return func(v map[string]any) map[string]any {
+		out := map[string]any{}
+		for code, raw := range v {
+			m, _ := raw.(map[string]any)
+			kept := map[string]any{}
+			for k, x := range m {
+				name := strings.HasPrefix(k, "displayName-count-")
+				if k == "symbol" || k == "symbol-alt-narrow" || name && current[code] {
+					kept[k] = x
+				}
+			}
+			out[code] = kept
+		}
+		return out
+	}
+}
+
+// trimGregorian keeps the month, day, day-period and era names, the date,
+// time and date-time patterns and the available formats (skeletons).
+func trimGregorian(v map[string]any) map[string]any {
+	out := map[string]any{}
+	for _, k := range []string{"months", "days", "eras", "dateFormats", "timeFormats"} {
+		if x, ok := v[k]; ok {
+			out[k] = x
+		}
+	}
+	if dp, ok := v["dayPeriods"].(map[string]any); ok {
+		periods := map[string]any{}
+		for ctx, widths := range dp {
+			ws, _ := widths.(map[string]any)
+			keptCtx := map[string]any{}
+			for w, names := range ws {
+				ns, _ := names.(map[string]any)
+				keptCtx[w] = keep(ns, []string{"am", "pm"})
+			}
+			periods[ctx] = keptCtx
+		}
+		out["dayPeriods"] = periods
+	}
+	if dt, ok := v["dateTimeFormats"].(map[string]any); ok {
+		out["dateTimeFormats"] = keep(dt, []string{"full", "long", "medium", "short", "availableFormats"})
+	}
+	return out
+}
+
+// trimFields keeps the long relative-time forms of RelativeUnits.
+func trimFields(v map[string]any) map[string]any {
+	out := map[string]any{}
+	for _, u := range cldrgen.RelativeUnits {
+		m, _ := v[u].(map[string]any)
+		kept := map[string]any{}
+		for k, x := range m {
+			if strings.HasPrefix(k, "relative-type-") || strings.HasPrefix(k, "relativeTime-type-") {
+				kept[k] = x
+			}
+		}
+		out[u] = kept
+	}
+	return out
+}
+
+// trimZoneNames keeps the localized GMT format.
+func trimZoneNames(v map[string]any) map[string]any {
+	out := map[string]any{}
+	for _, k := range []string{"gmtFormat", "gmtZeroFormat", "hourFormat"} {
+		if x, ok := v[k]; ok {
+			out[k] = x
+		}
+	}
+	return out
+}
+
+// trimUnits keeps the plural unit patterns of DurationUnits in each width.
+func trimUnits(v map[string]any) map[string]any {
+	out := map[string]any{}
+	for _, width := range []string{"long", "short", "narrow"} {
+		w, _ := v[width].(map[string]any)
+		kept := map[string]any{}
+		for _, u := range cldrgen.DurationUnits {
+			m, _ := w["duration-"+u].(map[string]any)
+			unit := map[string]any{}
+			for k, x := range m {
+				if strings.HasPrefix(k, "unitPattern-count-") {
+					unit[k] = x
+				}
+			}
+			kept[u] = unit
+		}
+		out[width] = kept
+	}
+	return out
 }
 
 // gather reads file from every locale directory under dir and answers each
@@ -113,6 +373,15 @@ func trimNumbers(v map[string]any) map[string]any {
 			out[k] = keep(val, cldrgen.SymbolKeys)
 		case strings.HasPrefix(k, "decimalFormats-numberSystem-"), strings.HasPrefix(k, "percentFormats-numberSystem-"):
 			out[k] = keep(val, []string{"standard"})
+		case strings.HasPrefix(k, "currencyFormats-numberSystem-"):
+			m, _ := val.(map[string]any)
+			kept := keep(val, []string{"standard", "standard-alphaNextToNumber"})
+			for ck, cv := range m {
+				if strings.HasPrefix(ck, "unitPattern-count-") {
+					kept[ck] = cv
+				}
+			}
+			out[k] = kept
 		}
 	}
 	return out
@@ -130,10 +399,10 @@ func keep(v any, keys []string) map[string]any {
 }
 
 // write writes the gathered locales, one per line, sorted.
-func write(path, pkg, key string, byLocale map[string]map[string]any) error {
+func write(path, pkg, key, note string, byLocale map[string]map[string]any) error {
 	var b bytes.Buffer
 	fmt.Fprintf(&b, "{\n\"_source\": %q,\n\"_cldrVersion\": %q,\n\"main\": {\n",
-		fmt.Sprintf("%s %s.0, main/*/%s.json, keys cldrgen does not read removed", pkg, cldrgen.Release, key),
+		fmt.Sprintf("%s %s.0, main/*/%s.json, keys cldrgen does not read removed%s", pkg, cldrgen.Release, key, note),
 		strings.Split(cldrgen.Release, ".")[0])
 	locales := make([]string, 0, len(byLocale))
 	for l := range byLocale {

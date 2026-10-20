@@ -306,9 +306,13 @@ func messageWrapper(p ast.Param, u *mf2.Use) string {
 			return "list"
 		}
 	case "Date":
-		if u != nil && u.Functions["nomi:weekday"] {
-			return "weekday"
-		}
+		return "date"
+	case "Time":
+		return "time"
+	case "NaiveDateTime", "DateTime":
+		return "moment"
+	case "Money":
+		return "money"
 	}
 	if u != nil && u.Functions["string"] {
 		if u.Bare {

@@ -816,6 +816,62 @@ var stdEnumSpecs = []stdEnumSpec{{
 		),
 		structScalarVariant("Grouping", "at", "At", kindInt),
 		bareVariant("OutOfRange"),
+		structScalarVariant("TooManyFractionDigits", "max", "Max", kindInt),
+		structFieldsVariant("WrongCurrency",
+			opaqueField("expected", "Expected", opaqueCurrency, "Currency", ""),
+			scalarField("found", "Found", kindString, ""),
+		),
+	},
+}, {
+	// std/currency's `Error`, the error of `Currency.parse`,
+	// `Currency.custom` and the ``Currency`…` `` literal: four
+	// struct-shaped scalar variants, `IsoCode` and `NotIso` sharing the Code
+	// slot. std/currency.nomi builds it from the host function's answer, so
+	// the row only lets the signatures lower. See rt/currency.go.
+	origin:   "std/currency",
+	nomi:     "Error",
+	goType:   reflect.TypeFor[rt.CurrencyError](),
+	tagField: "Tag",
+	variants: []stdEnumVariantSpec{
+		structScalarVariant("Malformed", "text", "Text", kindString),
+		structScalarVariant("IsoCode", "code", "Code", kindString),
+		structScalarVariant("NotIso", "code", "Code", kindString),
+		structScalarVariant("Digits", "digits", "Digits", kindInt),
+	},
+}, {
+	// std/calendar's `DateStyle`, `TimeStyle`, `Weekday` and `TimeUnit`,
+	// bare enums. std/calendar.nomi turns a style into its CLDR name and a
+	// unit into its position before the crossing, and builds a weekday from
+	// arithmetic, so these rows only let the signatures lower. See
+	// rt/calendarformat.go.
+	origin:   "std/calendar",
+	nomi:     "DateStyle",
+	goType:   reflect.TypeFor[rt.DateStyle](),
+	tagField: "Tag",
+	variants: []stdEnumVariantSpec{bareVariant("Full"), bareVariant("Long"), bareVariant("Medium"), bareVariant("Short")},
+}, {
+	origin:   "std/calendar",
+	nomi:     "TimeStyle",
+	goType:   reflect.TypeFor[rt.TimeStyle](),
+	tagField: "Tag",
+	variants: []stdEnumVariantSpec{bareVariant("Full"), bareVariant("Long"), bareVariant("Medium"), bareVariant("Short")},
+}, {
+	origin:   "std/calendar",
+	nomi:     "Weekday",
+	goType:   reflect.TypeFor[rt.Weekday](),
+	tagField: "Tag",
+	variants: []stdEnumVariantSpec{
+		bareVariant("Monday"), bareVariant("Tuesday"), bareVariant("Wednesday"), bareVariant("Thursday"),
+		bareVariant("Friday"), bareVariant("Saturday"), bareVariant("Sunday"),
+	},
+}, {
+	origin:   "std/calendar",
+	nomi:     "TimeUnit",
+	goType:   reflect.TypeFor[rt.TimeUnit](),
+	tagField: "Tag",
+	variants: []stdEnumVariantSpec{
+		bareVariant("Second"), bareVariant("Minute"), bareVariant("Hour"), bareVariant("Day"),
+		bareVariant("Week"), bareVariant("Month"), bareVariant("Quarter"), bareVariant("Year"),
 	},
 }, {
 	// std/strings' `ListStyle` and `ListWidth`, the bare enums
@@ -846,6 +902,10 @@ const opaqueDuration = 0
 // opaqueLocale indexes the `Locale` row of opaqueSpecs, the type of
 // LoadError's `locale` fields, pinned as opaqueDuration is.
 const opaqueLocale = 7
+
+// opaqueCurrency indexes the `Currency` row of opaqueSpecs, the type of
+// NumberParseError's `expected` field, pinned as opaqueLocale is.
+const opaqueCurrency = 18
 
 // opaquePositionalVariant is scalarVariant for a payload whose type is an
 // opaque std newtype rather than one of the five scalars.

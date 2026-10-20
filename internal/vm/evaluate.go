@@ -274,7 +274,13 @@ var pureCrossings = map[string]bool{
 	"float.float_format": true, "float.float_format_percent": true, "float.float_parse_in": true,
 	"decimal.decimal_format": true, "decimal.decimal_format_percent": true,
 	"decimal.decimal_parse_in": true, "decimal.decimal_parse_percent_in": true,
-	"strings.join_list_raw": true,
+	"strings.join_list_raw":       true,
+	"calendar.civil_format_style": true, "calendar.civil_format_fields": true, "calendar.civil_format_pattern": true,
+	"calendar.date_parse_style": true, "calendar.time_parse_style": true, "calendar.date_parse_pattern": true,
+	"calendar.time_parse_pattern": true, "calendar.naive_parse_pattern": true, "calendar.fields_check": true,
+	"calendar.pattern_check": true, "calendar.relative_format_raw": true, "duration.duration_format_raw": true,
+	"currency.currency_check": true, "currency.currency_code_of": true, "currency.currency_digits_of": true,
+	"moneyformat.money_format_raw": true, "moneyformat.money_parse_raw": true,
 	// A message's formatting, and the intrinsic that names an enum
 	// value's variant.
 	"messageformat.format_raw": true, "messageformat.variant_name": true,

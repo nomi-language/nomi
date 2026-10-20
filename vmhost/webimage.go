@@ -43,10 +43,11 @@ type WebImage struct {
 // the image's locale data names, so a page refuses a file a browser kept
 // from another build.
 func (p *Program) BuildWebImage() (*WebImage, error) {
-	im, usesCompiler, parts, err := p.image(true)
+	im, usesCompiler, need, err := p.image(true)
 	if err != nil {
 		return nil, err
 	}
+	parts := need.parts
 	out := &WebImage{UsesCompiler: usesCompiler, Embedded: p.locales}
 	var remote []string
 	for _, tag := range p.locales {
@@ -57,7 +58,7 @@ func (p *Program) BuildWebImage() (*WebImage, error) {
 	messages, nouns := vm.MessageTableConsts(im.Modules, vm.ModuleFuncs(im.Modules), stdMessage)
 	// A program with no messages that formats nothing has nothing to split.
 	if len(remote) == 0 || len(messages)+len(nouns) == 0 && parts&(cldrdata.PartNumbers|cldrdata.PartLists) == 0 {
-		im.Locales = cldrfull.Bundle(p.locales, parts)
+		im.Locales = cldrfull.Bundle(p.locales, parts, need.skeletons)
 		out.Image, err = ir.EncodeImage(im, ir.WithFileNames(p.imageName))
 		return out, err
 	}
@@ -124,7 +125,7 @@ func (p *Program) BuildWebImage() (*WebImage, error) {
 				f.Texts = append(f.Texts, textsOf(t))
 			}
 		}
-		if blob := cldrfull.FileBundle(f.Locales, parts); len(blob) > 0 {
+		if blob := cldrfull.FileBundle(f.Locales, parts, need.skeletons); len(blob) > 0 {
 			f.CLDR = string(blob)
 		}
 		files["locales/"+tag+".nomil"] = f
@@ -136,7 +137,7 @@ func (p *Program) BuildWebImage() (*WebImage, error) {
 	sort.Strings(names)
 
 	// The build id digests the image as written without it, and the files.
-	bundle := cldrfull.WebBundle(p.locales, p.webEmbedded, parts|cldrdata.PartListedParents)
+	bundle := cldrfull.WebBundle(p.locales, p.webEmbedded, parts|cldrdata.PartListedParents, need.skeletons)
 	im.Locales = bundle
 	unnamed, err := ir.EncodeImage(im, ir.WithFileNames(p.imageName), ir.WithConstTexts(replaced))
 	if err != nil {

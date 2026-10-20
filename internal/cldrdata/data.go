@@ -2,10 +2,12 @@
 //
 // internal/cldrgen writes the data from the pinned CLDR release vendored in
 // internal/cldrgen/data, as two blobs in internal/cldrfull: root.cldr (plural
-// rules, parent locales, numbering-system digits) and locales.cldr (each
-// locale's number symbols and patterns and list patterns). This package
-// decodes a blob from any source and answers questions of the decoded Data;
-// it embeds nothing.
+// rules, parent locales, numbering-system digits, ISO 4217 codes and their
+// minor digits) and locales.cldr (each locale's number symbols and
+// patterns, list patterns, grammatical features, currency symbols, names
+// and patterns, calendar names and patterns, relative-time forms and
+// duration units). This package decodes a blob from any source and answers
+// questions of the decoded Data; it embeds nothing.
 //
 // # Where a program's data comes from
 //
@@ -22,7 +24,7 @@
 //
 // Text, one record per line, fields separated by tabs:
 //
-//	nomi-cldr	2                         format version
+//	nomi-cldr	4                         format version
 //	cldr	48.2                              CLDR release
 //	parent	<tag>	<parent tag>             CLDR parentLocales ("und" is root)
 //	plural-parent	<tag>	<parent tag>     parentLocales for the plurals component
@@ -30,6 +32,8 @@
 //	cardinal	<tag,tag,...>	<category> <rule>	...   cardinal rules, shared by the listed locales
 //	ordinal	<tag,tag,...>	<category> <rule>	...    ordinal rules
 //	digits	<system>	<ten digits>       a numeric numbering system's digits, zero first
+//	currencies	<code,code,...>          every ISO 4217 code CLDR knows, current or historical
+//	currency-digits	<n>	<code,code,...>  the codes whose minor digits are n, not 2
 //	available	<tag,tag,...>            the locales a program lists (Locale.available)
 //	locale	<tag>                           opens a locale's section; the records below are its own
 //	numbering	<default system>	<native system>
@@ -40,6 +44,24 @@
 //	list	<type>	<start>	<middle>	<end>	<two>   a list pattern (standard, or-short, unit-narrow, ...)
 //	genders	<gender,gender,...>        the grammatical genders of the language's nouns
 //	cases	<case,case,...>            the grammatical cases of the language's nouns
+//	currency-symbol	<code>	<symbol>        a currency's symbol (the code when none)
+//	currency-narrow	<code>	<symbol>        its narrow symbol (the symbol when none)
+//	currency-names	<code>	<zero>	<one>	<two>	<few>	<many>	<other>   its name in each plural form
+//	currency-pattern	<system>	<standard>	<alphaNextToNumber>   the currency patterns
+//	currency-unit	<zero>	...	<other>      an amount with its currency's name (`{0} {1}`)
+//	months	<context>-<width>	<12 names>   format or stand-alone; abbreviated, wide, narrow
+//	days	<context>-<width>	<7 names>     Sunday first; also short
+//	day-periods	<context>-<width>	<am>	<pm>
+//	eras	<width>	<before>	<after>      abbreviated, wide, narrow
+//	date-format	<style>	<pattern>      full, long, medium, short
+//	time-format	<style>	<pattern>
+//	datetime-format	<style>	<pattern>  how a date ({1}) and a time ({0}) join
+//	skeleton	<skeleton>	<pattern>      an available format, or a program's skeleton resolved
+//	gmt	<format>	<zero>	<hour format>   the localized GMT format
+//	relative	<unit>	<-2>	<-1>	<0>	<1>	<2>   a unit's words for days near now (yesterday)
+//	relative-future	<unit>	<zero>	...	<other>   `in {0} days`
+//	relative-past	<unit>	<zero>	...	<other>     `{0} days ago`
+//	duration-unit	<unit>-<width>	<zero>	...	<other>   `{0} hours`
 //	remote	<tag,tag,...>             locales whose numbers and lists are in locale files (store.go)
 //	build	<id>                       the build a locale file must name to be loaded
 //
@@ -52,11 +74,12 @@ package cldrdata
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 )
 
 // FormatVersion is the blob format this package reads.
-const FormatVersion = "3"
+const FormatVersion = "4"
 
 // Record keys of a locale section's single records. The others are keyed by
 // kind and their first field ("symbols\tlatn", "list\tor-short").
@@ -68,7 +91,14 @@ const (
 	// CLDR's order.
 	KeyGenders = "genders"
 	KeyCases   = "cases"
+	// KeyGMT is a locale's localized GMT format: CLDR's gmtFormat,
+	// gmtZeroFormat and hourFormat.
+	KeyGMT = "gmt"
 )
+
+// DefaultCurrencyDigits are the minor digits of a currency CLDR's
+// fractions do not list.
+const DefaultCurrencyDigits = 2
 
 // Data is decoded CLDR data: the root records every locale shares, and the
 // sections of the locales it carries.
@@ -88,7 +118,9 @@ type Data struct {
 	cardinalSets []setRecord
 	ordinalSets  []setRecord
 	digits       map[string][]string
-	locales      map[string]map[string]string
+	// currencies are the ISO 4217 codes CLDR knows, with their minor digits.
+	currencies map[string]int
+	locales    map[string]map[string]string
 	available    []string
 	hasAvailable bool
 	// remote and build are a browser build's split (store.go).
@@ -108,6 +140,7 @@ func newData() *Data {
 		cardinal:      map[string]*RuleSet{},
 		ordinal:       map[string]*RuleSet{},
 		digits:        map[string][]string{},
+		currencies:    map[string]int{},
 		locales:       map[string]map[string]string{},
 	}
 }
@@ -131,16 +164,36 @@ func Decode(blobs ...[]byte) (*Data, error) {
 	return d, nil
 }
 
-// localeKinds are the records a locale section holds, and how many fields
-// each has after its kind.
-var localeKinds = map[string]int{
-	KeyNumbering: 2, KeyMinGrouping: 1, "symbols": 8, "decimal": 2, "percent": 2, "list": 5,
-	KeyGenders: 1, KeyCases: 1,
+// kindSpec is one locale record kind: how many fields it has after its
+// kind, how many of them (from the first) key it beside the kind, and the
+// part it belongs to.
+type kindSpec struct {
+	fields, keys int
+	part         Parts
 }
 
-// keyed reports whether a locale record kind is keyed by its first field.
-func keyed(kind string) bool {
-	return kind != KeyNumbering && kind != KeyMinGrouping && kind != KeyGenders && kind != KeyCases
+// localeKinds are the records a locale section holds.
+var localeKinds = map[string]kindSpec{
+	KeyNumbering: {2, 0, PartNumbers}, KeyMinGrouping: {1, 0, PartNumbers},
+	"symbols": {8, 1, PartNumbers}, "decimal": {2, 1, PartNumbers}, "percent": {2, 1, PartNumbers},
+	"list":     {5, 1, PartLists},
+	KeyGenders: {1, 0, PartGrammar}, KeyCases: {1, 0, PartGrammar},
+	"currency-symbol": {2, 1, PartCurrencies}, "currency-narrow": {2, 1, PartCurrencies},
+	"currency-names": {7, 1, PartCurrencies}, "currency-pattern": {3, 1, PartCurrencies},
+	"currency-unit": {6, 0, PartCurrencies},
+	"months":        {13, 1, PartDates}, "days": {8, 1, PartDates}, "day-periods": {3, 1, PartDates},
+	"eras": {3, 1, PartDates}, "date-format": {2, 1, PartDates}, "time-format": {2, 1, PartDates},
+	"datetime-format": {2, 1, PartDates}, KeyGMT: {3, 0, PartDates},
+	"skeleton": {2, 1, PartSkeletons},
+	"relative": {6, 1, PartRelative}, "relative-future": {7, 1, PartRelative}, "relative-past": {7, 1, PartRelative},
+	"duration-unit": {7, 1, PartUnits},
+}
+
+// RecordKey is the key a locale record of kind is found by: the kind and
+// its key fields, tab-separated ("symbols\tlatn", "months\tformat-wide",
+// "currency-name\tEUR\tone").
+func RecordKey(kind string, keys ...string) string {
+	return strings.Join(append([]string{kind}, keys...), "\t")
 }
 
 func (d *Data) decode(blob []byte) error {
@@ -152,18 +205,15 @@ func (d *Data) decode(blob []byte) error {
 	for n, line := range lines[1:] {
 		fields := strings.Split(line, "\t")
 		bad := func(err string) error { return fmt.Errorf("CLDR blob, line %d: %s", n+2, err) }
-		if want, ok := localeKinds[fields[0]]; ok {
+		if spec, ok := localeKinds[fields[0]]; ok {
 			if section == nil {
 				return bad(fields[0] + " outside a locale section")
 			}
-			if len(fields) != want+1 {
-				return bad(fmt.Sprintf("%s takes %d fields", fields[0], want))
+			if len(fields) != spec.fields+1 {
+				return bad(fmt.Sprintf("%s takes %d fields", fields[0], spec.fields))
 			}
-			key, value := fields[0], strings.Join(fields[1:], "\t")
-			if keyed(fields[0]) {
-				key, value = fields[0]+"\t"+fields[1], strings.Join(fields[2:], "\t")
-			}
-			section[key] = value
+			key := strings.Join(fields[:spec.keys+1], "\t")
+			section[key] = strings.Join(fields[spec.keys+1:], "\t")
 			continue
 		}
 		switch fields[0] {
@@ -227,6 +277,26 @@ func (d *Data) decode(blob []byte) error {
 				return bad(fmt.Sprintf("%s has %d digits", fields[1], len(ds)))
 			}
 			d.digits[fields[1]] = ds
+		case "currencies":
+			if len(fields) != 2 {
+				return bad("currencies takes one field")
+			}
+			for _, code := range strings.Split(fields[1], ",") {
+				if _, ok := d.currencies[code]; !ok {
+					d.currencies[code] = DefaultCurrencyDigits
+				}
+			}
+		case "currency-digits":
+			if len(fields) != 3 {
+				return bad("currency-digits takes two fields")
+			}
+			n, err := strconv.Atoi(fields[1])
+			if err != nil || n < 0 {
+				return bad(fmt.Sprintf("bad digits %q", fields[1]))
+			}
+			for _, code := range strings.Split(fields[2], ",") {
+				d.currencies[code] = n
+			}
 		case "available":
 			if len(fields) != 2 {
 				return bad("available takes one field")
@@ -285,6 +355,16 @@ func (d *Data) CardinalTags() []string { return sortedKeys(d.cardinal) }
 // OrdinalTags lists every tag with ordinal rules, sorted.
 func (d *Data) OrdinalTags() []string { return sortedKeys(d.ordinal) }
 
+// CurrencyDigits are the minor digits of the ISO 4217 currency code, and
+// whether CLDR knows the code.
+func (d *Data) CurrencyDigits(code string) (int, bool) {
+	n, ok := d.currencies[code]
+	return n, ok
+}
+
+// Currencies are every ISO 4217 code the data knows, sorted.
+func (d *Data) Currencies() []string { return sortedKeys(d.currencies) }
+
 // Digits are a numeric numbering system's ten digits, zero first.
 func (d *Data) Digits(system string) ([]string, bool) {
 	ds, ok := d.digits[system]
@@ -318,6 +398,18 @@ func (d *Data) Grammar(chain []string) (genders, cases []string) {
 		cases = strings.Split(v, ",")
 	}
 	return genders, cases
+}
+
+// KeysOn is every record key with prefix that a locale on chain, or und,
+// holds, sorted.
+func (d *Data) KeysOn(chain []string, prefix string) []string {
+	var out []string
+	for _, k := range d.keysOn(chain) {
+		if strings.HasPrefix(k, prefix) {
+			out = append(out, k)
+		}
+	}
+	return out
 }
 
 // Resolve is the record key of the first locale on chain whose section has
