@@ -1,7 +1,10 @@
 // Command extract writes the trimmed CLDR files internal/cldrgen/data holds
-// from an unpacked cldr-json release.
+// from an unpacked cldr-json release, and with `collation` the collation
+// files of data/collation from the unpacked CLDR source release (see
+// collation.go).
 //
 //	go run ./internal/cldrgen/extract <dir>
+//	go run ./internal/cldrgen/extract collation <dir>
 //
 // <dir> holds the npm packages cldr-core, cldr-numbers-full, cldr-misc-full,
 // cldr-dates-full and cldr-units-full of the pinned release, each unpacked
@@ -34,8 +37,16 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 3 && os.Args[1] == "collation" {
+		if err := extractCollation(os.Args[2], filepath.Join("internal", "cldrgen", "data", "collation")); err != nil {
+			fmt.Fprintln(os.Stderr, "extract:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) != 2 {
 		fmt.Fprintln(os.Stderr, "usage: go run ./internal/cldrgen/extract <dir of unpacked cldr-json packages>")
+		fmt.Fprintln(os.Stderr, "       go run ./internal/cldrgen/extract collation <dir of the unpacked CLDR release>")
 		os.Exit(2)
 	}
 	if err := run(os.Args[1], filepath.Join("internal", "cldrgen", "data")); err != nil {
