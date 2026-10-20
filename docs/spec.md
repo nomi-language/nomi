@@ -7392,6 +7392,7 @@ Batteries-included philosophy (like Go): minimize the need for third-party depen
 | `duration`, `instant`, `calendar` | `Duration`, `Instant` (`Instant.now`), and the civil date-time types (§39) |
 | `random` | Pure, seeded random generation (§40) |
 | `locale`, `plural`, `localize` | `Locale` with a ``Locale`pt-BR` `` typed literal, CLDR fallback chains and negotiation; `PluralCategory` and CLDR's cardinal and ordinal plural rules; `Localize` and `NumberParseError`, for the locale-aware `format`, `format_percent` and `parse_in` functions of `Int`, `Float` and `Decimal` and `String.join_list` (§41) |
+| `collation` | `Collator`, `Strength` and `CaseFirst`: ordering strings as a locale orders them (the Unicode Collation Algorithm with CLDR's tailorings) and their sort keys; `String.to_upper_in`, `to_lower_in` and `fold_case` are in `strings` (§41) |
 | `json`, `toml`, `dynamic` | `Json` with `ToJson`/`FromJson` and their derives, the `Toml` typed literal, `Dynamic` for untyped host data |
 | `regex` | `Regex`, with a `Regex"..."` typed literal. A `Regex` is a `Matcher`, so `String.contains?`, `String.find`, `String.find_all`, `String.split` and the other search functions take one; `String.captures` and `String.captures_all` take only a `Regex` and answer its capture groups; `Regex.replace_all` (`$1` expansion) is its own |
 | `literals` | `Literal` and `Fragment`, for typed-literal authors (§16) |
@@ -10317,7 +10318,11 @@ fn cases(locale: Locale) -> List<String>     // pl: nominative, genitive, ... lo
 data, so a program prints the same text under each. A built program carries
 the data in its image, cut to the parts it reaches: one that formats numbers
 and never lists items carries no list patterns, and one that reads no locale
-data carries none.
+data carries none. The collation data (§41 *Collation and case*) is the root
+order, which a program that compares with a `Collator` carries once, and
+each carried locale's tailoring. The Chinese and Korean tailorings are
+carried only by a program that lists a locale whose collation chain reaches
+them; one that lists no locales sorts Chinese and Korean in the root order.
 
 #### Locales in the browser
 
@@ -10494,6 +10499,86 @@ pattern's end form, each earlier one by its middle form and the first by its
 start form, so `en` writes `a, b, and c` and `a and b`, `en-GB` `a, b and c`,
 `pl` `a, b i c` and `ja` `a、b、c`. An `Iter` is materialized first
 (`Iter.to_list()`).
+
+### Collation and case
+
+`<` on `String` compares UTF-8 bytes, and collation is never implicit. A
+`Collator` (`std/collation`) orders strings as readers of a locale order
+them:
+
+```nomi
+// impl Collator
+fn new(locale: Locale, strength: Strength = Strength.Tertiary, numeric: Bool = False, case_first: CaseFirst = CaseFirst.Default, ignore_punctuation: Bool = False) -> Collator
+fn compare(collator: Collator, a: String, b: String) -> Ordering
+fn sort_key(collator: Collator, text: String) -> Bytes
+```
+
+```nomi
+pub opaque type Collator String   // std/collation; Equatable, Hashable, Debug
+
+pub enum Strength {
+    Primary      // base letters: a = á = A
+    Secondary    // and accents: a = A, a < á
+    Tertiary     // and case: the default
+    Quaternary   // and what ignore_punctuation ignores, hiragana from katakana
+    Identical    // and code points
+}
+
+pub enum CaseFirst {
+    Default      // as the locale's collation says
+    Upper
+    Lower
+    Off
+}
+```
+
+The order is the Unicode Collation Algorithm (UTS #10) over CLDR's root
+collation, with the locale's CLDR tailoring laid over it (UTS #35 part 5):
+German keeps `ä` with `a`, Swedish puts `å`, `ä` and `ö` after `z`, Polish
+puts `ł` after `l`, Czech `ch` after `h`, Lithuanian `y` with `i`, Chinese
+sorts Han by pinyin before Latin, and Traditional Chinese by stroke count.
+Strings are compared in NFD, so canonically equivalent strings are equal at
+every strength below `Identical`. A Han character a tailoring does not list
+sorts by its code point, the core ideographs before the rest, and an
+unassigned code point after every assigned one.
+
+The locale's tag chooses among a language's collations and sets the
+options: `-u-co-` names a CLDR collation type (`de-u-co-phonebk` sorts `ü`
+as `ue`; `es-u-co-trad` sorts `ch` and `ll` as letters; `zh-u-co-stroke`),
+and `-u-ks-` (`level1` to `level4`, `identic`), `-u-kn-true`, `-u-kf-upper`
+or `-u-kf-lower`, and `-u-ka-shifted` set what `strength`, `numeric`,
+`case_first` and `ignore_punctuation` set. The settings apply in order: the
+tailoring's own (Danish puts upper case first), then the tag's keywords, then
+each argument that is not its default. A locale whose collation the program
+does not carry orders as its nearest carried parent along the collation
+chain (the collations component of CLDR's parent locales, else the main
+ones short of root, else the tag less its last subtag: `zh-Hant` takes
+`zh`'s stroke order), else in the root order.
+
+`numeric: True` orders a run of decimal digits, of any script, by its value
+(`file9` before `file10`). `ignore_punctuation: True` is UTS #10's shifted
+alternate: spaces and punctuation are ignored at the first three levels and
+compared at the quaternary. `Collator.sort_key` answers bytes that compare,
+under `Bytes`' `Comparable` order, as `compare` compares the strings; a key
+is meaningful only beside keys of the same collator and Nomi release.
+
+`String` has case mapping for a language and caseless matching:
+
+```nomi
+// String
+fn to_upper_in(s: String, locale: Locale) -> String
+fn to_lower_in(s: String, locale: Locale) -> String
+fn fold_case(s: String) -> String
+```
+
+`to_upper_in` and `to_lower_in` apply Unicode's full case mappings
+(SpecialCasing: `ß` upper-cases to `SS`, and a capital sigma ending a word
+lower-cases to `ς`) and the rules of the locale's language: Turkish and
+Azeri map `i` to `İ` and `I` to `ı`, and Lithuanian keeps the dot of an
+`i` under an accent. `String.to_upper` and `String.to_lower` stay
+independent of any language. `fold_case` is Unicode's full case folding,
+the same in every language: two strings that differ only in case fold to
+the same string.
 
 ### Money
 

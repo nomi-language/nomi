@@ -1,6 +1,6 @@
 ---
 title: "Locales & Formatting"
-description: "Write numbers, prices, dates, percentages and lists the way a reader's language writes them, pick that language from what the reader asked for, read numbers they type, and translate a program's text with messages."
+description: "Write numbers, prices, dates, percentages and lists the way a reader's language writes them, sort names as it orders them, pick that language from what the reader asked for, read numbers they type, and translate a program's text with messages."
 ---
 
 People write the same number in different ways. An American writes
@@ -18,6 +18,8 @@ The standard library has what you need to write text for a reader's locale:
   error you get when a typed-in number can't be read.
 - `Int`, `Float`, `Decimal` and `String` have functions that format numbers,
   read numbers back, and join lists.
+- [`std/collation`](/reference/collation/) has `Collator`, which sorts
+  strings the way a language orders them.
 - [`std/money`](/reference/money/) has `Money`, an amount in a
   [`Currency`](/reference/currency/), which formats as a price.
 - The dates and times of [`std/calendar`](/reference/calendar/) format for a
@@ -868,6 +870,111 @@ The `style` argument
 The `width` argument ([`ListWidth`](/reference/strings/#enum-listwidth))
 chooses `Wide` (the default), `Short` or `Narrow`. To join numbers, format
 each number first, then join the strings.
+
+## Sorting names
+
+The shop's staff page lists customers by name. `Iter.sort` puts strings in
+the order of their bytes, which suits no language: every name that starts
+with an accented letter comes after `Z`. Each language also has its own
+alphabet. German puts `Ä` with `A`, Swedish puts `Å`, `Ä` and `Ö` after
+`Z`, and Polish puts `Ś` after `S` and `Ż` after `Z`.
+
+A [`Collator`](/reference/collation/) compares strings the way readers of
+one language order them. Make one for the locale, then sort with its
+`compare`:
+
+```nomi-run
+import {
+    std/collation.Collator
+    std/io
+    std/locale.Locale
+}
+
+fn main() {
+    customers = ["Zorn", "Żak", "Śliwa", "Sowa", "Öberg", "Abel", "Åberg", "Ärlig"]
+
+    [Locale`de`, Locale`sv`, Locale`pl`]
+    |> Iter.each(fn locale -> {
+        by_name = Collator.new(locale)
+        sorted = Iter.sort_with(customers, &Collator.compare(by_name, &1, &2))
+        io.print("${locale}: ${String.join(sorted, ", ")}")
+    })
+
+    io.print("bytes: ${String.join(Iter.sort(customers), ", ")}")
+}
+
+```
+<!-- expect
+de: Abel, Åberg, Ärlig, Öberg, Śliwa, Sowa, Żak, Zorn
+sv: Abel, Śliwa, Sowa, Żak, Zorn, Åberg, Ärlig, Öberg
+pl: Abel, Åberg, Ärlig, Öberg, Sowa, Śliwa, Zorn, Żak
+bytes: Abel, Sowa, Zorn, Ärlig, Åberg, Öberg, Śliwa, Żak
+-->
+
+In German, `Śliwa` sorts as if it were `Sliwa`, so it comes before
+`Sowa`. In Polish, `Ś` is a letter of its own after `S`, so `Śliwa` comes
+after `Sowa`. Make a collator once and use it for the whole sort.
+
+A collator compares a string letter by letter first. Accents count only
+when the letters are the same, and case only when the accents are the
+same too. `Collator.new` takes arguments that change this:
+
+- `strength` ([`Strength`](/reference/collation/#enum-strength)) says how
+  fine a difference counts. `Primary` compares letters only, so `muller`
+  and `Müller` are equal.
+- `numeric: True` compares a run of digits by its value, so `order-9`
+  comes before `order-10`.
+- `case_first` puts upper case before lower case, or after it.
+- `ignore_punctuation: True` skips spaces and punctuation unless the strings
+  are otherwise the same.
+
+Some languages have more than one order. The locale's tag picks one:
+`de-u-co-phonebk` is the German phone book order, which sorts `ü` as `ue`.
+
+```nomi-run
+import {
+    std/collation.Collator
+    std/locale.Locale
+}
+
+fn main() {
+    de = Collator.new(Locale`de`)
+    dbg Collator.compare(de, "Muller", "Müller")
+
+    loose = Collator.new(Locale`de`, strength: .Primary)
+    dbg Collator.compare(loose, "muller", "Müller")
+
+    phonebook = Collator.new(Locale`de-u-co-phonebk`)
+    dbg Iter.sort_with(["Muller", "Müller", "Mueller"], &Collator.compare(phonebook, &1, &2))
+
+    orders = Collator.new(Locale`en`, numeric: True)
+    dbg Iter.sort_with(["order-10", "order-9", "order-100"], &Collator.compare(orders, &1, &2))
+
+    dbg String.to_upper_in("istanbul", Locale`tr`)
+    dbg String.to_lower_in("KIRMIZI", Locale`tr`)
+    Unit
+}
+
+```
+<!-- expect
+dbg line 8: Collator.compare(de, "Muller", "Müller") = Less
+dbg line 11: Collator.compare(loose, "muller", "Müller") = Equal
+dbg line 14: Iter.sort_with(["Muller", "Müller", "Mueller"], &Collator.compare(phonebook, &1, &2)) = ["Mueller", "Müller", "Muller"]
+dbg line 17: Iter.sort_with(["order-10", "order-9", "order-100"], &Collator.compare(orders, &1, &2)) = ["order-9", "order-10", "order-100"]
+dbg line 19: String.to_upper_in("istanbul", Locale`tr`) = "İSTANBUL"
+dbg line 20: String.to_lower_in("KIRMIZI", Locale`tr`) = "kırmızı"
+-->
+
+To sort many strings, or to keep an order in a database, compute each
+string's `Collator.sort_key` once. Keys compare as the collator compares
+the strings, so `Iter.sort_by(names, &Collator.sort_key(c, &1))` sorts the
+same way.
+
+Upper and lower case also depend on the language. `String.to_upper` and
+`String.to_lower` follow one rule for every language. Turkish has a dotted
+`İ` and a dotless `ı`, so `String.to_upper_in` and `String.to_lower_in`
+take the locale. To match text without regard to case, compare the
+results of `String.fold_case`.
 
 ## `Localize`
 
@@ -1744,7 +1851,12 @@ look like English: `1,234,567`. For example, with `de` and `pl` listed,
 `nomi build` keeps only the parts of the data the program uses. Numbers,
 plurals and lists add under a kilobyte per locale. Dates add about 3 KB
 more. Money adds 10 to 18 KB, since it carries the symbol and name of every
-currency in use.
+currency in use. Sorting adds the order every language starts from, about
+265 KB, and a few hundred bytes for most locales (27 KB for Japanese).
+The Chinese and Korean
+orders are 160 to 250 KB each, so a program carries them only when it
+lists `zh` or `ko`; without them, Chinese and Korean sort in the basic
+order.
 
 ### Locales in the browser
 

@@ -272,10 +272,11 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
 - **Host functions.** A stdlib `host fn` is answered either by a VM intrinsic
   (tasks, channels, collection kernels, `io.print`) or by a generated adapter.
   `internal/stdlibbindings` is the one hand-maintained table: `Funcs()` for the
-  Go-backed modules (`std/calendar`, `std/currency`, `std/locale`,
-  `std/moneyformat`, `std/plural`, `std/random`, `std/regex`, and the
-  formatting rows of `std/int`, `std/float`, `std/decimal`, `std/duration`
-  and `std/strings`) and `RtFuncs()` for functions over rt values.
+  Go-backed modules (`std/calendar`, `std/collation`, `std/currency`,
+  `std/locale`, `std/moneyformat`, `std/plural`, `std/random`, `std/regex`,
+  and the formatting and case rows of `std/int`, `std/float`,
+  `std/decimal`, `std/duration` and `std/strings`) and `RtFuncs()` for
+  functions over rt values.
   `internal/stdlibadapters/adapters_gen.go` is generated from it.
 - **Locale data.** `std/locale`, `std/plural` and the locale-aware
   formatting and parsing (`internal/stdformat`: `Int.format`,
@@ -314,7 +315,29 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   (`vm.Machine.WithLocaleData`, `cldrdata.From`); a Go function that reads it
   takes the `*rt.Frame` first. Runners never link `cldrfull`
   (`TestRuntimeArtifactLinksNoFrontEnd`). x/text is used only for BCP 47
-  syntax and matching, never inside `rt`.
+  syntax and matching and for Unicode normalization, never inside `rt`.
+- **Collation.** `std/collation`'s `Collator` compares through
+  `internal/stdformat/collate.go` with `internal/collation`, a UCA collator
+  over tables in the locale data: the root collation (a `collation-root`
+  record in `root.cldr`) and each locale's tailorings (`collation` records in
+  its section; the Chinese and Korean ones, over 64 KB each, in
+  `collation-cjk.cldr`, which `cldrfull.Full` leaves out and a bundle for
+  listed locales reads, so only a program that lists them carries them).
+  Tailorings follow their own chain (`stdlocale.CollationFallbacks`).
+  `internal/collation/collgen` builds both when the data is generated: the
+  root from `internal/cldrgen/data/collation/FractionalUCA_SHORT.txt`, and
+  each tailoring by compiling CLDR's rules (`data/collation/rules.txt`, the
+  `collation/*.xml` rules of the types `cldrgen.CollationTypes` names) with
+  a port of ICU's CollationBuilder. `go run ./internal/cldrgen/extract
+  collation <dir>` writes both from the unpacked CLDR source release.
+  `internal/collation`'s conformance tests run CLDR's `CollationTest`
+  files (vendored gzipped) against the root a program carries;
+  `TestCollationMatchesICU` compares every type with ICU when
+  `NOMI_ICU_ORACLE` names a build of `internal/cldrgen/testdata/icuoracle.c`
+  (macOS). `String.to_upper_in`, `to_lower_in` and `fold_case` are
+  `internal/stdstrings/casing.go`, over tables `go generate
+  ./internal/stdstrings` writes from the vendored Unicode `SpecialCasing.txt`
+  and `CaseFolding.txt` (`TestTablesAreCurrent`).
 - **Embedding.** `github.com/nomi-language/nomi/vmhost` is the public Go API: `Load`/`LoadSource` with
   options (`WithHosts`, `WithVirtualFiles`, `WithOutput`, `WithInput`, ...),
   `Program.Run`, `Program.Call`, `Program.Test`, and `Check`. The CLI, REPL,

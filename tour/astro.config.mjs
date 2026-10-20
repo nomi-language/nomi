@@ -13,6 +13,7 @@ const referenceItems = [
 		'calendar',
 		'channels',
 		'codepoints',
+		'collation',
 		'comparable',
 		'compiler',
 		'contains',
