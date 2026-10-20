@@ -296,6 +296,17 @@
 (_
   type: (type_identifier) @type)
 
+; A variant a pattern names through its file (`sql.Error.Closed`,
+; `json.Json.Case.Snake`): the file is a module, the last name the variant,
+; and the names between them its type. The constructor rule comes after the
+; type rule, since a later pattern wins here.
+(qualified_variant
+  module: (identifier) @module)
+(qualified_variant
+  (type_identifier) @type)
+(qualified_variant
+  (type_identifier) @constructor .)
+
 ; Type field access
 ; Module name (lowercase first position)
 (type_field_access

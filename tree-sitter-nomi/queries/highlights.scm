@@ -463,6 +463,16 @@
 (_
   type: (type_identifier) @type)
 
+; A variant a pattern names through its file (`sql.Error.Closed`,
+; `json.Json.Case.Snake`): the file is a module, the last name the variant,
+; and the names between them its type.
+(qualified_variant
+  module: (identifier) @module)
+(qualified_variant
+  (type_identifier) @constructor .)
+(qualified_variant
+  (type_identifier) @type)
+
 ; Type field access
 ; Module name (lowercase first position)
 (type_field_access
