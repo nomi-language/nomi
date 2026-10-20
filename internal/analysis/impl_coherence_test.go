@@ -241,16 +241,16 @@ func TestPopulateQualifiedReceivers_IndexesAllImplMethods(t *testing.T) {
 		ImplFiles: map[*ast.FuncDef]string{fn: "std/calendar"},
 	}
 	PopulateQualifiedReceivers(idx, map[string]*FileAnalysis{"std/calendar": home})
-	if got := idx.QualifiedReceiver[fn]; got != "calendar.Date" {
-		t.Fatalf("qualified receiver = %q, want calendar.Date", got)
+	got := idx.QualifiedReceiver[fn]
+	if got != "std/calendar"+receiverOriginSep+"Date" || receiverDisplay(got) != "calendar.Date" {
+		t.Fatalf("qualified receiver = %q (shown %q), want std/calendar's Date, shown calendar.Date", got, receiverDisplay(got))
 	}
 }
 
-// The collision check's grouping key must be the runtime's dispatch key,
-// or a pair of impls can reach one slot with the guard silent. A
-// namespaced receiver keeps its namespace on both sides: the check sees
-// `json.Json.DecodeError` and `dynamic.DecodeError` as two types, and
-// dispatch derives the same two keys from the runtime type names.
+// The collision check's grouping key is the receiver's declaring module and
+// its whole name. A namespaced receiver keeps its namespace: the check sees
+// std/json's `Json.DecodeError` and another module's `DecodeError` as two
+// types.
 func TestPopulateQualifiedReceivers_KeepsNamespaceSegment(t *testing.T) {
 	fn := implFuncDef("to_string", "Display", "Json.DecodeError")
 	home := &FileAnalysis{ModuleScope: NewScope(nil)}
@@ -266,8 +266,9 @@ func TestPopulateQualifiedReceivers_KeepsNamespaceSegment(t *testing.T) {
 		ImplFiles: map[*ast.FuncDef]string{fn: "std/json"},
 	}
 	PopulateQualifiedReceivers(idx, map[string]*FileAnalysis{"std/json": home})
-	if got := idx.QualifiedReceiver[fn]; got != "json.Json.DecodeError" {
-		t.Fatalf("qualified receiver = %q, want json.Json.DecodeError", got)
+	got := idx.QualifiedReceiver[fn]
+	if got != "std/json"+receiverOriginSep+"Json.DecodeError" || receiverDisplay(got) != "json.Json.DecodeError" {
+		t.Fatalf("qualified receiver = %q (shown %q), want std/json's Json.DecodeError, shown json.Json.DecodeError", got, receiverDisplay(got))
 	}
 }
 
