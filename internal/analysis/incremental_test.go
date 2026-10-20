@@ -33,11 +33,18 @@ type incrementalProject struct {
 	name  string
 	entry string
 	texts map[string]string
+	// dir, when set, is a directory holding the project's files and its
+	// inputs (catalogs), which a check reads; an edit to an input, a key
+	// ending in `.toml`, writes it there.
+	dir string
 }
 
-// root is where the project's files would be. Nothing is read from there:
-// every file's text is in texts.
+// root is where the project's files would be. Nothing is read from there
+// but a project's inputs: every file's text is in texts.
 func (p incrementalProject) root() string {
+	if p.dir != "" {
+		return p.dir
+	}
 	return "/nomi-incremental/" + strings.ReplaceAll(p.name, "/", "_")
 }
 
@@ -101,7 +108,14 @@ func runEdits(tb testing.TB, p incrementalProject, steps []editStep, recheck rec
 	lastDump := analysis.DumpProgramForTest(prev)
 	var outcomes []analysis.RecheckOutcome
 	for i, s := range steps {
+		input := ""
+		if strings.HasSuffix(s.key, ".toml") {
+			input = filepath.Join(p.dir, filepath.FromSlash(s.key))
+		}
 		cur, ok := prev.Texts[s.key]
+		if input != "" {
+			cur, ok = prev.Inputs[input].Text, true
+		}
 		if !ok {
 			tb.Fatalf("%s: step %d (%s) edits %s, which the project does not have", p.name, i+1, s.kind, s.key)
 		}
@@ -115,7 +129,16 @@ func runEdits(tb testing.TB, p incrementalProject, steps []editStep, recheck rec
 		for key, t := range prev.Texts {
 			texts[key] = t
 		}
-		texts[s.key] = text
+		if input != "" {
+			// An input is read from where it is, by the recheck as by the
+			// full check.
+			edit = analysis.ProgramEdit{Input: input, Text: text}
+			if err := os.WriteFile(input, []byte(text), 0o644); err != nil {
+				tb.Fatal(err)
+			}
+		} else {
+			texts[s.key] = text
+		}
 		was := analysis.NodesForTest(prev)
 		got, outcome := recheck(prev, edit)
 		outcomes = append(outcomes, outcome)
@@ -707,6 +730,13 @@ func TestIncrementalMatchesFull(t *testing.T) {
 	})
 	t.Run("signal", func(t *testing.T) {
 		runChecked(t, signalProject(), signalEdits, recheck)
+	})
+	t.Run("messages", func(t *testing.T) {
+		p := messagesProject(t)
+		if errs := fullCheck(p, p.texts).Errors; len(errs["main"])+len(errs["cart"]) > 0 {
+			t.Fatalf("the project does not check: %v", errs)
+		}
+		runChecked(t, p, messagesEdits, recheck)
 	})
 	t.Run("dispatch", func(t *testing.T) {
 		p := dispatchProject()

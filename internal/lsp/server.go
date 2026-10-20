@@ -32,7 +32,11 @@ type Server struct {
 	// none), cache root and files. Tests set it to reach the materialized
 	// directory from a checkout, or to point at a fake checkout. Nil means
 	// std.FileURI.
-	stdNav          *stdcache.Navigator
+	stdNav *stdcache.Navigator
+	// inputDiags and openInputs are the diagnostics published in input
+	// files and the inputs an editor has open (inputs.go).
+	inputDiags      inputDiagnostics
+	openInputs      openInputs
 	notify          glsp.NotifyFunc // captured for background notifications
 	cancelPropagate context.CancelFunc
 	propagateMu     sync.Mutex
@@ -249,6 +253,7 @@ func (s *Server) initialized(ctx *glsp.Context, params *protocol.InitializedPara
 					RegisterOptions: protocol.DidChangeWatchedFilesRegistrationOptions{
 						Watchers: []protocol.FileSystemWatcher{
 							{GlobPattern: "**/*.nomi"},
+							{GlobPattern: "**/*.toml"},
 							{GlobPattern: "**/*.go"},
 							{GlobPattern: "**/go.mod"},
 							{GlobPattern: "**/go.sum"},
@@ -282,6 +287,10 @@ func (s *Server) setTrace(ctx *glsp.Context, params *protocol.SetTraceParams) er
 // document, after loweringDelay for an edit (lowering.go).
 func (s *Server) textDocumentDidOpen(ctx *glsp.Context, params *protocol.DidOpenTextDocumentParams) error {
 	uri := string(params.TextDocument.URI)
+	if isInputURI(uri) {
+		s.setInput(uri, params.TextDocument.Text)
+		return nil
+	}
 	s.docs.SetText(uri, params.TextDocument.Text)
 	s.scheduleAnalysis(uri, 0, ctx.Notify)
 	s.checkLowering(uri, params.TextDocument.Text)
@@ -307,6 +316,14 @@ func (s *Server) textDocumentDidSave(ctx *glsp.Context, params *protocol.DidSave
 
 func (s *Server) textDocumentDidChange(ctx *glsp.Context, params *protocol.DidChangeTextDocumentParams) error {
 	uri := string(params.TextDocument.URI)
+	if isInputURI(uri) {
+		for _, change := range params.ContentChanges {
+			if c, ok := change.(protocol.TextDocumentContentChangeEventWhole); ok {
+				s.setInput(uri, c.Text)
+			}
+		}
+		return nil
+	}
 	changed := false
 	for _, change := range params.ContentChanges {
 		if c, ok := change.(protocol.TextDocumentContentChangeEventWhole); ok {
@@ -326,6 +343,10 @@ func (s *Server) textDocumentDidChange(ctx *glsp.Context, params *protocol.DidCh
 // text; any other has its diagnostics cleared.
 func (s *Server) textDocumentDidClose(ctx *glsp.Context, params *protocol.DidCloseTextDocumentParams) error {
 	uri := string(params.TextDocument.URI)
+	if isInputURI(uri) {
+		s.closeInput(uri)
+		return nil
+	}
 	s.cancelAnalysis(uri)
 	s.literals.forget(uri)
 	s.lowering.forget(uri)
@@ -440,6 +461,13 @@ func (s *Server) workspaceDidChangeWatchedFiles(ctx *glsp.Context, params *proto
 		uri := string(event.URI)
 		if isFFIInputURI(uri) {
 			s.publishFFIInvalidation(ctx)
+			continue
+		}
+		if isInputURI(uri) {
+			// An editor's text of an open input wins over the disk's.
+			if !s.inputOpen(uri) {
+				s.inputChanged(uri)
+			}
 			continue
 		}
 		if !isNomiURI(uri) {

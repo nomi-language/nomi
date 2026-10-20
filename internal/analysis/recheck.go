@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/nomi-language/nomi/internal/ast"
 )
@@ -329,6 +330,10 @@ func (g *grafter) fields(o, n reflect.Value) {
 		f := t.Field(i)
 		fo, fn := o.Field(i), n.Field(i)
 		switch {
+		case f.Type == reflect.TypeFor[*ast.Expansion]():
+			// What an expansion keeps is made of its body and its inputs,
+			// as a body is: the new one replaces it.
+			g.set(fo, fn)
 		case body[f.Name]:
 			if !fo.IsNil() {
 				g.oldBodies = append(g.oldBodies, fo.Interface().(ast.Node))
@@ -436,8 +441,9 @@ func (s lineShifts) at(line, col int) (int, int, bool) {
 // other file as the build does, with the prelude imports the kept nodes
 // start with. frontEnd are the entry's derive-lowering and duplicate test
 // name errors.
-func preparedNodes(nodes []ast.Node, entry bool, kept []ast.Node) (prepared []ast.Node, frontEnd []TypeError) {
+func preparedNodes(nodes []ast.Node, entry bool, kept []ast.Node, site *ExpansionSite) (prepared []ast.Node, frontEnd []TypeError) {
 	if entry {
+		nodes = ExpandDeclarations(nodes, site)
 		nodes, lowerErrs := LowerDerives(nodes)
 		testNameErrs := CheckDuplicateTestNames(nodes)
 		prog, _ := SynthesizeDerives(nodes)
@@ -450,7 +456,7 @@ func preparedNodes(nodes []ast.Node, entry bool, kept []ast.Node) (prepared []as
 		}
 		prelude = append(prelude, n)
 	}
-	lowered, _ := LowerDerives(append(prelude, nodes...))
+	lowered, _ := LowerDerives(ExpandDeclarations(append(prelude, nodes...), site))
 	extended, _ := SynthesizeDerives(lowered)
 	return SynthesizeUniversalDebug(extended), nil
 }
@@ -492,6 +498,7 @@ func (dm *DocumentManager) rebuildEditedBodies(prev *CheckedProgram, edits []Pro
 	}
 	var plan []bodyEdit
 	moves := false
+	manifest, _ := LoadManifest(prev.Root)
 	for _, edit := range edits {
 		key := edit.Key
 		fa, nodes := prev.Files[key], prev.Nodes[key]
@@ -513,7 +520,9 @@ func (dm *DocumentManager) rebuildEditedBodies(prev *CheckedProgram, edits []Pro
 			return nil, "the file's interface changed"
 		}
 		delete(parsed, key)
-		prepared, frontEnd := preparedNodes(pf.nodes, key == prev.Entry, nodes)
+		var mu sync.Mutex
+		site := expansionSite(prev.Root, key, manifest, dm.recordingInputs(prev, &mu))
+		prepared, frontEnd := preparedNodes(pf.nodes, key == prev.Entry, nodes, site)
 		if len(prepared) != len(nodes) {
 			return nil, "the prepared declarations differ in number"
 		}
@@ -604,6 +613,7 @@ func (dm *DocumentManager) rebuildEditedBodies(prev *CheckedProgram, edits []Pro
 		implFingerprints: prev.implFingerprints,
 		externs:          prev.externs,
 		damaged:          prev.damaged,
+		Inputs:           prev.Inputs,
 		reachesEntry:     prev.reachesEntry,
 		unread:           prev.unread,
 		entryOwn:         prev.entryOwn,
