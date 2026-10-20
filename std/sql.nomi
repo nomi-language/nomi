@@ -713,12 +713,18 @@ impl Db {
     /// after the body returns `Ok`, `Err` or traps, and on every other way
     /// out. The answer is the body's, or the `Err` of an `open` or a
     /// `close` that failed after the body answered `Ok`.
-    ///
-    /// ```nomi
-    /// count = Db.with_connection(fn -> sqlite.open("app.db"), fn conn -> {
-    ///     Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")
-    /// })
-    /// ```
+    //! import std/sqltest.Fake
+    //!
+    //! fake = Fake.new()
+    //!
+    //! count = Db.with_connection(fn -> Ok(fake), fn conn -> {
+    //!     Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")
+    //! })
+    //!
+    //! assert count == Ok(0)
+    //! assert Fake.closed?(fake)
+    //! assert Fake.log(fake) == ["DELETE FROM sessions WHERE expired", "CLOSE"]
+    //
     pub fn with_connection<C, T>(
         open: () -> Result<C, Error>,
         body: (Conn) -> Result<T, Error>,

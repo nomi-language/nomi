@@ -128,7 +128,9 @@ func withProgramStd(p *Program) *Program {
 // importedStdModules is the std module of each `import` in nodes, at the top
 // level and in blocks, by its name under std/ (`uuid`). A program's file
 // writes the module as `std/uuid`; a std module names a sibling bare
-// (`import uuid.Uuid`), which inStd says.
+// (`import uuid.Uuid`), which inStd says, but its `//!` prompts are written
+// as a program's code and name it `std/uuid` (`//! import std/sqltest.Fake`
+// in std/sql.nomi), so a std/ path counts in a std module too.
 func importedStdModules(nodes []ast.Node, inStd bool) []string {
 	var out []string
 	add := func(s *ast.ImportStmt) {
@@ -140,11 +142,11 @@ func importedStdModules(nodes []ast.Node, inStd bool) []string {
 		for _, seg := range s.ModulePath[:n] {
 			segs = append(segs, strings.Split(ast.ImportNodeName(seg), "/")...)
 		}
-		if !inStd {
-			if len(segs) < 2 || segs[0] != "std" {
-				return
-			}
+		switch {
+		case len(segs) >= 2 && segs[0] == "std":
 			segs = segs[1:]
+		case !inStd:
+			return
 		}
 		out = append(out, strings.Join(segs, "/"))
 	}

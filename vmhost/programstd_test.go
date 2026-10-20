@@ -2,6 +2,7 @@ package vmhost
 
 import (
 	"context"
+	"io"
 	"os"
 	"os/exec"
 	"strings"
@@ -35,6 +36,47 @@ func TestProgramStd_AReferenceEditorRuns(t *testing.T) {
 				t.Errorf("output %q, want %q", cases[0].Output, want)
 			}
 		})
+	}
+}
+
+// A std module's `//!` prompt or reference editor that imports another module
+// lowered with its program only in its own body runs: std/sql's editor
+// importing std/sqltest's Fake, whose type names sql's Dialect. The prompt's
+// import is the only way std/sql reaches std/sqltest, so it must bring the
+// module into the program (irbuild's withProgramStd) and join the two
+// modules' types into one build (typeDeclEdges, nomiImportGraph), or the call
+// to Fake.new is not supported. LoadStdlib is `nomi test std/sql.nomi`.
+func TestProgramStd_APromptImportsAnotherProgramStdModule(t *testing.T) {
+	body := "import std/sqltest.Fake\n" +
+		"fake = Fake.new()\n" +
+		"assert Db.with_connection(fn -> Ok(fake), fn conn -> Conn.exec(conn, Sql\"DELETE FROM t\")) == Ok(0)\n" +
+		"assert Fake.closed?(fake)\n" +
+		"io.print(\"${Fake.log(fake)}\")\n"
+	var out strings.Builder
+	cases, err := StdlibReference("sql", "import std/io\n"+body, "", &out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cases) != 1 || cases[0].Err != nil || len(cases[0].Blocked) > 0 {
+		t.Fatalf("cases %+v\n%s", cases, out.String())
+	}
+	if want := "[DELETE FROM t, CLOSE]\n"; cases[0].Output != want {
+		t.Errorf("output %q, want %q", cases[0].Output, want)
+	}
+
+	p, err := LoadStdlib(strings.TrimPrefix(std.Load().FileURI("sql"), "file://"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sawPrompt := false
+	for _, c := range p.Cases(io.Discard, TestOptions{}) {
+		if c.Err != nil || len(c.Blocked) > 0 {
+			t.Errorf("std/sql: %s: %v %v", c.Name, c.Err, c.Blocked)
+		}
+		sawPrompt = sawPrompt || strings.Contains(c.Name, "with_connection")
+	}
+	if !sawPrompt {
+		t.Errorf("std/sql has no with_connection prompt, which imports std/sqltest")
 	}
 }
 
