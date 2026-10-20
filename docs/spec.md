@@ -8287,6 +8287,10 @@ The `nomi` CLI is the single tool:
   folder on localhost, rebuilding and reloading the page when the source
   changes and reloading it when a static file changes.
 - `nomi fmt [-w|-l|-d] <paths>` — format Nomi source.
+- `nomi expand <file>` — print what the file's declarations written with an
+  extension's keyword expand to (see §44).
+- `nomi tool <module> <name> [args]` — run a module's tool,
+  `tools/<name>.nomi`, with every effect (see §44).
 - `nomi add <module>[@version]` — require a module in `go.mod` (its latest
   release when no version is given, else a full version such as `v1.2.3`),
   with at least the versions of what it requires, download it, and write
@@ -10463,9 +10467,10 @@ Each part after the name may be left out: `message cart_items(count: Int)
 start nothing else at the top of a file, and a line break between them ends
 a statement. The body is a backtick raw string. The keyword decides what the
 declaration means: `message` is the one Nomi builds; `noun` parses and is
-the error `` `noun` declarations are not supported yet ``; any other keyword
-is `` unknown declaration keyword `database` ``. `nomi fmt` prints each part
-that was written.
+the error `` `noun` declarations are not supported yet ``; a keyword the file
+imports from another module's `extension` declaration is that extension's
+(§44); any other keyword is `` unknown declaration keyword `database` ``.
+`nomi fmt` prints each part that was written.
 
 #### The declaration
 
@@ -10896,7 +10901,183 @@ test "the driver conforms" {
 }
 ```
 
-## 44. Open Design Questions
+## 44. Extensions
+
+A library adds a declaration keyword with an **extension**: Nomi code that
+the compiler runs while it checks a program, which expands each declaration
+written with the keyword into ordinary Nomi declarations. The keyword's
+declarations are keyword declarations (§41, *Keyword declarations*), so the
+grammar, the formatter and the editors need no change per keyword.
+
+### Declaring an extension
+
+A module declares the keyword and the type whose impls expand it, and
+implements `Extension` from `std/extension` for the type in the same file:
+
+```nomi
+import {
+    std/extension.{Declaration, Expansion, Extension, Input, Request, Site, Source}
+    std/json.Json
+}
+
+/// A lookup function over the rows of a CSV file.
+pub extension const_table: ConstTable
+
+type ConstTable
+
+impl Extension for ConstTable {
+    fn request(decl: Declaration, config: Json) -> Request {
+        _ = config
+        files = decl.body |> Maybe.map(fn body -> [body.text]) |> Maybe.with_default([])
+        #Request{files, sites: []}
+    }
+
+    fn expand(decl: Declaration, config: Json, inputs: List<Input>, sites: List<Site>) -> Expansion {
+        _ = config
+        _ = inputs
+        _ = sites
+        Source.new()
+        |> Source.add("pub fn ${decl.name}() -> Int {\n    42\n}\n")
+        |> Source.expansion()
+    }
+}
+```
+
+`extension name: Type` names the keyword and the type; the type must be one
+the file declares, and the file must implement `Extension` for it:
+`` `ConstTable` implements no `Extension` in this file, so the extension
+`const_table` has nothing to run `` otherwise. A `pub` extension is part of
+the module's public surface, as a `pub` function is.
+
+### Using one
+
+A file imports the keyword by name, from a module its `go.mod` requires,
+and writes declarations with it:
+
+```nomi
+import constkit.const_table
+
+/// Exchange rates to the euro, in basis points.
+pub const_table rate(code: String) -> Int `rates.csv`
+```
+
+The import may rename the keyword (`import constkit.{const_table as
+table}`). A module cannot use an extension it declares, as a Rust crate
+cannot use its own procedural macros: the compiler runs an extension's code
+before it checks the module that uses it, so the declaration is the error
+`` `const_table` is an extension this module declares, and a module cannot
+use its own extensions ``. A file in no module (no `nomi.toml` above it)
+cannot use an extension.
+
+### What an extension is given
+
+The compiler builds the extension's file as a program of its own and runs
+two of its impl's functions. `request(decl, config)` says what to read:
+`files`, paths or globs (`data/*.csv`) from the declaring module's root, and
+`sites`, keywords whose declarations in the module the extension wants to
+know. `expand(decl, config, inputs, sites)` then receives:
+
+- `decl`, the `Declaration` as the parser read it: its keyword, name,
+  visibility, parameters and result type as written (`TypeText`: the text,
+  which the extension never resolves, and where it is), its raw body
+  (`Body`: the text without the indentation a multi-line body's lines share,
+  and where each line starts, so `Body.span` places a part of it), its doc
+  comment, the declaring file's path from the module root, and the keyword's
+  position;
+- `config`, the table of the declaring module's `nomi.toml` named after the
+  extension's module (`[constkit]`), as `Json`, `Json.Null` when there is
+  none;
+- `inputs`, each requested file that exists, with its text. A path or glob
+  that leaves the module root, by `..` or a symbolic link, is an error at
+  the declaration, and nothing outside it is read;
+- `sites`, the declarations of the requested keywords in the module's
+  files, each with its name, file and position.
+
+A `Span` is a file's path from the module root, and a line, column, end line
+and end column, columns counting bytes. `Span.on_line` places text on a line
+of an input after the text before it, as a CSV cell is placed.
+
+### What it answers
+
+`expand` answers an `Expansion`: Nomi source text, a span map from byte
+ranges of the source to the spans the user wrote they were made from (each
+with an optional hint), and diagnostics. `Source` writes the source piece by
+piece and keeps the map: `Source.add` adds text, `Source.mapped` text that
+was made from a span. The checker checks the source as part of the declaring
+file:
+
+- Its top-level names join the file's: a call of `tables.rate("usd")`
+  reaches the function a `const_table` in `tables.nomi` declares, and the
+  function with the declaration's name is at the declaration's name for go to
+  definition and hover. A name the file declares too is the
+  ordinary duplicate-declaration error.
+- The source may start with whole-file imports (`import std/strings`),
+  which only it sees, under names the file's code cannot write; an import
+  with selected names is an error.
+- An error the checker reports inside a mapped range is reported at the
+  range's span, with its hint: a Float cell in an Int table is
+  `` case branch type mismatch: expected Maybe<Int>, got Maybe<Float> `` at
+  the cell in the CSV file, with the hint the extension mapped the cell
+  with. An error outside every range is a defect of the extension, reported
+  at the declaration as `` the extension `const_table` (module constkit) expanded
+  `const_table rate` to code with an error, a defect in the extension: ... ``,
+  and a source that does not parse is likewise reported at the declaration.
+- A diagnostic the extension reports is reported at its span: in the
+  declaring file, or in an input file, where the language server publishes
+  it on that file.
+
+`Declaration.error(decl, message)` is an expansion that declares nothing and
+reports `message` at the declaration.
+
+### How it runs
+
+The extension runs on the VM, in the sandbox a backtick typed literal's
+handler runs in (§16, *Typed literals*): a `request` or `expand` that can reach an effect
+(output, files, the network, the clock, randomness, tasks, channels, the
+running app's fields) is refused before it runs, at the declaration, as
+`` the extension `const_table` (module constkit) could not expand `const_table
+rate`: its `expand` has effects, which an extension may not have while a
+program is checked (...) ``. Each run is held to 20,000,000 steps (calls,
+backward branches and iteration elements), 10 seconds, and a growth of the
+heap of 1 GiB; one that passes a limit, or faults, is an error at the
+declaration that says which. So `nomi check`, `nomi fmt` and the language
+server run no code that acts outside the VM, whatever a checkout's
+extensions are. The code an extension writes runs with the program's
+effects, as any library's code does.
+
+An expansion is a function of what it read: the compiler's version, the text
+of every file the extension's program is built from, the declaration, the
+configuration, the requested files' paths and texts, and the sites. The
+compiler caches each expansion under all of them, in memory, so a check runs
+an extension only when one changed. Every file an expansion read, the
+extension's own source among them, is an input of the declaring file: the
+language server expands the declaration again when one changes, and an
+edit to a table that keeps what the expansion declares rechecks the
+declaring file's bodies alone.
+
+### Whole-module checks and the editor
+
+Two interfaces of `std/extension` are optional. A `ProgramCheck` impl's
+`check_all(decls, config, inputs)` runs once over every declaration of the
+keyword in a program's files, with the files their requests read, for what
+no one declaration decides (two tables reading one file). A `Navigation`
+impl answers the language server inside a declaration's body, on the VM
+with the same limits: `hover` and `definition` of a position, `complete`,
+and `actions`, the quick fixes for a diagnostic the extension reported, each
+a list of edits to the declaring file or an input.
+
+### `nomi expand` and `nomi tool`
+
+`nomi expand <file>` prints what each of the file's extension declarations
+expands to, formatted, with what the extension reports. `nomi tool <module>
+<name> [args]` runs the module's tool, the program `tools/<name>.nomi` at its
+root, which its `entry_points` list: an ordinary program with every effect,
+run in the current directory, for an extension's work that needs a
+database, the network or files, such as writing a file the extension then
+reads. A tool runs only when someone runs it. `<module>` is the current
+module's name or one its `go.mod` requires.
+
+## 45. Open Design Questions
 
 1. **Exhaustive struct pattern opt-in.** Struct pattern matching is partial by
    default: unmentioned fields are ignored. A `!..` marker could opt into

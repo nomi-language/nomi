@@ -111,6 +111,40 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   edit to the files that read it with their text unchanged, so a catalog
   edit that keeps every message's signature rebuilds one file's bodies
   (`ProgramEdit.Input`, `programFor`, `InputsChanged`).
+- **Extensions.** `extension name: Type` (`ast.ExtensionDecl`, a
+  `SymbolExtension` a file imports) adds a keyword whose declarations
+  `ExpandDeclarations` expands through the site's `ExtensionHost`
+  (`internal/analysis/extension_expand.go`): it resolves the keyword's
+  import to the extension's file (`ImportFile`; one in the declaring module
+  is the staging error) and asks the host, which is vmhost's
+  (`vmhost/extensions.go`, set by `frontend.Config.Extensions`, which every
+  load's config carries, and by `DocumentManager.Extensions` in the language
+  server). The host builds the extension's file as an entry with hidden
+  drivers (`analysis.ExtensionDrivers`, `name$expand` and friends, under
+  `Config.ExtensionDrivers`), cached per file while every file it read reads
+  the same; refuses a `request` or `expand` that reaches an effect
+  (`vm.Machine.Effects`); runs them under `extensionLimits` (steps, a
+  deadline and `vm.Limits.Memory`); reads requested files under the
+  declaring module's root through the site's reader; and caches each
+  expansion by a hash of everything it read (compiler version, the build's
+  file texts, the declaration, the `[<module>]` table, the requested files
+  and the sites). A load holds the lowering lock around its front end, so
+  a build inside one lowers under that hold (`extensionHost.held`,
+  `lowerNested`). The answer is Nomi source, parsed and kept after the
+  declaration (which keeps `KeywordDecl.Expansion`) at the declaration's
+  band slot of kind `synthKindExpansion`, with the source's own lines
+  (generated line L is band line base+L): the IR builder lowers that kind of
+  slot as code the file wrote (`analysis.IsExpansionLine`), and every
+  file's assembled errors pass through `RelocateExpansionErrors`, which maps
+  a band position to its byte of the source and the span map's span (in an
+  input when the span is there). Every file the expansion read, the
+  extension's source included, is an input, so the language server
+  re-expands on a change; a program whose only files of other modules are
+  extensions' sources read as inputs is not `unread`, and an edit to one
+  checks the program afresh. `CheckExtensionPrograms` runs each
+  extension's `ProgramCheck` over a program's declarations, and the
+  language server asks its `Navigation` inside a body
+  (`internal/lsp/extensions.go`). The fixture is `testdata/extensions`.
 - **Language server analysis.** An open document is analyzed as part of a
   whole program the `DocumentManager` keeps per project root and entry
   (`internal/analysis/document_programs.go`): the program of the first entry
@@ -548,9 +582,12 @@ proves a stale recheck fails it. `go test ./internal/analysis -run '^$' -fuzz
 mutates a project file and edits it the same way, and
 `TestIncrementalMatchesFullSample` (about 2 seconds) runs a fixed sample of
 those edits under plain `go test`. Its `messages` project holds catalogs on
-disk: an edit step whose key ends in `.toml` writes the catalog and rechecks
-with an input edit, and `TestOpenDocumentCatalogEditsMatchFreshBuilds` holds
-open documents to fresh builds through the same edits.
+disk, and its `extensions` project the extension fixture: an edit step whose
+key has an extension (`locales/pl/cart.toml`, `data/rates.csv`,
+`../constkit/constkit.nomi`) writes that input and rechecks with an input
+edit, and `TestOpenDocumentCatalogEditsMatchFreshBuilds` and
+`TestOpenDocumentExtensionEditsMatchFreshBuilds` hold open documents to
+fresh builds through the same edits.
 
 **Rotating sets.** Those fixed inputs are the regression baseline; five
 tests check a rotating set beside them, from a start seed that changes
