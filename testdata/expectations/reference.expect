@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
-records 39
-declared-cases 374
+records 41
+declared-cases 390
 failing 0
 C assertions
 E 0
@@ -443,6 +443,30 @@ T ok Set.contains? (impl Contains for Set<T>)
 T ok Set.add (impl Add<Set<T>, Set<T>> for Set<T>)
 T ok Set.empty_sum (impl Summable for Set<T>)
 T ok Set.subtract (impl Subtract<Set<T>, Set<T>> for Set<T>)
+C sql
+E 0
+N 11
+H 4766a8388228f19062293f71c4da4e5ed7005a5b0c0f5c0ca5d14ec5532cb2d7
+T ok struct Statement
+T ok Sql.from_fragments (impl Literal for Sql)
+T ok Value.kind
+T ok interface ToSql
+T ok interface FromSql
+T ok struct Row
+T ok Row.value
+T ok Row.value_position
+T ok Row.get
+T ok Dialect.to_string (impl Display for Dialect)
+T ok Error.to_string (impl Display for Error)
+C sqltest
+E 0
+N 5
+H 275c1630a826713128cf0e0f8607d1c7002372460577b5d06185ab94996280a9
+T ok struct Fake
+T ok Fake.new
+T ok Fake.committed
+T ok sqltest.conformance
+T ok sqltest.rules
 C strings
 E 0
 N 31

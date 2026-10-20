@@ -149,6 +149,8 @@
 19-locales/locale_test.nomi
 19-locales/number_format_test.nomi
 19-locales/plural_test.nomi
+20-data-access/sql_test.nomi
+20-data-access/transactions_test.nomi
 20-data-access/uuid_test.nomi
 exercism/acronym/acronym_test.nomi
 exercism/allergies/allergies_test.nomi

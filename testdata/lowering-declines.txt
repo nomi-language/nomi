@@ -1043,9 +1043,9 @@ b	irScalarBuilder.stdReceiverlessImplCall | false | f != nil#1	stdinst.go:1025	-
 d	irScalarBuilder.stdReceiverlessImplCall | false | f == nil#1	stdinst.go:1030	-	the bound resolves T.method to an interface std implements for k, so std declares the function; not found
 d	irScalarBuilder.stdReceiverlessImplCall | false | plan == nil#1	stdinst.go:1035	-	every std receiverless impl function (Summable.empty_sum) plans; not found
 c	irScalarBuilder.kindImplCall | false | plan == nil#1	stdinst.go:1131	-	pinned as gapGenericBoundImplOtherFile (reason: qualified call, Type.method: T.to_string)
-?	irScalarBuilder.stdRecvKindCall | false | bl.g.stdModule != ""#1	stdrecvimpl.go:504	?	probe: a std body names no program impl, and stdKindQualCall goes on to std's routes
-?	irScalarBuilder.stdRecvKindCall | false | len(bl.g.stdRecvCandidates(k, method, iface, item)) == 0#1	stdrecvimpl.go:508	?	probe: no program impl supplies the method at the kind, and stdKindQualCall goes on to std's routes
-?	irScalarBuilder.stdRecvKindCall | false | plan == nil#1	stdrecvimpl.go:516	?	a program impl supplies the method and none, or several, take the operands and result; the checker selected one impl for the call, so not found
+?	irScalarBuilder.stdRecvKindCall | false | bl.g.stdModule != ""#1	stdrecvimpl.go:505	?	probe: a std body names no program impl, and stdKindQualCall goes on to std's routes
+?	irScalarBuilder.stdRecvKindCall | false | len(bl.g.stdRecvCandidates(k, method, iface, item)) == 0#1	stdrecvimpl.go:509	?	probe: no program impl supplies the method at the kind, and stdKindQualCall goes on to std's routes
+?	irScalarBuilder.stdRecvKindCall | false | plan == nil#1	stdrecvimpl.go:517	?	a program impl supplies the method and none, or several, take the operands and result; the checker selected one impl for the call, so not found
 a	irScalarBuilder.stdTestOwnType | false | bl.g.stdModule == ""#1	stdtests.go:182	expect,irbuild,projectgen,vmhost	
 a	irScalarBuilder.stdTestOwnType | false | unguarded#1	stdtests.go:189	expect,irbuild,projectgen,vmhost	
 -	irScalarBuilder.testImport/no | note | "an `import` in a block that rebinds a name the module scope binds differently"#1	stdtests.go:217	-	pinned as gapTestImportRebind (reason: an `import` in a block that rebinds a name the module scope binds differently)

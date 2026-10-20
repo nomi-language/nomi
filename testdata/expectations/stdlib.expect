@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 39
-declared-cases 377
+records 41
+declared-cases 393
 failing 0
 C assertions
 E 0
@@ -227,16 +227,16 @@ T
 C instant
 E 0
 N 9
-H 6ec253be4cd036175b2a48b2d035215546273f47661a078eb8582f3af57ebe04
-T ok <root>/std/instant.nomi :: impl / from_seconds //! test line 25
-T ok <root>/std/instant.nomi :: impl / to_seconds //! test line 33
-T ok <root>/std/instant.nomi :: impl / from_nanos //! test line 46
-T ok <root>/std/instant.nomi :: impl / as_nanos //! test line 54
-T ok <root>/std/instant.nomi :: impl / between //! test line 61
-T ok <root>/std/instant.nomi :: impl / before? //! test lines 68-69
-T ok <root>/std/instant.nomi :: impl / add //! test line 78
-T ok <root>/std/instant.nomi :: impl / subtract //! test line 87
-T ok <root>/std/instant.nomi :: impl / subtract //! test lines 97-98
+H 4801736829bb3d69acf9cf12e51cdb7e29eeb848ae54bdc30b6d0879379442b4
+T ok <root>/std/instant.nomi :: impl / from_seconds //! test line 26
+T ok <root>/std/instant.nomi :: impl / to_seconds //! test line 34
+T ok <root>/std/instant.nomi :: impl / from_nanos //! test line 47
+T ok <root>/std/instant.nomi :: impl / as_nanos //! test line 55
+T ok <root>/std/instant.nomi :: impl / between //! test line 62
+T ok <root>/std/instant.nomi :: impl / before? //! test lines 69-70
+T ok <root>/std/instant.nomi :: impl / add //! test line 81
+T ok <root>/std/instant.nomi :: impl / subtract //! test line 90
+T ok <root>/std/instant.nomi :: impl / subtract //! test lines 100-101
 T test result: ok. 9 passed, 0 failed
 T
 C int
@@ -335,11 +335,11 @@ T
 C json
 E 0
 N 4
-H 05897b38ca78c64ea34663c947e25a230bcafa929d2c0f3929be2436cbe7db70
+H 4c54f6565332584fff48adc55e6838a133f162e48be2f0ca896d98f95f62755c
 T ok <root>/std/json.nomi :: impl / decode //! test lines 51-55
 T ok <root>/std/json.nomi :: impl / encode //! test lines 65-67
 T ok <root>/std/json.nomi :: impl / to_dynamic //! test lines 73-74
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 258-259
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 260-261
 T test result: ok. 4 passed, 0 failed
 T
 C lists
@@ -502,6 +502,34 @@ T ok <root>/std/sets.nomi :: impl / add //! test lines 146-147
 T ok <root>/std/sets.nomi :: impl / empty_sum //! test lines 156-159
 T ok <root>/std/sets.nomi :: impl / subtract //! test lines 168-169
 T test result: ok. 11 passed, 0 failed
+T
+C sql
+E 0
+N 11
+H b1c33b5041b3cf2880faafe6c0dec68734ae297836e009facbb4cde6e90300ad
+T ok <root>/std/sql.nomi :: Statement //! test lines 71-74
+T ok <root>/std/sql.nomi :: impl / from_fragments //! test lines 103-107
+T ok <root>/std/sql.nomi :: impl / kind //! test line 149
+T ok <root>/std/sql.nomi :: ToSql //! test lines 174-176
+T ok <root>/std/sql.nomi :: FromSql //! test lines 187-189
+T ok <root>/std/sql.nomi :: Row //! test lines 408-412
+T ok <root>/std/sql.nomi :: impl / value //! test lines 450-452
+T ok <root>/std/sql.nomi :: impl / value_position //! test lines 465-470
+T ok <root>/std/sql.nomi :: impl / get //! test lines 491-500
+T ok <root>/std/sql.nomi :: impl / to_string //! test lines 543-544
+T ok <root>/std/sql.nomi :: impl / to_string //! test lines 604-605
+T test result: ok. 11 passed, 0 failed
+T
+C sqltest
+E 0
+N 5
+H d5310270dbbd68d3b994dd2f5ef7cb149b8fa991cf6ada1d3a66b0ab7d0c2876
+T ok <root>/std/sqltest.nomi :: Fake //! test lines 38-47
+T ok <root>/std/sqltest.nomi :: impl / new //! test lines 75-78
+T ok <root>/std/sqltest.nomi :: impl / committed //! test lines 113-121
+T ok <root>/std/sqltest.nomi :: conformance //! test line 351
+T ok <root>/std/sqltest.nomi :: rules //! test line 366
+T test result: ok. 5 passed, 0 failed
 T
 C strings
 E 0

@@ -345,6 +345,7 @@ instant.nomi:Instant.Subtract<Instant, Duration>.subtract	ran
 instant.nomi:Instant.as_nanos	ran
 instant.nomi:Instant.before?	ran
 instant.nomi:Instant.between	ran
+instant.nomi:Instant.equal?	ran
 instant.nomi:Instant.from_nanos	ran
 instant.nomi:Instant.from_seconds	ran
 instant.nomi:Instant.inspect	ran
@@ -394,6 +395,7 @@ json.nomi:Json.DecodeError.inspect	ran
 json.nomi:Json.DecodeError.to_string	ran
 json.nomi:Json.ShapeError.inspect	ran
 json.nomi:Json.ShapeError.to_string	ran
+json.nomi:Json.equal?	ran
 json.nomi:Json.inspect	ran
 json.nomi:Json.kind	ran
 json.nomi:Json.to_string	ran

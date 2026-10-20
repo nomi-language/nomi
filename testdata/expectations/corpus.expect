@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 394
-declared-cases 1263
+records 396
+declared-cases 1295
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3241,6 +3241,50 @@ T ok <root>/tests/19-locales/plural_test.nomi :: regional locales use their lang
 T ok <root>/tests/19-locales/plural_test.nomi :: English ordinals: 1st 2nd 3rd 4th 11th 21st
 T ok <root>/tests/19-locales/plural_test.nomi :: the categories a locale uses
 T ok <root>/tests/19-locales/plural_test.nomi :: categories display as CLDR's keywords
+T test result: ok. 12 passed, 0 failed
+T
+C 20-data-access/sql_test.nomi
+E 0
+N 20
+H 6bad6271a0a1fc7589d40e41b71b8338a044a7109737f8ea3b83d8e23cc92922
+T ok <root>/tests/20-data-access/sql_test.nomi :: a literal's slots are parameters, and its text is the SQL around them
+T ok <root>/tests/20-data-access/sql_test.nomi :: a literal with no slots is one part
+T ok <root>/tests/20-data-access/sql_test.nomi :: slots side by side and at either end keep the parts one more than the params
+T ok <root>/tests/20-data-access/sql_test.nomi :: a value never becomes SQL text, whatever it holds
+T ok <root>/tests/20-data-access/sql_test.nomi :: a NULL parameter is Maybe's None
+T ok <root>/tests/20-data-access/sql_test.nomi :: a slot takes any ToSql value, each its own Value
+T ok <root>/tests/20-data-access/sql_test.nomi :: a row reads every std type, and Maybe of each
+T ok <root>/tests/20-data-access/sql_test.nomi :: a statement is a value: equal when its parts and parameters are
+T ok <root>/tests/20-data-access/sql_test.nomi :: each std type round-trips through Value
+T ok <root>/tests/20-data-access/sql_test.nomi :: each std type becomes its own Value variant
+T ok <root>/tests/20-data-access/sql_test.nomi :: NULL round-trips as None, and a Maybe holding a value as that value
+T ok <root>/tests/20-data-access/sql_test.nomi :: from_sql names the type it expected when the value is not one
+T ok <root>/tests/20-data-access/sql_test.nomi :: a row reads by column name
+T ok <root>/tests/20-data-access/sql_test.nomi :: a row reads by position, from 0
+T ok <root>/tests/20-data-access/sql_test.nomi :: a missing column and a position past the end are typed errors
+T ok <root>/tests/20-data-access/sql_test.nomi :: a value of the wrong type is a Decode error naming the column and both types
+T ok <root>/tests/20-data-access/sql_test.nomi :: NULL read as a type that cannot hold it is UnexpectedNull
+T ok <root>/tests/20-data-access/sql_test.nomi :: a constraint error keeps the constraint's name
+T ok <root>/tests/20-data-access/sql_test.nomi :: every error displays as a sentence
+T ok <root>/tests/20-data-access/sql_test.nomi :: a dialect displays its engine's name
+T test result: ok. 20 passed, 0 failed
+T
+C 20-data-access/transactions_test.nomi
+E 0
+N 12
+H 0f7cb203d6eb4652b2212f81da2649214da131e20db1a12ad5bc364da50ae96b
+T ok <root>/tests/20-data-access/transactions_test.nomi :: the fake records every statement and answers with no rows
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a fake answers each statement with the function it was given
+T ok <root>/tests/20-data-access/transactions_test.nomi :: each_row stops when the callback answers False
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a transaction commits when its body returns Ok
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a transaction rolls back when its body returns Err, and answers that Err
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a transaction rolls back when its body traps
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a transaction inside a transaction is a savepoint
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a savepoint committed inside a transaction rolled back is rolled back with it
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a finished transaction refuses commit and statements, and its rollback is a no-op
+T ok <root>/tests/20-data-access/transactions_test.nomi :: the fake passes the conformance suite
+T ok <root>/tests/20-data-access/transactions_test.nomi :: the suite names its rules
+T ok <root>/tests/20-data-access/transactions_test.nomi :: the suite names each rule a broken driver breaks
 T test result: ok. 12 passed, 0 failed
 T
 C 20-data-access/uuid_test.nomi
