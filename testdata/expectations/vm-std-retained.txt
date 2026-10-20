@@ -406,6 +406,9 @@ json.nomi:shape_error_root	ran
 locale.nomi:Error.equal?	ran
 locale.nomi:Error.inspect	ran
 locale.nomi:Error.to_string	ran
+locale.nomi:LoadError.equal?	ran
+locale.nomi:LoadError.inspect	ran
+locale.nomi:LoadError.to_string	ran
 locale.nomi:Locale.available	ran
 locale.nomi:Locale.cases	ran
 locale.nomi:Locale.equal?	ran
@@ -417,6 +420,7 @@ locale.nomi:Locale.hash	ran
 locale.nomi:Locale.inspect	ran
 locale.nomi:Locale.language	ran
 locale.nomi:Locale.lift	ran
+locale.nomi:Locale.loaded	ran
 locale.nomi:Locale.negotiate	ran
 locale.nomi:Locale.parse	ran
 locale.nomi:Locale.region	ran
@@ -431,6 +435,7 @@ localize.nomi:NumberParseError.inspect	ran
 localize.nomi:NumberParseError.to_string	ran
 localize.nomi:String.localize	ran
 messageformat.nomi:format	ran
+messageformat.nomi:load	ran
 messageformat.nomi:noun_text	ran
 plural.nomi:Decimal.plural_operand	ran
 plural.nomi:Int.plural_operand	ran

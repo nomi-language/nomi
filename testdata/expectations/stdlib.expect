@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 44
-declared-cases 407
+declared-cases 410
 failing 0
 C assertions
 E 0
@@ -368,21 +368,24 @@ T test result: ok. 6 passed, 0 failed
 T
 C locale
 E 0
-N 12
-H e66987503b62753615a7363312778250bd32d4add61612abac8cb9db05d40613
-T ok <root>/std/locale.nomi :: Locale //! test lines 33-36
-T ok <root>/std/locale.nomi :: impl / to_string //! test lines 60-66
-T ok <root>/std/locale.nomi :: impl / parse //! test lines 90-95
-T ok <root>/std/locale.nomi :: impl / from_posix //! test lines 106-110
-T ok <root>/std/locale.nomi :: impl / language //! test line 117
-T ok <root>/std/locale.nomi :: impl / script //! test lines 125-126
-T ok <root>/std/locale.nomi :: impl / region //! test lines 134-135
-T ok <root>/std/locale.nomi :: impl / fallbacks //! test lines 147-149
-T ok <root>/std/locale.nomi :: impl / negotiate //! test lines 160-163
-T ok <root>/std/locale.nomi :: impl / available //! test line 176
-T ok <root>/std/locale.nomi :: impl / genders //! test lines 186-188
-T ok <root>/std/locale.nomi :: impl / cases //! test lines 198-208
-T test result: ok. 12 passed, 0 failed
+N 15
+H 2577bc35e24230134b7e3a49afa5da64ae33cf12dd72a1e7644c405c0232043d
+T ok <root>/std/locale.nomi :: Locale //! test lines 34-37
+T ok <root>/std/locale.nomi :: impl / to_string //! test lines 76-78
+T ok <root>/std/locale.nomi :: impl / to_string //! test lines 93-99
+T ok <root>/std/locale.nomi :: impl / parse //! test lines 123-128
+T ok <root>/std/locale.nomi :: impl / from_posix //! test lines 139-143
+T ok <root>/std/locale.nomi :: impl / language //! test line 150
+T ok <root>/std/locale.nomi :: impl / script //! test lines 158-159
+T ok <root>/std/locale.nomi :: impl / region //! test lines 167-168
+T ok <root>/std/locale.nomi :: impl / fallbacks //! test lines 180-182
+T ok <root>/std/locale.nomi :: impl / negotiate //! test lines 193-196
+T ok <root>/std/locale.nomi :: impl / available //! test line 209
+T ok <root>/std/locale.nomi :: impl / loaded //! test line 219
+T ok <root>/std/locale.nomi :: impl / load //! test line 239
+T ok <root>/std/locale.nomi :: impl / genders //! test lines 260-262
+T ok <root>/std/locale.nomi :: impl / cases //! test lines 272-282
+T test result: ok. 15 passed, 0 failed
 T
 C localize
 E 0
@@ -437,9 +440,9 @@ T
 C message
 E 0
 N 2
-H f61ff702f3ab8cb14f820d1d1e115d59d1b571a64e106cf35cc445a62b017434
-T ok <root>/std/message.nomi :: integer //! test lines 259-260
-T ok <root>/std/message.nomi :: list //! test line 312
+H 04bdd7edeadb5ed100aeb3190cefac246dd1912605fe9012f317ab9a39aaad1e
+T ok <root>/std/message.nomi :: integer //! test lines 335-336
+T ok <root>/std/message.nomi :: list //! test line 388
 T test result: ok. 2 passed, 0 failed
 T
 C messageformat

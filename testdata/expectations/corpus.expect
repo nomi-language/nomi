@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 400
-declared-cases 1327
+records 402
+declared-cases 1336
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3268,6 +3268,27 @@ T ok <root>/tests/19-locales/shop/cart_test.nomi :: a list of names fills a plac
 T ok <root>/tests/19-locales/shop/cart_test.nomi :: the pseudo-locales need no catalog
 T ok <root>/tests/19-locales/shop/cart_test.nomi :: a message is a value: equal when its declaration and arguments are
 T test result: ok. 11 passed, 0 failed
+T
+C 19-locales/shop/loaded_catalog_test.nomi
+E 0
+N 7
+H 606d8ea12c84d881ec1f24dca89c508589c4679515d3bfc7636e705fb5f4fcbf
+T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: a loaded translation comes before the compiled one
+T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: the first catalog that translates a message gives its text
+T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: a rejected entry is never used: the message keeps its compiled text
+T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: an entry is rejected for what the compiler rejects it for
+T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: a noun's entry is checked as the compiler checks it
+T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: loaded nouns and messages agree with the program's
+T ok <root>/tests/19-locales/shop/loaded_catalog_test.nomi :: a catalog names what the program has, in a locale it lists
+T test result: ok. 7 passed, 0 failed
+T
+C 19-locales/shop/locale_load_test.nomi
+E 0
+N 2
+H cf2ac6c8ce5b7c64200ef42b77c4ec9d8ea51b6fae4f065d34bc19cf448e34c4
+T ok <root>/tests/19-locales/shop/locale_load_test.nomi :: every listed locale is loaded already
+T ok <root>/tests/19-locales/shop/locale_load_test.nomi :: a failed load names the locale whose file failed
+T test result: ok. 2 passed, 0 failed
 T
 C 19-locales/shop/order.nomi
 E 1
