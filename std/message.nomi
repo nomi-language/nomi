@@ -70,6 +70,7 @@ pub opaque enum Argument {
     Named Noun
     Items List<String>
     Day Date
+    Nested Message
 }
 
 /// A thing a message talks about, such as a product category: what a
@@ -142,6 +143,9 @@ impl Equatable for Argument {
             #(Argument.Day(x), Argument.Day(y)) ->
                 x == y
 
+            #(Argument.Nested(x), Argument.Nested(y)) ->
+                x == y
+
             _ ->
                 False
         }
@@ -157,13 +161,82 @@ impl Message {
     /// locale writes them. `en-XA` and `ar-XB` are pseudo-locales: the
     /// source text accented, padded and bracketed, and mirrored right to
     /// left, for finding text a program does not translate.
-    pub fn format(message: Message, locale: Locale) -> String {
+    ///
+    /// `catalogs` are catalogs loaded while the program runs
+    /// (`Catalog.load`). At each locale of the fallback chain the first of
+    /// them for that locale with an entry for the message gives its text,
+    /// before the program's own; a message none of them translates keeps
+    /// its compiled text. A message that is an argument of this one is
+    /// formatted with the same catalogs.
+    pub fn format(message: Message, locale: Locale, catalogs: List<Catalog> = []) -> String {
         arguments = message.arguments
         kinds = arguments |> Iter.map(&argument_kind(&1)) |> Iter.to_list()
         numbers = arguments |> Iter.map(&argument_number(&1)) |> Iter.to_list()
         keys = arguments |> Iter.map(&argument_key(&1)) |> Iter.to_list()
-        texts = arguments |> Iter.map(&argument_text(&1, locale)) |> Iter.to_list()
-        messageformat.format(message.table, locale, kinds, numbers, keys, texts)
+        texts = arguments |> Iter.map(&argument_text(&1, locale, catalogs)) |> Iter.to_list()
+        loaded = catalogs |> Iter.map(&catalog_entries(&1)) |> Iter.to_list()
+        messageformat.format(message.table, locale, loaded, kinds, numbers, keys, texts)
+    }
+}
+
+/// Translations loaded while the program runs, for one locale: a catalog a
+/// translation service serves, say, so that a fixed translation needs no
+/// new build. `Message.format` reads them before the program's own
+/// catalogs. Those stay the source of truth: a loaded catalog only
+/// translates the messages and nouns the program has, into a locale it
+/// lists.
+pub opaque struct Catalog {
+    locale: Locale
+    entries: String
+}
+
+/// An entry `Catalog.load` refused: its table's name as the catalog writes
+/// it (`cart.cart_items`, or "" for a problem outside any table), the
+/// catalog's locale, and why, in the words the compiler uses for the same
+/// problem in a catalog it reads.
+pub struct Rejected {
+    key: String
+    locale: Locale
+    reason: String
+}
+
+derive Equatable for Rejected
+
+impl Catalog {
+    /// The catalog `text` holds for `locale`, and each entry it rejects.
+    /// `text` is a catalog's TOML, as the program's own catalogs are
+    /// written, with each table naming a message or noun by its file:
+    /// `[cart.cart_items]`, holding its `source` and `text`.
+    ///
+    /// Each entry is checked against the program's compiled messages and
+    /// nouns as the compiler checks a catalog: it names one of them, it
+    /// records the declaration's current text as its `source` (a stale
+    /// entry is rejected), its text is valid MessageFormat 2 that reads only
+    /// the message's parameters, with their types and the plural, enum and
+    /// gender arms the locale needs, and its nouns and messages agree with
+    /// the program's. A rejected entry is never used: its message keeps its
+    /// compiled text. A catalog need not translate every message.
+    pub fn load(text: String, locale: Locale) -> #(Catalog, List<Rejected>) {
+        case messageformat.load(text, locale) {
+            [entries, ..rest] -> #(#Catalog{locale, entries}, rejections(rest, locale))
+            [] -> #(#Catalog{locale, entries: ""}, [])
+        }
+    }
+
+    /// The locale the catalog translates into.
+    pub fn locale(catalog: Catalog) -> Locale {
+        catalog.locale
+    }
+}
+
+fn catalog_entries(catalog: Catalog) -> String {
+    catalog.entries
+}
+
+fn rejections(answer: List<String>, locale: Locale) -> List<Rejected> {
+    case answer {
+        [key, reason, ..rest] -> [#Rejected{key, locale, reason}, ..rejections(rest, locale)]
+        _ -> []
     }
 }
 
@@ -178,6 +251,7 @@ fn argument_kind(argument: Argument) -> Int {
         Argument.Named(_) -> 6
         Argument.Items(_) -> 7
         Argument.Day(_) -> 8
+        Argument.Nested(_) -> 5
     }
 }
 
@@ -201,7 +275,7 @@ fn argument_key(argument: Argument) -> String {
     }
 }
 
-fn argument_text(argument: Argument, locale: Locale) -> String {
+fn argument_text(argument: Argument, locale: Locale, catalogs: List<Catalog>) -> String {
     case argument {
         Argument.Integer(n) -> Localize.localize(n, locale)
         Argument.Floating(f) -> Localize.localize(f, locale)
@@ -212,6 +286,7 @@ fn argument_text(argument: Argument, locale: Locale) -> String {
         Argument.Named(noun) -> noun.table
         Argument.Items(items) -> String.join_list(items, locale)
         Argument.Day(date) -> Display.to_string(date)
+        Argument.Nested(inner) -> Message.format(inner, locale, catalogs: catalogs)
     }
 }
 
@@ -242,6 +317,7 @@ fn argument_shown(argument: Argument) -> String {
         Argument.Named(noun) -> Debug.inspect(noun)
         Argument.Items(items) -> Debug.inspect(items)
         Argument.Day(date) -> Debug.inspect(date)
+        Argument.Nested(inner) -> Debug.inspect(inner)
     }
 }
 
@@ -319,6 +395,12 @@ pub fn list(items: List<String>) -> Argument {
 /// week.
 pub fn weekday(value: Date) -> Argument {
     Argument.Day(value)
+}
+
+/// A `Message` argument, which a placeholder formats in the same locale,
+/// with the same catalogs, as the message it is an argument of.
+pub fn nested(value: Message) -> Argument {
+    Argument.Nested(value)
 }
 
 /// An argument of any other type, which a placeholder formats with its

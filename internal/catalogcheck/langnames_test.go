@@ -1,4 +1,4 @@
-package analysis
+package catalogcheck
 
 import (
 	"testing"
@@ -11,7 +11,7 @@ import (
 
 // TestLanguageNamesAreCurrent holds langnames.go to what langnames_gen.go
 // writes from the compiled-in CLDR data and x/text's display names:
-// `go generate ./internal/analysis` rewrites it.
+// `go generate ./internal/catalogcheck` rewrites it.
 func TestLanguageNamesAreCurrent(t *testing.T) {
 	want := map[string]string{}
 	for _, tag := range cldrfull.Full().Locales() {
@@ -25,14 +25,14 @@ func TestLanguageNamesAreCurrent(t *testing.T) {
 		}
 	}
 	if len(want) != len(languageNames) {
-		t.Errorf("langnames.go has %d names and the data %d: run `go generate ./internal/analysis`", len(languageNames), len(want))
+		t.Errorf("langnames.go has %d names and the data %d: run `go generate ./internal/catalogcheck`", len(languageNames), len(want))
 	}
 	for k, v := range want {
 		if languageNames[k] != v {
-			t.Errorf("%s: langnames.go says %q, display %q: run `go generate ./internal/analysis`", k, languageNames[k], v)
+			t.Errorf("%s: langnames.go says %q, display %q: run `go generate ./internal/catalogcheck`", k, languageNames[k], v)
 		}
 	}
-	if languageName("pl-PL") != "Polish" || languageName("pt-PT") != "Portuguese" {
-		t.Errorf("pl-PL is %q and pt-PT %q", languageName("pl-PL"), languageName("pt-PT"))
+	if LanguageName("pl-PL") != "Polish" || LanguageName("pt-PT") != "Portuguese" {
+		t.Errorf("pl-PL is %q and pt-PT %q", LanguageName("pl-PL"), LanguageName("pt-PT"))
 	}
 }

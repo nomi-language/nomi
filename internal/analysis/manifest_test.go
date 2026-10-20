@@ -201,6 +201,24 @@ func TestParseManifestData_I18nMessageSettings(t *testing.T) {
 	if want := []string{"pl", "en", "de"}; !reflect.DeepEqual(m.CarriedLocales(), want) {
 		t.Errorf("carried %v, want %v", m.CarriedLocales(), want)
 	}
+	// A browser build embeds the source locale unless web_embedded says
+	// otherwise, which may name a partial locale and may be empty.
+	if got := m.WebLocales(); !reflect.DeepEqual(got, []string{"pl"}) {
+		t.Errorf("web locales %v, want the source locale", got)
+	}
+	m, err = ParseManifestData([]byte("[module]\nname = \"app\"\n\n[i18n]\nlocales = [\"en\", \"pl\"]\npartial_locales = [\"de\"]\nweb_embedded = [\"PL\", \"de\"]\n"), "nomi.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := m.WebLocales(); !reflect.DeepEqual(got, []string{"pl", "de"}) {
+		t.Errorf("web locales %v, want pl and de", got)
+	}
+	if m, err = ParseManifestData([]byte("[module]\nname = \"app\"\n\n[i18n]\nlocales = [\"en\"]\nweb_embedded = []\n"), "nomi.toml"); err != nil || m.WebLocales() == nil || len(m.WebLocales()) != 0 {
+		t.Errorf("an empty web_embedded: %v, %v", m.WebLocales(), err)
+	}
+	if m, _ = ParseManifestData([]byte("[module]\nname = \"app\"\n"), "nomi.toml"); m.WebLocales() != nil {
+		t.Errorf("no [i18n]: web locales %v, want none to split", m.WebLocales())
+	}
 	for body, want := range map[string]string{
 		`source_locale = "en_US"`:                          `[i18n] source_locale: "en_US" is not a locale tag; write "en-US"`,
 		`partial_locales = ["de"]`:                         "[i18n] partial_locales needs locales",
@@ -208,6 +226,9 @@ func TestParseManifestData_I18nMessageSettings(t *testing.T) {
 		"locales = [\"de\"]\npartial_locales = [\"x_y\"]":  `[i18n] partial_locales: "x_y" is not a locale tag`,
 		"locales = [\"de\"]\ncatalogs = \"../outside\"":    `[i18n] catalogs "../outside" is not a directory under the module root`,
 		"locales = [\"de\"]\ncatalogs = \"/abs/catalogs\"": `[i18n] catalogs "/abs/catalogs" is not a directory under the module root`,
+		`web_embedded = ["en"]`:                            "[i18n] web_embedded needs locales",
+		"locales = [\"de\"]\nweb_embedded = [\"fr\"]":      "[i18n] web_embedded lists fr, which neither locales nor partial_locales lists",
+		"locales = [\"de\"]\nweb_embedded = [\"d_e\"]":     `[i18n] web_embedded: "d_e" is not a locale tag`,
 	} {
 		_, err := ParseManifestData([]byte("[module]\nname = \"app\"\n\n[i18n]\n"+body+"\n"), "nomi.toml")
 		if err == nil || !strings.Contains(err.Error(), want) {

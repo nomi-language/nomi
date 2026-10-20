@@ -3,6 +3,7 @@ package mf2
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"sync"
 )
 
@@ -13,15 +14,33 @@ import (
 type Table struct {
 	// Name is the message's qualified name (`shop.cart_items`).
 	Name string `json:"name"`
-	// Params are the parameters' names in declaration order, which is the
-	// order the arguments come in.
-	Params []string `json:"params"`
+	// Params are the parameters in declaration order, which is the order
+	// the arguments come in, each with what its type is to a text: the
+	// signature a catalog loaded at run time is checked against
+	// (Signature).
+	Params []Param `json:"params"`
 	// Source is the source locale; Texts[Source] is the declaration's text.
 	Source string `json:"source"`
 	// Texts are each locale's canonical text: the source's and every
 	// listed locale's current translation. A locale with none falls back
 	// along its parents to the source.
 	Texts map[string]string `json:"texts"`
+}
+
+// Signature is the message's signature, which its texts are checked
+// against: its declared name (the part of Name after the file's) and its
+// parameters.
+func (t *Table) Signature() Signature {
+	return Signature{Name: DeclName(t.Name), Params: t.Params}
+}
+
+// DeclName is a qualified name's declared part: `cart_items` of
+// `cart.cart_items`.
+func DeclName(qualified string) string {
+	if i := strings.LastIndexByte(qualified, '.'); i >= 0 {
+		return qualified[i+1:]
+	}
+	return qualified
 }
 
 // EncodeTable writes t as text.

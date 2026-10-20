@@ -20,6 +20,7 @@ import (
 	"golang.org/x/text/language"
 
 	"github.com/nomi-language/nomi/internal/cldrdata"
+	"github.com/nomi-language/nomi/internal/localefiles"
 	"github.com/nomi-language/nomi/rt"
 )
 
@@ -346,4 +347,27 @@ func FFINegotiate(requested, available []string, fallback string) string {
 		return fallback
 	}
 	return available[index]
+}
+
+// FFILoad is `locale_load_raw`, Locale.load: "" when tag is ready, else
+// why not (localefiles.Load).
+func FFILoad(fr *rt.Frame, tag string) string {
+	if fr == nil {
+		return ""
+	}
+	store := cldrdata.StoreFrom(fr.Context())
+	if store == nil {
+		return ""
+	}
+	return localefiles.Load(store, localefiles.From(fr.Context()), Fallbacks(store.Data(), tag))
+}
+
+// FFILoaded is `locale_loaded_raw`, Locale.loaded: the available locales
+// whose data the program has now.
+func FFILoaded(fr *rt.Frame) []string {
+	available := FFIAvailable(fr)
+	if fr == nil {
+		return available
+	}
+	return localefiles.Loaded(cldrdata.StoreFrom(fr.Context()), localefiles.From(fr.Context()), available)
 }

@@ -766,6 +766,26 @@ var stdEnumSpecs = []stdEnumSpec{{
 		structScalarVariant("UnknownSubtag", "subtag", "Subtag", kindString),
 	},
 }, {
+	// std/locale's `LoadError`, the error of `Locale.load`: two
+	// struct-shaped variants of the same two fields, the locale whose file
+	// failed and why. std/locale.nomi builds it from the host function's
+	// text, so the row only lets the signature lower. See
+	// rt/localeerror.go.
+	origin:   "std/locale",
+	nomi:     "LoadError",
+	goType:   reflect.TypeFor[rt.LocaleLoadError](),
+	tagField: "Tag",
+	variants: []stdEnumVariantSpec{
+		structFieldsVariant("Unreachable",
+			opaqueField("locale", "Locale", opaqueLocale, "Locale", ""),
+			scalarField("reason", "Reason", kindString, ""),
+		),
+		structFieldsVariant("Unreadable",
+			opaqueField("locale", "Locale", opaqueLocale, "Locale", ""),
+			scalarField("reason", "Reason", kindString, ""),
+		),
+	},
+}, {
 	// std/plural's `PluralCategory`, six bare variants. The host functions
 	// answer a category's position as an Int and std/plural.nomi builds the
 	// variant, so the row is what lets `PluralCategory.cardinal`'s result and
@@ -822,6 +842,10 @@ var stdEnumSpecs = []stdEnumSpec{{
 // opaqueSpecs fails by name rather than silently repointing both payloads at
 // `Instant` — which is the same int64 underneath and would therefore compile.
 const opaqueDuration = 0
+
+// opaqueLocale indexes the `Locale` row of opaqueSpecs, the type of
+// LoadError's `locale` fields, pinned as opaqueDuration is.
+const opaqueLocale = 7
 
 // opaquePositionalVariant is scalarVariant for a payload whose type is an
 // opaque std newtype rather than one of the five scalars.

@@ -372,6 +372,14 @@ func (d *webDev) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case webHidden(name) || strings.HasPrefix(name, "__nomi/"):
 		http.NotFound(w, r)
 		return
+	case webLocaleFile(name):
+		if dir == "" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		http.ServeFile(w, r, filepath.Join(dir, filepath.FromSlash(name)))
+		return
 	case slices.Contains(webGenerated, name):
 		if dir == "" {
 			http.NotFound(w, r)

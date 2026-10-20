@@ -56,6 +56,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/internal/stdmessageformat"
 	"github.com/nomi-language/nomi/rt"
 )
 
@@ -106,9 +107,13 @@ type Machine struct {
 	liveTests io.Writer
 	// input is what `io.read_line` reads, or nil for no input. See WithInput.
 	input *rt.Input
-	// locales is the CLDR data the program carries, or nil for
+	// locales holds the CLDR data the program carries, which loading a
+	// locale file replaces (std/locale's Locale.load), or nil for
 	// cldrdata.Default. See WithLocaleData.
-	locales *cldrdata.Data
+	locales *cldrdata.Store
+	// messages is what the program knows of its messages beyond a call's
+	// table, or nil. See WithMessages.
+	messages *stdmessageformat.Runtime
 	// hosts is the Go function each marked crossing lands on, keyed on the
 	// callee's printed name.
 	//
@@ -214,7 +219,19 @@ func (m *Machine) WithInput(in *rt.Input) *Machine {
 // vmhost makes for the locales the program's nomi.toml lists. Without it
 // they read cldrdata.Default.
 func (m *Machine) WithLocaleData(d *cldrdata.Data) *Machine {
-	m.locales = d
+	m.locales = nil
+	if d != nil {
+		m.locales = cldrdata.NewStore(d)
+	}
+	return m
+}
+
+// WithMessages sets the program's messages: the message and noun tables it
+// carries, which a catalog loaded at run time is checked against, and the
+// translations of the locales it loads (stdmessageformat.Runtime), which
+// std/message's adapters read through the frames the machine runs.
+func (m *Machine) WithMessages(r *stdmessageformat.Runtime) *Machine {
+	m.messages = r
 	return m
 }
 
@@ -228,7 +245,10 @@ func (m *Machine) withDiagnostics(ctx context.Context) context.Context {
 		ctx = rt.WithInput(ctx, m.input)
 	}
 	if m.locales != nil {
-		ctx = cldrdata.WithData(ctx, m.locales)
+		ctx = cldrdata.WithStore(ctx, m.locales)
+	}
+	if m.messages != nil {
+		ctx = stdmessageformat.WithRuntime(ctx, m.messages)
 	}
 	return ctx
 }
@@ -290,6 +310,13 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 	m := &Machine{mod: entry, out: &syncWriter{w: out}, boot: entry.Boot(), tasks: &taskLimit{},
 		codes: &codeTable{}}
 	m.adapters = newHostTables(m)
+	// The program's messages are, unless WithMessages says otherwise, the
+	// tables every function of its modules carries, worked out when a
+	// catalog is first loaded.
+	mods := append([]*ir.Module{entry}, rest...)
+	m.messages = stdmessageformat.NewRuntime(func() ([]string, []string) {
+		return MessageTables(mods, ModuleFuncs(mods), StdMessageModule)
+	}, nil)
 	m.initOnceCells(entry, rest)
 	m.addImpls(entry)
 	m.addTestBoots(entry)

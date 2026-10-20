@@ -29,6 +29,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -80,6 +81,13 @@ type Program struct {
 	// locales is the program's nomi.toml `[i18n].locales`, nil when it lists
 	// none: whose CLDR data its machines read and its image carries.
 	locales []string
+	// webEmbedded are the locales a browser build of the program embeds
+	// (analysis.Manifest.WebLocales), nil when it lists no locales.
+	webEmbedded []string
+	// tables are the message and noun tables the program carries, worked
+	// out once (messageTables).
+	tablesOnce sync.Once
+	tables     [2][]string
 }
 
 // localeData is the CLDR data the program's machines read: the locales
@@ -184,7 +192,7 @@ func (p *Program) RequireMain(verb string) error {
 }
 
 func (p *Program) machine(out io.Writer) *vm.Machine {
-	m := vm.NewProgram(p.entry, p.res.IRModules(), out).WithHosts(p.hosts...).WithLocaleData(p.localeData())
+	m := vm.NewProgram(p.entry, p.res.IRModules(), out).WithHosts(p.hosts...).WithLocaleData(p.localeData()).WithMessages(p.messages())
 	if p.errOut != nil {
 		m = m.WithErrorOutput(p.errOut)
 	}

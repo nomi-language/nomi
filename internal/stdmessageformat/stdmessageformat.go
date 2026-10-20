@@ -53,12 +53,13 @@ const (
 )
 
 // FFIFormat is `messageformat.format`.
-func FFIFormat(fr *rt.Frame, table, locale string, kinds []int64, numbers, keys, texts []string) string {
-	return Format(stdlocale.Data(fr), table, locale, kinds, numbers, keys, texts)
+func FFIFormat(fr *rt.Frame, table, locale string, catalogs []string, kinds []int64, numbers, keys, texts []string) string {
+	return Format(stdlocale.Data(fr), runtimeOf(fr), table, locale, catalogs, kinds, numbers, keys, texts)
 }
 
-// Format formats table in locale over d.
-func Format(d *cldrdata.Data, table, locale string, kinds []int64, numbers, keys, texts []string) string {
+// Format formats table in locale over d, with the catalogs Catalog.load
+// encoded, nearest first, and r's installed translations.
+func Format(d *cldrdata.Data, r *Runtime, table, locale string, catalogs []string, kinds []int64, numbers, keys, texts []string) string {
 	t, err := mf2.DecodeTable(table)
 	if err != nil {
 		// Not a table a `message` declaration wrote (`message.compiled`
@@ -66,34 +67,42 @@ func Format(d *cldrdata.Data, table, locale string, kinds []int64, numbers, keys
 		// cannot format, as formatting never fails.
 		return Fallback
 	}
+	src := sources{rtm: r}
+	for _, c := range catalogs {
+		if cat := decodeCatalog(c); cat != nil {
+			src.catalogs = append(src.catalogs, cat)
+		}
+	}
 	pseudo := ""
 	if locale == PseudoAccents || locale == PseudoMirror {
 		pseudo = locale
 	}
 	textLocale := t.Source
 	numberLocale := locale
+	var m *mf2.Message
 	if pseudo != "" {
 		numberLocale = t.Source
 	} else {
 		for _, tag := range stdlocale.Fallbacks(d, locale) {
-			if _, ok := t.Texts[tag]; ok {
-				textLocale = tag
+			if found, ok := src.message(table, t, tag); ok {
+				textLocale, m = tag, found
 				break
 			}
 		}
 	}
-	_, m, err := mf2.TableMessage(table, textLocale)
-	if err != nil {
-		return Fallback
+	if m == nil {
+		if _, m, err = mf2.TableMessage(table, t.Source); err != nil {
+			return Fallback
+		}
 	}
 	args := make(map[string]mf2.Value, len(t.Params))
-	for i, name := range t.Params {
+	for i, p := range t.Params {
 		if i >= len(kinds) {
 			break
 		}
-		args[name] = value(kinds[i], numbers[i], keys[i], texts[i])
+		args[p.Name] = value(kinds[i], numbers[i], keys[i], texts[i])
 	}
-	env := &environment{d: d, locale: numberLocale, text: textLocale, pseudo: pseudo}
+	env := &environment{d: d, src: src, locale: numberLocale, text: textLocale, pseudo: pseudo}
 	env.plurals = pluralLocale(d, numberLocale, textLocale)
 	env.rtl = pseudo == PseudoMirror || pseudo == "" && RightToLeft(locale)
 	out := mf2.Format(m, args, env)
@@ -101,6 +110,69 @@ func Format(d *cldrdata.Data, table, locale string, kinds []int64, numbers, keys
 		out = "[" + out + pad(out) + "]"
 	}
 	return out
+}
+
+// sources are where a text in a locale comes from, nearest first: the
+// catalogs Message.format was handed, in its order, then the program's
+// own tables, then the translations Locale.load installed.
+type sources struct {
+	catalogs []*Translations
+	rtm      *Runtime
+}
+
+// message is the message table, t, in tag, if a source has it.
+func (s sources) message(table string, t *mf2.Table, tag string) (*mf2.Message, bool) {
+	for _, c := range s.catalogs {
+		if c.Locale == tag {
+			if m, ok := c.Message(t.Name); ok {
+				return m, true
+			}
+		}
+	}
+	if _, ok := t.Texts[tag]; ok {
+		_, m, err := mf2.TableMessage(table, tag)
+		return m, err == nil
+	}
+	return s.rtm.installedIn(tag).Message(t.Name)
+}
+
+// nounIn is a noun's gender and forms in one locale.
+type nounIn struct {
+	gender string
+	form   func(kase string) (*mf2.Message, bool)
+}
+
+// noun is the noun table text, t, in tag, if a source has it.
+func (s sources) noun(text string, t *mf2.NounTable, tag string) (nounIn, bool) {
+	from := func(c *Translations, n NounForms) nounIn {
+		return nounIn{gender: n.Gender, form: func(kase string) (*mf2.Message, bool) {
+			f, ok := n.Forms[kase]
+			if !ok {
+				return nil, false
+			}
+			return c.Parse(f)
+		}}
+	}
+	for _, c := range s.catalogs {
+		if c.Locale == tag {
+			if n, ok := c.Noun(t.Name); ok {
+				return from(c, n), true
+			}
+		}
+	}
+	if _, ok := t.Forms[tag]; ok {
+		return compiledNoun(text, t, tag), true
+	}
+	if c := s.rtm.installedIn(tag); c != nil {
+		if n, ok := c.Noun(t.Name); ok {
+			return from(c, n), true
+		}
+	}
+	return nounIn{}, false
+}
+
+func compiledNoun(text string, t *mf2.NounTable, tag string) nounIn {
+	return nounIn{gender: t.Genders[tag], form: func(kase string) (*mf2.Message, bool) { return mf2.NounForm(text, tag, kase) }}
 }
 
 func value(kind int64, number, key, text string) mf2.Value {
@@ -132,7 +204,8 @@ func value(kind int64, number, key, text string) mf2.Value {
 }
 
 type environment struct {
-	d *cldrdata.Data
+	d   *cldrdata.Data
+	src sources
 	// locale writes numbers, text is the locale of the message's text,
 	// which nouns are written in, and plurals the locale whose rules select
 	// its plural categories (pluralLocale).
@@ -157,16 +230,17 @@ func pluralLocale(d *cldrdata.Data, locale, text string) string {
 // FFINoun is `messageformat.noun_raw`: the noun table's nominative for one
 // thing in locale, which a noun's Localize writes.
 func FFINoun(fr *rt.Frame, table, locale string) string {
-	return Noun(stdlocale.Data(fr), table, locale)
+	return Noun(stdlocale.Data(fr), runtimeOf(fr), table, locale)
 }
 
-// Noun writes the noun table's nominative for one thing in locale over d.
-func Noun(d *cldrdata.Data, table, locale string) string {
+// Noun writes the noun table's nominative for one thing in locale over d
+// and r's installed translations.
+func Noun(d *cldrdata.Data, r *Runtime, table, locale string) string {
 	t, err := mf2.DecodeNoun(table)
 	if err != nil {
 		return Fallback
 	}
-	env := &environment{d: d, locale: locale, text: locale, plurals: locale}
+	env := &environment{d: d, src: sources{rtm: r}, locale: locale, text: locale, plurals: locale}
 	if locale == PseudoAccents || locale == PseudoMirror {
 		env.pseudo, env.locale, env.text, env.plurals = locale, t.Source, t.Source, t.Source
 	}
@@ -178,20 +252,21 @@ func Noun(d *cldrdata.Data, table, locale string) string {
 	return out
 }
 
-// nounLocale is the locale whose forms of t a text in e.text writes: the
-// nearest on its chain that translates t, else the source.
-func (e *environment) nounLocale(t *mf2.NounTable) string {
+// nounAt is the locale whose forms of t a text in e.text writes, and the
+// noun there: the nearest on its chain that a source translates t into,
+// else the source.
+func (e *environment) nounAt(text string, t *mf2.NounTable) (string, nounIn) {
 	if e.pseudo == "" {
 		for _, tag := range stdlocale.Fallbacks(e.d, e.text) {
 			if tag == t.Source {
 				break
 			}
-			if _, ok := t.Forms[tag]; ok {
-				return tag
+			if n, ok := e.src.noun(text, t, tag); ok {
+				return tag, n
 			}
 		}
 	}
-	return t.Source
+	return t.Source, compiledNoun(text, t, t.Source)
 }
 
 func (e *environment) Noun(noun, kase, count string) string {
@@ -199,17 +274,22 @@ func (e *environment) Noun(noun, kase, count string) string {
 	if err != nil {
 		return Fallback
 	}
-	at := e.nounLocale(t)
-	// The compiler holds every noun to every case a text asks for; a form
-	// that is not there (a noun table made by hand) is written as the
-	// locale's nominative, else the source's.
-	for _, try := range [][2]string{{at, kase}, {at, mf2.Nominative}, {t.Source, kase}, {t.Source, mf2.Nominative}} {
-		if m, ok := mf2.NounForm(noun, try[0], try[1]); ok {
-			n := mf2.Value{Kind: mf2.KindInt, Number: count}
-			n.Text = e.Number(count, mf2.NumberFormat{Grouping: "auto", MinInteger: 1, MaxFraction: -1})
+	at, n := e.nounAt(noun, t)
+	source := compiledNoun(noun, t, t.Source)
+	// The compiler, and Catalog.load, hold every noun to every case a text
+	// asks for; a form that is not there (a noun table made by hand) is
+	// written as the locale's nominative, else the source's.
+	for _, try := range []struct {
+		locale string
+		noun   nounIn
+		kase   string
+	}{{at, n, kase}, {at, n, mf2.Nominative}, {t.Source, source, kase}, {t.Source, source, mf2.Nominative}} {
+		if m, ok := try.noun.form(try.kase); ok {
+			v := mf2.Value{Kind: mf2.KindInt, Number: count}
+			v.Text = e.Number(count, mf2.NumberFormat{Grouping: "auto", MinInteger: 1, MaxFraction: -1})
 			form := *e
-			form.plurals = pluralLocale(e.d, e.locale, try[0])
-			return mf2.Format(m, map[string]mf2.Value{mf2.NounParam: n}, &form)
+			form.plurals = pluralLocale(e.d, e.locale, try.locale)
+			return mf2.Format(m, map[string]mf2.Value{mf2.NounParam: v}, &form)
 		}
 	}
 	return Fallback
@@ -220,7 +300,8 @@ func (e *environment) Gender(noun string) string {
 	if err != nil {
 		return ""
 	}
-	return t.Genders[e.nounLocale(t)]
+	_, n := e.nounAt(noun, t)
+	return n.gender
 }
 
 func (e *environment) Plural(n string, ordinal bool) string {

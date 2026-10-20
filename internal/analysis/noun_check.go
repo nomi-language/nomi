@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/catalog"
+	"github.com/nomi-language/nomi/internal/catalogcheck"
 	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/mf2"
 	"github.com/nomi-language/nomi/internal/stdlocale"
@@ -93,75 +93,8 @@ func (c *checker) checkNounEntry(e *nounExpansion, cat *messageCatalog, sig mf2.
 		c.errors = append(c.errors, err.WithHint(hint).WithHint(fmt.Sprintf("or list %s in `[i18n].partial_locales`, where a noun may be left untranslated", cat.locale)))
 		return
 	}
-	at := func(start, end int, msg string, hints ...string) {
-		c.errors = append(c.errors, catalogError(cat, start, end, msg, hints...))
-	}
-	if entry.Text.Present {
-		at(entry.Text.KeySpan.Start, entry.Text.KeySpan.End,
-			fmt.Sprintf("%s: `%s` is a noun, whose entry gives a form per case and no `text`", cat.locale, kd.Name),
-			fmt.Sprintf("write its forms as `nominative = %s` and the other cases messages ask for", catalog.Literal(strings.TrimSpace(entry.Text.Text))))
-	}
-	switch {
-	case !entry.Source.Present:
-		if !partial {
-			at(entry.Span.Start, entry.Span.End,
-				fmt.Sprintf("%s: `%s` does not record the %s text it was translated from", cat.locale, kd.Name, languageName(e.source)),
-				fmt.Sprintf("add `source = %s`, the text the translation was made from", catalog.Literal(source)))
-		}
-	case !mf2.Same(entry.Source.Text, source):
-		if !partial {
-			at(entry.Source.KeySpan.Start, entry.Source.Span.End,
-				fmt.Sprintf("%s: `%s` was translated from an older %s text\n  was:%s\n  now:%s", cat.locale, kd.Name, languageName(e.source), shownText(entry.Source.Text), shownText(source)),
-				fmt.Sprintf("update the translation, then accept it with the quick fix or `nomi messages accept %s %s`", cat.locale, kd.Name))
-		}
-	}
-	g := entry.Field(nounGenderKey)
-	switch {
-	case len(loc.Genders) > 0 && !g.Present:
-		at(entry.Span.Start, entry.Span.End, fmt.Sprintf("%s: `%s` has no `gender`", cat.locale, kd.Name),
-			fmt.Sprintf("%s nouns are %s: add `gender = \"...\"` with the one `%s` is", loc.Language, joinOr(quoted(loc.Genders)), kd.Name))
-	case len(loc.Genders) > 0 && !slices.Contains(loc.Genders, g.Text):
-		at(g.Span.Start, g.Span.End, fmt.Sprintf("%s: `%s` is not a gender in %s", cat.locale, g.Text, loc.Language),
-			fmt.Sprintf("%s has %s", loc.Language, joinAnd(quoted(loc.Genders))))
-	case len(loc.Genders) == 0 && g.Present:
-		at(g.KeySpan.Start, g.Span.End, fmt.Sprintf("%s: %s nouns have no grammatical gender, so `%s` takes no `gender`", cat.locale, loc.Language, kd.Name),
-			"remove the `gender`")
-	}
-	cases := loc.CaseNames()
-	nominative := false
-	for _, f := range entry.Fields {
-		if f.Name == nounGenderKey {
-			continue
-		}
-		if !slices.Contains(cases, f.Name) {
-			hint := fmt.Sprintf("%s has %s", loc.Language, joinAnd(quoted(cases)))
-			if len(loc.Cases) == 0 {
-				hint = fmt.Sprintf("%s nouns have one form, the `nominative`", loc.Language)
-			}
-			at(f.Value.KeySpan.Start, f.Value.KeySpan.End, fmt.Sprintf("%s: `%s` is not a case in %s, nor a key of a noun's entry", cat.locale, f.Name, loc.Language),
-				hint, "a noun's entry holds its `source`, its `gender` where the language has one, and a form per case")
-			continue
-		}
-		nominative = nominative || f.Name == mf2.Nominative
-		fm, errs := mf2.Parse(f.Value.Text)
-		ds := errs
-		prefix := cat.locale + ": "
-		if len(errs) == 0 {
-			ds = mf2.Validate(fm, sig, loc)
-			prefix = ""
-		}
-		for _, d := range ds {
-			start, end := f.Value.Offset(d.Span.Start), f.Value.Offset(d.Span.End)
-			if !f.Value.Exact {
-				start, end = f.Value.Span.Start, f.Value.Span.End
-			}
-			at(start, end, prefix+d.Message, d.Hints...)
-		}
-	}
-	if !nominative {
-		at(entry.Span.Start, entry.Span.End, fmt.Sprintf("%s: `%s` has no `nominative` form", cat.locale, kd.Name),
-			"add `nominative = '''...'''`, the form a message writes when it names no case")
-	}
+	decl := catalogcheck.Declaration{Name: kd.Name, Source: source, SourceLocale: e.source}
+	c.addCatalogDiagnostics(cat, catalogcheck.NounEntry(entry, decl, loc, partial))
 }
 
 // fallsBack reports whether a listed locale with no entry of its own gets

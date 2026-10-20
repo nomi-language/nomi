@@ -44,6 +44,11 @@ type Manifest struct {
 	// Catalogs is [i18n].catalogs: the directory under the module root
 	// holding one directory of catalogs per locale. "locales" when unset.
 	Catalogs string
+	// WebEmbedded is [i18n].web_embedded, canonical: the carried locales
+	// `nomi build --web` compiles into app.wasm, each other one going
+	// into a locale file the page loads. Nil when unset, which is the
+	// source locale alone (WebLocales).
+	WebEmbedded []string
 	// Tables holds every table other than [module] and [i18n], by name: an
 	// extension module's configuration is the table named after it
 	// (ExtensionConfig).
@@ -57,6 +62,20 @@ func (m *Manifest) CarriedLocales() []string {
 		return nil
 	}
 	return append(append([]string(nil), m.Locales...), m.PartialLocales...)
+}
+
+// WebLocales are the locales a browser build embeds: WebEmbedded, or the
+// source locale when it is unset; nil (every one) when the manifest
+// lists no locales, since a program that carries every locale has no
+// list to split.
+func (m *Manifest) WebLocales() []string {
+	if m == nil || m.Locales == nil {
+		return nil
+	}
+	if m.WebEmbedded != nil {
+		return slices.Clone(m.WebEmbedded)
+	}
+	return []string{m.Source()}
 }
 
 // Source is the source locale: SourceLocale, or the default for a
@@ -95,6 +114,7 @@ type manifestFile struct {
 		SourceLocale   *string   `toml:"source_locale"`
 		PartialLocales *[]string `toml:"partial_locales"`
 		Catalogs       *string   `toml:"catalogs"`
+		WebEmbedded    *[]string `toml:"web_embedded"`
 	} `toml:"i18n"`
 }
 
@@ -166,6 +186,24 @@ func i18nMessageSettings(m *Manifest, raw manifestFile, sourceLabel string) erro
 			}
 			m.PartialLocales = tags
 		}
+	}
+	if raw.I18n.WebEmbedded != nil {
+		if m.Locales == nil {
+			return fmt.Errorf("%s: [i18n] web_embedded needs locales: list the locales the program carries", sourceLabel)
+		}
+		tags := []string{}
+		if len(*raw.I18n.WebEmbedded) > 0 {
+			var err error
+			if tags, err = i18nLocales(raw.I18n.WebEmbedded, sourceLabel); err != nil {
+				return errors.New(strings.Replace(err.Error(), "[i18n] locales", "[i18n] web_embedded", 1))
+			}
+		}
+		for _, t := range tags {
+			if !slices.Contains(m.CarriedLocales(), t) {
+				return fmt.Errorf("%s: [i18n] web_embedded lists %s, which neither locales nor partial_locales lists", sourceLabel, t)
+			}
+		}
+		m.WebEmbedded = tags
 	}
 	if raw.I18n.Catalogs != nil {
 		dir := filepath.ToSlash(filepath.Clean(*raw.I18n.Catalogs))

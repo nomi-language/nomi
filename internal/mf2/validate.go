@@ -34,16 +34,16 @@ const (
 
 // Param is one parameter of a message's signature.
 type Param struct {
-	Name string
-	Kind Kind
+	Name string `json:"name"`
+	Kind Kind   `json:"kind,omitempty"`
 	// Type is the parameter's type as a reader writes it (`Status`), for
 	// diagnostics.
-	Type string
+	Type string `json:"type,omitempty"`
 	// Variants are a KindEnum's variant names, in declaration order.
-	Variants []string
+	Variants []string `json:"variants,omitempty"`
 	// Localize reports whether the type implements Localize, which an
 	// unannotated placeholder needs.
-	Localize bool
+	Localize bool `json:"localize,omitempty"`
 }
 
 // Signature is what Validate checks a message's text against: the

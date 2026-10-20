@@ -105,6 +105,39 @@ type messageExpansion struct {
 	// noProject reports a declaration in a file with no module root, which
 	// has no catalogs.
 	noProject bool
+	// table is the compiled texts, with the parameters by name only, and
+	// tableLit the literal the generated body passes it in, whose value
+	// the lowering replaces with the table and the parameters' resolved
+	// types (MessageTableText).
+	table    mf2.Table
+	tableLit *ast.StringLit
+}
+
+// MessageTableText is the text lit, a string literal in fd, is lowered to:
+// for the literal holding the compiled texts of the message fd expands
+// into, the table with each parameter's type as a text reads it
+// (messageParamOf, resolved by the analysis fa), which a catalog loaded
+// at run time is checked against; false for any other literal. The
+// expansion cannot write the types, which are resolved after it.
+func MessageTableText(fa *FileAnalysis, fd *ast.FuncDef, lit *ast.StringLit) (string, bool) {
+	e := messageExpansionOf(fd)
+	if e == nil || fa == nil || lit != e.tableLit && lit.Value != e.tableLit.Value {
+		return "", false
+	}
+	table := e.table
+	var ft *FuncType
+	if sym := fa.Definitions[Pos{Line: fd.Line, Col: fd.Col}]; sym != nil {
+		ft, _ = sym.Type.(*FuncType)
+	}
+	table.Params = make([]mf2.Param, len(e.decl.Params))
+	for i, p := range e.decl.Params {
+		var t Type
+		if ft != nil && i < len(ft.Params) {
+			t = ft.Params[i]
+		}
+		table.Params[i] = messageParamOf(fa, p.Name, t)
+	}
+	return mf2.EncodeTable(table), true
 }
 
 func (e *messageExpansion) inputs() []ExpansionInput {
@@ -171,7 +204,7 @@ func expandMessage(kd *ast.KeywordDecl, site *ExpansionSite, cats *catalogSet, s
 	}
 	table := mf2.Table{Name: e.name, Source: e.source, Texts: map[string]string{}}
 	for _, p := range kd.Params {
-		table.Params = append(table.Params, p.Name)
+		table.Params = append(table.Params, mf2.Param{Name: p.Name})
 	}
 	uses := map[string]*mf2.Use{}
 	addUses := func(m *mf2.Message) {
@@ -223,11 +256,13 @@ func expandMessage(kd *ast.KeywordDecl, site *ExpansionSite, cats *catalogSet, s
 		}
 		args = append(args, &ast.Call{Func: fieldAccess(identExpr(messageModuleAlias, 0, 0), w, 0, 0), Args: operands})
 	}
+	e.table = table
+	e.tableLit = &ast.StringLit{Value: mf2.EncodeTable(table)}
 	body := &ast.Call{
 		Func: fieldAccess(identExpr(messageModuleAlias, 0, 0), "compiled", 0, 0),
 		Args: []ast.Node{
 			&ast.StringLit{Value: e.name},
-			&ast.StringLit{Value: mf2.EncodeTable(table)},
+			e.tableLit,
 			&ast.ListLit{Items: args},
 		},
 	}
@@ -263,7 +298,7 @@ func messageWrapper(p ast.Param, u *mf2.Use) string {
 	case "String":
 		return "text"
 	case "Message":
-		return "localized"
+		return "nested"
 	case "Noun":
 		return "noun"
 	case "List":

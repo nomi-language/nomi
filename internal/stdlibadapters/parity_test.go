@@ -76,7 +76,7 @@ func intList(v ...int64) any {
 // function holds it.
 const bookNoun = `{"name": "shop.book", "source": "en", "genders": {"pl": "feminine"}, "forms": {"en": {"nominative": ".input {$count :integer}\n.match $count\none {{book}}\n* {{books}}"}, "pl": {"nominative": ".input {$count :integer}\n.match $count\none {{książka}}\nfew {{książki}}\nmany {{książek}}\n* {{książki}}"}}}`
 
-const cartItems = `{"name": "shop.cart_items", "params": ["count"], "source": "en", "texts": {"en": ".input {$count :integer}\n.match $count\none {{{$count} item}}\n* {{{$count} items}}", "pl": ".input {$count :integer}\n.match $count\none {{{$count} produkt}}\nfew {{{$count} produkty}}\nmany {{{$count} produktów}}\n* {{{$count} produktu}}"}}`
+const cartItems = `{"name": "shop.cart_items", "params": [{"name": "count", "kind": 1, "type": "Int", "localize": true}], "source": "en", "texts": {"en": ".input {$count :integer}\n.match $count\none {{{$count} item}}\n* {{{$count} items}}", "pl": ".input {$count :integer}\n.match $count\none {{{$count} produkt}}\nfew {{{$count} produkty}}\nmany {{{$count} produktów}}\n* {{{$count} produktu}}"}}`
 
 func record(name string, kv ...any) *rt.Record {
 	pairs := make([]any, 0, len(kv))
@@ -325,17 +325,26 @@ func formatCases() map[string][]argSet {
 		"strings.join_list_raw": sets(a(loc("en"), strs("a", "b", "c"), i(1), i(1)), a(loc("en"), strs("a", "b"), i(2), i(1)),
 			a(loc("en"), strs("a", "b", "c"), i(1), i(2)), a(loc("pl"), strs("a", "b", "c"), i(3), i(1)),
 			a(loc("ja"), strs("a", "b", "c"), i(1), i(3)), a(loc("en"), strs(), i(1), i(1)), a(loc("en"), strs("solo"), i(2), i(2))),
-		"locale.locale_available": sets(a()),
-		"locale.locale_genders":   sets(a(s("pl")), a(s("pt-BR")), a(s("en")), a(s("de-AT"))),
-		"locale.locale_cases":     sets(a(s("pl")), a(s("en")), a(s("ru"))),
+		"locale.locale_available":  sets(a()),
+		"locale.locale_loaded_raw": sets(a()),
+		"locale.locale_load_raw":   sets(a(s("pl")), a(s("en"))),
+		"locale.locale_genders":    sets(a(s("pl")), a(s("pt-BR")), a(s("en")), a(s("de-AT"))),
+		"locale.locale_cases":      sets(a(s("pl")), a(s("en")), a(s("ru"))),
 		"messageformat.noun_raw": sets(a(s(bookNoun), loc("pl")), a(s(bookNoun), loc("pl-PL")), a(s(bookNoun), loc("fr")),
 			a(s(bookNoun), loc("en-XA")), a(s("not a noun"), loc("pl"))),
 		"messageformat.format_raw": sets(
-			a(s(cartItems), loc("en"), intList(0), strs("1"), strs(""), strs("1")),
-			a(s(cartItems), loc("pl"), intList(0), strs("3"), strs(""), strs("3")),
-			a(s(cartItems), loc("pl"), intList(0), strs("25"), strs(""), strs("25")),
-			a(s(cartItems), loc("pt-PT"), intList(0), strs("2"), strs(""), strs("2")),
-			a(s(cartItems), loc("en-XA"), intList(0), strs("2"), strs(""), strs("2"))),
+			a(s(cartItems), loc("en"), strs(), intList(0), strs("1"), strs(""), strs("1")),
+			a(s(cartItems), loc("pl"), strs(), intList(0), strs("3"), strs(""), strs("3")),
+			a(s(cartItems), loc("pl"), strs(), intList(0), strs("25"), strs(""), strs("25")),
+			a(s(cartItems), loc("pt-PT"), strs(), intList(0), strs("2"), strs(""), strs("2")),
+			a(s(cartItems), loc("en-XA"), strs(), intList(0), strs("2"), strs(""), strs("2")),
+			a(s(cartItems), loc("pl"), strs(`{"locale":"pl","messages":{"shop.cart_items":"{{loaded}}"}}`), intList(0), strs("2"), strs(""), strs("2"))),
+		// A machine with no tables: every entry names nothing it has.
+		"messageformat.load_raw": sets(
+			a(s("[shop.cart_items]\nsource = '''x'''\ntext = '''y'''\n"), loc("pl")),
+			a(s("[cart_items]\ntext = '''y'''\n"), loc("pl")),
+			a(s("[x\n"), loc("pl")),
+			a(s(""), loc("en"))),
 	}
 }
 

@@ -23,6 +23,7 @@ import {
     maybe.Maybe
     results.Result.{self, Err, Ok}
     strings.String
+    unit.Unit
 }
 
 /// A locale: a canonical BCP 47 language tag.
@@ -54,6 +55,38 @@ pub enum Error {
 }
 
 derive Equatable for Error
+
+/// Why `Locale.load` could not make a locale ready. `locale` is the locale
+/// whose file it is: the one asked for, or an ancestor on its fallback
+/// chain.
+pub enum LoadError {
+    /// The file could not be fetched: the network failed, or the host does
+    /// not serve it.
+    Unreachable {locale: Locale, reason: String}
+    /// The file arrived and is not one this program can read: another build
+    /// wrote it, as a browser may cache from the last deploy, or it is not a
+    /// locale file.
+    Unreadable {locale: Locale, reason: String}
+}
+
+derive Equatable for LoadError
+
+impl Display for LoadError {
+    /// What failed, naming the locale.
+    //! assert Display.to_string(
+    //!     #LoadError.Unreachable{locale: Locale`pl`, reason: "HTTP 404"}
+    //! ) == "the locale file of pl could not be fetched: HTTP 404"
+    //
+    fn to_string(e: LoadError) -> String {
+        case e {
+            #LoadError.Unreachable{locale, reason} ->
+                "the locale file of ${locale} could not be fetched: ${reason}"
+
+            #LoadError.Unreadable{locale, reason} ->
+                "the locale file of ${locale} cannot be read: ${reason}"
+        }
+    }
+}
 
 impl Display for Error {
     /// What is wrong, as a compile error at a ``Locale`…` `` literal shows it.
@@ -179,6 +212,47 @@ impl Locale {
         locale_available() |> Iter.map(fn t -> Locale(t)) |> Iter.to_list()
     }
 
+    /// The locales whose data the program has now: `Locale.available()`,
+    /// less those a browser build keeps in locale files that `Locale.load`
+    /// has not loaded yet. Anywhere but a browser build that is every
+    /// available locale.
+    //! assert Locale.loaded() == Locale.available()
+    //
+    pub fn loaded() -> List<Locale> {
+        locale_loaded_raw() |> Iter.map(fn t -> Locale(t)) |> Iter.to_list()
+    }
+
+    /// Make `locale` ready to format in. A browser build (`nomi build
+    /// --web`) compiles only the locales `[i18n].web_embedded` names into
+    /// the program, the source locale unless it says otherwise, and keeps
+    /// each other listed locale in a file beside it; `load` fetches the
+    /// files of the locales on `locale`'s fallback chain that are not loaded
+    /// yet, and the calling task waits until they arrive or fail. Anywhere
+    /// else the program carries every listed locale, and `load` answers
+    /// `Ok(Unit)` at once, as it does for a locale already loaded or one the
+    /// program does not list.
+    ///
+    /// Until its file is loaded, a locale formats as its nearest loaded
+    /// ancestor, which ends at CLDR's root and the source text: a safety
+    /// net, not a way to show a page. Load the reader's locale before
+    /// formatting in it, so a page is never half in one language.
+    //! assert Locale.load(Locale`pl`) == Ok(Unit)
+    //
+    pub fn load(locale: Locale) -> Result<Unit, LoadError> {
+        Locale(tag) = locale
+
+        case String.split(locale_load_raw(tag), "\t") {
+            ["unreachable", file, reason] ->
+                Err(#LoadError.Unreachable{locale: Locale(file), reason})
+
+            ["unreadable", file, reason] ->
+                Err(#LoadError.Unreadable{locale: Locale(file), reason})
+
+            _ ->
+                Ok(Unit)
+        }
+    }
+
     /// The grammatical genders of the nouns of the locale's language, as
     /// CLDR lists them, or none for a language whose nouns have none. Polish
     /// splits the masculine three ways. A `noun` declaration's translation
@@ -277,6 +351,10 @@ host fn locale_region(tag: String) -> Maybe<String>
 host fn locale_fallbacks(tag: String) -> List<String>
 
 host fn locale_available() -> List<String>
+
+host fn locale_loaded_raw() -> List<String>
+
+host fn locale_load_raw(tag: String) -> String
 
 host fn locale_genders(tag: String) -> List<String>
 

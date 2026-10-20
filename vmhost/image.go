@@ -65,19 +65,31 @@ func (p *Program) WebDeclarations() string {
 }
 
 func (p *Program) buildImage(withExports bool) (image []byte, usesCompiler bool, err error) {
+	im, usesCompiler, parts, err := p.image(withExports)
+	if err != nil {
+		return nil, false, err
+	}
+	im.Locales = cldrfull.Bundle(p.locales, parts)
+	image, err = ir.EncodeImage(im, ir.WithFileNames(p.imageName))
+	return image, usesCompiler, err
+}
+
+// image is the image BuildImage writes, without its locale data, and the
+// parts of that data the program reaches.
+func (p *Program) image(withExports bool) (im ir.Image, usesCompiler bool, parts cldrdata.Parts, err error) {
 	if !withExports || !p.HasExports() {
 		if err := p.RequireMain("build"); err != nil {
-			return nil, false, err
+			return ir.Image{}, false, 0, err
 		}
 	}
 	if sites := p.leftovers(); len(sites) > 0 {
-		return nil, false, &LeftoversRemain{Sites: sites}
+		return ir.Image{}, false, 0, &LeftoversRemain{Sites: sites}
 	}
 	var roots []*ir.Func
 	if p.HasMain() {
 		mainFn := p.entryFunc("main")
 		if mainFn == nil {
-			return nil, false, p.blockedName("main")
+			return ir.Image{}, false, 0, p.blockedName("main")
 		}
 		roots = vm.MainRoots(p.entry, mainFn)
 	}
@@ -85,10 +97,10 @@ func (p *Program) buildImage(withExports bool) (image []byte, usesCompiler bool,
 	if withExports {
 		for _, e := range p.res.Exports {
 			if e.Func == nil {
-				return nil, false, p.blockedName(e.Name)
+				return ir.Image{}, false, 0, p.blockedName(e.Name)
 			}
 			if !e.Lowered() {
-				return nil, false, &Blocked{Reasons: []string{fmt.Sprintf(
+				return ir.Image{}, false, 0, &Blocked{Reasons: []string{fmt.Sprintf(
 					"[%s] the JSON conversion of its arguments or result is not supported yet", e.Name)}}
 			}
 			x := ir.Export{Name: e.Name, Func: e.Func, Encode: e.Encode}
@@ -111,7 +123,7 @@ func (p *Program) buildImage(withExports bool) (image []byte, usesCompiler bool,
 		}
 	}
 	if found := p.machine(io.Discard).Unretained(roots, boots); len(found) > 0 {
-		return nil, false, p.blocked(found)
+		return ir.Image{}, false, 0, p.blocked(found)
 	}
 	// The image carries only what the program can run: the functions the
 	// VM's own walk reaches from main, the boot and the exports. A lowering
@@ -138,16 +150,14 @@ func (p *Program) buildImage(withExports bool) (image []byte, usesCompiler bool,
 	if usesCompiler {
 		root = p.prog.Root
 	}
-	image, err = ir.EncodeImage(ir.Image{
+	return ir.Image{
 		Modules:  mods,
 		Entry:    entry,
 		HostKeys: p.res.HostKeys(),
 		HasMain:  p.HasMain(),
 		Root:     root,
 		Exports:  exports,
-		Locales:  cldrfull.Bundle(p.locales, localeParts(vm.ReachedCrossings(p.entry, p.res.IRModules(), roots, boots))),
-	}, ir.WithFileNames(p.imageName))
-	return image, usesCompiler, err
+	}, usesCompiler, localeParts(vm.ReachedCrossings(p.entry, p.res.IRModules(), roots, boots)), nil
 }
 
 // localeParts is the parts of the CLDR data the crossings read

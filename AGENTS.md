@@ -377,7 +377,12 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   `internal/webtypes`, from the front end's `irbuild.Result.Exports`) and
   the page, plus the author's static
   files from the program's `web/` folder or `--static <dir>`
-  (`webStaticDir`). A program with `export fn`s records each in the image
+  (`webStaticDir`). A program that lists its locales embeds only
+  `[i18n].web_embedded`'s and gets one `locales/<tag>.nomil` per other
+  listed locale, which `Locale.load` fetches through nomi.js
+  (`vmhost.Program.BuildWebImage`, `internal/localefiles`; the image's
+  message tables are written without those locales' texts,
+  `ir.WithConstTexts`). A program with `export fn`s records each in the image
   (`ir.Image.Exports`: the function, and std/json's `export_argument` and
   `export_result` instantiated at each parameter's and the result's type,
   which convert JSON text). `vmrunner.Start` boots an image once, runs its

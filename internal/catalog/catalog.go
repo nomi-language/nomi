@@ -121,13 +121,25 @@ func Parse(text string) (*File, []Diagnostic) {
 	return &p.out, p.diags
 }
 
+// ParseQualified reads a catalog whose tables name each declaration by its
+// file, `[cart.cart_items]`, as a catalog loaded while a program runs
+// does: it holds the translations of any file's declarations. An entry's
+// Name is the qualified name.
+func ParseQualified(text string) (*File, []Diagnostic) {
+	p := &parser{src: text, qualified: true}
+	p.file()
+	return &p.out, p.diags
+}
+
 type parser struct {
-	src   string
-	pos   int
-	out   File
-	cur   *Entry
-	diags []Diagnostic
-	seen  map[string]bool
+	// qualified reports a catalog whose table names are `file.name`.
+	qualified bool
+	src       string
+	pos       int
+	out       File
+	cur       *Entry
+	diags     []Diagnostic
+	seen      map[string]bool
 }
 
 func (p *parser) errorf(start, end int, format string, args ...any) {
@@ -201,11 +213,20 @@ func (p *parser) table() {
 	p.blank()
 	nameStart := p.pos
 	name, ok := p.key()
+	if ok && p.qualified && p.pos < len(p.src) && p.src[p.pos] == '.' {
+		// `[file.message]`: the file's name, then the declaration's.
+		p.pos++
+		var decl string
+		decl, ok = p.key()
+		name += "." + decl
+	}
 	nameEnd := p.pos
 	p.blank()
 	if !ok || p.pos >= len(p.src) || p.src[p.pos] != ']' {
 		p.skipLine()
-		if ok && strings.Contains(p.src[nameEnd:p.pos], ".") {
+		if p.qualified {
+			p.errorf(start, p.pos, "expected `[file.name]`, a message or noun by the name of its file")
+		} else if ok && strings.Contains(p.src[nameEnd:p.pos], ".") {
 			p.errorf(start, p.pos, "a catalog's tables are messages: `[name]`, with no dotted name")
 		} else {
 			p.errorf(start, p.pos, "expected `[name]`, the name of a message")
@@ -278,7 +299,11 @@ func (p *parser) keyValue() {
 	p.endLine()
 	if p.cur == nil {
 		if len(p.out.Entries) == 0 && !p.seenTable() {
-			p.errorf(start, keyEnd, "`%s` is outside any message: a catalog's keys are in `[name]` tables", key)
+			if p.qualified {
+				p.errorf(start, keyEnd, "`%s` is outside any message: a catalog's keys are in `[file.name]` tables", key)
+			} else {
+				p.errorf(start, keyEnd, "`%s` is outside any message: a catalog's keys are in `[name]` tables", key)
+			}
 		}
 		return
 	}

@@ -7,6 +7,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/catalog"
+	"github.com/nomi-language/nomi/internal/catalogcheck"
 	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/mf2"
 	"github.com/nomi-language/nomi/internal/stdlocale"
@@ -130,53 +131,34 @@ func CheckAgreement(files map[string][]ast.Node) map[string][]TypeError {
 			if len(errs) > 0 {
 				continue
 			}
-			cases, selectors := mf2.NounUses(text, sig)
-			if len(cases) == 0 && len(selectors) == 0 {
-				continue
-			}
 			loc := pluralLocale(cat.locale, false)
-			// The genders the program's nouns have in this locale, each
-			// with the first noun that has it.
-			genderOf := map[string]agreementNoun{}
-			var genders []string
+			// The nouns as this locale reads them: their entries here, or
+			// their nearest listed ancestor's.
+			var read []catalogcheck.Noun
+			var readFrom []agreementNoun
+			var readEntry []*catalog.Entry
+			var readCat []*messageCatalog
 			for _, n := range nouns {
 				ncat, nentry := n.entryIn(cat.locale)
 				if nentry == nil {
 					continue
 				}
-				if g := nentry.Field(nounGenderKey); g.Present && slices.Contains(loc.Genders, g.Text) {
-					if _, ok := genderOf[g.Text]; !ok {
-						genderOf[g.Text] = n
-						genders = append(genders, g.Text)
-					}
-				}
-				for _, u := range cases {
-					if !slices.Contains(loc.CaseNames(), u.Case) || nentry.Field(u.Case).Present {
-						continue
-					}
-					add(n.key, catalogError(ncat, nentry.Span.Start, nentry.Span.End,
-						fmt.Sprintf("%s: `%s` has no `%s` form, which `%s` asks for", cat.locale, n.e.decl.Name, u.Case, m.e.decl.Name),
-						fmt.Sprintf("add `%s = '''...'''` to `[%s]`: every noun has each form a message in its locale asks for, since a message may be given any noun", u.Case, n.e.decl.Name)))
-				}
+				g := nentry.Field(catalogcheck.GenderKey)
+				read = append(read, catalogcheck.Noun{Name: n.e.decl.Name, Qualified: n.e.name, Gender: g.Text,
+					Has: func(kase string) bool { return nentry.Field(kase).Present }})
+				readFrom, readEntry, readCat = append(readFrom, n), append(readEntry, nentry), append(readCat, ncat)
 			}
-			for _, s := range selectors {
-				has := map[string]bool{}
-				for _, k := range s.Keys {
-					has[k.Value] = true
+			forms, arms := catalogcheck.Agreement(text, sig, loc, read)
+			for _, f := range forms {
+				nentry := readEntry[f.Noun]
+				add(readFrom[f.Noun].key, catalogError(readCat[f.Noun], nentry.Span.Start, nentry.Span.End, f.Message, f.Hint))
+			}
+			for _, a := range arms {
+				start, end := entry.Text.Offset(a.Selector.Span.Start), entry.Text.Offset(a.Selector.Span.End)
+				if !entry.Text.Exact {
+					start, end = entry.Text.Span.Start, entry.Text.Span.End
 				}
-				for _, g := range loc.Genders {
-					n, used := genderOf[g]
-					if !used || has[g] {
-						continue
-					}
-					start, end := entry.Text.Offset(s.Span.Start), entry.Text.Offset(s.Span.End)
-					if !entry.Text.Exact {
-						start, end = entry.Text.Span.Start, entry.Text.Span.End
-					}
-					add(m.key, catalogError(cat, start, end,
-						fmt.Sprintf("%s: `%s` has no `%s` arm; the noun `%s` is %s in %s", cat.locale, m.e.decl.Name, g, n.e.name, g, loc.Language),
-						fmt.Sprintf("a selector on a noun's gender has an arm for every gender the program's nouns have in %s: %s", loc.Language, joinAnd(quoted(genders)))))
-				}
+				add(m.key, catalogError(cat, start, end, a.Message, a.Hint))
 			}
 		}
 	}

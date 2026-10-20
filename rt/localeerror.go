@@ -34,3 +34,14 @@ const (
 	TagLocaleMalformed
 	TagLocaleUnknownSubtag
 )
+
+// LocaleLoadError is `std/locale.LoadError`: why `Locale.load` could not
+// make a locale ready, here for LocaleError's reason. Both variants carry
+// the locale whose file failed and why.
+type LocaleLoadError struct {
+	// Tag is 1 (Unreachable) or 2 (Unreadable), std/locale.nomi's order.
+	// 0 means never constructed.
+	Tag    uint8
+	Locale Locale
+	Reason string
+}

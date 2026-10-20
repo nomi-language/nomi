@@ -10,7 +10,7 @@ import (
 
 var cartItems = mf2.EncodeTable(mf2.Table{
 	Name:   "cart.cart_items",
-	Params: []string{"count"},
+	Params: []mf2.Param{{Name: "count", Kind: mf2.KindInt, Type: "Int", Localize: true}},
 	Source: "en",
 	Texts: map[string]string{
 		"en": ".input {$count :integer}\n.match $count\none {{{$count} item}}\n* {{{$count} items}}",
@@ -21,7 +21,7 @@ var cartItems = mf2.EncodeTable(mf2.Table{
 
 func format(locale, count string) string {
 	d := cldrfull.ForProgram([]string{"en", "pl", "ar", "pt"})
-	return stdmessageformat.Format(d, cartItems, locale, []int64{0}, []string{count}, []string{""}, []string{count})
+	return stdmessageformat.Format(d, nil, cartItems, locale, nil, []int64{0}, []string{count}, []string{""}, []string{count})
 }
 
 func TestFormatPicksTheTextAlongTheLocalesChain(t *testing.T) {
@@ -41,7 +41,7 @@ func TestFormatPicksTheTextAlongTheLocalesChain(t *testing.T) {
 			t.Errorf("%s %s: %q, want %q", c.locale, c.count, got, c.want)
 		}
 	}
-	if got := stdmessageformat.Format(cldrfull.Full(), "not a table", "en", nil, nil, nil, nil); got != stdmessageformat.Fallback {
+	if got := stdmessageformat.Format(cldrfull.Full(), nil, "not a table", "en", nil, nil, nil, nil, nil); got != stdmessageformat.Fallback {
 		t.Errorf("a table that does not decode formats as %q", got)
 	}
 }

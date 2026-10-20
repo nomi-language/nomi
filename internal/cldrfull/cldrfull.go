@@ -47,13 +47,27 @@ func Sizes() (root, locales int) { return len(rootBlob), len(localesBlob) }
 // Bundle is the data a program carries: locales (canonical tags; nil for
 // every locale) cut to parts, as cldrdata.Data.Select writes it.
 func Bundle(locales []string, parts cldrdata.Parts) []byte {
+	return selection(cldrdata.Selection{Locales: locales, Parts: parts})
+}
+
+// WebBundle is the data a browser build's image carries: Bundle's, with
+// the number and list records of the embedded locales alone, the rest
+// named as in locale files.
+func WebBundle(locales, embedded []string, parts cldrdata.Parts) []byte {
+	return selection(cldrdata.Selection{Locales: locales, Parts: parts, Embedded: embedded})
+}
+
+// FileBundle is the data a browser build's locale file carries for
+// locales: their number and list records, cut to parts.
+func FileBundle(locales []string, parts cldrdata.Parts) []byte {
+	return selection(cldrdata.Selection{Locales: locales, Parts: parts, File: true})
+}
+
+func selection(sel cldrdata.Selection) []byte {
 	d := Full()
-	return d.Select(cldrdata.Selection{
-		Locales:     locales,
-		Parts:       parts,
-		Chain:       func(tag string) []string { return stdlocale.Fallbacks(d, tag) },
-		PluralChain: func(tag string) []string { return stdlocale.PluralFallbacks(d, tag) },
-	})
+	sel.Chain = func(tag string) []string { return stdlocale.Fallbacks(d, tag) }
+	sel.PluralChain = func(tag string) []string { return stdlocale.PluralFallbacks(d, tag) }
+	return d.Select(sel)
 }
 
 var programData sync.Map // string -> func() *cldrdata.Data

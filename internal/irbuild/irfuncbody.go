@@ -379,8 +379,16 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 
 	case *ast.StringLit:
 		// The parser supplies decoded text for every string spelling; both
-		// consumers use the same constant node and value.
-		c := ir.NewString(bl.g.irPos(line, col), bl.f.NewTemp(), t.Value)
+		// consumers use the same constant node and value. A message's
+		// compiled texts are written with its parameters' resolved types,
+		// which its expansion could not know.
+		text := t.Value
+		if fd, ok := bl.root.(*ast.FuncDef); ok && fd.Expansion != nil {
+			if table, ok := analysis.MessageTableText(bl.g.fa, fd, t); ok {
+				text = table
+			}
+		}
+		c := ir.NewString(bl.g.irPos(line, col), bl.f.NewTemp(), text)
 		bl.b.Append(c)
 		return c.Dst(), kindString, true, true
 

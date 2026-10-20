@@ -25,17 +25,30 @@ pub host fn variant_name<T>(value: T) -> String
 /// The message `table` (the compiled texts a `message` declaration's
 /// function holds) in `locale`, with its arguments in parameter order: each
 /// one's kind, its number as decimal text, its `:string` key and its text
-/// as `Localize` writes it in `locale`.
+/// as `Localize` writes it in `locale`. `catalogs` are catalogs loaded
+/// while the program runs, as `load` encodes them, which come before the
+/// program's own texts.
 pub fn format(
     table: String,
     locale: Locale,
+    catalogs: List<String>,
     kinds: List<Int>,
     numbers: List<String>,
     keys: List<String>,
     texts: List<String>,
 ) -> String {
-    format_raw(table, locale, kinds, numbers, keys, texts)
+    format_raw(table, locale, catalogs, kinds, numbers, keys, texts)
 }
+
+/// The catalog `text` holds for `locale`, checked against the program's
+/// compiled messages and nouns: the accepted entries, encoded as `format`
+/// reads a catalog, then each rejected entry's name and the reason, in
+/// turn. What `Catalog.load` (std/message) calls.
+pub fn load(text: String, locale: Locale) -> List<String> {
+    load_raw(text, locale)
+}
+
+host fn load_raw(text: String, locale: Locale) -> List<String>
 
 /// The noun `table` (the forms and genders a `noun` declaration's value
 /// holds) in `locale`: its nominative for one thing, in the nearest locale
@@ -50,6 +63,7 @@ host fn noun_raw(table: String, locale: Locale) -> String
 host fn format_raw(
     table: String,
     locale: Locale,
+    catalogs: List<String>,
     kinds: List<Int>,
     numbers: List<String>,
     keys: List<String>,

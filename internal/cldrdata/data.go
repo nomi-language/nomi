@@ -40,6 +40,8 @@
 //	list	<type>	<start>	<middle>	<end>	<two>   a list pattern (standard, or-short, unit-narrow, ...)
 //	genders	<gender,gender,...>        the grammatical genders of the language's nouns
 //	cases	<case,case,...>            the grammatical cases of the language's nouns
+//	remote	<tag,tag,...>             locales whose numbers and lists are in locale files (store.go)
+//	build	<id>                       the build a locale file must name to be loaded
 //
 // A rule set lists every category but `other`, which is what matches when
 // no rule does. A locale section may hold only the records its CLDR parents
@@ -89,6 +91,9 @@ type Data struct {
 	locales      map[string]map[string]string
 	available    []string
 	hasAvailable bool
+	// remote and build are a browser build's split (store.go).
+	remote []string
+	build  string
 }
 
 type setRecord struct {
@@ -229,6 +234,10 @@ func (d *Data) decode(blob []byte) error {
 			d.available, d.hasAvailable = nil, true
 			if fields[1] != "" {
 				d.available = strings.Split(fields[1], ",")
+			}
+		case "remote", "build":
+			if err := d.decodeSplit(fields); err != nil {
+				return bad(err.Error())
 			}
 		case "locale":
 			if len(fields) != 2 || fields[1] == "" {

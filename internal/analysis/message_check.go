@@ -7,10 +7,9 @@ import (
 	"slices"
 	"strings"
 
-	"golang.org/x/text/language"
-
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/catalog"
+	"github.com/nomi-language/nomi/internal/catalogcheck"
 	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/mf2"
 	"github.com/nomi-language/nomi/internal/stdlocale"
@@ -159,6 +158,9 @@ func (c *checker) checkMessageWrapper(p ast.Param, param mf2.Param, wrapper stri
 	if name, scalar := written[wrapper]; scalar && want[param.Kind] != wrapper {
 		c.errors = append(c.errors, errAt(at, fmt.Sprintf("this `%s` is not std's `%s`, which a message parameter written `%s` must be", name, name, name)))
 	}
+	if wrapper == "nested" && param.Kind != mf2.KindMessage {
+		c.errors = append(c.errors, errAt(at, "this `Message` is not std/message's `Message`, which a message parameter written `Message` must be"))
+	}
 	if wrapper == "noun" && param.Kind != mf2.KindNoun {
 		c.errors = append(c.errors, errAt(at, "this `Noun` is not std/message's `Noun`, which a message parameter written `Noun` must be"))
 	}
@@ -214,52 +216,15 @@ func (c *checker) checkMessageEntry(e *messageExpansion, cat *messageCatalog, si
 		c.errors = append(c.errors, e2.WithHint(hint).WithHint(fmt.Sprintf("or list %s in `[i18n].partial_locales`, where a message may be left untranslated", cat.locale)))
 		return
 	}
-	for _, f := range entry.Fields {
-		c.errors = append(c.errors, catalogError(cat, f.Value.KeySpan.Start, f.Value.KeySpan.End,
-			fmt.Sprintf("%s: `%s` is not a key of a message's entry; an entry holds `source` and `text`", cat.locale, f.Name)))
-	}
-	if !entry.Text.Present {
-		c.errors = append(c.errors, catalogError(cat, entry.Span.Start, entry.Span.End, fmt.Sprintf("%s: `%s` has no `text`", cat.locale, kd.Name), "write its translation as `text = '''...'''`"))
-		return
-	}
-	switch {
-	case !entry.Source.Present:
-		if !partial {
-			c.errors = append(c.errors, catalogError(cat, entry.Span.Start, entry.Span.End,
-				fmt.Sprintf("%s: `%s` does not record the %s text it was translated from", cat.locale, kd.Name, languageName(e.source)),
-				fmt.Sprintf("add `source = %s`, the text the translation was made from", catalog.Literal(source))))
-		}
-	case !mf2.Same(entry.Source.Text, source):
-		if !partial {
-			c.errors = append(c.errors, catalogError(cat, entry.Source.KeySpan.Start, entry.Source.Span.End,
-				fmt.Sprintf("%s: `%s` was translated from an older %s text\n  was:%s\n  now:%s", cat.locale, kd.Name, languageName(e.source), shownText(entry.Source.Text), shownText(source)),
-				fmt.Sprintf("update the translation, then accept it with the quick fix or `nomi messages accept %s %s`", cat.locale, kd.Name)))
-		}
-	}
-	tm, errs := mf2.Parse(entry.Text.Text)
-	ds := errs
-	prefix := cat.locale + ": "
-	if len(errs) == 0 {
-		ds = mf2.Validate(tm, sig, pluralLocale(cat.locale, false))
-		prefix = ""
-	}
-	for _, d := range ds {
-		start, end := entry.Text.Offset(d.Span.Start), entry.Text.Offset(d.Span.End)
-		if !entry.Text.Exact {
-			start, end = entry.Text.Span.Start, entry.Text.Span.End
-		}
-		c.errors = append(c.errors, catalogError(cat, start, end, prefix+d.Message, d.Hints...))
-	}
+	decl := catalogcheck.Declaration{Name: kd.Name, Source: source, SourceLocale: e.source}
+	c.addCatalogDiagnostics(cat, catalogcheck.MessageEntry(entry, decl, sig, pluralLocale(cat.locale, false), partial))
 }
 
-// shownText is a message text as a diagnostic shows it after the word that
-// names it: on that line when it is one line, else indented under it.
-func shownText(s string) string {
-	s = strings.TrimSpace(s)
-	if !strings.Contains(s, "\n") {
-		return " " + s
+// addCatalogDiagnostics reports ds, problems in cat's text.
+func (c *checker) addCatalogDiagnostics(cat *messageCatalog, ds []catalog.Diagnostic) {
+	for _, d := range ds {
+		c.errors = append(c.errors, catalogError(cat, d.Span.Start, d.Span.End, d.Message, d.Hints...))
 	}
-	return "\n        " + strings.ReplaceAll(s, "\n", "\n        ")
 }
 
 // fallsBack reports whether a listed locale with no entry of its own gets
@@ -314,21 +279,8 @@ func pluralLocale(tag string, source bool) mf2.Locale {
 	}
 }
 
-//go:generate go run langnames_gen.go
-
-// languageName is the English name of tag's language: `pl` is Polish
-// (languageNames, generated from x/text's display names).
-func languageName(tag string) string {
-	t, err := language.Parse(tag)
-	if err != nil {
-		return tag
-	}
-	base, _ := t.Base()
-	if name, ok := languageNames[base.String()]; ok {
-		return name
-	}
-	return tag
-}
+// languageName is the English name of tag's language: `pl` is Polish.
+func languageName(tag string) string { return catalogcheck.LanguageName(tag) }
 
 // checkFileCatalogs reports what is wrong in the catalogs the file's
 // messages and nouns read that no one declaration's check reports: a

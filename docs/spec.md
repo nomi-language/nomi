@@ -7472,10 +7472,11 @@ Given a path, it reads the `.nomic` file there and passes the words after the pa
 | `app.wasm` | The `js/wasm` module `--target js/wasm` writes, with its memory capped at 1 GiB. |
 | `nomi.js` | An ES module: the loader and its `run` function, with Go's JS support file `wasm_exec.js` from the Go toolchain that built the js/wasm `nomi-vm` inside it. Each run starts this same file as its module worker. |
 | `index.html` | A page that runs `main` with an output pane and an input line. |
+| `locales/<tag>.nomil` | For a program that lists its locales, one file per listed locale `[i18n].web_embedded` leaves out: its CLDR data and translations, which the program loads with `Locale.load` (§41, *Locales in the browser*). |
 
 `nomi.js` keeps `wasm_exec.js`'s text unchanged as the body of a function, which runs only where a program runs: in the worker, or on the page for a `worker: false` run. A page whose programs run in workers gets none of the globals `wasm_exec.js` sets (`Go`, and `fs`, `process` and `path` when missing). Since the worker is a file the host serves and not a `blob:` URL, a policy of `worker-src 'self'` allows it.
 
-The static files are the files of a `web/` folder: the one at the root of the program's project, beside its `nomi.toml`, or, for a file outside a project, the one beside the file. `--static <dir>` names another folder in its place; it must exist, while a missing `web/` folder only means there are no static files. Every file under the folder is copied to the same path in the output, subfolders included (`web/img/logo.png` becomes `img/logo.png`), except files and folders whose names start with a dot. A static file wins over a generated one of the same name, so `web/index.html` replaces the generated page; such a page loads `nomi.js` and calls `run` itself. A static `app.wasm` or `nomi.js` is refused, naming the file: `` nomi build --web: web/app.wasm: the build writes app.wasm, so a static file cannot have that name ``. So is an output folder inside the static folder. A rebuild replaces only the generated files and the static files it copies; anything else in the output folder stays, such as a host's `_headers`, and so does a file copied by an earlier build whose source has since been deleted from `web/`. The one exception is the files earlier versions of `nomi build --web` generated and this one does not, `wasm_exec.js`, `nomi-web.js` and `nomi-worker.js`: a rebuild removes each one whose contents are what such a build wrote (Go's `wasm_exec.js`, or the exact loader or worker it wrote), and leaves a file of that name with any other contents. A static file may have one of those names, and is copied like any other.
+The static files are the files of a `web/` folder: the one at the root of the program's project, beside its `nomi.toml`, or, for a file outside a project, the one beside the file. `--static <dir>` names another folder in its place; it must exist, while a missing `web/` folder only means there are no static files. Every file under the folder is copied to the same path in the output, subfolders included (`web/img/logo.png` becomes `img/logo.png`), except files and folders whose names start with a dot. A static file wins over a generated one of the same name, so `web/index.html` replaces the generated page; such a page loads `nomi.js` and calls `run` itself. A static `app.wasm` or `nomi.js` is refused, naming the file: `` nomi build --web: web/app.wasm: the build writes app.wasm, so a static file cannot have that name ``. So is a static file in `locales/` ending in `.nomil`, which the build writes, and an output folder inside the static folder. A rebuild replaces only the generated files and the static files it copies; anything else in the output folder stays, such as a host's `_headers`, and so does a file copied by an earlier build whose source has since been deleted from `web/`. The one exception is the files earlier versions of `nomi build --web` generated and this one does not, `wasm_exec.js`, `nomi-web.js` and `nomi-worker.js`: a rebuild removes each one whose contents are what such a build wrote (Go's `wasm_exec.js`, or the exact loader or worker it wrote), and leaves a file of that name with any other contents. A static file may have one of those names, and is copied like any other. A rebuild also removes each locale file an earlier build wrote that it does not write.
 
 `--static` without `--web` is a usage error. `--web` with a `--target` other than `js/wasm` is a usage error. A project with Go bindings is refused: `` nomi build --web: this project has Go bindings, and the browser build cannot link them ``. A program importing `std/compiler` builds, and its `app.wasm` is larger because its `nomi-vm` links the front end; `nomi build` says how to serve a module over 20 MB.
 
@@ -7492,6 +7493,7 @@ const { exitCode, fatal } = await run("./app.wasm", {
   stdin: "all of it\n",    // or an async () => string | null; default: end of input
   timeoutMs: 10_000,       // default: none
   signal: controller.signal,
+  locales: "./locales/",   // where Locale.load fetches <tag>.nomil; default beside app.wasm
 });
 ```
 
@@ -7501,7 +7503,7 @@ The exit code is `nomi run`'s: 0, or 1 for a `main` returning `Err`, a trap or a
 
 `index.html` loads `nomi.js` with a `<script type="module" src>` and no inline script, so it works under a strict `script-src`. `nomi.js` mounts itself on every element with a `data-nomi-program="app.wasm"` attribute: an output pane with standard error in a distinct colour, an input line that is enabled while the program waits for a line (Enter sends it, Ctrl-D on an empty line ends the input), the exit status, and a button that runs the program again. A page that imports `run` itself needs no such element. The page needs a server, since a browser does not fetch modules from `file:` URLs: `python3 -m http.server -d hello-web` serves one locally. Serve `app.wasm` as `Content-Type: application/wasm`, compressed with brotli or gzip (a hello world is 11 MB, 2 MB with brotli); Cloudflare Pages, Netlify and Vercel do both themselves. Without that content type the loader still works, compiling from the whole response instead of streaming it.
 
-`nomi run --web [--port N] [--open] [--static <dir>] <file>` is the loop for working on such a program. It builds the generated files into a temporary directory and serves them, with the static files served from where they are, by the same rule and with the same precedence and refusals as `nomi build --web`, on `http://localhost:<port>/`, on port 8000 or the next free one up to 8099 unless `--port` names one (`--port 0` takes any free port), with `app.wasm` as `application/wasm` and every response marked `Cache-Control: no-cache`. It prints the URL; `--open` also opens it in the default browser. It then watches the entry, every file the program loads and the project's `nomi.toml`, polling them every 250 ms, and rebuilds once a burst of changes has settled. It polls the static folder too, and a change there reloads the page without a rebuild. The page reloads itself after a successful rebuild. A failed build is printed on the terminal and shown over the page, which keeps running the last build that succeeded until the error is fixed; when the first build fails, the page shows the error alone. A static file given a generated name while the server runs is reported the same way and not served. Every `.html` page served, the generated one or a static one, gets one more script for this, `/__nomi/dev.js`, added before its `</head>` (or at its end when it has none), which listens to the server-sent event stream `/__nomi/events`. Each event is `{"build": n, "static": m, "error": "..."}`: `n` counts the successful builds and `m` the changes to the static files, and a page reloads when either differs from the one it was served at. `nomi build --web` never writes any of this. Ctrl-C stops the server and removes the temporary directory. A project with Go bindings is refused as `--web` refuses it, and the browser program takes no arguments, so a word after the file is a usage error; `--port`, `--open` and `--static` without `--web` are too, and so is `--watch` with `--web`, since `--web` already rebuilds on every change. Without `--web`, `nomi run` takes no flags but `--watch` (§26, *Running again on every change*), and every word after the file is the program's.
+`nomi run --web [--port N] [--open] [--static <dir>] <file>` is the loop for working on such a program. It builds the generated files into a temporary directory and serves them, with the static files served from where they are, by the same rule and with the same precedence and refusals as `nomi build --web`, on `http://localhost:<port>/`, on port 8000 or the next free one up to 8099 unless `--port` names one (`--port 0` takes any free port), with `app.wasm` as `application/wasm`, the locale files as `application/json`, and every response marked `Cache-Control: no-cache`. It prints the URL; `--open` also opens it in the default browser. It then watches the entry, every file the program loads and the project's `nomi.toml`, polling them every 250 ms, and rebuilds once a burst of changes has settled. It polls the static folder too, and a change there reloads the page without a rebuild. The page reloads itself after a successful rebuild. A failed build is printed on the terminal and shown over the page, which keeps running the last build that succeeded until the error is fixed; when the first build fails, the page shows the error alone. A static file given a generated name while the server runs is reported the same way and not served. Every `.html` page served, the generated one or a static one, gets one more script for this, `/__nomi/dev.js`, added before its `</head>` (or at its end when it has none), which listens to the server-sent event stream `/__nomi/events`. Each event is `{"build": n, "static": m, "error": "..."}`: `n` counts the successful builds and `m` the changes to the static files, and a page reloads when either differs from the one it was served at. `nomi build --web` never writes any of this. Ctrl-C stops the server and removes the temporary directory. A project with Go bindings is refused as `--web` refuses it, and the browser program takes no arguments, so a word after the file is a usage error; `--port`, `--open` and `--static` without `--web` are too, and so is `--watch` with `--web`, since `--web` already rebuilds on every change. Without `--web`, `nomi run` takes no flags but `--watch` (§26, *Running again on every change*), and every word after the file is the program's.
 
 ### Future: native code
 
@@ -8241,7 +8243,10 @@ leave a message out, which then shows in the source locale; they need
 `locales`, are checked as its entries are, may not repeat one, and the
 program carries their data too. `catalogs` is the directory under the module
 root holding a directory of catalogs per locale, `locales` when it is left
-out; it must stay under the root.
+out; it must stay under the root. `web_embedded` are the locales a browser
+build compiles into `app.wasm` (§41 *Locales in the browser*), the source
+locale when it is left out; it needs `locales`, and each entry must be one
+`locales` or `partial_locales` lists.
 
 ### CLI
 
@@ -10306,6 +10311,54 @@ the data in its image, cut to the parts it reaches: one that formats numbers
 and never lists items carries no list patterns, and one that reads no locale
 data carries none.
 
+#### Locales in the browser
+
+A site may offer many locales while each reader reads one, so `nomi build
+--web` does not put them all in `app.wasm`. It compiles in the locales
+`[i18n].web_embedded` names (the source locale unless it says otherwise),
+with CLDR's root, every listed locale's plural rules and grammatical
+features, and every message's source text, and writes each other listed
+locale to `locales/<tag>.nomil` beside it: that locale's numbers and lists
+and its messages' and nouns' translations, with those of each ancestor on
+its fallback chain that is not embedded either, so one file serves the
+locale (`pt-PT`'s holds `pt`'s too). Every locale is still checked when the
+program is built. A program that lists no locales, a program with no
+messages that formats nothing, and every other kind of build carry every
+locale in the program.
+
+```nomi
+fn loaded() -> List<Locale>                       // impl Locale
+fn load(locale: Locale) -> Result<Unit, LoadError>  // impl Locale
+
+pub enum LoadError {
+    Unreachable {locale: Locale, reason: String}   // the file could not be fetched
+    Unreadable {locale: Locale, reason: String}    // another build's file, or no locale file
+}
+```
+
+`Locale.load` fetches the files of the locales on its argument's fallback
+chain that are not loaded yet, and the calling task waits until they arrive
+or fail; the program runs in a module worker, so the page goes on. A file
+another build wrote, such as one a browser cached from the last deploy, is
+refused: the image and its files share a build id. Anywhere but a browser
+build `load` answers `Ok(Unit)` at once, as it does for a locale already
+loaded or one the program does not list. `Locale.loaded()` is
+`Locale.available()` less the locales whose files are not loaded yet.
+
+Until its file is loaded a locale formats as its nearest loaded ancestor:
+the source text, and CLDR's root for numbers. That is a safety net, not the
+way to show a page, which loads the reader's locale before formatting in
+it:
+
+```nomi
+fn choose_language(locale: Locale) -> Result<Unit, LoadError> {
+    try Locale.load(locale)
+    with App.locale = locale
+    render_page()
+    Ok(Unit)
+}
+```
+
 ### Formatting numbers
 
 `Display` stays locale-independent: `"${1234567}"` is `1234567` everywhere,
@@ -10734,6 +10787,64 @@ messages accept` does, add the plural, enum or gender arms a translation
 lacks, and add each form a noun lacks that the locale's messages ask for, a
 copy of its nominative. An editor attaches the server to the TOML files
 under `[i18n].catalogs`; the server answers no other TOML file.
+
+#### Catalogs loaded at run time
+
+A program can take translations while it runs, from a translation service
+say, so a fixed translation needs no new build. `Catalog.load` reads a
+catalog's TOML for one locale and checks it against the messages and nouns
+the program was compiled with; `Message.format` reads the catalogs it is
+handed before the program's own:
+
+```nomi
+// std/message
+fn load(text: String, locale: Locale) -> #(Catalog, List<Rejected>)  // impl Catalog
+fn format(message: Message, locale: Locale, catalogs: List<Catalog> = []) -> String  // impl Message
+
+pub struct Rejected {
+    key: String       // the table's name, `cart.cart_items`; "" outside any table
+    locale: Locale
+    reason: String    // what the compiler says of the same entry
+}
+```
+
+```nomi
+fn refresh(text: String) -> Catalog {
+    #(catalog, rejected) = Catalog.load(text, Locale`pl`)
+    Iter.each(rejected, fn r -> io.print("${r.locale} ${r.key}: ${r.reason}"))
+    catalog
+}
+
+fn badge(catalog: Catalog) -> String {
+    cart.cart_items(3) |> Message.format(Locale`pl`, catalogs: [catalog])
+}
+```
+
+A loaded catalog holds the translations of any file's declarations, so each
+table names its message or noun by its file, as `Debug` shows it:
+`[cart.cart_items]`. Each entry is held to the checks above: it names a
+message or noun the program uses (`` `cart.ghost` is not a message or noun
+the program uses ``), in a locale `[i18n]` lists other than the source
+locale; its keys are a message's or a noun's; its `source` is the
+declaration's current text, so a stale entry is rejected in every locale;
+its text is valid MF2 that reads only the message's parameters, with the
+types, plural arms and enum arms its signature and the locale's rules need;
+and its nouns and messages agree with the program's in that locale (a loaded
+noun has every form a message there asks for, and a loaded message an arm
+for every gender a noun there has). Completeness is not asked: a catalog may
+translate one message.
+
+`load` answers every entry it rejects, with the first problem the compiler
+would report about it, without the locale it starts with. A rejected entry
+is never used: its message keeps its compiled text, as does every message
+the catalog does not translate. The checks read the declarations' types as
+the compiler resolved them, which the program carries for each message it
+reaches, so an entry for a message the program never formats is rejected as
+one it does not use. At each locale of a fallback chain the first of
+`catalogs` for that locale with an entry gives the text, before the
+program's own; a message passed as an argument of another is formatted with
+the same catalogs. Each catalog is checked against the compiled program, not
+against the other catalogs a call is handed.
 
 ## 42. UUIDs
 

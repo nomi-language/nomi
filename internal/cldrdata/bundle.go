@@ -63,6 +63,15 @@ type Selection struct {
 	// PluralChain the chain plural rules are looked up along.
 	Chain       func(tag string) []string
 	PluralChain func(tag string) []string
+	// Embedded, when not nil, are the locales whose number and list
+	// records the bundle holds: a browser build's image. The other
+	// selected locales keep their plural rules and grammatical features
+	// and are named in a `remote` record; their numbers and lists are in
+	// locale files.
+	Embedded []string
+	// File writes a locale file's bundle: only the selected locales'
+	// sections, which the program's own data already has the rest for.
+	File bool
 }
 
 // Select writes the bundle a program carries: the data of sel's locales,
@@ -75,11 +84,23 @@ type Selection struct {
 // Parents are written whole, since any tag's chain walks them. A bundle with
 // no parts is empty.
 func (d *Data) Select(sel Selection) []byte {
-	if sel.Parts == 0 {
+	if sel.Parts == 0 && sel.Embedded == nil {
 		return nil
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "nomi-cldr\t%s\ncldr\t%s\n", FormatVersion, d.Version)
+	if sel.File {
+		sel.Parts &= PartNumbers | PartLists
+	}
+	if sel.Embedded != nil {
+		var remote []string
+		for _, tag := range sel.Locales {
+			if !slices.Contains(sel.Embedded, tag) {
+				remote = append(remote, tag)
+			}
+		}
+		fmt.Fprintf(&b, "remote\t%s\n", strings.Join(remote, ","))
+	}
 	if sel.Parts&PartAvailable != 0 {
 		avail := sel.Locales
 		if avail == nil {
@@ -160,7 +181,7 @@ func (d *Data) Select(sel Selection) []byte {
 		}
 	} else {
 		tags := sel.Locales
-		if !slices.Contains(tags, "und") {
+		if !slices.Contains(tags, "und") && !sel.File {
 			tags = append(append([]string(nil), tags...), "und")
 		}
 		for _, tag := range tags {
@@ -175,11 +196,23 @@ func (d *Data) Select(sel Selection) []byte {
 	}
 	systems := map[string]bool{}
 	for _, s := range out {
-		fmt.Fprintf(&b, "locale\t%s\n", s.tag)
+		// A locale a browser build leaves in a file keeps only its
+		// grammatical features here.
+		keep := sections
+		if sel.Embedded != nil && s.tag != "und" && !slices.Contains(sel.Embedded, s.tag) {
+			keep &= PartGrammar
+		}
+		var keys []string
 		for _, key := range sortedKeys(s.recs) {
-			if partOf(key)&sections == 0 {
-				continue
+			if partOf(key)&keep != 0 {
+				keys = append(keys, key)
 			}
+		}
+		if len(keys) == 0 && s.tag != "und" && sel.Embedded != nil {
+			continue
+		}
+		fmt.Fprintf(&b, "locale\t%s\n", s.tag)
+		for _, key := range keys {
 			if sys, ok := strings.CutPrefix(key, "symbols\t"); ok {
 				systems[sys] = true
 			}
@@ -238,8 +271,12 @@ func WithData(ctx context.Context, d *Data) context.Context {
 	return context.WithValue(ctx, dataKey{}, d)
 }
 
-// From is the data ctx carries, or Default's when it carries none.
+// From is the data ctx carries, the data in its Store first, or Default's
+// when it carries none.
 func From(ctx context.Context) *Data {
+	if s := StoreFrom(ctx); s != nil {
+		return s.Data()
+	}
 	if ctx != nil {
 		if d, ok := ctx.Value(dataKey{}).(*Data); ok {
 			return d

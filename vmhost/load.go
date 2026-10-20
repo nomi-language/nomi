@@ -526,7 +526,8 @@ func newProgram(prog *irbuild.Program, res *irbuild.Result, declines map[string]
 	}
 	p.hosts = append(p.hosts, compilerhosts.Table(prog.Root, prog.VirtualFiles))
 	p.hosts = append(p.hosts, cfg.hosts...)
-	p.locales = programLocales(prog.Root, cfg.manifest)
+	m := programManifest(prog.Root, cfg.manifest)
+	p.locales, p.webEmbedded = m.CarriedLocales(), m.WebLocales()
 	entryPath := prog.Entry().Path
 	for _, m := range res.IR {
 		if m.Name() == entryPath {
@@ -536,19 +537,19 @@ func newProgram(prog *irbuild.Program, res *irbuild.Result, declines map[string]
 	return p
 }
 
-// programLocales is the program's `[i18n].locales`: the staged manifest's,
-// else the one at root's, nil when it lists none (every locale). The front
-// end already reported a manifest it cannot read, so one is read here as
-// listing none.
-func programLocales(root string, staged *analysis.Manifest) []string {
+// programManifest is the program's manifest, whose `[i18n]` says the
+// locales it carries: the staged one, else the one at root, nil when there
+// is none (every locale). The front end already reported a manifest it
+// cannot read, so one is read here as none.
+func programManifest(root string, staged *analysis.Manifest) *analysis.Manifest {
 	if staged != nil {
-		return staged.CarriedLocales()
+		return staged
 	}
 	if root == "" {
 		return nil
 	}
-	if m, err := analysis.LoadManifest(root); err == nil && m != nil {
-		return m.CarriedLocales()
+	if m, err := analysis.LoadManifest(root); err == nil {
+		return m
 	}
 	return nil
 }
