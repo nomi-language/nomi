@@ -8,6 +8,13 @@
 ; The `#!` interpreter line of an executable script.
 (shebang) @comment
 
+; Keyword declarations: `message cart_items(count: Int) `...``, whose
+; keyword the grammar does not know and whose name is a function's.
+(keyword_declaration
+  keyword: (identifier) @keyword)
+(keyword_declaration
+  name: (identifier) @function.definition)
+
 ; Function definitions
 (function_definition
   impl_interface: (type_identifier) @type)

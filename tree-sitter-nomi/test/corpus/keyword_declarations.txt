@@ -1,0 +1,69 @@
+================================================================================
+A message declaration
+================================================================================
+
+pub message cart_items(count: Int) `
+    .input {$count :integer}
+    .match $count
+    one {{{$count} item in your cart}}
+    * {{{$count} items in your cart}}
+    `
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (keyword_declaration
+    (pub)
+    keyword: (identifier)
+    name: (identifier)
+    (parameters
+      (parameter
+        name: (identifier)
+        (type_identifier)))
+    body: (raw_string
+      (raw_string_content))))
+
+================================================================================
+Each part after the name is optional
+================================================================================
+
+database main
+noun item `{{item}}`
+query user_by_email(email: String) -> Maybe<User> `select 1`
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (keyword_declaration
+    keyword: (identifier)
+    name: (identifier))
+  (keyword_declaration
+    keyword: (identifier)
+    name: (identifier)
+    body: (raw_string
+      (raw_string_content)))
+  (keyword_declaration
+    keyword: (identifier)
+    name: (identifier)
+    (parameters
+      (parameter
+        name: (identifier)
+        (type_identifier)))
+    return_type: (generic_type
+      (type_identifier)
+      (type_identifier))
+    body: (raw_string
+      (raw_string_content))))
+
+================================================================================
+Two names on two lines are two statements
+================================================================================
+
+first
+second
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (identifier)
+  (identifier))
