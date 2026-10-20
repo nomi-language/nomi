@@ -72,6 +72,10 @@ func (d *Data) clone() *Data {
 	}
 	out.available, out.hasAvailable = append([]string(nil), d.available...), d.hasAvailable
 	out.remote, out.build = append([]string(nil), d.remote...), d.build
+	out.collationRoot = d.collationRoot
+	for k, v := range d.collationParents {
+		out.collationParents[k] = v
+	}
 	return out
 }
 

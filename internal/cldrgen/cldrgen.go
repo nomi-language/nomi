@@ -33,7 +33,17 @@
 // currency patterns, list patterns, grammatical genders and cases, currency
 // symbols and names, calendar names and patterns, available formats,
 // relative-time forms and duration units), in the format
-// internal/cldrdata's comment gives. The rules are kept as CLDR writes them,
+// internal/cldrdata's comment gives.
+//
+// The collation data comes from CLDR's source release instead, as
+// cldr-json has none: data/collation holds common/uca/FractionalUCA_SHORT.txt
+// unchanged and rules.txt, the collation/*.xml rules of the types
+// CollationTypes names (`./extract collation`). collation.go compiles them
+// with internal/collation/collgen into the root collation (in root.cldr), each
+// locale's tailorings (in its section of locales.cldr) and the large Chinese
+// and Korean tailorings (collation-cjk.cldr).
+//
+// The plural rules are kept as CLDR writes them,
 // without samples; every one must parse with cldrdata.ParseRule, and every
 // number pattern with cldrdata.ParsePattern. The samples stay in the
 // vendored files, where the tests check every one against the generated
@@ -84,6 +94,8 @@ type Source struct {
 	Ordinal       map[string][]Rule
 	Parents       map[string]string
 	PluralParents map[string]string
+	// CollationParents is the collations component's parentLocales.
+	CollationParents map[string]string
 	// NonlikelyScriptParent is `_localeRules.parentLocale.nonlikelyScript`.
 	NonlikelyScriptParent string
 }
@@ -108,6 +120,7 @@ func Read(dir string) (*Source, error) {
 			ParentLocales struct {
 				ParentLocale map[string]string `json:"parentLocale"`
 				Plurals      map[string]string `json:"plurals"`
+				Collations   map[string]string `json:"collations"`
 				Rules        struct {
 					ParentLocale map[string]string `json:"parentLocale"`
 				} `json:"_localeRules"`
@@ -147,6 +160,7 @@ func Read(dir string) (*Source, error) {
 	pl := parents.Supplemental.ParentLocales
 	src.Parents = pl.ParentLocale
 	src.PluralParents = pl.Plurals
+	src.CollationParents = pl.Collations
 	src.NonlikelyScriptParent = pl.Rules.ParentLocale["nonlikelyScript"]
 	if src.NonlikelyScriptParent == "root" {
 		src.NonlikelyScriptParent = "und"
@@ -204,20 +218,77 @@ func readRules(byLocale map[string]map[string]string) (map[string][]Rule, error)
 	return out, nil
 }
 
-// GenerateAll renders both blobs from the vendored data in dir: the root
-// blob, then the locales blob, whose sections leave out what each locale's
-// parents give it along the chain stdlocale.Fallbacks walks over the root
-// blob's parents.
-func GenerateAll(dir string) (root, locales []byte, err error) {
-	if root, err = Generate(dir); err != nil {
-		return nil, nil, err
+// GenerateAll renders every blob from the vendored data in dir, by file
+// name: the root blob with the root collation, then the locales blob,
+// whose sections leave out what each locale's parents give it along the
+// chain stdlocale.Fallbacks walks over the root blob's parents, with each
+// locale's collation tailorings under LargeCollation bytes, and the CJK
+// blob with the larger ones.
+func GenerateAll(dir string) (map[string][]byte, error) {
+	root, err := Generate(dir)
+	if err != nil {
+		return nil, err
 	}
+	coll, err := GenerateCollations(dir)
+	if err != nil {
+		return nil, err
+	}
+	root = fmt.Appendf(root, "collation-root\t%d\n%s\n", len(coll.Root), coll.Root)
 	d, err := cldrdata.Decode(root)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	locales, err = GenerateLocales(dir, func(tag string) []string { return stdlocale.Fallbacks(d, tag) })
-	return root, locales, err
+	small, large := map[string]map[string]string{}, map[string]map[string]string{}
+	for tag, types := range coll.Tailorings {
+		for typ, b := range types {
+			into := small
+			if len(b) > LargeCollation {
+				into = large
+			}
+			if into[tag] == nil {
+				into[tag] = map[string]string{}
+			}
+			into[tag][cldrdata.RecordKey(cldrdata.KeyCollation, typ)] = string(b)
+		}
+	}
+	for tag, typ := range coll.Defaults {
+		if small[tag] == nil {
+			small[tag] = map[string]string{}
+		}
+		small[tag][cldrdata.KeyCollationDefault] = typ
+	}
+	locales, err := GenerateLocales(dir, func(tag string) []string { return stdlocale.Fallbacks(d, tag) }, small)
+	if err != nil {
+		return nil, err
+	}
+	var cjk strings.Builder
+	fmt.Fprintf(&cjk, "nomi-cldr\t%s\ncldr\t%s\n", cldrdata.FormatVersion, Release)
+	for _, tag := range sortedKeys(large) {
+		fmt.Fprintf(&cjk, "locale\t%s\n", tag)
+		writeRecords(&cjk, large[tag])
+	}
+	return map[string][]byte{RootFile: root, LocalesFile: locales, CollationCJKFile: []byte(cjk.String())}, nil
+}
+
+// LargeCollation is the size over which a collation tailoring goes in the
+// CJK blob, which a program carries only for the locales it lists: Chinese
+// (pinyin and stroke) and Korean, 160 KB to 250 KB each.
+const LargeCollation = 64 << 10
+
+// CollationCJKFile is the generated blob of the large tailorings,
+// relative to internal/cldrfull.
+const CollationCJKFile = "collation-cjk.cldr"
+
+// writeRecords writes a section's records sorted by key, a collation
+// table with its length.
+func writeRecords(b *strings.Builder, recs map[string]string) {
+	for _, key := range sortedKeys(recs) {
+		if kind, _, _ := strings.Cut(key, "\t"); kind == cldrdata.KeyCollation {
+			fmt.Fprintf(b, "%s\t%d\n%s\n", key, len(recs[key]), recs[key])
+			continue
+		}
+		fmt.Fprintf(b, "%s\t%s\n", key, recs[key])
+	}
 }
 
 // Generate renders the root blob from the vendored data in dir.
@@ -237,6 +308,9 @@ func Generate(dir string) ([]byte, error) {
 	}
 	if src.NonlikelyScriptParent != "" {
 		fmt.Fprintf(&b, "nonlikely-script-parent\t%s\n", src.NonlikelyScriptParent)
+	}
+	for _, k := range sortedKeys(src.CollationParents) {
+		fmt.Fprintf(&b, "collation-parent\t%s\t%s\n", k, src.CollationParents[k])
 	}
 	writeSets(&b, "cardinal", src.Cardinal)
 	writeSets(&b, "ordinal", src.Ordinal)

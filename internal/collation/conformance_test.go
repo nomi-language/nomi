@@ -1,7 +1,8 @@
-package collgen
+package collation_test
 
 import (
 	"bufio"
+	"bytes"
 	"compress/gzip"
 	"os"
 	"path/filepath"
@@ -9,15 +10,16 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/collation"
 )
 
-// The root FractionalUCA gives passes CLDR's conformance tests for its
-// release (common/uca/CollationTest_CLDR_*_SHORT.txt, vendored gzipped in
-// internal/collation/testdata): every line sorts at or after the line
-// before it, at the identical level, with variable characters
-// non-ignorable in one file and shifted in the other. Lines with lone
-// surrogates, which a Nomi string cannot hold, are skipped.
+// The root collation a program carries passes CLDR's conformance tests for
+// its release (common/uca/CollationTest_CLDR_*_SHORT.txt, vendored gzipped
+// in testdata): every line sorts at or after the line before it, at the
+// identical level, with variable characters non-ignorable in one file and
+// shifted in the other. Lines with lone surrogates, which a Nomi string
+// cannot hold, are skipped. The sort keys order the lines the same way.
 func TestRootConformanceNonIgnorable(t *testing.T) {
 	conformance(t, "CollationTest_CLDR_NON_IGNORABLE_SHORT.txt.gz", false)
 }
@@ -26,17 +28,17 @@ func TestRootConformanceShifted(t *testing.T) {
 	conformance(t, "CollationTest_CLDR_SHIFTED_SHORT.txt.gz", true)
 }
 
+func shippedRoot(t *testing.T) *collation.Root {
+	t.Helper()
+	root, err := collation.DecodeRoot(cldrfull.Full().CollationRoot())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
 func conformance(t *testing.T, file string, shifted bool) {
-	fu, err := os.Open(filepath.Join("..", "..", "cldrgen", "data", "collation", "FractionalUCA_SHORT.txt"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer fu.Close()
-	fr, err := ReadFractional(fu)
-	if err != nil {
-		t.Fatal(err)
-	}
-	f, err := os.Open(filepath.Join("..", "testdata", file))
+	f, err := os.Open(filepath.Join("testdata", file))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,12 +47,13 @@ func conformance(t *testing.T, file string, shifted bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := collation.New(fr.Root(), nil, func(s *collation.Settings) {
+	c := collation.New(shippedRoot(t), nil, func(s *collation.Settings) {
 		s.Strength = collation.Identical
 		s.Shifted = shifted
 	})
 	sc := bufio.NewScanner(z)
 	var prev, prevLine string
+	var prevKey []byte
 	lines, failed, surrogates, n := 0, 0, 0, 0
 	for sc.Scan() {
 		n++
@@ -78,14 +81,15 @@ func conformance(t *testing.T, file string, shifted bool) {
 			continue
 		}
 		s := b.String()
+		key := c.SortKey(s)
 		lines++
-		if lines > 1 && c.Compare(prev, s) > 0 {
+		if lines > 1 && (c.Compare(prev, s) > 0 || bytes.Compare(prevKey, key) > 0) {
 			failed++
 			if failed <= 20 {
 				t.Errorf("line %d: %s sorts after the next line %s", n, prevLine, line)
 			}
 		}
-		prev, prevLine = s, line
+		prev, prevLine, prevKey = s, line, key
 	}
 	if err := sc.Err(); err != nil {
 		t.Fatal(err)

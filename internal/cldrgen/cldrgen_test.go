@@ -16,11 +16,11 @@ import (
 )
 
 func TestGeneratedDataIsCurrent(t *testing.T) {
-	root, locales, err := GenerateAll("data")
+	blobs, err := GenerateAll("data")
 	if err != nil {
 		t.Fatalf("generation fails: %v", err)
 	}
-	for name, want := range map[string][]byte{RootFile: root, LocalesFile: locales} {
+	for name, want := range blobs {
 		got, err := os.ReadFile(filepath.Join("..", "cldrfull", name))
 		if err != nil {
 			t.Fatal(err)

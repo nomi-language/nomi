@@ -1,13 +1,16 @@
 // Package cldrdata holds the locale data Nomi takes from CLDR, and reads it.
 //
 // internal/cldrgen writes the data from the pinned CLDR release vendored in
-// internal/cldrgen/data, as two blobs in internal/cldrfull: root.cldr (plural
+// internal/cldrgen/data, as blobs in internal/cldrfull: root.cldr (plural
 // rules, parent locales, numbering-system digits, ISO 4217 codes and their
-// minor digits) and locales.cldr (each locale's number symbols and
-// patterns, list patterns, grammatical features, currency symbols, names
-// and patterns, calendar names and patterns, relative-time forms and
-// duration units). This package decodes a blob from any source and answers
-// questions of the decoded Data; it embeds nothing.
+// minor digits, the root collation), locales.cldr (each locale's number
+// symbols and patterns, list patterns, grammatical features, currency
+// symbols, names and patterns, calendar names and patterns, relative-time
+// forms, duration units and collation tailorings) and collation-cjk.cldr
+// (the large Chinese and Korean collation tailorings, which a program
+// carries only when it lists those locales). This package decodes a blob
+// from any source and answers questions of the decoded Data; it embeds
+// nothing.
 //
 // # Where a program's data comes from
 //
@@ -24,7 +27,7 @@
 //
 // Text, one record per line, fields separated by tabs:
 //
-//	nomi-cldr	4                         format version
+//	nomi-cldr	5                         format version
 //	cldr	48.2                              CLDR release
 //	parent	<tag>	<parent tag>             CLDR parentLocales ("und" is root)
 //	plural-parent	<tag>	<parent tag>     parentLocales for the plurals component
@@ -62,6 +65,10 @@
 //	relative-future	<unit>	<zero>	...	<other>   `in {0} days`
 //	relative-past	<unit>	<zero>	...	<other>     `{0} days ago`
 //	duration-unit	<unit>-<width>	<zero>	...	<other>   `{0} hours`
+//	collation	<type>	<n>              a collation type's tailoring: n bytes on the next line
+//	collation-default	<type>          the collation type a locale uses when its tag names none
+//	collation-parent	<tag>	<parent>   the collations component's parentLocales
+//	collation-root	<n>                 the root collation table: n bytes on the next line
 //	remote	<tag,tag,...>             locales whose numbers and lists are in locale files (store.go)
 //	build	<id>                       the build a locale file must name to be loaded
 //
@@ -76,10 +83,11 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // FormatVersion is the blob format this package reads.
-const FormatVersion = "4"
+const FormatVersion = "5"
 
 // Record keys of a locale section's single records. The others are keyed by
 // kind and their first field ("symbols\tlatn", "list\tor-short").
@@ -94,6 +102,11 @@ const (
 	// KeyGMT is a locale's localized GMT format: CLDR's gmtFormat,
 	// gmtZeroFormat and hourFormat.
 	KeyGMT = "gmt"
+	// KeyCollation is a locale's tailoring of a collation type
+	// (`collation\tstandard`), and KeyCollationDefault the type its
+	// collator uses when the locale names none.
+	KeyCollation        = "collation"
+	KeyCollationDefault = "collation-default"
 )
 
 // DefaultCurrencyDigits are the minor digits of a currency CLDR's
@@ -126,6 +139,14 @@ type Data struct {
 	// remote and build are a browser build's split (store.go).
 	remote []string
 	build  string
+	// collationRoot is the root collation's table (internal/collation's
+	// encoding), and collationParents the collations component's parent
+	// locales.
+	collationRoot    string
+	collationParents map[string]string
+	// memo holds what readers build from the data once (a decoded
+	// collator), keyed as they choose.
+	memo sync.Map
 }
 
 type setRecord struct {
@@ -142,7 +163,31 @@ func newData() *Data {
 		digits:        map[string][]string{},
 		currencies:    map[string]int{},
 		locales:       map[string]map[string]string{},
+
+		collationParents: map[string]string{},
 	}
+}
+
+// CollationRoot is the root collation table, empty when the data carries
+// none.
+func (d *Data) CollationRoot() []byte { return []byte(d.collationRoot) }
+
+// CollationParent is tag's parent for collation, when the collations
+// component of CLDR's parentLocales names one.
+func (d *Data) CollationParent(tag string) (string, bool) {
+	p, ok := d.collationParents[tag]
+	return p, ok
+}
+
+// Memo is what build answers for key, built once per Data: a reader's
+// cache of something it makes from the data, such as a decoded collation
+// table. A Data a locale file was decoded over (With) starts with none.
+func (d *Data) Memo(key any, build func() any) any {
+	if v, ok := d.memo.Load(key); ok {
+		return v
+	}
+	v, _ := d.memo.LoadOrStore(key, build())
+	return v
 }
 
 // Empty is data with nothing in it: no parents, no plural rules (every
@@ -187,7 +232,12 @@ var localeKinds = map[string]kindSpec{
 	"skeleton": {2, 1, PartSkeletons},
 	"relative": {6, 1, PartRelative}, "relative-future": {7, 1, PartRelative}, "relative-past": {7, 1, PartRelative},
 	"duration-unit": {7, 1, PartUnits},
+	KeyCollation: {2, 1, PartCollation}, KeyCollationDefault: {1, 0, PartCollation},
 }
+
+// binaryKinds are the records whose last field is a length, the bytes it
+// counts following on the next line (a collation table).
+var binaryKinds = map[string]bool{"collation-root": true, KeyCollation: true}
 
 // RecordKey is the key a locale record of kind is found by: the kind and
 // its key fields, tab-separated ("symbols\tlatn", "months\tformat-wide",
@@ -197,14 +247,27 @@ func RecordKey(kind string, keys ...string) string {
 }
 
 func (d *Data) decode(blob []byte) error {
-	lines := strings.Split(strings.TrimSuffix(string(blob), "\n"), "\n")
-	if len(lines) == 0 || lines[0] != "nomi-cldr\t"+FormatVersion {
+	rest := string(blob)
+	header, rest, _ := strings.Cut(rest, "\n")
+	if header != "nomi-cldr\t"+FormatVersion {
 		return fmt.Errorf("not a version %s CLDR blob", FormatVersion)
 	}
 	var section map[string]string
-	for n, line := range lines[1:] {
+	for n := 2; rest != ""; n++ {
+		var line string
+		line, rest, _ = strings.Cut(rest, "\n")
 		fields := strings.Split(line, "\t")
-		bad := func(err string) error { return fmt.Errorf("CLDR blob, line %d: %s", n+2, err) }
+		bad := func(err string) error { return fmt.Errorf("CLDR blob, line %d: %s", n, err) }
+		if binaryKinds[fields[0]] {
+			// The last field is the length of the bytes on the lines after.
+			size, err := strconv.Atoi(fields[len(fields)-1])
+			if err != nil || size < 0 || size+1 > len(rest) || rest[size] != '\n' {
+				return bad("bad length of " + fields[0])
+			}
+			fields[len(fields)-1] = rest[:size]
+			n += strings.Count(rest[:size], "\n")
+			rest = rest[size+1:]
+		}
 		if spec, ok := localeKinds[fields[0]]; ok {
 			if section == nil {
 				return bad(fields[0] + " outside a locale section")
@@ -305,6 +368,16 @@ func (d *Data) decode(blob []byte) error {
 			if fields[1] != "" {
 				d.available = strings.Split(fields[1], ",")
 			}
+		case "collation-root":
+			if len(fields) != 2 {
+				return bad("collation-root takes one field")
+			}
+			d.collationRoot = fields[1]
+		case "collation-parent":
+			if len(fields) != 3 {
+				return bad("collation-parent takes two fields")
+			}
+			d.collationParents[fields[1]] = fields[2]
 		case "remote", "build":
 			if err := d.decodeSplit(fields); err != nil {
 				return bad(err.Error())

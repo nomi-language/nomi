@@ -110,7 +110,7 @@ func TestBuildWeb_Locales(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.Build != d.Build() || !slices.Equal(f.Locales, []string{"pl"}) || !strings.Contains(f.CLDR, "symbols\tlatn\t,") ||
+	if f.Build != d.Build() || !slices.Equal(f.Locales, []string{"pl"}) || !strings.Contains(string(f.CLDR), "symbols\tlatn\t,") ||
 		!strings.Contains(f.Texts[0].Messages["text.items"], "rzeczy") {
 		t.Errorf("pl.nomil: build %q, locales %v, cldr %q, texts %+v", f.Build, f.Locales, f.CLDR, f.Texts[0])
 	}

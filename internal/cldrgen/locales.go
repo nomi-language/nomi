@@ -280,7 +280,13 @@ func readJSON(path string, into any) error {
 // not already give it (cldrdata.Data resolves a locale along the same chain),
 // so a regional locale is a few lines. The root locale, und, holds every
 // record.
-func GenerateLocales(dir string, chain func(tag string) []string) ([]byte, error) {
+//
+// collation is each locale's collation records, written as they are: a
+// tailoring is its own, and a locale finds its parents' along the
+// collation chain. A locale with collation rules and no other data
+// (en-US-POSIX, whose tag BCP 47 spells en-US-u-va-posix) gets no section,
+// so Locale.available does not grow: its rules are not carried.
+func GenerateLocales(dir string, chain func(tag string) []string, collation map[string]map[string]string) ([]byte, error) {
 	src, err := ReadLocales(dir)
 	if err != nil {
 		return nil, err
@@ -293,17 +299,18 @@ func GenerateLocales(dir string, chain func(tag string) []string) ([]byte, error
 	sort.SliceStable(tags, func(i, j int) bool { return tags[i] == "und" && tags[j] != "und" })
 	for _, tag := range tags {
 		recs := src.Records[tag]
-		var lines []string
+		own := map[string]string{}
 		for _, key := range sortedKeys(recs) {
 			if tag != "und" && inherited(src, chain(tag), key) == recs[key] {
 				continue
 			}
-			lines = append(lines, key+"\t"+recs[key])
+			own[key] = recs[key]
+		}
+		for key, v := range collation[tag] {
+			own[key] = v
 		}
 		fmt.Fprintf(&b, "locale\t%s\n", tag)
-		for _, l := range lines {
-			b.WriteString(l + "\n")
-		}
+		writeRecords(&b, own)
 	}
 	return []byte(b.String()), nil
 }

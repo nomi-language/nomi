@@ -36,7 +36,7 @@ func TestLoad(t *testing.T) {
 	texts.Messages["cart.items"] = "{{rzeczy}}"
 	file := func(build, locale string) []byte {
 		f := &localefiles.File{Build: build, Locales: []string{locale},
-			CLDR: string(cldrfull.FileBundle([]string{locale}, cldrdata.AllParts, nil)), Texts: []*localefiles.Translations{texts}}
+			CLDR: cldrfull.FileBundle([]string{locale}, cldrdata.AllParts, nil), Texts: []*localefiles.Translations{texts}}
 		return f.Encode()
 	}
 	for _, c := range []struct {

@@ -200,7 +200,9 @@ func likelyScript(tag string) string {
 // region and no script whose region implies a script other than the
 // language's own (zh-TW is Traditional, zh is Simplified) inherits from the
 // language with that script, as CLDR's zh-TW is an alias of zh-Hant-TW.
-func parentOf(root *cldrdata.Data, p parts, explicit func(string) (string, bool), insertScript bool) (parts, bool) {
+// nonlikely is the main data's rule that a script other than the
+// language's likely one inherits from root (sr-Latn is not sr).
+func parentOf(root *cldrdata.Data, p parts, explicit func(string) (string, bool), insertScript, nonlikely bool) (parts, bool) {
 	if par, ok := explicit(p.String()); ok {
 		if par == "und" || par == "root" {
 			return parts{}, false
@@ -218,7 +220,7 @@ func parentOf(root *cldrdata.Data, p parts, explicit func(string) (string, bool)
 		}
 		p.region = ""
 	case p.script != "":
-		if insertScript && root.NonlikelyScriptParent != "" && p.script != likelyScript(p.lang) {
+		if nonlikely && root.NonlikelyScriptParent != "" && p.script != likelyScript(p.lang) {
 			return parts{}, false
 		}
 		p.script = ""
@@ -233,7 +235,7 @@ func parentOf(root *cldrdata.Data, p parts, explicit func(string) (string, bool)
 
 // chain is tag, then the tag without extensions when that differs, then its
 // ancestors, nearest first, root excluded.
-func chain(d *cldrdata.Data, tag string, explicit func(string) (string, bool), insertScript bool) []string {
+func chain(d *cldrdata.Data, tag string, explicit func(string) (string, bool), insertScript, nonlikely bool) []string {
 	t := mustParse(tag)
 	out := []string{}
 	if t != language.Und {
@@ -244,7 +246,7 @@ func chain(d *cldrdata.Data, tag string, explicit func(string) (string, bool), i
 		out = append(out, s)
 	}
 	for {
-		next, ok := parentOf(d, p, explicit, insertScript)
+		next, ok := parentOf(d, p, explicit, insertScript, nonlikely)
 		if !ok {
 			return out
 		}
@@ -256,13 +258,30 @@ func chain(d *cldrdata.Data, tag string, explicit func(string) (string, bool), i
 // Fallbacks is the chain locale data is looked up along: tag itself, then
 // its CLDR parents, nearest first, root excluded.
 func Fallbacks(d *cldrdata.Data, tag string) []string {
-	return chain(d, tag, d.Parent, true)
+	return chain(d, tag, d.Parent, true, true)
 }
 
 // PluralFallbacks is the chain plural rules are looked up along, which
 // follows the plurals component's parent locales rather than the main ones.
 func PluralFallbacks(d *cldrdata.Data, tag string) []string {
-	return chain(d, tag, d.PluralParent, false)
+	return chain(d, tag, d.PluralParent, false, false)
+}
+
+// CollationFallbacks is the chain collation tailorings are looked up along:
+// the collations component's parent locales, else the main ones short of
+// root (nb's rules are no's), else the tag less its last subtag, so
+// zh-Hant takes zh's stroke order and yue zh-Hant's.
+func CollationFallbacks(d *cldrdata.Data, tag string) []string {
+	explicit := func(t string) (string, bool) {
+		if p, ok := d.CollationParent(t); ok {
+			return p, true
+		}
+		if p, ok := d.Parent(t); ok && p != "und" && p != "root" {
+			return p, true
+		}
+		return "", false
+	}
+	return chain(d, tag, explicit, true, false)
 }
 
 // Data is the CLDR data the machine running fr carries: its program's

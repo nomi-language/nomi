@@ -128,7 +128,7 @@ func (p *Program) BuildWebImage() (*WebImage, error) {
 		sel := need.selection(f.Locales)
 		sel.File = true
 		if blob := cldrfull.Select(sel); len(blob) > 0 {
-			f.CLDR = string(blob)
+			f.CLDR = blob
 		}
 		files["locales/"+tag+".nomil"] = f
 	}

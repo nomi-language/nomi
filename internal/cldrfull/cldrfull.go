@@ -1,7 +1,7 @@
 // Package cldrfull compiles every locale's CLDR data into a binary:
-// root.cldr and locales.cldr, which internal/cldrgen writes (`go generate
-// ./internal/cldrfull`; cldrgen's TestGeneratedDataIsCurrent fails while
-// either is stale).
+// root.cldr, locales.cldr and collation-cjk.cldr, which internal/cldrgen
+// writes (`go generate ./internal/cldrfull`; cldrgen's
+// TestGeneratedDataIsCurrent fails while any is stale).
 //
 // `nomi`, the language server and the tour link it, through vmhost: a
 // program run in process gets its locales' data from here, cut to what its
@@ -35,9 +35,15 @@ var rootBlob []byte
 //go:embed locales.cldr
 var localesBlob []byte
 
+//go:embed collation-cjk.cldr
+var cjkBlob []byte
+
 func init() { cldrdata.SetDefault(Full) }
 
-// Full is every locale's data, decoded once.
+// Full is every locale's data, decoded once: what a program that lists no
+// locales runs with. It leaves out the large Chinese and Korean collation
+// tailorings, which a program carries only when it lists those locales, so
+// such a program sorts Chinese and Korean in the root order.
 var Full = sync.OnceValue(func() *cldrdata.Data {
 	d, err := cldrdata.Decode(rootBlob, localesBlob)
 	if err != nil {
@@ -46,8 +52,19 @@ var Full = sync.OnceValue(func() *cldrdata.Data {
 	return d
 })
 
-// Sizes are the compiled-in blobs' sizes in bytes.
-func Sizes() (root, locales int) { return len(rootBlob), len(localesBlob) }
+// fullWithCJK is Full with the large collation tailorings, which bundles
+// for listed locales are cut from.
+var fullWithCJK = sync.OnceValue(func() *cldrdata.Data {
+	d, err := cldrdata.Decode(rootBlob, localesBlob, cjkBlob)
+	if err != nil {
+		panic("cldrfull: the compiled-in CLDR data does not decode: " + err.Error())
+	}
+	return d
+})
+
+// Sizes are the compiled-in blobs' sizes in bytes: the root, the locales
+// and the large collation tailorings.
+func Sizes() (root, locales, cjk int) { return len(rootBlob), len(localesBlob), len(cjkBlob) }
 
 // Bundle is the data a program carries: locales (canonical tags; nil for
 // every locale) cut to parts, as cldrdata.Data.Select writes it. skeletons,
@@ -77,8 +94,12 @@ func Select(sel cldrdata.Selection) []byte { return selection(sel) }
 
 func selection(sel cldrdata.Selection) []byte {
 	d := Full()
+	if sel.Locales != nil {
+		d = fullWithCJK()
+	}
 	sel.Chain = func(tag string) []string { return stdlocale.Fallbacks(d, tag) }
 	sel.PluralChain = func(tag string) []string { return stdlocale.PluralFallbacks(d, tag) }
+	sel.CollationChain = func(tag string) []string { return stdlocale.CollationFallbacks(d, tag) }
 	sel.Resolve = Resolver
 	if sel.Skeletons != nil && Resolver == nil {
 		panic("cldrfull: a bundle with skeletons needs a Resolver")

@@ -101,7 +101,7 @@ func (t *Translations) Encode() string {
 }
 
 // FileFormat is the version of the locale file format File is.
-const FileFormat = 1
+const FileFormat = 2
 
 // File is a locale file's content, written as JSON.
 type File struct {
@@ -111,8 +111,9 @@ type File struct {
 	Build string `json:"build"`
 	// Locales are the locales it installs, the one it is named for first.
 	Locales []string `json:"locales"`
-	// CLDR is their number and list records, a cldrdata bundle.
-	CLDR string `json:"cldr,omitempty"`
+	// CLDR is their records, a cldrdata bundle: bytes, which JSON writes in
+	// base64, since a collation table is not text.
+	CLDR []byte `json:"cldr,omitempty"`
 	// Texts are each locale's message and noun texts.
 	Texts []*Translations `json:"texts"`
 }
@@ -241,10 +242,10 @@ func Load(store *cldrdata.Store, l *Loader, chain []string) string {
 		if err != nil {
 			return failed("unreadable", tag, err.Error())
 		}
-		if f.CLDR != "" {
+		if len(f.CLDR) > 0 {
 			for {
 				cur := store.Data()
-				next, err := cur.With([]byte(f.CLDR))
+				next, err := cur.With(f.CLDR)
 				if err != nil {
 					return failed("unreadable", tag, err.Error())
 				}

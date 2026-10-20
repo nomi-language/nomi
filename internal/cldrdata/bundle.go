@@ -56,13 +56,19 @@ const (
 	PartRelative
 	// PartUnits is each selected locale's duration unit patterns.
 	PartUnits
+	// PartCollation is the root collation table and the collations
+	// component's parent locales, and each selected locale's collation
+	// tailorings and default collation type.
+	PartCollation
 
 	// AllParts is every part.
 	AllParts = PartParents | PartListedParents | PartPlurals | PartNumbers | PartLists | PartAvailable | PartGrammar |
-		PartCurrencyCodes | PartCurrencies | PartCurrencyNames | PartDates | PartSkeletons | PartRelative | PartUnits
+		PartCurrencyCodes | PartCurrencies | PartCurrencyNames | PartDates | PartSkeletons | PartRelative | PartUnits |
+		PartCollation
 
 	// sectionParts are the parts that are records of locale sections.
-	sectionParts = PartNumbers | PartLists | PartGrammar | PartCurrencies | PartCurrencyNames | PartDates | PartSkeletons | PartRelative | PartUnits
+	sectionParts = PartNumbers | PartLists | PartGrammar | PartCurrencies | PartCurrencyNames | PartDates | PartSkeletons |
+		PartRelative | PartUnits | PartCollation
 )
 
 // currencyRecord is the code a per-currency record (a symbol, narrow
@@ -97,6 +103,10 @@ type Selection struct {
 	// PluralChain the chain plural rules are looked up along.
 	Chain       func(tag string) []string
 	PluralChain func(tag string) []string
+	// CollationChain is the chain collation records are looked up along
+	// (stdlocale.CollationFallbacks), which a selected locale's collation
+	// records are resolved along.
+	CollationChain func(tag string) []string
 	// Embedded, when not nil, are the locales whose number and list
 	// records the bundle holds: a browser build's image. The other
 	// selected locales keep their plural rules and grammatical features
@@ -229,6 +239,14 @@ func (d *Data) Select(sel Selection) []byte {
 			fmt.Fprintf(&b, "currency-digits\t%d\t%s\n", n, strings.Join(byDigits[n], ","))
 		}
 	}
+	if sel.Parts&PartCollation != 0 && !sel.File {
+		for _, k := range sortedKeys(d.collationParents) {
+			fmt.Fprintf(&b, "collation-parent\t%s\t%s\n", k, d.collationParents[k])
+		}
+		if d.collationRoot != "" {
+			fmt.Fprintf(&b, "collation-root\t%d\n%s\n", len(d.collationRoot), d.collationRoot)
+		}
+	}
 	resolved := sel.Skeletons != nil && sel.Parts&PartSkeletons == 0 && sel.Parts&PartDates != 0 && sel.Resolve != nil
 	sections := sel.Parts & sectionParts
 	if sections == 0 {
@@ -251,8 +269,18 @@ func (d *Data) Select(sel Selection) []byte {
 		for _, tag := range tags {
 			recs := map[string]string{}
 			for _, key := range d.keysOn(sel.Chain(tag)) {
-				if v, _, ok := d.Resolve(sel.Chain(tag), key); ok {
+				if v, _, ok := d.Resolve(sel.Chain(tag), key); ok && !isCollationKey(key) {
 					recs[key] = v
+				}
+			}
+			// Collation records follow their own chain (zh-Hant's
+			// tailorings are zh's).
+			if sel.Parts&PartCollation != 0 && sel.CollationChain != nil {
+				chain := sel.CollationChain(tag)
+				for _, key := range d.keysOn(chain) {
+					if v, _, ok := d.Resolve(chain, key); ok && isCollationKey(key) {
+						recs[key] = v
+					}
 				}
 			}
 			out = append(out, section{tag, recs})
@@ -284,6 +312,10 @@ func (d *Data) Select(sel Selection) []byte {
 			if sys, ok := strings.CutPrefix(key, "symbols\t"); ok {
 				systems[sys] = true
 			}
+			if kind, _, _ := strings.Cut(key, "\t"); binaryKinds[kind] {
+				fmt.Fprintf(&b, "%s\t%d\n%s\n", key, len(s.recs[key]), s.recs[key])
+				continue
+			}
 			fmt.Fprintf(&b, "%s\t%s\n", key, s.recs[key])
 		}
 		if resolved && keep&PartDates != 0 {
@@ -302,6 +334,11 @@ func (d *Data) Select(sel Selection) []byte {
 		}
 	}
 	return []byte(b.String())
+}
+
+func isCollationKey(key string) bool {
+	kind, _, _ := strings.Cut(key, "\t")
+	return kind == KeyCollation || kind == KeyCollationDefault
 }
 
 func sortedUnique(xs []string) []string {
