@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
-records 46
-declared-cases 450
+records 47
+declared-cases 459
 failing 0
 C assertions
 E 0
@@ -26,8 +26,8 @@ H c38eff71742a56683ebc1beaadb1f546559e2f2ee154e3040c583e73d9c11969
 T ok enum Bool
 C bytes
 E 0
-N 17
-H 05ee5bafcc0ad6ed2150b3ef54d11ea2db5e4c32084f8aea2b7471a643e88229
+N 18
+H 910c2bfad5a99fa1645048c3b316d7a7f25639c2aaa31fce148a44b8371948b1
 T ok Byte.from_int
 T ok Byte.to_int
 T ok Bytes.length
@@ -44,6 +44,7 @@ T ok Bytes.add (impl Add<Bytes, Bytes> for Bytes)
 T ok Bytes.empty_sum (impl Summable for Bytes)
 T ok Bytes.to_string Display (impl Display for Bytes)
 T ok Bytes.inspect (impl Debug for Bytes)
+T ok Bytes.compare (impl Comparable for Bytes)
 T ok Bytes.hash (impl Hashable for Bytes)
 C calendar
 E 0
@@ -128,6 +129,15 @@ T ok Codepoint.inspect (impl Debug for Codepoint)
 T ok Codepoint.next (impl Discrete for Codepoint)
 T ok Codepoint.steps_between (impl Discrete for Codepoint)
 T ok Codepoint.step_by (impl Steppable for Codepoint)
+C collation
+E 0
+N 5
+H f88d031cfe9b22cba641cdb93bc7af8bb9f0ebee69983907e01fe185d6a6d5fb
+T ok type Collator
+T ok Collator.new
+T ok Collator.compare
+T ok Collator.sort_key
+T ok Collator.inspect (impl Debug for Collator)
 C compiler
 E 0
 N 4
@@ -549,8 +559,8 @@ T ok sqltest.conformance
 T ok sqltest.rules
 C strings
 E 0
-N 31
-H 78e2c0b362f79a546ebbb8f2cec06b434d8615e140dcd9a7891824245b5a3e1c
+N 34
+H dc2d13632cff2f56c254cbbd8e6b7f95a5cdbcf3dea8a029bf784ce78e6c3cd5
 T ok String.contains? Contains<String> (impl Contains<String> for String)
 T ok String.contains? Contains<Regex> (impl Contains<Regex> for String)
 T ok String.contains? Contains<Codepoint> (impl Contains<Codepoint> for String)
@@ -558,6 +568,9 @@ T ok String.starts_with?
 T ok String.ends_with?
 T ok String.to_upper
 T ok String.to_lower
+T ok String.to_upper_in
+T ok String.to_lower_in
+T ok String.fold_case
 T ok String.replace
 T ok String.repeat
 T ok String.reverse

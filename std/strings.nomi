@@ -101,6 +101,35 @@ impl String {
     //
     pub host fn to_lower(s: String) -> String
 
+    /// Upper-cases `s` as a reader of `locale` writes it. Turkish and Azeri
+    /// upper-case `i` to `İ`; Lithuanian drops the dot it keeps above an
+    /// accented `i`. Every language upper-cases `ß` to `SS`.
+    //! assert String.to_upper_in("istanbul", Locale`tr`) == "İSTANBUL"
+    //! assert String.to_upper_in("istanbul", Locale`en`) == "ISTANBUL"
+    //! assert String.to_upper_in("Straße", Locale`de`) == "STRASSE"
+    //
+    pub host fn to_upper_in(s: String, locale: Locale) -> String
+
+    /// Lower-cases `s` as a reader of `locale` writes it. Turkish and Azeri
+    /// lower-case `I` to dotless `ı` and `İ` to `i`; Lithuanian keeps the dot
+    /// of an `i` under an accent (`Í` is `i̇́`). In every language a capital
+    /// sigma that ends a word becomes `ς`.
+    //! assert String.to_lower_in("DİYARBAKIR", Locale`tr`) == "diyarbakır"
+    //! assert String.to_lower_in("DIYARBAKIR", Locale`en`) == "diyarbakir"
+    //! assert String.to_lower_in("ΟΔΟΣ", Locale`el`) == "οδος"
+    //
+    pub host fn to_lower_in(s: String, locale: Locale) -> String
+
+    /// Folds case for caseless matching: two strings that differ only in
+    /// case fold to the same string, in every language (Unicode's full case
+    /// folding). It is for comparing, not for showing: `ß` folds to `ss`.
+    /// To sort without regard to case, use a `Collator` of secondary
+    /// strength.
+    //! assert String.fold_case("Straße") == String.fold_case("STRASSE")
+    //! assert String.fold_case("ΣΑΣ") == "σασ"
+    //
+    pub host fn fold_case(s: String) -> String
+
     /// Replaces every non-overlapping match of `old` with `new`. `old` is a
     /// `String` or a `Regex`; `new` is literal text either way, so `$1` is not
     /// a capture group here (`Regex.replace_all` expands those).

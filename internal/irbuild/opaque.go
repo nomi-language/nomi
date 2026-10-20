@@ -194,6 +194,10 @@ var opaqueSpecs = []opaqueSpec{
 	{origin: "std/calendar", nomi: "DatePattern", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.DatePattern]()},
 	{origin: "std/calendar", nomi: "TimePattern", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.TimePattern]()},
 	{origin: "std/calendar", nomi: "DateTimePattern", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.DateTimePattern]()},
+	// std/collation's collator: the locale's tag and its options. The host
+	// functions take the text; std/collation's Nomi bodies wrap and unwrap
+	// it. See rt/collation.go.
+	{origin: "std/collation", nomi: "Collator", form: formOpaque, inner: kindString, goType: reflect.TypeFor[rt.Collator]()},
 }
 
 // opaqueDefs is the process-wide *typeDef per spec, keyed by spec index.

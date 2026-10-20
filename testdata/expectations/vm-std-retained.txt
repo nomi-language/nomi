@@ -30,6 +30,7 @@ bytes.nomi:Byte.hash	ran
 bytes.nomi:Byte.inspect	ran
 bytes.nomi:Byte.to_string	ran
 bytes.nomi:Bytes.Add<Bytes, Bytes>.add	ran
+bytes.nomi:Bytes.compare	ran
 bytes.nomi:Bytes.empty_sum	ran
 bytes.nomi:Bytes.equal?	ran
 bytes.nomi:Bytes.inspect	ran
@@ -343,6 +344,24 @@ codepoints.nomi:Codepoint.step_by	ran
 codepoints.nomi:Codepoint.steps_between	ran
 codepoints.nomi:Codepoint.to_digit	ran
 codepoints.nomi:Codepoint.to_int	ran
+collation.nomi:CaseFirst.equal?	ran
+collation.nomi:CaseFirst.inspect	ran
+collation.nomi:Collator.compare	ran
+collation.nomi:Collator.equal?	ran
+collation.nomi:Collator.hash	ran
+collation.nomi:Collator.inspect	ran
+collation.nomi:Collator.new	ran
+collation.nomi:Collator.sort_key	ran
+collation.nomi:Strength.equal?	ran
+collation.nomi:Strength.inspect	ran
+collation.nomi:collation.Collator.new arity 1	ran
+collation.nomi:collation.Collator.new arity 2	ran
+collation.nomi:collation.Collator.new arity 3	ran
+collation.nomi:collation.Collator.new arity 4	ran
+collation.nomi:collation.Collator.new default 2	ran
+collation.nomi:collation.Collator.new default 3	ran
+collation.nomi:collation.Collator.new default 4	ran
+collation.nomi:collation.Collator.new default 5	ran
 comparable.nomi:Direction.inspect	ran
 comparable.nomi:Direction.to_string	ran
 comparable.nomi:Ordering.inspect	ran

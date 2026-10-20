@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
-records 405
-declared-cases 1364
+records 407
+declared-cases 1375
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3166,6 +3166,29 @@ E 0
 N 0
 H 96b3d6873d97cd04aa0fd9547919ef490c118dc29fcf72ea94882bde7d787eb7
 T pl-PL: Cześć
+T
+C 19-locales/collation_cjk/order_test.nomi
+E 0
+N 4
+H c846ac855b971ae7c29bafc8ebd6f6f5401fd9113bd131b23e5a8e7087b04fb6
+T ok <root>/tests/19-locales/collation_cjk/order_test.nomi :: Chinese sorts by pinyin, Han before Latin
+T ok <root>/tests/19-locales/collation_cjk/order_test.nomi :: Traditional Chinese sorts by stroke count
+T ok <root>/tests/19-locales/collation_cjk/order_test.nomi :: Japanese tells hiragana from katakana only at the quaternary level
+T ok <root>/tests/19-locales/collation_cjk/order_test.nomi :: Korean sorts a Hanja with its reading
+T test result: ok. 4 passed, 0 failed
+T
+C 19-locales/collation_test.nomi
+E 0
+N 7
+H 775f484c08b013615eca945cb97d143bd528cadc7e7a16da6e231ef213ec27d8
+T ok <root>/tests/19-locales/collation_test.nomi :: each language puts its letters in its own order
+T ok <root>/tests/19-locales/collation_test.nomi :: letters made of two characters
+T ok <root>/tests/19-locales/collation_test.nomi :: a locale's alternate orders
+T ok <root>/tests/19-locales/collation_test.nomi :: strength
+T ok <root>/tests/19-locales/collation_test.nomi :: digits, case and punctuation
+T ok <root>/tests/19-locales/collation_test.nomi :: sort keys order as the collator does
+T ok <root>/tests/19-locales/collation_test.nomi :: case in a language
+T test result: ok. 7 passed, 0 failed
 T
 C 19-locales/date_format_test.nomi
 E 0

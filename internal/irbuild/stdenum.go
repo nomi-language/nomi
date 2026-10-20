@@ -888,6 +888,25 @@ var stdEnumSpecs = []stdEnumSpec{{
 	goType:   reflect.TypeFor[rt.ListWidth](),
 	tagField: "Tag",
 	variants: []stdEnumVariantSpec{bareVariant("Wide"), bareVariant("Short"), bareVariant("Narrow")},
+}, {
+	// std/collation's `Strength` and `CaseFirst`, the bare enums
+	// `Collator.new` takes. std/collation.nomi turns each into its position
+	// before the crossing, so these rows only let the signature lower. See
+	// rt/collation.go.
+	origin:   "std/collation",
+	nomi:     "Strength",
+	goType:   reflect.TypeFor[rt.CollationStrength](),
+	tagField: "Tag",
+	variants: []stdEnumVariantSpec{
+		bareVariant("Primary"), bareVariant("Secondary"), bareVariant("Tertiary"), bareVariant("Quaternary"),
+		bareVariant("Identical"),
+	},
+}, {
+	origin:   "std/collation",
+	nomi:     "CaseFirst",
+	goType:   reflect.TypeFor[rt.CaseFirst](),
+	tagField: "Tag",
+	variants: []stdEnumVariantSpec{bareVariant("Default"), bareVariant("Upper"), bareVariant("Lower"), bareVariant("Off")},
 }}
 
 // opaqueDuration indexes the `Duration` row of opaqueSpecs, which two variant

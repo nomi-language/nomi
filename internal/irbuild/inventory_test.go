@@ -25,6 +25,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "calendar"},
 	{module: "channels"},
 	{module: "codepoints"},
+	{module: "collation"},
 	{module: "comparable"},
 	// std/compiler's host fns are the analyzer, the VM runner and the LSP
 	// hover renderer; internal/compilerhosts answers them.
