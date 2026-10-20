@@ -71,14 +71,19 @@ dbg line 14: result = [16, 25]
 `Range.naturals()` counts 0, 1, 2 and on without end. The program still
 finishes, and it squares only 0 through 5.
 
-Without the `Iter.take(2)`, it would stop at once with an error instead of
-running until it ran out of memory. `Range.naturals()` knows it never ends
-([`Iter.infinite?`](/reference/iter/#iterinfinite)), and so do `Iter.map` and
-`Iter.filter` over it, so `Iter.to_list` refuses it before squaring anything:
+Without the `Iter.take(2)`, the program would not compile. The compiler sees
+that `Range.naturals()` never ends, that `Iter.map` and `Iter.filter` keep it
+endless, and that `Iter.to_list` must reach its end:
 
 ```text
-`Iter.to_list` of an infinite iterator (`Range.from`) never finishes; limit it with `Iter.take` or `Iter.take_while`
+error: `Iter.to_list` of an infinite iterator (`Range.naturals`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 ```
+
+When the compiler cannot see the source, as with an endless iterator passed in
+as a parameter, the program stops with a message like this one when it runs, before
+squaring anything, rather than running until it runs out of memory. An
+iterator knows it never ends through
+[`Iter.infinite?`](/reference/iter/#iterinfinite).
 
 That is because `Iter.map`, `Iter.filter` and `Iter.take` are lazy. Each one
 describes a step but runs nothing, and no list is built between steps. The work

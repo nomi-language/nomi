@@ -26,8 +26,7 @@ fn main() {
     dbg countdown
 
     // Tuple state — first Fibonacci pair where the second is > 100.
-    #(a, b) = Iter.loop(fn state = #(0, 1) -> {
-        #(x, y) = state
+    #(a, b) = Iter.loop(fn #(x, y) = #(0, 1) -> {
         if y > 100 { break #(x, y) }
         #(y, x + y)
     })
@@ -39,8 +38,8 @@ fn main() {
 ```
 <!-- expect
 dbg line 8: countdown = 0
-dbg line 17: a = 89
-dbg line 18: b = 144
+dbg line 16: a = 89
+dbg line 17: b = 144
 -->
 
 `Iter.loop` calls the function you give it again and again. The function's
@@ -52,26 +51,37 @@ ends the loop, and `value` becomes the loop's result. A bare `break` ends it
 with the current state.
 
 The state is a single value. To carry more than one thing, use a tuple or a
-struct. The Fibonacci loop carries a pair.
+struct. The Fibonacci loop carries a pair, and its parameter is a pattern that
+takes the pair apart.
+
+`continue` starts the next round with the state unchanged. Only a new state or
+an effect makes that round different, so a loop with a state whose `continue`
+changes nothing else would go round forever.
 
 A loop with nothing to carry takes no parameter: `Iter.loop(fn -> ...)`. It ends
 with a bare `break`, and its result is `Unit`. `break 0` in such a loop is a
 compile error. To end with a value, give the loop a state and break with that.
+Here `continue` skips a blank line and reads the next one:
 
 ```nomi
 Iter.loop(fn -> {
     Ok(line) = io.read_line() else { break }
+    if line == "" { continue }
     if line == "quit" { break }
     io.print(line)
 })
 ```
+
+The starting state can also be passed by name, as `from:`. That is how a named
+function becomes the loop's body: `Iter.loop(step, from: 5)`. Give the starting
+state one way or the other, not both.
 
 ## Keeping every step with `Iter.scan`
 
 `Iter.reduce` gives back only the final total.
 [`Iter.scan`](/reference/iter/#iterscan) gives back the total after each
 element, as a lazy iterator. Its starting value is written the same way, as
-the default of the callback's first parameter:
+the default of the callback's first parameter, or by name as `from:`:
 
 ```nomi-run
 fn main() {
@@ -147,10 +157,14 @@ it.
 
 ## Helper functions that `break` or `continue`
 
-A named function can use `break` and `continue` too. They act on the
-iteration the function is the callback of, so pass the function itself as the
-callback, or make it the whole body of a callback lambda that passes its
-parameters on:
+Nomi has no non-local control flow. `return`, `break` and `continue` each
+leave only the function they are written in. `return value` hands a value back
+to the caller. `continue`, `break` and `break value` hand a signal back to the
+iteration function that called the callback. There are no exceptions to this.
+
+So a named function can use `break` and `continue` too, and it acts on the
+iteration it is passed to. Pass the function itself as the callback. A fold
+such as `reduce` then takes its starting value by name, as `from:`:
 
 ```nomi-run
 fn keep_small(x: Int) -> Int {
@@ -173,7 +187,7 @@ fn main() {
 
     total =
         [1, 2, 0, 4]
-        |> Iter.reduce(fn total = 0, x -> add_until_zero(total, x))
+        |> Iter.reduce(add_until_zero, from: 0)
 
     dbg total
 }
@@ -184,31 +198,24 @@ dbg line 17: small = [5, 7]
 dbg line 23: total = 3
 -->
 
-`reduce` needs the lambda because its starting value is the default of the
-lambda's first parameter, `total = 0`, and a named function has nowhere to
-write one. The lambda only passes its parameters on, so `add_until_zero`'s
-`break` stops the reduction.
+`add_until_zero`'s `break` stops the reduction, and `reduce` gives back the
+total so far.
 
-Calling such a helper anywhere else in a callback is an error, as here, where
-the call follows a binding:
+Calling such a helper is an error, even as the whole body of a lambda. The
+call would carry the helper's signal out through the lambda too:
 
 ```nomi
 total =
     [1, 2, 0, 4]
-    |> Iter.reduce(fn total = 0, x -> {
-        doubled = x * 2
-        add_until_zero(total, doubled)
-    })
+    |> Iter.reduce(fn total = 0, x -> add_until_zero(total, x))
 ```
 
 ```text
-`add_until_zero` uses `break`, so it can only be passed as an iteration callback itself (`Iter.map(xs, add_until_zero)`) or be the whole body of a callback lambda (`fn x -> add_until_zero(x)`)
+`add_until_zero` uses `break`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.reduce(xs, add_until_zero, from: <start>)`
 ```
 
-A `break` or `continue` inside a call would stop or skip the rest of the
-callback without the callback saying so, and Nomi has no non-local control
-flow. When the callback should decide, have the helper return a `Maybe` (or
-an enum) and write the `continue` in the callback:
+When the callback should decide, have the helper return a `Maybe` (or an enum)
+and write the `continue` in the callback:
 
 ```nomi-run
 fn small(x: Int) -> Maybe<Int> {
@@ -219,10 +226,7 @@ fn main() {
     doubled =
         [5, 500, 7]
         |> Iter.map(fn x -> {
-            n = case small(x) {
-                Some(n) -> n
-                None -> continue
-            }
+            Some(n) = small(x) else { continue }
             n * 2
         })
         |> Iter.to_list()
@@ -232,7 +236,7 @@ fn main() {
 
 ```
 <!-- expect
-dbg line 17: doubled = [10, 14]
+dbg line 14: doubled = [10, 14]
 -->
 
 ## `return` is lambda-scoped
