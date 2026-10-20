@@ -215,7 +215,7 @@ func (c *checker) checkMessageEntry(e *messageExpansion, cat *messageCatalog, si
 	case !mf2.Same(entry.Source.Text, source):
 		if !partial {
 			c.errors = append(c.errors, catalogError(cat, entry.Source.KeySpan.Start, entry.Source.Span.End,
-				fmt.Sprintf("%s: `%s` was translated from an older %s text\n  was: %s\n  now: %s", cat.locale, kd.Name, languageName(e.source), shownText(entry.Source.Text), shownText(source)),
+				fmt.Sprintf("%s: `%s` was translated from an older %s text\n  was:%s\n  now:%s", cat.locale, kd.Name, languageName(e.source), shownText(entry.Source.Text), shownText(source)),
 				fmt.Sprintf("update the translation, then accept it with the quick fix or `nomi messages accept %s %s`", cat.locale, kd.Name)))
 		}
 	}
@@ -235,12 +235,12 @@ func (c *checker) checkMessageEntry(e *messageExpansion, cat *messageCatalog, si
 	}
 }
 
-// shownText is a message text as a diagnostic shows it: on one line when
-// it is one, else indented under the line that names it.
+// shownText is a message text as a diagnostic shows it after the word that
+// names it: on that line when it is one line, else indented under it.
 func shownText(s string) string {
 	s = strings.TrimSpace(s)
 	if !strings.Contains(s, "\n") {
-		return s
+		return " " + s
 	}
 	return "\n        " + strings.ReplaceAll(s, "\n", "\n        ")
 }

@@ -178,7 +178,7 @@ func TestMessages_EachCheckRefuses(t *testing.T) {
 		}, "locales/pl/cart.toml:6:11: pl: `cart_items` has no variant whose keys are all `*`"},
 		{"stale in a listed locale", func(f map[string]string) {
 			f["cart.nomi"] = strings.Replace(f["cart.nomi"], "items in your cart", "things in your cart", 1)
-		}, "locales/pl/cart.toml:2:1: pl: `cart_items` was translated from an older English text\n  was: \n        .input {$count :integer}"},
+		}, "locales/pl/cart.toml:2:1: pl: `cart_items` was translated from an older English text\n  was:\n        .input {$count :integer}"},
 		{"no source recorded", func(f map[string]string) {
 			f["locales/pl/cart.toml"] = strings.Replace(f["locales/pl/cart.toml"], "source = '''"+cartItemsSource+"'''\n", "", 1)
 		}, "locales/pl/cart.toml:1:1: pl: `cart_items` does not record the English text it was translated from"},
