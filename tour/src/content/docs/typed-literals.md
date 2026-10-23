@@ -197,6 +197,5 @@ dbg line 5: String.captures("b", Regex`(a)|(b)`) = Some([None, Some("b")])
 dbg line 6: "a=1, b=22" |> String.captures_all(Regex`(\w)=(\d+)`) = [[Some("a"), Some("1")], [Some("b"), Some("22")]]
 -->
 
-The next chapter, [Locales & Formatting](/locales-and-formatting/), uses
-another checked literal, ``Locale`pt-BR` ``, to write numbers and lists the
-way a reader's language writes them.
+The next chapter, [Macros](/macros/), shows library code that runs while
+your program is checked and writes whole declarations for you.

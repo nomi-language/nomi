@@ -1,0 +1,483 @@
+---
+title: "Macros"
+description: "Use a library's macro to write declarations for you, see and debug what it wrote, and write a macro of your own."
+---
+
+A macro is a library's code that runs while your program is checked and
+writes a declaration for you. You write one line with the macro's keyword,
+and the macro turns it into ordinary Nomi functions or types. The `!` after
+the keyword marks a macro, so you can always tell which declarations a
+library writes.
+
+The [Databases](/databases/) chapter uses one: `sqlkit.query!` turns a SQL
+query into a typed Nomi function. This chapter uses a smaller one,
+`constkit.const_table!`, which turns a CSV file into a lookup function.
+
+## Using a macro
+
+Here is a small project. It keeps exchange rates and currency names in two
+CSV files, and `constkit` is the module that declares the macro:
+
+```text
+shop/
+├── go.mod
+├── nomi.toml
+├── main.nomi
+├── tables.nomi
+├── data/
+│   ├── names.csv
+│   └── rates.csv
+└── macros/constkit/
+    ├── nomi.toml
+    ├── constkit.nomi
+    └── tools/
+        ├── create.nomi
+        └── rows.nomi
+```
+
+`data/rates.csv` holds the rates to the euro, in basis points (hundredths
+of a percent):
+
+```text
+code,basis_points
+usd,9200
+gbp,11700
+jpy,61
+```
+
+`tables.nomi` imports constkit and declares two tables:
+
+```nomi
+import constkit
+
+/// Exchange rates to the euro, in basis points.
+pub constkit.const_table! rate(code: String) -> Int `rates.csv`
+
+/// What each currency is called.
+pub constkit.const_table! currency_name(code: String) -> String `names.csv`
+```
+
+A macro declaration has the same parts every time:
+
+- the keyword, qualified by the file that declares it and marked with `!`:
+  `constkit.const_table!`, as you call `io.print` through `io`;
+- a name, `rate`, and optionally parameters and a result type, written as
+  a function's are;
+- optionally a body between backticks. This macro's body is the CSV file's
+  name.
+
+`pub` in front makes the generated function public, as it does for a
+function you write yourself.
+
+constkit reads its settings from a `[constkit]` table in your `nomi.toml`.
+`dir` is the directory the CSV files are in:
+
+```toml
+# nomi.toml
+[module]
+name = "shop"
+entry_points = ["main"]
+
+[constkit]
+dir = "data"
+```
+
+Each declaration becomes a function that answers `Some(value)` for a key in
+the file and `None` for any other key. You call it like any function:
+
+```nomi
+import {
+    std/io
+    tables
+}
+
+fn main() {
+    code = "gbp"
+    name = tables.currency_name(code) |> Maybe.with_default(code)
+    rate = tables.rate(code) |> Maybe.with_default(0)
+    io.print("${name}: ${rate} basis points")
+}
+```
+
+```text
+$ nomi run main.nomi
+Pound sterling: 11700 basis points
+```
+
+In the editor, go to definition on `tables.rate` jumps to the
+`const_table!` declaration in `tables.nomi`.
+
+### Importing the keyword by name
+
+You can import the keyword itself instead of the file, as you can import a
+function by name. Then you write it without the qualifier:
+
+```nomi
+import constkit.const_table
+
+/// Exchange rates to the euro, in basis points.
+pub const_table! rate(code: String) -> Int `rates.csv`
+```
+
+`import constkit.{const_table as table}` renames it, and the declaration
+becomes `pub table! rate(...)`. The usual import rules apply, so an import
+you don't use is an error.
+
+### Tagged bodies
+
+A body may start with a tag, as a [typed literal](/typed-literals/) does.
+sqlkit's queries are tagged `Sql`:
+
+```nomi
+pub sqlkit.query! user_by_email(email: String) -> Maybe<Users> Sql`
+        SELECT id, email, name, created_at
+        FROM users
+        WHERE email = @email
+    `
+```
+
+Editors highlight a tagged body in the tag's language, so the SQL above is
+highlighted as SQL. The macro sees the tag and decides whether it wants
+one. sqlkit requires `Sql`. constkit's body is a file name, so it refuses
+any tag.
+
+## Seeing the generated code
+
+`nomi expand <file>` prints what each macro declaration in a file became:
+
+```text
+$ nomi expand tables.nomi
+// constkit.const_table! rate (line 4), expanded by the macro const_table of module constkit
+/// Exchange rates to the euro, in basis points.
+pub fn rate(code: String) -> Maybe<Int> {
+    case code {
+        "usd" -> Some(9200)
+        "gbp" -> Some(11700)
+        "jpy" -> Some(61)
+        _ -> None
+    }
+}
+
+// constkit.const_table! currency_name (line 7), expanded by the macro const_table of module constkit
+/// What each currency is called.
+pub fn currency_name(code: String) -> Maybe<String> {
+    case code {
+        "usd" -> Some("US dollar")
+        "gbp" -> Some("Pound sterling")
+        "jpy" -> Some("Japanese yen")
+        _ -> None
+    }
+}
+```
+
+The declaration says `-> Int`, the type of each value, and the function
+returns `Maybe<Int>`, since a key may be missing. A macro decides what its
+declarations mean, so read its documentation, or run `nomi expand`, to see
+the signature you get.
+
+## Errors
+
+The compiler checks the generated code as part of your file. You never see
+an error inside code you did not write. Each error is reported at something
+you wrote.
+
+A macro can say which part of your input each piece of generated code came
+from. constkit links each value to its cell in the CSV file. If someone
+writes a rate in the wrong unit, the error points at the cell:
+
+```text
+$ nomi check .
+FAIL main.nomi
+error: case branch type mismatch: expected Maybe<Int>, got Maybe<Float>
+ --> data/rates.csv:4:5
+  |
+4 | jpy,0.61
+  |     ^^^^
+  = help: values of `rate` are of type `Int`
+```
+
+A macro can also report mistakes itself. Here the first table has a tag and
+the second names a file that does not exist:
+
+```text
+$ nomi check .
+FAIL main.nomi
+error: a const_table's body is the path of its CSV file and takes no tag: remove `Csv`
+ --> tables.nomi:4:5
+  |
+4 | pub const_table! rate(code: String) -> Int Csv`rates.csv`
+  |     ^^^^^^^^^^^^
+
+error: no file data/name.csv
+ --> tables.nomi:7:57
+  |
+7 | pub const_table! currency_name(code: String) -> String `name.csv`
+  |                                                         ^^^^^^^^
+  = help: the path is under the module root, after `[constkit].dir`
+```
+
+When a declaration fails like this, it declares nothing, and the compiler
+reports only the macro's errors. You don't also get an error for each call
+of `tables.rate`.
+
+An error in a part of the generated code that came from nothing you wrote
+is a bug in the macro. The compiler reports it at your declaration and says
+so. Here a version of constkit with a bug writes `Nothing` where it means
+`None`:
+
+```text
+error: the macro `const_table` (module constkit) expanded `constkit.const_table! rate` to code with an error, a defect in the macro: undefined type or variant 'Nothing'
+ --> tables.nomi:4:14
+  |
+4 | pub constkit.const_table! rate(code: String) -> Int `rates.csv`
+  |              ^^^^^^^^^^^^
+  = help: `nomi expand` prints what the declaration expands to
+```
+
+## Files a macro reads
+
+The CSV files are inputs of `tables.nomi`, and so is the macro's own
+source. When one of them changes, the declaration expands again. In the
+editor, saving `data/rates.csv` updates `tables.rate` and every error that
+depends on it, and an error in the CSV file shows in the CSV file. `nomi
+check`, `nomi run` and `nomi build` read the files fresh each time.
+
+The editor keeps each expansion and runs the macro again only when
+something it read has changed: the declaration, the `[constkit]` table, a
+requested file, or the macro's code.
+
+## Writing a macro
+
+A macro is a type that implements the `Macro` interface from
+[`std/macro`](/reference/macro/). Here is a smaller `const_table` than the
+one above. It has no settings and reports fewer mistakes:
+
+```nomi
+import {
+    std/json.Json
+    std/macro.{Declaration, Expansion, Input, Macro, Request, Site, Source, Span}
+}
+
+/// A lookup function over the rows of a CSV file.
+pub macro const_table: ConstTable
+
+type ConstTable
+
+impl Macro for ConstTable {
+    fn request(decl: Declaration, config: Json) -> Request {
+        _ = config
+        files = decl.body |> Maybe.map(fn body -> ["data/${body.text}"]) |> Maybe.with_default([])
+        #Request{files, sites: []}
+    }
+
+    fn expand(
+        decl: Declaration,
+        config: Json,
+        inputs: List<Input>,
+        sites: List<Site>,
+    ) -> Expansion {
+        _ = config
+        _ = sites
+
+        #(param, result) = case #(decl.params, decl.result) {
+            #([p], Some(r)) -> #(p, r)
+            _ -> return Declaration.error(decl, "write a const_table as `name(key: K) -> V`")
+        }
+
+        input = case Iter.first(inputs) {
+            Some(i) -> i
+            None -> return Declaration.error(decl, "the CSV file is missing")
+        }
+
+        visibility = if decl.public { "pub " } else { "" }
+
+        header =
+            Source.new()
+            |> Source.add(
+                "${visibility}fn ${decl.name}(${param.name}: ${param.type_text.text}) -> Maybe<"
+            )
+            |> Source.mapped(result.text, result.span)
+            |> Source.add("> {\n    case ${param.name} {\n")
+
+        rows =
+            input.text
+            |> String.lines()
+            |> Iter.with_index()
+            |> Iter.drop(1)
+            |> Iter.filter(fn #(_, text) -> text != "")
+
+        Iter.reduce(
+            rows,
+            fn src, #(index, text) -> {
+                case String.split(text, ",") {
+                    [key, value] ->
+                        src
+                        |> Source.add("        \"${key}\" -> ")
+                        |> Source.mapped(
+                            "Some(${value})",
+                            Span.on_line(input.path, index + 1, key + ",", value),
+                        )
+                        |> Source.add("\n")
+
+                    _ ->
+                        src
+                }
+            },
+            from: header,
+        )
+        |> Source.add("        _ -> None\n    }\n}\n")
+        |> Source.expansion()
+    }
+}
+```
+
+`pub macro const_table: ConstTable` declares the keyword and the type that
+expands it. The type must be declared in the same file, and the file must
+implement `Macro` for it. `pub` lets other modules use the keyword.
+
+The compiler calls the two functions in turn for each declaration.
+
+**`request`** says what the macro needs to read. It gets the declaration
+and the settings, and returns a `Request`: `files`, paths or globs such as
+`data/*.csv` from the root of the module that uses the macro, and `sites`,
+other macro keywords whose declarations in that module it wants to know
+about. constkit leaves `sites` empty.
+
+**`expand`** writes the code. It gets:
+
+- `decl`, the declaration as you wrote it: its keyword, name, whether it
+  is `pub`, its doc comment, its parameters and result type, and its body.
+  Types arrive as text (`TypeText`), with where they are. The macro never
+  resolves a type. It copies the text into the code it writes, and the
+  checker resolves it there.
+- `config`, the `[constkit]` table from the user's `nomi.toml`, as `Json`,
+  or `Json.Null` when there is none. The table is named after the macro's
+  module.
+- `inputs`, each requested file that exists, with its path and text.
+- `sites`, the declarations that `request` asked about.
+
+It returns an `Expansion`: Nomi source, and diagnostics for the mistakes it
+found. `Declaration.error(decl, message)` is an expansion that declares
+nothing and reports `message` at the declaration.
+
+`Source` builds the source piece by piece. `Source.add` adds text.
+`Source.mapped` adds text and records the span it was made from, a place in
+the user's file or in an input. When the checker finds an error inside a
+mapped piece, it reports the error at that span. That is how the
+`jpy,0.61` error above lands on the cell. Map the whole expression the
+checker might reject: here, `Some(0.61)` is what has the wrong type, so the
+macro maps `Some(${value})`, not only the value. `Source.mapped_with_hint`
+also attaches a hint to such an error. `Span.on_line` places text on a
+line of an input, after the text before it, as with a CSV cell.
+
+The source may start with imports, such as `import std/strings`. Only the
+generated code sees them.
+
+### Checks across declarations, and quick fixes
+
+`std/macro` has two more interfaces, both optional:
+
+- `ProgramCheck` runs once over every declaration of the keyword in the
+  program, for mistakes no single declaration shows. constkit uses it to
+  report two tables that read the same file.
+- `Navigation` answers the editor inside a declaration's body: hover, go
+  to definition, completion, and quick fixes for the diagnostics the macro
+  reported. A quick fix is an `Action`: edits to the user's files, and
+  optionally a `Tool` to run.
+
+A tool is a program in the macro's module, `tools/<name>.nomi`, listed in
+that module's `entry_points`. `nomi tool <module> <name> [args]` runs it in
+the current directory. A tool is an ordinary program with every effect, so
+it can do what a macro may not, such as read a database or write a file.
+constkit's quick fix for a missing CSV file is an `Action` whose `tool` is
+`#Tool{name: "create", args: [path]}`. Choosing it in the editor runs `nomi
+tool constkit create data/name.csv` in the project's root, which writes the
+file, and the editor checks the open files again. The editor runs a tool
+only when you choose the fix that names it. You can also run a tool
+yourself, as you run sqlkit's `prepare` to write the database snapshot.
+
+### What a macro may do
+
+A macro runs whenever code is checked, including in your editor as you
+type, so it runs in a sandbox. Its `request` and `expand` may not print,
+read or write files, use the network, read the clock or randomness, or
+start tasks. The compiler refuses a macro that can reach any of these before it runs it. A
+`const_table` whose `expand` calls `io.read_file` is the error ``its
+`expand` has effects, which a macro may not have while a program is checked
+(ConstTable.expand calls io.read_file)``, at each declaration, with a hint
+to move that work into a tool.
+
+The only files a macro sees are the ones its `request` names. They must be
+under the root of the module that uses the macro: a path that leaves it,
+with `..` or through a symbolic link, is an error at the declaration. The
+compiler records every file it reads for a macro, which is how it knows
+when to expand again.
+
+The code a macro writes is ordinary code in your program. It runs with
+your program's effects, as any library's code does. That is how sqlkit's
+query functions can talk to a database.
+
+### Where a macro lives
+
+A module cannot use a macro it declares. The compiler runs a macro's code
+before it checks the module that uses it, so the two must be separate
+modules. A `const_table!` declaration inside constkit itself is the error
+``a module cannot use its own macros``.
+
+To write a macro for your own app, put it in a subdirectory with its own
+`nomi.toml`, as `macros/constkit/` is in the project above:
+
+```toml
+# macros/constkit/nomi.toml
+[module]
+name = "constkit"
+entry_points = ["tools/create", "tools/rows"]
+```
+
+`entry_points` lists the module's tools. A macro module with no tools
+needs only the `[module]` name. Then require the module in your app's
+`go.mod` and point it at the directory with a `replace` line:
+
+```text
+module shop
+
+go 1.27.0
+
+require constkit v0.0.0
+
+replace constkit => ./macros/constkit
+```
+
+Both lines are needed. Without the `require`, `import constkit` finds no
+module. Files under `macros/constkit/` belong to constkit, not to your app,
+because that directory has its own `nomi.toml`. To share the macro with
+other projects, give its module a `go.mod` and publish it like any Nomi
+module, as described in [Modules & Imports](/modules-and-imports/).
+
+## Compared with Rust's procedural macros
+
+If you know Rust, a Nomi macro is closest to a procedural macro. Like one,
+it is ordinary code in the language, and it must live in a different
+module (in Rust, a different crate) from the code that uses it. The
+differences:
+
+| | Rust procedural macro | Nomi macro |
+|---|---|---|
+| Where it can appear | Expressions, statements, items, attributes, derives | Top-level declarations only |
+| What it receives | Any tokens | One fixed shape: name, parameters, result type, body |
+| What it may do | Anything the build machine allows | No effects; reads only the files it asks for |
+| When it runs again | Each time the crate that uses it is compiled | When something it read changes |
+
+A Nomi macro cannot change code you wrote, and it cannot appear inside a
+function body. Every macro declaration looks the same, so the formatter
+and the editors handle a new macro with no changes.
+
+## Names and limits
+
+<!-- TODO(names-and-limits): which names generated code may use, collisions, and the step and memory budgets. -->
+
+A macro's own code cannot reach outside the Nomi VM that runs it while it
+expands a declaration.
+
+The next chapter, [Locales & Formatting](/locales-and-formatting/), writes
+numbers and lists the way a reader's language writes them.
