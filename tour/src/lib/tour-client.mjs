@@ -258,10 +258,13 @@ const LIVE_HELP_HTML =
   "<p><strong>Interactive code.</strong> Edits run automatically as you type.</p>" +
   "<p>Hover any identifier in the code for its signature and docs.</p>";
 
-function labelStaticGoBlocks(root = document) {
-  for (const pre of root.querySelectorAll("pre.nomi-tour:not(.nomi-code-go):not(.nomi-code-js):not(.nomi-code-nomi)")) {
-    if (pre.querySelector(":scope > span.line")) pre.classList.add("nomi-code-go");
-  }
+// chipped wraps a static block's <pre> in the element that carries its
+// language chip, so the chip stays put while the <pre> scrolls sideways.
+function chipped(pre, chip) {
+  const box = document.createElement("div");
+  box.className = `nomi-chip nomi-chip-${chip}`;
+  box.append(pre);
+  return box;
 }
 
 function attachLiveDot(widget) {
@@ -1010,11 +1013,10 @@ async function highlightStatic(pre) {
   const out = document.createElement("pre");
   out.className = "nomi-tour nomi-code-nomi";
   out.innerHTML = render(query.captures(parser.parse(code).rootNode), [], code);
-  pre.replaceWith(out);
+  pre.replaceWith(chipped(out, "nomi"));
 }
 
 // --- lazy activation: enhance/highlight each block as it nears the viewport ---
-labelStaticGoBlocks();
 
 const io = new IntersectionObserver(
   (entries) => {

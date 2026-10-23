@@ -44,9 +44,16 @@ async function highlight(code, { lang, chip }) {
   const codeNode = pre?.children?.find((node) => node.type === "element" && node.tagName === "code");
   return {
     type: "element",
-    tagName: "pre",
-    properties: { className: `nomi-tour nomi-code-${chip}` },
-    children: codeNode?.children || [],
+    tagName: "div",
+    properties: { className: `nomi-chip nomi-chip-${chip}` },
+    children: [
+      {
+        type: "element",
+        tagName: "pre",
+        properties: { className: `nomi-tour nomi-code-${chip}` },
+        children: codeNode?.children || [],
+      },
+    ],
   };
 }
 

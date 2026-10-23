@@ -102,20 +102,19 @@ pre.nomi-tour {
   max-width: 100%;
   overflow-x: auto;
 }
-pre.nomi-tour.nomi-code-nomi,
-pre.nomi-tour.nomi-code-go,
-pre.nomi-tour.nomi-code-js,
-pre.nomi-tour.nomi-code-toml,
-pre.nomi-tour.nomi-code-sql {
+/* A static block's language chip sits on a wrapper around its <pre>, so it
+   stays in the top-right corner while the <pre> scrolls sideways. */
+.nomi-chip {
   position: relative;
+  margin: 1em 0;
+}
+.nomi-chip > pre.nomi-tour {
+  margin: 0;
   padding-right: 4.75em;
 }
-pre.nomi-tour.nomi-code-nomi::before,
-pre.nomi-tour.nomi-code-go::before,
-pre.nomi-tour.nomi-code-js::before,
-pre.nomi-tour.nomi-code-toml::before,
-pre.nomi-tour.nomi-code-sql::before {
+.nomi-chip::before {
   position: absolute;
+  z-index: 1;
   top: 0.55em;
   right: 0.75em;
   padding: 0.2em 0.5em;
@@ -128,24 +127,24 @@ pre.nomi-tour.nomi-code-sql::before {
   pointer-events: none;
   text-transform: uppercase;
 }
-pre.nomi-tour.nomi-code-nomi::before {
+.nomi-chip-nomi::before {
   content: "Nomi";
   background: #5b79e3;
 }
-pre.nomi-tour.nomi-code-go::before {
+.nomi-chip-go::before {
   content: "Go";
   background: #25845f;
 }
-pre.nomi-tour.nomi-code-js::before {
+.nomi-chip-js::before {
   content: "JS";
   background: #f0db4f;
   color: #323330;
 }
-pre.nomi-tour.nomi-code-toml::before {
+.nomi-chip-toml::before {
   content: "TOML";
   background: #9c4221;
 }
-pre.nomi-tour.nomi-code-sql::before {
+.nomi-chip-sql::before {
   content: "SQL";
   background: #336791;
 }
