@@ -53,6 +53,7 @@ CREATE TABLE orders (
     user_id     INTEGER NOT NULL REFERENCES users (id),
     status      TEXT NOT NULL DEFAULT 'pending'
                 CHECK (status IN ('pending', 'paid', 'shipped', 'cancelled')),
+    -- SQLite keeps a DECIMAL as a 64-bit float, exact to 15 digits.
     total       DECIMAL(12, 2) NOT NULL,
     placed_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -156,7 +157,9 @@ The rest is the code that reads and writes `OrderStatus` as text, and
 Each column's SQL type picks its field's Nomi type:
 
 - `INTEGER` is `Int`, and `TEXT` is `String`.
-- `DECIMAL` is `Decimal`, so a price keeps its cents.
+- `DECIMAL(12, 2)` is a `Decimal` with 2 digits after the point, so
+  `12.50` reads back as `12.50d`. The [decimals](#decimals) section says
+  more.
 - `DATE` is a calendar `Date`, and `TIMESTAMPTZ`, a moment in time, is an
   `Instant`.
 - A nullable column is a `Maybe`: `None` is `NULL`.
@@ -388,14 +391,16 @@ Result<List<#{email: String, last_order: Maybe<Int>, orders: Int}>, sql.Error>
 ```
 
 A struct of your own can hold the rows too. Its fields give the types, so
-the totals need only `!`:
+the count needs only `!`:
 
 ```nomi
-/// Revenue per customer from paid and shipped orders since a moment.
+/// Revenue per customer from paid and shipped orders since a moment. SQLite
+/// declares no type for a sum; the `CAST` declares it DECIMAL(12, 2), so it
+/// reads back at scale 2.
 pub query revenue_since(since: Instant) -> List<CustomerRevenue> `
         SELECT u.id AS user_id, u.email,
                count(*) AS "order_count!",
-               sum(o.total) AS "revenue!"
+               CAST(sum(o.total) AS DECIMAL(12, 2)) AS "revenue!"
         FROM users u
         JOIN orders o ON o.user_id = u.id
         WHERE o.status IN ('paid', 'shipped') AND o.placed_at >= ${since}
@@ -411,6 +416,13 @@ pub struct CustomerRevenue {
     revenue: Decimal
 }
 ```
+
+The sum has a `CAST` because SQLite has no exact decimal arithmetic. It adds
+the totals as floating-point numbers, and doesn't say what type the result
+is. `CAST(... AS DECIMAL(12, 2))` says the result has 2 digits after the
+point, so `revenue` reads back as `12.50d`, not `12.5d`. If floating-point
+error has crept into a sum, so that it is not exactly a number with 2
+decimals, reading it is an error. The value is never rounded for you.
 
 ## Parameters
 
@@ -623,12 +635,12 @@ fn main() -> Result<Unit, Error> {
 ```text
 $ nomi run main.nomi
 ada@example.com placed order 1
-order 2: paid, 30, for ada@example.com
-order 1: pending, 12.5, for ada@example.com
+order 2: paid, 30.00, for ada@example.com
+order 1: pending, 12.50, for ada@example.com
 ada@example.com: 2 orders
 grace@example.com: 0 orders
-ada@example.com: 1 paid orders, 30
-every order: 42.5
+ada@example.com: 1 paid orders, 30.00
+every order: 42.50
 ```
 
 This shows a few more pieces:
@@ -642,9 +654,30 @@ This shows a few more pieces:
   transaction. `shop.total_of_all_orders` folds `all_orders`, a
   `-> Rows<Orders>` query, into a sum.
 
-The order placed at `12.50d` reads back as `12.5`. SQLite stores a
-`DECIMAL` column as a floating-point number, so the extra zero is lost. Keep
-money as a whole number of cents when that matters.
+### Decimals
+
+Every total prints with two decimals, because the `total` column is
+`DECIMAL(12, 2)`. SQLite has no decimal type of its own. It stores a
+`DECIMAL` as a 64-bit floating-point number, which holds any decimal of up
+to 15 digits exactly. The driver keeps that promise:
+
+- It reads a `DECIMAL(p, s)` column at `s` digits after the point:
+  `12.5` comes back as `12.50d`, and `7` as `7.00d`.
+- It refuses to store a `Decimal` of more than 15 digits, which SQLite would
+  round. The error is a `sql.Error.Database` with the code
+  `SQLITE_MISMATCH`.
+- It refuses to read a value with more decimals than the column allows.
+
+`prepare` warns about a `DECIMAL` column that can't keep this promise: one
+declared with more than 15 digits, or with no scale:
+
+```text
+warning: db/migrations/20261201090000_discount.sql:1: `orders.discount` is DECIMAL with no scale, so a value reads back at its shortest scale (12.5, not 12.50): declare DECIMAL(p, s)
+```
+
+For amounts with more digits, or sums over many rows that must always
+succeed, store whole cents in an `INTEGER` column. SQLite's integer
+arithmetic is exact.
 
 ## Errors in the editor
 
@@ -684,9 +717,9 @@ its `Contact` struct:
 
 ```text
 error: Int does not implement SqlText (required by `where T: SqlText`)
-  --> queries.nomi:87:16
+  --> queries.nomi:89:16
    |
-87 |         SELECT email, name FROM users
+89 |         SELECT email, name FROM users
    |                ^^^^^
    = help: write an `impl SqlText for Int` block
    = help: the column `email` (`users.email`) is TEXT, read into a field of a type that implements `SqlText`
@@ -770,8 +803,10 @@ ok shop_test.nomi :: the shop / a failed sign-up leaves nothing behind
 ok shop_test.nomi :: the shop / a join reads every order of a user, newest first
 ok shop_test.nomi :: the shop / an outer join's columns are Maybe, and an aggregate counts
 ok shop_test.nomi :: the shop / revenue sums the paid orders of each customer
+ok shop_test.nomi :: the shop / a total keeps its column's scale, and is exact to 15 digits
+ok shop_test.nomi :: the shop / a sum of many small totals is exact
 ok shop_test.nomi :: the shop / a status update answers the rows it changed
-test result: ok. 8 passed, 0 failed
+test result: ok. 10 passed, 0 failed
 ```
 
 ## `std/sql`
