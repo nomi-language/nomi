@@ -11685,13 +11685,22 @@ handler runs in (§16, *Typed literals*): a `request` or `expand` that can reach
 running app's fields) is refused before it runs, at the declaration, as
 `` the macro `const_table` (module constkit) could not expand `constkit.const_table!
 rate`: its `expand` has effects, which a macro may not have while a
-program is checked (...) ``. Each run is held to 20,000,000 steps (calls,
-backward branches and iteration elements), 10 seconds, and a growth of the
-heap of 1 GiB; one that passes a limit, or faults, is an error at the
-declaration that says which. So `nomi check`, `nomi fmt` and the language
-server run no code that acts outside the VM, whatever a checkout's
-macros are. The code a macro writes runs with the program's
-effects, as any library's code does.
+program is checked (...) ``. Each run is held to a budget of 20,000,000
+steps (calls, backward branches and iteration elements) and a growth of
+the heap of 1 GiB; one that passes either, or faults, is an error at the
+declaration that says which: `` `expand` did not finish within its budget
+of 20,000,000 steps (calls, backward branches and iteration elements) ``.
+Those two decide whether a run succeeds, and neither depends on how fast
+the machine is, so a declaration that expands on a laptop expands on a
+slow build server, and a cached expansion is what any machine would
+answer. The compiler also stops a run still going after two minutes, far
+longer than the whole step budget takes, as a guard against a step that
+takes far longer than any should; that is reported as an internal failure,
+not as the macro's answer, is never cached, and the next check runs the
+macro again. So `nomi check`, `nomi fmt` and the language server run no
+code that acts outside the VM, whatever a checkout's macros are. The code
+a macro writes runs with the program's effects, as any library's code
+does.
 
 An expansion is a function of what it read: the compiler's version, the text
 of every file the macro's program is built from, the declaration, the

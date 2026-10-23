@@ -54,6 +54,12 @@ var ErrLimit = errors.New("vm: the evaluation reached its step or time limit")
 // Limits.Memory. It is an ErrLimit.
 var ErrMemoryLimit = fmt.Errorf("%w: memory", ErrLimit)
 
+// ErrDeadline is Evaluate's answer when the evaluation was still running at
+// Limits.Deadline. It is an ErrLimit. Unlike the steps, the deadline depends
+// on how fast the machine is, so a caller that must answer the same on every
+// machine tells it from the step limit.
+var ErrDeadline = fmt.Errorf("%w: deadline", ErrLimit)
+
 // heapObjects is the bytes of heap objects now.
 func heapObjects() int64 {
 	s := []metrics.Sample{{Name: "/memory/classes/heap/objects:bytes"}}
@@ -88,6 +94,8 @@ type fuel struct {
 	memory, heapBase int64
 	memoryCheck      atomic.Int32
 	overMemory       atomic.Bool
+	// overDeadline records that the run was stopped at its deadline.
+	overDeadline atomic.Bool
 }
 
 func newFuel(lim Limits) *fuel {
@@ -137,6 +145,9 @@ func (f *fuel) burn() error {
 		if f.overMemory.Load() {
 			return ErrMemoryLimit
 		}
+		if f.overDeadline.Load() {
+			return ErrDeadline
+		}
 		return ErrLimit
 	}
 	if f.memory > 0 && f.checkMemory() {
@@ -145,8 +156,9 @@ func (f *fuel) burn() error {
 	}
 	if (!f.deadline.IsZero() || f.stop != nil) && f.ticks.Add(1)&1023 == 0 {
 		if !f.deadline.IsZero() && time.Now().After(f.deadline) {
+			f.overDeadline.Store(true)
 			f.left.Store(-1)
-			return ErrLimit
+			return ErrDeadline
 		}
 		select {
 		case <-f.stop:
@@ -233,6 +245,8 @@ func (m *Machine) Evaluate(ctx context.Context, f *ir.Func, args []any, lim Limi
 			result, err = nil, ErrLimit
 			if run.fuel.overMemory.Load() {
 				err = ErrMemoryLimit
+			} else if run.fuel.overDeadline.Load() {
+				err = ErrDeadline
 			}
 		}
 		if lim.Spent != nil {

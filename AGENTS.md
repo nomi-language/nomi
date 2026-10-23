@@ -132,8 +132,9 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   drivers (`analysis.MacroDrivers`, `name$expand` and friends, under
   `Config.MacroDrivers`), cached per file while every file it read reads
   the same; refuses a `request` or `expand` that reaches an effect
-  (`vm.Machine.Effects`); runs them under `macroLimits` (steps, a
-  deadline and `vm.Limits.Memory`); reads requested files under the
+  (`vm.Machine.Effects`); runs them under `macroLimits` (steps and
+  `vm.Limits.Memory`, which alone decide success, and a hang guard,
+  `vm.ErrDeadline`, whose failure is internal and never cached); reads requested files under the
   declaring module's root through the site's reader; and caches each
   expansion by a hash of everything it read (compiler version, the build's
   file texts, the declaration, the `[<module>]` table, the requested files

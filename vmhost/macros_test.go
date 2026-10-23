@@ -312,9 +312,9 @@ func TestMacro_Sandbox(t *testing.T) {
 		{"effect", "        io.print(\"expanding\")\n        Declaration.error(decl, \"no\")", "",
 			"the macro `gen` (module ext) could not expand `gen! answer`: its `expand` has effects, which a macro may not have while a program is checked ("},
 		{"loop", "        spin(0)", "\nfn spin(n: Int) -> Expansion {\n    spin(n + 1)\n}\n",
-			"could not expand `gen! answer`: `expand` did not finish within 2000000 steps and 10s"},
+			"could not expand `gen! answer`: `expand` did not finish within its budget of 2,000,000 steps (calls, backward branches and iteration elements)"},
 		{"memory", "        grow(\"x\")", "\nfn grow(s: String) -> Expansion {\n    grow(s + s)\n}\n",
-			"could not expand `gen! answer`: `expand` allocated more than 64 MiB"},
+			"could not expand `gen! answer`: `expand` allocated more than its memory budget of 64 MiB"},
 		{"fault", "        _ = Iter.reduce([1], fn a, b -> a / (b - 1), from: 0)\n        Declaration.error(decl, \"no\")", "",
 			"could not expand `gen! answer`: `expand` failed: "},
 	}
@@ -327,6 +327,69 @@ func TestMacro_Sandbox(t *testing.T) {
 				t.Errorf("got:\n%s\nwant it to hold %q at the declaration", text, c.want)
 			}
 		})
+	}
+}
+
+// The steps and the memory decide whether an expansion succeeds, never
+// the clock: a run past its steps fails with the same text under a hang
+// guard of an hour and under the default one. A run the hang guard stops
+// (a nanosecond here, standing in for a machine too slow for any guard) is
+// an internal failure that says so, is not cached, and runs again at the
+// next check, which then answers what the steps decide.
+func TestMacro_HangGuard(t *testing.T) {
+	steps, guard := macroSteps, macroHangGuard
+	t.Cleanup(func() { macroSteps, macroHangGuard = steps, guard })
+	macroSteps = 200_000
+	loop := genMacro("        spin(0)", "\nfn spin(n: Int) -> Expansion {\n    spin(n + 1)\n}\n")
+	const stepsText = "the macro `gen` (module ext) could not expand `gen! answer`: `expand` did not finish within its budget of 200,000 steps (calls, backward branches and iteration elements)"
+	const guardText = "`expand` was still running after 1ns, so the compiler stopped it. This is an internal failure, not the macro's answer"
+
+	app := macroModules(t, loop, map[string]string{"main.nomi": genMain})
+	main := filepath.Join(app, "main.nomi")
+	check := func(g time.Duration) string {
+		macroHangGuard = g
+		return checkText(t, main)
+	}
+	MacroCacheForTest()
+	long := check(time.Hour)
+	if !strings.Contains(long, stepsText) || !strings.Contains(long, "main.nomi:6:1") {
+		t.Fatalf("under an hour's guard the check says:\n%s\nwant %q at the declaration", long, stepsText)
+	}
+	if got := check(guard); got != long {
+		t.Errorf("under the default guard the check says:\n%s\nunder an hour's:\n%s", got, long)
+	}
+
+	before := ExpansionRunsForTest()
+	for range 2 {
+		text := check(time.Nanosecond)
+		if !strings.Contains(text, guardText) || !strings.Contains(text, "Nothing was cached, and the next check runs the macro again") {
+			t.Fatalf("under a guard of 1ns the check says:\n%s\nwant %q", text, guardText)
+		}
+		if strings.Contains(text, "budget of 200,000 steps (calls") {
+			t.Errorf("the hang guard's failure reads as the step budget's:\n%s", text)
+		}
+	}
+	if runs := ExpansionRunsForTest() - before; runs != 2 {
+		t.Errorf("two checks stopped by the guard ran %d expansions, want 2: a stopped run was cached", runs)
+	}
+	if got := check(time.Hour); got != long {
+		t.Errorf("after the guard stopped a run, the check says:\n%s\nwant:\n%s", got, long)
+	}
+
+	// A run that succeeds is cached, and the cached answer is the one the
+	// steps decide: a check under a guard of 1ns finds it and runs nothing.
+	ok := genMacro("        Source.new() |> Source.add(\"fn ${decl.name}() -> Int {\\n    42\\n}\\n\") |> Source.expansion()", "")
+	app = macroModules(t, ok, map[string]string{"main.nomi": genMain})
+	main = filepath.Join(app, "main.nomi")
+	if text := check(time.Hour); text != "" {
+		t.Fatalf("the program does not check:\n%s", text)
+	}
+	before = ExpansionRunsForTest()
+	if text := check(time.Nanosecond); text != "" {
+		t.Errorf("a cached expansion fails under a guard of 1ns:\n%s", text)
+	}
+	if runs := ExpansionRunsForTest() - before; runs != 0 {
+		t.Errorf("a check of a cached expansion ran %d expansions", runs)
 	}
 }
 
