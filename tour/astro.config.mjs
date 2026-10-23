@@ -158,6 +158,7 @@ export default defineConfig({
 						{ label: 'Typed Literals', link: '/typed-literals/' },
 						{ label: 'Locales & Formatting', link: '/locales-and-formatting/' },
 						{ label: 'FFI & Dynamic', link: '/ffi-and-dynamic/' },
+						{ label: 'Databases', link: '/databases/' },
 						{ label: 'Building & Shipping', link: '/building-and-shipping/' },
 					],
 				},
