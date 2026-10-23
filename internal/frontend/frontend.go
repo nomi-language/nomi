@@ -408,6 +408,7 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 		}
 	}
 	var sibDiags Diagnostics
+	sibDiagsOf := map[string]Diagnostics{}
 	for _, key := range sibKeys {
 		sibFA := siblingFAs[key]
 		if _, shared := c.sharedStdlib(key, sibFA); shared {
@@ -425,7 +426,8 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 		if len(own) == 0 {
 			continue
 		}
-		sibDiags = append(sibDiags, c.fileDiagnostics(sibPath, "", own)...)
+		sibDiagsOf[key] = c.fileDiagnostics(sibPath, "", own)
+		sibDiags = append(sibDiags, sibDiagsOf[key]...)
 	}
 	// After every file is checked, so the missing-impl check sees every
 	// recording site. Its errors are the program's; they are reported with
@@ -484,13 +486,19 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 			if _, shared := c.sharedStdlib(key, sibFA); shared || key == c.entryModRel {
 				continue
 			}
-			own := analysis.MacroErrorsAlone(siblingNodes[key], extChecks[key])
-			if len(own) == 0 {
-				continue
-			}
 			sibPath := sibFA.FilePath
 			if sibPath == "" {
 				sibPath = key + ".nomi"
+			}
+			// A file of a macro module that did not build keeps its own
+			// errors: they are why its declarations declare nothing.
+			if analysis.InUnbuiltMacroModule(modules, sibFA.FilePath) {
+				alone = append(alone, sibDiagsOf[key]...)
+				continue
+			}
+			own := analysis.MacroErrorsAlone(siblingNodes[key], extChecks[key])
+			if len(own) == 0 {
+				continue
 			}
 			alone = append(alone, c.fileDiagnostics(sibPath, "", own)...)
 		}

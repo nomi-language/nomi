@@ -662,7 +662,9 @@ func (c *programChecks) assemble(p *CheckedProgram) {
 	if MacroFailed(p.Nodes) {
 		p.Errors[p.Entry] = MacroErrorsAlone(p.Nodes[p.Entry], c.entryMacroChecks(p))
 		for _, key := range c.checked {
-			if !IsStdlibKey(key) {
+			// A file of a macro module that did not build keeps its own
+			// errors (InUnbuiltMacroModule).
+			if fa := p.Files[key]; !IsStdlibKey(key) && (fa == nil || !InUnbuiltMacroModule(p.Nodes, fa.FilePath)) {
 				p.Errors[key] = MacroErrorsAlone(p.Nodes[key], c.macroChecks[key])
 			}
 		}

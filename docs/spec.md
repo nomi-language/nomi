@@ -11728,10 +11728,13 @@ answer. The compiler also stops a run still going after two minutes, far
 longer than the whole step budget takes, as a guard against a step that
 takes far longer than any should; that is reported as an internal failure,
 not as the macro's answer, is never cached, and the next check runs the
-macro again. A declaration whose run is refused or stopped declares
-nothing, and the program reports it alone, as it reports one the macro
-declined; a macro module that does not check is reported with its own
-errors. So `nomi check`, `nomi fmt` and the language server run no
+macro again. A declaration whose run is refused or stopped, or whose
+macro's module does not check, declares nothing, and the program reports
+it alone, as it reports one the macro declined: `` the macro `bytes`
+(module sizes) could not expand `sizes.bytes! max_upload`: its module
+does not check: ... `` at the declaration, beside the macro module's own
+errors in its files, and no error at a use of what it would have
+declared. So `nomi check`, `nomi fmt` and the language server run no
 code that acts outside the VM, whatever a checkout's macros are. The code
 a macro writes runs with the program's effects, as any library's code
 does.

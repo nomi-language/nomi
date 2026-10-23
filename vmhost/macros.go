@@ -387,7 +387,10 @@ func nomiList(items []any) *rt.List[any] {
 func (r *macroRun) expand() *analysis.MacroResult {
 	b := r.build()
 	if b.failure != "" {
-		return failed(b.failure, b.hints...)
+		// The module's own errors are the program's too, and say why.
+		res := failed(b.failure, b.hints...)
+		res.Unbuilt = true
+		return res
 	}
 	res := r.run(b)
 	// The module built, so a failure from here on is the compiler's

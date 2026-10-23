@@ -392,7 +392,7 @@ func (dm *DocumentManager) documentBuild(p *CheckedProgram, key, content, manife
 		errs = append(errs, CheckDuplicateTestNames(own)...)
 	}
 	damaged := p.damaged[key]
-	if MacroFailed(p.Nodes) {
+	if MacroFailed(p.Nodes) && (key == p.Entry || !InUnbuiltMacroModule(p.Nodes, fa.FilePath)) {
 		checks := c.macroChecks[key]
 		if key == p.Entry {
 			checks = c.entryMacroChecks(p)

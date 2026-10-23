@@ -665,6 +665,38 @@ func TestMacro_AFailedExpansionIsReportedAlone(t *testing.T) {
 	}
 }
 
+// A macro whose module does not check declares nothing, and the program
+// reports the macro module's own errors, in its file, and the
+// declarations' failures, alone: main.nomi's calls of what the
+// declarations would have declared are not errors too.
+func TestMacro_AModuleThatDoesNotCheckIsReportedAlone(t *testing.T) {
+	ext := genMacro(`        bad: Int = "x"
+        _ = bad
+        Declaration.error(decl, "no")`, "")
+	other := "import ext.gen\n\npub gen! first\n\npub gen! second\n"
+	main := "import {\n    other\n    std/io\n}\n\nfn main() {\n    io.print(other.first() + other.second())\n}\n"
+	app := macroModules(t, ext, map[string]string{"main.nomi": main, "other.nomi": other})
+	text := checkText(t, filepath.Join(app, "main.nomi"))
+	extFile := filepath.Join(filepath.Dir(app), "ext", "ext.nomi")
+	for _, want := range []string{
+		"the macro `gen` (module ext) could not expand `gen! first`: its module does not check: ",
+		"could not expand `gen! second`",
+		"other.nomi:3:5",
+		"other.nomi:5:5",
+		extFile + ":",
+		"type mismatch",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the check does not say %q:\n%s", want, text)
+		}
+	}
+	for _, unwanted := range []string{"has no member", "main.nomi"} {
+		if strings.Contains(text, unwanted) {
+			t.Errorf("the check says %q beside the macro module's errors:\n%s", unwanted, text)
+		}
+	}
+}
+
 // A type a keyword declaration writes is the file's use of its import,
 // even when the expansion does not name it.
 func TestMacro_TypesADeclarationWritesAreUses(t *testing.T) {

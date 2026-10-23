@@ -182,9 +182,10 @@ func MacroRoot(kd *ast.KeywordDecl) (root string, ok bool) {
 // imports, a type a signature names, a call's result) and say nothing the
 // macro's own error does not. Like a syntax error in an imported file,
 // the failure is reported alone (MacroErrorsAlone), and so is a run the
-// compiler refused or stopped (MacroResult.Refused). A macro whose module
-// does not build, or that wrote ill-formed code, is not a declined
-// declaration: the program's errors, the macro's own file's among them,
+// compiler refused or stopped (MacroResult.Refused) and a declaration
+// whose macro's module did not build (MacroResult.Unbuilt), whose files
+// keep their own errors (InUnbuiltMacroModule). A macro that wrote
+// ill-formed code is not a declined declaration: the program's errors
 // say why.
 func MacroFailed(files map[string][]ast.Node) bool {
 	for key, nodes := range files {
@@ -197,6 +198,36 @@ func MacroFailed(files map[string][]ast.Node) bool {
 				continue
 			}
 			if e := macroExpansionOf(kd); e != nil && e.declined {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// InUnbuiltMacroModule reports whether the file at path is in the module
+// of a macro that did not build for a declaration among the files' nodes
+// (MacroResult.Unbuilt). When the program reports its macro declarations'
+// errors alone (MacroFailed), such a file keeps its own: they are why the
+// macro could not run.
+func InUnbuiltMacroModule(files map[string][]ast.Node, path string) bool {
+	if path == "" {
+		return false
+	}
+	for key, nodes := range files {
+		if IsStdlibKey(key) {
+			continue
+		}
+		for _, n := range nodes {
+			kd, ok := n.(*ast.KeywordDecl)
+			if !ok {
+				continue
+			}
+			e := macroExpansionOf(kd)
+			if e == nil || !e.unbuilt || e.call == nil {
+				continue
+			}
+			if rel, err := filepath.Rel(e.call.Root, path); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 				return true
 			}
 		}

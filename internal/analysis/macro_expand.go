@@ -210,9 +210,12 @@ type MacroResult struct {
 	// Refused is set with Failure when the macro's module built and the
 	// compiler refused or stopped its run: an effect it reaches, a limit,
 	// a fault. The failure says all there is, so the declaration is
-	// declined (MacroFailed). A module that does not build is not refused:
-	// its own errors are among the program's, and say why.
+	// declined (MacroFailed).
 	Refused bool
+	// Unbuilt is set with Failure when the macro's module did not build.
+	// The declaration is declined too, and the module's files keep their
+	// own errors, which say why (InUnbuiltMacroModule).
+	Unbuilt bool
 }
 
 // macroExpansion is what a macro's declaration keeps
@@ -242,6 +245,9 @@ type macroExpansion struct {
 	// declined is whether the macro ran and declined the declaration:
 	// it reported errors and expanded it to nothing (MacroFailed).
 	declined bool
+	// unbuilt is whether the macro's module did not build
+	// (MacroResult.Unbuilt); the declaration is declined then too.
+	unbuilt bool
 	// dropped is whether the expansion's code was left out of the file
 	// because a name it declares collides (checkExpansionCollisions): its
 	// source is kept for `nomi expand`, and the declaration is declined.
@@ -477,7 +483,7 @@ func expandMacro(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite, slo
 	label := fmt.Sprintf("`%s` (module %s)", extName, extModule)
 	if res.Failure != "" {
 		keywordErr(fmt.Sprintf("the macro %s could not expand `%s %s`: %s", label, kd.QualifiedKeyword(), kd.Name, res.Failure), res.FailureHints...)
-		e.declined = res.Refused
+		e.declined, e.unbuilt = res.Refused || res.Unbuilt, res.Unbuilt
 		return []ast.Node{kd}
 	}
 	for _, d := range res.Diagnostics {

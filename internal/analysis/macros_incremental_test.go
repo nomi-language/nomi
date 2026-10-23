@@ -69,6 +69,57 @@ var macrosEdits = []editStep{
 	restore("macro source back", "../csvdata/csvdata.nomi"),
 	{"macro source: an effect, which is refused", "../csvdata/csvdata.nomi", withEffect},
 	restore("macro source without the effect", "../csvdata/csvdata.nomi"),
+	{"macro source: a type error, so it does not build", "../csvdata/csvdata.nomi", withTypeError},
+	restore("macro source that checks again", "../csvdata/csvdata.nomi"),
+}
+
+// withTypeError makes csvdata's `expand` bind a String to an Int, so the
+// macro's module does not check: every declaration declares nothing, and
+// the program reports their failures alone.
+func withTypeError(cur, _ string) (string, bool) {
+	if !strings.Contains(cur, "        decl = call.decl\n") {
+		return "", false
+	}
+	return strings.Replace(cur, "        decl = call.decl\n", "        decl = call.decl\n        _: Int = \"x\"\n", 1), true
+}
+
+// A macro whose module does not check declares nothing, and the program
+// reports each declaration's failure alone: through the program kept for
+// the root and in a document's own build alike, tables.nomi shows the two
+// failures and main.nomi, which calls what they would have declared,
+// shows nothing.
+func TestMacroWhoseModuleDoesNotCheckIsReportedAlone(t *testing.T) {
+	p := macrosProject(t)
+	src := filepath.Join(p.dir, "..", "csvdata", "csvdata.nomi")
+	text, ok := withTypeError(p.texts["../csvdata/csvdata.nomi"], "")
+	if !ok {
+		t.Fatal("csvdata.nomi has no `decl = call.decl` to add the error after")
+	}
+	if err := os.WriteFile(src, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	uri := func(key string) string { return "file://" + filepath.Join(p.dir, key+".nomi") }
+	for _, kept := range []bool{true, false} {
+		dm := newManager()
+		for _, key := range []string{"main", "tables"} {
+			dm.Open(uri(key), p.texts[key])
+		}
+		for _, key := range []string{"main", "tables"} {
+			dm.UpdateImportEdges(uri(key))
+		}
+		if got := analysis.BuildForTest(dm, uri("main"), p.texts["main"], kept).TypeErrors; len(got) != 0 {
+			t.Errorf("kept %v: main.nomi shows %+v, want nothing", kept, got)
+		}
+		got := analysis.BuildForTest(dm, uri("tables"), p.texts["tables"], kept).TypeErrors
+		if len(got) != 2 {
+			t.Fatalf("kept %v: tables.nomi shows %+v, want the two failures", kept, got)
+		}
+		for _, e := range got {
+			if !strings.Contains(e.Message, "(module csvdata) could not expand") || !strings.Contains(e.Message, "its module does not check: "+src+":") {
+				t.Errorf("kept %v: tables.nomi shows %q, want the failure", kept, e.Message)
+			}
+		}
+	}
 }
 
 // withEffect makes csvdata's `expand` print, which the compiler refuses
