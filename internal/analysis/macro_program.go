@@ -181,9 +181,11 @@ func MacroRoot(kd *ast.KeywordDecl) (root string, ok bool) {
 // program's other errors follow from the failure (a name another file
 // imports, a type a signature names, a call's result) and say nothing the
 // macro's own error does not. Like a syntax error in an imported file,
-// the failure is reported alone (MacroErrorsAlone). A macro that
-// could not run, or wrote ill-formed code, is not a declined declaration:
-// the program's errors, the macro's own file's among them, say why.
+// the failure is reported alone (MacroErrorsAlone), and so is a run the
+// compiler refused or stopped (MacroResult.Refused). A macro whose module
+// does not build, or that wrote ill-formed code, is not a declined
+// declaration: the program's errors, the macro's own file's among them,
+// say why.
 func MacroFailed(files map[string][]ast.Node) bool {
 	for key, nodes := range files {
 		if IsStdlibKey(key) {

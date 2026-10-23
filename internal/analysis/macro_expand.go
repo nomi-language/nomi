@@ -207,6 +207,12 @@ type MacroResult struct {
 	// reported at the declaration with FailureHints.
 	Failure      string
 	FailureHints []string
+	// Refused is set with Failure when the macro's module built and the
+	// compiler refused or stopped its run: an effect it reaches, a limit,
+	// a fault. The failure says all there is, so the declaration is
+	// declined (MacroFailed). A module that does not build is not refused:
+	// its own errors are among the program's, and say why.
+	Refused bool
 }
 
 // macroExpansion is what a macro's declaration keeps
@@ -471,6 +477,7 @@ func expandMacro(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite, slo
 	label := fmt.Sprintf("`%s` (module %s)", extName, extModule)
 	if res.Failure != "" {
 		keywordErr(fmt.Sprintf("the macro %s could not expand `%s %s`: %s", label, kd.QualifiedKeyword(), kd.Name, res.Failure), res.FailureHints...)
+		e.declined = res.Refused
 		return []ast.Node{kd}
 	}
 	for _, d := range res.Diagnostics {

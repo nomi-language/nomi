@@ -326,6 +326,17 @@ func TestMacro_Sandbox(t *testing.T) {
 			if !strings.Contains(text, c.want) || !strings.Contains(text, "main.nomi:6:1") {
 				t.Errorf("got:\n%s\nwant it to hold %q at the declaration", text, c.want)
 			}
+			// The declaration declares nothing, and the refusal is
+			// reported alone: no error for the call of `answer`.
+			errs := 0
+			for _, line := range strings.Split(text, "\n") {
+				if !strings.Contains(line, ": help: ") {
+					errs++
+				}
+			}
+			if errs != 1 {
+				t.Errorf("the refusal is not reported alone:\n%s", text)
+			}
 		})
 	}
 }
