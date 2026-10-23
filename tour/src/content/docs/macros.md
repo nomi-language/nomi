@@ -50,10 +50,10 @@ tote,1800
 import csvdata
 
 /// Each product's price, in cents.
-pub csvdata.table! price(sku: String) -> Int `prices.csv`
+pub csvdata.table! price(sku: String) -> Maybe<Int> `prices.csv`
 
 /// What each product is called.
-pub csvdata.table! product_name(sku: String) -> String `names.csv`
+pub csvdata.table! product_name(sku: String) -> Maybe<String> `names.csv`
 ```
 
 A macro declaration has the same parts every time:
@@ -61,7 +61,9 @@ A macro declaration has the same parts every time:
 - the keyword, qualified by the file that declares it and marked with `!`:
   `csvdata.table!`, as you call `io.print` through `io`;
 - a name, `price`, and optionally parameters and a result type, written as
-  a function's are;
+  a function's are. A macro's declaration states the type of what it
+  declares, so `price` is declared `-> Maybe<Int>`, the type of the
+  function you call;
 - optionally a body between backticks. This macro's body is the CSV file's
   name.
 
@@ -82,7 +84,9 @@ dir = "data"
 ```
 
 Each declaration becomes a function that answers `Some(value)` for a key in
-the file and `None` for any other key. You call it like any function:
+the file and `None` for any other key. csvdata refuses a declaration whose
+result is not a `Maybe`: `-> Int` is the error ``a table answers `None` for
+a missing key, so write `-> Maybe<Int>` ``, under the `Int`. You call it like any function:
 
 ```nomi
 import {
@@ -115,7 +119,7 @@ function by name. Then you write it without the qualifier:
 import csvdata.table
 
 /// Each product's price, in cents.
-pub table! price(sku: String) -> Int `prices.csv`
+pub table! price(sku: String) -> Maybe<Int> `prices.csv`
 ```
 
 `import csvdata.{table as csv}` renames it, and the declaration
@@ -169,10 +173,7 @@ pub fn product_name(sku: String) -> Maybe<String> {
 }
 ```
 
-The declaration says `-> Int`, the type of each value, and the function
-returns `Maybe<Int>`, since a key may be missing. A macro decides what its
-declarations mean, so read its documentation, or run `nomi expand`, to see
-the signature you get.
+The generated functions have the signatures the declarations state.
 
 ## Errors
 
@@ -186,7 +187,7 @@ writes a price in dollars instead of cents, the error points at the cell:
 
 ```text
 $ nomi check .
-FAIL main.nomi
+FAIL data/prices.csv
 error: case branch type mismatch: expected Maybe<Int>, got Maybe<Float>
  --> data/prices.csv:4:6
   |
@@ -195,23 +196,26 @@ error: case branch type mismatch: expected Maybe<Int>, got Maybe<Float>
   = help: values of `price` are of type `Int`
 ```
 
-A macro can also report mistakes itself. Here the first table has a tag and
-the second names a file that does not exist:
+`FAIL` names the file that holds the errors, here the CSV file.
+
+A macro can also report mistakes itself, at the part of the declaration
+they are about. Here the first table has a tag and the second names a file
+that does not exist:
 
 ```text
 $ nomi check .
-FAIL main.nomi
+FAIL tables.nomi
 error: a table's body is the path of its CSV file and takes no tag: remove `Csv`
- --> tables.nomi:4:5
+ --> tables.nomi:4:45
   |
-4 | pub table! price(sku: String) -> Int Csv`prices.csv`
-  |     ^^^^^^
+4 | pub table! price(sku: String) -> Maybe<Int> Csv`prices.csv`
+  |                                             ^^^
 
 error: no file data/name.csv
- --> tables.nomi:7:49
+ --> tables.nomi:7:56
   |
-7 | pub table! product_name(sku: String) -> String `name.csv`
-  |                                                 ^^^^^^^^
+7 | pub table! product_name(sku: String) -> Maybe<String> `name.csv`
+  |                                                        ^^^^^^^^
   = help: the path is under the module root, after `[csvdata].dir`
 ```
 
@@ -228,7 +232,7 @@ so. Here a version of csvdata with a bug writes `Nothing` where it means
 error: the macro `table` (module csvdata) expanded `csvdata.table! price` to code with an error, a defect in the macro: undefined type or variant 'Nothing'
  --> tables.nomi:4:13
   |
-4 | pub csvdata.table! price(sku: String) -> Int `prices.csv`
+4 | pub csvdata.table! price(sku: String) -> Maybe<Int> `prices.csv`
   |             ^^^^^^
   = help: `nomi expand` prints what the declaration expands to
 ```
@@ -280,7 +284,7 @@ impl Macro for CsvTable {
 
         #(param, result) = case #(decl.params, decl.result) {
             #([p], Some(r)) -> #(p, r)
-            _ -> return Declaration.error(decl, "write a table as `name(key: K) -> V`")
+            _ -> return Declaration.error(decl, "write a table as `name(key: K) -> Maybe<V>`")
         }
 
         input = case Iter.first(inputs) {
@@ -293,10 +297,10 @@ impl Macro for CsvTable {
         header =
             Source.new()
             |> Source.add(
-                "${visibility}fn ${decl.name}(${param.name}: ${param.type_text.text}) -> Maybe<"
+                "${visibility}fn ${decl.name}(${param.name}: ${param.type_text.text}) -> "
             )
             |> Source.mapped(result.text, result.span)
-            |> Source.add("> {\n    case ${param.name} {\n")
+            |> Source.add(" {\n    case ${param.name} {\n")
 
         rows =
             input.text
@@ -357,7 +361,9 @@ about. csvdata leaves `sites` empty.
 
 It returns an `Expansion`: Nomi source, and diagnostics for the mistakes it
 found. `Declaration.error(decl, message)` is an expansion that declares
-nothing and reports `message` at the declaration.
+nothing and reports `message` at the declaration's keyword, and
+`Expansion.error(span, message)` one that reports it at a span you have:
+`result.span` for the result type, or a body's `tag_span` for its tag.
 
 `Source` builds the source piece by piece. `Source.add` adds text.
 `Source.mapped` adds text and records the span it was made from, a place in
@@ -404,7 +410,9 @@ start tasks. The compiler refuses a macro that can reach any of these
 before it runs it. A `table` whose `expand` calls `io.read_file` is the
 error ``its `expand` has effects, which a macro may not have while a
 program is checked (CsvTable.expand calls io.read_file)``, at each
-declaration, with a hint to move that work into a tool.
+declaration, with a hint to move that work into a tool. A refused
+declaration declares nothing, so as with the macro's own errors, the
+calls of `tables.price` are not errors too.
 
 The only files a macro sees are the ones its `request` names. They must be
 under the root of the module that uses the macro: a path that leaves it,
@@ -481,7 +489,7 @@ generates. The error names both sides. Here `tables.nomi` declares a
 
 ```text
 $ nomi check .
-FAIL main.nomi
+FAIL tables.nomi
 error: `price` is declared here and by `csvdata.table! price` on line 4
   --> tables.nomi:10:4
    |
