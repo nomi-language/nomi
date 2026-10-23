@@ -68,6 +68,11 @@ A macro declaration has the same parts every time:
 `pub` in front makes the generated function public, as it does for a
 function you write yourself.
 
+A macro writes only top-level declarations. It cannot change code you
+wrote, and it cannot appear inside a function body. Since every macro
+declaration has this shape, the formatter and the editors handle a new
+macro with no changes.
+
 csvdata reads its settings from a `[csvdata]` table in your `nomi.toml`.
 `dir` is the directory the CSV files are in:
 
@@ -452,24 +457,6 @@ module. Files under `macros/csvdata/` belong to csvdata, not to your app,
 because that directory has its own `nomi.toml`. To share the macro with
 other projects, give its module a `go.mod` and publish it like any Nomi
 module, as described in [Modules & Imports](/modules-and-imports/).
-
-## Compared with Rust's procedural macros
-
-If you know Rust, a Nomi macro is closest to a procedural macro. Like one,
-it is ordinary code in the language, and it must live in a different
-module (in Rust, a different crate) from the code that uses it. The
-differences:
-
-| | Rust procedural macro | Nomi macro |
-|---|---|---|
-| Where it can appear | Expressions, statements, items, attributes, derives | Top-level declarations only |
-| What it receives | Any tokens | One fixed shape: name, parameters, result type, body |
-| What it may do | Anything the build machine allows | No effects; reads only the files it asks for |
-| When it runs again | Each time the crate that uses it is compiled | When something it read changes |
-
-A Nomi macro cannot change code you wrote, and it cannot appear inside a
-function body. Every macro declaration looks the same, so the formatter
-and the editors handle a new macro with no changes.
 
 ## Names and limits
 
