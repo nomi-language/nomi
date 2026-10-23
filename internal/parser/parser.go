@@ -4927,8 +4927,9 @@ func (p *Parser) parseLambdaStop(stopAtPipe bool) (ast.Node, error) {
 // after it. opening is the trivia after the literal's `{`; the comments in
 // it go above the spread, and the opening trivia answered is what is left
 // to lead the first field or entry.
-func (p *Parser) parseUpdateSpread(opening []ast.Trivia) (ast.Node, int, int, []ast.Trivia, error) {
+func (p *Parser) parseUpdateSpread(opening []ast.Trivia) (updateSpread, []ast.Trivia, error) {
 	spreadTok := p.peek()
+	headStart := p.pos + 1
 	p.advance() // consume DOTDOT
 	// A comment between `..` and the head, or ending the spread's
 	// line, goes after the spread's comma: the first ends that line
@@ -4937,18 +4938,22 @@ func (p *Parser) parseUpdateSpread(opening []ast.Trivia) (ast.Node, int, int, []
 	sameAfterDots, ownAfterDots := p.listBoundaryComments()
 	afterDots := append(sameAfterDots, ownAfterDots...)
 	var head ast.Node
-	if p.bareSpreadEnds(token.RBRACE) {
+	if p.bareSpreadEnds(token.RBRACE) || p.fieldAhead() {
 		// `#{.., city: "NYC"}`: no head. The value already at the
-		// field or key this literal is written at is the base.
+		// field or key this literal is written at is the base. A field
+		// right after the `..` (`#{.. city: "NYC"}`) is a bare spread
+		// missing its comma, which the caller reports, since no head
+		// is followed by a `:`.
 		head = &ast.CurrentValue{Line: spreadTok.Line, Col: spreadTok.Col}
 	} else {
 		p.skipNewlines()
 		var err error
 		head, err = p.parseExpr(1)
 		if err != nil {
-			return nil, 0, 0, nil, err
+			return updateSpread{}, nil, err
 		}
 	}
+	headEnd := p.pos
 	// Comments between `{` and `..` stay above the spread, the first
 	// element, rather than moving below it to the first field.
 	if before := commentsOnly(opening); len(before) > 0 {
@@ -4967,13 +4972,82 @@ func (p *Parser) parseUpdateSpread(opening []ast.Trivia) (ast.Node, int, int, []
 	}
 	var spreadField ast.StructFieldVal
 	p.structLitFieldEnd(&spreadField, true)
+	sp := updateSpread{
+		head:      head,
+		line:      spreadTok.Line,
+		col:       spreadTok.Col,
+		separated: p.commaSince(headEnd),
+		label:     p.spreadLabel(headStart, headEnd),
+	}
 	if comments := append(afterDots, spreadField.Trailing...); len(comments) > 0 {
 		if c := nodeComments(head)(); c != nil {
 			c.Trailing = append(c.Trailing, comments[0])
 			c.After = append(c.After, comments[1:]...)
 		}
 	}
-	return head, spreadTok.Line, spreadTok.Col, opening, nil
+	return sp, opening, nil
+}
+
+// updateSpread is the spread that opens an update literal: its head (an
+// *ast.CurrentValue for a bare `..`), the `..`'s position, whether a comma
+// follows it, and how the error for a missing one names it.
+type updateSpread struct {
+	head      ast.Node
+	line, col int
+	separated bool
+	label     string
+}
+
+// missingComma is the error at the field or entry at, which follows the
+// spread with no comma between them.
+func (sp updateSpread) missingComma(at token.Token) error {
+	return errorAt(at.Line, at.Col, "expected `,` or `}` after %s", sp.label)
+}
+
+// nextPastTrivia answers the first token at or after the cursor that is not
+// a line break, comment or blank line, without consuming anything.
+func (p *Parser) nextPastTrivia() (token.Token, bool) {
+	for i := p.pos; i < len(p.tokens); i++ {
+		switch p.tokens[i].Type {
+		case token.NEWLINE, token.COMMENT, token.BLANK_LINE, token.SEMICOLON:
+			continue
+		case token.EOF:
+			return token.Token{}, false
+		}
+		return p.tokens[i], true
+	}
+	return token.Token{}, false
+}
+
+// fieldAhead reports whether the next tokens past line breaks and comments
+// are a field name and its `:`.
+func (p *Parser) fieldAhead() bool {
+	for i := p.pos; i+1 < len(p.tokens); i++ {
+		switch p.tokens[i].Type {
+		case token.NEWLINE, token.COMMENT, token.BLANK_LINE, token.SEMICOLON:
+			continue
+		}
+		return p.tokens[i].Type == token.IDENT && p.tokens[i+1].Type == token.COLON
+	}
+	return false
+}
+
+// spreadLabel names a spread whose head is the tokens from index from up to
+// to: "`..base`" for a name or a field path, "`..`" for a bare spread, and
+// "the spread" for any other head.
+func (p *Parser) spreadLabel(from, to int) string {
+	var b strings.Builder
+	b.WriteString("..")
+	for i := from; i < to && i < len(p.tokens); i++ {
+		switch p.tokens[i].Type {
+		case token.IDENT, token.TYPE_IDENT, token.DOT:
+			b.WriteString(p.tokens[i].Lexeme)
+		case token.NEWLINE, token.COMMENT, token.BLANK_LINE, token.SEMICOLON:
+		default:
+			return "the spread"
+		}
+	}
+	return "`" + b.String() + "`"
 }
 
 // parseAnonStructLit parses a struct literal with no type name,
@@ -4998,14 +5072,16 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 	// only order under which "a later field wins" is true. Hence one
 	// spread, written FIRST, and the diagnostic below is the mirror of
 	// "list spread `..` must be the last element".
+	separated := true
+	var sp updateSpread
 	if !p.atEnd() && p.peek().Type == token.DOTDOT {
 		var err error
-		spread, spreadLine, spreadCol, opening, err = p.parseUpdateSpread(opening)
+		sp, opening, err = p.parseUpdateSpread(opening)
 		if err != nil {
 			return nil, err
 		}
+		spread, spreadLine, spreadCol, separated = sp.head, sp.line, sp.col, sp.separated
 	}
-	separated := true
 	for !p.atEnd() && p.peek().Type != token.RBRACE {
 		// Collect trivia before the next field. `}` follows → EndTrivia;
 		// another field → LeadingComments on the next StructFieldVal.
@@ -5025,9 +5101,12 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 		if p.peek().Type == token.DOTDOT {
 			return nil, errorAt(p.peek().Line, p.peek().Col, "struct spread `..` must be the first element")
 		}
-		// An update's fields may stack on lines of their own with no
-		// comma (`#{\n..base\n x: 9\n}`); a plain literal's need one.
-		if !separated && spread == nil && p.peek().Type == token.IDENT {
+		// The spread and each field are followed by a comma before the
+		// next field; a line break alone does not separate them.
+		if !separated && p.peek().Type == token.IDENT {
+			if len(fields) == 0 {
+				return nil, sp.missingComma(p.peek())
+			}
 			return nil, missingFieldComma(p.peek(), fields[len(fields)-1].Name)
 		}
 		if p.peek().Type != token.IDENT {
@@ -7917,10 +7996,16 @@ func (p *Parser) parseMapLit(pct token.Token) (ast.Node, error) {
 	opening := p.collectLeadingTrivia()
 	lit := &ast.MapLit{Line: pct.Line, Col: pct.Col}
 	if !p.atEnd() && p.peek().Type == token.DOTDOT {
-		var err error
-		lit.Spread, lit.SpreadLine, lit.SpreadCol, opening, err = p.parseUpdateSpread(opening)
+		sp, rest, err := p.parseUpdateSpread(opening)
 		if err != nil {
 			return nil, err
+		}
+		opening = rest
+		lit.Spread, lit.SpreadLine, lit.SpreadCol = sp.head, sp.line, sp.col
+		if !sp.separated {
+			if next, ok := p.nextPastTrivia(); ok && next.Type != token.RBRACE {
+				return nil, sp.missingComma(next)
+			}
 		}
 	}
 	entries, endTrivia, err := p.parseMapLitEntries(pct.Line, opening)
@@ -8178,7 +8263,11 @@ func (p *Parser) parseMapPattern(typeName ast.TypeExpr, line, col int) (*ast.Map
 			return nil, err
 		}
 		entries = append(entries, ast.MapPatternEntry{Key: keyNode, Pattern: valPat})
+		end := p.pos
 		p.listSeparators(&lc)
+		if !p.commaSince(end) && !p.atEnd() && p.peek().Type != token.RBRACE {
+			return nil, missingEntryComma(p.peek())
+		}
 	}
 	if p.atEnd() || p.peek().Type != token.RBRACE {
 		return nil, p.errorOnLine(line, "expected '}' in map pattern")
@@ -8409,7 +8498,11 @@ func (p *Parser) parseMapLitEntries(line int, opening []ast.Trivia) ([]ast.MapEn
 			return nil, nil, err
 		}
 		entries = append(entries, ast.MapEntry{Key: key, Value: val})
+		end := p.pos
 		p.listSeparators(&lc)
+		if !p.commaSince(end) && !p.atEnd() && p.peek().Type != token.RBRACE {
+			return nil, nil, missingEntryComma(p.peek())
+		}
 	}
 	if p.atEnd() || p.peek().Type != token.RBRACE {
 		return nil, nil, p.errorOnLine(line, "expected '}' to close map literal")

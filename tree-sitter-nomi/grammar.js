@@ -1100,16 +1100,12 @@ module.exports = grammar({
     // are not accepted here and land in the surrounding block/ERROR recovery,
     // matching the Go parser's `struct spread ".." must be the first element`.
     //
-    // Separators are `optional(',')` rather than `commaSep`. `/\s/` is an extra,
-    // so this one spelling covers the inline `#{..base, x: 9}`, the trailing
-    // comma the formatter emits on every multi-line comma list, and the stacked
-    //   #{ \n ..base \n x: 9 \n }
-    // form the Go parser also accepts (its field loop eats a COMMA or NEWLINE
-    // run).
+    // A comma follows the spread and each field but the last, whose comma is
+    // optional, as in every other brace literal.
     struct_update: $ => prec(6, seq(
       '#{',
       $.struct_update_spread,
-      repeat(seq(optional(','), $.struct_update_field)),
+      repeat(seq(',', $.struct_update_field)),
       optional(','),
       '}',
     )),
@@ -2047,7 +2043,7 @@ module.exports = grammar({
       seq(
         '%{',
         choice(
-          seq($.map_update_spread, repeat(seq(optional(','), $.map_entry)), optional(',')),
+          seq($.map_update_spread, repeat(seq(',', $.map_entry)), optional(',')),
           commaSep($.map_entry),
         ),
         '}',

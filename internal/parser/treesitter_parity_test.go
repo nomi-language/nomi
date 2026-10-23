@@ -366,7 +366,7 @@ var rejectedInputs = []parityInput{
 	{"a struct pattern written Name{...}", "fn main() {\n    Point{x, y} = p\n}\n"},
 	{"a dot variant struct pattern written .Variant{...}", "fn main() {\n    x = case s {\n        .Circle{r: 1} -> 0\n        _ -> 1\n    }\n}\n"},
 	{"a file-qualified variant struct pattern written file.Type.Variant{...}", "fn main() {\n    x = case r {\n        Err(sql.Error.Constraint{kind}) -> 0\n        _ -> 1\n    }\n}\n"},
-	{"a map pattern written Map{...}","fn main() {\n    x = case m {\n        Map{\"k\" => v} -> v\n        _ -> 0\n    }\n}\n"},
+	{"a map pattern written Map{...}", "fn main() {\n    x = case m {\n        Map{\"k\" => v} -> v\n        _ -> 0\n    }\n}\n"},
 	{"a percent with a space before its bracket", "fn main() {\n    _s = % [1, 2]\n}\n"},
 	{"a hash with no shape after its name", "fn main() {\n    _p = #Point\n}\n"},
 	// A struct pattern's or literal's fields are separated by commas.
@@ -377,6 +377,18 @@ var rejectedInputs = []parityInput{
 	{"struct literal fields with no comma", "fn main() {\n    _p = #Point{x: 1 y: 2}\n}\n"},
 	{"anonymous struct literal fields with no comma", "fn main() {\n    _p = #{x: 1 y: 2}\n}\n"},
 	{"punned struct literal fields with no comma", "fn main() {\n    _p = #Point{x y}\n}\n"},
+	// So are an update's spread and fields, and a map's entries.
+	{"a struct update with no comma after its spread", "fn main() {\n    _q = #{..p x: 10}\n}\n"},
+	{"struct update fields with no comma", "fn main() {\n    _q = #{..p, x: 10 y: 20}\n}\n"},
+	{"a stacked struct update with no commas", "fn main() {\n    _q = #{\n        ..p\n        x: 7\n        y: 8\n    }\n}\n"},
+	{"a bare struct update with no comma after its spread", "fn main() {\n    _q = #{..p, home: #{.. city: \"NYC\"}}\n}\n"},
+	{"bare struct update fields with no comma", "fn main() {\n    _q = #{..p, home: #{.., city: \"NYC\" zip: \"1\"}}\n}\n"},
+	{"a Struct.update patch's fields with no comma", "fn main() {\n    _q = Struct.update(u, #{home: #{.., city: \"NYC\" zip: \"1\"}})\n}\n"},
+	{"a map update with no comma after its spread", "fn main() {\n    _q = %{..m \"b\" => 2}\n}\n"},
+	{"map update entries with no comma", "fn main() {\n    _q = %{..m, \"a\" => 1 \"b\" => 2}\n}\n"},
+	{"a stacked map update with no commas", "fn main() {\n    _q = %{\n        ..m\n        \"a\" => 1\n    }\n}\n"},
+	{"map literal entries with no comma", "fn main() {\n    _q = %{\"a\" => 1 \"b\" => 2}\n}\n"},
+	{"map pattern entries with no comma", "fn main() {\n    x = case m {\n        %{\"a\" => a \"b\" => b} -> 0\n        _ -> 1\n    }\n}\n"},
 }
 
 // patternInputs put a pattern where the parser reads one: the left side of a
@@ -460,7 +472,7 @@ var patternInputs = []parityInput{
 	{"binding and assertion file-qualified variants", "test \"t\" {\n    Err(sql.Error.Constraint(k)) = r else { return }\n    shapes.Wrap.W(m) = w\n    assert Err(sql.Error.Closed) = r\n}\n"},
 	{"struct pattern field file-qualified variants", "fn main() {\n    x = case s {\n        #{err: sql.Error.Closed} -> 1\n        #Slot{shape: shapes.Shape.Square(n), bag} -> n\n        _ -> 0\n    }\n    if #{err: sql.Error.Closed} = s { 1 } else { 0 }\n}\n"},
 	{"if condition type-qualified variants", "fn main() {\n    if Shape.Circle(r) = s {\n        return r\n    }\n    if Probe.Reading.Steady(r) = s {\n        return r\n    }\n    if Shape.Circle(r) as c = s {\n        return r\n    }\n    if Shape.Circle(r) or Shape.Square(r) = s {\n        return r\n    }\n    if Shape.Circle(#(a, _b)) = s { a } else { 0 }\n}\n"},
-	{"parameter and lambda file-qualified variants","fn f(shapes.Wrap.W(n)) -> Int {\n    g = fn shapes.Wrap.W(m) -> m\n    n\n}\n"},
+	{"parameter and lambda file-qualified variants", "fn f(shapes.Wrap.W(n)) -> Int {\n    g = fn shapes.Wrap.W(m) -> m\n    n\n}\n"},
 }
 
 // treeSitterCLI returns a function that runs scripts/tree-sitter.sh with its
