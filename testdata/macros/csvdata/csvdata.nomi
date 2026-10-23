@@ -4,7 +4,7 @@
 //     import csvdata
 //
 //     /// Exchange rates to the euro, in basis points.
-//     pub csvdata.table! rate(code: String) -> Int `rates.csv`
+//     pub csvdata.table! rate(code: String) -> Maybe<Int> `rates.csv`
 //
 // expands to
 //
@@ -18,15 +18,17 @@
 //
 // The body names the file, under the directory `dir` of the module's
 // `[csvdata]` table, and takes no tag: it is a path, not CSV. Its first
-// row is a header; every other row is a key and a value. A key is a String when the parameter is one, and a value
-// when the result is one; any other key or value is written into the code
-// as it is in the file, so the checker checks it against the declared type
-// and reports a mistake at its cell.
+// row is a header; every other row is a key and a value. The declaration
+// states the function's type, so its result is a `Maybe`: `None` for a key
+// the file does not have. A key is a String when the parameter is one, and
+// a value when the result is `Maybe<String>`; any other key or value is
+// written into the code as it is in the file, so the checker checks it
+// against the declared type and reports a mistake at its cell.
 //
 // This module is written against std/macro alone.
 import {
     std/json.Json
-    std/macro.{Action, Completion, Declaration, Diagnostic, Edit, Expansion, Input}
+    std/macro.{Action, Body, Completion, Declaration, Diagnostic, Edit, Expansion, Input}
     std/macro.{Macro, Navigation, ProgramCheck, Request, Site, Source, Span, Tool}
 }
 
@@ -66,7 +68,18 @@ impl Macro for CsvTable {
 
         result = case decl.result {
             Some(t) -> t
-            None -> return Declaration.error(decl, "a table names its value type: `-> Int`")
+            None -> return Declaration.error(decl, "a table names its result type: `-> Maybe<Int>`")
+        }
+
+        value_type = case maybe_argument(result.text) {
+            Some(t) ->
+                t
+
+            None ->
+                return Expansion.error(
+                    result.span,
+                    "a table answers `None` for a missing key, so write `-> Maybe<${result.text}>`",
+                )
         }
 
         path = case table_path(decl, config) {
@@ -74,14 +87,14 @@ impl Macro for CsvTable {
             None -> return Declaration.error(decl, "a table names its CSV file in backticks")
         }
 
-        case decl.body |> Maybe.flat_map(fn body -> body.tag) {
-            Some(tag) ->
-                return Declaration.error(
-                    decl,
+        case decl.body {
+            Some(#Body{tag: Some(tag), tag_span: Some(span)}) ->
+                return Expansion.error(
+                    span,
                     "a table's body is the path of its CSV file and takes no tag: remove `${tag}`",
                 )
 
-            None -> {}
+            _ -> {}
         }
 
         input = case Input.find(inputs, path) {
@@ -106,7 +119,7 @@ impl Macro for CsvTable {
         }
 
         quote_keys = param.type_text.text == "String"
-        quote_values = result.text == "String"
+        quote_values = value_type == "String"
 
         doc =
             decl.doc
@@ -122,9 +135,9 @@ impl Macro for CsvTable {
             |> Source.mapped(param.name, param.span)
             |> Source.add(": ")
             |> Source.mapped(param.type_text.text, param.type_text.span)
-            |> Source.add(") -> Maybe<")
+            |> Source.add(") -> ")
             |> Source.mapped(result.text, result.span)
-            |> Source.add("> {\n    case ${param.name} {\n")
+            |> Source.add(" {\n    case ${param.name} {\n")
 
         arms = Iter.reduce(
             rows,
@@ -150,7 +163,7 @@ impl Macro for CsvTable {
                 |> Source.mapped_with_hint(
                     "Some(${value})",
                     value_span,
-                    Some("values of `${decl.name}` are of type `${result.text}`"),
+                    Some("values of `${decl.name}` are of type `${value_type}`"),
                 )
                 |> Source.add("\n")
             },
@@ -287,6 +300,13 @@ fn table_path(decl: Declaration, config: Json) -> Maybe<String> {
     decl.body
     |> Maybe.map(fn body -> String.trim(body.text))
     |> Maybe.flat_map(fn text -> if text == "" { None } else { Some(dir + text) })
+}
+
+/// The type argument of `text` when it is `Maybe<T>`: `T`.
+fn maybe_argument(text: String) -> Maybe<String> {
+    text
+    |> String.strip_prefix("Maybe<")
+    |> Maybe.flat_map(fn rest -> String.strip_suffix(rest, ">"))
 }
 
 /// The span of decl's body, or of decl when it has none.

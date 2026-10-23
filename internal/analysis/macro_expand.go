@@ -132,8 +132,9 @@ type MacroBody struct {
 	Span                           MacroSpan
 	StartLine, StartCol, IndentCol int
 	// Tag is the typed-literal tag written before the body (`Sql` in
-	// Sql`...`), empty for none.
-	Tag string
+	// Sql`...`), empty for none, and TagSpan where it is.
+	Tag     string
+	TagSpan MacroSpan
 }
 
 // MacroDeclaration is std/macro's Declaration.
@@ -582,6 +583,9 @@ func macroDeclaration(kd *ast.KeywordDecl, file string) MacroDeclaration {
 		body.StartLine, body.StartCol, body.IndentCol = sl, sc, sc
 		if b.Triple {
 			body.IndentCol = kd.BodyCol
+		}
+		if kd.BodyTag != "" {
+			body.TagSpan = MacroSpan{File: file, Line: b.Line, Col: kd.TagCol(), EndLine: b.Line, EndCol: b.Col}
 		}
 		d.Body = body
 	}

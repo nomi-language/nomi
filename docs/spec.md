@@ -11572,8 +11572,14 @@ and writes declarations with the keyword qualified by it and marked with
 import csvdata
 
 /// Exchange rates to the euro, in basis points.
-pub csvdata.table! rate(code: String) -> Int `rates.csv`
+pub csvdata.table! rate(code: String) -> Maybe<Int> `rates.csv`
 ```
+
+A macro's declaration should state the type of what it declares, so a
+reader of the declaration sees the real signature: `rate` answers `None`
+for a code the table does not have, so its declaration says `->
+Maybe<Int>`, and csvdata refuses `-> Int` with `` a table answers `None`
+for a missing key, so write `-> Maybe<Int>` ``.
 
 The qualifier is the file API object the import binds (§14): `csvdata`
 after `import csvdata` (the module's root file `csvdata.nomi`), `ck`
@@ -11607,13 +11613,14 @@ know. `expand(decl, config, inputs, sites)` then receives:
   and result type as written (`TypeText`: the text, which the macro
   never resolves, and where it is), its raw body (`Body`: the text without
   the indentation a multi-line body's lines share, where each line starts,
-  so `Body.span` places a part of it, and its tag, `Some("Sql")` for
-  ``Sql`...` `` and `None` for an untagged body), its doc comment, the
-  declaring file's path from the module root, and the keyword's position,
-  its `!` included. A macro that wants a tag, or none, says so with
-  `Declaration.error`: csvdata's `table` body is a path, so
-  ``Csv`rates.csv` `` is `` a table's body is the path of its CSV
-  file and takes no tag: remove `Csv` ``;
+  so `Body.span` places a part of it, its tag, `Some("Sql")` for
+  ``Sql`...` `` and `None` for an untagged body, and the tag's span,
+  `tag_span`), its doc comment, the declaring file's path from the module
+  root, and the keyword's position, its `!` included. A macro that wants
+  a tag, or none, says so with `Expansion.error` at the tag or the body:
+  csvdata's `table` body is a path, so ``Csv`rates.csv` `` is `` a
+  table's body is the path of its CSV file and takes no tag: remove
+  `Csv` ``, under `Csv`;
 - `config`, the table of the declaring module's `nomi.toml` named after the
   macro's module (`[csvdata]`), as `Json`, `Json.Null` when there is
   none;
@@ -11690,7 +11697,9 @@ file:
   it on that file.
 
 `Declaration.error(decl, message)` is an expansion that declares nothing and
-reports `message` at the declaration. When a macro answers diagnostics
+reports `message` at the declaration's keyword, and `Expansion.error(span,
+message)` one that reports it at a span the macro has, such as the result
+type's or the tag's. When a macro answers diagnostics
 and no source for a declaration, the declaration declares nothing, and
 the program's other errors (an import of a name it would have declared, a
 call of its function) only follow from that. A program with such a

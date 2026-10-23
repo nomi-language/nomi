@@ -63,7 +63,7 @@ var macrosEdits = []editStep{
 	replace("input body only: a value of the wrong type", "data/names.csv", "Yen ${not interpolated}", "Yen"),
 	replace("declaration body only: another table", "tables", "`names.csv`", "`rates.csv`"),
 	restore("declaration body only: back", "tables"),
-	replace("declaration signature", "tables", "-> Int `rates.csv`", "-> Float `rates.csv`"),
+	replace("declaration signature", "tables", "-> Maybe<Int> `rates.csv`", "-> Maybe<Float> `rates.csv`"),
 	restore("declaration signature back", "tables"),
 	replace("macro source: what it writes", "../csvdata/csvdata.nomi", `"Some(${value})"`, `"Maybe.Some(${value})"`),
 	restore("macro source back", "../csvdata/csvdata.nomi"),

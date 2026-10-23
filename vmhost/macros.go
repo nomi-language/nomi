@@ -737,7 +737,7 @@ func declarationArgs(d analysis.MacroDeclaration) []any {
 		body = *d.Body
 	}
 	return []any{d.Keyword, d.Name, d.Public, params, hasResult, result,
-		hasBody, body.Text, spanFields(body.Span), body.StartLine, body.StartCol, body.IndentCol, body.Tag != "", body.Tag,
+		hasBody, body.Text, spanFields(body.Span), body.StartLine, body.StartCol, body.IndentCol, body.Tag != "", body.Tag, spanFields(body.TagSpan),
 		d.Doc, d.File, spanFields(d.Span)}
 }
 
