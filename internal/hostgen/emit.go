@@ -561,9 +561,13 @@ func (g *Generator) in(s *Shape, t Type) (string, error) {
 		if err := g.inEnum(&w, s, t); err != nil {
 			return "", err
 		}
+	case s.Kind == SHost && s.Name == dynamicName && isEmptyInterface(t) && g.handles[TypeKey(t)] == "":
+		// A Dynamic is an rt.Dynamic; a Go empty-interface slot takes the
+		// value it wraps.
+		fmt.Fprintf(&w, "\td, ok := v.(rt.Dynamic)\n\tif !ok {\n\t\treturn out, hostadapt.Want(%q, v)\n\t}\n\treturn d.Inner, nil\n", s.String())
 	case s.Kind == SHost && g.handles[TypeKey(t)] == "" && rtHeld[s.Name] != "":
 		if rtHeld[s.Name] != TypeKey(t) {
-			return "", fmt.Errorf("%s crosses as Go %s, not %s", s.Name, rtHeld[s.Name], t)
+			return "", rtHeldRefusal(s, t)
 		}
 		fmt.Fprintf(&w, "\tx, ok := v.(%s)\n\tif !ok {\n\t\treturn out, hostadapt.Want(%q, v)\n\t}\n\treturn x, nil\n", goT, s.String())
 	case s.Kind == SMaybe && t.Kind() == reflect.Pointer && g.handles[TypeKey(t)] == "":
@@ -623,6 +627,17 @@ func (g *Generator) in(s *Shape, t Type) (string, error) {
 				fmt.Fprintf(&w, "\treturn %s, nil\n", x)
 			}
 		}
+	case s.Kind == SDistinct && len(s.Elems) == 1:
+		// A distinct over a type that is no scalar (a struct, a List,
+		// another distinct) holds its inner value in its one ref slot, and
+		// crosses as whatever that value crosses as.
+		inner, err := g.in(s.Elems[0], t)
+		if err != nil {
+			return "", fmt.Errorf("%s over %s: %w", s, s.Elems[0], err)
+		}
+		d := g.distinctDesc(s)
+		fmt.Fprintf(&w, "\tr, err := hostadapt.Record(v, %q)\n\tif err != nil {\n%s\t}\n", s.Name, fail)
+		fmt.Fprintf(&w, "\tx, err := hostadapt.RefField(r, b.%s, 0, 0, \"\")\n\tif err != nil {\n%s\t}\n\treturn b.%s(fr, x)\n", d, fail, inner)
 	case s.Kind == SHost:
 		if got := g.handles[TypeKey(t)]; got != s.Name {
 			return "", fmt.Errorf("Go %s is not registered as host type %s (registered: %q)", t, s.Name, got)
@@ -843,9 +858,13 @@ func (g *Generator) out(s *Shape, t Type) (string, error) {
 		if err := g.outEnum(&w, s, t); err != nil {
 			return "", err
 		}
+	case s.Kind == SHost && s.Name == dynamicName && isEmptyInterface(t) && g.handles[TypeKey(t)] == "":
+		// A Go empty-interface value becomes the Dynamic that wraps it; one
+		// that already holds an rt.Dynamic is that Dynamic.
+		w.WriteString("\tif d, ok := v.(rt.Dynamic); ok {\n\t\treturn d, nil\n\t}\n\treturn rt.Dynamic{Inner: v}, nil\n")
 	case s.Kind == SHost && g.handles[TypeKey(t)] == "" && rtHeld[s.Name] != "":
 		if rtHeld[s.Name] != TypeKey(t) {
-			return "", fmt.Errorf("%s crosses as Go %s, not %s", s.Name, rtHeld[s.Name], t)
+			return "", rtHeldRefusal(s, t)
 		}
 		w.WriteString("\treturn v, nil\n")
 	case s.Kind == SList && t.Kind() == reflect.Slice && !isByteKind(t.Elem()):
@@ -898,6 +917,15 @@ func (g *Generator) out(s *Shape, t Type) (string, error) {
 			}
 		}
 		w.WriteString("\treturn r, nil\n")
+	case s.Kind == SDistinct && len(s.Elems) == 1:
+		// A distinct over a type that is no scalar holds the value Go's
+		// converts to in its one ref slot.
+		d := g.distinctDesc(s)
+		fmt.Fprintf(&w, "\tr := b.%s.New()\n", d)
+		if err := g.store(&w, "r", 0, s.Elems[0], t, "v", false, ""); err != nil {
+			return "", fmt.Errorf("%s over %s: %w", s, s.Elems[0], err)
+		}
+		w.WriteString("\treturn r, nil\n")
 	case s.Kind == SHost:
 		if got := g.handles[TypeKey(t)]; got != s.Name {
 			return "", fmt.Errorf("Go %s is not registered as host type %s (registered: %q)", t, s.Name, got)
@@ -912,6 +940,15 @@ func (g *Generator) out(s *Shape, t Type) (string, error) {
 }
 
 // --- scalars -----------------------------------------------------------------
+
+// rtHeldRefusal refuses an rt-held host type against Go t, which is not the
+// Go type its value is.
+func rtHeldRefusal(s *Shape, t Type) error {
+	if s.Name == dynamicName {
+		return fmt.Errorf("Dynamic crosses as a Go empty interface (any) or %s, not %s", rtHeld[s.Name], t)
+	}
+	return fmt.Errorf("%s crosses as Go %s, not %s", s.Name, rtHeld[s.Name], t)
+}
 
 func isScalar(s *Shape) bool {
 	switch s.Kind {
@@ -1299,6 +1336,10 @@ func (g *Generator) typ(t Type) (string, error) {
 			sig += " (" + strings.Join(out, ", ") + ")"
 		}
 		return sig, nil
+	case reflect.Interface:
+		if t.NumMethod() == 0 {
+			return "any", nil
+		}
 	}
 	return "", fmt.Errorf("Go %s has no spelling the generator writes", t)
 }

@@ -87,7 +87,7 @@ func (gt *goTypes) fromTypes(t types.Type) (hostgen.Type, error) {
 		obj := x.Obj()
 		if obj.Pkg() == nil {
 			if obj.Name() == "error" {
-				return &astType{kind: reflect.Interface, name: "error", str: "error"}, nil
+				return &astType{kind: reflect.Interface, name: "error", str: "error", methods: 1}, nil
 			}
 			return gt.fromTypes(x.Underlying())
 		}
@@ -114,7 +114,7 @@ func (gt *goTypes) fromTypes(t types.Type) (hostgen.Type, error) {
 			return nil, err
 		}
 		ut := u.(*astType)
-		nt.kind, nt.elem, nt.key, nt.fields, nt.in, nt.out, nt.variadic = ut.kind, ut.elem, ut.key, ut.fields, ut.in, ut.out, ut.variadic
+		nt.kind, nt.elem, nt.key, nt.fields, nt.in, nt.out, nt.variadic, nt.methods = ut.kind, ut.elem, ut.key, ut.fields, ut.in, ut.out, ut.variadic, ut.methods
 		return nt, nil
 	case *types.Basic:
 		switch x.Kind() {
@@ -160,7 +160,7 @@ func (gt *goTypes) fromTypes(t types.Type) (hostgen.Type, error) {
 		if x.Empty() {
 			return &astType{kind: reflect.Interface, str: "interface {}"}, nil
 		}
-		return &astType{kind: reflect.Interface, str: "interface {...}"}, nil
+		return &astType{kind: reflect.Interface, str: "interface {...}", methods: x.NumMethods()}, nil
 	case *types.Signature:
 		return gt.fromSignature(x)
 	case *types.Struct:

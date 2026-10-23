@@ -126,7 +126,7 @@ func validateFunctionSignature(projectRoot, importPath string, exp DiscoveredExp
 				"write a non-generic Go function that calls it and bind that",
 			loc, exp.FuncName, importPath)}
 	}
-	check.begin(loc, exp.FuncName, importPath, exp.Structs)
+	check.begin(loc, exp.FuncName, importPath, exp)
 	var problems []string
 	goParams, unsupported := goFieldListNomiTypes(goFunc.typ.Params, check.boundTypes, goFunc.imports, true)
 	for _, msg := range unsupported {
@@ -157,8 +157,8 @@ func validateFunctionSignature(projectRoot, importPath string, exp DiscoveredExp
 			}
 			if !check.matches(want, declared) {
 				problems = append(problems, fmt.Sprintf(
-					"%s: signature mismatch for Go function %q in package %q: %s projects to %s, but Nomi declares %s",
-					loc, exp.FuncName, importPath, paramLabel, want, declared.TypeString()))
+					"%s: signature mismatch for Go function %q in package %q: %s projects to %s, but Nomi declares %s%s",
+					loc, exp.FuncName, importPath, paramLabel, want, declared.TypeString(), check.hint(want, declared)))
 				continue
 			}
 			problems = append(problems, check.slotStructs(paramLabel+" struct", want, declared)...)
@@ -180,8 +180,8 @@ func validateFunctionSignature(projectRoot, importPath string, exp DiscoveredExp
 	}
 	if !check.matches(wantReturn, declared) {
 		problems = append(problems, fmt.Sprintf(
-			"%s: signature mismatch for Go function %q in package %q: return projects to %s, but Nomi declares %s",
-			loc, exp.FuncName, importPath, wantReturn, declared.TypeString()))
+			"%s: signature mismatch for Go function %q in package %q: return projects to %s, but Nomi declares %s%s",
+			loc, exp.FuncName, importPath, wantReturn, declared.TypeString(), check.hint(wantReturn, declared)))
 		return problems
 	}
 	return append(problems, check.slotStructs("return struct", wantReturn, declared)...)
@@ -261,6 +261,11 @@ func (p *goProjection) String() string {
 // fields to the Go struct's. A Go struct in a slot that declares a projected
 // scalar, an opaque binding, a generic, a tuple or a function type is a
 // mismatch, and so is a Nomi struct in a slot whose Go type is no struct.
+//
+// A distinct type crosses as its inner type does, so one the check reads
+// (declared in the binding's file, or std's Duration and Instant) is
+// compared through its inner type, at every depth. Dynamic is a leaf: a Go
+// empty interface or rt.Dynamic projects to it, and nothing else does.
 type projectionCheck struct {
 	boundTypes goTypeBindings
 	goStructs  map[string]goStructSymbol
@@ -270,13 +275,59 @@ type projectionCheck struct {
 
 	loc, funcName, importPath string
 	nomiStructs               map[string]*nomiast.StructDef
+	nomiDistincts             map[string]*nomiast.TypeDef
 	// seen is each (Go struct, Nomi struct) pair whose fields the check of
 	// one slot has compared, so a recursive struct ends.
 	seen map[[2]string]bool
+	// unwrapping is each distinct whose inner type the check is comparing,
+	// so a distinct that reaches itself ends.
+	unwrapping map[string]bool
 }
 
-func (c *projectionCheck) begin(loc, funcName, importPath string, nomiStructs map[string]*nomiast.StructDef) {
-	c.loc, c.funcName, c.importPath, c.nomiStructs = loc, funcName, importPath, nomiStructs
+func (c *projectionCheck) begin(loc, funcName, importPath string, exp DiscoveredExport) {
+	c.loc, c.funcName, c.importPath = loc, funcName, importPath
+	c.nomiStructs, c.nomiDistincts = exp.Structs, exp.Distincts
+	c.unwrapping = map[string]bool{}
+}
+
+// stdDistinctInner is the inner type of each std distinct a binding may
+// name: Duration and Instant are `opaque type ... Int`, so an int64 slot
+// carries either one, as well as time.Duration and time.Time.
+var stdDistinctInner = map[string]nomiast.TypeExpr{
+	ffitypes.NomiDuration: &nomiast.SimpleType{Name: ffitypes.NomiInt},
+	ffitypes.NomiInstant:  &nomiast.SimpleType{Name: ffitypes.NomiInt},
+}
+
+// distinct reports whether t names a distinct type the check reads (one
+// declared in the binding's file, or std's Duration and Instant), and its
+// inner type: nil for a marker, which holds no value and has no Go
+// projection.
+func (c *projectionCheck) distinct(t nomiast.TypeExpr) (string, nomiast.TypeExpr, bool) {
+	v, ok := t.(*nomiast.SimpleType)
+	if !ok {
+		return "", nil, false
+	}
+	if d := c.nomiDistincts[v.Name]; d != nil {
+		return v.Name, d.InnerTypeExpr, true
+	}
+	if c.nomiStructs[v.Name] != nil || c.opaque[v.Name] {
+		return "", nil, false
+	}
+	if inner, ok := stdDistinctInner[v.Name]; ok {
+		return v.Name, inner, true
+	}
+	return "", nil, false
+}
+
+// unwrapped calls f with the inner type of the distinct t names, and
+// reports false for a marker or a distinct that reaches itself.
+func (c *projectionCheck) unwrapped(name string, inner nomiast.TypeExpr, f func(nomiast.TypeExpr) bool) bool {
+	if inner == nil || c.unwrapping[name] {
+		return false
+	}
+	c.unwrapping[name] = true
+	defer delete(c.unwrapping, name)
+	return f(inner)
 }
 
 // slotStructs is structs for one parameter or result.
@@ -300,6 +351,11 @@ func (c *projectionCheck) matches(p *goProjection, t nomiast.TypeExpr) bool {
 	if t == nil {
 		return false
 	}
+	// A distinct crosses as its inner type does, at any depth; Duration
+	// also fills a time.Duration slot, and Instant a time.Time one.
+	if name, inner, ok := c.distinct(t); ok && !p.isLeaf(name) {
+		return c.unwrapped(name, inner, func(inner nomiast.TypeExpr) bool { return c.matches(p, inner) })
+	}
 	if p.kind == projStruct {
 		return c.namesStruct(t)
 	}
@@ -315,6 +371,47 @@ func (c *projectionCheck) matches(p *goProjection, t nomiast.TypeExpr) bool {
 		return p.kind == projFunc && c.allMatch(p.args, v.Params) && c.matches(p.ret, v.Return)
 	}
 	return p.String() == t.TypeString()
+}
+
+// hint explains a mismatch the projection table alone does not: a Dynamic
+// declared against a Go type that is no empty interface.
+func (c *projectionCheck) hint(p *goProjection, t nomiast.TypeExpr) string {
+	if c.dynamicAgainstConcrete(p, t) {
+		return "; Dynamic crosses only as a Go empty interface (any) or rt.Dynamic, so declare the type the Go value has"
+	}
+	return ""
+}
+
+// dynamicAgainstConcrete reports whether t declares Dynamic somewhere p
+// projects another type.
+func (c *projectionCheck) dynamicAgainstConcrete(p *goProjection, t nomiast.TypeExpr) bool {
+	if name, inner, ok := c.distinct(t); ok && !p.isLeaf(name) {
+		return c.unwrapped(name, inner, func(inner nomiast.TypeExpr) bool { return c.dynamicAgainstConcrete(p, inner) })
+	}
+	switch v := t.(type) {
+	case *nomiast.SimpleType:
+		return v.Name == ffitypes.NomiDynamic && !p.isLeaf(ffitypes.NomiDynamic) && c.nomiStructs[v.Name] == nil
+	case *nomiast.GenericType:
+		return p.kind == projGeneric && c.anyDynamicAgainstConcrete(p.args, v.Params)
+	case *nomiast.FuncType:
+		if c.anyDynamicAgainstConcrete(p.args, v.Params) {
+			return true
+		}
+		return p.kind == projFunc && v.Return != nil && c.dynamicAgainstConcrete(p.ret, v.Return)
+	}
+	return false
+}
+
+func (c *projectionCheck) anyDynamicAgainstConcrete(ps []*goProjection, ts []nomiast.TypeExpr) bool {
+	if len(ps) != len(ts) {
+		return false
+	}
+	for i := range ps {
+		if c.dynamicAgainstConcrete(ps[i], ts[i]) {
+			return true
+		}
+	}
+	return false
 }
 
 func (c *projectionCheck) allMatch(ps []*goProjection, ts []nomiast.TypeExpr) bool {
@@ -350,6 +447,14 @@ func (c *projectionCheck) namesStruct(t nomiast.TypeExpr) bool {
 // structs compares the fields of each Go struct in p with the declaring
 // file's Nomi struct in the same place of t. t must match p.
 func (c *projectionCheck) structs(label string, p *goProjection, t nomiast.TypeExpr) []string {
+	if name, inner, ok := c.distinct(t); ok && !p.isLeaf(name) {
+		var problems []string
+		c.unwrapped(name, inner, func(inner nomiast.TypeExpr) bool {
+			problems = c.structs(label, p, inner)
+			return true
+		})
+		return problems
+	}
 	switch p.kind {
 	case projStruct:
 		if v, ok := t.(*nomiast.SimpleType); ok {
@@ -415,8 +520,8 @@ func (c *projectionCheck) structFields(label, goName, nomiName string) []string 
 				declared = nomiFieldType.TypeString()
 			}
 			problems = append(problems, fmt.Sprintf(
-				"%s: signature mismatch for Go function %q in package %q: %s field %q projects to %s, but Nomi %s declares %s",
-				c.loc, c.funcName, c.importPath, label, name, projected, nomiName, declared))
+				"%s: signature mismatch for Go function %q in package %q: %s field %q projects to %s, but Nomi %s declares %s%s",
+				c.loc, c.funcName, c.importPath, label, name, projected, nomiName, declared, c.hint(projected, nomiFieldType)))
 			continue
 		}
 		problems = append(problems, c.structs(fmt.Sprintf("%s field %q struct", label, name), projected, nomiFieldType)...)
@@ -573,7 +678,7 @@ func goExprNomiType(expr goast.Expr, boundTypes goTypeBindings, imports map[stri
 		return nil, fmt.Errorf("channel type %s is not automatically converted; declare it as an opaque type or normalize it in Go", goNodeString(expr))
 	case *goast.SelectorExpr:
 		if importPath, ok := selectorImportPath(v, imports); ok {
-			if nomi, projected := ffitypes.NomiForGoStdlibType(importPath, v.Sel.Name); projected {
+			if nomi, projected := ffitypes.NomiForGoNamedType(importPath, v.Sel.Name); projected {
 				return projLeafOf(nomi), nil
 			}
 		}

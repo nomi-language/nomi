@@ -65,9 +65,12 @@ type DiscoveredExport struct {
 	Params      []nomiast.Param
 	ReturnType  nomiast.TypeExpr
 	Structs     map[string]*nomiast.StructDef
-	SourceFile  string
-	SourceLine  int
-	SourceCol   int
+	// Distincts are the declaring file's distinct types (`type Id Int`), by
+	// name.
+	Distincts  map[string]*nomiast.TypeDef
+	SourceFile string
+	SourceLine int
+	SourceCol  int
 	// AlsoDeclaredIn is every other file that declares this binding under the
 	// same Key, for an entry-scoped one (EntryKey != ""). Two files share a Key
 	// only when BindingModule falls back to their base name, with no go.mod
@@ -377,8 +380,14 @@ func collectExternPackages(nodes []nomiast.Node, aliases map[string]*nomiast.Ext
 func collectForeignBindings(file string, nodes []nomiast.Node, moduleName, owner string, aliases map[string]*nomiast.ExternPackage, byImportPath map[string]*DiscoveredPackage) {
 	structBindings := make(map[string]*nomiast.StructDef)
 	collectPlainStructBindings(nodes, structBindings)
+	distincts := make(map[string]*nomiast.TypeDef)
+	for _, n := range nodes {
+		if v, ok := n.(*nomiast.TypeDef); ok {
+			distincts[v.Name] = v
+		}
+	}
 	collectForeignTypeBindings(file, nodes, moduleName, owner, aliases, byImportPath)
-	collectForeignFuncBindings(file, nodes, moduleName, owner, aliases, byImportPath, structBindings)
+	collectForeignFuncBindings(file, nodes, moduleName, owner, aliases, byImportPath, structBindings, distincts)
 }
 
 func collectPlainStructBindings(nodes []nomiast.Node, structBindings map[string]*nomiast.StructDef) {
@@ -421,11 +430,11 @@ func collectForeignTypeBindings(file string, nodes []nomiast.Node, moduleName, o
 	}
 }
 
-func collectForeignFuncBindings(file string, nodes []nomiast.Node, moduleName, owner string, aliases map[string]*nomiast.ExternPackage, byImportPath map[string]*DiscoveredPackage, structBindings map[string]*nomiast.StructDef) {
+func collectForeignFuncBindings(file string, nodes []nomiast.Node, moduleName, owner string, aliases map[string]*nomiast.ExternPackage, byImportPath map[string]*DiscoveredPackage, structBindings map[string]*nomiast.StructDef, distincts map[string]*nomiast.TypeDef) {
 	for _, n := range nodes {
 		switch v := n.(type) {
 		case *nomiast.ImplBlock:
-			collectForeignFuncBindings(file, v.Items, moduleName, implOwnerKey(v.Receiver, v.Interface), aliases, byImportPath, structBindings)
+			collectForeignFuncBindings(file, v.Items, moduleName, implOwnerKey(v.Receiver, v.Interface), aliases, byImportPath, structBindings, distincts)
 		case *nomiast.ExternFunc:
 			if v.ForeignAlias == "" || v.ForeignName == "" {
 				continue
@@ -443,6 +452,7 @@ func collectForeignFuncBindings(file string, nodes []nomiast.Node, moduleName, o
 				Params:      v.Params,
 				ReturnType:  v.ReturnTypeExpr,
 				Structs:     cloneStructBindings(structBindings),
+				Distincts:   distincts,
 				SourceFile:  file,
 				SourceLine:  v.ForeignNameLine,
 				SourceCol:   v.ForeignNameCol,
