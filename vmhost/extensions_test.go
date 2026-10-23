@@ -349,6 +349,45 @@ func TestExtension_SourceImportsAndSites(t *testing.T) {
 	}
 }
 
+// An expansion that copies a type the declaration names (`gen origin ->
+// Point`) uses the declaring file's import of it: the import is not
+// unused. An import neither the file nor the expansion names still is.
+func TestExtension_ExpansionUsesTheDeclaringFilesImports(t *testing.T) {
+	body := `        result = decl.result |> Maybe.map(fn r -> r.text) |> Maybe.with_default("Int")
+        Source.new()
+        |> Source.add("fn ${decl.name}() -> ${result} {\n    #${result}{x: 7}\n}\n")
+        |> Source.expansion()`
+	main := "import {\n    ext.gen\n    shapes.{Point, Size}\n    std/io\n}\n\ngen origin -> Point\n\nfn main() {\n    io.print(origin().x)\n}\n"
+	shapes := "pub struct Point {\n    x: Int\n}\n\npub struct Size {\n    w: Int\n}\n"
+	app := extensionModules(t, genExtension(body, ""), map[string]string{"main.nomi": main, "shapes.nomi": shapes})
+	text := checkText(t, filepath.Join(app, "main.nomi"))
+	if strings.Contains(text, "'Point' is unused") {
+		t.Fatalf("the import the expansion uses is reported unused:\n%s", text)
+	}
+	if !strings.Contains(text, "imported name 'Size' is unused") {
+		t.Fatalf("the import nothing uses is not reported:\n%s", text)
+	}
+	writeFile(t, filepath.Join(app, "main.nomi"), strings.Replace(main, "{Point, Size}", "Point", 1))
+	if got := runText(t, filepath.Join(app, "main.nomi")); got != "7\n" {
+		t.Errorf("got %q", got)
+	}
+}
+
+// A `once` an expansion declares is lowered as one the file wrote.
+func TestExtension_ExpansionDeclaresAOnce(t *testing.T) {
+	body := `        Source.new()
+        |> Source.add("once ${decl.name}: List<Int> = [1, 2, 3] |> Iter.map(fn n -> n * 2) |> Iter.to_list()\n")
+        |> Source.expansion()`
+	main := "import {\n    ext.gen\n    std/io\n}\n\ngen doubled\n\nfn main() {\n    io.print(doubled)\n}\n"
+	app := extensionModules(t, genExtension(body, ""), map[string]string{"main.nomi": main})
+	if text := checkText(t, filepath.Join(app, "main.nomi")); text != "" {
+		t.Fatalf("the program does not check:\n%s", text)
+	}
+	if got := runText(t, filepath.Join(app, "main.nomi")); got != "[2, 4, 6]\n" {
+		t.Errorf("got %q", got)
+	}
+}
+
 // Declaring, importing and staging.
 func TestExtension_DeclaringAndImporting(t *testing.T) {
 	ok := genExtension("        Source.new() |> Source.add(\"fn ${decl.name}() -> Int {\\n    42\\n}\\n\") |> Source.expansion()", "")

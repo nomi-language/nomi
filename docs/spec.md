@@ -11613,7 +11613,10 @@ file:
   ordinary duplicate-declaration error.
 - The source may start with whole-file imports (`import std/strings`),
   which only it sees, under names the file's code cannot write; an import
-  with selected names is an error.
+  with selected names is an error. A name the source uses through one of
+  the declaring file's own imports is the file's use of that import, so an
+  import that only a declaration's types need (`query user(id: Int) ->
+  Maybe<User>`, whose expansion returns `Maybe<User>`) is not unused.
 - An error the checker reports inside a mapped range is reported at the
   range's span, with its hint: a Float cell in an Int table is
   `` case branch type mismatch: expected Maybe<Int>, got Maybe<Float> `` at
