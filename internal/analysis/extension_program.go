@@ -175,6 +175,47 @@ func ExtensionRoot(kd *ast.KeywordDecl) (root string, ok bool) {
 	return e.root, true
 }
 
+// ExtensionFailed reports whether an extension declined a declaration among
+// the files' nodes: it ran, reported an error and declared nothing. What
+// that declaration would have declared is missing from its file, so the
+// program's other errors follow from the failure (a name another file
+// imports, a type a signature names, a call's result) and say nothing the
+// extension's own error does not. Like a syntax error in an imported file,
+// the failure is reported alone (ExtensionErrorsAlone). An extension that
+// could not run, or wrote ill-formed code, is not a declined declaration:
+// the program's errors, the extension's own file's among them, say why.
+func ExtensionFailed(files map[string][]ast.Node) bool {
+	for key, nodes := range files {
+		if IsStdlibKey(key) {
+			continue
+		}
+		for _, n := range nodes {
+			kd, ok := n.(*ast.KeywordDecl)
+			if !ok {
+				continue
+			}
+			if e := extensionExpansionOf(kd); e != nil && e.declined {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// ExtensionErrorsAlone is what a file reports when an extension declaration
+// of its program failed (ExtensionFailed): the errors its own extension
+// declarations report, then checks, its extensions' ProgramCheck
+// diagnostics.
+func ExtensionErrorsAlone(nodes []ast.Node, checks []TypeError) []TypeError {
+	var out []TypeError
+	for _, n := range nodes {
+		if kd, ok := n.(*ast.KeywordDecl); ok {
+			out = append(out, ExtensionErrors(kd)...)
+		}
+	}
+	return append(out, checks...)
+}
+
 // ExtensionErrors are the errors kd's expansion reports about the
 // declaration and its inputs, before its code is checked.
 func ExtensionErrors(kd *ast.KeywordDecl) []TypeError {

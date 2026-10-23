@@ -11616,7 +11616,9 @@ file:
   with selected names is an error. A name the source uses through one of
   the declaring file's own imports is the file's use of that import, so an
   import that only a declaration's types need (`query user(id: Int) ->
-  Maybe<User>`, whose expansion returns `Maybe<User>`) is not unused.
+  Maybe<User>`, whose expansion returns `Maybe<User>`) is not unused. A
+  type the declaration itself writes is the file's use of its import too,
+  whether or not the expansion names it.
 - An error the checker reports inside a mapped range is reported at the
   range's span, with its hint: a Float cell in an Int table is
   `` case branch type mismatch: expected Maybe<Int>, got Maybe<Float> `` at
@@ -11625,12 +11627,25 @@ file:
   at the declaration as `` the extension `const_table` (module constkit) expanded
   `const_table rate` to code with an error, a defect in the extension: ... ``,
   and a source that does not parse is likewise reported at the declaration.
+  A location an error refers to (the return type a mismatch names) moves
+  the same way: to the span its range was made from, or else to the
+  declaration's name, its note saying it is in the code the extension
+  generated. No position inside the generated source is ever shown.
 - A diagnostic the extension reports is reported at its span: in the
   declaring file, or in an input file, where the language server publishes
   it on that file.
 
 `Declaration.error(decl, message)` is an expansion that declares nothing and
-reports `message` at the declaration.
+reports `message` at the declaration. When an extension answers diagnostics
+and no source for a declaration, the declaration declares nothing, and
+the program's other errors (an import of a name it would have declared, a
+call of its function) only follow from that. A program with such a
+declaration reports the diagnostics of its extension declarations, and
+their extensions' whole-module checks, alone, as a syntax error in an
+imported file is reported alone. An extension that keeps a declaration's
+signature while reporting an error about it (sqlkit's query whose SQL
+changed since the snapshot) answers source and diagnostics both, and the
+program's errors are reported beside its own.
 
 ### How it runs
 

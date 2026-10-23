@@ -383,20 +383,33 @@ func markQualifiedObjectUses(nodes []ast.Node, byName map[string]int, used []boo
 // the expansion writes, and nowhere else. A type name in a file is the
 // file's binding of it, so the name is the use.
 func markExpansionTypeUses(nodes []ast.Node, byName map[string]int, used []bool) {
+	mark := func(name string) {
+		if i, ok := byName[name]; ok {
+			used[i] = true
+		}
+	}
 	for _, n := range nodes {
+		// A type a keyword declaration writes (`query user(id: Int) ->
+		// Maybe<User>`) is the file's use of it, whether or not the
+		// declaration's expansion copies it: one that could not expand
+		// still names what the file imported for it.
+		written := false
+		if _, ok := n.(*ast.KeywordDecl); ok {
+			written = true
+		}
 		ast.Inspect(n, func(n ast.Node) bool {
 			switch t := n.(type) {
 			case *ast.SimpleType:
-				if IsExpansionLine(t.Line) {
-					if i, ok := byName[t.Name]; ok {
-						used[i] = true
-					}
+				if written || IsExpansionLine(t.Line) {
+					mark(t.Name)
 				}
 			case *ast.GenericType:
-				if IsExpansionLine(t.Line) {
-					if i, ok := byName[t.Name]; ok {
-						used[i] = true
-					}
+				if written || IsExpansionLine(t.Line) {
+					mark(t.Name)
+				}
+			case *ast.QualifiedType:
+				if written {
+					mark(t.Module)
 				}
 			}
 			return true

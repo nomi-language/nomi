@@ -140,7 +140,13 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   slot as code the file wrote (`analysis.IsExpansionLine`), and every
   file's assembled errors pass through `RelocateExpansionErrors`, which maps
   a band position to its byte of the source and the span map's span (in an
-  input when the span is there). Every file the expansion read, the
+  input when the span is there), related locations included; one the map
+  does not cover goes to the declaration, and the front end and the
+  language server drop any band position left (`relatedInBand`). A
+  declaration the extension declined (diagnostics and no source,
+  `ExtensionFailed`) makes the program report its extension declarations'
+  errors alone (`ExtensionErrorsAlone`), in the front end, the kept
+  program and a document's own build alike. Every file the expansion read, the
   extension's source included, is an input, so the language server
   re-expands on a change; a program whose only files of other modules are
   extensions' sources read as inputs is not `unread`, and an edit to one

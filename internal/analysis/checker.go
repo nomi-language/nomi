@@ -11190,7 +11190,7 @@ func formatTypeForError(t Type) string {
 	if t == nil {
 		return "<unknown>"
 	}
-	return t.String()
+	return renderType(t, "")
 }
 
 // flatVariantCallType is the function type a flat call of a tuple-payload
@@ -11654,7 +11654,7 @@ func (c *checker) checkTupleDestructure(n *ast.TupleDestructure) Type {
 
 	tt, ok := valTy.(*TupleType)
 	if !ok {
-		c.addError(n.Line, n.Col, fmt.Sprintf("tuple destructure requires a tuple type, got %s", valTy))
+		c.addError(n.Line, n.Col, c.typef("tuple destructure requires a tuple type, got %s", valTy))
 		return TypeUnit
 	}
 
@@ -11721,7 +11721,7 @@ func (c *checker) checkStructDestructure(n *ast.StructDestructure) Type {
 		fields = st.Fields
 		structName = st.String()
 	default:
-		c.addError(n.Line, n.Col, fmt.Sprintf("struct destructure requires a struct type, got %s", valTy))
+		c.addError(n.Line, n.Col, c.typef("struct destructure requires a struct type, got %s", valTy))
 		return TypeUnit
 	}
 
@@ -12099,7 +12099,7 @@ func (c *checker) checkDistinctDestructure(n *ast.DistinctDestructure) Type {
 			c.checkSingleVariantDestructure(n, et)
 			return TypeUnit
 		}
-		c.addError(n.Line, n.Col, fmt.Sprintf("distinct type destructure requires a distinct type, got %s", valTy))
+		c.addError(n.Line, n.Col, c.typef("distinct type destructure requires a distinct type, got %s", valTy))
 		return TypeUnit
 	}
 
@@ -13219,7 +13219,7 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 	et, ok := ty.(*EnumType)
 	if !ok || !isTryOperandName(et.Name) {
 		line, col := nodeLineCol(at)
-		e := TypeError{Line: line, Col: col, Message: fmt.Sprintf("try requires a Result or Maybe, got %s", ty)}
+		e := TypeError{Line: line, Col: col, Message: c.typef("try requires a Result or Maybe, got %s", ty)}
 		if lit, raw := ungroupExpr(operand).(*ast.TaggedString); raw && lit.Raw {
 			e.Hints = []string{fmt.Sprintf("a backtick typed literal is checked at compile time, so this one is already a %s: remove the `try`", ty)}
 		}
@@ -14236,7 +14236,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			return
 		}
 		if expectedTy != nil && !TypesEqual(resolveTypeVar(expectedTy), TypeString) {
-			c.addError(n.Line, n.Col, fmt.Sprintf("string prefix pattern requires a String scrutinee, got %s", expectedTy))
+			c.addError(n.Line, n.Col, c.typef("string prefix pattern requires a String scrutinee, got %s", expectedTy))
 		}
 		c.checkPattern(binding, TypeString)
 	case *ast.TuplePattern:
@@ -14252,7 +14252,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		tt, ok := expectedTy.(*TupleType)
 		if !ok {
-			c.addError(n.Line, n.Col, fmt.Sprintf("tuple pattern requires a tuple type, got %s", expectedTy))
+			c.addError(n.Line, n.Col, c.typef("tuple pattern requires a tuple type, got %s", expectedTy))
 			for _, sub := range n.Patterns {
 				c.checkPattern(sub, nil)
 			}
@@ -14353,7 +14353,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		et, ok := expectedTy.(*EnumType)
 		if !ok {
-			c.addError(n.Line, n.Col, fmt.Sprintf("enum pattern requires an enum type, got %s", expectedTy))
+			c.addError(n.Line, n.Col, c.typef("enum pattern requires an enum type, got %s", expectedTy))
 			return
 		}
 		// Opaque-types: destructuring an opaque enum (inline-body opaque)
@@ -14579,7 +14579,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 				}
 			}
 		default:
-			c.addError(n.Line, n.Col, fmt.Sprintf("struct pattern requires a struct type, got %s", expectedTy))
+			c.addError(n.Line, n.Col, c.typef("struct pattern requires a struct type, got %s", expectedTy))
 			for _, f := range n.Fields {
 				if f.Pattern != nil {
 					c.checkPattern(f.Pattern, nil)
@@ -14720,7 +14720,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		lt, ok := actualTy.(*ListType)
 		if !ok {
-			c.addError(n.Line, n.Col, fmt.Sprintf("list pattern requires a list type, got %s", expectedTy))
+			c.addError(n.Line, n.Col, c.typef("list pattern requires a list type, got %s", expectedTy))
 			for _, head := range n.Heads {
 				c.checkPattern(head, nil)
 			}
@@ -14797,7 +14797,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		mt, ok := actualTy.(*MapType)
 		if !ok {
-			c.addError(n.Line, n.Col, fmt.Sprintf("map pattern requires a map type, got %s", expectedTy))
+			c.addError(n.Line, n.Col, c.typef("map pattern requires a map type, got %s", expectedTy))
 			c.checkMapPatternEntries(n.Entries, nil)
 			return
 		}
@@ -15311,7 +15311,7 @@ func (c *checker) checkCase(n *ast.Case, expected Type) Type {
 func (c *checker) checkCondition(cond ast.Node, what string) {
 	ty := c.checkNodeExpecting(cond, TypeBool)
 	if ty != nil && !TypesEqual(ty, TypeBool) && !isInfallibleLike(ty) {
-		c.addErrorAt(cond, fmt.Sprintf("%s must be Bool, got %s", what, ty))
+		c.addErrorAt(cond, c.typef("%s must be Bool, got %s", what, ty))
 	}
 }
 

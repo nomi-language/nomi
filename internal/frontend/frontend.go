@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync/atomic"
@@ -115,6 +116,10 @@ type Checker struct {
 	// siblingSyntax holds the syntax errors of every project file the
 	// loader read, by path.
 	siblingSyntax map[string][]parser.ParseError
+	// nodesByPath holds every project file's nodes by its path, for moving
+	// a related location in another file's extension expansion
+	// (relatedInBand).
+	nodesByPath map[string][]ast.Node
 	// rootManifest is the root's nomi.toml once read (manifestRead).
 	rootManifest *analysis.Manifest
 	manifestRead bool
@@ -325,6 +330,12 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 		c.placeEntry,
 	)
 	c.projectFiles = collectProjectFiles(siblingFAs, siblingNodes)
+	c.nodesByPath = map[string][]ast.Node{fa.FilePath: nodes}
+	for key, sibFA := range siblingFAs {
+		if sibFA.FilePath != "" {
+			c.nodesByPath[sibFA.FilePath] = siblingNodes[key]
+		}
+	}
 	errs := c.buildErrors(fa)
 	// The program's own errors (duplicate and orphan impls) are reported with
 	// the entry's, after its build-phase errors, each in the file it names
@@ -459,6 +470,32 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 		}
 		return fa, modules, syntax
 	}
+	// An extension that could not expand a declaration is reported alone:
+	// what the rest of the program says follows from what it did not
+	// declare (analysis.ExtensionFailed).
+	if analysis.ExtensionFailed(modules) {
+		entryChecks := extChecks[c.entryModRel]
+		if c.entryModRel != "" {
+			entryChecks = append(entryChecks, extChecks[""]...)
+		}
+		alone := c.entryDiagnostics(fa, analysis.ExtensionErrorsAlone(nodes, entryChecks))
+		for _, key := range sibKeys {
+			sibFA := siblingFAs[key]
+			if _, shared := c.sharedStdlib(key, sibFA); shared || key == c.entryModRel {
+				continue
+			}
+			own := analysis.ExtensionErrorsAlone(siblingNodes[key], extChecks[key])
+			if len(own) == 0 {
+				continue
+			}
+			sibPath := sibFA.FilePath
+			if sibPath == "" {
+				sibPath = key + ".nomi"
+			}
+			alone = append(alone, c.fileDiagnostics(sibPath, "", own)...)
+		}
+		return fa, modules, alone
+	}
 	if len(errs) == 0 && len(sibDiags) == 0 {
 		return fa, modules, nil
 	}
@@ -484,6 +521,7 @@ func (c *Checker) fileDiagnostics(path, alias string, errs []analysis.TypeError)
 		}
 		return e.File
 	}
+	errs = c.relatedInBand(errs)
 	var out Diagnostics
 	for i := 0; i < len(errs); {
 		file := fileOf(errs[i])
@@ -497,6 +535,43 @@ func (c *Checker) fileDiagnostics(path, alias string, errs []analysis.TypeError)
 			out = append(out, typeDiagnostics(file, c.sourceOf(file), errs[i:j])...)
 		}
 		i = j
+	}
+	return out
+}
+
+// relatedInBand moves each related location of errs that is in another
+// file's extension expansion to what it was made from
+// (analysis.ExpansionRelated), and drops one in code the compiler
+// generated that no expansion holds: a line in the synthesized band is
+// never shown.
+func (c *Checker) relatedInBand(errs []analysis.TypeError) []analysis.TypeError {
+	var out []analysis.TypeError
+	for i, e := range errs {
+		band := false
+		for _, r := range e.Related {
+			band = band || analysis.IsSynthesizedLine(r.Line)
+		}
+		if !band {
+			continue
+		}
+		if out == nil {
+			out = slices.Clone(errs)
+		}
+		var related []analysis.RelatedInfo
+		for _, r := range e.Related {
+			if r.File != "" {
+				if moved, ok := analysis.ExpansionRelated(c.nodesByPath[r.File], r); ok {
+					r = moved
+				}
+			}
+			if !analysis.IsSynthesizedLine(r.Line) {
+				related = append(related, r)
+			}
+		}
+		out[i].Related = related
+	}
+	if out == nil {
+		return errs
 	}
 	return out
 }

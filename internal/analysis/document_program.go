@@ -659,6 +659,14 @@ func (c *programChecks) assemble(p *CheckedProgram) {
 		errs = append(errs, c.extensionChecks[key]...)
 		p.Errors[key] = RelocateExpansionErrors(p.Nodes[key], append(errs, c.implImports[key]...))
 	}
+	if ExtensionFailed(p.Nodes) {
+		p.Errors[p.Entry] = ExtensionErrorsAlone(p.Nodes[p.Entry], c.entryExtensionChecks(p))
+		for _, key := range c.checked {
+			if !IsStdlibKey(key) {
+				p.Errors[key] = ExtensionErrorsAlone(p.Nodes[key], c.extensionChecks[key])
+			}
+		}
+	}
 }
 
 // entryExtensionChecks are the extensions' ProgramCheck diagnostics the
