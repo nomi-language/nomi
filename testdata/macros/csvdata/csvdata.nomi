@@ -1,10 +1,10 @@
-// `const_table`: a lookup function whose rows are a CSV file's, checked
+// `table`: a lookup function whose rows are a CSV file's, checked
 // when the program is checked.
 //
-//     import constkit
+//     import csvdata
 //
 //     /// Exchange rates to the euro, in basis points.
-//     pub constkit.const_table! rate(code: String) -> Int `rates.csv`
+//     pub csvdata.table! rate(code: String) -> Int `rates.csv`
 //
 // expands to
 //
@@ -17,7 +17,7 @@
 //     }
 //
 // The body names the file, under the directory `dir` of the module's
-// `[constkit]` table, and takes no tag: it is a path, not CSV. Its first
+// `[csvdata]` table, and takes no tag: it is a path, not CSV. Its first
 // row is a header; every other row is a key and a value. A key is a String when the parameter is one, and a value
 // when the result is one; any other key or value is written into the code
 // as it is in the file, so the checker checks it against the declared type
@@ -31,9 +31,9 @@ import {
 }
 
 /// A lookup function over the rows of a CSV file.
-pub macro const_table: ConstTable
+pub macro table: CsvTable
 
-type ConstTable
+type CsvTable
 
 /// One row of a table: its line, its key and value cells and their text.
 struct Row {
@@ -43,7 +43,7 @@ struct Row {
     text: String
 }
 
-impl Macro for ConstTable {
+impl Macro for CsvTable {
     fn request(decl: Declaration, config: Json) -> Request {
         case table_path(decl, config) {
             Some(path) -> #Request{files: [path], sites: []}
@@ -61,24 +61,24 @@ impl Macro for ConstTable {
 
         param = case decl.params {
             [p] -> p
-            _ -> return Declaration.error(decl, "a const_table takes one parameter, its key")
+            _ -> return Declaration.error(decl, "a table takes one parameter, its key")
         }
 
         result = case decl.result {
             Some(t) -> t
-            None -> return Declaration.error(decl, "a const_table names its value type: `-> Int`")
+            None -> return Declaration.error(decl, "a table names its value type: `-> Int`")
         }
 
         path = case table_path(decl, config) {
             Some(p) -> p
-            None -> return Declaration.error(decl, "a const_table names its CSV file in backticks")
+            None -> return Declaration.error(decl, "a table names its CSV file in backticks")
         }
 
         case decl.body |> Maybe.flat_map(fn body -> body.tag) {
             Some(tag) ->
                 return Declaration.error(
                     decl,
-                    "a const_table's body is the path of its CSV file and takes no tag: remove `${tag}`",
+                    "a table's body is the path of its CSV file and takes no tag: remove `${tag}`",
                 )
 
             None -> {}
@@ -93,7 +93,7 @@ impl Macro for ConstTable {
                     #Diagnostic{
                         span: body_span(decl),
                         message: "no file ${path}",
-                        hints: ["the path is under the module root, after `[constkit].dir`"],
+                        hints: ["the path is under the module root, after `[csvdata].dir`"],
                     },
                 ],
             }
@@ -163,7 +163,7 @@ impl Macro for ConstTable {
     }
 }
 
-impl ProgramCheck for ConstTable {
+impl ProgramCheck for CsvTable {
     fn check_all(decls: List<Declaration>, config: Json, inputs: List<Input>) -> List<Diagnostic> {
         _ = inputs
 
@@ -181,7 +181,7 @@ impl ProgramCheck for ConstTable {
                             Some(other) -> #(seen, problems + [
                                 #Diagnostic{
                                     span: body_span(decl),
-                                    message: "`${other}` reads ${path} too; a table is read by one const_table",
+                                    message: "`${other}` reads ${path} too; each file is read by one table",
                                     hints: [],
                                 },
                             ])
@@ -196,7 +196,7 @@ impl ProgramCheck for ConstTable {
     }
 }
 
-impl Navigation for ConstTable {
+impl Navigation for CsvTable {
     fn hover(decl: Declaration, inputs: List<Input>, line: Int, col: Int) -> Maybe<String> {
         _ = line
         _ = col
@@ -260,7 +260,7 @@ impl Navigation for ConstTable {
 
             [
                 #Action{
-                    title: "Create ${path} with `nomi tool constkit create`",
+                    title: "Create ${path} with `nomi tool csvdata create`",
                     edits: [],
                     tool: Some(#Tool{name: "create", args: [path]}),
                 },
@@ -339,7 +339,7 @@ fn read_rows(input: Input) -> #(List<Row>, List<Diagnostic>) {
 
                         problem = #Diagnostic{
                             span: Span.line(input.path, line, text),
-                            message: "this row has ${count} cells; a const_table row is a key and a value",
+                            message: "this row has ${count} cells; a table row is a key and a value",
                             hints: [],
                         }
 

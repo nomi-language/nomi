@@ -1,4 +1,4 @@
-// `nomi tool constkit create <file.csv>...`: write each table that does
+// `nomi tool csvdata create <file.csv>...`: write each table that does
 // not exist yet with a header and no rows, what the quick fix for a
 // missing table runs.
 import std/io

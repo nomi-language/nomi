@@ -11534,11 +11534,11 @@ import {
 }
 
 /// A lookup function over the rows of a CSV file.
-pub macro const_table: ConstTable
+pub macro table: CsvTable
 
-type ConstTable
+type CsvTable
 
-impl Macro for ConstTable {
+impl Macro for CsvTable {
     fn request(decl: Declaration, config: Json) -> Request {
         _ = config
         files = decl.body |> Maybe.map(fn body -> [body.text]) |> Maybe.with_default([])
@@ -11558,8 +11558,8 @@ impl Macro for ConstTable {
 
 `macro name: Type` names the keyword and the type; the type must be one
 the file declares, and the file must implement `Macro` for it:
-`` `ConstTable` implements no `Macro` in this file, so the macro
-`const_table` has nothing to run `` otherwise. A `pub` macro is part of
+`` `CsvTable` implements no `Macro` in this file, so the macro
+`table` has nothing to run `` otherwise. A `pub` macro is part of
 the module's public surface, as a `pub` function is.
 
 ### Using one
@@ -11569,28 +11569,28 @@ and writes declarations with the keyword qualified by it and marked with
 `!`, as it calls a function of the file (`io.print`):
 
 ```nomi
-import constkit
+import csvdata
 
 /// Exchange rates to the euro, in basis points.
-pub constkit.const_table! rate(code: String) -> Int `rates.csv`
+pub csvdata.table! rate(code: String) -> Int `rates.csv`
 ```
 
-The qualifier is the file API object the import binds (§14): `constkit`
-after `import constkit` (the module's root file `constkit.nomi`), `ck`
-after `import constkit as ck`, `tables` after `import constkit/tables`. A
+The qualifier is the file API object the import binds (§14): `csvdata`
+after `import csvdata` (the module's root file `csvdata.nomi`), `ck`
+after `import csvdata as ck`, `tables` after `import csvdata/tables`. A
 qualifier no import binds is `` `kit` names no imported file, so
-`kit.const_table!` names no macro ``, and a keyword the file does not
-declare as a `pub macro` is `` file `constkit` has no macro
-`const_tabel` ``, whose hint lists the file's macros. As with a
+`kit.table!` names no macro ``, and a keyword the file does not
+declare as a `pub macro` is `` file `csvdata` has no macro
+`tabel` ``, whose hint lists the file's macros. As with a
 function, an item import brings the keyword in bare instead: after `import
-constkit.const_table` the declaration is `pub const_table! rate(...)`, and
-the import may rename it (`import constkit.{const_table as table}`, then
-`table! rate(...)`); the usual rules for an item import apply, so an
+csvdata.table` the declaration is `pub table! rate(...)`, and
+the import may rename it (`import csvdata.{table as csv}`, then
+`csv! rate(...)`); the usual rules for an item import apply, so an
 unused or clashing one is an error. Nomi's own `message` and `noun` are
 never qualified. A module cannot use a macro it declares, as a Rust crate
 cannot use its own procedural macros: the compiler runs a macro's code
 before it checks the module that uses it, so the declaration is the error
-`` `const_table` is a macro this module declares, and a module cannot
+`` `table` is a macro this module declares, and a module cannot
 use its own macros ``. A file in no module (no `nomi.toml` above it)
 cannot use a macro.
 
@@ -11603,7 +11603,7 @@ two of its impl's functions. `request(decl, config)` says what to read:
 know. `expand(decl, config, inputs, sites)` then receives:
 
 - `decl`, the `Declaration` as the parser read it: its keyword (alone,
-  `const_table`, with no qualifier or `!`), name, visibility, parameters
+  `table`, with no qualifier or `!`), name, visibility, parameters
   and result type as written (`TypeText`: the text, which the macro
   never resolves, and where it is), its raw body (`Body`: the text without
   the indentation a multi-line body's lines share, where each line starts,
@@ -11611,11 +11611,11 @@ know. `expand(decl, config, inputs, sites)` then receives:
   ``Sql`...` `` and `None` for an untagged body), its doc comment, the
   declaring file's path from the module root, and the keyword's position,
   its `!` included. A macro that wants a tag, or none, says so with
-  `Declaration.error`: constkit's `const_table` body is a path, so
-  ``Csv`rates.csv` `` is `` a const_table's body is the path of its CSV
+  `Declaration.error`: csvdata's `table` body is a path, so
+  ``Csv`rates.csv` `` is `` a table's body is the path of its CSV
   file and takes no tag: remove `Csv` ``;
 - `config`, the table of the declaring module's `nomi.toml` named after the
-  macro's module (`[constkit]`), as `Json`, `Json.Null` when there is
+  macro's module (`[csvdata]`), as `Json`, `Json.Null` when there is
   none;
 - `inputs`, each requested file that exists, with its text. A path or glob
   that leaves the module root, by `..` or a symbolic link, is an error at
@@ -11637,7 +11637,7 @@ was made from a span. The checker checks the source as part of the declaring
 file:
 
 - Its top-level names join the file's: a call of `tables.rate("usd")`
-  reaches the function a `const_table` in `tables.nomi` declares, and the
+  reaches the function a `table` in `tables.nomi` declares, and the
   function with the declaration's name is at the declaration's name for go to
   definition and hover. A `pub` name it declares is public, which another
   file reaches through the declaring file; any other is private to the
@@ -11678,8 +11678,8 @@ file:
   `` case branch type mismatch: expected Maybe<Int>, got Maybe<Float> `` at
   the cell in the CSV file, with the hint the macro mapped the cell
   with. An error outside every range is a defect of the macro, reported
-  at the declaration as `` the macro `const_table` (module constkit) expanded
-  `constkit.const_table! rate` to code with an error, a defect in the macro: ... ``,
+  at the declaration as `` the macro `table` (module csvdata) expanded
+  `csvdata.table! rate` to code with an error, a defect in the macro: ... ``,
   and a source that does not parse is likewise reported at the declaration.
   A location an error refers to (the return type a mismatch names) moves
   the same way: to the span its range was made from, or else to the
@@ -11707,7 +11707,7 @@ The macro runs on the VM, in the sandbox a backtick typed literal's
 handler runs in (§16, *Typed literals*): a `request` or `expand` that can reach an effect
 (output, files, the network, the clock, randomness, tasks, channels, the
 running app's fields) is refused before it runs, at the declaration, as
-`` the macro `const_table` (module constkit) could not expand `constkit.const_table!
+`` the macro `table` (module csvdata) could not expand `csvdata.table!
 rate`: its `expand` has effects, which a macro may not have while a
 program is checked (...) ``. Each run is held to a budget of 20,000,000
 steps (calls, backward branches and iteration elements) and a growth of

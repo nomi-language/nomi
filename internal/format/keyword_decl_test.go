@@ -26,11 +26,11 @@ func TestFormat_KeywordDeclRoundTrips(t *testing.T) {
 }
 
 func TestFormat_MacroDecl(t *testing.T) {
-	src := "/// Tables from CSV.\npub macro const_table: ConstTable\n"
+	src := "/// Tables from CSV.\npub macro table: CsvTable\n"
 	if got := formatTwice(t, src); got != src {
 		t.Errorf("got:\n%s\nwant:\n%s", got, src)
 	}
-	formatsKeepingMeaning(t, "pub  macro const_table :ConstTable\n", "pub macro const_table: ConstTable\n")
+	formatsKeepingMeaning(t, "pub  macro table :CsvTable\n", "pub macro table: CsvTable\n")
 }
 
 func TestFormat_KeywordDeclNormalizesSpacing(t *testing.T) {

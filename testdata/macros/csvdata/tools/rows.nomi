@@ -1,4 +1,4 @@
-// `nomi tool constkit rows <file.csv>...`: how many rows each table has. A
+// `nomi tool csvdata rows <file.csv>...`: how many rows each table has. A
 // tool runs with every effect a program has: this one reads files, which
 // the macro may not do itself.
 import std/io

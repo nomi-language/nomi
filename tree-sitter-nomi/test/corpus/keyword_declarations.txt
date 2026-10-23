@@ -100,7 +100,7 @@ query! user Sql`SELECT 1`
 A macro declaration names its implementing type
 ================================================================================
 
-pub macro const_table: ConstTable
+pub macro table: CsvTable
 
 --------------------------------------------------------------------------------
 

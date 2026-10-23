@@ -83,7 +83,7 @@ func TestParseKeywordDeclPositions(t *testing.T) {
 // `[pub] macro name: Type` declares a keyword; it is no keyword
 // declaration.
 func TestParseMacroDecl(t *testing.T) {
-	nodes, err := Parse(lexer.Lex("/// Tables from CSV.\npub macro const_table: ConstTable\n"))
+	nodes, err := Parse(lexer.Lex("/// Tables from CSV.\npub macro table: CsvTable\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,15 +91,15 @@ func TestParseMacroDecl(t *testing.T) {
 	if !ok {
 		t.Fatalf("got %T, want *ast.MacroDecl", nodes[0])
 	}
-	if d.Name != "const_table" || !d.Public || d.Impl.TypeString() != "ConstTable" || d.Doc != "Tables from CSV." {
+	if d.Name != "table" || !d.Public || d.Impl.TypeString() != "CsvTable" || d.Doc != "Tables from CSV." {
 		t.Errorf("got %+v", d)
 	}
 	if d.Line != 2 || d.Col != 5 || d.NameLine != 2 || d.NameCol != 11 {
 		t.Errorf("keyword %d:%d, name %d:%d", d.Line, d.Col, d.NameLine, d.NameCol)
 	}
 	for _, c := range []struct{ src, want string }{
-		{"macro const_table\n", "a `macro` declaration names the type whose impls expand it: write `macro const_table: Type`"},
-		{"macro const_table: ConstTable `x`\n", "unexpected x in a `macro` declaration; it is `macro name: Type`"},
+		{"macro table\n", "a `macro` declaration names the type whose impls expand it: write `macro table: Type`"},
+		{"macro table: CsvTable `x`\n", "unexpected x in a `macro` declaration; it is `macro name: Type`"},
 	} {
 		_, errs := ParseWithRecovery(lexer.Lex(c.src))
 		if len(errs) == 0 {

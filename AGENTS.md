@@ -122,9 +122,9 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   `SymbolMacro` reached through the file that declares it) adds a
   keyword whose declarations `ExpandDeclarations` expands through the
   site's `MacroHost` (`internal/analysis/macro_expand.go`): it
-  resolves the keyword's qualifier (`constkit.const_table!` after `import
-  constkit`, `fileImportNamed`) or item import (`const_table!` after
-  `import constkit.const_table`) to the macro's file (`ImportFile`; one in the declaring module
+  resolves the keyword's qualifier (`csvdata.table!` after `import
+  csvdata`, `fileImportNamed`) or item import (`table!` after
+  `import csvdata.table`) to the macro's file (`ImportFile`; one in the declaring module
   is the staging error) and asks the host, which is vmhost's
   (`vmhost/macros.go`, set by `frontend.Config.Macros`, which every
   load's config carries, and by `DocumentManager.Macros` in the language
@@ -660,7 +660,7 @@ mutates a project file and edits it the same way, and
 those edits under plain `go test`. Its `messages` project holds catalogs on
 disk, and its `macros` project the macro fixture: an edit step whose
 key has an extension (`locales/pl/cart.toml`, `data/rates.csv`,
-`../constkit/constkit.nomi`) writes that input and rechecks with an input
+`../csvdata/csvdata.nomi`) writes that input and rechecks with an input
 edit, and `TestOpenDocumentCatalogEditsMatchFreshBuilds` and
 `TestOpenDocumentMacroEditsMatchFreshBuilds` hold open documents to
 fresh builds through the same edits.

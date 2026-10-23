@@ -12,7 +12,7 @@ import (
 )
 
 // macroFixture copies the macro fixture (testdata/macros:
-// module constkit declares `const_table`, module rates uses it) into a
+// module csvdata declares `table`, module rates uses it) into a
 // fresh directory and answers rates' root.
 func macroFixture(t *testing.T) string {
 	t.Helper()
@@ -116,8 +116,8 @@ func TestMacros_Navigation(t *testing.T) {
 		t.Fatal(err)
 	}
 	loc, ok := def.(*protocol.Location)
-	if !ok || string(loc.URI) != tablesURI || loc.Range.Start.Line != 3 || loc.Range.Start.Character != 26 {
-		t.Fatalf("definition %+v, want tables.nomi 4:27, the declaration's name", def)
+	if !ok || string(loc.URI) != tablesURI || loc.Range.Start.Line != 3 || loc.Range.Start.Character != 19 {
+		t.Fatalf("definition %+v, want tables.nomi 4:20, the declaration's name", def)
 	}
 	hover, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: positionParams(mainURI, main, call)})
 	if err != nil || hover == nil {
@@ -127,12 +127,12 @@ func TestMacros_Navigation(t *testing.T) {
 		t.Errorf("hover %q, want the function's signature and the declaration's doc", text)
 	}
 
-	keyword := strings.Index(tables, "pub constkit.const_table! rate") + len("pub constkit.")
+	keyword := strings.Index(tables, "pub csvdata.table! rate") + len("pub csvdata.")
 	hover, err = s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: positionParams(tablesURI, tables, keyword)})
 	if err != nil || hover == nil {
 		t.Fatalf("no hover on the keyword: %v", err)
 	}
-	if text := hover.Contents.(protocol.MarkupContent).Value; !strings.Contains(text, "macro const_table: ConstTable") || !strings.Contains(text, "A lookup function over the rows of a CSV file.") {
+	if text := hover.Contents.(protocol.MarkupContent).Value; !strings.Contains(text, "macro table: CsvTable") || !strings.Contains(text, "A lookup function over the rows of a CSV file.") {
 		t.Errorf("keyword hover %q, want the macro's declaration and doc", text)
 	}
 
@@ -200,7 +200,7 @@ func TestMacros_QuickFixRunsATool(t *testing.T) {
 	actions, _ := got.([]protocol.CodeAction)
 	var fix *protocol.CodeAction
 	for i := range actions {
-		if actions[i].Title == "Create data/rates.csv with `nomi tool constkit create`" {
+		if actions[i].Title == "Create data/rates.csv with `nomi tool csvdata create`" {
 			fix = &actions[i]
 		}
 	}
@@ -211,14 +211,14 @@ func TestMacros_QuickFixRunsATool(t *testing.T) {
 		t.Fatalf("command %+v", fix.Command)
 	}
 
-	if _, err := s.workspaceExecuteCommand(nil, &protocol.ExecuteCommandParams{Command: runToolCommand, Arguments: []any{root, "constkit", "rm", "-rf"}}); err == nil || ran != nil {
+	if _, err := s.workspaceExecuteCommand(nil, &protocol.ExecuteCommandParams{Command: runToolCommand, Arguments: []any{root, "csvdata", "rm", "-rf"}}); err == nil || ran != nil {
 		t.Fatalf("a tool run the server did not offer ran: %v, %v", err, ran)
 	}
 	if _, err := s.workspaceExecuteCommand(nil, &protocol.ExecuteCommandParams{Command: runToolCommand, Arguments: fix.Command.Arguments}); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Join(ran, " ") != root+" constkit create data/rates.csv" {
-		t.Errorf("ran %q, want `nomi tool constkit create data/rates.csv` in the module root", ran)
+	if strings.Join(ran, " ") != root+" csvdata create data/rates.csv" {
+		t.Errorf("ran %q, want `nomi tool csvdata create data/rates.csv` in the module root", ran)
 	}
 	for _, d := range published()[tablesURI] {
 		t.Errorf("after the tool ran, tables.nomi still shows %+v", d)
@@ -259,7 +259,7 @@ func TestMacros_QuickFixInTheInput(t *testing.T) {
 	}
 }
 
-// `constkit.` at the start of a top-level declaration completes the file's
+// `csvdata.` at the start of a top-level declaration completes the file's
 // macros, the keywords it may qualify; elsewhere it completes the
 // file's values. The qualifier is a reference to the imported file, so
 // hover and go to definition on it reach the file.
@@ -273,24 +273,24 @@ func TestMacros_QualifiedKeywordCompletion(t *testing.T) {
 		t.Fatal(err)
 	}
 	uri := pathToURI(path)
-	text := string(data) + "\npub constkit.\n"
+	text := string(data) + "\npub csvdata.\n"
 	s.docs.Open(uri, text)
 	line := strings.Count(text, "\n") - 1
-	labels := completionLabels(t, s, uri, line, len("pub constkit."))
-	if !labels["const_table!"] {
-		t.Errorf("completion after `pub constkit.` offers %v, want const_table!", labels)
+	labels := completionLabels(t, s, uri, line, len("pub csvdata."))
+	if !labels["table!"] {
+		t.Errorf("completion after `pub csvdata.` offers %v, want table!", labels)
 	}
 
 	s2 := NewServer()
 	s2.docs.SetWorkspaceRoot(root)
 	tablesURI, tables := openFile(t, s2, path)
-	qualifier := strings.Index(tables, "pub constkit.const_table! rate") + len("pub ")
+	qualifier := strings.Index(tables, "pub csvdata.table! rate") + len("pub ")
 	def, err := s2.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: positionParams(tablesURI, tables, qualifier)})
 	if err != nil {
 		t.Fatal(err)
 	}
 	loc, ok := def.(*protocol.Location)
-	if !ok || !strings.HasSuffix(string(loc.URI), "constkit/constkit.nomi") {
-		t.Errorf("definition of the qualifier is %+v, want constkit/constkit.nomi", def)
+	if !ok || !strings.HasSuffix(string(loc.URI), "csvdata/csvdata.nomi") {
+		t.Errorf("definition of the qualifier is %+v, want csvdata/csvdata.nomi", def)
 	}
 }

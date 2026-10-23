@@ -33,10 +33,10 @@ pub sqlkit.query! orders(user_id: Int) Sql`SELECT id`
 // <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~--------- string.quoted.other.raw.nomi
 query! names `x`
 // <------ entity.name.function.macro.nomi
-pub macro const_table: ConstTable
+pub macro table: CsvTable
 // <--- keyword.declaration.nomi
 // <~~~~----- keyword.declaration.nomi
-// <~~~~~~~~~~----------- entity.name.function.nomi
+// <~~~~~~~~~~----- entity.name.function.nomi
 x = 1 // trailing comment
 // <~~~~~~-- comment.line.double-slash.nomi punctuation.definition.comment.nomi
 // <~~~~~~~~~-------- comment.line.double-slash.nomi

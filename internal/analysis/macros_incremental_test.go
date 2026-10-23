@@ -11,8 +11,8 @@ import (
 )
 
 // macrosProject is the macro fixture (testdata/macros): module
-// rates, whose tables.nomi declares two `const_table`s, and module
-// constkit, which declares the macro, copied to a directory a check
+// rates, whose tables.nomi declares two `table`s, and module
+// csvdata, which declares the macro, copied to a directory a check
 // reads them from. Its inputs are in texts too, by their path from rates'
 // root: the two tables and the macro's own source.
 func macrosProject(tb testing.TB) incrementalProject {
@@ -37,7 +37,7 @@ func macrosProject(tb testing.TB) incrementalProject {
 	}
 	root := filepath.Join(dir, "rates")
 	p := incrementalProject{name: "macros", entry: "main", dir: root, texts: map[string]string{}}
-	for _, key := range []string{"main", "tables", "data/rates.csv", "data/names.csv", "../constkit/constkit.nomi"} {
+	for _, key := range []string{"main", "tables", "data/rates.csv", "data/names.csv", "../csvdata/csvdata.nomi"} {
 		name := key
 		if !isInputKey(key) {
 			name += ".nomi"
@@ -65,8 +65,8 @@ var macrosEdits = []editStep{
 	restore("declaration body only: back", "tables"),
 	replace("declaration signature", "tables", "-> Int `rates.csv`", "-> Float `rates.csv`"),
 	restore("declaration signature back", "tables"),
-	replace("macro source: what it writes", "../constkit/constkit.nomi", `"Some(${value})"`, `"Maybe.Some(${value})"`),
-	restore("macro source back", "../constkit/constkit.nomi"),
+	replace("macro source: what it writes", "../csvdata/csvdata.nomi", `"Some(${value})"`, `"Maybe.Some(${value})"`),
+	restore("macro source back", "../csvdata/csvdata.nomi"),
 }
 
 // TestOpenDocumentMacroEditsMatchFreshBuilds: with the declaring file

@@ -7,7 +7,7 @@ import (
 )
 
 // The macro fixture, from the repository root, where TestMain runs the
-// tests: module constkit declares `const_table` and a tool, and module
+// tests: module csvdata declares `table` and a tool, and module
 // rates uses the macro.
 var macroFixture = filepath.Join("testdata", "macros")
 
@@ -18,7 +18,7 @@ func TestExpandCommand_PrintsTheExpansions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("nomi expand: %v\n%s", err, out)
 	}
-	want := "// constkit.const_table! rate (line 4), expanded by the macro const_table of module constkit\n" +
+	want := "// csvdata.table! rate (line 4), expanded by the macro table of module csvdata\n" +
 		"/// Exchange rates to the euro, in basis points.\n" +
 		"pub fn rate(code: String) -> Maybe<Int> {\n" +
 		"    case code {\n" +
@@ -31,7 +31,7 @@ func TestExpandCommand_PrintsTheExpansions(t *testing.T) {
 	if !strings.HasPrefix(out, want) {
 		t.Errorf("nomi expand printed:\n%s\nwant it to start:\n%s", out, want)
 	}
-	if !strings.Contains(out, "// constkit.const_table! currency_name (line 7)") {
+	if !strings.Contains(out, "// csvdata.table! currency_name (line 7)") {
 		t.Errorf("nomi expand printed no second expansion:\n%s", out)
 	}
 	if out, err := runNomi(t, t.TempDir(), "expand"); err == nil || !strings.Contains(out, "usage: nomi expand <file>") {
@@ -46,15 +46,15 @@ func TestToolCommand_RunsAModulesTool(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, err := runNomiInDir(t, t.TempDir(), rates, "", "tool", "constkit", "rows", "data/rates.csv", "data/names.csv")
+	out, err := runNomiInDir(t, t.TempDir(), rates, "", "tool", "csvdata", "rows", "data/rates.csv", "data/names.csv")
 	if err != nil {
 		t.Fatalf("nomi tool: %v\n%s", err, out)
 	}
 	if want := "data/rates.csv: 3 rows\ndata/names.csv: 3 rows\n"; out != want {
 		t.Errorf("nomi tool printed:\n%s\nwant:\n%s", out, want)
 	}
-	out, err = runNomiInDir(t, t.TempDir(), rates, "", "tool", "constkit", "nope")
-	if err == nil || !strings.Contains(out, "module constkit has no tool nope: there is no tools/nope.nomi in") {
+	out, err = runNomiInDir(t, t.TempDir(), rates, "", "tool", "csvdata", "nope")
+	if err == nil || !strings.Contains(out, "module csvdata has no tool nope: there is no tools/nope.nomi in") {
 		t.Errorf("an unknown tool: %v\n%s", err, out)
 	}
 	out, err = runNomiInDir(t, t.TempDir(), rates, "", "tool", "nomodule", "rows")

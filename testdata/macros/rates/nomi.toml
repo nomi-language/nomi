@@ -2,5 +2,5 @@
 name = "rates"
 entry_points = ["main"]
 
-[constkit]
+[csvdata]
 dir = "data"

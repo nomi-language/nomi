@@ -13,8 +13,8 @@ import (
 	"time"
 )
 
-// fixtureMacros is the fixture: module constkit declares the
-// `const_table` macro, written against std/macro alone, and module
+// fixtureMacros is the fixture: module csvdata declares the
+// `table` macro, written against std/macro alone, and module
 // rates uses it.
 const fixtureMacros = "../testdata/macros"
 
@@ -225,7 +225,7 @@ func TestMacro_FixtureRuns(t *testing.T) {
 	if got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
-	if text := checkText(t, filepath.Join(fixtureMacros, "constkit", "constkit.nomi")); text != "" {
+	if text := checkText(t, filepath.Join(fixtureMacros, "csvdata", "csvdata.nomi")); text != "" {
 		t.Errorf("the macro module does not check: %s", text)
 	}
 }
@@ -236,7 +236,7 @@ func TestMacro_Expansions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(exps) != 2 || exps[0].Name != "rate" || exps[1].Name != "currency_name" || exps[0].Macro != "const_table" || exps[0].Module != "constkit" {
+	if len(exps) != 2 || exps[0].Name != "rate" || exps[1].Name != "currency_name" || exps[0].Macro != "table" || exps[0].Module != "csvdata" {
 		t.Fatalf("got %+v", exps)
 	}
 	if !strings.Contains(exps[0].Source, "pub fn rate(code: String) -> Maybe<Int> {") || !strings.Contains(exps[0].Source, `"usd" -> Some(9200)`) {
@@ -271,7 +271,7 @@ func TestMacro_DiagnosticsLandInTheCSV(t *testing.T) {
 	text = checkText(t, main)
 	for _, want := range []string{
 		csv + ":3:1",
-		"this row has 3 cells; a const_table row is a key and a value",
+		"this row has 3 cells; a table row is a key and a value",
 		csv + ":4:1",
 		"duplicate key usd: line 2 has it already",
 	} {
@@ -282,7 +282,7 @@ func TestMacro_DiagnosticsLandInTheCSV(t *testing.T) {
 
 	os.Remove(csv)
 	text = checkText(t, main)
-	if !strings.Contains(text, "no file data/rates.csv") || !strings.Contains(text, "tables.nomi:4:54") {
+	if !strings.Contains(text, "no file data/rates.csv") || !strings.Contains(text, "tables.nomi:4:47") {
 		t.Errorf("a missing table is not reported at the body:\n%s", text)
 	}
 }
@@ -291,10 +291,10 @@ func TestMacro_DiagnosticsLandInTheCSV(t *testing.T) {
 // two tables reading one file is an error at the second.
 func TestMacro_ProgramCheck(t *testing.T) {
 	dir := copyFixture(t)
-	writeFile(t, filepath.Join(dir, "rates", "more.nomi"), "import constkit.const_table\n\npub const_table! again(code: String) -> Int `rates.csv`\n")
+	writeFile(t, filepath.Join(dir, "rates", "more.nomi"), "import csvdata.table\n\npub table! again(code: String) -> Int `rates.csv`\n")
 	writeFile(t, filepath.Join(dir, "rates", "main.nomi"), "import {\n    more\n    std/io\n    tables\n}\n\nfn main() {\n    io.print(Maybe.with_default(tables.rate(\"usd\"), 0) + Maybe.with_default(more.again(\"usd\"), 0))\n}\n")
 	text := checkText(t, filepath.Join(dir, "rates", "main.nomi"))
-	if !strings.Contains(text, "`again` reads data/rates.csv too; a table is read by one const_table") || !strings.Contains(text, "tables.nomi:4:54") {
+	if !strings.Contains(text, "`again` reads data/rates.csv too; each file is read by one table") || !strings.Contains(text, "tables.nomi:4:47") {
 		t.Errorf("the ProgramCheck's error is missing:\n%s", text)
 	}
 }
@@ -543,12 +543,12 @@ func TestMacro_Cache(t *testing.T) {
 }
 
 // The step limit is set from what a realistic expansion takes: the
-// fixture's const_table over tables of 100 and 1,000 rows. The log reports
+// fixture's table over tables of 100 and 1,000 rows. The log reports
 // the measurement.
 func TestMacroExpansionCost(t *testing.T) {
 	dir := copyFixture(t)
 	tables := filepath.Join(dir, "rates", "tables.nomi")
-	writeFile(t, tables, "import constkit.const_table\n\npub const_table! rate(code: String) -> Int `rates.csv`\n")
+	writeFile(t, tables, "import csvdata.table\n\npub table! rate(code: String) -> Int `rates.csv`\n")
 	perRow := map[int]int64{}
 	for _, rows := range []int{1000, 10000} {
 		var b strings.Builder
@@ -565,7 +565,7 @@ func TestMacroExpansionCost(t *testing.T) {
 		}
 		steps := lastExpansionSteps.Load()
 		perRow[rows] = steps / int64(rows)
-		t.Logf("const_table over %d rows: %d steps, %d per row, %s with the build", rows, steps, perRow[rows], time.Since(start).Round(time.Millisecond))
+		t.Logf("table over %d rows: %d steps, %d per row, %s with the build", rows, steps, perRow[rows], time.Since(start).Round(time.Millisecond))
 	}
 	if perRow[10000]*500_000 > macroSteps {
 		t.Errorf("a 500,000-row table would take %d steps, more than the limit %d", perRow[10000]*500_000, macroSteps)
@@ -672,8 +672,8 @@ func TestMacro_TypesADeclarationWritesAreUses(t *testing.T) {
 }
 
 // A macro's keyword is marked with `!` and written qualified by the
-// file API object of a whole-file import (`constkit.const_table!`, under an
-// alias too) or bare after an item import (`import constkit.const_table`),
+// file API object of a whole-file import (`csvdata.table!`, under an
+// alias too) or bare after an item import (`import csvdata.table`),
 // as a function is. A qualified keyword the file does not declare, a
 // qualifier no import binds, a bare keyword no import brings and a keyword
 // with no `!` are errors that say so, and a body's tag reaches the
@@ -682,12 +682,12 @@ func TestMacro_QualifiedKeywords(t *testing.T) {
 	dir := copyFixture(t)
 	tables := filepath.Join(dir, "rates", "tables.nomi")
 	main := filepath.Join(dir, "rates", "main.nomi")
-	const names = "\n/// What each currency is called.\npub constkit.const_table! currency_name(code: String) -> String `names.csv`\n"
+	const names = "\n/// What each currency is called.\npub csvdata.table! currency_name(code: String) -> String `names.csv`\n"
 
 	for _, src := range []string{
-		"import constkit as ck\n\npub ck.const_table! rate(code: String) -> Int `rates.csv`\n\npub ck.const_table! currency_name(code: String) -> String `names.csv`\n",
-		"import constkit.const_table\n\npub const_table! rate(code: String) -> Int `rates.csv`\n\npub const_table! currency_name(code: String) -> String `names.csv`\n",
-		"import constkit.{const_table as table}\n\npub table! rate(code: String) -> Int `rates.csv`\n\npub table! currency_name(code: String) -> String `names.csv`\n",
+		"import csvdata as ck\n\npub ck.table! rate(code: String) -> Int `rates.csv`\n\npub ck.table! currency_name(code: String) -> String `names.csv`\n",
+		"import csvdata.table\n\npub table! rate(code: String) -> Int `rates.csv`\n\npub table! currency_name(code: String) -> String `names.csv`\n",
+		"import csvdata.{table as csv}\n\npub csv! rate(code: String) -> Int `rates.csv`\n\npub csv! currency_name(code: String) -> String `names.csv`\n",
 	} {
 		writeFile(t, tables, src)
 		if text := checkText(t, main); text != "" {
@@ -696,18 +696,18 @@ func TestMacro_QualifiedKeywords(t *testing.T) {
 	}
 
 	for _, c := range []struct{ src, want, hint string }{
-		{"import constkit\n\npub constkit.const_tabel! rate(code: String) -> Int `rates.csv`\n" + names,
-			"tables.nomi:3:5: file `constkit` has no macro `const_tabel`", "its macro is `const_table!`"},
-		{"import constkit\n\npub kit.const_table! rate(code: String) -> Int `rates.csv`\n" + names,
-			"tables.nomi:3:5: `kit` names no imported file, so `kit.const_table!` names no macro", "imported whole: `import kit`"},
-		{"pub const_table! rate(code: String) -> Int `rates.csv`\n\npub const_table! currency_name(code: String) -> String `names.csv`\n",
-			"tables.nomi:1:5: unknown declaration keyword `const_table!`", "`mylib.const_table!` after `import mylib`"},
-		{"import constkit\n\npub constkit.const_table rate(code: String) -> Int `rates.csv`\n" + names,
-			"tables.nomi:3:5: `constkit.const_table` is a macro, so it is written `constkit.const_table!`", "the `!` tells a reader that a library expands the declaration"},
-		{"import constkit.const_table\n\npub const_table rate(code: String) -> Int `rates.csv`\n" + names,
-			"tables.nomi:3:5: `const_table` is a macro, so it is written `const_table!`", ""},
-		{"import constkit\n\npub constkit.const_table! rate(code: String) -> Int Csv`rates.csv`\n" + names,
-			"a const_table's body is the path of its CSV file and takes no tag: remove `Csv`", ""},
+		{"import csvdata\n\npub csvdata.tabel! rate(code: String) -> Int `rates.csv`\n" + names,
+			"tables.nomi:3:5: file `csvdata` has no macro `tabel`", "its macro is `table!`"},
+		{"import csvdata\n\npub kit.table! rate(code: String) -> Int `rates.csv`\n" + names,
+			"tables.nomi:3:5: `kit` names no imported file, so `kit.table!` names no macro", "imported whole: `import kit`"},
+		{"pub table! rate(code: String) -> Int `rates.csv`\n\npub table! currency_name(code: String) -> String `names.csv`\n",
+			"tables.nomi:1:5: unknown declaration keyword `table!`", "`mylib.table!` after `import mylib`"},
+		{"import csvdata\n\npub csvdata.table rate(code: String) -> Int `rates.csv`\n" + names,
+			"tables.nomi:3:5: `csvdata.table` is a macro, so it is written `csvdata.table!`", "the `!` tells a reader that a library expands the declaration"},
+		{"import csvdata.table\n\npub table rate(code: String) -> Int `rates.csv`\n" + names,
+			"tables.nomi:3:5: `table` is a macro, so it is written `table!`", ""},
+		{"import csvdata\n\npub csvdata.table! rate(code: String) -> Int Csv`rates.csv`\n" + names,
+			"a table's body is the path of its CSV file and takes no tag: remove `Csv`", ""},
 	} {
 		writeFile(t, tables, c.src)
 		text := checkText(t, main)

@@ -62,7 +62,7 @@ import (
 var (
 	// macroSteps bounds one run of `request` or `expand`: calls,
 	// backward branches and iteration elements, as literalSteps does a
-	// typed literal's handler. The fixture's const_table takes 36 steps
+	// typed literal's handler. The fixture's table takes 36 steps
 	// per CSV row (TestMacroExpansionCost: 360,061 steps and about
 	// 0.1 s for 10,000 rows), so this is room for a table of some 550,000
 	// rows, or for a parser that takes 20 steps per byte of a 1 MB file:
@@ -75,7 +75,7 @@ var (
 	// that checks on one machine checks on every other and a cached one is
 	// what any machine would answer. The whole budget of steps takes about
 	// a second on a laptop for a loop that does nothing else, and a few for
-	// const_table's work per row (TestMacroExpansionCost), so the guard is
+	// table's work per row (TestMacroExpansionCost), so the guard is
 	// twenty times that and more: it fires only for a run whose steps are
 	// slow beyond anything the budget foresees (one crossing into Go over a
 	// huge value), and a run it stops is an internal failure, never cached
@@ -103,7 +103,7 @@ func Macros() analysis.MacroHost { return &macroHost{} }
 // Expansion is what one declaration of a file expanded to, as `nomi expand`
 // shows it.
 type Expansion struct {
-	// Keyword is the declaration's keyword as written (`constkit.const_table`)
+	// Keyword is the declaration's keyword as written (`csvdata.table`)
 	// and Name its name, Line its line; Macro
 	// and Module name the macro that expanded it.
 	Keyword, Name string
