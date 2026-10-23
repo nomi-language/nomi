@@ -2815,6 +2815,9 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		if tok.Problem != "" {
 			return nil, errorAt(tok.Line, tok.Col, "%s", tok.Problem)
 		}
+		if err := p.doubledComma(); err != nil {
+			return nil, err
+		}
 		return nil, errorAt(tok.Line, tok.Col, "unexpected token %s %q", tok.Type, tok.Lexeme)
 	}
 }
@@ -4685,6 +4688,9 @@ func (p *Parser) parseCaseArmHead(hasValue bool) (ast.Node, ast.Node, error) {
 			if tok.Problem != "" {
 				return nil, nil, errorAt(tok.Line, tok.Col, "%s", tok.Problem)
 			}
+			if err := p.doubledComma(); err != nil {
+				return nil, nil, err
+			}
 			return nil, nil, errorAt(tok.Line, tok.Col, "unexpected token %s %q in case pattern", tok.Type, tok.Lexeme)
 		}
 	} else {
@@ -4962,16 +4968,10 @@ func (p *Parser) parseUpdateSpread(opening []ast.Trivia) (updateSpread, []ast.Tr
 			opening = nil
 		}
 	}
-	for !p.atEnd() {
-		t := p.peek().Type
-		if t == token.COMMA || t == token.NEWLINE || t == token.SEMICOLON {
-			p.advance()
-		} else {
-			break
-		}
-	}
 	var spreadField ast.StructFieldVal
-	p.structLitFieldEnd(&spreadField, true)
+	if _, err := p.structLitFieldEnd(&spreadField); err != nil {
+		return updateSpread{}, nil, err
+	}
 	sp := updateSpread{
 		head:      head,
 		line:      spreadTok.Line,
@@ -5110,6 +5110,9 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 			return nil, missingFieldComma(p.peek(), fields[len(fields)-1].Name)
 		}
 		if p.peek().Type != token.IDENT {
+			if err := p.doubledComma(); err != nil {
+				return nil, err
+			}
 			return nil, errorAt(p.peek().Line, p.peek().Col, "expected field name in struct literal")
 		}
 		fieldTok := p.peek()
@@ -5125,7 +5128,10 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 				Line:            fieldTok.Line,
 				Col:             fieldTok.Col,
 			})
-			separated = p.structLitFieldEnd(&fields[len(fields)-1], true)
+			var err error
+			if separated, err = p.structLitFieldEnd(&fields[len(fields)-1]); err != nil {
+				return nil, err
+			}
 			continue
 		}
 		p.advance() // consume COLON
@@ -5134,7 +5140,9 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 			return nil, err
 		}
 		fields = append(fields, ast.StructFieldVal{Name: fieldName, Value: val, LeadingComments: leading, Line: fieldTok.Line, Col: fieldTok.Col})
-		separated = p.structLitFieldEnd(&fields[len(fields)-1], true)
+		if separated, err = p.structLitFieldEnd(&fields[len(fields)-1]); err != nil {
+			return nil, err
+		}
 	}
 	if p.atEnd() || p.peek().Type != token.RBRACE {
 		return nil, errorAt(openTok.Line, openTok.Col, "expected '}' to close struct literal")
@@ -5764,6 +5772,9 @@ func (p *Parser) parseTypeParams() ([]ast.TypeParam, error) {
 }
 
 func (p *Parser) parseTypeParamName() (string, int, int, error) {
+	if err := p.doubledComma(); err != nil {
+		return "", 0, 0, err
+	}
 	if p.atEnd() || (p.peek().Type != token.TYPE_IDENT && p.peek().Type != token.IDENT) {
 		line := 0
 		if !p.atEnd() {
@@ -5936,6 +5947,9 @@ func (p *Parser) parseTypeAnnotationInner() (ast.TypeExpr, error) {
 		return &ast.SelfType{Line: tok.Line, Col: tok.Col}, nil
 	}
 	if tok.Type != token.TYPE_IDENT && tok.Type != token.IDENT {
+		if err := p.doubledComma(); err != nil {
+			return nil, err
+		}
 		return nil, errorAt(tok.Line, tok.Col, "expected type name, got %s", tok.Type)
 	}
 
@@ -6556,6 +6570,9 @@ func (p *Parser) parseImportEntry(tok token.Token) (ast.Node, error) {
 	p.advance() // consume first segment
 
 	parseImportNameChain := func() (ast.Node, error) {
+		if err := p.doubledComma(); err != nil {
+			return nil, err
+		}
 		if p.peek().Type != token.TYPE_IDENT && p.peek().Type != token.IDENT {
 			return nil, errorAt(tok.Line, tok.Col, "expected name in import list")
 		}
@@ -7376,6 +7393,9 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 		}
 		// Expect field name (IDENT)
 		if p.peek().Type != token.IDENT {
+			if err := p.doubledComma(); err != nil {
+				return nil, err
+			}
 			return nil, errorAt(p.peek().Line, p.peek().Col, "expected field name in struct literal")
 		}
 		fieldTok := p.peek()
@@ -7392,7 +7412,10 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 				Line:            fieldTok.Line,
 				Col:             fieldTok.Col,
 			})
-			separated = p.structLitFieldEnd(&fields[len(fields)-1], false)
+			var err error
+			if separated, err = p.structLitFieldEnd(&fields[len(fields)-1]); err != nil {
+				return nil, err
+			}
 			continue
 		}
 		p.advance() // consume COLON
@@ -7404,7 +7427,9 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 		}
 
 		fields = append(fields, ast.StructFieldVal{Name: fieldName, Value: val, LeadingComments: leading, Line: fieldTok.Line, Col: fieldTok.Col})
-		separated = p.structLitFieldEnd(&fields[len(fields)-1], false)
+		if separated, err = p.structLitFieldEnd(&fields[len(fields)-1]); err != nil {
+			return nil, err
+		}
 	}
 
 	if p.atEnd() || p.peek().Type != token.RBRACE {
@@ -7865,6 +7890,9 @@ func (p *Parser) parseSinglePatternInner() (ast.Node, error) {
 		if tok.Problem != "" {
 			return nil, errorAt(tok.Line, tok.Col, "%s", tok.Problem)
 		}
+		if err := p.doubledComma(); err != nil {
+			return nil, err
+		}
 		return nil, errorAt(tok.Line, tok.Col, "unexpected token %s in pattern", tok.Type)
 	}
 }
@@ -8264,7 +8292,9 @@ func (p *Parser) parseMapPattern(typeName ast.TypeExpr, line, col int) (*ast.Map
 		}
 		entries = append(entries, ast.MapPatternEntry{Key: keyNode, Pattern: valPat})
 		end := p.pos
-		p.listSeparators(&lc)
+		if err := p.listSeparators(&lc); err != nil {
+			return nil, err
+		}
 		if !p.commaSince(end) && !p.atEnd() && p.peek().Type != token.RBRACE {
 			return nil, missingEntryComma(p.peek())
 		}
@@ -8292,6 +8322,9 @@ func (p *Parser) parseStructPatternBody(typeName ast.TypeExpr, line, col int) (a
 			return nil, missingFieldComma(p.peek(), fields[len(fields)-1].Name)
 		}
 		if p.peek().Type != token.IDENT {
+			if err := p.doubledComma(); err != nil {
+				return nil, err
+			}
 			return nil, errorAt(p.peek().Line, p.peek().Col, "expected field name in struct pattern")
 		}
 		fieldTok := p.peek()
@@ -8307,7 +8340,9 @@ func (p *Parser) parseStructPatternBody(typeName ast.TypeExpr, line, col int) (a
 		fields = append(fields, spf)
 		lc.item(fieldComments(&fields[len(fields)-1].Comments))
 		end := p.pos
-		p.listSeparators(&lc)
+		if err := p.listSeparators(&lc); err != nil {
+			return nil, err
+		}
 		separated = p.commaSince(end)
 	}
 	if p.atEnd() || p.peek().Type != token.RBRACE {
@@ -8499,7 +8534,9 @@ func (p *Parser) parseMapLitEntries(line int, opening []ast.Trivia) ([]ast.MapEn
 		}
 		entries = append(entries, ast.MapEntry{Key: key, Value: val})
 		end := p.pos
-		p.listSeparators(&lc)
+		if err := p.listSeparators(&lc); err != nil {
+			return nil, nil, err
+		}
 		if !p.commaSince(end) && !p.atEnd() && p.peek().Type != token.RBRACE {
 			return nil, nil, missingEntryComma(p.peek())
 		}
@@ -9257,6 +9294,9 @@ func (p *Parser) parseWhereClause() ([]ast.WhereConstraint, error) {
 		} else {
 			name, line, col, err = p.parseTypeParamName()
 		}
+		if err := p.doubledComma(); err != nil {
+			return nil, err
+		}
 		if err != nil {
 			return nil, p.errorOnLine(line, "expected a type variable name in `where` clause")
 		}
@@ -9735,6 +9775,9 @@ func (p *Parser) parseExternFunc(externTok token.Token, public bool, allowImplQu
 	if !p.atEnd() && p.peek().Type != token.RPAREN {
 		for {
 			if p.atEnd() || p.peek().Type != token.IDENT {
+				if err := p.doubledComma(); err != nil {
+					return nil, err
+				}
 				return nil, errorAt(p.peek().Line, p.peek().Col, "expected parameter name")
 			}
 			paramTok := p.peek()
