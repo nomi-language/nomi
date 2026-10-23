@@ -240,7 +240,7 @@ import {
 pub query user_by_email(email: String) -> Maybe<Users> `
         SELECT id, email, name, created_at
         FROM users
-        WHERE email = ${email}
+        WHERE email = @email
     `
 ```
 
@@ -248,7 +248,7 @@ The declaration has three parts:
 
 - a name and parameters, `user_by_email(email: String)`, as a function has;
 - a result type, `-> Maybe<Users>`: at most one row, read as a `Users`;
-- the SQL, between backticks. `${email}` marks where the parameter goes.
+- the SQL, between backticks. `@email` marks where the parameter goes.
 
 `nomi expand queries.nomi` prints the function that each query becomes.
 This is `user_by_email`'s:
@@ -316,13 +316,13 @@ an `INSERT` return the new row's id:
 ```nomi
 /// Add a user, answering its id.
 pub query insert_user(email: String, name: Maybe<String>) -> Int `
-        INSERT INTO users (email, name) VALUES (${email}, ${name})
+        INSERT INTO users (email, name) VALUES (@email, @name)
         RETURNING id
     `
 
 /// Change an order's status: the number of orders changed.
 pub query set_status(id: Int, status: OrderStatus) `
-        UPDATE orders SET status = ${status} WHERE id = ${id}
+        UPDATE orders SET status = @status WHERE id = @id
     `
 ```
 
@@ -341,9 +341,9 @@ pub query orders_for_user(user_id: Int, limit: Int) `
         SELECT o.id, o.status, o.total, o.placed_at, u.email
         FROM orders o
         JOIN users u ON u.id = o.user_id
-        WHERE o.user_id = ${user_id}
+        WHERE o.user_id = @user_id
         ORDER BY o.placed_at DESC, o.id DESC
-        LIMIT ${limit}
+        LIMIT @limit
     `
 ```
 
@@ -403,7 +403,7 @@ pub query revenue_since(since: Instant) -> List<CustomerRevenue> `
                CAST(sum(o.total) AS DECIMAL(12, 2)) AS "revenue!"
         FROM users u
         JOIN orders o ON o.user_id = u.id
-        WHERE o.status IN ('paid', 'shipped') AND o.placed_at >= ${since}
+        WHERE o.status IN ('paid', 'shipped') AND o.placed_at >= @since
         GROUP BY u.id, u.email
         ORDER BY revenue DESC
     `
@@ -426,11 +426,12 @@ decimals, reading it is an error. The value is never rounded for you.
 
 ## Parameters
 
-`${since}` and `${email}` look like string interpolation, but they are not.
-The SQL text goes to the database exactly as you wrote it, with a
-placeholder where each parameter goes. The values travel separately, and
-the database never reads a value as SQL. SQLite's placeholders are `?1`,
-`?2`, and so on, which is what the snapshot shows.
+`@email` and `@since` are SQL's own named parameters. A parameter never
+becomes SQL text. The SQL goes to the database with a placeholder where each
+parameter goes, and the values travel separately, so the database never
+reads a value as SQL. sqlkit sends SQLite's numbered placeholders, `?1`,
+`?2` and so on, in the order the parameters appear, which is what the
+snapshot shows.
 
 This rules out **SQL injection**, where text a user typed changes what a
 query does. If someone signs up with the email `x' OR '1'='1`, the query
@@ -466,9 +467,27 @@ email stays a `Text` value, quotes and all. Printing the statement writes
 between the parts. The [Typed Literals](/typed-literals/) chapter explains
 how a literal like this is built.
 
+In a query, an `@` followed by a letter or `_` starts a parameter's name,
+which goes on with letters, digits and `_`. Any other `@` is SQL, such as
+Postgres's `@>` operator. So is an `@` inside a string such as
+`'ada@example.com'`, a quoted name or a comment.
+
+A query's SQL is a raw string, the kind between backticks, and Nomi does not
+interpolate `${...}` in a raw string. A `${email}` there would reach the
+database as text, so sqlkit refuses it:
+
+```text
+error: a query body is raw SQL, so `${...}` is not interpolated
+  --> queries.nomi:11:23
+   |
+11 |         WHERE email = ${email}
+   |                       ^^^^^^^^
+   = help: write `@email`: a query binds a parameter with SQL's `@name`
+```
+
 sqlkit checks the parameters of a query:
 
-- Every `${...}` must name a parameter.
+- Every `@name` must name a parameter.
 - Every parameter must be used.
 
 A misspelled name is an error at the name:
@@ -477,8 +496,8 @@ A misspelled name is an error at the name:
 error: `mail` is not a parameter of `user_by_email`
   --> queries.nomi:11:23
    |
-11 |         WHERE email = ${mail}
-   |                       ^^^^^^^
+11 |         WHERE email = @mail
+   |                       ^^^^^
    = help: its parameters are `email`
 ```
 
@@ -687,10 +706,10 @@ about. Say you misspell `email` in `user_by_email`:
 
 ```text
 error: `user_by_email` is not in db/main.snapshot.json: its SQL changed after the last `nomi tool sqlkit prepare`
- --> queries.nomi:9:5
+ --> queries.nomi:9:9
   |
 9 |         SELECT id, emial, name, created_at
-  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ (through line 11)
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ (through line 11)
   = help: run `nomi tool sqlkit prepare` to describe the queries again
 ```
 
