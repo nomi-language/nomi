@@ -4,20 +4,26 @@
 //#
 //# A module declares the keyword and the type whose impls expand it:
 //#
-//#     pub macro table: CsvTable
+//# ```nomi
+//# pub macro table: CsvTable
 //#
-//#     type CsvTable
+//# type CsvTable
 //#
-//#     impl Macro for CsvTable {
-//#         fn request(decl: Declaration, config: Json) -> Request { ... }
-//#         fn expand(decl: Declaration, config: Json, inputs: List<Input>, sites: List<Site>) -> Expansion { ... }
-//#     }
+//# impl Macro for CsvTable {
+//#     fn request(decl: Declaration, config: Json) -> Request { ... }
+//#     fn expand(decl: Declaration, config: Json, inputs: List<Input>, sites: List<Site>) -> Expansion { ... }
+//# }
+//# ```
 //#
 //# Another module imports the file (`import csvdata`) and writes
 //# declarations by the general rule
 //# `[pub] [file.]keyword! name [(params)] [-> type] [[Tag]raw body]`:
-//# ``pub csvdata.table! rate(code: String) -> Maybe<Int> `rates.csv` ``, the
-//# keyword qualified by the file and marked with `!`, or bare
+//#
+//# ```nomi
+//# pub csvdata.table! rate(code: String) -> Maybe<Int> `rates.csv`
+//# ```
+//#
+//# the keyword qualified by the file and marked with `!`, or bare
 //# (`table! rate ...`) after an item import, `import
 //# csvdata.table`. A body may carry a typed literal's tag
 //# (``Sql`SELECT 1` ``), which names its language for editors and reaches
