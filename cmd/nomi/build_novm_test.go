@@ -135,8 +135,8 @@ func TestBuildNoVM_TheRunnerRunsItAsNomiRunDoes(t *testing.T) {
 			"nomi run": runProcess(t, env, dir, input, nomiBin, append([]string{"run", imagePath}, args...)...),
 		}
 		if wasm != "" {
-			runs["wasip1 by path"] = runProcess(t, env, dir, input, node, append([]string{"--no-warnings", script, wasm, imagePath}, args...)...)
-			runs["wasip1 on stdin"] = runProcess(t, env, dir, string(data)+input, node, append([]string{"--no-warnings", script, wasm, "--no-fs", "-"}, args...)...)
+			runs["wasip1 by path"] = runNode(t, env, dir, input, node, append([]string{"--no-warnings", script, wasm, imagePath}, args...)...)
+			runs["wasip1 on stdin"] = runNode(t, env, dir, string(data)+input, node, append([]string{"--no-warnings", script, wasm, "--no-fs", "-"}, args...)...)
 		}
 		for how, got := range runs {
 			if got != want {
