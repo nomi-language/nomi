@@ -31,6 +31,8 @@ const SHIKI_LANGS = {
   go: { lang: "go", chip: "go" },
   js: { lang: "javascript", chip: "js" },
   javascript: { lang: "javascript", chip: "js" },
+  toml: { lang: "toml", chip: "toml" },
+  sql: { lang: "sql", chip: "sql" },
 };
 
 async function highlight(code, { lang, chip }) {

@@ -104,13 +104,17 @@ pre.nomi-tour {
 }
 pre.nomi-tour.nomi-code-nomi,
 pre.nomi-tour.nomi-code-go,
-pre.nomi-tour.nomi-code-js {
+pre.nomi-tour.nomi-code-js,
+pre.nomi-tour.nomi-code-toml,
+pre.nomi-tour.nomi-code-sql {
   position: relative;
   padding-right: 4.75em;
 }
 pre.nomi-tour.nomi-code-nomi::before,
 pre.nomi-tour.nomi-code-go::before,
-pre.nomi-tour.nomi-code-js::before {
+pre.nomi-tour.nomi-code-js::before,
+pre.nomi-tour.nomi-code-toml::before,
+pre.nomi-tour.nomi-code-sql::before {
   position: absolute;
   top: 0.55em;
   right: 0.75em;
@@ -136,6 +140,14 @@ pre.nomi-tour.nomi-code-js::before {
   content: "JS";
   background: #f0db4f;
   color: #323330;
+}
+pre.nomi-tour.nomi-code-toml::before {
+  content: "TOML";
+  background: #9c4221;
+}
+pre.nomi-tour.nomi-code-sql::before {
+  content: "SQL";
+  background: #336791;
 }
 /* SSR'd runnable blocks keep an inner <code> until the client enhances them;
    keep it flush with the surrounding .nomi-tour (no Starlight code styling). */
