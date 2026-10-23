@@ -296,12 +296,15 @@ pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Maybe<Users>, sql.
 }
 ```
 
-This shows what you get:
+Every query function takes a `sql.Conn` as its first argument, the
+connection it runs on, and returns `Result<T, sql.Error>`, where `T` is the
+result type the declaration writes. The answer is a `Result` because talking
+to a database can fail. The one exception is `-> Rows<T>`, below, whose
+`Result` comes when its rows are read. The [last section](#stdsql) covers
+`Conn`.
 
-- The function's first parameter is a `sql.Conn`, the connection it runs
-  on. The [last section](#stdsql) covers `Conn`.
-- The answer is a `Result`, since talking to a database can fail. The error
-  is a `sql.Error`.
+The function also shows:
+
 - The SQL is kept apart from `email`. The [parameters](#parameters) section
   says why.
 - Each column is read into its field by a reader for the column's type:
@@ -323,10 +326,13 @@ The result type says how many rows to expect:
 - `-> List<T>`: every row.
 - `-> Rows<T>`: every row, read one at a time with `Rows.fold`, so the rows
   are never all in memory at once.
-- No result type, for SQL that returns rows: a list of anonymous structs,
-  one field per column.
-- No result type, for SQL that returns no rows: an `Int`, the number of
-  rows it changed.
+- No result type: a list of anonymous structs, one field per column.
+
+SQL that returns no rows, such as an `UPDATE` without `RETURNING`, has one
+of two result types:
+
+- `-> Int`: the number of rows it changed.
+- `-> Unit`: nothing, for a statement whose count you do not need.
 
 `T` is a struct whose fields are the columns, matched by name. A query that
 returns one column can read it as a plain type instead. `RETURNING id` makes
@@ -340,14 +346,28 @@ pub sqlkit.query! insert_user(email: String, name: Maybe<String>) -> Int Sql`
     `
 
 /// Change an order's status: the number of orders changed.
-pub sqlkit.query! set_status(id: Int, status: OrderStatus) Sql`
+pub sqlkit.query! set_status(id: Int, status: OrderStatus) -> Int Sql`
         UPDATE orders SET status = @status WHERE id = @id
     `
 ```
 
 `insert_user` answers `Result<Int, sql.Error>`. Passing `None` for `name`
 stores `NULL`. `set_status` takes an `OrderStatus`, so only the four
-allowed values can reach the column, and it answers how many orders changed.
+allowed values can reach the column. Its SQL returns no rows, so its `-> Int`
+is the number of orders it changed, not a column. A caller that does not
+need the count discards it: `_ = try queries.set_status(db, id, .Paid)`.
+
+The snapshot records whether each statement returns rows, so sqlkit knows
+when the result type is missing:
+
+```text
+error: `set_status` returns no rows, so its result is the number of rows it changed: write `-> Int`
+  --> queries.nomi:27:19
+   |
+27 | pub sqlkit.query! set_status(id: Int, status: OrderStatus) Sql`
+   |                   ^^^^^^^^^^
+   = help: write `-> Int` for the count, or `-> Unit` to ignore it
+```
 
 ## Joins, NULL and totals
 
