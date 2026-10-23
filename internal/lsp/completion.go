@@ -95,7 +95,7 @@ func symbolKindToCompletionKind(kind analysis.SymbolKind) protocol.CompletionIte
 		return protocol.CompletionItemKindModule
 	case analysis.SymbolInterfaceMethod:
 		return protocol.CompletionItemKindMethod
-	case analysis.SymbolExtension:
+	case analysis.SymbolMacro:
 		return protocol.CompletionItemKindKeyword
 	default:
 		return protocol.CompletionItemKindText
@@ -170,8 +170,8 @@ func (s *Server) textDocumentCompletion(_ *glsp.Context, params *protocol.Comple
 		// typed (blink.cmp) sends that instead: answer it as the `{`.
 		trigger = "{"
 	}
-	// Inside an extension's declaration's body, the extension answers.
-	if items, ok := s.extensionCompletions(doc, positions.scopePos(pos)); ok {
+	// Inside a macro's declaration's body, the macro answers.
+	if items, ok := s.macroCompletions(doc, positions.scopePos(pos)); ok {
 		return &protocol.CompletionList{Items: items}, nil
 	}
 	// A literal body is read from the latest text (doc.Content here);

@@ -19,8 +19,8 @@ func (r *completionRequest) memberCandidates() []candidate {
 		case sym.Kind == analysis.SymbolModule:
 			if r.atDeclarationStart() {
 				// `sqlkit.` starting a top-level declaration is a qualified
-				// keyword: the file's extensions, each with its `!`.
-				out := scopeMemberCandidates(sym.ModuleScope, isExtension)
+				// keyword: the file's macros, each with its `!`.
+				out := scopeMemberCandidates(sym.ModuleScope, isMacro)
 				for i := range out {
 					out[i].label += "!"
 				}
@@ -52,8 +52,8 @@ func (r *completionRequest) memberCandidates() []candidate {
 	return fieldCandidates(fieldsOf(t), r.declOf(t))
 }
 
-// isExtension reports whether sym is an extension's keyword.
-func isExtension(sym *analysis.Symbol) bool { return sym.Kind == analysis.SymbolExtension }
+// isMacro reports whether sym is a macro's keyword.
+func isMacro(sym *analysis.Symbol) bool { return sym.Kind == analysis.SymbolMacro }
 
 // atDeclarationStart reports whether the member being typed is a keyword
 // qualified by a file at the start of a top-level declaration: the line

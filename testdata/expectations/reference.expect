@@ -224,16 +224,6 @@ T ok Duration.multiply (impl Multiply<Int, Duration> for Duration)
 T ok Duration.divide (impl Divide<Int, Duration> for Duration)
 T ok Duration.to_string (impl Display for Duration)
 T ok Duration.inspect (impl Debug for Duration)
-C extension
-E 0
-N 6
-H 9f03dfa8d8154a882ba7ae5a40356e84bda143158e5dc41e7663f09c5ffbe712
-T ok Span.on_line
-T ok Span.line
-T ok Body.span
-T ok Input.find
-T ok struct Source
-T ok extension.config
 C float
 E 0
 N 20
@@ -401,6 +391,16 @@ H c6f2113efec00b65698dc88633bbe444211b9005ce9d85df8738b9a186ac8639
 T ok interface Localize
 T ok enum NumberParseError
 T ok NumberParseError.to_string (impl Display for NumberParseError)
+C macro
+E 0
+N 6
+H 7749617624b48672c21606a028f39338d4d3daca32e95389eef4de7040873ac6
+T ok Span.on_line
+T ok Span.line
+T ok Body.span
+T ok Input.find
+T ok struct Source
+T ok macro.config
 C maps
 E 0
 N 13

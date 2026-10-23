@@ -97,7 +97,7 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   `...``, ``sqlkit.query! orders(user_id: Int) Sql`...` ``) is an
   `ast.KeywordDecl`, read by one rule whatever the keyword: an optional
   file qualifier (`Module`), the keyword, an optional `!` (`Marked`, which
-  an extension's keyword needs and `message` and `noun` refuse), and an
+  a macro's keyword needs and `message` and `noun` refuse), and an
   optional typed-literal tag on the body (`BodyTag`). Every path that
   prepares a file expands the ones Nomi builds in
   (`analysis.ExpandDeclarations`, at an `ExpansionSite`: the module root, the
@@ -110,7 +110,7 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   inputs, the catalogs, and records each with its text
   (`ExpansionInputs`); `ExpansionOf` and `ExpansionOfNode` are its span map
   (the declaration and each catalog entry). Agreement of nouns and messages
-  is checked over the whole program beside each extension's program check
+  is checked over the whole program beside each macro's program check
   (`analysis.CheckProgramDeclarations`). An error in an input is a `TypeError` whose `File` is
   the input, which `nomi check` prints with the input's text and the
   language server publishes on its URI (`internal/lsp/inputs.go`). A kept
@@ -118,27 +118,27 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   edit to the files that read it with their text unchanged, so a catalog
   edit that keeps every message's signature rebuilds one file's bodies
   (`ProgramEdit.Input`, `programFor`, `InputsChanged`).
-- **Extensions.** `extension name: Type` (`ast.ExtensionDecl`, a
-  `SymbolExtension` reached through the file that declares it) adds a
+- **Macros.** `macro name: Type` (`ast.MacroDecl`, a
+  `SymbolMacro` reached through the file that declares it) adds a
   keyword whose declarations `ExpandDeclarations` expands through the
-  site's `ExtensionHost` (`internal/analysis/extension_expand.go`): it
+  site's `MacroHost` (`internal/analysis/macro_expand.go`): it
   resolves the keyword's qualifier (`constkit.const_table!` after `import
   constkit`, `fileImportNamed`) or item import (`const_table!` after
-  `import constkit.const_table`) to the extension's file (`ImportFile`; one in the declaring module
+  `import constkit.const_table`) to the macro's file (`ImportFile`; one in the declaring module
   is the staging error) and asks the host, which is vmhost's
-  (`vmhost/extensions.go`, set by `frontend.Config.Extensions`, which every
-  load's config carries, and by `DocumentManager.Extensions` in the language
-  server). The host builds the extension's file as an entry with hidden
-  drivers (`analysis.ExtensionDrivers`, `name$expand` and friends, under
-  `Config.ExtensionDrivers`), cached per file while every file it read reads
+  (`vmhost/macros.go`, set by `frontend.Config.Macros`, which every
+  load's config carries, and by `DocumentManager.Macros` in the language
+  server). The host builds the macro's file as an entry with hidden
+  drivers (`analysis.MacroDrivers`, `name$expand` and friends, under
+  `Config.MacroDrivers`), cached per file while every file it read reads
   the same; refuses a `request` or `expand` that reaches an effect
-  (`vm.Machine.Effects`); runs them under `extensionLimits` (steps, a
+  (`vm.Machine.Effects`); runs them under `macroLimits` (steps, a
   deadline and `vm.Limits.Memory`); reads requested files under the
   declaring module's root through the site's reader; and caches each
   expansion by a hash of everything it read (compiler version, the build's
   file texts, the declaration, the `[<module>]` table, the requested files
   and the sites). A load holds the lowering lock around its front end, so
-  a build inside one lowers under that hold (`extensionHost.held`,
+  a build inside one lowers under that hold (`macroHost.held`,
   `lowerNested`). The answer is Nomi source, parsed and kept after the
   declaration (which keeps `KeywordDecl.Expansion`) at the declaration's
   band slot of kind `synthKindExpansion`, with the source's own lines
@@ -149,21 +149,21 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   input when the span is there), related locations included; one the map
   does not cover goes to the declaration, and the front end and the
   language server drop any band position left (`relatedInBand`). A
-  declaration the extension declined (diagnostics and no source,
-  `ExtensionFailed`) makes the program report its extension declarations'
-  errors alone (`ExtensionErrorsAlone`), in the front end, the kept
+  declaration the macro declined (diagnostics and no source,
+  `MacroFailed`) makes the program report its macro declarations'
+  errors alone (`MacroErrorsAlone`), in the front end, the kept
   program and a document's own build alike. Every file the expansion read, the
-  extension's source included, is an input, so the language server
+  macro's source included, is an input, so the language server
   re-expands on a change; a program whose only files of other modules are
-  extensions' sources read as inputs is not `unread`, and an edit to one
-  checks the program afresh. `CheckExtensionPrograms` runs each
-  extension's `ProgramCheck` over a program's declarations, and the
+  macros' sources read as inputs is not `unread`, and an edit to one
+  checks the program afresh. `CheckMacroPrograms` runs each
+  macro's `ProgramCheck` over a program's declarations, and the
   language server asks its `Navigation` inside a body
-  (`internal/lsp/extensions.go`); a quick fix whose `Action` names a
-  `Tool` carries the `nomi.runExtensionTool` command, which runs `nomi
+  (`internal/lsp/macros.go`); a quick fix whose `Action` names a
+  `Tool` carries the `nomi.runMacroTool` command, which runs `nomi
   tool` in the declaring module's root only when chosen
-  (`internal/lsp/extension_tools.go`). The fixture is
-  `testdata/extensions`.
+  (`internal/lsp/macro_tools.go`). The fixture is
+  `testdata/macros`.
 - **Language server analysis.** An open document is analyzed as part of a
   whole program the `DocumentManager` keeps per project root and entry
   (`internal/analysis/document_programs.go`): the program of the first entry
@@ -648,11 +648,11 @@ proves a stale recheck fails it. `go test ./internal/analysis -run '^$' -fuzz
 mutates a project file and edits it the same way, and
 `TestIncrementalMatchesFullSample` (about 2 seconds) runs a fixed sample of
 those edits under plain `go test`. Its `messages` project holds catalogs on
-disk, and its `extensions` project the extension fixture: an edit step whose
+disk, and its `macros` project the macro fixture: an edit step whose
 key has an extension (`locales/pl/cart.toml`, `data/rates.csv`,
 `../constkit/constkit.nomi`) writes that input and rechecks with an input
 edit, and `TestOpenDocumentCatalogEditsMatchFreshBuilds` and
-`TestOpenDocumentExtensionEditsMatchFreshBuilds` hold open documents to
+`TestOpenDocumentMacroEditsMatchFreshBuilds` hold open documents to
 fresh builds through the same edits.
 
 **Rotating sets.** Those fixed inputs are the regression baseline; five

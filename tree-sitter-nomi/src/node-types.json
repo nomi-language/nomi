@@ -7920,7 +7920,7 @@
         "required": false,
         "types": [
           {
-            "type": "extension_mark",
+            "type": "macro_mark",
             "named": true
           }
         ]
@@ -17031,10 +17031,6 @@
     "named": false
   },
   {
-    "type": "extension_mark",
-    "named": true
-  },
-  {
     "type": "extern",
     "named": false
   },
@@ -17096,6 +17092,10 @@
   },
   {
     "type": "line_comment",
+    "named": true
+  },
+  {
+    "type": "macro_mark",
     "named": true
   },
   {

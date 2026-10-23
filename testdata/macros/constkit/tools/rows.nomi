@@ -1,6 +1,6 @@
 // `nomi tool constkit rows <file.csv>...`: how many rows each table has. A
 // tool runs with every effect a program has: this one reads files, which
-// the extension may not do itself.
+// the macro may not do itself.
 import std/io
 
 struct App {

@@ -37,7 +37,7 @@ import (
 // as the growth nears the bound: a pure crossing at most doubles what its
 // operands hold, so between two reads the heap cannot pass twice the bound.
 // The process's other goroutines grow the same heap, so the bound is
-// approximate; an extension's run sets it as a backstop against one that
+// approximate; a macro's run sets it as a backstop against one that
 // would take the language server down.
 type Limits struct {
 	Steps    int64

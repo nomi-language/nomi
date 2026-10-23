@@ -9521,7 +9521,7 @@ func attachDoc(node ast.Node, doc string) bool {
 		n.Doc = doc
 	case *ast.KeywordDecl:
 		n.Doc = doc
-	case *ast.ExtensionDecl:
+	case *ast.MacroDecl:
 		n.Doc = doc
 	default:
 		return false
@@ -9636,17 +9636,17 @@ func (p *Parser) parseKeywordDecl(public bool) (ast.Node, error) {
 	marked := false
 	if bang := p.peek(); bang.Type == token.BANG {
 		if bang.Line != kwTok.Line || bang.Col != kwTok.Col+len(kwTok.Lexeme) {
-			return nil, errorAt(bang.Line, bang.Col, "an extension's keyword is marked with a `!` written against it: `%s!`", kwTok.Lexeme)
+			return nil, errorAt(bang.Line, bang.Col, "a macro's keyword is marked with a `!` written against it: `%s!`", kwTok.Lexeme)
 		}
 		p.advance() // consume BANG
 		marked = true
 	}
 	nameTok := p.peek()
 	p.advance() // consume the name
-	if kwTok.Lexeme == "extension" && modTok.Lexeme == "" && !marked {
-		return p.parseExtensionDecl(public, kwTok, nameTok)
+	if kwTok.Lexeme == "macro" && modTok.Lexeme == "" && !marked {
+		return p.parseMacroDecl(public, kwTok, nameTok)
 	}
-	if marked && modTok.Lexeme == "" && (kwTok.Lexeme == "message" || kwTok.Lexeme == "noun" || kwTok.Lexeme == "extension") {
+	if marked && modTok.Lexeme == "" && (kwTok.Lexeme == "message" || kwTok.Lexeme == "noun" || kwTok.Lexeme == "macro") {
 		return nil, errorAt(kwTok.Line, kwTok.Col+len(kwTok.Lexeme), "`%s` is built in; write it without `!`", kwTok.Lexeme)
 	}
 	decl := &ast.KeywordDecl{
@@ -9716,11 +9716,11 @@ func (p *Parser) parseKeywordDecl(public bool) (ast.Node, error) {
 	return decl, nil
 }
 
-// parseExtensionDecl parses `[pub] extension name: Type` (ast.ExtensionDecl)
+// parseMacroDecl parses `[pub] macro name: Type` (ast.MacroDecl)
 // with the keyword and the name consumed.
-func (p *Parser) parseExtensionDecl(public bool, kwTok, nameTok token.Token) (ast.Node, error) {
+func (p *Parser) parseMacroDecl(public bool, kwTok, nameTok token.Token) (ast.Node, error) {
 	if p.atEnd() || p.peek().Type != token.COLON {
-		return nil, errorAt(nameTok.Line, nameTok.Col, "an `extension` declaration names the type whose impls expand it: write `extension %s: Type`", nameTok.Lexeme)
+		return nil, errorAt(nameTok.Line, nameTok.Col, "a `macro` declaration names the type whose impls expand it: write `macro %s: Type`", nameTok.Lexeme)
 	}
 	p.advance() // consume COLON
 	impl, err := p.parseTypeAnnotation()
@@ -9731,10 +9731,10 @@ func (p *Parser) parseExtensionDecl(public bool, kwTok, nameTok token.Token) (as
 		switch tok := p.peek(); tok.Type {
 		case token.NEWLINE, token.SEMICOLON, token.BLANK_LINE, token.COMMENT, token.EOF:
 		default:
-			return nil, errorAt(tok.Line, tok.Col, "unexpected %s in an `extension` declaration; it is `extension name: Type`", tok.Lexeme)
+			return nil, errorAt(tok.Line, tok.Col, "unexpected %s in a `macro` declaration; it is `macro name: Type`", tok.Lexeme)
 		}
 	}
-	return &ast.ExtensionDecl{
+	return &ast.MacroDecl{
 		Name:     nameTok.Lexeme,
 		Public:   public,
 		Impl:     impl,

@@ -239,8 +239,8 @@ func TestWorkspaceFixtureDiagnosticsAreQuietWhenExpectationsMatch(t *testing.T) 
 	}
 	lib := std.Load()
 	dm := analysis.NewDocumentManager()
-	// Extensions run as the server runs them, for the extension fixture.
-	dm.Extensions = vmhost.Extensions()
+	// Macros run as the server runs them, for the macro fixture.
+	dm.Macros = vmhost.Macros()
 	dm.SetWorkspaceRoot(root)
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)
 

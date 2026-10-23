@@ -31,8 +31,8 @@ func (s *Server) textDocumentDefinition(ctx *glsp.Context, params *protocol.Defi
 		Col:  utf16ToByteCol(doc.Content, params.Position.Line, params.Position.Character),
 	}
 
-	// Inside an extension's declaration's body, the extension answers.
-	if loc, ok := s.extensionDefinition(doc, pos); ok {
+	// Inside a macro's declaration's body, the macro answers.
+	if loc, ok := s.macroDefinition(doc, pos); ok {
 		return s.toUTF16Location(loc), nil
 	}
 	sym := doc.Analysis.SymbolAt(pos)
@@ -445,7 +445,7 @@ func (s *Server) definitionLocationForSymbol(uri string, defSym, clickedSym *ana
 	// not the click position. The "it" implicit-param check stays on
 	// `clickedSym` because that's specifically about the local binding shape.
 	at := defSym.Pos
-	// A declaration an extension's expansion made is where it was made
+	// A declaration a macro's expansion made is where it was made
 	// from: its declaration, or the span its map names.
 	if origin, ok := s.expansionOrigin(targetURI, at); ok {
 		at = origin

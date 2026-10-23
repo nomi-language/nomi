@@ -1422,13 +1422,13 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 		case *ast.InterfaceDef:
 			c.checkInterfaceDefaults(n)
 		case *ast.KeywordDecl:
-			if e := extensionExpansionOf(n); e != nil {
+			if e := macroExpansionOf(n); e != nil {
 				c.errors = append(c.errors, e.errs...)
 				continue
 			}
 			c.errors = append(c.errors, c.unexpandedKeywordError(n))
-		case *ast.ExtensionDecl:
-			c.checkExtensionDecl(n, nodes)
+		case *ast.MacroDecl:
+			c.checkMacroDecl(n, nodes)
 		}
 	}
 

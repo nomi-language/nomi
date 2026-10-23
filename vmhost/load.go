@@ -44,13 +44,13 @@ type config struct {
 	// session is the REPL session a program is loaded for: it provides the
 	// session's host functions and keeps earlier inputs' imports legal.
 	session *Session
-	// extensions runs the extensions the program's declarations are
-	// written with (extensions.go).
-	extensions *extensionHost
+	// macros runs the macros the program's declarations are
+	// written with (macros.go).
+	macros *macroHost
 }
 
 func newConfig(opts []Option) config {
-	c := config{out: os.Stdout, extensions: &extensionHost{}}
+	c := config{out: os.Stdout, macros: &macroHost{}}
 	for _, o := range opts {
 		o(&c)
 	}
@@ -150,7 +150,7 @@ func (c *config) frontendConfig() (frontend.Config, error) {
 		UnmetHint:           "answer them from a host table passed with vmhost.WithHosts.",
 		AllowUnusedImports:  c.session != nil,
 		AllowUnusedBindings: c.allowUnusedBindings,
-		Extensions:          c.extensions,
+		Macros:              c.macros,
 	}, nil
 }
 
@@ -266,10 +266,10 @@ func lower(cfg config, analyze func() (*irbuild.Program, error)) (*Program, erro
 	// on the lock.
 	lowering.Lock()
 	defer lowering.Unlock()
-	// An extension the front end runs is built while this load holds the
-	// lock (extensions.go).
-	cfg.extensions.held.Store(true)
-	defer cfg.extensions.held.Store(false)
+	// A macro the front end runs is built while this load holds the
+	// lock (macros.go).
+	cfg.macros.held.Store(true)
+	defer cfg.macros.held.Store(false)
 	return lowerLocked(cfg, analyze)
 }
 

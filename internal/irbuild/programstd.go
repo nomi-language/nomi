@@ -46,12 +46,12 @@ import (
 // for them, and their host functions cross into Go over rt types. A new
 // module written in Nomi needs no rt type and no row: list it here.
 var programStdModules = map[string]bool{
-	"extension": true,
-	"message":   true,
-	"money":     true,
-	"sql":       true,
-	"sqltest":   true,
-	"uuid":      true,
+	"macro":   true,
+	"message": true,
+	"money":   true,
+	"sql":     true,
+	"sqltest": true,
+	"uuid":    true,
 }
 
 // isProgramStd reports whether the std module named name (`uuid`, without

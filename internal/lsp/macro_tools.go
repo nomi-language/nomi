@@ -14,10 +14,10 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
-// A quick fix an extension offers may run one of its module's tools
-// (std/extension's Action.tool): `nomi tool <module> <name> <args>` in the
+// A quick fix a macro offers may run one of its module's tools
+// (std/macro's Action.tool): `nomi tool <module> <name> <args>` in the
 // declaring module's root, such as sqlkit's `prepare`, which describes the
-// queries against a database and writes the snapshot the extension reads.
+// queries against a database and writes the snapshot the macro reads.
 // A tool has every effect, so the server runs one only through the code
 // action's command, when the person chooses the fix, and only a run it
 // offered. Once the tool has run, the open documents are analyzed again
@@ -25,16 +25,16 @@ import (
 // checked again, as when an input changes.
 
 // runToolCommand is the command a tool-running code action carries. Its
-// arguments are the module root, the extension's module, the tool's name
+// arguments are the module root, the macro's module, the tool's name
 // and the tool's arguments.
-const runToolCommand = "nomi.runExtensionTool"
+const runToolCommand = "nomi.runMacroTool"
 
 // toolTimeout bounds one tool run.
 const toolTimeout = 5 * time.Minute
 
-// extensionTools are the tool runs the server has offered, by their
+// macroTools are the tool runs the server has offered, by their
 // command arguments, and how a run is made.
-type extensionTools struct {
+type macroTools struct {
 	mu      sync.Mutex
 	offered map[string]bool
 	// run runs `nomi tool args...` in dir and answers its output; tests
@@ -48,7 +48,7 @@ func toolKey(args []string) string {
 
 // offer records a run the server hands out and answers the command that
 // makes it.
-func (t *extensionTools) offer(title, root, module, tool string, args []string) *protocol.Command {
+func (t *macroTools) offer(title, root, module, tool string, args []string) *protocol.Command {
 	command := append([]string{root, module, tool}, args...)
 	t.mu.Lock()
 	if t.offered == nil {

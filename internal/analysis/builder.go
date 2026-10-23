@@ -2377,10 +2377,10 @@ func (b *builder) defineSymbolStub(node ast.Node, scope *Scope) {
 	case *ast.OnceBinding:
 		b.defineOnce(n, scope)
 
-	case *ast.ExtensionDecl:
+	case *ast.MacroDecl:
 		sym := &Symbol{
 			Name:   n.Name,
-			Kind:   SymbolExtension,
+			Kind:   SymbolMacro,
 			Pos:    Pos{Line: n.NameLine, Col: n.NameCol},
 			Public: n.Public,
 			Doc:    n.Doc,
@@ -2483,18 +2483,18 @@ func (b *builder) defineSymbolAnnotations(node ast.Node, scope *Scope) {
 		// Walk the type annotation so its type identifiers are tracked as references.
 		b.walkTypeExpr(n.TypeAnnotation, scope)
 
-	case *ast.ExtensionDecl:
+	case *ast.MacroDecl:
 		b.walkTypeExpr(n.Impl, scope)
 
 	case *ast.KeywordDecl:
-		// A declaration written with an imported extension's keyword uses
+		// A declaration written with an imported macro's keyword uses
 		// the keyword: hover and go to definition on it reach the
-		// `extension` declaration, and its import is used. A qualified
+		// `macro` declaration, and its import is used. A qualified
 		// keyword (`sqlkit.query`) uses the file API object it is
 		// qualified by, as a call of `sqlkit.migrate` does.
 		if n.Module != "" {
 			b.referenceQualifiedKeyword(n, scope)
-		} else if sym := scope.Lookup(n.Keyword); sym != nil && sym.Kind == SymbolExtension {
+		} else if sym := scope.Lookup(n.Keyword); sym != nil && sym.Kind == SymbolMacro {
 			b.file.References[Pos{Line: n.Line, Col: n.Col}] = sym
 		}
 
@@ -5076,7 +5076,7 @@ func (b *builder) synthStdFileQualifier(n *ast.TypeIdent) *Symbol {
 // moduleScopeOfSym returns sym's ModuleScope when sym is a file API object
 // (a SymbolModule), or nil.
 // referenceQualifiedKeyword records the references of n's qualified
-// keyword: the file API object at the qualifier, and the extension the file
+// keyword: the file API object at the qualifier, and the macro the file
 // exports at the keyword.
 func (b *builder) referenceQualifiedKeyword(n *ast.KeywordDecl, scope *Scope) {
 	local := scope.Lookup(n.Module)
@@ -5089,7 +5089,7 @@ func (b *builder) referenceQualifiedKeyword(n *ast.KeywordDecl, scope *Scope) {
 		ref = modSym
 	}
 	b.file.References[Pos{Line: n.ModuleLine, Col: n.ModuleCol}] = ref
-	if sym := mod.LookupLocal(n.Keyword); sym != nil && sym.Kind == SymbolExtension && sym.Public {
+	if sym := mod.LookupLocal(n.Keyword); sym != nil && sym.Kind == SymbolMacro && sym.Public {
 		b.file.References[Pos{Line: n.Line, Col: n.Col}] = sym
 	}
 }

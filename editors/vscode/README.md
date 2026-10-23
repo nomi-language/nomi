@@ -221,7 +221,7 @@ Where it goes further than the bat syntax:
 - `///` and `//#` lines are documentation comments.
 - A typed literal's tag (`Date"..."`, ``Regex`...` ``) is scoped
   `entity.name.type.literal`.
-- An extension's marked keyword at the start of a declaration
+- A macro's marked keyword at the start of a declaration
   (`sqlkit.query! orders`) is `entity.name.function.macro`, its qualifier
   `entity.name.namespace`; a tagged body is a typed literal like any other.
 - `.name` and `.Variant` with no expression before the dot are the field

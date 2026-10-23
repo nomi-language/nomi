@@ -15,16 +15,16 @@ import (
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
-// Extensions: a declaration keyword a library adds (ast.ExtensionDecl), and
-// the Nomi code that expands it (std/extension). A declaration written with
-// an imported extension keyword expands as a `message` does, through the same
+// Macros: a declaration keyword a library adds (ast.MacroDecl), and
+// the Nomi code that expands it (std/macro). A declaration written with
+// an imported macro keyword expands as a `message` does, through the same
 // mechanisms (expansion.go): the declaration's inputs are read through the
 // site's InputReader and recorded with the declaring file, what it expands
 // to is checked as part of the file, and the span map moves an error in the
 // generated code back to what the user wrote.
 //
-// What is particular to an extension is that its expansion is Nomi source
-// text the extension writes, not nodes the compiler builds. The text is
+// What is particular to a macro is that its expansion is Nomi source
+// text the macro writes, not nodes the compiler builds. The text is
 // parsed here, and its declarations follow the declaration in the file's
 // nodes, positioned in the synthesized band at the declaration's slot with
 // the text's own lines and columns (generated line L is band line base+L),
@@ -32,154 +32,154 @@ import (
 // which the span map translates (RelocateExpansionErrors). The declaration
 // stays in the nodes, carrying the expansion (KeywordDecl.Expansion).
 //
-// The extension runs on the VM, which this package cannot import: the
-// site's ExtensionHost runs it (vmhost provides one).
+// The macro runs on the VM, which this package cannot import: the
+// site's MacroHost runs it (vmhost provides one).
 
-// ExtensionHost runs extensions on behalf of the front end.
-type ExtensionHost interface {
-	// Expand runs the extension call names on call.Decl and answers what
+// MacroHost runs macros on behalf of the front end.
+type MacroHost interface {
+	// Expand runs the macro call names on call.Decl and answers what
 	// it expanded to, or why it could not.
-	Expand(call *ExtensionCall) *ExtensionResult
-	// CheckAll runs the extension's ProgramCheck over every declaration
+	Expand(call *MacroCall) *MacroResult
+	// CheckAll runs the macro's ProgramCheck over every declaration
 	// of its keyword in a module, when it implements one: what is wrong,
 	// or why it could not run.
-	CheckAll(call *ExtensionCheckCall) ([]ExtensionDiagnostic, string)
-	// Navigate asks the extension's Navigation impl, when it implements
+	CheckAll(call *MacroCheckCall) ([]MacroDiagnostic, string)
+	// Navigate asks the macro's Navigation impl, when it implements
 	// one, about a position in call.Decl's body.
-	Navigate(call *ExtensionNavigation) *ExtensionAnswer
+	Navigate(call *MacroNavigation) *MacroAnswer
 }
 
-// ExtensionCheckCall is one ProgramCheck: the extension (as in
-// ExtensionCall), every declaration of its keyword in the module, in file
+// MacroCheckCall is one ProgramCheck: the macro (as in
+// MacroCall), every declaration of its keyword in the module, in file
 // and line order, the configuration, and the files their requests read.
-type ExtensionCheckCall struct {
+type MacroCheckCall struct {
 	File, Root, Module, Name string
-	Decls                    []ExtensionDeclaration
+	Decls                    []MacroDeclaration
 	Config                   string
 	Inputs                   []ExpansionInput
 }
 
-// ExtensionNavigation is one question for an extension's Navigation impl:
+// MacroNavigation is one question for a macro's Navigation impl:
 // Op is "hover", "definition", "complete" or "actions"; Line and Col the
 // position in the declaring file, and Diagnostic the one an action fixes.
-type ExtensionNavigation struct {
+type MacroNavigation struct {
 	File, Root, Module, Name string
-	Decl                     ExtensionDeclaration
+	Decl                     MacroDeclaration
 	Inputs                   []ExpansionInput
 	Op                       string
 	Line, Col                int
-	Diagnostic               ExtensionDiagnostic
+	Diagnostic               MacroDiagnostic
 }
 
-// ExtensionAnswer is what a Navigation impl answered.
-type ExtensionAnswer struct {
+// MacroAnswer is what a Navigation impl answered.
+type MacroAnswer struct {
 	Hover       string
-	Definition  *ExtensionSpan
-	Completions []ExtensionCompletion
-	Actions     []ExtensionAction
+	Definition  *MacroSpan
+	Completions []MacroCompletion
+	Actions     []MacroAction
 }
 
-// ExtensionCompletion is std/extension's Completion.
-type ExtensionCompletion struct{ Label, Detail, Insert string }
+// MacroCompletion is std/macro's Completion.
+type MacroCompletion struct{ Label, Detail, Insert string }
 
-// ExtensionEdit is std/extension's Edit.
-type ExtensionEdit struct {
-	Span ExtensionSpan
+// MacroEdit is std/macro's Edit.
+type MacroEdit struct {
+	Span MacroSpan
 	Text string
 }
 
-// ExtensionAction is std/extension's Action. Tool is nil when the action
+// MacroAction is std/macro's Action. Tool is nil when the action
 // runs no tool.
-type ExtensionAction struct {
+type MacroAction struct {
 	Title string
-	Edits []ExtensionEdit
-	Tool  *ExtensionTool
+	Edits []MacroEdit
+	Tool  *MacroTool
 }
 
-// ExtensionTool is std/extension's Tool: a tool of the extension's own
+// MacroTool is std/macro's Tool: a tool of the macro's own
 // module, by name, and its arguments.
-type ExtensionTool struct {
+type MacroTool struct {
 	Name string
 	Args []string
 }
 
-// ExtensionSpan is a span of text in the declaring module: File is a path
+// MacroSpan is a span of text in the declaring module: File is a path
 // from the module root, lines and columns start at 1, columns count bytes
-// and the end is one past the span's last byte. std/extension's Span.
-type ExtensionSpan struct {
+// and the end is one past the span's last byte. std/macro's Span.
+type MacroSpan struct {
 	File                       string
 	Line, Col, EndLine, EndCol int
 }
 
-// ExtensionTypeText is a type as a declaration writes it.
-type ExtensionTypeText struct {
+// MacroTypeText is a type as a declaration writes it.
+type MacroTypeText struct {
 	Text string
-	Span ExtensionSpan
+	Span MacroSpan
 }
 
-// ExtensionParam is a declaration's parameter.
-type ExtensionParam struct {
+// MacroParam is a declaration's parameter.
+type MacroParam struct {
 	Name string
-	Type ExtensionTypeText
-	Span ExtensionSpan
+	Type MacroTypeText
+	Span MacroSpan
 }
 
-// ExtensionBody is a declaration's raw body: its text, without the
+// MacroBody is a declaration's raw body: its text, without the
 // indentation a multi-line body's lines share, the span of its literal,
 // where its first line starts and the column every later line starts at.
-type ExtensionBody struct {
+type MacroBody struct {
 	Text                           string
-	Span                           ExtensionSpan
+	Span                           MacroSpan
 	StartLine, StartCol, IndentCol int
 	// Tag is the typed-literal tag written before the body (`Sql` in
 	// Sql`...`), empty for none.
 	Tag string
 }
 
-// ExtensionDeclaration is std/extension's Declaration.
-type ExtensionDeclaration struct {
+// MacroDeclaration is std/macro's Declaration.
+type MacroDeclaration struct {
 	Keyword, Name string
 	Public        bool
-	Params        []ExtensionParam
-	Result        *ExtensionTypeText
-	Body          *ExtensionBody
+	Params        []MacroParam
+	Result        *MacroTypeText
+	Body          *MacroBody
 	Doc           string
 	// File is the declaring file's path from the module root, and Span
 	// the declaration's keyword.
 	File string
-	Span ExtensionSpan
+	Span MacroSpan
 }
 
-// ExtensionSite is a declaration of a keyword a request named.
-type ExtensionSite struct {
+// MacroSite is a declaration of a keyword a request named.
+type MacroSite struct {
 	Keyword, Name, File string
-	Span                ExtensionSpan
+	Span                MacroSpan
 }
 
-// ExtensionSpanMap maps bytes Start to End of an expansion's source to
+// MacroSpanMap maps bytes Start to End of an expansion's source to
 // the span they were made from.
-type ExtensionSpanMap struct {
+type MacroSpanMap struct {
 	Start, End int
-	Span       ExtensionSpan
+	Span       MacroSpan
 	Hint       string
 }
 
-// ExtensionDiagnostic is a problem an extension reports.
-type ExtensionDiagnostic struct {
-	Span    ExtensionSpan
+// MacroDiagnostic is a problem a macro reports.
+type MacroDiagnostic struct {
+	Span    MacroSpan
 	Message string
 	Hints   []string
 }
 
-// ExtensionCall is one expansion the front end asks of its host.
-type ExtensionCall struct {
-	// File is the absolute path of the file that declares the extension,
+// MacroCall is one expansion the front end asks of its host.
+type MacroCall struct {
+	// File is the absolute path of the file that declares the macro,
 	// Root its module's root and Module the module's [module].name; Name
-	// is the extension's name in that file.
+	// is the macro's name in that file.
 	File, Root, Module, Name string
-	// Decl is the declaration to expand, and Config the extension module's
+	// Decl is the declaration to expand, and Config the macro module's
 	// table in the declaring module's nomi.toml as JSON ("null" for none).
-	Decl   ExtensionDeclaration
+	Decl   MacroDeclaration
 	Config string
 	// DeclRoot is the declaring module's root: requested files are read
 	// under it, through Read, which records each with the declaring file.
@@ -187,32 +187,32 @@ type ExtensionCall struct {
 	Read     InputReader
 	// Sites answers the declaring module's declarations of keywords, each
 	// file read through read.
-	Sites func(keywords []string, read InputReader) []ExtensionSite
+	Sites func(keywords []string, read InputReader) []MacroSite
 }
 
-// ExtensionResult is what an extension expanded a declaration to.
-type ExtensionResult struct {
+// MacroResult is what a macro expanded a declaration to.
+type MacroResult struct {
 	Source      string
-	Spans       []ExtensionSpanMap
-	Diagnostics []ExtensionDiagnostic
+	Spans       []MacroSpanMap
+	Diagnostics []MacroDiagnostic
 	// Inputs are the files the expansion read: the ones its request named
-	// and the extension's own source files.
+	// and the macro's own source files.
 	Inputs []ExpansionInput
 	// Requested are the files the request named that the run read, by
 	// path from the declaring module's root, as `expand` received them.
 	Requested []ExpansionInput
-	// Failure, when set, is why the extension could not expand the
+	// Failure, when set, is why the macro could not expand the
 	// declaration (an effect it reaches, a limit it ran out of, a fault),
 	// reported at the declaration with FailureHints.
 	Failure      string
 	FailureHints []string
 }
 
-// extensionExpansion is what an extension's declaration keeps
+// macroExpansion is what a macro's declaration keeps
 // (KeywordDecl.Expansion), and every function it expanded to.
-type extensionExpansion struct {
+type macroExpansion struct {
 	decl *ast.KeywordDecl
-	// name is the extension's name in its module and module the module's
+	// name is the macro's name in its module and module the module's
 	// name, for diagnostics.
 	name, module string
 	// root is the declaring module's root, and file the declaring file's
@@ -222,24 +222,24 @@ type extensionExpansion struct {
 	// be at, so its line L is at base+L.
 	source string
 	base   int
-	spans  []ExtensionSpanMap
+	spans  []MacroSpanMap
 	// errs are the diagnostics the expansion reports, as TypeErrors.
 	errs []TypeError
 	read []ExpansionInput
 	// call is what the host was asked, host the host and requested the
-	// files `expand` received, for the extension's ProgramCheck and
+	// files `expand` received, for the macro's ProgramCheck and
 	// Navigation; nil when the expansion did not run.
-	call      *ExtensionCall
-	host      ExtensionHost
+	call      *MacroCall
+	host      MacroHost
 	requested []ExpansionInput
-	// declined is whether the extension ran and declined the declaration:
-	// it reported errors and expanded it to nothing (ExtensionFailed).
+	// declined is whether the macro ran and declined the declaration:
+	// it reported errors and expanded it to nothing (MacroFailed).
 	declined bool
 }
 
-func (e *extensionExpansion) inputs() []ExpansionInput { return e.read }
+func (e *macroExpansion) inputs() []ExpansionInput { return e.read }
 
-func (e *extensionExpansion) info() *ExpansionInfo {
+func (e *macroExpansion) info() *ExpansionInfo {
 	in := &ExpansionInfo{Keyword: e.decl.Keyword, Decl: e.decl}
 	seen := map[string]bool{}
 	for _, m := range e.spans {
@@ -260,28 +260,28 @@ func (e *extensionExpansion) info() *ExpansionInfo {
 	return in
 }
 
-// ExtensionSource is the expansion an extension wrote for kd, and whether
-// an extension expanded it.
-func ExtensionSource(kd *ast.KeywordDecl) (string, bool) {
-	e := extensionExpansionOf(kd)
+// MacroSource is the expansion a macro wrote for kd, and whether
+// a macro expanded it.
+func MacroSource(kd *ast.KeywordDecl) (string, bool) {
+	e := macroExpansionOf(kd)
 	if e == nil {
 		return "", false
 	}
 	return e.source, true
 }
 
-func extensionExpansionOf(kd *ast.KeywordDecl) *extensionExpansion {
+func macroExpansionOf(kd *ast.KeywordDecl) *macroExpansion {
 	if kd == nil || kd.Expansion == nil {
 		return nil
 	}
-	e, _ := kd.Expansion.Detail().(*extensionExpansion)
+	e, _ := kd.Expansion.Detail().(*macroExpansion)
 	return e
 }
 
-// importedExtension finds the import that brings keyword into the file
-// whose nodes are nodes: the extension's name in the file it imports from
+// importedMacro finds the import that brings keyword into the file
+// whose nodes are nodes: the macro's name in the file it imports from
 // and that file's import path.
-func importedExtension(nodes []ast.Node, keyword string) (name string, path []string, ok bool) {
+func importedMacro(nodes []ast.Node, keyword string) (name string, path []string, ok bool) {
 	check := func(stmt *ast.ImportStmt) bool {
 		for i, n := range stmt.Names {
 			local := ast.ImportNodeName(n)
@@ -352,13 +352,13 @@ func fileImportNamed(nodes []ast.Node, module string) ([]string, bool) {
 	return nil, false
 }
 
-// declaredExtensions are the names of the `pub extension` declarations of
+// declaredMacros are the names of the `pub macro` declarations of
 // the file whose text is text, in order.
-func declaredExtensions(text string) []string {
+func declaredMacros(text string) []string {
 	nodes, _ := parser.ParseWithRecovery(lexer.Lex(text))
 	var out []string
 	for _, n := range nodes {
-		if d, ok := n.(*ast.ExtensionDecl); ok && d.Public {
+		if d, ok := n.(*ast.MacroDecl); ok && d.Public {
 			out = append(out, d.Name)
 		}
 	}
@@ -381,7 +381,7 @@ func moduleRootOf(path string) string {
 	}
 }
 
-// expandExtension expands kd, a declaration written with a keyword no
+// expandMacro expands kd, a declaration written with a keyword no
 // built-in declaration has, at site: into kd carrying its expansion,
 // followed by the declarations it expanded to, at the band slot. The
 // keyword is qualified by the file API object of a whole-file import
@@ -389,7 +389,7 @@ func moduleRootOf(path string) string {
 // import (`query` after `import sqlkit.query`), as a function is. A keyword
 // no import brings, or one the imported file does not declare, stays
 // unexpanded, for the checker to refuse.
-func expandExtension(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite, slot int) []ast.Node {
+func expandMacro(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite, slot int) []ast.Node {
 	var (
 		extName    string
 		importPath []string
@@ -399,10 +399,10 @@ func expandExtension(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite,
 		extName = kd.Keyword
 		importPath, ok = fileImportNamed(nodes, kd.Module)
 	} else {
-		extName, importPath, ok = importedExtension(nodes, kd.Keyword)
+		extName, importPath, ok = importedMacro(nodes, kd.Keyword)
 	}
 	// An in-memory program's root is its virtual files' `.`, which names no
-	// module on disk an extension could come from.
+	// module on disk a macro could come from.
 	if !ok || !filepath.IsAbs(site.Root) || len(importPath) == 0 || importPath[0] == "std" {
 		return []ast.Node{kd}
 	}
@@ -415,7 +415,7 @@ func expandExtension(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite,
 		// at the import; a qualified keyword is checked here, and the
 		// checker says what the file does declare.
 		text, read := site.read(file)
-		if !read || !slices.Contains(declaredExtensions(text), extName) {
+		if !read || !slices.Contains(declaredMacros(text), extName) {
 			return []ast.Node{kd}
 		}
 	}
@@ -424,7 +424,7 @@ func expandExtension(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite,
 	if m, err := LoadManifest(extRoot); err == nil {
 		extModule = m.Name
 	}
-	e := &extensionExpansion{decl: kd, name: extName, module: extModule, root: site.Root, file: site.ModulePath + ".nomi", base: slot}
+	e := &macroExpansion{decl: kd, name: extName, module: extModule, root: site.Root, file: site.ModulePath + ".nomi", base: slot}
 	kd.Expansion = ast.NewExpansion(kd.Keyword, e)
 	keywordErr := func(msg string, hints ...string) {
 		te := TypeError{Line: kd.Line, Col: kd.Col, EndLine: kd.Line, EndCol: kd.KeywordEndCol(), Message: msg}
@@ -434,38 +434,38 @@ func expandExtension(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite,
 		e.errs = append(e.errs, te)
 	}
 	if extRoot == "" || sameDir(extRoot, site.Root) {
-		keywordErr(fmt.Sprintf("`%s` is an extension this module declares, and a module cannot use its own extensions", kd.QualifiedKeyword()),
-			"the compiler runs an extension's code before it checks the module that uses it, so move the extension to a module of its own and require it in go.mod")
+		keywordErr(fmt.Sprintf("`%s` is a macro this module declares, and a module cannot use its own macros", kd.QualifiedKeyword()),
+			"the compiler runs a macro's code before it checks the module that uses it, so move the macro to a module of its own and require it in go.mod")
 		return []ast.Node{kd}
 	}
 	if !kd.Marked {
 		// The declaration still expands, so this is the only error.
-		e.errs = append(e.errs, unmarkedExtensionError(kd))
+		e.errs = append(e.errs, unmarkedMacroError(kd))
 	}
-	if site.Extensions == nil {
-		keywordErr(fmt.Sprintf("this `%s` declaration cannot be expanded here: this build runs no extensions", kd.QualifiedKeyword()))
+	if site.Macros == nil {
+		keywordErr(fmt.Sprintf("this `%s` declaration cannot be expanded here: this build runs no macros", kd.QualifiedKeyword()))
 		return []ast.Node{kd}
 	}
-	call := &ExtensionCall{
+	call := &MacroCall{
 		File: file, Root: extRoot, Module: extModule, Name: extName,
-		Decl:     extensionDeclaration(kd, e.file),
-		Config:   site.Manifest.ExtensionConfig(extModule),
+		Decl:     macroDeclaration(kd, e.file),
+		Config:   site.Manifest.MacroConfig(extModule),
 		DeclRoot: site.Root,
 		Read:     site.read,
-		Sites: func(keywords []string, read InputReader) []ExtensionSite {
+		Sites: func(keywords []string, read InputReader) []MacroSite {
 			return moduleSites(site.Root, read, keywords)
 		},
 	}
-	res := site.Extensions.Expand(call)
+	res := site.Macros.Expand(call)
 	e.read = res.Inputs
 	// The call is kept without its reader and sites, which hold the build
 	// that read them.
 	kept := *call
 	kept.Read, kept.Sites = nil, nil
-	e.call, e.host, e.requested = &kept, site.Extensions, res.Requested
+	e.call, e.host, e.requested = &kept, site.Macros, res.Requested
 	label := fmt.Sprintf("`%s` (module %s)", extName, extModule)
 	if res.Failure != "" {
-		keywordErr(fmt.Sprintf("the extension %s could not expand `%s %s`: %s", label, kd.QualifiedKeyword(), kd.Name, res.Failure), res.FailureHints...)
+		keywordErr(fmt.Sprintf("the macro %s could not expand `%s %s`: %s", label, kd.QualifiedKeyword(), kd.Name, res.Failure), res.FailureHints...)
 		return []ast.Node{kd}
 	}
 	for _, d := range res.Diagnostics {
@@ -477,7 +477,7 @@ func expandExtension(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite,
 	}
 	e.source, e.spans = res.Source, res.Spans
 	illFormed := func(msg string) []ast.Node {
-		keywordErr(fmt.Sprintf("the extension %s expanded `%s %s` to ill-formed Nomi, a defect in the extension: %s", label, kd.QualifiedKeyword(), kd.Name, msg),
+		keywordErr(fmt.Sprintf("the macro %s expanded `%s %s` to ill-formed Nomi, a defect in the macro: %s", label, kd.QualifiedKeyword(), kd.Name, msg),
 			"`nomi expand` prints what the declaration expands to")
 		e.source = ""
 		return []ast.Node{kd}
@@ -506,7 +506,7 @@ func expandExtension(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite,
 			// name, as a message's is: hover, go to definition and
 			// references find it there.
 			named = true
-			// The keyword is the extension's, a reference to its
+			// The keyword is the macro's, a reference to its
 			// declaration, so the function's `fn` is at its name too.
 			fn.Line, fn.Col, fn.FnCol = kd.Line, kd.NameCol, kd.NameCol
 		}
@@ -517,14 +517,14 @@ func expandExtension(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite,
 // diagnosticError is d as a TypeError: in the declaring file, or in the
 // input file its span names (File, absolute). A span outside the module is
 // placed at the declaration.
-func (e *extensionExpansion) diagnosticError(d ExtensionDiagnostic) TypeError {
+func (e *macroExpansion) diagnosticError(d MacroDiagnostic) TypeError {
 	te := TypeError{Message: d.Message, Hints: slices.Clone(d.Hints)}
 	e.place(&te, d.Span)
 	return te
 }
 
 // place puts te at span.
-func (e *extensionExpansion) place(te *TypeError, span ExtensionSpan) {
+func (e *macroExpansion) place(te *TypeError, span MacroSpan) {
 	kd := e.decl
 	file := filepath.ToSlash(filepath.Clean(span.File))
 	switch {
@@ -539,25 +539,25 @@ func (e *extensionExpansion) place(te *TypeError, span ExtensionSpan) {
 	te.Line, te.Col, te.EndLine, te.EndCol = span.Line, span.Col, span.EndLine, span.EndCol
 }
 
-// extensionDeclaration is kd as std/extension's Declaration, in the file at
+// macroDeclaration is kd as std/macro's Declaration, in the file at
 // path file under the module root.
-func extensionDeclaration(kd *ast.KeywordDecl, file string) ExtensionDeclaration {
-	span := func(s ast.Span) ExtensionSpan {
-		return ExtensionSpan{File: file, Line: s.StartLine, Col: s.StartCol, EndLine: s.EndLine, EndCol: s.EndCol}
+func macroDeclaration(kd *ast.KeywordDecl, file string) MacroDeclaration {
+	span := func(s ast.Span) MacroSpan {
+		return MacroSpan{File: file, Line: s.StartLine, Col: s.StartCol, EndLine: s.EndLine, EndCol: s.EndCol}
 	}
-	typeText := func(t ast.TypeExpr) ExtensionTypeText {
-		tt := ExtensionTypeText{Text: t.TypeString()}
+	typeText := func(t ast.TypeExpr) MacroTypeText {
+		tt := MacroTypeText{Text: t.TypeString()}
 		if hs, ok := t.(ast.HasSpan); ok {
 			tt.Span = span(hs.GetSpan())
 		}
 		return tt
 	}
-	d := ExtensionDeclaration{
+	d := MacroDeclaration{
 		Keyword: kd.Keyword, Name: kd.Name, Public: kd.Public, Doc: kd.Doc, File: file,
-		Span: ExtensionSpan{File: file, Line: kd.Line, Col: kd.Col, EndLine: kd.Line, EndCol: kd.KeywordEndCol()},
+		Span: MacroSpan{File: file, Line: kd.Line, Col: kd.Col, EndLine: kd.Line, EndCol: kd.KeywordEndCol()},
 	}
 	for _, p := range kd.Params {
-		ep := ExtensionParam{Name: p.Name, Span: ExtensionSpan{File: file, Line: p.Line, Col: p.Col, EndLine: p.Line, EndCol: p.Col + len(p.Name)}}
+		ep := MacroParam{Name: p.Name, Span: MacroSpan{File: file, Line: p.Line, Col: p.Col, EndLine: p.Line, EndCol: p.Col + len(p.Name)}}
 		if p.TypeAnnotation != nil {
 			ep.Type = typeText(p.TypeAnnotation)
 			if s := ep.Type.Span; s.EndLine > 0 {
@@ -571,10 +571,10 @@ func extensionDeclaration(kd *ast.KeywordDecl, file string) ExtensionDeclaration
 		d.Result = &t
 	}
 	if b := kd.Body; b != nil {
-		body := &ExtensionBody{Text: b.Value, Tag: kd.BodyTag}
+		body := &MacroBody{Text: b.Value, Tag: kd.BodyTag}
 		sl, sc := kd.BodyPosition(0)
 		el, ec := kd.BodyPosition(len(b.Value))
-		body.Span = ExtensionSpan{File: file, Line: sl, Col: sc, EndLine: el, EndCol: ec}
+		body.Span = MacroSpan{File: file, Line: sl, Col: sc, EndLine: el, EndCol: ec}
 		body.StartLine, body.StartCol, body.IndentCol = sl, sc, sc
 		if b.Triple {
 			body.IndentCol = kd.BodyCol
@@ -588,7 +588,7 @@ func extensionDeclaration(kd *ast.KeywordDecl, file string) ExtensionDeclaration
 // root, each .nomi file read through read (so each is an input of the
 // declaring file), in path order. A directory that is a module of its own,
 // or whose name starts with `.`, is not part of the module.
-func moduleSites(root string, read InputReader, keywords []string) []ExtensionSite {
+func moduleSites(root string, read InputReader, keywords []string) []MacroSite {
 	if len(keywords) == 0 || root == "" {
 		return nil
 	}
@@ -613,7 +613,7 @@ func moduleSites(root string, read InputReader, keywords []string) []ExtensionSi
 		return nil
 	})
 	sort.Strings(files)
-	var out []ExtensionSite
+	var out []MacroSite
 	for _, path := range files {
 		text, ok := read(path)
 		if !ok {
@@ -624,8 +624,8 @@ func moduleSites(root string, read InputReader, keywords []string) []ExtensionSi
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(text))
 		for _, n := range nodes {
 			if kd, ok := n.(*ast.KeywordDecl); ok && want[kd.Keyword] {
-				out = append(out, ExtensionSite{Keyword: kd.Keyword, Name: kd.Name, File: rel,
-					Span: ExtensionSpan{File: rel, Line: kd.NameLine, Col: kd.NameCol, EndLine: kd.NameLine, EndCol: kd.NameCol + len(kd.Name)}})
+				out = append(out, MacroSite{Keyword: kd.Keyword, Name: kd.Name, File: rel,
+					Span: MacroSpan{File: rel, Line: kd.NameLine, Col: kd.NameCol, EndLine: kd.NameLine, EndCol: kd.NameCol + len(kd.Name)}})
 			}
 		}
 	}
@@ -733,15 +733,15 @@ func shiftLines(nodes []ast.Node, base int) {
 	}
 }
 
-// extensionExpansions are the extension expansions among nodes, by the
+// macroExpansions are the macro expansions among nodes, by the
 // band line their text's line 0 is at.
-func extensionExpansions(nodes []ast.Node) map[int]*extensionExpansion {
-	var out map[int]*extensionExpansion
+func macroExpansions(nodes []ast.Node) map[int]*macroExpansion {
+	var out map[int]*macroExpansion
 	for _, n := range nodes {
 		if kd, ok := n.(*ast.KeywordDecl); ok {
-			if e := extensionExpansionOf(kd); e != nil && e.source != "" {
+			if e := macroExpansionOf(kd); e != nil && e.source != "" {
 				if out == nil {
-					out = map[int]*extensionExpansion{}
+					out = map[int]*macroExpansion{}
 				}
 				out[e.base] = e
 			}
@@ -750,8 +750,8 @@ func extensionExpansions(nodes []ast.Node) map[int]*extensionExpansion {
 	return out
 }
 
-// RelocateExpansionErrors moves each error in errs that is in the code an
-// extension expanded a declaration of nodes to (in the file's own band) to
+// RelocateExpansionErrors moves each error in errs that is in the code a
+// macro expanded a declaration of nodes to (in the file's own band) to
 // what the user wrote: the span the expansion's span map gives the byte it
 // is at, with the map's hint, or else the declaration, saying the expansion
 // is ill-formed. Every other error is answered as it was.
@@ -759,9 +759,9 @@ func extensionExpansions(nodes []ast.Node) map[int]*extensionExpansion {
 // A related location in that code (the return type a mismatch names, a
 // parameter's declaration) moves the same way: to the span its byte maps
 // to, or else to the declaration, its message saying the location is in
-// code the extension generated.
+// code the macro generated.
 func RelocateExpansionErrors(nodes []ast.Node, errs []TypeError) []TypeError {
-	exps := extensionExpansions(nodes)
+	exps := macroExpansions(nodes)
 	if len(exps) == 0 {
 		return errs
 	}
@@ -798,7 +798,7 @@ func RelocateExpansionErrors(nodes []ast.Node, errs []TypeError) []TypeError {
 
 // expansionAt is the expansion among exps whose generated code holds line
 // of the file the expansions are in (file ""), or nil.
-func expansionAt(exps map[int]*extensionExpansion, file string, line int) *extensionExpansion {
+func expansionAt(exps map[int]*macroExpansion, file string, line int) *macroExpansion {
 	if file != "" || !IsSynthesizedLine(line) {
 		return nil
 	}
@@ -806,7 +806,7 @@ func expansionAt(exps map[int]*extensionExpansion, file string, line int) *exten
 }
 
 // relocate moves te, an error at a position in e's generated code.
-func (e *extensionExpansion) relocate(te TypeError) TypeError {
+func (e *macroExpansion) relocate(te TypeError) TypeError {
 	if m, ok := e.spanAt(te.Line, te.Col); ok {
 		e.place(&te, m.Span)
 		if m.Hint != "" {
@@ -817,14 +817,14 @@ func (e *extensionExpansion) relocate(te TypeError) TypeError {
 	kd := e.decl
 	te.File = ""
 	te.Line, te.Col, te.EndLine, te.EndCol = kd.Line, kd.Col, kd.Line, kd.KeywordEndCol()
-	te.Message = fmt.Sprintf("the extension `%s` (module %s) expanded `%s %s` to code with an error, a defect in the extension: %s", e.name, e.module, kd.QualifiedKeyword(), kd.Name, te.Message)
+	te.Message = fmt.Sprintf("the macro `%s` (module %s) expanded `%s %s` to code with an error, a defect in the macro: %s", e.name, e.module, kd.QualifiedKeyword(), kd.Name, te.Message)
 	return te.WithHint("`nomi expand` prints what the declaration expands to")
 }
 
 // relocateRelated moves r, a related location in e's generated code: to
 // what the span map says it was made from, or else to the declaration's
-// name, saying the location is in the code the extension generated.
-func (e *extensionExpansion) relocateRelated(r RelatedInfo) RelatedInfo {
+// name, saying the location is in the code the macro generated.
+func (e *macroExpansion) relocateRelated(r RelatedInfo) RelatedInfo {
 	if m, ok := e.spanAt(r.Line, r.Col); ok && m.Span.Line > 0 {
 		var te TypeError
 		e.place(&te, m.Span)
@@ -834,12 +834,12 @@ func (e *extensionExpansion) relocateRelated(r RelatedInfo) RelatedInfo {
 	kd := e.decl
 	r.File = ""
 	r.Line, r.Col, r.EndLine, r.EndCol = kd.NameLine, kd.NameCol, kd.NameLine, kd.NameCol+len(kd.Name)
-	r.Message += fmt.Sprintf(" (in the code the extension `%s` generated for `%s %s`; `nomi expand` prints it)", e.name, kd.QualifiedKeyword(), kd.Name)
+	r.Message += fmt.Sprintf(" (in the code the macro `%s` generated for `%s %s`; `nomi expand` prints it)", e.name, kd.QualifiedKeyword(), kd.Name)
 	return r
 }
 
 // ExpansionRelated moves r, a related location that may be in the band of
-// an extension expansion among nodes (the nodes of the file r names), as
+// a macro expansion among nodes (the nodes of the file r names), as
 // RelocateExpansionErrors moves one in the file's own errors. ok is false
 // when r is in the band and no expansion there holds it: a position no one
 // can show.
@@ -849,7 +849,7 @@ func ExpansionRelated(nodes []ast.Node, r RelatedInfo) (RelatedInfo, bool) {
 	}
 	file := r.File
 	r.File = ""
-	e := expansionAt(extensionExpansions(nodes), "", r.Line)
+	e := expansionAt(macroExpansions(nodes), "", r.Line)
 	if e == nil {
 		return r, false
 	}
@@ -862,7 +862,7 @@ func ExpansionRelated(nodes []ast.Node, r RelatedInfo) (RelatedInfo, bool) {
 
 // spanAt is the innermost entry of the span map whose range of the source
 // holds the band position line and col.
-func (e *extensionExpansion) spanAt(line, col int) (ExtensionSpanMap, bool) {
+func (e *macroExpansion) spanAt(line, col int) (MacroSpanMap, bool) {
 	offset := byteOffset(e.source, line-e.base, col)
 	best := -1
 	for i, m := range e.spans {
@@ -874,7 +874,7 @@ func (e *extensionExpansion) spanAt(line, col int) (ExtensionSpanMap, bool) {
 		}
 	}
 	if best < 0 {
-		return ExtensionSpanMap{}, false
+		return MacroSpanMap{}, false
 	}
 	return e.spans[best], true
 }
@@ -893,7 +893,7 @@ func byteOffset(text string, line, col int) int {
 	return min(off+col-1, len(text))
 }
 
-// ExpansionTarget answers, for a position in the band of an extension
+// ExpansionTarget answers, for a position in the band of a macro
 // expansion among nodes, the position of what it was made from in the
 // declaring file: the span its map gives when that span is in the file,
 // else the declaration's name. ok is false for any other position.
@@ -901,7 +901,7 @@ func ExpansionTarget(nodes []ast.Node, line, col int) (tl, tc int, ok bool) {
 	if !IsSynthesizedLine(line) {
 		return 0, 0, false
 	}
-	exps := extensionExpansions(nodes)
+	exps := macroExpansions(nodes)
 	base := synthLineBase + (line-synthLineBase)/synthLineStride*synthLineStride
 	e := exps[base]
 	if e == nil {

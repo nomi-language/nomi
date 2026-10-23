@@ -1,14 +1,14 @@
-//# Compile-time extensions: a library adds a declaration keyword, and the
+//# Compile-time macros: a library adds a declaration keyword, and the
 //# Nomi code that expands each declaration written with it into ordinary
 //# Nomi declarations, with no change to the compiler.
 //#
 //# A module declares the keyword and the type whose impls expand it:
 //#
-//#     pub extension const_table: ConstTable
+//#     pub macro const_table: ConstTable
 //#
 //#     type ConstTable
 //#
-//#     impl Extension for ConstTable {
+//#     impl Macro for ConstTable {
 //#         fn request(decl: Declaration, config: Json) -> Request { ... }
 //#         fn expand(decl: Declaration, config: Json, inputs: List<Input>, sites: List<Site>) -> Expansion { ... }
 //#     }
@@ -21,7 +21,7 @@
 //# (`const_table! rate ...`) after an item import, `import
 //# constkit.const_table`. A body may carry a typed literal's tag
 //# (``Sql`SELECT 1` ``), which names its language for editors and reaches
-//# the extension as `Body.tag`. The compiler runs
+//# the macro as `Body.tag`. The compiler runs
 //# `request`, reads the files it asks for, runs `expand` and checks the
 //# Nomi source it returns as part of the declaring file. Both run on the VM
 //# while the program is checked, by `nomi check` and the language server
@@ -87,7 +87,7 @@ fn byte_length(s: String) -> Int {
     Bytes.length(String.to_bytes(s))
 }
 
-/// A type as the declaration writes it. The extension never resolves it:
+/// A type as the declaration writes it. The macro never resolves it:
 /// it writes it into the code it generates, and the checker resolves it
 /// there.
 pub struct TypeText {
@@ -108,7 +108,7 @@ pub struct Param {
 /// `indent_col` of the next source line. `tag` is the typed-literal tag
 /// written right before the opening backtick, which names the body's
 /// language for editors (`Sql` in ``sqlkit.query! q Sql`SELECT 1` ``), and
-/// `None` for an untagged body. An extension that wants one reports a
+/// `None` for an untagged body. A macro that wants one reports a
 /// missing or different tag with `Declaration.error`.
 pub struct Body {
     text: String
@@ -146,7 +146,7 @@ impl Body {
     }
 }
 
-/// A declaration written with an extension's keyword, as the parser read
+/// A declaration written with a macro's keyword, as the parser read
 /// it: ``pub constkit.const_table! rates(code: String) -> Int `data/rates.csv` ``.
 /// `keyword` is the keyword alone (`const_table`), with no qualifier and no
 /// `!`. `file` is the declaring file's path from the module root, and
@@ -228,7 +228,7 @@ pub struct Site {
 /// to what the user wrote, and what is wrong with the declaration or its
 /// inputs. An error the checker reports inside a mapped range is reported
 /// at the range's span, with its hint; one outside every range is a defect
-/// of the extension and is reported at the declaration.
+/// of the macro and is reported at the declaration.
 ///
 /// The source may start with whole-file imports (`import std/strings`),
 /// which only it sees. Its top-level names join the declaring file's.
@@ -246,7 +246,7 @@ pub struct SpanMap {
     hint: Maybe<String>
 }
 
-/// A problem an extension reports, at a span of the declaration, its body
+/// A problem a macro reports, at a span of the declaration, its body
 /// or an input file.
 pub struct Diagnostic {
     span: Span
@@ -336,17 +336,17 @@ pub fn config(text: String) -> Json {
     }
 }
 
-/// How an extension expands its declarations. `request` says what to
-/// read; `expand` writes the declarations. `config` is the extension
+/// How a macro expands its declarations. `request` says what to
+/// read; `expand` writes the declarations. `config` is the macro
 /// module's table in the declaring module's `nomi.toml`, named after the
-/// extension module (`[constkit]`), as `Json`, and `Json.Null` when there
+/// macro module (`[constkit]`), as `Json`, and `Json.Null` when there
 /// is none.
-pub interface Extension {
+pub interface Macro {
     fn request(decl: Declaration, config: Json) -> Request
     fn expand(decl: Declaration, config: Json, inputs: List<Input>, sites: List<Site>) -> Expansion
 }
 
-/// A check over every declaration of an extension's keyword in a module,
+/// A check over every declaration of a macro's keyword in a module,
 /// run once after each is expanded, with the inputs every declaration's
 /// request named: what no one declaration can decide, such as two
 /// declarations that claim one table.
@@ -368,17 +368,17 @@ pub struct Edit {
 }
 
 /// A quick fix for one diagnostic: edits the language server offers to
-/// apply, and a tool of the extension's module it runs when the person
+/// apply, and a tool of the macro's module it runs when the person
 /// chooses the fix, after the edits: what a fix needs when only a tool can
 /// make it, such as describing a query against a database and writing the
-/// file the extension reads.
+/// file the macro reads.
 pub struct Action {
     title: String
     edits: List<Edit>
     tool: Maybe<Tool> = None
 }
 
-/// A run of the tool `name` of the extension's own module,
+/// A run of the tool `name` of the macro's own module,
 /// `nomi tool <module> <name> <args>`, in the declaring module's root. A
 /// tool has every effect, so the language server runs one only when the
 /// person chooses the action that names it.

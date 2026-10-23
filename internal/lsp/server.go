@@ -26,8 +26,8 @@ var version = "0.1.0"
 type Server struct {
 	handler protocol.Handler
 	docs    *analysis.DocumentManager
-	// tools are the extension tool runs quick fixes offered (extension_tools.go).
-	tools   extensionTools
+	// tools are the macro tool runs quick fixes offered (macro_tools.go).
+	tools   macroTools
 	wrapper *handlerWrapper
 	std     *std.StdLib
 	// stdNav, when set, chooses where navigation into std lands in place of
@@ -91,9 +91,9 @@ func NewServer() *Server {
 	s := &Server{
 		docs: analysis.NewDocumentManager(),
 	}
-	// Extensions run on the VM, in the sandbox a typed literal's handler
+	// Macros run on the VM, in the sandbox a typed literal's handler
 	// runs in.
-	s.docs.Extensions = vmhost.Extensions()
+	s.docs.Macros = vmhost.Macros()
 	s.startBackground()
 
 	// The process's one stdlib analysis, the one the front end and the IR
@@ -226,8 +226,8 @@ func (s *Server) initialize(ctx *glsp.Context, params *protocol.InitializeParams
 
 	capabilities.RenameProvider = protocol.RenameOptions{PrepareProvider: boolPtr(true)}
 
-	// An extension's quick fix may run one of its module's tools
-	// (extension_tools.go).
+	// A macro's quick fix may run one of its module's tools
+	// (macro_tools.go).
 	capabilities.ExecuteCommandProvider = &protocol.ExecuteCommandOptions{Commands: []string{runToolCommand}}
 
 	// A rename or move of a .nomi file or a folder updates its imports
@@ -270,7 +270,7 @@ func (s *Server) initialized(ctx *glsp.Context, params *protocol.InitializedPara
 						Watchers: []protocol.FileSystemWatcher{
 							{GlobPattern: "**/*.nomi"},
 							{GlobPattern: "**/*.toml"},
-							// The data files extensions commonly read; an
+							// The data files macros commonly read; an
 							// input of another kind is read again at the
 							// next analysis that reaches it.
 							{GlobPattern: "**/*.{csv,tsv,json,sql,proto,graphql,yaml,yml,txt}"},
