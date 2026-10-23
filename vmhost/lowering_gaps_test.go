@@ -42,6 +42,24 @@ type loweringGap struct {
 
 var knownLoweringGaps = []loweringGap{
 	{
+		name: "gapStdInterfaceCallThroughItsModule",
+		fix: "builder: a call qualified by a std interface named through its module " +
+			"(`display.Display.to_string(x)`, `sql.Conn.dialect(c)`) declines: qualDottedOwner resolves " +
+			"a module-qualified type owner, and a std interface is not one, so the call never reaches " +
+			"the interface route the bare `Display.to_string(x)` takes",
+		reason: "qualified call with a 3-segment qualifier",
+		noSkip: true,
+		src: `import {
+    std/display
+    std/io
+}
+
+fn main() {
+    io.print(display.Display.to_string(3))
+}
+`,
+	},
+	{
 		name: "gapPartialStdNonliteralDefault",
 		fix: "builder: a partial whose open slot is a std function's parameter with a non-literal " +
 			"default (`style: ListStyle = ListStyle.And`) needs that default as the slot's supplier; " +
