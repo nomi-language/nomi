@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 
+	"golang.org/x/mod/modfile"
+
 	nomiast "github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/modcache"
@@ -279,36 +281,24 @@ func fetchedNomiDirs(projectRoot string) ([]string, error) {
 	return out, nil
 }
 
+// localReplaceDirs are the directories the project's go.mod replaces a
+// module with, a `replace` line's or a `replace ( ... )` block's, in the
+// order written. A replacement by another module version is not a directory.
 func localReplaceDirs(projectRoot string) []string {
-	data, err := os.ReadFile(filepath.Join(projectRoot, "go.mod"))
-	if err != nil {
+	f, err := parseProjectGoMod(projectRoot)
+	if err != nil || f == nil {
 		return nil
 	}
 	var out []string
-	for _, line := range strings.Split(string(data), "\n") {
-		trimmed := strings.TrimSpace(line)
-		if !strings.HasPrefix(trimmed, "replace ") || !strings.Contains(trimmed, "=>") {
+	for _, r := range f.Replace {
+		if r.Old.Path == "nomi" || !modfile.IsDirectoryPath(r.New.Path) {
 			continue
 		}
-		parts := strings.Split(trimmed, "=>")
-		if len(parts) != 2 {
-			continue
-		}
-		source := strings.Fields(strings.TrimPrefix(strings.TrimSpace(parts[0]), "replace"))
-		if len(source) == 0 || source[0] == "nomi" {
-			continue
-		}
-		target := strings.Fields(strings.TrimSpace(parts[1]))
-		if len(target) == 0 {
-			continue
-		}
-		dir := target[0]
-		if strings.HasPrefix(dir, ".") {
+		dir := filepath.FromSlash(r.New.Path)
+		if !filepath.IsAbs(dir) {
 			dir = filepath.Join(projectRoot, dir)
 		}
-		if filepath.IsAbs(dir) || strings.HasPrefix(target[0], ".") {
-			out = append(out, filepath.Clean(dir))
-		}
+		out = append(out, filepath.Clean(dir))
 	}
 	return out
 }
