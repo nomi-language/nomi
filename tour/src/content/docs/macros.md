@@ -257,128 +257,165 @@ requested file, or the macro's code.
 ## Writing a macro
 
 A macro is a type that implements the `Macro` interface from
-[`std/macro`](/reference/macro/). Here is a smaller `table` than the
-one above. It has no settings and reports fewer mistakes:
+[`std/macro`](/reference/macro/). Here is a small one, `sizes.bytes!`. It
+lets you write a number of bytes with its unit, and checks the unit while
+the program is checked. A project's `limits.nomi` uses it:
 
 ```nomi
-import {
-    std/json.Json
-    std/macro.{Declaration, Expansion, Input, Macro, Request, Site, Source, Span}
-}
+import sizes
 
-/// A lookup function over the rows of a CSV file.
-pub macro table: CsvTable
+pub sizes.bytes! max_upload -> Int `25 MiB`
 
-type CsvTable
+pub sizes.bytes! cache_size -> Int `2 GiB`
+```
 
-impl Macro for CsvTable {
-    fn request(decl: Declaration, config: Json) -> Request {
-        _ = config
-        files = decl.body |> Maybe.map(fn body -> ["data/${body.text}"]) |> Maybe.with_default([])
-        #Request{files, sites: []}
+This is the whole of the `sizes` module's `sizes.nomi`:
+
+```nomi
+import std/macro.{Body, Declaration, ExpandCall, Expansion, Macro, Request, RequestCall, Source}
+
+/// A number of bytes, written with its unit: ``sizes.bytes! limit -> Int `25 MiB` ``.
+pub macro bytes: ByteSize
+
+type ByteSize
+
+impl Macro for ByteSize {
+    fn request(call: RequestCall) -> Request {
+        _ = call
+        #Request{files: [], sites: []}
     }
 
-    fn expand(
-        decl: Declaration,
-        config: Json,
-        inputs: List<Input>,
-        sites: List<Site>,
-    ) -> Expansion {
-        _ = config
-        _ = sites
+    fn expand(call: ExpandCall) -> Expansion {
+        decl = call.decl
 
-        #(param, result) = case #(decl.params, decl.result) {
-            #([p], Some(r)) -> #(p, r)
-            _ -> return Declaration.error(decl, "write a table as `name(key: K) -> Maybe<V>`")
+        #(body, result) = case #(decl.body, decl.result) {
+            #(Some(b), Some(r)) -> #(b, r)
+            _ -> return Declaration.error(decl, "write a size as ``name -> Int `25 MiB` ``")
         }
 
-        input = case Iter.first(inputs) {
-            Some(i) -> i
-            None -> return Declaration.error(decl, "the CSV file is missing")
+        #(number, unit) = case String.split(body.text, " ") {
+            [n, u] -> #(n, u)
+            _ -> return Expansion.error(body.span, "write a number and a unit: `25 MiB`")
+        }
+
+        unit_span = Body.span(body, 0, "${number} ", unit)
+
+        scale = case unit {
+            "B" -> 1
+            "KiB" -> 1024
+            "MiB" -> 1024 * 1024
+            "GiB" -> 1024 * 1024 * 1024
+            _ -> return Expansion.error(unit_span, "the unit is B, KiB, MiB or GiB")
         }
 
         visibility = if decl.public { "pub " } else { "" }
 
-        header =
-            Source.new()
-            |> Source.add(
-                "${visibility}fn ${decl.name}(${param.name}: ${param.type_text.text}) -> "
-            )
-            |> Source.mapped(result.text, result.span)
-            |> Source.add(" {\n    case ${param.name} {\n")
-
-        rows =
-            input.text
-            |> String.lines()
-            |> Iter.with_index()
-            |> Iter.drop(1)
-            |> Iter.filter(fn #(_, text) -> text != "")
-
-        Iter.reduce(
-            rows,
-            fn src, #(index, text) -> {
-                case String.split(text, ",") {
-                    [key, value] ->
-                        src
-                        |> Source.add("        \"${key}\" -> ")
-                        |> Source.mapped(
-                            "Some(${value})",
-                            Span.on_line(input.path, index + 1, key + ",", value),
-                        )
-                        |> Source.add("\n")
-
-                    _ ->
-                        src
-                }
-            },
-            from: header,
-        )
-        |> Source.add("        _ -> None\n    }\n}\n")
+        Source.new()
+        |> Source.add("${visibility}fn ${decl.name}() -> ")
+        |> Source.mapped(result.text, result.span)
+        |> Source.add(" {\n    ")
+        |> Source.mapped("${number} * ${scale}", Body.span(body, 0, "", number))
+        |> Source.add("\n}\n")
         |> Source.expansion()
     }
 }
 ```
 
-`pub macro table: CsvTable` declares the keyword and the type that
-expands it. The type must be declared in the same file, and the file must
+`pub macro bytes: ByteSize` declares the keyword and the type that expands
+it. The type must be declared in the same file, and the file must
 implement `Macro` for it. `pub` lets other modules use the keyword.
 
-The compiler calls the two functions in turn for each declaration.
+The compiler calls the two functions in turn for each declaration. Each
+takes one record, so a macro reads only the fields it needs.
 
-**`request`** says what the macro needs to read. It gets the declaration
-and the settings, and returns a `Request`: `files`, paths or globs such as
-`data/*.csv` from the root of the module that uses the macro, and `sites`,
-other macro keywords whose declarations in that module it wants to know
-about. csvdata leaves `sites` empty.
+**`request`** says what the macro needs to read. Its `RequestCall` has
+`decl`, the declaration, and `config`, the macro's settings. It returns a
+`Request`: `files`, paths or globs such as `data/*.csv` from the root of
+the module that uses the macro, and `sites`, other macro keywords whose
+declarations in that module it wants to know about. `bytes` needs nothing,
+so it asks for nothing, and `_ = call` says it reads none of the record.
 
-**`expand`** writes the code. It gets:
+**`expand`** writes the code. Its `ExpandCall` has:
 
 - `decl`, the declaration as you wrote it: its keyword, name, whether it
   is `pub`, its doc comment, its parameters and result type, and its body.
   Types arrive as text (`TypeText`), with where they are. The macro never
   resolves a type. It copies the text into the code it writes, and the
   checker resolves it there.
-- `config`, the `[csvdata]` table from the user's `nomi.toml`, as `Json`,
-  or `Json.Null` when there is none. The table is named after the macro's
-  module.
+- `config`, the macro module's table from the user's `nomi.toml`, as
+  `Json`, or `Json.Null` when there is none. The table is named after the
+  macro's module, so csvdata's is `[csvdata]`.
 - `inputs`, each requested file that exists, with its path and text.
 - `sites`, the declarations that `request` asked about.
 
-It returns an `Expansion`: Nomi source, and diagnostics for the mistakes it
-found. `Declaration.error(decl, message)` is an expansion that declares
-nothing and reports `message` at the declaration's keyword, and
-`Expansion.error(span, message)` one that reports it at a span you have:
-`result.span` for the result type, or a body's `tag_span` for its tag.
+`bytes` reads only `decl`. It splits the body into a number and a unit and
+writes a function that multiplies them:
 
-`Source` builds the source piece by piece. `Source.add` adds text.
-`Source.mapped` adds text and records the span it was made from, a place in
-the user's file or in an input. When the checker finds an error inside a
-mapped piece, it reports the error at that span. That is how the
-`tote,18.00` error above lands on the cell. Map the whole expression the
-checker might reject: here, `Some(0.61)` is what has the wrong type, so the
-macro maps `Some(${value})`, not only the value. `Source.mapped_with_hint`
-also attaches a hint to such an error. `Span.on_line` places text on a
-line of an input, after the text before it, as with a CSV cell.
+```text
+$ nomi expand limits.nomi
+// sizes.bytes! max_upload (line 3), expanded by the macro bytes of module sizes
+pub fn max_upload() -> Int {
+    25 * 1048576
+}
+
+// sizes.bytes! cache_size (line 5), expanded by the macro bytes of module sizes
+pub fn cache_size() -> Int {
+    2 * 1073741824
+}
+```
+
+`expand` returns an `Expansion`: Nomi source, and diagnostics for the
+mistakes it found. `Source` builds the source piece by piece. `Source.add`
+adds text. `Source.mapped` adds text and records the span it was made from,
+a place in the user's file or in an input.
+
+The mapping is what keeps errors on code you wrote. `bytes` never checks the
+number itself. It copies it into the generated code and lets the checker
+check it, and since the piece is mapped to the number in the body, that is
+where the error goes. Write `2.5 MiB` and the generated `2.5 * 1048576` is a
+Float:
+
+```text
+$ nomi check .
+FAIL limits.nomi
+error: binary * type mismatch: Float vs Int
+ --> limits.nomi:3:37
+  |
+3 | pub sizes.bytes! max_upload -> Int `2.5 MiB`
+  |                                     ^^^
+
+error: return type mismatch: expected Int, got Float
+ --> limits.nomi:3:37
+  |
+3 | pub sizes.bytes! max_upload -> Int `2.5 MiB`
+  |                                     ^^^
+  = note: the return type is declared here: limits.nomi:3:32
+```
+
+The note points at `Int` because the result type is mapped too. Map the
+whole expression the checker might reject: `bytes` maps
+`${number} * ${scale}`, not only the number, because the multiplication is
+what has the wrong type. Text you add without a span has no place in your
+files, so an error in it is reported as a bug in the macro.
+`Source.mapped_with_hint` also attaches a hint to an error in its piece.
+
+A mistake the macro finds itself, it reports with `Expansion.error(span,
+message)`, an expansion that declares nothing and reports `message` at a
+span the macro has. `Body.span` gives the span of a part of the body, so
+an unknown unit is reported under the unit:
+
+```text
+$ nomi check .
+FAIL limits.nomi
+error: the unit is B, KiB, MiB or GiB
+ --> limits.nomi:3:40
+  |
+3 | pub sizes.bytes! max_upload -> Int `25 MB`
+  |                                        ^^
+```
+
+`Declaration.error(decl, message)` does the same at the declaration's
+keyword, for a mistake with no better place, such as a missing body.
 
 The source may start with imports, such as `import std/strings`. Only the
 generated code sees them.
@@ -394,6 +431,12 @@ generated code sees them.
   to definition, completion, and quick fixes for the diagnostics the macro
   reported. A quick fix is an `Action`: edits to the user's files, and
   optionally a `Tool` to run.
+
+Their functions take one record too: `check_all` a `CheckCall` with every
+declaration, the settings and the inputs; `hover`, `definition` and
+`complete` a `NavigationCall` with the declaration, its inputs and the
+position's `line` and `col`; and `actions` an `ActionsCall` with the
+declaration, its inputs and the diagnostic to fix.
 
 A tool is a program in the macro's module, `tools/<name>.nomi`, listed in
 that module's `entry_points`. `nomi tool <module> <name> [args]` runs it in
