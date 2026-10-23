@@ -166,8 +166,10 @@ A parameter can have a default value. A caller can leave that argument out,
 or pass a value to replace the default.
 
 A named function still writes the type of a parameter with a default, as
-`greeting: String` does. A lambda can leave it off, as `y = 10` does, and
-the type comes from the default value.
+`greeting: String` does. Its parameter types are part of its signature,
+which code in other files relies on, so changing a default never changes
+the function's type. A lambda is checked where it stands, so it can leave
+the type off, as `y = 10` does, and the type comes from the default value.
 
 ## Named arguments
 
