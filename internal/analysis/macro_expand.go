@@ -235,6 +235,10 @@ type macroExpansion struct {
 	// declined is whether the macro ran and declined the declaration:
 	// it reported errors and expanded it to nothing (MacroFailed).
 	declined bool
+	// dropped is whether the expansion's code was left out of the file
+	// because a name it declares collides (checkExpansionCollisions): its
+	// source is kept for `nomi expand`, and the declaration is declined.
+	dropped bool
 }
 
 func (e *macroExpansion) inputs() []ExpansionInput { return e.read }
@@ -739,7 +743,7 @@ func macroExpansions(nodes []ast.Node) map[int]*macroExpansion {
 	var out map[int]*macroExpansion
 	for _, n := range nodes {
 		if kd, ok := n.(*ast.KeywordDecl); ok {
-			if e := macroExpansionOf(kd); e != nil && e.source != "" {
+			if e := macroExpansionOf(kd); e != nil && e.source != "" && !e.dropped {
 				if out == nil {
 					out = map[int]*macroExpansion{}
 				}

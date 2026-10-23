@@ -149,7 +149,16 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   a band position to its byte of the source and the span map's span (in an
   input when the span is there), related locations included; one the map
   does not cover goes to the declaration, and the front end and the
-  language server drop any band position left (`relatedInBand`). A
+  language server drop any band position left (`relatedInBand`). Hygiene
+  (`internal/analysis/macro_hygiene.go`): a top-level name an expansion
+  declares that the file, or an earlier expansion in it, declares or
+  imports too is an error naming both, and that expansion is dropped and
+  declined (`checkExpansionCollisions`, at the end of
+  `ExpandDeclarations`); a bare name its code names that reaches another
+  of the file's names, and that the declaration's types or copied body do
+  not write, is an error at the declaration (`macroHygieneErrors`, in
+  `CheckTypes`: values by `References`, types by the code's type
+  expressions). A
   declaration the macro declined (diagnostics and no source,
   `MacroFailed`) makes the program report its macro declarations'
   errors alone (`MacroErrorsAlone`), in the front end, the kept

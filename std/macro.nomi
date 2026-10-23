@@ -25,8 +25,21 @@
 //# `request`, reads the files it asks for, runs `expand` and checks the
 //# Nomi source it returns as part of the declaring file. Both run on the VM
 //# while the program is checked, by `nomi check` and the language server
-//# alike, so they may not reach an effect, and each runs under a step, time
-//# and memory limit. What they may read is what the compiler passes in.
+//# alike, so they may not reach an effect, and each runs under a budget of
+//# steps and of memory, which alone decide whether it succeeds, so it
+//# answers the same on every machine. What they may read is what the
+//# compiler passes in.
+//#
+//# The source joins the declaring file, so a macro keeps to two rules.
+//# Every top-level name it declares is a name of that file: one the file
+//# or another declaration's expansion declares too is an error naming
+//# both, so a macro names a helper after the declaration (`rate_rows`,
+//# not `rows`). And its code names only what it declares, what its own
+//# imports bring (an `import std/strings` at the top of the source), the
+//# prelude, and what the declaration writes (its parameter and result
+//# types, and body text copied with `Source.mapped`): a bare name that
+//# reaches any other name of the declaring file is an error at the
+//# declaration.
 
 import {
     bool.Bool
