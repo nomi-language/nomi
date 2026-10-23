@@ -1446,6 +1446,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 			p.listAfter(&lc)
 
 			// Skip comma/newline separators
+			end := p.pos
 			if !p.atEnd() && (p.peek().Type == token.COMMA || p.peek().Type == token.NEWLINE) {
 				p.advance()
 				p.listGap(&lc)
@@ -1453,6 +1454,11 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 
 			if !p.atEnd() && p.peek().Type == token.RBRACE {
 				break
+			}
+			// Two fields need a comma between them. Leave the source to
+			// the struct literal parse below, which reports it.
+			if !p.commaSince(end) {
+				valid = false
 			}
 		}
 
@@ -4999,6 +5005,7 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 			return nil, err
 		}
 	}
+	separated := true
 	for !p.atEnd() && p.peek().Type != token.RBRACE {
 		// Collect trivia before the next field. `}` follows → EndTrivia;
 		// another field → LeadingComments on the next StructFieldVal.
@@ -5018,6 +5025,11 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 		if p.peek().Type == token.DOTDOT {
 			return nil, errorAt(p.peek().Line, p.peek().Col, "struct spread `..` must be the first element")
 		}
+		// An update's fields may stack on lines of their own with no
+		// comma (`#{\n..base\n x: 9\n}`); a plain literal's need one.
+		if !separated && spread == nil && p.peek().Type == token.IDENT {
+			return nil, missingFieldComma(p.peek(), fields[len(fields)-1].Name)
+		}
 		if p.peek().Type != token.IDENT {
 			return nil, errorAt(p.peek().Line, p.peek().Col, "expected field name in struct literal")
 		}
@@ -5034,7 +5046,7 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 				Line:            fieldTok.Line,
 				Col:             fieldTok.Col,
 			})
-			p.structLitFieldEnd(&fields[len(fields)-1], true)
+			separated = p.structLitFieldEnd(&fields[len(fields)-1], true)
 			continue
 		}
 		p.advance() // consume COLON
@@ -5043,7 +5055,7 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 			return nil, err
 		}
 		fields = append(fields, ast.StructFieldVal{Name: fieldName, Value: val, LeadingComments: leading, Line: fieldTok.Line, Col: fieldTok.Col})
-		p.structLitFieldEnd(&fields[len(fields)-1], true)
+		separated = p.structLitFieldEnd(&fields[len(fields)-1], true)
 	}
 	if p.atEnd() || p.peek().Type != token.RBRACE {
 		return nil, errorAt(openTok.Line, openTok.Col, "expected '}' to close struct literal")
@@ -7259,6 +7271,7 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 
 	var fields []ast.StructFieldVal
 	var endTrivia []ast.Trivia
+	separated := true
 	for !p.atEnd() && p.peek().Type != token.RBRACE {
 		// Collect trivia before the next field. If `}` follows, it's
 		// the literal's EndTrivia; otherwise it becomes the next field's
@@ -7279,6 +7292,9 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 		if p.peek().Type == token.DOTDOT {
 			return nil, errorAt(p.peek().Line, p.peek().Col, "struct spread `..` has no named form; write `#{..base, field: value}` — the spread head carries the type")
 		}
+		if !separated && p.peek().Type == token.IDENT {
+			return nil, missingFieldComma(p.peek(), fields[len(fields)-1].Name)
+		}
 		// Expect field name (IDENT)
 		if p.peek().Type != token.IDENT {
 			return nil, errorAt(p.peek().Line, p.peek().Col, "expected field name in struct literal")
@@ -7297,7 +7313,7 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 				Line:            fieldTok.Line,
 				Col:             fieldTok.Col,
 			})
-			p.structLitFieldEnd(&fields[len(fields)-1], false)
+			separated = p.structLitFieldEnd(&fields[len(fields)-1], false)
 			continue
 		}
 		p.advance() // consume COLON
@@ -7309,7 +7325,7 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 		}
 
 		fields = append(fields, ast.StructFieldVal{Name: fieldName, Value: val, LeadingComments: leading, Line: fieldTok.Line, Col: fieldTok.Col})
-		p.structLitFieldEnd(&fields[len(fields)-1], false)
+		separated = p.structLitFieldEnd(&fields[len(fields)-1], false)
 	}
 
 	if p.atEnd() || p.peek().Type != token.RBRACE {
@@ -8181,7 +8197,11 @@ func (p *Parser) parseStructPatternBody(typeName ast.TypeExpr, line, col int) (a
 	lc.open(p)
 	p.skipSeparatorsOnly()
 	var fields []ast.StructPatternField
+	separated := true
 	for !p.atEnd() && p.peek().Type != token.RBRACE {
+		if !separated && p.peek().Type == token.IDENT {
+			return nil, missingFieldComma(p.peek(), fields[len(fields)-1].Name)
+		}
 		if p.peek().Type != token.IDENT {
 			return nil, errorAt(p.peek().Line, p.peek().Col, "expected field name in struct pattern")
 		}
@@ -8197,7 +8217,9 @@ func (p *Parser) parseStructPatternBody(typeName ast.TypeExpr, line, col int) (a
 		}
 		fields = append(fields, spf)
 		lc.item(fieldComments(&fields[len(fields)-1].Comments))
+		end := p.pos
 		p.listSeparators(&lc)
+		separated = p.commaSince(end)
 	}
 	if p.atEnd() || p.peek().Type != token.RBRACE {
 		return nil, p.errorOnLine(lbraceLine, "expected '}' in struct pattern")

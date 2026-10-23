@@ -210,12 +210,32 @@ func (p *Parser) skipListBreaks() {
 	}
 }
 
+// commaSince reports whether a comma was consumed between token index from
+// and the cursor: the separator a struct literal or pattern needs between
+// two fields, where a line break alone does not separate them.
+func (p *Parser) commaSince(from int) bool {
+	for i := from; i < p.pos && i < len(p.tokens); i++ {
+		if p.tokens[i].Type == token.COMMA {
+			return true
+		}
+	}
+	return false
+}
+
+// missingFieldComma is the error at a struct literal's or pattern's field
+// that follows the field prev with no comma between them.
+func missingFieldComma(at token.Token, prev string) error {
+	return errorAt(at.Line, at.Col, "expected `,` or `}` after the field `%s`", prev)
+}
+
 // structLitFieldEnd steps over the separators after a struct literal's
 // field, f: line breaks and a comma (in the anonymous form, any run of
 // them). A comment on the line the field or its comma ends on is f's
 // Trailing; a comment on a line of its own is left for the next field's
-// LeadingComments or the literal's EndTrivia.
-func (p *Parser) structLitFieldEnd(f *ast.StructFieldVal, anonymous bool) {
+// LeadingComments or the literal's EndTrivia. It reports whether it stepped
+// over a comma.
+func (p *Parser) structLitFieldEnd(f *ast.StructFieldVal, anonymous bool) bool {
+	start := p.pos
 	skipBreaks := func() {
 		for !p.atEnd() && (p.peek().Type == token.NEWLINE || p.peek().Type == token.SEMICOLON) {
 			p.advance()
@@ -231,7 +251,7 @@ func (p *Parser) structLitFieldEnd(f *ast.StructFieldVal, anonymous bool) {
 		skipBreaks()
 	}
 	if p.atEnd() || p.peek().Type != token.COMMENT {
-		return
+		return p.commaSince(start)
 	}
 	prevLine := -1
 	for i := p.pos - 1; i >= 0; i-- {
@@ -244,6 +264,7 @@ func (p *Parser) structLitFieldEnd(f *ast.StructFieldVal, anonymous bool) {
 		f.Trailing = append(f.Trailing, tr...)
 		skipBreaks()
 	}
+	return p.commaSince(start)
 }
 
 // unlistItem moves n's ItemComments to its dangling comments, for an item
