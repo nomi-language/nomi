@@ -1851,11 +1851,15 @@ func buildFuncTypeWithBase(fa *FileAnalysis, reg *TypeRegistry, n *ast.FuncDef, 
 	if n.ReturnTypeExpr != nil {
 		resolved, err := ResolveDeclaredType(n.ReturnTypeExpr, reg, tp, fa.References)
 		if err != nil {
+			// An unknown type is unknown (nil), not Unit, so the body and the
+			// calls are not also mismatches against a type nobody wrote.
+			retType = nil
 			if te, ok := err.(TypeError); ok {
 				errs = append(errs, te)
 			}
 		} else if te, bad := rejectBoundAliasInValuePosition(resolved, n.ReturnTypeExpr); bad {
 			errs = append(errs, te)
+			retType = nil
 		} else {
 			retType = resolved
 		}
@@ -2213,6 +2217,7 @@ func buildImplBlockTypes(fa *FileAnalysis, stdlib map[string]*Scope, reg *TypeRe
 		if fn.ReturnTypeExpr != nil {
 			resolved, err := ResolveDeclaredType(fn.ReturnTypeExpr, reg, tp, fa.References)
 			if err != nil {
+				retType = nil
 				if known := compilerKnownSynthType(fn.ReturnTypeExpr, reg, tp, fa.References); synthBlock && known != nil {
 					retType = known
 				} else if terr, ok := err.(TypeError); ok {
@@ -2378,6 +2383,9 @@ func buildExternFuncTypeWithBase(fa *FileAnalysis, reg *TypeRegistry, n *ast.Ext
 	if n.ReturnTypeExpr != nil {
 		resolved, err := ResolveDeclaredType(n.ReturnTypeExpr, reg, tp, fa.References)
 		if err != nil {
+			// An unknown type is unknown (nil), not Unit, so the body and the
+			// calls are not also mismatches against a type nobody wrote.
+			retType = nil
 			if te, ok := err.(TypeError); ok {
 				errs = append(errs, te)
 			}

@@ -34,7 +34,7 @@ func MacroDriverName(name, part string) string { return name + "$" + part }
 const macroDriverImports = `import std/macro as ext__
 `
 
-const macroDriverTemplate = `fn NAME__declaration(keyword: String, name: String, public: Bool, params: List<ext__.Param>, has_result: Bool, result: ext__.TypeText, has_body: Bool, body_text: String, body_span: ext__.Span, start_line: Int, start_col: Int, indent_col: Int, has_tag: Bool, tag: String, doc: String, file: String, span: ext__.Span) -> ext__.Declaration {
+const macroDriverTemplate = `fn NAME__declaration(keyword: String, name: String, public: Bool, params: List<ext__.Param>, has_result: Bool, result: ext__.TypeText, has_body: Bool, body_text: String, body_span: ext__.Span, start_line: Int, start_col: Int, indent_col: Int, has_tag: Bool, tag: String, tag_span: ext__.Span, doc: String, file: String, span: ext__.Span) -> ext__.Declaration {
     body = #ext__.Body{
         text: body_text,
         span: body_span,
@@ -42,6 +42,7 @@ const macroDriverTemplate = `fn NAME__declaration(keyword: String, name: String,
         start_col,
         indent_col,
         tag: if has_tag { Some(tag) } else { None },
+        tag_span: if has_tag { Some(tag_span) } else { None },
     }
 
     #ext__.Declaration{

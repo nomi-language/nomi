@@ -741,8 +741,8 @@ fn main() {
 		}
 	}
 
-	// A type error in the helper is its importer's failure, located in the
-	// helper.
+	// A type error in the helper fails its importer's check, and the
+	// failure is labelled by the file that holds the error, not the importer.
 	mustWrite(t, filepath.Join(dir, "reader.nomi"), `import settings.Settings
 
 pub fn read() -> String {
@@ -759,13 +759,16 @@ pub fn read() -> String {
 		t.Fatalf("nomi check passed a directory with a type error in a helper:\n%s", out)
 	}
 	for _, want := range []string{
-		"FAIL " + filepath.Join(dir, "main.nomi"),
+		"FAIL " + filepath.Join(dir, "reader.nomi") + "\n",
 		"reader.nomi:4:",
-		"FAIL " + filepath.Join(dir, "orphan.nomi"),
+		"FAIL " + filepath.Join(dir, "orphan.nomi") + "\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("nomi check output lacks %q:\n%s", want, out)
 		}
+	}
+	if strings.Contains(out, "FAIL "+filepath.Join(dir, "main.nomi")) {
+		t.Errorf("nomi check labelled the importer, which holds no error:\n%s", out)
 	}
 	if strings.Contains(out, filepath.Join(dir, "reader.nomi")+" (through") {
 		t.Errorf("nomi check reported reader.nomi ok through an importer that failed:\n%s", out)

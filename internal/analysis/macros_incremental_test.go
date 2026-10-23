@@ -63,10 +63,23 @@ var macrosEdits = []editStep{
 	replace("input body only: a value of the wrong type", "data/names.csv", "Yen ${not interpolated}", "Yen"),
 	replace("declaration body only: another table", "tables", "`names.csv`", "`rates.csv`"),
 	restore("declaration body only: back", "tables"),
-	replace("declaration signature", "tables", "-> Int `rates.csv`", "-> Float `rates.csv`"),
+	replace("declaration signature", "tables", "-> Maybe<Int> `rates.csv`", "-> Maybe<Float> `rates.csv`"),
 	restore("declaration signature back", "tables"),
 	replace("macro source: what it writes", "../csvdata/csvdata.nomi", `"Some(${value})"`, `"Maybe.Some(${value})"`),
 	restore("macro source back", "../csvdata/csvdata.nomi"),
+	{"macro source: an effect, which is refused", "../csvdata/csvdata.nomi", withEffect},
+	restore("macro source without the effect", "../csvdata/csvdata.nomi"),
+}
+
+// withEffect makes csvdata's `expand` print, which the compiler refuses
+// before it runs: every declaration declares nothing, and the program
+// reports the refusals alone.
+func withEffect(cur, _ string) (string, bool) {
+	if !strings.Contains(cur, "    std/json.Json\n") || !strings.Contains(cur, "        _ = sites\n") {
+		return "", false
+	}
+	cur = strings.Replace(cur, "    std/json.Json\n", "    std/io\n    std/json.Json\n", 1)
+	return strings.Replace(cur, "        _ = sites\n", "        _ = sites\n        io.print(\"expanding\")\n", 1), true
 }
 
 // TestOpenDocumentMacroEditsMatchFreshBuilds: with the declaring file

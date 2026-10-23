@@ -396,6 +396,51 @@ func MissingHint(root string) string {
 		", which are not in the module cache; run `nomi fetch` to download them"
 }
 
+// ImportProblem says what the go.mod at root lacks for an import of the
+// module named name (its path, or the last element of its path), for a
+// diagnostic about an import that names no file. problem and hint are ""
+// when there is no go.mod, or when go.mod requires a Nomi module of that
+// name. A module go.mod requires whose directory holds no nomi.toml is
+// that problem; unlisted is set when go.mod has no require line for it at
+// all, which a project file the import meant would also explain. It never
+// downloads.
+func ImportProblem(root, name string) (problem, hint string, unlisted bool) {
+	g, err := Walk(root, cacheOnly)
+	if err != nil || g == nil {
+		return "", "", false
+	}
+	named := func(p string) bool { return p == name || pathBase(p) == name }
+	for _, d := range g.Deps {
+		if !d.Direct || !named(d.Path) || d.Dir == "" {
+			continue
+		}
+		if d.Nomi {
+			return "", "", false
+		}
+		hint = fmt.Sprintf("a Nomi module's root holds a nomi.toml naming it: `[module]`, then `name = %q`", name)
+		if d.Local {
+			return fmt.Sprintf("go.mod replaces `%s` with %s, which has no nomi.toml", d.Path, replaceFor(g.GoMod, d.Version).New.Path), hint, false
+		}
+		return fmt.Sprintf("module `%s` has no nomi.toml, so it is not a Nomi module", d.Path), hint, false
+	}
+	problem = fmt.Sprintf("go.mod has no `require` line for `%s`", name)
+	for _, r := range g.GoMod.Replace {
+		if named(r.Old.Path) && r.New.Version == "" {
+			return problem, fmt.Sprintf("go.mod replaces `%s` with %s, and a replace applies only to a module go.mod requires: add `require %s v0.0.0`",
+				r.Old.Path, r.New.Path, r.Old.Path), true
+		}
+	}
+	return problem, fmt.Sprintf("`nomi add <module path>` requires a published module; for one in a directory, add `require %s v0.0.0` and `replace %s => <directory>` to go.mod", name, name), true
+}
+
+// pathBase is the last element of a module path.
+func pathBase(p string) string {
+	if i := strings.LastIndex(p, "/"); i >= 0 {
+		return p[i+1:]
+	}
+	return p
+}
+
 func isFile(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && !info.IsDir()

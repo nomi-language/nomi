@@ -282,7 +282,7 @@ func TestMacro_DiagnosticsLandInTheCSV(t *testing.T) {
 
 	os.Remove(csv)
 	text = checkText(t, main)
-	if !strings.Contains(text, "no file data/rates.csv") || !strings.Contains(text, "tables.nomi:4:47") {
+	if !strings.Contains(text, "no file data/rates.csv") || !strings.Contains(text, "tables.nomi:4:54") {
 		t.Errorf("a missing table is not reported at the body:\n%s", text)
 	}
 }
@@ -291,10 +291,10 @@ func TestMacro_DiagnosticsLandInTheCSV(t *testing.T) {
 // two tables reading one file is an error at the second.
 func TestMacro_ProgramCheck(t *testing.T) {
 	dir := copyFixture(t)
-	writeFile(t, filepath.Join(dir, "rates", "more.nomi"), "import csvdata.table\n\npub table! again(code: String) -> Int `rates.csv`\n")
+	writeFile(t, filepath.Join(dir, "rates", "more.nomi"), "import csvdata.table\n\npub table! again(code: String) -> Maybe<Int> `rates.csv`\n")
 	writeFile(t, filepath.Join(dir, "rates", "main.nomi"), "import {\n    more\n    std/io\n    tables\n}\n\nfn main() {\n    io.print(Maybe.with_default(tables.rate(\"usd\"), 0) + Maybe.with_default(more.again(\"usd\"), 0))\n}\n")
 	text := checkText(t, filepath.Join(dir, "rates", "main.nomi"))
-	if !strings.Contains(text, "`again` reads data/rates.csv too; each file is read by one table") || !strings.Contains(text, "tables.nomi:4:47") {
+	if !strings.Contains(text, "`again` reads data/rates.csv too; each file is read by one table") || !strings.Contains(text, "tables.nomi:4:54") {
 		t.Errorf("the ProgramCheck's error is missing:\n%s", text)
 	}
 }
@@ -325,6 +325,17 @@ func TestMacro_Sandbox(t *testing.T) {
 			text := checkText(t, filepath.Join(app, "main.nomi"))
 			if !strings.Contains(text, c.want) || !strings.Contains(text, "main.nomi:6:1") {
 				t.Errorf("got:\n%s\nwant it to hold %q at the declaration", text, c.want)
+			}
+			// The declaration declares nothing, and the refusal is
+			// reported alone: no error for the call of `answer`.
+			errs := 0
+			for _, line := range strings.Split(text, "\n") {
+				if !strings.Contains(line, ": help: ") {
+					errs++
+				}
+			}
+			if errs != 1 {
+				t.Errorf("the refusal is not reported alone:\n%s", text)
 			}
 		})
 	}
@@ -548,7 +559,7 @@ func TestMacro_Cache(t *testing.T) {
 func TestMacroExpansionCost(t *testing.T) {
 	dir := copyFixture(t)
 	tables := filepath.Join(dir, "rates", "tables.nomi")
-	writeFile(t, tables, "import csvdata.table\n\npub table! rate(code: String) -> Int `rates.csv`\n")
+	writeFile(t, tables, "import csvdata.table\n\npub table! rate(code: String) -> Maybe<Int> `rates.csv`\n")
 	perRow := map[int]int64{}
 	for _, rows := range []int{1000, 10000} {
 		var b strings.Builder
@@ -678,16 +689,39 @@ func TestMacro_TypesADeclarationWritesAreUses(t *testing.T) {
 // qualifier no import binds, a bare keyword no import brings and a keyword
 // with no `!` are errors that say so, and a body's tag reaches the
 // macro, which may refuse it.
+// A misspelled type in a declaration is one error, at the result type the
+// declaration writes: the generated function returns an unknown type, not
+// Unit, so neither its body nor the calls of it are mismatches too.
+func TestMacro_AMisspelledTypeIsOneError(t *testing.T) {
+	dir := copyFixture(t)
+	tables := filepath.Join(dir, "rates", "tables.nomi")
+	src, err := os.ReadFile(tables)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, tables, strings.Replace(string(src), "-> Maybe<Int> `rates.csv`", "-> Maybe<Itn> `rates.csv`", 1))
+	text := checkText(t, filepath.Join(dir, "rates", "main.nomi"))
+	var errs []string
+	for _, line := range strings.Split(text, "\n") {
+		if !strings.Contains(line, ": help: ") {
+			errs = append(errs, line)
+		}
+	}
+	if len(errs) != 1 || !strings.HasSuffix(errs[0], "tables.nomi:4:42: unknown type \"Itn\"") {
+		t.Errorf("want the unknown type alone, got:\n%s", text)
+	}
+}
+
 func TestMacro_QualifiedKeywords(t *testing.T) {
 	dir := copyFixture(t)
 	tables := filepath.Join(dir, "rates", "tables.nomi")
 	main := filepath.Join(dir, "rates", "main.nomi")
-	const names = "\n/// What each currency is called.\npub csvdata.table! currency_name(code: String) -> String `names.csv`\n"
+	const names = "\n/// What each currency is called.\npub csvdata.table! currency_name(code: String) -> Maybe<String> `names.csv`\n"
 
 	for _, src := range []string{
-		"import csvdata as ck\n\npub ck.table! rate(code: String) -> Int `rates.csv`\n\npub ck.table! currency_name(code: String) -> String `names.csv`\n",
-		"import csvdata.table\n\npub table! rate(code: String) -> Int `rates.csv`\n\npub table! currency_name(code: String) -> String `names.csv`\n",
-		"import csvdata.{table as csv}\n\npub csv! rate(code: String) -> Int `rates.csv`\n\npub csv! currency_name(code: String) -> String `names.csv`\n",
+		"import csvdata as ck\n\npub ck.table! rate(code: String) -> Maybe<Int> `rates.csv`\n\npub ck.table! currency_name(code: String) -> Maybe<String> `names.csv`\n",
+		"import csvdata.table\n\npub table! rate(code: String) -> Maybe<Int> `rates.csv`\n\npub table! currency_name(code: String) -> Maybe<String> `names.csv`\n",
+		"import csvdata.{table as csv}\n\npub csv! rate(code: String) -> Maybe<Int> `rates.csv`\n\npub csv! currency_name(code: String) -> Maybe<String> `names.csv`\n",
 	} {
 		writeFile(t, tables, src)
 		if text := checkText(t, main); text != "" {
@@ -696,18 +730,24 @@ func TestMacro_QualifiedKeywords(t *testing.T) {
 	}
 
 	for _, c := range []struct{ src, want, hint string }{
-		{"import csvdata\n\npub csvdata.tabel! rate(code: String) -> Int `rates.csv`\n" + names,
+		{"import csvdata\n\npub csvdata.tabel! rate(code: String) -> Maybe<Int> `rates.csv`\n" + names,
 			"tables.nomi:3:5: file `csvdata` has no macro `tabel`", "its macro is `table!`"},
-		{"import csvdata\n\npub kit.table! rate(code: String) -> Int `rates.csv`\n" + names,
+		{"import csvdata\n\npub kit.table! rate(code: String) -> Maybe<Int> `rates.csv`\n" + names,
 			"tables.nomi:3:5: `kit` names no imported file, so `kit.table!` names no macro", "imported whole: `import kit`"},
-		{"pub table! rate(code: String) -> Int `rates.csv`\n\npub table! currency_name(code: String) -> String `names.csv`\n",
-			"tables.nomi:1:5: unknown declaration keyword `table!`", "`mylib.table!` after `import mylib`"},
-		{"import csvdata\n\npub csvdata.table rate(code: String) -> Int `rates.csv`\n" + names,
+		{"pub table! rate(code: String) -> Maybe<Int> `rates.csv`\n\npub table! currency_name(code: String) -> Maybe<String> `names.csv`\n",
+			"tables.nomi:1:5: unknown declaration keyword `table!`", "help: a declaration that starts with a keyword and a name is written with a keyword Nomi knows, `message` or `noun`, or with a macro's, marked with `!` and qualified by the file that declares it, `mylib.table!` after `import mylib`"},
+		{"import csvdata\n\npub csvdata.table rate(code: String) -> Maybe<Int> `rates.csv`\n" + names,
 			"tables.nomi:3:5: `csvdata.table` is a macro, so it is written `csvdata.table!`", "the `!` tells a reader that a library expands the declaration"},
-		{"import csvdata.table\n\npub table rate(code: String) -> Int `rates.csv`\n" + names,
+		{"import csvdata.table\n\npub table rate(code: String) -> Maybe<Int> `rates.csv`\n" + names,
 			"tables.nomi:3:5: `table` is a macro, so it is written `table!`", ""},
-		{"import csvdata\n\npub csvdata.table! rate(code: String) -> Int Csv`rates.csv`\n" + names,
-			"a table's body is the path of its CSV file and takes no tag: remove `Csv`", ""},
+		{"import csvdata\n\npub csvdata.table! rate(code: String) -> Maybe<Int> Csv`rates.csv`\n" + names,
+			"tables.nomi:3:53: a table's body is the path of its CSV file and takes no tag: remove `Csv`", ""},
+		{"import csvdata\n\npub csvdata.table! rate(code: String) -> Maybe<Int> Csv`\n    rates.csv\n    `\n" + names,
+			"tables.nomi:3:53: a table's body is the path of its CSV file and takes no tag: remove `Csv`", ""},
+		{"import csvdata\n\npub csvdata.table! rate(code: String) -> Int `rates.csv`\n" + names,
+			"tables.nomi:3:42: a table answers `None` for a missing key, so write `-> Maybe<Int>`", ""},
+		{"import csvdata\n\npub csvdata.table! rate(code: String) `rates.csv`\n" + names,
+			"tables.nomi:3:13: a table names its result type: `-> Maybe<Int>`", ""},
 	} {
 		writeFile(t, tables, c.src)
 		text := checkText(t, main)

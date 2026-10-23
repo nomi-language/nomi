@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 47
-declared-cases 462
+declared-cases 463
 failing 0
 C assertions
 E 0
@@ -439,15 +439,16 @@ T test result: ok. 3 passed, 0 failed
 T
 C macro
 E 0
-N 6
-H 02debf1a004b45fbe4ce012f06d7c6558d9d2b10619d08b275664e12fd990bc7
-T ok <root>/std/macro.nomi :: impl / on_line //! test lines 74-76
-T ok <root>/std/macro.nomi :: impl / line //! test lines 85-91
-T ok <root>/std/macro.nomi :: impl / span //! test lines 138-141
-T ok <root>/std/macro.nomi :: impl / find //! test lines 222-224
-T ok <root>/std/macro.nomi :: Source //! test lines 274-284
-T ok <root>/std/macro.nomi :: config //! test lines 342-343
-T test result: ok. 6 passed, 0 failed
+N 7
+H 340419604ae7a8b2f8904cf272d453e4edc18cb854316e4fb7c6842444e772f2
+T ok <root>/std/macro.nomi :: impl / on_line //! test lines 80-82
+T ok <root>/std/macro.nomi :: impl / line //! test lines 91-97
+T ok <root>/std/macro.nomi :: impl / span //! test lines 146-149
+T ok <root>/std/macro.nomi :: impl / find //! test lines 225-227
+T ok <root>/std/macro.nomi :: impl / error //! test lines 261-267
+T ok <root>/std/macro.nomi :: Source //! test lines 300-310
+T ok <root>/std/macro.nomi :: config //! test lines 368-369
+T test result: ok. 7 passed, 0 failed
 T
 C maps
 E 0

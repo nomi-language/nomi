@@ -86,7 +86,22 @@ func (c *checker) unexpandedKeywordError(n *ast.KeywordDecl) TypeError {
 		return e
 	}
 	e.Message = fmt.Sprintf("unknown declaration keyword `%s`", n.QualifiedKeyword())
-	return e.WithHint(fmt.Sprintf("two names in a row start a declaration such as `message %s(...)`; `message` and `noun` are the keywords Nomi knows, and a macro's keyword is marked with `!` and qualified by the file that declares it, `mylib.%s!` after `import mylib`, or imported by name, `%s!` after `import mylib.%s`", n.Name, n.Keyword, n.Keyword, n.Keyword))
+	return e.WithHint(fmt.Sprintf("a declaration that starts with a keyword and a name is written with a keyword Nomi knows, `message` or `noun`, or with a macro's, marked with `!` and qualified by the file that declares it, `mylib.%s!` after `import mylib`, or imported by name, `%s!` after `import mylib.%s`", n.Keyword, n.Keyword, n.Keyword))
+}
+
+// keywordImportFailed reports whether the import that would bring n's
+// keyword is written and did not resolve: the qualifier's whole-file
+// import, or the item import of a bare keyword. Its error at the import
+// says what is missing.
+func (c *checker) keywordImportFailed(n *ast.KeywordDecl, nodes []ast.Node) bool {
+	if n.Module != "" {
+		_, written := fileImportNamed(nodes, n.Module)
+		return written && moduleScopeOfSym(c.fa.ModuleScope.Lookup(n.Module)) == nil
+	}
+	_, _, written := importedMacro(nodes, n.Keyword)
+	sym := c.fa.ModuleScope.Lookup(n.Keyword)
+	// An item import that resolved nothing binds its name to no symbol.
+	return written && (sym == nil || sym.Resolved == nil && sym.Kind == SymbolBinding)
 }
 
 // checkMacroDecl checks `macro name: Type`: the type is one the

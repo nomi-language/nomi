@@ -4679,7 +4679,7 @@ Real value cycles in `once` bindings — where forcing one binding transitively 
 ### File Rules
 
 - One import source per file, derived from the file path (no declaration)
-- An import path that names no file is a compile-time error at the path, in every import form, whether or not the file uses the import: `import lib` with no `lib.nomi` reports ``no module `lib`: no file lib.nomi in this file's directory``. The message names the directory searched, relative to the importing file, and a hint names a sibling file the path is a misspelling of, or a file inside a directory the path names (`sub` is a directory, not a file). `import std/x` with no standard library module `x` is the same error. When `go.mod` requires a module the Go module cache does not hold (§31), the hint names it and says to run `nomi fetch`. A selected name the file does not export is an error at the name: `file 'std/io' has no exported name 'nosuchname'`.
+- An import path that names no file is a compile-time error at the path, in every import form, whether or not the file uses the import: `import lib` with no `lib.nomi` reports ``no module `lib`: no file lib.nomi in this file's directory``. The message names the directory searched, relative to the importing file, and a hint names a sibling file the path is a misspelling of, or a file inside a directory the path names (`sub` is a directory, not a file). `import std/x` with no standard library module `x` is the same error. When `go.mod` requires a module the Go module cache does not hold (§31), the hint names it and says to run `nomi fetch`. When the path's first name is neither a file nor a directory there and is no misspelling of one, and the project's `go.mod` has no `require` line for a module of that name, the message says so too (``no module `csvdata`: no file csvdata.nomi in this file's directory, and go.mod has no `require` line for `csvdata` ``), with a hint to `nomi add` it or to `require` and `replace` one in a directory; a module `go.mod` requires whose directory has no `nomi.toml` is ``no module `csvdata`: go.mod replaces `csvdata` with ./macros/csvdata, which has no nomi.toml``. A declaration whose keyword the failed import would have brought reports nothing more. A selected name the file does not export is an error at the name: `file 'std/io' has no exported name 'nosuchname'`.
 - The `/`-joined segments always name the file: `import utils/inner.Thing` needs `utils/inner.nomi`, and is not a lookup of `inner` inside `utils.nomi`.
 - Files cannot be reopened or split across files
 - Importing `http` does not import `http/request` — each must be imported separately. A facade file can flatten this for its own consumers by re-exporting the items they need (`pub import http/request.{Request, get}` in `http.nomi` lets consumers write `import http.{Request, get}`); it cannot re-export the file `request` itself (see §3 *Re-exporting imported names*).
@@ -8276,6 +8276,9 @@ The `nomi` CLI is the single tool:
   imports is checked through that importer, as `nomi run` loads it, and
   listed as `ok <file> (through <importer>)`; a file nothing there imports
   is checked on its own.
+  A failed check of a directory prints `FAIL <file>` for each file that
+  holds errors, a file the program imports or an input a macro read, with
+  its errors below it, and an error two programs share once.
 - `nomi build <file> [-o <binary>] [--target <goos>/<goarch>]` — one
   executable: nomi-vm with the program's IR appended. It runs at
   `nomi run` speed without the startup lowering; it is not native code
@@ -11572,8 +11575,14 @@ and writes declarations with the keyword qualified by it and marked with
 import csvdata
 
 /// Exchange rates to the euro, in basis points.
-pub csvdata.table! rate(code: String) -> Int `rates.csv`
+pub csvdata.table! rate(code: String) -> Maybe<Int> `rates.csv`
 ```
+
+A macro's declaration should state the type of what it declares, so a
+reader of the declaration sees the real signature: `rate` answers `None`
+for a code the table does not have, so its declaration says `->
+Maybe<Int>`, and csvdata refuses `-> Int` with `` a table answers `None`
+for a missing key, so write `-> Maybe<Int>` ``.
 
 The qualifier is the file API object the import binds (§14): `csvdata`
 after `import csvdata` (the module's root file `csvdata.nomi`), `ck`
@@ -11607,13 +11616,14 @@ know. `expand(decl, config, inputs, sites)` then receives:
   and result type as written (`TypeText`: the text, which the macro
   never resolves, and where it is), its raw body (`Body`: the text without
   the indentation a multi-line body's lines share, where each line starts,
-  so `Body.span` places a part of it, and its tag, `Some("Sql")` for
-  ``Sql`...` `` and `None` for an untagged body), its doc comment, the
-  declaring file's path from the module root, and the keyword's position,
-  its `!` included. A macro that wants a tag, or none, says so with
-  `Declaration.error`: csvdata's `table` body is a path, so
-  ``Csv`rates.csv` `` is `` a table's body is the path of its CSV
-  file and takes no tag: remove `Csv` ``;
+  so `Body.span` places a part of it, its tag, `Some("Sql")` for
+  ``Sql`...` `` and `None` for an untagged body, and the tag's span,
+  `tag_span`), its doc comment, the declaring file's path from the module
+  root, and the keyword's position, its `!` included. A macro that wants
+  a tag, or none, says so with `Expansion.error` at the tag or the body:
+  csvdata's `table` body is a path, so ``Csv`rates.csv` `` is `` a
+  table's body is the path of its CSV file and takes no tag: remove
+  `Csv` ``, under `Csv`;
 - `config`, the table of the declaring module's `nomi.toml` named after the
   macro's module (`[csvdata]`), as `Json`, `Json.Null` when there is
   none;
@@ -11690,7 +11700,9 @@ file:
   it on that file.
 
 `Declaration.error(decl, message)` is an expansion that declares nothing and
-reports `message` at the declaration. When a macro answers diagnostics
+reports `message` at the declaration's keyword, and `Expansion.error(span,
+message)` one that reports it at a span the macro has, such as the result
+type's or the tag's. When a macro answers diagnostics
 and no source for a declaration, the declaration declares nothing, and
 the program's other errors (an import of a name it would have declared, a
 call of its function) only follow from that. A program with such a
@@ -11721,7 +11733,10 @@ answer. The compiler also stops a run still going after two minutes, far
 longer than the whole step budget takes, as a guard against a step that
 takes far longer than any should; that is reported as an internal failure,
 not as the macro's answer, is never cached, and the next check runs the
-macro again. So `nomi check`, `nomi fmt` and the language server run no
+macro again. A declaration whose run is refused or stopped declares
+nothing, and the program reports it alone, as it reports one the macro
+declined; a macro module that does not check is reported with its own
+errors. So `nomi check`, `nomi fmt` and the language server run no
 code that acts outside the VM, whatever a checkout's macros are. The code
 a macro writes runs with the program's effects, as any library's code
 does.

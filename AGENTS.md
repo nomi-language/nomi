@@ -160,7 +160,8 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   `CheckTypes`: values by `References`, types by the code's type
   expressions). A
   declaration the macro declined (diagnostics and no source,
-  `MacroFailed`) makes the program report its macro declarations'
+  `MacroFailed`), or whose run the compiler refused or stopped (an
+  effect, a budget, a fault: `MacroResult.Refused`), makes the program report its macro declarations'
   errors alone (`MacroErrorsAlone`), in the front end, the kept
   program and a document's own build alike. Every file the expansion read, the
   macro's source included, is an input, so the language server

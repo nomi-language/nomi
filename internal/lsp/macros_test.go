@@ -99,6 +99,42 @@ func TestMacros_DiagnosticsArePublishedOnTheirInput(t *testing.T) {
 	}
 }
 
+// A macro whose `expand` reaches an effect is refused at each declaration,
+// and the refusals are reported alone, as a declaration the macro
+// declined is: main.nomi's calls of the functions the tables would have
+// declared are not errors too.
+func TestMacros_AnEffectRefusalIsReportedAlone(t *testing.T) {
+	root := macroFixture(t)
+	src := filepath.Join(root, "..", "csvdata", "csvdata.nomi")
+	data, err := os.ReadFile(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.Replace(string(data), "    std/json.Json\n", "    std/io\n    std/json.Json\n", 1)
+	text = strings.Replace(text, "        _ = sites\n", "        _ = sites\n        io.print(\"expanding\")\n", 1)
+	if err := os.WriteFile(src, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s, published := recordingServer()
+	s.docs.SetWorkspaceRoot(root)
+	mainURI, _ := openFile(t, s, filepath.Join(root, "main.nomi"))
+	tablesURI, _ := openFile(t, s, filepath.Join(root, "tables.nomi"))
+	s.publish(s.notify, mainURI)
+	s.publish(s.notify, tablesURI)
+	for _, d := range published()[mainURI] {
+		t.Errorf("main.nomi shows %q", d.Message)
+	}
+	diags := published()[tablesURI]
+	if len(diags) != 2 {
+		t.Fatalf("tables.nomi shows %+v, want the two refusals", diags)
+	}
+	for _, d := range diags {
+		if !strings.Contains(d.Message, "its `expand` has effects, which a macro may not have while a program is checked (CsvTable.expand calls io.print)") {
+			t.Errorf("tables.nomi shows %q, want the refusal", d.Message)
+		}
+	}
+}
+
 // A call of a function a declaration expanded to goes to the declaration,
 // and hovers as the function; the keyword hovers as the macro; inside
 // the body, the macro's Navigation impl answers hover, definition and

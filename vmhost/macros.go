@@ -389,6 +389,15 @@ func (r *macroRun) expand() *analysis.MacroResult {
 	if b.failure != "" {
 		return failed(b.failure, b.hints...)
 	}
+	res := r.run(b)
+	// The module built, so a failure from here on is the compiler's
+	// refusal or stop of the macro's own code, which says all there is.
+	res.Refused = res.Failure != ""
+	return res
+}
+
+// run runs the built macro's request and expand for the call.
+func (r *macroRun) run(b *macroBuild) *analysis.MacroResult {
 	name := r.call.Name
 	fns := map[string]*ir.Func{}
 	for _, part := range []string{"declaration", "request", "expand"} {
@@ -737,7 +746,7 @@ func declarationArgs(d analysis.MacroDeclaration) []any {
 		body = *d.Body
 	}
 	return []any{d.Keyword, d.Name, d.Public, params, hasResult, result,
-		hasBody, body.Text, spanFields(body.Span), body.StartLine, body.StartCol, body.IndentCol, body.Tag != "", body.Tag,
+		hasBody, body.Text, spanFields(body.Span), body.StartLine, body.StartCol, body.IndentCol, body.Tag != "", body.Tag, spanFields(body.TagSpan),
 		d.Doc, d.File, spanFields(d.Span)}
 }
 

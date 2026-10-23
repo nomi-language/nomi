@@ -4,20 +4,26 @@
 //#
 //# A module declares the keyword and the type whose impls expand it:
 //#
-//#     pub macro table: CsvTable
+//# ```nomi
+//# pub macro table: CsvTable
 //#
-//#     type CsvTable
+//# type CsvTable
 //#
-//#     impl Macro for CsvTable {
-//#         fn request(decl: Declaration, config: Json) -> Request { ... }
-//#         fn expand(decl: Declaration, config: Json, inputs: List<Input>, sites: List<Site>) -> Expansion { ... }
-//#     }
+//# impl Macro for CsvTable {
+//#     fn request(decl: Declaration, config: Json) -> Request { ... }
+//#     fn expand(decl: Declaration, config: Json, inputs: List<Input>, sites: List<Site>) -> Expansion { ... }
+//# }
+//# ```
 //#
 //# Another module imports the file (`import csvdata`) and writes
 //# declarations by the general rule
 //# `[pub] [file.]keyword! name [(params)] [-> type] [[Tag]raw body]`:
-//# ``pub csvdata.table! rate(code: String) -> Int `rates.csv` ``, the
-//# keyword qualified by the file and marked with `!`, or bare
+//#
+//# ```nomi
+//# pub csvdata.table! rate(code: String) -> Maybe<Int> `rates.csv`
+//# ```
+//#
+//# the keyword qualified by the file and marked with `!`, or bare
 //# (`table! rate ...`) after an item import, `import
 //# csvdata.table`. A body may carry a typed literal's tag
 //# (``Sql`SELECT 1` ``), which names its language for editors and reaches
@@ -121,8 +127,9 @@ pub struct Param {
 /// `indent_col` of the next source line. `tag` is the typed-literal tag
 /// written right before the opening backtick, which names the body's
 /// language for editors (`Sql` in ``sqlkit.query! q Sql`SELECT 1` ``), and
-/// `None` for an untagged body. A macro that wants one reports a
-/// missing or different tag with `Declaration.error`.
+/// `None` for an untagged body; `tag_span` is where the tag is. A macro
+/// that wants one reports a missing or different tag with
+/// `Expansion.error`, at the tag or the body.
 pub struct Body {
     text: String
     span: Span
@@ -130,6 +137,7 @@ pub struct Body {
     start_col: Int
     indent_col: Int
     tag: Maybe<String>
+    tag_span: Maybe<Span> = None
 }
 
 impl Body {
@@ -160,7 +168,7 @@ impl Body {
 }
 
 /// A declaration written with a macro's keyword, as the parser read
-/// it: ``pub csvdata.table! rates(code: String) -> Int `data/rates.csv` ``.
+/// it: ``pub csvdata.table! rates(code: String) -> Maybe<Int> `data/rates.csv` ``.
 /// `keyword` is the keyword alone (`table`), with no qualifier and no
 /// `!`. `file` is the declaring file's path from the module root, and
 /// `span` is the declaration's keyword with its `!`.
@@ -189,15 +197,10 @@ impl Declaration {
     }
 
     /// An expansion that declares nothing and reports `message` at the
-    /// declaration.
+    /// declaration's keyword. `Expansion.error` reports one at a span of
+    /// the declaration, such as its result type or its body's tag.
     pub fn error(decl: Declaration, message: String) -> Expansion {
-        #Expansion{
-            source: "",
-            spans: [],
-            diagnostics: [
-                #Diagnostic{span: decl.span, message, hints: []},
-            ],
-        }
+        Expansion.error(decl.span, message)
     }
 }
 
@@ -249,6 +252,29 @@ pub struct Expansion {
     source: String
     spans: List<SpanMap>
     diagnostics: List<Diagnostic>
+}
+
+impl Expansion {
+    /// An expansion that declares nothing and reports `message` at `span`:
+    /// a part of the declaration, such as `decl.result`'s span or its
+    /// body's `tag_span`, or of an input.
+    //! s = #Span{file: "tables.nomi", line: 4, col: 42, end_line: 4, end_col: 45}
+    //! e = Expansion.error(s, "remove `Csv`")
+    //! assert e.source == ""
+    //!
+    //! assert e.diagnostics == [
+    //!     #Diagnostic{span: s, message: "remove `Csv`", hints: []},
+    //! ]
+    //
+    pub fn error(span: Span, message: String) -> Expansion {
+        #Expansion{
+            source: "",
+            spans: [],
+            diagnostics: [
+                #Diagnostic{span, message, hints: []},
+            ],
+        }
+    }
 }
 
 /// Bytes `start` to `end` of an expansion's source, made from `span`.
