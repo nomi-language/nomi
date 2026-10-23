@@ -49,9 +49,9 @@ type Manifest struct {
 	// into a locale file the page loads. Nil when unset, which is the
 	// source locale alone (WebLocales).
 	WebEmbedded []string
-	// Tables holds every table other than [module] and [i18n], by name: an
-	// extension module's configuration is the table named after it
-	// (ExtensionConfig).
+	// Tables holds every table other than [module] and [i18n], by name: a
+	// macro module's configuration is the table named after it
+	// (MacroConfig).
 	Tables map[string]map[string]any
 }
 
@@ -304,9 +304,9 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool) (*Man
 	return m, nil
 }
 
-// ExtensionConfig is the table an extension module named module reads
+// MacroConfig is the table a macro module named module reads
 // from this manifest, `[module]`, as JSON text: "null" when there is none.
-func (m *Manifest) ExtensionConfig(module string) string {
+func (m *Manifest) MacroConfig(module string) string {
 	if m == nil || m.Tables[module] == nil {
 		return "null"
 	}

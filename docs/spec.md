@@ -8293,8 +8293,8 @@ The `nomi` CLI is the single tool:
   folder on localhost, rebuilding and reloading the page when the source
   changes and reloading it when a static file changes.
 - `nomi fmt [-w|-l|-d] <paths>` — format Nomi source.
-- `nomi expand <file>` — print what the file's declarations written with an
-  extension's keyword expand to (see §44).
+- `nomi expand <file>` — print what the file's declarations written with a
+  macro's keyword expand to (see §44).
 - `nomi tool <module> <name> [args]` — run a module's tool,
   `tools/<name>.nomi`, with every effect (see §44).
 - `nomi add <module>[@version]` — require a module in `go.mod` (its latest
@@ -10815,14 +10815,14 @@ names the body's language, so editors highlight it as they highlight that
 typed literal (`Sql` as SQL). The tag is not a type and needs no import.
 
 The keyword decides what the declaration means. `message` and `noun` are
-Nomi's, written bare and unmarked; their body is MessageFormat 2 and takes
-no tag (`` a `message` body is MessageFormat 2 text and takes no tag: remove
+built-in declarations, never macros, written bare and unmarked; their body
+is MessageFormat 2 and takes no tag (`` a `message` body is MessageFormat 2 text and takes no tag: remove
 `Mf2` ``), and `message!` is `` `message` is built in; write it without `!`
-``. Any other keyword is an extension's (§44), marked with a `!` written
+``. Any other keyword is a macro's (§44), marked with a `!` written
 against it, so a reader can tell that a library expands the declaration:
 qualified by the file it comes from (`sqlkit.query!`), or bare after an
-item import. An extension's keyword written without its `!` is the error ``
-`sqlkit.query` is an extension's keyword, so it is written `sqlkit.query!`
+item import. A macro's keyword written without its `!` is the error ``
+`sqlkit.query` is a macro, so it is written `sqlkit.query!`
 ``, and a keyword nothing declares is `` unknown declaration keyword
 `database!` ``. `nomi fmt` prints each part that was written, the `!` and
 the tag against what they mark.
@@ -11514,31 +11514,31 @@ test "the driver conforms" {
 }
 ```
 
-## 44. Extensions
+## 44. Macros
 
-A library adds a declaration keyword with an **extension**: Nomi code that
+A library adds a declaration keyword with a **macro**: Nomi code that
 the compiler runs while it checks a program, which expands each declaration
 written with the keyword into ordinary Nomi declarations. The keyword's
 declarations are keyword declarations (§41, *Keyword declarations*), so the
 grammar, the formatter and the editors need no change per keyword.
 
-### Declaring an extension
+### Declaring a macro
 
 A module declares the keyword and the type whose impls expand it, and
-implements `Extension` from `std/extension` for the type in the same file:
+implements `Macro` from `std/macro` for the type in the same file:
 
 ```nomi
 import {
-    std/extension.{Declaration, Expansion, Extension, Input, Request, Site, Source}
     std/json.Json
+    std/macro.{Declaration, Expansion, Input, Macro, Request, Site, Source}
 }
 
 /// A lookup function over the rows of a CSV file.
-pub extension const_table: ConstTable
+pub macro const_table: ConstTable
 
 type ConstTable
 
-impl Extension for ConstTable {
+impl Macro for ConstTable {
     fn request(decl: Declaration, config: Json) -> Request {
         _ = config
         files = decl.body |> Maybe.map(fn body -> [body.text]) |> Maybe.with_default([])
@@ -11556,15 +11556,15 @@ impl Extension for ConstTable {
 }
 ```
 
-`extension name: Type` names the keyword and the type; the type must be one
-the file declares, and the file must implement `Extension` for it:
-`` `ConstTable` implements no `Extension` in this file, so the extension
-`const_table` has nothing to run `` otherwise. A `pub` extension is part of
+`macro name: Type` names the keyword and the type; the type must be one
+the file declares, and the file must implement `Macro` for it:
+`` `ConstTable` implements no `Macro` in this file, so the macro
+`const_table` has nothing to run `` otherwise. A `pub` macro is part of
 the module's public surface, as a `pub` function is.
 
 ### Using one
 
-A file imports the extension's file from a module its `go.mod` requires,
+A file imports the macro's file from a module its `go.mod` requires,
 and writes declarations with the keyword qualified by it and marked with
 `!`, as it calls a function of the file (`io.print`):
 
@@ -11579,43 +11579,43 @@ The qualifier is the file API object the import binds (§14): `constkit`
 after `import constkit` (the module's root file `constkit.nomi`), `ck`
 after `import constkit as ck`, `tables` after `import constkit/tables`. A
 qualifier no import binds is `` `kit` names no imported file, so
-`kit.const_table!` names no extension ``, and a keyword the file does not
-declare as a `pub extension` is `` file `constkit` has no extension
-`const_tabel` ``, whose hint lists the file's extensions. As with a
+`kit.const_table!` names no macro ``, and a keyword the file does not
+declare as a `pub macro` is `` file `constkit` has no macro
+`const_tabel` ``, whose hint lists the file's macros. As with a
 function, an item import brings the keyword in bare instead: after `import
 constkit.const_table` the declaration is `pub const_table! rate(...)`, and
 the import may rename it (`import constkit.{const_table as table}`, then
 `table! rate(...)`); the usual rules for an item import apply, so an
 unused or clashing one is an error. Nomi's own `message` and `noun` are
-never qualified. A module cannot use an extension it declares, as a Rust crate
-cannot use its own procedural macros: the compiler runs an extension's code
+never qualified. A module cannot use a macro it declares, as a Rust crate
+cannot use its own procedural macros: the compiler runs a macro's code
 before it checks the module that uses it, so the declaration is the error
-`` `const_table` is an extension this module declares, and a module cannot
-use its own extensions ``. A file in no module (no `nomi.toml` above it)
-cannot use an extension.
+`` `const_table` is a macro this module declares, and a module cannot
+use its own macros ``. A file in no module (no `nomi.toml` above it)
+cannot use a macro.
 
-### What an extension is given
+### What a macro is given
 
-The compiler builds the extension's file as a program of its own and runs
+The compiler builds the macro's file as a program of its own and runs
 two of its impl's functions. `request(decl, config)` says what to read:
 `files`, paths or globs (`data/*.csv`) from the declaring module's root, and
-`sites`, keywords whose declarations in the module the extension wants to
+`sites`, keywords whose declarations in the module the macro wants to
 know. `expand(decl, config, inputs, sites)` then receives:
 
 - `decl`, the `Declaration` as the parser read it: its keyword (alone,
   `const_table`, with no qualifier or `!`), name, visibility, parameters
-  and result type as written (`TypeText`: the text, which the extension
+  and result type as written (`TypeText`: the text, which the macro
   never resolves, and where it is), its raw body (`Body`: the text without
   the indentation a multi-line body's lines share, where each line starts,
   so `Body.span` places a part of it, and its tag, `Some("Sql")` for
   ``Sql`...` `` and `None` for an untagged body), its doc comment, the
   declaring file's path from the module root, and the keyword's position,
-  its `!` included. An extension that wants a tag, or none, says so with
+  its `!` included. A macro that wants a tag, or none, says so with
   `Declaration.error`: constkit's `const_table` body is a path, so
   ``Csv`rates.csv` `` is `` a const_table's body is the path of its CSV
   file and takes no tag: remove `Csv` ``;
 - `config`, the table of the declaring module's `nomi.toml` named after the
-  extension's module (`[constkit]`), as `Json`, `Json.Null` when there is
+  macro's module (`[constkit]`), as `Json`, `Json.Null` when there is
   none;
 - `inputs`, each requested file that exists, with its text. A path or glob
   that leaves the module root, by `..` or a symbolic link, is an error at
@@ -11652,68 +11652,68 @@ file:
 - An error the checker reports inside a mapped range is reported at the
   range's span, with its hint: a Float cell in an Int table is
   `` case branch type mismatch: expected Maybe<Int>, got Maybe<Float> `` at
-  the cell in the CSV file, with the hint the extension mapped the cell
-  with. An error outside every range is a defect of the extension, reported
-  at the declaration as `` the extension `const_table` (module constkit) expanded
-  `constkit.const_table! rate` to code with an error, a defect in the extension: ... ``,
+  the cell in the CSV file, with the hint the macro mapped the cell
+  with. An error outside every range is a defect of the macro, reported
+  at the declaration as `` the macro `const_table` (module constkit) expanded
+  `constkit.const_table! rate` to code with an error, a defect in the macro: ... ``,
   and a source that does not parse is likewise reported at the declaration.
   A location an error refers to (the return type a mismatch names) moves
   the same way: to the span its range was made from, or else to the
-  declaration's name, its note saying it is in the code the extension
+  declaration's name, its note saying it is in the code the macro
   generated. No position inside the generated source is ever shown.
-- A diagnostic the extension reports is reported at its span: in the
+- A diagnostic the macro reports is reported at its span: in the
   declaring file, or in an input file, where the language server publishes
   it on that file.
 
 `Declaration.error(decl, message)` is an expansion that declares nothing and
-reports `message` at the declaration. When an extension answers diagnostics
+reports `message` at the declaration. When a macro answers diagnostics
 and no source for a declaration, the declaration declares nothing, and
 the program's other errors (an import of a name it would have declared, a
 call of its function) only follow from that. A program with such a
-declaration reports the diagnostics of its extension declarations, and
-their extensions' whole-module checks, alone, as a syntax error in an
-imported file is reported alone. An extension that keeps a declaration's
+declaration reports the diagnostics of its macro declarations, and
+their macros' whole-module checks, alone, as a syntax error in an
+imported file is reported alone. A macro that keeps a declaration's
 signature while reporting an error about it (sqlkit's query whose SQL
 changed since the snapshot) answers source and diagnostics both, and the
 program's errors are reported beside its own.
 
 ### How it runs
 
-The extension runs on the VM, in the sandbox a backtick typed literal's
+The macro runs on the VM, in the sandbox a backtick typed literal's
 handler runs in (§16, *Typed literals*): a `request` or `expand` that can reach an effect
 (output, files, the network, the clock, randomness, tasks, channels, the
 running app's fields) is refused before it runs, at the declaration, as
-`` the extension `const_table` (module constkit) could not expand `constkit.const_table!
-rate`: its `expand` has effects, which an extension may not have while a
+`` the macro `const_table` (module constkit) could not expand `constkit.const_table!
+rate`: its `expand` has effects, which a macro may not have while a
 program is checked (...) ``. Each run is held to 20,000,000 steps (calls,
 backward branches and iteration elements), 10 seconds, and a growth of the
 heap of 1 GiB; one that passes a limit, or faults, is an error at the
 declaration that says which. So `nomi check`, `nomi fmt` and the language
 server run no code that acts outside the VM, whatever a checkout's
-extensions are. The code an extension writes runs with the program's
+macros are. The code a macro writes runs with the program's
 effects, as any library's code does.
 
 An expansion is a function of what it read: the compiler's version, the text
-of every file the extension's program is built from, the declaration, the
+of every file the macro's program is built from, the declaration, the
 configuration, the requested files' paths and texts, and the sites. The
 compiler caches each expansion under all of them, in memory, so a check runs
-an extension only when one changed. Every file an expansion read, the
-extension's own source among them, is an input of the declaring file: the
+a macro only when one changed. Every file an expansion read, the
+macro's own source among them, is an input of the declaring file: the
 language server expands the declaration again when one changes, and an
 edit to a table that keeps what the expansion declares rechecks the
 declaring file's bodies alone.
 
 ### Whole-module checks and the editor
 
-Two interfaces of `std/extension` are optional. A `ProgramCheck` impl's
+Two interfaces of `std/macro` are optional. A `ProgramCheck` impl's
 `check_all(decls, config, inputs)` runs once over every declaration of the
 keyword in a program's files, with the files their requests read, for what
 no one declaration decides (two tables reading one file). A `Navigation`
 impl answers the language server inside a declaration's body, on the VM
 with the same limits: `hover` and `definition` of a position, `complete`,
-and `actions`, the quick fixes for a diagnostic the extension reported, each
+and `actions`, the quick fixes for a diagnostic the macro reported, each
 a list of edits to the declaring file or an input, and optionally a `Tool`
-of the extension's own module to run: choosing such a fix runs `nomi tool
+of the macro's own module to run: choosing such a fix runs `nomi tool
 <module> <name> <args>` in the declaring module's root, shows what it
 printed, and checks the open files again with what it wrote. The language
 server runs a tool only when someone chooses the fix that names it, so
@@ -11722,12 +11722,12 @@ sqlkit's fix for a query the snapshot does not describe yet runs its
 
 ### `nomi expand` and `nomi tool`
 
-`nomi expand <file>` prints what each of the file's extension declarations
-expands to, formatted, with what the extension reports. `nomi tool <module>
+`nomi expand <file>` prints what each of the file's macro declarations
+expands to, formatted, with what the macro reports. `nomi tool <module>
 <name> [args]` runs the module's tool, the program `tools/<name>.nomi` at its
 root, which its `entry_points` list: an ordinary program with every effect,
-run in the current directory, for an extension's work that needs a
-database, the network or files, such as writing a file the extension then
+run in the current directory, for a macro's work that needs a
+database, the network or files, such as writing a file the macro then
 reads. A tool runs only when someone runs it. `<module>` is the current
 module's name or one its `go.mod` requires.
 

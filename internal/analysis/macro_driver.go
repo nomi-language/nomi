@@ -8,33 +8,33 @@ import (
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
-// The functions the compiler calls to run an extension.
+// The functions the compiler calls to run a macro.
 //
-// An extension's impls are on a type its file may keep private, so what
-// calls them must be in that file. When the compiler builds an extension
-// module to run it (frontend.Config.ExtensionDrivers), each `extension name:
+// A macro's impls are on a type its file may keep private, so what
+// calls them must be in that file. When the compiler builds a macro
+// module to run it (frontend.Config.MacroDrivers), each `macro name:
 // Type` declaration of the entry gains hidden functions, named `name$part`,
 // which no source can write or call:
 //
 //   - name$declaration builds a Declaration from values the compiler
 //     passes (a Maybe field as a flag and a value, the body's parts one by
 //     one);
-//   - name$request and name$expand call Type's `Extension` impl, with the
+//   - name$request and name$expand call Type's `Macro` impl, with the
 //     configuration's JSON text decoded;
 //   - name$check_all calls its `ProgramCheck` impl, and name$hover,
 //     name$definition, name$complete and name$actions its `Navigation`
 //     impl, when the file implements them.
 //
-// The driver reaches std/extension through a hidden import of its own.
+// The driver reaches std/macro through a hidden import of its own.
 
-// ExtensionDriverName is the hidden function that runs part of the
-// extension name.
-func ExtensionDriverName(name, part string) string { return name + "$" + part }
+// MacroDriverName is the hidden function that runs part of the
+// macro name.
+func MacroDriverName(name, part string) string { return name + "$" + part }
 
-const extensionDriverImports = `import std/extension as ext__
+const macroDriverImports = `import std/macro as ext__
 `
 
-const extensionDriverTemplate = `fn NAME__declaration(keyword: String, name: String, public: Bool, params: List<ext__.Param>, has_result: Bool, result: ext__.TypeText, has_body: Bool, body_text: String, body_span: ext__.Span, start_line: Int, start_col: Int, indent_col: Int, has_tag: Bool, tag: String, doc: String, file: String, span: ext__.Span) -> ext__.Declaration {
+const macroDriverTemplate = `fn NAME__declaration(keyword: String, name: String, public: Bool, params: List<ext__.Param>, has_result: Bool, result: ext__.TypeText, has_body: Bool, body_text: String, body_span: ext__.Span, start_line: Int, start_col: Int, indent_col: Int, has_tag: Bool, tag: String, doc: String, file: String, span: ext__.Span) -> ext__.Declaration {
     body = #ext__.Body{
         text: body_text,
         span: body_span,
@@ -66,12 +66,12 @@ fn NAME__expand(decl: ext__.Declaration, config: String, inputs: List<ext__.Inpu
 }
 `
 
-const extensionDriverCheckTemplate = `fn NAME__check_all(decls: List<ext__.Declaration>, config: String, inputs: List<ext__.Input>) -> List<ext__.Diagnostic> {
+const macroDriverCheckTemplate = `fn NAME__check_all(decls: List<ext__.Declaration>, config: String, inputs: List<ext__.Input>) -> List<ext__.Diagnostic> {
     IMPL.check_all(decls, ext__.config(config), inputs)
 }
 `
 
-const extensionDriverNavigationTemplate = `fn NAME__hover(decl: ext__.Declaration, inputs: List<ext__.Input>, line: Int, col: Int) -> Maybe<String> {
+const macroDriverNavigationTemplate = `fn NAME__hover(decl: ext__.Declaration, inputs: List<ext__.Input>, line: Int, col: Int) -> Maybe<String> {
     IMPL.hover(decl, inputs, line, col)
 }
 
@@ -88,13 +88,13 @@ fn NAME__actions(decl: ext__.Declaration, inputs: List<ext__.Input>, diagnostic:
 }
 `
 
-// extensionDriverAlias is the hidden import's alias.
-const extensionDriverAlias = "extension$"
+// macroDriverAlias is the hidden import's alias.
+const macroDriverAlias = "macro$"
 
-// ExtensionDrivers answers the driver functions of the extension
+// MacroDrivers answers the driver functions of the macro
 // declarations among nodes, an entry's nodes, and their hidden import; nil
-// when nodes declare no extension.
-func ExtensionDrivers(nodes []ast.Node) []ast.Node {
+// when nodes declare no macro.
+func MacroDrivers(nodes []ast.Node) []ast.Node {
 	implements := func(iface, impl string) bool {
 		for _, n := range nodes {
 			if b, ok := n.(*ast.ImplBlock); ok && b.Interface != nil && TypeExprBaseName(b.Interface) == iface && TypeExprBaseName(b.Receiver) == impl {
@@ -104,20 +104,20 @@ func ExtensionDrivers(nodes []ast.Node) []ast.Node {
 		return false
 	}
 	var src strings.Builder
-	src.WriteString(extensionDriverImports)
+	src.WriteString(macroDriverImports)
 	var names []string
 	for _, n := range nodes {
-		d, ok := n.(*ast.ExtensionDecl)
+		d, ok := n.(*ast.MacroDecl)
 		if !ok || d.Impl == nil {
 			continue
 		}
 		impl := d.Impl.TypeString()
-		text := extensionDriverTemplate
+		text := macroDriverTemplate
 		if implements("ProgramCheck", TypeExprBaseName(d.Impl)) {
-			text += extensionDriverCheckTemplate
+			text += macroDriverCheckTemplate
 		}
 		if implements("Navigation", TypeExprBaseName(d.Impl)) {
-			text += extensionDriverNavigationTemplate
+			text += macroDriverNavigationTemplate
 		}
 		src.WriteString("\n" + strings.ReplaceAll(strings.ReplaceAll(text, "NAME__", d.Name+"__"), "IMPL", impl))
 		names = append(names, d.Name)
@@ -127,26 +127,26 @@ func ExtensionDrivers(nodes []ast.Node) []ast.Node {
 	}
 	driver, err := parser.Parse(lexer.Lex(src.String()))
 	if err != nil {
-		panic("analysis: an extension driver does not parse: " + err.Error())
+		panic("analysis: a macro driver does not parse: " + err.Error())
 	}
 	for _, n := range driver {
 		ast.Inspect(n, func(m ast.Node) bool {
 			switch v := m.(type) {
 			case *ast.ImportStmt:
-				v.ModuleAlias = &ast.Ident{Name: extensionDriverAlias, Line: v.Line, Col: v.Col}
+				v.ModuleAlias = &ast.Ident{Name: macroDriverAlias, Line: v.Line, Col: v.Col}
 			case *ast.FuncDef:
 				for _, name := range names {
 					if part, ok := strings.CutPrefix(v.Name, name+"__"); ok {
-						v.Name = ExtensionDriverName(name, part)
+						v.Name = MacroDriverName(name, part)
 					}
 				}
 			case *ast.FieldAccess:
 				if id, ok := v.Object.(*ast.Ident); ok && id.Name == "ext__" {
-					id.Name = extensionDriverAlias
+					id.Name = macroDriverAlias
 				}
 			case *ast.QualifiedType:
 				if v.Module == "ext__" {
-					v.Module = extensionDriverAlias
+					v.Module = macroDriverAlias
 				}
 			}
 			return true

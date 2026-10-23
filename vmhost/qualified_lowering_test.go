@@ -4,7 +4,7 @@ import "testing"
 
 // A std interface named through its module's qualifier (`sql.Conn`,
 // `display.Display`) is an existential over it, as the bare name is, in a
-// parameter and a result: what an extension's expansion writes, since its
+// parameter and a result: what a macro's expansion writes, since its
 // imports are whole files.
 func TestLowering_StdInterfaceThroughItsModulesQualifier(t *testing.T) {
 	const program = `// FILE: main.nomi

@@ -25,12 +25,12 @@ func TestFormat_KeywordDeclRoundTrips(t *testing.T) {
 	}
 }
 
-func TestFormat_ExtensionDecl(t *testing.T) {
-	src := "/// Tables from CSV.\npub extension const_table: ConstTable\n"
+func TestFormat_MacroDecl(t *testing.T) {
+	src := "/// Tables from CSV.\npub macro const_table: ConstTable\n"
 	if got := formatTwice(t, src); got != src {
 		t.Errorf("got:\n%s\nwant:\n%s", got, src)
 	}
-	formatsKeepingMeaning(t, "pub  extension const_table :ConstTable\n", "pub extension const_table: ConstTable\n")
+	formatsKeepingMeaning(t, "pub  macro const_table :ConstTable\n", "pub macro const_table: ConstTable\n")
 }
 
 func TestFormat_KeywordDeclNormalizesSpacing(t *testing.T) {

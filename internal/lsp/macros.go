@@ -10,49 +10,49 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// Extensions in the editor. A declaration an extension expanded is a
+// Macros in the editor. A declaration a macro expanded is a
 // declaration like any: what it expands to is checked with its file, so
 // hover, definition and completion over the names it declares work as for
 // any, and a definition of one lands on the declaration (expansionOrigin).
-// Inside the declaration's body, the server asks the extension's
+// Inside the declaration's body, the server asks the macro's
 // Navigation impl, on the VM with the expansion's limits
-// (analysis.ExtensionNavigate): hover, go to definition, completion and the
+// (analysis.MacroNavigate): hover, go to definition, completion and the
 // quick fixes for the diagnostics it reported.
 
-// extensionDeclAt is the declaration of doc an extension expanded whose
+// macroDeclAt is the declaration of doc a macro expanded whose
 // body holds pos, or nil.
-func extensionDeclAt(doc *analysis.DocSnapshot, pos analysis.Pos) *ast.KeywordDecl {
+func macroDeclAt(doc *analysis.DocSnapshot, pos analysis.Pos) *ast.KeywordDecl {
 	if doc == nil {
 		return nil
 	}
-	return analysis.ExtensionDeclAt(doc.Nodes, pos.Line, pos.Col)
+	return analysis.MacroDeclAt(doc.Nodes, pos.Line, pos.Col)
 }
 
-// extensionHover is the extension's hover inside a declaration's body.
-func (s *Server) extensionHover(doc *analysis.DocSnapshot, pos analysis.Pos) (*protocol.Hover, bool) {
-	kd := extensionDeclAt(doc, pos)
+// macroHover is the macro's hover inside a declaration's body.
+func (s *Server) macroHover(doc *analysis.DocSnapshot, pos analysis.Pos) (*protocol.Hover, bool) {
+	kd := macroDeclAt(doc, pos)
 	if kd == nil {
 		return nil, false
 	}
-	a := analysis.ExtensionNavigate(kd, "hover", pos.Line, pos.Col, nil)
+	a := analysis.MacroNavigate(kd, "hover", pos.Line, pos.Col, nil)
 	if a == nil || a.Hover == "" {
 		return nil, false
 	}
 	return &protocol.Hover{Contents: protocol.MarkupContent{Kind: protocol.MarkupKindMarkdown, Value: a.Hover}}, true
 }
 
-// extensionDefinition is the extension's definition of a position inside
+// macroDefinition is the macro's definition of a position inside
 // a declaration's body: a span of the declaring file or of an input.
-func (s *Server) extensionDefinition(doc *analysis.DocSnapshot, pos analysis.Pos) (*protocol.Location, bool) {
-	kd := extensionDeclAt(doc, pos)
+func (s *Server) macroDefinition(doc *analysis.DocSnapshot, pos analysis.Pos) (*protocol.Location, bool) {
+	kd := macroDeclAt(doc, pos)
 	if kd == nil {
 		return nil, false
 	}
-	a := analysis.ExtensionNavigate(kd, "definition", pos.Line, pos.Col, nil)
+	a := analysis.MacroNavigate(kd, "definition", pos.Line, pos.Col, nil)
 	if a == nil || a.Definition == nil {
 		return nil, false
 	}
-	path, ok := analysis.ExtensionSpanPath(kd, *a.Definition)
+	path, ok := analysis.MacroSpanPath(kd, *a.Definition)
 	if !ok {
 		return nil, false
 	}
@@ -60,14 +60,14 @@ func (s *Server) extensionDefinition(doc *analysis.DocSnapshot, pos analysis.Pos
 	return &protocol.Location{URI: protocol.DocumentUri(pathToURI(path)), Range: errorRange(d.Line, d.Col, d.EndLine, d.EndCol)}, true
 }
 
-// extensionCompletions are the extension's completions inside a
+// macroCompletions are the macro's completions inside a
 // declaration's body.
-func (s *Server) extensionCompletions(doc *analysis.DocSnapshot, pos analysis.Pos) ([]protocol.CompletionItem, bool) {
-	kd := extensionDeclAt(doc, pos)
+func (s *Server) macroCompletions(doc *analysis.DocSnapshot, pos analysis.Pos) ([]protocol.CompletionItem, bool) {
+	kd := macroDeclAt(doc, pos)
 	if kd == nil {
 		return nil, false
 	}
-	a := analysis.ExtensionNavigate(kd, "complete", pos.Line, pos.Col, nil)
+	a := analysis.MacroNavigate(kd, "complete", pos.Line, pos.Col, nil)
 	if a == nil {
 		return nil, true
 	}
@@ -79,10 +79,10 @@ func (s *Server) extensionCompletions(doc *analysis.DocSnapshot, pos analysis.Po
 	return items, true
 }
 
-// extensionActions are the quick fixes the extensions that expanded the
+// macroActions are the quick fixes the macros that expanded the
 // declarations of the open documents offer for diagnostics, which are in
 // the file at uri: a declaring file or one of its inputs.
-func (s *Server) extensionActions(uri string, diagnostics []protocol.Diagnostic) []protocol.CodeAction {
+func (s *Server) macroActions(uri string, diagnostics []protocol.Diagnostic) []protocol.CodeAction {
 	if len(diagnostics) == 0 {
 		return nil
 	}
@@ -99,7 +99,7 @@ func (s *Server) extensionActions(uri string, diagnostics []protocol.Diagnostic)
 			if !ok {
 				continue
 			}
-			for _, te := range analysis.ExtensionErrors(kd) {
+			for _, te := range analysis.MacroErrors(kd) {
 				at := te.File
 				if at == "" {
 					at = docPath
@@ -113,12 +113,12 @@ func (s *Server) extensionActions(uri string, diagnostics []protocol.Diagnostic)
 					if (d.Message != te.Message && !strings.HasPrefix(d.Message, te.Message+"\n")) || d.Range.Start.Line != uint32(max(te.Line-1, 0)) {
 						continue
 					}
-					a := analysis.ExtensionNavigate(kd, "actions", te.Line, te.Col, &te)
+					a := analysis.MacroNavigate(kd, "actions", te.Line, te.Col, &te)
 					if a == nil {
 						continue
 					}
 					for _, act := range a.Actions {
-						if ca, ok := s.extensionAction(kd, act, d); ok {
+						if ca, ok := s.macroAction(kd, act, d); ok {
 							out = append(out, ca)
 						}
 					}
@@ -129,13 +129,13 @@ func (s *Server) extensionActions(uri string, diagnostics []protocol.Diagnostic)
 	return out
 }
 
-// extensionAction is act as a quick fix for d, which the declaration kd
+// macroAction is act as a quick fix for d, which the declaration kd
 // reported: its edits, each in the declaring module, and the command that
-// runs its tool, if it names one (extension_tools.go).
-func (s *Server) extensionAction(kd *ast.KeywordDecl, act analysis.ExtensionAction, d protocol.Diagnostic) (protocol.CodeAction, bool) {
+// runs its tool, if it names one (macro_tools.go).
+func (s *Server) macroAction(kd *ast.KeywordDecl, act analysis.MacroAction, d protocol.Diagnostic) (protocol.CodeAction, bool) {
 	changes := map[protocol.DocumentUri][]protocol.TextEdit{}
 	for _, e := range act.Edits {
-		path, ok := analysis.ExtensionSpanPath(kd, e.Span)
+		path, ok := analysis.MacroSpanPath(kd, e.Span)
 		if !ok {
 			return protocol.CodeAction{}, false
 		}
@@ -156,8 +156,8 @@ func (s *Server) extensionAction(kd *ast.KeywordDecl, act analysis.ExtensionActi
 		ca.Edit = &protocol.WorkspaceEdit{Changes: changes}
 	}
 	if act.Tool != nil {
-		root, ok := analysis.ExtensionRoot(kd)
-		_, module, named := analysis.ExtensionOf(kd)
+		root, ok := analysis.MacroRoot(kd)
+		_, module, named := analysis.MacroOf(kd)
 		if !ok || !named || act.Tool.Name == "" {
 			return protocol.CodeAction{}, false
 		}
@@ -169,8 +169,8 @@ func (s *Server) extensionAction(kd *ast.KeywordDecl, act analysis.ExtensionActi
 	return ca, true
 }
 
-// expansionOrigin is where a declaration at pos in the band of an
-// extension's expansion in the file at uri was made from: the declaration
+// expansionOrigin is where a declaration at pos in the band of a
+// macro's expansion in the file at uri was made from: the declaration
 // it expanded, or the span its map names in the file.
 func (s *Server) expansionOrigin(uri protocol.DocumentUri, pos analysis.Pos) (analysis.Pos, bool) {
 	if !analysis.IsExpansionLine(pos.Line) {

@@ -55,8 +55,8 @@ func newManager() *analysis.DocumentManager {
 	lib := std.Shared()
 	dm := analysis.NewDocumentManager()
 	dm.SetStdlib(lib.Primitives, lib.Modules, lib.Files)
-	// Extensions run on the VM, as the language server runs them.
-	dm.Extensions = vmhost.Extensions()
+	// Macros run on the VM, as the language server runs them.
+	dm.Macros = vmhost.Macros()
 	return dm
 }
 
@@ -164,7 +164,7 @@ func runEdits(tb testing.TB, p incrementalProject, steps []editStep, recheck rec
 
 // isInputKey reports whether an edit step's key names an input of the
 // project's expansions, a path from its directory with its extension (a
-// catalog, an extension's table, an extension's own source), rather than a
+// catalog, a macro's table, a macro's own source), rather than a
 // project file's module key, which has none.
 func isInputKey(key string) bool {
 	return filepath.Ext(key) != ""
@@ -197,11 +197,11 @@ var dependentsMayBeFull = map[string]bool{
 	"every file of the program depends on the edited files":                true,
 	"a file that does not import the edited files holds something of them": true,
 	"the program exports functions":                                        true,
-	// An extension's expansion may bring impls the text does not show, and
+	// A macro's expansion may bring impls the text does not show, and
 	// a program that uses one reads its source from the other module.
-	"the file has declarations an extension expanded": true,
-	"the program reads files of other modules":        true,
-	"an extension's source file changed":              true,
+	"the file has declarations a macro expanded": true,
+	"the program reads files of other modules":   true,
+	"a macro's source file changed":              true,
 }
 
 // checkPaths fails tb for each step whose recheck went the wrong way. A
@@ -754,12 +754,12 @@ func TestIncrementalMatchesFull(t *testing.T) {
 		}
 		runChecked(t, p, messagesEdits, recheck)
 	})
-	t.Run("extensions", func(t *testing.T) {
-		p := extensionsProject(t)
+	t.Run("macros", func(t *testing.T) {
+		p := macrosProject(t)
 		if errs := fullCheck(p, p.texts).Errors; len(errs["main"])+len(errs["tables"]) > 0 {
 			t.Fatalf("the project does not check: %v", errs)
 		}
-		runChecked(t, p, extensionsEdits, recheck)
+		runChecked(t, p, macrosEdits, recheck)
 	})
 	t.Run("dispatch", func(t *testing.T) {
 		p := dispatchProject()

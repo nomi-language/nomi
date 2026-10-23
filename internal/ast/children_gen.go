@@ -99,10 +99,6 @@ func generatedChildren(n Node, fn func(Node)) bool {
 		if n != nil {
 			childrenOfExprStmt(n, fn)
 		}
-	case *ExtensionDecl:
-		if n != nil {
-			childrenOfExtensionDecl(n, fn)
-		}
 	case *ExternFunc:
 		if n != nil {
 			childrenOfExternFunc(n, fn)
@@ -187,6 +183,10 @@ func generatedChildren(n Node, fn func(Node)) bool {
 	case *ListSpreadLit:
 		if n != nil {
 			childrenOfListSpreadLit(n, fn)
+		}
+	case *MacroDecl:
+		if n != nil {
+			childrenOfMacroDecl(n, fn)
 		}
 	case *MapLit:
 		if n != nil {
@@ -394,8 +394,6 @@ func absent(n Node) bool {
 		return n == nil
 	case *ExprStmt:
 		return n == nil
-	case *ExtensionDecl:
-		return n == nil
 	case *ExternFunc:
 		return n == nil
 	case *ExternPackage:
@@ -445,6 +443,8 @@ func absent(n Node) bool {
 	case *ListPattern:
 		return n == nil
 	case *ListSpreadLit:
+		return n == nil
+	case *MacroDecl:
 		return n == nil
 	case *MapLit:
 		return n == nil
@@ -861,12 +861,6 @@ func childrenOfExprStmt(x *ExprStmt, fn func(Node)) {
 	}
 }
 
-func childrenOfExtensionDecl(x *ExtensionDecl, fn func(Node)) {
-	if !absent(x.Impl) {
-		fn(x.Impl)
-	}
-}
-
 func childrenOfExternFunc(x *ExternFunc, fn func(Node)) {
 	for i1 := range x.AttachedTests {
 		fn(&x.AttachedTests[i1])
@@ -1157,6 +1151,12 @@ func childrenOfListSpreadLit(x *ListSpreadLit, fn func(Node)) {
 	}
 	if !absent(x.TailSpread) {
 		fn(x.TailSpread)
+	}
+}
+
+func childrenOfMacroDecl(x *MacroDecl, fn func(Node)) {
+	if !absent(x.Impl) {
+		fn(x.Impl)
 	}
 }
 
@@ -1699,7 +1699,6 @@ var generatedTypes = []any{
 	(*EnumPattern)(nil),
 	(*ErrorNode)(nil),
 	(*ExprStmt)(nil),
-	(*ExtensionDecl)(nil),
 	(*ExternFunc)(nil),
 	(*ExternPackage)(nil),
 	(*ExternType)(nil),
@@ -1725,6 +1724,7 @@ var generatedTypes = []any{
 	(*ListLit)(nil),
 	(*ListPattern)(nil),
 	(*ListSpreadLit)(nil),
+	(*MacroDecl)(nil),
 	(*MapLit)(nil),
 	(*MapPattern)(nil),
 	(*NamedArg)(nil),

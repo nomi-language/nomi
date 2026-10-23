@@ -60,15 +60,15 @@ type Config struct {
 	// session is the one user: every input's program carries the imports of
 	// the inputs before it, which that input need not use.
 	AllowUnusedImports bool
-	// Extensions runs the extensions the program's declarations are
-	// written with (analysis.ExtensionHost); nil runs none, and each such
+	// Macros runs the macros the program's declarations are
+	// written with (analysis.MacroHost); nil runs none, and each such
 	// declaration is an error. vmhost sets it.
-	Extensions analysis.ExtensionHost
-	// ExtensionDrivers adds to the entry, an extension's file, the hidden
-	// functions the compiler calls to run each extension it declares
-	// (analysis.ExtensionDrivers). vmhost's extension runner sets it when
-	// it builds an extension module.
-	ExtensionDrivers bool
+	Macros analysis.MacroHost
+	// MacroDrivers adds to the entry, a macro's file, the hidden
+	// functions the compiler calls to run each macro it declares
+	// (analysis.MacroDrivers). vmhost's macro runner sets it when
+	// it builds a macro module.
+	MacroDrivers bool
 	// AllowUnusedBindings drops unused-binding errors, in the entry and its
 	// siblings. The language server is the one user: it lowers the program
 	// being edited to evaluate its typed literals, and a binding typed but
@@ -117,7 +117,7 @@ type Checker struct {
 	// loader read, by path.
 	siblingSyntax map[string][]parser.ParseError
 	// nodesByPath holds every project file's nodes by its path, for moving
-	// a related location in another file's extension expansion
+	// a related location in another file's macro expansion
 	// (relatedInBand).
 	nodesByPath map[string][]ast.Node
 	// rootManifest is the root's nomi.toml once read (manifestRead).
@@ -163,7 +163,7 @@ func (c *Checker) manifest() *analysis.Manifest {
 // a staged one, whose module root is the virtual files' `.`.
 func (c *Checker) site(modulePath string) *analysis.ExpansionSite {
 	m := c.manifest()
-	s := &analysis.ExpansionSite{ModulePath: modulePath, Manifest: m, Extensions: c.cfg.Extensions}
+	s := &analysis.ExpansionSite{ModulePath: modulePath, Manifest: m, Macros: c.cfg.Macros}
 	switch {
 	case m == nil:
 	case c.cfg.VirtualManifest == nil:
@@ -200,7 +200,7 @@ func (c *Checker) Loader() analysis.FileLoader {
 		if filepath.Clean(projectRoot) != filepath.Clean(c.root) {
 			// A file of another module: its own root and manifest.
 			m, _ := analysis.LoadManifest(projectRoot)
-			site = &analysis.ExpansionSite{ModulePath: strings.Join(modulePath, "/"), Manifest: m, Extensions: c.cfg.Extensions}
+			site = &analysis.ExpansionSite{ModulePath: strings.Join(modulePath, "/"), Manifest: m, Macros: c.cfg.Macros}
 			if m != nil {
 				site.Root = projectRoot
 			}
@@ -282,8 +282,8 @@ func (c *Checker) Prepare(src string, mode Mode) ([]ast.Node, error) {
 		return nil, err
 	}
 	nodes = analysis.ExpandDeclarations(nodes, c.site(c.entryModRel))
-	if c.cfg.ExtensionDrivers {
-		nodes = append(nodes, analysis.ExtensionDrivers(nodes)...)
+	if c.cfg.MacroDrivers {
+		nodes = append(nodes, analysis.MacroDrivers(nodes)...)
 	}
 	nodes, err = lowerDerives(c.diagPath, src, nodes)
 	if err != nil {
@@ -388,7 +388,7 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 	if !c.cfg.AllowUnusedImports {
 		errs = append(errs, implImportErrs[fa]...)
 	}
-	// Each extension's whole-module check, over every declaration of its
+	// Each macro's whole-module check, over every declaration of its
 	// keyword the program's files expanded, and the agreement of every
 	// noun with every message.
 	extFiles := map[string][]ast.Node{c.entryModRel: nodes}
@@ -470,21 +470,21 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 		}
 		return fa, modules, syntax
 	}
-	// An extension that could not expand a declaration is reported alone:
+	// A macro that could not expand a declaration is reported alone:
 	// what the rest of the program says follows from what it did not
-	// declare (analysis.ExtensionFailed).
-	if analysis.ExtensionFailed(modules) {
+	// declare (analysis.MacroFailed).
+	if analysis.MacroFailed(modules) {
 		entryChecks := extChecks[c.entryModRel]
 		if c.entryModRel != "" {
 			entryChecks = append(entryChecks, extChecks[""]...)
 		}
-		alone := c.entryDiagnostics(fa, analysis.ExtensionErrorsAlone(nodes, entryChecks))
+		alone := c.entryDiagnostics(fa, analysis.MacroErrorsAlone(nodes, entryChecks))
 		for _, key := range sibKeys {
 			sibFA := siblingFAs[key]
 			if _, shared := c.sharedStdlib(key, sibFA); shared || key == c.entryModRel {
 				continue
 			}
-			own := analysis.ExtensionErrorsAlone(siblingNodes[key], extChecks[key])
+			own := analysis.MacroErrorsAlone(siblingNodes[key], extChecks[key])
 			if len(own) == 0 {
 				continue
 			}
@@ -540,7 +540,7 @@ func (c *Checker) fileDiagnostics(path, alias string, errs []analysis.TypeError)
 }
 
 // relatedInBand moves each related location of errs that is in another
-// file's extension expansion to what it was made from
+// file's macro expansion to what it was made from
 // (analysis.ExpansionRelated), and drops one in code the compiler
 // generated that no expansion holds: a line in the synthesized band is
 // never shown.

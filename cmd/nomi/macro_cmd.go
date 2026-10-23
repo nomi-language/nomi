@@ -15,8 +15,8 @@ import (
 
 const expandUsage = `usage: nomi expand <file>
 
-expand prints what each declaration of the file written with an extension's
-keyword expands to: the Nomi source the extension wrote, formatted, and
+expand prints what each declaration of the file written with a macro's
+keyword expands to: the Nomi source the macro wrote, formatted, and
 what it reports about the declaration and its inputs.`
 
 const toolUsage = `usage: nomi tool <module> <name> [args...]
@@ -25,8 +25,8 @@ tool runs the tool <name> of the module <module>: the program
 tools/<name>.nomi at the module's root, with the arguments after its name.
 <module> is the current module's name or a module its go.mod requires. A
 tool runs with every effect a program has, in the current directory: it is
-how an extension's work that needs files, the network or a database is
-done, such as writing a file the extension then reads.`
+how a macro's work that needs files, the network or a database is
+done, such as writing a file the macro then reads.`
 
 // runExpand runs `nomi expand`.
 func runExpand(args []string, out io.Writer) error {
@@ -38,14 +38,14 @@ func runExpand(args []string, out io.Writer) error {
 		return err
 	}
 	if len(exps) == 0 {
-		fmt.Fprintf(out, "// %s declares nothing an extension expands\n", args[0])
+		fmt.Fprintf(out, "// %s declares nothing a macro expands\n", args[0])
 		return nil
 	}
 	for i, x := range exps {
 		if i > 0 {
 			fmt.Fprintln(out)
 		}
-		fmt.Fprintf(out, "// %s %s (line %d), expanded by the extension %s of module %s\n", x.Keyword, x.Name, x.Line, x.Extension, x.Module)
+		fmt.Fprintf(out, "// %s %s (line %d), expanded by the macro %s of module %s\n", x.Keyword, x.Name, x.Line, x.Macro, x.Module)
 		for _, e := range x.Errors {
 			fmt.Fprintf(out, "// error: %s\n", e)
 		}

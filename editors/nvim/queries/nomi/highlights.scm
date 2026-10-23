@@ -395,7 +395,7 @@
   name: (identifier) @function)
 
 ; Keyword declarations: `message cart_items(count: Int) `...``, and
-; `sqlkit.query! ...`, whose qualifier is the extension's file and whose
+; `sqlkit.query! ...`, whose qualifier is the macro's file and whose
 ; keyword, marked with `!`, reads as a macro, as Zed draws Rust's.
 (keyword_declaration
   module: (identifier) @module)
@@ -403,7 +403,7 @@
   keyword: (identifier) @keyword)
 (keyword_declaration
   keyword: (identifier) @function.macro
-  mark: (extension_mark) @function.macro)
+  mark: (macro_mark) @function.macro)
 (keyword_declaration
   name: (identifier) @function)
 (function_definition

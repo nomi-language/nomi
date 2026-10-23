@@ -23,7 +23,7 @@ enum {
   anon_sym_DOT = 4,
   anon_sym_COLON = 5,
   anon_sym_DASH_GT = 6,
-  sym_extension_mark = 7,
+  sym_macro_mark = 7,
   sym_pub = 8,
   sym_export = 9,
   anon_sym_once = 10,
@@ -380,7 +380,7 @@ static const char * const ts_symbol_names[] = {
   [anon_sym_DOT] = ".",
   [anon_sym_COLON] = ":",
   [anon_sym_DASH_GT] = "->",
-  [sym_extension_mark] = "extension_mark",
+  [sym_macro_mark] = "macro_mark",
   [sym_pub] = "pub",
   [sym_export] = "export",
   [anon_sym_once] = "once",
@@ -737,7 +737,7 @@ static const TSSymbol ts_symbol_map[] = {
   [anon_sym_DOT] = anon_sym_DOT,
   [anon_sym_COLON] = anon_sym_COLON,
   [anon_sym_DASH_GT] = anon_sym_DASH_GT,
-  [sym_extension_mark] = sym_extension_mark,
+  [sym_macro_mark] = sym_macro_mark,
   [sym_pub] = sym_pub,
   [sym_export] = sym_export,
   [anon_sym_once] = anon_sym_once,
@@ -1115,7 +1115,7 @@ static const TSSymbolMetadata ts_symbol_metadata[] = {
     .visible = true,
     .named = false,
   },
-  [sym_extension_mark] = {
+  [sym_macro_mark] = {
     .visible = true,
     .named = true,
   },
@@ -11670,10 +11670,10 @@ static bool ts_lex(TSLexer *lexer, TSStateId state) {
       ACCEPT_TOKEN(anon_sym_DASH_GT);
       END_STATE();
     case 58:
-      ACCEPT_TOKEN(sym_extension_mark);
+      ACCEPT_TOKEN(sym_macro_mark);
       END_STATE();
     case 59:
-      ACCEPT_TOKEN(sym_extension_mark);
+      ACCEPT_TOKEN(sym_macro_mark);
       if (lookahead == '=') ADVANCE(122);
       END_STATE();
     case 60:
@@ -20280,7 +20280,7 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][SYMBOL_COUNT] = {
     [anon_sym_DOT] = ACTIONS(1),
     [anon_sym_COLON] = ACTIONS(1),
     [anon_sym_DASH_GT] = ACTIONS(1),
-    [sym_extension_mark] = ACTIONS(1),
+    [sym_macro_mark] = ACTIONS(1),
     [sym_pub] = ACTIONS(1),
     [sym_export] = ACTIONS(1),
     [anon_sym_once] = ACTIONS(1),
@@ -166597,7 +166597,7 @@ static const uint16_t ts_small_parse_table[] = {
     ACTIONS(6708), 1,
       anon_sym_DOT,
     ACTIONS(6710), 1,
-      sym_extension_mark,
+      sym_macro_mark,
     ACTIONS(6712), 1,
       anon_sym_EQ,
     ACTIONS(5), 2,
@@ -250501,7 +250501,7 @@ static const uint16_t ts_small_parse_table[] = {
     ACTIONS(11780), 1,
       anon_sym_DOT,
     ACTIONS(11782), 1,
-      sym_extension_mark,
+      sym_macro_mark,
     ACTIONS(5), 2,
       sym_attached_comment_test_line_prompt,
       sym_line_comment,
@@ -256927,7 +256927,7 @@ static const uint16_t ts_small_parse_table[] = {
     ACTIONS(12591), 1,
       sym_identifier,
     ACTIONS(12593), 1,
-      sym_extension_mark,
+      sym_macro_mark,
     ACTIONS(5), 2,
       sym_attached_comment_test_line_prompt,
       sym_line_comment,
@@ -258446,7 +258446,7 @@ static const uint16_t ts_small_parse_table[] = {
     ACTIONS(12795), 1,
       sym_identifier,
     ACTIONS(12797), 1,
-      sym_extension_mark,
+      sym_macro_mark,
     ACTIONS(5), 2,
       sym_attached_comment_test_line_prompt,
       sym_line_comment,

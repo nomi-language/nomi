@@ -11,13 +11,13 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
-// extensionFixture copies the extension fixture (testdata/extensions:
+// macroFixture copies the macro fixture (testdata/macros:
 // module constkit declares `const_table`, module rates uses it) into a
 // fresh directory and answers rates' root.
-func extensionFixture(t *testing.T) string {
+func macroFixture(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	src := filepath.Join("..", "..", "testdata", "extensions")
+	src := filepath.Join("..", "..", "testdata", "macros")
 	err := filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -56,11 +56,11 @@ func positionParams(uri, text string, off int) protocol.TextDocumentPositionPara
 	}
 }
 
-// What an extension reports about a table, and a type error the checker
+// What a macro reports about a table, and a type error the checker
 // reports in the code it wrote, are published on the table's URI, and
 // cleared once the table is fixed on disk.
-func TestExtensions_DiagnosticsArePublishedOnTheirInput(t *testing.T) {
-	root := extensionFixture(t)
+func TestMacros_DiagnosticsArePublishedOnTheirInput(t *testing.T) {
+	root := macroFixture(t)
 	csv := filepath.Join(root, "data", "rates.csv")
 	if err := os.WriteFile(csv, []byte("code,basis_points\nusd,9200\ngbp,1.5\neur,1,2\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -100,11 +100,11 @@ func TestExtensions_DiagnosticsArePublishedOnTheirInput(t *testing.T) {
 }
 
 // A call of a function a declaration expanded to goes to the declaration,
-// and hovers as the function; the keyword hovers as the extension; inside
-// the body, the extension's Navigation impl answers hover, definition and
+// and hovers as the function; the keyword hovers as the macro; inside
+// the body, the macro's Navigation impl answers hover, definition and
 // completion.
-func TestExtensions_Navigation(t *testing.T) {
-	root := extensionFixture(t)
+func TestMacros_Navigation(t *testing.T) {
+	root := macroFixture(t)
 	s := NewServer()
 	s.docs.SetWorkspaceRoot(root)
 	mainURI, main := openFile(t, s, filepath.Join(root, "main.nomi"))
@@ -132,8 +132,8 @@ func TestExtensions_Navigation(t *testing.T) {
 	if err != nil || hover == nil {
 		t.Fatalf("no hover on the keyword: %v", err)
 	}
-	if text := hover.Contents.(protocol.MarkupContent).Value; !strings.Contains(text, "extension const_table: ConstTable") || !strings.Contains(text, "A lookup function over the rows of a CSV file.") {
-		t.Errorf("keyword hover %q, want the extension's declaration and doc", text)
+	if text := hover.Contents.(protocol.MarkupContent).Value; !strings.Contains(text, "macro const_table: ConstTable") || !strings.Contains(text, "A lookup function over the rows of a CSV file.") {
+		t.Errorf("keyword hover %q, want the macro's declaration and doc", text)
 	}
 
 	body := strings.Index(tables, "`rates.csv`") + 3
@@ -142,7 +142,7 @@ func TestExtensions_Navigation(t *testing.T) {
 		t.Fatalf("no hover in the body: %v", err)
 	}
 	if text := hover.Contents.(protocol.MarkupContent).Value; text != "`rate`: 3 rows from data/rates.csv" {
-		t.Errorf("body hover %q, want the extension's", text)
+		t.Errorf("body hover %q, want the macro's", text)
 	}
 	def, err = s.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: positionParams(tablesURI, tables, body)})
 	if err != nil {
@@ -157,16 +157,16 @@ func TestExtensions_Navigation(t *testing.T) {
 	}
 	cl, ok := list.(*protocol.CompletionList)
 	if !ok || len(cl.Items) != 1 || cl.Items[0].Label != "data/rates.csv" {
-		t.Errorf("body completions %+v, want the extension's one", list)
+		t.Errorf("body completions %+v, want the macro's one", list)
 	}
 }
 
-// An extension's quick fix that runs one of its module's tools is a code
+// A macro's quick fix that runs one of its module's tools is a code
 // action with the command that runs it; running the command runs the tool
 // in the declaring module's root, and checks what reads its inputs again.
 // The server runs only a tool run it offered.
-func TestExtensions_QuickFixRunsATool(t *testing.T) {
-	root := extensionFixture(t)
+func TestMacros_QuickFixRunsATool(t *testing.T) {
+	root := macroFixture(t)
 	csv := filepath.Join(root, "data", "rates.csv")
 	if err := os.Remove(csv); err != nil {
 		t.Fatal(err)
@@ -205,7 +205,7 @@ func TestExtensions_QuickFixRunsATool(t *testing.T) {
 		}
 	}
 	if fix == nil || fix.Command == nil || fix.Edit != nil {
-		t.Fatalf("actions %+v, want the extension's tool run with no edits", got)
+		t.Fatalf("actions %+v, want the macro's tool run with no edits", got)
 	}
 	if fix.Command.Command != runToolCommand {
 		t.Fatalf("command %+v", fix.Command)
@@ -225,10 +225,10 @@ func TestExtensions_QuickFixRunsATool(t *testing.T) {
 	}
 }
 
-// The extension's quick fix for a diagnostic it reported in a table: the
+// The macro's quick fix for a diagnostic it reported in a table: the
 // edits its Navigation impl answers, offered on the table's URI.
-func TestExtensions_QuickFixInTheInput(t *testing.T) {
-	root := extensionFixture(t)
+func TestMacros_QuickFixInTheInput(t *testing.T) {
+	root := macroFixture(t)
 	csv := filepath.Join(root, "data", "rates.csv")
 	if err := os.WriteFile(csv, []byte("code,basis_points\nusd,9200\nusd,9300\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -251,7 +251,7 @@ func TestExtensions_QuickFixInTheInput(t *testing.T) {
 	}
 	actions, ok := got.([]protocol.CodeAction)
 	if !ok || len(actions) != 1 || actions[0].Title != "Remove the duplicate row" {
-		t.Fatalf("actions %+v, want the extension's fix", got)
+		t.Fatalf("actions %+v, want the macro's fix", got)
 	}
 	edits := actions[0].Edit.Changes[protocol.DocumentUri(pathToURI(csv))]
 	if len(edits) != 1 || edits[0].NewText != "" || edits[0].Range.Start.Line != 2 || edits[0].Range.End.Line != 3 {
@@ -260,11 +260,11 @@ func TestExtensions_QuickFixInTheInput(t *testing.T) {
 }
 
 // `constkit.` at the start of a top-level declaration completes the file's
-// extensions, the keywords it may qualify; elsewhere it completes the
+// macros, the keywords it may qualify; elsewhere it completes the
 // file's values. The qualifier is a reference to the imported file, so
 // hover and go to definition on it reach the file.
-func TestExtensions_QualifiedKeywordCompletion(t *testing.T) {
-	root := extensionFixture(t)
+func TestMacros_QualifiedKeywordCompletion(t *testing.T) {
+	root := macroFixture(t)
 	s := NewServer()
 	s.docs.SetWorkspaceRoot(root)
 	path := filepath.Join(root, "tables.nomi")

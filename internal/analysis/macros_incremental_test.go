@@ -10,14 +10,14 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 )
 
-// extensionsProject is the extension fixture (testdata/extensions): module
+// macrosProject is the macro fixture (testdata/macros): module
 // rates, whose tables.nomi declares two `const_table`s, and module
-// constkit, which declares the extension, copied to a directory a check
+// constkit, which declares the macro, copied to a directory a check
 // reads them from. Its inputs are in texts too, by their path from rates'
-// root: the two tables and the extension's own source.
-func extensionsProject(tb testing.TB) incrementalProject {
+// root: the two tables and the macro's own source.
+func macrosProject(tb testing.TB) incrementalProject {
 	dir := tb.TempDir()
-	src := filepath.Join("..", "..", "testdata", "extensions")
+	src := filepath.Join("..", "..", "testdata", "macros")
 	err := filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -36,7 +36,7 @@ func extensionsProject(tb testing.TB) incrementalProject {
 		tb.Fatal(err)
 	}
 	root := filepath.Join(dir, "rates")
-	p := incrementalProject{name: "extensions", entry: "main", dir: root, texts: map[string]string{}}
+	p := incrementalProject{name: "macros", entry: "main", dir: root, texts: map[string]string{}}
 	for _, key := range []string{"main", "tables", "data/rates.csv", "data/names.csv", "../constkit/constkit.nomi"} {
 		name := key
 		if !isInputKey(key) {
@@ -51,10 +51,10 @@ func extensionsProject(tb testing.TB) incrementalProject {
 	return p
 }
 
-// extensionsEdits edit a table, a declaration and the extension's code. An
+// macrosEdits edit a table, a declaration and the macro's code. An
 // edit to a table or to a declaration's body that keeps what the
 // expansion declares rebuilds the declaring file's bodies alone.
-var extensionsEdits = []editStep{
+var macrosEdits = []editStep{
 	replace("input body only: a value", "data/rates.csv", "usd,9200", "usd,9300"),
 	replace("input body only: a row more", "data/rates.csv", "jpy,61\n", "jpy,61\nchf,10400\n"),
 	restore("input body only: back", "data/rates.csv"),
@@ -65,17 +65,17 @@ var extensionsEdits = []editStep{
 	restore("declaration body only: back", "tables"),
 	replace("declaration signature", "tables", "-> Int `rates.csv`", "-> Float `rates.csv`"),
 	restore("declaration signature back", "tables"),
-	replace("extension source: what it writes", "../constkit/constkit.nomi", `"Some(${value})"`, `"Maybe.Some(${value})"`),
-	restore("extension source back", "../constkit/constkit.nomi"),
+	replace("macro source: what it writes", "../constkit/constkit.nomi", `"Some(${value})"`, `"Maybe.Some(${value})"`),
+	restore("macro source back", "../constkit/constkit.nomi"),
 }
 
-// TestOpenDocumentExtensionEditsMatchFreshBuilds: with the declaring file
-// and its importer open, an edit to a table or to the extension's source on
+// TestOpenDocumentMacroEditsMatchFreshBuilds: with the declaring file
+// and its importer open, an edit to a table or to the macro's source on
 // disk (the server's watched-file event, InputsChanged) and an edit to the
 // declaring document each leave every open document with what a fresh
 // analysis of it gives.
-func TestOpenDocumentExtensionEditsMatchFreshBuilds(t *testing.T) {
-	p := extensionsProject(t)
+func TestOpenDocumentMacroEditsMatchFreshBuilds(t *testing.T) {
+	p := macrosProject(t)
 	uri := func(key string) string { return "file://" + filepath.Join(p.dir, filepath.FromSlash(key)+".nomi") }
 	dm := newManager()
 	cur := map[string]string{}
@@ -88,7 +88,7 @@ func TestOpenDocumentExtensionEditsMatchFreshBuilds(t *testing.T) {
 	for _, key := range []string{"main", "tables"} {
 		dm.UpdateImportEdges(uri(key))
 	}
-	for i, s := range extensionsEdits {
+	for i, s := range macrosEdits {
 		text, ok := s.change(cur[s.key], p.texts[s.key])
 		if !ok {
 			t.Fatalf("step %d (%s) does not apply to %s", i+1, s.kind, s.key)

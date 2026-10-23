@@ -85,9 +85,9 @@ const usage = `usage:
   nomi dap                              serve the Debug Adapter Protocol on stdin and
                                         stdout, for an editor's debugger
   nomi expand <file>                    print what the file's declarations written
-                                        with an extension's keyword expand to
+                                        with a macro's keyword expand to
   nomi tool <module> <name> [args]      run a module's tool, tools/<name>.nomi:
-                                        an extension's work that needs effects
+                                        a macro's work that needs effects
   nomi messages accept <locale> <msg>   mark a locale's translation of a message
                                         current, recording the message's text as
                                         the source it was translated from

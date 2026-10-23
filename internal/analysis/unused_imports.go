@@ -306,7 +306,7 @@ func findUnusedImports(fa *FileAnalysis, nodes []ast.Node) []UnusedImport {
 }
 
 // compilerWritten reports whether a use at line is compiler output rather
-// than the file's own text: a synthesized line, except an extension's
+// than the file's own text: a synthesized line, except a macro's
 // expansion, which is code the file's declaration wrote. An expansion names
 // the declaring file's imports when it copies what the declaration says
 // (`query user(id: Int) -> Maybe<User>` generates a function returning
@@ -376,7 +376,7 @@ func markQualifiedObjectUses(nodes []ast.Node, byName map[string]int, used []boo
 	}
 }
 
-// markExpansionTypeUses marks the imports an extension's expansion names
+// markExpansionTypeUses marks the imports a macro's expansion names
 // as types. The builder records no reference for a type written on a
 // synthesized line (walkTypeExpr), so the uses would otherwise be missed:
 // `query user(id: Int) -> Maybe<User>` imports `User` for the function

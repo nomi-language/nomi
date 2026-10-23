@@ -6,19 +6,19 @@ import (
 	"testing"
 )
 
-// The extension fixture, from the repository root, where TestMain runs the
+// The macro fixture, from the repository root, where TestMain runs the
 // tests: module constkit declares `const_table` and a tool, and module
-// rates uses the extension.
-var extensionFixture = filepath.Join("testdata", "extensions")
+// rates uses the macro.
+var macroFixture = filepath.Join("testdata", "macros")
 
-// `nomi expand` prints what each extension declaration of a file expands
+// `nomi expand` prints what each macro declaration of a file expands
 // to, formatted.
 func TestExpandCommand_PrintsTheExpansions(t *testing.T) {
-	out, err := runNomi(t, t.TempDir(), "expand", filepath.Join(extensionFixture, "rates", "tables.nomi"))
+	out, err := runNomi(t, t.TempDir(), "expand", filepath.Join(macroFixture, "rates", "tables.nomi"))
 	if err != nil {
 		t.Fatalf("nomi expand: %v\n%s", err, out)
 	}
-	want := "// constkit.const_table! rate (line 4), expanded by the extension const_table of module constkit\n" +
+	want := "// constkit.const_table! rate (line 4), expanded by the macro const_table of module constkit\n" +
 		"/// Exchange rates to the euro, in basis points.\n" +
 		"pub fn rate(code: String) -> Maybe<Int> {\n" +
 		"    case code {\n" +
@@ -42,7 +42,7 @@ func TestExpandCommand_PrintsTheExpansions(t *testing.T) {
 // `nomi tool <module> <name>` runs the module's tools/<name>.nomi with every
 // effect a program has, in the current directory.
 func TestToolCommand_RunsAModulesTool(t *testing.T) {
-	rates, err := filepath.Abs(filepath.Join(extensionFixture, "rates"))
+	rates, err := filepath.Abs(filepath.Join(macroFixture, "rates"))
 	if err != nil {
 		t.Fatal(err)
 	}

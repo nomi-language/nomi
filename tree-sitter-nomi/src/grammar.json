@@ -269,7 +269,7 @@
                 "name": "mark",
                 "content": {
                   "type": "SYMBOL",
-                  "name": "extension_mark"
+                  "name": "macro_mark"
                 }
               },
               {
@@ -375,7 +375,7 @@
         ]
       }
     },
-    "extension_mark": {
+    "macro_mark": {
       "type": "IMMEDIATE_TOKEN",
       "content": {
         "type": "STRING",

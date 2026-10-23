@@ -251,18 +251,6 @@ T ok <root>/std/duration.nomi :: impl / to_string //! test lines 201-204
 T ok <root>/std/duration.nomi :: impl / inspect //! test line 221
 T test result: ok. 20 passed, 0 failed
 T
-C extension
-E 0
-N 6
-H ff157c02628bdb8baac1b1d34a9ff8cf5b2de6fbea34fde45c3da1aaa1d75f94
-T ok <root>/std/extension.nomi :: impl / on_line //! test lines 61-63
-T ok <root>/std/extension.nomi :: impl / line //! test lines 72-78
-T ok <root>/std/extension.nomi :: impl / span //! test lines 125-128
-T ok <root>/std/extension.nomi :: impl / find //! test lines 209-211
-T ok <root>/std/extension.nomi :: Source //! test lines 261-271
-T ok <root>/std/extension.nomi :: config //! test lines 329-330
-T test result: ok. 6 passed, 0 failed
-T
 C float
 E 0
 N 20
@@ -448,6 +436,18 @@ T ok <root>/std/localize.nomi :: Localize //! test lines 29-30
 T ok <root>/std/localize.nomi :: NumberParseError //! test lines 63-67
 T ok <root>/std/localize.nomi :: impl / to_string //! test lines 91-95
 T test result: ok. 3 passed, 0 failed
+T
+C macro
+E 0
+N 6
+H a00e9bdbd5ec9231b3a974d0c23a77bc303498934d899f9612b181deb3e356af
+T ok <root>/std/macro.nomi :: impl / on_line //! test lines 61-63
+T ok <root>/std/macro.nomi :: impl / line //! test lines 72-78
+T ok <root>/std/macro.nomi :: impl / span //! test lines 125-128
+T ok <root>/std/macro.nomi :: impl / find //! test lines 209-211
+T ok <root>/std/macro.nomi :: Source //! test lines 261-271
+T ok <root>/std/macro.nomi :: config //! test lines 329-330
+T test result: ok. 6 passed, 0 failed
 T
 C maps
 E 0

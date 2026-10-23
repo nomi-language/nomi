@@ -162,7 +162,7 @@ func (dm *DocumentManager) recheckLocked(prev *CheckedProgram, edits []ProgramEd
 				continue
 			}
 			if fa := prev.Files[key]; fa != nil && inputs[filepath.Clean(fa.FilePath)] {
-				// The input is a file of the program too: an extension's
+				// The input is a file of the program too: a macro's
 				// own source, of another module, which the program imports
 				// for its keyword and reads from the disk.
 				sourceChanged = true
@@ -180,7 +180,7 @@ func (dm *DocumentManager) recheckLocked(prev *CheckedProgram, edits []ProgramEd
 		return prev, RecheckOutcome{Path: RecheckUnchanged}
 	}
 	parsed := parseEdits(changed)
-	outcome := RecheckOutcome{Path: RecheckFull, Reason: "an extension's source file changed"}
+	outcome := RecheckOutcome{Path: RecheckFull, Reason: "a macro's source file changed"}
 	if !sourceChanged {
 		var next *CheckedProgram
 		next, outcome = dm.recheckIncremental(prev, changed, parsed)
@@ -413,7 +413,7 @@ func (dm *DocumentManager) checkProgramFrom(root, entry string, texts map[string
 		if err == nil {
 			path := filepath.Clean(ResolveModulePath(projectRoot, modulePath))
 			mu.Lock()
-			// An extension's source file, which the program imports for
+			// A macro's source file, which the program imports for
 			// its keyword, is an input its expansions read from the disk:
 			// an edit to it is seen there (changedInputs), unless an
 			// editor holds another text of it.
@@ -557,10 +557,10 @@ type programChecks struct {
 	// catalogTree holds the errors about the module's catalogs that nothing
 	// reads (CheckCatalogTree).
 	catalogTree []TypeError
-	// extensionChecks holds what each extension's ProgramCheck reports,
+	// macroChecks holds what each macro's ProgramCheck reports,
 	// and the agreement of nouns and messages, by module key, "" for the
 	// entry to report (CheckProgramDeclarations).
-	extensionChecks map[string][]TypeError
+	macroChecks map[string][]TypeError
 	// frontEnd holds the derive-lowering and duplicate test name errors the
 	// front end reports before analysis.
 	frontEnd []TypeError
@@ -615,7 +615,7 @@ func (c *programChecks) reduce(p *CheckedProgram) {
 	c.coherence = FinalizeCoherence(c.entry)
 	m, _ := LoadManifest(p.Root)
 	c.catalogTree = CheckCatalogTree(p.Root, m, p.Nodes)
-	c.extensionChecks = CheckProgramDeclarations(p.Nodes)
+	c.macroChecks = CheckProgramDeclarations(p.Nodes)
 }
 
 // checkSibling is a file's check other than the entry's, in the front
@@ -644,7 +644,7 @@ func (c *programChecks) assemble(p *CheckedProgram) {
 	errs = append(errs, c.check[p.Entry]...)
 	errs = append(errs, c.appRoots[p.Entry]...)
 	errs = append(errs, c.implImports[p.Entry]...)
-	errs = append(errs, c.entryExtensionChecks(p)...)
+	errs = append(errs, c.entryMacroChecks(p)...)
 	errs = append(errs, c.coherence...)
 	errs = append(errs, c.catalogTree...)
 	errs = append(errs, c.entryChecks...)
@@ -656,25 +656,25 @@ func (c *programChecks) assemble(p *CheckedProgram) {
 		errs := slices.Clone(c.build[key])
 		errs = append(errs, c.check[key]...)
 		errs = append(errs, c.appRoots[key]...)
-		errs = append(errs, c.extensionChecks[key]...)
+		errs = append(errs, c.macroChecks[key]...)
 		p.Errors[key] = RelocateExpansionErrors(p.Nodes[key], append(errs, c.implImports[key]...))
 	}
-	if ExtensionFailed(p.Nodes) {
-		p.Errors[p.Entry] = ExtensionErrorsAlone(p.Nodes[p.Entry], c.entryExtensionChecks(p))
+	if MacroFailed(p.Nodes) {
+		p.Errors[p.Entry] = MacroErrorsAlone(p.Nodes[p.Entry], c.entryMacroChecks(p))
 		for _, key := range c.checked {
 			if !IsStdlibKey(key) {
-				p.Errors[key] = ExtensionErrorsAlone(p.Nodes[key], c.extensionChecks[key])
+				p.Errors[key] = MacroErrorsAlone(p.Nodes[key], c.macroChecks[key])
 			}
 		}
 	}
 }
 
-// entryExtensionChecks are the extensions' ProgramCheck diagnostics the
+// entryMacroChecks are the macros' ProgramCheck diagnostics the
 // entry reports: its own, and those in no file of the program.
-func (c *programChecks) entryExtensionChecks(p *CheckedProgram) []TypeError {
-	errs := slices.Clone(c.extensionChecks[p.Entry])
+func (c *programChecks) entryMacroChecks(p *CheckedProgram) []TypeError {
+	errs := slices.Clone(c.macroChecks[p.Entry])
 	if p.Entry != "" {
-		errs = append(errs, c.extensionChecks[""]...)
+		errs = append(errs, c.macroChecks[""]...)
 	}
 	return errs
 }

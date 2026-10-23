@@ -2047,13 +2047,13 @@ func (n *OnceBinding) LineNum() int   { return n.Line }
 // nothing from other declarations. What a declaration means is its
 // keyword's: internal/analysis expands each keyword it builds in
 // (`message`, `noun`) into declarations the checker checks
-// (analysis.ExpandDeclarations), expands an extension's through the
-// extension, and rejects any other.
+// (analysis.ExpandDeclarations), expands a macro's through the
+// macro, and rejects any other.
 //
-// Module is the qualifier of an extension's keyword (`sqlkit` in
-// `sqlkit.query!`), the file API object the extension's file is imported
+// Module is the qualifier of a macro's keyword (`sqlkit` in
+// `sqlkit.query!`), the file API object the macro's file is imported
 // as, at ModuleLine and ModuleCol; empty for a bare keyword. Marked records
-// the `!` written against the keyword, which an extension's keyword takes
+// the `!` written against the keyword, which a macro's keyword takes
 // and a built-in one does not; it is at Col+len(Keyword). Line and Col
 // are the keyword's position; NameLine and NameCol the name's. HasParams
 // records a written parameter list, `()` included. Body is the raw
@@ -2085,8 +2085,8 @@ type KeywordDecl struct {
 	Col             int
 	NameLine        int
 	NameCol         int
-	// Expansion is set on a declaration an extension expanded
-	// (ExtensionDecl): the declarations it expanded into follow it in its
+	// Expansion is set on a declaration a macro expanded
+	// (MacroDecl): the declarations it expanded into follow it in its
 	// file's nodes, and Expansion keeps what they were made of. Nil for a
 	// declaration as the parser reads it, and for a `message`, which is
 	// replaced by the function it declares.
@@ -2162,18 +2162,18 @@ func (n *KeywordDecl) BodyPosition(offset int) (line, col int) {
 	return n.Body.Line + 1 + nl, n.BodyCol + (offset - last - 1)
 }
 
-// ExtensionDecl declares a declaration keyword a library adds, and the type
+// MacroDecl declares a declaration keyword a library adds, and the type
 // whose impls expand it:
 //
-//	[pub] extension name: Type
+//	[pub] macro name: Type
 //
 // A file that imports the declaring file (`import constkit`) writes
 // declarations by the general rule (KeywordDecl) with the keyword qualified
 // by it (`constkit.const_table rate ...`), and the compiler
-// expands each by running the type's `Extension` impl (std/extension) on the
-// VM. Line and Col are the `extension` keyword's position, NameLine and
+// expands each by running the type's `Macro` impl (std/macro) on the
+// VM. Line and Col are the `macro` keyword's position, NameLine and
 // NameCol the name's.
-type ExtensionDecl struct {
+type MacroDecl struct {
 	TriviaCarrier
 	SpanCarrier
 	Name     string
@@ -2186,8 +2186,8 @@ type ExtensionDecl struct {
 	NameCol  int
 }
 
-func (*ExtensionDecl) NodeType() string { return "ExtensionDecl" }
-func (n *ExtensionDecl) LineNum() int   { return n.Line }
+func (*MacroDecl) NodeType() string { return "MacroDecl" }
+func (n *MacroDecl) LineNum() int   { return n.Line }
 
 // Expansion marks a declaration a keyword declaration expanded into: the
 // function a `message` declares, or the `once` a `noun` names. Keyword is

@@ -29,83 +29,83 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// EXTENSIONS RUN IN THE FRONT END, ON THE VM, IN THE TYPED-LITERAL SANDBOX.
+// MACROS RUN IN THE FRONT END, ON THE VM, IN THE TYPED-LITERAL SANDBOX.
 //
-// A declaration written with an imported extension's keyword is expanded
+// A declaration written with an imported macro's keyword is expanded
 // while its file is loaded (analysis.ExpandDeclarations), before the
-// checker builds types: the front end asks its ExtensionHost, and this is
+// checker builds types: the front end asks its MacroHost, and this is
 // the one every load and the language server use. The host
 //
-//   - builds the extension's file as an entry with the hidden functions
-//     that call its impls (analysis.ExtensionDrivers), once per version of
+//   - builds the macro's file as an entry with the hidden functions
+//     that call its impls (analysis.MacroDrivers), once per version of
 //     the module's files: the build is cached by the file, and kept while
 //     every file it read still reads the same;
-//   - refuses an extension whose `request` or `expand` can reach an effect,
+//   - refuses a macro whose `request` or `expand` can reach an effect,
 //     with vm.Machine.Effects, the analysis that refuses a typed literal's
 //     handler: output, files, the network, the clock, randomness, tasks,
 //     channels or the running app's fields;
 //   - runs `request`, reads the files it names under the declaring module's
 //     root and no further, gathers the declarations of the keywords it
-//     names, and runs `expand`, each under extensionLimits: steps, a
+//     names, and runs `expand`, each under macroLimits: steps, a
 //     deadline and a bound on the memory the run allocates;
 //   - caches each expansion by everything it read: the compiler's version,
-//     the extension's build (the text of every file it was built from), the
+//     the macro's build (the text of every file it was built from), the
 //     declaration, the configuration, the requested files' paths and texts,
 //     and the declaration sites. The same key is the same expansion, since
 //     the run is a pure function of what it is given.
 //
-// Every file the run read, the extension's own source files among them, is
-// an input of the declaring file (ExtensionResult.Inputs), so the language
+// Every file the run read, the macro's own source files among them, is
+// an input of the declaring file (MacroResult.Inputs), so the language
 // server expands the declaration again when one changes.
 
 var (
-	// extensionSteps bounds one run of `request` or `expand`: calls,
+	// macroSteps bounds one run of `request` or `expand`: calls,
 	// backward branches and iteration elements, as literalSteps does a
 	// typed literal's handler. The fixture's const_table takes 36 steps
-	// per CSV row (TestExtensionExpansionCost: 360,061 steps and about
+	// per CSV row (TestMacroExpansionCost: 360,061 steps and about
 	// 0.1 s for 10,000 rows), so this is room for a table of some 550,000
 	// rows, or for a parser that takes 20 steps per byte of a 1 MB file:
 	// twenty times a typed literal's, which reads one literal.
-	extensionSteps int64 = 20_000_000
-	// extensionTime is a run's wall-clock backstop.
-	extensionTime = 10 * time.Second
-	// extensionMemory bounds the memory one run allocates.
-	extensionMemory int64 = 1 << 30
+	macroSteps int64 = 20_000_000
+	// macroTime is a run's wall-clock backstop.
+	macroTime = 10 * time.Second
+	// macroMemory bounds the memory one run allocates.
+	macroMemory int64 = 1 << 30
 )
 
-// extensionLimits are the limits one run is held to.
-func extensionLimits() vm.Limits {
-	return vm.Limits{Steps: extensionSteps, Deadline: time.Now().Add(extensionTime), Memory: extensionMemory}
+// macroLimits are the limits one run is held to.
+func macroLimits() vm.Limits {
+	return vm.Limits{Steps: macroSteps, Deadline: time.Now().Add(macroTime), Memory: macroMemory}
 }
 
-// extensionHost is the analysis.ExtensionHost of a load (config.extensions)
-// or of the language server (Extensions). held is set while the load it
-// belongs to holds the lowering lock, around its front end: an extension
+// macroHost is the analysis.MacroHost of a load (config.macros)
+// or of the language server (Macros). held is set while the load it
+// belongs to holds the lowering lock, around its front end: a macro
 // built then is lowered under that hold.
-type extensionHost struct {
+type macroHost struct {
 	held atomic.Bool
 }
 
-// Extensions is the host a front end outside a load expands extensions with:
+// Macros is the host a front end outside a load expands macros with:
 // the language server's analyses.
-func Extensions() analysis.ExtensionHost { return &extensionHost{} }
+func Macros() analysis.MacroHost { return &macroHost{} }
 
 // Expansion is what one declaration of a file expanded to, as `nomi expand`
 // shows it.
 type Expansion struct {
 	// Keyword is the declaration's keyword as written (`constkit.const_table`)
-	// and Name its name, Line its line; Extension
-	// and Module name the extension that expanded it.
-	Keyword, Name     string
-	Line              int
-	Extension, Module string
+	// and Name its name, Line its line; Macro
+	// and Module name the macro that expanded it.
+	Keyword, Name string
+	Line          int
+	Macro, Module string
 	// Source is the expansion's Nomi source, and Errors what is wrong
 	// with the declaration or its inputs, as the checker reports it.
 	Source string
 	Errors []string
 }
 
-// Expansions expands the extension declarations of the file at path as a
+// Expansions expands the macro declarations of the file at path as a
 // check of its program would, and answers each, in the file's order.
 func Expansions(path string) ([]Expansion, error) {
 	abs, err := filepath.Abs(path)
@@ -123,20 +123,20 @@ func Expansions(path string) ([]Expansion, error) {
 	root := analysis.ProjectRoot(abs, "")
 	m, _ := analysis.LoadManifest(root)
 	site := analysis.SiteFor(root, abs, m, nil)
-	site.Extensions = &extensionHost{}
+	site.Macros = &macroHost{}
 	var out []Expansion
 	for _, n := range analysis.ExpandDeclarations(nodes, site) {
 		kd, ok := n.(*ast.KeywordDecl)
 		if !ok {
 			continue
 		}
-		name, module, ok := analysis.ExtensionOf(kd)
+		name, module, ok := analysis.MacroOf(kd)
 		if !ok {
 			continue
 		}
-		x := Expansion{Keyword: kd.QualifiedKeyword(), Name: kd.Name, Line: kd.Line, Extension: name, Module: module}
-		x.Source, _ = analysis.ExtensionSource(kd)
-		for _, e := range analysis.ExtensionErrors(kd) {
+		x := Expansion{Keyword: kd.QualifiedKeyword(), Name: kd.Name, Line: kd.Line, Macro: name, Module: module}
+		x.Source, _ = analysis.MacroSource(kd)
+		for _, e := range analysis.MacroErrors(kd) {
 			at := path
 			if e.File != "" {
 				at = e.File
@@ -148,43 +148,43 @@ func Expansions(path string) ([]Expansion, error) {
 	return out, nil
 }
 
-// nestedLowering serializes the extension builds of loads that hold the
+// nestedLowering serializes the macro builds of loads that hold the
 // lowering lock.
 var nestedLowering sync.Mutex
 
-// extensionBuild is one build of an extension's file.
-type extensionBuild struct {
+// macroBuild is one build of a macro's file.
+type macroBuild struct {
 	p *Program
 	// files are the project files the build read, with their texts.
 	files map[string]string
 	// key is a hash of them, part of every expansion's cache key.
 	key string
-	// failure says why the file does not build as an extension.
+	// failure says why the file does not build as a macro.
 	failure string
 	hints   []string
 }
 
-var extensionCache = struct {
+var macroCache = struct {
 	sync.Mutex
-	builds   map[string]*extensionBuild
+	builds   map[string]*macroBuild
 	building map[string]bool
 	// expansions are cached results by key, at most maxExpansions of
 	// them; order is their keys oldest first.
-	expansions map[string]*analysis.ExtensionResult
+	expansions map[string]*analysis.MacroResult
 	order      []string
-}{builds: map[string]*extensionBuild{}, building: map[string]bool{}, expansions: map[string]*analysis.ExtensionResult{}}
+}{builds: map[string]*macroBuild{}, building: map[string]bool{}, expansions: map[string]*analysis.MacroResult{}}
 
 const maxExpansions = 4096
 
-// ExtensionCacheForTest empties the caches of extension builds and
+// MacroCacheForTest empties the caches of macro builds and
 // expansions, and answers how many expansions it held.
-func ExtensionCacheForTest() int {
-	extensionCache.Lock()
-	defer extensionCache.Unlock()
-	n := len(extensionCache.expansions)
-	extensionCache.builds = map[string]*extensionBuild{}
-	extensionCache.expansions = map[string]*analysis.ExtensionResult{}
-	extensionCache.order = nil
+func MacroCacheForTest() int {
+	macroCache.Lock()
+	defer macroCache.Unlock()
+	n := len(macroCache.expansions)
+	macroCache.builds = map[string]*macroBuild{}
+	macroCache.expansions = map[string]*analysis.MacroResult{}
+	macroCache.order = nil
 	return n
 }
 
@@ -195,18 +195,18 @@ var expansionRuns atomic.Int64
 // ExpansionRunsForTest is how many expansions ran in this process.
 func ExpansionRunsForTest() int64 { return expansionRuns.Load() }
 
-// Expand implements analysis.ExtensionHost.
-func (h *extensionHost) Expand(call *analysis.ExtensionCall) *analysis.ExtensionResult {
-	run := &extensionRun{call: call, host: h, seen: map[string]bool{}}
+// Expand implements analysis.MacroHost.
+func (h *macroHost) Expand(call *analysis.MacroCall) *analysis.MacroResult {
+	run := &macroRun{call: call, host: h, seen: map[string]bool{}}
 	res := run.expand()
 	res.Inputs = run.inputs
 	return res
 }
 
-// extensionRun is one Expand: what it read.
-type extensionRun struct {
-	call   *analysis.ExtensionCall
-	host   *extensionHost
+// macroRun is one Expand: what it read.
+type macroRun struct {
+	call   *analysis.MacroCall
+	host   *macroHost
 	inputs []analysis.ExpansionInput
 	seen   map[string]bool
 	// steps are the steps the last run took.
@@ -214,11 +214,11 @@ type extensionRun struct {
 }
 
 // lastExpansionSteps are the steps the last `expand` that ran took, for
-// TestExtensionExpansionCost.
+// TestMacroExpansionCost.
 var lastExpansionSteps atomic.Int64
 
 // read reads path through the call's reader, recording it as an input.
-func (r *extensionRun) read(path string) (string, bool) {
+func (r *macroRun) read(path string) (string, bool) {
 	text, ok := r.call.Read(path)
 	if !r.seen[path] {
 		r.seen[path] = true
@@ -227,18 +227,18 @@ func (r *extensionRun) read(path string) (string, bool) {
 	return text, ok
 }
 
-func failed(msg string, hints ...string) *analysis.ExtensionResult {
-	return &analysis.ExtensionResult{Failure: msg, FailureHints: hints}
+func failed(msg string, hints ...string) *analysis.MacroResult {
+	return &analysis.MacroResult{Failure: msg, FailureHints: hints}
 }
 
-// CheckAll implements analysis.ExtensionHost.
-func (h *extensionHost) CheckAll(call *analysis.ExtensionCheckCall) ([]analysis.ExtensionDiagnostic, string) {
+// CheckAll implements analysis.MacroHost.
+func (h *macroHost) CheckAll(call *analysis.MacroCheckCall) ([]analysis.MacroDiagnostic, string) {
 	b, m, failure := h.built(call.File)
 	if failure != "" {
-		// The expansion reported why the extension does not run.
+		// The expansion reported why the macro does not run.
 		return nil, ""
 	}
-	f := b.p.driver(analysis.ExtensionDriverName(call.Name, "check_all"))
+	f := b.p.driver(analysis.MacroDriverName(call.Name, "check_all"))
 	if f == nil {
 		return nil, ""
 	}
@@ -251,8 +251,8 @@ func (h *extensionHost) CheckAll(call *analysis.ExtensionCheckCall) ([]analysis.
 	if res := cachedExpansion(key); res != nil {
 		return res.Diagnostics, ""
 	}
-	declFn := b.p.driver(analysis.ExtensionDriverName(call.Name, "declaration"))
-	r := &extensionRun{host: h, seen: map[string]bool{}}
+	declFn := b.p.driver(analysis.MacroDriverName(call.Name, "declaration"))
+	r := &macroRun{host: h, seen: map[string]bool{}}
 	var decls []any
 	for _, d := range call.Decls {
 		v, err := r.evaluate(m, declFn, declarationArgs(d)...)
@@ -265,26 +265,26 @@ func (h *extensionHost) CheckAll(call *analysis.ExtensionCheckCall) ([]analysis.
 	if err != nil {
 		return nil, r.runFailure("`check_all`", err)
 	}
-	var diags []analysis.ExtensionDiagnostic
+	var diags []analysis.MacroDiagnostic
 	for _, d := range listItems(v) {
 		diags = append(diags, decodeDiagnostic(d))
 	}
-	cacheExpansion(key, &analysis.ExtensionResult{Diagnostics: diags})
+	cacheExpansion(key, &analysis.MacroResult{Diagnostics: diags})
 	return diags, ""
 }
 
-// Navigate implements analysis.ExtensionHost.
-func (h *extensionHost) Navigate(nav *analysis.ExtensionNavigation) *analysis.ExtensionAnswer {
+// Navigate implements analysis.MacroHost.
+func (h *macroHost) Navigate(nav *analysis.MacroNavigation) *analysis.MacroAnswer {
 	b, m, failure := h.built(nav.File)
 	if failure != "" {
 		return nil
 	}
-	f := b.p.driver(analysis.ExtensionDriverName(nav.Name, nav.Op))
-	declFn := b.p.driver(analysis.ExtensionDriverName(nav.Name, "declaration"))
+	f := b.p.driver(analysis.MacroDriverName(nav.Name, nav.Op))
+	declFn := b.p.driver(analysis.MacroDriverName(nav.Name, "declaration"))
 	if f == nil || declFn == nil || len(m.Effects(f)) > 0 {
 		return nil
 	}
-	r := &extensionRun{host: h, seen: map[string]bool{}}
+	r := &macroRun{host: h, seen: map[string]bool{}}
 	decl, err := r.evaluate(m, declFn, declarationArgs(nav.Decl)...)
 	if err != nil {
 		return nil
@@ -299,7 +299,7 @@ func (h *extensionHost) Navigate(nav *analysis.ExtensionNavigation) *analysis.Ex
 	if err != nil {
 		return nil
 	}
-	a := &analysis.ExtensionAnswer{}
+	a := &analysis.MacroAnswer{}
 	switch nav.Op {
 	case "hover":
 		if s, ok := maybe(v); ok {
@@ -312,16 +312,16 @@ func (h *extensionHost) Navigate(nav *analysis.ExtensionNavigation) *analysis.Ex
 		}
 	case "complete":
 		for _, c := range listItems(v) {
-			a.Completions = append(a.Completions, analysis.ExtensionCompletion{Label: stringField(c, "label"), Detail: stringField(c, "detail"), Insert: stringField(c, "insert")})
+			a.Completions = append(a.Completions, analysis.MacroCompletion{Label: stringField(c, "label"), Detail: stringField(c, "detail"), Insert: stringField(c, "insert")})
 		}
 	case "actions":
 		for _, act := range listItems(v) {
-			action := analysis.ExtensionAction{Title: stringField(act, "title")}
+			action := analysis.MacroAction{Title: stringField(act, "title")}
 			for _, e := range listItems(field(act, "edits")) {
-				action.Edits = append(action.Edits, analysis.ExtensionEdit{Span: decodeSpan(field(e, "span")), Text: stringField(e, "text")})
+				action.Edits = append(action.Edits, analysis.MacroEdit{Span: decodeSpan(field(e, "span")), Text: stringField(e, "text")})
 			}
 			if tool, ok := maybe(field(act, "tool")); ok {
-				action.Tool = &analysis.ExtensionTool{Name: stringField(tool, "name"), Args: stringList(field(tool, "args"))}
+				action.Tool = &analysis.MacroTool{Name: stringField(tool, "name"), Args: stringList(field(tool, "args"))}
 			}
 			a.Actions = append(a.Actions, action)
 		}
@@ -329,13 +329,13 @@ func (h *extensionHost) Navigate(nav *analysis.ExtensionNavigation) *analysis.Ex
 	return a
 }
 
-// built is the cached build of the extension file at file, with a machine
+// built is the cached build of the macro file at file, with a machine
 // over it, or why there is none. A build is made by an expansion first;
 // ProgramCheck and Navigation run on it.
-func (h *extensionHost) built(file string) (*extensionBuild, *vm.Machine, string) {
-	extensionCache.Lock()
-	b := extensionCache.builds[file]
-	extensionCache.Unlock()
+func (h *macroHost) built(file string) (*macroBuild, *vm.Machine, string) {
+	macroCache.Lock()
+	b := macroCache.builds[file]
+	macroCache.Unlock()
 	if b == nil {
 		return nil, nil, "it was not built"
 	}
@@ -345,23 +345,23 @@ func (h *extensionHost) built(file string) (*extensionBuild, *vm.Machine, string
 	return b, b.p.machine(io.Discard), ""
 }
 
-func cachedExpansion(key string) *analysis.ExtensionResult {
-	extensionCache.Lock()
-	defer extensionCache.Unlock()
-	return extensionCache.expansions[key]
+func cachedExpansion(key string) *analysis.MacroResult {
+	macroCache.Lock()
+	defer macroCache.Unlock()
+	return macroCache.expansions[key]
 }
 
-func cacheExpansion(key string, res *analysis.ExtensionResult) {
-	extensionCache.Lock()
-	defer extensionCache.Unlock()
-	if _, ok := extensionCache.expansions[key]; ok {
+func cacheExpansion(key string, res *analysis.MacroResult) {
+	macroCache.Lock()
+	defer macroCache.Unlock()
+	if _, ok := macroCache.expansions[key]; ok {
 		return
 	}
-	extensionCache.expansions[key] = res
-	extensionCache.order = append(extensionCache.order, key)
-	if len(extensionCache.order) > maxExpansions {
-		delete(extensionCache.expansions, extensionCache.order[0])
-		extensionCache.order = extensionCache.order[1:]
+	macroCache.expansions[key] = res
+	macroCache.order = append(macroCache.order, key)
+	if len(macroCache.order) > maxExpansions {
+		delete(macroCache.expansions, macroCache.order[0])
+		macroCache.order = macroCache.order[1:]
 	}
 }
 
@@ -374,7 +374,7 @@ func nomiList(items []any) *rt.List[any] {
 	return l
 }
 
-func (r *extensionRun) expand() *analysis.ExtensionResult {
+func (r *macroRun) expand() *analysis.MacroResult {
 	b := r.build()
 	if b.failure != "" {
 		return failed(b.failure, b.hints...)
@@ -382,12 +382,12 @@ func (r *extensionRun) expand() *analysis.ExtensionResult {
 	name := r.call.Name
 	fns := map[string]*ir.Func{}
 	for _, part := range []string{"declaration", "request", "expand"} {
-		f := b.p.driver(analysis.ExtensionDriverName(name, part))
+		f := b.p.driver(analysis.MacroDriverName(name, part))
 		if f == nil {
-			if b.p.declares(analysis.ExtensionDriverName(name, part)) {
-				return failed(fmt.Sprintf("the compiler cannot lower its `%s`: %s", part, b.p.decline(analysis.ExtensionDriverName(name, part))))
+			if b.p.declares(analysis.MacroDriverName(name, part)) {
+				return failed(fmt.Sprintf("the compiler cannot lower its `%s`: %s", part, b.p.decline(analysis.MacroDriverName(name, part))))
 			}
-			return failed(fmt.Sprintf("%s declares no extension `%s`", r.relative(r.call.File), name))
+			return failed(fmt.Sprintf("%s declares no macro `%s`", r.relative(r.call.File), name))
 		}
 		fns[part] = f
 	}
@@ -397,8 +397,8 @@ func (r *extensionRun) expand() *analysis.ExtensionResult {
 			return failed(fmt.Sprintf("its `%s` reaches code the compiler cannot lower: %s", part, strings.Join(b.p.reasons(found), "; ")))
 		}
 		if effects := m.Effects(fns[part]); len(effects) > 0 {
-			return failed(fmt.Sprintf("its `%s` has effects, which an extension may not have while a program is checked (%s)", part, strings.Join(effects, "; ")),
-				"an extension is a pure function of the declaration and the files it requests; work that needs files, the network or a database belongs in a tool, which `nomi tool` runs")
+			return failed(fmt.Sprintf("its `%s` has effects, which a macro may not have while a program is checked (%s)", part, strings.Join(effects, "; ")),
+				"a macro is a pure function of the declaration and the files it requests; work that needs files, the network or a database belongs in a tool, which `nomi tool` runs")
 		}
 	}
 	decl, err := r.evaluate(m, fns["declaration"], declarationArgs(r.call.Decl)...)
@@ -430,7 +430,7 @@ func (r *extensionRun) expand() *analysis.ExtensionResult {
 	return &out
 }
 
-// driver is the entry's function name, an extension driver, or nil.
+// driver is the entry's function name, a macro driver, or nil.
 func (p *Program) driver(name string) *ir.Func {
 	if p.entry == nil {
 		return nil
@@ -444,7 +444,7 @@ func (p *Program) driver(name string) *ir.Func {
 }
 
 // relative is path from the declaring module's root, or as it is.
-func (r *extensionRun) relative(p string) string {
+func (r *macroRun) relative(p string) string {
 	if rel, err := filepath.Rel(r.call.Root, p); err == nil && !strings.HasPrefix(rel, "..") {
 		return filepath.ToSlash(rel)
 	}
@@ -452,20 +452,20 @@ func (r *extensionRun) relative(p string) string {
 }
 
 // runFailure says why a run of what failed.
-func (r *extensionRun) runFailure(what string, err error) string {
+func (r *macroRun) runFailure(what string, err error) string {
 	switch {
 	case errors.Is(err, vm.ErrMemoryLimit):
-		return fmt.Sprintf("%s allocated more than %d MiB", what, extensionMemory>>20)
+		return fmt.Sprintf("%s allocated more than %d MiB", what, macroMemory>>20)
 	case errors.Is(err, vm.ErrLimit):
-		return fmt.Sprintf("%s did not finish within %d steps and %s", what, extensionSteps, extensionTime)
+		return fmt.Sprintf("%s did not finish within %d steps and %s", what, macroSteps, macroTime)
 	}
 	failure, _ := programFailure(err)
 	return fmt.Sprintf("%s failed: %s", what, failure.Error())
 }
 
 // evaluate runs f with args, each converted to the value its parameter's
-// type holds, under the extension limits.
-func (r *extensionRun) evaluate(m *vm.Machine, f *ir.Func, args ...any) (any, error) {
+// type holds, under the macro limits.
+func (r *macroRun) evaluate(m *vm.Machine, f *ir.Func, args ...any) (any, error) {
 	params := f.Params()
 	converted := make([]any, len(args))
 	for i, prm := range params {
@@ -475,47 +475,47 @@ func (r *extensionRun) evaluate(m *vm.Machine, f *ir.Func, args ...any) (any, er
 		}
 		converted[i] = v
 	}
-	lim := extensionLimits()
+	lim := macroLimits()
 	lim.Spent = &r.steps
 	return m.Evaluate(context.Background(), f, converted, lim)
 }
 
-// build is the build of the call's extension file: the cached one while
+// build is the build of the call's macro file: the cached one while
 // every file it read reads the same, else a new one.
-func (r *extensionRun) build() *extensionBuild {
+func (r *macroRun) build() *macroBuild {
 	file := r.call.File
-	extensionCache.Lock()
-	b := extensionCache.builds[file]
-	if extensionCache.building[file] {
-		extensionCache.Unlock()
-		return &extensionBuild{failure: "it is being built already: its module uses an extension that uses it, a cycle"}
+	macroCache.Lock()
+	b := macroCache.builds[file]
+	if macroCache.building[file] {
+		macroCache.Unlock()
+		return &macroBuild{failure: "it is being built already: its module uses a macro that uses it, a cycle"}
 	}
-	extensionCache.Unlock()
+	macroCache.Unlock()
 	if b != nil && r.current(b) {
 		return b
 	}
-	extensionCache.Lock()
-	extensionCache.building[file] = true
-	extensionCache.Unlock()
+	macroCache.Lock()
+	macroCache.building[file] = true
+	macroCache.Unlock()
 	defer func() {
-		extensionCache.Lock()
-		delete(extensionCache.building, file)
-		extensionCache.Unlock()
+		macroCache.Lock()
+		delete(macroCache.building, file)
+		macroCache.Unlock()
 	}()
 	b = r.compile()
 	if b.failure == "" {
 		// A build that failed is not kept: it read nothing to tell when
 		// it would build.
-		extensionCache.Lock()
-		extensionCache.builds[file] = b
-		extensionCache.Unlock()
+		macroCache.Lock()
+		macroCache.builds[file] = b
+		macroCache.Unlock()
 	}
 	return b
 }
 
 // current reports whether every file b read still reads the same, reading
 // each as an input of the call's declaration.
-func (r *extensionRun) current(b *extensionBuild) bool {
+func (r *macroRun) current(b *macroBuild) bool {
 	paths := make([]string, 0, len(b.files))
 	for p := range b.files {
 		paths = append(paths, p)
@@ -530,16 +530,16 @@ func (r *extensionRun) current(b *extensionBuild) bool {
 	return same
 }
 
-// compile builds the extension's file as an entry, with its drivers.
-func (r *extensionRun) compile() *extensionBuild {
-	nested := &extensionHost{}
+// compile builds the macro's file as an entry, with its drivers.
+func (r *macroRun) compile() *macroBuild {
+	nested := &macroHost{}
 	cfg := newConfig([]Option{WithOutput(io.Discard)})
-	cfg.extensions = nested
+	cfg.macros = nested
 	fc, err := cfg.frontendConfig()
 	if err != nil {
-		return &extensionBuild{failure: err.Error()}
+		return &macroBuild{failure: err.Error()}
 	}
-	fc.ExtensionDrivers = true
+	fc.MacroDrivers = true
 	analyze := func() (*irbuild.Program, error) { return irbuild.AnalyzeFile(r.call.File, fc) }
 	var p *Program
 	if r.host.held.Load() {
@@ -552,11 +552,11 @@ func (r *extensionRun) compile() *extensionBuild {
 		err = p.checkLiterals()
 	}
 	if err != nil {
-		return &extensionBuild{
+		return &macroBuild{
 			failure: "its module does not check: " + firstLine(err.Error()),
 		}
 	}
-	b := &extensionBuild{p: p, files: map[string]string{}}
+	b := &macroBuild{p: p, files: map[string]string{}}
 	h := sha256.New()
 	fmt.Fprintf(h, "%s\x00", buildversion.Current())
 	var paths []string
@@ -605,10 +605,10 @@ func lowerNested(cfg config, analyze func() (*irbuild.Program, error)) (*Program
 // readRequested reads the files a request names: each path, or each file
 // a glob matches, under the declaring module's root. A path that leaves the
 // root is refused with a diagnostic at the declaration.
-func (r *extensionRun) readRequested(patterns []string) ([]analysis.ExpansionInput, []analysis.ExtensionDiagnostic) {
+func (r *macroRun) readRequested(patterns []string) ([]analysis.ExpansionInput, []analysis.MacroDiagnostic) {
 	root := r.call.DeclRoot
 	var out []analysis.ExpansionInput
-	var diags []analysis.ExtensionDiagnostic
+	var diags []analysis.MacroDiagnostic
 	seen := map[string]bool{}
 	add := func(rel string) {
 		if seen[rel] {
@@ -622,8 +622,8 @@ func (r *extensionRun) readRequested(patterns []string) ([]analysis.ExpansionInp
 	for _, pat := range patterns {
 		clean := path.Clean(filepath.ToSlash(pat))
 		if path.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, "../") || !within(root, clean) {
-			diags = append(diags, analysis.ExtensionDiagnostic{Span: r.call.Decl.Span,
-				Message: fmt.Sprintf("the extension `%s` asks to read %q, which is not under the module root; an extension reads only its declaring module's files", r.call.Name, pat)})
+			diags = append(diags, analysis.MacroDiagnostic{Span: r.call.Decl.Span,
+				Message: fmt.Sprintf("the macro `%s` asks to read %q, which is not under the module root; a macro reads only its declaring module's files", r.call.Name, pat)})
 			continue
 		}
 		if !strings.ContainsAny(clean, "*?[") {
@@ -672,7 +672,7 @@ func within(root, rel string) bool {
 }
 
 // key is the cache key of an expansion: everything it reads.
-func (r *extensionRun) key(b *extensionBuild, files []string, inputs []analysis.ExpansionInput, keywords []string, sites []analysis.ExtensionSite) string {
+func (r *macroRun) key(b *macroBuild, files []string, inputs []analysis.ExpansionInput, keywords []string, sites []analysis.MacroSite) string {
 	h := sha256.New()
 	fmt.Fprintf(h, "%s\x00%s\x00%s\x00%s\x00%s\x00", b.key, r.call.File, r.call.Name, keyText(r.call.Decl), r.call.Config)
 	fmt.Fprintf(h, "%q\x00%q\x00", files, keywords)
@@ -688,23 +688,23 @@ func (r *extensionRun) key(b *extensionBuild, files []string, inputs []analysis.
 func keyText(v any) string {
 	data, err := json.Marshal(v)
 	if err != nil {
-		panic("vmhost: an extension cache key does not encode: " + err.Error())
+		panic("vmhost: a macro cache key does not encode: " + err.Error())
 	}
 	return string(data)
 }
 
 // declarationArgs are the driver's `declaration` arguments for d.
-func declarationArgs(d analysis.ExtensionDeclaration) []any {
+func declarationArgs(d analysis.MacroDeclaration) []any {
 	params := make([]Fields, 0, len(d.Params))
 	for _, p := range d.Params {
 		params = append(params, Fields{"name": p.Name, "type_text": typeTextFields(p.Type), "span": spanFields(p.Span)})
 	}
-	hasResult, result := d.Result != nil, typeTextFields(analysis.ExtensionTypeText{})
+	hasResult, result := d.Result != nil, typeTextFields(analysis.MacroTypeText{})
 	if hasResult {
 		result = typeTextFields(*d.Result)
 	}
 	hasBody := d.Body != nil
-	body := analysis.ExtensionBody{Span: d.Span}
+	body := analysis.MacroBody{Span: d.Span}
 	if hasBody {
 		body = *d.Body
 	}
@@ -713,11 +713,11 @@ func declarationArgs(d analysis.ExtensionDeclaration) []any {
 		d.Doc, d.File, spanFields(d.Span)}
 }
 
-func spanFields(s analysis.ExtensionSpan) Fields {
+func spanFields(s analysis.MacroSpan) Fields {
 	return Fields{"file": s.File, "line": s.Line, "col": s.Col, "end_line": s.EndLine, "end_col": s.EndCol}
 }
 
-func typeTextFields(t analysis.ExtensionTypeText) Fields {
+func typeTextFields(t analysis.MacroTypeText) Fields {
 	return Fields{"text": t.Text, "span": spanFields(t.Span)}
 }
 
@@ -731,7 +731,7 @@ func inputFields(inputs []analysis.ExpansionInput) []Fields {
 }
 
 // siteFields are sites as a List<Site> argument.
-func siteFields(sites []analysis.ExtensionSite) []Fields {
+func siteFields(sites []analysis.MacroSite) []Fields {
 	out := make([]Fields, 0, len(sites))
 	for _, s := range sites {
 		out = append(out, Fields{"keyword": s.Keyword, "name": s.Name, "file": s.File, "span": spanFields(s.Span)})
@@ -791,22 +791,22 @@ func maybe(v any) (any, bool) {
 	return rec.Field(0), true
 }
 
-func decodeSpan(v any) analysis.ExtensionSpan {
-	return analysis.ExtensionSpan{
+func decodeSpan(v any) analysis.MacroSpan {
+	return analysis.MacroSpan{
 		File: stringField(v, "file"), Line: intField(v, "line"), Col: intField(v, "col"),
 		EndLine: intField(v, "end_line"), EndCol: intField(v, "end_col"),
 	}
 }
 
-func decodeDiagnostic(v any) analysis.ExtensionDiagnostic {
-	return analysis.ExtensionDiagnostic{Span: decodeSpan(field(v, "span")), Message: stringField(v, "message"), Hints: stringList(field(v, "hints"))}
+func decodeDiagnostic(v any) analysis.MacroDiagnostic {
+	return analysis.MacroDiagnostic{Span: decodeSpan(field(v, "span")), Message: stringField(v, "message"), Hints: stringList(field(v, "hints"))}
 }
 
 // decodeExpansion is the Expansion value v.
-func decodeExpansion(v any) *analysis.ExtensionResult {
-	res := &analysis.ExtensionResult{Source: stringField(v, "source")}
+func decodeExpansion(v any) *analysis.MacroResult {
+	res := &analysis.MacroResult{Source: stringField(v, "source")}
 	for _, m := range listItems(field(v, "spans")) {
-		sm := analysis.ExtensionSpanMap{Start: intField(m, "start"), End: intField(m, "end"), Span: decodeSpan(field(m, "span"))}
+		sm := analysis.MacroSpanMap{Start: intField(m, "start"), End: intField(m, "end"), Span: decodeSpan(field(m, "span"))}
 		if hint, ok := maybe(field(m, "hint")); ok {
 			sm.Hint, _ = hint.(string)
 		}

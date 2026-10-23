@@ -23,15 +23,15 @@
 // as it is in the file, so the checker checks it against the declared type
 // and reports a mistake at its cell.
 //
-// This module is written against std/extension alone.
+// This module is written against std/macro alone.
 import {
-    std/extension.{Action, Completion, Declaration, Diagnostic, Edit, Expansion, Extension}
-    std/extension.{Input, Navigation, ProgramCheck, Request, Site, Source, Span, Tool}
     std/json.Json
+    std/macro.{Action, Completion, Declaration, Diagnostic, Edit, Expansion, Input}
+    std/macro.{Macro, Navigation, ProgramCheck, Request, Site, Source, Span, Tool}
 }
 
 /// A lookup function over the rows of a CSV file.
-pub extension const_table: ConstTable
+pub macro const_table: ConstTable
 
 type ConstTable
 
@@ -43,7 +43,7 @@ struct Row {
     text: String
 }
 
-impl Extension for ConstTable {
+impl Macro for ConstTable {
     fn request(decl: Declaration, config: Json) -> Request {
         case table_path(decl, config) {
             Some(path) -> #Request{files: [path], sites: []}

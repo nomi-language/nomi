@@ -282,7 +282,7 @@
         },
         {
           "comment": "A keyword declaration Nomi builds in (`message cart_items(...)`, `noun item`): its keyword and its name, at the start of a line.",
-          "match": "^(?:(pub)\\s+)?(message|noun|extension)\\s+([a-z_][A-Za-z0-9_?]*)",
+          "match": "^(?:(pub)\\s+)?(message|noun|macro)\\s+([a-z_][A-Za-z0-9_?]*)",
           "captures": {
             "1": {
               "name": "keyword.declaration.nomi"
@@ -296,7 +296,7 @@
           }
         },
         {
-          "comment": "A declaration written with an extension's keyword, marked with `!` and qualified by its file or bare (`sqlkit.query! orders`, `query! orders`): the keyword and its `!` read as a macro.",
+          "comment": "A declaration written with a macro's keyword, marked with `!` and qualified by its file or bare (`sqlkit.query! orders`, `query! orders`): the keyword and its `!` read as a macro.",
           "match": "^(?:(pub)\\s+)?(?:([a-z_][A-Za-z0-9_]*)(\\.))?([a-z_][A-Za-z0-9_]*!)\\s+([a-z_][A-Za-z0-9_?]*)",
           "captures": {
             "1": {

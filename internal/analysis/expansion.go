@@ -62,10 +62,10 @@ type ExpansionSite struct {
 	Manifest *Manifest
 	// Read reads an input; nil reads the disk.
 	Read InputReader
-	// Extensions runs the extensions the file's declarations are written
-	// with (extension_expand.go); nil runs none, and each such declaration
+	// Macros runs the macros the file's declarations are written
+	// with (macro_expand.go); nil runs none, and each such declaration
 	// is an error.
-	Extensions ExtensionHost
+	Macros MacroHost
 }
 
 func (s *ExpansionSite) read(path string) (string, bool) {
@@ -205,30 +205,30 @@ func (c *checker) checkExpansionBody(fn *ast.FuncDef) {
 // at site: a `message` becomes the function it declares and a `noun` the
 // `once` it names, in its place, and the file gains the hidden imports its
 // expansions name std/message by; a
-// declaration written with an imported extension's keyword is followed by
-// the declarations the extension expanded it to (expandExtension). A
+// declaration written with an imported macro's keyword is followed by
+// the declarations the macro expanded it to (expandMacro). A
 // declaration of any other keyword stays, for the checker to refuse.
 // Expanding again is a no-op: an expanded file holds no `message`
-// declaration, and an expanded extension declaration carries its
+// declaration, and an expanded macro declaration carries its
 // expansion. A nil site expands messages with no inputs, as a file with no
-// project, and no extension.
+// project, and no macro.
 //
 // Each expansion is positioned at the band slot of its declaration's
 // index among the expanded file's source nodes (sourceIndices), the index
 // derive synthesis gives what it synthesizes for a node, so the two never
 // share a slot.
 func ExpandDeclarations(nodes []ast.Node, site *ExpansionSite) []ast.Node {
-	hasMessage, hasExtension := false, false
+	hasMessage, hasMacro := false, false
 	for _, n := range nodes {
 		if kd, ok := n.(*ast.KeywordDecl); ok && kd.Expansion == nil {
 			if isBuiltinKeyword(kd) {
 				hasMessage = true
 			} else {
-				hasExtension = true
+				hasMacro = true
 			}
 		}
 	}
-	if !hasMessage && (!hasExtension || site == nil) {
+	if !hasMessage && (!hasMacro || site == nil) {
 		return nodes
 	}
 	if site == nil {
@@ -258,7 +258,7 @@ func ExpandDeclarations(nodes []ast.Node, site *ExpansionSite) []ast.Node {
 		case kd.Module == "" && kd.Keyword == keywordNoun:
 			add(expandNoun(kd, site, cats, synthSlot(synthOriginDecl, index, synthKindEquatable)))
 		default:
-			add(expandExtension(kd, nodes, site, synthSlot(synthOriginDecl, index, synthKindExpansion))...)
+			add(expandMacro(kd, nodes, site, synthSlot(synthOriginDecl, index, synthKindExpansion))...)
 		}
 	}
 	return out
