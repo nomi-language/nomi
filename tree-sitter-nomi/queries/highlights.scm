@@ -22,6 +22,8 @@
   keyword: (identifier) @keyword)
 (keyword_declaration
   name: (identifier) @function.definition)
+(keyword_declaration
+  name: (type_identifier) @type.definition)
 
 ; Function definitions
 (function_definition

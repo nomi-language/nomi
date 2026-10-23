@@ -1,0 +1,120 @@
+// `one_of`: an enum whose variants carry nothing, named by the words of
+// its body.
+//
+//     import choices
+//
+//     /// How big a coffee is.
+//     pub choices.one_of! Size `small medium large`
+//
+// expands to
+//
+//     /// How big a coffee is.
+//     pub enum Size {
+//         Small
+//         Medium
+//         Large
+//     }
+//
+// A word is snake_case and its variant PascalCase (`extra_large` is
+// `ExtraLarge`). The declaration declares a type, so its name is a type
+// name.
+import std/macro.{Body, Declaration, ExpandCall, Expansion, Macro, Request, RequestCall, Source}
+
+/// An enum whose variants carry nothing, named by the words of its body.
+pub macro one_of: OneOf
+
+type OneOf
+
+/// A word of the body: its text, the body line it is on and the text
+/// before it there.
+struct Word {
+    text: String
+    line: Int
+    before: String
+}
+
+impl Macro for OneOf {
+    fn request(call: RequestCall) -> Request {
+        _ = call
+        #Request{files: [], sites: []}
+    }
+
+    fn expand(call: ExpandCall) -> Expansion {
+        decl = call.decl
+
+        type_name = capitalized(decl.name)
+
+        if type_name != decl.name {
+            return Declaration.error(
+                decl,
+                "a `one_of` declares a type, so its name is a type name: `${type_name}`",
+            )
+        }
+
+        body = case decl.body {
+            Some(b) ->
+                b
+
+            None ->
+                return Declaration.error(
+                    decl,
+                    "write the variants as the body: ``one_of! Size `small medium large` ``",
+                )
+        }
+
+        doc = decl.doc |> String.lines() |> Iter.map(fn line -> "/// ${line}\n") |> String.join()
+        visibility = if decl.public { "pub " } else { "" }
+        start = Source.new() |> Source.add("${doc}${visibility}enum ${decl.name} {\n")
+
+        source = Iter.reduce(
+            words(body),
+            fn source, word -> variant(source, body, word),
+            from: start,
+        )
+
+        source |> Source.add("}\n") |> Source.expansion()
+    }
+}
+
+/// The body's words, line by line.
+fn words(body: Body) -> List<Word> {
+    String.split(body.text, "\n")
+    |> Iter.with_index()
+    |> Iter.flat_map(fn #(line, text) -> line_words(line, text))
+    |> Iter.to_list()
+}
+
+/// The words of the body's line `line`, whose text is `text`.
+fn line_words(line: Int, text: String) -> List<Word> {
+    #(_, found) = Iter.reduce(
+        String.split(text, " "),
+        fn #(before, found), part -> {
+            next = "${before}${part} "
+
+            if part == "" {
+                #(next, found)
+            } else {
+                #(next, Iter.concat(found, [#Word{text: part, line, before}]) |> Iter.to_list())
+            }
+        },
+        from: #("", []),
+    )
+
+    found
+}
+
+/// `s` with its first letter upper case.
+fn capitalized(s: String) -> String {
+    "${String.to_upper(String.slice(s, 0, 1))}${String.slice(s, 1, String.length(s))}"
+}
+
+/// source with the variant `word` names, at the word: `extra_large` is
+/// `ExtraLarge`.
+fn variant(source: Source, body: Body, word: Word) -> Source {
+    name = String.split(word.text, "_") |> Iter.map(capitalized) |> String.join("")
+
+    source
+    |> Source.add("    ")
+    |> Source.mapped(name, Body.span(body, word.line, word.before, word.text))
+    |> Source.add("\n")
+}

@@ -70,6 +70,10 @@ module.exports = grammar({
   word: $ => $.identifier,
 
   conflicts: $ => [
+    // `kit.record! Point` at the top level: a qualified keyword is a
+    // keyword declaration's or a field access until the `!` or the name
+    // after it decides.
+    [$.keyword_declaration, $._expression],
     // `if #P{x, y} = p {`: a punned field is a struct literal's field or a
     // struct pattern's until the `=` after the `}` decides.
     [$.struct_construction, $.pattern_field],
@@ -201,13 +205,32 @@ module.exports = grammar({
     // so the typed-literal injections highlight it by its tag.
     // `macro name: Type` declares a keyword (the Go parser's
     // ast.MacroDecl); the grammar reads it by this rule with the
-    // implementing type after a colon.
+    // implementing type after a colon. The name may be a type name
+    // (`choices.one_of! Size`, `one_of! Size`) when the keyword is marked
+    // or qualified, since a macro's declaration may declare a type; an
+    // unmarked, unqualified name before a type name starts nothing
+    // (`strct Point`).
     keyword_declaration: $ => prec.right(seq(
       optional($.pub),
-      optional(seq(field('module', $.identifier), '.')),
-      field('keyword', $.identifier),
-      optional(field('mark', $.macro_mark)),
-      field('name', $.identifier),
+      choice(
+        seq(
+          optional(seq(field('module', $.identifier), token.immediate('.'))),
+          field('keyword', $.identifier),
+          optional(field('mark', $.macro_mark)),
+          field('name', $.identifier),
+        ),
+        seq(
+          field('module', $.identifier), token.immediate('.'),
+          field('keyword', $.identifier),
+          optional(field('mark', $.macro_mark)),
+          field('name', $.type_identifier),
+        ),
+        seq(
+          field('keyword', $.identifier),
+          field('mark', $.macro_mark),
+          field('name', $.type_identifier),
+        ),
+      ),
       optional(seq(':', field('implementation', $._type))),
       optional($.parameters),
       optional(seq('->', field('return_type', $._type))),

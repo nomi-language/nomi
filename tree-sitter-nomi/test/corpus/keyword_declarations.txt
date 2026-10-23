@@ -97,6 +97,45 @@ query! user Sql`SELECT 1`
       (raw_string_content))))
 
 ================================================================================
+A marked or qualified keyword's declaration may name a type
+================================================================================
+
+pub choices.one_of! Size `small medium large`
+one_of! Kind `a b`
+kit.record! Point(x: Int)
+derive Debug for Point
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (keyword_declaration
+    (pub)
+    module: (identifier)
+    keyword: (identifier)
+    mark: (macro_mark)
+    name: (type_identifier)
+    body: (raw_string
+      (raw_string_content)))
+  (keyword_declaration
+    keyword: (identifier)
+    mark: (macro_mark)
+    name: (type_identifier)
+    body: (raw_string
+      (raw_string_content)))
+  (keyword_declaration
+    module: (identifier)
+    keyword: (identifier)
+    mark: (macro_mark)
+    name: (type_identifier)
+    (parameters
+      (parameter
+        name: (identifier)
+        (type_identifier))))
+  (derive_conformance
+    interface: (type_identifier)
+    receiver: (type_identifier)))
+
+================================================================================
 A macro declaration names its implementing type
 ================================================================================
 

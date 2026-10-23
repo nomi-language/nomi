@@ -33,6 +33,10 @@ pub sqlkit.query! orders(user_id: Int) Sql`SELECT id`
 // <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~--------- string.quoted.other.raw.nomi
 query! names `x`
 // <------ entity.name.function.macro.nomi
+pub choices.one_of! Size `small medium large`
+// <~~~~------- entity.name.namespace.nomi
+// <~~~~~~~~~~~~------- entity.name.function.macro.nomi
+// <~~~~~~~~~~~~~~~~~~~~---- entity.name.type.nomi
 pub macro table: CsvTable
 // <--- keyword.declaration.nomi
 // <~~~~----- keyword.declaration.nomi

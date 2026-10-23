@@ -98,7 +98,9 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   `ast.KeywordDecl`, read by one rule whatever the keyword: an optional
   file qualifier (`Module`), the keyword, an optional `!` (`Marked`, which
   a macro's keyword needs and `message` and `noun` refuse), and an
-  optional typed-literal tag on the body (`BodyTag`). Every path that
+  optional typed-literal tag on the body (`BodyTag`); the name may be a
+  type name only after a marked or qualified keyword (`one_of! Size`,
+  `startsKeywordDecl`), since a macro may declare a type. Every path that
   prepares a file expands the ones Nomi builds in
   (`analysis.ExpandDeclarations`, at an `ExpansionSite`: the module root, the
   file's path under it, the manifest and an `InputReader`; `LowerDerives`
@@ -176,7 +178,8 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   `Tool` carries the `nomi.runMacroTool` command, which runs `nomi
   tool` in the declaring module's root only when chosen
   (`internal/lsp/macro_tools.go`). The fixture is
-  `testdata/macros`.
+  `testdata/macros`: csvdata's `table` used by rates, and choices'
+  `one_of`, which declares an enum, used by cafe.
 - **Language server analysis.** An open document is analyzed as part of a
   whole program the `DocumentManager` keeps per project root and entry
   (`internal/analysis/document_programs.go`): the program of the first entry

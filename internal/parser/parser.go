@@ -1232,6 +1232,11 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 				if p.startsKeywordDecl() {
 					return p.parseKeywordDecl(true)
 				}
+				if kw := p.peek(); p.peekAt(1).Type == token.TYPE_IDENT {
+					// `pub strct Point`, or a macro's keyword missing its
+					// `!` before a type name (startsKeywordDecl).
+					return nil, errorAt(kw.Line, kw.Col, "`%s` declares nothing: a type is declared with `struct`, `enum` or `type`, and a macro's declaration marks its keyword with `!`: `%s! %s`", kw.Lexeme, kw.Lexeme, p.peekAt(1).Lexeme)
+				}
 				return nil, errorAt(pubTok.Line, pubTok.Col, "'pub' is not valid before %s", p.peek().Type)
 			}
 			return p.parseHost(true, false)
@@ -9601,7 +9606,11 @@ func (p *Parser) parseOnceBinding(public bool) (ast.Node, error) {
 // startsKeywordDecl reports whether the cursor is at a keyword
 // declaration's keyword: two names in a row (`message hi`), a name marked
 // with `!` and a name (`query! user`), or either with the keyword
-// qualified (`sqlkit.query! user`).
+// qualified (`sqlkit.query! user`). The declared name may be a type name
+// (`choices.one_of! Size`, `one_of! Size`) when the keyword is marked or
+// qualified: a macro's declaration may declare a type. An unmarked,
+// unqualified name before a type name is not one, so a misspelled
+// declaration keyword (`strct Point`) keeps its own error.
 func (p *Parser) startsKeywordDecl() bool {
 	if p.peek().Type != token.IDENT {
 		return false
@@ -9613,7 +9622,15 @@ func (p *Parser) startsKeywordDecl() bool {
 	if p.peekAt(i).Type == token.BANG {
 		i++
 	}
-	return p.peekAt(i).Type == token.IDENT && (i > 1 || p.peekAt(1).Type == token.IDENT)
+	switch p.peekAt(i).Type {
+	case token.IDENT:
+		return i > 1 || p.peekAt(1).Type == token.IDENT
+	case token.TYPE_IDENT:
+		// `message` and `noun` name a function and a value, so a type
+		// name after them is their declaration's error.
+		return i > 1 || p.peek().Lexeme == "message" || p.peek().Lexeme == "noun"
+	}
+	return false
 }
 
 // parseKeywordDecl parses a declaration by the general rule
@@ -9643,6 +9660,9 @@ func (p *Parser) parseKeywordDecl(public bool) (ast.Node, error) {
 	}
 	nameTok := p.peek()
 	p.advance() // consume the name
+	if nameTok.Type == token.TYPE_IDENT && !marked && modTok.Lexeme == "" && (kwTok.Lexeme == "message" || kwTok.Lexeme == "noun") {
+		return nil, errorAt(nameTok.Line, nameTok.Col, "the name of a `%s` is snake_case, not the type name `%s`", kwTok.Lexeme, nameTok.Lexeme)
+	}
 	if kwTok.Lexeme == "macro" && modTok.Lexeme == "" && !marked {
 		return p.parseMacroDecl(public, kwTok, nameTok)
 	}

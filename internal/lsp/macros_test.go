@@ -197,6 +197,46 @@ func TestMacros_Navigation(t *testing.T) {
 	}
 }
 
+// A type a macro declares (cafe's `choices.one_of! Size`) is at the
+// declaration's name for a use of it in another file, for go to
+// definition and hover, and a use of one of its variants is at the word
+// of the body it was made from.
+func TestMacros_NavigationToADeclaredType(t *testing.T) {
+	root := filepath.Join(filepath.Dir(macroFixture(t)), "cafe")
+	s := NewServer()
+	s.docs.SetWorkspaceRoot(root)
+	mainURI, main := openFile(t, s, filepath.Join(root, "main.nomi"))
+	sizesURI, sizes := openFile(t, s, filepath.Join(root, "sizes.nomi"))
+
+	use := strings.Index(main, "size: Size") + len("size: ")
+	def, err := s.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: positionParams(mainURI, main, use)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := offsetPosition(sizes, strings.Index(sizes, "Size `"))
+	loc, ok := def.(*protocol.Location)
+	if !ok || string(loc.URI) != sizesURI || loc.Range.Start != name {
+		t.Fatalf("definition %+v, want sizes.nomi %+v, the declaration's name", def, name)
+	}
+	hover, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: positionParams(mainURI, main, use)})
+	if err != nil || hover == nil {
+		t.Fatalf("no hover on the use: %v", err)
+	}
+	if text := hover.Contents.(protocol.MarkupContent).Value; !strings.Contains(text, "enum Size") || !strings.Contains(text, "How big a coffee is.") {
+		t.Errorf("hover %q, want the enum and the declaration's doc", text)
+	}
+
+	variant := strings.Index(main, "Size.Medium ->") + len("Size.")
+	def, err = s.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: positionParams(mainURI, main, variant)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	word := offsetPosition(sizes, strings.Index(sizes, "medium"))
+	if loc, ok := def.(*protocol.Location); !ok || string(loc.URI) != sizesURI || loc.Range.Start != word {
+		t.Errorf("variant definition %+v, want sizes.nomi %+v, the body's word", def, word)
+	}
+}
+
 // A macro's quick fix that runs one of its module's tools is a code
 // action with the command that runs it; running the command runs the tool
 // in the declaring module's root, and checks what reads its inputs again.

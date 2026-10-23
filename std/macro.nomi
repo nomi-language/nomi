@@ -170,8 +170,10 @@ impl Body {
 /// A declaration written with a macro's keyword, as the parser read
 /// it: ``pub csvdata.table! rates(code: String) -> Maybe<Int> `data/rates.csv` ``.
 /// `keyword` is the keyword alone (`table`), with no qualifier and no
-/// `!`. `file` is the declaring file's path from the module root, and
-/// `span` is the declaration's keyword with its `!`.
+/// `!`. `name` is the name as written, a type name (`Size`) when the
+/// declaration declares a type, which the macro tells by its case. `file`
+/// is the declaring file's path from the module root, and `span` is the
+/// declaration's keyword with its `!`.
 pub struct Declaration {
     keyword: String
     name: String

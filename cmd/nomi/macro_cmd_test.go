@@ -39,6 +39,25 @@ func TestExpandCommand_PrintsTheExpansions(t *testing.T) {
 	}
 }
 
+// `nomi expand` prints a type a declaration with a type name declares
+// (cafe's `choices.one_of! Size`).
+func TestExpandCommand_PrintsADeclaredType(t *testing.T) {
+	out, err := runNomi(t, t.TempDir(), "expand", filepath.Join(macroFixture, "cafe", "sizes.nomi"))
+	if err != nil {
+		t.Fatalf("nomi expand: %v\n%s", err, out)
+	}
+	want := "// choices.one_of! Size (line 4), expanded by the macro one_of of module choices\n" +
+		"/// How big a coffee is.\n" +
+		"pub enum Size {\n" +
+		"    Small\n" +
+		"    Medium\n" +
+		"    Large\n" +
+		"}\n"
+	if out != want {
+		t.Errorf("nomi expand printed:\n%s\nwant:\n%s", out, want)
+	}
+}
+
 // `nomi tool <module> <name>` runs the module's tools/<name>.nomi with every
 // effect a program has, in the current directory.
 func TestToolCommand_RunsAModulesTool(t *testing.T) {

@@ -10812,7 +10812,14 @@ Each part after the name may be left out: `message cart_items(count: Int)
 `...``, `noun item `...``, `sqlkit.database! main` and ``sqlkit.query!
 orders(user_id: Int) Sql`SELECT ...` `` all fit it. A keyword and a name in
 a row start nothing else at the top of a file, and a line break between
-them ends a statement. The body is a backtick raw string, and may be a
+them ends a statement. The name is snake_case, or, after a keyword marked
+with `!` or qualified by its file, a type name, since a macro may declare a
+type: ``pub choices.one_of! Size `small medium large` `` and ``one_of! Size
+`small` `` fit the rule too. An unmarked, unqualified keyword before a type
+name starts no declaration, so `pub strct Point` is `` `strct` declares
+nothing: a type is declared with `struct`, `enum` or `type`, and a macro's
+declaration marks its keyword with `!`: `strct! Point` ``, and `message Hi`
+is `` the name of a `message` is snake_case, not the type name `Hi` ``. The body is a backtick raw string, and may be a
 typed literal's raw form: a tag written right before the opening backtick
 names the body's language, so editors highlight it as they highlight that
 typed literal (`Sql` as SQL). The tag is not a type and needs no import.
@@ -11644,7 +11651,15 @@ file:
 - Its top-level names join the file's: a call of `tables.rate("usd")`
   reaches the function a `table` in `tables.nomi` declares, and the
   function with the declaration's name is at the declaration's name for go to
-  definition and hover. A `pub` name it declares is public, which another
+  definition and hover. A declaration whose name is a type name declares
+  that type: ``pub choices.one_of! Size `small medium large` `` expands to
+  `pub enum Size` with the variants `Small`, `Medium` and `Large`, which
+  another file imports (`import sizes.Size`) and matches on as any enum
+  (`Size.Small -> 8`). Go to definition on `Size` goes to the
+  declaration's name, and on `Size.Small` to the word `small` the macro
+  mapped it from. The `Declaration` says nothing more: a macro that
+  declares a type reads the case of `name` itself, and reports a
+  snake_case name with `Declaration.error`. A `pub` name it declares is public, which another
   file reaches through the declaring file; any other is private to the
   declaring file, which may use it. An expansion may declare names besides
   the declaration's own (sqlkit's `database! main` declares a struct per

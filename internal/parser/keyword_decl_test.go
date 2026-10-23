@@ -24,6 +24,10 @@ func TestParseKeywordDeclarations(t *testing.T) {
 		{"body only", "noun item `{{item}}`\n", "noun", "item", false, false, true, 0, "", "{{item}}"},
 		{"empty params", "message hello() `Hello`\n", "message", "hello", false, true, true, 0, "", "Hello"},
 		{"result", "query user_by_email(email: String) -> Maybe<User> `select 1`\n", "query", "user_by_email", false, true, true, 1, "Maybe<User>", "select 1"},
+		{"qualified type name", "pub choices.one_of! Size `small medium large`\n", "one_of", "Size", true, false, true, 0, "", "small medium large"},
+		{"imported type name", "one_of! Size `small`\n", "one_of", "Size", false, false, true, 0, "", "small"},
+		{"unmarked qualified type name", "choices.one_of Size\n", "one_of", "Size", false, false, false, 0, "", ""},
+		{"type name with params", "pub kit.record! Point(x: Int, y: Int)\n", "record", "Point", true, true, false, 2, "", ""},
 		{"multi-line body", "message status(state: Status) `\n    .input {$state :string}\n    .match $state\n    * {{x}}\n    `\n", "message", "status", false, true, true, 1, "", ".input {$state :string}\n.match $state\n* {{x}}"},
 	}
 	for _, c := range cases {
@@ -125,7 +129,10 @@ func TestParseKeywordDeclRefusals(t *testing.T) {
 		{"marked noun", "pub noun! item `{{item}}`\n", "`noun` is built in; write it without `!`", 1, 9},
 		{"spaced mark", "sqlkit.query ! q `x`\n", "a macro's keyword is marked with a `!` written against it: `query!`", 1, 14},
 		{"tagged noun", "noun item Mf2`{{item}}`\n", "a `noun` body is MessageFormat 2 text and takes no tag: remove `Mf2`", 1, 11},
+		{"misspelled type keyword", "pub strct Point {\n    x: Int\n}\n", "`strct` declares nothing: a type is declared with `struct`, `enum` or `type`, and a macro's declaration marks its keyword with `!`: `strct! Point`", 1, 5},
+		{"unmarked imported keyword before a type name", "pub one_of Size `small`\n", "`one_of` declares nothing: a type is declared with `struct`, `enum` or `type`, and a macro's declaration marks its keyword with `!`: `one_of! Size`", 1, 5},
 		{"in a body", "fn main() {\n    message hi `Hi`\n}\n", "", 0, 0},
+		{"marked in a body", "fn main() {\n    one_of! Size\n}\n", "", 0, 0},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -147,6 +154,29 @@ func TestParseKeywordDeclRefusals(t *testing.T) {
 				t.Errorf("got %d:%d %q, want %d:%d %q", e.Line, e.Col, e.Message, c.line, c.col, c.want)
 			}
 		})
+	}
+}
+
+// An unmarked, unqualified name before a type name is no keyword
+// declaration, so the top-level forms that start that way keep their
+// meaning (`derive Debug for Point`), except after `message` and `noun`,
+// whose names are never type names: that is their error.
+func TestParseKeywordDeclTypeNameNeedsAMark(t *testing.T) {
+	nodes, err := Parse(lexer.Lex("derive Debug for Point\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := nodes[0].(*ast.KeywordDecl); ok {
+		t.Fatalf("`derive Debug for Point` was read as a keyword declaration")
+	}
+	for _, kw := range []string{"message", "noun"} {
+		_, errs := ParseWithRecovery(lexer.Lex(kw + " Hi `Hi`\n"))
+		if len(errs) == 0 {
+			t.Fatalf("the parser accepts a `%s` named by a type name", kw)
+		}
+		if want := "the name of a `" + kw + "` is snake_case, not the type name `Hi`"; errs[0].Message != want || errs[0].Col != len(kw)+2 {
+			t.Errorf("got %d %q, want %q at the name", errs[0].Col, errs[0].Message, want)
+		}
 	}
 }
 

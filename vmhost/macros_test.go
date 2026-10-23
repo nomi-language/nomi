@@ -233,6 +233,46 @@ func TestMacro_FixtureRuns(t *testing.T) {
 	}
 }
 
+// A declaration may name a type: cafe's `pub choices.one_of! Size
+// `small medium large`` declares `pub enum Size`, which main.nomi imports
+// and matches on.
+func TestMacro_ADeclarationNamesAType(t *testing.T) {
+	if got := runText(t, filepath.Join(fixtureMacros, "cafe", "main.nomi")); got != "12\n" {
+		t.Errorf("got %q, want 12", got)
+	}
+	if text := checkText(t, filepath.Join(fixtureMacros, "choices", "choices.nomi")); text != "" {
+		t.Errorf("the macro module does not check: %s", text)
+	}
+
+	dir := copyFixture(t)
+	sizes := filepath.Join(dir, "cafe", "sizes.nomi")
+	main := filepath.Join(dir, "cafe", "main.nomi")
+	// An item import brings the keyword in bare, and the name is still a
+	// type's.
+	writeFile(t, sizes, "import choices.one_of\n\n/// How big a coffee is.\npub one_of! Size `small medium large`\n")
+	if got := runText(t, main); got != "12\n" {
+		t.Errorf("with the keyword imported, got %q, want 12", got)
+	}
+
+	// A type of the file with the declaration's name collides, and the
+	// file's own type keeps its meaning.
+	writeFile(t, sizes, "import choices\n\npub choices.one_of! Size `small medium large`\n\npub enum Size {\n    Tall\n}\n")
+	text := checkText(t, main)
+	if !strings.Contains(text, "`Size` is declared here and by `choices.one_of! Size` on line 3") || !strings.Contains(text, "sizes.nomi:5:10") {
+		t.Errorf("the collision is not reported at the file's type:\n%s", text)
+	}
+	if strings.Contains(text, "main.nomi") {
+		t.Errorf("the collision is not reported alone:\n%s", text)
+	}
+
+	// The macro sees the case of the name itself.
+	writeFile(t, sizes, "import choices\n\npub choices.one_of! size `small medium large`\n")
+	text = checkText(t, main)
+	if !strings.Contains(text, "a `one_of` declares a type, so its name is a type name: `Size`") || !strings.Contains(text, "sizes.nomi:3:13") {
+		t.Errorf("a lowercase name is not the macro's error at the declaration:\n%s", text)
+	}
+}
+
 // What `nomi expand` prints: the source the macro wrote.
 func TestMacro_Expansions(t *testing.T) {
 	exps, err := Expansions(filepath.Join(fixtureMacros, "rates", "tables.nomi"))

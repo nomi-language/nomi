@@ -403,6 +403,8 @@
   mark: (macro_mark) @function.macro)
 (keyword_declaration
   name: (identifier) @function)
+(keyword_declaration
+  name: (type_identifier) @type)
 (function_definition
   name: (type_identifier) @function)
 
