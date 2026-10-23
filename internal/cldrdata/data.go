@@ -232,7 +232,7 @@ var localeKinds = map[string]kindSpec{
 	"skeleton": {2, 1, PartSkeletons},
 	"relative": {6, 1, PartRelative}, "relative-future": {7, 1, PartRelative}, "relative-past": {7, 1, PartRelative},
 	"duration-unit": {7, 1, PartUnits},
-	KeyCollation: {2, 1, PartCollation}, KeyCollationDefault: {1, 0, PartCollation},
+	KeyCollation:    {2, 1, PartCollation}, KeyCollationDefault: {1, 0, PartCollation},
 }
 
 // binaryKinds are the records whose last field is a length, the bytes it

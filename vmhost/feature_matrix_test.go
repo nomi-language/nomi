@@ -1101,9 +1101,11 @@ var mxCheckerRules = []mxCheckerRule{
 	{match: mxBindsWhollyOpen, want: mxUnsolved,
 		why: "`Iter.sum([])`'s whole type is the T nothing has fixed yet, and the context binds a generic " +
 			"type whose type argument is that T before anything fixes it"},
-	{match: func(c mxCell) bool { return c.f.name == "iter-sensitive call" || c.f.name == "iter-sensitive lambda body" },
+	{match: func(c mxCell) bool {
+		return c.f.name == "iter-sensitive call" || c.f.name == "iter-sensitive lambda body"
+	},
 		want: mxIterSensitiveUse,
-		why: "an iter-sensitive function may only be passed as an iteration callback itself, and this callback calls it"},
+		why:  "an iter-sensitive function may only be passed as an iteration callback itself, and this callback calls it"},
 }
 
 // mxIterSensitiveUse matches the rejection of a call to an iter-sensitive

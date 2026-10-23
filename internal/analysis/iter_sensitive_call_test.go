@@ -129,7 +129,7 @@ func TestIterSensitiveCall_RejectsEveryCall(t *testing.T) {
 	const mapSkip, reduceKeep = "Iter.map(xs, skip)", "Iter.reduce(xs, keep, from: <start>)"
 	for _, c := range []struct {
 		name, body, callee, words, shape string
-		inCallback                        bool
+		inCallback                       bool
 	}{
 		{"the whole body of a map lambda", "_ = Iter.map([1], fn x -> skip(x)) |> Iter.to_list()", "skip", both, mapSkip, true},
 		{"the whole body of a capture", "_ = Iter.map([1], &skip(&1)) |> Iter.to_list()", "skip", both, mapSkip, true},

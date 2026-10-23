@@ -23,7 +23,7 @@ type civil struct {
 	year, month, day           int64
 	hour, minute, second, nano int64
 	// offset is the UTC offset in seconds east, when zone is set.
-	offset          int64
+	offset           int64
 	date, time, zone bool
 }
 
@@ -63,7 +63,7 @@ func daysFromCivil(y, m, d int64) int64 {
 
 // weekday is the day of the week, 0 Sunday to 6 Saturday.
 func weekday(y, m, d int64) int {
-	return int(((daysFromCivil(y, m, d)%7)+7+4) % 7)
+	return int(((daysFromCivil(y, m, d) % 7) + 7 + 4) % 7)
 }
 
 func leap(y int64) bool { return y%4 == 0 && (y%100 != 0 || y%400 == 0) }
@@ -406,7 +406,6 @@ func withoutZone(fields []cldrdata.DateField) []cldrdata.DateField {
 	}
 	return out
 }
-
 
 func parseDate(p string) []cldrdata.DateField {
 	fields, err := cldrdata.ParseDatePattern(p)

@@ -870,4 +870,3 @@ func (b *builder) importRules(tag string) error {
 	defer delete(b.importing, key)
 	return parseRules(rules, b)
 }
-

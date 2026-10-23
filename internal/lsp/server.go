@@ -27,7 +27,7 @@ type Server struct {
 	handler protocol.Handler
 	docs    *analysis.DocumentManager
 	// tools are the extension tool runs quick fixes offered (extension_tools.go).
-	tools extensionTools
+	tools   extensionTools
 	wrapper *handlerWrapper
 	std     *std.StdLib
 	// stdNav, when set, chooses where navigation into std lands in place of

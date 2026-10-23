@@ -32,7 +32,7 @@ type Fractional struct {
 	Markers []collation.Mapping
 	// Positions are the special positions it names ("first regular",
 	// "last variable", ...), each a CE.
-	Positions map[string]collation.CE
+	Positions   map[string]collation.CE
 	VariableTop uint32
 	Groups      []collation.Group
 	Unified     [][2]rune

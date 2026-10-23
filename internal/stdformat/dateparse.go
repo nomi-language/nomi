@@ -25,7 +25,6 @@ import (
 // and why the text does not read (calendar's Error.InvalidFormat), or `?`
 // and why the value it reads is not one (Error.InvalidValue).
 
-
 // ParseStyle reads text as the value a style spec writes in locale.
 func ParseStyle(d *cldrdata.Data, text, locale, spec string, lenient bool) string {
 	c := calendarFor(d, locale)

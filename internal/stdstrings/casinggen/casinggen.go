@@ -25,22 +25,22 @@ import (
 // conditional is every conditional line of SpecialCasing.txt casing.go
 // implements, as `code; condition`.
 var conditional = map[string]bool{
-	"03A3; Final_Sigma":            true,
-	"0307; lt After_Soft_Dotted":   true,
-	"0049; lt More_Above":          true,
-	"004A; lt More_Above":          true,
-	"012E; lt More_Above":          true,
-	"00CC; lt":                     true,
-	"00CD; lt":                     true,
-	"0128; lt":                     true,
-	"0130; tr":                     true,
-	"0130; az":                     true,
-	"0307; tr After_I":             true,
-	"0307; az After_I":             true,
-	"0049; tr Not_Before_Dot":      true,
-	"0049; az Not_Before_Dot":      true,
-	"0069; tr":                     true,
-	"0069; az":                     true,
+	"03A3; Final_Sigma":          true,
+	"0307; lt After_Soft_Dotted": true,
+	"0049; lt More_Above":        true,
+	"004A; lt More_Above":        true,
+	"012E; lt More_Above":        true,
+	"00CC; lt":                   true,
+	"00CD; lt":                   true,
+	"0128; lt":                   true,
+	"0130; tr":                   true,
+	"0130; az":                   true,
+	"0307; tr After_I":           true,
+	"0307; az After_I":           true,
+	"0049; tr Not_Before_Dot":    true,
+	"0049; az Not_Before_Dot":    true,
+	"0069; tr":                   true,
+	"0069; az":                   true,
 }
 
 func fields(path string, each func(f []string, line string) error) error {

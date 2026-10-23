@@ -30,10 +30,10 @@ const maxHeaderCEs = 63
 
 type writer struct{ b []byte }
 
-func (w *writer) uint(v uint64)  { w.b = binary.AppendUvarint(w.b, v) }
-func (w *writer) int(v int64)    { w.b = binary.AppendVarint(w.b, v) }
-func (w *writer) str(s string)   { w.uint(uint64(len(s))); w.b = append(w.b, s...) }
-func (w *writer) bool(v bool)    { w.uint(map[bool]uint64{false: 0, true: 1}[v]) }
+func (w *writer) uint(v uint64)   { w.b = binary.AppendUvarint(w.b, v) }
+func (w *writer) int(v int64)     { w.b = binary.AppendVarint(w.b, v) }
+func (w *writer) str(s string)    { w.uint(uint64(len(s))); w.b = append(w.b, s...) }
+func (w *writer) bool(v bool)     { w.uint(map[bool]uint64{false: 0, true: 1}[v]) }
 func (w *writer) strs(s []string) { w.str(strings.Join(s, " ")) }
 
 type reader struct {

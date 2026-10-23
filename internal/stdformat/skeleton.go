@@ -405,4 +405,3 @@ func SkeletonOf(text string) (string, bool) {
 	}
 	return "", false
 }
-
