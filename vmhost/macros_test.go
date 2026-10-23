@@ -689,6 +689,29 @@ func TestMacro_TypesADeclarationWritesAreUses(t *testing.T) {
 // qualifier no import binds, a bare keyword no import brings and a keyword
 // with no `!` are errors that say so, and a body's tag reaches the
 // macro, which may refuse it.
+// A misspelled type in a declaration is one error, at the result type the
+// declaration writes: the generated function returns an unknown type, not
+// Unit, so neither its body nor the calls of it are mismatches too.
+func TestMacro_AMisspelledTypeIsOneError(t *testing.T) {
+	dir := copyFixture(t)
+	tables := filepath.Join(dir, "rates", "tables.nomi")
+	src, err := os.ReadFile(tables)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, tables, strings.Replace(string(src), "-> Maybe<Int> `rates.csv`", "-> Maybe<Itn> `rates.csv`", 1))
+	text := checkText(t, filepath.Join(dir, "rates", "main.nomi"))
+	var errs []string
+	for _, line := range strings.Split(text, "\n") {
+		if !strings.Contains(line, ": help: ") {
+			errs = append(errs, line)
+		}
+	}
+	if len(errs) != 1 || !strings.HasSuffix(errs[0], "tables.nomi:4:42: unknown type \"Itn\"") {
+		t.Errorf("want the unknown type alone, got:\n%s", text)
+	}
+}
+
 func TestMacro_QualifiedKeywords(t *testing.T) {
 	dir := copyFixture(t)
 	tables := filepath.Join(dir, "rates", "tables.nomi")
