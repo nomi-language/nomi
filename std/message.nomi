@@ -2,12 +2,14 @@
 //# language and translated in catalogs. A `message` declaration names a
 //# message, its typed parameters and its MessageFormat 2 text:
 //#
-//#     pub message cart_items(count: Int) `
-//#         .input {$count :integer}
-//#         .match $count
-//#         one {{{$count} item in your cart}}
-//#         * {{{$count} items in your cart}}
-//#         `
+//# ```nomi
+//# pub message cart_items(count: Int) `
+//#     .input {$count :integer}
+//#     .match $count
+//#     one {{{$count} item in your cart}}
+//#     * {{{$count} items in your cart}}
+//#     `
+//# ```
 //#
 //# Each translation is an entry of a catalog, a TOML file per locale beside
 //# the declaring file under `[i18n].catalogs`, which the compiler checks
@@ -20,7 +22,9 @@
 //# A `noun` declaration names a thing a message talks about, in the source
 //# language, as a `Noun`:
 //#
-//#     pub noun book `.input {$count :integer} .match $count one {{book}} * {{books}}`
+//# ```nomi
+//# pub noun book `.input {$count :integer} .match $count one {{book}} * {{books}}`
+//# ```
 //#
 //# Its translation in each catalog gives its grammatical `gender`, where
 //# the language has genders, and a form per grammatical case. A message

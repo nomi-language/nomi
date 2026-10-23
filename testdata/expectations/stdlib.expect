@@ -493,9 +493,9 @@ T
 C message
 E 0
 N 2
-H 98a33d6e8b3c87c3fa72e6af4d73a2e77e3abf591c230ca8e9a9e4fa3f29099d
-T ok <root>/std/message.nomi :: integer //! test lines 375-376
-T ok <root>/std/message.nomi :: list //! test line 428
+H 424014b6818e7c9d14b2facf237de1f068a5ffb51075762d6ab2d602fbc21c8a
+T ok <root>/std/message.nomi :: integer //! test lines 379-380
+T ok <root>/std/message.nomi :: list //! test line 432
 T test result: ok. 2 passed, 0 failed
 T
 C messageformat
@@ -508,15 +508,15 @@ T
 C money
 E 0
 N 8
-H 3887b7404f114f618dbe72d6950b308815075096e705b8d46b30d66b844c269a
-T ok <root>/std/money.nomi :: Money //! test lines 40-42
-T ok <root>/std/money.nomi :: impl / format //! test lines 72-82
-T ok <root>/std/money.nomi :: impl / round //! test lines 102-119
-T ok <root>/std/money.nomi :: impl / parse //! test lines 134-148
-T ok <root>/std/money.nomi :: impl / add //! test lines 171-176
-T ok <root>/std/money.nomi :: impl / subtract //! test lines 193-198
-T ok <root>/std/money.nomi :: impl / multiply //! test lines 212-215
-T ok <root>/std/money.nomi :: impl / empty_sum //! test lines 227-233
+H 18f197248e6b0fed5739cddf292553a0cf731dfe1c45333e7493a1febfbb350a
+T ok <root>/std/money.nomi :: Money //! test lines 42-44
+T ok <root>/std/money.nomi :: impl / format //! test lines 74-84
+T ok <root>/std/money.nomi :: impl / round //! test lines 104-121
+T ok <root>/std/money.nomi :: impl / parse //! test lines 136-150
+T ok <root>/std/money.nomi :: impl / add //! test lines 173-178
+T ok <root>/std/money.nomi :: impl / subtract //! test lines 195-200
+T ok <root>/std/money.nomi :: impl / multiply //! test lines 214-217
+T ok <root>/std/money.nomi :: impl / empty_sum //! test lines 229-235
 T test result: ok. 8 passed, 0 failed
 T
 C plural

@@ -2,9 +2,11 @@
 //# amount with a `Currency` (std/currency), so payment, invoicing and
 //# exchange-rate libraries share one type:
 //#
-//#     total = #Money{amount: 12.50d, currency: Currency`EUR`}
-//#     Money.format(total, Locale`en`)   // "€12.50"
-//#     Money.format(total, Locale`pl`)   // "12,50 €"
+//# ```nomi
+//# total = #Money{amount: 12.50d, currency: Currency`EUR`}
+//# Money.format(total, Locale`en`)   // "€12.50"
+//# Money.format(total, Locale`pl`)   // "12,50 €"
+//# ```
 //#
 //# The amount keeps every digit it has: adding, subtracting and multiplying
 //# are exact, and only `Money.round` rounds, to the currency's minor
