@@ -614,6 +614,8 @@ fn main() {
 // std/startup 2 (`Startup` declares `env` and `args` with empty defaults, so
 // `#Startup{}` is an empty Startup) and std/supervisors 2 (the fields of the
 // `Backoff.Exponential` record variant).
+// std/macro adds two, `Action.tool` and `Body.tag_span`, both `None` by
+// default so a test builds a value without them.
 //
 // `tour (nomi-run)` reads 1 rather than 2 because the same cutover removed
 // the other site. `capabilities-and-context.md`'s "basic shape" block declared
@@ -622,7 +624,7 @@ fn main() {
 // with no default and the `context` default lives on stdlib's `App`. The one
 // survivor the census prints is `structs-enums-distinct.md:L29`'s `age@3:3`.
 var fieldDefaultDenominator = map[string]int{
-	"std":             14,
+	"std":             15,
 	"tests":           44,
 	"tour (nomi-run)": 1,
 	"tour (nomi)":     0,
