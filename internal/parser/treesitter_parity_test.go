@@ -377,6 +377,18 @@ var rejectedInputs = []parityInput{
 	{"struct literal fields with no comma", "fn main() {\n    _p = #Point{x: 1 y: 2}\n}\n"},
 	{"anonymous struct literal fields with no comma", "fn main() {\n    _p = #{x: 1 y: 2}\n}\n"},
 	{"punned struct literal fields with no comma", "fn main() {\n    _p = #Point{x y}\n}\n"},
+	// So are an update's spread and fields, and a map's entries.
+	{"a struct update with no comma after its spread", "fn main() {\n    _q = #{..p x: 10}\n}\n"},
+	{"struct update fields with no comma", "fn main() {\n    _q = #{..p, x: 10 y: 20}\n}\n"},
+	{"a stacked struct update with no commas", "fn main() {\n    _q = #{\n        ..p\n        x: 7\n        y: 8\n    }\n}\n"},
+	{"a bare struct update with no comma after its spread", "fn main() {\n    _q = #{..p, home: #{.. city: \"NYC\"}}\n}\n"},
+	{"bare struct update fields with no comma", "fn main() {\n    _q = #{..p, home: #{.., city: \"NYC\" zip: \"1\"}}\n}\n"},
+	{"a Struct.update patch's fields with no comma", "fn main() {\n    _q = Struct.update(u, #{home: #{.., city: \"NYC\" zip: \"1\"}})\n}\n"},
+	{"a map update with no comma after its spread", "fn main() {\n    _q = %{..m \"b\" => 2}\n}\n"},
+	{"map update entries with no comma", "fn main() {\n    _q = %{..m, \"a\" => 1 \"b\" => 2}\n}\n"},
+	{"a stacked map update with no commas", "fn main() {\n    _q = %{\n        ..m\n        \"a\" => 1\n    }\n}\n"},
+	{"map literal entries with no comma", "fn main() {\n    _q = %{\"a\" => 1 \"b\" => 2}\n}\n"},
+	{"map pattern entries with no comma", "fn main() {\n    x = case m {\n        %{\"a\" => a \"b\" => b} -> 0\n        _ -> 1\n    }\n}\n"},
 }
 
 // patternInputs put a pattern where the parser reads one: the left side of a

@@ -228,6 +228,12 @@ func missingFieldComma(at token.Token, prev string) error {
 	return errorAt(at.Line, at.Col, "expected `,` or `}` after the field `%s`", prev)
 }
 
+// missingEntryComma is the error at a map literal's or pattern's entry
+// that follows another with no comma between them.
+func missingEntryComma(at token.Token) error {
+	return errorAt(at.Line, at.Col, "expected `,` or `}` after the map entry")
+}
+
 // structLitFieldEnd steps over the separators after a struct literal's
 // field, f: line breaks and a comma (in the anonymous form, any run of
 // them). A comment on the line the field or its comma ends on is f's
