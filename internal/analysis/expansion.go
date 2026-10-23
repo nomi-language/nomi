@@ -261,5 +261,8 @@ func ExpandDeclarations(nodes []ast.Node, site *ExpansionSite) []ast.Node {
 			add(expandMacro(kd, nodes, site, synthSlot(synthOriginDecl, index, synthKindExpansion))...)
 		}
 	}
+	if hasMacro {
+		out = checkExpansionCollisions(out)
+	}
 	return out
 }

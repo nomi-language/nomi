@@ -46,8 +46,9 @@ import (
 //     channels or the running app's fields;
 //   - runs `request`, reads the files it names under the declaring module's
 //     root and no further, gathers the declarations of the keywords it
-//     names, and runs `expand`, each under macroLimits: steps, a
-//     deadline and a bound on the memory the run allocates;
+//     names, and runs `expand`, each under macroLimits: steps and a
+//     bound on the memory the run allocates, which decide whether it
+//     succeeds, and a hang guard far past what the steps allow;
 //   - caches each expansion by everything it read: the compiler's version,
 //     the macro's build (the text of every file it was built from), the
 //     declaration, the configuration, the requested files' paths and texts,
@@ -67,15 +68,24 @@ var (
 	// rows, or for a parser that takes 20 steps per byte of a 1 MB file:
 	// twenty times a typed literal's, which reads one literal.
 	macroSteps int64 = 20_000_000
-	// macroTime is a run's wall-clock backstop.
-	macroTime = 10 * time.Second
 	// macroMemory bounds the memory one run allocates.
 	macroMemory int64 = 1 << 30
+	// macroHangGuard stops a run still going after this long. The steps
+	// and the memory decide whether a run succeeds, so that an expansion
+	// that checks on one machine checks on every other and a cached one is
+	// what any machine would answer. The whole budget of steps takes about
+	// a second on a laptop for a loop that does nothing else, and a few for
+	// const_table's work per row (TestMacroExpansionCost), so the guard is
+	// twenty times that and more: it fires only for a run whose steps are
+	// slow beyond anything the budget foresees (one crossing into Go over a
+	// huge value), and a run it stops is an internal failure, never cached
+	// (TestMacro_HangGuard).
+	macroHangGuard = 2 * time.Minute
 )
 
 // macroLimits are the limits one run is held to.
 func macroLimits() vm.Limits {
-	return vm.Limits{Steps: macroSteps, Deadline: time.Now().Add(macroTime), Memory: macroMemory}
+	return vm.Limits{Steps: macroSteps, Deadline: time.Now().Add(macroHangGuard), Memory: macroMemory}
 }
 
 // macroHost is the analysis.MacroHost of a load (config.macros)
@@ -455,9 +465,13 @@ func (r *macroRun) relative(p string) string {
 func (r *macroRun) runFailure(what string, err error) string {
 	switch {
 	case errors.Is(err, vm.ErrMemoryLimit):
-		return fmt.Sprintf("%s allocated more than %d MiB", what, macroMemory>>20)
+		return fmt.Sprintf("%s allocated more than its memory budget of %d MiB", what, macroMemory>>20)
+	case errors.Is(err, vm.ErrDeadline):
+		return fmt.Sprintf("%s was still running after %s, so the compiler stopped it. This is an internal failure, not the macro's answer: "+
+			"its budget of %s steps stops a run that does too much work, so one of its steps took far longer than any should. "+
+			"Nothing was cached, and the next check runs the macro again", what, macroHangGuard, groupDigits(macroSteps))
 	case errors.Is(err, vm.ErrLimit):
-		return fmt.Sprintf("%s did not finish within %d steps and %s", what, macroSteps, macroTime)
+		return fmt.Sprintf("%s did not finish within its budget of %s steps (calls, backward branches and iteration elements)", what, groupDigits(macroSteps))
 	}
 	failure, _ := programFailure(err)
 	return fmt.Sprintf("%s failed: %s", what, failure.Error())
@@ -574,6 +588,20 @@ func (r *macroRun) compile() *macroBuild {
 	}
 	b.key = hex.EncodeToString(h.Sum(nil))
 	return b
+}
+
+// groupDigits is n written with a comma between each group of three
+// digits: 20,000,000.
+func groupDigits(n int64) string {
+	s := fmt.Sprint(n)
+	var b strings.Builder
+	for i, c := range s {
+		if i > 0 && (len(s)-i)%3 == 0 {
+			b.WriteByte(',')
+		}
+		b.WriteRune(c)
+	}
+	return b.String()
 }
 
 // firstLine is the first line of s, saying how many more follow.

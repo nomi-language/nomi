@@ -11639,16 +11639,40 @@ file:
 - Its top-level names join the file's: a call of `tables.rate("usd")`
   reaches the function a `const_table` in `tables.nomi` declares, and the
   function with the declaration's name is at the declaration's name for go to
-  definition and hover. A name the file declares too is the
-  ordinary duplicate-declaration error.
+  definition and hover. A `pub` name it declares is public, which another
+  file reaches through the declaring file; any other is private to the
+  declaring file, which may use it. An expansion may declare names besides
+  the declaration's own (sqlkit's `database! main` declares a struct per
+  table), and a macro names such a helper after the declaration
+  (`rate_rows`) so that two declarations in a file do not collide.
+- A name the source declares that the file declares or imports too is an
+  error at the file's declaration, ``  `helper` is declared here and by
+  `gen! answer` on line 6 ``, and one that another declaration's expansion
+  in the file declares is an error at the later declaration, ``  `helper`
+  is declared by `gen! two` here and by `gen! one` on line 6 ``. Either
+  way the expansion that collides declares nothing, so the file's own
+  declaration keeps its meaning, and the program reports the collision
+  alone, as it reports a declaration the macro declined. Expansions in
+  two files never collide: each file is its own scope.
 - The source may start with whole-file imports (`import std/strings`),
   which only it sees, under names the file's code cannot write; an import
-  with selected names is an error. A name the source uses through one of
-  the declaring file's own imports is the file's use of that import, so an
-  import that only a declaration's types need (`sqlkit.query! user(id: Int) ->
-  Maybe<User>`, whose expansion returns `Maybe<User>`) is not unused. A
-  type the declaration itself writes is the file's use of its import too,
-  whether or not the expansion names it.
+  with selected names is an error.
+- The source names only what it declares, what its own imports bring, the
+  prelude, and what the declaration writes: the names of its parameter and
+  result types (`Maybe<User>` in `sqlkit.query! user(id: Int) ->
+  Maybe<User>`, which the expansion returns, through the file's import of
+  `User`), and a name of its body that the macro copies into the source
+  with `Source.mapped`. A bare name in the source that reaches any other
+  declaration or import of the declaring file is an error at the
+  declaration, `` the macro `gen` (module ext) expanded `gen! answer` to
+  code that names `helper`, which this file declares on line 8: a macro's
+  code names only what it declares, what its own imports bring and what
+  the declaration writes, a defect in the macro ``. So a macro's code means
+  the same in every file that uses it, whatever else the file declares.
+  A local binding, a parameter or a type parameter of the source is its
+  own, whatever the file declares. A type the declaration writes is the
+  file's use of its import, whether or not the expansion names it, so an
+  import that only a declaration's types need is not unused.
 - An error the checker reports inside a mapped range is reported at the
   range's span, with its hint: a Float cell in an Int table is
   `` case branch type mismatch: expected Maybe<Int>, got Maybe<Float> `` at
@@ -11685,13 +11709,22 @@ handler runs in (§16, *Typed literals*): a `request` or `expand` that can reach
 running app's fields) is refused before it runs, at the declaration, as
 `` the macro `const_table` (module constkit) could not expand `constkit.const_table!
 rate`: its `expand` has effects, which a macro may not have while a
-program is checked (...) ``. Each run is held to 20,000,000 steps (calls,
-backward branches and iteration elements), 10 seconds, and a growth of the
-heap of 1 GiB; one that passes a limit, or faults, is an error at the
-declaration that says which. So `nomi check`, `nomi fmt` and the language
-server run no code that acts outside the VM, whatever a checkout's
-macros are. The code a macro writes runs with the program's
-effects, as any library's code does.
+program is checked (...) ``. Each run is held to a budget of 20,000,000
+steps (calls, backward branches and iteration elements) and a growth of
+the heap of 1 GiB; one that passes either, or faults, is an error at the
+declaration that says which: `` `expand` did not finish within its budget
+of 20,000,000 steps (calls, backward branches and iteration elements) ``.
+Those two decide whether a run succeeds, and neither depends on how fast
+the machine is, so a declaration that expands on a laptop expands on a
+slow build server, and a cached expansion is what any machine would
+answer. The compiler also stops a run still going after two minutes, far
+longer than the whole step budget takes, as a guard against a step that
+takes far longer than any should; that is reported as an internal failure,
+not as the macro's answer, is never cached, and the next check runs the
+macro again. So `nomi check`, `nomi fmt` and the language server run no
+code that acts outside the VM, whatever a checkout's macros are. The code
+a macro writes runs with the program's effects, as any library's code
+does.
 
 An expansion is a function of what it read: the compiler's version, the text
 of every file the macro's program is built from, the declaration, the
