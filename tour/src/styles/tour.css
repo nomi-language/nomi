@@ -176,6 +176,18 @@ pre.nomi-tour.nomi-code-sql::before {
 :root[data-theme="dark"] .nomi-tour span[style*="--shiki-dark"] {
   color: var(--shiki-dark) !important;
 }
+/* A multi-file example's TOML tabs (highlight.mjs's renderToml), in the
+   colours Shiki's one-light and one-dark-pro give a static ```toml block. */
+.nomi-tour .toml-table   { color: #4078f2; }
+.nomi-tour .toml-key     { color: #e45649; }
+.nomi-tour .toml-str     { color: #50a14f; }
+.nomi-tour .toml-num     { color: #986801; }
+.nomi-tour .toml-comment { color: #a0a1a7; font-style: italic; }
+:root[data-theme="dark"] .nomi-tour .toml-table   { color: #61afef; }
+:root[data-theme="dark"] .nomi-tour .toml-key     { color: #e06c75; }
+:root[data-theme="dark"] .nomi-tour .toml-str     { color: #98c379; }
+:root[data-theme="dark"] .nomi-tour .toml-num     { color: #d19a66; }
+:root[data-theme="dark"] .nomi-tour .toml-comment { color: #7f848e; }
 .nomi-out .tok-kw       { color: var(--tok-kw); }
 .nomi-out .tok-str      { color: var(--tok-str); }
 .nomi-out .tok-num      { color: var(--tok-num); }
@@ -469,6 +481,21 @@ pre.nomi-tour.nomi-code-sql::before {
 .nomi-tab.is-active {
   opacity: 1;
   border-bottom-color: var(--tour-caret);
+}
+/* A tab whose file is not Nomi names its language after the file name,
+   in the colour of that language's chip on a static block. */
+.nomi-tab-lang {
+  margin-left: 0.5em;
+  padding: 0.05em 0.35em;
+  border-radius: 3px;
+  color: #fff;
+  font-size: 0.78em;
+  font-weight: 700;
+  text-transform: uppercase;
+  vertical-align: 0.1em;
+}
+.nomi-tab-lang-toml {
+  background: #9c4221;
 }
 .nomi-tab:focus-visible {
   outline: 2px solid var(--tour-caret);
