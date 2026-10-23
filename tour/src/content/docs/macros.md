@@ -15,7 +15,7 @@ query into a typed Nomi function. This chapter uses a smaller one,
 
 ## Using a macro
 
-Here is a small project. It keeps exchange rates and currency names in two
+Here is a small project. It keeps a shop's prices and product names in two
 CSV files, and `constkit` is the module that declares the macro:
 
 ```text
@@ -26,7 +26,7 @@ shop/
 ├── tables.nomi
 ├── data/
 │   ├── names.csv
-│   └── rates.csv
+│   └── prices.csv
 └── macros/constkit/
     ├── nomi.toml
     ├── constkit.nomi
@@ -35,14 +35,13 @@ shop/
         └── rows.nomi
 ```
 
-`data/rates.csv` holds the rates to the euro, in basis points (hundredths
-of a percent):
+`data/prices.csv` holds each product's price in cents:
 
 ```text
-code,basis_points
-usd,9200
-gbp,11700
-jpy,61
+sku,cents
+mug,1450
+poster,2200
+tote,1800
 ```
 
 `tables.nomi` imports constkit and declares two tables:
@@ -50,18 +49,18 @@ jpy,61
 ```nomi
 import constkit
 
-/// Exchange rates to the euro, in basis points.
-pub constkit.const_table! rate(code: String) -> Int `rates.csv`
+/// Each product's price, in cents.
+pub constkit.const_table! price(sku: String) -> Int `prices.csv`
 
-/// What each currency is called.
-pub constkit.const_table! currency_name(code: String) -> String `names.csv`
+/// What each product is called.
+pub constkit.const_table! product_name(sku: String) -> String `names.csv`
 ```
 
 A macro declaration has the same parts every time:
 
 - the keyword, qualified by the file that declares it and marked with `!`:
   `constkit.const_table!`, as you call `io.print` through `io`;
-- a name, `rate`, and optionally parameters and a result type, written as
+- a name, `price`, and optionally parameters and a result type, written as
   a function's are;
 - optionally a body between backticks. This macro's body is the CSV file's
   name.
@@ -92,19 +91,19 @@ import {
 }
 
 fn main() {
-    code = "gbp"
-    name = tables.currency_name(code) |> Maybe.with_default(code)
-    rate = tables.rate(code) |> Maybe.with_default(0)
-    io.print("${name}: ${rate} basis points")
+    sku = "mug"
+    name = tables.product_name(sku) |> Maybe.with_default(sku)
+    cents = tables.price(sku) |> Maybe.with_default(0)
+    io.print("${name}: ${cents} cents")
 }
 ```
 
 ```text
 $ nomi run main.nomi
-Pound sterling: 11700 basis points
+Coffee mug: 1450 cents
 ```
 
-In the editor, go to definition on `tables.rate` jumps to the
+In the editor, go to definition on `tables.price` jumps to the
 `const_table!` declaration in `tables.nomi`.
 
 ### Importing the keyword by name
@@ -115,12 +114,12 @@ function by name. Then you write it without the qualifier:
 ```nomi
 import constkit.const_table
 
-/// Exchange rates to the euro, in basis points.
-pub const_table! rate(code: String) -> Int `rates.csv`
+/// Each product's price, in cents.
+pub const_table! price(sku: String) -> Int `prices.csv`
 ```
 
 `import constkit.{const_table as table}` renames it, and the declaration
-becomes `pub table! rate(...)`. The usual import rules apply, so an import
+becomes `pub table! price(...)`. The usual import rules apply, so an import
 you don't use is an error.
 
 ### Tagged bodies
@@ -147,24 +146,24 @@ any tag.
 
 ```text
 $ nomi expand tables.nomi
-// constkit.const_table! rate (line 4), expanded by the macro const_table of module constkit
-/// Exchange rates to the euro, in basis points.
-pub fn rate(code: String) -> Maybe<Int> {
-    case code {
-        "usd" -> Some(9200)
-        "gbp" -> Some(11700)
-        "jpy" -> Some(61)
+// constkit.const_table! price (line 4), expanded by the macro const_table of module constkit
+/// Each product's price, in cents.
+pub fn price(sku: String) -> Maybe<Int> {
+    case sku {
+        "mug" -> Some(1450)
+        "poster" -> Some(2200)
+        "tote" -> Some(1800)
         _ -> None
     }
 }
 
-// constkit.const_table! currency_name (line 7), expanded by the macro const_table of module constkit
-/// What each currency is called.
-pub fn currency_name(code: String) -> Maybe<String> {
-    case code {
-        "usd" -> Some("US dollar")
-        "gbp" -> Some("Pound sterling")
-        "jpy" -> Some("Japanese yen")
+// constkit.const_table! product_name (line 7), expanded by the macro const_table of module constkit
+/// What each product is called.
+pub fn product_name(sku: String) -> Maybe<String> {
+    case sku {
+        "mug" -> Some("Coffee mug")
+        "poster" -> Some("Concert poster")
+        "tote" -> Some("Tote bag")
         _ -> None
     }
 }
@@ -183,17 +182,17 @@ you wrote.
 
 A macro can say which part of your input each piece of generated code came
 from. constkit links each value to its cell in the CSV file. If someone
-writes a rate in the wrong unit, the error points at the cell:
+writes a price in dollars instead of cents, the error points at the cell:
 
 ```text
 $ nomi check .
 FAIL main.nomi
 error: case branch type mismatch: expected Maybe<Int>, got Maybe<Float>
- --> data/rates.csv:4:5
+ --> data/prices.csv:4:6
   |
-4 | jpy,0.61
-  |     ^^^^
-  = help: values of `rate` are of type `Int`
+4 | tote,18.00
+  |      ^^^^^
+  = help: values of `price` are of type `Int`
 ```
 
 A macro can also report mistakes itself. Here the first table has a tag and
@@ -205,20 +204,20 @@ FAIL main.nomi
 error: a const_table's body is the path of its CSV file and takes no tag: remove `Csv`
  --> tables.nomi:4:5
   |
-4 | pub const_table! rate(code: String) -> Int Csv`rates.csv`
+4 | pub const_table! price(sku: String) -> Int Csv`prices.csv`
   |     ^^^^^^^^^^^^
 
 error: no file data/name.csv
- --> tables.nomi:7:57
+ --> tables.nomi:7:55
   |
-7 | pub const_table! currency_name(code: String) -> String `name.csv`
-  |                                                         ^^^^^^^^
+7 | pub const_table! product_name(sku: String) -> String `name.csv`
+  |                                                       ^^^^^^^^
   = help: the path is under the module root, after `[constkit].dir`
 ```
 
 When a declaration fails like this, it declares nothing, and the compiler
 reports only the macro's errors. You don't also get an error for each call
-of `tables.rate`.
+of `tables.price`.
 
 An error in a part of the generated code that came from nothing you wrote
 is a bug in the macro. The compiler reports it at your declaration and says
@@ -226,10 +225,10 @@ so. Here a version of constkit with a bug writes `Nothing` where it means
 `None`:
 
 ```text
-error: the macro `const_table` (module constkit) expanded `constkit.const_table! rate` to code with an error, a defect in the macro: undefined type or variant 'Nothing'
+error: the macro `const_table` (module constkit) expanded `constkit.const_table! price` to code with an error, a defect in the macro: undefined type or variant 'Nothing'
  --> tables.nomi:4:14
   |
-4 | pub constkit.const_table! rate(code: String) -> Int `rates.csv`
+4 | pub constkit.const_table! price(sku: String) -> Int `prices.csv`
   |              ^^^^^^^^^^^^
   = help: `nomi expand` prints what the declaration expands to
 ```
@@ -238,7 +237,7 @@ error: the macro `const_table` (module constkit) expanded `constkit.const_table!
 
 The CSV files are inputs of `tables.nomi`, and so is the macro's own
 source. When one of them changes, the declaration expands again. In the
-editor, saving `data/rates.csv` updates `tables.rate` and every error that
+editor, saving `data/prices.csv` updates `tables.price` and every error that
 depends on it, and an error in the CSV file shows in the CSV file. `nomi
 check`, `nomi run` and `nomi build` read the files fresh each time.
 
@@ -364,7 +363,7 @@ nothing and reports `message` at the declaration.
 `Source.mapped` adds text and records the span it was made from, a place in
 the user's file or in an input. When the checker finds an error inside a
 mapped piece, it reports the error at that span. That is how the
-`jpy,0.61` error above lands on the cell. Map the whole expression the
+`tote,18.00` error above lands on the cell. Map the whole expression the
 checker might reject: here, `Some(0.61)` is what has the wrong type, so the
 macro maps `Some(${value})`, not only the value. `Source.mapped_with_hint`
 also attaches a hint to such an error. `Span.on_line` places text on a
