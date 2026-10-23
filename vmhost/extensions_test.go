@@ -112,7 +112,7 @@ impl Extension for Gen {
 ` + helpers
 }
 
-const genMain = "import {\n    ext.gen\n    std/io\n}\n\ngen answer\n\nfn main() {\n    io.print(answer())\n}\n"
+const genMain = "import {\n    ext.gen\n    std/io\n}\n\ngen! answer\n\nfn main() {\n    io.print(answer())\n}\n"
 
 // extensionLoadOrderProgram is a module `app` that uses an extension of
 // module `ext`, beside it: the load-order test's case of a program whose
@@ -123,7 +123,7 @@ import {
     std/io
 }
 
-gen answer ` + "`41`" + `
+gen! answer ` + "`41`" + `
 
 fn main() {
     io.print(answer() + 1)
@@ -282,7 +282,7 @@ func TestExtension_DiagnosticsLandInTheCSV(t *testing.T) {
 
 	os.Remove(csv)
 	text = checkText(t, main)
-	if !strings.Contains(text, "no file data/rates.csv") || !strings.Contains(text, "tables.nomi:4:44") {
+	if !strings.Contains(text, "no file data/rates.csv") || !strings.Contains(text, "tables.nomi:4:54") {
 		t.Errorf("a missing table is not reported at the body:\n%s", text)
 	}
 }
@@ -291,10 +291,10 @@ func TestExtension_DiagnosticsLandInTheCSV(t *testing.T) {
 // two tables reading one file is an error at the second.
 func TestExtension_ProgramCheck(t *testing.T) {
 	dir := copyFixture(t)
-	writeFile(t, filepath.Join(dir, "rates", "more.nomi"), "import constkit.const_table\n\npub const_table again(code: String) -> Int `rates.csv`\n")
+	writeFile(t, filepath.Join(dir, "rates", "more.nomi"), "import constkit.const_table\n\npub const_table! again(code: String) -> Int `rates.csv`\n")
 	writeFile(t, filepath.Join(dir, "rates", "main.nomi"), "import {\n    more\n    std/io\n    tables\n}\n\nfn main() {\n    io.print(Maybe.with_default(tables.rate(\"usd\"), 0) + Maybe.with_default(more.again(\"usd\"), 0))\n}\n")
 	text := checkText(t, filepath.Join(dir, "rates", "main.nomi"))
-	if !strings.Contains(text, "`again` reads data/rates.csv too; a table is read by one const_table") || !strings.Contains(text, "tables.nomi:4:44") {
+	if !strings.Contains(text, "`again` reads data/rates.csv too; a table is read by one const_table") || !strings.Contains(text, "tables.nomi:4:54") {
 		t.Errorf("the ProgramCheck's error is missing:\n%s", text)
 	}
 }
@@ -310,13 +310,13 @@ func TestExtension_Sandbox(t *testing.T) {
 		name, body, helpers, want string
 	}{
 		{"effect", "        io.print(\"expanding\")\n        Declaration.error(decl, \"no\")", "",
-			"the extension `gen` (module ext) could not expand `gen answer`: its `expand` has effects, which an extension may not have while a program is checked ("},
+			"the extension `gen` (module ext) could not expand `gen! answer`: its `expand` has effects, which an extension may not have while a program is checked ("},
 		{"loop", "        spin(0)", "\nfn spin(n: Int) -> Expansion {\n    spin(n + 1)\n}\n",
-			"could not expand `gen answer`: `expand` did not finish within 2000000 steps and 10s"},
+			"could not expand `gen! answer`: `expand` did not finish within 2000000 steps and 10s"},
 		{"memory", "        grow(\"x\")", "\nfn grow(s: String) -> Expansion {\n    grow(s + s)\n}\n",
-			"could not expand `gen answer`: `expand` allocated more than 64 MiB"},
+			"could not expand `gen! answer`: `expand` allocated more than 64 MiB"},
 		{"fault", "        _ = Iter.reduce([1], fn a, b -> a / (b - 1), from: 0)\n        Declaration.error(decl, \"no\")", "",
-			"could not expand `gen answer`: `expand` failed: "},
+			"could not expand `gen! answer`: `expand` failed: "},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -342,15 +342,15 @@ func TestExtension_SourceImportsAndSites(t *testing.T) {
         |> Source.expansion()`
 	src := genExtension(body, "")
 	app := extensionModules(t, src, map[string]string{
-		"main.nomi":  "import {\n    ext.gen\n    other\n    std/io\n}\n\ngen answer\n\nfn main() {\n    io.print(answer())\n    io.print(other.question())\n}\n",
-		"other.nomi": "import ext.gen\n\npub gen question\n",
+		"main.nomi":  "import {\n    ext.gen\n    other\n    std/io\n}\n\ngen! answer\n\nfn main() {\n    io.print(answer())\n    io.print(other.question())\n}\n",
+		"other.nomi": "import ext.gen\n\npub gen! question\n",
 	})
 	if got, want := runText(t, filepath.Join(app, "main.nomi")), "ANSWER+QUESTION\nANSWER+QUESTION\n"; got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
 
-// An expansion that copies a type the declaration names (`gen origin ->
+// An expansion that copies a type the declaration names (`gen! origin ->
 // Point`) uses the declaring file's import of it: the import is not
 // unused. An import neither the file nor the expansion names still is.
 func TestExtension_ExpansionUsesTheDeclaringFilesImports(t *testing.T) {
@@ -358,7 +358,7 @@ func TestExtension_ExpansionUsesTheDeclaringFilesImports(t *testing.T) {
         Source.new()
         |> Source.add("fn ${decl.name}() -> ${result} {\n    #${result}{x: 7}\n}\n")
         |> Source.expansion()`
-	main := "import {\n    ext.gen\n    shapes.{Point, Size}\n    std/io\n}\n\ngen origin -> Point\n\nfn main() {\n    io.print(origin().x)\n}\n"
+	main := "import {\n    ext.gen\n    shapes.{Point, Size}\n    std/io\n}\n\ngen! origin -> Point\n\nfn main() {\n    io.print(origin().x)\n}\n"
 	shapes := "pub struct Point {\n    x: Int\n}\n\npub struct Size {\n    w: Int\n}\n"
 	app := extensionModules(t, genExtension(body, ""), map[string]string{"main.nomi": main, "shapes.nomi": shapes})
 	text := checkText(t, filepath.Join(app, "main.nomi"))
@@ -379,7 +379,7 @@ func TestExtension_ExpansionDeclaresAOnce(t *testing.T) {
 	body := `        Source.new()
         |> Source.add("once ${decl.name}: List<Int> = [1, 2, 3] |> Iter.map(fn n -> n * 2) |> Iter.to_list()\n")
         |> Source.expansion()`
-	main := "import {\n    ext.gen\n    std/io\n}\n\ngen doubled\n\nfn main() {\n    io.print(doubled)\n}\n"
+	main := "import {\n    ext.gen\n    std/io\n}\n\ngen! doubled\n\nfn main() {\n    io.print(doubled)\n}\n"
 	app := extensionModules(t, genExtension(body, ""), map[string]string{"main.nomi": main})
 	if text := checkText(t, filepath.Join(app, "main.nomi")); text != "" {
 		t.Fatalf("the program does not check:\n%s", text)
@@ -399,9 +399,9 @@ func TestExtension_DeclaringAndImporting(t *testing.T) {
 		want string
 	}{
 		{"imported", ok, genMain, ""},
-		{"aliased", ok, strings.Replace(strings.Replace(genMain, "ext.gen", "ext.{gen as constant}", 1), "gen answer", "constant answer", 1), ""},
-		{"not imported", ok, strings.Replace(genMain, "    ext.gen\n", "", 1), "unknown declaration keyword `gen`"},
-		{"private", strings.Replace(ok, "pub extension gen", "extension gen", 1), "import ext.gen\n\ngen answer\n\nfn main() {\n}\n", "'gen' is private and cannot be imported"},
+		{"aliased", ok, strings.Replace(strings.Replace(genMain, "ext.gen", "ext.{gen as constant}", 1), "gen! answer", "constant! answer", 1), ""},
+		{"not imported", ok, strings.Replace(genMain, "    ext.gen\n", "", 1), "unknown declaration keyword `gen!`"},
+		{"private", strings.Replace(ok, "pub extension gen", "extension gen", 1), "import ext.gen\n\ngen! answer\n\nfn main() {\n}\n", "'gen' is private and cannot be imported"},
 		{"no impl", strings.Replace(ok, "impl Extension for Gen", "impl Gen", 1), genMain, "`Gen` implements no `Extension` in this file, so the extension `gen` has nothing to run"},
 		{"unknown type", strings.Replace(ok, "pub extension gen: Gen", "pub extension gen: Missing", 1), genMain, "Missing"},
 	}
@@ -434,7 +434,7 @@ func TestExtension_Staging(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "gen.nomi"), genExtension("        Source.expansion(Source.new())", ""))
 	writeFile(t, filepath.Join(dir, "main.nomi"), strings.Replace(genMain, "ext.gen", "gen.gen", 1))
 	text := checkText(t, filepath.Join(dir, "main.nomi"))
-	want := "`gen` is an extension this module declares, and a module cannot use its own extensions"
+	want := "`gen!` is an extension this module declares, and a module cannot use its own extensions"
 	if !strings.Contains(text, want) {
 		t.Errorf("got:\n%s\nwant it to hold %q", text, want)
 	}
@@ -443,7 +443,7 @@ func TestExtension_Staging(t *testing.T) {
 // A request may name only files under the declaring module's root.
 func TestExtension_RequestStaysInTheModule(t *testing.T) {
 	src := strings.Replace(genExtension("        Source.expansion(Source.new())", ""), `#Request{files: [], sites: ["gen"]}`, `#Request{files: ["../ext/ext.nomi"], sites: []}`, 1)
-	app := extensionModules(t, src, map[string]string{"main.nomi": "import ext.gen\n\ngen answer\n\nfn main() {\n}\n"})
+	app := extensionModules(t, src, map[string]string{"main.nomi": "import ext.gen\n\ngen! answer\n\nfn main() {\n}\n"})
 	text := checkText(t, filepath.Join(app, "main.nomi"))
 	if !strings.Contains(text, "asks to read \"../ext/ext.nomi\", which is not under the module root") {
 		t.Errorf("got:\n%s", text)
@@ -485,7 +485,7 @@ func TestExtension_Cache(t *testing.T) {
 func TestExtensionExpansionCost(t *testing.T) {
 	dir := copyFixture(t)
 	tables := filepath.Join(dir, "rates", "tables.nomi")
-	writeFile(t, tables, "import constkit.const_table\n\npub const_table rate(code: String) -> Int `rates.csv`\n")
+	writeFile(t, tables, "import constkit.const_table\n\npub const_table! rate(code: String) -> Int `rates.csv`\n")
 	perRow := map[int]int64{}
 	for _, rows := range []int{1000, 10000} {
 		var b strings.Builder
@@ -521,7 +521,7 @@ func TestExtension_RelatedLocationsInTheExpansionMove(t *testing.T) {
 	cases := []struct {
 		name, result, want string
 	}{
-		{"unmapped", `Source.add("Int")`, "the return type is declared here (in the code the extension `gen` generated for `gen answer`; `nomi expand` prints it)"},
+		{"unmapped", `Source.add("Int")`, "the return type is declared here (in the code the extension `gen` generated for `gen! answer`; `nomi expand` prints it)"},
 		{"mapped", `Source.mapped("Int", Declaration.name_span(decl))`, "the return type is declared here"},
 	}
 	for _, c := range cases {
@@ -536,7 +536,7 @@ func TestExtension_RelatedLocationsInTheExpansionMove(t *testing.T) {
 			if !strings.Contains(text, "return type mismatch: expected Int, got String") {
 				t.Fatalf("the mismatch is not reported:\n%s", text)
 			}
-			if !strings.Contains(text, filepath.Join(app, "main.nomi")+":6:5: note: "+c.want) {
+			if !strings.Contains(text, filepath.Join(app, "main.nomi")+":6:6: note: "+c.want) {
 				t.Errorf("the return type is not placed at the declaration's name with %q:\n%s", c.want, text)
 			}
 			if c.name == "mapped" && strings.Contains(text, "in the code the extension") {
@@ -563,7 +563,7 @@ func TestExtension_AFailedExpansionIsReportedAlone(t *testing.T) {
             }
             _ -> Source.new() |> Source.add("pub fn ${decl.name}() -> Int {\n    42\n}\n") |> Source.expansion()
         }`
-	other := "import ext.gen\n\npub gen broken\n\npub gen stale\n"
+	other := "import ext.gen\n\npub gen! broken\n\npub gen! stale\n"
 	main := "import {\n    other\n    std/io\n}\n\nfn main() {\n    io.print(other.broken() + other.stale())\n    io.print(1 + \"x\")\n}\n"
 	app := extensionModules(t, genExtension(body, ""), map[string]string{"main.nomi": main, "other.nomi": other})
 	text := checkText(t, filepath.Join(app, "main.nomi"))
@@ -578,7 +578,7 @@ func TestExtension_AFailedExpansionIsReportedAlone(t *testing.T) {
 		}
 	}
 
-	writeFile(t, filepath.Join(app, "other.nomi"), "import ext.gen\n\npub gen fixed\n\npub gen stale\n")
+	writeFile(t, filepath.Join(app, "other.nomi"), "import ext.gen\n\npub gen! fixed\n\npub gen! stale\n")
 	writeFile(t, filepath.Join(app, "main.nomi"), strings.Replace(main, "other.broken()", "other.fixed()", 1))
 	text = checkText(t, filepath.Join(app, "main.nomi"))
 	for _, want := range []string{"stale is out of date", "main.nomi:8:"} {
@@ -593,7 +593,7 @@ func TestExtension_AFailedExpansionIsReportedAlone(t *testing.T) {
 func TestExtension_TypesADeclarationWritesAreUses(t *testing.T) {
 	body := `        e = Source.new() |> Source.add("fn origin() -> Int {\n    7\n}\n") |> Source.expansion()
         #{..e, diagnostics: Declaration.error(decl, "the shape is not described yet").diagnostics}`
-	main := "import {\n    ext.gen\n    shapes.{Point, Size}\n    std/io\n}\n\ngen origin -> Point\n\nfn main() {\n    io.print(origin())\n}\n"
+	main := "import {\n    ext.gen\n    shapes.{Point, Size}\n    std/io\n}\n\ngen! origin -> Point\n\nfn main() {\n    io.print(origin())\n}\n"
 	shapes := "pub struct Point {\n    x: Int\n}\n\npub struct Size {\n    w: Int\n}\n"
 	app := extensionModules(t, genExtension(body, ""), map[string]string{"main.nomi": main, "shapes.nomi": shapes})
 	text := checkText(t, filepath.Join(app, "main.nomi"))
@@ -605,5 +605,51 @@ func TestExtension_TypesADeclarationWritesAreUses(t *testing.T) {
 	}
 	if !strings.Contains(text, "imported name 'Size' is unused") {
 		t.Errorf("the import nothing uses is not reported:\n%s", text)
+	}
+}
+
+// An extension's keyword is marked with `!` and written qualified by the
+// file API object of a whole-file import (`constkit.const_table!`, under an
+// alias too) or bare after an item import (`import constkit.const_table`),
+// as a function is. A qualified keyword the file does not declare, a
+// qualifier no import binds, a bare keyword no import brings and a keyword
+// with no `!` are errors that say so, and a body's tag reaches the
+// extension, which may refuse it.
+func TestExtension_QualifiedKeywords(t *testing.T) {
+	dir := copyFixture(t)
+	tables := filepath.Join(dir, "rates", "tables.nomi")
+	main := filepath.Join(dir, "rates", "main.nomi")
+	const names = "\n/// What each currency is called.\npub constkit.const_table! currency_name(code: String) -> String `names.csv`\n"
+
+	for _, src := range []string{
+		"import constkit as ck\n\npub ck.const_table! rate(code: String) -> Int `rates.csv`\n\npub ck.const_table! currency_name(code: String) -> String `names.csv`\n",
+		"import constkit.const_table\n\npub const_table! rate(code: String) -> Int `rates.csv`\n\npub const_table! currency_name(code: String) -> String `names.csv`\n",
+		"import constkit.{const_table as table}\n\npub table! rate(code: String) -> Int `rates.csv`\n\npub table! currency_name(code: String) -> String `names.csv`\n",
+	} {
+		writeFile(t, tables, src)
+		if text := checkText(t, main); text != "" {
+			t.Fatalf("the check of\n%s\nfails:\n%s", src, text)
+		}
+	}
+
+	for _, c := range []struct{ src, want, hint string }{
+		{"import constkit\n\npub constkit.const_tabel! rate(code: String) -> Int `rates.csv`\n" + names,
+			"tables.nomi:3:5: file `constkit` has no extension `const_tabel`", "its extension is `const_table!`"},
+		{"import constkit\n\npub kit.const_table! rate(code: String) -> Int `rates.csv`\n" + names,
+			"tables.nomi:3:5: `kit` names no imported file, so `kit.const_table!` names no extension", "imported whole: `import kit`"},
+		{"pub const_table! rate(code: String) -> Int `rates.csv`\n\npub const_table! currency_name(code: String) -> String `names.csv`\n",
+			"tables.nomi:1:5: unknown declaration keyword `const_table!`", "`mylib.const_table!` after `import mylib`"},
+		{"import constkit\n\npub constkit.const_table rate(code: String) -> Int `rates.csv`\n" + names,
+			"tables.nomi:3:5: `constkit.const_table` is an extension's keyword, so it is written `constkit.const_table!`", "the `!` tells a reader that a library expands the declaration"},
+		{"import constkit.const_table\n\npub const_table rate(code: String) -> Int `rates.csv`\n" + names,
+			"tables.nomi:3:5: `const_table` is an extension's keyword, so it is written `const_table!`", ""},
+		{"import constkit\n\npub constkit.const_table! rate(code: String) -> Int Csv`rates.csv`\n" + names,
+			"a const_table's body is the path of its CSV file and takes no tag: remove `Csv`", ""},
+	} {
+		writeFile(t, tables, c.src)
+		text := checkText(t, main)
+		if !strings.Contains(text, c.want) || !strings.Contains(text, c.hint) {
+			t.Errorf("the check of\n%s\nsays\n%s\nwant %q and %q", c.src, text, c.want, c.hint)
+		}
 	}
 }

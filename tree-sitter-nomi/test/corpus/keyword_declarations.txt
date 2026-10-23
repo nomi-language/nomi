@@ -56,6 +56,47 @@ query user_by_email(email: String) -> Maybe<User> `select 1`
       (raw_string_content))))
 
 ================================================================================
+An extension's keyword is qualified by its file, and a body may be tagged
+================================================================================
+
+pub sqlkit.database! main
+pub sqlkit.query! orders(user_id: Int) Sql`
+    SELECT id
+    FROM orders
+    `
+query! user Sql`SELECT 1`
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (keyword_declaration
+    (pub)
+    module: (identifier)
+    keyword: (identifier)
+    mark: (extension_mark)
+    name: (identifier))
+  (keyword_declaration
+    (pub)
+    module: (identifier)
+    keyword: (identifier)
+    mark: (extension_mark)
+    name: (identifier)
+    (parameters
+      (parameter
+        name: (identifier)
+        (type_identifier)))
+    body: (raw_tagged_string
+      tag: (type_identifier)
+      (raw_string_content)))
+  (keyword_declaration
+    keyword: (identifier)
+    mark: (extension_mark)
+    name: (identifier)
+    body: (raw_tagged_string
+      tag: (type_identifier)
+      (raw_string_content))))
+
+================================================================================
 An extension declaration names its implementing type
 ================================================================================
 

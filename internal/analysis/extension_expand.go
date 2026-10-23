@@ -131,6 +131,9 @@ type ExtensionBody struct {
 	Text                           string
 	Span                           ExtensionSpan
 	StartLine, StartCol, IndentCol int
+	// Tag is the typed-literal tag written before the body (`Sql` in
+	// Sql`...`), empty for none.
+	Tag string
 }
 
 // ExtensionDeclaration is std/extension's Declaration.
@@ -309,6 +312,59 @@ func importedExtension(nodes []ast.Node, keyword string) (name string, path []st
 	return "", nil, false
 }
 
+// fileImportNamed finds the whole-file import that binds module, the file
+// API object a qualified keyword (`sqlkit.query`) is written with: a
+// path-only import (`import sqlkit`, `import lib/tables as t`) or one whose
+// brace list holds `self`. It answers the import's path.
+func fileImportNamed(nodes []ast.Node, module string) ([]string, bool) {
+	check := func(stmt *ast.ImportStmt) ([]string, bool) {
+		if len(stmt.Names) > 0 && !stmt.IncludeParent {
+			return nil, false
+		}
+		if stmt.FileSegments > 0 && stmt.FileSegments < len(stmt.ModulePath) {
+			// `std/maybe.Maybe.{self}` binds a type, not a file.
+			return nil, false
+		}
+		path := importStmtPath(stmt)
+		if len(path) == 0 {
+			return nil, false
+		}
+		bound := path[len(path)-1]
+		if stmt.ModuleAlias != nil {
+			bound = ast.ImportNodeName(stmt.ModuleAlias)
+		}
+		return path, bound == module
+	}
+	for _, n := range nodes {
+		switch s := n.(type) {
+		case *ast.ImportStmt:
+			if path, ok := check(s); ok {
+				return path, true
+			}
+		case *ast.ImportBlock:
+			for _, e := range s.Entries {
+				if path, ok := check(e); ok {
+					return path, true
+				}
+			}
+		}
+	}
+	return nil, false
+}
+
+// declaredExtensions are the names of the `pub extension` declarations of
+// the file whose text is text, in order.
+func declaredExtensions(text string) []string {
+	nodes, _ := parser.ParseWithRecovery(lexer.Lex(text))
+	var out []string
+	for _, n := range nodes {
+		if d, ok := n.(*ast.ExtensionDecl); ok && d.Public {
+			out = append(out, d.Name)
+		}
+	}
+	return out
+}
+
 // moduleRootOf is the root of the module the file at path is in: the
 // nearest directory above it holding nomi.toml.
 func moduleRootOf(path string) string {
@@ -327,10 +383,24 @@ func moduleRootOf(path string) string {
 
 // expandExtension expands kd, a declaration written with a keyword no
 // built-in declaration has, at site: into kd carrying its expansion,
-// followed by the declarations it expanded to, at the band slot. A keyword
-// no import brings stays unexpanded, for the checker to refuse.
+// followed by the declarations it expanded to, at the band slot. The
+// keyword is qualified by the file API object of a whole-file import
+// (`sqlkit.query` after `import sqlkit`), or bare and brought by an item
+// import (`query` after `import sqlkit.query`), as a function is. A keyword
+// no import brings, or one the imported file does not declare, stays
+// unexpanded, for the checker to refuse.
 func expandExtension(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite, slot int) []ast.Node {
-	extName, importPath, ok := importedExtension(nodes, kd.Keyword)
+	var (
+		extName    string
+		importPath []string
+		ok         bool
+	)
+	if kd.Module != "" {
+		extName = kd.Keyword
+		importPath, ok = fileImportNamed(nodes, kd.Module)
+	} else {
+		extName, importPath, ok = importedExtension(nodes, kd.Keyword)
+	}
 	// An in-memory program's root is its virtual files' `.`, which names no
 	// module on disk an extension could come from.
 	if !ok || !filepath.IsAbs(site.Root) || len(importPath) == 0 || importPath[0] == "std" {
@@ -340,6 +410,15 @@ func expandExtension(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite,
 	if !found {
 		return []ast.Node{kd}
 	}
+	if kd.Module != "" {
+		// An item import of a name the file does not export is an error
+		// at the import; a qualified keyword is checked here, and the
+		// checker says what the file does declare.
+		text, read := site.read(file)
+		if !read || !slices.Contains(declaredExtensions(text), extName) {
+			return []ast.Node{kd}
+		}
+	}
 	extRoot := moduleRootOf(file)
 	extModule := ""
 	if m, err := LoadManifest(extRoot); err == nil {
@@ -348,19 +427,23 @@ func expandExtension(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite,
 	e := &extensionExpansion{decl: kd, name: extName, module: extModule, root: site.Root, file: site.ModulePath + ".nomi", base: slot}
 	kd.Expansion = ast.NewExpansion(kd.Keyword, e)
 	keywordErr := func(msg string, hints ...string) {
-		te := TypeError{Line: kd.Line, Col: kd.Col, EndLine: kd.Line, EndCol: kd.Col + len(kd.Keyword), Message: msg}
+		te := TypeError{Line: kd.Line, Col: kd.Col, EndLine: kd.Line, EndCol: kd.KeywordEndCol(), Message: msg}
 		for _, h := range hints {
 			te = te.WithHint(h)
 		}
 		e.errs = append(e.errs, te)
 	}
 	if extRoot == "" || sameDir(extRoot, site.Root) {
-		keywordErr(fmt.Sprintf("`%s` is an extension this module declares, and a module cannot use its own extensions", kd.Keyword),
+		keywordErr(fmt.Sprintf("`%s` is an extension this module declares, and a module cannot use its own extensions", kd.QualifiedKeyword()),
 			"the compiler runs an extension's code before it checks the module that uses it, so move the extension to a module of its own and require it in go.mod")
 		return []ast.Node{kd}
 	}
+	if !kd.Marked {
+		// The declaration still expands, so this is the only error.
+		e.errs = append(e.errs, unmarkedExtensionError(kd))
+	}
 	if site.Extensions == nil {
-		keywordErr(fmt.Sprintf("this `%s` declaration cannot be expanded here: this build runs no extensions", kd.Keyword))
+		keywordErr(fmt.Sprintf("this `%s` declaration cannot be expanded here: this build runs no extensions", kd.QualifiedKeyword()))
 		return []ast.Node{kd}
 	}
 	call := &ExtensionCall{
@@ -382,7 +465,7 @@ func expandExtension(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite,
 	e.call, e.host, e.requested = &kept, site.Extensions, res.Requested
 	label := fmt.Sprintf("`%s` (module %s)", extName, extModule)
 	if res.Failure != "" {
-		keywordErr(fmt.Sprintf("the extension %s could not expand `%s %s`: %s", label, kd.Keyword, kd.Name, res.Failure), res.FailureHints...)
+		keywordErr(fmt.Sprintf("the extension %s could not expand `%s %s`: %s", label, kd.QualifiedKeyword(), kd.Name, res.Failure), res.FailureHints...)
 		return []ast.Node{kd}
 	}
 	for _, d := range res.Diagnostics {
@@ -394,7 +477,7 @@ func expandExtension(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite,
 	}
 	e.source, e.spans = res.Source, res.Spans
 	illFormed := func(msg string) []ast.Node {
-		keywordErr(fmt.Sprintf("the extension %s expanded `%s %s` to ill-formed Nomi, a defect in the extension: %s", label, kd.Keyword, kd.Name, msg),
+		keywordErr(fmt.Sprintf("the extension %s expanded `%s %s` to ill-formed Nomi, a defect in the extension: %s", label, kd.QualifiedKeyword(), kd.Name, msg),
 			"`nomi expand` prints what the declaration expands to")
 		e.source = ""
 		return []ast.Node{kd}
@@ -446,7 +529,7 @@ func (e *extensionExpansion) place(te *TypeError, span ExtensionSpan) {
 	file := filepath.ToSlash(filepath.Clean(span.File))
 	switch {
 	case span.Line <= 0 || file == ".." || strings.HasPrefix(file, "../") || filepath.IsAbs(span.File):
-		te.Line, te.Col, te.EndLine, te.EndCol = kd.Line, kd.Col, kd.Line, kd.Col+len(kd.Keyword)
+		te.Line, te.Col, te.EndLine, te.EndCol = kd.Line, kd.Col, kd.Line, kd.KeywordEndCol()
 		return
 	case file == e.file || span.File == "":
 		te.File = ""
@@ -471,7 +554,7 @@ func extensionDeclaration(kd *ast.KeywordDecl, file string) ExtensionDeclaration
 	}
 	d := ExtensionDeclaration{
 		Keyword: kd.Keyword, Name: kd.Name, Public: kd.Public, Doc: kd.Doc, File: file,
-		Span: ExtensionSpan{File: file, Line: kd.Line, Col: kd.Col, EndLine: kd.Line, EndCol: kd.Col + len(kd.Keyword)},
+		Span: ExtensionSpan{File: file, Line: kd.Line, Col: kd.Col, EndLine: kd.Line, EndCol: kd.KeywordEndCol()},
 	}
 	for _, p := range kd.Params {
 		ep := ExtensionParam{Name: p.Name, Span: ExtensionSpan{File: file, Line: p.Line, Col: p.Col, EndLine: p.Line, EndCol: p.Col + len(p.Name)}}
@@ -488,7 +571,7 @@ func extensionDeclaration(kd *ast.KeywordDecl, file string) ExtensionDeclaration
 		d.Result = &t
 	}
 	if b := kd.Body; b != nil {
-		body := &ExtensionBody{Text: b.Value}
+		body := &ExtensionBody{Text: b.Value, Tag: kd.BodyTag}
 		sl, sc := kd.BodyPosition(0)
 		el, ec := kd.BodyPosition(len(b.Value))
 		body.Span = ExtensionSpan{File: file, Line: sl, Col: sc, EndLine: el, EndCol: ec}
@@ -733,8 +816,8 @@ func (e *extensionExpansion) relocate(te TypeError) TypeError {
 	}
 	kd := e.decl
 	te.File = ""
-	te.Line, te.Col, te.EndLine, te.EndCol = kd.Line, kd.Col, kd.Line, kd.Col+len(kd.Keyword)
-	te.Message = fmt.Sprintf("the extension `%s` (module %s) expanded `%s %s` to code with an error, a defect in the extension: %s", e.name, e.module, kd.Keyword, kd.Name, te.Message)
+	te.Line, te.Col, te.EndLine, te.EndCol = kd.Line, kd.Col, kd.Line, kd.KeywordEndCol()
+	te.Message = fmt.Sprintf("the extension `%s` (module %s) expanded `%s %s` to code with an error, a defect in the extension: %s", e.name, e.module, kd.QualifiedKeyword(), kd.Name, te.Message)
 	return te.WithHint("`nomi expand` prints what the declaration expands to")
 }
 
@@ -751,7 +834,7 @@ func (e *extensionExpansion) relocateRelated(r RelatedInfo) RelatedInfo {
 	kd := e.decl
 	r.File = ""
 	r.Line, r.Col, r.EndLine, r.EndCol = kd.NameLine, kd.NameCol, kd.NameLine, kd.NameCol+len(kd.Name)
-	r.Message += fmt.Sprintf(" (in the code the extension `%s` generated for `%s %s`; `nomi expand` prints it)", e.name, kd.Keyword, kd.Name)
+	r.Message += fmt.Sprintf(" (in the code the extension `%s` generated for `%s %s`; `nomi expand` prints it)", e.name, kd.QualifiedKeyword(), kd.Name)
 	return r
 }
 

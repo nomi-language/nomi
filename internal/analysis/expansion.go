@@ -196,7 +196,7 @@ func (c *checker) checkExpansionBody(fn *ast.FuncDef) {
 		if e.File != "" || !IsSynthesizedLine(e.Line) {
 			continue
 		}
-		e.Line, e.Col, e.EndLine, e.EndCol = d.Line, d.Col, d.Line, d.Col+len(d.Keyword)
+		e.Line, e.Col, e.EndLine, e.EndCol = d.Line, d.Col, d.Line, d.KeywordEndCol()
 		e.Message = fmt.Sprintf("the function `%s %s` expands to is ill-formed, a defect in Nomi: %s", d.Keyword, d.Name, e.Message)
 	}
 }
@@ -221,10 +221,9 @@ func ExpandDeclarations(nodes []ast.Node, site *ExpansionSite) []ast.Node {
 	hasMessage, hasExtension := false, false
 	for _, n := range nodes {
 		if kd, ok := n.(*ast.KeywordDecl); ok && kd.Expansion == nil {
-			switch kd.Keyword {
-			case keywordMessage, keywordNoun:
+			if isBuiltinKeyword(kd) {
 				hasMessage = true
-			default:
+			} else {
 				hasExtension = true
 			}
 		}
@@ -254,9 +253,9 @@ func ExpandDeclarations(nodes []ast.Node, site *ExpansionSite) []ast.Node {
 		switch {
 		case !ok || kd.Expansion != nil:
 			add(n)
-		case kd.Keyword == keywordMessage:
+		case kd.Module == "" && kd.Keyword == keywordMessage:
 			add(expandMessage(kd, site, cats, synthSlot(synthOriginDecl, index, synthKindEquatable)))
-		case kd.Keyword == keywordNoun:
+		case kd.Module == "" && kd.Keyword == keywordNoun:
 			add(expandNoun(kd, site, cats, synthSlot(synthOriginDecl, index, synthKindEquatable)))
 		default:
 			add(expandExtension(kd, nodes, site, synthSlot(synthOriginDecl, index, synthKindExpansion))...)

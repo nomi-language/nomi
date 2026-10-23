@@ -53,7 +53,7 @@ func (c *checker) checkNoun(o *ast.OnceBinding, e *nounExpansion) bool {
 	}
 	src := pluralLocale(e.source, false)
 	if len(src.Genders) > 0 {
-		c.errors = append(c.errors, TypeError{Line: kd.Line, Col: kd.Col, EndLine: kd.Line, EndCol: kd.Col + len(kd.Keyword),
+		c.errors = append(c.errors, TypeError{Line: kd.Line, Col: kd.Col, EndLine: kd.Line, EndCol: kd.KeywordEndCol(),
 			Message: fmt.Sprintf("`noun %s` is declared in %s, whose nouns have a grammatical gender, which a `noun` declaration has no place to give", kd.Name, languageName(e.source))}.
 			WithHint("declare nouns in a project whose `[i18n].source_locale` is a language without grammatical gender, such as English"))
 	}

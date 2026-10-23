@@ -13,9 +13,15 @@
 //#         fn expand(decl: Declaration, config: Json, inputs: List<Input>, sites: List<Site>) -> Expansion { ... }
 //#     }
 //#
-//# Another module imports the keyword (`import constkit.{const_table}`)
-//# and writes declarations by the general rule
-//# `[pub] keyword name [(params)] [-> type] [raw body]`. The compiler runs
+//# Another module imports the file (`import constkit`) and writes
+//# declarations by the general rule
+//# `[pub] [file.]keyword! name [(params)] [-> type] [[Tag]raw body]`:
+//# ``pub constkit.const_table! rate(code: String) -> Int `rates.csv` ``, the
+//# keyword qualified by the file and marked with `!`, or bare
+//# (`const_table! rate ...`) after an item import, `import
+//# constkit.const_table`. A body may carry a typed literal's tag
+//# (``Sql`SELECT 1` ``), which names its language for editors and reaches
+//# the extension as `Body.tag`. The compiler runs
 //# `request`, reads the files it asks for, runs `expand` and checks the
 //# Nomi source it returns as part of the declaring file. Both run on the VM
 //# while the program is checked, by `nomi check` and the language server
@@ -99,20 +105,25 @@ pub struct Param {
 /// A declaration's raw body: the text between its backticks, without the
 /// indentation a multi-line body's lines share, and where it is. Its first
 /// line starts at `start_line` and `start_col`; each later line starts at
-/// `indent_col` of the next source line.
+/// `indent_col` of the next source line. `tag` is the typed-literal tag
+/// written right before the opening backtick, which names the body's
+/// language for editors (`Sql` in ``sqlkit.query! q Sql`SELECT 1` ``), and
+/// `None` for an untagged body. An extension that wants one reports a
+/// missing or different tag with `Declaration.error`.
 pub struct Body {
     text: String
     span: Span
     start_line: Int
     start_col: Int
     indent_col: Int
+    tag: Maybe<String>
 }
 
 impl Body {
     /// The span of `text` on line `line` of the body (0 for its first
     /// line), after the text `before` on that line.
     //! s = #Span{file: "a.nomi", line: 1, col: 1, end_line: 1, end_col: 1}
-    //! b = #Body{text: "x\ny z", span: s, start_line: 4, start_col: 12, indent_col: 5}
+    //! b = #Body{text: "x\ny z", span: s, start_line: 4, start_col: 12, indent_col: 5, tag: None}
     //! assert Body.span(b, 0, "", "x") == #Span{file: "a.nomi", line: 4, col: 12, end_line: 4, end_col: 13}
     //! assert Body.span(b, 1, "y ", "z") == #Span{file: "a.nomi", line: 5, col: 7, end_line: 5, end_col: 8}
     //
@@ -136,9 +147,10 @@ impl Body {
 }
 
 /// A declaration written with an extension's keyword, as the parser read
-/// it: `pub const_table rates(code: String) -> Int `data/rates.csv``.
-/// `file` is the declaring file's path from the module root, and `span`
-/// is the declaration's keyword.
+/// it: ``pub constkit.const_table! rates(code: String) -> Int `data/rates.csv` ``.
+/// `keyword` is the keyword alone (`const_table`), with no qualifier and no
+/// `!`. `file` is the declaring file's path from the module root, and
+/// `span` is the declaration's keyword with its `!`.
 pub struct Declaration {
     keyword: String
     name: String
@@ -157,9 +169,9 @@ impl Declaration {
         #Span{
             file: decl.file,
             line: decl.span.line,
-            col: decl.span.col + byte_length(decl.keyword) + 1,
+            col: decl.span.end_col + 1,
             end_line: decl.span.line,
-            end_col: decl.span.col + byte_length(decl.keyword) + 1 + byte_length(decl.name),
+            end_col: decl.span.end_col + 1 + byte_length(decl.name),
         }
     }
 

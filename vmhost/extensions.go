@@ -93,7 +93,8 @@ func Extensions() analysis.ExtensionHost { return &extensionHost{} }
 // Expansion is what one declaration of a file expanded to, as `nomi expand`
 // shows it.
 type Expansion struct {
-	// Keyword and Name are the declaration's, Line its line; Extension
+	// Keyword is the declaration's keyword as written (`constkit.const_table`)
+	// and Name its name, Line its line; Extension
 	// and Module name the extension that expanded it.
 	Keyword, Name     string
 	Line              int
@@ -133,7 +134,7 @@ func Expansions(path string) ([]Expansion, error) {
 		if !ok {
 			continue
 		}
-		x := Expansion{Keyword: kd.Keyword, Name: kd.Name, Line: kd.Line, Extension: name, Module: module}
+		x := Expansion{Keyword: kd.QualifiedKeyword(), Name: kd.Name, Line: kd.Line, Extension: name, Module: module}
 		x.Source, _ = analysis.ExtensionSource(kd)
 		for _, e := range analysis.ExtensionErrors(kd) {
 			at := path
@@ -703,11 +704,13 @@ func declarationArgs(d analysis.ExtensionDeclaration) []any {
 		result = typeTextFields(*d.Result)
 	}
 	hasBody := d.Body != nil
-	body := Fields{"text": "", "span": spanFields(d.Span), "start_line": 0, "start_col": 0, "indent_col": 0}
+	body := analysis.ExtensionBody{Span: d.Span}
 	if hasBody {
-		body = Fields{"text": d.Body.Text, "span": spanFields(d.Body.Span), "start_line": d.Body.StartLine, "start_col": d.Body.StartCol, "indent_col": d.Body.IndentCol}
+		body = *d.Body
 	}
-	return []any{d.Keyword, d.Name, d.Public, params, hasResult, result, hasBody, body, d.Doc, d.File, spanFields(d.Span)}
+	return []any{d.Keyword, d.Name, d.Public, params, hasResult, result,
+		hasBody, body.Text, spanFields(body.Span), body.StartLine, body.StartCol, body.IndentCol, body.Tag != "", body.Tag,
+		d.Doc, d.File, spanFields(d.Span)}
 }
 
 func spanFields(s analysis.ExtensionSpan) Fields {

@@ -95,6 +95,8 @@ func symbolKindToCompletionKind(kind analysis.SymbolKind) protocol.CompletionIte
 		return protocol.CompletionItemKindModule
 	case analysis.SymbolInterfaceMethod:
 		return protocol.CompletionItemKindMethod
+	case analysis.SymbolExtension:
+		return protocol.CompletionItemKindKeyword
 	default:
 		return protocol.CompletionItemKindText
 	}

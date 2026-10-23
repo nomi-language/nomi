@@ -10798,21 +10798,34 @@ pub message cart_items(count: Int) `
 
 #### Keyword declarations
 
-A top-level declaration that starts with two names is a **keyword
-declaration**, read by one rule whatever the keyword:
+A top-level declaration that starts with a keyword and a name is a
+**keyword declaration**, read by one rule whatever the keyword:
 
 ```
-[pub] keyword name [(params)] [-> type] [raw body]
+[pub] [file.]keyword[!] name [(params)] [-> type] [[Tag]raw body]
 ```
 
 Each part after the name may be left out: `message cart_items(count: Int)
-`...``, `noun item `...`` and `database main` all fit it. Two names in a row
-start nothing else at the top of a file, and a line break between them ends
-a statement. The body is a backtick raw string. The keyword decides what the
-declaration means: `message` and `noun` are Nomi's; a keyword the file
-imports from another module's `extension` declaration is that extension's
-(§44); any other keyword is `` unknown declaration keyword `database` ``.
-`nomi fmt` prints each part that was written.
+`...``, `noun item `...``, `sqlkit.database! main` and ``sqlkit.query!
+orders(user_id: Int) Sql`SELECT ...` `` all fit it. A keyword and a name in
+a row start nothing else at the top of a file, and a line break between
+them ends a statement. The body is a backtick raw string, and may be a
+typed literal's raw form: a tag written right before the opening backtick
+names the body's language, so editors highlight it as they highlight that
+typed literal (`Sql` as SQL). The tag is not a type and needs no import.
+
+The keyword decides what the declaration means. `message` and `noun` are
+Nomi's, written bare and unmarked; their body is MessageFormat 2 and takes
+no tag (`` a `message` body is MessageFormat 2 text and takes no tag: remove
+`Mf2` ``), and `message!` is `` `message` is built in; write it without `!`
+``. Any other keyword is an extension's (§44), marked with a `!` written
+against it, so a reader can tell that a library expands the declaration:
+qualified by the file it comes from (`sqlkit.query!`), or bare after an
+item import. An extension's keyword written without its `!` is the error ``
+`sqlkit.query` is an extension's keyword, so it is written `sqlkit.query!`
+``, and a keyword nothing declares is `` unknown declaration keyword
+`database!` ``. `nomi fmt` prints each part that was written, the `!` and
+the tag against what they mark.
 
 #### The declaration
 
@@ -11551,18 +11564,30 @@ the module's public surface, as a `pub` function is.
 
 ### Using one
 
-A file imports the keyword by name, from a module its `go.mod` requires,
-and writes declarations with it:
+A file imports the extension's file from a module its `go.mod` requires,
+and writes declarations with the keyword qualified by it and marked with
+`!`, as it calls a function of the file (`io.print`):
 
 ```nomi
-import constkit.const_table
+import constkit
 
 /// Exchange rates to the euro, in basis points.
-pub const_table rate(code: String) -> Int `rates.csv`
+pub constkit.const_table! rate(code: String) -> Int `rates.csv`
 ```
 
-The import may rename the keyword (`import constkit.{const_table as
-table}`). A module cannot use an extension it declares, as a Rust crate
+The qualifier is the file API object the import binds (§14): `constkit`
+after `import constkit` (the module's root file `constkit.nomi`), `ck`
+after `import constkit as ck`, `tables` after `import constkit/tables`. A
+qualifier no import binds is `` `kit` names no imported file, so
+`kit.const_table!` names no extension ``, and a keyword the file does not
+declare as a `pub extension` is `` file `constkit` has no extension
+`const_tabel` ``, whose hint lists the file's extensions. As with a
+function, an item import brings the keyword in bare instead: after `import
+constkit.const_table` the declaration is `pub const_table! rate(...)`, and
+the import may rename it (`import constkit.{const_table as table}`, then
+`table! rate(...)`); the usual rules for an item import apply, so an
+unused or clashing one is an error. Nomi's own `message` and `noun` are
+never qualified. A module cannot use an extension it declares, as a Rust crate
 cannot use its own procedural macros: the compiler runs an extension's code
 before it checks the module that uses it, so the declaration is the error
 `` `const_table` is an extension this module declares, and a module cannot
@@ -11577,13 +11602,18 @@ two of its impl's functions. `request(decl, config)` says what to read:
 `sites`, keywords whose declarations in the module the extension wants to
 know. `expand(decl, config, inputs, sites)` then receives:
 
-- `decl`, the `Declaration` as the parser read it: its keyword, name,
-  visibility, parameters and result type as written (`TypeText`: the text,
-  which the extension never resolves, and where it is), its raw body
-  (`Body`: the text without the indentation a multi-line body's lines share,
-  and where each line starts, so `Body.span` places a part of it), its doc
-  comment, the declaring file's path from the module root, and the keyword's
-  position;
+- `decl`, the `Declaration` as the parser read it: its keyword (alone,
+  `const_table`, with no qualifier or `!`), name, visibility, parameters
+  and result type as written (`TypeText`: the text, which the extension
+  never resolves, and where it is), its raw body (`Body`: the text without
+  the indentation a multi-line body's lines share, where each line starts,
+  so `Body.span` places a part of it, and its tag, `Some("Sql")` for
+  ``Sql`...` `` and `None` for an untagged body), its doc comment, the
+  declaring file's path from the module root, and the keyword's position,
+  its `!` included. An extension that wants a tag, or none, says so with
+  `Declaration.error`: constkit's `const_table` body is a path, so
+  ``Csv`rates.csv` `` is `` a const_table's body is the path of its CSV
+  file and takes no tag: remove `Csv` ``;
 - `config`, the table of the declaring module's `nomi.toml` named after the
   extension's module (`[constkit]`), as `Json`, `Json.Null` when there is
   none;
@@ -11615,7 +11645,7 @@ file:
   which only it sees, under names the file's code cannot write; an import
   with selected names is an error. A name the source uses through one of
   the declaring file's own imports is the file's use of that import, so an
-  import that only a declaration's types need (`query user(id: Int) ->
+  import that only a declaration's types need (`sqlkit.query! user(id: Int) ->
   Maybe<User>`, whose expansion returns `Maybe<User>`) is not unused. A
   type the declaration itself writes is the file's use of its import too,
   whether or not the expansion names it.
@@ -11625,7 +11655,7 @@ file:
   the cell in the CSV file, with the hint the extension mapped the cell
   with. An error outside every range is a defect of the extension, reported
   at the declaration as `` the extension `const_table` (module constkit) expanded
-  `const_table rate` to code with an error, a defect in the extension: ... ``,
+  `constkit.const_table! rate` to code with an error, a defect in the extension: ... ``,
   and a source that does not parse is likewise reported at the declaration.
   A location an error refers to (the return type a mismatch names) moves
   the same way: to the span its range was made from, or else to the
@@ -11653,7 +11683,7 @@ The extension runs on the VM, in the sandbox a backtick typed literal's
 handler runs in (§16, *Typed literals*): a `request` or `expand` that can reach an effect
 (output, files, the network, the clock, randomness, tasks, channels, the
 running app's fields) is refused before it runs, at the declaration, as
-`` the extension `const_table` (module constkit) could not expand `const_table
+`` the extension `const_table` (module constkit) could not expand `constkit.const_table!
 rate`: its `expand` has effects, which an extension may not have while a
 program is checked (...) ``. Each run is held to 20,000,000 steps (calls,
 backward branches and iteration elements), 10 seconds, and a growth of the

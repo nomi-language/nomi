@@ -24,6 +24,15 @@ pub message cart_items(count: Int) `{$count} items`
 // <--- keyword.declaration.nomi
 // <~~~~------- keyword.declaration.nomi
 // <~~~~~~~~~~~~---------- entity.name.function.nomi
+pub sqlkit.query! orders(user_id: Int) Sql`SELECT id`
+// <--- keyword.declaration.nomi
+// <~~~~------ entity.name.namespace.nomi
+// <~~~~~~~~~~~------ entity.name.function.macro.nomi
+// <~~~~~~~~~~~~~~~~~~------ entity.name.function.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~--- string.quoted.other.raw.nomi entity.name.type.literal.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~--------- string.quoted.other.raw.nomi
+query! names `x`
+// <------ entity.name.function.macro.nomi
 pub extension const_table: ConstTable
 // <--- keyword.declaration.nomi
 // <~~~~--------- keyword.declaration.nomi
