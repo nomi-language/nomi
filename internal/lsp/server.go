@@ -26,6 +26,8 @@ var version = "0.1.0"
 type Server struct {
 	handler protocol.Handler
 	docs    *analysis.DocumentManager
+	// tools are the extension tool runs quick fixes offered (extension_tools.go).
+	tools extensionTools
 	wrapper *handlerWrapper
 	std     *std.StdLib
 	// stdNav, when set, chooses where navigation into std lands in place of
@@ -143,6 +145,7 @@ func NewServer() *Server {
 		WorkspaceDidChangeConfiguration:  s.workspaceDidChangeConfiguration,
 		WorkspaceSymbol:                  s.workspaceSymbol,
 		WorkspaceWillRenameFiles:         s.workspaceWillRenameFiles,
+		WorkspaceExecuteCommand:          s.workspaceExecuteCommand,
 	}
 
 	s.wrapper = &handlerWrapper{inner: &s.handler, server: s}
@@ -222,6 +225,10 @@ func (s *Server) initialize(ctx *glsp.Context, params *protocol.InitializeParams
 	}
 
 	capabilities.RenameProvider = protocol.RenameOptions{PrepareProvider: boolPtr(true)}
+
+	// An extension's quick fix may run one of its module's tools
+	// (extension_tools.go).
+	capabilities.ExecuteCommandProvider = &protocol.ExecuteCommandOptions{Commands: []string{runToolCommand}}
 
 	// A rename or move of a .nomi file or a folder updates its imports
 	// (file_rename.go).

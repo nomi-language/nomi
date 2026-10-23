@@ -356,10 +356,23 @@ pub struct Edit {
 }
 
 /// A quick fix for one diagnostic: edits the language server offers to
-/// apply.
+/// apply, and a tool of the extension's module it runs when the person
+/// chooses the fix, after the edits: what a fix needs when only a tool can
+/// make it, such as describing a query against a database and writing the
+/// file the extension reads.
 pub struct Action {
     title: String
     edits: List<Edit>
+    tool: Maybe<Tool> = None
+}
+
+/// A run of the tool `name` of the extension's own module,
+/// `nomi tool <module> <name> <args>`, in the declaring module's root. A
+/// tool has every effect, so the language server runs one only when the
+/// person chooses the action that names it.
+pub struct Tool {
+    name: String
+    args: List<String>
 }
 
 /// The language server's questions about a declaration's body. `line` and
@@ -398,3 +411,5 @@ derive Equatable for Completion
 derive Equatable for Edit
 
 derive Equatable for Action
+
+derive Equatable for Tool

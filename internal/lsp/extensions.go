@@ -2,6 +2,7 @@ package lsp
 
 import (
 	"path/filepath"
+	"strings"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
 
@@ -107,7 +108,9 @@ func (s *Server) extensionActions(uri string, diagnostics []protocol.Diagnostic)
 					continue
 				}
 				for _, d := range diagnostics {
-					if d.Message != te.Message || d.Range.Start.Line != uint32(max(te.Line-1, 0)) {
+					// A published diagnostic carries the error's hints after
+					// its message.
+					if (d.Message != te.Message && !strings.HasPrefix(d.Message, te.Message+"\n")) || d.Range.Start.Line != uint32(max(te.Line-1, 0)) {
 						continue
 					}
 					a := analysis.ExtensionNavigate(kd, "actions", te.Line, te.Col, &te)
@@ -126,8 +129,9 @@ func (s *Server) extensionActions(uri string, diagnostics []protocol.Diagnostic)
 	return out
 }
 
-// extensionAction is act as a quick fix for d: its edits, each in the
-// declaring module.
+// extensionAction is act as a quick fix for d, which the declaration kd
+// reported: its edits, each in the declaring module, and the command that
+// runs its tool, if it names one (extension_tools.go).
 func (s *Server) extensionAction(kd *ast.KeywordDecl, act analysis.ExtensionAction, d protocol.Diagnostic) (protocol.CodeAction, bool) {
 	changes := map[protocol.DocumentUri][]protocol.TextEdit{}
 	for _, e := range act.Edits {
@@ -143,12 +147,26 @@ func (s *Server) extensionAction(kd *ast.KeywordDecl, act analysis.ExtensionActi
 		changes[target] = append(changes[target], protocol.TextEdit{Range: r, NewText: e.Text})
 	}
 	kind := protocol.CodeActionKindQuickFix
-	return protocol.CodeAction{
+	ca := protocol.CodeAction{
 		Title:       act.Title,
 		Kind:        &kind,
 		Diagnostics: []protocol.Diagnostic{d},
-		Edit:        &protocol.WorkspaceEdit{Changes: changes},
-	}, true
+	}
+	if len(changes) > 0 {
+		ca.Edit = &protocol.WorkspaceEdit{Changes: changes}
+	}
+	if act.Tool != nil {
+		root, ok := analysis.ExtensionRoot(kd)
+		_, module, named := analysis.ExtensionOf(kd)
+		if !ok || !named || act.Tool.Name == "" {
+			return protocol.CodeAction{}, false
+		}
+		ca.Command = s.tools.offer(act.Title, root, module, act.Tool.Name, act.Tool.Args)
+	}
+	if ca.Edit == nil && ca.Command == nil {
+		return protocol.CodeAction{}, false
+	}
+	return ca, true
 }
 
 // expansionOrigin is where a declaration at pos in the band of an

@@ -319,6 +319,9 @@ func (h *extensionHost) Navigate(nav *analysis.ExtensionNavigation) *analysis.Ex
 			for _, e := range listItems(field(act, "edits")) {
 				action.Edits = append(action.Edits, analysis.ExtensionEdit{Span: decodeSpan(field(e, "span")), Text: stringField(e, "text")})
 			}
+			if tool, ok := maybe(field(act, "tool")); ok {
+				action.Tool = &analysis.ExtensionTool{Name: stringField(tool, "name"), Args: stringList(field(tool, "args"))}
+			}
 			a.Actions = append(a.Actions, action)
 		}
 	}

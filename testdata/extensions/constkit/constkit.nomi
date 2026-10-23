@@ -24,7 +24,7 @@
 // This module is written against std/extension alone.
 import {
     std/extension.{Action, Completion, Declaration, Diagnostic, Edit, Expansion, Extension}
-    std/extension.{Input, Navigation, ProgramCheck, Request, Site, Source, Span}
+    std/extension.{Input, Navigation, ProgramCheck, Request, Site, Source, Span, Tool}
     std/json.Json
 }
 
@@ -241,6 +241,16 @@ impl Navigation for ConstTable {
                             text: "",
                         },
                     ],
+                },
+            ]
+        } else if String.starts_with?(diagnostic.message, "no file ") {
+            path = String.strip_prefix(diagnostic.message, "no file ") |> Maybe.with_default("")
+
+            [
+                #Action{
+                    title: "Create ${path} with `nomi tool constkit create`",
+                    edits: [],
+                    tool: Some(#Tool{name: "create", args: [path]}),
                 },
             ]
         } else {

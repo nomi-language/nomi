@@ -88,10 +88,19 @@ type ExtensionEdit struct {
 	Text string
 }
 
-// ExtensionAction is std/extension's Action.
+// ExtensionAction is std/extension's Action. Tool is nil when the action
+// runs no tool.
 type ExtensionAction struct {
 	Title string
 	Edits []ExtensionEdit
+	Tool  *ExtensionTool
+}
+
+// ExtensionTool is std/extension's Tool: a tool of the extension's own
+// module, by name, and its arguments.
+type ExtensionTool struct {
+	Name string
+	Args []string
 }
 
 // ExtensionSpan is a span of text in the declaring module: File is a path

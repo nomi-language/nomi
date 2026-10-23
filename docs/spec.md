@@ -11667,7 +11667,13 @@ no one declaration decides (two tables reading one file). A `Navigation`
 impl answers the language server inside a declaration's body, on the VM
 with the same limits: `hover` and `definition` of a position, `complete`,
 and `actions`, the quick fixes for a diagnostic the extension reported, each
-a list of edits to the declaring file or an input.
+a list of edits to the declaring file or an input, and optionally a `Tool`
+of the extension's own module to run: choosing such a fix runs `nomi tool
+<module> <name> <args>` in the declaring module's root, shows what it
+printed, and checks the open files again with what it wrote. The language
+server runs a tool only when someone chooses the fix that names it, so
+sqlkit's fix for a query the snapshot does not describe yet runs its
+`prepare` tool.
 
 ### `nomi expand` and `nomi tool`
 

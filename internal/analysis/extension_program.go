@@ -164,6 +164,17 @@ func ExtensionSpanPath(kd *ast.KeywordDecl, span ExtensionSpan) (string, bool) {
 	return filepath.Join(e.root, filepath.FromSlash(file)), true
 }
 
+// ExtensionRoot is the root of the module that declares kd, where a tool
+// an action of its extension names runs; ok is false when no extension
+// expanded kd.
+func ExtensionRoot(kd *ast.KeywordDecl) (root string, ok bool) {
+	e := extensionExpansionOf(kd)
+	if e == nil {
+		return "", false
+	}
+	return e.root, true
+}
+
 // ExtensionErrors are the errors kd's expansion reports about the
 // declaration and its inputs, before its code is checked.
 func ExtensionErrors(kd *ast.KeywordDecl) []TypeError {

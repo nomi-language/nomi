@@ -147,7 +147,11 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   checks the program afresh. `CheckExtensionPrograms` runs each
   extension's `ProgramCheck` over a program's declarations, and the
   language server asks its `Navigation` inside a body
-  (`internal/lsp/extensions.go`). The fixture is `testdata/extensions`.
+  (`internal/lsp/extensions.go`); a quick fix whose `Action` names a
+  `Tool` carries the `nomi.runExtensionTool` command, which runs `nomi
+  tool` in the declaring module's root only when chosen
+  (`internal/lsp/extension_tools.go`). The fixture is
+  `testdata/extensions`.
 - **Language server analysis.** An open document is analyzed as part of a
   whole program the `DocumentManager` keeps per project root and entry
   (`internal/analysis/document_programs.go`): the program of the first entry

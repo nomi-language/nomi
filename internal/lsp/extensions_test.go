@@ -1,6 +1,7 @@
 package lsp
 
 import (
+	"context"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -157,6 +158,70 @@ func TestExtensions_Navigation(t *testing.T) {
 	cl, ok := list.(*protocol.CompletionList)
 	if !ok || len(cl.Items) != 1 || cl.Items[0].Label != "data/rates.csv" {
 		t.Errorf("body completions %+v, want the extension's one", list)
+	}
+}
+
+// An extension's quick fix that runs one of its module's tools is a code
+// action with the command that runs it; running the command runs the tool
+// in the declaring module's root, and checks what reads its inputs again.
+// The server runs only a tool run it offered.
+func TestExtensions_QuickFixRunsATool(t *testing.T) {
+	root := extensionFixture(t)
+	csv := filepath.Join(root, "data", "rates.csv")
+	if err := os.Remove(csv); err != nil {
+		t.Fatal(err)
+	}
+	s, published := recordingServer()
+	s.docs.SetWorkspaceRoot(root)
+	var ran []string
+	s.tools.run = func(_ context.Context, dir string, args []string) (string, error) {
+		ran = append([]string{dir}, args...)
+		return "created data/rates.csv", os.WriteFile(csv, []byte("code,basis_points\nusd,9200\n"), 0o644)
+	}
+	tablesURI, _ := openFile(t, s, filepath.Join(root, "tables.nomi"))
+	s.publish(s.notify, tablesURI)
+	var missing []protocol.Diagnostic
+	for _, d := range published()[tablesURI] {
+		if strings.HasPrefix(d.Message, "no file data/rates.csv") {
+			missing = append(missing, d)
+		}
+	}
+	if len(missing) != 1 {
+		t.Fatalf("tables.nomi's diagnostics are %+v, want the missing table", published()[tablesURI])
+	}
+	got, err := s.textDocumentCodeAction(nil, &protocol.CodeActionParams{
+		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(tablesURI)},
+		Range:        missing[0].Range,
+		Context:      protocol.CodeActionContext{Diagnostics: missing},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	actions, _ := got.([]protocol.CodeAction)
+	var fix *protocol.CodeAction
+	for i := range actions {
+		if actions[i].Title == "Create data/rates.csv with `nomi tool constkit create`" {
+			fix = &actions[i]
+		}
+	}
+	if fix == nil || fix.Command == nil || fix.Edit != nil {
+		t.Fatalf("actions %+v, want the extension's tool run with no edits", got)
+	}
+	if fix.Command.Command != runToolCommand {
+		t.Fatalf("command %+v", fix.Command)
+	}
+
+	if _, err := s.workspaceExecuteCommand(nil, &protocol.ExecuteCommandParams{Command: runToolCommand, Arguments: []any{root, "constkit", "rm", "-rf"}}); err == nil || ran != nil {
+		t.Fatalf("a tool run the server did not offer ran: %v, %v", err, ran)
+	}
+	if _, err := s.workspaceExecuteCommand(nil, &protocol.ExecuteCommandParams{Command: runToolCommand, Arguments: fix.Command.Arguments}); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(ran, " ") != root+" constkit create data/rates.csv" {
+		t.Errorf("ran %q, want `nomi tool constkit create data/rates.csv` in the module root", ran)
+	}
+	for _, d := range published()[tablesURI] {
+		t.Errorf("after the tool ran, tables.nomi still shows %+v", d)
 	}
 }
 
