@@ -75,11 +75,11 @@ var macrosEdits = []editStep{
 // before it runs: every declaration declares nothing, and the program
 // reports the refusals alone.
 func withEffect(cur, _ string) (string, bool) {
-	if !strings.Contains(cur, "    std/json.Json\n") || !strings.Contains(cur, "        _ = sites\n") {
+	if !strings.Contains(cur, "    std/json.Json\n") || !strings.Contains(cur, "        decl = call.decl\n") {
 		return "", false
 	}
 	cur = strings.Replace(cur, "    std/json.Json\n", "    std/io\n    std/json.Json\n", 1)
-	return strings.Replace(cur, "        _ = sites\n", "        _ = sites\n        io.print(\"expanding\")\n", 1), true
+	return strings.Replace(cur, "        decl = call.decl\n", "        decl = call.decl\n        io.print(\"expanding\")\n", 1), true
 }
 
 // TestOpenDocumentMacroEditsMatchFreshBuilds: with the declaring file

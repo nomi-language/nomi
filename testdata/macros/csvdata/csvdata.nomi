@@ -28,8 +28,9 @@
 // This module is written against std/macro alone.
 import {
     std/json.Json
-    std/macro.{Action, Body, Completion, Declaration, Diagnostic, Edit, Expansion, Input}
-    std/macro.{Macro, Navigation, ProgramCheck, Request, Site, Source, Span, Tool}
+    std/macro.{Action, ActionsCall, Body, CheckCall, Completion, Declaration, Diagnostic, Edit}
+    std/macro.{ExpandCall, Expansion, Input, Macro, Navigation, NavigationCall, ProgramCheck}
+    std/macro.{Request, RequestCall, Source, Span, Tool}
 }
 
 /// A lookup function over the rows of a CSV file.
@@ -46,20 +47,15 @@ struct Row {
 }
 
 impl Macro for CsvTable {
-    fn request(decl: Declaration, config: Json) -> Request {
-        case table_path(decl, config) {
+    fn request(call: RequestCall) -> Request {
+        case table_path(call.decl, call.config) {
             Some(path) -> #Request{files: [path], sites: []}
             None -> #Request{files: [], sites: []}
         }
     }
 
-    fn expand(
-        decl: Declaration,
-        config: Json,
-        inputs: List<Input>,
-        sites: List<Site>,
-    ) -> Expansion {
-        _ = sites
+    fn expand(call: ExpandCall) -> Expansion {
+        decl = call.decl
 
         param = case decl.params {
             [p] -> p
@@ -82,7 +78,7 @@ impl Macro for CsvTable {
                 )
         }
 
-        path = case table_path(decl, config) {
+        path = case table_path(decl, call.config) {
             Some(p) -> p
             None -> return Declaration.error(decl, "a table names its CSV file in backticks")
         }
@@ -97,7 +93,7 @@ impl Macro for CsvTable {
             _ -> {}
         }
 
-        input = case Input.find(inputs, path) {
+        input = case Input.find(call.inputs, path) {
             Some(i) -> i
             None -> return #Expansion{
                 source: "",
@@ -177,15 +173,13 @@ impl Macro for CsvTable {
 }
 
 impl ProgramCheck for CsvTable {
-    fn check_all(decls: List<Declaration>, config: Json, inputs: List<Input>) -> List<Diagnostic> {
-        _ = inputs
-
+    fn check_all(call: CheckCall) -> List<Diagnostic> {
         #(_, problems) = Iter.reduce(
-            decls,
+            call.decls,
             fn acc: #(Map<String, String>, List<Diagnostic>), decl -> {
                 #(seen, problems) = acc
 
-                case table_path(decl, config) {
+                case table_path(decl, call.config) {
                     None ->
                         acc
 
@@ -210,32 +204,21 @@ impl ProgramCheck for CsvTable {
 }
 
 impl Navigation for CsvTable {
-    fn hover(decl: Declaration, inputs: List<Input>, line: Int, col: Int) -> Maybe<String> {
-        _ = line
-        _ = col
-
-        Iter.first(inputs)
+    fn hover(call: NavigationCall) -> Maybe<String> {
+        Iter.first(call.inputs)
         |> Maybe.map(fn input -> {
             #(rows, _) = read_rows(input)
-            "`${decl.name}`: ${Iter.count(rows)} rows from ${input.path}"
+            "`${call.decl.name}`: ${Iter.count(rows)} rows from ${input.path}"
         })
     }
 
-    fn definition(decl: Declaration, inputs: List<Input>, line: Int, col: Int) -> Maybe<Span> {
-        _ = decl
-        _ = line
-        _ = col
-
-        Iter.first(inputs)
+    fn definition(call: NavigationCall) -> Maybe<Span> {
+        Iter.first(call.inputs)
         |> Maybe.map(fn input -> #Span{file: input.path, line: 1, col: 1, end_line: 1, end_col: 1})
     }
 
-    fn complete(decl: Declaration, inputs: List<Input>, line: Int, col: Int) -> List<Completion> {
-        _ = decl
-        _ = line
-        _ = col
-
-        inputs
+    fn complete(call: NavigationCall) -> List<Completion> {
+        call.inputs
         |> Iter.map(fn input -> #Completion{
             label: input.path,
             detail: "CSV table",
@@ -244,9 +227,8 @@ impl Navigation for CsvTable {
         |> Iter.to_list()
     }
 
-    fn actions(decl: Declaration, inputs: List<Input>, diagnostic: Diagnostic) -> List<Action> {
-        _ = decl
-        _ = inputs
+    fn actions(call: ActionsCall) -> List<Action> {
+        diagnostic = call.diagnostic
 
         if String.starts_with?(diagnostic.message, "duplicate key") {
             span = diagnostic.span

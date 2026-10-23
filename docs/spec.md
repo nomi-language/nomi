@@ -11531,10 +11531,7 @@ A module declares the keyword and the type whose impls expand it, and
 implements `Macro` from `std/macro` for the type in the same file:
 
 ```nomi
-import {
-    std/json.Json
-    std/macro.{Declaration, Expansion, Input, Macro, Request, Site, Source}
-}
+import std/macro.{ExpandCall, Expansion, Macro, Request, RequestCall, Source}
 
 /// A lookup function over the rows of a CSV file.
 pub macro table: CsvTable
@@ -11542,18 +11539,14 @@ pub macro table: CsvTable
 type CsvTable
 
 impl Macro for CsvTable {
-    fn request(decl: Declaration, config: Json) -> Request {
-        _ = config
-        files = decl.body |> Maybe.map(fn body -> [body.text]) |> Maybe.with_default([])
+    fn request(call: RequestCall) -> Request {
+        files = call.decl.body |> Maybe.map(fn body -> [body.text]) |> Maybe.with_default([])
         #Request{files, sites: []}
     }
 
-    fn expand(decl: Declaration, config: Json, inputs: List<Input>, sites: List<Site>) -> Expansion {
-        _ = config
-        _ = inputs
-        _ = sites
+    fn expand(call: ExpandCall) -> Expansion {
         Source.new()
-        |> Source.add("pub fn ${decl.name}() -> Int {\n    42\n}\n")
+        |> Source.add("pub fn ${call.decl.name}() -> Int {\n    42\n}\n")
         |> Source.expansion()
     }
 }
@@ -11606,10 +11599,12 @@ cannot use a macro.
 ### What a macro is given
 
 The compiler builds the macro's file as a program of its own and runs
-two of its impl's functions. `request(decl, config)` says what to read:
-`files`, paths or globs (`data/*.csv`) from the declaring module's root, and
-`sites`, keywords whose declarations in the module the macro wants to
-know. `expand(decl, config, inputs, sites)` then receives:
+two of its impl's functions. Each takes one record, so a macro reads only
+the fields it uses. `request` is given a `RequestCall`, the `decl` and
+`config` below, and answers what to read: `files`, paths or globs
+(`data/*.csv`) from the declaring module's root, and `sites`, keywords
+whose declarations in the module the macro wants to know. `expand` is then
+given an `ExpandCall`, whose fields are:
 
 - `decl`, the `Declaration` as the parser read it: its keyword (alone,
   `table`, with no qualifier or `!`), name, visibility, parameters
@@ -11753,13 +11748,16 @@ declaring file's bodies alone.
 
 ### Whole-module checks and the editor
 
-Two interfaces of `std/macro` are optional. A `ProgramCheck` impl's
-`check_all(decls, config, inputs)` runs once over every declaration of the
+Two interfaces of `std/macro` are optional, and their functions take one
+record too. A `ProgramCheck` impl's `check_all` is given a `CheckCall`
+(`decls`, `config`, `inputs`) and runs once over every declaration of the
 keyword in a program's files, with the files their requests read, for what
 no one declaration decides (two tables reading one file). A `Navigation`
 impl answers the language server inside a declaration's body, on the VM
-with the same limits: `hover` and `definition` of a position, `complete`,
-and `actions`, the quick fixes for a diagnostic the macro reported, each
+with the same limits: `hover`, `definition` and `complete` are given a
+`NavigationCall` (`decl`, `inputs`, and the position's `line` and `col`),
+and `actions`, given an `ActionsCall` (`decl`, `inputs`, `diagnostic`),
+answers the quick fixes for a diagnostic the macro reported, each
 a list of edits to the declaring file or an input, and optionally a `Tool`
 of the macro's own module to run: choosing such a fix runs `nomi tool
 <module> <name> <args>` in the declaring module's root, shows what it

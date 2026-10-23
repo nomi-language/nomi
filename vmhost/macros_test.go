@@ -72,41 +72,47 @@ func macroModules(t *testing.T, extSrc string, files map[string]string) string {
 }
 
 // genMacro is a macro `gen` whose expand is body, with helpers
-// after it. It imports what body and helpers name, and discards the
-// parameters body does not read.
+// after it. It imports what body and helpers name, and binds the fields of
+// expand's record that body reads.
 func genMacro(body, helpers string) string {
 	uses := body + helpers
-	names := []string{"Declaration", "Expansion", "Input", "Macro", "Request", "Site"}
-	if strings.Contains(uses, "Source") {
-		names = append(names, "Source")
+	var names []string
+	for _, n := range []string{"Declaration", "ExpandCall", "Expansion", "Input", "Macro", "Request", "RequestCall", "Site", "Source"} {
+		switch n {
+		case "Declaration", "Input", "Site", "Source":
+			if !strings.Contains(uses, n) {
+				continue
+			}
+		}
+		names = append(names, n)
 	}
 	imports := "    std/macro.{" + strings.Join(names, ", ") + "}\n"
 	if strings.Contains(uses, "io.") {
 		imports += "    std/io\n"
 	}
-	discards := ""
+	bindings := ""
 	for _, p := range []string{"decl", "inputs", "sites"} {
-		if !strings.Contains(body, p) {
-			discards += "        _ = " + p + "\n"
+		if strings.Contains(body, p) {
+			bindings += "        " + p + " = call." + p + "\n"
 		}
 	}
-	return "import {\n" + imports + `    std/json.Json
-}
+	if bindings == "" {
+		bindings = "        _ = call\n"
+	}
+	return "import {\n" + imports + `}
 
 pub macro gen: Gen
 
 type Gen
 
 impl Macro for Gen {
-    fn request(decl: Declaration, config: Json) -> Request {
-        _ = decl
-        _ = config
+    fn request(call: RequestCall) -> Request {
+        _ = call
         #Request{files: [], sites: ["gen"]}
     }
 
-    fn expand(decl: Declaration, config: Json, inputs: List<Input>, sites: List<Site>) -> Expansion {
-        _ = config
-` + discards + body + `
+    fn expand(call: ExpandCall) -> Expansion {
+` + bindings + body + `
     }
 }
 ` + helpers
@@ -149,8 +155,7 @@ module ext
 go 1.27.0
 // FILE: ext/ext.nomi
 import {
-    std/macro.{Declaration, Expansion, Input, Macro, Request, Site, Source}
-    std/json.Json
+    std/macro.{Declaration, ExpandCall, Expansion, Macro, Request, RequestCall, Source}
 }
 
 pub macro gen: Gen
@@ -158,16 +163,14 @@ pub macro gen: Gen
 type Gen
 
 impl Macro for Gen {
-    fn request(decl: Declaration, config: Json) -> Request {
-        _ = decl
-        _ = config
+    fn request(call: RequestCall) -> Request {
+        _ = call
         #Request{files: [], sites: []}
     }
 
-    fn expand(decl: Declaration, config: Json, inputs: List<Input>, sites: List<Site>) -> Expansion {
-        _ = config
-        _ = inputs
-        _ = sites
+    fn expand(call: ExpandCall) -> Expansion {
+        decl = call.decl
+
         case decl.body {
             Some(body) ->
                 Source.new()

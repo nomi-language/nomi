@@ -20,10 +20,11 @@ import (
 //     passes (a Maybe field as a flag and a value, the body's parts one by
 //     one);
 //   - name$request and name$expand call Type's `Macro` impl, with the
-//     configuration's JSON text decoded;
+//     configuration's JSON text decoded, each with its one record
+//     (RequestCall, ExpandCall) built from the arguments;
 //   - name$check_all calls its `ProgramCheck` impl, and name$hover,
 //     name$definition, name$complete and name$actions its `Navigation`
-//     impl, when the file implements them.
+//     impl, when the file implements them, the same way.
 //
 // The driver reaches std/macro through a hidden import of its own.
 
@@ -59,33 +60,33 @@ const macroDriverTemplate = `fn NAME__declaration(keyword: String, name: String,
 }
 
 fn NAME__request(decl: ext__.Declaration, config: String) -> ext__.Request {
-    IMPL.request(decl, ext__.config(config))
+    IMPL.request(#ext__.RequestCall{decl, config: ext__.config(config)})
 }
 
 fn NAME__expand(decl: ext__.Declaration, config: String, inputs: List<ext__.Input>, sites: List<ext__.Site>) -> ext__.Expansion {
-    IMPL.expand(decl, ext__.config(config), inputs, sites)
+    IMPL.expand(#ext__.ExpandCall{decl, config: ext__.config(config), inputs, sites})
 }
 `
 
 const macroDriverCheckTemplate = `fn NAME__check_all(decls: List<ext__.Declaration>, config: String, inputs: List<ext__.Input>) -> List<ext__.Diagnostic> {
-    IMPL.check_all(decls, ext__.config(config), inputs)
+    IMPL.check_all(#ext__.CheckCall{decls, config: ext__.config(config), inputs})
 }
 `
 
 const macroDriverNavigationTemplate = `fn NAME__hover(decl: ext__.Declaration, inputs: List<ext__.Input>, line: Int, col: Int) -> Maybe<String> {
-    IMPL.hover(decl, inputs, line, col)
+    IMPL.hover(#ext__.NavigationCall{decl, inputs, line, col})
 }
 
 fn NAME__definition(decl: ext__.Declaration, inputs: List<ext__.Input>, line: Int, col: Int) -> Maybe<ext__.Span> {
-    IMPL.definition(decl, inputs, line, col)
+    IMPL.definition(#ext__.NavigationCall{decl, inputs, line, col})
 }
 
 fn NAME__complete(decl: ext__.Declaration, inputs: List<ext__.Input>, line: Int, col: Int) -> List<ext__.Completion> {
-    IMPL.complete(decl, inputs, line, col)
+    IMPL.complete(#ext__.NavigationCall{decl, inputs, line, col})
 }
 
 fn NAME__actions(decl: ext__.Declaration, inputs: List<ext__.Input>, diagnostic: ext__.Diagnostic) -> List<ext__.Action> {
-    IMPL.actions(decl, inputs, diagnostic)
+    IMPL.actions(#ext__.ActionsCall{decl, inputs, diagnostic})
 }
 `
 

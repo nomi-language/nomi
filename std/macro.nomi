@@ -10,8 +10,8 @@
 //# type CsvTable
 //#
 //# impl Macro for CsvTable {
-//#     fn request(decl: Declaration, config: Json) -> Request { ... }
-//#     fn expand(decl: Declaration, config: Json, inputs: List<Input>, sites: List<Site>) -> Expansion { ... }
+//#     fn request(call: RequestCall) -> Request { ... }
+//#     fn expand(call: ExpandCall) -> Expansion { ... }
 //# }
 //# ```
 //#
@@ -375,22 +375,46 @@ pub fn config(text: String) -> Json {
     }
 }
 
-/// How a macro expands its declarations. `request` says what to
-/// read; `expand` writes the declarations. `config` is the macro
-/// module's table in the declaring module's `nomi.toml`, named after the
-/// macro module (`[csvdata]`), as `Json`, and `Json.Null` when there
-/// is none.
+/// What `request` is given: the declaration, and the macro module's
+/// table in the declaring module's `nomi.toml`, named after the macro
+/// module (`[csvdata]`), as `Json`, `Json.Null` when there is none.
+pub struct RequestCall {
+    decl: Declaration
+    config: Json
+}
+
+/// What `expand` is given: the declaration and the configuration, as
+/// `request` was given them, the files its request named that the compiler
+/// read, and the declarations of the keywords it named.
+pub struct ExpandCall {
+    decl: Declaration
+    config: Json
+    inputs: List<Input>
+    sites: List<Site>
+}
+
+/// How a macro expands its declarations. `request` says what to read;
+/// `expand` writes the declarations. Each takes one record, so a macro
+/// reads only the fields it needs.
 pub interface Macro {
-    fn request(decl: Declaration, config: Json) -> Request
-    fn expand(decl: Declaration, config: Json, inputs: List<Input>, sites: List<Site>) -> Expansion
+    fn request(call: RequestCall) -> Request
+    fn expand(call: ExpandCall) -> Expansion
+}
+
+/// What `check_all` is given: every declaration of the macro's keyword in
+/// the module, the configuration, and the inputs every declaration's
+/// request named.
+pub struct CheckCall {
+    decls: List<Declaration>
+    config: Json
+    inputs: List<Input>
 }
 
 /// A check over every declaration of a macro's keyword in a module,
-/// run once after each is expanded, with the inputs every declaration's
-/// request named: what no one declaration can decide, such as two
-/// declarations that claim one table.
+/// run once after each is expanded: what no one declaration can decide,
+/// such as two declarations that claim one table.
 pub interface ProgramCheck {
-    fn check_all(decls: List<Declaration>, config: Json, inputs: List<Input>) -> List<Diagnostic>
+    fn check_all(call: CheckCall) -> List<Diagnostic>
 }
 
 /// A completion the language server offers inside a declaration's body.
@@ -426,13 +450,30 @@ pub struct Tool {
     args: List<String>
 }
 
-/// The language server's questions about a declaration's body. `line` and
-/// `col` are a position in the declaring file, inside the body.
+/// What `hover`, `definition` and `complete` are given: the declaration,
+/// the inputs its request named, and a position in the declaring file,
+/// inside the declaration's body.
+pub struct NavigationCall {
+    decl: Declaration
+    inputs: List<Input>
+    line: Int
+    col: Int
+}
+
+/// What `actions` is given: the declaration, the inputs its request
+/// named, and one of the diagnostics reported in it or its inputs.
+pub struct ActionsCall {
+    decl: Declaration
+    inputs: List<Input>
+    diagnostic: Diagnostic
+}
+
+/// The language server's questions about a declaration's body.
 pub interface Navigation {
-    fn hover(decl: Declaration, inputs: List<Input>, line: Int, col: Int) -> Maybe<String>
-    fn definition(decl: Declaration, inputs: List<Input>, line: Int, col: Int) -> Maybe<Span>
-    fn complete(decl: Declaration, inputs: List<Input>, line: Int, col: Int) -> List<Completion>
-    fn actions(decl: Declaration, inputs: List<Input>, diagnostic: Diagnostic) -> List<Action>
+    fn hover(call: NavigationCall) -> Maybe<String>
+    fn definition(call: NavigationCall) -> Maybe<Span>
+    fn complete(call: NavigationCall) -> List<Completion>
+    fn actions(call: ActionsCall) -> List<Action>
 }
 
 derive Equatable for TypeText

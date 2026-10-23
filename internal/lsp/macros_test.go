@@ -111,7 +111,7 @@ func TestMacros_AnEffectRefusalIsReportedAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := strings.Replace(string(data), "    std/json.Json\n", "    std/io\n    std/json.Json\n", 1)
-	text = strings.Replace(text, "        _ = sites\n", "        _ = sites\n        io.print(\"expanding\")\n", 1)
+	text = strings.Replace(text, "        decl = call.decl\n", "        decl = call.decl\n        io.print(\"expanding\")\n", 1)
 	if err := os.WriteFile(src, []byte(text), 0o644); err != nil {
 		t.Fatal(err)
 	}
