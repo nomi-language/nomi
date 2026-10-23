@@ -7860,6 +7860,10 @@
           {
             "type": "raw_string",
             "named": true
+          },
+          {
+            "type": "raw_tagged_string",
+            "named": true
           }
         ]
       },
@@ -7904,6 +7908,26 @@
       "keyword": {
         "multiple": false,
         "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "mark": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "extension_mark",
+            "named": true
+          }
+        ]
+      },
+      "module": {
+        "multiple": false,
+        "required": false,
         "types": [
           {
             "type": "identifier",
@@ -17005,6 +17029,10 @@
   {
     "type": "extends",
     "named": false
+  },
+  {
+    "type": "extension_mark",
+    "named": true
   },
   {
     "type": "extern",

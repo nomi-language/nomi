@@ -190,22 +190,33 @@ module.exports = grammar({
     _top_item: $ => choice($.keyword_declaration, $._item),
 
     // A declaration by the general rule
-    // `[pub] keyword name [(params)] [-> type] [raw body]`, whose keyword
-    // the grammar does not know: `message cart_items(count: Int) `...``,
-    // `noun item `...``. Two names in a row at the top level start nothing
-    // else; a line break between them ends a statement, as in the Go parser.
+    // `[pub] [module.]keyword[!] name [(params)] [-> type] [[Tag]raw body]`,
+    // whose keyword the grammar does not know: `message cart_items(count:
+    // Int) `...``, `noun item `...``, `sqlkit.query! user(id: Int)
+    // Sql`...``. An extension's keyword carries the `!` (the `mark`),
+    // written against it. Two names in a row, a marked name and a name, or
+    // either with a qualified keyword, at the top level start nothing else;
+    // a line break between them ends a statement, as in the Go parser. A
+    // tagged body is a `raw_tagged_string`,
+    // so the typed-literal injections highlight it by its tag.
     // `extension name: Type` declares a keyword (the Go parser's
     // ast.ExtensionDecl); the grammar reads it by this rule with the
     // implementing type after a colon.
     keyword_declaration: $ => prec.right(seq(
       optional($.pub),
+      optional(seq(field('module', $.identifier), '.')),
       field('keyword', $.identifier),
+      optional(field('mark', $.extension_mark)),
       field('name', $.identifier),
       optional(seq(':', field('implementation', $._type))),
       optional($.parameters),
       optional(seq('->', field('return_type', $._type))),
-      optional(field('body', $.raw_string)),
+      optional(field('body', choice($.raw_string, $.raw_tagged_string))),
     )),
+
+    // The `!` written against an extension's keyword, a node of its own so
+    // highlighters can draw it with the keyword.
+    extension_mark: $ => token.immediate('!'),
 
     // Visibility marker: `pub` makes a top-level declaration part of
     // the module's public surface. Wrapped as an explicit `pub` rule so
