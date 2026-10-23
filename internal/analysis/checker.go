@@ -1426,6 +1426,11 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 				c.errors = append(c.errors, e.errs...)
 				continue
 			}
+			if c.keywordImportFailed(n, nodes) {
+				// The import's error says why; the keyword's would
+				// only follow from it.
+				continue
+			}
 			c.errors = append(c.errors, c.unexpandedKeywordError(n))
 		case *ast.MacroDecl:
 			c.checkMacroDecl(n, nodes)

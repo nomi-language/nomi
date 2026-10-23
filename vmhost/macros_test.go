@@ -735,7 +735,7 @@ func TestMacro_QualifiedKeywords(t *testing.T) {
 		{"import csvdata\n\npub kit.table! rate(code: String) -> Maybe<Int> `rates.csv`\n" + names,
 			"tables.nomi:3:5: `kit` names no imported file, so `kit.table!` names no macro", "imported whole: `import kit`"},
 		{"pub table! rate(code: String) -> Maybe<Int> `rates.csv`\n\npub table! currency_name(code: String) -> Maybe<String> `names.csv`\n",
-			"tables.nomi:1:5: unknown declaration keyword `table!`", "`mylib.table!` after `import mylib`"},
+			"tables.nomi:1:5: unknown declaration keyword `table!`", "help: a declaration that starts with a keyword and a name is written with a keyword Nomi knows, `message` or `noun`, or with a macro's, marked with `!` and qualified by the file that declares it, `mylib.table!` after `import mylib`"},
 		{"import csvdata\n\npub csvdata.table rate(code: String) -> Maybe<Int> `rates.csv`\n" + names,
 			"tables.nomi:3:5: `csvdata.table` is a macro, so it is written `csvdata.table!`", "the `!` tells a reader that a library expands the declaration"},
 		{"import csvdata.table\n\npub table rate(code: String) -> Maybe<Int> `rates.csv`\n" + names,
