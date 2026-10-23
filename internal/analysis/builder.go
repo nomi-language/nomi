@@ -2489,8 +2489,12 @@ func (b *builder) defineSymbolAnnotations(node ast.Node, scope *Scope) {
 	case *ast.KeywordDecl:
 		// A declaration written with an imported extension's keyword uses
 		// the keyword: hover and go to definition on it reach the
-		// `extension` declaration, and its import is used.
-		if sym := scope.Lookup(n.Keyword); sym != nil && sym.Kind == SymbolExtension {
+		// `extension` declaration, and its import is used. A qualified
+		// keyword (`sqlkit.query`) uses the file API object it is
+		// qualified by, as a call of `sqlkit.migrate` does.
+		if n.Module != "" {
+			b.referenceQualifiedKeyword(n, scope)
+		} else if sym := scope.Lookup(n.Keyword); sym != nil && sym.Kind == SymbolExtension {
 			b.file.References[Pos{Line: n.Line, Col: n.Col}] = sym
 		}
 
@@ -5071,6 +5075,25 @@ func (b *builder) synthStdFileQualifier(n *ast.TypeIdent) *Symbol {
 
 // moduleScopeOfSym returns sym's ModuleScope when sym is a file API object
 // (a SymbolModule), or nil.
+// referenceQualifiedKeyword records the references of n's qualified
+// keyword: the file API object at the qualifier, and the extension the file
+// exports at the keyword.
+func (b *builder) referenceQualifiedKeyword(n *ast.KeywordDecl, scope *Scope) {
+	local := scope.Lookup(n.Module)
+	mod := moduleScopeOfSym(local)
+	if mod == nil {
+		return
+	}
+	ref := local
+	if modSym, ok := b.moduleSyms[n.Module]; ok && modSym != nil {
+		ref = modSym
+	}
+	b.file.References[Pos{Line: n.ModuleLine, Col: n.ModuleCol}] = ref
+	if sym := mod.LookupLocal(n.Keyword); sym != nil && sym.Kind == SymbolExtension && sym.Public {
+		b.file.References[Pos{Line: n.Line, Col: n.Col}] = sym
+	}
+}
+
 func moduleScopeOfSym(sym *Symbol) *Scope {
 	if sym == nil || sym.Kind != SymbolModule {
 		return nil

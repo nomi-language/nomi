@@ -1,8 +1,10 @@
 // `const_table`: a lookup function whose rows are a CSV file's, checked
 // when the program is checked.
 //
+//     import constkit
+//
 //     /// Exchange rates to the euro, in basis points.
-//     pub const_table rate(code: String) -> Int `rates.csv`
+//     pub constkit.const_table! rate(code: String) -> Int `rates.csv`
 //
 // expands to
 //
@@ -15,8 +17,8 @@
 //     }
 //
 // The body names the file, under the directory `dir` of the module's
-// `[constkit]` table. Its first row is a header; every other row is a key
-// and a value. A key is a String when the parameter is one, and a value
+// `[constkit]` table, and takes no tag: it is a path, not CSV. Its first
+// row is a header; every other row is a key and a value. A key is a String when the parameter is one, and a value
 // when the result is one; any other key or value is written into the code
 // as it is in the file, so the checker checks it against the declared type
 // and reports a mistake at its cell.
@@ -70,6 +72,16 @@ impl Extension for ConstTable {
         path = case table_path(decl, config) {
             Some(p) -> p
             None -> return Declaration.error(decl, "a const_table names its CSV file in backticks")
+        }
+
+        case decl.body |> Maybe.flat_map(fn body -> body.tag) {
+            Some(tag) ->
+                return Declaration.error(
+                    decl,
+                    "a const_table's body is the path of its CSV file and takes no tag: remove `${tag}`",
+                )
+
+            None -> {}
         }
 
         input = case Input.find(inputs, path) {

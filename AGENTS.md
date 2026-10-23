@@ -93,8 +93,12 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   whole-program, so the import graph may be cyclic and import order never
   matters.
 - **Keyword declarations and their inputs.** A top-level declaration that
-  starts with two names (`message cart_items(count: Int) `...``) is an
-  `ast.KeywordDecl`, read by one rule whatever the keyword. Every path that
+  starts with a keyword and a name (`message cart_items(count: Int)
+  `...``, ``sqlkit.query! orders(user_id: Int) Sql`...` ``) is an
+  `ast.KeywordDecl`, read by one rule whatever the keyword: an optional
+  file qualifier (`Module`), the keyword, an optional `!` (`Marked`, which
+  an extension's keyword needs and `message` and `noun` refuse), and an
+  optional typed-literal tag on the body (`BodyTag`). Every path that
   prepares a file expands the ones Nomi builds in
   (`analysis.ExpandDeclarations`, at an `ExpansionSite`: the module root, the
   file's path under it, the manifest and an `InputReader`; `LowerDerives`
@@ -115,10 +119,12 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   edit that keeps every message's signature rebuilds one file's bodies
   (`ProgramEdit.Input`, `programFor`, `InputsChanged`).
 - **Extensions.** `extension name: Type` (`ast.ExtensionDecl`, a
-  `SymbolExtension` a file imports) adds a keyword whose declarations
-  `ExpandDeclarations` expands through the site's `ExtensionHost`
-  (`internal/analysis/extension_expand.go`): it resolves the keyword's
-  import to the extension's file (`ImportFile`; one in the declaring module
+  `SymbolExtension` reached through the file that declares it) adds a
+  keyword whose declarations `ExpandDeclarations` expands through the
+  site's `ExtensionHost` (`internal/analysis/extension_expand.go`): it
+  resolves the keyword's qualifier (`constkit.const_table!` after `import
+  constkit`, `fileImportNamed`) or item import (`const_table!` after
+  `import constkit.const_table`) to the extension's file (`ImportFile`; one in the declaring module
   is the staging error) and asks the host, which is vmhost's
   (`vmhost/extensions.go`, set by `frontend.Config.Extensions`, which every
   load's config carries, and by `DocumentManager.Extensions` in the language

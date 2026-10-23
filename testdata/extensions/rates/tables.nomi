@@ -1,7 +1,7 @@
-import constkit.const_table
+import constkit
 
 /// Exchange rates to the euro, in basis points.
-pub const_table rate(code: String) -> Int `rates.csv`
+pub constkit.const_table! rate(code: String) -> Int `rates.csv`
 
 /// What each currency is called.
-pub const_table currency_name(code: String) -> String `names.csv`
+pub constkit.const_table! currency_name(code: String) -> String `names.csv`

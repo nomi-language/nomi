@@ -17,7 +17,8 @@ import (
 // which no source can write or call:
 //
 //   - name$declaration builds a Declaration from values the compiler
-//     passes (a Maybe field as a flag and a value);
+//     passes (a Maybe field as a flag and a value, the body's parts one by
+//     one);
 //   - name$request and name$expand call Type's `Extension` impl, with the
 //     configuration's JSON text decoded;
 //   - name$check_all calls its `ProgramCheck` impl, and name$hover,
@@ -33,7 +34,16 @@ func ExtensionDriverName(name, part string) string { return name + "$" + part }
 const extensionDriverImports = `import std/extension as ext__
 `
 
-const extensionDriverTemplate = `fn NAME__declaration(keyword: String, name: String, public: Bool, params: List<ext__.Param>, has_result: Bool, result: ext__.TypeText, has_body: Bool, body: ext__.Body, doc: String, file: String, span: ext__.Span) -> ext__.Declaration {
+const extensionDriverTemplate = `fn NAME__declaration(keyword: String, name: String, public: Bool, params: List<ext__.Param>, has_result: Bool, result: ext__.TypeText, has_body: Bool, body_text: String, body_span: ext__.Span, start_line: Int, start_col: Int, indent_col: Int, has_tag: Bool, tag: String, doc: String, file: String, span: ext__.Span) -> ext__.Declaration {
+    body = #ext__.Body{
+        text: body_text,
+        span: body_span,
+        start_line,
+        start_col,
+        indent_col,
+        tag: if has_tag { Some(tag) } else { None },
+    }
+
     #ext__.Declaration{
         keyword,
         name,

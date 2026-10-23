@@ -1229,7 +1229,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 			return nil, errorAt(pubTok.Line, pubTok.Col, "an exported function takes no `pub`: write `export fn`")
 		case token.IDENT:
 			if p.peek().Lexeme != "host" {
-				if p.peekAt(1).Type == token.IDENT {
+				if p.startsKeywordDecl() {
 					return p.parseKeywordDecl(true)
 				}
 				return nil, errorAt(pubTok.Line, pubTok.Col, "'pub' is not valid before %s", p.peek().Type)
@@ -1287,9 +1287,10 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		return p.parseDeriveDecl()
 	}
 
-	// A keyword declaration: two names in a row at the top level, by the
-	// general rule `[pub] keyword name [(params)] [-> type] [raw body]`.
-	if p.blockDepth == 0 && p.peek().Type == token.IDENT && p.peekAt(1).Type == token.IDENT {
+	// A keyword declaration: two names in a row at the top level, or a
+	// qualified name and a name, by the general rule
+	// `[pub] [module.]keyword name [(params)] [-> type] [[Tag]raw body]`.
+	if p.blockDepth == 0 && p.startsKeywordDecl() {
 		return p.parseKeywordDecl(false)
 	}
 
@@ -9597,29 +9598,71 @@ func (p *Parser) parseOnceBinding(public bool) (ast.Node, error) {
 // Keyword declarations
 // ---------------------------------------------------------------------------
 
+// startsKeywordDecl reports whether the cursor is at a keyword
+// declaration's keyword: two names in a row (`message hi`), a name marked
+// with `!` and a name (`query! user`), or either with the keyword
+// qualified (`sqlkit.query! user`).
+func (p *Parser) startsKeywordDecl() bool {
+	if p.peek().Type != token.IDENT {
+		return false
+	}
+	i := 1
+	if p.peekAt(1).Type == token.DOT && p.peekAt(2).Type == token.IDENT {
+		i = 3
+	}
+	if p.peekAt(i).Type == token.BANG {
+		i++
+	}
+	return p.peekAt(i).Type == token.IDENT && (i > 1 || p.peekAt(1).Type == token.IDENT)
+}
+
 // parseKeywordDecl parses a declaration by the general rule
 //
-//	[pub] keyword name [(params)] [-> type] [raw body]
+//	[pub] [module.]keyword[!] name [(params)] [-> type] [[Tag]raw body]
 //
-// with the cursor at the keyword. The grammar does not know the keyword;
-// the analysis decides what it means (ast.KeywordDecl).
+// with the cursor at the keyword, or at its qualifier. The grammar does not
+// know the keyword; the analysis decides what it means (ast.KeywordDecl).
+// It knows only that `message` and `noun` are built in, so they take no
+// `!`.
 func (p *Parser) parseKeywordDecl(public bool) (ast.Node, error) {
+	var modTok token.Token
+	if p.peekAt(1).Type == token.DOT {
+		modTok = p.peek()
+		p.advance() // consume the qualifier
+		p.advance() // consume DOT
+	}
 	kwTok := p.peek()
 	p.advance() // consume the keyword
+	marked := false
+	if bang := p.peek(); bang.Type == token.BANG {
+		if bang.Line != kwTok.Line || bang.Col != kwTok.Col+len(kwTok.Lexeme) {
+			return nil, errorAt(bang.Line, bang.Col, "an extension's keyword is marked with a `!` written against it: `%s!`", kwTok.Lexeme)
+		}
+		p.advance() // consume BANG
+		marked = true
+	}
 	nameTok := p.peek()
 	p.advance() // consume the name
-	if kwTok.Lexeme == "extension" {
+	if kwTok.Lexeme == "extension" && modTok.Lexeme == "" && !marked {
 		return p.parseExtensionDecl(public, kwTok, nameTok)
 	}
-	decl := &ast.KeywordDecl{
-		Keyword:  kwTok.Lexeme,
-		Name:     nameTok.Lexeme,
-		Public:   public,
-		Line:     kwTok.Line,
-		Col:      kwTok.Col,
-		NameLine: nameTok.Line,
-		NameCol:  nameTok.Col,
+	if marked && modTok.Lexeme == "" && (kwTok.Lexeme == "message" || kwTok.Lexeme == "noun" || kwTok.Lexeme == "extension") {
+		return nil, errorAt(kwTok.Line, kwTok.Col+len(kwTok.Lexeme), "`%s` is built in; write it without `!`", kwTok.Lexeme)
 	}
+	decl := &ast.KeywordDecl{
+		Module:     modTok.Lexeme,
+		ModuleLine: modTok.Line,
+		ModuleCol:  modTok.Col,
+		Keyword:    kwTok.Lexeme,
+		Marked:     marked,
+		Name:       nameTok.Lexeme,
+		Public:     public,
+		Line:       kwTok.Line,
+		Col:        kwTok.Col,
+		NameLine:   nameTok.Line,
+		NameCol:    nameTok.Col,
+	}
+	written := decl.QualifiedKeyword()
 	if !p.atEnd() && p.peek().Type == token.LPAREN {
 		p.advance() // consume LPAREN
 		params, paramsEnd, err := p.parseFuncParamList(kwTok)
@@ -9643,24 +9686,31 @@ func (p *Parser) parseKeywordDecl(public bool) (ast.Node, error) {
 	if !p.atEnd() {
 		start := p.pos
 		switch tok := p.peek(); tok.Type {
-		case token.RAW_STRING_LITERAL:
+		case token.RAW_STRING_LITERAL, token.RAW_TAGGED_STRING_LITERAL:
 			p.advance()
 			decl.Body = &ast.StringLit{Value: tok.Lexeme, Raw: true, Line: tok.Line, Col: tok.Col}
+			decl.BodyTag = tok.Tag
 			p.recordSpan(decl.Body, start)
-		case token.RAW_TRIPLE_STRING_LITERAL:
+		case token.RAW_TRIPLE_STRING_LITERAL, token.RAW_TAGGED_TRIPLE_STRING_LITERAL:
 			p.advance()
 			decl.Body = &ast.StringLit{Value: tok.Lexeme, Triple: true, Raw: true, Line: tok.Line, Col: tok.Col, EndLine: tok.EndLine, EndCol: tok.EndCol}
+			decl.BodyTag = tok.Tag
 			decl.BodyCol = tok.Indent + 1
 			p.recordSpan(decl.Body, start)
-		case token.STRING_LITERAL, token.TRIPLE_STRING_LITERAL, token.STRING_START, token.TRIPLE_STRING_START:
-			return nil, errorAt(tok.Line, tok.Col, "the body of a `%s` declaration is a raw string: write it between backticks", kwTok.Lexeme)
+		case token.STRING_LITERAL, token.TRIPLE_STRING_LITERAL, token.STRING_START, token.TRIPLE_STRING_START,
+			token.TAGGED_STRING_LITERAL, token.TAGGED_TRIPLE_STRING_LITERAL, token.TAGGED_STRING_START, token.TAGGED_TRIPLE_STRING_START:
+			col := tok.Col - len(tok.Tag)
+			return nil, errorAt(tok.Line, col, "the body of a `%s` declaration is a raw string: write it between backticks", written)
+		}
+		if decl.BodyTag != "" && decl.Module == "" && (decl.Keyword == "message" || decl.Keyword == "noun") {
+			return nil, errorAt(decl.Body.Line, decl.TagCol(), "a `%s` body is MessageFormat 2 text and takes no tag: remove `%s`", decl.Keyword, decl.BodyTag)
 		}
 	}
 	if !p.atEnd() {
 		switch tok := p.peek(); tok.Type {
 		case token.NEWLINE, token.SEMICOLON, token.BLANK_LINE, token.COMMENT, token.EOF:
 		default:
-			return nil, errorAt(tok.Line, tok.Col, "unexpected %s in a `%s` declaration; it is `%s name(params) -> Type `body``, each part after the name optional", tok.Lexeme, kwTok.Lexeme, kwTok.Lexeme)
+			return nil, errorAt(tok.Line, tok.Col, "unexpected %s in a `%s` declaration; it is `%s name(params) -> Type `body``, each part after the name optional", tok.Lexeme, written, written)
 		}
 	}
 	return decl, nil

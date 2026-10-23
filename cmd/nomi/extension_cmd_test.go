@@ -18,7 +18,7 @@ func TestExpandCommand_PrintsTheExpansions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("nomi expand: %v\n%s", err, out)
 	}
-	want := "// const_table rate (line 4), expanded by the extension const_table of module constkit\n" +
+	want := "// constkit.const_table! rate (line 4), expanded by the extension const_table of module constkit\n" +
 		"/// Exchange rates to the euro, in basis points.\n" +
 		"pub fn rate(code: String) -> Maybe<Int> {\n" +
 		"    case code {\n" +
@@ -31,7 +31,7 @@ func TestExpandCommand_PrintsTheExpansions(t *testing.T) {
 	if !strings.HasPrefix(out, want) {
 		t.Errorf("nomi expand printed:\n%s\nwant it to start:\n%s", out, want)
 	}
-	if !strings.Contains(out, "// const_table currency_name (line 7)") {
+	if !strings.Contains(out, "// constkit.const_table! currency_name (line 7)") {
 		t.Errorf("nomi expand printed no second expansion:\n%s", out)
 	}
 	if out, err := runNomi(t, t.TempDir(), "expand"); err == nil || !strings.Contains(out, "usage: nomi expand <file>") {

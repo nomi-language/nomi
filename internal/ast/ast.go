@@ -2038,26 +2038,39 @@ func (n *OnceBinding) LineNum() int   { return n.Line }
 
 // KeywordDecl is a top-level declaration written by the general rule
 //
-//	[pub] keyword name [(params)] [-> type] [raw body]
+//	[pub] [module.]keyword[!] name [(params)] [-> type] [[Tag]raw body]
 //
 // whose keyword the grammar does not know: `message cart_items(count: Int)
-// `{$count :integer} items“. Two names in a row start nothing else at the
-// top of a file, so the rule takes nothing from other declarations. What a
-// declaration means is its keyword's: internal/analysis expands each keyword
-// it builds in (`message`) into declarations the checker checks
-// (analysis.ExpandDeclarations), and rejects any other.
+// `{$count :integer} items“, `sqlkit.query! user(id: Int) Sql`...“. Two
+// names in a row, a marked name and a name, or the same with a qualified
+// keyword, start nothing else at the top of a file, so the rule takes
+// nothing from other declarations. What a declaration means is its
+// keyword's: internal/analysis expands each keyword it builds in
+// (`message`, `noun`) into declarations the checker checks
+// (analysis.ExpandDeclarations), expands an extension's through the
+// extension, and rejects any other.
 //
-// Line and Col are the keyword's position; NameLine and NameCol the name's.
-// HasParams records a written parameter list, `()` included. Body is the raw
-// (backtick) string, nil when none is written; BodyCol is the column a
-// multi-line body's lines start at once the indentation rule has stripped
-// them (Token.Indent plus one), so that a byte of Body.Value can be placed
-// back in the source, and zero for a one-line body, which starts one past
-// Body.Col.
+// Module is the qualifier of an extension's keyword (`sqlkit` in
+// `sqlkit.query!`), the file API object the extension's file is imported
+// as, at ModuleLine and ModuleCol; empty for a bare keyword. Marked records
+// the `!` written against the keyword, which an extension's keyword takes
+// and a built-in one does not; it is at Col+len(Keyword). Line and Col
+// are the keyword's position; NameLine and NameCol the name's. HasParams
+// records a written parameter list, `()` included. Body is the raw
+// (backtick) string, nil when none is written, positioned at its opening
+// backtick; BodyTag is the typed-literal tag written right before it
+// (`Sql`), empty for none. BodyCol is the column a multi-line body's lines
+// start at once the indentation rule has stripped them (Token.Indent plus
+// one), so that a byte of Body.Value can be placed back in the source, and
+// zero for a one-line body, which starts one past Body.Col.
 type KeywordDecl struct {
 	TriviaCarrier
 	SpanCarrier
+	Module          string
+	ModuleLine      int
+	ModuleCol       int
 	Keyword         string
+	Marked          bool
 	Name            string
 	Public          bool
 	HasParams       bool
@@ -2065,6 +2078,7 @@ type KeywordDecl struct {
 	ParamsEndTrivia []Trivia // the comments in a parameter list with no parameter
 	ReturnTypeExpr  TypeExpr
 	Body            *StringLit
+	BodyTag         string
 	BodyCol         int
 	Doc             string
 	Line            int
@@ -2081,6 +2095,46 @@ type KeywordDecl struct {
 
 func (*KeywordDecl) NodeType() string { return "KeywordDecl" }
 func (n *KeywordDecl) LineNum() int   { return n.Line }
+
+// QualifiedKeyword is the keyword as written: `sqlkit.query!`, `query!`,
+// or `message`.
+func (n *KeywordDecl) QualifiedKeyword() string {
+	k := n.Keyword
+	if n.Marked {
+		k += "!"
+	}
+	if n.Module == "" {
+		return k
+	}
+	return n.Module + "." + k
+}
+
+// KeywordEndCol is the column after the keyword and its `!`.
+func (n *KeywordDecl) KeywordEndCol() int {
+	end := n.Col + len(n.Keyword)
+	if n.Marked {
+		end++
+	}
+	return end
+}
+
+// StartCol is the column the keyword as written starts at: the
+// qualifier's, or the keyword's when it has none.
+func (n *KeywordDecl) StartCol() int {
+	if n.Module == "" {
+		return n.Col
+	}
+	return n.ModuleCol
+}
+
+// TagCol is the column of the body's tag, which ends at the opening
+// backtick; zero when the body has none.
+func (n *KeywordDecl) TagCol() int {
+	if n.Body == nil || n.BodyTag == "" {
+		return 0
+	}
+	return n.Body.Col - len(n.BodyTag)
+}
 
 // BodyPosition is the source line and byte column of byte offset of
 // n.Body.Value. It assumes the source has no carriage returns, as the
@@ -2113,8 +2167,9 @@ func (n *KeywordDecl) BodyPosition(offset int) (line, col int) {
 //
 //	[pub] extension name: Type
 //
-// A file that imports the keyword (`import constkit.{const_table}`) writes
-// declarations by the general rule (KeywordDecl) with it, and the compiler
+// A file that imports the declaring file (`import constkit`) writes
+// declarations by the general rule (KeywordDecl) with the keyword qualified
+// by it (`constkit.const_table rate ...`), and the compiler
 // expands each by running the type's `Extension` impl (std/extension) on the
 // VM. Line and Col are the `extension` keyword's position, NameLine and
 // NameCol the name's.

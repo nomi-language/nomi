@@ -75,7 +75,7 @@ func CheckExtensionPrograms(files map[string][]ast.Node) map[string][]TypeError 
 		diags, failure := first.host.CheckAll(call)
 		if failure != "" {
 			kd := first.decl
-			add(g.keys[0], TypeError{Line: kd.Line, Col: kd.Col, EndLine: kd.Line, EndCol: kd.Col + len(kd.Keyword),
+			add(g.keys[0], TypeError{Line: kd.Line, Col: kd.Col, EndLine: kd.Line, EndCol: kd.KeywordEndCol(),
 				Message: fmt.Sprintf("the extension `%s` (module %s) could not check its declarations: %s", first.name, first.module, failure)})
 			continue
 		}

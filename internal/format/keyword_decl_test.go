@@ -10,6 +10,10 @@ func TestFormat_KeywordDeclRoundTrips(t *testing.T) {
 		"database main\n",
 		"message hello() `Hello`\n",
 		"query user_by_email(email: String) -> Maybe<User> `select 1`\n",
+		"pub sqlkit.query! user_by_email(email: String) -> Maybe<User> Sql`select 1`\n",
+		"sqlkit.database! main\n",
+		"pub query! names Sql`SELECT name FROM users`\n",
+		"sqlkit.query! orders(user_id: Int) Sql`\n    SELECT id\n    FROM orders\n    WHERE user_id = @user_id\n    `\n",
 		"message status(state: Status) `\n    .input {$state :string}\n    .match $state\n    * {{Done}}\n    `\n",
 	} {
 		if got := formatTwice(t, src); got != src {
@@ -33,4 +37,7 @@ func TestFormat_KeywordDeclNormalizesSpacing(t *testing.T) {
 	formatsKeepingMeaning(t,
 		"pub   message  cart_items(  count:Int ,)   `{$count} items`\n",
 		"pub message cart_items(count: Int) `{$count} items`\n")
+	formatsKeepingMeaning(t,
+		"pub  sqlkit . query!  q( id:Int )   Sql`select 1`\n",
+		"pub sqlkit.query! q(id: Int) Sql`select 1`\n")
 }

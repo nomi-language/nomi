@@ -5300,14 +5300,14 @@ func emitExternFunc(v *ast.ExternFunc) Doc {
 }
 
 // emitKeywordDecl renders a keyword declaration by the general rule
-// `[pub] keyword name [(params)] [-> type] [raw body]`, writing each part
-// that was written.
+// `[pub] [module.]keyword name [(params)] [-> type] [[Tag]raw body]`,
+// writing each part that was written.
 func emitKeywordDecl(v *ast.KeywordDecl) Doc {
 	parts := emitDocBeforeAttachedTests(v.Doc, nil)
 	if v.Public {
 		parts = append(parts, Text("pub "))
 	}
-	parts = append(parts, Text(v.Keyword+" "+v.Name))
+	parts = append(parts, Text(v.QualifiedKeyword()+" "+v.Name))
 	if v.HasParams {
 		paramDocs := make([]Doc, 0, len(v.Params))
 		for _, p := range v.Params {
@@ -5319,7 +5319,7 @@ func emitKeywordDecl(v *ast.KeywordDecl) Doc {
 		parts = append(parts, Text(" -> "), emitTypeExpr(v.ReturnTypeExpr))
 	}
 	if v.Body != nil {
-		parts = append(parts, Text(" "), emit(v.Body))
+		parts = append(parts, Text(" "+v.BodyTag), emit(v.Body))
 	}
 	return Concat(parts...)
 }

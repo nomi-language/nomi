@@ -116,8 +116,8 @@ func TestExtensions_Navigation(t *testing.T) {
 		t.Fatal(err)
 	}
 	loc, ok := def.(*protocol.Location)
-	if !ok || string(loc.URI) != tablesURI || loc.Range.Start.Line != 3 || loc.Range.Start.Character != 16 {
-		t.Fatalf("definition %+v, want tables.nomi 4:17, the declaration's name", def)
+	if !ok || string(loc.URI) != tablesURI || loc.Range.Start.Line != 3 || loc.Range.Start.Character != 26 {
+		t.Fatalf("definition %+v, want tables.nomi 4:27, the declaration's name", def)
 	}
 	hover, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: positionParams(mainURI, main, call)})
 	if err != nil || hover == nil {
@@ -127,7 +127,7 @@ func TestExtensions_Navigation(t *testing.T) {
 		t.Errorf("hover %q, want the function's signature and the declaration's doc", text)
 	}
 
-	keyword := strings.Index(tables, "pub const_table rate") + 5
+	keyword := strings.Index(tables, "pub constkit.const_table! rate") + len("pub constkit.")
 	hover, err = s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: positionParams(tablesURI, tables, keyword)})
 	if err != nil || hover == nil {
 		t.Fatalf("no hover on the keyword: %v", err)
@@ -256,5 +256,41 @@ func TestExtensions_QuickFixInTheInput(t *testing.T) {
 	edits := actions[0].Edit.Changes[protocol.DocumentUri(pathToURI(csv))]
 	if len(edits) != 1 || edits[0].NewText != "" || edits[0].Range.Start.Line != 2 || edits[0].Range.End.Line != 3 {
 		t.Errorf("edits %+v, want line 3 removed", edits)
+	}
+}
+
+// `constkit.` at the start of a top-level declaration completes the file's
+// extensions, the keywords it may qualify; elsewhere it completes the
+// file's values. The qualifier is a reference to the imported file, so
+// hover and go to definition on it reach the file.
+func TestExtensions_QualifiedKeywordCompletion(t *testing.T) {
+	root := extensionFixture(t)
+	s := NewServer()
+	s.docs.SetWorkspaceRoot(root)
+	path := filepath.Join(root, "tables.nomi")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	uri := pathToURI(path)
+	text := string(data) + "\npub constkit.\n"
+	s.docs.Open(uri, text)
+	line := strings.Count(text, "\n") - 1
+	labels := completionLabels(t, s, uri, line, len("pub constkit."))
+	if !labels["const_table!"] {
+		t.Errorf("completion after `pub constkit.` offers %v, want const_table!", labels)
+	}
+
+	s2 := NewServer()
+	s2.docs.SetWorkspaceRoot(root)
+	tablesURI, tables := openFile(t, s2, path)
+	qualifier := strings.Index(tables, "pub constkit.const_table! rate") + len("pub ")
+	def, err := s2.textDocumentDefinition(nil, &protocol.DefinitionParams{TextDocumentPositionParams: positionParams(tablesURI, tables, qualifier)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	loc, ok := def.(*protocol.Location)
+	if !ok || !strings.HasSuffix(string(loc.URI), "constkit/constkit.nomi") {
+		t.Errorf("definition of the qualifier is %+v, want constkit/constkit.nomi", def)
 	}
 }

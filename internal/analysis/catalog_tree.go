@@ -112,7 +112,7 @@ func declaresMessages(nodes []ast.Node) bool {
 				return true
 			}
 		case *ast.KeywordDecl:
-			if d.Keyword == keywordMessage || d.Keyword == keywordNoun {
+			if isBuiltinKeyword(d) {
 				return true
 			}
 		}
