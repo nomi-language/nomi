@@ -260,7 +260,7 @@ func TestMacro_DiagnosticsLandInTheCSV(t *testing.T) {
 	for _, want := range []string{
 		"case branch type mismatch: expected Maybe<Int>, got Maybe<Float>",
 		csv + ":3:5",
-		"a value of `rate` is a `Int`",
+		"values of `rate` are of type `Int`",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the check does not say %q:\n%s", want, text)

@@ -144,13 +144,13 @@ impl Macro for CsvTable {
                 |> Source.mapped_with_hint(
                     key,
                     key_span,
-                    Some("a key of `${decl.name}` is a `${param.type_text.text}`"),
+                    Some("keys of `${decl.name}` are of type `${param.type_text.text}`"),
                 )
                 |> Source.add(" -> ")
                 |> Source.mapped_with_hint(
                     "Some(${value})",
                     value_span,
-                    Some("a value of `${decl.name}` is a `${result.text}`"),
+                    Some("values of `${decl.name}` are of type `${result.text}`"),
                 )
                 |> Source.add("\n")
             },
