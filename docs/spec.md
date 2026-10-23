@@ -8276,6 +8276,9 @@ The `nomi` CLI is the single tool:
   imports is checked through that importer, as `nomi run` loads it, and
   listed as `ok <file> (through <importer>)`; a file nothing there imports
   is checked on its own.
+  A failed check of a directory prints `FAIL <file>` for each file that
+  holds errors, a file the program imports or an input a macro read, with
+  its errors below it, and an error two programs share once.
 - `nomi build <file> [-o <binary>] [--target <goos>/<goarch>]` — one
   executable: nomi-vm with the program's IR appended. It runs at
   `nomi run` speed without the startup lowering; it is not native code

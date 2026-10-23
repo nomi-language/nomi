@@ -323,10 +323,11 @@ func runCheck(path string) error {
 		return nil
 	}
 	failed := map[string]bool{}
+	reported := map[string]bool{}
 	for _, file := range files {
 		if err := checkFile(file); err != nil {
 			failed[file] = true
-			vmhost.WriteFailLine(os.Stderr, vmhost.DisplayPath(file), err)
+			writeCheckFailure(os.Stderr, file, err, reported)
 			continue
 		}
 		fmt.Printf("%s %s\n", termcolor.Green("ok"), vmhost.DisplayPath(file))
@@ -352,6 +353,45 @@ func runCheck(path string) error {
 		return errCheckFailed
 	}
 	return nil
+}
+
+// writeCheckFailure writes the failed check of the program entry: a
+// `FAIL <file>` line for each file that holds errors (a file the entry
+// imports, or an input a macro read), in the order its first error
+// comes, with that file's errors below it. An error an earlier entry's
+// check already printed is not printed again (reported keeps them); an
+// entry whose errors were all printed says so. A failure that is not a
+// list of diagnostics is the entry's.
+func writeCheckFailure(w io.Writer, entry string, err error, reported map[string]bool) {
+	var ds vmhost.Diagnostics
+	if !errors.As(err, &ds) || len(ds) == 0 {
+		vmhost.WriteFailLine(w, vmhost.DisplayPath(entry), err)
+		return
+	}
+	var order []string
+	byFile := map[string]vmhost.Diagnostics{}
+	for _, d := range ds {
+		key := d.String()
+		if reported[key] {
+			continue
+		}
+		reported[key] = true
+		path := d.Path
+		if path == "" {
+			path = entry
+		}
+		if _, seen := byFile[path]; !seen {
+			order = append(order, path)
+		}
+		byFile[path] = append(byFile[path], d)
+	}
+	if len(order) == 0 {
+		fmt.Fprintf(w, "FAIL %s: its errors are printed above\n", vmhost.DisplayPath(entry))
+		return
+	}
+	for _, path := range order {
+		vmhost.WriteFailLine(w, vmhost.DisplayPath(path), byFile[path])
+	}
 }
 
 // pathError is err for a path the user named: a missing path says so
