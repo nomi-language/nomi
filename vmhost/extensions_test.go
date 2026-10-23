@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -505,5 +506,104 @@ func TestExtensionExpansionCost(t *testing.T) {
 	}
 	if perRow[10000]*500_000 > extensionSteps {
 		t.Errorf("a 500,000-row table would take %d steps, more than the limit %d", perRow[10000]*500_000, extensionSteps)
+	}
+}
+
+// bandPosition matches a position in the synthesized band (line 2^30 and
+// up), which no file has and a diagnostic must never show.
+var bandPosition = regexp.MustCompile(`:\d{7,}:\d+`)
+
+// A related location in an expansion's code moves to what the span map
+// says it was made from, and one the map does not cover to the
+// declaration, saying it is in the code the extension generated: never to a
+// line of the band.
+func TestExtension_RelatedLocationsInTheExpansionMove(t *testing.T) {
+	cases := []struct {
+		name, result, want string
+	}{
+		{"unmapped", `Source.add("Int")`, "the return type is declared here (in the code the extension `gen` generated for `gen answer`; `nomi expand` prints it)"},
+		{"mapped", `Source.mapped("Int", Declaration.name_span(decl))`, "the return type is declared here"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			body := `        Source.new()
+        |> Source.add("pub fn ${decl.name}() -> ")
+        |> ` + c.result + `
+        |> Source.add(" {\n    \"text\"\n}\n")
+        |> Source.expansion()`
+			app := extensionModules(t, genExtension(body, ""), map[string]string{"main.nomi": genMain})
+			text := checkText(t, filepath.Join(app, "main.nomi"))
+			if !strings.Contains(text, "return type mismatch: expected Int, got String") {
+				t.Fatalf("the mismatch is not reported:\n%s", text)
+			}
+			if !strings.Contains(text, filepath.Join(app, "main.nomi")+":6:5: note: "+c.want) {
+				t.Errorf("the return type is not placed at the declaration's name with %q:\n%s", c.want, text)
+			}
+			if c.name == "mapped" && strings.Contains(text, "in the code the extension") {
+				t.Errorf("a mapped return type is said to be in generated code:\n%s", text)
+			}
+			if bandPosition.MatchString(text) {
+				t.Errorf("a position in the band reaches the user:\n%s", text)
+			}
+		})
+	}
+}
+
+// An extension that could not expand a declaration declared nothing, so
+// what the rest of the program says follows from that: its errors are
+// reported alone. One that expanded a declaration and reported an error
+// about it (a function that keeps its signature) is not a failure, and
+// the program's own errors are reported beside it.
+func TestExtension_AFailedExpansionIsReportedAlone(t *testing.T) {
+	body := `        case decl.name {
+            "broken" -> Declaration.error(decl, "cannot expand broken")
+            "stale" -> {
+                e = Source.new() |> Source.add("pub fn stale() -> Int {\n    0\n}\n") |> Source.expansion()
+                #{..e, diagnostics: Declaration.error(decl, "stale is out of date").diagnostics}
+            }
+            _ -> Source.new() |> Source.add("pub fn ${decl.name}() -> Int {\n    42\n}\n") |> Source.expansion()
+        }`
+	other := "import ext.gen\n\npub gen broken\n\npub gen stale\n"
+	main := "import {\n    other\n    std/io\n}\n\nfn main() {\n    io.print(other.broken() + other.stale())\n    io.print(1 + \"x\")\n}\n"
+	app := extensionModules(t, genExtension(body, ""), map[string]string{"main.nomi": main, "other.nomi": other})
+	text := checkText(t, filepath.Join(app, "main.nomi"))
+	for _, want := range []string{"cannot expand broken", "other.nomi:3:5", "stale is out of date"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the check does not say %q:\n%s", want, text)
+		}
+	}
+	for _, unwanted := range []string{"has no member 'broken'", "main.nomi"} {
+		if strings.Contains(text, unwanted) {
+			t.Errorf("the check says %q beside the failed expansion:\n%s", unwanted, text)
+		}
+	}
+
+	writeFile(t, filepath.Join(app, "other.nomi"), "import ext.gen\n\npub gen fixed\n\npub gen stale\n")
+	writeFile(t, filepath.Join(app, "main.nomi"), strings.Replace(main, "other.broken()", "other.fixed()", 1))
+	text = checkText(t, filepath.Join(app, "main.nomi"))
+	for _, want := range []string{"stale is out of date", "main.nomi:8:"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("with no failed expansion the check does not say %q:\n%s", want, text)
+		}
+	}
+}
+
+// A type a keyword declaration writes is the file's use of its import,
+// even when the expansion does not name it.
+func TestExtension_TypesADeclarationWritesAreUses(t *testing.T) {
+	body := `        e = Source.new() |> Source.add("fn origin() -> Int {\n    7\n}\n") |> Source.expansion()
+        #{..e, diagnostics: Declaration.error(decl, "the shape is not described yet").diagnostics}`
+	main := "import {\n    ext.gen\n    shapes.{Point, Size}\n    std/io\n}\n\ngen origin -> Point\n\nfn main() {\n    io.print(origin())\n}\n"
+	shapes := "pub struct Point {\n    x: Int\n}\n\npub struct Size {\n    w: Int\n}\n"
+	app := extensionModules(t, genExtension(body, ""), map[string]string{"main.nomi": main, "shapes.nomi": shapes})
+	text := checkText(t, filepath.Join(app, "main.nomi"))
+	if !strings.Contains(text, "the shape is not described yet") {
+		t.Fatalf("the extension's error is missing:\n%s", text)
+	}
+	if strings.Contains(text, "'Point' is unused") {
+		t.Errorf("the import the declaration names is reported unused:\n%s", text)
+	}
+	if !strings.Contains(text, "imported name 'Size' is unused") {
+		t.Errorf("the import nothing uses is not reported:\n%s", text)
 	}
 }

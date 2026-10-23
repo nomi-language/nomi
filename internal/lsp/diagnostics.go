@@ -72,6 +72,12 @@ func typeErrorsToDiagnosticsIn(uri string, errs []analysis.TypeError) []protocol
 			diag.Code = &protocol.IntegerOrString{Value: e.Code}
 		}
 		for _, r := range e.Related {
+			// A location in code the compiler generated that no extension's
+			// span map moved (analysis.RelocateExpansionErrors) has no text
+			// to show.
+			if analysis.IsSynthesizedLine(r.Line) {
+				continue
+			}
 			target := uri
 			if r.File != "" {
 				if !filepath.IsAbs(r.File) {

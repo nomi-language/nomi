@@ -229,6 +229,9 @@ type extensionExpansion struct {
 	call      *ExtensionCall
 	host      ExtensionHost
 	requested []ExpansionInput
+	// declined is whether the extension ran and declined the declaration:
+	// it reported errors and expanded it to nothing (ExtensionFailed).
+	declined bool
 }
 
 func (e *extensionExpansion) inputs() []ExpansionInput { return e.read }
@@ -386,6 +389,7 @@ func expandExtension(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite,
 		e.errs = append(e.errs, e.diagnosticError(d))
 	}
 	if res.Source == "" {
+		e.declined = len(res.Diagnostics) > 0
 		return []ast.Node{kd}
 	}
 	e.source, e.spans = res.Source, res.Spans
@@ -668,6 +672,11 @@ func extensionExpansions(nodes []ast.Node) map[int]*extensionExpansion {
 // what the user wrote: the span the expansion's span map gives the byte it
 // is at, with the map's hint, or else the declaration, saying the expansion
 // is ill-formed. Every other error is answered as it was.
+//
+// A related location in that code (the return type a mismatch names, a
+// parameter's declaration) moves the same way: to the span its byte maps
+// to, or else to the declaration, its message saying the location is in
+// code the extension generated.
 func RelocateExpansionErrors(nodes []ast.Node, errs []TypeError) []TypeError {
 	exps := extensionExpansions(nodes)
 	if len(exps) == 0 {
@@ -675,23 +684,42 @@ func RelocateExpansionErrors(nodes []ast.Node, errs []TypeError) []TypeError {
 	}
 	var out []TypeError
 	for i, te := range errs {
-		if te.File != "" || !IsSynthesizedLine(te.Line) {
-			continue
+		moved := false
+		if e := expansionAt(exps, te.File, te.Line); e != nil {
+			te, moved = e.relocate(te), true
 		}
-		base := synthLineBase + (te.Line-synthLineBase)/synthLineStride*synthLineStride
-		e := exps[base]
-		if e == nil {
+		cloned := false
+		for j, r := range te.Related {
+			e := expansionAt(exps, r.File, r.Line)
+			if e == nil {
+				continue
+			}
+			if !cloned {
+				te.Related, cloned, moved = slices.Clone(te.Related), true, true
+			}
+			te.Related[j] = e.relocateRelated(r)
+		}
+		if !moved {
 			continue
 		}
 		if out == nil {
 			out = slices.Clone(errs)
 		}
-		out[i] = e.relocate(te)
+		out[i] = te
 	}
 	if out == nil {
 		return errs
 	}
 	return out
+}
+
+// expansionAt is the expansion among exps whose generated code holds line
+// of the file the expansions are in (file ""), or nil.
+func expansionAt(exps map[int]*extensionExpansion, file string, line int) *extensionExpansion {
+	if file != "" || !IsSynthesizedLine(line) {
+		return nil
+	}
+	return exps[synthLineBase+(line-synthLineBase)/synthLineStride*synthLineStride]
 }
 
 // relocate moves te, an error at a position in e's generated code.
@@ -708,6 +736,45 @@ func (e *extensionExpansion) relocate(te TypeError) TypeError {
 	te.Line, te.Col, te.EndLine, te.EndCol = kd.Line, kd.Col, kd.Line, kd.Col+len(kd.Keyword)
 	te.Message = fmt.Sprintf("the extension `%s` (module %s) expanded `%s %s` to code with an error, a defect in the extension: %s", e.name, e.module, kd.Keyword, kd.Name, te.Message)
 	return te.WithHint("`nomi expand` prints what the declaration expands to")
+}
+
+// relocateRelated moves r, a related location in e's generated code: to
+// what the span map says it was made from, or else to the declaration's
+// name, saying the location is in the code the extension generated.
+func (e *extensionExpansion) relocateRelated(r RelatedInfo) RelatedInfo {
+	if m, ok := e.spanAt(r.Line, r.Col); ok && m.Span.Line > 0 {
+		var te TypeError
+		e.place(&te, m.Span)
+		r.File, r.Line, r.Col, r.EndLine, r.EndCol = te.File, te.Line, te.Col, te.EndLine, te.EndCol
+		return r
+	}
+	kd := e.decl
+	r.File = ""
+	r.Line, r.Col, r.EndLine, r.EndCol = kd.NameLine, kd.NameCol, kd.NameLine, kd.NameCol+len(kd.Name)
+	r.Message += fmt.Sprintf(" (in the code the extension `%s` generated for `%s %s`; `nomi expand` prints it)", e.name, kd.Keyword, kd.Name)
+	return r
+}
+
+// ExpansionRelated moves r, a related location that may be in the band of
+// an extension expansion among nodes (the nodes of the file r names), as
+// RelocateExpansionErrors moves one in the file's own errors. ok is false
+// when r is in the band and no expansion there holds it: a position no one
+// can show.
+func ExpansionRelated(nodes []ast.Node, r RelatedInfo) (RelatedInfo, bool) {
+	if !IsSynthesizedLine(r.Line) {
+		return r, true
+	}
+	file := r.File
+	r.File = ""
+	e := expansionAt(extensionExpansions(nodes), "", r.Line)
+	if e == nil {
+		return r, false
+	}
+	moved := e.relocateRelated(r)
+	if moved.File == "" {
+		moved.File = file
+	}
+	return moved, true
 }
 
 // spanAt is the innermost entry of the span map whose range of the source

@@ -392,6 +392,13 @@ func (dm *DocumentManager) documentBuild(p *CheckedProgram, key, content, manife
 		errs = append(errs, CheckDuplicateTestNames(own)...)
 	}
 	damaged := p.damaged[key]
+	if ExtensionFailed(p.Nodes) {
+		checks := c.extensionChecks[key]
+		if key == p.Entry {
+			checks = c.entryExtensionChecks(p)
+		}
+		errs = ExtensionErrorsAlone(p.Nodes[key], checks)
+	}
 	fa.TypeErrors = suppressInDamagedSpans(RelocateExpansionErrors(p.Nodes[key], errs), damaged)
 	b := builtAnalysis{
 		nodes:      own,
