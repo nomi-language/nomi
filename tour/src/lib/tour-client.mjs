@@ -6,7 +6,7 @@
 //   run        debounced, in a Web Worker so a runaway program can't freeze the page
 // Served statically from /nomi/ (no bundling); web-tree-sitter + the wasm load
 // lazily when the first example scrolls into view.
-import { render } from "./highlight.mjs";
+import { render, renderToml } from "./highlight.mjs";
 
 const ASSET = (f) => new URL(f, import.meta.url).href;
 const DEBOUNCE_MS = 300;
@@ -236,6 +236,13 @@ function splitFiles(source) {
   }
   if (current) push(current);
   return hasMarker ? files : null;
+}
+
+// fileLanguage names the language a multi-file example's tab holds, by its
+// file name: "toml" for a manifest or message catalog, "nomi" otherwise
+// (the editor highlights anything else as Nomi, as it always has).
+function fileLanguage(name) {
+  return name.endsWith(".toml") ? "toml" : "nomi";
 }
 
 // Stitch a per-tab file list back into the source string the wasm
@@ -597,6 +604,13 @@ async function enhanceMultiFile(pre, files, parser, query) {
     btn.setAttribute("aria-selected", i === 0 ? "true" : "false");
     btn.tabIndex = i === 0 ? 0 : -1;
     btn.textContent = file.name;
+    const lang = fileLanguage(file.name);
+    if (lang !== "nomi") {
+      const chip = document.createElement("span");
+      chip.className = `nomi-tab-lang nomi-tab-lang-${lang}`;
+      chip.textContent = lang;
+      btn.appendChild(chip);
+    }
     tabBar.appendChild(btn);
 
     const pane = document.createElement("div");
@@ -612,8 +626,11 @@ async function enhanceMultiFile(pre, files, parser, query) {
     const ta = pane.querySelector(".nomi-src");
     ta.value = file.body;
 
-    return { file, btn, pane, hl, ta, captures: null, code: file.body };
+    return { file, lang, btn, pane, hl, ta, captures: null, code: file.body };
   });
+  // Only the Nomi files go through the formatter: `nomi fmt` would read a
+  // nomi.toml as Nomi statements and space them apart.
+  const nomiPanes = panes.filter((p) => p.lang === "nomi");
 
   const block = { req: 0 };
   let formatDebounce;
@@ -623,6 +640,10 @@ async function enhanceMultiFile(pre, files, parser, query) {
 
   const paint = (p) => {
     p.code = p.ta.value;
+    if (p.lang === "toml") {
+      p.hl.innerHTML = renderToml(p.code, EDITOR_RENDER);
+      return;
+    }
     p.captures = query.captures(parser.parse(p.code).rootNode);
     p.hl.innerHTML = render(p.captures, [], p.code, EDITOR_RENDER);
   };
@@ -713,8 +734,8 @@ async function enhanceMultiFile(pre, files, parser, query) {
   const run = () => {
     const id = ++reqSeq;
     block.req = id;
-    const snapshots = panes.map((p) => ({ p, body: p.ta.value }));
-    const stitched = stitchFiles(snapshots.map((s) => ({ name: s.p.file.name, body: s.body })));
+    const snapshots = nomiPanes.map((p) => ({ p, body: p.ta.value }));
+    const stitched = stitchFiles(panes.map((p) => ({ name: p.file.name, body: p.ta.value })));
     dispatch(id, stitched, {
       onSem: () => {
         // Semantic-token overlay maps to a position in the stitched
