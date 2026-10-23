@@ -173,8 +173,8 @@ func watchRuns(ctx context.Context, stdout, stderr io.Writer, stdin io.Reader,
 			<-done
 		}
 	}
-	stop := start()
-	watchFiles(ctx, watchSet{
+	var stop func()
+	w := newWatcher(watchSet{
 		files: files,
 		changed: func(names string) {
 			stop()
@@ -183,6 +183,8 @@ func watchRuns(ctx context.Context, stdout, stderr io.Writer, stdin io.Reader,
 		},
 		then: func() { stop = start() },
 	})
+	stop = start()
+	w.run(ctx)
 	stop()
 }
 
