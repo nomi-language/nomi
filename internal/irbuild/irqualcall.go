@@ -1010,6 +1010,9 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 	if p := bl.qualSiblingImplPlan(t, args, owner, method); p != nil {
 		return p
 	}
+	if p := bl.foreignTemplateCallPlan(t, args, owner, method); p != nil {
+		return p
+	}
 	if args.ok && len(args.kinds) > 0 {
 		if p := bl.callerImplPlan(t, args, owner, method, args.kinds[0]); p != nil {
 			return p
@@ -1161,6 +1164,44 @@ func (bl *irScalarBuilder) qualSiblingImplPlan(t *ast.Call, args irQualArgs, own
 		return nil
 	}
 	return bl.qualSiblingImplPlanFor(t, args, d, method)
+}
+
+// foreignTemplateCallPlan resolves `Box.new(item)` and `Box.get(b)` where
+// another file declares the generic `Box<T>` and the block of inherent
+// functions on it: the instance the call is about is the one the checker's
+// solved signature names in a parameter or the result (`Box<String>`),
+// which this file mirrors, and the call is that instance's impl function,
+// which the declaring file builds (siblingInstanceImplPlan). A call whose
+// receiver is already such an instance reaches it through
+// siblingReceiverPlan; this is the route of an owner function, which has no
+// receiver to read the instance from.
+func (bl *irScalarBuilder) foreignTemplateCallPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
+	g := bl.g
+	if g.files == nil || g.fileUnit < 0 || g.reg == nil || g.genericTemplates[owner] != nil {
+		return nil
+	}
+	sym := resolvedTypeSymbol(g.fa, owner)
+	if sym == nil || sym.Node == nil {
+		return nil
+	}
+	ft := g.checkedCallSignature(t)
+	if ft == nil {
+		return nil
+	}
+	for _, ty := range append(append([]analysis.Type(nil), ft.Params...), ft.Return) {
+		k := g.project(ty)
+		if k.tag != tagNamed || k.def == nil || k.def.instOrigin == nil {
+			continue
+		}
+		tpl := k.def.instOrigin.genericOf
+		if tpl == nil || tpl.decl != sym.Node {
+			continue
+		}
+		if p := bl.siblingInstanceImplPlan(t, args, k.def, method, ""); p != nil {
+			return p
+		}
+	}
+	return nil
 }
 
 // qualSiblingImplPlanFor is qualSiblingImplPlan for a type already resolved,

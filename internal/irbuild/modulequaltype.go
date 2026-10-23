@@ -277,6 +277,10 @@ func (g *gen) qualifiedStdKind(t *ast.QualifiedType) (kind, bool) {
 		origin = ty.Origin
 	case *analysis.DistinctType:
 		origin = ty.Origin
+	case *analysis.InterfaceType:
+		// `sql.Conn`, `display.Display`: an existential over the std
+		// interface, as the bare name is.
+		origin = ty.Origin
 	case *analysis.PrimitiveType:
 		return g.qualifiedStdHostKind(sym)
 	default:
