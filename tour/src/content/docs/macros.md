@@ -473,10 +473,46 @@ and the editors handle a new macro with no changes.
 
 ## Names and limits
 
-<!-- TODO(names-and-limits): which names generated code may use, collisions, and the step and memory budgets. -->
+The functions and types a macro generates join your file's top-level
+names. A generated name that your file also declares or imports is an
+error, and so is one that another macro declaration in the same file
+generates. The error names both sides. Here `tables.nomi` declares a
+`fn price` of its own below the table:
+
+```text
+$ nomi check .
+FAIL main.nomi
+error: `price` is declared here and by `constkit.const_table! price` on line 4
+  --> tables.nomi:10:4
+   |
+10 | fn price(sku: String) -> Int {
+   |    ^^^^^
+   = help: rename one of them
+```
+
+The expansion that collides declares nothing, so your own `price` keeps
+its meaning. Two files never collide, since each file is its own scope.
+
+Generated code may name only what it declares, what its own imports bring,
+the prelude, and what the declaration writes, such as its parameter and
+result types. It cannot pick up one of your file's other names by
+accident, so a macro's code means the same in every file that uses it. A
+macro that needs a helper beside the main function should name it after
+the declaration, as in `price_rows`, so two declarations in one file do
+not collide.
+
+Each run of `request` or `expand` has a budget of 20,000,000 steps (calls,
+backward branches and iteration elements) and 1 GiB of memory. A run that
+goes over either is an error at the declaration that says which. Neither
+budget depends on how fast the machine is, so a declaration that expands
+on your laptop also expands on a slow build server. The compiler also
+stops a run that is still going after two minutes, in case a single step
+hangs. That is reported as an internal failure, not as the macro's answer,
+and it is never cached, so the next check runs the macro again.
 
 A macro's own code cannot reach outside the Nomi VM that runs it while it
-expands a declaration.
+expands a declaration. The code it generates runs with your program's
+effects.
 
 The next chapter, [Locales & Formatting](/locales-and-formatting/), writes
 numbers and lists the way a reader's language writes them.
