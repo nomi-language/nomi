@@ -8,7 +8,7 @@ follows a small shop that keeps users and their orders, and covers:
 
 - the schema, written as SQL migrations;
 - the snapshot, which lets the compiler check SQL without a database;
-- `query` declarations, which turn SQL into typed functions;
+- `sqlkit.query!` declarations, which turn SQL into typed functions;
 - columns that may hold no value, joins and totals;
 - parameters, and why a value can never become SQL;
 - transactions;
@@ -94,18 +94,24 @@ snapshot = "db/main.snapshot.json"
 are the defaults. `dialect` names the kind of database, and SQLite is the
 only one sqlkit supports so far. The snapshot comes in the next section.
 
-A module can add keywords of its own to the language, and sqlkit adds two:
-`database` and `query`. You import a keyword as you import a function. The
-shop's `schema.nomi` declares the database:
+A module can add kinds of declaration of its own to the language, and
+sqlkit adds two: `database` and `query`. Each is a **macro**: code in the
+library that writes the declaration's Nomi code while your program is
+checked. The `!` after the name marks a macro, so you can tell a library
+writes the code. The [Macros](/macros/) chapter says how they work.
+
+You reach a macro through the file that declares it, as you call a
+function of a file. The shop's `schema.nomi` imports sqlkit and declares the
+database:
 
 ```nomi
-import sqlkit.database
+import sqlkit
 
 /// The shop's SQLite database.
-pub database main
+pub sqlkit.database! main
 ```
 
-From the schema, `database main` writes Nomi code for you:
+From the schema, `sqlkit.database! main` writes Nomi code for you:
 
 - a struct for each table, with a field for each column;
 - an enum for each column that a `CHECK (column IN (...))` limits;
@@ -115,7 +121,7 @@ From the schema, `database main` writes Nomi code for you:
 `nomi expand schema.nomi` prints that code. Here is the start of it:
 
 ```nomi
-// database main (line 7), expanded by the extension database of module sqlkit
+// sqlkit.database! main (line 7), expanded by the macro database of module sqlkit
 import {
     std/calendar
     std/instant
@@ -186,7 +192,7 @@ wrote db/main.snapshot.json: 2 tables, 9 queries (0 SQLite rejects)
 It does three things:
 
 - It applies the migrations to a new, empty SQLite database in memory.
-- It finds every `query` declaration in the module and asks SQLite to
+- It finds every `sqlkit.query!` declaration in the module and asks SQLite to
   describe it: the columns it returns, their types, and whether each may
   be `NULL`. A query SQLite refuses is recorded with SQLite's error.
 - It writes the tables and the queries to `db/main.snapshot.json`.
@@ -226,18 +232,18 @@ code, the SQLite driver included.
 
 ## Queries
 
-A `query` declaration is SQL with a Nomi name and signature. The shop's
-queries are in `queries.nomi`:
+A `sqlkit.query!` declaration is SQL with a Nomi name and signature. The
+shop's queries are in `queries.nomi`:
 
 ```nomi
 import {
     std/instant.Instant
     schema.{OrderStatus, Orders, Users}
-    sqlkit.query
+    sqlkit
 }
 
 /// The user with this email, if any.
-pub query user_by_email(email: String) -> Maybe<Users> `
+pub sqlkit.query! user_by_email(email: String) -> Maybe<Users> Sql`
         SELECT id, email, name, created_at
         FROM users
         WHERE email = @email
@@ -250,11 +256,24 @@ The declaration has three parts:
 - a result type, `-> Maybe<Users>`: at most one row, read as a `Users`;
 - the SQL, between backticks. `@email` marks where the parameter goes.
 
+The `Sql` right before the opening backtick is a tag. It says the text is
+SQL, so the editor highlights it as SQL. sqlkit requires it, and a query
+without it is an error:
+
+```text
+error: a query's body is SQL, tagged `Sql`
+ --> queries.nomi:9:9
+  |
+9 |         SELECT id, email, name, created_at
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: write `Sql` right before the opening backtick: ``Sql`SELECT ...` ``
+```
+
 `nomi expand queries.nomi` prints the function that each query becomes.
 This is `user_by_email`'s:
 
 ```nomi
-// query user_by_email (line 8), expanded by the extension query of module sqlkit
+// sqlkit.query! user_by_email (line 8), expanded by the macro query of module sqlkit
 import {
     std/sql
     sqlkit
@@ -315,13 +334,13 @@ an `INSERT` return the new row's id:
 
 ```nomi
 /// Add a user, answering its id.
-pub query insert_user(email: String, name: Maybe<String>) -> Int `
+pub sqlkit.query! insert_user(email: String, name: Maybe<String>) -> Int Sql`
         INSERT INTO users (email, name) VALUES (@email, @name)
         RETURNING id
     `
 
 /// Change an order's status: the number of orders changed.
-pub query set_status(id: Int, status: OrderStatus) `
+pub sqlkit.query! set_status(id: Int, status: OrderStatus) Sql`
         UPDATE orders SET status = @status WHERE id = @id
     `
 ```
@@ -337,7 +356,7 @@ each of a user's orders with the user's row, to add the email:
 
 ```nomi
 /// A user's orders, newest first, each with the user's email.
-pub query orders_for_user(user_id: Int, limit: Int) `
+pub sqlkit.query! orders_for_user(user_id: Int, limit: Int) Sql`
         SELECT o.id, o.status, o.total, o.placed_at, u.email
         FROM orders o
         JOIN users u ON u.id = o.user_id
@@ -360,7 +379,7 @@ user's orders:
 ```nomi
 /// Every user with the number of orders they placed, including those who
 /// placed none.
-pub query order_counts() `
+pub sqlkit.query! order_counts() Sql`
         SELECT u.email, o.id AS last_order, count(o.id) AS "orders!: Int"
         FROM users u
         LEFT JOIN orders o ON o.user_id = u.id
@@ -397,7 +416,7 @@ the count needs only `!`:
 /// Revenue per customer from paid and shipped orders since a moment. SQLite
 /// declares no type for a sum; the `CAST` declares it DECIMAL(12, 2), so it
 /// reads back at scale 2.
-pub query revenue_since(since: Instant) -> List<CustomerRevenue> `
+pub sqlkit.query! revenue_since(since: Instant) -> List<CustomerRevenue> Sql`
         SELECT u.id AS user_id, u.email,
                count(*) AS "order_count!",
                CAST(sum(o.total) AS DECIMAL(12, 2)) AS "revenue!"

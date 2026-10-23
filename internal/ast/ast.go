@@ -2169,7 +2169,7 @@ func (n *KeywordDecl) BodyPosition(offset int) (line, col int) {
 //
 // A file that imports the declaring file (`import constkit`) writes
 // declarations by the general rule (KeywordDecl) with the keyword qualified
-// by it (`constkit.const_table rate ...`), and the compiler
+// by it (`constkit.const_table! rate ...`), and the compiler
 // expands each by running the type's `Macro` impl (std/macro) on the
 // VM. Line and Col are the `macro` keyword's position, NameLine and
 // NameCol the name's.
