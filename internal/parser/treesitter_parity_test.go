@@ -369,6 +369,14 @@ var rejectedInputs = []parityInput{
 	{"a map pattern written Map{...}","fn main() {\n    x = case m {\n        Map{\"k\" => v} -> v\n        _ -> 0\n    }\n}\n"},
 	{"a percent with a space before its bracket", "fn main() {\n    _s = % [1, 2]\n}\n"},
 	{"a hash with no shape after its name", "fn main() {\n    _p = #Point\n}\n"},
+	// A struct pattern's or literal's fields are separated by commas.
+	{"a renamed struct pattern field with no comma before the next", "fn main() {\n    x = case r {\n        #{err: a b} -> 0\n        _ -> 1\n    }\n}\n"},
+	{"punned struct pattern fields with no comma", "fn main() {\n    x = case p {\n        #Point{x y} -> 0\n        _ -> 1\n    }\n}\n"},
+	{"struct pattern fields on two lines with no comma", "fn main() {\n    x = case p {\n        #Point{\n            x\n            y\n        } -> 0\n        _ -> 1\n    }\n}\n"},
+	{"struct destructure fields with no comma", "fn main() {\n    #{a b} = p\n}\n"},
+	{"struct literal fields with no comma", "fn main() {\n    _p = #Point{x: 1 y: 2}\n}\n"},
+	{"anonymous struct literal fields with no comma", "fn main() {\n    _p = #{x: 1 y: 2}\n}\n"},
+	{"punned struct literal fields with no comma", "fn main() {\n    _p = #Point{x y}\n}\n"},
 }
 
 // patternInputs put a pattern where the parser reads one: the left side of a
