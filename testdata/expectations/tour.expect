@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it.
-records 188
+records 186
 declared-cases 22
 failing 0
 C bindings-and-expressions.md:L116
@@ -352,37 +352,13 @@ N 0
 H daf67897ba4a63cc77d1260d20a68e49a1bf3dcb5864bc498d510432a94d2b74
 T dbg line 39: result = "timed out, falling back"
 T
-C databases.md:L529
+C databases.md:L295
 E 0
 N 0
 H fb0fb87c8b13e4d213d94d62c461a66b3cd9516aac084addedd72e2268885023
 T dbg line 7: statement.parts = ["SELECT id, name FROM users WHERE email = ", ""]
 T dbg line 8: statement.params = [Text("x' OR '1'='1")]
 T dbg line 9: "${statement}" = "SELECT id, name FROM users WHERE email = ?1"
-T
-C databases.md:L624
-E 0
-N 0
-H 971898b3a9974314346076e99570137486de0364ce62051acd8c34d769947a3f
-T refused: check constraint `total_not_negative` on table `orders` failed
-T BEGIN
-T INSERT INTO users (email) VALUES (?1)
-T INSERT INTO orders (total) VALUES (?1)
-T ROLLBACK
-T BEGIN
-T INSERT INTO users (email) VALUES (?1)
-T INSERT INTO orders (total) VALUES (?1)
-T COMMIT
-T in effect: 2 statements
-T
-C databases.md:L948
-E 0
-N 0
-H 20c5dcba446eeac77a6720701cad39b56123d99b4994a6eaaee8a118a43c9d4a
-T dbg line 9: Row.get<String>(row, "email") = Ok("ada@example.com")
-T dbg line 10: Row.get<Maybe<String>>(row, "name") = Ok(None)
-T dbg line 11: Row.get<String>(row, "name") = Err(#UnexpectedNull{query: "SELECT email, name FROM users", column: "name"})
-T dbg line 12: Row.get<Int>(row, "email") = Err(#Decode{query: "SELECT email, name FROM users", column: "email", expected: "Int", found: "Text"})
 T
 C dates-and-times.md:L111
 E 0
