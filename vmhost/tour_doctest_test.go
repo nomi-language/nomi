@@ -17,7 +17,10 @@ import (
 // through the same nomi/vmhost path the playground's nomiRun takes, and
 // asserts ordinary program output against
 // hidden `<!-- expect ... -->` blocks. If a block contains tests, those tests
-// are executed too and must pass. A ```nomi-run error block must fail to
+// are executed too and must pass. A block whose run stops (a `todo`
+// reached, a trap, an `Err` from main) passes only when its expect block
+// ends with that failure as the tour shows it (doctest.Shown). A
+// ```nomi-run error block must fail to
 // compile with the error its expect block holds, and a ```nomi-run no-run
 // block must compile and is not run. Any other info word fails. Plain
 // ```nomi blocks are highlighted-only snippets.
@@ -104,8 +107,22 @@ func TestTourDoctests(t *testing.T) {
 				if err != nil {
 					t.Fatalf("LoadSource failed for tour block:\n%s\n\nerror: %v", b.Code, err)
 				}
+				// A run that stops (a `todo` reached, a trap, an `Err` from
+				// main) is compared as the tour shows it: the output, then
+				// the failure. A case the VM cannot run is never expected.
+				failure := ""
 				if err := p.Run(context.Background(), &out, nil, false); err != nil {
-					t.Fatalf("Run failed for tour block:\n%s\n\nerror: %v", b.Code, err)
+					if _, blocked := vmhost.IsBlocked(err); blocked {
+						t.Fatalf("the VM cannot run this tour block:\n%s\n\nerror: %v", b.Code, err)
+					}
+					failure = vmhost.FormatFailure(err)
+					shown := doctest.Shown(out.String(), failure)
+					if strings.Contains(shown, "-->") {
+						t.Fatalf("the run's text holds `-->`, which would end the hidden <!-- expect --> comment in the page:\n%s", shown)
+					}
+					if b.Expected == nil {
+						t.Fatalf("Run failed for tour block:\n%s\n\nerror: %v\n\nIf it stops on purpose, its <!-- expect ... --> block holds what the tour shows:\n%s", b.Code, err, shown)
+					}
 				}
 				if hasTests {
 					var testOut bytes.Buffer
@@ -126,7 +143,11 @@ func TestTourDoctests(t *testing.T) {
 				if b.Expected == nil && out.String() != "" {
 					t.Fatalf("tour block produced output but has no hidden <!-- expect ... --> block:\n%s\n\noutput:\n%s", b.Code, out.String())
 				}
-				if err := doctest.CheckOutput(b.Expected, out.String()); err != nil {
+				shown := doctest.Shown(out.String(), failure)
+				if err := doctest.CheckOutput(b.Expected, shown); err != nil {
+					if failure != "" {
+						t.Fatalf("Run failed for tour block, and not as its <!-- expect --> block says:\n%s\n\n%s\n\nthe tour shows:\n%s", b.Code, err, shown)
+					}
 					t.Fatalf("tour block output mismatch:\n%s\n\n%s", b.Code, err)
 				}
 			})

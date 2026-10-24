@@ -23,6 +23,19 @@ func TestInfoWords(t *testing.T) {
 	}
 }
 
+func TestShownPutsTheFailureOnTheLineAfterTheOutput(t *testing.T) {
+	for _, tc := range []struct{ output, failure, want string }{
+		{"a\nb\n", "", "a\nb\n"},
+		{"a\n", "error: div by zero", "a\nerror: div by zero"},
+		{"a", "error: div by zero", "a\nerror: div by zero"},
+		{"", "todo reached at main.nomi:6: parse", "todo reached at main.nomi:6: parse"},
+	} {
+		if got := Shown(tc.output, tc.failure); got != tc.want {
+			t.Errorf("Shown(%q, %q) = %q, want %q", tc.output, tc.failure, got, tc.want)
+		}
+	}
+}
+
 func TestExtractBlocksReadsHiddenExpect(t *testing.T) {
 	md := `Before.
 

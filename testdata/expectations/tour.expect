@@ -10,8 +10,8 @@
 # S <source line>, only for a record that carries its own program
 # T <transcript line>, verbatim
 population tour
-what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover.
-records 186
+what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it.
+records 188
 declared-cases 22
 failing 0
 C bindings-and-expressions.md:L116
@@ -486,6 +486,13 @@ T dbg line 10: transform(5, fn x -> x + 1) = 6
 T dbg line 11: transform(5, factor: 3, fn x -> x + 1) = 16
 T dbg line 12: transform(5, factor: 3, double) = 30
 T
+C functions-and-lambdas.md:L292
+E 1
+N 0
+H 7b1b6ef8fa7f89cb106760051b0ff9b7a7f0bbf6f576b738c4448b113a92afd6
+T --- stderr ---
+T todo reached at main.nomi:6: parse the header
+T
 C functions-and-lambdas.md:L49
 E 0
 N 0
@@ -609,14 +616,14 @@ T dbg line 7: #Point{x: 1, y: 2} == #Point{x: 1, y: 2} = True
 T dbg line 8: #Point{x: 1, y: 2} == #Point{x: 1, y: 3} = False
 T dbg line 9: %{#Point{x: 1, y: 2} => "home"} = %{#Point{x: 1, y: 2} => "home"}
 T
-C interfaces-and-dispatch.md:L637
+C interfaces-and-dispatch.md:L647
 E 0
 N 0
 H c28ec0b0d00be6b0bcb91f15e2b02a82c380db8ca91ea3b083e41c50820a9af3
 T dbg line 8: #Money{amount: 100} < #Money{amount: 250} = True
 T dbg line 11: Iter.sort(ms) = [#Money{amount: 1}, #Money{amount: 2}, #Money{amount: 3}]
 T
-C interfaces-and-dispatch.md:L663
+C interfaces-and-dispatch.md:L673
 E 0
 N 0
 H a13f73cc0db59201e1a1ea8d94eb09c1b105cd5dcf56627b6e3cdf1b3224c1c0
@@ -624,14 +631,14 @@ T dbg line 10: Severity.Info < Severity.Warning(1) = True
 T dbg line 11: Severity.Warning(9) < Severity.Error(1) = True
 T dbg line 12: Severity.Warning(1) < Severity.Warning(2) = True
 T
-C interfaces-and-dispatch.md:L695
+C interfaces-and-dispatch.md:L705
 E 0
 N 0
 H 7e19a9e585a20e8395616f4f3df7b35f8674d950cf0296b9b7efeb01617df84e
 T dbg line 20: Coin.variants() = [Penny, Nickel, Dime, Quarter]
 T dbg line 21: Coin.variants() |> Iter.map(cents) |> Iter.to_list() = [1, 5, 10, 25]
 T
-C interfaces-and-dispatch.md:L737
+C interfaces-and-dispatch.md:L747
 E 0
 N 0
 H 6f47c96660718d8ae0829ad5e2b575de50bde592047b8a353886688e1a27f4f3
@@ -645,7 +652,7 @@ T Rex says woof
 T Rex says woof
 T 42
 T
-C interfaces-and-dispatch.md:L823
+C interfaces-and-dispatch.md:L833
 E 0
 N 0
 H 4407083af216f5bc9252370a3029d7e4c7d86e595014bf4cb3b16dd3c794b4da
@@ -1046,7 +1053,14 @@ H 6e61b645b40d3f423638ce3d21fe8639e0278494df8dc771e9a5963b8661fdd5
 T dbg line 16: calculate(100, 5) = Ok(11)
 T dbg line 17: calculate(100, 0) = Err("div by zero")
 T
-C pattern-matching.md:L357
+C pattern-matching.md:L334
+E 1
+N 0
+H 26a5342a70c463a2bb127035a4119c64094f81804b41eddfb74429d5cb9047f9
+T --- stderr ---
+T error: div by zero
+T
+C pattern-matching.md:L374
 E 0
 N 0
 H d58bc165cf46b3def1a714a99a1e99d66ea16ca542b74ba4ba2eacdd77010347
@@ -1055,7 +1069,7 @@ T dbg line 13: total(["1", "x", "y"]) = Err("not a number: x")
 T dbg line 16: numbers = [1]
 T dbg line 17: errors = ["not a number: x", "not a number: y"]
 T
-C pattern-matching.md:L397
+C pattern-matching.md:L414
 E 0
 N 0
 H a2bf7852263729ec6b4793e45d0b1b95e3643441a10db5cf5670a4da1e2cd33f

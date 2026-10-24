@@ -112,6 +112,22 @@ func parseHiddenExpect(lines []string, start int) ([]string, bool) {
 	return expected, true
 }
 
+// Shown is a run's output panel as the tour's runner shows it
+// (tour-client.mjs's showOutput): what the program printed, then, on the
+// line after it, the failure that stopped it: a `todo` reached, a trap, or
+// the `error: ` line of an `Err` from main. A block that stops on purpose
+// holds this text in its expect block, so its failure is part of what a
+// doctest compares.
+func Shown(output, failure string) string {
+	if failure == "" {
+		return output
+	}
+	if output != "" && !strings.HasSuffix(output, "\n") {
+		output += "\n"
+	}
+	return output + failure
+}
+
 // CheckOutput compares captured program output against expected lines. It is a
 // no-op (nil) when expected is empty. Otherwise it requires an exact
 // line-by-line match and returns a descriptive error listing every mismatch.

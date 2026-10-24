@@ -616,10 +616,20 @@ types that implement `Equatable`. Built-in `==` doesn't count. `List`'s
 `contains?` is one: `impl Contains for List<T> where T: Equatable`. Without
 the derive, this call is a compile error:
 
-```nomi
-List.contains?([#Point{x: 1, y: 2}], #Point{x: 1, y: 2})
-// error: Point does not implement Equatable (required by `where T: Equatable`)
+```nomi-run error
+struct Point {
+    x: Int
+    y: Int
+}
+
+fn main() {
+    dbg List.contains?([#Point{x: 1, y: 2}], #Point{x: 1, y: 2})
+}
 ```
+<!-- expect
+main.nomi:7:9: Point does not implement Equatable (required by `where T: Equatable`)
+main.nomi:7:9: help: add `derive Equatable` to `Point` or write an `impl Equatable for Point` block with `fn equal?(a: Point, b: Point) -> Bool`
+-->
 
 Add `derive Equatable for Point` and the call compiles.
 

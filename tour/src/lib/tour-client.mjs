@@ -838,7 +838,10 @@ async function enhanceMultiFile(pre, files, parser, query, expectError) {
 
 // showOutput writes a run's output and error into the output panel. With
 // heading, the error is a ```nomi-run error block's intended one, and a muted
-// line saying so comes first.
+// line saying so comes first. The error starts on the line after the output,
+// with no blank line between, as a terminal shows a failure after what the
+// program printed; internal/doctest's Shown is this text, and a block that
+// stops on purpose holds it in its expect block.
 function showOutput(out, output, error, parser, query, heading = false) {
   out.textContent = "";
   if (heading) {
@@ -849,7 +852,7 @@ function showOutput(out, output, error, parser, query, heading = false) {
   }
   if (output) appendRunText(out, output, "", parser, query);
   if (error) {
-    if (output) out.appendChild(document.createTextNode("\n"));
+    if (output && !output.endsWith("\n")) out.appendChild(document.createTextNode("\n"));
     appendRunText(out, error, "nomi-err", parser, query);
   }
   if (!output && !error) out.textContent = "(no output)";

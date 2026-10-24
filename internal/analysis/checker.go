@@ -5930,7 +5930,7 @@ func (c *checker) recordWhereBoundDemands(ft *FuncType, subs map[*TypeParam_]Typ
 		}
 		for _, bound := range wb.Bounds {
 			if !typeImplementsInterface(c, concrete, bound, c.recPos(line, col), RecordingKindGenericBoundCheck) {
-				c.boundError(line, errCol, concrete, bound, wb.Param.Name_)
+				c.callBoundError(c.recPos(line, col), line, errCol, concrete, bound, wb.Param.Name_)
 				continue
 			}
 			if fits, have := c.boundArgsFit(concrete, bound, subs); !fits {
@@ -7234,7 +7234,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 		for tp, concrete := range subs {
 			for _, bound := range tp.Bounds {
 				if !typeImplementsInterface(c, concrete, bound, c.recPos(n.Line, n.Col), RecordingKindGenericBoundCheck) {
-					c.boundError(n.Line, pipeBoundCol(n, pipeCall), concrete, bound, tp.Name_)
+					c.callBoundError(c.recPos(n.Line, n.Col), n.Line, pipeBoundCol(n, pipeCall), concrete, bound, tp.Name_)
 					continue
 				}
 				c.recordBoundConformance(concrete, bound.Name, c.recPos(n.Line, n.Col), RecordingKindGenericBoundCheck)
@@ -9759,7 +9759,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	for tp, concrete := range subs {
 		for _, bound := range tp.Bounds {
 			if !typeImplementsInterface(c, concrete, bound, c.recPos(n.Line, n.Col), RecordingKindGenericBoundCheck) {
-				c.boundError(n.Line, callCol(n), concrete, bound, tp.Name_, n.Func)
+				c.callBoundError(c.recPos(n.Line, n.Col), n.Line, callCol(n), concrete, bound, tp.Name_, n.Func)
 				continue
 			}
 			c.recordBoundConformance(concrete, bound.Name, c.recPos(n.Line, n.Col), RecordingKindGenericBoundCheck)

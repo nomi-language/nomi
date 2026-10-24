@@ -289,17 +289,28 @@ not. When both take functions, the arguments fill the parameters in order.
 
 ## Unwritten code
 
-```nomi
+```nomi-run
+struct Header {
+    title: String
+}
+
 fn parse(text: String) -> Header {
     todo "parse the header"
 }
+
+fn main() {
+    dbg parse("# Notes")
+}
 ```
+<!-- expect
+todo reached at main.nomi:6: parse the header
+-->
 
 `todo` marks a body or a value you haven't written yet. It fits any type, so
 the rest of the program still checks and runs.
 
 If the program reaches it, the program stops with
-`todo reached at main.nomi:2: parse the header`. The editor shows each
+`todo reached at main.nomi:6: parse the header`. The editor shows each
 `todo` as a warning, and `nomi build` refuses a program that still has one.
 
 [Pipes](/pipes/) is next. It shows how `|>` joins these calls into code that
