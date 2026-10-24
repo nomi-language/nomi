@@ -215,6 +215,25 @@ impl Float {
     ) -> Result<Float, NumberParseError> {
         float_parse_in(text, locale, lenient)
     }
+
+    /// Read a percentage a reader of `locale` wrote, as a fraction:
+    /// `12,5 %` is `0.125`. The percent sign is required, where the locale
+    /// puts it unless `lenient: True`, as `Decimal.parse_percent_in` reads
+    /// one.
+    //! assert Float.parse_percent_in("12,5\u{a0}%", Locale`de`) == Ok(0.125)
+    //! assert Float.parse_percent_in("%50", Locale`tr`) == Ok(0.5)
+    //!
+    //! assert Float.parse_percent_in("12.5", Locale`en`) == Err(
+    //!     #NumberParseError.Unexpected{at: 4, text: ""}
+    //! )
+    //
+    pub fn parse_percent_in(
+        text: String,
+        locale: Locale,
+        lenient: Bool = False,
+    ) -> Result<Float, NumberParseError> {
+        float_parse_percent_in(text, locale, lenient)
+    }
 }
 
 host fn float_format(
@@ -228,6 +247,12 @@ host fn float_format(
 host fn float_format_percent(locale: Locale, f: Float, max_fraction: Int) -> String
 
 host fn float_parse_in(
+    text: String,
+    locale: Locale,
+    lenient: Bool,
+) -> Result<Float, NumberParseError>
+
+host fn float_parse_percent_in(
     text: String,
     locale: Locale,
     lenient: Bool,

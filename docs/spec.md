@@ -244,6 +244,7 @@ Rules:
 - **Not `export`.** `export fn` (§5, *Exported Functions*) makes a function callable from outside the program, which is a different thing from visible to other files; the two do not combine.
 - **Root-level public functions are file API.** A file can publish root-level `pub fn` and `pub host fn`; callers reach them through the imported file API object (`users.find(...)`, `io.print(...)`). Functions and `once`s declared in an `impl` block are not file API: they are reached through their owner (`Duration.seconds(1)`, `Int.max_value`, `Int.to_string(n)`, `Display.to_string(n)`), and a file-qualified spelling such as `duration.seconds(1)` is an error that names the owner.
 - **Private declarations are invisible to other files.** No other file can name a private function, type or interface in any spelling: a call (`other.helper()`), a type annotation or type argument (`x: other.Hidden`, `List<other.Hidden>`), a struct literal or pattern head (`#other.Hidden{v: 1}`), an enum variant or constructor (`other.Color.Red`), an interface bound or `impl other.Shape for ...` header, or a selective import (`import other.Hidden`). A file-qualified spelling is the error "file 'other' has no member 'Hidden'", and an import is "'Hidden' is private and cannot be imported". A file may still pass its own private type as the type argument of another file's public generic (`other.ident(#Point{x: 1})`, `#other.Span{start: p, stop: q}`): only the declaring file names the type.
+- **Std's internals.** A std file's private declaration is std's own, and so are the internal modules `std/messageformat` and `std/moneyformat`, the host functions behind std/message and std/money. A program naming one is the error `` `message.compiled` is internal to std/message `` (`` `std/moneyformat` is internal to std/money `` for an import), and the reference does not list them. The function a `message` or `noun` declaration expands into (§41) reaches std/message's private constructors through a hidden import no source can name.
 - **No renames at the declaration site.** A declaration is published under its own name. An imported name is re-exported under its local name, the alias when it has one, by `pub import` (see *Re-exporting imported names* below).
 - **Opaque qualifier.** `pub opaque struct`, `pub opaque enum`, and `pub opaque type Name InnerType` publish the type's *type name* while keeping its construction surface (constructor, destructuring, field access) private. Applies only to types with a representation — using `opaque` on functions, type aliases, interfaces, `once` bindings, or zero-sized `type` declarations is rejected. See §15 *Opaque distinct types*.
 - **Interface implementation functions inherit interface visibility.** A function inside an `impl Iface for Type { ... }` block has no per-function `pub` marker. If the interface is `pub`, other files can call the implementation functions; if the interface is private, those functions stay private too. See §13 for the private-wrapper pattern when you want a public interface's defaults only inside the file.
@@ -4765,7 +4766,7 @@ Resolution rules per `X`:
 - **Scale is display-significant, equality is value-based (Model C).** A `Decimal` remembers its scale for display — `1.50d` prints `"1.50"`, `Decimal.scale(1.50d) == 2` — but `==`, `Comparable`, `Hashable`, and pattern matching are *scale-insensitive*: `1.50d == 1.5d` is `True`, and the two are one `Map`/`Set` key. This is the same value-vs-representation split `Float` already has (`-0.0 == +0.0`, reflexive `NaN == NaN`), not a new principle. Two `==`-equal decimals remain observably distinguishable via `Decimal.scale` / display.
 - **Literals** carry a `d` (or `D`) suffix, and the literal's text determines its scale: `1.50d` → scale 2, `1.5d` → scale 1, `5d` → scale 0. Underscore digit separators are allowed between two digits, as in Int and Float literals (`1_000.00d`; `1__0.5d` and `1_d` are errors); exponent notation is not. Runtime/parsed values come from `Decimal.from_string`.
 
-The arithmetic, conversion, and shaping functions live in `std/decimal` (`from_int` / `from_string` / `to_string` / `to_int` / `to_float` / `from_float` / `divide` / `round` / `normalize` / `scale` / `abs` / `negate` / `sign` / `zero?` / `compare` / `min` / `max`), along with the `RoundingMode` enum (`Up | Down | Ceiling | Floor | HalfUp | HalfDown | HalfEven | Unnecessary`), display/debug/equality/hash/order impls, and the standard arithmetic operator impls. `Decimal.format`, `Decimal.format_percent`, `Decimal.parse_in` and `Decimal.parse_percent_in` format and parse it for a locale (§41). `Money` (`std/money`, §41 *Money*) pairs a `Decimal` amount with a `Currency` and builds on `Decimal` without changing it.
+The arithmetic, conversion, and shaping functions live in `std/decimal` (`from_int` / `from_string` / `to_string` / `to_int` / `to_float` / `from_float` / `divide` / `round` / `normalize` / `scale` / `abs` / `negate` / `sign` / `zero?` / `compare` / `min` / `max`), along with the `RoundingMode` enum (`Up | Down | Ceiling | Floor | HalfUp | HalfDown | HalfEven | Unnecessary`), display/debug/equality/hash/order impls, and the standard arithmetic operator impls. `Decimal.format` and `Decimal.format_percent` (with fraction-digit limits and a `RoundingMode`), `Decimal.parse_in` and `Decimal.parse_percent_in` format and parse it for a locale (§41). `Money` (`std/money`, §41 *Money*) pairs a `Decimal` amount with a `Currency` and builds on `Decimal` without changing it.
 
 `Unit` is the type for functions that don't return a meaningful value. Can be omitted from function signatures:
 
@@ -10437,8 +10438,8 @@ fn format(f: Float, locale: Locale, min_fraction: Int = 0, max_fraction: Int = 3
 fn format_percent(f: Float, locale: Locale, max_fraction: Int = 0) -> String
 
 // Decimal
-fn format(d: Decimal, locale: Locale, grouping: Bool = True) -> String
-fn format_percent(d: Decimal, locale: Locale) -> String
+fn format(d: Decimal, locale: Locale, min_fraction: Int = 0, max_fraction: Int = Int.max(Decimal.scale(d), min_fraction), grouping: Bool = True, mode: RoundingMode = RoundingMode.HalfEven) -> String
+fn format_percent(d: Decimal, locale: Locale, min_fraction: Int = 0, max_fraction: Int = Int.max(Decimal.scale(d) - 2, min_fraction), mode: RoundingMode = RoundingMode.HalfEven) -> String
 ```
 
 ```nomi
@@ -10451,6 +10452,7 @@ Float.format(1234.5, Locale`fr`, min_fraction: 2)    // "1 234,50" (U+202F)
 Float.format_percent(0.256, Locale`de`)              // "26 %" (U+00A0)
 Decimal.format(1234.50d, Locale`de`)                 // "1.234,50"
 Decimal.format_percent(0.125d, Locale`en`)           // "12.5%"
+Decimal.format(1d / 8d, Locale`en`, max_fraction: 2)  // "0.12"
 ```
 
 - **Symbols and patterns** are the locale's CLDR decimal and percent
@@ -10471,26 +10473,32 @@ Decimal.format_percent(0.125d, Locale`en`)           // "12.5%"
   rounds to `1.02`, as the digits a reader sees say. Infinity and NaN are the
   locale's symbols. An option out of range traps:
   `Int.format: min_digits must be 1 to 100, got 0`.
-- **`Decimal.format`** writes every digit of the Decimal's scale and rounds
-  none. **`format_percent`** multiplies by 100 (a Decimal exactly, keeping
-  its digits: `0.125d` is `12.5%`) and places the locale's percent sign
-  where its pattern puts it (`%26` in `tr`).
+- **`Decimal.format`** writes as many fraction digits as the Decimal's
+  scale has, at least `min_fraction` and at most `max_fraction` (the same
+  bounds as `Float.format`'s, trapping outside them), rounding a digit past
+  `max_fraction` by `mode`, half to even by default as `Money.round` does.
+  By default it writes every digit of the scale and rounds none: `1234.50d`
+  is `1,234.50` in `en`. **`format_percent`** multiplies by 100 (a Decimal
+  exactly: `0.125d` is `12.5%`, a scale two less), then limits and rounds
+  the percentage's digits the same way (`0.12345d` with `max_fraction: 1`
+  is `12.3%`), and places the locale's percent sign where its pattern puts
+  it (`%26` in `tr`).
 
 ### Parsing numbers
 
 ```nomi
 // Int, Float and Decimal
 fn parse_in(text: String, locale: Locale, lenient: Bool = False) -> Result<Int, NumberParseError>
-// Decimal
-fn parse_percent_in(text: String, locale: Locale, lenient: Bool = False) -> Result<Decimal, NumberParseError>
+// Float and Decimal
+fn parse_percent_in(text: String, locale: Locale, lenient: Bool = False) -> Result<Float, NumberParseError>
 
 pub enum NumberParseError {     // std/localize
     Empty
     Unexpected {at: Int, text: String}
     Grouping {at: Int}
     OutOfRange
-    TooManyFractionDigits {max: Int}                   // Money.parse
-    WrongCurrency {expected: Currency, found: String}  // Money.parse
+    TooManyFractionDigits {max: Int}                   // Money.parse_in
+    WrongCurrency {expected: Currency, found: String}  // Money.parse_in
 }
 ```
 
@@ -10518,8 +10526,9 @@ thirty-four in `de` and one point two three four in `en`.
   64 bits; a `Float` whose digits overflow to infinity). `Decimal.parse_in`
   keeps the digits typed after the decimal separator as the scale, so `12,50`
   in `pl` is `12.50d`. `Decimal.parse_percent_in` divides by 100 exactly:
-  `12,5 %` in `de` is `0.125d`. `Float.parse_in` reads the infinity and NaN
-  symbols. A formatted number parses back to its value in either mode.
+  `12,5 %` in `de` is `0.125d`, and `Float.parse_percent_in` reads the same
+  text as the nearest `Float` to the fraction, `0.125`. `Float.parse_in`
+  reads the infinity and NaN symbols. A formatted number parses back to its value in either mode.
 
 ### Lists
 
@@ -10638,7 +10647,6 @@ types payment, invoicing and exchange-rate libraries share:
 pub opaque type Currency String   // std/currency
 
 fn parse(text: String) -> Result<Currency, Error>                  // `EUR`, or `BTC:8`
-fn iso(code: String) -> Result<Currency, Error>
 fn custom(code: String, minor_digits: Int) -> Result<Currency, Error>
 fn code(currency: Currency) -> String
 fn minor_digits(currency: Currency) -> Int
@@ -10658,7 +10666,7 @@ pub enum CurrencyDisplay {
 
 fn format(money: Money, locale: Locale, display: CurrencyDisplay = CurrencyDisplay.Symbol) -> String
 fn round(money: Money, mode: RoundingMode = RoundingMode.HalfEven) -> Money
-fn parse(text: String, locale: Locale, currency: Currency, lenient: Bool = False) -> Result<Money, NumberParseError>
+fn parse_in(text: String, locale: Locale, currency: Currency, lenient: Bool = False) -> Result<Money, NumberParseError>
 ```
 
 - **ISO currencies.** `` Currency`EUR` `` is an ISO 4217 currency, current
@@ -10695,7 +10703,7 @@ fn parse(text: String, locale: Locale, currency: Currency, lenient: Bool = False
   currency has no symbol or name in CLDR, so every display writes its code.
   `Money` implements `Localize` with `format` and `Display` as the amount
   and the code, the same everywhere (`12.50 EUR`).
-- **Parsing.** `Money.parse` reads what `format` writes, with the currency's
+- **Parsing.** `Money.parse_in` reads what `format` writes, with the currency's
   symbol, narrow symbol or code where the pattern puts it, and the
   allowances of `Decimal.parse_in`; lenient also takes the symbol or code on
   either side of the number, or none. A different currency is
@@ -10707,7 +10715,7 @@ fn parse(text: String, locale: Locale, currency: Currency, lenient: Bool = False
 Money.format(#Money{amount: 12.5d, currency: Currency`EUR`}, Locale`pl`)          // "12,50 €" (U+00A0)
 Money.format(#Money{amount: 1500d, currency: Currency`JPY`}, Locale`ja`)          // "￥1,500"
 Money.format(#Money{amount: 2d, currency: Currency`EUR`}, Locale`en`, display: .Name)  // "2.00 euros"
-Money.parse("12,50 €", Locale`pl`, Currency`EUR`)                                // Ok(12.50 EUR)
+Money.parse_in("12,50 €", Locale`pl`, Currency`EUR`)                                // Ok(12.50 EUR)
 ```
 
 ### Dates and times
@@ -10784,8 +10792,14 @@ fn weekday(d: Date) -> Weekday
 ### Durations and relative time
 
 ```nomi
-fn format(d: Duration, locale: Locale, width: ListWidth = ListWidth.Wide) -> String           // impl Duration
-fn format_relative(count: Int, unit: TimeUnit, locale: Locale, numeric: Bool = False) -> String  // impl TimeUnit
+fn format(d: Duration, locale: Locale, width: DurationWidth = DurationWidth.Long) -> String   // impl Duration
+fn format_relative(count: Int, locale: Locale, unit: TimeUnit, numeric: Bool = False) -> String  // impl TimeUnit
+
+pub enum DurationWidth {   // std/duration
+    Long
+    Short
+    Narrow
+}
 
 pub enum TimeUnit {   // std/calendar
     Second
@@ -10801,7 +10815,8 @@ pub enum TimeUnit {   // std/calendar
 
 `Duration.format` writes each unit the length has, hours down to
 nanoseconds, in the plural form its count takes, with CLDR's duration unit
-patterns at `width` (long, short or narrow words), joined by the locale's
+patterns at `width`, CLDR's unit widths (`Long`, `Short` or `Narrow` words;
+a list's `ListWidth` is a different set, CLDR's list widths), joined by the locale's
 unit list pattern: `1 hour, 30 minutes` in `en`, `1 godzina i 30 minut` in
 `pl`. A length is counted in hours, since a day is civil; zero is `0
 seconds`. `Duration` implements `Localize` with it.
@@ -10824,8 +10839,8 @@ pub interface Localize {   // std/localize
 `Localize` is how a type reads in a locale, as `Display` is how it reads in a
 log line. `Int`, `Float` and `Decimal` implement it with their `format` and
 its defaults, `String` with itself, `Money`, `Date`, `Time`,
-`NaiveDateTime`, `DateTime` and `Duration` with theirs, and `Message` with
-`Message.format`.
+`NaiveDateTime`, `DateTime` and `Duration` with theirs, `Message` with
+`Message.format`, and `Noun` with its nominative for one thing.
 
 ### Messages
 
@@ -11016,8 +11031,8 @@ inanimate {{Twój {$product :nomi:noun} został wysłany.}}
 '''
 ```
 
-The genders and cases a language has are CLDR's grammatical features
-(`Locale.genders`, `Locale.cases`): Polish has `animate`, `inanimate`,
+The genders and cases a language has are CLDR's grammatical features:
+Polish has `animate`, `inanimate`,
 `personal`, `feminine` and `neuter`, and seven cases; English has neither, so
 an English noun has only its `nominative`, the form the declaration gives. A
 language CLDR lists no cases for has the `nominative` alone.

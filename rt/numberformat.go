@@ -45,6 +45,19 @@ type ListWidth struct {
 	Tag uint8
 }
 
+// DurationWidth is `std/duration.DurationWidth`: how long
+// `Duration.format`'s unit words are (Long, Short, Narrow), a bare enum.
+type DurationWidth struct {
+	Tag uint8
+}
+
+// Tag values for DurationWidth, in std/duration.nomi's declaration order.
+const (
+	TagDurationLong uint8 = iota + 1
+	TagDurationShort
+	TagDurationNarrow
+)
+
 // Tag values for ListStyle and ListWidth, in std/strings.nomi's declaration
 // order.
 const (

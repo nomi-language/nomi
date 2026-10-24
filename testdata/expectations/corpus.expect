@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
 records 407
-declared-cases 1375
+declared-cases 1378
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3192,8 +3192,8 @@ T test result: ok. 7 passed, 0 failed
 T
 C 19-locales/date_format_test.nomi
 E 0
-N 13
-H 13c9a1b640b1d937bb54e50698154fc88c682b98aca6ce921b72634630d57f0c
+N 14
+H bd75f23576a70d43a5cb7300edb10bfdd49884b61f3a186a0ae8d89e73e6bc91
 T ok <root>/tests/19-locales/date_format_test.nomi :: a date is written at a style's length as the locale writes it
 T ok <root>/tests/19-locales/date_format_test.nomi :: a time is written on the locale's clock
 T ok <root>/tests/19-locales/date_format_test.nomi :: a date and time join as the locale joins them, with the zone's offset
@@ -3207,7 +3207,8 @@ T ok <root>/tests/19-locales/date_format_test.nomi :: a date's day of the week
 T ok <root>/tests/19-locales/date_format_test.nomi :: relative time counts in a civil unit, in the count's plural form
 T ok <root>/tests/19-locales/date_format_test.nomi :: a duration is the units it has, joined as one measure
 T ok <root>/tests/19-locales/date_format_test.nomi :: a style is a value a program passes along
-T test result: ok. 13 passed, 0 failed
+T ok <root>/tests/19-locales/date_format_test.nomi :: a duration's words are long, short or narrow
+T test result: ok. 14 passed, 0 failed
 T
 C 19-locales/list_format_test.nomi
 E 0
@@ -3282,8 +3283,8 @@ T test result: ok. 10 passed, 0 failed
 T
 C 19-locales/number_format_test.nomi
 E 0
-N 9
-H 0fd968a1c87017dc07adb01b29ddb2b1d8a2966eb3c2cb20c4667819be1c2bc5
+N 11
+H 0d46925c63e9d74c98bab5d5734108a75fdbfe8649d7d7241a6efa9686a52c50
 T ok <root>/tests/19-locales/number_format_test.nomi :: grouping follows the locale
 T ok <root>/tests/19-locales/number_format_test.nomi :: options are named arguments
 T ok <root>/tests/19-locales/number_format_test.nomi :: signs, digits and percent
@@ -3293,7 +3294,9 @@ T ok <root>/tests/19-locales/number_format_test.nomi :: strict parsing reads wha
 T ok <root>/tests/19-locales/number_format_test.nomi :: strict parsing rejects with typed errors
 T ok <root>/tests/19-locales/number_format_test.nomi :: lenient parsing accepts more
 T ok <root>/tests/19-locales/number_format_test.nomi :: a format reads back as its value
-T test result: ok. 9 passed, 0 failed
+T ok <root>/tests/19-locales/number_format_test.nomi :: a decimal's digits are limited and rounded as the options say
+T ok <root>/tests/19-locales/number_format_test.nomi :: a float reads a percentage back as a fraction
+T test result: ok. 11 passed, 0 failed
 T
 C 19-locales/plural_test.nomi
 E 0

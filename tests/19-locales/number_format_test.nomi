@@ -116,3 +116,32 @@ test "a format reads back as its value" {
     assert [Locale`en`, Locale`de`, Locale`fr`, Locale`hi`, Locale`ar-EG`, Locale`ja`]
         |> Iter.all?(&round_trips?(&1))
 }
+
+test "a decimal's digits are limited and rounded as the options say" {
+    en = Locale`en`
+    assert Decimal.format(1d / 8d, en, max_fraction: 2) == "0.12"
+    assert Decimal.format(0.125d, en, max_fraction: 2, mode: .HalfUp) == "0.13"
+    assert Decimal.format(12d, Locale`de`, min_fraction: 2) == "12,00"
+
+    assert Decimal.format(
+        1234.5678d,
+        en,
+        min_fraction: 1,
+        max_fraction: 1,
+        grouping: False,
+    ) == "1234.6"
+
+    assert Decimal.format_percent(0.12345d, en) == "12.345%"
+    assert Decimal.format_percent(0.12345d, en, max_fraction: 0) == "12%"
+    assert Decimal.format_percent(0.5d, en, min_fraction: 2) == "50.00%"
+}
+
+test "a float reads a percentage back as a fraction" {
+    assert Float.parse_percent_in("12.5%", Locale`en`) == Ok(0.125)
+    assert Float.parse_percent_in("50\u{a0}%", Locale`fr`) == Ok(0.5)
+    assert Float.parse_percent_in("%50", Locale`en`, lenient: True) == Ok(0.5)
+
+    assert Float.parse_percent_in("50", Locale`en`) == Err(
+        #NumberParseError.Unexpected{at: 2, text: ""}
+    )
+}

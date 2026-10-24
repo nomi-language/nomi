@@ -285,7 +285,7 @@ var pureCrossings = map[string]bool{
 	"plural.plural_ordinal_tag": true, "plural.plural_ordinal_tags": true,
 	// Locale-aware formatting reads the machine's own CLDR data.
 	"int.int_format": true, "int.int_parse_in": true,
-	"float.float_format": true, "float.float_format_percent": true, "float.float_parse_in": true,
+	"float.float_format": true, "float.float_format_percent": true, "float.float_parse_in": true, "float.float_parse_percent_in": true,
 	"decimal.decimal_format": true, "decimal.decimal_format_percent": true,
 	"decimal.decimal_parse_in": true, "decimal.decimal_parse_percent_in": true,
 	"strings.join_list_raw":      true,

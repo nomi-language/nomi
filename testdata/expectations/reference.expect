@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
-records 47
-declared-cases 465
+records 45
+declared-cases 460
 failing 0
 C assertions
 E 0
@@ -164,11 +164,10 @@ T ok Context.with_value
 T ok Context.value
 C currency
 E 0
-N 8
-H 931f7c5efd49dfe28f51181e833962ac26c29b55b5629778bf1f4a3b26296d78
+N 7
+H 43a2ad540099e1f4ea5edea5aee6848689031c72aa8801fecb9ad1a8fad2d274
 T ok type Currency
 T ok Currency.parse
-T ok Currency.iso
 T ok Currency.custom
 T ok Currency.code
 T ok Currency.minor_digits
@@ -226,8 +225,8 @@ T ok Duration.to_string (impl Display for Duration)
 T ok Duration.inspect (impl Debug for Duration)
 C float
 E 0
-N 20
-H 98ab14d854bb5aad8aaaf679391ff3802ee9b38003de6de1ede693ed6f3f6821
+N 21
+H ba6e0aca7a8cfe5a0e3b71189b85a245721787cdc6fd791c49942ec44f4f43fb
 T ok Float.nan
 T ok Float.positive_infinity
 T ok Float.negative_infinity
@@ -246,6 +245,7 @@ T ok Float.max
 T ok Float.format
 T ok Float.format_percent
 T ok Float.parse_in
+T ok Float.parse_percent_in
 T ok Float.to_string (impl Display for Float)
 T ok Float.empty_sum (impl Summable for Float)
 C instant
@@ -367,8 +367,8 @@ T ok List.contains? (impl Contains for List<T>)
 T ok List.empty_sum (impl Summable for List<T>)
 C locale
 E 0
-N 15
-H 13c6450bcb593163fa229992cc375d7dbd5b25181945017490fcb51fb41d08fd
+N 13
+H 3f5bab7c6884c9839b6421eda327c003af809892576c9872d33b6cd7b5c298a4
 T ok type Locale
 T ok Locale.parse
 T ok Locale.from_posix
@@ -380,8 +380,6 @@ T ok Locale.negotiate
 T ok Locale.available
 T ok Locale.loaded
 T ok Locale.load
-T ok Locale.genders
-T ok Locale.cases
 T ok Error.to_string (impl Display for Error)
 T ok LoadError.to_string (impl Display for LoadError)
 C localize
@@ -441,25 +439,14 @@ T ok Maybe.to_result
 T ok Maybe.flat_map
 T ok Maybe.collect
 T ok Maybe.values
-C message
-E 0
-N 2
-H 74a47985c600d74274ba08606f9fb02f898468c6692cdad8c5743b8d0c92277c
-T ok message.integer
-T ok message.list
-C messageformat
-E 0
-N 1
-H 67e7310fc3e28af69d9d04aba3cf0925d11b44d350dbf0ef4f3a5455e2239db1
-T ok messageformat.variant_name
 C money
 E 0
 N 8
-H c858aa393d2a6cda5e48f31d886feaef6676e554bc234564ac83beba1d8896c1
+H 6fdcbaf5a12187b42762fdd2b08cd0eea998160aa1f075057d378605dde11105
 T ok struct Money
 T ok Money.format
 T ok Money.round
-T ok Money.parse
+T ok Money.parse_in
 T ok Money.add (impl Add<Money, Money> for Money)
 T ok Money.subtract (impl Subtract<Money, Money> for Money)
 T ok Money.multiply (impl Multiply<Int, Money> for Money)

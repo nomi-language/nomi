@@ -10,7 +10,7 @@ import {
     locale.Locale
     localize.Localize
     multiply.Multiply
-    strings.{ListWidth, String}
+    strings.String
     subtract.Subtract
     summable.Summable
 }
@@ -118,7 +118,7 @@ impl Duration {
     /// The length as a reader of `locale` says it: each unit it has, from
     /// hours down to nanoseconds, in the plural form the count takes, joined
     /// as the locale joins the parts of one measure. `width` picks the
-    /// units' long, short or narrow words. Zero is zero seconds; a negative
+    /// units' long, short or narrow words (`DurationWidth`). Zero is zero seconds; a negative
     /// length has the locale's minus sign before its first number. Days are
     /// civil, so a length is counted in hours.
     //! assert Duration.format(Duration.minutes(90), Locale`en`) == "1 hour, 30 minutes"
@@ -128,18 +128,33 @@ impl Duration {
     //! assert Duration.format(Duration.milliseconds(1500), Locale`en`, width: .Short) == "1 sec, 500 ms"
     //! assert Duration.format(Duration.minutes(-5), Locale`en`, width: .Narrow) == "-5m"
     //
-    pub fn format(d: Duration, locale: Locale, width: ListWidth = ListWidth.Wide) -> String {
+    pub fn format(
+        d: Duration,
+        locale: Locale,
+        width: DurationWidth = DurationWidth.Long,
+    ) -> String {
         Duration(ns) = d
 
         width_tag = case width {
-            ListWidth.Wide -> 1
-            ListWidth.Short -> 2
-            ListWidth.Narrow -> 3
+            DurationWidth.Long -> 1
+            DurationWidth.Short -> 2
+            DurationWidth.Narrow -> 3
         }
 
         duration_format_raw(locale, ns, width_tag)
     }
 }
+
+/// How long the words `Duration.format` writes for each unit are, CLDR's
+/// unit widths: `Long` (`1 hour, 30 minutes`), `Short` (`1 hr, 30 min`) or
+/// `Narrow` (`1h 30m`).
+pub enum DurationWidth {
+    Long
+    Short
+    Narrow
+}
+
+derive Equatable for DurationWidth
 
 derive Equatable for Duration
 derive Hashable for Duration
@@ -209,7 +224,7 @@ impl Display for Duration {
 impl Localize for Duration {
     /// The length as `Duration.format` writes it, in long words.
     fn localize(d: Duration, locale: Locale) -> String {
-        Duration.format(d, locale, ListWidth.Wide)
+        Duration.format(d, locale, DurationWidth.Long)
     }
 }
 

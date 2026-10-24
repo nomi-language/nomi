@@ -1,6 +1,7 @@
 //# The formatting, parsing and checks behind std/money's `Money`: what
-//# `Money.format`, `Money.parse` and `Money`'s arithmetic call, over the
-//# CLDR data the program carries. Programs use `Money`, not this module.
+//# `Money.format`, `Money.parse_in` and `Money`'s arithmetic call, over the
+//# CLDR data the program carries. The module is internal to std/money: a
+//# program cannot import it, and uses `Money`.
 
 import {
     bool.Bool
@@ -31,7 +32,7 @@ pub fn format(amount: Decimal, currency: Currency, locale: Locale, display: Int)
 }
 
 /// The amount in `currency` a reader of `locale` wrote in `text`, strictly
-/// unless `lenient`. What `Money.parse` calls.
+/// unless `lenient`. What `Money.parse_in` calls.
 pub fn parse(
     text: String,
     locale: Locale,

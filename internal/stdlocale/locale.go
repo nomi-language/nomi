@@ -306,29 +306,6 @@ func Extension(tag, key string) string {
 // FFIFallbacks is `Locale.fallbacks`.
 func FFIFallbacks(fr *rt.Frame, tag string) []string { return Fallbacks(Data(fr), tag) }
 
-// FFIGenders is `Locale.genders`: the grammatical genders CLDR lists for
-// the nouns of tag's language.
-func FFIGenders(fr *rt.Frame, tag string) []string {
-	d := Data(fr)
-	genders, _ := d.Grammar(Fallbacks(d, tag))
-	return orEmpty(genders)
-}
-
-// FFICases is `Locale.cases`: the grammatical cases CLDR lists for the
-// nouns of tag's language.
-func FFICases(fr *rt.Frame, tag string) []string {
-	d := Data(fr)
-	_, cases := d.Grammar(Fallbacks(d, tag))
-	return orEmpty(cases)
-}
-
-func orEmpty(xs []string) []string {
-	if xs == nil {
-		return []string{}
-	}
-	return xs
-}
-
 // FFIAvailable is `Locale.available`: the locales the program's nomi.toml
 // lists in `[i18n].locales`, in its order, or every locale the data has when
 // it lists none.

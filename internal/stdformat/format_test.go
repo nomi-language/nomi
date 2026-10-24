@@ -109,13 +109,13 @@ func TestFormatPercent(t *testing.T) {
 		}
 	}
 	for _, c := range []struct{ locale, d, want string }{
-		{"en", "0.125", "12.5%"},
-		{"en", "1", "100%"},
-		{"en", "0.5", "50%"},
-		{"en", "-0.0001", "-0.01%"},
-		{"de", "12.3456", "1.234,56 %"},
+		{"en", "12.5", "12.5%"},
+		{"en", "100", "100%"},
+		{"en", "50", "50%"},
+		{"en", "-0.01", "-0.01%"},
+		{"de", "1234.56", "1.234,56 %"},
 	} {
-		if got := FFIFormatDecimalPercent(fr, c.locale, c.d); got != c.want {
+		if got := FFIFormatDecimalPercent(fr, c.locale, c.d, 0, 100); got != c.want {
 			t.Errorf("Decimal.format_percent(%s, %s) = %q, want %q", c.d, c.locale, got, c.want)
 		}
 	}
@@ -131,7 +131,7 @@ func TestFormatDecimal(t *testing.T) {
 		{"hi", "1234567.5", "12,34,567.5"},
 		{"en", "123456789012345678901234567890.25", "123,456,789,012,345,678,901,234,567,890.25"},
 	} {
-		if got := FFIFormatDecimal(fr, c.locale, c.d, true); got != c.want {
+		if got := FFIFormatDecimal(fr, c.locale, c.d, 0, 100, true); got != c.want {
 			t.Errorf("Decimal.format(%s, %s) = %q, want %q", c.d, c.locale, got, c.want)
 		}
 	}
@@ -139,10 +139,12 @@ func TestFormatDecimal(t *testing.T) {
 
 func TestFormatTrapsOnBadOptions(t *testing.T) {
 	for name, f := range map[string]func(){
-		"min_digits 0":   func() { FFIFormatInt(full(), "en", 1, true, 0) },
-		"min > max":      func() { FFIFormatFloat(full(), "en", 1, 3, 2, true) },
-		"negative max":   func() { FFIFormatFloatPercent(full(), "en", 1, -1) },
-		"over the bound": func() { FFIFormatFloat(full(), "en", 1, 0, 101, true) },
+		"min_digits 0":                 func() { FFIFormatInt(full(), "en", 1, true, 0) },
+		"min > max":                    func() { FFIFormatFloat(full(), "en", 1, 3, 2, true) },
+		"negative max":                 func() { FFIFormatFloatPercent(full(), "en", 1, -1) },
+		"over the bound":               func() { FFIFormatFloat(full(), "en", 1, 0, 101, true) },
+		"decimal min > max":            func() { FFIFormatDecimal(full(), "en", "1.5", 2, 1, true) },
+		"decimal percent negative min": func() { FFIFormatDecimalPercent(full(), "en", "1", -1, 0) },
 	} {
 		func() {
 			defer func() {

@@ -335,6 +335,22 @@ extensible only through their standard interfaces (`Add`, `Subtract`,
 `Multiply`, `Divide`), with the right-hand and result types in the impl header:
 `impl Add<Months, Date> for Date`.
 
+A function that reads or changes text by a locale's conventions ends in
+`_in` when its name without the suffix is, or would be, the same operation
+by no locale's conventions: `Date.parse` reads ISO 8601 (`2024-03-15`) and
+`Date.parse_in` a reader's (`15.03.24` in `de`), and `Int.parse_in` is to
+`String.to_int` what `Date.parse_in` is to `Date.parse`; `String.to_upper`
+is Unicode's default casing and `String.to_upper_in` the locale's;
+`Money.parse_in` reads what `Money.format` writes, beside the `12.50 EUR`
+its `Display` writes. A function that only means something in a locale
+takes one with no suffix: every `format` and `format_*` (a value's text in
+no locale is its `Display`, not a `format`), `String.join_list`,
+`PluralCategory.cardinal` and `Collator.new`. Either way the locale is the
+second parameter, after the value the function reads or writes, and
+before the options: `Decimal.parse_in(text, locale, lenient: True)`,
+`TimeUnit.format_relative(3, locale, TimeUnit.Day)`. Std follows the rule,
+and a library that formats for a reader should too.
+
 Boolean-returning functions and predicate bindings may end in `?`, in the
 Ruby/Scheme idiom: `empty?`, `valid?`, `Set.contains?`, `String.contains?`. `?` is
 the only such marker; there is no `!` form. Reach for it when the name reads as

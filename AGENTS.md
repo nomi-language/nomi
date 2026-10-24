@@ -108,7 +108,14 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   declares, in its place, with the declaration's parameter nodes and its
   name's position, a body in the synthesized band, and two hidden imports
   (`message$`, `messageformat$`) no source can name; a `noun` becomes the
-  `once` of std/message's `Noun` it names, the same way. The expansion reads
+  `once` of std/message's `Noun` it names, the same way. Those imports
+  are the only way in to std's internals: std/message's private
+  constructors (`compiled`, `integer`, ...) and the internal modules
+  `std/messageformat` and `std/moneyformat`
+  (`analysis.InternalStdModule`), which a program naming is told are
+  internal (`internal/analysis/internal_std.go`) and docgen does not
+  document. The IR builder lowers a call to a std module's private
+  function for that reason (`fileFuncShell`). The expansion reads
   inputs, the catalogs, and records each with its text
   (`ExpansionInputs`); `ExpansionOf` and `ExpansionOfNode` are its span map
   (the declaration and each catalog entry). Agreement of nouns and messages

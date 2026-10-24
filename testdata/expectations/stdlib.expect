@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 47
-declared-cases 468
+declared-cases 466
 failing 0
 C assertions
 E 0
@@ -185,22 +185,21 @@ T test result: ok. 7 passed, 0 failed
 T
 C currency
 E 0
-N 8
-H b891ede8ca071aec70d09ee1732a458f6a209e72ba27883fbaaf87fd49d15d33
+N 7
+H 2910e1f949f94f9352b6da33bc68ce15e03f4f157cf2e6c590e2acc06fdae3d6
 T ok <root>/std/currency.nomi :: Currency //! test lines 29-32
 T ok <root>/std/currency.nomi :: impl / to_string //! test lines 59-65
-T ok <root>/std/currency.nomi :: impl / parse //! test lines 87-91
-T ok <root>/std/currency.nomi :: impl / iso //! test lines 111-112
-T ok <root>/std/currency.nomi :: impl / custom //! test lines 127-130
-T ok <root>/std/currency.nomi :: impl / code //! test line 146
-T ok <root>/std/currency.nomi :: impl / minor_digits //! test lines 156-158
-T ok <root>/std/currency.nomi :: impl / iso? //! test lines 166-167
-T test result: ok. 8 passed, 0 failed
+T ok <root>/std/currency.nomi :: impl / parse //! test lines 87-92
+T ok <root>/std/currency.nomi :: impl / custom //! test lines 125-128
+T ok <root>/std/currency.nomi :: impl / code //! test line 144
+T ok <root>/std/currency.nomi :: impl / minor_digits //! test lines 154-156
+T ok <root>/std/currency.nomi :: impl / iso? //! test lines 164-165
+T test result: ok. 7 passed, 0 failed
 T
 C decimal
 E 0
 N 22
-H 10801d842d8a16e7c0ca0f9120e47940535d9521840ec2d7794f352ac3cfd641
+H b73a203d80b0bb92ce701a62ef9224018b7f0ae62d35762c565970206297660e
 T ok <root>/std/decimal.nomi :: impl / from_int //! test lines 39-40
 T ok <root>/std/decimal.nomi :: impl / from_string //! test lines 48-50
 T ok <root>/std/decimal.nomi :: impl / to_int //! test lines 57-58
@@ -216,19 +215,19 @@ T ok <root>/std/decimal.nomi :: impl / sign //! test lines 133-135
 T ok <root>/std/decimal.nomi :: impl / zero? //! test lines 146-147
 T ok <root>/std/decimal.nomi :: impl / min //! test line 154
 T ok <root>/std/decimal.nomi :: impl / max //! test line 161
-T ok <root>/std/decimal.nomi :: impl / format //! test lines 169-172
-T ok <root>/std/decimal.nomi :: impl / format_percent //! test lines 180-181
-T ok <root>/std/decimal.nomi :: impl / parse_in //! test lines 190-195
-T ok <root>/std/decimal.nomi :: impl / parse_percent_in //! test lines 208-213
-T ok <root>/std/decimal.nomi :: impl / to_string //! test lines 259-260
-T ok <root>/std/decimal.nomi :: impl / empty_sum //! test lines 272-273
-T ok <root>/std/decimal.nomi :: impl / step_by //! test line 326
+T ok <root>/std/decimal.nomi :: impl / format //! test lines 174-180
+T ok <root>/std/decimal.nomi :: impl / format_percent //! test lines 199-203
+T ok <root>/std/decimal.nomi :: impl / parse_in //! test lines 236-241
+T ok <root>/std/decimal.nomi :: impl / parse_percent_in //! test lines 254-259
+T ok <root>/std/decimal.nomi :: impl / to_string //! test lines 316-317
+T ok <root>/std/decimal.nomi :: impl / empty_sum //! test lines 329-330
+T ok <root>/std/decimal.nomi :: impl / step_by //! test line 383
 T test result: ok. 22 passed, 0 failed
 T
 C duration
 E 0
 N 20
-H 20c915b3b63f3741b130775b2ba2e8a2c4601d09735dc4c13de783d4f07d1955
+H 6ffdd37bc667fecfa0a4bf7e3b51a6867a67e193b776ca3520e06b9c632ec505
 T ok <root>/std/duration.nomi :: impl / nanoseconds //! test line 33
 T ok <root>/std/duration.nomi :: impl / microseconds //! test lines 40-41
 T ok <root>/std/duration.nomi :: impl / milliseconds //! test line 48
@@ -242,19 +241,19 @@ T ok <root>/std/duration.nomi :: impl / as_seconds //! test line 98
 T ok <root>/std/duration.nomi :: impl / as_minutes //! test line 105
 T ok <root>/std/duration.nomi :: impl / as_hours //! test line 112
 T ok <root>/std/duration.nomi :: impl / format //! test lines 124-129
-T ok <root>/std/duration.nomi :: impl / add //! test lines 150-151
-T ok <root>/std/duration.nomi :: impl / empty_sum //! test lines 160-161
-T ok <root>/std/duration.nomi :: impl / subtract //! test lines 171-172
-T ok <root>/std/duration.nomi :: impl / multiply //! test lines 181-182
-T ok <root>/std/duration.nomi :: impl / divide //! test line 191
-T ok <root>/std/duration.nomi :: impl / to_string //! test lines 201-204
-T ok <root>/std/duration.nomi :: impl / inspect //! test line 221
+T ok <root>/std/duration.nomi :: impl / add //! test lines 165-166
+T ok <root>/std/duration.nomi :: impl / empty_sum //! test lines 175-176
+T ok <root>/std/duration.nomi :: impl / subtract //! test lines 186-187
+T ok <root>/std/duration.nomi :: impl / multiply //! test lines 196-197
+T ok <root>/std/duration.nomi :: impl / divide //! test line 206
+T ok <root>/std/duration.nomi :: impl / to_string //! test lines 216-219
+T ok <root>/std/duration.nomi :: impl / inspect //! test line 236
 T test result: ok. 20 passed, 0 failed
 T
 C float
 E 0
-N 20
-H 8ea3902a90215726986f31303e751f2e590165408907139a686e5e75beaa378b
+N 21
+H 7f6fa6f9bcc22c0afc8b5b230c9feebab3e27d34e23aae44a3c905447694ee71
 T ok <root>/std/float.nomi :: impl / nan //! test line 35
 T ok <root>/std/float.nomi :: impl / positive_infinity //! test line 41
 T ok <root>/std/float.nomi :: impl / negative_infinity //! test line 47
@@ -273,9 +272,10 @@ T ok <root>/std/float.nomi :: impl / max //! test lines 158-160
 T ok <root>/std/float.nomi :: impl / format //! test lines 179-183
 T ok <root>/std/float.nomi :: impl / format_percent //! test lines 197-200
 T ok <root>/std/float.nomi :: impl / parse_in //! test lines 208-209
-T ok <root>/std/float.nomi :: impl / to_string //! test lines 246-247
-T ok <root>/std/float.nomi :: impl / empty_sum //! test lines 259-260
-T test result: ok. 20 passed, 0 failed
+T ok <root>/std/float.nomi :: impl / parse_percent_in //! test lines 223-228
+T ok <root>/std/float.nomi :: impl / to_string //! test lines 271-272
+T ok <root>/std/float.nomi :: impl / empty_sum //! test lines 284-285
+T test result: ok. 21 passed, 0 failed
 T
 C instant
 E 0
@@ -409,8 +409,8 @@ T test result: ok. 6 passed, 0 failed
 T
 C locale
 E 0
-N 15
-H 412db30dafdc7d0eb33bf668c37e262b28c991ac46263cebca0742694201a138
+N 13
+H 93687872d235d6daa87e8bd4747362539e8dff2feaf4bb3f4f3d4077e25847ed
 T ok <root>/std/locale.nomi :: Locale //! test lines 34-37
 T ok <root>/std/locale.nomi :: impl / to_string //! test lines 76-78
 T ok <root>/std/locale.nomi :: impl / to_string //! test lines 93-99
@@ -424,17 +424,15 @@ T ok <root>/std/locale.nomi :: impl / negotiate //! test lines 193-196
 T ok <root>/std/locale.nomi :: impl / available //! test line 211
 T ok <root>/std/locale.nomi :: impl / loaded //! test line 221
 T ok <root>/std/locale.nomi :: impl / load //! test line 241
-T ok <root>/std/locale.nomi :: impl / genders //! test lines 262-264
-T ok <root>/std/locale.nomi :: impl / cases //! test lines 274-284
-T test result: ok. 15 passed, 0 failed
+T test result: ok. 13 passed, 0 failed
 T
 C localize
 E 0
 N 3
-H 0d69229abf2d5bf192d113550d9ea1d54c89d7b8afdca439b037713bc171778d
-T ok <root>/std/localize.nomi :: Localize //! test lines 29-30
-T ok <root>/std/localize.nomi :: NumberParseError //! test lines 63-67
-T ok <root>/std/localize.nomi :: impl / to_string //! test lines 91-95
+H 3c258f51933d1981a39e29380454f759a35c97d254c73670cc5d8605124168b7
+T ok <root>/std/localize.nomi :: Localize //! test lines 33-34
+T ok <root>/std/localize.nomi :: NumberParseError //! test lines 67-71
+T ok <root>/std/localize.nomi :: impl / to_string //! test lines 95-99
 T test result: ok. 3 passed, 0 failed
 T
 C macro
@@ -498,26 +496,26 @@ T
 C message
 E 0
 N 2
-H 424014b6818e7c9d14b2facf237de1f068a5ffb51075762d6ab2d602fbc21c8a
-T ok <root>/std/message.nomi :: integer //! test lines 379-380
-T ok <root>/std/message.nomi :: list //! test line 432
+H 12298645b1df28218034b2719f9eadea05bca3a85fcd1522c99f0d43ef860c58
+T ok <root>/std/message.nomi :: integer //! test lines 381-382
+T ok <root>/std/message.nomi :: list //! test line 434
 T test result: ok. 2 passed, 0 failed
 T
 C messageformat
 E 0
 N 1
-H 77c50f4397b2934aaa4ea45148ad3331fdc9bbe6788dcb610805de360e3b3f7d
-T ok <root>/std/messageformat.nomi :: variant_name //! test lines 19-21
+H 3fd282bd4a8a0146118d343830ef49beb676d9ec79c88814df28d2e45dfeb689
+T ok <root>/std/messageformat.nomi :: variant_name //! test lines 20-22
 T test result: ok. 1 passed, 0 failed
 T
 C money
 E 0
 N 8
-H 18f197248e6b0fed5739cddf292553a0cf731dfe1c45333e7493a1febfbb350a
+H 5f9d7b803b6e5762e883ec5b0c6a597f0b59cd2a90150ace3fd406d572d2b2b1
 T ok <root>/std/money.nomi :: Money //! test lines 42-44
 T ok <root>/std/money.nomi :: impl / format //! test lines 74-84
 T ok <root>/std/money.nomi :: impl / round //! test lines 104-121
-T ok <root>/std/money.nomi :: impl / parse //! test lines 136-150
+T ok <root>/std/money.nomi :: impl / parse_in //! test lines 136-150
 T ok <root>/std/money.nomi :: impl / add //! test lines 173-178
 T ok <root>/std/money.nomi :: impl / subtract //! test lines 195-200
 T ok <root>/std/money.nomi :: impl / multiply //! test lines 214-217

@@ -889,6 +889,15 @@ var stdEnumSpecs = []stdEnumSpec{{
 	tagField: "Tag",
 	variants: []stdEnumVariantSpec{bareVariant("Wide"), bareVariant("Short"), bareVariant("Narrow")},
 }, {
+	// std/duration's `DurationWidth`, the bare enum `Duration.format`
+	// takes. std/duration.nomi turns it into its position before the
+	// crossing, so this row only lets the signature lower.
+	origin:   "std/duration",
+	nomi:     "DurationWidth",
+	goType:   reflect.TypeFor[rt.DurationWidth](),
+	tagField: "Tag",
+	variants: []stdEnumVariantSpec{bareVariant("Long"), bareVariant("Short"), bareVariant("Narrow")},
+}, {
 	// std/collation's `Strength` and `CaseFirst`, the bare enums
 	// `Collator.new` takes. std/collation.nomi turns each into its position
 	// before the crossing, so these rows only let the signature lower. See

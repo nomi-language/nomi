@@ -195,8 +195,8 @@ function that writes text for people should take a `Locale` argument.
 ## Plural forms
 
 English has two forms of a noun for counting: "1 item" and "2 items". Other
-languages have more. Polish has three for whole numbers: "1 produkt",
-"2 produkty" and "5 produktów". The form doesn't just grow with the number,
+languages have more. Polish has three for whole numbers, plus one for
+fractions; the three are "1 produkt", "2 produkty" and "5 produktów". The form doesn't just grow with the number,
 either: 22 uses the same form as 2, "22 produkty".
 
 CLDR gives each form a name, such as `one`, `few`, `many` or `other`.
@@ -550,7 +550,7 @@ It rounds a tie to the even digit unless you pass another `mode:`, such as
 
 ### Reading prices people type
 
-`Money.parse` reads a price in a locale, in a currency you name. It works
+`Money.parse_in` reads a price in a locale, in a currency you name. It works
 like `parse_in` for numbers, and gives the same
 [`NumberParseError`](/reference/localize/#enum-numberparseerror) when it
 can't read the text.
@@ -566,21 +566,21 @@ fn main() {
     eur = Currency`EUR`
     pl = Locale`pl`
 
-    dbg Money.parse("12,50 €", pl, eur)
-    dbg Money.parse("12,50", pl, eur)
-    dbg Money.parse("12,50", pl, eur, lenient: True)
-    dbg Money.parse("12,50 zł", pl, eur)
-    dbg Money.parse("12,505 €", pl, eur)
+    dbg Money.parse_in("12,50 €", pl, eur)
+    dbg Money.parse_in("12,50", pl, eur)
+    dbg Money.parse_in("12,50", pl, eur, lenient: True)
+    dbg Money.parse_in("12,50 zł", pl, eur)
+    dbg Money.parse_in("12,505 €", pl, eur)
     Unit
 }
 
 ```
 <!-- expect
-dbg line 11: Money.parse("12,50 €", pl, eur) = Ok(#Money{amount: 12.50d, currency: Currency`EUR`})
-dbg line 12: Money.parse("12,50", pl, eur) = Err(#Unexpected{at: 5, text: ""})
-dbg line 13: Money.parse("12,50", pl, eur, lenient: True) = Ok(#Money{amount: 12.50d, currency: Currency`EUR`})
-dbg line 14: Money.parse("12,50 zł", pl, eur) = Err(#WrongCurrency{expected: Currency`EUR`, found: "zł"})
-dbg line 15: Money.parse("12,505 €", pl, eur) = Err(#TooManyFractionDigits{max: 2})
+dbg line 11: Money.parse_in("12,50 €", pl, eur) = Ok(#Money{amount: 12.50d, currency: Currency`EUR`})
+dbg line 12: Money.parse_in("12,50", pl, eur) = Err(#Unexpected{at: 5, text: ""})
+dbg line 13: Money.parse_in("12,50", pl, eur, lenient: True) = Ok(#Money{amount: 12.50d, currency: Currency`EUR`})
+dbg line 14: Money.parse_in("12,50 zł", pl, eur) = Err(#WrongCurrency{expected: Currency`EUR`, found: "zł"})
+dbg line 15: Money.parse_in("12,505 €", pl, eur) = Err(#TooManyFractionDigits{max: 2})
 -->
 
 By default the price must have the currency's symbol, written where the
@@ -786,14 +786,14 @@ import {
 fn main() {
     [-1, 3, -3]
     |> Iter.each(fn n -> {
-        en = TimeUnit.format_relative(n, TimeUnit.Day, Locale`en`)
-        de = TimeUnit.format_relative(n, TimeUnit.Day, Locale`de`)
-        pl = TimeUnit.format_relative(n, TimeUnit.Day, Locale`pl`)
+        en = TimeUnit.format_relative(n, Locale`en`, TimeUnit.Day)
+        de = TimeUnit.format_relative(n, Locale`de`, TimeUnit.Day)
+        pl = TimeUnit.format_relative(n, Locale`pl`, TimeUnit.Day)
         io.print("${n}: ${en} | ${de} | ${pl}")
     })
 
     [2, 5, 22]
-    |> Iter.each(fn n -> io.print(TimeUnit.format_relative(n, TimeUnit.Week, Locale`pl`)))
+    |> Iter.each(fn n -> io.print(TimeUnit.format_relative(n, Locale`pl`, TimeUnit.Week)))
 
     delivery = Duration.minutes(90)
     io.print(Duration.format(delivery, Locale`en`))
@@ -1554,8 +1554,7 @@ Some things to notice:
 
 - Polish splits the masculine three ways: `personal` for people,
   `animate` for animals, and `inanimate` for things such as a laptop. The
-  genders and cases each language has come from CLDR, and
-  `Locale.genders` and `Locale.cases` list them.
+  genders and cases each language has come from CLDR.
 - "etui" never changes, so its forms are plain text with no `.match`.
 - The `*` variant of `has_shipped` reads "Your parcel has shipped". It is
   never reached here, since the three other keys cover every noun.

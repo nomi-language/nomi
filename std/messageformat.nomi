@@ -3,8 +3,9 @@
 //# MessageFormat 2, which the compiler checks and stores in the program;
 //# formatting one picks the text for the locale, selects its variant by the
 //# locale's plural rules or an enum's variant, and writes its numbers as
-//# the locale does, from the CLDR data the program carries. Programs call
-//# `Message.format`, not this module.
+//# the locale does, from the CLDR data the program carries. The module is
+//# internal to std/message: only std and a `message` declaration's
+//# expansion import it, and a program calls `Message.format`.
 
 import {
     int.Int

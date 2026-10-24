@@ -1,6 +1,6 @@
 import {
     std/calendar.{self, Date, DateFields, DatePattern, DateStyle, DateTime, DateTimeFields, DateTimePattern, NaiveDateTime, Time, TimeFields, TimePattern, TimeStyle, TimeUnit, Weekday}
-    std/duration.Duration
+    std/duration.{Duration, DurationWidth}
     std/locale.Locale
     std/localize.Localize
 }
@@ -181,22 +181,22 @@ test "a date's day of the week" {
 test "relative time counts in a civil unit, in the count's plural form" {
     en = Locale`en`
     pl = Locale`pl`
-    assert TimeUnit.format_relative(3, TimeUnit.Day, en) == "in 3 days"
-    assert TimeUnit.format_relative(-3, TimeUnit.Day, en) == "3 days ago"
-    assert TimeUnit.format_relative(1, TimeUnit.Day, en) == "tomorrow"
-    assert TimeUnit.format_relative(1, TimeUnit.Day, en, numeric: True) == "in 1 day"
-    assert TimeUnit.format_relative(-1, TimeUnit.Month, en) == "last month"
-    assert TimeUnit.format_relative(-3, TimeUnit.Day, Locale`de`) == "vor 3 Tagen"
-    assert TimeUnit.format_relative(-2, TimeUnit.Day, Locale`de`) == "vorgestern"
-    assert TimeUnit.format_relative(2, TimeUnit.Hour, Locale`fr`) == "dans 2 heures"
+    assert TimeUnit.format_relative(3, en, TimeUnit.Day) == "in 3 days"
+    assert TimeUnit.format_relative(-3, en, TimeUnit.Day) == "3 days ago"
+    assert TimeUnit.format_relative(1, en, TimeUnit.Day) == "tomorrow"
+    assert TimeUnit.format_relative(1, en, TimeUnit.Day, numeric: True) == "in 1 day"
+    assert TimeUnit.format_relative(-1, en, TimeUnit.Month) == "last month"
+    assert TimeUnit.format_relative(-3, Locale`de`, TimeUnit.Day) == "vor 3 Tagen"
+    assert TimeUnit.format_relative(-2, Locale`de`, TimeUnit.Day) == "vorgestern"
+    assert TimeUnit.format_relative(2, Locale`fr`, TimeUnit.Hour) == "dans 2 heures"
     // Polish counts take three forms: 2, 3 and 4 (and 22) one, 5 and up
     // (and 12 to 14) another.
-    assert TimeUnit.format_relative(1, TimeUnit.Week, pl, numeric: True) == "za 1 tydzień"
-    assert TimeUnit.format_relative(3, TimeUnit.Week, pl) == "za 3 tygodnie"
-    assert TimeUnit.format_relative(5, TimeUnit.Week, pl) == "za 5 tygodni"
-    assert TimeUnit.format_relative(22, TimeUnit.Week, pl) == "za 22 tygodnie"
-    assert TimeUnit.format_relative(-12, TimeUnit.Year, pl) == "12 lat temu"
-    assert TimeUnit.format_relative(3, TimeUnit.Day, Locale`ja`) == "3 日後"
+    assert TimeUnit.format_relative(1, pl, TimeUnit.Week, numeric: True) == "za 1 tydzień"
+    assert TimeUnit.format_relative(3, pl, TimeUnit.Week) == "za 3 tygodnie"
+    assert TimeUnit.format_relative(5, pl, TimeUnit.Week) == "za 5 tygodni"
+    assert TimeUnit.format_relative(22, pl, TimeUnit.Week) == "za 22 tygodnie"
+    assert TimeUnit.format_relative(-12, pl, TimeUnit.Year) == "12 lat temu"
+    assert TimeUnit.format_relative(3, Locale`ja`, TimeUnit.Day) == "3 日後"
 }
 
 test "a duration is the units it has, joined as one measure" {
@@ -227,4 +227,11 @@ test "a style is a value a program passes along" {
     assert lengths == ["10/20/26", "October 20, 2026"]
     clock = TimeStyle.Medium
     assert Time.format(Time`07:05:00`, Locale`en-GB`, style: clock) == "07:05:00"
+}
+
+test "a duration's words are long, short or narrow" {
+    ninety = Duration.minutes(90)
+    assert Duration.format(ninety, Locale`en`, width: DurationWidth.Long) == "1 hour, 30 minutes"
+    assert Duration.format(ninety, Locale`en`, width: DurationWidth.Short) == "1 hr, 30 min"
+    assert Duration.format(ninety, Locale`en`, width: DurationWidth.Narrow) == "1h 30m"
 }
