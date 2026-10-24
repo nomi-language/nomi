@@ -10459,8 +10459,8 @@ pub enum NumberParseError {     // std/localize
     Unexpected {at: Int, text: String}
     Grouping {at: Int}
     OutOfRange
-    TooManyFractionDigits {max: Int}                   // Money.parse
-    WrongCurrency {expected: Currency, found: String}  // Money.parse
+    TooManyFractionDigits {max: Int}                   // Money.parse_in
+    WrongCurrency {expected: Currency, found: String}  // Money.parse_in
 }
 ```
 
@@ -10628,7 +10628,7 @@ pub enum CurrencyDisplay {
 
 fn format(money: Money, locale: Locale, display: CurrencyDisplay = CurrencyDisplay.Symbol) -> String
 fn round(money: Money, mode: RoundingMode = RoundingMode.HalfEven) -> Money
-fn parse(text: String, locale: Locale, currency: Currency, lenient: Bool = False) -> Result<Money, NumberParseError>
+fn parse_in(text: String, locale: Locale, currency: Currency, lenient: Bool = False) -> Result<Money, NumberParseError>
 ```
 
 - **ISO currencies.** `` Currency`EUR` `` is an ISO 4217 currency, current
@@ -10665,7 +10665,7 @@ fn parse(text: String, locale: Locale, currency: Currency, lenient: Bool = False
   currency has no symbol or name in CLDR, so every display writes its code.
   `Money` implements `Localize` with `format` and `Display` as the amount
   and the code, the same everywhere (`12.50 EUR`).
-- **Parsing.** `Money.parse` reads what `format` writes, with the currency's
+- **Parsing.** `Money.parse_in` reads what `format` writes, with the currency's
   symbol, narrow symbol or code where the pattern puts it, and the
   allowances of `Decimal.parse_in`; lenient also takes the symbol or code on
   either side of the number, or none. A different currency is
@@ -10677,7 +10677,7 @@ fn parse(text: String, locale: Locale, currency: Currency, lenient: Bool = False
 Money.format(#Money{amount: 12.5d, currency: Currency`EUR`}, Locale`pl`)          // "12,50 €" (U+00A0)
 Money.format(#Money{amount: 1500d, currency: Currency`JPY`}, Locale`ja`)          // "￥1,500"
 Money.format(#Money{amount: 2d, currency: Currency`EUR`}, Locale`en`, display: .Name)  // "2.00 euros"
-Money.parse("12,50 €", Locale`pl`, Currency`EUR`)                                // Ok(12.50 EUR)
+Money.parse_in("12,50 €", Locale`pl`, Currency`EUR`)                                // Ok(12.50 EUR)
 ```
 
 ### Dates and times
@@ -10755,7 +10755,7 @@ fn weekday(d: Date) -> Weekday
 
 ```nomi
 fn format(d: Duration, locale: Locale, width: ListWidth = ListWidth.Wide) -> String           // impl Duration
-fn format_relative(count: Int, unit: TimeUnit, locale: Locale, numeric: Bool = False) -> String  // impl TimeUnit
+fn format_relative(count: Int, locale: Locale, unit: TimeUnit, numeric: Bool = False) -> String  // impl TimeUnit
 
 pub enum TimeUnit {   // std/calendar
     Second

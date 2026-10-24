@@ -509,11 +509,11 @@ T
 C money
 E 0
 N 8
-H 18f197248e6b0fed5739cddf292553a0cf731dfe1c45333e7493a1febfbb350a
+H 5f9d7b803b6e5762e883ec5b0c6a597f0b59cd2a90150ace3fd406d572d2b2b1
 T ok <root>/std/money.nomi :: Money //! test lines 42-44
 T ok <root>/std/money.nomi :: impl / format //! test lines 74-84
 T ok <root>/std/money.nomi :: impl / round //! test lines 104-121
-T ok <root>/std/money.nomi :: impl / parse //! test lines 136-150
+T ok <root>/std/money.nomi :: impl / parse_in //! test lines 136-150
 T ok <root>/std/money.nomi :: impl / add //! test lines 173-178
 T ok <root>/std/money.nomi :: impl / subtract //! test lines 195-200
 T ok <root>/std/money.nomi :: impl / multiply //! test lines 214-217

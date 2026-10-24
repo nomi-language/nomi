@@ -854,12 +854,12 @@ T
 C locales-and-formatting.md:L558
 E 0
 N 0
-H c42d29cc5f782899da8ec0f8b05c2d4170b09c626b76d666119e193006a73145
-T dbg line 11: Money.parse("12,50 €", pl, eur) = Ok(#Money{amount: 12.50d, currency: Currency`EUR`})
-T dbg line 12: Money.parse("12,50", pl, eur) = Err(#Unexpected{at: 5, text: ""})
-T dbg line 13: Money.parse("12,50", pl, eur, lenient: True) = Ok(#Money{amount: 12.50d, currency: Currency`EUR`})
-T dbg line 14: Money.parse("12,50 zł", pl, eur) = Err(#WrongCurrency{expected: Currency`EUR`, found: "zł"})
-T dbg line 15: Money.parse("12,505 €", pl, eur) = Err(#TooManyFractionDigits{max: 2})
+H 68f87a0f99260dd037d8b4391cf1a73f210c7dc2bee9480a64d49bc933986e8b
+T dbg line 11: Money.parse_in("12,50 €", pl, eur) = Ok(#Money{amount: 12.50d, currency: Currency`EUR`})
+T dbg line 12: Money.parse_in("12,50", pl, eur) = Err(#Unexpected{at: 5, text: ""})
+T dbg line 13: Money.parse_in("12,50", pl, eur, lenient: True) = Ok(#Money{amount: 12.50d, currency: Currency`EUR`})
+T dbg line 14: Money.parse_in("12,50 zł", pl, eur) = Err(#WrongCurrency{expected: Currency`EUR`, found: "zł"})
+T dbg line 15: Money.parse_in("12,505 €", pl, eur) = Err(#TooManyFractionDigits{max: 2})
 T
 C locales-and-formatting.md:L600
 E 0

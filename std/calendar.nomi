@@ -1991,17 +1991,17 @@ impl TimeUnit {
     /// count in the plural form the locale's rules give it. Unless
     /// `numeric: True`, a count the locale has a word for is that word
     /// (`yesterday`, `tomorrow`, `vorgestern`).
-    //! assert TimeUnit.format_relative(3, TimeUnit.Day, Locale`en`) == "in 3 days"
-    //! assert TimeUnit.format_relative(-1, TimeUnit.Day, Locale`en`) == "yesterday"
-    //! assert TimeUnit.format_relative(-1, TimeUnit.Day, Locale`en`, numeric: True) == "1 day ago"
-    //! assert TimeUnit.format_relative(-3, TimeUnit.Day, Locale`de`) == "vor 3 Tagen"
-    //! assert TimeUnit.format_relative(3, TimeUnit.Week, Locale`pl`) == "za 3 tygodnie"
-    //! assert TimeUnit.format_relative(5, TimeUnit.Week, Locale`pl`) == "za 5 tygodni"
+    //! assert TimeUnit.format_relative(3, Locale`en`, TimeUnit.Day) == "in 3 days"
+    //! assert TimeUnit.format_relative(-1, Locale`en`, TimeUnit.Day) == "yesterday"
+    //! assert TimeUnit.format_relative(-1, Locale`en`, TimeUnit.Day, numeric: True) == "1 day ago"
+    //! assert TimeUnit.format_relative(-3, Locale`de`, TimeUnit.Day) == "vor 3 Tagen"
+    //! assert TimeUnit.format_relative(3, Locale`pl`, TimeUnit.Week) == "za 3 tygodnie"
+    //! assert TimeUnit.format_relative(5, Locale`pl`, TimeUnit.Week) == "za 5 tygodni"
     //
     pub fn format_relative(
         count: Int,
-        unit: TimeUnit,
         locale: Locale,
+        unit: TimeUnit,
         numeric: Bool = False,
     ) -> String {
         position = case unit {

@@ -32,7 +32,7 @@ pub fn format(amount: Decimal, currency: Currency, locale: Locale, display: Int)
 }
 
 /// The amount in `currency` a reader of `locale` wrote in `text`, strictly
-/// unless `lenient`. What `Money.parse` calls.
+/// unless `lenient`. What `Money.parse_in` calls.
 pub fn parse(
     text: String,
     locale: Locale,

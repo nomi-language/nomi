@@ -77,10 +77,10 @@ pub enum NumberParseError {
     /// The number does not fit the type parsed into.
     OutOfRange
     /// The amount has more digits after the decimal point than its
-    /// currency's `max` minor digits (`Money.parse`).
+    /// currency's `max` minor digits (`Money.parse_in`).
     TooManyFractionDigits {max: Int}
     /// The text names `found` where the amount's currency goes, which is not
-    /// `expected` (`Money.parse`).
+    /// `expected` (`Money.parse_in`).
     WrongCurrency {expected: Currency, found: String}
 }
 

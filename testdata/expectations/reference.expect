@@ -440,11 +440,11 @@ T ok Maybe.values
 C money
 E 0
 N 8
-H c858aa393d2a6cda5e48f31d886feaef6676e554bc234564ac83beba1d8896c1
+H 6fdcbaf5a12187b42762fdd2b08cd0eea998160aa1f075057d378605dde11105
 T ok struct Money
 T ok Money.format
 T ok Money.round
-T ok Money.parse
+T ok Money.parse_in
 T ok Money.add (impl Add<Money, Money> for Money)
 T ok Money.subtract (impl Subtract<Money, Money> for Money)
 T ok Money.multiply (impl Multiply<Int, Money> for Money)
