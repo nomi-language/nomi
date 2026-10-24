@@ -332,7 +332,7 @@ does, so it uses Go's file to give the module's full name and list the modules
 it uses. You don't need Go installed for this. Write the file by hand, or with
 `go mod init` if you have Go:
 
-```text
+```gomod
 module github.com/you/myproject
 
 go 1.27.0
@@ -345,8 +345,8 @@ its repository.
 entry points. `go.mod` lists its **dependencies**, the other modules it uses.
 To add a dependency, run `nomi add` with the module's full name:
 
-```text
-nomi add github.com/user/somelib
+```console
+$ nomi add github.com/user/somelib
 ```
 
 `nomi add` does this:
