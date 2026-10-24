@@ -107,7 +107,7 @@ fn main() {
 }
 ```
 
-```text
+```console
 $ nomi run main.nomi
 Coffee mug: 1450 cents
 ```
@@ -153,7 +153,7 @@ any tag.
 
 `nomi expand <file>` prints what each macro declaration in a file became:
 
-```text
+```console
 $ nomi expand tables.nomi
 // csvdata.table! price (line 4), expanded by the macro table of module csvdata
 /// Each product's price, in cents.
@@ -190,7 +190,7 @@ A macro can say which part of your input each piece of generated code came
 from. csvdata links each value to its cell in the CSV file. If someone
 writes a price in dollars instead of cents, the error points at the cell:
 
-```text
+```console
 $ nomi check .
 FAIL data/prices.csv
 error: case branch type mismatch: expected Maybe<Int>, got Maybe<Float>
@@ -207,7 +207,7 @@ A macro can also report mistakes itself, at the part of the declaration
 they are about. Here the first table has a tag and the second names a file
 that does not exist:
 
-```text
+```console
 $ nomi check .
 FAIL tables.nomi
 error: a table's body is the path of its CSV file and takes no tag: remove `Csv`
@@ -233,7 +233,7 @@ is a bug in the macro. The compiler reports it at your declaration and says
 so. Here a version of csvdata with a bug writes `Nothing` where it means
 `None`:
 
-```text
+```console
 error: the macro `table` (module csvdata) expanded `csvdata.table! price` to code with an error, a defect in the macro: undefined type or variant 'Nothing'
  --> tables.nomi:4:13
   |
@@ -351,7 +351,7 @@ so it asks for nothing, and `_ = call` says it reads none of the record.
 `bytes` reads only `decl`. It splits the body into a number and a unit and
 writes a function that multiplies them:
 
-```text
+```console
 $ nomi expand limits.nomi
 // sizes.bytes! max_upload (line 3), expanded by the macro bytes of module sizes
 pub fn max_upload() -> Int {
@@ -375,7 +375,7 @@ check it, and since the piece is mapped to the number in the body, that is
 where the error goes. Write `2.5 MiB` and the generated `2.5 * 1048576` is a
 Float:
 
-```text
+```console
 $ nomi check .
 FAIL limits.nomi
 error: binary * type mismatch: Float vs Int
@@ -404,7 +404,7 @@ message)`, an expansion that declares nothing and reports `message` at a
 span the macro has. `Body.span` gives the span of a part of the body, so
 an unknown unit is reported under the unit:
 
-```text
+```console
 $ nomi check .
 FAIL limits.nomi
 error: the unit is B, KiB, MiB or GiB
@@ -517,7 +517,7 @@ error, and so is one that another macro declaration in the same file
 generates. The error names both sides. Here `tables.nomi` declares a
 `fn price` of its own below the table:
 
-```text
+```console
 $ nomi check .
 FAIL tables.nomi
 error: `price` is declared here and by `csvdata.table! price` on line 4

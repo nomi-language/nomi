@@ -450,7 +450,7 @@ reader.
 banks use. The compiler checks the code, so a typo is an error before the
 program runs:
 
-```text
+```console
 error: typed literal Currency`ERU` is invalid: `ERU` is not an ISO 4217 currency: a custom currency names its minor digits, as Currency`ERU:2`
 ```
 
@@ -727,7 +727,7 @@ dbg line 10: NaiveDateTime.to_string_with(NaiveDateTime`2026-10-20T17:30:05`, st
 back. A fixed pattern holds numbers only. A month's name belongs to a
 language, so the compiler refuses it and points you to a skeleton:
 
-```text
+```console
 error: typed literal DatePattern`dd MMM yyyy` is invalid: invalid format: `MMM` writes the month's name, which is a word of a language: a fixed pattern writes numbers, the same in every locale; write it for a reader with a skeleton and a locale, as Date.format_fields(date, locale, DateFields`yMMMd`)
 ```
 
@@ -1572,7 +1572,7 @@ noun the program declares, so in each locale:
   have. Declare a courier, "kurier", which is `personal`, anywhere in the
   program, and `has_shipped` fails until it has a `personal` variant:
 
-```text
+```console
 error: pl: `has_shipped` has no `personal` arm; the noun `staff.courier` is personal in Polish
 ```
 
@@ -1693,7 +1693,7 @@ translation to its message. Every one of these is an error:
 
 A Polish `cart_count` with no `few` variant gives this error:
 
-```text
+```console
 error: pl: `cart_count` has no `few` arm; 2, 3 and 4 select `few` in Polish
   --> locales/pl/cart.toml:10:8
    |
@@ -1709,7 +1709,7 @@ the wrong thing. Say the badge changes "cart" to "bag" in its `*` variant.
 The Polish entry's `source` still holds the old text, so the compiler shows
 both:
 
-```text
+```console
 error: pl: `cart_count` was translated from an older English text
   was:
         .input {$count :integer}

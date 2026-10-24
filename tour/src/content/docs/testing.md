@@ -180,7 +180,7 @@ row, the test fails if any row failed. The report shows each failed row, then
 how many failed. If the second row were `#("abc", True)`, the test above would
 report:
 
-```text
+```console
 FAIL palindrome_test.nomi :: determines palindromes
   subtest #("abc", True): line 10: assertion failed
     assert palindrome?(line) == known_palindrome
@@ -224,7 +224,7 @@ test "leap years" {
 A failed row's report shows its name in place of the row. If `leap_year?`
 returned `False` for 2000, the test would report:
 
-```text
+```console
 FAIL leap_test.nomi :: leap years
   subtest "year divisible by 400 is leap year": line 13: assertion failed
     assert leap_year?(year) == expected

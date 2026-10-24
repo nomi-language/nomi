@@ -152,6 +152,15 @@ pre.nomi-tour {
   content: "JSON";
   background: #7a5c00;
 }
+/* ```console blocks: terminal transcripts and compiler output. */
+.nomi-console .con-prompt,
+.nomi-console .con-gutter,
+.nomi-console .con-location,
+.nomi-console .con-label { color: var(--tok-comment); }
+.nomi-console .con-error { color: var(--tour-err); font-weight: 600; }
+.nomi-console .con-warning { color: var(--tok-num); font-weight: 600; }
+.nomi-console .con-ok { color: var(--tour-ok); font-weight: 600; }
+.nomi-console .con-message { font-weight: 600; }
 /* SSR'd runnable blocks keep an inner <code> until the client enhances them;
    keep it flush with the surrounding .nomi-tour (no Starlight code styling). */
 .nomi-tour > code {

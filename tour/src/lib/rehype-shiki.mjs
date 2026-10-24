@@ -58,6 +58,53 @@ async function highlight(code, { lang, chip }) {
   };
 }
 
+// A ```console block is a terminal transcript or the compiler's output. It
+// gets no chip, since output is not a language; each line is classed the way
+// `nomi` colours it in a terminal: the `$` prompt, `error:` and `warning:`
+// labels, `help:` and `note:` labels, the `-->` location, the source gutter,
+// the underline under the source, and `FAIL`/`ok` result lines.
+function span(cls, value) {
+  return { type: "element", tagName: "span", properties: { className: cls }, children: [{ type: "text", value }] };
+}
+
+function consoleLine(line, severity) {
+  let m;
+  if ((m = /^(\$)( .*)$/.exec(line))) return { nodes: [span("con-prompt", m[1]), span("con-cmd", m[2])], severity };
+  if ((m = /^(error|warning)(\[[^\]]*\])?(:)(.*)$/.exec(line))) {
+    const cls = m[1] === "error" ? "con-error" : "con-warning";
+    return { nodes: [span(cls, m[1] + (m[2] || "") + m[3]), span("con-message", m[4])], severity: cls };
+  }
+  if ((m = /^(FAIL)(\b.*)$/.exec(line))) return { nodes: [span("con-error", m[1]), { type: "text", value: m[2] }], severity };
+  if ((m = /^(ok)( .*)$/.exec(line))) return { nodes: [span("con-ok", m[1]), { type: "text", value: m[2] }], severity };
+  if ((m = /^(\s*=?\s*)(help|note)(:)(.*)$/.exec(line))) {
+    return { nodes: [{ type: "text", value: m[1] }, span("con-label", m[2] + m[3]), { type: "text", value: m[4] }], severity };
+  }
+  if ((m = /^(\s*-->\s.*)$/.exec(line))) return { nodes: [span("con-location", m[1])], severity };
+  if ((m = /^(\s*\d*\s*\|)(\s*)([\^~-]+.*)?(.*)$/.exec(line))) {
+    const nodes = [span("con-gutter", m[1])];
+    if (m[3] && !/\d/.test(m[1])) {
+      const under = /^[\^~-]+/.exec(m[3])[0];
+      nodes.push({ type: "text", value: m[2] }, span(severity || "con-error", under), { type: "text", value: m[3].slice(under.length) + m[4] });
+    } else {
+      nodes.push({ type: "text", value: m[2] + (m[3] || "") + m[4] });
+    }
+    return { nodes, severity };
+  }
+  return { nodes: [{ type: "text", value: line }], severity };
+}
+
+function consoleBlock(code) {
+  const children = [];
+  let severity = null;
+  code.split("\n").forEach((line, i) => {
+    if (i > 0) children.push({ type: "text", value: "\n" });
+    const out = consoleLine(line, severity);
+    severity = out.severity;
+    children.push(...out.nodes);
+  });
+  return { type: "element", tagName: "pre", properties: { className: "nomi-tour nomi-console" }, children };
+}
+
 export default function rehypeShiki() {
   return async function transform(tree) {
     const edits = [];
@@ -71,6 +118,9 @@ export default function rehypeShiki() {
           const fence = Object.keys(SHIKI_LANGS).find((name) => hasClass(code, `language-${name}`));
           if (fence) {
             edits.push({ parent: node, index: i, fence, code: textContent(code).replace(/\n+$/, "") });
+          } else if (hasClass(code, "language-console")) {
+            node.children[i] = consoleBlock(textContent(code).replace(/\n+$/, ""));
+            continue;
           } else if (
             hasClass(code, "language-nomi") ||
             hasClass(code, "language-nomi-run") ||

@@ -86,7 +86,7 @@ compile it. The compiler can see that `Range.naturals()` never ends, that
 `Iter.map` and `Iter.filter` don't change that, and that `Iter.to_list`
 needs every value:
 
-```text
+```console
 error: `Iter.to_list` of an infinite iterator (`Range.naturals`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 ```
 

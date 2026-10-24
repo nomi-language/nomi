@@ -184,7 +184,7 @@ file: the **snapshot**. The compiler reads only that file.
 `nomi tool <module> <name>` runs a tool that a module ships. sqlkit's
 `prepare` tool writes the snapshot:
 
-```text
+```console
 $ nomi tool sqlkit prepare
 wrote db/main.snapshot.json: 2 tables, 9 queries (0 SQLite rejects)
 ```
@@ -221,7 +221,7 @@ Commit the snapshot with your code. Run `prepare` again after you change a
 migration or a query. In an automated check, add `--check`: it writes
 nothing, and fails when the snapshot is not what `prepare` would write:
 
-```text
+```console
 $ nomi tool sqlkit prepare --check
 db/main.snapshot.json is out of date
 error: db/main.snapshot.json would change: run `nomi tool sqlkit prepare`
@@ -260,7 +260,7 @@ The `Sql` right before the opening backtick is a tag. It says the text is
 SQL, so the editor highlights it as SQL. sqlkit requires it, and a query
 without it is an error:
 
-```text
+```console
 error: a query's body is SQL, tagged `Sql`
  --> queries.nomi:9:9
   |
@@ -360,7 +360,7 @@ need the count discards it: `_ = try queries.set_status(db, id, .Paid)`.
 The snapshot records whether each statement returns rows, so sqlkit knows
 when the result type is missing:
 
-```text
+```console
 error: `set_status` returns no rows, so its result is the number of rows it changed: write `-> Int`
   --> queries.nomi:27:19
    |
@@ -515,7 +515,7 @@ A query's SQL is a raw string, the kind between backticks, and Nomi does not
 interpolate `${...}` in a raw string. A `${email}` there would reach the
 database as text, so sqlkit refuses it:
 
-```text
+```console
 error: a query body is raw SQL, so `${...}` is not interpolated
   --> queries.nomi:11:23
    |
@@ -531,7 +531,7 @@ sqlkit checks the parameters of a query:
 
 A misspelled name is an error at the name:
 
-```text
+```console
 error: `mail` is not a parameter of `user_by_email`
   --> queries.nomi:11:23
    |
@@ -690,7 +690,7 @@ fn main() -> Result<Unit, Error> {
 }
 ```
 
-```text
+```console
 $ nomi run main.nomi
 ada@example.com placed order 1
 order 2: paid, 30.00, for ada@example.com
@@ -729,7 +729,7 @@ to 15 digits exactly. The driver keeps that promise:
 `prepare` warns about a `DECIMAL` column that can't keep this promise: one
 declared with more than 15 digits, or with no scale:
 
-```text
+```console
 warning: db/migrations/20261201090000_discount.sql:1: `orders.discount` is DECIMAL with no scale, so a value reads back at its shortest scale (12.5, not 12.50): declare DECIMAL(p, s)
 ```
 
@@ -743,7 +743,7 @@ The editor checks queries as you type, because checking needs only the
 snapshot. It shows the same errors as `nomi check`, at the SQL they are
 about. Say you misspell `email` in `user_by_email`:
 
-```text
+```console
 error: `user_by_email` is not in db/main.snapshot.json: its SQL changed after the last `nomi tool sqlkit prepare`
  --> queries.nomi:9:9
   |
@@ -760,7 +760,7 @@ checks the file again. The editor never runs `prepare` on its own.
 Now SQLite has described the query and refused it. Its error points at the
 word:
 
-```text
+```console
 error: no such column: emial
  --> queries.nomi:9:20
   |
@@ -773,7 +773,7 @@ A field of the wrong type is an error at its column. Here a new query,
 `contacts() -> List<Contact>`, reads `email` into a field `email: Int` of
 its `Contact` struct:
 
-```text
+```console
 error: Int does not implement SqlText (required by `where T: SqlText`)
   --> queries.nomi:89:16
    |
@@ -852,7 +852,7 @@ The test shows what a broken rule looks like. The second `insert_user`
 breaks the `UNIQUE` on `email`, so it answers a `sql.Error.Constraint` that
 names the rule.
 
-```text
+```console
 $ nomi test .
 ok shop_test.nomi :: the shop / a user reads back as its row
 ok shop_test.nomi :: the shop / a second user with the same email breaks the unique constraint
