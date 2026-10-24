@@ -27,7 +27,7 @@
 //
 // Text, one record per line, fields separated by tabs:
 //
-//	nomi-cldr	5                         format version
+//	nomi-cldr	6                         format version
 //	cldr	48.2                              CLDR release
 //	parent	<tag>	<parent tag>             CLDR parentLocales ("und" is root)
 //	plural-parent	<tag>	<parent tag>     parentLocales for the plurals component
@@ -70,12 +70,25 @@
 //	collation-parent	<tag>	<parent>   the collations component's parentLocales
 //	collation-root	<n>                 the root collation table: n bytes on the next line
 //	remote	<tag,tag,...>             locales whose numbers and lists are in locale files (store.go)
+//	source	<tag>                    the program's source locale, which a locale it does not carry formats as
 //	build	<id>                       the build a locale file must name to be loaded
 //
 // A rule set lists every category but `other`, which is what matches when
 // no rule does. A locale section may hold only the records its CLDR parents
 // do not already give it; Resolve looks a record up along the locale's chain
 // and then in und, which always holds every record.
+//
+// # A locale the program does not carry
+//
+// A program that lists its locales carries their sections and und's, and
+// its bundle names its source locale (`[i18n].source_locale`) when it lists
+// that too. A locale whose chain reaches none of the carried sections
+// (`fr` in a program that lists `en` and `de`, or a browser build's `pl`
+// before its file is loaded) is looked up in the source locale's section
+// before und's, so it formats as the source language rather than as root's
+// bare patterns (`2026 M10 20`). A chain that reaches a carried locale never
+// reads the source's records, and data with no source record (every
+// locale's, or a program that lists none) is looked up as before.
 package cldrdata
 
 import (
@@ -87,7 +100,7 @@ import (
 )
 
 // FormatVersion is the blob format this package reads.
-const FormatVersion = "5"
+const FormatVersion = "6"
 
 // Record keys of a locale section's single records. The others are keyed by
 // kind and their first field ("symbols\tlatn", "list\tor-short").
@@ -136,9 +149,14 @@ type Data struct {
 	locales      map[string]map[string]string
 	available    []string
 	hasAvailable bool
-	// remote and build are a browser build's split (store.go).
-	remote []string
-	build  string
+	// remote and build are a browser build's split (store.go), and
+	// pending the remote locales no locale file has been decoded over the
+	// data for yet.
+	remote  []string
+	build   string
+	pending map[string]bool
+	// source is the program's source locale, "" when the data names none.
+	source string
 	// collationRoot is the root collation's table (internal/collation's
 	// encoding), and collationParents the collations component's parent
 	// locales.
@@ -253,6 +271,9 @@ func (d *Data) decode(blob []byte) error {
 		return fmt.Errorf("not a version %s CLDR blob", FormatVersion)
 	}
 	var section map[string]string
+	// ownRemote is whether this blob names the remote locales: an image's
+	// bundle, whose sections of them are not their files'.
+	ownRemote := false
 	for n := 2; rest != ""; n++ {
 		var line string
 		line, rest, _ = strings.Cut(rest, "\n")
@@ -382,9 +403,21 @@ func (d *Data) decode(blob []byte) error {
 			if err := d.decodeSplit(fields); err != nil {
 				return bad(err.Error())
 			}
+			if fields[0] == "remote" {
+				ownRemote = true
+			}
+		case "source":
+			if len(fields) != 2 || fields[1] == "" {
+				return bad("source takes one field")
+			}
+			d.source = fields[1]
 		case "locale":
 			if len(fields) != 2 || fields[1] == "" {
 				return bad("locale takes one field")
+			}
+			if !ownRemote && d.pending[fields[1]] {
+				// A locale file's section: the locale is loaded.
+				delete(d.pending, fields[1])
 			}
 			section = d.locales[fields[1]]
 			if section == nil {
@@ -473,11 +506,11 @@ func (d *Data) Grammar(chain []string) (genders, cases []string) {
 	return genders, cases
 }
 
-// KeysOn is every record key with prefix that a locale on chain, or und,
-// holds, sorted.
+// KeysOn is every record key with prefix that a locale on chain, the
+// source locale when Resolve would read it, or und, holds, sorted.
 func (d *Data) KeysOn(chain []string, prefix string) []string {
 	var out []string
-	for _, k := range d.keysOn(chain) {
+	for _, k := range d.keysOn(d.lookupChain(chain)) {
 		if strings.HasPrefix(k, prefix) {
 			out = append(out, k)
 		}
@@ -485,11 +518,40 @@ func (d *Data) KeysOn(chain []string, prefix string) []string {
 	return out
 }
 
-// Resolve is the record key of the first locale on chain whose section has
-// it, else und's, and the locale that gave it. chain is a locale's
-// fallbacks, nearest first; locales without a section are skipped.
-func (d *Data) Resolve(chain []string, key string) (value, from string, ok bool) {
+// Source is the program's source locale, and whether the data names one.
+func (d *Data) Source() (string, bool) { return d.source, d.source != "" }
+
+// SourceFallback is the locale a lookup along chain falls back to before
+// und: the source locale, when the data names one and no locale on chain
+// is carried (has a section, and is not a browser build's locale whose
+// file is not loaded yet).
+func (d *Data) SourceFallback(chain []string) (string, bool) {
+	if d.source == "" {
+		return "", false
+	}
 	for _, tag := range chain {
+		if _, ok := d.locales[tag]; ok && !d.pending[tag] {
+			return "", false
+		}
+	}
+	return d.source, true
+}
+
+// lookupChain is chain, then the source locale when the lookup falls back
+// to it (SourceFallback).
+func (d *Data) lookupChain(chain []string) []string {
+	if src, ok := d.SourceFallback(chain); ok {
+		return append(append([]string(nil), chain...), src)
+	}
+	return chain
+}
+
+// Resolve is the record key of the first locale on chain whose section has
+// it, then the source locale's when chain reaches no carried locale
+// (SourceFallback), else und's, and the locale that gave it. chain is a
+// locale's fallbacks, nearest first; locales without a section are skipped.
+func (d *Data) Resolve(chain []string, key string) (value, from string, ok bool) {
+	for _, tag := range d.lookupChain(chain) {
 		if v, ok := d.locales[tag][key]; ok {
 			return v, tag, true
 		}

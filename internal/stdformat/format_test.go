@@ -15,7 +15,7 @@ func full() *rt.Frame { return rt.NewFrame(cldrdata.WithData(context.Background(
 
 // only is a frame over a program's data that lists locales.
 func only(locales ...string) *rt.Frame {
-	return rt.NewFrame(cldrdata.WithData(context.Background(), cldrfull.ForProgram(locales)))
+	return rt.NewFrame(cldrdata.WithData(context.Background(), cldrfull.ForProgram(locales, "")))
 }
 
 func TestFormatInt(t *testing.T) {
@@ -160,7 +160,7 @@ func TestUnlistedLocalesFallBack(t *testing.T) {
 	for _, c := range []struct{ locale, want string }{
 		{"de", "1.234.567"},
 		{"de-CH", "1.234.567"}, // de-CH is not carried: its parent de is
-		{"fr", "1,234,567"},    // nothing on fr's chain is carried: root
+		{"fr", "1,234,567"},    // nothing on fr's chain is carried, and no source: root
 	} {
 		if got := FFIFormatInt(fr, c.locale, 1234567, true, 1); got != c.want {
 			t.Errorf("listing only de, Int.format(1234567, %s) = %q, want %q", c.locale, got, c.want)
@@ -168,6 +168,65 @@ func TestUnlistedLocalesFallBack(t *testing.T) {
 	}
 	if got := FFIJoinList(fr, "pl", []string{"a", "b"}, int64(rt.TagListAnd), int64(rt.TagListWide)); got != "a, b" {
 		t.Errorf("listing only de, a Polish list is %q, want root's", got)
+	}
+}
+
+// A locale the program does not carry formats as its source locale: with
+// en (the source) and de listed, fr writes dates, money and lists as
+// English does, not as root's bare patterns; de-CH, whose parent de is
+// carried, stays German; and with de the source, fr writes as German.
+func TestALocaleTheProgramDoesNotCarryFormatsAsTheSource(t *testing.T) {
+	date := []int64{2026, 10, 20, 0, 0, 0, 0, 0, hasDate}
+	for _, c := range []struct {
+		source, locale    string
+		date, money, list string
+	}{
+		{"en", "fr", "October 20, 2026", "€12.50", "a, b, and c"},
+		{"en", "de-CH", "20. Oktober 2026", "12,50 €", "a, b und c"},
+		// en-GB is not carried, and its parent en is: en's, as before.
+		{"en", "en-GB", "October 20, 2026", "€12.50", "a, b, and c"},
+		{"de", "fr", "20. Oktober 2026", "12,50 €", "a, b und c"},
+		// No source record: root, as a program that names none.
+		{"", "fr", "2026 M10 20", "€ 12.50", "a, b, c"},
+	} {
+		d := cldrfull.ForProgram([]string{"en", "de"}, c.source)
+		fr := rt.NewFrame(cldrdata.WithData(context.Background(), d))
+		if got := FormatStyle(d, c.locale, date, "long/-"); got != c.date {
+			t.Errorf("source %q: a long date in %s is %q, want %q", c.source, c.locale, got, c.date)
+		}
+		if got := Money(d, c.locale, "12.5", "EUR", 2, true, displaySymbol); got != c.money {
+			t.Errorf("source %q: 12.5 EUR in %s is %q, want %q", c.source, c.locale, got, c.money)
+		}
+		if got := FFIJoinList(fr, c.locale, []string{"a", "b", "c"}, int64(rt.TagListAnd), int64(rt.TagListWide)); got != c.list {
+			t.Errorf("source %q: a list in %s is %q, want %q", c.source, c.locale, got, c.list)
+		}
+	}
+}
+
+// A browser build's locale whose file is not loaded yet formats as the
+// source locale, and as itself once the file is decoded over the data.
+func TestALocaleWhoseFileIsNotLoadedFormatsAsTheSource(t *testing.T) {
+	image, err := cldrdata.Decode(cldrfull.Select(cldrdata.Selection{
+		Locales: []string{"en", "pl"}, Embedded: []string{"en"}, Parts: cldrdata.AllParts, Source: "en"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := func(d *cldrdata.Data) string {
+		fr := rt.NewFrame(cldrdata.WithData(context.Background(), d))
+		return FFIJoinList(fr, "pl", []string{"a", "b", "c"}, int64(rt.TagListAnd), int64(rt.TagListWide))
+	}
+	if got := list(image); got != "a, b, and c" {
+		t.Errorf("before pl's file is loaded, a Polish list is %q, want English's", got)
+	}
+	loaded, err := image.With(cldrfull.FileBundle([]string{"pl"}, cldrdata.AllParts, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := list(loaded); got != "a, b i c" {
+		t.Errorf("once pl's file is loaded, a Polish list is %q, want Polish's", got)
+	}
+	if got := list(image); got != "a, b, and c" {
+		t.Errorf("loading changed the data it was decoded over: %q", got)
 	}
 }
 

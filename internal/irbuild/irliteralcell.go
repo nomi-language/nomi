@@ -2,9 +2,11 @@ package irbuild
 
 import (
 	"fmt"
+	"reflect"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/rt"
 )
 
 // A BACKTICK TYPED LITERAL WHOSE HANDLER CAN FAIL.
@@ -42,6 +44,9 @@ type LiteralSite struct {
 	// `fn main`'s error is rendered; nil for a String error, which is its
 	// own message, and when neither rendering lowers.
 	Render *ir.Func
+	// Locale is whether the literal is std/locale's ``Locale`…` ``, whose
+	// locale the program must carry (vmhost's notCarried).
+	Locale bool
 }
 
 // literalRenderKey is the identity of a literal's Render function.
@@ -152,7 +157,8 @@ func (g *gen) literalCell(t *ast.TaggedString, k kind) (*ir.Symbol, bool) {
 		g.literalCells = map[*ast.TaggedString]*ir.Symbol{}
 	}
 	g.literalCells[t] = sym
-	site := LiteralSite{Line: t.Line, Col: tagCol, Text: text, Cell: cell, Render: g.literalRender(t, name, k.def.preludeArgs[1])}
+	site := LiteralSite{Line: t.Line, Col: tagCol, Text: text, Cell: cell, Render: g.literalRender(t, name, k.def.preludeArgs[1]),
+		Locale: k.def.preludeArgs[0] == opaqueKindOfGoType(reflect.TypeFor[rt.Locale]())}
 	if g.fa != nil {
 		site.Path = g.fa.FilePath
 	}

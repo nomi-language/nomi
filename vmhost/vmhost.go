@@ -81,6 +81,9 @@ type Program struct {
 	// locales is the program's nomi.toml `[i18n].locales`, nil when it lists
 	// none: whose CLDR data its machines read and its image carries.
 	locales []string
+	// source is the program's `[i18n].source_locale` when it lists locales,
+	// else "": the locale a locale it does not carry formats as.
+	source string
 	// webEmbedded are the locales a browser build of the program embeds
 	// (analysis.Manifest.WebLocales), nil when it lists no locales.
 	webEmbedded []string
@@ -92,7 +95,7 @@ type Program struct {
 
 // localeData is the CLDR data the program's machines read: the locales
 // its nomi.toml lists, as an image built from it carries them.
-func (p *Program) localeData() *cldrdata.Data { return cldrfull.ForProgram(p.locales) }
+func (p *Program) localeData() *cldrdata.Data { return cldrfull.ForProgram(p.locales, p.source) }
 
 // HostTable is a table of host adapters: bound against a machine's Env, it
 // answers each adapter by the key the program's `host fn` crosses under. A

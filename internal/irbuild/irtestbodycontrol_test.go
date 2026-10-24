@@ -21,10 +21,11 @@ import (
 // (`locales` and `partial_locales`), or every locale.
 func localesOf(path string) *cldrdata.Data {
 	var locales []string
+	source := ""
 	if m, err := analysis.LoadManifest(analysis.ProjectRoot(path, "")); err == nil && m != nil {
-		locales = m.CarriedLocales()
+		locales, source = m.CarriedLocales(), m.Source()
 	}
-	return cldrfull.ForProgram(locales)
+	return cldrfull.ForProgram(locales, source)
 }
 
 // irTestBodyVM lowers src as a `_test.nomi` file, requires exactly

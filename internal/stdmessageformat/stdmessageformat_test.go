@@ -20,7 +20,7 @@ var cartItems = mf2.EncodeTable(mf2.Table{
 })
 
 func format(locale, count string) string {
-	d := cldrfull.ForProgram([]string{"en", "pl", "ar", "pt"})
+	d := cldrfull.ForProgram([]string{"en", "pl", "ar", "pt"}, "en")
 	return stdmessageformat.Format(d, nil, cartItems, locale, nil, []int64{0}, []string{count}, []string{""}, []string{count})
 }
 

@@ -1843,10 +1843,16 @@ dbg line 4: Iter.contains?(Locale.available(), Locale`pl`) = True
 dbg line 5: Iter.count(Locale.available()) = 765
 -->
 
-Using a locale you didn't list isn't an error. Nomi follows its fallbacks to
-the nearest listed locale. If none matches, it uses CLDR's basic rules, which
-look like English: `1,234,567`. For example, with `de` and `pl` listed,
-`de-CH` (Swiss German) is formatted as German, and `fr` gets the basic rules.
+A locale you didn't list still formats. Nomi follows its fallbacks to the
+nearest listed locale. If none matches, it formats in the source locale,
+the language the program is written in. For example, with `en` and `de`
+listed, `de-CH` (Swiss German) is formatted as German, and `fr` as English:
+`October 20, 2026`. If the source locale isn't listed either, Nomi uses
+CLDR's basic rules, which write bare forms such as `2026 M10 20`.
+
+Writing such a locale as a literal, ``Locale`fr` ``, is a compile error,
+since the program would never format in it. A locale from a reader's
+settings is parsed while the program runs, and falls back as above.
 
 `nomi build` keeps only the parts of the data the program uses. Numbers,
 plurals and lists add under a kilobyte per locale. Dates add about 3 KB
@@ -1891,8 +1897,8 @@ working meanwhile. If the network fails, `load` returns an error that names
 the locale. A file from an older build is refused too, since its text may
 not fit the new program.
 
-Text formatted in Polish before the file arrives comes out in English, with
-plain numbers like `1,234,567`, rather than failing. Loading first keeps a
+Text formatted in Polish before the file arrives comes out in the source
+locale, English here, numbers and dates included, rather than failing. Loading first keeps a
 page from mixing the two. Outside the browser every listed locale is in the
 program, and `Locale.load` returns `Ok(Unit)` at once.
 

@@ -71,7 +71,7 @@ func (p *Program) buildImage(withExports bool) (image []byte, usesCompiler bool,
 	if err != nil {
 		return nil, false, err
 	}
-	im.Locales = cldrfull.Select(need.selection(p.locales))
+	im.Locales = cldrfull.Select(need.selection(p.locales, p.source))
 	image, err = ir.EncodeImage(im, ir.WithFileNames(p.imageName))
 	return image, usesCompiler, err
 }
@@ -175,9 +175,11 @@ type localeNeed struct {
 	currencies []string
 }
 
-// selection is the bundle of need for locales.
-func (need localeNeed) selection(locales []string) cldrdata.Selection {
-	return cldrdata.Selection{Locales: locales, Parts: need.parts, Skeletons: need.skeletons, Currencies: need.currencies}
+// selection is the bundle of need for locales, whose source locale is
+// source ("" for a locale file's bundle, which names none).
+func (need localeNeed) selection(locales []string, source string) cldrdata.Selection {
+	return cldrdata.Selection{Locales: locales, Parts: need.parts, Skeletons: need.skeletons, Currencies: need.currencies,
+		Source: source}
 }
 
 // localeNeeds is the CLDR data an image of mods, which reaches crossings,

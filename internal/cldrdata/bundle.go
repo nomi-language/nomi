@@ -128,6 +128,10 @@ type Selection struct {
 	// program can format: each selected locale's section holds the
 	// symbols and names of those currencies and no others.
 	Currencies []string
+	// Source is the program's source locale (`[i18n].source_locale`). When
+	// Locales lists it, the bundle names it in a `source` record, and a
+	// locale the program does not carry formats as it (Data.Resolve).
+	Source string
 }
 
 // Select writes the bundle a program carries: the data of sel's locales,
@@ -156,6 +160,9 @@ func (d *Data) Select(sel Selection) []byte {
 			}
 		}
 		fmt.Fprintf(&b, "remote\t%s\n", strings.Join(remote, ","))
+	}
+	if sel.Source != "" && !sel.File && slices.Contains(sel.Locales, sel.Source) && sel.Parts&(sectionParts|PartPlurals) != 0 {
+		fmt.Fprintf(&b, "source\t%s\n", sel.Source)
 	}
 	if sel.Parts&PartAvailable != 0 {
 		avail := sel.Locales

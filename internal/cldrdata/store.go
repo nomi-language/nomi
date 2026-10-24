@@ -71,7 +71,13 @@ func (d *Data) clone() *Data {
 		out.locales[tag] = s
 	}
 	out.available, out.hasAvailable = append([]string(nil), d.available...), d.hasAvailable
-	out.remote, out.build = append([]string(nil), d.remote...), d.build
+	out.remote, out.build, out.source = append([]string(nil), d.remote...), d.build, d.source
+	if d.pending != nil {
+		out.pending = make(map[string]bool, len(d.pending))
+		for k, v := range d.pending {
+			out.pending[k] = v
+		}
+	}
 	out.collationRoot = d.collationRoot
 	for k, v := range d.collationParents {
 		out.collationParents[k] = v
@@ -127,9 +133,12 @@ func (d *Data) decodeSplit(fields []string) error {
 		if len(fields) != 2 {
 			return fmt.Errorf("remote takes one field")
 		}
-		d.remote = nil
+		d.remote, d.pending = nil, map[string]bool{}
 		if fields[1] != "" {
 			d.remote = strings.Split(fields[1], ",")
+		}
+		for _, tag := range d.remote {
+			d.pending[tag] = true
 		}
 	case "build":
 		if len(fields) != 2 {

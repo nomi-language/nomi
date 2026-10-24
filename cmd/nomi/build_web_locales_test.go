@@ -48,6 +48,7 @@ fn main() {
     io.print("${Locale.loaded()}")
     io.print(text.items(3) |> Message.format(pl))
     io.print(Int.format(1234567, pl))
+    io.print(String.join_list(["a", "b", "c"], pl))
     report(pl)
     io.print(text.items(3) |> Message.format(pl))
     io.print(Int.format(1234567, Locale` + "`pl-PL`" + `))
@@ -166,24 +167,25 @@ func TestBuildWeb_Locales(t *testing.T) {
 		}
 		for i, r := range results {
 			lines := strings.Split(r.Stdout, "\n")
-			if r.ExitCode != 0 || len(lines) != 10 {
+			if r.ExitCode != 0 || len(lines) != 11 {
 				t.Fatalf("run %d: exit %d\n%s%s", i, r.ExitCode, r.Stdout, r.Stderr)
 			}
 			// Before the load, Polish falls back to the source text and
-			// root's numbers; after it, Polish throughout, pl-PL included.
-			want := []string{"[en]", "3 items", "1,234,567", "pl loaded", "3 rzeczy", "1\u00a0234\u00a0567", "[en, pl]"}
-			if !slices.Equal(lines[:7], want) {
+			// the source locale's numbers and lists; after it, Polish
+			// throughout, pl-PL included.
+			want := []string{"[en]", "3 items", "1,234,567", "a, b, and c", "pl loaded", "3 rzeczy", "1\u00a0234\u00a0567", "[en, pl]"}
+			if !slices.Equal(lines[:8], want) {
 				t.Errorf("run %d printed:\n%s\nwant it to start:\n%s", i, r.Stdout, strings.Join(want, "\n"))
 			}
-			if !strings.HasPrefix(lines[7], "the locale file of de could not be fetched: ") || !strings.Contains(lines[7], "de.nomil") {
-				t.Errorf("run %d: a missing file: %q", i, lines[7])
+			if !strings.HasPrefix(lines[8], "the locale file of de could not be fetched: ") || !strings.Contains(lines[8], "de.nomil") {
+				t.Errorf("run %d: a missing file: %q", i, lines[8])
 			}
-			if lines[8] != "the locale file of pt cannot be read: it was written by another build of the program" {
-				t.Errorf("run %d: another build's file: %q", i, lines[8])
+			if lines[9] != "the locale file of pt cannot be read: it was written by another build of the program" {
+				t.Errorf("run %d: another build's file: %q", i, lines[9])
 			}
 		}
 		// In process, every listed locale is in the program.
-		want := "[en, pl, pt, de]\n3 rzeczy\n1\u00a0234\u00a0567\npl loaded\n3 rzeczy\n1\u00a0234\u00a0567\n[en, pl, pt, de]\nde loaded\npt-BR loaded\n"
+		want := "[en, pl, pt, de]\n3 rzeczy\n1\u00a0234\u00a0567\na, b i c\npl loaded\n3 rzeczy\n1\u00a0234\u00a0567\n[en, pl, pt, de]\nde loaded\npt-BR loaded\n"
 		if run := runProcess(t, env, src, "", nomiBin, "run", entry); run.stdout != want {
 			t.Errorf("nomi run printed:\n%s\nwant:\n%s", run.stdout, want)
 		}

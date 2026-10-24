@@ -528,6 +528,9 @@ func newProgram(prog *irbuild.Program, res *irbuild.Result, declines map[string]
 	p.hosts = append(p.hosts, cfg.hosts...)
 	m := programManifest(prog.Root, cfg.manifest)
 	p.locales, p.webEmbedded = m.CarriedLocales(), m.WebLocales()
+	if p.locales != nil {
+		p.source = m.Source()
+	}
 	entryPath := prog.Entry().Path
 	for _, m := range res.IR {
 		if m.Name() == entryPath {
