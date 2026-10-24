@@ -245,7 +245,7 @@ dbg line 7: compute() = 42
 This version is an error, because nothing uses the `Int` that `compute()`
 returns:
 
-```nomi-run ignore
+```nomi-run error
 fn compute() -> Int {
     42
 }
@@ -255,6 +255,9 @@ fn main() {
     Unit
 }
 ```
+<!-- expect
+main.nomi:6:5: non-final expression has type Int, but only Unit results can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it, or move it to the end to return it
+-->
 
 Write `_ = compute()` to discard it on purpose. Moving `compute()` to the
 last line doesn't help either. It would become `main`'s result, and `main`

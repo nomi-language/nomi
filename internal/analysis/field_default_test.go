@@ -177,7 +177,7 @@ func TestFieldDefault_TreeIsClean(t *testing.T) {
 			{"nomi", "tour (nomi, highlight-only)"},
 		} {
 			for _, b := range doctest.ExtractBlocks(string(data), fence.lang) {
-				if b.HasInfo("ignore") {
+				if !b.Runs() {
 					continue
 				}
 				blockN++
@@ -683,7 +683,7 @@ func TestFieldDefault_CensusHasNoBlindPosition(t *testing.T) {
 		for _, lang := range []string{"nomi-run", "nomi"} {
 			bucket := "tour (" + lang + ")"
 			for _, b := range doctest.ExtractBlocks(string(data), lang) {
-				if b.HasInfo("ignore") {
+				if !b.Runs() {
 					continue
 				}
 				nodes, _ := parser.ParseWithRecovery(lexer.Lex(b.Code))

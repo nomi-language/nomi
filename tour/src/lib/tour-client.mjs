@@ -267,7 +267,10 @@ function chipped(pre, chip) {
   return box;
 }
 
-function attachLiveDot(widget) {
+// attachLiveDot adds the widget's controls: the live dot, the formatting
+// chip and, for a ```nomi-run error block (expectError), the "Expected
+// error" badge.
+function attachLiveDot(widget, expectError = false) {
   const controls = document.createElement("div");
   controls.className = "nomi-live-controls";
   const dot = document.createElement("span");
@@ -285,10 +288,22 @@ function attachLiveDot(widget) {
   formatter.setAttribute("role", "status");
   formatter.setAttribute("aria-live", "polite");
   formatter.textContent = "format";
-  controls.append(formatter, dot);
+  controls.append(formatter);
+  let expectedBadge = null;
+  if (expectError) {
+    expectedBadge = document.createElement("span");
+    expectedBadge.className = "nomi-expected-error";
+    expectedBadge.textContent = "Expected error";
+    expectedBadge.title = "This example doesn't compile, on purpose.";
+    controls.append(expectedBadge);
+  }
+  controls.append(dot);
   widget.appendChild(controls);
   let formattingTimer;
   return {
+    setExpectedError(shown) {
+      if (expectedBadge) expectedBadge.hidden = !shown;
+    },
     setFormatting(active) {
       clearTimeout(formattingTimer);
       widget.classList.toggle("is-formatting", active);
@@ -302,6 +317,24 @@ function attachLiveDot(widget) {
     },
   };
 }
+
+// expectedErrorTracker follows a ```nomi-run error block as the reader edits
+// it, and answers, for each run, whether its output opens with the "on
+// purpose" heading. The heading describes the example as written, so it
+// shows only while the code is the original and fails. The badge stays until
+// an edit compiles, and comes back with the original code.
+function expectedErrorTracker(original, live) {
+  let compiled = false;
+  return (code, error) => {
+    const asWritten = code === original;
+    if (asWritten) compiled = false;
+    else if (!error) compiled = true;
+    live.setExpectedError(Boolean(error) && (asWritten || !compiled));
+    return Boolean(error) && asWritten;
+  };
+}
+
+const EXPECTED_ERROR_HEADING = "This example doesn't compile, on purpose:";
 
 function mapOffsetThroughFormat(before, after, offset) {
   let prefix = 0;
@@ -398,9 +431,11 @@ async function enhance(pre) {
   const stdlibModule = pre.dataset.nomiStdlibModule || "";
   const stdlibContext = pre.dataset.nomiStdlibContext || "";
 
+  const expectError = pre.dataset.nomiExpect === "error";
+
   const files = isStdlibTest ? null : splitFiles(source);
   if (files && files.length > 1) {
-    return enhanceMultiFile(pre, files, parser, query);
+    return enhanceMultiFile(pre, files, parser, query, expectError);
   }
 
   const widget = document.createElement("div");
@@ -412,7 +447,8 @@ async function enhance(pre) {
     "</div>" +
     '<pre class="nomi-out" aria-live="polite"></pre>';
   pre.replaceWith(widget);
-  const live = attachLiveDot(widget);
+  const live = attachLiveDot(widget, expectError);
+  const headingFor = expectError ? expectedErrorTracker(source, live) : () => false;
 
   const hl = widget.querySelector(".nomi-hl");
   const ta = widget.querySelector(".nomi-src");
@@ -476,7 +512,7 @@ async function enhance(pre) {
       },
       onRun: (output, error) => {
         if (block.req !== id) return;
-        showOutput(out, output, error, parser, query);
+        showOutput(out, output, error, parser, query, headingFor(code, error));
         cleanFormatSource = error ? null : code;
         if (error) live.setFormatting(false);
         else scheduleAutoFormat(code);
@@ -580,7 +616,7 @@ async function enhance(pre) {
 // Hover is intentionally skipped in multi-file mode for v1 — wiring the
 // LSP hover through a per-pane offset into the stitched program is
 // future work; static highlighting still works per pane.
-async function enhanceMultiFile(pre, files, parser, query) {
+async function enhanceMultiFile(pre, files, parser, query, expectError) {
   const widget = document.createElement("div");
   widget.className = "nomi-interactive nomi-multifile";
 
@@ -597,7 +633,8 @@ async function enhanceMultiFile(pre, files, parser, query) {
 
   widget.append(tabBar, editors, out);
   pre.replaceWith(widget);
-  const live = attachLiveDot(widget);
+  const live = attachLiveDot(widget, expectError);
+  const headingFor = expectError ? expectedErrorTracker(stitchFiles(files), live) : () => false;
 
   const panes = files.map((file, i) => {
     const btn = document.createElement("button");
@@ -741,7 +778,7 @@ async function enhanceMultiFile(pre, files, parser, query) {
       },
       onRun: (output, error) => {
         if (block.req !== id) return;
-        showOutput(out, output, error, parser, query);
+        showOutput(out, output, error, parser, query, headingFor(stitched, error));
         cleanFormatSnapshots = error ? null : snapshots;
         if (error) live.setFormatting(false);
         else scheduleAutoFormat(snapshots);
@@ -799,8 +836,17 @@ async function enhanceMultiFile(pre, files, parser, query) {
   run();
 }
 
-function showOutput(out, output, error, parser, query) {
+// showOutput writes a run's output and error into the output panel. With
+// heading, the error is a ```nomi-run error block's intended one, and a muted
+// line saying so comes first.
+function showOutput(out, output, error, parser, query, heading = false) {
   out.textContent = "";
+  if (heading) {
+    const note = document.createElement("span");
+    note.className = "nomi-expected-note";
+    note.textContent = EXPECTED_ERROR_HEADING;
+    out.append(note, document.createTextNode("\n"));
+  }
   if (output) appendRunText(out, output, "", parser, query);
   if (error) {
     if (output) out.appendChild(document.createTextNode("\n"));
