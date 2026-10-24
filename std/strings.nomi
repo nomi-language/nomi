@@ -2,7 +2,7 @@ import {
     add.Add
     bool.Bool
     bytes.{Byte, Bytes}
-    codepoints.Codepoint
+    code_points.Codepoint
     comparable.Comparable
     comparable.Ordering.{self, Equal, Greater, Less}
     contains.Contains
@@ -537,7 +537,7 @@ impl Matcher for String {
 impl Matcher for Codepoint {
     // A codepoint matches its own one-codepoint text, so each search is the
     // String matcher's over `Codepoint.to_string(cp)`. Declared here rather
-    // than in std/codepoints so the String host functions are this module's.
+    // than in std/code_points so the String host functions are this module's.
     //! e_acute = try Codepoint.from_int(0xE9)
     //! assert String.contains?("café", e_acute)
     //! refute String.contains?("cafe", e_acute)

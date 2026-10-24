@@ -208,7 +208,7 @@ var hostPackages = [...]struct{ path, local string }{
 	{messageHostPath, "stdmessageformat"},
 }
 
-// messageHostPath is std/messageformat's host implementation, the
+// messageHostPath is std/message_format's host implementation, the
 // MessageFormat 2 formatter. Its boundary is String, List<Int> and
 // List<String>; the `Locale` crosses as its tag.
 const messageHostPath = "github.com/nomi-language/nomi/internal/stdmessageformat"
@@ -923,7 +923,7 @@ func stdLoweringOrder(names []string, lib *std.StdLib) []string {
 // counting those imports as edges would put std/locale, which is written
 // over Int and String, ahead of both. The rule is held to those two modules
 // (typeOnlyImportModules) because the same reading of other std imports
-// would reorder modules that lower correctly today, strings and codepoints
+// would reorder modules that lower correctly today, strings and code_points
 // among them.
 func stdModuleImports(nodes []ast.Node) []string {
 	seen := map[string]bool{}

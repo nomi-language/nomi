@@ -1663,10 +1663,10 @@ pub host fn loop(f: (S) -> S) -> S
 }
 
 func TestFormat_AttachedAssertionBreaksWhenPromptedExpressionWraps(t *testing.T) {
-	src := `//! assert Codepoint.step_by(try codepoints.from_int(65), 2) == Some(Codepoint(67))
+	src := `//! assert Codepoint.step_by(try code_points.from_int(65), 2) == Some(Codepoint(67))
 fn step_by() -> Unit { Unit }
 `
-	want := `//! assert Codepoint.step_by(try codepoints.from_int(65), 2) == Some(Codepoint(67))
+	want := `//! assert Codepoint.step_by(try code_points.from_int(65), 2) == Some(Codepoint(67))
 fn step_by() -> Unit {
     Unit
 }

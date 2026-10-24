@@ -72,13 +72,13 @@ func TestProgramStd_AModuleCallsItsOwnFunctionsQualified(t *testing.T) {
 
 // A std module's `//!` prompt or reference editor that imports another module
 // lowered with its program only in its own body runs: std/sql's editor
-// importing std/sqltest's Fake, whose type names sql's Dialect. The prompt's
-// import is the only way std/sql reaches std/sqltest, so it must bring the
+// importing std/sql_testing's Fake, whose type names sql's Dialect. The prompt's
+// import is the only way std/sql reaches std/sql_testing, so it must bring the
 // module into the program (irbuild's withProgramStd) and join the two
 // modules' types into one build (typeDeclEdges, nomiImportGraph), or the call
 // to Fake.new is not supported. LoadStdlib is `nomi test std/sql.nomi`.
 func TestProgramStd_APromptImportsAnotherProgramStdModule(t *testing.T) {
-	body := "import std/sqltest.Fake\n" +
+	body := "import std/sql_testing.Fake\n" +
 		"fake = Fake.new()\n" +
 		"assert sql.with_connection(fn -> Ok(fake), fn conn -> Conn.exec(conn, Sql\"DELETE FROM t\")) == Ok(0)\n" +
 		"assert Fake.closed?(fake)\n" +
@@ -107,7 +107,7 @@ func TestProgramStd_APromptImportsAnotherProgramStdModule(t *testing.T) {
 		sawPrompt = sawPrompt || strings.Contains(c.Name, "with_connection")
 	}
 	if !sawPrompt {
-		t.Errorf("std/sql has no with_connection prompt, which imports std/sqltest")
+		t.Errorf("std/sql has no with_connection prompt, which imports std/sql_testing")
 	}
 }
 

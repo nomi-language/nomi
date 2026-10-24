@@ -12,7 +12,7 @@ import (
 // constructors a `message` declaration's function calls.
 func TestReferenceLeavesOutStdInternals(t *testing.T) {
 	for _, name := range generatedReferenceModules(t) {
-		if name == "messageformat" || name == "moneyformat" {
+		if name == "message_format" || name == "money_format" {
 			t.Errorf("docgen writes a page for the internal module std/%s", name)
 		}
 	}

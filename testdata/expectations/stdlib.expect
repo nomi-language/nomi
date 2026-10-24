@@ -123,23 +123,23 @@ T ok <root>/std/channels.nomi :: impl / close //! test lines 104-107
 T ok <root>/std/channels.nomi :: impl / receive //! test lines 118-120
 T test result: ok. 5 passed, 0 failed
 T
-C codepoints
+C code_points
 E 0
 N 13
-H fe6241909a4d3b84fa99aea758cbef6344d9b7387f4ce21633e1002cfe42f628
-T ok <root>/std/codepoints.nomi :: impl / from_int //! test lines 26-27
-T ok <root>/std/codepoints.nomi :: impl / to_int //! test line 40
-T ok <root>/std/codepoints.nomi :: impl / letter? //! test lines 50-53
-T ok <root>/std/codepoints.nomi :: impl / digit? //! test lines 62-65
-T ok <root>/std/codepoints.nomi :: impl / to_digit //! test lines 75-78
-T ok <root>/std/codepoints.nomi :: impl / whitespace? //! test lines 93-96
-T ok <root>/std/codepoints.nomi :: impl / upper? //! test lines 104-107
-T ok <root>/std/codepoints.nomi :: impl / lower? //! test lines 115-118
-T ok <root>/std/codepoints.nomi :: impl / to_string //! test line 129
-T ok <root>/std/codepoints.nomi :: impl / inspect //! test line 136
-T ok <root>/std/codepoints.nomi :: impl / next //! test lines 146-147
-T ok <root>/std/codepoints.nomi :: impl / steps_between //! test line 163
-T ok <root>/std/codepoints.nomi :: impl / step_by //! test line 184
+H caa788e0bd9ee769bc6e76722a774060158b5caad2fe201be22728ad91a7a1a8
+T ok <root>/std/code_points.nomi :: impl / from_int //! test lines 26-27
+T ok <root>/std/code_points.nomi :: impl / to_int //! test line 40
+T ok <root>/std/code_points.nomi :: impl / letter? //! test lines 50-53
+T ok <root>/std/code_points.nomi :: impl / digit? //! test lines 62-65
+T ok <root>/std/code_points.nomi :: impl / to_digit //! test lines 75-78
+T ok <root>/std/code_points.nomi :: impl / whitespace? //! test lines 93-96
+T ok <root>/std/code_points.nomi :: impl / upper? //! test lines 104-107
+T ok <root>/std/code_points.nomi :: impl / lower? //! test lines 115-118
+T ok <root>/std/code_points.nomi :: impl / to_string //! test line 129
+T ok <root>/std/code_points.nomi :: impl / inspect //! test line 136
+T ok <root>/std/code_points.nomi :: impl / next //! test lines 146-147
+T ok <root>/std/code_points.nomi :: impl / steps_between //! test line 163
+T ok <root>/std/code_points.nomi :: impl / step_by //! test line 184
 T test result: ok. 13 passed, 0 failed
 T
 C collation
@@ -501,11 +501,11 @@ T ok <root>/std/message.nomi :: integer //! test lines 381-382
 T ok <root>/std/message.nomi :: list //! test line 434
 T test result: ok. 2 passed, 0 failed
 T
-C messageformat
+C message_format
 E 0
 N 1
-H 3fd282bd4a8a0146118d343830ef49beb676d9ec79c88814df28d2e45dfeb689
-T ok <root>/std/messageformat.nomi :: variant_name //! test lines 20-22
+H 4107e9f182e0cfafd7094b660aabe93ab08e99011d989ba23bd4350e1ebfa42d
+T ok <root>/std/message_format.nomi :: variant_name //! test lines 20-22
 T test result: ok. 1 passed, 0 failed
 T
 C money
@@ -624,16 +624,16 @@ T ok <root>/std/sql.nomi :: with_connection //! test lines 728-738
 T ok <root>/std/sql.nomi :: close_quietly //! test lines 758-770
 T test result: ok. 13 passed, 0 failed
 T
-C sqltest
+C sql_testing
 E 0
 N 6
-H e155da73027c07602e63c4f582df9293cd5a4d1c644de45eee075d3dc3c26777
-T ok <root>/std/sqltest.nomi :: Fake //! test lines 41-50
-T ok <root>/std/sqltest.nomi :: impl / new //! test lines 79-82
-T ok <root>/std/sqltest.nomi :: impl / committed //! test lines 118-126
-T ok <root>/std/sqltest.nomi :: impl / closed? //! test lines 137-142
-T ok <root>/std/sqltest.nomi :: conformance //! test line 414
-T ok <root>/std/sqltest.nomi :: rules //! test line 429
+H c7ace5dfac601ba5895dd71dd1db3c3c7e92486c362862042335d6257368cd6a
+T ok <root>/std/sql_testing.nomi :: Fake //! test lines 41-50
+T ok <root>/std/sql_testing.nomi :: impl / new //! test lines 79-82
+T ok <root>/std/sql_testing.nomi :: impl / committed //! test lines 118-126
+T ok <root>/std/sql_testing.nomi :: impl / closed? //! test lines 137-142
+T ok <root>/std/sql_testing.nomi :: conformance //! test line 414
+T ok <root>/std/sql_testing.nomi :: rules //! test line 429
 T test result: ok. 6 passed, 0 failed
 T
 C strings

@@ -107,11 +107,11 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   expands any left with no site): a `message` becomes the function it
   declares, in its place, with the declaration's parameter nodes and its
   name's position, a body in the synthesized band, and two hidden imports
-  (`message$`, `messageformat$`) no source can name; a `noun` becomes the
+  (`message$`, `message_format$`) no source can name; a `noun` becomes the
   `once` of std/message's `Noun` it names, the same way. Those imports
   are the only way in to std's internals: std/message's private
   constructors (`compiled`, `integer`, ...) and the internal modules
-  `std/messageformat` and `std/moneyformat`
+  `std/message_format` and `std/money_format`
   (`analysis.InternalStdModule`), which a program naming is told are
   internal (`internal/analysis/internal_std.go`) and docgen does not
   document. The IR builder lowers a call to a std module's private
@@ -323,7 +323,7 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   (tasks, channels, collection kernels, `io.print`) or by a generated adapter.
   `internal/stdlibbindings` is the one hand-maintained table: `Funcs()` for the
   Go-backed modules (`std/calendar`, `std/collation`, `std/currency`,
-  `std/locale`, `std/moneyformat`, `std/plural`, `std/random`, `std/regex`,
+  `std/locale`, `std/money_format`, `std/plural`, `std/random`, `std/regex`,
   and the formatting and case rows of `std/int`, `std/float`,
   `std/decimal`, `std/duration` and `std/strings`) and `RtFuncs()` for
   functions over rt values.

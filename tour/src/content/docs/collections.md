@@ -418,7 +418,7 @@ dbg line 9:
   = [0, 1, 2]
 -->
 
-So does a range of [`Codepoint`](/reference/codepoints/) values. A codepoint is
+So does a range of [`Codepoint`](/reference/code_points/) values. A codepoint is
 the number of one character. An ASCII character in single quotes, such as
 `'a'`, is a codepoint:
 

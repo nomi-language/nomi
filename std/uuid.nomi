@@ -10,7 +10,7 @@
 
 import {
     bytes.{Byte, Bytes}
-    codepoints.Codepoint
+    code_points.Codepoint
     comparable.{Comparable, Ordering}
     debug.Debug
     display.Display

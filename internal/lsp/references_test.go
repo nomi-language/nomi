@@ -345,7 +345,7 @@ func TestFindReferences_StdlibInterfaceMethodIncludesStdlibImplDeclarations(t *t
 	}
 	wantFiles := map[string]bool{
 		"/std/int.nomi":        false,
-		"/std/codepoints.nomi": false,
+		"/std/code_points.nomi": false,
 	}
 	for _, loc := range locs {
 		for suffix := range wantFiles {

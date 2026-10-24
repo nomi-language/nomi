@@ -17,8 +17,8 @@ import (
 const messageModuleAlias = "message$"
 
 // messageFormatAlias is the alias of the second hidden import, of
-// std/messageformat, whose `variant_name` names an enum argument's variant.
-const messageFormatAlias = "messageformat$"
+// std/message_format, whose `variant_name` names an enum argument's variant.
+const messageFormatAlias = "message_format$"
 
 // messageImportLine is the hidden import's line: in the band the prelude
 // imports a build prepends are in (isPreludeInjectLine), at a slot the
@@ -27,7 +27,7 @@ const messageFormatAlias = "messageformat$"
 var messageImportLine = synthSlot(synthOriginPrelude, synthIndexCap-1, synthKindEquatable)
 
 // messageImports are `import std/message as message$` and `import
-// std/messageformat as messageformat$`.
+// std/message_format as message_format$`.
 func messageImports() []ast.Node {
 	l := messageImportLine
 	imp := func(module, alias string, col int) *ast.ImportStmt {
@@ -39,7 +39,7 @@ func messageImports() []ast.Node {
 			Col:          col,
 		}
 	}
-	return []ast.Node{imp("message", messageModuleAlias, 1), imp("messageformat", messageFormatAlias, 5)}
+	return []ast.Node{imp("message", messageModuleAlias, 1), imp("message_format", messageFormatAlias, 5)}
 }
 
 func hasMessageImport(nodes []ast.Node) bool {

@@ -53,14 +53,23 @@ func Table() hostgen.Table {
 // modules (`int.int_format`, `strings.join_list_raw`). Any other function
 // lives in a first-party adapter package, which names its module.
 func stdRowModule(row hostgen.FuncRow) (string, error) {
+	module, _, found := strings.Cut(row.Name, ".")
 	if pkg := goPackageOf(row.Fn); pkg == rtPackage || pkg == formatPackage {
-		module, _, found := strings.Cut(row.Name, ".")
 		if !found {
 			return "", fmt.Errorf("the key of an rt row is not module-qualified")
 		}
 		return module, nil
 	}
-	return stdModuleOf(row.Fn)
+	name, err := stdModuleOf(row.Fn)
+	if err != nil {
+		return "", err
+	}
+	// A Go package name runs words together where the module's has an
+	// underscore: internal/stdmessageformat implements std/message_format.
+	if found && strings.ReplaceAll(module, "_", "") == name {
+		return module, nil
+	}
+	return name, nil
 }
 
 const (
@@ -85,7 +94,8 @@ func goPackageOf(fn any) string {
 }
 
 // stdModuleOf is the std module a first-party adapter function implements,
-// read off its Go package: `internal/std<name>` implements `std/<name>`. Every
+// read off its Go package: `internal/std<name>` implements `std/<name>`, with
+// the module's underscores dropped from the package name. Every
 // first-party adapter package follows that layout, and a binding outside it is
 // refused rather than guessed at.
 func stdModuleOf(fn any) (string, error) {

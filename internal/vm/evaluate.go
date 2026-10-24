@@ -296,10 +296,10 @@ var pureCrossings = map[string]bool{
 	"calendar.time_parse_pattern": true, "calendar.naive_parse_pattern": true, "calendar.fields_check": true,
 	"calendar.pattern_check": true, "calendar.relative_format_raw": true, "duration.duration_format_raw": true,
 	"currency.currency_check": true, "currency.currency_code_of": true, "currency.currency_digits_of": true,
-	"moneyformat.money_format_raw": true, "moneyformat.money_parse_raw": true,
+	"money_format.money_format_raw": true, "money_format.money_parse_raw": true,
 	// A message's formatting, and the intrinsic that names an enum
 	// value's variant.
-	"messageformat.format_raw": true, "messageformat.variant_name": true,
+	"message_format.format_raw": true, "message_format.variant_name": true,
 
 	"Date.days_between": true, "Date.to_string": true,
 	"DateTime.day": true, "DateTime.hour": true, "DateTime.minute": true, "DateTime.month": true,
@@ -363,9 +363,9 @@ var pureCrossings = map[string]bool{
 	"decimal.Decimal.normalize": true, "decimal.Decimal.scale": true,
 	// decimal.Decimal.divide and round are not here: their cost is their
 	// scale operand.
-	"duration.Duration.to_string": true, "codepoints.Codepoint.to_string": true,
-	"codepoints.Codepoint.letter?": true, "codepoints.Codepoint.whitespace?": true,
-	"codepoints.Codepoint.upper?": true, "codepoints.Codepoint.lower?": true,
+	"duration.Duration.to_string": true, "code_points.Codepoint.to_string": true,
+	"code_points.Codepoint.letter?": true, "code_points.Codepoint.whitespace?": true,
+	"code_points.Codepoint.upper?": true, "code_points.Codepoint.lower?": true,
 	"json.Json.decode": true, "json.Json.encode": true, "json.Json.to_dynamic": true,
 	"dynamic.Dynamic.field": true, "dynamic.Dynamic.index": true, "dynamic.Dynamic.path": true,
 	"dynamic.Dynamic.as_string": true, "dynamic.Dynamic.as_int": true,

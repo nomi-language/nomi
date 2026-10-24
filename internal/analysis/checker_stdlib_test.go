@@ -352,8 +352,8 @@ func withStdlibTestImports(src string) string {
 	addModule("sets")
 	addModule("strings")
 	addModule("vectors")
-	if strings.Contains(src, "codepoints.") && !strings.Contains(src, "import std/codepoints") {
-		imports = append(imports, "import std/codepoints")
+	if strings.Contains(src, "code_points.") && !strings.Contains(src, "import std/code_points") {
+		imports = append(imports, "import std/code_points")
 	}
 	if len(imports) == 0 {
 		return src

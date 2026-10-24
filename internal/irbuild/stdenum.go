@@ -1164,7 +1164,7 @@ func stdEnumAnchors(fa *analysis.FileAnalysis) (map[*ast.EnumDef]int, map[string
 // `Ordering`, and the module-scope lookup answers nil.
 //
 // Four std files derive Comparable, and three of them (std/bool,
-// std/codepoints, std/duration) never mention `Ordering` in their own source.
+// std/code_points, std/duration) never mention `Ordering` in their own source.
 // Without this route each would refuse as `stdlib function outside the scalar
 // subset` for a signature every element of which has a representation, a key
 // naming a missing representation where the cause is a missing IMPORT.

@@ -341,9 +341,9 @@ func formatCases() map[string][]argSet {
 		"locale.locale_available":         sets(a()),
 		"locale.locale_loaded_raw":        sets(a()),
 		"locale.locale_load_raw":          sets(a(s("pl")), a(s("en"))),
-		"messageformat.noun_raw": sets(a(s(bookNoun), loc("pl")), a(s(bookNoun), loc("pl-PL")), a(s(bookNoun), loc("fr")),
+		"message_format.noun_raw": sets(a(s(bookNoun), loc("pl")), a(s(bookNoun), loc("pl-PL")), a(s(bookNoun), loc("fr")),
 			a(s(bookNoun), loc("en-XA")), a(s("not a noun"), loc("pl"))),
-		"messageformat.format_raw": sets(
+		"message_format.format_raw": sets(
 			a(s(cartItems), loc("en"), strs(), intList(0), strs("1"), strs(""), strs("1")),
 			a(s(cartItems), loc("pl"), strs(), intList(0), strs("3"), strs(""), strs("3")),
 			a(s(cartItems), loc("pl"), strs(), intList(0), strs("25"), strs(""), strs("25")),
@@ -351,7 +351,7 @@ func formatCases() map[string][]argSet {
 			a(s(cartItems), loc("en-XA"), strs(), intList(0), strs("2"), strs(""), strs("2")),
 			a(s(cartItems), loc("pl"), strs(`{"locale":"pl","messages":{"shop.cart_items":"{{loaded}}"}}`), intList(0), strs("2"), strs(""), strs("2"))),
 		// A machine with no tables: every entry names nothing it has.
-		"messageformat.load_raw": sets(
+		"message_format.load_raw": sets(
 			a(s("[shop.cart_items]\nsource = '''x'''\ntext = '''y'''\n"), loc("pl")),
 			a(s("[cart_items]\ntext = '''y'''\n"), loc("pl")),
 			a(s("[x\n"), loc("pl")),
@@ -359,7 +359,7 @@ func formatCases() map[string][]argSet {
 	}
 }
 
-// moneyDateCases covers std/currency's checks, std/moneyformat's money rows
+// moneyDateCases covers std/currency's checks, std/money_format's money rows
 // and std/calendar's and std/duration's text for a reader: each display,
 // pattern kind, parse answer and error, and the money trap.
 func moneyDateCases() map[string][]argSet {
@@ -372,16 +372,16 @@ func moneyDateCases() map[string][]argSet {
 		"currency.currency_code_of": sets(a(s("EUR")), a(s("BTC:8")), a(s(""))),
 		"currency.currency_digits_of": sets(a(s("EUR")), a(s("JPY")), a(s("BHD")), a(s("BTC:8")), a(s("PTS:x")),
 			a(s("XYZ"))),
-		"moneyformat.money_format_raw": sets(a(loc("en"), s("12.5"), s("EUR"), i(2), true, i(0)),
+		"money_format.money_format_raw": sets(a(loc("en"), s("12.5"), s("EUR"), i(2), true, i(0)),
 			a(loc("pl"), s("1234.5"), s("EUR"), i(2), true, i(0)), a(loc("en-CA"), s("5"), s("USD"), i(2), true, i(1)),
 			a(loc("de"), s("-3"), s("USD"), i(2), true, i(2)), a(loc("en"), s("1"), s("USD"), i(2), true, i(3)),
 			a(loc("ja"), s("1500"), s("JPY"), i(0), true, i(0)), a(loc("en"), s("0.5"), s("BTC"), i(8), false, i(0)),
 			a(loc("ar-EG"), s("12.5"), s("EGP"), i(2), true, i(0))),
-		"moneyformat.money_parse_raw": sets(a(s("12,50 €"), loc("pl"), s("EUR"), i(2), true, false),
+		"money_format.money_parse_raw": sets(a(s("12,50 €"), loc("pl"), s("EUR"), i(2), true, false),
 			a(s("€12.505"), loc("en"), s("EUR"), i(2), true, false), a(s("12,50 zł"), loc("pl"), s("EUR"), i(2), true, false),
 			a(s("12.50"), loc("en"), s("EUR"), i(2), true, false), a(s(" 12.50 "), loc("en"), s("EUR"), i(2), true, true),
 			a(s("0.5 BTC"), loc("en"), s("BTC"), i(8), false, true), a(s(""), loc("en"), s("EUR"), i(2), true, false)),
-		"moneyformat.money_mixed": sets(a(s("Money.add"), s("EUR"), s("PLN"))),
+		"money_format.money_mixed": sets(a(s("Money.add"), s("EUR"), s("PLN"))),
 		"calendar.civil_format_style": sets(a(loc("en"), date, s("full/-")), a(loc("pl"), date, s("long/-")),
 			a(loc("en"), clock, s("-/medium")), a(loc("de"), moment, s("full/full")), a(loc("ar-EG"), date, s("short/-"))),
 		"calendar.civil_format_fields": sets(a(loc("en"), date, s("yMMMd")), a(loc("pl"), date, s("MMMMd")),

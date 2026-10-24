@@ -2304,91 +2304,91 @@ std/sql.nomi:transaction	PROBE: a synthesized argument is not a value of the dec
 std/sql.nomi:with_connection	LINKING: a declaration this module did not retain
 std/sql.nomi:with_connection	LINKING: a declaration this module did not retain
 std/sql.nomi:with_connection	LINKING: a declaration this module did not retain
-std/sqltest.nomi:Failure.equal?	ran
-std/sqltest.nomi:Failure.inspect	ran
-std/sqltest.nomi:Failure.to_string	ran
-std/sqltest.nomi:Fake.begin	PROBE: a synthesized struct lacks a field read through a container
-std/sqltest.nomi:Fake.close	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:Fake.closed?	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:Fake.commit	PROBE: a synthesized struct lacks a field read through a container
-std/sqltest.nomi:Fake.committed	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:Fake.dialect	ran
-std/sqltest.nomi:Fake.each_row	PROBE: a synthesized struct lacks a field read through a container
-std/sqltest.nomi:Fake.exec	PROBE: a synthesized struct lacks a field read through a container
-std/sqltest.nomi:Fake.inspect	ran
-std/sqltest.nomi:Fake.log	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:Fake.new	ran
-std/sqltest.nomi:Fake.new default 1	ran
-std/sqltest.nomi:Fake.new default 2	ran
-std/sqltest.nomi:Fake.ping	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:Fake.query	PROBE: a synthesized struct lacks a field read through a container
-std/sqltest.nomi:Fake.rollback	PROBE: a synthesized struct lacks a field read through a container
-std/sqltest.nomi:Fake.statements	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:Level.inspect	ran
-std/sqltest.nomi:State.inspect	ran
-std/sqltest.nomi:add	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:answer_nothing	ran
-std/sqltest.nomi:begin	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:check_with	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:check_with	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:check_with	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:checks	ran
-std/sqltest.nomi:child_violation	ran
-std/sqltest.nomi:children_table	ran
-std/sqltest.nomi:close	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:commit	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:conformance	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:conformance	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:conformance	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:conformance_answer	ran
-std/sqltest.nomi:create_table	ran
-std/sqltest.nomi:depth	ran
-std/sqltest.nomi:expect_all_closed	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:expect_closed	ran
-std/sqltest.nomi:expect_closed	ran
-std/sqltest.nomi:expect_closed	ran
-std/sqltest.nomi:expect_closed	ran
-std/sqltest.nomi:expect_constraint	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:expect_finished	ran
-std/sqltest.nomi:expect_finished	ran
-std/sqltest.nomi:expect_ns	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:expect_read	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:insert	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:insert_at	ran
-std/sqltest.nomi:insert_child	ran
-std/sqltest.nomi:insert_now	ran
-std/sqltest.nomi:insert_parent	ran
-std/sqltest.nomi:insert_then	ran
-std/sqltest.nomi:instant_param	ran
-std/sqltest.nomi:int_param	ran
-std/sqltest.nomi:ns	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:parent_violation	ran
-std/sqltest.nomi:parents_table	ran
-std/sqltest.nomi:peek	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:put	ran
-std/sqltest.nomi:read_all	ran
-std/sqltest.nomi:read_ns	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:release	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:rollback	PROBE: a synthesized argument is not a value of the declared type
-std/sqltest.nomi:rules	ran
-std/sqltest.nomi:run	PROBE: a synthesized struct lacks a field read through a container
-std/sqltest.nomi:savepoint	ran
-std/sqltest.nomi:shaped?	ran
-std/sqltest.nomi:step	ran
-std/sqltest.nomi:step	ran
-std/sqltest.nomi:step	ran
-std/sqltest.nomi:step	ran
-std/sqltest.nomi:step	ran
-std/sqltest.nomi:step	ran
-std/sqltest.nomi:step	ran
-std/sqltest.nomi:take	ran
-std/sqltest.nomi:times	ran
-std/sqltest.nomi:times_after	ran
-std/sqltest.nomi:times_before	ran
-std/sqltest.nomi:times_in_order	ran
-std/sqltest.nomi:times_table	ran
-std/sqltest.nomi:violation	ran
-std/sqltest.nomi:with_effect	ran
+std/sql_testing.nomi:Failure.equal?	ran
+std/sql_testing.nomi:Failure.inspect	ran
+std/sql_testing.nomi:Failure.to_string	ran
+std/sql_testing.nomi:Fake.begin	PROBE: a synthesized struct lacks a field read through a container
+std/sql_testing.nomi:Fake.close	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:Fake.closed?	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:Fake.commit	PROBE: a synthesized struct lacks a field read through a container
+std/sql_testing.nomi:Fake.committed	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:Fake.dialect	ran
+std/sql_testing.nomi:Fake.each_row	PROBE: a synthesized struct lacks a field read through a container
+std/sql_testing.nomi:Fake.exec	PROBE: a synthesized struct lacks a field read through a container
+std/sql_testing.nomi:Fake.inspect	ran
+std/sql_testing.nomi:Fake.log	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:Fake.new	ran
+std/sql_testing.nomi:Fake.new default 1	ran
+std/sql_testing.nomi:Fake.new default 2	ran
+std/sql_testing.nomi:Fake.ping	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:Fake.query	PROBE: a synthesized struct lacks a field read through a container
+std/sql_testing.nomi:Fake.rollback	PROBE: a synthesized struct lacks a field read through a container
+std/sql_testing.nomi:Fake.statements	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:Level.inspect	ran
+std/sql_testing.nomi:State.inspect	ran
+std/sql_testing.nomi:add	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:answer_nothing	ran
+std/sql_testing.nomi:begin	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:check_with	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:check_with	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:check_with	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:checks	ran
+std/sql_testing.nomi:child_violation	ran
+std/sql_testing.nomi:children_table	ran
+std/sql_testing.nomi:close	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:commit	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:conformance	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:conformance	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:conformance	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:conformance_answer	ran
+std/sql_testing.nomi:create_table	ran
+std/sql_testing.nomi:depth	ran
+std/sql_testing.nomi:expect_all_closed	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:expect_closed	ran
+std/sql_testing.nomi:expect_closed	ran
+std/sql_testing.nomi:expect_closed	ran
+std/sql_testing.nomi:expect_closed	ran
+std/sql_testing.nomi:expect_constraint	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:expect_finished	ran
+std/sql_testing.nomi:expect_finished	ran
+std/sql_testing.nomi:expect_ns	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:expect_read	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:insert	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:insert_at	ran
+std/sql_testing.nomi:insert_child	ran
+std/sql_testing.nomi:insert_now	ran
+std/sql_testing.nomi:insert_parent	ran
+std/sql_testing.nomi:insert_then	ran
+std/sql_testing.nomi:instant_param	ran
+std/sql_testing.nomi:int_param	ran
+std/sql_testing.nomi:ns	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:parent_violation	ran
+std/sql_testing.nomi:parents_table	ran
+std/sql_testing.nomi:peek	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:put	ran
+std/sql_testing.nomi:read_all	ran
+std/sql_testing.nomi:read_ns	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:release	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:rollback	PROBE: a synthesized argument is not a value of the declared type
+std/sql_testing.nomi:rules	ran
+std/sql_testing.nomi:run	PROBE: a synthesized struct lacks a field read through a container
+std/sql_testing.nomi:savepoint	ran
+std/sql_testing.nomi:shaped?	ran
+std/sql_testing.nomi:step	ran
+std/sql_testing.nomi:step	ran
+std/sql_testing.nomi:step	ran
+std/sql_testing.nomi:step	ran
+std/sql_testing.nomi:step	ran
+std/sql_testing.nomi:step	ran
+std/sql_testing.nomi:step	ran
+std/sql_testing.nomi:take	ran
+std/sql_testing.nomi:times	ran
+std/sql_testing.nomi:times_after	ran
+std/sql_testing.nomi:times_before	ran
+std/sql_testing.nomi:times_in_order	ran
+std/sql_testing.nomi:times_table	ran
+std/sql_testing.nomi:violation	ran
+std/sql_testing.nomi:with_effect	ran
 std/uuid.nomi:Error.equal?	ran
 std/uuid.nomi:Error.inspect	ran
 std/uuid.nomi:Error.to_string	ran

@@ -12,7 +12,7 @@ import {
     std/display
     std/io
     std/sql
-    std/sqltest.Fake
+    std/sql_testing.Fake
 }
 
 fn close(c: sql.Conn) {

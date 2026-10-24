@@ -22,12 +22,12 @@ func moneyProgram(body string) string {
 }
 
 // moneyFormatProgram formats a euro price in pl and de with std/
-// moneyformat's format and display.
+// money_format's format and display.
 func moneyFormatProgram(display int) string {
 	call := func(locale string) string {
-		return fmt.Sprintf("    io.print(moneyformat.format(12.5d, Currency`EUR`, Locale`%s`, %d))\n", locale, display)
+		return fmt.Sprintf("    io.print(money_format.format(12.5d, Currency`EUR`, Locale`%s`, %d))\n", locale, display)
 	}
-	return "import {\n    std/currency.Currency\n    std/io\n    std/locale.Locale\n    std/moneyformat\n}\n\n" +
+	return "import {\n    std/currency.Currency\n    std/io\n    std/locale.Locale\n    std/money_format\n}\n\n" +
 		"fn main() {\n" + call("pl") + call("de") + "}\n"
 }
 
@@ -98,10 +98,10 @@ func TestLocaleImage_CarriesTheCurrencyDataItCanFormat(t *testing.T) {
 			"fn main() {\n    points = #Money{amount: 12d, currency: Currency`PTS:0`}\n" +
 				"    io.print(Money.format(points, Locale`pl`))\n    io.print(Money.format(points, Locale`de`))\n}\n"),
 			"12 PTS\n12 PTS\n", false, -1},
-		// std/moneyformat's own format takes the display as an Int: a
+		// std/money_format's own format takes the display as an Int: a
 		// constant other than 3 writes no name, and 3 does.
-		{"moneyformat code", moneyFormatProgram(2), "12,50 EUR\n12,50 EUR\n", false, 1},
-		{"moneyformat name", moneyFormatProgram(3), "12,50 euro\n12,50 Euro\n", true, 1},
+		{"money_format code", moneyFormatProgram(2), "12,50 EUR\n12,50 EUR\n", false, 1},
+		{"money_format name", moneyFormatProgram(3), "12,50 euro\n12,50 Euro\n", true, 1},
 	} {
 		p := loadWithLocales(t, c.src, "pl", "de")
 		data, image := imageLocales(t, p)
