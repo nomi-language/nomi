@@ -345,7 +345,12 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   `cldrfull.Resolver`). A machine
   hands it to the adapters on its frames' context
   (`vm.Machine.WithLocaleData`, `cldrdata.From`); a Go function that reads it
-  takes the `*rt.Frame` first. Runners never link `cldrfull`
+  takes the `*rt.Frame` first. A locale whose chain reaches no carried
+  locale (or only a browser build's locale whose file is not loaded) is
+  looked up as the source locale before root, when the program lists it
+  (the bundle's `source` record, `cldrdata.Data.SourceFallback`), and a
+  ``Locale`…` `` literal of one is a compile error (`vmhost/literals.go`'s
+  `notCarried`). Runners never link `cldrfull`
   (`TestRuntimeArtifactLinksNoFrontEnd`). x/text is used only for BCP 47
   syntax and matching and for Unicode normalization, never inside `rt`.
 - **Collation.** `std/collation`'s `Collator` compares through

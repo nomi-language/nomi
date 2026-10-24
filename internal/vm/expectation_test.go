@@ -325,12 +325,13 @@ func vmRun(path string) (transcript string, reason string) {
 // locales its nomi.toml lists under [i18n] (`locales` and `partial_locales`), or every locale.
 func programLocales(prog *irbuild.Program) *cldrdata.Data {
 	var locales []string
+	source := ""
 	if prog.Root != "" {
 		if m, err := analysis.LoadManifest(prog.Root); err == nil && m != nil {
-			locales = m.CarriedLocales()
+			locales, source = m.CarriedLocales(), m.Source()
 		}
 	}
-	return cldrfull.ForProgram(locales)
+	return cldrfull.ForProgram(locales, source)
 }
 
 // vmLink is the module set a harness run hands the machine, given the entry

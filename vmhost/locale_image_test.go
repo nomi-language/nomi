@@ -27,7 +27,7 @@ const localeProgram = `import {
 fn main() {
     io.print(Int.format(1234567, Locale` + "`de`" + `))
     io.print(Int.format(1234567, Locale` + "`de-CH`" + `))
-    io.print(Int.format(1234567, Locale` + "`fr`" + `))
+    io.print(Int.format(1234567, Result.with_default(Locale.parse("fr"), Locale` + "`de`" + `)))
     io.print(String.join_list(["a", "b", "c"], Locale` + "`pl`" + `))
     io.print("${Locale.available()}")
 }
@@ -130,7 +130,9 @@ func TestLocaleImage_CarriesOnlyTheReachedParts(t *testing.T) {
 		{"available", `io.print("${Locale.available()}")`,
 			[]string{"available\tde,pl"}, []string{"parent\t", "locale\t", "cardinal\t"}},
 		// Locale.fallbacks answers for any tag, so it carries every parent.
-		{"fallbacks", `io.print("${Locale.fallbacks(Locale` + "`es-MX`" + `)}")`,
+		// es-MX is parsed: a literal of a locale the program does not carry
+		// is a compile error.
+		{"fallbacks", `io.print("${Result.map(Locale.parse("es-MX"), Locale.fallbacks)}")`,
 			[]string{"parent\tes-MX\tes-419"}, []string{"locale\t", "cardinal\t", "symbols\t"}},
 	} {
 		src := "import {\n    std/io\n    std/locale.Locale\n    std/plural.PluralCategory\n}\n\nfn main() {\n    " + c.body + "\n}\n"

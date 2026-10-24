@@ -310,7 +310,7 @@ test "a catalog names what the program has, in a locale it lists" {
         "watching: `watching` names no file: a catalog loaded while the program runs names each message and noun by its file, `[file.watching]`; the program has `[cart.watching]` or `[order.watching]`",
     ]
 
-    assert reasons("[cart.watching]\n" + entry, Locale`es`) == [
+    assert reasons("[cart.watching]\n" + entry, Result.with_default(Locale.parse("es"), pl)) == [
         "cart.watching: es is not a locale `[i18n]` lists; a catalog loaded while the program runs translates only the locales it was built with",
     ]
 

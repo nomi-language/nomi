@@ -58,7 +58,7 @@ func (p *Program) BuildWebImage() (*WebImage, error) {
 	messages, nouns := vm.MessageTableConsts(im.Modules, vm.ModuleFuncs(im.Modules), stdMessage)
 	// A program with no messages that formats nothing has nothing to split.
 	if len(remote) == 0 || len(messages)+len(nouns) == 0 && parts&(cldrdata.PartNumbers|cldrdata.PartLists) == 0 {
-		im.Locales = cldrfull.Select(need.selection(p.locales))
+		im.Locales = cldrfull.Select(need.selection(p.locales, p.source))
 		out.Image, err = ir.EncodeImage(im, ir.WithFileNames(p.imageName))
 		return out, err
 	}
@@ -125,7 +125,7 @@ func (p *Program) BuildWebImage() (*WebImage, error) {
 				f.Texts = append(f.Texts, textsOf(t))
 			}
 		}
-		sel := need.selection(f.Locales)
+		sel := need.selection(f.Locales, "")
 		sel.File = true
 		if blob := cldrfull.Select(sel); len(blob) > 0 {
 			f.CLDR = blob
@@ -139,7 +139,7 @@ func (p *Program) BuildWebImage() (*WebImage, error) {
 	sort.Strings(names)
 
 	// The build id digests the image as written without it, and the files.
-	sel := need.selection(p.locales)
+	sel := need.selection(p.locales, p.source)
 	sel.Parts |= cldrdata.PartListedParents
 	sel.Embedded = p.webEmbedded
 	bundle := cldrfull.Select(sel)

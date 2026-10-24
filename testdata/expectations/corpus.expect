@@ -3222,21 +3222,21 @@ T
 C 19-locales/listed_locales/main.nomi
 E 0
 N 0
-H 0b1fc9e45355cc17bddddc39d46b67d9b9d78db9eb9f57ae960e021fd6405b28
+H f4645ab49d4fe8879c282ef8cf3397d1baa65ff100f0c026feac1c4b44b73629
 T [de, pl]
 T 1.234.567
 T 1.234.567
-T 1,234,567
+T 1.234.567
 T a, b i c
 T
 C 19-locales/listed_locales/main_test.nomi
 E 0
 N 4
-H c5bc7acb5d610e9f909c8781ff35576edb60719bcc6916d55f47a9f33cd477de
+H ff50627e2841e7bbad164b680e00633bd43f53c063fac083d4f383f1e6c2db4b
 T ok <root>/tests/19-locales/listed_locales/main_test.nomi :: the listed locales, canonical and in order
 T ok <root>/tests/19-locales/listed_locales/main_test.nomi :: a listed locale formats as itself
 T ok <root>/tests/19-locales/listed_locales/main_test.nomi :: an unlisted locale formats as its nearest listed parent
-T ok <root>/tests/19-locales/listed_locales/main_test.nomi :: an unlisted locale with no listed parent formats as CLDR's root
+T ok <root>/tests/19-locales/listed_locales/main_test.nomi :: an unlisted locale with no listed parent formats as the source locale
 T test result: ok. 4 passed, 0 failed
 T
 C 19-locales/locale_test.nomi

@@ -205,7 +205,9 @@ impl Locale {
     /// The locales the program carries CLDR data for: those its `nomi.toml`
     /// lists under `[i18n].locales`, in that order, or every locale CLDR has
     /// data for when it lists none. A locale outside them still formats, as
-    /// its nearest listed parent or as CLDR's root.
+    /// its nearest listed parent, else as the source locale
+    /// (`[i18n].source_locale`) when the program lists it, else as CLDR's
+    /// root.
     //! assert Iter.contains?(Locale.available(), Locale`pl`)
     //
     pub fn available() -> List<Locale> {
@@ -233,7 +235,7 @@ impl Locale {
     /// program does not list.
     ///
     /// Until its file is loaded, a locale formats as its nearest loaded
-    /// ancestor, which ends at CLDR's root and the source text: a safety
+    /// ancestor, else as the source locale, with the source text: a safety
     /// net, not a way to show a page. Load the reader's locale before
     /// formatting in it, so a page is never half in one language.
     //! assert Locale.load(Locale`pl`) == Ok(Unit)
@@ -300,7 +302,8 @@ impl Locale {
 impl Literal for Locale {
     /// ``Locale`pt-BR` `` is the locale `Locale.parse` gives for its text. A
     /// raw literal is checked when the program is checked, so a malformed tag
-    /// is a compile error at the literal.
+    /// is a compile error at the literal, and so, in a program that lists its
+    /// locales, is a locale whose fallback chain reaches none of them.
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Locale, Error> {
         body = Iter.reduce(fragments, fn acc = "", frag -> {
             case frag {

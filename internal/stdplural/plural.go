@@ -2,8 +2,10 @@
 // selection over Nomi's CLDR data (internal/cldrdata).
 //
 // A locale's rules are the first rule set found along its plural fallback
-// chain (stdlocale.PluralFallbacks), and root's (`und`, every number is
-// `other`) when none is. The data is the running program's
+// chain (stdlocale.PluralFallbacks), then along the source locale's when
+// the program does not carry the locale (cldrdata.Data.SourceFallback), and
+// root's (`und`, every number is `other`) when none is. The data is the
+// running program's
 // (stdlocale.Data): the rules of the locales its nomi.toml lists. Categories
 // cross as their position in std/plural's `PluralCategory` declaration,
 // which is cldrdata.Category's numbering.
@@ -23,7 +25,11 @@ func Rules(d *cldrdata.Data, locale string, ordinal bool) *cldrdata.RuleSet {
 	if ordinal {
 		lookup = d.Ordinal
 	}
-	for _, tag := range append(stdlocale.PluralFallbacks(d, locale), "und") {
+	chain := stdlocale.PluralFallbacks(d, locale)
+	if src, ok := d.SourceFallback(stdlocale.Fallbacks(d, locale)); ok {
+		chain = append(chain, stdlocale.PluralFallbacks(d, src)...)
+	}
+	for _, tag := range append(chain, "und") {
 		if rs, ok := lookup(tag); ok {
 			return rs
 		}

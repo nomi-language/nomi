@@ -111,14 +111,16 @@ var programData sync.Map // string -> func() *cldrdata.Data
 
 // ForProgram is the data a program that lists locales (nil: none listed)
 // runs with in process: every part of its bundle, decoded, shared by every
-// program that lists the same locales.
-func ForProgram(locales []string) *cldrdata.Data {
+// program that lists the same locales with the same source locale. source
+// is the program's `[i18n].source_locale`, which a locale it does not carry
+// formats as (cldrdata.Selection.Source); "" names none.
+func ForProgram(locales []string, source string) *cldrdata.Data {
 	if locales == nil {
 		return Full()
 	}
-	key := strings.Join(locales, ",")
+	key := source + "|" + strings.Join(locales, ",")
 	load, _ := programData.LoadOrStore(key, sync.OnceValue(func() *cldrdata.Data {
-		d, err := cldrdata.Decode(Bundle(locales, cldrdata.AllParts, nil))
+		d, err := cldrdata.Decode(selection(cldrdata.Selection{Locales: locales, Parts: cldrdata.AllParts, Source: source}))
 		if err != nil {
 			panic("cldrfull: a program's CLDR bundle does not decode: " + err.Error())
 		}

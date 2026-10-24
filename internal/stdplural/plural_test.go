@@ -13,7 +13,7 @@ import (
 // nothing else: listing only en, Polish counts are root's (every number
 // other), as a built program's would be.
 func TestRulesAreTheProgramsLocales(t *testing.T) {
-	fr := rt.NewFrame(cldrdata.WithData(context.Background(), cldrfull.ForProgram([]string{"en"})))
+	fr := rt.NewFrame(cldrdata.WithData(context.Background(), cldrfull.ForProgram([]string{"en"}, "")))
 	if got := cldrdata.Category(FFICardinalTag(fr, "pl", "3")); got != cldrdata.Other {
 		t.Errorf("listing only en, cardinal(pl, 3) = %s, want other", got)
 	}
@@ -22,6 +22,18 @@ func TestRulesAreTheProgramsLocales(t *testing.T) {
 	}
 	if got := cldrdata.Category(FFICardinalTag(nil, "pl", "3")); got != cldrdata.Few {
 		t.Errorf("with every locale, cardinal(pl, 3) = %s, want few", got)
+	}
+}
+
+// A locale the program does not carry counts as its source locale does:
+// listing en and pl with pl the source, French 3 is Polish's few.
+func TestALocaleTheProgramDoesNotCarryCountsAsTheSource(t *testing.T) {
+	fr := rt.NewFrame(cldrdata.WithData(context.Background(), cldrfull.ForProgram([]string{"en", "pl"}, "pl")))
+	if got := cldrdata.Category(FFICardinalTag(fr, "fr", "3")); got != cldrdata.Few {
+		t.Errorf("source pl, cardinal(fr, 3) = %s, want few", got)
+	}
+	if got := cldrdata.Category(FFICardinalTag(fr, "en-GB", "1")); got != cldrdata.One {
+		t.Errorf("source pl, cardinal(en-GB, 1) = %s, want one (en-GB's rules are en's)", got)
 	}
 }
 

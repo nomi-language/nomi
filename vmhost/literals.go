@@ -5,12 +5,15 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/irbuild"
+	"github.com/nomi-language/nomi/internal/stdlocale"
 	"github.com/nomi-language/nomi/internal/vm"
 	"github.com/nomi-language/nomi/rt"
 )
@@ -116,10 +119,54 @@ func (p *Program) checkLiteral(m *vm.Machine, site irbuild.LiteralSite) (d front
 		return fail(fmt.Sprintf("%s cannot be checked at compile time: its handler failed: %s", label, failure.Error()), literalHint)
 	}
 	rec, ok := v.(*rt.Record)
-	if !ok || rec == nil || rec.Desc.Kind != rt.KindEnum || rec.Variant().Name == "Ok" || rec.NumFields() != 1 {
+	if !ok || rec == nil || rec.Desc.Kind != rt.KindEnum || rec.NumFields() != 1 {
+		return d, false, nil
+	}
+	if rec.Variant().Name == "Ok" {
+		if loc, ok := localeTag(rec.Field(0)); ok && site.Locale {
+			if msg, ok := p.notCarried(loc); ok {
+				return fail(fmt.Sprintf("%s: %s", label, msg), notCarriedHint)
+			}
+		}
 		return d, false, nil
 	}
 	return fail(fmt.Sprintf("%s is invalid: %s", label, p.literalMessage(m, site, rec.Field(0))))
+}
+
+// localeTag is the tag a Locale value holds: a distinct over its String.
+func localeTag(v any) (string, bool) {
+	if r, ok := v.(*rt.Record); ok && r.Desc.Kind == rt.KindDistinct {
+		v = r.Field(0)
+	}
+	s, ok := v.(string)
+	return s, ok
+}
+
+// notCarriedHint closes the diagnostic of a Locale literal the program
+// does not carry.
+const notCarriedHint = "a locale the program does not carry formats as its source locale; to name one it only compares or negotiates, parse it while the program runs with `Locale.parse`"
+
+// notCarried says why tag, a “Locale`…` “ literal's locale, is one the
+// program does not carry, when it is: the program lists its locales
+// (`[i18n].locales` and `partial_locales`) and tag's fallback chain reaches
+// none of them. Such a locale formats as the source locale (cldrdata's
+// SourceFallback), so a literal naming it is a mistake: the program will
+// never format in it.
+func (p *Program) notCarried(tag string) (string, bool) {
+	if p.locales == nil || tag == "und" {
+		return "", false
+	}
+	for _, t := range stdlocale.Fallbacks(cldrfull.Full(), tag) {
+		if slices.Contains(p.locales, t) {
+			return "", false
+		}
+	}
+	listed := make([]string, len(p.locales))
+	for i, t := range p.locales {
+		listed[i] = "`" + t + "`"
+	}
+	return fmt.Sprintf("`%s` is not one of this program's locales (%s in nomi.toml's [i18n]): add it there, or format in one of them",
+		tag, strings.Join(listed, ", ")), true
 }
 
 // literalMessage is the handler's Err payload as the literal's diagnostic

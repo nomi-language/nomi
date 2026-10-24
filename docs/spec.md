@@ -10172,7 +10172,14 @@ fn negotiate(requested: List<Locale>, available: List<Locale>, default: Locale) 
   malformed tag is a compile error at the literal, worded by `locale.Error`'s
   `Display`:
   ``typed literal Locale`pt_BR` is invalid: a locale tag separates subtags with `-`, not `_`: write `pt-BR` (Locale.from_posix reads a POSIX value)``.
-  The literal does not check that the program has data for the locale.
+  In a program that lists its locales (`[i18n].locales` and
+  `partial_locales`), a literal whose locale's fallback chain reaches none
+  of them is a compile error too, since the program would never format in
+  it: with `en` and `de` listed,
+  ``typed literal Locale`fr`: `fr` is not one of this program's locales (`en`, `de` in nomi.toml's [i18n]): add it there, or format in one of them``.
+  `` Locale`de-CH` `` is valid there, as is any literal in a program that
+  lists no locales. A locale the program only compares or negotiates is
+  parsed while it runs (`Locale.parse("fr")`), which no check refuses.
 - **POSIX values.** `Locale.from_posix` reads what `LANG` and `LC_ALL` hold,
   `language[_territory][.codeset][@modifier]`. The codeset is dropped.
   `@latin`, `@cyrillic` and `@devanagari` become the script and `@valencia`
@@ -10297,16 +10304,22 @@ manifest's order, or every locale when none is listed:
 fn available() -> List<Locale>
 ```
 
-Every function that reads locale data (plural rules, number and list
-formatting, parsing) looks a locale up along its fallback chain among the
-carried locales, and then in CLDR's root. A locale the program does not list
-is therefore not an error: listing only `de`, `de-CH` formats as `de`, and
-`fr`, which has no listed locale on its chain, formats as root, which groups
-with `,` and writes `.` for the decimal point, and whose plural rules make
-every number `Other`. The literal `` Locale`fr` `` stays valid; whether the
-program carries `fr` is `Locale.available()`'s question at run time.
-`Locale.fallbacks` answers from CLDR's parent locales for any tag, carried or
-not.
+Every function that reads locale data (plural rules, number, date, money
+and list formatting, parsing) looks a locale up along its fallback chain
+among the carried locales. A locale whose chain reaches none of them is
+looked up as the source locale (`[i18n].source_locale`, `en` unless the
+manifest says otherwise) when the program lists it, and then in CLDR's
+root. A locale the program does not list is therefore not an error at run
+time: listing `en` and `de`, `de-CH` formats as `de`, and `fr`, read from a
+reader's settings, formats as `en`: `October 20, 2026`, `€12.50`,
+`a, b, and c`, with English plural rules. A program whose source locale is
+not listed formats such a locale as root, which writes bare patterns
+(`2026 M10 20`, `€ 12.50`, `a, b, c`) and whose plural rules make every
+number `Other`. Whether the program carries a locale is
+`Locale.available()`'s question at run time; a literal of one it does not
+carry is a compile error (§41 *Locales*). `Locale.fallbacks` answers from
+CLDR's parent locales for any tag, carried or not, and `Locale.negotiate`
+reads no locale data, so neither depends on what is carried.
 
 The grammatical genders and cases of a locale's nouns, as CLDR's
 grammatical features list them, are carried data too. They are what a
@@ -10361,10 +10374,12 @@ build `load` answers `Ok(Unit)` at once, as it does for a locale already
 loaded or one the program does not list. `Locale.loaded()` is
 `Locale.available()` less the locales whose files are not loaded yet.
 
-Until its file is loaded a locale formats as its nearest loaded ancestor:
-the source text, and CLDR's root for numbers. That is a safety net, not the
-way to show a page, which loads the reader's locale before formatting in
-it:
+Until its file is loaded a locale formats as its nearest loaded ancestor,
+or as the source locale when none is loaded: the source text, and the
+source locale's numbers, dates and lists when the image embeds it (it does
+unless `web_embedded` leaves it out), else CLDR's root's. That is a safety
+net, not the way to show a page, which loads the reader's locale before
+formatting in it:
 
 ```nomi
 fn choose_language(locale: Locale) -> Result<Unit, LoadError> {
