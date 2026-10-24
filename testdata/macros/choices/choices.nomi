@@ -8,14 +8,14 @@
 //
 // expands to
 //
-//     /// How big a coffee is.
 //     pub enum Size {
 //         Small
 //         Medium
 //         Large
 //     }
 //
-// A word is snake_case and its variant PascalCase (`extra_large` is
+// and the compiler gives the enum the declaration's doc comment. A word
+// is snake_case and its variant PascalCase (`extra_large` is
 // `ExtraLarge`). The declaration declares a type, so its name is a type
 // name.
 import std/macro.{Body, Declaration, ExpandCall, Expansion, Macro, Request, RequestCall, Source}
@@ -62,9 +62,8 @@ impl Macro for OneOf {
                 )
         }
 
-        doc = decl.doc |> String.lines() |> Iter.map(fn line -> "/// ${line}\n") |> String.join()
         visibility = if decl.public { "pub " } else { "" }
-        start = Source.new() |> Source.add("${doc}${visibility}enum ${decl.name} {\n")
+        start = Source.new() |> Source.add("${visibility}enum ${decl.name} {\n")
 
         source = Iter.reduce(
             words(body),

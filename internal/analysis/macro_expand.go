@@ -9,6 +9,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
@@ -252,6 +253,11 @@ type macroExpansion struct {
 	// because a name it declares collides (checkExpansionCollisions): its
 	// source is kept for `nomi expand`, and the declaration is declined.
 	dropped bool
+	// contract is how the expansion breaks the macro contract
+	// (macroContractErrors), as the last check of the declaring file
+	// found it: the declaration is declined when it is not empty.
+	contractMu sync.Mutex
+	contract   []TypeError
 }
 
 func (e *macroExpansion) inputs() []ExpansionInput { return e.read }
@@ -277,14 +283,15 @@ func (e *macroExpansion) info() *ExpansionInfo {
 	return in
 }
 
-// MacroSource is the expansion a macro wrote for kd, and whether
-// a macro expanded it.
+// MacroSource is the expansion a macro wrote for kd as the compiler
+// checks it, with kd's doc comment on what kd names (attachDeclarationDoc),
+// and whether a macro expanded it.
 func MacroSource(kd *ast.KeywordDecl) (string, bool) {
 	e := macroExpansionOf(kd)
 	if e == nil {
 		return "", false
 	}
-	return e.source, true
+	return sourceWithDoc(e.source, kd), true
 }
 
 func macroExpansionOf(kd *ast.KeywordDecl) *macroExpansion {
@@ -511,6 +518,7 @@ func expandMacro(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite, slo
 	if msg != "" {
 		return illFormed(msg)
 	}
+	attachDeclarationDoc(kd, generated)
 	shiftLines(generated, slot)
 	named := false
 	for _, n := range generated {

@@ -178,7 +178,16 @@ pub fn product_name(sku: String) -> Maybe<String> {
 }
 ```
 
-The generated functions have the signatures the declarations state.
+The generated functions have the signatures the declarations state, and
+the compiler holds every macro to that. What a declaration names is
+declared with that name, it is `pub` exactly when the declaration is, and
+a function's parameters and result are the ones written. A macro may add
+parameters before yours, as sqlkit adds the database connection, and may
+return a `Result` of the declared type, as sqlkit's queries do. The doc
+comment comes from the declaration: the compiler attaches it, so the macro
+doesn't copy it. A macro that writes anything else has a bug, and the
+compiler reports it at the declaration, with the signature it expected
+and the one it got.
 
 ## Errors
 
@@ -349,7 +358,10 @@ so it asks for nothing, and `_ = call` says it reads none of the record.
 - `sites`, the declarations that `request` asked about.
 
 `bytes` reads only `decl`. It splits the body into a number and a unit and
-writes a function that multiplies them:
+writes a function that multiplies them. It writes `pub` when the
+declaration has it, because the compiler checks that the function is
+public exactly when the declaration is. It writes no doc comment, because
+the compiler gives the function the declaration's:
 
 ```console
 $ nomi expand limits.nomi
