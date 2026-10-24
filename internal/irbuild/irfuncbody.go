@@ -1026,6 +1026,9 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		}
 	}
 	if fa, qualified := t.Func.(*ast.FieldAccess); qualified {
+		if bare, own := bl.ownModuleCall(t, fa); own {
+			return bl.call(bare)
+		}
 		if fa.Field != nil {
 			switch owner := bl.stdIntrinsicOwner(fa); {
 			case owner == "Task" && bl.recording == 0:

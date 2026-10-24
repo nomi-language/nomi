@@ -39,6 +39,37 @@ func TestProgramStd_AReferenceEditorRuns(t *testing.T) {
 	}
 }
 
+// A std module's reference editor calls the module's own functions through
+// its file alias, as a program does: `sql.with_connection(...)`, generic, in a
+// binding and in an assertion subject, and `sql.close_quietly(...)`, plain and
+// piped. Each lowers as the bare call does (irbuild's ownModuleCall).
+func TestProgramStd_AModuleCallsItsOwnFunctionsQualified(t *testing.T) {
+	body := "import std/sqltest.Fake\n" +
+		"fake = Fake.new()\n" +
+		"count = sql.with_connection(fn -> Ok(fake), fn conn -> Conn.exec(conn, Sql\"DELETE FROM t\"))\n" +
+		"assert count == Ok(0)\n" +
+		"again = Fake.new()\n" +
+		"assert sql.with_connection(fn -> Ok(again), fn conn -> Conn.exec(conn, Sql\"DELETE FROM u\")) == Ok(0)\n" +
+		"other = Fake.new()\n" +
+		"sql.close_quietly(other)\n" +
+		"assert Fake.closed?(other)\n" +
+		"third = Fake.new()\n" +
+		"third |> sql.close_quietly()\n" +
+		"assert Fake.closed?(third)\n" +
+		"io.print(\"${Fake.log(fake)} ${Fake.log(again)}\")\n"
+	var out strings.Builder
+	cases, err := StdlibReference("sql", "import std/io\n"+body, "", &out)
+	if err != nil {
+		t.Fatalf("the front end rejects the editor, so nothing below is tested: %v", err)
+	}
+	if len(cases) != 1 || cases[0].Err != nil || len(cases[0].Blocked) > 0 {
+		t.Fatalf("cases %+v\n%s", cases, out.String())
+	}
+	if want := "[DELETE FROM t, CLOSE] [DELETE FROM u, CLOSE]\n"; cases[0].Output != want {
+		t.Errorf("output %q, want %q", cases[0].Output, want)
+	}
+}
+
 // A std module's `//!` prompt or reference editor that imports another module
 // lowered with its program only in its own body runs: std/sql's editor
 // importing std/sqltest's Fake, whose type names sql's Dialect. The prompt's
@@ -49,7 +80,7 @@ func TestProgramStd_AReferenceEditorRuns(t *testing.T) {
 func TestProgramStd_APromptImportsAnotherProgramStdModule(t *testing.T) {
 	body := "import std/sqltest.Fake\n" +
 		"fake = Fake.new()\n" +
-		"assert with_connection(fn -> Ok(fake), fn conn -> Conn.exec(conn, Sql\"DELETE FROM t\")) == Ok(0)\n" +
+		"assert sql.with_connection(fn -> Ok(fake), fn conn -> Conn.exec(conn, Sql\"DELETE FROM t\")) == Ok(0)\n" +
 		"assert Fake.closed?(fake)\n" +
 		"io.print(\"${Fake.log(fake)}\")\n"
 	var out strings.Builder
