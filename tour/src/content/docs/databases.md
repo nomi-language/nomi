@@ -218,8 +218,21 @@ is one query's entry:
 ```
 
 Commit the snapshot with your code. Run `prepare` again after you change a
-migration or a query. In an automated check, add `--check`: it writes
-nothing, and fails when the snapshot is not what `prepare` would write:
+migration or a query. The snapshot also records a checksum of the
+migrations it was made from, so a migration you add or change without
+running `prepare` is an error at the `sqlkit.database!` declaration:
+
+```console
+error: db/main.snapshot.json is out of date: the migrations changed after the last `nomi tool sqlkit prepare`
+ --> schema.nomi:7:12
+  |
+7 | pub sqlkit.database! main
+  |            ^^^^^^^^^
+  = help: run `nomi tool sqlkit prepare` to describe the migrations again
+```
+
+In an automated check, add `--check`: it writes nothing, and fails when the
+snapshot is not what `prepare` would write:
 
 ```console
 $ nomi tool sqlkit prepare --check
@@ -331,7 +344,8 @@ The result type says how many rows to expect:
 SQL that returns no rows, such as an `UPDATE` without `RETURNING`, has one
 of two result types:
 
-- `-> Int`: the number of rows it changed.
+- `-> Changed`: the number of rows it changed, as sqlkit's struct
+  `#Changed{rows: Int}`.
 - `-> Unit`: nothing, for a statement whose count you do not need.
 
 `T` is a struct whose fields are the columns, matched by name. A query that
@@ -346,27 +360,41 @@ pub sqlkit.query! insert_user(email: String, name: Maybe<String>) -> Int Sql`
     `
 
 /// Change an order's status: the number of orders changed.
-pub sqlkit.query! set_status(id: Int, status: OrderStatus) -> Int Sql`
+pub sqlkit.query! set_status(id: Int, status: OrderStatus) -> Changed Sql`
         UPDATE orders SET status = @status WHERE id = @id
     `
 ```
 
 `insert_user` answers `Result<Int, sql.Error>`. Passing `None` for `name`
 stores `NULL`. `set_status` takes an `OrderStatus`, so only the four
-allowed values can reach the column. Its SQL returns no rows, so its `-> Int`
-is the number of orders it changed, not a column. A caller that does not
-need the count discards it: `_ = try queries.set_status(db, id, .Paid)`.
+allowed values can reach the column. Its SQL returns no rows, so it answers
+`Result<sqlkit.Changed, sql.Error>`, and `.rows` is the number of orders it
+changed. A caller that does not need the count discards it:
+`_ = try queries.set_status(db, id, .Paid)`.
 
-The snapshot records whether each statement returns rows, so sqlkit knows
-when the result type is missing:
+The count is a type of its own so that it can't be mistaken for a column.
+If someone deletes the `RETURNING id` line, `insert_user` no longer returns
+a row, and its `-> Int` would otherwise quietly become the number of rows
+inserted, always 1. Instead it is an error:
 
 ```console
-error: `set_status` returns no rows, so its result is the number of rows it changed: write `-> Int`
+error: `insert_user` returns no rows, so it cannot answer an `Int`; write `-> Changed` for the number of rows it changed, or `-> Unit`
+  --> queries.nomi:15:70
+   |
+15 | pub sqlkit.query! insert_user(email: String, name: Maybe<String>) -> Int Sql`
+   |                                                                      ^^^
+```
+
+The snapshot records whether each statement returns rows, so sqlkit also
+knows when the result type is missing:
+
+```console
+error: `set_status` returns no rows, so its result is the number of rows it changed: write `-> Changed`
   --> queries.nomi:27:19
    |
 27 | pub sqlkit.query! set_status(id: Int, status: OrderStatus) Sql`
    |                   ^^^^^^^^^^
-   = help: write `-> Int` for the count, or `-> Unit` to ignore it
+   = help: write `-> Changed` for the count, or `-> Unit` to ignore it
 ```
 
 ## Joins, NULL and totals
@@ -706,8 +734,12 @@ This shows a few more pieces:
 - `sqlite.memory` opens a new database in memory. `Db.with_connection`
   opens it, runs the function on it, and closes it however the function
   ends.
-- `sqlkit.migrate` runs the migrations in order. It keeps no record of
-  which ran, so use it on a database that starts empty.
+- `sqlkit.migrate` runs the migrations the database has not run yet, in
+  order, each in its own transaction. It records each one it runs in a
+  table, `nomi_migrations`, with a checksum of its text, so it builds an
+  empty database and brings one that lives in a file up to date, run after
+  run. If a migration's text changed after it ran, `migrate` refuses to run
+  anything and names the file: write the change as a new migration.
 - `shop.place_paid_order` inserts an order and sets its status in one
   transaction. `shop.total_of_all_orders` folds `all_orders`, a
   `-> Rows<Orders>` query, into a sum.
@@ -827,7 +859,7 @@ group "the shop" {
         assert queries.insert_user(db, "ada@example.com", None) == Err(
             #sql.Error.Constraint{
                 kind: ConstraintKind.Unique,
-                name: "users.email",
+                name: "users_email_key",
                 table: Some("users"),
                 column: Some("email"),
             }
@@ -864,7 +896,8 @@ ok shop_test.nomi :: the shop / revenue sums the paid orders of each customer
 ok shop_test.nomi :: the shop / a total keeps its column's scale, and is exact to 15 digits
 ok shop_test.nomi :: the shop / a sum of many small totals is exact
 ok shop_test.nomi :: the shop / a status update answers the rows it changed
-test result: ok. 10 passed, 0 failed
+ok shop_test.nomi :: the shop / revenue since an hour ago counts an order placed now
+test result: ok. 11 passed, 0 failed
 ```
 
 ## `std/sql`
@@ -921,10 +954,14 @@ a nullable column as a `Maybe`, which gives `None` for `NULL`. Reading
 `sql.Error` has a variant for each way a statement fails. The one you
 handle most is `Constraint`, for a statement the schema's rules refused. It
 holds the kind of rule (`Unique`, `ForeignKey`, `NotNull`, `Check`) and its
-name. SQLite names a `UNIQUE` rule by its columns, so the shop's is
-`users.email`. When the schema names the rule, as in
-`CREATE UNIQUE INDEX users_email_key ON users (email)`, that name is used.
-A program can tell a taken email from other failures by matching on it.
+name. The name is the same on SQLite and on Postgres. When the schema names
+the rule, as `CONSTRAINT email_taken UNIQUE` or
+`CREATE UNIQUE INDEX users_email_key ON users (email)` do, that is its name.
+Otherwise it is the name Postgres gives a rule the schema leaves unnamed:
+the shop's `UNIQUE` on `email` is `users_email_key`, the foreign key on
+`orders.user_id` is `orders_user_id_fkey`, and the `CHECK` on `status` is
+`orders_status_check`. A program can tell a taken email from other failures
+by matching on the name.
 
 A driver for another database implements the same `Conn`. Code written
 against `Conn`, sqlkit's generated functions included, then works with it
