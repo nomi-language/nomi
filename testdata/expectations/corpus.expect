@@ -3409,7 +3409,7 @@ T
 C 20-data-access/transactions_test.nomi
 E 0
 N 23
-H 93911ad98678f0b7ef374d26eab1388b7075bd2ae1cfa04b0310e36ae4995715
+H 533ec70af8a7697ff4cef2e013f1c3cb774f9bfe26646e054e6e479602691488
 T ok <root>/tests/20-data-access/transactions_test.nomi :: the fake records every statement and answers with no rows
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a fake answers each statement with the function it was given
 T ok <root>/tests/20-data-access/transactions_test.nomi :: each_row stops when the callback answers False
@@ -3427,10 +3427,10 @@ T ok <root>/tests/20-data-access/transactions_test.nomi :: the suite names the c
 T ok <root>/tests/20-data-access/transactions_test.nomi :: close ends every transaction, refuses everything after, and a second close is a no-op
 T ok <root>/tests/20-data-access/transactions_test.nomi :: closing a transaction closes its connection
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a closed connection's transaction answers Closed
-T ok <root>/tests/20-data-access/transactions_test.nomi :: Db.with_connection closes the connection on Ok and on Err
-T ok <root>/tests/20-data-access/transactions_test.nomi :: Db.with_connection closes the connection when its body traps
-T ok <root>/tests/20-data-access/transactions_test.nomi :: Db.with_connection answers open's Err and runs no body
-T ok <root>/tests/20-data-access/transactions_test.nomi :: a transaction inside Db.with_connection commits before the close
+T ok <root>/tests/20-data-access/transactions_test.nomi :: sql.with_connection closes the connection on Ok and on Err
+T ok <root>/tests/20-data-access/transactions_test.nomi :: sql.with_connection closes the connection when its body traps
+T ok <root>/tests/20-data-access/transactions_test.nomi :: sql.with_connection answers open's Err and runs no body
+T ok <root>/tests/20-data-access/transactions_test.nomi :: a transaction inside sql.with_connection commits before the close
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a connection setup opens and a defer closes / the connection is open while the test runs
 T ok <root>/tests/20-data-access/transactions_test.nomi :: a connection setup opens and a defer closes / each test has its own connection
 T test result: ok. 23 passed, 0 failed

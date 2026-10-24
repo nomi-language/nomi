@@ -11291,8 +11291,9 @@ s = Sql"SELECT id FROM users WHERE name = ${name}"
 
 Two slots side by side, or a slot at either end, have an empty part between
 them or beside them. `Statement` is `Equatable`; `Display` writes the SQL with
-`$1`, `$2`, ... for the parameters
-(`SELECT id FROM users WHERE name = $1`).
+`?1`, `?2`, ... for the parameters, numbered from 1 in the order they
+appear, whatever placeholders a driver sends
+(`SELECT id FROM users WHERE name = ?1`).
 
 ### Values
 
@@ -11455,11 +11456,11 @@ checks:
 fn transaction<T>(conn: Conn, body: (Conn) -> Result<T, Error>) -> Result<T, Error>
 ```
 
-`Db.transaction` runs `body` in a transaction on `conn`: it calls `begin`,
+`sql.transaction` runs `body` in a transaction on `conn`: it calls `begin`,
 then `commit` when the body answers `Ok`, or `rollback` when the body answers
 `Err` or traps, and answers the body's result or the `Err` of a `begin` or
 `commit` that failed. On a `conn` that is itself a transaction the
-transaction is a savepoint, so an inner `Db.transaction` that fails rolls back
+transaction is a savepoint, so an inner `sql.transaction` that fails rolls back
 only its own work. The rollback is a `defer` that runs whenever the
 transaction is left; after a commit it is the no-op the rules above make it.
 A trap ends the task it happens in (§17 *Traps, `Maybe` and `Result`*), so
@@ -11470,7 +11471,7 @@ the rollback on a trap is seen from another task, after a spawned task's
 fn with_connection<C, T>(open: () -> Result<C, Error>, body: (Conn) -> Result<T, Error>) -> Result<T, Error> where C: Conn
 ```
 
-`Db.with_connection` opens a connection with `open`, runs `body` on it and
+`sql.with_connection` opens a connection with `open`, runs `body` on it and
 closes it. It answers the body's result, or the `Err` of an `open` that
 failed (the body does not run) or of a `close` that failed after the body
 answered `Ok`. The close is also a `defer`, so the connection closes when the
@@ -11478,7 +11479,7 @@ body answers `Err` or traps; after the close on `Ok` it is the no-op the rules
 above make it.
 
 ```nomi
-count = Db.with_connection(fn -> sqlite.open("app.db"), fn conn -> {
+count = sql.with_connection(fn -> sqlite.open("app.db"), fn conn -> {
     Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")
 })
 ```
@@ -11488,18 +11489,18 @@ fn close_quietly(conn: Conn)
 ```
 
 A `defer` call answers `Unit`, so it cannot report a failed close.
-`Db.close_quietly` closes `conn` and drops a failed close, for a `defer` on a
+`sql.close_quietly` closes `conn` and drops a failed close, for a `defer` on a
 connection kept past one body, such as one a test group's `setup` opens for
 each test (`defer` in a setup runs when the test finishes, §36). Nothing
 reports or records the dropped error, so code that uses the connection in one
-body runs it in `with_connection`, which answers a failed close.
+body runs it in `sql.with_connection`, which answers a failed close.
 `with_connection`'s own `defer` is `close_quietly`.
 
 ```nomi
 group "sessions" {
     setup {
         conn = try sqlite.open("app.db")
-        defer Db.close_quietly(conn)
+        defer sql.close_quietly(conn)
         conn
     }
 
@@ -11554,18 +11555,18 @@ the rules broken, in the order `rules` lists them; a driver that conforms
 answers `[]`. Each rule opens a fresh connection, closes it when the rule
 ends (a close that fails breaks the rule), creates
 `CREATE TEMPORARY TABLE nomi_conformance (n INTEGER NOT NULL, t TEXT)` on it,
-writes it with `INSERT INTO nomi_conformance (n, t) VALUES ($1, $2)` and reads
+writes it with `INSERT INTO nomi_conformance (n, t) VALUES (?1, ?2)` and reads
 it with `SELECT n, t FROM nomi_conformance ORDER BY n`. The rules cover
 `ping`, parameters as values (a text holding quotes and `--`), NULL, reading
 a row by name and by position, `each_row` stopping, a transaction seeing its
 own writes, commit and rollback, savepoints (rolled back, committed inside a
 rolled-back transaction, and three deep), rollback after commit and after
 rollback as no-ops, commit and a statement after commit as `Finished`, and
-`Db.transaction` committing on `Ok` and rolling back on `Err`, on a trap and
+`sql.transaction` committing on `Ok` and rolling back on `Err`, on a trap and
 in a failed inner transaction, a second close as a no-op, every operation
 after close as `Closed`, closing a transaction closing its connection,
 closing a connection ending its transaction and savepoint, and
-`Db.with_connection` closing on `Ok`, on `Err` and on a trap, an `Instant`
+`sql.with_connection` closing on `Ok`, on `Err` and on a trap, an `Instant`
 written an hour before and after `CURRENT_TIMESTAMP` comparing and sorting
 around it, and the names of a unique, primary-key, named check, not-null and
 foreign-key violation, each on temporary tables of its own. The rollback of
@@ -11758,7 +11759,9 @@ file:
   range's span, with its hint: a Float cell in an Int table is
   `` case branch type mismatch: expected Maybe<Int>, got Maybe<Float> `` at
   the cell in the CSV file, with the hint the macro mapped the cell
-  with. An error outside every range is a defect of the macro, reported
+  with. The range's hint comes before the checker's own, since it is about
+  what the user wrote and the checker's are about the generated code. An
+  error outside every range is a defect of the macro, reported
   at the declaration as `` the macro `table` (module csvdata) expanded
   `csvdata.table! rate` to code with an error, a defect in the macro: ... ``,
   and a source that does not parse is likewise reported at the declaration.

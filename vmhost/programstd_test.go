@@ -49,7 +49,7 @@ func TestProgramStd_AReferenceEditorRuns(t *testing.T) {
 func TestProgramStd_APromptImportsAnotherProgramStdModule(t *testing.T) {
 	body := "import std/sqltest.Fake\n" +
 		"fake = Fake.new()\n" +
-		"assert Db.with_connection(fn -> Ok(fake), fn conn -> Conn.exec(conn, Sql\"DELETE FROM t\")) == Ok(0)\n" +
+		"assert with_connection(fn -> Ok(fake), fn conn -> Conn.exec(conn, Sql\"DELETE FROM t\")) == Ok(0)\n" +
 		"assert Fake.closed?(fake)\n" +
 		"io.print(\"${Fake.log(fake)}\")\n"
 	var out strings.Builder

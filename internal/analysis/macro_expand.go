@@ -782,8 +782,9 @@ func macroExpansions(nodes []ast.Node) map[int]*macroExpansion {
 // RelocateExpansionErrors moves each error in errs that is in the code a
 // macro expanded a declaration of nodes to (in the file's own band) to
 // what the user wrote: the span the expansion's span map gives the byte it
-// is at, with the map's hint, or else the declaration, saying the expansion
-// is ill-formed. Every other error is answered as it was.
+// is at, with the map's hint before the checker's own, or else the
+// declaration, saying the expansion is ill-formed. Every other error is
+// answered as it was.
 //
 // A related location in that code (the return type a mismatch names, a
 // parameter's declaration) moves the same way: to the span its byte maps
@@ -839,7 +840,10 @@ func (e *macroExpansion) relocate(te TypeError) TypeError {
 	if m, ok := e.spanAt(te.Line, te.Col); ok {
 		e.place(&te, m.Span)
 		if m.Hint != "" {
-			te = te.WithHint(m.Hint)
+			// The macro's hint is about what the user wrote; the
+			// checker's are about the generated code (an impl for a type
+			// the macro bounded), so the macro's comes first.
+			te.Hints = append([]string{m.Hint}, te.Hints...)
 		}
 		return te
 	}

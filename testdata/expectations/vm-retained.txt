@@ -2217,16 +2217,6 @@ std/sql.nomi:Bytes.to_sql	ran
 std/sql.nomi:ConstraintKind.inspect	ran
 std/sql.nomi:Date.from_sql	ran
 std/sql.nomi:Date.to_sql	ran
-std/sql.nomi:Db.close_quietly	PROBE: a synthesized argument is not a value of the declared type
-std/sql.nomi:Db.inspect	ran
-std/sql.nomi:Db.transaction	PROBE: a synthesized argument is not a value of the declared type
-std/sql.nomi:Db.transaction	PROBE: a synthesized argument is not a value of the declared type
-std/sql.nomi:Db.transaction	PROBE: a synthesized argument is not a value of the declared type
-std/sql.nomi:Db.transaction	PROBE: a synthesized argument is not a value of the declared type
-std/sql.nomi:Db.transaction	PROBE: a synthesized argument is not a value of the declared type
-std/sql.nomi:Db.with_connection	LINKING: a declaration this module did not retain
-std/sql.nomi:Db.with_connection	LINKING: a declaration this module did not retain
-std/sql.nomi:Db.with_connection	LINKING: a declaration this module did not retain
 std/sql.nomi:Decimal.from_sql	ran
 std/sql.nomi:Decimal.to_sql	ran
 std/sql.nomi:Dialect.equal?	ran
@@ -2294,9 +2284,18 @@ std/sql.nomi:Value.from_sql	ran
 std/sql.nomi:Value.inspect	ran
 std/sql.nomi:Value.kind	ran
 std/sql.nomi:Value.to_sql	ran
+std/sql.nomi:close_quietly	PROBE: a synthesized argument is not a value of the declared type
 std/sql.nomi:decode_error	ran
 std/sql.nomi:place	PROBE: a synthesized argument is not a value of the declared type
 std/sql.nomi:settle	PROBE: a synthesized argument is not a value of the declared type
+std/sql.nomi:transaction	PROBE: a synthesized argument is not a value of the declared type
+std/sql.nomi:transaction	PROBE: a synthesized argument is not a value of the declared type
+std/sql.nomi:transaction	PROBE: a synthesized argument is not a value of the declared type
+std/sql.nomi:transaction	PROBE: a synthesized argument is not a value of the declared type
+std/sql.nomi:transaction	PROBE: a synthesized argument is not a value of the declared type
+std/sql.nomi:with_connection	LINKING: a declaration this module did not retain
+std/sql.nomi:with_connection	LINKING: a declaration this module did not retain
+std/sql.nomi:with_connection	LINKING: a declaration this module did not retain
 std/sqltest.nomi:Failure.equal?	ran
 std/sqltest.nomi:Failure.inspect	ran
 std/sqltest.nomi:Failure.to_string	ran
