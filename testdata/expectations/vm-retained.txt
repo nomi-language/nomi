@@ -1628,19 +1628,19 @@
 19-locales/list_format_test.nomi:literal Locale`pl` at 33:46 failure	ran
 19-locales/list_format_test.nomi:literal Locale`pl` at 34:41 failure	ran
 19-locales/list_format_test.nomi:literal Locale`pl` at 38:9 failure	ran
-19-locales/listed_locales/main.nomi:literal Locale`de-CH` at 16:29 failure	ran
-19-locales/listed_locales/main.nomi:literal Locale`de` at 15:29 failure	ran
-19-locales/listed_locales/main.nomi:literal Locale`fr` at 17:29 failure	ran
-19-locales/listed_locales/main.nomi:literal Locale`pl` at 18:48 failure	ran
+19-locales/listed_locales/main.nomi:chosen	ran
+19-locales/listed_locales/main.nomi:literal Locale`de-CH` at 23:29 failure	ran
+19-locales/listed_locales/main.nomi:literal Locale`de` at 17:44 failure	ran
+19-locales/listed_locales/main.nomi:literal Locale`de` at 22:29 failure	ran
+19-locales/listed_locales/main.nomi:literal Locale`pl` at 25:48 failure	ran
 19-locales/listed_locales/main.nomi:main	ran
 19-locales/listed_locales/main.nomi:total	ran
 19-locales/listed_locales/main_test.nomi:literal Locale`de-AT` at 19:32 failure	ran
 19-locales/listed_locales/main_test.nomi:literal Locale`de-CH` at 18:32 failure	ran
 19-locales/listed_locales/main_test.nomi:literal Locale`de` at 12:32 failure	ran
+19-locales/listed_locales/main_test.nomi:literal Locale`de` at 29:16 failure	ran
+19-locales/listed_locales/main_test.nomi:literal Locale`de` at 30:62 failure	ran
 19-locales/listed_locales/main_test.nomi:literal Locale`de` at 8:35 failure	ran
-19-locales/listed_locales/main_test.nomi:literal Locale`en` at 24:46 failure	ran
-19-locales/listed_locales/main_test.nomi:literal Locale`en` at 26:39 failure	ran
-19-locales/listed_locales/main_test.nomi:literal Locale`fr` at 23:32 failure	ran
 19-locales/listed_locales/main_test.nomi:literal Locale`pl` at 13:46 failure	ran
 19-locales/listed_locales/main_test.nomi:literal Locale`pl` at 27:39 failure	ran
 19-locales/listed_locales/main_test.nomi:literal Locale`pl` at 8:47 failure	ran
@@ -1900,7 +1900,6 @@
 19-locales/shop/cart_test.nomi:literal Locale`pt` at 34:23 failure	ran
 19-locales/shop/loaded_catalog_test.nomi:cart_items	ran
 19-locales/shop/loaded_catalog_test.nomi:literal Locale`en` at 317:49 failure	ran
-19-locales/shop/loaded_catalog_test.nomi:literal Locale`es` at 313:49 failure	ran
 19-locales/shop/loaded_catalog_test.nomi:literal Locale`pl-PL` at 50:49 failure	ran
 19-locales/shop/loaded_catalog_test.nomi:literal Locale`pl` at 183:10 failure	ran
 19-locales/shop/loaded_catalog_test.nomi:literal Locale`pl` at 231:10 failure	ran
@@ -2208,8 +2207,8 @@ std/money.nomi:Money.round	PROBE: a synthesized argument is not a value of the d
 std/money.nomi:Money.round default 2	ran
 std/money.nomi:Money.subtract	PROBE: a synthesized argument is not a value of the declared type
 std/money.nomi:Money.to_string	ran
-std/money.nomi:literal Currency`XXX` at 162:27 failure	ran
-std/money.nomi:literal Currency`XXX` at 236:55 failure	ran
+std/money.nomi:literal Currency`XXX` at 164:27 failure	ran
+std/money.nomi:literal Currency`XXX` at 238:55 failure	ran
 std/sql.nomi:Bool.from_sql	ran
 std/sql.nomi:Bool.to_sql	ran
 std/sql.nomi:Bytes.from_sql	ran
@@ -2325,6 +2324,8 @@ std/sqltest.nomi:check_with	PROBE: a synthesized argument is not a value of the 
 std/sqltest.nomi:check_with	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:check_with	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:checks	ran
+std/sqltest.nomi:child_violation	ran
+std/sqltest.nomi:children_table	ran
 std/sqltest.nomi:close	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:commit	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:conformance	PROBE: a synthesized argument is not a value of the declared type
@@ -2338,20 +2339,32 @@ std/sqltest.nomi:expect_closed	ran
 std/sqltest.nomi:expect_closed	ran
 std/sqltest.nomi:expect_closed	ran
 std/sqltest.nomi:expect_closed	ran
+std/sqltest.nomi:expect_constraint	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:expect_finished	ran
 std/sqltest.nomi:expect_finished	ran
 std/sqltest.nomi:expect_ns	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:expect_read	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:insert	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:insert_at	ran
+std/sqltest.nomi:insert_child	ran
+std/sqltest.nomi:insert_now	ran
+std/sqltest.nomi:insert_parent	ran
 std/sqltest.nomi:insert_then	ran
+std/sqltest.nomi:instant_param	ran
+std/sqltest.nomi:int_param	ran
 std/sqltest.nomi:ns	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:parent_violation	ran
+std/sqltest.nomi:parents_table	ran
 std/sqltest.nomi:peek	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:put	ran
 std/sqltest.nomi:read_all	ran
+std/sqltest.nomi:read_ns	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:release	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:rollback	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:rules	ran
 std/sqltest.nomi:run	PROBE: a synthesized struct lacks a field read through a container
 std/sqltest.nomi:savepoint	ran
+std/sqltest.nomi:shaped?	ran
 std/sqltest.nomi:step	ran
 std/sqltest.nomi:step	ran
 std/sqltest.nomi:step	ran
@@ -2360,6 +2373,12 @@ std/sqltest.nomi:step	ran
 std/sqltest.nomi:step	ran
 std/sqltest.nomi:step	ran
 std/sqltest.nomi:take	ran
+std/sqltest.nomi:times	ran
+std/sqltest.nomi:times_after	ran
+std/sqltest.nomi:times_before	ran
+std/sqltest.nomi:times_in_order	ran
+std/sqltest.nomi:times_table	ran
+std/sqltest.nomi:violation	ran
 std/sqltest.nomi:with_effect	ran
 std/uuid.nomi:Error.equal?	ran
 std/uuid.nomi:Error.inspect	ran
