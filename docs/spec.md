@@ -11727,7 +11727,9 @@ file:
   range's span, with its hint: a Float cell in an Int table is
   `` case branch type mismatch: expected Maybe<Int>, got Maybe<Float> `` at
   the cell in the CSV file, with the hint the macro mapped the cell
-  with. An error outside every range is a defect of the macro, reported
+  with. The range's hint comes before the checker's own, since it is about
+  what the user wrote and the checker's are about the generated code. An
+  error outside every range is a defect of the macro, reported
   at the declaration as `` the macro `table` (module csvdata) expanded
   `csvdata.table! rate` to code with an error, a defect in the macro: ... ``,
   and a source that does not parse is likewise reported at the declaration.
