@@ -148,6 +148,10 @@ pre.nomi-tour {
   content: "SQL";
   background: #336791;
 }
+.nomi-chip-json::before {
+  content: "JSON";
+  background: #7a5c00;
+}
 /* SSR'd runnable blocks keep an inner <code> until the client enhances them;
    keep it flush with the surrounding .nomi-tour (no Starlight code styling). */
 .nomi-tour > code {
