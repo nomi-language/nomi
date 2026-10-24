@@ -399,7 +399,32 @@ func missingImplError(iface, typeName string, recs []Recording, typeDecls map[st
 		}
 	}
 
+	if IsStdlibKey(primary.TypeOrigin) {
+		// A std type: the program cannot derive or implement it, so the
+		// help says what to do instead.
+		return e.WithHint(stdTypeHelp(iface, typeName, primary.TypeOrigin, nil))
+	}
 	return e.WithHint(missingImplHelp(iface, typeName))
+}
+
+// readerFormatted are the std types, by origin and name, that have no
+// `Display` because their text is for a reader in a locale, with the call
+// that writes it.
+var readerFormatted = map[string]string{
+	"std/message.Message": "Message.format(m, locale)",
+	"std/message.Noun":    "Localize.localize(noun, locale)",
+}
+
+// stdTypeHelp is the help for typeName, a std type of origin that has no
+// impl of iface, which only std could write. A type formatted for a reader
+// says how to format it; any other gets stdOnlyHelp's.
+func stdTypeHelp(iface, typeName, origin string, implementers []string) string {
+	if iface == "Display" {
+		if how, ok := readerFormatted[origin+"."+typeName]; ok {
+			return fmt.Sprintf("a `%s` is formatted for a reader: `%s`", typeName, how)
+		}
+	}
+	return stdOnlyHelp(typeName, iface, implementers)
 }
 
 // missingImplHelp is the help line for a type that has no impl of iface,
@@ -447,7 +472,8 @@ func (c *checker) boundHelp(concrete Type, bound *InterfaceType) string {
 	}
 	ownsType := programDeclares(concrete)
 	if !ownsType && IsStdlibKey(bound.Origin) {
-		return stdOnlyHelp(name, bound.Name, c.implementersOf(bound.Name))
+		origin, _ := nominalOrigin(resolveTypeVar(concrete))
+		return stdTypeHelp(bound.Name, name, origin, c.implementersOf(bound.Name))
 	}
 	if _, ok := operatorInterfaceByName(bound.Name); ok {
 		return missingImplHelp(bound.Name, name)
