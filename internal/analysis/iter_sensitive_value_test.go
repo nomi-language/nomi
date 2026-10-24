@@ -45,13 +45,16 @@ func TestIterSensitiveValue_IsRejectedOutsideACallbackSlot(t *testing.T) {
 	}
 }
 
-// Passing it directly as the callback, piped or not, stays legal.
+// Passing it directly as the callback, piped or not, stays legal, and so
+// does passing it in parentheses, which `nomi fmt` drops.
 func TestIterSensitiveValue_AdmitsADirectCallback(t *testing.T) {
 	src := iterSensitiveStop + `
 fn main() {
     _ = [1, 2, 3] |> Iter.map(stop) |> Iter.to_list()
     _ = Iter.map([1], stop) |> Iter.to_list()
     _ = Iter.map([1], f: stop) |> Iter.to_list()
+    _ = [1, 2, 3] |> Iter.map((stop)) |> Iter.to_list()
+    _ = Iter.map([1], f: ((stop))) |> Iter.to_list()
     _ = apply(fn x -> x, 1)
 }
 `

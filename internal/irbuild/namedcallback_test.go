@@ -169,6 +169,36 @@ test "iterate stops" {
 	}
 }
 
+// An iter-sensitive function in parentheses is the callback itself, as the
+// checker admits it and `nomi fmt` writes it without them.
+func TestNamedCallback_ParenthesizedIterSensitiveFunctionsRun(t *testing.T) {
+	const src = `fn skip_big(n: Int) -> Int {
+  if n > 100 {
+    continue
+  }
+  n
+}
+
+fn stop_at_zero(total: Int, n: Int) -> Int {
+  if n == 0 {
+    break
+  }
+  total + n
+}
+
+test "map skips through parentheses" {
+  assert [5, 500, 7] |> Iter.map((skip_big)) |> Iter.to_list() == [5, 7]
+  assert Iter.map([5, 500, 7], f: ((skip_big))) |> Iter.to_list() == [5, 7]
+}
+
+test "reduce stops through parentheses" {
+  assert [1, 2, 0, 4] |> Iter.reduce((stop_at_zero), from: 0) == 3
+  assert Iter.reduce([1, 2, 0, 4], (stop_at_zero), from: 0) == 3
+}
+`
+	irTestBodyVM(t, src, 2)
+}
+
 // `random.Generator.bool()` names a std module's type whose member is
 // instantiated per program; it lowers as `Generator.bool()` does.
 func TestNamedCallback_StdModuleTypeQualifiedGenericMember(t *testing.T) {

@@ -1120,9 +1120,18 @@ func (bl *irScalarBuilder) lambdaOfCapture(c *ast.Capture, lam *ast.Lambda) (ir.
 	return bl.lambda(lam)
 }
 
-// irFuncRefNode is n when it may name a function as a value, `keep` or
-// `lib.keep`, and nil otherwise.
+// irFuncRefNode is n, inside any parentheses, when it may name a function
+// as a value, `keep`, `(keep)` or `lib.keep`, and nil otherwise. The
+// checker admits a parenthesized iter-sensitive callback as the bare one,
+// since `nomi fmt` drops the parentheses.
 func irFuncRefNode(n ast.Node) ast.Node {
+	for {
+		g, ok := n.(*ast.GroupedExpr)
+		if !ok {
+			break
+		}
+		n = g.Expr
+	}
 	switch n.(type) {
 	case *ast.Ident, *ast.FieldAccess:
 		return n

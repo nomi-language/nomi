@@ -564,7 +564,7 @@ func (s *iterSensitivity) checkUses(nodes []ast.Node) map[*ast.FuncDef]bool {
 				walk(arg)
 				continue
 			}
-			cb := unwrapNamedArg(arg)
+			cb := ungroupExpr(unwrapNamedArg(arg))
 			if fd := s.sensitiveFunc(cb); fd != nil {
 				// The function itself is the callback.
 				used[fd] = true

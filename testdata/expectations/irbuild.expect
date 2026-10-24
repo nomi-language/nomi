@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 396
+records 397
 declared-cases 0
 failing 82
 C assert_subject_test.nomi@52b656b5ada294aa
@@ -1111,6 +1111,40 @@ T  --> <dir>/control_test.nomi:6:17
 T   |
 T 6 |         assert P{a: 1}.a == 1
 T   |                 ^
+T
+C control_test.nomi@5a95ebbdf8fa4574
+E 0
+N 0
+H df239d0dfebe598362ed0afb0c018706a170da6d3ac79246095ff3c1b0d2ae4c
+S -- control_test.nomi 523 --
+S fn skip_big(n: Int) -> Int {
+S   if n > 100 {
+S     continue
+S   }
+S   n
+S }
+S
+S fn stop_at_zero(total: Int, n: Int) -> Int {
+S   if n == 0 {
+S     break
+S   }
+S   total + n
+S }
+S
+S test "map skips through parentheses" {
+S   assert [5, 500, 7] |> Iter.map((skip_big)) |> Iter.to_list() == [5, 7]
+S   assert Iter.map([5, 500, 7], f: ((skip_big))) |> Iter.to_list() == [5, 7]
+S }
+S
+S test "reduce stops through parentheses" {
+S   assert [1, 2, 0, 4] |> Iter.reduce((stop_at_zero), from: 0) == 3
+S   assert Iter.reduce([1, 2, 0, 4], (stop_at_zero), from: 0) == 3
+S }
+S
+S
+T ok <dir>/control_test.nomi :: map skips through parentheses
+T ok <dir>/control_test.nomi :: reduce stops through parentheses
+T test result: ok. 2 passed, 0 failed
 T
 C control_test.nomi@63bbe184fd383b6b
 E 1
