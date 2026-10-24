@@ -208,6 +208,34 @@ keeps the clock reading, noon, and works out the new UTC offset.
 `+ Duration.hours(24)` moves the moment forward by exactly 24 hours. You
 pick the one you mean.
 
+## Showing a date to a person
+
+`dbg` and `"${date}"` write ISO 8601, `2026-10-20`, the same everywhere. A
+person reads a date the way their language writes it, so `Date.format`
+takes a locale:
+
+```nomi-run
+import {
+    std/calendar.Date
+    std/locale.Locale
+}
+
+fn main() {
+    ships = Date`2026-10-20`
+    dbg Date.format(ships, Locale`en-US`, style: .Long)
+    dbg Date.format(ships, Locale`de`, style: .Long)
+    Unit
+}
+
+```
+<!-- expect
+dbg line 8: Date.format(ships, Locale`en-US`, style: .Long) = "October 20, 2026"
+dbg line 9: Date.format(ships, Locale`de`, style: .Long) = "20. Oktober 2026"
+-->
+
+[Formatting for a Reader](/locales-and-formatting/#dates-and-times) covers
+the styles, choosing the fields, times, and reading dates people type.
+
 :::note[Continue or dig deeper]
 The next chapter, [Typed Literals](/typed-literals/), shows how `Date"…"`
 and `DateTime"…"` work, and how to write literals for your own types. The

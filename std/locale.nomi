@@ -10,6 +10,17 @@
 //# `Locale.fallbacks` gives the chain locale data is looked up along, by
 //# CLDR's parent locales, and `Locale.negotiate` picks the best of the
 //# locales a program offers for the ones a reader asked for.
+//#
+//# A program carries the CLDR data of the locales its `nomi.toml` lists
+//# under `[i18n].locales`, or of every locale when it lists none, and
+//# `nomi build` keeps only the parts of that data the program uses.
+//# Numbers, plurals and lists add under a kilobyte per locale, and dates
+//# about 3 KB more. Money adds 10 to 18 KB, since it carries the symbol and
+//# name of every currency in use. Sorting adds the order every language
+//# starts from, about 265 KB, and a few hundred bytes for most locales (27
+//# KB for Japanese). The Chinese and Korean orders are 160 to 250 KB each,
+//# so a program carries them only when it lists `zh` or `ko`; without them,
+//# Chinese and Korean sort in the basic order.
 
 import {
     debug.Debug
@@ -224,20 +235,42 @@ impl Locale {
         locale_loaded_raw() |> Iter.map(fn t -> Locale(t)) |> Iter.to_list()
     }
 
-    /// Make `locale` ready to format in. A browser build (`nomi build
+    /// Make `locale` ready to format in. A site may offer many locales
+    /// while each visitor reads one, so a browser build (`nomi build
     /// --web`) compiles only the locales `[i18n].web_embedded` names into
-    /// the program, the source locale unless it says otherwise, and keeps
-    /// each other listed locale in a file beside it; `load` fetches the
-    /// files of the locales on `locale`'s fallback chain that are not loaded
-    /// yet, and the calling task waits until they arrive or fail. Anywhere
-    /// else the program carries every listed locale, and `load` answers
-    /// `Ok(Unit)` at once, as it does for a locale already loaded or one the
-    /// program does not list.
+    /// `app.wasm`, the source locale unless it says otherwise, and keeps
+    /// each other listed locale in a file beside it: `locales/pl.nomil`
+    /// holds Polish numbers, dates and lists and the Polish translations.
+    /// `load` fetches the files of the locales on `locale`'s fallback chain
+    /// that are not loaded yet, and the calling task waits until they arrive
+    /// or fail; the program runs in a worker, so the rest of the page keeps
+    /// working. A file another build wrote, such as one a browser cached
+    /// from the last deploy, is refused, since its text may not fit the new
+    /// program. Anywhere else the program carries every listed locale, and
+    /// `load` answers `Ok(Unit)` at once, as it does for a locale already
+    /// loaded or one the program does not list.
+    ///
+    /// ```toml
+    /// # nomi.toml
+    /// [i18n]
+    /// locales = ["en", "pl", "de"]
+    /// web_embedded = ["en"]
+    /// ```
     ///
     /// Until its file is loaded, a locale formats as its nearest loaded
-    /// ancestor, else as the source locale, with the source text: a safety
-    /// net, not a way to show a page. Load the reader's locale before
-    /// formatting in it, so a page is never half in one language.
+    /// ancestor, else as the source locale, with the source text and the
+    /// source locale's numbers and dates: a safety net, not a way to show a
+    /// page. Load the reader's locale before formatting in it, so a page is
+    /// never half in one language:
+    ///
+    /// ```nomi
+    /// fn choose_language(locale: Locale) -> Result<Unit, LoadError> {
+    ///     try Locale.load(locale)
+    ///     with App.locale = locale
+    ///     render_page()
+    ///     Ok(Unit)
+    /// }
+    /// ```
     //! assert Locale.load(Locale`pl`) == Ok(Unit)
     //
     pub fn load(locale: Locale) -> Result<Unit, LoadError> {

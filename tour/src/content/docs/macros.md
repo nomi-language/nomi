@@ -525,5 +525,6 @@ cover the rest:
   a macro may not, such as reading a database
   ([`nomi expand` and `nomi tool`](https://github.com/nomi-language/nomi/blob/main/docs/spec.md#nomi-expand-and-nomi-tool)).
 
-The next chapter, [Locales & Formatting](/locales-and-formatting/), writes
-numbers and lists the way a reader's language writes them.
+The next chapter, [Formatting for a Reader](/locales-and-formatting/),
+writes numbers, prices, dates and lists the way a reader's language writes
+them.

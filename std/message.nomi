@@ -32,6 +32,33 @@
 //# `:nomi:gender`, and the compiler checks that every noun has each form a
 //# message asks for and every message an arm for each gender the program's
 //# nouns have.
+//#
+//# A translation can choose its words by the day of the week of a `Date`
+//# with `:nomi:weekday`, whose keys are `monday` to `sunday`. It only
+//# chooses: a placeholder that writes it is an error, and a `.match` that
+//# names one day names all seven. Polish says "on Wednesday" as "w środę",
+//# the preposition "w" and then the weekday, but writes "we" before
+//# "wtorek" (Tuesday), since "w wtorek" is hard to say:
+//#
+//# ```toml
+//# [ships_on]
+//# source = '''Ships {$date :datetime weekday=long month=long day=numeric}'''
+//# text = '''
+//# .local $day = {$date :nomi:weekday}
+//# .match $day
+//# monday {{Wysyłka w poniedziałek, {$date :datetime month=long day=numeric}}}
+//# tuesday {{Wysyłka we wtorek, {$date :datetime month=long day=numeric}}}
+//# wednesday {{Wysyłka w środę, {$date :datetime month=long day=numeric}}}
+//# thursday {{Wysyłka w czwartek, {$date :datetime month=long day=numeric}}}
+//# friday {{Wysyłka w piątek, {$date :datetime month=long day=numeric}}}
+//# saturday {{Wysyłka w sobotę, {$date :datetime month=long day=numeric}}}
+//# sunday {{Wysyłka w niedzielę, {$date :datetime month=long day=numeric}}}
+//# * {{Wysyłka: {$date :datetime weekday=long month=long day=numeric}}}
+//# '''
+//# ```
+//#
+//# October 20, 2026 is a Tuesday, so it reads "Wysyłka we wtorek, 20
+//# października", and the next day "Wysyłka w środę, 21 października".
 
 import {
     bool.Bool.False
@@ -91,6 +118,50 @@ enum Argument {
 /// database, is a `String`, which a message writes with `{$title}` but
 /// cannot agree with. Two nouns are equal when they are the same
 /// declaration.
+///
+/// A noun's entry in a catalog gives the `source` it was translated from,
+/// its `gender` where the language's nouns have one, and a form per
+/// grammatical case, each MessageFormat 2 text over `$count`. The genders
+/// and cases a language has come from CLDR. Polish splits the masculine
+/// three ways, `personal` for people, `animate` for animals and `inanimate`
+/// for things such as a laptop, beside `feminine` and `neuter`, and has
+/// seven cases. The `nominative` is the plain form, "książka" (book), and
+/// the `genitive` is the form after "brak" (no ... left), "Brak książek". A
+/// form that never changes, such as "etui" (phone case), is plain text with
+/// no `.match`. English has no genders and no cases, so an English noun
+/// has only the declaration's text.
+///
+/// ```toml
+/// [book]
+/// source = '''.input {$count :integer} .match $count one {{book}} * {{books}}'''
+/// gender = "feminine"
+/// nominative = '''.input {$count :integer} .match $count one {{książka}} few {{książki}} many {{książek}} * {{książki}}'''
+/// genitive = '''.input {$count :integer} .match $count one {{książki}} few {{książek}} many {{książek}} * {{książki}}'''
+///
+/// [phone_case]
+/// source = '''.input {$count :integer} .match $count one {{phone case}} * {{phone cases}}'''
+/// gender = "neuter"
+/// nominative = '''etui'''
+/// genitive = '''etui'''
+/// ```
+///
+/// A message writes a noun with `{$product :nomi:noun}`: `case=` picks the
+/// form and `count=` how many, so `{$product :nomi:noun case=genitive
+/// count=5}` is "książek". `.input {$product :nomi:gender}` lets `.match`
+/// choose a variant by the noun's gender, as "Twoja książka została
+/// wysłana" and "Twoje etui zostało wysłane" need.
+///
+/// A message can be given any noun the program declares, so the compiler
+/// holds every noun to every message, in each locale: every noun has a
+/// gender the language has; every noun has each form some message asks
+/// for, so adding a message that writes `case=genitive` means every Polish
+/// noun needs a `genitive`; and a `.match` on gender has a variant for every
+/// gender the program's nouns have. Declaring a `personal` noun such as
+/// "kurier" (courier) anywhere in the program makes a message that matches
+/// on gender without a `personal` variant an error:
+/// `` pl: `has_shipped` has no `personal` arm; the noun `staff.courier` is personal in Polish ``.
+/// The editor shows a noun's gender and forms on hover, completes genders
+/// and cases in a catalog, and adds a form a noun lacks as a quick fix.
 pub opaque struct Noun {
     name: String
     table: String
@@ -228,7 +299,9 @@ impl Catalog {
     /// The catalog `text` holds for `locale`, and each entry it rejects.
     /// `text` is a catalog's TOML, as the program's own catalogs are
     /// written, with each table naming a message or noun by its file:
-    /// `[cart.cart_items]`, holding its `source` and `text`.
+    /// `[cart.cart_items]`, holding its `source` and `text`. The table names
+    /// its file because one loaded catalog can hold the messages of every
+    /// file, where each of the program's own catalogs holds one file's.
     ///
     /// Each entry is checked against the program's compiled messages and
     /// nouns as the compiler checks a catalog: it names one of them, it
@@ -237,7 +310,25 @@ impl Catalog {
     /// the message's parameters, with their types and the plural, enum and
     /// gender arms the locale needs, and its nouns and messages agree with
     /// the program's. A rejected entry is never used: its message keeps its
-    /// compiled text. A catalog need not translate every message.
+    /// compiled text, so a bad translation never reaches a reader. A Polish
+    /// entry with no `few` variant is rejected with the reason
+    /// `` `cart_items` has no `few` arm; 2, 3 and 4 select `few` in Polish ``.
+    /// A catalog need not translate every message.
+    ///
+    /// Hand the catalog to `Message.format` as `catalogs`; a fixed
+    /// translation then needs no new build:
+    ///
+    /// ```nomi
+    /// fn refresh(text: String) -> Catalog {
+    ///     #(catalog, rejected) = Catalog.load(text, Locale`pl`)
+    ///     Iter.each(rejected, fn r -> io.print("${r.locale} ${r.key}: ${r.reason}"))
+    ///     catalog
+    /// }
+    ///
+    /// fn badge(catalog: Catalog) -> String {
+    ///     cart.cart_items(3) |> Message.format(Locale`pl`, catalogs: [catalog])
+    /// }
+    /// ```
     pub fn load(text: String, locale: Locale) -> #(Catalog, List<Rejected>) {
         case message_format.load(text, locale) {
             [entries, ..rest] -> #(#Catalog{locale, entries}, rejections(rest, locale))
