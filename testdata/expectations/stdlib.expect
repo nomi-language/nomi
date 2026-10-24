@@ -440,14 +440,14 @@ T
 C macro
 E 0
 N 7
-H 340419604ae7a8b2f8904cf272d453e4edc18cb854316e4fb7c6842444e772f2
+H 814fa3c49835ab05160c0a25b77cada38b9ac9cd0a588208fedc1e3f51b9c4a4
 T ok <root>/std/macro.nomi :: impl / on_line //! test lines 80-82
 T ok <root>/std/macro.nomi :: impl / line //! test lines 91-97
 T ok <root>/std/macro.nomi :: impl / span //! test lines 146-149
-T ok <root>/std/macro.nomi :: impl / find //! test lines 225-227
-T ok <root>/std/macro.nomi :: impl / error //! test lines 261-267
-T ok <root>/std/macro.nomi :: Source //! test lines 300-310
-T ok <root>/std/macro.nomi :: config //! test lines 368-369
+T ok <root>/std/macro.nomi :: impl / find //! test lines 227-229
+T ok <root>/std/macro.nomi :: impl / error //! test lines 263-269
+T ok <root>/std/macro.nomi :: Source //! test lines 302-312
+T ok <root>/std/macro.nomi :: config //! test lines 370-371
 T test result: ok. 7 passed, 0 failed
 T
 C maps
@@ -606,32 +606,32 @@ T
 C sql
 E 0
 N 13
-H f857f19db0e865650242207013bff2ef2431224cd9df289a386f7efb8750c3dd
-T ok <root>/std/sql.nomi :: Statement //! test lines 81-84
-T ok <root>/std/sql.nomi :: impl / from_fragments //! test lines 113-117
-T ok <root>/std/sql.nomi :: impl / kind //! test line 159
-T ok <root>/std/sql.nomi :: ToSql //! test lines 184-186
-T ok <root>/std/sql.nomi :: FromSql //! test lines 197-199
-T ok <root>/std/sql.nomi :: Row //! test lines 418-422
-T ok <root>/std/sql.nomi :: impl / value //! test lines 460-462
-T ok <root>/std/sql.nomi :: impl / value_position //! test lines 475-480
-T ok <root>/std/sql.nomi :: impl / get //! test lines 501-510
-T ok <root>/std/sql.nomi :: impl / to_string //! test lines 553-554
-T ok <root>/std/sql.nomi :: impl / to_string //! test lines 619-620
-T ok <root>/std/sql.nomi :: impl / with_connection //! test lines 717-727
-T ok <root>/std/sql.nomi :: impl / close_quietly //! test lines 747-759
+H dfafdd70b2ecc5b17881598903091cc3448ae988001565eac6b5fa800e7f1b26
+T ok <root>/std/sql.nomi :: Statement //! test lines 85-88
+T ok <root>/std/sql.nomi :: impl / from_fragments //! test lines 117-121
+T ok <root>/std/sql.nomi :: impl / kind //! test line 163
+T ok <root>/std/sql.nomi :: ToSql //! test lines 188-190
+T ok <root>/std/sql.nomi :: FromSql //! test lines 201-203
+T ok <root>/std/sql.nomi :: Row //! test lines 422-426
+T ok <root>/std/sql.nomi :: impl / value //! test lines 464-466
+T ok <root>/std/sql.nomi :: impl / value_position //! test lines 479-484
+T ok <root>/std/sql.nomi :: impl / get //! test lines 505-514
+T ok <root>/std/sql.nomi :: impl / to_string //! test lines 557-558
+T ok <root>/std/sql.nomi :: impl / to_string //! test lines 632-633
+T ok <root>/std/sql.nomi :: impl / with_connection //! test lines 730-740
+T ok <root>/std/sql.nomi :: impl / close_quietly //! test lines 760-772
 T test result: ok. 13 passed, 0 failed
 T
 C sqltest
 E 0
 N 6
-H cb4b0f8952c8a11c0247b0d08af2e91a21e6b03d1679239009a8c8cc541552c4
-T ok <root>/std/sqltest.nomi :: Fake //! test lines 39-48
-T ok <root>/std/sqltest.nomi :: impl / new //! test lines 77-80
-T ok <root>/std/sqltest.nomi :: impl / committed //! test lines 116-124
-T ok <root>/std/sqltest.nomi :: impl / closed? //! test lines 135-140
-T ok <root>/std/sqltest.nomi :: conformance //! test line 410
-T ok <root>/std/sqltest.nomi :: rules //! test line 425
+H e155da73027c07602e63c4f582df9293cd5a4d1c644de45eee075d3dc3c26777
+T ok <root>/std/sqltest.nomi :: Fake //! test lines 41-50
+T ok <root>/std/sqltest.nomi :: impl / new //! test lines 79-82
+T ok <root>/std/sqltest.nomi :: impl / committed //! test lines 118-126
+T ok <root>/std/sqltest.nomi :: impl / closed? //! test lines 137-142
+T ok <root>/std/sqltest.nomi :: conformance //! test line 414
+T ok <root>/std/sqltest.nomi :: rules //! test line 429
 T test result: ok. 6 passed, 0 failed
 T
 C strings

@@ -11339,9 +11339,13 @@ pub enum ConstraintKind {
 ```
 
 `sql.Error` is every failure. A driver maps its engine's errors to these.
-`Constraint` keeps the violated constraint's name as the schema declares it
-(`users_email_key`), which both SQLite and Postgres report, so a library can
-map it to a field. `Serialization` means the transaction conflicted with
+`Constraint` keeps the violated constraint's name, so a library can map it to
+a field. The name is the same on every engine: the schema's own name for the
+constraint, or the name Postgres gives one the schema leaves unnamed
+(`users_pkey`, `users_email_key`, `orders_user_id_fkey`,
+`orders_status_check`, `users_email_not_null`). A driver whose engine reports
+something else (SQLite reports the columns, or a check's expression) works
+the name out from the schema. `Serialization` means the transaction conflicted with
 another and should run again. `Database` carries the engine's own code (a
 Postgres SQLSTATE, an SQLite result code). `Finished` is an operation on a
 transaction already committed or rolled back; the connection still works.
@@ -11384,6 +11388,10 @@ checks:
 - A statement's parameters are sent as values, never spliced into its SQL.
 - `each_row` calls `f` with each row in order and stops when `f` answers
   `False`; `exec` answers the number of rows the statement changed.
+- A `Timestamptz` compares in time order with the timestamps the database
+  writes itself (`DEFAULT CURRENT_TIMESTAMP`), in `WHERE` and `ORDER BY`.
+- A constraint error's `name` is the constraint's name as Postgres reports
+  it, as `Error.Constraint` says above.
 - `close` closes the connection, whichever of its `Conn`s it is called on:
   the connection or a transaction or savepoint that `begin` returned. A
   transaction's `Conn` is a view of its connection, so there is one thing to
@@ -11511,12 +11519,15 @@ rollback as no-ops, commit and a statement after commit as `Finished`, and
 in a failed inner transaction, a second close as a no-op, every operation
 after close as `Closed`, closing a transaction closing its connection,
 closing a connection ending its transaction and savepoint, and
-`Db.with_connection` closing on `Ok`, on `Err` and on a trap. The rollback of
+`Db.with_connection` closing on `Ok`, on `Err` and on a trap, an `Instant`
+written an hour before and after `CURRENT_TIMESTAMP` comparing and sorting
+around it, and the names of a unique, primary-key, named check, not-null and
+foreign-key violation, each on temporary tables of its own. The rollback of
 an open transaction by a close is not checked: the suite's table is temporary
 and goes with the connection. `Failure`'s `Display` is
 `rule: message`. `conformance_answer` is an `answer` for `Fake.new` that reads
-the suite's table back from its inserts in effect, so the suite runs against
-the fake:
+the suite's tables back from its inserts in effect and answers each
+constraint error the suite expects, so the suite runs against the fake:
 
 ```nomi
 test "the driver conforms" {

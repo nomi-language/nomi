@@ -204,7 +204,7 @@ test "the fake passes the conformance suite" {
 
 test "the suite names its rules" {
     rules = sqltest.rules()
-    assert Iter.count(rules) == 27
+    assert Iter.count(rules) == 29
     assert Iter.contains?(rules, "rollback after commit is a no-op")
     assert Iter.contains?(rules, "savepoints nest")
     assert Iter.contains?(rules, "Db.transaction rolls back on a trap")
