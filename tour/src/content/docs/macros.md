@@ -505,7 +505,7 @@ test result: ok. 1 passed, 0 failed
 ### More for macro authors
 
 The [`std/macro` reference](/reference/macro/) and the spec's
-[Macros section](https://github.com/nomi-language/nomi/blob/main/docs/spec.md#44-macros)
+[Macros section](https://github.com/nomi-language/nomi/blob/main/docs/spec.md#45-macros)
 cover the rest:
 
 - what the compiler checks an expansion against, and the hygiene rules: the

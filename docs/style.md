@@ -1689,3 +1689,45 @@ Keep `fn x -> ...` when any of these holds:
 The language allows more than this rule uses: `&(&1 * 2 + 1)`, `&(&1 *
 &1)` and `&f(&2, &1)` are all functions. A parameter used twice or out of
 order reads better as a lambda whose parameters have names.
+
+## 32. Write macros whose errors land on what the user wrote
+
+These rules are for a macro's author (spec, *Macros*) and for code that uses
+one.
+
+- **State the real type in the declaration.** `pub csvdata.table! rate(code:
+  String) -> Maybe<Int>` tells a reader what `rate` is without reading the
+  macro. The compiler holds the expansion to the declaration's name, `pub`,
+  parameters and result, so the signature cannot drift from what the macro
+  generates. A macro that knows a better type says so: csvdata refuses `->
+  Int`, since a missing key answers `None`.
+- **Name helpers after the declaration.** A helper an expansion declares
+  besides the declaration's own name carries that name as its prefix
+  (`price_rows` for `table! price`), so two declarations in one file do not
+  collide.
+- **Map whole expressions with `Source.mapped`.** An error the checker finds
+  inside a mapped range is reported at the span the user wrote, with the
+  range's hint; one outside every range is reported as a defect of the
+  macro. Map the whole expression a piece of input becomes, not only the
+  copied text: csvdata maps `Some(${value})` to the cell, so a `Float` cell
+  in an `Int` table is a type mismatch at that cell. Map the declaration's
+  parameter and result type text too, so a mismatch names the user's type.
+- **Report your own mistakes at a span.** When the macro can tell the input
+  is wrong, answer `Expansion.error(span, message)` at the piece that is
+  wrong (the body, a word of it, the result type, the tag), not a generic
+  error at the keyword. Keep `Declaration.error` for a problem with the
+  declaration as a whole.
+- **Require a body tag only for another language.** A tag names the body's
+  language so editors highlight it: `` sqlkit.query! orders() Sql`SELECT
+  ...` ``. A body that is a path, a list of words or a size takes no tag,
+  and the macro refuses one (`` a table's body is the path of its CSV file
+  and takes no tag: remove `Csv` ``).
+- **Prefer the qualified form in examples.** `csvdata.table! rate` says
+  where the keyword comes from on the line that uses it. An item import
+  (`import csvdata.table`, then `table! rate`) is fine in a file that writes
+  many declarations, but documentation and examples use the qualified form.
+- **Keep settings in the module's table.** A macro reads its settings from
+  the `[<module>]` table of the declaring module's `nomi.toml` (`[csvdata]`
+  with `dir = "data"`), which it receives as `config`. Do not invent another
+  configuration file, and do not put settings that apply to every
+  declaration into each declaration's body.

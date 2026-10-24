@@ -8303,9 +8303,9 @@ The `nomi` CLI is the single tool:
   changes and reloading it when a static file changes.
 - `nomi fmt [-w|-l|-d] <paths>` — format Nomi source.
 - `nomi expand <file>` — print what the file's declarations written with a
-  macro's keyword expand to (see §44).
+  macro's keyword expand to (see §45).
 - `nomi tool <module> <name> [args]` — run a module's tool,
-  `tools/<name>.nomi`, with every effect (see §44).
+  `tools/<name>.nomi`, with every effect (see §45).
 - `nomi new <module path> [dir]` — start a module in `dir` (a new
   directory named for the path's last element when left out): a
   `nomi.toml` whose `name` is that element without a `/vN` suffix, written
@@ -10860,43 +10860,7 @@ pub message cart_items(count: Int) `
     `
 ```
 
-#### Keyword declarations
-
-A top-level declaration that starts with a keyword and a name is a
-**keyword declaration**, read by one rule whatever the keyword:
-
-```
-[pub] [file.]keyword[!] name [(params)] [-> type] [[Tag]raw body]
-```
-
-Each part after the name may be left out: `message cart_items(count: Int)
-`...``, `noun item `...``, `sqlkit.database! main` and ``sqlkit.query!
-orders(user_id: Int) Sql`SELECT ...` `` all fit it. A keyword and a name in
-a row start nothing else at the top of a file, and a line break between
-them ends a statement. The name is snake_case, or, after a keyword marked
-with `!` or qualified by its file, a type name, since a macro may declare a
-type: ``pub choices.one_of! Size `small medium large` `` and ``one_of! Size
-`small` `` fit the rule too. An unmarked, unqualified keyword before a type
-name starts no declaration, so `pub strct Point` is `` `strct` declares
-nothing: a type is declared with `struct`, `enum` or `type`, and a macro's
-declaration marks its keyword with `!`: `strct! Point` ``, and `message Hi`
-is `` the name of a `message` is snake_case, not the type name `Hi` ``. The body is a backtick raw string, and may be a
-typed literal's raw form: a tag written right before the opening backtick
-names the body's language, so editors highlight it as they highlight that
-typed literal (`Sql` as SQL). The tag is not a type and needs no import.
-
-The keyword decides what the declaration means. `message` and `noun` are
-built-in declarations, never macros, written bare and unmarked; their body
-is MessageFormat 2 and takes no tag (`` a `message` body is MessageFormat 2 text and takes no tag: remove
-`Mf2` ``), and `message!` is `` `message` is built in; write it without `!`
-``. Any other keyword is a macro's (§44), marked with a `!` written
-against it, so a reader can tell that a library expands the declaration:
-qualified by the file it comes from (`sqlkit.query!`), or bare after an
-item import. A macro's keyword written without its `!` is the error ``
-`sqlkit.query` is a macro, so it is written `sqlkit.query!`
-``, and a keyword nothing declares is `` unknown declaration keyword
-`database!` ``. `nomi fmt` prints each part that was written, the `!` and
-the tag against what they mark.
+`message` and `noun` declarations follow the general rule for keyword declarations (§44).
 
 #### The declaration
 
@@ -11597,12 +11561,51 @@ test "the driver conforms" {
 }
 ```
 
-## 44. Macros
+## 44. Keyword Declarations
+
+A top-level declaration that starts with a keyword and a name is a
+**keyword declaration**, read by one rule whatever the keyword:
+
+```
+[pub] [file.]keyword[!] name [(params)] [-> type] [[Tag]raw body]
+```
+
+Each part after the name may be left out: `message cart_items(count: Int)
+`...``, `noun item `...``, `sqlkit.database! main` and ``sqlkit.query!
+orders(user_id: Int) Sql`SELECT ...` `` all fit it. A keyword and a name in
+a row start nothing else at the top of a file, and a line break between
+them ends a statement. The name is snake_case, or, after a keyword marked
+with `!` or qualified by its file, a type name, since a macro may declare a
+type: ``pub choices.one_of! Size `small medium large` `` and ``one_of! Size
+`small` `` fit the rule too. An unmarked, unqualified keyword before a type
+name starts no declaration, so `pub strct Point` is `` `strct` declares
+nothing: a type is declared with `struct`, `enum` or `type`, and a macro's
+declaration marks its keyword with `!`: `strct! Point` ``, and `message Hi`
+is `` the name of a `message` is snake_case, not the type name `Hi` ``. The body is a backtick raw string, and may be a
+typed literal's raw form: a tag written right before the opening backtick
+names the body's language, so editors highlight it as they highlight that
+typed literal (`Sql` as SQL). The tag is not a type and needs no import.
+
+The keyword decides what the declaration means. `message` and `noun` are
+built-in declarations (§41, *Messages* and *Nouns and agreement*), never
+macros, written bare and unmarked; their body
+is MessageFormat 2 and takes no tag (`` a `message` body is MessageFormat 2 text and takes no tag: remove
+`Mf2` ``), and `message!` is `` `message` is built in; write it without `!`
+``. Any other keyword is a macro's (§45), marked with a `!` written
+against it, so a reader can tell that a library expands the declaration:
+qualified by the file it comes from (`sqlkit.query!`), or bare after an
+item import. A macro's keyword written without its `!` is the error ``
+`sqlkit.query` is a macro, so it is written `sqlkit.query!`
+``, and a keyword nothing declares is `` unknown declaration keyword
+`database!` ``. `nomi fmt` prints each part that was written, the `!` and
+the tag against what they mark.
+
+## 45. Macros
 
 A library adds a declaration keyword with a **macro**: Nomi code that
 the compiler runs while it checks a program, which expands each declaration
 written with the keyword into ordinary Nomi declarations. The keyword's
-declarations are keyword declarations (§41, *Keyword declarations*), so the
+declarations are keyword declarations (§44), so the
 grammar, the formatter and the editors need no change per keyword.
 
 ### Declaring a macro
@@ -11948,7 +11951,7 @@ database, the network or files, such as writing a file the macro then
 reads. A tool runs only when someone runs it. `<module>` is the current
 module's name or one its `go.mod` requires.
 
-## 45. Open Design Questions
+## 46. Open Design Questions
 
 1. **Exhaustive struct pattern opt-in.** Struct pattern matching is partial by
    default: unmentioned fields are ignored. A `!..` marker could opt into
