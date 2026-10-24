@@ -161,7 +161,7 @@ b	irScalarBuilder.channelCtorFromTarget | false | !isChannel ¦¦ got != "Channe
 b	irScalarBuilder.channelCtorFromTarget | false | !args.ok ¦¦ len(args.kinds) != fn.args#1	irchannels.go:157	-	checker enforces constructor arity
 b	irScalarBuilder.channelCtorFromTarget | false | k != kindInt#1	irchannels.go:161	-	checker types the capacity as Int (std declares capacity: Int)
 b	irScalarBuilder.channelHalf | false | f == nil ¦¦ f.boxed ¦¦ !irConcHandleKind(f.k)#1	irchannels.go:171	-	defensive fence: std Channel always has unboxed sender/receiver handle fields; the checker rejects other field names
-b	irScalarBuilder.codepointLiteral | false | k == kindInvalid#1	ircodepoint.go:16	-	Codepoint is prelude: std/codepoints is always in the program; a codepoint-literal-only program lowers (g5/n_cp.nomi)
+b	irScalarBuilder.codepointLiteral | false | k == kindInvalid#1	ircodepoint.go:16	-	Codepoint is prelude: std/code_points is always in the program; a codepoint-literal-only program lowers (g5/n_cp.nomi)
 b	irScalarBuilder.codepointCaseTest | false | sk != codepointKind()#1	ircodepoint.go:32	-	checker rejects a codepoint literal pattern over a non-Codepoint subject; nested codepoint patterns lower (g5/m_pat.nomi)
 a	irScalarBuilder.compare | computed | return bare()#1	ircompare.go:69	expect,irbuild	
 d	irScalarBuilder.compare | false | bl.b != at ¦¦ len(bl.b.Instrs()) != n#1	ircompare.go:128	-	needs preludeCallWant to fail after lowering the payload of `x == Maybe.Some(v)`; could not build one
@@ -1063,4 +1063,4 @@ a	gen.importedVariantAt | false | strings.HasPrefix(et.Origin, "std/")#1	variant
 d	gen.importedVariantAt | false | k.tag != tagNamed ¦¦ k.def == nil#1	variantalias.go:137	-	whether project of an unlowerable sibling enum answers a non-named kind here or a named unlowerable def was not determined
 b	gen.importedVariantAt | false | v == nil#1	variantalias.go:141	-	the checker resolved the variant from this enum's declaration, so the def has it
 ?	irScalarBuilder.variantNameCall | false | method != "variant_name" ¦¦ len(t.Args) != 1#1	variantname.go:18	?	
-?	irScalarBuilder.variantNameCall | false | !isStd ¦¦ module != "messageformat" && module != "std/messageformat"#1	variantname.go:25	?	
+?	irScalarBuilder.variantNameCall | false | !isStd ¦¦ module != "message_format" && module != "std/message_format"#1	variantname.go:25	?	

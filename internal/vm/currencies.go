@@ -22,7 +22,7 @@ import (
 //
 // `Money.format` writes a currency's name only for `CurrencyDisplay.Name`,
 // which, like any enum value, exists only where an instruction builds it.
-// A program that builds no `Name` and calls std/moneyformat's `format`
+// A program that builds no `Name` and calls std/money_format's `format`
 // only from std/money, or with a constant display that is not a name,
 // carries no currency names.
 
@@ -30,14 +30,14 @@ import (
 const (
 	CurrencyModule    = "std/currency.nomi"
 	MoneyModule       = "std/money.nomi"
-	MoneyFormatModule = "std/moneyformat.nomi"
+	MoneyFormatModule = "std/money_format.nomi"
 )
 
 func stdModule(name, module string) bool {
 	return name == module || strings.HasSuffix(name, "/"+module)
 }
 
-// displayName is std/moneyformat's `format` display that writes the name.
+// displayName is std/money_format's `format` display that writes the name.
 const displayName = 3
 
 // CurrencyLiterals are the ISO codes of the currency literals funcs build,
@@ -107,7 +107,7 @@ func CurrencyLiterals(mods []*ir.Module, funcs []*ir.Func) (codes []string, dyna
 
 // CurrencyNames reports whether funcs may write a currency's name with
 // `Money.format`: they build a `CurrencyDisplay.Name`, or call std/
-// moneyformat's `format` from outside std/money with a display that is not
+// money_format's `format` from outside std/money with a display that is not
 // a constant other than the name's.
 func CurrencyNames(mods []*ir.Module, funcs []*ir.Func) bool {
 	formats := map[*ir.Symbol]bool{}

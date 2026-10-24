@@ -11,7 +11,7 @@
 //# `sql.close_quietly` closes one in a `defer`.
 //#
 //# std holds no driver: drivers are modules of their own, and
-//# `std/sqltest` has a recording fake `Conn` and the conformance suite
+//# `std/sql_testing` has a recording fake `Conn` and the conformance suite
 //# every driver runs.
 
 import {
@@ -39,7 +39,7 @@ import {
 /// implements it; code that reads or writes a database takes a `Conn`, so
 /// one function serves a connection, a transaction and a test's fake.
 ///
-/// Every driver follows these rules, and `std/sqltest`'s conformance suite
+/// Every driver follows these rules, and `std/sql_testing`'s conformance suite
 /// checks each:
 ///
 /// - `begin` on a connection starts a transaction; `begin` on a
@@ -725,7 +725,7 @@ pub fn transaction<T>(conn: Conn, body: (Conn) -> Result<T, Error>) -> Result<T,
 /// after the body returns `Ok`, `Err` or traps, and on every other way
 /// out. The answer is the body's, or the `Err` of an `open` or a
 /// `close` that failed after the body answered `Ok`.
-//! import std/sqltest.Fake
+//! import std/sql_testing.Fake
 //!
 //! fake = Fake.new()
 //!
@@ -755,7 +755,7 @@ pub fn with_connection<C, T>(
 /// closes when the test ends. Nothing reports or records a close that
 /// fails, so when the code that uses the connection is one body, run it
 /// in `sql.with_connection`, which answers a failed close.
-//! import std/sqltest.Fake
+//! import std/sql_testing.Fake
 //!
 //! fake = Fake.new()
 //!

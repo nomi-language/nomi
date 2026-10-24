@@ -79,7 +79,7 @@ var spec_d27 = &hostadapt.DescSpec{Name: "duration.Duration", Kind: rt.KindDisti
 
 var spec_d28 = &hostadapt.DescSpec{Name: "instant.Instant", Kind: rt.KindDistinct, Inner: hostadapt.Slot(rt.SlotInt)}
 
-var spec_d29 = &hostadapt.DescSpec{Name: "codepoints.Codepoint", Kind: rt.KindDistinct, Inner: hostadapt.Slot(rt.SlotInt)}
+var spec_d29 = &hostadapt.DescSpec{Name: "code_points.Codepoint", Kind: rt.KindDistinct, Inner: hostadapt.Slot(rt.SlotInt)}
 
 var spec_d30 = &hostadapt.DescSpec{Name: "results.Result", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "Ok", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}}, {Name: "Err", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}}}}
 
@@ -298,12 +298,12 @@ func Names() []string {
 		"locale.locale_available",
 		"locale.locale_load_raw",
 		"locale.locale_loaded_raw",
-		"messageformat.format_raw",
-		"messageformat.load_raw",
-		"messageformat.noun_raw",
-		"moneyformat.money_format_raw",
-		"moneyformat.money_mixed",
-		"moneyformat.money_parse_raw",
+		"message_format.format_raw",
+		"message_format.load_raw",
+		"message_format.noun_raw",
+		"money_format.money_format_raw",
+		"money_format.money_mixed",
+		"money_format.money_parse_raw",
 		"locale.locale_fallbacks",
 		"locale.locale_from_posix_raw",
 		"locale.locale_language",
@@ -391,11 +391,11 @@ func Names() []string {
 		"decimal.Decimal.compare",
 		"duration.Duration.to_string",
 		"instant.Instant.now",
-		"codepoints.Codepoint.to_string",
-		"codepoints.Codepoint.letter?",
-		"codepoints.Codepoint.whitespace?",
-		"codepoints.Codepoint.upper?",
-		"codepoints.Codepoint.lower?",
+		"code_points.Codepoint.to_string",
+		"code_points.Codepoint.letter?",
+		"code_points.Codepoint.whitespace?",
+		"code_points.Codepoint.upper?",
+		"code_points.Codepoint.lower?",
 		"strings.String.to_codepoints",
 		"context.Context.with_timeout",
 		"context.Context.root",
@@ -665,12 +665,12 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"locale.locale_available":              b.fn124,
 		"locale.locale_load_raw":               b.fn126,
 		"locale.locale_loaded_raw":             b.fn127,
-		"messageformat.format_raw":             b.fn128,
-		"messageformat.load_raw":               b.fn130,
-		"messageformat.noun_raw":               b.fn131,
-		"moneyformat.money_format_raw":         b.fn132,
-		"moneyformat.money_mixed":              b.fn133,
-		"moneyformat.money_parse_raw":          b.fn135,
+		"message_format.format_raw":            b.fn128,
+		"message_format.load_raw":              b.fn130,
+		"message_format.noun_raw":              b.fn131,
+		"money_format.money_format_raw":        b.fn132,
+		"money_format.money_mixed":             b.fn133,
+		"money_format.money_parse_raw":         b.fn135,
 		"locale.locale_fallbacks":              b.fn136,
 		"locale.locale_from_posix_raw":         b.fn137,
 		"locale.locale_language":               b.fn139,
@@ -758,11 +758,11 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"decimal.Decimal.compare":              b.fn239,
 		"duration.Duration.to_string":          b.fn241,
 		"instant.Instant.now":                  b.fn243,
-		"codepoints.Codepoint.to_string":       b.fn245,
-		"codepoints.Codepoint.letter?":         b.fn247,
-		"codepoints.Codepoint.whitespace?":     b.fn248,
-		"codepoints.Codepoint.upper?":          b.fn249,
-		"codepoints.Codepoint.lower?":          b.fn250,
+		"code_points.Codepoint.to_string":      b.fn245,
+		"code_points.Codepoint.letter?":        b.fn247,
+		"code_points.Codepoint.whitespace?":    b.fn248,
+		"code_points.Codepoint.upper?":         b.fn249,
+		"code_points.Codepoint.lower?":         b.fn250,
 		"strings.String.to_codepoints":         b.fn251,
 		"context.Context.with_timeout":         b.fn254,
 		"context.Context.root":                 b.fn257,
@@ -3237,38 +3237,38 @@ func (b *bound) in129(fr *rt.Frame, v rt.Value) (out []string, err error) {
 	return out, nil
 }
 
-// fn128 adapts messageformat.format_raw: format_raw(table: String, locale: Locale, catalogs: List<String>, kinds: List<Int>, numbers: List<String>, keys: List<String>, texts: List<String>) -> String
+// fn128 adapts message_format.format_raw: format_raw(table: String, locale: Locale, catalogs: List<String>, kinds: List<Int>, numbers: List<String>, keys: List<String>, texts: List<String>) -> String
 func (b *bound) fn128(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 7 {
-		return nil, hostadapt.Arity("messageformat.format_raw", 7, len(args))
+		return nil, hostadapt.Arity("message_format.format_raw", 7, len(args))
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("messageformat.format_raw", 0, err)
+		return nil, hostadapt.Arg("message_format.format_raw", 0, err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("messageformat.format_raw", 1, err)
+		return nil, hostadapt.Arg("message_format.format_raw", 1, err)
 	}
 	a2, err := b.in129(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("messageformat.format_raw", 2, err)
+		return nil, hostadapt.Arg("message_format.format_raw", 2, err)
 	}
 	a3, err := b.in36(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("messageformat.format_raw", 3, err)
+		return nil, hostadapt.Arg("message_format.format_raw", 3, err)
 	}
 	a4, err := b.in129(fr, args[4])
 	if err != nil {
-		return nil, hostadapt.Arg("messageformat.format_raw", 4, err)
+		return nil, hostadapt.Arg("message_format.format_raw", 4, err)
 	}
 	a5, err := b.in129(fr, args[5])
 	if err != nil {
-		return nil, hostadapt.Arg("messageformat.format_raw", 5, err)
+		return nil, hostadapt.Arg("message_format.format_raw", 5, err)
 	}
 	a6, err := b.in129(fr, args[6])
 	if err != nil {
-		return nil, hostadapt.Arg("messageformat.format_raw", 6, err)
+		return nil, hostadapt.Arg("message_format.format_raw", 6, err)
 	}
 	r0 := stdmessageformat.FFIFormat(fr, a0, a1, a2, a3, a4, a5, a6)
 	v0, err := b.out5(r0)
@@ -3278,19 +3278,19 @@ func (b *bound) fn128(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn130 adapts messageformat.load_raw: load_raw(text: String, locale: Locale) -> List<String>
+// fn130 adapts message_format.load_raw: load_raw(text: String, locale: Locale) -> List<String>
 func (b *bound) fn130(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("messageformat.load_raw", &err)
+	defer hostadapt.Recover("message_format.load_raw", &err)
 	if len(args) != 2 {
-		return nil, hostadapt.Arity("messageformat.load_raw", 2, len(args))
+		return nil, hostadapt.Arity("message_format.load_raw", 2, len(args))
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("messageformat.load_raw", 0, err)
+		return nil, hostadapt.Arg("message_format.load_raw", 0, err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("messageformat.load_raw", 1, err)
+		return nil, hostadapt.Arg("message_format.load_raw", 1, err)
 	}
 	r0 := stdmessageformat.FFILoad(fr, a0, a1)
 	v0, err := b.out125(r0)
@@ -3300,18 +3300,18 @@ func (b *bound) fn130(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn131 adapts messageformat.noun_raw: noun_raw(table: String, locale: Locale) -> String
+// fn131 adapts message_format.noun_raw: noun_raw(table: String, locale: Locale) -> String
 func (b *bound) fn131(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
-		return nil, hostadapt.Arity("messageformat.noun_raw", 2, len(args))
+		return nil, hostadapt.Arity("message_format.noun_raw", 2, len(args))
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("messageformat.noun_raw", 0, err)
+		return nil, hostadapt.Arg("message_format.noun_raw", 0, err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("messageformat.noun_raw", 1, err)
+		return nil, hostadapt.Arg("message_format.noun_raw", 1, err)
 	}
 	r0 := stdmessageformat.FFINoun(fr, a0, a1)
 	v0, err := b.out5(r0)
@@ -3321,35 +3321,35 @@ func (b *bound) fn131(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn132 adapts moneyformat.money_format_raw: money_format_raw(locale: Locale, amount: String, code: String, digits: Int, iso: Bool, display: Int) -> String
+// fn132 adapts money_format.money_format_raw: money_format_raw(locale: Locale, amount: String, code: String, digits: Int, iso: Bool, display: Int) -> String
 func (b *bound) fn132(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("moneyformat.money_format_raw", &err)
+	defer hostadapt.Recover("money_format.money_format_raw", &err)
 	if len(args) != 6 {
-		return nil, hostadapt.Arity("moneyformat.money_format_raw", 6, len(args))
+		return nil, hostadapt.Arity("money_format.money_format_raw", 6, len(args))
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("moneyformat.money_format_raw", 0, err)
+		return nil, hostadapt.Arg("money_format.money_format_raw", 0, err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("moneyformat.money_format_raw", 1, err)
+		return nil, hostadapt.Arg("money_format.money_format_raw", 1, err)
 	}
 	a2, err := b.in38(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("moneyformat.money_format_raw", 2, err)
+		return nil, hostadapt.Arg("money_format.money_format_raw", 2, err)
 	}
 	a3, err := b.in37(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("moneyformat.money_format_raw", 3, err)
+		return nil, hostadapt.Arg("money_format.money_format_raw", 3, err)
 	}
 	a4, err := b.in50(fr, args[4])
 	if err != nil {
-		return nil, hostadapt.Arg("moneyformat.money_format_raw", 4, err)
+		return nil, hostadapt.Arg("money_format.money_format_raw", 4, err)
 	}
 	a5, err := b.in37(fr, args[5])
 	if err != nil {
-		return nil, hostadapt.Arg("moneyformat.money_format_raw", 5, err)
+		return nil, hostadapt.Arg("money_format.money_format_raw", 5, err)
 	}
 	r0 := stdformat.FFIFormatMoney(fr, a0, a1, a2, a3, a4, a5)
 	v0, err := b.out5(r0)
@@ -3364,22 +3364,22 @@ func (b *bound) out134(v rt.Unit) (rt.Value, error) {
 	return rt.Unit{}, nil
 }
 
-// fn133 adapts moneyformat.money_mixed: money_mixed(operation: String, a: String, b: String) -> Unit
+// fn133 adapts money_format.money_mixed: money_mixed(operation: String, a: String, b: String) -> Unit
 func (b *bound) fn133(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
-		return nil, hostadapt.Arity("moneyformat.money_mixed", 3, len(args))
+		return nil, hostadapt.Arity("money_format.money_mixed", 3, len(args))
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("moneyformat.money_mixed", 0, err)
+		return nil, hostadapt.Arg("money_format.money_mixed", 0, err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("moneyformat.money_mixed", 1, err)
+		return nil, hostadapt.Arg("money_format.money_mixed", 1, err)
 	}
 	a2, err := b.in38(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("moneyformat.money_mixed", 2, err)
+		return nil, hostadapt.Arg("money_format.money_mixed", 2, err)
 	}
 	r0 := stdformat.FFIMoneyMixed(a0, a1, a2)
 	v0, err := b.out134(r0)
@@ -3389,35 +3389,35 @@ func (b *bound) fn133(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn135 adapts moneyformat.money_parse_raw: money_parse_raw(text: String, locale: Locale, code: String, digits: Int, iso: Bool, lenient: Bool) -> Result<String, NumberParseError>
+// fn135 adapts money_format.money_parse_raw: money_parse_raw(text: String, locale: Locale, code: String, digits: Int, iso: Bool, lenient: Bool) -> Result<String, NumberParseError>
 func (b *bound) fn135(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("moneyformat.money_parse_raw", &err)
+	defer hostadapt.Recover("money_format.money_parse_raw", &err)
 	if len(args) != 6 {
-		return nil, hostadapt.Arity("moneyformat.money_parse_raw", 6, len(args))
+		return nil, hostadapt.Arity("money_format.money_parse_raw", 6, len(args))
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("moneyformat.money_parse_raw", 0, err)
+		return nil, hostadapt.Arg("money_format.money_parse_raw", 0, err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("moneyformat.money_parse_raw", 1, err)
+		return nil, hostadapt.Arg("money_format.money_parse_raw", 1, err)
 	}
 	a2, err := b.in38(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("moneyformat.money_parse_raw", 2, err)
+		return nil, hostadapt.Arg("money_format.money_parse_raw", 2, err)
 	}
 	a3, err := b.in37(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("moneyformat.money_parse_raw", 3, err)
+		return nil, hostadapt.Arg("money_format.money_parse_raw", 3, err)
 	}
 	a4, err := b.in50(fr, args[4])
 	if err != nil {
-		return nil, hostadapt.Arg("moneyformat.money_parse_raw", 4, err)
+		return nil, hostadapt.Arg("money_format.money_parse_raw", 4, err)
 	}
 	a5, err := b.in50(fr, args[5])
 	if err != nil {
-		return nil, hostadapt.Arg("moneyformat.money_parse_raw", 5, err)
+		return nil, hostadapt.Arg("money_format.money_parse_raw", 5, err)
 	}
 	r0 := stdformat.FFIParseMoney(fr, a0, a1, a2, a3, a4, a5)
 	v0, err := b.out107(r0)
@@ -5359,7 +5359,7 @@ func (b *bound) fn243(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // in246 reads a Codepoint as Go rt.Codepoint.
 func (b *bound) in246(fr *rt.Frame, v rt.Value) (out rt.Codepoint, err error) {
-	r, err := hostadapt.Record(v, "codepoints.Codepoint")
+	r, err := hostadapt.Record(v, "code_points.Codepoint")
 	if err != nil {
 		return out, err
 	}
@@ -5370,14 +5370,14 @@ func (b *bound) in246(fr *rt.Frame, v rt.Value) (out rt.Codepoint, err error) {
 	return rt.Codepoint(x), nil
 }
 
-// fn245 adapts codepoints.Codepoint.to_string: to_string(cp: Codepoint) -> String
+// fn245 adapts code_points.Codepoint.to_string: to_string(cp: Codepoint) -> String
 func (b *bound) fn245(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("codepoints.Codepoint.to_string", 1, len(args))
+		return nil, hostadapt.Arity("code_points.Codepoint.to_string", 1, len(args))
 	}
 	a0, err := b.in246(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("codepoints.Codepoint.to_string", 0, err)
+		return nil, hostadapt.Arg("code_points.Codepoint.to_string", 0, err)
 	}
 	r0 := rt.CodepointToString(a0)
 	v0, err := b.out5(r0)
@@ -5387,14 +5387,14 @@ func (b *bound) fn245(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn247 adapts codepoints.Codepoint.letter?: letter?(cp: Codepoint) -> Bool
+// fn247 adapts code_points.Codepoint.letter?: letter?(cp: Codepoint) -> Bool
 func (b *bound) fn247(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("codepoints.Codepoint.letter?", 1, len(args))
+		return nil, hostadapt.Arity("code_points.Codepoint.letter?", 1, len(args))
 	}
 	a0, err := b.in246(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("codepoints.Codepoint.letter?", 0, err)
+		return nil, hostadapt.Arg("code_points.Codepoint.letter?", 0, err)
 	}
 	r0 := rt.CodepointIsLetter(a0)
 	v0, err := b.out159(r0)
@@ -5404,14 +5404,14 @@ func (b *bound) fn247(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn248 adapts codepoints.Codepoint.whitespace?: whitespace?(cp: Codepoint) -> Bool
+// fn248 adapts code_points.Codepoint.whitespace?: whitespace?(cp: Codepoint) -> Bool
 func (b *bound) fn248(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("codepoints.Codepoint.whitespace?", 1, len(args))
+		return nil, hostadapt.Arity("code_points.Codepoint.whitespace?", 1, len(args))
 	}
 	a0, err := b.in246(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("codepoints.Codepoint.whitespace?", 0, err)
+		return nil, hostadapt.Arg("code_points.Codepoint.whitespace?", 0, err)
 	}
 	r0 := rt.CodepointIsWhitespace(a0)
 	v0, err := b.out159(r0)
@@ -5421,14 +5421,14 @@ func (b *bound) fn248(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn249 adapts codepoints.Codepoint.upper?: upper?(cp: Codepoint) -> Bool
+// fn249 adapts code_points.Codepoint.upper?: upper?(cp: Codepoint) -> Bool
 func (b *bound) fn249(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("codepoints.Codepoint.upper?", 1, len(args))
+		return nil, hostadapt.Arity("code_points.Codepoint.upper?", 1, len(args))
 	}
 	a0, err := b.in246(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("codepoints.Codepoint.upper?", 0, err)
+		return nil, hostadapt.Arg("code_points.Codepoint.upper?", 0, err)
 	}
 	r0 := rt.CodepointIsUpper(a0)
 	v0, err := b.out159(r0)
@@ -5438,14 +5438,14 @@ func (b *bound) fn249(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn250 adapts codepoints.Codepoint.lower?: lower?(cp: Codepoint) -> Bool
+// fn250 adapts code_points.Codepoint.lower?: lower?(cp: Codepoint) -> Bool
 func (b *bound) fn250(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("codepoints.Codepoint.lower?", 1, len(args))
+		return nil, hostadapt.Arity("code_points.Codepoint.lower?", 1, len(args))
 	}
 	a0, err := b.in246(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("codepoints.Codepoint.lower?", 0, err)
+		return nil, hostadapt.Arg("code_points.Codepoint.lower?", 0, err)
 	}
 	r0 := rt.CodepointIsLower(a0)
 	v0, err := b.out159(r0)

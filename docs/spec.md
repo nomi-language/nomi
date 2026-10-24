@@ -244,7 +244,7 @@ Rules:
 - **Not `export`.** `export fn` (§5, *Exported Functions*) makes a function callable from outside the program, which is a different thing from visible to other files; the two do not combine.
 - **Root-level public functions are file API.** A file can publish root-level `pub fn` and `pub host fn`; callers reach them through the imported file API object (`users.find(...)`, `io.print(...)`). Functions and `once`s declared in an `impl` block are not file API: they are reached through their owner (`Duration.seconds(1)`, `Int.max_value`, `Int.to_string(n)`, `Display.to_string(n)`), and a file-qualified spelling such as `duration.seconds(1)` is an error that names the owner.
 - **Private declarations are invisible to other files.** No other file can name a private function, type or interface in any spelling: a call (`other.helper()`), a type annotation or type argument (`x: other.Hidden`, `List<other.Hidden>`), a struct literal or pattern head (`#other.Hidden{v: 1}`), an enum variant or constructor (`other.Color.Red`), an interface bound or `impl other.Shape for ...` header, or a selective import (`import other.Hidden`). A file-qualified spelling is the error "file 'other' has no member 'Hidden'", and an import is "'Hidden' is private and cannot be imported". A file may still pass its own private type as the type argument of another file's public generic (`other.ident(#Point{x: 1})`, `#other.Span{start: p, stop: q}`): only the declaring file names the type.
-- **Std's internals.** A std file's private declaration is std's own, and so are the internal modules `std/messageformat` and `std/moneyformat`, the host functions behind std/message and std/money. A program naming one is the error `` `message.compiled` is internal to std/message `` (`` `std/moneyformat` is internal to std/money `` for an import), and the reference does not list them. The function a `message` or `noun` declaration expands into (§41) reaches std/message's private constructors through a hidden import no source can name.
+- **Std's internals.** A std file's private declaration is std's own, and so are the internal modules `std/message_format` and `std/money_format`, the host functions behind std/message and std/money. A program naming one is the error `` `message.compiled` is internal to std/message `` (`` `std/money_format` is internal to std/money `` for an import), and the reference does not list them. The function a `message` or `noun` declaration expands into (§41) reaches std/message's private constructors through a hidden import no source can name.
 - **No renames at the declaration site.** A declaration is published under its own name. An imported name is re-exported under its local name, the alias when it has one, by `pub import` (see *Re-exporting imported names* below).
 - **Opaque qualifier.** `pub opaque struct`, `pub opaque enum`, and `pub opaque type Name InnerType` publish the type's *type name* while keeping its construction surface (constructor, destructuring, field access) private. Applies only to types with a representation — using `opaque` on functions, type aliases, interfaces, `once` bindings, or zero-sized `type` declarations is rejected. See §15 *Opaque distinct types*.
 - **Interface implementation functions inherit interface visibility.** A function inside an `impl Iface for Type { ... }` block has no per-function `pub` marker. If the interface is `pub`, other files can call the implementation functions; if the interface is private, those functions stay private too. See §13 for the private-wrapper pattern when you want a public interface's defaults only inside the file.
@@ -5399,7 +5399,7 @@ The literal is infallible: its type is std's `Codepoint` whatever the file has i
 
 **ASCII only (U+0000–U+007F).** For ASCII the codepoint, the UTF-8 byte and the grapheme are the same thing, so `'a'` cannot mean anything other than what it looks like. Above 127 they come apart: `é` is one grapheme, but it is one codepoint (U+00E9) precomposed or two (`e` + U+0301) decomposed, and two UTF-8 bytes either way. A literal there would have to pick one reading, so text stays a `String` (`"é"`), and another scalar value comes from `Codepoint.from_int(0xE9)`, which returns a `Maybe` because it validates.
 
-**What a Codepoint offers.** Besides the literal, `std/codepoints` gives `Codepoint.from_int` and `Codepoint.to_int`, `Codepoint.to_string` (`Display`), `next`, `steps_between` and `step_by` (`Discrete`, `Steppable`), and six classifiers:
+**What a Codepoint offers.** Besides the literal, `std/code_points` gives `Codepoint.from_int` and `Codepoint.to_int`, `Codepoint.to_string` (`Display`), `next`, `steps_between` and `step_by` (`Discrete`, `Steppable`), and six classifiers:
 
 | Function | Answers |
 |---|---|
@@ -7382,7 +7382,7 @@ Batteries-included philosophy (like Go): minimize the need for third-party depen
 
 | Module | What it holds |
 |---|---|
-| `int`, `float`, `decimal`, `bool`, `unit`, `codepoints` | Primitives: `Int` (bitwise ops, wrapping arithmetic, `NonZeroInt`/`PositiveInt`), `Float` (special values, rounding), `Decimal` and `RoundingMode`, `Bool`, `Unit`, `Codepoint` |
+| `int`, `float`, `decimal`, `bool`, `unit`, `code_points` | Primitives: `Int` (bitwise ops, wrapping arithmetic, `NonZeroInt`/`PositiveInt`), `Float` (special values, rounding), `Decimal` and `RoundingMode`, `Bool`, `Unit`, `Codepoint` |
 | `strings`, `bytes`, `matcher` | `String` (grapheme-based text, `NormalForm`), `Byte`, `Bytes`, and `Matcher`, what String's search functions accept |
 | `lists`, `vectors`, `maps`, `sets`, `ranges` | `List`, `Vector`, `Map`, `Set`, `Range` and their container-specific owner functions |
 | `iter` | The `Iter` interface and every generic iteration owner function, plus `Iter.loop` |
@@ -11276,7 +11276,7 @@ fn v7() -> Result<Uuid, random.Error>
 `std/sql` is the vocabulary every SQL driver and SQL library shares; it
 holds no driver. A driver module implements `Conn` for its engine, and code
 that reads or writes a database takes a `Conn`, so one function serves a
-connection, a transaction and a test's fake. `std/sqltest` holds a recording
+connection, a transaction and a test's fake. `std/sql_testing` holds a recording
 fake `Conn` and the conformance suite every driver runs. Both are written in
 Nomi.
 
@@ -11438,7 +11438,7 @@ pub enum Dialect {
 }
 ```
 
-Every driver follows these rules, which `std/sqltest`'s conformance suite
+Every driver follows these rules, which `std/sql_testing`'s conformance suite
 checks:
 
 - `begin` on a connection starts a transaction. `begin` on a transaction
@@ -11525,7 +11525,7 @@ group "sessions" {
 }
 ```
 
-### Testing with `std/sqltest`
+### Testing with `std/sql_testing`
 
 `Fake` is a `Conn` that runs no SQL. It records everything sent to it, keeps
 track of which statements took effect, and answers each statement with a
@@ -11593,7 +11593,7 @@ constraint error the suite expects, so the suite runs against the fake:
 
 ```nomi
 test "the driver conforms" {
-    assert sqltest.conformance(fn -> Ok(Fake.new(answer: sqltest.conformance_answer))) == []
+    assert sql_testing.conformance(fn -> Ok(Fake.new(answer: sql_testing.conformance_answer))) == []
 }
 ```
 

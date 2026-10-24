@@ -107,7 +107,7 @@ func FFICurrencyDigitsOf(fr *rt.Frame, text string) int64 {
 	return int64(n)
 }
 
-// FFIMoneyMixed is `moneyformat.money_mixed`: the trap two amounts in two
+// FFIMoneyMixed is `money_format.money_mixed`: the trap two amounts in two
 // currencies raise, naming both.
 func FFIMoneyMixed(operation, a, b string) rt.Unit {
 	rt.Trap(MixedText(operation, a, b))
@@ -197,7 +197,7 @@ func (c currencyIn) patternFor(marker string) *cldrdata.Pattern {
 	return c.std
 }
 
-// FFIFormatMoney is `moneyformat.money_format_raw`: amount (a Decimal's
+// FFIFormatMoney is `money_format.money_format_raw`: amount (a Decimal's
 // text) in the currency of code, written as display says.
 func FFIFormatMoney(fr *rt.Frame, locale, amount, code string, digits int64, iso bool, display int64) string {
 	return Money(stdlocale.Data(fr), locale, amount, code, int(digits), iso, int(display))
@@ -304,7 +304,7 @@ func concrete(p *cldrdata.Pattern, marker string) *cldrdata.Pattern {
 	return &q
 }
 
-// FFIParseMoney is `moneyformat.money_parse_raw`: the amount, as a
+// FFIParseMoney is `money_format.money_parse_raw`: the amount, as a
 // Decimal's text, that text writes in the currency of code.
 func FFIParseMoney(fr *rt.Frame, text, locale, code string, digits int64, iso, lenient bool) rt.Result[string, rt.NumberParseError] {
 	amount, err := ParseMoney(stdlocale.Data(fr), text, locale, code, int(digits), iso, lenient)

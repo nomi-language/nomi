@@ -112,7 +112,7 @@ T ok Channel.unbuffered
 T ok Sender.send
 T ok Sender.close
 T ok Receiver.receive
-C codepoints
+C code_points
 E 0
 N 13
 H 5953dd980aa7374eb62f211ef783b9eca59b6ff4d5c847b6fe5e8e04279f1e0a
@@ -539,16 +539,16 @@ T ok Dialect.to_string (impl Display for Dialect)
 T ok Error.to_string (impl Display for Error)
 T ok sql.with_connection
 T ok sql.close_quietly
-C sqltest
+C sql_testing
 E 0
 N 6
-H 2e0599d73632fbba03032d3b535d96ca4a37f93d02390a0da668a006f10bf914
+H f074506ac4094c3a4439aff397339c7fa247b2d5db4a5350a11a61061cff628b
 T ok struct Fake
 T ok Fake.new
 T ok Fake.committed
 T ok Fake.closed?
-T ok sqltest.conformance
-T ok sqltest.rules
+T ok sql_testing.conformance
+T ok sql_testing.rules
 C strings
 E 0
 N 35

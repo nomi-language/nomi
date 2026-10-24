@@ -71,7 +71,7 @@
 import {
     bool.Bool.{self, False}
     bytes.Bytes
-    codepoints.Codepoint
+    code_points.Codepoint
     equatable.Equatable
     int.Int
     iter.Iter

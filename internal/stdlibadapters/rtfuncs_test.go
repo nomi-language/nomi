@@ -256,7 +256,7 @@ func hStr(s string) any      { return s }
 func hBytes(s string) any    { return rt.Bytes(s) }
 func hByte(b byte) any       { return rt.Byte(b) }
 func hDur(n int64) any       { return rb.Distinct("duration.Duration", n) }
-func hCodepoint(n int64) any { return rb.Distinct("codepoints.Codepoint", n) }
+func hCodepoint(n int64) any { return rb.Distinct("code_points.Codepoint", n) }
 func hDecimal(t *testing.T, text string) any {
 	d, err := rt.ParseDecimal(text)
 	if err != nil {
@@ -410,11 +410,11 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"decimal.Decimal.equal?":           pairs(decimals...),
 		"decimal.Decimal.compare":          pairs(decimals...),
 		"duration.Duration.to_string":      unary(durations...),
-		"codepoints.Codepoint.to_string":   unary(hCodepoint(65), hCodepoint(0x1F642), hCodepoint(0xE9), hCodepoint(0)),
-		"codepoints.Codepoint.letter?":     unary(classified...),
-		"codepoints.Codepoint.whitespace?": unary(classified...),
-		"codepoints.Codepoint.upper?":      unary(classified...),
-		"codepoints.Codepoint.lower?":      unary(classified...),
+		"code_points.Codepoint.to_string":   unary(hCodepoint(65), hCodepoint(0x1F642), hCodepoint(0xE9), hCodepoint(0)),
+		"code_points.Codepoint.letter?":     unary(classified...),
+		"code_points.Codepoint.whitespace?": unary(classified...),
+		"code_points.Codepoint.upper?":      unary(classified...),
+		"code_points.Codepoint.lower?":      unary(classified...),
 		"instant.Instant.now":              {{args: args(), shapeOnly: true}},
 	}
 	return c

@@ -409,8 +409,8 @@ A transaction is a `Conn` too, so the same `insert_user` runs on a
 connection or on a transaction. `sql.transaction` on a transaction starts a
 savepoint inside it, so a failure there undoes only the inner part.
 
-To test code like this without a database, `std/sqltest`'s
-[`Fake`](/reference/sqltest/) is a `Conn` that runs no SQL: it records each
+To test code like this without a database, `std/sql_testing`'s
+[`Fake`](/reference/sql_testing/) is a `Conn` that runs no SQL: it records each
 statement, answers it with a function you give it, and tells you which
 statements took effect.
 
@@ -485,5 +485,5 @@ A program can tell a taken email from other failures by that name.
 
 A driver for another database implements the same `Conn`, so code written
 against `Conn`, sqlkit's functions included, works with it unchanged.
-`std/sqltest` has a conformance suite that checks a driver follows `Conn`'s
+`std/sql_testing` has a conformance suite that checks a driver follows `Conn`'s
 rules, and the SQLite driver passes it.

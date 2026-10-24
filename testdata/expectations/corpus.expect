@@ -429,6 +429,20 @@ H 23f903203043afbad4094cb4f65ee0f3862f4f4a01e424c8cef64441d0ed804b
 T ok <root>/tests/03-tooling-and-diagnostics/unused_import/unused_import_test.nomi :: unused imports report the unused item
 T test result: ok. 1 passed, 0 failed
 T
+C 04-scalars-and-text/code_points_test.nomi
+E 0
+N 8
+H 40f17d9c485dcd6d0a96733e2849f2f787525f4c9b52f28429a38c24f2e2e1cb
+T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: codepoints convert to and from integers and strings
+T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: codepoint construction rejects surrogate values
+T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: codepoint ranges iterate over scalar values
+T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: codepoint ranges skip surrogate values
+T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: letter? is Unicode general category L
+T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: digit? and to_digit read ASCII digits only
+T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: whitespace? is Unicode White_Space
+T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: upper? and lower? are general categories Lu and Ll
+T test result: ok. 8 passed, 0 failed
+T
 C 04-scalars-and-text/codepoint_literals_test.nomi
 E 0
 N 8
@@ -441,20 +455,6 @@ T ok <root>/tests/04-scalars-and-text/codepoint_literals_test.nomi :: ranges ove
 T ok <root>/tests/04-scalars-and-text/codepoint_literals_test.nomi :: codepoint literals are case patterns
 T ok <root>/tests/04-scalars-and-text/codepoint_literals_test.nomi :: codepoint literals match inside variant and tuple patterns
 T ok <root>/tests/04-scalars-and-text/codepoint_literals_test.nomi :: a scanner splits on a codepoint
-T test result: ok. 8 passed, 0 failed
-T
-C 04-scalars-and-text/codepoints_test.nomi
-E 0
-N 8
-H 7817adeee73f10ad6b03d1da9d130e334e1240403cdeeda03642bc0f3675af1f
-T ok <root>/tests/04-scalars-and-text/codepoints_test.nomi :: codepoints convert to and from integers and strings
-T ok <root>/tests/04-scalars-and-text/codepoints_test.nomi :: codepoint construction rejects surrogate values
-T ok <root>/tests/04-scalars-and-text/codepoints_test.nomi :: codepoint ranges iterate over scalar values
-T ok <root>/tests/04-scalars-and-text/codepoints_test.nomi :: codepoint ranges skip surrogate values
-T ok <root>/tests/04-scalars-and-text/codepoints_test.nomi :: letter? is Unicode general category L
-T ok <root>/tests/04-scalars-and-text/codepoints_test.nomi :: digit? and to_digit read ASCII digits only
-T ok <root>/tests/04-scalars-and-text/codepoints_test.nomi :: whitespace? is Unicode White_Space
-T ok <root>/tests/04-scalars-and-text/codepoints_test.nomi :: upper? and lower? are general categories Lu and Ll
 T test result: ok. 8 passed, 0 failed
 T
 C 04-scalars-and-text/decimals/decimals_test.nomi

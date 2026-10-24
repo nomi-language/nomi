@@ -408,7 +408,7 @@ impl Display for Failure {
 ///
 /// ```nomi
 /// test "the driver conforms" {
-///     assert sqltest.conformance(fn -> sqlite.open(":memory:")) == []
+///     assert sql_testing.conformance(fn -> sqlite.open(":memory:")) == []
 /// }
 /// ```
 //! assert conformance(fn -> Ok(Fake.new(answer: conformance_answer))) == []

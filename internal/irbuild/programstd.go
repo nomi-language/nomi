@@ -50,7 +50,7 @@ var programStdModules = map[string]bool{
 	"message": true,
 	"money":   true,
 	"sql":     true,
-	"sqltest": true,
+	"sql_testing": true,
 	"uuid":    true,
 }
 
@@ -131,7 +131,7 @@ func withProgramStd(p *Program) *Program {
 // level and in blocks, by its name under std/ (`uuid`). A program's file
 // writes the module as `std/uuid`; a std module names a sibling bare
 // (`import uuid.Uuid`), which inStd says, but its `//!` prompts are written
-// as a program's code and name it `std/uuid` (`//! import std/sqltest.Fake`
+// as a program's code and name it `std/uuid` (`//! import std/sql_testing.Fake`
 // in std/sql.nomi), so a std/ path counts in a std module too.
 func importedStdModules(nodes []ast.Node, inStd bool) []string {
 	var out []string

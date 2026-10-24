@@ -217,13 +217,13 @@ func localeNeeds(crossings []string, mods []*ir.Module) localeNeed {
 	names := reached[moneyFormat] && vm.CurrencyNames(mods, funcs)
 	dynamic := false
 	var skeletons []string
-	if reached["messageformat.format_raw"] {
+	if reached["message_format.format_raw"] {
 		messages, _ := vm.MessageTables(mods, funcs, stdMessage)
 		parts, fields, named := messageParts(messages)
 		need.parts |= parts
 		names = names || named
 		skeletons = append(skeletons, fields...)
-		if reached["messageformat.load_raw"] {
+		if reached["message_format.load_raw"] {
 			need.parts |= cldrdata.PartCurrencies | cldrdata.PartCurrencyCodes | cldrdata.PartDates | cldrdata.PartSkeletons
 			names = true
 			dynamic = true
@@ -255,7 +255,7 @@ func localeNeeds(crossings []string, mods []*ir.Module) localeNeed {
 // moneyFormat is the crossing behind `Money.format`, and currencyNames
 // the parts it reads only to write a currency's name.
 const (
-	moneyFormat   = "moneyformat.money_format_raw"
+	moneyFormat   = "money_format.money_format_raw"
 	currencyNames = cldrdata.PartCurrencyNames | cldrdata.PartPlurals
 )
 

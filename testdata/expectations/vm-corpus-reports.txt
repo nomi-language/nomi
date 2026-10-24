@@ -21,8 +21,8 @@
 02-testing/setup_try_test.nomi
 02-testing/subtests_test.nomi
 03-tooling-and-diagnostics/formatting_test.nomi
+04-scalars-and-text/code_points_test.nomi
 04-scalars-and-text/codepoint_literals_test.nomi
-04-scalars-and-text/codepoints_test.nomi
 04-scalars-and-text/floats_test.nomi
 04-scalars-and-text/interpolate_composite_test.nomi
 04-scalars-and-text/interpolate_display_value_test.nomi

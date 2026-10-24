@@ -26,11 +26,11 @@ import (
 // internalStdModules maps each internal std module to the std module it
 // serves, which is what a program uses instead.
 var internalStdModules = map[string]string{
-	"messageformat": "message",
-	"moneyformat":   "money",
+	"message_format": "message",
+	"money_format":   "money",
 }
 
-// InternalStdModule reports whether the std module name (`moneyformat`) is
+// InternalStdModule reports whether the std module name (`money_format`) is
 // internal, and the module a program uses instead (`money`).
 func InternalStdModule(name string) (owner string, ok bool) {
 	owner, ok = internalStdModules[name]

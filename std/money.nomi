@@ -27,7 +27,7 @@ import {
     int.Int
     locale.Locale
     localize.{Localize, NumberParseError}
-    moneyformat
+    money_format
     multiply.Multiply
     results.Result.{self, Err, Ok}
     strings.String
@@ -95,7 +95,7 @@ impl Money {
             CurrencyDisplay.Name -> 3
         }
 
-        moneyformat.format(money.amount, money.currency, locale, shown)
+        money_format.format(money.amount, money.currency, locale, shown)
     }
 
     /// The amount rounded to its currency's minor digits, half to even
@@ -155,7 +155,7 @@ impl Money {
         currency: Currency,
         lenient: Bool = False,
     ) -> Result<Money, NumberParseError> {
-        amount = try moneyformat.parse(text, locale, currency, lenient)
+        amount = try money_format.parse(text, locale, currency, lenient)
         Ok(#Money{amount, currency})
     }
 
@@ -183,7 +183,7 @@ impl Add<Money, Money> for Money {
         } else if Money.empty?(rhs) {
             lhs
         } else {
-            moneyformat.require_same("Money.add", lhs.currency, rhs.currency)
+            money_format.require_same("Money.add", lhs.currency, rhs.currency)
             #Money{amount: lhs.amount + rhs.amount, currency: lhs.currency}
         }
     }
@@ -203,7 +203,7 @@ impl Subtract<Money, Money> for Money {
         if Money.empty?(rhs) {
             lhs
         } else {
-            moneyformat.require_same("Money.subtract", lhs.currency, rhs.currency)
+            money_format.require_same("Money.subtract", lhs.currency, rhs.currency)
             #Money{amount: lhs.amount - rhs.amount, currency: rhs.currency}
         }
     }

@@ -154,7 +154,7 @@ var opaqueSpecs = []opaqueSpec{
 	{origin: "std/instant", nomi: "Instant", form: formOpaque, inner: kindInt, goType: reflect.TypeFor[rt.Instant]()},
 	{origin: "std/int", nomi: "NonZeroInt", form: formOpaque, inner: kindInt, goType: reflect.TypeFor[rt.NonZeroInt]()},
 	{origin: "std/int", nomi: "PositiveInt", form: formOpaque, inner: kindInt, goType: reflect.TypeFor[rt.PositiveInt]()},
-	{origin: "std/codepoints", nomi: "Codepoint", form: formOpaque, inner: kindInt, goType: reflect.TypeFor[rt.Codepoint]()},
+	{origin: "std/code_points", nomi: "Codepoint", form: formOpaque, inner: kindInt, goType: reflect.TypeFor[rt.Codepoint]()},
 	{origin: "std/toml", nomi: "Toml", form: formDistinct, inner: kindString, goType: reflect.TypeFor[rt.Toml]()},
 	// std/random's PRNG register. A row with NO extern over it, which this
 	// table's own header says is the normal case rather than the exception:
@@ -222,7 +222,7 @@ func opaqueKind(i int) kind { return named(opaqueDefs()[i]) }
 // the module's anchors.
 func codepointKind() kind {
 	for i := range opaqueSpecs {
-		if opaqueSpecs[i].origin == "std/codepoints" && opaqueSpecs[i].nomi == "Codepoint" {
+		if opaqueSpecs[i].origin == "std/code_points" && opaqueSpecs[i].nomi == "Codepoint" {
 			return opaqueKind(i)
 		}
 	}

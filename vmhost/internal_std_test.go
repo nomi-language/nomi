@@ -9,7 +9,7 @@ import (
 
 // What a `message` declaration's function calls (std/message's private
 // constructors) and the Go-backed halves of std/message and std/money
-// (std/messageformat, std/moneyformat) are std's own. A program that
+// (std/message_format, std/money_format) are std's own. A program that
 // names one is rejected with the name and the module it is internal to,
 // and the expansion that calls them still runs (tests/19-locales).
 func TestInternalStd_AProgramCannotNameIt(t *testing.T) {
@@ -36,10 +36,10 @@ func TestInternalStd_AProgramCannotNameIt(t *testing.T) {
 			"`integer` is internal to std/message"},
 		rejected{"private type", "import std/message\n\nfn f(a: message.Argument) -> Int {\n    1\n}\n\nfn main() {\n}\n",
 			"`message.Argument` is internal to std/message"},
-		rejected{"moneyformat", "import std/moneyformat\n\nfn main() {\n}\n",
-			"`std/moneyformat` is internal to std/money"},
-		rejected{"messageformat", "import {\n    std/messageformat.variant_name\n}\n\nfn main() {\n}\n",
-			"`std/messageformat` is internal to std/message"},
+		rejected{"money_format", "import std/money_format\n\nfn main() {\n}\n",
+			"`std/money_format` is internal to std/money"},
+		rejected{"message_format", "import {\n    std/message_format.variant_name\n}\n\nfn main() {\n}\n",
+			"`std/message_format` is internal to std/message"},
 		// Removed: `Currency.parse` reads an ISO code, and a language's
 		// genders and cases are the compiler's and the language server's.
 		rejected{"Currency.iso", "import std/currency.Currency\n\nfn main() {\n    _ = Currency.iso(\"EUR\")\n}\n",

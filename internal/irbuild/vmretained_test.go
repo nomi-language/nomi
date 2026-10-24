@@ -1000,7 +1000,7 @@ func vmProbeArgFailure(fn *ir.Func, err error) bool {
 		return true
 	}
 	if strings.Contains(err.Error(), ": expected one Receiver") || strings.Contains(err.Error(), ": expected one Sender") {
-		// A channel half read off a struct the probe built (std/sqltest's
+		// A channel half read off a struct the probe built (std/sql_testing's
 		// Fake keeps its state in a Channel field): the probe makes up a
 		// leaf for a handle only `Channel.buffered` creates.
 		return true

@@ -311,6 +311,14 @@ it `foo`.
 
 Write an acronym as a word: `Json`, `Toml`, `Uuid`, `HttpClient`, `IoError`.
 
+A file's name is its module's name, and it is `snake_case` like every other
+lowercase name: `std/message_format`, `std/code_points`, `order_lines.nomi`,
+never `orderlines` or `orderLines`. The file qualifier code writes is the
+same name (`code_points.from_int(65)`). A name ends in `_test` only when the
+file holds tests, since `_test.nomi` is what marks a test file; a module that
+helps tests run is named for what it holds, as `std/sql_testing` holds the
+fake `Conn` and the conformance suite.
+
 Don't repeat the file's name in a type the file is about. A module with one
 error type calls it `Error`, and code outside writes it with the file's name:
 `uuid.Error`, `random.Error`, `locale.Error`. Two modules' errors then never

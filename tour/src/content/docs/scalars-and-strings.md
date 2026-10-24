@@ -178,7 +178,7 @@ Nomi looks at text at four levels:
 - A grapheme is one character as a reader sees it. `é` and many emoji are
   one grapheme even when Unicode builds them from several code points. Nomi
   represents a grapheme as a `String`.
-- A [`Codepoint`](/reference/codepoints/) is one Unicode code point: a
+- A [`Codepoint`](/reference/code_points/) is one Unicode code point: a
   number Unicode assigns to a character. Use it when you need the numbers
   that make up text.
 - [`Bytes`](/reference/bytes/#type-bytes) is immutable binary data, and a
@@ -255,12 +255,12 @@ dbg line 14:
 -->
 
 To classify a codepoint, ask `Codepoint`:
-[`letter?`](/reference/codepoints/#codepointletter),
-[`whitespace?`](/reference/codepoints/#codepointwhitespace),
-[`upper?`](/reference/codepoints/#codepointupper) and
-[`lower?`](/reference/codepoints/#codepointlower) follow Unicode, so `é` and
-`ж` are letters. [`digit?`](/reference/codepoints/#codepointdigit) and
-[`to_digit`](/reference/codepoints/#codepointto_digit) accept only ASCII `0`
+[`letter?`](/reference/code_points/#codepointletter),
+[`whitespace?`](/reference/code_points/#codepointwhitespace),
+[`upper?`](/reference/code_points/#codepointupper) and
+[`lower?`](/reference/code_points/#codepointlower) follow Unicode, so `é` and
+`ж` are letters. [`digit?`](/reference/code_points/#codepointdigit) and
+[`to_digit`](/reference/code_points/#codepointto_digit) accept only ASCII `0`
 to `9`, which is what a phone number or a checksum means.
 
 ```nomi-run

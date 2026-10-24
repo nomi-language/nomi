@@ -1,4 +1,4 @@
-// Package stdmessageformat is std/messageformat's host implementation: it
+// Package stdmessageformat is std/message_format's host implementation: it
 // formats a message's compiled table (mf2.Table) in a locale with its
 // arguments, over the program's CLDR data (stdlocale.Data): the locale's
 // plural rules select a variant and its number symbols and patterns write
@@ -55,7 +55,7 @@ const (
 	argDateTime
 )
 
-// FFIFormat is `messageformat.format`.
+// FFIFormat is `message_format.format`.
 func FFIFormat(fr *rt.Frame, table, locale string, catalogs []string, kinds []int64, numbers, keys, texts []string) string {
 	return Format(stdlocale.Data(fr), runtimeOf(fr), table, locale, catalogs, kinds, numbers, keys, texts)
 }
@@ -236,7 +236,7 @@ func pluralLocale(d *cldrdata.Data, locale, text string) string {
 	return text
 }
 
-// FFINoun is `messageformat.noun_raw`: the noun table's nominative for one
+// FFINoun is `message_format.noun_raw`: the noun table's nominative for one
 // thing in locale, which a noun's Localize writes.
 func FFINoun(fr *rt.Frame, table, locale string) string {
 	return Noun(stdlocale.Data(fr), runtimeOf(fr), table, locale)
