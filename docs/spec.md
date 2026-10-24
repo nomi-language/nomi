@@ -11906,7 +11906,9 @@ An expansion is a function of what it read: the compiler's version, the text
 of every file the macro's program is built from, the declaration, the
 configuration, the requested files' paths and texts, and the sites. The
 compiler caches each expansion under all of them, in memory, so a check runs
-a macro only when one changed. Every file an expansion read, the
+a macro only when one changed. Nothing is kept on disk, so each run of
+`nomi check`, `nomi run` or `nomi build` runs every macro the program
+uses. Every file an expansion read, the
 macro's own source among them, is an input of the declaring file: the
 language server expands the declaration again when one changes, and an
 edit to a table that keeps what the expansion declares rechecks the

@@ -1,0 +1,5 @@
+import sizes
+
+pub sizes.bytes! max_upload -> Int `25 MiB`
+
+pub sizes.bytes! cache_size -> Int `2 GiB`
