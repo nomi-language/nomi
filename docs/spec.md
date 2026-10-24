@@ -8122,7 +8122,7 @@ struct Point {
 }
 
 #Point{x: 1, y: 2} < #Point{x: 3, y: 4}
-// error: no impl of `Comparable` for `Point` (required at … via ordering operator `<`)
+// error: no impl of `Comparable` for `Point` (required via ordering operator `<`)
 // help: add `derive Comparable` to `Point` or write an `impl Comparable for Point` block
 ```
 
