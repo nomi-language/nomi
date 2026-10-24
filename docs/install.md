@@ -61,7 +61,8 @@ caches it. The executable `nomi build` writes needs nothing installed.
 A release archive's `nomi` (once releases are published) and a `go
 install`ed one need nothing else for a project without Go bindings, its
 dependencies included: `nomi` fetches the modules `go.mod` requires through
-the Go module proxy itself (`nomi add`, `nomi fetch`).
+the Go module proxy itself (`nomi add`, `nomi fetch`). `nomi new` starts a
+project, and `nomi` writes its `go.mod` and `go.sum` from then on.
 
 A project with Go bindings, its own or a dependency's, is built with Go. With
 a `go` on `PATH`, `nomi` uses it. With none, `nomi` downloads the Go release
