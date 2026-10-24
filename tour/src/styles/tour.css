@@ -153,10 +153,6 @@ pre.nomi-tour {
   background: #25845f;
   text-transform: none;
 }
-.nomi-chip-tree::before {
-  content: "Files";
-  background: #6b7280;
-}
 .nomi-tree .tree-glyph,
 .nomi-code-gomod .tree-glyph { color: var(--tok-comment); }
 .nomi-tree .tree-dir { font-weight: 600; }

@@ -111,6 +111,7 @@ function consoleBlock(code) {
 
 // A ```tree block is a directory listing: the drawing characters are muted
 // and a directory (a name ending in `/`) is bold, so the files stand out.
+// It has no chip: a tree needs no label.
 function treeBlock(code) {
   const children = [];
   code.split("\n").forEach((line, i) => {
@@ -119,7 +120,7 @@ function treeBlock(code) {
     if (m[1]) children.push(span("tree-glyph", m[1]));
     if (m[2]) children.push(m[2].endsWith("/") ? span("tree-dir", m[2]) : { type: "text", value: m[2] });
   });
-  return chipped("nomi-tour nomi-tree", "tree", children);
+  return { type: "element", tagName: "pre", properties: { className: "nomi-tour nomi-tree" }, children };
 }
 
 // A ```gomod block is a go.mod file: its directives are keywords, module
