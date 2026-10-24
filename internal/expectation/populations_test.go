@@ -386,7 +386,9 @@ func TestExpectation_Tour(t *testing.T) {
 		What: "one record per runnable ```nomi-run block in tour, keyed " +
 			"chapter:L<line>, run the way the tour playground runs it. N is 1 when the block " +
 			"declares tests and 0 otherwise; a block's own tests run and their report is part " +
-			"of the transcript, which the hidden <!-- expect --> block does not cover.",
+			"of the transcript, which the hidden <!-- expect --> block does not cover. A block " +
+			"that stops on purpose (a todo reached, a trap, an Err from main) is recorded with " +
+			"exit 1 and its failure on stderr, as `nomi run` prints it.",
 	}
 	for _, chapter := range chapters {
 		data, err := os.ReadFile(chapter)

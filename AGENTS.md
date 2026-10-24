@@ -1106,6 +1106,15 @@ the fence. ` ```nomi-run error ` is an example that fails to compile on
 purpose: its expect block holds the error exactly as the tour shows it (copy
 it from `TestTourDoctests`' failure), the doctest fails if the block compiles
 or the error differs, and the page marks it "Expected error".
+A ` ```nomi-run ` block may stop at run time on purpose (a `todo` reached, a
+trap, an `Err` from `main`): its expect block holds what the tour shows, the
+output lines and then the failure (`todo reached at main.nomi:6: ...`,
+`error: div by zero`; `doctest.Shown`, the same text as the page's
+`showOutput`), and the doctest fails a run that stops without that failure
+in its expect block, or one the VM cannot run. tour.expect records such a
+block with exit 1 and its failure on stderr, as `nomi run` prints it, and
+`internal/vm`'s whole-program harness excludes a record with a nonzero exit
+(`candidateIDs`).
 ` ```nomi-run no-run ` (output that reads the clock) must compile and is not
 run. Any other word after `nomi-run` fails the doctest. Plain ` ```nomi `
 blocks are highlighted only. Highlighting,

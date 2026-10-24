@@ -397,7 +397,7 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 		t.Fatalf("staged wasm answered %d of %d blocks", len(answers), len(probes))
 	}
 
-	withTests, compared, errors := 0, 0, 0
+	withTests, compared, errors, stops := 0, 0, 0, 0
 	for i, b := range blocks {
 		got := answers[i]
 		if got.Name != b.name {
@@ -429,6 +429,13 @@ Fix: %s`, b.name, err, rebuildInstruction)
 			if got.Error != "" && onlyListedBlocked(got.Error) {
 				// The playground reports these cases BLOCKED on the VM, the
 				// set TestTourDoctests pins as tourBlockedOnVM.
+				return
+			}
+			if got.Error != "" && !b.hasTests && b.block.Expected != nil &&
+				doctest.CheckOutput(b.block.Expected, doctest.Shown(got.Output, got.Error)) == nil {
+				// A block that stops on purpose: its expect block ends with
+				// the failure, as the playground shows it after the output.
+				stops++
 				return
 			}
 			if got.Error != "" {
@@ -472,8 +479,8 @@ TestTourDoctests holds the in-process VM to. Fix: %s`,
 			compared++
 		}
 	}
-	t.Logf("staged wasm ran %d tour blocks: %d output-compared against their <!-- expect --> block, %d test-carrying (error channel only), %d error blocks (error compared against their <!-- expect --> block)",
-		len(blocks), compared, withTests, errors)
+	t.Logf("staged wasm ran %d tour blocks: %d output-compared against their <!-- expect --> block (%d of them stop on purpose, output and failure compared), %d test-carrying (error channel only), %d error blocks (error compared against their <!-- expect --> block)",
+		len(blocks), compared, stops, withTests, errors)
 }
 
 // TestTourWasmReportsAFailedMain runs a block whose `main` returns `Err`
