@@ -156,7 +156,8 @@ pre.nomi-tour {
 .nomi-console .con-prompt,
 .nomi-console .con-gutter,
 .nomi-console .con-location,
-.nomi-console .con-label { color: var(--tok-comment); }
+.nomi-console .con-label,
+.nomi-console .con-comment { color: var(--tok-comment); }
 .nomi-console .con-error { color: var(--tour-err); font-weight: 600; }
 .nomi-console .con-warning { color: var(--tok-num); font-weight: 600; }
 .nomi-console .con-ok { color: var(--tour-ok); font-weight: 600; }

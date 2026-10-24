@@ -69,7 +69,11 @@ function span(cls, value) {
 
 function consoleLine(line, severity) {
   let m;
-  if ((m = /^(\$)( .*)$/.exec(line))) return { nodes: [span("con-prompt", m[1]), span("con-cmd", m[2])], severity };
+  if ((m = /^(\$)( .*?)(\s+#.*)?$/.exec(line))) {
+    const nodes = [span("con-prompt", m[1]), span("con-cmd", m[2])];
+    if (m[3]) nodes.push(span("con-comment", m[3]));
+    return { nodes, severity };
+  }
   if ((m = /^(error|warning)(\[[^\]]*\])?(:)(.*)$/.exec(line))) {
     const cls = m[1] === "error" ? "con-error" : "con-warning";
     return { nodes: [span(cls, m[1] + (m[2] || "") + m[3]), span("con-message", m[4])], severity: cls };

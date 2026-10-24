@@ -59,13 +59,13 @@ editor and `nomi check` faster.
 
 ## Running Nomi
 
-```
-nomi run app.nomi           # run a program
-nomi run --watch app.nomi   # run it again on every save
-nomi test                   # run every test under the current directory
-nomi test --watch           # run the tests again on every save
-nomi                        # an interactive REPL
-nomi build app.nomi         # write a standalone executable
+```console
+$ nomi run app.nomi           # run a program
+$ nomi run --watch app.nomi   # run it again on every save
+$ nomi test                   # run every test under the current directory
+$ nomi test --watch           # run the tests again on every save
+$ nomi                        # an interactive REPL
+$ nomi build app.nomi         # write a standalone executable
 ```
 
 `nomi build` writes one executable file that needs nothing else installed.
