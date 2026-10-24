@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 47
-declared-cases 464
+declared-cases 461
 failing 0
 C assertions
 E 0
@@ -185,17 +185,16 @@ T test result: ok. 7 passed, 0 failed
 T
 C currency
 E 0
-N 8
-H b891ede8ca071aec70d09ee1732a458f6a209e72ba27883fbaaf87fd49d15d33
+N 7
+H 2910e1f949f94f9352b6da33bc68ce15e03f4f157cf2e6c590e2acc06fdae3d6
 T ok <root>/std/currency.nomi :: Currency //! test lines 29-32
 T ok <root>/std/currency.nomi :: impl / to_string //! test lines 59-65
-T ok <root>/std/currency.nomi :: impl / parse //! test lines 87-91
-T ok <root>/std/currency.nomi :: impl / iso //! test lines 111-112
-T ok <root>/std/currency.nomi :: impl / custom //! test lines 127-130
-T ok <root>/std/currency.nomi :: impl / code //! test line 146
-T ok <root>/std/currency.nomi :: impl / minor_digits //! test lines 156-158
-T ok <root>/std/currency.nomi :: impl / iso? //! test lines 166-167
-T test result: ok. 8 passed, 0 failed
+T ok <root>/std/currency.nomi :: impl / parse //! test lines 87-92
+T ok <root>/std/currency.nomi :: impl / custom //! test lines 125-128
+T ok <root>/std/currency.nomi :: impl / code //! test line 144
+T ok <root>/std/currency.nomi :: impl / minor_digits //! test lines 154-156
+T ok <root>/std/currency.nomi :: impl / iso? //! test lines 164-165
+T test result: ok. 7 passed, 0 failed
 T
 C decimal
 E 0
@@ -410,8 +409,8 @@ T test result: ok. 6 passed, 0 failed
 T
 C locale
 E 0
-N 15
-H 412db30dafdc7d0eb33bf668c37e262b28c991ac46263cebca0742694201a138
+N 13
+H 93687872d235d6daa87e8bd4747362539e8dff2feaf4bb3f4f3d4077e25847ed
 T ok <root>/std/locale.nomi :: Locale //! test lines 34-37
 T ok <root>/std/locale.nomi :: impl / to_string //! test lines 76-78
 T ok <root>/std/locale.nomi :: impl / to_string //! test lines 93-99
@@ -425,9 +424,7 @@ T ok <root>/std/locale.nomi :: impl / negotiate //! test lines 193-196
 T ok <root>/std/locale.nomi :: impl / available //! test line 211
 T ok <root>/std/locale.nomi :: impl / loaded //! test line 221
 T ok <root>/std/locale.nomi :: impl / load //! test line 241
-T ok <root>/std/locale.nomi :: impl / genders //! test lines 262-264
-T ok <root>/std/locale.nomi :: impl / cases //! test lines 274-284
-T test result: ok. 15 passed, 0 failed
+T test result: ok. 13 passed, 0 failed
 T
 C localize
 E 0

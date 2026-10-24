@@ -43,8 +43,8 @@ const displayName = 3
 // CurrencyLiterals are the ISO codes of the currency literals funcs build,
 // each once, sorted, and dynamic when the program may make an ISO currency
 // some other way: a call of `Currency.parse` outside its literal handler,
-// of `Currency.iso` outside `parse`, or a literal with an interpolated
-// part.
+// of the private `Currency.iso` outside `parse` (std/currency's own), or a
+// literal with an interpolated part.
 func CurrencyLiterals(mods []*ir.Module, funcs []*ir.Func) (codes []string, dynamic bool) {
 	var currency []*ir.Func
 	for _, m := range mods {

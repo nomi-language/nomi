@@ -341,8 +341,6 @@ func formatCases() map[string][]argSet {
 		"locale.locale_available":         sets(a()),
 		"locale.locale_loaded_raw":        sets(a()),
 		"locale.locale_load_raw":          sets(a(s("pl")), a(s("en"))),
-		"locale.locale_genders":           sets(a(s("pl")), a(s("pt-BR")), a(s("en")), a(s("de-AT"))),
-		"locale.locale_cases":             sets(a(s("pl")), a(s("en")), a(s("ru"))),
 		"messageformat.noun_raw": sets(a(s(bookNoun), loc("pl")), a(s(bookNoun), loc("pl-PL")), a(s(bookNoun), loc("fr")),
 			a(s(bookNoun), loc("en-XA")), a(s("not a noun"), loc("pl"))),
 		"messageformat.format_raw": sets(

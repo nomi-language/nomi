@@ -1554,8 +1554,7 @@ Some things to notice:
 
 - Polish splits the masculine three ways: `personal` for people,
   `animate` for animals, and `inanimate` for things such as a laptop. The
-  genders and cases each language has come from CLDR, and
-  `Locale.genders` and `Locale.cases` list them.
+  genders and cases each language has come from CLDR.
 - "etui" never changes, so its forms are plain text with no `.match`.
 - The `*` variant of `has_shipped` reads "Your parcel has shipped". It is
   never reached here, since the three other keys cover every noun.

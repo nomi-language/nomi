@@ -550,12 +550,10 @@ locale.nomi:LoadError.equal?	ran
 locale.nomi:LoadError.inspect	ran
 locale.nomi:LoadError.to_string	ran
 locale.nomi:Locale.available	ran
-locale.nomi:Locale.cases	ran
 locale.nomi:Locale.equal?	ran
 locale.nomi:Locale.fallbacks	ran
 locale.nomi:Locale.from_fragments	ran
 locale.nomi:Locale.from_posix	ran
-locale.nomi:Locale.genders	ran
 locale.nomi:Locale.hash	ran
 locale.nomi:Locale.inspect	ran
 locale.nomi:Locale.language	ran

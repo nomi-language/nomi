@@ -10616,7 +10616,6 @@ types payment, invoicing and exchange-rate libraries share:
 pub opaque type Currency String   // std/currency
 
 fn parse(text: String) -> Result<Currency, Error>                  // `EUR`, or `BTC:8`
-fn iso(code: String) -> Result<Currency, Error>
 fn custom(code: String, minor_digits: Int) -> Result<Currency, Error>
 fn code(currency: Currency) -> String
 fn minor_digits(currency: Currency) -> Int
@@ -11001,8 +11000,8 @@ inanimate {{Twój {$product :nomi:noun} został wysłany.}}
 '''
 ```
 
-The genders and cases a language has are CLDR's grammatical features
-(`Locale.genders`, `Locale.cases`): Polish has `animate`, `inanimate`,
+The genders and cases a language has are CLDR's grammatical features:
+Polish has `animate`, `inanimate`,
 `personal`, `feminine` and `neuter`, and seven cases; English has neither, so
 an English noun has only its `nominative`, the form the declaration gives. A
 language CLDR lists no cases for has the `nominative` alone.

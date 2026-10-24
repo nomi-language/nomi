@@ -40,6 +40,14 @@ func TestInternalStd_AProgramCannotNameIt(t *testing.T) {
 			"`std/moneyformat` is internal to std/money"},
 		rejected{"messageformat", "import {\n    std/messageformat.variant_name\n}\n\nfn main() {\n}\n",
 			"`std/messageformat` is internal to std/message"},
+		// Removed: `Currency.parse` reads an ISO code, and a language's
+		// genders and cases are the compiler's and the language server's.
+		rejected{"Currency.iso", "import std/currency.Currency\n\nfn main() {\n    _ = Currency.iso(\"EUR\")\n}\n",
+			"type 'Currency' has no member 'iso'"},
+		rejected{"Locale.genders", "import std/locale.Locale\n\nfn main() {\n    _ = Locale.genders(Locale`pl`)\n}\n",
+			"type 'Locale' has no member 'genders'"},
+		rejected{"Locale.cases", "import std/locale.Locale\n\nfn main() {\n    _ = Locale.cases(Locale`pl`)\n}\n",
+			"type 'Locale' has no member 'cases'"},
 	)
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
