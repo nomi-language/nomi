@@ -148,6 +148,21 @@ pre.nomi-tour {
   content: "SQL";
   background: #336791;
 }
+.nomi-chip-gomod::before {
+  content: "go.mod";
+  background: #25845f;
+  text-transform: none;
+}
+.nomi-chip-tree::before {
+  content: "Files";
+  background: #6b7280;
+}
+.nomi-tree .tree-glyph,
+.nomi-code-gomod .tree-glyph { color: var(--tok-comment); }
+.nomi-tree .tree-dir { font-weight: 600; }
+.nomi-code-gomod .tok-kw { color: var(--tok-kw); }
+.nomi-code-gomod .tok-num { color: var(--tok-num); }
+.nomi-code-gomod .tok-comment { color: var(--tok-comment); }
 .nomi-chip-json::before {
   content: "JSON";
   background: #7a5c00;

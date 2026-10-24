@@ -109,6 +109,48 @@ function consoleBlock(code) {
   return { type: "element", tagName: "pre", properties: { className: "nomi-tour nomi-console" }, children };
 }
 
+// A ```tree block is a directory listing: the drawing characters are muted
+// and a directory (a name ending in `/`) is bold, so the files stand out.
+function treeBlock(code) {
+  const children = [];
+  code.split("\n").forEach((line, i) => {
+    if (i > 0) children.push({ type: "text", value: "\n" });
+    const m = /^([\s│├└─]*)(.*)$/.exec(line);
+    if (m[1]) children.push(span("tree-glyph", m[1]));
+    if (m[2]) children.push(m[2].endsWith("/") ? span("tree-dir", m[2]) : { type: "text", value: m[2] });
+  });
+  return chipped("nomi-tour nomi-tree", "tree", children);
+}
+
+// A ```gomod block is a go.mod file: its directives are keywords, module
+// paths plain, versions numbers and `//` comments muted. Shiki has no
+// grammar for it, and these four kinds are all a go.mod holds.
+function goModBlock(code) {
+  const children = [];
+  code.split("\n").forEach((line, i) => {
+    if (i > 0) children.push({ type: "text", value: "\n" });
+    const parts = line.split(/(\/\/.*$|\bv?\d+\.\d+(?:\.\d+)?(?:-[\w.]+)?\b|=>|^\s*(?:module|go|toolchain|require|replace|exclude|retract)\b|[()])/);
+    for (const part of parts) {
+      if (!part) continue;
+      if (part.startsWith("//")) children.push(span("tok-comment", part));
+      else if (/^\s*(module|go|toolchain|require|replace|exclude|retract)$/.test(part)) children.push(span("tok-kw", part));
+      else if (/^v?\d/.test(part)) children.push(span("tok-num", part));
+      else if (part === "=>" || part === "(" || part === ")") children.push(span("tree-glyph", part));
+      else children.push({ type: "text", value: part });
+    }
+  });
+  return chipped("nomi-tour nomi-code-gomod", "gomod", children);
+}
+
+function chipped(preClass, chip, children) {
+  return {
+    type: "element",
+    tagName: "div",
+    properties: { className: `nomi-chip nomi-chip-${chip}` },
+    children: [{ type: "element", tagName: "pre", properties: { className: preClass }, children }],
+  };
+}
+
 export default function rehypeShiki() {
   return async function transform(tree) {
     const edits = [];
@@ -122,6 +164,12 @@ export default function rehypeShiki() {
           const fence = Object.keys(SHIKI_LANGS).find((name) => hasClass(code, `language-${name}`));
           if (fence) {
             edits.push({ parent: node, index: i, fence, code: textContent(code).replace(/\n+$/, "") });
+          } else if (hasClass(code, "language-tree")) {
+            node.children[i] = treeBlock(textContent(code).replace(/\n+$/, ""));
+            continue;
+          } else if (hasClass(code, "language-gomod")) {
+            node.children[i] = goModBlock(textContent(code).replace(/\n+$/, ""));
+            continue;
           } else if (hasClass(code, "language-console")) {
             node.children[i] = consoleBlock(textContent(code).replace(/\n+$/, ""));
             continue;

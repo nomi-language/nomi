@@ -148,7 +148,7 @@ to the standard library, such as `internal/abi`.
 A project with Go bindings keeps its Nomi files, its Go files, `nomi.toml` and
 a `go.mod` together in one directory:
 
-```
+```tree
 go-bindings/
 ├── nomi.toml
 ├── go.mod
@@ -160,7 +160,7 @@ go-bindings/
 The `go.mod` is an ordinary Go module file. It names your module and your own
 Go dependencies. It says nothing about Nomi:
 
-```
+```gomod
 module gobindings
 
 go 1.27.0
