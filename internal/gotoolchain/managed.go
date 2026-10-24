@@ -102,6 +102,69 @@ func PinnedArchives() map[string]string {
 	return out
 }
 
+// pinnedArchiveVersion is the Go version an archive name in pinned starts
+// with: `1.27.0` in `go1.27.0.darwin-arm64.tar.gz`.
+var pinnedArchiveVersion = regexp.MustCompile(`^go([0-9]+\.[0-9]+(?:\.[0-9]+)?(?:(?:rc|beta)[0-9]+)?)\.`)
+
+// GoLine is the version a new project's go.mod names on its `go` line: the
+// newest Go release this binary pins, so the managed toolchain can build it.
+func GoLine() string {
+	best := ""
+	for name := range pinned {
+		m := pinnedArchiveVersion.FindStringSubmatch(name)
+		if m == nil {
+			continue
+		}
+		if best == "" || compareGoVersions(m[1], best) > 0 {
+			best = m[1]
+		}
+	}
+	if best == "" {
+		return "1.27.0"
+	}
+	return best
+}
+
+// compareGoVersions orders two Go versions such as 1.27.0 and 1.27rc1 by
+// their numeric parts; a release sorts after its release candidates.
+func compareGoVersions(a, b string) int {
+	split := func(v string) ([]int, bool) {
+		pre := false
+		for _, tag := range []string{"rc", "beta"} {
+			if i := strings.Index(v, tag); i >= 0 {
+				v, pre = v[:i], true
+			}
+		}
+		var out []int
+		for _, p := range strings.Split(v, ".") {
+			n := 0
+			fmt.Sscanf(p, "%d", &n)
+			out = append(out, n)
+		}
+		for len(out) < 3 {
+			out = append(out, 0)
+		}
+		return out, pre
+	}
+	pa, preA := split(a)
+	pb, preB := split(b)
+	for i := range pa {
+		if pa[i] != pb[i] {
+			if pa[i] < pb[i] {
+				return -1
+			}
+			return 1
+		}
+	}
+	switch {
+	case preA == preB:
+		return strings.Compare(a, b)
+	case preA:
+		return -1
+	}
+	return 1
+}
+
 // pinnedSum is the SHA-256 this binary trusts for archive.
 func pinnedSum(archive string) (string, bool) {
 	if name, sum, ok := strings.Cut(testPin, "="); ok && name == archive {

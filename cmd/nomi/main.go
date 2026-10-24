@@ -54,9 +54,16 @@ const usage = `usage:
                                         path:line:col: lines, not source snippets
                                         (NOMI_DIAGNOSTICS=short does so for every command)
   nomi fmt [-w|-l] <paths>              format source
-  nomi add <module>[@version]           require a module in go.mod (its latest release
-                                        when no version is given), download it, and
-                                        record its checksums in go.sum
+  nomi new <module path> [dir]          start a project: nomi.toml, go.mod and a
+                                        main.nomi, in dir (default: the path's last element)
+  nomi add <module>[@version]           add a dependency: its latest release when no
+                                        version is given, downloaded, with its checksums
+                                        recorded in go.sum
+  nomi add <directory>                  add the Nomi module in a directory, such as
+                                        nomi add ../shared
+  nomi remove <module>                  remove a dependency no file imports any more
+  nomi update [module]                  move one dependency, or all of them, to its
+                                        latest release of the same module path
   nomi fetch [--target <goos>/<goarch>]... [dir]
                                         download everything the project needs: the
                                         modules go.mod requires and, for Go bindings,
@@ -107,7 +114,7 @@ func main() {
 		os.Args = append([]string{os.Args[0], command}, rest...)
 	}
 	switch command {
-	case "dap", dap.TerminalCommand, "fmt", "messages", "version", "help", "--help", "-h":
+	case "dap", dap.TerminalCommand, "fmt", "messages", "version", "help", "--help", "-h", "new", "remove":
 		// The debugger is started by an editor, which never downloads, and
 		// the others build nothing.
 	default:
@@ -169,6 +176,21 @@ func main() {
 		}
 	} else if command == "add" {
 		if err := runAdd(os.Args[2:], offline); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	} else if command == "new" {
+		if err := runNew(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	} else if command == "remove" {
+		if err := runRemove(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	} else if command == "update" {
+		if err := runUpdate(os.Args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}

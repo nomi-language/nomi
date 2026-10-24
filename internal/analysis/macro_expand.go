@@ -452,7 +452,7 @@ func expandMacro(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite, slo
 	}
 	if extRoot == "" || sameDir(extRoot, site.Root) {
 		keywordErr(fmt.Sprintf("`%s` is a macro this module declares, and a module cannot use its own macros", kd.QualifiedKeyword()),
-			"the compiler runs a macro's code before it checks the module that uses it, so move the macro to a module of its own and require it in go.mod")
+			"the compiler runs a macro's code before it checks the module that uses it, so move the macro to a module of its own, in a directory of its own, and add it with `nomi add <that directory>`")
 		return []ast.Node{kd}
 	}
 	if !kd.Marked {

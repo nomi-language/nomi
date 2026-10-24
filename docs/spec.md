@@ -4679,7 +4679,7 @@ Real value cycles in `once` bindings — where forcing one binding transitively 
 ### File Rules
 
 - One import source per file, derived from the file path (no declaration)
-- An import path that names no file is a compile-time error at the path, in every import form, whether or not the file uses the import: `import lib` with no `lib.nomi` reports ``no module `lib`: no file lib.nomi in this file's directory``. The message names the directory searched, relative to the importing file, and a hint names a sibling file the path is a misspelling of, or a file inside a directory the path names (`sub` is a directory, not a file). `import std/x` with no standard library module `x` is the same error. When `go.mod` requires a module the Go module cache does not hold (§31), the hint names it and says to run `nomi fetch`. When the path's first name is neither a file nor a directory there and is no misspelling of one, and the project's `go.mod` has no `require` line for a module of that name, the message says so too (``no module `csvdata`: no file csvdata.nomi in this file's directory, and go.mod has no `require` line for `csvdata` ``), with a hint to `nomi add` it or to `require` and `replace` one in a directory; a module `go.mod` requires whose directory has no `nomi.toml` is ``no module `csvdata`: go.mod replaces `csvdata` with ./macros/csvdata, which has no nomi.toml``. A declaration whose keyword the failed import would have brought reports nothing more. A selected name the file does not export is an error at the name: `file 'std/io' has no exported name 'nosuchname'`.
+- An import path that names no file is a compile-time error at the path, in every import form, whether or not the file uses the import: `import lib` with no `lib.nomi` reports ``no module `lib`: no file lib.nomi in this file's directory``. The message names the directory searched, relative to the importing file, and a hint names a sibling file the path is a misspelling of, or a file inside a directory the path names (`sub` is a directory, not a file). `import std/x` with no standard library module `x` is the same error. When `go.mod` requires a module the Go module cache does not hold (§31), the hint names it and says to run `nomi fetch`. When the path's first name is neither a file nor a directory there and is no misspelling of one, and the project's `go.mod` has no `require` line for a module of that name, the message says so too (``no module `csvdata`: no file csvdata.nomi in this file's directory, and go.mod has no `require` line for `csvdata` ``), with a hint to run `nomi add`: with the directory, when exactly one directory under the project root (three levels down at most) or beside it holds a Nomi module of that name (`` run `nomi add ../csvdata` to add the module in that directory ``), and with a module path or a directory otherwise; a `replace` of the name with no `require` gives `` go.mod replaces `csvdata` with ../csvdata but does not require it; run `nomi add ../csvdata` ``; a module `go.mod` requires whose directory has no `nomi.toml` is ``no module `csvdata`: go.mod replaces `csvdata` with ./macros/csvdata, which has no nomi.toml``. A declaration whose keyword the failed import would have brought reports nothing more. A selected name the file does not export is an error at the name: `file 'std/io' has no exported name 'nosuchname'`.
 - The `/`-joined segments always name the file: `import utils/inner.Thing` needs `utils/inner.nomi`, and is not a lookup of `inner` inside `utils.nomi`.
 - Files cannot be reopened or split across files
 - Importing `http` does not import `http/request` — each must be imported separately. A facade file can flatten this for its own consumers by re-exporting the items they need (`pub import http/request.{Request, get}` in `http.nomi` lets consumers write `import http.{Request, get}`); it cannot re-export the file `request` itself (see §3 *Re-exporting imported names*).
@@ -8143,7 +8143,9 @@ A Nomi module's identity lives in two files at the module root:
 
 - **`go.mod`** — the Go module path (used by `go` tooling and the
   module proxy), dependency graph (`require` / `replace`), and Go
-  version. Standard `go.mod` syntax; nothing Nomi-specific.
+  version. Standard `go.mod` syntax; nothing Nomi-specific. `nomi` writes
+  it (`nomi new`, `nomi add`, `nomi remove`, `nomi update`, `nomi fetch`),
+  and a Nomi project commits it and `go.sum` without editing either.
 - **`nomi.toml`** — the Nomi-side identity (`[module].name`, the
   module's short name used by other modules' import paths) and the
   entry-point inventory (`[module].entry_points`).
@@ -8169,7 +8171,8 @@ The two files are siblings; neither subsumes the other. Cross-module
 dependencies are Go's `require` directives: a required module whose root
 holds a `nomi.toml` is importable under its `[module].name` (§14). A
 `replace` that points a requirement at a local directory makes that
-directory the module, as in Go.
+directory the module, as in Go; `nomi add ../shared_kit` writes both lines
+above.
 
 ### Dependencies
 
@@ -8180,7 +8183,8 @@ fetches it, with no Go toolchain needed for a module that is all Nomi:
   directly (no `// indirect`), and, for each that is a Nomi module, the
   modules that module's `go.mod` requires and the project's `go.mod` also
   lists. Each is taken at the version the project's `go.mod` requires; `nomi
-  add` and `nomi fetch` keep that list complete, as `go mod tidy` does.
+  add`, `nomi update` and `nomi fetch` keep that list complete, as `go mod
+  tidy` does, and `nomi remove` drops what no module needs any more.
   `run`, `test`, `check` and `build` download them for a Nomi module (a
   `nomi.toml` beside its `go.mod`); a Go module that merely holds `.nomi`
   files leaves its Go dependencies to the `go` command.
@@ -8195,8 +8199,9 @@ fetches it, with no Go toolchain needed for a module that is all Nomi:
   (`GOSUMDB`, default `sum.golang.org`; `GONOSUMDB`, `GOPRIVATE` and
   `GOSUMDB=off` exempt modules as they do for Go). A hash that differs from
   either is an error and installs nothing.
-- **When `go.sum` changes.** `nomi add` and `nomi fetch` write the checksums
-  of what they download to `go.sum`. `nomi run`, `test`, `check` and `build`
+- **When `go.sum` changes.** `nomi add`, `nomi update` and `nomi fetch`
+  write the checksums of what they download to `go.sum`, and `nomi remove`
+  and `nomi update` drop the lines of what they took out. `nomi run`, `test`, `check` and `build`
   download what is missing but, as Go's `-mod=readonly` default, refuse a
   module `go.sum` does not list and say to run `nomi fetch`;
   `GOFLAGS=-mod=mod` lets them write it.
@@ -8300,10 +8305,36 @@ The `nomi` CLI is the single tool:
   macro's keyword expand to (see §44).
 - `nomi tool <module> <name> [args]` — run a module's tool,
   `tools/<name>.nomi`, with every effect (see §44).
+- `nomi new <module path> [dir]` — start a module in `dir` (a new
+  directory named for the path's last element when left out): a
+  `nomi.toml` whose `name` is that element without a `/vN` suffix, written
+  as an identifier (`hello-world` is `hello_world`), with `entry_points =
+  ["main"]`; a `go.mod` with the `module` line and the `go` line of the Go
+  release `nomi` pins; and a `main.nomi` that prints hello. It refuses a
+  directory with a `go.mod`; in one with a `nomi.toml` and no `go.mod` it
+  writes the `go.mod` alone. It prints what it wrote and the next command.
 - `nomi add <module>[@version]` — require a module in `go.mod` (its latest
   release when no version is given, else a full version such as `v1.2.3`),
   with at least the versions of what it requires, download it, and write
-  the checksums to `go.sum`.
+  the checksums to `go.sum`. A Go package's path adds the module that holds
+  it, the longest prefix of the path the proxy has.
+- `nomi add <directory>` — for an argument that starts with `./`, `../` or
+  `/`: require the Nomi module in that directory (`require <its module
+  path> v0.0.0`, from its `go.mod`) and `replace` it with the directory,
+  relative to the project root. A directory without a `go.mod` or a
+  `nomi.toml` is refused.
+- `nomi remove <module>` — take a requirement, and any `replace` of it, out
+  of `go.mod`, with each `// indirect` requirement no remaining module's
+  `go.mod` requires, and their lines out of `go.sum`. `<module>` is the
+  module path or the module's short name. It refuses while a Nomi file of
+  the project imports the module, or binds a Go package of it with
+  `gopkg`, and names the file and line.
+- `nomi update [module]` — move one requirement, or every one not replaced
+  with a directory, to the highest release of its module path, as `go get
+  -u` does: never a new major version (that is another path, `/v2`), and
+  never a pre-release. It raises what the new versions require, writes
+  `go.sum` (dropping the old versions' zip checksums), and prints each
+  change as `<path> <old> -> <new>`.
 - `nomi fetch [--target <goos>/<goarch>]... [dir]` — download everything the
   project needs: the modules (adding to `go.mod` what a Nomi dependency
   requires), and, for a project with Go bindings, the Go toolchain when
@@ -11582,8 +11613,8 @@ the module's public surface, as a `pub` function is.
 
 ### Using one
 
-A file imports the macro's file from a module its `go.mod` requires,
-and writes declarations with the keyword qualified by it and marked with
+A file imports the macro's file from a module its `go.mod` requires
+(`nomi add ../csvdata` adds one in a directory), and writes declarations with the keyword qualified by it and marked with
 `!`, as it calls a function of the file (`io.print`):
 
 ```nomi

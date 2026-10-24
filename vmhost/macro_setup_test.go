@@ -19,10 +19,10 @@ func TestMacro_ModuleSetupErrorsSayWhatIsMissing(t *testing.T) {
 	}{
 		{name: "no require, no replace", gomod: "module rates\n\ngo 1.27.0\n",
 			want: "tables.nomi:1:8: no module `csvdata`: no file csvdata.nomi in this file's directory, and go.mod has no `require` line for `csvdata`",
-			hint: "`nomi add <module path>` requires a published module; for one in a directory, add `require csvdata v0.0.0` and `replace csvdata => <directory>` to go.mod"},
+			hint: "run `nomi add ../csvdata` to add the module in that directory"},
 		{name: "a replace and no require", gomod: "module rates\n\ngo 1.27.0\n\nreplace csvdata => ../csvdata\n",
 			want: "tables.nomi:1:8: no module `csvdata`: no file csvdata.nomi in this file's directory, and go.mod has no `require` line for `csvdata`",
-			hint: "go.mod replaces `csvdata` with ../csvdata, and a replace applies only to a module go.mod requires: add `require csvdata v0.0.0`"},
+			hint: "go.mod replaces `csvdata` with ../csvdata but does not require it; run `nomi add ../csvdata`"},
 		{name: "an item import and no require", gomod: "module rates\n\ngo 1.27.0\n",
 			tables: "import csvdata.table\n\npub table! rate(code: String) -> Maybe<Int> `rates.csv`\n\npub table! currency_name(code: String) -> Maybe<String> `names.csv`\n",
 			want:   "tables.nomi:1:8: no module `csvdata`: no file csvdata.nomi in this file's directory, and go.mod has no `require` line for `csvdata`"},
@@ -68,6 +68,7 @@ func TestMissingImport_NamesGoModOnlyForAModule(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "sub", "other.nomi"), "pub fn two() -> Int {\n    2\n}\n")
 	for _, c := range []struct{ imp, want, not string }{
 		{"helpers", "no module `helpers`: no file helpers.nomi in this file's directory, and go.mod has no `require` line for `helpers`", ""},
+		{"helpers", "run `nomi add <module path>` to add a published module, or `nomi add <directory>` for one on disk", "nomi add ../"},
 		{"tabels", "no module `tabels`: no file tabels.nomi in this file's directory", "go.mod"},
 		{"sub/lib", "no module `sub/lib`: no file lib.nomi in sub/", "go.mod"},
 	} {
