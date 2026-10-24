@@ -46,6 +46,17 @@
 //# types, and body text copied with `Source.mapped`): a bare name that
 //# reaches any other name of the declaring file is an error at the
 //# declaration.
+//#
+//# The declaration states what the expansion declares, and the compiler
+//# checks it. A type name (`one_of! Size`) declares that type; a
+//# declaration with parameters or a result type declares that function,
+//# whose parameters end with the declaration's (a macro may add its own
+//# before them) and whose result is the declared type or a `Result` of it;
+//# and what the declaration names is `pub` exactly when the declaration
+//# is, so a macro writes `pub` when `decl.public` is set. The compiler
+//# gives it the declaration's doc comment, so a macro does not copy
+//# `decl.doc`. An expansion that declares anything else is a defect in the
+//# macro, reported at the declaration.
 
 import {
     bool.Bool
@@ -171,9 +182,12 @@ impl Body {
 /// it: ``pub csvdata.table! rates(code: String) -> Maybe<Int> `data/rates.csv` ``.
 /// `keyword` is the keyword alone (`table`), with no qualifier and no
 /// `!`. `name` is the name as written, a type name (`Size`) when the
-/// declaration declares a type, which the macro tells by its case. `file`
-/// is the declaring file's path from the module root, and `span` is the
-/// declaration's keyword with its `!`.
+/// declaration declares a type, which the macro tells by its case.
+/// `public` is whether it is written `pub`, which what the expansion
+/// declares of `name` must match, and `doc` its doc comment, which the
+/// compiler attaches to that declaration itself. `file` is the declaring
+/// file's path from the module root, and `span` is the declaration's
+/// keyword with its `!`.
 pub struct Declaration {
     keyword: String
     name: String

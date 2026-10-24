@@ -1424,6 +1424,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 		case *ast.KeywordDecl:
 			if e := macroExpansionOf(n); e != nil {
 				c.errors = append(c.errors, e.errs...)
+				c.errors = append(c.errors, e.contractErrors()...)
 				continue
 			}
 			if c.keywordImportFailed(n, nodes) {

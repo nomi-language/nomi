@@ -440,14 +440,14 @@ T
 C macro
 E 0
 N 7
-H 814fa3c49835ab05160c0a25b77cada38b9ac9cd0a588208fedc1e3f51b9c4a4
-T ok <root>/std/macro.nomi :: impl / on_line //! test lines 80-82
-T ok <root>/std/macro.nomi :: impl / line //! test lines 91-97
-T ok <root>/std/macro.nomi :: impl / span //! test lines 146-149
-T ok <root>/std/macro.nomi :: impl / find //! test lines 227-229
-T ok <root>/std/macro.nomi :: impl / error //! test lines 263-269
-T ok <root>/std/macro.nomi :: Source //! test lines 302-312
-T ok <root>/std/macro.nomi :: config //! test lines 370-371
+H 77d8a5532d6ba61e68821c521950fd2752e9a019f76ede9197baf858bd724635
+T ok <root>/std/macro.nomi :: impl / on_line //! test lines 91-93
+T ok <root>/std/macro.nomi :: impl / line //! test lines 102-108
+T ok <root>/std/macro.nomi :: impl / span //! test lines 157-160
+T ok <root>/std/macro.nomi :: impl / find //! test lines 241-243
+T ok <root>/std/macro.nomi :: impl / error //! test lines 277-283
+T ok <root>/std/macro.nomi :: Source //! test lines 316-326
+T ok <root>/std/macro.nomi :: config //! test lines 384-385
 T test result: ok. 7 passed, 0 failed
 T
 C maps

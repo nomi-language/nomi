@@ -32,11 +32,11 @@ import (
 // macro name.
 func MacroDriverName(name, part string) string { return name + "$" + part }
 
-const macroDriverImports = `import std/macro as ext__
+const macroDriverImports = `import std/macro as macro__
 `
 
-const macroDriverTemplate = `fn NAME__declaration(keyword: String, name: String, public: Bool, params: List<ext__.Param>, has_result: Bool, result: ext__.TypeText, has_body: Bool, body_text: String, body_span: ext__.Span, start_line: Int, start_col: Int, indent_col: Int, has_tag: Bool, tag: String, tag_span: ext__.Span, doc: String, file: String, span: ext__.Span) -> ext__.Declaration {
-    body = #ext__.Body{
+const macroDriverTemplate = `fn NAME__declaration(keyword: String, name: String, public: Bool, params: List<macro__.Param>, has_result: Bool, result: macro__.TypeText, has_body: Bool, body_text: String, body_span: macro__.Span, start_line: Int, start_col: Int, indent_col: Int, has_tag: Bool, tag: String, tag_span: macro__.Span, doc: String, file: String, span: macro__.Span) -> macro__.Declaration {
+    body = #macro__.Body{
         text: body_text,
         span: body_span,
         start_line,
@@ -46,7 +46,7 @@ const macroDriverTemplate = `fn NAME__declaration(keyword: String, name: String,
         tag_span: if has_tag { Some(tag_span) } else { None },
     }
 
-    #ext__.Declaration{
+    #macro__.Declaration{
         keyword,
         name,
         public,
@@ -59,34 +59,34 @@ const macroDriverTemplate = `fn NAME__declaration(keyword: String, name: String,
     }
 }
 
-fn NAME__request(decl: ext__.Declaration, config: String) -> ext__.Request {
-    IMPL.request(#ext__.RequestCall{decl, config: ext__.config(config)})
+fn NAME__request(decl: macro__.Declaration, config: String) -> macro__.Request {
+    IMPL.request(#macro__.RequestCall{decl, config: macro__.config(config)})
 }
 
-fn NAME__expand(decl: ext__.Declaration, config: String, inputs: List<ext__.Input>, sites: List<ext__.Site>) -> ext__.Expansion {
-    IMPL.expand(#ext__.ExpandCall{decl, config: ext__.config(config), inputs, sites})
-}
-`
-
-const macroDriverCheckTemplate = `fn NAME__check_all(decls: List<ext__.Declaration>, config: String, inputs: List<ext__.Input>) -> List<ext__.Diagnostic> {
-    IMPL.check_all(#ext__.CheckCall{decls, config: ext__.config(config), inputs})
+fn NAME__expand(decl: macro__.Declaration, config: String, inputs: List<macro__.Input>, sites: List<macro__.Site>) -> macro__.Expansion {
+    IMPL.expand(#macro__.ExpandCall{decl, config: macro__.config(config), inputs, sites})
 }
 `
 
-const macroDriverNavigationTemplate = `fn NAME__hover(decl: ext__.Declaration, inputs: List<ext__.Input>, line: Int, col: Int) -> Maybe<String> {
-    IMPL.hover(#ext__.NavigationCall{decl, inputs, line, col})
+const macroDriverCheckTemplate = `fn NAME__check_all(decls: List<macro__.Declaration>, config: String, inputs: List<macro__.Input>) -> List<macro__.Diagnostic> {
+    IMPL.check_all(#macro__.CheckCall{decls, config: macro__.config(config), inputs})
+}
+`
+
+const macroDriverNavigationTemplate = `fn NAME__hover(decl: macro__.Declaration, inputs: List<macro__.Input>, line: Int, col: Int) -> Maybe<String> {
+    IMPL.hover(#macro__.NavigationCall{decl, inputs, line, col})
 }
 
-fn NAME__definition(decl: ext__.Declaration, inputs: List<ext__.Input>, line: Int, col: Int) -> Maybe<ext__.Span> {
-    IMPL.definition(#ext__.NavigationCall{decl, inputs, line, col})
+fn NAME__definition(decl: macro__.Declaration, inputs: List<macro__.Input>, line: Int, col: Int) -> Maybe<macro__.Span> {
+    IMPL.definition(#macro__.NavigationCall{decl, inputs, line, col})
 }
 
-fn NAME__complete(decl: ext__.Declaration, inputs: List<ext__.Input>, line: Int, col: Int) -> List<ext__.Completion> {
-    IMPL.complete(#ext__.NavigationCall{decl, inputs, line, col})
+fn NAME__complete(decl: macro__.Declaration, inputs: List<macro__.Input>, line: Int, col: Int) -> List<macro__.Completion> {
+    IMPL.complete(#macro__.NavigationCall{decl, inputs, line, col})
 }
 
-fn NAME__actions(decl: ext__.Declaration, inputs: List<ext__.Input>, diagnostic: ext__.Diagnostic) -> List<ext__.Action> {
-    IMPL.actions(#ext__.ActionsCall{decl, inputs, diagnostic})
+fn NAME__actions(decl: macro__.Declaration, inputs: List<macro__.Input>, diagnostic: macro__.Diagnostic) -> List<macro__.Action> {
+    IMPL.actions(#macro__.ActionsCall{decl, inputs, diagnostic})
 }
 `
 
@@ -143,11 +143,11 @@ func MacroDrivers(nodes []ast.Node) []ast.Node {
 					}
 				}
 			case *ast.FieldAccess:
-				if id, ok := v.Object.(*ast.Ident); ok && id.Name == "ext__" {
+				if id, ok := v.Object.(*ast.Ident); ok && id.Name == "macro__" {
 					id.Name = macroDriverAlias
 				}
 			case *ast.QualifiedType:
-				if v.Module == "ext__" {
+				if v.Module == "macro__" {
 					v.Module = macroDriverAlias
 				}
 			}

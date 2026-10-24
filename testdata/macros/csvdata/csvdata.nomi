@@ -8,7 +8,6 @@
 //
 // expands to
 //
-//     /// Exchange rates to the euro, in basis points.
 //     pub fn rate(code: String) -> Maybe<Int> {
 //         case code {
 //             "usd" -> Some(9200)
@@ -16,7 +15,8 @@
 //         }
 //     }
 //
-// The body names the file, under the directory `dir` of the module's
+// and the compiler gives the function the declaration's doc comment. The
+// body names the file, under the directory `dir` of the module's
 // `[csvdata]` table, and takes no tag: it is a path, not CSV. Its first
 // row is a header; every other row is a key and a value. The declaration
 // states the function's type, so its result is a `Maybe`: `None` for a key
@@ -117,17 +117,11 @@ impl Macro for CsvTable {
         quote_keys = param.type_text.text == "String"
         quote_values = value_type == "String"
 
-        doc =
-            decl.doc
-            |> String.lines()
-            |> Iter.map(fn line -> "/// ${line}\n")
-            |> String.join()
-
         visibility = if decl.public { "pub " } else { "" }
 
         header =
             Source.new()
-            |> Source.add("${doc}${visibility}fn ${decl.name}(")
+            |> Source.add("${visibility}fn ${decl.name}(")
             |> Source.mapped(param.name, param.span)
             |> Source.add(": ")
             |> Source.mapped(param.type_text.text, param.type_text.span)

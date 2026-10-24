@@ -160,7 +160,18 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   of the file's names, and that the declaration's types or copied body do
   not write, is an error at the declaration (`macroHygieneErrors`, in
   `CheckTypes`: values by `References`, types by the code's type
-  expressions). A
+  expressions). The contract (`internal/analysis/macro_contract.go`): an
+  expansion declares what its declaration names, a type for a type name
+  and a function for a declaration with parameters or a result, `pub`
+  exactly when the declaration is, the function's parameters ending with
+  the declaration's and its result the declared type or a `Result` of it,
+  types compared resolved; `recordMacroContracts` checks it when the
+  declaring file's signatures are typed (`fileTyping.finish`) and records
+  it with the expansion, so a build that checks none of that file's bodies
+  knows it too, and a mismatch makes `MacroFailed` true. The compiler
+  attaches the declaration's doc comment to what it names
+  (`attachDeclarationDoc`), and `nomi expand` prints it there
+  (`MacroSource`). A
   declaration the macro declined (diagnostics and no source,
   `MacroFailed`), whose run the compiler refused or stopped (an
   effect, a budget, a fault: `MacroResult.Refused`), or whose macro's

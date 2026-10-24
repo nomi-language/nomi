@@ -3,6 +3,7 @@ package analysis
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -197,7 +198,7 @@ func MacroFailed(files map[string][]ast.Node) bool {
 			if !ok {
 				continue
 			}
-			if e := macroExpansionOf(kd); e != nil && e.declined {
+			if e := macroExpansionOf(kd); e != nil && (e.declined || len(e.contractErrors()) > 0) {
 				return true
 			}
 		}
@@ -253,6 +254,9 @@ func MacroErrorsAlone(nodes []ast.Node, checks []TypeError) []TypeError {
 // declaration and its inputs, before its code is checked.
 func MacroErrors(kd *ast.KeywordDecl) []TypeError {
 	if e := macroExpansionOf(kd); e != nil {
+		if contract := e.contractErrors(); len(contract) > 0 {
+			return append(slices.Clone(e.errs), contract...)
+		}
 		return e.errs
 	}
 	return nil

@@ -644,7 +644,7 @@ func TestMacro_RelatedLocationsInTheExpansionMove(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			body := `        Source.new()
-        |> Source.add("pub fn ${decl.name}() -> ")
+        |> Source.add("fn ${decl.name}() -> ")
         |> ` + c.result + `
         |> Source.add(" {\n    \"text\"\n}\n")
         |> Source.expansion()`
@@ -740,9 +740,9 @@ func TestMacro_AModuleThatDoesNotCheckIsReportedAlone(t *testing.T) {
 // A type a keyword declaration writes is the file's use of its import,
 // even when the expansion does not name it.
 func TestMacro_TypesADeclarationWritesAreUses(t *testing.T) {
-	body := `        e = Source.new() |> Source.add("fn origin() -> Int {\n    7\n}\n") |> Source.expansion()
+	body := `        e = Source.new() |> Source.add("fn origin() -> Point {\n    #Point{x: 7}\n}\n") |> Source.expansion()
         #{..e, diagnostics: Declaration.error(decl, "the shape is not described yet").diagnostics}`
-	main := "import {\n    ext.gen\n    shapes.{Point, Size}\n    std/io\n}\n\ngen! origin -> Point\n\nfn main() {\n    io.print(origin())\n}\n"
+	main := "import {\n    ext.gen\n    shapes.{Point, Size}\n    std/io\n}\n\ngen! origin -> Point\n\nfn main() {\n    io.print(origin().x)\n}\n"
 	shapes := "pub struct Point {\n    x: Int\n}\n\npub struct Size {\n    w: Int\n}\n"
 	app := macroModules(t, genMacro(body, ""), map[string]string{"main.nomi": main, "shapes.nomi": shapes})
 	text := checkText(t, filepath.Join(app, "main.nomi"))

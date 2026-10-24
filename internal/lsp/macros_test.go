@@ -197,6 +197,36 @@ func TestMacros_Navigation(t *testing.T) {
 	}
 }
 
+// The function a declaration names carries the declaration's doc comment,
+// once, in place of a doc the macro wrote for it.
+func TestMacros_TheDeclarationsDocReplacesTheMacros(t *testing.T) {
+	root := macroFixture(t)
+	csvdata := filepath.Join(filepath.Dir(root), "csvdata", "csvdata.nomi")
+	src, err := os.ReadFile(csvdata)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const write = `Source.add("${visibility}fn ${decl.name}(")`
+	if !strings.Contains(string(src), write) {
+		t.Fatalf("csvdata no longer writes %s", write)
+	}
+	edited := strings.Replace(string(src), write, `Source.add("/// The macro's own doc.\n/// ${decl.doc}\n${visibility}fn ${decl.name}(")`, 1)
+	if err := os.WriteFile(csvdata, []byte(edited), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s := NewServer()
+	s.docs.SetWorkspaceRoot(root)
+	mainURI, main := openFile(t, s, filepath.Join(root, "main.nomi"))
+	hover, err := s.textDocumentHover(nil, &protocol.HoverParams{TextDocumentPositionParams: positionParams(mainURI, main, strings.Index(main, "rate(")+1)})
+	if err != nil || hover == nil {
+		t.Fatalf("no hover on the call: %v", err)
+	}
+	text := hover.Contents.(protocol.MarkupContent).Value
+	if strings.Count(text, "Exchange rates to the euro") != 1 || strings.Contains(text, "The macro's own doc") {
+		t.Errorf("hover %q, want the declaration's doc once and not the macro's", text)
+	}
+}
+
 // A type a macro declares (cafe's `choices.one_of! Size`) is at the
 // declaration's name for a use of it in another file, for go to
 // definition and hover, and a use of one of its variants is at the word

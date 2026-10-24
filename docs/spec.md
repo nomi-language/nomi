@@ -11567,8 +11567,11 @@ impl Macro for CsvTable {
     }
 
     fn expand(call: ExpandCall) -> Expansion {
+        decl = call.decl
+        visibility = if decl.public { "pub " } else { "" }
+
         Source.new()
-        |> Source.add("pub fn ${call.decl.name}() -> Int {\n    42\n}\n")
+        |> Source.add("${visibility}fn ${decl.name}() -> Int {\n    42\n}\n")
         |> Source.expansion()
     }
 }
@@ -11593,8 +11596,9 @@ import csvdata
 pub csvdata.table! rate(code: String) -> Maybe<Int> `rates.csv`
 ```
 
-A macro's declaration should state the type of what it declares, so a
-reader of the declaration sees the real signature: `rate` answers `None`
+A macro's declaration states the type of what it declares, so a reader
+of the declaration sees the real signature, and the compiler holds the
+expansion to it (*What an expansion declares*, below): `rate` answers `None`
 for a code the table does not have, so its declaration says `->
 Maybe<Int>`, and csvdata refuses `-> Int` with `` a table answers `None`
 for a missing key, so write `-> Maybe<Int>` ``.
@@ -11699,7 +11703,7 @@ file:
   `User`), and a name of its body that the macro copies into the source
   with `Source.mapped`. A bare name in the source that reaches any other
   declaration or import of the declaring file is an error at the
-  declaration, `` the macro `gen` (module ext) expanded `gen! answer` to
+  declaration, `` the macro `gen` (module genkit) expanded `gen! answer` to
   code that names `helper`, which this file declares on line 8: a macro's
   code names only what it declares, what its own imports bring and what
   the declaration writes, a defect in the macro ``. So a macro's code means
@@ -11723,6 +11727,53 @@ file:
 - A diagnostic the macro reports is reported at its span: in the
   declaring file, or in an input file, where the language server publishes
   it on that file.
+
+### What an expansion declares
+
+The declaration says what the expansion declares, and the compiler checks
+the expansion against it after the macro runs:
+
+- A declaration whose name is a type name (`one_of! Size`) declares a type
+  of that name: a struct, an enum, a distinct type, a type alias or an
+  interface.
+- One that writes a parameter list or a result type (`table! rate(code:
+  String) -> Maybe<Int>`, `query! order_counts()`) declares a
+  function of that name. The function's parameters end with the
+  declaration's: the same names and types, in the same order, and a macro
+  may put parameters of its own before them, which it documents (sqlkit's
+  generated functions take a leading `conn: sql.Conn`). When the
+  declaration writes a result type `T`, the function returns `T` or
+  `Result<T, E>` for any `E` (sqlkit's queries return `Result<T,
+  sql.Error>`). One that writes no result type leaves the result to the
+  macro.
+- One that writes neither (`database! main`) names what the macro makes,
+  and need not declare anything of its name.
+
+What the declaration names is `pub` exactly when the declaration is. Types
+compare as the checker resolves them, so `sqlkit.Rows<Orders>`, written
+through the expansion's own import, is the `Rows<Orders>` a declaration
+writes after `import sqlkit.Rows`. A declaration's other names (sqlkit's
+row structs) are the macro's to name and to make public or not.
+
+What the declaration names also carries the declaration's doc comment: the
+compiler attaches it, in place of any doc comment the macro wrote there, so
+a macro does not copy `decl.doc`, and `nomi expand` prints the expansion
+with it.
+
+An expansion that breaks any of these is a defect in the macro, reported
+at the declaration with what it expected and what the expansion declares:
+`` the macro `hello` (module greet) expanded `greet.hello! say -> Int` to
+`pub fn say() -> String`: its result should be `Int`, a defect in the macro
+``, `` ... to `fn say() -> Int`: it should be `pub`, as the declaration
+is ``, `` ... to code that declares no function `say` ``, `` ... to `pub fn
+say(name: String, loud: Bool) -> Int`: its parameters should end with the
+declaration's, `name: String` ``, `` ... its parameter `name` should be
+`String` ``, `` the macro `one_of` (module choices) expanded `choices.one_of!
+Size` to code that declares no type `Size` ``. The program reports it
+alone, as it reports a declaration the macro declined, so a call of the
+function elsewhere is not an error too.
+
+### Declining a declaration
 
 `Declaration.error(decl, message)` is an expansion that declares nothing and
 reports `message` at the declaration's keyword, and `Expansion.error(span,
