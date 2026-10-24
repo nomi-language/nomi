@@ -410,20 +410,20 @@ T
 C locale
 E 0
 N 13
-H 93687872d235d6daa87e8bd4747362539e8dff2feaf4bb3f4f3d4077e25847ed
-T ok <root>/std/locale.nomi :: Locale //! test lines 34-37
-T ok <root>/std/locale.nomi :: impl / to_string //! test lines 76-78
-T ok <root>/std/locale.nomi :: impl / to_string //! test lines 93-99
-T ok <root>/std/locale.nomi :: impl / parse //! test lines 123-128
-T ok <root>/std/locale.nomi :: impl / from_posix //! test lines 139-143
-T ok <root>/std/locale.nomi :: impl / language //! test line 150
-T ok <root>/std/locale.nomi :: impl / script //! test lines 158-159
-T ok <root>/std/locale.nomi :: impl / region //! test lines 167-168
-T ok <root>/std/locale.nomi :: impl / fallbacks //! test lines 180-182
-T ok <root>/std/locale.nomi :: impl / negotiate //! test lines 193-196
-T ok <root>/std/locale.nomi :: impl / available //! test line 211
-T ok <root>/std/locale.nomi :: impl / loaded //! test line 221
-T ok <root>/std/locale.nomi :: impl / load //! test line 241
+H b5368e884456e1553511f51f4b02484b63c0baff7fb9f97d656c01f4372e6dcd
+T ok <root>/std/locale.nomi :: Locale //! test lines 45-48
+T ok <root>/std/locale.nomi :: impl / to_string //! test lines 87-89
+T ok <root>/std/locale.nomi :: impl / to_string //! test lines 104-110
+T ok <root>/std/locale.nomi :: impl / parse //! test lines 134-139
+T ok <root>/std/locale.nomi :: impl / from_posix //! test lines 150-154
+T ok <root>/std/locale.nomi :: impl / language //! test line 161
+T ok <root>/std/locale.nomi :: impl / script //! test lines 169-170
+T ok <root>/std/locale.nomi :: impl / region //! test lines 178-179
+T ok <root>/std/locale.nomi :: impl / fallbacks //! test lines 191-193
+T ok <root>/std/locale.nomi :: impl / negotiate //! test lines 204-207
+T ok <root>/std/locale.nomi :: impl / available //! test line 222
+T ok <root>/std/locale.nomi :: impl / loaded //! test line 232
+T ok <root>/std/locale.nomi :: impl / load //! test line 274
 T test result: ok. 13 passed, 0 failed
 T
 C localize
@@ -496,9 +496,9 @@ T
 C message
 E 0
 N 2
-H 12298645b1df28218034b2719f9eadea05bca3a85fcd1522c99f0d43ef860c58
-T ok <root>/std/message.nomi :: integer //! test lines 381-382
-T ok <root>/std/message.nomi :: list //! test line 434
+H 16ef39f5fcdaade2bff4ad4adb0d56ba2ead596a082ef84b7d570968234259e6
+T ok <root>/std/message.nomi :: integer //! test lines 472-473
+T ok <root>/std/message.nomi :: list //! test line 525
 T test result: ok. 2 passed, 0 failed
 T
 C message_format
