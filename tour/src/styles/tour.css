@@ -156,6 +156,9 @@ pre.nomi-tour {
 .nomi-tree .tree-glyph,
 .nomi-code-gomod .tree-glyph { color: var(--tok-comment); }
 .nomi-tree .tree-dir { font-weight: 600; }
+/* Box-drawing characters fill the line box only at a line height of 1,
+   so a tree's vertical lines join. */
+pre.nomi-tour.nomi-tree { line-height: 1; padding-top: 1em; padding-bottom: 1em; }
 .nomi-code-gomod .tok-kw { color: var(--tok-kw); }
 .nomi-code-gomod .tok-num { color: var(--tok-num); }
 .nomi-code-gomod .tok-comment { color: var(--tok-comment); }
