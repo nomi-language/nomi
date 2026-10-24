@@ -380,8 +380,8 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"vm.hash_value": hashValueHost,
 		// std/message_format's `variant_name`: an enum value's variant.
 		"message_format.variant_name": variantNameHost,
-		"List.compare":               containerCompareHost("List.compare"),
-		"Vector.compare":             containerCompareHost("Vector.compare"),
+		"List.compare":                containerCompareHost("List.compare"),
+		"Vector.compare":              containerCompareHost("Vector.compare"),
 
 		"Range.contains?":      rangeHost(true),
 		"Range.step_by":        rangeStepBy,

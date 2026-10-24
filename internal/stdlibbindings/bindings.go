@@ -313,11 +313,11 @@ func LocaleParts() map[string]cldrdata.Parts {
 		"duration.duration_format_raw":     numbers | plurals | cldrdata.PartUnits | cldrdata.PartLists,
 		"currency.currency_check":          cldrdata.PartCurrencyCodes,
 		"currency.currency_digits_of":      cldrdata.PartCurrencyCodes,
-		"money_format.money_format_raw":     numbers | cldrdata.PartCurrencies | cldrdata.PartCurrencyNames | cldrdata.PartPlurals,
-		"money_format.money_parse_raw":      numbers | cldrdata.PartCurrencies,
-		"message_format.format_raw":         cldrdata.PartListedParents | cldrdata.PartPlurals | cldrdata.PartNumbers,
-		"message_format.noun_raw":           cldrdata.PartListedParents | cldrdata.PartPlurals | cldrdata.PartNumbers,
-		"message_format.load_raw":           cldrdata.PartListedParents | cldrdata.PartPlurals | cldrdata.PartGrammar | cldrdata.PartAvailable,
+		"money_format.money_format_raw":    numbers | cldrdata.PartCurrencies | cldrdata.PartCurrencyNames | cldrdata.PartPlurals,
+		"money_format.money_parse_raw":     numbers | cldrdata.PartCurrencies,
+		"message_format.format_raw":        cldrdata.PartListedParents | cldrdata.PartPlurals | cldrdata.PartNumbers,
+		"message_format.noun_raw":          cldrdata.PartListedParents | cldrdata.PartPlurals | cldrdata.PartNumbers,
+		"message_format.load_raw":          cldrdata.PartListedParents | cldrdata.PartPlurals | cldrdata.PartGrammar | cldrdata.PartAvailable,
 	}
 }
 

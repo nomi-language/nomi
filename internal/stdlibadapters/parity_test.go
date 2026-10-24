@@ -315,7 +315,7 @@ func formatCases() map[string][]argSet {
 			a(loc("en"), 2.5, i(0), i(0), true), a(loc("en"), 1.0, i(3), i(2), true)),
 		"float.float_format_percent": sets(a(loc("en"), 0.256, i(0)), a(loc("fr"), 0.256, i(1)),
 			a(loc("tr"), -0.5, i(0)), a(loc("en"), 0.5, i(-1))),
-		"float.float_parse_in": parses("1,234.5", "1.234,5", "-∞", "NaN", "1e5"),
+		"float.float_parse_in":         parses("1,234.5", "1.234,5", "-∞", "NaN", "1e5"),
 		"float.float_parse_percent_in": parses("12.5%", "12,5 %", "12.5", "-∞%"),
 		"decimal.decimal_format": sets(a(loc("de"), s("1234.50"), i(0), i(2), true), a(loc("en"), s("-0.001"), i(0), i(3), true),
 			a(loc("hi"), s("1234567.5"), i(0), i(1), false), a(loc("ar-EG"), s("12.5"), i(0), i(1), true),
