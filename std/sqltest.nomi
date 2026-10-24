@@ -10,13 +10,15 @@ import {
     bool.Bool.{self, False, True}
     channels.{Channel, Receiver, Sender}
     display.Display
+    duration.Duration
     equatable.Equatable
+    instant.Instant
     int.Int
     iter.Iter
     lists.List
     maybe.Maybe.{self, None, Some}
     results.Result.{self, Err, Ok}
-    sql.{self, Conn, Db, Dialect, Row, Sql, Statement, Value}
+    sql.{self, Conn, ConstraintKind, Db, Dialect, Row, Sql, Statement, Value}
     strings.String
     tasks.Task
     unit.Unit
@@ -398,8 +400,10 @@ impl Display for Failure {
 /// ```
 ///
 /// which it writes with `INSERT INTO nomi_conformance (n, t) VALUES ($1,
-/// $2)` and reads with `SELECT n, t FROM nomi_conformance ORDER BY n`. A
-/// driver's test calls it with a function that opens a connection to a
+/// $2)` and reads with `SELECT n, t FROM nomi_conformance ORDER BY n`. The
+/// timestamp and constraint rules create temporary tables of their own
+/// (`nomi_conformance_times`, `nomi_conformance_parents` and
+/// `nomi_conformance_children`). A driver's test calls it with a function that opens a connection to a
 /// scratch database:
 ///
 /// ```nomi
@@ -429,13 +433,54 @@ pub fn rules() -> List<String> {
 }
 
 /// An `answer` for `Fake.new` that runs the conformance suite's own
-/// statements, so the suite can run against a fake: its query reads back
-/// the rows of the suite's inserts in effect, and every other statement
+/// statements, so the suite can run against a fake: its queries read back
+/// the rows of the suite's inserts in effect (an insert with no time is at
+/// the moment it is read), an insert that breaks one of the suite's
+/// constraints answers that constraint's error, and every other statement
 /// answers no rows.
 pub fn conformance_answer(
     statement: Statement,
     visible: List<Statement>,
 ) -> Result<List<Row>, sql.Error> {
+    if shaped?(statement, insert_parent(0, 0, 0)) {
+        try parent_violation(statement, visible)
+        return Ok([])
+    }
+
+    if shaped?(statement, insert_child(None, 0)) {
+        try child_violation(statement, visible)
+        return Ok([])
+    }
+
+    time_rows = fn keep: (Instant) -> Bool, order: (#(Int, Instant)) -> Int -> {
+        query = "${statement}"
+
+        rows =
+            times(visible)
+            |> Iter.filter(fn #(_, at) -> keep(at))
+            |> Iter.sort_by(order)
+            |> Iter.map(fn #(n, _) -> Row.new(query, [#("n", Value.Int(n))]))
+            |> Iter.to_list()
+
+        Ok(rows)
+    }
+
+    by_n = fn #(n, _): #(Int, Instant) -> n
+
+    if shaped?(statement, times_after(Instant.from_seconds(0))) {
+        bound = instant_param(statement, 0)
+        return time_rows(fn at -> Instant.before?(bound, at), by_n)
+    }
+
+    if shaped?(statement, times_before(Instant.from_seconds(0))) {
+        bound = instant_param(statement, 0)
+        return time_rows(fn at -> Instant.before?(at, bound), by_n)
+    }
+
+    if statement == times_in_order() {
+        return time_rows(fn _ -> True, fn #(_, at) -> Instant.as_nanos(at))
+    }
+
     if statement != read_all() { return Ok([]) }
 
     query = "${statement}"
@@ -452,6 +497,100 @@ pub fn conformance_answer(
         |> Iter.sort_by(fn row -> Row.get<Int>(row, "n") |> Result.with_default(0))
 
     Ok(rows)
+}
+
+// Whether statement is template's SQL, whatever its parameters.
+fn shaped?(statement: Statement, template: Statement) -> Bool {
+    statement.parts == template.parts
+}
+
+fn int_param(statement: Statement, index: Int) -> Maybe<Int> {
+    case Iter.get(statement.params, index) {
+        Some(.Int(n)) -> Some(n)
+        _ -> None
+    }
+}
+
+fn instant_param(statement: Statement, index: Int) -> Instant {
+    case Iter.get(statement.params, index) {
+        Some(.Timestamptz(at)) -> at
+        _ -> Instant.from_seconds(0)
+    }
+}
+
+// The rows of the timestamp rule's table: an insert with no time is at
+// the moment it is read, as the database's clock would have it.
+fn times(visible: List<Statement>) -> List<#(Int, Instant)> {
+    now = Instant.now()
+
+    visible
+    |> Iter.flat_map(fn s -> {
+        n = int_param(s, 0) |> Maybe.with_default(0)
+
+        if shaped?(s, insert_at(0, now)) {
+            [#(n, instant_param(s, 1))]
+        } else if shaped?(s, insert_now(0)) {
+            [#(n, now)]
+        } else {
+            []
+        }
+    })
+    |> Iter.to_list()
+}
+
+fn violation(
+    kind: ConstraintKind,
+    name: String,
+    table: String,
+    column: Maybe<String>,
+) -> sql.Error {
+    #sql.Error.Constraint{kind, name, table: Some(table), column}
+}
+
+// The constraint of the suite's parents table that statement, an insert
+// into it, breaks.
+fn parent_violation(statement: Statement, visible: List<Statement>) -> Result<Unit, sql.Error> {
+    table = "nomi_conformance_parents"
+    id = int_param(statement, 0)
+    k = int_param(statement, 1)
+    c = int_param(statement, 2) |> Maybe.with_default(0)
+    parents = visible |> Iter.filter(fn s -> shaped?(s, insert_parent(0, 0, 0))) |> Iter.to_list()
+
+    if c >= 10 {
+        Err(violation(ConstraintKind.Check, "nomi_conformance_c_small", table, Some("c")))
+    } else if Iter.any?(parents, fn p -> int_param(p, 0) == id) {
+        Err(violation(ConstraintKind.Unique, "${table}_pkey", table, Some("id")))
+    } else if Iter.any?(parents, fn p -> int_param(p, 1) == k) {
+        Err(violation(ConstraintKind.Unique, "${table}_k_key", table, Some("k")))
+    } else {
+        Ok(Unit)
+    }
+}
+
+// The constraint of the suite's children table that statement, an insert
+// into it, breaks.
+fn child_violation(statement: Statement, visible: List<Statement>) -> Result<Unit, sql.Error> {
+    table = "nomi_conformance_children"
+    parent_id = int_param(statement, 1)
+
+    parent? = Iter.any?(visible, fn s -> {
+        shaped?(s, insert_parent(0, 0, 0)) and int_param(s, 0) == parent_id
+    })
+
+    if int_param(statement, 0) == None {
+        Err(violation(ConstraintKind.NotNull, "${table}_n_not_null", table, Some("n")))
+    } else if !parent? {
+        Err(
+            violation(
+                ConstraintKind.ForeignKey,
+                "${table}_parent_id_fkey",
+                table,
+                Some("parent_id"),
+            )
+        )
+    } else {
+        Ok(Unit)
+    }
 }
 
 fn create_table() -> Statement {
@@ -562,6 +701,91 @@ fn insert_then<T>(n: Int, outcome: Result<T, sql.Error>) -> (Conn) -> Result<T, 
     fn tx -> {
         _ = try Conn.exec(tx, insert(n, None))
         outcome
+    }
+}
+
+// The table of the timestamp rule: `at` defaults to the database's own
+// clock.
+fn times_table() -> Statement {
+    Sql"CREATE TEMPORARY TABLE nomi_conformance_times (n INTEGER NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+}
+
+fn insert_at(n: Int, at: Instant) -> Statement {
+    Sql"INSERT INTO nomi_conformance_times (n, at) VALUES (${n}, ${at})"
+}
+
+fn insert_now(n: Int) -> Statement {
+    Sql"INSERT INTO nomi_conformance_times (n) VALUES (${n})"
+}
+
+fn times_after(at: Instant) -> Statement {
+    Sql"SELECT n FROM nomi_conformance_times WHERE at > ${at} ORDER BY n"
+}
+
+fn times_before(at: Instant) -> Statement {
+    Sql"SELECT n FROM nomi_conformance_times WHERE at < ${at} ORDER BY n"
+}
+
+fn times_in_order() -> Statement {
+    Sql"SELECT n FROM nomi_conformance_times ORDER BY at"
+}
+
+// The tables of the constraint rule. Postgres names each constraint the
+// schema leaves unnamed: `<table>_pkey`, `<table>_<column>_key`,
+// `<table>_<column>_fkey`.
+fn parents_table() -> Statement {
+    Sql"CREATE TEMPORARY TABLE nomi_conformance_parents (id INTEGER PRIMARY KEY, k INTEGER UNIQUE, c INTEGER CONSTRAINT nomi_conformance_c_small CHECK (c < 10))"
+}
+
+fn children_table() -> Statement {
+    Sql"CREATE TEMPORARY TABLE nomi_conformance_children (n INTEGER NOT NULL, parent_id INTEGER REFERENCES nomi_conformance_parents (id))"
+}
+
+fn insert_parent(id: Int, k: Int, c: Int) -> Statement {
+    Sql"INSERT INTO nomi_conformance_parents (id, k, c) VALUES (${id}, ${k}, ${c})"
+}
+
+fn insert_child(n: Maybe<Int>, parent_id: Int) -> Statement {
+    Sql"INSERT INTO nomi_conformance_children (n, parent_id) VALUES (${n}, ${parent_id})"
+}
+
+// The n of each row a statement reads.
+fn read_ns(conn: Conn, statement: Statement) -> Result<List<Int>, String> {
+    rows = try step(Conn.query(conn, statement), "`${statement}`")
+    rows |> Iter.map(fn row -> step(Row.get<Int>(row, "n"), "read n")) |> Result.collect()
+}
+
+fn expect_read(conn: Conn, statement: Statement, expected: List<Int>) -> Result<Unit, String> {
+    found = try read_ns(conn, statement)
+
+    if found == expected {
+        Ok(Unit)
+    } else {
+        Err("`${statement}` read the rows ${found}, not ${expected}")
+    }
+}
+
+// statement breaks the constraint `name` of kind.
+fn expect_constraint(
+    conn: Conn,
+    statement: Statement,
+    kind: ConstraintKind,
+    name: String,
+) -> Result<Unit, String> {
+    case Conn.exec(conn, statement) {
+        Err(#sql.Error.Constraint{
+            kind: found,
+            name: found_name,
+            table: _,
+            column: _,
+        }) when found == kind and found_name == name ->
+            Ok(Unit)
+
+        Err(e) ->
+            Err("`${statement}` answered `${e}`, not the ${kind} constraint `${name}`")
+
+        Ok(_) ->
+            Err("`${statement}` answered Ok, not the ${kind} constraint `${name}`")
     }
 }
 
@@ -909,6 +1133,64 @@ fn checks() -> List<#(String, (Conn) -> Result<Unit, String>)> {
                     .Failed(_) -> expect_closed(Conn.ping(conn), "ping after the trap")
                     _ -> Err("the trapping body's task did not fail")
                 }
+            },
+        ),
+        #(
+            "an Instant compares in time order with the database's own timestamps",
+            fn conn -> {
+                _ = try step(Conn.exec(conn, times_table()), "create the table")
+                now = Instant.now()
+                hour_ago = now - Duration.hours(1)
+                hour_later = now + Duration.hours(1)
+                _ = try step(Conn.exec(conn, insert_at(1, hour_ago)), "insert an hour ago")
+                _ = try step(Conn.exec(conn, insert_now(2)), "insert at CURRENT_TIMESTAMP")
+                _ = try step(Conn.exec(conn, insert_at(3, hour_later)), "insert an hour later")
+                try expect_read(conn, times_after(hour_ago), [2, 3])
+                try expect_read(conn, times_before(hour_later), [1, 2])
+                expect_read(conn, times_in_order(), [1, 2, 3])
+            },
+        ),
+        #(
+            "a constraint error names the constraint as Postgres does",
+            fn conn -> {
+                _ = try step(Conn.exec(conn, parents_table()), "create the parents")
+                _ = try step(Conn.exec(conn, children_table()), "create the children")
+                _ = try step(Conn.exec(conn, insert_parent(1, 10, 0)), "insert a parent")
+
+                try expect_constraint(
+                    conn,
+                    insert_parent(2, 10, 0),
+                    ConstraintKind.Unique,
+                    "nomi_conformance_parents_k_key",
+                )
+
+                try expect_constraint(
+                    conn,
+                    insert_parent(1, 20, 0),
+                    ConstraintKind.Unique,
+                    "nomi_conformance_parents_pkey",
+                )
+
+                try expect_constraint(
+                    conn,
+                    insert_parent(3, 30, 10),
+                    ConstraintKind.Check,
+                    "nomi_conformance_c_small",
+                )
+
+                try expect_constraint(
+                    conn,
+                    insert_child(None, 1),
+                    ConstraintKind.NotNull,
+                    "nomi_conformance_children_n_not_null",
+                )
+
+                expect_constraint(
+                    conn,
+                    insert_child(Some(1), 99),
+                    ConstraintKind.ForeignKey,
+                    "nomi_conformance_children_parent_id_fkey",
+                )
             },
         ),
     ]

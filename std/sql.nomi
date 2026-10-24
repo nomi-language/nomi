@@ -37,8 +37,7 @@ import {
 
 /// A connection to a database, or a transaction on one. A driver
 /// implements it; code that reads or writes a database takes a `Conn`, so
-/// one function serves a connection, a pool, a transaction and a test's
-/// fake.
+/// one function serves a connection, a transaction and a test's fake.
 ///
 /// Every driver follows these rules, and `std/sqltest`'s conformance suite
 /// checks each:
@@ -54,6 +53,11 @@ import {
 /// - `each_row` calls `f` with each row in order and stops when `f`
 ///   returns `False`.
 /// - `exec` answers the number of rows the statement changed.
+/// - A `Timestamptz` compares in time order with the timestamps the
+///   database writes itself (`DEFAULT CURRENT_TIMESTAMP`), in `WHERE` and
+///   `ORDER BY`.
+/// - A constraint error's `name` is the constraint's name as Postgres
+///   reports it (see `Error.Constraint`).
 /// - `close` closes the connection, whichever of its `Conn`s it is called
 ///   on: the connection itself or a transaction or savepoint `begin`
 ///   returned. A transaction still open is rolled back with every savepoint
@@ -570,9 +574,18 @@ pub enum Error {
     Connection {message: String}
 
     /// A constraint rejected the statement. `name` is the constraint's
-    /// name as the schema declares it (`users_email_key`), which both
-    /// SQLite and Postgres report; `table` and `column` are there when the
-    /// engine says.
+    /// name, the same on every engine: the name the schema gives it
+    /// (`CONSTRAINT name`, or a unique index's name), else the name
+    /// Postgres gives a constraint the schema leaves unnamed:
+    /// `<table>_pkey` for a primary key, `<table>_<columns>_key` for a
+    /// unique one (`users_email_key`), `<table>_<columns>_fkey` for a
+    /// foreign key, `<table>_<column>_check` for a check that reads one
+    /// column (`<table>_check` for one that reads several), and
+    /// `<table>_<column>_not_null` for a not-null column. Postgres reports
+    /// these names itself, but for not-null, which it reports by column; a
+    /// driver for an engine that does not (SQLite reports columns or an
+    /// expression) works them out from the schema. `table` and `column`
+    /// are there when the driver knows them.
     Constraint {kind: ConstraintKind, name: String, table: Maybe<String>, column: Maybe<String>}
 
     /// The transaction conflicted with another and was rolled back. Run it
