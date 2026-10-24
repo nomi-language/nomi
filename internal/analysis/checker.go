@@ -13327,6 +13327,13 @@ func (c *checker) checkTryBoundary(operand *EnumType, at ast.Node) {
 	}
 	boundary := c.returnTy
 	if boundary == nil && c.currentFnName != "" {
+		// A function that declares a return type the resolver could not
+		// build (`-> Result<Unit, LoadError>` with LoadError not imported)
+		// has an error at that type and no boundary to check against: it
+		// does not return Unit.
+		if fn := c.currentFnDecl; fn != nil && fn.ReturnTypeExpr != nil && c.tryBoundary == "fn "+fn.Name {
+			return
+		}
 		boundary = TypeUnit
 	}
 	if boundary == nil {
