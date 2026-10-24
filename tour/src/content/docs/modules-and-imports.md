@@ -327,10 +327,20 @@ each other. The `nomi.toml` alone makes a module. The standard library is one
 module, with a `nomi.toml` and no `go.mod`.
 
 A module that uses other modules, or that you publish for others to use, also
-needs a `go.mod` file. Nomi publishes and downloads modules the same way Go
-does, so it uses Go's file to give the module's full name and list the modules
-it uses. You don't need Go installed for this. Write the file by hand, or with
-`go mod init` if you have Go:
+has a `go.mod` file. Nomi publishes and downloads modules the same way Go
+does, so it keeps Go's file to give the module's full name and list the
+modules it uses. You don't need Go installed, and you don't edit `go.mod`
+yourself: `nomi` writes it. Start a project with `nomi new` and the module's
+full name, which is usually the address of its repository:
+
+```console
+$ nomi new github.com/you/myproject
+wrote myproject/nomi.toml, myproject/go.mod and myproject/main.nomi
+next: cd myproject && nomi run main.nomi
+```
+
+The project's short name is the last part of the full name, `myproject`.
+The `go.mod` it writes holds the full name and the Go version:
 
 ```gomod
 module github.com/you/myproject
@@ -338,12 +348,13 @@ module github.com/you/myproject
 go 1.27.0
 ```
 
-The `module` line is the module's full name, which is usually the address of
-its repository.
+A module that already has a `nomi.toml` gets its `go.mod` from
+`nomi new github.com/you/myproject .` in its directory.
 
 `nomi.toml` describes the Nomi side of the module: its short name and its
 entry points. `go.mod` lists its **dependencies**, the other modules it uses.
-To add a dependency, run `nomi add` with the module's full name:
+Commit `go.mod` and `go.sum` with your code. To add a dependency, run `nomi
+add` with the module's full name:
 
 ```console
 $ nomi add github.com/user/somelib
@@ -358,6 +369,31 @@ $ nomi add github.com/user/somelib
 - It writes the module's checksum to `go.sum`. A checksum is a fingerprint of
   the module's files. A later download that doesn't match it is refused, so
   everyone who builds the project gets the same code.
+
+A module that isn't published, such as one beside your project, is added by
+its directory. The path starts with `./` or `../`:
+
+```console
+$ nomi add ../shared
+```
+
+`go.mod` then requires the module and points it at that directory:
+
+```gomod
+require example.com/shared v0.0.0
+
+replace example.com/shared => ../shared
+```
+
+Two more commands change the list:
+
+- `nomi remove github.com/user/somelib` takes a dependency out of `go.mod`
+  and `go.sum`. It refuses while a file still imports it, and names the file.
+- `nomi update` moves every dependency to its latest release, and `nomi
+  update github.com/user/somelib` moves one. It prints each change, such as
+  `github.com/user/somelib v1.2.0 -> v1.3.0`. A new major version has a new
+  full name ending in `/v2`, so `nomi update` never takes it; add it with
+  `nomi add github.com/user/somelib/v2`.
 
 Other commands download dependencies too:
 

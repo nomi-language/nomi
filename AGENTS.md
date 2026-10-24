@@ -427,8 +427,13 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   it. `internal/modfetch` downloads missing ones through the module proxy
   protocol and the checksum database with `golang.org/x/mod`, no `go`
   command, and writes `go.mod` and `go.sum` for `nomi add` and `nomi
-  fetch`. The CLI installs it as `modcache.SetFetcher`, so `run`, `test`,
-  `check` and `build` download, for a Nomi module, before the front end
+  fetch`, and edits them for `nomi add <directory>` (a `require` and a
+  local `replace`), `nomi remove` and `nomi update`
+  (`internal/modfetch/edit.go`); `nomi new` writes a project's first
+  `go.mod`. A Nomi user never edits `go.mod` or runs `go`, so an error or
+  hint about a missing requirement names the `nomi` command that fixes it,
+  never a directive to write. The CLI installs it as `modcache.SetFetcher`,
+  so `run`, `test`, `check` and `build` download, for a Nomi module, before the front end
   reads the cache; the language server installs none and never downloads.
   Under `go test` a download refuses unless `GOMODCACHE` is set; tests
   serve modules from a `file://` GOPROXY and a fake checksum database

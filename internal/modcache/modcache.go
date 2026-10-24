@@ -426,11 +426,122 @@ func ImportProblem(root, name string) (problem, hint string, unlisted bool) {
 	problem = fmt.Sprintf("go.mod has no `require` line for `%s`", name)
 	for _, r := range g.GoMod.Replace {
 		if named(r.Old.Path) && r.New.Version == "" {
-			return problem, fmt.Sprintf("go.mod replaces `%s` with %s, and a replace applies only to a module go.mod requires: add `require %s v0.0.0`",
-				r.Old.Path, r.New.Path, r.Old.Path), true
+			return problem, fmt.Sprintf("go.mod replaces `%s` with %s but does not require it; run `nomi add %s`",
+				r.Old.Path, r.New.Path, AddArg(r.New.Path)), true
 		}
 	}
-	return problem, fmt.Sprintf("`nomi add <module path>` requires a published module; for one in a directory, add `require %s v0.0.0` and `replace %s => <directory>` to go.mod", name, name), true
+	if dir := findLocalModule(root, name); dir != "" {
+		return problem, fmt.Sprintf("run `nomi add %s` to add the module in that directory", dir), true
+	}
+	return problem, "run `nomi add <module path>` to add a published module, or `nomi add <directory>` for one on disk", true
+}
+
+// AddArg spells a directory, relative to the project root, as `nomi add`
+// takes it: a local path starts with ./ or ../, so it is not read as a
+// module path.
+func AddArg(dir string) string {
+	dir = filepath.ToSlash(dir)
+	if filepath.IsAbs(dir) || dir == "." || dir == ".." || strings.HasPrefix(dir, "./") || strings.HasPrefix(dir, "../") {
+		return dir
+	}
+	return "./" + dir
+}
+
+// findLocalModule answers, relative to root, a directory near root that
+// holds a Nomi module of that name (a nomi.toml naming it, or a go.mod whose
+// module path ends in it, beside a nomi.toml): one under root, at most three
+// levels down, or a sibling of root. "" when there is none or several.
+func findLocalModule(root, name string) string {
+	var found []string
+	consider := func(dir string) {
+		if sameDir(dir, root) || !isFile(filepath.Join(dir, "nomi.toml")) {
+			return
+		}
+		data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+		if err != nil {
+			return
+		}
+		path := modfile.ModulePath(data)
+		manifest, _ := os.ReadFile(filepath.Join(dir, "nomi.toml"))
+		if path == name || pathBase(path) == name || manifestNames(string(manifest), name) {
+			found = append(found, dir)
+		}
+	}
+	var walk func(dir string, depth int)
+	walk = func(dir string, depth int) {
+		if depth > 3 {
+			return
+		}
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			return
+		}
+		for _, e := range entries {
+			if !e.IsDir() || strings.HasPrefix(e.Name(), ".") || e.Name() == "node_modules" {
+				continue
+			}
+			sub := filepath.Join(dir, e.Name())
+			consider(sub)
+			walk(sub, depth+1)
+		}
+	}
+	walk(root, 1)
+	if parent := filepath.Dir(root); parent != root {
+		if entries, err := os.ReadDir(parent); err == nil {
+			for _, e := range entries {
+				if e.IsDir() && !strings.HasPrefix(e.Name(), ".") {
+					consider(filepath.Join(parent, e.Name()))
+				}
+			}
+		}
+	}
+	if len(found) != 1 {
+		return ""
+	}
+	rel, err := filepath.Rel(root, found[0])
+	if err != nil {
+		return ""
+	}
+	return AddArg(rel)
+}
+
+// manifestNames reports whether a nomi.toml's text gives its module the
+// name name, read loosely: a `name = "..."` line.
+func manifestNames(text, name string) bool {
+	for _, line := range strings.Split(text, "\n") {
+		key, value, ok := strings.Cut(line, "=")
+		if ok && strings.TrimSpace(key) == "name" && strings.Trim(strings.TrimSpace(value), `"'`) == name {
+			return true
+		}
+	}
+	return false
+}
+
+func sameDir(a, b string) bool {
+	ai, errA := os.Stat(a)
+	bi, errB := os.Stat(b)
+	return errA == nil && errB == nil && os.SameFile(ai, bi)
+}
+
+// LocalReplace answers the directory f, the go.mod at root, replaces m with
+// when it is a local one.
+func LocalReplace(f *modfile.File, root string, m module.Version) (string, bool) {
+	return localReplace(f, root, m)
+}
+
+// ReplacedVersion answers the module version whose files stand for m under
+// f's replace directives.
+func ReplacedVersion(f *modfile.File, m module.Version) module.Version {
+	return replacedVersion(f, m)
+}
+
+// PathBase is the last element of a module path, without a /vN major
+// version suffix: `project` for github.com/you/project/v2.
+func PathBase(p string) string {
+	if prefix, _, ok := module.SplitPathVersion(p); ok && prefix != "" {
+		p = prefix
+	}
+	return pathBase(p)
 }
 
 // pathBase is the last element of a module path.

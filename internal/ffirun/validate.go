@@ -49,8 +49,8 @@ func validateDiscoveredGoBindings(projectRoot string, packages []DiscoveredPacka
 			if !goModProvidesImportPath(projectRoot, pkg.ImportPath) {
 				problems = append(problems, fmt.Sprintf(
 					"%s: Go package %q is not provided by the current Go module, a require, or a replace in go.mod; "+
-						"add its module with `nomi add <module>` or add an explicit require/replace",
-					packageLocation(projectRoot, pkg), pkg.ImportPath))
+						"run `nomi add %s` to add its module",
+					packageLocation(projectRoot, pkg), pkg.ImportPath, pkg.ImportPath))
 			} else {
 				// A required module whose source is not on disk: the
 				// adapters are generated from that source.

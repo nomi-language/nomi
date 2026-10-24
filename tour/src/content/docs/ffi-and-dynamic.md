@@ -157,8 +157,8 @@ go-bindings/
 └── urls.go
 ```
 
-The `go.mod` is an ordinary Go module file. It names your module and your own
-Go dependencies. It says nothing about Nomi:
+The `go.mod` is an ordinary Go module file, the one `nomi new` writes. It
+names your module and your own Go dependencies. It says nothing about Nomi:
 
 ```gomod
 module gobindings
@@ -166,8 +166,10 @@ module gobindings
 go 1.27.0
 ```
 
-To use a third-party Go package, add its module with `nomi add` (or with
-`go get`, if you have Go) in the project directory. Then import the package
+To use a third-party Go package, add its module with `nomi add` in the
+project directory: `nomi add github.com/user/gopkg` takes a package's path
+as well as its module's. If you have Go, `go get` works on the same file.
+Then import the package
 in your `.go` file. A `gopkg` can also name a package from a module you added,
 with no adapter file, as long as its functions use the types in the table
 above.

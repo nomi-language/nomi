@@ -148,8 +148,9 @@ func publishFiles(t *testing.T, proxy, path, version string, files map[string]st
 	if err := modzip.Create(&zipBuf, module.Version{Path: path, Version: version}, zf); err != nil {
 		t.Fatal(err)
 	}
+	list, _ := os.ReadFile(filepath.Join(dir, "list"))
 	for name, data := range map[string][]byte{
-		"list":            []byte(version + "\n"),
+		"list":            append(list, []byte(version+"\n")...),
 		version + ".info": []byte(`{"Version":"` + version + `","Time":"2026-01-01T00:00:00Z"}`),
 		version + ".mod":  []byte(files["go.mod"]),
 		version + ".zip":  zipBuf.Bytes(),

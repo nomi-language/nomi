@@ -85,7 +85,7 @@ func toolPath(dir, module, name string) (string, error) {
 		modRoot = index[module]
 	}
 	if modRoot == "" {
-		return "", fmt.Errorf("no module %s: it is neither this module nor one its go.mod requires", module)
+		return "", fmt.Errorf("no module %s: it is neither this module nor one its go.mod requires; add it with `nomi add <module path>`, or `nomi add <directory>` for one on disk", module)
 	}
 	path := filepath.Join(modRoot, "tools", filepath.FromSlash(name)+".nomi")
 	if _, err := os.Stat(path); err != nil {

@@ -1604,7 +1604,7 @@ func (c *checker) checkGoImport(n *ast.ExternPackage) {
 	}
 	e := TypeError{Line: line, Col: col, Message: fmt.Sprintf("gopkg %q: %s", n.ImportPath, why)}
 	if strings.HasPrefix(why, "outside ") {
-		e = e.WithHint(fmt.Sprintf("add it with `go get %s`, or add a require or replace for its module to go.mod", n.ImportPath))
+		e = e.WithHint(fmt.Sprintf("run `nomi add %s` to add its module", n.ImportPath))
 	}
 	c.report(e)
 }

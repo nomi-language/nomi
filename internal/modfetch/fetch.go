@@ -442,8 +442,12 @@ func (f *fetcher) checkDB(m module.Version, suffix, hash string) error {
 // Added is what Add put in go.mod.
 type Added struct {
 	Module module.Version
-	// Dir is the module's extracted directory in the module cache.
+	// Dir is the module's directory: its extracted copy in the module
+	// cache, or the directory AddLocal added.
 	Dir string
+	// Replace is the replace target AddLocal wrote, relative to the
+	// project root; "" for a module from the proxy.
+	Replace string
 }
 
 // Add requires module arg (`path` or `path@version`; no version, or
@@ -460,26 +464,34 @@ func Add(root, arg string, opts Options) (Added, error) {
 	if err := module.CheckPath(path); err != nil {
 		return Added{}, fmt.Errorf("%s: %w", arg, err)
 	}
-	version := query
 	switch {
 	case query == "" || query == "latest":
-		version, err = f.latest(path)
-		if err != nil {
-			return Added{}, fmt.Errorf("finding the latest version of %s: %w", path, err)
-		}
 	case semver.IsValid(query) && semver.Canonical(query) == query || module.IsPseudoVersion(query):
 	case semver.IsValid(query):
 		return Added{}, fmt.Errorf("%s: write the full version, %s", arg, semver.Canonical(query))
 	default:
 		return Added{}, fmt.Errorf("%s: a version is `latest` or a full semantic version such as v1.2.3", arg)
 	}
-	m := module.Version{Path: path, Version: version}
-	if err := module.Check(m.Path, m.Version); err != nil {
-		return Added{}, err
-	}
-	modData, err := f.goModOf(m)
-	if err != nil {
-		return Added{}, err
+	// A Go package's path names the module that holds it, as `go get`
+	// reads one: the longest prefix of it the proxy has.
+	var m module.Version
+	var modData []byte
+	var firstErr error
+	for candidate := path; ; {
+		m, modData, err = f.resolve(candidate, query)
+		if err == nil {
+			path = candidate
+			break
+		}
+		var off *offlineError
+		if firstErr == nil {
+			firstErr = err
+		}
+		parent := candidate[:max(strings.LastIndex(candidate, "/"), 0)]
+		if errors.As(err, &off) || parent == "" || module.CheckPath(parent) != nil {
+			return Added{}, firstErr
+		}
+		candidate = parent
 	}
 	reqs, err := parseRequires(m.Path+"@"+m.Version+"/go.mod", modData)
 	if err != nil {
@@ -534,6 +546,28 @@ func Add(root, arg string, opts Options) (Added, error) {
 		}
 	}
 	return added, nil
+}
+
+// resolve answers module path at query (`latest` when empty, else a full
+// version) and its go.mod.
+func (f *fetcher) resolve(path, query string) (module.Version, []byte, error) {
+	version := query
+	if query == "" || query == "latest" {
+		v, err := f.latest(path)
+		if err != nil {
+			return module.Version{}, nil, fmt.Errorf("finding the latest version of %s: %w", path, err)
+		}
+		version = v
+	}
+	m := module.Version{Path: path, Version: version}
+	if err := module.Check(m.Path, m.Version); err != nil {
+		return module.Version{}, nil, err
+	}
+	data, err := f.goModOf(m)
+	if err != nil {
+		return module.Version{}, nil, err
+	}
+	return m, data, nil
 }
 
 // goModOf answers m's go.mod: from the module cache, else the proxy,
@@ -656,6 +690,16 @@ func (s *goSum) add(key, hash string) {
 	}
 	s.lines[key] = append(s.lines[key], hash)
 	s.added = true
+}
+
+// drop removes the lines of each key keep answers false for.
+func (s *goSum) drop(keep func(key string) bool) {
+	for k := range s.lines {
+		if !keep(k) {
+			delete(s.lines, k)
+			s.added = true
+		}
+	}
 }
 
 // write writes go.sum back, sorted as the go command sorts it, when lines
