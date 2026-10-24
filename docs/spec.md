@@ -11553,19 +11553,14 @@ A module declares the keyword and the type whose impls expand it, and
 implements `Macro` from `std/macro` for the type in the same file:
 
 ```nomi
-import std/macro.{ExpandCall, Expansion, Macro, Request, RequestCall, Source}
+import std/macro.{ExpandCall, Expansion, Macro, Source}
 
-/// A lookup function over the rows of a CSV file.
-pub macro table: CsvTable
+/// A function that answers 42.
+pub macro answer: Answer
 
-type CsvTable
+type Answer
 
-impl Macro for CsvTable {
-    fn request(call: RequestCall) -> Request {
-        files = call.decl.body |> Maybe.map(fn body -> [body.text]) |> Maybe.with_default([])
-        #Request{files, sites: []}
-    }
-
+impl Macro for Answer {
     fn expand(call: ExpandCall) -> Expansion {
         decl = call.decl
         visibility = if decl.public { "pub " } else { "" }
@@ -11579,9 +11574,13 @@ impl Macro for CsvTable {
 
 `macro name: Type` names the keyword and the type; the type must be one
 the file declares, and the file must implement `Macro` for it:
-`` `CsvTable` implements no `Macro` in this file, so the macro
-`table` has nothing to run `` otherwise. A `pub` macro is part of
-the module's public surface, as a `pub` function is.
+`` `Answer` implements no `Macro` in this file, so the macro
+`answer` has nothing to run `` otherwise. `expand` is the one function
+an impl must write: `request`, which says what to read, has a default
+that asks for nothing, so a macro writes it only when it reads files or
+other declarations (csvdata's `table`, below, asks for its CSV file). A
+`pub` macro is part of the module's public surface, as a `pub` function
+is.
 
 ### Using one
 
@@ -11629,25 +11628,33 @@ two of its impl's functions. Each takes one record, so a macro reads only
 the fields it uses. `request` is given a `RequestCall`, the `decl` and
 `config` below, and answers what to read: `files`, paths or globs
 (`data/*.csv`) from the declaring module's root, and `sites`, keywords
-whose declarations in the module the macro wants to know. `expand` is then
-given an `ExpandCall`, whose fields are:
+whose declarations in the module the macro wants to know. Each is empty
+unless the macro names some (`#Request{files: [path]}`), and the default
+`request` answers `#Request{}`. `expand` is then given an `ExpandCall`,
+whose fields are:
 
 - `decl`, the `Declaration` as the parser read it: its keyword (alone,
   `table`, with no qualifier or `!`), name, visibility, parameters
   and result type as written (`TypeText`: the text, which the macro
   never resolves, and where it is), its raw body (`Body`: the text without
   the indentation a multi-line body's lines share, where each line starts,
-  so `Body.span` places a part of it, its tag, `Some("Sql")` for
+  so `Body.span_at` places a part of it, its tag, `Some("Sql")` for
   ``Sql`...` `` and `None` for an untagged body, and the tag's span,
   `tag_span`), its doc comment, the declaring file's path from the module
-  root, and the keyword's position, its `!` included. A macro that wants
+  root, the keyword's position, its `!` included (`span`), and the name's
+  (`name_span`), wherever the parser read it. A macro that wants
   a tag, or none, says so with `Expansion.error` at the tag or the body:
   csvdata's `table` body is a path, so ``Csv`rates.csv` `` is `` a
   table's body is the path of its CSV file and takes no tag: remove
   `Csv` ``, under `Csv`;
 - `config`, the table of the declaring module's `nomi.toml` named after the
   macro's module (`[csvdata]`), as `Json`, `Json.Null` when there is
-  none;
+  none. Nomi reads two tables of `nomi.toml` itself, `[module]` and
+  `[i18n]`, so a macro of a module named `module` or `i18n` cannot be
+  used: a declaration with its keyword is the error `` the macro `gen`
+  cannot be used: its module is named `i18n`, so its settings would be
+  nomi.toml's `[i18n]` table, which is Nomi's own ``, and declares
+  nothing;
 - `inputs`, each requested file that exists, with its text. A path or glob
   that leaves the module root, by `..` or a symbolic link, is an error at
   the declaration, and nothing outside it is read;
@@ -11655,17 +11662,32 @@ given an `ExpandCall`, whose fields are:
   files, each with its name, file and position.
 
 A `Span` is a file's path from the module root, and a line, column, end line
-and end column, columns counting bytes. `Span.on_line` places text on a line
-of an input after the text before it, as a CSV cell is placed.
+and end column, columns counting bytes. A macro reads its body and inputs
+as `String`s, so it finds a piece by its offsets, counted in graphemes as
+`String.slice` counts them, and `std/macro` turns the offsets into a span:
+`Body.span_at(body, start, end)` for a piece of the body, on as many lines
+as it covers, `Input.span_at(input, start, end)` for a piece of an input,
+and `Span.on_line(file, line, text, start, end)` for a piece of a line
+`text` of an input that the macro reads line by line, as a CSV cell is
+placed. `Span.line` is a whole line.
 
 ### What it answers
 
 `expand` answers an `Expansion`: Nomi source text, a span map from byte
 ranges of the source to the spans the user wrote they were made from (each
-with an optional hint), and diagnostics. `Source` writes the source piece by
-piece and keeps the map: `Source.add` adds text, `Source.mapped` text that
-was made from a span. The checker checks the source as part of the declaring
-file:
+with an optional hint), and diagnostics. Each has a default, so
+`#Expansion{diagnostics: problems}` declares nothing and reports
+`problems`. `Source` writes the source piece by piece and keeps the map:
+`Source.add` adds text, `Source.mapped` text that was made from a span
+(with `hint: Some(...)` added to an error in it), and
+`Source.string_literal` a string copied from the input, written as the
+Nomi string literal that reads back as it (`String.to_literal`: quoted,
+with `\n`, `\t`, `\\`, `\"` and `\${` escaped and `\u{...}` for any other
+character that is not printable), so a CSV cell holding a tab, a quote or
+`${` is the string the file holds. `pascal_case` and `snake_case` name
+what a macro makes from its input's words (`extra_large` is
+`ExtraLarge`, `HTTPServer` is `http_server`). The checker checks the
+source as part of the declaring file:
 
 - Its top-level names join the file's: a call of `tables.rate("usd")`
   reaches the function a `table` in `tables.nomi` declares, and the
@@ -11839,9 +11861,12 @@ keyword in a program's files, with the files their requests read, for what
 no one declaration decides (two tables reading one file). A `Navigation`
 impl answers the language server inside a declaration's body, on the VM
 with the same limits: `hover`, `definition` and `complete` are given a
-`NavigationCall` (`decl`, `inputs`, and the position's `line` and `col`),
-and `actions`, given an `ActionsCall` (`decl`, `inputs`, `diagnostic`),
-answers the quick fixes for a diagnostic the macro reported, each
+`NavigationCall` (`decl`, `config`, `inputs`, and the position's `line`
+and `col`), and `actions`, given an `ActionsCall` (`decl`, `config`,
+`inputs`, `diagnostic`), answers the quick fixes for a diagnostic the
+macro reported. Each of the four has a default that answers nothing
+(`None` or `[]`), so an impl writes only the ones it answers: a macro
+that offers only quick fixes writes `actions` alone. A fix is
 a list of edits to the declaring file or an input, and optionally a `Tool`
 of the macro's own module to run: choosing such a fix runs `nomi tool
 <module> <name> <args>` in the declaring module's root, shows what it

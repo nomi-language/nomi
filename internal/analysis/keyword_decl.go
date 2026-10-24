@@ -120,5 +120,5 @@ func (c *checker) checkMacroDecl(n *ast.MacroDecl, nodes []ast.Node) {
 		}
 	}
 	c.errors = append(c.errors, errAt(n.Impl, fmt.Sprintf("`%s` implements no `Macro` in this file, so the macro `%s` has nothing to run", impl, n.Name)).
-		WithHint(fmt.Sprintf("write `impl Macro for %s { fn request(...) ... fn expand(...) ... }` beside the declaration, with `Macro` from std/macro", impl)))
+		WithHint(fmt.Sprintf("write `impl Macro for %s { fn expand(call: ExpandCall) -> Expansion { ... } }` beside the declaration, with `Macro` from std/macro", impl)))
 }

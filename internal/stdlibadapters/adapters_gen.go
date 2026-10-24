@@ -426,6 +426,7 @@ func Names() []string {
 		"io.read_file",
 		"io.write_file",
 		"strings.String.normalize",
+		"strings.String.to_literal",
 		"dynamic.Dynamic.field",
 		"dynamic.Dynamic.index",
 		"dynamic.Dynamic.path",
@@ -793,20 +794,21 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"io.read_file":                         b.fn325,
 		"io.write_file":                        b.fn329,
 		"strings.String.normalize":             b.fn333,
-		"dynamic.Dynamic.field":                b.fn335,
-		"dynamic.Dynamic.index":                b.fn345,
-		"dynamic.Dynamic.path":                 b.fn346,
-		"dynamic.Dynamic.as_string":            b.fn347,
-		"dynamic.Dynamic.as_int":               b.fn350,
-		"dynamic.Dynamic.as_float":             b.fn353,
-		"dynamic.Dynamic.as_bool":              b.fn356,
-		"dynamic.Dynamic.as_list":              b.fn359,
-		"dynamic.Dynamic.as_dict":              b.fn364,
-		"dynamic.Dynamic.null?":                b.fn369,
-		"dynamic.Dynamic.has?":                 b.fn370,
-		"dynamic.Dynamic.inspect":              b.fn371,
-		"json.Json.to_dynamic":                 b.fn372,
-		"io.read_line":                         b.fn373,
+		"strings.String.to_literal":            b.fn335,
+		"dynamic.Dynamic.field":                b.fn336,
+		"dynamic.Dynamic.index":                b.fn346,
+		"dynamic.Dynamic.path":                 b.fn347,
+		"dynamic.Dynamic.as_string":            b.fn348,
+		"dynamic.Dynamic.as_int":               b.fn351,
+		"dynamic.Dynamic.as_float":             b.fn354,
+		"dynamic.Dynamic.as_bool":              b.fn357,
+		"dynamic.Dynamic.as_list":              b.fn360,
+		"dynamic.Dynamic.as_dict":              b.fn365,
+		"dynamic.Dynamic.null?":                b.fn370,
+		"dynamic.Dynamic.has?":                 b.fn371,
+		"dynamic.Dynamic.inspect":              b.fn372,
+		"json.Json.to_dynamic":                 b.fn373,
+		"io.read_line":                         b.fn374,
 	}, nil
 }
 
@@ -7018,8 +7020,25 @@ func (b *bound) fn333(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// in336 reads a Dynamic as Go rt.Dynamic.
-func (b *bound) in336(fr *rt.Frame, v rt.Value) (out rt.Dynamic, err error) {
+// fn335 adapts strings.String.to_literal: to_literal(s: String) -> String
+func (b *bound) fn335(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("strings.String.to_literal", 1, len(args))
+	}
+	a0, err := b.in38(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("strings.String.to_literal", 0, err)
+	}
+	r0 := stdstrings.Literal(a0)
+	v0, err := b.out5(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// in337 reads a Dynamic as Go rt.Dynamic.
+func (b *bound) in337(fr *rt.Frame, v rt.Value) (out rt.Dynamic, err error) {
 	x, ok := v.(rt.Dynamic)
 	if !ok {
 		return out, hostadapt.Want("Dynamic", v)
@@ -7027,13 +7046,13 @@ func (b *bound) in336(fr *rt.Frame, v rt.Value) (out rt.Dynamic, err error) {
 	return x, nil
 }
 
-// out338 builds a Dynamic from Go rt.Dynamic.
-func (b *bound) out338(v rt.Dynamic) (rt.Value, error) {
+// out339 builds a Dynamic from Go rt.Dynamic.
+func (b *bound) out339(v rt.Dynamic) (rt.Value, error) {
 	return v, nil
 }
 
-// out342 builds a PathSegment from Go rt.DynamicPathSegment.
-func (b *bound) out342(v rt.DynamicPathSegment) (rt.Value, error) {
+// out343 builds a PathSegment from Go rt.DynamicPathSegment.
+func (b *bound) out343(v rt.DynamicPathSegment) (rt.Value, error) {
 	switch v.Tag {
 	case 1:
 		r := b.d42.NewVariant(0)
@@ -7047,8 +7066,8 @@ func (b *bound) out342(v rt.DynamicPathSegment) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.DynamicPathSegment carries tag %d, which names no variant of dynamic.PathSegment", v.Tag)
 }
 
-// out341 builds a List<PathSegment> from Go *rt.List[rt.DynamicPathSegment].
-func (b *bound) out341(v *rt.List[rt.DynamicPathSegment]) (rt.Value, error) {
+// out342 builds a List<PathSegment> from Go *rt.List[rt.DynamicPathSegment].
+func (b *bound) out342(v *rt.List[rt.DynamicPathSegment]) (rt.Value, error) {
 	n := 0
 	if v != nil {
 		n = v.Len
@@ -7056,7 +7075,7 @@ func (b *bound) out341(v *rt.List[rt.DynamicPathSegment]) (rt.Value, error) {
 	items := make([]rt.Value, 0, n)
 	i := 0
 	for c := v; c != nil; c = c.Tail {
-		x, err := b.out342(c.Head)
+		x, err := b.out343(c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -7070,48 +7089,48 @@ func (b *bound) out341(v *rt.List[rt.DynamicPathSegment]) (rt.Value, error) {
 	return xs, nil
 }
 
-// out340 builds a Error from Go rt.DynamicDecodeError.
-func (b *bound) out340(v rt.DynamicDecodeError) (rt.Value, error) {
+// out341 builds a Error from Go rt.DynamicDecodeError.
+func (b *bound) out341(v rt.DynamicDecodeError) (rt.Value, error) {
 	r := b.d41.New()
-	w343, err := b.out341(v.Path)
+	w344, err := b.out342(v.Path)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "path", err)
 	}
-	r.R[0] = w343
+	r.R[0] = w344
 	r.S[0] = string(v.Expected)
 	r.S[1] = string(v.Got)
 	return r, nil
 }
 
-// out337 builds a Result<Dynamic, Error> from Go rt.Result[rt.Dynamic, rt.DynamicDecodeError].
-func (b *bound) out337(v rt.Result[rt.Dynamic, rt.DynamicDecodeError]) (rt.Value, error) {
+// out338 builds a Result<Dynamic, Error> from Go rt.Result[rt.Dynamic, rt.DynamicDecodeError].
+func (b *bound) out338(v rt.Result[rt.Dynamic, rt.DynamicDecodeError]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d30.NewVariant(0)
-		w339, err := b.out338(v.Ok)
+		w340, err := b.out339(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w339
+		r.R[0] = w340
 		return r, nil
 	case rt.TagErr:
 		r := b.d30.NewVariant(1)
-		w344, err := b.out340(v.Err)
+		w345, err := b.out341(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w344
+		r.R[0] = w345
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn335 adapts dynamic.Dynamic.field: field(d: Dynamic, name: String) -> Result<Dynamic, Error>
-func (b *bound) fn335(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn336 adapts dynamic.Dynamic.field: field(d: Dynamic, name: String) -> Result<Dynamic, Error>
+func (b *bound) fn336(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("dynamic.Dynamic.field", 2, len(args))
 	}
-	a0, err := b.in336(fr, args[0])
+	a0, err := b.in337(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("dynamic.Dynamic.field", 0, err)
 	}
@@ -7120,19 +7139,19 @@ func (b *bound) fn335(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Arg("dynamic.Dynamic.field", 1, err)
 	}
 	r0 := rt.DynamicField(a0, a1)
-	v0, err := b.out337(r0)
+	v0, err := b.out338(r0)
 	if err != nil {
 		return nil, err
 	}
 	return v0, nil
 }
 
-// fn345 adapts dynamic.Dynamic.index: index(d: Dynamic, i: Int) -> Result<Dynamic, Error>
-func (b *bound) fn345(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn346 adapts dynamic.Dynamic.index: index(d: Dynamic, i: Int) -> Result<Dynamic, Error>
+func (b *bound) fn346(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("dynamic.Dynamic.index", 2, len(args))
 	}
-	a0, err := b.in336(fr, args[0])
+	a0, err := b.in337(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("dynamic.Dynamic.index", 0, err)
 	}
@@ -7141,19 +7160,19 @@ func (b *bound) fn345(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Arg("dynamic.Dynamic.index", 1, err)
 	}
 	r0 := rt.DynamicIndex(a0, a1)
-	v0, err := b.out337(r0)
+	v0, err := b.out338(r0)
 	if err != nil {
 		return nil, err
 	}
 	return v0, nil
 }
 
-// fn346 adapts dynamic.Dynamic.path: path(d: Dynamic, dotted: String) -> Result<Dynamic, Error>
-func (b *bound) fn346(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn347 adapts dynamic.Dynamic.path: path(d: Dynamic, dotted: String) -> Result<Dynamic, Error>
+func (b *bound) fn347(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("dynamic.Dynamic.path", 2, len(args))
 	}
-	a0, err := b.in336(fr, args[0])
+	a0, err := b.in337(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("dynamic.Dynamic.path", 0, err)
 	}
@@ -7162,15 +7181,15 @@ func (b *bound) fn346(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Arg("dynamic.Dynamic.path", 1, err)
 	}
 	r0 := rt.DynamicPath(a0, a1)
-	v0, err := b.out337(r0)
+	v0, err := b.out338(r0)
 	if err != nil {
 		return nil, err
 	}
 	return v0, nil
 }
 
-// out348 builds a Result<String, Error> from Go rt.Result[string, rt.DynamicDecodeError].
-func (b *bound) out348(v rt.Result[string, rt.DynamicDecodeError]) (rt.Value, error) {
+// out349 builds a Result<String, Error> from Go rt.Result[string, rt.DynamicDecodeError].
+func (b *bound) out349(v rt.Result[string, rt.DynamicDecodeError]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d11.NewVariant(0)
@@ -7178,35 +7197,35 @@ func (b *bound) out348(v rt.Result[string, rt.DynamicDecodeError]) (rt.Value, er
 		return r, nil
 	case rt.TagErr:
 		r := b.d11.NewVariant(1)
-		w349, err := b.out340(v.Err)
+		w350, err := b.out341(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w349
+		r.R[0] = w350
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn347 adapts dynamic.Dynamic.as_string: as_string(d: Dynamic) -> Result<String, Error>
-func (b *bound) fn347(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn348 adapts dynamic.Dynamic.as_string: as_string(d: Dynamic) -> Result<String, Error>
+func (b *bound) fn348(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("dynamic.Dynamic.as_string", 1, len(args))
 	}
-	a0, err := b.in336(fr, args[0])
+	a0, err := b.in337(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("dynamic.Dynamic.as_string", 0, err)
 	}
 	r0 := rt.DynamicAsString(a0)
-	v0, err := b.out348(r0)
+	v0, err := b.out349(r0)
 	if err != nil {
 		return nil, err
 	}
 	return v0, nil
 }
 
-// out351 builds a Result<Int, Error> from Go rt.Result[int64, rt.DynamicDecodeError].
-func (b *bound) out351(v rt.Result[int64, rt.DynamicDecodeError]) (rt.Value, error) {
+// out352 builds a Result<Int, Error> from Go rt.Result[int64, rt.DynamicDecodeError].
+func (b *bound) out352(v rt.Result[int64, rt.DynamicDecodeError]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d15.NewVariant(0)
@@ -7214,35 +7233,35 @@ func (b *bound) out351(v rt.Result[int64, rt.DynamicDecodeError]) (rt.Value, err
 		return r, nil
 	case rt.TagErr:
 		r := b.d15.NewVariant(1)
-		w352, err := b.out340(v.Err)
+		w353, err := b.out341(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w352
+		r.R[0] = w353
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn350 adapts dynamic.Dynamic.as_int: as_int(d: Dynamic) -> Result<Int, Error>
-func (b *bound) fn350(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn351 adapts dynamic.Dynamic.as_int: as_int(d: Dynamic) -> Result<Int, Error>
+func (b *bound) fn351(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("dynamic.Dynamic.as_int", 1, len(args))
 	}
-	a0, err := b.in336(fr, args[0])
+	a0, err := b.in337(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("dynamic.Dynamic.as_int", 0, err)
 	}
 	r0 := rt.DynamicAsInt(a0)
-	v0, err := b.out351(r0)
+	v0, err := b.out352(r0)
 	if err != nil {
 		return nil, err
 	}
 	return v0, nil
 }
 
-// out354 builds a Result<Float, Error> from Go rt.Result[float64, rt.DynamicDecodeError].
-func (b *bound) out354(v rt.Result[float64, rt.DynamicDecodeError]) (rt.Value, error) {
+// out355 builds a Result<Float, Error> from Go rt.Result[float64, rt.DynamicDecodeError].
+func (b *bound) out355(v rt.Result[float64, rt.DynamicDecodeError]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d14.NewVariant(0)
@@ -7250,35 +7269,35 @@ func (b *bound) out354(v rt.Result[float64, rt.DynamicDecodeError]) (rt.Value, e
 		return r, nil
 	case rt.TagErr:
 		r := b.d14.NewVariant(1)
-		w355, err := b.out340(v.Err)
+		w356, err := b.out341(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w355
+		r.R[0] = w356
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn353 adapts dynamic.Dynamic.as_float: as_float(d: Dynamic) -> Result<Float, Error>
-func (b *bound) fn353(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn354 adapts dynamic.Dynamic.as_float: as_float(d: Dynamic) -> Result<Float, Error>
+func (b *bound) fn354(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("dynamic.Dynamic.as_float", 1, len(args))
 	}
-	a0, err := b.in336(fr, args[0])
+	a0, err := b.in337(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("dynamic.Dynamic.as_float", 0, err)
 	}
 	r0 := rt.DynamicAsFloat(a0)
-	v0, err := b.out354(r0)
+	v0, err := b.out355(r0)
 	if err != nil {
 		return nil, err
 	}
 	return v0, nil
 }
 
-// out357 builds a Result<Bool, Error> from Go rt.Result[bool, rt.DynamicDecodeError].
-func (b *bound) out357(v rt.Result[bool, rt.DynamicDecodeError]) (rt.Value, error) {
+// out358 builds a Result<Bool, Error> from Go rt.Result[bool, rt.DynamicDecodeError].
+func (b *bound) out358(v rt.Result[bool, rt.DynamicDecodeError]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d43.NewVariant(0)
@@ -7286,35 +7305,35 @@ func (b *bound) out357(v rt.Result[bool, rt.DynamicDecodeError]) (rt.Value, erro
 		return r, nil
 	case rt.TagErr:
 		r := b.d43.NewVariant(1)
-		w358, err := b.out340(v.Err)
+		w359, err := b.out341(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w358
+		r.R[0] = w359
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn356 adapts dynamic.Dynamic.as_bool: as_bool(d: Dynamic) -> Result<Bool, Error>
-func (b *bound) fn356(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn357 adapts dynamic.Dynamic.as_bool: as_bool(d: Dynamic) -> Result<Bool, Error>
+func (b *bound) fn357(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("dynamic.Dynamic.as_bool", 1, len(args))
 	}
-	a0, err := b.in336(fr, args[0])
+	a0, err := b.in337(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("dynamic.Dynamic.as_bool", 0, err)
 	}
 	r0 := rt.DynamicAsBool(a0)
-	v0, err := b.out357(r0)
+	v0, err := b.out358(r0)
 	if err != nil {
 		return nil, err
 	}
 	return v0, nil
 }
 
-// out361 builds a List<Dynamic> from Go *rt.List[rt.Dynamic].
-func (b *bound) out361(v *rt.List[rt.Dynamic]) (rt.Value, error) {
+// out362 builds a List<Dynamic> from Go *rt.List[rt.Dynamic].
+func (b *bound) out362(v *rt.List[rt.Dynamic]) (rt.Value, error) {
 	n := 0
 	if v != nil {
 		n = v.Len
@@ -7322,7 +7341,7 @@ func (b *bound) out361(v *rt.List[rt.Dynamic]) (rt.Value, error) {
 	items := make([]rt.Value, 0, n)
 	i := 0
 	for c := v; c != nil; c = c.Tail {
-		x, err := b.out338(c.Head)
+		x, err := b.out339(c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -7336,48 +7355,48 @@ func (b *bound) out361(v *rt.List[rt.Dynamic]) (rt.Value, error) {
 	return xs, nil
 }
 
-// out360 builds a Result<List<Dynamic>, Error> from Go rt.Result[*rt.List[rt.Dynamic], rt.DynamicDecodeError].
-func (b *bound) out360(v rt.Result[*rt.List[rt.Dynamic], rt.DynamicDecodeError]) (rt.Value, error) {
+// out361 builds a Result<List<Dynamic>, Error> from Go rt.Result[*rt.List[rt.Dynamic], rt.DynamicDecodeError].
+func (b *bound) out361(v rt.Result[*rt.List[rt.Dynamic], rt.DynamicDecodeError]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d30.NewVariant(0)
-		w362, err := b.out361(v.Ok)
+		w363, err := b.out362(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w362
+		r.R[0] = w363
 		return r, nil
 	case rt.TagErr:
 		r := b.d30.NewVariant(1)
-		w363, err := b.out340(v.Err)
+		w364, err := b.out341(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w363
+		r.R[0] = w364
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn359 adapts dynamic.Dynamic.as_list: as_list(d: Dynamic) -> Result<List<Dynamic>, Error>
-func (b *bound) fn359(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn360 adapts dynamic.Dynamic.as_list: as_list(d: Dynamic) -> Result<List<Dynamic>, Error>
+func (b *bound) fn360(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("dynamic.Dynamic.as_list", 1, len(args))
 	}
-	a0, err := b.in336(fr, args[0])
+	a0, err := b.in337(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("dynamic.Dynamic.as_list", 0, err)
 	}
 	r0 := rt.DynamicAsList(a0)
-	v0, err := b.out360(r0)
+	v0, err := b.out361(r0)
 	if err != nil {
 		return nil, err
 	}
 	return v0, nil
 }
 
-// out366 builds a Map<String, Dynamic> from Go rt.Map[string, rt.Dynamic].
-func (b *bound) out366(v rt.Map[string, rt.Dynamic]) (rt.Value, error) {
+// out367 builds a Map<String, Dynamic> from Go rt.Map[string, rt.Dynamic].
+func (b *bound) out367(v rt.Map[string, rt.Dynamic]) (rt.Value, error) {
 	ents := rt.MapEntries(v)
 	conv := make([]rt.MapEntry[any, any], len(ents))
 	for i, e := range ents {
@@ -7385,7 +7404,7 @@ func (b *bound) out366(v rt.Map[string, rt.Dynamic]) (rt.Value, error) {
 		if err != nil {
 			return nil, fmt.Errorf("key %d: %w", i, err)
 		}
-		x, err := b.out338(e.Val)
+		x, err := b.out339(e.Val)
 		if err != nil {
 			return nil, fmt.Errorf("value %d: %w", i, err)
 		}
@@ -7394,52 +7413,52 @@ func (b *bound) out366(v rt.Map[string, rt.Dynamic]) (rt.Value, error) {
 	return rt.MapOf(rt.Hash, rt.Equal, conv), nil
 }
 
-// out365 builds a Result<Map<String, Dynamic>, Error> from Go rt.Result[rt.Map[string, rt.Dynamic], rt.DynamicDecodeError].
-func (b *bound) out365(v rt.Result[rt.Map[string, rt.Dynamic], rt.DynamicDecodeError]) (rt.Value, error) {
+// out366 builds a Result<Map<String, Dynamic>, Error> from Go rt.Result[rt.Map[string, rt.Dynamic], rt.DynamicDecodeError].
+func (b *bound) out366(v rt.Result[rt.Map[string, rt.Dynamic], rt.DynamicDecodeError]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d30.NewVariant(0)
-		w367, err := b.out366(v.Ok)
+		w368, err := b.out367(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w367
+		r.R[0] = w368
 		return r, nil
 	case rt.TagErr:
 		r := b.d30.NewVariant(1)
-		w368, err := b.out340(v.Err)
+		w369, err := b.out341(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w368
+		r.R[0] = w369
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn364 adapts dynamic.Dynamic.as_dict: as_dict(d: Dynamic) -> Result<Map<String, Dynamic>, Error>
-func (b *bound) fn364(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn365 adapts dynamic.Dynamic.as_dict: as_dict(d: Dynamic) -> Result<Map<String, Dynamic>, Error>
+func (b *bound) fn365(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("dynamic.Dynamic.as_dict", 1, len(args))
 	}
-	a0, err := b.in336(fr, args[0])
+	a0, err := b.in337(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("dynamic.Dynamic.as_dict", 0, err)
 	}
 	r0 := rt.DynamicAsDict(a0)
-	v0, err := b.out365(r0)
+	v0, err := b.out366(r0)
 	if err != nil {
 		return nil, err
 	}
 	return v0, nil
 }
 
-// fn369 adapts dynamic.Dynamic.null?: null?(d: Dynamic) -> Bool
-func (b *bound) fn369(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn370 adapts dynamic.Dynamic.null?: null?(d: Dynamic) -> Bool
+func (b *bound) fn370(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("dynamic.Dynamic.null?", 1, len(args))
 	}
-	a0, err := b.in336(fr, args[0])
+	a0, err := b.in337(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("dynamic.Dynamic.null?", 0, err)
 	}
@@ -7451,12 +7470,12 @@ func (b *bound) fn369(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn370 adapts dynamic.Dynamic.has?: has?(d: Dynamic, name: String) -> Bool
-func (b *bound) fn370(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn371 adapts dynamic.Dynamic.has?: has?(d: Dynamic, name: String) -> Bool
+func (b *bound) fn371(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("dynamic.Dynamic.has?", 2, len(args))
 	}
-	a0, err := b.in336(fr, args[0])
+	a0, err := b.in337(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("dynamic.Dynamic.has?", 0, err)
 	}
@@ -7472,12 +7491,12 @@ func (b *bound) fn370(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn371 adapts dynamic.Dynamic.inspect: inspect(d: Dynamic) -> String
-func (b *bound) fn371(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn372 adapts dynamic.Dynamic.inspect: inspect(d: Dynamic) -> String
+func (b *bound) fn372(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("dynamic.Dynamic.inspect", 1, len(args))
 	}
-	a0, err := b.in336(fr, args[0])
+	a0, err := b.in337(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("dynamic.Dynamic.inspect", 0, err)
 	}
@@ -7489,8 +7508,8 @@ func (b *bound) fn371(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn372 adapts json.Json.to_dynamic: to_dynamic(jv: Json) -> Dynamic
-func (b *bound) fn372(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn373 adapts json.Json.to_dynamic: to_dynamic(jv: Json) -> Dynamic
+func (b *bound) fn373(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("json.Json.to_dynamic", 1, len(args))
 	}
@@ -7499,15 +7518,15 @@ func (b *bound) fn372(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Arg("json.Json.to_dynamic", 0, err)
 	}
 	r0 := rt.JsonToDynamic(a0)
-	v0, err := b.out338(r0)
+	v0, err := b.out339(r0)
 	if err != nil {
 		return nil, err
 	}
 	return v0, nil
 }
 
-// fn373 adapts io.read_line: read_line() -> Result<String, String>
-func (b *bound) fn373(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn374 adapts io.read_line: read_line() -> Result<String, String>
+func (b *bound) fn374(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("io.read_line", 0, len(args))
 	}

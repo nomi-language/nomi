@@ -15,6 +15,9 @@
 //# }
 //# ```
 //#
+//# `request` says what the macro reads, and its default asks for nothing,
+//# so a macro that reads no file writes `expand` alone.
+//#
 //# Another module imports the file (`import csvdata`) and writes
 //# declarations by the general rule
 //# `[pub] [file.]keyword! name [(params)] [-> type] [[Tag]raw body]`:
@@ -47,6 +50,13 @@
 //# reaches any other name of the declaring file is an error at the
 //# declaration.
 //#
+//# A macro reads its body and inputs as `String`s and finds a piece by its
+//# offsets, as `String.slice` counts them; `Body.span_at`,
+//# `Input.span_at` and `Span.on_line` turn offsets into the span the
+//# piece is mapped from. `Source.string_literal` writes a string the
+//# macro copies as the literal that reads back as it, and `pascal_case`
+//# and `snake_case` name what it makes from its input's words.
+//#
 //# The declaration states what the expansion declares, and the compiler
 //# checks it. A type name (`one_of! Size`) declares that type; a
 //# declaration with parameters or a result type declares that function,
@@ -59,8 +69,9 @@
 //# macro, reported at the declaration.
 
 import {
-    bool.Bool
+    bool.Bool.{self, False}
     bytes.Bytes
+    codepoints.Codepoint
     equatable.Equatable
     int.Int
     iter.Iter
@@ -69,6 +80,7 @@ import {
     maybe.Maybe.{self, None, Some}
     results.Result.{Err, Ok}
     strings.String
+    vectors.Vector
 }
 
 /// A span of source text: in the declaring file or in an input file,
@@ -85,16 +97,23 @@ pub struct Span {
 derive Equatable for Span
 
 impl Span {
-    /// The span of `text` on line `line` of the file `file`, after the
-    /// text `before` on that line: the span of a CSV cell, given the cells
-    /// before it.
-    //! s = Span.on_line("data/rates.csv", 3, "eur,", "1.08")
+    /// The span of graphemes `start` to `end` of `text`, which is line
+    /// `line` of the file `file`, counted as `String.slice` counts them:
+    /// the span of a CSV cell, given the line it is on.
+    //! s = Span.on_line("data/rates.csv", 3, "eur,1.08", 4, 8)
     //! assert s == #Span{file: "data/rates.csv", line: 3, col: 5, end_line: 3, end_col: 9}
-    //! assert Span.on_line("a.txt", 1, "é", "x").col == 3
+    //! assert Span.on_line("a.txt", 1, "éx", 1, 2).col == 3
     //
-    pub fn on_line(file: String, line: Int, before: String, text: String) -> Span {
-        col = 1 + byte_length(before)
-        #Span{file, line, col, end_line: line, end_col: col + byte_length(text)}
+    pub fn on_line(file: String, line: Int, text: String, start: Int, end: Int) -> Span {
+        col = 1 + byte_length(String.slice(text, 0, start))
+
+        #Span{
+            file,
+            line,
+            col,
+            end_line: line,
+            end_col: col + byte_length(String.slice(text, start, end)),
+        }
     }
 
     /// The span of the whole of line `line` of `file`, whose text is
@@ -108,7 +127,7 @@ impl Span {
     //! }
     //
     pub fn line(file: String, line: Int, text: String) -> Span {
-        Span.on_line(file, line, "", text)
+        #Span{file, line, col: 1, end_line: line, end_col: 1 + byte_length(text)}
     }
 }
 
@@ -152,30 +171,40 @@ pub struct Body {
 }
 
 impl Body {
-    /// The span of `text` on line `line` of the body (0 for its first
-    /// line), after the text `before` on that line.
+    /// The span of graphemes `start` to `end` of the body's text, counted
+    /// as `String.slice` counts them, on as many lines as they cover: the
+    /// span of a token a macro found at those offsets.
     //! s = #Span{file: "a.nomi", line: 1, col: 1, end_line: 1, end_col: 1}
     //! b = #Body{text: "x\ny z", span: s, start_line: 4, start_col: 12, indent_col: 5, tag: None}
-    //! assert Body.span(b, 0, "", "x") == #Span{file: "a.nomi", line: 4, col: 12, end_line: 4, end_col: 13}
-    //! assert Body.span(b, 1, "y ", "z") == #Span{file: "a.nomi", line: 5, col: 7, end_line: 5, end_col: 8}
+    //! assert Body.span_at(b, 0, 1) == #Span{file: "a.nomi", line: 4, col: 12, end_line: 4, end_col: 13}
+    //! assert Body.span_at(b, 4, 5) == #Span{file: "a.nomi", line: 5, col: 7, end_line: 5, end_col: 8}
+    //! assert Body.span_at(b, 0, 5) == #Span{file: "a.nomi", line: 4, col: 12, end_line: 5, end_col: 8}
     //
-    pub fn span(body: Body, line: Int, before: String, text: String) -> Span {
-        start = if line == 0 {
-            body.start_col
-        } else {
-            body.indent_col
-        }
-
-        col = start + byte_length(before)
-
-        #Span{
-            file: body.span.file,
-            line: body.start_line + line,
-            col,
-            end_line: body.start_line + line,
-            end_col: col + byte_length(text),
-        }
+    pub fn span_at(body: Body, start: Int, end: Int) -> Span {
+        #(line, col) = body_position(body, start)
+        #(end_line, end_col) = body_position(body, end)
+        #Span{file: body.span.file, line, col, end_line, end_col}
     }
+}
+
+/// The line and column of grapheme `offset` of the body's text.
+fn body_position(body: Body, offset: Int) -> #(Int, Int) {
+    #(line, before) = line_and_before(body.text, offset)
+
+    start = if line == 0 {
+        body.start_col
+    } else {
+        body.indent_col
+    }
+
+    #(body.start_line + line, start + byte_length(before))
+}
+
+/// The line of grapheme `offset` of `text`, counting from 0, and the text
+/// before it on that line.
+fn line_and_before(text: String, offset: Int) -> #(Int, String) {
+    lines = String.split(String.slice(text, 0, offset), "\n")
+    #(Iter.count(lines) - 1, Iter.last(lines) |> Maybe.with_default(""))
 }
 
 /// A declaration written with a macro's keyword, as the parser read
@@ -186,8 +215,8 @@ impl Body {
 /// `public` is whether it is written `pub`, which what the expansion
 /// declares of `name` must match, and `doc` its doc comment, which the
 /// compiler attaches to that declaration itself. `file` is the declaring
-/// file's path from the module root, and `span` is the declaration's
-/// keyword with its `!`.
+/// file's path from the module root, `span` is the declaration's keyword
+/// with its `!`, and `name_span` is its name, where the parser read it.
 pub struct Declaration {
     keyword: String
     name: String
@@ -198,20 +227,10 @@ pub struct Declaration {
     doc: String
     file: String
     span: Span
+    name_span: Span
 }
 
 impl Declaration {
-    /// The span of the declaration's name.
-    pub fn name_span(decl: Declaration) -> Span {
-        #Span{
-            file: decl.file,
-            line: decl.span.line,
-            col: decl.span.end_col + 1,
-            end_line: decl.span.line,
-            end_col: decl.span.end_col + 1 + byte_length(decl.name),
-        }
-    }
-
     /// An expansion that declares nothing and reports `message` at the
     /// declaration's keyword. `Expansion.error` reports one at a span of
     /// the declaration, such as its result type or its body's tag.
@@ -223,10 +242,11 @@ impl Declaration {
 /// What `request` asks the compiler to read before `expand` runs:
 /// files under the module root, by path or glob (`data/*.csv`), and the
 /// names and files of the module's declarations written with the
-/// keywords in `sites`.
+/// keywords in `sites`. Each is empty unless the macro names some, and
+/// `Macro.request`'s default asks for neither.
 pub struct Request {
-    files: List<String>
-    sites: List<String>
+    files: List<String> = []
+    sites: List<String> = []
 }
 
 /// A file the compiler read for a request: its path from the module root
@@ -237,6 +257,33 @@ pub struct Input {
 }
 
 impl Input {
+    /// The span of graphemes `start` to `end` of the input's text, counted
+    /// as `String.slice` counts them. It reads the text before `start`, so
+    /// a macro that places many pieces of a large file goes line by line,
+    /// with `Span.on_line`.
+    //! input = #Input{path: "data/a.csv", text: "k,v\nusd,9200\n"}
+    //!
+    //! assert Input.span_at(input, 8, 12) == #Span{
+    //!     file: "data/a.csv",
+    //!     line: 2,
+    //!     col: 5,
+    //!     end_line: 2,
+    //!     end_col: 9,
+    //! }
+    //
+    pub fn span_at(input: Input, start: Int, end: Int) -> Span {
+        #(line, before) = line_and_before(input.text, start)
+        #(end_line, end_before) = line_and_before(input.text, end)
+
+        #Span{
+            file: input.path,
+            line: line + 1,
+            col: 1 + byte_length(before),
+            end_line: end_line + 1,
+            end_col: 1 + byte_length(end_before),
+        }
+    }
+
     /// The input at `path`, if the compiler read one.
     //! inputs = [#Input{path: "a.csv", text: "x"}]
     //! assert Input.find(inputs, "a.csv") == Some(#Input{path: "a.csv", text: "x"})
@@ -264,10 +311,13 @@ pub struct Site {
 ///
 /// The source may start with whole-file imports (`import std/strings`),
 /// which only it sees. Its top-level names join the declaring file's.
+///
+/// Each field has a default, so `#Expansion{diagnostics: problems}` is an
+/// expansion that declares nothing and reports `problems`.
 pub struct Expansion {
-    source: String
-    spans: List<SpanMap>
-    diagnostics: List<Diagnostic>
+    source: String = ""
+    spans: List<SpanMap> = []
+    diagnostics: List<Diagnostic> = []
 }
 
 impl Expansion {
@@ -284,11 +334,7 @@ impl Expansion {
     //
     pub fn error(span: Span, message: String) -> Expansion {
         #Expansion{
-            source: "",
-            spans: [],
-            diagnostics: [
-                #Diagnostic{span, message, hints: []},
-            ],
+            diagnostics: [#Diagnostic{span, message}],
         }
     }
 }
@@ -306,7 +352,7 @@ pub struct SpanMap {
 pub struct Diagnostic {
     span: Span
     message: String
-    hints: List<String>
+    hints: List<String> = []
 }
 
 /// An expansion's source as it is written, piece by piece, keeping the
@@ -347,19 +393,9 @@ impl Source {
         }
     }
 
-    /// `source` followed by `text`, which was made from `span`.
-    pub fn mapped(source: Source, text: String, span: Span) -> Source {
-        Source.mapped_with_hint(source, text, span, None)
-    }
-
-    /// `source` followed by `text`, which was made from `span`; `hint` is
-    /// added to an error the checker reports in it.
-    pub fn mapped_with_hint(
-        source: Source,
-        text: String,
-        span: Span,
-        hint: Maybe<String>,
-    ) -> Source {
+    /// `source` followed by `text`, which was made from `span`. `hint`,
+    /// when given, is added to an error the checker reports in it.
+    pub fn mapped(source: Source, text: String, span: Span, hint: Maybe<String> = None) -> Source {
         end = source.length + byte_length(text)
 
         #Source{
@@ -369,12 +405,28 @@ impl Source {
         }
     }
 
+    /// `source` followed by `text` written as a Nomi string literal
+    /// (`String.to_literal`), made from `span`, with `hint` as `mapped`
+    /// takes it: a string a macro copies from its input into the code.
+    //! s = #Span{file: "a.csv", line: 2, col: 5, end_line: 2, end_col: 9}
+    //! e = Source.new() |> Source.string_literal("a\tb", s) |> Source.expansion()
+    //! assert e.source == "\"a\\tb\""
+    //! assert e.spans == [#SpanMap{start: 0, end: 6, span: s, hint: None}]
+    //
+    pub fn string_literal(
+        source: Source,
+        text: String,
+        span: Span,
+        hint: Maybe<String> = None,
+    ) -> Source {
+        Source.mapped(source, String.to_literal(text), span, hint)
+    }
+
     /// The expansion of the source written, with no diagnostics.
     pub fn expansion(source: Source) -> Expansion {
         #Expansion{
             source: String.join(Iter.reverse(source.pieces)),
             spans: Iter.reverse(source.spans),
-            diagnostics: [],
         }
     }
 }
@@ -411,9 +463,14 @@ pub struct ExpandCall {
 
 /// How a macro expands its declarations. `request` says what to read;
 /// `expand` writes the declarations. Each takes one record, so a macro
-/// reads only the fields it needs.
+/// reads only the fields it needs. `request` asks for nothing unless the
+/// macro writes its own, so a macro that reads no file and no other
+/// declaration writes `expand` alone.
 pub interface Macro {
-    fn request(call: RequestCall) -> Request
+    open fn request(call: RequestCall) -> Request {
+        _ = call
+        #Request{}
+    }
     fn expand(call: ExpandCall) -> Expansion
 }
 
@@ -453,7 +510,7 @@ pub struct Edit {
 /// file the macro reads.
 pub struct Action {
     title: String
-    edits: List<Edit>
+    edits: List<Edit> = []
     tool: Maybe<Tool> = None
 }
 
@@ -467,29 +524,120 @@ pub struct Tool {
 }
 
 /// What `hover`, `definition` and `complete` are given: the declaration,
-/// the inputs its request named, and a position in the declaring file,
-/// inside the declaration's body.
+/// the configuration, as `request` was given it, the inputs its request
+/// named, and a position in the declaring file, inside the declaration's
+/// body.
 pub struct NavigationCall {
     decl: Declaration
+    config: Json = Json.Null
     inputs: List<Input>
     line: Int
     col: Int
 }
 
-/// What `actions` is given: the declaration, the inputs its request
-/// named, and one of the diagnostics reported in it or its inputs.
+/// What `actions` is given: the declaration, the configuration, the
+/// inputs its request named, and one of the diagnostics reported in it or
+/// its inputs.
 pub struct ActionsCall {
     decl: Declaration
+    config: Json = Json.Null
     inputs: List<Input>
     diagnostic: Diagnostic
 }
 
-/// The language server's questions about a declaration's body.
+/// The language server's questions about a declaration's body. Each
+/// answers nothing unless the macro writes its own, so a macro that offers
+/// only quick fixes writes `actions` alone.
 pub interface Navigation {
-    fn hover(call: NavigationCall) -> Maybe<String>
-    fn definition(call: NavigationCall) -> Maybe<Span>
-    fn complete(call: NavigationCall) -> List<Completion>
-    fn actions(call: ActionsCall) -> List<Action>
+    open fn hover(call: NavigationCall) -> Maybe<String> {
+        _ = call
+        None
+    }
+
+    open fn definition(call: NavigationCall) -> Maybe<Span> {
+        _ = call
+        None
+    }
+
+    open fn complete(call: NavigationCall) -> List<Completion> {
+        _ = call
+        []
+    }
+
+    open fn actions(call: ActionsCall) -> List<Action> {
+        _ = call
+        []
+    }
+}
+
+/// `text`, words in snake_case, kebab-case or separated by spaces, as one
+/// PascalCase name: what a macro names a type or a variant it makes
+/// from a word of its input. Each word's first letter is made upper case
+/// and the rest is kept, so a PascalCase name is left as it is.
+//! assert pascal_case("extra_large") == "ExtraLarge"
+//! assert pascal_case("in-transit") == "InTransit"
+//! assert pascal_case("order items") == "OrderItems"
+//! assert pascal_case("Size") == "Size"
+//! assert pascal_case("é_x") == "ÉX"
+//
+pub fn pascal_case(text: String) -> String {
+    words_of(text)
+    |> Iter.map(fn word -> {
+        String.to_upper(String.slice(word, 0, 1)) + String.slice(word, 1, String.length(word))
+    })
+    |> String.join()
+}
+
+/// `text`, a PascalCase or camelCase name or words in kebab-case or
+/// separated by spaces, as one snake_case name: what a macro names a
+/// function it makes from a type's name. A run of capitals is one word
+/// (`HTTPServer` is `http_server`).
+//! assert snake_case("ExtraLarge") == "extra_large"
+//! assert snake_case("HTTPServer") == "http_server"
+//! assert snake_case("orderItems") == "order_items"
+//! assert snake_case("in-transit") == "in_transit"
+//! assert snake_case("already_snake") == "already_snake"
+//! assert snake_case("Point3D") == "point3_d"
+//
+pub fn snake_case(text: String) -> String {
+    letters = String.to_codepoints(text) |> Iter.to_vector()
+    is = fn i: Int, holds: (Codepoint) -> Bool -> letter?(letters, i, holds)
+
+    0..Vector.length(letters)
+    |> Iter.map(fn i -> {
+        letter = "${Vector.get(letters, i) |> Maybe.with_default('_')}"
+
+        // A capital starts a word after a lower-case letter or a digit, and
+        // ends a run of capitals before a lower-case letter.
+        starts = is(i, Codepoint.upper?) and (is(i - 1, Codepoint.lower?) or is(
+            i - 1,
+            Codepoint.digit?,
+        ) or is(i - 1, Codepoint.upper?) and is(i + 1, Codepoint.lower?))
+
+        if starts {
+            "_" + String.to_lower(letter)
+        } else {
+            String.to_lower(letter)
+        }
+    })
+    |> String.join()
+    |> words_of()
+    |> String.join("_")
+}
+
+/// Whether letter `i` of `letters` is one and `holds` of it.
+fn letter?(letters: Vector<Codepoint>, i: Int, holds: (Codepoint) -> Bool) -> Bool {
+    Vector.get(letters, i) |> Maybe.map(holds) |> Maybe.with_default(False)
+}
+
+/// The words of `text`, separated by `_`, `-` or spaces.
+fn words_of(text: String) -> List<String> {
+    text
+    |> String.replace("-", "_")
+    |> String.replace(" ", "_")
+    |> String.split("_")
+    |> Iter.filter(fn w -> w != "")
+    |> Iter.to_list()
 }
 
 derive Equatable for TypeText

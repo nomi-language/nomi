@@ -133,7 +133,7 @@ func MacroNavigate(kd *ast.KeywordDecl, op string, line, col int, diag *TypeErro
 	}
 	nav := &MacroNavigation{
 		File: e.call.File, Root: e.call.Root, Module: e.call.Module, Name: e.call.Name,
-		Decl: e.call.Decl, Inputs: e.requested, Op: op, Line: line, Col: col,
+		Decl: e.call.Decl, Config: e.call.Config, Inputs: e.requested, Op: op, Line: line, Col: col,
 	}
 	if diag != nil {
 		file := e.file

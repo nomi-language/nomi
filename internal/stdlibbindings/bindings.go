@@ -416,6 +416,7 @@ func RtFuncs() []Binding {
 		{Name: "io.read_file", Fn: stdio.ReadFile},
 		{Name: "io.write_file", Fn: stdio.WriteFile},
 		{Name: "strings.String.normalize", Fn: stdstrings.Normalize},
+		{Name: "strings.String.to_literal", Fn: stdstrings.Literal},
 		{Name: "dynamic.Dynamic.field", Fn: rt.DynamicField},
 		{Name: "dynamic.Dynamic.index", Fn: rt.DynamicIndex},
 		{Name: "dynamic.Dynamic.path", Fn: rt.DynamicPath},

@@ -340,7 +340,7 @@ var pureCrossings = map[string]bool{
 	"strings.String.hash": true, "strings.string_compare": true, "strings.String.to_int": true,
 	"strings.String.split_in": true, "strings.String.length": true,
 	"strings.String.slice": true, "strings.String.reverse": true, "strings.String.to_bytes": true,
-	"strings.String.to_codepoints": true, "strings.String.normalize": true,
+	"strings.String.to_codepoints": true, "strings.String.normalize": true, "strings.String.to_literal": true,
 	"strings.String.words": true, "strings.String.lines": true,
 	"assertions.AssertionFailure.format": true,
 	// strings.String.repeat is not here: its cost is its Int operand.

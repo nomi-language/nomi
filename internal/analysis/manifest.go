@@ -49,8 +49,8 @@ type Manifest struct {
 	// into a locale file the page loads. Nil when unset, which is the
 	// source locale alone (WebLocales).
 	WebEmbedded []string
-	// Tables holds every table other than [module] and [i18n], by name: a
-	// macro module's configuration is the table named after it
+	// Tables holds every table other than Nomi's own (NomiTables), by
+	// name: a macro module's configuration is the table named after it
 	// (MacroConfig).
 	Tables map[string]map[string]any
 }
@@ -293,7 +293,7 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool) (*Man
 	var tables map[string]any
 	if err := toml.Unmarshal(data, &tables); err == nil {
 		for name, v := range tables {
-			if t, ok := v.(map[string]any); ok && name != "module" && name != "i18n" {
+			if t, ok := v.(map[string]any); ok && !slices.Contains(NomiTables, name) {
 				if m.Tables == nil {
 					m.Tables = map[string]map[string]any{}
 				}
@@ -303,6 +303,11 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool) (*Man
 	}
 	return m, nil
 }
+
+// NomiTables are the tables of nomi.toml that Nomi itself reads. A macro
+// module's configuration is the table named after the module, so a macro
+// of a module named like one of these cannot be used (expandMacro).
+var NomiTables = []string{"module", "i18n"}
 
 // MacroConfig is the table a macro module named module reads
 // from this manifest, `[module]`, as JSON text: "null" when there is none.

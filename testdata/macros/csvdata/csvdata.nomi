@@ -23,7 +23,8 @@
 // the file does not have. A key is a String when the parameter is one, and
 // a value when the result is `Maybe<String>`; any other key or value is
 // written into the code as it is in the file, so the checker checks it
-// against the declared type and reports a mistake at its cell.
+// against the declared type and reports a mistake at its cell. A String
+// is written as a string literal, so a cell holds any text.
 //
 // This module is written against std/macro alone.
 import {
@@ -49,8 +50,8 @@ struct Row {
 impl Macro for CsvTable {
     fn request(call: RequestCall) -> Request {
         case table_path(call.decl, call.config) {
-            Some(path) -> #Request{files: [path], sites: []}
-            None -> #Request{files: [], sites: []}
+            Some(path) -> #Request{files: [path]}
+            None -> #Request{}
         }
     }
 
@@ -96,8 +97,6 @@ impl Macro for CsvTable {
         input = case Input.find(call.inputs, path) {
             Some(i) -> i
             None -> return #Expansion{
-                source: "",
-                spans: [],
                 diagnostics: [
                     #Diagnostic{
                         span: body_span(decl),
@@ -111,7 +110,7 @@ impl Macro for CsvTable {
         #(rows, problems) = read_rows(input)
 
         if !Iter.empty?(problems) {
-            return #Expansion{source: "", spans: [], diagnostics: problems}
+            return #Expansion{diagnostics: problems}
         }
 
         quote_keys = param.type_text.text == "String"
@@ -132,28 +131,27 @@ impl Macro for CsvTable {
         arms = Iter.reduce(
             rows,
             fn src, row -> {
-                key_span = Span.on_line(input.path, row.line, "", row.key)
-                value_span = Span.on_line(input.path, row.line, row.key + ",", row.value)
-                key = if quote_keys { quote(row.key) } else { row.key }
+                key_end = String.length(row.key)
+                key_span = Span.on_line(input.path, row.line, row.text, 0, key_end)
+                value_start = key_end + 1
+                value_end = value_start + String.length(row.value)
+                value_span = Span.on_line(input.path, row.line, row.text, value_start, value_end)
+                key_hint = Some("keys of `${decl.name}` are of type `${param.type_text.text}`")
 
                 value = if quote_values {
-                    quote(row.value)
+                    String.to_literal(row.value)
                 } else {
                     row.value
                 }
 
                 src
                 |> Source.add("        ")
-                |> Source.mapped_with_hint(
-                    key,
-                    key_span,
-                    Some("keys of `${decl.name}` are of type `${param.type_text.text}`"),
-                )
+                |> key_cell(quote_keys, row.key, key_span, key_hint)
                 |> Source.add(" -> ")
-                |> Source.mapped_with_hint(
+                |> Source.mapped(
                     "Some(${value})",
                     value_span,
-                    Some("values of `${decl.name}` are of type `${value_type}`"),
+                    hint: Some("values of `${decl.name}` are of type `${value_type}`"),
                 )
                 |> Source.add("\n")
             },
@@ -183,7 +181,6 @@ impl ProgramCheck for CsvTable {
                                 #Diagnostic{
                                     span: body_span(decl),
                                     message: "`${other}` reads ${path} too; each file is read by one table",
-                                    hints: [],
                                 },
                             ])
                             None -> #(Map.put(seen, path, decl.name), problems)
@@ -250,13 +247,22 @@ impl Navigation for CsvTable {
             [
                 #Action{
                     title: "Create ${path} with `nomi tool csvdata create`",
-                    edits: [],
                     tool: Some(#Tool{name: "create", args: [path]}),
                 },
             ]
         } else {
             []
         }
+    }
+}
+
+/// source followed by the key `text`, made from `span`: a string literal
+/// when `quoted`, else the text as it is.
+fn key_cell(source: Source, quoted: Bool, text: String, span: Span, hint: Maybe<String>) -> Source {
+    if quoted {
+        Source.string_literal(source, text, span, hint)
+    } else {
+        Source.mapped(source, text, span, hint)
     }
 }
 
@@ -314,9 +320,14 @@ fn read_rows(input: Input) -> #(List<Row>, List<Diagnostic>) {
                         case Map.get(keys, key) {
                             Some(first) -> {
                                 problem = #Diagnostic{
-                                    span: Span.on_line(input.path, line, "", key),
+                                    span: Span.on_line(
+                                        input.path,
+                                        line,
+                                        text,
+                                        0,
+                                        String.length(key),
+                                    ),
                                     message: "duplicate key ${key}: line ${first} has it already",
-                                    hints: [],
                                 }
 
                                 #(rows, [problem, ..problems], keys)
@@ -336,7 +347,6 @@ fn read_rows(input: Input) -> #(List<Row>, List<Diagnostic>) {
                         problem = #Diagnostic{
                             span: Span.line(input.path, line, text),
                             message: "this row has ${count} cells; a table row is a key and a value",
-                            hints: [],
                         }
 
                         #(rows, [problem, ..problems], keys)
@@ -348,15 +358,4 @@ fn read_rows(input: Input) -> #(List<Row>, List<Diagnostic>) {
 
     // Each list was built last first.
     #(Iter.reverse(rows), Iter.reverse(problems))
-}
-
-/// s as a Nomi string literal.
-fn quote(s: String) -> String {
-    escaped =
-        s
-        |> String.replace("\\", "\\\\")
-        |> String.replace("\"", "\\\"")
-        |> String.replace("$", "\\$")
-
-    "\"${escaped}\""
 }

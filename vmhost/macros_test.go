@@ -11,6 +11,11 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/parser"
 )
 
 // fixtureMacros is the fixture: module csvdata declares the
@@ -58,13 +63,19 @@ func writeFile(t *testing.T, path, text string) {
 // module `app` that requires it, holding files; it answers app's root.
 func macroModules(t *testing.T, extSrc string, files map[string]string) string {
 	t.Helper()
+	return macroModulesNamed(t, "ext", extSrc, files)
+}
+
+// macroModulesNamed is macroModules with the macro's module named name.
+func macroModulesNamed(t *testing.T, name, extSrc string, files map[string]string) string {
+	t.Helper()
 	dir := t.TempDir()
-	writeFile(t, filepath.Join(dir, "ext", "nomi.toml"), "[module]\nname = \"ext\"\n")
-	writeFile(t, filepath.Join(dir, "ext", "go.mod"), "module ext\n\ngo 1.27.0\n")
-	writeFile(t, filepath.Join(dir, "ext", "ext.nomi"), extSrc)
+	writeFile(t, filepath.Join(dir, name, "nomi.toml"), "[module]\nname = \""+name+"\"\n")
+	writeFile(t, filepath.Join(dir, name, "go.mod"), "module "+name+"\n\ngo 1.27.0\n")
+	writeFile(t, filepath.Join(dir, name, name+".nomi"), extSrc)
 	app := filepath.Join(dir, "app")
 	writeFile(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n")
-	writeFile(t, filepath.Join(app, "go.mod"), "module app\n\ngo 1.27.0\n\nrequire ext v0.0.0\n\nreplace ext => ../ext\n")
+	writeFile(t, filepath.Join(app, "go.mod"), "module app\n\ngo 1.27.0\n\nrequire "+name+" v0.0.0\n\nreplace "+name+" => ../"+name+"\n")
 	for name, text := range files {
 		writeFile(t, filepath.Join(app, name), text)
 	}
@@ -155,7 +166,7 @@ module ext
 go 1.27.0
 // FILE: ext/ext.nomi
 import {
-    std/macro.{Declaration, ExpandCall, Expansion, Macro, Request, RequestCall, Source}
+    std/macro.{Declaration, ExpandCall, Expansion, Macro, Source}
 }
 
 pub macro gen: Gen
@@ -163,11 +174,6 @@ pub macro gen: Gen
 type Gen
 
 impl Macro for Gen {
-    fn request(call: RequestCall) -> Request {
-        _ = call
-        #Request{files: [], sites: []}
-    }
-
     fn expand(call: ExpandCall) -> Expansion {
         decl = call.decl
 
@@ -639,7 +645,7 @@ func TestMacro_RelatedLocationsInTheExpansionMove(t *testing.T) {
 		name, result, want string
 	}{
 		{"unmapped", `Source.add("Int")`, "the return type is declared here (in the code the macro `gen` generated for `gen! answer`; `nomi expand` prints it)"},
-		{"mapped", `Source.mapped("Int", Declaration.name_span(decl))`, "the return type is declared here"},
+		{"mapped", `Source.mapped("Int", decl.name_span)`, "the return type is declared here"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -829,5 +835,229 @@ func TestMacro_QualifiedKeywords(t *testing.T) {
 		if !strings.Contains(text, c.want) || !strings.Contains(text, c.hint) {
 			t.Errorf("the check of\n%s\nsays\n%s\nwant %q and %q", c.src, text, c.want, c.hint)
 		}
+	}
+}
+
+// A CSV cell holds any text: a tab, a carriage return, a backslash, a
+// quote, a lone `$` and a `${` all reach the program as they are in the
+// file, since the table writes each as a string literal
+// (String.to_literal). The table's own quoting missed the lone `$`, which
+// it wrote as the invalid escape `\$`.
+func TestMacro_ACellHoldsAnyText(t *testing.T) {
+	dir := copyFixture(t)
+	cells := []string{"US\tdollar", "costs $5", "${x} \\ \"q\"", "a\rb"}
+	var csv strings.Builder
+	csv.WriteString("code,name\n")
+	for i, c := range cells {
+		fmt.Fprintf(&csv, "c%d,%s\n", i, c)
+	}
+	writeFile(t, filepath.Join(dir, "rates", "data", "names.csv"), csv.String())
+	var main strings.Builder
+	main.WriteString("import {\n    std/io\n    tables\n}\n\nfn main() {\n")
+	for i := range cells {
+		fmt.Fprintf(&main, "    io.print(Maybe.with_default(tables.currency_name(\"c%d\"), \"?\"))\n", i)
+	}
+	main.WriteString("}\n")
+	writeFile(t, filepath.Join(dir, "rates", "main.nomi"), main.String())
+	if got, want := runText(t, filepath.Join(dir, "rates", "main.nomi")), strings.Join(cells, "\n")+"\n"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+// A macro that reads nothing writes `expand` alone, and one that offers
+// navigation writes only the functions it answers: std/macro's defaults
+// give the rest, and the drivers reach them. The macro here also names
+// nothing of std/macro beyond what it uses, so the defaults' own names
+// (`Request`) are not the macro file's.
+func TestMacro_DefaultsFillWhatAMacroLeavesOut(t *testing.T) {
+	src := `import std/macro.{ActionsCall, Action, ExpandCall, Expansion, Macro, Navigation, Source}
+
+pub macro gen: Gen
+
+type Gen
+
+impl Macro for Gen {
+    fn expand(call: ExpandCall) -> Expansion {
+        Source.new()
+        |> Source.add("fn ${call.decl.name}() -> Int {\n    42\n}\n")
+        |> Source.expansion()
+    }
+}
+
+impl Navigation for Gen {
+    fn actions(call: ActionsCall) -> List<Action> {
+        [#Action{title: "fix ${call.decl.name}"}]
+    }
+}
+`
+	app := macroModules(t, src, map[string]string{"main.nomi": genMain})
+	if got := runText(t, filepath.Join(app, "main.nomi")); got != "42\n" {
+		t.Fatalf("got %q, want 42", got)
+	}
+	nav := navigateFirst(t, filepath.Join(app, "main.nomi"))
+	if a := nav("hover"); a == nil || a.Hover != "" {
+		t.Errorf("hover's default answers %+v, want nothing", a)
+	}
+	if a := nav("complete"); a == nil || len(a.Completions) != 0 {
+		t.Errorf("complete's default answers %+v, want nothing", a)
+	}
+	if a := nav("actions"); a == nil || len(a.Actions) != 1 || a.Actions[0].Title != "fix answer" || len(a.Actions[0].Edits) != 0 {
+		t.Errorf("actions answers %+v, want the macro's one action", a)
+	}
+}
+
+// navigateFirst expands the macro declarations of the file at path and
+// answers a function asking the first one's macro op, as the language
+// server does.
+func navigateFirst(t *testing.T, path string) func(op string) *analysis.MacroAnswer {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nodes, err := parser.Parse(lexer.Lex(string(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := analysis.ProjectRoot(path, "")
+	m, _ := analysis.LoadManifest(root)
+	site := analysis.SiteFor(root, path, m, nil)
+	site.Macros = Macros()
+	for _, n := range analysis.ExpandDeclarations(nodes, site) {
+		if kd, ok := n.(*ast.KeywordDecl); ok {
+			if _, _, isMacro := analysis.MacroOf(kd); isMacro {
+				return func(op string) *analysis.MacroAnswer {
+					diag := &analysis.TypeError{Line: kd.Line, Col: kd.Col, Message: "m"}
+					return analysis.MacroNavigate(kd, op, kd.Line, kd.Col, diag)
+				}
+			}
+		}
+	}
+	t.Fatalf("%s has no macro declaration", path)
+	return nil
+}
+
+// Navigation is given the configuration too, as request and expand are.
+func TestMacro_NavigationIsGivenTheConfiguration(t *testing.T) {
+	src := `import {
+    std/json.Json
+    std/macro.{ExpandCall, Expansion, Macro, Navigation, NavigationCall, Source}
+}
+
+pub macro gen: Gen
+
+type Gen
+
+impl Macro for Gen {
+    fn expand(call: ExpandCall) -> Expansion {
+        Source.new()
+        |> Source.add("fn ${call.decl.name}() -> Int {\n    42\n}\n")
+        |> Source.expansion()
+    }
+}
+
+impl Navigation for Gen {
+    fn hover(call: NavigationCall) -> Maybe<String> {
+        Some(Json.encode(call.config))
+    }
+}
+`
+	app := macroModules(t, src, map[string]string{"main.nomi": genMain})
+	writeFile(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[ext]\nmode = \"strict\"\n")
+	if a := navigateFirst(t, filepath.Join(app, "main.nomi"))("hover"); a == nil || a.Hover != `{"mode":"strict"}` {
+		t.Errorf("hover answers %+v, want the [ext] table", a)
+	}
+}
+
+// Declaration.name_span is where the parser read the name, however many
+// spaces follow the keyword: an error the checker reports in code mapped
+// to it lands on the name.
+func TestMacro_TheNameSpanIsWhereTheNameIs(t *testing.T) {
+	body := `        Source.new()
+        |> Source.add("fn ")
+        |> Source.mapped(decl.name, decl.name_span)
+        |> Source.add("() -> Int {\n    ")
+        |> Source.mapped("\"text\"", decl.name_span)
+        |> Source.add("\n}\n")
+        |> Source.expansion()`
+	main := strings.Replace(genMain, "gen! answer", "gen!    answer", 1)
+	app := macroModules(t, genMacro(body, ""), map[string]string{"main.nomi": main})
+	text := checkText(t, filepath.Join(app, "main.nomi"))
+	if !strings.Contains(text, "return type mismatch: expected Int, got String") || !strings.Contains(text, filepath.Join(app, "main.nomi")+":6:9:") {
+		t.Errorf("the mismatch is not at the name, column 9:\n%s", text)
+	}
+}
+
+// Spans a macro makes from offsets land on the right column: choices'
+// one_of places a repeated variant's error at the second word, past runs
+// of spaces, and csvdata a value's error past a key of several bytes a
+// character.
+func TestMacro_OffsetSpansLandOnTheirColumn(t *testing.T) {
+	dir := copyFixture(t)
+	sizes := filepath.Join(dir, "cafe", "sizes.nomi")
+	writeFile(t, sizes, "import choices\n\npub choices.one_of! Size `small  medium   small`\n")
+	text := checkText(t, filepath.Join(dir, "cafe", "main.nomi"))
+	// The body starts at column 27, and "small  medium   " is 16 bytes.
+	if !strings.Contains(text, sizes+":3:43") {
+		t.Errorf("the repeated variant is not reported at its word, column 43:\n%s", text)
+	}
+
+	csv := filepath.Join(dir, "rates", "data", "rates.csv")
+	writeFile(t, csv, "code,basis_points\nusd,9200\né,1.5\n")
+	text = checkText(t, filepath.Join(dir, "rates", "main.nomi"))
+	// "é," is three bytes.
+	if !strings.Contains(text, csv+":3:4: case branch type mismatch") {
+		t.Errorf("the Float cell is not reported at its column, 4:\n%s", text)
+	}
+}
+
+// A macro module named like one of nomi.toml's own tables would be given
+// that table as its settings, so a declaration with its macro is refused,
+// saying why.
+func TestMacro_AModuleNamedLikeNomisOwnTableIsRefused(t *testing.T) {
+	for _, name := range analysis.NomiTables {
+		t.Run(name, func(t *testing.T) {
+			main := strings.Replace(genMain, "ext.gen", name+".gen", 1)
+			app := macroModulesNamed(t, name, genMacro("        Source.expansion(Source.new())", ""), map[string]string{"main.nomi": main})
+			text := checkText(t, filepath.Join(app, "main.nomi"))
+			if text == "" {
+				t.Fatalf("a macro of module %s is accepted", name)
+			}
+			want := "the macro `gen` cannot be used: its module is named `" + name + "`, so its settings would be nomi.toml's `[" + name + "]` table, which is Nomi's own"
+			if !strings.Contains(text, want) || !strings.Contains(text, "main.nomi:6:1") {
+				t.Errorf("the refusal is not at the declaration:\n%s", text)
+			}
+			if strings.Contains(text, "answer") {
+				t.Errorf("the refusal is not reported alone:\n%s", text)
+			}
+		})
+	}
+}
+
+// Source.mapped's hint is a default parameter: a macro in another module
+// leaves it out, and the default is lowered where std/macro wrote it.
+func TestMacro_SourceMappedDefaultsItsHint(t *testing.T) {
+	src := `import {
+    std/io
+    std/macro.{Source, Span}
+}
+
+fn main() {
+    s = #Span{file: "a", line: 1, col: 1, end_line: 1, end_col: 2}
+    e = Source.new() |> Source.mapped("x", s) |> Source.string_literal("y", s) |> Source.expansion()
+    io.print(e.source)
+    io.print(Iter.count(e.spans))
+}
+`
+	var out bytes.Buffer
+	p, err := LoadSource("main.nomi", src, WithOutput(&out))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); got != "x\"y\"\n2\n" {
+		t.Errorf("got %q", got)
 	}
 }

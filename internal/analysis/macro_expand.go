@@ -66,10 +66,12 @@ type MacroCheckCall struct {
 type MacroNavigation struct {
 	File, Root, Module, Name string
 	Decl                     MacroDeclaration
-	Inputs                   []ExpansionInput
-	Op                       string
-	Line, Col                int
-	Diagnostic               MacroDiagnostic
+	// Config is the macro module's table, as MacroCall's.
+	Config     string
+	Inputs     []ExpansionInput
+	Op         string
+	Line, Col  int
+	Diagnostic MacroDiagnostic
 }
 
 // MacroAnswer is what a Navigation impl answered.
@@ -146,10 +148,11 @@ type MacroDeclaration struct {
 	Result        *MacroTypeText
 	Body          *MacroBody
 	Doc           string
-	// File is the declaring file's path from the module root, and Span
-	// the declaration's keyword.
-	File string
-	Span MacroSpan
+	// File is the declaring file's path from the module root, Span the
+	// declaration's keyword and NameSpan its name.
+	File     string
+	Span     MacroSpan
+	NameSpan MacroSpan
 }
 
 // MacroSite is a declaration of a keyword a request named.
@@ -462,6 +465,13 @@ func expandMacro(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite, slo
 			"the compiler runs a macro's code before it checks the module that uses it, so move the macro to a module of its own and require it in go.mod")
 		return []ast.Node{kd}
 	}
+	if slices.Contains(NomiTables, macroModule) {
+		// Its configuration would be Nomi's own table.
+		keywordErr(fmt.Sprintf("the macro `%s` cannot be used: its module is named `%s`, so its settings would be nomi.toml's `[%s]` table, which is Nomi's own", macroName, macroModule, macroModule),
+			"rename the macro's module ([module].name in its nomi.toml); a macro module may not be named `"+strings.Join(NomiTables, "` or `")+"`")
+		e.declined = true
+		return []ast.Node{kd}
+	}
 	if !kd.Marked {
 		// The declaration still expands, so this is the only error.
 		e.errs = append(e.errs, unmarkedMacroError(kd))
@@ -580,7 +590,8 @@ func macroDeclaration(kd *ast.KeywordDecl, file string) MacroDeclaration {
 	}
 	d := MacroDeclaration{
 		Keyword: kd.Keyword, Name: kd.Name, Public: kd.Public, Doc: kd.Doc, File: file,
-		Span: MacroSpan{File: file, Line: kd.Line, Col: kd.Col, EndLine: kd.Line, EndCol: kd.KeywordEndCol()},
+		Span:     MacroSpan{File: file, Line: kd.Line, Col: kd.Col, EndLine: kd.Line, EndCol: kd.KeywordEndCol()},
+		NameSpan: MacroSpan{File: file, Line: kd.NameLine, Col: kd.NameCol, EndLine: kd.NameLine, EndCol: kd.NameCol + len(kd.Name)},
 	}
 	for _, p := range kd.Params {
 		ep := MacroParam{Name: p.Name, Span: MacroSpan{File: file, Line: p.Line, Col: p.Col, EndLine: p.Line, EndCol: p.Col + len(p.Name)}}
