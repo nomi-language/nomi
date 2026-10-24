@@ -42,6 +42,25 @@ type loweringGap struct {
 
 var knownLoweringGaps = []loweringGap{
 	{
+		name: "gapTestReturnArmInAssertionSubject",
+		fix: "builder: a `return` ending an arm of a region inside a test's assertion subject " +
+			"(`assert case get() { ..., Err(_) -> return } == \"x\"`) declines: the subject is lowered " +
+			"with its rows recorded and read back, and testExit refuses a return there; outside a " +
+			"subject the same arm ends the case",
+		reason: "a return in a test body the builder reads back",
+		src: `fn get() -> Result<String, String> {
+    Err("x")
+}
+
+test "a return arm in a subject" {
+    assert case get() {
+        Ok(d) -> d
+        Err(_) -> return
+    } == "x"
+}
+`,
+	},
+	{
 		name: "gapStdInterfaceCallThroughItsModule",
 		fix: "builder: a call qualified by a std interface named through its module " +
 			"(`display.Display.to_string(x)`, `sql.Conn.dialect(c)`) declines: qualDottedOwner resolves " +

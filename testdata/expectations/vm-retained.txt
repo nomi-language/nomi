@@ -2333,6 +2333,8 @@ std/sqltest.nomi:check_with	PROBE: a synthesized argument is not a value of the 
 std/sqltest.nomi:check_with	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:check_with	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:checks	ran
+std/sqltest.nomi:child_violation	ran
+std/sqltest.nomi:children_table	ran
 std/sqltest.nomi:close	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:commit	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:conformance	PROBE: a synthesized argument is not a value of the declared type
@@ -2346,20 +2348,32 @@ std/sqltest.nomi:expect_closed	ran
 std/sqltest.nomi:expect_closed	ran
 std/sqltest.nomi:expect_closed	ran
 std/sqltest.nomi:expect_closed	ran
+std/sqltest.nomi:expect_constraint	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:expect_finished	ran
 std/sqltest.nomi:expect_finished	ran
 std/sqltest.nomi:expect_ns	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:expect_read	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:insert	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:insert_at	ran
+std/sqltest.nomi:insert_child	ran
+std/sqltest.nomi:insert_now	ran
+std/sqltest.nomi:insert_parent	ran
 std/sqltest.nomi:insert_then	ran
+std/sqltest.nomi:instant_param	ran
+std/sqltest.nomi:int_param	ran
 std/sqltest.nomi:ns	PROBE: a synthesized argument is not a value of the declared type
+std/sqltest.nomi:parent_violation	ran
+std/sqltest.nomi:parents_table	ran
 std/sqltest.nomi:peek	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:put	ran
 std/sqltest.nomi:read_all	ran
+std/sqltest.nomi:read_ns	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:release	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:rollback	PROBE: a synthesized argument is not a value of the declared type
 std/sqltest.nomi:rules	ran
 std/sqltest.nomi:run	PROBE: a synthesized struct lacks a field read through a container
 std/sqltest.nomi:savepoint	ran
+std/sqltest.nomi:shaped?	ran
 std/sqltest.nomi:step	ran
 std/sqltest.nomi:step	ran
 std/sqltest.nomi:step	ran
@@ -2368,6 +2382,12 @@ std/sqltest.nomi:step	ran
 std/sqltest.nomi:step	ran
 std/sqltest.nomi:step	ran
 std/sqltest.nomi:take	ran
+std/sqltest.nomi:times	ran
+std/sqltest.nomi:times_after	ran
+std/sqltest.nomi:times_before	ran
+std/sqltest.nomi:times_in_order	ran
+std/sqltest.nomi:times_table	ran
+std/sqltest.nomi:violation	ran
 std/sqltest.nomi:with_effect	ran
 std/uuid.nomi:Error.equal?	ran
 std/uuid.nomi:Error.inspect	ran
