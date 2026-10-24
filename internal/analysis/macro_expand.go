@@ -408,15 +408,15 @@ func moduleRootOf(path string) string {
 // unexpanded, for the checker to refuse.
 func expandMacro(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite, slot int) []ast.Node {
 	var (
-		extName    string
+		macroName  string
 		importPath []string
 		ok         bool
 	)
 	if kd.Module != "" {
-		extName = kd.Keyword
+		macroName = kd.Keyword
 		importPath, ok = fileImportNamed(nodes, kd.Module)
 	} else {
-		extName, importPath, ok = importedMacro(nodes, kd.Keyword)
+		macroName, importPath, ok = importedMacro(nodes, kd.Keyword)
 	}
 	// An in-memory program's root is its virtual files' `.`, which names no
 	// module on disk a macro could come from.
@@ -432,16 +432,16 @@ func expandMacro(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite, slo
 		// at the import; a qualified keyword is checked here, and the
 		// checker says what the file does declare.
 		text, read := site.read(file)
-		if !read || !slices.Contains(declaredMacros(text), extName) {
+		if !read || !slices.Contains(declaredMacros(text), macroName) {
 			return []ast.Node{kd}
 		}
 	}
-	extRoot := moduleRootOf(file)
-	extModule := ""
-	if m, err := LoadManifest(extRoot); err == nil {
-		extModule = m.Name
+	macroRoot := moduleRootOf(file)
+	macroModule := ""
+	if m, err := LoadManifest(macroRoot); err == nil {
+		macroModule = m.Name
 	}
-	e := &macroExpansion{decl: kd, name: extName, module: extModule, root: site.Root, file: site.ModulePath + ".nomi", base: slot}
+	e := &macroExpansion{decl: kd, name: macroName, module: macroModule, root: site.Root, file: site.ModulePath + ".nomi", base: slot}
 	kd.Expansion = ast.NewExpansion(kd.Keyword, e)
 	keywordErr := func(msg string, hints ...string) {
 		te := TypeError{Line: kd.Line, Col: kd.Col, EndLine: kd.Line, EndCol: kd.KeywordEndCol(), Message: msg}
@@ -450,7 +450,7 @@ func expandMacro(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite, slo
 		}
 		e.errs = append(e.errs, te)
 	}
-	if extRoot == "" || sameDir(extRoot, site.Root) {
+	if macroRoot == "" || sameDir(macroRoot, site.Root) {
 		keywordErr(fmt.Sprintf("`%s` is a macro this module declares, and a module cannot use its own macros", kd.QualifiedKeyword()),
 			"the compiler runs a macro's code before it checks the module that uses it, so move the macro to a module of its own and require it in go.mod")
 		return []ast.Node{kd}
@@ -464,9 +464,9 @@ func expandMacro(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite, slo
 		return []ast.Node{kd}
 	}
 	call := &MacroCall{
-		File: file, Root: extRoot, Module: extModule, Name: extName,
+		File: file, Root: macroRoot, Module: macroModule, Name: macroName,
 		Decl:     macroDeclaration(kd, e.file),
-		Config:   site.Manifest.MacroConfig(extModule),
+		Config:   site.Manifest.MacroConfig(macroModule),
 		DeclRoot: site.Root,
 		Read:     site.read,
 		Sites: func(keywords []string, read InputReader) []MacroSite {
@@ -480,7 +480,7 @@ func expandMacro(kd *ast.KeywordDecl, nodes []ast.Node, site *ExpansionSite, slo
 	kept := *call
 	kept.Read, kept.Sites = nil, nil
 	e.call, e.host, e.requested = &kept, site.Macros, res.Requested
-	label := fmt.Sprintf("`%s` (module %s)", extName, extModule)
+	label := fmt.Sprintf("`%s` (module %s)", macroName, macroModule)
 	if res.Failure != "" {
 		keywordErr(fmt.Sprintf("the macro %s could not expand `%s %s`: %s", label, kd.QualifiedKeyword(), kd.Name, res.Failure), res.FailureHints...)
 		e.declined, e.unbuilt = res.Refused || res.Unbuilt, res.Unbuilt

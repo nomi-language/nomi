@@ -11684,7 +11684,7 @@ file:
   `User`), and a name of its body that the macro copies into the source
   with `Source.mapped`. A bare name in the source that reaches any other
   declaration or import of the declaring file is an error at the
-  declaration, `` the macro `gen` (module ext) expanded `gen! answer` to
+  declaration, `` the macro `gen` (module genkit) expanded `gen! answer` to
   code that names `helper`, which this file declares on line 8: a macro's
   code names only what it declares, what its own imports bring and what
   the declaration writes, a defect in the macro ``. So a macro's code means
