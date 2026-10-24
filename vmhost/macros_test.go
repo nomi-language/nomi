@@ -234,7 +234,7 @@ func TestMacro_FixtureRuns(t *testing.T) {
 }
 
 // A declaration may name a type: cafe's `pub choices.one_of! Size
-// `small medium large`` declares `pub enum Size`, which main.nomi imports
+// `small medium large“ declares `pub enum Size`, which main.nomi imports
 // and matches on.
 func TestMacro_ADeclarationNamesAType(t *testing.T) {
 	if got := runText(t, filepath.Join(fixtureMacros, "cafe", "main.nomi")); got != "12\n" {
