@@ -564,5 +564,6 @@ A macro's own code cannot reach outside the Nomi VM that runs it while it
 expands a declaration. The code it generates runs with your program's
 effects.
 
-The next chapter, [Locales & Formatting](/locales-and-formatting/), writes
-numbers and lists the way a reader's language writes them.
+The next chapter, [Formatting for a Reader](/locales-and-formatting/),
+writes numbers, prices, dates and lists the way a reader's language writes
+them.
