@@ -3,7 +3,6 @@ package vmhost
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"strings"
 	"testing"
 
@@ -21,14 +20,15 @@ func moneyProgram(body string) string {
 	return "import {\n    std/currency.Currency\n    std/io\n    std/locale.Locale\n    std/money." + money + "\n}\n\n" + body
 }
 
-// moneyFormatProgram formats a euro price in pl and de with std/
-// money_format's format and display.
-func moneyFormatProgram(display int) string {
-	call := func(locale string) string {
-		return fmt.Sprintf("    io.print(money_format.format(12.5d, Currency`EUR`, Locale`%s`, %d))\n", locale, display)
-	}
-	return "import {\n    std/currency.Currency\n    std/io\n    std/locale.Locale\n    std/money_format\n}\n\n" +
-		"fn main() {\n" + call("pl") + call("de") + "}\n"
+// passedDisplayProgram formats a euro price in pl and de with
+// Money.format, the display handed in by main through a function of the
+// program's own, so the display is a constant only where main builds it.
+func passedDisplayProgram(display string) string {
+	return moneyProgram("fn show(price: Money, locale: Locale, display: CurrencyDisplay) {\n" +
+		"    io.print(Money.format(price, locale, display: display))\n}\n\n" +
+		"fn main() {\n    price = #Money{amount: 12.5d, currency: Currency`EUR`}\n" +
+		"    show(price, Locale`pl`, CurrencyDisplay." + display + ")\n" +
+		"    show(price, Locale`de`, CurrencyDisplay." + display + ")\n}\n")
 }
 
 // currencyRecords counts the image data's records of each currency kind.
@@ -98,10 +98,10 @@ func TestLocaleImage_CarriesTheCurrencyDataItCanFormat(t *testing.T) {
 			"fn main() {\n    points = #Money{amount: 12d, currency: Currency`PTS:0`}\n" +
 				"    io.print(Money.format(points, Locale`pl`))\n    io.print(Money.format(points, Locale`de`))\n}\n"),
 			"12 PTS\n12 PTS\n", false, -1},
-		// std/money_format's own format takes the display as an Int: a
-		// constant other than 3 writes no name, and 3 does.
-		{"money_format code", moneyFormatProgram(2), "12,50 EUR\n12,50 EUR\n", false, 1},
-		{"money_format name", moneyFormatProgram(3), "12,50 euro\n12,50 Euro\n", true, 1},
+		// A display passed through the program's own function: a `Code`
+		// writes no name, and a `Name` does.
+		{"passed code", passedDisplayProgram("Code"), "12,50\u00a0EUR\n12,50\u00a0EUR\n", false, 1},
+		{"passed name", passedDisplayProgram("Name"), "12,50 euro\n12,50 Euro\n", true, 1},
 	} {
 		p := loadWithLocales(t, c.src, "pl", "de")
 		data, image := imageLocales(t, p)
