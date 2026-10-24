@@ -2502,6 +2502,16 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 			return kindDiverged, true
 		}
 	}
+	if ret, isReturn := body.(*ast.Return); isReturn && bl.inTest && bl.setupExit == nil && bl.loop == nil {
+		// `return` ending an arm of a test body's region, a statement or a
+		// value (`dir = case get() { ..., Err(e) -> return Err(e) }`), ends
+		// the case as a `return` statement does (testExit). The arm writes
+		// nothing and never reaches the region's exit.
+		if !bl.testExit(ret) {
+			return kindInvalid, false
+		}
+		return kindDiverged, true
+	}
 	// kindInvalid: sentinel — only ordinary lambdas may infer an unset result.
 	returnKnown := bl.returnKind != kindInvalid || bl.inferReturn != nil
 	if ret, isReturn := body.(*ast.Return); isReturn && !isNilNode(ret.Value) && !bl.inTest && returnKnown {
