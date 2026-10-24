@@ -195,8 +195,8 @@ function that writes text for people should take a `Locale` argument.
 ## Plural forms
 
 English has two forms of a noun for counting: "1 item" and "2 items". Other
-languages have more. Polish has three for whole numbers: "1 produkt",
-"2 produkty" and "5 produktów". The form doesn't just grow with the number,
+languages have more. Polish has three for whole numbers, plus one for
+fractions; the three are "1 produkt", "2 produkty" and "5 produktów". The form doesn't just grow with the number,
 either: 22 uses the same form as 2, "22 produkty".
 
 CLDR gives each form a name, such as `one`, `few`, `many` or `other`.

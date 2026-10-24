@@ -1,6 +1,6 @@
 //# Plural rules: which grammatical form a number takes in a language.
-//# English has two cardinal forms (`1 coin`, `2 coins`); Polish has four,
-//# Arabic six, Japanese one. `PluralCategory.cardinal(count, locale)` gives
+//# English has two cardinal forms (`1 coin`, `2 coins`); Polish has three
+//# for whole numbers, plus one for fractions; Arabic six, Japanese one. `PluralCategory.cardinal(count, locale)` gives
 //# the CLDR category a count selects, and `PluralCategory.ordinal` the one
 //# an ordinal (1st, 2nd) selects. The rules are CLDR's, from the release
 //# Nomi pins.

@@ -429,10 +429,10 @@ T
 C localize
 E 0
 N 3
-H 0d69229abf2d5bf192d113550d9ea1d54c89d7b8afdca439b037713bc171778d
-T ok <root>/std/localize.nomi :: Localize //! test lines 29-30
-T ok <root>/std/localize.nomi :: NumberParseError //! test lines 63-67
-T ok <root>/std/localize.nomi :: impl / to_string //! test lines 91-95
+H 3c258f51933d1981a39e29380454f759a35c97d254c73670cc5d8605124168b7
+T ok <root>/std/localize.nomi :: Localize //! test lines 33-34
+T ok <root>/std/localize.nomi :: NumberParseError //! test lines 67-71
+T ok <root>/std/localize.nomi :: impl / to_string //! test lines 95-99
 T test result: ok. 3 passed, 0 failed
 T
 C macro

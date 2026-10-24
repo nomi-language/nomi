@@ -10808,8 +10808,8 @@ pub interface Localize {   // std/localize
 `Localize` is how a type reads in a locale, as `Display` is how it reads in a
 log line. `Int`, `Float` and `Decimal` implement it with their `format` and
 its defaults, `String` with itself, `Money`, `Date`, `Time`,
-`NaiveDateTime`, `DateTime` and `Duration` with theirs, and `Message` with
-`Message.format`.
+`NaiveDateTime`, `DateTime` and `Duration` with theirs, `Message` with
+`Message.format`, and `Noun` with its nominative for one thing.
 
 ### Messages
 
