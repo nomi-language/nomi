@@ -700,7 +700,21 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 	}
 	d, found := bl.g.namedType(tn.Name)
 	if !found {
-		return no()
+		// Another file's interface default, copied here (namesFrom), names
+		// a struct this file does not (portableDefault): the type the
+		// checker gave the literal there is the struct.
+		if bl.g.namesFromGen() == nil {
+			return no()
+		}
+		st, isStruct := analysis.ResolveTypeVar(bl.g.srcFA().ExprTypes[t]).(*analysis.StructType)
+		if !isStruct {
+			return no()
+		}
+		k := bl.g.project(st)
+		if k.tag != tagNamed || k.def == nil {
+			return no()
+		}
+		d = k.def
 	}
 	return bl.structMakeOf(t, d)
 }
