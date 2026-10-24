@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 395
+records 396
 declared-cases 0
 failing 82
 C assert_subject_test.nomi@52b656b5ada294aa
@@ -9513,6 +9513,42 @@ T         = "Bo"
 T       make(who)
 T         = "widget:Bo"
 T test result: FAILED. 2 passed, 1 failed
+T
+C main_test.nomi@f0bbdea5ba395a3e
+E 0
+N 0
+H 37efc40ef9f38b55cfef054ead0df272cd267d110e7d2fbbac2b28ce3fbbf6c5
+S -- main_test.nomi 284 --
+S import other
+S
+S test "a qualified Maybe in another file's signature" {
+S   assert other.first([4, 5]) == Some(4)
+S   assert other.first([]) == None
+S }
+S
+S test "a qualified Result in another file's signature" {
+S   assert other.checked(2) == Ok(2)
+S   assert other.checked(-1) == Err("negative")
+S }
+S
+S -- other.nomi 211 --
+S import {
+S   std/maybe
+S   std/results
+S }
+S
+S pub fn first(xs: List<Int>) -> maybe.Maybe<Int> {
+S   List.head(xs)
+S }
+S
+S pub fn checked(n: Int) -> results.Result<Int, String> {
+S   if n > 0 { Ok(n) } else { Err("negative") }
+S }
+S
+S
+T ok <dir>/main_test.nomi :: a qualified Maybe in another file's signature
+T ok <dir>/main_test.nomi :: a qualified Result in another file's signature
+T test result: ok. 2 passed, 0 failed
 T
 C main_test.nomi@fb726acf8090ddff
 E 0
