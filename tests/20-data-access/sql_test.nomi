@@ -12,7 +12,7 @@ test "a literal's slots are parameters, and its text is the SQL around them" {
     s = Sql"SELECT * FROM users WHERE id = ${id} AND name = ${name}"
     assert s.parts == ["SELECT * FROM users WHERE id = ", " AND name = ", ""]
     assert s.params == [Value.Int(42), Value.Text("Ada")]
-    assert "${s}" == "SELECT * FROM users WHERE id = $1 AND name = $2"
+    assert "${s}" == "SELECT * FROM users WHERE id = ?1 AND name = ?2"
 }
 
 test "a literal with no slots is one part" {
@@ -25,7 +25,7 @@ test "slots side by side and at either end keep the parts one more than the para
     s = Sql"${1}${2} AND ${3}"
     assert s.parts == ["", "", " AND ", ""]
     assert Iter.count(s.params) == 3
-    assert "${s}" == "$1$2 AND $3"
+    assert "${s}" == "?1?2 AND ?3"
 }
 
 test "a value never becomes SQL text, whatever it holds" {
@@ -34,7 +34,7 @@ test "a value never becomes SQL text, whatever it holds" {
     assert s.parts == ["SELECT id FROM users WHERE name = ", ""]
     assert s.params == [Value.Text(hostile)]
     refute Iter.any?(s.parts, &String.contains?(&1, "DROP"))
-    assert "${s}" == "SELECT id FROM users WHERE name = $1"
+    assert "${s}" == "SELECT id FROM users WHERE name = ?1"
 }
 
 test "a NULL parameter is Maybe's None" {

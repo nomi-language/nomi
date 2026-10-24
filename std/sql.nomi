@@ -5,10 +5,10 @@
 //# never SQL text. Values cross as `Value`, converted by `ToSql` and
 //# `FromSql`, with NULL as `Maybe`'s `None`. A result row is a `Row`, read
 //# by column name or position. Failures are a `sql.Error`, which keeps a
-//# violated constraint's name. `Db.transaction` runs a body in a
+//# violated constraint's name. `sql.transaction` runs a body in a
 //# transaction, or in a savepoint when the connection already is one, and
-//# `Db.with_connection` runs a body on a connection it opens and closes;
-//# `Db.close_quietly` closes one in a `defer`.
+//# `sql.with_connection` runs a body on a connection it opens and closes;
+//# `sql.close_quietly` closes one in a `defer`.
 //#
 //# std holds no driver: drivers are modules of their own, and
 //# `std/sqltest` has a recording fake `Conn` and the conformance suite
@@ -81,11 +81,13 @@ pub interface Conn {
 /// parameter, one more than `params`, so a driver writes its own dialect's
 /// placeholders between them. Write one with the `Sql"..."` literal.
 ///
-/// `Display` writes the SQL with `$1`, `$2`, ... for the parameters.
+/// `Display` writes the SQL with `?1`, `?2`, ... for the parameters,
+/// numbered from 1 in the order they appear, whatever placeholders a
+/// driver sends.
 //! s = Sql"SELECT name FROM users WHERE id = ${7} AND active = ${True}"
 //! assert s.parts == ["SELECT name FROM users WHERE id = ", " AND active = ", ""]
 //! assert s.params == [Value.Int(7), Value.Bool(True)]
-//! assert "${s}" == "SELECT name FROM users WHERE id = $1 AND active = $2"
+//! assert "${s}" == "SELECT name FROM users WHERE id = ?1 AND active = ?2"
 //
 pub struct Statement {
     /// The SQL text before, between and after the parameters.
@@ -101,7 +103,7 @@ impl Display for Statement {
     fn to_string(statement: Statement) -> String {
         statement.parts
         |> Iter.with_index()
-        |> Iter.map(fn #(index, part) -> if index == 0 { part } else { "$${index}" + part })
+        |> Iter.map(fn #(index, part) -> if index == 0 { part } else { "?${index}" + part })
         |> String.join()
     }
 }
@@ -705,75 +707,70 @@ impl Display for ConstraintKind {
     }
 }
 
-/// The owner of `Db.transaction`, `Db.with_connection` and `Db.close_quietly`.
-pub type Db
+/// Run `body` in a transaction on `conn`: `begin`, then `commit` when
+/// the body returns `Ok`, or `rollback` when it returns `Err` or traps.
+/// On a `conn` that is itself a transaction, the transaction is a
+/// savepoint, so an inner `sql.transaction` that fails rolls back
+/// only its own work. The answer is the body's, or the `Err` of a `begin` or
+/// `commit` that failed.
+pub fn transaction<T>(conn: Conn, body: (Conn) -> Result<T, Error>) -> Result<T, Error> {
+    tx = try Conn.begin(conn)
+    defer settle(tx)
+    value = try body(tx)
+    try Conn.commit(tx)
+    Ok(value)
+}
 
-impl Db {
-    /// Run `body` in a transaction on `conn`: `begin`, then `commit` when
-    /// the body returns `Ok`, or `rollback` when it returns `Err` or traps.
-    /// On a `conn` that is itself a transaction, the transaction is a
-    /// savepoint, so an inner `Db.transaction` that fails rolls back only
-    /// its own work. The answer is the body's, or the `Err` of a `begin` or
-    /// `commit` that failed.
-    pub fn transaction<T>(conn: Conn, body: (Conn) -> Result<T, Error>) -> Result<T, Error> {
-        tx = try Conn.begin(conn)
-        defer settle(tx)
-        value = try body(tx)
-        try Conn.commit(tx)
-        Ok(value)
-    }
+/// Open a connection with `open`, run `body` on it, and close it:
+/// after the body returns `Ok`, `Err` or traps, and on every other way
+/// out. The answer is the body's, or the `Err` of an `open` or a
+/// `close` that failed after the body answered `Ok`.
+//! import std/sqltest.Fake
+//!
+//! fake = Fake.new()
+//!
+//! count = with_connection(fn -> Ok(fake), fn conn -> {
+//!     Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")
+//! })
+//!
+//! assert count == Ok(0)
+//! assert Fake.closed?(fake)
+//! assert Fake.log(fake) == ["DELETE FROM sessions WHERE expired", "CLOSE"]
+//
+pub fn with_connection<C, T>(
+    open: () -> Result<C, Error>,
+    body: (Conn) -> Result<T, Error>,
+) -> Result<T, Error> where C: Conn {
+    conn: Conn = try open()
+    // After the close on `Ok` this is a no-op (Conn's rules).
+    defer close_quietly(conn)
+    value = try body(conn)
+    try Conn.close(conn)
+    Ok(value)
+}
 
-    /// Open a connection with `open`, run `body` on it, and close it:
-    /// after the body returns `Ok`, `Err` or traps, and on every other way
-    /// out. The answer is the body's, or the `Err` of an `open` or a
-    /// `close` that failed after the body answered `Ok`.
-    //! import std/sqltest.Fake
-    //!
-    //! fake = Fake.new()
-    //!
-    //! count = Db.with_connection(fn -> Ok(fake), fn conn -> {
-    //!     Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")
-    //! })
-    //!
-    //! assert count == Ok(0)
-    //! assert Fake.closed?(fake)
-    //! assert Fake.log(fake) == ["DELETE FROM sessions WHERE expired", "CLOSE"]
-    //
-    pub fn with_connection<C, T>(
-        open: () -> Result<C, Error>,
-        body: (Conn) -> Result<T, Error>,
-    ) -> Result<T, Error> where C: Conn {
-        conn: Conn = try open()
-        // After the close on `Ok` this is a no-op (Conn's rules).
-        defer Db.close_quietly(conn)
-        value = try body(conn)
-        try Conn.close(conn)
-        Ok(value)
-    }
-
-    /// Close `conn` and drop a failed close: `Conn.close` for a `defer`,
-    /// which cannot answer anything. Use it for a connection held past one
-    /// body, such as one a test group's `setup` opens for each test and
-    /// closes when the test ends. Nothing reports or records a close that
-    /// fails, so when the code that uses the connection is one body, run it
-    /// in `Db.with_connection`, which answers a failed close.
-    //! import std/sqltest.Fake
-    //!
-    //! fake = Fake.new()
-    //!
-    //! {
-    //!     defer Db.close_quietly(fake)
-    //!     refute Fake.closed?(fake)
-    //!     _ = Conn.exec(fake, Sql"DELETE FROM t")
-    //! }
-    //!
-    //! assert Fake.closed?(fake)
-    //! Db.close_quietly(fake)
-    //! assert Fake.log(fake) == ["DELETE FROM t", "CLOSE"]
-    //
-    pub fn close_quietly(conn: Conn) {
-        _ = Conn.close(conn)
-    }
+/// Close `conn` and drop a failed close: `Conn.close` for a `defer`,
+/// which cannot answer anything. Use it for a connection held past one
+/// body, such as one a test group's `setup` opens for each test and
+/// closes when the test ends. Nothing reports or records a close that
+/// fails, so when the code that uses the connection is one body, run it
+/// in `sql.with_connection`, which answers a failed close.
+//! import std/sqltest.Fake
+//!
+//! fake = Fake.new()
+//!
+//! {
+//!     defer close_quietly(fake)
+//!     refute Fake.closed?(fake)
+//!     _ = Conn.exec(fake, Sql"DELETE FROM t")
+//! }
+//!
+//! assert Fake.closed?(fake)
+//! close_quietly(fake)
+//! assert Fake.log(fake) == ["DELETE FROM t", "CLOSE"]
+//
+pub fn close_quietly(conn: Conn) {
+    _ = Conn.close(conn)
 }
 
 // Rolls tx back when transaction leaves it, by a return, an `Err` or a trap.

@@ -1,6 +1,6 @@
 import {
     std/channels.{Channel, Receiver, Sender}
-    std/sql.{self, Conn, Db, Dialect, Row, Sql, Statement, Value}
+    std/sql.{self, Conn, Dialect, Row, Sql, Statement, Value}
     std/sqltest.{self, Fake}
     std/tasks.{Outcome, Task}
 }
@@ -18,7 +18,7 @@ test "the fake records every statement and answers with no rows" {
     fake = Fake.new()
     assert Conn.query(fake, Sql"SELECT * FROM users") == Ok([])
     assert Conn.exec(fake, Sql"DELETE FROM users WHERE id = ${3}") == Ok(0)
-    assert Fake.log(fake) == ["SELECT * FROM users", "DELETE FROM users WHERE id = $1"]
+    assert Fake.log(fake) == ["SELECT * FROM users", "DELETE FROM users WHERE id = ?1"]
 
     assert Fake.statements(fake) == [
         Sql"SELECT * FROM users",
@@ -81,7 +81,7 @@ test "each_row stops when the callback answers False" {
 test "a transaction commits when its body returns Ok" {
     fake = Fake.new()
 
-    answer = Db.transaction(fake, fn tx -> {
+    answer = sql.transaction(fake, fn tx -> {
         try insert(tx, "Ada")
         try insert(tx, "Grace")
         Ok(2)
@@ -91,8 +91,8 @@ test "a transaction commits when its body returns Ok" {
 
     assert Fake.log(fake) == [
         "BEGIN",
-        "INSERT INTO users (name) VALUES ($1)",
-        "INSERT INTO users (name) VALUES ($1)",
+        "INSERT INTO users (name) VALUES (?1)",
+        "INSERT INTO users (name) VALUES (?1)",
         "COMMIT",
     ]
 
@@ -102,13 +102,13 @@ test "a transaction commits when its body returns Ok" {
 test "a transaction rolls back when its body returns Err, and answers that Err" {
     fake = Fake.new()
 
-    answer = Db.transaction<Int>(fake, fn tx -> {
+    answer = sql.transaction<Int>(fake, fn tx -> {
         try insert(tx, "Ada")
         Err(sql.Error.Timeout)
     })
 
     assert answer == Err(sql.Error.Timeout)
-    assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES ($1)", "ROLLBACK"]
+    assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES (?1)", "ROLLBACK"]
     assert Fake.committed(fake) == []
 }
 
@@ -117,7 +117,7 @@ test "a transaction rolls back when its body traps" {
 
     outcome = concurrent {
         task = Task.spawn(fn -> {
-            Db.transaction(fake, fn tx -> {
+            sql.transaction(fake, fn tx -> {
                 try insert(tx, "Ada")
                 zero = Iter.count([])
                 Ok(1 / zero)
@@ -128,25 +128,25 @@ test "a transaction rolls back when its body traps" {
     }
 
     assert Outcome.Failed(_) = outcome
-    assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES ($1)", "ROLLBACK"]
+    assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES (?1)", "ROLLBACK"]
     assert Fake.committed(fake) == []
 }
 
 test "a transaction inside a transaction is a savepoint" {
     fake = Fake.new()
 
-    answer = Db.transaction(fake, fn tx -> {
+    answer = sql.transaction(fake, fn tx -> {
         try insert(tx, "Ada")
 
-        inner = Db.transaction(tx, fn sp -> {
+        inner = sql.transaction(tx, fn sp -> {
             try insert(sp, "Grace")
             Ok("kept")
         })
 
-        failed = Db.transaction(tx, fn sp -> {
+        failed = sql.transaction(tx, fn sp -> {
             try insert(sp, "Edsger")
 
-            Db.transaction<Unit>(sp, fn deeper -> {
+            sql.transaction<Unit>(sp, fn deeper -> {
                 try insert(deeper, "Barbara")
                 Err(sql.Error.Timeout)
             })
@@ -159,14 +159,14 @@ test "a transaction inside a transaction is a savepoint" {
 
     assert Fake.log(fake) == [
         "BEGIN",
-        "INSERT INTO users (name) VALUES ($1)",
+        "INSERT INTO users (name) VALUES (?1)",
         "SAVEPOINT sp1",
-        "INSERT INTO users (name) VALUES ($1)",
+        "INSERT INTO users (name) VALUES (?1)",
         "RELEASE SAVEPOINT sp1",
         "SAVEPOINT sp1",
-        "INSERT INTO users (name) VALUES ($1)",
+        "INSERT INTO users (name) VALUES (?1)",
         "SAVEPOINT sp2",
-        "INSERT INTO users (name) VALUES ($1)",
+        "INSERT INTO users (name) VALUES (?1)",
         "ROLLBACK TO SAVEPOINT sp2",
         "ROLLBACK TO SAVEPOINT sp1",
         "COMMIT",
@@ -207,7 +207,7 @@ test "the suite names its rules" {
     assert Iter.count(rules) == 29
     assert Iter.contains?(rules, "rollback after commit is a no-op")
     assert Iter.contains?(rules, "savepoints nest")
-    assert Iter.contains?(rules, "Db.transaction rolls back on a trap")
+    assert Iter.contains?(rules, "sql.transaction rolls back on a trap")
     assert Iter.contains?(rules, "closing a transaction closes its connection")
 }
 
@@ -297,9 +297,9 @@ test "the suite names each rule a broken driver breaks" {
         "a committed savepoint is rolled back with its transaction",
         "savepoints nest",
         "rollback after rollback is a no-op",
-        "Db.transaction rolls back on Err",
-        "Db.transaction rolls back on a trap",
-        "an inner Db.transaction that fails rolls back only its own work",
+        "sql.transaction rolls back on Err",
+        "sql.transaction rolls back on a trap",
+        "an inner sql.transaction that fails rolls back only its own work",
         // Its rollback answers Ok even on a closed connection.
         "every operation after close is Closed",
         "closing a transaction closes its connection",
@@ -370,9 +370,9 @@ test "the suite names the close rules a driver that never closes breaks" {
         "every operation after close is Closed",
         "closing a transaction closes its connection",
         "closing a connection ends its transaction",
-        "Db.with_connection closes on Ok",
-        "Db.with_connection closes on Err",
-        "Db.with_connection closes on a trap",
+        "sql.with_connection closes on Ok",
+        "sql.with_connection closes on Err",
+        "sql.with_connection closes on a trap",
     ]
 
     assert Some(first) = Iter.first(failures)
@@ -420,9 +420,9 @@ test "close ends every transaction, refuses everything after, and a second close
     assert Conn.dialect(tx) == Dialect.Other("fake")
 
     assert Fake.log(fake) == [
-        "INSERT INTO users (name) VALUES ($1)",
+        "INSERT INTO users (name) VALUES (?1)",
         "BEGIN",
-        "INSERT INTO users (name) VALUES ($1)",
+        "INSERT INTO users (name) VALUES (?1)",
         "SAVEPOINT sp1",
         "CLOSE",
     ]
@@ -436,38 +436,38 @@ test "closing a transaction closes its connection" {
     assert Fake.closed?(fake)
     assert Conn.ping(fake) == Err(sql.Error.Closed)
     assert Fake.committed(fake) == []
-    assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES ($1)", "CLOSE"]
+    assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES (?1)", "CLOSE"]
 }
 
 test "a closed connection's transaction answers Closed" {
     fake = Fake.new()
     assert Conn.close(fake) == Ok(Unit)
-    assert Db.transaction(fake, fn tx -> insert(tx, "Ada")) == Err(sql.Error.Closed)
+    assert sql.transaction(fake, fn tx -> insert(tx, "Ada")) == Err(sql.Error.Closed)
     assert Fake.log(fake) == ["CLOSE"]
 }
 
-test "Db.with_connection closes the connection on Ok and on Err" {
+test "sql.with_connection closes the connection on Ok and on Err" {
     kept = Fake.new()
-    assert Db.with_connection(fn -> Ok(kept), fn conn -> insert(conn, "Ada")) == Ok(Unit)
-    assert Fake.log(kept) == ["INSERT INTO users (name) VALUES ($1)", "CLOSE"]
+    assert sql.with_connection(fn -> Ok(kept), fn conn -> insert(conn, "Ada")) == Ok(Unit)
+    assert Fake.log(kept) == ["INSERT INTO users (name) VALUES (?1)", "CLOSE"]
 
     failed = Fake.new()
 
-    answer = Db.with_connection<Fake, Unit>(fn -> Ok(failed), fn conn -> {
+    answer = sql.with_connection<Fake, Unit>(fn -> Ok(failed), fn conn -> {
         try insert(conn, "Ada")
         Err(sql.Error.Timeout)
     })
 
     assert answer == Err(sql.Error.Timeout)
-    assert Fake.log(failed) == ["INSERT INTO users (name) VALUES ($1)", "CLOSE"]
+    assert Fake.log(failed) == ["INSERT INTO users (name) VALUES (?1)", "CLOSE"]
 }
 
-test "Db.with_connection closes the connection when its body traps" {
+test "sql.with_connection closes the connection when its body traps" {
     fake = Fake.new()
 
     outcome = concurrent {
         task = Task.spawn(fn -> {
-            Db.with_connection(fn -> Ok(fake), fn conn -> {
+            sql.with_connection(fn -> Ok(fake), fn conn -> {
                 try insert(conn, "Ada")
                 zero = Iter.count([])
                 Ok(1 / zero)
@@ -481,21 +481,21 @@ test "Db.with_connection closes the connection when its body traps" {
     assert Fake.closed?(fake)
 }
 
-test "Db.with_connection answers open's Err and runs no body" {
+test "sql.with_connection answers open's Err and runs no body" {
     refused: Result<Fake, sql.Error> = Err(#sql.Error.Connection{message: "refused"})
-    answer = Db.with_connection(fn -> refused, fn conn -> insert(conn, "Ada"))
+    answer = sql.with_connection(fn -> refused, fn conn -> insert(conn, "Ada"))
     assert answer == Err(#sql.Error.Connection{message: "refused"})
 }
 
-test "a transaction inside Db.with_connection commits before the close" {
+test "a transaction inside sql.with_connection commits before the close" {
     fake = Fake.new()
 
-    answer = Db.with_connection(fn -> Ok(fake), fn conn -> {
-        Db.transaction(conn, fn tx -> insert(tx, "Ada"))
+    answer = sql.with_connection(fn -> Ok(fake), fn conn -> {
+        sql.transaction(conn, fn tx -> insert(tx, "Ada"))
     })
 
     assert answer == Ok(Unit)
-    assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES ($1)", "COMMIT", "CLOSE"]
+    assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES (?1)", "COMMIT", "CLOSE"]
     assert names(Fake.committed(fake)) == [Value.Text("Ada")]
 }
 
@@ -514,7 +514,7 @@ group "a connection setup opens and a defer closes" {
     setup {
         fake = Fake.new()
         defer expect_closed(fake)
-        defer Db.close_quietly(fake)
+        defer sql.close_quietly(fake)
         fake
     }
 

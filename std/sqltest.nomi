@@ -18,7 +18,7 @@ import {
     lists.List
     maybe.Maybe.{self, None, Some}
     results.Result.{self, Err, Ok}
-    sql.{self, Conn, ConstraintKind, Db, Dialect, Row, Sql, Statement, Value}
+    sql.{self, Conn, ConstraintKind, Dialect, Row, Sql, Statement, Value}
     strings.String
     tasks.Task
     unit.Unit
@@ -40,13 +40,13 @@ import {
 /// open. Every `Conn` that `begin` returns shares the connection's record.
 //! fake = Fake.new()
 //!
-//! result = Db.transaction(fake, fn tx -> {
+//! result = sql.transaction(fake, fn tx -> {
 //!     _ = try Conn.exec(tx, Sql"INSERT INTO users (name) VALUES (${"Ada"})")
 //!     Ok(Unit)
 //! })
 //!
 //! assert result == Ok(Unit)
-//! assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES ($1)", "COMMIT"]
+//! assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES (?1)", "COMMIT"]
 //! assert Fake.committed(fake) == [Sql"INSERT INTO users (name) VALUES (${"Ada"})"]
 //
 pub opaque struct Fake {
@@ -117,7 +117,7 @@ impl Fake {
     /// of a transaction still open, or of one rolled back, is not here.
     //! fake = Fake.new()
     //!
-    //! _ = Db.transaction<Unit>(fake, fn tx -> {
+    //! _ = sql.transaction<Unit>(fake, fn tx -> {
     //!     _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
     //!     Err(sql.Error.Timeout)
     //! })
@@ -135,7 +135,7 @@ impl Fake {
     /// Whether `close` was called on the fake or on a `Conn` its `begin`
     /// returned.
     //! fake = Fake.new()
-    //! answer = Db.with_connection(fn -> Ok(fake), fn conn -> Conn.exec(conn, Sql"DELETE FROM t"))
+    //! answer = sql.with_connection(fn -> Ok(fake), fn conn -> Conn.exec(conn, Sql"DELETE FROM t"))
     //! assert answer == Ok(0)
     //! assert Fake.closed?(fake)
     //! assert Conn.ping(fake) == Err(sql.Error.Closed)
@@ -399,8 +399,8 @@ impl Display for Failure {
 /// CREATE TEMPORARY TABLE nomi_conformance (n INTEGER NOT NULL, t TEXT)
 /// ```
 ///
-/// which it writes with `INSERT INTO nomi_conformance (n, t) VALUES ($1,
-/// $2)` and reads with `SELECT n, t FROM nomi_conformance ORDER BY n`. The
+/// which it writes with `INSERT INTO nomi_conformance (n, t) VALUES (?1,
+/// ?2)` and reads with `SELECT n, t FROM nomi_conformance ORDER BY n`. The
 /// timestamp and constraint rules create temporary tables of their own
 /// (`nomi_conformance_times`, `nomi_conformance_parents` and
 /// `nomi_conformance_children`). A driver's test calls it with a function that opens a connection to a
@@ -696,7 +696,7 @@ fn rollback(tx: Conn) -> Result<Unit, String> {
     step(Conn.rollback(tx), "rollback")
 }
 
-// A body for Db.transaction that inserts n and then answers with `outcome`.
+// A body for sql.transaction that inserts n and then answers with `outcome`.
 fn insert_then<T>(n: Int, outcome: Result<T, sql.Error>) -> (Conn) -> Result<T, sql.Error> {
     fn tx -> {
         _ = try Conn.exec(tx, insert(n, None))
@@ -990,36 +990,36 @@ fn checks() -> List<#(String, (Conn) -> Result<Unit, String>)> {
             },
         ),
         #(
-            "Db.transaction commits on Ok",
+            "sql.transaction commits on Ok",
             fn conn -> {
-                answer = Db.transaction(conn, insert_then(1, Ok(5)))
+                answer = sql.transaction(conn, insert_then(1, Ok(5)))
 
                 if answer != Ok(5) {
-                    return Err("Db.transaction answered ${answer}, not Ok(5)")
+                    return Err("sql.transaction answered ${answer}, not Ok(5)")
                 }
 
                 expect_ns(conn, [1])
             },
         ),
         #(
-            "Db.transaction rolls back on Err",
+            "sql.transaction rolls back on Err",
             fn conn -> {
                 failed: Result<Int, sql.Error> = Err(sql.Error.Timeout)
-                answer = Db.transaction(conn, insert_then(1, failed))
+                answer = sql.transaction(conn, insert_then(1, failed))
 
                 if answer != Err(sql.Error.Timeout) {
-                    return Err("Db.transaction answered ${answer}, not the body's Err")
+                    return Err("sql.transaction answered ${answer}, not the body's Err")
                 }
 
                 expect_ns(conn, [])
             },
         ),
         #(
-            "Db.transaction rolls back on a trap",
+            "sql.transaction rolls back on a trap",
             fn conn -> {
                 outcome = concurrent {
                     task = Task.spawn(fn -> {
-                        Db.transaction(conn, fn tx -> {
+                        sql.transaction(conn, fn tx -> {
                             _ = try Conn.exec(tx, insert(1, None))
                             // A zero the checker cannot see, so the
                             // division traps.
@@ -1038,17 +1038,17 @@ fn checks() -> List<#(String, (Conn) -> Result<Unit, String>)> {
             },
         ),
         #(
-            "an inner Db.transaction that fails rolls back only its own work",
+            "an inner sql.transaction that fails rolls back only its own work",
             fn conn -> {
-                answer = Db.transaction(conn, fn tx -> {
+                answer = sql.transaction(conn, fn tx -> {
                     _ = try Conn.exec(tx, insert(1, None))
                     failed: Result<Int, sql.Error> = Err(sql.Error.Timeout)
-                    inner = Db.transaction(tx, insert_then(2, failed))
+                    inner = sql.transaction(tx, insert_then(2, failed))
                     Ok(inner)
                 })
 
                 if answer != Ok(Err(sql.Error.Timeout)) {
-                    return Err("Db.transaction answered ${answer}")
+                    return Err("sql.transaction answered ${answer}")
                 }
 
                 expect_ns(conn, [1])
@@ -1090,36 +1090,36 @@ fn checks() -> List<#(String, (Conn) -> Result<Unit, String>)> {
             },
         ),
         #(
-            "Db.with_connection closes on Ok",
+            "sql.with_connection closes on Ok",
             fn conn -> {
-                answer = Db.with_connection(fn -> Ok(conn), insert_then(1, Ok(5)))
+                answer = sql.with_connection(fn -> Ok(conn), insert_then(1, Ok(5)))
 
                 if answer != Ok(5) {
-                    return Err("Db.with_connection answered ${answer}, not Ok(5)")
+                    return Err("sql.with_connection answered ${answer}, not Ok(5)")
                 }
 
-                expect_closed(Conn.ping(conn), "ping after Db.with_connection")
+                expect_closed(Conn.ping(conn), "ping after sql.with_connection")
             },
         ),
         #(
-            "Db.with_connection closes on Err",
+            "sql.with_connection closes on Err",
             fn conn -> {
                 failed: Result<Int, sql.Error> = Err(sql.Error.Timeout)
-                answer = Db.with_connection(fn -> Ok(conn), insert_then(1, failed))
+                answer = sql.with_connection(fn -> Ok(conn), insert_then(1, failed))
 
                 if answer != Err(sql.Error.Timeout) {
-                    return Err("Db.with_connection answered ${answer}, not the body's Err")
+                    return Err("sql.with_connection answered ${answer}, not the body's Err")
                 }
 
-                expect_closed(Conn.ping(conn), "ping after Db.with_connection")
+                expect_closed(Conn.ping(conn), "ping after sql.with_connection")
             },
         ),
         #(
-            "Db.with_connection closes on a trap",
+            "sql.with_connection closes on a trap",
             fn conn -> {
                 outcome = concurrent {
                     task = Task.spawn(fn -> {
-                        Db.with_connection(fn -> Ok(conn), fn c -> {
+                        sql.with_connection(fn -> Ok(conn), fn c -> {
                             _ = try Conn.exec(c, insert(1, None))
                             zero = Iter.count([])
                             Ok(1 / zero)

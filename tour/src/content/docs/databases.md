@@ -80,19 +80,20 @@ The other words are rules the database enforces:
   `id`.
 - The `CHECK` line allows only four values in `status`.
 
-`nomi.toml` tells sqlkit where the migrations are:
+sqlkit looks for the migrations in `db/migrations/`. The shop keeps them
+there, so its `nomi.toml` says nothing about its database. A project that
+keeps them elsewhere says where in a table named after the database:
 
 ```toml
 # nomi.toml
 [sqlkit.database.main]
-dialect = "sqlite"
-migrations = "db/migrations"
-snapshot = "db/main.snapshot.json"
+migrations = "sql/migrations"
+snapshot = "sql/main.snapshot.json"
 ```
 
-`main` is the database's name. Every key may be left out; the values above
-are the defaults. `dialect` names the kind of database, and SQLite is the
-only one sqlkit supports so far. The snapshot comes in the next section.
+`main` is the database's name. Every key may be left out, and so may the
+table, when the project has one database. The snapshot comes in the next
+section.
 
 A module can add kinds of declaration of its own to the language, and
 sqlkit adds two: `database` and `query`. Each is a **macro**: code in the
@@ -113,7 +114,8 @@ pub sqlkit.database! main
 
 From the schema, `sqlkit.database! main` writes Nomi code for you:
 
-- a struct for each table, with a field for each column;
+- a struct for each table, with a field for each column, named after one
+  of its rows: the table `users` holds `User` rows;
 - an enum for each column that a `CHECK (column IN (...))` limits;
 - `migrations`, the migration files as a list, which tests use to build a
   database.
@@ -131,7 +133,7 @@ import {
 }
 
 /// A row of the table `orders`.
-pub struct Orders {
+pub struct Order {
     id: Int
     user_id: Int
     status: OrderStatus
@@ -141,7 +143,7 @@ pub struct Orders {
 }
 
 /// A row of the table `users`.
-pub struct Users {
+pub struct User {
     id: Int
     email: String
     name: Maybe<String>
@@ -159,6 +161,19 @@ pub enum OrderStatus {
 
 The rest is the code that reads and writes `OrderStatus` as text, and
 `migrations`.
+
+A struct's name is its table's name in the singular: sqlkit turns a final
+`ies` into `y` (`categories` holds `Category` rows), a final `ses` into `s`
+(`addresses`, `Address`), and drops any other final `s` but one of `ss`. A
+table the rule gets wrong names its rows in `nomi.toml`:
+
+```toml
+[sqlkit.database.main.tables]
+people = "Person"
+```
+
+An enum takes its name from the row and the column, so `people.status`
+would be `PersonStatus`.
 
 Each column's SQL type picks its field's Nomi type:
 
@@ -217,6 +232,11 @@ is one query's entry:
 }
 ```
 
+The `?1` in its SQL marks where the query's first parameter goes; a second
+would be `?2`, numbered in the order they appear. This chapter writes a
+parameter that way wherever it shows the SQL a statement sends: in the
+snapshot, in a printed statement and in a test's log.
+
 Commit the snapshot with your code. Run `prepare` again after you change a
 migration or a query. The snapshot also records a checksum of the
 migrations it was made from, so a migration you add or change without
@@ -251,12 +271,12 @@ shop's queries are in `queries.nomi`:
 ```nomi
 import {
     std/instant.Instant
-    schema.{OrderStatus, Orders, Users}
+    schema.{Order, OrderStatus, User}
     sqlkit
 }
 
 /// The user with this email, if any.
-pub sqlkit.query! user_by_email(email: String) -> Maybe<Users> Sql`
+pub sqlkit.query! user_by_email(email: String) -> Maybe<User> Sql`
         SELECT id, email, name, created_at
         FROM users
         WHERE email = @email
@@ -266,7 +286,7 @@ pub sqlkit.query! user_by_email(email: String) -> Maybe<Users> Sql`
 The declaration has three parts:
 
 - a name and parameters, `user_by_email(email: String)`, as a function has;
-- a result type, `-> Maybe<Users>`: at most one row, read as a `Users`;
+- a result type, `-> Maybe<User>`: at most one row, read as a `User`;
 - the SQL, between backticks. `@email` marks where the parameter goes.
 
 The `Sql` right before the opening backtick is a tag. It says the text is
@@ -294,13 +314,13 @@ import {
 }
 
 /// The user with this email, if any.
-pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Maybe<Users>, sql.Error> {
+pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Maybe<User>, sql.Error> {
     statement = runtime.statement(
         ["SELECT id, email, name, created_at FROM users WHERE email = ", ""],
         [runtime.bind(email)],
     )
 
-    runtime.optional(conn, "user_by_email", statement, fn row -> Ok(#Users{
+    runtime.optional(conn, "user_by_email", statement, fn row -> Ok(#User{
             id: try runtime.int("user_by_email", row, 0),
             email: try runtime.text("user_by_email", row, 1),
             name: try runtime.text_null("user_by_email", row, 2),
@@ -496,9 +516,8 @@ decimals, reading it is an error. The value is never rounded for you.
 `@email` and `@since` are SQL's own named parameters. A parameter never
 becomes SQL text. The SQL goes to the database with a placeholder where each
 parameter goes, and the values travel separately, so the database never
-reads a value as SQL. sqlkit sends SQLite's numbered placeholders, `?1`,
-`?2` and so on, in the order the parameters appear, which is what the
-snapshot shows.
+reads a value as SQL. Each `@name` is sent as the next numbered
+placeholder, as the snapshot shows.
 
 This rules out **SQL injection**, where text a user typed changes what a
 query does. If someone signs up with the email `x' OR '1'='1`, the query
@@ -524,13 +543,13 @@ fn main() {
 <!-- expect
 dbg line 7: statement.parts = ["SELECT id, name FROM users WHERE email = ", ""]
 dbg line 8: statement.params = [Text("x' OR '1'='1")]
-dbg line 9: "${statement}" = "SELECT id, name FROM users WHERE email = $1"
+dbg line 9: "${statement}" = "SELECT id, name FROM users WHERE email = ?1"
 -->
 
 A statement holds the SQL around the slots in `parts`, and the values in
 `params`. The last part is the text after the last slot, empty here. The
 email stays a `Text` value, quotes and all. Printing the statement writes
-`$1` where the value goes. A driver writes its own database's placeholders
+`?1` where the value goes. A driver writes its own database's placeholders
 between the parts. The [Typed Literals](/typed-literals/) chapter explains
 how a literal like this is built.
 
@@ -578,14 +597,14 @@ fails, the user should not be registered either:
 /// Register a user and place their first order, in one transaction: if
 /// the order fails, the user is not registered either.
 pub fn sign_up_with_order(conn: Conn, email: String, total: Decimal) -> Result<Int, Error> {
-    Db.transaction(conn, fn tx -> {
+    sql.transaction(conn, fn tx -> {
         user_id = try queries.insert_user(tx, email, None)
         queries.insert_order(tx, user_id, total)
     })
 }
 ```
 
-`Db.transaction` starts a transaction and runs the function with it, as
+`sql.transaction` starts a transaction and runs the function with it, as
 `tx`:
 
 - When the function returns `Ok`, it commits: the changes take effect.
@@ -593,7 +612,7 @@ pub fn sign_up_with_order(conn: Conn, email: String, total: Decimal) -> Result<I
   it rolls back: every change made through `tx` is undone.
 
 A query function takes any `Conn`, so the same `insert_user` runs on the
-connection or, as here, on the transaction. `Db.transaction` on a `Conn`
+connection or, as here, on the transaction. `sql.transaction` on a `Conn`
 that is already a transaction starts a savepoint inside it, so a failure
 inside undoes only the inner part.
 
@@ -605,13 +624,13 @@ as a `CHECK` on the column would:
 ```nomi-run
 import {
     std/io
-    std/sql.{self, Conn, ConstraintKind, Db, Sql}
+    std/sql.{self, Conn, ConstraintKind, Sql}
     std/sqltest.Fake
 }
 
 /// Register a user and place their first order, in one transaction.
 fn sign_up(conn: Conn, email: String, total: Decimal) -> Result<Unit, sql.Error> {
-    Db.transaction(conn, fn tx -> {
+    sql.transaction(conn, fn tx -> {
         _ = try Conn.exec(tx, Sql"INSERT INTO users (email) VALUES (${email})")
         _ = try Conn.exec(tx, Sql"INSERT INTO orders (total) VALUES (${total})")
         Ok(Unit)
@@ -662,12 +681,12 @@ fn main() {
 <!-- expect
 refused: check constraint `total_not_negative` on table `orders` failed
 BEGIN
-INSERT INTO users (email) VALUES ($1)
-INSERT INTO orders (total) VALUES ($1)
+INSERT INTO users (email) VALUES (?1)
+INSERT INTO orders (total) VALUES (?1)
 ROLLBACK
 BEGIN
-INSERT INTO users (email) VALUES ($1)
-INSERT INTO orders (total) VALUES ($1)
+INSERT INTO users (email) VALUES (?1)
+INSERT INTO orders (total) VALUES (?1)
 COMMIT
 in effect: 2 statements
 -->
@@ -684,7 +703,7 @@ reads them back:
 
 ```nomi
 fn main() -> Result<Unit, Error> {
-    Db.with_connection(sqlite.memory, fn db -> {
+    sql.with_connection(sqlite.memory, fn db -> {
         try sqlkit.migrate(db, schema.migrations)
         ada = try shop.sign_up_with_order(db, "ada@example.com", 12.50d)
         _ = try queries.insert_user(db, "grace@example.com", Some("Grace"))
@@ -731,7 +750,7 @@ every order: 42.50
 
 This shows a few more pieces:
 
-- `sqlite.memory` opens a new database in memory. `Db.with_connection`
+- `sqlite.memory` opens a new database in memory. `sql.with_connection`
   opens it, runs the function on it, and closes it however the function
   ends.
 - `sqlkit.migrate` runs the migrations the database has not run yet, in
@@ -742,7 +761,7 @@ This shows a few more pieces:
   anything and names the file: write the change as a new migration.
 - `shop.place_paid_order` inserts an order and sets its status in one
   transaction. `shop.total_of_all_orders` folds `all_orders`, a
-  `-> Rows<Orders>` query, into a sum.
+  `-> Rows<Order>` query, into a sum.
 
 ### Decimals
 
@@ -811,9 +830,13 @@ error: Int does not implement SqlText (required by `where T: SqlText`)
    |
 89 |         SELECT email, name FROM users
    |                ^^^^^
+   = help: `email` is TEXT, so the field should be `String`
    = help: write an `impl SqlText for Int` block
-   = help: the column `email` (`users.email`) is TEXT, read into a field of a type that implements `SqlText`
 ```
+
+The first help is the fix. The second applies when the field's type is one
+of your own that should be stored as text, such as an `Email` type; the
+sqlkit module's README says how.
 
 Reading the nullable `name` into a `String` field is an error too. Its help
 says the field must be a `Maybe`, or the query must assert the column is
@@ -846,7 +869,7 @@ group "the shop" {
     // rollback is what keeps the tests apart.
     setup {
         db = try sqlite.memory()
-        defer Db.close_quietly(db)
+        defer sql.close_quietly(db)
         try sqlkit.migrate(db, schema.migrations)
         tx = try Conn.begin(db)
         defer roll_back(tx)
@@ -914,8 +937,8 @@ as sqlkit share:
   and `FromSql` turn Nomi values into a `Value` and back.
 - `Row` is one row of a result: its column names and values.
 - `sql.Error` says why a statement failed.
-- `Db.transaction` runs a function in a transaction, `Db.with_connection`
-  opens and closes a connection around one, and `Db.close_quietly` closes a
+- `sql.transaction` runs a function in a transaction, `sql.with_connection`
+  opens and closes a connection around one, and `sql.close_quietly` closes a
   connection in a `defer`.
 
 Without sqlkit, you send statements yourself and read each column by name

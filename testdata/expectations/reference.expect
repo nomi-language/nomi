@@ -534,7 +534,7 @@ T ok Set.subtract (impl Subtract<Set<T>, Set<T>> for Set<T>)
 C sql
 E 0
 N 13
-H fd7ce61478f7a215a03eb41c0d30301018e0b08d190b81f6b2dadf4b88b47bc9
+H 6d376237c5475e93dc5a04f86c007b2b61e197bc27a4ebe63aab50a75804a9d3
 T ok struct Statement
 T ok Sql.from_fragments (impl Literal for Sql)
 T ok Value.kind
@@ -546,8 +546,8 @@ T ok Row.value_position
 T ok Row.get
 T ok Dialect.to_string (impl Display for Dialect)
 T ok Error.to_string (impl Display for Error)
-T ok Db.with_connection
-T ok Db.close_quietly
+T ok sql.with_connection
+T ok sql.close_quietly
 C sqltest
 E 0
 N 6

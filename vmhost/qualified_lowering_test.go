@@ -11,12 +11,12 @@ func TestLowering_StdInterfaceThroughItsModulesQualifier(t *testing.T) {
 import {
     std/display
     std/io
-    std/sql.{self, Db}
+    std/sql
     std/sqltest.Fake
 }
 
 fn close(c: sql.Conn) {
-    Db.close_quietly(c)
+    sql.close_quietly(c)
 }
 
 fn shown(d: display.Display) -> display.Display {
