@@ -17,8 +17,10 @@ import (
 // through the same nomi/vmhost path the playground's nomiRun takes, and
 // asserts ordinary program output against
 // hidden `<!-- expect ... -->` blocks. If a block contains tests, those tests
-// are executed too and must pass. Plain ```nomi blocks are highlighted-only
-// snippets.
+// are executed too and must pass. A ```nomi-run error block must fail to
+// compile with the error its expect block holds, and a ```nomi-run no-run
+// block must compile and is not run. Any other info word fails. Plain
+// ```nomi blocks are highlighted-only snippets.
 // Content lives in the Astro Starlight site at tour/src/content/docs/.
 //
 // A test case the VM cannot run fails the block unless tourBlockedOnVM lists
@@ -58,11 +60,29 @@ func TestTourDoctests(t *testing.T) {
 		}
 		for _, b := range doctest.ExtractBlocks(string(data), "nomi-run") {
 			b := b
-			if b.HasInfo("ignore") {
+			name := fmt.Sprintf("%s:'L%d", filepath.Base(chapter), b.Line)
+			if unknown := b.UnknownInfo(); len(unknown) > 0 {
+				t.Errorf("%s: ```nomi-run carries %q; the words a tour block may carry are %q and %q",
+					name, unknown, doctest.InfoError, doctest.InfoNoRun)
+				continue
+			}
+			if b.HasInfo(doctest.InfoError) {
+				t.Run(name, func(t *testing.T) { checkTourErrorBlock(t, b) })
+				continue
+			}
+			if b.HasInfo(doctest.InfoNoRun) {
+				t.Run(name, func(t *testing.T) {
+					if msg := tourCompileError(b.Code); msg != "" {
+						t.Fatalf("a no-run tour block must compile:\n%s\n\nerror:\n%s", b.Code, msg)
+					}
+					if b.Expected != nil {
+						t.Fatalf("a no-run tour block is never run, so it has no <!-- expect ... --> block:\n%s", b.Code)
+					}
+				})
 				continue
 			}
 			runnable++
-			t.Run(fmt.Sprintf("%s:'L%d", filepath.Base(chapter), b.Line), func(t *testing.T) {
+			t.Run(name, func(t *testing.T) {
 				var out bytes.Buffer
 				// Mirror the tour playground: `// FILE: <name>` markers
 				// split the block into virtual sibling files (plus an
@@ -115,6 +135,44 @@ func TestTourDoctests(t *testing.T) {
 	if runnable == 0 {
 		t.Fatal("no runnable ```nomi-run blocks found under ../tour/src/content/docs")
 	}
+}
+
+// checkTourErrorBlock holds a ```nomi-run error block to its purpose: it
+// must fail to compile, and its hidden <!-- expect ... --> block must be the
+// error text the tour's runner shows for it, line for line.
+func checkTourErrorBlock(t *testing.T, b doctest.Block) {
+	t.Helper()
+	msg := tourCompileError(b.Code)
+	if msg == "" {
+		t.Fatalf("an error tour block compiles; drop `error` from its fence or make it fail again:\n%s", b.Code)
+	}
+	if strings.Contains(msg, "-->") {
+		t.Fatalf("the error text holds `-->`, which would end the hidden <!-- expect --> comment in the page:\n%s", msg)
+	}
+	if b.Expected == nil {
+		t.Fatalf("an error tour block needs a hidden <!-- expect ... --> block holding its error:\n%s\n\nerror:\n%s", b.Code, msg)
+	}
+	if err := doctest.CheckOutput(b.Expected, msg); err != nil {
+		t.Fatalf("an error tour block fails with another error:\n%s\n\n%s\n\nthe whole error:\n%s", b.Code, err, msg)
+	}
+}
+
+// tourCompileError is the error text the tour's runner (cmd/nomi-wasm's
+// nomiRun) shows for a block that does not compile, or "" when it compiles.
+func tourCompileError(code string) string {
+	entrySrc, entryName, virtualFiles, manifest, err := vmhost.SplitMultiFile(code)
+	if err != nil {
+		return err.Error()
+	}
+	if _, err := vmhost.SourceContainsTests(entrySrc); err != nil {
+		return err.Error()
+	}
+	if _, err := vmhost.LoadSource(entryName, entrySrc,
+		vmhost.WithVirtualFiles(virtualFiles),
+		vmhost.WithVirtualManifest(manifest)); err != nil {
+		return err.Error()
+	}
+	return ""
 }
 
 // tourBlockedOnVM is every tour test case the VM cannot run, by case name,

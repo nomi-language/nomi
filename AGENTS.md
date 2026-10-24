@@ -1102,7 +1102,13 @@ VS Code has no tree-sitter. See `editors/vscode/README.md`.
 `src/content/docs/*.md`, listed in `astro.config.mjs`'s sidebar. A
 ` ```nomi-run ` block is doctested and becomes a live editor in the browser;
 put its expected output in a hidden `<!-- expect ... -->` block right after
-the fence. Plain ` ```nomi ` blocks are highlighted only. Highlighting,
+the fence. ` ```nomi-run error ` is an example that fails to compile on
+purpose: its expect block holds the error exactly as the tour shows it (copy
+it from `TestTourDoctests`' failure), the doctest fails if the block compiles
+or the error differs, and the page marks it "Expected error".
+` ```nomi-run no-run ` (output that reads the clock) must compile and is not
+run. Any other word after `nomi-run` fails the doctest. Plain ` ```nomi `
+blocks are highlighted only. Highlighting,
 hovers and runs happen client-side with the same grammar, queries, analyzer
 and VM the editor uses (compiled to wasm).
 

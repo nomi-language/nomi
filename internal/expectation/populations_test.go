@@ -398,7 +398,10 @@ func TestExpectation_Tour(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, b := range doctest.ExtractBlocks(string(data), "nomi-run") {
-			if b.HasInfo("ignore") {
+			// An error block's diagnostic is held by vmhost's
+			// TestTourDoctests and TestTourWasmAnswersTheTourBlocks; a
+			// no-run block's output differs per run.
+			if !b.Runs() {
 				continue
 			}
 			id := fmt.Sprintf("%s:L%d", filepath.ToSlash(rel), b.Line)

@@ -111,7 +111,7 @@ Write a lambda when the body takes more than one step or needs names.
 Two functions in the same scope can't have the same name. Nomi never picks
 between functions by the types of the arguments, so this is an error:
 
-```nomi-run ignore
+```nomi-run error
 type UserId String
 
 fn parse(_text: String) -> Int {
@@ -126,6 +126,11 @@ fn main() {
     Unit
 }
 ```
+<!-- expect
+main.nomi:7:4: 'parse' is already defined in this scope as a function
+main.nomi:7:4: help: pick a different name
+main.nomi:3:4: note: 'parse' is first defined here
+-->
 
 Give each function a name that says what it does, as the standard library
 does: [`String.to_int(text)`](/reference/strings/#stringto_int),

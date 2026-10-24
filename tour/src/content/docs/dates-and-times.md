@@ -325,7 +325,7 @@ they meant.
 system clock and gives the time in that zone. It is short for
 `Instant.now() |> DateTime.from_instant_in(zone)`:
 
-```nomi-run ignore
+```nomi-run no-run
 import {
     std/calendar.{Error}
     std/calendar.{DateTime}

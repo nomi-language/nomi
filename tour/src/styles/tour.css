@@ -305,6 +305,30 @@ pre.nomi-tour {
   opacity: 1;
   transform: translateY(0);
 }
+/* A ```nomi-run error block: the example fails to compile on purpose. The
+   badge says so in words; the colour only repeats it. */
+.nomi-expected-error {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 0.55em;
+  border: 1px solid color-mix(in srgb, var(--tour-err) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tour-bg) 88%, var(--tour-err) 12%);
+  /* Pulled toward the text colour so the small label stays above 4.5:1. */
+  color: color-mix(in srgb, var(--tour-err) 80%, var(--tour-fg));
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.66em;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.nomi-expected-error[hidden] { display: none; }
+.nomi-out .nomi-expected-note {
+  /* Muted, but kept above 4.5:1 on the output panel in both themes. */
+  color: color-mix(in srgb, var(--tour-fg) 70%, var(--tour-out-bg));
+  font-style: italic;
+}
 .nomi-stdlib-test {
   margin: 0.75em 0 1.25em;
 }

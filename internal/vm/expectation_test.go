@@ -949,7 +949,7 @@ func tourBlocksByID(t *testing.T) map[string]string {
 			return relErr
 		}
 		for _, b := range doctest.ExtractBlocks(string(body), "nomi-run") {
-			if b.HasInfo("ignore") {
+			if !b.Runs() {
 				continue
 			}
 			out[fmt.Sprintf("%s:L%d", filepath.ToSlash(rel), b.Line)] = b.Code

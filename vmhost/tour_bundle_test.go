@@ -397,13 +397,35 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 		t.Fatalf("staged wasm answered %d of %d blocks", len(answers), len(probes))
 	}
 
-	withTests, compared := 0, 0
+	withTests, compared, errors := 0, 0, 0
 	for i, b := range blocks {
 		got := answers[i]
 		if got.Name != b.name {
 			t.Fatalf("answer %d is for %q, expected %q", i, got.Name, b.name)
 		}
 		t.Run(b.name, func(t *testing.T) {
+			if b.block.HasInfo(doctest.InfoError) {
+				// An error block: the error channel is the diagnostic its
+				// expect block holds, which TestTourDoctests holds the
+				// in-process front end to.
+				if got.Error == "" {
+					t.Errorf("block %s is an error block but the staged wasm runs it clean. Fix: %s", b.name, rebuildInstruction)
+					return
+				}
+				if got.Output != "" {
+					t.Errorf("block %s is an error block but the staged wasm printed:\n%s", b.name, got.Output)
+				}
+				if err := doctest.CheckOutput(b.block.Expected, got.Error); err != nil {
+					t.Errorf(`STAGED TOUR WASM SHOWS ANOTHER ERROR THAN THE DOCS.
+
+  block %s
+
+%s
+
+Fix: %s`, b.name, err, rebuildInstruction)
+				}
+				return
+			}
 			if got.Error != "" && onlyListedBlocked(got.Error) {
 				// The playground reports these cases BLOCKED on the VM, the
 				// set TestTourDoctests pins as tourBlockedOnVM.
@@ -441,14 +463,17 @@ TestTourDoctests holds the in-process VM to. Fix: %s`,
 					b.name, err, rebuildInstruction)
 			}
 		})
-		if b.hasTests {
+		switch {
+		case b.block.HasInfo(doctest.InfoError):
+			errors++
+		case b.hasTests:
 			withTests++
-		} else {
+		default:
 			compared++
 		}
 	}
-	t.Logf("staged wasm ran %d tour blocks: %d output-compared against their <!-- expect --> block, %d test-carrying (error channel only)",
-		len(blocks), compared, withTests)
+	t.Logf("staged wasm ran %d tour blocks: %d output-compared against their <!-- expect --> block, %d test-carrying (error channel only), %d error blocks (error compared against their <!-- expect --> block)",
+		len(blocks), compared, withTests, errors)
 }
 
 // TestTourWasmReportsAFailedMain runs a block whose `main` returns `Err`
@@ -519,8 +544,8 @@ type tourBlock struct {
 }
 
 // tourRunBlocks enumerates the same population TestTourDoctests does, with the
-// same extractor and the same `ignore` exclusion, so a block cannot be in one
-// instrument and absent from the other.
+// same extractor: every block but a no-run one, error blocks included, so a
+// block cannot be in one instrument and absent from the other.
 func tourRunBlocks(t *testing.T) []tourBlock {
 	t.Helper()
 	root := filepath.Clean("../tour/src/content/docs")
@@ -544,7 +569,14 @@ func tourRunBlocks(t *testing.T) []tourBlock {
 			t.Fatalf("read %s: %v", chapter, err)
 		}
 		for _, b := range doctest.ExtractBlocks(string(data), "nomi-run") {
-			if b.HasInfo("ignore") {
+			if b.HasInfo(doctest.InfoNoRun) {
+				continue
+			}
+			if b.HasInfo(doctest.InfoError) {
+				out = append(out, tourBlock{
+					name:  fmt.Sprintf("%s:L%d", filepath.Base(chapter), b.Line),
+					block: b,
+				})
 				continue
 			}
 			entrySrc, _, _, _, splitErr := vmhost.SplitMultiFile(b.Code)
