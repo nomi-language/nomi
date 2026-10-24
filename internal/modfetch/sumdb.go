@@ -14,8 +14,8 @@ import (
 // knownSumDBs are the checksum databases the go command knows by name, with
 // their verifier keys and URLs.
 var knownSumDBs = map[string]struct{ key, url string }{
-	"sum.golang.org":       {key: "sum.golang.org+033de0ae+Ac4zctda0e5eza+HJyk9SxEdh+s3Ry+2Etnly3AoH6N1Zb6Y", url: "https://sum.golang.org"},
-	"sum.golang.google.cn": {key: "sum.golang.org+033de0ae+Ac4zctda0e5eza+HJyk9SxEdh+s3Ry+2Etnly3AoH6N1Zb6Y", url: "https://sum.golang.google.cn"},
+	"sum.golang.org":       {key: "sum.golang.org+033de0ae+Ac4zctda0e5eza+HJyk9SxEdh+s3Ux18htTTAD8OuAn8", url: "https://sum.golang.org"},
+	"sum.golang.google.cn": {key: "sum.golang.org+033de0ae+Ac4zctda0e5eza+HJyk9SxEdh+s3Ux18htTTAD8OuAn8", url: "https://sum.golang.google.cn"},
 }
 
 // newSumDB is the checksum database GOSUMDB names (`name`, `name+key` or
