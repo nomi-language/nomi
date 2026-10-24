@@ -536,7 +536,7 @@ Add `clock Clock.Virtual` to a group to avoid both. Its tests run under a fake
 clock. Whenever every task in the test is waiting, the clock jumps forward,
 so waiting takes no real time.
 
-```nomi
+```nomi-run
 import {
     std/duration.Duration
     std/testing.Clock

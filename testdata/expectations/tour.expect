@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover.
-records 183
-declared-cases 21
+records 186
+declared-cases 22
 failing 0
 C bindings-and-expressions.md:L116
 E 0
@@ -65,6 +65,16 @@ N 0
 H 338bb83c280c339f8ee1e9b1743bfe3a71ec0067ccd70de9d0b3e4e7a7c75413
 T dbg line 5: name = "jane"
 T
+C bindings-and-expressions.md:L288
+E 0
+N 0
+H 575e30ad8b3b644f3e83f4d1db6d9c1ae721ad9f19e91b5799c26fbb346e9369
+T dbg line 5:
+T   "  JANE  "
+T   |> String.trim()
+T   |> String.to_lower()
+T   = "jane"
+T
 C bindings-and-expressions.md:L30
 E 0
 N 0
@@ -72,7 +82,7 @@ H 4376ba23c15515f091a94432418c80ec4600d7a5fcaf397085c65430454eaed4
 T Hello, Nomi!
 T "Hello, Nomi!"
 T
-C bindings-and-expressions.md:L305
+C bindings-and-expressions.md:L314
 E 0
 N 0
 H 9cdd8df3d8a08da393ad126b6fb120c24295f5428b46ea8b70c1951c7d44238c
@@ -82,13 +92,13 @@ T   Iter.to_map<String, Int>([])
 T   |> Map.size()
 T   = 0
 T
-C bindings-and-expressions.md:L345
+C bindings-and-expressions.md:L354
 E 0
 N 0
 H 43b613d8570e1fd94b76c24cf0c81073887de870e640dc2f2a0eaff21897d114
 T dbg line 8: total = 30
 T
-C bindings-and-expressions.md:L369
+C bindings-and-expressions.md:L378
 E 0
 N 0
 H f3443d8a6076b8cbdaee47df7e54478e1ee5f705d73a1494a47f308b1a9a4b83
@@ -96,12 +106,19 @@ T dbg line 5: size = "small"
 T dbg line 13: label = "many"
 T dbg line 22: range = "medium"
 T
-C bindings-and-expressions.md:L411
+C bindings-and-expressions.md:L420
 E 0
 N 0
 H 2c5d5933a76b066781c055af8e23078df59868d2d4fe8e12893d5bcdbf35e2f7
 T dbg line 5: max_retries = 3
 T dbg line 6: timeout_ms = 30000
+T
+C bindings-and-expressions.md:L497
+E 0
+N 0
+H 8e7ff7ed92bc289ccd8737f07320be68ab62950509a286f48ce1cf82e01ce763
+T dbg line 3: scores = %{}
+T dbg line 6: ages = %{}
 T
 C bindings-and-expressions.md:L60
 E 0
@@ -634,14 +651,20 @@ N 0
 H 4407083af216f5bc9252370a3029d7e4c7d86e595014bf4cb3b16dd3c794b4da
 T 53.125
 T
-C iteration-and-loops.md:L125
+C iteration-and-loops.md:L102
+E 0
+N 0
+H 705c065f1a3c20be19bef8698b675a80529cdc10531725085cab506eec22c30b
+T dbg line 7: running = [3, 4, 8, 9, 14]
+T
+C iteration-and-loops.md:L129
 E 0
 N 0
 H ae8c6c2ef494f9c60ed2078f6531e13621dd3431a16064acc777190c26094019
 T dbg line 10: partial_sum = 60
 T dbg line 21: evens_doubled = [4, 8]
 T
-C iteration-and-loops.md:L190
+C iteration-and-loops.md:L194
 E 0
 N 0
 H 16b10ae3e23845972ee5886ede85b96a577624de697a8a6a3b99f6964bb53bb6
@@ -656,23 +679,17 @@ T dbg line 8: countdown = 0
 T dbg line 16: a = 89
 T dbg line 17: b = 144
 T
-C iteration-and-loops.md:L244
+C iteration-and-loops.md:L257
 E 0
 N 0
 H fc2001f86cb496326b727aeb6a1972240025c9ec4752876c7f369c8b4c36b864
 T dbg line 14: doubled = [10, 14]
 T
-C iteration-and-loops.md:L274
+C iteration-and-loops.md:L287
 E 0
 N 0
 H ecc62c9823f6792ebcff1b7e7d34fa71c123677c06aebe0169f70bb9eefe57a1
 T dbg line 12: mapped = [10, 20, 300, 40, 50]
-T
-C iteration-and-loops.md:L98
-E 0
-N 0
-H 705c065f1a3c20be19bef8698b675a80529cdc10531725085cab506eec22c30b
-T dbg line 7: running = [3, 4, 8, 9, 14]
 T
 C locales-and-formatting.md:L104
 E 0
@@ -1488,6 +1505,13 @@ T verbose: False
 T ok quiet by default / takes no arguments
 T ok verbose / reads -v
 T test result: ok. 2 passed, 0 failed
+T
+C testing.md:L539
+E 0
+N 1
+H c0acde33b41944882e0c12f7be13c75f744a1586675d7c6330663a0678faed48
+T ok retry policy / gives up after backing off
+T test result: ok. 1 passed, 0 failed
 T
 C testing.md:L58
 E 0

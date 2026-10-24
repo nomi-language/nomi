@@ -61,7 +61,7 @@ replaces the generated page. Your page runs the program with `run` from
 A page can also call functions in your program, as often as it likes. Mark
 each function the page may call with `export`:
 
-```nomi
+```nomi-run no-run
 import std/json.{ToJson, FromJson}
 
 struct Game {
@@ -130,7 +130,7 @@ The example below uses two scripts. It calls functions in `game.nomic`, the
 game from [Calling Nomi from a page](#calling-nomi-from-a-page), and it runs
 `greet.nomic` from start to finish. Here is `greet.nomi`:
 
-```nomi
+```nomi-run no-run
 import std/io
 
 fn main() {

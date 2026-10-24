@@ -72,13 +72,17 @@ with that.
 This loop prints the lines it reads until it reads `quit` or runs out of
 input. `continue` skips a blank line and goes on to read the next one:
 
-```nomi
-Iter.loop(fn -> {
-    Ok(line) = io.read_line() else { break }
-    if line == "" { continue }
-    if line == "quit" { break }
-    io.print(line)
-})
+```nomi-run no-run
+import std/io
+
+fn main() {
+    Iter.loop(fn -> {
+        Ok(line) = io.read_line() else { break }
+        if line == "" { continue }
+        if line == "quit" { break }
+        io.print(line)
+    })
+}
 ```
 
 You can also give the starting state as a named argument, `from:`. You need
@@ -228,15 +232,24 @@ have to pass through the function that called it to reach the iteration, and
 a signal leaves only one function. This holds even when the call is the whole
 body of a lambda, so this is a compile error:
 
-```nomi
-total =
-    [1, 2, 0, 4]
-    |> Iter.reduce(fn total = 0, x -> add_until_zero(total, x))
-```
+```nomi-run error
+fn add_until_zero(total: Int, x: Int) -> Int {
+    if x == 0 { break }
+    total + x
+}
 
-```text
-`add_until_zero` uses `break`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.reduce(xs, add_until_zero, from: <start>)`
+fn main() {
+    total =
+        [1, 2, 0, 4]
+        |> Iter.reduce(fn total = 0, x -> add_until_zero(total, x))
+
+    dbg total
+}
 ```
+<!-- expect
+main.nomi:9:43: `add_until_zero` uses `break`, so it cannot be called: pass it as an iteration callback itself, as in `Iter.reduce(xs, add_until_zero, from: <start>)`
+main.nomi:9:43: help: to decide in this callback instead, return a `Maybe` or an enum from `add_until_zero` and write `break` here
+-->
 
 When you want a helper to decide and the callback to act, have the helper
 return a `Maybe` (or an enum), and write the `continue` in the callback:
