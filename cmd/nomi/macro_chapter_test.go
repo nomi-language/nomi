@@ -232,7 +232,7 @@ func TestMacroChapter_QuotesWhatTheCommandsPrint(t *testing.T) {
 	// The sources the chapter shows are the fixtures': each file whole, and
 	// sizes.nomi as the macro and then its tests.
 	nomiBlocks := fences(t, chapter, "nomi")
-	textBlocks := fences(t, chapter, "text")
+	csvBlocks := fences(t, chapter, "csv")
 	has := func(blocks []string, text string) bool {
 		for _, b := range blocks {
 			if b == text {
@@ -264,8 +264,8 @@ func TestMacroChapter_QuotesWhatTheCommandsPrint(t *testing.T) {
 			t.Errorf("the chapter shows no ```nomi block that is %s:\n%s", name, text)
 		}
 	}
-	if prices := read("shop", "data", "prices.csv"); !has(textBlocks, prices) {
-		t.Errorf("the chapter shows no ```text block that is shop/data/prices.csv:\n%s", prices)
+	if prices := read("shop", "data", "prices.csv"); !has(csvBlocks, prices) {
+		t.Errorf("the chapter shows no ```csv block that is shop/data/prices.csv:\n%s", prices)
 	}
 	if toml := read("shop", "nomi.toml"); !has(fences(t, chapter, "toml"), toml) {
 		t.Errorf("the chapter shows no ```toml block that is shop/nomi.toml:\n%s", toml)

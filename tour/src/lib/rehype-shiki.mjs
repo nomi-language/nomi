@@ -34,6 +34,7 @@ const SHIKI_LANGS = {
   toml: { lang: "toml", chip: "toml" },
   sql: { lang: "sql", chip: "sql" },
   json: { lang: "json", chip: "json" },
+  csv: { lang: "csv", chip: "csv" },
 };
 
 async function highlight(code, { lang, chip }) {
@@ -109,18 +110,42 @@ function consoleBlock(code) {
   return { type: "element", tagName: "pre", properties: { className: "nomi-tour nomi-console" }, children };
 }
 
-// A ```tree block is a directory listing: the drawing characters are muted
-// and a directory (a name ending in `/`) is bold, so the files stand out.
-// It has no chip: a tree needs no label.
+// A ```tree block is a directory listing drawn with box characters. It is
+// rebuilt as nested lists whose connecting lines are CSS borders: box
+// characters only join at a line height of 1, which is too tight to read.
+// A directory (a name ending in `/`) is bold.
 function treeBlock(code) {
-  const children = [];
-  code.split("\n").forEach((line, i) => {
-    if (i > 0) children.push({ type: "text", value: "\n" });
-    const m = /^([\s│├└─]*)(.*)$/.exec(line);
-    if (m[1]) children.push(span("tree-glyph", m[1]));
-    if (m[2]) children.push(m[2].endsWith("/") ? span("tree-dir", m[2]) : { type: "text", value: m[2] });
+  const lines = code.split("\n").filter((line) => line.trim() !== "");
+  const root = { name: lines[0].trim(), children: [] };
+  const stack = [root];
+  for (const line of lines.slice(1)) {
+    const m = /^((?:[│ ] {3})*)[├└]── (.*)$/.exec(line);
+    if (!m) continue;
+    const depth = m[1].length / 4 + 1;
+    const node = { name: m[2], children: [] };
+    stack.length = depth;
+    stack[depth - 1].children.push(node);
+    stack[depth] = node;
+  }
+  const label = (name) =>
+    name.endsWith("/") ? span("tree-dir", name) : { type: "text", value: name };
+  const list = (nodes) => ({
+    type: "element",
+    tagName: "ul",
+    properties: {},
+    children: nodes.map((n) => ({
+      type: "element",
+      tagName: "li",
+      properties: {},
+      children: [label(n.name), ...(n.children.length ? [list(n.children)] : [])],
+    })),
   });
-  return { type: "element", tagName: "pre", properties: { className: "nomi-tour nomi-tree" }, children };
+  return {
+    type: "element",
+    tagName: "div",
+    properties: { className: "nomi-tour nomi-filetree" },
+    children: [label(root.name), list(root.children)],
+  };
 }
 
 // A ```gomod block is a go.mod file: its directives are keywords, module

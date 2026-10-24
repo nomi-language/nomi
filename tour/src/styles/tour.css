@@ -153,15 +153,64 @@ pre.nomi-tour {
   background: #25845f;
   text-transform: none;
 }
-.nomi-tree .tree-glyph,
 .nomi-code-gomod .tree-glyph { color: var(--tok-comment); }
-.nomi-tree .tree-dir { font-weight: 600; }
-/* Box-drawing characters fill the line box only at a line height of 1,
-   so a tree's vertical lines join. */
-pre.nomi-tour.nomi-tree { line-height: 1; padding-top: 1em; padding-bottom: 1em; }
+/* A folder tree: nested lists whose connecting lines are borders. */
+.sl-markdown-content .nomi-filetree,
+.nomi-filetree {
+  background: var(--tour-bg);
+  color: var(--tour-fg);
+  padding: 0.75em 1em;
+  margin: 1em 0;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 8px;
+  overflow-x: auto;
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.9em;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.sl-markdown-content .nomi-filetree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 0.45em;
+}
+.sl-markdown-content .nomi-filetree li {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 1.4em;
+}
+.sl-markdown-content .nomi-filetree li::before,
+.sl-markdown-content .nomi-filetree li::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  border-color: var(--tok-comment);
+  border-style: solid;
+  border-width: 0;
+}
+/* The elbow into this entry. */
+.sl-markdown-content .nomi-filetree li::before {
+  top: 0;
+  height: 0.8em;
+  width: 1em;
+  border-left-width: 1px;
+  border-bottom-width: 1px;
+}
+/* The line down to the next sibling. */
+.sl-markdown-content .nomi-filetree li::after {
+  top: 0.8em;
+  bottom: 0;
+  border-left-width: 1px;
+}
+.sl-markdown-content .nomi-filetree li:last-child::after { display: none; }
+.nomi-filetree .tree-dir { font-weight: 600; }
 .nomi-code-gomod .tok-kw { color: var(--tok-kw); }
 .nomi-code-gomod .tok-num { color: var(--tok-num); }
 .nomi-code-gomod .tok-comment { color: var(--tok-comment); }
+.nomi-chip-csv::before {
+  content: "CSV";
+  background: #217346;
+}
 .nomi-chip-json::before {
   content: "JSON";
   background: #7a5c00;

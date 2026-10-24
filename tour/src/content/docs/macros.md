@@ -31,7 +31,7 @@ shop/
 
 `data/prices.csv` holds each product's price in cents:
 
-```text
+```csv
 sku,cents
 mug,1450
 poster,2200
