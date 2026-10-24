@@ -4766,7 +4766,7 @@ Resolution rules per `X`:
 - **Scale is display-significant, equality is value-based (Model C).** A `Decimal` remembers its scale for display — `1.50d` prints `"1.50"`, `Decimal.scale(1.50d) == 2` — but `==`, `Comparable`, `Hashable`, and pattern matching are *scale-insensitive*: `1.50d == 1.5d` is `True`, and the two are one `Map`/`Set` key. This is the same value-vs-representation split `Float` already has (`-0.0 == +0.0`, reflexive `NaN == NaN`), not a new principle. Two `==`-equal decimals remain observably distinguishable via `Decimal.scale` / display.
 - **Literals** carry a `d` (or `D`) suffix, and the literal's text determines its scale: `1.50d` → scale 2, `1.5d` → scale 1, `5d` → scale 0. Underscore digit separators are allowed between two digits, as in Int and Float literals (`1_000.00d`; `1__0.5d` and `1_d` are errors); exponent notation is not. Runtime/parsed values come from `Decimal.from_string`.
 
-The arithmetic, conversion, and shaping functions live in `std/decimal` (`from_int` / `from_string` / `to_string` / `to_int` / `to_float` / `from_float` / `divide` / `round` / `normalize` / `scale` / `abs` / `negate` / `sign` / `zero?` / `compare` / `min` / `max`), along with the `RoundingMode` enum (`Up | Down | Ceiling | Floor | HalfUp | HalfDown | HalfEven | Unnecessary`), display/debug/equality/hash/order impls, and the standard arithmetic operator impls. `Decimal.format`, `Decimal.format_percent`, `Decimal.parse_in` and `Decimal.parse_percent_in` format and parse it for a locale (§41). `Money` (`std/money`, §41 *Money*) pairs a `Decimal` amount with a `Currency` and builds on `Decimal` without changing it.
+The arithmetic, conversion, and shaping functions live in `std/decimal` (`from_int` / `from_string` / `to_string` / `to_int` / `to_float` / `from_float` / `divide` / `round` / `normalize` / `scale` / `abs` / `negate` / `sign` / `zero?` / `compare` / `min` / `max`), along with the `RoundingMode` enum (`Up | Down | Ceiling | Floor | HalfUp | HalfDown | HalfEven | Unnecessary`), display/debug/equality/hash/order impls, and the standard arithmetic operator impls. `Decimal.format` and `Decimal.format_percent` (with fraction-digit limits and a `RoundingMode`), `Decimal.parse_in` and `Decimal.parse_percent_in` format and parse it for a locale (§41). `Money` (`std/money`, §41 *Money*) pairs a `Decimal` amount with a `Currency` and builds on `Decimal` without changing it.
 
 `Unit` is the type for functions that don't return a meaningful value. Can be omitted from function signatures:
 
@@ -10407,8 +10407,8 @@ fn format(f: Float, locale: Locale, min_fraction: Int = 0, max_fraction: Int = 3
 fn format_percent(f: Float, locale: Locale, max_fraction: Int = 0) -> String
 
 // Decimal
-fn format(d: Decimal, locale: Locale, grouping: Bool = True) -> String
-fn format_percent(d: Decimal, locale: Locale) -> String
+fn format(d: Decimal, locale: Locale, min_fraction: Int = 0, max_fraction: Int = Int.max(Decimal.scale(d), min_fraction), grouping: Bool = True, mode: RoundingMode = RoundingMode.HalfEven) -> String
+fn format_percent(d: Decimal, locale: Locale, min_fraction: Int = 0, max_fraction: Int = Int.max(Decimal.scale(d) - 2, min_fraction), mode: RoundingMode = RoundingMode.HalfEven) -> String
 ```
 
 ```nomi
@@ -10421,6 +10421,7 @@ Float.format(1234.5, Locale`fr`, min_fraction: 2)    // "1 234,50" (U+202F)
 Float.format_percent(0.256, Locale`de`)              // "26 %" (U+00A0)
 Decimal.format(1234.50d, Locale`de`)                 // "1.234,50"
 Decimal.format_percent(0.125d, Locale`en`)           // "12.5%"
+Decimal.format(1d / 8d, Locale`en`, max_fraction: 2)  // "0.12"
 ```
 
 - **Symbols and patterns** are the locale's CLDR decimal and percent
@@ -10441,18 +10442,24 @@ Decimal.format_percent(0.125d, Locale`en`)           // "12.5%"
   rounds to `1.02`, as the digits a reader sees say. Infinity and NaN are the
   locale's symbols. An option out of range traps:
   `Int.format: min_digits must be 1 to 100, got 0`.
-- **`Decimal.format`** writes every digit of the Decimal's scale and rounds
-  none. **`format_percent`** multiplies by 100 (a Decimal exactly, keeping
-  its digits: `0.125d` is `12.5%`) and places the locale's percent sign
-  where its pattern puts it (`%26` in `tr`).
+- **`Decimal.format`** writes as many fraction digits as the Decimal's
+  scale has, at least `min_fraction` and at most `max_fraction` (the same
+  bounds as `Float.format`'s, trapping outside them), rounding a digit past
+  `max_fraction` by `mode`, half to even by default as `Money.round` does.
+  By default it writes every digit of the scale and rounds none: `1234.50d`
+  is `1,234.50` in `en`. **`format_percent`** multiplies by 100 (a Decimal
+  exactly: `0.125d` is `12.5%`, a scale two less), then limits and rounds
+  the percentage's digits the same way (`0.12345d` with `max_fraction: 1`
+  is `12.3%`), and places the locale's percent sign where its pattern puts
+  it (`%26` in `tr`).
 
 ### Parsing numbers
 
 ```nomi
 // Int, Float and Decimal
 fn parse_in(text: String, locale: Locale, lenient: Bool = False) -> Result<Int, NumberParseError>
-// Decimal
-fn parse_percent_in(text: String, locale: Locale, lenient: Bool = False) -> Result<Decimal, NumberParseError>
+// Float and Decimal
+fn parse_percent_in(text: String, locale: Locale, lenient: Bool = False) -> Result<Float, NumberParseError>
 
 pub enum NumberParseError {     // std/localize
     Empty
@@ -10488,8 +10495,9 @@ thirty-four in `de` and one point two three four in `en`.
   64 bits; a `Float` whose digits overflow to infinity). `Decimal.parse_in`
   keeps the digits typed after the decimal separator as the scale, so `12,50`
   in `pl` is `12.50d`. `Decimal.parse_percent_in` divides by 100 exactly:
-  `12,5 %` in `de` is `0.125d`. `Float.parse_in` reads the infinity and NaN
-  symbols. A formatted number parses back to its value in either mode.
+  `12,5 %` in `de` is `0.125d`, and `Float.parse_percent_in` reads the same
+  text as the nearest `Float` to the fraction, `0.125`. `Float.parse_in`
+  reads the infinity and NaN symbols. A formatted number parses back to its value in either mode.
 
 ### Lists
 
@@ -10754,8 +10762,14 @@ fn weekday(d: Date) -> Weekday
 ### Durations and relative time
 
 ```nomi
-fn format(d: Duration, locale: Locale, width: ListWidth = ListWidth.Wide) -> String           // impl Duration
+fn format(d: Duration, locale: Locale, width: DurationWidth = DurationWidth.Long) -> String   // impl Duration
 fn format_relative(count: Int, locale: Locale, unit: TimeUnit, numeric: Bool = False) -> String  // impl TimeUnit
+
+pub enum DurationWidth {   // std/duration
+    Long
+    Short
+    Narrow
+}
 
 pub enum TimeUnit {   // std/calendar
     Second
@@ -10771,7 +10785,8 @@ pub enum TimeUnit {   // std/calendar
 
 `Duration.format` writes each unit the length has, hours down to
 nanoseconds, in the plural form its count takes, with CLDR's duration unit
-patterns at `width` (long, short or narrow words), joined by the locale's
+patterns at `width`, CLDR's unit widths (`Long`, `Short` or `Narrow` words;
+a list's `ListWidth` is a different set, CLDR's list widths), joined by the locale's
 unit list pattern: `1 hour, 30 minutes` in `en`, `1 godzina i 30 minut` in
 `pl`. A length is counted in hours, since a day is civil; zero is `0
 seconds`. `Duration` implements `Localize` with it.

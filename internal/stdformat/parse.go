@@ -487,8 +487,24 @@ func decimalResult(v parsed, err *rt.NumberParseError) func(shift int) rt.Result
 
 // FFIParseFloat is `Float.parse_in`.
 func FFIParseFloat(fr *rt.Frame, text, locale string, lenient bool) rt.Result[float64, rt.NumberParseError] {
+	return parseFloat(fr, text, locale, lenient, false)
+}
+
+// FFIParseFloatPercent is `Float.parse_percent_in`: the percentage as a
+// fraction (12,5 % is 0.125).
+func FFIParseFloatPercent(fr *rt.Frame, text, locale string, lenient bool) rt.Result[float64, rt.NumberParseError] {
+	return parseFloat(fr, text, locale, lenient, true)
+}
+
+// parseFloat reads a number, or with percent a percentage as a fraction,
+// that a reader of locale wrote.
+func parseFloat(fr *rt.Frame, text, locale string, lenient, percent bool) rt.Result[float64, rt.NumberParseError] {
 	n := numbersFor(stdlocale.Data(fr), locale)
-	v, err := n.parse(text, n.decimal, lenient, false)
+	p, shift := n.decimal, 0
+	if percent {
+		p, shift = n.percent, 2
+	}
+	v, err := n.parse(text, p, lenient, percent)
 	if err != nil {
 		return rt.Result[float64, rt.NumberParseError]{Tag: rt.TagErr, Err: *err}
 	}
@@ -500,7 +516,7 @@ func FFIParseFloat(fr *rt.Frame, text, locale string, lenient bool) rt.Result[fl
 		f = math.Inf(1)
 	default:
 		var perr error
-		f, perr = strconv.ParseFloat(decimalText(parsed{intDigits: v.intDigits, frac: v.frac}, 0), 64)
+		f, perr = strconv.ParseFloat(decimalText(parsed{intDigits: v.intDigits, frac: v.frac}, shift), 64)
 		if errors.Is(perr, strconv.ErrRange) && math.IsInf(f, 0) {
 			return rt.Result[float64, rt.NumberParseError]{Tag: rt.TagErr, Err: outOfRange()}
 		}

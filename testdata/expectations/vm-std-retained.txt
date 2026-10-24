@@ -390,6 +390,7 @@ decimal.nomi:Decimal.abs	ran
 decimal.nomi:Decimal.empty_sum	ran
 decimal.nomi:Decimal.format	ran
 decimal.nomi:Decimal.format_percent	ran
+decimal.nomi:Decimal.fraction_digits	ran
 decimal.nomi:Decimal.inspect	ran
 decimal.nomi:Decimal.lift	ran
 decimal.nomi:Decimal.max	ran
@@ -403,7 +404,19 @@ decimal.nomi:Decimal.zero?	ran
 decimal.nomi:RoundingMode.inspect	ran
 decimal.nomi:RoundingMode.to_string	ran
 decimal.nomi:decimal.Decimal.format arity 2	ran
+decimal.nomi:decimal.Decimal.format arity 3	ran
+decimal.nomi:decimal.Decimal.format arity 4	ran
+decimal.nomi:decimal.Decimal.format arity 5	ran
 decimal.nomi:decimal.Decimal.format default 3	ran
+decimal.nomi:decimal.Decimal.format default 4	ran
+decimal.nomi:decimal.Decimal.format default 5	ran
+decimal.nomi:decimal.Decimal.format default 6	ran
+decimal.nomi:decimal.Decimal.format_percent arity 2	ran
+decimal.nomi:decimal.Decimal.format_percent arity 3	ran
+decimal.nomi:decimal.Decimal.format_percent arity 4	ran
+decimal.nomi:decimal.Decimal.format_percent default 3	ran
+decimal.nomi:decimal.Decimal.format_percent default 4	ran
+decimal.nomi:decimal.Decimal.format_percent default 5	ran
 decimal.nomi:decimal.Decimal.parse_in arity 2	ran
 decimal.nomi:decimal.Decimal.parse_in default 3	ran
 decimal.nomi:decimal.Decimal.parse_percent_in arity 2	ran
@@ -431,6 +444,8 @@ duration.nomi:Duration.milliseconds	ran
 duration.nomi:Duration.minutes	ran
 duration.nomi:Duration.nanoseconds	ran
 duration.nomi:Duration.seconds	ran
+duration.nomi:DurationWidth.equal?	ran
+duration.nomi:DurationWidth.inspect	ran
 duration.nomi:duration.Duration.format arity 2	ran
 duration.nomi:duration.Duration.format default 3	ran
 dynamic.nomi:Error.inspect	ran
@@ -450,6 +465,7 @@ float.nomi:Float.inspect	ran
 float.nomi:Float.max	ran
 float.nomi:Float.min	ran
 float.nomi:Float.parse_in	ran
+float.nomi:Float.parse_percent_in	ran
 float.nomi:Float.sign	ran
 float.nomi:float.Float.format arity 2	ran
 float.nomi:float.Float.format arity 3	ran
@@ -461,6 +477,8 @@ float.nomi:float.Float.format_percent arity 2	ran
 float.nomi:float.Float.format_percent default 3	ran
 float.nomi:float.Float.parse_in arity 2	ran
 float.nomi:float.Float.parse_in default 3	ran
+float.nomi:float.Float.parse_percent_in arity 2	ran
+float.nomi:float.Float.parse_percent_in default 3	ran
 instant.nomi:Instant.Add<Duration, Instant>.add	ran
 instant.nomi:Instant.Subtract<Duration, Instant>.subtract	ran
 instant.nomi:Instant.Subtract<Instant, Duration>.subtract	ran

@@ -336,19 +336,20 @@ func decimalParts(text string) (neg bool, intDigits, frac string) {
 
 // FFIFormatDecimal is `Decimal.format`: every digit of the scale, none
 // rounded. text is the Decimal's Display text.
-func FFIFormatDecimal(fr *rt.Frame, locale, text string, grouping bool) string {
+func FFIFormatDecimal(fr *rt.Frame, locale, text string, minFraction, maxFraction int64, grouping bool) string {
+	checkFraction("Decimal.format", minFraction, maxFraction)
 	n := numbersFor(stdlocale.Data(fr), locale)
 	neg, intDigits, frac := decimalParts(text)
 	return n.render(neg, intDigits, frac, n.decimal, grouping)
 }
 
-// FFIFormatDecimalPercent is `Decimal.format_percent`: the value times 100,
-// exactly, keeping every digit (0.125d is 12.5%).
-func FFIFormatDecimalPercent(fr *rt.Frame, locale, text string) string {
+// FFIFormatDecimalPercent is `Decimal.format_percent`: text is the
+// percentage, the value times 100 that std/decimal rounded to the digits
+// it shows (12.5 for 0.125d).
+func FFIFormatDecimalPercent(fr *rt.Frame, locale, text string, minFraction, maxFraction int64) string {
+	checkFraction("Decimal.format_percent", minFraction, maxFraction)
 	n := numbersFor(stdlocale.Data(fr), locale)
 	neg, intDigits, frac := decimalParts(text)
-	frac += strings.Repeat("0", max(0, 2-len(frac)))
-	intDigits, frac = trimLeadingZeros(intDigits+frac[:2]), frac[2:]
 	return n.render(neg, intDigits, frac, n.percent, true)
 }
 

@@ -14,7 +14,7 @@
 import {
     bool.Bool.True
     currency.Currency
-    decimal.Decimal
+    decimal.{Decimal, RoundingMode}
     display.Display
     equatable.Equatable
     float.Float
@@ -47,7 +47,7 @@ impl Localize for Float {
 
 impl Localize for Decimal {
     fn localize(d: Decimal, locale: Locale) -> String {
-        Decimal.format(d, locale, True)
+        Decimal.format(d, locale, 0, Decimal.scale(d), True, RoundingMode.HalfEven)
     }
 }
 

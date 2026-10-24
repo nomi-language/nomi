@@ -69,11 +69,12 @@ var durationUnits = []struct {
 	{"millisecond", 1_000_000}, {"microsecond", 1_000}, {"nanosecond", 1},
 }
 
-// unitWidths are CLDR's unit widths by std's ListWidth position (1-based).
-var unitWidths = map[int64]string{int64(rt.TagListWide): "long", int64(rt.TagListShort): "short", int64(rt.TagListNarrow): "narrow"}
+// unitWidths are CLDR's unit widths by std's DurationWidth position
+// (1-based).
+var unitWidths = map[int64]string{int64(rt.TagDurationLong): "long", int64(rt.TagDurationShort): "short", int64(rt.TagDurationNarrow): "narrow"}
 
 // FFIFormatDuration is `duration.duration_format_raw`: nanos as a reader of
-// locale reads a length of time, at width (ListWidth's tag).
+// locale reads a length of time, at width (DurationWidth's tag).
 func FFIFormatDuration(fr *rt.Frame, locale string, nanos, width int64) string {
 	return Duration(stdlocale.Data(fr), locale, nanos, width)
 }

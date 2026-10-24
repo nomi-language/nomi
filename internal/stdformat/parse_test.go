@@ -3,6 +3,7 @@ package stdformat
 import (
 	"fmt"
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/rt"
@@ -178,11 +179,11 @@ func TestFormatThenParseRoundTrips(t *testing.T) {
 			}
 		}
 		for _, d := range decimals {
-			text := FFIFormatDecimal(fr, loc, d, true)
+			text := FFIFormatDecimal(fr, loc, d, 0, 100, true)
 			if got := decResult(FFIParseDecimal(fr, text, loc, false)); got != d {
 				t.Errorf("%s: %s formats as %q, which parses as %s", loc, d, text, got)
 			}
-			pct := FFIFormatDecimalPercent(fr, loc, d)
+			pct := FFIFormatDecimalPercent(fr, loc, timesHundred(d), 0, 100)
 			if got := decResult(FFIParseDecimalPercent(fr, pct, loc, false)); got != stripScaleTo(d) {
 				t.Errorf("%s: %s formats as the percentage %q, which parses as %s", loc, d, pct, got)
 			}
@@ -197,6 +198,27 @@ func TestFormatThenParseRoundTrips(t *testing.T) {
 
 // stripScaleTo is the Decimal a percentage of d reads back as: d with at
 // least two fraction digits, since 1d is 100% and 100% is 1.00.
+// timesHundred is the Decimal text d times 100, as std/decimal hands
+// `Decimal.format_percent`'s crossing its percentage: 0.125 is 12.5.
+func timesHundred(d string) string {
+	neg, i, frac := decimalParts(d)
+	for len(frac) < 2 {
+		frac += "0"
+	}
+	i = strings.TrimLeft(i+frac[:2], "0")
+	if i == "" {
+		i = "0"
+	}
+	s := i
+	if frac[2:] != "" {
+		s += "." + frac[2:]
+	}
+	if neg {
+		s = "-" + s
+	}
+	return s
+}
+
 func stripScaleTo(d string) string {
 	neg, i, frac := decimalParts(d)
 	for len(frac) < 2 {

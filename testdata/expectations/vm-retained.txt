@@ -1561,6 +1561,9 @@
 19-locales/date_format_test.nomi:literal Locale`en` at 215:48 failure	ran
 19-locales/date_format_test.nomi:literal Locale`en` at 216:51 failure	ran
 19-locales/date_format_test.nomi:literal Locale`en` at 224:48 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 234:36 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 235:36 failure	ran
+19-locales/date_format_test.nomi:literal Locale`en` at 236:36 failure	ran
 19-locales/date_format_test.nomi:literal Locale`en` at 27:27 failure	ran
 19-locales/date_format_test.nomi:literal Locale`en` at 28:27 failure	ran
 19-locales/date_format_test.nomi:literal Locale`en` at 37:40 failure	ran
@@ -1792,6 +1795,7 @@
 19-locales/number_format_test.nomi:literal Locale`ar-EG` at 60:39 failure	ran
 19-locales/number_format_test.nomi:literal Locale`de-CH` at 11:32 failure	ran
 19-locales/number_format_test.nomi:literal Locale`de` at 116:25 failure	ran
+19-locales/number_format_test.nomi:literal Locale`de` at 124:32 failure	ran
 19-locales/number_format_test.nomi:literal Locale`de` at 20:30 failure	ran
 19-locales/number_format_test.nomi:literal Locale`de` at 34:40 failure	ran
 19-locales/number_format_test.nomi:literal Locale`de` at 40:37 failure	ran
@@ -1805,6 +1809,10 @@
 19-locales/number_format_test.nomi:literal Locale`en-u-nu-arab` at 32:29 failure	ran
 19-locales/number_format_test.nomi:literal Locale`en` at 101:38 failure	ran
 19-locales/number_format_test.nomi:literal Locale`en` at 116:13 failure	ran
+19-locales/number_format_test.nomi:literal Locale`en` at 121:10 failure	ran
+19-locales/number_format_test.nomi:literal Locale`en` at 140:44 failure	ran
+19-locales/number_format_test.nomi:literal Locale`en` at 142:42 failure	ran
+19-locales/number_format_test.nomi:literal Locale`en` at 144:41 failure	ran
 19-locales/number_format_test.nomi:literal Locale`en` at 18:32 failure	ran
 19-locales/number_format_test.nomi:literal Locale`en` at 19:27 failure	ran
 19-locales/number_format_test.nomi:literal Locale`en` at 21:34 failure	ran
@@ -1832,6 +1840,7 @@
 19-locales/number_format_test.nomi:literal Locale`en` at 97:32 failure	ran
 19-locales/number_format_test.nomi:literal Locale`en` at 99:47 failure	ran
 19-locales/number_format_test.nomi:literal Locale`fr` at 116:37 failure	ran
+19-locales/number_format_test.nomi:literal Locale`fr` at 141:48 failure	ran
 19-locales/number_format_test.nomi:literal Locale`fr` at 50:35 failure	ran
 19-locales/number_format_test.nomi:literal Locale`fr` at 58:38 failure	ran
 19-locales/number_format_test.nomi:literal Locale`fr` at 9:32 failure	ran
