@@ -53,7 +53,9 @@ const viewWait = 50 * time.Millisecond
 // View takes the view lock for reading and answers its release. Hold it
 // while reading an installed analysis (a snapshot's Analysis, Nodes or
 // Program, or anything reached from them), so that no recheck rewrites them
-// meanwhile. It may be taken again while held.
+// meanwhile. Do not take it again while it is held: the second View waits,
+// holding the first, for a recheck that is waiting for the lock, and that
+// recheck gives up after viewWait and checks the whole program afresh.
 //
 // A reader that comes while a recheck waits for the lock waits for the
 // recheck first, so a stream of requests does not keep it out; that wait

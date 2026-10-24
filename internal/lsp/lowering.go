@@ -443,7 +443,7 @@ func (s *Server) finishLowering(uri, content string, gen int, diags []protocol.D
 	if !fresh || s.notify == nil || snap.Analysis == nil || !snap.Current() {
 		return
 	}
-	s.publishSnapshot(s.notify, snap)
+	s.publishViewed(s.notify, snap)
 }
 
 // safeLoweringDiagnostics is the server's loweringDiagnostics, through

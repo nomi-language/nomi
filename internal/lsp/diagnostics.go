@@ -260,19 +260,29 @@ func clientRelatedInformation(params *protocol.InitializeParams) bool {
 func (s *Server) publish(notify glsp.NotifyFunc, uri string) {
 	defer s.docs.View()()
 	if snap := s.docs.Snapshot(uri); snap != nil && snap.Analysis != nil {
-		s.publishSnapshot(notify, snap)
+		s.publishViewed(notify, snap)
 	}
 }
 
-// publishSnapshot publishes snap's diagnostics: the parser's and the
+// publishSnapshot publishes snap's diagnostics under the view lock, so a
+// recheck that rewrites its analysis waits, or checks afresh instead. A
+// caller that already holds the view lock calls publishViewed.
+func (s *Server) publishSnapshot(notify glsp.NotifyFunc, snap *analysis.DocSnapshot) {
+	defer s.docs.View()()
+	s.publishViewed(notify, snap)
+}
+
+// publishViewed publishes snap's diagnostics: the parser's and the
 // analysis's, then the static typed literals whose handler rejects them
 // (literal_eval.go), then an open document's code the compiler cannot lower,
 // as its last lowering run found it (lowering.go). Neither part waits: what is
 // not cached yet is evaluated in the background, which publishes again.
-func (s *Server) publishSnapshot(notify glsp.NotifyFunc, snap *analysis.DocSnapshot) {
-	// The snapshot's analysis is read under the view lock, so a recheck
-	// that rewrites it waits, or checks afresh instead.
-	defer s.docs.View()()
+//
+// The caller holds the view lock. Taking it again here would wait, still
+// holding it, for a recheck that is waiting for the lock (View lets a
+// waiting recheck go first), and the recheck would give up and check the
+// whole program afresh.
+func (s *Server) publishViewed(notify glsp.NotifyFunc, snap *analysis.DocSnapshot) {
 	if snap.StdDiffers {
 		notify(protocol.ServerTextDocumentPublishDiagnostics, &protocol.PublishDiagnosticsParams{
 			URI:         protocol.DocumentUri(snap.URI),
