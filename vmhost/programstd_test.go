@@ -44,7 +44,7 @@ func TestProgramStd_AReferenceEditorRuns(t *testing.T) {
 // binding and in an assertion subject, and `sql.close_quietly(...)`, plain and
 // piped. Each lowers as the bare call does (irbuild's ownModuleCall).
 func TestProgramStd_AModuleCallsItsOwnFunctionsQualified(t *testing.T) {
-	body := "import std/sqltest.Fake\n" +
+	body := "import std/sql_testing.Fake\n" +
 		"fake = Fake.new()\n" +
 		"count = sql.with_connection(fn -> Ok(fake), fn conn -> Conn.exec(conn, Sql\"DELETE FROM t\"))\n" +
 		"assert count == Ok(0)\n" +
