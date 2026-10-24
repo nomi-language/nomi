@@ -17,32 +17,25 @@
 // and the compiler gives the enum the declaration's doc comment. A word
 // is snake_case and its variant PascalCase (`extra_large` is
 // `ExtraLarge`). The declaration declares a type, so its name is a type
-// name.
-import std/macro.{Body, Declaration, ExpandCall, Expansion, Macro, Request, RequestCall, Source}
+// name. The macro reads no file, so it writes `expand` alone.
+import std/macro.{Body, Declaration, ExpandCall, Expansion, Macro, Source, pascal_case}
 
 /// An enum whose variants carry nothing, named by the words of its body.
 pub macro one_of: OneOf
 
 type OneOf
 
-/// A word of the body: its text, the body line it is on and the text
-/// before it there.
+/// A word of the body: its text and where it starts in the body's text.
 struct Word {
     text: String
-    line: Int
-    before: String
+    start: Int
 }
 
 impl Macro for OneOf {
-    fn request(call: RequestCall) -> Request {
-        _ = call
-        #Request{files: [], sites: []}
-    }
-
     fn expand(call: ExpandCall) -> Expansion {
         decl = call.decl
 
-        type_name = capitalized(decl.name)
+        type_name = pascal_case(decl.name)
 
         if type_name != decl.name {
             return Declaration.error(
@@ -66,7 +59,7 @@ impl Macro for OneOf {
         start = Source.new() |> Source.add("${visibility}enum ${decl.name} {\n")
 
         source = Iter.reduce(
-            words(body),
+            words(body.text),
             fn source, word -> variant(source, body, word),
             from: start,
         )
@@ -75,45 +68,39 @@ impl Macro for OneOf {
     }
 }
 
-/// The body's words, line by line.
-fn words(body: Body) -> List<Word> {
-    String.split(body.text, "\n")
-    |> Iter.with_index()
-    |> Iter.flat_map(fn #(line, text) -> line_words(line, text))
-    |> Iter.to_list()
-}
-
-/// The words of the body's line `line`, whose text is `text`.
-fn line_words(line: Int, text: String) -> List<Word> {
-    #(_, found) = Iter.reduce(
-        String.split(text, " "),
-        fn #(before, found), part -> {
-            next = "${before}${part} "
-
-            if part == "" {
-                #(next, found)
+/// The words of `text`, separated by spaces, tabs and line breaks.
+fn words(text: String) -> List<Word> {
+    #(found, word, start, _) = Iter.reduce(
+        text,
+        fn #(found, word, start, at), c -> {
+            if c == " " or c == "\t" or c == "\n" or c == "\u{d}\n" {
+                #(with_word(found, word, start), "", at + 1, at + 1)
             } else {
-                #(next, Iter.concat(found, [#Word{text: part, line, before}]) |> Iter.to_list())
+                #(found, word + c, start, at + 1)
             }
         },
-        from: #("", []),
+        from: #([], "", 0, 0),
     )
 
-    found
+    with_word(found, word, start) |> Iter.reverse()
 }
 
-/// `s` with its first letter upper case.
-fn capitalized(s: String) -> String {
-    "${String.to_upper(String.slice(s, 0, 1))}${String.slice(s, 1, String.length(s))}"
+/// `found`, last first, with the word `text` at `start` when it is one.
+fn with_word(found: List<Word>, text: String, start: Int) -> List<Word> {
+    if text == "" {
+        found
+    } else {
+        [#Word{text, start}, ..found]
+    }
 }
 
 /// source with the variant `word` names, at the word: `extra_large` is
 /// `ExtraLarge`.
 fn variant(source: Source, body: Body, word: Word) -> Source {
-    name = String.split(word.text, "_") |> Iter.map(capitalized) |> String.join("")
+    span = Body.span_at(body, word.start, word.start + String.length(word.text))
 
     source
     |> Source.add("    ")
-    |> Source.mapped(name, Body.span(body, word.line, word.before, word.text))
+    |> Source.mapped(pascal_case(word.text), span)
     |> Source.add("\n")
 }

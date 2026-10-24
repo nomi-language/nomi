@@ -62,9 +62,9 @@ import (
 var (
 	// macroSteps bounds one run of `request` or `expand`: calls,
 	// backward branches and iteration elements, as literalSteps does a
-	// typed literal's handler. The fixture's table takes 36 steps
-	// per CSV row (TestMacroExpansionCost: 360,061 steps and about
-	// 0.1 s for 10,000 rows), so this is room for a table of some 550,000
+	// typed literal's handler. The fixture's table takes 37 steps
+	// per CSV row (TestMacroExpansionCost: 370,066 steps and about
+	// 0.1 s for 10,000 rows), so this is room for a table of some 540,000
 	// rows, or for a parser that takes 20 steps per byte of a 1 MB file:
 	// twenty times a typed literal's, which reads one literal.
 	macroSteps int64 = 20_000_000
@@ -302,9 +302,9 @@ func (h *macroHost) Navigate(nav *analysis.MacroNavigation) *analysis.MacroAnswe
 	var v any
 	if nav.Op == "actions" {
 		d := nav.Diagnostic
-		v, err = r.evaluate(m, f, decl, inputFields(nav.Inputs), Fields{"span": spanFields(d.Span), "message": d.Message, "hints": d.Hints})
+		v, err = r.evaluate(m, f, decl, nav.Config, inputFields(nav.Inputs), Fields{"span": spanFields(d.Span), "message": d.Message, "hints": d.Hints})
 	} else {
-		v, err = r.evaluate(m, f, decl, inputFields(nav.Inputs), nav.Line, nav.Col)
+		v, err = r.evaluate(m, f, decl, nav.Config, inputFields(nav.Inputs), nav.Line, nav.Col)
 	}
 	if err != nil {
 		return nil
@@ -750,7 +750,7 @@ func declarationArgs(d analysis.MacroDeclaration) []any {
 	}
 	return []any{d.Keyword, d.Name, d.Public, params, hasResult, result,
 		hasBody, body.Text, spanFields(body.Span), body.StartLine, body.StartCol, body.IndentCol, body.Tag != "", body.Tag, spanFields(body.TagSpan),
-		d.Doc, d.File, spanFields(d.Span)}
+		d.Doc, d.File, spanFields(d.Span), spanFields(d.NameSpan)}
 }
 
 func spanFields(s analysis.MacroSpan) Fields {

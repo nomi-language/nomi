@@ -1371,6 +1371,12 @@ func (bl *irScalarBuilder) siblingDefaultArgs(t *ast.Call, args irQualArgs, site
 	for i := len(args.temps); i < len(temps); i++ {
 		temps[i] = ir.NoTemp
 	}
+	// The defaults are the declaring file's nodes, so what the checker
+	// recorded of them (a bare `None`'s type) is in its analysis: their
+	// names mean the same here, but their types are read there.
+	if unit := slices.Index(g.reg.gens, owning); unit >= 0 && owning != g {
+		defer g.lowerNamesFrom(unit)()
+	}
 	if !bl.callDefaults(&fnSig{decl: &ast.FuncDef{Params: f.params0}, params: params}, temps) {
 		return args, false
 	}

@@ -26,6 +26,11 @@ import (
 //     name$definition, name$complete and name$actions its `Navigation`
 //     impl, when the file implements them, the same way.
 //
+// A call `Type.request(...)` reaches the impl's own function or, when the
+// impl leaves it out, the interface's default (std/macro gives `request`
+// and each `Navigation` function one), so a driver is the same whichever
+// the impl writes.
+//
 // The driver reaches std/macro through a hidden import of its own.
 
 // MacroDriverName is the hidden function that runs part of the
@@ -35,7 +40,7 @@ func MacroDriverName(name, part string) string { return name + "$" + part }
 const macroDriverImports = `import std/macro as macro__
 `
 
-const macroDriverTemplate = `fn NAME__declaration(keyword: String, name: String, public: Bool, params: List<macro__.Param>, has_result: Bool, result: macro__.TypeText, has_body: Bool, body_text: String, body_span: macro__.Span, start_line: Int, start_col: Int, indent_col: Int, has_tag: Bool, tag: String, tag_span: macro__.Span, doc: String, file: String, span: macro__.Span) -> macro__.Declaration {
+const macroDriverTemplate = `fn NAME__declaration(keyword: String, name: String, public: Bool, params: List<macro__.Param>, has_result: Bool, result: macro__.TypeText, has_body: Bool, body_text: String, body_span: macro__.Span, start_line: Int, start_col: Int, indent_col: Int, has_tag: Bool, tag: String, tag_span: macro__.Span, doc: String, file: String, span: macro__.Span, name_span: macro__.Span) -> macro__.Declaration {
     body = #macro__.Body{
         text: body_text,
         span: body_span,
@@ -56,6 +61,7 @@ const macroDriverTemplate = `fn NAME__declaration(keyword: String, name: String,
         doc,
         file,
         span,
+        name_span,
     }
 }
 
@@ -73,20 +79,20 @@ const macroDriverCheckTemplate = `fn NAME__check_all(decls: List<macro__.Declara
 }
 `
 
-const macroDriverNavigationTemplate = `fn NAME__hover(decl: macro__.Declaration, inputs: List<macro__.Input>, line: Int, col: Int) -> Maybe<String> {
-    IMPL.hover(#macro__.NavigationCall{decl, inputs, line, col})
+const macroDriverNavigationTemplate = `fn NAME__hover(decl: macro__.Declaration, config: String, inputs: List<macro__.Input>, line: Int, col: Int) -> Maybe<String> {
+    IMPL.hover(#macro__.NavigationCall{decl, config: macro__.config(config), inputs, line, col})
 }
 
-fn NAME__definition(decl: macro__.Declaration, inputs: List<macro__.Input>, line: Int, col: Int) -> Maybe<macro__.Span> {
-    IMPL.definition(#macro__.NavigationCall{decl, inputs, line, col})
+fn NAME__definition(decl: macro__.Declaration, config: String, inputs: List<macro__.Input>, line: Int, col: Int) -> Maybe<macro__.Span> {
+    IMPL.definition(#macro__.NavigationCall{decl, config: macro__.config(config), inputs, line, col})
 }
 
-fn NAME__complete(decl: macro__.Declaration, inputs: List<macro__.Input>, line: Int, col: Int) -> List<macro__.Completion> {
-    IMPL.complete(#macro__.NavigationCall{decl, inputs, line, col})
+fn NAME__complete(decl: macro__.Declaration, config: String, inputs: List<macro__.Input>, line: Int, col: Int) -> List<macro__.Completion> {
+    IMPL.complete(#macro__.NavigationCall{decl, config: macro__.config(config), inputs, line, col})
 }
 
-fn NAME__actions(decl: macro__.Declaration, inputs: List<macro__.Input>, diagnostic: macro__.Diagnostic) -> List<macro__.Action> {
-    IMPL.actions(#macro__.ActionsCall{decl, inputs, diagnostic})
+fn NAME__actions(decl: macro__.Declaration, config: String, inputs: List<macro__.Input>, diagnostic: macro__.Diagnostic) -> List<macro__.Action> {
+    IMPL.actions(#macro__.ActionsCall{decl, config: macro__.config(config), inputs, diagnostic})
 }
 `
 

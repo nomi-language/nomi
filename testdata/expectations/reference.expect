@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
 records 47
-declared-cases 460
+declared-cases 465
 failing 0
 C assertions
 E 0
@@ -393,15 +393,19 @@ T ok enum NumberParseError
 T ok NumberParseError.to_string (impl Display for NumberParseError)
 C macro
 E 0
-N 7
-H ac5d2fe3487b5df0bd32760c16781cc51fa9c11843020c98a524fafb506602be
+N 11
+H fe77473709067abb0648a3917486c7355d08bc3373e0d9f2a45da7be6042bf18
 T ok Span.on_line
 T ok Span.line
-T ok Body.span
+T ok Body.span_at
+T ok Input.span_at
 T ok Input.find
 T ok Expansion.error
 T ok struct Source
+T ok Source.string_literal
 T ok macro.config
+T ok macro.pascal_case
+T ok macro.snake_case
 C maps
 E 0
 N 13
@@ -560,8 +564,8 @@ T ok sqltest.conformance
 T ok sqltest.rules
 C strings
 E 0
-N 34
-H dc2d13632cff2f56c254cbbd8e6b7f95a5cdbcf3dea8a029bf784ce78e6c3cd5
+N 35
+H 8218691531b4bcf57913621043c9015ae650dd4db5dcf0994a5b9bb67c9a2c97
 T ok String.contains? Contains<String> (impl Contains<String> for String)
 T ok String.contains? Contains<Regex> (impl Contains<Regex> for String)
 T ok String.contains? Contains<Codepoint> (impl Contains<Codepoint> for String)
@@ -592,6 +596,7 @@ T ok String.trim
 T ok String.to_int
 T ok String.to_bytes
 T ok String.to_codepoints
+T ok String.to_literal
 T ok String.strip_prefix
 T ok String.strip_suffix
 T ok String.length
