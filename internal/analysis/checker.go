@@ -1391,6 +1391,10 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 			c.checkOnce(n)
 		case *ast.ImportStmt:
 			c.checkImportVisibility(n)
+		case *ast.ImportBlock:
+			for _, entry := range n.Entries {
+				c.checkImportVisibility(entry)
+			}
 		case *ast.ImplBlock:
 			c.checkImplBlock(n)
 		case *ast.ImplConformance:
@@ -2544,10 +2548,16 @@ func (c *checker) checkModuleMemberVisibility(obj ast.Node, member *ast.Ident, s
 	if real == nil || real.Public {
 		return
 	}
+	moduleName := moduleObjectName(obj)
+	if std, ok := c.stdModuleOf(obj); ok {
+		if !isHiddenImportAlias(moduleName) && !IsStdlibKey(c.fa.Origin) {
+			c.addError(member.Line, member.Col, internalToStd(moduleName+"."+member.Name, std))
+		}
+		return
+	}
 	if real.SourceFile == "" || real.SourceFile == c.fa.FilePath {
 		return
 	}
-	moduleName := moduleObjectName(obj)
 	c.addError(member.Line, member.Col, fmt.Sprintf(
 		"file '%s' has no member '%s'", moduleName, member.Name))
 }
@@ -2801,6 +2811,7 @@ func (c *checker) bareNameDispatchInterface(ident *ast.Ident) string {
 }
 
 func (c *checker) checkImportVisibility(n *ast.ImportStmt) {
+	c.checkInternalStdImport(n)
 	// Only check selective imports (import models.{User, helper})
 	if len(n.Names) == 0 {
 		return
@@ -2852,6 +2863,13 @@ func (c *checker) checkImportVisibility(n *ast.ImportStmt) {
 			continue
 		}
 		if !real.Public {
+			if std, ok := c.stdModuleOfImport(n); ok {
+				if !IsStdlibKey(c.fa.Origin) {
+					nameLine, nameCol := nodeLineCol(nameNode)
+					c.addError(nameLine, nameCol, internalToStd(origName, std))
+				}
+				continue
+			}
 			c.addError(nameNode.LineNum(), 1, fmt.Sprintf(
 				"'%s' is private and cannot be imported", origName))
 		}

@@ -66,7 +66,7 @@ pub opaque struct Message {
 /// other type is held as its `Localize` text in a locale, with its `Debug`
 /// text, which compares and shows it, and its variant's name when a
 /// `:string` names it.
-pub opaque enum Argument {
+enum Argument {
     Integer Int
     Floating Float
     Exact Decimal
@@ -367,10 +367,12 @@ fn argument_shown(argument: Argument) -> String {
 
 // What the function a `message` declaration expands into calls: the
 // compiled texts and the arguments, each wrapped by its parameter's type.
-// Nomi code builds a Message by calling that function.
+// They are private, and the expansion reaches them through its hidden
+// `message$` import; a program naming one is told it is internal to
+// std/message. Nomi code builds a Message by calling the declaration's
+// function.
 /// A message `name` whose compiled texts are `table`, with its arguments.
-/// What a `message` declaration's function calls; write the declaration.
-pub fn compiled(name: String, table: String, arguments: List<Argument>) -> Message {
+fn compiled(name: String, table: String, arguments: List<Argument>) -> Message {
     #Message{name, table, arguments}
 }
 
@@ -379,35 +381,35 @@ pub fn compiled(name: String, table: String, arguments: List<Argument>) -> Messa
 //! assert integer(3) == integer(3)
 //! refute integer(3) == text("3")
 //
-pub fn integer(value: Int) -> Argument {
+fn integer(value: Int) -> Argument {
     Argument.Integer(value)
 }
 
 /// A `Float` argument.
-pub fn float(value: Float) -> Argument {
+fn float(value: Float) -> Argument {
     Argument.Floating(value)
 }
 
 /// A `Decimal` argument.
-pub fn decimal(value: Decimal) -> Argument {
+fn decimal(value: Decimal) -> Argument {
     Argument.Exact(value)
 }
 
 /// A `String` argument.
-pub fn text(value: String) -> Argument {
+fn text(value: String) -> Argument {
     Argument.Text(value)
 }
 
 /// An argument whose type is an enum with bare variants, by the name of its
 /// variant (`messageformat.variant_name`), which `:string` formats and
 /// selects by.
-pub fn variant(name: String) -> Argument {
+fn variant(name: String) -> Argument {
     Argument.Variant(name)
 }
 
 /// An enum argument, by its variant's name, that a placeholder with no
 /// function also formats, with its `Localize`.
-pub fn localized_variant<T>(name: String, value: T) -> Argument where T: Localize {
+fn localized_variant<T>(name: String, value: T) -> Argument where T: Localize {
     #Argument.Localized{
         shown: Debug.inspect(value),
         name,
@@ -416,14 +418,14 @@ pub fn localized_variant<T>(name: String, value: T) -> Argument where T: Localiz
 }
 
 /// The noun `name` whose forms and genders are `table`: the value a `noun`
-/// declaration names. Write the declaration.
-pub fn compiled_noun(name: String, table: String) -> Noun {
+/// declaration names.
+fn compiled_noun(name: String, table: String) -> Noun {
     #Noun{name, table}
 }
 
 /// A `Noun` argument, which `:nomi:noun` writes and `:nomi:gender` selects
 /// by.
-pub fn noun(value: Noun) -> Argument {
+fn noun(value: Noun) -> Argument {
     Argument.Named(value)
 }
 
@@ -431,25 +433,25 @@ pub fn noun(value: Noun) -> Argument {
 /// a list and selects by its length.
 //! assert list(["Anna", "Ben"]) == list(["Anna", "Ben"])
 //
-pub fn list(items: List<String>) -> Argument {
+fn list(items: List<String>) -> Argument {
     Argument.Items(items)
 }
 
 /// A `Date` argument, which `:date` and `:datetime` write as the locale
 /// writes a date and `:nomi:weekday` selects by its day of the week.
-pub fn date(value: Date) -> Argument {
+fn date(value: Date) -> Argument {
     Argument.Day(value)
 }
 
 /// A `Time` argument, which `:time` and `:datetime` write.
-pub fn time(value: Time) -> Argument {
+fn time(value: Time) -> Argument {
     Argument.Clock(value)
 }
 
 /// A `NaiveDateTime` or `DateTime` argument, which `:date`, `:time` and
 /// `:datetime` write, by its ISO 8601 text, and a placeholder with no
 /// function writes with its `Localize`.
-pub fn moment<T>(value: T) -> Argument where T: Display and Localize {
+fn moment<T>(value: T) -> Argument where T: Display and Localize {
     #Argument.Moment{
         key: Display.to_string(value),
         shown: Debug.inspect(value),
@@ -459,19 +461,19 @@ pub fn moment<T>(value: T) -> Argument where T: Display and Localize {
 
 /// A `Money` argument, which `:currency` writes as the locale writes an
 /// amount.
-pub fn money(value: Money) -> Argument {
+fn money(value: Money) -> Argument {
     Argument.Amount(value)
 }
 
 /// A `Message` argument, which a placeholder formats in the same locale,
 /// with the same catalogs, as the message it is an argument of.
-pub fn nested(value: Message) -> Argument {
+fn nested(value: Message) -> Argument {
     Argument.Nested(value)
 }
 
 /// An argument of any other type, which a placeholder formats with its
 /// `Localize`.
-pub fn localized<T>(value: T) -> Argument where T: Localize {
+fn localized<T>(value: T) -> Argument where T: Localize {
     #Argument.Localized{
         shown: Debug.inspect(value),
         name: "",

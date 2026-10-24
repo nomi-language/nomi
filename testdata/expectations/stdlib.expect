@@ -494,16 +494,16 @@ T
 C message
 E 0
 N 2
-H 424014b6818e7c9d14b2facf237de1f068a5ffb51075762d6ab2d602fbc21c8a
-T ok <root>/std/message.nomi :: integer //! test lines 379-380
-T ok <root>/std/message.nomi :: list //! test line 432
+H 12298645b1df28218034b2719f9eadea05bca3a85fcd1522c99f0d43ef860c58
+T ok <root>/std/message.nomi :: integer //! test lines 381-382
+T ok <root>/std/message.nomi :: list //! test line 434
 T test result: ok. 2 passed, 0 failed
 T
 C messageformat
 E 0
 N 1
-H 77c50f4397b2934aaa4ea45148ad3331fdc9bbe6788dcb610805de360e3b3f7d
-T ok <root>/std/messageformat.nomi :: variant_name //! test lines 19-21
+H 3fd282bd4a8a0146118d343830ef49beb676d9ec79c88814df28d2e45dfeb689
+T ok <root>/std/messageformat.nomi :: variant_name //! test lines 20-22
 T test result: ok. 1 passed, 0 failed
 T
 C money
