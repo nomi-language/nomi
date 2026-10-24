@@ -608,12 +608,6 @@ async function enhanceMultiFile(pre, files, parser, query) {
     btn.tabIndex = i === 0 ? 0 : -1;
     btn.textContent = file.name;
     const lang = fileLanguage(file.name);
-    if (lang !== "nomi") {
-      const chip = document.createElement("span");
-      chip.className = `nomi-tab-lang nomi-tab-lang-${lang}`;
-      chip.textContent = lang;
-      btn.appendChild(chip);
-    }
     tabBar.appendChild(btn);
 
     const pane = document.createElement("div");
