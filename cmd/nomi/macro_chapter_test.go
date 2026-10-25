@@ -161,6 +161,8 @@ func TestMacroChapter_QuotesWhatTheCommandsPrint(t *testing.T) {
 				t.Fatal(err)
 			}
 		}},
+		{"nomi new choices", "cafe", macroBare, nil},
+		{"nomi add choices", "cafe", macroCopied, nil},
 		{"nomi expand sizes.nomi", "cafe", macroAdded, nil},
 		{"a repeated word", "cafe", macroAdded, func(root string) {
 			edit(t, filepath.Join(root, "sizes.nomi"), "`small medium large`", "`small medium small`")
@@ -168,8 +170,6 @@ func TestMacroChapter_QuotesWhatTheCommandsPrint(t *testing.T) {
 		{"a word that is not a name", "cafe", macroAdded, func(root string) {
 			edit(t, filepath.Join(root, "sizes.nomi"), "`small medium large`", "`small 12oz large`")
 		}},
-		{"nomi new choices", "cafe", macroBare, nil},
-		{"nomi add choices", "cafe", macroCopied, nil},
 		{"nomi test", "cafe", macroAdded, nil},
 	}
 

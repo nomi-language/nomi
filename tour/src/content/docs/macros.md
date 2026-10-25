@@ -9,9 +9,10 @@ macro turns it into ordinary Nomi functions or types. The `!` after the
 keyword marks a macro, so you can always tell which declarations a library
 writes.
 
-The [Databases](/databases/) chapter uses one: `sqlkit.query!` turns a SQL
-query into a typed Nomi function. This chapter uses a smaller one,
-`csvdata.table!`, which turns a CSV file into a lookup function.
+The [Databases](/databases/) chapter, later in the tour, uses one:
+`sqlkit.query!` turns a SQL query into a typed Nomi function. This chapter
+uses a smaller one, `csvdata.table!`, which turns a CSV file into a lookup
+function.
 
 ## Using a macro
 
@@ -71,17 +72,21 @@ pub csvdata.table! product_name(sku: String) -> Maybe<String> `names.csv`
 
 A macro declaration has the same parts every time:
 
-- the keyword, qualified by the file that declares it and marked with `!`:
-  `csvdata.table!`, as you call `io.print` through `io`;
+- the keyword with its `!`, qualified by the file that declares it, as
+  `io.print` is qualified by `io`: `csvdata.table!`;
 - a name, `price`, and optionally parameters and a result type, written as
-  a function's are. They are the type of what the macro declares, so
+  a function's are. They give the type of what the macro declares, so
   `price` is a function from `String` to `Maybe<Int>`;
 - optionally a body between backticks. This macro's body is the name of
-  the CSV file.
+  the CSV file. A body may have a tag written right before its opening
+  backtick, as a [typed literal](/typed-literals/) does, and editors
+  highlight the body in the tag's language: sqlkit's queries are tagged
+  `Sql`. csvdata's body is a file name, so it takes no tag.
 
 `pub` makes the generated function public, as it does for a function you
 write yourself. A doc comment on the declaration becomes the generated
-function's doc comment.
+function's doc comment. A macro writes only top-level declarations. It
+cannot change code you wrote, and it cannot appear inside a function body.
 
 You can also import the keyword by name and write it without the
 qualifier, as you can import a function:
@@ -130,15 +135,10 @@ Coffee mug: 1450 cents
 In the editor, go to definition on `tables.price` jumps to the `table!`
 declaration in `tables.nomi`.
 
-A macro writes only top-level declarations. It cannot change code you
-wrote, and it cannot appear inside a function body. A body may start with
-a tag, as a [typed literal](/typed-literals/) does, and editors highlight
-the body in the tag's language: sqlkit's queries are tagged `Sql`. csvdata's
-body is a file name, so it takes no tag.
-
 ## Seeing what it wrote
 
-`nomi expand <file>` prints what each macro declaration in a file became:
+`nomi expand <file>` prints what each macro declaration in a file became,
+its *expansion*:
 
 ```console
 $ nomi expand tables.nomi
@@ -167,8 +167,8 @@ pub fn product_name(sku: String) -> Maybe<String> {
 
 ## Errors
 
-The compiler checks the generated code as part of your file, but it never
-shows you a line of it. Each error is reported at something you wrote.
+The compiler checks the generated code as part of your file. An error
+never points into generated code; it is reported at something you wrote.
 
 ### Errors in your input
 
@@ -221,9 +221,8 @@ don't also get an error for each call.
 
 ### A name you declare too
 
-What a macro generates joins your file's
-top-level names. If `tables.nomi` also declares a `fn price` of its own,
-both claim the name:
+The names a macro declares join your file's top-level names. If
+`tables.nomi` also declares a `fn price` of its own, both claim the name:
 
 ```console
 $ nomi check .
@@ -236,16 +235,17 @@ error: `price` is declared here and by `csvdata.table! price` on line 4
   = help: rename one of them
 ```
 
-The table declares nothing, so your own `price` keeps its meaning. Two
-files never collide, since each file has its own names.
+The table declares nothing, so your own `price` keeps its meaning. A
+`price` declared in another file does not clash, since each file has its
+own names.
 
 ### A bug in the macro
 
-The compiler holds every macro to its declaration. The generated code must
-declare the name you wrote, be `pub` exactly when the declaration is, and
-take the parameters and return the type you wrote. A macro may add parameters before yours, as sqlkit adds the
-database connection, and may return a `Result` of your type, as sqlkit's
-queries do. An expansion that breaks these rules, or has an error in code
+The compiler checks the generated code against the declaration. The
+generated code must declare the name you wrote, be `pub` exactly when the
+declaration is, and take the parameters and return the type you wrote. A
+macro may add parameters before yours, such as a database connection, and
+may return a `Result` of your type. An expansion that breaks these rules, or has an error in code
 that came from nothing you wrote, is a bug in the macro. The compiler
 reports it at your declaration, says it is a defect in the macro, and
 points you to `nomi expand`.
@@ -263,8 +263,8 @@ runs. Each run reads the files again and runs every macro in the program.
 ## Writing a macro
 
 A macro is a type that implements the [`Macro`](/reference/macro/)
-interface from `std/macro`. A macro is for declarations. A value checked
-at compile time is a [typed literal](/typed-literals/)'s job.
+interface from `std/macro`. Use a macro to declare functions or types. To
+check a value at compile time, use a [typed literal](/typed-literals/).
 
 Here is a small macro, `choices.one_of!`. It declares an enum whose
 variants are the words of its body. A café's `sizes.nomi` uses it:
@@ -277,9 +277,38 @@ pub choices.one_of! Size `small medium large`
 ```
 
 That line declares the same type as `pub enum Size { Small Medium Large }`.
-No function or value can declare a type, so this takes a macro.
+Only a macro can do this, since no function can declare a type.
 
-This is the macro, in the `choices` module's `choices.nomi`:
+### Where a macro lives
+
+A module cannot use a macro it declares, because the compiler runs the
+macro before it checks the module that uses it. So a macro lives in a
+module of its own. For a macro of your own app, make one in a subdirectory
+and add it:
+
+```console
+$ nomi new choices macros/choices
+wrote macros/choices/nomi.toml, macros/choices/go.mod and macros/choices/main.nomi
+next: cd macros/choices && nomi run main.nomi
+```
+
+A macro module has no program to run, so delete the `main.nomi` it wrote
+and the `entry_points` line of its `nomi.toml`. Write `choices.nomi`
+beside them, and add the module to your app:
+
+```console
+$ nomi add ./macros/choices
+added choices from ./macros/choices (module choices; import choices)
+```
+
+Files under `macros/choices/` belong to choices, not to your app, because
+that directory has its own `nomi.toml`. To share the macro with other
+projects, publish its module like any Nomi module, as
+[Modules & Imports](/modules-and-imports/) describes.
+
+### The macro
+
+This is `macros/choices/choices.nomi`:
 
 ```nomi
 import {
@@ -366,16 +395,17 @@ fn snake_case?(word: String) -> Bool {
 
 `pub macro one_of: OneOf` declares the keyword and the type that expands
 it. The file must implement `Macro` for that type, and `pub` lets other
-modules use the keyword. (`Json` is for the test further down.)
+modules use the keyword. (The test at the end of the file uses `Json`.)
 
 The compiler calls `expand` once for each declaration. Its `ExpandCall`
 holds `decl`, the declaration as you wrote it: its name, whether it is
-`pub`, its parameters and result type, and its body, each with where it
-is. The call also holds `config`, the macro's table from `nomi.toml` as
-`Json`, and `inputs`, the files the macro asked to read. A macro that reads
-files also writes `request`, which returns the paths: csvdata's returns
-`#Request{files: [path]}`. `one_of` reads none, so it uses the default
-`request`, which asks for nothing.
+`pub`, its parameters, result type and body, each with where it is. It
+also holds the macro's `nomi.toml` table and the files the macro asked to
+read; a macro that reads files also writes `request`, as csvdata does.
+`one_of` reads none.
+
+`words` splits the body and records where each word is; `snake_case?`
+checks a word.
 
 `one_of` checks that the name is a type name, splits the body into words,
 checks each word, and writes an enum with one variant per word.
@@ -394,7 +424,7 @@ pub enum Size {
 ```
 
 It writes `pub` when the declaration has it, because the compiler checks
-that. A version that always left `pub` out would get an error at each
+that the two match. A version that always left `pub` out would get an error at each
 declaration, ending
 ``it should be `pub`, as the declaration is, a defect in the macro``.
 It writes no doc comment, because the compiler gives the enum the
@@ -409,9 +439,9 @@ was made from, a place in the user's file or in an input.
 `Source.string_literal` adds a string from the input as a Nomi string
 literal, so a quote or a `${` in it stays text.
 
-The mapping is what keeps errors on code the user wrote. `words` gives
-each word its span with `Body.span_at(body, start, end)`, which counts as
-`String.slice` counts, and `one_of` maps each variant to its word. Write
+The mapping lets the compiler report an error at the code the user wrote.
+`words` gives each word its span with `Body.span_at(body, start, end)`,
+whose offsets count graphemes, as `String.slice` does, and `one_of` maps each variant to its word. Write
 a word twice and the checker's error lands on the second one, with the
 hint the macro gave and a note at the first:
 
@@ -435,9 +465,7 @@ the macro. The mapping also serves the editor: go to definition on
 
 When the macro finds a mistake itself, it reports it with
 `Expansion.error(span, message)`, an expansion that declares nothing and
-reports `message` at the span. `Input.span_at` gives the span of a part
-of an input, as `Body.span_at` does for the body. `Declaration.error(decl,
-message)` reports at the declaration's keyword, for a mistake with no
+reports `message` at the span. `Declaration.error(decl, message)` reports at the declaration's keyword, for a mistake with no
 better place, such as a missing body.
 
 `one_of` could copy any word into the code. A word such as `12oz` would
@@ -458,33 +486,6 @@ error: a variant is a snake_case word, such as `extra_large`
 A lower-case name, `one_of! size`, gets
 ``a `one_of` declares a type, so its name is a type name: `Size` ``
 under `size`.
-
-### Where a macro lives
-
-A module cannot use a macro it declares, because the compiler runs the
-macro before it checks the module that uses it. So a macro lives in a
-module of its own. For a macro of your own app, make one in a subdirectory
-and add it:
-
-```console
-$ nomi new choices macros/choices
-wrote macros/choices/nomi.toml, macros/choices/go.mod and macros/choices/main.nomi
-next: cd macros/choices && nomi run main.nomi
-```
-
-A macro module has no program to run, so delete the `main.nomi` it wrote
-and the `entry_points` line of its `nomi.toml`. Write `choices.nomi`
-beside them, and add the module to your app:
-
-```console
-$ nomi add ./macros/choices
-added choices from ./macros/choices (module choices; import choices)
-```
-
-Files under `macros/choices/` belong to choices, not to your app, because
-that directory has its own `nomi.toml`. To share the macro with other
-projects, publish its module like any Nomi module, as
-[Modules & Imports](/modules-and-imports/) describes.
 
 ### Testing a macro
 
@@ -525,8 +526,9 @@ test "each word is a variant, and a word that is not a name is an error at the w
 }
 ```
 
-The body starts at column 27, so `12oz`, six graphemes in, is at
-column 33.
+`size` uses one zero-width `Span` throughout (the test reads only the
+body's start, so one point serves for every span). The body starts at
+column 27, so `12oz`, six graphemes in, is at column 33.
 
 ```console
 $ nomi test macros/choices
@@ -540,11 +542,13 @@ The [`std/macro` reference](/reference/macro/) and the spec's
 [Macros section](https://github.com/nomi-language/nomi/blob/main/docs/spec.md#45-macros)
 cover the rest:
 
-- what the compiler checks an expansion against, and the hygiene rules: the
-  generated code names only what it declares, what its own imports bring
-  and what the declaration writes, and a helper it declares is named after
-  the declaration (`price_rows`) so two declarations in one file do not
-  collide ([What it answers](https://github.com/nomi-language/nomi/blob/main/docs/spec.md#what-it-answers));
+- the hygiene rules: the generated code names only what it declares, what
+  its own imports bring, the prelude and what the declaration writes, and
+  a helper it declares is named after the declaration (`price_rows`) so two
+  declarations in one file do not collide
+  ([What it answers](https://github.com/nomi-language/nomi/blob/main/docs/spec.md#what-it-answers)),
+  and what the compiler checks an expansion against
+  ([What an expansion declares](https://github.com/nomi-language/nomi/blob/main/docs/spec.md#what-an-expansion-declares));
 - the sandbox and the budgets. A macro runs while code is checked, in the
   editor too, so it may not print, touch files or the network, or read the
   clock, and each run has a fixed budget of steps and memory
