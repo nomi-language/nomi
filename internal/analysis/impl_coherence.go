@@ -316,6 +316,14 @@ func buildProjectImplIndex(filesByKey map[string]*FileAnalysis, own *implTables,
 			continue
 		}
 		foldedTables[tables] = true
+		// A set another build listed may hold the impls of a file this
+		// index has another analysis of: the shared stdlib's set holds
+		// those of a std module that stands here checked from edited
+		// source (AttachEditedStdlibImpls). That file's impls are its own
+		// tables' alone.
+		replaced := func(path string) bool {
+			return tables != own && owned[filesByKey[path]]
+		}
 		for fn, recv := range tables.ImplBlockReceiver {
 			if fn != nil && recv != "" {
 				idx.ImplBlockReceiver[fn] = recv
@@ -333,7 +341,7 @@ func buildProjectImplIndex(filesByKey map[string]*FileAnalysis, own *implTables,
 			for methodName, fns := range byMethod {
 				for _, fn := range fns {
 					k := seenKey{iface: ifaceName, method: methodName, fn: fn}
-					if seenImpls[k] {
+					if seenImpls[k] || replaced(tables.IfaceMethodImplFiles[fn]) {
 						continue
 					}
 					seenImpls[k] = true
@@ -347,7 +355,9 @@ func buildProjectImplIndex(filesByKey map[string]*FileAnalysis, own *implTables,
 		// executes earlier in the build pipeline (post Sweep B-ann, pre
 		// Sweep C-types).
 		for fn, path := range tables.IfaceMethodImplFiles {
-			idx.ImplFiles[fn] = path
+			if !replaced(path) {
+				idx.ImplFiles[fn] = path
+			}
 		}
 		// Extern-impl parallel of the unions above. IfaceMethodImplExterns
 		// dedups by the (iface, method, ext) triple; ImplExternFiles
@@ -360,7 +370,7 @@ func buildProjectImplIndex(filesByKey map[string]*FileAnalysis, own *implTables,
 			for methodName, exts := range byMethod {
 				for _, ext := range exts {
 					k := seenExternKey{iface: ifaceName, method: methodName, ext: ext}
-					if seenExterns[k] {
+					if seenExterns[k] || replaced(tables.IfaceMethodImplExternFiles[ext]) {
 						continue
 					}
 					seenExterns[k] = true
@@ -369,7 +379,9 @@ func buildProjectImplIndex(filesByKey map[string]*FileAnalysis, own *implTables,
 			}
 		}
 		for ext, path := range tables.IfaceMethodImplExternFiles {
-			idx.ImplExternFiles[ext] = path
+			if !replaced(path) {
+				idx.ImplExternFiles[ext] = path
+			}
 		}
 		for ext, key := range tables.ImplBlockInterfaceKeyExtern {
 			if ext != nil && key != "" {
@@ -719,6 +731,43 @@ func declaringOriginOfType(fa *FileAnalysis, name string, primitives map[string]
 // any prior index (callers that already went through
 // BuildProject have their richer index; they shouldn't call this).
 func AttachStdlibProjectImpls(fa *FileAnalysis, stdlibFAs map[string]*FileAnalysis) {
+	attachStdlibImpls(fa, stdlibFAs, nil, nil)
+}
+
+// AttachEditedStdlibImpls is AttachStdlibProjectImpls for fa, the stdlib
+// module `module` ("sql") checked from edited source, nodes, which stdlibFAs
+// holds under that name in place of the shared analysis's copy. The index
+// holds the impls nodes declare and none of the shared copy's. The shared
+// analyses list every stdlib impl in one set of tables, the shared copy's
+// among them; an impl function of that copy found there would be the
+// checker's dispatch target (Symbol.DispatchImpl), which the IR builder
+// does not lower, and would be typed by whatever the edited file defines at
+// its line and column (PopulateProjectImplFuncTypes), another declaration
+// once an edit moves the file's lines.
+func AttachEditedStdlibImpls(fa *FileAnalysis, nodes []ast.Node, module string, stdlibFAs map[string]*FileAnalysis) {
+	if fa == nil {
+		return
+	}
+	own := &implTables{
+		IfaceMethodImpls:            map[string]map[string][]*ast.FuncDef{},
+		IfaceMethodImplFiles:        map[*ast.FuncDef]string{},
+		ImplBlockReceiver:           map[*ast.FuncDef]string{},
+		ImplBlockInterfaceKey:       map[*ast.FuncDef]string{},
+		IfaceMethodImplExterns:      map[string]map[string][]*ast.ExternFunc{},
+		IfaceMethodImplExternFiles:  map[*ast.ExternFunc]string{},
+		ImplBlockInterfaceKeyExtern: map[*ast.ExternFunc]string{},
+	}
+	var inherents []InherentMethodRecord
+	IndexImplBlockFuncDefs(nodes, "std/"+module, fa.Definitions, own.IfaceMethodImpls, own.IfaceMethodImplFiles,
+		own.ImplBlockReceiver, own.ImplBlockInterfaceKey, own.IfaceMethodImplExterns, own.IfaceMethodImplExternFiles,
+		own.ImplBlockInterfaceKeyExtern, &inherents)
+	attachStdlibImpls(fa, stdlibFAs, own, map[*FileAnalysis]bool{fa: true})
+}
+
+// attachStdlibImpls is AttachStdlibProjectImpls, where own lists the impls
+// of the analyses owned, each standing in stdlibFAs for the shared
+// analysis's copy of its module.
+func attachStdlibImpls(fa *FileAnalysis, stdlibFAs map[string]*FileAnalysis, own *implTables, owned map[*FileAnalysis]bool) {
 	if fa == nil || len(stdlibFAs) == 0 {
 		return
 	}
@@ -732,13 +781,16 @@ func AttachStdlibProjectImpls(fa *FileAnalysis, stdlibFAs map[string]*FileAnalys
 	if base != nil {
 		idx = base.index
 	} else {
-		idx = stdlibOnlyImplIndex(filesByKey)
+		idx = stdlibOnlyImplIndex(filesByKey, own, owned)
 	}
 	// A new Program in place of the old one, which other code may hold. It
 	// reaches the stdlib files the index folds as well as its own.
 	with := *fa.Program()
 	with.ImplIndex = idx
 	with.stdBase = base
+	if own != nil {
+		with.implTables = *own
+	}
 	files := make(map[string]*FileAnalysis, len(filesByKey)+len(with.filesByKey))
 	for key, sfa := range filesByKey {
 		files[key] = sfa
@@ -755,8 +807,10 @@ func AttachStdlibProjectImpls(fa *FileAnalysis, stdlibFAs map[string]*FileAnalys
 
 // stdlibOnlyImplIndex answers the impl index of the stdlib analyses
 // filesByKey, which are typed: their fold and every identity pass over it.
-func stdlibOnlyImplIndex(filesByKey map[string]*FileAnalysis) *ProjectImplIndex {
-	idx := buildProjectImplIndex(filesByKey, nil, nil)
+// own and owned are buildProjectImplIndex's: a std module's tables and
+// analysis when it was checked from edited source.
+func stdlibOnlyImplIndex(filesByKey map[string]*FileAnalysis, own *implTables, owned map[*FileAnalysis]bool) *ProjectImplIndex {
+	idx := buildProjectImplIndex(filesByKey, own, owned)
 	// PopulateProjectImplFuncTypes fills the post-BuildTypes
 	// ImplFuncTypes index — the stdlib FAs have already been through
 	// BuildTypes during std.Load (via BuildProjectWithCache), so their

@@ -645,14 +645,15 @@ func (c *Checker) AnalyzeStdlibModule(moduleKey string, nodes []ast.Node) (*anal
 	for name, sfa := range c.lib.Files {
 		files[name] = sfa
 	}
-	files[strings.TrimPrefix(moduleKey, "std/")] = fa
-	analysis.AttachStdlibProjectImpls(fa, files)
+	module := strings.TrimPrefix(moduleKey, "std/")
+	files[module] = fa
+	analysis.AttachEditedStdlibImpls(fa, nodes, module, files)
 	var errs []analysis.TypeError
 	errs = append(errs, fa.TypeErrors...)
 	errs = append(errs, analysis.BuildTypes(fa, nodes)...)
 	// Again, now that BuildTypes has typed this file's impls: the index's
 	// function types and receiver identities are read off typed symbols.
-	analysis.AttachStdlibProjectImpls(fa, files)
+	analysis.AttachEditedStdlibImpls(fa, nodes, module, files)
 	errs = append(errs, analysis.CheckTypes(fa, nodes)...)
 	errs = append(errs, analysis.CheckAppRoots(fa, nodes)...)
 	errs = append(errs, analysis.AnalyzeIterSensitivity(fa, nodes)...)
