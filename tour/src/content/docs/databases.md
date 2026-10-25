@@ -335,6 +335,53 @@ error: `mail` is not a parameter of `user_by_email`
 Every parameter must be used too, so the same mistake also reports that
 `email` is not used.
 
+### Building a query at run time
+
+Some queries depend on what the user asked for, such as a search with
+optional filters. Build one from pieces: `+` joins two statements, SQL and
+parameters together, and `Statement.join` puts a separator between a list of
+them. Each piece is still a `Sql"..."` literal, so a value only ever goes in
+a `${...}` slot:
+
+```nomi-run
+import std/sql.{Sql, Statement}
+
+// Orders, filtered by only what the caller asked for.
+fn orders_query(status: Maybe<String>, min_total: Maybe<Int>) -> Statement {
+    by_status = case status {
+        Some(s) -> [Sql"status = ${s}"]
+        None -> []
+    }
+
+    by_total = case min_total {
+        Some(t) -> [Sql"total >= ${t}"]
+        None -> []
+    }
+
+    case by_status + by_total {
+        [] -> Sql"SELECT id FROM orders"
+        filters -> Sql"SELECT id FROM orders WHERE " + Statement.join(filters, Sql" AND ")
+    }
+}
+
+fn main() {
+    dbg "${orders_query(None, None)}"
+    dbg "${orders_query(Some("paid"), Some(20))}"
+    dbg orders_query(Some("paid"), Some(20)).params
+    Unit
+}
+
+```
+<!-- expect
+dbg line 22: "${orders_query(None, None)}" = "SELECT id FROM orders"
+dbg line 23: "${orders_query(Some("paid"), Some(20))}" = "SELECT id FROM orders WHERE status = ?1 AND total >= ?2"
+dbg line 24: orders_query(Some("paid"), Some(20)).params = [Text("paid"), Int(20)]
+-->
+
+Run the statement with `Conn.query` or `Conn.exec`, as in
+[A first query](#a-first-query). sqlkit doesn't check a statement built this
+way, since its SQL isn't known until the program runs.
+
 ## Joins and NULL
 
 A **join** combines matching rows of two tables, such as each order with

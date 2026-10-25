@@ -2278,8 +2278,10 @@ std/sql.nomi:Row.value_position	ran
 std/sql.nomi:Row.values	ran
 std/sql.nomi:Sql.from_fragments	ran
 std/sql.nomi:Sql.inspect	ran
+std/sql.nomi:Statement.add	ran
 std/sql.nomi:Statement.equal?	ran
 std/sql.nomi:Statement.inspect	ran
+std/sql.nomi:Statement.join	ran
 std/sql.nomi:Statement.to_string	ran
 std/sql.nomi:String.from_sql	ran
 std/sql.nomi:String.to_sql	ran

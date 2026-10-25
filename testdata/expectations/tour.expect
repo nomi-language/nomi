@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it.
-records 183
+records 184
 declared-cases 22
 failing 0
 C bindings-and-expressions.md:L116
@@ -359,6 +359,14 @@ H fb0fb87c8b13e4d213d94d62c461a66b3cd9516aac084addedd72e2268885023
 T dbg line 7: statement.parts = ["SELECT id, name FROM users WHERE email = ", ""]
 T dbg line 8: statement.params = [Text("x' OR '1'='1")]
 T dbg line 9: "${statement}" = "SELECT id, name FROM users WHERE email = ?1"
+T
+C databases.md:L346
+E 0
+N 0
+H 839deade441ad525aad3f3e0158d12a4342926377408f415c4adb7736ba248c9
+T dbg line 22: "${orders_query(None, None)}" = "SELECT id FROM orders"
+T dbg line 23: "${orders_query(Some("paid"), Some(20))}" = "SELECT id FROM orders WHERE status = ?1 AND total >= ?2"
+T dbg line 24: orders_query(Some("paid"), Some(20)).params = [Text("paid"), Int(20)]
 T
 C dates-and-times.md:L111
 E 0

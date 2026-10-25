@@ -15,6 +15,7 @@
 //# every driver runs.
 
 import {
+    add.Add
     bool.Bool.{self, True}
     bytes.Bytes
     calendar.{Date, NaiveDateTime, Time}
@@ -135,6 +136,46 @@ impl Literal for Sql {
         })
 
         #Statement{parts: parts + [text], params}
+    }
+}
+
+/// `a + b` is `a`'s SQL followed by `b`'s, with both statements'
+/// parameters in order, so a query can be built from pieces at run time.
+/// Each piece is a `Sql"..."` literal, so a value still goes only in a
+/// `${...}` slot and never becomes SQL text.
+//! status = "paid"
+//! s = Sql"SELECT id FROM orders WHERE user_id = ${7}" + Sql" AND status = ${status}"
+//! assert "${s}" == "SELECT id FROM orders WHERE user_id = ?1 AND status = ?2"
+//! assert s.params == [Value.Int(7), Value.Text("paid")]
+//
+impl Add<Statement, Statement> for Statement {
+    fn add(lhs: Statement, rhs: Statement) -> Statement {
+        // `lhs`'s last part and `rhs`'s first are one stretch of SQL.
+        before = lhs.parts |> Iter.take(Iter.count(lhs.parts) - 1) |> Iter.to_list()
+        last = lhs.parts |> Iter.last() |> Maybe.with_default("")
+        first = rhs.parts |> Iter.first() |> Maybe.with_default("")
+        after = rhs.parts |> Iter.drop(1) |> Iter.to_list()
+        #Statement{parts: before + [last + first] + after, params: lhs.params + rhs.params}
+    }
+}
+
+impl Statement {
+    /// The statements one after another, with `separator` between each two:
+    /// a list of placeholders for `IN (...)`, or conditions joined by
+    /// `Sql" AND "`. No statements is the empty statement.
+    //! ids = [3, 5, 8]
+    //! placeholders = ids |> Iter.map(fn id -> Sql"${id}") |> Iter.to_list()
+    //! s = Sql"SELECT name FROM users WHERE id IN (" + Statement.join(placeholders, Sql", ") + Sql")"
+    //! assert "${s}" == "SELECT name FROM users WHERE id IN (?1, ?2, ?3)"
+    //! assert s.params == [Value.Int(3), Value.Int(5), Value.Int(8)]
+    //! assert Statement.join([], Sql" AND ") == Sql""
+    //
+    pub fn join(statements: List<Statement>, separator: Statement) -> Statement {
+        statements
+        |> Iter.with_index()
+        |> Iter.reduce(fn joined = Sql"", #(index, statement) -> {
+            if index == 0 { joined + statement } else { joined + separator + statement }
+        })
     }
 }
 

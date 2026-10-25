@@ -11274,6 +11274,19 @@ them or beside them. `Statement` is `Equatable`; `Display` writes the SQL with
 appear, whatever placeholders a driver sends
 (`SELECT id FROM users WHERE name = ?1`).
 
+`a + b` (`impl Add<Statement, Statement> for Statement`) is `a`'s SQL
+followed by `b`'s, with `a`'s parameters then `b`'s: `a`'s last part and
+`b`'s first become one part. `Statement.join(statements, separator)` puts
+`separator`, itself a `Statement`, between each two, and joins no statements
+to the empty statement. Both build a query at run time from `Sql"..."`
+pieces, so a value still reaches the database only as a parameter:
+
+```nomi
+filters = [Sql"status = ${status}", Sql"total >= ${min_total}"]
+s = Sql"SELECT id FROM orders WHERE " + Statement.join(filters, Sql" AND ")
+// "${s}" == "SELECT id FROM orders WHERE status = ?1 AND total >= ?2"
+```
+
 ### Values
 
 ```nomi
