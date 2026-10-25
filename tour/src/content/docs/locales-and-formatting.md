@@ -3,11 +3,11 @@ title: "Formatting for a Reader"
 description: "Write numbers, prices, dates, durations and lists the way a reader's language writes them, read what people type, pick the reader's locale, and sort names as their language orders them."
 ---
 
-People write the same number in different ways. An American writes
-`1,299.50`, a German writes `1.299,50`, and a French reader writes
-`1 299,50`. Prices, dates and lists differ too. A **locale** names one of
-these ways of writing: a language, and sometimes a country or region, such
-as English as written in the United States.
+This chapter writes numbers, prices, dates and lists the way a reader's
+language writes them, and reads back what they type. A **locale** names one
+way of writing: a language, and sometimes a region, such as English as
+written in the United States. An American writes `1,299.50`, a German
+`1.299,50`.
 
 Nomi never guesses the locale. Every function whose result depends on one
 takes the locale as an argument. The rules for each locale come from
@@ -69,9 +69,9 @@ ar-EG-u-nu-latn: 1,234,567 sold, 1,299.50, 15‎%‎ off
 
 German swaps the comma and the dot. French separates thousands with a thin
 space that never breaks across lines. Hindi groups digits in twos after the
-first three, so a million is `12,34,567`. Egyptian Arabic uses Arabic digits.
-Adding `-u-nu-latn` to a locale keeps its punctuation but uses the digits
-0 to 9.
+first three, so 1,234,567 is `12,34,567`. Egyptian Arabic uses Arabic
+digits. Adding `-u-nu-latn` to a locale makes it use the digits 0 to 9 and
+the separators that go with them.
 
 Putting a number in a string, as in `"${sold}"`, always gives `1234567`.
 That text often ends up in web addresses, headers or CSV files, which a
@@ -84,10 +84,11 @@ Each format function takes options as named arguments:
 - `Float.format` and `Decimal.format`: `min_fraction` and `max_fraction`
   set how many digits come after the decimal point, and `grouping` works as
   for `Int`.
-- `format_percent`: `max_fraction`.
+- `format_percent`: `max_fraction`, and for a `Decimal` also `min_fraction`
+  and `mode`.
 
-A `Float` with too many digits is rounded, and a tie rounds to the even
-digit. A `Decimal` shows every digit it has unless you pass `max_fraction`.
+A `Float` is rounded to three digits after the point unless you pass
+`max_fraction`, and a tie rounds to the even digit. A `Decimal` shows every digit it has unless you pass `max_fraction`.
 Then it rounds by `mode`, which is also half to even unless you pass
 another, such as `.HalfUp`.
 
@@ -217,8 +218,9 @@ is always shown by its code.
 
 ### Adding and rounding
 
-`+`, `-` and `*` by an `Int` work on `Money`, and so does `Iter.sum`. The
-amounts are `Decimal`s, so nothing is lost to rounding:
+`+` and `-` work on two `Money` values, `*` multiplies one by an `Int`, and
+`Iter.sum` adds a list of them. The amounts are `Decimal`s, so nothing is
+lost to rounding:
 
 ```nomi-run
 import {
@@ -304,15 +306,16 @@ Dienstag, 20. Oktober 2026
 
 A time is written with the clock the locale uses: `5:30 PM` in American
 English and `17:30` in German. `Time.format` writes a time on its own. A
-`DateTime` takes a style for each half, as `date:` and `time:`. `.Long` and
-`.Full` times show the offset from UTC, here four hours behind.
+`DateTime` takes a style for each half, as `date:` (`.Medium` by default)
+and `time:` (`.Short`). `.Long` and `.Full` times show the offset from UTC, here four hours behind.
 
 ### Choosing the fields
 
 A style decides which fields appear. To choose them yourself, say what you
-want with a **skeleton**: a few letters, one per field, in any order.
-`MMMM` is the month's full name, `EEEE` the weekday's, `d` the day of the
-month, and `y` the year. CLDR then finds the order and punctuation each
+want with a **skeleton**: a few letters for each field, in any order, where
+the number of letters sets the width: `MMMM` is the month's full name and
+`MMM` its short name, `EEEE` the weekday's name, `d` the day of the month,
+and `y` the year. CLDR then finds the order and punctuation each
 locale uses for those fields.
 
 ```nomi-run
@@ -397,7 +400,7 @@ fn main() {
 -->
 
 `width:` takes a [`DurationWidth`](/reference/duration/#enum-durationwidth):
-`.Long` (the default), `.Short` or `.Narrow`, the short form a timer shows.
+`.Long` (the default), `.Short` or `.Narrow` (`1h 30m`).
 
 ## Lists
 
@@ -489,21 +492,18 @@ dbg line 13: Int.parse_in(" 3 ", Locale`en-US`, lenient: True) = Ok(3)
 not a quantity: unexpected `.` at 1
 -->
 
-By default `parse_in` is strict, but it still accepts a few things people
-type without thinking:
-
-- a number without its thousands separators;
-- an ordinary space where the locale uses a special one;
-- the digits 0 to 9 in a locale that writes other digits.
-
-Anything else gives a
+By default `parse_in` is strict: it reads what `format` writes, so `" 3 "`
+with its spaces is an error, though `1200` without its separator reads. An
+error is a
 [`NumberParseError`](/reference/localize/#enum-numberparseerror), which says
 what went wrong and where. `at` counts characters from the start of the text.
 
 `lenient: True` accepts more: separators in any position, spaces around the
-number, a leading `+`, and a percent sign on either side.
-`Decimal.parse_in` keeps the digits the reader typed, so `49,90` becomes
-`49.90d`. `Decimal.parse_percent_in` reads `15 %` as `0.15d`.
+number, a leading `+`, and a negative number written as `(12)` or `12-`.
+[`Int.parse_in`](/reference/int/#intparse_in) in the reference lists what
+each way takes. `Decimal.parse_in` keeps the digits the reader typed, so
+`49,90` becomes `49.90d`, and
+`` Decimal.parse_percent_in("15 %", Locale`de`) `` is `Ok(0.15d)`.
 
 `Money.parse_in` reads a price in a currency you name, and gives the same
 errors. `Date.parse_in` reads a date written in a locale's style, `.Short`
@@ -553,15 +553,18 @@ dbg line 23: Date.parse_in("2/31/26", us) = Err(InvalidValue("month 2 of 2026 ha
 dbg line 24: Date.parse_in("Oct 20, 2026", us, style: .Medium) = Ok(2026-10-20)
 -->
 
-By default a price must have the currency's symbol, written where the
-locale writes it. `lenient: True` also accepts the amount alone. A price in
-another currency is an error, and so is a price with more digits than the
+By default a price must have the currency's symbol or code, written where
+the locale writes it. `lenient: True` also accepts the amount alone. A price
+in another currency is an error, and so is a price with more digits than the
 currency has.
 
-A date may leave out a leading zero, as in `2/3/26`. `lenient: True` also
-accepts the other year length, and spaces around the date. A date that
-doesn't exist, such as February 31, is an error even when it is written
-correctly.
+A strict date may leave out a leading zero, as in `2/3/26`. `lenient: True`
+also accepts a four-digit year where the locale writes two, a month name in
+any width or case, and any spaces or punctuation between the fields. A date
+that doesn't exist, such as February 31, is an error even when it is written
+correctly. [`Money.parse_in`](/reference/money/#moneyparse_in) and
+[`Date.parse_in`](/reference/calendar/#dateparse_in) in the reference list
+the rest.
 
 ## The reader's locale
 
@@ -707,9 +710,11 @@ program, `boot` would take the default from the `LANG` environment variable
 with `Locale.from_posix`. A library can't see your app fields, so a library
 function that writes text for people should take a `Locale` argument.
 
-### Which locales a program carries
+## Which locales a program carries
 
-List the locales your program supports in `nomi.toml`:
+List the locales your program supports in `nomi.toml`'s `[i18n]` section,
+which [Translating Text](/translating-text/#the-i18n-settings) covers in
+full:
 
 ```toml
 # nomi.toml
@@ -738,11 +743,12 @@ dbg line 4: Iter.contains?(Locale.available(), Locale`pl`) = True
 dbg line 5: Iter.count(Locale.available()) = 765
 -->
 
-A locale you didn't list still formats. Nomi follows its fallbacks to the
-nearest listed locale. If none matches, it formats in the **source
-locale**, the language the program is written in, which is English unless
-`[i18n]` says otherwise. For example, with `en` and `de` listed, `de-CH`
-(Swiss German) is formatted as German, and `fr` as English:
+A locale you didn't list still formats, as its nearest listed parent. When
+no parent is listed, it formats in the **source locale**, the language the
+program is written in, which is English unless `[i18n]` says otherwise (or
+in CLDR's neutral root data when the source locale isn't listed). For
+example, with `en` and `de` listed, `de-CH` (Swiss German) is formatted as
+German, and `fr` as English, so `Date.format` at `.Long` writes
 `October 20, 2026`. A locale read from a reader's settings falls back this
 way while the program runs.
 
@@ -760,8 +766,8 @@ of locale data adds to a built program.
 ## Sorting and case
 
 The shop's staff page lists customers by name. `Iter.sort` puts strings in
-the order of their bytes, which suits no language: every name that starts
-with an accented letter comes after `Z`. Each language also has its own
+the order of their bytes, which is wrong for every language: every name that
+starts with an accented letter comes after `Z`. Each language also has its own
 alphabet. German puts `Ä` with `A`, Swedish puts `Å`, `Ä` and `Ö` after
 `Z`, and Polish puts `Ś` after `S` and `Ż` after `Z`.
 
