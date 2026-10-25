@@ -9,16 +9,14 @@ no server to run. `sqlkit` checks your SQL when the program is checked and
 writes typed Nomi functions for it. Both build on
 [`std/sql`](/reference/sql/), the types every database library shares.
 
-The two modules are not published yet. They live in one repository,
-`github.com/nomi-language/sql`. With a checkout of it beside your project,
-add each by its directory, as the [Modules](/modules-and-imports/) chapter
+The two modules live in one repository,
+[`github.com/nomi-language/sql`](https://github.com/nomi-language/sql). Add
+each to your project, as the [Modules](/modules-and-imports/) chapter
 describes:
 
 ```console
-$ nomi add ../sql/sqlite
-added github.com/nomi-language/sql/sqlite from ../sql/sqlite (module sqlite; import sqlite)
-$ nomi add ../sql/sqlkit
-added github.com/nomi-language/sql/sqlkit from ../sql/sqlkit (module sqlkit; import sqlkit)
+$ nomi add github.com/nomi-language/sql/sqlite
+$ nomi add github.com/nomi-language/sql/sqlkit
 ```
 
 The driver calls Go code, as the [FFI](/ffi-and-dynamic/) chapter describes,
