@@ -21,6 +21,26 @@ func TestFormatEscapesOnlyTheInterpolationOpener(t *testing.T) {
 	}
 }
 
+// An emoji typed into a string stays as typed, its zero-width joiners,
+// variation selectors and regional indicators included, in a plain literal
+// and beside an interpolation; a joiner that joins no emoji is written as
+// its escape, so it stays visible.
+func TestFormatKeepsAnEmojiAsTyped(t *testing.T) {
+	for _, source := range []string{
+		"value = \"dev 👩‍💻 ❤️ 🇵🇱 é\"\n",
+		"value = \"${n} 👨‍👩‍👧\"\n",
+		"value = \"a\\u{200d}b\"\n",
+	} {
+		got := formatOnce(t, source)
+		if got != source {
+			t.Fatalf("got %q, want %q", got, source)
+		}
+	}
+	if got := formatOnce(t, "value = \"a‍b\"\n"); got != "value = \"a\\u{200d}b\"\n" {
+		t.Fatalf("a lone joiner: got %q", got)
+	}
+}
+
 // A `$` written before an interpolation stays text.
 func TestFormatDollarBeforeInterpolation(t *testing.T) {
 	source := `value = "$${n} and $"` + "\n"

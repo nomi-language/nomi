@@ -5369,7 +5369,7 @@ String.length("café") // 4 (not 5 — é is one grapheme)
 
 Iter.to_list("café") // ["c", "a", "f", "é"] — a String iterates by grapheme
 
-String.length("👨\u{200d}👩\u{200d}👧") // 1 (family emoji is one grapheme)
+String.length("👨‍👩‍👧") // 1 (family emoji is one grapheme)
 
 Iter.to_list("héllo") // ["h", "é", "l", "l", "o"]
 
@@ -5385,7 +5385,7 @@ String.to_codepoints("café")
 |> Iter.map(Codepoint.to_int)
 |> Iter.to_list() // [99, 97, 102, 233] — Unicode scalar values
 
-String.to_codepoints("👨\u{200d}👩\u{200d}👧")
+String.to_codepoints("👨‍👩‍👧")
 |> Iter.map(Codepoint.to_int)
 |> Iter.to_list() // [128104, 8205, 128105, 8205, 128103]
 ```
@@ -5898,10 +5898,10 @@ The result is a two-tier story: **Debug = universal floor (always available), Di
 |---|---|---|
 | `Int`, `Float`, `Bool` | numeric / variant form — `42`, `3.14`, `True` / `False` | identical |
 | `Unit` | no Display impl; rendering one is a compile error | `Unit` |
-| `String` | raw text, no quotes | `"..."` with `\` and `"` escaped |
+| `String` | raw text, no quotes | its literal, `String.to_literal`: `"..."` with `\n`, `\t`, `\\`, `\"` and `\${` escaped and `\u{...}` for any other character that is not printable |
 | `Infallible` | uninhabited; can never be called | — |
 
-Numeric / Bool primitives have no user-vs-developer distinction. String is the one primitive where the split matters: Display gives the bare text so `"hello ${name}"` doesn't double-quote; Debug gives the round-trippable literal so `io.inspect("a\"b")` reveals the escape.
+Numeric / Bool primitives have no user-vs-developer distinction. String is the one primitive where the split matters: Display gives the bare text so `"hello ${name}"` doesn't double-quote; Debug gives the round-trippable literal so `io.inspect("a\"b")` reveals the escape, and a newline, tab or other control character shows as its escape rather than raw: `dbg "a\nb"` prints `"a\nb"` on one line. A carriage return is `\u{d}` and NUL `\u{0}`, since Nomi has no `\r` or `\0` escape; a `$` or `{` alone, non-ASCII letters, combining marks and emoji are written as they are, an emoji's zero-width joiners, variation selectors and tags included (`"👩‍💻"`, not `"👩\u{200d}💻"`). A zero-width joiner or variation selector that is not part of an emoji, and a no-break space (`\u{a0}`, `\u{202f}`), are escaped, so an invisible character stays visible. `nomi fmt` writes string literals by the same rule. The same literal is what a String reads as inside a container's Debug, an assertion's `values:` row and the debugger's variable view.
 
 #### Stdlib intrinsics
 

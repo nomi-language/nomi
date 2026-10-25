@@ -506,6 +506,7 @@ var failureFixtures = []string{
 	"siblings/report_test.nomi",
 	"std_enum_modes.nomi",
 	"stdlib_trap_tests.nomi",
+	"string_literal_report.nomi",
 	"subtests_names_report.nomi",
 	"subtests_report.nomi",
 	"tests_attached.nomi",
