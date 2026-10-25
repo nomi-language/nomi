@@ -227,6 +227,9 @@ func (p *Program) machineOver(entry *ir.Module, out io.Writer) *vm.Machine {
 	if p.input != nil {
 		m = m.WithInput(p.input)
 	}
+	if p.cfg.files != nil {
+		m = m.WithFiles(p.cfg.files.m)
+	}
 	if p.debugger != nil {
 		m = m.WithDebugger(p.debugger)
 	}

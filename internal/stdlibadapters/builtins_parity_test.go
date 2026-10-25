@@ -44,7 +44,10 @@ var builtinCheckedRows = map[string]bool{
 	"decimal.Decimal.round":        true, "decimal.Decimal.normalize": true, "decimal.Decimal.scale": true,
 	"strings.String.repeat": true, "int.Int.shift_left": true, "int.Int.shift_right": true,
 	"bytes.Bytes.to_list": true, "bytes.Bytes.from_list": true, "bytes.Bytes.hash": true,
-	"strings.String.normalize": true, "strings.String.to_literal": true, "io.read_file": true, "io.write_file": true,
+	"strings.String.normalize": true, "strings.String.to_literal": true,
+	"fs_host.read": true, "fs_host.read_text": true, "fs_host.write": true, "fs_host.list": true,
+	"fs_host.create_dir": true, "fs_host.remove": true, "fs_host.remove_all": true, "fs_host.rename": true,
+	"fs_host.copy": true, "fs_host.metadata": true,
 	"dynamic.Dynamic.field": true, "dynamic.Dynamic.index": true, "dynamic.Dynamic.path": true,
 	"dynamic.Dynamic.as_string": true, "dynamic.Dynamic.as_int": true, "dynamic.Dynamic.as_float": true,
 	"dynamic.Dynamic.as_bool": true, "dynamic.Dynamic.as_list": true, "dynamic.Dynamic.as_dict": true,
@@ -59,7 +62,14 @@ var contextCheckedRows = map[string]bool{
 	"io.read_line": true,
 	// The standard streams: TestRtFuncs_StreamsReachTheFramesStreams.
 	"io.stdin": true, "io.stdout": true, "io.stderr": true,
-	"io.Reader.read_line": true, "io.Writer.write": true, "io.write_text": true,
+	"io.Reader.read_line": true, "io.Writer.write": true, "io.Writer.write_text": true,
+	// Streams over handles and the sandbox: TestRtFuncs_HandlesAndSandboxes.
+	"io.read_up_to": true, "io.Reader.read_all": true, "io.Reader.read_all_text": true,
+	"io.Reader.copy_to": true, "io.Reader.close": true, "io.Reader.from_bytes": true, "io.Reader.from_text": true,
+	"io.Writer.flush": true, "io.Writer.close": true,
+	"fs_host.open": true, "fs_host.create": true, "fs_host.discard": true, "fs_host.temp_dir": true,
+	"fs_host.make_temp_dir": true, "fs_host.current_dir": true, "fs_host.new_sandbox": true,
+	"fs_host.sandbox_fail": true, "fs_host.sandbox_files": true, "fs_host.sandbox_log": true, "fs_host.sandbox_open": true,
 }
 
 // TestRtFuncs_ReadLineReadsTheFramesInput: `io.read_line` answers each line of
@@ -116,9 +126,9 @@ func TestRtFuncs_StreamsReachTheFramesStreams(t *testing.T) {
 		args []any
 	}{
 		{"io.Writer.write", []any{stdout, rt.Bytes("a")}},
-		{"io.write_text", []any{stdout, "b\n"}},
+		{"io.Writer.write_text", []any{stdout, "b\n"}},
 		{"io.Writer.write", []any{stderr, rt.Bytes("c")}},
-		{"io.write_text", []any{stderr, "d\n"}},
+		{"io.Writer.write_text", []any{stderr, "d\n"}},
 	} {
 		got, err := table[call.key](fr, call.args)
 		if want := "results.Result/4.Ok{0=Unit}"; err != nil || canonText(got, false) != want {
@@ -197,6 +207,25 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 	if err := os.WriteFile(existing, []byte("read me"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// The files std/fs's rows read, list, move and remove. Each case
+	// works on paths of its own, since the cases run in key order.
+	for name, data := range map[string]string{"sub/a.txt": "a", "sub/b.txt": "bb", "full/x": "x", "ren-a.txt": "r", "dated.txt": "1234567"} {
+		p := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dated := filepath.Join(dir, "dated.txt")
+	if err := os.Chmod(dated, 0o640); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(dated, time.Unix(1700000000, 0), time.Unix(1700000000, 0)); err != nil {
+		t.Fatal(err)
+	}
+	in := func(name string) string { return filepath.Join(dir, name) }
 	iv := func(n int64) any { return n }
 	fv := func(x float64) any { return x }
 	sv := func(s string) any { return s }
@@ -221,8 +250,18 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 		"bytes.Bytes.hash":             {{rt.Bytes("")}, {rt.Bytes("ab")}, {rt.Bytes("ab\xff")}},
 		"strings.String.normalize":     {},
 		"strings.String.to_literal":    {{sv("")}, {sv("plain é 🙂")}, {sv("a\tb\nc\rd")}, {sv(`q"b\s`)}, {sv("$5 ${x} \\${y}")}, {sv("\x00\x1f\x7f")}},
-		"io.read_file":                 {{sv(existing)}, {sv(filepath.Join(dir, "missing.txt"))}, {sv(dir)}, {sv(binary)}, {sv("")}, {sv("a\x00b")}},
-		"io.write_file":                {{sv(filepath.Join(dir, "out.txt")), sv("written")}, {sv(filepath.Join(dir, "no", "such", "dir.txt")), sv("x")}, {sv(""), sv("x")}, {sv(dir), sv("x")}},
+		"fs_host.read":                 {{sv(existing)}, {sv(binary)}, {sv(in("missing.txt"))}, {sv(dir)}, {sv("")}, {sv("a\x00b")}},
+		"fs_host.read_text":            {{sv(existing)}, {sv(in("missing.txt"))}, {sv(dir)}, {sv(binary)}, {sv("")}, {sv("a\x00b")}},
+		"fs_host.write": {{sv(in("out.txt")), rt.Bytes("written"), iv(0)}, {sv(in("no/such/dir.txt")), rt.Bytes("x"), iv(0)},
+			{sv(""), rt.Bytes("x"), iv(0)}, {sv(dir), rt.Bytes("x"), iv(0)}, {sv(existing), rt.Bytes("x"), iv(3)},
+			{sv(in("log.txt")), rt.Bytes("a"), iv(2)}, {sv(in("log.txt")), rt.Bytes("b"), iv(2)}, {sv(in("atomic.txt")), rt.Bytes("new"), iv(1)}},
+		"fs_host.list":       {{sv(in("sub"))}, {sv(in("none"))}, {sv(existing)}},
+		"fs_host.create_dir": {{sv(in("made")), false}, {sv(in("made")), false}, {sv(in("deep/er")), true}, {sv(in("x/y")), false}},
+		"fs_host.remove":     {{sv(in("full"))}, {sv(in("none"))}, {sv(in("sub/b.txt"))}},
+		"fs_host.remove_all": {{sv(in("full"))}, {sv(in("none"))}},
+		"fs_host.rename":     {{sv(in("ren-a.txt")), sv(in("ren-b.txt"))}, {sv(in("none")), sv(in("x"))}, {sv(existing), sv(in("no/dir/x"))}},
+		"fs_host.copy":       {{sv(existing), sv(in("copy.txt"))}, {sv(in("none")), sv(in("x"))}, {sv(dir), sv(in("x"))}},
+		"fs_host.metadata":   {{sv(dated)}, {sv(in("none"))}},
 	}
 	// A Json tree is the one the json.Json.decode adapter builds (held to the
 	// recorded hosts' outcomes in the RtFuncs suite), rebuilt as another

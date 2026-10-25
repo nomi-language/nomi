@@ -121,7 +121,7 @@ func TestIOHostPackageIsTheFourthAndCarriesNoCompilerCode(t *testing.T) {
 	if !found {
 		t.Fatalf("%s is not in hostPackages, so hostCallName cannot resolve its symbols", ioHostPath)
 	}
-	for _, name := range []string{"io.read_file", "io.write_file"} {
+	for _, name := range []string{"fs_host.read_text", "fs_host.write", "fs_host.open", "fs_host.list"} {
 		h, ok := stdlibHostFuncs[name]
 		if !ok {
 			t.Errorf("%s is not bound", name)

@@ -235,6 +235,9 @@ func build(b buildArgs, stderr io.Writer) error {
 				refused.Write(stderr)
 				return errBuildRefused
 			}
+			if b.web && p.Uses(vmhost.ClassFiles, true) {
+				fmt.Fprintln(stderr, vmhost.WebFilesNote)
+			}
 		}
 		buildImage := p.BuildImage
 		// A .nomic carries the exported functions too, for a reactor

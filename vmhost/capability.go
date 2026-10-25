@@ -21,17 +21,30 @@ import (
 // over-approximates (a call in a branch the program never takes counts), so
 // `--allow-unsupported <class>` builds anyway; such a call then answers
 // `Err(.Unsupported{...})` when it runs.
+//
+// Every target has files today: a js/wasm module's are in memory, empty
+// under Go's Node loader and seeded by `run`'s `files` option in the
+// browser (internal/stdio's default_js.go), so `nomi build --web` notes that
+// a program uses files rather than refusing it (WebFilesNote).
 
 // ClassFiles is the class of a function that reads or writes files.
 const ClassFiles = stdlibbindings.ClassFiles
 
 // TargetLacks is the capability classes a build for goos/goarch cannot
-// provide, sorted. A js/wasm module has no file system.
+// provide, sorted. None lacks one yet: `processes` will be the first,
+// which js/wasm and wasip1 lack.
 func TargetLacks(goos, goarch string) []string {
-	if goos == "js" && goarch == "wasm" {
-		return []string{ClassFiles}
-	}
 	return nil
+}
+
+// WebFilesNote is the line `nomi build --web` prints when the program
+// reaches the `files` class.
+const WebFilesNote = `nomi build --web: this program uses files; in the browser it sees only the files run's "files" option gives it`
+
+// Uses reports whether the program's reachable code calls a host function
+// of class, counting the exported functions when withExports is set.
+func (p *Program) Uses(class string, withExports bool) bool {
+	return slices.ContainsFunc(p.CapabilityUses(withExports), func(u CapabilityUse) bool { return u.Class == class })
 }
 
 // CapabilityUse is one call a program's reachable code makes to a host
@@ -39,7 +52,8 @@ func TargetLacks(goos, goarch string) []string {
 type CapabilityUse struct {
 	// Class is the function's class (ClassFiles).
 	Class string
-	// Callee is its key, as the program names it (`io.read_file`).
+	// Callee is its key (`fs_host.read_text`, the crossing std/fs's
+	// `read_text` makes).
 	Callee string
 	// Site is the call's position, `file:line:col`, the file named as a
 	// built image names it.
@@ -110,6 +124,12 @@ func (p *Program) CheckTarget(command, goos, goarch string, withExports bool, al
 			lacking = append(lacking, class)
 		}
 	}
+	return p.Refuse(command, goos+"/"+goarch, lacking, withExports)
+}
+
+// Refuse is the refusal of a build for target, which lacks the classes in
+// lacking, or nil when the program reaches none of them.
+func (p *Program) Refuse(command, target string, lacking []string, withExports bool) *Unsupported {
 	if len(lacking) == 0 {
 		return nil
 	}
@@ -122,7 +142,7 @@ func (p *Program) CheckTarget(command, goos, goarch string, withExports bool, al
 	if len(uses) == 0 {
 		return nil
 	}
-	return &Unsupported{Command: command, Target: goos + "/" + goarch, Lacking: lacking, Uses: uses}
+	return &Unsupported{Command: command, Target: target, Lacking: lacking, Uses: uses}
 }
 
 // Error is the report's first line.

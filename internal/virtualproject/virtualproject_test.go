@@ -54,7 +54,8 @@ func TestFromSourcesNormalizesEntryAndFileNames(t *testing.T) {
 }
 
 // A block's message catalogs are virtual files by their path, `.toml`
-// included; any other kind of file is refused.
+// included; any other kind of file is a data file the program reads at run
+// time.
 func TestFromMarkedSourceKeepsCatalogsByPath(t *testing.T) {
 	src := "// FILE: main.nomi\nfn main() {}\n\n// FILE: locales/pl/cart.toml\n[cart_count]\n\n// FILE: nomi.toml\n[module]\nname = \"shop\"\n\n[i18n]\nlocales = [\"en\", \"pl\"]\n"
 	p, err := FromMarkedSource(src)
@@ -64,7 +65,11 @@ func TestFromMarkedSourceKeepsCatalogsByPath(t *testing.T) {
 	if got := p.VirtualFiles["locales/pl/cart.toml"]; got != "[cart_count]\n\n" {
 		t.Errorf("the catalog's virtual file is %q", got)
 	}
-	if _, err := FromMarkedSource("// FILE: main.nomi\nfn main() {}\n// FILE: notes.txt\nhi\n"); err == nil {
-		t.Error("a .txt file was accepted")
+	data, err := FromMarkedSource("// FILE: main.nomi\nfn main() {}\n// FILE: data/notes.txt\nhi\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := data.DataFiles["data/notes.txt"]; got != "hi\n" || len(data.VirtualFiles) != 0 {
+		t.Errorf("a .txt file is the data file %q, with virtual files %v", got, data.VirtualFiles)
 	}
 }

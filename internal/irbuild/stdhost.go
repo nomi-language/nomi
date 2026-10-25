@@ -305,6 +305,10 @@ var stdHostSpecs = []stdHostSpec{
 	// RtFuncs rows (rt/streams.go).
 	{origin: "std/io", nomi: "Reader", goType: reflect.TypeFor[rt.Reader]()},
 	{origin: "std/io", nomi: "Writer", goType: reflect.TypeFor[rt.Writer]()},
+	// `Sandbox`, std/fs_host's in-memory file system for `fs_testing.run`,
+	// for the reason `Reader` is: rt's one-field struct over the backend
+	// internal/stdio builds, which rt carries and does not name.
+	{origin: "std/fs_host", nomi: "Sandbox", goType: reflect.TypeFor[rt.FileSandbox]()},
 }
 
 // stdHostDefs is the process-wide *typeDef per spec, keyed by spec index.

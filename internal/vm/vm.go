@@ -115,6 +115,8 @@ type Machine struct {
 	liveTests io.Writer
 	// input is what `io.read_line` reads, or nil for no input. See WithInput.
 	input *rt.Input
+	// files is the file system std/fs reaches (WithFiles), or nil.
+	files any
 	// locales holds the CLDR data the program carries, which loading a
 	// locale file replaces (std/locale's Locale.load), or nil for
 	// cldrdata.Default. See WithLocaleData.
@@ -238,6 +240,15 @@ func (m *Machine) WithInput(in *rt.Input) *Machine {
 	return m
 }
 
+// WithFiles sets the file system the program's std/fs calls reach, an
+// internal/stdio Backend, unless a call replaces it (`fs_testing.run`).
+// Without it they reach the build's default: the operating system's, or in
+// a js/wasm build the process's in-memory one.
+func (m *Machine) WithFiles(files any) *Machine {
+	m.files = files
+	return m
+}
+
 // WithLocaleData sets the CLDR data the program carries, which std's
 // locale, plural and formatting adapters read through the frames the
 // machine runs (cldrdata.From): the bundle a built image holds, or the one
@@ -269,6 +280,9 @@ func (m *Machine) withDiagnostics(ctx context.Context) context.Context {
 	ctx = rt.WithStreams(ctx, m.out, m.errorOutput())
 	if m.input != nil {
 		ctx = rt.WithInput(ctx, m.input)
+	}
+	if m.files != nil {
+		ctx = rt.WithFiles(ctx, m.files)
 	}
 	if m.locales != nil {
 		ctx = cldrdata.WithStore(ctx, m.locales)
@@ -454,6 +468,9 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		// capture in force on the calling frame. See capture.go.
 		captureKey: captureHost,
 		replayKey:  replayHost,
+		// `fs_testing.run`: std/fs calls go to the sandbox on the calling
+		// frame. See sandbox.go.
+		sandboxKey: sandboxHost,
 		// `dbg` is `rt.DbgText(w, line, expr, rendered)`: rt's layout and
 		// colour rule, called rather than transcribed. See dbg.go in this
 		// package for the two facts that are this consumer's own: which
@@ -971,7 +988,7 @@ func (m *Machine) invoke(fr *frame, n *ir.Call, args []any, fn any) (any, error)
 		if m.dbg != nil {
 			// Recorded, or answered from the recording in a replay
 			// (debugtravel.go).
-			return m.dbg.cross(fr, name, func() (any, error) { return m.crossInto(fr, n, name, args) })
+			return m.dbg.cross(fr, name, args, func() (any, error) { return m.crossInto(fr, n, name, args) })
 		}
 		return m.crossInto(fr, n, name, args)
 	}

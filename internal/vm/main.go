@@ -131,6 +131,9 @@ func (m *Machine) entry(ctx context.Context, args []string, handleSignals bool, 
 			}()
 			rt.RunBootCleanup(fr)
 		}()
+		// What a writer the program never closed buffered reaches its file,
+		// as a process exit flushes buffered output.
+		rt.FlushOpenWriters()
 		if err == nil {
 			if fatal := rt.SupervisorFatal(); fatal != nil {
 				err = &Fault{err: fatal}
