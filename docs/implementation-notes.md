@@ -261,6 +261,18 @@ wrapper that is its own module. The toolchain's version is part of the cached
 wrapper's key whenever a binding names a standard library package
 (`internal/ffirun/gostd.go`).
 
+A Go map crosses to Nomi in ascending key order. A Nomi `Map` keeps the order
+its entries were inserted in, and Go iterates a map in a random order, so the
+adapter (`internal/hostgen`'s `mapEntries`) collects the entries and sorts
+them before inserting (`hostadapt.SortedEntries`). A string, integer or float
+key, or a named type over one, sorts by `cmp.Compare`, with NaN first. A bool
+key sorts `false` first. A struct key compares its exported fields in
+declaration order, each by the same rules, and a `time.Time` key or field by
+`Time.Compare`. Any other key type (a pointer, an interface, a channel, an
+array) is refused when the adapter is generated, since its only order is an
+address or a dynamic type and would differ from run to run. A Nomi `Map`
+passed to Go needs no order: a Go map has none.
+
 ## Standard-library adapters
 
 A Go-backed std module keeps its public import, such as `std/regex`. The
