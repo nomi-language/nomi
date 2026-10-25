@@ -31,7 +31,7 @@ fn main() {
  io.inspect(Iter.to_list(xs))
  io.inspect(Iter.to_list(xs))
 }
-`, "2\n[\"é\", \"👩\\u{200d}💻\"]\n[101, 769, 128105, 8205, 128187]\n[]\n[]\ncreated\né\n👩‍💻\n[\"é\", \"👩\\u{200d}💻\"]\né\n👩‍💻\n[\"é\", \"👩\\u{200d}💻\"]\n")
+`, "2\n[\"é\", \"👩‍💻\"]\n[101, 769, 128105, 8205, 128187]\n[]\n[]\ncreated\né\n👩‍💻\n[\"é\", \"👩‍💻\"]\né\n👩‍💻\n[\"é\", \"👩‍💻\"]\n")
 }
 
 // A list of a std named type renders through std's own Debug impl, as

@@ -460,4 +460,3 @@ func debugSet(r *Record, hook DebugHook) (string, error) {
 	})
 	return text, renderErr
 }
-

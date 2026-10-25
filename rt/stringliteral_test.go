@@ -20,6 +20,27 @@ func TestStringLiteral_EscapesWhatWouldNotReadBack(t *testing.T) {
 		{"żółw", `"żółw"`},
 		{"🐢", `"🐢"`},
 		{"\\́", "\"\\\\́\""}, // a backslash then a combining mark
+		// An emoji's joiners, variation selectors, modifiers, regional
+		// indicators and tags are part of it and stay as they are.
+		{"👩‍💻", "\"👩‍💻\""},
+		{"👨‍👩‍👧", "\"👨‍👩‍👧\""},
+		{"❤️", "\"❤️\""},
+		{"☺︎", "\"☺︎\""},
+		{"👍🏽", "\"👍🏽\""},
+		{"🇵🇱", "\"🇵🇱\""},
+		{"🏴\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F", "\"🏴\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F\""},
+		{"é", "\"é\""},
+		// A joiner or selector that joins no emoji stays visible.
+		{"a‍b", `"a\u{200d}b"`},
+		{"‍👩", `"\u{200d}👩"`},
+		{"👩‍", `"👩\u{200d}"`},
+		{"1️⃣", "\"1️⃣\""}, // a keycap
+		{"️", `"\u{fe0f}"`},
+		{"a️b", `"a\u{fe0f}b"`},
+		{"漢\U000E0100", `"漢\u{e0100}"`},
+		{"USD 5.00", `"USD\u{a0}5.00"`},
+		{"3:45 PM", `"3:45\u{202f}PM"`},
+		{"\r\n", `"\u{d}\n"`},
 		{"", `""`},
 	}
 	for _, c := range cases {

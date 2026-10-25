@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // How a String is written as Nomi source. One table and two encoders serve
@@ -44,8 +45,10 @@ func DecodeStringEscape(after byte) (rune, bool) {
 // StringLiteral is s as a Nomi string literal that reads back as s: quoted,
 // with `\n`, `\t`, `\\` and `\"` escaped, `\u{...}` for any other rune that
 // is not printable (a carriage return is `\u{d}`, NUL `\u{0}`, DEL
-// `\u{7f}`), and `${` written `\${`, so nothing in it interpolates. A `$` or
-// a `{` alone, a non-ASCII letter and an emoji pass through as they are.
+// `\u{7f}`, a no-break space `\u{a0}`), and `${` written `\${`, so nothing in
+// it interpolates. A `$` or a `{` alone, a non-ASCII letter, a combining mark
+// and an emoji pass through as they are, the joiners and tags inside an emoji
+// included (joinsEmoji).
 func StringLiteral(s string) string {
 	var b strings.Builder
 	b.Grow(len(s) + 2)
@@ -65,19 +68,59 @@ func StringLiteralBody(s string) string {
 	return b.String()
 }
 
+// writeStringLiteralBody walks s by grapheme cluster, so a rune that is
+// invisible on its own but is part of an emoji (partOfEmoji) is written as it
+// is: `"👩‍💻"` stays one character rather than `"👩\u{200d}💻"`.
 func writeStringLiteralBody(b *strings.Builder, s string, openers bool) {
-	for i, r := range s {
-		if esc, ok := runeEscapes[r]; ok {
-			b.WriteByte('\\')
-			b.WriteByte(esc)
-		} else if r == '$' && openers && i+1 < len(s) && s[i+1] == '{' {
-			b.WriteString(`\$`)
-		} else if unicode.IsPrint(r) {
-			b.WriteRune(r)
-		} else {
-			fmt.Fprintf(b, `\u{%x}`, r)
+	at := 0
+	var runes []rune
+	EachGraphemeCluster(s, func(cluster string) bool {
+		runes = runes[:0]
+		for _, r := range cluster {
+			runes = append(runes, r)
 		}
+		i := at
+		for k, r := range runes {
+			if esc, ok := runeEscapes[r]; ok {
+				b.WriteByte('\\')
+				b.WriteByte(esc)
+			} else if r == '$' && openers && i+1 < len(s) && s[i+1] == '{' {
+				b.WriteString(`\$`)
+			} else if (unicode.IsPrint(r) && !variationSelector(r)) || (k > 0 && partOfEmoji(runes, k)) {
+				b.WriteRune(r)
+			} else {
+				fmt.Fprintf(b, `\u{%x}`, r)
+			}
+			i += utf8.RuneLen(r)
+		}
+		at += len(cluster)
+		return true
+	})
+}
+
+// partOfEmoji reports whether cluster[k], a rune after the first of its
+// grapheme cluster that is invisible on its own, belongs to an emoji: a
+// variation selector after a symbol or before a keycap's U+20E3 (`1️⃣`), a
+// zero-width joiner between a symbol and a later rune of the cluster
+// (`👩‍💻`), or a tag character after a symbol (England's flag). Anything
+// else stays escaped, so a joiner or selector after a letter, at the start of
+// a string or at the end of its cluster is still visible.
+func partOfEmoji(cluster []rune, k int) bool {
+	symbol := unicode.Is(unicode.So, cluster[0])
+	r := cluster[k]
+	switch {
+	case variationSelector(r):
+		return symbol || (k+1 < len(cluster) && cluster[k+1] == 0x20E3)
+	case r >= 0xE0020 && r <= 0xE007F:
+		return symbol
 	}
+	return symbol && k+1 < len(cluster)
+}
+
+// variationSelector reports whether r is a variation selector, a mark that
+// shows nothing of its own and that unicode.IsPrint counts as printable.
+func variationSelector(r rune) bool {
+	return (r >= 0xFE00 && r <= 0xFE0F) || (r >= 0xE0100 && r <= 0xE01EF)
 }
 
 // UnquoteStringLiteral is StringLiteral's inverse: the String a text that
