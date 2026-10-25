@@ -3,12 +3,11 @@ title: "Databases"
 description: "Run SQL on SQLite, write SQL against a schema the compiler knows, get typed Nomi functions for it, run them in transactions, and test them on a fresh database."
 ---
 
-This chapter shows how a Nomi program reads and writes a SQL database. Two
-modules do the work. `sqlite` is the driver, the code that talks to SQLite, a
-database that lives in one file or in memory, with no server to run.
-`sqlkit` checks your SQL when the program is checked and writes typed Nomi
-functions for it. Both build on [`std/sql`](/reference/sql/), the types
-every database library shares.
+A Nomi program reads and writes a SQL database with two modules. `sqlite` is
+the driver: it talks to SQLite, a database kept in one file or in memory, with
+no server to run. `sqlkit` checks your SQL when the program is checked and
+writes typed Nomi functions for it. Both build on
+[`std/sql`](/reference/sql/), the types every database library shares.
 
 The two modules are not published yet. They live in one repository,
 `github.com/nomi-language/sql`. With a checkout of it beside your project,
@@ -24,7 +23,8 @@ added github.com/nomi-language/sql/sqlkit from ../sql/sqlkit (module sqlkit; imp
 
 The driver calls Go code, as the [FFI](/ffi-and-dynamic/) chapter describes,
 so a program that uses it can't run in the browser. The output under those
-blocks comes from running them with `nomi`.
+programs comes from running them with `nomi`. The blocks that use only
+`std/sql` are live editors.
 
 ## A first query
 
@@ -124,51 +124,6 @@ that names each row, and SQLite fills it in. `UNIQUE` means no two users
 share an email. `REFERENCES users (id)` means each order's `user_id` must be
 some user's `id`. The `CHECK` allows only four values in `status`.
 
-The shop's `schema.nomi` declares the database:
-
-```nomi
-import sqlkit
-
-/// The shop's SQLite database.
-pub sqlkit.database! main
-```
-
-`sqlkit.database!` is a [macro](/macros/): code in the sqlkit library that
-writes Nomi code while your program is checked, marked by the `!`. It reads
-the migrations in `db/migrations/`, so the shop's `nomi.toml` says nothing
-about its database. The sqlkit README lists the keys for a project that keeps
-them elsewhere. From the schema, it writes:
-
-- a struct for each table, named after one of its rows: the table `users`
-  holds `User` rows, and `orders` holds `Order` rows;
-- an enum for each column that a `CHECK (column IN (...))` limits;
-- `migrations`, the migration files as a list, for `sqlkit.migrate`.
-
-`nomi expand schema.nomi` prints that code. `User` has the fields `id: Int`,
-`email: String`, `name: Maybe<String>` and `created_at: instant.Instant`,
-and the enum is:
-
-```nomi
-/// The values `CHECK (status IN (...))` allows in `orders.status`.
-pub enum OrderStatus {
-    Pending
-    Paid
-    Shipped
-    Cancelled
-}
-```
-
-Each column's SQL type picks its field's Nomi type. `INTEGER` is `Int`,
-`TEXT` is `String`, `DATE` is a calendar `Date`, `TIMESTAMPTZ`, a moment in
-time, is an `Instant`, and `DECIMAL` is a `Decimal`. A nullable column is a
-`Maybe`. The sqlkit README lists every SQL type it reads.
-
-`sqlkit.migrate(db, schema.migrations)` runs each migration the database has
-not run yet, in order, and records it in a table, `nomi_migrations`. So it
-builds an empty database and brings a database file up to date, run after
-run. If a migration's text changed after it ran, `migrate` runs nothing and
-names the file: write the change as a new migration instead.
-
 ## The snapshot
 
 The compiler never connects to a database, so `nomi check` and the editor
@@ -199,6 +154,58 @@ error: db/main.snapshot.json is out of date: the migrations changed after the la
 In an automated check, `nomi tool sqlkit prepare --check` writes nothing,
 and fails when the snapshot is not what `prepare` would write.
 
+## Declaring the database
+
+The shop's `schema.nomi` declares the database:
+
+```nomi
+import sqlkit
+
+/// The shop's SQLite database.
+pub sqlkit.database! main
+```
+
+`sqlkit.database!` is a [macro](/macros/): code in the sqlkit library that
+writes Nomi code while your program is checked, marked by the `!`. It reads
+the migration files in `db/migrations/` and the snapshot `prepare` wrote from
+them, `db/main.snapshot.json`. Both are at their default paths, so the shop's
+`nomi.toml` says nothing about its database. The sqlkit README lists the keys
+for a project that keeps them elsewhere. From them, it writes:
+
+- a struct for each table, named after one of its rows: the table `users`
+  holds `User` rows, and `orders` holds `Order` rows;
+- an enum for each column that a `CHECK (column IN (...))` limits;
+- `migrations`, the migration files as a list, for `sqlkit.migrate`.
+
+`nomi expand schema.nomi` prints that code. `User` has the fields `id: Int`,
+`email: String`, `name: Maybe<String>` and `created_at: instant.Instant`,
+and the enum is:
+
+```nomi
+/// The values `CHECK (status IN (...))` allows in `orders.status`.
+pub enum OrderStatus {
+    Pending
+    Paid
+    Shipped
+    Cancelled
+}
+```
+
+Each column's SQL type picks its field's Nomi type. `INTEGER` is `Int`,
+`TEXT` is `String`, `DATE` is a calendar `Date`, `TIMESTAMPTZ` (a moment in
+time) is an `Instant`, and `DECIMAL` is a `Decimal`. A nullable column is a
+`Maybe`. The sqlkit README lists every SQL type it reads.
+
+SQLite keeps a `DECIMAL` as a 64-bit float. The driver reads `total` back at
+its declared scale, `12.50d`, and refuses a value it could not keep exactly.
+The sqlite and sqlkit READMEs give the details.
+
+`sqlkit.migrate(db, schema.migrations)` runs each migration the database has
+not run yet, in order, and records it in a table, `nomi_migrations`. So the
+same call builds a new database from nothing and brings an existing file up to
+date. If a migration's text changed after it ran, `migrate` runs nothing and
+names the file: write the change as a new migration instead.
+
 ## Queries
 
 A `sqlkit.query!` declaration is SQL with a Nomi name and signature. The
@@ -223,16 +230,16 @@ It has a name and parameters, as a function has, and a result type:
 `-> Maybe<User>` is at most one row, read as a `User`. The SQL comes between
 backticks, and `@email` marks where the parameter goes.
 
-sqlkit requires the `Sql` tag before the opening backtick, which also tells
-the editor to highlight the text as SQL. The declaration becomes a function,
+The `Sql` tag before the opening backtick is required. It also tells the
+editor to highlight the text as SQL. The declaration becomes a function,
 which `nomi expand queries.nomi` prints. Its first line is:
 
 ```nomi
 pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Maybe<User>, sql.Error> {
 ```
 
-Every query function takes the connection to run on as its first argument,
-`conn`, and wraps the result type in a `Result`. A call is
+Every query function takes the connection as its first argument, `conn`, and
+wraps the result type in a `Result`. A call is
 `queries.user_by_email(db, "ada@example.com")`.
 
 The result type says how many rows to expect:
@@ -247,8 +254,9 @@ The result type says how many rows to expect:
 
 `T` is a struct whose fields are the columns, matched by name. A query that
 returns one column can read it as a plain type instead. SQL that returns no
-rows, such as an `UPDATE`, answers `-> Changed`, the number of rows it
-changed as sqlkit's struct `#Changed{rows: Int}`, or `-> Unit`:
+rows, such as an `UPDATE`, declares `-> Changed` for the number of rows it
+changed (sqlkit's struct `#Changed{rows: Int}`), or `-> Unit` to ignore the
+count:
 
 ```nomi
 /// Add a user, answering its id.
@@ -283,9 +291,9 @@ error: `insert_user` returns no rows, so it cannot answer an `Int`; write `-> Ch
 
 ### Calling the queries
 
-Here they are at work. This `main` builds the shop's schema in a fresh
-in-memory database, adds a user, places an order with `insert_order` (a
-query like `insert_user`), marks it paid and reads the user back:
+The shop's `main.nomi` builds the schema in a fresh in-memory database, adds
+a user, places an order with `insert_order` (a query like `insert_user`),
+marks it paid and reads the user back:
 
 ```nomi
 import {
@@ -340,7 +348,25 @@ changes what a query does. If someone signs up with the email
 `x' OR '1'='1`, the query looks for a user with that exact email and finds
 none.
 
-The `${...}` slots of `Sql"..."` work the same way:
+An `@` in a string such as `'ada@example.com'`, or one not followed by a
+letter or `_`, is SQL, not a parameter. A `${...}` inside a query's backticks
+is an error, since it would reach the database as text. Every `@name` must
+name a parameter, so a misspelled name is an error at the name:
+
+```console
+error: `mail` is not a parameter of `user_by_email`
+  --> queries.nomi:11:23
+   |
+11 |         WHERE email = @mail
+   |                       ^^^^^
+   = help: its parameters are `email`
+```
+
+Every parameter must be used too, so the same mistake also reports that
+`email` is not used.
+
+Like a query's `@` parameters, the `${...}` slots of `Sql"..."` never become
+SQL text:
 
 ```nomi-run
 import std/sql.Sql
@@ -376,24 +402,46 @@ stays SQL you could paste into a database console. `Sql"..."` is a Nomi
 string, so it uses Nomi's `${...}`, which holds any expression
 (`${user.email}`, `${limit + 1}`), each sent as a parameter.
 
-An `@` in a string such as `'ada@example.com'`, or one not followed by a
-letter or `_`, is SQL, not a parameter. A `${...}` inside a query's backticks
-is an error, since it would reach the database as text. Every `@name` must
-name a parameter, so a misspelled name is an error at the name:
+## Joins and NULL
 
-```console
-error: `mail` is not a parameter of `user_by_email`
-  --> queries.nomi:11:23
-   |
-11 |         WHERE email = @mail
-   |                       ^^^^^
-   = help: its parameters are `email`
+A **join** combines matching rows of two tables, such as each order with
+the user who placed it. A plain `JOIN` leaves out a user with no orders. A
+`LEFT JOIN` keeps every user, and fills the order's columns with `NULL` for
+a user who has none. In `order_counts`, `users u` lets the query call the
+table `u`, `count(o.id)` combines many rows into one value, and
+`GROUP BY u.id` makes one row per user:
+
+```nomi
+/// Every user with the number of orders they placed, including those who
+/// placed none.
+pub sqlkit.query! order_counts() Sql`
+        SELECT u.email, o.id AS last_order, count(o.id) AS "orders!: Int"
+        FROM users u
+        LEFT JOIN orders o ON o.user_id = u.id
+        GROUP BY u.id
+        ORDER BY u.email
+    `
 ```
 
-Every parameter must be used too, so the same mistake also reports that
-`email` is not used.
+The query has no result type, so each row is an anonymous struct. `orders.id`
+is never `NULL` in its table, but after a `LEFT JOIN` it can be. `prepare`
+asks SQLite which tables a join may leave out, so `last_order` is a
+`Maybe<Int>`.
 
-### Building a query at run time
+A column computed by an expression, such as `count(o.id)`, has no SQL type,
+and sqlkit can't tell whether it is ever `NULL`. You say so in its name,
+after `AS`, inside double quotes:
+
+- `AS "n!"`: never `NULL`, so not a `Maybe`.
+- `AS "n?"`: may be `NULL`, so a `Maybe`.
+- `AS "n: Int"`: the column's Nomi type. An anonymous struct needs it; a
+  struct of your own gives the type with its field.
+
+sqlkit takes the marks out before the SQL is sent, so the third column is
+called `orders`. Each row of `order_counts` has the fields
+`email: String`, `last_order: Maybe<Int>` and `orders: Int`.
+
+## Building a query at run time
 
 Some queries depend on what the user asked for, such as a search with
 optional filters. Build one from pieces:
@@ -459,53 +507,6 @@ Run the statement with `Conn.query` or `Conn.exec`, as in
 [A first query](#a-first-query). sqlkit doesn't check a statement built this
 way, since its SQL isn't known until the program runs.
 
-## Joins and NULL
-
-A **join** combines matching rows of two tables, such as each order with
-the user who placed it. A plain `JOIN` leaves out a user with no orders. A
-`LEFT JOIN` keeps every user, and fills the order's columns with `NULL` for
-a user who has none. In `order_counts`, `users u` lets the query call the
-table `u`, `count(o.id)` combines many rows into one value, and
-`GROUP BY u.id` makes one row per user:
-
-```nomi
-/// Every user with the number of orders they placed, including those who
-/// placed none.
-pub sqlkit.query! order_counts() Sql`
-        SELECT u.email, o.id AS last_order, count(o.id) AS "orders!: Int"
-        FROM users u
-        LEFT JOIN orders o ON o.user_id = u.id
-        GROUP BY u.id
-        ORDER BY u.email
-    `
-```
-
-The query has no result type, so each row is an anonymous struct. `orders.id`
-is never `NULL` in its table, but after a `LEFT JOIN` it can be. `prepare`
-asks SQLite which tables a join may leave out, so `last_order` is a
-`Maybe<Int>`.
-
-A column computed by an expression, such as `count(o.id)`, has no SQL type,
-and sqlkit can't tell whether it is ever `NULL`. You say so in its name,
-after `AS`, inside double quotes:
-
-- `AS "n!"`: never `NULL`, so not a `Maybe`.
-- `AS "n?"`: may be `NULL`, so a `Maybe`.
-- `AS "n: Int"`: the column's Nomi type. An anonymous struct needs it; a
-  struct of your own gives the type with its field.
-
-sqlkit takes the marks out before the SQL is sent, so the third column is
-called `orders`. Each row of `order_counts` has the fields
-`email: String`, `last_order: Maybe<Int>` and `orders: Int`.
-
-SQLite has no exact decimal type. It stores a `DECIMAL` as a 64-bit
-floating-point number, which holds any decimal of up to 15 digits exactly,
-and the driver refuses a value it could not keep exactly rather than round
-it. A `DECIMAL(12, 2)` column such as `total` reads back at 2 digits after
-the point, `12.50d`, and a sum over it declares that scale with
-`CAST(sum(o.total) AS DECIMAL(12, 2))`. The sqlite and sqlkit READMEs give
-the details.
-
 ## Transactions
 
 A **transaction** groups statements so that either all of them take effect
@@ -526,17 +527,12 @@ pub fn sign_up_with_order(conn: Conn, email: String, total: Decimal) -> Result<I
 
 `sql.transaction` starts a transaction and runs the function with it as
 `tx`. When the function returns `Ok`, the changes take effect. When it
-returns `Err`, or stops on something like a division by zero, every change
-made through `tx` is undone.
+returns `Err`, or traps, as on a division by zero, every change made through
+`tx` is undone.
 
 A transaction is a `Conn` too, so the same `insert_user` runs on a
 connection or on a transaction. `sql.transaction` on a transaction starts a
 savepoint inside it, so a failure there undoes only the inner part.
-
-To test code like this without a database, `std/sql_testing`'s
-[`Fake`](/reference/sql_testing/) is a `Conn` that runs no SQL: it records each
-statement, answers it with a function you give it, and tells you which
-statements took effect.
 
 ## Errors in the editor
 
@@ -544,7 +540,8 @@ The editor checks queries as you type, because checking needs only the
 snapshot, and shows the same errors as `nomi check` at the SQL they are
 about. Say you misspell `email` in `user_by_email`. The editor first says
 the snapshot does not describe the new SQL, and offers a quick fix that runs
-`prepare`. Once `prepare` has run, SQLite's own error points at the word:
+`prepare`. It never runs `prepare` on its own. Once `prepare` has run,
+SQLite's own error points at the word:
 
 ```console
 error: no such column: emial
@@ -556,8 +553,8 @@ error: no such column: emial
 ```
 
 A field of the wrong type is an error at its column, and so is a nullable
-column read into a field that is not a `Maybe`. The editor never runs
-`prepare` on its own. Inside a query's SQL it also helps you write it:
+column read into a field that is not a `Maybe`. Inside a query's SQL the
+editor also helps you write it:
 
 - Hovering over a table or a column shows its type and the migration line
   that created it.
@@ -596,10 +593,10 @@ group "the shop" {
 }
 ```
 
-`sqlite.memory()` opens a new database, `sqlkit.migrate` builds the schema,
-and the `defer` closes the database when the test ends. Each test has its
-own database, so no test sees another's rows. `nomi test .` runs the shop's
-eleven tests this way.
+`sqlite.memory()` opens the database, `sqlkit.migrate` builds the schema, and
+the `defer` closes it when the test ends. Each test has its own database, so
+no test sees another's rows. `nomi test .` runs the shop's eleven tests this
+way.
 
 The second `insert_user` breaks the `UNIQUE` on `email`, so it answers a
 `sql.Error.Constraint` with the kind of rule and its name. A rule the schema
@@ -609,5 +606,8 @@ A program can tell a taken email from other failures by that name.
 
 A driver for another database implements the same `Conn`, so code written
 against `Conn`, sqlkit's functions included, works with it unchanged.
-`std/sql_testing` has a conformance suite that checks a driver follows `Conn`'s
-rules, and the SQLite driver passes it.
+
+To test code without a real database, `std/sql_testing`'s
+[`Fake`](/reference/sql_testing/) is a `Conn` that runs no SQL: it records each
+statement, answers it with a function you give it, and tells you which
+statements took effect.
