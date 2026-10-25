@@ -271,7 +271,7 @@ func TestImplIdentity_TheFallbackPopulationIsClosed(t *testing.T) {
 // too-wide rule there costs 13 corpus files and 3 std tests. It is a named
 // follow-on with a known mechanism, not an oversight.
 const implIdentityFallbackPopulation = "Bytes/Add Date/Add Date/Subtract " +
-	"DateTime/Add DateTime/Subtract Decimal/Add Decimal/Divide " +
+	"DateTime/Add DateTime/Subtract Decimal/Add " +
 	"Decimal/Multiply Decimal/Subtract Duration/Add Duration/Divide " +
 	"Duration/Multiply Duration/Subtract Float/Add Float/Divide " +
 	"Float/Multiply Float/Subtract Instant/Add Instant/Subtract Int/Add Int/Divide " +
