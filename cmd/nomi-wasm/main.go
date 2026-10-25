@@ -231,9 +231,12 @@ func extractReferenceTestBody(src string) string {
 	if len(lines) < 2 {
 		return ""
 	}
+	// The formatter indents the test's body one level, IndentWidth spaces,
+	// whatever indentation ReferenceTestSource wrapped it with.
+	unit := strings.Repeat(" ", nomiformat.IndentWidth)
 	body := lines[1 : len(lines)-1]
 	for i, line := range body {
-		body[i] = strings.TrimPrefix(line, "  ")
+		body[i] = strings.TrimPrefix(line, unit)
 	}
 	return strings.Join(body, "\n")
 }
