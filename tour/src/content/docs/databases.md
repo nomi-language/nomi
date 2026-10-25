@@ -13,19 +13,18 @@ takes them in order:
   and signature, and sqlkit checks it against your schema while the program
   is checked. Each query becomes an ordinary typed function.
 
-Both need two modules from
-[`github.com/nomi-language/sql`](https://github.com/nomi-language/sql).
-`sqlite` is the driver: it talks to SQLite, a database kept in one file or in
-memory, with no server to run. `sqlkit` is the checker. Both build on
-[`std/sql`](/reference/sql/), the types every database library shares. Make
-a project and add them, as the [Modules](/modules-and-imports/) chapter
-describes:
+Both use `sqlite`, the driver from
+[`github.com/nomi-language/sql`](https://github.com/nomi-language/sql). It
+talks to SQLite, a database kept in one file or in memory, with no server to
+run, and builds on [`std/sql`](/reference/sql/), the types every database
+library shares. The second way adds `sqlkit`, from the same repository. Make
+a project and add the driver, as the [Modules](/modules-and-imports/)
+chapter describes:
 
 ```console
 $ nomi new notes
 $ cd notes
 $ nomi add github.com/nomi-language/sql/sqlite
-$ nomi add github.com/nomi-language/sql/sqlkit
 ```
 
 The driver calls Go code, as the [FFI](/ffi-and-dynamic/) chapter describes,
@@ -257,7 +256,11 @@ it, and tells you which statements took effect.
 Nothing above checks a statement before it runs. A misspelled column, a
 column read as the wrong type, or a `NULL` where you expected a value, is
 an `Err` at run time. sqlkit moves those mistakes to `nomi check` and your
-editor.
+editor. Add it beside the driver:
+
+```console
+$ nomi add github.com/nomi-language/sql/sqlkit
+```
 
 The rest of the chapter follows a small shop that keeps users and their
 orders. It is
