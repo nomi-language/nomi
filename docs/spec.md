@@ -5898,10 +5898,10 @@ The result is a two-tier story: **Debug = universal floor (always available), Di
 |---|---|---|
 | `Int`, `Float`, `Bool` | numeric / variant form — `42`, `3.14`, `True` / `False` | identical |
 | `Unit` | no Display impl; rendering one is a compile error | `Unit` |
-| `String` | raw text, no quotes | `"..."` with `\` and `"` escaped |
+| `String` | raw text, no quotes | its literal, `String.to_literal`: `"..."` with `\n`, `\t`, `\\`, `\"` and `\${` escaped and `\u{...}` for any other character that is not printable |
 | `Infallible` | uninhabited; can never be called | — |
 
-Numeric / Bool primitives have no user-vs-developer distinction. String is the one primitive where the split matters: Display gives the bare text so `"hello ${name}"` doesn't double-quote; Debug gives the round-trippable literal so `io.inspect("a\"b")` reveals the escape.
+Numeric / Bool primitives have no user-vs-developer distinction. String is the one primitive where the split matters: Display gives the bare text so `"hello ${name}"` doesn't double-quote; Debug gives the round-trippable literal so `io.inspect("a\"b")` reveals the escape, and a newline, tab or other control character shows as its escape rather than raw: `dbg "a\nb"` prints `"a\nb"` on one line. A carriage return is `\u{d}` and NUL `\u{0}`, since Nomi has no `\r` or `\0` escape; a `$` or `{` alone, non-ASCII letters and emoji are written as they are. The same literal is what a String reads as inside a container's Debug, an assertion's `values:` row and the debugger's variable view.
 
 #### Stdlib intrinsics
 

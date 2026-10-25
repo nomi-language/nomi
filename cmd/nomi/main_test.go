@@ -1460,8 +1460,8 @@ test "one line" {
 	for _, want := range []string{
 		"    assert n == 1_000\n    values:\n      n\n        = 999\nFAIL ",
 		"    assert n == limit\n    values:\n      n\n        = 999\n      limit\n        = 1000\nFAIL ",
-		"    assert out == \"a\\nc\" and True\n    values:\n      out\n        = \"a\nb\"\n      out == \"a\\nc\"\n        = False\nFAIL ",
-		"    refute out == \"a\\nb\"\n    values:\n      out\n        = \"a\nb\"\nFAIL ",
+		"    assert out == \"a\\nc\" and True\n    values:\n      out\n        = \"a\\nb\"\n      out == \"a\\nc\"\n        = False\nFAIL ",
+		"    refute out == \"a\\nb\"\n    values:\n      out\n        = \"a\\nb\"\nFAIL ",
 		"    assert out == \"abc\"\n    values:\n      out\n        = \"abc \"\ntest result:",
 	} {
 		if !strings.Contains(out, want) {

@@ -784,8 +784,7 @@ func (m *Machine) irInstr(fr *frame, in ir.Instr) error {
 			return nil
 		}
 		// The Row discipline is `rt.RowText`, which AGREES with Debug on
-		// three of these four kinds and disagrees on a String with a
-		// backslash or a quote in it — plus a Decimal, a Dynamic, a struct,
+		// these four kinds and disagrees on a Decimal, a Dynamic, a struct,
 		// a record and a hand-written impl. render.go's six measured
 		// disagreements are why a consumer must not substitute one for
 		// another, so the one discipline with no assertion surface behind it

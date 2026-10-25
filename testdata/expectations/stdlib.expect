@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 48
-declared-cases 483
+declared-cases 484
 failing 0
 C assertions
 E 0
@@ -661,8 +661,8 @@ T test result: ok. 6 passed, 0 failed
 T
 C strings
 E 0
-N 36
-H f8f9b286d0cf8286805ef4f4482b366eb0265900d1b25b9dccafa6fa4d7202ea
+N 37
+H 85a42a30cd5b16797abd13f4592c7f887962996a1ba4ef303950c324003e139e
 T ok <root>/std/strings.nomi :: impl / contains? //! test lines 39-41
 T ok <root>/std/strings.nomi :: impl / contains? //! test lines 50-53
 T ok <root>/std/strings.nomi :: impl / contains? //! test lines 62-63
@@ -693,13 +693,14 @@ T ok <root>/std/strings.nomi :: impl / trim //! test lines 376-378
 T ok <root>/std/strings.nomi :: impl / to_int //! test lines 385-389
 T ok <root>/std/strings.nomi :: impl / to_bytes //! test lines 394-397
 T ok <root>/std/strings.nomi :: impl / to_codepoints //! test lines 402-406
-T ok <root>/std/strings.nomi :: impl / to_literal //! test lines 415-418
-T ok <root>/std/strings.nomi :: impl / strip_prefix //! test lines 424-425
-T ok <root>/std/strings.nomi :: impl / strip_suffix //! test lines 439-440
-T ok <root>/std/strings.nomi :: impl / length //! test lines 456-457
-T ok <root>/std/strings.nomi :: impl / contained_in? //! test lines 541-549
-T ok <root>/std/strings.nomi :: impl / empty_sum //! test lines 600-602
-T test result: ok. 36 passed, 0 failed
+T ok <root>/std/strings.nomi :: impl / to_literal //! test lines 416-419
+T ok <root>/std/strings.nomi :: impl / strip_prefix //! test lines 425-426
+T ok <root>/std/strings.nomi :: impl / strip_suffix //! test lines 440-441
+T ok <root>/std/strings.nomi :: impl / length //! test lines 457-458
+T ok <root>/std/strings.nomi :: impl / contained_in? //! test lines 542-550
+T ok <root>/std/strings.nomi :: impl / empty_sum //! test lines 601-603
+T ok <root>/std/strings.nomi :: impl / inspect //! test lines 613-614
+T test result: ok. 37 passed, 0 failed
 T
 C summable
 E 0

@@ -17,7 +17,7 @@ failing 82
 C assert_subject_test.nomi@52b656b5ada294aa
 E 1
 N 0
-H 83d880d572ff94a1095c2d4123a55e46336ec720e5e069c1b0ee604059febae8
+H 551775025202016cc34349633d658b50421fff488a9b232266cae18f8aeab75d
 S -- assert_subject_test.nomi 1114 --
 S
 S import {
@@ -82,10 +82,7 @@ T   line 45: assertion failed
 T     assert result == Ok(True)
 T     values:
 T       result
-T         = Err(#AssertionFailure{actual: None, binding: None, details: [], expression: "[1, 2]
-T |> Iter.any?(fn x -> x > 2)", keyword: "check", line: 41, reason: "check failed", subtests: [], values: [#AssertionValue{expression: "[1, 2]
-T |> Iter.any?(fn x -> x > 2)", pipeline: [#AssertionPipelineStage{expression: "[1, 2]", value: "[1, 2]"}, #AssertionPipelineStage{expression: "[1, 2]
-T |> Iter.any?(fn x -> x > 2)", value: "False"}], value: "False"}]})
+T         = Err(#AssertionFailure{actual: None, binding: None, details: [], expression: "[1, 2]\n|> Iter.any?(fn x -> x > 2)", keyword: "check", line: 41, reason: "check failed", subtests: [], values: [#AssertionValue{expression: "[1, 2]\n|> Iter.any?(fn x -> x > 2)", pipeline: [#AssertionPipelineStage{expression: "[1, 2]", value: "[1, 2]"}, #AssertionPipelineStage{expression: "[1, 2]\n|> Iter.any?(fn x -> x > 2)", value: "False"}], value: "False"}]})
 T FAIL <dir>/assert_subject_test.nomi :: a failing shape assertion shows the value
 T   line 49: refute failed
 T     refute find(1)
@@ -4504,10 +4501,10 @@ T app+prod+test
 T app-label|prod-label|test-label
 T app|prod|test
 T
-C internal/irbuild/testdata/dbg_shapes.nomi@28304c412a215ae4
+C internal/irbuild/testdata/dbg_shapes.nomi@82985d44d64ee80e
 E 0
 N 0
-H aa7b8013e1d9113f6ab64a91c8d72da122a9c513a650ea2c007b7b9afcc5998d
+H e197a1612965d01e2ef8a045cb7d5c2bb1b22eb64c5beb1ccadb4885c0d47ac2
 T dbg line 47: 41 + 1 = 42
 T a=42
 T dbg line 51: r = #Rev{zeta: 1, alpha: 2}
@@ -4530,6 +4527,9 @@ T   = #Rev{zeta: 100000001, alpha: 100000002}
 T f=100000001
 T dbg line 79: 5 |> double() = 10
 T g=10
+T dbg line 83: "first\nsecond\tthird" = "first\nsecond\tthird"
+T h=first
+T second	third
 T
 C internal/irbuild/testdata/dbg_surfaces.nomi@0d2a033fbae77e7c
 E 1
@@ -6910,7 +6910,7 @@ T
 C internal/irbuild/testdata/pipe_stages.nomi@823d3c285e649c76
 E 1
 N 0
-H c9899481656c6c5d86dacf3922e217dc6dbfa6a3766955194e0bf4fe6db3642b
+H ee8cc02ee15cc8c097d8361ce9705f08effeb1e5409e0425439db13dbd05c820
 T FAIL <dir>/pipe_stages.nomi :: a pipeline-bound name prints its stages uncompacted
 T   line 62: assertion failed
 T     assert found
@@ -6943,14 +6943,11 @@ T         = False
 T FAIL <dir>/pipe_stages.nomi :: a piped check carries its stages on the whole-subject row
 T   line 75: pattern did not match
 T     assert Ok(True) = piped_check()
-T     actual: Err(#AssertionFailure{actual: None, binding: None, details: [], expression: ""Ada Lovelace"
-T |> String.contains?("Grace")", keyword: "check", line: 43, reason: "check failed", subtests: [], values: [#AssertionValue{expression: ""Ada Lovelace"
-T |> String.contains?("Grace")", pipeline: [#AssertionPipelineStage{expression: ""Ada Lovelace"", value: ""Ada Lovelace""}, #AssertionPipelineStage{expression: ""Ada Lovelace"
-T |> String.contains?("Grace")", value: "False"}], value: "False"}]})
+T     actual: Err(#AssertionFailure{actual: None, binding: None, details: [], expression: "\"Ada Lovelace\"\n|> String.contains?(\"Grace\")", keyword: "check", line: 43, reason: "check failed", subtests: [], values: [#AssertionValue{expression: "\"Ada Lovelace\"\n|> String.contains?(\"Grace\")", pipeline: [#AssertionPipelineStage{expression: "\"Ada Lovelace\"", value: "\"Ada Lovelace\""}, #AssertionPipelineStage{expression: "\"Ada Lovelace\"\n|> String.contains?(\"Grace\")", value: "False"}], value: "False"}]})
 T FAIL <dir>/pipe_stages.nomi :: an unpiped check beside it carries no pipeline at all
 T   line 79: pattern did not match
 T     assert Ok(True) = unpiped_check()
-T     actual: Err(#AssertionFailure{actual: None, binding: None, details: [], expression: "String.contains?("Ada Lovelace", "Grace")", keyword: "check", line: 52, reason: "check failed", subtests: [], values: [#AssertionValue{expression: ""Ada Lovelace"", pipeline: [], value: ""Ada Lovelace""}, #AssertionValue{expression: ""Grace"", pipeline: [], value: ""Grace""}]})
+T     actual: Err(#AssertionFailure{actual: None, binding: None, details: [], expression: "String.contains?(\"Ada Lovelace\", \"Grace\")", keyword: "check", line: 52, reason: "check failed", subtests: [], values: [#AssertionValue{expression: "\"Ada Lovelace\"", pipeline: [], value: "\"Ada Lovelace\""}, #AssertionValue{expression: "\"Grace\"", pipeline: [], value: "\"Grace\""}]})
 T test result: FAILED. 0 passed, 4 failed
 T
 C internal/irbuild/testdata/pipes.nomi@c18db5971fb99262
