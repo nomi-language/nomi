@@ -520,6 +520,11 @@ func (g *gen) namedType(name string) (*typeDef, bool) {
 	if d, isForeign := g.foreignType(name); isForeign {
 		return d, true
 	}
+	// A std type imported under another name: `Error as CurrencyError`. See
+	// importalias.go.
+	if k, isAliased := g.aliasedTypeKind(name, nil); isAliased && k.tag == tagNamed && k.def != nil {
+		return k.def, true
+	}
 	// `shapes.Shape` — a declaration named through a WHOLE-FILE import's
 	// qualifier. LAST, so every arm above keeps the answer it had: a local
 	// declaration, a namespaced one registered under its own dotted name, and

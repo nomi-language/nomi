@@ -170,7 +170,7 @@ fn double(n: Int) -> Int {
 errors. They are drawn dimmed so they stand back from the code below. Neovim
 and VS Code show the line under the cursor in full color. The standard
 library uses them for its examples: the reference entry for
-[`String.contains?`](/reference/strings/#stringcontains) is generated from
+[`String.contains?`](/reference/strings/#stringcontains-containsstring) is generated from
 them.
 
 `assert` and `refute` are for tests. Ordinary code reports failure with a
