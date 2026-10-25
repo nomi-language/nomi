@@ -2,6 +2,7 @@ package lsp
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -398,5 +399,100 @@ func TestMacros_QualifiedKeywordCompletion(t *testing.T) {
 	loc, ok := def.(*protocol.Location)
 	if !ok || !strings.HasSuffix(string(loc.URI), "csvdata/csvdata.nomi") {
 		t.Errorf("definition of the qualifier is %+v, want csvdata/csvdata.nomi", def)
+	}
+}
+
+// stubFailureExt is a macro `gen` whose every declaration fails: one with
+// a body answers the body as a stub beside its error (sqlkit's `query!`
+// with no snapshot), one without declares nothing (`database!`).
+const stubFailureExt = `import {
+    std/macro.{Declaration, ExpandCall, Expansion, Macro, Source}
+}
+
+pub macro gen: Gen
+
+type Gen
+
+impl Macro for Gen {
+    fn expand(call: ExpandCall) -> Expansion {
+        decl = call.decl
+
+        case decl.body {
+            Some(body) -> {
+                e = Source.new() |> Source.add(String.replace(body.text, ";", "\n") + "\n") |> Source.expansion()
+                #{..e, diagnostics: Declaration.error(decl, "no snapshot for ${decl.name}").diagnostics}
+            }
+
+            None -> Declaration.error(decl, "no snapshot for the tables")
+        }
+    }
+}
+`
+
+// A failed declaration's stub that names a type another failed
+// declaration would have declared is reported alone in the language
+// server too, by a document's own build and by the kept program after an
+// edit, with no panic.
+func TestMacros_AStubNamingAFailedDeclarationsTypeIsReportedAlone(t *testing.T) {
+	dir := t.TempDir()
+	write := func(rel, text string) string {
+		t.Helper()
+		path := filepath.Join(dir, rel)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	write("ext/nomi.toml", "[module]\nname = \"ext\"\n")
+	write("ext/go.mod", "module ext\n\ngo 1.27.0\n")
+	write("ext/ext.nomi", stubFailureExt)
+	write("app/nomi.toml", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n")
+	write("app/go.mod", "module app\n\ngo 1.27.0\n\nrequire ext v0.0.0\n\nreplace ext => ../ext\n")
+	schema := write("app/schema.nomi", "import ext.gen\n\npub gen! tables\n")
+	queries := write("app/queries.nomi", "import {\n    ext.gen\n    schema.Status\n}\n\npub gen! find(s: Status) -> Int `pub fn find(s: Status) -> Int {;    _ = s;    0;}`\n")
+	main := write("app/main.nomi", "import {\n    queries\n    std/io\n}\n\nfn main() {\n    io.print(queries.find)\n}\n")
+
+	var panics []string
+	hook := func(where string, value any, stack []byte) {
+		panics = append(panics, fmt.Sprintf("%s: %v\n%s", where, value, stack))
+	}
+	panicHook.Store(&hook)
+	t.Cleanup(func() { panicHook.Store(nil) })
+
+	s, published := recordingServer()
+	s.docs.SetWorkspaceRoot(filepath.Join(dir, "app"))
+	check := func(when string) {
+		t.Helper()
+		pubs := published()
+		for _, d := range pubs[pathToURI(main)] {
+			t.Errorf("%s: main.nomi shows %q", when, d.Message)
+		}
+		for path, want := range map[string]string{queries: "no snapshot for find", schema: "no snapshot for the tables"} {
+			diags := pubs[pathToURI(path)]
+			if len(diags) != 1 || !strings.Contains(diags[0].Message, want) {
+				t.Errorf("%s: %s shows %+v, want %q alone", when, filepath.Base(path), diags, want)
+			}
+		}
+	}
+	var queriesURI, queriesText string
+	for _, path := range []string{queries, schema, main} {
+		uri, text := openFile(t, s, path)
+		if path == queries {
+			queriesURI, queriesText = uri, text
+		}
+		s.publish(s.notify, uri)
+	}
+	check("opened")
+
+	s.docs.Update(queriesURI, queriesText+"\n")
+	for _, path := range []string{queries, schema, main} {
+		s.publish(s.notify, pathToURI(path))
+	}
+	check("edited")
+	for _, p := range panics {
+		t.Errorf("the server recovered a panic: %s", p)
 	}
 }

@@ -88,3 +88,61 @@ func TestMacro_TheContractAllowsLeadingParametersAndAResult(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+// A macro whose declarations fail leaves the program reporting their
+// errors alone, even when what a failed declaration declares names a type
+// another failed declaration would have declared. sqlkit's `query!` with
+// no snapshot answers a stub `fn find(s: Status) -> Int` beside its error,
+// and `Status` is a type of the `database!` that declared nothing; the
+// contract check reads the stub's function type, whose parameter type did
+// not resolve.
+func TestMacro_AStubNamingAFailedDeclarationsTypeIsReportedAlone(t *testing.T) {
+	ext := genMacro(`        case decl.body {
+            Some(body) -> {
+                e = Source.new() |> Source.add(String.replace(body.text, ";", "\n") + "\n") |> Source.expansion()
+                #{..e, diagnostics: Declaration.error(decl, "no snapshot for ${decl.name}").diagnostics}
+            }
+            None -> Declaration.error(decl, "no snapshot for the tables")
+        }`, "")
+	app := macroModules(t, ext, stubFailureFiles)
+	for _, file := range []string{"main.nomi", "queries.nomi", "schema.nomi"} {
+		t.Run("check "+file, func(t *testing.T) {
+			text := checkText(t, filepath.Join(app, file))
+			if strings.Contains(text, "internal compiler error") {
+				t.Fatalf("the check crashes:\n%s", text)
+			}
+			want := []string{"no snapshot for the tables", "schema.nomi:3:5"}
+			if file != "schema.nomi" {
+				want = append(want, "no snapshot for find", "queries.nomi:6:5")
+			}
+			for _, w := range want {
+				if !strings.Contains(text, w) {
+					t.Errorf("the check does not say %q:\n%s", w, text)
+				}
+			}
+			for _, u := range []string{"main.nomi", "Status", "defect in the macro"} {
+				if strings.Contains(text, u) {
+					t.Errorf("the check says %q beside the macros' errors:\n%s", u, text)
+				}
+			}
+		})
+	}
+	t.Run("run", func(t *testing.T) {
+		_, err := Load(filepath.Join(app, "main.nomi"))
+		if err == nil {
+			t.Fatal("the program loads; want the macros' errors")
+		}
+		if text := err.Error(); strings.Contains(text, "internal compiler error") || !strings.Contains(text, "no snapshot for find") {
+			t.Errorf("the load does not report the macros' errors:\n%s", text)
+		}
+	})
+}
+
+// stubFailureFiles are a module whose schema.nomi declaration fails and
+// declares nothing, and whose queries.nomi declaration fails with a stub
+// that names a type the first would have declared.
+var stubFailureFiles = map[string]string{
+	"schema.nomi":  "import ext.gen\n\npub gen! tables\n",
+	"queries.nomi": "import {\n    ext.gen\n    schema.Status\n}\n\npub gen! find(s: Status) -> Int `pub fn find(s: Status) -> Int {;    _ = s;    0;}`\n",
+	"main.nomi":    "import {\n    queries\n    std/io\n}\n\nfn main() {\n    io.print(queries.find)\n}\n",
+}

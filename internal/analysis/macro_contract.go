@@ -122,7 +122,9 @@ func sourceWithDoc(source string, kd *ast.KeywordDecl) string {
 
 // itemHeader is how a message shows n, the declaration an expansion made
 // for a declaration's name: `pub fn say(name: String) -> Int`, `enum Size`.
-// ft is n's resolved type when it is a function.
+// ft is n's resolved type when it is a function; a parameter whose type
+// did not resolve (a type a failed declaration would have declared) is
+// nil in it and shows as written.
 func itemHeader(n ast.Node, ft *FuncType) string {
 	pub := func(p bool) string {
 		if p {
@@ -140,7 +142,7 @@ func itemHeader(n ast.Node, ft *FuncType) string {
 			}
 			b.WriteString(p.Name)
 			switch {
-			case ft != nil && i < len(ft.Params):
+			case ft != nil && i < len(ft.Params) && ft.Params[i] != nil:
 				b.WriteString(": " + ft.Params[i].String())
 			case p.TypeAnnotation != nil:
 				b.WriteString(": " + p.TypeAnnotation.TypeString())
@@ -323,7 +325,7 @@ func macroContractErrors(fa *FileAnalysis, reg *TypeRegistry, e *macroExpansion,
 	}
 	for i, p := range kd.Params {
 		want, ok := declared(p.TypeAnnotation)
-		if !ok || lead+i >= len(ft.Params) {
+		if !ok || lead+i >= len(ft.Params) || ft.Params[lead+i] == nil {
 			continue
 		}
 		if !typesEqualIn(want, ft.Params[lead+i], eqStrict) {
