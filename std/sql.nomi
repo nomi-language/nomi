@@ -174,7 +174,11 @@ impl Statement {
         statements
         |> Iter.with_index()
         |> Iter.reduce(fn joined = Sql"", #(index, statement) -> {
-            if index == 0 { joined + statement } else { joined + separator + statement }
+            if index == 0 {
+                joined + statement
+            } else {
+                joined + separator + statement
+            }
         })
     }
 }

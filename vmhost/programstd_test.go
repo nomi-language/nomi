@@ -220,3 +220,66 @@ fn main() {
 		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
 	}
 }
+
+// A std module tested from edited source (`nomi test std/sql.nomi` of a
+// file that differs from the embedded one, a reference editor) runs its
+// cases as the embedded module does, wherever its code sits: as written,
+// checked again, with every line moved down one, and with lines added in
+// its middle. The edited module's impls are its own in the impl index
+// (analysis.AttachEditedStdlibImpls). With the shared copy's there, a
+// `ToSql.to_sql(Some(3))` prompt dispatched to the shared copy's impl
+// function, which the builder does not lower, and a moved file typed each
+// impl by whatever stood at the shared copy's line and column, so a typed
+// literal's handler had no function type. std/sql holds both: a typed
+// literal (`Sql"..."`) and impls of its own interfaces for a std container.
+// std/regex is a module lowered once for the process, which an edit lowers
+// again (irbuild.GenerateEditedStdlibTestIR).
+func TestProgramStd_AnEditedModuleRunsWhereverItsCodeSits(t *testing.T) {
+	for _, module := range []string{"sql", "uuid", "money", "regex"} {
+		embedded, ok := std.ReadFile(module)
+		if !ok {
+			t.Fatalf("no std/%s", module)
+		}
+		want := passingCases(t, module+" embedded", func() (*Program, error) {
+			return LoadStdlib(strings.TrimPrefix(std.Load().FileURI(module), "file://"))
+		})
+		if want == 0 {
+			t.Fatalf("std/%s has no passing case to compare", module)
+		}
+		src := string(embedded)
+		lines := strings.SplitAfter(src, "\n")
+		middle := strings.Join(lines[:len(lines)/2], "") + "\n\n\n\n" + strings.Join(lines[len(lines)/2:], "")
+		for name, edited := range map[string]string{
+			"as written":      src,
+			"moved down one":  "\n" + src,
+			"lines in middle": middle,
+		} {
+			got := passingCases(t, module+" "+name, func() (*Program, error) {
+				return LoadStdlibSource(module, edited)
+			})
+			if got != want {
+				t.Errorf("std/%s %s: %d cases pass, the embedded module passes %d", module, name, got, want)
+			}
+		}
+	}
+}
+
+// passingCases runs every case of the program load answers and counts
+// the passing ones, reporting each case that fails or is blocked.
+func passingCases(t *testing.T, label string, load func() (*Program, error)) int {
+	t.Helper()
+	p, err := load()
+	if err != nil {
+		t.Errorf("%s: %v", label, err)
+		return 0
+	}
+	passed := 0
+	for _, c := range p.Cases(io.Discard, TestOptions{}) {
+		if c.Err != nil || len(c.Blocked) > 0 {
+			t.Errorf("%s: %s: %v %v", label, c.Name, c.Err, c.Blocked)
+			continue
+		}
+		passed++
+	}
+	return passed
+}
