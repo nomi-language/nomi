@@ -278,10 +278,12 @@ impl Date {
     /// `style`, strictly unless `lenient: True`. Strict takes one digit
     /// for a two-digit day or month, any space for a space the locale
     /// writes, and ASCII digits for the locale's. Lenient also takes a name
-    /// in any width or case, any spaces and punctuation between the fields,
-    /// and a four-digit year where the locale writes two. A two-digit year
-    /// is 2000 plus its digits.
+    /// in any width or case, with or without its final period, any spaces
+    /// and punctuation between the fields, a four-digit year where the
+    /// locale writes two, and spaces around the date. A two-digit year is
+    /// 2000 plus its digits, at every style.
     //! assert Date.parse_in("4.5.26", Locale`de`) == Ok(Date`2026-05-04`)
+    //! assert Date.parse_in("20.10.26", Locale`de`, style: .Medium) == Ok(Date`2026-10-20`)
     //! assert Date.parse_in("10/20/26", Locale`en`) == Ok(Date`2026-10-20`)
     //! assert Date.parse_in("Oct 20, 2026", Locale`en`, style: .Medium) == Ok(Date`2026-10-20`)
     //!

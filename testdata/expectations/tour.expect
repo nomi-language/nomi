@@ -689,7 +689,7 @@ N 0
 H ecc62c9823f6792ebcff1b7e7d34fa71c123677c06aebe0169f70bb9eefe57a1
 T dbg line 12: mapped = [10, 20, 300, 40, 50]
 T
-C locales-and-formatting.md:L128
+C locales-and-formatting.md:L129
 E 0
 N 0
 H 1d466936daff0831b45da943d18086057016bb338473512d01d18be26d03e39d
@@ -699,7 +699,7 @@ T fr: 1 299,50 $US
 T dbg line 14: "${price}" = "1299.5 USD"
 T dbg line 15: Money.format(#Money{amount: 1500d, currency: Currency`JPY`}, Locale`ja`) = "￥1,500"
 T
-C locales-and-formatting.md:L185
+C locales-and-formatting.md:L186
 E 0
 N 0
 H 3663efdb2d57404e938dcaeed4e5d5a7084b988266f8102db2f215e3eb589110
@@ -709,7 +709,7 @@ T dbg line 11: Money.format(usd, Locale`en-CA`) = "US$5.00"
 T dbg line 12: Money.format(usd, Locale`en-CA`, display: .Narrow) = "$5.00"
 T dbg line 15: Money.format(points, Locale`en-US`) = "PTS 1,200"
 T
-C locales-and-formatting.md:L223
+C locales-and-formatting.md:L225
 E 0
 N 0
 H c26ff5475957f78a615850ce3fcd3a08dbde5599304e7d826beffdaaa6dd3beb
@@ -717,7 +717,7 @@ T dbg line 13: Money.format(total, Locale`en-US`) = "$27.35"
 T dbg line 16: Money.format(third, Locale`en-US`) = "$9.116667"
 T dbg line 17: Money.format(Money.round(third), Locale`en-US`) = "$9.12"
 T
-C locales-and-formatting.md:L273
+C locales-and-formatting.md:L275
 E 0
 N 0
 H bbf1e0c3c15c425fff37d20b2b89c8db9bbcd9749d6288b5e803c077addb606a
@@ -730,7 +730,7 @@ T 20.10.26
 T 20.10.2026, 17:30
 T 20. Oktober 2026, 17:30:00 GMT-4
 T
-C locales-and-formatting.md:L318
+C locales-and-formatting.md:L321
 E 0
 N 0
 H 426718416f00660d1108273849f97396db08b2ec28103e1008d120f6a428bc4a
@@ -748,7 +748,7 @@ T hi: 12,34,567 sold, 1,299.50, 15% off
 T ar-EG: ١٬٢٣٤٬٥٦٧ sold, ١٬٢٩٩٫٥٠, ١٥٪؜ off
 T ar-EG-u-nu-latn: 1,234,567 sold, 1,299.50, 15‎%‎ off
 T
-C locales-and-formatting.md:L367
+C locales-and-formatting.md:L370
 E 0
 N 0
 H c0b327732921d72916148ad1e50d7582ca8ace33c49ca1cec9435770e54796c7
@@ -759,7 +759,7 @@ T 1 hour, 30 minutes
 T 1 godzina i 30 minut
 T 1h 30m
 T
-C locales-and-formatting.md:L407
+C locales-and-formatting.md:L410
 E 0
 N 0
 H ffdd21e418ca7dec7e0e72f173809a0ef23afbbe95d56b6d3d8c90aded557709
@@ -771,7 +771,7 @@ T dbg line 15: String.join_list(["S", "M", "L"], Locale`en-US`, style: .Or) = "S
 T dbg line 16: String.join_list(["S", "M", "L"], Locale`pl`, style: .Or) = "S, M lub L"
 T dbg line 17: String.join_list(["2 lb", "3 oz"], Locale`en-US`, style: .Unit) = "2 lb, 3 oz"
 T
-C locales-and-formatting.md:L459
+C locales-and-formatting.md:L462
 E 0
 N 0
 H 09adc9fc08a02163c2716023eb196b910af9e736671555d7e98fe62da8dbf86c
@@ -801,7 +801,7 @@ T dbg line 22: Date.parse_in("10/20/2026", us, lenient: True) = Ok(2026-10-20)
 T dbg line 23: Date.parse_in("2/31/26", us) = Err(InvalidValue("month 2 of 2026 has no day 31"))
 T dbg line 24: Date.parse_in("Oct 20, 2026", us, style: .Medium) = Ok(2026-10-20)
 T
-C locales-and-formatting.md:L577
+C locales-and-formatting.md:L580
 E 0
 N 0
 H ddfcb3e63e7941d5f7a1408796d07c9129ad23ca7b57dae9d7e7bcbdea9e3a0b
@@ -810,7 +810,7 @@ T dbg line 5: Locale.parse("pt_BR") = Err(#Underscore{suggestion: "pt-BR"})
 T dbg line 6: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale`pl-PL`)
 T dbg line 7: Locale.fallbacks(Locale`es-MX`) = [Locale`es-MX`, Locale`es-419`, Locale`es`]
 T
-C locales-and-formatting.md:L619
+C locales-and-formatting.md:L622
 E 0
 N 0
 H de7262b3296091d1275aa5fa9cae608a1340bb25bc5348439158a76f5a22f830
@@ -819,21 +819,21 @@ T dbg line 11: page_locale([Locale`de-AT`]) = Locale`de`
 T dbg line 12: page_locale([Locale`ja`, Locale`pl`]) = Locale`pl`
 T dbg line 13: page_locale([Locale`ja`]) = Locale`en`
 T
-C locales-and-formatting.md:L658
+C locales-and-formatting.md:L661
 E 0
 N 0
 H f08f52da162cf50ad134e649f7ea5b6b8ef21d8420370a7782f25606cf84a3b1
 T /cart in de: 1.299,50
 T /cart in en: 1,299.50
 T
-C locales-and-formatting.md:L726
+C locales-and-formatting.md:L731
 E 0
 N 0
 H 22fb84e53d4ac3ffacef140a51bce73268d4e51a676f0b43bb171c0c30a5c06d
 T dbg line 4: Iter.contains?(Locale.available(), Locale`pl`) = True
 T dbg line 5: Iter.count(Locale.available()) = 765
 T
-C locales-and-formatting.md:L772
+C locales-and-formatting.md:L778
 E 0
 N 0
 H af70d3bcc308c04e446d3671a57f8ef3fb15b06d9d539a871a2232e0fd11c026
@@ -842,7 +842,7 @@ T sv: Abel, Śliwa, Sowa, Żak, Zorn, Åberg, Ärlig, Öberg
 T pl: Abel, Åberg, Ärlig, Öberg, Sowa, Śliwa, Zorn, Żak
 T bytes: Abel, Sowa, Zorn, Ärlig, Åberg, Öberg, Śliwa, Żak
 T
-C locales-and-formatting.md:L818
+C locales-and-formatting.md:L824
 E 0
 N 0
 H f4047f95f8500cba2230db4c85ee9ec70701e682d1ba9c25cc817f65aa6f4dd5
@@ -851,7 +851,7 @@ T dbg line 5: String.to_upper_in("istanbul", Locale`tr`) = "İSTANBUL"
 T dbg line 6: String.to_lower_in("KIRMIZI", Locale`tr`) = "kırmızı"
 T dbg line 7: String.fold_case("Straße") == String.fold_case("STRASSE") = True
 T
-C locales-and-formatting.md:L847
+C locales-and-formatting.md:L853
 E 0
 N 0
 H 498402278768b3d0b340ff445408ae9c2ed61aeaac533c11f5938658c2b81a8b
@@ -859,7 +859,7 @@ T order-1042,1250g
 T en-US: ships at 1.25 kg
 T de: ships at 1,25 kg
 T
-C locales-and-formatting.md:L94
+C locales-and-formatting.md:L95
 E 0
 N 0
 H 3a79060f69dc5e033108e1fbf1b0ca2ba3bad3377a6f396be5f15ac2ce5af3cc
@@ -1454,20 +1454,22 @@ T ok answer //! test lines 1-2
 T ok label //! test line 8
 T test result: ok. 2 passed, 0 failed
 T
-C translating-text.md:L250
+C translating-text.md:L235
 E 0
 N 0
-H e871b8f1e4633a576f119b003f27e9f5183da23a65aed5a953b615c3757341bf
+H 1030230db848a213a42098dbf99578f22a23da347beaf53788f975fd14bab6aa
 T 3 items in your cart
 T Your order is on its way
+T Anna is watching this item
 T Anna, Ben, and Chloé are watching this item
 T Anna, you have 22 items in your cart
 T 3 produkty w koszyku
 T Zamówienie zostało wysłane
+T Anna ogląda ten produkt
 T Anna, Ben i Chloé oglądają ten produkt
 T Anna, masz 22 produkty w koszyku
 T
-C translating-text.md:L405
+C translating-text.md:L390
 E 0
 N 0
 H ba640e4c0e96c08217264b9e516dadb00a3697a7a479fe8e095f1ea1b8f28352
@@ -1476,14 +1478,14 @@ T Ships Tuesday, October 20
 T Razem: 27,35 USD
 T Wysyłka: wtorek, 20 października
 T
-C translating-text.md:L486
+C translating-text.md:L470
 E 0
 N 0
 H 84f8991f46beecdfda168d26ac8982e7663b2466be5c030ba443800df4709618
 T Your book has shipped. | Twoja książka została wysłana.
 T Your laptop has shipped. | Twój laptop został wysłany.
 T
-C translating-text.md:L74
+C translating-text.md:L73
 E 0
 N 0
 H 6cd765881f6eed0d7cad6f3cc930980c28d2dbb649c94ff0e8742ae72aadf395
