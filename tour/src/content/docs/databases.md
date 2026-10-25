@@ -318,6 +318,14 @@ statement writes `?1` where the first value goes, and a query's `@name` is
 sent as the next numbered placeholder in the same way. The
 [Typed Literals](/typed-literals/) chapter explains how `Sql"..."` is built.
 
+A query's body and a `Sql"..."` literal write parameters differently
+because they are different kinds of text. A `sqlkit.query!` body is SQL that
+sqlkit reads and checks when you build, so it uses SQL's own named
+parameters: `@status` names a parameter of the declaration, and the body
+stays SQL you could paste into a database console. `Sql"..."` is a Nomi
+string, so it uses Nomi's `${...}`, which holds any expression
+(`${user.email}`, `${limit + 1}`), each sent as a parameter.
+
 An `@` in a string such as `'ada@example.com'`, or one not followed by a
 letter or `_`, is SQL, not a parameter. A `${...}` inside a query's backticks
 is an error, since it would reach the database as text. Every `@name` must
