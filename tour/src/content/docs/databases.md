@@ -307,7 +307,10 @@ fn main() -> Result<Unit, Error> {
         io.print("order ${order_id} is paid (${changed.rows} row changed)")
 
         Some(user) = try queries.user_by_email(db, "ada@example.com") else {
-            None -> return Ok(Unit)
+            None -> {
+                io.print("no user with that email")
+                return Ok(Unit)
+            }
         }
 
         name = user.name |> Maybe.with_default("no name")
