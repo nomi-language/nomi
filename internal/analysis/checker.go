@@ -7093,11 +7093,11 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 		// so its count is checked here (`x |> f()` for a two-parameter f).
 		if got := len(pipeCall.Args) + argShift; got > len(ft.Params) {
 			if ft.DefaultCount > 0 {
-				c.addError(pipeCall.Line, 1, fmt.Sprintf(
-					"expected %d to %d arguments, got %d (counting the piped value)", len(ft.Params)-ft.DefaultCount, len(ft.Params), got))
+				c.report(arityError(pipeCall, pipeCall.Args, len(ft.Params), argShift, fmt.Sprintf(
+					"expected %d to %d arguments, got %d (counting the piped value)", len(ft.Params)-ft.DefaultCount, len(ft.Params), got)))
 			} else {
-				c.addError(pipeCall.Line, 1, fmt.Sprintf(
-					"expected %d arguments, got %d (counting the piped value)", len(ft.Params), got))
+				c.report(arityError(pipeCall, pipeCall.Args, len(ft.Params), argShift, fmt.Sprintf(
+					"expected %d arguments, got %d (counting the piped value)", len(ft.Params), got)))
 			}
 		} else if ft.DefaultCount > 0 && got < len(ft.Params) && c.calleeIsNamelessValue(pipeCall.Func) && !c.calleeCopiesADeclaration(pipeCall.Func) {
 			// Defaults belong to a declaration, as in checkCall: a pipe
@@ -7110,17 +7110,17 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 				// Reported: the callee holds a named function whose
 				// defaults apply only to a call of it by name.
 			} else if ft.DefaultCount > 0 {
-				c.addError(pipeCall.Line, 1, fmt.Sprintf(
-					"expected %d to %d arguments, got %d (counting the piped value)", fewest, len(ft.Params), got))
+				c.report(errAt(pipeCall, fmt.Sprintf(
+					"expected %d to %d arguments, got %d (counting the piped value)", fewest, len(ft.Params), got)))
 			} else {
-				c.addError(pipeCall.Line, 1, fmt.Sprintf(
-					"expected %d arguments, got %d (counting the piped value)", fewest, got))
+				c.report(errAt(pipeCall, fmt.Sprintf(
+					"expected %d arguments, got %d (counting the piped value)", fewest, got)))
 			}
 		}
 		pipeSlots = computePipeArgSlots(pipeCall.Args, argShift, c.callDefParams(pipeCall.Func), ft.Params)
 		c.routeAroundSeed(pipeCall, pipeCall.Args, pipeSlots, len(ft.Params))
 		for _, na := range positionalNamedConflicts(pipeCall.Args, pipeSlots, c.callDefParams(pipeCall.Func), argShift) {
-			c.addError(na.Line, 1, fmt.Sprintf("parameter '%s' already has a value", na.Name))
+			c.report(errAt(na, fmt.Sprintf("parameter '%s' already has a value", na.Name)))
 		}
 		c.checkRequiredSlotsFilled(pipeCall, pipeCall.Args, pipeSlots, pipedSlot, ft.Params)
 	}
@@ -7787,6 +7787,23 @@ func interfaceBoundNames(bounds []*InterfaceType) string {
 	return strings.Join(names, ", ")
 }
 
+// arityError is msg, a wrong argument count at call, placed where the
+// count goes wrong: over the arguments past the callee's last parameter
+// when there are too many, and over the call when there are too few. args
+// are the arguments the call writes, params the callee's parameter count,
+// and shift the arguments it passes that args does not hold (1 for a pipe
+// stage's piped value).
+func arityError(call *ast.Call, args []ast.Node, params, shift int, msg string) TypeError {
+	if first := params - shift; first >= 0 && first < len(args) {
+		e := errAt(args[first], msg)
+		if sp, ok := spanOf(args[len(args)-1]); ok && e.EndLine > 0 {
+			e.EndLine, e.EndCol = sp.EndLine, sp.EndCol
+		}
+		return e
+	}
+	return errAt(call, msg)
+}
+
 func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 	if _, ok := n.Func.(*ast.SelfExpr); ok {
 		return c.checkSelfCall(n)
@@ -8045,11 +8062,11 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 			// Reported: the callee holds a named function whose defaults
 			// apply only to a call of it by name.
 		} else if ft.DefaultCount > 0 {
-			c.addError(n.Line, 1, fmt.Sprintf(
-				"expected %d to %d arguments, got %d", minArgs, len(ft.Params), len(n.Args)))
+			c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
+				"expected %d to %d arguments, got %d", minArgs, len(ft.Params), len(n.Args))))
 		} else {
-			c.addError(n.Line, 1, fmt.Sprintf(
-				"expected %d arguments, got %d", len(ft.Params), len(n.Args)))
+			c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
+				"expected %d arguments, got %d", len(ft.Params), len(n.Args))))
 		}
 	}
 
@@ -8062,7 +8079,7 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 	posSlots := computePositionalSlots(n.Args, ft.Params, c.callDefParams(n.Func))
 	if !isDispatch {
 		for _, na := range positionalNamedConflicts(n.Args, posSlots, c.callDefParams(n.Func), 0) {
-			c.addError(na.Line, 1, fmt.Sprintf("parameter '%s' already has a value", na.Name))
+			c.report(errAt(na, fmt.Sprintf("parameter '%s' already has a value", na.Name)))
 		}
 		if len(n.Args) >= minArgs && len(n.Args) <= len(ft.Params) {
 			c.checkRequiredSlotsFilled(n, n.Args, posSlots, -1, ft.Params)
@@ -8444,11 +8461,11 @@ func (c *checker) isTestingCheckCall(n *ast.Call) bool {
 func (c *checker) checkTestingCheckCall(n *ast.Call) Type {
 	line, col := testingCheckKeywordPos(n)
 	if len(n.Args) != 1 {
-		c.addError(n.Line, 1, fmt.Sprintf("testing.check expects 1 argument, got %d", len(n.Args)))
+		c.report(arityError(n, n.Args, 1, 0, fmt.Sprintf("testing.check expects 1 argument, got %d", len(n.Args))))
 		return c.resultType(TypeUnit, c.assertionFailureType())
 	}
 	if _, ok := n.Args[0].(*ast.NamedArg); ok {
-		c.addError(n.Line, 1, "testing.check expects a positional argument")
+		c.report(errAt(n.Args[0], "testing.check expects a positional argument"))
 		return c.resultType(TypeUnit, c.assertionFailureType())
 	}
 
@@ -8545,8 +8562,7 @@ func (c *checker) checkRequiredSlotsFilled(call *ast.Call, args []ast.Node, slot
 				break
 			}
 		}
-		line, col := stmtStart(call)
-		c.addError(line, col, msg)
+		c.report(errAt(call, msg))
 		return
 	}
 }
@@ -9410,11 +9426,11 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		if c.tooFewThroughFuncValue(n, len(ft.Params), len(n.Args), false) {
 			// Reported, as in checkCall.
 		} else if ft.DefaultCount > 0 {
-			c.addError(n.Line, 1, fmt.Sprintf(
-				"expected %d to %d arguments, got %d", minArgs, len(ft.Params), len(n.Args)))
+			c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
+				"expected %d to %d arguments, got %d", minArgs, len(ft.Params), len(n.Args))))
 		} else {
-			c.addError(n.Line, 1, fmt.Sprintf(
-				"expected %d arguments, got %d", len(ft.Params), len(n.Args)))
+			c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
+				"expected %d arguments, got %d", len(ft.Params), len(n.Args))))
 		}
 	}
 
@@ -9427,8 +9443,8 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	if n.TypeArgs != nil {
 		tps := collectOrderedTypeParams(ft)
 		if len(n.TypeArgs) != len(tps) {
-			c.addError(n.Line, 1, fmt.Sprintf(
-				"expected %d type argument(s), got %d", len(tps), len(n.TypeArgs)))
+			c.report(errAt(n, fmt.Sprintf(
+				"expected %d type argument(s), got %d", len(tps), len(n.TypeArgs))))
 		}
 		// A type argument that names no type is the error an annotation
 		// naming it gives (`unknown type "Nope"`); ignoring it let
@@ -9522,7 +9538,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	posSlots := computePositionalSlots(n.Args, ft.Params, defParams)
 	c.routeAroundSeed(n, n.Args, posSlots, len(ft.Params))
 	for _, na := range positionalNamedConflicts(n.Args, posSlots, c.callDefParams(n.Func), 0) {
-		c.addError(na.Line, 1, fmt.Sprintf("parameter '%s' already has a value", na.Name))
+		c.report(errAt(na, fmt.Sprintf("parameter '%s' already has a value", na.Name)))
 	}
 	if len(n.Args) >= minArgs && len(n.Args) <= len(ft.Params) {
 		c.checkRequiredSlotsFilled(n, n.Args, posSlots, -1, ft.Params)
@@ -10470,13 +10486,13 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 		// exactly one argument).
 		if _, isTuple := resolveTypeVar(argTy).(*TupleType); isTuple {
 			if err := c.unify(inner, argTy, nil); err != nil {
-				c.addError(n.Line, 1, err.Error())
+				c.report(errAt(n.Args[0], err.Error()))
 			}
 			return
 		}
 		// Single non-tuple arg.
 		if argTy != nil {
-			c.addMismatch(n.Line, 1, inner, argTy, c.typef("%s wraps %s, got %s", dt.Name, inner, argTy))
+			c.addMismatch(argLine, argCol, inner, argTy, c.typef("%s wraps %s, got %s", dt.Name, inner, argTy))
 		}
 		return
 	}
@@ -10486,8 +10502,8 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 	for _, arg := range n.Args {
 		c.checkNode(arg)
 	}
-	c.report(TypeError{Line: n.Line, Col: 1, Message: fmt.Sprintf(
-		"%s takes one argument, its tuple %s; got %d", dt.Name, inner, len(n.Args))}.WithHint(fmt.Sprintf(
+	c.report(arityError(n, n.Args, 1, 0, fmt.Sprintf(
+		"%s takes one argument, its tuple %s; got %d", dt.Name, inner, len(n.Args))).WithHint(fmt.Sprintf(
 		"build it from the elements with `#%s(...)`, or from a tuple with `%s(#(...))`", dt.Name, dt.Name)))
 }
 
@@ -10521,9 +10537,9 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 		for _, arg := range n.Args {
 			c.checkNode(arg)
 		}
-		c.addError(n.Line, 1, fmt.Sprintf(
+		c.report(arityError(n, n.Args, 1, 0, fmt.Sprintf(
 			"%s takes 1 argument, got %d; expected %s(#{...}) with the struct's fields",
-			st.Name, len(n.Args), st.Name))
+			st.Name, len(n.Args), st.Name)))
 		return st
 	}
 

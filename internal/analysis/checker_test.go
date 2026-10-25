@@ -1,6 +1,8 @@
 package analysis
 
 import (
+	"fmt"
+
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
@@ -4144,6 +4146,34 @@ func TestNaming_ImportTypeNameUnderscore_Rejected(t *testing.T) {
 	src := `import std/maybe.{Some_Thing}`
 	_, errs := checkSource(src)
 	expectError(t, errs, "PascalCase")
+}
+
+// A wrong argument count on a call of another file's `pub fn` is placed as
+// any call's is: over the extra arguments, or over the call when it is
+// short (TestArityErrorsAreAtTheCall covers the other call forms).
+func TestArity_FileQualifiedUserFunctionIsAtTheCall(t *testing.T) {
+	for _, tc := range []struct{ call, message, span string }{
+		{"other.g(1, 2)", "expected 1 arguments, got 2", "4:18-4:19"},
+		{"other.g()", "expected 1 arguments, got 0", "4:7-4:16"},
+	} {
+		src := "import other\n\nfn main() {\n  _ = " + tc.call + "\n}\n"
+		_, errs := checkSourceWithModules(t, src, map[string]string{
+			"other": "pub fn g(a: Int) -> Int {\n  a\n}\n",
+		})
+		found := false
+		for _, e := range errs {
+			if e.Message != tc.message {
+				continue
+			}
+			found = true
+			if got := fmt.Sprintf("%d:%d-%d:%d", e.Line, e.Col, e.EndLine, e.EndCol); got != tc.span {
+				t.Errorf("%s: span = %s, want %s", tc.call, got, tc.span)
+			}
+		}
+		if !found {
+			t.Errorf("%s: no error %q; got %v", tc.call, tc.message, errs)
+		}
+	}
 }
 
 func TestNaming_TypeImportAliasSnakeCase_Rejected(t *testing.T) {
