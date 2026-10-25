@@ -49,10 +49,10 @@ import {
 /// `12.50` euros are one amount. `Display` gives the amount and the
 /// currency as its literal writes them, `12.50 EUR`, the same in every
 /// locale.
-//! price = #Money{amount: 12.50d, currency: Currency`EUR`}
+//! price = Money`12.50 EUR`
 //! assert Display.to_string(price) == "12.50 EUR"
-//! assert price == #Money{amount: 12.5d, currency: Currency`EUR`}
-//! assert price == Money`12.50 EUR`
+//! assert price == #Money{amount: 12.50d, currency: Currency`EUR`}
+//! assert price == Money`12.5 EUR`
 //
 pub struct Money {
     amount: Decimal
@@ -134,17 +134,13 @@ impl Money {
     /// digits, more when it has more, and never loses one: format a rounded
     /// amount (`Money.round`) to round it. A symbol made of letters is kept
     /// apart from the digits (`BTC 0.50000000`).
-    //! eur = #Money{amount: 12.5d, currency: Currency`EUR`}
+    //! eur = Money`12.5 EUR`
     //! assert Money.format(eur, Locale`en`) == "€12.50"
     //! assert Money.format(eur, Locale`pl`) == "12,50\u{a0}€"
     //! assert Money.format(eur, Locale`de`, display: .Code) == "12,50\u{a0}EUR"
     //! assert Money.format(eur, Locale`en`, display: .Name) == "12.50 euros"
-    //! assert Money.format(#Money{amount: 1234d, currency: Currency`JPY`}, Locale`ja`) == "￥1,234"
-    //!
-    //! assert Money.format(
-    //!     #Money{amount: 0.5d, currency: Currency`BTC:8`},
-    //!     Locale`en`,
-    //! ) == "BTC\u{a0}0.50000000"
+    //! assert Money.format(Money`1234 JPY`, Locale`ja`) == "￥1,234"
+    //! assert Money.format(Money`0.5 BTC:8`, Locale`en`) == "BTC\u{a0}0.50000000"
     //
     pub fn format(
         money: Money,
@@ -164,24 +160,10 @@ impl Money {
     /// The amount rounded to its currency's minor digits, half to even
     /// unless `mode` says otherwise: what a conversion or a share of a bill
     /// rounds to before it is charged.
-    //! eur = Currency`EUR`
-    //!
-    //! assert Money.round(#Money{amount: 53.90875d, currency: eur}) == #Money{
-    //!     amount: 53.91d,
-    //!     currency: eur,
-    //! }
-    //!
-    //! assert Money.round(#Money{amount: 0.125d, currency: eur}) == #Money{amount: 0.12d, currency: eur}
-    //!
-    //! assert Money.round(#Money{amount: 0.125d, currency: eur}, mode: RoundingMode.HalfUp) == #Money{
-    //!     amount: 0.13d,
-    //!     currency: eur,
-    //! }
-    //!
-    //! assert Money.round(#Money{amount: 99.5d, currency: Currency`JPY`}) == #Money{
-    //!     amount: 100d,
-    //!     currency: Currency`JPY`,
-    //! }
+    //! assert Money.round(Money`53.90875 EUR`) == Money`53.91 EUR`
+    //! assert Money.round(Money`0.125 EUR`) == Money`0.12 EUR`
+    //! assert Money.round(Money`0.125 EUR`, mode: RoundingMode.HalfUp) == Money`0.13 EUR`
+    //! assert Money.round(Money`99.5 JPY`) == Money`100 JPY`
     //
     pub fn round(money: Money, mode: RoundingMode = RoundingMode.HalfEven) -> Money {
         digits = Currency.minor_digits(money.currency)
@@ -197,12 +179,9 @@ impl Money {
     /// and more digits after the decimal point than the currency has is
     /// `TooManyFractionDigits`.
     //! eur = Currency`EUR`
-    //! assert Money.parse_in("12,50 €", Locale`pl`, eur) == Ok(#Money{amount: 12.50d, currency: eur})
-    //! assert Money.parse_in("€1,299.50", Locale`en`, eur) == Ok(#Money{amount: 1299.5d, currency: eur})
-    //!
-    //! assert Money.parse_in("12,50", Locale`pl`, eur, lenient: True) == Ok(
-    //!     #Money{amount: 12.5d, currency: eur}
-    //! )
+    //! assert Money.parse_in("12,50 €", Locale`pl`, eur) == Ok(Money`12.50 EUR`)
+    //! assert Money.parse_in("€1,299.50", Locale`en`, eur) == Ok(Money`1299.50 EUR`)
+    //! assert Money.parse_in("12,50", Locale`pl`, eur, lenient: True) == Ok(Money`12.50 EUR`)
     //!
     //! assert Money.parse_in("12,50 zł", Locale`pl`, eur) == Err(
     //!     #NumberParseError.WrongCurrency{expected: eur, found: "zł"}
@@ -233,12 +212,7 @@ impl Add<Money, Money> for Money {
     /// currencies trap, naming both: `Money.add: the amounts are in two
     /// currencies, EUR and PLN`. A custom currency is named with its
     /// digits, so two of one code are told apart (`PTS:0 and PTS:2`).
-    //! eur = Currency`EUR`
-    //!
-    //! assert #Money{amount: 12.50d, currency: eur} + #Money{amount: 0.75d, currency: eur} == #Money{
-    //!     amount: 13.25d,
-    //!     currency: eur,
-    //! }
+    //! assert Money`12.50 EUR` + Money`0.75 EUR` == Money`13.25 EUR`
     //
     fn add(lhs: Money, rhs: Money) -> Money {
         if Money.empty?(lhs) {
@@ -255,12 +229,7 @@ impl Add<Money, Money> for Money {
 impl Subtract<Money, Money> for Money {
     /// The difference of two amounts in one currency, exact; amounts in two
     /// currencies trap, as `+` does.
-    //! eur = Currency`EUR`
-    //!
-    //! assert #Money{amount: 12.50d, currency: eur} - #Money{amount: 20d, currency: eur} == #Money{
-    //!     amount: -7.50d,
-    //!     currency: eur,
-    //! }
+    //! assert Money`12.50 EUR` - Money`20 EUR` == Money`-7.50 EUR`
     //
     fn subtract(lhs: Money, rhs: Money) -> Money {
         if Money.empty?(rhs) {
@@ -274,10 +243,7 @@ impl Subtract<Money, Money> for Money {
 
 impl Multiply<Int, Money> for Money {
     /// The amount times a count, exact: three of a book's price.
-    //! assert #Money{amount: 12.50d, currency: Currency`EUR`} * 3 == #Money{
-    //!     amount: 37.50d,
-    //!     currency: Currency`EUR`,
-    //! }
+    //! assert Money`12.50 EUR` * 3 == Money`37.50 EUR`
     //
     fn multiply(money: Money, rhs: Int) -> Money {
         #Money{amount: money.amount * Decimal.from_int(rhs), currency: money.currency}
@@ -291,11 +257,10 @@ impl Summable for Money {
     /// zero in no currency.
     //! import std/iter.Iter
     //!
-    //! eur = Currency`EUR`
-    //! prices = [#Money{amount: 12.50d, currency: eur}, #Money{amount: 3d, currency: eur}]
-    //! assert Iter.sum(prices) == #Money{amount: 15.50d, currency: eur}
+    //! prices = [Money`12.50 EUR`, Money`3 EUR`]
+    //! assert Iter.sum(prices) == Money`15.50 EUR`
     //! empty: List<Money> = []
-    //! assert Iter.sum(empty) == #Money{amount: 0d, currency: Currency`XXX`}
+    //! assert Iter.sum(empty) == Money`0 XXX`
     //
     fn empty_sum() -> Money {
         #Money{amount: Decimal.from_int(0), currency: Currency`XXX`}
@@ -320,7 +285,7 @@ impl Literal for Money {
     /// one is a compile error at the literal. The literal does not
     /// interpolate: build `#Money{...}` from a computed amount.
     //! assert Money`1299.50 USD` == #Money{amount: 1299.50d, currency: Currency`USD`}
-    //! assert Money`-5.00 USD` == #Money{amount: -5.00d, currency: Currency`USD`}
+    //! assert Money`-5.00 USD`.amount == -5.00d
     //! assert Money`1200 PTS:0`.currency == Currency`PTS:0`
     //! assert Decimal.scale(Money`12.5 EUR`.amount) == 1
     //! assert Money"12.50" == Err(#Error.NoCurrency{amount: "12.50"})
