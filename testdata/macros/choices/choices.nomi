@@ -1,106 +1,111 @@
-// `one_of`: an enum whose variants carry nothing, named by the words of
-// its body.
-//
-//     import choices
-//
-//     /// How big a coffee is.
-//     pub choices.one_of! Size `small medium large`
-//
-// expands to
-//
-//     pub enum Size {
-//         Small
-//         Medium
-//         Large
-//     }
-//
-// and the compiler gives the enum the declaration's doc comment. A word
-// is snake_case and its variant PascalCase (`extra_large` is
-// `ExtraLarge`). The declaration declares a type, so its name is a type
-// name. The macro reads no file, so it writes `expand` alone.
-import std/macro.{Body, Declaration, ExpandCall, Expansion, Macro, Source, pascal_case}
+import {
+    std/json.Json
+    std/macro.{Body, Declaration, ExpandCall, Expansion, Macro, Source, Span, pascal_case}
+}
 
-/// An enum whose variants carry nothing, named by the words of its body.
+/// An enum whose variants are the words of the body:
+/// ``choices.one_of! Size `small medium large` ``.
 pub macro one_of: OneOf
 
 type OneOf
 
-/// A word of the body: its text and where it starts in the body's text.
-struct Word {
-    text: String
-    start: Int
-}
-
 impl Macro for OneOf {
     fn expand(call: ExpandCall) -> Expansion {
         decl = call.decl
-
         type_name = pascal_case(decl.name)
 
         if type_name != decl.name {
-            return Declaration.error(
-                decl,
+            return Expansion.error(
+                decl.name_span,
                 "a `one_of` declares a type, so its name is a type name: `${type_name}`",
             )
         }
 
-        body = case decl.body {
-            Some(b) ->
-                b
+        Some(body) = decl.body else {
+            return Declaration.error(decl, "write the variants as the body: `small medium large`")
+        }
 
-            None ->
-                return Declaration.error(
-                    decl,
-                    "write the variants as the body: ``one_of! Size `small medium large` ``",
-                )
+        found = words(body)
+
+        if Some(#(_, span)) = Iter.find(found, fn #(word, _) -> !snake_case?(word)) {
+            return Expansion.error(span, "a variant is a snake_case word, such as `extra_large`")
         }
 
         visibility = if decl.public { "pub " } else { "" }
         start = Source.new() |> Source.add("${visibility}enum ${decl.name} {\n")
 
-        source = Iter.reduce(
-            words(body.text),
-            fn source, word -> variant(source, body, word),
+        Iter.reduce(
+            found,
+            fn source, #(word, span) -> {
+                source
+                |> Source.add("    ")
+                |> Source.mapped(pascal_case(word), span, hint: Some("each word names one variant"))
+                |> Source.add("\n")
+            },
             from: start,
         )
-
-        source |> Source.add("}\n") |> Source.expansion()
+        |> Source.add("}\n")
+        |> Source.expansion()
     }
 }
 
-/// The words of `text`, separated by spaces, tabs and line breaks.
-fn words(text: String) -> List<Word> {
-    #(found, word, start, _) = Iter.reduce(
-        text,
-        fn #(found, word, start, at), c -> {
-            if c == " " or c == "\t" or c == "\n" or c == "\u{d}\n" {
-                #(with_word(found, word, start), "", at + 1, at + 1)
+/// The words of the body, separated by spaces or line breaks, each with
+/// its span.
+fn words(body: Body) -> List<#(String, Span)> {
+    pieces = body.text |> String.replace("\n", " ") |> String.split(" ")
+
+    #(found, _) = Iter.reduce(
+        pieces,
+        fn #(found, at), word -> {
+            end = at + String.length(word)
+
+            if word == "" {
+                #(found, end + 1)
             } else {
-                #(found, word + c, start, at + 1)
+                #([#(word, Body.span_at(body, at, end)), ..found], end + 1)
             }
         },
-        from: #([], "", 0, 0),
+        from: #([], 0),
     )
 
-    with_word(found, word, start) |> Iter.reverse()
+    Iter.reverse(found)
 }
 
-/// `found`, last first, with the word `text` at `start` when it is one.
-fn with_word(found: List<Word>, text: String, start: Int) -> List<Word> {
-    if text == "" {
-        found
-    } else {
-        [#Word{text, start}, ..found]
+/// Whether `word` is a snake_case name, such as `extra_large`.
+fn snake_case?(word: String) -> Bool {
+    letters = String.to_codepoints(word)
+    lower? = fn c: Codepoint -> c >= 'a' and c <= 'z'
+    first = Iter.first(letters) |> Maybe.map(lower?) |> Maybe.with_default(False)
+    first and Iter.all?(letters, fn c -> lower?(c) or c >= '0' and c <= '9' or c == '_')
+}
+
+/// The call `expand` gets for ``pub choices.one_of! Size `text` ``.
+fn size(text: String) -> ExpandCall {
+    at = #Span{file: "sizes.nomi", line: 4, col: 27, end_line: 4, end_col: 27}
+
+    decl = #Declaration{
+        keyword: "one_of",
+        name: "Size",
+        public: True,
+        params: [],
+        result: None,
+        body: Some(#Body{text, span: at, start_line: 4, start_col: 27, indent_col: 1, tag: None}),
+        doc: "",
+        file: "sizes.nomi",
+        span: at,
+        name_span: at,
     }
+
+    #ExpandCall{decl, config: Json.Null, inputs: [], sites: []}
 }
 
-/// source with the variant `word` names, at the word: `extra_large` is
-/// `ExtraLarge`.
-fn variant(source: Source, body: Body, word: Word) -> Source {
-    span = Body.span_at(body, word.start, word.start + String.length(word.text))
+test "each word is a variant, and a word that is not a name is an error at the word" {
+    expansion = OneOf.expand(size("small medium large"))
+    assert expansion.source == "pub enum Size {\n    Small\n    Medium\n    Large\n}\n"
 
-    source
-    |> Source.add("    ")
-    |> Source.mapped(pascal_case(word.text), span)
-    |> Source.add("\n")
+    problems = OneOf.expand(size("small 12oz large")).diagnostics
+
+    assert Iter.map(problems, fn d -> #(d.message, d.span.col)) |> Iter.to_list() == [
+        #("a variant is a snake_case word, such as `extra_large`", 33),
+    ]
 }

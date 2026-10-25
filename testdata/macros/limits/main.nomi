@@ -1,9 +1,0 @@
-import {
-    std/io
-    limits
-}
-
-fn main() {
-    io.print(limits.max_upload())
-    io.print(limits.cache_size())
-}

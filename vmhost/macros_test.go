@@ -274,8 +274,8 @@ func TestMacro_ADeclarationNamesAType(t *testing.T) {
 	// The macro sees the case of the name itself.
 	writeFile(t, sizes, "import choices\n\npub choices.one_of! size `small medium large`\n")
 	text = checkText(t, main)
-	if !strings.Contains(text, "a `one_of` declares a type, so its name is a type name: `Size`") || !strings.Contains(text, "sizes.nomi:3:13") {
-		t.Errorf("a lowercase name is not the macro's error at the declaration:\n%s", text)
+	if !strings.Contains(text, "a `one_of` declares a type, so its name is a type name: `Size`") || !strings.Contains(text, "sizes.nomi:3:21") {
+		t.Errorf("a lowercase name is not the macro's error at the name:\n%s", text)
 	}
 }
 

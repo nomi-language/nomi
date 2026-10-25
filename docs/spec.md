@@ -1447,7 +1447,7 @@ Nominal record types are declared with `struct` — snake_case field names follo
 
 Struct *declarations* take a single space before `{` (matching every other brace-bodied declaration keyword); struct *construction* uses no space (`#Foo{a: 3, b: "x"}`).
 
-Each name in a declaration is declared once: a struct field, a struct-shaped variant's field, an enum variant, an interface function, or a function's or lambda's parameter declared twice is a compile error at the second (``field 'x' is declared twice in struct `Point`; the first is at line 2``), as a repeated field in an anonymous record type is. Two fields on one line of a struct body, or two functions on one line of an interface body, are a parse error; a semicolon may separate them.
+Each name in a declaration is declared once: a struct field, a struct-shaped variant's field, an enum variant, an interface function, or a function's or lambda's parameter declared twice is a compile error at the second (``field 'x' is declared twice in struct `Point` ``, with a note at the first), as a repeated field in an anonymous record type is. Two fields on one line of a struct body, or two functions on one line of an interface body, are a parse error; a semicolon may separate them.
 
 The newline-separated field layout applies only to **declaration bodies**. Anonymous struct *type expressions* (`#{name: String, age: Int}` in type position), struct construction literals (`#Foo{a: 3}`), struct-shaped enum variant payloads (`Card {rank: Int}`), and pattern syntax all keep their comma-separated shape unchanged.
 
@@ -11915,8 +11915,8 @@ takes far longer than any should; that is reported as an internal failure,
 not as the macro's answer, is never cached, and the next check runs the
 macro again. A declaration whose run is refused or stopped, or whose
 macro's module does not check, declares nothing, and the program reports
-it alone, as it reports one the macro declined: `` the macro `bytes`
-(module sizes) could not expand `sizes.bytes! max_upload`: its module
+it alone, as it reports one the macro declined: `` the macro `one_of`
+(module choices) could not expand `choices.one_of! Size`: its module
 does not check: ... `` at the declaration, beside the macro module's own
 errors in its files, and no error at a use of what it would have
 declared. So `nomi check`, `nomi fmt` and the language server run no

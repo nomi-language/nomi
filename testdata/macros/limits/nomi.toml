@@ -1,3 +1,0 @@
-[module]
-name = "limits"
-entry_points = ["main"]

@@ -90,10 +90,10 @@ const (
 
 // chapterProject lays out one of the chapter's projects in a fresh
 // directory and answers its root: app is shop (with csvdata in
-// macros/csvdata) or limits (with sizes in macros/sizes).
+// macros/csvdata) or cafe (with choices in macros/choices).
 func chapterProject(t *testing.T, app string, layout macroLayout) string {
 	t.Helper()
-	macro := map[string]string{"shop": "csvdata", "limits": "sizes"}[app]
+	macro := map[string]string{"shop": "csvdata", "cafe": "choices"}[app]
 	root := filepath.Join(t.TempDir(), app)
 	copyTree(t, filepath.Join(macroFixture, app), root)
 	if layout != macroBare {
@@ -125,7 +125,7 @@ func edit(t *testing.T, path, old, new string) {
 }
 
 // Every command the Macros chapter shows prints what the chapter quotes,
-// run on the fixture projects testdata/macros/shop and limits laid out as
+// run on the fixture projects testdata/macros/shop and cafe laid out as
 // the chapter lays them out, and the chapter's sources are the fixtures'.
 func TestMacroChapter_QuotesWhatTheCommandsPrint(t *testing.T) {
 	data, err := os.ReadFile(macroChapter)
@@ -161,18 +161,16 @@ func TestMacroChapter_QuotesWhatTheCommandsPrint(t *testing.T) {
 				t.Fatal(err)
 			}
 		}},
-		{"nomi expand limits.nomi", "limits", macroAdded, nil},
-		{"a String result", "limits", macroAdded, func(root string) {
-			edit(t, filepath.Join(root, "limits.nomi"), "max_upload -> Int", "max_upload -> String")
+		{"nomi expand sizes.nomi", "cafe", macroAdded, nil},
+		{"a repeated word", "cafe", macroAdded, func(root string) {
+			edit(t, filepath.Join(root, "sizes.nomi"), "`small medium large`", "`small medium small`")
 		}},
-		{"a fraction and an unknown unit", "limits", macroAdded, func(root string) {
-			limits := filepath.Join(root, "limits.nomi")
-			edit(t, limits, "`25 MiB`", "`2.5 MiB`")
-			edit(t, limits, "`2 GiB`", "`2 GB`")
+		{"a word that is not a name", "cafe", macroAdded, func(root string) {
+			edit(t, filepath.Join(root, "sizes.nomi"), "`small medium large`", "`small 12oz large`")
 		}},
-		{"nomi new sizes", "limits", macroBare, nil},
-		{"nomi add sizes", "limits", macroCopied, nil},
-		{"nomi test", "limits", macroAdded, nil},
+		{"nomi new choices", "cafe", macroBare, nil},
+		{"nomi add choices", "cafe", macroCopied, nil},
+		{"nomi test", "cafe", macroAdded, nil},
 	}
 
 	blocks := fences(t, chapter, "console")
@@ -205,8 +203,9 @@ func TestMacroChapter_QuotesWhatTheCommandsPrint(t *testing.T) {
 	}
 
 	// Errors the chapter quotes in a sentence: csvdata's refusal of a
-	// result that is not a Maybe, and the compiler's of an expansion that
-	// leaves out the declaration's `pub`.
+	// result that is not a Maybe, the compiler's of an expansion that
+	// leaves out the declaration's `pub`, and one_of's of a name that is
+	// not a type name.
 	for _, c := range []struct {
 		app   string
 		setup func(root string)
@@ -215,11 +214,14 @@ func TestMacroChapter_QuotesWhatTheCommandsPrint(t *testing.T) {
 		{"shop", func(root string) {
 			edit(t, filepath.Join(root, "tables.nomi"), "-> Maybe<Int>", "-> Int")
 		}, "a table answers `None` for a missing key, so write `-> Maybe<Int>`"},
-		{"limits", func(root string) {
-			sizes := filepath.Join(root, "macros", "sizes", "sizes.nomi")
-			edit(t, sizes, `"${visibility}fn `, `"fn `)
-			edit(t, sizes, "visibility = if", "_visibility = if")
+		{"cafe", func(root string) {
+			choices := filepath.Join(root, "macros", "choices", "choices.nomi")
+			edit(t, choices, `"${visibility}enum `, `"enum `)
+			edit(t, choices, "visibility = if", "_visibility = if")
 		}, "it should be `pub`, as the declaration is, a defect in the macro"},
+		{"cafe", func(root string) {
+			edit(t, filepath.Join(root, "sizes.nomi"), "one_of! Size", "one_of! size")
+		}, "a `one_of` declares a type, so its name is a type name: `Size`"},
 	} {
 		root := chapterProject(t, c.app, macroAdded)
 		c.setup(root)
@@ -230,7 +232,7 @@ func TestMacroChapter_QuotesWhatTheCommandsPrint(t *testing.T) {
 	}
 
 	// The sources the chapter shows are the fixtures': each file whole, and
-	// sizes.nomi as the macro and then its tests.
+	// choices.nomi as the macro and then its tests.
 	nomiBlocks := fences(t, chapter, "nomi")
 	csvBlocks := fences(t, chapter, "csv")
 	has := func(blocks []string, text string) bool {
@@ -248,17 +250,17 @@ func TestMacroChapter_QuotesWhatTheCommandsPrint(t *testing.T) {
 		}
 		return string(data)
 	}
-	sizes := read("sizes", "sizes.nomi")
-	macro, tests, ok := strings.Cut(sizes, "\n/// The call `expand` gets")
+	choices := read("choices", "choices.nomi")
+	macro, tests, ok := strings.Cut(choices, "\n/// The call `expand` gets")
 	if !ok {
-		t.Fatal("sizes.nomi has no test helper")
+		t.Fatal("choices.nomi has no test helper")
 	}
 	for name, text := range map[string]string{
-		"shop/tables.nomi":         read("shop", "tables.nomi"),
-		"shop/main.nomi":           read("shop", "main.nomi"),
-		"limits/limits.nomi":       read("limits", "limits.nomi"),
-		"sizes/sizes.nomi (macro)": macro,
-		"sizes/sizes.nomi (tests)": "/// The call `expand` gets" + tests,
+		"shop/tables.nomi":             read("shop", "tables.nomi"),
+		"shop/main.nomi":               read("shop", "main.nomi"),
+		"cafe/sizes.nomi":              read("cafe", "sizes.nomi"),
+		"choices/choices.nomi (macro)": macro,
+		"choices/choices.nomi (tests)": "/// The call `expand` gets" + tests,
 	} {
 		if !has(nomiBlocks, text) {
 			t.Errorf("the chapter shows no ```nomi block that is %s:\n%s", name, text)

@@ -263,103 +263,133 @@ runs. Each run reads the files again and runs every macro in the program.
 ## Writing a macro
 
 A macro is a type that implements the [`Macro`](/reference/macro/)
-interface from `std/macro`. Here is a small one, `sizes.bytes!`. It lets
-you write a number of bytes with its unit, and checks the number and the
-unit while the program is checked. A project's `limits.nomi`
-uses it:
+interface from `std/macro`. A macro is for declarations. A value checked
+at compile time is a [typed literal](/typed-literals/)'s job.
+
+Here is a small macro, `choices.one_of!`. It declares an enum whose
+variants are the words of its body. A café's `sizes.nomi` uses it:
 
 ```nomi
-import sizes
+import choices
 
-pub sizes.bytes! max_upload -> Int `25 MiB`
-
-pub sizes.bytes! cache_size -> Int `2 GiB`
+/// How big a coffee is.
+pub choices.one_of! Size `small medium large`
 ```
 
-This is the macro, in the `sizes` module's `sizes.nomi`:
+That line declares the same type as `pub enum Size { Small Medium Large }`.
+No function or value can declare a type, so this takes a macro.
+
+This is the macro, in the `choices` module's `choices.nomi`:
 
 ```nomi
 import {
     std/json.Json
-    std/macro.{Body, Declaration, ExpandCall, Expansion, Macro, Source, Span, TypeText}
+    std/macro.{Body, Declaration, ExpandCall, Expansion, Macro, Source, Span, pascal_case}
 }
 
-/// A number of bytes, written with its unit: ``sizes.bytes! limit -> Int `25 MiB` ``.
-pub macro bytes: ByteSize
+/// An enum whose variants are the words of the body:
+/// ``choices.one_of! Size `small medium large` ``.
+pub macro one_of: OneOf
 
-type ByteSize
+type OneOf
 
-impl Macro for ByteSize {
+impl Macro for OneOf {
     fn expand(call: ExpandCall) -> Expansion {
         decl = call.decl
+        type_name = pascal_case(decl.name)
 
-        #(body, result) = case #(decl.body, decl.result) {
-            #(Some(b), Some(r)) -> #(b, r)
-            _ -> return Declaration.error(decl, "write a size as ``name -> Int `25 MiB` ``")
+        if type_name != decl.name {
+            return Expansion.error(
+                decl.name_span,
+                "a `one_of` declares a type, so its name is a type name: `${type_name}`",
+            )
         }
 
-        #(number, unit) = case String.split(body.text, " ") {
-            [n, u] -> #(n, u)
-            _ -> return Expansion.error(body.span, "write a number and a unit: `25 MiB`")
+        Some(body) = decl.body else {
+            return Declaration.error(decl, "write the variants as the body: `small medium large`")
         }
 
-        number_span = Body.span_at(body, 0, String.length(number))
-        unit_start = String.length(number) + 1
-        unit_span = Body.span_at(body, unit_start, unit_start + String.length(unit))
+        found = words(body)
 
-        if String.to_int(number) |> Maybe.none?() {
-            return Expansion.error(number_span, "the number is a whole number of units: `2560 KiB`")
-        }
-
-        scale = case unit {
-            "B" -> 1
-            "KiB" -> 1024
-            "MiB" -> 1024 * 1024
-            "GiB" -> 1024 * 1024 * 1024
-            _ -> return Expansion.error(unit_span, "the unit is B, KiB, MiB or GiB")
+        if Some(#(_, span)) = Iter.find(found, fn #(word, _) -> !snake_case?(word)) {
+            return Expansion.error(span, "a variant is a snake_case word, such as `extra_large`")
         }
 
         visibility = if decl.public { "pub " } else { "" }
+        start = Source.new() |> Source.add("${visibility}enum ${decl.name} {\n")
 
-        Source.new()
-        |> Source.add("${visibility}fn ${decl.name}() -> ")
-        |> Source.mapped(result.text, result.span)
-        |> Source.add(" {\n    ")
-        |> Source.mapped("${number} * ${scale}", body.span)
-        |> Source.add("\n}\n")
+        Iter.reduce(
+            found,
+            fn source, #(word, span) -> {
+                source
+                |> Source.add("    ")
+                |> Source.mapped(pascal_case(word), span, hint: Some("each word names one variant"))
+                |> Source.add("\n")
+            },
+            from: start,
+        )
+        |> Source.add("}\n")
         |> Source.expansion()
     }
 }
+
+/// The words of the body, separated by spaces or line breaks, each with
+/// its span.
+fn words(body: Body) -> List<#(String, Span)> {
+    pieces = body.text |> String.replace("\n", " ") |> String.split(" ")
+
+    #(found, _) = Iter.reduce(
+        pieces,
+        fn #(found, at), word -> {
+            end = at + String.length(word)
+
+            if word == "" {
+                #(found, end + 1)
+            } else {
+                #([#(word, Body.span_at(body, at, end)), ..found], end + 1)
+            }
+        },
+        from: #([], 0),
+    )
+
+    Iter.reverse(found)
+}
+
+/// Whether `word` is a snake_case name, such as `extra_large`.
+fn snake_case?(word: String) -> Bool {
+    letters = String.to_codepoints(word)
+    lower? = fn c: Codepoint -> c >= 'a' and c <= 'z'
+    first = Iter.first(letters) |> Maybe.map(lower?) |> Maybe.with_default(False)
+    first and Iter.all?(letters, fn c -> lower?(c) or c >= '0' and c <= '9' or c == '_')
+}
 ```
 
-`pub macro bytes: ByteSize` declares the keyword and the type that expands
+`pub macro one_of: OneOf` declares the keyword and the type that expands
 it. The file must implement `Macro` for that type, and `pub` lets other
-modules use the keyword. (`Json`, `Span` and `TypeText` are for the tests
-further down.)
+modules use the keyword. (`Json` is for the test further down.)
 
 The compiler calls `expand` once for each declaration. Its `ExpandCall`
 holds `decl`, the declaration as you wrote it: its name, whether it is
 `pub`, its parameters and result type, and its body, each with where it
-is. Types arrive as text. The macro copies them into the code it writes,
-and the checker resolves them there. The call also holds `config`, the
-macro's table from `nomi.toml` as `Json`, and `inputs`, the files the macro
-asked to read. A macro that reads files also writes `request`, which
-returns the paths: csvdata's returns `#Request{files: [path]}`. `bytes`
-reads none, so it uses the default `request`, which asks for nothing.
+is. The call also holds `config`, the macro's table from `nomi.toml` as
+`Json`, and `inputs`, the files the macro asked to read. A macro that reads
+files also writes `request`, which returns the paths: csvdata's returns
+`#Request{files: [path]}`. `one_of` reads none, so it uses the default
+`request`, which asks for nothing.
 
-`bytes` splits the body into a number and a unit and writes a function
-that multiplies them:
+`one_of` checks that the name is a type name, splits the body into words,
+checks each word, and writes an enum with one variant per word.
+`pascal_case` makes `Small` from `small` and `ExtraLarge` from
+`extra_large`:
 
 ```console
-$ nomi expand limits.nomi
-// sizes.bytes! max_upload (line 3), expanded by the macro bytes of module sizes
-pub fn max_upload() -> Int {
-    25 * 1048576
-}
-
-// sizes.bytes! cache_size (line 5), expanded by the macro bytes of module sizes
-pub fn cache_size() -> Int {
-    2 * 1073741824
+$ nomi expand sizes.nomi
+// choices.one_of! Size (line 4), expanded by the macro one_of of module choices
+/// How big a coffee is.
+pub enum Size {
+    Small
+    Medium
+    Large
 }
 ```
 
@@ -367,7 +397,7 @@ It writes `pub` when the declaration has it, because the compiler checks
 that. A version that always left `pub` out would get an error at each
 declaration, ending
 ``it should be `pub`, as the declaration is, a defect in the macro``.
-It writes no doc comment, because the compiler gives the function the
+It writes no doc comment, because the compiler gives the enum the
 declaration's.
 
 ### Mapping code to what the user wrote
@@ -379,55 +409,55 @@ was made from, a place in the user's file or in an input.
 `Source.string_literal` adds a string from the input as a Nomi string
 literal, so a quote or a `${` in it stays text.
 
-The mapping is what keeps errors on code the user wrote. `bytes` maps the
-result type to the declaration's `Int` and the multiplication to the body.
-Declare `-> String` and the checker's error lands on the body, with a note
-at the type:
+The mapping is what keeps errors on code the user wrote. `words` gives
+each word its span with `Body.span_at(body, start, end)`, which counts as
+`String.slice` counts, and `one_of` maps each variant to its word. Write
+a word twice and the checker's error lands on the second one, with the
+hint the macro gave and a note at the first:
 
 ```console
-$ nomi check limits.nomi
-error: return type mismatch: expected String, got Int
- --> limits.nomi:3:40
+$ nomi check sizes.nomi
+error: variant 'Small' is declared twice in enum `Size`
+ --> sizes.nomi:4:40
   |
-3 | pub sizes.bytes! max_upload -> String `25 MiB`
-  |                                        ^^^^^^
-  = note: the return type is declared here: limits.nomi:3:32
+4 | pub choices.one_of! Size `small medium small`
+  |                                        ^^^^^
+  = help: each word names one variant
+  = note: the first is here: sizes.nomi:4:27
 ```
 
 Map each piece the checker might reject. Text added with `Source.add` has
 no place in the user's files, so an error in it is reported as a bug in
-the macro. `Source.mapped(text, span, hint: Some("..."))` adds a hint to
-an error in its piece, as csvdata's ``values of `price` are of type `Int` ``.
+the macro. The mapping also serves the editor: go to definition on
+`Size.Medium` in another file jumps to the word `medium`.
 
 ### Reporting mistakes
 
 When the macro finds a mistake itself, it reports it with
 `Expansion.error(span, message)`, an expansion that declares nothing and
-reports `message` at the span. `Body.span_at(body, start, end)` gives the
-span of a part of the body, counted as `String.slice` counts, and
-`Input.span_at` does the same for an input. `Declaration.error(decl,
+reports `message` at the span. `Input.span_at` gives the span of a part
+of an input, as `Body.span_at` does for the body. `Declaration.error(decl,
 message)` reports at the declaration's keyword, for a mistake with no
 better place, such as a missing body.
 
-`bytes` could copy the number into the code and let the checker reject
-`2.5`. That gives two errors for one mistake, one for the `*` and one for
-the result type. So it checks the number itself, and each mistake is one
-error under the part that is wrong:
+`one_of` could copy any word into the code. A word such as `12oz` would
+then make an enum the parser rejects, and since that error is in the
+expansion and not in your file, the compiler would call it a defect in
+the macro. So `one_of` checks each word itself and reports a bad one
+under the word:
 
 ```console
-$ nomi check limits.nomi
-error: the number is a whole number of units: `2560 KiB`
- --> limits.nomi:3:37
+$ nomi check sizes.nomi
+error: a variant is a snake_case word, such as `extra_large`
+ --> sizes.nomi:4:33
   |
-3 | pub sizes.bytes! max_upload -> Int `2.5 MiB`
-  |                                     ^^^
-
-error: the unit is B, KiB, MiB or GiB
- --> limits.nomi:5:39
-  |
-5 | pub sizes.bytes! cache_size -> Int `2 GB`
-  |                                       ^^
+4 | pub choices.one_of! Size `small 12oz large`
+  |                                 ^^^^
 ```
+
+A lower-case name, `one_of! size`, gets
+``a `one_of` declares a type, so its name is a type name: `Size` ``
+under `size`.
 
 ### Where a macro lives
 
@@ -437,46 +467,45 @@ module of its own. For a macro of your own app, make one in a subdirectory
 and add it:
 
 ```console
-$ nomi new sizes macros/sizes
-wrote macros/sizes/nomi.toml, macros/sizes/go.mod and macros/sizes/main.nomi
-next: cd macros/sizes && nomi run main.nomi
+$ nomi new choices macros/choices
+wrote macros/choices/nomi.toml, macros/choices/go.mod and macros/choices/main.nomi
+next: cd macros/choices && nomi run main.nomi
 ```
 
 A macro module has no program to run, so delete the `main.nomi` it wrote
-and the `entry_points` line of its `nomi.toml`. Write `sizes.nomi` beside
-them, and add the module to your app:
+and the `entry_points` line of its `nomi.toml`. Write `choices.nomi`
+beside them, and add the module to your app:
 
 ```console
-$ nomi add ./macros/sizes
-added sizes from ./macros/sizes (module sizes; import sizes)
+$ nomi add ./macros/choices
+added choices from ./macros/choices (module choices; import choices)
 ```
 
-Files under
-`macros/sizes/` belong to sizes, not to your app, because that directory
-has its own `nomi.toml`. To share the macro with other projects, publish
-its module like any Nomi module, as
+Files under `macros/choices/` belong to choices, not to your app, because
+that directory has its own `nomi.toml`. To share the macro with other
+projects, publish its module like any Nomi module, as
 [Modules & Imports](/modules-and-imports/) describes.
 
 ### Testing a macro
 
 `expand` is an ordinary Nomi function, so a test can call it with an
 `ExpandCall` it builds and check what comes back. This test goes at the
-end of `sizes.nomi`:
+end of `choices.nomi`:
 
 ```nomi
-/// The call `expand` gets for ``pub sizes.bytes! max_upload -> Int `text` ``.
-fn max_upload(text: String) -> ExpandCall {
-    at = #Span{file: "limits.nomi", line: 3, col: 37, end_line: 3, end_col: 37}
+/// The call `expand` gets for ``pub choices.one_of! Size `text` ``.
+fn size(text: String) -> ExpandCall {
+    at = #Span{file: "sizes.nomi", line: 4, col: 27, end_line: 4, end_col: 27}
 
     decl = #Declaration{
-        keyword: "bytes",
-        name: "max_upload",
+        keyword: "one_of",
+        name: "Size",
         public: True,
         params: [],
-        result: Some(#TypeText{text: "Int", span: at}),
-        body: Some(#Body{text, span: at, start_line: 3, start_col: 37, indent_col: 1, tag: None}),
+        result: None,
+        body: Some(#Body{text, span: at, start_line: 4, start_col: 27, indent_col: 1, tag: None}),
         doc: "",
-        file: "limits.nomi",
+        file: "sizes.nomi",
         span: at,
         name_span: at,
     }
@@ -484,21 +513,24 @@ fn max_upload(text: String) -> ExpandCall {
     #ExpandCall{decl, config: Json.Null, inputs: [], sites: []}
 }
 
-test "a size is its number times its unit, and the unit is checked" {
-    expansion = ByteSize.expand(max_upload("25 MiB"))
-    assert expansion.source == "pub fn max_upload() -> Int {\n    25 * 1048576\n}\n"
+test "each word is a variant, and a word that is not a name is an error at the word" {
+    expansion = OneOf.expand(size("small medium large"))
+    assert expansion.source == "pub enum Size {\n    Small\n    Medium\n    Large\n}\n"
 
-    problems = ByteSize.expand(max_upload("25 MB")).diagnostics
+    problems = OneOf.expand(size("small 12oz large")).diagnostics
 
-    assert Iter.map(problems, fn d -> d.message) |> Iter.to_list() == [
-        "the unit is B, KiB, MiB or GiB",
+    assert Iter.map(problems, fn d -> #(d.message, d.span.col)) |> Iter.to_list() == [
+        #("a variant is a snake_case word, such as `extra_large`", 33),
     ]
 }
 ```
 
+The body starts at column 27, so `12oz`, six graphemes in, is at
+column 33.
+
 ```console
-$ nomi test macros/sizes
-ok macros/sizes/sizes.nomi :: a size is its number times its unit, and the unit is checked
+$ nomi test macros/choices
+ok macros/choices/choices.nomi :: each word is a variant, and a word that is not a name is an error at the word
 test result: ok. 1 passed, 0 failed
 ```
 
