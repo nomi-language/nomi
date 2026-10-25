@@ -368,7 +368,7 @@ T
 C decimal.nomi
 E 1
 N 14
-H edbf6015e97924737a1ccc1a068d33a971ba9fc2a4b1aec39c8f5575f515b098
+H c24b182d35922cf1987f6464ec729119d055c37323f9d8a93357023766f40b6f
 T ok <root>/internal/irbuild/testdata/decimal.nomi :: literals keep their scale and render it
 T ok <root>/internal/irbuild/testdata/decimal.nomi :: arithmetic is exact, which is what a Float cannot be
 T ok <root>/internal/irbuild/testdata/decimal.nomi :: equality is scale-insensitive while scale is significant
@@ -377,7 +377,7 @@ T ok <root>/internal/irbuild/testdata/decimal.nomi :: Debug appends d where Disp
 T ok <root>/internal/irbuild/testdata/decimal.nomi :: sign, abs and negate preserve scale in both directions
 T ok <root>/internal/irbuild/testdata/decimal.nomi :: normalize strips fractional zeros only
 T ok <root>/internal/irbuild/testdata/decimal.nomi :: every rounding mode, on a tie and on both signs
-T ok <root>/internal/irbuild/testdata/decimal.nomi :: divide rounds at a named scale where the operator is exact-or-trap
+T ok <root>/internal/irbuild/testdata/decimal.nomi :: divide rounds at a named scale
 T ok <root>/internal/irbuild/testdata/decimal.nomi :: conversions are explicit and total only where they can be
 T ok <root>/internal/irbuild/testdata/decimal.nomi :: Int64's boundary round-trips, and one step past it does not
 T ok <root>/internal/irbuild/testdata/decimal.nomi :: min and max pick by value, not by scale

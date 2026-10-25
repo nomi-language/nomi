@@ -4870,11 +4870,12 @@ Resolution rules per `X`:
 `Decimal` is the third blessed numeric type: an arbitrary-precision, **exact base-10** number (mantissa × 10⁻ˢᶜᵃˡᵉ), for money and any value where `0.1 + 0.2 == 0.3` must hold (it does not in `Float`). It is the shopspring/`BigDecimal` family — but with the famous `BigDecimal` footguns removed. Like `Int` and `Float` it is a *blessed primitive*, not a stdlib type: it participates in the built-in arithmetic and comparison operators (§22). Key properties:
 
 - **Exact-by-default.** `+ - *` never round — scale grows as needed (`1.50d + 1.5d == 3.00d`; `1.50d * 1.5d == 2.250d`). Only `Decimal.divide` and `Decimal.round` round, and they always name a `RoundingMode` explicitly — there is no hidden global precision/rounding context (rejecting Python's mutable `getcontext()` and Java's per-op `MathContext`).
-- **No special values.** Unlike `Float`, `Decimal` has no NaN and no ±Infinity. Division by zero is a runtime error (like `Int`), not an Infinity.
+- **No `/`.** Whether an exact quotient terminates depends on the divisor's value: `10d` by `4d` is `2.50d`, `10d` by `3d` has no finite answer. An operator that answered the first and trapped on the second would let `total / count` pass tests that divide by 2, 4 or 5 and stop in production on 3, so `Decimal` has `+ - *` and no `/`. A division names what it does when the quotient does not terminate: `Decimal.divide(a, b, scale, mode)` rounds to `scale` digits by `mode`, and `Decimal.divide_exact(a, b)` answers `Some` of the exact quotient (`Decimal.divide_exact(10.00d, 4d) == Some(2.50d)`) or `None` (`Decimal.divide_exact(10d, 3d) == None`). `a / b` with a `Decimal` operand is a compile error that names both.
+- **No special values.** Unlike `Float`, `Decimal` has no NaN and no ±Infinity. Division by zero (`Decimal.divide` or `Decimal.divide_exact` with a zero `b`) is a runtime error (like `Int`), not an Infinity.
 - **Scale is display-significant, equality is value-based (Model C).** A `Decimal` remembers its scale for display — `1.50d` prints `"1.50"`, `Decimal.scale(1.50d) == 2` — but `==`, `Comparable`, `Hashable`, and pattern matching are *scale-insensitive*: `1.50d == 1.5d` is `True`, and the two are one `Map`/`Set` key. This is the same value-vs-representation split `Float` already has (`-0.0 == +0.0`, reflexive `NaN == NaN`), not a new principle. Two `==`-equal decimals remain observably distinguishable via `Decimal.scale` / display.
 - **Literals** carry a `d` (or `D`) suffix, and the literal's text determines its scale: `1.50d` → scale 2, `1.5d` → scale 1, `5d` → scale 0. Underscore digit separators are allowed between two digits, as in Int and Float literals (`1_000.00d`; `1__0.5d` and `1_d` are errors); exponent notation is not. Runtime/parsed values come from `Decimal.from_string`.
 
-The arithmetic, conversion, and shaping functions live in `std/decimal` (`from_int` / `from_string` / `to_string` / `to_int` / `to_float` / `from_float` / `divide` / `round` / `normalize` / `scale` / `abs` / `negate` / `sign` / `zero?` / `compare` / `min` / `max`), along with the `RoundingMode` enum (`Up | Down | Ceiling | Floor | HalfUp | HalfDown | HalfEven | Unnecessary`), display/debug/equality/hash/order impls, and the standard arithmetic operator impls. `Decimal.format` and `Decimal.format_percent` (with fraction-digit limits and a `RoundingMode`), `Decimal.parse_in` and `Decimal.parse_percent_in` format and parse it for a locale (§41). `Money` (`std/money`, §41 *Money*) pairs a `Decimal` amount with a `Currency` and builds on `Decimal` without changing it.
+The arithmetic, conversion, and shaping functions live in `std/decimal` (`from_int` / `from_string` / `to_string` / `to_int` / `to_float` / `from_float` / `divide` / `divide_exact` / `round` / `normalize` / `scale` / `abs` / `negate` / `sign` / `zero?` / `compare` / `min` / `max`), along with the `RoundingMode` enum (`Up | Down | Ceiling | Floor | HalfUp | HalfDown | HalfEven | Unnecessary`), display/debug/equality/hash/order impls, and the `Add`, `Subtract` and `Multiply` impls. `Decimal.format` and `Decimal.format_percent` (with fraction-digit limits and a `RoundingMode`), `Decimal.parse_in` and `Decimal.parse_percent_in` format and parse it for a locale (§41). `Money` (`std/money`, §41 *Money*) pairs a `Decimal` amount with a `Currency` and builds on `Decimal` without changing it.
 
 `Unit` is the type for functions that don't return a meaningful value. Can be omitted from function signatures:
 
@@ -6022,8 +6023,9 @@ APIs written in Nomi:
 
 - **`Maybe` or `Result`** when the outcome depends on data the caller does not
   control or cannot cheaply check: a key that may be absent (`Map.get`),
-  parsing (`String.to_int`), input, I/O, or a position that may legitimately be
-  off the edge (`Vector.get`, `Iter.first`).
+  parsing (`String.to_int`), input, I/O, a position that may legitimately be
+  off the edge (`Vector.get`, `Iter.first`), or a quotient whose termination
+  depends on the divisor's value (`Decimal.divide_exact`; Decimal has no `/`).
 - **A trap** when the caller broke a promise it could have checked: a divisor
   it chose (`/`, §22), arithmetic past 64 bits (§22 *Integer overflow traps*),
   an index it computed (`Vector.at`, `Vector.set`), a range whose bounds it
@@ -6032,9 +6034,8 @@ APIs written in Nomi:
   handle.
 - **Every trapping operation has a total way around it**: a sibling that
   returns `Maybe`, or a cheap check the caller can make first. `Int.divide`
-  takes a `NonZeroInt` that `Int.to_non_zero` makes, `Decimal.divide` takes a
-  scale and a rounding mode where `/` would trap on a quotient that does not
-  terminate, `Vector.get` answers `None` where `Vector.at` traps, and
+  takes a `NonZeroInt` that `Int.to_non_zero` makes, `Vector.get` answers
+  `None` where `Vector.at` traps, and
   `Vector.length` is the check before `Vector.set`. When wrapping is the
   intent, `Int.wrapping_add`, `Int.wrapping_sub` and `Int.wrapping_mul` never
   overflow.
@@ -7454,7 +7455,7 @@ fn main() {
 
 A lambda of the program that faults while a std function runs it (`Iter.map(xs, fn x -> 10 / x)`) is the program's code, so the fault names the lambda's line. A fault whose text names no line (a host function's own fault, such as `String.repeat` with a negative count) is given the line of the program's call. A `todo` names its own file and line instead (§*Unwritten Code*). The same line is printed by `nomi run`, `nomi test`, a built executable, the REPL and `compiler.run`'s `Err`; the debugger stops where the fault happened, in std's frame when it is std's, and its exception text is the one the program prints.
 
-**Decimal arithmetic.** `Decimal` is the third blessed operator type (§*Primitive Types*): `+ - * /` and `< > <= >= == !=` work on two `Decimal` operands and yield a `Decimal` / `Bool`. `+ - *` are always **exact** — they never round; the scale grows as needed (`1.50d + 1.5d == 3.00d`, `1.50d * 1.5d == 2.250d`). The `/` operator is **exact-or-trap**: a quotient that terminates in base 10 just works at its preferred scale (`10.00d / 4d == 2.50d`), but a non-terminating quotient (`10d / 3d`) raises a runtime error pointing at `Decimal.divide(a, b, scale, mode)` — the explicit-rounding division path — rather than silently rounding. Division by zero is a runtime error (no Infinity). Both are traps by the rule in §17 *Traps, `Maybe` and `Result`*, and `Decimal.divide` is the total route for a quotient that may not terminate. There is **no `%`** on `Decimal`. Equality and comparison are value-based and scale-insensitive (`1.50d == 1.5d` is `True`); scale is preserved only for display (`Decimal.scale(1.50d) == 2`, `Decimal.to_string(1.50d) == "1.50"`). Decimal literals carry the `1.50d` / `1.50D` suffix.
+**Decimal arithmetic.** `Decimal` is the third blessed operator type (§*Primitive Types*): `+ - *` and `< > <= >= == !=` work on two `Decimal` operands and yield a `Decimal` / `Bool`. `+ - *` are always **exact** — they never round; the scale grows as needed (`1.50d + 1.5d == 3.00d`, `1.50d * 1.5d == 2.250d`). There is **no `/`** on `Decimal`: whether a quotient terminates in base 10 depends on the divisor's value, so an operator would work on `10.00d / 4d` and fail on `10d / 3d`, and a program dividing by a count would pass its tests and stop in production. `a / b` with a `Decimal` on either side (`1d / 3d`, `x / y`, `1d / 3`, `1 / 3d`) is a compile error at the operator, ``Decimal has no `/`: write `Decimal.divide(a, b, scale, mode)` to round, or `Decimal.divide_exact(a, b)` for a quotient that must terminate``, and so is `Divide.divide` on decimals. `Decimal.divide` rounds to the scale and `RoundingMode` it is given; `Decimal.divide_exact` answers `Some` of the exact quotient at its preferred scale (the dividend's scale less the divisor's, or more when the quotient needs more digits: `Decimal.divide_exact(10.00d, 4d) == Some(2.50d)`, `Decimal.divide_exact(1d, 8d) == Some(0.125d)`) and `None` for one that does not terminate (`Decimal.divide_exact(10d, 3d) == None`), by the rule in §17 *Traps, `Maybe` and `Result`*. Either with a zero divisor is a runtime error (no Infinity); `divide_exact`'s reads `division by zero`, as `Int`'s `/` does. There is **no `%`** on `Decimal`. Equality and comparison are value-based and scale-insensitive (`1.50d == 1.5d` is `True`); scale is preserved only for display (`Decimal.scale(1.50d) == 2`, `Decimal.to_string(1.50d) == "1.50"`). Decimal literals carry the `1.50d` / `1.50D` suffix.
 
 **Comparison:**
 `==` `!=` `<` `>` `<=` `>=`
@@ -10701,7 +10702,7 @@ Decimal.format(1234.50d, Locale`de`) // "1.234,50"
 
 Decimal.format_percent(0.125d, Locale`en`) // "12.5%"
 
-Decimal.format(1d / 8d, Locale`en`, max_fraction: 2) // "0.12"
+Decimal.format(0.125d, Locale`en`, max_fraction: 2) // "0.12"
 ```
 
 - **Symbols and patterns** are the locale's CLDR decimal and percent
