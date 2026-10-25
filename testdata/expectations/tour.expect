@@ -360,13 +360,13 @@ T dbg line 7: statement.parts = ["SELECT id, name FROM users WHERE email = ", ""
 T dbg line 8: statement.params = [Text("x' OR '1'='1")]
 T dbg line 9: "${statement}" = "SELECT id, name FROM users WHERE email = ?1"
 T
-C databases.md:L354
+C databases.md:L362
 E 0
 N 0
-H 839deade441ad525aad3f3e0158d12a4342926377408f415c4adb7736ba248c9
-T dbg line 22: "${orders_query(None, None)}" = "SELECT id FROM orders"
-T dbg line 23: "${orders_query(Some("paid"), Some(20))}" = "SELECT id FROM orders WHERE status = ?1 AND total >= ?2"
-T dbg line 24: orders_query(Some("paid"), Some(20)).params = [Text("paid"), Int(20)]
+H f6024f8196b1be1a349e6bf0d682dbbab134506725c58ec0e640d324b8193091
+T dbg line 30: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
+T dbg line 31: "${orders_query(["paid", "shipped"], Some(20), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
+T dbg line 32: orders_query(["paid", "shipped"], Some(20), .Largest).params = [Text("paid"), Text("shipped"), Int(20)]
 T
 C dates-and-times.md:L111
 E 0

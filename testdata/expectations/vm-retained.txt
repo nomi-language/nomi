@@ -2283,6 +2283,8 @@ std/sql.nomi:Statement.equal?	ran
 std/sql.nomi:Statement.inspect	ran
 std/sql.nomi:Statement.join	ran
 std/sql.nomi:Statement.to_string	ran
+std/sql.nomi:Statement.where_all	ran
+std/sql.nomi:Statement.where_any	ran
 std/sql.nomi:String.from_sql	ran
 std/sql.nomi:String.to_sql	ran
 std/sql.nomi:Time.from_sql	ran
@@ -2303,6 +2305,7 @@ std/sql.nomi:transaction	PROBE: a synthesized argument is not a value of the dec
 std/sql.nomi:transaction	PROBE: a synthesized argument is not a value of the declared type
 std/sql.nomi:transaction	PROBE: a synthesized argument is not a value of the declared type
 std/sql.nomi:transaction	PROBE: a synthesized argument is not a value of the declared type
+std/sql.nomi:where_joined	ran
 std/sql.nomi:with_connection	LINKING: a declaration this module did not retain
 std/sql.nomi:with_connection	LINKING: a declaration this module did not retain
 std/sql.nomi:with_connection	LINKING: a declaration this module did not retain

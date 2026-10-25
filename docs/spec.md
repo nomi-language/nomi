@@ -11287,6 +11287,12 @@ s = Sql"SELECT id FROM orders WHERE " + Statement.join(filters, Sql" AND ")
 // "${s}" == "SELECT id FROM orders WHERE status = ?1 AND total >= ?2"
 ```
 
+`Statement.values(items)`, for any `T: ToSql`, is `(?1, ?2, ...)` for SQL's
+`IN`, and `(NULL)`, which matches no row, for an empty list.
+`Statement.where_all(conditions)` is ` WHERE ` and the conditions joined by
+`AND` (`where_any`: `OR`), each parenthesized when there is more than one,
+and the empty statement for no conditions.
+
 ### Values
 
 ```nomi

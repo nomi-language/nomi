@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 47
-declared-cases 468
+declared-cases 471
 failing 0
 C assertions
 E 0
@@ -607,24 +607,27 @@ T test result: ok. 11 passed, 0 failed
 T
 C sql
 E 0
-N 15
-H d0b00548cb5660ffc94f2b5b26e9f9fb15665f112b899332c0301193896230b6
+N 18
+H 4cdf1f0eff6b3c009d93c1611e8964e3e4faa9c68aa02a2b94f7475b1ace1b2a
 T ok <root>/std/sql.nomi :: Statement //! test lines 88-91
 T ok <root>/std/sql.nomi :: impl / from_fragments //! test lines 120-124
 T ok <root>/std/sql.nomi :: impl //! test lines 146-149
 T ok <root>/std/sql.nomi :: impl / join //! test lines 166-171
-T ok <root>/std/sql.nomi :: impl / kind //! test line 210
-T ok <root>/std/sql.nomi :: ToSql //! test lines 235-237
-T ok <root>/std/sql.nomi :: FromSql //! test lines 248-250
-T ok <root>/std/sql.nomi :: Row //! test lines 469-473
-T ok <root>/std/sql.nomi :: impl / value //! test lines 511-513
-T ok <root>/std/sql.nomi :: impl / value_position //! test lines 526-531
-T ok <root>/std/sql.nomi :: impl / get //! test lines 552-561
-T ok <root>/std/sql.nomi :: impl / to_string //! test lines 604-605
-T ok <root>/std/sql.nomi :: impl / to_string //! test lines 679-680
-T ok <root>/std/sql.nomi :: with_connection //! test lines 773-783
-T ok <root>/std/sql.nomi :: close_quietly //! test lines 803-815
-T test result: ok. 15 passed, 0 failed
+T ok <root>/std/sql.nomi :: impl / values //! test lines 188-192
+T ok <root>/std/sql.nomi :: impl / where_all //! test lines 210-214
+T ok <root>/std/sql.nomi :: impl / where_any //! test lines 222-224
+T ok <root>/std/sql.nomi :: impl / kind //! test line 272
+T ok <root>/std/sql.nomi :: ToSql //! test lines 297-299
+T ok <root>/std/sql.nomi :: FromSql //! test lines 310-312
+T ok <root>/std/sql.nomi :: Row //! test lines 531-535
+T ok <root>/std/sql.nomi :: impl / value //! test lines 573-575
+T ok <root>/std/sql.nomi :: impl / value_position //! test lines 588-593
+T ok <root>/std/sql.nomi :: impl / get //! test lines 614-623
+T ok <root>/std/sql.nomi :: impl / to_string //! test lines 666-667
+T ok <root>/std/sql.nomi :: impl / to_string //! test lines 741-742
+T ok <root>/std/sql.nomi :: with_connection //! test lines 835-845
+T ok <root>/std/sql.nomi :: close_quietly //! test lines 865-877
+T test result: ok. 18 passed, 0 failed
 T
 C sql_testing
 E 0

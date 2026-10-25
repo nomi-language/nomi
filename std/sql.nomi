@@ -181,6 +181,68 @@ impl Statement {
             }
         })
     }
+
+    /// A parenthesized list of parameters for SQL's `IN`: `(?1, ?2, ?3)`.
+    /// An empty list is `(NULL)`, which matches no row, since `IN ()` is not
+    /// SQL.
+    //! s = Sql"SELECT name FROM users WHERE id IN " + Statement.values([3, 5, 8])
+    //! assert "${s}" == "SELECT name FROM users WHERE id IN (?1, ?2, ?3)"
+    //! assert s.params == [Value.Int(3), Value.Int(5), Value.Int(8)]
+    //! nothing: List<Int> = []
+    //! assert "${Statement.values(nothing)}" == "(NULL)"
+    //
+    pub fn values<T>(items: List<T>) -> Statement where T: ToSql {
+        case items {
+            [] ->
+                Sql"(NULL)"
+
+            _ -> {
+                slots = items |> Iter.map(fn item -> Sql"${item}") |> Iter.to_list()
+                Sql"(" + Statement.join(slots, Sql", ") + Sql")"
+            }
+        }
+    }
+
+    /// ` WHERE` and every condition, joined by `AND`, or nothing when there
+    /// are no conditions, so a query's filters can each be optional. With
+    /// more than one condition, each is parenthesized, so one holding an
+    /// `OR` keeps its meaning.
+    //! paid = Sql"status = ${"paid"}"
+    //! big = Sql"total >= ${20}"
+    //! assert "${Sql"SELECT id FROM orders" + Statement.where_all([])}" == "SELECT id FROM orders"
+    //! assert "${Statement.where_all([paid])}" == " WHERE status = ?1"
+    //! assert "${Statement.where_all([paid, big])}" == " WHERE (status = ?1) AND (total >= ?2)"
+    //
+    pub fn where_all(conditions: List<Statement>) -> Statement {
+        where_joined(conditions, Sql" AND ")
+    }
+
+    /// ` WHERE` and every condition, joined by `OR`, or nothing when there
+    /// are none. Each is parenthesized when there is more than one.
+    //! a = Sql"status = ${"paid"}"
+    //! b = Sql"status = ${"shipped"}"
+    //! assert "${Statement.where_any([a, b])}" == " WHERE (status = ?1) OR (status = ?2)"
+    //
+    pub fn where_any(conditions: List<Statement>) -> Statement {
+        where_joined(conditions, Sql" OR ")
+    }
+}
+
+/// ` WHERE` and the conditions joined by `separator`, each parenthesized
+/// when there are several, or nothing for no conditions.
+fn where_joined(conditions: List<Statement>, separator: Statement) -> Statement {
+    case conditions {
+        [] ->
+            Sql""
+
+        [only] ->
+            Sql" WHERE " + only
+
+        _ -> {
+            grouped = conditions |> Iter.map(fn c -> Sql"(" + c + Sql")") |> Iter.to_list()
+            Sql" WHERE " + Statement.join(grouped, separator)
+        }
+    }
 }
 
 /// A value as it crosses to or from a database. `Null` is SQL's NULL;

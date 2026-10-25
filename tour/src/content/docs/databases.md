@@ -346,19 +346,33 @@ Every parameter must be used too, so the same mistake also reports that
 ### Building a query at run time
 
 Some queries depend on what the user asked for, such as a search with
-optional filters. Build one from pieces: `+` joins two statements, SQL and
-parameters together, and `Statement.join` puts a separator between a list of
-them. Each piece is still a `Sql"..."` literal, so a value only ever goes in
-a `${...}` slot:
+optional filters. Build one from pieces:
+
+- `+` joins two statements, SQL and parameters together.
+- `Statement.values(items)` writes a list for SQL's `IN`: `(?1, ?2)`.
+- `Statement.where_all(conditions)` writes ` WHERE` with the conditions
+  joined by `AND`, or nothing when there are none. `where_any` joins them
+  by `OR`.
+- `Statement.join(statements, separator)` puts a separator between
+  statements, for anything else.
+
+Each piece is still a `Sql"..."` literal, so a value only ever goes in a
+`${...}` slot:
 
 ```nomi-run
 import std/sql.{Sql, Statement}
 
-// Orders, filtered by only what the caller asked for.
-fn orders_query(status: Maybe<String>, min_total: Maybe<Int>) -> Statement {
-    by_status = case status {
-        Some(s) -> [Sql"status = ${s}"]
-        None -> []
+/// How a list of orders can be sorted.
+enum Sort {
+    Newest
+    Largest
+}
+
+/// Orders, filtered by only what the caller asked for.
+fn orders_query(statuses: List<String>, min_total: Maybe<Int>, sort: Sort) -> Statement {
+    by_status = case statuses {
+        [] -> []
+        _ -> [Sql"status IN " + Statement.values(statuses)]
     }
 
     by_total = case min_total {
@@ -366,25 +380,30 @@ fn orders_query(status: Maybe<String>, min_total: Maybe<Int>) -> Statement {
         None -> []
     }
 
-    case by_status + by_total {
-        [] -> Sql"SELECT id FROM orders"
-        filters -> Sql"SELECT id FROM orders WHERE " + Statement.join(filters, Sql" AND ")
+    order = case sort {
+        .Newest -> Sql" ORDER BY placed_at DESC"
+        .Largest -> Sql" ORDER BY total DESC"
     }
+
+    Sql"SELECT id FROM orders" + Statement.where_all(by_status + by_total) + order
 }
 
 fn main() {
-    dbg "${orders_query(None, None)}"
-    dbg "${orders_query(Some("paid"), Some(20))}"
-    dbg orders_query(Some("paid"), Some(20)).params
+    dbg "${orders_query([], None, .Newest)}"
+    dbg "${orders_query(["paid", "shipped"], Some(20), .Largest)}"
+    dbg orders_query(["paid", "shipped"], Some(20), .Largest).params
     Unit
 }
-
 ```
 <!-- expect
-dbg line 22: "${orders_query(None, None)}" = "SELECT id FROM orders"
-dbg line 23: "${orders_query(Some("paid"), Some(20))}" = "SELECT id FROM orders WHERE status = ?1 AND total >= ?2"
-dbg line 24: orders_query(Some("paid"), Some(20)).params = [Text("paid"), Int(20)]
+dbg line 30: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
+dbg line 31: "${orders_query(["paid", "shipped"], Some(20), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
+dbg line 32: orders_query(["paid", "shipped"], Some(20), .Largest).params = [Text("paid"), Text("shipped"), Int(20)]
 -->
+
+A column name can't be a parameter, so the sort order is an enum, and each
+case gives its own fixed `Sql"..."`. Never build SQL text from a name the
+user sent.
 
 Run the statement with `Conn.query` or `Conn.exec`, as in
 [A first query](#a-first-query). sqlkit doesn't check a statement built this
