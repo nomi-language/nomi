@@ -28,7 +28,8 @@ import (
 // LiteralSite is one backtick typed literal checked at compile time: where it
 // is, its source text, and the lazy cell whose initializer calls its handler.
 type LiteralSite struct {
-	// Path is the declaring file's path, "" for an in-memory program.
+	// Path is the declaring file's path, or an in-memory file's module
+	// path (`main.nomi`).
 	Path string
 	// Line and Col are the tag's position; EndLine and EndCol are one past
 	// the closing backtick, or 0 when the parser recorded no extent.
@@ -161,6 +162,10 @@ func (g *gen) literalCell(t *ast.TaggedString, k kind) (*ir.Symbol, bool) {
 		Locale: k.def.preludeArgs[0] == opaqueKindOfGoType(reflect.TypeFor[rt.Locale]())}
 	if g.fa != nil {
 		site.Path = g.fa.FilePath
+	}
+	if site.Path == "" {
+		// An in-memory file (the tour, the REPL) is named by its module.
+		site.Path = g.nomiPath
 	}
 	if !t.Span.IsZero() {
 		// The span starts at the opening backtick; the diagnostic starts at
