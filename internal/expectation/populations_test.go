@@ -439,8 +439,11 @@ func runTourBlock(b doctest.Block) (observed, bool) {
 	if err != nil {
 		return observed{stdout: out.String(), stderr: err.Error() + "\n", exit: 1}, hasTests
 	}
+	// What the program writes to standard error (io.eprint) is part of its
+	// transcript, ahead of any failure the run ends with.
+	var errOut bytes.Buffer
+	p.SetErrorOutput(&errOut)
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
-		var errOut bytes.Buffer
 		if blocked, ok := vmhost.IsBlocked(err); ok {
 			blocked.Write(&errOut, entryName)
 		} else {
@@ -449,7 +452,7 @@ func runTourBlock(b doctest.Block) (observed, bool) {
 		return observed{stdout: out.String(), stderr: errOut.String(), exit: 1}, hasTests
 	}
 	if !hasTests {
-		return observed{stdout: out.String()}, false
+		return observed{stdout: out.String(), stderr: errOut.String()}, false
 	}
 	rep := vmhost.NewTestReport(&out)
 	for _, c := range p.Cases(&out, vmhost.TestOptions{}) {

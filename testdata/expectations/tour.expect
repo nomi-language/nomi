@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it.
-records 187
+records 191
 declared-cases 23
 failing 0
 C bindings-and-expressions.md:L116
@@ -523,6 +523,35 @@ H d59ad04725cb4d783d88d6f4bb9d8aa14026593801d2642735e7ac2a2b926600
 T dbg line 10: first_two_sorted([3, 1, 4, 1, 5, 9, 2, 6]) = [1, 1]
 T dbg line 13: first_two_sorted(["banana", "apple", "cherry"]) = ["apple", "banana"]
 T
+C input-and-output.md:L113
+E 0
+N 0
+H a2b165846c9eee6cf7eb3f700604662da4df8611e54589820005778f08c0d9a9
+T 0 arguments: 
+T
+C input-and-output.md:L17
+E 0
+N 0
+H 62e9fad045e03207c746f0cd2350440a0131308652efc1f1cd6c0d35f87b9a44
+T hello
+T no newline, so this continues the line
+T #{langs: ["en", "fr"], name: "Ada"}
+T #(1, x)
+T
+C input-and-output.md:L52
+E 0
+N 0
+H 089a1a56f4089f7a1f16363957d69535ab18636f9aa797bdcd8746d1bc119b18
+T 3 items
+T --- stderr ---
+T 0 items
+T
+C input-and-output.md:L80
+E 0
+N 0
+H aab5c9d0af7dacba01e83c352170d8a7b4ff14a83ba39f77e22029b3d29456d0
+T dbg line 14: run.value = Ok(3)
+T
 C interfaces-and-dispatch.md:L135
 E 0
 N 0
@@ -981,7 +1010,7 @@ H 6e61b645b40d3f423638ce3d21fe8639e0278494df8dc771e9a5963b8661fdd5
 T dbg line 16: calculate(100, 5) = Ok(11)
 T dbg line 17: calculate(100, 0) = Err("div by zero")
 T
-C pattern-matching.md:L410
+C pattern-matching.md:L377
 E 0
 N 0
 H d58bc165cf46b3def1a714a99a1e99d66ea16ca542b74ba4ba2eacdd77010347
@@ -990,7 +1019,7 @@ T dbg line 13: total(["1", "x", "y"]) = Err("not a number: x")
 T dbg line 16: numbers = [1]
 T dbg line 17: errors = ["not a number: x", "not a number: y"]
 T
-C pattern-matching.md:L450
+C pattern-matching.md:L417
 E 0
 N 0
 H a2bf7852263729ec6b4793e45d0b1b95e3643441a10db5cf5670a4da1e2cd33f

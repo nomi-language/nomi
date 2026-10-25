@@ -253,7 +253,7 @@ started is shut down, the cleanup `boot` deferred runs, and the program
 prints `error: ` and the error on stderr and exits with status 1, just as
 when `main` returns `Err`. The error prints through its `Display` impl when
 it has one; a `String` prints as itself. A `boot` whose error is an
-[`Exit`](/pattern-matching/#standard-error-and-the-exit-status) prints its
+[`Exit`](/input-and-output/#exit-codes) prints its
 message and exits with its code, as `main` would. A trap in `boot` stops the
 program the same way a trap anywhere does.
 
@@ -312,3 +312,6 @@ The deadline limits anything that waits: timer sleeps, channel sends and
 receives, waiting for a task, and flushing a supervisor. See
 [Concurrency](/concurrency/) for how tasks are owned and cancelled, and
 [Testing](/testing/) for how each test gets its own `boot` and clock.
+
+[Input & Output](/input-and-output/) is next. It prints, reads input and
+sets the exit status.

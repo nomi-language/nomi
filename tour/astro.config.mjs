@@ -152,6 +152,7 @@ export default defineConfig({
 						{ label: 'Interfaces & Dispatch', link: '/interfaces-and-dispatch/' },
 						{ label: 'Modules & Imports', link: '/modules-and-imports/' },
 						{ label: 'App Fields, Defer & Context', link: '/capabilities-and-context/' },
+						{ label: 'Input & Output', link: '/input-and-output/' },
 						{ label: 'Concurrency', link: '/concurrency/' },
 						{ label: 'Dates & Times', link: '/dates-and-times/' },
 						{ label: 'Money', link: '/money/' },
