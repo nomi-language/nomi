@@ -54,11 +54,13 @@ func (g *gen) aliasedTypeKind(name string, params []ast.TypeExpr) (kind, bool) {
 	}
 	if len(params) == 0 {
 		k := g.project(sym.Type)
+		// kindInvalid: lookup — a miss leaves the caller's own resolution of the name to refuse it.
 		return k, k != kindInvalid
 	}
 	args := make([]kind, len(params))
 	for i, p := range params {
 		args[i] = g.typeOf(p)
+		// kindInvalid: propagates — a refused type ARGUMENT already reported.
 		if args[i] == kindInvalid {
 			return kindInvalid, false
 		}

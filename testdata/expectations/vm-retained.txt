@@ -2220,8 +2220,8 @@ std/money.nomi:Money.round	PROBE: a synthesized argument is not a value of the d
 std/money.nomi:Money.round default 2	ran
 std/money.nomi:Money.subtract	PROBE: a synthesized argument is not a value of the declared type
 std/money.nomi:Money.to_string	ran
-std/money.nomi:literal Currency`XXX` at 227:27 failure	ran
-std/money.nomi:literal Currency`XXX` at 301:55 failure	ran
+std/money.nomi:literal Currency`XXX` at 208:27 failure	ran
+std/money.nomi:literal Currency`XXX` at 268:55 failure	ran
 std/sql.nomi:Bool.from_sql	ran
 std/sql.nomi:Bool.to_sql	ran
 std/sql.nomi:Bytes.from_sql	ran
