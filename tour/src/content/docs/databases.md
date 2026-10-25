@@ -281,6 +281,53 @@ error: `insert_user` returns no rows, so it cannot answer an `Int`; write `-> Ch
    |                                                                      ^^^
 ```
 
+### Calling the queries
+
+Here they are at work. This `main` builds the shop's schema in a fresh
+in-memory database, adds a user, places an order with `insert_order` (a
+query like `insert_user`), marks it paid and reads the user back:
+
+```nomi
+import {
+    std/io
+    std/sql.{self, Error}
+    queries
+    schema
+    sqlite
+    sqlkit
+}
+
+fn main() -> Result<Unit, Error> {
+    sql.with_connection(sqlite.memory, fn db -> {
+        try sqlkit.migrate(db, schema.migrations)
+
+        user_id = try queries.insert_user(db, "ada@example.com", Some("Ada"))
+        order_id = try queries.insert_order(db, user_id, 12.50d)
+        changed = try queries.set_status(db, order_id, .Paid)
+        io.print("order ${order_id} is paid (${changed.rows} row changed)")
+
+        Some(user) = try queries.user_by_email(db, "ada@example.com") else {
+            None -> return Ok(Unit)
+        }
+
+        name = user.name |> Maybe.with_default("no name")
+        io.print("user ${user.id}: ${user.email} (${name})")
+        Ok(Unit)
+    })
+}
+```
+
+```console
+$ nomi run main.nomi
+order 1 is paid (1 row changed)
+user 1: ada@example.com (Ada)
+```
+
+`sqlkit.migrate` runs the migrations on the new database, and from there each
+call is an ordinary function call that the compiler has checked against the
+schema. A misspelled column or a wrong argument type is a compile error, not a
+failure while the program runs.
+
 ### Parameters
 
 A parameter never becomes SQL text. The SQL goes to the database with a
