@@ -8255,6 +8255,27 @@ build compiles into `app.wasm` (§41 *Locales in the browser*), the source
 locale when it is left out; it needs `locales`, and each entry must be one
 `locales` or `partial_locales` lists.
 
+### Custom currencies: `[money]`
+
+`nomi.toml`'s `[money]` table lists the custom currencies (§41 *Money*) the
+module's source may write as a literal:
+
+```toml
+# nomi.toml
+[money]
+custom_currencies = ["PTS:0", "BTC:8"]
+```
+
+Each entry is a custom currency as its literal writes it, the code, a colon
+and the minor digits, and must be one `Currency.custom` accepts. Each of
+these is an error at the manifest: an entry with no digits (`"PTS"`), a
+malformed code (`"pts:0"`), an ISO 4217 code (`"EUR:2"`), digits that are not
+a whole number from 0 to 18 written without leading zeros (`"PTS:19"`,
+`"PTS:00"`), and an entry listed twice. A module with no `[money]` table, or
+an empty list, writes no custom currency literal. The table is the module's
+own: a dependency's literals answer to the dependency's `nomi.toml`, and the
+application's list does not reach them.
+
 ### CLI
 
 The `nomi` CLI is the single tool:
@@ -10684,6 +10705,23 @@ impl Literal for Money          // Money`12.50 EUR`, Money`1200 PTS:0`
   rules when the program is checked (`currency.Error`: `Malformed {text}`,
   `IsoCode {code}`, `NotIso {code}`, `Digits {digits}`). If a CLDR upgrade
   lists a custom code as ISO, its literal stops compiling.
+- **Listed custom currencies.** A custom currency needs no setup, so a typo
+  makes another one. In a file of a module (one with a `nomi.toml` above
+  it), a `` Currency`…` `` or `` Money`…` `` literal naming a custom
+  currency must name one its module's `[money].custom_currencies` lists
+  (§31), code and digits; otherwise it is a compile error at the literal
+  that suggests a listed entry with the same code or one edit away:
+  ``typed literal Currency`PST:0`: `PST:0` is a custom currency this module
+  does not list: add it to [money].custom_currencies in nomi.toml``, with
+  ``help: did you mean `PTS:0`? nomi.toml lists it``. A
+  `Currency.custom("PTS", 0)` call whose code and digits are both literals
+  is checked the same way, at the call, and its error's help names the
+  literal form. The editor shows a warning at every such call that is no
+  error, naming the literal (``write Currency`PTS:0`, which the compiler
+  checks``); `nomi check` prints none. A currency made from values while
+  the program runs (`Currency.custom(code, digits)`, `Currency.parse`,
+  `Money.parse_in`) is not checked, and a file in no module (a script, the
+  REPL) and the standard library's own files may name any.
 - **Money literals.** `` Money`1299.50 USD` `` is `#Money{amount: 1299.50d,
   currency: Currency`USD`}`: the amount, one space and the currency, the
   text `Display` writes. The amount is what `Decimal.from_string` reads (an

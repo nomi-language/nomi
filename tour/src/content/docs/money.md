@@ -170,10 +170,15 @@ contract asks for it.
 
 A shop may count in something that isn't money in a bank, such as loyalty
 points. A custom currency has its own code and says how many digits it has
-after the point: `PTS:0` has none. Write it in a `Money` literal the same
-way, or make one at run time with `Currency.custom`:
+after the point: `PTS:0` has none. A module lists the custom currencies it
+writes in its `nomi.toml`, in the `[money]` section, and then writes them in
+`Currency` and `Money` literals the same way. A currency read while the
+program runs, with `Currency.custom` or `Currency.parse`, needs no listing.
+
+This example is a small project of two files; each tab is one file:
 
 ```nomi-run
+// FILE: main.nomi
 import {
     std/currency.Currency
     std/io
@@ -185,14 +190,21 @@ fn main() {
     points = Money`1200 PTS:0` + Money`300 PTS:0`
     io.print("${points}")
     io.print(Money.format(points, Locale`en-US`))
-    dbg Currency.custom("PTS", 0) == Ok(points.currency)
+    dbg Currency.parse("PTS:0") == Ok(points.currency)
 }
 
+// FILE: nomi.toml
+[module]
+name = "shop"
+entry_points = ["main"]
+
+[money]
+custom_currencies = ["PTS:0"]
 ```
 <!-- expect
 1500 PTS:0
 PTS 1,500
-dbg line 12: Currency.custom("PTS", 0) == Ok(points.currency) = True
+dbg line 12: Currency.parse("PTS:0") == Ok(points.currency) = True
 -->
 
 Two custom currencies are equal when their codes and digits are, so two
@@ -201,17 +213,27 @@ are two currencies, and adding them stops the program. A custom currency
 can't reuse an ISO code, and has no symbol, so `Money.format` writes its
 code.
 
-A custom currency needs no setup, so a typo makes a new one: `PST:0` beside
-`PTS:0` is two currencies, and adding them stops the program. Name a custom
-currency once and use the name everywhere, so a misspelling is an unknown
-name when the program is checked:
+A custom currency needs no other setup, so the list is what catches a typo.
+A literal naming a custom currency the module doesn't list is an error when
+the program is checked, and it suggests a listed one that is close. With
+`PTS:0` listed, ``Money`5 PST:0` `` is:
 
-```nomi
-/// The shop's loyalty points.
-pub once points = Currency`PTS:0`
+```console
+error: typed literal Money`5 PST:0`: `PST:0` is a custom currency this module does not list: add it to [money].custom_currencies in nomi.toml
+ --> main.nomi:7:17
+  |
+7 |     io.print("${Money`5 PST:0`}")
+  |                 ^^^^^^^^^^^^
+  = help: did you mean `PTS:0`? nomi.toml lists it
 ```
 
-Other modules import it like any other name: `shop.points`.
+`Currency.custom("PST", 0)` with both arguments written out is checked the
+same way, and the editor suggests the literal there.
+
+Each module has its own list: a library lists the currencies it writes, and
+the application's list doesn't cover them. A single file with no
+`nomi.toml`, like the other examples on this page, may write any custom
+currency.
 
 ## Reading what people type
 

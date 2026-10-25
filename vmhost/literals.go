@@ -55,8 +55,12 @@ const literalHint = "a backtick typed literal is checked at compile time; to che
 // checks at compile time, and answers the diagnostics of the ones that fail,
 // in source order, or nil.
 func (p *Program) checkLiterals() error {
+	ds := p.checkCurrencyCalls()
 	if p.res == nil || len(p.res.Literals) == 0 || len(p.res.IR) == 0 {
-		return nil
+		if len(ds) == 0 {
+			return nil
+		}
+		return ds
 	}
 	// An entry file every body of which was declined has no module, and a
 	// machine needs one to resolve callees in first. A literal elsewhere in
@@ -68,16 +72,17 @@ func (p *Program) checkLiterals() error {
 		entry = p.res.IR[0]
 	}
 	m := p.machineOver(entry, io.Discard)
-	var ds frontend.Diagnostics
+	var lits frontend.Diagnostics
 	for _, site := range p.res.Literals {
 		d, failed, err := p.checkLiteral(m, site)
 		if err != nil {
 			return err
 		}
 		if failed {
-			ds = append(ds, d)
+			lits = append(lits, d)
 		}
 	}
+	ds = append(lits, ds...)
 	if len(ds) == 0 {
 		return nil
 	}
@@ -136,6 +141,9 @@ func (p *Program) checkLiteral(m *vm.Machine, site irbuild.LiteralSite) (d front
 			if msg, ok := p.notCarried(loc); ok {
 				return fail(fmt.Sprintf("%s: %s", label, msg), notCarriedHint)
 			}
+		}
+		if msg, hints, bad := p.unlistedLiteral(site, rec.Field(0)); bad {
+			return fail(fmt.Sprintf("%s: %s", label, msg), hints...)
 		}
 		return d, false, nil
 	}

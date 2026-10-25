@@ -87,6 +87,9 @@ type Program struct {
 	// webEmbedded are the locales a browser build of the program embeds
 	// (analysis.Manifest.WebLocales), nil when it lists no locales.
 	webEmbedded []string
+	// currencyModules is what each directory's module allows custom
+	// currency literals to name, by directory (currencyModuleOf).
+	currencyModules map[string]currencyModule
 	// tables are the message and noun tables the program carries, worked
 	// out once (messageTables).
 	tablesOnce sync.Once

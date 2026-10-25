@@ -66,6 +66,33 @@ func CurrencyCheck(d *cldrdata.Data, code string, digits int64) int {
 	return currencyOK
 }
 
+// CustomCurrencyProblem says why text is not a custom currency as its
+// literal writes it (`PTS:0`), against d's ISO codes, in the words
+// std/currency's Error shows; "" when it is one.
+func CustomCurrencyProblem(d *cldrdata.Data, text string) string {
+	code, digits, custom := strings.Cut(text, ":")
+	if !currencyCodeShaped(code) {
+		return fmt.Sprintf("`%s` is not a currency code: a code is 1 to 12 of A-Z and 0-9, starting with a letter", code)
+	}
+	if !custom {
+		if _, iso := d.CurrencyDigits(code); iso {
+			return fmt.Sprintf("`%s` is an ISO 4217 currency, which is not a custom one", code)
+		}
+		return fmt.Sprintf("`%s` names no minor digits: write the code, a colon and the digits, as %s:2", code, code)
+	}
+	n, err := strconv.ParseInt(digits, 10, 64)
+	if err != nil || n < 0 || digits != strconv.FormatInt(n, 10) {
+		return fmt.Sprintf("`%s` is not a count of minor digits: write a whole number from 0 to 18, as %s:2", digits, code)
+	}
+	switch CurrencyCheck(d, code, n) {
+	case currencyIsoCode:
+		return fmt.Sprintf("`%s` is an ISO 4217 currency, which is not a custom one", code)
+	case currencyDigits:
+		return fmt.Sprintf("a currency has 0 to 18 minor digits, not %d", n)
+	}
+	return ""
+}
+
 // currencyCodeShaped reports whether code is 1 to 12 of A-Z and 0-9,
 // starting with a letter.
 func currencyCodeShaped(code string) bool {

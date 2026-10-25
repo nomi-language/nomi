@@ -12,6 +12,7 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"github.com/nomi-language/nomi/internal/cldrfull"
+	"github.com/nomi-language/nomi/internal/stdformat"
 	"github.com/nomi-language/nomi/internal/stdlocale"
 )
 
@@ -49,6 +50,11 @@ type Manifest struct {
 	// into a locale file the page loads. Nil when unset, which is the
 	// source locale alone (WebLocales).
 	WebEmbedded []string
+	// CustomCurrencies is [money].custom_currencies: the custom currencies
+	// a “Currency`…` “ or “Money`…` “ literal in this module may name,
+	// each as its literal writes it (`PTS:0`), in the manifest's order. Nil
+	// or empty allows none.
+	CustomCurrencies []string
 	// Tables holds every table other than Nomi's own (NomiTables), by
 	// name: a macro module's configuration is the table named after it
 	// (MacroConfig).
@@ -116,6 +122,30 @@ type manifestFile struct {
 		Catalogs       *string   `toml:"catalogs"`
 		WebEmbedded    *[]string `toml:"web_embedded"`
 	} `toml:"i18n"`
+	Money struct {
+		CustomCurrencies []string `toml:"custom_currencies"`
+	} `toml:"money"`
+}
+
+// customCurrencies checks [money].custom_currencies: each entry a custom
+// currency as its literal writes it (`PTS:0`, what Currency.custom accepts),
+// listed once.
+func customCurrencies(raw []string, sourceLabel string) ([]string, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	full := cldrfull.Full()
+	out := make([]string, 0, len(raw))
+	for _, text := range raw {
+		if problem := stdformat.CustomCurrencyProblem(full, text); problem != "" {
+			return nil, fmt.Errorf("%s: [money] custom_currencies: %q is not a custom currency: %s", sourceLabel, text, problem)
+		}
+		if slices.Contains(out, text) {
+			return nil, fmt.Errorf("%s: [money] custom_currencies lists %s twice", sourceLabel, text)
+		}
+		out = append(out, text)
+	}
+	return out, nil
 }
 
 // i18nLocales checks [i18n].locales and answers each tag canonical: a
@@ -290,6 +320,9 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool) (*Man
 	if err := i18nMessageSettings(m, raw, sourceLabel); err != nil {
 		return nil, err
 	}
+	if m.CustomCurrencies, err = customCurrencies(raw.Money.CustomCurrencies, sourceLabel); err != nil {
+		return nil, err
+	}
 	var tables map[string]any
 	if err := toml.Unmarshal(data, &tables); err == nil {
 		for name, v := range tables {
@@ -307,7 +340,7 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool) (*Man
 // NomiTables are the tables of nomi.toml that Nomi itself reads. A macro
 // module's configuration is the table named after the module, so a macro
 // of a module named like one of these cannot be used (expandMacro).
-var NomiTables = []string{"module", "i18n"}
+var NomiTables = []string{"module", "i18n", "money"}
 
 // MacroConfig is the table a macro module named module reads
 // from this manifest, `[module]`, as JSON text: "null" when there is none.
