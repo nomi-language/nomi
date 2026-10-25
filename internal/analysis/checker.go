@@ -8987,6 +8987,78 @@ func shouldReportUnifyError(paramTy, argTy Type) bool {
 	return false
 }
 
+// concreteSlotConflict reports whether a generic parameter's type and an
+// argument's type hold two different primitives at the same place inside a
+// tuple, list, map, record or nominal type's arguments: `#(Float, T)` given
+// `#(Int, String)`, `List<#(Float, T)>` given `List<#(Int, String)>`. No
+// solution of the type parameters beside that place makes the argument fit,
+// so the failed unification is the argument's error, as it is for the same
+// argument to a parameter with no type parameter in it. Function types and
+// interfaces are not walked: their mismatches stay with the checks that own
+// them.
+func concreteSlotConflict(param, arg Type) bool {
+	param = resolveTypeVar(param)
+	arg = resolveTypeVar(arg)
+	if param == nil || arg == nil {
+		return false
+	}
+	switch p := param.(type) {
+	case *PrimitiveType:
+		a, ok := arg.(*PrimitiveType)
+		return ok && !TypeAssignable(p, a)
+	case *TupleType:
+		a, ok := arg.(*TupleType)
+		if !ok || len(a.Elems) != len(p.Elems) {
+			return false
+		}
+		for i := range p.Elems {
+			if concreteSlotConflict(p.Elems[i], a.Elems[i]) {
+				return true
+			}
+		}
+	case *ListType:
+		a, ok := arg.(*ListType)
+		return ok && concreteSlotConflict(p.Elem, a.Elem)
+	case *MapType:
+		a, ok := arg.(*MapType)
+		return ok && (concreteSlotConflict(p.Key, a.Key) || concreteSlotConflict(p.Val, a.Val))
+	case *AnonStructType:
+		a, ok := arg.(*AnonStructType)
+		if !ok {
+			return false
+		}
+		byName := make(map[string]Type, len(a.Fields))
+		for _, f := range a.Fields {
+			byName[f.Name] = f.Type
+		}
+		for _, f := range p.Fields {
+			if at, ok := byName[f.Name]; ok && concreteSlotConflict(f.Type, at) {
+				return true
+			}
+		}
+	case *StructType:
+		a, ok := arg.(*StructType)
+		return ok && sameNominalIdentity(p.Origin, p.Name, a.Origin, a.Name) && typeArgsConflict(p.TypeArgs, a.TypeArgs)
+	case *EnumType:
+		a, ok := arg.(*EnumType)
+		return ok && sameNominalIdentity(p.Origin, p.Name, a.Origin, a.Name) && typeArgsConflict(p.TypeArgs, a.TypeArgs)
+	}
+	return false
+}
+
+// typeArgsConflict is concreteSlotConflict over two nominal types' arguments.
+func typeArgsConflict(params, args []Type) bool {
+	if len(params) != len(args) {
+		return false
+	}
+	for i := range params {
+		if concreteSlotConflict(params[i], args[i]) {
+			return true
+		}
+	}
+	return false
+}
+
 // isSolvedParam reports whether a parameter type, after substituting the
 // type params solved by earlier arguments, has become fully concrete (no
 // unsolved type param and no inference var). When it has, a later argument
@@ -9119,7 +9191,7 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 		c.report(expectedGot(substituted))
 		return
 	}
-	if !shouldReportUnifyError(param, argTy) {
+	if !shouldReportUnifyError(param, argTy) && !concreteSlotConflict(param, argTy) {
 		return
 	}
 	if pipe != nil {
