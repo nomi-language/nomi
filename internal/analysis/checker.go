@@ -2869,7 +2869,7 @@ func (c *checker) checkImportVisibility(n *ast.ImportStmt) {
 				}
 				continue
 			}
-			c.addError(nameNode.LineNum(), 1, fmt.Sprintf(
+			c.addErrorAt(nameNode, fmt.Sprintf(
 				"'%s' is private and cannot be imported", origName))
 		}
 	}
@@ -4444,11 +4444,11 @@ func (c *checker) checkMapLitExpecting(n *ast.MapLit, keyTy, valTy Type) Type {
 	for _, entry := range n.Entries {
 		kt := c.checkNodeExpecting(entry.Key, keyTy)
 		if kt != nil && !c.litOpenElemFits(keyTy, kt) && !c.litElemFits(keyTy, kt, entry.Key) {
-			c.addMismatch(n.Line, 1, keyTy, kt, c.typef("map key type mismatch: expected %s, got %s", keyTy, kt))
+			c.addMismatchAt(entry.Key, keyTy, kt, c.typef("map key type mismatch: expected %s, got %s", keyTy, kt))
 		}
 		vt := c.checkNodeExpecting(entry.Value, valTy)
 		if vt != nil && !c.litOpenElemFits(valTy, vt) && !c.litElemFits(valTy, vt, entry.Value) {
-			c.addMismatch(n.Line, 1, valTy, vt, c.typef("map value type mismatch: expected %s, got %s", valTy, vt))
+			c.addMismatchAt(entry.Value, valTy, vt, c.typef("map value type mismatch: expected %s, got %s", valTy, vt))
 		}
 	}
 	return &MapType{Key: keyTy, Val: valTy}
@@ -10570,7 +10570,7 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 	if anon, ok := resolveTypeVar(argTy).(*AnonStructType); ok {
 		return c.checkAnonStructTypeAgainstStruct(arg, anon, st)
 	}
-	c.addError(arg.LineNum(), 1, fmt.Sprintf(
+	c.addErrorAt(arg, fmt.Sprintf(
 		"%s expects an anonymous struct literal #{...} matching its fields, got %s",
 		st.Name, formatTypeForError(argTy)))
 	return st
@@ -10616,10 +10616,7 @@ func (c *checker) checkPipedStructCallForm(call *ast.Call, piped ast.Node, piped
 	if anon, ok := resolveTypeVar(pipedTy).(*AnonStructType); ok {
 		return c.checkAnonStructTypeAgainstStruct(piped, anon, st)
 	}
-	line, col := nodeLineCol(piped)
-	if line == 0 {
-		line, col = piped.LineNum(), 1
-	}
+	line, col := startOf(piped)
 	c.addError(line, col, fmt.Sprintf(
 		"%s expects an anonymous struct literal #{...} matching its fields, got %s",
 		st.Name, formatTypeForError(pipedTy)))
@@ -10651,13 +10648,7 @@ func (c *checker) checkAnonStructTypeAgainstStruct(at ast.Node, anon *AnonStruct
 	subs := map[*TypeParam_]Type{}
 	canInferArgs := len(st.TypeParamDefs) > 0 && len(st.TypeArgs) == 0
 
-	// nodeLineCol gives the argument's own column where it knows one; the
-	// non-literal arm's existing refusal used `arg.LineNum()` with column 1
-	// and that stays the fallback for a node shape it has no case for.
-	line, col := nodeLineCol(at)
-	if line == 0 {
-		line, col = at.LineNum(), 1
-	}
+	line, col := startOf(at)
 
 	provided := make(map[string]bool, len(anon.Fields))
 	for _, f := range anon.Fields {
@@ -12263,7 +12254,7 @@ func (c *checker) outerValueNamed(n *ast.If, p *ast.IdentPattern) *Symbol {
 
 func (c *checker) checkIfWithConditionType(n *ast.If, condTy Type, expected Type) Type {
 	if condTy != nil && !TypesEqual(condTy, TypeBool) {
-		c.addError(n.Line, 1, fmt.Sprintf(
+		c.addErrorAt(n.Cond, fmt.Sprintf(
 			"if condition must be Bool, got %s", condTy))
 	}
 	return c.checkIfBranches(n, condTy, expected, false, nil, nil)
@@ -12319,7 +12310,7 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 		// pre-existing stdlib shapes.
 		if err := c.unify(thenTy, elseTy, nil); err != nil {
 			if !TypesEqual(thenTy, elseTy) {
-				c.addError(n.Line, 1, c.typef(
+				c.addErrorAt(valueExpr(n.Else), c.typef(
 					"if/else branch type mismatch: then is %s, else is %s", thenTy, elseTy))
 			}
 		} else {
@@ -13556,7 +13547,7 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 			}
 			itemLine, itemCol := nodeLineCol(item)
 			if !c.argMatchesParam(ty, lt.Elem, c.recPos(itemLine, itemCol), RecordingKindCallSite) {
-				c.addMismatch(item.LineNum(), 1, lt.Elem, ty, c.typef("%s element type: expected %s, got %s", typeName, lt.Elem, ty))
+				c.addMismatchAt(item, lt.Elem, ty, c.typef("%s element type: expected %s, got %s", typeName, lt.Elem, ty))
 			}
 		}
 		return dt
@@ -13850,7 +13841,7 @@ func (c *checker) checkListSpreadLit(n *ast.ListSpreadLit) Type {
 		if elemTy == nil {
 			elemTy = ht
 		} else if err := UnifyWithImpls(elemTy, ht, nil, c.implsContext(), c.implTypeArgsContext()); err != nil {
-			c.addError(n.Line, 1, c.typef(
+			c.addErrorAt(h, c.typef(
 				"list element type mismatch: %s vs %s", elemTy, ht))
 		}
 	}
@@ -13870,7 +13861,7 @@ func (c *checker) checkListSpreadLit(n *ast.ListSpreadLit) Type {
 			if elemTy == nil {
 				elemTy = lt.Elem
 			} else if err := UnifyWithImpls(elemTy, lt.Elem, nil, c.implsContext(), c.implTypeArgsContext()); err != nil {
-				c.addError(n.Line, 1, c.typef(
+				c.addErrorAt(n.TailSpread, c.typef(
 					"list spread tail element type mismatch: %s vs %s", elemTy, lt.Elem))
 			}
 		}
@@ -13997,12 +13988,12 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 			kt := c.checkNodeExpecting(entry.Key, mt.Key)
 			keyLine, keyCol := nodeLineCol(entry.Key)
 			if kt != nil && !c.argMatchesParam(kt, mt.Key, c.recPos(keyLine, keyCol), RecordingKindCallSite) {
-				c.addMismatch(entry.Key.LineNum(), 1, mt.Key, kt, c.typef("%s key type: expected %s, got %s", typeName, mt.Key, kt))
+				c.addMismatchAt(entry.Key, mt.Key, kt, c.typef("%s key type: expected %s, got %s", typeName, mt.Key, kt))
 			}
 			vt := c.checkNodeExpecting(entry.Value, mt.Val)
 			valLine, valCol := nodeLineCol(entry.Value)
 			if vt != nil && !c.argMatchesParam(vt, mt.Val, c.recPos(valLine, valCol), RecordingKindCallSite) {
-				c.addMismatch(entry.Value.LineNum(), 1, mt.Val, vt, c.typef("%s value type: expected %s, got %s", typeName, mt.Val, vt))
+				c.addMismatchAt(entry.Value, mt.Val, vt, c.typef("%s value type: expected %s, got %s", typeName, mt.Val, vt))
 			}
 		}
 		return dt
@@ -14015,14 +14006,14 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 		if kt != nil {
 			joined, ok := c.joinLitElem(keyTy, kt)
 			if !ok {
-				c.addMismatch(n.Line, 1, keyTy, kt, c.typef("map key type mismatch: expected %s, got %s", keyTy, kt))
+				c.addMismatchAt(entry.Key, keyTy, kt, c.typef("map key type mismatch: expected %s, got %s", keyTy, kt))
 			}
 			keyTy = joined
 		}
 		if vt != nil {
 			joined, ok := c.joinLitElem(valTy, vt)
 			if !ok {
-				c.addMismatch(n.Line, 1, valTy, vt, c.typef("map value type mismatch: expected %s, got %s", valTy, vt))
+				c.addMismatchAt(entry.Value, valTy, vt, c.typef("map value type mismatch: expected %s, got %s", valTy, vt))
 			}
 			valTy = joined
 		}

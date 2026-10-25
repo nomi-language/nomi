@@ -4176,6 +4176,23 @@ func TestArity_FileQualifiedUserFunctionIsAtTheCall(t *testing.T) {
 	}
 }
 
+// Importing a private item is reported at the item's name.
+func TestPrivateImportIsAtTheName(t *testing.T) {
+	src := "import other.{h}\n\nfn main() {\n  _ = h()\n}\n"
+	_, errs := checkSourceWithModules(t, src, map[string]string{
+		"other": "fn h() -> Int {\n  1\n}\n",
+	})
+	for _, e := range errs {
+		if e.Message == "'h' is private and cannot be imported" {
+			if got := fmt.Sprintf("%d:%d-%d:%d", e.Line, e.Col, e.EndLine, e.EndCol); got != "1:15-1:16" {
+				t.Errorf("span = %s, want 1:15-1:16", got)
+			}
+			return
+		}
+	}
+	t.Fatalf("no private-import error; got %v", errs)
+}
+
 func TestNaming_TypeImportAliasSnakeCase_Rejected(t *testing.T) {
 	src := `import maps.Map as bad_Mix`
 	_, errs := checkSourceWithModules(t, src, map[string]string{
