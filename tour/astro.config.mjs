@@ -153,6 +153,7 @@ export default defineConfig({
 						{ label: 'App Fields, Defer & Context', link: '/capabilities-and-context/' },
 						{ label: 'Concurrency', link: '/concurrency/' },
 						{ label: 'Dates & Times', link: '/dates-and-times/' },
+						{ label: 'Money', link: '/money/' },
 						{ label: 'Typed Literals', link: '/typed-literals/' },
 						{ label: 'Macros', link: '/macros/' },
 						{ label: 'Formatting for a Reader', link: '/locales-and-formatting/' },

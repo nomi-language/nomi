@@ -121,12 +121,11 @@ dbg line 12: Int.format(7, Locale`en-US`, min_digits: 2) = "07"
 
 ## Money
 
-A price is an amount and a currency. [`std/money`](/reference/money/) has
-`Money`, which holds both: a `Decimal` amount and a
-[`Currency`](/reference/currency/). `` Money`1299.5 USD` `` writes one: the
-amount, a space and the currency's code. `Money.format` writes a price the
-way a reader of a locale expects, with the currency's symbol in the right
-place.
+A `Money` is an amount in a currency, such as
+`` Money`1299.5 USD` ``. `Money.format` writes a price the way a reader of a
+locale expects, with the currency's symbol in the right place. The
+[Money](/money/) chapter covers writing amounts, adding and rounding them,
+and custom currencies.
 
 ```nomi-run
 import {
@@ -165,28 +164,7 @@ Putting a `Money` in a string, as in `"${price}"`, gives the amount and the
 code: `1299.5 USD`, the text its literal is written in. Like a number in a
 string, it is the same for every reader.
 
-The compiler checks a `Money` literal, so a malformed amount or an unknown
-currency is an error before the program runs. The amount keeps every digit
-you write, as a `Decimal` does: `` Money`12.5 USD` `` and `` Money`12.50 USD` ``
-are equal, but only the second has two digits. When the amount comes from a
-variable, build the value from its fields instead:
-`` #Money{amount: total, currency: Currency`USD`} ``.
-
-### Currencies
-
-`` Currency`USD` `` names a currency by its ISO 4217 code, the three letters
-banks use. The compiler checks the code, so a typo is an error before the
-program runs:
-
-```console
-error: typed literal Currency`UDS` is invalid: `UDS` is not an ISO 4217 currency: a custom currency names its minor digits, as Currency`UDS:2`
-```
-
-A shop may also count in something that isn't money in a bank, such as
-loyalty points. A **custom currency** has its own code and says how many
-digits it has after the decimal point, as in `` Currency`PTS:0` ``.
-`Currency.custom` makes one from a code and a digit count the program reads
-at run time. A custom currency can't reuse an ISO code.
+### Showing the currency
 
 `display:` picks how the currency is shown: its symbol (the default), its
 narrow symbol, its code, or its name.
@@ -203,9 +181,6 @@ fn main() {
     dbg Money.format(usd, Locale`en-US`, display: .Name)
     dbg Money.format(usd, Locale`en-CA`)
     dbg Money.format(usd, Locale`en-CA`, display: .Narrow)
-
-    points = Money`1200 PTS:0`
-    dbg Money.format(points, Locale`en-US`)
     Unit
 }
 
@@ -215,61 +190,12 @@ dbg line 8: Money.format(usd, Locale`en-US`, display: .Code) = "USD 5.00"
 dbg line 9: Money.format(usd, Locale`en-US`, display: .Name) = "5.00 US dollars"
 dbg line 10: Money.format(usd, Locale`en-CA`) = "US$5.00"
 dbg line 11: Money.format(usd, Locale`en-CA`, display: .Narrow) = "$5.00"
-dbg line 14: Money.format(points, Locale`en-US`) = "PTS 1,200"
 -->
 
 Canadian English writes `US$` for the US dollar, since `$` alone would mean
 the Canadian dollar. `.Narrow` drops the `US`, for a page where the
-currency is clear. A custom currency has no symbol or name in CLDR, so it
-is always shown by its code.
-
-### Adding and rounding
-
-`+` and `-` work on two `Money` values, `*` multiplies one by an `Int`, and
-`Iter.sum` adds a list of them. The amounts are `Decimal`s, so nothing is
-lost to rounding:
-
-```nomi-run
-import {
-    std/currency.Currency
-    std/locale.Locale
-    std/money.Money
-}
-
-fn main() {
-    usd = Currency`USD`
-    book = Money`12.5 USD`
-    pen = Money`2.35 USD`
-
-    total = Iter.sum([book * 2, pen])
-    dbg Money.format(total, Locale`en-US`)
-
-    third = #Money{amount: Decimal.divide(total.amount, 3d, 6, .HalfEven), currency: usd}
-    dbg Money.format(third, Locale`en-US`)
-    dbg Money.format(Money.round(third), Locale`en-US`)
-    Unit
-}
-
-```
-<!-- expect
-dbg line 13: Money.format(total, Locale`en-US`) = "$27.35"
-dbg line 16: Money.format(third, Locale`en-US`) = "$9.116667"
-dbg line 17: Money.format(Money.round(third), Locale`en-US`) = "$9.12"
--->
-
-`Money.format` shows every digit the amount has, so a third of `$27.35`
-shows six digits. `Money.round` rounds an amount to its currency's digits.
-It rounds a tie to the even digit unless you pass another `mode:`.
-
-Adding a price in dollars to one in euros would give a number with no
-meaning, so it stops the program:
-
-```text
-Money.add: the amounts are in two currencies, USD and EUR
-```
-
-Convert one amount first, with a rate your program gets from somewhere it
-trusts.
+currency is clear. A [custom currency](/money/#custom-currencies) has no
+symbol or name in CLDR, so it is always shown by its code.
 
 ## Dates and times
 
