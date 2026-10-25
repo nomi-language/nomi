@@ -278,7 +278,7 @@ const implIdentityFallbackPopulation = "Bytes/Add Date/Add Date/Subtract " +
 	"Int/Multiply Int/Subtract List/Add Map/Add Money/Add Money/Multiply " +
 	"Money/Subtract NaiveDateTime/Add " +
 	"NaiveDateTime/Subtract OffsetDateTime/Add OffsetDateTime/Subtract " +
-	"Set/Add Set/Subtract String/Add String/Contains Time/Add Time/Subtract Vector/Add"
+	"Set/Add Set/Subtract Statement/Add String/Add String/Contains Time/Add Time/Subtract Vector/Add"
 
 // A user type that shares a name with a std type implementing an operator
 // interface keeps its own inherent function of the operator's name:
