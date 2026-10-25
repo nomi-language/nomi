@@ -1,13 +1,12 @@
-// The filesystem pair end to end: write, read back, and both io.Error variants
+// The filesystem pair end to end: write, read back, and io.Error variants
 // reached by pattern.
 //
 // The path is under /tmp and is TRUNCATED FIRST, so a re-run sees the same
 // starting state: each run begins by replacing the file.
 //
-// `NotFound` is reached by reading a path nothing creates. `Other` is reached by
-// writing INTO a path whose parent is a regular file, which is ENOTDIR rather
-// than ENOENT — chosen because ENOENT on a write is classified `Other` too and
-// this fixture should not depend on which of the two produced it.
+// `NotFound` is reached by reading a path nothing creates. `NotADirectory` is
+// reached by writing INTO a path whose parent is a regular file, which is
+// ENOTDIR rather than ENOENT.
 import std/io
 
 once path: String = "/tmp/nomi-io-files-fixture.txt"
@@ -15,7 +14,8 @@ once path: String = "/tmp/nomi-io-files-fixture.txt"
 fn describe(e: io.Error) -> String {
     case e {
         #io.Error.NotFound{path} -> "missing:${path}"
-        #io.Error.Other{reason: _} -> "other"
+        #io.Error.NotADirectory{path: _} -> "not a directory"
+        _ -> "other"
     }
 }
 
@@ -41,25 +41,28 @@ test "a missing file reads as NotFound carrying the path verbatim" {
 
 test "io.Error renders through its Display impl" {
     case io.read_file("/tmp/nomi-io-files-fixture-absent.txt") {
-        Ok(_) ->
-            assert False
-
-        Err(e) ->
-            assert Display.to_string(e) == "file not found: /tmp/nomi-io-files-fixture-absent.txt"
+        Ok(_) -> assert False
+        Err(e) -> assert Display.to_string(e) == "/tmp/nomi-io-files-fixture-absent.txt: not found"
     }
 }
 
-test "a write whose parent is not a directory reports Other" {
+test "a write whose parent is not a directory reports NotADirectory" {
     assert io.write_file(path, "parent") == Ok(Unit)
 
     case io.write_file(path + "/child", "x") {
         Ok(_) -> assert False
-        Err(e) -> assert describe(e) == "other"
+        Err(e) -> assert describe(e) == "not a directory"
     }
 }
 
 test "io.Error values compare by variant and payload" {
     assert #io.Error.NotFound{path: "a"} == #io.Error.NotFound{path: "a"}
     refute #io.Error.NotFound{path: "a"} == #io.Error.NotFound{path: "b"}
-    refute #io.Error.NotFound{path: "a"} == #io.Error.Other{reason: "a"}
+    refute #io.Error.NotFound{path: "a"} == #io.Error.IsADirectory{path: "a"}
+
+    assert #io.Error.Other{operation: "read", path: "a", code: "EIO"} == #io.Error.Other{
+        operation: "read",
+        path: "a",
+        code: "EIO",
+    }
 }

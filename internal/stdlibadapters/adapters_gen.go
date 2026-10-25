@@ -101,7 +101,7 @@ var spec_d38 = &hostadapt.DescSpec{Name: "assertions.AssertionDetail", Kind: rt.
 
 var spec_d39 = &hostadapt.DescSpec{Name: "assertions.SubtestFailure", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "row", Type: rt.SlotString}, {Name: "failure", Type: rt.SlotRef}}}
 
-var spec_d40 = &hostadapt.DescSpec{Name: "io.Error", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "NotFound", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "path", Type: rt.SlotString}}}, {Name: "Other", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "reason", Type: rt.SlotString}}}}}
+var spec_d40 = &hostadapt.DescSpec{Name: "io.Error", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "NotFound", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "path", Type: rt.SlotString}}}, {Name: "AlreadyExists", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "path", Type: rt.SlotString}}}, {Name: "PermissionDenied", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "path", Type: rt.SlotString}}}, {Name: "NotADirectory", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "path", Type: rt.SlotString}}}, {Name: "IsADirectory", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "path", Type: rt.SlotString}}}, {Name: "DirectoryNotEmpty", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "path", Type: rt.SlotString}}}, {Name: "InvalidPath", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "path", Type: rt.SlotString}, {Name: "reason", Type: rt.SlotString}}}, {Name: "InvalidText", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "path", Type: rt.SlotString}, {Name: "offset", Type: rt.SlotInt}}}, {Name: "NoSpace", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "path", Type: rt.SlotString}}}, {Name: "ReadOnly", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "path", Type: rt.SlotString}}}, {Name: "TooManyOpen", Shape: rt.VariantBare}, {Name: "Closed", Shape: rt.VariantBare}, {Name: "BrokenPipe", Shape: rt.VariantBare}, {Name: "TimedOut", Shape: rt.VariantBare}, {Name: "Unsupported", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "operation", Type: rt.SlotString}, {Name: "target", Type: rt.SlotString}}}, {Name: "Other", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "operation", Type: rt.SlotString}, {Name: "path", Type: rt.SlotString}, {Name: "code", Type: rt.SlotString}}}}}
 
 var spec_d41 = &hostadapt.DescSpec{Name: "dynamic.Error", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "path", Type: rt.SlotRef}, {Name: "expected", Type: rt.SlotString}, {Name: "got", Type: rt.SlotString}}}
 
@@ -441,6 +441,12 @@ func Names() []string {
 		"dynamic.Dynamic.inspect",
 		"json.Json.to_dynamic",
 		"io.read_line",
+		"io.stdin",
+		"io.stdout",
+		"io.stderr",
+		"io.Reader.read_line",
+		"io.Writer.write",
+		"io.write_text",
 	}
 }
 
@@ -809,6 +815,12 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"dynamic.Dynamic.inspect":              b.fn372,
 		"json.Json.to_dynamic":                 b.fn373,
 		"io.read_line":                         b.fn374,
+		"io.stdin":                             b.fn379,
+		"io.stdout":                            b.fn381,
+		"io.stderr":                            b.fn383,
+		"io.Reader.read_line":                  b.fn384,
+		"io.Writer.write":                      b.fn386,
+		"io.write_text":                        b.fn388,
 	}, nil
 }
 
@@ -6916,7 +6928,60 @@ func (b *bound) out327(v rt.IOError) (rt.Value, error) {
 		return r, nil
 	case 2:
 		r := b.d40.NewVariant(1)
-		r.S[0] = string(v.Reason)
+		r.S[0] = string(v.Path)
+		return r, nil
+	case 3:
+		r := b.d40.NewVariant(2)
+		r.S[0] = string(v.Path)
+		return r, nil
+	case 4:
+		r := b.d40.NewVariant(3)
+		r.S[0] = string(v.Path)
+		return r, nil
+	case 5:
+		r := b.d40.NewVariant(4)
+		r.S[0] = string(v.Path)
+		return r, nil
+	case 6:
+		r := b.d40.NewVariant(5)
+		r.S[0] = string(v.Path)
+		return r, nil
+	case 7:
+		r := b.d40.NewVariant(6)
+		r.S[0] = string(v.Path)
+		r.S[1] = string(v.Reason)
+		return r, nil
+	case 8:
+		r := b.d40.NewVariant(7)
+		r.S[0] = string(v.Path)
+		r.W[0] = rt.IntWord(int64(v.Offset))
+		return r, nil
+	case 9:
+		r := b.d40.NewVariant(8)
+		r.S[0] = string(v.Path)
+		return r, nil
+	case 10:
+		r := b.d40.NewVariant(9)
+		r.S[0] = string(v.Path)
+		return r, nil
+	case 11:
+		return b.d40.NewVariant(10), nil
+	case 12:
+		return b.d40.NewVariant(11), nil
+	case 13:
+		return b.d40.NewVariant(12), nil
+	case 14:
+		return b.d40.NewVariant(13), nil
+	case 15:
+		r := b.d40.NewVariant(14)
+		r.S[0] = string(v.Operation)
+		r.S[1] = string(v.Target)
+		return r, nil
+	case 16:
+		r := b.d40.NewVariant(15)
+		r.S[0] = string(v.Operation)
+		r.S[1] = string(v.Path)
+		r.S[2] = string(v.Code)
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.IOError carries tag %d, which names no variant of io.Error", v.Tag)
@@ -7550,13 +7615,175 @@ func (b *bound) fn373(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn374 adapts io.read_line: read_line() -> Result<String, String>
+// out376 builds a Maybe<String> from Go rt.Maybe[string].
+func (b *bound) out376(v rt.Maybe[string]) (rt.Value, error) {
+	switch v.Tag {
+	case rt.TagSome:
+		r := b.d17.NewVariant(0)
+		r.S[0] = string(v.Some)
+		return r, nil
+	case rt.TagNone:
+		return b.d17.NewVariant(1), nil
+	}
+	return nil, fmt.Errorf("Go rt.Maybe carries tag %d, which names no variant", v.Tag)
+}
+
+// out375 builds a Result<Maybe<String>, Error> from Go rt.Result[rt.Maybe[string], rt.IOError].
+func (b *bound) out375(v rt.Result[rt.Maybe[string], rt.IOError]) (rt.Value, error) {
+	switch v.Tag {
+	case rt.TagOk:
+		r := b.d30.NewVariant(0)
+		w377, err := b.out376(v.Ok)
+		if err != nil {
+			return nil, fmt.Errorf("Ok: %w", err)
+		}
+		r.R[0] = w377
+		return r, nil
+	case rt.TagErr:
+		r := b.d30.NewVariant(1)
+		w378, err := b.out327(v.Err)
+		if err != nil {
+			return nil, fmt.Errorf("Err: %w", err)
+		}
+		r.R[0] = w378
+		return r, nil
+	}
+	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
+}
+
+// fn374 adapts io.read_line: read_line() -> Result<Maybe<String>, Error>
 func (b *bound) fn374(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("io.read_line", 0, len(args))
 	}
 	r0 := rt.ReadLine(fr)
-	v0, err := b.out209(r0)
+	v0, err := b.out375(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// out380 builds a Reader from Go rt.Reader.
+func (b *bound) out380(v rt.Reader) (rt.Value, error) {
+	return v, nil
+}
+
+// fn379 adapts io.stdin: stdin() -> Reader
+func (b *bound) fn379(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 0 {
+		return nil, hostadapt.Arity("io.stdin", 0, len(args))
+	}
+	r0 := rt.IOStdin()
+	v0, err := b.out380(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// out382 builds a Writer from Go rt.Writer.
+func (b *bound) out382(v rt.Writer) (rt.Value, error) {
+	return v, nil
+}
+
+// fn381 adapts io.stdout: stdout() -> Writer
+func (b *bound) fn381(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 0 {
+		return nil, hostadapt.Arity("io.stdout", 0, len(args))
+	}
+	r0 := rt.IOStdout()
+	v0, err := b.out382(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// fn383 adapts io.stderr: stderr() -> Writer
+func (b *bound) fn383(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 0 {
+		return nil, hostadapt.Arity("io.stderr", 0, len(args))
+	}
+	r0 := rt.IOStderr()
+	v0, err := b.out382(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// in385 reads a Reader as Go rt.Reader.
+func (b *bound) in385(fr *rt.Frame, v rt.Value) (out rt.Reader, err error) {
+	x, ok := v.(rt.Reader)
+	if !ok {
+		return out, hostadapt.Want("Reader", v)
+	}
+	return x, nil
+}
+
+// fn384 adapts io.Reader.read_line: read_line(r: Reader) -> Result<Maybe<String>, Error>
+func (b *bound) fn384(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("io.Reader.read_line", 1, len(args))
+	}
+	a0, err := b.in385(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("io.Reader.read_line", 0, err)
+	}
+	r0 := rt.ReaderReadLine(fr, a0)
+	v0, err := b.out375(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// in387 reads a Writer as Go rt.Writer.
+func (b *bound) in387(fr *rt.Frame, v rt.Value) (out rt.Writer, err error) {
+	x, ok := v.(rt.Writer)
+	if !ok {
+		return out, hostadapt.Want("Writer", v)
+	}
+	return x, nil
+}
+
+// fn386 adapts io.Writer.write: write(w: Writer, data: Bytes) -> Result<Unit, Error>
+func (b *bound) fn386(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("io.Writer.write", 2, len(args))
+	}
+	a0, err := b.in387(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("io.Writer.write", 0, err)
+	}
+	a1, err := b.in202(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Arg("io.Writer.write", 1, err)
+	}
+	r0 := rt.WriterWrite(fr, a0, a1)
+	v0, err := b.out330(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// fn388 adapts io.write_text: write_text(w: Writer, text: String) -> Result<Unit, Error>
+func (b *bound) fn388(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("io.write_text", 2, len(args))
+	}
+	a0, err := b.in387(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("io.write_text", 0, err)
+	}
+	a1, err := b.in38(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Arg("io.write_text", 1, err)
+	}
+	r0 := rt.WriterWriteText(fr, a0, a1)
+	v0, err := b.out330(r0)
 	if err != nil {
 		return nil, err
 	}

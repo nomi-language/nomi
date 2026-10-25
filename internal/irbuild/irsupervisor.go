@@ -38,6 +38,12 @@ func irSupervisorKind(k kind) bool {
 	return k == stdHostOriginKind("std/supervisors", "Supervisor")
 }
 
+// irStreamKind reports std/io's Reader or Writer, an rt.Reader or rt.Writer
+// value only host calls look inside (rt/streams.go).
+func irStreamKind(k kind) bool {
+	return k == stdHostOriginKind("std/io", "Reader") || k == stdHostOriginKind("std/io", "Writer")
+}
+
 // supervisorSpawn lowers `Supervisor.spawn(sup, body)`: a supervisor, a
 // zero-parameter function whose result is Unit (a lambda literal or any other
 // function value), and a `Task<Unit>` handle. Its owner resolved to std's

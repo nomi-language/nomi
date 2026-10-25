@@ -485,8 +485,13 @@ var liveCrossings = map[string]bool{
 // input of the `io.capture` or `io.replay` call it runs inside.
 const readLineKey = "io.read_line"
 
+// readerReadLineKey is `Reader.read_line`, which on standard input reads what
+// `io.read_line` reads.
+const readerReadLineKey = "io.Reader.read_line"
+
 // outputCrossings write to the program's output.
-var outputCrossings = map[string]bool{"io.print": true, "io.write": true, "io.inspect": true, dbgKey: true}
+var outputCrossings = map[string]bool{"io.print": true, "io.write": true, "io.inspect": true, dbgKey: true,
+	"io.eprint": true, "io.ewrite": true, "io.Writer.write": true, "io.write_text": true}
 
 func kindOfCrossing(name string) crossingKind {
 	switch {
@@ -516,7 +521,7 @@ func (d *Debugger) cross(fr *frame, name string, call func() (any, error)) (any,
 		return nil, errAbandon
 	}
 	kind := kindOfCrossing(name)
-	if kind == crossAnswered && name == readLineKey && fr.runtime.ReadsCaptured() {
+	if kind == crossAnswered && (name == readLineKey || name == readerReadLineKey) && fr.runtime.ReadsCaptured() {
 		// An `io.capture` or `io.replay` answers this read from its own
 		// input, which a replay builds again: the read runs again too, so the
 		// capture's transcript and script position are as they were.

@@ -1,5 +1,6 @@
 import {
     assertions.{Assertable, AssertionDetails}
+    bytes.Bytes
     display.Display
     equatable.Equatable
     int.Int
@@ -9,14 +10,67 @@ import {
     unit.Unit
 }
 
-/// Distinguishable filesystem error variants returned by `read_file` and
-/// `write_file`. `NotFound` carries the path so callers can decide whether
-/// to treat absence as expected (e.g., first run of an app that creates
-/// its data file on demand). `Other` wraps any other failure with its
-/// raw error message.
+/// What went wrong in an input or output operation: one error type for
+/// files and the standard streams. A variant a program branches on names
+/// the path it is about, as the program passed it. `Other` is a failure no
+/// variant names: it keeps the operation (`"open"`, `"read"`), the path and
+/// the operating system's error code (`"EIO"`), never the operating
+/// system's own wording. `Display` writes a sentence for every variant.
+///
+/// ```nomi
+/// case io.read_file("notes.txt") {
+///     Ok(text) -> io.print(text)
+///     Err(#io.Error.NotFound{path: _}) -> io.print("no notes yet")
+///     Err(e) -> io.eprint("cannot read the notes: ${e}")
+/// }
+/// ```
+//! assert "${#Error.NotFound{path: "notes.txt"}}" == "notes.txt: not found"
+//!
+//! failed = #Error.Other{operation: "read", path: "a.txt", code: "EIO"}
+//! assert "${failed}" == "read a.txt: input/output error (EIO)"
+//!
+//! refused = #Error.Unsupported{operation: "io.read_file", target: "js/wasm"}
+//! assert "${refused}" == "io.read_file is not supported on js/wasm"
+//! assert "${Error.TooManyOpen}" == "too many open files"
+//
 pub enum Error {
+    /// Nothing is at `path`. A write into a missing directory names the
+    /// directory.
     NotFound {path: String}
-    Other {reason: String}
+    /// Something is already at `path`.
+    AlreadyExists {path: String}
+    /// The operating system refused access to `path`.
+    PermissionDenied {path: String}
+    /// A directory was needed and `path` is something else.
+    NotADirectory {path: String}
+    /// A file was needed and `path` is a directory.
+    IsADirectory {path: String}
+    /// The directory at `path` still holds entries.
+    DirectoryNotEmpty {path: String}
+    /// `path` cannot name a file: it is empty or holds a NUL byte.
+    InvalidPath {path: String, reason: String}
+    /// What was read is not UTF-8 text. `offset` is the byte offset of the
+    /// first sequence that is not, from the start of the file, or of the
+    /// line for a line read. `path` is `<stdin>` for standard input.
+    InvalidText {path: String, offset: Int}
+    /// The device holding `path` is full.
+    NoSpace {path: String}
+    /// `path` is on a read-only file system.
+    ReadOnly {path: String}
+    /// The process has too many files open.
+    TooManyOpen
+    /// The stream was already closed.
+    Closed
+    /// The reader at the other end of a pipe has gone, as with `| head`.
+    BrokenPipe
+    /// The operation passed its deadline.
+    TimedOut
+    /// The target the program runs on cannot do `operation`, as
+    /// `io.read_file` in a js/wasm module.
+    Unsupported {operation: String, target: String}
+    /// Any other failure: the operation, the path and the operating system's
+    /// error code.
+    Other {operation: String, path: String, code: String}
 }
 
 derive Equatable for Error
@@ -24,9 +78,73 @@ derive Equatable for Error
 impl Display for Error {
     fn to_string(e: Error) -> String {
         case e {
-            #Error.NotFound{path} -> "file not found: ${path}"
-            #Error.Other{reason} -> reason
+            #Error.NotFound{path} ->
+                "${path}: not found"
+
+            #Error.AlreadyExists{path} ->
+                "${path}: already exists"
+
+            #Error.PermissionDenied{path} ->
+                "${path}: permission denied"
+
+            #Error.NotADirectory{path} ->
+                "${path}: not a directory"
+
+            #Error.IsADirectory{path} ->
+                "${path}: is a directory"
+
+            #Error.DirectoryNotEmpty{path} ->
+                "${path}: directory not empty"
+
+            #Error.InvalidPath{path, reason} ->
+                "invalid path \"${path}\": ${reason}"
+
+            #Error.InvalidText{path, offset} ->
+                "${path}: not UTF-8 text at byte ${offset}"
+
+            #Error.NoSpace{path} ->
+                "${path}: no space left on the device"
+
+            #Error.ReadOnly{path} ->
+                "${path}: read-only file system"
+
+            Error.TooManyOpen ->
+                "too many open files"
+
+            Error.Closed ->
+                "the stream is closed"
+
+            Error.BrokenPipe ->
+                "broken pipe"
+
+            Error.TimedOut ->
+                "timed out"
+
+            #Error.Unsupported{operation, target} ->
+                "${operation} is not supported on ${target}"
+
+            #Error.Other{operation, path, code} ->
+                "${operation} ${path}: ${code_text(code)} (${code})"
         }
+    }
+}
+
+/// What an operating system error code means, for `Other`'s sentence.
+fn code_text(code: String) -> String {
+    case code {
+        "EIO" -> "input/output error"
+        "ELOOP" -> "too many levels of symbolic links"
+        "ENAMETOOLONG" -> "file name too long"
+        "EBUSY" -> "resource busy"
+        "EXDEV" -> "cross-device link"
+        "EINVAL" -> "invalid argument"
+        "EAGAIN" -> "resource temporarily unavailable"
+        "EFBIG" -> "file too large"
+        "EMLINK" -> "too many links"
+        "ENXIO" -> "no such device or address"
+        "EINTR" -> "interrupted"
+        "ENOTSUP" -> "operation not supported"
+        _ -> "operating system error"
     }
 }
 
@@ -69,26 +187,150 @@ pub host fn write<T>(value: T) -> Unit where T: Display
 /// ```
 pub host fn inspect<T>(value: T) -> Unit
 
-/// Reads a line from stdin. Returns Ok(line) with the newline stripped, or
-/// Err("eof") when stdin is closed. Inside `io.capture` it reads the
-/// capture's input instead.
+/// Prints a value's user-facing representation to stderr, followed by a
+/// newline: `io.print` for the error stream. Use it for warnings, progress
+/// and failures, which stay out of the output another program reads from
+/// stdout.
+///
+/// ```nomi
+/// io.eprint("warning: no config file, using defaults")
+/// ```
+//! run = capture("", fn -> {
+//!     eprint("warning: low disk")
+//!     print("done")
+//! })
+//!
+//! assert run.output == "done\n"
+//! assert run.errors == "warning: low disk\n"
+//
+pub host fn eprint<T>(value: T) -> Unit where T: Display
+
+/// Writes a value's user-facing representation to stderr with no trailing
+/// newline: `io.write` for the error stream.
+///
+/// ```nomi
+/// io.ewrite("working...")
+/// ```
+//! run = capture("", fn -> {
+//!     ewrite("a")
+//!     ewrite(1)
+//! })
+//!
+//! assert run.errors == "a1"
+//
+pub host fn ewrite<T>(value: T) -> Unit where T: Display
+
+/// Reads the next line of standard input, without its `\n` and a `\r`
+/// before it. Answers `Ok(None)` at the end of the input, and `Err` when the
+/// read fails: `InvalidText` for a line that is not UTF-8. A last line with
+/// no newline is still a line. Inside `io.capture` it reads the capture's
+/// input instead.
 ///
 /// ```nomi
 /// case io.read_line() {
-///     Ok(line) -> io.print("got: " + line)
-///     Err(_) -> io.print("done")
+///     Ok(Some(name)) -> io.print("hello, ${name}")
+///     _ -> io.print("hello, stranger")
 /// }
 /// ```
-pub host fn read_line() -> Result<String, String>
+//! lines = capture("one\ntwo\u{d}\n", fn -> [read_line(), read_line(), read_line()])
+//! assert lines.value == [Result.Ok(Some("one")), Result.Ok(Some("two")), Result.Ok(None)]
+//
+pub host fn read_line() -> Result<Maybe<String>, Error>
+
+/// A stream bytes are read from. Standard input is one (`io.stdin()`). A
+/// `Reader` is a value that names something outside the program: the value
+/// never changes, and reading it moves the stream it names on.
+pub host type Reader
+
+/// A stream bytes are written to. Standard output and standard error are
+/// two (`io.stdout()`, `io.stderr()`).
+pub host type Writer
+
+/// The program's standard input. `Reader.read_line(io.stdin())` reads what
+/// `io.read_line()` reads, from the same buffer.
+pub host fn stdin() -> Reader
+
+/// The program's standard output. `Writer.print(io.stdout(), x)` writes
+/// where `io.print(x)` writes, in order with it.
+pub host fn stdout() -> Writer
+
+/// The program's standard error, where `io.eprint` writes.
+pub host fn stderr() -> Writer
+
+impl Reader {
+    /// The next line without its `\n` (and a `\r` before it), or `Ok(None)`
+    /// at the end of the stream.
+    ///
+    /// ```nomi
+    /// case Reader.read_line(io.stdin()) {
+    ///     Ok(Some(line)) -> io.print("got ${line}")
+    ///     Ok(None) -> io.print("no input")
+    ///     Err(e) -> io.eprint(e)
+    /// }
+    /// ```
+    //! import std/io
+    //!
+    //! run = capture("a\nb", fn -> {
+    //!     [Reader.read_line(io.stdin()), io.read_line(), Reader.read_line(io.stdin())]
+    //! })
+    //!
+    //! assert run.value == [Result.Ok(Some("a")), Result.Ok(Some("b")), Result.Ok(None)]
+    //
+    pub host fn read_line(r: Reader) -> Result<Maybe<String>, Error>
+}
+
+impl Writer {
+    /// Writes `data` to the stream as it is.
+    ///
+    /// ```nomi
+    /// Writer.write(io.stdout(), String.to_bytes("hi\n"))
+    /// ```
+    //! import std/io
+    //!
+    //! run = capture("", fn -> Writer.write(io.stderr(), String.to_bytes("oops")))
+    //! assert run.value == Result.Ok(Unit)
+    //! assert run.errors == "oops"
+    //
+    pub host fn write(w: Writer, data: Bytes) -> Result<Unit, Error>
+
+    /// Writes a value's user-facing representation and a newline to the
+    /// stream, as `io.print` does to stdout.
+    ///
+    /// ```nomi
+    /// Writer.print(io.stderr(), "warning: low disk")
+    /// ```
+    //! import std/io
+    //!
+    //! run = capture("", fn -> {
+    //!     io.print("one")
+    //!     _ = Writer.print(io.stdout(), 2)
+    //!     _ = Writer.print(io.stderr(), "three")
+    //! })
+    //!
+    //! assert run.output == "one\n2\n"
+    //! assert run.errors == "three\n"
+    //
+    pub fn print<T>(w: Writer, value: T) -> Result<Unit, Error> where T: Display {
+        write_text(w, "${value}\n")
+    }
+}
+
+/// Writes text to a stream, for `Writer.print`.
+host fn write_text(w: Writer, text: String) -> Result<Unit, Error>
 
 /// What `io.capture` answers: the value `run` returned, everything it
-/// printed, and the two together as a transcript.
+/// printed to stdout and to stderr, and its stdout and input together as a
+/// transcript.
 pub struct Captured<T> {
     /// What `run` returned.
     value: T
     /// Everything `io.print`, `io.write` and `io.inspect` wrote while `run`
-    /// ran, byte for byte.
+    /// ran, byte for byte, and what `Writer.write` and `Writer.print` wrote
+    /// to `io.stdout()`.
     output: String
+    /// Everything `io.eprint`, `io.ewrite` and the writes to `io.stderr()`
+    /// wrote while `run` ran, byte for byte. It is not in the transcript.
+    errors: String
     /// `output` with each line `run` read written in where it was read, in
     /// the form an `io.replay` script takes. A line read is four spaces, `> `
     /// and exactly the text read. Every output line is the line as `run`
@@ -105,8 +347,11 @@ pub struct Captured<T> {
 /// returned together with everything it printed.
 ///
 /// While `run` runs, `io.read_line` reads `input` one line at a time and
-/// answers `Err("eof")` once it is used up, and `io.print`, `io.write` and
-/// `io.inspect` append to `output` instead of writing to stdout. Tasks
+/// answers `Ok(None)` once it is used up, `io.print`, `io.write` and
+/// `io.inspect` append to `output` instead of writing to stdout, and
+/// `io.eprint` and `io.ewrite` append to `errors` instead of writing to
+/// stderr. The standard stream handles (`io.stdin()`, `io.stdout()`,
+/// `io.stderr()`) reach the capture the same way. Tasks
 /// started inside `run` are captured too. `dbg`, `read_file` and
 /// `write_file` are not redirected. An inner `io.capture` takes over for
 /// its own call, so its output and reads land only in its own `Captured`.
@@ -127,15 +372,15 @@ pub struct Captured<T> {
 //! assert run.output == "hi\n1"
 //!
 //! echo = capture("one\ntwo", fn -> [read_line(), read_line(), read_line()])
-//! assert echo.value == [Result.Ok("one"), Result.Ok("two"), Result.Err("eof")]
+//! assert echo.value == [Result.Ok(Some("one")), Result.Ok(Some("two")), Result.Ok(None)]
 //! assert echo.output == ""
 //!
 //! asked = capture("Ada", fn -> {
 //!     write("name: ")
 //!
 //!     case read_line() {
-//!         Ok(name) -> print("hello, ${name}")
-//!         Err(_) -> print("hello, stranger")
+//!         Ok(Some(name)) -> print("hello, ${name}")
+//!         _ -> print("hello, stranger")
 //!     }
 //! })
 //!
@@ -143,19 +388,21 @@ pub struct Captured<T> {
 //! assert asked.transcript == "name: \n    > Ada\nhello, Ada\n"
 //
 pub fn capture<T>(input: String, run: () -> T) -> Captured<T> {
-    run_captured(input, run, fn value, output, transcript -> #Captured{
+    run_captured(input, run, fn value, output, errors, transcript -> #Captured{
         value,
         output,
+        errors,
         transcript,
     })
 }
 
-/// Calls `run` under a capture of `input` and hands its result, output and
-/// transcript to `finish`, which builds the `Captured`. Answered by the VM.
+/// Calls `run` under a capture of `input` and hands its result, output,
+/// error output and transcript to `finish`, which builds the `Captured`.
+/// Answered by the VM.
 host fn run_captured<T>(
     input: String,
     run: () -> T,
-    finish: (T, String, String) -> Captured<T>,
+    finish: (T, String, String, String) -> Captured<T>,
 ) -> Captured<T>
 
 /// What `io.replay` answers. `assert` holds on it when the transcript
@@ -217,17 +464,22 @@ fn replay_reason(replayed: Replayed) -> String {
 /// final newline, do not count, so a `"""` script, which drops its last
 /// newline, matches output that ends in one, and a prompt's trailing space
 /// need not be written. Once the script's input is used up, `io.read_line`
-/// answers `Err("eof")`, and that read adds nothing to the transcript; the
+/// answers `Ok(None)`, and that read adds nothing to the transcript; the
 /// prompt it answered stays on one line with what is printed next. An input
 /// line the program never read fails the replay. A failure shows a line
 /// diff: `-` lines are only in the script, `+` lines only in what the
 /// program did.
+///
+/// A script holds stdout only. What `run` writes to stderr is captured and
+/// dropped: it neither appears in the transcript nor fails the replay, so a
+/// program's warnings need not be written into every script. Check them
+/// with `io.capture`'s `errors`.
 //! greet = fn -> {
 //!     write("name: ")
 //!
 //!     case read_line() {
-//!         Ok(name) -> print("hello, ${name}")
-//!         Err(_) -> print("hello, stranger")
+//!         Ok(Some(name)) -> print("hello, ${name}")
+//!         _ -> print("hello, stranger")
 //!     }
 //! }
 //!
@@ -274,8 +526,8 @@ fn replay_reason(replayed: Replayed) -> String {
 //!     write("> ")
 //!
 //!     case read_line() {
-//!         Ok(word) -> print("you said ${word}")
-//!         Err(_) -> print("bye")
+//!         Ok(Some(word)) -> print("you said ${word}")
+//!         _ -> print("bye")
 //!     }
 //! }
 //!
@@ -286,6 +538,18 @@ fn replay_reason(replayed: Replayed) -> String {
 //!     you said hey
 //!     """,
 //!     repl,
+//! )
+//!
+//! warned = fn -> {
+//!     eprint("warning: no config")
+//!     print("ready")
+//! }
+//!
+//! assert replay(
+//!     """
+//!     ready
+//!     """,
+//!     warned,
 //! )
 //!
 //! quoted = fn -> print("    > not input")
@@ -316,15 +580,20 @@ host fn run_replayed<T>(
     finish: (T, String, String, String, Int) -> Replayed,
 ) -> Replayed
 
-/// Reads the entire contents of `path` into a String.
+/// Reads the entire contents of `path` as text. The file must be UTF-8:
+/// other bytes answer `InvalidText` with the offset of the first bad one.
+/// Absence is `NotFound`, which a program that creates its data file on
+/// first run treats as empty. On a target with no file system (a js/wasm
+/// module) it answers `Unsupported`, and `nomi build` refuses such a target
+/// unless told `--allow-unsupported files`.
 ///
 /// ```nomi
-/// io.read_file("notes.txt") // Ok("...") or Err(#io.Error.NotFound{...})
+/// io.read_file("notes.txt") // Ok("...") or Err(#io.Error.NotFound{path: "notes.txt"})
 /// ```
 pub host fn read_file(path: String) -> Result<String, Error>
 
 /// Writes `content` to `path`, replacing any existing file. The parent
-/// directory must exist; missing parents do not get auto-created.
+/// directory must exist; a missing one is `NotFound` naming the directory.
 ///
 /// ```nomi
 /// io.write_file("notes.txt", "hello")

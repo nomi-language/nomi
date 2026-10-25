@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 47
-declared-cases 475
+records 48
+declared-cases 483
 failing 0
 C assertions
 E 0
@@ -326,11 +326,18 @@ T test result: ok. 25 passed, 0 failed
 T
 C io
 E 0
-N 2
-H 2183a94cd435bd6d94fdb4086d389909b47fa2c89a5634c672a26b9dfca54755
-T ok <root>/std/io.nomi :: capture //! test lines 120-143
-T ok <root>/std/io.nomi :: replay //! test lines 225-298
-T test result: ok. 2 passed, 0 failed
+N 9
+H 3a0e5d47f5ab14ef03125bd0bf5d613dd16b1fedd48c0a0ae55d64c61be7db08
+T ok <root>/std/io.nomi :: Error //! test lines 27-34
+T ok <root>/std/io.nomi :: eprint //! test lines 198-204
+T ok <root>/std/io.nomi :: ewrite //! test lines 214-219
+T ok <root>/std/io.nomi :: read_line //! test lines 235-236
+T ok <root>/std/io.nomi :: impl / read_line //! test lines 271-277
+T ok <root>/std/io.nomi :: impl / write //! test lines 288-292
+T ok <root>/std/io.nomi :: impl / print //! test lines 302-311
+T ok <root>/std/io.nomi :: capture //! test lines 365-388
+T ok <root>/std/io.nomi :: replay //! test lines 477-562
+T test result: ok. 9 passed, 0 failed
 T
 C iter
 E 0
@@ -536,6 +543,13 @@ T ok <root>/std/plural.nomi :: impl / ordinal //! test lines 93-96
 T ok <root>/std/plural.nomi :: impl / cardinals //! test lines 104-105
 T ok <root>/std/plural.nomi :: impl / ordinals //! test lines 114-119
 T test result: ok. 5 passed, 0 failed
+T
+C process
+E 0
+N 1
+H 8c2f3e6a109e149e05ceae43dac5b1839810b8cc82ea2491fed0d3bb9e16eae5
+T ok <root>/std/process.nomi :: Exit //! test lines 25-27
+T test result: ok. 1 passed, 0 failed
 T
 C random
 E 0

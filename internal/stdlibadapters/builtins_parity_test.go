@@ -57,10 +57,13 @@ var contextCheckedRows = map[string]bool{
 	"context.Context.deadline": true, "context.Context.deadline_remaining": true, "context.Context.with_deadline": true,
 	// Reads the frame's input: TestRtFuncs_ReadLineReadsTheFramesInput.
 	"io.read_line": true,
+	// The standard streams: TestRtFuncs_StreamsReachTheFramesStreams.
+	"io.stdin": true, "io.stdout": true, "io.stderr": true,
+	"io.Reader.read_line": true, "io.Writer.write": true, "io.write_text": true,
 }
 
 // TestRtFuncs_ReadLineReadsTheFramesInput: `io.read_line` answers each line of
-// the input the frame's context carries, then Err("eof"), and Err("eof") at
+// the input the frame's context carries, then Ok(None), and Ok(None) at
 // once over a frame with no input.
 func TestRtFuncs_ReadLineReadsTheFramesInput(t *testing.T) {
 	table, err := Bind(&hostadapt.Env{})
@@ -69,9 +72,9 @@ func TestRtFuncs_ReadLineReadsTheFramesInput(t *testing.T) {
 	}
 	fr := rt.NewFrame(rt.WithInput(context.Background(), rt.NewInput(strings.NewReader("one\ntwo"))))
 	for _, want := range []string{
-		"results.Result/4.Ok{0=String(\"one\")}",
-		"results.Result/4.Ok{0=String(\"two\")}",
-		"results.Result/4.Err{0=String(\"eof\")}",
+		"results.Result/4.Ok{0=maybe.Maybe/4.Some{0=String(\"one\")}}",
+		"results.Result/4.Ok{0=maybe.Maybe/4.Some{0=String(\"two\")}}",
+		"results.Result/4.Ok{0=maybe.Maybe/4.None{}}",
 	} {
 		got, err := table["io.read_line"](fr, nil)
 		if err != nil || canonText(got, false) != want {
@@ -79,8 +82,51 @@ func TestRtFuncs_ReadLineReadsTheFramesInput(t *testing.T) {
 		}
 	}
 	got, err := table["io.read_line"](rt.NewFrame(context.Background()), nil)
-	if err != nil || canonText(got, false) != "results.Result/4.Err{0=String(\"eof\")}" {
+	if err != nil || canonText(got, false) != "results.Result/4.Ok{0=maybe.Maybe/4.None{}}" {
 		t.Errorf("read_line with no input answered %s, %v", canonText(got, false), err)
+	}
+}
+
+// TestRtFuncs_StreamsReachTheFramesStreams: `io.stdin`, `io.stdout` and
+// `io.stderr` answer the three handles, `Reader.read_line` on stdin reads
+// what `io.read_line` reads, and `Writer.write` and std/io's `write_text`
+// write to the output and error writers the frame's context carries.
+func TestRtFuncs_StreamsReachTheFramesStreams(t *testing.T) {
+	table, err := Bind(&hostadapt.Env{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out, errs strings.Builder
+	ctx := rt.WithStreams(rt.WithInput(context.Background(), rt.NewInput(strings.NewReader("line\n"))), &out, &errs)
+	fr := rt.NewFrame(ctx)
+	handle := func(key string) any {
+		v, err := table[key](fr, nil)
+		if err != nil {
+			t.Fatalf("%s: %v", key, err)
+		}
+		return v
+	}
+	stdin, stdout, stderr := handle("io.stdin"), handle("io.stdout"), handle("io.stderr")
+	got, err := table["io.Reader.read_line"](fr, []any{stdin})
+	if want := "results.Result/4.Ok{0=maybe.Maybe/4.Some{0=String(\"line\")}}"; err != nil || canonText(got, false) != want {
+		t.Errorf("Reader.read_line answered %s, %v; want %s", canonText(got, false), err, want)
+	}
+	for _, call := range []struct {
+		key  string
+		args []any
+	}{
+		{"io.Writer.write", []any{stdout, rt.Bytes("a")}},
+		{"io.write_text", []any{stdout, "b\n"}},
+		{"io.Writer.write", []any{stderr, rt.Bytes("c")}},
+		{"io.write_text", []any{stderr, "d\n"}},
+	} {
+		got, err := table[call.key](fr, call.args)
+		if want := "results.Result/4.Ok{0=Unit}"; err != nil || canonText(got, false) != want {
+			t.Errorf("%s answered %s, %v; want %s", call.key, canonText(got, false), err, want)
+		}
+	}
+	if out.String() != "ab\n" || errs.String() != "cd\n" {
+		t.Errorf("stdout %q, stderr %q; want \"ab\\n\" and \"cd\\n\"", out.String(), errs.String())
 	}
 }
 
@@ -144,6 +190,10 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 	golden := readOutcomes(t, builtinGoldenPath)
 	dir := t.TempDir()
 	existing := filepath.Join(dir, "in.txt")
+	binary := filepath.Join(dir, "binary.dat")
+	if err := os.WriteFile(binary, []byte("ok\xff"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(existing, []byte("read me"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -171,8 +221,8 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 		"bytes.Bytes.hash":             {{rt.Bytes("")}, {rt.Bytes("ab")}, {rt.Bytes("ab\xff")}},
 		"strings.String.normalize":     {},
 		"strings.String.to_literal":    {{sv("")}, {sv("plain é 🙂")}, {sv("a\tb\nc\rd")}, {sv(`q"b\s`)}, {sv("$5 ${x} \\${y}")}, {sv("\x00\x1f\x7f")}},
-		"io.read_file":                 {{sv(existing)}, {sv(filepath.Join(dir, "missing.txt"))}, {sv(dir)}},
-		"io.write_file":                {{sv(filepath.Join(dir, "out.txt")), sv("written")}, {sv(filepath.Join(dir, "no", "such", "dir.txt")), sv("x")}},
+		"io.read_file":                 {{sv(existing)}, {sv(filepath.Join(dir, "missing.txt"))}, {sv(dir)}, {sv(binary)}, {sv("")}, {sv("a\x00b")}},
+		"io.write_file":                {{sv(filepath.Join(dir, "out.txt")), sv("written")}, {sv(filepath.Join(dir, "no", "such", "dir.txt")), sv("x")}, {sv(""), sv("x")}, {sv(dir), sv("x")}},
 	}
 	// A Json tree is the one the json.Json.decode adapter builds (held to the
 	// recorded hosts' outcomes in the RtFuncs suite), rebuilt as another

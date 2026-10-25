@@ -31,6 +31,8 @@
 01-foundations/once_bindings/test_helpers.nomi:hover_signature	ran
 01-foundations/redeclarations/test_helpers.nomi:has_diagnostic?	ran
 01-foundations/redeclarations/test_helpers.nomi:hover_signature	ran
+01-foundations/standard_streams/streams.nomi:main	ran
+01-foundations/standard_streams/streams.nomi:main failure	ran
 02-testing/assert_refute_test.nomi:fails_assertion	ran
 02-testing/assert_refute_test.nomi:fails_check	ran
 02-testing/assertable_test.nomi:EqualsAssertion.failure	ran
@@ -1323,6 +1325,27 @@
 15-app-and-defer/effects/main.nomi:main	ran
 15-app-and-defer/effects/prod.nomi:build	ran
 15-app-and-defer/effects/test.nomi:build	ran
+15-app-and-defer/exit_status/boot_exit.nomi:App.inspect	ran
+15-app-and-defer/exit_status/boot_exit.nomi:boot	ran
+15-app-and-defer/exit_status/boot_exit.nomi:boot failure	ran
+15-app-and-defer/exit_status/boot_exit.nomi:main	BOOT ERR: reads the app a boot that returns Err never publishes
+15-app-and-defer/exit_status/exit_test.nomi:main	ran
+15-app-and-defer/exit_status/exit_test.nomi:main failure	ran
+15-app-and-defer/exit_status/exit_zero.nomi:main	ran
+15-app-and-defer/exit_status/exit_zero.nomi:main failure	ran
+15-app-and-defer/exit_status/main_exit.nomi:App.inspect	ran
+15-app-and-defer/exit_status/main_exit.nomi:boot	ran
+15-app-and-defer/exit_status/main_exit.nomi:boot failure	ran
+15-app-and-defer/exit_status/main_exit.nomi:count	ran
+15-app-and-defer/exit_status/main_exit.nomi:main	ran
+15-app-and-defer/exit_status/main_exit.nomi:main failure	ran
+15-app-and-defer/exit_status/out_of_range.nomi:main	ran
+15-app-and-defer/exit_status/out_of_range.nomi:main failure	ran
+15-app-and-defer/exit_status/own_exit.nomi:Exit.inspect	ran
+15-app-and-defer/exit_status/own_exit.nomi:main	ran
+15-app-and-defer/exit_status/own_exit.nomi:main failure	ran
+15-app-and-defer/exit_status/silent_exit.nomi:main	ran
+15-app-and-defer/exit_status/silent_exit.nomi:main failure	ran
 15-app-and-defer/file_store_pattern_test.nomi:FileStore.delete	ran
 15-app-and-defer/file_store_pattern_test.nomi:FileStore.inspect	ran
 15-app-and-defer/file_store_pattern_test.nomi:FileStore.load	ran
@@ -2242,6 +2265,9 @@ std/money.nomi:Money.subtract	PROBE: a synthesized argument is not a value of th
 std/money.nomi:Money.to_string	ran
 std/money.nomi:literal Currency`XXX` at 208:27 failure	ran
 std/money.nomi:literal Currency`XXX` at 268:55 failure	ran
+std/process.nomi:Exit.code default	ran
+std/process.nomi:Exit.inspect	ran
+std/process.nomi:Exit.message default	ran
 std/sql.nomi:Bool.from_sql	ran
 std/sql.nomi:Bool.to_sql	ran
 std/sql.nomi:Bytes.from_sql	ran

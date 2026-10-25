@@ -46,6 +46,7 @@ const referenceItems = [
 		'money',
 		'multiply',
 		'plural',
+		'process',
 		'random',
 		'ranges',
 		'regex',

@@ -41,7 +41,7 @@ fn main() {
 	if err != nil {
 		t.Fatalf("run: %v", err)
 	}
-	want := `[Ok("one"), Ok("two"), Err("eof")]
+	want := `[Ok(Some("one")), Ok(Some("two")), Ok(None)]
 p
 w[1]
 s
@@ -90,7 +90,7 @@ fn main() {
 2
 3
 ab!
-[Ok("x"), Ok("y")]
+[Ok(Some("x")), Ok(Some("y"))]
 [Err(#NotFound{path: "/nonexistent/q"})]
 True
 "Int"

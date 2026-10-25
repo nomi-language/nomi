@@ -4,21 +4,27 @@ package stdio
 
 import "github.com/nomi-language/nomi/rt"
 
-// This file replaces file.go in the browser build (GOOS=js GOARCH=wasm), which
-// the language tour runs visitors' programs on. There Go's os calls go to
-// wasm_exec.js's `fs` shim, which answers ENOSYS only because nothing on the
-// page defines `globalThis.fs`. This makes the refusal the build's own rather
-// than a property of the page, and gives it a reason a visitor can read.
+// This file replaces file.go in a js/wasm build: the browser build the
+// language tour runs visitors' programs on, and `nomi build --target
+// js/wasm` and `--web`. There Go's os calls go to wasm_exec.js's `fs` shim,
+// which answers ENOSYS, so the build answers `Unsupported` itself: the
+// target has no `files` capability (stdlibbindings' classes), which `nomi
+// build` refuses at the call sites unless `--allow-unsupported files` is
+// given.
 
-// BrowserReason is the io.Error reason both functions give in this build.
-const BrowserReason = "std/io file access is not available in the browser build of Nomi: there is no filesystem here; run the program with `nomi run`"
+// Target is the target name an Unsupported error in this build gives.
+const Target = "js/wasm"
 
-// ReadFile refuses: the browser build has no filesystem.
+// ReadFile answers Unsupported: a js/wasm module has no file system.
 func ReadFile(string) rt.Result[string, rt.IOError] {
-	return rt.Err[string](rt.IOError{Tag: rt.TagIOOther, Reason: BrowserReason})
+	return rt.Err[string](unsupported("io.read_file"))
 }
 
-// WriteFile refuses: the browser build has no filesystem.
+// WriteFile answers Unsupported: a js/wasm module has no file system.
 func WriteFile(string, string) rt.Result[rt.Unit, rt.IOError] {
-	return rt.Err[rt.Unit](rt.IOError{Tag: rt.TagIOOther, Reason: BrowserReason})
+	return rt.Err[rt.Unit](unsupported("io.write_file"))
+}
+
+func unsupported(op string) rt.IOError {
+	return rt.IOError{Tag: rt.TagIOUnsupported, Operation: op, Target: Target}
 }

@@ -1472,7 +1472,7 @@ func stdBareOutputKey(fa *analysis.FileAnalysis, id *ast.Ident) (string, bool) {
 	if io == nil {
 		return "", false
 	}
-	for _, key := range []string{printKey, writeKey, inspectKey} {
+	for _, key := range outputKeys {
 		if resolveSymbol(io.Lookup(strings.TrimPrefix(key, "io."))) == sym {
 			return key, true
 		}
@@ -1494,7 +1494,7 @@ func (bl *irScalarBuilder) ownOutputKey(id *ast.Ident, key *string) bool {
 	if sym == nil {
 		return false
 	}
-	for _, k := range []string{printKey, writeKey, inspectKey} {
+	for _, k := range outputKeys {
 		if resolveSymbol(bl.g.fa.ModuleScope.Lookup(strings.TrimPrefix(k, "io."))) == sym {
 			*key = k
 			return true

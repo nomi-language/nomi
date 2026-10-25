@@ -90,8 +90,8 @@ export fn one() -> Int {
 fn main() {
   io.write("What is your name? ")
   case io.read_line() {
-    Ok(name) -> io.print("Hello, ${name}! héllo ✓")
-    Err(e) -> io.print("no name: ${e}")
+    Ok(Some(name)) -> io.print("Hello, ${name}! héllo ✓")
+    _ -> io.print("no name")
   }
 }
 `,
@@ -154,7 +154,14 @@ func TestBuildWeb(t *testing.T) {
 	folders := map[string]string{}
 	for name := range webPrograms {
 		folder := filepath.Join(out, strings.TrimSuffix(name, ".nomi")+"-web")
-		if b := runProcess(t, env, src, "", nomiBin, "build", "--web", filepath.Join(src, name), "-o", folder); b.exit != 0 || b.stderr != "" {
+		args := []string{"build", "--web", filepath.Join(src, name), "-o", folder}
+		if name == "file.nomi" {
+			// It reaches io.read_file, which a page cannot do: the build
+			// refuses it unless told to build anyway
+			// (TestBuildCommand_JsWasmRefusesAProgramThatReachesFiles).
+			args = append(args, "--allow-unsupported", "files")
+		}
+		if b := runProcess(t, env, src, "", nomiBin, args...); b.exit != 0 || b.stderr != "" {
 			t.Fatalf("nomi build --web %s: exit %d\n%s", name, b.exit, b.transcript())
 		}
 		folders[name] = folder
@@ -527,8 +534,8 @@ func TestBuildWeb(t *testing.T) {
 		if r := results[7]; r.ExitCode != 130 || r.Fatal != "the run was aborted" {
 			t.Fatalf("abort: %+v", r)
 		}
-		if r := results[8]; r.ExitCode != 0 || !strings.Contains(r.Stdout, "std/io file access is not available in the browser build of Nomi") {
-			t.Fatalf("file access: %+v, want the browser build's refusal", r)
+		if r := results[8]; r.ExitCode != 0 || !strings.Contains(r.Stdout, "Err(io.read_file is not supported on js/wasm)") {
+			t.Fatalf("file access: %+v, want Unsupported", r)
 		}
 		// An allocation past the 1 GiB memory cap stops Go, and run reports
 		// Go's reason.

@@ -118,7 +118,7 @@ fn load_map(path: String) -> Result<Map<Int, TodoTask>, String> {
         Err(e) ->
             case e {
                 #io.Error.NotFound{path: _} -> Ok(%{})
-                #io.Error.Other{reason} -> Err(reason)
+                other -> Err(Display.to_string(other))
             }
     }
 }

@@ -978,7 +978,10 @@ The spec is canonical; these are the rules most often gotten wrong.
 1. Declare the `host fn` in `std/<module>.nomi`. A first-party
    facade names no Go symbol.
 2. Add a row to `internal/stdlibbindings`: `Funcs()` for an adapter package's
-   function, `RtFuncs()` for a function over rt values.
+   function, `RtFuncs()` for a function over rt values. A function that acts
+   outside the machine in a way some target cannot gets the row's `Class`
+   (`files`), which `nomi build` checks against the target
+   (`vmhost.TargetLacks`, `vmhost.Program.CheckTarget`).
 3. `go generate ./internal/stdlibadapters`.
 4. Add recorded cases for the new row (`internal/stdlibadapters/testdata/*.golden`).
 5. `go test ./internal/hostpair ./internal/stdlibadapters ./internal/hostgen/...`.

@@ -69,9 +69,12 @@ func run(this js.Value, args []js.Value) (res any) {
 
 	// The VM runs the block: one front-end pass and one IR lowering serve
 	// both the program and its tests, as `nomi run` and `nomi test` do.
+	// Standard error is shown in the output panel, interleaved with
+	// standard output as a terminal shows them.
 	p, err := vmhost.LoadSource(entryName, entrySrc,
 		vmhost.WithVirtualFiles(virtualFiles),
-		vmhost.WithVirtualManifest(manifest))
+		vmhost.WithVirtualManifest(manifest),
+		vmhost.WithErrorOutput(&buf))
 	if err != nil {
 		return result(buf.String(), err.Error())
 	}

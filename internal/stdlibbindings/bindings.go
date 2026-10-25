@@ -111,6 +111,28 @@ type Binding struct {
 	// (std/random's range checks); unset on the other Funcs rows, whose
 	// adapters recover.
 	PanicsPropagate bool
+	// Class is the capability the function needs from the target it runs on
+	// (ClassFiles), or "" for one every target has. `nomi build` refuses a
+	// target that lacks a class the program reaches (Classes).
+	Class string
+}
+
+// ClassFiles is the capability class of a function that reads or writes the
+// file system. A js/wasm module lacks it.
+const ClassFiles = "files"
+
+// Classes is the capability class of every host function that has one, by
+// its key.
+func Classes() map[string]string {
+	out := map[string]string{}
+	for _, rows := range [][]Binding{Funcs(), RtFuncs()} {
+		for _, b := range rows {
+			if b.Class != "" {
+				out[b.Name] = b.Class
+			}
+		}
+	}
+	return out
 }
 
 // TypeBinding pairs a Nomi `host type` name with a typed nil of the Go
@@ -412,8 +434,8 @@ func RtFuncs() []Binding {
 		{Name: "context.Context.with_deadline", Fn: rt.ContextWithDeadline},
 		{Name: "bytes.Bytes.to_list", Fn: rt.BytesToList},
 		{Name: "bytes.Bytes.from_list", Fn: rt.BytesFromList},
-		{Name: "io.read_file", Fn: stdio.ReadFile},
-		{Name: "io.write_file", Fn: stdio.WriteFile},
+		{Name: "io.read_file", Fn: stdio.ReadFile, Class: ClassFiles},
+		{Name: "io.write_file", Fn: stdio.WriteFile, Class: ClassFiles},
 		{Name: "strings.String.normalize", Fn: stdstrings.Normalize},
 		{Name: "strings.String.to_literal", Fn: stdstrings.Literal},
 		{Name: "dynamic.Dynamic.field", Fn: rt.DynamicField},
@@ -430,6 +452,12 @@ func RtFuncs() []Binding {
 		{Name: "dynamic.Dynamic.inspect", Fn: rt.DynamicInspect},
 		{Name: "json.Json.to_dynamic", Fn: rt.JsonToDynamic},
 		{Name: "io.read_line", Fn: rt.ReadLine},
+		{Name: "io.stdin", Fn: rt.IOStdin},
+		{Name: "io.stdout", Fn: rt.IOStdout},
+		{Name: "io.stderr", Fn: rt.IOStderr},
+		{Name: "io.Reader.read_line", Fn: rt.ReaderReadLine},
+		{Name: "io.Writer.write", Fn: rt.WriterWrite},
+		{Name: "io.write_text", Fn: rt.WriterWriteText},
 	}
 	for i := range rows {
 		rows[i].PanicsPropagate = true

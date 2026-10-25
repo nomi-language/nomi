@@ -130,6 +130,7 @@
 15-app-and-defer/config_pattern/config_pattern_test.nomi
 15-app-and-defer/context_module_values/context_module_values_test.nomi
 15-app-and-defer/context_values_test.nomi
+15-app-and-defer/exit_status/exit_test.nomi
 15-app-and-defer/file_store_pattern_test.nomi
 15-app-and-defer/import_vs_app/import_vs_app_test.nomi
 15-app-and-defer/with_overrides/with_overrides_test.nomi

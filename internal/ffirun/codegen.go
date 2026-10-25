@@ -161,10 +161,10 @@ func runProgramVM(entryPath string, args []string) {
 	if err := p.Run(stdcontext.Background(), stdos.Stdout, args, true); err != nil {
 		if blocked, ok := nomivmhost.IsBlocked(err); ok {
 			blocked.Write(stdos.Stderr, nomivmhost.DisplayPath(entryPath))
-		} else {
-			nomivmhost.WriteFailure(stdos.Stderr, err)
+			stdos.Exit(1)
 		}
-		stdos.Exit(1)
+		nomivmhost.WriteFailure(stdos.Stderr, err)
+		stdos.Exit(nomivmhost.ExitCode(err))
 	}
 }
 
