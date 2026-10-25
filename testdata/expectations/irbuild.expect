@@ -5787,15 +5787,15 @@ T   default ran
 T   default ran
 T test result: ok. 4 passed, 0 failed
 T
-C internal/irbuild/testdata/io_files.nomi@3700bec4a5cb5d0e
+C internal/irbuild/testdata/io_files.nomi@b850c35661b5ee29
 E 0
 N 0
-H cc76fa773117913fa0e6e69dad02685bf3371761608421340034593db1f87886
+H c7f633d89b4b68d4ad0501520207c3da98b0624aa975714563a1ed3cd74a14d2
 T ok <dir>/io_files.nomi :: write_file then read_file round-trips the contents
 T ok <dir>/io_files.nomi :: write_file replaces rather than appending
 T ok <dir>/io_files.nomi :: a missing file reads as NotFound carrying the path verbatim
 T ok <dir>/io_files.nomi :: io.Error renders through its Display impl
-T ok <dir>/io_files.nomi :: a write whose parent is not a directory reports Other
+T ok <dir>/io_files.nomi :: a write whose parent is not a directory reports NotADirectory
 T ok <dir>/io_files.nomi :: io.Error values compare by variant and payload
 T test result: ok. 6 passed, 0 failed
 T

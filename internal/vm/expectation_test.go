@@ -313,20 +313,26 @@ func vmRun(path string) (transcript string, reason string) {
 	// callee may sit in the module next door (vmLinkedRecords' three
 	// modules-and-imports.md blocks). Running the entry's module alone would report them
 	// as a retention boundary when nothing is missing but the link.
-	var out bytes.Buffer
+	var out, errOut bytes.Buffer
 	mod, mods, err := vmLink(mod, res.IRModules())
 	if err != nil {
 		return "", "the link hook refused it: " + err.Error()
 	}
-	machine := vm.NewProgram(mod, mods, &out).WithLocaleData(programLocales(prog))
+	machine := vm.NewProgram(mod, mods, &out).WithLocaleData(programLocales(prog)).WithErrorOutput(&errOut)
 	booted, err := machine.Boot()
 	if err != nil {
 		return "", "the VM could not boot it: " + err.Error()
 	}
-	if _, err := booted.Run("main"); err != nil {
+	result, err := booted.Run("main")
+	if err != nil {
 		return "", "the VM ran part of it: " + err.Error()
 	}
-	return out.String(), ""
+	if r, isRecord := result.(*rt.Record); isRecord && r.Desc.Name == "results.Result" && r.Desc.Variants[r.Tag].Name == "Err" {
+		// What main's `Err` prints (an Exit's message, an error's text) is
+		// a runner's to print, and this runs main bare.
+		return "", "main returned Err, which only a runner reports"
+	}
+	return expectation.Transcript(out.String(), errOut.String()), ""
 }
 
 // programLocales is the CLDR data prog runs with, as vmhost gives it: the

@@ -56,6 +56,23 @@ next to your program. Both commands include it, and a `web/index.html`
 replaces the generated page. Your page runs the program with `run` from
 `nomi.js`.
 
+A page has no file system, so a program that reads or writes files does not
+build for one. `nomi build --web`, and `nomi build --target js/wasm`, stop
+and list each call that would fail:
+
+```console
+$ nomi build notes.nomi --web
+nomi build --web: this program reads or writes files, which a js/wasm module cannot do:
+  notes.nomi:8:28: `io.read_file` (reached from fn main)
+hint: pass --allow-unsupported files to build anyway; the calls then answer Err(.Unsupported{...})
+```
+
+The check follows every call `main` can reach, including calls in branches
+the program never takes, so `--allow-unsupported files` builds anyway. Such
+a call then answers `Err(#io.Error.Unsupported{...})` when it runs. A
+command-line program that reads files belongs on `--target wasip1/wasm`,
+which has them.
+
 ## Calling Nomi from a page
 
 A page can also call functions in your program, as often as it likes. Mark
@@ -134,7 +151,7 @@ game from [Calling Nomi from a page](#calling-nomi-from-a-page), and it runs
 import std/io
 
 fn main() {
-    Ok(name) = io.read_line() else { return }
+    Ok(Some(name)) = io.read_line() else { return }
     io.print("Hello, ${String.trim(name)}!")
 }
 ```

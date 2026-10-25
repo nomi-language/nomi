@@ -37,6 +37,8 @@ var rtHeld = map[string]string{
 	"context.Context":        TypeKey(ReflectType(reflect.TypeFor[rt.Context]())),
 	"supervisors.Supervisor": TypeKey(ReflectType(reflect.TypeFor[rt.Supervisor]())),
 	"dynamic.Dynamic":        TypeKey(ReflectType(reflect.TypeFor[rt.Dynamic]())),
+	"io.Reader":              TypeKey(ReflectType(reflect.TypeFor[rt.Reader]())),
+	"io.Writer":              TypeKey(ReflectType(reflect.TypeFor[rt.Writer]())),
 }
 
 // rtGenericBase is the generic type an rt instantiation instantiates, or "".

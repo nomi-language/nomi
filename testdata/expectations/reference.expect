@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
-records 45
-declared-cases 467
+records 46
+declared-cases 475
 failing 0
 C assertions
 E 0
@@ -292,8 +292,15 @@ T ok Int.divide Divide<NonZeroInt, Int> (impl Divide<NonZeroInt, Int> for Int)
 T ok PositiveInt.to_non_zero
 C io
 E 0
-N 2
-H 8d003f82f7c1edb78ca7c0847107704c2ac91cefad71ed8dec7742e2a76d1b24
+N 9
+H b0a9092c64e96f415cf4daed1b7c5adc9768264af84bdcc0efb543a74e7d4990
+T ok enum Error
+T ok io.eprint
+T ok io.ewrite
+T ok io.read_line
+T ok Reader.read_line
+T ok Writer.write
+T ok Writer.print
 T ok io.capture
 T ok io.replay
 C iter
@@ -463,6 +470,11 @@ T ok PluralCategory.cardinal
 T ok PluralCategory.ordinal
 T ok PluralCategory.cardinals
 T ok PluralCategory.ordinals
+C process
+E 0
+N 1
+H a978df8c7f4582ae68e0d4c156cd5fa980bf7f781206b5e9ba1cb1c18391deb4
+T ok struct Exit
 C random
 E 0
 N 11

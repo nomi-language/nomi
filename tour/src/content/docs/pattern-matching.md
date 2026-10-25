@@ -365,6 +365,42 @@ is printed with `Debug`.
 type is a compile error, because nothing would use the value. To show a value,
 print it with `io.print` and return `Ok(Unit)`.
 
+### Standard error and the exit status
+
+`io.eprint` and `io.ewrite` are `io.print` and `io.write` for standard
+error, where warnings and failures go, apart from the output another program
+reads.
+
+To exit with a status other than 1, return
+[`Exit`](/reference/process/) from `std/process`. Its `message` is printed
+to stderr as it is, with no `error: ` before it, and its `code` is the exit
+status:
+
+```nomi-run error
+import {
+    std/io
+    std/process.Exit
+}
+
+fn main() -> Result<Unit, Exit> {
+    io.eprint("checking the arguments")
+    Err(#Exit{code: 2, message: "usage: count <file>"})
+}
+```
+<!-- expect
+checking the arguments
+usage: count <file>
+exit status 2
+-->
+
+In a terminal, this prints its two lines to stderr and exits with status 2.
+The page shows the status under them. `code` defaults to 1 and `message` to
+`""`, which prints nothing. A code outside 0 to 255 is a trap.
+
+There is no function that exits on the spot. Returning an `Exit`, through
+`try` from deep in the program if needed, ends the program as returning from
+`main` does: deferred calls run and supervised tasks finish first.
+
 Inside a lambda, `try` returns from the lambda, not from the function around
 it, just as `return` does.
 

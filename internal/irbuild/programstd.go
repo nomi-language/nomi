@@ -49,6 +49,7 @@ var programStdModules = map[string]bool{
 	"macro":       true,
 	"message":     true,
 	"money":       true,
+	"process":     true,
 	"sql":         true,
 	"sql_testing": true,
 	"uuid":        true,

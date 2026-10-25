@@ -1083,7 +1083,7 @@ system, or any runner that only calls its exports, runs it.
   | `nomi_alloc` | `(len: i32) -> i32` | reserves `len` bytes and returns a pointer the runner writes into |
   | `nomi_call` | `(name_ptr, name_len, args_ptr, args_len: i32) -> i64` | calls the exported function named by the UTF-8 name with the JSON array of arguments; returns the result's pointer in the high 32 bits and its length in the low 32 bits |
   | `nomi_free` | `(ptr, len: i32)` | releases a buffer from `nomi_alloc` or a result from `nomi_call` or `nomi_load` |
-  | `nomi_main` | `() -> i32` | runs `main` over WASI stdin, stdout and stderr and returns the exit status, 0 or 1 |
+  | `nomi_main` | `() -> i32` | runs `main` over WASI stdin, stdout and stderr and returns the exit status `nomi run` would exit with |
   | `nomi_load` | `(ptr, len: i32) -> i64` | boots the compiled program (`.nomic`) at `ptr` in a reactor that has none, or with `len` 0 the program built into the module; returns its result as `nomi_call` does |
 
 The result is UTF-8 JSON: `{"ok": value}` on success, with `null` for a
@@ -3438,7 +3438,7 @@ A stateless callback (`fn ->`) has state `Unit`. The loop answers `Unit`, every 
 ```nomi
 // Echo lines until "quit" or the end of the input.
 Iter.loop(fn -> {
-    Ok(line) = io.read_line() else { break }
+    Ok(Some(line)) = io.read_line() else { break }
     if line == "quit" { break }
     io.print(line)
 })
@@ -3448,7 +3448,7 @@ Iter.loop(fn -> {
 // Read an opening balance. The end of the input keeps the account as it is.
 account = Iter.loop(fn account = #Account{} -> {
     io.print("What is the starting balance?")
-    Ok(input) = io.read_line() else { break }
+    Ok(Some(input)) = io.read_line() else { break }
 
     case parse_amount(input) {
         Ok(amount) ->
@@ -3478,9 +3478,9 @@ account = Iter.loop(fn account = #Account{} -> {
 // reading input
 lines = Iter.loop(fn lines = [] -> {
     case io.read_line() {
-        Ok("") -> break lines
-        Ok(line) -> [line, ..lines]
-        Err(_) -> break lines
+        Ok(Some("")) -> break lines
+        Ok(Some(line)) -> [line, ..lines]
+        _ -> break lines
     }
 })
 ```
@@ -7564,7 +7564,8 @@ Batteries-included philosophy (like Go): minimize the need for third-party depen
 | `iter` | The `Iter` interface and every generic iteration owner function, plus `Iter.loop` |
 | `maybe`, `results` | `Maybe`, `Result`, `Infallible` |
 | `add`, `subtract`, `multiply`, `divide`, `comparable`, `equatable`, `hashable`, `discrete`, `steppable`, `variants`, `display`, `debug`, `structs`, `type` | The core interfaces, `Ordering`, `Direction`, and `Type<T>` |
-| `io` | `print`, `write` (no trailing newline), `inspect`, `read_line`, `read_file`, `write_file`, `Error`, and `capture`, which runs a function against given input and collects what it prints (§36) |
+| `io` | Standard output and error (`print`, `write` with no trailing newline, `inspect`, `eprint`, `ewrite`), `read_line`, the standard streams as `Reader` and `Writer` handles, `read_file`, `write_file`, `Error`, and `capture` and `replay`, which run a function against given input and collect what it prints (§36); *Standard streams* below |
+| `process` | `Exit`, what a `main` or a boot returns in its `Err` to choose the exit status (§26, *Entry callbacks*) |
 | `tasks`, `channels`, `supervisors`, `timer`, `context`, `startup` | Structured concurrency (§20), `timer.sleep`, `Context` (§28), `Startup` (§27) |
 | `duration`, `instant`, `calendar` | `Duration`, `Instant` (`Instant.now`), and the civil date-time types (§39) |
 | `random` | Pure, seeded random generation (§40) |
@@ -7577,6 +7578,16 @@ Batteries-included philosophy (like Go): minimize the need for third-party depen
 | `compiler` | The compiler as a library: `check`, `run`, `hover` |
 
 Not in the stdlib: math functions beyond the numeric types' own (no trigonometry or logarithms), cryptography and networking (no HTTP client or server; bind a Go package with `gopkg`, as Host And Foreign Declarations above describes).
+
+### Standard streams
+
+`io.print(x)` and `io.write(x)` write `x`'s `Display` text to standard output, `print` with a newline after it; `io.inspect(x)` writes its `Debug` text and a newline. `io.eprint(x)` and `io.ewrite(x)` are `print` and `write` for standard error. Each call is one write: two tasks printing at once never interleave inside a line.
+
+`io.read_line() -> Result<Maybe<String>, io.Error>` reads the next line of standard input, without its `\n` and a `\r` before it. It answers `Ok(None)` at the end of the input, so a loop ends on `Ok(Some(line)) = io.read_line() else { break }` and a `try io.read_line()` does not treat the end as a failure. A last line with no newline is still a line. A line that is not UTF-8 is `Err(#io.Error.InvalidText{path: "<stdin>", offset})`, `offset` the byte offset of its first bad sequence within the line; the lines after it read as usual.
+
+The three standard streams are also values: `io.stdin() -> Reader`, `io.stdout() -> Writer` and `io.stderr() -> Writer`, of the host types `io.Reader` and `io.Writer`. A stream value names the stream outside the program and never changes; using it moves the stream on. `Reader.read_line(r)` answers what `io.read_line()` answers and reads from the same buffer. `Writer.write(w, bytes)` writes `Bytes` as they are and `Writer.print(w, x)` writes `x`'s `Display` text and a newline; both answer `Result<Unit, io.Error>`, and a write to `io.stdout()` lands in order with `io.print`'s. Inside `io.capture` the handles reach the capture as `io.print` and `io.read_line` do.
+
+`io.Error` is one error type for files and the standard streams. Each variant a program branches on names the path it is about, the path as the program passed it: `NotFound`, `AlreadyExists`, `PermissionDenied`, `NotADirectory`, `IsADirectory`, `DirectoryNotEmpty`, `NoSpace` and `ReadOnly` hold `{path}`; `InvalidPath {path, reason}` is an empty path or one holding a NUL byte; `InvalidText {path, offset}` is text that is not UTF-8; `TooManyOpen`, `Closed`, `BrokenPipe` and `TimedOut` hold nothing; `Unsupported {operation, target}` is an operation the target cannot do (*Capability classes*, §25); and `Other {operation, path, code}` is any other failure, with the operation (`"open"`, `"read"`), the path and the operating system's error code (`"EIO"`), never the operating system's wording. Its `Display` is a sentence, such as `notes.txt: not found` or `read a.txt: input/output error (EIO)`. `io.read_file(path) -> Result<String, io.Error>` reads a whole UTF-8 file (other bytes are `InvalidText` with the offset from the file's start) and `io.write_file(path, text) -> Result<Unit, io.Error>` replaces one; a write into a missing directory is `NotFound` naming the directory.
 
 ## 25. Compilation
 
@@ -7606,7 +7617,21 @@ A WebAssembly target, `js/wasm` or `wasip1/wasm`, writes `<name>.wasm` by defaul
 
 A `wasip1/wasm` program with at least one `export fn` is written as a WASI reactor instead of a command module (§5, *Exported Functions*): the program is appended to `nomi-vm-reactor`, the same VM linked as a reactor, found, built and downloaded as `nomi-vm` is and checked the same way. `nomi-wasi.js` and `nomi-wasi.d.ts`, the JavaScript host for it, are written beside the module.
 
-The `js/wasm` build keeps the browser build's limits: `io.read_file` and `io.write_file` fail with an `io.Error`, even under Node, and a call nests at most 1,000 deep. A command-line program that reads files belongs on `wasip1/wasm`. Every release ships a runner-only archive for each WebAssembly target, so a release `nomi` downloads it as it would any other platform's; the `js/wasm` archive also carries the `wasm_exec.js` of the Go that built its `nomi-vm`, and the `wasip1/wasm` archive carries `nomi-vm-reactor` beside `nomi-vm`.
+The `js/wasm` build keeps the browser build's limits: it has no file system, even under Node, and a call nests at most 1,000 deep. A command-line program that reads files belongs on `wasip1/wasm`. Every release ships a runner-only archive for each WebAssembly target, so a release `nomi` downloads it as it would any other platform's; the `js/wasm` archive also carries the `wasm_exec.js` of the Go that built its `nomi-vm`, and the `wasip1/wasm` archive carries `nomi-vm-reactor` beside `nomi-vm`.
+
+### Capability classes
+
+A std host function that acts outside the program in a way some target cannot has a capability class: `files` for `io.read_file` and `io.write_file`. A `js/wasm` module, `--target js/wasm` or `--web`, lacks `files`; every other target has it. `nomi build` walks what `main`, the boot and the exported functions can reach, the walk that prunes the image, and refuses a program that reaches a call of a class its target lacks, writing nothing and listing each call with the functions it is reached through:
+
+```text
+nomi build --target js/wasm: this program reads or writes files, which a js/wasm module cannot do:
+  notes.nomi:4:18: `io.write_file` (reached from fn main through save)
+  notes.nomi:8:28: `io.read_file` (reached from fn main)
+hint: build for your platform without --target, or pass --allow-unsupported files
+      to build anyway; the calls then answer Err(.Unsupported{...})
+```
+
+The walk counts a call in a branch the program never takes, so `--allow-unsupported <class>` (repeatable) builds anyway. On a target without the class the call answers `Err(#io.Error.Unsupported{operation: "io.read_file", target: "js/wasm"})` when it runs; it never traps. `--no-vm` names no target and is not checked; a project with Go bindings is not checked either.
 
 ### Compiled programs and nomi-vm
 
@@ -7675,9 +7700,9 @@ const { exitCode, fatal } = await run("./app.wasm", {
 });
 ```
 
-`run` fetches and compiles the module once per URL; every later run of it reuses the compiled module. Each run gets a fresh instance in its own worker, so a page stays responsive while a program loops, and `timeoutMs` and `signal` can stop it: the run then resolves with exit code 124 (timeout) or 130 (abort) and a `fatal` text. `worker: false` runs on the page's own thread, one run at a time; a timeout or abort then resolves the run and drops its output, but cannot stop the program. Output reaches the callbacks as written, so a prompt written with `io.write` and no newline appears before the program waits for input. Standard input is a string, served and then ended; an async function, asked for one line at a time, with `null` ending the input; or absent, so `io.read_line` returns `Err("eof")` at once. The environment holds what `env` gives plus `NOMI_COLOR=never`, unless `env` sets it, so diagnostics carry no colour codes; nothing comes from the page's URL or cookies. Arguments and environment together must fit in the 8 KB Go's loader reserves for them.
+`run` fetches and compiles the module once per URL; every later run of it reuses the compiled module. Each run gets a fresh instance in its own worker, so a page stays responsive while a program loops, and `timeoutMs` and `signal` can stop it: the run then resolves with exit code 124 (timeout) or 130 (abort) and a `fatal` text. `worker: false` runs on the page's own thread, one run at a time; a timeout or abort then resolves the run and drops its output, but cannot stop the program. Output reaches the callbacks as written, so a prompt written with `io.write` and no newline appears before the program waits for input. Standard input is a string, served and then ended; an async function, asked for one line at a time, with `null` ending the input; or absent, so `io.read_line` returns `Ok(None)` at once. The environment holds what `env` gives plus `NOMI_COLOR=never`, unless `env` sets it, so diagnostics carry no colour codes; nothing comes from the page's URL or cookies. Arguments and environment together must fit in the 8 KB Go's loader reserves for them.
 
-The exit code is `nomi run`'s: 0, or 1 for a `main` returning `Err`, a trap or a failed assertion. When the Go runtime stops (an allocation past the 1 GiB cap, a deadlock), the run resolves with exit code 2 and Go's own line, such as `fatal error: out of memory`, as `fatal`. The browser build's limits apply as under `--target js/wasm`: file access fails with an `io.Error`, a call nests at most 1,000 deep, and no signal arrives. The clock, `std/random`, tasks, channels and `sleep` work; tasks share the worker's one thread, so a task that never yields starves the others.
+The exit code is `nomi run`'s: 0, an `Exit`'s code (§26, *Entry callbacks*), or 1 for a `main` returning any other `Err`, a trap or a failed assertion. When the Go runtime stops (an allocation past the 1 GiB cap, a deadlock), the run resolves with exit code 2 and Go's own line, such as `fatal error: out of memory`, as `fatal`. The browser build's limits apply as under `--target js/wasm`: file access answers `Unsupported` (so `nomi build --web` refuses a program that reaches it, *Capability classes*), a call nests at most 1,000 deep, and no signal arrives. The clock, `std/random`, tasks, channels and `sleep` work; tasks share the worker's one thread, so a task that never yields starves the others.
 
 `index.html` loads `nomi.js` with a `<script type="module" src>` and no inline script, so it works under a strict `script-src`. `nomi.js` mounts itself on every element with a `data-nomi-program="app.wasm"` attribute: an output pane with standard error in a distinct colour, an input line that is enabled while the program waits for a line (Enter sends it, Ctrl-D on an empty line ends the input), the exit status, and a button that runs the program again. A page that imports `run` itself needs no such element. The page needs a server, since a browser does not fetch modules from `file:` URLs: `python3 -m http.server -d hello-web` serves one locally. Serve `app.wasm` as `Content-Type: application/wasm`, compressed with brotli or gzip (a hello world is 11 MB, 2 MB with brotli); Cloudflare Pages, Netlify and Vercel do both themselves. Without that content type the loader still works, compiling from the whole response instead of streaming it.
 
@@ -7865,6 +7890,18 @@ fn main() -> Result<Unit, String> {
 ```
 
 prints `error: config file not found` to stderr and exits 1.
+
+To choose the exit status, `main` returns std/process's `Exit`, a struct with the fields `code: Int = 1` and `message: String = ""`, in its `Err`. A `main` declared `-> Result<Unit, Exit>` that returns `Err(e)` prints `e.message` and a newline to stderr when it is not empty, with no `error: ` before it, and exits with `e.code`; an `Exit` with code 0 exits 0, its message printed all the same. A code outside 0 to 255 is a trap, `exit code 300 is outside 0 to 255`, and exits 1. The same holds for an entry boot declared `-> Result<App, Exit>` that returns `Err`: main does not run and the program exits with the code. Before the program exits, supervised tasks drain and boot's deferred calls run, as when `main` returns `Ok`, so the message prints after them. Only std's `Exit` does this: a program's own type named `Exit` is an ordinary error and prints with `error: `. There is no function that exits on the spot; returning `Exit` through `try` ends the program from anywhere `main` calls. A test checks an exit as a value: `assert main() == Err(#Exit{code: 2, message: "usage: count <file>"})`.
+
+```
+import std/process.Exit
+
+fn main() -> Result<Unit, Exit> {
+    Err(#Exit{code: 2, message: "usage: count <file>"})
+}
+```
+
+prints `usage: count <file>` to stderr and exits 2.
 
 `fn boot` is optional and belongs to the same entry file as `fn main` (§27). A program with no boot runs under a root context and publishes no application fields.
 
@@ -9563,16 +9600,17 @@ operation.
 
 `io.capture(input, run)` calls `run`, a function of no arguments, with
 `input` as its standard input, and answers an `io.Captured<T>`: `value` is
-what `run` returned, `output` is everything it printed, and `transcript` is
-the output with each line `run` read written in where it was read.
+what `run` returned, `output` is everything it printed to stdout, `errors` is
+everything it printed to stderr, and `transcript` is the output with each
+line `run` read written in where it was read.
 
 ```nomi
 import std/io
 
 fn greet() -> Result<Unit, String> {
     case io.read_line() {
-        Ok(name) -> io.print("hello, ${name}")
-        Err(_) -> io.print("hello, stranger")
+        Ok(Some(name)) -> io.print("hello, ${name}")
+        _ -> io.print("hello, stranger")
     }
 
     Ok(Unit)
@@ -9587,10 +9625,15 @@ test "greets by name" {
 
 While `run` runs, `io.read_line` reads `input` one line at a time with the
 line ending stripped, as it reads stdin (`\n` or `\r\n`; a last line with no
-newline is still a line), and answers `Err("eof")` once the input is used up.
+newline is still a line), and answers `Ok(None)` once the input is used up.
 `io.print`, `io.write` and `io.inspect` append exactly what they would have
-written to stdout to `output`. `dbg`, `io.read_file`, `io.write_file` and the
-runtime's own diagnostics are not redirected. A program's `main` can be
+written to stdout to `output`, and `io.eprint` and `io.ewrite` what they would
+have written to stderr to `errors`; writes through `io.stdout()` and
+`io.stderr()` go to the same places, and `Reader.read_line(io.stdin())` reads
+`input`. `errors` is not in the transcript. `dbg`, `io.read_file`,
+`io.write_file` and the runtime's own diagnostics are not redirected. In a
+test case outside any `io.capture`, stderr is part of the case's output, which
+the report shows under the case. A program's `main` can be
 passed as `run`, which is how a test checks what a program prints for an
 input.
 
@@ -9641,16 +9684,19 @@ when no line sits left of it. Every line of the script follows one rule:
   literal does not process escapes, so the script writes `\>` as it is.
 
 Every script is accepted. Once the script's input lines are used up,
-`io.read_line` answers `Err("eof")`.
+`io.read_line` answers `Ok(None)`. A script holds standard output only:
+what `run` writes to stderr is captured, kept out of the transcript and
+dropped, so it neither appears in a diff nor fails the replay. A test that
+checks stderr uses `io.capture`'s `errors`.
 
 ```nomi
 import std/io
 
 fn main() {
     io.print("What is your name?")
-    name = io.read_line() |> Result.with_default("")
+    name = io.read_line() |> Result.with_default(None) |> Maybe.with_default("")
     io.write("Hello, ${name}. Your age: ")
-    age = io.read_line() |> Result.with_default("")
+    age = io.read_line() |> Result.with_default(None) |> Maybe.with_default("")
     io.print("${name} is ${age}")
 }
 

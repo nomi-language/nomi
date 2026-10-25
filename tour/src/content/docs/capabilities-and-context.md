@@ -252,8 +252,10 @@ if a helper opens something and returns it, `boot` must defer its cleanup.
 started is shut down, the cleanup `boot` deferred runs, and the program
 prints `error: ` and the error on stderr and exits with status 1, just as
 when `main` returns `Err`. The error prints through its `Display` impl when
-it has one; a `String` prints as itself. A trap in `boot` stops the program
-the same way a trap anywhere does.
+it has one; a `String` prints as itself. A `boot` whose error is an
+[`Exit`](/pattern-matching/#standard-error-and-the-exit-status) prints its
+message and exits with its code, as `main` would. A trap in `boot` stops the
+program the same way a trap anywhere does.
 
 ```nomi-run error
 import std/io

@@ -101,9 +101,12 @@ func TestTourDoctests(t *testing.T) {
 				}
 				// The VM, as the playground's nomiRun runs a block: one
 				// lowering serves the program and its tests.
+				// Standard error interleaves with the output, as the tour's
+				// runner shows it (cmd/nomi-wasm's nomiRun).
 				p, err := vmhost.LoadSource(entryName, entrySrc,
 					vmhost.WithVirtualFiles(virtualFiles),
-					vmhost.WithVirtualManifest(manifest))
+					vmhost.WithVirtualManifest(manifest),
+					vmhost.WithErrorOutput(&out))
 				if err != nil {
 					t.Fatalf("LoadSource failed for tour block:\n%s\n\nerror: %v", b.Code, err)
 				}
@@ -189,13 +192,14 @@ func tourRunFailure(t *testing.T, code string) string {
 	if err != nil {
 		t.Fatalf("SplitMultiFile failed for tour block:\n%s\n\nerror: %v", code, err)
 	}
+	var out bytes.Buffer
 	p, err := vmhost.LoadSource(entryName, entrySrc,
 		vmhost.WithVirtualFiles(virtualFiles),
-		vmhost.WithVirtualManifest(manifest))
+		vmhost.WithVirtualManifest(manifest),
+		vmhost.WithErrorOutput(&out))
 	if err != nil {
 		t.Fatalf("LoadSource failed for tour block:\n%s\n\nerror: %v", code, err)
 	}
-	var out bytes.Buffer
 	err = p.Run(context.Background(), &out, nil, false)
 	if err == nil {
 		return ""
