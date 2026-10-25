@@ -195,7 +195,14 @@ func (p *Program) RequireMain(verb string) error {
 }
 
 func (p *Program) machine(out io.Writer) *vm.Machine {
-	m := vm.NewProgram(p.entry, p.res.IRModules(), out).WithHosts(p.hosts...).WithLocaleData(p.localeData()).WithMessages(p.messages())
+	return p.machineOver(p.entry, out)
+}
+
+// machineOver is machine with entry as the module the machine resolves a
+// callee in first. Only checkLiterals passes another module, for a program
+// whose entry file retained nothing.
+func (p *Program) machineOver(entry *ir.Module, out io.Writer) *vm.Machine {
+	m := vm.NewProgram(entry, p.res.IRModules(), out).WithHosts(p.hosts...).WithLocaleData(p.localeData()).WithMessages(p.messages())
 	if p.errOut != nil {
 		m = m.WithErrorOutput(p.errOut)
 	}

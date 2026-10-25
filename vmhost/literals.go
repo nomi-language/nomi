@@ -55,10 +55,19 @@ const literalHint = "a backtick typed literal is checked at compile time; to che
 // checks at compile time, and answers the diagnostics of the ones that fail,
 // in source order, or nil.
 func (p *Program) checkLiterals() error {
-	if p.res == nil || len(p.res.Literals) == 0 {
+	if p.res == nil || len(p.res.Literals) == 0 || len(p.res.IR) == 0 {
 		return nil
 	}
-	m := p.machine(io.Discard)
+	// An entry file every body of which was declined has no module, and a
+	// machine needs one to resolve callees in first. A literal elsewhere in
+	// the program is still checked, over the first module; the decline is
+	// reported where the program reaches it (Unsupported, Run), as every
+	// decline is.
+	entry := p.entry
+	if entry == nil {
+		entry = p.res.IR[0]
+	}
+	m := p.machineOver(entry, io.Discard)
 	var ds frontend.Diagnostics
 	for _, site := range p.res.Literals {
 		d, failed, err := p.checkLiteral(m, site)
