@@ -565,6 +565,7 @@ For a `User` declared in `users.nomi`, you would usually write the type:
 
 ```nomi
 encoded = User.to_json(user)
+
 user = try User.from_json(encoded)
 ```
 
@@ -574,6 +575,7 @@ argument to go by, so this form names the type in `<...>`:
 
 ```nomi
 encoded = ToJson.to_json(user)
+
 user = try FromJson.from_json<User>(encoded)
 ```
 

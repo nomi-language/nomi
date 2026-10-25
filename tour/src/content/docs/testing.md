@@ -68,7 +68,7 @@ error:
 
 ```nomi-run
 import {
-    std/calendar.{Error}
+    std/calendar.Error
     std/calendar.Date
 }
 
@@ -295,15 +295,19 @@ import std/io
 
 fn main() {
     io.print("What is your name?")
+
     case io.read_line() {
         Ok(name) -> {
             io.write("Hello, ${name}. Your age: ")
+
             case io.read_line() {
                 Ok(age) -> io.print("${name} is ${age}")
                 Err(_) -> io.print("no age")
             }
         }
-        Err(_) -> io.print("hello, stranger")
+
+        Err(_) ->
+            io.print("hello, stranger")
     }
 }
 

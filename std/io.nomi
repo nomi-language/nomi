@@ -38,8 +38,9 @@ impl Display for Error {
 /// other values. Use `io.inspect` for the developer-facing `Debug` form.
 ///
 /// ```nomi
-/// io.print("hello")   // prints: hello
-/// io.print(42)        // prints: 42
+/// io.print("hello") // prints: hello
+///
+/// io.print(42) // prints: 42
 /// ```
 pub host fn print<T>(value: T) -> Unit where T: Display
 
@@ -49,8 +50,9 @@ pub host fn print<T>(value: T) -> Unit where T: Display
 /// same line, or to build one line of output from several writes.
 ///
 /// ```nomi
-/// io.write("> ")      // prints: > (and no newline)
-/// io.read_line()      // the user types on the same line
+/// io.write("> ") // prints: > (and no newline)
+///
+/// io.read_line() // the user types on the same line
 /// ```
 pub host fn write<T>(value: T) -> Unit where T: Display
 
@@ -63,7 +65,7 @@ pub host fn write<T>(value: T) -> Unit where T: Display
 /// while preserving it in an expression or pipeline.
 ///
 /// ```nomi
-/// io.inspect([1, 2, 3])   // prints: [1, 2, 3]
+/// io.inspect([1, 2, 3]) // prints: [1, 2, 3]
 /// ```
 pub host fn inspect<T>(value: T) -> Unit
 
@@ -317,7 +319,7 @@ host fn run_replayed<T>(
 /// Reads the entire contents of `path` into a String.
 ///
 /// ```nomi
-/// io.read_file("notes.txt")   // Ok("...") or Err(#io.Error.NotFound{...})
+/// io.read_file("notes.txt") // Ok("...") or Err(#io.Error.NotFound{...})
 /// ```
 pub host fn read_file(path: String) -> Result<String, Error>
 

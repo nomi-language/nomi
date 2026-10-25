@@ -162,8 +162,8 @@ func formatSrc(this js.Value, args []js.Value) (res any) {
 	return result(out, "")
 }
 
-// formatTestBody formats args[0] as the body of an ordinary test block, then
-// returns only the formatted body text for the reference-page editor.
+// formatTestBody formats args[0], a reference-page editor's body, as `nomi
+// fmt` formats it in the `//!` prompt the page rendered it from.
 func formatTestBody(this js.Value, args []js.Value) (res any) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -173,12 +173,11 @@ func formatTestBody(this js.Value, args []js.Value) (res any) {
 	if len(args) < 1 {
 		return result("", "no source provided")
 	}
-	wrapped, _ := vmhost.ReferenceTestSource("", args[0].String(), "")
-	out, err := nomiformat.Format(wrapped)
+	out, err := nomiformat.FormatAttachedTestBody(args[0].String())
 	if err != nil {
 		return result("", err.Error())
 	}
-	return result(extractReferenceTestBody(out), "")
+	return result(out, "")
 }
 
 // runStdlibTestBody executes an editable stdlib reference snippet on the VM,
@@ -224,21 +223,6 @@ func appendError(existing, next string) string {
 		return existing
 	}
 	return existing + "\n" + next
-}
-
-func extractReferenceTestBody(src string) string {
-	lines := strings.Split(strings.TrimRight(src, "\n"), "\n")
-	if len(lines) < 2 {
-		return ""
-	}
-	// The formatter indents the test's body one level, IndentWidth spaces,
-	// whatever indentation ReferenceTestSource wrapped it with.
-	unit := strings.Repeat(" ", nomiformat.IndentWidth)
-	body := lines[1 : len(lines)-1]
-	for i, line := range body {
-		body[i] = strings.TrimPrefix(line, unit)
-	}
-	return strings.Join(body, "\n")
 }
 
 // writeCaseOutput writes what a case printed under its line, indented two

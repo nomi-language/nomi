@@ -47,6 +47,7 @@ import std/io
 fn main() {
     total = 2 + 3
     io.print("computed")
+
     [1, 2, 3]
     |> Iter.map(&(&1 * total))
     |> Iter.to_list()
@@ -74,9 +75,9 @@ Nomi rejects redeclaration aggressively, but allows ordinary bindings to shadow 
 - **An ordinary `name = value` binding may shadow a prior same-scope binding or parameter** (Gleam/Rust-style). The newest binding wins for subsequent references, and a shadow may change the type. A closure created before the shadow keeps the value it captured (§23). This is the value-threading idiom:
   ```nomi
   fn normalize(name: String) -> String {
-    name = String.trim(name) // shadow the parameter
-    name = String.to_lower(name) // shadow the local
-    name
+      name = String.trim(name) // shadow the parameter
+      name = String.to_lower(name) // shadow the local
+      name
   }
   ```
   Duplicate `once`, `fn`, `type`, `interface`, `typealias`, duplicate parameters within one signature, and duplicate names within one pattern remain same-scope errors.
@@ -85,7 +86,7 @@ Nomi rejects redeclaration aggressively, but allows ordinary bindings to shadow 
     once max_retries = 3
 
     fn main() {
-        max_retries = 5    // fine — local binding shadows the file-level once binding inside main
+        max_retries = 5 // fine — local binding shadows the file-level once binding inside main
         ...
     }
   ```
@@ -155,7 +156,9 @@ This is deliberately stricter than full inference: a binding's type is *not* res
 A name a pattern binds (in a `case` arm, an `if Pattern = value`, a destructure, or a binding with `else`) is held to a narrower rule, checked once the whole file is: its type must not be wholly unknown. `Maybe.to_result(None, "none")` is `Result<?, String>`, so `Ok(z)` would bind `z` to a type nothing fixes, and that is an error at `z` unless the binding's `else` fallback or a later use of `z` fixes it. A name whose type only contains an unknown part, such as `a` in `#(a, b) = #(None, 1)`, is accepted.
 
 ```nomi
-Ok(z) = Maybe.to_result(None, "none") else { return } // ✗ the type of 'z' is not determined
+Ok(z) = Maybe.to_result(None, "none") else {
+    return
+} // ✗ the type of 'z' is not determined
 
 Some(n) = None else { 0 } // ✓ the fallback makes n an Int
 ```
@@ -211,7 +214,9 @@ Each declaration may carry the optional `pub` modifier. `pub` makes the declarat
 ```nomi
 import std/maybe.Maybe
 
-pub fn parse_input(s: String) -> Result<Config, Error> { ... }
+pub fn parse_input(s: String) -> Result<Config, Error> {
+    ...
+}
 
 pub struct Config {
     host: String
@@ -223,7 +228,9 @@ pub enum Error {
     Truncated
 }
 
-fn validate_internal(c: Config) -> Bool { ... }              // private
+fn validate_internal(c: Config) -> Bool {
+    ...
+} // private
 ```
 
 A file qualifies the declarations it exports. Other files import the file and call through its file API object (`io.print(...)`, `#io.Error.NotFound{...}`). The file API object is only a qualifier: `io` alone, as a statement, a bound value or an argument, is the error `` `io` is a file, not a value ``. Inside the defining file, sibling declarations remain bare (`Error`, `print`). Plain imports are lexical aliases only. An item imported with `pub import` is re-exported by the current file and becomes part of its public surface; a file itself is never re-exported, so a file's public surface is its own declarations and the items it lists.
@@ -233,7 +240,9 @@ pub enum Error {
     NotFound {path: String}
 }
 
-pub fn print(value: String) -> Unit { ... }
+pub fn print(value: String) -> Unit {
+    ...
+}
 ```
 
 Rules:
@@ -268,14 +277,16 @@ A `pub` declaration must not expose private types. The compiler enforces this �
 
 ```nomi
 struct Secret {
-    value: String                      // private — no `pub` modifier on the struct
+    value: String // private — no `pub` modifier on the struct
 }
 
 pub enum Wrapper {
     embeds Secret
 }
 
-pub fn leak() -> Secret { ... }            // error — public function returns private type
+pub fn leak() -> Secret {
+    ...
+} // error — public function returns private type
 
 pub struct Container {
     data: Secret
@@ -367,14 +378,14 @@ fn add(x: Int, y: Int) -> Int {
 - `fn` declarations may also appear inside a function body. A nested `fn` is scoped to its enclosing block — visible to siblings in the same block (and inner blocks) but invisible outside. Nested fns can close over names in scope, just like lambdas. They cannot carry `pub` (only file-level declarations can).
   ```nomi
   fn classify_all(xs: List<Int>) -> List<Int> {
-    fn classify(n: Int) -> Int {
-        // helper, only visible inside classify_all
-        if n < 0 { return 0 }
-        if n > 100 { return 100 }
-        n
-    }
+      fn classify(n: Int) -> Int {
+          // helper, only visible inside classify_all
+          if n < 0 { return 0 }
+          if n > 100 { return 100 }
+          n
+      }
 
-    xs |> Iter.map(classify) |> Iter.to_list()
+      xs |> Iter.map(classify) |> Iter.to_list()
   }
   ```
 - A `struct`, `enum`, `type`, `typealias` or `interface` may also be declared inside a function body, scoped as a nested `fn` is. Its name is a type in every annotation in that block and its inner blocks: a binding's (`m: Meters = Meters(3)`), a lambda parameter's and its default's, a function type, and a type argument (`ident<Meters>(m)`). An `impl` block or a `derive` declaration may not: behavior is declared at module top level, and one inside a body is the error `` an `impl` block must appear at module top-level, not inside a body `` (or `` a `derive` declaration ... ``).
@@ -402,11 +413,15 @@ A default is checked against its parameter's type, on a `fn` and on a `host fn` 
 When a default is **not** trailing, positional args still fill consecutive slots from the start, so to leave a non-trailing default empty you switch to named args for everything after it:
 
 ```nomi
-fn middle(a: Int, b: Int = 10, c: Int) -> Int { ... }
+fn middle(a: Int, b: Int = 10, c: Int) -> Int {
+    ...
+}
 
-middle(1, 2, 3)            // a=1, b=2, c=3
-middle(1, c: 3)            // a=1, b=10 (default), c=3
-middle(1, 2)               // error: missing argument for parameter 'c' (positional can't skip b)
+middle(1, 2, 3) // a=1, b=2, c=3
+
+middle(1, c: 3) // a=1, b=10 (default), c=3
+
+middle(1, 2) // error: missing argument for parameter 'c' (positional can't skip b)
 ```
 
 An omitted default is evaluated once per call, after the written arguments, in parameter order; a default may refer to earlier parameters.
@@ -418,7 +433,9 @@ The one exception is the **trailing-lambda routing** described in the next subse
 **Defaults apply to calls, not to function values.** A function named as a value has its full parameter list, defaulted parameters included, so it does not fit a function type with fewer parameters. Passing it, binding it, or piping it where the shorter type is expected is a compile error that suggests the lambda to write instead, which says which arguments the defaults fill:
 
 ```nomi
-fn parse(s: String, strict: Bool = False) -> Maybe<Int> { ... }
+fn parse(s: String, strict: Bool = False) -> Maybe<Int> {
+    ...
+}
 
 parse("12") // OK — a call; strict = False
 
@@ -617,7 +634,11 @@ failures = Iter.loop(fn attempts = 0 -> {
 Iter.loop(fn state = #(n / 2.0, 0.0) -> {
     #(guess, prev) = state
     diff = guess - prev
-    if diff > -0.0001 and diff < 0.0001 { break state }
+
+    if diff > -0.0001 and diff < 0.0001 {
+        break state
+    }
+
     next = (guess + n / guess) / 2.0
     #(next, guess)
 })
@@ -660,9 +681,9 @@ fn pair(n: Int) -> List<Int> {
 }
 
 fn examples() {
-    f: (Int) -> String = shown      // Int fits Display
-    g: (List<Int>) -> Int = count   // List<Int> fits Iter<Int>
-    h: (Int) -> Iter<Int> = pair    // the result List<Int> fits Iter<Int>
+    f: (Int) -> String = shown // Int fits Display
+    g: (List<Int>) -> Int = count // List<Int> fits Iter<Int>
+    h: (Int) -> Iter<Int> = pair // the result List<Int> fits Iter<Int>
 }
 ```
 
@@ -675,8 +696,11 @@ which `&1`, `&2`, ... stand for its parameters.
 
 ```nomi
 big = Iter.filter(xs, &(&1 > 2)) |> Iter.to_list()
+
 points = Iter.map(xs, &#Point{x: &1, y: 0}) |> Iter.to_list()
+
 lengths = Iter.map(names, &String.length(&1)) |> Iter.to_list()
+
 add: (Int, Int) -> Int = &(&1 + &2)
 ```
 
@@ -920,7 +944,7 @@ through `nomi build --web`, a WASI runtime through the reactor `nomi build
 result cross as JSON, through `ToJson` and `FromJson`.
 
 ```nomi
-import std/json.{ToJson, FromJson}
+import std/json.{FromJson, ToJson}
 
 struct Game {
     word: String
@@ -1414,7 +1438,9 @@ fn days_value(days: Civil.Days) -> Int {
 }
 
 impl Add<Civil.Days, Date> for Date {
-    fn add(lhs: Date, rhs: Civil.Days) -> Date { ... }
+    fn add(lhs: Date, rhs: Civil.Days) -> Date {
+        ...
+    }
 }
 ```
 
@@ -1467,15 +1493,19 @@ struct User {
 }
 
 fn rename(user: User, name: String) -> User {
-    #User{name: name, age: user.age}
+    #User{name, age: user.age}
 }
 
 impl Display for User {
-    fn to_string(user: User) -> String { ... }
+    fn to_string(user: User) -> String {
+        ...
+    }
 }
 
 impl Serializable for User {
-    fn serialize(user: User) -> String { ... }
+    fn serialize(user: User) -> String {
+        ...
+    }
 }
 ```
 
@@ -1794,6 +1824,7 @@ updated = #{..point, x: 9}
 
 ```nomi
 moved = Struct.update(user, #{address: #{.., city: "NYC"}})
+
 same = #{..user, address: #{.., city: "NYC"}}
 ```
 
@@ -1849,10 +1880,14 @@ pub struct User {
     age: Int
 }
 
-pub fn create(name: String, age: Int) -> User { ... } // file-level function — called as users.create(...)
+pub fn create(name: String, age: Int) -> User {
+    ...
+} // file-level function — called as users.create(...)
 
 impl Display for User {
-    fn to_string(user: User) -> String { ... } // implementation function — called as User.to_string(...) / Display.to_string(...)
+    fn to_string(user: User) -> String {
+        ...
+    } // implementation function — called as User.to_string(...) / Display.to_string(...)
 }
 ```
 
@@ -2100,8 +2135,11 @@ Concrete consequences:
 
 ```nomi
 names = users |> Iter.map(.name) |> Iter.to_list()
+
 oldest = Iter.sort_by(people, .age) |> Iter.last()
+
 cities = users |> Iter.map(.address.city) |> Iter.to_list()
+
 seconds = pairs |> Iter.map(.1) |> Iter.to_list()
 ```
 
@@ -2140,10 +2178,25 @@ fn main() {
         #User{name: "Ada", age: 36, address: #Address{city: "London"}},
         #User{name: "Alan", age: 41, address: #Address{city: "Wilmslow"}},
     ]
-    io.print(users |> Iter.map(.name) |> Iter.to_list())
-    io.print(Iter.sort_by(users, .age) |> Iter.map(.address.city) |> Iter.to_list())
+
+    io.print(
+        users
+        |> Iter.map(.name)
+        |> Iter.to_list()
+    )
+
+    io.print(
+        Iter.sort_by(users, .age)
+        |> Iter.map(.address.city)
+        |> Iter.to_list()
+    )
+
     age: (User) -> Int = .age
-    io.print(Iter.map(users, age) |> Iter.to_list())
+
+    io.print(
+        Iter.map(users, age)
+        |> Iter.to_list()
+    )
 }
 ```
 
@@ -2243,15 +2296,19 @@ id: Identifier = UserId("abc") // id is an Identifier
 **Subtype coercion.** Embedded types are subtypes of their containing enum. A value of type `Circle` (where `Shape` has `embeds Circle`) is also a value of type `Shape`, and flows into `Shape`-typed positions — function arguments, list elements, return values, bindings — without explicit `Shape.Circle(...)` wrapping:
 
 ```nomi
-fn render(s: Shape) -> String { ... }
+fn render(s: Shape) -> String {
+    ...
+}
 
 c = #Circle{radius: 5.0}
-render(c)                                              // Circle -> Shape arg
+
+render(c) // Circle -> Shape arg
 
 shapes: List<Shape> = [c, #Circle{radius: 1.0}, Shape.Point]
-                                                       // each element coerces independently
 
+// each element coerces independently
 uid = UserId("alice")
+
 ids: List<Identifier> = [uid, UserId("bob"), Identifier.Anonymous]
 ```
 
@@ -2264,6 +2321,7 @@ enum Box<T> {
 }
 
 b: Box<Shape> = Box.Full(c) // a Box<Shape>
+
 h: Maybe<Shape> = Some(c)
 ```
 
@@ -2297,13 +2355,18 @@ enum Session {
 // A struct shape, inline or embedded: the brace form and the record call
 // form, piped or not. Omitted fields take their defaults.
 a = #Shape.Circle{radius: 2.0}
+
 b = Shape.Circle(#{radius: 2.0})
-c = Shape.Circle(#{})                       // #Circle{radius: 1.0}
-d = #{height: 3.0} |> Shape.Rectangle()     // #Rectangle{width: 2.0, height: 3.0}
-e = Shape.Rectangle(dimensions)             // a record value, as `Circle(rec)` takes one
+
+c = Shape.Circle(#{}) // #Circle{radius: 1.0}
+
+d = #{height: 3.0} |> Shape.Rectangle() // #Rectangle{width: 2.0, height: 3.0}
+
+e = Shape.Rectangle(dimensions) // a record value, as `Circle(rec)` takes one
 
 // An embedded wrapping distinct: the distinct's call form, from its inner value.
-f = Session.UserId("alice")                 // builds a UserId
+f = Session.UserId("alice") // builds a UserId
+
 g = "bob" |> Session.UserId()
 
 // An embedded zero-sized type: the value, with no arguments.
@@ -2495,7 +2558,9 @@ case result {
         io.print("got ${n}")
         n
     }
-    Err(_) -> 0
+
+    Err(_) ->
+        0
 }
 ```
 
@@ -2669,9 +2734,14 @@ struct Transaction {
 
 fn describe(result: Result<Transaction, String>) -> String {
     case result {
-        Ok(#Transaction{kind: .Deposit} as t) -> "deposited ${t.ending_balance - t.starting_balance}"
-        Ok(t) -> "withdrew ${t.starting_balance - t.ending_balance}"
-        Err(msg) -> msg
+        Ok(#Transaction{kind: .Deposit} as t) ->
+            "deposited ${t.ending_balance - t.starting_balance}"
+
+        Ok(t) ->
+            "withdrew ${t.starting_balance - t.ending_balance}"
+
+        Err(msg) ->
+            msg
     }
 }
 
@@ -2852,7 +2922,10 @@ stand in for, so every path through the `else` leaves:
 
 ```nomi
 fn address(config: Map<String, String>) -> String {
-    %{"host" => host, "port" => port} = config else { return "no address" }
+    %{"host" => host, "port" => port} = config else {
+        return "no address"
+    }
+
     "${host}:${port}"
 }
 
@@ -2861,6 +2934,7 @@ fn port_of(config: Map<String, Int>) -> Int {
         %{"fallback" => fallback} -> return fallback
         _ -> return 80
     }
+
     port
 }
 ```
@@ -2993,7 +3067,9 @@ Ok(user) = load(id) else {
 // A fallback value instead of leaving
 Some(email) = user.email else { "none" }
 
-Ok(#(width, height)) = parse_size(text) else { #(80, 24) }
+Ok(#(width, height)) = parse_size(text) else {
+    #(80, 24)
+}
 
 // Arms mixing a fallback with leaving
 Ok(port) = parse_port(text) else {
@@ -3261,6 +3337,7 @@ Iter.loop(fn -> {
 // count and the last result, since `break` answers the state's type
 #(_, result) = Iter.loop(fn state: #(Int, Result<Data, String>) = #(0, Err("not tried")) -> {
     #(attempts, _) = state
+
     case fetch(url) {
         Ok(data) -> break #(attempts, Ok(data))
         Err(_) when attempts >= 3 -> break #(attempts, Err("gave up"))
@@ -3324,6 +3401,7 @@ fn main() {
             s
         })
         |> Iter.to_list()
+
     io.inspect(doubled) // [6, 8]
 }
 ```
@@ -3371,8 +3449,11 @@ Iter.loop(fn -> {
 account = Iter.loop(fn account = #Account{} -> {
     io.print("What is the starting balance?")
     Ok(input) = io.read_line() else { break }
+
     case parse_amount(input) {
-        Ok(amount) -> break #{..account, balance: amount}
+        Ok(amount) ->
+            break #{..account, balance: amount}
+
         Err(msg) -> {
             io.print(msg)
             account
@@ -3386,6 +3467,7 @@ account = Iter.loop(fn account = #Account{} -> {
 // last result, and the loop answers both
 #(_, result) = Iter.loop(fn state: #(Int, Result<Data, String>) = #(0, Err("not tried")) -> {
     #(attempts, _) = state
+
     case fetch(url) {
         Ok(data) -> break #(attempts, Ok(data))
         Err(_) when attempts >= 3 -> break #(attempts, Err("gave up"))
@@ -3426,7 +3508,7 @@ fn square_root(n: Float) -> Float {
 }
 
 fn main() {
-    io.inspect(square_root(2.0))  // 1.4142156862745097
+    io.inspect(square_root(2.0)) // 1.4142156862745097
 }
 ```
 
@@ -3462,7 +3544,10 @@ fn parse_args_acc(args: List<String>, config: Config) -> Config {
             config
 
         ["--port", value, ..rest] ->
-            parse_args_acc(rest, Struct.update(config, #{port: String.to_int(value) |> Maybe.with_default(8080)}))
+            parse_args_acc(
+                rest,
+                Struct.update(config, #{port: String.to_int(value) |> Maybe.with_default(8080)}),
+            )
 
         ["--verbose", ..rest] ->
             parse_args_acc(rest, Struct.update(config, #{verbose: True}))
@@ -3485,7 +3570,13 @@ fn parse_args(args: List<String>) -> Config {
                 break state
 
             ["--port", value, ..rest] ->
-                #(rest, Struct.update(config, #{port: String.to_int(value) |> Maybe.with_default(8080)}))
+                #(
+                    rest,
+                    Struct.update(
+                        config,
+                        #{port: String.to_int(value) |> Maybe.with_default(8080)},
+                    ),
+                )
 
             ["--verbose", ..rest] ->
                 #(rest, Struct.update(config, #{verbose: True}))
@@ -3546,7 +3637,8 @@ fn factorial(n: Int) -> Int {
     factorial_acc(n, 1)
 }
 
-fn factorial_acc(n: Int, acc: Int) -> Int {  // private helper
+fn factorial_acc(n: Int, acc: Int) -> Int {
+    // private helper
     case {
         n <= 1 -> acc
         _ -> factorial_acc(n - 1, n * acc)
@@ -3578,9 +3670,9 @@ fn depth<T>(tree: Tree<T>) -> Int {
 }
 
 fn main() {
-    io.inspect(factorial(5))       // 120
-    io.inspect(factorial_loop(5))  // 120
-    io.inspect(depth(Tree.Node(Tree.Leaf(1), Tree.Leaf(2))))  // 2
+    io.inspect(factorial(5)) // 120
+    io.inspect(factorial_loop(5)) // 120
+    io.inspect(depth(Tree.Node(Tree.Leaf(1), Tree.Leaf(2)))) // 2
 }
 ```
 
@@ -3887,7 +3979,9 @@ The same interface-implementation form is used whether the implementing type is 
 import users.User
 
 impl Formatted for User {
-    fn format(user: User, style: String) -> String { ... }
+    fn format(user: User, style: String) -> String {
+        ...
+    }
 }
 ```
 
@@ -3899,6 +3993,7 @@ Once accepted, every manual impl feeds the same implementation model: coherence 
 
 ```nomi
 pub opaque type Duration Int
+
 derive Equatable for Duration
 derive Hashable for Duration
 derive Comparable for Duration
@@ -3906,21 +4001,27 @@ derive Comparable for Duration
 struct Box<T> {
     value: T
 }
+
 derive Display for Box<T> where T: Display
 
 struct User {
     first_name: String
     age: Int
 }
+
 derive ToJson for User with #ToJson.Options{rename_all: Json.Case.Camel}
 derive FromJson for User with #FromJson.Options{rename_all: Json.Case.Camel}
 
 impl Debug for Duration {
-    fn inspect(d: Duration) -> String { ... }
+    fn inspect(d: Duration) -> String {
+        ...
+    }
 }
 
 impl Display for Duration {
-    fn to_string(d: Duration) -> String { ... }
+    fn to_string(d: Duration) -> String {
+        ...
+    }
 }
 ```
 
@@ -4081,7 +4182,9 @@ struct User {
 
 impl Formatted for User {
     // ok — the `self` position uses descriptive name "user", non-User param "style" matches
-    fn format(user: User, style: String) -> String { ... }
+    fn format(user: User, style: String) -> String {
+        ...
+    }
 }
 
 struct Report {
@@ -4090,7 +4193,9 @@ struct Report {
 
 impl Formatted for Report {
     // compiler error — "s" doesn't match "style"
-    fn format(report: Report, s: String) -> String { ... }
+    fn format(report: Report, s: String) -> String {
+        ...
+    }
 }
 ```
 
@@ -4109,12 +4214,16 @@ struct Cache<T> {
 
 impl Store<String, T> for Cache<T> {
     // ok — V is T
-    fn get(cache: Cache<T>, key: String) -> Maybe<T> { ... }
+    fn get(cache: Cache<T>, key: String) -> Maybe<T> {
+        ...
+    }
 }
 
 impl Store<String, T> for Shelf<T> {
     // compiler error — return type Maybe<Int> does not match Maybe<T>
-    fn get(shelf: Shelf<T>, key: String) -> Maybe<Int> { ... }
+    fn get(shelf: Shelf<T>, key: String) -> Maybe<Int> {
+        ...
+    }
 }
 ```
 
@@ -4172,10 +4281,7 @@ The bound list is conjunctive — every interface in the list must be satisfied 
 Generic headers introduce names only. Constraints are written in a `where` clause. On functions it appears after the return type; on type declarations it appears after the type parameter list and before the body:
 
 ```nomi
-fn step_by<T, S>(
-    r: Range<T>,
-    by: S,
-) -> Iter<T> where T: Comparable and Steppable<S> {
+fn step_by<T, S>(r: Range<T>, by: S) -> Iter<T> where T: Comparable and Steppable<S> {
     #StepByRange{range: r, by}
 }
 ```
@@ -4200,8 +4306,9 @@ fn render<T>(item: T, style: String) -> String where T: Formatted {
     Formatted.format(item, style)
 }
 
-render(#User{name: "Alice"}, "pretty")       // "User: Alice"
-render(#Report{title: "Q1"}, "pretty")       // "Report: Q1"
+render(#User{name: "Alice"}, "pretty") // "User: Alice"
+
+render(#Report{title: "Q1"}, "pretty") // "Report: Q1"
 ```
 
 `Formatted.format(item, style)` means "call whichever `format` implementation `T` provides." This interface-qualified call form is implemented today and used throughout `std/iter.nomi` (for `Iter.each_while(...)` over a polymorphic `source: Iter<T>` parameter).
@@ -4364,10 +4471,10 @@ fn first_text(hs: List<Holds<String>>) -> Bool {
 
 fn main() {
     b = #Box{n: 1, s: "a"}
-    io.print(Bool.to_string(Box.holds?(b, 1)))         // True: Holds<Int>
-    io.print(Bool.to_string(Holds.holds?(b, "b")))     // False: Holds<String>
-    io.print(Bool.to_string(held_by(b, "a")))          // True: the bound at String
-    io.print(Bool.to_string(first_text([b])))          // True
+    io.print(Bool.to_string(Box.holds?(b, 1))) // True: Holds<Int>
+    io.print(Bool.to_string(Holds.holds?(b, "b"))) // False: Holds<String>
+    io.print(Bool.to_string(held_by(b, "a"))) // True: the bound at String
+    io.print(Bool.to_string(first_text([b]))) // True
 }
 ```
 
@@ -4467,9 +4574,9 @@ impl Multiply<Rate, Decimal> for Decimal {
 
 fn main() {
     rate = #Rate{per_unit: 4.25d}
-    io.print(Decimal.to_string(12.5d * rate))              // 53.125
-    io.print(Decimal.to_string(Decimal.multiply(2d, rate)))  // 8.50
-    io.print(Decimal.to_string(2d * 3d))                     // 6: std's impl
+    io.print(Decimal.to_string(12.5d * rate)) // 53.125
+    io.print(Decimal.to_string(Decimal.multiply(2d, rate))) // 8.50
+    io.print(Decimal.to_string(2d * 3d)) // 6: std's impl
 }
 ```
 
@@ -4725,6 +4832,7 @@ import {
 req = Request.parse(raw)
 
 client.timeout()
+
 response = get(req)
 ```
 
@@ -4841,14 +4949,20 @@ under a real parent type; the full dotted name is the nominal identity.
 type Id Int
 type Status Int
 
-fn id_from_string(s: String) -> Result<Id, String> { ... }
-fn id_to_string(id: Id) -> String { ... }
+fn id_from_string(s: String) -> Result<Id, String> {
+    ...
+}
+
+fn id_to_string(id: Id) -> String {
+    ...
+}
 
 id = Id(42)
 
 // destructuring — mirrors construction syntax
-Id(n) = id         // n is 42, type Int
-Id(_) = id         // assert type without binding
+Id(n) = id // n is 42, type Int
+
+Id(_) = id // assert type without binding
 ```
 
 The call form takes the one value the type wraps, checked against the wrapped type, prefix or piped: `Id(42)` and `42 |> Id()` build an `Id`, and `Id("42")` is an error naming both (`Id wraps Int, so Id(...) takes an Int; got String`). A tuple-distinct's call form takes its one value too, the tuple: `Pair(#(1, "x"))`, or piped, `#(1, "x") |> Pair()`. Its flat call `Pair(1, "x")` is the error `Pair takes one argument, its tuple #(Int, String); got 2`, whose hint names the literal `#Pair(1, "x")`, which builds the type from its elements. `1 |> Pair("x")` is an error too (`Pair takes the piped value as its only argument, got 1 more`).
@@ -5230,7 +5344,11 @@ compile error at the call that grows the type:
 
 ```nomi
 fn grow<T>(x: T, n: Int) -> Int {
-    if n == 0 { 0 } else { grow(#Box{inner: x}, n - 1) } // T = Box<T>: an error
+    if n == 0 {
+        0
+    } else {
+        grow(#Box{inner: x}, n - 1)
+    } // T = Box<T>: an error
 }
 ```
 
@@ -5378,13 +5496,17 @@ Backticks also compose with typed literals (for example, `` Regex`\d+` `` and mu
 A single-quoted literal is a `Codepoint`, the scalar value of one ASCII character:
 
 ```nomi
-'a'           // Codepoint 97
-'\n'          // Codepoint 10
-'\''          // the single quote, Codepoint 39
-'\u{7F}'      // DEL, Codepoint 127
+'a' // Codepoint 97
 
-'a'..='z'     // the 26 lowercase letters, as a Range<Codepoint>
-'0'..'9'      // the digits 0 through 8
+'\n' // Codepoint 10
+
+'\'' // the single quote, Codepoint 39
+
+'\u{7F}' // DEL, Codepoint 127
+
+'a'..='z' // the 26 lowercase letters, as a Range<Codepoint>
+
+'0'..'9' // the digits 0 through 8
 
 case cp {
     '(' -> Open
@@ -5457,13 +5579,17 @@ pub opaque struct Date {
 }
 
 impl Literal for Date {
-    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Date, ParseError> { ... }
+    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Date, ParseError> {
+        ...
+    }
 }
 
 type Sql
 
 impl Literal for Sql {
-    fn from_fragments(fragments: List<Fragment<Display>>) -> Query { ... }
+    fn from_fragments(fragments: List<Fragment<Display>>) -> Query {
+        ...
+    }
 }
 ```
 
@@ -5486,12 +5612,27 @@ Imports work like any other type: `import std/calendar.DateTime` brings the type
 ```nomi
 type Pick
 
-impl Literal for Pick { fn from_fragments(fragments: List<Fragment<String>>) -> String { ... } }
+impl Literal for Pick {
+    fn from_fragments(fragments: List<Fragment<String>>) -> String {
+        ...
+    }
+}
 
-impl Pick { pub fn from_fragments(fragments: List<Fragment<String>>) -> String { ... } }   // error at `Pick"..."`
+impl Pick {
+    pub fn from_fragments(fragments: List<Fragment<String>>) -> String {
+        ...
+    }
+} // error at `Pick"..."`
 
-interface Other { fn from_fragments(fragments: List<Fragment<String>>) -> Int }
-impl Other for Pick { fn from_fragments(fragments: List<Fragment<String>>) -> Int { ... } } // error at `Pick"..."`
+interface Other {
+    fn from_fragments(fragments: List<Fragment<String>>) -> Int
+}
+
+impl Other for Pick {
+    fn from_fragments(fragments: List<Fragment<String>>) -> Int {
+        ...
+    }
+} // error at `Pick"..."`
 ```
 
 The diagnostic points at the tag, names the rival declaration's line, and says which block to change. It is a rule about the LITERAL and not about the declarations: both programs above are legal so long as nothing writes `Pick"..."`.
@@ -5981,7 +6122,9 @@ generator (`cmd/nomi-docgen`) collects a module's `//#` lines as its page intro:
 //# functions for lazy pipelines over any `Iter<T>`.
 
 /// Returns the next element and remaining list, or None if empty.
-pub fn list_next(list: List<T>) -> Maybe<#(T, List<T>)> { ... }
+pub fn list_next(list: List<T>) -> Maybe<#(T, List<T>)> {
+    ...
+}
 ```
 
 ### Shebang line
@@ -6058,12 +6201,18 @@ same name without implementing `Contains`: `Iter.contains?(source, x)`, where
 `T: Equatable`, scans any iterable, a lazy pipeline included (§*`std/iter`*).
 
 ```nomi
-Set.contains?(%["admin"], "admin")  // True
-Map.contains?(%{"a" => 1}, "a")     // True
-Map.contains?(%{"a" => 1}, 1)       // compile error: 1 is not a key type
-Range.contains?(1..5, 5)            // False: the end is excluded
-List.contains?([1, 2, 3], 2)        // True
-String.contains?("a-b", '-')        // True
+Set.contains?(%["admin"], "admin") // True
+
+Map.contains?(%{"a" => 1}, "a") // True
+
+Map.contains?(%{"a" => 1}, 1) // compile error: 1 is not a key type
+
+Range.contains?(1..5, 5) // False: the end is excluded
+
+List.contains?([1, 2, 3], 2) // True
+
+String.contains?("a-b", '-') // True
+
 Iter.contains?(Iter.from(0), 1_000) // True, and stops there
 ```
 
@@ -6110,9 +6259,9 @@ numbers = [1, 2, 3, 4, 5]
   list = [1, ..[2, ..[3, ..[]]]] // [1, 2, 3]
 
   case list {
-    [] -> "empty"
-    [head, ..tail] -> "head is ${head}"
-    [a, b, ..rest] -> "first two: ${a}, ${b}"
+      [] -> "empty"
+      [head, ..tail] -> "head is ${head}"
+      [a, b, ..rest] -> "first two: ${a}, ${b}"
   }
   ```
 
@@ -6328,6 +6477,7 @@ updated = Map.merge(ages, %{"Alice" => 31, "Bob" => 26}) // new map with values 
 
 ```nomi
 defaults = %{"theme" => "light", "font" => "mono"}
+
 prefs = %{..defaults, "theme" => "dark", "size" => "12"}
 // %{"theme" => "dark", "font" => "mono", "size" => "12"}
 ```
@@ -6343,6 +6493,7 @@ The rules mirror the struct spread's (§7 *Struct update by spread*):
 
 ```nomi
 team = %{"home" => %{"city" => "Atlanta", "arena" => "State Farm"}}
+
 moved = %{..team, "home" => %{.., "city" => "Decatur"}, "away" => %{.., "city" => "Leeds"}}
 // %{"home" => %{"city" => "Decatur", "arena" => "State Farm"}, "away" => %{"city" => "Leeds"}}
 ```
@@ -6370,7 +6521,11 @@ fn main() {
     dark = #{..s, prefs: %{.., "theme" => "dark"}}
     io.print(dark.prefs)
     teams = %{"home" => %{"city" => "Atlanta"}}
-    io.print(%{..teams, "home" => %{.., "arena" => "State Farm"}, "away" => %{.., "city" => "Leeds"}})
+
+    io.print(
+        %{..teams, "home" => %{.., "arena" => "State Farm"}, "away" => %{.., "city" => "Leeds"}}
+    )
+
     io.print(with_entry(%{1 => "one"}, 2, "two"))
     scores: Map<String, Maybe<Int>> = %{"ada" => Some(3)}
     io.print(%{..scores, "bob" => None})
@@ -6385,7 +6540,9 @@ keeps the earlier entry's position, as `Map.put` would place it.
 
 ```nomi
 x = 1
+
 y = 1
+
 m = %{x => "a", 2 => "c", y => "b"} // %{1 => "b", 2 => "c"}
 ```
 
@@ -6557,7 +6714,11 @@ impl Iter for Tree {
 
             .Node(left, value, right) ->
                 if each_while(left, yield) {
-                    if yield(value) { each_while(right, yield) } else { False }
+                    if yield(value) {
+                        each_while(right, yield)
+                    } else {
+                        False
+                    }
                 } else {
                     False
                 }
@@ -6664,6 +6825,7 @@ To join an `Iter<String>` into one `String`, use `String.join(parts, separator)`
 
 ```nomi
 [3, 1, 4] |> Iter.scan(fn total = 0, x -> total + x) |> Iter.to_list() // [3, 4, 8]
+
 ["a", "bb"] |> Iter.map_reduce(fn at = 0, s -> #(#(at, s), at + String.length(s))) // #([#(0, "a"), #(1, "bb")], 3)
 ```
 
@@ -6678,10 +6840,15 @@ a later map wins on a shared key.
 
 ```nomi
 Iter.reduce([3, 1, 2], fn sum = 0, n -> sum + n) // 6
+
 Iter.sum([3, 1, 2]) // 6
+
 Iter.sum(["a", "b"]) // "ab"
+
 Iter.min([3, 1, 2]) // Some(1)
+
 Iter.max(["b", "c", "a"]) // Some("c")
+
 Iter.max([]) // None
 ```
 
@@ -6798,8 +6965,8 @@ result = concurrent {
 
 ```nomi
 concurrent {
-    user  = Task.spawn(fn -> fetch_user(42))        // Task<Result<User, String>>
-    order = Task.spawn(fn -> fetch_order(101))      // Task<Result<Order, String>>
+    user = Task.spawn(fn -> fetch_user(42)) // Task<Result<User, String>>
+    order = Task.spawn(fn -> fetch_order(101)) // Task<Result<Order, String>>
     ...
 }
 ```
@@ -6808,7 +6975,7 @@ For work that doesn't return `Result`, the task type is the body's return type d
 
 ```nomi
 concurrent {
-    sums = Task.spawn(fn -> Iter.map(numbers, fn n -> n * 2) |> Iter.to_list())   // Task<List<Int>>
+    sums = Task.spawn(fn -> Iter.map(numbers, fn n -> n * 2) |> Iter.to_list()) // Task<List<Int>>
     ...
 }
 ```
@@ -6868,6 +7035,7 @@ Put `with App.context = Context.with_timeout(App.context, d)` before a `concurre
 ```nomi
 fn fetch_both() {
     with App.context = Context.with_timeout(App.context, Duration.milliseconds(50))
+
     concurrent {
         a = Task.spawn(fn -> slow_call())
         b = Task.spawn(fn -> slow_call())
@@ -7115,28 +7283,32 @@ concurrent {
 concurrent {
     ch = Channel.buffered<Page>(10)
 
-    producers = Iter.map(urls, fn url -> {
-        Task.spawn(fn -> {
-            url
-            |> try fetch()
-            |> try parse()
-            |> then &Sender.send(ch.sender, &1)
-            |> Result.map_err(fn _ -> "channel closed")
+    producers =
+        Iter.map(urls, fn url -> {
+            Task.spawn(fn -> {
+                url
+                |> try fetch()
+                |> try parse()
+                |> then &Sender.send(ch.sender, &1)
+                |> Result.map_err(fn _ -> "channel closed")
+            })
         })
-    }) |> Iter.to_list()
+        |> Iter.to_list()
 
-    consumer = Task.spawn(fn -> Iter.loop(fn acc = Ok(0) -> {
-        case Receiver.receive(ch.receiver) {
-            None ->
-                break acc
+    consumer = Task.spawn(fn -> {
+        Iter.loop(fn acc = Ok(0) -> {
+            case Receiver.receive(ch.receiver) {
+                None ->
+                    break acc
 
-            Some(page) -> {
-                count = try acc
-                try database.save(db, page)
-                Ok(count + 1)
+                Some(page) -> {
+                    count = try acc
+                    try database.save(db, page)
+                    Ok(count + 1)
+                }
             }
-        }
-    }))
+        })
+    })
 
     _ = Task.await_all(producers)
     Sender.close(ch.sender)
@@ -7235,6 +7407,7 @@ impl Add<Set<T>, Set<T>> for Set<T> {
 }
 
 %[1, 2] + %[2, 3] // %[1, 2, 3]
+
 %[1] + 2 // error: binary + right operand mismatch: Add expects Set<Int>, got Int
 ```
 
@@ -7321,8 +7494,11 @@ Closures are flat: a lambda, a nested `fn` or a task's body copies the value eac
 
 ```nomi
 x = 1
+
 f = fn -> x
+
 x = 2
+
 f() // 1
 ```
 
@@ -7717,6 +7893,7 @@ fn main() -> Result<Unit, String> {
     if App.name == "" {
         return Err("the name is empty")
     }
+
     io.print("Hello, ${App.name}!")
     Ok(Unit)
 }
@@ -7872,6 +8049,7 @@ fn publish_quietly() {
         with App.logger = Silent
         warm_cache()
     }
+
     publish()
 }
 ```
@@ -7958,9 +8136,7 @@ A **Context** is an opaque, per-life value carrying deadline information and exe
 Context is installed independently of the application struct and read through its Context field, `Config.context` below:
 
 ```nomi
-import {
-    std/duration.Duration
-}
+import std/duration.Duration
 
 struct Config {
     context: Context
@@ -8000,6 +8176,7 @@ Values are addressed by their Nomi type:
 type TraceId String
 
 with App.context = Context.with_value(App.context, TraceId("trace-123"))
+
 case Context.value(App.context, TraceId) {
     Some(TraceId(id)) -> Logger.info(App.logger, "trace ${id}")
     None -> Logger.info(App.logger, "no trace")
@@ -9333,6 +9510,7 @@ fn greet() -> Result<Unit, String> {
         Ok(name) -> io.print("hello, ${name}")
         Err(_) -> io.print("hello, stranger")
     }
+
     Ok(Unit)
 }
 
@@ -9548,11 +9726,10 @@ impl Config {
     pub fn load(startup: Startup) -> Config {
         base = #Config{context: Context.root()}
 
-        deployment =
-            case Map.get(startup.env, "NOMI_ENV") {
-                Some(value) -> value
-                None -> "dev"
-            }
+        deployment = case Map.get(startup.env, "NOMI_ENV") {
+            Some(value) -> value
+            None -> "dev"
+        }
 
         configured = case deployment {
             "prod" -> prod.configure(base)
@@ -9561,7 +9738,7 @@ impl Config {
         }
 
         Struct.update(configured, #{
-            deployment: deployment,
+            deployment,
             database_url: case Map.get(startup.env, "DATABASE_URL") {
                 Some(value) -> value
                 None -> configured.database_url
@@ -9573,9 +9750,7 @@ impl Config {
 
 ```nomi
 // main.nomi
-import {
-    app.Config
-}
+import app.Config
 
 pub fn boot(startup: Startup) -> Config {
     Config.load(startup)
@@ -10149,9 +10324,10 @@ seed = Seed.from_int(7)
 
 die = Generator.int(1, 6)
 
-#(hand, _) = die
-|> Generator.list(5)
-|> Generator.step(seed) // → [4, 1, 1, 4, 5], reproducibly
+#(hand, _) =
+    die
+    |> Generator.list(5)
+    |> Generator.step(seed) // → [4, 1, 1, 4, 5], reproducibly
 ```
 
 When several draws are known up front, compose them into one generator and
@@ -10443,16 +10619,25 @@ fn format_percent(d: Decimal, locale: Locale, min_fraction: Int = 0, max_fractio
 ```
 
 ```nomi
-Int.format(1234567, Locale`en`)                      // "1,234,567"
-Int.format(1234567, Locale`de`)                      // "1.234.567"
-Int.format(1234567, Locale`hi`)                      // "12,34,567"
-Int.format(1234567, Locale`ar-EG`)                   // "١٬٢٣٤٬٥٦٧"
-Int.format(1234567, Locale`ar-EG-u-nu-latn`)         // "1,234,567"
-Float.format(1234.5, Locale`fr`, min_fraction: 2)    // "1 234,50" (U+202F)
-Float.format_percent(0.256, Locale`de`)              // "26 %" (U+00A0)
-Decimal.format(1234.50d, Locale`de`)                 // "1.234,50"
-Decimal.format_percent(0.125d, Locale`en`)           // "12.5%"
-Decimal.format(1d / 8d, Locale`en`, max_fraction: 2)  // "0.12"
+Int.format(1234567, Locale`en`) // "1,234,567"
+
+Int.format(1234567, Locale`de`) // "1.234.567"
+
+Int.format(1234567, Locale`hi`) // "12,34,567"
+
+Int.format(1234567, Locale`ar-EG`) // "١٬٢٣٤٬٥٦٧"
+
+Int.format(1234567, Locale`ar-EG-u-nu-latn`) // "1,234,567"
+
+Float.format(1234.5, Locale`fr`, min_fraction: 2) // "1 234,50" (U+202F)
+
+Float.format_percent(0.256, Locale`de`) // "26 %" (U+00A0)
+
+Decimal.format(1234.50d, Locale`de`) // "1.234,50"
+
+Decimal.format_percent(0.125d, Locale`en`) // "12.5%"
+
+Decimal.format(1d / 8d, Locale`en`, max_fraction: 2) // "0.12"
 ```
 
 - **Symbols and patterns** are the locale's CLDR decimal and percent
@@ -10572,18 +10757,18 @@ fn sort_key(collator: Collator, text: String) -> Bytes
 ```
 
 ```nomi
-pub opaque type Collator String   // std/collation; Equatable, Hashable, Debug
+pub opaque type Collator String // std/collation; Equatable, Hashable, Debug
 
 pub enum Strength {
-    Primary      // base letters: a = á = A
-    Secondary    // and accents: a = A, a < á
-    Tertiary     // and case: the default
-    Quaternary   // and what ignore_punctuation ignores, hiragana from katakana
-    Identical    // and code points
+    Primary // base letters: a = á = A
+    Secondary // and accents: a = A, a < á
+    Tertiary // and case: the default
+    Quaternary // and what ignore_punctuation ignores, hiragana from katakana
+    Identical // and code points
 }
 
 pub enum CaseFirst {
-    Default      // as the locale's collation says
+    Default // as the locale's collation says
     Upper
     Lower
     Off
@@ -10729,11 +10914,15 @@ impl Literal for Money          // Money`12.50 EUR`, Money`1200 PTS:0`
   amount's scale.
 
 ```nomi
-Money.format(Money`12.50 EUR`, Locale`pl`)                   // "12,50 €" (U+00A0)
-Money.format(Money`1500 JPY`, Locale`ja`)                    // "￥1,500"
-Money.format(Money`2 EUR`, Locale`en`, display: .Name)       // "2.00 euros"
-Money.format(#Money{amount: total, currency: eur}, Locale`en`)  // computed values: the fields
-Money.parse_in("12,50 €", Locale`pl`, Currency`EUR`)                                // Ok(12.50 EUR)
+Money.format(Money`12.50 EUR`, Locale`pl`) // "12,50 €" (U+00A0)
+
+Money.format(Money`1500 JPY`, Locale`ja`) // "￥1,500"
+
+Money.format(Money`2 EUR`, Locale`en`, display: .Name) // "2.00 euros"
+
+Money.format(#Money{amount: total, currency: eur}, Locale`en`) // computed values: the fields
+
+Money.parse_in("12,50 €", Locale`pl`, Currency`EUR`) // Ok(12.50 EUR)
 ```
 
 ### Dates and times
@@ -10849,7 +11038,8 @@ True`, a count the locale has a word for is that word (`yesterday`,
 ### `Localize`
 
 ```nomi
-pub interface Localize {   // std/localize
+pub interface Localize {
+    // std/localize
     fn localize(value: self, locale: Locale) -> String
 }
 ```
@@ -11281,6 +11471,7 @@ becomes SQL text, so a slot cannot inject SQL whatever it holds:
 
 ```nomi
 name = "x'); DROP TABLE users; --"
+
 s = Sql"SELECT id FROM users WHERE name = ${name}"
 // s.parts == ["SELECT id FROM users WHERE name = ", ""]
 // s.params == [Value.Text(name)]
@@ -11301,6 +11492,7 @@ pieces, so a value still reaches the database only as a parameter:
 
 ```nomi
 filters = [Sql"status = ${status}", Sql"total >= ${min_total}"]
+
 s = Sql"SELECT id FROM orders WHERE " + Statement.join(filters, Sql" AND ")
 // "${s}" == "SELECT id FROM orders WHERE status = ?1 AND total >= ?2"
 ```

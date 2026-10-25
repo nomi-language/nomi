@@ -306,9 +306,7 @@ comparing text from different sources, put both in the same form with
 ## Bytes — binary data
 
 ```nomi-run
-import {
-    std/io
-}
+import std/io
 
 fn main() {
     raw = String.to_bytes("café")
@@ -324,8 +322,8 @@ fn main() {
 }
 ```
 <!-- expect
-dbg line 7: Bytes.length(raw) = 5
-dbg line 8: raw |> Iter.map(Byte.to_int) |> Iter.to_list() = [99, 97, 102, 195, 169]
+dbg line 5: Bytes.length(raw) = 5
+dbg line 6: raw |> Iter.map(Byte.to_int) |> Iter.to_list() = [99, 97, 102, 195, 169]
 go:café
 -->
 

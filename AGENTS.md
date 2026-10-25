@@ -868,6 +868,19 @@ LSP's `source.fixAll` does.
 every tracked `.nomi` file that `nomi fmt` would change, except the few in its
 `unformattedAllowed` list, whose layout a test depends on.
 
+Examples are held to the formatter too, since the tour's editors format an
+example once the reader edits it. `go test ./vmhost -run
+TestDocExamplesAreFormatted` fails for every ```` ```nomi ```` and
+```` ```nomi-run ```` block (per `// FILE:` file, Nomi files only) in the
+tour, `docs/`, `README.md` and `CONTRIBUTING.md`, every ```` ```nomi ```` fence
+in a std `///` or `//#` comment, and every std `//!` prompt as its reference
+editor formats it (`format.FormatAttachedTestBody`), that `nomi fmt` would
+change. A fragment with `...` is formatted with each `...` held by an
+identifier of the same width; a block that does not parse even so is skipped
+and counted in the log. `NOMI_FORMAT_DOC_EXAMPLES=1` writes the formatted text
+into the sources; a moved line in a tour block moves the `dbg line N` of its
+expect block and its tour.expect key.
+
 ## Language conventions
 
 The spec is canonical; these are the rules most often gotten wrong.

@@ -158,7 +158,7 @@ T close second
 T close first
 T after
 T
-C capabilities-and-context.md:L95
+C capabilities-and-context.md:L93
 E 0
 N 0
 H 5f09df338ef77e689637977f23cbc2fb9bfe4439c376d5141ebdc569f5f21357
@@ -300,7 +300,7 @@ H 43ef97883b36e821c8071cb694da0395cd0bae2256969f3bddb2b4125730ba46
 T dbg line 5: Map.size(m1) = 2
 T dbg line 6: Map.size(m2) = 3
 T
-C concurrency.md:L1079
+C concurrency.md:L1072
 E 0
 N 1
 H b5ece5663547001fffabd203b304a7b81953bf7644e40b5e36742793f8a185a1
@@ -317,8 +317,8 @@ T
 C concurrency.md:L234
 E 0
 N 0
-H bc22ef9bb9d0e7fbf4a80fe03bd6ec95f5b2cac191a45565c30241d33466a736
-T dbg line 21: results = ["user-3", "user-1"]
+H 350404658a4bc407e07cc42032ae22289a4ec6e5067bc651a6c11875f3f59b09
+T dbg line 19: results = ["user-3", "user-1"]
 T
 C concurrency.md:L30
 E 0
@@ -326,7 +326,7 @@ N 0
 H c31b6ae62ff1f91268d14d0e4b44d9f8d44d51dca1a08675df3af07e09d6cd15
 T dbg line 15: total = 120
 T
-C concurrency.md:L436
+C concurrency.md:L428
 E 0
 N 0
 H ad282d706a9e9d433ca68ed831859804de7e6e7390f4438f5541cd0d9fbbbf3b
@@ -334,7 +334,7 @@ T dbg line 49: handle_order(1) = "order 1 accepted"
 T dbg line 50: handle_order(2) = "order 2 accepted"
 T dbg line 54: audited_total() = 3
 T
-C concurrency.md:L630
+C concurrency.md:L622
 E 0
 N 0
 H a863eda0833fa93e145d571d5dbb459b9a44a775bbff5d2031874287e59d30da
@@ -346,7 +346,7 @@ N 0
 H 3339a05f5c0b79fd6335143f1aedae34dbda7764e5aebea63f3f6ec5a2c7882b
 T dbg line 40: total = 60
 T
-C concurrency.md:L776
+C concurrency.md:L768
 E 0
 N 0
 H daf67897ba4a63cc77d1260d20a68e49a1bf3dcb5864bc498d510432a94d2b74
@@ -410,11 +410,11 @@ T
 C dates-and-times.md:L295
 E 0
 N 0
-H 58052c3422089835524fea1f6b3dfdda4e87131152b9ba735a2792bf0273791f
-T dbg line 24: earlier = 2026-11-01T01:30:00-04:00[America/New_York]
-T dbg line 25: later = 2026-11-01T01:30:00-05:00[America/New_York]
-T dbg line 32: later_sec - earlier_sec = 3600
-T dbg line 35: earlier == later = False
+H ad6afc881afa6fd2d1bebd692df045ec4c3745ded6574020db3a25cec8d78ee1
+T dbg line 16: earlier = 2026-11-01T01:30:00-04:00[America/New_York]
+T dbg line 17: later = 2026-11-01T01:30:00-05:00[America/New_York]
+T dbg line 24: later_sec - earlier_sec = 3600
+T dbg line 27: earlier == later = False
 T
 C dates-and-times.md:L31
 E 0
@@ -599,7 +599,7 @@ T   |> ToJson.to_json()
 T   |> Json.encode()
 T   = "{\"firstName\":\"Ada\",\"age\":36}"
 T
-C interfaces-and-dispatch.md:L592
+C interfaces-and-dispatch.md:L594
 E 0
 N 0
 H c2c0c10a76f42369643f1823111f1f6495172318975a84270e10dbfc8afc9a19
@@ -607,14 +607,14 @@ T dbg line 7: #Point{x: 1, y: 2} == #Point{x: 1, y: 2} = True
 T dbg line 8: #Point{x: 1, y: 2} == #Point{x: 1, y: 3} = False
 T dbg line 9: %{#Point{x: 1, y: 2} => "home"} = %{#Point{x: 1, y: 2} => "home"}
 T
-C interfaces-and-dispatch.md:L647
+C interfaces-and-dispatch.md:L649
 E 0
 N 0
 H c28ec0b0d00be6b0bcb91f15e2b02a82c380db8ca91ea3b083e41c50820a9af3
 T dbg line 8: #Money{amount: 100} < #Money{amount: 250} = True
 T dbg line 11: Iter.sort(ms) = [#Money{amount: 1}, #Money{amount: 2}, #Money{amount: 3}]
 T
-C interfaces-and-dispatch.md:L673
+C interfaces-and-dispatch.md:L675
 E 0
 N 0
 H a13f73cc0db59201e1a1ea8d94eb09c1b105cd5dcf56627b6e3cdf1b3224c1c0
@@ -622,14 +622,14 @@ T dbg line 10: Severity.Info < Severity.Warning(1) = True
 T dbg line 11: Severity.Warning(9) < Severity.Error(1) = True
 T dbg line 12: Severity.Warning(1) < Severity.Warning(2) = True
 T
-C interfaces-and-dispatch.md:L705
+C interfaces-and-dispatch.md:L707
 E 0
 N 0
 H 7e19a9e585a20e8395616f4f3df7b35f8674d950cf0296b9b7efeb01617df84e
 T dbg line 20: Coin.variants() = [Penny, Nickel, Dime, Quarter]
 T dbg line 21: Coin.variants() |> Iter.map(cents) |> Iter.to_list() = [1, 5, 10, 25]
 T
-C interfaces-and-dispatch.md:L747
+C interfaces-and-dispatch.md:L749
 E 0
 N 0
 H 6f47c96660718d8ae0829ad5e2b575de50bde592047b8a353886688e1a27f4f3
@@ -643,7 +643,7 @@ T Rex says woof
 T Rex says woof
 T 42
 T
-C interfaces-and-dispatch.md:L833
+C interfaces-and-dispatch.md:L835
 E 0
 N 0
 H 4407083af216f5bc9252370a3029d7e4c7d86e595014bf4cb3b16dd3c794b4da
@@ -1196,12 +1196,12 @@ T
 C scalars-and-strings.md:L308
 E 0
 N 0
-H dfecebecfe8f77f56a26a60b330f2ea38c8bcefc2ee946485f23896b0f451f2e
-T dbg line 7: Bytes.length(raw) = 5
-T dbg line 8: raw |> Iter.map(Byte.to_int) |> Iter.to_list() = [99, 97, 102, 195, 169]
+H 1b5bde9ad561d4b30bcdc16febfa87be031bcbe6ca8905f1190ea023321d1b13
+T dbg line 5: Bytes.length(raw) = 5
+T dbg line 6: raw |> Iter.map(Byte.to_int) |> Iter.to_list() = [99, 97, 102, 195, 169]
 T go:café
 T
-C scalars-and-strings.md:L348
+C scalars-and-strings.md:L346
 E 0
 N 0
 H 6b7fa18b982141013e7f33144f4ded532201bb493dbbdcea608b7e16f022455e
@@ -1209,7 +1209,7 @@ T SELECT *
 T FROM users
 T WHERE name = 'Alice'
 T
-C scalars-and-strings.md:L375
+C scalars-and-strings.md:L373
 E 0
 N 0
 H 6e0610ac3a3c4d4b78b33e733d23365a0b7af665a34bfc86fbd364392d3bed15
@@ -1427,7 +1427,7 @@ T ok assert checks successful results
 T ok refute checks result errors
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L352
+C testing.md:L356
 E 0
 N 1
 H 29f9191f9f1843ac32f0130f1f324909f10c53f3ca9cfbdb082f6f379d988540
@@ -1436,7 +1436,7 @@ T  -5.0 C |   23.0 F
 T ok converts to Fahrenheit
 T test result: ok. 1 passed, 0 failed
 T
-C testing.md:L381
+C testing.md:L385
 E 0
 N 1
 H f2bd4d358a0711cb60aa46191c1246f835d81388acdd02b91f70b68200206fc8
@@ -1444,7 +1444,7 @@ T ok user labels / setup value is explicit
 T ok user labels / a test may ignore the setup value
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L418
+C testing.md:L422
 E 0
 N 1
 H 6f7cc69cd602b57272358318906f7cbbca164ac2f14b83912bd321c886fd9426
@@ -1453,7 +1453,7 @@ T ok app-backed behavior / reads the booted field
 T ok app-backed behavior / a with line replaces a field for the rest of the body
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L460
+C testing.md:L464
 E 0
 N 1
 H 5e5a6007494211f6690adb2b128d0333f87e2c428ddeb5a37b336cbbc10b226e
@@ -1462,7 +1462,7 @@ T ok quiet by default / takes no arguments
 T ok verbose / reads -v
 T test result: ok. 2 passed, 0 failed
 T
-C testing.md:L539
+C testing.md:L543
 E 0
 N 1
 H c0acde33b41944882e0c12f7be13c75f744a1586675d7c6330663a0678faed48
@@ -1538,17 +1538,17 @@ T 2 items in your cart | 2 produkty w koszyku
 T 5 items in your cart | 5 produktów w koszyku
 T 22 items in your cart | 22 produkty w koszyku
 T
-C typed-literals.md:L143
+C typed-literals.md:L141
 E 0
 N 0
-H 75f00c061b6acd0649041592b3790af7936d844f965336adad05c85f4c3c6447
-T dbg line 12: String.find_all(text, letters) = ["room", "floor"]
-T dbg line 13: String.contains?(text, digits) = True
-T dbg line 14: String.find(text, digits) = Some("42")
-T dbg line 15: String.find_all(text, digits) = ["42", "7"]
-T dbg line 16: String.contains?(text, prefixed) = True
+H d66be5ea682557b25371180dda69b00f964d877f59509526fa56660753f953f5
+T dbg line 10: String.find_all(text, letters) = ["room", "floor"]
+T dbg line 11: String.contains?(text, digits) = True
+T dbg line 12: String.find(text, digits) = Some("42")
+T dbg line 13: String.find_all(text, digits) = ["42", "7"]
+T dbg line 14: String.contains?(text, prefixed) = True
 T
-C typed-literals.md:L198
+C typed-literals.md:L194
 E 0
 N 0
 H 724d3ec84aec8d73182fc079908a139da41fc60650d529fe691868e9fecf4b9a
@@ -1565,7 +1565,7 @@ T
 C typed-literals.md:L84
 E 0
 N 0
-H e4f8534e7703be56be3dd600773384063dbbb00d63734cece625fde5825c1e23
-T dbg line 23: Box"hello" = #Box{contents: "hello"}
-T dbg line 24: #Box{contents: "world"} = #Box{contents: "world"}
+H 3539d8f6a6d2f1b0a0895ee96c63925aff51e78bc9894d40e842766e69f856d8
+T dbg line 21: Box"hello" = #Box{contents: "hello"}
+T dbg line 22: #Box{contents: "world"} = #Box{contents: "world"}
 T

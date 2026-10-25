@@ -181,7 +181,8 @@ pub enum FlushOutcome {
 /// }
 ///
 /// fn boot() -> Config {
-///     #Config{context: Context.root(),
+///     #Config{
+///         context: Context.root(),
 ///         audit: Supervisor.new(shutdown_timeout: Duration.seconds(30), max_running: 4),
 ///         notify: Supervisor.new(shutdown_timeout: Duration.milliseconds(200), max_running: 50),
 ///     }

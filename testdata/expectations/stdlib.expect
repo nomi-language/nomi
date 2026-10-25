@@ -326,9 +326,9 @@ T
 C io
 E 0
 N 2
-H b8f62c2d4dd61d97108c4ee51adbae542c750e1525822b40eb0352f7dac3bb53
-T ok <root>/std/io.nomi :: capture //! test lines 118-141
-T ok <root>/std/io.nomi :: replay //! test lines 223-296
+H 2183a94cd435bd6d94fdb4086d389909b47fa2c89a5634c672a26b9dfca54755
+T ok <root>/std/io.nomi :: capture //! test lines 120-143
+T ok <root>/std/io.nomi :: replay //! test lines 225-298
 T test result: ok. 2 passed, 0 failed
 T
 C iter
@@ -438,18 +438,18 @@ T
 C macro
 E 0
 N 11
-H b5fe7109e74bd044c4be58846280fa6b63f450a78dfb37f49be193b441b20ea0
-T ok <root>/std/macro.nomi :: impl / on_line //! test lines 103-105
-T ok <root>/std/macro.nomi :: impl / line //! test lines 121-127
-T ok <root>/std/macro.nomi :: impl / span_at //! test lines 177-181
-T ok <root>/std/macro.nomi :: impl / span_at //! test lines 264-272
-T ok <root>/std/macro.nomi :: impl / find //! test lines 288-290
-T ok <root>/std/macro.nomi :: impl / error //! test lines 327-333
-T ok <root>/std/macro.nomi :: Source //! test lines 362-372
-T ok <root>/std/macro.nomi :: impl / string_literal //! test lines 411-414
-T ok <root>/std/macro.nomi :: config //! test lines 436-437
-T ok <root>/std/macro.nomi :: pascal_case //! test lines 577-581
-T ok <root>/std/macro.nomi :: snake_case //! test lines 595-600
+H 61ff69d5d86963654d81db47a597ec328cdc14271addc7d81d8cab1909124a48
+T ok <root>/std/macro.nomi :: impl / on_line //! test lines 108-110
+T ok <root>/std/macro.nomi :: impl / line //! test lines 126-132
+T ok <root>/std/macro.nomi :: impl / span_at //! test lines 182-186
+T ok <root>/std/macro.nomi :: impl / span_at //! test lines 269-277
+T ok <root>/std/macro.nomi :: impl / find //! test lines 293-295
+T ok <root>/std/macro.nomi :: impl / error //! test lines 332-338
+T ok <root>/std/macro.nomi :: Source //! test lines 367-377
+T ok <root>/std/macro.nomi :: impl / string_literal //! test lines 416-419
+T ok <root>/std/macro.nomi :: config //! test lines 441-442
+T ok <root>/std/macro.nomi :: pascal_case //! test lines 582-586
+T ok <root>/std/macro.nomi :: snake_case //! test lines 600-605
 T test result: ok. 11 passed, 0 failed
 T
 C maps
@@ -474,8 +474,8 @@ T
 C matcher
 E 0
 N 1
-H b88b75c2f2ec2b0de8df3982cc4d17804fa32fa439697128b3f74aae2b2e1696
-T ok <root>/std/matcher.nomi :: Matcher //! test lines 26-31
+H 96f7dcf601879193a7a1848a47beb23a4a2cb31727192a6bf4fbe26df1154d17
+T ok <root>/std/matcher.nomi :: Matcher //! test lines 27-32
 T test result: ok. 1 passed, 0 failed
 T
 C maybe
@@ -539,16 +539,16 @@ T
 C random
 E 0
 N 11
-H fc858d13dcb1f5318c6f23fc3b2633b9c027d746ad24b73176b07b0c198bb5ef
+H 79548994fee096b89b169cb4c6eeaa094b2e269f97665e7b5ef3c16b363c16d6
 T ok <root>/std/random.nomi :: impl / from_int //! test lines 49-51
-T ok <root>/std/random.nomi :: impl / step //! test lines 112-114
-T ok <root>/std/random.nomi :: impl / int //! test lines 124-130
-T ok <root>/std/random.nomi :: impl / float //! test lines 142-146
-T ok <root>/std/random.nomi :: impl / bool //! test lines 154-155
-T ok <root>/std/random.nomi :: impl / constant //! test lines 162-163
-T ok <root>/std/random.nomi :: impl / uniform //! test lines 174-178
-T ok <root>/std/random.nomi :: impl / weighted //! test lines 189-192
-T ok <root>/std/random.nomi :: impl / map //! test lines 204-207
+T ok <root>/std/random.nomi :: impl / step //! test lines 113-115
+T ok <root>/std/random.nomi :: impl / int //! test lines 125-131
+T ok <root>/std/random.nomi :: impl / float //! test lines 143-147
+T ok <root>/std/random.nomi :: impl / bool //! test lines 155-156
+T ok <root>/std/random.nomi :: impl / constant //! test lines 163-164
+T ok <root>/std/random.nomi :: impl / uniform //! test lines 175-179
+T ok <root>/std/random.nomi :: impl / weighted //! test lines 190-193
+T ok <root>/std/random.nomi :: impl / map //! test lines 205-208
 T ok <root>/std/random.nomi :: impl / flat_map //! test lines 226-231
 T ok <root>/std/random.nomi :: impl / list //! test lines 244-247
 T test result: ok. 11 passed, 0 failed

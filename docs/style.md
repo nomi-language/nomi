@@ -162,7 +162,9 @@ fn pad(generation: Int) -> String {
 
 ```nomi
 s = %[1, 2, 3]
+
 Set.size(s) |> io.print() // expect: 3
+
 Set.contains?(s, 2) |> io.print() // expect: True
 
 s
@@ -412,6 +414,7 @@ once upto = 400
 once offsets = [#(-1, 0), #(1, 0), #(0, -1), #(0, 1)]
 
 total = Iter.reduce(1..=upto, fn sum = 0, n -> sum + n)
+
 lengths = Iter.reduce(words, fn acc = %{}, word -> Map.put(acc, word, String.length(word)))
 ```
 
@@ -948,12 +951,12 @@ statements, and `fmt` keeps them as an `import` block followed by a
 
 ```nomi
 import {
-    calc.helper
     std/io
+    calc.helper
 }
 pub import {
-    calc.{add, subtract as minus}
     std/comparable.{Comparable, Ordering}
+    calc.{add, subtract as minus}
 }
 ```
 
@@ -1309,9 +1312,7 @@ case load(id) {
 }
 
 // if: only a match does anything
-if Some(email) = user.email {
-    send(email)
-}
+if Some(email) = user.email { send(email) }
 ```
 
 Prefer a binding `else` to a `case` whose failure arm only leaves: the
@@ -1327,15 +1328,16 @@ alone cannot be resolved there.
 
 ```nomi
 // bound for later lines
-Some(user) = Map.get(users, id) else { return Err(.NotFound) }
+Some(user) = Map.get(users, id) else {
+    return Err(.NotFound)
+}
 
 // one stage of a pipe
 count =
     word
     |> String.trim()
     |> String.to_int()
-    |> Maybe.to_result(Error.NotANumber)
-    |> try
+    |> try Maybe.to_result(Error.NotANumber)
 ```
 
 ## 17. Leave out a struct literal's type name where the context names it
@@ -1439,7 +1441,9 @@ to invent:
 
 ```nomi
 names = users |> Iter.map(.name) |> Iter.to_list()
+
 youngest_first = Iter.sort_by(users, .age)
+
 cities = users |> Iter.map(.address.city) |> Iter.to_list()
 ```
 
@@ -1458,7 +1462,9 @@ invent:
 
 ```nomi
 ids = rows |> Iter.map(.id) |> Iter.map(UserId) |> Iter.to_list()
+
 somes: List<Maybe<Int>> = Iter.map(ns, Some) |> Iter.to_list()
+
 labelled = Result.map_err(result, ParseError)
 ```
 
@@ -1508,7 +1514,9 @@ its own file and call that:
 type Balance Int
 
 impl Balance {
-    pub fn cents(Balance(n)) -> Int { n }
+    pub fn cents(Balance(n)) -> Int {
+        n
+    }
 }
 ```
 

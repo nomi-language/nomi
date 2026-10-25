@@ -10,8 +10,13 @@
 //# type CsvTable
 //#
 //# impl Macro for CsvTable {
-//#     fn request(call: RequestCall) -> Request { ... }
-//#     fn expand(call: ExpandCall) -> Expansion { ... }
+//#     fn request(call: RequestCall) -> Request {
+//#         ...
+//#     }
+//#
+//#     fn expand(call: ExpandCall) -> Expansion {
+//#         ...
+//#     }
 //# }
 //# ```
 //#

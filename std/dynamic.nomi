@@ -81,8 +81,7 @@ impl Dynamic {
     ///
     /// ```nomi
     /// d
-    /// |> Dynamic.as_maybe(Dynamic.as_string)
-    /// |> try
+    /// |> try Dynamic.as_maybe(Dynamic.as_string)
     /// // -> Maybe<String> from the value (or None if null).
     /// ```
     pub fn as_maybe<T>(d: Dynamic, sub: (Dynamic) -> Result<T, Error>) -> Result<Maybe<T>, Error> {
@@ -100,9 +99,14 @@ impl Dynamic {
     /// path segment on any error the sub-decoder returns. The chain
     ///
     /// ```nomi
-    /// d |> Dynamic.at_field("user", fn inner -> inner
-    ///     |> Dynamic.at_field("address", fn inner2 -> inner2
-    ///         |> Dynamic.at_field("zip", Dynamic.as_int)))
+    /// d
+    /// |> Dynamic.at_field("user", fn inner -> {
+    ///     inner
+    ///     |> Dynamic.at_field("address", fn inner2 -> {
+    ///         inner2
+    ///         |> Dynamic.at_field("zip", Dynamic.as_int)
+    ///     })
+    /// })
     /// ```
     ///
     /// produces a `Error` with `path = [Field("user"), Field("address"),
@@ -110,13 +114,10 @@ impl Dynamic {
     ///
     /// ```nomi
     /// d
-    ///     |> Dynamic.field("user")
-    ///     |> try
-    ///     |> Dynamic.field("address")
-    ///     |> try
-    ///     |> Dynamic.field("zip")
-    ///     |> try
-    ///     |> Dynamic.as_int()
+    /// |> try Dynamic.field("user")
+    /// |> try Dynamic.field("address")
+    /// |> try Dynamic.field("zip")
+    /// |> Dynamic.as_int()
     /// ```
     ///
     /// which produces an empty-path error because `try` returns Err unchanged. Use

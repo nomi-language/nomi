@@ -291,12 +291,12 @@ pub import other/parser.Parser
 pub import std/io.{print, write}
 
 // An alias is the name consumers see: `parse_source`, not `parse`.
-pub import other/parser.{parse as parse_source}
+pub import other/parser.parse as parse_source
 
 // A block re-exports every entry.
 pub import {
-    calc.{add, subtract}
     std/comparable.Ordering
+    calc.{add, subtract}
 }
 ```
 

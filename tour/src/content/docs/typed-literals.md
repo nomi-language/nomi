@@ -82,9 +82,7 @@ The prefix can be any type, so you have two choices:
   `Box"x"` builds a `Box`, the same as `#Box{contents: "x"}`:
 
 ```nomi-run
-import {
-    std/literals.{Fragment, Literal}
-}
+import std/literals.{Fragment, Literal}
 
 struct Box {
     contents: String
@@ -109,8 +107,8 @@ fn main() {
 }
 ```
 <!-- expect
-dbg line 23: Box"hello" = #Box{contents: "hello"}
-dbg line 24: #Box{contents: "world"} = #Box{contents: "world"}
+dbg line 21: Box"hello" = #Box{contents: "hello"}
+dbg line 22: #Box{contents: "world"} = #Box{contents: "world"}
 -->
 
 Both lines build a `Box`.
@@ -141,9 +139,7 @@ A double-quoted literal is built when the program runs, so it stays a
 value, and unwrap it with `try` or `case`:
 
 ```nomi-run
-import {
-    std/regex.Regex
-}
+import std/regex.Regex
 
 once letters = Regex`[A-Za-z]+`
 
@@ -162,11 +158,11 @@ fn main() -> Result<Unit, String> {
 }
 ```
 <!-- expect
-dbg line 12: String.find_all(text, letters) = ["room", "floor"]
-dbg line 13: String.contains?(text, digits) = True
-dbg line 14: String.find(text, digits) = Some("42")
-dbg line 15: String.find_all(text, digits) = ["42", "7"]
-dbg line 16: String.contains?(text, prefixed) = True
+dbg line 10: String.find_all(text, letters) = ["room", "floor"]
+dbg line 11: String.contains?(text, digits) = True
+dbg line 12: String.find(text, digits) = Some("42")
+dbg line 13: String.find_all(text, digits) = ["42", "7"]
+dbg line 14: String.contains?(text, prefixed) = True
 -->
 
 This works for every type whose `from_fragments` can fail, including the
