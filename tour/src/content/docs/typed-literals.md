@@ -113,18 +113,12 @@ dbg line 22: #Box{contents: "world"} = #Box{contents: "world"}
 
 Both lines build a `Box`.
 
-## Regex literals
-
-A regex literal is a typed literal whose prefix is `Regex`. Use backticks
-when the pattern is fixed, so backslashes stay as they are. Use double
-quotes when the pattern needs `${...}`. The two are compiled at different
-times.
-
-### Backtick literals are checked at compile time
+## Backtick literals are checked at compile time
 
 A backtick string never contains `${...}`, so its text is the same every
 time. If the type's `from_fragments` can fail (it returns a `Result`), Nomi
-runs it while it checks your program:
+runs it while it checks your program. `Regex` from `std/regex` is one such
+type:
 
 - If it returns `Ok(v)`, the literal is the value itself. `` Regex`\d+` `` is
   a `Regex`, not a `Result`. It needs no `try`, and you can use it anywhere,
@@ -141,28 +135,22 @@ value, and unwrap it with `try` or `case`:
 ```nomi-run
 import std/regex.Regex
 
-once letters = Regex`[A-Za-z]+`
+once digits = Regex`\d+`
 
 fn main() -> Result<Unit, String> {
-    digits: Regex = Regex`\d+`
-    prefixed = try Regex"room ${Regex.pattern(digits)}"
+    word = "floor"
+    floor = try Regex"${word} \\d+"
     text = "room 42, floor 7"
 
-    dbg String.find_all(text, letters)
-    dbg String.contains?(text, digits)
-    dbg String.find(text, digits)
     dbg String.find_all(text, digits)
-    dbg String.contains?(text, prefixed)
+    dbg String.find(text, floor)
 
     Ok(Unit)
 }
 ```
 <!-- expect
-dbg line 10: String.find_all(text, letters) = ["room", "floor"]
-dbg line 11: String.contains?(text, digits) = True
-dbg line 12: String.find(text, digits) = Some("42")
-dbg line 13: String.find_all(text, digits) = ["42", "7"]
-dbg line 14: String.contains?(text, prefixed) = True
+dbg line 10: String.find_all(text, digits) = ["42", "7"]
+dbg line 11: String.find(text, floor) = Some("floor 7")
 -->
 
 This works for every type whose `from_fragments` can fail, including the
@@ -180,31 +168,8 @@ that type instead.
 If `from_fragments` cannot fail, as with `Html` and `Box` above, both kinds of
 quote give the same type.
 
-A `Regex` is a [`Matcher`](/reference/matcher/). That is why the example can
-pass it to `String.contains?`, `String.find`, `String.find_all` and
-`String.split`, which accept a `Regex` wherever they accept a plain string.
-`String.find` returns the first match. `Regex.replace_all` replaces each
-match, and `$1` in the replacement stands for the first capture group.
-
-`String.captures` takes only a `Regex`, because only a regex has capture
-groups. It returns the groups of the first match, from group 1, and
-`String.captures_all` returns them for every match. A group that did not
-take part in the match is `None`:
-
-```nomi-run
-import std/regex.Regex
-
-fn main() {
-    dbg String.captures("ann@home", Regex`(\w+)@(\w+)`)
-    dbg String.captures("b", Regex`(a)|(b)`)
-    dbg "a=1, b=22" |> String.captures_all(Regex`(\w)=(\d+)`)
-}
-```
-<!-- expect
-dbg line 4: String.captures("ann@home", Regex`(\w+)@(\w+)`) = Some([Some("ann"), Some("home")])
-dbg line 5: String.captures("b", Regex`(a)|(b)`) = Some([None, Some("b")])
-dbg line 6: "a=1, b=22" |> String.captures_all(Regex`(\w)=(\d+)`) = [[Some("a"), Some("1")], [Some("b"), Some("22")]]
--->
+[Scalars & Strings](/scalars-and-strings/#regular-expressions) shows what
+you can do with a `Regex`: find, split, replace and read capture groups.
 
 The next chapter, [Macros](/macros/), shows library code that runs while
 your program is checked and writes whole declarations for you.

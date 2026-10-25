@@ -152,7 +152,7 @@ The [`String` reference](/reference/strings/) lists the rest.
 `String.split`, `String.contains?`, `String.starts_with?`,
 `String.ends_with?`, `String.replace`, `String.find` and `String.find_all`
 take a [`Matcher`](/reference/matcher/) for the text to look for. A `Matcher` is
-either a plain `String` or a [`Regex`](/typed-literals/#regex-literals):
+either a plain `String` or a [`Regex`](/typed-literals/#backtick-literals-are-checked-at-compile-time):
 
 ```nomi-run
 import std/regex.Regex
@@ -408,15 +408,17 @@ several lines, and its shared indentation is removed the same way.
 [`std/regex`](/reference/regex/) has `Regex`. Write a pattern in backticks,
 as ``Regex`\d+` ``, so its backslashes stay as written. The compiler checks
 the pattern, so ``Regex`[` `` is an error before the program runs
-([Typed Literals](/typed-literals/#regex-literals) explains how).
+([Typed Literals](/typed-literals/#backtick-literals-are-checked-at-compile-time) explains how).
 
 A `Regex` is a [`Matcher`](/reference/matcher/), so the `String` functions
 above take one where they take a plain string: `String.contains?` tests for
 a match, `String.find` returns the first, `String.find_all` returns every
 one, and `String.split` and `String.replace` split and replace around them.
-`String.replace` takes its replacement literally. `Regex.replace_all` reads
-`$1`, `$2` and so on in the replacement as the text each group in
-parentheses matched:
+`String.captures` returns the text each group in parentheses matched in the
+first match, `None` for a group that took no part, and `String.captures_all`
+does the same for every match. `String.replace` takes its replacement
+literally, and `Regex.replace_all` reads `$1`, `$2` and so on in it as the
+groups' text:
 
 ```nomi-run
 import std/regex.Regex
@@ -428,6 +430,7 @@ fn main() -> Result<Unit, String> {
     dbg String.contains?(text, date)
     dbg String.find(text, Regex`\d+`)
     dbg String.find_all(text, date)
+    dbg String.captures(text, date)
     dbg String.split("a, b,c ,  d", Regex`\s*,\s*`)
     dbg String.replace(text, Regex`\d{3,4} `, "# ")
     dbg Regex.replace_all(date, text, "$3/$2/$1")
@@ -443,10 +446,11 @@ fn main() -> Result<Unit, String> {
 dbg line 7: String.contains?(text, date) = True
 dbg line 8: String.find(text, Regex`\d+`) = Some("1042")
 dbg line 9: String.find_all(text, date) = ["2026-10-25", "2026-10-26"]
-dbg line 10: String.split("a, b,c ,  d", Regex`\s*,\s*`) = ["a", "b", "c", "d"]
-dbg line 11: String.replace(text, Regex`\d{3,4} `, "# ") = "Order # shipped 2026-10-25, order # on 2026-10-26"
-dbg line 12: Regex.replace_all(date, text, "$3/$2/$1") = "Order 1042 shipped 25/10/2026, order 977 on 26/10/2026"
-dbg line 16: String.find_all(text, orders) = ["Order 1042", "order 977"]
+dbg line 10: String.captures(text, date) = Some([Some("2026"), Some("10"), Some("25")])
+dbg line 11: String.split("a, b,c ,  d", Regex`\s*,\s*`) = ["a", "b", "c", "d"]
+dbg line 12: String.replace(text, Regex`\d{3,4} `, "# ") = "Order # shipped 2026-10-25, order # on 2026-10-26"
+dbg line 13: Regex.replace_all(date, text, "$3/$2/$1") = "Order 1042 shipped 25/10/2026, order 977 on 26/10/2026"
+dbg line 17: String.find_all(text, orders) = ["Order 1042", "order 977"]
 -->
 
 A pattern built from a value is written in double quotes, as

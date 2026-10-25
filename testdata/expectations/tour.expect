@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it.
-records 187
+records 186
 declared-cases 22
 failing 0
 C bindings-and-expressions.md:L116
@@ -1104,13 +1104,21 @@ H 2876bfc0caac1aefa2e0bbe450a2ecc97317495c62355a74ae265d0bd8f46996
 T dbg line 6: 10 |> then &divide(100, &1) = 10
 T dbg line 7: 100 |> then &divide(y: 4, x: &1) = 25
 T
-C scalars-and-strings.md:L121
+C scalars-and-strings.md:L123
 E 0
 N 0
 H 9953e026f3298c19f2d7af35814709dec91b610fa142a4439c8ab428c41c1ed0
 T echo ${HOME} costs $5 #{not a struct}
 T
-C scalars-and-strings.md:L15
+C scalars-and-strings.md:L157
+E 0
+N 0
+H aab58eb806f599ab71671f3b75185381fda4981448c818ce3eef309001135e64
+T dbg line 6: String.split(text, ",") = ["one", " two", "three"]
+T dbg line 7: text |> String.split(Regex`,\s*`) = ["one", "two", "three"]
+T dbg line 8: String.contains?(text, Regex`\d`) = False
+T
+C scalars-and-strings.md:L17
 E 0
 N 0
 H e160ae1639cb955762e9c3b18348cd2e486b7a519a09353d679480a03b095e6e
@@ -1122,15 +1130,7 @@ T dbg line 6: -(3 + 4) = -7
 T dbg line 7: 42 > 10 = True
 T dbg line 8: True and !False = True
 T
-C scalars-and-strings.md:L155
-E 0
-N 0
-H aab58eb806f599ab71671f3b75185381fda4981448c818ce3eef309001135e64
-T dbg line 6: String.split(text, ",") = ["one", " two", "three"]
-T dbg line 7: text |> String.split(Regex`,\s*`) = ["one", "two", "three"]
-T dbg line 8: String.contains?(text, Regex`\d`) = False
-T
-C scalars-and-strings.md:L197
+C scalars-and-strings.md:L199
 E 0
 N 0
 H cff6393d182403018e5caea07c68973571060a71844d3567a0734c3cb596e6db
@@ -1143,7 +1143,7 @@ T   |> Iter.map(Codepoint.to_int)
 T   |> Iter.to_list()
 T   = [99, 97, 102, 233]
 T
-C scalars-and-strings.md:L230
+C scalars-and-strings.md:L232
 E 0
 N 0
 H a97a2e7423efe650e12b847e990d065c63e2c8038cb9fe248e84a7a5365902c9
@@ -1154,7 +1154,7 @@ T   |> Iter.map(kind)
 T   |> Iter.to_list()
 T   = ["a", "comma", "space", "b"]
 T
-C scalars-and-strings.md:L266
+C scalars-and-strings.md:L268
 E 0
 N 0
 H eae8f3109ecc025c2a41c9cbe8776658c511899325e41be9c3c63c1efaa1ad56
@@ -1172,7 +1172,7 @@ T   |> Iter.map(Codepoint.to_digit)
 T   |> Maybe.values()
 T   = [5, 5, 5, 0, 1]
 T
-C scalars-and-strings.md:L308
+C scalars-and-strings.md:L310
 E 0
 N 0
 H 1b5bde9ad561d4b30bcdc16febfa87be031bcbe6ca8905f1190ea023321d1b13
@@ -1180,7 +1180,7 @@ T dbg line 5: Bytes.length(raw) = 5
 T dbg line 6: raw |> Iter.map(Byte.to_int) |> Iter.to_list() = [99, 97, 102, 195, 169]
 T go:café
 T
-C scalars-and-strings.md:L346
+C scalars-and-strings.md:L348
 E 0
 N 0
 H 6b7fa18b982141013e7f33144f4ded532201bb493dbbdcea608b7e16f022455e
@@ -1188,7 +1188,7 @@ T SELECT *
 T FROM users
 T WHERE name = 'Alice'
 T
-C scalars-and-strings.md:L373
+C scalars-and-strings.md:L375
 E 0
 N 0
 H 6e0610ac3a3c4d4b78b33e733d23365a0b7af665a34bfc86fbd364392d3bed15
@@ -1198,19 +1198,20 @@ T SELECT *
 T FROM invoices
 T WHERE total > ${MIN_TOTAL}
 T
-C scalars-and-strings.md:L419
+C scalars-and-strings.md:L423
 E 0
 N 0
-H 72d996e0fb750dad5a6d843477b0e72e20b45cdbe83ff1700db1fe8d25b38877
+H 229a106b0ad7c67d236145262f7ea75c486e424d469847d5b275edafc5e4040f
 T dbg line 7: String.contains?(text, date) = True
 T dbg line 8: String.find(text, Regex`\d+`) = Some("1042")
 T dbg line 9: String.find_all(text, date) = ["2026-10-25", "2026-10-26"]
-T dbg line 10: String.split("a, b,c ,  d", Regex`\s*,\s*`) = ["a", "b", "c", "d"]
-T dbg line 11: String.replace(text, Regex`\d{3,4} `, "# ") = "Order # shipped 2026-10-25, order # on 2026-10-26"
-T dbg line 12: Regex.replace_all(date, text, "$3/$2/$1") = "Order 1042 shipped 25/10/2026, order 977 on 26/10/2026"
-T dbg line 16: String.find_all(text, orders) = ["Order 1042", "order 977"]
+T dbg line 10: String.captures(text, date) = Some([Some("2026"), Some("10"), Some("25")])
+T dbg line 11: String.split("a, b,c ,  d", Regex`\s*,\s*`) = ["a", "b", "c", "d"]
+T dbg line 12: String.replace(text, Regex`\d{3,4} `, "# ") = "Order # shipped 2026-10-25, order # on 2026-10-26"
+T dbg line 13: Regex.replace_all(date, text, "$3/$2/$1") = "Order 1042 shipped 25/10/2026, order 977 on 26/10/2026"
+T dbg line 17: String.find_all(text, orders) = ["Order 1042", "order 977"]
 T
-C scalars-and-strings.md:L42
+C scalars-and-strings.md:L44
 E 0
 N 0
 H 1660525d2dd2eaeedc57386843db41201ef807cdb4109feb5611ce9ed50fe9b1
@@ -1219,7 +1220,7 @@ T dbg line 3: 0xFF = 255
 T dbg line 4: 0b1010 = 10
 T dbg line 5: 1.0e10 = 10000000000.0
 T
-C scalars-and-strings.md:L64
+C scalars-and-strings.md:L66
 E 0
 N 0
 H f297a45ff57ac8d197ce438387073999261bfd448ff36eff942b6ef0fe6283db
@@ -1227,7 +1228,7 @@ T dbg line 3: 0.1 + 0.2 == 0.3 = False
 T dbg line 6: 0.1d + 0.2d == 0.3d = True
 T dbg line 9: 19.99d + 5.00d + 2.50d + 0.99d = 28.48d
 T
-C scalars-and-strings.md:L92
+C scalars-and-strings.md:L94
 E 0
 N 0
 H 12bd532039fc4747d0e08b76d79b7f867e8f4b93beb1643ff270a34277f6eec8
@@ -1529,23 +1530,12 @@ T 2 items in your cart | 2 produkty w koszyku
 T 5 items in your cart | 5 produktów w koszyku
 T 22 items in your cart | 22 produkty w koszyku
 T
-C typed-literals.md:L141
+C typed-literals.md:L135
 E 0
 N 0
-H d66be5ea682557b25371180dda69b00f964d877f59509526fa56660753f953f5
-T dbg line 10: String.find_all(text, letters) = ["room", "floor"]
-T dbg line 11: String.contains?(text, digits) = True
-T dbg line 12: String.find(text, digits) = Some("42")
-T dbg line 13: String.find_all(text, digits) = ["42", "7"]
-T dbg line 14: String.contains?(text, prefixed) = True
-T
-C typed-literals.md:L194
-E 0
-N 0
-H 724d3ec84aec8d73182fc079908a139da41fc60650d529fe691868e9fecf4b9a
-T dbg line 4: String.captures("ann@home", Regex`(\w+)@(\w+)`) = Some([Some("ann"), Some("home")])
-T dbg line 5: String.captures("b", Regex`(a)|(b)`) = Some([None, Some("b")])
-T dbg line 6: "a=1, b=22" |> String.captures_all(Regex`(\w)=(\d+)`) = [[Some("a"), Some("1")], [Some("b"), Some("22")]]
+H 6f6d17238c40b96f418b14fe97fb6832ee063d89d2831708d8184f292c372c4c
+T dbg line 10: String.find_all(text, digits) = ["42", "7"]
+T dbg line 11: String.find(text, floor) = Some("floor 7")
 T
 C typed-literals.md:L24
 E 0
