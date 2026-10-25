@@ -511,18 +511,18 @@ T
 C money
 E 0
 N 11
-H e382ee99f0525d0d8daabecca200a8ebe0e6ae4d412b248bb7ee84b9312df0a2
-T ok <root>/std/money.nomi :: Money //! test lines 52-55
-T ok <root>/std/money.nomi :: impl / to_string //! test lines 84-86
-T ok <root>/std/money.nomi :: impl / format //! test lines 137-143
-T ok <root>/std/money.nomi :: impl / round //! test lines 163-166
-T ok <root>/std/money.nomi :: impl / parse_in //! test lines 181-192
-T ok <root>/std/money.nomi :: impl / add //! test line 215
-T ok <root>/std/money.nomi :: impl / subtract //! test line 232
-T ok <root>/std/money.nomi :: impl / multiply //! test line 246
-T ok <root>/std/money.nomi :: impl / empty_sum //! test lines 258-263
-T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 287-291
-T ok <root>/std/money.nomi :: impl / to_string //! test lines 339-340
+H 5c5d2cd103ac1c4a4a5575f6675346fc5fd61d7aea42cf5ea015022ab3fe86ca
+T ok <root>/std/money.nomi :: Money //! test lines 54-57
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 86-88
+T ok <root>/std/money.nomi :: impl / format //! test lines 139-145
+T ok <root>/std/money.nomi :: impl / round //! test lines 165-168
+T ok <root>/std/money.nomi :: impl / parse_in //! test lines 183-194
+T ok <root>/std/money.nomi :: impl / add //! test line 217
+T ok <root>/std/money.nomi :: impl / subtract //! test line 234
+T ok <root>/std/money.nomi :: impl / multiply //! test line 248
+T ok <root>/std/money.nomi :: impl / empty_sum //! test lines 260-265
+T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 289-293
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 341-342
 T test result: ok. 11 passed, 0 failed
 T
 C plural

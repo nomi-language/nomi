@@ -4,8 +4,10 @@
 //#
 //# ```nomi
 //# total = Money`12.50 EUR`
-//# Money.format(total, Locale`en`)   // "€12.50"
-//# Money.format(total, Locale`pl`)   // "12,50 €"
+//#
+//# Money.format(total, Locale`en`) // "€12.50"
+//#
+//# Money.format(total, Locale`pl`) // "12,50 €"
 //# ```
 //#
 //# ``Money`12.50 EUR` `` is `#Money{amount: 12.50d, currency: Currency`EUR`}`:
