@@ -1492,7 +1492,7 @@ T 2 items in your cart | 2 produkty w koszyku
 T 5 items in your cart | 5 produktów w koszyku
 T 22 items in your cart | 22 produkty w koszyku
 T
-C typed-literals.md:L130
+C typed-literals.md:L143
 E 0
 N 0
 H 75f00c061b6acd0649041592b3790af7936d844f965336adad05c85f4c3c6447
@@ -1502,7 +1502,7 @@ T dbg line 14: String.find(text, digits) = Some("42")
 T dbg line 15: String.find_all(text, digits) = ["42", "7"]
 T dbg line 16: String.contains?(text, prefixed) = True
 T
-C typed-literals.md:L185
+C typed-literals.md:L198
 E 0
 N 0
 H 724d3ec84aec8d73182fc079908a139da41fc60650d529fe691868e9fecf4b9a
@@ -1513,10 +1513,10 @@ T
 C typed-literals.md:L24
 E 0
 N 0
-H 12c3a7babbac4a76f5f7ebf7513565798fb03298e37de2bb32cff38e6225faf3
-T SELECT * FROM users WHERE name = 'alice'
+H dcd79cb93e78f47ef1d0827cf0b8ad8031ffa168b961ed44d0869fbf00469803
+T <p>Hello, Tom &amp; &lt;Jerry&gt;</p>
 T
-C typed-literals.md:L71
+C typed-literals.md:L84
 E 0
 N 0
 H e4f8534e7703be56be3dd600773384063dbbb00d63734cece625fde5825c1e23

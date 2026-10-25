@@ -10,14 +10,14 @@ write it for your own types.
 
 ## The shape
 
-A typed literal starts with a type name: `Sql"..."`, `Date"..."`,
+A typed literal starts with a type name: `Html"..."`, `Date"..."`,
 `Box"..."`, or ``Regex`\d+```. The string can use double quotes, triple
 quotes, or backticks. The type in front decides what value you get.
 
 To make a type usable this way, implement the
 [`Literal`](/reference/literals/#interface-literal) interface for it. Its one
 function is [`from_fragments`](/reference/literals/#literalfrom_fragments).
-When Nomi sees `Sql"..."`, it calls `Sql`'s `from_fragments`. This is an
+When Nomi sees `Html"..."`, it calls `Html`'s `from_fragments`. This is an
 ordinary interface call, so the usual rules about who may implement an
 interface for a type apply:
 
@@ -27,43 +27,56 @@ import {
     std/literals.{Fragment, Literal}
 }
 
-type Sql String
+type Html String
 
-impl Literal for Sql {
-    fn from_fragments(fragments: List<Fragment<String>>) -> Sql {
+// The text with HTML's special characters written as entities.
+fn escape(text: String) -> String {
+    text
+    |> String.replace("&", "&amp;")
+    |> String.replace("<", "&lt;")
+    |> String.replace(">", "&gt;")
+    |> String.replace("\"", "&quot;")
+}
+
+impl Literal for Html {
+    fn from_fragments(fragments: List<Fragment<String>>) -> Html {
         body = Iter.reduce(fragments, fn acc = "", frag -> {
             case frag {
                 .Static(s) -> acc + s
-                .Dynamic(v) -> acc + "'" + v + "'"
+                .Dynamic(v) -> acc + escape(v)
             }
         })
 
-        Sql(body)
+        Html(body)
     }
 }
 
 fn main() {
-    user = "alice"
-    Sql(text) = Sql"SELECT * FROM users WHERE name = ${user}"
+    name = "Tom & <Jerry>"
+    Html(text) = Html"<p>Hello, ${name}</p>"
     io.print(text)
 }
 ```
 <!-- expect
-SELECT * FROM users WHERE name = 'alice'
+<p>Hello, Tom &amp; &lt;Jerry&gt;</p>
 -->
 
 Nomi splits the string into a list of
 [fragments](/reference/literals/#enum-fragment). Plain text becomes a
 `Static(text)` fragment. Each `${...}` becomes a `Dynamic(value)` fragment.
-`from_fragments` walks the list and builds the result. This one puts quotes
-around each dynamic value. A real SQL type would escape the values or pass
-them as query parameters.
+`from_fragments` walks the list and builds the result. This one escapes
+each dynamic value, so a name holding `<` can't add markup to the page.
+
+std/sql's [`Sql`](/reference/sql/#type-sql) literal works the same way, but
+keeps each value apart from the SQL as a query parameter, so a value can
+never change what a query does. The [Databases](/databases/#parameters)
+chapter shows it.
 
 ## The prefix is just a type
 
 The prefix can be any type, so you have two choices:
 
-- A new distinct type, like `type Sql String` above. It names the literal
+- A new distinct type, like `type Html String` above. It names the literal
   and holds the value it builds.
 - A type you already have. Then the literal reads like a constructor.
   `Box"x"` builds a `Box`, the same as `#Box{contents: "x"}`:
@@ -168,7 +181,7 @@ the text alone. If it prints, reads a file or the clock, or never finishes,
 a backtick literal of that type is a compile error. Use double quotes for
 that type instead.
 
-If `from_fragments` cannot fail, as with `Sql` and `Box` above, both kinds of
+If `from_fragments` cannot fail, as with `Html` and `Box` above, both kinds of
 quote give the same type.
 
 A `Regex` is a [`Matcher`](/reference/matcher/). That is why the example can
