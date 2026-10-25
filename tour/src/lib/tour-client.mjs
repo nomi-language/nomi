@@ -184,8 +184,10 @@ function post(msg, cbs) {
   worker.postMessage(msg);
 }
 
-function dispatch(id, source, cbs) {
-  post({ id, source }, cbs);
+// files names a multi-file source's Nomi tabs, whose semantic tokens the
+// worker answers per tab ({ file: tokens }).
+function dispatch(id, source, cbs, files) {
+  post(files ? { id, source, files } : { id, source }, cbs);
 }
 
 function dispatchStdlibTest(id, moduleName, context, source, cbs) {
@@ -207,11 +209,15 @@ function requestFormat(source, cb, op = "format") {
 let hoverSeq = 0;
 let hoverReq = null;
 let hoverCb = null;
-function requestHover(source, line, col, cb) {
+// With file, source is a multi-file source and (line, col) is a position in
+// that tab's own text; the worker analyzes the whole program.
+function requestHover(source, line, col, cb, file) {
   ensureWorker();
   hoverReq = "h" + ++hoverSeq;
   hoverCb = cb;
-  worker.postMessage({ id: hoverReq, op: "hover", source, line, col });
+  const msg = { id: hoverReq, op: "hover", source, line, col };
+  if (file) msg.file = file;
+  worker.postMessage(msg);
 }
 
 // Mirrors the Go-side SplitMultiFile regex: a `// FILE: <name>.<ext>`
@@ -435,7 +441,7 @@ async function enhance(pre) {
 
   const files = isStdlibTest ? null : splitFiles(source);
   if (files && files.length > 1) {
-    return enhanceMultiFile(pre, files, parser, query, expectError);
+    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError);
   }
 
   const widget = document.createElement("div");
@@ -564,32 +570,47 @@ async function enhance(pre) {
     ta.dispatchEvent(new Event("input"));
   });
 
-  // Hover: map the mouse to a (line, col) on the monospace grid, ask the worker
-  // for LSP hover, and show it in a tooltip — the same content Zed shows.
-  const cs = getComputedStyle(ta);
-  const padL = parseFloat(cs.paddingLeft) || 0;
-  const padT = parseFloat(cs.paddingTop) || 0;
-  const lineH = parseFloat(cs.lineHeight) || 20;
-  const charW = measureCharWidth(cs);
+  attachHover(ta, marked, DOMPurify, (line, col, cb) => requestHover(ta.value, line, col, cb));
+
+  paint();
+  run();
+}
+
+// attachHover wires LSP hover to an editor's textarea: map the mouse to a
+// (line, col) on the monospace grid of the textarea's own text, ask
+// `ask(line, col, cb)` for the markdown, and show it in a tooltip, the same
+// content Zed shows. The grid is measured on first use, since a multi-file
+// editor's hidden tabs have no layout until shown.
+function attachHover(ta, marked, DOMPurify, ask) {
+  let grid = null;
   let hoverDebounce;
   let lastCell = "";
   ta.addEventListener("mousemove", (ev) => {
+    if (!grid) {
+      const cs = getComputedStyle(ta);
+      grid = {
+        padL: parseFloat(cs.paddingLeft) || 0,
+        padT: parseFloat(cs.paddingTop) || 0,
+        lineH: parseFloat(cs.lineHeight) || 20,
+        charW: measureCharWidth(cs),
+      };
+    }
     const rect = ta.getBoundingClientRect();
-    const x = ev.clientX - rect.left - padL + ta.scrollLeft;
-    const y = ev.clientY - rect.top - padT + ta.scrollTop;
+    const x = ev.clientX - rect.left - grid.padL + ta.scrollLeft;
+    const y = ev.clientY - rect.top - grid.padT + ta.scrollTop;
     if (x < 0 || y < 0) {
       hideTooltip();
       return;
     }
-    const line = Math.floor(y / lineH) + 1;
-    const col = Math.floor(x / charW) + 1;
+    const line = Math.floor(y / grid.lineH) + 1;
+    const col = Math.floor(x / grid.charW) + 1;
     const cell = line + ":" + col;
     if (cell === lastCell) return; // same grid cell — nothing new to ask
     lastCell = cell;
     const cx = ev.clientX, cy = ev.clientY;
     clearTimeout(hoverDebounce);
     hoverDebounce = setTimeout(() => {
-      requestHover(ta.value, line, col, (md) => {
+      ask(line, col, (md) => {
         if (md) showTooltip(renderHoverMarkdown(md, marked, DOMPurify), cx, cy);
         else hideTooltip();
       });
@@ -597,12 +618,10 @@ async function enhance(pre) {
   });
   ta.addEventListener("mouseleave", () => {
     clearTimeout(hoverDebounce);
+    lastCell = "";
     scheduleHideTooltip();
   });
   ta.addEventListener("scroll", hideTooltip);
-
-  paint();
-  run();
 }
 
 // enhanceMultiFile renders a block split by `// FILE: <name>` markers as a
@@ -613,10 +632,12 @@ async function enhance(pre) {
 // Each tab carries its own textarea + tree-sitter highlight layer, so
 // edits in one tab don't disturb others' state. Tab switching shows
 // exactly one pane at a time; keyboard arrows move focus along the bar.
-// Hover is intentionally skipped in multi-file mode for v1 — wiring the
-// LSP hover through a per-pane offset into the stitched program is
-// future work; static highlighting still works per pane.
-async function enhanceMultiFile(pre, files, parser, query, expectError) {
+// Each Nomi tab gets the analyzer's semantic tokens and LSP hover from one
+// analysis of the whole program (every tab, nomi.toml and the catalogs, as
+// the run builds it), so a name one tab imports from another resolves. A
+// tab's text is its file's text, so a position in the tab is a position in
+// that file and needs no offset. TOML tabs get neither.
+async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError) {
   const widget = document.createElement("div");
   widget.className = "nomi-interactive nomi-multifile";
 
@@ -755,6 +776,9 @@ async function enhanceMultiFile(pre, files, parser, query, expectError) {
       }
     }, FORMAT_DEBOUNCE_MS);
   };
+  // The tabs as the run reads them; hover sends the same text, so a hover
+  // after a run reuses the worker's analysis of it.
+  const stitchSource = () => stitchFiles(panes.map((p) => ({ name: p.file.name, body: p.ta.value })));
   const maybeScheduleAutoFormat = () => {
     if (!blockedFormatSnapshots || !cleanFormatSnapshots) return;
     if (
@@ -769,12 +793,14 @@ async function enhanceMultiFile(pre, files, parser, query, expectError) {
     const id = ++reqSeq;
     block.req = id;
     const snapshots = nomiPanes.map((p) => ({ p, body: p.ta.value }));
-    const stitched = stitchFiles(panes.map((p) => ({ name: p.file.name, body: p.ta.value })));
+    const stitched = stitchSource();
+    const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
     dispatch(id, stitched, {
-      onSem: () => {
-        // Semantic-token overlay maps to a position in the stitched
-        // program; mapping back to each pane's region is future work.
-        // Syntactic highlight (per pane) still works.
+      onSem: (sem) => {
+        if (block.req !== id) return;
+        for (const { p, code, captures } of painted) {
+          if (p.code === code) p.hl.innerHTML = render(captures, sem?.[p.file.name] || [], code, EDITOR_RENDER);
+        }
       },
       onRun: (output, error) => {
         if (block.req !== id) return;
@@ -789,14 +815,20 @@ async function enhanceMultiFile(pre, files, parser, query, expectError) {
         cleanFormatSnapshots = null;
         live.setFormatting(false);
       },
-    });
+    }, nomiPanes.map((p) => p.file.name));
   };
 
   let debounce;
   panes.forEach((p) => {
     p.composing = false;
     paint(p);
+    if (p.lang === "nomi") {
+      attachHover(p.ta, marked, DOMPurify, (line, col, cb) =>
+        requestHover(stitchSource(), line, col, cb, p.file.name),
+      );
+    }
     p.ta.addEventListener("input", () => {
+      hideTooltip();
       clearTimeout(formatDebounce);
       cleanFormatSnapshots = null;
       blockedFormatSnapshots = null;

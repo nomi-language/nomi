@@ -743,7 +743,25 @@ func (c *Checker) CheckSource(moduleName, src string, mode Mode) (*Project, erro
 	return c.check(moduleName, moduleName, true, src, mode)
 }
 
+// AnalyzeSource is CheckSource for a reader of the program's analyses, such
+// as the tour's hover: the Project holds every file's analysis whenever the
+// entry parsed, the error beside it carries the diagnostics, and it is nil
+// only when the entry did not parse.
+func (c *Checker) AnalyzeSource(moduleName, src string, mode Mode) (*Project, error) {
+	return c.analyze(moduleName, moduleName, true, src, mode)
+}
+
 func (c *Checker) check(path, entryModRel string, placeEntry bool, src string, mode Mode) (*Project, error) {
+	p, err := c.analyze(path, entryModRel, placeEntry, src, mode)
+	if err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+
+// analyze is check, answering the project beside the error once the
+// entry has been analyzed.
+func (c *Checker) analyze(path, entryModRel string, placeEntry bool, src string, mode Mode) (*Project, error) {
 	c.entryModRel = entryModRel
 	c.placeEntry = placeEntry
 	c.diagPath = c.entryPath
@@ -758,13 +776,17 @@ func (c *Checker) check(path, entryModRel string, placeEntry bool, src string, m
 		return nil, err
 	}
 	fa, modules, err := c.Analyze(nodes)
-	if err != nil {
+	if fa == nil {
 		return nil, err
+	}
+	p := &Project{Path: path, Nodes: nodes, FA: fa, Root: c.root, Files: c.projectFiles}
+	if err != nil {
+		return p, err
 	}
 	if err := c.ValidateHosts(modules); err != nil {
-		return nil, err
+		return p, err
 	}
-	return &Project{Path: path, Nodes: nodes, FA: fa, Root: c.root, Files: c.projectFiles}, nil
+	return p, nil
 }
 
 // CheckStdlibSource checks src as the stdlib module moduleKey ("regex" or

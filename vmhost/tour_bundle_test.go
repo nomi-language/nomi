@@ -516,6 +516,91 @@ func TestTourWasmReportsAFailedMain(t *testing.T) {
 	}
 }
 
+// TestTourWasmHoversAcrossTabs asks the staged wasm for hover in a tab of a
+// multi-file tour block, as run-worker.js does (nomiHoverIn): the call
+// `cart.cart_count(n)` in main.nomi answers the message's signature and
+// doc comment from cart.nomi, which only an analysis of the whole program
+// can resolve, and the declaration in cart.nomi answers in its own tab.
+func TestTourWasmHoversAcrossTabs(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; loads a 25MB wasm under node; -short")
+	}
+	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
+		return
+	}
+	node, err := exec.LookPath("node")
+	if err != nil {
+		if os.Getenv(requireEnv) == "1" {
+			t.Fatalf("node is not on PATH (%s=1 makes this a failure)", requireEnv)
+		}
+		t.Skip("node is not on PATH")
+	}
+	var source string
+	for _, b := range tourRunBlocks(t) {
+		if strings.Contains(b.block.Code, "badge = cart.cart_count(n)") {
+			source = b.block.Code
+			break
+		}
+	}
+	if source == "" {
+		t.Fatal("no tour block calls cart.cart_count(n)")
+	}
+	// The position of sub in the tab file names, in that tab's own lines:
+	// the line after its `// FILE:` marker is the tab's line 1.
+	at := func(file, sub string) (int, int) {
+		line := 0
+		for _, text := range strings.Split(source, "\n") {
+			if strings.HasPrefix(text, "// FILE: ") {
+				if line > 0 {
+					break
+				}
+				if strings.TrimPrefix(text, "// FILE: ") == file {
+					line = 1
+				}
+				continue
+			}
+			if line == 0 {
+				continue
+			}
+			if i := strings.Index(text, sub); i >= 0 {
+				return line, i + 1
+			}
+			line++
+		}
+		t.Fatalf("tab %s has no %q", file, sub)
+		return 0, 0
+	}
+	type hover struct {
+		File string `json:"file"`
+		Line int    `json:"line"`
+		Col  int    `json:"col"`
+	}
+	type probe struct {
+		Name   string `json:"name"`
+		Source string `json:"source"`
+		Hover  hover  `json:"hover"`
+	}
+	callLine, callCol := at("main.nomi", "cart_count")
+	declLine, declCol := at("cart.nomi", "cart_count")
+	answers := runUnderNode(t, node, []probe{
+		{Name: "call", Source: source, Hover: hover{"main.nomi", callLine, callCol}},
+		{Name: "declaration", Source: source, Hover: hover{"cart.nomi", declLine, declCol}},
+		{Name: "manifest", Source: source, Hover: hover{"nomi.toml", 1, 2}},
+	})
+	if len(answers) != 3 {
+		t.Fatalf("staged wasm answered %d of 3 hovers", len(answers))
+	}
+	for _, a := range answers[:2] {
+		if !strings.Contains(a.Output, "cart_count(count: Int)") || !strings.Contains(a.Output, "The cart badge") {
+			t.Errorf("hover on cart_count (%s) answered %q (error %q); want the message's signature and doc. Fix: %s",
+				a.Name, a.Output, a.Error, rebuildInstruction)
+		}
+	}
+	if got := answers[2]; got.Output != "" || got.Error != "" {
+		t.Errorf("hover in nomi.toml answered %q (error %q); want nothing", got.Output, got.Error)
+	}
+}
+
 // onlyListedBlocked reports whether a block's error text is a test report
 // whose only non-passing cases are BLOCKED cases tourBlockedOnVM lists.
 func onlyListedBlocked(errText string) bool {
@@ -686,6 +771,11 @@ const go = new Go();
   const probes = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
   const answers = probes.map((p) => {
     try {
+      if (p.hover) {
+        // A hover probe, as run-worker.js asks for one in a multi-file tab.
+        const md = globalThis.nomiHoverIn(p.source, p.hover.file, p.hover.line, p.hover.col);
+        return { name: p.name, output: md, error: "" };
+      }
       const r = globalThis.nomiRun(p.source);
       return { name: p.name, output: r.output, error: r.error };
     } catch (err) {
