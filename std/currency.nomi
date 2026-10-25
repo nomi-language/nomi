@@ -5,7 +5,14 @@
 //# such as a cryptocurrency or a shop's loyalty points, is a custom
 //# currency, named by its code and minor digits: ``Currency`BTC:8` ``, or
 //# `Currency.custom("BTC", 8)` while the program runs. Both literal forms
-//# are checked when the program is checked.
+//# are checked when the program is checked, and in a module a literal's
+//# custom currency must be one its `nomi.toml` lists:
+//#
+//# ```toml
+//# [money]
+//# custom_currencies = ["BTC:8", "PTS:0"]
+//# ```
+//#
 //# Two currencies are equal when their codes and minor digits are, so two
 //# libraries that each define ``Currency`PTS:0` `` share it. `Money`
 //# (std/money) pairs an amount with its currency.

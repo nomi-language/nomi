@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"reflect"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/rt"
@@ -48,6 +49,22 @@ type LiteralSite struct {
 	// Locale is whether the literal is std/locale's ``Locale`…` ``, whose
 	// locale the program must carry (vmhost's notCarried).
 	Locale bool
+	// Currency is whether the literal is std/currency's “Currency`…` “ or
+	// std/money's “Money`…` “, whose custom currency its module must
+	// list (vmhost's unlistedCurrency).
+	Currency bool
+}
+
+// currencyLiteralType reports whether ty, a literal's success type, is
+// std/currency's Currency or std/money's Money.
+func currencyLiteralType(ty analysis.Type) bool {
+	switch t := ty.(type) {
+	case *analysis.DistinctType:
+		return t.Origin == "std/currency" && t.Name == "Currency"
+	case *analysis.StructType:
+		return t.Origin == "std/money" && t.Name == "Money"
+	}
+	return false
 }
 
 // literalRenderKey is the identity of a literal's Render function.
@@ -162,6 +179,9 @@ func (g *gen) literalCell(t *ast.TaggedString, k kind) (*ir.Symbol, bool) {
 		Locale: k.def.preludeArgs[0] == opaqueKindOfGoType(reflect.TypeFor[rt.Locale]())}
 	if g.fa != nil {
 		site.Path = g.fa.FilePath
+	}
+	if fa := g.srcFA(); fa != nil {
+		site.Currency = currencyLiteralType(fa.ExprTypes[t])
 	}
 	if site.Path == "" {
 		// An in-memory file (the tour, the REPL) is named by its module.
