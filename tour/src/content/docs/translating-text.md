@@ -3,22 +3,20 @@ title: "Translating Text"
 description: "Declare the text people read as messages, translate it in catalogs the compiler checks, and let each language choose its own plural forms and words."
 ---
 
-In [Formatting for a Reader](/locales-and-formatting/), the words around
-each number were English, written into the program. A shop that sells in
-Poland needs the whole sentence in Polish, and Polish doesn't just swap the
-words: "3 items" is "3 produkty", but "5 items" is "5 produktów". A
-**message** is a piece of text for people, written once in the program's
-own language, with a translation for each other language kept beside the
-code.
+A **message** is text for people. You write it once in the program's own
+language, and each other language gets a translation in a file beside the
+code. A message can also change its words with a number: in Polish,
+"3 items" is "3 produkty" but "5 items" is "5 produktów".
 
-A message has three parts:
+A message has two parts:
 
 - Its **declaration** in Nomi: a name, typed parameters, and the text in
   the **source locale**, the language the program is written in (English
   unless you say otherwise).
 - Its **translations**, one per locale, in **catalogs**: one TOML file per
   locale for each Nomi file that declares messages.
-- `Message.format`, which writes the message in a reader's locale.
+
+`Message.format` writes it in a reader's locale.
 
 The text uses
 [MessageFormat 2](https://www.unicode.org/reports/tr35/tr35-messageFormat.html),
@@ -42,15 +40,16 @@ pub message cart_count(count: Int) `
 It reads like this:
 
 - `message cart_count(count: Int)` declares a function, `cart_count`, that
-  takes an `Int` and returns a [`Message`](/reference/message/). It is
-  called like any other function of its file: `cart.cart_count(3)`.
+  takes an `Int` and returns a [`Message`](/reference/message/). Call it
+  as you would any function in `cart.nomi`: `cart.cart_count(3)`.
 - The text goes in backticks. Inside it, `$count` is the parameter.
 - `.input {$count :integer}` says how to read `$count`: as a whole number.
   `:integer` is a **function**, MessageFormat's word for what turns a
   value into text.
 - `.match $count` chooses one of the lines below it by the number's
-  [plural category](#plural-categories). Each line is a **variant**: a
-  **key**, such as `one`, then its text in `{{...}}`.
+  [plural category](#plural-categories). Each line is a **variant** (the
+  compiler calls a variant an *arm*): a **key**, such as `one`, then its
+  text in `{{...}}`.
 - `*` matches anything no other key matches. Every `.match` must have one.
 - `{$count}` inside a variant writes the number, formatted for the
   reader's locale.
@@ -136,15 +135,15 @@ message, and its arguments. `Message.format` picks the text for the locale
 and fills it in. So a function can return a `Message` without knowing who
 will read it, and the code that knows the reader's locale formats it.
 
-A locale the program has no translation for gets the English text. A
-locale near one it has gets that one's: `pl-PL` shows the Polish.
+A locale the program has no translation for gets the source locale's text.
+A locale near one it has gets that one's: `pl-PL` shows the Polish.
 
 ## Plural categories
 
 English has two forms of a noun for counting: "1 item" and "2 items". Other
 languages have more. Polish has three for whole numbers, plus one for
-fractions, and the form doesn't just grow with the number: 22 uses the same
-form as 2. CLDR gives each form a name, called a **plural category**, and
+fractions, and the form doesn't follow the size of the number: 22 takes the
+same form as 2. CLDR gives each form a name, called a **plural category**, and
 lists which numbers take it in each language:
 
 | Category | English | Polish |
@@ -157,8 +156,7 @@ lists which numbers take it in each language:
 A `.match` on a count has a variant for each category the language uses,
 and `*` stands for `other`. English needs `one` and `*`. The Polish text
 above needs `one`, `few` and `many` as well. Its `*` variant is for
-fractions, which an `Int` never has, so this program never shows it. It
-still has to be there. Other languages use `zero` and `two` too, and some,
+fractions, which an `Int` never has. Other languages use `zero` and `two` too, and some,
 such as Japanese, use `other` alone.
 
 Count with an `Int` or a `Decimal`. A `Decimal` keeps the digits you wrote,
@@ -173,13 +171,21 @@ language's rules, and every new language needs another branch that only a
 programmer can change. Put the words in a message instead, and let each
 translation choose its own forms.
 
+## Choosing by an enum
+
+A message can also choose by an enum: `:string` reads an enum value as the
+name of its variant, and `.match` then needs a key for every one, as
+`order_status` on [the full cart page](#lists-and-messages-inside-messages)
+shows.
+
 ## What the compiler checks
 
 The compiler reads the catalogs with the program and holds each
 translation to its message. Every one of these is an error:
 
 - A locale in `locales` has no translation of a message.
-- A catalog entry names no message, or a catalog belongs to no Nomi file.
+- A catalog entry names no message, a catalog belongs to no Nomi file, or
+  a catalog directory is for a locale `[i18n]` doesn't list.
 - A text uses a parameter the message doesn't have. The English text must
   use every parameter, so a translator can see what each one is for.
 - A function is used on the wrong type, such as `:integer` on a `String`.
@@ -206,27 +212,6 @@ every locale. In a catalog, the editor completes message names, parameter
 names after `$`, and the keys a `.match` needs. Its quick fixes add a
 missing translation (a copy of the English with every variant the locale
 needs, ready to translate) and add missing variants.
-
-## Choosing by an enum
-
-A message can also choose by an enum. `:string` reads an enum value as the
-name of its variant, and `.match` then needs a variant for every one:
-
-```nomi
-/// Where the customer's order is.
-pub message order_status(status: Status) `
-    .input {$status :string}
-    .match $status
-    Pending {{Your order is waiting to ship}}
-    Shipped {{Your order is on its way}}
-    Delivered {{Your order was delivered}}
-    * {{Your order is on its way}}
-    `
-```
-
-The `*` variant can't be reached here, since the three keys cover every
-`Status`. MessageFormat still requires it, so that other tools can read the
-text.
 
 ## Lists, and messages inside messages
 
@@ -260,6 +245,7 @@ fn main() {
     lines = [
         cart.cart_count(3),
         cart.order_status(.Shipped),
+        cart.watching(["Anna"]),
         cart.watching(["Anna", "Ben", "Chloé"]),
         cart.greeting("Anna", cart.cart_count(22)),
     ]
@@ -375,22 +361,21 @@ locales = ["en", "pl"]
 <!-- expect
 3 items in your cart
 Your order is on its way
+Anna is watching this item
 Anna, Ben, and Chloé are watching this item
 Anna, you have 22 items in your cart
 3 produkty w koszyku
 Zamówienie zostało wysłane
+Anna ogląda ten produkt
 Anna, Ben i Chloé oglądają ten produkt
 Anna, masz 22 produkty w koszyku
 -->
 
-What each line shows:
+Two of the lines need more than a plain translation:
 
-- **The badge.** One English plural becomes three Polish forms.
-- **The order status.** Each variant of `Status` gets its own sentence.
 - **The watchers.** The names are joined in each locale's way: English puts
-  a comma before "and", Polish uses "i". The verb follows how many people
-  there are: one person "ogląda" (is watching), more "oglądają". Polish
-  needs `one`, `few` and `many` here, as it does for any count.
+  a comma before "and", Polish uses "i". The verb follows the number of
+  people: one person "ogląda" (is watching), more "oglądają".
 - **The greeting.** The cart badge inside it is formatted in the same
   locale as the greeting, so the Polish reads "22 produkty".
 
@@ -462,9 +447,8 @@ Razem: 27,35 USD
 Wysyłka: wtorek, 20 października
 -->
 
-The compiler checks the types here as well. `:currency` on a `Decimal` is
-an error, since a `Decimal` has no currency, and so is `:date` on a `Time`.
-A translation can also choose its words by the day of the week with
+The compiler checks the types here as well: `:currency` on a `Decimal` is
+an error, since a `Decimal` has no currency. A translation can also choose its words by the day of the week with
 `:nomi:weekday`, which the [`std/message` reference](/reference/message/)
 describes.
 
@@ -478,8 +462,8 @@ English never shows this, so one English sentence becomes several Polish
 ones.
 
 A `noun` declaration names a thing a message can talk about. Its text is
-the English word, as a small message whose `$count` says how many there
-are. The catalog gives the noun's Polish `gender` and its forms, and the
+the English word, written as a small message over `$count`, so it can say
+"book" or "books". The catalog gives the noun's Polish `gender` and its forms, and the
 translation of a message chooses a variant by the gender with
 `:nomi:gender`:
 
@@ -582,8 +566,9 @@ Your laptop has shipped. | Twój laptop został wysłany.
 
 `{$product :nomi:noun}` writes the noun. Polish calls a thing such as a
 laptop `inanimate`, one of three kinds of masculine. The `nominative` is the
-noun's plain form; a message can ask for others, such as the `genitive`
-after "brak" ("no ... left").
+noun's plain form; a message can ask for another form with `case=`, as in
+`{$product :nomi:noun case=genitive}`, the form after "brak"
+("no ... left").
 
 The compiler holds every noun to every message, since a message can be
 given any noun the program declares. Every Polish noun needs a gender and
@@ -601,15 +586,16 @@ and these checks in full.
 - `source_locale`: the language of the `message` declarations' own text.
   It is `"en"` when left out.
 - `locales`: the locales the program supports. Each must have every
-  message, in its own catalog or in a nearer locale's: `pt-PT` (Portugal's
+  message, in its own catalog or in a parent locale's: `pt-PT` (Portugal's
   Portuguese) may leave out what `pt` already says.
 - `partial_locales`: locales that may leave messages out. A missing or
   stale message shows in the source locale instead. This suits a
   translation that is still being written.
 - `catalogs`: the directory that holds a directory of catalogs per locale.
   It is `"locales"` when left out.
-- `web_embedded`: the locales a browser build puts in the program itself,
-  as [Messages in the browser](#messages-in-the-browser) explains.
+- `web_embedded`: the locales a browser build puts in `app.wasm`, the
+  source locale when left out, as
+  [Messages in the browser](#messages-in-the-browser) explains.
 
 ```toml
 # nomi.toml
@@ -665,10 +651,11 @@ $ nomi messages accept pl cart_count
 It records the new English as the entry's `source`, and the error goes
 away. The editor's quick fix does the same.
 
-A program can also take fixed translations while it runs, from a
+A program can also load corrected translations while it runs, from a
 translation service, with
-[`Catalog.load`](/reference/message/#catalogload). It checks each entry the
-way the compiler does, and leaves out any that fail.
+[`Catalog.load`](/reference/message/#catalogload). It checks each entry as
+the compiler does and returns the ones it rejects; pass the catalog to
+`Message.format` as `catalogs:`.
 
 ## Messages in the browser
 
