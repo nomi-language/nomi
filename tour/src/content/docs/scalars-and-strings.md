@@ -1,6 +1,6 @@
 ---
 title: Scalars & Strings
-description: Integers, floats, decimals, booleans, strings and bytes.
+description: Integers, floats, decimals, booleans, strings, bytes and regular expressions.
 ---
 
 Nomi has three number types: [`Int`](/reference/int/),
@@ -9,6 +9,8 @@ basic types are [`Bool`](/reference/bool/),
 [`String`](/reference/strings/#type-string), and
 [`Byte`](/reference/bytes/#type-byte) and
 [`Bytes`](/reference/bytes/#type-bytes) for binary data.
+The chapter ends with [regular expressions](#regular-expressions), which
+the `String` functions take for finding, splitting and replacing text.
 
 ## Numbers, booleans, operators
 
