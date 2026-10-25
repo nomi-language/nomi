@@ -8951,120 +8951,9 @@ func containsTypeVar(t Type) bool {
 	return false
 }
 
-// shouldReportUnifyError decides whether a failed unification in a generic
-// call should surface as a user-visible type error. We report when the
-// parameter's shape is statically fixed by the signature — interface-typed
-// parameters with fixed type-arg shapes (e.g. Iter<#(K, V)>) and
-// anon-struct parameters whose fields commit to a constructed shape (e.g.
-// #{tail: List<T>}). Other unification failures — partially-solved lambda
-// bodies, bare-TypeParam parameters, etc. — are left for downstream checks
-// to surface so we don't regress historically permissive inference paths.
-func shouldReportUnifyError(paramTy, argTy Type) bool {
-	switch p := paramTy.(type) {
-	case *InterfaceType:
-		if len(p.TypeArgs) == 0 {
-			return false
-		}
-		for _, a := range p.TypeArgs {
-			switch a.(type) {
-			case *TupleType, *PrimitiveType, *ListType, *MapType, *StructType, *EnumType, *DistinctType:
-				return true
-			}
-		}
-		return false
-	case *AnonStructType:
-		// *AnonStructType in the inner switch covers nested anon-struct
-		// fields (e.g. #{pair: #{a: Int, b: Int}}); the InterfaceType branch
-		// omits it because anon-struct interface type-args are unused today.
-		for _, f := range p.Fields {
-			switch f.Type.(type) {
-			case *TupleType, *PrimitiveType, *ListType, *MapType, *StructType, *EnumType, *DistinctType, *AnonStructType:
-				return true
-			}
-		}
-		return false
-	}
-	return false
-}
-
-// concreteSlotConflict reports whether a generic parameter's type and an
-// argument's type hold two different primitives at the same place inside a
-// tuple, list, map, record or nominal type's arguments: `#(Float, T)` given
-// `#(Int, String)`, `List<#(Float, T)>` given `List<#(Int, String)>`. No
-// solution of the type parameters beside that place makes the argument fit,
-// so the failed unification is the argument's error, as it is for the same
-// argument to a parameter with no type parameter in it. Function types and
-// interfaces are not walked: their mismatches stay with the checks that own
-// them.
-func concreteSlotConflict(param, arg Type) bool {
-	param = resolveTypeVar(param)
-	arg = resolveTypeVar(arg)
-	if param == nil || arg == nil {
-		return false
-	}
-	switch p := param.(type) {
-	case *PrimitiveType:
-		a, ok := arg.(*PrimitiveType)
-		return ok && !TypeAssignable(p, a)
-	case *TupleType:
-		a, ok := arg.(*TupleType)
-		if !ok || len(a.Elems) != len(p.Elems) {
-			return false
-		}
-		for i := range p.Elems {
-			if concreteSlotConflict(p.Elems[i], a.Elems[i]) {
-				return true
-			}
-		}
-	case *ListType:
-		a, ok := arg.(*ListType)
-		return ok && concreteSlotConflict(p.Elem, a.Elem)
-	case *MapType:
-		a, ok := arg.(*MapType)
-		return ok && (concreteSlotConflict(p.Key, a.Key) || concreteSlotConflict(p.Val, a.Val))
-	case *AnonStructType:
-		a, ok := arg.(*AnonStructType)
-		if !ok {
-			return false
-		}
-		byName := make(map[string]Type, len(a.Fields))
-		for _, f := range a.Fields {
-			byName[f.Name] = f.Type
-		}
-		for _, f := range p.Fields {
-			if at, ok := byName[f.Name]; ok && concreteSlotConflict(f.Type, at) {
-				return true
-			}
-		}
-	case *StructType:
-		a, ok := arg.(*StructType)
-		return ok && sameNominalIdentity(p.Origin, p.Name, a.Origin, a.Name) && typeArgsConflict(p.TypeArgs, a.TypeArgs)
-	case *EnumType:
-		a, ok := arg.(*EnumType)
-		return ok && sameNominalIdentity(p.Origin, p.Name, a.Origin, a.Name) && typeArgsConflict(p.TypeArgs, a.TypeArgs)
-	}
-	return false
-}
-
-// typeArgsConflict is concreteSlotConflict over two nominal types' arguments.
-func typeArgsConflict(params, args []Type) bool {
-	if len(params) != len(args) {
-		return false
-	}
-	for i := range params {
-		if concreteSlotConflict(params[i], args[i]) {
-			return true
-		}
-	}
-	return false
-}
-
 // isSolvedParam reports whether a parameter type, after substituting the
 // type params solved by earlier arguments, has become fully concrete (no
-// unsolved type param and no inference var). When it has, a later argument
-// that fails to unify is a genuine multi-occurrence conflict — the type var
-// was pinned by an earlier argument — and must be enforced, rather than left
-// to the permissive `shouldReportUnifyError` fallback.
+// unsolved type param and no inference var).
 func isSolvedParam(substituted Type) bool {
 	return substituted != nil && !ContainsTypeParam(substituted) && !containsTypeVar(substituted)
 }
@@ -9150,14 +9039,12 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 		}
 	}
 	substituted := Substitute(param, subs)
-	// An interface value never stands where a concrete type is expected,
-	// whatever the type variables solve to: `fn f<T>(xs: List<T>)` called
-	// with an Iter.
-	if ifaceNarrows(substituted, argTy) {
-		c.report(expectedGot(substituted).WithHint(mismatchHint(substituted, argTy)))
-		return
-	}
-	if isSolvedParam(substituted) {
+	// A parameter the earlier arguments made concrete, or that holds only
+	// the enclosing function's own type parameters (rigid here), admits the
+	// relations argSatisfiesConcreteParam names beyond unification: an
+	// interface impl, a patch for a Partial<T>, any function for a
+	// Unit-result callback (`Iter.each(xs, fn _x -> 5)` in a generic body).
+	if substituted != nil && !c.containsForeignTypeParam(substituted) && !containsTypeVar(substituted) {
 		if !c.argSatisfiesConcreteParam(argTy, substituted, line, col) {
 			hint := c.defaultedFuncValueHint(substituted, argTy, arg)
 			if hint == "" {
@@ -9167,38 +9054,17 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 		}
 		return
 	}
-	// A function value with the wrong number of parameters never unifies,
-	// whatever the type variables solve to. The permissive fallback below
-	// let `Maybe.map(m, parse)` through for a `parse` with a defaulted second
-	// parameter, and the program was BLOCKED at run time.
-	if funcArityDiffers(substituted, argTy) {
-		c.report(expectedGot(substituted).WithHint(c.defaultedFuncValueHint(substituted, argTy, arg)).WithHint(mismatchHint(substituted, argTy)))
+	// A patch for a Partial<T> whose T no argument has solved yet
+	// (`Struct.update(updates: p, original: u)`, the patch named first) is
+	// not judged here: what it may hold depends on the struct T becomes.
+	if pt, ok := resolveTV(substituted).(*PartialType); ok && (ContainsTypeParam(pt.Inner) || containsTypeVar(pt.Inner)) {
 		return
 	}
-	// A function value is never a non-function, and the reverse: no
-	// substitution turns `(String) -> Maybe<Int>` into a `Maybe<T>`. The
-	// permissive fallback below let `Maybe.with_default(f, 0)` through, and
-	// the program was BLOCKED at run time (func_value_shape.go).
-	if funcShapeDiffers(substituted, argTy) {
-		c.report(expectedGot(substituted))
-		return
-	}
-	// The same holds for any two different type constructors: no
-	// substitution makes a `Set<T>` of Unit or a `List<T>` of a String. The
-	// fallback below let `Set.size({})` through, and the program could not
-	// run.
-	if headDiffers(substituted, argTy) {
-		c.report(expectedGot(substituted))
-		return
-	}
-	if !shouldReportUnifyError(param, argTy) && !concreteSlotConflict(param, argTy) {
-		return
-	}
-	if pipe != nil {
-		c.report(c.pipeHeadMismatch(pipe, substituted, argTy).WithHint(mismatchHint(substituted, argTy)))
-		return
-	}
-	c.addMismatch(line, col, substituted, argTy, c.typef("%s: expected %s, got %s", label, substituted, argTy))
+	// Every other failed unification is the argument's error: the parameter
+	// still holds a type parameter, and no solution of it makes the argument
+	// fit (`#(Float, T)` given `#(Int, String)`, `Set<T>` given Unit,
+	// `Maybe<T>` given a function), so the call could never be lowered.
+	c.report(expectedGot(substituted).WithHint(c.defaultedFuncValueHint(substituted, argTy, arg)).WithHint(mismatchHint(substituted, argTy)))
 }
 
 // functionJoinHint explains a rejected argument whose function type would be
@@ -9634,7 +9500,10 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		arg := n.Args[i]
 		slot := i
 		label := positionalArgLabel(i)
-		errLine, errCol := n.Line, 1
+		errLine, errCol := nodeLineCol(arg)
+		if errLine == 0 {
+			errLine, errCol = n.Line, 1
+		}
 		if na, ok := arg.(*ast.NamedArg); ok {
 			slot = namedArgSlot(na.Name, defParams)
 			label = namedArgLabel(na.Name)
