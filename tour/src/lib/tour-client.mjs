@@ -473,8 +473,12 @@ async function enhance(pre) {
   let cleanFormatSource = null;
   let blockedFormatSource = null;
   let composing = false;
+  // The page's text stays as the page wrote it until the reader edits the
+  // block: a run on load never reformats it.
+  let edited = false;
   const scheduleAutoFormat = (source) => {
     clearTimeout(formatDebounce);
+    if (!edited) return;
     const reason = autoFormatSkipReason(ta, composing);
     if (reason || ta.value !== source) {
       if (reason === "cursor" && ta.value === source) blockedFormatSource = source;
@@ -534,6 +538,7 @@ async function enhance(pre) {
 
   let debounce;
   ta.addEventListener("input", () => {
+    edited = true;
     hideTooltip();
     clearTimeout(formatDebounce);
     cleanFormatSource = null;
@@ -692,6 +697,9 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   let formatToken = 0;
   let cleanFormatSnapshots = null;
   let blockedFormatSnapshots = null;
+  // As in a single-file editor, the tabs keep the page's text until the
+  // reader edits one of them.
+  let edited = false;
 
   const paint = (p) => {
     p.code = p.ta.value;
@@ -733,6 +741,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 
   const scheduleAutoFormat = (snapshots) => {
     clearTimeout(formatDebounce);
+    if (!edited) return;
     const blockedByCursor = snapshots.some((s) => (
       s.p.ta.value === s.body && autoFormatSkipReason(s.p.ta, s.p.composing) === "cursor"
     ));
@@ -828,6 +837,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       );
     }
     p.ta.addEventListener("input", () => {
+      edited = true;
       hideTooltip();
       clearTimeout(formatDebounce);
       cleanFormatSnapshots = null;
