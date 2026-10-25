@@ -40,7 +40,8 @@ const builtinGoldenPath = "testdata/builtins.golden"
 var builtinCheckedRows = map[string]bool{
 	"decimal.Decimal.from_int": true, "decimal.Decimal.from_string": true, "decimal.Decimal.to_int": true,
 	"decimal.Decimal.to_float": true, "decimal.Decimal.from_float": true, "decimal.Decimal.divide": true,
-	"decimal.Decimal.round": true, "decimal.Decimal.normalize": true, "decimal.Decimal.scale": true,
+	"decimal.Decimal.divide_exact": true,
+	"decimal.Decimal.round":        true, "decimal.Decimal.normalize": true, "decimal.Decimal.scale": true,
 	"strings.String.repeat": true, "int.Int.shift_left": true, "int.Int.shift_right": true,
 	"bytes.Bytes.to_list": true, "bytes.Bytes.from_list": true, "bytes.Bytes.hash": true,
 	"strings.String.normalize": true, "strings.String.to_literal": true, "io.read_file": true, "io.write_file": true,
@@ -152,25 +153,26 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 	decimals := []any{dec(t, "1.50"), dec(t, "-0.001"), dec(t, "42"), dec(t, "123456789012345678901234.5"), dec(t, "0")}
 	modes := []string{"HalfEven", "HalfUp", "Down", "Floor", "Ceiling", "Up", "Unnecessary"}
 	cases := map[string][][]any{
-		"decimal.Decimal.from_int":    {{iv(0)}, {iv(-5)}, {iv(math.MaxInt64)}, {iv(math.MinInt64)}},
-		"decimal.Decimal.from_string": {{sv("1.50")}, {sv("abc")}, {sv("-0.001")}, {sv("")}, {sv("1e5")}, {sv(" 2")}},
-		"decimal.Decimal.to_float":    {},
-		"decimal.Decimal.to_int":      {},
-		"decimal.Decimal.normalize":   {},
-		"decimal.Decimal.scale":       {},
-		"decimal.Decimal.from_float":  {},
-		"decimal.Decimal.divide":      {},
-		"decimal.Decimal.round":       {},
-		"strings.String.repeat":       {{sv("ab"), iv(3)}, {sv("x"), iv(0)}, {sv("é"), iv(2)}, {sv("x"), iv(-1)}},
-		"int.Int.shift_left":          {{iv(1), iv(3)}, {iv(1), iv(63)}, {iv(1), iv(64)}, {iv(-8), iv(1)}, {iv(1), iv(-1)}},
-		"int.Int.shift_right":         {{iv(8), iv(3)}, {iv(-8), iv(1)}, {iv(1), iv(64)}, {iv(1), iv(-1)}},
-		"bytes.Bytes.to_list":         {{rt.Bytes("")}, {rt.Bytes("ab\xff")}},
-		"bytes.Bytes.from_list":       {{rtList()}, {rtList(rt.Byte(1), rt.Byte(255))}},
-		"bytes.Bytes.hash":            {{rt.Bytes("")}, {rt.Bytes("ab")}, {rt.Bytes("ab\xff")}},
-		"strings.String.normalize":    {},
-		"strings.String.to_literal":   {{sv("")}, {sv("plain é 🙂")}, {sv("a\tb\nc\rd")}, {sv(`q"b\s`)}, {sv("$5 ${x} \\${y}")}, {sv("\x00\x1f\x7f")}},
-		"io.read_file":                {{sv(existing)}, {sv(filepath.Join(dir, "missing.txt"))}, {sv(dir)}},
-		"io.write_file":               {{sv(filepath.Join(dir, "out.txt")), sv("written")}, {sv(filepath.Join(dir, "no", "such", "dir.txt")), sv("x")}},
+		"decimal.Decimal.from_int":     {{iv(0)}, {iv(-5)}, {iv(math.MaxInt64)}, {iv(math.MinInt64)}},
+		"decimal.Decimal.from_string":  {{sv("1.50")}, {sv("abc")}, {sv("-0.001")}, {sv("")}, {sv("1e5")}, {sv(" 2")}},
+		"decimal.Decimal.to_float":     {},
+		"decimal.Decimal.to_int":       {},
+		"decimal.Decimal.normalize":    {},
+		"decimal.Decimal.scale":        {},
+		"decimal.Decimal.from_float":   {},
+		"decimal.Decimal.divide":       {},
+		"decimal.Decimal.divide_exact": {},
+		"decimal.Decimal.round":        {},
+		"strings.String.repeat":        {{sv("ab"), iv(3)}, {sv("x"), iv(0)}, {sv("é"), iv(2)}, {sv("x"), iv(-1)}},
+		"int.Int.shift_left":           {{iv(1), iv(3)}, {iv(1), iv(63)}, {iv(1), iv(64)}, {iv(-8), iv(1)}, {iv(1), iv(-1)}},
+		"int.Int.shift_right":          {{iv(8), iv(3)}, {iv(-8), iv(1)}, {iv(1), iv(64)}, {iv(1), iv(-1)}},
+		"bytes.Bytes.to_list":          {{rt.Bytes("")}, {rt.Bytes("ab\xff")}},
+		"bytes.Bytes.from_list":        {{rtList()}, {rtList(rt.Byte(1), rt.Byte(255))}},
+		"bytes.Bytes.hash":             {{rt.Bytes("")}, {rt.Bytes("ab")}, {rt.Bytes("ab\xff")}},
+		"strings.String.normalize":     {},
+		"strings.String.to_literal":    {{sv("")}, {sv("plain é 🙂")}, {sv("a\tb\nc\rd")}, {sv(`q"b\s`)}, {sv("$5 ${x} \\${y}")}, {sv("\x00\x1f\x7f")}},
+		"io.read_file":                 {{sv(existing)}, {sv(filepath.Join(dir, "missing.txt"))}, {sv(dir)}},
+		"io.write_file":                {{sv(filepath.Join(dir, "out.txt")), sv("written")}, {sv(filepath.Join(dir, "no", "such", "dir.txt")), sv("x")}},
 	}
 	// A Json tree is the one the json.Json.decode adapter builds (held to the
 	// recorded hosts' outcomes in the RtFuncs suite), rebuilt as another
@@ -225,7 +227,11 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 			cases["decimal.Decimal.divide"] = append(cases["decimal.Decimal.divide"], []any{d, dec(t, "3"), iv(2), mode(m)})
 		}
 		cases["decimal.Decimal.divide"] = append(cases["decimal.Decimal.divide"], []any{d, dec(t, "0"), iv(2), mode("HalfEven")})
+		for _, by := range []string{"4", "8", "3", "0.25", "-2", "0"} {
+			cases["decimal.Decimal.divide_exact"] = append(cases["decimal.Decimal.divide_exact"], []any{d, dec(t, by)})
+		}
 	}
+	cases["decimal.Decimal.divide_exact"] = append(cases["decimal.Decimal.divide_exact"], []any{dec(t, "10.00"), dec(t, "4")})
 	for _, x := range []float64{0.1, 3.14159, -2.5, math.NaN(), math.Inf(1), 1e300} {
 		for _, m := range []string{"HalfEven", "Floor", "Unnecessary"} {
 			cases["decimal.Decimal.from_float"] = append(cases["decimal.Decimal.from_float"], []any{fv(x), iv(2), mode(m)})

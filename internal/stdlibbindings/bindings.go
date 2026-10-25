@@ -400,6 +400,7 @@ func RtFuncs() []Binding {
 		{Name: "decimal.Decimal.to_float", Fn: rt.DecimalToFloat},
 		{Name: "decimal.Decimal.from_float", Fn: rt.DecimalFromFloat},
 		{Name: "decimal.Decimal.divide", Fn: rt.DecimalDivide},
+		{Name: "decimal.Decimal.divide_exact", Fn: rt.DecimalDivideExact},
 		{Name: "decimal.Decimal.round", Fn: rt.DecimalRound},
 		{Name: "decimal.Decimal.normalize", Fn: rt.DecimalNormalize},
 		{Name: "decimal.Decimal.scale", Fn: rt.DecimalScale},

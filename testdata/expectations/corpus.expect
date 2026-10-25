@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
 records 409
-declared-cases 1378
+declared-cases 1380
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -459,10 +459,10 @@ T test result: ok. 8 passed, 0 failed
 T
 C 04-scalars-and-text/decimals/decimals_test.nomi
 E 0
-N 11
-H b7007d081e538d175a57999ccffadcffce7d47979c9692e19db1599b1f4d33df
+N 13
+H 66ceecb2bde5dc3d200a2bfb11c6b31172d0e9c09f75f81e4484cc81da783dc9
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal literals preserve display scale
-T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal operators are exact when the result terminates
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal operators are exact
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal rounding and shaping functions are explicit
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal conversions are explicit
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal debug and comparisons are scale insensitive where appropriate
@@ -470,9 +470,11 @@ T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal ran
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal set and map keys are scale insensitive
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal arithmetic supports money-shaped totals
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal arithmetic rejects mixed numeric types
-T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division by zero is a runtime error
-T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: non-terminating decimal division is a runtime error
-T test result: ok. 11 passed, 0 failed
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal has no division operator
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact keeps the quotient's scale when it terminates
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact is None when the quotient does not terminate
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact by zero is a runtime error
+T test result: ok. 13 passed, 0 failed
 T
 C 04-scalars-and-text/decimals/test_helpers.nomi
 E 1

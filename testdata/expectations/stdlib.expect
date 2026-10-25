@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 47
-declared-cases 474
+declared-cases 475
 failing 0
 C assertions
 E 0
@@ -198,31 +198,32 @@ T test result: ok. 7 passed, 0 failed
 T
 C decimal
 E 0
-N 22
-H b73a203d80b0bb92ce701a62ef9224018b7f0ae62d35762c565970206297660e
-T ok <root>/std/decimal.nomi :: impl / from_int //! test lines 39-40
-T ok <root>/std/decimal.nomi :: impl / from_string //! test lines 48-50
-T ok <root>/std/decimal.nomi :: impl / to_int //! test lines 57-58
-T ok <root>/std/decimal.nomi :: impl / to_float //! test line 66
-T ok <root>/std/decimal.nomi :: impl / from_float //! test lines 75-76
-T ok <root>/std/decimal.nomi :: impl / divide //! test lines 85-86
-T ok <root>/std/decimal.nomi :: impl / round //! test lines 94-96
-T ok <root>/std/decimal.nomi :: impl / normalize //! test lines 105-106
-T ok <root>/std/decimal.nomi :: impl / scale //! test lines 113-114
-T ok <root>/std/decimal.nomi :: impl / abs //! test line 119
-T ok <root>/std/decimal.nomi :: impl / negate //! test line 126
-T ok <root>/std/decimal.nomi :: impl / sign //! test lines 133-135
-T ok <root>/std/decimal.nomi :: impl / zero? //! test lines 146-147
-T ok <root>/std/decimal.nomi :: impl / min //! test line 154
-T ok <root>/std/decimal.nomi :: impl / max //! test line 161
-T ok <root>/std/decimal.nomi :: impl / format //! test lines 174-180
-T ok <root>/std/decimal.nomi :: impl / format_percent //! test lines 199-203
-T ok <root>/std/decimal.nomi :: impl / parse_in //! test lines 236-241
-T ok <root>/std/decimal.nomi :: impl / parse_percent_in //! test lines 254-259
-T ok <root>/std/decimal.nomi :: impl / to_string //! test lines 316-317
-T ok <root>/std/decimal.nomi :: impl / empty_sum //! test lines 329-330
-T ok <root>/std/decimal.nomi :: impl / step_by //! test line 383
-T test result: ok. 22 passed, 0 failed
+N 23
+H 0a7412c06f0ac4e6fc870e9957f18a64ac2841bd5f432ac7b9c5dd2cdf37ea83
+T ok <root>/std/decimal.nomi :: impl / from_int //! test lines 41-42
+T ok <root>/std/decimal.nomi :: impl / from_string //! test lines 50-52
+T ok <root>/std/decimal.nomi :: impl / to_int //! test lines 59-60
+T ok <root>/std/decimal.nomi :: impl / to_float //! test line 68
+T ok <root>/std/decimal.nomi :: impl / from_float //! test lines 77-78
+T ok <root>/std/decimal.nomi :: impl / divide //! test lines 87-88
+T ok <root>/std/decimal.nomi :: impl / divide_exact //! test lines 97-100
+T ok <root>/std/decimal.nomi :: impl / round //! test lines 108-110
+T ok <root>/std/decimal.nomi :: impl / normalize //! test lines 119-120
+T ok <root>/std/decimal.nomi :: impl / scale //! test lines 127-128
+T ok <root>/std/decimal.nomi :: impl / abs //! test line 133
+T ok <root>/std/decimal.nomi :: impl / negate //! test line 140
+T ok <root>/std/decimal.nomi :: impl / sign //! test lines 147-149
+T ok <root>/std/decimal.nomi :: impl / zero? //! test lines 160-161
+T ok <root>/std/decimal.nomi :: impl / min //! test line 168
+T ok <root>/std/decimal.nomi :: impl / max //! test line 175
+T ok <root>/std/decimal.nomi :: impl / format //! test lines 188-194
+T ok <root>/std/decimal.nomi :: impl / format_percent //! test lines 213-217
+T ok <root>/std/decimal.nomi :: impl / parse_in //! test lines 250-255
+T ok <root>/std/decimal.nomi :: impl / parse_percent_in //! test lines 268-273
+T ok <root>/std/decimal.nomi :: impl / to_string //! test lines 330-331
+T ok <root>/std/decimal.nomi :: impl / empty_sum //! test lines 343-344
+T ok <root>/std/decimal.nomi :: impl / step_by //! test line 393
+T test result: ok. 23 passed, 0 failed
 T
 C duration
 E 0

@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 397
+records 395
 declared-cases 0
 failing 82
 C assert_subject_test.nomi@52b656b5ada294aa
@@ -4740,10 +4740,10 @@ T       r
 T         = #Rev{alpha: 2, zeta: 1}
 T test result: FAILED. 1 passed, 1 failed
 T
-C internal/irbuild/testdata/decimal.nomi@864626fc44500179
+C internal/irbuild/testdata/decimal.nomi@cd095987315d11fb
 E 1
 N 0
-H 229e2c21371263be449205c45d5461e37e77734ba2f8911a0e42eeabaaefe6dc
+H ec3e6a57ca80527803f2c89b71c6623739fff37a65226ee991e9cf5c2a2c245d
 T ok <dir>/decimal.nomi :: literals keep their scale and render it
 T ok <dir>/decimal.nomi :: arithmetic is exact, which is what a Float cannot be
 T ok <dir>/decimal.nomi :: equality is scale-insensitive while scale is significant
@@ -4752,7 +4752,7 @@ T ok <dir>/decimal.nomi :: Debug appends d where Display does not, and that is t
 T ok <dir>/decimal.nomi :: sign, abs and negate preserve scale in both directions
 T ok <dir>/decimal.nomi :: normalize strips fractional zeros only
 T ok <dir>/decimal.nomi :: every rounding mode, on a tie and on both signs
-T ok <dir>/decimal.nomi :: divide rounds at a named scale where the operator is exact-or-trap
+T ok <dir>/decimal.nomi :: divide rounds at a named scale
 T ok <dir>/decimal.nomi :: conversions are explicit and total only where they can be
 T ok <dir>/decimal.nomi :: Int64's boundary round-trips, and one step past it does not
 T ok <dir>/decimal.nomi :: min and max pick by value, not by scale
@@ -4795,7 +4795,7 @@ T set has absent = False
 T returned = %{0.99 => 1, 19.99 => 2}
 T total = 2
 T
-C internal/irbuild/testdata/decimal_render.nomi@31e6a146c76f086c
+C internal/irbuild/testdata/decimal_render.nomi@a9737508f303babf
 E 0
 N 0
 H 8c31c62013b19d31f7b8835102ee8c32aff6a65c071f9db87f3f31f242b9dbff
@@ -9179,34 +9179,6 @@ T 0
 T --- stderr ---
 T line 5: division by zero
 T
-C main.nomi@7baf7353f5b95950
-E 1
-N 0
-H ff57c8c6c9ec3e8bc89fc71f3d35a918aa77b8869b0c3ce3edd852377cf2d92f
-S -- main.nomi 61 --
-S import std/io
-S fn main() {
-S  io.print(Divide.divide(1d, 3d))
-S }
-S
-S
-T --- stderr ---
-T line 3: non-terminating decimal division; use Decimal.divide(a, b, scale, mode) for explicit rounding
-T
-C main.nomi@aeb020460b63fa82
-E 1
-N 0
-H 9c01b95290c287fb943f06f343dc12886f6c8f442bb9d3c9462b8ecbe5b6689b
-S -- main.nomi 61 --
-S import std/io
-S fn main() {
-S  io.print(Divide.divide(1d, 0d))
-S }
-S
-S
-T --- stderr ---
-T line 3: decimal division by zero
-T
 C main.nomi@b01385b9248f4d13
 E 1
 N 0
@@ -10092,7 +10064,7 @@ T ok <dir>/type_argument_inference_test.nomi :: generic interface type arguments
 T ok <dir>/type_argument_inference_test.nomi :: generic interface type arguments project through bounds
 T test result: ok. 2 passed, 0 failed
 T
-C tests/12-derives-and-standard-interfaces/add_test.nomi@54131402625a0858
+C tests/12-derives-and-standard-interfaces/add_test.nomi@77c10abbe32eed29
 E 0
 N 0
 H 38c4a41ef62e680068ef18d3f599594fa603c6db4667e425f53afe007bb0f1c0
