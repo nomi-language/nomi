@@ -18,8 +18,9 @@ import (
 // locale's. Lenient also reads names in any width and either case, with or
 // without their final period, any run of spaces and punctuation where the
 // pattern has literal text, a four-digit year where it has two, and space
-// around the text. A two-digit year is 2000 plus its digits. Neither
-// guesses the locale.
+// around the text. A two-digit year is 2000 plus its digits, whether the
+// locale's pattern writes the year as `yy` or as `y`. Neither guesses the
+// locale.
 //
 // The answer crosses as text: `=` and the value's ISO 8601 form, or `!`
 // and why the text does not read (calendar's Error.InvalidFormat), or `?`
@@ -105,7 +106,11 @@ func (c calendarIn) read(text string, fields []cldrdata.DateField, date, time, l
 			if err != "" {
 				return "!" + err
 			}
-			if f.Count == 2 && digits == 2 {
+			// A locale's `y` and `yy` read two digits as a two-digit year,
+			// as ICU does: German's medium `dd.MM.y` reads `20.10.26` as
+			// 2026. A fixed pattern's `y` reads the year itself, so
+			// parse_with reads back what to_string_with writes for year 26.
+			if digits == 2 && (f.Count == 2 || f.Count == 1 && c.d != nil) {
 				n += 2000
 			}
 			v.year = n

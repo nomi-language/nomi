@@ -110,6 +110,39 @@ func TestStylesWriteTheLocalesPatterns(t *testing.T) {
 	}
 }
 
+// A two-digit year is 2000 plus its digits whether the locale's pattern
+// writes the year as `yy` (German short, `dd.MM.yy`) or as `y` (German
+// medium, `dd.MM.y`), strict or lenient. Three or four digits are the year
+// itself, and so is a fixed pattern's `y`.
+func TestATwoDigitYearIsInThisCentury(t *testing.T) {
+	d := cldrfull.Full()
+	for _, c := range []struct {
+		text, locale, spec string
+		lenient            bool
+		want               string
+	}{
+		{"20.10.26", "de", "short/-", false, "=2026-10-20"},
+		{"20.10.26", "de", "short/-", true, "=2026-10-20"},
+		{"20.10.26", "de", "medium/-", false, "=2026-10-20"},
+		{"20.10.26", "de", "medium/-", true, "=2026-10-20"},
+		{"20.10.2026", "de", "medium/-", false, "=2026-10-20"},
+		{"20.10.2026", "de", "short/-", true, "=2026-10-20"},
+		{"20.10.926", "de", "medium/-", false, "=0926-10-20"},
+		{"Oct 20, 26", "en", "medium/-", false, "=2026-10-20"},
+		{"10/20/99", "en", "short/-", false, "=2099-10-20"},
+	} {
+		if got := ParseStyle(d, c.text, c.locale, c.spec, c.lenient); got != c.want {
+			t.Errorf("%s %s %q lenient=%v: %q, want %q", c.locale, c.spec, c.text, c.lenient, got, c.want)
+		}
+	}
+	if got := ParsePattern("26-10-20", "y-MM-dd", true, false); got != "=0026-10-20" {
+		t.Errorf("fixed y-MM-dd: %q, want =0026-10-20", got)
+	}
+	if got := ParsePattern("26-10-20", "yy-MM-dd", true, false); got != "=2026-10-20" {
+		t.Errorf("fixed yy-MM-dd: %q, want =2026-10-20", got)
+	}
+}
+
 // Money writes the locale's currency pattern with the currency's symbol,
 // the alphabetic-symbol form where letters meet digits, the currency's
 // minor digits at least, and its name in the amount's plural form.
