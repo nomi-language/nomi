@@ -103,7 +103,7 @@ a cart's prices is in the cart's currency.
 Adding dollars to euros gives a number with no meaning, so it stops the
 program, as an `Int` overflow does. The message names both currencies:
 
-```nomi-run
+```nomi-run error
 import {
     std/io
     std/money.Money

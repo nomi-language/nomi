@@ -405,17 +405,15 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 		}
 		t.Run(b.name, func(t *testing.T) {
 			if b.block.HasInfo(doctest.InfoError) {
-				// An error block: the error channel is the diagnostic its
-				// expect block holds, which TestTourDoctests holds the
-				// in-process front end to.
+				// An error block fails on purpose: its expect block holds
+				// what the page shows, the compile error or the run's output
+				// then its failure, which TestTourDoctests holds the
+				// in-process front end and VM to.
 				if got.Error == "" {
 					t.Errorf("block %s is an error block but the staged wasm runs it clean. Fix: %s", b.name, rebuildInstruction)
 					return
 				}
-				if got.Output != "" {
-					t.Errorf("block %s is an error block but the staged wasm printed:\n%s", b.name, got.Output)
-				}
-				if err := doctest.CheckOutput(b.block.Expected, got.Error); err != nil {
+				if err := doctest.CheckOutput(b.block.Expected, doctest.Shown(got.Output, got.Error)); err != nil {
 					t.Errorf(`STAGED TOUR WASM SHOWS ANOTHER ERROR THAN THE DOCS.
 
   block %s

@@ -300,7 +300,7 @@ function attachLiveDot(widget, expectError = false) {
     expectedBadge = document.createElement("span");
     expectedBadge.className = "nomi-expected-error";
     expectedBadge.textContent = "Expected error";
-    expectedBadge.title = "This example doesn't compile, on purpose.";
+    expectedBadge.title = "This example fails on purpose.";
     controls.append(expectedBadge);
   }
   controls.append(dot);
@@ -340,7 +340,8 @@ function expectedErrorTracker(original, live) {
   };
 }
 
-const EXPECTED_ERROR_HEADING = "This example doesn't compile, on purpose:";
+// A ```nomi-run error block fails on purpose, to compile or while it runs.
+const EXPECTED_ERROR_HEADING = "This example fails on purpose:";
 
 function mapOffsetThroughFormat(before, after, offset) {
   let prefix = 0;

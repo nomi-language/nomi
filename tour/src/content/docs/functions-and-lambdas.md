@@ -289,7 +289,7 @@ not. When both take functions, the arguments fill the parameters in order.
 
 ## Unwritten code
 
-```nomi-run
+```nomi-run error
 struct Header {
     title: String
 }

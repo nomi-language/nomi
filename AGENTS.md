@@ -1143,19 +1143,18 @@ VS Code has no tree-sitter. See `editors/vscode/README.md`.
 `src/content/docs/*.md`, listed in `astro.config.mjs`'s sidebar. A
 ` ```nomi-run ` block is doctested and becomes a live editor in the browser;
 put its expected output in a hidden `<!-- expect ... -->` block right after
-the fence. ` ```nomi-run error ` is an example that fails to compile on
-purpose: its expect block holds the error exactly as the tour shows it (copy
-it from `TestTourDoctests`' failure), the doctest fails if the block compiles
-or the error differs, and the page marks it "Expected error".
-A ` ```nomi-run ` block may stop at run time on purpose (a `todo` reached, a
-trap, an `Err` from `main`): its expect block holds what the tour shows, the
-output lines and then the failure (`todo reached at main.nomi:6: ...`,
+the fence. ` ```nomi-run error ` is an example that fails on purpose, either
+to compile or while it runs (a `todo` reached, a trap, an `Err` from
+`main`): its expect block holds what the tour shows, the compile error, or
+the output lines and then the failure (`todo reached at main.nomi:6: ...`,
 `error: div by zero`; `doctest.Shown`, the same text as the page's
-`showOutput`), and the doctest fails a run that stops without that failure
-in its expect block, or one the VM cannot run. tour.expect records such a
-block with exit 1 and its failure on stderr, as `nomi run` prints it, and
-`internal/vm`'s whole-program harness excludes a record with a nonzero exit
-(`candidateIDs`).
+`showOutput`). Copy it from `TestTourDoctests`' failure. The doctest fails
+if the block compiles and runs to the end, or if what it shows differs, and
+the page marks it "Expected error". A block without `error` whose run stops
+fails the doctest, and so does one the VM cannot run. tour.expect records a
+block that stops at run time with exit 1 and its failure on stderr, as
+`nomi run` prints it, and `internal/vm`'s whole-program harness excludes a
+record with a nonzero exit (`candidateIDs`).
 ` ```nomi-run no-run ` (output that reads the clock) must compile and is not
 run. Any other word after `nomi-run` fails the doctest. Plain ` ```nomi `
 blocks are highlighted only. Highlighting,

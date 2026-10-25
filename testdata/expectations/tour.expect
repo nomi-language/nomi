@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it.
-records 189
+records 186
 declared-cases 22
 failing 0
 C bindings-and-expressions.md:L116
@@ -477,13 +477,6 @@ T dbg line 10: transform(5, fn x -> x + 1) = 6
 T dbg line 11: transform(5, factor: 3, fn x -> x + 1) = 16
 T dbg line 12: transform(5, factor: 3, double) = 30
 T
-C functions-and-lambdas.md:L292
-E 1
-N 0
-H 7b1b6ef8fa7f89cb106760051b0ff9b7a7f0bbf6f576b738c4448b113a92afd6
-T --- stderr ---
-T todo reached at main.nomi:6: parse the header
-T
 C functions-and-lambdas.md:L49
 E 0
 N 0
@@ -896,13 +889,6 @@ N 0
 H 9a92adbc0cee38ef658c71ce1b1bf8c65668f166bfb213644c895ccb1ad07a25
 T 14
 T
-C money.md:L106
-E 1
-N 0
-H dcf6fa89bf9b4f2c7d5a2dcfccc654e50f8e5eb2a170d6ce148ccb2fe66e4c55
-T --- stderr ---
-T line 9: Money.add: the amounts are in two currencies, USD and EUR
-T
 C money.md:L134
 E 0
 N 0
@@ -994,13 +980,6 @@ N 0
 H 6e61b645b40d3f423638ce3d21fe8639e0278494df8dc771e9a5963b8661fdd5
 T dbg line 16: calculate(100, 5) = Ok(11)
 T dbg line 17: calculate(100, 0) = Err("div by zero")
-T
-C pattern-matching.md:L334
-E 1
-N 0
-H 26a5342a70c463a2bb127035a4119c64094f81804b41eddfb74429d5cb9047f9
-T --- stderr ---
-T error: div by zero
 T
 C pattern-matching.md:L374
 E 0

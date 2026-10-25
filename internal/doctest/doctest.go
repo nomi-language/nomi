@@ -20,10 +20,10 @@ type Block struct {
 
 // The words a tour ```nomi-run fence may carry after its language.
 const (
-	// InfoError marks a block that must fail to compile, on purpose. Its
-	// hidden `<!-- expect ... -->` block holds the diagnostic exactly as the
-	// tour's runner shows it, and the tour marks the block as an expected
-	// error.
+	// InfoError marks a block that fails on purpose, to compile or while it
+	// runs. Its hidden `<!-- expect ... -->` block holds what the tour's
+	// runner shows, the diagnostic or the output then the failure (Shown),
+	// and the tour marks the block as an expected error.
 	InfoError = "error"
 	// InfoNoRun marks a block that must compile but whose output differs
 	// from run to run (it reads the clock), so a doctest checks it and does

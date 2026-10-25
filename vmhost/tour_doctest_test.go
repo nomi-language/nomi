@@ -18,10 +18,10 @@ import (
 // asserts ordinary program output against
 // hidden `<!-- expect ... -->` blocks. If a block contains tests, those tests
 // are executed too and must pass. A block whose run stops (a `todo`
-// reached, a trap, an `Err` from main) passes only when its expect block
-// ends with that failure as the tour shows it (doctest.Shown). A
-// ```nomi-run error block must fail to
-// compile with the error its expect block holds, and a ```nomi-run no-run
+// reached, a trap, an `Err` from main) must be a ```nomi-run error block,
+// which fails on purpose: it must fail to compile, or compile and stop while
+// it runs, and its expect block holds what the tour shows (the compile
+// error, or the output then the failure: doctest.Shown). A ```nomi-run no-run
 // block must compile and is not run. Any other info word fails. Plain
 // ```nomi blocks are highlighted-only snippets.
 // Content lives in the Astro Starlight site at tour/src/content/docs/.
@@ -120,9 +120,7 @@ func TestTourDoctests(t *testing.T) {
 					if strings.Contains(shown, "-->") {
 						t.Fatalf("the run's text holds `-->`, which would end the hidden <!-- expect --> comment in the page:\n%s", shown)
 					}
-					if b.Expected == nil {
-						t.Fatalf("Run failed for tour block:\n%s\n\nerror: %v\n\nIf it stops on purpose, its <!-- expect ... --> block holds what the tour shows:\n%s", b.Code, err, shown)
-					}
+					t.Fatalf("Run failed for tour block:\n%s\n\nerror: %v\n\nIf it stops on purpose, mark its fence `nomi-run error` and give it an <!-- expect ... --> block holding what the tour shows:\n%s", b.Code, err, shown)
 				}
 				if hasTests {
 					var testOut bytes.Buffer
@@ -159,13 +157,17 @@ func TestTourDoctests(t *testing.T) {
 }
 
 // checkTourErrorBlock holds a ```nomi-run error block to its purpose: it
-// must fail to compile, and its hidden <!-- expect ... --> block must be the
-// error text the tour's runner shows for it, line for line.
+// must fail, either to compile or while it runs, and its hidden
+// <!-- expect ... --> block must be what the tour's runner shows for it,
+// line for line: the compile error, or the run's output then its failure.
 func checkTourErrorBlock(t *testing.T, b doctest.Block) {
 	t.Helper()
 	msg := tourCompileError(b.Code)
 	if msg == "" {
-		t.Fatalf("an error tour block compiles; drop `error` from its fence or make it fail again:\n%s", b.Code)
+		msg = tourRunFailure(t, b.Code)
+	}
+	if msg == "" {
+		t.Fatalf("an error tour block compiles and runs; drop `error` from its fence or make it fail again:\n%s", b.Code)
 	}
 	if strings.Contains(msg, "-->") {
 		t.Fatalf("the error text holds `-->`, which would end the hidden <!-- expect --> comment in the page:\n%s", msg)
@@ -176,6 +178,32 @@ func checkTourErrorBlock(t *testing.T, b doctest.Block) {
 	if err := doctest.CheckOutput(b.Expected, msg); err != nil {
 		t.Fatalf("an error tour block fails with another error:\n%s\n\n%s\n\nthe whole error:\n%s", b.Code, err, msg)
 	}
+}
+
+// tourRunFailure runs a block that compiles and answers what the tour shows
+// when the run stops (the output, then the failure), or "" when it runs to
+// the end.
+func tourRunFailure(t *testing.T, code string) string {
+	t.Helper()
+	entrySrc, entryName, virtualFiles, manifest, err := vmhost.SplitMultiFile(code)
+	if err != nil {
+		t.Fatalf("SplitMultiFile failed for tour block:\n%s\n\nerror: %v", code, err)
+	}
+	p, err := vmhost.LoadSource(entryName, entrySrc,
+		vmhost.WithVirtualFiles(virtualFiles),
+		vmhost.WithVirtualManifest(manifest))
+	if err != nil {
+		t.Fatalf("LoadSource failed for tour block:\n%s\n\nerror: %v", code, err)
+	}
+	var out bytes.Buffer
+	err = p.Run(context.Background(), &out, nil, false)
+	if err == nil {
+		return ""
+	}
+	if _, blocked := vmhost.IsBlocked(err); blocked {
+		t.Fatalf("the VM cannot run this tour block:\n%s\n\nerror: %v", code, err)
+	}
+	return doctest.Shown(out.String(), vmhost.FormatFailure(err))
 }
 
 // tourCompileError is the error text the tour's runner (cmd/nomi-wasm's

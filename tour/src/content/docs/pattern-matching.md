@@ -331,7 +331,7 @@ In `calculate(100, 0)`, the second `safe_div` fails, so `calculate` returns
 
 `main` can return `Result<Unit, E>`, and then you can use `try` in it:
 
-```nomi-run
+```nomi-run error
 fn safe_div(a: Int, b: Int) -> Result<Int, String> {
     if b == 0 {
         Err("div by zero")
