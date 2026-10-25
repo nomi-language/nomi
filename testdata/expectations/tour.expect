@@ -931,7 +931,7 @@ T 1500 PTS:0
 T PTS 1,500
 T dbg line 12: Currency.custom("PTS", 0) == Ok(points.currency) = True
 T
-C money.md:L211
+C money.md:L223
 E 0
 N 0
 H e6bebdd000a52fc9fdc62f4764ca14a1c88d5a3a0c43325932658a09e88f3496

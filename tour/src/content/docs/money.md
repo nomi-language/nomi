@@ -201,6 +201,18 @@ are two currencies, and adding them stops the program. A custom currency
 can't reuse an ISO code, and has no symbol, so `Money.format` writes its
 code.
 
+A custom currency needs no setup, so a typo makes a new one: `PST:0` beside
+`PTS:0` is two currencies, and adding them stops the program. Name a custom
+currency once and use the name everywhere, so a misspelling is an unknown
+name when the program is checked:
+
+```nomi
+/// The shop's loyalty points.
+pub once points = Currency`PTS:0`
+```
+
+Other modules import it like any other name: `shop.points`.
+
 ## Reading what people type
 
 `Money.parse_in` reads a price a person typed, written the way their locale
