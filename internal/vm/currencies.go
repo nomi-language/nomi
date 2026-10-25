@@ -17,8 +17,10 @@ import (
 // program has are the texts of its currency literals, and they are all
 // known when no other code calls `parse` or `iso`: then a built image
 // carries the symbols of those currencies alone
-// (cldrdata.Selection.Currencies). A custom currency has no CLDR symbol or
-// name, and every display writes its code.
+// (cldrdata.Selection.Currencies). std/money's `Money` literal handler
+// calls `parse` with the text after the amount, so a ``Money`5 USD` ``
+// literal names its currency as ``Currency`USD` `` does. A custom currency
+// has no CLDR symbol or name, and every display writes its code.
 //
 // `Money.format` writes a currency's name only for `CurrencyDisplay.Name`,
 // which, like any enum value, exists only where an instruction builds it.
@@ -42,14 +44,19 @@ const displayName = 3
 
 // CurrencyLiterals are the ISO codes of the currency literals funcs build,
 // each once, sorted, and dynamic when the program may make an ISO currency
-// some other way: a call of `Currency.parse` outside its literal handler,
+// some other way: a call of `Currency.parse` outside its literal handler
+// and `Money`'s,
 // of the private `Currency.iso` outside `parse` (std/currency's own), or a
 // literal with an interpolated part.
 func CurrencyLiterals(mods []*ir.Module, funcs []*ir.Func) (codes []string, dynamic bool) {
-	var currency []*ir.Func
+	var currency, money []*ir.Func
 	for _, m := range mods {
-		if m != nil && stdModule(m.Name(), CurrencyModule) {
+		switch {
+		case m == nil:
+		case stdModule(m.Name(), CurrencyModule):
 			currency = append(currency, m.Funcs()...)
+		case stdModule(m.Name(), MoneyModule):
+			money = append(money, m.Funcs()...)
 		}
 	}
 	isos, parses, handlers := map[*ir.Symbol]bool{}, map[*ir.Symbol]bool{}, map[*ir.Symbol]bool{}
@@ -66,6 +73,14 @@ func CurrencyLiterals(mods []*ir.Module, funcs []*ir.Func) (codes []string, dyna
 	for _, f := range currency {
 		if f.Name() == "from_fragments" && f.Sym() != nil && calls(f, parses) {
 			handlers[f.Sym()] = true
+		}
+	}
+	// Money's handler, lowered with the program and so named by its
+	// type: its text is the amount, a space and the currency.
+	moneyHandlers := map[*ir.Symbol]bool{}
+	for _, f := range money {
+		if f.Name() == "Money.from_fragments" && f.Sym() != nil && calls(f, parses) {
+			moneyHandlers[f.Sym()] = true
 		}
 	}
 	if len(isos) == 0 {
@@ -87,8 +102,7 @@ func CurrencyLiterals(mods []*ir.Module, funcs []*ir.Func) (codes []string, dyna
 			switch {
 			case isos[c.Callee()] && !in(parses):
 				dynamic = true
-			case parses[c.Callee()] && !in(handlers):
-				dynamic = true
+			case parses[c.Callee()] && !in(handlers) && !in(moneyHandlers):				dynamic = true
 			case handlers[c.Callee()] && c.NumArgs() == 1:
 				text, static := literalText(f, c.Arg(0))
 				if !static {
@@ -97,6 +111,15 @@ func CurrencyLiterals(mods []*ir.Module, funcs []*ir.Func) (codes []string, dyna
 				}
 				if !strings.Contains(text, ":") {
 					codes = append(codes, text)
+				}
+			case moneyHandlers[c.Callee()] && c.NumArgs() == 1:
+				text, static := literalText(f, c.Arg(0))
+				if !static {
+					dynamic = true
+					return
+				}
+				if _, code, ok := strings.Cut(text, " "); ok && !strings.Contains(code, ":") {
+					codes = append(codes, code)
 				}
 			}
 		})

@@ -10667,6 +10667,8 @@ pub enum CurrencyDisplay {
 fn format(money: Money, locale: Locale, display: CurrencyDisplay = CurrencyDisplay.Symbol) -> String
 fn round(money: Money, mode: RoundingMode = RoundingMode.HalfEven) -> Money
 fn parse_in(text: String, locale: Locale, currency: Currency, lenient: Bool = False) -> Result<Money, NumberParseError>
+
+impl Literal for Money          // Money`12.50 EUR`, Money`1200 PTS:0`
 ```
 
 - **ISO currencies.** `` Currency`EUR` `` is an ISO 4217 currency, current
@@ -10682,6 +10684,20 @@ fn parse_in(text: String, locale: Locale, currency: Currency, lenient: Bool = Fa
   rules when the program is checked (`currency.Error`: `Malformed {text}`,
   `IsoCode {code}`, `NotIso {code}`, `Digits {digits}`). If a CLDR upgrade
   lists a custom code as ISO, its literal stops compiling.
+- **Money literals.** `` Money`1299.50 USD` `` is `#Money{amount: 1299.50d,
+  currency: Currency`USD`}`: the amount, one space and the currency, the
+  text `Display` writes. The amount is what `Decimal.from_string` reads (an
+  optional sign, digits, `_` separators and an optional fraction) and keeps
+  every digit written (`` Money`12.5 EUR` `` has scale 1); the currency is
+  what `` Currency`…` `` reads, so `` Money`1200 PTS:0` `` names a custom
+  one. A backtick literal is checked when the program is checked, and its
+  errors (`money.Error`: `Malformed {text}`, `Amount {text}`, `NoCurrency
+  {amount}`, `NotACurrency {amount, error}`, `Interpolated`) name what is
+  wrong and show the form: ``typed literal Money`12.50` is invalid: `12.50`
+  has no currency: write the amount, one space and the currency, as
+  Money`12.50 EUR` ``. The literal does not interpolate: a double-quoted
+  `Money"${amount} USD"` is `Err(Interpolated)`, whose message says to build
+  `#Money{...}` from the fields.
 - **Arithmetic.** `Money` implements `Add`, `Subtract`, `Multiply<Int,
   Money>` and `Summable`, all exact. Two amounts in two currencies trap,
   naming both, as `Int` overflow does: `Money.add: the amounts are in two
@@ -10702,7 +10718,8 @@ fn parse_in(text: String, locale: Locale, currency: Currency, lenient: Bool = Fa
   `alphaNextToNumber` pattern (`BTC 0.50000000` in `en`, U+00A0). A custom
   currency has no symbol or name in CLDR, so every display writes its code.
   `Money` implements `Localize` with `format` and `Display` as the amount
-  and the code, the same everywhere (`12.50 EUR`).
+  and the currency as its literal writes them, the same everywhere
+  (`12.50 EUR`, `-5.00 USD`, `1200 PTS:0`).
 - **Parsing.** `Money.parse_in` reads what `format` writes, with the currency's
   symbol, narrow symbol or code where the pattern puts it, and the
   allowances of `Decimal.parse_in`; lenient also takes the symbol or code on
@@ -10712,9 +10729,10 @@ fn parse_in(text: String, locale: Locale, currency: Currency, lenient: Bool = Fa
   amount's scale.
 
 ```nomi
-Money.format(#Money{amount: 12.5d, currency: Currency`EUR`}, Locale`pl`)          // "12,50 €" (U+00A0)
-Money.format(#Money{amount: 1500d, currency: Currency`JPY`}, Locale`ja`)          // "￥1,500"
-Money.format(#Money{amount: 2d, currency: Currency`EUR`}, Locale`en`, display: .Name)  // "2.00 euros"
+Money.format(Money`12.50 EUR`, Locale`pl`)                   // "12,50 €" (U+00A0)
+Money.format(Money`1500 JPY`, Locale`ja`)                    // "￥1,500"
+Money.format(Money`2 EUR`, Locale`en`, display: .Name)       // "2.00 euros"
+Money.format(#Money{amount: total, currency: eur}, Locale`en`)  // computed values: the fields
 Money.parse_in("12,50 €", Locale`pl`, Currency`EUR`)                                // Ok(12.50 EUR)
 ```
 

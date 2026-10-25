@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 47
-declared-cases 471
+declared-cases 474
 failing 0
 C assertions
 E 0
@@ -510,17 +510,20 @@ T test result: ok. 1 passed, 0 failed
 T
 C money
 E 0
-N 8
-H 5f9d7b803b6e5762e883ec5b0c6a597f0b59cd2a90150ace3fd406d572d2b2b1
-T ok <root>/std/money.nomi :: Money //! test lines 42-44
-T ok <root>/std/money.nomi :: impl / format //! test lines 74-84
-T ok <root>/std/money.nomi :: impl / round //! test lines 104-121
-T ok <root>/std/money.nomi :: impl / parse_in //! test lines 136-150
-T ok <root>/std/money.nomi :: impl / add //! test lines 173-178
-T ok <root>/std/money.nomi :: impl / subtract //! test lines 195-200
-T ok <root>/std/money.nomi :: impl / multiply //! test lines 214-217
-T ok <root>/std/money.nomi :: impl / empty_sum //! test lines 229-235
-T test result: ok. 8 passed, 0 failed
+N 11
+H 79d0e3140a7452eed4bfdd9f99d2c393232e1d8fabbc0aa61e09be7291805720
+T ok <root>/std/money.nomi :: Money //! test lines 52-55
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 84-86
+T ok <root>/std/money.nomi :: impl / format //! test lines 137-147
+T ok <root>/std/money.nomi :: impl / round //! test lines 167-184
+T ok <root>/std/money.nomi :: impl / parse_in //! test lines 199-213
+T ok <root>/std/money.nomi :: impl / add //! test lines 236-241
+T ok <root>/std/money.nomi :: impl / subtract //! test lines 258-263
+T ok <root>/std/money.nomi :: impl / multiply //! test lines 277-280
+T ok <root>/std/money.nomi :: impl / empty_sum //! test lines 292-298
+T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 322-326
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 374-375
+T test result: ok. 11 passed, 0 failed
 T
 C plural
 E 0

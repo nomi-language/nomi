@@ -123,25 +123,26 @@ dbg line 12: Int.format(7, Locale`en-US`, min_digits: 2) = "07"
 
 A price is an amount and a currency. [`std/money`](/reference/money/) has
 `Money`, which holds both: a `Decimal` amount and a
-[`Currency`](/reference/currency/). `Money.format` writes a price the way a
-reader of a locale expects, with the currency's symbol in the right place.
+[`Currency`](/reference/currency/). `` Money`1299.5 USD` `` writes one: the
+amount, a space and the currency's code. `Money.format` writes a price the
+way a reader of a locale expects, with the currency's symbol in the right
+place.
 
 ```nomi-run
 import {
-    std/currency.Currency
     std/io
     std/locale.Locale
     std/money.Money
 }
 
 fn main() {
-    price = #Money{amount: 1299.5d, currency: Currency`USD`}
+    price = Money`1299.5 USD`
 
     [Locale`en-US`, Locale`de`, Locale`fr`]
     |> Iter.each(fn locale -> io.print("${locale}: ${Money.format(price, locale)}"))
 
     dbg "${price}"
-    dbg Money.format(#Money{amount: 1500d, currency: Currency`JPY`}, Locale`ja`)
+    dbg Money.format(Money`1500 JPY`, Locale`ja`)
     Unit
 }
 
@@ -150,8 +151,8 @@ fn main() {
 en-US: $1,299.50
 de: 1.299,50 $
 fr: 1 299,50 $US
-dbg line 14: "${price}" = "1299.5 USD"
-dbg line 15: Money.format(#Money{amount: 1500d, currency: Currency`JPY`}, Locale`ja`) = "￥1,500"
+dbg line 13: "${price}" = "1299.5 USD"
+dbg line 14: Money.format(Money`1500 JPY`, Locale`ja`) = "￥1,500"
 -->
 
 The dollar sign comes before the amount in American English and after it in
@@ -161,8 +162,15 @@ decimal point. The dollar has two, so `1299.5` becomes `1,299.50`. The yen
 has none.
 
 Putting a `Money` in a string, as in `"${price}"`, gives the amount and the
-code: `1299.5 USD`. Like a number in a string, it is the same for every
-reader.
+code: `1299.5 USD`, the text its literal is written in. Like a number in a
+string, it is the same for every reader.
+
+The compiler checks a `Money` literal, so a malformed amount or an unknown
+currency is an error before the program runs. The amount keeps every digit
+you write, as a `Decimal` does: `` Money`12.5 USD` `` and `` Money`12.50 USD` ``
+are equal, but only the second has two digits. When the amount comes from a
+variable, build the value from its fields instead:
+`` #Money{amount: total, currency: Currency`USD`} ``.
 
 ### Currencies
 
@@ -185,30 +193,29 @@ narrow symbol, its code, or its name.
 
 ```nomi-run
 import {
-    std/currency.Currency
     std/locale.Locale
     std/money.Money
 }
 
 fn main() {
-    usd = #Money{amount: 5d, currency: Currency`USD`}
+    usd = Money`5 USD`
     dbg Money.format(usd, Locale`en-US`, display: .Code)
     dbg Money.format(usd, Locale`en-US`, display: .Name)
     dbg Money.format(usd, Locale`en-CA`)
     dbg Money.format(usd, Locale`en-CA`, display: .Narrow)
 
-    points = #Money{amount: 1200d, currency: Currency`PTS:0`}
+    points = Money`1200 PTS:0`
     dbg Money.format(points, Locale`en-US`)
     Unit
 }
 
 ```
 <!-- expect
-dbg line 9: Money.format(usd, Locale`en-US`, display: .Code) = "USD 5.00"
-dbg line 10: Money.format(usd, Locale`en-US`, display: .Name) = "5.00 US dollars"
-dbg line 11: Money.format(usd, Locale`en-CA`) = "US$5.00"
-dbg line 12: Money.format(usd, Locale`en-CA`, display: .Narrow) = "$5.00"
-dbg line 15: Money.format(points, Locale`en-US`) = "PTS 1,200"
+dbg line 8: Money.format(usd, Locale`en-US`, display: .Code) = "USD 5.00"
+dbg line 9: Money.format(usd, Locale`en-US`, display: .Name) = "5.00 US dollars"
+dbg line 10: Money.format(usd, Locale`en-CA`) = "US$5.00"
+dbg line 11: Money.format(usd, Locale`en-CA`, display: .Narrow) = "$5.00"
+dbg line 14: Money.format(points, Locale`en-US`) = "PTS 1,200"
 -->
 
 Canadian English writes `US$` for the US dollar, since `$` alone would mean
@@ -231,8 +238,8 @@ import {
 
 fn main() {
     usd = Currency`USD`
-    book = #Money{amount: 12.5d, currency: usd}
-    pen = #Money{amount: 2.35d, currency: usd}
+    book = Money`12.5 USD`
+    pen = Money`2.35 USD`
 
     total = Iter.sum([book * 2, pen])
     dbg Money.format(total, Locale`en-US`)

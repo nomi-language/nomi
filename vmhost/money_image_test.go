@@ -20,6 +20,13 @@ func moneyProgram(body string) string {
 	return "import {\n    std/currency.Currency\n    std/io\n    std/locale.Locale\n    std/money." + money + "\n}\n\n" + body
 }
 
+// moneyLiteralProgram formats literal, a Money literal, in pl and de.
+func moneyLiteralProgram(literal string) string {
+	return "import {\n    std/io\n    std/locale.Locale\n    std/money.Money\n}\n\n" +
+		"fn main() {\n    price = " + literal + "\n" +
+		"    io.print(Money.format(price, Locale`pl`))\n    io.print(Money.format(price, Locale`de`))\n}\n"
+}
+
 // passedDisplayProgram formats a euro price in pl and de with
 // Money.format, the display handed in by main through a function of the
 // program's own, so the display is a constant only where main builds it.
@@ -98,6 +105,9 @@ func TestLocaleImage_CarriesTheCurrencyDataItCanFormat(t *testing.T) {
 			"fn main() {\n    points = #Money{amount: 12d, currency: Currency`PTS:0`}\n" +
 				"    io.print(Money.format(points, Locale`pl`))\n    io.print(Money.format(points, Locale`de`))\n}\n"),
 			"12 PTS\n12 PTS\n", false, -1},
+		// A Money literal names its currency as a Currency literal does.
+		{"money literal", moneyLiteralProgram("Money`12.5 EUR`"), "12,50\u00a0€\n12,50\u00a0€\n", false, 1},
+		{"custom money literal", moneyLiteralProgram("Money`12 PTS:0`"), "12\u00a0PTS\n12\u00a0PTS\n", false, -1},
 		// A display passed through the program's own function: a `Code`
 		// writes no name, and a `Name` does.
 		{"passed code", passedDisplayProgram("Code"), "12,50\u00a0EUR\n12,50\u00a0EUR\n", false, 1},

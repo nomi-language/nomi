@@ -391,7 +391,6 @@ A message takes a `Money` and the calendar types like any other value.
 // FILE: main.nomi
 import {
     std/calendar.Date
-    std/currency.Currency
     std/io
     std/locale.Locale
     std/message.Message
@@ -401,7 +400,7 @@ import {
 
 fn main() {
     lines = [
-        order.order_total(#Money{amount: 27.35d, currency: Currency`USD`}),
+        order.order_total(Money`27.35 USD`),
         order.ships_on(Date`2026-10-20`),
     ]
 

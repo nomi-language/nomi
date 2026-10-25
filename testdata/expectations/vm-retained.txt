@@ -2200,12 +2200,16 @@ std/message.nomi:time	ran
 std/message.nomi:variant	ran
 std/money.nomi:CurrencyDisplay.equal?	ran
 std/money.nomi:CurrencyDisplay.inspect	ran
+std/money.nomi:Error.equal?	ran
+std/money.nomi:Error.inspect	ran
+std/money.nomi:Error.to_string	ran
 std/money.nomi:Money.add	PROBE: a synthesized argument is not a value of the declared type
 std/money.nomi:Money.empty?	ran
 std/money.nomi:Money.empty_sum	ran
 std/money.nomi:Money.equal?	ran
 std/money.nomi:Money.format	PROBE: a synthesized argument is not a value of the declared type
 std/money.nomi:Money.format default 3	ran
+std/money.nomi:Money.from_fragments	ran
 std/money.nomi:Money.hash	ran
 std/money.nomi:Money.inspect	ran
 std/money.nomi:Money.localize	PROBE: a synthesized argument is not a value of the declared type
@@ -2216,8 +2220,8 @@ std/money.nomi:Money.round	PROBE: a synthesized argument is not a value of the d
 std/money.nomi:Money.round default 2	ran
 std/money.nomi:Money.subtract	PROBE: a synthesized argument is not a value of the declared type
 std/money.nomi:Money.to_string	ran
-std/money.nomi:literal Currency`XXX` at 164:27 failure	ran
-std/money.nomi:literal Currency`XXX` at 238:55 failure	ran
+std/money.nomi:literal Currency`XXX` at 227:27 failure	ran
+std/money.nomi:literal Currency`XXX` at 301:55 failure	ran
 std/sql.nomi:Bool.from_sql	ran
 std/sql.nomi:Bool.to_sql	ran
 std/sql.nomi:Bytes.from_sql	ran
