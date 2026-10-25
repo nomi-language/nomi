@@ -67,9 +67,10 @@ nomi build --web: this program reads or writes files, which a js/wasm module can
 hint: pass --allow-unsupported files to build anyway; the calls then answer Err(.Unsupported{...})
 ```
 
-The check follows every call `main` can reach, including calls in branches
-the program never takes, so `--allow-unsupported files` builds anyway. Such
-a call then answers `Err(#io.Error.Unsupported{...})` when it runs. A
+The check is cautious: it lists every call `main` can reach, including one
+in a branch the program never takes on the web. When you know such a branch
+won't run, `--allow-unsupported files` builds the program anyway, and a call
+that does run returns `Err(#io.Error.Unsupported{...})`. A
 command-line program that reads files belongs on `--target wasip1/wasm`,
 which has them.
 

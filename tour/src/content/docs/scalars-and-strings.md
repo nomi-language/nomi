@@ -92,7 +92,7 @@ decimal literal ends in `d`.
 `Decimal` has `+`, `-` and `*` but no `/`, since 10 divided by 3 never ends
 in base 10. `Decimal.divide(10d, 3d, 2, RoundingMode.HalfEven)` rounds to the
 number of digits and the rounding you name, and `Decimal.divide_exact(10d, 4d)`
-answers `Some(2.5d)`, or `None` when the quotient never ends.
+returns `Some(2.5d)`, or `None` when the quotient never ends.
 
 ## Strings — interpolation and concatenation
 
