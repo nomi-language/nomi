@@ -923,7 +923,7 @@ T dbg line 10: price.amount = 19.99d
 T dbg line 11: price.currency = Currency`USD`
 T dbg line 15: #Money{amount, currency: Currency`USD`} == price = True
 T
-C money.md:L179
+C money.md:L176
 E 0
 N 0
 H 70b87f6d1c5952485c590a660ac59c73a6845cae3e5f44320288bc436e35e32f
@@ -931,7 +931,7 @@ T 1500 PTS:0
 T PTS 1,500
 T dbg line 12: Currency.custom("PTS", 0) == Ok(points.currency) = True
 T
-C money.md:L214
+C money.md:L211
 E 0
 N 0
 H e6bebdd000a52fc9fdc62f4764ca14a1c88d5a3a0c43325932658a09e88f3496

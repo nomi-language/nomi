@@ -10,9 +10,9 @@ amount is a `Decimal`, so it is exact. The currency is a
 ## Writing an amount
 
 `` Money`19.99 USD` `` is an amount of US dollars: the amount, one space and
-the currency's ISO 4217 code. A `Money` in a string gives back the same
-text. Both fields are public, so when the amount comes from a variable,
-build the value from its fields with `#Money{...}`:
+the currency's ISO 4217 code. Interpolating a `Money` writes the same text.
+Both fields are public, so when the amount comes from a variable, build the
+value from its fields with `#Money{...}`:
 
 ```nomi-run
 import {
@@ -28,7 +28,7 @@ fn main() {
     dbg price.currency
 
     cents = 1999
-    amount = Decimal.divide(Decimal.from_int(cents), 100d, 2, .HalfEven)
+    amount = cents |> Decimal.from_int() |> Decimal.divide(100d, 2, .HalfEven)
     dbg #Money{amount, currency: Currency`USD`} == price
 }
 
@@ -101,7 +101,7 @@ a cart's prices is in the cart's currency.
 ## Mixing currencies
 
 Adding dollars to euros gives a number with no meaning, so it stops the
-program, the way an `Int` overflow does. The message names both currencies:
+program, as an `Int` overflow does. The message names both currencies:
 
 ```nomi-run
 import {
@@ -139,10 +139,7 @@ import {
 
 fn main() {
     total = Money`10.00 USD`
-    third = #Money{
-        amount: Decimal.divide(total.amount, 3d, 6, .HalfEven),
-        currency: total.currency,
-    }
+    third = #{..total, amount: total.amount |> Decimal.divide(3d, 6, .HalfEven)}
     io.print("${third}")
     io.print("${Money.round(third)}")
 
@@ -206,10 +203,10 @@ code.
 
 ## Reading what people type
 
-`Money.parse_in` reads a price a person typed, in the currency you name, as
-a reader of a locale writes it. By default it needs the currency's symbol
-or code where the locale puts it; `lenient: True` also takes the amount
-alone.
+`Money.parse_in` reads a price a person typed, written the way their locale
+writes prices, in the currency you name. By default the price must have the
+currency's symbol or code where the locale puts it. `lenient: True` also
+takes the amount alone.
 
 ```nomi-run
 import {
@@ -234,7 +231,7 @@ dbg line 11: Money.parse_in("€12.50", Locale`en-US`, usd) = Err(#WrongCurrency
 -->
 
 A price in another currency is an error, and so is one with more digits
-than the currency has. [Formatting for a
+than the currency has: `$12.505` is `Err(#TooManyFractionDigits{max: 2})`. [Formatting for a
 Reader](/locales-and-formatting/#reading-what-people-type) covers how each
 locale writes numbers, and the rest of what strict and lenient reading
 accept.
