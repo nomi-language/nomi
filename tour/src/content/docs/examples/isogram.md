@@ -16,7 +16,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 pub fn isogram?(phrase: String) -> Bool {
     letters =
         phrase
-        |> String.to_lower()
+        |> String.fold_case()
         |> String.to_codepoints()
         |> Iter.filter(Codepoint.letter?)
         |> Iter.to_list()
@@ -58,7 +58,8 @@ test "isograms" {
 
 ## How it's written
 
-- The letters are the lower-cased phrase's codepoints filtered by
+- The letters are the case-folded phrase's codepoints (`String.fold_case`,
+  which is for comparing, rather than `String.to_lower`) filtered by
   `Codepoint.letter?`, which keeps every Unicode letter and drops everything
   else. `String.find_all(Regex`\pL`)` keeps the same codepoints in one stage
   instead of three, but a reader has to know `\pL`, and the filter says

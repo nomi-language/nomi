@@ -2203,6 +2203,7 @@ exercism/wordy/wordy.nomi:Error.inspect	ran
 exercism/wordy/wordy.nomi:Operation.inspect	ran
 exercism/wordy/wordy.nomi:answer	ran
 exercism/wordy/wordy.nomi:apply	ran
+exercism/wordy/wordy.nomi:divide	ran
 exercism/wordy/wordy.nomi:evaluate	ran
 exercism/wordy/wordy.nomi:operand	ran
 std/fs.nomi:Access.equal?	ran

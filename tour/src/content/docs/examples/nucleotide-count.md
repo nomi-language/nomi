@@ -7,7 +7,7 @@ description: "Count how often each of the four nucleotides occurs in a DNA stran
 
 Count how often each of the four nucleotides occurs in a DNA strand, rejecting any other letter.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/nucleotide-count) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
+<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/nucleotide-count) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
 
 ```nomi-run
 // FILE: nucleotide_count.nomi
@@ -53,30 +53,31 @@ pub fn counts(strand: String) -> Result<Map<Nucleotide, Int>, String> {
 }
 
 // FILE: nucleotide_count_test.nomi
-import nucleotide_count.{self, Nucleotide}
-
-test "empty strand" {
-    assert nucleotide_count.counts("") == Ok(%{Nucleotide.A => 0, .C => 0, .G => 0, .T => 0})
+import {
+    nucleotide_count
+    nucleotide_count.Nucleotide.{A, C, G, T}
 }
 
-test "can count one nucleotide in single-character input" {
-    assert nucleotide_count.counts("G") == Ok(%{Nucleotide.A => 0, .C => 0, .G => 1, .T => 0})
-}
+test "nucleotide counts" {
+    cases = [
+        #("empty strand", "", Ok(%{A => 0, C => 0, G => 0, T => 0})),
+        #(
+            "can count one nucleotide in single-character input",
+            "G",
+            Ok(%{A => 0, C => 0, G => 1, T => 0}),
+        ),
+        #("strand with repeated nucleotide", "GGGGGGG", Ok(%{A => 0, C => 0, G => 7, T => 0})),
+        #(
+            "strand with multiple nucleotides",
+            "AGCTTTTCATTCTGACTGCAACGGGCAATATGTCTCTGTGTGGATTAAAAAAAGAGTGTCTGATAGCAGC",
+            Ok(%{A => 20, C => 12, G => 17, T => 21}),
+        ),
+        #("strand with invalid nucleotides", "AGXXACT", Err("Invalid nucleotide in strand")),
+    ]
 
-test "strand with repeated nucleotide" {
-    assert nucleotide_count.counts("GGGGGGG") == Ok(%{Nucleotide.A => 0, .C => 0, .G => 7, .T => 0})
-}
-
-test "strand with multiple nucleotides" {
-    strand = "AGCTTTTCATTCTGACTGCAACGGGCAATATGTCTCTGTGTGGATTAAAAAAAGAGTGTCTGATAGCAGC"
-
-    assert nucleotide_count.counts(strand) == Ok(
-        %{Nucleotide.A => 20, .C => 12, .G => 17, .T => 21}
-    )
-}
-
-test "strand with invalid nucleotides" {
-    assert nucleotide_count.counts("AGXXACT") == Err("Invalid nucleotide in strand")
+    subtests cases, #(description, strand, expected), description {
+        assert nucleotide_count.counts(strand) == expected
+    }
 }
 ```
 
@@ -86,5 +87,13 @@ test "strand with invalid nucleotides" {
 - The result is `Result<Map<Nucleotide, Int>, String>`; the error is the canonical message as a `String`, since there is only one way to fail.
 - Parsing and counting are separate steps: `Iter.map(Nucleotide.parse)` then `Result.collect()` with `try`, then `Iter.frequencies`, merged over the zero map with `+`.
 - `fmt` turned `|> Result.collect() |> try` into `|> try Result.collect()`; both read fine.
-- The expected maps use dot-shorthand keys after the first (`%{Nucleotide.A => 0, .C => 0, ...}`), which the map literal accepts.
+- The five cases are one `subtests` table named by the description column, since each checks `counts(strand) == expected`; the error case is a row whose expected value is an `Err`.
+- The test file imports the variants with an owner selector (`nucleotide_count.Nucleotide.{A, C, G, T}`), so the expected maps read `%{A => 0, C => 0, G => 1, T => 0}`. Inside the table nothing gives the map an expected type, so `.C` would not resolve (see [Rough edges](#rough-edges)).
 - The zero map pairs each nucleotide with 0 through `Iter.map(&#(&1, 0))`: a capture of the tuple literal is the function that builds it, which says the pairing without naming the nucleotide in a lambda.
+
+## Rough edges
+
+Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
+
+- **A missing feature.** A map literal's first key does not set the enum for the keys after it. In a `subtests` table, where nothing outside the literal gives it a type, `%{Nucleotide.A => 0, .C => 0}` is rejected: `.C cannot be resolved here: nothing at this position determines its enum`. The same literal on the right of `assert counts(s) == ...` works, because the left operand gives it a type. Swift accepts `[Color.red, .green]`. The workaround is to qualify every key or import the variants bare.
+- **A confusing error.** Selecting the variants inside a selector list, `import nucleotide_count.{self, Nucleotide.{A, C, G, T}}`, fails with `expected import name after '.'`, underlined under `nucleotide_count`, the part that is correct. The error does not say that a selector list cannot hold another one, or that an import block with `nucleotide_count` and `nucleotide_count.Nucleotide.{A, C, G, T}` on separate lines does it.

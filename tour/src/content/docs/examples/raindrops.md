@@ -19,7 +19,7 @@ pub fn convert(number: Int) -> String {
     drops =
         sounds
         |> Iter.filter(fn #(factor, _sound) -> number % factor == 0)
-        |> Iter.map(fn #(_factor, sound) -> sound)
+        |> Iter.map(.1)
         |> String.join()
 
     if drops == "" { "${number}" } else { drops }
@@ -74,6 +74,7 @@ test "raindrop sounds" {
   on `""` reads the same; I picked the `if` because there is one condition.
 - The number becomes text by interpolation, `"${number}"`, rather than
   `Int.to_string(number)`; both are the same `Display` call.
-- The lambdas destructure the tuples and name the unused half
-  (`fn #(factor, _sound) ->`). Two field accessors would need a struct; for a
-  three-row local table a tuple is the right size.
+- The table is tuples, not structs: for a three-row local table a tuple is
+  the right size. The filter destructures its row (`fn #(factor, _sound) ->`)
+  because it computes with the factor; the map only reads the sound, so it is
+  the tuple accessor `.1` (style §21).

@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
 records 420
-declared-cases 1415
+declared-cases 1411
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3875,14 +3875,10 @@ T nomi run: <root>/tests/exercism/nucleotide-count/nucleotide_count.nomi declare
 T
 C exercism/nucleotide-count/nucleotide_count_test.nomi
 E 0
-N 5
-H 45b044fa5bbc65c68ef01aae5aa483d964d253c66b1f9f0b2ce68026488d97a5
-T ok <root>/tests/exercism/nucleotide-count/nucleotide_count_test.nomi :: empty strand
-T ok <root>/tests/exercism/nucleotide-count/nucleotide_count_test.nomi :: can count one nucleotide in single-character input
-T ok <root>/tests/exercism/nucleotide-count/nucleotide_count_test.nomi :: strand with repeated nucleotide
-T ok <root>/tests/exercism/nucleotide-count/nucleotide_count_test.nomi :: strand with multiple nucleotides
-T ok <root>/tests/exercism/nucleotide-count/nucleotide_count_test.nomi :: strand with invalid nucleotides
-T test result: ok. 5 passed, 0 failed
+N 1
+H 314f6b0db68612fb98e2c76fe011fecfef9d082e22ec34c7e2c24cc247ac7b5c
+T ok <root>/tests/exercism/nucleotide-count/nucleotide_count_test.nomi :: nucleotide counts
+T test result: ok. 1 passed, 0 failed
 T
 C exercism/pangram/pangram.nomi
 E 1

@@ -603,13 +603,9 @@ T
 C examples/nucleotide-count.md:L12
 E 0
 N 1
-H 1c696fbf7cdef8775749f1e457ae45ca0e60e5871ec77b2b1736066a5168a1fc
-T ok empty strand
-T ok can count one nucleotide in single-character input
-T ok strand with repeated nucleotide
-T ok strand with multiple nucleotides
-T ok strand with invalid nucleotides
-T test result: ok. 5 passed, 0 failed
+H b9e1ed59a8c440dcd82ce52182527330df22718b2240e1298c9d77f06a505ef6
+T ok nucleotide counts
+T test result: ok. 1 passed, 0 failed
 T
 C examples/pangram.md:L12
 E 0

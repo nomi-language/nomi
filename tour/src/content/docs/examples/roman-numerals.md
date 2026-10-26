@@ -30,11 +30,11 @@ once numerals = [
 /// `number` in Roman numerals. Each numeral, largest first, is written as
 /// many times as it fits into what is left.
 pub fn roman(number: Int) -> String {
-    #(_, text) = Iter.reduce(numerals, fn #(left, text) = #(number, ""), #(value, symbol) -> {
-        #(left % value, text + String.repeat(symbol, left / value))
+    #(parts, _left) = Iter.map_reduce(numerals, fn left = number, #(value, symbol) -> {
+        #(String.repeat(symbol, left / value), left % value)
     })
 
-    text
+    String.join(parts)
 }
 
 // FILE: roman_numerals_test.nomi
@@ -80,6 +80,6 @@ test "converts to Roman numerals" {
 ## How it's written
 
 - The numerals, subtractive pairs included, are a `once` table of `#(value, symbol)` tuples, largest first.
-- One `Iter.reduce` over the table threads `#(left, text)`: each symbol is repeated `left / value` times and `left` becomes `left % value`. The seed and element are both tuple patterns in the lambda header.
+- One `Iter.map_reduce` over the table: each numeral's output is its symbol repeated `left / value` times, and the state carried to the next is `left % value`. The parts are joined with `String.join`. An `Iter.reduce` threading `#(left, text)` and concatenating was the other form; style §27 picks `map_reduce` when each element has its own output and the state only carries what the next one needs.
 - No validation of the range, since the canonical data has no error cases.
 - One `subtests` table for all 27 cases.

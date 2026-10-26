@@ -112,9 +112,12 @@ test "bob's responses" {
 
 Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
 
-- **A missing feature.** Nomi strings have no `\r` escape; the "other whitespace" case
-  writes `"\n\u{d} \t"`, and `nomi fmt` lower-cases the hex I wrote as
-  `\u{D}`. Rust, Go, Elixir and Gleam all accept `"\n\r \t"`. The spec lists
-  the omission as deliberate, but carriage returns turn up in any text read
-  from a Windows file or a network protocol, and `\u{d}` is harder to
-  recognize.
+- **A missing feature.** Nomi strings have no `\r` escape, so the "other whitespace" case
+  writes `"\n\u{d} \t"`. Rust, Go, Elixir and Gleam all accept `"\n\r \t"`.
+  The spec lists the omission as deliberate, but carriage returns turn up in
+  any text read from a Windows file or a network protocol, and `\u{d}` is
+  harder to recognize. `nomi fmt` also lower-cases the hex, so `\u{D}` becomes
+  `\u{d}`.
+- **A confusing error.** Writing `"\n\r \t"` fails with `invalid escape \r`,
+  underlined under the whole string. The message does not say that a carriage
+  return is written `\u{d}`, which is the one fix.
