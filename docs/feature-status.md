@@ -266,7 +266,7 @@ Two phases: `BuildTypes` registers and resolves type definitions, `CheckTypes` w
   - Paths: std/fs takes `/` or `\` and answers `/`, with a drive as `C:/Users` (`internal/stdio/ospath.go`); the compiler names files by OS path and modules by `/`.
   - Executables: `nomi build` writes `<entry>.exe` with no `-o`, the managed Go toolchain and release archives are `.zip`, and the FFI wrapper, `go` and `nomi-vm` are found by their `.exe` names.
   - The language server: document URIs are `file:///C:/...`, and each URI a client sends is made canonical (drive upper-cased, `%3A` unescaped) before a handler reads it (`internal/fileuri`).
-  - The debugger's integrated terminal connects over a Unix socket, which needs Windows 10 1803 or later.
+  - The debugger: breakpoints match a client's path whatever the drive letter's case, and the integrated terminal connects over a Unix socket, which needs Windows 10 1803 or later.
   - Signals: `nomi run --watch` and `nomi run --web` stop on Ctrl-C through `os.Interrupt`; the tests that send a child Ctrl-C skip on Windows, since Go cannot.
   - Source with CRLF line ends reads as with LF, multi-line strings and comments included (`TestCRLFLexesAsLF`), and `nomi fmt` writes LF. Checked on macOS with CRLF text; the CI checkout is LF.
   - Not checked at all on Windows: the editor extensions, the tree-sitter and tour builds, and the js/wasm tests (the Windows jobs install no Node).
