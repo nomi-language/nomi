@@ -438,21 +438,21 @@ T dbg line 14: jan31 + Months(1) = 2026-02-28
 T dbg line 15: jan31 - Months(1) = 2025-12-31
 T dbg line 16: leap + Years(1) = 2025-02-28
 T
-C ffi-and-dynamic.md:L148
+C ffi-and-dynamic.md:L156
 E 0
 N 0
 H 7aea34fb4595f432050d3c577f09659e2801420722e0fda73286182eb0dc27c2
 T HI
 T Ok(42)
 T
-C ffi-and-dynamic.md:L263
+C ffi-and-dynamic.md:L278
 E 0
 N 0
 H 2c21e19edb192e58adc0591f7f0f39f5afbc13ce53d62b78b9f9c20f215a74f2
 T Ada is 36
 T user 1: decode error at [1].age: expected Int, got String
 T
-C ffi-and-dynamic.md:L32
+C ffi-and-dynamic.md:L38
 E 0
 N 0
 H c418f9870799c22c5d9c4e071311233d0cded72acbe7ffc5522d2e4fd38b9601
