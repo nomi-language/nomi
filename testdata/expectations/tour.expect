@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 242
-declared-cases 60
+records 272
+declared-cases 90
 failing 0
 C bindings-and-expressions.md:L116
 E 0
@@ -445,6 +445,23 @@ H 50a1249eace921dda6f55466b80cd73b0a2d94d7054e091491ec97c0f5d62d49
 T ok abbreviates phrases
 T test result: ok. 1 passed, 0 failed
 T
+C examples/affine-cipher.md:L12
+E 0
+N 1
+H c1fc1b200b702181c76d6e3833bef4c27c01a04c7126e175d0064490b6b1a26e
+T ok encode / encodes
+T ok encode / encode with a not coprime to m
+T ok decode / decodes
+T ok decode / decode with a not coprime to m
+T test result: ok. 4 passed, 0 failed
+T
+C examples/all-your-base.md:L12
+E 0
+N 1
+H f2f78e740b93d9efca7baf09404df026e1eec74ec82c44693b57ee9e357bd96e
+T ok rebases digits
+T test result: ok. 1 passed, 0 failed
+T
 C examples/allergies.md:L12
 E 0
 N 1
@@ -466,6 +483,21 @@ N 1
 H f58419c629069cfcee50b5b520e8de22bfbee281355bb6ef66439e52771342b8
 T ok finds anagrams
 T test result: ok. 1 passed, 0 failed
+T
+C examples/armstrong-numbers.md:L12
+E 0
+N 1
+H 838017876d41f4ab81ca86998804a7c5dfbb4310ceff36065f5d71478ca77f0b
+T ok recognizes Armstrong numbers
+T test result: ok. 1 passed, 0 failed
+T
+C examples/atbash-cipher.md:L12
+E 0
+N 1
+H 7f9cc54be1058f067bf5bc75c54ec350cab11a461ec86b4cd7f1b56d8ff8a585
+T ok encode / encodes
+T ok decode / decodes
+T test result: ok. 2 passed, 0 failed
 T
 C examples/binary-search.md:L12
 E 0
@@ -501,6 +533,40 @@ T ok zero is an error
 T ok negative value is an error
 T test result: ok. 3 passed, 0 failed
 T
+C examples/darts.md:L12
+E 0
+N 1
+H d24140fec06b951927fb992dac9c8a82b158b2a9e7b800c5d794eb8b93c5d686
+T ok scores a toss
+T test result: ok. 1 passed, 0 failed
+T
+C examples/diamond.md:L12
+E 0
+N 1
+H 4f069fdd61846b56d3034e676d2fa4f62a498fb57b412c85a0bdd9e6ed75757c
+T ok Degenerate case with a single 'A' row
+T ok Degenerate case with no row containing 3 distinct groups of spaces
+T ok Smallest non-degenerate case with odd diamond side length
+T ok Smallest non-degenerate case with even diamond side length
+T ok Largest possible diamond
+T test result: ok. 5 passed, 0 failed
+T
+C examples/difference-of-squares.md:L12
+E 0
+N 1
+H 69c1bbbf797ee9c30d4cbcf4009d5c9a07b3fad1c3e2221de3907d94ef6d019c
+T ok Square the sum of the numbers up to the given number / square of sum
+T ok Sum the squares of the numbers up to the given number / sum of squares
+T ok Subtract sum of squares from square of sums / difference of squares
+T test result: ok. 3 passed, 0 failed
+T
+C examples/eliuds-eggs.md:L12
+E 0
+N 1
+H d5026dc0960332a075f0fdb715c134da957324b31333549bc8c325f4b259d088
+T ok counts the eggs
+T test result: ok. 1 passed, 0 failed
+T
 C examples/etl.md:L12
 E 0
 N 1
@@ -518,11 +584,35 @@ H 02e0bf14779528972a99d2ed18c83233547461a19027140bc9f92e1ba6e92054
 T ok tick
 T test result: ok. 1 passed, 0 failed
 T
+C examples/grains.md:L12
+E 0
+N 1
+H f4256c515d232b1dd067c2889afbcc20957697fafd89528755dbb16cb63139dd
+T ok returns the number of grains on the square / counts the grains
+T ok returns the number of grains on the square / rejects squares off the board
+T ok returns the total number of grains on the board
+T test result: ok. 3 passed, 0 failed
+T
 C examples/hamming.md:L12
 E 0
 N 1
 H 760be61ba2d1be423ad732374ce6f7f925bc0c60561c15256ee59cad745a0131
 T ok hamming distance
+T test result: ok. 1 passed, 0 failed
+T
+C examples/house.md:L12
+E 0
+N 1
+H 833cfaf554abd8b3791e69509b4abab5fc5bb00843b44d1ed56e1cf842a506eb
+T ok single verses
+T ok several verses
+T test result: ok. 2 passed, 0 failed
+T
+C examples/isbn-verifier.md:L12
+E 0
+N 1
+H 86013a51b63f8f44c947ee5525fcc40c3e65f320f4ff27765a38f1acb414d77a
+T ok verifies ISBN-10 numbers
 T test result: ok. 1 passed, 0 failed
 T
 C examples/isogram.md:L12
@@ -531,6 +621,24 @@ N 1
 H 34219d1c7390bba68de9db791ca61377ce0625ea3c4c116db06352bdc267b724
 T ok isograms
 T test result: ok. 1 passed, 0 failed
+T
+C examples/kindergarten-garden.md:L12
+E 0
+N 1
+H ca3ee2e669b98ff9448ad8f96fb76ae9778abcb61d88e2059b4face74d39023e
+T ok partial garden / plants
+T ok partial garden / multiple students for the same garden with three students
+T ok full garden / plants
+T ok a letter that names no plant
+T test result: ok. 4 passed, 0 failed
+T
+C examples/largest-series-product.md:L12
+E 0
+N 1
+H 6a588a0fbc612013db8ceed2c0af558a38e437b665a69c9ecf527b39b7cc11ac
+T ok largest product
+T ok rejects
+T test result: ok. 2 passed, 0 failed
 T
 C examples/leap.md:L12
 E 0
@@ -600,6 +708,13 @@ T ok cross
 T ok large minefield
 T test result: ok. 12 passed, 0 failed
 T
+C examples/nth-prime.md:L12
+E 0
+N 1
+H 580ca710bd694d4c9391fbcfc176a79a7f0fe9b254f27722867be6a580fa9d75
+T ok prime
+T test result: ok. 1 passed, 0 failed
+T
 C examples/nucleotide-count.md:L12
 E 0
 N 1
@@ -614,6 +729,23 @@ H 87f86c550737ecd9d388d618d399ae8413ac9345a0a528a184ec5416fd9a246c
 T ok pangrams
 T test result: ok. 1 passed, 0 failed
 T
+C examples/pascals-triangle.md:L12
+E 0
+N 1
+H 8664c3cf17b41339c61c814b87b7976b0e0a3466ce6b57f4f875a875b0c8a8b4
+T ok rows
+T test result: ok. 1 passed, 0 failed
+T
+C examples/perfect-numbers.md:L12
+E 0
+N 1
+H 119f6896d89fda26bd636d66272ec8c4063dcd7e16f033e24627af2a4f99c2fe
+T ok Perfect numbers / classify
+T ok Abundant numbers / classify
+T ok Deficient numbers / classify
+T ok Invalid inputs / classify
+T test result: ok. 4 passed, 0 failed
+T
 C examples/phone-number.md:L12
 E 0
 N 1
@@ -621,12 +753,44 @@ H d206e5e068480e777eafe0d930cbb4c097595e5692976961d8dc6df3b94f1a85
 T ok cleans phone numbers
 T test result: ok. 1 passed, 0 failed
 T
+C examples/pig-latin.md:L12
+E 0
+N 1
+H b72396203be8126a1b4f48ddfd9c9a1634ef16178067bf0ca98b59d537ceab65
+T ok ay is added to words that start with vowels / translate
+T ok first letter and ay are moved to the end of words that start with consonants / translate
+T ok some letter clusters are treated like a single consonant / translate
+T ok some letter clusters are treated like a single vowel / translate
+T ok position of y in a word determines if it is a consonant or a vowel / translate
+T ok phrases are translated / a whole phrase
+T test result: ok. 6 passed, 0 failed
+T
 C examples/prime-factors.md:L12
 E 0
 N 1
 H 01641212d0a4a8ff83b0b3c630768622cab6096583d34c4db493b151d42f4f1c
 T ok factors
 T test result: ok. 1 passed, 0 failed
+T
+C examples/protein-translation.md:L12
+E 0
+N 1
+H b9647a7921835657de9c5cf72aa44d8eac0ec84b29ad1645f207d946bbcababd
+T ok proteins
+T ok invalid codons
+T test result: ok. 2 passed, 0 failed
+T
+C examples/proverb.md:L12
+E 0
+N 1
+H 474a8bc437e89c356504cf1b41b3eb8172f65ff5713599f49bb3cd01b468a3a7
+T ok zero pieces
+T ok one piece
+T ok two pieces
+T ok three pieces
+T ok full proverb
+T ok four pieces modernized
+T test result: ok. 6 passed, 0 failed
 T
 C examples/queen-attack.md:L12
 E 0
@@ -643,6 +807,30 @@ N 1
 H b91899a391ae8251e9abdb137b35e64c28c8eff267d735e5e76fa63875bbfd35
 T ok raindrop sounds
 T test result: ok. 1 passed, 0 failed
+T
+C examples/resistor-color-duo.md:L12
+E 0
+N 1
+H 9e6593da85beee89da01ec70eb2a2139d9c660db201a1d68465cec666dfb35fc
+T ok value
+T ok fewer than two bands have no value
+T test result: ok. 2 passed, 0 failed
+T
+C examples/resistor-color-trio.md:L12
+E 0
+N 1
+H 6b7d22c60c25397dd7a47e0e90c923604151a9f57ec7374a7230200f65b98e0e
+T ok label
+T ok fewer than three bands have no label
+T test result: ok. 2 passed, 0 failed
+T
+C examples/resistor-color.md:L12
+E 0
+N 1
+H 082d190bf2191e5291c7502551514bdcb462a31764c15622dc2329410473420e
+T ok Color codes / color_code
+T ok Colors
+T test result: ok. 2 passed, 0 failed
 T
 C examples/reverse-string.md:L12
 E 0
@@ -677,6 +865,13 @@ H 084697a82a1c09142765c60a1c58f5d21632a1964face84d4d1cf425c1d3d40b
 T ok converts to Roman numerals
 T test result: ok. 1 passed, 0 failed
 T
+C examples/rotational-cipher.md:L12
+E 0
+N 1
+H 4b14dad856c84e7eeeffa27fdfd7ec7ae111a16965f5ebf7bb00d7a17f80e468
+T ok rotate
+T test result: ok. 1 passed, 0 failed
+T
 C examples/run-length-encoding.md:L12
 E 0
 N 1
@@ -693,6 +888,28 @@ H b6847e7eda837964b8f47f0dbd275c16e0db90c961f8b302e1eb87dbf94b02c1
 T ok saddle_points
 T test result: ok. 1 passed, 0 failed
 T
+C examples/scrabble-score.md:L12
+E 0
+N 1
+H c73edf767d154535643130e326a9139668cd5e3f259dd31f50f76d88888fc5bf
+T ok score
+T test result: ok. 1 passed, 0 failed
+T
+C examples/secret-handshake.md:L12
+E 0
+N 1
+H d77ee2beba99ee80937cafd85b1823d65ea75709d76c8a61a5a599cd7165b1d0
+T ok commands
+T test result: ok. 1 passed, 0 failed
+T
+C examples/series.md:L12
+E 0
+N 1
+H fc9f2b586a35ab691a57e1e99b2f1bf9dc564b8beb25b4d40e3c1569aa9deaed
+T ok slices
+T ok errors
+T test result: ok. 2 passed, 0 failed
+T
 C examples/sieve.md:L12
 E 0
 N 1
@@ -704,11 +921,27 @@ T ok limit is prime
 T ok find primes up to 1000
 T test result: ok. 5 passed, 0 failed
 T
+C examples/space-age.md:L12
+E 0
+N 1
+H d9537e1bfbfabb69b5c47885d25fcd43188b713d91d35ac1b308301d307b9460
+T ok age
+T ok planet names
+T ok invalid planet causes error
+T test result: ok. 3 passed, 0 failed
+T
 C examples/spiral-matrix.md:L12
 E 0
 N 1
 H 08e70f53696785188815dfc763c143539276838e19753a1eb14b585ec85f2a80
 T ok spiral_matrix
+T test result: ok. 1 passed, 0 failed
+T
+C examples/sublist.md:L12
+E 0
+N 1
+H 861c8200bfb949eec721b2969bfb4b7f3f977ec66f8aebf06419533370f0242b
+T ok sublist
 T test result: ok. 1 passed, 0 failed
 T
 C examples/sum-of-multiples.md:L12
@@ -717,6 +950,25 @@ N 1
 H 1a97ac686796bb19083a16641be34982761bd03a685afd6fe5f731dcd9db8237
 T ok sums the multiples
 T test result: ok. 1 passed, 0 failed
+T
+C examples/tournament.md:L12
+E 0
+N 1
+H ab429cc33b3204c4d59ad78d3c7a2cb8d8859b8c74a99b27cdac3dc3e2d8379b
+T ok just the header if no input
+T ok a win is three points, a loss is zero points
+T ok a win can also be expressed as a loss
+T ok a different team can win
+T ok a draw is one point each
+T ok There can be more than one match
+T ok There can be more than one winner
+T ok There can be more than two teams
+T ok typical input
+T ok incomplete competition (not all pairs have played)
+T ok ties broken alphabetically
+T ok ensure points sorted numerically
+T ok a row that is not a match is an error
+T test result: ok. 13 passed, 0 failed
 T
 C examples/transpose.md:L12
 E 0
@@ -733,6 +985,14 @@ T ok equilateral triangle / equilateral?
 T ok isosceles triangle / isosceles?
 T ok scalene triangle / scalene?
 T test result: ok. 3 passed, 0 failed
+T
+C examples/twelve-days.md:L12
+E 0
+N 1
+H 3a1661f24a09e2a761b12818884f524139f7a220aa8d775db3887b94deb3a284
+T ok verse / single verses
+T ok lyrics / several verses
+T test result: ok. 2 passed, 0 failed
 T
 C examples/two-fer.md:L12
 E 0
