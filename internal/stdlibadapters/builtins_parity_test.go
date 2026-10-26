@@ -69,6 +69,9 @@ var contextCheckedRows = map[string]bool{
 	"io.read_up_to": true, "io.Reader.read_all": true, "io.Reader.read_all_text": true,
 	"io.Reader.copy_to": true, "io.Reader.close": true, "io.Reader.from_bytes": true, "io.Reader.from_text": true,
 	"io.Writer.flush": true, "io.Writer.close": true,
+	// Calls back into Nomi on each read's frame: rt's
+	// TestPullReaders_* and vmhost's TestReaderSources_*.
+	"io.Reader.from_fn": true,
 	"fs_host.open": true, "fs_host.create": true, "fs_host.discard": true, "fs_host.temp_dir": true,
 	"fs_host.make_temp_dir": true, "fs_host.current_dir": true, "fs_host.new_sandbox": true,
 	"fs_host.sandbox_fail": true, "fs_host.sandbox_files": true, "fs_host.sandbox_log": true, "fs_host.sandbox_open": true,
