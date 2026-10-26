@@ -1,6 +1,6 @@
 // The shop on a fresh in-memory database: build the schema from the
-// migrations, add a user, place an order, mark it paid and read the user
-// back with the checked queries.
+// migrations, add a user, place an order, mark it paid, read the user back
+// and count each user's orders with the checked queries.
 import {
     std/io
     std/sql.{self, Error}
@@ -28,6 +28,15 @@ fn main() -> Result<Unit, Error> {
 
         name = user.name |> Maybe.with_default("no name")
         io.print("user ${user.id}: ${user.email} (${name})")
+
+        _ = try queries.insert_user(db, "grace@example.com", None)
+        counts = try queries.order_counts(db)
+
+        Iter.each(counts, fn c -> {
+            last = c.last_order |> Maybe.map(fn id -> "${id}") |> Maybe.with_default("none")
+            io.print("${c.email}: orders ${c.orders}, last order ${last}")
+        })
+
         Ok(Unit)
     })
 }

@@ -6,6 +6,7 @@
 //	nomiRun(source)             -> { output: string, error: string } // run a program on the VM
 //	nomiRunStdlibTest(module, body, context) -> { output: string, error: string }
 //	nomiExpand(source)          -> { output: string, error: string } // `nomi expand` of a block's first tab
+//	nomiTool(source, module, name) -> { output, error, source, files } // `nomi tool` in a block's project
 //	nomiFormat(source)          -> { output: string, error: string } // format source
 //	nomiFormatTestBody(source)  -> { output: string, error: string }
 //	nomiSemTokens(source)       -> string (JSON)                     // semantic tokens
@@ -124,6 +125,45 @@ func expand(this js.Value, args []js.Value) (res any) {
 		return result("", err.Error())
 	}
 	return result(text, "")
+}
+
+// tool runs `nomi tool <args[1]> <args[2]>` in the project of args[0], a
+// block that imports a module the tour links (vmhost.ToolMarked), and
+// returns `{ output, error, source, files }`: what the tool printed, its
+// failure, the block's source with each of its files the tool changed put
+// in, and those files by path (a ```nomi-run tool:<module>/<name> block,
+// whose run follows with the source). A file the tool wrote among the
+// attached modules' is left out.
+func tool(this js.Value, args []js.Value) (res any) {
+	var buf bytes.Buffer
+	defer func() {
+		if r := recover(); r != nil {
+			res = result(buf.String(), fmt.Sprintf("%v", r))
+		}
+	}()
+	if len(args) < 3 {
+		return result("", "source, module and tool name required")
+	}
+	src := args[0].String()
+	attached := tourgo.Source(src)
+	hosts, err := tourgo.ToolHosts(attached, args[2].String())
+	if err != nil {
+		return result("", err.Error())
+	}
+	written, err := vmhost.ToolMarked(attached, projectDir, args[1].String(), args[2].String(), &buf, vmhost.WithHosts(hosts), vmhost.WithErrorOutput(&buf))
+	if err != nil {
+		return result(buf.String(), formatRunError(err))
+	}
+	files := map[string]any{}
+	for name, text := range written {
+		files[name] = text
+	}
+	return map[string]any{
+		"output": buf.String(),
+		"error":  "",
+		"source": vmhost.ReplaceSections(src, written),
+		"files":  files,
+	}
 }
 
 // formatCaseResults renders the VM's case results as `nomi test` does: a case the
@@ -456,6 +496,7 @@ func main() {
 	js.Global().Set("nomiRun", js.FuncOf(run))
 	js.Global().Set("nomiRunStdlibTest", js.FuncOf(runStdlibTestBody))
 	js.Global().Set("nomiExpand", js.FuncOf(expand))
+	js.Global().Set("nomiTool", js.FuncOf(tool))
 	js.Global().Set("nomiFormat", js.FuncOf(formatSrc))
 	js.Global().Set("nomiFormatTestBody", js.FuncOf(formatTestBody))
 	js.Global().Set("nomiSemTokens", js.FuncOf(semTokensSrc))

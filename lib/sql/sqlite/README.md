@@ -178,8 +178,7 @@ await run("./app.wasm", { setup: "./setup.mjs" });
 A program that opens a database before that gets `Err(.Connection)` saying
 the build is not loaded. In the browser a database lives in the build's
 memory: `sqlite.memory()` is one per connection as everywhere, and
-`sqlite.open(path)` names one that lasts as long as the page. Describing
-statements needs the native build.
+`sqlite.open(path)` names one that lasts as long as the page.
 
 `goside`'s tests run under Node on the browser build with the runner in
 `goside/testdata`, given the `jswasm` folder of
@@ -200,7 +199,7 @@ and its `NOT NULL`, its parameter count and query plan, or SQLite's error
 and the byte it names. It reads SQLite's column metadata
 (`sqlite3_column_table_name`, `sqlite3_column_origin_name`,
 `sqlite3_table_column_metadata`, `sqlite3_error_offset`), which
-`modernc.org/sqlite` compiles in but `database/sql` does not expose, through
-its `lib` package. `nomi tool sqlkit prepare` is built on it. SQLite's
-WebAssembly build leaves the column metadata out, so in the browser
-`describe` answers only an error saying so.
+`database/sql` does not expose: natively through `modernc.org/sqlite`'s
+`lib` package, and in the browser through the WebAssembly build's C API,
+which compiles the column metadata in too. `nomi tool sqlkit prepare` is
+built on it, so it runs in the browser as well.

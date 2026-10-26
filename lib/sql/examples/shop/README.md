@@ -13,7 +13,7 @@ each test a fresh in-memory database with the shop's schema.
 | `schema.nomi` | `pub sqlkit.database! main`: the `User` and `Order` rows, the `OrderStatus` enum and `migrations`. |
 | `queries.nomi` | The queries. |
 | `shop.nomi` | Operations that run in transactions. |
-| `main.nomi` | The program the tour's Databases chapter runs: it adds a user, places an order, marks it paid and reads the user back, on an in-memory database. |
+| `main.nomi` | The program the tour's Databases chapter runs: it adds a user, places an order, marks it paid, reads the user back and prints each user's order count, on an in-memory database. |
 | `shop_test.nomi` | The tests. |
 
 ```

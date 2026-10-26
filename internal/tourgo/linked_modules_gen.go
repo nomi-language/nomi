@@ -13,6 +13,8 @@ import (
 	fmt "fmt"
 	hostadapt "github.com/nomi-language/nomi/hostadapt"
 	goside "github.com/nomi-language/nomi/lib/sql/sqlite/goside"
+	testside "github.com/nomi-language/nomi/lib/sql/sqlkit/testside"
+	toolside "github.com/nomi-language/nomi/lib/sql/sqlkit/toolside"
 	rt "github.com/nomi-language/nomi/rt"
 )
 
@@ -876,7 +878,191 @@ func (b *tourModule0Bound) fn52(fr *rt.Frame, args []rt.Value) (_ rt.Value, err 
 	return v0, nil
 }
 
+// The tour module sqlkit (github.com/nomi-language/nomi/lib/sql/sqlkit)
+
+var (
+	_ = errors.New
+	_ = fmt.Errorf
+)
+
+var tourModule1Spec_d0 = &hostadapt.DescSpec{Name: "results.Result", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "Ok", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}}, {Name: "Err", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}}}
+
+var tourModule1Spec_d1 = &hostadapt.DescSpec{Name: "results.Result", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "Ok", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}, {Name: "Err", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}}}
+
+// tourModule1Bound holds the descriptors the adapters build with, resolved once.
+type tourModule1Bound struct {
+	env *hostadapt.Env
+	d0  *rt.TypeDesc
+	d1  *rt.TypeDesc
+}
+
+// tourModule1Specs lists the descriptor specs the adapters build with, so an engine can
+// link its own descriptors for them before tourModule1Bind.
+func tourModule1Specs() []*hostadapt.DescSpec {
+	return []*hostadapt.DescSpec{
+		tourModule1Spec_d0,
+		tourModule1Spec_d1,
+	}
+}
+
+// tourModule1Names lists every binding this file adapts, in table order.
+func tourModule1Names() []string {
+	return []string{
+		"remove_all",
+		"temp_dir",
+		"tools/prepare.config_text",
+		"tools/prepare.list_files",
+	}
+}
+
+// tourModule1Bind resolves every descriptor through env and answers the adapters by
+// binding name.
+func tourModule1Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
+	b := &tourModule1Bound{env: env}
+	var err error
+	if b.d0, err = env.Desc(tourModule1Spec_d0); err != nil {
+		return nil, err
+	}
+	if b.d1, err = env.Desc(tourModule1Spec_d1); err != nil {
+		return nil, err
+	}
+	return map[string]hostadapt.Func{
+		"remove_all":                b.fn1,
+		"temp_dir":                  b.fn3,
+		"tools/prepare.config_text": b.fn5,
+		"tools/prepare.list_files":  b.fn6,
+	}, nil
+}
+
+// in2 reads a String as Go string.
+func (b *tourModule1Bound) in2(fr *rt.Frame, v rt.Value) (out string, err error) {
+	x, ok := v.(string)
+	if !ok {
+		return out, hostadapt.Want("String", v)
+	}
+	return string(x), nil
+}
+
+// fn1 adapts remove_all: remove_all(path: String) -> Result<Unit, String>
+func (b *tourModule1Bound) fn1(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	defer hostadapt.Recover("remove_all", &err)
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("remove_all", 1, len(args))
+	}
+	a0, err := b.in2(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("remove_all", 0, err)
+	}
+	e := testside.RemoveAll(a0)
+	if e != nil {
+		rec := b.d0.NewVariant(1)
+		rec.S[0] = e.Error()
+		return rec, nil
+	}
+	ok := b.d0.NewVariant(0)
+	ok.R[0] = rt.Unit{}
+	return ok, nil
+}
+
+// out4 builds a String from Go string.
+func (b *tourModule1Bound) out4(v string) (rt.Value, error) {
+	return string(v), nil
+}
+
+// fn3 adapts temp_dir: temp_dir() -> Result<String, String>
+func (b *tourModule1Bound) fn3(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	defer hostadapt.Recover("temp_dir", &err)
+	if len(args) != 0 {
+		return nil, hostadapt.Arity("temp_dir", 0, len(args))
+	}
+	r0, e := testside.TempDir()
+	if e != nil {
+		rec := b.d1.NewVariant(1)
+		rec.S[0] = e.Error()
+		return rec, nil
+	}
+	v0, err := b.out4(r0)
+	if err != nil {
+		return nil, err
+	}
+	ok := b.d1.NewVariant(0)
+	ok.S[0] = v0.(string)
+	return ok, nil
+}
+
+// fn5 adapts tools/prepare.config_text: config_text(root: String) -> Result<String, String>
+func (b *tourModule1Bound) fn5(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	defer hostadapt.Recover("tools/prepare.config_text", &err)
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("tools/prepare.config_text", 1, len(args))
+	}
+	a0, err := b.in2(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("tools/prepare.config_text", 0, err)
+	}
+	r0, e := toolside.Config(a0)
+	if e != nil {
+		rec := b.d1.NewVariant(1)
+		rec.S[0] = e.Error()
+		return rec, nil
+	}
+	v0, err := b.out4(r0)
+	if err != nil {
+		return nil, err
+	}
+	ok := b.d1.NewVariant(0)
+	ok.S[0] = v0.(string)
+	return ok, nil
+}
+
+// out7 builds a List<String> from Go []string.
+func (b *tourModule1Bound) out7(v []string) (rt.Value, error) {
+	var xs *rt.List[any]
+	for i := len(v) - 1; i >= 0; i-- {
+		x, err := b.out4(v[i])
+		if err != nil {
+			return nil, fmt.Errorf("index %d: %w", i, err)
+		}
+		xs = rt.Cons[any](x, xs)
+	}
+	return xs, nil
+}
+
+// fn6 adapts tools/prepare.list_files: list_files(root: String, dir: String, suffix: String) -> Result<List<String>, String>
+func (b *tourModule1Bound) fn6(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	defer hostadapt.Recover("tools/prepare.list_files", &err)
+	if len(args) != 3 {
+		return nil, hostadapt.Arity("tools/prepare.list_files", 3, len(args))
+	}
+	a0, err := b.in2(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("tools/prepare.list_files", 0, err)
+	}
+	a1, err := b.in2(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Arg("tools/prepare.list_files", 1, err)
+	}
+	a2, err := b.in2(fr, args[2])
+	if err != nil {
+		return nil, hostadapt.Arg("tools/prepare.list_files", 2, err)
+	}
+	r0, e := toolside.Files(a0, a1, a2)
+	if e != nil {
+		rec := b.d0.NewVariant(1)
+		rec.S[0] = e.Error()
+		return rec, nil
+	}
+	v0, err := b.out7(r0)
+	if err != nil {
+		return nil, err
+	}
+	ok := b.d0.NewVariant(0)
+	ok.R[0] = v0
+	return ok, nil
+}
+
 // linkedModules is the adapters of every tour module's bindings.
 var linkedModules = []linkedModule{
 	{module: "github.com/nomi-language/nomi/lib/sql/sqlite", bind: tourModule0Bind},
+	{module: "github.com/nomi-language/nomi/lib/sql/sqlkit", bind: tourModule1Bind},
 }

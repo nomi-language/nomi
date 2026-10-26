@@ -404,10 +404,13 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 		// Expand asks for nomiExpand, as the page asks for a ```nomi-run
 		// expand block's output.
 		Expand bool `json:"expand,omitempty"`
+		// Tools are the block's tool: words, which the page runs before
+		// each run (nomiTool), its output first.
+		Tools []doctest.Tool `json:"tools,omitempty"`
 	}
 	probes := make([]probe, 0, len(blocks))
 	for _, b := range blocks {
-		probes = append(probes, probe{Name: b.name, Source: b.block.Code, Expand: b.block.HasInfo(doctest.InfoExpand)})
+		probes = append(probes, probe{Name: b.name, Source: b.block.Code, Expand: b.block.HasInfo(doctest.InfoExpand), Tools: b.block.Tools()})
 	}
 	answers := runUnderNode(t, node, probes)
 	if len(answers) != len(probes) {
@@ -869,8 +872,18 @@ const go = new Go();
         const md = globalThis.nomiHoverIn(p.source, p.hover.file, p.hover.line, p.hover.col);
         return { name: p.name, output: md, error: "" };
       }
-      const r = p.expand ? globalThis.nomiExpand(p.source) : globalThis.nomiRun(p.source);
-      return { name: p.name, output: r.output, error: r.error };
+      // A block's tools run first, each on the source the one before
+      // left, as run-worker.js runs them; what they print comes first.
+      let source = p.source;
+      let printed = "";
+      for (const t of p.tools || []) {
+        const r = globalThis.nomiTool(source, t.Module, t.Name);
+        printed += r.output;
+        if (r.error) return { name: p.name, output: printed, error: r.error };
+        source = r.source;
+      }
+      const r = p.expand ? globalThis.nomiExpand(source) : globalThis.nomiRun(source);
+      return { name: p.name, output: printed + r.output, error: r.error };
     } catch (err) {
       return { name: p.name, output: "", error: "host threw: " + String(err) };
     }

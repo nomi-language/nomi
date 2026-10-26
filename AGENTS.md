@@ -1251,7 +1251,15 @@ and a `nomi.toml` whose only table is `[module]` are read-only by kind
 the example only names. For a block on the in-memory file system the
 doctest fails a marked file the run reads, an unmarked data file it never
 reads (a successful open of the contents is a read, a listing or metadata
-is not) and a glob that matches no file. Any other word after `nomi-run`
+is not) and a glob that matches no file. ` ```nomi-run tool:<module>/<name> `
+(repeatable) runs `nomi tool <module> <name>` in the block's project before
+each run, as a reader runs `sqlkit prepare` before `nomi run`
+(`vmhost.ToolMarked`, nomi-wasm's `nomiTool`): the files it writes replace
+the block's, in its tabs too, and what it prints comes before the run's
+output. The module is a tour module the block imports, whose Go side only
+the tour's wasm links, so the doctest only checks the block's words and
+expect block, and `TestTourWasmAnswersTheTourBlocks` runs the tools and
+the block. Any other word after `nomi-run`
 fails the doctest. A block with a `// FILE: go.mod` section is a project of
 modules (a root module that requires and replaces one under it, such as a
 macro's `macros/csvdata/`): `vmhost.LoadMarked` writes its files under a
@@ -1262,9 +1270,10 @@ uses `/tour` in the in-memory file system `tour/src/lib/go-memfs.js` gives
 Go's `os` in the worker. Diagnostics name files by their path from the
 project root. The editor opens on a block's first file that is not a
 setup file (`go.mod`, `go.sum`, `nomi.toml`). A block's entry is its first
-file with a `fn main`, else its first Nomi file that declares tests, else its
-first Nomi file, so a block that shows a solution before its test file runs
-those tests (`virtualproject.FromMarkedSource`). A block of up to four files,
+file with a `fn main` (in a block of modules, its root module's), else its
+first Nomi file in block order that declares tests, else its first Nomi
+file, so a block that shows a solution before its test file runs those tests
+(`virtualproject.FromMarkedSource`). A block of up to four files,
 none under a directory, picks files from a tab strip; a larger one, or one
 with a file under a directory, from a file tree beside the editor
 (`usesTree` in `tour/src/lib/tour-client.mjs`), which lists setup files
@@ -1292,8 +1301,9 @@ binding the tour does not link, at the binding: ``this example's Go code is
 fixed in the tour: `urltools.Foo` is not available``.
 
 A block may also import a module the tour links (`tourgo.Modules`: today
-`sqlite`, the driver in `lib/sql/sqlite`), with nothing in the block that
-says where it comes from. Every runner loads a block through
+`sqlite`, the driver in `lib/sql/sqlite`, and `sqlkit`, from
+`lib/sql/sqlkit`), with nothing in the block that says where it comes
+from. Every runner loads a block through
 `tourgo.Source`, which attaches each such module it imports as a project
 that names modules (a go.mod requiring it, its files under
 `tour_modules/<name>/`), and `tourgo.MarkedHosts` adds the module's adapters
