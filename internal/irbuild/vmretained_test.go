@@ -1338,7 +1338,8 @@ func vmFirstWords(s string, n int) string {
 // Map, which a generic body handing its parameters to Map.get receives as
 // both the map and the key, and a root Context, which std's deadline bodies
 // hand to Context.deadline, an empty Reader and standard output, which
-// std/io's stream bodies hand to their host calls. A `Type<T>` witness is
+// std/io's stream bodies hand to their host calls, and a File that is not
+// open, which File's bodies hand to theirs (each answers Closed). A `Type<T>` witness is
 // typed per parameter (vmLeafForType), because it shares signatures with a
 // Context.
 //
@@ -1346,7 +1347,7 @@ func vmFirstWords(s string, n int) string {
 // registry, and a probe in a virtual-time bubble (vmInBubble) must hold one
 // its own bubble created and drains.
 func vmHandleLeaves() []any {
-	return []any{vm.IdleSupervisor(), vmEmptyMap(), rt.ReaderFromText(""), rt.IOStdout(), rt.ContextRoot()}
+	return []any{vm.IdleSupervisor(), vmEmptyMap(), rt.ReaderFromText(""), rt.IOStdout(), rt.File{}, rt.ContextRoot()}
 }
 
 // vmChannelHalves are a closed channel's Sender and Receiver, handles no

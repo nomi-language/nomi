@@ -91,6 +91,20 @@ type Info struct {
 	Mode     int64
 }
 
+// Access is std/fs's `Access`, as `fs.open_file`'s crossing carries it:
+// the variant's position in the declaration.
+type Access int64
+
+const (
+	// AccessRead opens an existing file to read it.
+	AccessRead Access = iota
+	// AccessReadWrite opens an existing file to read and write it.
+	AccessReadWrite
+	// AccessCreate opens a file to read and write it, making it empty when
+	// it is missing. An existing file keeps its contents.
+	AccessCreate
+)
+
 // Backend is a file system. Every path it is handed is valid (validPath),
 // and every error it answers is the io.Error the program sees.
 type Backend interface {
@@ -98,17 +112,38 @@ type Backend interface {
 	Open(path string) (rt.ReadSource, *rt.IOError)
 	// Create opens path to write it in mode.
 	Create(path string, mode WriteMode) (rt.WriteSink, *rt.IOError)
-	// List is dir's entries, sorted by name.
+	// OpenFile opens path for reads and writes at a position, as access
+	// says. A directory is IsADirectory.
+	OpenFile(path string, access Access) (rt.FileSource, *rt.IOError)
+	// List is dir's entries, sorted by name. A symlink is listed as one,
+	// whatever it points to.
 	List(dir string) ([]DirEntry, *rt.IOError)
 	CreateDir(path string, parents bool) *rt.IOError
-	// Remove removes a file or an empty directory.
+	// Remove removes a file, a symlink (not what it points to) or an empty
+	// directory.
 	Remove(path string) *rt.IOError
-	// RemoveAll removes path and everything under it; a missing path is not
-	// an error.
+	// RemoveAll removes path and everything under it, following no symlink;
+	// a missing path is not an error.
 	RemoveAll(path string) *rt.IOError
+	// Rename moves from to to; a symlink at from is moved, not what it
+	// points to.
 	Rename(from, to string) *rt.IOError
 	// Stat follows symlinks.
 	Stat(path string) (Info, *rt.IOError)
+	// Lstat describes a symlink at path as itself.
+	Lstat(path string) (Info, *rt.IOError)
+	// Symlink makes a symlink at path whose target is target, as written.
+	Symlink(path, target string) *rt.IOError
+	// ReadLink is the target of the symlink at path, as it was written.
+	ReadLink(path string) (string, *rt.IOError)
+	// Chmod sets the permission bits of what path names, following
+	// symlinks.
+	Chmod(path string, mode int64) *rt.IOError
+	// Within is a file system that reaches only what is under dir, and the
+	// function that releases it. A relative path is under dir, an absolute
+	// one must be, and a path that leaves it, by `..` or by a symlink, is
+	// InvalidPath (escapes).
+	Within(dir string) (Backend, func(), *rt.IOError)
 	// TempDir is where temporary directories are made.
 	TempDir() string
 	// MakeTempDir makes a fresh directory under TempDir.
@@ -136,3 +171,28 @@ func validPath(path string) *rt.IOError {
 }
 
 func errOf(tag uint8, path string) *rt.IOError { return &rt.IOError{Tag: tag, Path: path} }
+
+// escapeReason is the InvalidPath reason for a path that leaves the
+// directory `fs.within` confines a call to.
+const escapeReason = "the path leads outside the directory fs.within confines calls to"
+
+// escapes is the InvalidPath error for such a path.
+func escapes(path string) *rt.IOError {
+	return &rt.IOError{Tag: rt.TagIOInvalidPath, Path: path, Reason: escapeReason}
+}
+
+// withinTempDir is the error a temporary directory gets inside `fs.within`,
+// whose confinement it would leave.
+func withinTempDir() *rt.IOError {
+	return &rt.IOError{Tag: rt.TagIOUnsupported, Operation: "fs.with_temp_dir", Target: "fs.within"}
+}
+
+// loopLimit is how many symlinks one path may pass through before it is
+// ELOOP, as Linux's limit is.
+const loopLimit = 40
+
+// loop is the error for a path that passes through more symlinks than
+// loopLimit, as the operating system reports it.
+func loop(op, path string) *rt.IOError {
+	return &rt.IOError{Tag: rt.TagIOOther, Operation: op, Path: path, Code: "ELOOP"}
+}

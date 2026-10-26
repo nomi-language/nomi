@@ -32,10 +32,10 @@ import {
     bytes.{Byte, Bytes}
     debug.Debug
     equatable.Equatable
-    fs.{self, Entry, Kind, WriteMode}
+    fs.{self, Access, Entry, Kind, WriteMode}
     fs_host
     int.Int
-    io.{Error, Reader, Writer}
+    io.{Error, File, Reader, Writer}
     iter.Iter
     lists.List
     maps.Map
@@ -55,6 +55,9 @@ pub struct Sandbox {
     binary: Map<String, Bytes> = %{}
     /// Directories that exist, empty unless a file is in them.
     dirs: List<String> = []
+    /// Symlinks by path, each to its target as written. The directories
+    /// above each link exist; the target need not.
+    links: Map<String, String> = %{}
     /// Operations that fail with a given error, matched in order.
     failures: List<Failure> = []
     /// What relative paths resolve against, and what `fs.current_dir`
@@ -85,12 +88,15 @@ pub struct Failure {
 /// What a `Failure` matches.
 pub enum Operation {
     /// Opening a file to read it: `fs.read`, `fs.read_text`, `fs.open`,
-    /// each run of `fs.lines` and `fs.chunks`, and `fs.copy`'s source.
+    /// each run of `fs.lines` and `fs.chunks`, `fs.copy`'s source, and
+    /// `fs.open_file` with `Access.Read`.
     Read
-    /// Each write of data to a file opened for writing.
+    /// Each write of data to a file opened for writing, and each
+    /// `File.write`, `File.write_at` and `File.truncate`.
     Write
     /// Opening a file to write it (`fs.write`, `fs.create`, `fs.copy`'s
-    /// target) and making a directory.
+    /// target, `fs.open_file` with another access), making a directory, and
+    /// making a symlink.
     Create
     /// `fs.remove` and `fs.remove_all`.
     Remove
@@ -98,7 +104,8 @@ pub enum Operation {
     Rename
     /// `fs.list`.
     List
-    /// `fs.metadata` and `fs.exists?`.
+    /// `fs.metadata`, `fs.exists?`, `fs.link_metadata`, `fs.read_link` and
+    /// `fs.set_mode`.
     Metadata
     /// Closing a file opened to read or write.
     Close
@@ -113,8 +120,11 @@ pub struct Ran<T> {
     /// Every file in the sandbox when `body` returned, by absolute path.
     files: Map<String, Bytes>
     /// Each operation as `<operation> <absolute path>`, in order: `read`,
-    /// `write`, `list`, `metadata`, `create_dir`, `remove`, `remove_all`,
-    /// and `rename <from> to <to>`.
+    /// `write`, `open` (`fs.open_file`), `list`, `metadata`,
+    /// `link_metadata`, `create_dir`, `create_symlink`, `read_link`,
+    /// `set_mode`, `remove`, `remove_all`, and `rename <from> to <to>`. The
+    /// path is the one the program named, resolved against the working
+    /// directory, before any symlink in it is followed.
     log: List<String>
     /// The absolute path of each handle still open when `body` returned. A
     /// test asserts `ran.open == []` to catch a reader or writer it forgot
@@ -137,7 +147,13 @@ pub struct Ran<T> {
 //
 pub fn run<T>(sandbox: Sandbox, body: () -> T) -> Ran<T> {
     texts = Map.map_values(sandbox.files, fn text -> String.to_bytes(text))
-    fake = fs_host.new_sandbox(sandbox.cwd, Map.merge(texts, sandbox.binary), sandbox.dirs)
+
+    fake = fs_host.new_sandbox(
+        sandbox.cwd,
+        Map.merge(texts, sandbox.binary),
+        sandbox.dirs,
+        sandbox.links,
+    )
 
     Iter.each(sandbox.failures, fn f -> {
         fs_host.sandbox_fail(
@@ -198,7 +214,10 @@ pub struct ConformanceFailure {
 /// each `WriteMode`, `NotFound` for a missing parent, sorted listings,
 /// `remove` of a directory with entries, `remove_all` of a missing path,
 /// `rename` over a file, an atomic write that fails, line splitting,
-/// `InvalidText`, closed handles and `exists?`.
+/// `InvalidText`, closed handles, `exists?`, walks and globs, symlinks
+/// (followed by reads and `metadata`, not by `link_metadata`, `remove`,
+/// `rename` and walks; a dangling one; a loop), `set_mode`, a `File`'s
+/// reads and writes at a position, and `fs.within`'s confinement.
 ///
 /// std's own tests run it twice, against the disk inside
 /// `fs.with_temp_dir` and against a sandbox inside `run`, so a rule both
@@ -271,6 +290,22 @@ fn rules() -> List<#(String, (String) -> Maybe<String>)> {
         #("a closed handle answers Closed", rule_closed),
         #("exists? answers absence and presence", rule_exists),
         #("metadata answers kind and size", rule_metadata),
+        #("walk is depth first in name order and follows no symlink", rule_walk),
+        #("walk of a missing root is one NotFound", rule_walk_missing),
+        #("glob matches with ** and skips dot names", rule_glob),
+        #("a symlink is followed by reads and metadata only", rule_symlink),
+        #("a dangling symlink exists only as itself", rule_dangling),
+        #("remove and remove_all of a symlink keep its target", rule_remove_link),
+        #("copy follows a symlink and rename moves it", rule_copy_rename_link),
+        #("read_link of a file is EINVAL", rule_read_link_file),
+        #("a symlink loop is ELOOP", rule_link_loop),
+        #("set_mode sets the permission bits", rule_set_mode),
+        #("a file reads and writes at a position", rule_file),
+        #("a file opened to read refuses writes", rule_file_read_only),
+        #("open_file of a missing file is NotFound unless it creates", rule_file_missing),
+        #("within resolves paths under its directory", rule_within),
+        #("within refuses paths that lead outside it", rule_within_escape),
+        #("within of a missing directory is NotFound", rule_within_missing),
     ]
 }
 
@@ -585,4 +620,391 @@ fn rule_metadata(dir: String) -> Maybe<String> {
             Err(#Error.NotFound{path: path.join(dir, "none")}),
         ),
     ])
+}
+
+/// p with dir and a `/` taken off its front.
+fn under(dir: String, p: String) -> String {
+    String.strip_prefix(p, "${dir}/") |> Maybe.with_default(p)
+}
+
+fn rule_walk(dir: String) -> Maybe<String> {
+    tree = path.join(dir, "t")
+
+    walked = fn -> {
+        fs.walk(tree)
+        |> Iter.map(fn item -> Result.map(item, fn e -> #(under(tree, e.path), e.kind)))
+        |> Result.collect()
+    }
+
+    first([
+        check("make a", fs.create_dir(path.join(tree, "a"), parents: True), Ok(Unit)),
+        check("write a/x.txt", fs.write_text(path.join(tree, "a/x.txt"), ""), Ok(Unit)),
+        check("write b.txt", fs.write_text(path.join(tree, "b.txt"), ""), Ok(Unit)),
+        check("link c to a", fs.create_symlink(path.join(tree, "c"), target: "a"), Ok(Unit)),
+        check("the walk", walked(), Ok([
+                #("a", Kind.Directory),
+                #("a/x.txt", Kind.File),
+                #("b.txt", Kind.File),
+                #("c", Kind.Symlink),
+            ])),
+        check(
+            "the first entry",
+            Iter.first(fs.walk(tree))
+            |> Maybe.map(fn e -> Result.map(e, fn e -> e.name)),
+            Some(Ok("a")),
+        ),
+    ])
+}
+
+fn rule_walk_missing(dir: String) -> Maybe<String> {
+    none = path.join(dir, "none")
+
+    check(
+        "walk",
+        fs.walk(none)
+        |> Iter.to_list(),
+        [Err(#Error.NotFound{path: none})],
+    )
+}
+
+fn rule_glob(dir: String) -> Maybe<String> {
+    first([
+        check("write a.nomi", fs.write_text(path.join(dir, "a.nomi"), ""), Ok(Unit)),
+        check("make sub", fs.create_dir(path.join(dir, "sub/deep"), parents: True), Ok(Unit)),
+        check("write sub/b.nomi", fs.write_text(path.join(dir, "sub/b.nomi"), ""), Ok(Unit)),
+        check(
+            "write sub/deep/c.nomi",
+            fs.write_text(path.join(dir, "sub/deep/c.nomi"), ""),
+            Ok(Unit),
+        ),
+        check("write sub/c.txt", fs.write_text(path.join(dir, "sub/c.txt"), ""), Ok(Unit)),
+        check("write .h.nomi", fs.write_text(path.join(dir, ".h.nomi"), ""), Ok(Unit)),
+        check("**/*.nomi", fs.glob(path.join(dir, "**/*.nomi")), Ok([
+                path.join(dir, "a.nomi"),
+                path.join(dir, "sub/b.nomi"),
+                path.join(dir, "sub/deep/c.nomi"),
+            ])),
+        check("*/*.txt", fs.glob(path.join(dir, "*/*.txt")), Ok([path.join(dir, "sub/c.txt")])),
+        check("s?b", fs.glob(path.join(dir, "s?b")), Ok([path.join(dir, "sub")])),
+        check("a literal path", fs.glob(path.join(dir, "a.nomi")), Ok([path.join(dir, "a.nomi")])),
+        check("under a missing directory", fs.glob(path.join(dir, "none/*")), Ok([])),
+    ])
+}
+
+fn rule_symlink(dir: String) -> Maybe<String> {
+    target = path.join(dir, "t.txt")
+    link = path.join(dir, "l")
+    kind = fn m: Result<fs.Metadata, Error> -> Result.map(m, fn m -> m.kind)
+
+    first([
+        check("write the target", fs.write_text(target, "four"), Ok(Unit)),
+        check("link it", fs.create_symlink(link, target: "t.txt"), Ok(Unit)),
+        check(
+            "link it again",
+            fs.create_symlink(link, target: "t.txt"),
+            Err(#Error.AlreadyExists{path: link}),
+        ),
+        check("read through it", fs.read_text(link), Ok("four")),
+        check("metadata follows it", kind(fs.metadata(link)), Ok(Kind.File)),
+        check("link_metadata does not", kind(fs.link_metadata(link)), Ok(Kind.Symlink)),
+        check("read_link", fs.read_link(link), Ok("t.txt")),
+        check(
+            "listing",
+            fs.list(dir)
+            |> Result.map(fn es -> es |> Iter.map(fn e -> e.kind) |> Iter.to_list()),
+            Ok([
+                Kind.Symlink,
+                Kind.File,
+            ]),
+        ),
+        check("write through it", fs.write_text(link, "five!"), Ok(Unit)),
+        check("the target", fs.read_text(target), Ok("five!")),
+    ])
+}
+
+fn rule_dangling(dir: String) -> Maybe<String> {
+    link = path.join(dir, "d")
+
+    first([
+        check("link to nothing", fs.create_symlink(link, target: "none"), Ok(Unit)),
+        check("exists?", fs.exists?(link), Ok(False)),
+        check(
+            "link_metadata",
+            Result.map(fs.link_metadata(link), fn m -> m.kind),
+            Ok(Kind.Symlink),
+        ),
+        check("read", fs.read_text(link), Err(#Error.NotFound{path: link})),
+        check(
+            "into a missing directory",
+            fs.create_symlink(path.join(dir, "no/l"), target: "x"),
+            Err(#Error.NotFound{path: path.join(dir, "no")}),
+        ),
+    ])
+}
+
+fn rule_remove_link(dir: String) -> Maybe<String> {
+    target = path.join(dir, "target")
+    kept = path.join(target, "x")
+
+    first([
+        check("make the target", fs.create_dir(target), Ok(Unit)),
+        check("write in it", fs.write_text(kept, "x"), Ok(Unit)),
+        check("link one", fs.create_symlink(path.join(dir, "one"), target: "target"), Ok(Unit)),
+        check("link two", fs.create_symlink(path.join(dir, "two"), target: "target"), Ok(Unit)),
+        check("remove one", fs.remove(path.join(dir, "one")), Ok(Unit)),
+        check("remove_all two", fs.remove_all(path.join(dir, "two")), Ok(Unit)),
+        check("the target's file", fs.read_text(kept), Ok("x")),
+        check("listing", names(dir), Ok(["target"])),
+    ])
+}
+
+fn rule_copy_rename_link(dir: String) -> Maybe<String> {
+    link = path.join(dir, "l")
+    copied = path.join(dir, "c.txt")
+    moved = path.join(dir, "m")
+
+    first([
+        check("write the target", fs.write_text(path.join(dir, "t.txt"), "t"), Ok(Unit)),
+        check("link it", fs.create_symlink(link, target: "t.txt"), Ok(Unit)),
+        check("copy the link", fs.copy(link, copied), Ok(Unit)),
+        check(
+            "the copy's kind",
+            Result.map(fs.link_metadata(copied), fn m -> m.kind),
+            Ok(Kind.File),
+        ),
+        check("the copy", fs.read_text(copied), Ok("t")),
+        check("rename the link", fs.rename(link, moved), Ok(Unit)),
+        check("the moved link", fs.read_link(moved), Ok("t.txt")),
+        check("listing", names(dir), Ok(["c.txt", "m", "t.txt"])),
+    ])
+}
+
+fn rule_read_link_file(dir: String) -> Maybe<String> {
+    p = path.join(dir, "f.txt")
+
+    first([
+        check("write", fs.write_text(p, ""), Ok(Unit)),
+        check(
+            "read_link",
+            fs.read_link(p),
+            Err(#Error.Other{operation: "readlink", path: p, code: "EINVAL"}),
+        ),
+        check(
+            "read_link of nothing",
+            fs.read_link(path.join(dir, "none")),
+            Err(#Error.NotFound{path: path.join(dir, "none")}),
+        ),
+    ])
+}
+
+fn rule_link_loop(dir: String) -> Maybe<String> {
+    a = path.join(dir, "a")
+
+    code = fn -> {
+        case fs.read_text(a) {
+            Err(#Error.Other{operation: _, path: _, code}) -> code
+            other -> "${Debug.inspect(other)}"
+        }
+    }
+
+    first([
+        check("link a to b", fs.create_symlink(a, target: "b"), Ok(Unit)),
+        check("link b to a", fs.create_symlink(path.join(dir, "b"), target: "a"), Ok(Unit)),
+        check("the code of a read", code(), "ELOOP"),
+    ])
+}
+
+fn rule_set_mode(dir: String) -> Maybe<String> {
+    p = path.join(dir, "m.sh")
+    mode = fn -> Result.map(fs.metadata(p), fn m -> m.mode)
+
+    first([
+        check("write", fs.write_text(p, ""), Ok(Unit)),
+        check("set 0o600", fs.set_mode(p, 0o600), Ok(Unit)),
+        check("read it", mode(), Ok(0o600)),
+        check("set 0o755", fs.set_mode(p, 0o755), Ok(Unit)),
+        check("read it again", mode(), Ok(0o755)),
+        check(
+            "a mode out of range",
+            fs.set_mode(p, 0o1000),
+            Err(#Error.Other{operation: "chmod", path: p, code: "EINVAL"}),
+        ),
+        check(
+            "a missing file",
+            fs.set_mode(path.join(dir, "none"), 0o600),
+            Err(#Error.NotFound{path: path.join(dir, "none")}),
+        ),
+    ])
+}
+
+fn rule_file(dir: String) -> Maybe<String> {
+    p = path.join(dir, "f.bin")
+
+    text = fn data: Result<Maybe<Bytes>, Error> -> {
+        Result.map(data, fn d -> Maybe.map(d, fn d -> Bytes.to_string(d) |> Result.to_maybe()))
+    }
+
+    case fs.open_file(p, access: Access.Create) {
+        Err(e) ->
+            Some("open_file: ${e}")
+
+        Ok(f) ->
+            first([
+                check("write", File.write(f, String.to_bytes("hello")), Ok(Unit)),
+                check("position", File.position(f), Ok(5)),
+                check("seek", File.seek(f, 0), Ok(Unit)),
+                check("read", text(File.read(f, max: 2)), Ok(Some(Some("he")))),
+                check("read_at", text(File.read_at(f, 3, max: 10)), Ok(Some(Some("lo")))),
+                check("position after read_at", File.position(f), Ok(2)),
+                check("write_at past the end", File.write_at(f, 7, String.to_bytes("!")), Ok(Unit)),
+                check("size", File.size(f), Ok(8)),
+                check("the gap", text(File.read_at(f, 5, max: 3)), Ok(Some(Some("\u{0}\u{0}!")))),
+                check("read at the end", File.read_at(f, 8, max: 1), Ok(None)),
+                check("truncate", File.truncate(f, 2), Ok(Unit)),
+                check("size after truncate", File.size(f), Ok(2)),
+                check("close", File.close(f), Ok(Unit)),
+                check("close again", File.close(f), Err(Error.Closed)),
+                check("read after close", File.read(f), Err(Error.Closed)),
+                check("the file", fs.read_text(p), Ok("he")),
+            ])
+    }
+}
+
+fn rule_file_read_only(dir: String) -> Maybe<String> {
+    p = path.join(dir, "r.txt")
+    written = fs.write_text(p, "abc")
+
+    case fs.open_file(p) {
+        Err(e) ->
+            Some("open_file: ${e}")
+
+        Ok(f) ->
+            first([
+                check("write the file", written, Ok(Unit)),
+                check(
+                    "write",
+                    File.write(f, String.to_bytes("x")),
+                    Err(#Error.PermissionDenied{path: p}),
+                ),
+                check("truncate", File.truncate(f, 0), Err(#Error.PermissionDenied{path: p})),
+                check("close", File.close(f), Ok(Unit)),
+                check("the file", fs.read_text(p), Ok("abc")),
+            ])
+    }
+}
+
+fn rule_file_missing(dir: String) -> Maybe<String> {
+    p = path.join(dir, "none.bin")
+    missing = path.join(dir, "missing")
+    opened = fn r: Result<File, Error> -> Result.map(r, fn f -> File.close(f))
+
+    first([
+        check("read a missing file", opened(fs.open_file(p)), Err(#Error.NotFound{path: p})),
+        check(
+            "read and write a missing file",
+            opened(fs.open_file(p, access: Access.ReadWrite)),
+            Err(#Error.NotFound{path: p}),
+        ),
+        check(
+            "create into a missing directory",
+            opened(fs.open_file(path.join(missing, "x"), access: Access.Create)),
+            Err(#Error.NotFound{path: missing}),
+        ),
+        check("open a directory", opened(fs.open_file(dir)), Err(#Error.IsADirectory{path: dir})),
+        check("create", opened(fs.open_file(p, access: Access.Create)), Ok(Ok(Unit))),
+        check("the new file", fs.read_text(p), Ok("")),
+    ])
+}
+
+fn rule_within(dir: String) -> Maybe<String> {
+    site = path.join(dir, "site")
+
+    inside = fn -> {
+        fs.within(site, fn -> {
+            try fs.write_text("new.txt", "n")
+            try fs.create_dir("sub")
+
+            Ok([
+                fs.read_text("index.txt"),
+                fs.read_text(path.join(site, "index.txt")),
+                fs.read_text("sub/../index.txt"),
+                fs.current_dir(),
+                Result.map(fs.list("."), fn es -> {
+                    es |> Iter.map(fn e -> e.name) |> String.join(",")
+                }),
+            ])
+        })
+    }
+
+    first([
+        check("make site", fs.create_dir(site), Ok(Unit)),
+        check("write index.txt", fs.write_text(path.join(site, "index.txt"), "i"), Ok(Unit)),
+        check(
+            "inside",
+            inside(),
+            Ok([Ok("i"), Ok("i"), Ok("i"), Ok(site), Ok("index.txt,new.txt,sub")]),
+        ),
+        check("what it wrote", fs.read_text(path.join(site, "new.txt")), Ok("n")),
+    ])
+}
+
+fn rule_within_escape(dir: String) -> Maybe<String> {
+    site = path.join(dir, "site")
+    secret = path.join(dir, "secret.txt")
+
+    escaped = fn p: String -> {
+        Err(
+            #Error.InvalidPath{
+                path: p,
+                reason: "the path leads outside the directory fs.within confines calls to",
+            }
+        )
+    }
+
+    setup = [
+        check("make site", fs.create_dir(site), Ok(Unit)),
+        check("write the secret", fs.write_text(secret, "s"), Ok(Unit)),
+        check(
+            "link out",
+            fs.create_symlink(path.join(site, "out"), target: "../secret.txt"),
+            Ok(Unit),
+        ),
+        check(
+            "link out absolutely",
+            fs.create_symlink(path.join(site, "abs"), target: secret),
+            Ok(Unit),
+        ),
+        check("link in", fs.create_symlink(path.join(site, "in"), target: "sub/../out"), Ok(Unit)),
+    ]
+
+    inside = fs.within(site, fn -> {
+        Ok([
+            fs.read_text("../secret.txt"),
+            fs.read_text("out"),
+            fs.read_text("abs"),
+            fs.read_text(secret),
+            Result.map(fs.write_text("../x.txt", "x"), fn _ -> "written"),
+        ])
+    })
+
+    first(setup + [
+        check("inside", inside, Ok([
+                escaped("../secret.txt"),
+                escaped("out"),
+                escaped("abs"),
+                escaped(secret),
+                escaped("../x.txt"),
+            ])),
+        check("nothing written outside", fs.exists?(path.join(dir, "x.txt")), Ok(False)),
+        check(
+            "a temporary directory inside",
+            fs.within(site, fn -> fs.with_temp_dir(fn d -> Ok(d))),
+            Err(#Error.Unsupported{operation: "fs.with_temp_dir", target: "fs.within"}),
+        ),
+    ])
+}
+
+fn rule_within_missing(dir: String) -> Maybe<String> {
+    none = path.join(dir, "none")
+    check("within", fs.within(none, fn -> Ok(Unit)), Err(#Error.NotFound{path: none}))
 }

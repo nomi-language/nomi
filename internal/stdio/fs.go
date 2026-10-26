@@ -2,6 +2,8 @@ package stdio
 
 import (
 	"strconv"
+	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/nomi-language/nomi/rt"
@@ -110,8 +112,12 @@ func Create(fr *rt.Frame, path string, mode int64) rt.Result[rt.Writer, rt.IOErr
 	return ok(rt.NewWriter(sink))
 }
 
-// List is `fs.list`: each entry's kind letter (kindLetter) and name, sorted
-// by name. std/fs builds the entries.
+// List is `fs.list` and each directory of `fs.walk`: each entry's kind
+// letter (kindLetter) and name, sorted by name. std/fs builds the entries.
+// A name that is not UTF-8 is `!` and the name with each bad sequence
+// replaced by U+FFFD: `fs.list` fails on it and `fs.walk` answers it as an
+// InvalidPath item, so neither hands the program a String that is not
+// UTF-8.
 func List(fr *rt.Frame, dir string) rt.Result[*rt.List[string], rt.IOError] {
 	if e := validPath(dir); e != nil {
 		return failed[*rt.List[string]](e)
@@ -122,11 +128,12 @@ func List(fr *rt.Frame, dir string) rt.Result[*rt.List[string], rt.IOError] {
 	}
 	var out *rt.List[string]
 	for i := len(entries) - 1; i >= 0; i-- {
-		if !utf8.ValidString(entries[i].Name) {
-			return rt.Err[*rt.List[string]](rt.IOError{Tag: rt.TagIOInvalidPath, Path: joinPath(dir, entries[i].Name),
-				Reason: "the name is not UTF-8"})
+		name := entries[i].Name
+		if !utf8.ValidString(name) {
+			out = rt.Cons("!"+strings.ToValidUTF8(name, "�"), out)
+			continue
 		}
-		out = rt.Cons(kindLetter[entries[i].Kind]+entries[i].Name, out)
+		out = rt.Cons(kindLetter[entries[i].Kind]+name, out)
 	}
 	return ok(out)
 }
@@ -204,11 +211,112 @@ func Metadata(fr *rt.Frame, path string) rt.Result[*rt.List[int64], rt.IOError] 
 	if e != nil {
 		return failed[*rt.List[int64]](e)
 	}
+	return ok(infoList(info))
+}
+
+func infoList(info Info) *rt.List[int64] {
 	var out *rt.List[int64]
 	for _, v := range []int64{info.Mode, info.Modified, info.Size, int64(info.Kind)} {
 		out = rt.Cons(v, out)
 	}
-	return ok(out)
+	return out
+}
+
+// LinkMetadata is `fs.link_metadata`: Metadata's fields, describing a
+// symlink at path as itself.
+func LinkMetadata(fr *rt.Frame, path string) rt.Result[*rt.List[int64], rt.IOError] {
+	if e := validPath(path); e != nil {
+		return failed[*rt.List[int64]](e)
+	}
+	info, e := backendOf(fr).Lstat(path)
+	if e != nil {
+		return failed[*rt.List[int64]](e)
+	}
+	return ok(infoList(info))
+}
+
+// CreateSymlink is `fs.create_symlink`: a symlink at path whose target is
+// target, as written. The target need not exist.
+func CreateSymlink(fr *rt.Frame, path, target string) rt.Result[rt.Unit, rt.IOError] {
+	if e := validPath(path); e != nil {
+		return failed[rt.Unit](e)
+	}
+	if e := validPath(target); e != nil {
+		return failed[rt.Unit](e)
+	}
+	return unit(backendOf(fr).Symlink(path, target))
+}
+
+// ReadLink is `fs.read_link`: the target of the symlink at path.
+func ReadLink(fr *rt.Frame, path string) rt.Result[string, rt.IOError] {
+	if e := validPath(path); e != nil {
+		return failed[string](e)
+	}
+	target, e := backendOf(fr).ReadLink(path)
+	if e != nil {
+		return failed[string](e)
+	}
+	return ok(target)
+}
+
+// SetMode is `fs.set_mode`: the permission bits, 0 to 0o777, of what path
+// names. Any other number is EINVAL, as chmod answers a mode it cannot
+// set.
+func SetMode(fr *rt.Frame, path string, mode int64) rt.Result[rt.Unit, rt.IOError] {
+	if e := validPath(path); e != nil {
+		return failed[rt.Unit](e)
+	}
+	if mode < 0 || mode > 0o777 {
+		return rt.Err[rt.Unit](rt.IOError{Tag: rt.TagIOOther, Operation: "chmod", Path: path, Code: "EINVAL"})
+	}
+	return unit(backendOf(fr).Chmod(path, mode))
+}
+
+// OpenFile is `fs.open_file`: a File on path, opened as the Access at
+// position access says.
+func OpenFile(fr *rt.Frame, path string, access int64) rt.Result[rt.File, rt.IOError] {
+	if e := validPath(path); e != nil {
+		return failed[rt.File](e)
+	}
+	if access < int64(AccessRead) || access > int64(AccessCreate) {
+		rt.Trap("fs.open_file: access " + strconv.FormatInt(access, 10) + " is not an Access")
+	}
+	src, e := backendOf(fr).OpenFile(path, Access(access))
+	if e != nil {
+		return failed[rt.File](e)
+	}
+	return ok(rt.NewFile(src))
+}
+
+// within is a backend `fs.within` confines a call to, with its release.
+type within struct {
+	Backend
+	once    sync.Once
+	release func()
+}
+
+// Within is std/fs_host's `within`, which `fs.within` calls: the file
+// system confined to dir, which the call's body runs against
+// (`fs_host.run_in`) and which Release lets go of afterwards. It is held,
+// for a debugger's replay, when the file system it confines is (a sandbox).
+func Within(fr *rt.Frame, dir string) rt.Result[rt.FileSystem, rt.IOError] {
+	if e := validPath(dir); e != nil {
+		return failed[rt.FileSystem](e)
+	}
+	b, release, e := backendOf(fr).Within(dir)
+	if e != nil {
+		return failed[rt.FileSystem](e)
+	}
+	return ok(rt.NewFileSystem(&within{Backend: b, release: release}, fr.FilesHeld()))
+}
+
+// Release is std/fs_host's `release`: a file system `fs.within` made is let
+// go of (its *os.Root closed). Anything else is left alone.
+func Release(fs rt.FileSystem) rt.Unit {
+	if w, ok := fs.Files().(*within); ok {
+		w.once.Do(w.release)
+	}
+	return rt.Unit{}
 }
 
 // TempDir is `fs.temp_dir`.

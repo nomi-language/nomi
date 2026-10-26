@@ -331,16 +331,19 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
 - **Files.** `std/fs`, `std/path` and `std/fs_testing` are lowered with
   each program; std/fs's crossings are the internal module `std/fs_host`
   (`files` class), answered by `internal/stdio` over a `Backend`: the
-  operating system's (`osfs.go`; every path through `ospath.go`, `/` on
-  every system) or an in-memory one (`memfs.go`). Each `rt.Frame` carries
-  the backend it reaches as an opaque slot (`rt/files.go`): the machine's
-  (`vm.Machine.WithFiles`, `vmhost.WithFileSystem`), else the build's (the
-  disk natively, one in-memory file system on js/wasm, `default_js.go`).
-  `fs_testing.run` replaces it for its body (`fs_host.run_sandboxed`, a VM
-  intrinsic, `internal/vm/sandbox.go`), and tasks inherit it as they
-  inherit `io.capture`. A stream over a file is an rt handle
-  (`rt.NewReader`, `rt.NewWriter`) over the io.Reader or io.Writer stdio
-  opens. `fs_testing.conformance` holds the in-memory backend to the disk;
+  operating system's (`osfs.go`, one implementation over `osOps` for the
+  whole disk and for an `*os.Root`; every path through `ospath.go`, `/` on
+  every system) or an in-memory one (`memfs.go`, which resolves symlinks
+  a name at a time). Each `rt.Frame` carries the backend it reaches as an
+  opaque slot (`rt/files.go`): the machine's (`vm.Machine.WithFiles`,
+  `vmhost.WithFileSystem`), else the build's (the disk natively, one
+  in-memory file system on js/wasm, `default_js.go`). `fs_testing.run` and
+  `fs.within` replace it for their body (`fs_host.run_on`, a VM intrinsic,
+  `internal/vm/sandbox.go`, over an `rt.FileSystem`; `within`'s is
+  `Backend.Within`), and tasks inherit it as they inherit `io.capture`. A
+  stream over a file is an rt handle (`rt.NewReader`, `rt.NewWriter`) over
+  the io.Reader or io.Writer stdio opens, and `io.File` one over its
+  positional reads and writes (`rt.NewFile`). `fs_testing.conformance` holds the in-memory backend to the disk;
   std's tests run it against both. A test that touches the disk does it
   inside `fs.with_temp_dir` or a Go `t.TempDir()`.
 - **Locale data.** `std/locale`, `std/plural` and the locale-aware

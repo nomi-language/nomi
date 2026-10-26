@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
 records 420
-declared-cases 1411
+declared-cases 1415
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -293,8 +293,8 @@ T test result: ok. 6 passed, 0 failed
 T
 C 02-testing/fs_disk_test.nomi
 E 0
-N 7
-H d1222fe322bf56956218d3285f41fe3ab1c73733d189b5129835470e0c2a0d97
+N 8
+H 326fc6875f551a235fcf967d37ff32b4d03e12093ab6831dfab1b246c540a869
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: the disk keeps the rules the sandbox models
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: a temporary directory is gone afterwards
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: each write mode
@@ -302,12 +302,13 @@ T ok <root>/tests/02-testing/fs_disk_test.nomi :: a writer buffers until it clos
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: a listing is sorted and names each entry's kind
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: metadata answers the size, and copy and rename move contents
 T ok <root>/tests/02-testing/fs_disk_test.nomi :: errors name the path the program passed
-T test result: ok. 7 passed, 0 failed
+T ok <root>/tests/02-testing/fs_disk_test.nomi :: symlinks, modes, a File and within on the disk
+T test result: ok. 8 passed, 0 failed
 T
 C 02-testing/fs_sandbox_test.nomi
 E 0
-N 13
-H d5be7a37bef7ece036fd17f6bfe9be64763b82330b22e2725b3e93f97952785c
+N 16
+H 31d62bfe021c1d29cb32ce5cdfe577ae0c698039d56f90416a2edaf608c5bb8c
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: sorts the lines into the output file
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: a missing input is NotFound
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: a full disk leaves the old output in place
@@ -321,7 +322,10 @@ T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: directories list sorted, an
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: the sandbox's rules are the disk's
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: WriteMode is a value
 T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: an injected failure's operation is a value
-T test result: ok. 13 passed, 0 failed
+T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: walk and glob find the files under a directory
+T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: a task inside within is confined too
+T ok <root>/tests/02-testing/fs_sandbox_test.nomi :: a File handle left open is in ran.open
+T test result: ok. 16 passed, 0 failed
 T
 C 02-testing/io_capture_test.nomi
 E 0

@@ -47,7 +47,8 @@ var builtinCheckedRows = map[string]bool{
 	"strings.String.normalize": true, "strings.String.to_literal": true,
 	"fs_host.read": true, "fs_host.read_text": true, "fs_host.write": true, "fs_host.list": true,
 	"fs_host.create_dir": true, "fs_host.remove": true, "fs_host.remove_all": true, "fs_host.rename": true,
-	"fs_host.copy": true, "fs_host.metadata": true,
+	"fs_host.copy": true, "fs_host.metadata": true, "fs_host.link_metadata": true, "fs_host.create_symlink": true,
+	"fs_host.read_link": true, "fs_host.set_mode": true,
 	"dynamic.Dynamic.field": true, "dynamic.Dynamic.index": true, "dynamic.Dynamic.path": true,
 	"dynamic.Dynamic.as_string": true, "dynamic.Dynamic.as_int": true, "dynamic.Dynamic.as_float": true,
 	"dynamic.Dynamic.as_bool": true, "dynamic.Dynamic.as_list": true, "dynamic.Dynamic.as_dict": true,
@@ -70,6 +71,11 @@ var contextCheckedRows = map[string]bool{
 	"fs_host.open": true, "fs_host.create": true, "fs_host.discard": true, "fs_host.temp_dir": true,
 	"fs_host.make_temp_dir": true, "fs_host.current_dir": true, "fs_host.new_sandbox": true,
 	"fs_host.sandbox_fail": true, "fs_host.sandbox_files": true, "fs_host.sandbox_log": true, "fs_host.sandbox_open": true,
+	// A File on the disk and in a sandbox, and fs.within's crossings:
+	// TestRtFuncs_FilesAndWithin.
+	"fs_host.open_file": true, "fs_host.within": true, "fs_host.release": true, "io.file_read": true,
+	"io.File.read_at": true, "io.File.write": true, "io.File.write_at": true, "io.File.seek": true,
+	"io.File.position": true, "io.File.size": true, "io.File.truncate": true, "io.File.close": true,
 }
 
 // TestRtFuncs_ReadLineReadsTheFramesInput: `io.read_line` answers each line of
@@ -209,7 +215,7 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 	}
 	// The files std/fs's rows read, list, move and remove. Each case
 	// works on paths of its own, since the cases run in key order.
-	for name, data := range map[string]string{"sub/a.txt": "a", "sub/b.txt": "bb", "full/x": "x", "ren-a.txt": "r", "dated.txt": "1234567"} {
+	for name, data := range map[string]string{"sub/a.txt": "a", "sub/b.txt": "bb", "full/x": "x", "ren-a.txt": "r", "dated.txt": "1234567", "mode.txt": "m"} {
 		p := filepath.Join(dir, name)
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
@@ -262,6 +268,13 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 		"fs_host.rename":     {{sv(in("ren-a.txt")), sv(in("ren-b.txt"))}, {sv(in("none")), sv(in("x"))}, {sv(existing), sv(in("no/dir/x"))}},
 		"fs_host.copy":       {{sv(existing), sv(in("copy.txt"))}, {sv(in("none")), sv(in("x"))}, {sv(dir), sv(in("x"))}},
 		"fs_host.metadata":   {{sv(dated)}, {sv(in("none"))}},
+		// Cases run in key order: create_symlink makes the link read_link
+		// reads. A link's own modification time is not set here, so
+		// link_metadata's Ok case is a file's.
+		"fs_host.create_symlink": {{sv(in("link-a")), sv("in.txt")}, {sv(in("link-a")), sv("x")}, {sv(in("no/l")), sv("x")}, {sv(in("l")), sv("")}},
+		"fs_host.link_metadata":  {{sv(dated)}, {sv(in("none"))}},
+		"fs_host.read_link":      {{sv(in("link-a"))}, {sv(existing)}, {sv(in("none"))}},
+		"fs_host.set_mode":       {{sv(in("mode.txt")), iv(0o600)}, {sv(in("mode.txt")), iv(0o1000)}, {sv(in("mode.txt")), iv(-1)}, {sv(in("none")), iv(0o600)}},
 	}
 	// A Json tree is the one the json.Json.decode adapter builds (held to the
 	// recorded hosts' outcomes in the RtFuncs suite), rebuilt as another

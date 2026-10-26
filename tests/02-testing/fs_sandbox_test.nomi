@@ -172,3 +172,51 @@ test "WriteMode is a value" {
 test "an injected failure's operation is a value" {
     assert Operation.Read != Operation.Write
 }
+
+test "walk and glob find the files under a directory" {
+    files = %{"src/main.nomi" => "", "src/lib/a.nomi" => "", "src/lib/notes.txt" => ""}
+
+    ran = fs_testing.run(#Sandbox{files, links: %{"src/back" => ".."}}, fn -> {
+        walked =
+            fs.walk("src")
+            |> Iter.map(fn e -> Result.map(e, fn e -> e.path))
+            |> Result.collect()
+
+        #(walked, fs.glob("src/**/*.nomi"), fs.glob("*/*.txt"))
+    })
+
+    assert ran.value == #(
+        Ok(["src/back", "src/lib", "src/lib/a.nomi", "src/lib/notes.txt", "src/main.nomi"]),
+        Ok(["src/lib/a.nomi", "src/main.nomi"]),
+        Ok([]),
+    )
+}
+
+test "a task inside within is confined too" {
+    ran = fs_testing.run(#Sandbox{files: %{"site/a.txt" => "a", "secret.txt" => "s"}}, fn -> {
+        fs.within("site", fn -> {
+            concurrent {
+                t = Task.spawn(fn -> #(fs.read_text("a.txt"), fs.read_text("../secret.txt")))
+                Ok(Task.await(t))
+            }
+        })
+    })
+
+    case ran.value {
+        Ok(#(inside, outside)) -> {
+            assert inside == Ok("a")
+            assert Result.ok?(outside) == False
+        }
+
+        Err(e) ->
+            assert Display.to_string(e) == "no error"
+    }
+}
+
+test "a File handle left open is in ran.open" {
+    ran = fs_testing.run(#Sandbox{files: %{"db" => ""}}, fn -> {
+        fs.open_file("db", access: .ReadWrite)
+    })
+
+    assert ran.open == ["/work/db"]
+}
