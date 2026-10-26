@@ -2286,13 +2286,18 @@ editor also helps you write it:
 
 The shop's `main` opens a database for one run. A program that serves
 requests opens it once, in its [`boot`](/capabilities-and-context/), and
-keeps the connection in an app field, so every handler reads it as
-`App.db`. With the shop's `queries.nomi` and `schema.nomi`, a server's entry
-file could start:
+keeps the connection in an app field, so every function reads it as
+`App.db`. This `main.nomi` takes the place of the shop's. Its `main` signs
+up two users through `sign_up` and reads them back with `order_counts`, and
+its group tests `sign_up` under the same `boot`:
 
-```nomi
+```nomi-run manual tool:sqlkit/prepare read-only:db/main.snapshot.json
+// FILE: main.nomi
+// The shop as an application: boot opens the database once, and every
+// function reads it as `App.db`.
 import {
-    std/sql.{self, Conn, Error}
+    std/io
+    std/sql.{self, Conn, ConstraintKind, Error}
     queries
     schema
     sqlite
@@ -2305,7 +2310,7 @@ pub struct App {
 }
 
 pub fn boot(startup: Startup) -> Result<App, Error> {
-    path = Map.get(startup.env, "SHOP_DATABASE") |> Maybe.with_default("shop.db")
+    path = Map.get(startup.env, "SHOP_DATABASE") |> Maybe.with_default(":memory:")
     db = try sqlite.open(path)
     defer sql.close_quietly(db)
     try sqlkit.migrate(db, schema.migrations)
@@ -2315,7 +2320,351 @@ pub fn boot(startup: Startup) -> Result<App, Error> {
 pub fn sign_up(email: String) -> Result<Int, Error> {
     queries.insert_user(App.db, email, None)
 }
+
+fn main() -> Result<Unit, Error> {
+    _ = try sign_up("ada@example.com")
+    _ = try sign_up("grace@example.com")
+    users = try queries.order_counts(App.db)
+    Iter.each(users, fn u -> io.print("${u.email}: ${u.orders} orders"))
+    Ok(Unit)
+}
+
+group "sign-up" {
+    // Each test boots a fresh in-memory database.
+    boot boot(#Startup{})
+
+    test "a new user reads back by email" {
+        id = try sign_up("ada@example.com")
+        user = try queries.user_by_email(App.db, "ada@example.com")
+        assert user |> Maybe.map(fn u -> u.id) == Some(id)
+    }
+
+    test "the same email twice breaks the unique constraint" {
+        _ = try sign_up("ada@example.com")
+
+        assert sign_up("ada@example.com") == Err(
+            #sql.Error.Constraint{
+                kind: ConstraintKind.Unique,
+                name: "users_email_key",
+                table: Some("users"),
+                column: Some("email"),
+            }
+        )
+    }
+}
+
+// FILE: queries.nomi
+import {
+    std/instant.Instant
+    schema.{Order, OrderStatus, User}
+    sqlkit
+}
+
+/// The user with this email, if any.
+pub sqlkit.query! user_by_email(email: String) -> Maybe<User> Sql`
+        SELECT id, email, name, created_at
+        FROM users
+        WHERE email = @email
+    `
+
+/// Add a user, answering its id.
+pub sqlkit.query! insert_user(email: String, name: Maybe<String>) -> Int Sql`
+        INSERT INTO users (email, name) VALUES (@email, @name)
+        RETURNING id
+    `
+
+/// Place an order for a user.
+pub sqlkit.query! insert_order(user_id: Int, total: Decimal) -> Int Sql`
+        INSERT INTO orders (user_id, total) VALUES (@user_id, @total)
+        RETURNING id
+    `
+
+/// Change an order's status: the number of orders changed.
+pub sqlkit.query! set_status(id: Int, status: OrderStatus) -> Changed Sql`
+        UPDATE orders SET status = @status WHERE id = @id
+    `
+
+/// One order.
+pub sqlkit.query! order(id: Int) -> Order Sql`
+        SELECT id, user_id, status, total, placed_at, shipped_on
+        FROM orders
+        WHERE id = @id
+    `
+
+/// A user's orders, newest first, each with the user's email.
+pub sqlkit.query! orders_for_user(user_id: Int, limit: Int) Sql`
+        SELECT o.id, o.status, o.total, o.placed_at, u.email
+        FROM orders o
+        JOIN users u ON u.id = o.user_id
+        WHERE o.user_id = @user_id
+        ORDER BY o.placed_at DESC, o.id DESC
+        LIMIT @limit
+    `
+
+/// Every user with the number of orders they placed, including those who
+/// placed none.
+pub sqlkit.query! order_counts() Sql`
+        SELECT u.email, max(o.id) AS "last_order?: Int", count(o.id) AS "orders!: Int"
+        FROM users u
+        LEFT JOIN orders o ON o.user_id = u.id
+        GROUP BY u.id
+        ORDER BY u.email
+    `
+
+/// Revenue per customer from paid and shipped orders since a moment. SQLite
+/// declares no type for a sum; the `CAST` declares it DECIMAL(12, 2), so it
+/// reads back at scale 2.
+pub sqlkit.query! revenue_since(since: Instant) -> List<CustomerRevenue> Sql`
+        SELECT u.id AS user_id, u.email,
+               count(*) AS "order_count!",
+               CAST(sum(o.total) AS DECIMAL(12, 2)) AS "revenue!"
+        FROM users u
+        JOIN orders o ON o.user_id = u.id
+        WHERE o.status IN ('paid', 'shipped') AND o.placed_at >= @since
+        GROUP BY u.id, u.email
+        ORDER BY revenue DESC
+    `
+
+/// Every order, streamed.
+pub sqlkit.query! all_orders() -> Rows<Order> Sql`
+        SELECT id, user_id, status, total, placed_at, shipped_on FROM orders ORDER BY id
+    `
+
+/// A customer's revenue.
+pub struct CustomerRevenue {
+    user_id: Int
+    email: String
+    order_count: Int
+    revenue: Decimal
+}
+
+derive Equatable for CustomerRevenue
+
+// FILE: schema.nomi
+// The shop's database: `User` and `Order` rows, the `OrderStatus` enum,
+// and `migrations`, all generated from db/main.snapshot.json (see them with
+// `nomi expand schema.nomi`).
+import sqlkit
+
+/// The shop's SQLite database.
+pub sqlkit.database! main
+
+// FILE: shop.nomi
+// The shop's operations, over any `Conn`: a connection, a transaction, or
+// a test's.
+import {
+    std/sql.{self, Conn, Error}
+    queries
+    sqlkit.Rows
+}
+
+/// Register a user and place their first order, in one transaction: if
+/// the order fails, the user is not registered either.
+pub fn sign_up_with_order(conn: Conn, email: String, total: Decimal) -> Result<Int, Error> {
+    sql.transaction(conn, fn tx -> {
+        user_id = try queries.insert_user(tx, email, None)
+        queries.insert_order(tx, user_id, total)
+    })
+}
+
+/// Place an order and mark it paid, in one transaction.
+pub fn place_paid_order(conn: Conn, user_id: Int, total: Decimal) -> Result<Int, Error> {
+    sql.transaction(conn, fn tx -> {
+        order_id = try queries.insert_order(tx, user_id, total)
+        _ = try queries.set_status(tx, order_id, .Paid)
+        Ok(order_id)
+    })
+}
+
+/// The total of every order, read one row at a time.
+pub fn total_of_all_orders(conn: Conn) -> Result<Decimal, Error> {
+    queries.all_orders(conn) |> Rows.fold(0d, fn sum, order -> sum + order.total)
+}
+
+// FILE: db/migrations/20261019120000_users_and_orders.sql
+CREATE TABLE users (
+    id          INTEGER PRIMARY KEY,
+    email       TEXT NOT NULL UNIQUE,
+    name        TEXT,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE orders (
+    id          INTEGER PRIMARY KEY,
+    user_id     INTEGER NOT NULL REFERENCES users (id),
+    status      TEXT NOT NULL DEFAULT 'pending'
+                CHECK (status IN ('pending', 'paid', 'shipped', 'cancelled')),
+    -- SQLite keeps a DECIMAL as a 64-bit float, exact to 15 digits.
+    total       DECIMAL(12, 2) NOT NULL,
+    placed_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+// FILE: db/migrations/20261102090000_orders_shipped_on.sql
+ALTER TABLE orders ADD COLUMN shipped_on DATE;
+
+// FILE: db/main.snapshot.json
+{
+  "format": 2,
+  "database": "main",
+  "dialect": "sqlite",
+  "migrations": "fd5b73c2f9a9f117",
+  "tables": [
+    {
+      "name": "orders",
+      "migration": "db/migrations/20261019120000_users_and_orders.sql",
+      "line": 8,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "nullable": false, "primary_key": true, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 9},
+        {"name": "user_id", "type_name": "INTEGER", "nullable": false, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 10},
+        {"name": "status", "type_name": "TEXT", "nullable": false, "primary_key": false, "has_default": true, "values": ["pending", "paid", "shipped", "cancelled"], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 11},
+        {"name": "total", "type_name": "DECIMAL(12, 2)", "nullable": false, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 14},
+        {"name": "placed_at", "type_name": "TIMESTAMPTZ", "nullable": false, "primary_key": false, "has_default": true, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 15},
+        {"name": "shipped_on", "type_name": "DATE", "nullable": true, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261102090000_orders_shipped_on.sql", "line": 1}
+      ]
+    },
+    {
+      "name": "users",
+      "migration": "db/migrations/20261019120000_users_and_orders.sql",
+      "line": 1,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "nullable": false, "primary_key": true, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 2},
+        {"name": "email", "type_name": "TEXT", "nullable": false, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 3},
+        {"name": "name", "type_name": "TEXT", "nullable": true, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 4},
+        {"name": "created_at", "type_name": "TIMESTAMPTZ", "nullable": false, "primary_key": false, "has_default": true, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 5}
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "file": "queries.nomi",
+      "name": "all_orders",
+      "sql": "SELECT id, user_id, status, total, placed_at, shipped_on FROM orders ORDER BY id",
+      "params": 0,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "orders", "column": "id", "nullable": false},
+        {"name": "user_id", "type_name": "INTEGER", "table": "orders", "column": "user_id", "nullable": false},
+        {"name": "status", "type_name": "TEXT", "table": "orders", "column": "status", "nullable": false},
+        {"name": "total", "type_name": "DECIMAL(12, 2)", "table": "orders", "column": "total", "nullable": false},
+        {"name": "placed_at", "type_name": "TIMESTAMPTZ", "table": "orders", "column": "placed_at", "nullable": false},
+        {"name": "shipped_on", "type_name": "DATE", "table": "orders", "column": "shipped_on", "nullable": true}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "insert_order",
+      "sql": "INSERT INTO orders (user_id, total) VALUES (?1, ?2) RETURNING id",
+      "params": 2,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "orders", "column": "id", "nullable": false}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "insert_user",
+      "sql": "INSERT INTO users (email, name) VALUES (?1, ?2) RETURNING id",
+      "params": 2,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "users", "column": "id", "nullable": false}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "order",
+      "sql": "SELECT id, user_id, status, total, placed_at, shipped_on FROM orders WHERE id = ?1",
+      "params": 1,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "orders", "column": "id", "nullable": false},
+        {"name": "user_id", "type_name": "INTEGER", "table": "orders", "column": "user_id", "nullable": false},
+        {"name": "status", "type_name": "TEXT", "table": "orders", "column": "status", "nullable": false},
+        {"name": "total", "type_name": "DECIMAL(12, 2)", "table": "orders", "column": "total", "nullable": false},
+        {"name": "placed_at", "type_name": "TIMESTAMPTZ", "table": "orders", "column": "placed_at", "nullable": false},
+        {"name": "shipped_on", "type_name": "DATE", "table": "orders", "column": "shipped_on", "nullable": true}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "order_counts",
+      "sql": "SELECT u.email, max(o.id) AS \"last_order\", count(o.id) AS \"orders\" FROM users u LEFT JOIN orders o ON o.user_id = u.id GROUP BY u.id ORDER BY u.email",
+      "params": 0,
+      "columns": [
+        {"name": "email", "type_name": "TEXT", "table": "users", "column": "email", "nullable": false},
+        {"name": "last_order", "type_name": "", "table": "", "column": "", "nullable": true},
+        {"name": "orders", "type_name": "", "table": "", "column": "", "nullable": true}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "orders_for_user",
+      "sql": "SELECT o.id, o.status, o.total, o.placed_at, u.email FROM orders o JOIN users u ON u.id = o.user_id WHERE o.user_id = ?1 ORDER BY o.placed_at DESC, o.id DESC LIMIT ?2",
+      "params": 2,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "orders", "column": "id", "nullable": false},
+        {"name": "status", "type_name": "TEXT", "table": "orders", "column": "status", "nullable": false},
+        {"name": "total", "type_name": "DECIMAL(12, 2)", "table": "orders", "column": "total", "nullable": false},
+        {"name": "placed_at", "type_name": "TIMESTAMPTZ", "table": "orders", "column": "placed_at", "nullable": false},
+        {"name": "email", "type_name": "TEXT", "table": "users", "column": "email", "nullable": false}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "revenue_since",
+      "sql": "SELECT u.id AS user_id, u.email, count(*) AS \"order_count\", CAST(sum(o.total) AS DECIMAL(12, 2)) AS \"revenue\" FROM users u JOIN orders o ON o.user_id = u.id WHERE o.status IN ('paid', 'shipped') AND o.placed_at >= ?1 GROUP BY u.id, u.email ORDER BY revenue DESC",
+      "params": 1,
+      "columns": [
+        {"name": "user_id", "type_name": "INTEGER", "table": "users", "column": "id", "nullable": false},
+        {"name": "email", "type_name": "TEXT", "table": "users", "column": "email", "nullable": false},
+        {"name": "order_count", "type_name": "", "table": "", "column": "", "nullable": true},
+        {"name": "revenue", "type_name": "DECIMAL(12, 2)", "table": "", "column": "", "nullable": true}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "set_status",
+      "sql": "UPDATE orders SET status = ?1 WHERE id = ?2",
+      "params": 2,
+      "columns": [],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "user_by_email",
+      "sql": "SELECT id, email, name, created_at FROM users WHERE email = ?1",
+      "params": 1,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "users", "column": "id", "nullable": false},
+        {"name": "email", "type_name": "TEXT", "table": "users", "column": "email", "nullable": false},
+        {"name": "name", "type_name": "TEXT", "table": "users", "column": "name", "nullable": true},
+        {"name": "created_at", "type_name": "TIMESTAMPTZ", "table": "users", "column": "created_at", "nullable": false}
+      ],
+      "error": null
+    }
+  ]
+}
+
+// FILE: nomi.toml
+[module]
+name = "shop"
+entry_points = ["main"]
 ```
+<!-- expect
+db/main.snapshot.json is up to date: 2 tables, 9 queries (0 SQLite rejects)
+ada@example.com: 0 orders
+grace@example.com: 0 orders
+ok sign-up / a new user reads back by email
+ok sign-up / the same email twice breaks the unique constraint
+test result: ok. 2 passed, 0 failed
+-->
+
+`boot` opens the database the `SHOP_DATABASE` variable names, such as
+`shop.db`, and a fresh in-memory one when it is not set. The tour sets no
+variables, so this run's database is in memory.
 
 `boot` returns a `Result`, so each step that can fail is a `try`. If the file
 does not open or a migration fails, `boot` returns the `Err`, `main` does
@@ -2324,10 +2673,13 @@ not run, and the program prints `error: ` and the error and exits 1. The
 and the tasks it started have finished, or right away when a later step of
 `boot` fails.
 
-A test runs under the same `boot` from its group's `boot` line, for example
-`boot server.boot(#Startup{env: %{"SHOP_DATABASE" => ":memory:"}})`, which
-gives each test a fresh in-memory database. A test that builds its own
-database instead replaces the field with `with App.db = db` in its `setup`.
+The group's `boot` line runs the same `boot` before each test, with an empty
+`Startup`, so each test gets a fresh in-memory database and its own
+`App.db`. The second test signs up the same email twice and gets the
+constraint error. In a larger project the group lives in a test file that
+imports the entry and writes `boot main.boot(#Startup{})`, as in
+[Testing](/testing/#booting-the-application). A test that builds its own database
+instead replaces the field with `with App.db = db` in its `setup`.
 
 ### Testing with the schema
 
