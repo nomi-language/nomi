@@ -26,7 +26,8 @@ import (
 // nomi.toml, a macro's file and the inputs it reads. So it is written as
 // those files under dir, which is emptied first, and loaded from there as
 // the same files written by hand would be. A diagnostic names a file by its
-// path from dir, as the source marks it. The browser build passes a
+// path from dir, as the source marks it, and so does a run-time failure (a
+// `todo` reached, a timed-out case's stack). The browser build passes a
 // directory of the in-memory file system its worker gives Go
 // (tour/src/lib/go-memfs.js); a test passes a temporary one.
 func LoadMarked(src, dir string, opts ...Option) (p *Program, hasTests bool, err error) {
@@ -52,7 +53,20 @@ func LoadMarked(src, dir string, opts ...Option) (p *Program, hasTests bool, err
 	if err != nil {
 		return nil, false, &underRoot{err: err, root: root}
 	}
+	p.fileNames = func(path string) string { return pathFromRoot(path, root) }
 	return p, hasTests, nil
+}
+
+// pathFromRoot is how a run of a project written under root names one of
+// its files: by its slash-separated path from root, as the source marks it
+// and its diagnostics name it. A file outside root (a stdlib module) is
+// named by its path from the working directory, as any run names it.
+func pathFromRoot(path, root string) string {
+	if rel, err := filepath.Rel(root, path); err == nil && filepath.IsAbs(path) && rel != ".." &&
+		!strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return filepath.ToSlash(rel)
+	}
+	return DisplayPath(path)
 }
 
 // ExpandMarked answers what `nomi expand` prints for the first section of a
