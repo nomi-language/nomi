@@ -65,6 +65,7 @@ func FromMarkedSource(src string) (Project, error) {
 	currentName := ""
 	firstNomiName := ""
 	firstName := ""
+	var order []string
 	var currentBuf strings.Builder
 	flush := func() {
 		if currentName == "" {
@@ -80,6 +81,7 @@ func FromMarkedSource(src string) (Project, error) {
 		if m := fileMarker.FindStringSubmatch(trimmed); m != nil {
 			flush()
 			currentName = m[1]
+			order = append(order, currentName)
 			if firstName == "" {
 				firstName = currentName
 			}
@@ -101,7 +103,7 @@ func FromMarkedSource(src string) (Project, error) {
 	var project Project
 	var err error
 	if namesModules(files) {
-		project, err = fromModuleFiles(files)
+		project, err = fromModuleFiles(files, order)
 	} else {
 		project, err = fromFiles(files, firstNomiName)
 	}
@@ -123,8 +125,10 @@ func namesModules(files map[string]string) bool {
 // fromModuleFiles is the project of a block that names modules: its files
 // as they would be on disk, and its entry, the first file of the root
 // module (one in no directory holding a `nomi.toml` or `go.mod` of its own)
-// that declares `fn main`, else the root module's first Nomi file.
-func fromModuleFiles(marked map[string]string) (Project, error) {
+// that declares `fn main`, else the root module's first Nomi file in the
+// block's order (a test file the block opens on): order is the sections'
+// paths as marked.
+func fromModuleFiles(marked map[string]string, order []string) (Project, error) {
 	files := make(map[string]string, len(marked))
 	moduleDirs := map[string]bool{}
 	for name, body := range marked {
@@ -160,8 +164,8 @@ func fromModuleFiles(marked map[string]string) (Project, error) {
 		}
 	}
 	if entry == "" {
-		for _, name := range sortedFileNames(files) {
-			if isNomiSource(name) && inRoot(name) {
+		for _, name := range order {
+			if name = path.Clean(name); isNomiSource(name) && inRoot(name) {
 				entry = name
 				break
 			}
