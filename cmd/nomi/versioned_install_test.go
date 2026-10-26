@@ -15,6 +15,7 @@ import (
 	modzip "golang.org/x/mod/zip"
 
 	"github.com/nomi-language/nomi/internal/ffirun"
+	"github.com/nomi-language/nomi/internal/fileuri"
 )
 
 // versionedTestVersion is the version the test publishes this tree as. It
@@ -50,7 +51,7 @@ func TestVersionedInstallRunsAGoFFIProject(t *testing.T) {
 	publishModule(t, root, proxy, versionedTestVersion)
 
 	parentModCache := goEnv(t, goBin, "GOMODCACHE")
-	goProxy := "file://" + filepath.ToSlash(proxy) + ",file://" +
+	goProxy := fileuri.FromPath(filepath.ToSlash(proxy)) + ",file://" +
 		filepath.ToSlash(filepath.Join(parentModCache, "cache", "download"))
 	cacheRoot := filepath.Join(tmp, "nomi-cache")
 	gobin := filepath.Join(tmp, "bin")
