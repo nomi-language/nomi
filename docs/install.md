@@ -76,3 +76,22 @@ yourself. The editor's language server never downloads modules or Go: run
 needs, so the editor finds every module and `--offline` commands need no
 network. Go bindings
 build without cgo, so a Go package that calls C cannot be bound.
+
+## Windows
+
+Nomi builds for Windows (amd64) and has not yet been run there. Every
+package cross-compiles, and CI has Windows jobs that run the whole test
+suite, which have not reported yet; treat Windows as untested. The commands
+above are the same in PowerShell, and install `nomi.exe` and
+`nomi-lsp.exe` to `%USERPROFILE%\go\bin`. Set Git's `core.autocrlf` to
+`false` before cloning if you will run the tests, since their recorded
+output has LF line ends; Nomi itself reads source with either.
+
+Where Windows differs:
+
+- `nomi build` with no `-o` writes `<entry>.exe`.
+- The managed Go toolchain is kept in `%LocalAppData%\nomi\go`.
+- Paths in a Nomi program use `/`, and std/fs also takes `\`; a drive is
+  `C:/Users`.
+- The debugger's integrated terminal needs Windows 10 version 1803 or later
+  (it connects over a Unix socket).

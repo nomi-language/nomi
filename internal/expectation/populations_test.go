@@ -32,6 +32,7 @@ import (
 	"github.com/nomi-language/nomi/internal/doctest"
 	"github.com/nomi-language/nomi/internal/expectation"
 	"github.com/nomi-language/nomi/internal/ffirun"
+	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/tourgo"
 	"github.com/nomi-language/nomi/internal/vmcmd"
@@ -314,7 +315,7 @@ func TestExpectation_Stdlib(t *testing.T) {
 			"`nomi test std/<module>` runs it. N is the module's prompt-case count.",
 	}
 	for _, module := range stdlibModulesWithPrompts(t) {
-		path := strings.TrimPrefix(std.Load().FileURI(module), "file://")
+		path := fileuri.ToPath(std.Load().FileURI(module))
 		if !vmcmd.IsStdlibPath(path) {
 			t.Fatalf("std/%s resolves to %s, which `nomi test` would not run as a stdlib module", module, path)
 		}

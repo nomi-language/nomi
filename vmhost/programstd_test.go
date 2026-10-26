@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/std"
 )
 
@@ -95,7 +96,7 @@ func TestProgramStd_APromptImportsAnotherProgramStdModule(t *testing.T) {
 		t.Errorf("output %q, want %q", cases[0].Output, want)
 	}
 
-	p, err := LoadStdlib(strings.TrimPrefix(std.Load().FileURI("sql"), "file://"))
+	p, err := LoadStdlib(fileuri.ToPath(std.Load().FileURI("sql")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -283,7 +284,7 @@ func TestProgramStd_AnEditedModuleRunsWhereverItsCodeSits(t *testing.T) {
 			t.Fatalf("no std/%s", module)
 		}
 		want := passingCases(t, module+" embedded", func() (*Program, error) {
-			return LoadStdlib(strings.TrimPrefix(std.Load().FileURI(module), "file://"))
+			return LoadStdlib(fileuri.ToPath(std.Load().FileURI(module)))
 		})
 		if want == 0 {
 			t.Fatalf("std/%s has no passing case to compare", module)

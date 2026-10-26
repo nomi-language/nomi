@@ -4601,6 +4601,10 @@ The rule keeps coherence because only the module that declares `Rate` can write 
 > when this spec needs to refer to that Go fact explicitly it writes
 > "Go module."
 >
+> **Line ends.** A source file's lines may end in `\n` or `\r\n`, and the
+> two mean the same program: a multi-line string or a comment holds no
+> `\r` from a `\r\n` line end. `nomi fmt` writes `\n`.
+>
 > **Module boundaries.** Within a Nomi module, file paths map to import
 > paths, child files compose, and cyclic imports between files work.
 > Across modules, an import prefixes the producing module's short name
