@@ -436,11 +436,14 @@ func runTourBlock(b doctest.Block) (observed, bool) {
 	}
 	defer os.RemoveAll(dir)
 	// Its `go` bindings, answered by the Go the tour links (internal/tourgo).
-	hosts, err := tourgo.MarkedHosts(b.Code)
+	// The modules the tour links that it imports are attached as the
+	// tour's runner attaches them (tourgo.Source).
+	src := tourgo.Source(b.Code)
+	hosts, err := tourgo.MarkedHosts(src)
 	if err != nil {
 		return observed{stderr: err.Error() + "\n", exit: 1}, false
 	}
-	p, hasTests, err := vmhost.LoadMarked(b.Code, dir, vmhost.WithHosts(hosts))
+	p, hasTests, err := vmhost.LoadMarked(src, dir, vmhost.WithHosts(hosts))
 	if err != nil {
 		return observed{stdout: out.String(), stderr: err.Error() + "\n", exit: 1}, hasTests
 	}

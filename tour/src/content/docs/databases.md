@@ -27,19 +27,22 @@ $ cd notes
 $ nomi add github.com/nomi-language/sql/sqlite
 ```
 
-The driver calls Go code, as the [FFI](/ffi-and-dynamic/) chapter describes,
-so a program that uses it can't run in the browser. The output under those
-programs comes from running them with `nomi`. The blocks that use only
-`std/sql` are live editors.
+The examples of the first half are live editors: they run in this page on
+SQLite's own WebAssembly build, through the same driver a program on your
+machine uses, so edit them and they run again. The driver calls Go code, as
+the [FFI](/ffi-and-dynamic/) chapter describes; in the browser its Go side
+calls SQLite's WebAssembly build, and on your machine a build of SQLite
+written in Go. sqlkit's examples need files on disk and a tool run, so the
+output under them comes from running them with `nomi`.
 
 ## Running SQL directly
 
 ### A first query
 
-This `main.nomi` makes a table in a new in-memory database, adds two rows
-and reads them back:
+This program makes a table in a new in-memory database, adds two rows and
+reads them back:
 
-```nomi
+```nomi-run
 import {
     std/io
     std/sql.{self, Conn, Error, Row, Sql}
@@ -66,12 +69,10 @@ fn note_line(row: Row) -> Result<String, Error> {
     Ok("${id}: ${body}")
 }
 ```
-
-```console
-$ nomi run main.nomi
+<!-- expect
 1: buy milk
 2: call Ada
-```
+-->
 
 - `sqlite.memory` opens a new, empty database in memory, and
   `sqlite.open("notes.db")` opens a file. `sql.with_connection` opens the
@@ -193,9 +194,15 @@ user sent.
 A **transaction** groups statements so that either all of them take effect
 or none does. Moving money between two accounts is two updates, and if the
 second fails, the first must not stand. `sql.transaction` runs a function
-inside one:
+inside one. This program moves 30 from Ada to Bob twice:
 
-```nomi
+```nomi-run
+import {
+    std/io
+    std/sql.{self, Conn, Error, Row, Sql}
+    sqlite
+}
+
 /// Move `amount` from one account to another: both changes or neither.
 fn transfer(db: Conn, from: String, to: String, amount: Int) -> Result<Unit, Error> {
     credit = Sql"UPDATE accounts SET balance = balance + ${amount} WHERE name = ${to}"
@@ -207,7 +214,44 @@ fn transfer(db: Conn, from: String, to: String, amount: Int) -> Result<Unit, Err
         Ok(Unit)
     })
 }
+
+fn main() -> Result<Unit, Error> {
+    sql.with_connection(sqlite.memory, fn db -> {
+        _ = try Conn.exec(
+            db,
+            Sql"""
+            CREATE TABLE accounts (
+                name TEXT PRIMARY KEY,
+                balance INTEGER NOT NULL CHECK (balance >= 0)
+            )
+            """,
+        )
+
+        _ = try Conn.exec(db, Sql"INSERT INTO accounts VALUES ('ada', 50), ('bob', 0)")
+
+        dbg transfer(db, "ada", "bob", 30)
+        dbg transfer(db, "ada", "bob", 30)
+
+        rows = try Conn.query(db, Sql"SELECT name, balance FROM accounts ORDER BY name")
+        lines = try (rows |> Iter.map(balance_line) |> Result.collect())
+        Iter.each(lines, io.print)
+        Ok(Unit)
+    })
+}
+
+// One account and its balance as a line of text.
+fn balance_line(row: Row) -> Result<String, Error> {
+    name = try Row.get<String>(row, "name")
+    balance = try Row.get<Int>(row, "balance")
+    Ok("${name}: ${balance}")
+}
 ```
+<!-- expect
+dbg line 33: transfer(db, "ada", "bob", 30) = Ok(Unit)
+dbg line 34: transfer(db, "ada", "bob", 30) = Err(#Constraint{kind: Check, name: "accounts_balance_check", table: Some("accounts"), column: Some("balance")})
+ada: 20
+bob: 30
+-->
 
 `sql.transaction` starts a transaction and runs the function with it as
 `tx`. When the function returns `Ok`, the changes take effect. When it
@@ -220,10 +264,9 @@ so a failure there undoes only the inner part.
 ### Errors and constraints
 
 A table can carry rules the database enforces, called **constraints**: a
-`CHECK`, a `UNIQUE` column, a foreign key. Say `accounts` was made with
-`balance INTEGER NOT NULL CHECK (balance >= 0)`, Ada has 50 and Bob has 0.
-The first `transfer(db, "ada", "bob", 30)` returns
-`Ok(Unit)`. The second returns:
+`CHECK`, a `UNIQUE` column, a foreign key. The `accounts` table above has
+one, `CHECK (balance >= 0)`. Ada starts with 50 and Bob with 0, so the first
+`transfer(db, "ada", "bob", 30)` returns `Ok(Unit)`. The second returns:
 
 ```nomi
 Err(

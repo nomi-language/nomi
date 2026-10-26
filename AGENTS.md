@@ -1233,6 +1233,27 @@ rekeys the linked adapters to the edited program's keys and refuses a
 binding the tour does not link, at the binding: ``this example's Go code is
 fixed in the tour: `urltools.Foo` is not available``.
 
+A block may also import a module the tour links (`tourgo.Modules`: today
+`sqlite`, the driver from github.com/nomi-language/sql), with nothing in the
+block that says where it comes from. Every runner loads a block through
+`tourgo.Source`, which attaches each such module it imports as a project
+that names modules (a go.mod requiring it, its files under
+`tour_modules/<name>/`), and `tourgo.MarkedHosts` adds the module's adapters
+(`linkedModules` in `linked_gen.go`). The module is a copy in the tree,
+`internal/tourgo/modules/<name>/`: its Go side (both builds; the browser one
+calls SQLite's official WebAssembly build through `globalThis.sqlite3`) and,
+under the dot folder `.sources/`, its Nomi files, which no walk of the
+repository for Nomi files reads. The compiler's go.mod must not require a
+Nomi module: every program whose go.mod is the compiler's (the corpus) would
+link its Go side into its wrapper. After the module changes upstream, `go
+run ./modsync <name> <module dir> <version>` from `internal/tourgo`, then
+`go generate ./internal/tourgo`; `TestTourModulesAreTheirUpstream` holds
+the copy to the version `UPSTREAM` names when the Go module cache has it.
+The tour's worker loads SQLite's WebAssembly build (staged in
+`public/nomi/sqlite/` by `scripts/build-tour-wasm.sh`, pinned by version and
+checksum) the first time a run imports sqlite, before the run's budget
+starts.
+
 The stdlib reference (`src/content/docs/reference/`, gitignored) is generated
 by `cmd/nomi-docgen` from `///` doc comments and `//#` module comments in
 `std/*.nomi`. Edit those comments, never the generated pages. `docgen` does not

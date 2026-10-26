@@ -101,11 +101,14 @@ func TestTourDoctests(t *testing.T) {
 				// Standard error interleaves with the output, as the tour's
 				// runner shows it (cmd/nomi-wasm's nomiRun).
 				// Its `go` bindings, as the playground answers them.
-				hosts, err := tourgo.MarkedHosts(b.Code)
+				// The modules the tour links that it imports, attached
+				// as the playground attaches them (tourgo.Source).
+				src := tourgo.Source(b.Code)
+				hosts, err := tourgo.MarkedHosts(src)
 				if err != nil {
 					t.Fatalf("the tour links no Go for this block's bindings:\n%s\n\nerror: %v", b.Code, err)
 				}
-				p, hasTests, err := vmhost.LoadMarked(b.Code, t.TempDir(), vmhost.WithHosts(hosts), vmhost.WithErrorOutput(&out))
+				p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithHosts(hosts), vmhost.WithErrorOutput(&out))
 				if err != nil {
 					t.Fatalf("LoadMarked failed for tour block:\n%s\n\nerror: %v", b.Code, err)
 				}
@@ -189,7 +192,7 @@ func checkTourExpandBlock(t *testing.T, b doctest.Block) {
 	if b.HasInfo(doctest.InfoError) || b.HasInfo(doctest.InfoNoRun) {
 		t.Fatalf("an expand tour block shows an expansion, which neither fails nor goes unrun; drop `error` and `no-run`:\n%s", b.Code)
 	}
-	text, err := vmhost.ExpandMarked(b.Code, t.TempDir())
+	text, err := vmhost.ExpandMarked(tourgo.Source(b.Code), t.TempDir())
 	if err != nil {
 		t.Fatalf("an expand tour block does not expand:\n%s\n\nerror: %v", b.Code, err)
 	}
@@ -210,11 +213,12 @@ func checkTourExpandBlock(t *testing.T, b doctest.Block) {
 func tourRunFailure(t *testing.T, code string) string {
 	t.Helper()
 	var out bytes.Buffer
-	hosts, err := tourgo.MarkedHosts(code)
+	src := tourgo.Source(code)
+	hosts, err := tourgo.MarkedHosts(src)
 	if err != nil {
 		t.Fatalf("the tour links no Go for this block's bindings:\n%s\n\nerror: %v", code, err)
 	}
-	p, _, err := vmhost.LoadMarked(code, t.TempDir(), vmhost.WithHosts(hosts), vmhost.WithErrorOutput(&out))
+	p, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithHosts(hosts), vmhost.WithErrorOutput(&out))
 	if err != nil {
 		t.Fatalf("LoadMarked failed for tour block:\n%s\n\nerror: %v", code, err)
 	}
@@ -232,11 +236,12 @@ func tourRunFailure(t *testing.T, code string) string {
 // nomiRun) shows for a block that does not compile, or "" when it compiles.
 func tourCompileError(t *testing.T, code string) string {
 	t.Helper()
-	hosts, err := tourgo.MarkedHosts(code)
+	src := tourgo.Source(code)
+	hosts, err := tourgo.MarkedHosts(src)
 	if err != nil {
 		return err.Error()
 	}
-	if _, _, err := vmhost.LoadMarked(code, t.TempDir(), vmhost.WithHosts(hosts)); err != nil {
+	if _, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithHosts(hosts)); err != nil {
 		return err.Error()
 	}
 	return ""

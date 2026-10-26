@@ -1,0 +1,228 @@
+package tourgo
+
+import (
+	"io/fs"
+	"sort"
+	"strings"
+
+	"github.com/nomi-language/nomi/hostadapt"
+	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/tourgo/modules/sqlite"
+	"github.com/nomi-language/nomi/internal/virtualproject"
+)
+
+// A tour module is a Nomi module a tour block imports as a program on disk
+// imports a module its go.mod requires, with nothing in the block that
+// says where it comes from: the Databases chapter's `import sqlite` is the
+// same line a program written by hand has. The tour links each one: its
+// Nomi sources (embedded from the Go module go.mod requires, at that
+// version) and the adapters of its `go` bindings (linked_gen.go's
+// linkedModules), generated from them as ffirun generates a wrapper's,
+// over the module's Go side as it builds for the binary: the browser build
+// of the sqlite driver talks to SQLite's official WebAssembly build, which
+// the tour's worker loads before a run (run-worker.js).
+//
+// Source attaches the modules a block imports to its source, as the
+// sections of a project that names modules (a go.mod that requires each
+// one, its files under ModulesDir), which vmhost.LoadMarked writes and
+// loads as it loads any such block; MarkedHosts then answers the modules'
+// bindings beside the block's own. Every runner of tour blocks loads a
+// block through Source.
+
+// Module is one Nomi module the tour links for its blocks.
+type Module struct {
+	// Name is the module's name, its nomi.toml's, which a block imports
+	// (`import sqlite`, `import sqlite/describe`).
+	Name string
+	// Path is its Go module path, as a go.mod requires it.
+	Path string
+	// Sources is its nomi.toml and Nomi files, at the FS's root.
+	Sources fs.FS
+}
+
+// Modules is every module the tour links.
+var Modules = []Module{
+	{Name: "sqlite", Path: "github.com/nomi-language/sql/sqlite", Sources: sqlite.Sources},
+}
+
+// ModulesDir is the directory of a block's project that Source writes the
+// modules it imports under, one directory each, named by the module.
+const ModulesDir = "tour_modules"
+
+// Source is a tour block's source as the tour loads it: src unchanged,
+// unless its Nomi files import one of Modules and it names no modules of
+// its own (it has no go.mod section, whose requirements would be the
+// block's to state). Then it is src's files (a single-file block's as
+// main.nomi), a go.mod that requires and replaces each module the block
+// imports, and each one's files under ModulesDir.
+func Source(src string) string {
+	project, used := importedBy(src)
+	if len(used) == 0 {
+		return src
+	}
+	var b strings.Builder
+	if strings.Contains(src, "// FILE:") {
+		b.WriteString(src)
+	} else {
+		b.WriteString("// FILE: " + project.EntryName + ".nomi\n" + src)
+	}
+	if !strings.HasSuffix(src, "\n") {
+		b.WriteString("\n")
+	}
+	b.WriteString("\n// FILE: go.mod\nmodule tour\n")
+	for _, m := range used {
+		b.WriteString("\nrequire " + m.Path + " v0.0.0\n")
+		b.WriteString("\nreplace " + m.Path + " => ./" + ModulesDir + "/" + m.Name + "\n")
+	}
+	for _, m := range used {
+		dir := ModulesDir + "/" + m.Name
+		b.WriteString("\n// FILE: " + dir + "/go.mod\nmodule " + m.Path + "\n")
+		for _, name := range moduleFiles(m) {
+			text, err := fs.ReadFile(m.Sources, name)
+			if err != nil {
+				continue
+			}
+			b.WriteString("\n// FILE: " + dir + "/" + name + "\n")
+			b.Write(text)
+			if len(text) > 0 && text[len(text)-1] != '\n' {
+				b.WriteString("\n")
+			}
+		}
+	}
+	return b.String()
+}
+
+// Imported is the names of the modules Source attaches to src.
+func Imported(src string) []string {
+	_, used := importedBy(src)
+	names := []string{}
+	for _, m := range used {
+		names = append(names, m.Name)
+	}
+	return names
+}
+
+// importedBy is src's project and the modules Source attaches to it.
+func importedBy(src string) (virtualproject.Project, []Module) {
+	project, err := virtualproject.FromMarkedSource(src)
+	if err != nil || project.Files != nil {
+		return project, nil
+	}
+	sources := []string{project.EntrySource}
+	for name, text := range project.VirtualFiles {
+		if !strings.HasSuffix(name, ".toml") {
+			sources = append(sources, text)
+		}
+	}
+	var used []Module
+	for _, m := range Modules {
+		for _, text := range sources {
+			if imports(text, m.Name) {
+				used = append(used, m)
+				break
+			}
+		}
+	}
+	return project, used
+}
+
+// moduleFiles is the files of m a program reads: its nomi.toml and Nomi
+// files, not its tests.
+func moduleFiles(m Module) []string {
+	var out []string
+	_ = fs.WalkDir(m.Sources, ".", func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		if name == "nomi.toml" || (strings.HasSuffix(name, ".nomi") && !strings.HasSuffix(name, "_test.nomi")) {
+			out = append(out, name)
+		}
+		return nil
+	})
+	sort.Strings(out)
+	return out
+}
+
+// imports reports whether the Nomi source text imports a file of the
+// module named module: an import whose path starts with that segment
+// (`sqlite`, `sqlite/describe`, `sqlite.{memory}`). A file that does not
+// parse is read as far as it does, so an example being edited keeps its
+// modules.
+func imports(text, module string) bool {
+	if !strings.Contains(text, module) {
+		return false
+	}
+	nodes, _ := parser.ParseWithRecovery(lexer.Lex(text))
+	var stmts []*ast.ImportStmt
+	for _, n := range nodes {
+		switch x := n.(type) {
+		case *ast.ImportStmt:
+			stmts = append(stmts, x)
+		case *ast.ImportBlock:
+			stmts = append(stmts, x.Entries...)
+		}
+	}
+	for _, s := range stmts {
+		if len(s.ModulePath) == 0 {
+			continue
+		}
+		if id, ok := s.ModulePath[0].(*ast.Ident); ok && id.Name == module {
+			return true
+		}
+	}
+	return false
+}
+
+// carried is the modules a block's project carries under ModulesDir, as
+// Source attached them.
+func carried(project virtualproject.Project) []int {
+	var out []int
+	for i, m := range Modules {
+		if _, ok := project.Files[ModulesDir+"/"+m.Name+"/go.mod"]; ok {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+// withModules is hosts with the adapters of the modules numbered mods
+// beside it.
+func withModules(hosts func(*hostadapt.Env) (map[string]hostadapt.Func, error), mods []int) func(*hostadapt.Env) (map[string]hostadapt.Func, error) {
+	return func(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
+		out := map[string]hostadapt.Func{}
+		if hosts != nil {
+			own, err := hosts(env)
+			if err != nil {
+				return nil, err
+			}
+			for k, f := range own {
+				out[k] = f
+			}
+		}
+		for _, i := range mods {
+			for _, lm := range linkedModules {
+				if lm.module != Modules[i].Path {
+					continue
+				}
+				funcs, err := lm.bind(env)
+				if err != nil {
+					return nil, err
+				}
+				for k, f := range funcs {
+					out[k] = f
+				}
+			}
+		}
+		return out, nil
+	}
+}
+
+// linkedModule is the adapters of one tour module's bindings, by the
+// module's path: bind answers them by the key a program crosses under,
+// which a block cannot change, since it does not show the module.
+type linkedModule struct {
+	module string
+	bind   func(*hostadapt.Env) (map[string]hostadapt.Func, error)
+}
