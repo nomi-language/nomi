@@ -12,9 +12,11 @@
 //                                                      // source, pos in that tab's own text
 //        { id, op: "stdlibTest", module, context, source } // run stdlib reference test
 //        { id, op: "expand", source, files }    // `nomi expand` of the first tab, as the output
+//        { id, source, files, tools }        // run tools ([{ module, name }]) first
 //   out: { id, kind: "sem", semtokens }      // analyzer tokens — computed first,
 //                                            // ({ file: tokens } for a multi-file run)
-//        { id, kind: "run", output, error }  // so a hanging run still highlights
+//        { id, kind: "run", output, error, written } // so a hanging run still highlights;
+//                                            // written: the files the tools wrote, by path
 //        { id, op: "format", output, error }  // formatter reply
 //        { id, op: "hover", markdown }        // hover reply
 //   out: { type: "ready" }                   // wasm loaded, queued work flushed
@@ -216,13 +218,34 @@ function handleOne(msg) {
     return;
   }
 
+  // A ```nomi-run tool:<module>/<name> block's tools run first, each on the
+  // source the one before left, as a reader runs `nomi tool` before `nomi
+  // run`: the files they write replace the block's (posted back as
+  // `written`, for the page's tabs), and what they print comes before the
+  // run's output. A tool that fails is the run's failure.
+  let source = msg.source;
+  let printed = "";
+  const written = {};
+  for (const t of msg.tools || []) {
+    const r = callGo(() => self.nomiTool(source, t.module, t.name));
+    const res = r.failure ? { output: "", error: r.failure } : r.value;
+    printed += res.output;
+    if (res.error) {
+      postMessage({ id: msg.id, kind: "sem", semtokens: msg.files ? {} : [] });
+      postMessage({ id: msg.id, kind: "run", output: printed, error: res.error, written });
+      return;
+    }
+    source = res.source;
+    Object.assign(written, res.files);
+  }
+
   // Run. Semantic tokens first: analysis always terminates, so even a program
   // that then hangs in nomiRun gets full (analyzer-refined) highlighting.
   // A multi-file source's tokens are each tab's, from one analysis of the
   // whole program, which the hovers that follow reuse.
   let semtokens = msg.files ? {} : [];
   const sem = callGo(() =>
-    msg.files ? self.nomiSemTokensIn(msg.source, ...msg.files) : self.nomiSemTokens(msg.source),
+    msg.files ? self.nomiSemTokensIn(source, ...msg.files) : self.nomiSemTokens(source),
   );
   if (!sem.failure) {
     try {
@@ -237,9 +260,9 @@ function handleOne(msg) {
         msg.op === "stdlibTest"
           ? self.nomiRunStdlibTest(msg.module, msg.source, msg.context || "")
           : msg.op === "expand"
-            ? self.nomiExpand(msg.source)
-            : self.nomiRun(msg.source),
+            ? self.nomiExpand(source)
+            : self.nomiRun(source),
       );
   const res = r.failure ? { output: "", error: r.failure } : r.value;
-  postMessage({ id: msg.id, kind: "run", output: res.output, error: res.error });
+  postMessage({ id: msg.id, kind: "run", output: printed + res.output, error: res.error, written });
 }

@@ -112,7 +112,7 @@ function ensureWorker() {
       clearTimeout(p.loadTimer);
       clearTimeout(p.runTimer);
       pending.delete(m.id);
-      p.cbs.onRun?.(m.output, m.error);
+      p.cbs.onRun?.(m.output, m.error, m.written);
     }
   };
   // A worker-level script error (a missing or broken `/nomi/` asset, so
@@ -188,10 +188,13 @@ function post(msg, cbs) {
 // files names a multi-file source's Nomi tabs, whose semantic tokens the
 // worker answers per tab ({ file: tokens }). With expand, the run's output
 // is what `nomi expand` prints for the first tab (a ```nomi-run expand
-// block).
-function dispatch(id, source, cbs, files, expand = false) {
+// block). Tools run in the block's project before the run (a ```nomi-run
+// tool:<module>/<name> block), and the run's answer carries the files they
+// wrote.
+function dispatch(id, source, cbs, files, expand = false, tools = []) {
   const msg = files ? { id, source, files } : { id, source };
   if (expand) msg.op = "expand";
+  if (tools.length) msg.tools = tools;
   post(msg, cbs);
 }
 
@@ -1062,7 +1065,13 @@ async function enhance(pre) {
   if (files && files.length > 1) {
     // ```nomi-run read-only:<glob>: the data files only named, never read.
     const readOnlyGlobs = (pre.dataset.nomiReadOnly || "").split(" ").filter(Boolean);
-    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, expand, readOnlyGlobs);
+    // ```nomi-run tool:<module>/<name>: `nomi tool <module> <name>` runs
+    // in the block's project before each run.
+    const tools = (pre.dataset.nomiTools || "")
+      .split(" ")
+      .filter(Boolean)
+      .map((w) => ({ module: w.slice(0, w.indexOf("/")), name: w.slice(w.indexOf("/") + 1) }));
+    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, expand, readOnlyGlobs, tools);
   }
 
   const widget = document.createElement("div");
@@ -1281,7 +1290,7 @@ function attachHover(ta, marked, DOMPurify, ask) {
 // the run builds it), so a name one tab imports from another resolves. A
 // tab's text is its file's text, so a position in the tab is a position in
 // that file and needs no offset. TOML tabs get neither.
-async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, expand, readOnlyGlobs) {
+async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, expand, readOnlyGlobs, tools = []) {
   const tree = usesTree(files);
   const widget = document.createElement("div");
   widget.className = "nomi-interactive nomi-multifile" + (tree ? " nomi-has-tree" : "");
@@ -1450,9 +1459,19 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
           if (p.code === code) p.hl.innerHTML = render(captures, sem?.[p.file.name] || [], code, EDITOR_RENDER);
         }
       },
-      onRun: (output, error) => {
+      onRun: (output, error, written) => {
         if (block.req !== id) return;
         live.setRunning(false);
+        // The files the block's tools wrote (a snapshot `prepare`
+        // refreshed) replace their tabs' text, as the tool replaces them
+        // on disk.
+        for (const p of panes) {
+          const text = written?.[p.file.name];
+          if (text !== undefined && text !== p.ta.value) {
+            p.ta.value = text;
+            paint(p);
+          }
+        }
         showOutput(out, output, error, parser, query, headingFor(stitched, error));
         cleanFormatSnapshots = error ? null : snapshots;
         if (error) live.setFormatting(false);
@@ -1465,7 +1484,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
         cleanFormatSnapshots = null;
         live.setFormatting(false);
       },
-    }, nomiPanes.map((p) => p.file.name), expand);
+    }, nomiPanes.map((p) => p.file.name), expand, tools);
   };
 
   let debounce;

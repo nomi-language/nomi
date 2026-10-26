@@ -12,6 +12,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -76,6 +77,10 @@ func TestTourDoctests(t *testing.T) {
 			}
 			if msg := readOnlyGlobErrors(b); msg != "" {
 				t.Errorf("%s: %s", name, msg)
+				continue
+			}
+			if tools := b.Tools(); len(tools) > 0 {
+				t.Run(name, func(t *testing.T) { checkTourToolBlock(t, b, tools) })
 				continue
 			}
 			if b.HasInfo(doctest.InfoExpand) {
@@ -206,6 +211,31 @@ func checkTourErrorBlock(t *testing.T, b doctest.Block) {
 	}
 	if err := doctest.CheckOutput(b.Expected, msg); err != nil {
 		t.Fatalf("an error tour block fails with another error:\n%s\n\n%s\n\nthe whole error:\n%s", b.Code, err, msg)
+	}
+}
+
+// checkTourToolBlock holds a ```nomi-run tool:<module>/<name> block to
+// what this binary can check of it. Its tools are tour modules' (the block
+// imports each one), whose Go side only the tour's wasm links, so the
+// block's run, which the tools' files feed, is
+// TestTourWasmAnswersTheTourBlocks' to compare with its expect block,
+// which it must have.
+func checkTourToolBlock(t *testing.T, b doctest.Block, tools []doctest.Tool) {
+	t.Helper()
+	if b.HasInfo(doctest.InfoExpand) || b.HasInfo(doctest.InfoNoRun) {
+		t.Fatalf("a tool runs before the block's run, so a block with a tool: word is run; drop `expand` and `no-run`:\n%s", b.Code)
+	}
+	imported := tourgo.Imported(b.Code)
+	for _, tool := range tools {
+		if !slices.Contains(imported, tool.Module) {
+			t.Fatalf("the block runs a tool of %s, which is not a tour module it imports (it imports %v):\n%s", tool.Module, imported, b.Code)
+		}
+	}
+	if len(tourgo.Unlinked(b.Code)) == 0 {
+		t.Fatalf("this binary links the Go of every module the block imports, so it could run the block's tools; check its run here:\n%s", b.Code)
+	}
+	if b.Expected == nil {
+		t.Fatalf("a block with a tool: word needs a hidden <!-- expect ... --> block, which the staged wasm is held to:\n%s", b.Code)
 	}
 }
 

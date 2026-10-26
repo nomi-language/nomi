@@ -85,6 +85,23 @@ func TestTourWorkspaceUsesEveryModule(t *testing.T) {
 		if path := modfile.ModulePath(goMod); path != m.Path {
 			t.Errorf("%s/go.mod is module %s; tourgo.Modules says %s", m.Dir, path, m.Path)
 		}
+		// The tour modules its go.mod requires are its Requires, which
+		// Source attaches with it.
+		f, err := modfile.Parse(m.Dir+"/go.mod", goMod, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var requires []string
+		for _, r := range f.Require {
+			for _, other := range tourgo.Modules {
+				if r.Mod.Path == other.Path {
+					requires = append(requires, other.Name)
+				}
+			}
+		}
+		if strings.Join(requires, " ") != strings.Join(m.Requires, " ") {
+			t.Errorf("%s/go.mod requires the tour modules %q; tourgo.Modules says %q", m.Dir, requires, m.Requires)
+		}
 	}
 	if strings.Join(got, " ") != strings.Join(want, " ") {
 		t.Errorf("%s uses %q; want %q", tourgo.GoWork, got, want)

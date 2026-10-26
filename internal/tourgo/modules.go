@@ -49,6 +49,9 @@ type Module struct {
 	Path string
 	// Dir is its directory in this repository, slash-separated.
 	Dir string
+	// Requires is the names of the tour modules its go.mod requires, which
+	// Source attaches with it (sqlkit's prepare tool imports sqlite).
+	Requires []string
 	// Files is the text of its nomi.toml and Nomi files, its tests left
 	// out, by their path in Dir: modules_sources_gen.go's copy of the tree.
 	Files map[string]string
@@ -57,7 +60,7 @@ type Module struct {
 // Modules is every module the tour links.
 var Modules = []Module{
 	{Name: "sqlite", Path: "github.com/nomi-language/nomi/lib/sql/sqlite", Dir: "lib/sql/sqlite", Files: moduleSources["sqlite"]},
-	{Name: "sqlkit", Path: "github.com/nomi-language/nomi/lib/sql/sqlkit", Dir: "lib/sql/sqlkit", Files: moduleSources["sqlkit"]},
+	{Name: "sqlkit", Path: "github.com/nomi-language/nomi/lib/sql/sqlkit", Dir: "lib/sql/sqlkit", Requires: []string{"sqlite"}, Files: moduleSources["sqlkit"]},
 }
 
 // GoWork is the Go workspace file, relative to the repository root, that
@@ -74,7 +77,8 @@ const ModulesDir = "tour_modules"
 // its own (it has no go.mod section, whose requirements would be the
 // block's to state). Then it is src's files (a single-file block's as
 // main.nomi), a go.mod that requires and replaces each module the block
-// imports, and each one's files under ModulesDir.
+// imports and each tour module those require, and each one's files under
+// ModulesDir, with a go.mod that requires and replaces its own.
 func Source(src string) string {
 	project, used := importedBy(src)
 	if len(used) == 0 {
@@ -97,6 +101,11 @@ func Source(src string) string {
 	for _, m := range used {
 		dir := ModulesDir + "/" + m.Name
 		b.WriteString("\n// FILE: " + dir + "/go.mod\nmodule " + m.Path + "\n")
+		for _, name := range m.Requires {
+			dep := moduleNamed(name)
+			b.WriteString("\nrequire " + dep.Path + " v0.0.0\n")
+			b.WriteString("\nreplace " + dep.Path + " => ../" + dep.Name + "\n")
+		}
 		for _, name := range moduleFiles(m) {
 			text := m.Files[name]
 			b.WriteString("\n// FILE: " + dir + "/" + name + "\n")
@@ -154,16 +163,42 @@ func importedBy(src string) (virtualproject.Project, []Module) {
 			sources = append(sources, text)
 		}
 	}
-	var used []Module
+	needed := map[string]bool{}
+	var need func(name string)
+	need = func(name string) {
+		if needed[name] {
+			return
+		}
+		needed[name] = true
+		for _, dep := range moduleNamed(name).Requires {
+			need(dep)
+		}
+	}
 	for _, m := range Modules {
 		for _, text := range sources {
 			if imports(text, m.Name) {
-				used = append(used, m)
+				need(m.Name)
 				break
 			}
 		}
 	}
+	var used []Module
+	for _, m := range Modules {
+		if needed[m.Name] {
+			used = append(used, m)
+		}
+	}
 	return project, used
+}
+
+// moduleNamed is the module of Modules named name.
+func moduleNamed(name string) Module {
+	for _, m := range Modules {
+		if m.Name == name {
+			return m
+		}
+	}
+	panic("tourgo: no tour module " + name)
 }
 
 // moduleFiles is the paths of m's files, in order.
@@ -256,4 +291,32 @@ func withModules(hosts func(*hostadapt.Env) (map[string]hostadapt.Func, error), 
 type linkedModule struct {
 	module string
 	bind   func(*hostadapt.Env) (map[string]hostadapt.Func, error)
+}
+
+// ToolHosts is the host table of `nomi tool <module> <name>` run in the
+// project of src, a block Source attached its modules to: MarkedHosts',
+// with the bindings of the tool's own file, tools/<name>.nomi, also under
+// the keys a program whose entry it is crosses under, their bare names
+// (`config_text` for `tools/prepare.config_text`), since the tool runs as
+// that program.
+func ToolHosts(src, name string) (func(*hostadapt.Env) (map[string]hostadapt.Func, error), error) {
+	hosts, err := MarkedHosts(src)
+	if err != nil || hosts == nil {
+		return hosts, err
+	}
+	prefix := "tools/" + name + "."
+	return func(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
+		funcs, err := hosts(env)
+		if err != nil {
+			return nil, err
+		}
+		out := make(map[string]hostadapt.Func, len(funcs))
+		for k, f := range funcs {
+			out[k] = f
+			if bare, ok := strings.CutPrefix(k, prefix); ok {
+				out[bare] = f
+			}
+		}
+		return out, nil
+	}, nil
 }
