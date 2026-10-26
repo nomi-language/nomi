@@ -567,7 +567,13 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 			slugs = append(slugs, c.slug())
 		}
 		fmt.Fprintf(&b, "<tr data-subject=\"%s\" data-chapters=\"%s\">\n", ex.subject.slug, strings.Join(slugs, " "))
-		fmt.Fprintf(&b, "<td><a href=\"/examples/%s/\">%s</a></td>\n", ex.slug, html.EscapeString(ex.title))
+		// An example with open friction carries a badge that links to its
+		// Rough edges section.
+		rough := ""
+		if len(ex.roughEdges) > 0 {
+			rough = fmt.Sprintf(" <a class=\"nomi-rough-badge\" href=\"/examples/%s/#rough-edges\">rough edges</a>", ex.slug)
+		}
+		fmt.Fprintf(&b, "<td><a href=\"/examples/%s/\">%s</a>%s</td>\n", ex.slug, html.EscapeString(ex.title), rough)
 		fmt.Fprintf(&b, "<td>%s</td>\n", html.EscapeString(ex.subject.title))
 		fmt.Fprintf(&b, "<td>%s</td>\n", html.EscapeString(ex.description))
 		fmt.Fprintf(&b, "<td>%s</td>\n", strings.Join(links, ", "))

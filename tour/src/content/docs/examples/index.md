@@ -77,7 +77,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/collections/">Collections</a>, <a href="/pattern-matching/">Pattern Matching</a>, <a href="/generics/">Generics</a></td>
 </tr>
 <tr data-subject="strings-and-text" data-chapters="bindings-and-expressions scalars-and-strings iteration-and-loops pattern-matching">
-<td><a href="/examples/bob/">Bob</a></td>
+<td><a href="/examples/bob/">Bob</a> <a class="nomi-rough-badge" href="/examples/bob/#rough-edges">rough edges</a></td>
 <td>Strings &amp; Text</td>
 <td>Answer a remark the way a lackadaisical teenager would, depending on whether it is a question, a shout, both, or silence.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
@@ -125,7 +125,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td><a href="/scalars-and-strings/">Scalars &amp; Strings</a></td>
 </tr>
 <tr data-subject="collections-and-algorithms" data-chapters="bindings-and-expressions functions-and-lambdas collections pattern-matching generics">
-<td><a href="/examples/list-ops/">List Ops</a></td>
+<td><a href="/examples/list-ops/">List Ops</a> <a class="nomi-rough-badge" href="/examples/list-ops/#rough-edges">rough edges</a></td>
 <td>Collections &amp; Algorithms</td>
 <td>Implement append, concatenate, filter, length, map, both folds and reverse without the built-in list functions.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/collections/">Collections</a>, <a href="/pattern-matching/">Pattern Matching</a>, <a href="/generics/">Generics</a></td>
@@ -191,7 +191,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td><a href="/scalars-and-strings/">Scalars &amp; Strings</a></td>
 </tr>
 <tr data-subject="encoding-and-ciphers" data-chapters="functions-and-lambdas pipes scalars-and-strings iteration-and-loops pattern-matching">
-<td><a href="/examples/rna-transcription/">RNA Transcription</a></td>
+<td><a href="/examples/rna-transcription/">RNA Transcription</a> <a class="nomi-rough-badge" href="/examples/rna-transcription/#rough-edges">rough edges</a></td>
 <td>Encoding &amp; Ciphers</td>
 <td>Turn a DNA strand into its RNA complement: G to C, C to G, T to A and A to U.</td>
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
@@ -209,13 +209,13 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
 </tr>
 <tr data-subject="encoding-and-ciphers" data-chapters="functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops pattern-matching">
-<td><a href="/examples/run-length-encoding/">Run-Length Encoding</a></td>
+<td><a href="/examples/run-length-encoding/">Run-Length Encoding</a> <a class="nomi-rough-badge" href="/examples/run-length-encoding/#rough-edges">rough edges</a></td>
 <td>Encoding &amp; Ciphers</td>
 <td>Encode runs of repeated characters as a count and the character, and decode them back.</td>
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
 <tr data-subject="grids-and-matrices" data-chapters="functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops structs-enums-distinct pattern-matching">
-<td><a href="/examples/saddle-points/">Saddle Points</a></td>
+<td><a href="/examples/saddle-points/">Saddle Points</a> <a class="nomi-rough-badge" href="/examples/saddle-points/#rough-edges">rough edges</a></td>
 <td>Grids &amp; Matrices</td>
 <td>Find the cells of a grid that are the largest in their row and the smallest in their column.</td>
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
@@ -263,7 +263,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td><a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
 </tr>
 <tr data-subject="parsing-and-validation" data-chapters="functions-and-lambdas pipes scalars-and-strings collections structs-enums-distinct pattern-matching">
-<td><a href="/examples/wordy/">Wordy</a></td>
+<td><a href="/examples/wordy/">Wordy</a> <a class="nomi-rough-badge" href="/examples/wordy/#rough-edges">rough edges</a></td>
 <td>Parsing &amp; Validation</td>
 <td>Parse and evaluate simple arithmetic word problems, left to right.</td>
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
