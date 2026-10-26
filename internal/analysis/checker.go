@@ -8292,11 +8292,101 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call, expected Type) (Type, 
 	if !ok {
 		return nil, false
 	}
+	// A partial (`&Int.add(7, &1)`): each open operand takes the expected
+	// function's parameter of its number, and the call is a function of its
+	// open operands whose result is the impl's.
+	var open [2]*ast.Placeholder
+	for i, arg := range n.Args {
+		if ph, isOpen := arg.(*ast.Placeholder); isOpen {
+			open[i] = ph
+		}
+	}
+	partial := open[0] != nil || open[1] != nil
+	if partial {
+		written := [2]Type{c.checkNode(n.Args[0]), c.checkNode(n.Args[1])}
+		expectedFn, _ := resolveTypeVar(expected).(*FuncType)
+		expected = nil
+		if expectedFn != nil && concreteOperand(expectedFn.Return) != nil {
+			expected = expectedFn.Return
+		}
+		ty, handled := c.checkPartialOperatorCall(n, opIface, open, written, expectedFn, expected)
+		return ty, handled
+	}
 	left := c.checkNode(n.Args[0])
 	right := c.checkNode(n.Args[1])
 	if left == nil || right == nil {
 		return nil, true
 	}
+	return c.finishOperatorInterfaceCall(n, opIface, left, right, expected)
+}
+
+// concreteOperand is t when it names a type with no open variable or type
+// parameter in it, else nil.
+func concreteOperand(t Type) Type {
+	t = resolveTypeVar(t)
+	if t == nil || isUnresolvedVar(t) || containsTypeVar(t) || ContainsTypeParam(t) {
+		return nil
+	}
+	return t
+}
+
+// checkPartialOperatorCall types `&Int.add(7, &1)` and its siblings: an
+// open operand's type is the expected function's parameter of its number,
+// else, for an open right operand, the right operand of the one impl the
+// left operand's type has. The result is a function of the open operands,
+// in the order of their numbers.
+func (c *checker) checkPartialOperatorCall(n *ast.Call, opIface operatorInterface, open [2]*ast.Placeholder, written [2]Type, expectedFn *FuncType, expected Type) (Type, bool) {
+	operand := func(i int) Type {
+		if open[i] == nil {
+			return written[i]
+		}
+		if expectedFn != nil && open[i].N >= 1 && open[i].N <= len(expectedFn.Params) {
+			return concreteOperand(expectedFn.Params[open[i].N-1])
+		}
+		return nil
+	}
+	left, right := operand(0), operand(1)
+	if left == nil {
+		return nil, true
+	}
+	if right == nil && open[1] != nil {
+		var cands []implCandidate
+		if concreteTypeName(resolveTypeVar(left)) != "" {
+			for _, cand := range c.implCandidates(resolveTypeVar(left), opIface.Interface, OriginUnresolved) {
+				if len(cand.args) == 2 {
+					cands = append(cands, cand)
+				}
+			}
+		}
+		if len(cands) != 1 {
+			return nil, true
+		}
+		right = cands[0].args[0]
+	}
+	if right == nil {
+		return nil, true
+	}
+	result, _ := c.finishOperatorInterfaceCall(n, opIface, left, right, expected)
+	if result == nil {
+		return nil, true
+	}
+	var params []Type
+	switch {
+	case open[0] != nil && open[1] != nil && open[1].N < open[0].N:
+		params = []Type{right, left}
+	case open[0] != nil && open[1] != nil:
+		params = []Type{left, right}
+	case open[0] != nil:
+		params = []Type{left}
+	default:
+		params = []Type{right}
+	}
+	return &FuncType{Params: params, Return: result}, true
+}
+
+// finishOperatorInterfaceCall selects the impl of an operator function's
+// call `Type.add(a, b)` from its operands' types and answers its result.
+func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInterface, left, right, expected Type) (Type, bool) {
 	if opIface.Op == "/" && decimalDivision(left, right) {
 		at := operandPos(n, n.Line, n.Col)
 		c.addError(at.Line, at.Col, decimalDivisionMessage)
