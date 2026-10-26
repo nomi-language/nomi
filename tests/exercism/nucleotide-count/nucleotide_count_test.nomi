@@ -1,21 +1,22 @@
-import {
-    nucleotide_count
-    nucleotide_count.Nucleotide.{A, C, G, T}
-}
+import nucleotide_count.{self, Nucleotide}
 
 test "nucleotide counts" {
     cases = [
-        #("empty strand", "", Ok(%{A => 0, C => 0, G => 0, T => 0})),
+        #("empty strand", "", Ok(%{Nucleotide.A => 0, .C => 0, .G => 0, .T => 0})),
         #(
             "can count one nucleotide in single-character input",
             "G",
-            Ok(%{A => 0, C => 0, G => 1, T => 0}),
+            Ok(%{Nucleotide.A => 0, .C => 0, .G => 1, .T => 0}),
         ),
-        #("strand with repeated nucleotide", "GGGGGGG", Ok(%{A => 0, C => 0, G => 7, T => 0})),
+        #(
+            "strand with repeated nucleotide",
+            "GGGGGGG",
+            Ok(%{Nucleotide.A => 0, .C => 0, .G => 7, .T => 0}),
+        ),
         #(
             "strand with multiple nucleotides",
             "AGCTTTTCATTCTGACTGCAACGGGCAATATGTCTCTGTGTGGATTAAAAAAAGAGTGTCTGATAGCAGC",
-            Ok(%{A => 20, C => 12, G => 17, T => 21}),
+            Ok(%{Nucleotide.A => 20, .C => 12, .G => 17, .T => 21}),
         ),
         #("strand with invalid nucleotides", "AGXXACT", Err("Invalid nucleotide in strand")),
     ]

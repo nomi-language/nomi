@@ -1788,20 +1788,20 @@ H 38c6069ff4a4e3f28c2d1c5d6802955c4e74334b35bc0dd40c90dec518aca38e
 T dbg line 21: describe(.North) = "up"
 T dbg line 22: describe(.West) = "left"
 T
-C structs-enums-distinct.md:L439
+C structs-enums-distinct.md:L446
 E 0
 N 0
 H 2173ea1bbc0759a94c9aa3b8ed9eec733df5655d591eb881c020f7cd4a8cc0e5
 T dbg line 18: User.full_name(alice) = "Ada Lovelace"
 T dbg line 21: User.full_name(renamed) = "Augusta Lovelace"
 T
-C structs-enums-distinct.md:L490
+C structs-enums-distinct.md:L497
 E 0
 N 0
 H 8d5d0d35282dbe2642fc48f43e9b683e5572d74056060c6b0b09b0255db06a2a
 T dbg line 22: events = [#Click{x: 10, y: 20}, #KeyDown{key: "Enter"}, FocusLost]
 T
-C structs-enums-distinct.md:L536
+C structs-enums-distinct.md:L543
 E 0
 N 0
 H 146e277c6689f3178c5dda691a859dae1ee257987a25d16620ccfa1295befd86
