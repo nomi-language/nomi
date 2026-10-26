@@ -29,12 +29,13 @@ Adapted from Exercism problem-specifications (MIT), exercises/wordy.
   ```
 
   The three guards in `answer` take 16 lines with their blank lines. rustfmt has the same 50-column default for `let ... else`, but adds no blank lines around it.
-- [bug] A capture of an operator's function, such as `&Int.add(7, &1)`, type-checks as the callback of `Maybe.map` or `Result.map`, and then cannot run:
+- [bug] A capture of an operator function whose type has two impls of that operator does not run as a callback. `Int` divides by an `Int` and by a `NonZeroInt`, and the capture runs for the first but not the second:
 
   ```nomi
   fn main() {
-      dbg Maybe.map(Some(2), &Int.add(7, &1))
+      dbg Maybe.map(Some(2), &Int.divide(12, &1))
+      dbg Int.to_non_zero(4) |> Maybe.map(&Int.divide(12, &1))
   }
   ```
 
-  `nomi run` stops with "this call to `Maybe.map` is not supported yet, so `fn main` cannot run". The same capture passed to `Iter.map` runs, and so do `fn n -> Int.add(7, n)`, `&(7 + &1)` and `&Int.max(7, &1)`. I met it writing `.DividedBy` as `Int.to_non_zero(b) |> Maybe.map(&Int.divide(a, &1))`; the solution uses a binding `else` instead.
+  The first line prints `Some(6)`; with the second, `nomi run` stops with "this call to `Maybe.map` is not supported yet, so `fn main` cannot run". I met it writing `divide` as `Int.to_non_zero(b) |> Maybe.map(&Int.divide(a, &1)) |> Maybe.to_result(Error.DivisionByZero)`; the solution uses a binding `else` instead.

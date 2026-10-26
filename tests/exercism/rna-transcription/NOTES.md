@@ -33,8 +33,3 @@ Adapted from Exercism problem-specifications (MIT), exercises/rna-transcription.
 
   The capture `&String.join(&1)` works. Gleam has no defaults; Elixir names
   the arity, `&Enum.join/1`, which is what this wants.
-- [error-message] The help under that error suggests a lambda, `= help:
-  defaults do not apply to a function value, so pass a lambda that calls it:
-  fn a -> String.join(a)`. The style guide (§31) writes that one-call lambda
-  as a capture, `&String.join(&1)`, so following the help gives code the
-  guide would rewrite.
