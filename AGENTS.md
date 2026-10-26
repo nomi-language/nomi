@@ -1328,6 +1328,18 @@ by `cmd/nomi-docgen` from `///` doc comments and `//#` module comments in
 prune: after renaming or removing a stdlib module, delete its old reference
 page.
 
+The Examples section (`src/content/docs/examples/`, committed) is generated
+by `go run ./cmd/nomi-docgen -examples tests/exercism
+tour/src/content/docs/examples` (`cmd/nomi-docgen/examples.go`), which
+`scripts/build-tour-wasm.sh` also runs: one page per `tests/exercism/<slug>/`
+(NOTES.md's title, first paragraph and `## Choices`, and one block holding the
+exercise's files, solution first) and an intro page whose table lists the
+chapters each solution's tokens show it uses. It removes the page of an
+exercise that is gone. The pages are committed because the doctests and
+tour.expect read every page under `src/content/docs`;
+`TestExamplePagesAreCurrent` fails while one is stale, missing or left over.
+Edit the exercise, then regenerate the pages and tour.expect.
+
 Needs Node 22+. `NODE22_BIN` in the Makefile defaults to Homebrew's path;
 override it elsewhere.
 

@@ -127,6 +127,13 @@ mkdir -p "$REF_DIR"
 rm -f "$REF_DIR"/*.md
 go run -C "$ROOT" ./cmd/nomi-docgen "$REF_DIR"
 
+# The Examples pages (tour/src/content/docs/examples/), from the Exercism
+# solutions in tests/exercism. They are committed, since the doctests and
+# tour.expect read them; this keeps a build current with the exercises, and
+# TestExamplePagesAreCurrent fails while the committed pages are stale.
+echo "==> generate examples (cmd/nomi-docgen -examples)"
+go run -C "$ROOT" ./cmd/nomi-docgen -examples "$ROOT/tests/exercism" "$ROOT/tour/src/content/docs/examples"
+
 # Stage assets for the Starlight tour (tour): built wasm/grammar from $OUT,
 # plus the committed client JS from the site's src/lib. The Starlight build
 # serves these statically from public/nomi/ (gitignored) — the editable,
