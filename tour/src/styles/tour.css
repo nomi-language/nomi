@@ -1231,3 +1231,15 @@ dialog.nomi-modal::backdrop {
   color: var(--sl-color-gray-3);
   font-size: var(--sl-text-sm);
 }
+
+/* Starlight sizes every sidebar group label alike. A group inside a group
+   (the Examples subjects) is set at its links' size, still bold, so it
+   reads as a heading under its parent. */
+.sidebar-content ul ul .group-label .large {
+  font-size: inherit;
+}
+@media (min-width: 50rem) {
+  .sidebar-content ul ul .group-label .large {
+    font-size: var(--sl-text-sm);
+  }
+}
