@@ -17,14 +17,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/kindergarten-garde
 
 ## Friction
 
-- [error-message] Leaving one variant unqualified in the first row of a table reports every bare variant in every row, not only the one to fix. Five errors come from this, where only `.Small` needs a qualifier:
-
-  ```nomi
-  cases = [
-      #(.Small, [Color.Red]),
-      #(.Large, [.Blue]),
-  ]
-  ```
-
-  They are ``.Small requires a determinable enum type at this position; annotate the binding or qualify the variant``, the same for `.Large`, the same for `.Blue` with the help ``qualify the first element of the literal, and the bare variants after it take its enum`` (though `[Color.Red]` already does), then ``binding 'cases' type is not locally determined`` and ``the type of the rows of `subtests` is not determined: List<_>``. Leaving `Student.` off the first row of this exercise's three-row "partial garden" table gives 13 errors.
 - [stdlib] There is no function for the position of an element, so `position` is `Student.variants() |> Iter.take_while(&(&1 != student)) |> Iter.count()`. Rust has `Iterator::position`, Elixir `Enum.find_index/2` and Go `slices.Index`.
