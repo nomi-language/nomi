@@ -43,6 +43,8 @@ type Project struct {
 var (
 	fileMarker      = regexp.MustCompile(`^\s*//\s*FILE:\s*([A-Za-z0-9_.\-/]+\.[A-Za-z0-9]+)\s*$`)
 	hasTopLevelMain = regexp.MustCompile(`(?m)^fn\s+main\b`)
+	// declaresTests matches a file with a top-level `test` or `group`.
+	declaresTests = regexp.MustCompile(`(?m)^(test|group)\s+"`)
 )
 
 // FileNames answers the path of each file src's `// FILE:` lines mark, as
@@ -63,7 +65,7 @@ func FileNames(src string) []string {
 func FromMarkedSource(src string) (Project, error) {
 	files := map[string]string{}
 	currentName := ""
-	firstNomiName := ""
+	var nomiNames []string
 	firstName := ""
 	var currentBuf strings.Builder
 	flush := func() {
@@ -83,8 +85,8 @@ func FromMarkedSource(src string) (Project, error) {
 			if firstName == "" {
 				firstName = currentName
 			}
-			if firstNomiName == "" && isNomiSource(currentName) {
-				firstNomiName = currentName
+			if isNomiSource(currentName) {
+				nomiNames = append(nomiNames, currentName)
 			}
 			hasMarker = true
 			continue
@@ -103,10 +105,25 @@ func FromMarkedSource(src string) (Project, error) {
 	if namesModules(files) {
 		project, err = fromModuleFiles(files)
 	} else {
-		project, err = fromFiles(files, firstNomiName)
+		project, err = fromFiles(files, fallbackEntry(files, nomiNames))
 	}
 	project.First = path.Clean(firstName)
 	return project, err
+}
+
+// fallbackEntry is the entry of a block with no `fn main`: its first Nomi
+// file that declares tests, so a block that shows a solution before its
+// test file runs those tests, else its first Nomi file.
+func fallbackEntry(files map[string]string, nomiNames []string) string {
+	for _, name := range nomiNames {
+		if declaresTests.MatchString(files[name]) {
+			return name
+		}
+	}
+	if len(nomiNames) > 0 {
+		return nomiNames[0]
+	}
+	return ""
 }
 
 // namesModules reports whether a block's sections include a `go.mod`, at

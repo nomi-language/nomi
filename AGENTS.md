@@ -1255,7 +1255,10 @@ special. The doctest and harnesses use a temporary directory; the browser
 uses `/tour` in the in-memory file system `tour/src/lib/go-memfs.js` gives
 Go's `os` in the worker. Diagnostics name files by their path from the
 project root. The editor opens on a block's first file that is not a
-setup file (`go.mod`, `go.sum`, `nomi.toml`). A block of up to four files,
+setup file (`go.mod`, `go.sum`, `nomi.toml`). A block's entry is its first
+file with a `fn main`, else its first Nomi file that declares tests, else its
+first Nomi file, so a block that shows a solution before its test file runs
+those tests (`virtualproject.FromMarkedSource`). A block of up to four files,
 none under a directory, picks files from a tab strip; a larger one, or one
 with a file under a directory, from a file tree beside the editor
 (`usesTree` in `tour/src/lib/tour-client.mjs`), which lists setup files
