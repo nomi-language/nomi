@@ -48,7 +48,8 @@ func DecodeStringEscape(after byte) (rune, bool) {
 // `\u{7f}`, a no-break space `\u{a0}`), and `${` written `\${`, so nothing in
 // it interpolates. A `$` or a `{` alone, a non-ASCII letter, a combining mark
 // and an emoji pass through as they are, the joiners and tags inside an emoji
-// included (joinsEmoji).
+// included (partOfEmoji), and so does a zero-width joiner or non-joiner
+// between two non-ASCII letters or marks (joinsScript).
 func StringLiteral(s string) string {
 	var b strings.Builder
 	b.Grow(len(s) + 2)
@@ -86,7 +87,7 @@ func writeStringLiteralBody(b *strings.Builder, s string, openers bool) {
 				b.WriteByte(esc)
 			} else if r == '$' && openers && i+1 < len(s) && s[i+1] == '{' {
 				b.WriteString(`\$`)
-			} else if (unicode.IsPrint(r) && !variationSelector(r)) || (k > 0 && partOfEmoji(runes, k)) {
+			} else if (unicode.IsPrint(r) && !variationSelector(r)) || (k > 0 && partOfEmoji(runes, k)) || joinsScript(s, i, r) {
 				b.WriteRune(r)
 			} else {
 				fmt.Fprintf(b, `\u{%x}`, r)
@@ -115,6 +116,29 @@ func partOfEmoji(cluster []rune, k int) bool {
 		return symbol
 	}
 	return symbol && k+1 < len(cluster)
+}
+
+// joinsScript reports whether r, at byte i of s, is a zero-width joiner
+// (U+200D) or non-joiner (U+200C) inside a word of a script that uses them:
+// the rune before it and the rune after it are both non-ASCII letters or
+// combining marks. That keeps a Devanagari conjunct (`क्‍ष`, ZWJ after a
+// virama) and a Persian word (`می‌خواهم`, ZWNJ between letters) as typed.
+// It reads the neighbours from s, not the cluster, since uniseg ends the
+// cluster before the joiner with it (`क्‍` then `ष`, `ی‌` then `خ`), so the
+// letter it joins is in the next cluster. A joiner at either end of s, beside
+// an ASCII letter, a space, punctuation or another joiner stays escaped.
+func joinsScript(s string, i int, r rune) bool {
+	if r != 0x200C && r != 0x200D {
+		return false
+	}
+	before, _ := utf8.DecodeLastRuneInString(s[:i])
+	after, _ := utf8.DecodeRuneInString(s[i+utf8.RuneLen(r):])
+	return scriptLetter(before) && scriptLetter(after)
+}
+
+// scriptLetter reports whether r is a non-ASCII letter or combining mark.
+func scriptLetter(r rune) bool {
+	return r >= utf8.RuneSelf && r != utf8.RuneError && (unicode.IsLetter(r) || unicode.IsMark(r))
 }
 
 // variationSelector reports whether r is a variation selector, a mark that
