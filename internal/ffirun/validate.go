@@ -35,9 +35,9 @@ func validateDiscoveredGoBindings(projectRoot string, packages []DiscoveredPacka
 	}
 	for _, pkg := range packages {
 		if !isFile(filepath.Join(projectRoot, "go.mod")) && !IsStdPackage(pkg.ImportPath) {
-			problems = append(problems, fmt.Sprintf(
-				"%s: Go package %q is not in the Go standard library, and no go.mod above the declaring file provides it",
-				packageLocation(projectRoot, pkg), pkg.ImportPath))
+			why, fix := unprovided(pkg.OwnerFile, pkg.ImportPath)
+			problems = append(problems, fmt.Sprintf("%s: Go package %q is %s; %s",
+				packageLocation(projectRoot, pkg), pkg.ImportPath, why, fix))
 			continue
 		}
 		src, readable, err := goSourceOf(projectRoot, pkg.ImportPath)
@@ -47,10 +47,9 @@ func validateDiscoveredGoBindings(projectRoot string, packages []DiscoveredPacka
 		}
 		if !readable {
 			if !goModProvidesImportPath(projectRoot, pkg.ImportPath) {
-				problems = append(problems, fmt.Sprintf(
-					"%s: Go package %q is not provided by the current Go module, a require, or a replace in go.mod; "+
-						"run `nomi add %s` to add its module",
-					packageLocation(projectRoot, pkg), pkg.ImportPath, pkg.ImportPath))
+				why, fix := unprovided(pkg.OwnerFile, pkg.ImportPath)
+				problems = append(problems, fmt.Sprintf("%s: Go package %q is %s; %s",
+					packageLocation(projectRoot, pkg), pkg.ImportPath, why, fix))
 			} else {
 				// A required module whose source is not on disk: the
 				// adapters are generated from that source.

@@ -455,9 +455,15 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   fetch`, and edits them for `nomi add <directory>` (a `require` and a
   local `replace`), `nomi remove` and `nomi update`
   (`internal/modfetch/edit.go`); `nomi new` writes a project's first
-  `go.mod`. A Nomi user never edits `go.mod` or runs `go`, so an error or
-  hint about a missing requirement names the `nomi` command that fixes it,
-  never a directive to write. The CLI installs it as `modcache.SetFetcher`,
+  `go.mod` in a new directory, and `nomi init` writes the `nomi.toml` and
+  `go.mod` an existing directory lacks (`cmd/nomi/init_cmd.go`). A Nomi user
+  never edits `go.mod` or runs `go`, so an error or hint about a missing
+  requirement names the `nomi` command that fixes it, never a directive to
+  write. A `gopkg` no go.mod provides is explained by
+  `ffirun.GoImportProblemFix` (`internal/ffirun/unprovided.go`), for the
+  checker and a run's FFI validation alike: Go code beside the file in a
+  directory that is not a project names `nomi init`, a missing dependency
+  `nomi add`. The CLI installs it as `modcache.SetFetcher`,
   so `run`, `test`, `check` and `build` download, for a Nomi module, before the front end
   reads the cache; the language server installs none and never downloads.
   Under `go test` a download refuses unless `GOMODCACHE` is set; tests
