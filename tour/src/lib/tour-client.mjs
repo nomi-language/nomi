@@ -245,10 +245,12 @@ function splitFiles(source) {
 }
 
 // fileLanguage names the language a multi-file example's tab holds, by its
-// file name: "toml" for a manifest or message catalog, "nomi" otherwise
-// (the editor highlights anything else as Nomi, as it always has).
+// file name: "nomi" for a Nomi source, "toml" for a manifest or message
+// catalog, and "text" for a data file the program reads (`notes.txt`),
+// which the run puts in the program's in-memory file system.
 function fileLanguage(name) {
-  return name.endsWith(".toml") ? "toml" : "nomi";
+  if (name.endsWith(".nomi")) return "nomi";
+  return name.endsWith(".toml") ? "toml" : "text";
 }
 
 // Stitch a per-tab file list back into the source string the wasm
@@ -690,7 +692,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     return { file, lang, btn, pane, hl, ta, captures: null, code: file.body };
   });
   // Only the Nomi files go through the formatter: `nomi fmt` would read a
-  // nomi.toml as Nomi statements and space them apart.
+  // nomi.toml or a data file as Nomi statements and space them apart.
   const nomiPanes = panes.filter((p) => p.lang === "nomi");
 
   const block = { req: 0 };
@@ -706,6 +708,10 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     p.code = p.ta.value;
     if (p.lang === "toml") {
       p.hl.innerHTML = renderToml(p.code, EDITOR_RENDER);
+      return;
+    }
+    if (p.lang === "text") {
+      p.hl.innerHTML = render([], [], p.code, EDITOR_RENDER);
       return;
     }
     p.captures = query.captures(parser.parse(p.code).rootNode);

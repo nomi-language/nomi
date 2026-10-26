@@ -56,23 +56,24 @@ next to your program. Both commands include it, and a `web/index.html`
 replaces the generated page. Your page runs the program with `run` from
 `nomi.js`.
 
-A page has no file system, so a program that reads or writes files does not
-build for one. `nomi build --web`, and `nomi build --target js/wasm`, stop
-and list each call that would fail:
+A page has no disk, so a program's files are in memory. The page hands
+them to `run`, by path, as text or bytes, and `run` returns every file the
+program left when it ends:
 
-```console
-$ nomi build notes.nomi --web
-nomi build --web: this program reads or writes files, which a js/wasm module cannot do:
-  notes.nomi:8:28: `io.read_file` (reached from fn main)
-hint: pass --allow-unsupported files to build anyway; the calls then answer Err(.Unsupported{...})
+```js
+import { run } from "./nomi.js";
+
+const { exitCode, files } = await run("./app.wasm", {
+  files: { "data/prices.csv": csvText },
+});
+const report = new TextDecoder().decode(files["report.txt"]);
 ```
 
-The check is cautious: it lists every call `main` can reach, including one
-in a branch the program never takes on the web. When you know such a branch
-won't run, `--allow-unsupported files` builds the program anyway, and a call
-that does run returns `Err(#io.Error.Unsupported{...})`. A
-command-line program that reads files belongs on `--target wasip1/wasm`,
-which has them.
+`nomi build --web` notes when a program uses files, since in the browser it
+sees only the ones `files` gives it. A program built with `--target
+js/wasm` and run under Node starts with no files, and a command-line
+program that reads real files belongs on `--target wasip1/wasm`, which has
+the directories its runner opens for it.
 
 ## Calling Nomi from a page
 

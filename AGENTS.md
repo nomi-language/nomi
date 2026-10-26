@@ -328,6 +328,21 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   `std/decimal`, `std/duration` and `std/strings`) and `RtFuncs()` for
   functions over rt values.
   `internal/stdlibadapters/adapters_gen.go` is generated from it.
+- **Files.** `std/fs`, `std/path` and `std/fs_testing` are lowered with
+  each program; std/fs's crossings are the internal module `std/fs_host`
+  (`files` class), answered by `internal/stdio` over a `Backend`: the
+  operating system's (`osfs.go`; every path through `ospath.go`, `/` on
+  every system) or an in-memory one (`memfs.go`). Each `rt.Frame` carries
+  the backend it reaches as an opaque slot (`rt/files.go`): the machine's
+  (`vm.Machine.WithFiles`, `vmhost.WithFileSystem`), else the build's (the
+  disk natively, one in-memory file system on js/wasm, `default_js.go`).
+  `fs_testing.run` replaces it for its body (`fs_host.run_sandboxed`, a VM
+  intrinsic, `internal/vm/sandbox.go`), and tasks inherit it as they
+  inherit `io.capture`. A stream over a file is an rt handle
+  (`rt.NewReader`, `rt.NewWriter`) over the io.Reader or io.Writer stdio
+  opens. `fs_testing.conformance` holds the in-memory backend to the disk;
+  std's tests run it against both. A test that touches the disk does it
+  inside `fs.with_temp_dir` or a Go `t.TempDir()`.
 - **Locale data.** `std/locale`, `std/plural` and the locale-aware
   formatting and parsing (`internal/stdformat`: `Int.format`,
   `Decimal.parse_in`, `String.join_list`, `Money.format`, `Date.format`,
@@ -1148,7 +1163,12 @@ VS Code has no tree-sitter. See `editors/vscode/README.md`.
 `src/content/docs/*.md`, listed in `astro.config.mjs`'s sidebar. A
 ` ```nomi-run ` block is doctested and becomes a live editor in the browser;
 put its expected output in a hidden `<!-- expect ... -->` block right after
-the fence. ` ```nomi-run error ` is an example that fails on purpose, either
+the fence. A block runs against an in-memory file system, never the disk;
+each of its `// FILE: <name>` sections that is not a Nomi source or
+`nomi.toml` (`// FILE: notes.txt`) is a file it starts with, by its path
+from `/work`, which the tour's editor shows as a plain-text tab and the
+doctest, the tour wasm and the expectation harnesses all seed
+(`vmhost.DataFiles`). ` ```nomi-run error ` is an example that fails on purpose, either
 to compile or while it runs (a `todo` reached, a trap, an `Err` from
 `main`): its expect block holds what the tour shows, the compile error, or
 the output lines and then the failure (`todo reached at main.nomi:6: ...`,

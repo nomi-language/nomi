@@ -434,8 +434,15 @@ func runTourBlock(b doctest.Block) (observed, bool) {
 	if err != nil {
 		return observed{stderr: err.Error() + "\n", exit: 1}, false
 	}
+	// The block's data files seed the in-memory file system it runs
+	// against, as the tour's runner does.
+	data, err := vmhost.DataFiles(b.Code)
+	if err != nil {
+		return observed{stderr: err.Error() + "\n", exit: 1}, false
+	}
 	p, err := vmhost.LoadSource(entryName, entrySrc,
-		vmhost.WithVirtualFiles(virtualFiles), vmhost.WithVirtualManifest(manifest))
+		vmhost.WithVirtualFiles(virtualFiles), vmhost.WithVirtualManifest(manifest),
+		vmhost.WithFileSystem(vmhost.NewMemoryFiles(vmhost.DataFileBytes(data))))
 	if err != nil {
 		return observed{stdout: out.String(), stderr: err.Error() + "\n", exit: 1}, hasTests
 	}

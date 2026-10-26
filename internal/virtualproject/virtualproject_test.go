@@ -65,11 +65,11 @@ func TestFromMarkedSourceKeepsCatalogsByPath(t *testing.T) {
 	if got := p.VirtualFiles["locales/pl/cart.toml"]; got != "[cart_count]\n\n" {
 		t.Errorf("the catalog's virtual file is %q", got)
 	}
-	data, err := FromMarkedSource("// FILE: main.nomi\nfn main() {}\n// FILE: data/notes.txt\nhi\n")
+	data, err := FromMarkedSource("// FILE: data/notes.txt\nhi\n\n// FILE: main.nomi\nfn main() {}\n// FILE: empty.txt\n")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := data.DataFiles["data/notes.txt"]; got != "hi\n" || len(data.VirtualFiles) != 0 {
+	if got, empty := data.DataFiles["data/notes.txt"], data.DataFiles["empty.txt"]; got != "hi\n" || empty != "" || len(data.VirtualFiles) != 0 {
 		t.Errorf("a .txt file is the data file %q, with virtual files %v", got, data.VirtualFiles)
 	}
 }

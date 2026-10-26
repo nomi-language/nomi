@@ -20,7 +20,8 @@ type Project struct {
 	// DataFiles are the files a program reads at run time, by their path
 	// from the project root: every marked file that is not a Nomi source or
 	// nomi.toml (`notes.txt`, `data/prices.csv`), catalogs' `.toml` files
-	// included. The tour seeds a block's in-memory file system with them.
+	// included, each ending in one newline unless it is empty (dataText).
+	// The tour seeds a block's in-memory file system with them.
 	DataFiles map[string]string
 }
 
@@ -158,7 +159,7 @@ func fromFiles(files map[string]string, fallbackEntry string) (Project, error) {
 			dataFiles[strings.TrimPrefix(name, "./")] = body
 		default:
 			// A file the program reads at run time.
-			dataFiles[strings.TrimPrefix(name, "./")] = body
+			dataFiles[strings.TrimPrefix(name, "./")] = dataText(body)
 		}
 	}
 	if len(virtualFiles) == 0 {
@@ -175,6 +176,17 @@ func fromFiles(files map[string]string, fallbackEntry string) (Project, error) {
 		Manifest:     manifest,
 		DataFiles:    dataFiles,
 	}, nil
+}
+
+// dataText is a data file's text as its section holds it: the blank lines
+// that separate it from the next section are not part of it, and a text
+// that is not empty ends with one newline, as a text file does.
+func dataText(body string) string {
+	text := strings.TrimRight(body, "\n")
+	if text == "" {
+		return ""
+	}
+	return text + "\n"
 }
 
 // NormalizeModuleName strips syntactic file-system sugar from a project module
