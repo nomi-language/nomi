@@ -819,6 +819,7 @@ pre.nomi-tour {
 }
 .nomi-path .nomi-tab-dir,
 .nomi-filemenu .nomi-tab-dir { opacity: 0.6; }
+.nomi-path-single { color: color-mix(in srgb, var(--tour-fg) 60%, transparent); }
 .nomi-path-ro {
   margin-left: 0.75em;
   opacity: 0.6;
@@ -947,17 +948,34 @@ dialog.nomi-modal::backdrop {
 /* In the large view the editor, the tree and the output sit side by side,
    each scrolling on its own. */
 .nomi-interactive.is-modal {
+  --nomi-tree-w: 13rem;
+  --nomi-out-w: 30%;
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
   margin: 0;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 4px var(--nomi-out-w);
   grid-template-rows: minmax(0, 1fr);
-  grid-template-areas: "main out";
+  grid-template-areas: "main split-out out";
 }
 .nomi-interactive.nomi-has-tree.is-modal {
-  grid-template-columns: 13rem minmax(0, 1.2fr) minmax(0, 1fr);
-  grid-template-areas: "tree main out";
+  grid-template-columns: var(--nomi-tree-w) 4px minmax(0, 1fr) 4px var(--nomi-out-w);
+  grid-template-areas: "tree split-tree main split-out out";
+}
+/* The large view's panes are resized by dragging the bars between them, or
+   by focusing a bar and pressing the arrow keys. */
+.nomi-split {
+  background: var(--tour-divider);
+  cursor: col-resize;
+  touch-action: none;
+}
+.nomi-split[data-split="tree"] { grid-area: split-tree; }
+.nomi-split[data-split="out"] { grid-area: split-out; }
+.nomi-split:hover,
+.nomi-split:focus-visible,
+.nomi-split.is-dragging {
+  background: var(--sl-color-accent);
+  outline: none;
 }
 .is-modal .nomi-main {
   display: flex;
@@ -992,6 +1010,7 @@ dialog.nomi-modal::backdrop {
 }
 .is-modal .nomi-expand { display: none; }
 @media (max-width: 900px) {
+  .nomi-split { display: none; }
   .nomi-interactive.is-modal {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) minmax(6rem, 40%);

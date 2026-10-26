@@ -589,6 +589,8 @@ function openModal(widget, opener) {
   m.current = { widget, placeholder, opener, restoreScroll };
   document.documentElement.classList.add("nomi-modal-open");
   m.dialog.showModal();
+  // The bars measure the panes, so they go in once the dialog is shown.
+  addSplitters(widget);
   restoreScroll();
   const editor = focused?.matches("textarea")
     ? focused
@@ -605,10 +607,108 @@ function closeModal() {
   widget.closeFileMenu?.();
   m.current = null;
   widget.classList.remove("is-modal");
+  removeSplitters(widget);
   placeholder.replaceWith(widget);
   document.documentElement.classList.remove("nomi-modal-open");
   restoreScroll();
   opener.focus({ preventScroll: true });
+}
+
+// --- resizing the large view's panes ---
+
+// The widths a reader chose for the file tree and the output, in pixels,
+// kept for the rest of the visit.
+const SPLIT_KEYS = { tree: "nomi-split-tree", out: "nomi-split-out" };
+const SPLIT_PROPS = { tree: "--nomi-tree-w", out: "--nomi-out-w" };
+function savedWidth(which) {
+  try {
+    const n = Number(sessionStorage.getItem(SPLIT_KEYS[which]));
+    return n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+function saveWidth(which, px) {
+  try {
+    sessionStorage.setItem(SPLIT_KEYS[which], String(Math.round(px)));
+  } catch {}
+}
+
+// clampWidth keeps the tree between 8rem and 24rem, the output at least
+// 12rem wide, and the editor at least 20rem wide between them.
+function clampWidth(widget, which, px) {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const total = widget.getBoundingClientRect().width;
+  const tree = widget.querySelector('.nomi-split[data-split="tree"]') ? paneWidth(widget, "tree") : 0;
+  const out = paneWidth(widget, "out");
+  const room = total - 20 * rem - (which === "tree" ? out : tree);
+  const min = which === "tree" ? 8 * rem : 12 * rem;
+  const max = which === "tree" ? Math.min(24 * rem, room) : room;
+  return Math.max(min, Math.min(max, px));
+}
+function paneWidth(widget, which) {
+  const pane = widget.querySelector(which === "tree" ? ".nomi-tree" : ".nomi-out-panel");
+  return pane ? pane.getBoundingClientRect().width : 0;
+}
+function setWidth(widget, which, px) {
+  const w = clampWidth(widget, which, px);
+  widget.style.setProperty(SPLIT_PROPS[which], w + "px");
+  widget.querySelector(`.nomi-split[data-split="${which}"]`)?.setAttribute("aria-valuenow", String(Math.round(w)));
+  return w;
+}
+
+// addSplitters puts a bar between the tree and the editor (when the block
+// has a tree) and between the editor and the output.
+function addSplitters(widget) {
+  const kinds = widget.classList.contains("nomi-has-tree") ? ["tree", "out"] : ["out"];
+  for (const which of kinds) {
+    const bar = document.createElement("div");
+    bar.className = "nomi-split";
+    bar.dataset.split = which;
+    bar.tabIndex = 0;
+    bar.setAttribute("role", "separator");
+    bar.setAttribute("aria-orientation", "vertical");
+    bar.setAttribute("aria-label", which === "tree" ? "Resize the file list" : "Resize the output");
+    widget.append(bar);
+    bar.addEventListener("pointerdown", (ev) => {
+      ev.preventDefault();
+      bar.setPointerCapture(ev.pointerId);
+      bar.classList.add("is-dragging");
+      const move = (e) => {
+        const rect = widget.getBoundingClientRect();
+        setWidth(widget, which, which === "tree" ? e.clientX - rect.left : rect.right - e.clientX);
+      };
+      const up = (e) => {
+        bar.releasePointerCapture(e.pointerId);
+        bar.classList.remove("is-dragging");
+        bar.removeEventListener("pointermove", move);
+        bar.removeEventListener("pointerup", up);
+        bar.removeEventListener("pointercancel", up);
+        saveWidth(which, paneWidth(widget, which));
+      };
+      bar.addEventListener("pointermove", move);
+      bar.addEventListener("pointerup", up);
+      bar.addEventListener("pointercancel", up);
+    });
+    // Arrow keys move the bar 16px, 64px with Shift; Left always moves it left.
+    bar.addEventListener("keydown", (ev) => {
+      if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+      ev.preventDefault();
+      const step = (ev.shiftKey ? 64 : 16) * (ev.key === "ArrowLeft" ? -1 : 1);
+      const now = paneWidth(widget, which);
+      saveWidth(which, setWidth(widget, which, which === "tree" ? now + step : now - step));
+    });
+  }
+  for (const which of kinds) {
+    const saved = savedWidth(which);
+    if (saved) setWidth(widget, which, saved);
+    else widget.querySelector(`.nomi-split[data-split="${which}"]`).setAttribute("aria-valuenow", String(Math.round(paneWidth(widget, which))));
+  }
+}
+
+function removeSplitters(widget) {
+  for (const bar of widget.querySelectorAll(".nomi-split")) bar.remove();
+  for (const prop of Object.values(SPLIT_PROPS)) widget.style.removeProperty(prop);
 }
 
 // Stitch a per-tab file list back into the source string the wasm
@@ -880,8 +980,12 @@ async function enhance(pre) {
 
   const widget = document.createElement("div");
   widget.className = "nomi-interactive" + (isStdlibTest ? " nomi-stdlib-test" : "");
+  // A single-file block has the same bar as a multi-file one: the file's
+  // name on the left (a stdlib reference example has none) and the block's
+  // controls on the right, above the code rather than over it.
   widget.innerHTML =
     '<div class="nomi-main">' +
+    '<div class="nomi-bar"><span class="nomi-path nomi-path-single"></span></div>' +
     '<div class="nomi-editor">' +
     '<pre class="nomi-tour nomi-hl" aria-hidden="true"></pre>' +
     '<textarea class="nomi-src" rows="1" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Code"></textarea>' +
@@ -890,7 +994,8 @@ async function enhance(pre) {
   const out = outputPanel(expand ? "Expansion" : "Output");
   widget.append(out.panel);
   pre.replaceWith(widget);
-  const live = attachControls(widget, widget.querySelector(".nomi-main"), out, expectError, manual ? () => run() : null);
+  if (!isStdlibTest) widget.querySelector(".nomi-path-single").textContent = "main.nomi";
+  const live = attachControls(widget, widget.querySelector(".nomi-bar"), out, expectError, manual ? () => run() : null);
   const headingFor = expectError ? expectedErrorTracker(source, live) : () => false;
 
   const hl = widget.querySelector(".nomi-hl");
