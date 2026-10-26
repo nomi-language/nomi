@@ -330,7 +330,9 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   excludes it and its requirements never enter the compiler's go.mod. It is
   versioned with nomi's commits (no tags; a module that requires a sibling
   `replace`s it with the sibling's directory, and requires the published
-  commit for users), tested by nomi's checks (`TestLibModules` in
+  commit for users: after a push to `main`, `scripts/pin-lib.sh <commit>`
+  writes that commit's pseudo-version into each such require, and
+  `--verify` adds sqlkit from the proxy into a fresh project), tested by nomi's checks (`TestLibModules` in
   `cmd/nomi` runs each one's Nomi tests and the driver's Go tests; CI's lib
   job vets and tests their Go side), and added by users with `nomi add
   github.com/nomi-language/nomi/lib/...`. The tour links a lib module's
