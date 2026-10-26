@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 205
-declared-cases 24
+records 241
+declared-cases 60
 failing 0
 C bindings-and-expressions.md:L116
 E 0
@@ -438,14 +438,338 @@ T dbg line 14: jan31 + Months(1) = 2026-02-28
 T dbg line 15: jan31 - Months(1) = 2025-12-31
 T dbg line 16: leap + Years(1) = 2025-02-28
 T
-C ffi-and-dynamic.md:L156
+C examples/acronym.md:L12
+E 0
+N 1
+H 50a1249eace921dda6f55466b80cd73b0a2d94d7054e091491ec97c0f5d62d49
+T ok abbreviates phrases
+T test result: ok. 1 passed, 0 failed
+T
+C examples/allergies.md:L12
+E 0
+N 1
+H 6ae81004d94d93045947a96b97875858093ad3306f6d7cb9965bb9fcd5bd1023
+T ok testing for eggs allergy / allergic_to? eggs
+T ok testing for peanuts allergy / allergic_to? peanuts
+T ok testing for shellfish allergy / allergic_to? shellfish
+T ok testing for strawberries allergy / allergic_to? strawberries
+T ok testing for tomatoes allergy / allergic_to? tomatoes
+T ok testing for chocolate allergy / allergic_to? chocolate
+T ok testing for pollen allergy / allergic_to? pollen
+T ok testing for cats allergy / allergic_to? cats
+T ok list when: / list
+T test result: ok. 9 passed, 0 failed
+T
+C examples/anagram.md:L12
+E 0
+N 1
+H f58419c629069cfcee50b5b520e8de22bfbee281355bb6ef66439e52771342b8
+T ok finds anagrams
+T test result: ok. 1 passed, 0 failed
+T
+C examples/binary-search.md:L12
+E 0
+N 1
+H 404ab4b1f799403b0bd73a36b9b41aece57481421f290c4febbec0fec3454fe3
+T ok finds a value
+T ok reports a missing value
+T test result: ok. 2 passed, 0 failed
+T
+C examples/bob.md:L12
+E 0
+N 1
+H f926e57dce0e1eeb72877581fcec8bd417ebf52a2a4edba4e8c498e2f6664c23
+T ok bob's responses
+T test result: ok. 1 passed, 0 failed
+T
+C examples/clock.md:L12
+E 0
+N 1
+H b38e25f4591514e5110737855e7820bb2a3409905a31263d0c3a875af89e081d
+T ok Create a new clock with an initial time / create
+T ok Add minutes / add
+T ok Subtract minutes / subtract
+T ok Compare two clocks for equality / equal
+T test result: ok. 4 passed, 0 failed
+T
+C examples/collatz-conjecture.md:L12
+E 0
+N 1
+H 3a287f0d2a25057531ca8c9cf0874c0bacb113d3f11c215b44f213c43194a7d7
+T ok counts the steps
+T ok zero is an error
+T ok negative value is an error
+T test result: ok. 3 passed, 0 failed
+T
+C examples/etl.md:L12
+E 0
+N 1
+H 2c263fbde82116f021ab5d2b4e6a991dc36667d5e23e069a06717cb497f1755f
+T ok single letter
+T ok single score with multiple letters
+T ok multiple scores with multiple letters
+T ok multiple scores with differing numbers of letters
+T test result: ok. 4 passed, 0 failed
+T
+C examples/game-of-life.md:L12
+E 0
+N 1
+H 02e0bf14779528972a99d2ed18c83233547461a19027140bc9f92e1ba6e92054
+T ok tick
+T test result: ok. 1 passed, 0 failed
+T
+C examples/hamming.md:L12
+E 0
+N 1
+H 760be61ba2d1be423ad732374ce6f7f925bc0c60561c15256ee59cad745a0131
+T ok hamming distance
+T test result: ok. 1 passed, 0 failed
+T
+C examples/isogram.md:L12
+E 0
+N 1
+H 34219d1c7390bba68de9db791ca61377ce0625ea3c4c116db06352bdc267b724
+T ok isograms
+T test result: ok. 1 passed, 0 failed
+T
+C examples/leap.md:L12
+E 0
+N 1
+H c8686871c85e80a4afd39b03eaa975daf7c13f00e537a10c6ca1d0a501b66956
+T ok leap years
+T test result: ok. 1 passed, 0 failed
+T
+C examples/list-ops.md:L12
+E 0
+N 1
+H e0259552568aa4d94692550a647eb339c4b93b5cfb9d128647b99c10f65032e1
+T ok append entries to a list and return the new list / empty lists
+T ok append entries to a list and return the new list / list to empty list
+T ok append entries to a list and return the new list / empty list to list
+T ok append entries to a list and return the new list / non-empty lists
+T ok concatenate a list of lists / empty list
+T ok concatenate a list of lists / list of lists
+T ok concatenate a list of lists / list of nested lists
+T ok filter list returning only values that satisfy the filter function / empty list
+T ok filter list returning only values that satisfy the filter function / non-empty list
+T ok returns the length of a list / empty list
+T ok returns the length of a list / non-empty list
+T ok return a list of elements whose values equal the list value transformed by the mapping function / empty list
+T ok return a list of elements whose values equal the list value transformed by the mapping function / non-empty list
+T ok folds (reduces) the given list from the left with a function / empty list
+T ok folds (reduces) the given list from the left with a function / direction independent function applied to non-empty list
+T ok folds (reduces) the given list from the left with a function / direction dependent function applied to non-empty list
+T ok folds (reduces) the given list from the right with a function / empty list
+T ok folds (reduces) the given list from the right with a function / direction independent function applied to non-empty list
+T ok folds (reduces) the given list from the right with a function / direction dependent function applied to non-empty list
+T ok reverse the elements of the list / empty list
+T ok reverse the elements of the list / non-empty even-length list
+T ok reverse the elements of the list / non-empty odd-length list
+T ok reverse the elements of the list / list of lists is not flattened
+T test result: ok. 23 passed, 0 failed
+T
+C examples/luhn.md:L12
+E 0
+N 1
+H d868b79f6a87ea3f3db3b60d8cbc691d039c2bc51014092baca4e997f5c33679
+T ok validates numbers with the Luhn checksum
+T test result: ok. 1 passed, 0 failed
+T
+C examples/matching-brackets.md:L12
+E 0
+N 1
+H 8140550128095091bb2d83034e98070b16ba2f1775c16af8eab8434188e89978
+T ok checks bracket pairing
+T test result: ok. 1 passed, 0 failed
+T
+C examples/minesweeper.md:L12
+E 0
+N 1
+H 0c2a30464d491a3c7d0e87118bb180bf0a89270f1e9bc77f83c67603aba0f26f
+T ok no rows
+T ok no columns
+T ok no mines
+T ok minefield with only mines
+T ok mine surrounded by spaces
+T ok space surrounded by mines
+T ok horizontal line
+T ok horizontal line, mines at edges
+T ok vertical line
+T ok vertical line, mines at edges
+T ok cross
+T ok large minefield
+T test result: ok. 12 passed, 0 failed
+T
+C examples/nucleotide-count.md:L12
+E 0
+N 1
+H 1c696fbf7cdef8775749f1e457ae45ca0e60e5871ec77b2b1736066a5168a1fc
+T ok empty strand
+T ok can count one nucleotide in single-character input
+T ok strand with repeated nucleotide
+T ok strand with multiple nucleotides
+T ok strand with invalid nucleotides
+T test result: ok. 5 passed, 0 failed
+T
+C examples/pangram.md:L12
+E 0
+N 1
+H 87f86c550737ecd9d388d618d399ae8413ac9345a0a528a184ec5416fd9a246c
+T ok pangrams
+T test result: ok. 1 passed, 0 failed
+T
+C examples/phone-number.md:L12
+E 0
+N 1
+H d206e5e068480e777eafe0d930cbb4c097595e5692976961d8dc6df3b94f1a85
+T ok cleans phone numbers
+T test result: ok. 1 passed, 0 failed
+T
+C examples/prime-factors.md:L12
+E 0
+N 1
+H 01641212d0a4a8ff83b0b3c630768622cab6096583d34c4db493b151d42f4f1c
+T ok factors
+T test result: ok. 1 passed, 0 failed
+T
+C examples/queen-attack.md:L12
+E 0
+N 1
+H a51bc1ec3633211ed04d5a26d1728c82a917910064bf3620c2a655c9c1d86e23
+T ok Test creation of Queens with valid and invalid positions / queen with a valid position
+T ok Test creation of Queens with valid and invalid positions / invalid positions
+T ok Test the ability of one queen to attack another / can_attack?
+T test result: ok. 3 passed, 0 failed
+T
+C examples/raindrops.md:L12
+E 0
+N 1
+H b91899a391ae8251e9abdb137b35e64c28c8eff267d735e5e76fa63875bbfd35
+T ok raindrop sounds
+T test result: ok. 1 passed, 0 failed
+T
+C examples/reverse-string.md:L12
+E 0
+N 1
+H bbfbcf3b7ee71a791d75697e3c00dcd75501bf95943115745510b8e3f5770c8e
+T ok reverses strings
+T test result: ok. 1 passed, 0 failed
+T
+C examples/rna-transcription.md:L12
+E 0
+N 1
+H e6befc3728e98072597701e5dbff374bb2a6ee721ba8d8c6bc9e5a60cbc798cb
+T ok transcribes DNA to RNA
+T test result: ok. 1 passed, 0 failed
+T
+C examples/robot-simulator.md:L12
+E 0
+N 1
+H d9c3b202f465f176c9479c77e0b65fbe4af10e7cfd8f15d5374cb6f24eb73064
+T ok Create robot / at origin facing north
+T ok Create robot / at negative position facing south
+T ok Rotating clockwise / move
+T ok Rotating counter-clockwise / move
+T ok Moving forward one / move
+T ok Follow series of instructions / move
+T test result: ok. 6 passed, 0 failed
+T
+C examples/roman-numerals.md:L12
+E 0
+N 1
+H 084697a82a1c09142765c60a1c58f5d21632a1964face84d4d1cf425c1d3d40b
+T ok converts to Roman numerals
+T test result: ok. 1 passed, 0 failed
+T
+C examples/run-length-encoding.md:L12
+E 0
+N 1
+H 6feb28d1974ec22d35fa39a690e4e2674ea7384c325b944c9c5863f9915c04d3
+T ok run-length encode a string / encodes
+T ok run-length decode a string / decodes
+T ok encode and then decode / encode followed by decode gives original string
+T test result: ok. 3 passed, 0 failed
+T
+C examples/saddle-points.md:L12
+E 0
+N 1
+H b6847e7eda837964b8f47f0dbd275c16e0db90c961f8b302e1eb87dbf94b02c1
+T ok saddle_points
+T test result: ok. 1 passed, 0 failed
+T
+C examples/sieve.md:L12
+E 0
+N 1
+H 076a0fbbb8c93f8c94409540d54558518f2ba803e53f0e762d511fd56856c541
+T ok no primes under two
+T ok find first prime
+T ok find primes up to 10
+T ok limit is prime
+T ok find primes up to 1000
+T test result: ok. 5 passed, 0 failed
+T
+C examples/spiral-matrix.md:L12
+E 0
+N 1
+H 08e70f53696785188815dfc763c143539276838e19753a1eb14b585ec85f2a80
+T ok spiral_matrix
+T test result: ok. 1 passed, 0 failed
+T
+C examples/sum-of-multiples.md:L12
+E 0
+N 1
+H 1a97ac686796bb19083a16641be34982761bd03a685afd6fe5f731dcd9db8237
+T ok sums the multiples
+T test result: ok. 1 passed, 0 failed
+T
+C examples/transpose.md:L12
+E 0
+N 1
+H d64386b0eb1ea130ddccc77be73f04a7cfeb41e632ed17b66b679fd62d8de7de
+T ok transpose
+T test result: ok. 1 passed, 0 failed
+T
+C examples/triangle.md:L12
+E 0
+N 1
+H 08ff25ee4bbb1c8e52b7c4a5122be7b5208753fc406c4253585aadc1d36e29e9
+T ok equilateral triangle / equilateral?
+T ok isosceles triangle / isosceles?
+T ok scalene triangle / scalene?
+T test result: ok. 3 passed, 0 failed
+T
+C examples/two-fer.md:L12
+E 0
+N 1
+H e85325a42111580846948864cceb16dc233721c9ce9ab9207076e4597fa80a8c
+T ok no name given
+T ok a name given
+T ok another name given
+T test result: ok. 3 passed, 0 failed
+T
+C examples/word-count.md:L12
+E 0
+N 1
+H 4b5a15a164187b561297d0bc82ed4b188c21af9fc4cfd34e214c2edc3274bd4a
+T ok counts words
+T test result: ok. 1 passed, 0 failed
+T
+C examples/wordy.md:L12
+E 0
+N 1
+H a3064a28a0f23ef5d2476cefb26b525dd96057938e5e14684f918bcb2433b81c
+T ok answers word problems
+T ok division by zero
+T test result: ok. 2 passed, 0 failed
+T
+C ffi-and-dynamic.md:L157
 E 0
 N 0
 H 7aea34fb4595f432050d3c577f09659e2801420722e0fda73286182eb0dc27c2
 T HI
 T Ok(42)
 T
-C ffi-and-dynamic.md:L278
+C ffi-and-dynamic.md:L279
 E 0
 N 0
 H 2c21e19edb192e58adc0591f7f0f39f5afbc13ce53d62b78b9f9c20f215a74f2

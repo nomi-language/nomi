@@ -87,6 +87,35 @@ func TestFromSourcesNormalizesEntryAndFileNames(t *testing.T) {
 	}
 }
 
+// A block with no `fn main` that shows a solution before its test file is
+// entered at the test file, so a run runs its tests.
+func TestFromMarkedSourceEntersATestFileWhenThereIsNoMain(t *testing.T) {
+	project, err := FromMarkedSource(`// FILE: two_fer.nomi
+pub fn two_fer(name: String = "you") -> String {
+    "One for ${name}, one for me."
+}
+
+// FILE: two_fer_test.nomi
+import two_fer.two_fer
+
+test "no name given" {
+    assert two_fer() == "One for you, one for me."
+}
+`)
+	if err != nil {
+		t.Fatalf("FromMarkedSource: %v", err)
+	}
+	if project.EntryName != "two_fer_test" {
+		t.Fatalf("EntryName = %q, want two_fer_test", project.EntryName)
+	}
+	if project.First != "two_fer.nomi" {
+		t.Fatalf("First = %q, want two_fer.nomi", project.First)
+	}
+	if _, ok := project.VirtualFiles["two_fer"]; !ok {
+		t.Fatalf("VirtualFiles missing two_fer: %#v", project.VirtualFiles)
+	}
+}
+
 // A block's message catalogs are virtual files by their path, `.toml`
 // included; any other kind of file is a data file the program reads at run
 // time.

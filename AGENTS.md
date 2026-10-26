@@ -1261,7 +1261,10 @@ special. The doctest and harnesses use a temporary directory; the browser
 uses `/tour` in the in-memory file system `tour/src/lib/go-memfs.js` gives
 Go's `os` in the worker. Diagnostics name files by their path from the
 project root. The editor opens on a block's first file that is not a
-setup file (`go.mod`, `go.sum`, `nomi.toml`). A block of up to four files,
+setup file (`go.mod`, `go.sum`, `nomi.toml`). A block's entry is its first
+file with a `fn main`, else its first Nomi file that declares tests, else its
+first Nomi file, so a block that shows a solution before its test file runs
+those tests (`virtualproject.FromMarkedSource`). A block of up to four files,
 none under a directory, picks files from a tab strip; a larger one, or one
 with a file under a directory, from a file tree beside the editor
 (`usesTree` in `tour/src/lib/tour-client.mjs`), which lists setup files
@@ -1330,6 +1333,18 @@ by `cmd/nomi-docgen` from `///` doc comments and `//#` module comments in
 `std/*.nomi`. Edit those comments, never the generated pages. `docgen` does not
 prune: after renaming or removing a stdlib module, delete its old reference
 page.
+
+The Examples section (`src/content/docs/examples/`, committed) is generated
+by `go run ./cmd/nomi-docgen -examples tests/exercism
+tour/src/content/docs/examples` (`cmd/nomi-docgen/examples.go`), which
+`scripts/build-tour-wasm.sh` also runs: one page per `tests/exercism/<slug>/`
+(NOTES.md's title, first paragraph and `## Choices`, and one block holding the
+exercise's files, solution first) and an intro page whose table lists the
+chapters each solution's tokens show it uses. It removes the page of an
+exercise that is gone. The pages are committed because the doctests and
+tour.expect read every page under `src/content/docs`;
+`TestExamplePagesAreCurrent` fails while one is stale, missing or left over.
+Edit the exercise, then regenerate the pages and tour.expect.
 
 Needs Node 22+. `NODE22_BIN` in the Makefile defaults to Homebrew's path;
 override it elsewhere.
