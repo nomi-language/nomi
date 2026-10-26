@@ -14,7 +14,7 @@ takes them in order:
   is checked. Each query becomes an ordinary typed function.
 
 Both use `sqlite`, the driver from
-[`github.com/nomi-language/sql`](https://github.com/nomi-language/sql). It
+[`lib/sql`](https://github.com/nomi-language/nomi/tree/main/lib/sql) in the nomi repository. It
 talks to SQLite, a database kept in one file or in memory, with no server to
 run, and builds on [`std/sql`](/reference/sql/), the types every database
 library shares. The second way adds `sqlkit`, from the same repository. Make
@@ -24,7 +24,7 @@ chapter describes:
 ```console
 $ nomi new notes
 $ cd notes
-$ nomi add github.com/nomi-language/sql/sqlite
+$ nomi add github.com/nomi-language/nomi/lib/sql/sqlite
 ```
 
 The examples of the first half are live editors: they run in this page on
@@ -302,17 +302,17 @@ an `Err` at run time. sqlkit moves those mistakes to `nomi check` and your
 editor. Add it beside the driver:
 
 ```console
-$ nomi add github.com/nomi-language/sql/sqlkit
+$ nomi add github.com/nomi-language/nomi/lib/sql/sqlkit
 ```
 
 The rest of the chapter follows a small shop that keeps users and their
 orders. It is
-[`examples/shop`](https://github.com/nomi-language/sql/tree/main/examples/shop)
-in the SQL repository, and runs from a clone:
+[`lib/sql/examples/shop`](https://github.com/nomi-language/nomi/tree/main/lib/sql/examples/shop)
+in the nomi repository, and runs from a clone:
 
 ```console
-$ git clone https://github.com/nomi-language/sql
-$ cd sql/examples/shop
+$ git clone https://github.com/nomi-language/nomi
+$ cd nomi/lib/sql/examples/shop
 $ nomi run main.nomi
 $ nomi test .
 ```
@@ -412,7 +412,7 @@ writes Nomi code while your program is checked, marked by the `!`. It reads
 the migrations in `db/migrations/` and the snapshot `db/main.snapshot.json`.
 Both are at their default paths, so the shop's `nomi.toml` says nothing about
 its database; the
-[sqlkit README](https://github.com/nomi-language/sql/tree/main/sqlkit#readme)
+[sqlkit README](https://github.com/nomi-language/nomi/tree/main/lib/sql/sqlkit#readme)
 lists the keys for a project that keeps them elsewhere. From them, it
 writes:
 

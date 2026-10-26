@@ -58,6 +58,8 @@ on it.
 
 ## Track 5: Standard library I/O and services
 
+Where each item lives follows one rule. std holds what Go's standard library can back with no third-party code: `std/fs`, `std/sql`'s vocabulary, later `std/http` over `net/http`. `lib/` holds first-party modules that need third-party Go code or are opinionated layers over std: database drivers (`lib/sql/sqlite`), `lib/sql/sqlkit`, later an HTTP router or framework. Each `lib/` module is its own module with its own `go.mod`, versioned with nomi's commits, tested by nomi's checks, and added by users with `nomi add github.com/nomi-language/nomi/lib/...`.
+
 What a program needs to talk to the world outside the VM. The items are in the agreed order. Items 1, 2 and 6 share one stream type (`Reader`/`Writer`) and one test seam, and are designed together in the I/O design proposal (`docs/design/io.md`, not committed), which also sketches 3, 4, 5 and 7. Every item is backed by Go's standard library, so no program needs a Go toolchain to use it.
 
 - [ ] **2. The file system, the rest.** `std/fs`, `std/path` and `std/fs_testing` exist (whole files with a `WriteMode`, lines and chunks, streams, directories, walks and globs, metadata, symlinks and modes, `io.File` with reads and writes at a position, `fs.within` over `os.Root`, temporary directories, an in-memory sandbox, a conformance suite, the browser's in-memory file system). Missing: `Reader.from_chunks` and `Writer.from_fn`, adapters a program writes; a `Result`-aware `reduce`, which would shorten a fold over `fs.lines`; and a test group line that seals a test's real file calls. Paths use `/` on every system, Windows hosts accepting `\` too; that needs a Windows CI job before a release ships it.

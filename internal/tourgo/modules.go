@@ -1,7 +1,6 @@
 package tourgo
 
 import (
-	"io/fs"
 	"sort"
 	"strings"
 
@@ -9,7 +8,6 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
-	"github.com/nomi-language/nomi/internal/tourgo/modules/sqlite"
 	"github.com/nomi-language/nomi/internal/virtualproject"
 )
 
@@ -17,13 +15,23 @@ import (
 // imports a module its go.mod requires, with nothing in the block that
 // says where it comes from: the Databases chapter's `import sqlite` is the
 // same line a program written by hand has. The tour links each one from
-// its copy in modules/<name> (modsync): its Nomi sources, and in the
-// browser the adapters of its `go` bindings (linked_modules_gen.go's
-// linkedModules), generated as ffirun generates a wrapper's, over the
-// module's browser build: the sqlite driver's talks to SQLite's official
-// WebAssembly build, which the tour's worker loads before a run
-// (run-worker.js). Outside the browser no tour module's Go side is linked
-// (modules_native.go), and Unlinked says so.
+// its directory in this repository, under lib/: its Nomi sources
+// (modules_sources_gen.go, which `go generate ./internal/tourgo` writes
+// from the tree), and in the browser the adapters of its `go` bindings
+// (linked_modules_gen.go's linkedModules), generated as ffirun generates a
+// wrapper's, over the js/wasm build of its Go side: the sqlite driver's
+// talks to SQLite's official WebAssembly build, which the tour's worker
+// loads before a run (run-worker.js).
+//
+// The compiler's go.mod requires no tour module. A Nomi module it required
+// would be a dependency of every program whose go.mod is the compiler's
+// (the corpus), and the sqlite driver's module requires modernc.org/sqlite.
+// A js/wasm build of cmd/nomi-wasm runs instead in the Go workspace
+// GoWork, which puts each tour module's directory beside the compiler's
+// module, so linked_modules_gen.go imports the module's Go package from
+// the tree; the js/wasm build of that package imports no
+// modernc.org/sqlite. Outside the browser no tour module's Go side is
+// linked (modules_native.go), and Unlinked says so.
 //
 // Source attaches the modules a block imports to its source, as the
 // sections of a project that names modules (a go.mod that requires each
@@ -39,14 +47,22 @@ type Module struct {
 	Name string
 	// Path is its Go module path, as a go.mod requires it.
 	Path string
-	// Sources is its nomi.toml and Nomi files, at the FS's root.
-	Sources fs.FS
+	// Dir is its directory in this repository, slash-separated.
+	Dir string
+	// Files is the text of its nomi.toml and Nomi files, its tests left
+	// out, by their path in Dir: modules_sources_gen.go's copy of the tree.
+	Files map[string]string
 }
 
 // Modules is every module the tour links.
 var Modules = []Module{
-	{Name: "sqlite", Path: "github.com/nomi-language/sql/sqlite", Sources: sqlite.Sources},
+	{Name: "sqlite", Path: "github.com/nomi-language/nomi/lib/sql/sqlite", Dir: "lib/sql/sqlite", Files: moduleSources["sqlite"]},
 }
+
+// GoWork is the Go workspace file, relative to the repository root, that
+// every js/wasm build of the tour (cmd/nomi-wasm) names as GOWORK: the
+// compiler's module and the directory of each of Modules.
+const GoWork = "internal/tourgo/tour.work"
 
 // ModulesDir is the directory of a block's project that Source writes the
 // modules it imports under, one directory each, named by the module.
@@ -81,12 +97,9 @@ func Source(src string) string {
 		dir := ModulesDir + "/" + m.Name
 		b.WriteString("\n// FILE: " + dir + "/go.mod\nmodule " + m.Path + "\n")
 		for _, name := range moduleFiles(m) {
-			text, err := fs.ReadFile(m.Sources, name)
-			if err != nil {
-				continue
-			}
+			text := m.Files[name]
 			b.WriteString("\n// FILE: " + dir + "/" + name + "\n")
-			b.Write(text)
+			b.WriteString(text)
 			if len(text) > 0 && text[len(text)-1] != '\n' {
 				b.WriteString("\n")
 			}
@@ -106,8 +119,8 @@ func Imported(src string) []string {
 }
 
 // Unlinked is the names of the modules src imports whose Go side this
-// binary does not link: every one outside the browser, since the tree's
-// copy of a module holds only its browser build. A runner of tour blocks
+// binary does not link: every one outside the browser, since only the
+// tour's js/wasm build links a module's Go side. A runner of tour blocks
 // outside the browser (the doctests, the tour recorder, the VM harness)
 // leaves such a block to the staged wasm, which TestTourWasm runs under
 // Node with SQLite's WebAssembly build.
@@ -152,19 +165,12 @@ func importedBy(src string) (virtualproject.Project, []Module) {
 	return project, used
 }
 
-// moduleFiles is the files of m a program reads: its nomi.toml and Nomi
-// files, not its tests.
+// moduleFiles is the paths of m's files, in order.
 func moduleFiles(m Module) []string {
-	var out []string
-	_ = fs.WalkDir(m.Sources, ".", func(name string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-		if name == "nomi.toml" || (strings.HasSuffix(name, ".nomi") && !strings.HasSuffix(name, "_test.nomi")) {
-			out = append(out, name)
-		}
-		return nil
-	})
+	out := make([]string, 0, len(m.Files))
+	for name := range m.Files {
+		out = append(out, name)
+	}
 	sort.Strings(out)
 	return out
 }

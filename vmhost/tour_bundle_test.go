@@ -287,10 +287,18 @@ func buildTourWasm(t *testing.T, out string) {
 	if err != nil {
 		t.Fatalf("abs(%s): %v", out, err)
 	}
+	//
+	// GOWORK is the script's as well: the tour links the sqlite driver's
+	// browser build from lib/sql/sqlite through that workspace
+	// (tourgo.GoWork), since the compiler's go.mod does not require it.
+	work, err := filepath.Abs(filepath.Join("..", tourgo.GoWork))
+	if err != nil {
+		t.Fatal(err)
+	}
 	cmd := exec.Command("go", "build", "-C", "..", "-trimpath", "-buildvcs=false", "-o", abs, "./cmd/nomi-wasm")
-	cmd.Env = append(os.Environ(), "GOOS=js", "GOARCH=wasm")
+	cmd.Env = append(os.Environ(), "GOOS=js", "GOARCH=wasm", "GOWORK="+work)
 	if output, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("GOOS=js GOARCH=wasm go build -trimpath -buildvcs=false ./cmd/nomi-wasm: %v\n%s", err, output)
+		t.Fatalf("GOWORK=%s GOOS=js GOARCH=wasm go build -trimpath -buildvcs=false ./cmd/nomi-wasm: %v\n%s", tourgo.GoWork, err, output)
 	}
 	// The script caps the module's memory after building it (internal/wasmmem),
 	// so the rebuild must too or it can never equal the staged file.
@@ -624,11 +632,11 @@ func TestTourWasmHoversAcrossTabs(t *testing.T) {
 // test file (sqlite_test.nomi: std/sql_testing's conformance suite, every
 // value read back, the constraint names) through the staged wasm, as the
 // page runs a block that imports sqlite: on the browser build of the
-// driver, over the staged SQLite WebAssembly build. The sql repository runs
-// the same file on the native driver, so the two builds answer it alike.
-// Its last case opens a path in a directory that does not exist, which is a
-// Connection error in both. Nothing else in this repository runs the
-// driver: the tree's copy holds only its browser build.
+// driver, over the staged SQLite WebAssembly build. cmd/nomi's
+// TestLibModules runs the same file (lib/sql/sqlite/sqlite_test.nomi) on the
+// native driver, so the two builds answer it alike. Its last case opens a
+// path in a directory that does not exist, which is a Connection error in
+// both.
 func TestTourWasmRunsTheSqliteDriversTests(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; loads a 25MB wasm under node; -short")
@@ -645,7 +653,7 @@ func TestTourWasmRunsTheSqliteDriversTests(t *testing.T) {
 		t.Skip("node is not on PATH")
 	}
 	m := tourgo.Modules[0]
-	text, err := fs.ReadFile(m.Sources, "sqlite_test.nomi")
+	text, err := os.ReadFile(filepath.Join("..", filepath.FromSlash(m.Dir), "sqlite_test.nomi"))
 	if err != nil {
 		t.Fatal(err)
 	}

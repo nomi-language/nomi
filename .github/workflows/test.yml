@@ -9,6 +9,10 @@
 # The tour job builds the tour's wasm bundle, which the go job lacks (the
 # TestTourWasm* tests skip there), and checks it as `make test-tour` does.
 #
+# The lib job vets and tests the Go side of the modules under lib/, each a
+# Go module of its own. The go job's cmd/nomi TestLibModules runs their
+# Nomi tests, and downloads modernc.org/sqlite, which they require.
+#
 # Not covered here: the tree-sitter grammar tests (scripts/tree-sitter.sh
 # test) and the VS Code smoke test, which downloads VS Code.
 
@@ -42,6 +46,23 @@ jobs:
       - run: go vet ./...
       - name: go test
         run: go test -count=1 -timeout 40m $(go list ./... | grep -v '/internal/irbuild$')
+
+  lib:
+    # The modules under lib/ are Go modules of their own, which the root's
+    # go vet and go test do not reach. cmd/nomi's TestLibModules (in the go
+    # job) runs their Nomi tests; this runs their Go side.
+    name: go vet and go test of lib/
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go -C lib/sql/sqlite vet ./...
+      - run: GOOS=js GOARCH=wasm go -C lib/sql/sqlite vet ./...
+      - run: go -C lib/sql/sqlite test -count=1 ./...
+      - run: go -C lib/sql/sqlkit vet ./...
 
   irbuild:
     name: go test ./internal/irbuild

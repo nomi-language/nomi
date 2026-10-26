@@ -6,7 +6,7 @@
 //# count and query plan, or the error that stopped it from preparing and
 //# the byte SQLite gave for it.
 
-gopkg "github.com/nomi-language/sql/sqlite/goside"
+gopkg "github.com/nomi-language/nomi/lib/sql/sqlite/goside"
 
 /// One migration: its path and its SQL.
 pub struct Migration {

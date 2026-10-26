@@ -18,7 +18,11 @@
 // tour (no server). The stdlib is //go:embed'd into the binary, so
 // `import std/io` and friends work in the browser with no filesystem.
 //
-//	GOOS=js GOARCH=wasm go build -o nomi.wasm ./cmd/nomi-wasm
+//	GOWORK=$PWD/internal/tourgo/tour.work GOOS=js GOARCH=wasm go build -o nomi.wasm ./cmd/nomi-wasm
+//
+// The workspace adds the tour modules under lib/ (the sqlite driver), whose
+// Go side internal/tourgo links and the compiler's go.mod does not require;
+// scripts/build-tour-wasm.sh builds it so.
 package main
 
 import (

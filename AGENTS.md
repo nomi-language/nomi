@@ -39,6 +39,7 @@ The repository root is the compiler's Go module,
 | `hostadapt/` | Support package that generated FFI wrappers import. |
 | `internal/` | Everything else. Syntax: `lexer`, `parser`, `ast`, `token`, `strlit`. `analysis` (resolution and the type checker), `frontend` (the whole front end as one call), `dap` (`nomi dap`), `irbuild` (IR builder), `ir` (IR, lint, image encoding), `vm` (bytecode VM), `lsp`, `format`, `ffirun` (Go FFI wrapper and runner builds), `gotoolchain` (the `go` builds run, and the managed toolchain), `modcache` and `modfetch` (dependencies), `std*` (Go-backed stdlib adapters), `mf2` (MessageFormat 2) and `catalog` (message catalogs), and the tooling behind them. |
 | `std/` | The standard library's `.nomi` sources, embedded into the binaries. |
+| `lib/` | First-party Nomi modules outside std, each its own nested Go module with its own `go.mod` and `nomi.toml`: `lib/sql/sqlite` (the SQLite driver), `lib/sql/sqlkit` (checked SQL), `lib/sql/examples/shop`. The compiler's module neither contains nor requires them. |
 | `rt/` | The runtime library, `github.com/nomi-language/nomi/rt`. The VM runs over it and built executables link it. It may import only the standard library and `github.com/rivo/uniseg` (`TestRuntimeImportsOnlyItsAllowlist`). |
 | `docs/` | The spec, style guide, feature status, roadmap and install guide. |
 | `tour/` | The Astro Starlight site at nomi-lang.org: the tour and the generated stdlib reference. |
@@ -319,6 +320,21 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   `NOMI_STD_FIXTURES=1` (`std.FixturesLoaded`); a test that needs one runs
   itself again in a child process with it set. They are always lowered per
   program.
+- **std and lib.** std holds what Go's standard library can back with no
+  third-party code: `std/fs`, `std/sql`'s vocabulary, later `std/http` over
+  `net/http`. `lib/` holds first-party modules that need third-party Go
+  code or are opinionated layers over std: database drivers
+  (`lib/sql/sqlite`, over modernc.org/sqlite), `lib/sql/sqlkit`, later an
+  HTTP router or framework. Each is its own module with its own `go.mod`
+  and `nomi.toml`, nested in this repository, so the compiler's module
+  excludes it and its requirements never enter the compiler's go.mod. It is
+  versioned with nomi's commits (no tags; a module that requires a sibling
+  `replace`s it with the sibling's directory, and requires the published
+  commit for users), tested by nomi's checks (`TestLibModules` in
+  `cmd/nomi` runs each one's Nomi tests and the driver's Go tests; CI's lib
+  job vets and tests their Go side), and added by users with `nomi add
+  github.com/nomi-language/nomi/lib/...`. The tour links a lib module's
+  browser build through a workspace (see "The tour and stdlib reference").
 - **Host functions.** A stdlib `host fn` is answered either by a VM intrinsic
   (tasks, channels, collection kernels, `io.print`) or by a generated adapter.
   `internal/stdlibbindings` is the one hand-maintained table: `Funcs()` for the
@@ -601,6 +617,15 @@ and `TestTestCommand_VMStdlib` run `nomi test tests` and `nomi test std` and
 require no failed or blocked case, and as many passing cases as
 `corpus.expect` and `stdlib.expect` declare.
 
+The modules under `lib/` are Go modules of their own, which root `go test
+./...` and `go vet ./...` skip. `TestLibModules` (`cmd/nomi`) runs `nomi
+test` on `lib/sql/sqlite` and `lib/sql/sqlkit`, `nomi tool sqlkit prepare
+--check` and `nomi test .` in `lib/sql/examples/shop`, and `go test ./...`
+in `lib/sql/sqlite`, after `go mod download` there puts modernc.org/sqlite
+in the Go module cache (from the network when it is missing). By hand: `go
+test -C lib/sql/sqlite ./...`, and `go vet` the same way in `lib/sql/sqlite`
+and `lib/sql/sqlkit`.
+
 A program the front end accepts must lower. `go test ./vmhost -run '^$' -fuzz
 '^FuzzFrontEndAcceptsSoItLowers$' -fuzztime 5m` mutates the corpus files, tour
 blocks, spec programs and generated programs (`vmhost/lowering_gen_test.go`),
@@ -781,8 +806,9 @@ benchmarks for profiling one: `go test ./internal/scalebench -run '^$'
 
 CI (`.github/workflows/test.yml`, on pushes to `main` and on pull requests)
 runs `go vet ./...` and `go test ./...` with `internal/irbuild` as its own
-job, builds the tour bundle and runs `TestTourWasm*` against it, and runs
-`make test-vscode`'s tests. It does not run the tree-sitter tests.
+job, builds the tour bundle and runs `TestTourWasm*` against it, vets and
+tests the Go side of the `lib/` modules in their own job, and runs `make
+test-vscode`'s tests. It does not run the tree-sitter tests.
 
 **Verification cadence.** Full runs happen once, right before a batch is
 squashed to `main`, not per change. The whole `go test ./internal/irbuild
@@ -1248,29 +1274,37 @@ binding the tour does not link, at the binding: ``this example's Go code is
 fixed in the tour: `urltools.Foo` is not available``.
 
 A block may also import a module the tour links (`tourgo.Modules`: today
-`sqlite`, the driver from github.com/nomi-language/sql), with nothing in the
-block that says where it comes from. Every runner loads a block through
+`sqlite`, the driver in `lib/sql/sqlite`), with nothing in the block that
+says where it comes from. Every runner loads a block through
 `tourgo.Source`, which attaches each such module it imports as a project
 that names modules (a go.mod requiring it, its files under
 `tour_modules/<name>/`), and `tourgo.MarkedHosts` adds the module's adapters
-(`linkedModules` in `linked_modules_gen.go`, built for js only). The module
-is a copy in the tree, `internal/tourgo/modules/<name>/`: the files of its
-Go side a js/wasm build compiles (the browser driver, which calls SQLite's
-official WebAssembly build through `globalThis.sqlite3`) and, under the dot
-folder `.sources/`, its Nomi files, which no walk of the repository for
-Nomi files reads. The copy leaves out the native build, so the compiler's
-go.mod requires neither the module nor modernc.org/sqlite; a Nomi module it
-required would be a dependency of every program whose go.mod is the
-compiler's (the corpus), linked into its wrapper. So outside the browser
-no binary links a tour module's Go side: the doctests only compile a block
-that imports one (`tourgo.Unlinked`), tour.expect has no record of it, and
+(`linkedModules` in `linked_modules_gen.go`, built for js only). The
+module's Nomi files reach the tour from `modules_sources_gen.go`, since a
+nested module's files cannot be embedded by the compiler's module; both
+generated files come from the module's directory under `lib/`, by `go
+generate ./internal/tourgo`, and `TestGeneratedFileIsCurrent` fails while
+either is stale. The compiler's go.mod does not require the module: a Nomi
+module it required would be a dependency of every program whose go.mod is
+the compiler's (the corpus), linked into its wrapper, and the driver's
+module requires modernc.org/sqlite. A replace in the compiler's go.mod would
+also break `go install github.com/nomi-language/nomi/cmd/nomi@latest`.
+Instead every js/wasm build of `cmd/nomi-wasm` runs in the Go workspace
+`internal/tourgo/tour.work` (`GOWORK`; `scripts/build-tour-wasm.sh`,
+`vmhost`'s rebuild and `internal/wasmsmoke` set it), which puts the module's
+directory beside the compiler's, so `linked_modules_gen.go` imports
+`lib/sql/sqlite/goside` from the tree; that package's js/wasm build (the
+browser driver, which calls SQLite's official WebAssembly build through
+`globalThis.sqlite3`) imports no modernc.org/sqlite. A js/wasm build without
+the workspace fails at that import. The workspace's checksums are
+`internal/tourgo/tour.work.sum`, which the go command writes as it needs
+them (go.mod checksums only); commit it when it moves.
+`TestTourWorkspaceUsesEveryModule` holds `tour.work` to `tourgo.Modules`. Outside the browser no binary links a
+tour module's Go side: the doctests only compile a block that imports one
+(`tourgo.Unlinked`), tour.expect has no record of it, and
 `TestTourWasmAnswersTheTourBlocks` runs it on the staged wasm under Node,
-held to its expect block. After the module changes upstream, `go mod
-download -json <path>@<version>` and `go run ./modsync <name> <its Dir>
-<version>` from `internal/tourgo`, then `go generate ./internal/tourgo`;
-`TestTourModulesAreTheirUpstream` holds the copy to the version `UPSTREAM`
-names when the Go module cache has it (it skips otherwise, and never
-downloads).
+held to its expect block. `TestTourWasmRunsTheSqliteDriversTests` runs the
+driver's own `sqlite_test.nomi` there, and `TestLibModules` runs it natively.
 The tour's worker loads SQLite's WebAssembly build (staged in
 `public/nomi/sqlite/` by `scripts/build-tour-wasm.sh`, pinned by version and
 checksum) the first time a run imports sqlite, before the run's budget

@@ -11669,7 +11669,10 @@ holds no driver. A driver module implements `Conn` for its engine, and code
 that reads or writes a database takes a `Conn`, so one function serves a
 connection, a transaction and a test's fake. `std/sql_testing` holds a recording
 fake `Conn` and the conformance suite every driver runs. Both are written in
-Nomi.
+Nomi. The first-party SQLite driver and the checked-SQL library sqlkit are
+modules of their own in the nomi repository, under `lib/sql/`, which a
+project adds with `nomi add github.com/nomi-language/nomi/lib/sql/sqlite`
+and `nomi add github.com/nomi-language/nomi/lib/sql/sqlkit`.
 
 ### Statements and the `Sql` literal
 

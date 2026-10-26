@@ -1,16 +1,13 @@
 package tourgo_test
 
 import (
-	"bytes"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/tourgo"
-	"github.com/nomi-language/nomi/internal/tourgo/tourgogen"
-	"golang.org/x/mod/module"
+	"golang.org/x/mod/modfile"
 )
 
 const firstQuery = `import {
@@ -45,7 +42,7 @@ fn note_line(row: Row) -> Result<String, Error> {
 func TestSourceAttachesTheModulesABlockImports(t *testing.T) {
 	src := tourgo.Source(firstQuery)
 	if !strings.Contains(src, "// FILE: main.nomi\n") || !strings.Contains(src, "// FILE: "+tourgo.ModulesDir+"/sqlite/sqlite.nomi\n") ||
-		!strings.Contains(src, "replace github.com/nomi-language/sql/sqlite => ./"+tourgo.ModulesDir+"/sqlite\n") ||
+		!strings.Contains(src, "replace github.com/nomi-language/nomi/lib/sql/sqlite => ./"+tourgo.ModulesDir+"/sqlite\n") ||
 		strings.Contains(src, "sqlite_test.nomi") {
 		t.Fatalf("the source with its modules:\n%s", src)
 	}
@@ -61,57 +58,46 @@ func TestSourceAttachesTheModulesABlockImports(t *testing.T) {
 	}
 }
 
-// TestTourModulesAreTheirUpstream holds each tour module's copy in this
-// tree to the module's files at the version its UPSTREAM names, read from
-// the Go module cache (`go mod download <path>@<version>` puts it there).
-// A copy edited by hand, or a module synced without its version, fails.
-func TestTourModulesAreTheirUpstream(t *testing.T) {
+// TestTourWorkspaceUsesEveryModule holds tour.work, the workspace the tour's
+// js/wasm build runs in, to the compiler's module and each tour module's
+// directory, each module's go.mod to the path a block's go.mod requires it
+// by, and the workspace's go line to the compiler's.
+func TestTourWorkspaceUsesEveryModule(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join(root, tourgo.GoWork))
+	if err != nil {
+		t.Fatal(err)
+	}
+	work, err := modfile.ParseWork(tourgo.GoWork, data, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, u := range work.Use {
+		got = append(got, filepath.ToSlash(filepath.Clean(filepath.Join(filepath.Dir(tourgo.GoWork), u.Path))))
+	}
+	want := []string{"."}
 	for _, m := range tourgo.Modules {
-		t.Run(m.Name, func(t *testing.T) {
-			dir := filepath.Join(root, tourgogen.ModuleDir(m))
-			upstream, err := os.ReadFile(filepath.Join(dir, "UPSTREAM"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			path, version, ok := strings.Cut(strings.TrimSpace(string(upstream)), " ")
-			if !ok || path != m.Path {
-				t.Fatalf("%s/UPSTREAM is %q; want %q and a version", dir, upstream, m.Path)
-			}
-			escPath, err := module.EscapePath(path)
-			if err != nil {
-				t.Fatal(err)
-			}
-			escVersion, err := module.EscapeVersion(version)
-			if err != nil {
-				t.Fatal(err)
-			}
-			cache, err := exec.Command("go", "env", "GOMODCACHE").Output()
-			if err != nil {
-				t.Fatal(err)
-			}
-			src := filepath.Join(strings.TrimSpace(string(cache)), escPath+"@"+escVersion)
-			if _, err := os.Stat(src); err != nil {
-				t.Skipf("%s@%s is not in the Go module cache; `go mod download %s@%s` puts it there", path, version, path, version)
-			}
-			want, err := tourgogen.ModuleFiles(src)
-			if err != nil {
-				t.Fatal(err)
-			}
-			got, err := tourgogen.CopiedFiles(dir)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if strings.Join(got, "\n") != strings.Join(want, "\n") {
-				t.Fatalf("the copy holds\n%s\nand %s@%s\n%s\nrun internal/tourgo/modsync",
-					strings.Join(got, "\n"), path, version, strings.Join(want, "\n"))
-			}
-			for _, rel := range want {
-				a, _ := os.ReadFile(filepath.Join(dir, filepath.FromSlash(tourgogen.CopyPath(rel))))
-				b, _ := os.ReadFile(filepath.Join(src, rel))
-				if !bytes.Equal(a, b) {
-					t.Errorf("%s differs from %s@%s's; run internal/tourgo/modsync", rel, path, version)
-				}
-			}
-		})
+		want = append(want, m.Dir)
+		goMod, err := os.ReadFile(filepath.Join(root, m.Dir, "go.mod"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if path := modfile.ModulePath(goMod); path != m.Path {
+			t.Errorf("%s/go.mod is module %s; tourgo.Modules says %s", m.Dir, path, m.Path)
+		}
+	}
+	if strings.Join(got, " ") != strings.Join(want, " ") {
+		t.Errorf("%s uses %q; want %q", tourgo.GoWork, got, want)
+	}
+	rootMod, err := os.ReadFile(filepath.Join(root, "go.mod"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := modfile.Parse("go.mod", rootMod, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if work.Go == nil || f.Go == nil || work.Go.Version != f.Go.Version {
+		t.Errorf("%s's go line differs from go.mod's %s", tourgo.GoWork, f.Go.Version)
 	}
 }

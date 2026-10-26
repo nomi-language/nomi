@@ -42,7 +42,12 @@ echo "==> nomi wasm"
 # directory layout and home directory. With it those paths are module-relative
 # (github.com/nomi-language/nomi/...), and the bytes no longer depend on where
 # the checkout lives.
-GOOS=js GOARCH=wasm go build -C "$ROOT" -trimpath -buildvcs=false -o "$OUT/nomi.wasm" ./cmd/nomi-wasm
+#
+# GOWORK too, also matched by the rebuild: the tour links the sqlite
+# driver's browser build from lib/sql/sqlite, a module the compiler's go.mod
+# does not require, through the workspace internal/tourgo/tour.work
+# (internal/tourgo/modules.go).
+GOWORK="$ROOT/internal/tourgo/tour.work" GOOS=js GOARCH=wasm go build -C "$ROOT" -trimpath -buildvcs=false -o "$OUT/nomi.wasm" ./cmd/nomi-wasm
 # Declare a 1 GiB maximum on the module's memory (Go's linker declares none),
 # so a visitor's program that allocates without bound fails with Go's "out of
 # memory" instead of taking the tab to 4 GiB. See internal/wasmmem;
@@ -80,8 +85,8 @@ cp "$VENDOR/node_modules/marked/lib/marked.esm.js" "$OUT/marked.esm.js"
 cp "$VENDOR/node_modules/dompurify/dist/purify.es.mjs" "$OUT/purify.es.mjs"
 
 # SQLite's official WebAssembly build, which the Databases chapter's blocks
-# run on: the browser build of the sqlite driver (github.com/nomi-language/
-# sql/sqlite, goside/sqlite_js.go) calls its C API, and run-worker.js loads
+# run on: the browser build of the sqlite driver
+# (lib/sql/sqlite/goside/sqlite_js.go) calls its C API, and run-worker.js loads
 # it the first time a run imports sqlite. From sqlite.org's download page,
 # pinned by version and by checksum: sqlite.org lists the zip's SHA3-256,
 # and SQLITE_WASM_SHA256 is the SHA-256 of the same file, which `shasum`

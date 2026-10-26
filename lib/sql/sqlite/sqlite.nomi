@@ -34,7 +34,7 @@ import {
     std/uuid.Uuid
 }
 
-gopkg "github.com/nomi-language/sql/sqlite/goside"
+gopkg "github.com/nomi-language/nomi/lib/sql/sqlite/goside"
 
 opaque type Handle go goside.Conn
 
