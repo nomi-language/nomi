@@ -67,4 +67,4 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [triangle](triangle/NOTES.md): clean
 - [two-fer](two-fer/NOTES.md): clean
 - [word-count](word-count/NOTES.md): clean
-- [wordy](wordy/NOTES.md): bug
+- [wordy](wordy/NOTES.md): friction

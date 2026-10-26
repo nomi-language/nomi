@@ -380,6 +380,15 @@ func TestCaptureFunc_AnOperatorFunctionsPartialIsAFunctionOfItsOpenOperands(t *t
 		{"Result.map_err(err(), &Int.subtract(&1, 1))", "Err(3)"},
 		{"Iter.reduce([1, 2, 3], &Int.subtract(&2, &1), from: 10)", "-8"},
 		{"(&Int.add(7, &1))(1)", "8"},
+		// Int has two Divide impls; the open operand's expected type picks
+		// `Divide<NonZeroInt, Int>`.
+		{"Int.to_non_zero(4) |> Maybe.map(&Int.divide(12, &1))", "Some(3)"},
+		{"Maybe.map(Int.to_non_zero(4), &Int.divide(12, &1))", "Some(3)"},
+		{"Int.to_non_zero(4) |> Maybe.to_result(\"zero\") |> Result.map(&Int.divide(12, &1))", "Ok(3)"},
+		{"Int.to_non_zero(0) |> Maybe.to_result(\"zero\") |> Result.map(&Int.divide(12, &1))", "Err(\"zero\")"},
+		{"Int.to_non_zero(4) |> Maybe.flat_map(fn d -> Maybe.map(Some(20), &Int.divide(&1, d)))", "Some(5)"},
+		// With nothing expected, the left operand of `Int.subtract` is Int.
+		{"(&Int.subtract(&1, 1))(9)", "8"},
 	}
 	for _, c := range cases {
 		t.Run(c.expr, func(t *testing.T) {
