@@ -21,4 +21,4 @@ None.
 
 ## Indexing
 
-One indexed read, `Vector.at(items, middle)` in `search`. Its index is in range by construction, so the read returns the element itself and the function has no arm for a miss. `Vector.at` was added as a result of this exercise: before it, the only read was the `Maybe`-returning `Vector.get`, and `search` needed an `else` that could not run.
+One indexed read, `Vector.at(items, middle)` in `search`. Its index is in range by construction, so the read returns the element itself and the function has no arm for a miss.
