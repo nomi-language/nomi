@@ -1205,7 +1205,15 @@ module resolution, a macro's build and the inputs it reads need nothing
 special. The doctest and harnesses use a temporary directory; the browser
 uses `/tour` in the in-memory file system `tour/src/lib/go-memfs.js` gives
 Go's `os` in the worker. Diagnostics name files by their path from the
-project root. Plain ` ```nomi `
+project root. The editor opens on a block's first file that is not a
+setup file (`go.mod`, `go.sum`, `nomi.toml`). A block of up to four files,
+none under a directory, picks files from a tab strip; a larger one, or one
+with a file under a directory, from a file tree beside the editor
+(`usesTree` in `tour/src/lib/tour-client.mjs`), which lists setup files
+muted and is a menu above the editor on a narrow screen. A manual block's
+Run button sits in its output header. Every runnable block has an "Open
+large" button that moves the editor itself into a modal `<dialog>` and back,
+so its edits and output carry over. Plain ` ```nomi `
 blocks are highlighted only. Highlighting,
 hovers and runs happen client-side with the same grammar, queries, analyzer
 and VM the editor uses (compiled to wasm).
