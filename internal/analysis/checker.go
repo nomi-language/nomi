@@ -1417,6 +1417,9 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 				c.checkImportVisibility(entry)
 			}
 		case *ast.ImplBlock:
+			if synthesizedForRefusedDecl(c.fa, n) {
+				continue
+			}
 			c.checkImplBlock(n)
 		case *ast.ImplConformance:
 			if n.Options != nil {
@@ -1528,6 +1531,9 @@ func (c *checker) checkNamespaceItems(items []ast.Node) {
 				c.checkImportVisibility(entry)
 			}
 		case *ast.ImplBlock:
+			if synthesizedForRefusedDecl(c.fa, n) {
+				continue
+			}
 			c.checkImplBlock(n)
 		case *ast.TestDecl:
 			c.checkTestDecl(n)

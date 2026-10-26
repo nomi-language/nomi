@@ -118,7 +118,7 @@ test "fewer than three bands have no label" {
 
 ## How it's written
 
-- The answer is a `Resistance` struct of a value and a `Magnitude` enum (`Ohms`, `Kiloohms`, `Megaohms`, `Gigaohms`), matching the canonical `{value, unit}`, rather than the label text. The enum is not called `Unit`, which names Nomi's empty value (see [Rough edges](#rough-edges)).
+- The answer is a `Resistance` struct of a value and a `Magnitude` enum (`Ohms`, `Kiloohms`, `Megaohms`, `Gigaohms`), matching the canonical `{value, unit}`, rather than the label text. The enum is `Magnitude`, not `Unit`: `Unit` names Nomi's empty value and is reserved, and `Magnitude` says what the variants are.
 - `label` takes a `List<Color>` and answers `Maybe<Resistance>`, `None` for fewer than three bands, for the reason resistor-color-duo gives. The binding `else` keeps the success path unindented.
 - `in_largest_unit` folds over the larger units with `Iter.reduce`, dividing by 1000 while the value stays whole and is not zero. It needs no arm for running out of units, which a recursive walk down a list of units would.
 - The ten canonical cases are one `subtests` table whose rows hold the expected value and unit as two columns, rebuilt into a `Resistance` in the assertion.
@@ -128,12 +128,3 @@ test "fewer than three bands have no label" {
 Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
 
 - **Not in the standard library.** There is no integer power, so `power_of_ten` is `Iter.reduce(1..=exponent, fn n = 1, _ -> n * 10)`. Rust has `i64::pow`, Elixir `Integer.pow/2`, Gleam `int.power` (over floats); Go has only `math.Pow` over floats.
-- **A bug.** Declaring an enum named `Unit` reports a second error, an orphan `Debug` impl for `Unit`, at a nonsense line number, and its first error's advice suggests a distinct type, which does not fit an enum. Reproducer, as a whole file:
-
-  ```nomi
-  pub enum Unit {
-      Ohms
-  }
-  ```
-
-  `nomi check` prints ``type name 'Unit' is reserved by the language and cannot be redeclared as a enum; use a distinct type (`type MyUnit Unit`) for a domain-specific variant`` at 1:10, then ``orphan impl: `Debug` (declared in module "std") for `Unit` (declared in module "std") cannot be implemented in module "..."`` at `main.nomi:1073872896:1`. Renaming the enum is the fix.
