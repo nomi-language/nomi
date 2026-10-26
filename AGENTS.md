@@ -810,7 +810,13 @@ CI (`.github/workflows/test.yml`, on pushes to `main` and on pull requests)
 runs `go vet ./...` and `go test ./...` with `internal/irbuild` as its own
 job, builds the tour bundle and runs `TestTourWasm*` against it, vets and
 tests the Go side of the `lib/` modules in their own job, and runs `make
-test-vscode`'s tests. It does not run the tree-sitter tests.
+test-vscode`'s tests. It does not run the tree-sitter tests. Two Windows
+jobs run the same `go vet` and `go test`, irbuild apart, with no Node and
+with `core.autocrlf` off so golden files keep LF. A test that builds an
+executable and runs it names it with `exe()` (`cmd/nomi/main_test.go`),
+since Windows runs only a `.exe`, and a test that cannot hold on Windows
+skips there with its reason. A file URI goes through `internal/fileuri`,
+never `"file://" + path`.
 
 **Verification cadence.** Full runs happen once, right before a batch is
 squashed to `main`, not per change. The whole `go test ./internal/irbuild
