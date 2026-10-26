@@ -2440,7 +2440,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 	switch tok.Type {
 	case token.INT:
 		p.advance()
-		val, err := intLiteralValue(tok, p.negatedLiteral(p.pos-1))
+		val, err := intLiteralValue(tok, p.negatedLiteral(p.pos-1), false)
 		if err != nil {
 			return nil, err
 		}
@@ -4576,7 +4576,7 @@ func (p *Parser) parseCaseArmHead(hasValue bool) (ast.Node, ast.Node, error) {
 			pattern = &ast.WildcardPattern{Line: tok.Line, Col: tok.Col}
 		case token.INT:
 			p.advance()
-			val, e := intLiteralValue(tok, false)
+			val, e := intLiteralValue(tok, false, true)
 			if e != nil {
 				return nil, nil, e
 			}
@@ -7654,7 +7654,7 @@ func (p *Parser) parseNegativeLiteralPattern() (ast.Node, error) {
 	switch next.Type {
 	case token.INT:
 		p.advance()
-		val, err := intLiteralValue(next, true)
+		val, err := intLiteralValue(next, true, true)
 		if err != nil {
 			return nil, err
 		}
@@ -7817,7 +7817,7 @@ func (p *Parser) parseSinglePatternInner() (ast.Node, error) {
 		return p.parsePercentPattern()
 	case token.INT:
 		p.advance()
-		val, err := intLiteralValue(tok, p.negatedLiteral(p.pos-1))
+		val, err := intLiteralValue(tok, p.negatedLiteral(p.pos-1), true)
 		if err != nil {
 			return nil, err
 		}

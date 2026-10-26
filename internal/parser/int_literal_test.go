@@ -11,10 +11,12 @@ import (
 // it is too large and gives the limit, in every place a literal is read: an
 // expression, a case arm's pattern, a nested pattern and a negative
 // pattern. A base-10 literal gets a hint naming the Decimal literal, and the
-// smallest Int written as a negation gets one naming `Int.min_value`.
+// smallest Int written as a negation gets one naming `Int.min_value`, or in
+// a pattern, which cannot name it, the guard that matches it.
 func TestIntLiteralTooLargeForInt(t *testing.T) {
 	const tooLarge = " is too large for an `Int`, a 64-bit integer: an integer literal is at most 9223372036854775807"
 	const minValue = "the smallest `Int`, -9223372036854775808, cannot be written as a literal; write `Int.min_value`"
+	const minValuePattern = "the smallest `Int`, -9223372036854775808, cannot be written as a literal, and a pattern cannot name `Int.min_value`; match it with a guard: `n when n == Int.min_value -> ...`"
 	cases := []struct {
 		name, src, lexeme string
 		col               int
@@ -38,7 +40,9 @@ func TestIntLiteralTooLargeForInt(t *testing.T) {
 		{"nested pattern", "fn f(p: #(Int, Int)) -> Int {\n    case p {\n        #(_, 99999999999999999999) -> 1\n        _ -> 0\n    }\n}", "99999999999999999999", 14,
 			[]string{"for an exact number this large, write a Decimal literal: `99999999999999999999d`"}},
 		{"negative pattern", "fn f(p: #(Int, Int)) -> Int {\n    case p {\n        #(_, -9223372036854775808) -> 1\n        _ -> 0\n    }\n}", "9223372036854775808", 15,
-			[]string{minValue}},
+			[]string{minValuePattern}},
+		{"the smallest Int as an arm", "fn f(n: Int) -> Int {\n    case n {\n        -9223372036854775808 -> 1\n        _ -> 0\n    }\n}", "9223372036854775808", 10,
+			[]string{minValuePattern}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -14,9 +14,10 @@ import (
 // suggests the Decimal literal that holds it exactly. `-9223372036854775808`,
 // the smallest Int, is a negation of a literal one past the largest, so a
 // `-` written right before that literal (negated) gets a hint naming
-// `Int.min_value` in place of the Decimal one. Any other failure is a
+// `Int.min_value` in place of the Decimal one, or, in a pattern, which
+// cannot name it, the guard that matches it. Any other failure is a
 // malformed literal.
-func intLiteralValue(tok token.Token, negated bool) (int64, error) {
+func intLiteralValue(tok token.Token, negated, inPattern bool) (int64, error) {
 	val, err := strconv.ParseInt(tok.Lexeme, 0, 64)
 	if err == nil {
 		return val, nil
@@ -30,7 +31,11 @@ func intLiteralValue(tok token.Token, negated bool) (int64, error) {
 		Message: fmt.Sprintf("`%s` is too large for an `Int`, a 64-bit integer: an integer literal is at most 9223372036854775807", tok.Lexeme),
 	}
 	if u, uerr := strconv.ParseUint(tok.Lexeme, 0, 64); negated && uerr == nil && u == 1<<63 {
-		e.Hints = append(e.Hints, "the smallest `Int`, -9223372036854775808, cannot be written as a literal; write `Int.min_value`")
+		if inPattern {
+			e.Hints = append(e.Hints, "the smallest `Int`, -9223372036854775808, cannot be written as a literal, and a pattern cannot name `Int.min_value`; match it with a guard: `n when n == Int.min_value -> ...`")
+		} else {
+			e.Hints = append(e.Hints, "the smallest `Int`, -9223372036854775808, cannot be written as a literal; write `Int.min_value`")
+		}
 	} else if !hasRadixPrefix(tok.Lexeme) {
 		e.Hints = append(e.Hints, fmt.Sprintf("for an exact number this large, write a Decimal literal: `%sd`", tok.Lexeme))
 	}
