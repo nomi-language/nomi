@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it.
-records 199
+records 201
 declared-cases 24
 failing 0
 C bindings-and-expressions.md:L116
@@ -950,6 +950,18 @@ T dbg line 9: Decimal.format(2.665d, Locale`en-US`, max_fraction: 2) = "2.66"
 T dbg line 10: Decimal.format(2.665d, Locale`en-US`, max_fraction: 2, mode: .HalfUp) = "2.67"
 T dbg line 11: Int.format(1234567, Locale`en-US`, grouping: False) = "1234567"
 T dbg line 12: Int.format(7, Locale`en-US`, min_digits: 2) = "07"
+T
+C macros.md:L121
+E 0
+N 0
+H 12018085cbc23245c2f14e763ba64cbb234cf649d626c6b9b2adcf404aa4c733
+T Coffee mug: 1450 cents
+T
+C macros.md:L1682
+E 0
+N 0
+H a1fb50e6c86fae1679ef3351296fd6713411a08cf8dd1790a4fd05fae8688164
+T 12
 T
 C modules-and-imports.md:L120
 E 0

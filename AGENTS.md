@@ -1181,7 +1181,22 @@ block that stops at run time with exit 1 and its failure on stderr, as
 `nomi run` prints it, and `internal/vm`'s whole-program harness excludes a
 record with a nonzero exit (`candidateIDs`).
 ` ```nomi-run no-run ` (output that reads the clock) must compile and is not
-run. Any other word after `nomi-run` fails the doctest. Plain ` ```nomi `
+run. ` ```nomi-run manual ` is a block whose run is expensive (a macro
+expands in it): the page runs it once when it is shown, and after an edit
+only when the reader presses its Run button (or Ctrl+Enter); the doctest
+runs it like any block, and it combines with `error`. ` ```nomi-run expand `
+shows what `nomi expand` prints for its first tab instead of a run
+(`vmhost.ExpandMarked`); the doctest compares that with the expect block,
+and tour.expect does not record it. Any other word after `nomi-run` fails
+the doctest. A block with a `// FILE: go.mod` section is a project of
+modules (a root module that requires and replaces one under it, such as a
+macro's `macros/csvdata/`): `vmhost.LoadMarked` writes its files under a
+directory and loads them from there, as the same files on disk load, so
+module resolution, a macro's build and the inputs it reads need nothing
+special. The doctest and harnesses use a temporary directory; the browser
+uses `/tour` in the in-memory file system `tour/src/lib/go-memfs.js` gives
+Go's `os` in the worker. Diagnostics name files by their path from the
+project root. Plain ` ```nomi `
 blocks are highlighted only. Highlighting,
 hovers and runs happen client-side with the same grammar, queries, analyzer
 and VM the editor uses (compiled to wasm).

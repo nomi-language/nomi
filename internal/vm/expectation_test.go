@@ -26,11 +26,13 @@ import (
 	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/doctest"
 	"github.com/nomi-language/nomi/internal/expectation"
+	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/irbuild"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/internal/token"
+	"github.com/nomi-language/nomi/internal/virtualproject"
 	"github.com/nomi-language/nomi/internal/vm"
 	"github.com/nomi-language/nomi/rt"
 	"github.com/nomi-language/nomi/vmhost"
@@ -282,7 +284,9 @@ func candidateIDs(s *expectation.Set) (ids []string, reportShaped, empty, stops 
 // transcript compared against a whole one would report a producer's retention
 // boundary as a wrong answer.
 func vmRun(path string) (transcript string, reason string) {
-	prog, err := irbuild.Analyze(path)
+	// A program written with a macro (a tour block whose go.mod requires a
+	// macro module) expands it as every load does.
+	prog, err := irbuild.AnalyzeFile(path, frontend.Config{Macros: vmhost.Macros()})
 	if err != nil {
 		return "", "the front end refuses this program, so the record is a diagnostic"
 	}
@@ -737,7 +741,9 @@ func TestVMExpectation_SiblingCallRecordsRunOnlyWhenLinked(t *testing.T) {
 			if !ok {
 				t.Fatalf("%s could not be staged", id)
 			}
-			prog, err := irbuild.Analyze(path)
+			// A program written with a macro (a tour block whose go.mod requires a
+			// macro module) expands it as every load does.
+			prog, err := irbuild.AnalyzeFile(path, frontend.Config{Macros: vmhost.Macros()})
 			if err != nil {
 				t.Fatalf("the front end refuses %s: %v", id, err)
 			}
@@ -850,7 +856,9 @@ func TestVMExpectation_ComparableProgramsCoverScalarControlFlow(t *testing.T) {
 		if _, reason := vmRun(path); reason != "" {
 			continue
 		}
-		prog, err := irbuild.Analyze(path)
+		// A program written with a macro (a tour block whose go.mod requires a
+		// macro module) expands it as every load does.
+		prog, err := irbuild.AnalyzeFile(path, frontend.Config{Macros: vmhost.Macros()})
 		if err != nil {
 			t.Fatalf("%s lowered a moment ago and no longer analyzes: %v", id, err)
 		}
@@ -989,6 +997,17 @@ func tourBlocksByID(t *testing.T) map[string]string {
 // stageTourBlock writes one block's files to dir and answers its entry path.
 func stageTourBlock(t *testing.T, dir, code string) string {
 	t.Helper()
+	// A block that names modules is its files already, as the tour's
+	// runner writes them (vmhost.LoadMarked).
+	if project, err := virtualproject.FromMarkedSource(code); err == nil && project.Files != nil {
+		root, err := project.Write(dir)
+		if err != nil {
+			t.Fatalf("staging a tour block: %v", err)
+		}
+		entry := filepath.Join(root, filepath.FromSlash(project.EntryName))
+		tourDataFiles.Store(entry, project.DataFiles)
+		return entry
+	}
 	entrySrc, entryName, virtual, manifest, splitErr := vmhost.SplitMultiFile(code)
 	if splitErr != nil {
 		t.Fatalf("splitting a tour block: %v", splitErr)

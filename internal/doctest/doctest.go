@@ -29,7 +29,24 @@ const (
 	// from run to run (it reads the clock), so a doctest checks it and does
 	// not run it.
 	InfoNoRun = "no-run"
+	// InfoManual marks a block whose run is expensive (a macro expands in
+	// it), so the tour runs it only when the reader presses its Run button,
+	// not on every edit. A doctest runs it like any other block, and it
+	// combines with InfoError and InfoExpand.
+	InfoManual = "manual"
+	// InfoExpand marks a block whose output is not its run but what `nomi
+	// expand` prints for its first section (vmhost.ExpandMarked): the
+	// expansion of each macro declaration in that file. A doctest compares
+	// that text with the expect block.
+	InfoExpand = "expand"
 )
+
+// infoWords are the words a ```nomi-run fence may carry.
+var infoWords = []string{InfoError, InfoNoRun, InfoManual, InfoExpand}
+
+// InfoWords answers the words a ```nomi-run fence may carry after its
+// language, for a message naming them.
+func InfoWords() []string { return append([]string(nil), infoWords...) }
 
 // HasInfo reports whether word appears in the block's info string after the
 // language token (e.g. "error").
@@ -42,18 +59,22 @@ func (b Block) HasInfo(word string) bool {
 	return false
 }
 
-// Runs reports whether a doctest runs the block and compares its output:
-// it carries neither InfoError nor InfoNoRun.
+// Runs reports whether a doctest runs the block and compares its run's
+// output: it carries none of InfoError, InfoNoRun and InfoExpand.
 func (b Block) Runs() bool {
-	return !b.HasInfo(InfoError) && !b.HasInfo(InfoNoRun)
+	return !b.HasInfo(InfoError) && !b.HasInfo(InfoNoRun) && !b.HasInfo(InfoExpand)
 }
 
-// UnknownInfo answers the block's info words that are neither InfoError nor
-// InfoNoRun, so a misspelt word fails a doctest instead of being dropped.
+// UnknownInfo answers the block's info words that are not InfoWords, so a
+// misspelt word fails a doctest instead of being dropped.
 func (b Block) UnknownInfo() []string {
 	var unknown []string
 	for _, w := range b.Info {
-		if w != InfoError && w != InfoNoRun {
+		known := false
+		for _, k := range infoWords {
+			known = known || w == k
+		}
+		if !known {
 			unknown = append(unknown, w)
 		}
 	}

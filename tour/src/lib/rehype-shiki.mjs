@@ -207,11 +207,17 @@ export default function rehypeShiki() {
             setCodeLabel(child, "Nomi");
             // ```nomi-run error: the example fails to compile on purpose.
             // The fence's words after the language arrive as the code
-            // node's meta; the client reads this attribute to show the
-            // "Expected error" badge.
+            // node's meta; the client reads these attributes to show the
+            // "Expected error" badge, to give a ```nomi-run manual block a
+            // Run button, and to show a ```nomi-run expand block's
+            // expansion as its output.
             const words = String(code.data?.meta || "").split(/\s+/);
-            if (hasClass(code, "language-nomi-run") && words.includes("error")) {
-              child.properties = { ...(child.properties || {}), dataNomiExpect: "error" };
+            if (hasClass(code, "language-nomi-run")) {
+              const props = { ...(child.properties || {}) };
+              if (words.includes("error")) props.dataNomiExpect = "error";
+              if (words.includes("manual")) props.dataNomiManual = "1";
+              if (words.includes("expand")) props.dataNomiExpand = "1";
+              child.properties = props;
             }
           }
         }

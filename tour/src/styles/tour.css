@@ -312,6 +312,13 @@ pre.nomi-tour {
   gap: 0.45em;
   z-index: 3;
 }
+/* Over a tab bar the controls take its background, so a tab scrolled under
+   them does not show through. */
+.nomi-multifile > .nomi-live-controls {
+  right: 0;
+  padding: 0 0.45em;
+  background: var(--tour-out-bg);
+}
 /* Live indicator on every runnable widget — a pulsing accent dot at
    top-right with a hover tooltip explaining the interactive behavior.
    Static `language-nomi` snippets keep their bare `pre.nomi-tour` look. */
@@ -388,6 +395,50 @@ pre.nomi-tour {
   white-space: nowrap;
 }
 .nomi-expected-error[hidden] { display: none; }
+/* A ```nomi-run manual block's Run button, in the live dot's place: the
+   example runs once when shown, then when the reader presses it. It is
+   filled while the code has changed since the last run, and dimmed while a
+   run is in flight. */
+.nomi-run-button {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  margin: 0;
+  padding: 0 0.6em;
+  border: 1px solid color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tour-bg) 88%, var(--sl-color-accent) 12%);
+  color: var(--sl-color-accent);
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.66em;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nomi-run-button::before {
+  content: "\25B6"; /* a play triangle */
+  margin-right: 0.4em;
+  font-size: 0.85em;
+}
+.nomi-run-button:hover,
+.nomi-run-button.is-stale {
+  background: var(--sl-color-accent);
+  border-color: var(--sl-color-accent);
+  color: var(--sl-color-black);
+}
+.nomi-run-button.is-running {
+  opacity: 0.6;
+  cursor: progress;
+}
+.nomi-run-button:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 1px;
+}
+/* A tab whose file is under a directory: the directory is muted. */
+.nomi-tab .nomi-tab-dir {
+  opacity: 0.6;
+}
 .nomi-out .nomi-expected-note {
   /* Muted, but kept above 4.5:1 on the output panel in both themes. */
   color: color-mix(in srgb, var(--tour-fg) 70%, var(--tour-out-bg));

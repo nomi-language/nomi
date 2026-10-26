@@ -3,7 +3,8 @@
 // run-on-type example using the same analyzer and grammar as Zed:
 //   syntax     web-tree-sitter (grammar + queries/highlights.scm) on this thread
 //   semantics  the analyzer's tokens, from the Nomi wasm (async overlay)
-//   run        debounced, in a Web Worker so a runaway program can't freeze the page
+//   run        debounced, in a Web Worker so a runaway program can't freeze the page;
+//              a ```nomi-run manual block runs once when shown, then on its Run button
 // Served statically from /nomi/ (no bundling); web-tree-sitter + the wasm load
 // lazily when the first example scrolls into view.
 import { render, renderToml } from "./highlight.mjs";
@@ -185,9 +186,13 @@ function post(msg, cbs) {
 }
 
 // files names a multi-file source's Nomi tabs, whose semantic tokens the
-// worker answers per tab ({ file: tokens }).
-function dispatch(id, source, cbs, files) {
-  post(files ? { id, source, files } : { id, source }, cbs);
+// worker answers per tab ({ file: tokens }). With expand, the run's output
+// is what `nomi expand` prints for the first tab (a ```nomi-run expand
+// block).
+function dispatch(id, source, cbs, files, expand = false) {
+  const msg = files ? { id, source, files } : { id, source };
+  if (expand) msg.op = "expand";
+  post(msg, cbs);
 }
 
 function dispatchStdlibTest(id, moduleName, context, source, cbs) {
@@ -253,6 +258,21 @@ function fileLanguage(name) {
   return name.endsWith(".toml") ? "toml" : "text";
 }
 
+// tabLabel writes a tab's file name into btn, a file under a directory
+// (`macros/csvdata/csvdata.nomi`, a module of its own in the block) with
+// the directory muted, so the file's own name reads first.
+function tabLabel(btn, name) {
+  const slash = name.lastIndexOf("/");
+  if (slash < 0) {
+    btn.textContent = name;
+    return;
+  }
+  const dir = document.createElement("span");
+  dir.className = "nomi-tab-dir";
+  dir.textContent = name.slice(0, slash + 1);
+  btn.append(dir, document.createTextNode(name.slice(slash + 1)));
+}
+
 // Stitch a per-tab file list back into the source string the wasm
 // runtime expects — same FILE-marker convention SplitMultiFile parses.
 function stitchFiles(files) {
@@ -265,6 +285,11 @@ function stitchFiles(files) {
 const LIVE_HELP_HTML =
   "<p><strong>Interactive code.</strong> Edits run automatically as you type.</p>" +
   "<p>Hover any identifier in the code for its signature and docs.</p>";
+// The same tooltip for a ```nomi-run manual block's Run button: the block
+// runs once when it is shown, and after an edit only when asked.
+const MANUAL_HELP_HTML =
+  "<p><strong>Interactive code.</strong> This example takes a moment to run, so edits run when you press <strong>Run</strong> (or Ctrl+Enter).</p>" +
+  "<p>Hover any identifier in the code for its signature and docs.</p>";
 
 // chipped wraps a static block's <pre> in the element that carries its
 // language chip, so the chip stays put while the <pre> scrolls sideways.
@@ -275,18 +300,29 @@ function chipped(pre, chip) {
   return box;
 }
 
-// attachLiveDot adds the widget's controls: the live dot, the formatting
-// chip and, for a ```nomi-run error block (expectError), the "Expected
-// error" badge.
-function attachLiveDot(widget, expectError = false) {
+// attachLiveDot adds the widget's controls: the live dot, or for a
+// ```nomi-run manual block (onRun) the Run button in its place, the
+// formatting chip and, for a ```nomi-run error block (expectError), the
+// "Expected error" badge.
+function attachLiveDot(widget, expectError = false, onRun = null) {
   const controls = document.createElement("div");
   controls.className = "nomi-live-controls";
-  const dot = document.createElement("span");
-  dot.className = "nomi-live";
-  dot.setAttribute("role", "note");
-  dot.setAttribute("aria-label", "Interactive code: edits run automatically; hover any identifier for its signature.");
-  dot.tabIndex = 0;
-  const show = () => showAnchoredTooltip(LIVE_HELP_HTML, dot);
+  let dot;
+  if (onRun) {
+    dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "nomi-run-button";
+    dot.textContent = "Run";
+    dot.setAttribute("aria-label", "Run this example. Edits run when you press Run or Ctrl+Enter.");
+    dot.addEventListener("click", onRun);
+  } else {
+    dot = document.createElement("span");
+    dot.className = "nomi-live";
+    dot.setAttribute("role", "note");
+    dot.setAttribute("aria-label", "Interactive code: edits run automatically; hover any identifier for its signature.");
+    dot.tabIndex = 0;
+  }
+  const show = () => showAnchoredTooltip(onRun ? MANUAL_HELP_HTML : LIVE_HELP_HTML, dot);
   dot.addEventListener("mouseenter", show);
   dot.addEventListener("mouseleave", scheduleHideTooltip);
   dot.addEventListener("focus", show);
@@ -309,6 +345,15 @@ function attachLiveDot(widget, expectError = false) {
   widget.appendChild(controls);
   let formattingTimer;
   return {
+    controls,
+    // setRunning marks a manual block's Run button while its run is in
+    // flight, and setStale while its code has changed since the last run.
+    setRunning(active) {
+      if (onRun) dot.classList.toggle("is-running", active);
+    },
+    setStale(stale) {
+      if (onRun) dot.classList.toggle("is-stale", stale);
+    },
     setExpectedError(shown) {
       if (expectedBadge) expectedBadge.hidden = !shown;
     },
@@ -441,10 +486,14 @@ async function enhance(pre) {
   const stdlibContext = pre.dataset.nomiStdlibContext || "";
 
   const expectError = pre.dataset.nomiExpect === "error";
+  // ```nomi-run manual: run once when shown, then when the reader asks.
+  // ```nomi-run expand: the output is `nomi expand` of the first tab.
+  const manual = pre.dataset.nomiManual === "1";
+  const expand = pre.dataset.nomiExpand === "1";
 
   const files = isStdlibTest ? null : splitFiles(source);
   if (files && files.length > 1) {
-    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError);
+    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, expand);
   }
 
   const widget = document.createElement("div");
@@ -456,7 +505,7 @@ async function enhance(pre) {
     "</div>" +
     '<pre class="nomi-out" aria-live="polite"></pre>';
   pre.replaceWith(widget);
-  const live = attachLiveDot(widget, expectError);
+  const live = attachLiveDot(widget, expectError, manual ? () => run() : null);
   const headingFor = expectError ? expectedErrorTracker(source, live) : () => false;
 
   const hl = widget.querySelector(".nomi-hl");
@@ -516,15 +565,18 @@ async function enhance(pre) {
     block.req = id;
     const code = block.code;
     const captures = block.captures;
+    live.setStale(false);
+    live.setRunning(true);
     const runner = isStdlibTest
       ? (callbacks) => dispatchStdlibTest(id, stdlibModule, stdlibContext, code, callbacks)
-      : (callbacks) => dispatch(id, code, callbacks);
+      : (callbacks) => dispatch(id, code, callbacks, undefined, expand);
     runner({
       onSem: (sem) => {
         if (block.req === id) hl.innerHTML = render(captures, sem, code, EDITOR_RENDER);
       },
       onRun: (output, error) => {
         if (block.req !== id) return;
+        live.setRunning(false);
         showOutput(out, output, error, parser, query, headingFor(code, error));
         cleanFormatSource = error ? null : code;
         if (error) live.setFormatting(false);
@@ -532,6 +584,7 @@ async function enhance(pre) {
       },
       onFail: (reason) => {
         if (block.req !== id) return;
+        live.setRunning(false);
         showError(out, reason);
         cleanFormatSource = null;
         live.setFormatting(false);
@@ -550,7 +603,8 @@ async function enhance(pre) {
     live.setFormatting(false);
     paint();
     clearTimeout(debounce);
-    debounce = setTimeout(run, DEBOUNCE_MS);
+    if (manual) live.setStale(true);
+    else debounce = setTimeout(run, DEBOUNCE_MS);
   });
   ta.addEventListener("compositionstart", () => {
     composing = true;
@@ -570,6 +624,11 @@ async function enhance(pre) {
     if (document.activeElement === ta) maybeScheduleAutoFormat();
   });
   ta.addEventListener("keydown", (ev) => {
+    if (manual && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
+      ev.preventDefault();
+      run();
+      return;
+    }
     if (ev.key !== "Tab") return;
     ev.preventDefault();
     const s = ta.selectionStart, e = ta.selectionEnd;
@@ -645,7 +704,7 @@ function attachHover(ta, marked, DOMPurify, ask) {
 // the run builds it), so a name one tab imports from another resolves. A
 // tab's text is its file's text, so a position in the tab is a position in
 // that file and needs no offset. TOML tabs get neither.
-async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError) {
+async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, expand) {
   const widget = document.createElement("div");
   widget.className = "nomi-interactive nomi-multifile";
 
@@ -662,8 +721,14 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 
   widget.append(tabBar, editors, out);
   pre.replaceWith(widget);
-  const live = attachLiveDot(widget, expectError);
+  const live = attachLiveDot(widget, expectError, manual ? () => run() : null);
   const headingFor = expectError ? expectedErrorTracker(stitchFiles(files), live) : () => false;
+  // The controls sit over the tab bar's right end; a bar that scrolls
+  // sideways can bring its last tab out from under them.
+  // They cover the bar's full height, so a tab scrolled under them does not
+  // show through.
+  tabBar.style.paddingRight = live.controls.offsetWidth + 8 + "px";
+  live.controls.style.height = tabBar.offsetHeight + "px";
 
   const panes = files.map((file, i) => {
     const btn = document.createElement("button");
@@ -672,7 +737,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     btn.setAttribute("role", "tab");
     btn.setAttribute("aria-selected", i === 0 ? "true" : "false");
     btn.tabIndex = i === 0 ? 0 : -1;
-    btn.textContent = file.name;
+    tabLabel(btn, file.name);
     const lang = fileLanguage(file.name);
     tabBar.appendChild(btn);
 
@@ -811,6 +876,8 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     const snapshots = nomiPanes.map((p) => ({ p, body: p.ta.value }));
     const stitched = stitchSource();
     const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
+    live.setStale(false);
+    live.setRunning(true);
     dispatch(id, stitched, {
       onSem: (sem) => {
         if (block.req !== id) return;
@@ -820,6 +887,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       },
       onRun: (output, error) => {
         if (block.req !== id) return;
+        live.setRunning(false);
         showOutput(out, output, error, parser, query, headingFor(stitched, error));
         cleanFormatSnapshots = error ? null : snapshots;
         if (error) live.setFormatting(false);
@@ -827,11 +895,12 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       },
       onFail: (reason) => {
         if (block.req !== id) return;
+        live.setRunning(false);
         showError(out, reason);
         cleanFormatSnapshots = null;
         live.setFormatting(false);
       },
-    }, nomiPanes.map((p) => p.file.name));
+    }, nomiPanes.map((p) => p.file.name), expand);
   };
 
   let debounce;
@@ -853,7 +922,8 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       live.setFormatting(false);
       paint(p);
       clearTimeout(debounce);
-      debounce = setTimeout(run, DEBOUNCE_MS);
+      if (manual) live.setStale(true);
+      else debounce = setTimeout(run, DEBOUNCE_MS);
     });
     p.ta.addEventListener("compositionstart", () => {
       p.composing = true;
@@ -873,6 +943,11 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       if (document.activeElement === p.ta) maybeScheduleAutoFormat();
     });
     p.ta.addEventListener("keydown", (ev) => {
+      if (manual && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
+        ev.preventDefault();
+        run();
+        return;
+      }
       if (ev.key !== "Tab") return;
       ev.preventDefault();
       const s = p.ta.selectionStart, e = p.ta.selectionEnd;
