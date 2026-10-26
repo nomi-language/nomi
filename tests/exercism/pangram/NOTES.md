@@ -1,5 +1,7 @@
 # Pangram
 
+Subject: Strings & Text
+
 Decide whether a sentence uses every letter of the English alphabet at least
 once, ignoring case.
 

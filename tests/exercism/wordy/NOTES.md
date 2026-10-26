@@ -1,5 +1,7 @@
 # Wordy
 
+Subject: Parsing & Validation
+
 Parse and evaluate simple arithmetic word problems, left to right.
 
 Adapted from Exercism problem-specifications (MIT), exercises/wordy.

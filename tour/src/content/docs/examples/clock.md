@@ -7,7 +7,7 @@ description: "A time of day without a date that wraps when minutes are added or 
 
 A time of day without a date that wraps when minutes are added or taken away.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/clock) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/clock) (MIT). Listed under [Dates & Time](/examples/?subject=dates-and-time).
 
 ```nomi-run
 // FILE: clock.nomi

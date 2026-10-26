@@ -1,5 +1,7 @@
 # Binary Search
 
+Subject: Collections & Algorithms
+
 Find a value's index in a sorted array by repeatedly halving the range it could be in.
 
 Adapted from Exercism problem-specifications (MIT), exercises/binary-search.

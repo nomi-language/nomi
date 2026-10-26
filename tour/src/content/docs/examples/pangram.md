@@ -7,7 +7,7 @@ description: "Decide whether a sentence uses every letter of the English alphabe
 
 Decide whether a sentence uses every letter of the English alphabet at least once, ignoring case.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/pangram) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/pangram) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
 
 ```nomi-run
 // FILE: pangram.nomi

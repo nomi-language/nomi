@@ -7,7 +7,7 @@ description: "Count how many times each word occurs in a sentence, ignoring case
 
 Count how many times each word occurs in a sentence, ignoring case and punctuation but keeping apostrophes inside contractions.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/word-count) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/word-count) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
 
 ```nomi-run
 // FILE: word_count.nomi

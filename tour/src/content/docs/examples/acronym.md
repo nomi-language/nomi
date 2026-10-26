@@ -7,7 +7,7 @@ description: "Build an acronym from the first letter of each word of a phrase, t
 
 Build an acronym from the first letter of each word of a phrase, treating hyphens as word separators and ignoring other punctuation.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/acronym) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/acronym) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
 
 ```nomi-run
 // FILE: acronym.nomi

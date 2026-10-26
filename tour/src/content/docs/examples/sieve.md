@@ -7,7 +7,7 @@ description: "List the primes up to a limit with the Sieve of Eratosthenes."
 
 List the primes up to a limit with the Sieve of Eratosthenes.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/sieve) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/sieve) (MIT). Listed under [Numbers & Math](/examples/?subject=numbers-and-math).
 
 ```nomi-run
 // FILE: sieve.nomi

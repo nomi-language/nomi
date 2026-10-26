@@ -7,7 +7,7 @@ description: "Break a natural number into its prime factors, smallest first."
 
 Break a natural number into its prime factors, smallest first.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/prime-factors) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/prime-factors) (MIT). Listed under [Numbers & Math](/examples/?subject=numbers-and-math).
 
 ```nomi-run
 // FILE: prime_factors.nomi

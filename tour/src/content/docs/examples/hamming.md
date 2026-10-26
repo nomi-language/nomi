@@ -7,7 +7,7 @@ description: "Count the positions at which two DNA strands differ; strands of di
 
 Count the positions at which two DNA strands differ; strands of different lengths are an error.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/hamming) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/hamming) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
 
 ```nomi-run
 // FILE: hamming.nomi

@@ -7,7 +7,7 @@ description: "Sum the distinct multiples, below a limit, of any of a list of fac
 
 Sum the distinct multiples, below a limit, of any of a list of factors.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/sum-of-multiples) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/sum-of-multiples) (MIT). Listed under [Numbers & Math](/examples/?subject=numbers-and-math).
 
 ```nomi-run
 // FILE: sum_of_multiples.nomi

@@ -7,7 +7,7 @@ description: "Count the Collatz steps that take a positive integer to 1."
 
 Count the Collatz steps that take a positive integer to 1.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/collatz-conjecture) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/collatz-conjecture) (MIT). Listed under [Numbers & Math](/examples/?subject=numbers-and-math).
 
 ```nomi-run
 // FILE: collatz_conjecture.nomi

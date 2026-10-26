@@ -7,7 +7,7 @@ description: "Move a robot around a grid by a string of turn and advance instruc
 
 Move a robot around a grid by a string of turn and advance instructions.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/robot-simulator) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/robot-simulator) (MIT). Listed under [Games & Simulation](/examples/?subject=games-and-simulation).
 
 ```nomi-run
 // FILE: robot_simulator.nomi

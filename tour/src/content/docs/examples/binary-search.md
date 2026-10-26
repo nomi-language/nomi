@@ -7,7 +7,7 @@ description: "Find a value's index in a sorted array by repeatedly halving the r
 
 Find a value's index in a sorted array by repeatedly halving the range it could be in.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/binary-search) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/binary-search) (MIT). Listed under [Collections & Algorithms](/examples/?subject=collections-and-algorithms).
 
 ```nomi-run
 // FILE: binary_search.nomi

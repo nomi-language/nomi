@@ -1,5 +1,7 @@
 # Isogram
 
+Subject: Strings & Text
+
 Decide whether a word or phrase repeats no letter, ignoring case; spaces and
 hyphens may repeat.
 

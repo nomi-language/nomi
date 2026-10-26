@@ -9,8 +9,8 @@ import (
 )
 
 // TestExamplePagesAreCurrent holds the committed Examples pages to what
-// `nomi-docgen -examples` writes from tests/exercism: a page per exercise
-// and the intro, each byte for byte, and no other page.
+// `nomi-docgen -examples` writes from tests/exercism: a page per exercise,
+// the intro and the sidebar, each byte for byte, and no other file.
 func TestExamplePagesAreCurrent(t *testing.T) {
 	want, err := examplePages(filepath.Join("..", "..", "tests", "exercism"))
 	if err != nil {
@@ -40,6 +40,34 @@ func TestExamplePagesAreCurrent(t *testing.T) {
 	for _, path := range have {
 		if _, ok := want[filepath.Base(path)]; !ok {
 			t.Errorf("examples/%s is no exercise's page; run %s", filepath.Base(path), fix)
+		}
+	}
+}
+
+// TestExampleNotesNameAKnownSubject holds NOTES.md to a `Subject:` line
+// under its title that names one of subjectOrder.
+func TestExampleNotesNameAKnownSubject(t *testing.T) {
+	const rest = "\nDo a thing.\n\nAdapted from Exercism problem-specifications (MIT), exercises/x.\n\n## Choices\n\n- One.\n"
+	for _, tc := range []struct {
+		notes string
+		want  string // an error substring, or "" for the subject's slug below
+		slug  string
+	}{
+		{"# X\n\nSubject: Strings & Text\n" + rest, "", "strings-and-text"},
+		{"# X\n" + rest, "no `Subject: <subject>` line under the title", ""},
+		{"# X\n\nSubject: Text\n" + rest, `unknown subject "Text"`, ""},
+	} {
+		var ex exercise
+		err := parseNotes(&ex, tc.notes)
+		switch {
+		case tc.want == "" && err != nil:
+			t.Errorf("parseNotes(%q) = %v", tc.notes, err)
+		case tc.want == "" && ex.subject.slug != tc.slug:
+			t.Errorf("parseNotes(%q) subject = %q, want %q", tc.notes, ex.subject.slug, tc.slug)
+		case tc.want == "" && ex.description != "Do a thing.":
+			t.Errorf("parseNotes(%q) description = %q", tc.notes, ex.description)
+		case tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)):
+			t.Errorf("parseNotes(%q) = %v, want an error containing %q", tc.notes, err, tc.want)
 		}
 	}
 }

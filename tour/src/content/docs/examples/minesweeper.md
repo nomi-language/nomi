@@ -7,7 +7,7 @@ description: "Write the count of adjacent mines into each empty square of a mine
 
 Write the count of adjacent mines into each empty square of a minesweeper board.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/minesweeper) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/minesweeper) (MIT). Listed under [Grids & Matrices](/examples/?subject=grids-and-matrices).
 
 ```nomi-run
 // FILE: minesweeper.nomi

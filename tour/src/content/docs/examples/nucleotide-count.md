@@ -7,7 +7,7 @@ description: "Count how often each of the four nucleotides occurs in a DNA stran
 
 Count how often each of the four nucleotides occurs in a DNA strand, rejecting any other letter.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/nucleotide-count) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/nucleotide-count) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
 
 ```nomi-run
 // FILE: nucleotide_count.nomi

@@ -7,7 +7,7 @@ description: "Decide whether a year is a leap year in the Gregorian calendar."
 
 Decide whether a year is a leap year in the Gregorian calendar.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/leap) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/leap) (MIT). Listed under [Dates & Time](/examples/?subject=dates-and-time).
 
 ```nomi-run
 // FILE: leap.nomi

@@ -7,7 +7,7 @@ description: "Turn a Scrabble score table keyed by score into one keyed by lower
 
 Turn a Scrabble score table keyed by score into one keyed by lower-case letter.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/etl) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/etl) (MIT). Listed under [Collections & Algorithms](/examples/?subject=collections-and-algorithms).
 
 ```nomi-run
 // FILE: etl.nomi

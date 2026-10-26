@@ -1,5 +1,7 @@
 # Nucleotide Count
 
+Subject: Strings & Text
+
 Count how often each of the four nucleotides occurs in a DNA strand, rejecting any other letter.
 
 Adapted from Exercism problem-specifications (MIT), exercises/nucleotide-count.

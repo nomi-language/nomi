@@ -7,7 +7,7 @@ description: "Clean a NANP phone number down to its ten digits, or say why it is
 
 Clean a NANP phone number down to its ten digits, or say why it is not one.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/phone-number) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/phone-number) (MIT). Listed under [Parsing & Validation](/examples/?subject=parsing-and-validation).
 
 ```nomi-run
 // FILE: phone_number.nomi

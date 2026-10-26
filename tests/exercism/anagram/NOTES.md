@@ -1,5 +1,7 @@
 # Anagram
 
+Subject: Strings & Text
+
 Pick out the candidates that are anagrams of a word, ignoring case, where a word is not an anagram of itself.
 
 Adapted from Exercism problem-specifications (MIT), exercises/anagram.

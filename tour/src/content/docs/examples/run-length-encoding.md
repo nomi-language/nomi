@@ -7,7 +7,7 @@ description: "Encode runs of repeated characters as a count and the character, a
 
 Encode runs of repeated characters as a count and the character, and decode them back.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/run-length-encoding) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/run-length-encoding) (MIT). Listed under [Encoding & Ciphers](/examples/?subject=encoding-and-ciphers).
 
 ```nomi-run
 // FILE: run_length_encoding.nomi

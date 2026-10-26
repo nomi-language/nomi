@@ -7,7 +7,7 @@ description: "Decide whether a word or phrase repeats no letter, ignoring case; 
 
 Decide whether a word or phrase repeats no letter, ignoring case; spaces and hyphens may repeat.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/isogram) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/isogram) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
 
 ```nomi-run
 // FILE: isogram.nomi

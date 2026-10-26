@@ -1,5 +1,7 @@
 # Roman Numerals
 
+Subject: Encoding & Ciphers
+
 Write a number from 1 to 3999 in Roman numerals.
 
 Adapted from Exercism problem-specifications (MIT), exercises/roman-numerals.
