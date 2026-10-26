@@ -2377,6 +2377,14 @@ func callArityMin(f *stdFunc) int {
 // Nomi's own import graph cannot supply that guarantee — std/strings and std/iter
 // import each other.
 func newStdGen(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAnalysis, cands []*stdCandidate, settled map[*stdCandidate]bool, onces []*stdOnce, earlier *stdlibIndex) *gen {
+	return newStdGenIn(module, path, pkg, nodes, fa, cands, settled, onces, earlier, nil)
+}
+
+// newStdGenIn is newStdGen for a gen inside a program's lowering (in, nil
+// for none): a shared module's cases that import listed std modules
+// (stdtests.go). It joins the program before its types are built, since a
+// case's block import of a listed module's type is bound then.
+func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAnalysis, cands []*stdCandidate, settled map[*stdCandidate]bool, onces []*stdOnce, earlier *stdlibIndex, in *programBuild) *gen {
 	g := &gen{nomiPath: path, pkg: pkg, // stdModule, so this gen can answer "which stdlib module am I". The
 		// module name is the caller's — buildStdlibIndex takes it from
 		// std.Load()'s keys — and a user gen never reaches this constructor, so
@@ -2393,6 +2401,14 @@ func newStdGen(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAnal
 		// TestStdModuleView_PopulatesNodes and
 		// TestIterAnchor_DeclaringModuleFailsProvenanceAndNotShape hold it.
 		nodes: nodes, funcs: map[string]*fnSig{}, types: map[string]*typeDef{}, ifaces: map[string]*ifaceDef{}, implsByIface: map[string]map[kind]*implDef{}, tids: map[kind]bool{}, anonTids: map[kind]bool{}}
+	if in != nil {
+		g.reg, g.files, g.impls, g.stdInsts = in.reg, in.files, in.impls, in.insts
+		// Past the program's units: every file of the program is another
+		// file to this gen, and none is its own.
+		g.fileUnit = in.units
+		g.foreignDefs = map[ast.Node]*typeDef{}
+		g.foreignIfaces = map[ast.Node]*ifaceDef{}
+	}
 	// Eager for newGen's reason.
 	g.loadPreludes()
 	g.pushScope()
