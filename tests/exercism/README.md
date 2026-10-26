@@ -33,7 +33,7 @@ The problem descriptions and canonical data come from
 MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 
 - [acronym](acronym/NOTES.md): clean
-- [affine-cipher](affine-cipher/NOTES.md): bug
+- [affine-cipher](affine-cipher/NOTES.md): friction
 - [all-your-base](all-your-base/NOTES.md): clean
 - [allergies](allergies/NOTES.md): clean
 - [anagram](anagram/NOTES.md): clean
