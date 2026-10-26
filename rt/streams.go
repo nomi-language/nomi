@@ -591,11 +591,7 @@ func stdinRead(fr *Frame, max int64) Result[Maybe[Bytes], IOError] {
 	if in == nil {
 		return Ok[Maybe[Bytes], IOError](None[Bytes]())
 	}
-	in.mu.Lock()
-	defer in.mu.Unlock()
-	return readSome(in.r, max, func(op string, err error) IOError {
-		return IOError{Tag: TagIOOther, Operation: op, Path: StdinPath, Code: ErrnoName(err)}
-	})
+	return in.readSome(fr, max)
 }
 
 // stdinReadAll is `Reader.read_all` on standard input.

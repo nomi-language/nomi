@@ -225,7 +225,8 @@ pub host fn ewrite<T>(value: T) -> Unit where T: Display
 /// before it. Answers `Ok(None)` at the end of the input, and `Err` when the
 /// read fails: `InvalidText` for a line that is not UTF-8. A last line with
 /// no newline is still a line. Inside `io.capture` it reads the capture's
-/// input instead.
+/// input instead. A task cancelled while the read waits for input stops
+/// there at once, and the input that arrives later is the next read's.
 ///
 /// ```nomi
 /// case io.read_line() {
