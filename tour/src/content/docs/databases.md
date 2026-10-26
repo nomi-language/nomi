@@ -33,9 +33,8 @@ so edit them and they run again. The driver calls Go code, as the
 [FFI](/ffi-and-dynamic/) chapter describes; in the browser its Go side
 calls SQLite's WebAssembly build, and on your machine a build of SQLite
 written in Go. sqlkit's examples are a whole project each, with its
-migrations and the snapshot sqlkit's `prepare` tool wrote from them, so they
-run here as they would on disk. This page cannot run `prepare`, so those two
-are read-only.
+migrations and the snapshot sqlkit's `prepare` tool writes from them, and
+they run `prepare` in the page as you would on your machine.
 
 ## Running SQL directly
 
@@ -430,10 +429,11 @@ change a migration or a query. In an automated check,
 `nomi tool sqlkit prepare --check` writes nothing, and fails when the
 snapshot is not what `prepare` would write.
 
-This page cannot run `prepare`. In the examples below, an edit to a
-migration or to a query's SQL leaves the snapshot out of date, which is an
-error until `prepare` runs again on your machine. Everything else about a
-query, and all the Nomi around it, you can edit here.
+Most examples below run `prepare` before each run, as you would after an
+edit, so an edit to a migration or to a query's SQL rewrites the snapshot's
+tab before the program is checked. The first line of their output is what
+`prepare` printed. The snapshot's tab is read-only, since `prepare` writes
+it.
 
 ### Declaring the database
 
@@ -726,16 +726,198 @@ time) is an `Instant`, and `DECIMAL` is a `Decimal`. A nullable column is a
 declared scale, `12.50d`, and refuses a value it could not keep exactly.
 
 A migration changed since the last `prepare` is an error at the
-declaration, in `nomi check` and in the editor:
+declaration, in `nomi check` and in the editor. This example has a third
+migration that `prepare` has not seen, and it does not run `prepare`:
 
-```console
-error: db/main.snapshot.json is out of date: the migrations changed after the last `nomi tool sqlkit prepare`
- --> schema.nomi:7:12
-  |
-7 | pub sqlkit.database! main
-  |            ^^^^^^^^^
-  = help: run `nomi tool sqlkit prepare` to describe the migrations again
+```nomi-run manual error read-only:db/main.snapshot.json
+// FILE: schema.nomi
+// The shop's database: `User` and `Order` rows, the `OrderStatus` enum,
+// and `migrations`, all generated from db/main.snapshot.json (see them with
+// `nomi expand schema.nomi`).
+import sqlkit
+
+/// The shop's SQLite database.
+pub sqlkit.database! main
+
+// FILE: db/migrations/20261110090000_users_phone.sql
+ALTER TABLE users ADD COLUMN phone TEXT;
+
+// FILE: db/migrations/20261019120000_users_and_orders.sql
+CREATE TABLE users (
+    id          INTEGER PRIMARY KEY,
+    email       TEXT NOT NULL UNIQUE,
+    name        TEXT,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE orders (
+    id          INTEGER PRIMARY KEY,
+    user_id     INTEGER NOT NULL REFERENCES users (id),
+    status      TEXT NOT NULL DEFAULT 'pending'
+                CHECK (status IN ('pending', 'paid', 'shipped', 'cancelled')),
+    -- SQLite keeps a DECIMAL as a 64-bit float, exact to 15 digits.
+    total       DECIMAL(12, 2) NOT NULL,
+    placed_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+// FILE: db/migrations/20261102090000_orders_shipped_on.sql
+ALTER TABLE orders ADD COLUMN shipped_on DATE;
+
+// FILE: db/main.snapshot.json
+{
+  "format": 2,
+  "database": "main",
+  "dialect": "sqlite",
+  "migrations": "fd5b73c2f9a9f117",
+  "tables": [
+    {
+      "name": "orders",
+      "migration": "db/migrations/20261019120000_users_and_orders.sql",
+      "line": 8,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "nullable": false, "primary_key": true, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 9},
+        {"name": "user_id", "type_name": "INTEGER", "nullable": false, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 10},
+        {"name": "status", "type_name": "TEXT", "nullable": false, "primary_key": false, "has_default": true, "values": ["pending", "paid", "shipped", "cancelled"], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 11},
+        {"name": "total", "type_name": "DECIMAL(12, 2)", "nullable": false, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 14},
+        {"name": "placed_at", "type_name": "TIMESTAMPTZ", "nullable": false, "primary_key": false, "has_default": true, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 15},
+        {"name": "shipped_on", "type_name": "DATE", "nullable": true, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261102090000_orders_shipped_on.sql", "line": 1}
+      ]
+    },
+    {
+      "name": "users",
+      "migration": "db/migrations/20261019120000_users_and_orders.sql",
+      "line": 1,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "nullable": false, "primary_key": true, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 2},
+        {"name": "email", "type_name": "TEXT", "nullable": false, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 3},
+        {"name": "name", "type_name": "TEXT", "nullable": true, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 4},
+        {"name": "created_at", "type_name": "TIMESTAMPTZ", "nullable": false, "primary_key": false, "has_default": true, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 5}
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "file": "queries.nomi",
+      "name": "all_orders",
+      "sql": "SELECT id, user_id, status, total, placed_at, shipped_on FROM orders ORDER BY id",
+      "params": 0,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "orders", "column": "id", "nullable": false},
+        {"name": "user_id", "type_name": "INTEGER", "table": "orders", "column": "user_id", "nullable": false},
+        {"name": "status", "type_name": "TEXT", "table": "orders", "column": "status", "nullable": false},
+        {"name": "total", "type_name": "DECIMAL(12, 2)", "table": "orders", "column": "total", "nullable": false},
+        {"name": "placed_at", "type_name": "TIMESTAMPTZ", "table": "orders", "column": "placed_at", "nullable": false},
+        {"name": "shipped_on", "type_name": "DATE", "table": "orders", "column": "shipped_on", "nullable": true}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "insert_order",
+      "sql": "INSERT INTO orders (user_id, total) VALUES (?1, ?2) RETURNING id",
+      "params": 2,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "orders", "column": "id", "nullable": false}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "insert_user",
+      "sql": "INSERT INTO users (email, name) VALUES (?1, ?2) RETURNING id",
+      "params": 2,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "users", "column": "id", "nullable": false}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "order",
+      "sql": "SELECT id, user_id, status, total, placed_at, shipped_on FROM orders WHERE id = ?1",
+      "params": 1,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "orders", "column": "id", "nullable": false},
+        {"name": "user_id", "type_name": "INTEGER", "table": "orders", "column": "user_id", "nullable": false},
+        {"name": "status", "type_name": "TEXT", "table": "orders", "column": "status", "nullable": false},
+        {"name": "total", "type_name": "DECIMAL(12, 2)", "table": "orders", "column": "total", "nullable": false},
+        {"name": "placed_at", "type_name": "TIMESTAMPTZ", "table": "orders", "column": "placed_at", "nullable": false},
+        {"name": "shipped_on", "type_name": "DATE", "table": "orders", "column": "shipped_on", "nullable": true}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "order_counts",
+      "sql": "SELECT u.email, max(o.id) AS \"last_order\", count(o.id) AS \"orders\" FROM users u LEFT JOIN orders o ON o.user_id = u.id GROUP BY u.id ORDER BY u.email",
+      "params": 0,
+      "columns": [
+        {"name": "email", "type_name": "TEXT", "table": "users", "column": "email", "nullable": false},
+        {"name": "last_order", "type_name": "", "table": "", "column": "", "nullable": true},
+        {"name": "orders", "type_name": "", "table": "", "column": "", "nullable": true}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "orders_for_user",
+      "sql": "SELECT o.id, o.status, o.total, o.placed_at, u.email FROM orders o JOIN users u ON u.id = o.user_id WHERE o.user_id = ?1 ORDER BY o.placed_at DESC, o.id DESC LIMIT ?2",
+      "params": 2,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "orders", "column": "id", "nullable": false},
+        {"name": "status", "type_name": "TEXT", "table": "orders", "column": "status", "nullable": false},
+        {"name": "total", "type_name": "DECIMAL(12, 2)", "table": "orders", "column": "total", "nullable": false},
+        {"name": "placed_at", "type_name": "TIMESTAMPTZ", "table": "orders", "column": "placed_at", "nullable": false},
+        {"name": "email", "type_name": "TEXT", "table": "users", "column": "email", "nullable": false}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "revenue_since",
+      "sql": "SELECT u.id AS user_id, u.email, count(*) AS \"order_count\", CAST(sum(o.total) AS DECIMAL(12, 2)) AS \"revenue\" FROM users u JOIN orders o ON o.user_id = u.id WHERE o.status IN ('paid', 'shipped') AND o.placed_at >= ?1 GROUP BY u.id, u.email ORDER BY revenue DESC",
+      "params": 1,
+      "columns": [
+        {"name": "user_id", "type_name": "INTEGER", "table": "users", "column": "id", "nullable": false},
+        {"name": "email", "type_name": "TEXT", "table": "users", "column": "email", "nullable": false},
+        {"name": "order_count", "type_name": "", "table": "", "column": "", "nullable": true},
+        {"name": "revenue", "type_name": "DECIMAL(12, 2)", "table": "", "column": "", "nullable": true}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "set_status",
+      "sql": "UPDATE orders SET status = ?1 WHERE id = ?2",
+      "params": 2,
+      "columns": [],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "user_by_email",
+      "sql": "SELECT id, email, name, created_at FROM users WHERE email = ?1",
+      "params": 1,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "users", "column": "id", "nullable": false},
+        {"name": "email", "type_name": "TEXT", "table": "users", "column": "email", "nullable": false},
+        {"name": "name", "type_name": "TEXT", "table": "users", "column": "name", "nullable": true},
+        {"name": "created_at", "type_name": "TIMESTAMPTZ", "table": "users", "column": "created_at", "nullable": false}
+      ],
+      "error": null
+    }
+  ]
+}
+
+// FILE: nomi.toml
+[module]
+name = "shop"
+entry_points = ["main"]
 ```
+<!-- expect
+schema.nomi:7:12: db/main.snapshot.json is out of date: the migrations changed after the last `nomi tool sqlkit prepare`
+schema.nomi:7:12: help: run `nomi tool sqlkit prepare` to describe the migrations again
+-->
 
 ### Queries
 
@@ -807,23 +989,291 @@ four allowed values reach the column.
 The count is a type of its own so that it can't be mistaken for a column.
 Without the `RETURNING id` line, `insert_user` returns no row, and an `Int`
 result would quietly become the number of rows inserted. Instead it is an
-error. This one needs `prepare`, which asks SQLite whether the statement
-returns rows, so it is shown here as `nomi check` prints it:
+error. Here `insert_user` has lost that line, and `prepare` has asked
+SQLite what the statement returns:
 
-```console
-error: `insert_user` returns no rows, so it cannot answer an `Int`; write `-> Changed` for the number of rows it changed, or `-> Unit`
-  --> queries.nomi:15:70
-   |
-15 | pub sqlkit.query! insert_user(email: String, name: Maybe<String>) -> Int Sql`
-   |                                                                      ^^^
+```nomi-run manual error tool:sqlkit/prepare read-only:db/main.snapshot.json
+// FILE: queries.nomi
+import {
+    std/instant.Instant
+    schema.{Order, OrderStatus, User}
+    sqlkit
+}
+
+/// The user with this email, if any.
+pub sqlkit.query! user_by_email(email: String) -> Maybe<User> Sql`
+        SELECT id, email, name, created_at
+        FROM users
+        WHERE email = @email
+    `
+
+/// Add a user, answering its id.
+pub sqlkit.query! insert_user(email: String, name: Maybe<String>) -> Int Sql`
+        INSERT INTO users (email, name) VALUES (@email, @name)
+    `
+
+/// Place an order for a user.
+pub sqlkit.query! insert_order(user_id: Int, total: Decimal) -> Int Sql`
+        INSERT INTO orders (user_id, total) VALUES (@user_id, @total)
+        RETURNING id
+    `
+
+/// Change an order's status: the number of orders changed.
+pub sqlkit.query! set_status(id: Int, status: OrderStatus) -> Changed Sql`
+        UPDATE orders SET status = @status WHERE id = @id
+    `
+
+/// One order.
+pub sqlkit.query! order(id: Int) -> Order Sql`
+        SELECT id, user_id, status, total, placed_at, shipped_on
+        FROM orders
+        WHERE id = @id
+    `
+
+/// A user's orders, newest first, each with the user's email.
+pub sqlkit.query! orders_for_user(user_id: Int, limit: Int) Sql`
+        SELECT o.id, o.status, o.total, o.placed_at, u.email
+        FROM orders o
+        JOIN users u ON u.id = o.user_id
+        WHERE o.user_id = @user_id
+        ORDER BY o.placed_at DESC, o.id DESC
+        LIMIT @limit
+    `
+
+/// Every user with the number of orders they placed, including those who
+/// placed none.
+pub sqlkit.query! order_counts() Sql`
+        SELECT u.email, max(o.id) AS "last_order?: Int", count(o.id) AS "orders!: Int"
+        FROM users u
+        LEFT JOIN orders o ON o.user_id = u.id
+        GROUP BY u.id
+        ORDER BY u.email
+    `
+
+/// Revenue per customer from paid and shipped orders since a moment. SQLite
+/// declares no type for a sum; the `CAST` declares it DECIMAL(12, 2), so it
+/// reads back at scale 2.
+pub sqlkit.query! revenue_since(since: Instant) -> List<CustomerRevenue> Sql`
+        SELECT u.id AS user_id, u.email,
+               count(*) AS "order_count!",
+               CAST(sum(o.total) AS DECIMAL(12, 2)) AS "revenue!"
+        FROM users u
+        JOIN orders o ON o.user_id = u.id
+        WHERE o.status IN ('paid', 'shipped') AND o.placed_at >= @since
+        GROUP BY u.id, u.email
+        ORDER BY revenue DESC
+    `
+
+/// Every order, streamed.
+pub sqlkit.query! all_orders() -> Rows<Order> Sql`
+        SELECT id, user_id, status, total, placed_at, shipped_on FROM orders ORDER BY id
+    `
+
+/// A customer's revenue.
+pub struct CustomerRevenue {
+    user_id: Int
+    email: String
+    order_count: Int
+    revenue: Decimal
+}
+
+derive Equatable for CustomerRevenue
+
+// FILE: schema.nomi
+// The shop's database: `User` and `Order` rows, the `OrderStatus` enum,
+// and `migrations`, all generated from db/main.snapshot.json (see them with
+// `nomi expand schema.nomi`).
+import sqlkit
+
+/// The shop's SQLite database.
+pub sqlkit.database! main
+
+// FILE: db/migrations/20261019120000_users_and_orders.sql
+CREATE TABLE users (
+    id          INTEGER PRIMARY KEY,
+    email       TEXT NOT NULL UNIQUE,
+    name        TEXT,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE orders (
+    id          INTEGER PRIMARY KEY,
+    user_id     INTEGER NOT NULL REFERENCES users (id),
+    status      TEXT NOT NULL DEFAULT 'pending'
+                CHECK (status IN ('pending', 'paid', 'shipped', 'cancelled')),
+    -- SQLite keeps a DECIMAL as a 64-bit float, exact to 15 digits.
+    total       DECIMAL(12, 2) NOT NULL,
+    placed_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+// FILE: db/migrations/20261102090000_orders_shipped_on.sql
+ALTER TABLE orders ADD COLUMN shipped_on DATE;
+
+// FILE: db/main.snapshot.json
+{
+  "format": 2,
+  "database": "main",
+  "dialect": "sqlite",
+  "migrations": "fd5b73c2f9a9f117",
+  "tables": [
+    {
+      "name": "orders",
+      "migration": "db/migrations/20261019120000_users_and_orders.sql",
+      "line": 8,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "nullable": false, "primary_key": true, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 9},
+        {"name": "user_id", "type_name": "INTEGER", "nullable": false, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 10},
+        {"name": "status", "type_name": "TEXT", "nullable": false, "primary_key": false, "has_default": true, "values": ["pending", "paid", "shipped", "cancelled"], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 11},
+        {"name": "total", "type_name": "DECIMAL(12, 2)", "nullable": false, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 14},
+        {"name": "placed_at", "type_name": "TIMESTAMPTZ", "nullable": false, "primary_key": false, "has_default": true, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 15},
+        {"name": "shipped_on", "type_name": "DATE", "nullable": true, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261102090000_orders_shipped_on.sql", "line": 1}
+      ]
+    },
+    {
+      "name": "users",
+      "migration": "db/migrations/20261019120000_users_and_orders.sql",
+      "line": 1,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "nullable": false, "primary_key": true, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 2},
+        {"name": "email", "type_name": "TEXT", "nullable": false, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 3},
+        {"name": "name", "type_name": "TEXT", "nullable": true, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 4},
+        {"name": "created_at", "type_name": "TIMESTAMPTZ", "nullable": false, "primary_key": false, "has_default": true, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 5}
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "file": "queries.nomi",
+      "name": "all_orders",
+      "sql": "SELECT id, user_id, status, total, placed_at, shipped_on FROM orders ORDER BY id",
+      "params": 0,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "orders", "column": "id", "nullable": false},
+        {"name": "user_id", "type_name": "INTEGER", "table": "orders", "column": "user_id", "nullable": false},
+        {"name": "status", "type_name": "TEXT", "table": "orders", "column": "status", "nullable": false},
+        {"name": "total", "type_name": "DECIMAL(12, 2)", "table": "orders", "column": "total", "nullable": false},
+        {"name": "placed_at", "type_name": "TIMESTAMPTZ", "table": "orders", "column": "placed_at", "nullable": false},
+        {"name": "shipped_on", "type_name": "DATE", "table": "orders", "column": "shipped_on", "nullable": true}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "insert_order",
+      "sql": "INSERT INTO orders (user_id, total) VALUES (?1, ?2) RETURNING id",
+      "params": 2,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "orders", "column": "id", "nullable": false}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "insert_user",
+      "sql": "INSERT INTO users (email, name) VALUES (?1, ?2) RETURNING id",
+      "params": 2,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "users", "column": "id", "nullable": false}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "order",
+      "sql": "SELECT id, user_id, status, total, placed_at, shipped_on FROM orders WHERE id = ?1",
+      "params": 1,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "orders", "column": "id", "nullable": false},
+        {"name": "user_id", "type_name": "INTEGER", "table": "orders", "column": "user_id", "nullable": false},
+        {"name": "status", "type_name": "TEXT", "table": "orders", "column": "status", "nullable": false},
+        {"name": "total", "type_name": "DECIMAL(12, 2)", "table": "orders", "column": "total", "nullable": false},
+        {"name": "placed_at", "type_name": "TIMESTAMPTZ", "table": "orders", "column": "placed_at", "nullable": false},
+        {"name": "shipped_on", "type_name": "DATE", "table": "orders", "column": "shipped_on", "nullable": true}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "order_counts",
+      "sql": "SELECT u.email, max(o.id) AS \"last_order\", count(o.id) AS \"orders\" FROM users u LEFT JOIN orders o ON o.user_id = u.id GROUP BY u.id ORDER BY u.email",
+      "params": 0,
+      "columns": [
+        {"name": "email", "type_name": "TEXT", "table": "users", "column": "email", "nullable": false},
+        {"name": "last_order", "type_name": "", "table": "", "column": "", "nullable": true},
+        {"name": "orders", "type_name": "", "table": "", "column": "", "nullable": true}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "orders_for_user",
+      "sql": "SELECT o.id, o.status, o.total, o.placed_at, u.email FROM orders o JOIN users u ON u.id = o.user_id WHERE o.user_id = ?1 ORDER BY o.placed_at DESC, o.id DESC LIMIT ?2",
+      "params": 2,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "orders", "column": "id", "nullable": false},
+        {"name": "status", "type_name": "TEXT", "table": "orders", "column": "status", "nullable": false},
+        {"name": "total", "type_name": "DECIMAL(12, 2)", "table": "orders", "column": "total", "nullable": false},
+        {"name": "placed_at", "type_name": "TIMESTAMPTZ", "table": "orders", "column": "placed_at", "nullable": false},
+        {"name": "email", "type_name": "TEXT", "table": "users", "column": "email", "nullable": false}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "revenue_since",
+      "sql": "SELECT u.id AS user_id, u.email, count(*) AS \"order_count\", CAST(sum(o.total) AS DECIMAL(12, 2)) AS \"revenue\" FROM users u JOIN orders o ON o.user_id = u.id WHERE o.status IN ('paid', 'shipped') AND o.placed_at >= ?1 GROUP BY u.id, u.email ORDER BY revenue DESC",
+      "params": 1,
+      "columns": [
+        {"name": "user_id", "type_name": "INTEGER", "table": "users", "column": "id", "nullable": false},
+        {"name": "email", "type_name": "TEXT", "table": "users", "column": "email", "nullable": false},
+        {"name": "order_count", "type_name": "", "table": "", "column": "", "nullable": true},
+        {"name": "revenue", "type_name": "DECIMAL(12, 2)", "table": "", "column": "", "nullable": true}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "set_status",
+      "sql": "UPDATE orders SET status = ?1 WHERE id = ?2",
+      "params": 2,
+      "columns": [],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "user_by_email",
+      "sql": "SELECT id, email, name, created_at FROM users WHERE email = ?1",
+      "params": 1,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "users", "column": "id", "nullable": false},
+        {"name": "email", "type_name": "TEXT", "table": "users", "column": "email", "nullable": false},
+        {"name": "name", "type_name": "TEXT", "table": "users", "column": "name", "nullable": true},
+        {"name": "created_at", "type_name": "TIMESTAMPTZ", "table": "users", "column": "created_at", "nullable": false}
+      ],
+      "error": null
+    }
+  ]
+}
+
+// FILE: nomi.toml
+[module]
+name = "shop"
+entry_points = ["main"]
 ```
+<!-- expect
+wrote db/main.snapshot.json: 2 tables, 9 queries (0 SQLite rejects)
+queries.nomi:15:70: `insert_user` returns no rows, so it cannot answer an `Int`; write `-> Changed` for the number of rows it changed, or `-> Unit`
+-->
+
+Put `RETURNING id` back, or change the result to `-> Changed`, and run it
+again.
 
 ### Query parameters
 
 Every `@name` must name a parameter of the declaration, so a misspelled name
 is an error at the name. sqlkit finds it in the SQL's text, with no help
-from the snapshot, so this example shows it live. Here `user_by_email` says
-`@mail`:
+from the snapshot, so this example does not run `prepare`. Here
+`user_by_email` says `@mail`:
 
 ```nomi-run manual error read-only:db/migrations/* read-only:db/main.snapshot.json
 // FILE: queries.nomi
@@ -1117,9 +1567,11 @@ as in [Parameters](#parameters).
 This is the whole shop. Its `main.nomi` builds the schema in a fresh
 in-memory database, adds a user, places an order with `insert_order` (a
 query like `insert_user`), marks it paid and reads the user back. Then it
-adds a second user and prints how many orders each one placed:
+adds a second user and prints how many orders each one placed. Add a
+column in a new migration, or a column to a query's `SELECT`, and run it
+again: `prepare` rewrites the snapshot, and its tab shows the change.
 
-```nomi-run manual read-only:db/migrations/* read-only:db/main.snapshot.json
+```nomi-run manual tool:sqlkit/prepare read-only:db/main.snapshot.json
 // FILE: main.nomi
 // The shop on a fresh in-memory database: build the schema from the
 // migrations, add a user, place an order, mark it paid, read the user back
@@ -1465,6 +1917,7 @@ name = "shop"
 entry_points = ["main"]
 ```
 <!-- expect
+db/main.snapshot.json is up to date: 2 tables, 9 queries (0 SQLite rejects)
 order 1 is paid (1 row changed)
 user 1: ada@example.com (Ada)
 ada@example.com: orders 1, last order 1
@@ -1539,19 +1992,286 @@ snapshot, and shows the same errors as `nomi check` at the SQL they are
 about. Say you misspell `email` in `user_by_email`. The editor first says
 the snapshot does not describe the new SQL, and offers a quick fix that runs
 `prepare`; it never runs `prepare` on its own. Once `prepare` has run,
-SQLite's own error points at the word:
+SQLite's own error points at the word, as in this example, which runs
+`prepare` first:
 
-```console
-error: no such column: emial
- --> queries.nomi:9:20
-  |
-9 |         SELECT id, emial, name, created_at
-  |                    ^^^^^
-  = help: reported by SQLite when `nomi tool sqlkit prepare` described `user_by_email`
+```nomi-run manual error tool:sqlkit/prepare read-only:db/main.snapshot.json
+// FILE: queries.nomi
+import {
+    std/instant.Instant
+    schema.{Order, OrderStatus, User}
+    sqlkit
+}
+
+/// The user with this email, if any.
+pub sqlkit.query! user_by_email(email: String) -> Maybe<User> Sql`
+        SELECT id, emial, name, created_at
+        FROM users
+        WHERE email = @email
+    `
+
+/// Add a user, answering its id.
+pub sqlkit.query! insert_user(email: String, name: Maybe<String>) -> Int Sql`
+        INSERT INTO users (email, name) VALUES (@email, @name)
+        RETURNING id
+    `
+
+/// Place an order for a user.
+pub sqlkit.query! insert_order(user_id: Int, total: Decimal) -> Int Sql`
+        INSERT INTO orders (user_id, total) VALUES (@user_id, @total)
+        RETURNING id
+    `
+
+/// Change an order's status: the number of orders changed.
+pub sqlkit.query! set_status(id: Int, status: OrderStatus) -> Changed Sql`
+        UPDATE orders SET status = @status WHERE id = @id
+    `
+
+/// One order.
+pub sqlkit.query! order(id: Int) -> Order Sql`
+        SELECT id, user_id, status, total, placed_at, shipped_on
+        FROM orders
+        WHERE id = @id
+    `
+
+/// A user's orders, newest first, each with the user's email.
+pub sqlkit.query! orders_for_user(user_id: Int, limit: Int) Sql`
+        SELECT o.id, o.status, o.total, o.placed_at, u.email
+        FROM orders o
+        JOIN users u ON u.id = o.user_id
+        WHERE o.user_id = @user_id
+        ORDER BY o.placed_at DESC, o.id DESC
+        LIMIT @limit
+    `
+
+/// Every user with the number of orders they placed, including those who
+/// placed none.
+pub sqlkit.query! order_counts() Sql`
+        SELECT u.email, max(o.id) AS "last_order?: Int", count(o.id) AS "orders!: Int"
+        FROM users u
+        LEFT JOIN orders o ON o.user_id = u.id
+        GROUP BY u.id
+        ORDER BY u.email
+    `
+
+/// Revenue per customer from paid and shipped orders since a moment. SQLite
+/// declares no type for a sum; the `CAST` declares it DECIMAL(12, 2), so it
+/// reads back at scale 2.
+pub sqlkit.query! revenue_since(since: Instant) -> List<CustomerRevenue> Sql`
+        SELECT u.id AS user_id, u.email,
+               count(*) AS "order_count!",
+               CAST(sum(o.total) AS DECIMAL(12, 2)) AS "revenue!"
+        FROM users u
+        JOIN orders o ON o.user_id = u.id
+        WHERE o.status IN ('paid', 'shipped') AND o.placed_at >= @since
+        GROUP BY u.id, u.email
+        ORDER BY revenue DESC
+    `
+
+/// Every order, streamed.
+pub sqlkit.query! all_orders() -> Rows<Order> Sql`
+        SELECT id, user_id, status, total, placed_at, shipped_on FROM orders ORDER BY id
+    `
+
+/// A customer's revenue.
+pub struct CustomerRevenue {
+    user_id: Int
+    email: String
+    order_count: Int
+    revenue: Decimal
+}
+
+derive Equatable for CustomerRevenue
+
+// FILE: schema.nomi
+// The shop's database: `User` and `Order` rows, the `OrderStatus` enum,
+// and `migrations`, all generated from db/main.snapshot.json (see them with
+// `nomi expand schema.nomi`).
+import sqlkit
+
+/// The shop's SQLite database.
+pub sqlkit.database! main
+
+// FILE: db/migrations/20261019120000_users_and_orders.sql
+CREATE TABLE users (
+    id          INTEGER PRIMARY KEY,
+    email       TEXT NOT NULL UNIQUE,
+    name        TEXT,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE orders (
+    id          INTEGER PRIMARY KEY,
+    user_id     INTEGER NOT NULL REFERENCES users (id),
+    status      TEXT NOT NULL DEFAULT 'pending'
+                CHECK (status IN ('pending', 'paid', 'shipped', 'cancelled')),
+    -- SQLite keeps a DECIMAL as a 64-bit float, exact to 15 digits.
+    total       DECIMAL(12, 2) NOT NULL,
+    placed_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+// FILE: db/migrations/20261102090000_orders_shipped_on.sql
+ALTER TABLE orders ADD COLUMN shipped_on DATE;
+
+// FILE: db/main.snapshot.json
+{
+  "format": 2,
+  "database": "main",
+  "dialect": "sqlite",
+  "migrations": "fd5b73c2f9a9f117",
+  "tables": [
+    {
+      "name": "orders",
+      "migration": "db/migrations/20261019120000_users_and_orders.sql",
+      "line": 8,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "nullable": false, "primary_key": true, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 9},
+        {"name": "user_id", "type_name": "INTEGER", "nullable": false, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 10},
+        {"name": "status", "type_name": "TEXT", "nullable": false, "primary_key": false, "has_default": true, "values": ["pending", "paid", "shipped", "cancelled"], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 11},
+        {"name": "total", "type_name": "DECIMAL(12, 2)", "nullable": false, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 14},
+        {"name": "placed_at", "type_name": "TIMESTAMPTZ", "nullable": false, "primary_key": false, "has_default": true, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 15},
+        {"name": "shipped_on", "type_name": "DATE", "nullable": true, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261102090000_orders_shipped_on.sql", "line": 1}
+      ]
+    },
+    {
+      "name": "users",
+      "migration": "db/migrations/20261019120000_users_and_orders.sql",
+      "line": 1,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "nullable": false, "primary_key": true, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 2},
+        {"name": "email", "type_name": "TEXT", "nullable": false, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 3},
+        {"name": "name", "type_name": "TEXT", "nullable": true, "primary_key": false, "has_default": false, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 4},
+        {"name": "created_at", "type_name": "TIMESTAMPTZ", "nullable": false, "primary_key": false, "has_default": true, "values": [], "migration": "db/migrations/20261019120000_users_and_orders.sql", "line": 5}
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "file": "queries.nomi",
+      "name": "all_orders",
+      "sql": "SELECT id, user_id, status, total, placed_at, shipped_on FROM orders ORDER BY id",
+      "params": 0,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "orders", "column": "id", "nullable": false},
+        {"name": "user_id", "type_name": "INTEGER", "table": "orders", "column": "user_id", "nullable": false},
+        {"name": "status", "type_name": "TEXT", "table": "orders", "column": "status", "nullable": false},
+        {"name": "total", "type_name": "DECIMAL(12, 2)", "table": "orders", "column": "total", "nullable": false},
+        {"name": "placed_at", "type_name": "TIMESTAMPTZ", "table": "orders", "column": "placed_at", "nullable": false},
+        {"name": "shipped_on", "type_name": "DATE", "table": "orders", "column": "shipped_on", "nullable": true}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "insert_order",
+      "sql": "INSERT INTO orders (user_id, total) VALUES (?1, ?2) RETURNING id",
+      "params": 2,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "orders", "column": "id", "nullable": false}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "insert_user",
+      "sql": "INSERT INTO users (email, name) VALUES (?1, ?2) RETURNING id",
+      "params": 2,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "users", "column": "id", "nullable": false}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "order",
+      "sql": "SELECT id, user_id, status, total, placed_at, shipped_on FROM orders WHERE id = ?1",
+      "params": 1,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "orders", "column": "id", "nullable": false},
+        {"name": "user_id", "type_name": "INTEGER", "table": "orders", "column": "user_id", "nullable": false},
+        {"name": "status", "type_name": "TEXT", "table": "orders", "column": "status", "nullable": false},
+        {"name": "total", "type_name": "DECIMAL(12, 2)", "table": "orders", "column": "total", "nullable": false},
+        {"name": "placed_at", "type_name": "TIMESTAMPTZ", "table": "orders", "column": "placed_at", "nullable": false},
+        {"name": "shipped_on", "type_name": "DATE", "table": "orders", "column": "shipped_on", "nullable": true}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "order_counts",
+      "sql": "SELECT u.email, max(o.id) AS \"last_order\", count(o.id) AS \"orders\" FROM users u LEFT JOIN orders o ON o.user_id = u.id GROUP BY u.id ORDER BY u.email",
+      "params": 0,
+      "columns": [
+        {"name": "email", "type_name": "TEXT", "table": "users", "column": "email", "nullable": false},
+        {"name": "last_order", "type_name": "", "table": "", "column": "", "nullable": true},
+        {"name": "orders", "type_name": "", "table": "", "column": "", "nullable": true}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "orders_for_user",
+      "sql": "SELECT o.id, o.status, o.total, o.placed_at, u.email FROM orders o JOIN users u ON u.id = o.user_id WHERE o.user_id = ?1 ORDER BY o.placed_at DESC, o.id DESC LIMIT ?2",
+      "params": 2,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "orders", "column": "id", "nullable": false},
+        {"name": "status", "type_name": "TEXT", "table": "orders", "column": "status", "nullable": false},
+        {"name": "total", "type_name": "DECIMAL(12, 2)", "table": "orders", "column": "total", "nullable": false},
+        {"name": "placed_at", "type_name": "TIMESTAMPTZ", "table": "orders", "column": "placed_at", "nullable": false},
+        {"name": "email", "type_name": "TEXT", "table": "users", "column": "email", "nullable": false}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "revenue_since",
+      "sql": "SELECT u.id AS user_id, u.email, count(*) AS \"order_count\", CAST(sum(o.total) AS DECIMAL(12, 2)) AS \"revenue\" FROM users u JOIN orders o ON o.user_id = u.id WHERE o.status IN ('paid', 'shipped') AND o.placed_at >= ?1 GROUP BY u.id, u.email ORDER BY revenue DESC",
+      "params": 1,
+      "columns": [
+        {"name": "user_id", "type_name": "INTEGER", "table": "users", "column": "id", "nullable": false},
+        {"name": "email", "type_name": "TEXT", "table": "users", "column": "email", "nullable": false},
+        {"name": "order_count", "type_name": "", "table": "", "column": "", "nullable": true},
+        {"name": "revenue", "type_name": "DECIMAL(12, 2)", "table": "", "column": "", "nullable": true}
+      ],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "set_status",
+      "sql": "UPDATE orders SET status = ?1 WHERE id = ?2",
+      "params": 2,
+      "columns": [],
+      "error": null
+    },
+    {
+      "file": "queries.nomi",
+      "name": "user_by_email",
+      "sql": "SELECT id, email, name, created_at FROM users WHERE email = ?1",
+      "params": 1,
+      "columns": [
+        {"name": "id", "type_name": "INTEGER", "table": "users", "column": "id", "nullable": false},
+        {"name": "email", "type_name": "TEXT", "table": "users", "column": "email", "nullable": false},
+        {"name": "name", "type_name": "TEXT", "table": "users", "column": "name", "nullable": true},
+        {"name": "created_at", "type_name": "TIMESTAMPTZ", "table": "users", "column": "created_at", "nullable": false}
+      ],
+      "error": null
+    }
+  ]
+}
+
+// FILE: nomi.toml
+[module]
+name = "shop"
+entry_points = ["main"]
 ```
+<!-- expect
+wrote db/main.snapshot.json: 2 tables, 9 queries (1 SQLite rejects)
+queries.nomi:9:20: no such column: emial
+queries.nomi:9:20: help: reported by SQLite when `nomi tool sqlkit prepare` described `user_by_email`
+-->
 
-This page cannot run `prepare`, so the same edit in an example here stops
-at the first error, that the snapshot is out of date.
+`prepare` records SQLite's error in the snapshot, which counts it among
+the queries SQLite rejects, and the compiler reports it at the query.
 
 A field of the wrong type is an error at its column, and so is a nullable
 column read into a field that is not a `Maybe`. Inside a query's SQL the
@@ -1614,9 +2334,9 @@ database instead replaces the field with `with App.db = db` in its `setup`.
 A test group's `setup` runs before each test and hands it a value, as the
 [Testing](/testing/#groups-and-setup) chapter explains. In the shop's
 `shop_test.nomi`, the value is a fresh in-memory database with the shop's
-schema. This example runs the shop's eleven tests:
+schema. This example runs `prepare`, then the shop's eleven tests:
 
-```nomi-run manual read-only:db/migrations/* read-only:db/main.snapshot.json
+```nomi-run manual tool:sqlkit/prepare read-only:db/main.snapshot.json
 // FILE: shop_test.nomi
 import {
     std/duration.Duration
@@ -2090,6 +2810,7 @@ name = "shop"
 entry_points = ["main"]
 ```
 <!-- expect
+db/main.snapshot.json is up to date: 2 tables, 9 queries (0 SQLite rejects)
 ok the shop / a user reads back as its row
 ok the shop / a second user with the same email breaks the unique constraint
 ok the shop / an order reads back with its enum status and decimal total
