@@ -4271,14 +4271,14 @@ T
 C internal/irbuild/testdata/check_project.nomi@7f0fe24b1bc2aca5
 E 0
 N 0
-H 8a7387e24053852d10a8579ceb451d2cf990f87f65d2b29058c8ae8948925683
+H 19845bdd207b1256a62fdd3a196cdc90f7743bfd4ac294e00e18aba02eaaaa67
 T private import count is 1: True
 T private import says private: True
 T no manifest is clean: True
 T a manifest naming the wrong entry gives 2: True
 T it names main: True
 T it names other: True
-T first diagnostic line is 1, col 1
+T first diagnostic line is 1, col 12
 T
 C internal/irbuild/testdata/check_shape.nomi@60ab139a1a953452
 E 0
