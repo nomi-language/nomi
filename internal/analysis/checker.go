@@ -171,6 +171,16 @@ type checker struct {
 	// collection literal with no expected type and no typed element before
 	// it (checkLitElem), whose error says to qualify it.
 	firstLitElem *ast.DotVariant
+	// inFirstLitElem is true while the first element of such a literal is
+	// checked, and false inside a later one: a bare variant refused in it
+	// is the one to qualify, and the hint says so.
+	inFirstLitElem bool
+	// unresolvedVariants counts the bare variants refused for want of an
+	// enum (reportUnresolvedVariant), and quietVariants, while above zero,
+	// keeps those refusals from being reported: checkLitElem sets it for
+	// the elements after one that had one.
+	unresolvedVariants int
+	quietVariants      int
 	// currentValues is what each bare `..` checked so far stands for,
 	// recorded by the update that owns its position (current_value.go).
 	currentValues map[*ast.CurrentValue]currentAt
@@ -634,7 +644,7 @@ func (c *checker) resolveVariantPrefixInValuePos(typeExpr ast.TypeExpr, line, co
 		// user sees the same message whether they wrote a bare `.Variant`
 		// or a literal-attach `#.Variant{...}`.
 		if c.stagedEnum() == nil {
-			c.errors = append(c.errors, c.dotVariantNoEnumError(t.Name, t.Line, t.Col))
+			c.reportUnresolvedVariant(c.dotVariantNoEnumError(t.Name, t.Line, t.Col), t.Name, nil)
 			return nil, nil, "", false
 		}
 		et := c.stagedEnum()
@@ -886,6 +896,36 @@ func (c *checker) stagedEnum() *EnumType {
 	return et
 }
 
+// reportUnresolvedVariant reports e, the refusal of a dot-leading variant
+// named name that no enum resolves (dv when it is a `.Variant` expression).
+//
+// A refusal because nothing at the position determines a type (no expected
+// type, or one still open) is counted (unresolvedVariants), and is not
+// reported while an earlier element of the literal it is in had one
+// (quietVariants): those later ones resolve once the first is qualified. A
+// variant refused that way in a literal's first element gets the hint to
+// qualify it, since the later elements take the enum it names. A refusal
+// against a type that is not an enum is its own error, and always reported.
+func (c *checker) reportUnresolvedVariant(e TypeError, name string, dv *ast.DotVariant) {
+	if c.expectedAt == nil || c.expectedTypeIsOpen() {
+		c.unresolvedVariants++
+		if c.quietVariants > 0 {
+			return
+		}
+		switch {
+		case dv != nil && c.firstLitElem == dv:
+			e = e.WithHint("qualify the first element of the literal, and the bare variants after it take its enum")
+		case c.inFirstLitElem && c.expectedAt == nil:
+			written := "this variant"
+			if enums := c.enumsForVariant(name); len(enums) == 1 {
+				written = "`" + enums[0] + "." + name + "`"
+			}
+			e = e.WithHint("qualify " + written + " in the literal's first element, and the bare variants at its place in the later elements take its enum")
+		}
+	}
+	c.errors = append(c.errors, e)
+}
+
 // dotVariantNoEnumError is the error for a `.Variant` at line and col that no
 // expected enum resolves. A position whose expected type is still open, a
 // type parameter of the function being called that nothing has solved
@@ -960,10 +1000,7 @@ func (c *checker) checkDotVariant(n *ast.DotVariant) Type {
 				e = e.WithHint(fmt.Sprintf("a constructor as a function value is written qualified, `%s.%s`", et.Name, n.Name))
 			}
 		}
-		if c.firstLitElem == n {
-			e = e.WithHint("qualify the first element of the literal, and the bare variants after it take its enum")
-		}
-		c.errors = append(c.errors, e)
+		c.reportUnresolvedVariant(e, n.Name, n)
 		return nil
 	}
 	et := c.stagedEnum()
@@ -13727,9 +13764,10 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 	}
 
 	var elemTy Type
+	var pos litPosition
 	itemTys := make([]Type, 0, len(n.Items))
 	for _, item := range n.Items {
-		ty := c.checkLitElem(item, elemTy)
+		ty := c.checkLitElem(&pos, item, elemTy)
 		if ty == nil {
 			continue
 		}
@@ -13741,6 +13779,12 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 		elemTy = joined
 	}
 
+	// A bare variant no enum resolved leaves the literal's type undecided,
+	// and that variant's error is the one to report (checkLitElem): a type
+	// with a hole in it would be refused again where it is used.
+	if pos.unresolved {
+		return nil
+	}
 	if elemTy == nil {
 		elemTy = c.freshTypeVar()
 	}
@@ -13899,7 +13943,23 @@ func (c *checker) joinLitElem(have, ty Type) (Type, bool) {
 // `%{N.A => 0, .C => 1}`, `[%{N.A => 0}, %{.C => 1}]`. Resolution runs left
 // to right, so a bare variant before every qualified one resolves against
 // nothing (`[.Red, Color.Green]` is refused at `.Red`).
-func (c *checker) checkLitElem(item ast.Node, have Type) Type {
+//
+// pos is the literal's state at this position. Once an element has a bare
+// variant no enum resolves, the elements after it report none: the fix is
+// to qualify that one (`[#(.Small, ...), #(.Large, ...)]` is one error, at
+// `.Small`), and the later ones would resolve once it is.
+func (c *checker) checkLitElem(pos *litPosition, item ast.Node, have Type) Type {
+	first := !pos.started
+	pos.started = true
+	if pos.unresolved {
+		c.quietVariants++
+		defer func() { c.quietVariants-- }()
+	}
+	prevFirst := c.inFirstLitElem
+	c.inFirstLitElem = first && have == nil
+	defer func() { c.inFirstLitElem = prevFirst }()
+	before := c.unresolvedVariants
+	defer func() { pos.unresolved = pos.unresolved || c.unresolvedVariants > before }()
 	if have != nil && enumInType(have, 0) {
 		return c.checkNodeExpecting(item, have)
 	}
@@ -13909,6 +13969,15 @@ func (c *checker) checkLitElem(item ast.Node, have Type) Type {
 		defer func() { c.firstLitElem = prev }()
 	}
 	return c.checkNode(item)
+}
+
+// litPosition is what checkLitElem keeps about one position of a collection
+// literal (its items, or a map's keys or values) across its elements.
+type litPosition struct {
+	started bool
+	// unresolved is true once an element had a bare variant no enum
+	// resolves.
+	unresolved bool
 }
 
 // bareVariantOf is the dot-leading variant item is, written bare (`.Red`) or
@@ -13989,8 +14058,9 @@ func (c *checker) checkVectorLit(n *ast.VectorLit) Type {
 	}
 
 	var elemTy Type
+	var pos litPosition
 	for _, item := range n.Items {
-		ty := c.checkLitElem(item, elemTy)
+		ty := c.checkLitElem(&pos, item, elemTy)
 		if ty == nil {
 			continue
 		}
@@ -13999,6 +14069,9 @@ func (c *checker) checkVectorLit(n *ast.VectorLit) Type {
 			c.report(errAt(item, c.typef("vector element type mismatch: expected %s, got %s", elemTy, ty)).WithHint(mismatchHint(elemTy, ty)))
 		}
 		elemTy = joined
+	}
+	if pos.unresolved {
+		return nil
 	}
 	if elemTy == nil {
 		elemTy = c.freshTypeVar()
@@ -14031,8 +14104,9 @@ func (c *checker) checkSetLit(n *ast.SetLit) Type {
 	}
 
 	var elemTy Type
+	var pos litPosition
 	for _, item := range n.Items {
-		ty := c.checkLitElem(item, elemTy)
+		ty := c.checkLitElem(&pos, item, elemTy)
 		if ty == nil {
 			continue
 		}
@@ -14041,6 +14115,9 @@ func (c *checker) checkSetLit(n *ast.SetLit) Type {
 			c.report(errAt(item, c.typef("set element type mismatch: expected %s, got %s", elemTy, ty)).WithHint(mismatchHint(elemTy, ty)))
 		}
 		elemTy = joined
+	}
+	if pos.unresolved {
+		return nil
 	}
 	if elemTy == nil {
 		elemTy = c.freshTypeVar()
@@ -14069,8 +14146,9 @@ func (c *checker) checkSetLitExpecting(n *ast.SetLit, elemTy Type) Type {
 // into a discarded local subs map.
 func (c *checker) checkListSpreadLit(n *ast.ListSpreadLit) Type {
 	var elemTy Type
+	var pos litPosition
 	for _, h := range n.Heads {
-		ht := c.checkLitElem(h, elemTy)
+		ht := c.checkLitElem(&pos, h, elemTy)
 		if ht == nil {
 			continue
 		}
@@ -14101,6 +14179,9 @@ func (c *checker) checkListSpreadLit(n *ast.ListSpreadLit) Type {
 					"list spread tail element type mismatch: %s vs %s", elemTy, lt.Elem))
 			}
 		}
+	}
+	if pos.unresolved {
+		return nil
 	}
 	if elemTy == nil {
 		elemTy = c.freshTypeVar()
@@ -14236,9 +14317,10 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 	}
 
 	var keyTy, valTy Type
+	var keyPos, valPos litPosition
 	for _, entry := range n.Entries {
-		kt := c.checkLitElem(entry.Key, keyTy)
-		vt := c.checkLitElem(entry.Value, valTy)
+		kt := c.checkLitElem(&keyPos, entry.Key, keyTy)
+		vt := c.checkLitElem(&valPos, entry.Value, valTy)
 		if kt != nil {
 			joined, ok := c.joinLitElem(keyTy, kt)
 			if !ok {
@@ -14253,6 +14335,9 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 			}
 			valTy = joined
 		}
+	}
+	if keyPos.unresolved || valPos.unresolved {
+		return nil
 	}
 	if keyTy == nil {
 		keyTy = c.freshTypeVar()
@@ -16424,7 +16509,7 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 	// as the call-form / list-form dot-leading paths.
 	if dvt, ok := n.TypeName.(*ast.DotVariantType); ok {
 		if c.stagedEnum() == nil {
-			c.errors = append(c.errors, c.dotVariantNoEnumError(dvt.Name, dvt.Line, dvt.Col))
+			c.reportUnresolvedVariant(c.dotVariantNoEnumError(dvt.Name, dvt.Line, dvt.Col), dvt.Name, nil)
 			for _, f := range n.Fields {
 				c.checkNode(f.Value)
 			}

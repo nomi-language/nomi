@@ -3,6 +3,8 @@ package analysis_test
 import (
 	"strings"
 	"testing"
+
+	"github.com/nomi-language/nomi/internal/frontend"
 )
 
 // A bare variant in a collection literal with no expected type resolves
@@ -127,5 +129,72 @@ func TestDotVariant_ExpectedTypeWinsOverTheFirstElement(t *testing.T) {
 	errs := checkEarlierElem(t, "  xs: List<M> = [N.A, .Z]\n  _ = xs")
 	if len(errs) != 1 || !strings.HasPrefix(errs[0], "list element type mismatch: expected M, got N") {
 		t.Fatalf("want only the mismatch at N.A, got:\n%s", strings.Join(errs, "\n"))
+	}
+}
+
+const tableDecls = "enum Size {\n  Small\n  Large\n}\n\nenum Color {\n  Red\n  Blue\n}\n\n"
+
+func checkTable(t *testing.T, body string) []string {
+	t.Helper()
+	_, errs := checkSourceWithStdlib(tableDecls + "fn main() {\n" + body + "\n}\n")
+	var out []string
+	for _, e := range errs {
+		out = append(out, diagText(e))
+	}
+	return out
+}
+
+// A table whose first row has a bare variant no enum resolves reports that
+// variant once, with the qualified name to write, and nothing for the bare
+// variants of later rows: once the first row's is qualified, they resolve.
+// Each later row used to report its own, and its `[.Blue]` the hint to
+// qualify the first element of a list it is already after.
+func TestDotVariant_AnUnresolvedFirstRowIsReportedOnce(t *testing.T) {
+	want := ".Small requires a determinable enum type at this position; annotate the binding or qualify the variant\n" +
+		"help: qualify `Size.Small` in the literal's first element, and the bare variants at its place in the later elements take its enum"
+	cases := map[string]string{
+		"two rows":   "  cases = [#(.Small, [Color.Red]), #(.Large, [.Blue])]\n  _ = cases",
+		"three rows": "  cases = [\n    #(.Small, [Color.Red]),\n    #(.Large, [.Blue]),\n    #(.Small, [.Red, .Blue]),\n  ]\n  _ = cases",
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			got := checkTable(t, body)
+			if len(got) == 0 {
+				t.Fatal("the checker accepts a bare variant that no enum resolves")
+			}
+			if len(got) != 1 || got[0] != want {
+				t.Fatalf("want the one error\n%s\ngot %d:\n%s", want, len(got), strings.Join(got, "\n"))
+			}
+		})
+	}
+}
+
+// A `subtests` table's rows are not reported as undetermined on top of it.
+func TestDotVariant_AnUnresolvedFirstRowOfASubtestsTableIsReportedOnce(t *testing.T) {
+	src := tableDecls + "test \"sizes\" {\n" +
+		"  cases = [\n    #(\"a\", .Small, [Color.Red]),\n    #(\"b\", .Large, [.Blue]),\n    #(\"c\", .Small, [.Red, .Blue]),\n  ]\n" +
+		"  subtests cases, #(name, size, colors), name {\n    assert size == Size.Small or colors == [Color.Red]\n  }\n}\n"
+	got := frontEndErrors(t, src, frontend.Mode{Tests: true})
+	want := ":13:12: .Small requires a determinable enum type at this position; annotate the binding or qualify the variant\n" +
+		":13:12: help: qualify `Size.Small` in the literal's first element, and the bare variants at its place in the later elements take its enum"
+	if len(got) != 2 || strings.Join(got, "\n") != want {
+		t.Fatalf("want the one error\n%s\ngot %d:\n%s", want, len(got), strings.Join(got, "\n"))
+	}
+}
+
+// Qualifying the first row's variant resolves every row.
+func TestDotVariant_AQualifiedFirstRowResolvesTheTable(t *testing.T) {
+	if got := checkTable(t, "  cases = [#(Size.Small, [Color.Red]), #(.Large, [.Blue])]\n  _ = cases"); len(got) != 0 {
+		t.Fatalf("the checker rejects the table:\n%s", strings.Join(got, "\n"))
+	}
+}
+
+// A refusal against a type that is not an enum does not follow from an
+// earlier element's, and a later row still reports it.
+func TestDotVariant_AVariantAgainstANonEnumIsStillReported(t *testing.T) {
+	got := checkTable(t, "  cases = [#(.Small, 1), #(.Large, Int.abs(.Red))]\n  _ = cases")
+	if len(got) != 2 || !strings.HasPrefix(got[0], ".Small requires a determinable enum type") ||
+		got[1] != ".Red resolves only to enum variants, but the expected type at this position is Int" {
+		t.Fatalf("want .Small's refusal and .Red's, got %d:\n%s", len(got), strings.Join(got, "\n"))
 	}
 }

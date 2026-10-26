@@ -9,10 +9,10 @@ import (
 
 // frontEndErrors checks src as `nomi check` does and answers its
 // diagnostics, one per line.
-func frontEndErrors(t *testing.T, src string) []string {
+func frontEndErrors(t *testing.T, src string, mode frontend.Mode) []string {
 	t.Helper()
 	c := frontend.New(frontend.Config{})
-	nodes, err := c.Prepare(src, frontend.Mode{})
+	nodes, err := c.Prepare(src, mode)
 	if err != nil {
 		t.Fatalf("prepare: %v", err)
 	}
@@ -54,7 +54,7 @@ func TestReservedName_OneErrorWordedForTheDeclaration(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			errs := frontEndErrors(t, tc.src+"\nfn main() {\n}\n")
+			errs := frontEndErrors(t, tc.src+"\nfn main() {\n}\n", frontend.Mode{})
 			if len(errs) == 0 {
 				t.Fatalf("the front end accepts a declaration of a reserved name:\n%s", tc.src)
 			}
