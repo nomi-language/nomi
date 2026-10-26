@@ -7,7 +7,7 @@ description: "Check that every bracket, brace and parenthesis in a string is clo
 
 Check that every bracket, brace and parenthesis in a string is closed by its own kind, in order.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/matching-brackets) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/matching-brackets) (MIT). Listed under [Parsing & Validation](/examples/?subject=parsing-and-validation).
 
 ```nomi-run
 // FILE: matching_brackets.nomi

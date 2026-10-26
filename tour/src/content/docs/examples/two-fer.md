@@ -7,7 +7,7 @@ description: "Say who gets one of two cookies: \"One for Alice, one for me.\", o
 
 Say who gets one of two cookies: "One for Alice, one for me.", or "you" when no name is given.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/two-fer) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/two-fer) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
 
 ```nomi-run
 // FILE: two_fer.nomi

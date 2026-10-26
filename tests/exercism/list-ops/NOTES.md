@@ -1,5 +1,7 @@
 # List Ops
 
+Subject: Collections & Algorithms
+
 Implement append, concatenate, filter, length, map, both folds and reverse without the built-in list functions.
 
 Adapted from Exercism problem-specifications (MIT), exercises/list-ops.

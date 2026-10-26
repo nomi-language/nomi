@@ -7,7 +7,7 @@ description: "Classify a triangle by its three side lengths as equilateral, isos
 
 Classify a triangle by its three side lengths as equilateral, isosceles or scalene.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/triangle) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/triangle) (MIT). Listed under [Numbers & Math](/examples/?subject=numbers-and-math).
 
 ```nomi-run
 // FILE: triangle.nomi

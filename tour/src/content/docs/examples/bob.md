@@ -7,7 +7,7 @@ description: "Answer a remark the way a lackadaisical teenager would, depending 
 
 Answer a remark the way a lackadaisical teenager would, depending on whether it is a question, a shout, both, or silence.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/bob) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/bob) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
 
 ```nomi-run
 // FILE: bob.nomi

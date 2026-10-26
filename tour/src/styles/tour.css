@@ -1190,3 +1190,44 @@ dialog.nomi-modal::backdrop {
      50ch, and this sentence is 45 characters — a tighter cap only forces a
      wrap that orphans the last word under the mark. */
 }
+
+/* The Examples intro's filter (tour-client.mjs's filterExamples): a row of
+   toggle buttons per kind. The page ships it hidden; the script shows it. */
+.sl-markdown-content .nomi-examples-filter[hidden] { display: none; }
+.sl-markdown-content .nomi-examples-filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+.sl-markdown-content .nomi-examples-filter-group > span {
+  font-weight: 600;
+  min-width: 4.5rem;
+}
+.sl-markdown-content .nomi-examples-filter button {
+  font: inherit;
+  font-size: var(--sl-text-sm);
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sl-color-text);
+  cursor: pointer;
+}
+.sl-markdown-content .nomi-examples-filter button:hover {
+  border-color: var(--sl-color-text-accent);
+}
+.sl-markdown-content .nomi-examples-filter button[aria-pressed="true"] {
+  background: var(--sl-color-text-accent);
+  border-color: var(--sl-color-text-accent);
+  color: var(--sl-color-black);
+}
+.sl-markdown-content .nomi-examples-filter button:focus-visible {
+  outline: 2px solid var(--sl-color-text-accent);
+  outline-offset: 2px;
+}
+.sl-markdown-content .nomi-examples-count {
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+}

@@ -7,7 +7,7 @@ description: "Pick out the candidates that are anagrams of a word, ignoring case
 
 Pick out the candidates that are anagrams of a word, ignoring case, where a word is not an anagram of itself.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/anagram) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/anagram) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
 
 ```nomi-run
 // FILE: anagram.nomi

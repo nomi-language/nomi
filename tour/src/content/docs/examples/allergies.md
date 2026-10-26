@@ -7,7 +7,7 @@ description: "Decode an allergy score into the allergens it includes."
 
 Decode an allergy score into the allergens it includes.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/allergies) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/allergies) (MIT). Listed under [Numbers & Math](/examples/?subject=numbers-and-math).
 
 ```nomi-run
 // FILE: allergies.nomi

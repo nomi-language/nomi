@@ -1,5 +1,7 @@
 # Queen Attack
 
+Subject: Games & Simulation
+
 Place two queens on a chessboard and say whether they can attack each other.
 
 Adapted from Exercism problem-specifications (MIT), exercises/queen-attack.

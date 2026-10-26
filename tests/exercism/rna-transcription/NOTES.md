@@ -1,5 +1,7 @@
 # RNA Transcription
 
+Subject: Encoding & Ciphers
+
 Turn a DNA strand into its RNA complement: G to C, C to G, T to A and A to U.
 
 Adapted from Exercism problem-specifications (MIT), exercises/rna-transcription.

@@ -1,5 +1,7 @@
 # Leap
 
+Subject: Dates & Time
+
 Decide whether a year is a leap year in the Gregorian calendar.
 
 Adapted from Exercism problem-specifications (MIT), exercises/leap.

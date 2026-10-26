@@ -7,7 +7,7 @@ description: "Transpose lines of text, padding short lines on the left of a colu
 
 Transpose lines of text, padding short lines on the left of a column with spaces and never on the right.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/transpose) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/transpose) (MIT). Listed under [Grids & Matrices](/examples/?subject=grids-and-matrices).
 
 ```nomi-run
 // FILE: transpose.nomi

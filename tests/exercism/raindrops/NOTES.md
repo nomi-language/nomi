@@ -1,5 +1,7 @@
 # Raindrops
 
+Subject: Numbers & Math
+
 Turn a number into raindrop sounds: "Pling" for a factor of 3, "Plang" for 5,
 "Plong" for 7, or the number itself when it has none of them.
 

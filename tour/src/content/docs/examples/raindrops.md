@@ -7,7 +7,7 @@ description: "Turn a number into raindrop sounds: \"Pling\" for a factor of 3, \
 
 Turn a number into raindrop sounds: "Pling" for a factor of 3, "Plang" for 5, "Plong" for 7, or the number itself when it has none of them.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/raindrops) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/raindrops) (MIT). Listed under [Numbers & Math](/examples/?subject=numbers-and-math).
 
 ```nomi-run
 // FILE: raindrops.nomi

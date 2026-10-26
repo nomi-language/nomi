@@ -7,7 +7,7 @@ description: "Write a number from 1 to 3999 in Roman numerals."
 
 Write a number from 1 to 3999 in Roman numerals.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/roman-numerals) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/roman-numerals) (MIT). Listed under [Encoding & Ciphers](/examples/?subject=encoding-and-ciphers).
 
 ```nomi-run
 // FILE: roman_numerals.nomi

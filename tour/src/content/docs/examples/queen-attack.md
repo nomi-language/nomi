@@ -7,7 +7,7 @@ description: "Place two queens on a chessboard and say whether they can attack e
 
 Place two queens on a chessboard and say whether they can attack each other.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/queen-attack) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/queen-attack) (MIT). Listed under [Games & Simulation](/examples/?subject=games-and-simulation).
 
 ```nomi-run
 // FILE: queen_attack.nomi

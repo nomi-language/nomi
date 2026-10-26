@@ -7,7 +7,7 @@ description: "Fill a square grid with 1 to n² in a clockwise spiral from the to
 
 Fill a square grid with 1 to n² in a clockwise spiral from the top left corner.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/spiral-matrix) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/spiral-matrix) (MIT). Listed under [Grids & Matrices](/examples/?subject=grids-and-matrices).
 
 ```nomi-run
 // FILE: spiral_matrix.nomi

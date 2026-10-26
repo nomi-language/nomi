@@ -7,7 +7,7 @@ description: "Find the cells of a grid that are the largest in their row and the
 
 Find the cells of a grid that are the largest in their row and the smallest in their column.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/saddle-points) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/saddle-points) (MIT). Listed under [Grids & Matrices](/examples/?subject=grids-and-matrices).
 
 ```nomi-run
 // FILE: saddle_points.nomi

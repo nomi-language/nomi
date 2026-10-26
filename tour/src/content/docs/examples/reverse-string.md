@@ -7,7 +7,7 @@ description: "Reverse a string by its characters as a reader sees them, so combi
 
 Reverse a string by its characters as a reader sees them, so combining marks stay on their letters.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/reverse-string) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/reverse-string) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
 
 ```nomi-run
 // FILE: reverse_string.nomi

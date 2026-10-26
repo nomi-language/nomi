@@ -1,5 +1,7 @@
 # Clock
 
+Subject: Dates & Time
+
 A time of day without a date that wraps when minutes are added or taken away.
 
 Adapted from Exercism problem-specifications (MIT), exercises/clock.

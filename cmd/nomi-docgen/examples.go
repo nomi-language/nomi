@@ -1,7 +1,8 @@
 package main
 
 // The tour's Examples section: one page per Exercism exercise under
-// tests/exercism, and an intro page with a table of them.
+// tests/exercism, an intro page with a table of them, and the section's
+// sidebar (_sidebar.json), which groups the pages by subject.
 //
 //	go run ./cmd/nomi-docgen -examples tests/exercism tour/src/content/docs/examples
 //
@@ -10,7 +11,9 @@ package main
 // while they differ from what this writes.
 
 import (
+	"encoding/json"
 	"fmt"
+	"html"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -26,6 +29,7 @@ import (
 type exercise struct {
 	slug        string
 	title       string
+	subject     subject
 	description string // NOTES.md's first paragraph, on one line
 	specPath    string // `exercises/<slug>` in problem-specifications
 	choices     string // the body of NOTES.md's `## Choices` section
@@ -38,11 +42,34 @@ type exerciseFile struct {
 	text string
 }
 
+// subject is the group an example is listed under, in the sidebar and in
+// the intro's table. NOTES.md names it on a `Subject: <title>` line under
+// its title.
+type subject struct {
+	title string
+	slug  string // the intro's `?subject=` filter value
+}
+
+// The subjects, in sidebar order. Each exercise's NOTES.md names one.
+var subjectOrder = []subject{
+	{"Strings & Text", "strings-and-text"},
+	{"Numbers & Math", "numbers-and-math"},
+	{"Collections & Algorithms", "collections-and-algorithms"},
+	{"Parsing & Validation", "parsing-and-validation"},
+	{"Encoding & Ciphers", "encoding-and-ciphers"},
+	{"Grids & Matrices", "grids-and-matrices"},
+	{"Games & Simulation", "games-and-simulation"},
+	{"Dates & Time", "dates-and-time"},
+}
+
 // chapter is a tour chapter an example leans on.
 type chapter struct {
 	title string
 	link  string
 }
+
+// slug is the chapter's `?chapter=` filter value on the intro page.
+func (c chapter) slug() string { return strings.Trim(c.link, "/") }
 
 // The chapters an example's solution can lean on, in tour order.
 var (
@@ -66,8 +93,13 @@ const problemSpecsURL = "https://github.com/exercism/problem-specifications"
 
 var adaptedLine = regexp.MustCompile(`^Adapted from Exercism problem-specifications \(MIT\), (exercises/[a-z0-9-]+)\.$`)
 
-// examplePages answers every page the Examples section holds, by file name:
-// `<slug>.md` per exercise under dir, and `index.md`.
+// sidebarFile holds the Examples group's sidebar items, which
+// tour/astro.config.mjs imports. Starlight's docs loader reads only
+// Markdown, so it is no page.
+const sidebarFile = "_sidebar.json"
+
+// examplePages answers every file the Examples section holds, by file name:
+// `<slug>.md` per exercise under dir, `index.md`, and the sidebar.
 func examplePages(dir string) (map[string]string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -87,7 +119,12 @@ func examplePages(dir string) (map[string]string, error) {
 	if len(exercises) == 0 {
 		return nil, fmt.Errorf("%s holds no exercises", dir)
 	}
-	pages := map[string]string{"index.md": renderExamplesIndex(exercises)}
+	sort.Slice(exercises, func(i, j int) bool { return exercises[i].slug < exercises[j].slug })
+	sidebar, err := renderExamplesSidebar(exercises)
+	if err != nil {
+		return nil, err
+	}
+	pages := map[string]string{"index.md": renderExamplesIndex(exercises), sidebarFile: sidebar}
 	for _, ex := range exercises {
 		pages[ex.slug+".md"] = renderExample(ex)
 	}
@@ -137,10 +174,12 @@ func readExercise(dir string) (exercise, error) {
 	return ex, nil
 }
 
-// parseNotes reads a NOTES.md: its `# ` title, its first paragraph, its
-// "Adapted from" line and its `## Choices` section. The other sections
-// (Friction, Indexing) are the solution's design feedback and stay out of
-// the tour.
+var subjectLine = regexp.MustCompile(`^Subject: (.+)$`)
+
+// parseNotes reads a NOTES.md: its `# ` title, the `Subject:` line under
+// it, its first paragraph, its "Adapted from" line and its `## Choices`
+// section. The other sections (Friction, Indexing) are the solution's
+// design feedback and stay out of the tour.
 func parseNotes(ex *exercise, notes string) error {
 	lines := strings.Split(strings.ReplaceAll(notes, "\r\n", "\n"), "\n")
 	if len(lines) == 0 || !strings.HasPrefix(lines[0], "# ") {
@@ -148,9 +187,26 @@ func parseNotes(ex *exercise, notes string) error {
 	}
 	ex.title = strings.TrimSpace(strings.TrimPrefix(lines[0], "# "))
 	i := 1
-	for i < len(lines) && strings.TrimSpace(lines[i]) == "" {
-		i++
+	skipBlank := func() {
+		for i < len(lines) && strings.TrimSpace(lines[i]) == "" {
+			i++
+		}
 	}
+	skipBlank()
+	var m []string
+	if i < len(lines) {
+		m = subjectLine.FindStringSubmatch(strings.TrimSpace(lines[i]))
+	}
+	if m == nil {
+		return fmt.Errorf("no `Subject: <subject>` line under the title; the subjects are %s", subjectTitles())
+	}
+	s, ok := subjectNamed(m[1])
+	if !ok {
+		return fmt.Errorf("unknown subject %q; the subjects are %s (subjectOrder in cmd/nomi-docgen/examples.go)", m[1], subjectTitles())
+	}
+	ex.subject = s
+	i++
+	skipBlank()
 	var para []string
 	for ; i < len(lines) && strings.TrimSpace(lines[i]) != ""; i++ {
 		para = append(para, strings.TrimSpace(lines[i]))
@@ -182,6 +238,23 @@ func parseNotes(ex *exercise, notes string) error {
 		return fmt.Errorf("no `## Choices` section")
 	}
 	return nil
+}
+
+func subjectNamed(title string) (subject, bool) {
+	for _, s := range subjectOrder {
+		if s.title == title {
+			return s, true
+		}
+	}
+	return subject{}, false
+}
+
+func subjectTitles() string {
+	var titles []string
+	for _, s := range subjectOrder {
+		titles = append(titles, s.title)
+	}
+	return strings.Join(titles, ", ")
 }
 
 // chaptersOf derives the tour chapters a solution leans on from its tokens.
@@ -332,7 +405,10 @@ func renderExample(ex exercise) string {
 	fmt.Fprintf(&b, "---\ntitle: %s\ndescription: %s\n---\n\n", strconv.Quote(ex.title), strconv.Quote(ex.description))
 	fmt.Fprintf(&b, "<!-- Generated by cmd/nomi-docgen from tests/exercism/%s. Edit the exercise, not this page. -->\n\n", ex.slug)
 	fmt.Fprintf(&b, "%s\n\n", ex.description)
-	fmt.Fprintf(&b, "Adapted from Exercism's [problem specification](%s/tree/main/%s) (MIT).\n\n", problemSpecsURL, ex.specPath)
+	// The subject shares the line, so the block's line, which keys its
+	// tour.expect record, stays where it was.
+	fmt.Fprintf(&b, "Adapted from Exercism's [problem specification](%s/tree/main/%s) (MIT). Listed under [%s](/examples/?subject=%s).\n\n",
+		problemSpecsURL, ex.specPath, ex.subject.title, ex.subject.slug)
 	b.WriteString("```nomi-run\n")
 	for i, f := range ex.files {
 		if i > 0 {
@@ -354,9 +430,6 @@ func renderExamplesIndex(exercises []exercise) string {
 	b.WriteString(`---
 title: Examples
 description: Exercism exercises solved in Nomi, each with its tests, runnable in the page.
-sidebar:
-  label: About the examples
-  order: 0
 ---
 
 <!-- Generated by cmd/nomi-docgen from tests/exercism. Edit the exercises, not this page. -->
@@ -369,30 +442,110 @@ see how the failure reads, or try another way to write the solution.
 
 Every example leans on [Testing](/testing/) and
 [Modules & Imports](/modules-and-imports/). The table lists the other
-chapters each solution uses.
+chapters each solution uses, and the sidebar groups the examples by subject.
 
 The exercises come from
 [exercism/problem-specifications](https://github.com/exercism/problem-specifications),
 MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 
-| Example | What it does | Chapters |
-|---|---|---|
 `)
-	sorted := append([]exercise(nil), exercises...)
-	sort.Slice(sorted, func(i, j int) bool { return sorted[i].slug < sorted[j].slug })
-	for _, ex := range sorted {
-		var links []string
+	// The filter is hidden until the tour client (tour-client.mjs's
+	// filterExamples) wires it up, so a page without JavaScript shows the
+	// whole table and no dead buttons. Each run of HTML has no blank line,
+	// which would end the Markdown HTML block.
+	usedSubjects := map[subject]bool{}
+	usedChapters := map[chapter]bool{}
+	for _, ex := range exercises {
+		usedSubjects[ex.subject] = true
 		for _, c := range ex.chapters {
-			links = append(links, fmt.Sprintf("[%s](%s)", c.title, c.link))
+			usedChapters[c] = true
 		}
-		fmt.Fprintf(&b, "| [%s](/examples/%s/) | %s | %s |\n",
-			ex.title, ex.slug, strings.ReplaceAll(ex.description, "|", `\|`), strings.Join(links, ", "))
 	}
+	b.WriteString("<div class=\"nomi-examples-filter\" data-examples-filter hidden>\n")
+	b.WriteString("<p>Pick a subject or a chapter to show only its examples.</p>\n")
+	filterGroup := func(kind, label string, values [][2]string) {
+		fmt.Fprintf(&b, "<div class=\"nomi-examples-filter-group\" role=\"group\" aria-labelledby=\"examples-filter-%s\">\n", kind)
+		fmt.Fprintf(&b, "<span id=\"examples-filter-%s\">%s</span>\n", kind, label)
+		fmt.Fprintf(&b, "<button type=\"button\" data-filter=\"%s\" data-value=\"\" aria-pressed=\"true\">All</button>\n", kind)
+		for _, v := range values {
+			fmt.Fprintf(&b, "<button type=\"button\" data-filter=\"%s\" data-value=\"%s\" aria-pressed=\"false\">%s</button>\n",
+				kind, v[0], html.EscapeString(v[1]))
+		}
+		b.WriteString("</div>\n")
+	}
+	var subjects, chapters [][2]string
+	for _, s := range subjectOrder {
+		if usedSubjects[s] {
+			subjects = append(subjects, [2]string{s.slug, s.title})
+		}
+	}
+	for _, c := range chapterOrder {
+		if usedChapters[c] {
+			chapters = append(chapters, [2]string{c.slug(), c.title})
+		}
+	}
+	filterGroup("subject", "Subject", subjects)
+	filterGroup("chapter", "Chapter", chapters)
+	b.WriteString("<p class=\"nomi-examples-count\" role=\"status\" data-examples-count></p>\n")
+	b.WriteString("</div>\n\n")
+
+	b.WriteString("<table class=\"nomi-examples\" data-examples>\n<thead>\n")
+	b.WriteString("<tr><th scope=\"col\">Example</th><th scope=\"col\">Subject</th><th scope=\"col\">What it does</th><th scope=\"col\">Chapters</th></tr>\n")
+	b.WriteString("</thead>\n<tbody>\n")
+	for _, ex := range exercises {
+		var links, slugs []string
+		for _, c := range ex.chapters {
+			links = append(links, fmt.Sprintf("<a href=\"%s\">%s</a>", c.link, html.EscapeString(c.title)))
+			slugs = append(slugs, c.slug())
+		}
+		fmt.Fprintf(&b, "<tr data-subject=\"%s\" data-chapters=\"%s\">\n", ex.subject.slug, strings.Join(slugs, " "))
+		fmt.Fprintf(&b, "<td><a href=\"/examples/%s/\">%s</a></td>\n", ex.slug, html.EscapeString(ex.title))
+		fmt.Fprintf(&b, "<td>%s</td>\n", html.EscapeString(ex.subject.title))
+		fmt.Fprintf(&b, "<td>%s</td>\n", html.EscapeString(ex.description))
+		fmt.Fprintf(&b, "<td>%s</td>\n", strings.Join(links, ", "))
+		b.WriteString("</tr>\n")
+	}
+	b.WriteString("</tbody>\n</table>\n")
 	return b.String()
 }
 
-// writeExamples writes the Examples pages into outDir and removes any other
-// page there, so a removed exercise loses its page.
+// sidebarItem is one entry of a Starlight sidebar: a link, or a group of
+// items.
+type sidebarItem struct {
+	Label     string        `json:"label"`
+	Link      string        `json:"link,omitempty"`
+	Collapsed bool          `json:"collapsed,omitempty"`
+	Items     []sidebarItem `json:"items,omitempty"`
+}
+
+// renderExamplesSidebar answers the Examples group's items: the intro, then
+// one collapsed group per subject in subjectOrder, each listing its
+// exercises by slug. The pages stay at /examples/<slug>/.
+func renderExamplesSidebar(exercises []exercise) (string, error) {
+	items := []sidebarItem{{Label: "About the examples", Link: "/examples/"}}
+	for _, s := range subjectOrder {
+		group := sidebarItem{Label: s.title, Collapsed: true}
+		for _, ex := range exercises {
+			if ex.subject == s {
+				group.Items = append(group.Items, sidebarItem{Label: ex.title, Link: "/examples/" + ex.slug + "/"})
+			}
+		}
+		if len(group.Items) > 0 {
+			items = append(items, group)
+		}
+	}
+	var b strings.Builder
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "\t")
+	if err := enc.Encode(items); err != nil {
+		return "", err
+	}
+	return b.String(), nil
+}
+
+// writeExamples writes the Examples files into outDir and removes any other
+// file there, so a removed exercise loses its page.
 func writeExamples(exercismDir, outDir string) error {
 	pages, err := examplePages(exercismDir)
 	if err != nil {
@@ -401,13 +554,13 @@ func writeExamples(exercismDir, outDir string) error {
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return err
 	}
-	old, err := filepath.Glob(filepath.Join(outDir, "*.md"))
+	old, err := os.ReadDir(outDir)
 	if err != nil {
 		return err
 	}
-	for _, path := range old {
-		if _, keep := pages[filepath.Base(path)]; !keep {
-			if err := os.Remove(path); err != nil {
+	for _, e := range old {
+		if _, keep := pages[e.Name()]; !keep {
+			if err := os.RemoveAll(filepath.Join(outDir, e.Name())); err != nil {
 				return err
 			}
 		}
@@ -417,6 +570,6 @@ func writeExamples(exercismDir, outDir string) error {
 			return err
 		}
 	}
-	fmt.Printf("nomi-docgen: wrote %d example pages to %s\n", len(pages)-1, outDir)
+	fmt.Printf("nomi-docgen: wrote %d example pages to %s\n", len(pages)-2, outDir)
 	return nil
 }

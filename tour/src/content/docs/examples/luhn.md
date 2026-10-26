@@ -7,7 +7,7 @@ description: "Decide whether a string of digits and spaces passes the Luhn check
 
 Decide whether a string of digits and spaces passes the Luhn checksum.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/luhn) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/luhn) (MIT). Listed under [Parsing & Validation](/examples/?subject=parsing-and-validation).
 
 ```nomi-run
 // FILE: luhn.nomi

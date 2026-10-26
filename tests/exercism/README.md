@@ -6,7 +6,21 @@ directory holds a solution, a test file with every canonical case, and a
 while writing it. `nomi test tests` runs them with the rest of the corpus.
 
 The tour's Examples section is generated from these directories: each page
-shows the files, the first paragraph of NOTES.md and its Choices. After
+shows the files, the first paragraph of NOTES.md and its Choices. The line
+under NOTES.md's title names the exercise's subject, which groups it in the
+tour's sidebar and filters the intro's table:
+
+```
+# Acronym
+
+Subject: Strings & Text
+```
+
+The subject is one of a fixed set, in sidebar order: Strings & Text,
+Numbers & Math, Collections & Algorithms, Parsing & Validation, Encoding &
+Ciphers, Grids & Matrices, Games & Simulation, Dates & Time
+(`subjectOrder` in `cmd/nomi-docgen/examples.go`). The generator refuses a
+NOTES.md with no subject or another one, naming the file. After
 editing an exercise, run `go run ./cmd/nomi-docgen -examples tests/exercism
 tour/src/content/docs/examples` and regenerate tour.expect.
 

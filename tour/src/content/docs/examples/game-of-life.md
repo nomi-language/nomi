@@ -7,7 +7,7 @@ description: "Compute the next generation of a Conway's Game of Life board."
 
 Compute the next generation of a Conway's Game of Life board.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/game-of-life) (MIT).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/game-of-life) (MIT). Listed under [Grids & Matrices](/examples/?subject=grids-and-matrices).
 
 ```nomi-run
 // FILE: game_of_life.nomi

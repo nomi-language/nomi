@@ -1,0 +1,198 @@
+[
+	{
+		"label": "About the examples",
+		"link": "/examples/"
+	},
+	{
+		"label": "Strings & Text",
+		"collapsed": true,
+		"items": [
+			{
+				"label": "Acronym",
+				"link": "/examples/acronym/"
+			},
+			{
+				"label": "Anagram",
+				"link": "/examples/anagram/"
+			},
+			{
+				"label": "Bob",
+				"link": "/examples/bob/"
+			},
+			{
+				"label": "Hamming",
+				"link": "/examples/hamming/"
+			},
+			{
+				"label": "Isogram",
+				"link": "/examples/isogram/"
+			},
+			{
+				"label": "Nucleotide Count",
+				"link": "/examples/nucleotide-count/"
+			},
+			{
+				"label": "Pangram",
+				"link": "/examples/pangram/"
+			},
+			{
+				"label": "Reverse String",
+				"link": "/examples/reverse-string/"
+			},
+			{
+				"label": "Two-fer",
+				"link": "/examples/two-fer/"
+			},
+			{
+				"label": "Word Count",
+				"link": "/examples/word-count/"
+			}
+		]
+	},
+	{
+		"label": "Numbers & Math",
+		"collapsed": true,
+		"items": [
+			{
+				"label": "Allergies",
+				"link": "/examples/allergies/"
+			},
+			{
+				"label": "Collatz Conjecture",
+				"link": "/examples/collatz-conjecture/"
+			},
+			{
+				"label": "Prime Factors",
+				"link": "/examples/prime-factors/"
+			},
+			{
+				"label": "Raindrops",
+				"link": "/examples/raindrops/"
+			},
+			{
+				"label": "Sieve",
+				"link": "/examples/sieve/"
+			},
+			{
+				"label": "Sum of Multiples",
+				"link": "/examples/sum-of-multiples/"
+			},
+			{
+				"label": "Triangle",
+				"link": "/examples/triangle/"
+			}
+		]
+	},
+	{
+		"label": "Collections & Algorithms",
+		"collapsed": true,
+		"items": [
+			{
+				"label": "Binary Search",
+				"link": "/examples/binary-search/"
+			},
+			{
+				"label": "ETL",
+				"link": "/examples/etl/"
+			},
+			{
+				"label": "List Ops",
+				"link": "/examples/list-ops/"
+			}
+		]
+	},
+	{
+		"label": "Parsing & Validation",
+		"collapsed": true,
+		"items": [
+			{
+				"label": "Luhn",
+				"link": "/examples/luhn/"
+			},
+			{
+				"label": "Matching Brackets",
+				"link": "/examples/matching-brackets/"
+			},
+			{
+				"label": "Phone Number",
+				"link": "/examples/phone-number/"
+			},
+			{
+				"label": "Wordy",
+				"link": "/examples/wordy/"
+			}
+		]
+	},
+	{
+		"label": "Encoding & Ciphers",
+		"collapsed": true,
+		"items": [
+			{
+				"label": "RNA Transcription",
+				"link": "/examples/rna-transcription/"
+			},
+			{
+				"label": "Roman Numerals",
+				"link": "/examples/roman-numerals/"
+			},
+			{
+				"label": "Run-Length Encoding",
+				"link": "/examples/run-length-encoding/"
+			}
+		]
+	},
+	{
+		"label": "Grids & Matrices",
+		"collapsed": true,
+		"items": [
+			{
+				"label": "Game of Life",
+				"link": "/examples/game-of-life/"
+			},
+			{
+				"label": "Minesweeper",
+				"link": "/examples/minesweeper/"
+			},
+			{
+				"label": "Saddle Points",
+				"link": "/examples/saddle-points/"
+			},
+			{
+				"label": "Spiral Matrix",
+				"link": "/examples/spiral-matrix/"
+			},
+			{
+				"label": "Transpose",
+				"link": "/examples/transpose/"
+			}
+		]
+	},
+	{
+		"label": "Games & Simulation",
+		"collapsed": true,
+		"items": [
+			{
+				"label": "Queen Attack",
+				"link": "/examples/queen-attack/"
+			},
+			{
+				"label": "Robot Simulator",
+				"link": "/examples/robot-simulator/"
+			}
+		]
+	},
+	{
+		"label": "Dates & Time",
+		"collapsed": true,
+		"items": [
+			{
+				"label": "Clock",
+				"link": "/examples/clock/"
+			},
+			{
+				"label": "Leap",
+				"link": "/examples/leap/"
+			}
+		]
+	}
+]

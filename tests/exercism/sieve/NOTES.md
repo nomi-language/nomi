@@ -1,5 +1,7 @@
 # Sieve
 
+Subject: Numbers & Math
+
 List the primes up to a limit with the Sieve of Eratosthenes.
 
 Adapted from Exercism problem-specifications (MIT), exercises/sieve.

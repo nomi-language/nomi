@@ -1,5 +1,7 @@
 # Bob
 
+Subject: Strings & Text
+
 Answer a remark the way a lackadaisical teenager would, depending on whether
 it is a question, a shout, both, or silence.
 
