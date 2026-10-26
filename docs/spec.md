@@ -6103,7 +6103,7 @@ fn main() {
         2, // the step
     )
 
-    io.print("${total}")
+    io.print(total)
 }
 ```
 
