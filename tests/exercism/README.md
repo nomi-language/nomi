@@ -69,7 +69,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [phone-number](phone-number/NOTES.md): clean
 - [pig-latin](pig-latin/NOTES.md): friction
 - [prime-factors](prime-factors/NOTES.md): clean
-- [protein-translation](protein-translation/NOTES.md): bug
+- [protein-translation](protein-translation/NOTES.md): clean
 - [proverb](proverb/NOTES.md): clean
 - [queen-attack](queen-attack/NOTES.md): clean
 - [raindrops](raindrops/NOTES.md): clean

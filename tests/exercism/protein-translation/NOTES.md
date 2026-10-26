@@ -14,19 +14,8 @@ Adapted from Exercism problem-specifications (MIT), exercises/protein-translatio
 - STOP is `None` rather than a variant of a private `Codon` enum. A `Codon` enum names it better, but its `Stop` would have to be filtered out again after `take_while`, the same as `None` is.
 - `Iter.map(&String.join(&1))` is a capture because a function value ignores `String.join`'s default separator, so `Iter.map(String.join)` does not type.
 - "Non-existing codon can't translate" (`"AAA"`) is left out: "Unknown amino acids, not part of a codon, can't translate" reimplements it.
-- The success table annotates its type: its first row's expected list is `[]`, and with the type left off, the bare variants in later rows are rejected (see Friction).
+- The success table has no type annotation. Its first row's expected list is `[]`, and its second row writes `AminoAcid.Methionine` qualified, so the bare variants in later rows take `AminoAcid` from it.
 
 ## Friction
 
-- [bug] A list literal whose first element is an empty list rejects bare variants after a qualified one. `[[Color.Red], [.Green]]` and `[None, Some(Color.Red), Some(.Green)]` check, but this does not:
-
-  ```nomi
-  enum Color {
-      Red
-      Green
-  }
-
-  once rows = [[], [Color.Red], [.Green]]
-  ```
-
-  `nomi check` reports ``.Green resolves only to enum variants, but the expected type at this position is Color``, which contradicts itself: `.Green` is a `Color`. Annotating the binding avoids it.
+None.

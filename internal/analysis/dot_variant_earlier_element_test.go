@@ -33,6 +33,10 @@ func TestDotVariant_EarlierElementSetsTheEnum(t *testing.T) {
 		"payload":        "  ms = [Some(N.A), Some(.C)]\n  _ = ms",
 		"spread heads":   "  xs = [N.A, .C]\n  ys = [N.G, .A, ..xs]\n  _ = ys",
 		"nested list":    "  xs = [[N.A], [.C, .G]]\n  _ = xs",
+		// `[]` leaves its element type open until `[N.A]` solves it to N.
+		"empty first list":      "  xs = [[], [N.A], [.C]]\n  _ = xs",
+		"empty first map value": "  m = %{\"a\" => [], \"b\" => [N.A], \"c\" => [.C]}\n  _ = m",
+		"None first":            "  ms = [None, Some(N.A), Some(.C)]\n  _ = ms",
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -40,6 +44,19 @@ func TestDotVariant_EarlierElementSetsTheEnum(t *testing.T) {
 				t.Fatalf("the checker rejects a bare variant after a qualified element:\n%s", strings.Join(errs, "\n"))
 			}
 		})
+	}
+}
+
+// A `once` with an empty first row, as protein-translation's table was
+// written: the rows after `[]` take N from `[N.A]`.
+func TestDotVariant_EmptyFirstRowInAOnce(t *testing.T) {
+	_, errs := checkSourceWithStdlib(earlierElemDecls + "once rows = [[], [N.A], [.C]]\n\nfn main() {\n  _ = rows\n}\n")
+	if len(errs) != 0 {
+		var out []string
+		for _, e := range errs {
+			out = append(out, diagText(e))
+		}
+		t.Fatalf("the checker rejects the table:\n%s", strings.Join(out, "\n"))
 	}
 }
 

@@ -4,9 +4,9 @@ import {
 }
 
 test "proteins" {
-    cases: List<#(String, String, List<AminoAcid>)> = [
+    cases = [
         #("Empty RNA sequence results in no proteins", "", []),
-        #("Methionine RNA sequence", "AUG", [.Methionine]),
+        #("Methionine RNA sequence", "AUG", [AminoAcid.Methionine]),
         #("Phenylalanine RNA sequence 1", "UUU", [.Phenylalanine]),
         #("Phenylalanine RNA sequence 2", "UUC", [.Phenylalanine]),
         #("Leucine RNA sequence 1", "UUA", [.Leucine]),

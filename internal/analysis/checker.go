@@ -633,11 +633,11 @@ func (c *checker) resolveVariantPrefixInValuePos(typeExpr ast.TypeExpr, line, co
 		// by checkNodeExpecting. Diagnostics mirror checkDotVariant's so the
 		// user sees the same message whether they wrote a bare `.Variant`
 		// or a literal-attach `#.Variant{...}`.
-		if c.expectedEnum == nil {
+		if c.stagedEnum() == nil {
 			c.errors = append(c.errors, c.dotVariantNoEnumError(t.Name, t.Line, t.Col))
 			return nil, nil, "", false
 		}
-		et := c.expectedEnum
+		et := c.stagedEnum()
 		for i := range et.Variants {
 			if et.Variants[i].Name == t.Name {
 				vd := &et.Variants[i]
@@ -872,6 +872,20 @@ func dotVariantNoEnumMessage(variantName string, expectedAt Type) string {
 	return "." + variantName + " resolves only to enum variants, but the expected type at this position is " + expectedAt.String()
 }
 
+// stagedEnum is the enum a dot-leading variant resolves against: the one
+// checkNodeExpecting staged, or the expected type itself when it is an
+// inference variable solved to an enum since (`[[], [Color.Red], [.Green]]`,
+// whose element type `[]` left open until `[Color.Red]` solved it). So a
+// variant is never refused because its expected type "is" the enum it
+// names.
+func (c *checker) stagedEnum() *EnumType {
+	if c.expectedEnum != nil {
+		return c.expectedEnum
+	}
+	et, _ := resolveTypeVar(c.expectedAt).(*EnumType)
+	return et
+}
+
 // dotVariantNoEnumError is the error for a `.Variant` at line and col that no
 // expected enum resolves. A position whose expected type is still open, a
 // type parameter of the function being called that nothing has solved
@@ -936,7 +950,7 @@ func enumHasVariant(et *EnumType, name string) bool {
 // minus the lookup-by-EnumName step; here the enum identity comes from
 // the staged expected, not from the AST.
 func (c *checker) checkDotVariant(n *ast.DotVariant) Type {
-	if c.expectedEnum == nil {
+	if c.stagedEnum() == nil {
 		e := c.dotVariantNoEnumError(n.Name, n.Line, n.Col)
 		// `f: (Float) -> Shape = .Circle`: a dot-leading variant is never a
 		// function value, since only an expected enum resolves it. The
@@ -952,7 +966,7 @@ func (c *checker) checkDotVariant(n *ast.DotVariant) Type {
 		c.errors = append(c.errors, e)
 		return nil
 	}
-	et := c.expectedEnum
+	et := c.stagedEnum()
 	for i := range et.Variants {
 		if et.Variants[i].Name == n.Name {
 			vd := &et.Variants[i]
@@ -4142,7 +4156,7 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 	prevAt := c.expectedAt
 	prevEnum := c.expectedEnum
 	c.expectedAt = expected
-	c.expectedEnum, _ = expected.(*EnumType)
+	c.expectedEnum, _ = resolveTypeVar(expected).(*EnumType)
 	defer func() {
 		c.expectedAt = prevAt
 		c.expectedEnum = prevEnum
@@ -16403,14 +16417,14 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 	// against c.expectedEnum staged by checkNodeExpecting. Same diagnostics
 	// as the call-form / list-form dot-leading paths.
 	if dvt, ok := n.TypeName.(*ast.DotVariantType); ok {
-		if c.expectedEnum == nil {
+		if c.stagedEnum() == nil {
 			c.errors = append(c.errors, c.dotVariantNoEnumError(dvt.Name, dvt.Line, dvt.Col))
 			for _, f := range n.Fields {
 				c.checkNode(f.Value)
 			}
 			return nil
 		}
-		et := c.expectedEnum
+		et := c.stagedEnum()
 		var vd *VariantDef
 		for i := range et.Variants {
 			if et.Variants[i].Name == dvt.Name {
