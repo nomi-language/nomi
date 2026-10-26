@@ -232,13 +232,6 @@ at once will use up the connection pool.
 `Task.await_all` collects the results in order:
 
 ```nomi-run
-// FILE: a.txt
-the cat sat
-on the mat
-
-// FILE: b.txt
-a dog
-
 // FILE: main.nomi
 import {
     std/fs
@@ -264,6 +257,13 @@ fn main() {
 
     dbg counts
 }
+
+// FILE: a.txt
+the cat sat
+on the mat
+
+// FILE: b.txt
+a dog
 ```
 <!-- expect
 dbg line 23: counts = [Ok(2), Ok(6), Err(#NotFound{path: "missing.txt"})]

@@ -261,12 +261,6 @@ with `case`. To read it into types of your own, `Json.to_dynamic` turns it
 into a `Dynamic`. Here a file of users has one bad entry:
 
 ```nomi-run
-// FILE: users.json
-[
-    {"name": "Ada", "age": 36},
-    {"name": "Grace", "age": "unknown"}
-]
-
 // FILE: main.nomi
 import {
     std/dynamic.{self, Dynamic}
@@ -306,6 +300,12 @@ fn main() -> Result<Unit, String> {
     print_users(users, count)
     Ok(Unit)
 }
+
+// FILE: users.json
+[
+    {"name": "Ada", "age": 36},
+    {"name": "Grace", "age": "unknown"}
+]
 ```
 <!-- expect
 Ada is 36
