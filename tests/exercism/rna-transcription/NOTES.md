@@ -17,24 +17,24 @@ Adapted from Exercism problem-specifications (MIT), exercises/rna-transcription.
   for no gain in a function this size.
 - `Result.collect` turns the per-nucleotide results into one, so the first
   invalid nucleotide becomes the error.
+- The parts are joined with `Result.map(&String.join(&1))`, a capture,
+  because `String.join` cannot be passed bare (see below).
 
 ## Friction
 
 - [feature] A function with a defaulted parameter cannot be passed where a
   function of fewer parameters is expected. `Result.map(String.join)` is
-  rejected because `String.join` is `(Iter<String>, String) -> String` with
+  rejected, because `String.join` is `(Iter<String>, String) -> String` with
   the separator defaulted:
 
   ```
   error: argument 2: expected (List<String>) -> U, got (Iter<String>, String) -> String
-   --> tests/exercism/rna-transcription/rna_transcription.nomi:7:19
-    |
-  7 |     |> Result.map(String.join)
-    |                   ^^^^^^^^^^^
-    = help: defaults do not apply to a function value, so pass a lambda that calls it: fn a -> String.join(a)
   ```
 
-  The help is clear, and `fn parts -> String.join(parts)` works. It is the one
-  place in these exercises where style §22's "pass the function, not a
-  lambda" could not be followed. Gleam has no defaults; in Elixir
-  `&Enum.join/1` names the one-argument arity, which is what this wants.
+  The capture `&String.join(&1)` works. Gleam has no defaults; Elixir names
+  the arity, `&Enum.join/1`, which is what this wants.
+- [error-message] The help under that error suggests a lambda, `= help:
+  defaults do not apply to a function value, so pass a lambda that calls it:
+  fn a -> String.join(a)`. The style guide (§31) writes that one-call lambda
+  as a capture, `&String.join(&1)`, so following the help gives code the
+  guide would rewrite.

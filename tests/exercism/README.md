@@ -44,7 +44,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [hamming](hamming/NOTES.md): clean
 - [isogram](isogram/NOTES.md): clean
 - [leap](leap/NOTES.md): clean
-- [list-ops](list-ops/NOTES.md): friction
+- [list-ops](list-ops/NOTES.md): clean
 - [luhn](luhn/NOTES.md): clean
 - [matching-brackets](matching-brackets/NOTES.md): clean
 - [minesweeper](minesweeper/NOTES.md): clean
