@@ -1199,8 +1199,8 @@ Go fixes a module's
 export names when the runner is compiled, and one runner serves every
 program, so the program's own function names travel as data rather than as
 per-function exports such as `guess(i32, i32) -> i32`. A project with Go
-bindings and an `export fn` cannot be built for `wasip1/wasm`: the reactor
-links no project's Go bindings.
+bindings and an `export fn` gets a reactor of its own, with the bound Go
+packages linked in, which exports the same functions.
 
 ## 6. Pipe Operator
 
@@ -7643,7 +7643,7 @@ A WebAssembly target, `js/wasm` or `wasip1/wasm`, writes `<name>.wasm` by defaul
 
 A `wasip1/wasm` program with at least one `export fn` is written as a WASI reactor instead of a command module (§5, *Exported Functions*): the program is appended to `nomi-vm-reactor`, the same VM linked as a reactor, found, built and downloaded as `nomi-vm` is and checked the same way. `nomi-wasi.js` and `nomi-wasi.d.ts`, the JavaScript host for it, are written beside the module.
 
-A project with Go bindings builds for a WebAssembly target as for any other: its `nomi-vm`, with the bound Go packages and the generated adapters linked in, is built for `js/wasm` or `wasip1/wasm`. Every bound package, and every package it imports, must build for that target. One that does not is an error at its `gopkg`, naming the target, the import chain to the package that does not build, and why: it has no Go files for the target, or Go's first compile error there. For example, `modernc.org/libc` has no files for either WebAssembly target, so a binding that reaches `modernc.org/sqlite` reads `` main.nomi:3:8: Go package "sq" does not build for js/wasm: it imports modernc.org/libc/sys/types (sq → modernc.org/sqlite → modernc.org/libc/sys/types), which has no Go files for js/wasm (build constraints exclude every one) ``. A project with Go bindings and an `export fn` is refused for `wasip1/wasm`, since the reactor does not link a project's bindings.
+A project with Go bindings builds for a WebAssembly target as for any other: its `nomi-vm`, with the bound Go packages and the generated adapters linked in, is built for `js/wasm` or `wasip1/wasm`. Every bound package, and every package it imports, must build for that target. One that does not is an error at its `gopkg`, naming the target, the import chain to the package that does not build, and why: it has no Go files for the target, or Go's first compile error there. For example, `modernc.org/libc` has no files for either WebAssembly target, so a binding that reaches `modernc.org/sqlite` reads `` main.nomi:3:8: Go package "sq" does not build for js/wasm: it imports modernc.org/libc/sys/types (sq → modernc.org/sqlite → modernc.org/libc/sys/types), which has no Go files for js/wasm (build constraints exclude every one) ``. A project with Go bindings and an `export fn` builds for `wasip1/wasm` as a reactor that links its bindings, with `nomi-wasi.js` and `nomi-wasi.d.ts` beside it.
 
 The `js/wasm` build keeps the browser build's limits: its file system is in memory, empty under Node, and a call nests at most 1,000 deep. A command-line program that reads real files belongs on `wasip1/wasm`. Every release ships a runner-only archive for each WebAssembly target, so a release `nomi` downloads it as it would any other platform's; the `js/wasm` archive also carries the `wasm_exec.js` of the Go that built its `nomi-vm`, and the `wasip1/wasm` archive carries `nomi-vm-reactor` beside `nomi-vm`.
 
