@@ -14,7 +14,7 @@ Adapted from Exercism problem-specifications (MIT), exercises/leap.
 - The function is `leap_year?`, a `?` predicate, since it answers a yes/no
   question about its argument.
 - The cases are one `subtests` table. Each row's first column is the
-  canonical description, which names the row (`subtests cases, (description,
+  canonical description, which names the row (`subtests cases, #(description,
   year, expected), description`), so a failed row's report
   shows which case it was.
 
