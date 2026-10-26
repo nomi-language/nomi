@@ -65,8 +65,12 @@ func TestTourDoctests(t *testing.T) {
 			b := b
 			name := fmt.Sprintf("%s:'L%d", filepath.Base(chapter), b.Line)
 			if unknown := b.UnknownInfo(); len(unknown) > 0 {
-				t.Errorf("%s: ```nomi-run carries %q; the words a tour block may carry are %q and %q",
-					name, unknown, doctest.InfoError, doctest.InfoNoRun)
+				t.Errorf("%s: ```nomi-run carries %q; the words a tour block may carry are %q",
+					name, unknown, doctest.InfoWords())
+				continue
+			}
+			if b.HasInfo(doctest.InfoExpand) {
+				t.Run(name, func(t *testing.T) { checkTourExpandBlock(t, b) })
 				continue
 			}
 			if b.HasInfo(doctest.InfoError) {
@@ -75,7 +79,7 @@ func TestTourDoctests(t *testing.T) {
 			}
 			if b.HasInfo(doctest.InfoNoRun) {
 				t.Run(name, func(t *testing.T) {
-					if msg := tourCompileError(b.Code); msg != "" {
+					if msg := tourCompileError(t, b.Code); msg != "" {
 						t.Fatalf("a no-run tour block must compile:\n%s\n\nerror:\n%s", b.Code, msg)
 					}
 					if b.Expected != nil {
@@ -88,34 +92,16 @@ func TestTourDoctests(t *testing.T) {
 			t.Run(name, func(t *testing.T) {
 				var out bytes.Buffer
 				// Mirror the tour playground: `// FILE: <name>` markers
-				// split the block into virtual sibling files (plus an
-				// optional `// FILE: nomi.toml` manifest); with no
-				// markers, the block is a single-file program.
-				entrySrc, entryName, virtualFiles, manifest, splitErr := vmhost.SplitMultiFile(b.Code)
-				if splitErr != nil {
-					t.Fatalf("SplitMultiFile failed for tour block:\n%s\n\nerror: %v", b.Code, splitErr)
-				}
-				hasTests, err := vmhost.SourceContainsTests(entrySrc)
-				if err != nil {
-					t.Fatalf("SourceContainsTests failed for tour block:\n%s\n\nerror: %v", b.Code, err)
-				}
+				// split the block into files (vmhost.LoadMarked, as the
+				// playground's nomiRun loads it); with no markers, the
+				// block is a single-file program.
 				// The VM, as the playground's nomiRun runs a block: one
 				// lowering serves the program and its tests.
 				// Standard error interleaves with the output, as the tour's
 				// runner shows it (cmd/nomi-wasm's nomiRun).
-				// The block's data files seed an in-memory file system, as
-				// the playground's do, so a block never reaches the disk.
-				data, err := vmhost.DataFiles(b.Code)
+				p, hasTests, err := vmhost.LoadMarked(b.Code, t.TempDir(), vmhost.WithErrorOutput(&out))
 				if err != nil {
-					t.Fatalf("DataFiles failed for tour block:\n%s\n\nerror: %v", b.Code, err)
-				}
-				p, err := vmhost.LoadSource(entryName, entrySrc,
-					vmhost.WithVirtualFiles(virtualFiles),
-					vmhost.WithVirtualManifest(manifest),
-					vmhost.WithErrorOutput(&out),
-					vmhost.WithFileSystem(vmhost.NewMemoryFiles(vmhost.DataFileBytes(data))))
-				if err != nil {
-					t.Fatalf("LoadSource failed for tour block:\n%s\n\nerror: %v", b.Code, err)
+					t.Fatalf("LoadMarked failed for tour block:\n%s\n\nerror: %v", b.Code, err)
 				}
 				// A run that stops (a `todo` reached, a trap, an `Err` from
 				// main) is compared as the tour shows it: the output, then
@@ -172,7 +158,7 @@ func TestTourDoctests(t *testing.T) {
 // line for line: the compile error, or the run's output then its failure.
 func checkTourErrorBlock(t *testing.T, b doctest.Block) {
 	t.Helper()
-	msg := tourCompileError(b.Code)
+	msg := tourCompileError(t, b.Code)
 	if msg == "" {
 		msg = tourRunFailure(t, b.Code)
 	}
@@ -190,27 +176,37 @@ func checkTourErrorBlock(t *testing.T, b doctest.Block) {
 	}
 }
 
+// checkTourExpandBlock holds a ```nomi-run expand block to what the tour
+// shows for it: what `nomi expand` prints for its first tab.
+func checkTourExpandBlock(t *testing.T, b doctest.Block) {
+	t.Helper()
+	if b.HasInfo(doctest.InfoError) || b.HasInfo(doctest.InfoNoRun) {
+		t.Fatalf("an expand tour block shows an expansion, which neither fails nor goes unrun; drop `error` and `no-run`:\n%s", b.Code)
+	}
+	text, err := vmhost.ExpandMarked(b.Code, t.TempDir())
+	if err != nil {
+		t.Fatalf("an expand tour block does not expand:\n%s\n\nerror: %v", b.Code, err)
+	}
+	if strings.Contains(text, "-->") {
+		t.Fatalf("the expansion holds `-->`, which would end the hidden <!-- expect --> comment in the page:\n%s", text)
+	}
+	if b.Expected == nil {
+		t.Fatalf("an expand tour block needs a hidden <!-- expect ... --> block holding its expansion:\n%s\n\nexpansion:\n%s", b.Code, text)
+	}
+	if err := doctest.CheckOutput(b.Expected, text); err != nil {
+		t.Fatalf("an expand tour block expands to something else:\n%s\n\n%s\n\nthe whole expansion:\n%s", b.Code, err, text)
+	}
+}
+
 // tourRunFailure runs a block that compiles and answers what the tour shows
 // when the run stops (the output, then the failure), or "" when it runs to
 // the end.
 func tourRunFailure(t *testing.T, code string) string {
 	t.Helper()
-	entrySrc, entryName, virtualFiles, manifest, err := vmhost.SplitMultiFile(code)
-	if err != nil {
-		t.Fatalf("SplitMultiFile failed for tour block:\n%s\n\nerror: %v", code, err)
-	}
 	var out bytes.Buffer
-	data, err := vmhost.DataFiles(code)
+	p, _, err := vmhost.LoadMarked(code, t.TempDir(), vmhost.WithErrorOutput(&out))
 	if err != nil {
-		t.Fatalf("DataFiles failed for tour block:\n%s\n\nerror: %v", code, err)
-	}
-	p, err := vmhost.LoadSource(entryName, entrySrc,
-		vmhost.WithVirtualFiles(virtualFiles),
-		vmhost.WithVirtualManifest(manifest),
-		vmhost.WithErrorOutput(&out),
-		vmhost.WithFileSystem(vmhost.NewMemoryFiles(vmhost.DataFileBytes(data))))
-	if err != nil {
-		t.Fatalf("LoadSource failed for tour block:\n%s\n\nerror: %v", code, err)
+		t.Fatalf("LoadMarked failed for tour block:\n%s\n\nerror: %v", code, err)
 	}
 	err = p.Run(context.Background(), &out, nil, false)
 	if err == nil {
@@ -224,17 +220,9 @@ func tourRunFailure(t *testing.T, code string) string {
 
 // tourCompileError is the error text the tour's runner (cmd/nomi-wasm's
 // nomiRun) shows for a block that does not compile, or "" when it compiles.
-func tourCompileError(code string) string {
-	entrySrc, entryName, virtualFiles, manifest, err := vmhost.SplitMultiFile(code)
-	if err != nil {
-		return err.Error()
-	}
-	if _, err := vmhost.SourceContainsTests(entrySrc); err != nil {
-		return err.Error()
-	}
-	if _, err := vmhost.LoadSource(entryName, entrySrc,
-		vmhost.WithVirtualFiles(virtualFiles),
-		vmhost.WithVirtualManifest(manifest)); err != nil {
+func tourCompileError(t *testing.T, code string) string {
+	t.Helper()
+	if _, _, err := vmhost.LoadMarked(code, t.TempDir()); err != nil {
 		return err.Error()
 	}
 	return ""

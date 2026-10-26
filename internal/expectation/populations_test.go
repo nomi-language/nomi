@@ -426,23 +426,15 @@ func TestExpectation_Tour(t *testing.T) {
 // runs the program, then its tests, into the same buffer.
 func runTourBlock(b doctest.Block) (observed, bool) {
 	var out bytes.Buffer
-	entrySrc, entryName, virtualFiles, manifest, err := vmhost.SplitMultiFile(b.Code)
-	if err != nil {
-		return observed{stderr: err.Error() + "\n", exit: 1}, false
-	}
-	hasTests, err := vmhost.SourceContainsTests(entrySrc)
-	if err != nil {
-		return observed{stderr: err.Error() + "\n", exit: 1}, false
-	}
 	// The block's data files seed the in-memory file system it runs
-	// against, as the tour's runner does.
-	data, err := vmhost.DataFiles(b.Code)
+	// against, and a block that names modules is written as its files
+	// under a directory of its own, as the tour's runner does.
+	dir, err := os.MkdirTemp("", "nomi-tour-block-")
 	if err != nil {
 		return observed{stderr: err.Error() + "\n", exit: 1}, false
 	}
-	p, err := vmhost.LoadSource(entryName, entrySrc,
-		vmhost.WithVirtualFiles(virtualFiles), vmhost.WithVirtualManifest(manifest),
-		vmhost.WithFileSystem(vmhost.NewMemoryFiles(vmhost.DataFileBytes(data))))
+	defer os.RemoveAll(dir)
+	p, hasTests, err := vmhost.LoadMarked(b.Code, dir)
 	if err != nil {
 		return observed{stdout: out.String(), stderr: err.Error() + "\n", exit: 1}, hasTests
 	}
@@ -452,6 +444,7 @@ func runTourBlock(b doctest.Block) (observed, bool) {
 	p.SetErrorOutput(&errOut)
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		if blocked, ok := vmhost.IsBlocked(err); ok {
+			_, entryName, _, _, _ := vmhost.SplitMultiFile(b.Code)
 			blocked.Write(&errOut, entryName)
 		} else {
 			vmhost.WriteFailure(&errOut, err)
