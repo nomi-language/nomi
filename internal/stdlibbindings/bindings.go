@@ -461,6 +461,7 @@ func RtFuncs() []Binding {
 		{Name: "io.Reader.close", Fn: rt.ReaderClose},
 		{Name: "io.Reader.from_bytes", Fn: rt.ReaderFromBytes},
 		{Name: "io.Reader.from_text", Fn: rt.ReaderFromText},
+		{Name: "io.Reader.from_fn", Fn: rt.ReaderFromFn},
 		{Name: "io.Writer.write", Fn: rt.WriterWrite},
 		{Name: "io.Writer.write_text", Fn: rt.WriterWriteText},
 		{Name: "io.Writer.flush", Fn: rt.WriterFlush},

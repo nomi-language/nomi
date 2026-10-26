@@ -468,6 +468,10 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		// capture in force on the calling frame. See capture.go.
 		captureKey: captureHost,
 		replayKey:  replayHost,
+		// `Reader.from_chunks`: a reader that pulls its chunks from an
+		// Iter. See readers.go.
+		readerFromChunksKey:     readerFromChunksHost(readerFromChunksKey),
+		readerFromTextChunksKey: readerFromChunksHost(readerFromTextChunksKey),
 		// `fs_testing.run`: std/fs calls go to the sandbox on the calling
 		// frame. See sandbox.go.
 		sandboxKey: sandboxHost,

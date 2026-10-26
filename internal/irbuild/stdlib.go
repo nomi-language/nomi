@@ -432,7 +432,36 @@ func kindOfGoType(t reflect.Type) kind {
 	if k := mapKindOfGoType(t); k != kindInvalid {
 		return k
 	}
+	// kindInvalid: lookup — "not a frame-taking Go callback", so fall through.
+	if k := funcKindOfGoType(t); k != kindInvalid {
+		return k
+	}
 	return preludeKindOfGoType(t)
+}
+
+// funcKindOfGoType is the function kind of a frame-taking Go callback, `func(fr
+// *rt.Frame, A...) R`, or kindInvalid. The frame is the callback's own
+// threading, as it is a host function's (hostFnFor), so it takes no Nomi
+// parameter: `func(*rt.Frame) rt.Result[rt.Maybe[rt.Bytes], rt.IOError]` is
+// `() -> Result<Maybe<Bytes>, Error>`. A callback without the frame is not
+// admitted: the generated adapter would call it back on the frame of the
+// call that made it, which a value kept past that call (a Reader.from_fn
+// reader) has left.
+func funcKindOfGoType(t reflect.Type) kind {
+	if t == nil || t.Kind() != reflect.Func || t.IsVariadic() || t.NumOut() != 1 ||
+		t.NumIn() == 0 || t.In(0) != reflect.TypeFor[*rt.Frame]() {
+		return kindInvalid
+	}
+	params := make([]kind, 0, t.NumIn()-1)
+	for i := 1; i < t.NumIn(); i++ {
+		k := kindOfGoType(t.In(i))
+		// kindInvalid: propagates — a parameter outside the representable set.
+		if k == kindInvalid {
+			return kindInvalid
+		}
+		params = append(params, k)
+	}
+	return funcKindIn(nil, params, kindOfGoType(t.Out(0)))
 }
 
 // listKindOfGoType is the kind an rt signature's `*rt.List[T]` names, or

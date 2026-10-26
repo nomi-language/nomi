@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 205
+records 206
 declared-cases 24
 failing 0
 C bindings-and-expressions.md:L116
@@ -600,7 +600,16 @@ H a0ed10c8e4291ee06c8d1aa253634d252c4c928c7f055cc701f9265cfad3742c
 T Ok(3)
 T Ok(2)
 T
-C input-and-output.md:L398
+C input-and-output.md:L397
+E 0
+N 0
+H 1fe662c9d5dd3641c0455541a3ae7531452e73124bda90c3140b3efef095e3f2
+T Ok(Some(1))
+T Ok(Some(2))
+T Ok(slow
+T )
+T
+C input-and-output.md:L427
 E 0
 N 0
 H 47852bb9f3ba8222f228520f8ad4e384705c5daa10b164cd436f9fd83507c787
@@ -612,7 +621,7 @@ T notes.txt
 T photos/alps.jpg
 T True
 T
-C input-and-output.md:L453
+C input-and-output.md:L482
 E 0
 N 0
 H 5b03d0c916a290485d6f7ad3fe182ddbb94936f415ef1a3dd34e51104cf845be
@@ -622,20 +631,12 @@ T notes/2026/trip.md File
 T notes/todo.md File
 T [notes/2026/trip.md, notes/todo.md]
 T
-C input-and-output.md:L498
+C input-and-output.md:L527
 E 0
 N 0
 H 53d04b5d618e6eda85f5687eff79cc52e3040cd1d800a9032cec162115e1cd9b
 T Ok(home)
 T Err(invalid path "../private.txt": the path leads outside the directory fs.within confines calls to)
-T
-C input-and-output.md:L536
-E 0
-N 1
-H c5dd1c6210a5cc1978f4c1bdc5765a3df9f6f7b1f3cdac0f7fcc37aec17d308e
-T ok sorts the lines into the output file
-T ok a full disk leaves the old output in place
-T test result: ok. 2 passed, 0 failed
 T
 C input-and-output.md:L54
 E 0
@@ -644,6 +645,14 @@ H 089a1a56f4089f7a1f16363957d69535ab18636f9aa797bdcd8746d1bc119b18
 T 3 items
 T --- stderr ---
 T 0 items
+T
+C input-and-output.md:L565
+E 0
+N 1
+H c5dd1c6210a5cc1978f4c1bdc5765a3df9f6f7b1f3cdac0f7fcc37aec17d308e
+T ok sorts the lines into the output file
+T ok a full disk leaves the old output in place
+T test result: ok. 2 passed, 0 failed
 T
 C input-and-output.md:L82
 E 0
