@@ -20,33 +20,30 @@ The exercises come from
 MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 
 <div class="nomi-examples-filter" data-examples-filter hidden>
-<p>Pick a subject or a chapter to show only its examples.</p>
-<div class="nomi-examples-filter-group" role="group" aria-labelledby="examples-filter-subject">
-<span id="examples-filter-subject">Subject</span>
-<button type="button" data-filter="subject" data-value="" aria-pressed="true">All</button>
-<button type="button" data-filter="subject" data-value="strings-and-text" aria-pressed="false">Strings &amp; Text</button>
-<button type="button" data-filter="subject" data-value="numbers-and-math" aria-pressed="false">Numbers &amp; Math</button>
-<button type="button" data-filter="subject" data-value="collections-and-algorithms" aria-pressed="false">Collections &amp; Algorithms</button>
-<button type="button" data-filter="subject" data-value="parsing-and-validation" aria-pressed="false">Parsing &amp; Validation</button>
-<button type="button" data-filter="subject" data-value="encoding-and-ciphers" aria-pressed="false">Encoding &amp; Ciphers</button>
-<button type="button" data-filter="subject" data-value="grids-and-matrices" aria-pressed="false">Grids &amp; Matrices</button>
-<button type="button" data-filter="subject" data-value="games-and-simulation" aria-pressed="false">Games &amp; Simulation</button>
-<button type="button" data-filter="subject" data-value="dates-and-time" aria-pressed="false">Dates &amp; Time</button>
-</div>
-<div class="nomi-examples-filter-group" role="group" aria-labelledby="examples-filter-chapter">
-<span id="examples-filter-chapter">Chapter</span>
-<button type="button" data-filter="chapter" data-value="" aria-pressed="true">All</button>
-<button type="button" data-filter="chapter" data-value="bindings-and-expressions" aria-pressed="false">Bindings &amp; Expressions</button>
-<button type="button" data-filter="chapter" data-value="functions-and-lambdas" aria-pressed="false">Functions &amp; Lambdas</button>
-<button type="button" data-filter="chapter" data-value="pipes" aria-pressed="false">Pipes</button>
-<button type="button" data-filter="chapter" data-value="scalars-and-strings" aria-pressed="false">Scalars &amp; Strings</button>
-<button type="button" data-filter="chapter" data-value="collections" aria-pressed="false">Collections</button>
-<button type="button" data-filter="chapter" data-value="iteration-and-loops" aria-pressed="false">Iteration &amp; Loops</button>
-<button type="button" data-filter="chapter" data-value="structs-enums-distinct" aria-pressed="false">Structs, Enums, Distinct Types</button>
-<button type="button" data-filter="chapter" data-value="pattern-matching" aria-pressed="false">Pattern Matching</button>
-<button type="button" data-filter="chapter" data-value="generics" aria-pressed="false">Generics</button>
-<button type="button" data-filter="chapter" data-value="interfaces-and-dispatch" aria-pressed="false">Interfaces &amp; Dispatch</button>
-</div>
+<label>Subject <select data-filter="subject">
+<option value="">All subjects</option>
+<option value="strings-and-text">Strings &amp; Text</option>
+<option value="numbers-and-math">Numbers &amp; Math</option>
+<option value="collections-and-algorithms">Collections &amp; Algorithms</option>
+<option value="parsing-and-validation">Parsing &amp; Validation</option>
+<option value="encoding-and-ciphers">Encoding &amp; Ciphers</option>
+<option value="grids-and-matrices">Grids &amp; Matrices</option>
+<option value="games-and-simulation">Games &amp; Simulation</option>
+<option value="dates-and-time">Dates &amp; Time</option>
+</select></label>
+<label>Chapter <select data-filter="chapter">
+<option value="">All chapters</option>
+<option value="bindings-and-expressions">Bindings &amp; Expressions</option>
+<option value="functions-and-lambdas">Functions &amp; Lambdas</option>
+<option value="pipes">Pipes</option>
+<option value="scalars-and-strings">Scalars &amp; Strings</option>
+<option value="collections">Collections</option>
+<option value="iteration-and-loops">Iteration &amp; Loops</option>
+<option value="structs-enums-distinct">Structs, Enums, Distinct Types</option>
+<option value="pattern-matching">Pattern Matching</option>
+<option value="generics">Generics</option>
+<option value="interfaces-and-dispatch">Interfaces &amp; Dispatch</option>
+</select></label>
 <p class="nomi-examples-count" role="status" data-examples-count></p>
 </div>
 

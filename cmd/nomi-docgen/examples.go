@@ -520,9 +520,9 @@ The exercises come from
 MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 
 `)
-	// The filter is hidden until the tour client (tour-client.mjs's
-	// filterExamples) wires it up, so a page without JavaScript shows the
-	// whole table and no dead buttons. Each run of HTML has no blank line,
+	// The filter, a select per kind, is hidden until the tour client
+	// (tour-client.mjs's filterExamples) wires it up, so a page without
+	// JavaScript shows the whole table and no dead controls. Each run of HTML has no blank line,
 	// which would end the Markdown HTML block.
 	usedSubjects := map[subject]bool{}
 	usedChapters := map[chapter]bool{}
@@ -533,16 +533,13 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 		}
 	}
 	b.WriteString("<div class=\"nomi-examples-filter\" data-examples-filter hidden>\n")
-	b.WriteString("<p>Pick a subject or a chapter to show only its examples.</p>\n")
-	filterGroup := func(kind, label string, values [][2]string) {
-		fmt.Fprintf(&b, "<div class=\"nomi-examples-filter-group\" role=\"group\" aria-labelledby=\"examples-filter-%s\">\n", kind)
-		fmt.Fprintf(&b, "<span id=\"examples-filter-%s\">%s</span>\n", kind, label)
-		fmt.Fprintf(&b, "<button type=\"button\" data-filter=\"%s\" data-value=\"\" aria-pressed=\"true\">All</button>\n", kind)
+	filterGroup := func(kind, label, all string, values [][2]string) {
+		fmt.Fprintf(&b, "<label>%s <select data-filter=\"%s\">\n", label, kind)
+		fmt.Fprintf(&b, "<option value=\"\">%s</option>\n", all)
 		for _, v := range values {
-			fmt.Fprintf(&b, "<button type=\"button\" data-filter=\"%s\" data-value=\"%s\" aria-pressed=\"false\">%s</button>\n",
-				kind, v[0], html.EscapeString(v[1]))
+			fmt.Fprintf(&b, "<option value=\"%s\">%s</option>\n", v[0], html.EscapeString(v[1]))
 		}
-		b.WriteString("</div>\n")
+		b.WriteString("</select></label>\n")
 	}
 	var subjects, chapters [][2]string
 	for _, s := range subjectOrder {
@@ -555,8 +552,8 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 			chapters = append(chapters, [2]string{c.slug(), c.title})
 		}
 	}
-	filterGroup("subject", "Subject", subjects)
-	filterGroup("chapter", "Chapter", chapters)
+	filterGroup("subject", "Subject", "All subjects", subjects)
+	filterGroup("chapter", "Chapter", "All chapters", chapters)
 	b.WriteString("<p class=\"nomi-examples-count\" role=\"status\" data-examples-count></p>\n")
 	b.WriteString("</div>\n\n")
 
