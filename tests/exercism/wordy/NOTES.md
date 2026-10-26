@@ -12,7 +12,7 @@ Adapted from Exercism problem-specifications (MIT), exercises/wordy.
 - Operators are a private `Operation` enum applied by `apply`, rather than lambdas passed around.
 - Errors are an `Error` enum. A number where an operator belongs is a syntax error and any other word is an unknown operation, which is the distinction the canonical cases draw.
 - Division by zero is `Error.DivisionByZero`, through `Int.to_non_zero` and `Int.divide`, instead of the trap `/` raises. The canonical data has no such case; the test file adds one, marked as not canonical.
-- Division is its own `divide` function, so each arm of `apply` stays on one line. Written inside the `.DividedBy` arm, its guard made `nomi fmt` break all four arms onto two lines each.
+- Division is its own `divide` function, one pipe: `Int.to_non_zero(b) |> Maybe.map(&Int.divide(a, &1)) |> Maybe.to_result(Error.DivisionByZero)`. The missing divisor is never bound for later lines, so `Maybe.to_result` as a pipe stage fits rather than a binding `else` (style §16). The capture's open operand takes `NonZeroInt` from the pipe, which picks `Int`'s `Divide<NonZeroInt, Int>` impl. Keeping it out of `apply` keeps each arm there on one line.
 - Guards use binding `else` (`[first, ..rest] = String.words(problem) else { ... }`) so the success path stays unindented. The style guide uses a binding `else`, not `Maybe.to_result` with `try`, when the value is bound for the lines that follow, as every guard here is.
 - The 27 canonical cases are one `subtests` table.
 - The trailing `?` comes off through `Maybe.flat_map(&String.strip_suffix(&1, "?"))`: one call that uses its parameter once, so it is a capture rather than `fn rest -> ...` (style §31).
@@ -29,13 +29,3 @@ Adapted from Exercism problem-specifications (MIT), exercises/wordy.
   ```
 
   The three guards in `answer` take 16 lines with their blank lines. rustfmt has the same 50-column default for `let ... else`, but adds no blank lines around it.
-- [bug] A capture of an operator function whose type has two impls of that operator does not run as a callback. `Int` divides by an `Int` and by a `NonZeroInt`, and the capture runs for the first but not the second:
-
-  ```nomi
-  fn main() {
-      dbg Maybe.map(Some(2), &Int.divide(12, &1))
-      dbg Int.to_non_zero(4) |> Maybe.map(&Int.divide(12, &1))
-  }
-  ```
-
-  The first line prints `Some(6)`; with the second, `nomi run` stops with "this call to `Maybe.map` is not supported yet, so `fn main` cannot run". I met it writing `divide` as `Int.to_non_zero(b) |> Maybe.map(&Int.divide(a, &1)) |> Maybe.to_result(Error.DivisionByZero)`; the solution uses a binding `else` instead.

@@ -799,6 +799,17 @@ another order or stand deeper than its own arguments (`&add(&1, &1)`,
 the expected function type, and so is a parenthesized call (`&(add(1,
 &1))`).
 
+A partial of an operator's function (`&Int.add(7, &1)`, `&Int.divide(&1,
+d)`) takes each open operand's type from the expected function type, which
+also picks among the type's impls of the operator: `Int` divides by an
+`Int` and by a `NonZeroInt`, and `Int.to_non_zero(4) |>
+Maybe.map(&Int.divide(12, &1))` calls the `NonZeroInt` impl. With nothing
+expected, an open left operand is the type that qualifies the function, and
+an open right operand is the right-hand type of that type's one impl. When
+the type has several, `inv = &Int.divide(12, &1)` is `` cannot infer type
+for `&1` in `&Int.divide(12, &1)` ``, whose help names the impls' right
+operands and the annotation that picks one.
+
 ```nomi
 halve = &divide(&1, 2)
 

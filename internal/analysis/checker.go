@@ -8343,10 +8343,24 @@ func (c *checker) checkPartialOperatorCall(n *ast.Call, opIface operatorInterfac
 		if expectedFn != nil && open[i].N >= 1 && open[i].N <= len(expectedFn.Params) {
 			return concreteOperand(expectedFn.Params[open[i].N-1])
 		}
+		if i == 0 && expectedFn == nil {
+			// `&Int.divide(&1, nz)`: the left operand of a type's operator
+			// function is that type.
+			if fa, ok := n.Func.(*ast.FieldAccess); ok {
+				if ref, ok := typeNameRefOf(fa.Object); ok {
+					if what, ty, ok := c.namedType(ref); ok && what == "type" {
+						return concreteOperand(ty)
+					}
+				}
+			}
+		}
 		return nil
 	}
 	left, right := operand(0), operand(1)
 	if left == nil {
+		if expectedFn == nil {
+			c.reportUninferredOperand(n, opIface, open[0], nil, nil)
+		}
 		return nil, true
 	}
 	if right == nil && open[1] != nil {
@@ -8359,6 +8373,9 @@ func (c *checker) checkPartialOperatorCall(n *ast.Call, opIface operatorInterfac
 			}
 		}
 		if len(cands) != 1 {
+			if expectedFn == nil {
+				c.reportUninferredOperand(n, opIface, open[1], left, cands)
+			}
 			return nil, true
 		}
 		right = cands[0].args[0]
@@ -8370,6 +8387,7 @@ func (c *checker) checkPartialOperatorCall(n *ast.Call, opIface operatorInterfac
 	if result == nil {
 		return nil, true
 	}
+	c.recordPartialOperatorCallType(n, &FuncType{Params: []Type{left, right}, Return: result})
 	var params []Type
 	switch {
 	case open[0] != nil && open[1] != nil && open[1].N < open[0].N:
@@ -8382,6 +8400,34 @@ func (c *checker) checkPartialOperatorCall(n *ast.Call, opIface operatorInterfac
 		params = []Type{right}
 	}
 	return &FuncType{Params: params, Return: result}, true
+}
+
+// recordPartialOperatorCallType records the signature of the impl a
+// partial operator call selected, `(Int, NonZeroInt) -> Int` for
+// `&Int.divide(12, &1)` over a NonZeroInt, as the call type of its function
+// reference. The reference's own type names one impl's signature, whichever
+// the call selected, so without it a partial over a type with several impls
+// of the operator could take the parameters of the wrong one.
+func (c *checker) recordPartialOperatorCallType(n *ast.Call, ft *FuncType) {
+	var pos Pos
+	switch f := n.Func.(type) {
+	case *ast.FieldAccess:
+		if f.Field == nil {
+			return
+		}
+		pos = Pos{Line: f.Field.Line, Col: f.Field.Col}
+	case *ast.Ident:
+		pos = Pos{Line: f.Line, Col: f.Col}
+	default:
+		return
+	}
+	existing := c.fa.References[pos]
+	if existing == nil {
+		return
+	}
+	proxy := *existing
+	proxy.CallType = ft
+	c.fa.References[pos] = &proxy
 }
 
 // finishOperatorInterfaceCall selects the impl of an operator function's
