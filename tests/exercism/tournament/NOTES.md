@@ -25,11 +25,3 @@ Adapted from Exercism problem-specifications (MIT), exercises/tournament.
   ```
 
   The reader must know the sort is stable and read the keys bottom up, and `Direction` needs an import from `std/comparable`. Elixir writes `Enum.sort_by(standings, &{-&1.points, &1.team})` and Rust `a.points.cmp(&b.points).reverse().then_with(|| a.team.cmp(&b.team))`.
-- [error-message] An `==` at the start of a continuation line is a parse error that names the lexer's token and does not say that the line break ended the expression:
-
-  ```nomi
-  assert 1 + 1
-      == 2
-  ```
-
-  gives ``unexpected token EQEQ "=="`` at the `==`. Ending the first line with the `==` parses, and so does binding the long operand first, which is what the test file does.
