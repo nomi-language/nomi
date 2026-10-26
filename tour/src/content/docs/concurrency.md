@@ -220,7 +220,7 @@ concurrent {
         |> Iter.to_list()
 
     handles
-    |> Iter.map(fn h -> Task.await(h))
+    |> Iter.map(&Task.await(&1))
     |> Iter.to_list()
 }
 ```
@@ -474,7 +474,7 @@ fn record_audit(id: Int) -> Unit {
 
 fn handle_order(id: Int) -> String {
     _ = Supervisor.spawn(Config.audit, fn -> record_audit(id))
-    "order ${Display.to_string(id)} accepted"
+    "order ${id} accepted"
 }
 
 // Both ids are on the channel by the time this runs, but in whichever
