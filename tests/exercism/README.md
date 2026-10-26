@@ -33,15 +33,25 @@ The problem descriptions and canonical data come from
 MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 
 - [acronym](acronym/NOTES.md): clean
+- [affine-cipher](affine-cipher/NOTES.md): bug
+- [all-your-base](all-your-base/NOTES.md): clean
 - [allergies](allergies/NOTES.md): clean
 - [anagram](anagram/NOTES.md): clean
+- [armstrong-numbers](armstrong-numbers/NOTES.md): friction
+- [atbash-cipher](atbash-cipher/NOTES.md): friction
 - [binary-search](binary-search/NOTES.md): clean
 - [bob](bob/NOTES.md): clean
 - [clock](clock/NOTES.md): clean
 - [collatz-conjecture](collatz-conjecture/NOTES.md): clean
+- [darts](darts/NOTES.md): clean
+- [diamond](diamond/NOTES.md): clean
+- [difference-of-squares](difference-of-squares/NOTES.md): clean
+- [eliuds-eggs](eliuds-eggs/NOTES.md): clean
 - [etl](etl/NOTES.md): clean
 - [game-of-life](game-of-life/NOTES.md): clean
+- [grains](grains/NOTES.md): friction
 - [hamming](hamming/NOTES.md): clean
+- [isbn-verifier](isbn-verifier/NOTES.md): clean
 - [isogram](isogram/NOTES.md): clean
 - [leap](leap/NOTES.md): clean
 - [list-ops](list-ops/NOTES.md): clean
