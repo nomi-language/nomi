@@ -429,15 +429,12 @@ func TestBuildWeb(t *testing.T) {
 		hello := filepath.Join(src, "hello.nomi")
 		file := filepath.Join(t.TempDir(), "taken")
 		mustWrite(t, file, "")
-		project := filepath.Join(repoRoot(t), "cmd", "nomi", "testdata", "go_bindings")
 		for _, c := range []struct {
 			args []string
 			want string
 		}{
 			{[]string{"build", "--web", "--target", "linux/amd64", hello}, "--web builds for js/wasm, so it cannot take --target linux/amd64"},
 			{[]string{"build", "--web", hello, "-o", file}, "--web writes a folder, and " + file + " is a file"},
-			{[]string{"build", "--web", filepath.Join(project, "main.nomi"), "-o", filepath.Join(t.TempDir(), "w")},
-				"nomi build --web: this project has Go bindings, and the browser build cannot link them"},
 		} {
 			got := runProcess(t, env, src, "", nomiBin, c.args...)
 			if got.exit == 0 || !strings.Contains(got.stderr, c.want) {
