@@ -550,6 +550,13 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   WASI reactor that exports `_initialize` and the generic call ABI
   `nomi_alloc`, `nomi_call`, `nomi_free`, `nomi_load` and `nomi_main`
   (`ffirun.Variant`); a program without one stays a command module.
+  A project with Go bindings and an `export fn` gets the reactor variant
+  of its own runner (`ffirun.ProjectRunner` with `Variant.Reactor`): the
+  generated main imports `vmrunner/reactor`, which holds the ABI's
+  `//go:wasmexport` functions that `cmd/nomi-vm-reactor` imports too, and
+  passes its host table to `reactor.Use` from `init`; it is linked
+  `-buildmode=c-shared`, and the wrapper's `vmimage` mode builds its image
+  with the exported functions.
   `nomi build-vm --reactor` (`cmd/nomi/build_vm.go`) copies out
   `nomi-vm-reactor` with nothing embedded; its
   image area's length is zero, so a runner compiles it once, instantiates
