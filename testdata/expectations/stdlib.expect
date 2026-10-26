@@ -728,7 +728,7 @@ T
 C strings
 E 0
 N 37
-H 85a42a30cd5b16797abd13f4592c7f887962996a1ba4ef303950c324003e139e
+H b9bc4c677c2d5298abcfc10f5516edeaff73d03306c4a50defac70d187f5587d
 T ok <root>/std/strings.nomi :: impl / contains? //! test lines 39-41
 T ok <root>/std/strings.nomi :: impl / contains? //! test lines 50-53
 T ok <root>/std/strings.nomi :: impl / contains? //! test lines 62-63
@@ -759,13 +759,13 @@ T ok <root>/std/strings.nomi :: impl / trim //! test lines 376-378
 T ok <root>/std/strings.nomi :: impl / to_int //! test lines 385-389
 T ok <root>/std/strings.nomi :: impl / to_bytes //! test lines 394-397
 T ok <root>/std/strings.nomi :: impl / to_codepoints //! test lines 402-406
-T ok <root>/std/strings.nomi :: impl / to_literal //! test lines 416-419
-T ok <root>/std/strings.nomi :: impl / strip_prefix //! test lines 425-426
-T ok <root>/std/strings.nomi :: impl / strip_suffix //! test lines 440-441
-T ok <root>/std/strings.nomi :: impl / length //! test lines 457-458
-T ok <root>/std/strings.nomi :: impl / contained_in? //! test lines 542-550
-T ok <root>/std/strings.nomi :: impl / empty_sum //! test lines 601-603
-T ok <root>/std/strings.nomi :: impl / inspect //! test lines 613-614
+T ok <root>/std/strings.nomi :: impl / to_literal //! test lines 422-425
+T ok <root>/std/strings.nomi :: impl / strip_prefix //! test lines 431-432
+T ok <root>/std/strings.nomi :: impl / strip_suffix //! test lines 446-447
+T ok <root>/std/strings.nomi :: impl / length //! test lines 463-464
+T ok <root>/std/strings.nomi :: impl / contained_in? //! test lines 548-556
+T ok <root>/std/strings.nomi :: impl / empty_sum //! test lines 607-609
+T ok <root>/std/strings.nomi :: impl / inspect //! test lines 619-620
 T test result: ok. 37 passed, 0 failed
 T
 C summable
