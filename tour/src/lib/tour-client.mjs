@@ -1321,6 +1321,9 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     const hl = pane.querySelector(".nomi-hl");
     const ta = pane.querySelector(".nomi-src");
     ta.value = file.body;
+    // Setting the value leaves the caret at the end, and focusing the pane
+    // later would scroll the textarea and the page to it.
+    ta.setSelectionRange(0, 0);
     ta.setAttribute("aria-label", file.name);
     const readOnly = readOnlyReason(file, lang, readOnlyGlobs);
     if (readOnly) {
@@ -1335,7 +1338,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     panes.forEach((p, j) => {
       p.pane.hidden = i !== j;
     });
-    if (focus) panes[i].ta.focus();
+    if (focus) panes[i].ta.focus({ preventScroll: true });
   });
 
   pre.replaceWith(widget);
