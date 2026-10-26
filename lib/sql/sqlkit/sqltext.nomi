@@ -87,7 +87,7 @@ fn token_at(chars: Vector<String>, i: Int, c: String) -> #(Kind, Int) {
     if space?(c) {
         #(Kind.Space, skip(chars, i + 1, space?))
     } else if c == "-" and next == "-" {
-        #(Kind.Space, skip(chars, i + 2, fn ch -> ch != "\n" and ch != "\u{d}\n"))
+        #(Kind.Space, skip(chars, i + 2, fn ch -> ch != "\n" and ch != "\r\n"))
     } else if c == "/" and next == "*" {
         #(Kind.Space, block_end(chars, i + 2))
     } else if c == "'" {
@@ -110,7 +110,7 @@ fn token_at(chars: Vector<String>, i: Int, c: String) -> #(Kind, Int) {
 }
 
 fn space?(c: String) -> Bool {
-    c == " " or c == "\n" or c == "\t" or c == "\u{d}\n" or c == "\u{d}"
+    c == " " or c == "\n" or c == "\t" or c == "\r\n" or c == "\r"
 }
 
 fn word?(c: String) -> Bool {

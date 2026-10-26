@@ -5411,7 +5411,7 @@ Two forms:
 
 A string literal of any form, raw and typed ones included, holds UTF-8 text. A byte in its body that is not part of a UTF-8 sequence is a compile error: no escape writes one, so `String` stays UTF-8.
 
-Escape sequences: `\n` (newline), `\t` (tab), `\\` (backslash), `\"` (quote), `\u{1F600}` (Unicode scalar value — braces required, 1–6 hex digits; must be ≤ U+10FFFF and not a surrogate U+D800–U+DFFF). These are the *only* escapes; any other backslash sequence (e.g. `\q`, a brace-less `\uXXXX`, `\u{}` or `\u{0000041}` with no digits or more than six, `\u{110000}` above U+10FFFF, or a surrogate `\u{D800}`) is a compile error rather than being silently kept as literal text or coerced to U+FFFD. `${expr}` interpolates an expression, and `\${` writes a literal `${`. That pair is the only special one: braces, `$`, `#` and `#{` need no escape.
+Escape sequences: `\n` (newline), `\r` (carriage return), `\t` (tab), `\\` (backslash), `\"` (quote), `\u{1F600}` (Unicode scalar value — braces required, 1–6 hex digits; must be ≤ U+10FFFF and not a surrogate U+D800–U+DFFF). These are the *only* escapes; any other backslash sequence (e.g. `\q`, a brace-less `\uXXXX`, `\u{}` or `\u{0000041}` with no digits or more than six, `\u{110000}` above U+10FFFF, or a surrogate `\u{D800}`) is a compile error rather than being silently kept as literal text or coerced to U+FFFD. `${expr}` interpolates an expression, and `\${` writes a literal `${`. That pair is the only special one: braces, `$`, `#` and `#{` need no escape.
 
 **Triple-quoted strings** — multi-line, raw (no escapes), interpolation still works:
 
@@ -5545,7 +5545,7 @@ String.to_codepoints("Call 555-0134")
 |> Maybe.values() // [5, 5, 5, 0, 1, 3, 4]
 ```
 
-**Escapes.** The 95 printable ASCII characters are written directly, except the single quote and the backslash, which are written `'\''` and `'\\'`. A control character (U+0000–U+001F, U+007F) has to be escaped. The escapes are the string escapes with the literal's own delimiter in place of the string's: `\n`, `\t`, `\\`, `\'` and `\u{...}` (braces, 1–6 hex digits, at most `7F` here). There is no `\r` or `\0`, as in strings: write `'\u{D}'` and `'\u{0}'`. Each literal escapes only its own quote: `\"` is an error in a codepoint literal (write `'"'`), and `\'` is an error in a string (write `"it's"`).
+**Escapes.** The 95 printable ASCII characters are written directly, except the single quote and the backslash, which are written `'\''` and `'\\'`. A control character (U+0000–U+001F, U+007F) has to be escaped. The escapes are the string escapes with the literal's own delimiter in place of the string's: `\n`, `\r`, `\t`, `\\`, `\'` and `\u{...}` (braces, 1–6 hex digits, at most `7F` here). There is no `\0`, as in strings: write `'\u{0}'`. Each literal escapes only its own quote: `\"` is an error in a codepoint literal (write `'"'`), and `\'` is an error in a string (write `"it's"`).
 
 These are compile errors, each naming the literal: an empty `''`; more than one character (`'ab'`, which suggests `"ab"`); a character or `\u{...}` above U+007F (`'é'`, which suggests `"é"` or `Codepoint.from_int`); a control character written directly; an unknown escape; and a literal with no closing quote on its line.
 
@@ -5902,10 +5902,10 @@ The result is a two-tier story: **Debug = universal floor (always available), Di
 |---|---|---|
 | `Int`, `Float`, `Bool` | numeric / variant form — `42`, `3.14`, `True` / `False` | identical |
 | `Unit` | no Display impl; rendering one is a compile error | `Unit` |
-| `String` | raw text, no quotes | its literal, `String.to_literal`: `"..."` with `\n`, `\t`, `\\`, `\"` and `\${` escaped and `\u{...}` for any other character that is not printable |
+| `String` | raw text, no quotes | its literal, `String.to_literal`: `"..."` with `\n`, `\r`, `\t`, `\\`, `\"` and `\${` escaped and `\u{...}` for any other character that is not printable |
 | `Infallible` | uninhabited; can never be called | — |
 
-Numeric / Bool primitives have no user-vs-developer distinction. String is the one primitive where the split matters: Display gives the bare text so `"hello ${name}"` doesn't double-quote; Debug gives the round-trippable literal so `io.inspect("a\"b")` reveals the escape, and a newline, tab or other control character shows as its escape rather than raw: `dbg "a\nb"` prints `"a\nb"` on one line. A carriage return is `\u{d}` and NUL `\u{0}`, since Nomi has no `\r` or `\0` escape; a `$` or `{` alone, non-ASCII letters, combining marks and emoji are written as they are, an emoji's zero-width joiners, variation selectors and tags included (`"👩‍💻"`, not `"👩\u{200d}💻"`). A zero-width joiner or non-joiner between two non-ASCII letters or combining marks is part of the word and is written as it is too: a Devanagari conjunct (`"क्‍ष"`, a joiner after a virama) or a Persian word (`"می‌خواهم"`). Any other zero-width joiner, non-joiner or variation selector (`"a\u{200d}b"`, one at either end of the string, beside a space or punctuation, or doubled), and a no-break space (`\u{a0}`, `\u{202f}`), are escaped, so an invisible character stays visible. `nomi fmt` writes string literals by the same rule. The same literal is what a String reads as inside a container's Debug, an assertion's `values:` row and the debugger's variable view.
+Numeric / Bool primitives have no user-vs-developer distinction. String is the one primitive where the split matters: Display gives the bare text so `"hello ${name}"` doesn't double-quote; Debug gives the round-trippable literal so `io.inspect("a\"b")` reveals the escape, and a newline, tab or other control character shows as its escape rather than raw: `dbg "a\nb"` prints `"a\nb"` on one line. A carriage return is `\r`, and NUL is `\u{0}`, since Nomi has no `\0` escape; a `$` or `{` alone, non-ASCII letters, combining marks and emoji are written as they are, an emoji's zero-width joiners, variation selectors and tags included (`"👩‍💻"`, not `"👩\u{200d}💻"`). A zero-width joiner or non-joiner between two non-ASCII letters or combining marks is part of the word and is written as it is too: a Devanagari conjunct (`"क्‍ष"`, a joiner after a virama) or a Persian word (`"می‌خواهم"`). Any other zero-width joiner, non-joiner or variation selector (`"a\u{200d}b"`, one at either end of the string, beside a space or punctuation, or doubled), and a no-break space (`\u{a0}`, `\u{202f}`), are escaped, so an invisible character stays visible. `nomi fmt` writes string literals by the same rule. The same literal is what a String reads as inside a container's Debug, an assertion's `values:` row and the debugger's variable view.
 
 #### Stdlib intrinsics
 
@@ -12198,7 +12198,7 @@ with an optional hint), and diagnostics. Each has a default, so
 (with `hint: Some(...)` added to an error in it), and
 `Source.string_literal` a string copied from the input, written as the
 Nomi string literal that reads back as it (`String.to_literal`: quoted,
-with `\n`, `\t`, `\\`, `\"` and `\${` escaped and `\u{...}` for any other
+with `\n`, `\r`, `\t`, `\\`, `\"` and `\${` escaped and `\u{...}` for any other
 character that is not printable), so a CSV cell holding a tab, a quote or
 `${` is the string the file holds. `pascal_case` and `snake_case` name
 what a macro makes from its input's words (`extra_large` is

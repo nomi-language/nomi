@@ -210,7 +210,7 @@ pub fn write_text(
 /// ```
 //! import std/fs_testing.{self, Sandbox}
 //!
-//! ran = fs_testing.run(#Sandbox{files: %{"in.txt" => "pear\u{d}\napple"}}, fn -> {
+//! ran = fs_testing.run(#Sandbox{files: %{"in.txt" => "pear\r\napple"}}, fn -> {
 //!     each = lines("in.txt")
 //!     #(Result.collect(each), Iter.first(each), Result.collect(lines("none.txt")))
 //! })

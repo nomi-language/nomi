@@ -422,12 +422,12 @@ func (l *lexer) scanString(tag string) {
 				// `\${` writes a literal `${`; only that pair needs escaping.
 				buf = append(buf, '$')
 			} else if r, ok := strlit.DecodeSimple(byte(esc)); ok {
-				// Simple escape (\n, \t, \\, \") decoded via the shared strlit
+				// Simple escape (\n, \r, \t, \\, \") decoded via the shared strlit
 				// table, so the lexer and the formatter's encoder can't drift.
 				buf = append(buf, []byte(string(r))...)
 			} else {
 				// Unknown escape — reject it rather than silently keeping the
-				// backslash literal. Valid escapes: \n \t \\ \" and \u{HEX}.
+				// backslash literal. Valid escapes: \n \r \t \\ \" and \u{HEX}.
 				l.illegalString(`invalid escape \`+string(rune(esc)), startLine, startCol)
 				return
 			}

@@ -36,7 +36,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [allergies](allergies/NOTES.md): clean
 - [anagram](anagram/NOTES.md): clean
 - [binary-search](binary-search/NOTES.md): clean
-- [bob](bob/NOTES.md): friction
+- [bob](bob/NOTES.md): clean
 - [clock](clock/NOTES.md): clean
 - [collatz-conjecture](collatz-conjecture/NOTES.md): clean
 - [etl](etl/NOTES.md): clean
