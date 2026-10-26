@@ -6575,6 +6575,10 @@ func (p *Parser) parseImportEntry(tok token.Token) (ast.Node, error) {
 	segments = append(segments, p.makeImportNode(p.peek()))
 	p.advance() // consume first segment
 
+	// listPrefix and listOpen are the path before the selector list being
+	// read and the token index of its `{`, for the nested-list error.
+	var listPrefix string
+	var listOpen int
 	parseImportNameChain := func() (ast.Node, error) {
 		if err := p.doubledComma(); err != nil {
 			return nil, err
@@ -6588,6 +6592,9 @@ func (p *Parser) parseImportEntry(tok token.Token) (ast.Node, error) {
 		p.advance() // consume first name segment
 		for !p.atEnd() && p.peek().Type == token.DOT {
 			p.advance() // consume DOT
+			if p.peek().Type == token.LBRACE {
+				return nil, p.nestedImportListError(listPrefix, listOpen)
+			}
 			if p.peek().Type != token.TYPE_IDENT && p.peek().Type != token.IDENT {
 				return nil, errorAt(tok.Line, tok.Col, "expected import name after '.'")
 			}
@@ -6601,7 +6608,10 @@ func (p *Parser) parseImportEntry(tok token.Token) (ast.Node, error) {
 		}
 		return &ast.Ident{Name: name, Line: last.Line, Col: last.Col}, nil
 	}
-	parseBraceList := func() (names []ast.Node, aliases []ast.Node, includeParent bool, selfLine int, selfCol int, err error) {
+	// parseBraceList reads a selector list after its `{`; prefix is the
+	// path before it, as an import entry writes it.
+	parseBraceList := func(prefix string) (names []ast.Node, aliases []ast.Node, includeParent bool, selfLine int, selfCol int, err error) {
+		listPrefix, listOpen = prefix, p.pos-1
 		var lc listComments
 		lc.open(p)
 		for {
@@ -6680,7 +6690,7 @@ func (p *Parser) parseImportEntry(tok token.Token) (ast.Node, error) {
 	parseSelectorClause := func() (*ast.ImportStmt, error) {
 		if p.peek().Type == token.LBRACE {
 			p.advance() // consume LBRACE
-			names, aliases, includeParent, selfLine, selfCol, err := parseBraceList()
+			names, aliases, includeParent, selfLine, selfCol, err := parseBraceList(importPathText(segments, len(segments)))
 			if err != nil {
 				return nil, err
 			}
@@ -6696,11 +6706,11 @@ func (p *Parser) parseImportEntry(tok token.Token) (ast.Node, error) {
 			p.advance() // consume DOT
 			if p.peek().Type == token.LBRACE {
 				p.advance() // consume LBRACE
-				names, aliases, includeParent, selfLine, selfCol, err := parseBraceList()
+				path := append(append([]ast.Node(nil), segments...), selector...)
+				names, aliases, includeParent, selfLine, selfCol, err := parseBraceList(importPathText(path, len(segments)))
 				if err != nil {
 					return nil, err
 				}
-				path := append(append([]ast.Node(nil), segments...), selector...)
 				return &ast.ImportStmt{ModulePath: path, FileSegments: importFileSegments(path, len(segments)), Names: names, Aliases: aliases, Braced: true, IncludeParent: includeParent, SelfLine: selfLine, SelfCol: selfCol, Line: tok.Line, Col: tok.Col}, nil
 			}
 			if p.peek().Type != token.TYPE_IDENT && p.peek().Type != token.IDENT {
@@ -6765,7 +6775,7 @@ loop:
 			// to Names; it's a flag on the ImportStmt. selfLine/selfCol
 			// pin the marker's source position so the analyzer can
 			// register a hover/go-to-def target at it.
-			names, aliases, includeParent, selfLine, selfCol, err := parseBraceList()
+			names, aliases, includeParent, selfLine, selfCol, err := parseBraceList(importPathText(segments, len(segments)))
 			if err != nil {
 				return nil, err
 			}

@@ -7,7 +7,7 @@ description: "Answer a remark the way a lackadaisical teenager would, depending 
 
 Answer a remark the way a lackadaisical teenager would, depending on whether it is a question, a shout, both, or silence.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/bob) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/bob) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
 
 ```nomi-run
 // FILE: bob.nomi
@@ -65,7 +65,7 @@ test "bob's responses" {
         #("shouting with no exclamation mark", "I HATE THE DENTIST", "Whoa, chill out!"),
         #("prolonged silence", "          ", "Fine. Be that way!"),
         #("alternate silence", "\t\t\t\t\t\t\t\t\t\t", "Fine. Be that way!"),
-        #("other whitespace", "\n\u{d} \t", "Fine. Be that way!"),
+        #("other whitespace", "\n\r \t", "Fine. Be that way!"),
         #("talking forcefully", "Hi there!", "Whatever."),
         #(
             "using acronyms in regular speech",
@@ -104,20 +104,8 @@ test "bob's responses" {
   (`remark = String.trim(remark)`), per style §11.
 - Replies are plain Strings, since the canonical data compares strings and
   nothing else consumes them.
+- The "other whitespace" case writes its remark `"\n\r \t"`, the escapes the
+  canonical data uses, so the test reads as the specification does.
 - The case "multiple line question" (uuid 66953780) is left out because
   canonical data replaces it with uuid 2c7278ac, which is included under the
   same description.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **A missing feature.** Nomi strings have no `\r` escape, so the "other whitespace" case
-  writes `"\n\u{d} \t"`. Rust, Go, Elixir and Gleam all accept `"\n\r \t"`.
-  The spec lists the omission as deliberate, but carriage returns turn up in
-  any text read from a Windows file or a network protocol, and `\u{d}` is
-  harder to recognize. `nomi fmt` also lower-cases the hex, so `\u{D}` becomes
-  `\u{d}`.
-- **A confusing error.** Writing `"\n\r \t"` fails with `invalid escape \r`,
-  underlined under the whole string. The message does not say that a carriage
-  return is written `\u{d}`, which is the one fix.

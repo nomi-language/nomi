@@ -18,4 +18,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/nucleotide-count.
 
 ## Friction
 
-- [error-message] Selecting the variants inside a selector list, `import nucleotide_count.{self, Nucleotide.{A, C, G, T}}`, fails with `expected import name after '.'`, underlined under `nucleotide_count`, the part that is correct. The error does not say that a selector list cannot hold another one, or that an import block with `nucleotide_count` and `nucleotide_count.Nucleotide.{A, C, G, T}` on separate lines does it.
+None.

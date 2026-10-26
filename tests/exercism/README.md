@@ -36,7 +36,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [allergies](allergies/NOTES.md): clean
 - [anagram](anagram/NOTES.md): clean
 - [binary-search](binary-search/NOTES.md): clean
-- [bob](bob/NOTES.md): friction
+- [bob](bob/NOTES.md): clean
 - [clock](clock/NOTES.md): clean
 - [collatz-conjecture](collatz-conjecture/NOTES.md): clean
 - [etl](etl/NOTES.md): clean
@@ -48,7 +48,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [luhn](luhn/NOTES.md): clean
 - [matching-brackets](matching-brackets/NOTES.md): clean
 - [minesweeper](minesweeper/NOTES.md): clean
-- [nucleotide-count](nucleotide-count/NOTES.md): friction
+- [nucleotide-count](nucleotide-count/NOTES.md): clean
 - [pangram](pangram/NOTES.md): clean
 - [phone-number](phone-number/NOTES.md): clean
 - [prime-factors](prime-factors/NOTES.md): clean

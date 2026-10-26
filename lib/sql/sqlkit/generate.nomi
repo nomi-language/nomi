@@ -1058,7 +1058,7 @@ pub fn quote(s: String) -> String {
         |> String.replace("\${", "\\\${")
         |> String.replace("\n", "\\n")
         |> String.replace("\t", "\\t")
-        |> String.replace("\u{d}", "\\u{d}")
+        |> String.replace("\r", "\\r")
 
     "\"${escaped}\""
 }

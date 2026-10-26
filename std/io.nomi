@@ -234,7 +234,7 @@ pub host fn ewrite<T>(value: T) -> Unit where T: Display
 ///     _ -> io.print("hello, stranger")
 /// }
 /// ```
-//! lines = capture("one\ntwo\u{d}\n", fn -> [read_line(), read_line(), read_line()])
+//! lines = capture("one\ntwo\r\n", fn -> [read_line(), read_line(), read_line()])
 //! assert lines.value == [Result.Ok(Some("one")), Result.Ok(Some("two")), Result.Ok(None)]
 //
 pub host fn read_line() -> Result<Maybe<String>, Error>
@@ -296,7 +296,7 @@ impl Reader {
     //!
     //! assert run.value == [Result.Ok(Some("a")), Result.Ok(Some("b")), Result.Ok(None)]
     //!
-    //! r = Reader.from_text("one\u{d}\ntwo")
+    //! r = Reader.from_text("one\r\ntwo")
     //!
     //! assert [Reader.read_line(r), Reader.read_line(r), Reader.read_line(r)] == [
     //!     Result.Ok(Some("one")),
