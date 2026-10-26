@@ -678,6 +678,33 @@ pre.nomi-tour {
   min-width: 0;
   background: var(--tour-bg);
 }
+/* How to leave an editor by keyboard (tabKeys in tour-client.mjs): shown
+   in the editor's bottom right corner while an editable one has focus. It
+   stays rendered when hidden, so a screen reader hears it change. */
+.nomi-tab-hint {
+  display: block;
+  position: absolute;
+  right: 0.5em;
+  bottom: 0.35em;
+  z-index: 2;
+  max-width: calc(100% - 1em);
+  padding: 0.1em 0.5em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--tour-out-bg) 92%, transparent);
+  color: color-mix(in srgb, var(--tour-fg) 72%, transparent);
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.7em;
+  line-height: 1.5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+}
+.nomi-main:has(textarea.nomi-src:focus:not([readonly])) .nomi-tab-hint {
+  opacity: 1;
+}
+.nomi-tab-hint.is-leaving {
+  color: var(--sl-color-accent);
+}
 /* Beside a file tree taller than the code, the open editor fills the
    column, so its horizontal scrollbar sits at the block's bottom edge
    rather than under the last line of code. */

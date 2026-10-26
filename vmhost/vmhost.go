@@ -63,6 +63,11 @@ type Program struct {
 	env map[string]string
 	// errOut is the runtime's diagnostic output, or nil for os.Stderr.
 	errOut io.Writer
+	// fileNames names a source file in a run-time failure's text
+	// (vm.Machine.WithFileNames), or is nil for its path from the working
+	// directory. LoadMarked sets it for a project it wrote under a
+	// directory.
+	fileNames func(string) string
 	// input is what `io.read_line` reads, shared by every machine this
 	// program opens, or nil for no input.
 	input *rt.Input
@@ -223,6 +228,9 @@ func (p *Program) machineOver(entry *ir.Module, out io.Writer) *vm.Machine {
 	m := vm.NewProgram(entry, p.res.IRModules(), out).WithHosts(p.hosts...).WithLocaleData(p.localeData()).WithMessages(p.messages())
 	if p.errOut != nil {
 		m = m.WithErrorOutput(p.errOut)
+	}
+	if p.fileNames != nil {
+		m = m.WithFileNames(p.fileNames)
 	}
 	if p.input != nil {
 		m = m.WithInput(p.input)

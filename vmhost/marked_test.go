@@ -74,3 +74,41 @@ func TestLoadMarked_AProjectOfModulesLoadsAsItsFiles(t *testing.T) {
 		t.Fatalf("the error does not name data/prices.csv from the project root:\n%s", msg)
 	}
 }
+
+// A marked source that names modules is written under a directory, and a
+// run-time failure names a file by its path from there, as the source
+// marks it and its diagnostics name it: a `todo` reached in main and in a
+// test case says `app/main.nomi`, never the directory.
+func TestLoadMarked_ARunNamesFilesFromTheProjectRoot(t *testing.T) {
+	src := "// FILE: app/main.nomi\n" +
+		"import std/io\n\nfn main() {\n  io.print(\"start\")\n  todo \"finish main\"\n}\n\n" +
+		"test \"unfinished\" {\n  assert 1 == 1\n  todo\n}\n" +
+		"// FILE: nomi.toml\n[module]\nname = \"demo\"\nentry_points = [\"app/main\"]\n" +
+		"// FILE: go.mod\nmodule demo\n\ngo 1.27.0\n"
+	dir := t.TempDir()
+	p, hasTests, err := vmhost.LoadMarked(src, dir)
+	if err != nil {
+		t.Fatalf("LoadMarked: %v", err)
+	}
+	if !hasTests {
+		t.Fatal("the entry's test is not found")
+	}
+	var out bytes.Buffer
+	err = p.Run(context.Background(), &out, nil, false)
+	if err == nil {
+		t.Fatal("main ran past its todo")
+	}
+	if got, want := vmhost.FormatFailure(err), "todo reached at app/main.nomi:5: finish main"; got != want {
+		t.Errorf("main's failure is %q, want %q", got, want)
+	}
+	cases := p.Cases(&out, vmhost.TestOptions{})
+	if len(cases) != 1 || cases[0].Err == nil {
+		t.Fatalf("the test case did not fail: %+v", cases)
+	}
+	if got, want := cases[0].Err.Error(), "todo reached at app/main.nomi:10"; got != want {
+		t.Errorf("the case's failure is %q, want %q", got, want)
+	}
+	if strings.Contains(out.String(), dir) {
+		t.Errorf("the run's output names the directory %s:\n%s", dir, out.String())
+	}
+}
