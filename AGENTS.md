@@ -455,9 +455,15 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   fetch`, and edits them for `nomi add <directory>` (a `require` and a
   local `replace`), `nomi remove` and `nomi update`
   (`internal/modfetch/edit.go`); `nomi new` writes a project's first
-  `go.mod`. A Nomi user never edits `go.mod` or runs `go`, so an error or
-  hint about a missing requirement names the `nomi` command that fixes it,
-  never a directive to write. The CLI installs it as `modcache.SetFetcher`,
+  `go.mod` in a new directory, and `nomi init` writes the `nomi.toml` and
+  `go.mod` an existing directory lacks (`cmd/nomi/init_cmd.go`). A Nomi user
+  never edits `go.mod` or runs `go`, so an error or hint about a missing
+  requirement names the `nomi` command that fixes it, never a directive to
+  write. A `gopkg` no go.mod provides is explained by
+  `ffirun.GoImportProblemFix` (`internal/ffirun/unprovided.go`), for the
+  checker and a run's FFI validation alike: Go code beside the file in a
+  directory that is not a project names `nomi init`, a missing dependency
+  `nomi add`. The CLI installs it as `modcache.SetFetcher`,
   so `run`, `test`, `check` and `build` download, for a Nomi module, before the front end
   reads the cache; the language server installs none and never downloads.
   Under `go test` a download refuses unless `GOMODCACHE` is set; tests
@@ -1196,8 +1202,16 @@ only when the reader presses its Run button (or Ctrl+Enter); the doctest
 runs it like any block, and it combines with `error`. ` ```nomi-run expand `
 shows what `nomi expand` prints for its first tab instead of a run
 (`vmhost.ExpandMarked`); the doctest compares that with the expect block,
-and tour.expect does not record it. Any other word after `nomi-run` fails
-the doctest. A block with a `// FILE: go.mod` section is a project of
+and tour.expect does not record it. A file in a live example is editable
+only when an edit can change what it prints: Go files, `go.mod`, `go.sum`
+and a `nomi.toml` whose only table is `[module]` are read-only by kind
+(tour-client.mjs's `readOnlyReason`), and ` ```nomi-run read-only:<glob> `
+(repeatable; Go's `path.Match` over the `// FILE:` path) marks data files
+the example only names. For a block on the in-memory file system the
+doctest fails a marked file the run reads, an unmarked data file it never
+reads (a successful open of the contents is a read, a listing or metadata
+is not) and a glob that matches no file. Any other word after `nomi-run`
+fails the doctest. A block with a `// FILE: go.mod` section is a project of
 modules (a root module that requires and replaces one under it, such as a
 macro's `macros/csvdata/`): `vmhost.LoadMarked` writes its files under a
 directory and loads them from there, as the same files on disk load, so

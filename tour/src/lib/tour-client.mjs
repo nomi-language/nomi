@@ -7,7 +7,7 @@
 //              a ```nomi-run manual block runs once when shown, then on its Run button
 // Served statically from /nomi/ (no bundling); web-tree-sitter + the wasm load
 // lazily when the first example scrolls into view.
-import { render, renderToml } from "./highlight.mjs";
+import { render, renderJson, renderToml } from "./highlight.mjs";
 
 const ASSET = (f) => new URL(f, import.meta.url).href;
 const DEBOUNCE_MS = 300;
@@ -258,6 +258,7 @@ function splitFiles(source) {
 function fileLanguage(name) {
   if (name.endsWith(".nomi")) return "nomi";
   if (name.endsWith(".go")) return "go";
+  if (name.endsWith(".json")) return "json";
   return name.endsWith(".toml") ? "toml" : "text";
 }
 
@@ -290,7 +291,91 @@ function usesTree(files) {
   return files.length > 4 || files.some((f) => f.name.includes("/"));
 }
 
-const READ_ONLY_TITLE = "Read-only: the tour compiles this Go ahead of time";
+// A file in a live example is editable only when an edit can change what
+// the example prints. readOnlyReason answers why a file is not, the
+// tooltip its lock carries, or "" for an editable file: a Go file (the
+// tour compiles it ahead of time), go.mod and go.sum, a nomi.toml whose
+// only table is [module], and a data file the block's fence marks with a
+// `read-only:<glob>` word (globs, from data-nomi-read-only), whose
+// contents the program never reads. vmhost's TestTourDoctests holds a
+// marked file to that: a run that reads one fails, and so does a run that
+// never reads a data file left editable.
+function readOnlyReason(file, lang, globs) {
+  const base = file.name.slice(file.name.lastIndexOf("/") + 1);
+  if (lang === "go") return "The tour compiles this Go ahead of time";
+  if (base === "go.mod" || base === "go.sum") return "Managed by nomi add and nomi remove";
+  if (base === "nomi.toml" && onlyModuleTable(file.body)) {
+    return "Only names the module; an edit can't change the output";
+  }
+  if (globs.some((glob) => globMatch(glob, file.name))) return "Only its name matters to this example";
+  return "";
+}
+
+// onlyModuleTable reports whether a nomi.toml's only table header is
+// [module]: comments, blank lines and the module's keys may surround it.
+function onlyModuleTable(text) {
+  return text.split("\n").every((line) => {
+    const t = line.replace(/#.*$/, "").trim();
+    return !t.startsWith("[") || t === "[module]";
+  });
+}
+
+// globMatch is Go's path.Match, which the doctest matches a fence's
+// `read-only:` glob with, over a file's path as its `// FILE:` line writes
+// it: `*` is any run of characters but `/`, `?` one of them, `[...]` a
+// class (`[^...]` its complement, `a-z` a range), and `\` escapes. A
+// malformed glob matches nothing; the doctest rejects it.
+function globMatch(glob, name) {
+  let re = "^";
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    if (c === "*") re += "[^/]*";
+    else if (c === "?") re += "[^/]";
+    else if (c === "\\") {
+      if (++i >= glob.length) return false;
+      re += escapeRegExp(glob[i]);
+    } else if (c === "[") {
+      const end = glob.indexOf("]", i + 1);
+      if (end <= i + 1) return false;
+      let body = glob.slice(i + 1, end);
+      let negate = false;
+      if (body.startsWith("^")) {
+        negate = true;
+        body = body.slice(1);
+        if (body === "") return false;
+      }
+      re += (negate ? "[^" : "[") + body.replace(/[\]\\^]/g, "\\$&") + "]";
+      i = end;
+    } else re += escapeRegExp(c);
+  }
+  try {
+    return new RegExp(re + "$").test(name);
+  } catch {
+    return false;
+  }
+}
+
+function escapeRegExp(c) {
+  return c.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
+}
+
+const LOCK_ICON =
+  '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">' +
+  '<rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/>' +
+  '<path d="M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+
+// readOnlyMark is the muted lock a read-only file's tab, tree entry and
+// path carry, so a file that can't be edited says so before it is
+// clicked; its tooltip says why.
+function readOnlyMark(reason) {
+  const ro = document.createElement("span");
+  ro.className = "nomi-ro";
+  ro.setAttribute("role", "img");
+  ro.setAttribute("aria-label", "Read-only");
+  ro.title = reason;
+  ro.innerHTML = LOCK_ICON;
+  return ro;
+}
 
 // tabsNav lays a block's files out as a tab strip in its bar: one tab per
 // file, arrows move along it. select(i, focus) shows file i's pane.
@@ -305,7 +390,10 @@ function tabsNav(widget, bar, panes, first, select) {
     btn.type = "button";
     btn.setAttribute("role", "tab");
     tabLabel(btn, p.file.name);
-    if (p.lang === "go") btn.title = READ_ONLY_TITLE;
+    if (p.readOnly) {
+      btn.title = p.readOnly;
+      btn.append(readOnlyMark(p.readOnly));
+    }
     p.pane.setAttribute("role", "tabpanel");
     tabBar.appendChild(btn);
     btn.addEventListener("click", () => {
@@ -402,10 +490,13 @@ function treeNav(widget, bar, panes, first, select) {
       btn.type = "button";
       btn.className = "nomi-tree-file" +
         (isSetupFile(p.file.name) ? " is-setup" : "") +
-        (p.lang === "go" ? " is-readonly" : "");
+        (p.readOnly ? " is-readonly" : "");
       btn.style.setProperty("--depth", depth);
       btn.textContent = p.file.name.slice(p.file.name.lastIndexOf("/") + 1);
-      if (p.lang === "go") btn.title = READ_ONLY_TITLE;
+      if (p.readOnly) {
+        btn.title = p.readOnly;
+        btn.append(readOnlyMark(p.readOnly));
+      }
       btn.addEventListener("click", () => {
         activate(i);
         setOpen(false);
@@ -429,13 +520,7 @@ function treeNav(widget, bar, panes, first, select) {
     for (const el of [path, menu]) {
       el.textContent = "";
       tabLabel(el, p.file.name);
-      if (p.lang === "go") {
-        const ro = document.createElement("span");
-        ro.className = "nomi-path-ro";
-        ro.textContent = "read-only";
-        ro.title = READ_ONLY_TITLE;
-        el.append(ro);
-      }
+      if (p.readOnly) el.append(readOnlyMark(p.readOnly));
     }
     menu.setAttribute("aria-label", `File: ${p.file.name}. Choose another file`);
   };
@@ -589,6 +674,8 @@ function openModal(widget, opener) {
   m.current = { widget, placeholder, opener, restoreScroll };
   document.documentElement.classList.add("nomi-modal-open");
   m.dialog.showModal();
+  // The bars measure the panes, so they go in once the dialog is shown.
+  addSplitters(widget);
   restoreScroll();
   const editor = focused?.matches("textarea")
     ? focused
@@ -605,10 +692,108 @@ function closeModal() {
   widget.closeFileMenu?.();
   m.current = null;
   widget.classList.remove("is-modal");
+  removeSplitters(widget);
   placeholder.replaceWith(widget);
   document.documentElement.classList.remove("nomi-modal-open");
   restoreScroll();
   opener.focus({ preventScroll: true });
+}
+
+// --- resizing the large view's panes ---
+
+// The widths a reader chose for the file tree and the output, in pixels,
+// kept for the rest of the visit.
+const SPLIT_KEYS = { tree: "nomi-split-tree", out: "nomi-split-out" };
+const SPLIT_PROPS = { tree: "--nomi-tree-w", out: "--nomi-out-w" };
+function savedWidth(which) {
+  try {
+    const n = Number(sessionStorage.getItem(SPLIT_KEYS[which]));
+    return n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+function saveWidth(which, px) {
+  try {
+    sessionStorage.setItem(SPLIT_KEYS[which], String(Math.round(px)));
+  } catch {}
+}
+
+// clampWidth keeps the tree between 8rem and 24rem, the output at least
+// 12rem wide, and the editor at least 20rem wide between them.
+function clampWidth(widget, which, px) {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const total = widget.getBoundingClientRect().width;
+  const tree = widget.querySelector('.nomi-split[data-split="tree"]') ? paneWidth(widget, "tree") : 0;
+  const out = paneWidth(widget, "out");
+  const room = total - 20 * rem - (which === "tree" ? out : tree);
+  const min = which === "tree" ? 8 * rem : 12 * rem;
+  const max = which === "tree" ? Math.min(24 * rem, room) : room;
+  return Math.max(min, Math.min(max, px));
+}
+function paneWidth(widget, which) {
+  const pane = widget.querySelector(which === "tree" ? ".nomi-tree" : ".nomi-out-panel");
+  return pane ? pane.getBoundingClientRect().width : 0;
+}
+function setWidth(widget, which, px) {
+  const w = clampWidth(widget, which, px);
+  widget.style.setProperty(SPLIT_PROPS[which], w + "px");
+  widget.querySelector(`.nomi-split[data-split="${which}"]`)?.setAttribute("aria-valuenow", String(Math.round(w)));
+  return w;
+}
+
+// addSplitters puts a bar between the tree and the editor (when the block
+// has a tree) and between the editor and the output.
+function addSplitters(widget) {
+  const kinds = widget.classList.contains("nomi-has-tree") ? ["tree", "out"] : ["out"];
+  for (const which of kinds) {
+    const bar = document.createElement("div");
+    bar.className = "nomi-split";
+    bar.dataset.split = which;
+    bar.tabIndex = 0;
+    bar.setAttribute("role", "separator");
+    bar.setAttribute("aria-orientation", "vertical");
+    bar.setAttribute("aria-label", which === "tree" ? "Resize the file list" : "Resize the output");
+    widget.append(bar);
+    bar.addEventListener("pointerdown", (ev) => {
+      ev.preventDefault();
+      bar.setPointerCapture(ev.pointerId);
+      bar.classList.add("is-dragging");
+      const move = (e) => {
+        const rect = widget.getBoundingClientRect();
+        setWidth(widget, which, which === "tree" ? e.clientX - rect.left : rect.right - e.clientX);
+      };
+      const up = (e) => {
+        bar.releasePointerCapture(e.pointerId);
+        bar.classList.remove("is-dragging");
+        bar.removeEventListener("pointermove", move);
+        bar.removeEventListener("pointerup", up);
+        bar.removeEventListener("pointercancel", up);
+        saveWidth(which, paneWidth(widget, which));
+      };
+      bar.addEventListener("pointermove", move);
+      bar.addEventListener("pointerup", up);
+      bar.addEventListener("pointercancel", up);
+    });
+    // Arrow keys move the bar 16px, 64px with Shift; Left always moves it left.
+    bar.addEventListener("keydown", (ev) => {
+      if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+      ev.preventDefault();
+      const step = (ev.shiftKey ? 64 : 16) * (ev.key === "ArrowLeft" ? -1 : 1);
+      const now = paneWidth(widget, which);
+      saveWidth(which, setWidth(widget, which, which === "tree" ? now + step : now - step));
+    });
+  }
+  for (const which of kinds) {
+    const saved = savedWidth(which);
+    if (saved) setWidth(widget, which, saved);
+    else widget.querySelector(`.nomi-split[data-split="${which}"]`).setAttribute("aria-valuenow", String(Math.round(paneWidth(widget, which))));
+  }
+}
+
+function removeSplitters(widget) {
+  for (const bar of widget.querySelectorAll(".nomi-split")) bar.remove();
+  for (const prop of Object.values(SPLIT_PROPS)) widget.style.removeProperty(prop);
 }
 
 // Stitch a per-tab file list back into the source string the wasm
@@ -875,13 +1060,19 @@ async function enhance(pre) {
 
   const files = isStdlibTest ? null : splitFiles(source);
   if (files && files.length > 1) {
-    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, expand);
+    // ```nomi-run read-only:<glob>: the data files only named, never read.
+    const readOnlyGlobs = (pre.dataset.nomiReadOnly || "").split(" ").filter(Boolean);
+    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, expand, readOnlyGlobs);
   }
 
   const widget = document.createElement("div");
   widget.className = "nomi-interactive" + (isStdlibTest ? " nomi-stdlib-test" : "");
+  // A single-file block has the same bar as a multi-file one: the file's
+  // name on the left (a stdlib reference example has none) and the block's
+  // controls on the right, above the code rather than over it.
   widget.innerHTML =
     '<div class="nomi-main">' +
+    '<div class="nomi-bar"><span class="nomi-path nomi-path-single"></span></div>' +
     '<div class="nomi-editor">' +
     '<pre class="nomi-tour nomi-hl" aria-hidden="true"></pre>' +
     '<textarea class="nomi-src" rows="1" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Code"></textarea>' +
@@ -890,7 +1081,8 @@ async function enhance(pre) {
   const out = outputPanel(expand ? "Expansion" : "Output");
   widget.append(out.panel);
   pre.replaceWith(widget);
-  const live = attachControls(widget, widget.querySelector(".nomi-main"), out, expectError, manual ? () => run() : null);
+  if (!isStdlibTest) widget.querySelector(".nomi-path-single").textContent = "main.nomi";
+  const live = attachControls(widget, widget.querySelector(".nomi-bar"), out, expectError, manual ? () => run() : null);
   const headingFor = expectError ? expectedErrorTracker(source, live) : () => false;
 
   const hl = widget.querySelector(".nomi-hl");
@@ -1089,7 +1281,7 @@ function attachHover(ta, marked, DOMPurify, ask) {
 // the run builds it), so a name one tab imports from another resolves. A
 // tab's text is its file's text, so a position in the tab is a position in
 // that file and needs no offset. TOML tabs get neither.
-async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, expand) {
+async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, expand, readOnlyGlobs) {
   const tree = usesTree(files);
   const widget = document.createElement("div");
   widget.className = "nomi-interactive nomi-multifile" + (tree ? " nomi-has-tree" : "");
@@ -1130,9 +1322,13 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     const ta = pane.querySelector(".nomi-src");
     ta.value = file.body;
     ta.setAttribute("aria-label", file.name);
-    if (lang === "go") ta.readOnly = true;
+    const readOnly = readOnlyReason(file, lang, readOnlyGlobs);
+    if (readOnly) {
+      ta.readOnly = true;
+      pane.classList.add("is-readonly");
+    }
 
-    return { file, lang, pane, hl, ta, captures: null, code: file.body };
+    return { file, lang, readOnly, pane, hl, ta, captures: null, code: file.body };
   });
 
   const nav = (tree ? treeNav : tabsNav)(widget, bar, panes, first, (i, focus) => {
@@ -1162,6 +1358,10 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     p.code = p.ta.value;
     if (p.lang === "toml") {
       p.hl.innerHTML = renderToml(p.code, EDITOR_RENDER);
+      return;
+    }
+    if (p.lang === "json") {
+      p.hl.innerHTML = renderJson(p.code, EDITOR_RENDER);
       return;
     }
     if (p.lang === "text") {

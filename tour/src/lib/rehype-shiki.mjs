@@ -255,14 +255,17 @@ export default function rehypeShiki() {
             // The fence's words after the language arrive as the code
             // node's meta; the client reads these attributes to show the
             // "Expected error" badge, to give a ```nomi-run manual block a
-            // Run button, and to show a ```nomi-run expand block's
-            // expansion as its output.
+            // Run button, to show a ```nomi-run expand block's expansion as
+            // its output, and to make the data files a `read-only:<glob>`
+            // word matches read-only.
             const words = String(code.data?.meta || "").split(/\s+/);
             if (hasClass(code, "language-nomi-run")) {
               const props = { ...(child.properties || {}) };
               if (words.includes("error")) props.dataNomiExpect = "error";
               if (words.includes("manual")) props.dataNomiManual = "1";
               if (words.includes("expand")) props.dataNomiExpand = "1";
+              const readOnly = words.filter((w) => w.startsWith("read-only:")).map((w) => w.slice("read-only:".length));
+              if (readOnly.length) props.dataNomiReadOnly = readOnly.join(" ");
               child.properties = props;
             }
             if (hasClass(code, "language-nomi-run")) {

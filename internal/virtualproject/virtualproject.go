@@ -45,6 +45,18 @@ var (
 	hasTopLevelMain = regexp.MustCompile(`(?m)^fn\s+main\b`)
 )
 
+// FileNames answers the path of each file src's `// FILE:` lines mark, as
+// written, in order: none for a source with no markers.
+func FileNames(src string) []string {
+	var names []string
+	for _, line := range strings.Split(src, "\n") {
+		if m := fileMarker.FindStringSubmatch(line); m != nil {
+			names = append(names, m[1])
+		}
+	}
+	return names
+}
+
 // FromMarkedSource parses a source string carrying `// FILE: <name>` markers.
 // With no markers, the whole input is returned as a single-file project named
 // "main".

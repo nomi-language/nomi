@@ -8425,7 +8425,7 @@ A Nomi module's identity lives in two files at the module root:
 - **`go.mod`** — the Go module path (used by `go` tooling and the
   module proxy), dependency graph (`require` / `replace`), and Go
   version. Standard `go.mod` syntax; nothing Nomi-specific. `nomi` writes
-  it (`nomi new`, `nomi add`, `nomi remove`, `nomi update`, `nomi fetch`),
+  it (`nomi new`, `nomi init`, `nomi add`, `nomi remove`, `nomi update`, `nomi fetch`),
   and a Nomi project commits it and `go.sum` without editing either.
 - **`nomi.toml`** — the Nomi-side identity (`[module].name`, the
   module's short name used by other modules' import paths) and the
@@ -8612,9 +8612,18 @@ The `nomi` CLI is the single tool:
   `nomi.toml` whose `name` is that element without a `/vN` suffix, written
   as an identifier (`hello-world` is `hello_world`), with `entry_points =
   ["main"]`; a `go.mod` with the `module` line and the `go` line of the Go
-  release `nomi` pins; and a `main.nomi` that prints hello. It refuses a
-  directory with a `go.mod`; in one with a `nomi.toml` and no `go.mod` it
-  writes the `go.mod` alone. It prints what it wrote and the next command.
+  release `nomi` pins; and a `main.nomi` that prints hello, unless one is
+  there. It refuses a directory with a `go.mod` or a `nomi.toml`, naming
+  `nomi init`. It prints what it wrote and the next command.
+- `nomi init [module path]` — make the current directory a module: write
+  the `nomi.toml` and the `go.mod` it lacks, as `nomi new` writes them, and
+  never replace either. The module path is the `go.mod`'s when there is
+  one (a different argument is refused), and the argument otherwise, which
+  is then required. `entry_points` lists the module-relative name of every
+  file under the directory with a top-level `fn main` (test files, hidden
+  directories and directories with their own `nomi.toml` are skipped), or
+  `["main"]` when there is none. It writes no source file, refuses a
+  directory that holds both files, and prints what it wrote.
 - `nomi add <module>[@version]` — require a module in `go.mod` (its latest
   release when no version is given, else a full version such as `v1.2.3`),
   with at least the versions of what it requires, download it, and write

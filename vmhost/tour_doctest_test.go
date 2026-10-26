@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"github.com/nomi-language/nomi/internal/doctest"
 	"github.com/nomi-language/nomi/internal/tourgo"
+	"github.com/nomi-language/nomi/internal/virtualproject"
 	"github.com/nomi-language/nomi/vmhost"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -23,7 +25,9 @@ import (
 // which fails on purpose: it must fail to compile, or compile and stop while
 // it runs, and its expect block holds what the tour shows (the compile
 // error, or the output then the failure: doctest.Shown). A ```nomi-run no-run
-// block must compile and is not run. Any other info word fails. Plain
+// block must compile and is not run. A `read-only:<glob>` word marks data
+// files the run must not read, and the run must read every data file not
+// marked (checkTourReads). Any other info word fails. Plain
 // ```nomi blocks are highlighted-only snippets.
 // Content lives in the Astro Starlight site at tour/src/content/docs/.
 //
@@ -70,6 +74,10 @@ func TestTourDoctests(t *testing.T) {
 					name, unknown, doctest.InfoWords())
 				continue
 			}
+			if msg := readOnlyGlobErrors(b); msg != "" {
+				t.Errorf("%s: %s", name, msg)
+				continue
+			}
 			if b.HasInfo(doctest.InfoExpand) {
 				t.Run(name, func(t *testing.T) { checkTourExpandBlock(t, b) })
 				continue
@@ -91,6 +99,7 @@ func TestTourDoctests(t *testing.T) {
 			}
 			runnable++
 			t.Run(name, func(t *testing.T) {
+				files, data := tourFileSystem(t, b)
 				var out bytes.Buffer
 				// Mirror the tour playground: `// FILE: <name>` markers
 				// split the block into files (vmhost.LoadMarked, as the
@@ -108,7 +117,7 @@ func TestTourDoctests(t *testing.T) {
 				if err != nil {
 					t.Fatalf("the tour links no Go for this block's bindings:\n%s\n\nerror: %v", b.Code, err)
 				}
-				p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithHosts(hosts), vmhost.WithErrorOutput(&out))
+				p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithHosts(hosts), vmhost.WithErrorOutput(&out), vmhost.WithFileSystem(files))
 				if err != nil {
 					t.Fatalf("LoadMarked failed for tour block:\n%s\n\nerror: %v", b.Code, err)
 				}
@@ -153,6 +162,7 @@ func TestTourDoctests(t *testing.T) {
 					}
 					t.Fatalf("tour block output mismatch:\n%s\n\n%s", b.Code, err)
 				}
+				checkTourReads(t, b, files, data)
 			})
 		}
 	}
@@ -169,7 +179,7 @@ func checkTourErrorBlock(t *testing.T, b doctest.Block) {
 	t.Helper()
 	msg := tourCompileError(t, b.Code)
 	if msg == "" {
-		msg = tourRunFailure(t, b.Code)
+		msg = tourRunFailure(t, b)
 	}
 	if msg == "" {
 		t.Fatalf("an error tour block compiles and runs; drop `error` from its fence or make it fail again:\n%s", b.Code)
@@ -210,15 +220,18 @@ func checkTourExpandBlock(t *testing.T, b doctest.Block) {
 // tourRunFailure runs a block that compiles and answers what the tour shows
 // when the run stops (the output, then the failure), or "" when it runs to
 // the end.
-func tourRunFailure(t *testing.T, code string) string {
+func tourRunFailure(t *testing.T, b doctest.Block) string {
 	t.Helper()
+	code := b.Code
+	files, data := tourFileSystem(t, b)
+	defer checkTourReads(t, b, files, data)
 	var out bytes.Buffer
 	src := tourgo.Source(code)
 	hosts, err := tourgo.MarkedHosts(src)
 	if err != nil {
 		t.Fatalf("the tour links no Go for this block's bindings:\n%s\n\nerror: %v", code, err)
 	}
-	p, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithHosts(hosts), vmhost.WithErrorOutput(&out))
+	p, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithHosts(hosts), vmhost.WithErrorOutput(&out), vmhost.WithFileSystem(files))
 	if err != nil {
 		t.Fatalf("LoadMarked failed for tour block:\n%s\n\nerror: %v", code, err)
 	}
@@ -230,6 +243,96 @@ func tourRunFailure(t *testing.T, code string) string {
 		t.Fatalf("the VM cannot run this tour block:\n%s\n\nerror: %v", code, err)
 	}
 	return doctest.Shown(out.String(), vmhost.FormatFailure(err))
+}
+
+// tourFileSystem is the in-memory file system a block runs on, seeded
+// with its data files as LoadMarked seeds it, and the data files whose
+// reads checkTourReads holds to the block's `read-only:` marks, by their
+// paths as the block's `// FILE:` lines write them: every section that is
+// not a Nomi source, a nomi.toml, a message catalog (a `.toml` the
+// compiler reads, which an edit can change the output of) or a Go file
+// (which the tour compiles ahead of time and shows read-only by its kind).
+// A block that names modules (one with a go.mod section) is left out: it
+// is written to disk, and its data files are a macro's inputs, which the
+// compiler reads, not the run.
+func tourFileSystem(t *testing.T, b doctest.Block) (*vmhost.MemoryFiles, []string) {
+	t.Helper()
+	seed, err := vmhost.DataFiles(b.Code)
+	if err != nil {
+		t.Fatalf("the block's files do not split:\n%s\n\nerror: %v", b.Code, err)
+	}
+	files := vmhost.NewMemoryFiles(vmhost.DataFileBytes(seed))
+	names := virtualproject.FileNames(b.Code)
+	for _, name := range names {
+		if path.Base(name) == "go.mod" {
+			return files, nil
+		}
+	}
+	var data []string
+	for _, name := range names {
+		if tourDataFile(name) {
+			data = append(data, name)
+		}
+	}
+	return files, data
+}
+
+// tourDataFile reports whether a block's file named name is data the run
+// may read: not a Nomi source, a manifest, a catalog or Go.
+func tourDataFile(name string) bool {
+	return !strings.HasSuffix(name, ".nomi") && !strings.HasSuffix(name, ".toml") &&
+		!strings.HasSuffix(name, ".go") && path.Base(name) != "go.mod" && path.Base(name) != "go.sum"
+}
+
+// checkTourReads holds a block's run to the tour's rule for its data
+// files: a file is editable only when an edit can change what the example
+// prints. So a data file marked `read-only:` must not be read, and one not
+// marked must be. A read is an open of the file's contents that succeeded
+// (vmhost.MemoryFiles.Read): listing a directory, a file's metadata, a
+// missing file and a path `fs.within` refuses are not reads.
+func checkTourReads(t *testing.T, b doctest.Block, files *vmhost.MemoryFiles, data []string) {
+	t.Helper()
+	read := map[string]bool{}
+	for _, p := range files.Read() {
+		read[p] = true
+	}
+	for _, name := range data {
+		was := read[path.Clean(name)]
+		switch marked := b.MarkedReadOnly(name); {
+		case marked && was:
+			t.Errorf("%s is marked read-only, but the example reads it", name)
+		case !marked && !was:
+			t.Errorf("%s is editable, but the example never reads it: mark it read-only:%s, or drop it", name, name)
+		}
+	}
+}
+
+// readOnlyGlobErrors answers what is wrong with a block's `read-only:`
+// globs, or "": each must be a path.Match pattern that matches one of the
+// block's files at least, and none may match a Nomi source, since an edit
+// to one changes the program.
+func readOnlyGlobErrors(b doctest.Block) string {
+	names := virtualproject.FileNames(b.Code)
+	var errs []string
+	for _, glob := range b.ReadOnlyGlobs() {
+		if _, err := path.Match(glob, ""); err != nil {
+			errs = append(errs, fmt.Sprintf("read-only:%s is not a glob: %v", glob, err))
+			continue
+		}
+		matched := false
+		for _, name := range names {
+			if ok, _ := path.Match(glob, name); ok {
+				matched = true
+				if strings.HasSuffix(name, ".nomi") {
+					errs = append(errs, fmt.Sprintf("read-only:%s matches %s, a Nomi source, whose edits change the program", glob, name))
+				}
+			}
+		}
+		if !matched {
+			errs = append(errs, fmt.Sprintf("read-only:%s matches no file of the block", glob))
+		}
+	}
+	return strings.Join(errs, "\n")
 }
 
 // tourCompileError is the error text the tour's runner (cmd/nomi-wasm's

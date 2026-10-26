@@ -185,9 +185,6 @@ your disk. Each `// FILE:` section that is not Nomi code is a file the
 program starts with, so you can edit `todo.txt` below and run it again:
 
 ```nomi-run
-// FILE: todo.txt
-bread
-
 // FILE: main.nomi
 import {
     std/fs
@@ -202,6 +199,9 @@ fn main() -> Result<Unit, io.Error> {
     io.write(try fs.read_text("done.txt"))
     Ok(Unit)
 }
+
+// FILE: todo.txt
+bread
 ```
 <!-- expect
 bread
@@ -255,12 +255,6 @@ ending. Each item is a `Result`, since a read can fail partway through.
 stops at the first error:
 
 ```nomi-run
-// FILE: server.log
-INFO started
-ERROR disk full
-INFO retrying
-ERROR disk full
-
 // FILE: main.nomi
 import {
     std/fs
@@ -285,6 +279,12 @@ fn main() -> Result<Unit, io.Error> {
     io.print(Iter.first(fs.lines("server.log")))
     Ok(Unit)
 }
+
+// FILE: server.log
+INFO started
+ERROR disk full
+INFO retrying
+ERROR disk full
 ```
 <!-- expect
 4 lines
@@ -308,10 +308,6 @@ with a `Writer`. `Reader.copy_to` copies everything left in a reader into a
 writer:
 
 ```nomi-run
-// FILE: prices.csv
-apple,3
-pear,4
-
 // FILE: main.nomi
 import {
     std/fs
@@ -333,6 +329,10 @@ fn main() -> Result<Unit, io.Error> {
     io.write(try fs.read_text("with-header.csv"))
     Ok(Unit)
 }
+
+// FILE: prices.csv
+apple,3
+pear,4
 ```
 <!-- expect
 copied 15 bytes
@@ -395,11 +395,7 @@ program already holds, which is how a test feeds a function that takes a
 same on every computer. [`std/path`](/reference/path/) puts paths together
 and takes them apart. It only reads the text, so it never fails:
 
-```nomi-run
-// FILE: photos/beach.jpg
-
-// FILE: photos/alps.jpg
-
+```nomi-run read-only:photos/*
 // FILE: main.nomi
 import {
     std/fs
@@ -420,6 +416,10 @@ fn main() -> Result<Unit, io.Error> {
     io.print(try fs.exists?("photos/2026/notes.txt"))
     Ok(Unit)
 }
+
+// FILE: photos/beach.jpg
+
+// FILE: photos/alps.jpg
 ```
 <!-- expect
 photos/2026 Directory
@@ -450,16 +450,7 @@ symlinks, so it never leaves the tree. `fs.glob` returns the paths that
 match a pattern, where `*` matches within one name and `**` any number of
 directories:
 
-```nomi-run
-// FILE: notes/todo.md
-milk
-
-// FILE: notes/2026/trip.md
-alps
-
-// FILE: notes/2026/budget.csv
-food,40
-
+```nomi-run read-only:notes/* read-only:notes/2026/*
 // FILE: main.nomi
 import {
     std/fs
@@ -473,6 +464,15 @@ fn main() -> Result<Unit, io.Error> {
     io.print(try fs.glob("notes/**/*.md"))
     Ok(Unit)
 }
+
+// FILE: notes/todo.md
+milk
+
+// FILE: notes/2026/trip.md
+alps
+
+// FILE: notes/2026/budget.csv
+food,40
 ```
 <!-- expect
 notes/2026 Directory
@@ -495,13 +495,7 @@ or a request, can reach any file: `../../etc/passwd`. `fs.within(dir, fn
 relative path starts there, and a path that leads outside, by `..` or
 through a symlink, is an error instead of a file:
 
-```nomi-run
-// FILE: site/index.txt
-home
-
-// FILE: private.txt
-secret
-
+```nomi-run read-only:private.txt
 // FILE: main.nomi
 import {
     std/fs
@@ -516,6 +510,12 @@ fn main() {
     io.print(page("index.txt"))
     io.print(page("../private.txt"))
 }
+
+// FILE: site/index.txt
+home
+
+// FILE: private.txt
+secret
 ```
 <!-- expect
 Ok(home)

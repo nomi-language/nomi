@@ -1598,9 +1598,9 @@ func (c *checker) checkMainReturn(fn *ast.FuncDef) {
 // table its program is loaded with answers its bindings, as the IR builder
 // lowers them (hostModuleOf).
 func (c *checker) checkGoImport(n *ast.ExternPackage) {
-	why := ffirun.GoImportPathProblem(n.ImportPath)
+	why, fix := ffirun.GoImportPathProblem(n.ImportPath), ""
 	if why == "" && c.fa.FilePath != "" && !ffirun.InMemoryFile(c.fa.FilePath) {
-		why = ffirun.GoImportProblem(c.fa.FilePath, n.ImportPath)
+		why, fix = ffirun.GoImportProblemFix(c.fa.FilePath, n.ImportPath)
 	}
 	if why == "" {
 		return
@@ -1610,8 +1610,8 @@ func (c *checker) checkGoImport(n *ast.ExternPackage) {
 		line, col = n.Line, n.Col
 	}
 	e := TypeError{Line: line, Col: col, Message: fmt.Sprintf("gopkg %q: %s", n.ImportPath, why)}
-	if strings.HasPrefix(why, "outside ") {
-		e = e.WithHint(fmt.Sprintf("run `nomi add %s` to add its module", n.ImportPath))
+	if fix != "" {
+		e = e.WithHint(fix)
 	}
 	c.report(e)
 }
