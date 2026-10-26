@@ -678,6 +678,17 @@ pre.nomi-tour {
   min-width: 0;
   background: var(--tour-bg);
 }
+/* Beside a file tree taller than the code, the open editor fills the
+   column, so its horizontal scrollbar sits at the block's bottom edge
+   rather than under the last line of code. */
+.nomi-has-tree:not(.is-modal) .nomi-main {
+  display: flex;
+  flex-direction: column;
+}
+.nomi-has-tree:not(.is-modal) .nomi-editors {
+  flex: 1 1 auto;
+  grid-template-rows: minmax(0, 1fr);
+}
 .nomi-bar {
   display: flex;
   align-items: stretch;
