@@ -515,6 +515,12 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   where they are on localhost, polls both, and rebuilds on a source change
   or only reloads on a static one; the reload script (`web/nomi-dev.js`)
   is added to each `.html` page only as it is served, never written.
+  A project with Go bindings gets its own runner for a WebAssembly target
+  as for any other (`ffirun.ProjectRunner`; `--web`'s image, nomi.d.ts and
+  locale files come from the wrapper's `vmimage` mode, `ffirun.BuildImageVM`);
+  a bound package that does not build for the target is reported at its
+  `gopkg` with the import chain (`internal/ffirun/target.go`). A Go binding
+  carries no capability class: Go's build decides.
   `--target wasip1/wasm` of a program with an `export fn` appends it to
   `cmd/nomi-vm-reactor` instead, the VM linked `-buildmode=c-shared` as a
   WASI reactor that exports `_initialize` and the generic call ABI
@@ -1203,6 +1209,21 @@ project root. Plain ` ```nomi `
 blocks are highlighted only. Highlighting,
 hovers and runs happen client-side with the same grammar, queries, analyzer
 and VM the editor uses (compiled to wasm).
+
+A block with `go` bindings runs too. The tour links the Go its blocks bind
+into the tour wasm (`internal/tourgo`): a block's Go file (`// FILE:
+urltools.go`) is `internal/tourgo/<package>/<file>.go`, byte for byte
+(`TestTourGoFilesAreTheLinkedSources`), shown in a read-only tab that
+`rehype-shiki.mjs` highlights at build time. `go generate ./internal/tourgo`
+writes `linked_gen.go` from the blocks (ffirun's adapters for each, and
+`linked`, the one list of linked Go functions with the declaration each was
+generated for); `TestGeneratedFileIsCurrent` (`internal/tourgo/tourgogen`)
+fails while it is stale, so after editing such a block's bindings or its Go,
+regenerate. Every runner of tour blocks (`cmd/nomi-wasm`, the doctests, the
+expectation and VM harnesses) loads a block with `tourgo.Hosts`, which
+rekeys the linked adapters to the edited program's keys and refuses a
+binding the tour does not link, at the binding: ``this example's Go code is
+fixed in the tour: `urltools.Foo` is not available``.
 
 The stdlib reference (`src/content/docs/reference/`, gitignored) is generated
 by `cmd/nomi-docgen` from `///` doc comments and `//#` module comments in

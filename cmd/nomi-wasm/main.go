@@ -32,6 +32,7 @@ import (
 	nomiformat "github.com/nomi-language/nomi/internal/format"
 	"github.com/nomi-language/nomi/internal/highlight"
 	"github.com/nomi-language/nomi/internal/hoverdoc"
+	"github.com/nomi-language/nomi/internal/tourgo"
 	"github.com/nomi-language/nomi/std"
 	"github.com/nomi-language/nomi/vmhost"
 )
@@ -70,7 +71,14 @@ func run(this js.Value, args []js.Value) (res any) {
 	// (`// FILE: notes.txt`) seed an in-memory file system of its own, which
 	// its std/fs calls reach, so every run starts from the files the block
 	// shows.
-	p, hasTests, err := vmhost.LoadMarked(src, projectDir, vmhost.WithErrorOutput(&buf))
+	// Its `go` bindings are answered by the Go this binary links for the
+	// tour's examples (internal/tourgo); one it does not link is an error
+	// at the binding.
+	hosts, err := tourgo.MarkedHosts(src)
+	if err != nil {
+		return result("", err.Error())
+	}
+	p, hasTests, err := vmhost.LoadMarked(src, projectDir, vmhost.WithHosts(hosts), vmhost.WithErrorOutput(&buf))
 	if err != nil {
 		return result(buf.String(), err.Error())
 	}

@@ -1593,10 +1593,13 @@ func (c *checker) checkMainReturn(fn *ast.FuncDef) {
 // ffirun.GoImportProblem is the rule, the one a run's FFI validation applies;
 // before this the checker accepted such a path and the IR builder declined
 // every body bound through it. A file with no path (an untitled editor
-// buffer, a source string) gets the import path check only.
+// buffer, a source string) gets the import path check only, and so does an
+// in-memory sibling such as a tour block's (ffirun.InMemoryFile): the host
+// table its program is loaded with answers its bindings, as the IR builder
+// lowers them (hostModuleOf).
 func (c *checker) checkGoImport(n *ast.ExternPackage) {
 	why := ffirun.GoImportPathProblem(n.ImportPath)
-	if why == "" && c.fa.FilePath != "" {
+	if why == "" && c.fa.FilePath != "" && !ffirun.InMemoryFile(c.fa.FilePath) {
 		why = ffirun.GoImportProblem(c.fa.FilePath, n.ImportPath)
 	}
 	if why == "" {

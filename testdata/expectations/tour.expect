@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it.
-records 203
+records 205
 declared-cases 24
 failing 0
 C bindings-and-expressions.md:L116
@@ -438,12 +438,27 @@ T dbg line 14: jan31 + Months(1) = 2026-02-28
 T dbg line 15: jan31 - Months(1) = 2025-12-31
 T dbg line 16: leap + Years(1) = 2025-02-28
 T
-C ffi-and-dynamic.md:L230
+C ffi-and-dynamic.md:L148
+E 0
+N 0
+H 7aea34fb4595f432050d3c577f09659e2801420722e0fda73286182eb0dc27c2
+T HI
+T Ok(42)
+T
+C ffi-and-dynamic.md:L263
 E 0
 N 0
 H 2c21e19edb192e58adc0591f7f0f39f5afbc13ce53d62b78b9f9c20f215a74f2
 T Ada is 36
 T user 1: decode error at [1].age: expected Int, got String
+T
+C ffi-and-dynamic.md:L32
+E 0
+N 0
+H c418f9870799c22c5d9c4e071311233d0cded72acbe7ffc5522d2e4fd38b9601
+T example.com/search tags=[go, nomi]
+T a+b%2Bc
+T Err(invalid URL escape "%zz")
 T
 C functions-and-lambdas.md:L12
 E 0

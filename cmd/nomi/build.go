@@ -210,9 +210,6 @@ func build(b buildArgs, stderr io.Writer) error {
 		}
 	}
 	res, err := ffirun.Prepare(absPath)
-	if b.web && hasGoBindings(res, err) {
-		return errWebGoBindings
-	}
 	if b.noVM && hasGoBindings(res, err) {
 		return errNoVMGoBindings
 	}
@@ -277,13 +274,15 @@ func build(b buildArgs, stderr io.Writer) error {
 		if err := ffirun.CheckProjectBuild(); err != nil {
 			return fmt.Errorf("nomi build: %w", err)
 		}
-		dir, err := os.MkdirTemp("", "nomi-build-")
-		if err != nil {
-			return err
-		}
-		defer os.RemoveAll(dir)
-		imagePath := filepath.Join(dir, "image")
-		built, report, ok, err := ffirun.BuildImageVM(res, absPath, imagePath)
+		// The wrapper lowers the program with the project's bindings, and
+		// the runner links them: for --web a js/wasm module, as for
+		// --target js/wasm.
+		built, report, ok, err := ffirun.BuildImageVM(res, absPath, ffirun.ImageBuild{
+			Command: buildCommand(b),
+			Target:  b.target,
+			Web:     b.web,
+			Allowed: b.allowUnsupported,
+		})
 		if err != nil {
 			return fmt.Errorf("nomi build: %w", err)
 		}
@@ -294,8 +293,12 @@ func build(b buildArgs, stderr io.Writer) error {
 		if b.target == wasip1 && built.HasExports {
 			return errReactorGoBindings
 		}
-		if image, err = os.ReadFile(imagePath); err != nil {
-			return err
+		image = built.Image
+		if b.web {
+			if built.UsesFiles {
+				fmt.Fprintln(stderr, vmhost.WebFilesNote)
+			}
+			decls, localeFiles = built.Declarations, built.LocaleFiles
 		}
 		if runner, err = ffirun.ProjectRunner(res, b.target, built.UsesCompiler); err != nil {
 			return fmt.Errorf("nomi build: %w", err)
@@ -346,7 +349,7 @@ func programEntry(cmd, entry string) (string, error) {
 }
 
 // hasGoBindings reports whether ffirun.Prepare's answer is a project with Go
-// bindings, which a browser build cannot link.
+// bindings, which only a runner built with them can answer.
 func hasGoBindings(res *ffirun.Result, err error) bool {
 	return err == nil && !res.FastPath || ffirun.NeedsCompilerSource(err)
 }

@@ -252,9 +252,12 @@ function splitFiles(source) {
 // fileLanguage names the language a multi-file example's tab holds, by its
 // file name: "nomi" for a Nomi source, "toml" for a manifest or message
 // catalog, and "text" for a data file the program reads (`notes.txt`),
-// which the run puts in the program's in-memory file system.
+// which the run puts in the program's in-memory file system. "go" is a Go
+// file the example binds, which the tour links ahead of time, so its tab is
+// read-only (rehype-shiki.mjs highlights it at build time).
 function fileLanguage(name) {
   if (name.endsWith(".nomi")) return "nomi";
+  if (name.endsWith(".go")) return "go";
   return name.endsWith(".toml") ? "toml" : "text";
 }
 
@@ -720,6 +723,12 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   out.setAttribute("aria-live", "polite");
 
   widget.append(tabBar, editors, out);
+  // The Go files' highlighting, which the build put in the block (one hidden
+  // span per file, rehype-shiki.mjs).
+  const goHighlight = {};
+  for (const span of pre.querySelectorAll("span[data-nomi-file]")) {
+    goHighlight[span.dataset.nomiFile] = span.innerHTML;
+  }
   pre.replaceWith(widget);
   const live = attachLiveDot(widget, expectError, manual ? () => run() : null);
   const headingFor = expectError ? expectedErrorTracker(stitchFiles(files), live) : () => false;
@@ -753,6 +762,10 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     const hl = pane.querySelector(".nomi-hl");
     const ta = pane.querySelector(".nomi-src");
     ta.value = file.body;
+    if (lang === "go") {
+      ta.readOnly = true;
+      btn.title = "Read-only: the tour compiles this Go ahead of time";
+    }
 
     return { file, lang, btn, pane, hl, ta, captures: null, code: file.body };
   });
@@ -777,6 +790,10 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     }
     if (p.lang === "text") {
       p.hl.innerHTML = render([], [], p.code, EDITOR_RENDER);
+      return;
+    }
+    if (p.lang === "go") {
+      p.hl.innerHTML = goHighlight[p.file.name] ?? render([], [], p.code, EDITOR_RENDER);
       return;
     }
     p.captures = query.captures(parser.parse(p.code).rootNode);
@@ -948,7 +965,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
         run();
         return;
       }
-      if (ev.key !== "Tab") return;
+      if (ev.key !== "Tab" || p.ta.readOnly) return;
       ev.preventDefault();
       const s = p.ta.selectionStart, e = p.ta.selectionEnd;
       p.ta.value = p.ta.value.slice(0, s) + "    " + p.ta.value.slice(e);
