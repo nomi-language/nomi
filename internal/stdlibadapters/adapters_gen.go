@@ -926,8 +926,8 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 	}, nil
 }
 
-// in2 reads a Date as Go stdcalendar.Date.
-func (b *bound) in2(fr *rt.Frame, v rt.Value) (out stdcalendar.Date, err error) {
+// in2 reads a Date as Go rt.Date.
+func (b *bound) in2(fr *rt.Frame, v rt.Value) (out rt.Date, err error) {
 	r, err := hostadapt.Record(v, "calendar.Date")
 	if err != nil {
 		return out, err
@@ -975,7 +975,7 @@ func (b *bound) fn1(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("Date.days_between", 1, err)
 	}
-	r0 := stdcalendar.FFIDateDaysBetween(a0, a1)
+	r0 := stdcalendar.DateDaysBetween(a0, a1)
 	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, err
@@ -998,7 +998,7 @@ func (b *bound) fn4(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("Date.to_string", 0, err)
 	}
-	r0 := stdcalendar.FFIDateToString(a0)
+	r0 := stdcalendar.DateToString(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
 		return nil, err
@@ -1006,8 +1006,8 @@ func (b *bound) fn4(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// in7 reads a DateTime as Go stdcalendar.DateTime.
-func (b *bound) in7(fr *rt.Frame, v rt.Value) (out stdcalendar.DateTime, err error) {
+// in7 reads a DateTime as Go rt.DateTime.
+func (b *bound) in7(fr *rt.Frame, v rt.Value) (out rt.DateTime, err error) {
 	r, err := hostadapt.Record(v, "calendar.DateTime")
 	if err != nil {
 		return out, err
@@ -1039,7 +1039,7 @@ func (b *bound) fn6(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("DateTime.day", 0, err)
 	}
-	r0 := stdcalendar.FFIDateTimeDay(a0)
+	r0 := stdcalendar.DateTimeDay(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, err
@@ -1057,7 +1057,7 @@ func (b *bound) fn8(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("DateTime.hour", 0, err)
 	}
-	r0 := stdcalendar.FFIDateTimeHour(a0)
+	r0 := stdcalendar.DateTimeHour(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, err
@@ -1075,7 +1075,7 @@ func (b *bound) fn9(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("DateTime.minute", 0, err)
 	}
-	r0 := stdcalendar.FFIDateTimeMinute(a0)
+	r0 := stdcalendar.DateTimeMinute(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, err
@@ -1093,7 +1093,7 @@ func (b *bound) fn10(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("DateTime.month", 0, err)
 	}
-	r0 := stdcalendar.FFIDateTimeMonth(a0)
+	r0 := stdcalendar.DateTimeMonth(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, err
@@ -1111,7 +1111,7 @@ func (b *bound) fn11(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("DateTime.nanosecond", 0, err)
 	}
-	r0 := stdcalendar.FFIDateTimeNanosecond(a0)
+	r0 := stdcalendar.DateTimeNanosecond(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, err
@@ -1129,7 +1129,7 @@ func (b *bound) fn12(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("DateTime.second", 0, err)
 	}
-	r0 := stdcalendar.FFIDateTimeSecond(a0)
+	r0 := stdcalendar.DateTimeSecond(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, err
@@ -1137,8 +1137,8 @@ func (b *bound) fn12(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out14 builds a OffsetDateTime from Go stdcalendar.OffsetDateTime.
-func (b *bound) out14(v stdcalendar.OffsetDateTime) (rt.Value, error) {
+// out14 builds a OffsetDateTime from Go rt.OffsetDateTime.
+func (b *bound) out14(v rt.OffsetDateTime) (rt.Value, error) {
 	r := b.d2.New()
 	r.W[0] = rt.IntWord(int64(v.InstantNanos))
 	r.W[1] = rt.IntWord(int64(v.OffsetSeconds))
@@ -1155,7 +1155,7 @@ func (b *bound) fn13(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("DateTime.to_offset", 0, err)
 	}
-	r0 := stdcalendar.FFIDateTimeToOffset(a0)
+	r0 := stdcalendar.DateTimeToOffset(a0)
 	v0, err := b.out14(r0)
 	if err != nil {
 		return nil, err
@@ -1173,7 +1173,7 @@ func (b *bound) fn15(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("DateTime.to_string", 0, err)
 	}
-	r0 := stdcalendar.FFIDateTimeToString(a0)
+	r0 := stdcalendar.DateTimeToString(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
 		return nil, err
@@ -1191,7 +1191,7 @@ func (b *bound) fn16(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("DateTime.year", 0, err)
 	}
-	r0 := stdcalendar.FFIDateTimeYear(a0)
+	r0 := stdcalendar.DateTimeYear(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, err
@@ -1199,8 +1199,8 @@ func (b *bound) fn16(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// in18 reads a NaiveDateTime as Go stdcalendar.NaiveDateTime.
-func (b *bound) in18(fr *rt.Frame, v rt.Value) (out stdcalendar.NaiveDateTime, err error) {
+// in18 reads a NaiveDateTime as Go rt.NaiveDateTime.
+func (b *bound) in18(fr *rt.Frame, v rt.Value) (out rt.NaiveDateTime, err error) {
 	r, err := hostadapt.Record(v, "calendar.NaiveDateTime")
 	if err != nil {
 		return out, err
@@ -1257,8 +1257,8 @@ func (b *bound) in18(fr *rt.Frame, v rt.Value) (out stdcalendar.NaiveDateTime, e
 	return out, nil
 }
 
-// out19 builds a Date from Go stdcalendar.Date.
-func (b *bound) out19(v stdcalendar.Date) (rt.Value, error) {
+// out19 builds a Date from Go rt.Date.
+func (b *bound) out19(v rt.Date) (rt.Value, error) {
 	r := b.d0.New()
 	r.W[0] = rt.IntWord(int64(v.Year))
 	r.W[1] = rt.IntWord(int64(v.Month))
@@ -1276,7 +1276,7 @@ func (b *bound) fn17(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("NaiveDateTime.to_date", 0, err)
 	}
-	r0 := stdcalendar.FFINaiveDateTimeToDate(a0)
+	r0 := stdcalendar.NaiveDateTimeToDate(a0)
 	v0, err := b.out19(r0)
 	if err != nil {
 		return nil, err
@@ -1294,7 +1294,7 @@ func (b *bound) fn20(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("NaiveDateTime.to_string", 0, err)
 	}
-	r0 := stdcalendar.FFINaiveDateTimeToString(a0)
+	r0 := stdcalendar.NaiveDateTimeToString(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
 		return nil, err
@@ -1302,8 +1302,8 @@ func (b *bound) fn20(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out22 builds a Time from Go stdcalendar.Time.
-func (b *bound) out22(v stdcalendar.Time) (rt.Value, error) {
+// out22 builds a Time from Go rt.Time.
+func (b *bound) out22(v rt.Time) (rt.Value, error) {
 	r := b.d4.New()
 	r.W[0] = rt.IntWord(int64(v.Hour))
 	r.W[1] = rt.IntWord(int64(v.Minute))
@@ -1322,7 +1322,7 @@ func (b *bound) fn21(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("NaiveDateTime.to_time", 0, err)
 	}
-	r0 := stdcalendar.FFINaiveDateTimeToTime(a0)
+	r0 := stdcalendar.NaiveDateTimeToTime(a0)
 	v0, err := b.out22(r0)
 	if err != nil {
 		return nil, err
@@ -1330,8 +1330,8 @@ func (b *bound) fn21(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// in24 reads a OffsetDateTime as Go stdcalendar.OffsetDateTime.
-func (b *bound) in24(fr *rt.Frame, v rt.Value) (out stdcalendar.OffsetDateTime, err error) {
+// in24 reads a OffsetDateTime as Go rt.OffsetDateTime.
+func (b *bound) in24(fr *rt.Frame, v rt.Value) (out rt.OffsetDateTime, err error) {
 	r, err := hostadapt.Record(v, "calendar.OffsetDateTime")
 	if err != nil {
 		return out, err
@@ -1363,7 +1363,7 @@ func (b *bound) fn23(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("OffsetDateTime.day", 0, err)
 	}
-	r0 := stdcalendar.FFIOffsetDateTimeDay(a0)
+	r0 := stdcalendar.OffsetDateTimeDay(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, err
@@ -1381,7 +1381,7 @@ func (b *bound) fn25(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("OffsetDateTime.hour", 0, err)
 	}
-	r0 := stdcalendar.FFIOffsetDateTimeHour(a0)
+	r0 := stdcalendar.OffsetDateTimeHour(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, err
@@ -1399,7 +1399,7 @@ func (b *bound) fn26(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("OffsetDateTime.minute", 0, err)
 	}
-	r0 := stdcalendar.FFIOffsetDateTimeMinute(a0)
+	r0 := stdcalendar.OffsetDateTimeMinute(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, err
@@ -1417,7 +1417,7 @@ func (b *bound) fn27(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("OffsetDateTime.month", 0, err)
 	}
-	r0 := stdcalendar.FFIOffsetDateTimeMonth(a0)
+	r0 := stdcalendar.OffsetDateTimeMonth(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, err
@@ -1435,7 +1435,7 @@ func (b *bound) fn28(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("OffsetDateTime.nanosecond", 0, err)
 	}
-	r0 := stdcalendar.FFIOffsetDateTimeNanosecond(a0)
+	r0 := stdcalendar.OffsetDateTimeNanosecond(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, err
@@ -1453,7 +1453,7 @@ func (b *bound) fn29(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("OffsetDateTime.second", 0, err)
 	}
-	r0 := stdcalendar.FFIOffsetDateTimeSecond(a0)
+	r0 := stdcalendar.OffsetDateTimeSecond(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, err
@@ -1471,7 +1471,7 @@ func (b *bound) fn30(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("OffsetDateTime.to_string", 0, err)
 	}
-	r0 := stdcalendar.FFIOffsetDateTimeToString(a0)
+	r0 := stdcalendar.OffsetDateTimeToString(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
 		return nil, err
@@ -1489,7 +1489,7 @@ func (b *bound) fn31(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("OffsetDateTime.year", 0, err)
 	}
-	r0 := stdcalendar.FFIOffsetDateTimeYear(a0)
+	r0 := stdcalendar.OffsetDateTimeYear(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, err
@@ -1497,8 +1497,8 @@ func (b *bound) fn31(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// in33 reads a Time as Go stdcalendar.Time.
-func (b *bound) in33(fr *rt.Frame, v rt.Value) (out stdcalendar.Time, err error) {
+// in33 reads a Time as Go rt.Time.
+func (b *bound) in33(fr *rt.Frame, v rt.Value) (out rt.Time, err error) {
 	r, err := hostadapt.Record(v, "calendar.Time")
 	if err != nil {
 		return out, err
@@ -1544,7 +1544,7 @@ func (b *bound) fn32(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("Time.to_string", 0, err)
 	}
-	r0 := stdcalendar.FFITimeToString(a0)
+	r0 := stdcalendar.TimeToString(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
 		return nil, err
@@ -1690,7 +1690,7 @@ func (b *bound) fn41(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.date_add_days", 1, err)
 	}
-	r0 := stdcalendar.FFIDateAddDays(a0, a1)
+	r0 := stdcalendar.BoundDateAddDays(a0, a1)
 	v0, err := b.out19(r0)
 	if err != nil {
 		return nil, err
@@ -1712,7 +1712,7 @@ func (b *bound) fn42(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.date_add_months", 1, err)
 	}
-	r0 := stdcalendar.FFIDateAddMonths(a0, a1)
+	r0 := stdcalendar.BoundDateAddMonths(a0, a1)
 	v0, err := b.out19(r0)
 	if err != nil {
 		return nil, err
@@ -1734,7 +1734,7 @@ func (b *bound) fn43(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.date_add_years", 1, err)
 	}
-	r0 := stdcalendar.FFIDateAddYears(a0, a1)
+	r0 := stdcalendar.BoundDateAddYears(a0, a1)
 	v0, err := b.out19(r0)
 	if err != nil {
 		return nil, err
@@ -1742,8 +1742,8 @@ func (b *bound) fn43(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out45 builds a DateAttempt from Go stdcalendar.DateAttempt.
-func (b *bound) out45(v stdcalendar.DateAttempt) (rt.Value, error) {
+// out45 builds a DateAttempt from Go rt.CalendarDateResult.
+func (b *bound) out45(v rt.CalendarDateResult) (rt.Value, error) {
 	r := b.d6.New()
 	w46, err := b.out19(v.Value)
 	if err != nil {
@@ -1773,7 +1773,7 @@ func (b *bound) fn44(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.date_new_raw", 2, err)
 	}
-	r0 := stdcalendar.FFIDateNew(a0, a1, a2)
+	r0 := stdcalendar.BoundDateNew(a0, a1, a2)
 	v0, err := b.out45(r0)
 	if err != nil {
 		return nil, err
@@ -1813,7 +1813,7 @@ func (b *bound) fn48(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.date_parse_raw", 0, err)
 	}
-	r0 := stdcalendar.FFIDateParse(a0)
+	r0 := stdcalendar.BoundDateParse(a0)
 	v0, err := b.out45(r0)
 	if err != nil {
 		return nil, err
@@ -1882,8 +1882,8 @@ func (b *bound) fn51(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out53 builds a NaiveDateTime from Go stdcalendar.NaiveDateTime.
-func (b *bound) out53(v stdcalendar.NaiveDateTime) (rt.Value, error) {
+// out53 builds a NaiveDateTime from Go rt.NaiveDateTime.
+func (b *bound) out53(v rt.NaiveDateTime) (rt.Value, error) {
 	r := b.d3.New()
 	r.W[0] = rt.IntWord(int64(v.Year))
 	r.W[1] = rt.IntWord(int64(v.Month))
@@ -1909,7 +1909,7 @@ func (b *bound) fn52(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.naive_add_days", 1, err)
 	}
-	r0 := stdcalendar.FFINaiveAddDays(a0, a1)
+	r0 := stdcalendar.BoundNaiveAddDays(a0, a1)
 	v0, err := b.out53(r0)
 	if err != nil {
 		return nil, err
@@ -1931,7 +1931,7 @@ func (b *bound) fn54(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.naive_add_months", 1, err)
 	}
-	r0 := stdcalendar.FFINaiveAddMonths(a0, a1)
+	r0 := stdcalendar.BoundNaiveAddMonths(a0, a1)
 	v0, err := b.out53(r0)
 	if err != nil {
 		return nil, err
@@ -1953,7 +1953,7 @@ func (b *bound) fn55(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.naive_add_nanos", 1, err)
 	}
-	r0 := stdcalendar.FFINaiveAddNanos(a0, a1)
+	r0 := stdcalendar.BoundNaiveAddNanos(a0, a1)
 	v0, err := b.out53(r0)
 	if err != nil {
 		return nil, err
@@ -1975,7 +1975,7 @@ func (b *bound) fn56(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.naive_add_years", 1, err)
 	}
-	r0 := stdcalendar.FFINaiveAddYears(a0, a1)
+	r0 := stdcalendar.BoundNaiveAddYears(a0, a1)
 	v0, err := b.out53(r0)
 	if err != nil {
 		return nil, err
@@ -1997,7 +1997,7 @@ func (b *bound) fn57(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.naive_between_nanos", 1, err)
 	}
-	r0 := stdcalendar.FFINaiveBetweenNanos(a0, a1)
+	r0 := stdcalendar.BoundNaiveBetweenNanos(a0, a1)
 	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, err
@@ -2005,8 +2005,8 @@ func (b *bound) fn57(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out59 builds a NaiveAttempt from Go stdcalendar.NaiveAttempt.
-func (b *bound) out59(v stdcalendar.NaiveAttempt) (rt.Value, error) {
+// out59 builds a NaiveAttempt from Go rt.CalendarNaiveResult.
+func (b *bound) out59(v rt.CalendarNaiveResult) (rt.Value, error) {
 	r := b.d7.New()
 	w60, err := b.out53(v.Value)
 	if err != nil {
@@ -2052,7 +2052,7 @@ func (b *bound) fn58(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.naive_new_exact_raw", 6, err)
 	}
-	r0 := stdcalendar.FFINaiveNewExact(a0, a1, a2, a3, a4, a5, a6)
+	r0 := stdcalendar.BoundNaiveNewExact(a0, a1, a2, a3, a4, a5, a6)
 	v0, err := b.out59(r0)
 	if err != nil {
 		return nil, err
@@ -2092,7 +2092,7 @@ func (b *bound) fn62(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.naive_parse_raw", 0, err)
 	}
-	r0 := stdcalendar.FFINaiveParse(a0)
+	r0 := stdcalendar.BoundNaiveParse(a0)
 	v0, err := b.out59(r0)
 	if err != nil {
 		return nil, err
@@ -2114,7 +2114,7 @@ func (b *bound) fn63(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.offset_add_months", 1, err)
 	}
-	r0 := stdcalendar.FFIOffsetAddMonths(a0, a1)
+	r0 := stdcalendar.BoundOffsetAddMonths(a0, a1)
 	v0, err := b.out14(r0)
 	if err != nil {
 		return nil, err
@@ -2136,7 +2136,7 @@ func (b *bound) fn64(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.offset_add_years", 1, err)
 	}
-	r0 := stdcalendar.FFIOffsetAddYears(a0, a1)
+	r0 := stdcalendar.BoundOffsetAddYears(a0, a1)
 	v0, err := b.out14(r0)
 	if err != nil {
 		return nil, err
@@ -2158,7 +2158,7 @@ func (b *bound) fn65(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.offset_from_instant_nanos", 1, err)
 	}
-	r0 := stdcalendar.FFIOffsetFromInstant(a0, a1)
+	r0 := stdcalendar.BoundOffsetFromInstant(a0, a1)
 	v0, err := b.out14(r0)
 	if err != nil {
 		return nil, err
@@ -2166,8 +2166,8 @@ func (b *bound) fn65(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out67 builds a OffsetAttempt from Go stdcalendar.OffsetAttempt.
-func (b *bound) out67(v stdcalendar.OffsetAttempt) (rt.Value, error) {
+// out67 builds a OffsetAttempt from Go rt.CalendarOffsetResult.
+func (b *bound) out67(v rt.CalendarOffsetResult) (rt.Value, error) {
 	r := b.d8.New()
 	w68, err := b.out14(v.Value)
 	if err != nil {
@@ -2189,7 +2189,7 @@ func (b *bound) fn66(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.offset_parse_raw", 0, err)
 	}
-	r0 := stdcalendar.FFIOffsetParse(a0)
+	r0 := stdcalendar.BoundOffsetParse(a0)
 	v0, err := b.out67(r0)
 	if err != nil {
 		return nil, err
@@ -2211,7 +2211,7 @@ func (b *bound) fn69(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.offset_with_offset_raw", 1, err)
 	}
-	r0 := stdcalendar.FFIOffsetWithOffset(a0, a1)
+	r0 := stdcalendar.BoundOffsetWithOffset(a0, a1)
 	v0, err := b.out67(r0)
 	if err != nil {
 		return nil, err
@@ -2285,7 +2285,7 @@ func (b *bound) fn72(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.time_add_nanos", 1, err)
 	}
-	r0 := stdcalendar.FFITimeAddNanos(a0, a1)
+	r0 := stdcalendar.BoundTimeAddNanos(a0, a1)
 	v0, err := b.out22(r0)
 	if err != nil {
 		return nil, err
@@ -2293,8 +2293,8 @@ func (b *bound) fn72(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out74 builds a TimeAttempt from Go stdcalendar.TimeAttempt.
-func (b *bound) out74(v stdcalendar.TimeAttempt) (rt.Value, error) {
+// out74 builds a TimeAttempt from Go rt.CalendarTimeResult.
+func (b *bound) out74(v rt.CalendarTimeResult) (rt.Value, error) {
 	r := b.d9.New()
 	w75, err := b.out22(v.Value)
 	if err != nil {
@@ -2338,7 +2338,7 @@ func (b *bound) fn76(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.time_parse_raw", 0, err)
 	}
-	r0 := stdcalendar.FFITimeParse(a0)
+	r0 := stdcalendar.BoundTimeParse(a0)
 	v0, err := b.out74(r0)
 	if err != nil {
 		return nil, err
@@ -2376,8 +2376,8 @@ func (b *bound) fn77(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out79 builds a DateTime from Go stdcalendar.DateTime.
-func (b *bound) out79(v stdcalendar.DateTime) (rt.Value, error) {
+// out79 builds a DateTime from Go rt.DateTime.
+func (b *bound) out79(v rt.DateTime) (rt.Value, error) {
 	r := b.d1.New()
 	r.W[0] = rt.IntWord(int64(v.InstantNanos))
 	r.S[0] = string(v.Zone)
@@ -2398,7 +2398,7 @@ func (b *bound) fn78(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.zoned_add_days", 1, err)
 	}
-	r0 := stdcalendar.FFIZonedAddDays(a0, a1)
+	r0 := stdcalendar.BoundZonedAddDays(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
 		return nil, err
@@ -2420,7 +2420,7 @@ func (b *bound) fn80(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.zoned_add_hours", 1, err)
 	}
-	r0 := stdcalendar.FFIZonedAddHours(a0, a1)
+	r0 := stdcalendar.BoundZonedAddHours(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
 		return nil, err
@@ -2442,7 +2442,7 @@ func (b *bound) fn81(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.zoned_add_microseconds", 1, err)
 	}
-	r0 := stdcalendar.FFIZonedAddMicroseconds(a0, a1)
+	r0 := stdcalendar.BoundZonedAddMicroseconds(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
 		return nil, err
@@ -2464,7 +2464,7 @@ func (b *bound) fn82(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.zoned_add_milliseconds", 1, err)
 	}
-	r0 := stdcalendar.FFIZonedAddMilliseconds(a0, a1)
+	r0 := stdcalendar.BoundZonedAddMilliseconds(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
 		return nil, err
@@ -2486,7 +2486,7 @@ func (b *bound) fn83(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.zoned_add_minutes", 1, err)
 	}
-	r0 := stdcalendar.FFIZonedAddMinutes(a0, a1)
+	r0 := stdcalendar.BoundZonedAddMinutes(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
 		return nil, err
@@ -2508,7 +2508,7 @@ func (b *bound) fn84(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.zoned_add_months", 1, err)
 	}
-	r0 := stdcalendar.FFIZonedAddMonths(a0, a1)
+	r0 := stdcalendar.BoundZonedAddMonths(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
 		return nil, err
@@ -2530,7 +2530,7 @@ func (b *bound) fn85(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.zoned_add_nanoseconds", 1, err)
 	}
-	r0 := stdcalendar.FFIZonedAddNanoseconds(a0, a1)
+	r0 := stdcalendar.BoundZonedAddNanoseconds(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
 		return nil, err
@@ -2552,7 +2552,7 @@ func (b *bound) fn86(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.zoned_add_seconds", 1, err)
 	}
-	r0 := stdcalendar.FFIZonedAddSeconds(a0, a1)
+	r0 := stdcalendar.BoundZonedAddSeconds(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
 		return nil, err
@@ -2574,7 +2574,7 @@ func (b *bound) fn87(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.zoned_add_years", 1, err)
 	}
-	r0 := stdcalendar.FFIZonedAddYears(a0, a1)
+	r0 := stdcalendar.BoundZonedAddYears(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
 		return nil, err
@@ -2582,8 +2582,8 @@ func (b *bound) fn87(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out89 builds a ZonedAttempt from Go stdcalendar.ZonedAttempt.
-func (b *bound) out89(v stdcalendar.ZonedAttempt) (rt.Value, error) {
+// out89 builds a ZonedAttempt from Go rt.CalendarZonedResult.
+func (b *bound) out89(v rt.CalendarZonedResult) (rt.Value, error) {
 	r := b.d10.New()
 	w90, err := b.out79(v.Value)
 	if err != nil {
@@ -2609,7 +2609,7 @@ func (b *bound) fn88(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.zoned_from_instant_in_raw", 1, err)
 	}
-	r0 := stdcalendar.FFIZonedFromInstantIn(a0, a1)
+	r0 := stdcalendar.BoundZonedFromInstantIn(a0, a1)
 	v0, err := b.out89(r0)
 	if err != nil {
 		return nil, err
@@ -2635,7 +2635,7 @@ func (b *bound) fn91(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.zoned_in_zone_raw", 2, err)
 	}
-	r0 := stdcalendar.FFIZonedInZone(a0, a1, a2)
+	r0 := stdcalendar.BoundZonedInZone(a0, a1, a2)
 	v0, err := b.out89(r0)
 	if err != nil {
 		return nil, err
@@ -2653,7 +2653,7 @@ func (b *bound) fn92(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.zoned_offset_nanos", 0, err)
 	}
-	r0 := stdcalendar.FFIZonedOffsetNanos(a0)
+	r0 := stdcalendar.BoundZonedOffsetNanos(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, err
@@ -2671,7 +2671,7 @@ func (b *bound) fn93(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.zoned_parse_raw", 0, err)
 	}
-	r0 := stdcalendar.FFIZonedParse(a0)
+	r0 := stdcalendar.BoundZonedParse(a0)
 	v0, err := b.out89(r0)
 	if err != nil {
 		return nil, err
@@ -2693,7 +2693,7 @@ func (b *bound) fn94(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("calendar.zoned_with_zone_raw", 1, err)
 	}
-	r0 := stdcalendar.FFIZonedWithZone(a0, a1)
+	r0 := stdcalendar.BoundZonedWithZone(a0, a1)
 	v0, err := b.out89(r0)
 	if err != nil {
 		return nil, err
