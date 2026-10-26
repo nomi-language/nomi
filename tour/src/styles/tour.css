@@ -1224,9 +1224,11 @@ dialog.nomi-modal::backdrop {
   outline: 2px solid var(--sl-color-text-accent);
   outline-offset: 2px;
 }
+/* The name column is narrow, so the badge sits on its own line under the
+   name, aligned with it, rather than wrapping there with a gap before it. */
 .sl-markdown-content .nomi-rough-badge {
-  display: inline-block;
-  margin-inline-start: 0.35rem;
+  display: table;
+  margin: 0.3rem 0 0;
   padding: 0 0.4rem;
   border: 1px solid var(--sl-color-orange);
   border-radius: 999px;
