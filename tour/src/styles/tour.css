@@ -255,14 +255,20 @@ pre.nomi-tour {
 /* A multi-file example's TOML tabs (highlight.mjs's renderToml), in the
    colours Shiki's one-light and one-dark-pro give a static ```toml block. */
 .nomi-tour .toml-table   { color: #4078f2; }
-.nomi-tour .toml-key     { color: #e45649; }
-.nomi-tour .toml-str     { color: #50a14f; }
-.nomi-tour .toml-num     { color: #986801; }
+.nomi-tour .toml-key,
+.nomi-tour .json-key     { color: #e45649; }
+.nomi-tour .toml-str,
+.nomi-tour .json-str     { color: #50a14f; }
+.nomi-tour .toml-num,
+.nomi-tour .json-num     { color: #986801; }
 .nomi-tour .toml-comment { color: #a0a1a7; font-style: italic; }
 :root[data-theme="dark"] .nomi-tour .toml-table   { color: #61afef; }
-:root[data-theme="dark"] .nomi-tour .toml-key     { color: #e06c75; }
-:root[data-theme="dark"] .nomi-tour .toml-str     { color: #98c379; }
-:root[data-theme="dark"] .nomi-tour .toml-num     { color: #d19a66; }
+:root[data-theme="dark"] .nomi-tour .toml-key,
+:root[data-theme="dark"] .nomi-tour .json-key     { color: #e06c75; }
+:root[data-theme="dark"] .nomi-tour .toml-str,
+:root[data-theme="dark"] .nomi-tour .json-str     { color: #98c379; }
+:root[data-theme="dark"] .nomi-tour .toml-num,
+:root[data-theme="dark"] .nomi-tour .json-num     { color: #d19a66; }
 :root[data-theme="dark"] .nomi-tour .toml-comment { color: #7f848e; }
 .nomi-out .tok-kw       { color: var(--tok-kw); }
 .nomi-out .tok-str      { color: var(--tok-str); }

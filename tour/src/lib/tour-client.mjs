@@ -7,7 +7,7 @@
 //              a ```nomi-run manual block runs once when shown, then on its Run button
 // Served statically from /nomi/ (no bundling); web-tree-sitter + the wasm load
 // lazily when the first example scrolls into view.
-import { render, renderToml } from "./highlight.mjs";
+import { render, renderJson, renderToml } from "./highlight.mjs";
 
 const ASSET = (f) => new URL(f, import.meta.url).href;
 const DEBOUNCE_MS = 300;
@@ -258,6 +258,7 @@ function splitFiles(source) {
 function fileLanguage(name) {
   if (name.endsWith(".nomi")) return "nomi";
   if (name.endsWith(".go")) return "go";
+  if (name.endsWith(".json")) return "json";
   return name.endsWith(".toml") ? "toml" : "text";
 }
 
@@ -1267,6 +1268,10 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     p.code = p.ta.value;
     if (p.lang === "toml") {
       p.hl.innerHTML = renderToml(p.code, EDITOR_RENDER);
+      return;
+    }
+    if (p.lang === "json") {
+      p.hl.innerHTML = renderJson(p.code, EDITOR_RENDER);
       return;
     }
     if (p.lang === "text") {
