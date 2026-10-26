@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/nomi-language/nomi/internal/doctest"
+	"github.com/nomi-language/nomi/internal/tourgo"
 	"github.com/nomi-language/nomi/vmhost"
 	"io/fs"
 	"os"
@@ -109,9 +110,15 @@ func TestTourDoctests(t *testing.T) {
 				if err != nil {
 					t.Fatalf("DataFiles failed for tour block:\n%s\n\nerror: %v", b.Code, err)
 				}
+				// Its `go` bindings, as the playground answers them.
+				hosts, err := tourgo.Hosts(entryName, entrySrc, virtualFiles)
+				if err != nil {
+					t.Fatalf("the tour links no Go for this block's bindings:\n%s\n\nerror: %v", b.Code, err)
+				}
 				p, err := vmhost.LoadSource(entryName, entrySrc,
 					vmhost.WithVirtualFiles(virtualFiles),
 					vmhost.WithVirtualManifest(manifest),
+					vmhost.WithHosts(hosts),
 					vmhost.WithErrorOutput(&out),
 					vmhost.WithFileSystem(vmhost.NewMemoryFiles(vmhost.DataFileBytes(data))))
 				if err != nil {
@@ -204,9 +211,14 @@ func tourRunFailure(t *testing.T, code string) string {
 	if err != nil {
 		t.Fatalf("DataFiles failed for tour block:\n%s\n\nerror: %v", code, err)
 	}
+	hosts, err := tourgo.Hosts(entryName, entrySrc, virtualFiles)
+	if err != nil {
+		t.Fatalf("the tour links no Go for this block's bindings:\n%s\n\nerror: %v", code, err)
+	}
 	p, err := vmhost.LoadSource(entryName, entrySrc,
 		vmhost.WithVirtualFiles(virtualFiles),
 		vmhost.WithVirtualManifest(manifest),
+		vmhost.WithHosts(hosts),
 		vmhost.WithErrorOutput(&out),
 		vmhost.WithFileSystem(vmhost.NewMemoryFiles(vmhost.DataFileBytes(data))))
 	if err != nil {
@@ -232,9 +244,14 @@ func tourCompileError(code string) string {
 	if _, err := vmhost.SourceContainsTests(entrySrc); err != nil {
 		return err.Error()
 	}
+	hosts, err := tourgo.Hosts(entryName, entrySrc, virtualFiles)
+	if err != nil {
+		return err.Error()
+	}
 	if _, err := vmhost.LoadSource(entryName, entrySrc,
 		vmhost.WithVirtualFiles(virtualFiles),
-		vmhost.WithVirtualManifest(manifest)); err != nil {
+		vmhost.WithVirtualManifest(manifest),
+		vmhost.WithHosts(hosts)); err != nil {
 		return err.Error()
 	}
 	return ""

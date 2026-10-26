@@ -31,6 +31,7 @@ import (
 	nomiformat "github.com/nomi-language/nomi/internal/format"
 	"github.com/nomi-language/nomi/internal/highlight"
 	"github.com/nomi-language/nomi/internal/hoverdoc"
+	"github.com/nomi-language/nomi/internal/tourgo"
 	"github.com/nomi-language/nomi/std"
 	"github.com/nomi-language/nomi/vmhost"
 )
@@ -78,9 +79,17 @@ func run(this js.Value, args []js.Value) (res any) {
 	if err != nil {
 		return result("", err.Error())
 	}
+	// A block's `go` bindings are answered by the Go this binary links for
+	// the tour's examples (internal/tourgo); one it does not link is an
+	// error at the binding.
+	hosts, err := tourgo.Hosts(entryName, entrySrc, virtualFiles)
+	if err != nil {
+		return result("", err.Error())
+	}
 	p, err := vmhost.LoadSource(entryName, entrySrc,
 		vmhost.WithVirtualFiles(virtualFiles),
 		vmhost.WithVirtualManifest(manifest),
+		vmhost.WithHosts(hosts),
 		vmhost.WithErrorOutput(&buf),
 		vmhost.WithFileSystem(vmhost.NewMemoryFiles(vmhost.DataFileBytes(data))))
 	if err != nil {

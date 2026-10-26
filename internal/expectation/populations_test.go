@@ -33,6 +33,7 @@ import (
 	"github.com/nomi-language/nomi/internal/expectation"
 	"github.com/nomi-language/nomi/internal/ffirun"
 	"github.com/nomi-language/nomi/internal/frontend"
+	"github.com/nomi-language/nomi/internal/tourgo"
 	"github.com/nomi-language/nomi/internal/vmcmd"
 	"github.com/nomi-language/nomi/std"
 	"github.com/nomi-language/nomi/vmhost"
@@ -440,8 +441,14 @@ func runTourBlock(b doctest.Block) (observed, bool) {
 	if err != nil {
 		return observed{stderr: err.Error() + "\n", exit: 1}, false
 	}
+	// Its `go` bindings, answered by the Go the tour links (internal/tourgo).
+	hosts, err := tourgo.Hosts(entryName, entrySrc, virtualFiles)
+	if err != nil {
+		return observed{stderr: err.Error() + "\n", exit: 1}, hasTests
+	}
 	p, err := vmhost.LoadSource(entryName, entrySrc,
 		vmhost.WithVirtualFiles(virtualFiles), vmhost.WithVirtualManifest(manifest),
+		vmhost.WithHosts(hosts),
 		vmhost.WithFileSystem(vmhost.NewMemoryFiles(vmhost.DataFileBytes(data))))
 	if err != nil {
 		return observed{stdout: out.String(), stderr: err.Error() + "\n", exit: 1}, hasTests
