@@ -2440,9 +2440,9 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 	switch tok.Type {
 	case token.INT:
 		p.advance()
-		val, err := strconv.ParseInt(tok.Lexeme, 0, 64)
+		val, err := intLiteralValue(tok, p.negatedLiteral(p.pos-1))
 		if err != nil {
-			return nil, errorAt(tok.Line, tok.Col, "invalid integer %q", tok.Lexeme)
+			return nil, err
 		}
 		return &ast.IntLit{Value: val, Lexeme: tok.Lexeme, Line: tok.Line, Col: tok.Col}, nil
 
@@ -4573,9 +4573,9 @@ func (p *Parser) parseCaseArmHead(hasValue bool) (ast.Node, ast.Node, error) {
 			pattern = &ast.WildcardPattern{Line: tok.Line, Col: tok.Col}
 		case token.INT:
 			p.advance()
-			val, e := strconv.ParseInt(tok.Lexeme, 0, 64)
+			val, e := intLiteralValue(tok, false)
 			if e != nil {
-				return nil, nil, errorAt(tok.Line, tok.Col, "invalid integer %q", tok.Lexeme)
+				return nil, nil, e
 			}
 			pattern = &ast.IntLit{Value: val, Lexeme: tok.Lexeme, Line: tok.Line, Col: tok.Col}
 		case token.FLOAT:
@@ -7651,9 +7651,9 @@ func (p *Parser) parseNegativeLiteralPattern() (ast.Node, error) {
 	switch next.Type {
 	case token.INT:
 		p.advance()
-		val, err := strconv.ParseInt(next.Lexeme, 0, 64)
+		val, err := intLiteralValue(next, true)
 		if err != nil {
-			return nil, errorAt(next.Line, next.Col, "invalid integer %q", next.Lexeme)
+			return nil, err
 		}
 		return &ast.IntLit{Value: -val, Lexeme: "-" + next.Lexeme, Line: minusTok.Line, Col: minusTok.Col}, nil
 	case token.FLOAT:
@@ -7814,9 +7814,9 @@ func (p *Parser) parseSinglePatternInner() (ast.Node, error) {
 		return p.parsePercentPattern()
 	case token.INT:
 		p.advance()
-		val, err := strconv.ParseInt(tok.Lexeme, 0, 64)
+		val, err := intLiteralValue(tok, p.negatedLiteral(p.pos-1))
 		if err != nil {
-			return nil, errorAt(tok.Line, tok.Col, "invalid integer %q", tok.Lexeme)
+			return nil, err
 		}
 		return &ast.IntLit{Value: val, Lexeme: tok.Lexeme, Line: tok.Line, Col: tok.Col}, nil
 	case token.FLOAT:
