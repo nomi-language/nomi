@@ -472,8 +472,14 @@ func renderExample(ex exercise) string {
 	fmt.Fprintf(&b, "%s\n\n", ex.description)
 	// The subject shares the line, so the block's line, which keys its
 	// tour.expect record, stays where it was.
-	fmt.Fprintf(&b, "Adapted from Exercism's [problem specification](%s/tree/main/%s) (MIT). Listed under [%s](/examples/?subject=%s).\n\n",
-		problemSpecsURL, ex.specPath, ex.subject.title, ex.subject.slug)
+	// So does the rough edges badge, which starts it and links down to the
+	// section.
+	rough := ""
+	if len(ex.roughEdges) > 0 {
+		rough = `<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> `
+	}
+	fmt.Fprintf(&b, "%sAdapted from Exercism's [problem specification](%s/tree/main/%s) (MIT). Listed under [%s](/examples/?subject=%s).\n\n",
+		rough, problemSpecsURL, ex.specPath, ex.subject.title, ex.subject.slug)
 	b.WriteString("```nomi-run\n")
 	for i, f := range ex.files {
 		if i > 0 {

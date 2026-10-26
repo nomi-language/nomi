@@ -7,7 +7,7 @@ description: "Parse and evaluate simple arithmetic word problems, left to right.
 
 Parse and evaluate simple arithmetic word problems, left to right.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/wordy) (MIT). Listed under [Parsing & Validation](/examples/?subject=parsing-and-validation).
+<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/wordy) (MIT). Listed under [Parsing & Validation](/examples/?subject=parsing-and-validation).
 
 ```nomi-run
 // FILE: wordy.nomi

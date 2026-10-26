@@ -7,7 +7,7 @@ description: "Turn a DNA strand into its RNA complement: G to C, C to G, T to A 
 
 Turn a DNA strand into its RNA complement: G to C, C to G, T to A and A to U.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/rna-transcription) (MIT). Listed under [Encoding & Ciphers](/examples/?subject=encoding-and-ciphers).
+<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/rna-transcription) (MIT). Listed under [Encoding & Ciphers](/examples/?subject=encoding-and-ciphers).
 
 ```nomi-run
 // FILE: rna_transcription.nomi

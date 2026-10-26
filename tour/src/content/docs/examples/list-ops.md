@@ -7,7 +7,7 @@ description: "Implement append, concatenate, filter, length, map, both folds and
 
 Implement append, concatenate, filter, length, map, both folds and reverse without the built-in list functions.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/list-ops) (MIT). Listed under [Collections & Algorithms](/examples/?subject=collections-and-algorithms).
+<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/list-ops) (MIT). Listed under [Collections & Algorithms](/examples/?subject=collections-and-algorithms).
 
 ```nomi-run
 // FILE: list_ops.nomi
