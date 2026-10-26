@@ -826,6 +826,16 @@ pre.nomi-tour {
 .nomi-path .nomi-tab-dir,
 .nomi-filemenu .nomi-tab-dir { opacity: 0.6; }
 .nomi-path-single { color: color-mix(in srgb, var(--tour-fg) 60%, transparent); }
+.nomi-tab-ro {
+  margin-left: 0.6em;
+  font-size: 0.9em;
+  font-style: italic;
+  opacity: 0.6;
+}
+/* A read-only file's editor sits on the bar's shade and keeps the arrow
+   cursor, so it doesn't look like a place to type. */
+.nomi-editor.is-readonly { background: var(--tour-out-bg); }
+.nomi-editor.is-readonly > textarea.nomi-src { cursor: default; }
 .nomi-path-ro {
   margin-left: 0.75em;
   opacity: 0.6;

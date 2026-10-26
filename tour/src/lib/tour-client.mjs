@@ -293,6 +293,16 @@ function usesTree(files) {
 
 const READ_ONLY_TITLE = "Read-only: the tour compiles this Go ahead of time";
 
+// readOnlyMark is the muted "read-only" a Go file's tab, tree entry and
+// path carry, so a file that can't be edited says so before it is clicked.
+function readOnlyMark(className = "nomi-tab-ro") {
+  const ro = document.createElement("span");
+  ro.className = className;
+  ro.textContent = "read-only";
+  ro.title = READ_ONLY_TITLE;
+  return ro;
+}
+
 // tabsNav lays a block's files out as a tab strip in its bar: one tab per
 // file, arrows move along it. select(i, focus) shows file i's pane.
 function tabsNav(widget, bar, panes, first, select) {
@@ -306,7 +316,10 @@ function tabsNav(widget, bar, panes, first, select) {
     btn.type = "button";
     btn.setAttribute("role", "tab");
     tabLabel(btn, p.file.name);
-    if (p.lang === "go") btn.title = READ_ONLY_TITLE;
+    if (p.lang === "go") {
+      btn.title = READ_ONLY_TITLE;
+      btn.append(readOnlyMark());
+    }
     p.pane.setAttribute("role", "tabpanel");
     tabBar.appendChild(btn);
     btn.addEventListener("click", () => {
@@ -406,7 +419,10 @@ function treeNav(widget, bar, panes, first, select) {
         (p.lang === "go" ? " is-readonly" : "");
       btn.style.setProperty("--depth", depth);
       btn.textContent = p.file.name.slice(p.file.name.lastIndexOf("/") + 1);
-      if (p.lang === "go") btn.title = READ_ONLY_TITLE;
+      if (p.lang === "go") {
+        btn.title = READ_ONLY_TITLE;
+        btn.append(readOnlyMark());
+      }
       btn.addEventListener("click", () => {
         activate(i);
         setOpen(false);
@@ -431,11 +447,7 @@ function treeNav(widget, bar, panes, first, select) {
       el.textContent = "";
       tabLabel(el, p.file.name);
       if (p.lang === "go") {
-        const ro = document.createElement("span");
-        ro.className = "nomi-path-ro";
-        ro.textContent = "read-only";
-        ro.title = READ_ONLY_TITLE;
-        el.append(ro);
+        el.append(readOnlyMark("nomi-path-ro"));
       }
     }
     menu.setAttribute("aria-label", `File: ${p.file.name}. Choose another file`);
@@ -1236,7 +1248,10 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     const ta = pane.querySelector(".nomi-src");
     ta.value = file.body;
     ta.setAttribute("aria-label", file.name);
-    if (lang === "go") ta.readOnly = true;
+    if (lang === "go") {
+      ta.readOnly = true;
+      pane.classList.add("is-readonly");
+    }
 
     return { file, lang, pane, hl, ta, captures: null, code: file.body };
   });
