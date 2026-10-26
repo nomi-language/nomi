@@ -167,6 +167,10 @@ type checker struct {
 	// automatically.
 	expectedAt   Type
 	expectedEnum *EnumType
+	// firstLitElem is the bare variant being checked as an element of a
+	// collection literal with no expected type and no typed element before
+	// it (checkLitElem), whose error says to qualify it.
+	firstLitElem *ast.DotVariant
 	// currentValues is what each bare `..` checked so far stands for,
 	// recorded by the update that owns its position (current_value.go).
 	currentValues map[*ast.CurrentValue]currentAt
@@ -941,6 +945,9 @@ func (c *checker) checkDotVariant(n *ast.DotVariant) Type {
 			if et, isEnum := resolveTypeVar(ft.Return).(*EnumType); isEnum && enumHasVariant(et, n.Name) {
 				e = e.WithHint(fmt.Sprintf("a constructor as a function value is written qualified, `%s.%s`", et.Name, n.Name))
 			}
+		}
+		if c.firstLitElem == n {
+			e = e.WithHint("qualify the first element of the literal, and the bare variants after it take its enum")
 		}
 		c.errors = append(c.errors, e)
 		return nil
@@ -13566,7 +13573,7 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 	var elemTy Type
 	itemTys := make([]Type, 0, len(n.Items))
 	for _, item := range n.Items {
-		ty := c.checkNode(item)
+		ty := c.checkLitElem(item, elemTy)
 		if ty == nil {
 			continue
 		}
@@ -13727,6 +13734,76 @@ func (c *checker) joinLitElem(have, ty Type) (Type, bool) {
 	return embedsJoin(have, ty)
 }
 
+// checkLitElem checks item, one more element of a collection literal
+// written with no expected type (a list, vector or set item, a map key or
+// value), after elements whose joined type is have (nil before the first).
+// When have has an enum in it (enumInType), item is checked against have as
+// against an expected type, so a bare variant in it resolves against the
+// enum the earlier elements fixed: `[Color.Red, .Green]`,
+// `%{N.A => 0, .C => 1}`, `[%{N.A => 0}, %{.C => 1}]`. Resolution runs left
+// to right, so a bare variant before every qualified one resolves against
+// nothing (`[.Red, Color.Green]` is refused at `.Red`).
+func (c *checker) checkLitElem(item ast.Node, have Type) Type {
+	if have != nil && enumInType(have, 0) {
+		return c.checkNodeExpecting(item, have)
+	}
+	if dv := bareVariantOf(item); dv != nil && have == nil {
+		prev := c.firstLitElem
+		c.firstLitElem = dv
+		defer func() { c.firstLitElem = prev }()
+	}
+	return c.checkNode(item)
+}
+
+// bareVariantOf is the dot-leading variant item is, written bare (`.Red`) or
+// applied (`.Circle(1.0)`), or nil.
+func bareVariantOf(item ast.Node) *ast.DotVariant {
+	switch n := item.(type) {
+	case *ast.DotVariant:
+		return n
+	case *ast.Call:
+		dv, _ := n.Func.(*ast.DotVariant)
+		return dv
+	}
+	return nil
+}
+
+// enumInType reports whether ty is an enum or has one among its element
+// types: a list's, vector's or set's element, a map's key or value, a tuple's
+// elements, or a type argument of a generic type.
+func enumInType(ty Type, depth int) bool {
+	if depth > 8 {
+		return false
+	}
+	switch t := resolveTypeVar(ty).(type) {
+	case *EnumType:
+		return true
+	case *ListType:
+		return enumInType(t.Elem, depth+1)
+	case *MapType:
+		return enumInType(t.Key, depth+1) || enumInType(t.Val, depth+1)
+	case *TupleType:
+		for _, e := range t.Elems {
+			if enumInType(e, depth+1) {
+				return true
+			}
+		}
+	case *StructType:
+		for _, a := range t.TypeArgs {
+			if enumInType(a, depth+1) {
+				return true
+			}
+		}
+	case *DistinctType:
+		for _, a := range t.TypeArgs {
+			if enumInType(a, depth+1) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // litElemFits reports whether an element of type ty, written at item, fits a
 // collection literal whose expected element type is want: assignable to it,
 // conforming to it when it is an interface (`List<Display>` admits any
@@ -13757,7 +13834,7 @@ func (c *checker) checkVectorLit(n *ast.VectorLit) Type {
 
 	var elemTy Type
 	for _, item := range n.Items {
-		ty := c.checkNode(item)
+		ty := c.checkLitElem(item, elemTy)
 		if ty == nil {
 			continue
 		}
@@ -13799,7 +13876,7 @@ func (c *checker) checkSetLit(n *ast.SetLit) Type {
 
 	var elemTy Type
 	for _, item := range n.Items {
-		ty := c.checkNode(item)
+		ty := c.checkLitElem(item, elemTy)
 		if ty == nil {
 			continue
 		}
@@ -13837,7 +13914,7 @@ func (c *checker) checkSetLitExpecting(n *ast.SetLit, elemTy Type) Type {
 func (c *checker) checkListSpreadLit(n *ast.ListSpreadLit) Type {
 	var elemTy Type
 	for _, h := range n.Heads {
-		ht := c.checkNode(h)
+		ht := c.checkLitElem(h, elemTy)
 		if ht == nil {
 			continue
 		}
@@ -14004,8 +14081,8 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 
 	var keyTy, valTy Type
 	for _, entry := range n.Entries {
-		kt := c.checkNode(entry.Key)
-		vt := c.checkNode(entry.Value)
+		kt := c.checkLitElem(entry.Key, keyTy)
+		vt := c.checkLitElem(entry.Value, valTy)
 		if kt != nil {
 			joined, ok := c.joinLitElem(keyTy, kt)
 			if !ok {
