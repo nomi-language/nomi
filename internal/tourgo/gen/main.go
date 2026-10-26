@@ -31,5 +31,12 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile("linked_gen.go", data, 0o644)
+	if err := os.WriteFile("linked_gen.go", data, 0o644); err != nil {
+		return err
+	}
+	modules, err := tourgogen.ModulesFile(root, work)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(tourgogen.ModulesFileName, modules, 0o644)
 }

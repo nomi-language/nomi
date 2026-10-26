@@ -16,13 +16,14 @@ import (
 // A tour module is a Nomi module a tour block imports as a program on disk
 // imports a module its go.mod requires, with nothing in the block that
 // says where it comes from: the Databases chapter's `import sqlite` is the
-// same line a program written by hand has. The tour links each one: its
-// Nomi sources (embedded from the Go module go.mod requires, at that
-// version) and the adapters of its `go` bindings (linked_gen.go's
-// linkedModules), generated from them as ffirun generates a wrapper's,
-// over the module's Go side as it builds for the binary: the browser build
-// of the sqlite driver talks to SQLite's official WebAssembly build, which
-// the tour's worker loads before a run (run-worker.js).
+// same line a program written by hand has. The tour links each one from
+// its copy in modules/<name> (modsync): its Nomi sources, and in the
+// browser the adapters of its `go` bindings (linked_modules_gen.go's
+// linkedModules), generated as ffirun generates a wrapper's, over the
+// module's browser build: the sqlite driver's talks to SQLite's official
+// WebAssembly build, which the tour's worker loads before a run
+// (run-worker.js). Outside the browser no tour module's Go side is linked
+// (modules_native.go), and Unlinked says so.
 //
 // Source attaches the modules a block imports to its source, as the
 // sections of a project that names modules (a go.mod that requires each
@@ -102,6 +103,29 @@ func Imported(src string) []string {
 		names = append(names, m.Name)
 	}
 	return names
+}
+
+// Unlinked is the names of the modules src imports whose Go side this
+// binary does not link: every one outside the browser, since the tree's
+// copy of a module holds only its browser build. A runner of tour blocks
+// outside the browser (the doctests, the tour recorder, the VM harness)
+// leaves such a block to the staged wasm, which TestTourWasm runs under
+// Node with SQLite's WebAssembly build.
+func Unlinked(src string) []string {
+	_, used := importedBy(src)
+	var out []string
+	for _, m := range used {
+		linkedHere := false
+		for _, lm := range linkedModules {
+			if lm.module == m.Path {
+				linkedHere = true
+			}
+		}
+		if !linkedHere {
+			out = append(out, m.Name)
+		}
+	}
+	return out
 }
 
 // importedBy is src's project and the modules Source attaches to it.

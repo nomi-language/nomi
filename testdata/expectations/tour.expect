@@ -10,8 +10,8 @@
 # S <source line>, only for a record that carries its own program
 # T <transcript line>, verbatim
 population tour
-what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it.
-records 207
+what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
+records 205
 declared-cases 24
 failing 0
 C bindings-and-expressions.md:L116
@@ -368,22 +368,6 @@ H 0f6aeac07907d2010a9b6396f89b54ee5f039298d8f2edb1826249f286540f91
 T dbg line 30: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
 T dbg line 31: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
 T dbg line 32: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
-T
-C databases.md:L199
-E 0
-N 0
-H 40dd55174a909826d878c0fb24abf144f6dfc8fcbd48e79629b836c66bbdf8a1
-T dbg line 33: transfer(db, "ada", "bob", 30) = Ok(Unit)
-T dbg line 34: transfer(db, "ada", "bob", 30) = Err(#Constraint{kind: Check, name: "accounts_balance_check", table: Some("accounts"), column: Some("balance")})
-T ada: 20
-T bob: 30
-T
-C databases.md:L45
-E 0
-N 0
-H 59edbd9e54b7a922a4fde1a3540f59d8881f03d636dbd1bae2ea8e948cd4ff9c
-T 1: buy milk
-T 2: call Ada
 T
 C dates-and-times.md:L111
 E 0

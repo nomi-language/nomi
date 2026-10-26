@@ -2,8 +2,6 @@ package tourgo_test
 
 import (
 	"bytes"
-	"context"
-	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,54 +10,8 @@ import (
 
 	"github.com/nomi-language/nomi/internal/tourgo"
 	"github.com/nomi-language/nomi/internal/tourgo/tourgogen"
-	"github.com/nomi-language/nomi/vmhost"
 	"golang.org/x/mod/module"
 )
-
-// runMarked loads a block as the tour's runner does (tourgo.Source, then
-// vmhost.LoadMarked with MarkedHosts) and answers what it printed, its
-// tests included, or the error the runner shows, and how many test cases
-// passed.
-func runMarked(t *testing.T, code string) (string, int, error) {
-	t.Helper()
-	src := tourgo.Source(code)
-	hosts, err := tourgo.MarkedHosts(src)
-	if err != nil {
-		return "", 0, err
-	}
-	var out bytes.Buffer
-	p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithHosts(hosts), vmhost.WithErrorOutput(&out))
-	if err != nil {
-		return out.String(), 0, err
-	}
-	if err := p.Run(context.Background(), &out, nil, false); err != nil {
-		return out.String(), 0, err
-	}
-	passed := 0
-	if hasTests {
-		for _, c := range p.Cases(&out, vmhost.TestOptions{}) {
-			if c.Err != nil || c.Blocked != nil {
-				return out.String(), passed, &caseFailure{name: c.Name, err: c.Err, blocked: c.Blocked, output: c.Output}
-			}
-			passed++
-		}
-	}
-	return out.String(), passed, nil
-}
-
-type caseFailure struct {
-	name    string
-	err     error
-	blocked []string
-	output  string
-}
-
-func (c *caseFailure) Error() string {
-	if c.err != nil {
-		return c.name + ": " + vmhost.FormatFailure(c.err) + "\n" + c.output
-	}
-	return c.name + ": blocked: " + strings.Join(c.blocked, "; ")
-}
 
 const firstQuery = `import {
     std/io
@@ -85,45 +37,28 @@ fn note_line(row: Row) -> Result<String, Error> {
 }
 `
 
-// A block that imports a tour module runs with the module's sources and
-// its Go side, with nothing in the block that names where they come from.
+// A block that imports a tour module gets the module's files attached,
+// with nothing in the block that names where they come from, and a block
+// that imports none is left as it is. Outside the browser the module's Go
+// side is not linked, so Unlinked names it there: the doctests compile such
+// a block, and the staged wasm runs it (vmhost's TestTourWasm).
 func TestSourceAttachesTheModulesABlockImports(t *testing.T) {
 	src := tourgo.Source(firstQuery)
 	if !strings.Contains(src, "// FILE: main.nomi\n") || !strings.Contains(src, "// FILE: "+tourgo.ModulesDir+"/sqlite/sqlite.nomi\n") ||
+		!strings.Contains(src, "replace github.com/nomi-language/sql/sqlite => ./"+tourgo.ModulesDir+"/sqlite\n") ||
 		strings.Contains(src, "sqlite_test.nomi") {
 		t.Fatalf("the source with its modules:\n%s", src)
 	}
-	out, _, err := runMarked(t, firstQuery)
-	if err != nil || out != "1: buy milk\n" {
-		t.Fatalf("got %q, %v", out, err)
+	if got := tourgo.Imported(firstQuery); strings.Join(got, ",") != "sqlite" {
+		t.Fatalf("Imported: %q", got)
 	}
-	// A block that imports none is left as it is.
+	if got := tourgo.Unlinked(firstQuery); strings.Join(got, ",") != "sqlite" {
+		t.Fatalf("Unlinked outside the browser: %q", got)
+	}
 	plain := "import std/io\n\nfn main() {\n    io.print(\"sqlite\")\n}\n"
-	if got := tourgo.Source(plain); got != plain {
+	if got := tourgo.Source(plain); got != plain || len(tourgo.Unlinked(plain)) != 0 {
 		t.Fatalf("a block that imports no tour module changed:\n%s", got)
 	}
-}
-
-// The tour module answers what the driver answers natively: its own test
-// file, std/sql_testing's conformance suite and all, passes on it.
-func TestTheSqliteModulePassesItsOwnTests(t *testing.T) {
-	m := tourgo.Modules[0]
-	text, err := fsRead(m, "sqlite_test.nomi")
-	if err != nil {
-		t.Fatal(err)
-	}
-	out, passed, err := runMarked(t, text)
-	if err != nil {
-		t.Fatalf("%v\n%s", err, out)
-	}
-	if want := strings.Count(text, "\ntest \""); passed != want || want == 0 {
-		t.Fatalf("%d cases passed; sqlite_test.nomi has %d", passed, want)
-	}
-}
-
-func fsRead(m tourgo.Module, name string) (string, error) {
-	data, err := fs.ReadFile(m.Sources, name)
-	return string(data), err
 }
 
 // TestTourModulesAreTheirUpstream holds each tour module's copy in this

@@ -624,10 +624,11 @@ func TestTourWasmHoversAcrossTabs(t *testing.T) {
 // test file (sqlite_test.nomi: std/sql_testing's conformance suite, every
 // value read back, the constraint names) through the staged wasm, as the
 // page runs a block that imports sqlite: on the browser build of the
-// driver, over the staged SQLite WebAssembly build. The same file passes on
-// the native driver (internal/tourgo's TestTheSqliteModulePassesItsOwnTests),
-// so the two builds answer it alike. Its last case opens a path in a
-// directory that does not exist, which is a Connection error in both.
+// driver, over the staged SQLite WebAssembly build. The sql repository runs
+// the same file on the native driver, so the two builds answer it alike.
+// Its last case opens a path in a directory that does not exist, which is a
+// Connection error in both. Nothing else in this repository runs the
+// driver: the tree's copy holds only its browser build.
 func TestTourWasmRunsTheSqliteDriversTests(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; loads a 25MB wasm under node; -short")

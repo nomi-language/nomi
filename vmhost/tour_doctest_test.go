@@ -97,6 +97,20 @@ func TestTourDoctests(t *testing.T) {
 				})
 				continue
 			}
+			if unlinked := tourgo.Unlinked(b.Code); len(unlinked) > 0 {
+				// A block that imports a tour module runs only on the
+				// module's browser build, which TestTourWasmAnswersTheTourBlocks
+				// runs under Node; here it must compile.
+				t.Run(name, func(t *testing.T) {
+					if msg := tourCompileError(t, b.Code); msg != "" {
+						t.Fatalf("a tour block that imports %v must compile:\n%s\n\nerror:\n%s", unlinked, b.Code, msg)
+					}
+					if b.Expected == nil {
+						t.Fatalf("a tour block that imports %v needs a hidden <!-- expect ... --> block, which the staged wasm is held to:\n%s", unlinked, b.Code)
+					}
+				})
+				continue
+			}
 			runnable++
 			t.Run(name, func(t *testing.T) {
 				files, data := tourFileSystem(t, b)

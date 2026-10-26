@@ -1,6 +1,7 @@
 // Command modsync copies a tour module (internal/tourgo's Modules) into
 // internal/tourgo/modules/<name>/ from the Go module that publishes it: its
-// nomi.toml and Nomi files, and its Go side's files, tests left out. Run it
+// nomi.toml and Nomi files, and the files of its Go side a js/wasm build
+// compiles (tourgogen.ModuleFiles), tests left out. Run it
 // from internal/tourgo after the module changes, with the module's directory
 // and the version that directory is, then `go generate ./internal/tourgo`:
 //
@@ -10,8 +11,10 @@
 // The tour links the copy rather than requiring the module from the
 // compiler's go.mod: a Nomi module the compiler's go.mod requires is a
 // dependency of every program whose go.mod is the compiler's (the corpus
-// under tests/), whose Go wrapper would then link the driver's Go side. The
-// copy's directory holds a nomi.toml, so those programs never read it.
+// under tests/), whose Go wrapper would then link the driver's Go side.
+// Copying only the browser build keeps modernc.org/sqlite out of the
+// compiler's go.mod too. The copy's Nomi files are under a dot folder,
+// which no walk for Nomi files reads.
 // UPSTREAM records where the copy came from, and internal/tourgo's
 // TestTourModulesAreTheirUpstream holds it to that version when the
 // version is in the Go module cache.

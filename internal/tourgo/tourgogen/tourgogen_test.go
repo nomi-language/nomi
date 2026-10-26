@@ -23,6 +23,17 @@ func TestGeneratedFileIsCurrent(t *testing.T) {
 	if !bytes.Equal(got, want) {
 		t.Fatal("internal/tourgo/linked_gen.go is stale; run `go generate ./internal/tourgo`")
 	}
+	want, err = ModulesFile(root, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err = os.ReadFile(filepath.Join(root, GoDir, ModulesFileName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Fatalf("internal/tourgo/%s is stale; run `go generate ./internal/tourgo`", ModulesFileName)
+	}
 	blocks, err := Blocks(root)
 	if err != nil {
 		t.Fatal(err)

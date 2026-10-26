@@ -1253,16 +1253,24 @@ block that says where it comes from. Every runner loads a block through
 `tourgo.Source`, which attaches each such module it imports as a project
 that names modules (a go.mod requiring it, its files under
 `tour_modules/<name>/`), and `tourgo.MarkedHosts` adds the module's adapters
-(`linkedModules` in `linked_gen.go`). The module is a copy in the tree,
-`internal/tourgo/modules/<name>/`: its Go side (both builds; the browser one
-calls SQLite's official WebAssembly build through `globalThis.sqlite3`) and,
-under the dot folder `.sources/`, its Nomi files, which no walk of the
-repository for Nomi files reads. The compiler's go.mod must not require a
-Nomi module: every program whose go.mod is the compiler's (the corpus) would
-link its Go side into its wrapper. After the module changes upstream, `go
-run ./modsync <name> <module dir> <version>` from `internal/tourgo`, then
-`go generate ./internal/tourgo`; `TestTourModulesAreTheirUpstream` holds
-the copy to the version `UPSTREAM` names when the Go module cache has it.
+(`linkedModules` in `linked_modules_gen.go`, built for js only). The module
+is a copy in the tree, `internal/tourgo/modules/<name>/`: the files of its
+Go side a js/wasm build compiles (the browser driver, which calls SQLite's
+official WebAssembly build through `globalThis.sqlite3`) and, under the dot
+folder `.sources/`, its Nomi files, which no walk of the repository for
+Nomi files reads. The copy leaves out the native build, so the compiler's
+go.mod requires neither the module nor modernc.org/sqlite; a Nomi module it
+required would be a dependency of every program whose go.mod is the
+compiler's (the corpus), linked into its wrapper. So outside the browser
+no binary links a tour module's Go side: the doctests only compile a block
+that imports one (`tourgo.Unlinked`), tour.expect has no record of it, and
+`TestTourWasmAnswersTheTourBlocks` runs it on the staged wasm under Node,
+held to its expect block. After the module changes upstream, `go mod
+download -json <path>@<version>` and `go run ./modsync <name> <its Dir>
+<version>` from `internal/tourgo`, then `go generate ./internal/tourgo`;
+`TestTourModulesAreTheirUpstream` holds the copy to the version `UPSTREAM`
+names when the Go module cache has it (it skips otherwise, and never
+downloads).
 The tour's worker loads SQLite's WebAssembly build (staged in
 `public/nomi/sqlite/` by `scripts/build-tour-wasm.sh`, pinned by version and
 checksum) the first time a run imports sqlite, before the run's budget
