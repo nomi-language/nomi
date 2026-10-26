@@ -621,8 +621,9 @@ function modalDialog() {
     downOnBackdrop = false;
   });
   // Esc closes an open file menu first, then the view.
+  // An editor's first Esc readies Tab to leave it instead (tabKeys).
   dialog.addEventListener("cancel", (ev) => {
-    if (modal.current?.widget.closeFileMenu?.()) ev.preventDefault();
+    if (escapeClaimed || modal.current?.widget.closeFileMenu?.()) ev.preventDefault();
   });
   dialog.addEventListener("close", closeModal);
   return modal;
@@ -807,12 +808,14 @@ function stitchFiles(files) {
 // accent indicator in the widget's top-right corner.
 const LIVE_HELP_HTML =
   "<p><strong>Interactive code.</strong> Edits run automatically as you type.</p>" +
-  "<p>Hover any identifier in the code for its signature and docs.</p>";
+  "<p>Hover any identifier in the code for its signature and docs.</p>" +
+  "<p>Tab indents. Press Esc, then Tab, to move focus out of the editor.</p>";
 // The same tooltip for a ```nomi-run manual block's Run button: the block
 // runs once when it is shown, and after an edit only when asked.
 const MANUAL_HELP_HTML =
   "<p><strong>Interactive code.</strong> This example takes a moment to run, so edits run when you press <strong>Run</strong> (or Ctrl+Enter).</p>" +
-  "<p>Hover any identifier in the code for its signature and docs.</p>";
+  "<p>Hover any identifier in the code for its signature and docs.</p>" +
+  "<p>Tab indents. Press Esc, then Tab, to move focus out of the editor.</p>";
 
 // chipped wraps a static block's <pre> in the element that carries its
 // language chip, so the chip stays put while the <pre> scrolls sideways.
@@ -1040,6 +1043,71 @@ function showAnchoredTooltip(html, anchor) {
   tipEl.style.top = top + "px";
 }
 
+// --- Tab in an editor ---
+// Tab indents in an editor, so it cannot also move focus. As in CodeMirror,
+// Esc and then Tab (or Shift+Tab) leaves the editor; any other key indents
+// again. In the large view a second Esc closes it, as Esc does from any
+// other control there. Each widget has one hint, which describes its
+// editors to a screen reader and shows while one of them has focus.
+const TAB_HINT = "Tab indents. Esc then Tab leaves the editor.";
+const TAB_HINT_LEAVING = "Tab now moves focus out of the editor.";
+const TAB_HINT_LEAVING_MODAL = "Tab now moves focus out of the editor. Esc closes the large view.";
+let tabHintCount = 0;
+// escapeClaimed is set while an editor's Esc keydown is dispatched, so the
+// large view's cancel, which that Esc would fire, leaves the view open.
+let escapeClaimed = false;
+
+function tabHint(main) {
+  // A span: the page's rule that spaces apart adjacent blocks in the
+  // content leaves spans alone.
+  const hint = document.createElement("span");
+  hint.className = "nomi-tab-hint";
+  hint.id = `nomi-tab-hint-${++tabHintCount}`;
+  hint.setAttribute("aria-live", "polite");
+  hint.textContent = TAB_HINT;
+  main.append(hint);
+  return hint;
+}
+
+// tabKeys makes Tab indent ta, unless Esc came just before it, or ta is
+// read-only, when Tab moves focus as it does anywhere else.
+function tabKeys(ta, hint) {
+  ta.setAttribute("aria-describedby", hint.id);
+  let leaving = false;
+  const setLeaving = (on) => {
+    if (leaving === on) return;
+    leaving = on;
+    hint.classList.toggle("is-leaving", on);
+    hint.textContent = !on ? TAB_HINT : ta.closest(".is-modal") ? TAB_HINT_LEAVING_MODAL : TAB_HINT_LEAVING;
+  };
+  ta.addEventListener("blur", () => setLeaving(false));
+  ta.addEventListener("keydown", (ev) => {
+    if (ev.ctrlKey || ev.altKey || ev.metaKey || ev.isComposing) return;
+    if (ev.key === "Shift") return;
+    if (ta.readOnly) return;
+    if (ev.key === "Escape" && !leaving) {
+      ev.preventDefault();
+      setLeaving(true);
+      escapeClaimed = true;
+      setTimeout(() => {
+        escapeClaimed = false;
+      });
+      return;
+    }
+    if (ev.key === "Tab" && leaving) {
+      setLeaving(false);
+      return;
+    }
+    setLeaving(false);
+    if (ev.key !== "Tab") return;
+    ev.preventDefault();
+    const s = ta.selectionStart, e = ta.selectionEnd;
+    ta.value = ta.value.slice(0, s) + "    " + ta.value.slice(e);
+    ta.selectionStart = ta.selectionEnd = s + 4;
+    ta.dispatchEvent(new Event("input"));
+  });
+}
+
 // --- per-block wiring ---
 async function enhance(pre) {
   if (pre.dataset.enhanced) return;
@@ -1203,15 +1271,9 @@ async function enhance(pre) {
     if (manual && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
       ev.preventDefault();
       run();
-      return;
     }
-    if (ev.key !== "Tab") return;
-    ev.preventDefault();
-    const s = ta.selectionStart, e = ta.selectionEnd;
-    ta.value = ta.value.slice(0, s) + "    " + ta.value.slice(e);
-    ta.selectionStart = ta.selectionEnd = s + 4;
-    ta.dispatchEvent(new Event("input"));
   });
+  tabKeys(ta, tabHint(widget.querySelector(".nomi-main")));
 
   attachHover(ta, marked, DOMPurify, (line, col, cb) => requestHover(ta.value, line, col, cb));
 
@@ -1293,6 +1355,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const editors = document.createElement("div");
   editors.className = "nomi-editors";
   main.append(bar, editors);
+  const hint = tabHint(main);
   const out = outputPanel(expand ? "Expansion" : "Output");
   widget.append(main, out.panel);
 
@@ -1511,15 +1574,9 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       if (manual && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
         ev.preventDefault();
         run();
-        return;
       }
-      if (ev.key !== "Tab" || p.ta.readOnly) return;
-      ev.preventDefault();
-      const s = p.ta.selectionStart, e = p.ta.selectionEnd;
-      p.ta.value = p.ta.value.slice(0, s) + "    " + p.ta.value.slice(e);
-      p.ta.selectionStart = p.ta.selectionEnd = s + 4;
-      p.ta.dispatchEvent(new Event("input"));
     });
+    tabKeys(p.ta, hint);
   });
 
   run();
