@@ -1,0 +1,705 @@
+//# Files and directories. Every function takes a path as a `String`
+//# (std/path works on them) and answers a `Result` whose error is
+//# `io.Error`, which names the path it is about: `NotFound`,
+//# `AlreadyExists`, `IsADirectory` and the rest.
+//#
+//# The functions reach the file system the running call is given. A
+//# program run by `nomi run` or built by `nomi build` reaches the
+//# operating system's. A program in the browser reaches an in-memory one
+//# the page seeds through `run`'s `files` option. Inside
+//# `fs_testing.run` a call reaches a sandbox in memory, so a test checks
+//# what a function reads and writes without touching the disk.
+//#
+//# ```nomi
+//# import {
+//#     std/fs
+//#     std/io
+//# }
+//#
+//# fn main() -> Result<Unit, io.Error> {
+//#     try fs.write_text("notes.txt", "milk\n")
+//#     try fs.write_text("notes.txt", "eggs\n", mode: .Append)
+//#     io.print(try fs.read_text("notes.txt"))
+//#     Ok(Unit)
+//# }
+//# ```
+
+import {
+    bool.Bool.{self, False, True}
+    bytes.Bytes
+    equatable.Equatable
+    fs_host
+    instant.Instant
+    int.Int
+    io.{Error, Reader, Writer}
+    iter.Iter
+    lists.List
+    maybe.Maybe.{self, None, Some}
+    results.Result.{self, Err, Ok}
+    strings.String
+    unit.Unit
+}
+
+/// How a write treats what is already at its path.
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{files: %{"log.txt" => "a\n"}}, fn -> {
+//!     _ = write_text("log.txt", "b\n", mode: WriteMode.Append)
+//!     write_text("log.txt", "c\n", mode: WriteMode.New)
+//! })
+//!
+//! assert ran.value == Err(#Error.AlreadyExists{path: "log.txt"})
+//! assert fs_testing.text(ran, "/work/log.txt") == Some("a\nb\n")
+//
+pub enum WriteMode {
+    /// Create the file, or empty it when it exists, and write from the
+    /// start.
+    Replace
+    /// Write a temporary file beside the path and rename it over the path
+    /// when the write ends, so a reader sees the old contents or the new,
+    /// never part of either. A write that fails leaves the old file as it
+    /// was.
+    ReplaceAtomically
+    /// Create the file when it is missing, and write at its end.
+    Append
+    /// Fail with `AlreadyExists` when something is at the path.
+    New
+}
+
+derive Equatable for WriteMode
+
+/// What a path names.
+pub enum Kind {
+    File
+    Directory
+    Symlink
+    /// A device, a socket, a pipe: something that is none of the others.
+    Other
+}
+
+derive Equatable for Kind
+
+/// One entry of a directory, from `fs.list`.
+pub struct Entry {
+    /// The path as the caller would write it: the directory and the name
+    /// joined with `/`.
+    path: String
+    /// The entry's own name, with no directory.
+    name: String
+    kind: Kind
+}
+
+derive Equatable for Entry
+
+/// What `fs.metadata` answers about a path.
+pub struct Metadata {
+    kind: Kind
+    /// The size in bytes; 0 for a directory.
+    size: Int
+    /// When the contents last changed.
+    modified: Instant
+    /// The permission bits, such as `0o644`.
+    mode: Int
+}
+
+derive Equatable for Metadata
+
+/// The write mode as its crossing carries it.
+fn mode_code(mode: WriteMode) -> Int {
+    case mode {
+        WriteMode.Replace -> 0
+        WriteMode.ReplaceAtomically -> 1
+        WriteMode.Append -> 2
+        WriteMode.New -> 3
+    }
+}
+
+/// The whole file at `path`, as bytes.
+///
+/// ```nomi
+/// data = try fs.read("photo.png")
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{binary: %{"b.bin" => String.to_bytes("ab")}}, fn -> read("b.bin"))
+//! assert ran.value == Ok(String.to_bytes("ab"))
+//
+pub fn read(path: String) -> Result<Bytes, Error> {
+    fs_host.read(path)
+}
+
+/// The whole file at `path`, as text. Bytes that are not UTF-8 are
+/// `InvalidText`, with the offset of the first bad one. Nothing at the
+/// path is `NotFound`, which a program that makes its data file on first
+/// run treats as empty.
+///
+/// ```nomi
+/// case fs.read_text("notes.txt") {
+///     Ok(text) -> io.print(text)
+///     Err(#io.Error.NotFound{path: _}) -> io.print("no notes yet")
+///     Err(e) -> io.eprint("cannot read the notes: ${e}")
+/// }
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{files: %{"notes.txt" => "milk"}}, fn -> {
+//!     [read_text("notes.txt"), read_text("todo.txt")]
+//! })
+//!
+//! assert ran.value == [Ok("milk"), Err(#Error.NotFound{path: "todo.txt"})]
+//
+pub fn read_text(path: String) -> Result<String, Error> {
+    fs_host.read_text(path)
+}
+
+/// Writes `data` to `path`. By default it replaces the file; `mode` says
+/// otherwise (`WriteMode`). The directory must exist: a missing one is
+/// `NotFound` naming the directory. A new file's permissions are `0o644`.
+///
+/// ```nomi
+/// try fs.write("out.bin", data)
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{}, fn -> {
+//!     [write("a.bin", String.to_bytes("a")), write("missing/b.bin", String.to_bytes("b"))]
+//! })
+//!
+//! assert ran.value == [Ok(Unit), Err(#Error.NotFound{path: "missing"})]
+//! assert ran.files == %{"/work/a.bin" => String.to_bytes("a")}
+//
+pub fn write(
+    path: String,
+    data: Bytes,
+    mode: WriteMode = WriteMode.Replace,
+) -> Result<Unit, Error> {
+    fs_host.write(path, data, mode_code(mode))
+}
+
+/// Writes `text` to `path` as UTF-8, as `fs.write` writes bytes.
+///
+/// ```nomi
+/// try fs.write_text("log.txt", "started\n", mode: .Append)
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{files: %{"out.txt" => "old"}}, fn -> {
+//!     write_text("out.txt", "new", mode: WriteMode.ReplaceAtomically)
+//! })
+//!
+//! assert ran.value == Ok(Unit)
+//! assert fs_testing.text(ran, "/work/out.txt") == Some("new")
+//
+pub fn write_text(
+    path: String,
+    text: String,
+    mode: WriteMode = WriteMode.Replace,
+) -> Result<Unit, Error> {
+    fs_host.write(path, String.to_bytes(text), mode_code(mode))
+}
+
+/// Each line of the file at `path`, without its `\n` and a `\r` before it.
+/// Each run of the iterator opens the file, reads it and closes it, so it
+/// can run more than once, and a consumer that stops early closes the file
+/// when it stops. A failure (the file is missing, a line is not UTF-8) is
+/// the last item.
+///
+/// ```nomi
+/// names = try Result.collect(fs.lines("names.txt"))
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{files: %{"in.txt" => "pear\u{d}\napple"}}, fn -> {
+//!     each = lines("in.txt")
+//!     #(Result.collect(each), Iter.first(each), Result.collect(lines("none.txt")))
+//! })
+//!
+//! assert ran.value == #(
+//!     Ok(["pear", "apple"]),
+//!     Some(Ok("pear")),
+//!     Err(#Error.NotFound{path: "none.txt"}),
+//! )
+//!
+//! assert ran.open == []
+//
+pub fn lines(path: String) -> Iter<Result<String, Error>> {
+    #Lines{path}
+}
+
+/// The file at `path` in pieces of at most `size` bytes, as `fs.lines`
+/// reads it: each run opens the file again.
+///
+/// ```nomi
+/// pieces = fs.chunks("big.bin", size: 4096) |> Iter.count()
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{files: %{"a.txt" => "abcde"}}, fn -> {
+//!     chunks("a.txt", size: 2) |> Result.collect()
+//! })
+//!
+//! assert ran.value == Ok([String.to_bytes("ab"), String.to_bytes("cd"), String.to_bytes("e")])
+//
+pub fn chunks(path: String, size: Int = 65536) -> Iter<Result<Bytes, Error>> {
+    #Chunks{path, size}
+}
+
+struct Lines {
+    path: String
+}
+
+impl Iter<Result<String, Error>> for Lines {
+    fn each_while(lines: Lines, yield: (Result<String, Error>) -> Bool) -> Bool {
+        case fs_host.open(lines.path) {
+            Err(e) ->
+                yield(Err(e))
+
+            Ok(r) -> {
+                defer Reader.close_quietly(r)
+                // Bound rather than returned, so the call is not a tail
+                // call, which would run the deferred close first.
+                more = each_line(r, yield)
+                more
+            }
+        }
+    }
+}
+
+/// Hands each line left in r to yield until it stops or the lines end.
+fn each_line(r: Reader, yield: (Result<String, Error>) -> Bool) -> Bool {
+    case Reader.read_line(r) {
+        Ok(Some(line)) ->
+            if yield(Ok(line)) {
+                each_line(r, yield)
+            } else {
+                False
+            }
+
+        Ok(None) ->
+            True
+
+        Err(e) ->
+            yield(Err(e))
+    }
+}
+
+struct Chunks {
+    path: String
+    size: Int
+}
+
+impl Iter<Result<Bytes, Error>> for Chunks {
+    fn each_while(chunks: Chunks, yield: (Result<Bytes, Error>) -> Bool) -> Bool {
+        case fs_host.open(chunks.path) {
+            Err(e) ->
+                yield(Err(e))
+
+            Ok(r) -> {
+                defer Reader.close_quietly(r)
+                more = each_chunk(r, chunks.size, yield)
+                more
+            }
+        }
+    }
+}
+
+fn each_chunk(r: Reader, size: Int, yield: (Result<Bytes, Error>) -> Bool) -> Bool {
+    case Reader.read(r, max: size) {
+        Ok(Some(chunk)) ->
+            if yield(Ok(chunk)) {
+                each_chunk(r, size, yield)
+            } else {
+                False
+            }
+
+        Ok(None) ->
+            True
+
+        Err(e) ->
+            yield(Err(e))
+    }
+}
+
+/// A reader over the file at `path`. Close it when done; `fs.with_reader`
+/// does that for you.
+///
+/// ```nomi
+/// r = try fs.open("notes.txt")
+///
+/// defer Reader.close_quietly(r)
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{files: %{"a.txt" => "one\ntwo\n"}}, fn -> {
+//!     r = try open("a.txt")
+//!     first = Reader.read_line(r)
+//!     _ = Reader.close(r)
+//!     first
+//! })
+//!
+//! assert ran.value == Ok(Some("one"))
+//
+pub fn open(path: String) -> Result<Reader, Error> {
+    fs_host.open(path)
+}
+
+/// A writer over the file at `path`, which `mode` treats as `fs.write`
+/// does. What is written is buffered until `Writer.flush` or
+/// `Writer.close`; close it, or use `fs.with_writer`, which closes it and
+/// reports a failed close.
+///
+/// ```nomi
+/// w = try fs.create("out.txt", mode: .New)
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{}, fn -> {
+//!     w = try create("out.txt")
+//!     _ = Writer.print(w, "hello")
+//!     Writer.close(w)
+//! })
+//!
+//! assert ran.value == Ok(Unit)
+//! assert fs_testing.text(ran, "/work/out.txt") == Some("hello\n")
+//
+pub fn create(path: String, mode: WriteMode = WriteMode.Replace) -> Result<Writer, Error> {
+    fs_host.create(path, mode_code(mode))
+}
+
+/// Opens `path`, runs `body` with the reader, and closes it on every exit:
+/// an `Ok`, an `Err` and a trap alike.
+///
+/// ```nomi
+/// first = try fs.with_reader("names.txt", fn r -> Reader.read_line(r))
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{files: %{"a.txt" => "x\n"}}, fn -> {
+//!     with_reader("a.txt", fn r -> Reader.read_all_text(r))
+//! })
+//!
+//! assert ran.value == Ok("x\n")
+//! assert ran.open == []
+//
+pub fn with_reader<T>(path: String, body: (Reader) -> Result<T, Error>) -> Result<T, Error> {
+    r = try open(path)
+    defer Reader.close_quietly(r)
+    // Bound rather than returned: a tail call would run the deferred close
+    // before body.
+    value = body(r)
+    value
+}
+
+/// Creates `path`, runs `body` with the writer, and on an `Ok` flushes and
+/// closes it and reports a failed close. On an `Err` or a trap it closes
+/// the writer, and with `ReplaceAtomically` the old file is untouched.
+///
+/// ```nomi
+/// fn prepend_header(input: String, output: String) -> Result<Int, io.Error> {
+///     fs.with_reader(input, fn r -> {
+///         fs.with_writer(
+///             output,
+///             fn w -> {
+///                 try Writer.write_text(w, "# generated\n")
+///                 Reader.copy_to(r, w)
+///             },
+///             mode: .ReplaceAtomically,
+///         )
+///     })
+/// }
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{files: %{"out.txt" => "old"}}, fn -> {
+//!     with_writer<Unit>(
+//!         "out.txt",
+//!         fn w -> {
+//!             try Writer.write_text(w, "half")
+//!             Err(Error.TimedOut)
+//!         },
+//!         mode: WriteMode.ReplaceAtomically,
+//!     )
+//! })
+//!
+//! assert ran.value == Err(Error.TimedOut)
+//! assert fs_testing.text(ran, "/work/out.txt") == Some("old")
+//! assert ran.open == []
+//
+pub fn with_writer<T>(
+    path: String,
+    body: (Writer) -> Result<T, Error>,
+    mode: WriteMode = WriteMode.Replace,
+) -> Result<T, Error> {
+    w = try create(path, mode)
+    defer fs_host.discard(w)
+    value = try body(w)
+    try Writer.close(w)
+    Ok(value)
+}
+
+/// The entries of the directory `dir`, sorted by name, so a listing is the
+/// same on every file system and every run. An entry whose name is not
+/// UTF-8 fails the listing with `InvalidPath`.
+///
+/// ```nomi
+/// entries = try fs.list("photos")
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{files: %{"d/b.txt" => "", "d/a.txt" => ""}, dirs: ["d/sub"]}, fn -> {
+//!     list("d")
+//! })
+//!
+//! assert ran.value == Ok([
+//!     #Entry{path: "d/a.txt", name: "a.txt", kind: Kind.File},
+//!     #Entry{path: "d/b.txt", name: "b.txt", kind: Kind.File},
+//!     #Entry{path: "d/sub", name: "sub", kind: Kind.Directory},
+//! ])
+//
+pub fn list(dir: String) -> Result<List<Entry>, Error> {
+    coded = try fs_host.list(dir)
+
+    Ok(
+        coded
+        |> Iter.map(fn entry -> decoded(dir, entry))
+        |> Iter.to_list()
+    )
+}
+
+/// An entry as the listing crossing writes it: its kind's letter, then its
+/// name.
+fn decoded(dir: String, coded: String) -> Entry {
+    #(kind, name) = case #(
+        String.strip_prefix(coded, "f"),
+        String.strip_prefix(coded, "d"),
+        String.strip_prefix(coded, "l"),
+    ) {
+        #(Some(name), _, _) -> #(Kind.File, name)
+        #(_, Some(name), _) -> #(Kind.Directory, name)
+        #(_, _, Some(name)) -> #(Kind.Symlink, name)
+        _ -> #(Kind.Other, String.strip_prefix(coded, "o") |> Maybe.with_default(coded))
+    }
+
+    entry_path = if String.ends_with?(dir, "/") {
+        "${dir}${name}"
+    } else {
+        "${dir}/${name}"
+    }
+
+    #Entry{path: entry_path, name, kind}
+}
+
+/// Makes the directory `path`. Its parent must exist unless `parents` is
+/// `True`, which makes every missing directory above it too and is content
+/// when the directory is already there.
+///
+/// ```nomi
+/// try fs.create_dir("out/2026", parents: True)
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{}, fn -> {
+//!     [create_dir("a/b"), create_dir("a/b", parents: True), create_dir("a")]
+//! })
+//!
+//! assert ran.value == [
+//!     Err(#Error.NotFound{path: "a"}),
+//!     Ok(Unit),
+//!     Err(#Error.AlreadyExists{path: "a"}),
+//! ]
+//
+pub fn create_dir(path: String, parents: Bool = False) -> Result<Unit, Error> {
+    fs_host.create_dir(path, parents)
+}
+
+/// Removes a file or an empty directory. A directory with entries is
+/// `DirectoryNotEmpty`; `fs.remove_all` removes it and what it holds.
+///
+/// ```nomi
+/// try fs.remove("old.txt")
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{files: %{"d/x" => ""}}, fn -> {
+//!     [remove("d"), remove("d/x"), remove("d"), remove("d")]
+//! })
+//!
+//! assert ran.value == [
+//!     Err(#Error.DirectoryNotEmpty{path: "d"}),
+//!     Ok(Unit),
+//!     Ok(Unit),
+//!     Err(#Error.NotFound{path: "d"}),
+//! ]
+//
+pub fn remove(path: String) -> Result<Unit, Error> {
+    fs_host.remove(path)
+}
+
+/// Removes `path` and everything under it. Nothing at the path is `Ok`.
+///
+/// ```nomi
+/// try fs.remove_all("build")
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{files: %{"build/a/b.o" => "", "keep.txt" => ""}}, fn -> {
+//!     [remove_all("build"), remove_all("build")]
+//! })
+//!
+//! assert ran.value == [Ok(Unit), Ok(Unit)]
+//! assert ran.files == %{"/work/keep.txt" => String.to_bytes("")}
+//
+pub fn remove_all(path: String) -> Result<Unit, Error> {
+    fs_host.remove_all(path)
+}
+
+/// Moves `from` to `to`, replacing a file at `to`.
+///
+/// ```nomi
+/// try fs.rename("draft.txt", "final.txt")
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{files: %{"a.txt" => "a", "b.txt" => "b"}}, fn -> {
+//!     rename("a.txt", "b.txt")
+//! })
+//!
+//! assert ran.value == Ok(Unit)
+//! assert ran.files == %{"/work/b.txt" => String.to_bytes("a")}
+//
+pub fn rename(from: String, to: String) -> Result<Unit, Error> {
+    fs_host.rename(from, to)
+}
+
+/// Copies the file at `from` to `to`, replacing a file at `to`.
+///
+/// ```nomi
+/// try fs.copy("config.toml", "config.toml.bak")
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{files: %{"a.txt" => "a"}}, fn -> copy("a.txt", "b.txt"))
+//! assert ran.value == Ok(Unit)
+//! assert fs_testing.text(ran, "/work/b.txt") == Some("a")
+//
+pub fn copy(from: String, to: String) -> Result<Unit, Error> {
+    fs_host.copy(from, to)
+}
+
+/// What is at `path`, following symlinks.
+///
+/// ```nomi
+/// size = (try fs.metadata("big.bin")).size
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{files: %{"a.txt" => "four"}}, fn -> {
+//!     m = try metadata("a.txt")
+//!     Ok(#(m.kind, m.size))
+//! })
+//!
+//! assert ran.value == Ok(#(Kind.File, 4))
+//
+pub fn metadata(path: String) -> Result<Metadata, Error> {
+    fields = try fs_host.metadata(path)
+
+    case fields {
+        [kind, size, modified, mode] ->
+            Ok(#Metadata{kind: kind_at(kind), size, modified: Instant.from_nanos(modified), mode})
+
+        _ ->
+            Err(#Error.Other{operation: "metadata", path, code: "EINVAL"})
+    }
+}
+
+fn kind_at(position: Int) -> Kind {
+    case position {
+        0 -> Kind.File
+        1 -> Kind.Directory
+        2 -> Kind.Symlink
+        _ -> Kind.Other
+    }
+}
+
+/// Whether something is at `path`. It answers a `Result` because a refusal
+/// (`PermissionDenied`) is not absence: only `NotFound` is `Ok(False)`.
+///
+/// ```nomi
+/// if try fs.exists?("config.toml") { ... }
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{files: %{"a.txt" => ""}}, fn -> {
+//!     [exists?("a.txt"), exists?("b.txt"), exists?(".")]
+//! })
+//!
+//! assert ran.value == [Ok(True), Ok(False), Ok(True)]
+//
+pub fn exists?(path: String) -> Result<Bool, Error> {
+    case fs_host.metadata(path) {
+        Ok(_) -> Ok(True)
+        Err(#Error.NotFound{path: _}) -> Ok(False)
+        Err(e) -> Err(e)
+    }
+}
+
+/// The directory temporary files go in: the operating system's (`/tmp`,
+/// or what `TMPDIR` names), or `/tmp` in memory.
+///
+/// ```nomi
+/// fs.temp_dir() // "/tmp"
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! assert fs_testing.run(#Sandbox{}, fn -> temp_dir()).value == "/tmp"
+//
+pub fn temp_dir() -> String {
+    fs_host.temp_dir()
+}
+
+/// Makes a fresh directory under `fs.temp_dir()`, runs `body` with its
+/// path, then removes it and everything in it, on every exit. It is how a
+/// test exercises the real file system; a named temporary file is
+/// `fs.create(path.join(dir, "x"), mode: .New)` inside it.
+///
+/// ```nomi
+/// fs.with_temp_dir(fn dir -> fs.write_text(path.join(dir, "x.txt"), "x"))
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! ran = fs_testing.run(#Sandbox{}, fn -> {
+//!     with_temp_dir(fn dir -> {
+//!         try write_text("${dir}/x.txt", "x")
+//!         read_text("${dir}/x.txt")
+//!     })
+//! })
+//!
+//! assert ran.value == Ok("x")
+//! assert ran.files == %{}
+//
+pub fn with_temp_dir<T>(body: (String) -> Result<T, Error>) -> Result<T, Error> {
+    dir = try fs_host.make_temp_dir()
+    defer remove_quietly(dir)
+    value = body(dir)
+    value
+}
+
+fn remove_quietly(dir: String) -> Unit {
+    _ = fs_host.remove_all(dir)
+}
+
+/// The directory relative paths are resolved against: the program's
+/// working directory, or the sandbox's (`/work` by default). There is no
+/// way to change it, since it would change what every relative path in
+/// every task means.
+///
+/// ```nomi
+/// here = try fs.current_dir()
+/// ```
+//! import std/fs_testing.{self, Sandbox}
+//!
+//! assert fs_testing.run(#Sandbox{cwd: "/home/ada"}, fn -> current_dir()).value == Ok("/home/ada")
+//
+pub fn current_dir() -> Result<String, Error> {
+    fs_host.current_dir()
+}

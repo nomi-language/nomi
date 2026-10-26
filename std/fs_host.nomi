@@ -1,0 +1,96 @@
+//# The Go-backed half of std/fs and std/fs_testing: each crossing into
+//# the file system the running call reaches (internal/stdio). It is
+//# internal; a program imports std/fs, which builds its values from these
+//# and gives them their documentation.
+
+import {
+    bool.Bool
+    bytes.Bytes
+    int.Int
+    io.{Error, Reader, Writer}
+    lists.List
+    maps.Map
+    results.Result
+    strings.String
+    unit.Unit
+}
+
+/// The whole file at `path`.
+pub host fn read(path: String) -> Result<Bytes, Error>
+
+/// The whole file at `path` as text.
+pub host fn read_text(path: String) -> Result<String, Error>
+
+/// `data` into `path`, in the write mode at position `mode` of
+/// `fs.WriteMode` (Replace 0, ReplaceAtomically 1, Append 2, New 3).
+pub host fn write(path: String, data: Bytes, mode: Int) -> Result<Unit, Error>
+
+/// A reader over the file at `path`.
+pub host fn open(path: String) -> Result<Reader, Error>
+
+/// A writer over the file at `path`, in the write mode at position `mode`.
+pub host fn create(path: String, mode: Int) -> Result<Writer, Error>
+
+/// Gives up a writer still open: an atomic write leaves the old file as it
+/// was, and any other writer is closed. A closed writer is left alone.
+pub host fn discard(w: Writer) -> Unit
+
+/// The entries of `dir`, sorted by name, each its kind's letter (`f`, `d`,
+/// `l`, `o`) and its name.
+pub host fn list(dir: String) -> Result<List<String>, Error>
+
+pub host fn create_dir(path: String, parents: Bool) -> Result<Unit, Error>
+
+pub host fn remove(path: String) -> Result<Unit, Error>
+
+pub host fn remove_all(path: String) -> Result<Unit, Error>
+
+pub host fn rename(from: String, to: String) -> Result<Unit, Error>
+
+pub host fn copy(from: String, to: String) -> Result<Unit, Error>
+
+/// The kind's position in `fs.Kind`, the size, the modification time in
+/// nanoseconds since the Unix epoch, and the permission bits.
+pub host fn metadata(path: String) -> Result<List<Int>, Error>
+
+pub host fn temp_dir() -> String
+
+/// A fresh directory under the temporary directory.
+pub host fn make_temp_dir() -> Result<String, Error>
+
+pub host fn current_dir() -> Result<String, Error>
+
+/// An in-memory file system for `fs_testing.run`.
+pub host type Sandbox
+
+/// A sandbox whose working directory is `cwd`, holding `files` and `dirs`.
+pub host fn new_sandbox(cwd: String, files: Map<String, Bytes>, dirs: List<String>) -> Sandbox
+
+/// The `nth` operation at position `operation` of `fs_testing.Operation`,
+/// from 1, on `path` fails with `error`; every one when `nth` is 0.
+pub host fn sandbox_fail(
+    sandbox: Sandbox,
+    path: String,
+    operation: Int,
+    error: Error,
+    nth: Int,
+) -> Unit
+
+/// Every file in the sandbox, by absolute path.
+pub host fn sandbox_files(sandbox: Sandbox) -> Map<String, Bytes>
+
+/// Each operation on the sandbox, in order.
+pub host fn sandbox_log(sandbox: Sandbox) -> List<String>
+
+/// The handles on the sandbox still open.
+pub host fn sandbox_open(sandbox: Sandbox) -> List<String>
+
+/// Runs `body` with `sandbox` as the file system every `std/fs` call in it
+/// reaches, its tasks' included, and answers what it returned.
+pub fn run_in<T>(sandbox: Sandbox, body: () -> T) -> T {
+    run_sandboxed(sandbox, body, fn value -> value)
+}
+
+/// Calls `body` on a frame that reaches `sandbox` and hands its value to
+/// `finish` on the caller's. Answered by the VM.
+host fn run_sandboxed<T>(sandbox: Sandbox, body: () -> T, finish: (T) -> T) -> T

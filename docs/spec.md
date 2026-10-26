@@ -7565,7 +7565,9 @@ Batteries-included philosophy (like Go): minimize the need for third-party depen
 | `iter` | The `Iter` interface and every generic iteration owner function, plus `Iter.loop` |
 | `maybe`, `results` | `Maybe`, `Result`, `Infallible` |
 | `add`, `subtract`, `multiply`, `divide`, `comparable`, `equatable`, `hashable`, `discrete`, `steppable`, `variants`, `display`, `debug`, `structs`, `type` | The core interfaces, `Ordering`, `Direction`, and `Type<T>` |
-| `io` | Standard output and error (`print`, `write` with no trailing newline, `inspect`, `eprint`, `ewrite`), `read_line`, the standard streams as `Reader` and `Writer` handles, `read_file`, `write_file`, `Error`, and `capture` and `replay`, which run a function against given input and collect what it prints (§36); *Standard streams* below |
+| `io` | Standard output and error (`print`, `write` with no trailing newline, `inspect`, `eprint`, `ewrite`), `read_line`, the stream types `Reader` and `Writer` with the standard streams as values, `Error`, and `capture` and `replay`, which run a function against given input and collect what it prints (§36); *Standard streams* below |
+| `fs`, `path` | Files and directories by path (`read_text`, `write_text` with a `WriteMode`, `lines`, `with_reader`, `with_writer`, `list`, `metadata`, ...), and paths as `String`s with `/` on every system; *Files* below |
+| `fs_testing` | `fs_testing.run`, which runs a function against an in-memory sandbox, and the conformance rules every file system std/fs reaches keeps (§36) |
 | `process` | `Exit`, what a `main` or a boot returns in its `Err` to choose the exit status (§26, *Entry callbacks*) |
 | `tasks`, `channels`, `supervisors`, `timer`, `context`, `startup` | Structured concurrency (§20), `timer.sleep`, `Context` (§28), `Startup` (§27) |
 | `duration`, `instant`, `calendar` | `Duration`, `Instant` (`Instant.now`), and the civil date-time types (§39) |
@@ -7586,9 +7588,29 @@ Not in the stdlib: math functions beyond the numeric types' own (no trigonometry
 
 `io.read_line() -> Result<Maybe<String>, io.Error>` reads the next line of standard input, without its `\n` and a `\r` before it. It answers `Ok(None)` at the end of the input, so a loop ends on `Ok(Some(line)) = io.read_line() else { break }` and a `try io.read_line()` does not treat the end as a failure. A last line with no newline is still a line. A line that is not UTF-8 is `Err(#io.Error.InvalidText{path: "<stdin>", offset})`, `offset` the byte offset of its first bad sequence within the line; the lines after it read as usual.
 
-The three standard streams are also values: `io.stdin() -> Reader`, `io.stdout() -> Writer` and `io.stderr() -> Writer`, of the host types `io.Reader` and `io.Writer`. A stream value names the stream outside the program and never changes; using it moves the stream on. `Reader.read_line(r)` answers what `io.read_line()` answers and reads from the same buffer. `Writer.write(w, bytes)` writes `Bytes` as they are and `Writer.print(w, x)` writes `x`'s `Display` text and a newline; both answer `Result<Unit, io.Error>`, and a write to `io.stdout()` lands in order with `io.print`'s. Inside `io.capture` the handles reach the capture as `io.print` and `io.read_line` do.
+The three standard streams are also values: `io.stdin() -> Reader`, `io.stdout() -> Writer` and `io.stderr() -> Writer`, of the host types `io.Reader` and `io.Writer`. A stream value names the stream outside the program and never changes; using it moves the stream on. `Reader.read_line(r)` on standard input answers what `io.read_line()` answers and reads from the same buffer. A write to `io.stdout()` lands in order with `io.print`'s. Inside `io.capture` the handles reach the capture as `io.print` and `io.read_line` do.
 
-`io.Error` is one error type for files and the standard streams. Each variant a program branches on names the path it is about, the path as the program passed it: `NotFound`, `AlreadyExists`, `PermissionDenied`, `NotADirectory`, `IsADirectory`, `DirectoryNotEmpty`, `NoSpace` and `ReadOnly` hold `{path}`; `InvalidPath {path, reason}` is an empty path or one holding a NUL byte; `InvalidText {path, offset}` is text that is not UTF-8; `TooManyOpen`, `Closed`, `BrokenPipe` and `TimedOut` hold nothing; `Unsupported {operation, target}` is an operation the target cannot do (*Capability classes*, §25); and `Other {operation, path, code}` is any other failure, with the operation (`"open"`, `"read"`), the path and the operating system's error code (`"EIO"`), never the operating system's wording. Its `Display` is a sentence, such as `notes.txt: not found` or `read a.txt: input/output error (EIO)`. `io.read_file(path) -> Result<String, io.Error>` reads a whole UTF-8 file (other bytes are `InvalidText` with the offset from the file's start) and `io.write_file(path, text) -> Result<Unit, io.Error>` replaces one; a write into a missing directory is `NotFound` naming the directory.
+A `Reader` is read with `Reader.read_line(r) -> Result<Maybe<String>, io.Error>` (the next line, as `io.read_line` reads one), `Reader.read(r, max: 65536) -> Result<Maybe<Bytes>, io.Error>` (at least one and at most `max` bytes, `Ok(None)` at the end; `max` below 1 is a trap), `Reader.read_all(r) -> Result<Bytes, io.Error>` and `Reader.read_all_text(r) -> Result<String, io.Error>` (everything left; bytes that are not UTF-8 are `InvalidText` with the offset from where the read began), and `Reader.copy_to(r, w) -> Result<Int, io.Error>`, which writes everything left to a writer a piece at a time and answers the byte count. `Reader.from_bytes(data)` and `Reader.from_text(text)` read data the program holds. A `Writer` is written with `Writer.write(w, bytes)`, `Writer.write_text(w, text)` and `Writer.print(w, x)` (`x`'s `Display` text and a newline), each `-> Result<Unit, io.Error>`. A one-shot stream is not an `Iter`, since an `Iter` can run again from its start; a loop pulls it inside `Iter.loop`.
+
+A writer over a file is buffered: `Writer.flush(w)` sends what it holds on, and `Writer.close(w)` flushes and closes, answering the error of a write the buffer held or of the close, since a failed close of a written file can lose data. `Reader.close(r)` closes a reader. An operation on a closed stream, a second close included, is `Closed`; closing a standard stream does nothing. `Reader.close_quietly` and `Writer.close_quietly` close and drop the result, the form for a `defer`. A stream the program no longer holds is closed when the runtime collects it, and what a writer the program never closed has buffered is flushed when the program ends. Each call on a stream is atomic, so two tasks sharing one never interleave inside a call.
+
+`io.Error` is one error type for files and the standard streams. Each variant a program branches on names the path it is about, the path as the program passed it: `NotFound`, `AlreadyExists`, `PermissionDenied`, `NotADirectory`, `IsADirectory`, `DirectoryNotEmpty`, `NoSpace` and `ReadOnly` hold `{path}`; `InvalidPath {path, reason}` is an empty path or one holding a NUL byte; `InvalidText {path, offset}` is text that is not UTF-8; `TooManyOpen`, `Closed`, `BrokenPipe` and `TimedOut` hold nothing; `Unsupported {operation, target}` is an operation the target cannot do (*Capability classes*, §25); and `Other {operation, path, code}` is any other failure, with the operation (`"open"`, `"read"`), the path and the operating system's error code (`"EIO"`), never the operating system's wording. Its `Display` is a sentence, such as `notes.txt: not found` or `read a.txt: input/output error (EIO)`.
+
+### Files
+
+`std/fs`'s functions take paths as `String`s and answer `Result<_, io.Error>`; an empty path or one holding a NUL byte is `InvalidPath`, and every error names the path as the program passed it. A relative path is resolved against the working directory, `fs.current_dir() -> Result<String, io.Error>`, which a program cannot change.
+
+- `fs.read(path) -> Result<Bytes, io.Error>` and `fs.read_text(path) -> Result<String, io.Error>` read a whole file; bytes that are not UTF-8 are `InvalidText` with the offset from the file's start. A directory is `IsADirectory`.
+- `fs.write(path, data, mode: WriteMode = .Replace)` and `fs.write_text(path, text, mode: .Replace)` write one, `-> Result<Unit, io.Error>`. `WriteMode` is `Replace` (create, or empty an existing file), `ReplaceAtomically` (write a temporary file beside it and rename it over the path when the write ends, so a reader sees the old contents or the new; a write that fails leaves the old file), `Append` (create when missing, write at the end) and `New` (fail with `AlreadyExists` when something is at the path). A new file's permissions are `0o644`, and an atomic write keeps the old file's. A write into a missing directory is `NotFound` naming the directory.
+- `fs.lines(path) -> Iter<Result<String, io.Error>>` is the file's lines, each without its `\n` and a `\r` before it, a last line with no newline included; `fs.chunks(path, size: 65536) -> Iter<Result<Bytes, io.Error>>` is the file in pieces of at most `size` bytes. Each run of the iterator opens the file, reads it and closes it, so it can run again and reads the file again; a consumer that stops early closes the file as it stops. A failure, a missing file or a line that is not UTF-8, is the last item.
+- `fs.open(path) -> Result<Reader, io.Error>` and `fs.create(path, mode: .Replace) -> Result<Writer, io.Error>` open a file as a stream. `fs.with_reader(path, body)` opens it, calls `body: (Reader) -> Result<T, io.Error>` and closes the reader however `body` ends. `fs.with_writer(path, body, mode: .Replace)` creates it and calls `body: (Writer) -> Result<T, io.Error>`; after an `Ok` it closes the writer and answers a failed close as its error, and after an `Err` or a trap it gives the write up, so an atomic write leaves the old file.
+- `fs.list(dir) -> Result<List<Entry>, io.Error>` is a directory's entries sorted by name, each an `Entry {path, name, kind}` whose `path` is `dir` and `name` joined with `/` and whose `kind` is a `Kind` (`File`, `Directory`, `Symlink`, `Other`). A name that is not UTF-8 fails the listing with `InvalidPath`. `fs.create_dir(path, parents: False)` makes a directory; with `parents: True` it makes the missing ones above it and is content when the directory exists. `fs.remove(path)` removes a file or an empty directory (`DirectoryNotEmpty` otherwise), `fs.remove_all(path)` removes a tree and is `Ok` when nothing is there, `fs.rename(from, to)` replaces a file at `to`, and `fs.copy(from, to)` copies a file over `to`.
+- `fs.metadata(path) -> Result<Metadata, io.Error>` follows symlinks and answers `Metadata {kind, size, modified: Instant, mode}`. `fs.exists?(path) -> Result<Bool, io.Error>` is `Ok(False)` for `NotFound` alone, since a refusal is not absence.
+- `fs.temp_dir() -> String` is where temporary directories go, and `fs.with_temp_dir(body)` makes a fresh one, calls `body: (String) -> Result<T, io.Error>` with its path, and removes it and everything in it however `body` ends.
+
+The functions reach the file system the running call is given. A native program and a `wasip1/wasm` module reach the operating system's (under WASI, the directories the runner opens for it). A `js/wasm` module reaches one in memory, whose working directory is `/work`: empty under Go's Node loader, and seeded by `run`'s `files` option in the browser (§25, *Web pages*). Inside `fs_testing.run` (§36) every call reaches that call's sandbox. Tasks reach the file system of the frame they were started on.
+
+`std/path` reads paths as text and never touches the file system, so a typed literal's handler and a macro may call it. A path uses `/` on every operating system; on Windows std/fs accepts `\` too and answers `/`, and a drive is written `C:/Users`. `path.join(base, name)` and `path.join_all(parts)` join with `/` and clean; `path.clean(p)` is Go's `path.Clean` (repeated `/`s, `.` and `..` resolved by reading the text, `"."` for an empty path); `path.parent(p) -> Maybe<String>`, `path.base(p)`, `path.extension(p) -> Maybe<String>` (`Some("gz")` for `log.tar.gz`, `None` for `.bashrc`) and `path.stem(p)` take a path apart; `path.absolute?(p)` is a leading `/` or a drive; `path.relative(from, to) -> Maybe<String>` is the path from one directory to another; and `path.match?(pattern, p)` matches a glob a name at a time, `*` and `?` within a name, `[a-z]` and `[!abc]` sets, `**` any number of names, a name starting with `.` only by a pattern name starting with `.`.
 
 ## 25. Compilation
 
@@ -7618,21 +7640,11 @@ A WebAssembly target, `js/wasm` or `wasip1/wasm`, writes `<name>.wasm` by defaul
 
 A `wasip1/wasm` program with at least one `export fn` is written as a WASI reactor instead of a command module (§5, *Exported Functions*): the program is appended to `nomi-vm-reactor`, the same VM linked as a reactor, found, built and downloaded as `nomi-vm` is and checked the same way. `nomi-wasi.js` and `nomi-wasi.d.ts`, the JavaScript host for it, are written beside the module.
 
-The `js/wasm` build keeps the browser build's limits: it has no file system, even under Node, and a call nests at most 1,000 deep. A command-line program that reads files belongs on `wasip1/wasm`. Every release ships a runner-only archive for each WebAssembly target, so a release `nomi` downloads it as it would any other platform's; the `js/wasm` archive also carries the `wasm_exec.js` of the Go that built its `nomi-vm`, and the `wasip1/wasm` archive carries `nomi-vm-reactor` beside `nomi-vm`.
+The `js/wasm` build keeps the browser build's limits: its file system is in memory, empty under Node, and a call nests at most 1,000 deep. A command-line program that reads real files belongs on `wasip1/wasm`. Every release ships a runner-only archive for each WebAssembly target, so a release `nomi` downloads it as it would any other platform's; the `js/wasm` archive also carries the `wasm_exec.js` of the Go that built its `nomi-vm`, and the `wasip1/wasm` archive carries `nomi-vm-reactor` beside `nomi-vm`.
 
 ### Capability classes
 
-A std host function that acts outside the program in a way some target cannot has a capability class: `files` for `io.read_file` and `io.write_file`. A `js/wasm` module, `--target js/wasm` or `--web`, lacks `files`; every other target has it. `nomi build` walks what `main`, the boot and the exported functions can reach, the walk that prunes the image, and refuses a program that reaches a call of a class its target lacks, writing nothing and listing each call with the functions it is reached through:
-
-```text
-nomi build --target js/wasm: this program reads or writes files, which a js/wasm module cannot do:
-  notes.nomi:4:18: `io.write_file` (reached from fn main through save)
-  notes.nomi:8:28: `io.read_file` (reached from fn main)
-hint: build for your platform without --target, or pass --allow-unsupported files
-      to build anyway; the calls then answer Err(.Unsupported{...})
-```
-
-The walk counts a call in a branch the program never takes, so `--allow-unsupported <class>` (repeatable) builds anyway. On a target without the class the call answers `Err(#io.Error.Unsupported{operation: "io.read_file", target: "js/wasm"})` when it runs; it never traps. `--no-vm` names no target and is not checked; a project with Go bindings is not checked either.
+A std host function that acts outside the program in a way some target cannot has a capability class: `files` for std/fs's. Every target has `files` today: a `js/wasm` module's are in memory. `nomi build` walks what `main`, the boot and the exported functions can reach, the walk that prunes the image, and refuses a program that reaches a call of a class its target lacks, writing nothing and listing each call with the functions it is reached through, followed by a hint to build for another target or pass `--allow-unsupported <class>`. The walk counts a call in a branch the program never takes, so `--allow-unsupported <class>` (repeatable) builds anyway, and such a call answers `Err(#io.Error.Unsupported{operation, target})` when it runs; it never traps. `--no-vm` names no target and is not checked; a project with Go bindings is not checked either. `nomi build --web` of a program that reaches `files` prints one line, `` nomi build --web: this program uses files; in the browser it sees only the files run's "files" option gives it ``.
 
 ### Compiled programs and nomi-vm
 
@@ -7698,12 +7710,14 @@ const { exitCode, fatal } = await run("./app.wasm", {
   timeoutMs: 10_000,       // default: none
   signal: controller.signal,
   locales: "./locales/",   // where Locale.load fetches <tag>.nomil; default beside app.wasm
+  files: { "data/prices.csv": csvText },  // the program's files, string or Uint8Array; default none
 });
+// files: every file in the program's file system when it ended, by path, as Uint8Array
 ```
 
 `run` fetches and compiles the module once per URL; every later run of it reuses the compiled module. Each run gets a fresh instance in its own worker, so a page stays responsive while a program loops, and `timeoutMs` and `signal` can stop it: the run then resolves with exit code 124 (timeout) or 130 (abort) and a `fatal` text. `worker: false` runs on the page's own thread, one run at a time; a timeout or abort then resolves the run and drops its output, but cannot stop the program. Output reaches the callbacks as written, so a prompt written with `io.write` and no newline appears before the program waits for input. Standard input is a string, served and then ended; an async function, asked for one line at a time, with `null` ending the input; or absent, so `io.read_line` returns `Ok(None)` at once. The environment holds what `env` gives plus `NOMI_COLOR=never`, unless `env` sets it, so diagnostics carry no colour codes; nothing comes from the page's URL or cookies. Arguments and environment together must fit in the 8 KB Go's loader reserves for them.
 
-The exit code is `nomi run`'s: 0, an `Exit`'s code (§26, *Entry callbacks*), or 1 for a `main` returning any other `Err`, a trap or a failed assertion. When the Go runtime stops (an allocation past the 1 GiB cap, a deadlock), the run resolves with exit code 2 and Go's own line, such as `fatal error: out of memory`, as `fatal`. The browser build's limits apply as under `--target js/wasm`: file access answers `Unsupported` (so `nomi build --web` refuses a program that reaches it, *Capability classes*), a call nests at most 1,000 deep, and no signal arrives. The clock, `std/random`, tasks, channels and `sleep` work; tasks share the worker's one thread, so a task that never yields starves the others.
+The exit code is `nomi run`'s: 0, an `Exit`'s code (§26, *Entry callbacks*), or 1 for a `main` returning any other `Err`, a trap or a failed assertion. When the Go runtime stops (an allocation past the 1 GiB cap, a deadlock), the run resolves with exit code 2 and Go's own line, such as `fatal error: out of memory`, as `fatal`. The browser build's limits apply as under `--target js/wasm`: the program's file system is in memory (*Files*, §24), a call nests at most 1,000 deep, and no signal arrives. The file system starts with the files `files` gives, by path from its working directory `/work`, and the run resolves with `files`, every file in it when the program ended, by the same paths (absolute for a file outside `/work`); a run stopped by `timeoutMs` or `signal` has no `files`. The clock, `std/random`, tasks, channels and `sleep` work; tasks share the worker's one thread, so a task that never yields starves the others.
 
 `index.html` loads `nomi.js` with a `<script type="module" src>` and no inline script, so it works under a strict `script-src`. `nomi.js` mounts itself on every element with a `data-nomi-program="app.wasm"` attribute: an output pane with standard error in a distinct colour, an input line that is enabled while the program waits for a line (Enter sends it, Ctrl-D on an empty line ends the input), the exit status, and a button that runs the program again. A page that imports `run` itself needs no such element. The page needs a server, since a browser does not fetch modules from `file:` URLs: `python3 -m http.server -d hello-web` serves one locally. Serve `app.wasm` as `Content-Type: application/wasm`, compressed with brotli or gzip (a hello world is 11 MB, 2 MB with brotli); Cloudflare Pages, Netlify and Vercel do both themselves. Without that content type the loader still works, compiling from the whole response instead of streaming it.
 
@@ -9631,8 +9645,9 @@ newline is still a line), and answers `Ok(None)` once the input is used up.
 written to stdout to `output`, and `io.eprint` and `io.ewrite` what they would
 have written to stderr to `errors`; writes through `io.stdout()` and
 `io.stderr()` go to the same places, and `Reader.read_line(io.stdin())` reads
-`input`. `errors` is not in the transcript. `dbg`, `io.read_file`,
-`io.write_file` and the runtime's own diagnostics are not redirected. In a
+`input`. `errors` is not in the transcript. `dbg`, files and the runtime's
+own diagnostics are not redirected; `fs_testing.run` gives a call files of
+its own (*Files in tests*). In a
 test case outside any `io.capture`, stderr is part of the case's output, which
 the report shows under the case. A program's `main` can be
 passed as `run`, which is how a test checks what a program prints for an
@@ -9794,6 +9809,58 @@ total =
     |> Iter.sum()
     |> dbg
 ```
+
+### Files in tests
+
+`fs_testing.run(sandbox, body)` calls `body`, a function of no arguments,
+with an in-memory file system built from `sandbox`, and answers a
+`fs_testing.Ran<T>`: `value` is what `body` returned, `files` is every file in
+the sandbox afterwards by absolute path (`Map<String, Bytes>`), `log` is each
+operation in order as `<operation> <absolute path>` (`read`, `write`,
+`list`, `metadata`, `create_dir`, `remove`, `remove_all`, and `rename <from>
+to <to>`), and `open` is the absolute path of each reader or writer still
+open. Nothing touches the disk. `fs_testing.text(ran, path)` is a file's text,
+`None` when it is missing or not UTF-8.
+
+```nomi
+import {
+    std/fs
+    std/fs_testing.{self, Sandbox}
+}
+
+test "appends a line" {
+    ran = fs_testing.run(#Sandbox{files: %{"log.txt" => "a\n"}}, fn -> {
+        fs.write_text("log.txt", "b\n", mode: .Append)
+    })
+
+    assert ran.value == Ok(Unit)
+    assert fs_testing.text(ran, "/work/log.txt") == Some("a\nb\n")
+    assert ran.open == []
+}
+```
+
+A `Sandbox` holds `files` (text by path), `binary` (`Bytes` by path), `dirs`
+(directories that exist), `failures` and `cwd`, the working directory relative
+paths resolve against, `/work` unless given; the directories above every file
+exist. A `Failure {path, operation, error, nth: None}` makes an operation on
+`path` answer `Err(error)` instead of happening, every time, or only the `nth`
+matching time when `nth` is `Some(n)`. `operation` is an `Operation`: `Read`
+(opening a file to read it), `Write` (each write of data to a file open for
+writing), `Create` (opening a file to write it, and making a directory),
+`Remove`, `Rename` (matched on the path renamed from), `List`, `Metadata` or
+`Close`. An atomic write whose `Write` fails leaves the old file in the
+sandbox.
+
+As with `io.capture`, the sandbox lasts for the call and follows its tasks,
+two tasks running their own `fs_testing.run` at once never see each other's
+files, and an inner `run` takes over for its own call. A trap in `body`
+propagates. `fs_testing.conformance(root) -> List<ConformanceFailure>` runs
+std/fs's rules (each `WriteMode`, `NotFound` for a missing parent, sorted
+listings, `remove` of a directory with entries, `remove_all` of a missing
+path, `rename` over a file, an atomic write that fails, line splitting,
+`InvalidText`, closed handles, `exists?`) in fresh directories under the
+empty directory `root`, and answers the ones broken; std's own tests run it
+against a sandbox and, inside `fs.with_temp_dir`, against the disk.
 
 ## 37. Configuration
 

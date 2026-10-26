@@ -1,6 +1,6 @@
 import {
     assertions.{Assertable, AssertionDetails}
-    bytes.Bytes
+    bytes.{Byte, Bytes}
     display.Display
     equatable.Equatable
     int.Int
@@ -18,7 +18,7 @@ import {
 /// system's own wording. `Display` writes a sentence for every variant.
 ///
 /// ```nomi
-/// case io.read_file("notes.txt") {
+/// case fs.read_text("notes.txt") {
 ///     Ok(text) -> io.print(text)
 ///     Err(#io.Error.NotFound{path: _}) -> io.print("no notes yet")
 ///     Err(e) -> io.eprint("cannot read the notes: ${e}")
@@ -29,8 +29,8 @@ import {
 //! failed = #Error.Other{operation: "read", path: "a.txt", code: "EIO"}
 //! assert "${failed}" == "read a.txt: input/output error (EIO)"
 //!
-//! refused = #Error.Unsupported{operation: "io.read_file", target: "js/wasm"}
-//! assert "${refused}" == "io.read_file is not supported on js/wasm"
+//! refused = #Error.Unsupported{operation: "process.run", target: "js/wasm"}
+//! assert "${refused}" == "process.run is not supported on js/wasm"
 //! assert "${Error.TooManyOpen}" == "too many open files"
 //
 pub enum Error {
@@ -66,7 +66,7 @@ pub enum Error {
     /// The operation passed its deadline.
     TimedOut
     /// The target the program runs on cannot do `operation`, as
-    /// `io.read_file` in a js/wasm module.
+    /// starting a process in a js/wasm module.
     Unsupported {operation: String, target: String}
     /// Any other failure: the operation, the path and the operating system's
     /// error code.
@@ -259,7 +259,9 @@ pub host fn stderr() -> Writer
 
 impl Reader {
     /// The next line without its `\n` (and a `\r` before it), or `Ok(None)`
-    /// at the end of the stream.
+    /// at the end of the stream. A last line with no newline is still a
+    /// line. A line that is not UTF-8 is `InvalidText`, with the offset of
+    /// the first bad byte in the line.
     ///
     /// ```nomi
     /// case Reader.read_line(io.stdin()) {
@@ -275,12 +277,141 @@ impl Reader {
     //! })
     //!
     //! assert run.value == [Result.Ok(Some("a")), Result.Ok(Some("b")), Result.Ok(None)]
+    //!
+    //! r = Reader.from_text("one\u{d}\ntwo")
+    //!
+    //! assert [Reader.read_line(r), Reader.read_line(r), Reader.read_line(r)] == [
+    //!     Result.Ok(Some("one")),
+    //!     Result.Ok(Some("two")),
+    //!     Result.Ok(None),
+    //! ]
     //
     pub host fn read_line(r: Reader) -> Result<Maybe<String>, Error>
+
+    /// Up to `max` bytes, at least one, or `Ok(None)` at the end of the
+    /// stream. A read answers what is ready, so it may answer fewer than
+    /// `max` bytes before the end. `max` must be at least 1.
+    ///
+    /// ```nomi
+    /// case Reader.read(r, max: 4096) {
+    ///     Ok(Some(chunk)) -> Bytes.length(chunk)
+    ///     Ok(None) -> 0
+    ///     Err(_) -> -1
+    /// }
+    /// ```
+    //! r = Reader.from_text("abcdef")
+    //! assert Reader.read(r, max: 4) == Result.Ok(Some(String.to_bytes("abcd")))
+    //! assert Reader.read(r) == Result.Ok(Some(String.to_bytes("ef")))
+    //! assert Reader.read(r) == Result.Ok(None)
+    //
+    pub fn read(r: Reader, max: Int = 65536) -> Result<Maybe<Bytes>, Error> {
+        read_up_to(r, max)
+    }
+
+    /// Everything left in the stream; after it the reader is at its end.
+    ///
+    /// ```nomi
+    /// data = try Reader.read_all(r)
+    /// ```
+    //! r = Reader.from_text("a\nbc")
+    //! _ = Reader.read_line(r)
+    //! assert Reader.read_all(r) == Result.Ok(String.to_bytes("bc"))
+    //! assert Reader.read_all(r) == Result.Ok(String.to_bytes(""))
+    //
+    pub host fn read_all(r: Reader) -> Result<Bytes, Error>
+
+    /// Everything left in the stream as text. Bytes that are not UTF-8 are
+    /// `InvalidText`, with the offset of the first bad one from where the
+    /// read began.
+    ///
+    /// ```nomi
+    /// text = try Reader.read_all_text(io.stdin())
+    /// ```
+    //! import std/io
+    //!
+    //! run = capture("one\ntwo\n", fn -> Reader.read_all_text(io.stdin()))
+    //! assert run.value == Result.Ok("one\ntwo\n")
+    //!
+    //! high = try Byte.from_int(255)
+    //! bad = Reader.from_bytes(Bytes.concat(String.to_bytes("hi"), Bytes.from_list([high])))
+    //! assert Reader.read_all_text(bad) == Result.Err(#Error.InvalidText{path: "<bytes>", offset: 2})
+    //
+    pub host fn read_all_text(r: Reader) -> Result<String, Error>
+
+    /// Copies everything left in `r` into `w` and answers how many bytes it
+    /// copied. It reads and writes a chunk at a time, so a large file never
+    /// has to fit in memory.
+    ///
+    /// ```nomi
+    /// copied = try Reader.copy_to(io.stdin(), io.stdout())
+    /// ```
+    //! import std/io
+    //!
+    //! run = capture("", fn -> Reader.copy_to(Reader.from_text("hello\n"), io.stdout()))
+    //! assert run.value == Result.Ok(6)
+    //! assert run.output == "hello\n"
+    //
+    pub host fn copy_to(r: Reader, w: Writer) -> Result<Int, Error>
+
+    /// Closes the stream. A second close is `Closed`, and so is any read
+    /// after the first. Closing standard input does nothing.
+    ///
+    /// ```nomi
+    /// try Reader.close(r)
+    /// ```
+    //! r = Reader.from_text("x")
+    //! assert Reader.close(r) == Result.Ok(Unit)
+    //! assert Reader.read_line(r) == Result.Err(Error.Closed)
+    //! assert Reader.close(r) == Result.Err(Error.Closed)
+    //
+    pub host fn close(r: Reader) -> Result<Unit, Error>
+
+    /// Closes the stream and ignores the outcome: the form for a `defer`,
+    /// which cannot report a failure. A reader has nothing to lose on a
+    /// failed close.
+    ///
+    /// ```nomi
+    /// r = try fs.open("notes.txt")
+    ///
+    /// defer Reader.close_quietly(r)
+    /// ```
+    //! r = Reader.from_text("x")
+    //! Reader.close_quietly(r)
+    //! Reader.close_quietly(r)
+    //! assert Reader.read_line(r) == Result.Err(Error.Closed)
+    //
+    pub fn close_quietly(r: Reader) -> Unit {
+        _ = close(r)
+    }
+
+    /// A reader over bytes the program holds, for tests and for code
+    /// written against `Reader`.
+    ///
+    /// ```nomi
+    /// r = Reader.from_bytes(String.to_bytes("a\nb\n"))
+    /// ```
+    //! r = Reader.from_bytes(String.to_bytes("a\nb\n"))
+    //! assert Reader.read_line(r) == Result.Ok(Some("a"))
+    //
+    pub host fn from_bytes(data: Bytes) -> Reader
+
+    /// A reader over text the program holds.
+    ///
+    /// ```nomi
+    /// r = Reader.from_text("pear\napple\n")
+    /// ```
+    //! r = Reader.from_text("pear\napple\n")
+    //! assert Reader.read_all_text(r) == Result.Ok("pear\napple\n")
+    //
+    pub host fn from_text(text: String) -> Reader
 }
 
+/// Up to max bytes from r, for `Reader.read`.
+host fn read_up_to(r: Reader, max: Int) -> Result<Maybe<Bytes>, Error>
+
 impl Writer {
-    /// Writes `data` to the stream as it is.
+    /// Writes `data` to the stream as it is. A writer over a file buffers
+    /// what it is given; `flush` and `close` send it on.
     ///
     /// ```nomi
     /// Writer.write(io.stdout(), String.to_bytes("hi\n"))
@@ -292,6 +423,18 @@ impl Writer {
     //! assert run.errors == "oops"
     //
     pub host fn write(w: Writer, data: Bytes) -> Result<Unit, Error>
+
+    /// Writes text to the stream as it is, with no newline added.
+    ///
+    /// ```nomi
+    /// Writer.write_text(w, "# generated\n")
+    /// ```
+    //! import std/io
+    //!
+    //! run = capture("", fn -> Writer.write_text(io.stdout(), "a"))
+    //! assert run.output == "a"
+    //
+    pub host fn write_text(w: Writer, text: String) -> Result<Unit, Error>
 
     /// Writes a value's user-facing representation and a newline to the
     /// stream, as `io.print` does to stdout.
@@ -313,10 +456,51 @@ impl Writer {
     pub fn print<T>(w: Writer, value: T) -> Result<Unit, Error> where T: Display {
         write_text(w, "${value}\n")
     }
-}
 
-/// Writes text to a stream, for `Writer.print`.
-host fn write_text(w: Writer, text: String) -> Result<Unit, Error>
+    /// Sends what the writer has buffered on to the file it writes. The
+    /// standard streams are not buffered, so flushing one does nothing.
+    ///
+    /// ```nomi
+    /// try Writer.flush(w)
+    /// ```
+    //! import std/io
+    //!
+    //! assert Writer.flush(io.stdout()) == Result.Ok(Unit)
+    //
+    pub host fn flush(w: Writer) -> Result<Unit, Error>
+
+    /// Flushes the stream and closes it, and answers whether everything
+    /// written reached the file: a failed close of a written file means
+    /// data may be lost. A second close is `Closed`, and so is any write
+    /// after the first. Closing a standard stream does nothing.
+    ///
+    /// ```nomi
+    /// try Writer.close(w)
+    /// ```
+    //! import std/io
+    //!
+    //! assert Writer.close(io.stdout()) == Result.Ok(Unit)
+    //
+    pub host fn close(w: Writer) -> Result<Unit, Error>
+
+    /// Closes the stream and ignores the outcome: the form for a `defer` on
+    /// a writer kept past one body. Prefer `fs.with_writer`, which closes
+    /// and reports a failed close.
+    ///
+    /// ```nomi
+    /// w = try fs.create("out.txt")
+    ///
+    /// defer Writer.close_quietly(w)
+    /// ```
+    //! import std/io
+    //!
+    //! run = capture("", fn -> Writer.close_quietly(io.stdout()))
+    //! assert run.value == Unit
+    //
+    pub fn close_quietly(w: Writer) -> Unit {
+        _ = close(w)
+    }
+}
 
 /// What `io.capture` answers: the value `run` returned, everything it
 /// printed to stdout and to stderr, and its stdout and input together as a
@@ -351,10 +535,10 @@ pub struct Captured<T> {
 /// `io.inspect` append to `output` instead of writing to stdout, and
 /// `io.eprint` and `io.ewrite` append to `errors` instead of writing to
 /// stderr. The standard stream handles (`io.stdin()`, `io.stdout()`,
-/// `io.stderr()`) reach the capture the same way. Tasks
-/// started inside `run` are captured too. `dbg`, `read_file` and
-/// `write_file` are not redirected. An inner `io.capture` takes over for
-/// its own call, so its output and reads land only in its own `Captured`.
+/// `io.stderr()`) reach the capture the same way. Tasks started inside
+/// `run` are captured too. `dbg` and files are not redirected
+/// (`fs_testing.run` gives a call its own files). An inner `io.capture`
+/// takes over for its own call, so its output and reads land only in its own `Captured`.
 /// If `run` traps, the trap propagates and the captured output is dropped.
 ///
 /// Passing a program's `main` is how a test checks what the program prints
@@ -579,23 +763,3 @@ host fn run_replayed<T>(
     run: () -> T,
     finish: (T, String, String, String, Int) -> Replayed,
 ) -> Replayed
-
-/// Reads the entire contents of `path` as text. The file must be UTF-8:
-/// other bytes answer `InvalidText` with the offset of the first bad one.
-/// Absence is `NotFound`, which a program that creates its data file on
-/// first run treats as empty. On a target with no file system (a js/wasm
-/// module) it answers `Unsupported`, and `nomi build` refuses such a target
-/// unless told `--allow-unsupported files`.
-///
-/// ```nomi
-/// io.read_file("notes.txt") // Ok("...") or Err(#io.Error.NotFound{path: "notes.txt"})
-/// ```
-pub host fn read_file(path: String) -> Result<String, Error>
-
-/// Writes `content` to `path`, replacing any existing file. The parent
-/// directory must exist; a missing one is `NotFound` naming the directory.
-///
-/// ```nomi
-/// io.write_file("notes.txt", "hello")
-/// ```
-pub host fn write_file(path: String, content: String) -> Result<Unit, Error>

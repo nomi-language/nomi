@@ -14,7 +14,7 @@ package rt
 // Path, `Unsupported` and `Other` share Operation.
 //
 // The operations are not here. Real filesystem effect stays out of rt, so
-// internal/stdio holds `ReadFile`/`WriteFile` and the classification of Go's
+// internal/stdio holds std/fs's crossings and the classification of Go's
 // errors, and rt links no filesystem code. What rt owns is the value, which is
 // data and carries no effect at all.
 type IOError struct {
@@ -29,7 +29,7 @@ type IOError struct {
 	// is not UTF-8.
 	Offset int64
 	// Operation is `Unsupported`'s and `Other`'s: the operation that failed
-	// (`io.read_file`, `open`).
+	// (`process.run`, `open`).
 	Operation string
 	// Target is `Unsupported`'s: the target that cannot do the operation
 	// (`js/wasm`).

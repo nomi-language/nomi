@@ -634,8 +634,8 @@ var stdEnumSpecs = []stdEnumSpec{{
 	// POSITIONALLY through the index constants below.
 	//
 	// `Result<String, Error>`, `Result<Unit, Error>` and
-	// `Result<Maybe<String>, Error>` are the result types of `io.read_file`,
-	// `io.write_file`, `io.read_line` and the stream functions, so without it
+	// `Result<Maybe<String>, Error>` are the result types of `io.read_line`,
+	// the stream functions and std/fs's crossings, so without it
 	// none of those signatures projects.
 	//
 	// Sixteen variants over six payload slots: every `path` shares Path, and

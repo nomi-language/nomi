@@ -1,0 +1,588 @@
+//# Testing code that reads and writes files, without the disk. Inside
+//# `fs_testing.run(sandbox, body)`, every std/fs call `body` makes, and
+//# every call the tasks it starts make, goes to an in-memory file system
+//# built from the sandbox. `run` answers what `body` returned together
+//# with the files afterwards, each operation in order and the handles left
+//# open. A nested `run` takes over for its own call.
+//#
+//# The sandbox is the same in-memory file system the browser build uses,
+//# and `fs_testing.conformance` holds it to the operating system's: std's
+//# own tests run every rule against a real temporary directory and against
+//# a sandbox.
+//#
+//# ```nomi
+//# import {
+//#     std/fs_testing.{self, Sandbox}
+//#     sort_lines
+//# }
+//#
+//# test "sorts the lines into the output file" {
+//#     ran = fs_testing.run(#Sandbox{files: %{"in.txt" => "pear\napple\n"}}, fn -> {
+//#         sort_lines.sort_file("in.txt", "out.txt")
+//#     })
+//#
+//#     assert ran.value == Ok(2)
+//#     assert fs_testing.text(ran, "/work/out.txt") == Some("apple\npear\n")
+//#     assert ran.open == []
+//# }
+//# ```
+
+import {
+    bool.Bool.{False, True}
+    bytes.{Byte, Bytes}
+    debug.Debug
+    equatable.Equatable
+    fs.{self, Entry, Kind, WriteMode}
+    fs_host
+    int.Int
+    io.{Error, Reader, Writer}
+    iter.Iter
+    lists.List
+    maps.Map
+    maybe.Maybe.{self, None, Some}
+    path
+    results.Result.{self, Err, Ok}
+    strings.String
+    unit.Unit
+}
+
+/// The files a `run` starts with.
+pub struct Sandbox {
+    /// Text files by path. A relative path is under `cwd`, and the
+    /// directories above each file exist.
+    files: Map<String, String> = %{}
+    /// Files of bytes by path, as `files` holds text.
+    binary: Map<String, Bytes> = %{}
+    /// Directories that exist, empty unless a file is in them.
+    dirs: List<String> = []
+    /// Operations that fail with a given error, matched in order.
+    failures: List<Failure> = []
+    /// What relative paths resolve against, and what `fs.current_dir`
+    /// answers.
+    cwd: String = "/work"
+}
+
+/// An operation on a path that fails with `error` instead of happening.
+//! full = #Failure{path: "out.txt", operation: Operation.Write, error: #Error.NoSpace{path: "out.txt"}}
+//!
+//! ran = run(#Sandbox{files: %{"out.txt" => "old"}, failures: [full]}, fn -> {
+//!     fs.write_text("out.txt", "new", mode: WriteMode.ReplaceAtomically)
+//! })
+//!
+//! assert ran.value == Err(#Error.NoSpace{path: "out.txt"})
+//! assert text(ran, "/work/out.txt") == Some("old")
+//
+pub struct Failure {
+    /// The path the operation is on, resolved as the sandbox resolves it.
+    path: String
+    operation: Operation
+    error: Error
+    /// Fail only the nth matching operation, from 1; `None` fails every
+    /// one.
+    nth: Maybe<Int> = None
+}
+
+/// What a `Failure` matches.
+pub enum Operation {
+    /// Opening a file to read it: `fs.read`, `fs.read_text`, `fs.open`,
+    /// each run of `fs.lines` and `fs.chunks`, and `fs.copy`'s source.
+    Read
+    /// Each write of data to a file opened for writing.
+    Write
+    /// Opening a file to write it (`fs.write`, `fs.create`, `fs.copy`'s
+    /// target) and making a directory.
+    Create
+    /// `fs.remove` and `fs.remove_all`.
+    Remove
+    /// `fs.rename`, matched on the path renamed from.
+    Rename
+    /// `fs.list`.
+    List
+    /// `fs.metadata` and `fs.exists?`.
+    Metadata
+    /// Closing a file opened to read or write.
+    Close
+}
+
+derive Equatable for Operation
+
+/// What `run` answers.
+pub struct Ran<T> {
+    /// What `body` returned.
+    value: T
+    /// Every file in the sandbox when `body` returned, by absolute path.
+    files: Map<String, Bytes>
+    /// Each operation as `<operation> <absolute path>`, in order: `read`,
+    /// `write`, `list`, `metadata`, `create_dir`, `remove`, `remove_all`,
+    /// and `rename <from> to <to>`.
+    log: List<String>
+    /// The absolute path of each handle still open when `body` returned. A
+    /// test asserts `ran.open == []` to catch a reader or writer it forgot
+    /// to close.
+    open: List<String>
+}
+
+/// Runs `body` with an in-memory file system built from `sandbox`, and
+/// answers what it returned with the files afterwards. Nothing touches the
+/// disk. If `body` traps, the trap propagates.
+//! ran = run(#Sandbox{files: %{"in.txt" => "b\na\n"}}, fn -> {
+//!     names = try Result.collect(fs.lines("in.txt"))
+//!     fs.write_text("out.txt", String.join(Iter.sort(names), ","))
+//! })
+//!
+//! assert ran.value == Ok(Unit)
+//! assert text(ran, "/work/out.txt") == Some("a,b")
+//! assert ran.log == ["read /work/in.txt", "write /work/out.txt"]
+//! assert ran.open == []
+//
+pub fn run<T>(sandbox: Sandbox, body: () -> T) -> Ran<T> {
+    texts = Map.map_values(sandbox.files, fn text -> String.to_bytes(text))
+    fake = fs_host.new_sandbox(sandbox.cwd, Map.merge(texts, sandbox.binary), sandbox.dirs)
+
+    Iter.each(sandbox.failures, fn f -> {
+        fs_host.sandbox_fail(
+            fake,
+            f.path,
+            operation_code(f.operation),
+            f.error,
+            Maybe.with_default(f.nth, 0),
+        )
+    })
+
+    value = fs_host.run_in(fake, body)
+
+    #Ran{
+        value,
+        files: fs_host.sandbox_files(fake),
+        log: fs_host.sandbox_log(fake),
+        open: fs_host.sandbox_open(fake),
+    }
+}
+
+fn operation_code(operation: Operation) -> Int {
+    case operation {
+        Operation.Read -> 1
+        Operation.Write -> 2
+        Operation.Create -> 3
+        Operation.Remove -> 4
+        Operation.Rename -> 5
+        Operation.List -> 6
+        Operation.Metadata -> 7
+        Operation.Close -> 8
+    }
+}
+
+/// The text of the file at the absolute path `at` when `run` returned, or
+/// `None` when it is missing or not UTF-8.
+//! ran = run(#Sandbox{}, fn -> fs.write_text("a.txt", "hi"))
+//! assert text(ran, "/work/a.txt") == Some("hi")
+//! assert text(ran, "a.txt") == None
+//
+pub fn text<T>(ran: Ran<T>, at: String) -> Maybe<String> {
+    case Map.get(ran.files, at) {
+        Some(data) -> Bytes.to_string(data) |> Result.to_maybe()
+        None -> None
+    }
+}
+
+/// A rule of std/fs that a file system broke, from `conformance`.
+pub struct ConformanceFailure {
+    rule: String
+    /// What happened, and what the rule wants.
+    reason: String
+}
+
+/// Runs every rule of std/fs against the directory `root`, which must
+/// exist and be empty, and answers the rules the file system there broke.
+/// Each rule works in a directory of its own under `root`. The rules cover
+/// each `WriteMode`, `NotFound` for a missing parent, sorted listings,
+/// `remove` of a directory with entries, `remove_all` of a missing path,
+/// `rename` over a file, an atomic write that fails, line splitting,
+/// `InvalidText`, closed handles and `exists?`.
+///
+/// std's own tests run it twice, against the disk inside
+/// `fs.with_temp_dir` and against a sandbox inside `run`, so a rule both
+/// pass is one the sandbox models as the disk behaves.
+//! assert run(#Sandbox{}, fn -> conformance("/work")).value == []
+//!
+//! on_disk = fs.with_temp_dir(fn dir -> Ok(conformance(dir)))
+//! assert on_disk == Ok([])
+//
+pub fn conformance(root: String) -> List<ConformanceFailure> {
+    rules()
+    |> Iter.flat_map(fn #(rule, check) -> {
+        dir = path.join(root, rule_dir(rule))
+
+        case fs.create_dir(dir) {
+            Err(e) ->
+                [#ConformanceFailure{rule, reason: "cannot make its directory: ${e}"}]
+
+            Ok(_) ->
+                case check(dir) {
+                    Some(reason) -> [#ConformanceFailure{rule, reason}]
+                    None -> []
+                }
+        }
+    })
+    |> Iter.to_list()
+}
+
+/// A rule's directory name: its words joined with `-`.
+fn rule_dir(rule: String) -> String {
+    String.split(rule, " ") |> Iter.filter(fn word -> word != "") |> String.join("-")
+}
+
+/// The first failure among checks made in order, or None.
+fn first(checks: List<Maybe<String>>) -> Maybe<String> {
+    checks |> Iter.find(fn c -> Maybe.some?(c)) |> Maybe.flat_map(fn c -> c)
+}
+
+/// None when got is want, else a sentence naming both.
+fn check<T>(what: String, got: T, want: T) -> Maybe<String> where T: Equatable {
+    if got == want {
+        None
+    } else {
+        Some("${what}: got ${Debug.inspect(got)}, want ${Debug.inspect(want)}")
+    }
+}
+
+fn rules() -> List<#(String, (String) -> Maybe<String>)> {
+    [
+        #("replace creates and truncates", rule_replace),
+        #("append creates and appends", rule_append),
+        #("new refuses an existing file", rule_new),
+        #("replace atomically replaces and leaves nothing beside it", rule_atomic),
+        #("an atomic write that fails leaves the old file", rule_atomic_failure),
+        #("a missing parent is NotFound naming it", rule_missing_parent),
+        #("a listing is sorted by name", rule_sorted),
+        #("listing a file is NotADirectory", rule_list_file),
+        #("reading a directory is IsADirectory", rule_read_dir),
+        #("remove refuses a directory with entries", rule_remove_full),
+        #("remove of a missing path is NotFound", rule_remove_missing),
+        #("remove_all of a missing path is Ok", rule_remove_all_missing),
+        #("remove_all removes a tree", rule_remove_all),
+        #("rename replaces a file", rule_rename),
+        #("rename of a missing path is NotFound", rule_rename_missing),
+        #("copy copies and replaces", rule_copy),
+        #("create_dir makes parents only when asked", rule_create_dir),
+        #("lines splits LF and CRLF and keeps a last line", rule_lines),
+        #("lines runs again from the start", rule_lines_twice),
+        #("text that is not UTF-8 is InvalidText", rule_invalid_text),
+        #("a closed handle answers Closed", rule_closed),
+        #("exists? answers absence and presence", rule_exists),
+        #("metadata answers kind and size", rule_metadata),
+    ]
+}
+
+fn rule_replace(dir: String) -> Maybe<String> {
+    p = path.join(dir, "a.txt")
+
+    first([
+        check("first write", fs.write_text(p, "abcdef"), Ok(Unit)),
+        check("second write", fs.write_text(p, "xy"), Ok(Unit)),
+        check("read", fs.read_text(p), Ok("xy")),
+    ])
+}
+
+fn rule_append(dir: String) -> Maybe<String> {
+    p = path.join(dir, "log.txt")
+
+    first([
+        check("append to a missing file", fs.write_text(p, "a", mode: WriteMode.Append), Ok(Unit)),
+        check("append again", fs.write_text(p, "b", mode: WriteMode.Append), Ok(Unit)),
+        check("read", fs.read_text(p), Ok("ab")),
+    ])
+}
+
+fn rule_new(dir: String) -> Maybe<String> {
+    p = path.join(dir, "n.txt")
+
+    first([
+        check("new on a missing file", fs.write_text(p, "1", mode: WriteMode.New), Ok(Unit)),
+        check(
+            "new on an existing file",
+            fs.write_text(p, "2", mode: WriteMode.New),
+            Err(#Error.AlreadyExists{path: p}),
+        ),
+        check("read", fs.read_text(p), Ok("1")),
+    ])
+}
+
+fn rule_atomic(dir: String) -> Maybe<String> {
+    p = path.join(dir, "a.txt")
+
+    first([
+        check("write", fs.write_text(p, "old"), Ok(Unit)),
+        check("atomic write", fs.write_text(p, "new", mode: WriteMode.ReplaceAtomically), Ok(Unit)),
+        check("read", fs.read_text(p), Ok("new")),
+        check("listing", names(dir), Ok(["a.txt"])),
+    ])
+}
+
+fn rule_atomic_failure(dir: String) -> Maybe<String> {
+    p = path.join(dir, "a.txt")
+    written = fs.write_text(p, "old")
+
+    failed = fs.with_writer<Unit>(
+        p,
+        fn w -> {
+            try Writer.write_text(w, "half")
+            Err(Error.TimedOut)
+        },
+        mode: WriteMode.ReplaceAtomically,
+    )
+
+    first([
+        check("write", written, Ok(Unit)),
+        check("a failed atomic write", failed, Err(Error.TimedOut)),
+        check("read", fs.read_text(p), Ok("old")),
+        check("listing", names(dir), Ok(["a.txt"])),
+    ])
+}
+
+/// The names in dir, in the listing's order.
+fn names(dir: String) -> Result<List<String>, Error> {
+    Result.map(fs.list(dir), fn entries -> entries |> Iter.map(fn e -> e.name) |> Iter.to_list())
+}
+
+fn rule_missing_parent(dir: String) -> Maybe<String> {
+    missing = path.join(dir, "missing")
+
+    first([
+        check(
+            "write into a missing directory",
+            fs.write_text(path.join(missing, "x.txt"), "x"),
+            Err(#Error.NotFound{path: missing}),
+        ),
+        check(
+            "create into a missing directory",
+            Result.map(fs.create(path.join(missing, "y.txt")), fn _ -> Unit),
+            Err(#Error.NotFound{path: missing}),
+        ),
+    ])
+}
+
+fn rule_sorted(dir: String) -> Maybe<String> {
+    first([
+        check("write c", fs.write_text(path.join(dir, "c.txt"), ""), Ok(Unit)),
+        check("write a", fs.write_text(path.join(dir, "a.txt"), ""), Ok(Unit)),
+        check("make b", fs.create_dir(path.join(dir, "b")), Ok(Unit)),
+        check("listing", fs.list(dir), Ok([
+                #Entry{path: path.join(dir, "a.txt"), name: "a.txt", kind: Kind.File},
+                #Entry{path: path.join(dir, "b"), name: "b", kind: Kind.Directory},
+                #Entry{path: path.join(dir, "c.txt"), name: "c.txt", kind: Kind.File},
+            ])),
+    ])
+}
+
+fn rule_list_file(dir: String) -> Maybe<String> {
+    p = path.join(dir, "f.txt")
+
+    first([
+        check("write", fs.write_text(p, ""), Ok(Unit)),
+        check("list a file", fs.list(p), Err(#Error.NotADirectory{path: p})),
+        check(
+            "list a missing directory",
+            fs.list(path.join(dir, "none")),
+            Err(#Error.NotFound{path: path.join(dir, "none")}),
+        ),
+    ])
+}
+
+fn rule_read_dir(dir: String) -> Maybe<String> {
+    first([
+        check("read_text of a directory", fs.read_text(dir), Err(#Error.IsADirectory{path: dir})),
+        check(
+            "open of a directory",
+            Result.map(fs.open(dir), fn _ -> Unit),
+            Err(#Error.IsADirectory{path: dir}),
+        ),
+    ])
+}
+
+fn rule_remove_full(dir: String) -> Maybe<String> {
+    sub = path.join(dir, "sub")
+
+    first([
+        check("make sub", fs.create_dir(sub), Ok(Unit)),
+        check("write in sub", fs.write_text(path.join(sub, "x"), ""), Ok(Unit)),
+        check("remove sub", fs.remove(sub), Err(#Error.DirectoryNotEmpty{path: sub})),
+        check("remove its file", fs.remove(path.join(sub, "x")), Ok(Unit)),
+        check("remove the empty sub", fs.remove(sub), Ok(Unit)),
+    ])
+}
+
+fn rule_remove_missing(dir: String) -> Maybe<String> {
+    p = path.join(dir, "none")
+    check("remove", fs.remove(p), Err(#Error.NotFound{path: p}))
+}
+
+fn rule_remove_all_missing(dir: String) -> Maybe<String> {
+    check("remove_all", fs.remove_all(path.join(dir, "none")), Ok(Unit))
+}
+
+fn rule_remove_all(dir: String) -> Maybe<String> {
+    tree = path.join(dir, "tree")
+
+    first([
+        check("make the tree", fs.create_dir(path.join(tree, "a/b"), parents: True), Ok(Unit)),
+        check("write in it", fs.write_text(path.join(tree, "a/b/c.txt"), "c"), Ok(Unit)),
+        check("remove_all", fs.remove_all(tree), Ok(Unit)),
+        check("exists?", fs.exists?(tree), Ok(False)),
+    ])
+}
+
+fn rule_rename(dir: String) -> Maybe<String> {
+    a = path.join(dir, "a.txt")
+    b = path.join(dir, "b.txt")
+
+    first([
+        check("write a", fs.write_text(a, "a"), Ok(Unit)),
+        check("write b", fs.write_text(b, "b"), Ok(Unit)),
+        check("rename a over b", fs.rename(a, b), Ok(Unit)),
+        check("read b", fs.read_text(b), Ok("a")),
+        check("listing", names(dir), Ok(["b.txt"])),
+    ])
+}
+
+fn rule_rename_missing(dir: String) -> Maybe<String> {
+    p = path.join(dir, "none")
+    check("rename", fs.rename(p, path.join(dir, "x")), Err(#Error.NotFound{path: p}))
+}
+
+fn rule_copy(dir: String) -> Maybe<String> {
+    a = path.join(dir, "a.txt")
+    b = path.join(dir, "b.txt")
+
+    first([
+        check("write a", fs.write_text(a, "a"), Ok(Unit)),
+        check("write b", fs.write_text(b, "longer"), Ok(Unit)),
+        check("copy a over b", fs.copy(a, b), Ok(Unit)),
+        check("read b", fs.read_text(b), Ok("a")),
+        check("read a", fs.read_text(a), Ok("a")),
+    ])
+}
+
+fn rule_create_dir(dir: String) -> Maybe<String> {
+    deep = path.join(dir, "x/y")
+
+    first([
+        check(
+            "without parents",
+            fs.create_dir(deep),
+            Err(#Error.NotFound{path: path.join(dir, "x")}),
+        ),
+        check("with parents", fs.create_dir(deep, parents: True), Ok(Unit)),
+        check("with parents again", fs.create_dir(deep, parents: True), Ok(Unit)),
+        check("again without parents", fs.create_dir(deep), Err(#Error.AlreadyExists{path: deep})),
+    ])
+}
+
+fn rule_lines(dir: String) -> Maybe<String> {
+    p = path.join(dir, "lines.txt")
+
+    first([
+        check("write", fs.write_text(p, "one\ntwo\u{d}\n\nlast"), Ok(Unit)),
+        check(
+            "lines",
+            fs.lines(p)
+            |> Result.collect(),
+            Ok(["one", "two", "", "last"]),
+        ),
+        check(
+            "a missing file",
+            fs.lines(path.join(dir, "none"))
+            |> Result.collect(),
+            Err(#Error.NotFound{path: path.join(dir, "none")}),
+        ),
+    ])
+}
+
+fn rule_lines_twice(dir: String) -> Maybe<String> {
+    p = path.join(dir, "l.txt")
+    each = fs.lines(p)
+
+    first([
+        check("write", fs.write_text(p, "a\nb\n"), Ok(Unit)),
+        check("the first line", Iter.first(each), Some(Ok("a"))),
+        check(
+            "every line",
+            each
+            |> Result.collect(),
+            Ok(["a", "b"]),
+        ),
+    ])
+}
+
+fn rule_invalid_text(dir: String) -> Maybe<String> {
+    p = path.join(dir, "bad.txt")
+
+    first([
+        check("write", fs.write(p, bytes_of([104, 105, 10, 255])), Ok(Unit)),
+        check("read_text", fs.read_text(p), Err(#Error.InvalidText{path: p, offset: 3})),
+        check(
+            "lines",
+            fs.lines(p)
+            |> Iter.to_list(),
+            [Ok("hi"), Err(#Error.InvalidText{path: p, offset: 0})],
+        ),
+    ])
+}
+
+/// Bytes from their values, each 0 to 255.
+fn bytes_of(values: List<Int>) -> Bytes {
+    values
+    |> Iter.map(Byte.from_int)
+    |> Maybe.collect()
+    |> Maybe.with_default([])
+    |> Bytes.from_list()
+}
+
+fn rule_closed(dir: String) -> Maybe<String> {
+    p = path.join(dir, "c.txt")
+
+    case #(fs.write_text(p, "x"), fs.open(p), fs.create(path.join(dir, "w.txt"))) {
+        #(Ok(_), Ok(r), Ok(w)) ->
+            first([
+                check("close the reader", Reader.close(r), Ok(Unit)),
+                check("read after close", Reader.read_line(r), Err(Error.Closed)),
+                check("close it again", Reader.close(r), Err(Error.Closed)),
+                check("close the writer", Writer.close(w), Ok(Unit)),
+                check("write after close", Writer.write_text(w, "x"), Err(Error.Closed)),
+            ])
+
+        other ->
+            Some("setup: ${Debug.inspect(other)}")
+    }
+}
+
+fn rule_exists(dir: String) -> Maybe<String> {
+    p = path.join(dir, "e.txt")
+
+    first([
+        check("a missing file", fs.exists?(p), Ok(False)),
+        check("write", fs.write_text(p, ""), Ok(Unit)),
+        check("a file", fs.exists?(p), Ok(True)),
+        check("a directory", fs.exists?(dir), Ok(True)),
+    ])
+}
+
+fn rule_metadata(dir: String) -> Maybe<String> {
+    p = path.join(dir, "m.txt")
+    shape = fn p: String -> Result.map(fs.metadata(p), fn m -> "${Debug.inspect(m.kind)} ${m.size}")
+
+    first([
+        check("write", fs.write_text(p, "four"), Ok(Unit)),
+        check("a file", shape(p), Ok("File 4")),
+        check(
+            "a directory's kind",
+            Result.map(fs.metadata(dir), fn m -> m.kind),
+            Ok(Kind.Directory),
+        ),
+        check(
+            "a missing file",
+            shape(path.join(dir, "none")),
+            Err(#Error.NotFound{path: path.join(dir, "none")}),
+        ),
+    ])
+}

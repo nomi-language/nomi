@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 48
-declared-cases 484
+records 51
+declared-cases 532
 failing 0
 C assertions
 E 0
@@ -278,6 +278,44 @@ T ok <root>/std/float.nomi :: impl / to_string //! test lines 271-272
 T ok <root>/std/float.nomi :: impl / empty_sum //! test lines 284-285
 T test result: ok. 21 passed, 0 failed
 T
+C fs
+E 0
+N 22
+H dd5a97c210eaaa27cf9ba942156f5086a71d5b319926fb73df99efe10fcd6767
+T ok <root>/std/fs.nomi :: WriteMode //! test lines 44-52
+T ok <root>/std/fs.nomi :: read //! test lines 122-125
+T ok <root>/std/fs.nomi :: read_text //! test lines 143-149
+T ok <root>/std/fs.nomi :: write //! test lines 162-169
+T ok <root>/std/fs.nomi :: write_text //! test lines 184-191
+T ok <root>/std/fs.nomi :: lines //! test lines 210-223
+T ok <root>/std/fs.nomi :: chunks //! test lines 235-241
+T ok <root>/std/fs.nomi :: open //! test lines 331-340
+T ok <root>/std/fs.nomi :: create //! test lines 354-363
+T ok <root>/std/fs.nomi :: with_reader //! test lines 375-382
+T ok <root>/std/fs.nomi :: with_writer //! test lines 411-426
+T ok <root>/std/fs.nomi :: list //! test lines 447-457
+T ok <root>/std/fs.nomi :: create_dir //! test lines 499-509
+T ok <root>/std/fs.nomi :: remove //! test lines 521-532
+T ok <root>/std/fs.nomi :: remove_all //! test lines 543-550
+T ok <root>/std/fs.nomi :: rename //! test lines 561-568
+T ok <root>/std/fs.nomi :: copy //! test lines 579-583
+T ok <root>/std/fs.nomi :: metadata //! test lines 594-601
+T ok <root>/std/fs.nomi :: exists? //! test lines 630-636
+T ok <root>/std/fs.nomi :: temp_dir //! test lines 652-654
+T ok <root>/std/fs.nomi :: with_temp_dir //! test lines 668-678
+T ok <root>/std/fs.nomi :: current_dir //! test lines 699-701
+T test result: ok. 22 passed, 0 failed
+T
+C fs_testing
+E 0
+N 4
+H d8fb9a8c2f48ab1ddafcc1f0c24a283fb9b0b4643fc0d0d8dec399ff515a201b
+T ok <root>/std/fs_testing.nomi :: Failure //! test lines 66-73
+T ok <root>/std/fs_testing.nomi :: run //! test lines 128-136
+T ok <root>/std/fs_testing.nomi :: text //! test lines 177-179
+T ok <root>/std/fs_testing.nomi :: conformance //! test lines 206-209
+T test result: ok. 4 passed, 0 failed
+T
 C instant
 E 0
 N 9
@@ -326,18 +364,30 @@ T test result: ok. 25 passed, 0 failed
 T
 C io
 E 0
-N 9
-H 3a0e5d47f5ab14ef03125bd0bf5d613dd16b1fedd48c0a0ae55d64c61be7db08
+N 21
+H 29a6b4fcab86f36a6ce99eafb17c18dcaa7ce8f6765084b19851ddb11dbb2ce9
 T ok <root>/std/io.nomi :: Error //! test lines 27-34
 T ok <root>/std/io.nomi :: eprint //! test lines 198-204
 T ok <root>/std/io.nomi :: ewrite //! test lines 214-219
 T ok <root>/std/io.nomi :: read_line //! test lines 235-236
-T ok <root>/std/io.nomi :: impl / read_line //! test lines 271-277
-T ok <root>/std/io.nomi :: impl / write //! test lines 288-292
-T ok <root>/std/io.nomi :: impl / print //! test lines 302-311
-T ok <root>/std/io.nomi :: capture //! test lines 365-388
-T ok <root>/std/io.nomi :: replay //! test lines 477-562
-T test result: ok. 9 passed, 0 failed
+T ok <root>/std/io.nomi :: impl / read_line //! test lines 273-287
+T ok <root>/std/io.nomi :: impl / read //! test lines 302-305
+T ok <root>/std/io.nomi :: impl / read_all //! test lines 316-319
+T ok <root>/std/io.nomi :: impl / read_all_text //! test lines 330-337
+T ok <root>/std/io.nomi :: impl / copy_to //! test lines 348-352
+T ok <root>/std/io.nomi :: impl / close //! test lines 362-365
+T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 378-381
+T ok <root>/std/io.nomi :: impl / from_bytes //! test lines 393-394
+T ok <root>/std/io.nomi :: impl / from_text //! test lines 403-404
+T ok <root>/std/io.nomi :: impl / write //! test lines 419-423
+T ok <root>/std/io.nomi :: impl / write_text //! test lines 432-435
+T ok <root>/std/io.nomi :: impl / print //! test lines 445-454
+T ok <root>/std/io.nomi :: impl / flush //! test lines 466-468
+T ok <root>/std/io.nomi :: impl / close //! test lines 480-482
+T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 495-498
+T ok <root>/std/io.nomi :: capture //! test lines 549-572
+T ok <root>/std/io.nomi :: replay //! test lines 661-746
+T test result: ok. 21 passed, 0 failed
 T
 C iter
 E 0
@@ -532,6 +582,22 @@ T ok <root>/std/money.nomi :: impl / empty_sum //! test lines 260-265
 T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 289-293
 T ok <root>/std/money.nomi :: impl / to_string //! test lines 341-342
 T test result: ok. 11 passed, 0 failed
+T
+C path
+E 0
+N 10
+H 5eaca7054e562474c643a63ae2cb65cccf67a253b8f3e77b3f25bb4557ee56b7
+T ok <root>/std/path.nomi :: join //! test lines 43-48
+T ok <root>/std/path.nomi :: join_all //! test lines 60-62
+T ok <root>/std/path.nomi :: clean //! test lines 82-89
+T ok <root>/std/path.nomi :: absolute? //! test lines 131-134
+T ok <root>/std/path.nomi :: parent //! test lines 154-159
+T ok <root>/std/path.nomi :: base //! test lines 180-183
+T ok <root>/std/path.nomi :: extension //! test lines 201-205
+T ok <root>/std/path.nomi :: stem //! test lines 221-224
+T ok <root>/std/path.nomi :: relative //! test lines 243-248
+T ok <root>/std/path.nomi :: match? //! test lines 296-305
+T test result: ok. 10 passed, 0 failed
 T
 C plural
 E 0

@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -28,6 +29,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/irbuild"
 	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/internal/token"
 	"github.com/nomi-language/nomi/internal/vm"
 	"github.com/nomi-language/nomi/rt"
@@ -319,6 +321,9 @@ func vmRun(path string) (transcript string, reason string) {
 		return "", "the link hook refused it: " + err.Error()
 	}
 	machine := vm.NewProgram(mod, mods, &out).WithLocaleData(programLocales(prog)).WithErrorOutput(&errOut)
+	if files := tourFiles(path); files != nil {
+		machine = machine.WithFiles(files)
+	}
 	booted, err := machine.Boot()
 	if err != nil {
 		return "", "the VM could not boot it: " + err.Error()
@@ -1017,7 +1022,31 @@ func stageTourBlock(t *testing.T, dir, code string) string {
 	if err := os.WriteFile(entry, []byte(entrySrc), 0o644); err != nil {
 		t.Fatalf("staging the entry: %v", err)
 	}
+	// The block's data files are the in-memory file system it runs
+	// against, as the tour's runner gives it (vmRun).
+	data, err := vmhost.DataFiles(code)
+	if err != nil {
+		t.Fatalf("a tour block's data files: %v", err)
+	}
+	tourDataFiles.Store(entry, data)
 	return entry
+}
+
+// tourDataFiles is each staged tour block's data files, by its entry path.
+var tourDataFiles sync.Map // string -> map[string]string
+
+// tourFiles is the in-memory file system a staged tour block runs against,
+// or nil for a program that is not one.
+func tourFiles(path string) any {
+	data, ok := tourDataFiles.Load(path)
+	if !ok {
+		return nil
+	}
+	m := stdio.NewMemory("/work")
+	for name, text := range data.(map[string]string) {
+		m.Put(name, []byte(text))
+	}
+	return m
 }
 
 // tourFileName is an import-path key as a file name, idempotent over a name

@@ -17,6 +17,12 @@ type Project struct {
 	// message catalogs by their path with `.toml` (`locales/pl/cart.toml`).
 	VirtualFiles map[string]string
 	Manifest     *analysis.Manifest
+	// DataFiles are the files a program reads at run time, by their path
+	// from the project root: every marked file that is not a Nomi source or
+	// nomi.toml (`notes.txt`, `data/prices.csv`), catalogs' `.toml` files
+	// included, each ending in one newline unless it is empty (dataText).
+	// The tour seeds a block's in-memory file system with them.
+	DataFiles map[string]string
 }
 
 var (
@@ -141,6 +147,7 @@ func fromFiles(files map[string]string, fallbackEntry string) (Project, error) {
 	}
 
 	virtualFiles := map[string]string{}
+	dataFiles := map[string]string{}
 	for name, body := range files {
 		switch {
 		case isNomiSource(name):
@@ -149,12 +156,17 @@ func fromFiles(files map[string]string, fallbackEntry string) (Project, error) {
 			// A message catalog, which the declaring file's expansion
 			// reads by its path from the module root.
 			virtualFiles[strings.TrimPrefix(name, "./")] = body
+			dataFiles[strings.TrimPrefix(name, "./")] = body
 		default:
-			return Project{}, fmt.Errorf("unrecognized FILE extension: %q (only .nomi sources, nomi.toml and catalogs' .toml files are supported)", name)
+			// A file the program reads at run time.
+			dataFiles[strings.TrimPrefix(name, "./")] = dataText(body)
 		}
 	}
 	if len(virtualFiles) == 0 {
 		virtualFiles = nil
+	}
+	if len(dataFiles) == 0 {
+		dataFiles = nil
 	}
 
 	return Project{
@@ -162,7 +174,19 @@ func fromFiles(files map[string]string, fallbackEntry string) (Project, error) {
 		EntryName:    entryName,
 		VirtualFiles: virtualFiles,
 		Manifest:     manifest,
+		DataFiles:    dataFiles,
 	}, nil
+}
+
+// dataText is a data file's text as its section holds it: the blank lines
+// that separate it from the next section are not part of it, and a text
+// that is not empty ends with one newline, as a text file does.
+func dataText(body string) string {
+	text := strings.TrimRight(body, "\n")
+	if text == "" {
+		return ""
+	}
+	return text + "\n"
 }
 
 // NormalizeModuleName strips syntactic file-system sugar from a project module

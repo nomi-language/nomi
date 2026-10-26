@@ -144,10 +144,15 @@ func Main(opts ...Option) {
 		fmt.Fprintf(os.Stderr, "nomi: %v\n", err)
 		os.Exit(1)
 	}
+	// A page's `run` hands the program its files and takes them back
+	// (files_js.go); elsewhere both do nothing.
+	seedPageFiles()
 	if serveCalls(image, opts) {
 		return
 	}
-	os.Exit(Run(image, os.Stdout, os.Stderr, os.Stdin, args, true, opts...))
+	code := Run(image, os.Stdout, os.Stderr, os.Stdin, args, true, opts...)
+	returnPageFiles()
+	os.Exit(code)
 }
 
 // ProgramArgs answers the program's arguments: os.Args after the runner's own

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
-records 46
-declared-cases 477
+records 49
+declared-cases 525
 failing 0
 C assertions
 E 0
@@ -249,6 +249,40 @@ T ok Float.parse_in
 T ok Float.parse_percent_in
 T ok Float.to_string (impl Display for Float)
 T ok Float.empty_sum (impl Summable for Float)
+C fs
+E 0
+N 22
+H 908ce7be78c4586b1cb87baa866dfb9677eaa3a3424c80c39e44922d529f11be
+T ok enum WriteMode
+T ok fs.read
+T ok fs.read_text
+T ok fs.write
+T ok fs.write_text
+T ok fs.lines
+T ok fs.chunks
+T ok fs.open
+T ok fs.create
+T ok fs.with_reader
+T ok fs.with_writer
+T ok fs.list
+T ok fs.create_dir
+T ok fs.remove
+T ok fs.remove_all
+T ok fs.rename
+T ok fs.copy
+T ok fs.metadata
+T ok fs.exists?
+T ok fs.temp_dir
+T ok fs.with_temp_dir
+T ok fs.current_dir
+C fs_testing
+E 0
+N 4
+H 458375fabb879509f545c6c60e1460dd56b475dfa669b64603c90eaafa7cf772
+T ok struct Failure
+T ok fs_testing.run
+T ok fs_testing.text
+T ok fs_testing.conformance
 C instant
 E 0
 N 9
@@ -293,15 +327,27 @@ T ok Int.divide Divide<NonZeroInt, Int> (impl Divide<NonZeroInt, Int> for Int)
 T ok PositiveInt.to_non_zero
 C io
 E 0
-N 9
-H b0a9092c64e96f415cf4daed1b7c5adc9768264af84bdcc0efb543a74e7d4990
+N 21
+H 4c7fcc120e1d594d54e609b86634aa311e74bf8450cf4a5c3e6041d8b52b240f
 T ok enum Error
 T ok io.eprint
 T ok io.ewrite
 T ok io.read_line
 T ok Reader.read_line
+T ok Reader.read
+T ok Reader.read_all
+T ok Reader.read_all_text
+T ok Reader.copy_to
+T ok Reader.close
+T ok Reader.close_quietly
+T ok Reader.from_bytes
+T ok Reader.from_text
 T ok Writer.write
+T ok Writer.write_text
 T ok Writer.print
+T ok Writer.flush
+T ok Writer.close
+T ok Writer.close_quietly
 T ok io.capture
 T ok io.replay
 C iter
@@ -462,6 +508,20 @@ T ok Money.empty_sum (impl Summable for Money)
 T ok Money.from_fragments (impl Literal for Money)
 T ok Money.to_string (impl Display for Money)
 T ok Error.to_string (impl Display for Error)
+C path
+E 0
+N 10
+H b908d89dcc209670c9e8e57159763836d5eb0299cabfcfa1308a7dabbb640cb2
+T ok path.join
+T ok path.join_all
+T ok path.clean
+T ok path.absolute?
+T ok path.parent
+T ok path.base
+T ok path.extension
+T ok path.stem
+T ok path.relative
+T ok path.match?
 C plural
 E 0
 N 5

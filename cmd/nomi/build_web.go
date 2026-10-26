@@ -28,7 +28,7 @@ package main
 // names start with a dot are left out.
 //
 // The runner is the one `--target js/wasm` writes, so it carries the tour's
-// policy: file access refused (internal/stdio/file_browser.go) and call depth
+// policy: files in memory only (internal/stdio/default_js.go) and call depth
 // capped at 1,000 (rt/calldepth_js.go). A project with Go bindings is refused
 // before anything is built.
 //

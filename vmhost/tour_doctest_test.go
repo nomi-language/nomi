@@ -103,10 +103,17 @@ func TestTourDoctests(t *testing.T) {
 				// lowering serves the program and its tests.
 				// Standard error interleaves with the output, as the tour's
 				// runner shows it (cmd/nomi-wasm's nomiRun).
+				// The block's data files seed an in-memory file system, as
+				// the playground's do, so a block never reaches the disk.
+				data, err := vmhost.DataFiles(b.Code)
+				if err != nil {
+					t.Fatalf("DataFiles failed for tour block:\n%s\n\nerror: %v", b.Code, err)
+				}
 				p, err := vmhost.LoadSource(entryName, entrySrc,
 					vmhost.WithVirtualFiles(virtualFiles),
 					vmhost.WithVirtualManifest(manifest),
-					vmhost.WithErrorOutput(&out))
+					vmhost.WithErrorOutput(&out),
+					vmhost.WithFileSystem(vmhost.NewMemoryFiles(vmhost.DataFileBytes(data))))
 				if err != nil {
 					t.Fatalf("LoadSource failed for tour block:\n%s\n\nerror: %v", b.Code, err)
 				}
@@ -193,10 +200,15 @@ func tourRunFailure(t *testing.T, code string) string {
 		t.Fatalf("SplitMultiFile failed for tour block:\n%s\n\nerror: %v", code, err)
 	}
 	var out bytes.Buffer
+	data, err := vmhost.DataFiles(code)
+	if err != nil {
+		t.Fatalf("DataFiles failed for tour block:\n%s\n\nerror: %v", code, err)
+	}
 	p, err := vmhost.LoadSource(entryName, entrySrc,
 		vmhost.WithVirtualFiles(virtualFiles),
 		vmhost.WithVirtualManifest(manifest),
-		vmhost.WithErrorOutput(&out))
+		vmhost.WithErrorOutput(&out),
+		vmhost.WithFileSystem(vmhost.NewMemoryFiles(vmhost.DataFileBytes(data))))
 	if err != nil {
 		t.Fatalf("LoadSource failed for tour block:\n%s\n\nerror: %v", code, err)
 	}

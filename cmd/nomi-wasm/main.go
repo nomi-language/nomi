@@ -71,10 +71,18 @@ func run(this js.Value, args []js.Value) (res any) {
 	// both the program and its tests, as `nomi run` and `nomi test` do.
 	// Standard error is shown in the output panel, interleaved with
 	// standard output as a terminal shows them.
+	// The block's data files (`// FILE: notes.txt`) seed an in-memory file
+	// system of its own, which its std/fs calls reach, so every run starts
+	// from the files the block shows.
+	data, err := vmhost.DataFiles(src)
+	if err != nil {
+		return result("", err.Error())
+	}
 	p, err := vmhost.LoadSource(entryName, entrySrc,
 		vmhost.WithVirtualFiles(virtualFiles),
 		vmhost.WithVirtualManifest(manifest),
-		vmhost.WithErrorOutput(&buf))
+		vmhost.WithErrorOutput(&buf),
+		vmhost.WithFileSystem(vmhost.NewMemoryFiles(vmhost.DataFileBytes(data))))
 	if err != nil {
 		return result(buf.String(), err.Error())
 	}
