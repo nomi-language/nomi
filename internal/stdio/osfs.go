@@ -397,15 +397,22 @@ func (d *disk) Within(dir string) (Backend, func(), *rt.IOError) {
 	return &disk{ops: root, root: abs}, func() { _ = root.Close() }, nil
 }
 
-func (d *disk) TempDir() string { return fromOS(os.TempDir()) }
+func (d *disk) TempDir() string {
+	dir, _ := osTempDir()
+	return fromOS(dir)
+}
 
 func (d *disk) MakeTempDir() (string, *rt.IOError) {
 	if d.root != "" {
 		return "", withinTempDir()
 	}
-	dir, err := os.MkdirTemp("", "nomi-")
+	base, reachable := osTempDir()
+	if !reachable {
+		return "", noTempDir()
+	}
+	dir, err := os.MkdirTemp(base, "nomi-")
 	if err != nil {
-		return "", classify("mkdir", fromOS(os.TempDir()), err)
+		return "", classify("mkdir", fromOS(base), err)
 	}
 	return fromOS(dir), nil
 }
