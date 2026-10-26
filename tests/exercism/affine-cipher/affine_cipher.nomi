@@ -5,7 +5,9 @@ once alphabet = Iter.to_vector('a'..='z')
 once letter_count = Vector.length(alphabet)
 
 /// Each lowercase letter's number, from 0 for `a`.
-once letter_numbers = Iter.zip(alphabet, 0..letter_count) |> Iter.to_map()
+once letter_numbers =
+    Iter.zip(alphabet, 0..letter_count)
+    |> Iter.to_map()
 
 /// An encryption key. `a` must be coprime with 26, or no key decrypts it.
 pub struct Key {

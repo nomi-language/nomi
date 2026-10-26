@@ -74,12 +74,5 @@ test "recognizes Armstrong numbers" {
 Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
 
 - **A missing feature.** There is no integer type wider than 64 bits, so two canonical cases cannot be written as an `Int`. `Decimal` is arbitrary-precision and could hold them, but an `armstrong?` that takes a `Decimal` would accept `1.5d`. Python's `int` and Elixir's integers are unbounded, and Rust and Go have `u128` and `math/big`.
-- **A confusing error.** An integer literal too large for `Int` is reported as `invalid integer`, which does not say what is wrong with it:
-
-  ```
-  error: invalid integer "186709961001538790100634132976990"
-  ```
-
-  It could say the literal does not fit in a 64-bit `Int` and point at `Decimal` (`186709961001538790100634132976990d`).
 - **Not in the standard library.** There is no integer power. `power` is written by hand as `Iter.repeat(base) |> Iter.take(exponent) |> Iter.reduce(fn product = 1, n -> product * n)`. Rust has `i64::pow`, Elixir `Integer.pow/2`, Gleam `int.power` (over floats).
 - **Not in the standard library.** There is no function for a number's digits. `digits_of` takes five lines. Elixir has `Integer.digits/2`.

@@ -18,7 +18,9 @@ once alphabet = Iter.to_vector('a'..='z')
 once letter_count = Vector.length(alphabet)
 
 /// Each lowercase letter's number, from 0 for `a`.
-once letter_numbers = Iter.zip(alphabet, 0..letter_count) |> Iter.to_map()
+once letter_numbers =
+    Iter.zip(alphabet, 0..letter_count)
+    |> Iter.to_map()
 
 /// An encryption key. `a` must be coprime with 26, or no key decrypts it.
 pub struct Key {
@@ -162,31 +164,13 @@ group "decode" {
 - The modular inverse is found by search, `Iter.find` over `0..26` for the `x` with `a * x mod 26 == 1`. The search fails exactly when `a` is not coprime with 26, so one function both checks the key and gives the inverse; the extended Euclidean algorithm is not worth it for 26 candidates.
 - `encode` checks the key with `_ = try inverse(key.a)` before it starts, since it does not need the inverse.
 - `translate` takes the step as a function, `fn i -> key.a * i + key.b` or `fn y -> a_inverse * (y - key.b)`, so encoding and decoding share it. `Int.modulo` brings a negative result back into `0..26`, where `%` would leave it negative.
-- Letters go to numbers through a map, `Iter.zip(alphabet, 0..letter_count) |> Iter.to_map()`, and back with `Vector.at`, which cannot miss because the index is reduced mod 26.
+- Letters go to numbers through a map, a `once` that pipes `Iter.zip(alphabet, 0..letter_count)` into `Iter.to_map()`, written stacked to start from the pairs, and back with `Vector.at`, which cannot miss because the index is reduced mod 26.
 - The tables are annotated `List<#(String, String, Key, String)>` so that their `#{a: 5, b: 7}` keys are `Key`s; see Friction.
 
 ## Rough edges
 
 Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
 
-- **A bug.** `nomi fmt` lays out a `once` whose value is a pipe that breaks across lines with the stages at column 0, and pulls a subject written on its own line back up onto the `once` line. This input:
-
-  ```text
-  once stacked =
-      [1, 2, 3]
-      |> Iter.map(fn n -> n * 2)
-      |> Iter.to_list()
-  ```
-
-  comes out as:
-
-  ```text
-  once stacked = [1, 2, 3]
-  |> Iter.map(fn n -> n * 2)
-  |> Iter.to_list()
-  ```
-
-  A local binding keeps the stacked form, indented under the name. `letter_numbers` here is a one-line `Iter.zip` that fits within 100 columns, which keeps clear of it.
 - **A missing feature.** In a list with no annotation, a qualified enum variant in an earlier element gives its enum to the bare variants after it, but a named struct literal does not do the same for `#{...}`. `[#Key{a: 1}, #{a: 2}]` is rejected:
 
   ```

@@ -490,7 +490,7 @@ fn main() {
 }
 `)
 	// The diagnostic names the file, line and column, as compilers do.
-	wantDiag := "error: unexpected token RBRACE \"}\"\n --> " + entry + ":6:1\n"
+	wantDiag := "error: unexpected `}`\n --> " + entry + ":6:1\n"
 
 	out, err := runNomi(t, t.TempDir(), "run", entry)
 	if err == nil {
