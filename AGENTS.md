@@ -433,7 +433,9 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   options (`WithHosts`, `WithVirtualFiles`, `WithOutput`, `WithInput`, ...),
   `Program.Run`, `Program.Call`, `Program.Test`, and `Check`. The CLI, REPL,
   tour wasm and FFI wrapper all go through it. A plain user `host fn` or
-  `host type` is answered by an embedder's host table.
+  `host type` is answered by an embedder's host table. An embedder's own
+  files are a `vmhost.FileSystem` (`WithFileSystem`, `vmhost/filesystem.go`,
+  adapted to stdio's `Backend`); `DiskFiles` and `NewMemoryFiles` are two.
 - **Go FFI.** A Nomi file declares `gopkg` handles and `go alias.Symbol`
   bindings. A Go standard library package needs no `go.mod`; its source is
   read from `go env GOROOT` and the toolchain version keys the cache

@@ -151,6 +151,11 @@ type Backend interface {
 	CurrentDir() (string, *rt.IOError)
 }
 
+// Default is the file system a program reaches when its host gives it none:
+// the operating system's natively and on wasip1, the process's in-memory
+// one on js/wasm.
+func Default() Backend { return defaultBackend() }
+
 // backendOf is the file system fr reaches.
 func backendOf(fr *rt.Frame) Backend {
 	if b, ok := rt.FilesOf(fr).(Backend); ok {
