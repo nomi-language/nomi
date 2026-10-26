@@ -826,21 +826,20 @@ pre.nomi-tour {
 .nomi-path .nomi-tab-dir,
 .nomi-filemenu .nomi-tab-dir { opacity: 0.6; }
 .nomi-path-single { color: color-mix(in srgb, var(--tour-fg) 60%, transparent); }
-.nomi-tab-ro {
-  margin-left: 0.6em;
-  font-size: 0.9em;
-  font-style: italic;
+/* The lock a read-only file's tab, tree entry and path carry; its title
+   says why the file can't be edited. */
+.nomi-ro {
+  display: inline-block;
+  margin-left: 0.5em;
   opacity: 0.6;
+  line-height: 0;
+  vertical-align: -0.1em;
 }
+.nomi-ro > svg { width: 0.85em; height: 0.85em; }
 /* A read-only file's editor sits on the bar's shade and keeps the arrow
    cursor, so it doesn't look like a place to type. */
 .nomi-editor.is-readonly { background: var(--tour-out-bg); }
 .nomi-editor.is-readonly > textarea.nomi-src { cursor: default; }
-.nomi-path-ro {
-  margin-left: 0.75em;
-  opacity: 0.6;
-  font-style: italic;
-}
 .nomi-filemenu {
   display: none;
   cursor: pointer;

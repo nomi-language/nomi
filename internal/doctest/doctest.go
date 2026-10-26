@@ -5,6 +5,7 @@ package doctest
 import (
 	"errors"
 	"fmt"
+	"path"
 	"strings"
 )
 
@@ -39,6 +40,12 @@ const (
 	// expansion of each macro declaration in that file. A doctest compares
 	// that text with the expect block.
 	InfoExpand = "expand"
+	// InfoReadOnly, followed by a glob (`read-only:photos/*`), marks the
+	// data files the glob matches as files whose contents the program never
+	// reads: only their names matter to the example, so the tour shows them
+	// read-only. The glob is path.Match's, over each file's path as its
+	// `// FILE:` line writes it; the word may repeat.
+	InfoReadOnly = "read-only:"
 )
 
 // infoWords are the words a ```nomi-run fence may carry.
@@ -46,7 +53,9 @@ var infoWords = []string{InfoError, InfoNoRun, InfoManual, InfoExpand}
 
 // InfoWords answers the words a ```nomi-run fence may carry after its
 // language, for a message naming them.
-func InfoWords() []string { return append([]string(nil), infoWords...) }
+func InfoWords() []string {
+	return append(append([]string(nil), infoWords...), InfoReadOnly+"<glob>")
+}
 
 // HasInfo reports whether word appears in the block's info string after the
 // language token (e.g. "error").
@@ -70,7 +79,8 @@ func (b Block) Runs() bool {
 func (b Block) UnknownInfo() []string {
 	var unknown []string
 	for _, w := range b.Info {
-		known := false
+		glob, marked := strings.CutPrefix(w, InfoReadOnly)
+		known := marked && glob != ""
 		for _, k := range infoWords {
 			known = known || w == k
 		}
@@ -79,6 +89,29 @@ func (b Block) UnknownInfo() []string {
 		}
 	}
 	return unknown
+}
+
+// ReadOnlyGlobs answers the globs of the block's InfoReadOnly words, in
+// order.
+func (b Block) ReadOnlyGlobs() []string {
+	var globs []string
+	for _, w := range b.Info {
+		if glob, ok := strings.CutPrefix(w, InfoReadOnly); ok && glob != "" {
+			globs = append(globs, glob)
+		}
+	}
+	return globs
+}
+
+// MarkedReadOnly reports whether one of the block's InfoReadOnly globs
+// matches name, a file's path as its `// FILE:` line writes it.
+func (b Block) MarkedReadOnly(name string) bool {
+	for _, glob := range b.ReadOnlyGlobs() {
+		if ok, _ := path.Match(glob, name); ok {
+			return true
+		}
+	}
+	return false
 }
 
 // ExtractBlocks returns every fenced ``` code block in markdown whose info

@@ -291,15 +291,89 @@ function usesTree(files) {
   return files.length > 4 || files.some((f) => f.name.includes("/"));
 }
 
-const READ_ONLY_TITLE = "Read-only: the tour compiles this Go ahead of time";
+// A file in a live example is editable only when an edit can change what
+// the example prints. readOnlyReason answers why a file is not, the
+// tooltip its lock carries, or "" for an editable file: a Go file (the
+// tour compiles it ahead of time), go.mod and go.sum, a nomi.toml whose
+// only table is [module], and a data file the block's fence marks with a
+// `read-only:<glob>` word (globs, from data-nomi-read-only), whose
+// contents the program never reads. vmhost's TestTourDoctests holds a
+// marked file to that: a run that reads one fails, and so does a run that
+// never reads a data file left editable.
+function readOnlyReason(file, lang, globs) {
+  const base = file.name.slice(file.name.lastIndexOf("/") + 1);
+  if (lang === "go") return "The tour compiles this Go ahead of time";
+  if (base === "go.mod" || base === "go.sum") return "Managed by nomi add and nomi remove";
+  if (base === "nomi.toml" && onlyModuleTable(file.body)) {
+    return "Only names the module; an edit can't change the output";
+  }
+  if (globs.some((glob) => globMatch(glob, file.name))) return "Only its name matters to this example";
+  return "";
+}
 
-// readOnlyMark is the muted "read-only" a Go file's tab, tree entry and
-// path carry, so a file that can't be edited says so before it is clicked.
-function readOnlyMark(className = "nomi-tab-ro") {
+// onlyModuleTable reports whether a nomi.toml's only table header is
+// [module]: comments, blank lines and the module's keys may surround it.
+function onlyModuleTable(text) {
+  return text.split("\n").every((line) => {
+    const t = line.replace(/#.*$/, "").trim();
+    return !t.startsWith("[") || t === "[module]";
+  });
+}
+
+// globMatch is Go's path.Match, which the doctest matches a fence's
+// `read-only:` glob with, over a file's path as its `// FILE:` line writes
+// it: `*` is any run of characters but `/`, `?` one of them, `[...]` a
+// class (`[^...]` its complement, `a-z` a range), and `\` escapes. A
+// malformed glob matches nothing; the doctest rejects it.
+function globMatch(glob, name) {
+  let re = "^";
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    if (c === "*") re += "[^/]*";
+    else if (c === "?") re += "[^/]";
+    else if (c === "\\") {
+      if (++i >= glob.length) return false;
+      re += escapeRegExp(glob[i]);
+    } else if (c === "[") {
+      const end = glob.indexOf("]", i + 1);
+      if (end <= i + 1) return false;
+      let body = glob.slice(i + 1, end);
+      let negate = false;
+      if (body.startsWith("^")) {
+        negate = true;
+        body = body.slice(1);
+        if (body === "") return false;
+      }
+      re += (negate ? "[^" : "[") + body.replace(/[\]\\^]/g, "\\$&") + "]";
+      i = end;
+    } else re += escapeRegExp(c);
+  }
+  try {
+    return new RegExp(re + "$").test(name);
+  } catch {
+    return false;
+  }
+}
+
+function escapeRegExp(c) {
+  return c.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
+}
+
+const LOCK_ICON =
+  '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">' +
+  '<rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="currentColor"/>' +
+  '<path d="M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+
+// readOnlyMark is the muted lock a read-only file's tab, tree entry and
+// path carry, so a file that can't be edited says so before it is
+// clicked; its tooltip says why.
+function readOnlyMark(reason) {
   const ro = document.createElement("span");
-  ro.className = className;
-  ro.textContent = "read-only";
-  ro.title = READ_ONLY_TITLE;
+  ro.className = "nomi-ro";
+  ro.setAttribute("role", "img");
+  ro.setAttribute("aria-label", "Read-only");
+  ro.title = reason;
+  ro.innerHTML = LOCK_ICON;
   return ro;
 }
 
@@ -316,9 +390,9 @@ function tabsNav(widget, bar, panes, first, select) {
     btn.type = "button";
     btn.setAttribute("role", "tab");
     tabLabel(btn, p.file.name);
-    if (p.lang === "go") {
-      btn.title = READ_ONLY_TITLE;
-      btn.append(readOnlyMark());
+    if (p.readOnly) {
+      btn.title = p.readOnly;
+      btn.append(readOnlyMark(p.readOnly));
     }
     p.pane.setAttribute("role", "tabpanel");
     tabBar.appendChild(btn);
@@ -416,12 +490,12 @@ function treeNav(widget, bar, panes, first, select) {
       btn.type = "button";
       btn.className = "nomi-tree-file" +
         (isSetupFile(p.file.name) ? " is-setup" : "") +
-        (p.lang === "go" ? " is-readonly" : "");
+        (p.readOnly ? " is-readonly" : "");
       btn.style.setProperty("--depth", depth);
       btn.textContent = p.file.name.slice(p.file.name.lastIndexOf("/") + 1);
-      if (p.lang === "go") {
-        btn.title = READ_ONLY_TITLE;
-        btn.append(readOnlyMark());
+      if (p.readOnly) {
+        btn.title = p.readOnly;
+        btn.append(readOnlyMark(p.readOnly));
       }
       btn.addEventListener("click", () => {
         activate(i);
@@ -446,9 +520,7 @@ function treeNav(widget, bar, panes, first, select) {
     for (const el of [path, menu]) {
       el.textContent = "";
       tabLabel(el, p.file.name);
-      if (p.lang === "go") {
-        el.append(readOnlyMark("nomi-path-ro"));
-      }
+      if (p.readOnly) el.append(readOnlyMark(p.readOnly));
     }
     menu.setAttribute("aria-label", `File: ${p.file.name}. Choose another file`);
   };
@@ -988,7 +1060,9 @@ async function enhance(pre) {
 
   const files = isStdlibTest ? null : splitFiles(source);
   if (files && files.length > 1) {
-    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, expand);
+    // ```nomi-run read-only:<glob>: the data files only named, never read.
+    const readOnlyGlobs = (pre.dataset.nomiReadOnly || "").split(" ").filter(Boolean);
+    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, expand, readOnlyGlobs);
   }
 
   const widget = document.createElement("div");
@@ -1207,7 +1281,7 @@ function attachHover(ta, marked, DOMPurify, ask) {
 // the run builds it), so a name one tab imports from another resolves. A
 // tab's text is its file's text, so a position in the tab is a position in
 // that file and needs no offset. TOML tabs get neither.
-async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, expand) {
+async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, expand, readOnlyGlobs) {
   const tree = usesTree(files);
   const widget = document.createElement("div");
   widget.className = "nomi-interactive nomi-multifile" + (tree ? " nomi-has-tree" : "");
@@ -1248,12 +1322,13 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     const ta = pane.querySelector(".nomi-src");
     ta.value = file.body;
     ta.setAttribute("aria-label", file.name);
-    if (lang === "go") {
+    const readOnly = readOnlyReason(file, lang, readOnlyGlobs);
+    if (readOnly) {
       ta.readOnly = true;
       pane.classList.add("is-readonly");
     }
 
-    return { file, lang, pane, hl, ta, captures: null, code: file.body };
+    return { file, lang, readOnly, pane, hl, ta, captures: null, code: file.body };
   });
 
   const nav = (tree ? treeNav : tabsNav)(widget, bar, panes, first, (i, focus) => {

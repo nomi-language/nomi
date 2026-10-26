@@ -47,6 +47,9 @@ type Memory struct {
 	cwd   string
 	nodes map[string]*memNode
 	log   []string
+	// read is each file whose contents a run opened, by resolved absolute
+	// path, in the order first read (Read).
+	read []string
 	// open is each handle not yet closed, by an id that keeps its order.
 	open     map[int]string
 	nextOpen int
@@ -191,6 +194,28 @@ func (m *Memory) Log() []string {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return append([]string(nil), m.log...)
+}
+
+// Read is the resolved absolute path of each file whose contents a run
+// opened, once each, in the order first read: a successful open to read
+// (read_text, read, lines, chunks, copy's source) and the first read at a
+// position of a file open_file opened. Unlike Log, it leaves out an
+// attempt that failed (a missing file, one `fs.within` refuses) and every
+// operation that reads no contents (list, metadata, read_link).
+func (m *Memory) Read() []string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return append([]string(nil), m.read...)
+}
+
+// noteRead adds abs to Read. m.mu is held.
+func (m *Memory) noteRead(abs string) {
+	for _, p := range m.read {
+		if p == abs {
+			return
+		}
+	}
+	m.read = append(m.read, abs)
 }
 
 // OpenHandles is the absolute path of each handle not yet closed, in the
@@ -435,6 +460,7 @@ func (v memView) Open(p string) (rt.ReadSource, *rt.IOError) {
 	if n.dir {
 		return rt.ReadSource{}, errOf(rt.TagIOIsADirectory, p)
 	}
+	v.m.noteRead(abs)
 	return rt.ReadSource{Name: p, R: bytes.NewReader(append([]byte(nil), n.data...)), Close: v.m.handle(lexical)}, nil
 }
 
@@ -556,12 +582,15 @@ func (v memView) createAtomically(p, lexical string) (rt.WriteSink, *rt.IOError)
 type memFile struct {
 	m       *Memory
 	lexical string
-	node    *memNode
+	// abs is the resolved path, which Read names.
+	abs  string
+	node *memNode
 }
 
 func (f *memFile) ReadAt(b []byte, off int64) (int, error) {
 	f.m.mu.Lock()
 	defer f.m.mu.Unlock()
+	f.m.noteRead(f.abs)
 	if off >= int64(len(f.node.data)) {
 		return 0, io.EOF
 	}
@@ -635,7 +664,7 @@ func (v memView) OpenFile(p string, access Access) (rt.FileSource, *rt.IOError) 
 		_, e := v.lookup(p, abs)
 		return rt.FileSource{}, e
 	}
-	f := &memFile{m: v.m, lexical: lexical, node: n}
+	f := &memFile{m: v.m, lexical: lexical, abs: abs, node: n}
 	return rt.FileSource{Name: p, F: f, Size: f.size, Writable: access != AccessRead, Close: v.m.handle(lexical)}, nil
 }
 

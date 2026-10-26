@@ -24,6 +24,25 @@ func TestInfoWords(t *testing.T) {
 	}
 }
 
+func TestReadOnlyInfo(t *testing.T) {
+	blocks := ExtractBlocks("```nomi-run read-only:photos/* manual read-only:notes/a.md read-only:\nx\n```\n", "nomi-run")
+	if len(blocks) != 1 {
+		t.Fatalf("expected one block, got %d", len(blocks))
+	}
+	b := blocks[0]
+	if got, want := b.UnknownInfo(), []string{"read-only:"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("UnknownInfo() = %#v, want %#v: a read-only: word needs a glob", got, want)
+	}
+	if got, want := b.ReadOnlyGlobs(), []string{"photos/*", "notes/a.md"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("ReadOnlyGlobs() = %#v, want %#v", got, want)
+	}
+	for name, want := range map[string]bool{"photos/beach.jpg": true, "photos/2026/x.jpg": false, "notes/a.md": true, "notes/b.md": false} {
+		if got := b.MarkedReadOnly(name); got != want {
+			t.Errorf("MarkedReadOnly(%q) = %v, want %v", name, got, want)
+		}
+	}
+}
+
 func TestShownPutsTheFailureOnTheLineAfterTheOutput(t *testing.T) {
 	for _, tc := range []struct{ output, failure, want string }{
 		{"a\nb\n", "", "a\nb\n"},

@@ -395,7 +395,7 @@ program already holds, which is how a test feeds a function that takes a
 same on every computer. [`std/path`](/reference/path/) puts paths together
 and takes them apart. It only reads the text, so it never fails:
 
-```nomi-run
+```nomi-run read-only:photos/*
 // FILE: main.nomi
 import {
     std/fs
@@ -450,7 +450,7 @@ symlinks, so it never leaves the tree. `fs.glob` returns the paths that
 match a pattern, where `*` matches within one name and `**` any number of
 directories:
 
-```nomi-run
+```nomi-run read-only:notes/* read-only:notes/2026/*
 // FILE: main.nomi
 import {
     std/fs
@@ -495,7 +495,7 @@ or a request, can reach any file: `../../etc/passwd`. `fs.within(dir, fn
 relative path starts there, and a path that leads outside, by `..` or
 through a symlink, is an error instead of a file:
 
-```nomi-run
+```nomi-run read-only:private.txt
 // FILE: main.nomi
 import {
     std/fs

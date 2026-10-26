@@ -2,6 +2,7 @@ package vmhost
 
 import (
 	"sort"
+	"strings"
 
 	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/internal/virtualproject"
@@ -33,6 +34,20 @@ func NewMemoryFiles(files map[string][]byte) *MemoryFiles {
 // Files is every file it holds now, by path: relative to `/work` for one
 // under it, absolute for any other.
 func (f *MemoryFiles) Files() map[string][]byte { return f.m.Relative() }
+
+// Read is each file whose contents a run opened, once each, in the order
+// first read, named as Files names it. A failed open and an operation
+// that reads no contents (a listing, metadata) are not reads.
+func (f *MemoryFiles) Read() []string {
+	prefix := strings.TrimSuffix(f.m.Cwd(), "/") + "/"
+	read := f.m.Read()
+	for i, p := range read {
+		if rel, under := strings.CutPrefix(p, prefix); under {
+			read[i] = rel
+		}
+	}
+	return read
+}
 
 // WithFileSystem makes the program's std/fs calls reach files rather than
 // the disk, for every run of the program. `fs_testing.run` still replaces it
