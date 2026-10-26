@@ -39,7 +39,8 @@ var rtHeld = map[string]string{
 	"dynamic.Dynamic":        TypeKey(ReflectType(reflect.TypeFor[rt.Dynamic]())),
 	"io.Reader":              TypeKey(ReflectType(reflect.TypeFor[rt.Reader]())),
 	"io.Writer":              TypeKey(ReflectType(reflect.TypeFor[rt.Writer]())),
-	"fs_host.Sandbox":        TypeKey(ReflectType(reflect.TypeFor[rt.FileSandbox]())),
+	"io.File":                TypeKey(ReflectType(reflect.TypeFor[rt.File]())),
+	"fs_host.FileSystem":     TypeKey(ReflectType(reflect.TypeFor[rt.FileSystem]())),
 }
 
 // rtGenericBase is the generic type an rt instantiation instantiates, or "".

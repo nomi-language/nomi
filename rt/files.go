@@ -9,10 +9,10 @@ import "context"
 // machine's default comes from its host on the context its frames are built
 // over (WithFiles): `nomi run` and a built executable leave it unset, which
 // stdio reads as the operating system's, and the browser and the tour
-// install an in-memory one. `fs_testing.run` replaces it for the dynamic
-// extent of one call (EnterFiles), as `io.capture` replaces stdin and
-// stdout, so tasks spawned inside inherit the replacement with the rest of
-// the spawner's frame, and a nested run takes over for its own call.
+// install an in-memory one. `fs_testing.run` and `fs.within` replace it for
+// the dynamic extent of one call (EnterFiles), as `io.capture` replaces
+// stdin and stdout, so tasks spawned inside inherit the replacement with the
+// rest of the spawner's frame, and a nested call takes over for its own.
 
 type filesKey struct{}
 
@@ -22,12 +22,12 @@ func WithFiles(ctx context.Context, files any) context.Context {
 	return context.WithValue(ctx, filesKey{}, files)
 }
 
-// EnterFiles returns the frame a call runs on with files as its file system:
+// EnterFiles returns the frame a call runs on with fs as its file system:
 // a child of parent that carries it, and every frame and task derived from
 // it does too.
-func EnterFiles(parent *Frame, files any) *Frame {
+func EnterFiles(parent *Frame, fs FileSystem) *Frame {
 	child := *parent
-	child.files = files
+	child.files = fs
 	return &child
 }
 
@@ -38,8 +38,8 @@ func FilesOf(fr *Frame) any {
 	if fr == nil {
 		return nil
 	}
-	if fr.files != nil {
-		return fr.files
+	if fs, ok := fr.files.(FileSystem); ok {
+		return fs.files
 	}
 	if fr.ctx != nil {
 		return fr.ctx.Value(filesKey{})
@@ -47,20 +47,36 @@ func FilesOf(fr *Frame) any {
 	return nil
 }
 
-// FilesReplaced reports whether a call on fr's lineage replaced the file
-// system (EnterFiles): a debugger replays such a call's file operations
-// rather than answering them from its recording, since the replacement is
-// rebuilt by the replay.
-func (fr *Frame) FilesReplaced() bool { return fr != nil && fr.files != nil }
+// FilesHeld reports whether a call on fr's lineage replaced the file system
+// with one held in memory (`fs_testing.run`'s sandbox, or `fs.within` inside
+// one): a debugger replays such a call's file operations rather than
+// answering them from its recording, since the replay builds the
+// replacement again. A replacement over the disk (`fs.within` outside a
+// sandbox) is not held: its operations are answered from the recording, as
+// the disk's are.
+func (fr *Frame) FilesHeld() bool {
+	if fr == nil {
+		return false
+	}
+	fs, ok := fr.files.(FileSystem)
+	return ok && fs.held
+}
 
-// FileSandbox is std/fs_testing's sandbox as the file system a call runs
-// against: internal/stdio's in-memory backend, which rt carries and does not
-// name. `fs_testing.run` builds one, runs its body on a frame that reaches
-// it (EnterFiles), and reads the files, the log and the open handles back.
-type FileSandbox struct{ files any }
+// FileSystem is a file system a call runs against: std/fs_testing's
+// sandbox, or the directory `fs.within` confines a call to. It wraps
+// internal/stdio's backend, which rt carries and does not name. A call runs
+// its body on a frame that reaches it (EnterFiles).
+type FileSystem struct {
+	files any
+	held  bool
+}
 
-// NewFileSandbox wraps files, a backend, as a sandbox value.
-func NewFileSandbox(files any) FileSandbox { return FileSandbox{files: files} }
+// NewFileSystem wraps files, a backend, as a file system value. held says
+// the backend keeps its files in memory, so a replay can build it again.
+func NewFileSystem(files any, held bool) FileSystem { return FileSystem{files: files, held: held} }
 
-// Files is the backend the sandbox wraps.
-func (s FileSandbox) Files() any { return s.files }
+// Files is the backend the value wraps.
+func (s FileSystem) Files() any { return s.files }
+
+// Held reports whether the backend keeps its files in memory.
+func (s FileSystem) Held() bool { return s.held }

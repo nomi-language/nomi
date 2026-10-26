@@ -482,7 +482,8 @@ var liveCrossings = map[string]bool{
 	captureKey: true, replayKey: true,
 	// `fs_testing.run`'s sandbox lives in the machine: a replay builds it
 	// again, and the file operations inside run against it again
-	// (fileCrossingKind).
+	// (fileCrossingKind). A body `fs.within` runs over the disk runs again
+	// too, and its file operations are answered from the recording.
 	sandboxKey: true, "fs_host.new_sandbox": true, "fs_host.sandbox_fail": true,
 	"fs_host.sandbox_files": true, "fs_host.sandbox_log": true, "fs_host.sandbox_open": true,
 	// A reader over data the program holds reads nothing outside it.
@@ -509,8 +510,8 @@ var outputCrossings = map[string]bool{"io.print": true, "io.write": true, "io.in
 // the recording, so stepping back never reads a file whose contents may have
 // changed or writes one twice. ok is false for every other crossing.
 func fileCrossingKind(fr *rt.Frame, name string, args []any) (kind crossingKind, ok bool) {
-	held := fr.FilesReplaced()
-	if strings.HasPrefix(name, "fs_host.") {
+	held := fr.FilesHeld()
+	if strings.HasPrefix(name, "fs_host.") || strings.HasPrefix(name, "io.File.") || name == "io.file_read" {
 		if held {
 			return crossLive, true
 		}

@@ -447,9 +447,9 @@ func Names() []string {
 		"dynamic.Dynamic.inspect",
 		"json.Json.to_dynamic",
 		"io.read_line",
-		"io.stdin",
-		"io.stdout",
-		"io.stderr",
+		"io.standard_input",
+		"io.standard_output",
+		"io.standard_error",
 		"io.Reader.read_line",
 		"io.read_up_to",
 		"io.Reader.read_all",
@@ -475,6 +475,22 @@ func Names() []string {
 		"fs_host.rename",
 		"fs_host.copy",
 		"fs_host.metadata",
+		"fs_host.link_metadata",
+		"fs_host.create_symlink",
+		"fs_host.read_link",
+		"fs_host.set_mode",
+		"fs_host.open_file",
+		"fs_host.within",
+		"fs_host.release",
+		"io.file_read",
+		"io.File.read_at",
+		"io.File.write",
+		"io.File.write_at",
+		"io.File.seek",
+		"io.File.position",
+		"io.File.size",
+		"io.File.truncate",
+		"io.File.close",
 		"fs_host.temp_dir",
 		"fs_host.make_temp_dir",
 		"fs_host.current_dir",
@@ -855,9 +871,9 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"dynamic.Dynamic.inspect":              b.fn364,
 		"json.Json.to_dynamic":                 b.fn365,
 		"io.read_line":                         b.fn366,
-		"io.stdin":                             b.fn372,
-		"io.stdout":                            b.fn374,
-		"io.stderr":                            b.fn376,
+		"io.standard_input":                    b.fn372,
+		"io.standard_output":                   b.fn374,
+		"io.standard_error":                    b.fn376,
 		"io.Reader.read_line":                  b.fn377,
 		"io.read_up_to":                        b.fn379,
 		"io.Reader.read_all":                   b.fn384,
@@ -883,14 +899,30 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"fs_host.rename":                       b.fn423,
 		"fs_host.copy":                         b.fn424,
 		"fs_host.metadata":                     b.fn425,
-		"fs_host.temp_dir":                     b.fn430,
-		"fs_host.make_temp_dir":                b.fn431,
-		"fs_host.current_dir":                  b.fn432,
-		"fs_host.new_sandbox":                  b.fn433,
-		"fs_host.sandbox_fail":                 b.fn437,
-		"fs_host.sandbox_files":                b.fn440,
-		"fs_host.sandbox_log":                  b.fn442,
-		"fs_host.sandbox_open":                 b.fn443,
+		"fs_host.link_metadata":                b.fn430,
+		"fs_host.create_symlink":               b.fn431,
+		"fs_host.read_link":                    b.fn432,
+		"fs_host.set_mode":                     b.fn433,
+		"fs_host.open_file":                    b.fn434,
+		"fs_host.within":                       b.fn439,
+		"fs_host.release":                      b.fn444,
+		"io.file_read":                         b.fn446,
+		"io.File.read_at":                      b.fn448,
+		"io.File.write":                        b.fn449,
+		"io.File.write_at":                     b.fn450,
+		"io.File.seek":                         b.fn451,
+		"io.File.position":                     b.fn452,
+		"io.File.size":                         b.fn453,
+		"io.File.truncate":                     b.fn454,
+		"io.File.close":                        b.fn455,
+		"fs_host.temp_dir":                     b.fn456,
+		"fs_host.make_temp_dir":                b.fn457,
+		"fs_host.current_dir":                  b.fn458,
+		"fs_host.new_sandbox":                  b.fn459,
+		"fs_host.sandbox_fail":                 b.fn463,
+		"fs_host.sandbox_files":                b.fn465,
+		"fs_host.sandbox_log":                  b.fn467,
+		"fs_host.sandbox_open":                 b.fn468,
 	}, nil
 }
 
@@ -7659,10 +7691,10 @@ func (b *bound) out373(v rt.Reader) (rt.Value, error) {
 	return v, nil
 }
 
-// fn372 adapts io.stdin: stdin() -> Reader
+// fn372 adapts io.standard_input: standard_input() -> Reader
 func (b *bound) fn372(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
-		return nil, hostadapt.Arity("io.stdin", 0, len(args))
+		return nil, hostadapt.Arity("io.standard_input", 0, len(args))
 	}
 	r0 := rt.IOStdin()
 	v0, err := b.out373(r0)
@@ -7677,10 +7709,10 @@ func (b *bound) out375(v rt.Writer) (rt.Value, error) {
 	return v, nil
 }
 
-// fn374 adapts io.stdout: stdout() -> Writer
+// fn374 adapts io.standard_output: standard_output() -> Writer
 func (b *bound) fn374(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
-		return nil, hostadapt.Arity("io.stdout", 0, len(args))
+		return nil, hostadapt.Arity("io.standard_output", 0, len(args))
 	}
 	r0 := rt.IOStdout()
 	v0, err := b.out375(r0)
@@ -7690,10 +7722,10 @@ func (b *bound) fn374(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn376 adapts io.stderr: stderr() -> Writer
+// fn376 adapts io.standard_error: standard_error() -> Writer
 func (b *bound) fn376(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
-		return nil, hostadapt.Arity("io.stderr", 0, len(args))
+		return nil, hostadapt.Arity("io.standard_error", 0, len(args))
 	}
 	r0 := rt.IOStderr()
 	v0, err := b.out375(r0)
@@ -8417,8 +8449,398 @@ func (b *bound) fn425(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn430 adapts fs_host.temp_dir: temp_dir() -> String
+// fn430 adapts fs_host.link_metadata: link_metadata(path: String) -> Result<List<Int>, Error>
 func (b *bound) fn430(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("fs_host.link_metadata", 1, len(args))
+	}
+	a0, err := b.in38(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("fs_host.link_metadata", 0, err)
+	}
+	r0 := stdio.LinkMetadata(fr, a0)
+	v0, err := b.out426(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// fn431 adapts fs_host.create_symlink: create_symlink(path: String, target: String) -> Result<Unit, Error>
+func (b *bound) fn431(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("fs_host.create_symlink", 2, len(args))
+	}
+	a0, err := b.in38(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("fs_host.create_symlink", 0, err)
+	}
+	a1, err := b.in38(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Arg("fs_host.create_symlink", 1, err)
+	}
+	r0 := stdio.CreateSymlink(fr, a0, a1)
+	v0, err := b.out395(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// fn432 adapts fs_host.read_link: read_link(path: String) -> Result<String, Error>
+func (b *bound) fn432(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("fs_host.read_link", 1, len(args))
+	}
+	a0, err := b.in38(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("fs_host.read_link", 0, err)
+	}
+	r0 := stdio.ReadLink(fr, a0)
+	v0, err := b.out388(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// fn433 adapts fs_host.set_mode: set_mode(path: String, mode: Int) -> Result<Unit, Error>
+func (b *bound) fn433(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("fs_host.set_mode", 2, len(args))
+	}
+	a0, err := b.in38(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("fs_host.set_mode", 0, err)
+	}
+	a1, err := b.in37(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Arg("fs_host.set_mode", 1, err)
+	}
+	r0 := stdio.SetMode(fr, a0, a1)
+	v0, err := b.out395(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// out436 builds a File from Go rt.File.
+func (b *bound) out436(v rt.File) (rt.Value, error) {
+	return v, nil
+}
+
+// out435 builds a Result<File, Error> from Go rt.Result[rt.File, rt.IOError].
+func (b *bound) out435(v rt.Result[rt.File, rt.IOError]) (rt.Value, error) {
+	switch v.Tag {
+	case rt.TagOk:
+		r := b.d30.NewVariant(0)
+		w437, err := b.out436(v.Ok)
+		if err != nil {
+			return nil, fmt.Errorf("Ok: %w", err)
+		}
+		r.R[0] = w437
+		return r, nil
+	case rt.TagErr:
+		r := b.d30.NewVariant(1)
+		w438, err := b.out370(v.Err)
+		if err != nil {
+			return nil, fmt.Errorf("Err: %w", err)
+		}
+		r.R[0] = w438
+		return r, nil
+	}
+	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
+}
+
+// fn434 adapts fs_host.open_file: open_file(path: String, access: Int) -> Result<File, Error>
+func (b *bound) fn434(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("fs_host.open_file", 2, len(args))
+	}
+	a0, err := b.in38(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("fs_host.open_file", 0, err)
+	}
+	a1, err := b.in37(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Arg("fs_host.open_file", 1, err)
+	}
+	r0 := stdio.OpenFile(fr, a0, a1)
+	v0, err := b.out435(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// out441 builds a FileSystem from Go rt.FileSystem.
+func (b *bound) out441(v rt.FileSystem) (rt.Value, error) {
+	return v, nil
+}
+
+// out440 builds a Result<FileSystem, Error> from Go rt.Result[rt.FileSystem, rt.IOError].
+func (b *bound) out440(v rt.Result[rt.FileSystem, rt.IOError]) (rt.Value, error) {
+	switch v.Tag {
+	case rt.TagOk:
+		r := b.d30.NewVariant(0)
+		w442, err := b.out441(v.Ok)
+		if err != nil {
+			return nil, fmt.Errorf("Ok: %w", err)
+		}
+		r.R[0] = w442
+		return r, nil
+	case rt.TagErr:
+		r := b.d30.NewVariant(1)
+		w443, err := b.out370(v.Err)
+		if err != nil {
+			return nil, fmt.Errorf("Err: %w", err)
+		}
+		r.R[0] = w443
+		return r, nil
+	}
+	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
+}
+
+// fn439 adapts fs_host.within: within(dir: String) -> Result<FileSystem, Error>
+func (b *bound) fn439(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("fs_host.within", 1, len(args))
+	}
+	a0, err := b.in38(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("fs_host.within", 0, err)
+	}
+	r0 := stdio.Within(fr, a0)
+	v0, err := b.out440(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// in445 reads a FileSystem as Go rt.FileSystem.
+func (b *bound) in445(fr *rt.Frame, v rt.Value) (out rt.FileSystem, err error) {
+	x, ok := v.(rt.FileSystem)
+	if !ok {
+		return out, hostadapt.Want("FileSystem", v)
+	}
+	return x, nil
+}
+
+// fn444 adapts fs_host.release: release(files: FileSystem) -> Unit
+func (b *bound) fn444(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("fs_host.release", 1, len(args))
+	}
+	a0, err := b.in445(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("fs_host.release", 0, err)
+	}
+	r0 := stdio.Release(a0)
+	v0, err := b.out134(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// in447 reads a File as Go rt.File.
+func (b *bound) in447(fr *rt.Frame, v rt.Value) (out rt.File, err error) {
+	x, ok := v.(rt.File)
+	if !ok {
+		return out, hostadapt.Want("File", v)
+	}
+	return x, nil
+}
+
+// fn446 adapts io.file_read: file_read(f: File, max: Int) -> Result<Maybe<Bytes>, Error>
+func (b *bound) fn446(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("io.file_read", 2, len(args))
+	}
+	a0, err := b.in447(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("io.file_read", 0, err)
+	}
+	a1, err := b.in37(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Arg("io.file_read", 1, err)
+	}
+	r0 := rt.FileRead(a0, a1)
+	v0, err := b.out380(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// fn448 adapts io.File.read_at: read_at(f: File, position: Int, max: Int) -> Result<Maybe<Bytes>, Error>
+func (b *bound) fn448(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 3 {
+		return nil, hostadapt.Arity("io.File.read_at", 3, len(args))
+	}
+	a0, err := b.in447(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("io.File.read_at", 0, err)
+	}
+	a1, err := b.in37(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Arg("io.File.read_at", 1, err)
+	}
+	a2, err := b.in37(fr, args[2])
+	if err != nil {
+		return nil, hostadapt.Arg("io.File.read_at", 2, err)
+	}
+	r0 := rt.FileReadAt(a0, a1, a2)
+	v0, err := b.out380(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// fn449 adapts io.File.write: write(f: File, data: Bytes) -> Result<Unit, Error>
+func (b *bound) fn449(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("io.File.write", 2, len(args))
+	}
+	a0, err := b.in447(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("io.File.write", 0, err)
+	}
+	a1, err := b.in202(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Arg("io.File.write", 1, err)
+	}
+	r0 := rt.FileWrite(a0, a1)
+	v0, err := b.out395(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// fn450 adapts io.File.write_at: write_at(f: File, position: Int, data: Bytes) -> Result<Unit, Error>
+func (b *bound) fn450(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 3 {
+		return nil, hostadapt.Arity("io.File.write_at", 3, len(args))
+	}
+	a0, err := b.in447(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("io.File.write_at", 0, err)
+	}
+	a1, err := b.in37(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Arg("io.File.write_at", 1, err)
+	}
+	a2, err := b.in202(fr, args[2])
+	if err != nil {
+		return nil, hostadapt.Arg("io.File.write_at", 2, err)
+	}
+	r0 := rt.FileWriteAt(a0, a1, a2)
+	v0, err := b.out395(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// fn451 adapts io.File.seek: seek(f: File, position: Int) -> Result<Unit, Error>
+func (b *bound) fn451(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("io.File.seek", 2, len(args))
+	}
+	a0, err := b.in447(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("io.File.seek", 0, err)
+	}
+	a1, err := b.in37(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Arg("io.File.seek", 1, err)
+	}
+	r0 := rt.FileSeek(a0, a1)
+	v0, err := b.out395(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// fn452 adapts io.File.position: position(f: File) -> Result<Int, Error>
+func (b *bound) fn452(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("io.File.position", 1, len(args))
+	}
+	a0, err := b.in447(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("io.File.position", 0, err)
+	}
+	r0 := rt.FilePosition(a0)
+	v0, err := b.out392(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// fn453 adapts io.File.size: size(f: File) -> Result<Int, Error>
+func (b *bound) fn453(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("io.File.size", 1, len(args))
+	}
+	a0, err := b.in447(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("io.File.size", 0, err)
+	}
+	r0 := rt.FileSize(a0)
+	v0, err := b.out392(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// fn454 adapts io.File.truncate: truncate(f: File, size: Int) -> Result<Unit, Error>
+func (b *bound) fn454(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("io.File.truncate", 2, len(args))
+	}
+	a0, err := b.in447(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("io.File.truncate", 0, err)
+	}
+	a1, err := b.in37(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Arg("io.File.truncate", 1, err)
+	}
+	r0 := rt.FileTruncate(a0, a1)
+	v0, err := b.out395(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// fn455 adapts io.File.close: close(f: File) -> Result<Unit, Error>
+func (b *bound) fn455(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("io.File.close", 1, len(args))
+	}
+	a0, err := b.in447(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Arg("io.File.close", 0, err)
+	}
+	r0 := rt.FileClose(a0)
+	v0, err := b.out395(r0)
+	if err != nil {
+		return nil, err
+	}
+	return v0, nil
+}
+
+// fn456 adapts fs_host.temp_dir: temp_dir() -> String
+func (b *bound) fn456(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("fs_host.temp_dir", 0, len(args))
 	}
@@ -8430,8 +8852,8 @@ func (b *bound) fn430(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn431 adapts fs_host.make_temp_dir: make_temp_dir() -> Result<String, Error>
-func (b *bound) fn431(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn457 adapts fs_host.make_temp_dir: make_temp_dir() -> Result<String, Error>
+func (b *bound) fn457(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("fs_host.make_temp_dir", 0, len(args))
 	}
@@ -8443,8 +8865,8 @@ func (b *bound) fn431(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn432 adapts fs_host.current_dir: current_dir() -> Result<String, Error>
-func (b *bound) fn432(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn458 adapts fs_host.current_dir: current_dir() -> Result<String, Error>
+func (b *bound) fn458(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("fs_host.current_dir", 0, len(args))
 	}
@@ -8456,8 +8878,8 @@ func (b *bound) fn432(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// in434 reads a Map<String, Bytes> as Go rt.Map[string, rt.Bytes].
-func (b *bound) in434(fr *rt.Frame, v rt.Value) (out rt.Map[string, rt.Bytes], err error) {
+// in460 reads a Map<String, Bytes> as Go rt.Map[string, rt.Bytes].
+func (b *bound) in460(fr *rt.Frame, v rt.Value) (out rt.Map[string, rt.Bytes], err error) {
 	m, ok := v.(rt.Map[any, any])
 	if !ok {
 		return out, hostadapt.Want("Map<String, Bytes>", v)
@@ -8478,8 +8900,8 @@ func (b *bound) in434(fr *rt.Frame, v rt.Value) (out rt.Map[string, rt.Bytes], e
 	return rt.MapOf(rt.HashString, rt.Eq[string], conv), nil
 }
 
-// in435 reads a List<String> as Go *rt.List[string].
-func (b *bound) in435(fr *rt.Frame, v rt.Value) (out *rt.List[string], err error) {
+// in461 reads a List<String> as Go *rt.List[string].
+func (b *bound) in461(fr *rt.Frame, v rt.Value) (out *rt.List[string], err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -8500,47 +8922,59 @@ func (b *bound) in435(fr *rt.Frame, v rt.Value) (out *rt.List[string], err error
 	return out, nil
 }
 
-// out436 builds a Sandbox from Go rt.FileSandbox.
-func (b *bound) out436(v rt.FileSandbox) (rt.Value, error) {
-	return v, nil
+// in462 reads a Map<String, String> as Go rt.Map[string, string].
+func (b *bound) in462(fr *rt.Frame, v rt.Value) (out rt.Map[string, string], err error) {
+	m, ok := v.(rt.Map[any, any])
+	if !ok {
+		return out, hostadapt.Want("Map<String, String>", v)
+	}
+	ents := rt.MapEntries(m)
+	conv := make([]rt.MapEntry[string, string], len(ents))
+	for i, e := range ents {
+		k, err := b.in38(fr, e.Key)
+		if err != nil {
+			return out, fmt.Errorf("key %d: %w", i, err)
+		}
+		x, err := b.in38(fr, e.Val)
+		if err != nil {
+			return out, fmt.Errorf("value %d: %w", i, err)
+		}
+		conv[i] = rt.MapEntry[string, string]{Key: k, Val: x}
+	}
+	return rt.MapOf(rt.HashString, rt.Eq[string], conv), nil
 }
 
-// fn433 adapts fs_host.new_sandbox: new_sandbox(cwd: String, files: Map<String, Bytes>, dirs: List<String>) -> Sandbox
-func (b *bound) fn433(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	if len(args) != 3 {
-		return nil, hostadapt.Arity("fs_host.new_sandbox", 3, len(args))
+// fn459 adapts fs_host.new_sandbox: new_sandbox(cwd: String, files: Map<String, Bytes>, dirs: List<String>, links: Map<String, String>) -> FileSystem
+func (b *bound) fn459(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 4 {
+		return nil, hostadapt.Arity("fs_host.new_sandbox", 4, len(args))
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("fs_host.new_sandbox", 0, err)
 	}
-	a1, err := b.in434(fr, args[1])
+	a1, err := b.in460(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Arg("fs_host.new_sandbox", 1, err)
 	}
-	a2, err := b.in435(fr, args[2])
+	a2, err := b.in461(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Arg("fs_host.new_sandbox", 2, err)
 	}
-	r0 := stdio.NewSandbox(a0, a1, a2)
-	v0, err := b.out436(r0)
+	a3, err := b.in462(fr, args[3])
+	if err != nil {
+		return nil, hostadapt.Arg("fs_host.new_sandbox", 3, err)
+	}
+	r0 := stdio.NewSandbox(a0, a1, a2, a3)
+	v0, err := b.out441(r0)
 	if err != nil {
 		return nil, err
 	}
 	return v0, nil
 }
 
-// in438 reads a Sandbox as Go rt.FileSandbox.
-func (b *bound) in438(fr *rt.Frame, v rt.Value) (out rt.FileSandbox, err error) {
-	x, ok := v.(rt.FileSandbox)
-	if !ok {
-		return out, hostadapt.Want("Sandbox", v)
-	}
-	return x, nil
-}
-
-// in439 reads a Error as Go rt.IOError.
-func (b *bound) in439(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
+// in464 reads a Error as Go rt.IOError.
+func (b *bound) in464(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 	r, tag, err := hostadapt.Variant(v, "io.Error")
 	if err != nil {
 		return out, err
@@ -8772,12 +9206,12 @@ func (b *bound) in439(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 	return out, nil
 }
 
-// fn437 adapts fs_host.sandbox_fail: sandbox_fail(sandbox: Sandbox, path: String, operation: Int, error: Error, nth: Int) -> Unit
-func (b *bound) fn437(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn463 adapts fs_host.sandbox_fail: sandbox_fail(sandbox: FileSystem, path: String, operation: Int, error: Error, nth: Int) -> Unit
+func (b *bound) fn463(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 5 {
 		return nil, hostadapt.Arity("fs_host.sandbox_fail", 5, len(args))
 	}
-	a0, err := b.in438(fr, args[0])
+	a0, err := b.in445(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("fs_host.sandbox_fail", 0, err)
 	}
@@ -8789,7 +9223,7 @@ func (b *bound) fn437(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("fs_host.sandbox_fail", 2, err)
 	}
-	a3, err := b.in439(fr, args[3])
+	a3, err := b.in464(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Arg("fs_host.sandbox_fail", 3, err)
 	}
@@ -8805,8 +9239,8 @@ func (b *bound) fn437(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out441 builds a Map<String, Bytes> from Go rt.Map[string, rt.Bytes].
-func (b *bound) out441(v rt.Map[string, rt.Bytes]) (rt.Value, error) {
+// out466 builds a Map<String, Bytes> from Go rt.Map[string, rt.Bytes].
+func (b *bound) out466(v rt.Map[string, rt.Bytes]) (rt.Value, error) {
 	ents := rt.MapEntries(v)
 	conv := make([]rt.MapEntry[any, any], len(ents))
 	for i, e := range ents {
@@ -8823,29 +9257,29 @@ func (b *bound) out441(v rt.Map[string, rt.Bytes]) (rt.Value, error) {
 	return rt.MapOf(rt.Hash, rt.Equal, conv), nil
 }
 
-// fn440 adapts fs_host.sandbox_files: sandbox_files(sandbox: Sandbox) -> Map<String, Bytes>
-func (b *bound) fn440(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn465 adapts fs_host.sandbox_files: sandbox_files(sandbox: FileSystem) -> Map<String, Bytes>
+func (b *bound) fn465(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("fs_host.sandbox_files", 1, len(args))
 	}
-	a0, err := b.in438(fr, args[0])
+	a0, err := b.in445(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("fs_host.sandbox_files", 0, err)
 	}
 	r0 := stdio.SandboxFiles(a0)
-	v0, err := b.out441(r0)
+	v0, err := b.out466(r0)
 	if err != nil {
 		return nil, err
 	}
 	return v0, nil
 }
 
-// fn442 adapts fs_host.sandbox_log: sandbox_log(sandbox: Sandbox) -> List<String>
-func (b *bound) fn442(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn467 adapts fs_host.sandbox_log: sandbox_log(sandbox: FileSystem) -> List<String>
+func (b *bound) fn467(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("fs_host.sandbox_log", 1, len(args))
 	}
-	a0, err := b.in438(fr, args[0])
+	a0, err := b.in445(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("fs_host.sandbox_log", 0, err)
 	}
@@ -8857,12 +9291,12 @@ func (b *bound) fn442(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn443 adapts fs_host.sandbox_open: sandbox_open(sandbox: Sandbox) -> List<String>
-func (b *bound) fn443(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn468 adapts fs_host.sandbox_open: sandbox_open(sandbox: FileSystem) -> List<String>
+func (b *bound) fn468(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("fs_host.sandbox_open", 1, len(args))
 	}
-	a0, err := b.in438(fr, args[0])
+	a0, err := b.in445(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("fs_host.sandbox_open", 0, err)
 	}

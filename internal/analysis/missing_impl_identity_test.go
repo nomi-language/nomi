@@ -256,7 +256,7 @@ func TestImplIdentity_TheFallbackPopulationIsClosed(t *testing.T) {
 // claims and the identity index cannot judge, measured over the stdlib.
 //
 // They are the impls whose headers write type arguments: the 38 OPERATOR
-// pairs, String's Contains, and std/fs's `Lines` and `Chunks` as
+// pairs, String's Contains, and std/fs's `Lines`, `Chunks` and `Walk` as
 // `Iter<Result<...>>`. One mechanism explains the whole set:
 // `ImplBlockInterfaceKey` spells such an impl with its type arguments
 // (`Add<Days, Date>`, `Contains<Regex>`), while `Impls` and `ImplManifest`
@@ -279,7 +279,7 @@ const implIdentityFallbackPopulation = "Bytes/Add Chunks/Iter Date/Add Date/Subt
 	"Int/Multiply Int/Subtract Lines/Iter List/Add Map/Add Money/Add Money/Multiply " +
 	"Money/Subtract NaiveDateTime/Add " +
 	"NaiveDateTime/Subtract OffsetDateTime/Add OffsetDateTime/Subtract " +
-	"Set/Add Set/Subtract Statement/Add String/Add String/Contains Time/Add Time/Subtract Vector/Add"
+	"Set/Add Set/Subtract Statement/Add String/Add String/Contains Time/Add Time/Subtract Vector/Add Walk/Iter"
 
 // A user type that shares a name with a std type implementing an operator
 // interface keeps its own inherent function of the operator's name:

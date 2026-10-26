@@ -7565,8 +7565,8 @@ Batteries-included philosophy (like Go): minimize the need for third-party depen
 | `iter` | The `Iter` interface and every generic iteration owner function, plus `Iter.loop` |
 | `maybe`, `results` | `Maybe`, `Result`, `Infallible` |
 | `add`, `subtract`, `multiply`, `divide`, `comparable`, `equatable`, `hashable`, `discrete`, `steppable`, `variants`, `display`, `debug`, `structs`, `type` | The core interfaces, `Ordering`, `Direction`, and `Type<T>` |
-| `io` | Standard output and error (`print`, `write` with no trailing newline, `inspect`, `eprint`, `ewrite`), `read_line`, the stream types `Reader` and `Writer` with the standard streams as values, `Error`, and `capture` and `replay`, which run a function against given input and collect what it prints (§36); *Standard streams* below |
-| `fs`, `path` | Files and directories by path (`read_text`, `write_text` with a `WriteMode`, `lines`, `with_reader`, `with_writer`, `list`, `metadata`, ...), and paths as `String`s with `/` on every system; *Files* below |
+| `io` | Standard output and error (`print`, `write` with no trailing newline, `inspect`, `eprint`, `ewrite`), `read_line`, the stream types `Reader` and `Writer` with the standard streams as values, `File` (reads and writes at a position), `Error`, and `capture` and `replay`, which run a function against given input and collect what it prints (§36); *Standard streams* below |
+| `fs`, `path` | Files and directories by path (`read_text`, `write_text` with a `WriteMode`, `lines`, `with_reader`, `with_writer`, `list`, `walk`, `glob`, `metadata`, symlinks, `open_file`, `within`, ...), and paths as `String`s with `/` on every system; *Files* below |
 | `fs_testing` | `fs_testing.run`, which runs a function against an in-memory sandbox, and the conformance rules every file system std/fs reaches keeps (§36) |
 | `process` | `Exit`, what a `main` or a boot returns in its `Err` to choose the exit status (§26, *Entry callbacks*) |
 | `tasks`, `channels`, `supervisors`, `timer`, `context`, `startup` | Structured concurrency (§20), `timer.sleep`, `Context` (§28), `Startup` (§27) |
@@ -7588,7 +7588,7 @@ Not in the stdlib: math functions beyond the numeric types' own (no trigonometry
 
 `io.read_line() -> Result<Maybe<String>, io.Error>` reads the next line of standard input, without its `\n` and a `\r` before it. It answers `Ok(None)` at the end of the input, so a loop ends on `Ok(Some(line)) = io.read_line() else { break }` and a `try io.read_line()` does not treat the end as a failure. A last line with no newline is still a line. A line that is not UTF-8 is `Err(#io.Error.InvalidText{path: "<stdin>", offset})`, `offset` the byte offset of its first bad sequence within the line; the lines after it read as usual.
 
-The three standard streams are also values: `io.stdin() -> Reader`, `io.stdout() -> Writer` and `io.stderr() -> Writer`, of the host types `io.Reader` and `io.Writer`. A stream value names the stream outside the program and never changes; using it moves the stream on. `Reader.read_line(r)` on standard input answers what `io.read_line()` answers and reads from the same buffer. A write to `io.stdout()` lands in order with `io.print`'s. Inside `io.capture` the handles reach the capture as `io.print` and `io.read_line` do.
+The three standard streams are also values: `once` constants `io.stdin: Reader`, `io.stdout: Writer` and `io.stderr: Writer`, of the host types `io.Reader` and `io.Writer`, written with no parentheses (`Writer.print(io.stderr, "warning")`). A stream value names the stream outside the program and never changes; using it moves the stream on, and where a use goes is decided when it is made, so a value read before an `io.capture` began writes into the capture inside it. `Reader.read_line(r)` on standard input answers what `io.read_line()` answers and reads from the same buffer. A write to `io.stdout` lands in order with `io.print`'s. Inside `io.capture` the handles reach the capture as `io.print` and `io.read_line` do.
 
 A `Reader` is read with `Reader.read_line(r) -> Result<Maybe<String>, io.Error>` (the next line, as `io.read_line` reads one), `Reader.read(r, max: 65536) -> Result<Maybe<Bytes>, io.Error>` (at least one and at most `max` bytes, `Ok(None)` at the end; `max` below 1 is a trap), `Reader.read_all(r) -> Result<Bytes, io.Error>` and `Reader.read_all_text(r) -> Result<String, io.Error>` (everything left; bytes that are not UTF-8 are `InvalidText` with the offset from where the read began), and `Reader.copy_to(r, w) -> Result<Int, io.Error>`, which writes everything left to a writer a piece at a time and answers the byte count. `Reader.from_bytes(data)` and `Reader.from_text(text)` read data the program holds. A `Writer` is written with `Writer.write(w, bytes)`, `Writer.write_text(w, text)` and `Writer.print(w, x)` (`x`'s `Display` text and a newline), each `-> Result<Unit, io.Error>`. A one-shot stream is not an `Iter`, since an `Iter` can run again from its start; a loop pulls it inside `Iter.loop`.
 
@@ -7603,10 +7603,13 @@ A writer over a file is buffered: `Writer.flush(w)` sends what it holds on, and 
 - `fs.read(path) -> Result<Bytes, io.Error>` and `fs.read_text(path) -> Result<String, io.Error>` read a whole file; bytes that are not UTF-8 are `InvalidText` with the offset from the file's start. A directory is `IsADirectory`.
 - `fs.write(path, data, mode: WriteMode = .Replace)` and `fs.write_text(path, text, mode: .Replace)` write one, `-> Result<Unit, io.Error>`. `WriteMode` is `Replace` (create, or empty an existing file), `ReplaceAtomically` (write a temporary file beside it and rename it over the path when the write ends, so a reader sees the old contents or the new; a write that fails leaves the old file), `Append` (create when missing, write at the end) and `New` (fail with `AlreadyExists` when something is at the path). A new file's permissions are `0o644`, and an atomic write keeps the old file's. A write into a missing directory is `NotFound` naming the directory.
 - `fs.lines(path) -> Iter<Result<String, io.Error>>` is the file's lines, each without its `\n` and a `\r` before it, a last line with no newline included; `fs.chunks(path, size: 65536) -> Iter<Result<Bytes, io.Error>>` is the file in pieces of at most `size` bytes. Each run of the iterator opens the file, reads it and closes it, so it can run again and reads the file again; a consumer that stops early closes the file as it stops. A failure, a missing file or a line that is not UTF-8, is the last item.
-- `fs.open(path) -> Result<Reader, io.Error>` and `fs.create(path, mode: .Replace) -> Result<Writer, io.Error>` open a file as a stream. `fs.with_reader(path, body)` opens it, calls `body: (Reader) -> Result<T, io.Error>` and closes the reader however `body` ends. `fs.with_writer(path, body, mode: .Replace)` creates it and calls `body: (Writer) -> Result<T, io.Error>`; after an `Ok` it closes the writer and answers a failed close as its error, and after an `Err` or a trap it gives the write up, so an atomic write leaves the old file.
-- `fs.list(dir) -> Result<List<Entry>, io.Error>` is a directory's entries sorted by name, each an `Entry {path, name, kind}` whose `path` is `dir` and `name` joined with `/` and whose `kind` is a `Kind` (`File`, `Directory`, `Symlink`, `Other`). A name that is not UTF-8 fails the listing with `InvalidPath`. `fs.create_dir(path, parents: False)` makes a directory; with `parents: True` it makes the missing ones above it and is content when the directory exists. `fs.remove(path)` removes a file or an empty directory (`DirectoryNotEmpty` otherwise), `fs.remove_all(path)` removes a tree and is `Ok` when nothing is there, `fs.rename(from, to)` replaces a file at `to`, and `fs.copy(from, to)` copies a file over `to`.
-- `fs.metadata(path) -> Result<Metadata, io.Error>` follows symlinks and answers `Metadata {kind, size, modified: Instant, mode}`. `fs.exists?(path) -> Result<Bool, io.Error>` is `Ok(False)` for `NotFound` alone, since a refusal is not absence.
+- `fs.open(path) -> Result<Reader, io.Error>` and `fs.create(path, mode: .Replace) -> Result<Writer, io.Error>` open a file as a stream. `fs.with_reader(path, body)` opens it, calls `body: (Reader) -> Result<T, io.Error>` and closes the reader however `body` ends. `fs.with_writer(path, mode: .Replace, body)` creates it and calls `body: (Writer) -> Result<T, io.Error>`; after an `Ok` it closes the writer and answers a failed close as its error, and after an `Err` or a trap it gives the write up, so an atomic write leaves the old file. `body` is the last parameter, so a lambda written last routes to it whether or not `mode` is named before it (§5, *Lambdas at Call Sites*).
+- `fs.open_file(path, access: Access = .Read) -> Result<io.File, io.Error>` opens a file for reads and writes at a position. `Access` is `Read` (a write is `PermissionDenied`), `ReadWrite` (the file must exist) or `Create` (made empty when missing, kept when not). An `io.File` is not a stream: it has no buffer, every call is one operation on the file, and a write is in the file when the call returns. `File.read(f, max: 65536)` and `File.write(f, data)` start at the file's position and move it past what they read or wrote; `File.read_at(f, position, max)` and `File.write_at(f, position, data)` name their own and leave it; `File.seek(f, position)`, `File.position(f)`, `File.size(f)` and `File.truncate(f, size)` move, read and change it, all `-> Result<_, io.Error>`. A read at or past the end is `Ok(None)`, and a write past the end fills the gap with zero bytes. `File.close` closes it, after which every call is `Closed`; `fs.with_file(path, access: .Read, body)` opens it, calls `body: (io.File) -> Result<T, io.Error>` and closes it however `body` ends, answering a failed close after an `Ok`.
+- `fs.list(dir) -> Result<List<Entry>, io.Error>` is a directory's entries sorted by name, each an `Entry {path, name, kind}` whose `path` is `dir` and `name` joined with `/` and whose `kind` is a `Kind` (`File`, `Directory`, `Symlink`, `Other`). A name that is not UTF-8 fails the listing with `InvalidPath`, naming the entry with U+FFFD in place of each bad sequence. A symlink is listed as `Symlink` whatever it points to. `fs.create_dir(path, parents: False)` makes a directory; with `parents: True` it makes the missing ones above it and is content when the directory exists. `fs.remove(path)` removes a file, a symlink or an empty directory (`DirectoryNotEmpty` otherwise), `fs.remove_all(path)` removes a tree, following no symlink in it, and is `Ok` when nothing is there, `fs.rename(from, to)` replaces a file at `to` and moves a symlink rather than what it points to, and `fs.copy(from, to)` copies a file over `to`, reading through a symlink at `from`.
+- `fs.walk(root) -> Iter<Result<Entry, io.Error>>` is every entry under `root`, depth first: each directory's entries in name order, a directory's own entries right after it. It follows no symlink. Each run lists the directories again; a directory that cannot be listed is an `Err` item where its entries would be and the walk goes on, and a name that is not UTF-8 is an `InvalidPath` item. `fs.glob(pattern) -> Result<List<String>, io.Error>` is the paths that match `pattern` by `path.match?`'s rule (`*` within a name, `?`, `[set]`, a `**` name for any number of directories, a name starting with `.` only for a pattern name starting with `.`), sorted: the entries `fs.walk` finds under the longest leading part of the pattern with no wildcard, no deeper than the pattern reaches when it has no `**`. A pattern with no wildcard answers itself when something is at it, and nothing under a missing directory is `Ok([])`.
+- `fs.metadata(path) -> Result<Metadata, io.Error>` follows symlinks and answers `Metadata {kind, size, modified: Instant, mode}`; `fs.link_metadata(path)` describes a symlink as itself (`kind: Symlink`, the size of its target's text). `fs.create_symlink(path, target)` makes a symlink at `path` to `target` as written, which need not exist (a relative target is resolved from the link's directory when followed), `fs.read_link(path) -> Result<String, io.Error>` is that target (`Other` with code `EINVAL` for anything else), and `fs.set_mode(path, mode)` sets the permission bits, 0 to `0o777` (`Other` with `EINVAL` outside), following a symlink. Reads, writes, `metadata` and `exists?` follow symlinks; a path through more than 40 is `Other` with code `ELOOP`. `fs.exists?(path) -> Result<Bool, io.Error>` is `Ok(False)` for `NotFound` alone, since a refusal is not absence.
 - `fs.temp_dir() -> String` is where temporary directories go, and `fs.with_temp_dir(body)` makes a fresh one, calls `body: (String) -> Result<T, io.Error>` with its path, and removes it and everything in it however `body` ends.
+- `fs.within(dir, body)` calls `body: () -> Result<T, io.Error>` with every std/fs call in it, and in the tasks it starts, confined to the directory `dir` (`NotFound` or `NotADirectory` when `dir` is not one). Inside, a relative path is under `dir`, an absolute path must be under it, and `fs.current_dir()` answers `dir` made absolute. A path that leads outside `dir`, by `..` or through a symlink, and any absolute symlink, is `InvalidPath` with the reason `the path leads outside the directory fs.within confines calls to`, and reaches nothing. `fs.with_temp_dir` inside is `Unsupported {operation: "fs.with_temp_dir", target: "fs.within"}`. A `within` inside another confines further. On the operating system's file system it is Go's `os.Root`, which resolves each name under the directory as it opens it, so a symlink changed during the call cannot lead out either.
 
 The functions reach the file system the running call is given. A native program and a `wasip1/wasm` module reach the operating system's (under WASI, the directories the runner opens for it). A `js/wasm` module reaches one in memory, whose working directory is `/work`: empty under Go's Node loader, and seeded by `run`'s `files` option in the browser (§25, *Web pages*). Inside `fs_testing.run` (§36) every call reaches that call's sandbox. Tasks reach the file system of the frame they were started on.
 
@@ -9643,8 +9646,8 @@ line ending stripped, as it reads stdin (`\n` or `\r\n`; a last line with no
 newline is still a line), and answers `Ok(None)` once the input is used up.
 `io.print`, `io.write` and `io.inspect` append exactly what they would have
 written to stdout to `output`, and `io.eprint` and `io.ewrite` what they would
-have written to stderr to `errors`; writes through `io.stdout()` and
-`io.stderr()` go to the same places, and `Reader.read_line(io.stdin())` reads
+have written to stderr to `errors`; writes through `io.stdout` and
+`io.stderr` go to the same places, and `Reader.read_line(io.stdin)` reads
 `input`. `errors` is not in the transcript. `dbg`, files and the runtime's
 own diagnostics are not redirected; `fs_testing.run` gives a call files of
 its own (*Files in tests*). In a
@@ -9815,11 +9818,13 @@ total =
 `fs_testing.run(sandbox, body)` calls `body`, a function of no arguments,
 with an in-memory file system built from `sandbox`, and answers a
 `fs_testing.Ran<T>`: `value` is what `body` returned, `files` is every file in
-the sandbox afterwards by absolute path (`Map<String, Bytes>`), `log` is each
-operation in order as `<operation> <absolute path>` (`read`, `write`,
-`list`, `metadata`, `create_dir`, `remove`, `remove_all`, and `rename <from>
-to <to>`), and `open` is the absolute path of each reader or writer still
-open. Nothing touches the disk. `fs_testing.text(ran, path)` is a file's text,
+the sandbox afterwards by absolute path (`Map<String, Bytes>`; directories and
+symlinks are not files), `log` is each operation in order as `<operation>
+<absolute path>` (`read`, `write`, `open`, `list`, `metadata`,
+`link_metadata`, `create_dir`, `create_symlink`, `read_link`, `set_mode`,
+`remove`, `remove_all`, and `rename <from> to <to>`), the path as named
+before any symlink in it is followed, and `open` is the absolute path of
+each reader, writer or `File` still open. Nothing touches the disk. `fs_testing.text(ran, path)` is a file's text,
 `None` when it is missing or not UTF-8.
 
 ```nomi
@@ -9840,15 +9845,18 @@ test "appends a line" {
 ```
 
 A `Sandbox` holds `files` (text by path), `binary` (`Bytes` by path), `dirs`
-(directories that exist), `failures` and `cwd`, the working directory relative
+(directories that exist), `links` (symlinks by path, each to its target),
+`failures` and `cwd`, the working directory relative
 paths resolve against, `/work` unless given; the directories above every file
 exist. A `Failure {path, operation, error, nth: None}` makes an operation on
 `path` answer `Err(error)` instead of happening, every time, or only the `nth`
 matching time when `nth` is `Some(n)`. `operation` is an `Operation`: `Read`
 (opening a file to read it), `Write` (each write of data to a file open for
-writing), `Create` (opening a file to write it, and making a directory),
-`Remove`, `Rename` (matched on the path renamed from), `List`, `Metadata` or
-`Close`. An atomic write whose `Write` fails leaves the old file in the
+writing, a `File`'s included), `Create` (opening a file to write it, making a
+directory, making a symlink), `Remove`, `Rename` (matched on the path renamed
+from), `List`, `Metadata` (with `link_metadata`, `read_link` and `set_mode`)
+or `Close`. The sandbox keeps permission bits and answers them, and refuses
+nothing because of them. An atomic write whose `Write` fails leaves the old file in the
 sandbox.
 
 As with `io.capture`, the sandbox lasts for the call and follows its tasks,
@@ -9858,7 +9866,9 @@ propagates. `fs_testing.conformance(root) -> List<ConformanceFailure>` runs
 std/fs's rules (each `WriteMode`, `NotFound` for a missing parent, sorted
 listings, `remove` of a directory with entries, `remove_all` of a missing
 path, `rename` over a file, an atomic write that fails, line splitting,
-`InvalidText`, closed handles, `exists?`) in fresh directories under the
+`InvalidText`, closed handles, `exists?`, walks and globs, symlinks followed
+and not, a dangling one and a loop, `set_mode`, a `File`'s reads and writes
+at a position, and `fs.within`'s confinement) in fresh directories under the
 empty directory `root`, and answers the ones broken; std's own tests run it
 against a sandbox and, inside `fs.with_temp_dir`, against the disk.
 

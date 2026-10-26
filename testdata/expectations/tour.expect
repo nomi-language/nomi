@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it.
-records 201
+records 203
 declared-cases 24
 failing 0
 C bindings-and-expressions.md:L116
@@ -531,7 +531,7 @@ H d59ad04725cb4d783d88d6f4bb9d8aa14026593801d2642735e7ac2a2b926600
 T dbg line 10: first_two_sorted([3, 1, 4, 1, 5, 9, 2, 6]) = [1, 1]
 T dbg line 13: first_two_sorted(["banana", "apple", "cherry"]) = ["apple", "banana"]
 T
-C input-and-output.md:L114
+C input-and-output.md:L115
 E 0
 N 0
 H a2b165846c9eee6cf7eb3f700604662da4df8611e54589820005778f08c0d9a9
@@ -546,7 +546,7 @@ T no newline, so this continues the line
 T #{langs: ["en", "fr"], name: "Ada"}
 T #(1, x)
 T
-C input-and-output.md:L186
+C input-and-output.md:L187
 E 0
 N 0
 H 02f31e29fba6312ade5eb26dfafa7965b7f3c5dc27d76700c7d6cbe05901df94
@@ -554,14 +554,14 @@ T bread
 T milk
 T nothing yet
 T
-C input-and-output.md:L222
+C input-and-output.md:L223
 E 0
 N 0
 H 9a99ee5f06ecd57afeda01cb5386e5896ef9825352f6cc02294aa484dfe8175c
 T no settings.toml, so the defaults
 T logs: not found
 T
-C input-and-output.md:L256
+C input-and-output.md:L257
 E 0
 N 0
 H 974a58981b02310245ce79b57d0ccca67a773686957218f69e46afd054629b32
@@ -569,7 +569,7 @@ T 4 lines
 T 2 errors
 T Some(Ok(INFO started))
 T
-C input-and-output.md:L309
+C input-and-output.md:L310
 E 0
 N 0
 H 62124cfe31ac4a595ce1808c4d395f93c4f3b07e1a4de813e7473144897cec5e
@@ -578,14 +578,14 @@ T name,price
 T apple,3
 T pear,4
 T
-C input-and-output.md:L362
+C input-and-output.md:L364
 E 0
 N 0
 H a0ed10c8e4291ee06c8d1aa253634d252c4c928c7f055cc701f9265cfad3742c
 T Ok(3)
 T Ok(2)
 T
-C input-and-output.md:L396
+C input-and-output.md:L398
 E 0
 N 0
 H 47852bb9f3ba8222f228520f8ad4e384705c5daa10b164cd436f9fd83507c787
@@ -597,7 +597,24 @@ T notes.txt
 T photos/alps.jpg
 T True
 T
-C input-and-output.md:L444
+C input-and-output.md:L453
+E 0
+N 0
+H 5b03d0c916a290485d6f7ad3fe182ddbb94936f415ef1a3dd34e51104cf845be
+T notes/2026 Directory
+T notes/2026/budget.csv File
+T notes/2026/trip.md File
+T notes/todo.md File
+T [notes/2026/trip.md, notes/todo.md]
+T
+C input-and-output.md:L498
+E 0
+N 0
+H 53d04b5d618e6eda85f5687eff79cc52e3040cd1d800a9032cec162115e1cd9b
+T Ok(home)
+T Err(invalid path "../private.txt": the path leads outside the directory fs.within confines calls to)
+T
+C input-and-output.md:L536
 E 0
 N 1
 H c5dd1c6210a5cc1978f4c1bdc5765a3df9f6f7b1f3cdac0f7fcc37aec17d308e
@@ -605,7 +622,7 @@ T ok sorts the lines into the output file
 T ok a full disk leaves the old output in place
 T test result: ok. 2 passed, 0 failed
 T
-C input-and-output.md:L53
+C input-and-output.md:L54
 E 0
 N 0
 H 089a1a56f4089f7a1f16363957d69535ab18636f9aa797bdcd8746d1bc119b18
@@ -613,7 +630,7 @@ T 3 items
 T --- stderr ---
 T 0 items
 T
-C input-and-output.md:L81
+C input-and-output.md:L82
 E 0
 N 0
 H aab5c9d0af7dacba01e83c352170d8a7b4ff14a83ba39f77e22029b3d29456d0

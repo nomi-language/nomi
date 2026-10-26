@@ -4,7 +4,7 @@
 import {
     std/fs.{self, Kind}
     std/fs_testing
-    std/io.{self, Reader, Writer}
+    std/io.{self, File, Reader, Writer}
     std/path
 }
 
@@ -108,4 +108,46 @@ test "errors name the path the program passed" {
     })
 
     assert got == Ok([True, True, True, True])
+}
+
+test "symlinks, modes, a File and within on the disk" {
+    got = fs.with_temp_dir(fn dir -> {
+        try fs.create_dir(path.join(dir, "site/pages"), parents: True)
+        try fs.write_text(path.join(dir, "site/pages/a.txt"), "a")
+        try fs.write_text(path.join(dir, "secret.txt"), "s")
+        try fs.create_symlink(path.join(dir, "site/current"), target: "pages")
+        try fs.set_mode(path.join(dir, "secret.txt"), 0o600)
+
+        walked =
+            fs.walk(path.join(dir, "site"))
+            |> Iter.map(fn e -> Result.map(e, fn e -> #(e.name, e.kind)))
+            |> Result.collect()
+
+        patched = fs.with_file(path.join(dir, "site/pages/a.txt"), access: .ReadWrite, fn f -> {
+            try File.write_at(f, 1, String.to_bytes("bc"))
+            File.size(f)
+        })
+
+        inside = fs.within(path.join(dir, "site"), fn -> {
+            Ok(#(fs.read_text("current/a.txt"), Result.ok?(fs.read_text("../secret.txt"))))
+        })
+
+        Ok(
+            #(
+                try walked,
+                try patched,
+                try inside,
+                (try fs.metadata(path.join(dir, "secret.txt"))).mode,
+            )
+        )
+    })
+
+    assert got == Ok(
+        #(
+            [#("current", Kind.Symlink), #("pages", Kind.Directory), #("a.txt", Kind.File)],
+            3,
+            #(Ok("abc"), False),
+            0o600,
+        )
+    )
 }

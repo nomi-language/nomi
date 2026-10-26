@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
 records 49
-declared-cases 525
+declared-cases 535
 failing 0
 C assertions
 E 0
@@ -251,8 +251,8 @@ T ok Float.to_string (impl Display for Float)
 T ok Float.empty_sum (impl Summable for Float)
 C fs
 E 0
-N 22
-H 908ce7be78c4586b1cb87baa866dfb9677eaa3a3424c80c39e44922d529f11be
+N 31
+H a438675eec3acb40f6f33c4f5c2e29fd86c7855644cd491776459b6245ea88fd
 T ok enum WriteMode
 T ok fs.read
 T ok fs.read_text
@@ -264,13 +264,22 @@ T ok fs.open
 T ok fs.create
 T ok fs.with_reader
 T ok fs.with_writer
+T ok fs.open_file
+T ok fs.with_file
+T ok fs.within
 T ok fs.list
+T ok fs.walk
+T ok fs.glob
 T ok fs.create_dir
 T ok fs.remove
 T ok fs.remove_all
 T ok fs.rename
 T ok fs.copy
 T ok fs.metadata
+T ok fs.link_metadata
+T ok fs.create_symlink
+T ok fs.read_link
+T ok fs.set_mode
 T ok fs.exists?
 T ok fs.temp_dir
 T ok fs.with_temp_dir
@@ -327,8 +336,8 @@ T ok Int.divide Divide<NonZeroInt, Int> (impl Divide<NonZeroInt, Int> for Int)
 T ok PositiveInt.to_non_zero
 C io
 E 0
-N 21
-H 4c7fcc120e1d594d54e609b86634aa311e74bf8450cf4a5c3e6041d8b52b240f
+N 22
+H 9e727c09a537cafc9562ff50ba8721344040679598b028f121f8ca01020bbea8
 T ok enum Error
 T ok io.eprint
 T ok io.ewrite
@@ -348,6 +357,7 @@ T ok Writer.print
 T ok Writer.flush
 T ok Writer.close
 T ok Writer.close_quietly
+T ok io.stdout
 T ok io.capture
 T ok io.replay
 C iter

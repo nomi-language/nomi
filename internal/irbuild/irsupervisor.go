@@ -38,12 +38,13 @@ func irSupervisorKind(k kind) bool {
 	return k == stdHostOriginKind("std/supervisors", "Supervisor")
 }
 
-// irStreamKind reports std/io's Reader or Writer, an rt.Reader or rt.Writer
-// value only host calls look inside (rt/streams.go), or std/fs_host's
-// Sandbox, the rt.FileSandbox `fs_testing.run` builds (rt/files.go).
+// irStreamKind reports std/io's Reader, Writer or File, an rt.Reader,
+// rt.Writer or rt.File value only host calls look inside (rt/streams.go,
+// rt/filehandle.go), or std/fs_host's FileSystem, the rt.FileSystem
+// `fs_testing.run` and `fs.within` build (rt/files.go).
 func irStreamKind(k kind) bool {
 	return k == stdHostOriginKind("std/io", "Reader") || k == stdHostOriginKind("std/io", "Writer") ||
-		k == stdHostOriginKind("std/fs_host", "Sandbox")
+		k == stdHostOriginKind("std/io", "File") || k == stdHostOriginKind("std/fs_host", "FileSystem")
 }
 
 // supervisorSpawn lowers `Supervisor.spawn(sup, body)`: a supervisor, a

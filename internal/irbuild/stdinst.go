@@ -876,8 +876,8 @@ func (bl *irScalarBuilder) stdGenericSiblingCall(t *ast.Call, name string) (ir.T
 		v, k, mobile, ok := bl.runCaptured(t, "io.run_captured", kindString, kindString, kindString)
 		return v, k, mobile, ok, true
 	}
-	if g.stdModule == "fs_host" && name == "run_sandboxed" {
-		v, k, mobile, ok := bl.runSandboxed(t, "fs_host.run_sandboxed")
+	if g.stdModule == "fs_host" && name == "run_on" {
+		v, k, mobile, ok := bl.runOnFiles(t, "fs_host.run_on")
 		return v, k, mobile, ok, true
 	}
 	if g.stdModule == "io" && name == "run_replayed" {

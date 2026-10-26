@@ -540,6 +540,11 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		if v, k, mobile, ok := bl.ownerOnceValue(t); ok {
 			return v, k, mobile, true
 		}
+		if t.Field != nil {
+			if v, k, mobile, ok := bl.stdFileOnceValue(t, t.Field.Line, t.Field.Col); ok {
+				return v, k, mobile, true
+			}
+		}
 		if index, ok := irTupleIndex(t); ok {
 			return bl.tupleRead(t, index)
 		}
@@ -3177,6 +3182,9 @@ func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind
 		return bl.funcRef(t)
 	}
 	if v, k, mobile, ok := bl.onceValue(t); ok {
+		return v, k, mobile, true
+	}
+	if v, k, mobile, ok := bl.stdFileOnceValue(t, t.Line, t.Col); ok {
 		return v, k, mobile, true
 	}
 	if bl.parent != nil && bl.ctlRefs[t] != irCtlNone && !bl.boundInScope(t.Name) {

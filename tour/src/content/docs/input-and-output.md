@@ -45,8 +45,9 @@ failures go to standard error instead, so they still reach the person at
 the terminal. `io.eprint` and `io.ewrite` are `io.print` and `io.write` for
 standard error.
 
-`io.stdout()`, `io.stderr()` and `io.stdin()` are the three streams as
-values, for a function that takes where to write. `Writer.print` and
+`io.stdout`, `io.stderr` and `io.stdin` are the three streams as
+values (constants, so no parentheses), for a function that takes where to
+write. `Writer.print` and
 `Writer.write` return a `Result`, because a stream can fail, for example
 when the program reading it has stopped:
 
@@ -59,8 +60,8 @@ fn report(to: Writer, count: Int) -> Result<Unit, Error> {
 }
 
 fn main() -> Result<Unit, Error> {
-    try report(io.stdout(), 3)
-    try report(io.stderr(), 0)
+    try report(io.stdout, 3)
+    try report(io.stderr, 0)
     Ok(Unit)
 }
 ```
@@ -319,14 +320,10 @@ import {
 
 fn prepend_header(input: String, output: String) -> Result<Int, io.Error> {
     fs.with_reader(input, fn r -> {
-        fs.with_writer(
-            output,
-            fn w -> {
-                try Writer.write_text(w, "name,price\n")
-                Reader.copy_to(r, w)
-            },
-            mode: .ReplaceAtomically,
-        )
+        fs.with_writer(output, mode: .ReplaceAtomically, fn w -> {
+            try Writer.write_text(w, "name,price\n")
+            Reader.copy_to(r, w)
+        })
     })
 }
 
@@ -355,6 +352,11 @@ A stream you hold past one function closes with `Reader.close` or
 `Writer.close`. A `defer` cannot report an error, so the form for one is
 `defer Reader.close_quietly(r)`.
 
+A stream goes from the start of a file to its end. For reading and
+writing anywhere in a file, such as a record in the middle of a database
+file, `fs.with_file` opens it as an [`io.File`](/reference/io/#file), whose
+`File.read_at`, `File.write_at` and `File.seek` take a position in bytes.
+
 Standard input is a stream too, but one that can be read only once, so it
 is not an `Iter`. A loop reads it a line at a time with `Iter.loop`, as a
 channel is read:
@@ -373,7 +375,7 @@ fn count_lines(r: Reader) -> Result<Int, io.Error> {
 }
 
 fn main() {
-    run = io.capture("one\ntwo\nthree\n", fn -> count_lines(io.stdin()))
+    run = io.capture("one\ntwo\nthree\n", fn -> count_lines(io.stdin))
     io.print(run.value)
     io.print(count_lines(Reader.from_text("a\nb")))
 }
@@ -432,7 +434,97 @@ True
 Paths use `/` on every operating system, Windows included. `fs.remove`
 removes a file or an empty directory, `fs.remove_all` removes a directory
 and everything in it, and `fs.rename`, `fs.copy` and `fs.metadata` do what
-their names say.
+their names say. `fs.set_mode(path, 0o755)` changes a file's permissions.
+
+A symlink is an entry that points to another path. `fs.create_symlink`
+makes one and `fs.read_link` reads where it points. Reading a file
+through a symlink reads what it points to, and so does `fs.metadata`;
+`fs.link_metadata` describes the link itself. `fs.remove` removes the
+link and leaves what it points to.
+
+## Walking a tree
+
+`fs.walk` goes through every entry under a directory, depth first and in
+name order: each directory, then what is in it. It does not follow
+symlinks, so it never leaves the tree. `fs.glob` returns the paths that
+match a pattern, where `*` matches within one name and `**` any number of
+directories:
+
+```nomi-run
+// FILE: notes/todo.md
+milk
+
+// FILE: notes/2026/trip.md
+alps
+
+// FILE: notes/2026/budget.csv
+food,40
+
+// FILE: main.nomi
+import {
+    std/fs
+    std/io
+}
+
+fn main() -> Result<Unit, io.Error> {
+    entries = try Result.collect(fs.walk("notes"))
+    Iter.each(entries, fn e -> io.print("${e.path} ${Debug.inspect(e.kind)}"))
+
+    io.print(try fs.glob("notes/**/*.md"))
+    Ok(Unit)
+}
+```
+<!-- expect
+notes/2026 Directory
+notes/2026/budget.csv File
+notes/2026/trip.md File
+notes/todo.md File
+[notes/2026/trip.md, notes/todo.md]
+-->
+
+Like `fs.lines`, a walk lists the directories again each time it runs. A
+directory it cannot list is an `Err` among the entries, and the walk goes
+on, so `Result.collect` stops at the first one and `Iter.filter` can skip
+them.
+
+## Keeping paths inside a directory
+
+A path that comes from outside the program, such as a name in an archive
+or a request, can reach any file: `../../etc/passwd`. `fs.within(dir, fn
+-> ...)` runs a function with every file call in it confined to `dir`. A
+relative path starts there, and a path that leads outside, by `..` or
+through a symlink, is an error instead of a file:
+
+```nomi-run
+// FILE: site/index.txt
+home
+
+// FILE: private.txt
+secret
+
+// FILE: main.nomi
+import {
+    std/fs
+    std/io
+}
+
+fn page(name: String) -> Result<String, io.Error> {
+    fs.within("site", fn -> fs.read_text(name)) |> Result.map(String.trim)
+}
+
+fn main() {
+    io.print(page("index.txt"))
+    io.print(page("../private.txt"))
+}
+```
+<!-- expect
+Ok(home)
+Err(invalid path "../private.txt": the path leads outside the directory fs.within confines calls to)
+-->
+
+On the disk `fs.within` is the operating system's own confinement (Go's
+`os.Root`), so a symlink changed while the function runs cannot lead out
+either.
 
 ## Testing code that uses files
 

@@ -2,6 +2,7 @@ package stdio
 
 import (
 	"bytes"
+	"io"
 	"path"
 	"sort"
 	"strconv"
@@ -21,6 +22,26 @@ import (
 // (cwd). Parent directories of a seeded file exist. Besides the files it
 // keeps what a test asks about: each operation in order (Log), the handles
 // still open (OpenHandles), and the failures to inject (Fail).
+//
+// # Symlinks and modes
+//
+// A symlink is a node holding its target as written. A path is resolved a
+// name at a time, as a kernel resolves it: a symlink met before the last
+// name is followed, relative to the directory it is in or from `/` when its
+// target is absolute, and `..` goes to the parent of the directory reached,
+// not of the path's text. The last name is followed or not as the operation
+// says (metadata follows, link_metadata does not). More than loopLimit links
+// in one resolution is ELOOP. A node's permission bits are kept and
+// answered, and `set_mode` changes them, but nothing is refused because of
+// them: the memory file system has one user, who may do everything, so a
+// rule about refusal is one the conformance suite does not hold it to.
+//
+// # Confinement
+//
+// `fs.within` on memory is a view (memView) whose working directory and
+// floor are one directory: a relative path starts there, an absolute one
+// must be under it, and resolution refuses to climb above the floor by
+// `..` or to follow an absolute symlink, as an *os.Root refuses both.
 type Memory struct {
 	mu    sync.Mutex
 	cwd   string
@@ -34,10 +55,23 @@ type Memory struct {
 }
 
 type memNode struct {
-	dir      bool
+	dir bool
+	// link marks a symlink, whose target is target.
+	link     bool
+	target   string
 	data     []byte
 	modified int64
 	mode     int64
+}
+
+func (n *memNode) kind() Kind {
+	switch {
+	case n.dir:
+		return KindDirectory
+	case n.link:
+		return KindSymlink
+	}
+	return KindFile
 }
 
 // Operation is what a Failure matches: std/fs_testing's `Operation`, by
@@ -49,7 +83,8 @@ const (
 	OpRead Operation = iota + 1
 	// OpWrite is writing data to a file opened for writing.
 	OpWrite
-	// OpCreate is opening a file to write it, and making a directory.
+	// OpCreate is opening a file to write it, making a directory, and
+	// making a symlink.
 	OpCreate
 	// OpRemove is remove and remove_all.
 	OpRemove
@@ -57,7 +92,7 @@ const (
 	OpRename
 	// OpList is listing a directory.
 	OpList
-	// OpMetadata is metadata and exists?.
+	// OpMetadata is metadata, link_metadata, read_link and set_mode.
 	OpMetadata
 	// OpClose is closing a file opened to read or write.
 	OpClose
@@ -89,7 +124,7 @@ func NewMemory(cwd string) *Memory {
 func (m *Memory) Put(p string, data []byte) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	abs := m.abs(p)
+	abs := m.view().abs(p)
 	m.mkdirAll(path.Dir(abs))
 	m.nodes[abs] = &memNode{data: append([]byte(nil), data...), modified: now(), mode: 0o644}
 }
@@ -98,7 +133,17 @@ func (m *Memory) Put(p string, data []byte) {
 func (m *Memory) PutDir(p string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.mkdirAll(m.abs(p))
+	m.mkdirAll(m.view().abs(p))
+}
+
+// PutLink makes a symlink at p whose target is target, and the directories
+// above it.
+func (m *Memory) PutLink(p, target string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	abs := m.view().abs(p)
+	m.mkdirAll(path.Dir(abs))
+	m.nodes[abs] = &memNode{link: true, target: target, modified: now(), mode: 0o777}
 }
 
 // Fail makes the nth operation op on p fail with err (every one when nth is
@@ -106,16 +151,17 @@ func (m *Memory) PutDir(p string) {
 func (m *Memory) Fail(p string, op Operation, err rt.IOError, nth int64) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.failures = append(m.failures, &memFailure{path: m.abs(p), op: op, err: err, nth: nth})
+	m.failures = append(m.failures, &memFailure{path: m.view().abs(p), op: op, err: err, nth: nth})
 }
 
-// Files is every file, by absolute path.
+// Files is every file, by absolute path. Directories and symlinks are not
+// files.
 func (m *Memory) Files() map[string][]byte {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	out := map[string][]byte{}
 	for p, n := range m.nodes {
-		if !n.dir {
+		if !n.dir && !n.link {
 			out[p] = append([]byte(nil), n.data...)
 		}
 	}
@@ -166,15 +212,6 @@ func (m *Memory) OpenHandles() []string {
 
 func now() int64 { return time.Now().UnixNano() }
 
-// abs is p resolved against the working directory and cleaned. m.mu may be
-// held or not; it reads only cwd.
-func (m *Memory) abs(p string) string {
-	if !strings.HasPrefix(p, "/") {
-		p = m.cwd + "/" + p
-	}
-	return path.Clean(p)
-}
-
 // mkdirAll makes abs and its parents. m.mu is held, or m is being built.
 func (m *Memory) mkdirAll(abs string) {
 	if abs == "/" {
@@ -204,51 +241,6 @@ func (m *Memory) failure(op Operation, abs string) *rt.IOError {
 
 func (m *Memory) record(op, abs string) { m.log = append(m.log, op+" "+abs) }
 
-// lookup finds what is at abs. When nothing is, it answers NotADirectory
-// for p when a directory above it is a file, else NotFound for p. m.mu is
-// held.
-func (m *Memory) lookup(p, abs string) (*memNode, *rt.IOError) {
-	if n, ok := m.nodes[abs]; ok {
-		return n, nil
-	}
-	return nil, m.absent(p, abs)
-}
-
-// absent is why nothing is at abs. m.mu is held.
-func (m *Memory) absent(p, abs string) *rt.IOError {
-	for dir := path.Dir(abs); dir != "/"; dir = path.Dir(dir) {
-		if n, ok := m.nodes[dir]; ok {
-			if !n.dir {
-				return errOf(rt.TagIONotADirectory, p)
-			}
-			break
-		}
-	}
-	return errOf(rt.TagIONotFound, p)
-}
-
-// parentFor checks that the directory abs would be made in exists, and
-// answers NotFound naming it, as p's directory is written, when it does not.
-// m.mu is held.
-func (m *Memory) parentFor(p, abs string) *rt.IOError {
-	dir := path.Dir(abs)
-	n, ok := m.nodes[dir]
-	if ok && n.dir {
-		return nil
-	}
-	if ok {
-		return errOf(rt.TagIONotADirectory, p)
-	}
-	if e := m.absent(p, dir); e.Tag == rt.TagIONotADirectory {
-		return e
-	}
-	named := parentOf(p)
-	if named == "" {
-		named = "."
-	}
-	return errOf(rt.TagIONotFound, named)
-}
-
 // handle registers an open handle on abs and answers its close, which
 // checks an injected Close failure. m.mu is held.
 func (m *Memory) handle(abs string) func() error {
@@ -271,29 +263,187 @@ func (m *Memory) handle(abs string) func() error {
 	}
 }
 
-func (m *Memory) Open(p string) (rt.ReadSource, *rt.IOError) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	abs := m.abs(p)
-	m.record("read", abs)
-	if e := m.failure(OpRead, abs); e != nil {
+// memView is the memory file system as one call reaches it: the whole of
+// it from its working directory (floor `/`), or inside `fs.within` what is
+// under one directory, which is the view's working directory and floor.
+type memView struct {
+	m     *Memory
+	cwd   string
+	floor string
+}
+
+func (m *Memory) view() memView { return memView{m: m, cwd: m.cwd, floor: "/"} }
+
+// abs is p resolved against the working directory and cleaned, as text: the
+// path an operation is logged and a failure matched under. It reads only
+// fields that never change.
+func (v memView) abs(p string) string {
+	if !strings.HasPrefix(p, "/") {
+		p = v.cwd + "/" + p
+	}
+	return path.Clean(p)
+}
+
+// confined reports whether v is inside `fs.within`.
+func (v memView) confined() bool { return v.floor != "/" }
+
+// resolve is the node path p names: each symlink before the last name
+// followed, and the last one when follow is set. A path that reaches
+// something missing, or a file where a directory is needed, answers the
+// path as far as it resolved with the rest of its names after it, which
+// lookup and parentFor then report as NotFound or NotADirectory. Inside a
+// confined view a path that leaves the floor is InvalidPath. m.mu is held.
+func (v memView) resolve(op, p string, follow bool) (string, *rt.IOError) {
+	var names []string
+	cur := v.cwd
+	if strings.HasPrefix(p, "/") {
+		clean := path.Clean(p)
+		switch {
+		case !v.confined():
+			cur = "/"
+		case clean == v.floor:
+			return v.floor, nil
+		case strings.HasPrefix(clean, v.floor+"/"):
+			cur, p = v.floor, clean[len(v.floor)+1:]
+		default:
+			return "", escapes(p)
+		}
+	}
+	names = splitNames(p)
+	hops := 0
+	for len(names) > 0 {
+		name := names[0]
+		names = names[1:]
+		switch name {
+		case ".":
+			continue
+		case "..":
+			if cur == v.floor {
+				if v.confined() {
+					return "", escapes(p)
+				}
+				continue
+			}
+			cur = path.Dir(cur)
+			continue
+		}
+		next := joinPath(cur, name)
+		n := v.m.nodes[next]
+		switch {
+		case n != nil && n.link && (len(names) > 0 || follow):
+			hops++
+			if hops > loopLimit {
+				return "", loop(op, p)
+			}
+			if strings.HasPrefix(n.target, "/") {
+				if v.confined() {
+					return "", escapes(p)
+				}
+				cur = "/"
+			}
+			names = append(splitNames(n.target), names...)
+		case n == nil || !n.dir:
+			if len(names) == 0 {
+				return next, nil
+			}
+			return next + "/" + strings.Join(names, "/"), nil
+		default:
+			cur = next
+		}
+	}
+	return cur, nil
+}
+
+func splitNames(p string) []string {
+	var out []string
+	for _, name := range strings.Split(p, "/") {
+		if name != "" {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
+// lookup finds what is at abs. When nothing is, it answers NotADirectory
+// for p when a directory above it is a file, else NotFound for p. m.mu is
+// held.
+func (v memView) lookup(p, abs string) (*memNode, *rt.IOError) {
+	if n, ok := v.m.nodes[abs]; ok {
+		return n, nil
+	}
+	return nil, v.absent(p, abs)
+}
+
+// absent is why nothing is at abs. m.mu is held.
+func (v memView) absent(p, abs string) *rt.IOError {
+	for dir := path.Dir(abs); dir != "/"; dir = path.Dir(dir) {
+		if n, ok := v.m.nodes[dir]; ok {
+			if !n.dir {
+				return errOf(rt.TagIONotADirectory, p)
+			}
+			break
+		}
+	}
+	return errOf(rt.TagIONotFound, p)
+}
+
+// parentFor checks that the directory abs would be made in exists, and
+// answers NotFound naming it, as p's directory is written, when it does not.
+// m.mu is held.
+func (v memView) parentFor(p, abs string) *rt.IOError {
+	dir := path.Dir(abs)
+	n, ok := v.m.nodes[dir]
+	if ok && n.dir {
+		return nil
+	}
+	if ok {
+		return errOf(rt.TagIONotADirectory, p)
+	}
+	if e := v.absent(p, dir); e.Tag == rt.TagIONotADirectory {
+		return e
+	}
+	named := parentOf(p)
+	if named == "" {
+		named = "."
+	}
+	return errOf(rt.TagIONotFound, named)
+}
+
+// begin takes the lock, logs operation word on p and checks an injected
+// failure of op. The caller unlocks.
+func (v memView) begin(word string, op Operation, p string) (lexical string, e *rt.IOError) {
+	v.m.mu.Lock()
+	lexical = v.abs(p)
+	v.m.record(word, lexical)
+	return lexical, v.m.failure(op, lexical)
+}
+
+func (v memView) Open(p string) (rt.ReadSource, *rt.IOError) {
+	lexical, e := v.begin("read", OpRead, p)
+	defer v.m.mu.Unlock()
+	if e != nil {
 		return rt.ReadSource{}, e
 	}
-	n, e := m.lookup(p, abs)
+	abs, e := v.resolve("open", p, true)
+	if e != nil {
+		return rt.ReadSource{}, e
+	}
+	n, e := v.lookup(p, abs)
 	if e != nil {
 		return rt.ReadSource{}, e
 	}
 	if n.dir {
 		return rt.ReadSource{}, errOf(rt.TagIOIsADirectory, p)
 	}
-	return rt.ReadSource{Name: p, R: bytes.NewReader(append([]byte(nil), n.data...)), Close: m.handle(abs)}, nil
+	return rt.ReadSource{Name: p, R: bytes.NewReader(append([]byte(nil), n.data...)), Close: v.m.handle(lexical)}, nil
 }
 
 // memSink writes a file of m: into the node as each write is made, or, for
 // an atomic write, into a buffer the close puts in place.
 type memSink struct {
 	m       *Memory
-	p, abs  string
+	lexical string
+	node    *memNode
 	atomic  bool
 	pending []byte
 }
@@ -301,94 +451,205 @@ type memSink struct {
 func (s *memSink) Write(b []byte) (int, error) {
 	s.m.mu.Lock()
 	defer s.m.mu.Unlock()
-	if e := s.m.failure(OpWrite, s.abs); e != nil {
+	if e := s.m.failure(OpWrite, s.lexical); e != nil {
 		return 0, rt.IOFailure{E: *e}
 	}
 	if s.atomic {
 		s.pending = append(s.pending, b...)
 		return len(b), nil
 	}
-	n, ok := s.m.nodes[s.abs]
-	if !ok || n.dir {
-		// Removed while open: the bytes go nowhere, as on a disk.
-		return len(b), nil
-	}
-	n.data = append(n.data, b...)
-	n.modified = now()
+	// A node removed while open keeps the bytes and nobody sees them, as
+	// on a disk.
+	s.node.data = append(s.node.data, b...)
+	s.node.modified = now()
 	return len(b), nil
 }
 
-func (m *Memory) Create(p string, mode WriteMode) (rt.WriteSink, *rt.IOError) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	abs := m.abs(p)
-	m.record("write", abs)
-	if e := m.failure(OpCreate, abs); e != nil {
+func (v memView) Create(p string, mode WriteMode) (rt.WriteSink, *rt.IOError) {
+	lexical, e := v.begin("write", OpCreate, p)
+	defer v.m.mu.Unlock()
+	if e != nil {
 		return rt.WriteSink{}, e
 	}
-	if e := m.parentFor(p, abs); e != nil {
+	if mode == ReplaceAtomically {
+		return v.createAtomically(p, lexical)
+	}
+	if mode == New {
+		// O_EXCL refuses any node at the path, a symlink's own included,
+		// whether or not it leads anywhere.
+		at, e := v.resolve("open", p, false)
+		if e != nil {
+			return rt.WriteSink{}, e
+		}
+		if _, exists := v.m.nodes[at]; exists {
+			return rt.WriteSink{}, errOf(rt.TagIOAlreadyExists, p)
+		}
+	}
+	abs, e := v.resolve("open", p, true)
+	if e != nil {
 		return rt.WriteSink{}, e
 	}
-	n, exists := m.nodes[abs]
+	if e := v.parentFor(p, abs); e != nil {
+		return rt.WriteSink{}, e
+	}
+	n, exists := v.m.nodes[abs]
 	if exists && n.dir {
 		return rt.WriteSink{}, errOf(rt.TagIOIsADirectory, p)
 	}
-	sink := &memSink{m: m, p: p, abs: abs}
-	switch mode {
-	case New:
-		if exists {
-			return rt.WriteSink{}, errOf(rt.TagIOAlreadyExists, p)
-		}
-		m.nodes[abs] = &memNode{modified: now(), mode: 0o644}
-	case Replace:
-		if exists {
-			n.data, n.modified = nil, now()
-		} else {
-			m.nodes[abs] = &memNode{modified: now(), mode: 0o644}
-		}
-	case Append:
-		if !exists {
-			m.nodes[abs] = &memNode{modified: now(), mode: 0o644}
-		}
-	case ReplaceAtomically:
-		sink.atomic = true
+	switch {
+	case !exists:
+		n = &memNode{modified: now(), mode: 0o644}
+		v.m.nodes[abs] = n
+	case mode == Replace:
+		n.data, n.modified = nil, now()
 	}
-	release := m.handle(abs)
-	closeFn := release
-	abort := func() { _ = release() }
-	if sink.atomic {
-		closeFn = func() error {
-			if err := release(); err != nil {
-				return err
-			}
-			m.mu.Lock()
-			defer m.mu.Unlock()
-			if e := m.parentFor(p, abs); e != nil {
-				return rt.IOFailure{E: *e}
-			}
-			mode := int64(0o644)
-			if old, ok := m.nodes[abs]; ok {
+	release := v.m.handle(lexical)
+	sink := &memSink{m: v.m, lexical: lexical, node: n}
+	return rt.WriteSink{Name: p, W: sink, Close: release, Abort: func() { _ = release() }, Unbuffered: true}, nil
+}
+
+// createAtomically is Create's ReplaceAtomically: the bytes go to a buffer,
+// and the close puts a new file at the path, replacing what is there (a
+// symlink included, which it does not follow), with the permissions of what
+// the path led to. m.mu is held.
+func (v memView) createAtomically(p, lexical string) (rt.WriteSink, *rt.IOError) {
+	if followed, e := v.resolve("open", p, true); e == nil {
+		if n, ok := v.m.nodes[followed]; ok && n.dir {
+			return rt.WriteSink{}, errOf(rt.TagIOIsADirectory, p)
+		}
+	}
+	abs, e := v.resolve("open", p, false)
+	if e != nil {
+		return rt.WriteSink{}, e
+	}
+	if e := v.parentFor(p, abs); e != nil {
+		return rt.WriteSink{}, e
+	}
+	sink := &memSink{m: v.m, lexical: lexical, atomic: true}
+	release := v.m.handle(lexical)
+	commit := func() error {
+		if err := release(); err != nil {
+			return err
+		}
+		v.m.mu.Lock()
+		defer v.m.mu.Unlock()
+		if e := v.parentFor(p, abs); e != nil {
+			return rt.IOFailure{E: *e}
+		}
+		mode := int64(0o644)
+		if followed, e := v.resolve("open", p, true); e == nil {
+			if old, ok := v.m.nodes[followed]; ok {
 				if old.dir {
 					return rt.IOFailure{E: *errOf(rt.TagIOIsADirectory, p)}
 				}
 				mode = old.mode
 			}
-			m.nodes[abs] = &memNode{data: sink.pending, modified: now(), mode: mode}
-			return nil
 		}
+		v.m.nodes[abs] = &memNode{data: sink.pending, modified: now(), mode: mode}
+		return nil
 	}
-	return rt.WriteSink{Name: p, W: sink, Close: closeFn, Abort: abort, Unbuffered: true}, nil
+	return rt.WriteSink{Name: p, W: sink, Close: commit, Abort: func() { _ = release() }, Unbuffered: true}, nil
 }
 
-func (m *Memory) List(dir string) ([]DirEntry, *rt.IOError) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	abs := m.abs(dir)
-	m.record("list", abs)
-	if e := m.failure(OpList, abs); e != nil {
+// memFile is a File's access to a node: reads and writes at a position,
+// straight into the node.
+type memFile struct {
+	m       *Memory
+	lexical string
+	node    *memNode
+}
+
+func (f *memFile) ReadAt(b []byte, off int64) (int, error) {
+	f.m.mu.Lock()
+	defer f.m.mu.Unlock()
+	if off >= int64(len(f.node.data)) {
+		return 0, io.EOF
+	}
+	n := copy(b, f.node.data[off:])
+	if n < len(b) {
+		return n, io.EOF
+	}
+	return n, nil
+}
+
+func (f *memFile) WriteAt(b []byte, off int64) (int, error) {
+	f.m.mu.Lock()
+	defer f.m.mu.Unlock()
+	if e := f.m.failure(OpWrite, f.lexical); e != nil {
+		return 0, rt.IOFailure{E: *e}
+	}
+	if end := off + int64(len(b)); end > int64(len(f.node.data)) {
+		f.node.data = append(f.node.data, make([]byte, end-int64(len(f.node.data)))...)
+	}
+	copy(f.node.data[off:], b)
+	f.node.modified = now()
+	return len(b), nil
+}
+
+func (f *memFile) Truncate(size int64) error {
+	f.m.mu.Lock()
+	defer f.m.mu.Unlock()
+	if e := f.m.failure(OpWrite, f.lexical); e != nil {
+		return rt.IOFailure{E: *e}
+	}
+	if size <= int64(len(f.node.data)) {
+		f.node.data = f.node.data[:size]
+	} else {
+		f.node.data = append(f.node.data, make([]byte, size-int64(len(f.node.data)))...)
+	}
+	f.node.modified = now()
+	return nil
+}
+
+func (f *memFile) size() (int64, error) {
+	f.m.mu.Lock()
+	defer f.m.mu.Unlock()
+	return int64(len(f.node.data)), nil
+}
+
+func (v memView) OpenFile(p string, access Access) (rt.FileSource, *rt.IOError) {
+	op, word := OpCreate, "open"
+	if access == AccessRead {
+		op = OpRead
+	}
+	lexical, e := v.begin(word, op, p)
+	defer v.m.mu.Unlock()
+	if e != nil {
+		return rt.FileSource{}, e
+	}
+	abs, e := v.resolve("open", p, true)
+	if e != nil {
+		return rt.FileSource{}, e
+	}
+	n, exists := v.m.nodes[abs]
+	switch {
+	case exists && n.dir:
+		return rt.FileSource{}, errOf(rt.TagIOIsADirectory, p)
+	case !exists && access == AccessCreate:
+		if e := v.parentFor(p, abs); e != nil {
+			return rt.FileSource{}, e
+		}
+		n = &memNode{modified: now(), mode: 0o644}
+		v.m.nodes[abs] = n
+	case !exists:
+		_, e := v.lookup(p, abs)
+		return rt.FileSource{}, e
+	}
+	f := &memFile{m: v.m, lexical: lexical, node: n}
+	return rt.FileSource{Name: p, F: f, Size: f.size, Writable: access != AccessRead, Close: v.m.handle(lexical)}, nil
+}
+
+func (v memView) List(dir string) ([]DirEntry, *rt.IOError) {
+	_, e := v.begin("list", OpList, dir)
+	defer v.m.mu.Unlock()
+	if e != nil {
 		return nil, e
 	}
-	n, e := m.lookup(dir, abs)
+	abs, e := v.resolve("open", dir, true)
+	if e != nil {
+		return nil, e
+	}
+	n, e := v.lookup(dir, abs)
 	if e != nil {
 		return nil, e
 	}
@@ -396,58 +657,63 @@ func (m *Memory) List(dir string) ([]DirEntry, *rt.IOError) {
 		return nil, errOf(rt.TagIONotADirectory, dir)
 	}
 	var out []DirEntry
-	for p, child := range m.nodes {
+	for p, child := range v.m.nodes {
 		if p == abs || path.Dir(p) != abs {
 			continue
 		}
-		kind := KindFile
-		if child.dir {
-			kind = KindDirectory
-		}
-		out = append(out, DirEntry{Name: path.Base(p), Kind: kind})
+		out = append(out, DirEntry{Name: path.Base(p), Kind: child.kind()})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
 }
 
-func (m *Memory) CreateDir(p string, parents bool) *rt.IOError {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	abs := m.abs(p)
-	m.record("create_dir", abs)
-	if e := m.failure(OpCreate, abs); e != nil {
+func (v memView) CreateDir(p string, parents bool) *rt.IOError {
+	_, e := v.begin("create_dir", OpCreate, p)
+	defer v.m.mu.Unlock()
+	if e != nil {
 		return e
 	}
-	if n, ok := m.nodes[abs]; ok {
-		if parents && n.dir {
-			return nil
-		}
-		return errOf(rt.TagIOAlreadyExists, p)
-	}
 	if parents {
+		abs, e := v.resolve("mkdir", p, true)
+		if e != nil {
+			return e
+		}
+		if n, ok := v.m.nodes[abs]; ok {
+			if n.dir {
+				return nil
+			}
+			return errOf(rt.TagIOAlreadyExists, p)
+		}
 		for dir := path.Dir(abs); dir != "/"; dir = path.Dir(dir) {
-			if n, ok := m.nodes[dir]; ok {
+			if n, ok := v.m.nodes[dir]; ok {
 				if !n.dir {
 					return errOf(rt.TagIONotADirectory, p)
 				}
 				break
 			}
 		}
-		m.mkdirAll(abs)
+		v.m.mkdirAll(path.Clean(abs))
 		return nil
 	}
-	if e := m.parentFor(p, abs); e != nil {
+	abs, e := v.resolve("mkdir", p, false)
+	if e != nil {
 		return e
 	}
-	m.nodes[abs] = &memNode{dir: true, modified: now(), mode: 0o755}
+	if _, ok := v.m.nodes[abs]; ok {
+		return errOf(rt.TagIOAlreadyExists, p)
+	}
+	if e := v.parentFor(p, abs); e != nil {
+		return e
+	}
+	v.m.nodes[abs] = &memNode{dir: true, modified: now(), mode: 0o755}
 	return nil
 }
 
 // children reports whether something is under the directory abs. m.mu is
 // held.
-func (m *Memory) children(abs string) bool {
+func (v memView) children(abs string) bool {
 	prefix := strings.TrimSuffix(abs, "/") + "/"
-	for p := range m.nodes {
+	for p := range v.m.nodes {
 		if p != abs && strings.HasPrefix(p, prefix) {
 			return true
 		}
@@ -455,58 +721,78 @@ func (m *Memory) children(abs string) bool {
 	return false
 }
 
-func (m *Memory) Remove(p string) *rt.IOError {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	abs := m.abs(p)
-	m.record("remove", abs)
-	if e := m.failure(OpRemove, abs); e != nil {
-		return e
-	}
-	n, e := m.lookup(p, abs)
+func (v memView) Remove(p string) *rt.IOError {
+	_, e := v.begin("remove", OpRemove, p)
+	defer v.m.mu.Unlock()
 	if e != nil {
 		return e
 	}
-	if n.dir && m.children(abs) {
+	abs, e := v.resolve("remove", p, false)
+	if e != nil {
+		return e
+	}
+	n, e := v.lookup(p, abs)
+	if e != nil {
+		return e
+	}
+	if n.dir && v.children(abs) {
 		return errOf(rt.TagIODirectoryNotEmpty, p)
 	}
-	if abs == "/" {
+	if abs == "/" || abs == v.floor {
 		return &rt.IOError{Tag: rt.TagIOOther, Operation: "remove", Path: p, Code: "EBUSY"}
 	}
-	delete(m.nodes, abs)
+	delete(v.m.nodes, abs)
 	return nil
 }
 
-func (m *Memory) RemoveAll(p string) *rt.IOError {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	abs := m.abs(p)
-	m.record("remove_all", abs)
-	if e := m.failure(OpRemove, abs); e != nil {
+func (v memView) RemoveAll(p string) *rt.IOError {
+	_, e := v.begin("remove_all", OpRemove, p)
+	defer v.m.mu.Unlock()
+	if e != nil {
 		return e
 	}
+	abs, e := v.resolve("remove", p, false)
+	if e != nil {
+		return e
+	}
+	n, ok := v.m.nodes[abs]
+	if !ok {
+		return nil
+	}
+	if !n.dir {
+		delete(v.m.nodes, abs)
+		return nil
+	}
 	prefix := strings.TrimSuffix(abs, "/") + "/"
-	for q := range m.nodes {
-		if q != "/" && (q == abs || strings.HasPrefix(q, prefix)) {
-			delete(m.nodes, q)
+	for q := range v.m.nodes {
+		if q != "/" && q != v.floor && (q == abs || strings.HasPrefix(q, prefix)) {
+			delete(v.m.nodes, q)
 		}
 	}
 	return nil
 }
 
-func (m *Memory) Rename(from, to string) *rt.IOError {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	src, dst := m.abs(from), m.abs(to)
-	m.record("rename", src+" to "+dst)
-	if e := m.failure(OpRename, src); e != nil {
+func (v memView) Rename(from, to string) *rt.IOError {
+	v.m.mu.Lock()
+	defer v.m.mu.Unlock()
+	lexFrom, lexTo := v.abs(from), v.abs(to)
+	v.m.record("rename", lexFrom+" to "+lexTo)
+	if e := v.m.failure(OpRename, lexFrom); e != nil {
 		return e
 	}
-	n, e := m.lookup(from, src)
+	src, e := v.resolve("rename", from, false)
 	if e != nil {
 		return e
 	}
-	if e := m.parentFor(to, dst); e != nil {
+	dst, e := v.resolve("rename", to, false)
+	if e != nil {
+		return e
+	}
+	n, e := v.lookup(from, src)
+	if e != nil {
+		return e
+	}
+	if e := v.parentFor(to, dst); e != nil {
 		return e
 	}
 	if src == dst {
@@ -515,64 +801,193 @@ func (m *Memory) Rename(from, to string) *rt.IOError {
 	if n.dir && strings.HasPrefix(dst, src+"/") {
 		return &rt.IOError{Tag: rt.TagIOOther, Operation: "rename", Path: to, Code: "EINVAL"}
 	}
-	if old, ok := m.nodes[dst]; ok {
+	if old, ok := v.m.nodes[dst]; ok {
 		switch {
 		case old.dir && !n.dir:
 			return errOf(rt.TagIOIsADirectory, to)
 		case !old.dir && n.dir:
 			return errOf(rt.TagIONotADirectory, to)
-		case old.dir && m.children(dst):
+		case old.dir && v.children(dst):
 			return errOf(rt.TagIODirectoryNotEmpty, to)
 		}
 	}
 	moved := map[string]*memNode{}
 	prefix := src + "/"
-	for q, node := range m.nodes {
-		if q == src || strings.HasPrefix(q, prefix) {
+	for q, node := range v.m.nodes {
+		if q == src || (n.dir && strings.HasPrefix(q, prefix)) {
 			moved[dst+strings.TrimPrefix(q, src)] = node
-			delete(m.nodes, q)
+			delete(v.m.nodes, q)
 		}
 	}
 	for q, node := range moved {
-		m.nodes[q] = node
+		v.m.nodes[q] = node
 	}
 	return nil
 }
 
-func (m *Memory) Stat(p string) (Info, *rt.IOError) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	abs := m.abs(p)
-	m.record("metadata", abs)
-	if e := m.failure(OpMetadata, abs); e != nil {
-		return Info{}, e
+func infoOfNode(n *memNode) Info {
+	info := Info{Kind: n.kind(), Size: int64(len(n.data)), Modified: n.modified, Mode: n.mode}
+	switch {
+	case n.dir:
+		info.Size = 0
+	case n.link:
+		info.Size = int64(len(n.target))
 	}
-	n, e := m.lookup(p, abs)
+	return info
+}
+
+func (v memView) Stat(p string) (Info, *rt.IOError) {
+	_, e := v.begin("metadata", OpMetadata, p)
+	defer v.m.mu.Unlock()
 	if e != nil {
 		return Info{}, e
 	}
-	info := Info{Kind: KindFile, Size: int64(len(n.data)), Modified: n.modified, Mode: n.mode}
-	if n.dir {
-		info.Kind, info.Size = KindDirectory, 0
+	abs, e := v.resolve("stat", p, true)
+	if e != nil {
+		return Info{}, e
 	}
-	return info, nil
+	n, e := v.lookup(p, abs)
+	if e != nil {
+		return Info{}, e
+	}
+	return infoOfNode(n), nil
 }
 
-func (m *Memory) TempDir() string { return "/tmp" }
+func (v memView) Lstat(p string) (Info, *rt.IOError) {
+	_, e := v.begin("link_metadata", OpMetadata, p)
+	defer v.m.mu.Unlock()
+	if e != nil {
+		return Info{}, e
+	}
+	abs, e := v.resolve("lstat", p, false)
+	if e != nil {
+		return Info{}, e
+	}
+	n, e := v.lookup(p, abs)
+	if e != nil {
+		return Info{}, e
+	}
+	return infoOfNode(n), nil
+}
 
-func (m *Memory) MakeTempDir() (string, *rt.IOError) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.mkdirAll("/tmp")
+func (v memView) Symlink(p, target string) *rt.IOError {
+	_, e := v.begin("create_symlink", OpCreate, p)
+	defer v.m.mu.Unlock()
+	if e != nil {
+		return e
+	}
+	abs, e := v.resolve("symlink", p, false)
+	if e != nil {
+		return e
+	}
+	if _, ok := v.m.nodes[abs]; ok {
+		return errOf(rt.TagIOAlreadyExists, p)
+	}
+	if e := v.parentFor(p, abs); e != nil {
+		return e
+	}
+	v.m.nodes[abs] = &memNode{link: true, target: target, modified: now(), mode: 0o777}
+	return nil
+}
+
+func (v memView) ReadLink(p string) (string, *rt.IOError) {
+	_, e := v.begin("read_link", OpMetadata, p)
+	defer v.m.mu.Unlock()
+	if e != nil {
+		return "", e
+	}
+	abs, e := v.resolve("readlink", p, false)
+	if e != nil {
+		return "", e
+	}
+	n, e := v.lookup(p, abs)
+	if e != nil {
+		return "", e
+	}
+	if !n.link {
+		return "", &rt.IOError{Tag: rt.TagIOOther, Operation: "readlink", Path: p, Code: "EINVAL"}
+	}
+	return n.target, nil
+}
+
+func (v memView) Chmod(p string, mode int64) *rt.IOError {
+	_, e := v.begin("set_mode", OpMetadata, p)
+	defer v.m.mu.Unlock()
+	if e != nil {
+		return e
+	}
+	abs, e := v.resolve("chmod", p, true)
+	if e != nil {
+		return e
+	}
+	n, e := v.lookup(p, abs)
+	if e != nil {
+		return e
+	}
+	n.mode = mode
+	return nil
+}
+
+func (v memView) Within(dir string) (Backend, func(), *rt.IOError) {
+	v.m.mu.Lock()
+	defer v.m.mu.Unlock()
+	abs, e := v.resolve("open", dir, true)
+	if e != nil {
+		return nil, nil, e
+	}
+	n, e := v.lookup(dir, abs)
+	if e != nil {
+		return nil, nil, e
+	}
+	if !n.dir {
+		return nil, nil, errOf(rt.TagIONotADirectory, dir)
+	}
+	return memView{m: v.m, cwd: abs, floor: abs}, func() {}, nil
+}
+
+func (v memView) TempDir() string { return "/tmp" }
+
+func (v memView) MakeTempDir() (string, *rt.IOError) {
+	if v.confined() {
+		return "", withinTempDir()
+	}
+	v.m.mu.Lock()
+	defer v.m.mu.Unlock()
+	v.m.mkdirAll("/tmp")
 	for {
-		m.temps++
-		dir := "/tmp/nomi-" + strconv.Itoa(m.temps)
-		if _, ok := m.nodes[dir]; !ok {
-			m.record("create_dir", dir)
-			m.nodes[dir] = &memNode{dir: true, modified: now(), mode: 0o700}
+		v.m.temps++
+		dir := "/tmp/nomi-" + strconv.Itoa(v.m.temps)
+		if _, ok := v.m.nodes[dir]; !ok {
+			v.m.record("create_dir", dir)
+			v.m.nodes[dir] = &memNode{dir: true, modified: now(), mode: 0o700}
 			return dir, nil
 		}
 	}
 }
 
-func (m *Memory) CurrentDir() (string, *rt.IOError) { return m.cwd, nil }
+func (v memView) CurrentDir() (string, *rt.IOError) { return v.cwd, nil }
+
+// The Backend methods of the whole memory file system, from its working
+// directory.
+
+func (m *Memory) Open(p string) (rt.ReadSource, *rt.IOError) { return m.view().Open(p) }
+func (m *Memory) Create(p string, mode WriteMode) (rt.WriteSink, *rt.IOError) {
+	return m.view().Create(p, mode)
+}
+func (m *Memory) OpenFile(p string, access Access) (rt.FileSource, *rt.IOError) {
+	return m.view().OpenFile(p, access)
+}
+func (m *Memory) List(dir string) ([]DirEntry, *rt.IOError)        { return m.view().List(dir) }
+func (m *Memory) CreateDir(p string, parents bool) *rt.IOError     { return m.view().CreateDir(p, parents) }
+func (m *Memory) Remove(p string) *rt.IOError                      { return m.view().Remove(p) }
+func (m *Memory) RemoveAll(p string) *rt.IOError                   { return m.view().RemoveAll(p) }
+func (m *Memory) Rename(from, to string) *rt.IOError               { return m.view().Rename(from, to) }
+func (m *Memory) Stat(p string) (Info, *rt.IOError)                { return m.view().Stat(p) }
+func (m *Memory) Lstat(p string) (Info, *rt.IOError)               { return m.view().Lstat(p) }
+func (m *Memory) Symlink(p, target string) *rt.IOError             { return m.view().Symlink(p, target) }
+func (m *Memory) ReadLink(p string) (string, *rt.IOError)          { return m.view().ReadLink(p) }
+func (m *Memory) Chmod(p string, mode int64) *rt.IOError           { return m.view().Chmod(p, mode) }
+func (m *Memory) Within(dir string) (Backend, func(), *rt.IOError) { return m.view().Within(dir) }
+func (m *Memory) TempDir() string                                  { return "/tmp" }
+func (m *Memory) MakeTempDir() (string, *rt.IOError)               { return m.view().MakeTempDir() }
+func (m *Memory) CurrentDir() (string, *rt.IOError)                { return m.cwd, nil }

@@ -293,13 +293,15 @@ func writeOutput(fr *Frame, s string) {
 	}
 }
 
-// IOStdin is `io.stdin()`.
+// IOStdin is `io.stdin`, a marker that names standard input: a read finds
+// the frame's input (an `io.capture` in force, else the program's) when it
+// is made, not when the value was made.
 func IOStdin() Reader { return Reader{stream: streamStdin} }
 
-// IOStdout is `io.stdout()`.
+// IOStdout is `io.stdout`, a marker as IOStdin is.
 func IOStdout() Writer { return Writer{stream: streamStdout} }
 
-// IOStderr is `io.stderr()`.
+// IOStderr is `io.stderr`, a marker as IOStdin is.
 func IOStderr() Writer { return Writer{stream: streamStderr} }
 
 // ReaderFromBytes is `Reader.from_bytes`: a Reader over data the program

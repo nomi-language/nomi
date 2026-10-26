@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/hostadapt"
@@ -109,10 +110,11 @@ func TestRtFuncs_HandlesAndSandboxes(t *testing.T) {
 	// The same rows on a frame that reaches a sandbox.
 	rb := newRecordBuilder()
 	files := rt.MapOf(rt.Hash, rt.Equal, []rt.MapEntry[any, any]{{Key: "in.txt", Val: rt.Bytes("seed")}})
-	sandbox := call(disk, "fs_host.new_sandbox", "/work", files, rtList("empty")).(rt.FileSandbox)
+	links := rt.MapOf(rt.Hash, rt.Equal, []rt.MapEntry[any, any]{{Key: "to-in.txt", Val: "in.txt"}})
+	sandbox := call(disk, "fs_host.new_sandbox", "/work", files, rtList("empty"), links).(rt.FileSystem)
 	call(disk, "fs_host.sandbox_fail", sandbox, "/work/locked.txt", int64(stdio.OpCreate),
 		rb.FieldVariant("io.Error", "PermissionDenied", "path", "locked.txt"), int64(0))
-	boxed := rt.EnterFiles(disk, sandbox.Files())
+	boxed := rt.EnterFiles(disk, sandbox)
 	if got := text(ok(boxed, "fs_host.read_text", "in.txt")); got != `String("seed")` {
 		t.Errorf("a sandboxed read answered %s", got)
 	}
@@ -136,5 +138,104 @@ func TestRtFuncs_HandlesAndSandboxes(t *testing.T) {
 	}
 	if _, err := os.Stat("/work/empty/new.txt"); err == nil {
 		t.Error("a sandboxed write reached the disk")
+	}
+	if got := text(ok(boxed, "fs_host.read_text", "to-in.txt")); got != `String("seed")` {
+		t.Errorf("a read through a seeded link answered %s", got)
+	}
+}
+
+// TestRtFuncs_FilesAndWithin holds the File rows, link_metadata of a link,
+// and fs.within's crossings to what they do through the generated adapters:
+// a File reads and writes at a position on the disk, a write past the end
+// fills the gap, a handle opened to read refuses a write, a closed one
+// answers Closed, and a frame that enters what `within` answers reaches
+// only the directory, until `release`.
+func TestRtFuncs_FilesAndWithin(t *testing.T) {
+	table, err := Bind(&hostadapt.Env{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	call := func(fr *rt.Frame, key string, args ...any) any {
+		t.Helper()
+		v, err := table[key](fr, args)
+		if err != nil {
+			t.Fatalf("%s: %v", key, err)
+		}
+		return v
+	}
+	text := func(v any) string { return canonText(v, false) }
+	ok := func(fr *rt.Frame, key string, args ...any) any {
+		t.Helper()
+		v := call(fr, key, args...)
+		r, isRec := v.(*rt.Record)
+		if !isRec || r.Variant().Name != "Ok" {
+			t.Fatalf("%s answered %s, want an Ok", key, text(v))
+		}
+		return r.Field(0)
+	}
+
+	disk := rt.NewFrame(context.Background())
+	dir := filepath.ToSlash(t.TempDir())
+	p := dir + "/f.bin"
+	f := ok(disk, "fs_host.open_file", p, int64(2))
+	ok(disk, "io.File.write", f, rt.Bytes("hello"))
+	if got := text(ok(disk, "io.File.position", f)); got != "Int(5)" {
+		t.Errorf("position after a write is %s", got)
+	}
+	ok(disk, "io.File.write_at", f, int64(7), rt.Bytes("!"))
+	if data, _ := os.ReadFile(p); string(data) != "hello\x00\x00!" {
+		t.Errorf("the file holds %q; a File writes through, filling a gap with zeros", data)
+	}
+	ok(disk, "io.File.seek", f, int64(1))
+	if got := text(ok(disk, "io.file_read", f, int64(3))); got != `maybe.Maybe/4.Some{0=Bytes("ell")}` {
+		t.Errorf("file_read answered %s", got)
+	}
+	if got := text(ok(disk, "io.File.read_at", f, int64(8), int64(4))); got != "maybe.Maybe/4.None{}" {
+		t.Errorf("read_at the end answered %s", got)
+	}
+	ok(disk, "io.File.truncate", f, int64(2))
+	if got := text(ok(disk, "io.File.size", f)); got != "Int(2)" {
+		t.Errorf("size after truncate is %s", got)
+	}
+	ok(disk, "io.File.close", f)
+	if got := text(call(disk, "io.File.close", f)); got != "results.Result/4.Err{0=io.Error/4.Closed{}}" {
+		t.Errorf("a second close answered %s", got)
+	}
+	ro := ok(disk, "fs_host.open_file", p, int64(0))
+	if got := text(call(disk, "io.File.write", ro, rt.Bytes("x"))); got != `results.Result/4.Err{0=io.Error/4.PermissionDenied{path=String("`+p+`")}}` {
+		t.Errorf("a write to a read-only File answered %s", got)
+	}
+	ok(disk, "io.File.close", ro)
+
+	if err := os.Symlink("f.bin", filepath.Join(dir, "link")); err != nil {
+		t.Fatal(err)
+	}
+	if got := text(ok(disk, "fs_host.link_metadata", dir+"/link")); !strings.HasPrefix(got, "[Int(2), Int(5), ") {
+		t.Errorf("link_metadata of a link answered %s, want kind 2 (Symlink) and size 5", got)
+	}
+
+	if err := os.WriteFile(filepath.Join(dir, "secret.txt"), []byte("s"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "site"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "site", "index.txt"), []byte("i"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	confined := ok(disk, "fs_host.within", dir+"/site").(rt.FileSystem)
+	if confined.Held() {
+		t.Error("a within over the disk is held; a replay would write the disk twice")
+	}
+	inside := rt.EnterFiles(disk, confined)
+	if got := text(ok(inside, "fs_host.read_text", "index.txt")); got != `String("i")` {
+		t.Errorf("a read inside answered %s", got)
+	}
+	if got := text(call(inside, "fs_host.read_text", "../secret.txt")); !strings.Contains(got, "InvalidPath") {
+		t.Errorf("a read outside answered %s, want InvalidPath", got)
+	}
+	call(disk, "fs_host.release", confined)
+	if got := text(call(disk, "fs_host.within", dir+"/none")); !strings.Contains(got, "NotFound") {
+		t.Errorf("within of a missing directory answered %s", got)
 	}
 }
