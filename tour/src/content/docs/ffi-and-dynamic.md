@@ -222,9 +222,66 @@ know what shape to expect. Every function in
 which holds the path to the bad part, what was expected, and what was
 there. So when a payload is wrong, the error tells you where.
 
-If the data's format has its own type, use that instead. For JSON,
-[`std/json`](/reference/json/) decodes into a [`Json`](/reference/json/#enum-json)
-enum, which you can match on directly with `case`.
+For JSON, [`std/json`](/reference/json/) decodes text into a
+[`Json`](/reference/json/#enum-json) enum, which you can match on directly
+with `case`. To read it into types of your own, `Json.to_dynamic` turns it
+into a `Dynamic`. Here a file of users has one bad entry:
+
+```nomi-run
+// FILE: users.json
+[
+    {"name": "Ada", "age": 36},
+    {"name": "Grace", "age": "unknown"}
+]
+
+// FILE: main.nomi
+import {
+    std/dynamic.{self, Dynamic}
+    std/fs
+    std/io
+    std/json.Json
+}
+
+struct User {
+    name: String
+    age: Int
+}
+
+// One user, from a value read as Dynamic.
+fn user(d: Dynamic) -> Result<User, dynamic.Error> {
+    name = try Dynamic.at_field(d, "name", Dynamic.as_string)
+    age = try Dynamic.at_field(d, "age", Dynamic.as_int)
+    Ok(#User{name, age})
+}
+
+// Print each user, or why it could not be read.
+fn print_users(users: Dynamic, count: Int) {
+    0..count
+    |> Iter.each(fn i -> {
+        case Dynamic.at_index(users, i, user) {
+            Ok(u) -> io.print("${u.name} is ${u.age}")
+            Err(e) -> io.print("user ${i}: ${e}")
+        }
+    })
+}
+
+fn main() -> Result<Unit, String> {
+    text = fs.read_text("users.json") |> try Result.map_err(fn e -> "${e}")
+    users = Json.decode(text) |> try Result.map_err(fn e -> "${e}") |> Json.to_dynamic()
+
+    count = Dynamic.as_list(users) |> try Result.map_err(fn e -> "${e}") |> Iter.count()
+    print_users(users, count)
+    Ok(Unit)
+}
+```
+<!-- expect
+Ada is 36
+user 1: decode error at [1].age: expected Int, got String
+-->
+
+`user` reads one entry with `Dynamic.at_field`, which adds the field's name
+to the path of any error, and `Dynamic.at_index` adds the entry's position.
+So the second entry's error says where it is, `[1].age`, and what was wrong.
 
 Use `Dynamic` where data comes in from outside. Inside your program, give
 data real types.
