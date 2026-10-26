@@ -2289,7 +2289,7 @@ requests opens it once, in its [`boot`](/capabilities-and-context/), and
 keeps the connection in an app field, so every function reads it as
 `App.db`. This `main.nomi` takes the place of the shop's. Its `main` signs
 up two users through `sign_up` and reads them back with `order_counts`, and
-its group tests `sign_up` under the same `boot`:
+`main_test.nomi` tests `sign_up` under the same `boot`:
 
 ```nomi-run manual tool:sqlkit/prepare read-only:db/main.snapshot.json
 // FILE: main.nomi
@@ -2297,7 +2297,7 @@ its group tests `sign_up` under the same `boot`:
 // function reads it as `App.db`.
 import {
     std/io
-    std/sql.{self, Conn, ConstraintKind, Error}
+    std/sql.{self, Conn, Error}
     queries
     schema
     sqlite
@@ -2329,20 +2329,27 @@ fn main() -> Result<Unit, Error> {
     Ok(Unit)
 }
 
+// FILE: main_test.nomi
+import {
+    std/sql.{self, ConstraintKind}
+    main.{self, App}
+    queries
+}
+
 group "sign-up" {
     // Each test boots a fresh in-memory database.
-    boot boot(#Startup{})
+    boot main.boot(#Startup{})
 
     test "a new user reads back by email" {
-        id = try sign_up("ada@example.com")
+        id = try main.sign_up("ada@example.com")
         user = try queries.user_by_email(App.db, "ada@example.com")
         assert user |> Maybe.map(fn u -> u.id) == Some(id)
     }
 
     test "the same email twice breaks the unique constraint" {
-        _ = try sign_up("ada@example.com")
+        _ = try main.sign_up("ada@example.com")
 
-        assert sign_up("ada@example.com") == Err(
+        assert main.sign_up("ada@example.com") == Err(
             #sql.Error.Constraint{
                 kind: ConstraintKind.Unique,
                 name: "users_email_key",
@@ -2673,13 +2680,13 @@ not run, and the program prints `error: ` and the error and exits 1. The
 and the tasks it started have finished, or right away when a later step of
 `boot` fails.
 
-The group's `boot` line runs the same `boot` before each test, with an empty
-`Startup`, so each test gets a fresh in-memory database and its own
-`App.db`. The second test signs up the same email twice and gets the
-constraint error. In a larger project the group lives in a test file that
-imports the entry and writes `boot main.boot(#Startup{})`, as in
-[Testing](/testing/#booting-the-application). A test that builds its own database
-instead replaces the field with `with App.db = db` in its `setup`.
+The test file's group calls the same `boot` before each test with
+`boot main.boot(#Startup{})`, as in
+[Testing](/testing/#booting-the-application). The `Startup` is empty, so
+each test gets a fresh in-memory database and its own `App.db`. The second
+test signs up the same email twice and gets the constraint error. A test
+that builds its own database instead replaces the field with
+`with App.db = db` in its `setup`.
 
 ### Testing with the schema
 

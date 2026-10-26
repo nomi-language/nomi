@@ -1274,8 +1274,10 @@ project root. The editor opens on a block's first file that is not a
 setup file (`go.mod`, `go.sum`, `nomi.toml`). A block's entry is its first
 file with a `fn main` (in a block of modules, its root module's), else its
 first Nomi file in block order that declares tests, else its first Nomi
-file, so a block that shows a solution before its test file runs those tests
-(`virtualproject.FromMarkedSource`). A block of up to four files,
+file. A block runs the tests of every Nomi file that declares them, the
+entry's and then each other test file's in block order, each loaded entered
+at its file (`Project.TestFiles`, `vmhost.LoadMarked`), as `nomi test`
+runs a project's. A block of up to four files,
 none under a directory, picks files from a tab strip; a larger one, or one
 with a file under a directory, from a file tree beside the editor
 (`usesTree` in `tour/src/lib/tour-client.mjs`), which lists setup files

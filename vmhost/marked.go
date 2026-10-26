@@ -30,6 +30,12 @@ import (
 // `todo` reached, a timed-out case's stack). The browser build passes a
 // directory of the in-memory file system its worker gives Go
 // (tour/src/lib/go-memfs.js); a test passes a temporary one.
+//
+// The block's tests are every Nomi file's that declares them, as `nomi
+// test` runs a project's: the entry's, and each other test file's
+// (virtualproject.Project.TestFiles), loaded entered at that file, whose
+// cases the program's Cases answers after the entry's. hasTests reports
+// whether any file declares tests.
 func LoadMarked(src, dir string, opts ...Option) (p *Program, hasTests bool, err error) {
 	project, err := virtualproject.FromMarkedSource(src)
 	if err != nil {
@@ -39,22 +45,46 @@ func LoadMarked(src, dir string, opts ...Option) (p *Program, hasTests bool, err
 	if err != nil {
 		return nil, false, err
 	}
+	p, root, err := loadMarkedProject(project, dir, "", opts)
+	if err != nil {
+		return nil, false, err
+	}
+	for _, name := range project.TestFiles {
+		tp, err := virtualproject.FromMarkedSourceAt(src, name)
+		if err != nil {
+			return nil, false, err
+		}
+		t, _, err := loadMarkedProject(tp, dir, root, opts)
+		if err != nil {
+			return nil, false, err
+		}
+		p.blockTests = append(p.blockTests, t)
+	}
+	return p, hasTests || len(project.TestFiles) > 0, nil
+}
+
+// loadMarkedProject loads a block's project at its entry. A project that
+// names modules is written under dir, unless root is where an earlier load
+// of the same block wrote it, and answers the root it is loaded from.
+func loadMarkedProject(project virtualproject.Project, dir, root string, opts []Option) (*Program, string, error) {
 	opts = append([]Option{WithFileSystem(NewMemoryFiles(DataFileBytes(project.DataFiles)))}, opts...)
 	if project.Files == nil {
 		opts = append([]Option{WithVirtualFiles(project.VirtualFiles), WithVirtualManifest(project.Manifest)}, opts...)
 		p, err := LoadSource(project.EntryName, project.EntrySource, opts...)
-		return p, hasTests, err
+		return p, "", err
 	}
-	root, err := project.Write(dir)
-	if err != nil {
-		return nil, false, err
+	if root == "" {
+		var err error
+		if root, err = project.Write(dir); err != nil {
+			return nil, "", err
+		}
 	}
-	p, err = Load(filepath.Join(root, filepath.FromSlash(project.EntryName)), opts...)
+	p, err := Load(filepath.Join(root, filepath.FromSlash(project.EntryName)), opts...)
 	if err != nil {
-		return nil, false, &underRoot{err: err, root: root}
+		return nil, "", &underRoot{err: err, root: root}
 	}
 	p.fileNames = func(path string) string { return pathFromRoot(path, root) }
-	return p, hasTests, nil
+	return p, root, nil
 }
 
 // pathFromRoot is how a run of a project written under root names one of

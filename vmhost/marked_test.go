@@ -112,3 +112,84 @@ func TestLoadMarked_ARunNamesFilesFromTheProjectRoot(t *testing.T) {
 		t.Errorf("the run's output names the directory %s:\n%s", dir, out.String())
 	}
 }
+
+// A block runs the tests of every file that declares them, as `nomi test`
+// runs a project's: the entry's, then each other test file's in block
+// order, including one whose group boots the entry's app.
+func TestLoadMarked_RunsEveryFilesTests(t *testing.T) {
+	const files = `// FILE: main.nomi
+import std/io
+
+pub struct App {
+    greeting: String
+    context: Context
+}
+
+pub fn boot(_startup: Startup) -> Result<App, String> {
+    Ok(#App{greeting: "hi", context: Context.root()})
+}
+
+pub fn greet(name: String) -> String {
+    "${App.greeting} ${name}"
+}
+
+fn main() {
+    io.print(greet("ada"))
+}
+
+group "entry" {
+    boot boot(#Startup{})
+
+    test "in the entry" {
+        assert greet("bo") == "hi bo"
+    }
+}
+
+// FILE: main_test.nomi
+import main
+
+group "greeting" {
+    boot main.boot(#Startup{})
+
+    test "booted from the entry" {
+        assert main.greet("cy") == "hi cy"
+    }
+}
+
+// FILE: more_test.nomi
+test "on its own" {
+    assert 1 + 1 == 2
+}
+`
+	for _, tc := range []struct{ name, src string }{
+		{"in memory", files},
+		{"of modules", files + "// FILE: go.mod\nmodule example.com/app\n\ngo 1.27.0\n// FILE: nomi.toml\n[module]\nname = \"app\"\nentry_points = [\"main\"]\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p, hasTests, err := vmhost.LoadMarked(tc.src, t.TempDir())
+			if err != nil {
+				t.Fatalf("LoadMarked: %v", err)
+			}
+			if !hasTests {
+				t.Fatal("hasTests is false")
+			}
+			var out bytes.Buffer
+			if err := p.Run(context.Background(), &out, nil, false); err != nil {
+				t.Fatalf("Run: %v", err)
+			}
+			if out.String() != "hi ada\n" {
+				t.Fatalf("main printed %q", out.String())
+			}
+			var names []string
+			for _, c := range p.Cases(&out, vmhost.TestOptions{}) {
+				if c.Err != nil || c.Blocked != nil {
+					t.Errorf("%s: err %v, blocked %v", c.Name, c.Err, c.Blocked)
+				}
+				names = append(names, c.Name)
+			}
+			if got, want := strings.Join(names, " | "), "entry / in the entry | greeting / booted from the entry | on its own"; got != want {
+				t.Fatalf("cases %q, want %q", got, want)
+			}
+		})
+	}
+}
