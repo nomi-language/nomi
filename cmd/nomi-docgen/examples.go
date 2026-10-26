@@ -33,8 +33,11 @@ type exercise struct {
 	description string // NOTES.md's first paragraph, on one line
 	specPath    string // `exercises/<slug>` in problem-specifications
 	choices     string // the body of NOTES.md's `## Choices` section
-	files       []exerciseFile
-	chapters    []chapter
+	// roughEdges are NOTES.md's `## Friction` items, each rendered with
+	// its tag in words (frictionLabels).
+	roughEdges []string
+	files      []exerciseFile
+	chapters   []chapter
 }
 
 type exerciseFile struct {
@@ -177,9 +180,9 @@ func readExercise(dir string) (exercise, error) {
 var subjectLine = regexp.MustCompile(`^Subject: (.+)$`)
 
 // parseNotes reads a NOTES.md: its `# ` title, the `Subject:` line under
-// it, its first paragraph, its "Adapted from" line and its `## Choices`
-// section. The other sections (Friction, Indexing) are the solution's
-// design feedback and stay out of the tour.
+// it, its first paragraph, its "Adapted from" line, its `## Choices`
+// section and its `## Friction` items. Any other section (Indexing)
+// stays out of the tour.
 func parseNotes(ex *exercise, notes string) error {
 	lines := strings.Split(strings.ReplaceAll(notes, "\r\n", "\n"), "\n")
 	if len(lines) == 0 || !strings.HasPrefix(lines[0], "# ") {
@@ -215,20 +218,35 @@ func parseNotes(ex *exercise, notes string) error {
 	if ex.description == "" {
 		return fmt.Errorf("no first paragraph")
 	}
-	var choices []string
-	inChoices := false
+	var choices, friction []string
+	section := ""
 	for _, line := range lines[i:] {
 		if m := adaptedLine.FindStringSubmatch(line); m != nil {
 			ex.specPath = m[1]
 		}
 		if strings.HasPrefix(line, "## ") {
-			inChoices = strings.TrimSpace(line) == "## Choices"
+			section = strings.TrimSpace(line)
 			continue
 		}
-		if inChoices {
-			// Friction stays out of the page, so a pointer to it goes too.
-			choices = append(choices, strings.ReplaceAll(line, " (see Friction)", ""))
+		switch section {
+		case "## Choices":
+			choices = append(choices, line)
+		case "## Friction":
+			friction = append(friction, line)
 		}
+	}
+	edges, err := roughEdges(friction)
+	if err != nil {
+		return err
+	}
+	ex.roughEdges = edges
+	// A Choices line may point at Friction, which the page calls Rough
+	// edges.
+	for k, line := range choices {
+		if strings.Contains(line, " (see Friction)") && len(edges) == 0 {
+			return fmt.Errorf("a Choices line says \"(see Friction)\", and Friction has no item")
+		}
+		choices[k] = strings.ReplaceAll(line, " (see Friction)", " (see [Rough edges](#rough-edges))")
 	}
 	if ex.specPath == "" {
 		return fmt.Errorf("no `Adapted from Exercism problem-specifications (MIT), exercises/<slug>.` line")
@@ -238,6 +256,53 @@ func parseNotes(ex *exercise, notes string) error {
 		return fmt.Errorf("no `## Choices` section")
 	}
 	return nil
+}
+
+// frictionLabels name a `## Friction` item's tag for a reader.
+var frictionLabels = map[string]string{
+	"stdlib":        "Not in the standard library",
+	"verbose":       "Longer than it should be",
+	"feature":       "A missing feature",
+	"error-message": "A confusing error",
+	"idiom":         "Two ways to write it",
+	"bug":           "A bug",
+}
+
+var frictionItem = regexp.MustCompile(`^- \[([a-z-]+)\] (.*)$`)
+
+// roughEdges renders a `## Friction` section's items for the page: each
+// `- [tag] text` item, with its indented continuation lines, becomes
+// `- **Label.** text`. `None.` is no item. Friction lists only what is
+// still true, so an item that says `Fixed:` is refused: a fix deletes it.
+func roughEdges(lines []string) ([]string, error) {
+	var items [][]string
+	for _, line := range lines {
+		switch {
+		case strings.HasPrefix(line, "- "):
+			items = append(items, []string{line})
+		case len(items) > 0:
+			items[len(items)-1] = append(items[len(items)-1], line)
+		case strings.TrimSpace(line) != "" && strings.TrimSpace(line) != "None.":
+			return nil, fmt.Errorf("`## Friction` text outside a `- [tag]` item: %q", line)
+		}
+	}
+	var out []string
+	for _, item := range items {
+		m := frictionItem.FindStringSubmatch(item[0])
+		if m == nil {
+			return nil, fmt.Errorf("a `## Friction` item does not start with `- [tag] `: %q", item[0])
+		}
+		label, ok := frictionLabels[m[1]]
+		if !ok {
+			return nil, fmt.Errorf("unknown `## Friction` tag [%s]", m[1])
+		}
+		text := strings.TrimRight(strings.Join(append([]string{m[2]}, item[1:]...), "\n"), "\n ")
+		if strings.Contains(text, "Fixed:") {
+			return nil, fmt.Errorf("a `## Friction` item says `Fixed:`; delete a fixed item instead: %q", item[0])
+		}
+		out = append(out, fmt.Sprintf("- **%s.** %s", label, text))
+	}
+	return out, nil
 }
 
 func subjectNamed(title string) (subject, bool) {
@@ -422,6 +487,12 @@ func renderExample(ex exercise) string {
 	b.WriteString("## How it's written\n\n")
 	b.WriteString(ex.choices)
 	b.WriteString("\n")
+	if len(ex.roughEdges) > 0 {
+		b.WriteString("\n## Rough edges\n\n")
+		b.WriteString("Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.\n\n")
+		b.WriteString(strings.Join(ex.roughEdges, "\n"))
+		b.WriteString("\n")
+	}
 	return b.String()
 }
 

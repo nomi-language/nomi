@@ -6,7 +6,11 @@ directory holds a solution, a test file with every canonical case, and a
 while writing it. `nomi test tests` runs them with the rest of the corpus.
 
 The tour's Examples section is generated from these directories: each page
-shows the files, the first paragraph of NOTES.md and its Choices. The line
+shows the files, the first paragraph of NOTES.md, its Choices, and its
+Friction items as "Rough edges", so a reader sees where Nomi is still rough.
+Friction lists only what is still true: when a change fixes an item, it
+deletes the item (and marks the exercise `clean` below if none is left), and
+the generator refuses an item that says `Fixed:`. The line
 under NOTES.md's title names the exercise's subject, which groups it in the
 tour's sidebar and filters the intro's table:
 
@@ -30,7 +34,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 
 - [acronym](acronym/NOTES.md): clean
 - [allergies](allergies/NOTES.md): clean
-- [anagram](anagram/NOTES.md): friction
+- [anagram](anagram/NOTES.md): clean
 - [binary-search](binary-search/NOTES.md): clean
 - [bob](bob/NOTES.md): friction
 - [clock](clock/NOTES.md): clean
@@ -39,7 +43,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [game-of-life](game-of-life/NOTES.md): clean
 - [hamming](hamming/NOTES.md): clean
 - [isogram](isogram/NOTES.md): clean
-- [leap](leap/NOTES.md): friction
+- [leap](leap/NOTES.md): clean
 - [list-ops](list-ops/NOTES.md): friction
 - [luhn](luhn/NOTES.md): clean
 - [matching-brackets](matching-brackets/NOTES.md): clean
@@ -48,7 +52,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [pangram](pangram/NOTES.md): clean
 - [phone-number](phone-number/NOTES.md): clean
 - [prime-factors](prime-factors/NOTES.md): clean
-- [queen-attack](queen-attack/NOTES.md): friction
+- [queen-attack](queen-attack/NOTES.md): clean
 - [raindrops](raindrops/NOTES.md): clean
 - [reverse-string](reverse-string/NOTES.md): clean
 - [rna-transcription](rna-transcription/NOTES.md): friction

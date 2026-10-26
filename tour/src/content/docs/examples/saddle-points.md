@@ -117,3 +117,9 @@ test "saddle_points" {
 - `Some(height) == tallest` compares against `Iter.max`'s `Maybe` directly instead of unwrapping it; an empty row has no cells to compare.
 - Both indexed reads use `Vector.at`, which traps on an index outside the vector. The input is a matrix, so every row is as wide as the first. A ragged matrix (rows of different widths) is outside the problem, and a read past a short row stops the program rather than answering.
 - The cases are one `subtests` table of `#(description, matrix, expected)` rows. Its annotation names `List<Position>` so the `#{row, column}` literals in the rows are typed; each row breaks into its three parts and each grid stays on one line.
+
+## Rough edges
+
+Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
+
+- **Not in the standard library.** No transpose or column access for nested sequences. The column is `matrix |> Iter.map(&Vector.at(&1, column))`, read by index for each column. Gleam has `list.transpose`, Elixir `Enum.zip/1` over the rows, Python `zip(*rows)`. An `Iter.transpose` (or `zip_all`) over `Iter<Iter<T>>` would give the columns with no index.

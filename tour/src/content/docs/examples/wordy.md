@@ -156,3 +156,19 @@ test "division by zero" {
 - Guards use binding `else` (`[first, ..rest] = String.words(problem) else { ... }`) so the success path stays unindented.
 - The 27 canonical cases are one `subtests` table.
 - The trailing `?` comes off through `Maybe.flat_map(&String.strip_suffix(&1, "?"))`: one call that uses its parameter once, so it is a capture rather than `fn rest -> ...` (style §31).
+
+## Rough edges
+
+Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
+
+- **Longer than it should be.** `nomi fmt` puts a binding `else` on one line only within 50 columns, and sets the broken form apart with blank lines, so each guard here takes four lines:
+
+  ```nomi
+  Some(total) = String.to_int(first) else {
+      return Err(.SyntaxError)
+  }
+
+  ```
+
+  The three guards in `answer` take 16 lines with their blank lines. rustfmt has the same 50-column default for `let ... else`, but adds no blank lines around it.
+- **Two ways to write it.** A `None` that becomes an error has two forms: the binding `else` above (four lines after `fmt`) and `total = String.to_int(first) |> Maybe.to_result(Error.SyntaxError) |> try` (one line). Style §16 reads as preferring the `else` ("returns a different error"), but says nothing about `Maybe.to_result` with `try`. The solution keeps the `else`.

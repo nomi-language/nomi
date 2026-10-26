@@ -107,3 +107,14 @@ test "bob's responses" {
 - The case "multiple line question" (uuid 66953780) is left out because
   canonical data replaces it with uuid 2c7278ac, which is included under the
   same description.
+
+## Rough edges
+
+Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
+
+- **A missing feature.** Nomi strings have no `\r` escape; the "other whitespace" case
+  writes `"\n\u{d} \t"`, and `nomi fmt` lower-cases the hex I wrote as
+  `\u{D}`. Rust, Go, Elixir and Gleam all accept `"\n\r \t"`. The spec lists
+  the omission as deliberate, but carriage returns turn up in any text read
+  from a Windows file or a network protocol, and `\u{d}` is harder to
+  recognize.

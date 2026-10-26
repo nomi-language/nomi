@@ -41,7 +41,7 @@ test "leap years" {
 ## How it's written
 
 - One boolean expression with `%`, not a helper lambda. The lambda version
-  needs its parameter annotated, and the plain expression is
+  needs its parameter annotated (`fn n: Int ->`), and the plain expression is
   the form most languages' solutions use.
 - The function is `leap_year?`, a `?` predicate, since it answers a yes/no
   question about its argument.

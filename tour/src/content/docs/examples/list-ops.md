@@ -188,3 +188,9 @@ group "reverse the elements of the list" {
 - The file comment is `//#`: a plain `//` comment above the first declaration is joined to it by `nomi fmt`.
 - `concat([])` needs a typed empty list (`List<List<Int>>`), which the checker asks for by name; `append([], [])` and the other empty cases need nothing.
 - The "list of nested lists" input is one literal. It is three lists deep, so `nomi fmt` writes it one inner list per line, each on one line.
+
+## Rough edges
+
+Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
+
+- **Two ways to write it.** A plain `//` file comment followed by a blank line and a `///` doc comment loses the blank line under `nomi fmt` and reads as part of the doc. `//#` keeps it, but `style.md` does not say that `//#` is the file-comment form for files outside `std/`.

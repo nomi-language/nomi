@@ -15,4 +15,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/anagram.
 
 ## Friction
 
-- [feature] A `subtests` row has no name of its own. To report a failing row by its canonical description, the description has to ride along as a discarded tuple column (`#(_description, subject, candidates, expected)`). Go's `t.Run(name, ...)` and Rust's `rstest` `#[case::name]` give a row a name. Fixed: `subtests rows, pattern, name { ... }` names a row, and a failed row's report shows the name in place of the row.
+None.
