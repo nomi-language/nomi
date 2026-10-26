@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
 records 49
-declared-cases 525
+declared-cases 526
 failing 0
 C assertions
 E 0
@@ -327,8 +327,8 @@ T ok Int.divide Divide<NonZeroInt, Int> (impl Divide<NonZeroInt, Int> for Int)
 T ok PositiveInt.to_non_zero
 C io
 E 0
-N 21
-H 4c7fcc120e1d594d54e609b86634aa311e74bf8450cf4a5c3e6041d8b52b240f
+N 22
+H 9e727c09a537cafc9562ff50ba8721344040679598b028f121f8ca01020bbea8
 T ok enum Error
 T ok io.eprint
 T ok io.ewrite
@@ -348,6 +348,7 @@ T ok Writer.print
 T ok Writer.flush
 T ok Writer.close
 T ok Writer.close_quietly
+T ok io.stdout
 T ok io.capture
 T ok io.replay
 C iter

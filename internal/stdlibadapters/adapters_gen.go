@@ -447,9 +447,9 @@ func Names() []string {
 		"dynamic.Dynamic.inspect",
 		"json.Json.to_dynamic",
 		"io.read_line",
-		"io.stdin",
-		"io.stdout",
-		"io.stderr",
+		"io.standard_input",
+		"io.standard_output",
+		"io.standard_error",
 		"io.Reader.read_line",
 		"io.read_up_to",
 		"io.Reader.read_all",
@@ -855,9 +855,9 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"dynamic.Dynamic.inspect":              b.fn364,
 		"json.Json.to_dynamic":                 b.fn365,
 		"io.read_line":                         b.fn366,
-		"io.stdin":                             b.fn372,
-		"io.stdout":                            b.fn374,
-		"io.stderr":                            b.fn376,
+		"io.standard_input":                    b.fn372,
+		"io.standard_output":                   b.fn374,
+		"io.standard_error":                    b.fn376,
 		"io.Reader.read_line":                  b.fn377,
 		"io.read_up_to":                        b.fn379,
 		"io.Reader.read_all":                   b.fn384,
@@ -7659,10 +7659,10 @@ func (b *bound) out373(v rt.Reader) (rt.Value, error) {
 	return v, nil
 }
 
-// fn372 adapts io.stdin: stdin() -> Reader
+// fn372 adapts io.standard_input: standard_input() -> Reader
 func (b *bound) fn372(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
-		return nil, hostadapt.Arity("io.stdin", 0, len(args))
+		return nil, hostadapt.Arity("io.standard_input", 0, len(args))
 	}
 	r0 := rt.IOStdin()
 	v0, err := b.out373(r0)
@@ -7677,10 +7677,10 @@ func (b *bound) out375(v rt.Writer) (rt.Value, error) {
 	return v, nil
 }
 
-// fn374 adapts io.stdout: stdout() -> Writer
+// fn374 adapts io.standard_output: standard_output() -> Writer
 func (b *bound) fn374(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
-		return nil, hostadapt.Arity("io.stdout", 0, len(args))
+		return nil, hostadapt.Arity("io.standard_output", 0, len(args))
 	}
 	r0 := rt.IOStdout()
 	v0, err := b.out375(r0)
@@ -7690,10 +7690,10 @@ func (b *bound) fn374(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn376 adapts io.stderr: stderr() -> Writer
+// fn376 adapts io.standard_error: standard_error() -> Writer
 func (b *bound) fn376(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
-		return nil, hostadapt.Arity("io.stderr", 0, len(args))
+		return nil, hostadapt.Arity("io.standard_error", 0, len(args))
 	}
 	r0 := rt.IOStderr()
 	v0, err := b.out375(r0)

@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 51
-declared-cases 532
+declared-cases 533
 failing 0
 C assertions
 E 0
@@ -364,30 +364,31 @@ T test result: ok. 25 passed, 0 failed
 T
 C io
 E 0
-N 21
-H 29a6b4fcab86f36a6ce99eafb17c18dcaa7ce8f6765084b19851ddb11dbb2ce9
+N 22
+H e75355714601c0c9befd742a86901f4fe48f654456fa6401ed811e640fd1a6a6
 T ok <root>/std/io.nomi :: Error //! test lines 27-34
 T ok <root>/std/io.nomi :: eprint //! test lines 198-204
 T ok <root>/std/io.nomi :: ewrite //! test lines 214-219
 T ok <root>/std/io.nomi :: read_line //! test lines 235-236
-T ok <root>/std/io.nomi :: impl / read_line //! test lines 273-287
-T ok <root>/std/io.nomi :: impl / read //! test lines 302-305
-T ok <root>/std/io.nomi :: impl / read_all //! test lines 316-319
-T ok <root>/std/io.nomi :: impl / read_all_text //! test lines 330-337
-T ok <root>/std/io.nomi :: impl / copy_to //! test lines 348-352
-T ok <root>/std/io.nomi :: impl / close //! test lines 362-365
-T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 378-381
-T ok <root>/std/io.nomi :: impl / from_bytes //! test lines 393-394
-T ok <root>/std/io.nomi :: impl / from_text //! test lines 403-404
-T ok <root>/std/io.nomi :: impl / write //! test lines 419-423
-T ok <root>/std/io.nomi :: impl / write_text //! test lines 432-435
-T ok <root>/std/io.nomi :: impl / print //! test lines 445-454
-T ok <root>/std/io.nomi :: impl / flush //! test lines 466-468
-T ok <root>/std/io.nomi :: impl / close //! test lines 480-482
-T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 495-498
-T ok <root>/std/io.nomi :: capture //! test lines 549-572
-T ok <root>/std/io.nomi :: replay //! test lines 661-746
-T test result: ok. 21 passed, 0 failed
+T ok <root>/std/io.nomi :: stdout //! test lines 258-263
+T ok <root>/std/io.nomi :: impl / read_line //! test lines 289-303
+T ok <root>/std/io.nomi :: impl / read //! test lines 318-321
+T ok <root>/std/io.nomi :: impl / read_all //! test lines 332-335
+T ok <root>/std/io.nomi :: impl / read_all_text //! test lines 346-353
+T ok <root>/std/io.nomi :: impl / copy_to //! test lines 364-368
+T ok <root>/std/io.nomi :: impl / close //! test lines 378-381
+T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 394-397
+T ok <root>/std/io.nomi :: impl / from_bytes //! test lines 409-410
+T ok <root>/std/io.nomi :: impl / from_text //! test lines 419-420
+T ok <root>/std/io.nomi :: impl / write //! test lines 435-439
+T ok <root>/std/io.nomi :: impl / write_text //! test lines 448-451
+T ok <root>/std/io.nomi :: impl / print //! test lines 461-470
+T ok <root>/std/io.nomi :: impl / flush //! test lines 482-484
+T ok <root>/std/io.nomi :: impl / close //! test lines 496-498
+T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 511-514
+T ok <root>/std/io.nomi :: capture //! test lines 565-588
+T ok <root>/std/io.nomi :: replay //! test lines 677-762
+T test result: ok. 22 passed, 0 failed
 T
 C iter
 E 0

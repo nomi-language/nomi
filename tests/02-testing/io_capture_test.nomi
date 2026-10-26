@@ -116,9 +116,9 @@ test "stderr is captured apart from stdout and the transcript" {
 
 test "the stream handles reach the capture" {
     run = io.capture("one\n", fn -> {
-        _ = Writer.print(io.stdout(), "to stdout")
-        _ = Writer.write(io.stderr(), String.to_bytes("to stderr"))
-        Reader.read_line(io.stdin())
+        _ = Writer.print(io.stdout, "to stdout")
+        _ = Writer.write(io.stderr, String.to_bytes("to stderr"))
+        Reader.read_line(io.stdin)
     })
 
     assert run.value == Ok(Some("one"))
@@ -149,4 +149,25 @@ test "an inner capture keeps its own errors" {
 
     assert outer.value == "inner\n"
     assert outer.errors == "outer\n"
+}
+
+test "a stream read before a capture writes into the capture" {
+    out = io.stdout
+    input = io.stdin
+
+    run = io.capture("typed\n", fn -> {
+        _ = Writer.print(out, "before")
+
+        concurrent {
+            t = Task.spawn(fn -> {
+                _ = Writer.print(out, "from a task")
+                Reader.read_line(input)
+            })
+
+            Task.await(t)
+        }
+    })
+
+    assert run.value == Ok(Some("typed"))
+    assert run.output == "before\nfrom a task\n"
 }

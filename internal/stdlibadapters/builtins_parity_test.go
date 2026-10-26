@@ -61,7 +61,7 @@ var contextCheckedRows = map[string]bool{
 	// Reads the frame's input: TestRtFuncs_ReadLineReadsTheFramesInput.
 	"io.read_line": true,
 	// The standard streams: TestRtFuncs_StreamsReachTheFramesStreams.
-	"io.stdin": true, "io.stdout": true, "io.stderr": true,
+	"io.standard_input": true, "io.standard_output": true, "io.standard_error": true,
 	"io.Reader.read_line": true, "io.Writer.write": true, "io.Writer.write_text": true,
 	// Streams over handles and the sandbox: TestRtFuncs_HandlesAndSandboxes.
 	"io.read_up_to": true, "io.Reader.read_all": true, "io.Reader.read_all_text": true,
@@ -97,8 +97,8 @@ func TestRtFuncs_ReadLineReadsTheFramesInput(t *testing.T) {
 	}
 }
 
-// TestRtFuncs_StreamsReachTheFramesStreams: `io.stdin`, `io.stdout` and
-// `io.stderr` answer the three handles, `Reader.read_line` on stdin reads
+// TestRtFuncs_StreamsReachTheFramesStreams: the crossings behind `io.stdin`,
+// `io.stdout` and `io.stderr` answer the three handles, `Reader.read_line` on stdin reads
 // what `io.read_line` reads, and `Writer.write` and std/io's `write_text`
 // write to the output and error writers the frame's context carries.
 func TestRtFuncs_StreamsReachTheFramesStreams(t *testing.T) {
@@ -116,7 +116,7 @@ func TestRtFuncs_StreamsReachTheFramesStreams(t *testing.T) {
 		}
 		return v
 	}
-	stdin, stdout, stderr := handle("io.stdin"), handle("io.stdout"), handle("io.stderr")
+	stdin, stdout, stderr := handle("io.standard_input"), handle("io.standard_output"), handle("io.standard_error")
 	got, err := table["io.Reader.read_line"](fr, []any{stdin})
 	if want := "results.Result/4.Ok{0=maybe.Maybe/4.Some{0=String(\"line\")}}"; err != nil || canonText(got, false) != want {
 		t.Errorf("Reader.read_line answered %s, %v; want %s", canonText(got, false), err, want)

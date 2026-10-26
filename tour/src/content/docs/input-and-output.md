@@ -45,8 +45,9 @@ failures go to standard error instead, so they still reach the person at
 the terminal. `io.eprint` and `io.ewrite` are `io.print` and `io.write` for
 standard error.
 
-`io.stdout()`, `io.stderr()` and `io.stdin()` are the three streams as
-values, for a function that takes where to write. `Writer.print` and
+`io.stdout`, `io.stderr` and `io.stdin` are the three streams as
+values (constants, so no parentheses), for a function that takes where to
+write. `Writer.print` and
 `Writer.write` return a `Result`, because a stream can fail, for example
 when the program reading it has stopped:
 
@@ -59,8 +60,8 @@ fn report(to: Writer, count: Int) -> Result<Unit, Error> {
 }
 
 fn main() -> Result<Unit, Error> {
-    try report(io.stdout(), 3)
-    try report(io.stderr(), 0)
+    try report(io.stdout, 3)
+    try report(io.stderr, 0)
     Ok(Unit)
 }
 ```
@@ -373,7 +374,7 @@ fn count_lines(r: Reader) -> Result<Int, io.Error> {
 }
 
 fn main() {
-    run = io.capture("one\ntwo\nthree\n", fn -> count_lines(io.stdin()))
+    run = io.capture("one\ntwo\nthree\n", fn -> count_lines(io.stdin))
     io.print(run.value)
     io.print(count_lines(Reader.from_text("a\nb")))
 }

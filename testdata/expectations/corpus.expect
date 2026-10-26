@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the declared case count vmcmd.Tester.File answers.
 records 420
-declared-cases 1410
+declared-cases 1411
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -325,8 +325,8 @@ T test result: ok. 13 passed, 0 failed
 T
 C 02-testing/io_capture_test.nomi
 E 0
-N 10
-H 4ae22562dec80ab858e6b171fd40c3a435dc3ed982118fa795751052190a88fb
+N 11
+H 2b9684d14f1131de0a2d24a47c3e87bd4996a6edd683152e30b6ea17f8f2c0dd
 T ok <root>/tests/02-testing/io_capture_test.nomi :: a program's main runs against the given input
 T ok <root>/tests/02-testing/io_capture_test.nomi :: print, write and inspect are captured byte for byte
 T ok <root>/tests/02-testing/io_capture_test.nomi :: read_line reads the input a line at a time, then None at the end
@@ -337,7 +337,8 @@ T ok <root>/tests/02-testing/io_capture_test.nomi :: stderr is captured apart fr
 T ok <root>/tests/02-testing/io_capture_test.nomi :: the stream handles reach the capture
 T ok <root>/tests/02-testing/io_capture_test.nomi :: a replay ignores what the program writes to stderr
 T ok <root>/tests/02-testing/io_capture_test.nomi :: an inner capture keeps its own errors
-T test result: ok. 10 passed, 0 failed
+T ok <root>/tests/02-testing/io_capture_test.nomi :: a stream read before a capture writes into the capture
+T test result: ok. 11 passed, 0 failed
 T
 C 02-testing/setup_semantics_test.nomi
 E 0

@@ -7588,7 +7588,7 @@ Not in the stdlib: math functions beyond the numeric types' own (no trigonometry
 
 `io.read_line() -> Result<Maybe<String>, io.Error>` reads the next line of standard input, without its `\n` and a `\r` before it. It answers `Ok(None)` at the end of the input, so a loop ends on `Ok(Some(line)) = io.read_line() else { break }` and a `try io.read_line()` does not treat the end as a failure. A last line with no newline is still a line. A line that is not UTF-8 is `Err(#io.Error.InvalidText{path: "<stdin>", offset})`, `offset` the byte offset of its first bad sequence within the line; the lines after it read as usual.
 
-The three standard streams are also values: `io.stdin() -> Reader`, `io.stdout() -> Writer` and `io.stderr() -> Writer`, of the host types `io.Reader` and `io.Writer`. A stream value names the stream outside the program and never changes; using it moves the stream on. `Reader.read_line(r)` on standard input answers what `io.read_line()` answers and reads from the same buffer. A write to `io.stdout()` lands in order with `io.print`'s. Inside `io.capture` the handles reach the capture as `io.print` and `io.read_line` do.
+The three standard streams are also values: `once` constants `io.stdin: Reader`, `io.stdout: Writer` and `io.stderr: Writer`, of the host types `io.Reader` and `io.Writer`, written with no parentheses (`Writer.print(io.stderr, "warning")`). A stream value names the stream outside the program and never changes; using it moves the stream on, and where a use goes is decided when it is made, so a value read before an `io.capture` began writes into the capture inside it. `Reader.read_line(r)` on standard input answers what `io.read_line()` answers and reads from the same buffer. A write to `io.stdout` lands in order with `io.print`'s. Inside `io.capture` the handles reach the capture as `io.print` and `io.read_line` do.
 
 A `Reader` is read with `Reader.read_line(r) -> Result<Maybe<String>, io.Error>` (the next line, as `io.read_line` reads one), `Reader.read(r, max: 65536) -> Result<Maybe<Bytes>, io.Error>` (at least one and at most `max` bytes, `Ok(None)` at the end; `max` below 1 is a trap), `Reader.read_all(r) -> Result<Bytes, io.Error>` and `Reader.read_all_text(r) -> Result<String, io.Error>` (everything left; bytes that are not UTF-8 are `InvalidText` with the offset from where the read began), and `Reader.copy_to(r, w) -> Result<Int, io.Error>`, which writes everything left to a writer a piece at a time and answers the byte count. `Reader.from_bytes(data)` and `Reader.from_text(text)` read data the program holds. A `Writer` is written with `Writer.write(w, bytes)`, `Writer.write_text(w, text)` and `Writer.print(w, x)` (`x`'s `Display` text and a newline), each `-> Result<Unit, io.Error>`. A one-shot stream is not an `Iter`, since an `Iter` can run again from its start; a loop pulls it inside `Iter.loop`.
 
@@ -9643,8 +9643,8 @@ line ending stripped, as it reads stdin (`\n` or `\r\n`; a last line with no
 newline is still a line), and answers `Ok(None)` once the input is used up.
 `io.print`, `io.write` and `io.inspect` append exactly what they would have
 written to stdout to `output`, and `io.eprint` and `io.ewrite` what they would
-have written to stderr to `errors`; writes through `io.stdout()` and
-`io.stderr()` go to the same places, and `Reader.read_line(io.stdin())` reads
+have written to stderr to `errors`; writes through `io.stdout` and
+`io.stderr` go to the same places, and `Reader.read_line(io.stdin)` reads
 `input`. `errors` is not in the transcript. `dbg`, files and the runtime's
 own diagnostics are not redirected; `fs_testing.run` gives a call files of
 its own (*Files in tests*). In a
