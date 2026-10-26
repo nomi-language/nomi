@@ -1276,8 +1276,9 @@ binding the tour does not link, at the binding: ``this example's Go code is
 fixed in the tour: `urltools.Foo` is not available``.
 
 A block may also import a module the tour links (`tourgo.Modules`: today
-`sqlite`, the driver in `lib/sql/sqlite`), with nothing in the block that
-says where it comes from. Every runner loads a block through
+`sqlite`, the driver in `lib/sql/sqlite`, and `sqlkit`, from
+`lib/sql/sqlkit`), with nothing in the block that says where it comes
+from. Every runner loads a block through
 `tourgo.Source`, which attaches each such module it imports as a project
 that names modules (a go.mod requiring it, its files under
 `tour_modules/<name>/`), and `tourgo.MarkedHosts` adds the module's adapters
