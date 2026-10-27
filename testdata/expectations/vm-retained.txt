@@ -2163,7 +2163,6 @@ exercism/kindergarten-garden/kindergarten_garden.nomi:parse_row	ran
 exercism/kindergarten-garden/kindergarten_garden.nomi:position	ran
 exercism/largest-series-product/largest_series_product.nomi:Error.inspect	ran
 exercism/largest-series-product/largest_series_product.nomi:largest_product	ran
-exercism/largest-series-product/largest_series_product.nomi:product	PROBE: a synthesized argument is not a value of the declared type
 exercism/leap/leap.nomi:leap_year?	ran
 exercism/list-ops/list_ops.nomi:append	PROBE: a synthesized argument is not a value of the declared type
 exercism/list-ops/list_ops.nomi:append	PROBE: a synthesized argument is not a value of the declared type
