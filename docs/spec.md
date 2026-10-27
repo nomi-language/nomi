@@ -6795,6 +6795,7 @@ fn concat(a: Iter<T>, b: Iter<T>) -> Iter<T>
 fn with_index(source: Iter<T>) -> Iter<#(Int, T)>
 fn zip<A, B>(a: Iter<A>, b: Iter<B>) -> Iter<#(A, B)>
 fn chunks(source: Iter<T>, size: Int) -> Iter<List<T>>
+fn windows(source: Iter<T>, size: Int) -> Iter<List<T>>   // every run of size neighbours, overlapping; none when size <= 0
 fn chunk_by<T, K>(source: Iter<T>, key_fn: (T) -> K) -> Iter<List<T>> where K: Equatable
 ```
 
@@ -6805,6 +6806,7 @@ fn reduce<T, U>(source: Iter<T>, f: (U, T) -> U) -> U   // f is a lambda whose f
 fn map_reduce<T, U, A>(source: Iter<T>, f: (A, T) -> #(U, A)) -> #(List<U>, A)   // seeded as reduce; the outputs in order and the final state
 fn each(source: Iter<T>, f: (T) -> Unit) -> Unit
 fn find(source: Iter<T>, f: (T) -> Bool) -> Maybe<T>
+fn find_index(source: Iter<T>, f: (T) -> Bool) -> Maybe<Int>   // index of the first match; stops there
 fn any?(source: Iter<T>, f: (T) -> Bool) -> Bool
 fn all?(source: Iter<T>, f: (T) -> Bool) -> Bool
 fn contains?<T>(source: Iter<T>, x: T) -> Bool where T: Equatable   // an element == x; stops at the first

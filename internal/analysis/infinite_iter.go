@@ -89,7 +89,7 @@ const (
 	// any) can stop it.
 	iterKeeps infiniteIterAdapter = iota
 	// iterChunks is endless when its source is and its size is a literal
-	// above zero.
+	// above zero (chunks, windows).
 	iterChunks
 	// iterCycles is endless when its source is, or when the source is a
 	// literal collection with an element.
@@ -121,6 +121,7 @@ var infiniteIterAdapters = map[string]iterAdapterRule{
 	"Iter.chunk_by":   {iterKeeps, &iterArg{1, "key_fn"}},
 	"Iter.flat_map":   {iterKeeps, iterCallbackArg},
 	"Iter.chunks":     {iterChunks, nil},
+	"Iter.windows":    {iterChunks, nil},
 	"Iter.cycle":      {iterCycles, nil},
 	"Iter.concat":     {iterEither, nil},
 	"Iter.zip":        {iterBoth, nil},
