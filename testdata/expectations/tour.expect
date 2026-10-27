@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 273
-declared-cases 90
+records 283
+declared-cases 100
 failing 0
 C bindings-and-expressions.md:L116
 E 0
@@ -499,6 +499,14 @@ T ok encode (8 cases)
 T ok decode (6 cases)
 T test result: ok. 14 passed, 0 failed
 T
+C examples/binary-search-tree.md:L12
+E 0
+N 1
+H 3dbd99fe143e559046ccd19599e1eb1d4f76a1c1df5c1821d8b2b45c53b16956
+T ok data is inserted (5 cases)
+T ok can sort data (5 cases)
+T test result: ok. 10 passed, 0 failed
+T
 C examples/binary-search.md:L12
 E 0
 N 1
@@ -513,6 +521,13 @@ N 1
 H fdee0a80492aeafc83c7d9164c77f5d8b48eedb86379b365dffe20c6223fa563
 T ok bob's responses (26 cases)
 T test result: ok. 26 passed, 0 failed
+T
+C examples/circular-buffer.md:L12
+E 0
+N 1
+H 9367544f0fdb26e53f668cf47db9d3a8edca336e0015ec975ba35dd7aed413a2
+T ok circular buffer (14 cases)
+T test result: ok. 14 passed, 0 failed
 T
 C examples/clock.md:L12
 E 0
@@ -577,12 +592,28 @@ T ok multiple scores with multiple letters
 T ok multiple scores with differing numbers of letters
 T test result: ok. 4 passed, 0 failed
 T
+C examples/flatten-array.md:L12
+E 0
+N 1
+H 2b01a644637b83cd1875b183c9c2cb38034972657a79ffc509307994e143ced4
+T ok flatten (11 cases)
+T test result: ok. 11 passed, 0 failed
+T
 C examples/game-of-life.md:L12
 E 0
 N 1
 H 002734be3039ca26f06a426adaa690d273275755278b387af5b3644e161243da
 T ok tick (8 cases)
 T test result: ok. 8 passed, 0 failed
+T
+C examples/grade-school.md:L12
+E 0
+N 1
+H c6e7836f4da8856ef9570c19866f0fe805fbc7377bd574231458bcc9377f683d
+T ok adding students (5 cases)
+T ok the roster (9 cases)
+T ok one grade (6 cases)
+T test result: ok. 20 passed, 0 failed
 T
 C examples/grains.md:L12
 E 0
@@ -690,6 +721,13 @@ H 6368dddcf8cd02ba517818fb5aba91cdcbabfc320be61ecef5d1cc07080fd553
 T ok checks bracket pairing (20 cases)
 T test result: ok. 20 passed, 0 failed
 T
+C examples/meetup.md:L12
+E 0
+N 1
+H 6e65465638613ac15aca0f33f807280f93e73e393848426306043c9bb7c666b2
+T ok meetup (95 cases)
+T test result: ok. 95 passed, 0 failed
+T
 C examples/minesweeper.md:L12
 E 0
 N 1
@@ -721,6 +759,13 @@ N 1
 H 05dbdef29a8e000d4b35ca0dd04a7f20128591210a252f9b53d49a108a2078e3
 T ok nucleotide counts (5 cases)
 T test result: ok. 5 passed, 0 failed
+T
+C examples/ocr-numbers.md:L12
+E 0
+N 1
+H 40044c33ffc97b6d36c4cf4fd33cffb956592375bdb481da0a94ce813bed6621
+T ok convert (17 cases)
+T test result: ok. 17 passed, 0 failed
 T
 C examples/pangram.md:L12
 E 0
@@ -808,6 +853,20 @@ H f1282b69b43d13b103e683ae12184b230652a6b1112f4567a515866ed0651c83
 T ok raindrop sounds (18 cases)
 T test result: ok. 18 passed, 0 failed
 T
+C examples/rational-numbers.md:L12
+E 0
+N 1
+H 8ce518941520bc5a12ea145818984cb816a159549d65a4e03e5cea157256d6fe
+T ok addition (4 cases)
+T ok subtraction (4 cases)
+T ok multiplication (6 cases)
+T ok division (4 cases)
+T ok absolute value (6 cases)
+T ok a rational to an integer power (9 cases)
+T ok a real number to a rational power (3 cases)
+T ok reduction to lowest terms (7 cases)
+T test result: ok. 43 passed, 0 failed
+T
 C examples/resistor-color-duo.md:L12
 E 0
 N 1
@@ -887,6 +946,13 @@ N 1
 H 4998ba4c0c166ca6eac4952cd0d38a2fd890498fb7e5867ad8878ceec3af3a80
 T ok saddle_points (9 cases)
 T test result: ok. 9 passed, 0 failed
+T
+C examples/say.md:L12
+E 0
+N 1
+H b560851265cabae15a44d64f6d492432c8d909592f8341b267f943fa9eee20ff
+T ok say (19 cases)
+T test result: ok. 19 passed, 0 failed
 T
 C examples/scrabble-score.md:L12
 E 0
@@ -994,6 +1060,13 @@ T ok verse (12 cases)
 T ok lyrics (3 cases)
 T test result: ok. 15 passed, 0 failed
 T
+C examples/two-bucket.md:L12
+E 0
+N 1
+H 8f549aa60d3878f95306941af23f8195de0ef6d3eeba5d04234c8a3d93d1951b
+T ok measure (11 cases)
+T test result: ok. 11 passed, 0 failed
+T
 C examples/two-fer.md:L12
 E 0
 N 1
@@ -1017,6 +1090,13 @@ H 0a29d5cf7e25309aba096bffceb606326dcee0c70df40099a72a73142b0a0fb0
 T ok answers word problems (27 cases)
 T ok division by zero
 T test result: ok. 28 passed, 0 failed
+T
+C examples/yacht.md:L12
+E 0
+N 1
+H 2cec52fa924949a5b38f2eb7b5a226be08c7b28b4a8f5cfd6ec8ff08b5833c13
+T ok yacht (29 cases)
+T test result: ok. 29 passed, 0 failed
 T
 C ffi-and-dynamic.md:L157
 E 0

@@ -1,0 +1,46 @@
+import std/calendar.{Date, Weekday}
+
+/// Which of a month's days on a given weekday a meetup falls on.
+pub enum Week {
+    First
+    Second
+    Third
+    Fourth
+    Last
+    Teenth
+}
+
+/// The date of the meetup in `month` of `year` that falls on `weekday` in
+/// `week`: the first to fourth such day, the last, or the one from the 13th
+/// to the 19th.
+pub fn meetup(year: Int, month: Int, week: Week, weekday: Weekday) -> Date {
+    days = days_on(year, month, weekday)
+
+    case week {
+        .First -> Vector.at(days, 0)
+        .Second -> Vector.at(days, 1)
+        .Third -> Vector.at(days, 2)
+        .Fourth -> Vector.at(days, 3)
+        .Last -> Vector.at(days, Vector.length(days) - 1)
+        .Teenth -> teenth(days)
+    }
+}
+
+/// Every day of the month that falls on `weekday`, in order: four or five
+/// of them.
+fn days_on(year: Int, month: Int, weekday: Weekday) -> Vector<Date> {
+    1..=31
+    |> Iter.map(&Date.new(year, month, &1))
+    |> Iter.map(Result.to_maybe)
+    |> Maybe.values()
+    |> Iter.filter(&(Date.weekday(&1) == weekday))
+    |> Iter.to_vector()
+}
+
+/// The one of `days` that falls from the 13th to the 19th.
+fn teenth(days: Vector<Date>) -> Date {
+    Some(day) = Iter.find(days, fn day -> Iter.contains?(13..=19, Date.day(day))) else {
+        unreachable "the 13th to the 19th are seven days, so one falls on every weekday"
+    }
+    day
+}

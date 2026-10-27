@@ -1007,13 +1007,16 @@ func vmProbeArgFailure(fn *ir.Func, err error) bool {
 		strings.Contains(err.Error(), "iteration reads rt.Context") || strings.Contains(err.Error(), "set receiver is rt.Context") ||
 		strings.Contains(err.Error(), "list test reads rt.Context") || strings.Contains(err.Error(), "is rt.Context, want Vector") ||
 		strings.Contains(err.Error(), "list tail is rt.Context") || strings.Contains(err.Error(), "vector test reads rt.Context") ||
-		strings.Contains(err.Error(), "range receiver is rt.Context") {
+		strings.Contains(err.Error(), "range receiver is rt.Context") || strings.Contains(err.Error(), "list count reads rt.Context") ||
+		(strings.Contains(err.Error(), "variant comparison's operands are") && strings.Contains(err.Error(), "rt.Context")) {
 		// A field read, variant test, iteration, Set operation, list or vector pattern,
-		// Vector operation or Range operation on the leaf the probe supplied for
-		// a parameter it cannot build (a nominal type, an `Iter<T>`, a struct
-		// whose field is a Set, a list matched as part of a tuple the body builds
-		// or whose shape only a callee more than four call edges away states, a
-		// generic Vector only a host call reads, or a `Range<Codepoint>`).
+		// Vector operation, Range operation, list count or variant comparison
+		// on the leaf the probe supplied for a parameter it cannot build (a
+		// nominal type, an `Iter<T>`, a struct whose field is a Set or a list,
+		// a list matched as part of a tuple the body builds or whose shape only
+		// a callee more than four call edges away states, a generic Vector only
+		// a host call reads, a `Range<Codepoint>`, or a std enum such as
+		// `Weekday` compared with one a host call answers).
 		return true
 	}
 	if strings.Contains(err.Error(), ": arg ") && strings.Contains(err.Error(), ", got rt.Context") {
