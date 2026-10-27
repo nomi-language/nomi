@@ -7087,6 +7087,29 @@ func (c *checker) pipeCalleeType(call *ast.Call) Type {
 // concreteExpected reports an expected type that can seed a generic call's
 // type parameters: present, with no type parameter and no unsolved inference
 // variable in it.
+// seedFromPartlyGenericExpected unifies expected, which names the caller's
+// type parameters, with resultTy in a trial, and copies into subs each of
+// ft's own type parameters the trial solved to a type naming no type
+// parameter. A parameter solved to one of the caller's is left unsolved, so
+// the arguments solve it as they would with no expected type.
+func (c *checker) seedFromPartlyGenericExpected(expected, resultTy Type, ft *FuncType, subs map[*TypeParam_]Type) {
+	trial := make(map[*TypeParam_]Type, len(subs))
+	for k, v := range subs {
+		trial[k] = v
+	}
+	if c.unifyInto(expected, resultTy, trial) != nil {
+		return
+	}
+	for _, tp := range collectOrderedTypeParams(ft) {
+		if _, solved := subs[tp]; solved {
+			continue
+		}
+		if v, ok := trial[tp]; ok && !ContainsTypeParam(v) && !containsTypeVar(v) {
+			subs[tp] = v
+		}
+	}
+}
+
 func concreteExpected(expected Type) bool {
 	return expected != nil && !ContainsTypeParam(expected) && !containsTypeVar(expected)
 }
@@ -9726,6 +9749,14 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		if c.unifyInto(expected, resultTy, trial) == nil {
 			subs = trial
 		}
+	} else if expected != nil && !containsTypeVar(expected) && !skipReturnInfer &&
+		ContainsTypeParam(resultTy) && callArgsNeedExpectedType(n.Args) {
+		// An expected type that holds the caller's own type parameters
+		// (`Result<T, E>` in `fn write<T>`) seeds only the callee's
+		// parameters it solves to a type with none in it: `Err(.Full)` takes
+		// E from it and leaves T to the arguments, so the two scopes never
+		// mix (seedFromPartlyGenericExpected).
+		c.seedFromPartlyGenericExpected(expected, resultTy, ft, subs)
 	}
 
 	// Process arguments left to right. After each argument, apply partial

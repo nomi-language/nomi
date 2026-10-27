@@ -20,7 +20,7 @@ pub fn new<T>(capacity: Int) -> Buffer<T> {
 /// `capacity` items already.
 pub fn write<T>(buffer: Buffer<T>, item: T) -> Result<Buffer<T>, Error> {
     if full?(buffer) {
-        Err(Error.Full)
+        Err(.Full)
     } else {
         Ok(#{..buffer, items: List.concat(buffer.items, [item])})
     }
@@ -42,7 +42,7 @@ pub fn overwrite<T>(buffer: Buffer<T>, item: T) -> Buffer<T> {
 pub fn read<T>(buffer: Buffer<T>) -> Result<#(T, Buffer<T>), Error> {
     case buffer.items {
         [oldest, ..rest] -> Ok(#(oldest, #{..buffer, items: rest}))
-        [] -> Err(Error.Empty)
+        [] -> Err(.Empty)
     }
 }
 

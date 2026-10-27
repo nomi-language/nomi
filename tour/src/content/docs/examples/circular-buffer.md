@@ -33,7 +33,7 @@ pub fn new<T>(capacity: Int) -> Buffer<T> {
 /// `capacity` items already.
 pub fn write<T>(buffer: Buffer<T>, item: T) -> Result<Buffer<T>, Error> {
     if full?(buffer) {
-        Err(Error.Full)
+        Err(.Full)
     } else {
         Ok(#{..buffer, items: List.concat(buffer.items, [item])})
     }
@@ -55,7 +55,7 @@ pub fn overwrite<T>(buffer: Buffer<T>, item: T) -> Buffer<T> {
 pub fn read<T>(buffer: Buffer<T>) -> Result<#(T, Buffer<T>), Error> {
     case buffer.items {
         [oldest, ..rest] -> Ok(#(oldest, #{..buffer, items: rest}))
-        [] -> Err(Error.Empty)
+        [] -> Err(.Empty)
     }
 }
 
@@ -202,4 +202,3 @@ test "circular buffer" {
 Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
 
 - **A bug.** A generic function of a generic type's inherent impl cannot be called from another file: `Buffer.write(buffer, 1)` from the test file is reported as "this call to `Buffer.write` is not supported yet", although it checks, and the same call in the declaring file runs. The API is file-level functions instead, which run from any file. Two files are enough to show it: `pub struct Box<T> { items: List<T> }` with `impl Box<T> { pub fn size<T>(b: Box<T>) -> Int { Iter.count(b.items) } }` in `boxes.nomi`, and `Box.size(#Box{items: [1]})` in a test file that imports `boxes.Box`.
-- **A bug.** A bare variant does not resolve inside `Err(...)` in a generic function whose result names its type parameter on the `Ok` side: `fn write<T>(...) -> Result<Buffer<T>, Error>` must write `Err(Error.Full)`, where a non-generic function writes `Err(.Full)`. With `Result<Int, Error>` in a generic function the bare variant resolves, so it is the type parameter in the result that stops it.
