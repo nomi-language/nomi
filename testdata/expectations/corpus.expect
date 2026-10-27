@@ -2082,12 +2082,12 @@ T
 C 12-derives-and-standard-interfaces/ordering/ordering_test.nomi
 E 0
 N 5
-H c92fd029bcc089180becc88a4afdda223930441a1efbd8c7ad426dd3feee3bf4
+H b2583b4e8e5108269f35908fd4fa43a358fefc1df31acac82a60f2068eea9219
 T ok <root>/tests/12-derives-and-standard-interfaces/ordering/ordering_test.nomi :: ordering operators dispatch built-in Comparable impls
 T ok <root>/tests/12-derives-and-standard-interfaces/ordering/ordering_test.nomi :: ordering operators and sort work with derived Comparable structs
 T ok <root>/tests/12-derives-and-standard-interfaces/ordering/ordering_test.nomi :: Float equality hashing and ordering handle signed zero and NaN
 T ok <root>/tests/12-derives-and-standard-interfaces/ordering/ordering_test.nomi :: ordering operators require Comparable for named structs
-T ok <root>/tests/12-derives-and-standard-interfaces/ordering/ordering_test.nomi :: ordering operators reject tuple and anonymous structural values
+T ok <root>/tests/12-derives-and-standard-interfaces/ordering/ordering_test.nomi :: ordering operators order tuples by element and reject anonymous structs
 T test result: ok. 5 passed, 0 failed
 T
 C 12-derives-and-standard-interfaces/ordering/test_helpers.nomi

@@ -1748,3 +1748,25 @@ one.
   with `dir = "data"`), which it receives as `config`. Do not invent another
   configuration file, and do not put settings that apply to every
   declaration into each declaration's body.
+
+## 33. Sort by several keys with one tuple key
+
+Tuples compare element by element, so a sort by several keys is one
+`Iter.sort_by` whose key is a tuple of them, most significant first. Negate a
+number to sort it descending:
+
+```nomi
+// most points first, then by name
+table = Iter.sort_by(standings, fn s -> #(-s.points, s.team))
+```
+
+Don't chain stable sorts, `|> Iter.sort_by(.team)` and then
+`|> Iter.sort_by(Direction.Descending, .points)`: the reader has to know the
+sort is stable and read the keys bottom up. When a descending key is not a number, write the comparator with
+`Iter.sort_with` and `Ordering.chain`, swapping that key's arguments:
+
+```nomi
+by_name_descending = Iter.sort_with(rows, fn a, b -> {
+    Ordering.chain(String.compare(b.name, a.name), Int.compare(a.age, b.age))
+})
+```

@@ -2284,7 +2284,6 @@ exercism/spiral-matrix/spiral_matrix.nomi:step	ran
 exercism/spiral-matrix/spiral_matrix.nomi:turn	ran
 exercism/sublist/sublist.nomi:Relation.inspect	ran
 exercism/sublist/sublist.nomi:contains_run?	ran
-exercism/sublist/sublist.nomi:starts_with?	ran
 exercism/sublist/sublist.nomi:sublist	ran
 exercism/sum-of-multiples/sum_of_multiples.nomi:sum	ran
 exercism/tournament/tournament.nomi:Error.inspect	ran
