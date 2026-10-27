@@ -9530,9 +9530,10 @@ A failed assertion in the body ends that row only, and the next row runs.
 After the last row, when any row failed, the statement fails as one
 assertion does, with a report that lists each failed row: the row rendered
 as a `values:` row renders a value, then that row's own assertion report,
-then the count. Rows that pass print nothing, and a test whose rows all pass
-prints its one `ok` line. Were the second row above `#("abc", True)`, the test
-would report:
+then the count. Rows that pass are not listed: a test whose rows all pass
+prints its one `ok` line with the number of rows it ran,
+`ok palindrome_test.nomi :: determines palindromes (3 cases)` (`(1 case)` for
+one row). Were the second row above `#("abc", True)`, the test would report:
 
 ```text
 FAIL palindrome_test.nomi :: determines palindromes
@@ -9654,9 +9655,17 @@ A row is not a function, and every row runs to its end, so `return`, `break`,
 `` `return` cannot be used in a `subtests` body: a row is not a function, and each row runs to its end ``.
 Inside a lambda or a nested `fn` in the body they leave that, as anywhere.
 
-A test that uses `subtests` is still one test: it counts once in the totals,
-and `--line`, an editor's test lens and the debugger treat it as one test. A
-breakpoint in the body stops once per row, in a frame of its own.
+Each row a test runs is a case in the `test result:` totals. A test that runs
+`subtests` counts as many cases as rows it ran, the rows of several
+statements summed, and a test with none counts one. A failed row is a failed
+case and a passing row a passed one, so a test of 9 rows of which 1 failed
+adds `8 passed, 1 failed`. A failure outside every row (an assertion after the
+rows, a trap in a row, which stops the rows after it) is one more case, and it
+failed. A test that cannot run counts one blocked test, whatever its rows. In
+`nomi test --format json` each test record carries its `cases` count, a failed
+one its `failed_cases`, and the summary counts cases. `--line`, an editor's
+test lens and the debugger still treat the test as one test. A breakpoint in
+the body stops once per row, in a frame of its own.
 
 `subtests` is a keyword only where a statement starts with it, an expression
 starts on its line, and a comma follows that expression. Anywhere else it is
