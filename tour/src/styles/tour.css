@@ -1061,9 +1061,92 @@ dialog.nomi-modal::backdrop {
   min-height: 0;
   overflow: auto;
 }
-.is-modal .nomi-expand { display: none; }
+.is-modal .nomi-expand:not(.nomi-split-btn) { display: none; }
+/* Splitting the large view's editor (splitPanes in tour-client.mjs): the
+   bar's split buttons show only there, and a split puts the main pane and
+   the second pane side by side or one above the other, a divider between. */
+.nomi-split-controls { display: none; gap: 2px; }
+.is-modal .nomi-split-controls { display: inline-flex; }
+.is-modal .nomi-panes {
+  --nomi-split-a: 50%;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+.is-modal .nomi-panes.is-right { flex-direction: row; }
+.is-modal .nomi-panes.is-below { flex-direction: column; }
+.is-modal .nomi-panes > .nomi-editors {
+  flex: 0 0 var(--nomi-split-a);
+  min-width: 0;
+  min-height: 0;
+}
+.is-modal .nomi-pane-b {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+.is-modal .nomi-pane-b > .nomi-editors {
+  flex: 1 1 0;
+}
+.nomi-pane-divider {
+  flex: 0 0 4px;
+  background: var(--tour-divider);
+  touch-action: none;
+}
+.nomi-panes.is-right > .nomi-pane-divider { cursor: col-resize; }
+.nomi-panes.is-below > .nomi-pane-divider { cursor: row-resize; }
+.nomi-pane-divider:hover,
+.nomi-pane-divider:focus-visible,
+.nomi-pane-divider.is-dragging {
+  background: var(--sl-color-accent);
+  outline: none;
+}
+.nomi-pane-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--tour-divider);
+  background: var(--tour-out-bg);
+}
+.nomi-pane-pick {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.8em;
+  padding: 0.1rem 0.3rem;
+  border: 1px solid var(--tour-divider);
+  border-radius: 4px;
+  background: var(--tour-bg);
+  color: var(--tour-fg);
+}
+.nomi-pane-close {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: color-mix(in srgb, var(--tour-fg) 70%, transparent);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.nomi-pane-close:hover { color: var(--sl-color-accent); border-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent); }
+.nomi-pane-close:focus-visible, .nomi-pane-pick:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 1px;
+}
 @media (max-width: 900px) {
   .nomi-split { display: none; }
+  .is-modal .nomi-split-controls { display: none; }
   .nomi-interactive.is-modal {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) minmax(6rem, 40%);

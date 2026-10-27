@@ -680,6 +680,7 @@ function openModal(widget, opener) {
   m.dialog.showModal();
   // The bars measure the panes, so they go in once the dialog is shown.
   addSplitters(widget);
+  widget.onModalOpen?.();
   restoreScroll();
   const editor = focused?.matches("textarea")
     ? focused
@@ -695,6 +696,7 @@ function closeModal() {
   hideTooltip();
   widget.closeFileMenu?.();
   m.current = null;
+  widget.onModalClose?.();
   widget.classList.remove("is-modal");
   removeSplitters(widget);
   placeholder.replaceWith(widget);
@@ -798,6 +800,196 @@ function addSplitters(widget) {
 function removeSplitters(widget) {
   for (const bar of widget.querySelectorAll(".nomi-split")) bar.remove();
   for (const prop of Object.values(SPLIT_PROPS)) widget.style.removeProperty(prop);
+}
+
+// --- splitting the large view's editor ---
+
+// splitPanes lets a multi-file example show a second file beside or below
+// the first in the large view. The bar's buttons open the split on the next
+// file; the second pane picks its file from a list and closes with its ×.
+// Choosing in the main pane the file the second shows swaps the two. A pane
+// is the file's own editor moved between the two columns, so its text,
+// highlighting and listeners go with it. The split is remembered per example
+// for the visit, and the inline editor, which grows to its code, never splits.
+let splitSeq = 0;
+const SPLIT_ICON_RIGHT =
+  '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor"/><path d="M8 2.5v11" stroke="currentColor"/></svg>';
+const SPLIT_ICON_BELOW =
+  '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor"/><path d="M1.5 8h13" stroke="currentColor"/></svg>';
+function splitPanes(widget, main, editors, panes, first) {
+  const key = `nomi-split-pane:${location.pathname}:${splitSeq++}`;
+  let a = first;
+  let b = -1;
+  let dir = null;
+  let wrapper = null;
+  let other = null;
+  let picker = null;
+
+  const place = () => {
+    panes.forEach((p, j) => {
+      const inB = dir && j === b;
+      const home = inB ? other : editors;
+      if (p.pane.parentElement !== home) home.append(p.pane);
+      p.pane.hidden = !(inB || j === a);
+    });
+    if (picker) {
+      picker.innerHTML = "";
+      panes.forEach((p, j) => {
+        if (j === a) return;
+        const opt = document.createElement("option");
+        opt.value = String(j);
+        opt.textContent = p.file.name;
+        opt.selected = j === b;
+        picker.append(opt);
+      });
+    }
+  };
+  const save = () => {
+    try {
+      if (dir) sessionStorage.setItem(key, JSON.stringify({ dir, file: panes[b].file.name }));
+      else sessionStorage.removeItem(key);
+    } catch {}
+  };
+
+  const open = (direction, j) => {
+    if (dir) close(false);
+    dir = direction;
+    b = j;
+    wrapper = document.createElement("div");
+    wrapper.className = `nomi-panes is-${direction}`;
+    const divider = document.createElement("div");
+    divider.className = "nomi-pane-divider";
+    divider.tabIndex = 0;
+    divider.setAttribute("role", "separator");
+    divider.setAttribute("aria-orientation", direction === "right" ? "vertical" : "horizontal");
+    divider.setAttribute("aria-label", "Resize the split");
+    const second = document.createElement("div");
+    second.className = "nomi-pane-b";
+    const head = document.createElement("div");
+    head.className = "nomi-pane-bar";
+    picker = document.createElement("select");
+    picker.className = "nomi-pane-pick";
+    picker.setAttribute("aria-label", "File in the second pane");
+    picker.addEventListener("change", () => {
+      b = Number(picker.value);
+      place();
+      save();
+      panes[b].ta.focus({ preventScroll: true });
+    });
+    const closer = document.createElement("button");
+    closer.type = "button";
+    closer.className = "nomi-pane-close";
+    closer.setAttribute("aria-label", "Close the second pane");
+    closer.title = "Close the second pane";
+    closer.textContent = "×";
+    closer.addEventListener("click", () => close(true));
+    head.append(picker, closer);
+    other = document.createElement("div");
+    other.className = "nomi-editors";
+    second.append(head, other);
+    editors.replaceWith(wrapper);
+    wrapper.append(editors, divider, second);
+    place();
+    resizable(divider);
+    save();
+  };
+
+  const close = (remember) => {
+    if (!dir) return;
+    dir = null;
+    wrapper.replaceWith(editors);
+    wrapper = other = picker = null;
+    place();
+    if (remember) save();
+  };
+
+  // The divider moves by dragging, or by the arrow keys in steps of 5%
+  // (20% with Shift); each pane keeps at least a fifth of the room.
+  const resizable = (divider) => {
+    const across = () => dir === "right";
+    const set = (frac) => {
+      const f = Math.max(0.2, Math.min(0.8, frac));
+      wrapper.style.setProperty("--nomi-split-a", `${(f * 100).toFixed(1)}%`);
+      divider.setAttribute("aria-valuenow", String(Math.round(f * 100)));
+      return f;
+    };
+    const now = () => {
+      const r = wrapper.getBoundingClientRect();
+      const e = editors.getBoundingClientRect();
+      return across() ? e.width / r.width : e.height / r.height;
+    };
+    set(0.5);
+    divider.addEventListener("pointerdown", (ev) => {
+      ev.preventDefault();
+      divider.setPointerCapture(ev.pointerId);
+      divider.classList.add("is-dragging");
+      const move = (e) => {
+        const r = wrapper.getBoundingClientRect();
+        set(across() ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height);
+      };
+      const up = (e) => {
+        divider.releasePointerCapture(e.pointerId);
+        divider.classList.remove("is-dragging");
+        divider.removeEventListener("pointermove", move);
+        divider.removeEventListener("pointerup", up);
+        divider.removeEventListener("pointercancel", up);
+      };
+      divider.addEventListener("pointermove", move);
+      divider.addEventListener("pointerup", up);
+      divider.addEventListener("pointercancel", up);
+    });
+    divider.addEventListener("keydown", (ev) => {
+      const back = across() ? "ArrowLeft" : "ArrowUp";
+      const fwd = across() ? "ArrowRight" : "ArrowDown";
+      if (ev.key !== back && ev.key !== fwd) return;
+      ev.preventDefault();
+      const step = (ev.shiftKey ? 0.2 : 0.05) * (ev.key === back ? -1 : 1);
+      set(now() + step);
+    });
+  };
+
+  const controls = document.createElement("span");
+  controls.className = "nomi-split-controls";
+  for (const [direction, label, icon] of [
+    ["right", "Split right", SPLIT_ICON_RIGHT],
+    ["below", "Split below", SPLIT_ICON_BELOW],
+  ]) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "nomi-expand nomi-split-btn";
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
+    btn.innerHTML = icon;
+    btn.addEventListener("click", () => {
+      const next = dir ? b : (a + 1) % panes.length;
+      open(direction, next);
+      panes[next].ta.focus({ preventScroll: true });
+    });
+    controls.append(btn);
+  }
+
+  // The large view restores the visit's split; leaving it puts the panes back.
+  widget.onModalOpen = () => {
+    let saved = null;
+    try {
+      saved = JSON.parse(sessionStorage.getItem(key) || "null");
+    } catch {}
+    const j = saved ? panes.findIndex((p) => p.file.name === saved.file) : -1;
+    if (j >= 0 && j !== a && (saved.dir === "right" || saved.dir === "below")) open(saved.dir, j);
+  };
+  widget.onModalClose = () => close(false);
+
+  return {
+    controls,
+    // show opens file i in the main pane; the file the second pane showed
+    // trades places with the one the main pane leaves.
+    show(i) {
+      if (dir && i === b) b = a;
+      a = i;
+      place();
+      if (dir) save();
+    },
+  };
 }
 
 // Stitch a per-tab file list back into the source string the wasm
@@ -1406,15 +1598,21 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     return { file, lang, readOnly, pane, hl, ta, captures: null, code: file.body };
   });
 
+  const split = splitPanes(widget, main, editors, panes, first);
   const nav = (tree ? treeNav : tabsNav)(widget, bar, panes, first, (i, focus) => {
-    panes.forEach((p, j) => {
-      p.pane.hidden = i !== j;
-    });
+    split.show(i);
     if (focus) panes[i].ta.focus({ preventScroll: true });
   });
 
   pre.replaceWith(widget);
   const live = attachControls(widget, bar, out, expectError, manual ? () => run() : null);
+  // The split buttons sit beside the large view's button, and show only in
+  // the large view.
+  if (panes.length > 1) {
+    const expandBtn = bar.querySelector(".nomi-expand");
+    if (expandBtn) expandBtn.before(split.controls);
+    else bar.append(split.controls);
+  }
   const headingFor = expectError ? expectedErrorTracker(stitchFiles(files), live) : () => false;
   // Only the Nomi files go through the formatter: `nomi fmt` would read a
   // nomi.toml or a data file as Nomi statements and space them apart.
