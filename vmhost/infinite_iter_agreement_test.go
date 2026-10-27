@@ -106,6 +106,8 @@ var infiniteIterCases = []infiniteIterCase{
 	{"min_by", []string{"Iter.min_by"}, pipe("Iter.repeat(1)", " |> Iter.min_by(fn x -> x)"), true},
 	{"max_by", []string{"Iter.max_by"}, pipe("Iter.repeat(1)", " |> Iter.max_by(fn x -> x)"), true},
 	{"sum", []string{"Iter.sum"}, pipe("Iter.from(0)", " |> Iter.sum()"), true},
+	// Ones, so the product never overflows and only the endless source can end it.
+	{"product", []string{"Iter.product"}, pipe("Iter.repeat(1)", " |> Iter.product()"), true},
 	{"reduce", []string{"Iter.reduce"}, pipe("Iter.repeat(1)", " |> Iter.reduce(fn total = 0, x -> total + x)"), true},
 	{"reduce that can break", []string{"Iter.reduce"}, pipe("Iter.from(0)", " |> Iter.reduce(fn total = 0, x -> {\n        if x > 4 {\n            break total\n        } else {\n            total + x\n        }\n    })"), false},
 	{"each", []string{"Iter.each"}, pipe("Iter.repeat(1)", " |> Iter.each(fn _x -> Unit)"), true},

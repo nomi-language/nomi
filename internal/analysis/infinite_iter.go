@@ -71,6 +71,7 @@ var infiniteIterTerminals = map[string]iterDrain{
 	"Iter.min_by":          {source: iterSourceArg},
 	"Iter.max_by":          {source: iterSourceArg},
 	"Iter.sum":             {source: iterSourceArg},
+	"Iter.product":         {source: iterSourceArg},
 	"Iter.reduce":          {source: iterSourceArg, callback: iterCallbackArg},
 	"Iter.each":            {source: iterSourceArg, callback: iterCallbackArg},
 	"Iter.map_reduce":      {source: iterSourceArg, callback: iterCallbackArg},
