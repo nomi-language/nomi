@@ -697,7 +697,17 @@ function openModal(widget, opener) {
   m.title.textContent = blockTitle(placeholder);
   m.body.append(widget);
   widget.classList.add("is-modal");
-  m.current = { widget, placeholder, opener, restoreScroll };
+  // The live dot and the formatting chip describe the whole example, so the
+  // large view, whose editor may be split, shows them in the output's
+  // header; closing it puts them back.
+  const live = widget.querySelector(".nomi-live-controls");
+  const head = widget.querySelector(".nomi-out-head");
+  let liveHome = null;
+  if (live && head) {
+    liveHome = { parent: live.parentElement, next: live.nextSibling };
+    head.append(live);
+  }
+  m.current = { widget, placeholder, opener, restoreScroll, live, liveHome };
   document.documentElement.classList.add("nomi-modal-open");
   m.dialog.showModal();
   // The bars measure the panes, so they go in once the dialog is shown.
@@ -714,7 +724,8 @@ function closeModal() {
   const m = modal;
   if (!m?.current) return;
   // The page's view of the widget comes back scrolled as it was left.
-  const { widget, placeholder, opener, restoreScroll } = m.current;
+  const { widget, placeholder, opener, restoreScroll, live, liveHome } = m.current;
+  if (liveHome) liveHome.parent.insertBefore(live, liveHome.next);
   hideTooltip();
   widget.closeFileMenu?.();
   m.current = null;

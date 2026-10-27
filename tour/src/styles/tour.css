@@ -328,6 +328,12 @@ pre.nomi-tour {
   margin-left: auto;
   padding: 0 0.45em;
 }
+/* In the large view the controls sit in the output's header
+   (openModal in tour-client.mjs). */
+.nomi-out-head > .nomi-live-controls {
+  position: static;
+  flex: none;
+}
 /* Live indicator on every runnable widget — a pulsing accent dot at
    top-right with a hover tooltip explaining the interactive behavior.
    Static `language-nomi` snippets keep their bare `pre.nomi-tour` look. */
