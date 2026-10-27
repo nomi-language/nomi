@@ -630,7 +630,9 @@ make test-tour                 # tour doctests, wasm bundle, grammar
 `nomi test <dir or file>` runs `test "…"` blocks. `TestTestCommand_VMCorpus`
 and `TestTestCommand_VMStdlib` run `nomi test tests` and `nomi test std` and
 require no failed or blocked case, and as many passing cases as
-`corpus.expect` and `stdlib.expect` declare.
+`corpus.expect` and `stdlib.expect` declare. A case is a test, or each row of
+the `subtests` tables a test runs (`rt.CountCases`), so a test of nine rows
+counts nine.
 
 The modules under `lib/` are Go modules of their own, which root `go test
 ./...` and `go vet ./...` skip. `TestLibModules` (`cmd/nomi`) runs `nomi
