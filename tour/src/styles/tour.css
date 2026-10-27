@@ -1131,31 +1131,10 @@ dialog.nomi-modal::backdrop {
 .nomi-pane-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-right: 0.5rem;
   border-bottom: 1px solid var(--tour-divider);
   background: var(--tour-out-bg);
 }
-.nomi-pane-name { cursor: default; }
-.nomi-pane-close {
-  flex: 0 0 auto;
-  width: 22px;
-  height: 20px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: transparent;
-  color: color-mix(in srgb, var(--tour-fg) 70%, transparent);
-  font-size: 1rem;
-  line-height: 1;
-  cursor: pointer;
-}
-.nomi-pane-close:hover { color: var(--sl-color-accent); border-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent); }
-.nomi-pane-close:focus-visible {
-  outline: 2px solid var(--sl-color-accent);
-  outline-offset: 1px;
-}
+.nomi-move-slot { display: inline-flex; align-items: center; }
 @media (max-width: 900px) {
   .nomi-split { display: none; }
   .is-modal .nomi-move-controls { display: none; }

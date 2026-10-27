@@ -1286,10 +1286,12 @@ with a file under a directory, from a file tree beside the editor
 muted and is a menu above the editor on a narrow screen. A manual block's
 Run button sits in its output header. Every runnable block has an "Open
 large" button that moves the editor itself into a modal `<dialog>` and back,
-so its edits and output carry over. In the large view the open file of a block of several
-files carries two arrows that move it to a second pane on the right or
-below (`splitPanes`); the main pane opens the next file and its tabs leave
-out the second pane's file, and the split lasts while the page is open. Plain ` ```nomi `
+so its edits and output carry over. In the large view a block of several files can show
+its files in two groups, each a pane with its own tabs (`splitPanes`): the
+open tab of a lone group has a right and a down arrow that split it off into
+a new group on that side, and in a split each group's open tab has one arrow
+pointing at the other group, which moves it there; a group a move empties
+closes. The split lasts while the page is open. Plain ` ```nomi `
 blocks are highlighted only. Highlighting,
 hovers and runs happen client-side with the same grammar, queries, analyzer
 and VM the editor uses (compiled to wasm).

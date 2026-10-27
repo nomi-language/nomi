@@ -423,9 +423,9 @@ function tabsNav(widget, bar, panes, first, select, controls = null) {
     if (controls) slots[i].append(controls);
   };
   // hide leaves out of the strip the file the split's second pane shows.
-  const hide = (j) => {
+  const hide = (gone) => {
     slots.forEach((slot, k) => {
-      slot.hidden = k === j;
+      slot.hidden = gone.includes(k);
     });
   };
   activate(first);
@@ -826,117 +826,191 @@ function removeSplitters(widget) {
 
 // --- splitting the large view's editor ---
 
-// splitPanes lets a multi-file example show two files at once in the large
-// view. The open file carries two arrows: one moves that file into a second
-// pane to the right, the other into one below, and the main pane opens the
-// next file. (A pane on the left or above would be the same split with the
-// two panes swapped.) The second pane shows its file's name as a tab and
-// closes with its ×, which puts the file back. The main pane's tabs leave
-// that file out; a move while split puts the main pane's file in the second
-// pane in its place, and in a file tree, choosing the second pane's file
-// swaps the two. A pane is the file's own editor moved between the two
-// places, so its text, highlighting and listeners go with it. Leaving the
-// large view and coming back keeps the split while the page is open; the
-// inline editor, which grows to its code, never splits.
-const MOVE_SIDES = [
-  ["right", "Move {} to a pane on the right", "M6 3l5 5-5 5"],
-  ["below", "Move {} to a pane below", "M3 6l5 5 5-5"],
-];
+// splitPanes lets a multi-file example show its files in two groups in the
+// large view, each a pane with its own tabs. The open tab of a group carries
+// arrows for the moves it can make: in a lone group of several files, right
+// and down, which split the tab off into a new group on that side; in a
+// split, one arrow pointing at the other group, which moves the tab there.
+// A group that a move empties closes, and the example is one group again.
+// (A group on the left or above would be the same split with the groups
+// swapped.) A pane is the file's own editor moved between the two places,
+// so its text, highlighting and listeners go with it. Leaving the large
+// view and coming back keeps the split while the page is open; the inline
+// editor, which grows to its code, never splits.
+const MOVE_ARROWS = {
+  right: ["Move {} to a pane on the right", "M6 3l5 5-5 5"],
+  below: ["Move {} to a pane below", "M3 6l5 5 5-5"],
+  left: ["Move {} to the pane on the left", "M10 3L5 8l5 5"],
+  above: ["Move {} to the pane above", "M3 10l5-5 5 5"],
+};
+function moveArrows(sides, file, onMove) {
+  const span = document.createElement("span");
+  span.className = "nomi-move-controls";
+  for (const where of sides) {
+    const [label, path] = MOVE_ARROWS[where];
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "nomi-move-btn";
+    btn.setAttribute("aria-label", label.replace("{}", file));
+    btn.title = btn.getAttribute("aria-label");
+    btn.innerHTML = `<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      onMove(where);
+    });
+    span.append(btn);
+  }
+  return span;
+}
 function splitPanes(widget, main, editors, panes, first) {
+  // a is the main group's open file; the second group holds the files in
+  // second, b its open one, on side ("right" or "below").
   let a = first;
+  let second = [];
   let b = -1;
   let side = null;
   let wrapper = null;
   let other = null;
-  let name = null;
-  // kept is the split the large view had when it was left, restored when it
-  // opens again.
+  let strip = null;
   let kept = null;
-  // nav is the main pane's file list (tabs or tree), set once it exists, so
-  // a move can show the file the main pane opens.
   const api = { nav: null };
+  // The main group's arrows go in a slot nav gives them, beside its open tab.
+  const controls = document.createElement("span");
+  controls.className = "nomi-move-slot";
 
-  const place = () => {
-    panes.forEach((p, j) => {
-      const inB = side && j === b;
-      const home = inB ? other : editors;
-      if (p.pane.parentElement !== home) home.append(p.pane);
-      p.pane.hidden = !(inB || j === a);
-    });
-    if (name) {
-      name.textContent = "";
-      tabLabel(name, panes[b].file.name);
-      if (panes[b].readOnly) name.append(readOnlyMark(panes[b].readOnly));
-    }
-    api.nav?.hide?.(side ? b : -1);
-    moves.forEach((btn) => {
-      btn.setAttribute("aria-label", btn.dataset.label.replace("{}", panes[a].file.name));
-      btn.title = btn.getAttribute("aria-label");
-    });
-  };
-  // nextFile is the file the main pane opens when its own moves away: the
-  // next one in the block that is not a setup file, else the next one.
-  const nextFile = (from) => {
+  const inMain = (j) => !second.includes(j);
+  const mainCount = () => panes.length - second.length;
+  // nextIn is the file a group opens when its own leaves: the next one in
+  // the block that stays in the group, preferring one that is not a setup
+  // file.
+  const nextIn = (from, stays) => {
+    let fallback = -1;
     for (let k = 1; k < panes.length; k++) {
       const j = (from + k) % panes.length;
+      if (!stays(j)) continue;
       if (!isSetupFile(panes[j].file.name)) return j;
+      if (fallback < 0) fallback = j;
     }
-    return (from + 1) % panes.length;
+    return fallback;
   };
 
-  const open = (where, j) => {
-    if (side) close();
+  const render = () => {
+    panes.forEach((p, j) => {
+      const inB = side && second.includes(j);
+      const home = inB ? other : editors;
+      if (p.pane.parentElement !== home) home.append(p.pane);
+      p.pane.hidden = !(j === a || (inB && j === b));
+    });
+    api.nav?.hide?.(side ? second : []);
+    api.nav?.activate(a);
+    const mainSides = side ? [side] : panes.length > 1 ? ["right", "below"] : [];
+    controls.replaceChildren(moveArrows(mainSides, panes[a].file.name, (where) => moveFromMain(where)));
+    if (strip) {
+      strip.replaceChildren();
+      for (const j of second) {
+        const slot = document.createElement("span");
+        slot.className = "nomi-tab-slot";
+        slot.setAttribute("role", "presentation");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "nomi-tab" + (j === b ? " is-active" : "");
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", String(j === b));
+        btn.tabIndex = j === b ? 0 : -1;
+        tabLabel(btn, panes[j].file.name);
+        if (panes[j].readOnly) {
+          btn.title = panes[j].readOnly;
+          btn.append(readOnlyMark(panes[j].readOnly));
+        }
+        btn.addEventListener("click", () => {
+          b = j;
+          render();
+          panes[j].ta.focus({ preventScroll: true });
+        });
+        slot.append(btn);
+        if (j === b) {
+          slot.append(moveArrows([side === "right" ? "left" : "above"], panes[j].file.name, () => moveFromSecond()));
+        }
+        strip.append(slot);
+      }
+    }
+  };
+
+  const build = (where) => {
     side = where;
-    b = j;
     wrapper = document.createElement("div");
     wrapper.className = `nomi-panes is-${where}`;
     const divider = document.createElement("div");
     divider.className = "nomi-pane-divider";
     divider.tabIndex = 0;
     divider.setAttribute("role", "separator");
-    divider.setAttribute("aria-orientation", across() ? "vertical" : "horizontal");
+    divider.setAttribute("aria-orientation", where === "right" ? "vertical" : "horizontal");
     divider.setAttribute("aria-label", "Resize the split");
-    const second = document.createElement("div");
-    second.className = "nomi-pane-b";
-    const head = document.createElement("div");
-    head.className = "nomi-pane-bar";
-    name = document.createElement("span");
-    name.className = "nomi-tab nomi-pane-name is-active";
-    const closer = document.createElement("button");
-    closer.type = "button";
-    closer.className = "nomi-pane-close";
-    closer.setAttribute("aria-label", "Close the second pane");
-    closer.title = "Close the second pane";
-    closer.textContent = "×";
-    closer.addEventListener("click", () => close());
-    head.append(name, closer);
+    const box = document.createElement("div");
+    box.className = "nomi-pane-b";
+    strip = document.createElement("div");
+    strip.className = "nomi-tabs nomi-pane-bar";
+    strip.setAttribute("role", "tablist");
     other = document.createElement("div");
     other.className = "nomi-editors";
-    second.append(head, other);
+    box.append(strip, other);
     editors.replaceWith(wrapper);
-    wrapper.append(editors, divider, second);
-    place();
+    wrapper.append(editors, divider, box);
     resizable(divider);
   };
-
-  const close = () => {
+  const unbuild = () => {
     if (!side) return;
     side = null;
+    second = [];
+    b = -1;
+    // The panes go home before the wrapper leaves, so none leaves with it.
+    for (const p of panes) if (p.pane.parentElement !== editors) editors.append(p.pane);
     wrapper.replaceWith(editors);
-    wrapper = other = name = null;
-    place();
+    wrapper = other = strip = null;
   };
 
-  const across = () => side === "right";
+  // moveFromMain moves the main group's open file: into a new group on that
+  // side, or, while split, into the second group. A main group the move
+  // empties hands the split's files back as one group.
+  const moveFromMain = (where) => {
+    const moved = a;
+    if (!side) {
+      build(where);
+      second = [moved];
+      b = moved;
+      a = nextIn(moved, (j) => j !== moved);
+    } else if (mainCount() === 1) {
+      unbuild();
+      a = moved;
+    } else {
+      second = [...second, moved];
+      b = moved;
+      a = nextIn(moved, (j) => inMain(j) && j !== moved);
+    }
+    render();
+    panes[moved].ta.focus({ preventScroll: true });
+  };
+  // moveFromSecond moves the second group's open file into the main group,
+  // and closes the second group when it empties.
+  const moveFromSecond = () => {
+    const moved = b;
+    second = second.filter((j) => j !== moved);
+    if (second.length === 0) unbuild();
+    else b = nextIn(moved, (j) => second.includes(j));
+    a = moved;
+    render();
+    panes[moved].ta.focus({ preventScroll: true });
+  };
+
   // The divider moves by dragging, or by the arrow keys in steps of 5%
   // (20% with Shift); each pane keeps at least a fifth of the room.
-  // --nomi-split-a is the main pane's share.
+  // --nomi-split-a is the main group's share.
   const resizable = (divider) => {
+    const across = () => side === "right";
     const set = (frac) => {
       const f = Math.max(0.2, Math.min(0.8, frac));
       wrapper.style.setProperty("--nomi-split-a", `${(f * 100).toFixed(1)}%`);
       divider.setAttribute("aria-valuenow", String(Math.round(f * 100)));
-      return f;
     };
     const share = () => {
       const r = wrapper.getBoundingClientRect();
@@ -950,8 +1024,7 @@ function splitPanes(widget, main, editors, panes, first) {
       divider.classList.add("is-dragging");
       const move = (e) => {
         const r = wrapper.getBoundingClientRect();
-        const at = across() ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height;
-        set(at);
+        set(across() ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height);
       };
       const up = (e) => {
         divider.releasePointerCapture(e.pointerId);
@@ -973,57 +1046,34 @@ function splitPanes(widget, main, editors, panes, first) {
     });
   };
 
-  // The open file's arrows. Each moves that file to a second pane on its
-  // side, and the main pane opens the next file.
-  const controls = document.createElement("span");
-  controls.className = "nomi-move-controls";
-  const moves = MOVE_SIDES.map(([where, label, path]) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "nomi-move-btn";
-    btn.dataset.label = label;
-    btn.innerHTML = `<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-    btn.addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      // While split, the file the second pane held comes back to the main
-      // pane in place of the one that moves.
-      const moved = a;
-      a = side ? b : nextFile(moved);
-      open(where, moved);
-      api.nav?.activate(a);
-      panes[moved].ta.focus({ preventScroll: true });
-    });
-    controls.append(btn);
-    return btn;
-  });
-
-  // Leaving the large view puts the panes back and keeps the split, which
-  // the large view opens with again.
+  // Leaving the large view puts every file back in one group and keeps the
+  // split, which the large view opens with again.
   widget.onModalOpen = () => {
     if (!kept) return;
-    const { where, j } = kept;
+    const k = kept;
     kept = null;
-    if (j === a) {
-      a = nextFile(j);
-      api.nav?.activate(a);
-    }
-    open(where, j);
+    build(k.side);
+    second = k.second;
+    b = k.b;
+    a = inMain(k.a) ? k.a : nextIn(k.a, inMain);
+    render();
   };
   widget.onModalClose = () => {
-    kept = side ? { where: side, j: b } : null;
-    close();
+    kept = side ? { side, second, b, a } : null;
+    unbuild();
+    render();
   };
-  place();
 
   return Object.assign(api, {
     controls,
-    // show opens file i in the main pane; the file the second pane showed
-    // trades places with the one the main pane leaves.
+    // show opens file i where it sits: in the second group when it is
+    // there (a file tree lists every file), else in the main group.
     show(i) {
-      if (side && i === b) b = a;
-      a = i;
-      place();
+      if (side && second.includes(i)) b = i;
+      else a = i;
+      render();
     },
+    render,
   });
 }
 
@@ -1639,6 +1689,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     if (focus) panes[i].ta.focus({ preventScroll: true });
   }, panes.length > 1 ? split.controls : null);
   split.nav = nav;
+  split.render();
 
   pre.replaceWith(widget);
   const live = attachControls(widget, bar, out, expectError, manual ? () => run() : null);
