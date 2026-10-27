@@ -849,7 +849,7 @@ func vmProbe(e vmProbeEntry) vmProbeResult {
 	var lastErr error
 	for _, args := range vmArgShapes(e.mod, e.fn, e.links...) {
 		_, err := vmRunSymV(m, e.fn.Sym(), args...)
-		if vmRan(err) {
+		if vmRan(err, append([]*ir.Module{e.mod}, e.links...)...) {
 			return vmProbeResult{ran: true}
 		}
 		lastErr = err
@@ -1187,14 +1187,53 @@ const vmProbeSteps = 20_000_000
 // on arguments it made up, and one that recurses past rt.MaxCallDepth or
 // loops past vmProbeSteps on them was executed by the machine: the limit is
 // that body's answer on those arguments, as a division by zero would be, and
-// not a construct this machine cannot run.
-func vmRan(err error) bool {
-	if err == nil || errors.Is(err, vm.ErrLimit) {
+// not a construct this machine cannot run. It counts the trap of an
+// `unreachable` the program states in mods as a run too
+// (vmReachedOwnUnreachable).
+func vmRan(err error, mods ...*ir.Module) bool {
+	if err == nil || errors.Is(err, vm.ErrLimit) || vmReachedOwnUnreachable(err, mods) {
 		return true
 	}
 	var fault *vm.Fault
 	depthText := strings.TrimPrefix(rt.CallDepthError(0).Error(), "line 0")
 	return errors.As(err, &fault) && strings.HasSuffix(err.Error(), depthText)
+}
+
+// vmReachedOwnUnreachable reports whether err is the trap of an
+// `unreachable` the program states, in mods' functions or their lambdas, by
+// its reason: the probe's made-up argument broke an invariant the program's
+// real callers keep (kindergarten-garden's `position` finds every real
+// Student, and none of the probe's leaves; `Garden.plants` calls it). The
+// machine ran everything up to the program's own trap, so the function ran.
+// The compiler's `unreachable` fault for a call it proved no execution
+// reaches has the same text and no ir.Unreachable, so it stays a failure.
+func vmReachedOwnUnreachable(err error, mods []*ir.Module) bool {
+	var fault *vm.Fault
+	if err == nil || !errors.As(err, &fault) {
+		return false
+	}
+	found := false
+	var walk func(f *ir.Func)
+	walk = func(f *ir.Func) {
+		for _, b := range f.Blocks() {
+			for _, in := range b.Instrs() {
+				switch n := in.(type) {
+				case *ir.Unreachable:
+					if strings.HasSuffix(err.Error(), ": unreachable: "+n.Reason()) {
+						found = true
+					}
+				case *ir.FuncValue:
+					walk(n.Body())
+				}
+			}
+		}
+	}
+	for _, m := range mods {
+		for _, f := range m.Funcs() {
+			walk(f)
+		}
+	}
+	return found
 }
 
 func vmHardFailure(err error) bool {

@@ -686,6 +686,10 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 	case *ast.Todo:
 		// See irtodo.go.
 		return bl.todo(t, kindInvalid)
+
+	case *ast.Unreachable:
+		// See irtodo.go.
+		return bl.unreachable(t, kindInvalid)
 	}
 	return ir.NoTemp, kindInvalid, false, false
 }

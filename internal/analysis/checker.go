@@ -1297,6 +1297,8 @@ func nodeLineCol(n ast.Node) (int, int) {
 		return v.Line, v.Col
 	case *ast.Todo:
 		return v.Line, v.Col
+	case *ast.Unreachable:
+		return v.Line, v.Col
 	}
 	return n.LineNum(), 0
 }
@@ -4256,7 +4258,7 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		return c.checkIf(n, expected)
 	case *ast.Dbg:
 		return c.checkDbgExpecting(n, expected)
-	case *ast.Todo:
+	case *ast.Todo, *ast.Unreachable:
 		return TypeInfallible
 	case *ast.Lambda:
 		expectedFT, ok := expected.(*FuncType)
@@ -4776,10 +4778,11 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 	case *ast.Dbg:
 		return c.checkDbg(n)
 
-	case *ast.Todo:
-		// `todo` never produces a value, so it is the bottom type: it fits
-		// whatever its position expects (checkNodeExpecting records that
-		// expectation for the IR builder) and leaves a join to its other arms.
+	case *ast.Todo, *ast.Unreachable:
+		// `todo` and `unreachable` never produce a value, so each is the
+		// bottom type: it fits whatever its position expects
+		// (checkNodeExpecting records that expectation for the IR builder)
+		// and leaves a join to its other arms.
 		return TypeInfallible
 
 	case *ast.TestDecl:
@@ -6669,11 +6672,12 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		if pipeDbg {
 			return left
 		}
-		if todo, ok := ungroupExpr(n.Right).(*ast.Todo); ok {
-			// `x |> todo`: the piped value is computed and the stage traps,
-			// so the pipeline fits whatever its position expects.
+		if stage, ok := bottomStage(n.Right); ok {
+			// `x |> todo` or `x |> unreachable "..."`: the piped value is
+			// computed and the stage traps, so the pipeline fits whatever its
+			// position expects.
 			if expected != nil {
-				c.fa.recordExpectedType(todo, expected)
+				c.fa.recordExpectedType(stage, expected)
 			}
 			return TypeInfallible
 		}
@@ -11757,12 +11761,17 @@ func (c *checker) checkBinding(n *ast.Binding) Type {
 		}
 	} else {
 		valTy = c.checkNode(n.Value)
-		if isTodoValue(n.Value) && !ast.IsDiscardName(n.Name) {
-			// `todo` takes the type its position expects, and an unannotated
-			// binding expects none, so nothing says what the name holds.
+		if kw := bottomValueKeyword(n.Value); kw != "" && !ast.IsDiscardName(n.Name) {
+			// `todo` and `unreachable` take the type their position expects,
+			// and an unannotated binding expects none, so nothing says what
+			// the name holds.
+			example := kw
+			if kw == "unreachable" {
+				example = `unreachable "..."`
+			}
 			c.addError(n.Line, n.Col, fmt.Sprintf(
-				"cannot infer a type for '%s' from `todo`: annotate the binding (`%s: T = todo`)",
-				n.Name, n.Name))
+				"cannot infer a type for '%s' from `%s`: annotate the binding (`%s: T = %s`)",
+				n.Name, kw, n.Name, example))
 			return TypeUnit
 		}
 	}
@@ -15742,7 +15751,7 @@ func (c *checker) settleTodo(body ast.Node, ty Type) {
 		return
 	}
 	switch n := body.(type) {
-	case *ast.Todo:
+	case *ast.Todo, *ast.Unreachable:
 		if _, known := c.fa.ExpectedTypes[n]; !known {
 			c.fa.recordExpectedType(n, ty)
 		}

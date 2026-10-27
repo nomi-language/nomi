@@ -896,6 +896,8 @@ func emitNode(n ast.Node) Doc {
 		return emitDbg(v)
 	case *ast.Todo:
 		return emitTodo(v)
+	case *ast.Unreachable:
+		return Concat(Text("unreachable "), emit(v.Reason))
 	case *ast.ConcurrentBlock:
 		return emitConcurrentBlock(v)
 	case *ast.StructDef:

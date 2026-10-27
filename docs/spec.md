@@ -259,7 +259,7 @@ Rules:
 - **Interface implementation functions inherit interface visibility.** A function inside an `impl Iface for Type { ... }` block has no per-function `pub` marker. If the interface is `pub`, other files can call the implementation functions; if the interface is private, those functions stay private too. See §13 for the private-wrapper pattern when you want a public interface's defaults only inside the file.
 - **Struct fields and enum variants are not separately publishable.** Field access follows the struct's visibility; enum variant visibility follows the enum.
 
-Keywords are always lowercase: `pub`, `export`, `opaque`, `once`, `fn`, `struct`, `enum`, `interface`, `impl`, `for`, `type`, `typealias`, `as`, `todo`.
+Keywords are always lowercase: `pub`, `export`, `opaque`, `once`, `fn`, `struct`, `enum`, `interface`, `impl`, `for`, `type`, `typealias`, `as`, `todo`, `unreachable`.
 
 PascalCase is a compiler-enforced style rule for type names (`type`, `interface`, `typealias`) and enum variants — it is not a visibility mechanism.
 
@@ -360,7 +360,7 @@ fn add(x: Int, y: Int) -> Int {
 - Types inferred within function body
 - Function bodies always render across multiple lines — `fn add(x: Int, y: Int) -> Int { x + y }` reformats to the multi-line shape shown above. This matches the dominant convention from gofmt, Prettier, dart format, zig fmt, swift-format, and rustfmt's default. Empty bodies stay flat as `{}`. The rule applies to top-level `fn`s, impl-block functions, and interface default functions; inline expression-position blocks like `if cond { x }` keep their flat form (see §11).
 - Last expression is the return value
-- `return` keyword for early exit — `return value` exits the nearest function boundary with `value`. This applies equally to named functions (`fn name(...)`) and lambdas (`fn ... -> ...`). Nomi has no non-local control flow: `return`, `break` and `continue` each leave only the function they are written in, with no exceptions (§12 *Named Functions as Callbacks*). Bare `return` is valid when the function returns `Unit`. A bare `return` that the body would reach its end without is a compiler error: one that is the last statement of a function, lambda or test body, reached through the last statement of a block, either branch of a final `if` or any arm of a final `case` (`` this `return` does nothing: it is the last statement of `reset` ``), and a final `if` or `case` whose every branch is empty or a bare `return` (`` this `if` does nothing: every branch returns and nothing follows it ``). A bare `return` after a `dbg`, or after an assertion outside a test body, is not one: it discards that statement's value. A tail `return value` is legal, and `nomi fmt` rewrites it to `value`. A statement after one that always exits can never run, and is a compiler error at that statement whose help is "remove it". A statement always exits when it is a `return`, `break` or `continue` (`unreachable code after return`); an `if` with an `else` whose every branch always exits (`` unreachable code: the `if` above returns in every branch ``); a `case` whose every arm always exits (`` unreachable code: the `case` above returns in every arm ``); or a block statement that holds one (`unreachable code: the block above always returns`). An `Iter.loop` statement whose callback holds no `break` of its own, a lambda or a named step passed as the callback, never finishes, and counts the same way (`unreachable code after a loop that never breaks`, with the help "remove it, or give the loop a `break` that ends it"); see §12 *`loop`*. A `todo` statement is `Unit` and does not exit, so code after a stub stays legal while it is written, and no other call counts as an exit.
+- `return` keyword for early exit — `return value` exits the nearest function boundary with `value`. This applies equally to named functions (`fn name(...)`) and lambdas (`fn ... -> ...`). Nomi has no non-local control flow: `return`, `break` and `continue` each leave only the function they are written in, with no exceptions (§12 *Named Functions as Callbacks*). Bare `return` is valid when the function returns `Unit`. A bare `return` that the body would reach its end without is a compiler error: one that is the last statement of a function, lambda or test body, reached through the last statement of a block, either branch of a final `if` or any arm of a final `case` (`` this `return` does nothing: it is the last statement of `reset` ``), and a final `if` or `case` whose every branch is empty or a bare `return` (`` this `if` does nothing: every branch returns and nothing follows it ``). A bare `return` after a `dbg`, or after an assertion outside a test body, is not one: it discards that statement's value. A tail `return value` is legal, and `nomi fmt` rewrites it to `value`. A statement after one that always exits can never run, and is a compiler error at that statement whose help is "remove it". A statement always exits when it is a `return`, `break` or `continue` (`unreachable code after return`); an `unreachable`, which always traps (`` unreachable code after `unreachable` ``, §5 *Unreachable Code*); an `if` with an `else` whose every branch always exits (`` unreachable code: the `if` above returns in every branch ``); a `case` whose every arm always exits (`` unreachable code: the `case` above returns in every arm ``); or a block statement that holds one (`unreachable code: the block above always returns`). An `Iter.loop` statement whose callback holds no `break` of its own, a lambda or a named step passed as the callback, never finishes, and counts the same way (`unreachable code after a loop that never breaks`, with the help "remove it, or give the loop a `break` that ends it"); see §12 *`loop`*. A `todo` statement is `Unit` and does not exit, so code after a stub stays legal while it is written, and no other call counts as an exit. An `if` or `case` whose branches all exit and one of which traps says it `exits` in every branch, and one whose branches all trap says it `traps`.
 - `try x` is sugar for `case x { Ok(val) -> val, Err(e) -> return Err(e) }` (and similarly for `Maybe`). Since `return` exits the nearest function boundary, `try` inside a lambda returns from that lambda, not from an outer function.
 - `defer call(args)` evaluates the call's operands where it stands and runs the call when the block it is written in ends, the most recently registered first. A function's or a lambda's body is such a block, so a `defer` in a lambda runs when that invocation of the lambda ends, and one in an `Iter.loop` or other iteration callback runs at the end of each iteration, before the next starts. Every way out of the block runs them: reaching its end, `return`, a callback's `break` or `continue`, `try` propagating a failure, and a trap.
 - `->` separates the parameter list from the return type: `fn add(x: Int, y: Int) -> Int`. In a generic function the return type comes before the `where` clause: `fn shown<T>(x: T) -> String where T: Display { ... }`.
@@ -946,6 +946,55 @@ fn area(shape: Shape) -> Float {
   code that is not written yet; the message carries the reason. The quick
   fixes that write missing functions, fields and `case` arms fill each hole
   with `todo`, so their result checks.
+
+### Unreachable Code: `unreachable`
+
+`unreachable "reason"` is the program's claim that it never reaches a point:
+an invariant it guarantees itself, which no `at`-style function already
+states (§17). Reaching it is a bug in the program, and it traps:
+
+```nomi
+fn position(student: Student) -> Int {
+    Some(i) = Student.variants() |> Iter.find_index(&(&1 == student)) else {
+        unreachable "every student is listed"
+    }
+    i
+}
+
+fn encode_run(run: List<String>) -> String {
+    case run {
+        [letter] -> letter
+        [letter, .._] -> "${Iter.count(run)}${letter}"
+        [] -> unreachable "chunk_by never yields an empty run"
+    }
+}
+```
+
+- **Type.** As `todo`'s: it never produces a value, so it has the type its
+  position expects, in every position a `todo` takes one, and an unannotated
+  binding of it is an error asking for one (`` cannot infer a type for 'x'
+  from `unreachable` ``).
+- **Reason.** Required, and a string literal in the forms a `todo` reason
+  takes. It states the invariant, so a reader can check the claim. A bare
+  `unreachable` is `` `unreachable` needs a reason ``, and an interpolated or
+  tagged reason is a parse error.
+- **It exits.** Unlike a `todo`, an `unreachable` statement always leaves its
+  block, so a statement after it is `` unreachable code after `unreachable` ``
+  (*Named Functions* above). It is finished code: a function whose body holds one still reports a
+  parameter it never reads.
+- **Running it.** Reaching it traps with `line N: unreachable: <reason>` at
+  the program's line (§17 *Traps, `Maybe` and `Result`*), and `nomi run`
+  exits 1. It always traps, in every build; it is never an assumption the
+  compiler optimizes on, as Zig's `unreachable` is in a release build. One
+  inside the standard library is reported at the program's call, as any
+  trap from there is.
+- **Tooling.** `nomi build` accepts it and the LSP does not warn about it:
+  unlike a `todo`, it is not code left to write.
+
+It is not for data from outside the program. A value read from input, a file
+or the network that a function cannot handle is a `Maybe` or a `Result` to
+report (§17); `unreachable` after `String.to_int(line)` claims something the
+program does not control.
 
 ### Exported Functions
 
@@ -6052,7 +6101,8 @@ APIs written in Nomi:
 - **A trap** when the caller broke a promise it could have checked: a divisor
   it chose (`/`, §22), arithmetic past 64 bits (§22 *Integer overflow traps*),
   an index it computed (`Vector.at`, `Vector.set`), a range whose bounds it
-  picked (`Generator.int`, §40), or a `todo` it left in (§5 *Unwritten
+  picked (`Generator.int`, §40), a `todo` it left in (§5 *Unwritten
+  Code*), or an `unreachable` whose invariant it broke (§5 *Unreachable
   Code*). A trap means the program has a bug. It is not a situation to
   handle.
 - **Every trapping operation has a total way around it**: a sibling that

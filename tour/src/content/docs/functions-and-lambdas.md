@@ -319,5 +319,34 @@ If the program reaches it, the program stops with
 `todo reached at main.nomi:6: parse the header`. The editor shows each
 `todo` as a warning, and `nomi build` refuses a program that still has one.
 
+## Code that cannot be reached
+
+```nomi-run error
+fn initial(name: String) -> String {
+    case Iter.first(name) {
+        Some(letter) -> letter
+        None -> unreachable "names are never empty"
+    }
+}
+
+fn main() {
+    dbg initial("Ada")
+    dbg initial("")
+}
+```
+<!-- expect
+dbg line 9: initial("Ada") = "A"
+line 4: unreachable: names are never empty
+-->
+
+`unreachable` marks a place your own code guarantees it never gets to, and
+its reason says why. Like `todo`, it fits any type. Unlike `todo`, it is
+finished code: `nomi build` accepts it.
+
+If the program does reach it, the guarantee was wrong, so the program stops
+with `line 4: unreachable: names are never empty`. Use it only for what the
+program itself makes true. A name a user typed can be empty, and that case
+needs a real answer.
+
 [Pipes](/pipes/) is next. It shows how `|>` joins these calls into code that
 reads from top to bottom.
