@@ -11162,7 +11162,12 @@ impl Literal for Money          // Money`12.50 EUR`, Money`1200 PTS:0`
   and keep the currency; `min` and `max` of two currencies trap as `+` does
   (`Money.min: the amounts are in two currencies, EUR and PLN`).
 - **Rounding.** `Money.round` rounds the amount to its currency's minor
-  digits, half to even unless `mode` says otherwise.
+  digits, half to even unless `mode` says otherwise. `Money.multiply_by(price,
+  factor, mode)` multiplies by a `Decimal` factor (a tax rate, a discount) and
+  rounds the product the same way; `*` takes only an `Int`, whose product is
+  exact, and there is no `Float` factor, since a binary `0.1` is not one
+  tenth (`Float.to_decimal` converts a rate first). `RoundingMode.Unnecessary`
+  traps when a product needs rounding, as it does in `Decimal.round`.
 - **Formatting** writes the locale's currency pattern with the currency as
   `display` says: its `Symbol` (`€`, `US$` in `en-CA`), its `Narrow` symbol
   (`$`), its ISO `Code`, or its `Name` in the plural form the amount takes,

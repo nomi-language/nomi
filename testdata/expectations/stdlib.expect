@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 53
-declared-cases 583
+declared-cases 584
 failing 0
 C assertions
 E 0
@@ -614,26 +614,27 @@ T test result: ok. 1 passed, 0 failed
 T
 C money
 E 0
-N 17
-H 433e5e2a5ddedda29835a8f42563a2272d985a929c07c761427a88dc26c12e80
+N 18
+H 168b9ec124618ce6cbb325e24a86a8ce68ed40fb4f88442c061e9ad4105834f5
 T ok <root>/std/money.nomi :: Money //! test lines 54-57
 T ok <root>/std/money.nomi :: impl / to_string //! test lines 86-88
 T ok <root>/std/money.nomi :: impl / format //! test lines 139-145
 T ok <root>/std/money.nomi :: impl / round //! test lines 165-168
-T ok <root>/std/money.nomi :: impl / abs //! test lines 176-177
-T ok <root>/std/money.nomi :: impl / negate //! test line 185
-T ok <root>/std/money.nomi :: impl / sign //! test lines 193-195
-T ok <root>/std/money.nomi :: impl / zero? //! test lines 202-203
-T ok <root>/std/money.nomi :: impl / min //! test line 213
-T ok <root>/std/money.nomi :: impl / max //! test line 222
-T ok <root>/std/money.nomi :: impl / parse_in //! test lines 237-248
-T ok <root>/std/money.nomi :: impl / add //! test line 271
-T ok <root>/std/money.nomi :: impl / subtract //! test line 288
-T ok <root>/std/money.nomi :: impl / multiply //! test line 302
-T ok <root>/std/money.nomi :: impl / empty_sum //! test lines 314-319
-T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 343-347
-T ok <root>/std/money.nomi :: impl / to_string //! test lines 395-396
-T test result: ok. 17 passed, 0 failed
+T ok <root>/std/money.nomi :: impl / multiply_by //! test lines 187-196
+T ok <root>/std/money.nomi :: impl / abs //! test lines 207-208
+T ok <root>/std/money.nomi :: impl / negate //! test line 216
+T ok <root>/std/money.nomi :: impl / sign //! test lines 224-226
+T ok <root>/std/money.nomi :: impl / zero? //! test lines 233-234
+T ok <root>/std/money.nomi :: impl / min //! test line 244
+T ok <root>/std/money.nomi :: impl / max //! test line 253
+T ok <root>/std/money.nomi :: impl / parse_in //! test lines 268-279
+T ok <root>/std/money.nomi :: impl / add //! test line 302
+T ok <root>/std/money.nomi :: impl / subtract //! test line 319
+T ok <root>/std/money.nomi :: impl / multiply //! test line 333
+T ok <root>/std/money.nomi :: impl / empty_sum //! test lines 345-350
+T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 374-378
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 426-427
+T test result: ok. 18 passed, 0 failed
 T
 C path
 E 0

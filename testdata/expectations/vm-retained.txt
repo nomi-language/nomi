@@ -1781,19 +1781,19 @@
 19-locales/money_test.nomi:literal Currency`BHD` at 21:40 failure	ran
 19-locales/money_test.nomi:literal Currency`BTC:8` at 169:63 failure	ran
 19-locales/money_test.nomi:literal Currency`BTC:8` at 171:19 failure	ran
-19-locales/money_test.nomi:literal Currency`BTC:8` at 226:11 failure	ran
+19-locales/money_test.nomi:literal Currency`BTC:8` at 269:11 failure	ran
 19-locales/money_test.nomi:literal Currency`BTC:8` at 51:11 failure	ran
 19-locales/money_test.nomi:literal Currency`EUR` at 10:45 failure	ran
 19-locales/money_test.nomi:literal Currency`EUR` at 131:11 failure	ran
-19-locales/money_test.nomi:literal Currency`EUR` at 176:11 failure	ran
-19-locales/money_test.nomi:literal Currency`EUR` at 208:11 failure	ran
-19-locales/money_test.nomi:literal Currency`EUR` at 234:55 failure	ran
+19-locales/money_test.nomi:literal Currency`EUR` at 219:11 failure	ran
+19-locales/money_test.nomi:literal Currency`EUR` at 251:11 failure	ran
 19-locales/money_test.nomi:literal Currency`EUR` at 26:59 failure	ran
+19-locales/money_test.nomi:literal Currency`EUR` at 277:55 failure	ran
 19-locales/money_test.nomi:literal Currency`EUR` at 77:11 failure	ran
 19-locales/money_test.nomi:literal Currency`JPY` at 164:58 failure	ran
 19-locales/money_test.nomi:literal Currency`JPY` at 166:19 failure	ran
 19-locales/money_test.nomi:literal Currency`JPY` at 18:57 failure	ran
-19-locales/money_test.nomi:literal Currency`JPY` at 202:52 failure	ran
+19-locales/money_test.nomi:literal Currency`JPY` at 245:52 failure	ran
 19-locales/money_test.nomi:literal Currency`JPY` at 44:38 failure	ran
 19-locales/money_test.nomi:literal Currency`PLN` at 40:40 failure	ran
 19-locales/money_test.nomi:literal Currency`PTS:0` at 62:14 failure	ran
@@ -1805,16 +1805,16 @@
 19-locales/money_test.nomi:literal Locale`en-CA` at 34:30 failure	ran
 19-locales/money_test.nomi:literal Locale`en-CA` at 35:30 failure	ran
 19-locales/money_test.nomi:literal Locale`en` at 11:30 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 179:42 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 183:40 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 186:38 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 190:36 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 198:40 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 202:40 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 218:43 failure	ran
-19-locales/money_test.nomi:literal Locale`en` at 228:38 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 222:42 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 226:40 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 229:38 failure	ran
 19-locales/money_test.nomi:literal Locale`en` at 22:9 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 233:36 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 241:40 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 245:40 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 261:43 failure	ran
 19-locales/money_test.nomi:literal Locale`en` at 26:75 failure	ran
+19-locales/money_test.nomi:literal Locale`en` at 271:38 failure	ran
 19-locales/money_test.nomi:literal Locale`en` at 27:71 failure	ran
 19-locales/money_test.nomi:literal Locale`en` at 28:35 failure	ran
 19-locales/money_test.nomi:literal Locale`en` at 36:30 failure	ran
@@ -1826,13 +1826,29 @@
 19-locales/money_test.nomi:literal Locale`ja` at 15:30 failure	ran
 19-locales/money_test.nomi:literal Locale`ja` at 18:73 failure	ran
 19-locales/money_test.nomi:literal Locale`pl` at 13:30 failure	ran
-19-locales/money_test.nomi:literal Locale`pl` at 177:40 failure	ran
-19-locales/money_test.nomi:literal Locale`pl` at 194:40 failure	ran
-19-locales/money_test.nomi:literal Locale`pl` at 210:36 failure	ran
-19-locales/money_test.nomi:literal Locale`pl` at 214:40 failure	ran
-19-locales/money_test.nomi:literal Locale`pl` at 222:40 failure	ran
+19-locales/money_test.nomi:literal Locale`pl` at 220:40 failure	ran
+19-locales/money_test.nomi:literal Locale`pl` at 237:40 failure	ran
+19-locales/money_test.nomi:literal Locale`pl` at 253:36 failure	ran
+19-locales/money_test.nomi:literal Locale`pl` at 257:40 failure	ran
+19-locales/money_test.nomi:literal Locale`pl` at 265:40 failure	ran
 19-locales/money_test.nomi:literal Locale`pl` at 41:30 failure	ran
 19-locales/money_test.nomi:literal Locale`pl` at 59:31 failure	ran
+19-locales/money_test.nomi:literal Money`-10.05 EUR` at 187:30 failure	ran
+19-locales/money_test.nomi:literal Money`-10.05 EUR` at 188:30 failure	ran
+19-locales/money_test.nomi:literal Money`-5.02 EUR` at 187:58 failure	ran
+19-locales/money_test.nomi:literal Money`-5.03 EUR` at 188:67 failure	ran
+19-locales/money_test.nomi:literal Money`0.12 EUR` at 180:56 failure	ran
+19-locales/money_test.nomi:literal Money`0.13 EUR` at 181:65 failure	ran
+19-locales/money_test.nomi:literal Money`0.25 EUR` at 180:30 failure	ran
+19-locales/money_test.nomi:literal Money`0.25 EUR` at 181:30 failure	ran
+19-locales/money_test.nomi:literal Money`12.50 EUR` at 191:30 failure	ran
+19-locales/money_test.nomi:literal Money`19.99 EUR` at 177:30 failure	ran
+19-locales/money_test.nomi:literal Money`2.50 EUR` at 191:71 failure	ran
+19-locales/money_test.nomi:literal Money`3.30 USD` at 195:57 failure	ran
+19-locales/money_test.nomi:literal Money`4.60 EUR` at 177:58 failure	ran
+19-locales/money_test.nomi:literal Money`40.00 USD` at 195:30 failure	ran
+19-locales/money_test.nomi:literal Money`80 JPY` at 184:56 failure	ran
+19-locales/money_test.nomi:literal Money`999 JPY` at 184:30 failure	ran
 19-locales/number_format_test.nomi:literal Locale`ar-EG-u-nu-latn` at 30:29 failure	ran
 19-locales/number_format_test.nomi:literal Locale`ar-EG` at 116:61 failure	ran
 19-locales/number_format_test.nomi:literal Locale`ar-EG` at 29:29 failure	ran
@@ -2553,6 +2569,8 @@ std/money.nomi:Money.localize	PROBE: a synthesized argument is not a value of th
 std/money.nomi:Money.max	ran
 std/money.nomi:Money.min	ran
 std/money.nomi:Money.multiply	PROBE: a synthesized argument is not a value of the declared type
+std/money.nomi:Money.multiply_by	PROBE: a synthesized argument is not a value of the declared type
+std/money.nomi:Money.multiply_by default 3	ran
 std/money.nomi:Money.negate	PROBE: a synthesized argument is not a value of the declared type
 std/money.nomi:Money.parse_in	ran
 std/money.nomi:Money.parse_in default 4	ran
@@ -2562,8 +2580,8 @@ std/money.nomi:Money.sign	ran
 std/money.nomi:Money.subtract	PROBE: a synthesized argument is not a value of the declared type
 std/money.nomi:Money.to_string	ran
 std/money.nomi:Money.zero?	ran
-std/money.nomi:literal Currency`XXX` at 262:27 failure	ran
-std/money.nomi:literal Currency`XXX` at 322:53 failure	ran
+std/money.nomi:literal Currency`XXX` at 293:27 failure	ran
+std/money.nomi:literal Currency`XXX` at 353:53 failure	ran
 std/path.nomi:absolute?	ran
 std/path.nomi:base	ran
 std/path.nomi:clean	ran
