@@ -329,12 +329,14 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   and `nomi.toml`, nested in this repository, so the compiler's module
   excludes it and its requirements never enter the compiler's go.mod. It is
   versioned with nomi's commits (no tags; a module that requires a sibling
-  `replace`s it with the sibling's directory, and requires the published
-  commit for users: before a batch is squashed to `main`,
-  `scripts/pin-lib.sh origin/main` writes the last published commit's
-  pseudo-version into each such require, so the pins go out inside the
-  squash; after the push, `--verify <commit>` adds sqlkit at that commit
-  from the proxy into a fresh project and runs sqlite), tested by nomi's checks (`TestLibModules` in
+  `replace`s it with the sibling's directory, and requires a published
+  commit only as a floor: `nomi add` and `nomi update` keep every
+  `github.com/nomi-language/nomi/lib/...` module a project requires on one
+  commit, the one added or the newest (`modfetch.alignLib`), so a sibling
+  require never needs moving when a batch is pushed;
+  `scripts/pin-lib.sh <commit>` moves the floors when a module comes to need
+  a newer sibling, and `scripts/pin-lib.sh --verify <commit>` adds sqlkit at
+  a pushed commit from the proxy into a fresh project and runs sqlite), tested by nomi's checks (`TestLibModules` in
   `cmd/nomi` runs each one's Nomi tests and the driver's Go tests; CI's lib
   job vets and tests their Go side), and added by users with `nomi add
   github.com/nomi-language/nomi/lib/...`. The tour links a lib module's

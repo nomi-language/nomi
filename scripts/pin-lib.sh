@@ -6,13 +6,14 @@
 #
 # A lib/ module that requires a sibling replaces it with the sibling's
 # directory, so builds in this tree read the tree; users read the require.
-# Before squashing a batch to main, run this with origin/main (the last
-# published commit, which holds lib/): it writes that commit's
-# pseudo-version (v0.0.0-<commit time, UTC>-<12-char sha>) into every lib/
-# go.mod require of a github.com/nomi-language/nomi/lib/... module. Commit
-# the go.mod files it changes on next, so the pins go out inside the squash.
-# A sibling that needs a change made in the same push needs a pin to the new
-# commit instead, which is a commit after the squash.
+# A sibling require is only a floor: nomi add and nomi update keep every
+# lib/ module a project requires on one commit (modfetch.alignLib), so the
+# floors need not move with each push. When a module comes to need a newer
+# sibling, run this with a published commit that holds lib/ (origin/main):
+# it writes that commit's pseudo-version (v0.0.0-<commit time,
+# UTC>-<12-char sha>) into every lib/ go.mod require of a
+# github.com/nomi-language/nomi/lib/... module. Commit the go.mod files it
+# changes on next.
 #
 # --verify edits nothing: it adds lib/sql/sqlkit at <commit>'s
 # pseudo-version from the module proxy into a fresh project in a temporary
