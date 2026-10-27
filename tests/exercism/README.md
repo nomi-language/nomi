@@ -82,7 +82,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [roman-numerals](roman-numerals/NOTES.md): clean
 - [rotational-cipher](rotational-cipher/NOTES.md): clean
 - [run-length-encoding](run-length-encoding/NOTES.md): friction
-- [saddle-points](saddle-points/NOTES.md): friction
+- [saddle-points](saddle-points/NOTES.md): clean
 - [scrabble-score](scrabble-score/NOTES.md): clean
 - [secret-handshake](secret-handshake/NOTES.md): clean
 - [series](series/NOTES.md): clean

@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 54
-declared-cases 585
+declared-cases 586
 failing 0
 C assertions
 E 0
@@ -432,8 +432,8 @@ T test result: ok. 25 passed, 0 failed
 T
 C iter
 E 0
-N 51
-H 55ac1515736dc9e5f841ccd6ecc42611a3ff7f18b81709a323b9ff0656c2028d
+N 52
+H 3579bfcfde47a97ba0aa6711dde9ea59ffa60cbf97a418cd24138804ec827d5c
 T ok <root>/std/iter.nomi :: impl / loop //! test lines 164-183
 T ok <root>/std/iter.nomi :: impl / reduce //! test lines 210-212
 T ok <root>/std/iter.nomi :: impl / scan //! test lines 228-232
@@ -477,15 +477,16 @@ T ok <root>/std/iter.nomi :: impl / repeat //! test lines 794-795
 T ok <root>/std/iter.nomi :: impl / iterate //! test lines 812-826
 T ok <root>/std/iter.nomi :: impl / to_map //! test line 835
 T ok <root>/std/iter.nomi :: impl / flatten //! test line 844
-T ok <root>/std/iter.nomi :: impl / reverse //! test line 858
-T ok <root>/std/iter.nomi :: impl / count //! test lines 875-876
-T ok <root>/std/iter.nomi :: impl / min //! test lines 888-890
-T ok <root>/std/iter.nomi :: impl / max //! test lines 904-906
-T ok <root>/std/iter.nomi :: impl / min_by //! test lines 921-922
-T ok <root>/std/iter.nomi :: impl / max_by //! test lines 941-942
-T ok <root>/std/iter.nomi :: impl / sum //! test lines 967-973
-T ok <root>/std/iter.nomi :: impl / product //! test lines 989-994
-T test result: ok. 51 passed, 0 failed
+T ok <root>/std/iter.nomi :: impl / transpose //! test lines 856-860
+T ok <root>/std/iter.nomi :: impl / reverse //! test line 877
+T ok <root>/std/iter.nomi :: impl / count //! test lines 894-895
+T ok <root>/std/iter.nomi :: impl / min //! test lines 907-909
+T ok <root>/std/iter.nomi :: impl / max //! test lines 923-925
+T ok <root>/std/iter.nomi :: impl / min_by //! test lines 940-941
+T ok <root>/std/iter.nomi :: impl / max_by //! test lines 960-961
+T ok <root>/std/iter.nomi :: impl / sum //! test lines 986-992
+T ok <root>/std/iter.nomi :: impl / product //! test lines 1008-1013
+T test result: ok. 52 passed, 0 failed
 T
 C json
 E 0
