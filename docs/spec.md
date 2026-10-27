@@ -4176,6 +4176,8 @@ fn main() {
 
 Type-qualification cannot disambiguate here — `Dog.speak(my_dog)` names the concrete type, which both impls share. Only the interface qualifier can pick a contract, so interface-qualification is **required** for a function name a type implements under two interfaces. That holds wherever the impls are: a file that imports only `Dog`, with the `Performer` impl in a third file, gets the same error for `Dog.speak(my_dog)`. A bare `speak(my_dog)` is rejected because interface function calls are always qualified. A file may expose a `speak` façade, but that façade still has to resolve to exactly one interface function for the receiver type.
 
+A type's own function may not share a name with a function its interface impls write, in whichever file and order either is declared: Nomi does not overload, so beside `impl Multiply<Int, Box> for Box { fn multiply ... }`, an `impl Box { pub fn multiply(...) }` is the error `` `Box.multiply` is already `Multiply<Int, Box>`'s `multiply` for `Box`, and Nomi does not overload, so a call `Box.multiply(...)` would name both; give this function another name `` at the type function's name.
+
 > **Display and Debug deliberately do *not* collide.** The two most prolific stdlib interfaces have *distinct* function names — `Display.to_string` and `Debug.inspect` — so a type can implement both without a same-name clash. Reach them through the interface (`Display.to_string(xs)`, `Debug.inspect(xs)`). The collision rule above is reachable only by *user* code that defines two interfaces sharing a function name.
 
 When one type intentionally satisfies several contracts that genuinely share a
@@ -5628,7 +5630,7 @@ Imports work like any other type: `import std/calendar.DateTime` brings the type
 
 **Prefix resolution at the use site.** The lexer's adjacency rule distinguishes `Date"..."` (typed literal) from `Date "..."` (type reference next to an unrelated string); the parser builds a `TaggedString` AST node carrying the prefix type's name. At each `<Type>"..."` site the analyzer resolves `<Type>` to a type with a `(Literal, <Type>)` impl and records that impl demand (so the runtime bridge force-loads its module). If `<Type>` isn't a type, or the type has no `Literal` impl, the error fires at the prefix's position (parallel to "`T` has no `Display` impl").
 
-**A tag type declares `from_fragments` exactly once, and a second declaration is an error at the use site.** The rest of the language chooses between two providers of one method name by reading the call: an inherent `impl T { pub fn f }` beats an `impl Iface for T { fn f }` because the author wrote `f` and the more specific declaration is the one they named. A typed literal names no method — `from_fragments` is the compiler's, from this section — so there is nothing to read, and the language rejects rather than picking. Both spellings of the clash are rejected:
+**A tag type declares `from_fragments` exactly once, and a second declaration is an error at the use site.** The rest of the language chooses between two interfaces that share a function name by reading the call: an interface-qualified call names the one it means. A typed literal names no method — `from_fragments` is the compiler's, from this section — so there is nothing to read, and the language rejects rather than picking. Both spellings of the clash are rejected:
 
 ```nomi
 type Pick
@@ -5643,7 +5645,7 @@ impl Pick {
     pub fn from_fragments(fragments: List<Fragment<String>>) -> String {
         ...
     }
-} // error at `Pick"..."`
+} // error here, at `from_fragments`, and at `Pick"..."`
 
 interface Other {
     fn from_fragments(fragments: List<Fragment<String>>) -> Int
@@ -5656,9 +5658,9 @@ impl Other for Pick {
 } // error at `Pick"..."`
 ```
 
-The diagnostic points at the tag, names the rival declaration's line, and says which block to change. It is a rule about the LITERAL and not about the declarations: both programs above are legal so long as nothing writes `Pick"..."`.
+The diagnostic points at the tag, names the rival declaration's line, and says which block to change. It is a rule about the LITERAL and not about the declarations: the second program is legal so long as nothing writes `Pick"..."`. The first is also an error at the inherent `from_fragments`, since a type's own function may not share a name with one of its impls' functions (§13 *Function Name Collisions*).
 
-**The rule follows from the desugaring rather than adding to it,** and each spelling shows that a different way. Written by hand, `Pick.from_fragments([...])` with the second interface present is *already* rejected — §13 *Function Name Collisions*' ambiguity check fires, and it can suggest a fix a literal cannot use (`qualify by interface, e.g. Literal.from_fragments(...)`); with the inherent block present it resolves to the inherent method by inherent-beats-impl. So in one spelling the sugar was the only form that picked where its own desugaring refuses, and in the other it picked the opposite side from its own desugaring. Go agrees by construction: two methods of one name on one type is not expressible there at all.
+**The rule follows from the desugaring rather than adding to it,** and each spelling shows that a different way. Written by hand, `Pick.from_fragments([...])` with the second interface present is *already* rejected — §13 *Function Name Collisions*' ambiguity check fires, and it can suggest a fix a literal cannot use (`qualify by interface, e.g. Literal.from_fragments(...)`); with the inherent block present the declaration itself is rejected. So the sugar would otherwise be the only form that picked where its own desugaring refuses. Go agrees by construction: two methods of one name on one type is not expressible there at all.
 
 **Desugaring.** The parser emits a `TaggedString` AST node with the type name, raw flag, and the interleaved static / dynamic body parts. At evaluation it desugars to the type-qualified call into the type's handler:
 
