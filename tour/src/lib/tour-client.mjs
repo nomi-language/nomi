@@ -862,7 +862,7 @@ function moveArrows(sides, file, onMove) {
   }
   return span;
 }
-function splitPanes(widget, main, editors, panes, first) {
+function splitPanes(widget, main, bar, editors, panes, first) {
   // a is the main group's open file; the second group holds the files in
   // second, b its open one, on side ("right" or "below").
   let a = first;
@@ -870,6 +870,7 @@ function splitPanes(widget, main, editors, panes, first) {
   let b = -1;
   let side = null;
   let wrapper = null;
+  let paneA = null;
   let other = null;
   let strip = null;
   let kept = null;
@@ -954,8 +955,13 @@ function splitPanes(widget, main, editors, panes, first) {
     other = document.createElement("div");
     other.className = "nomi-editors";
     box.append(strip, other);
+    // Each group is its tabs over its editor, so the two tab strips sit on
+    // one row when the groups are side by side.
+    paneA = document.createElement("div");
+    paneA.className = "nomi-pane-a";
     editors.replaceWith(wrapper);
-    wrapper.append(editors, divider, box);
+    paneA.append(bar, editors);
+    wrapper.append(paneA, divider, box);
     resizable(divider);
   };
   const unbuild = () => {
@@ -965,8 +971,8 @@ function splitPanes(widget, main, editors, panes, first) {
     b = -1;
     // The panes go home before the wrapper leaves, so none leaves with it.
     for (const p of panes) if (p.pane.parentElement !== editors) editors.append(p.pane);
-    wrapper.replaceWith(editors);
-    wrapper = other = strip = null;
+    wrapper.replaceWith(bar, editors);
+    wrapper = paneA = other = strip = null;
   };
 
   // moveFromMain moves the main group's open file: into a new group on that
@@ -1014,7 +1020,7 @@ function splitPanes(widget, main, editors, panes, first) {
     };
     const share = () => {
       const r = wrapper.getBoundingClientRect();
-      const e = editors.getBoundingClientRect();
+      const e = paneA.getBoundingClientRect();
       return across() ? e.width / r.width : e.height / r.height;
     };
     set(0.5);
@@ -1683,7 +1689,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     return { file, lang, readOnly, pane, hl, ta, captures: null, code: file.body };
   });
 
-  const split = splitPanes(widget, main, editors, panes, first);
+  const split = splitPanes(widget, main, bar, editors, panes, first);
   const nav = (tree ? treeNav : tabsNav)(widget, bar, panes, first, (i, focus) => {
     split.show(i);
     if (focus) panes[i].ta.focus({ preventScroll: true });
