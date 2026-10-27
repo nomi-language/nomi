@@ -7,31 +7,36 @@ pub enum Tree<T> {
 
 derive Equatable for Tree<T>
 
-/// The tree that inserting `values` one after another into an empty tree
-/// builds.
-pub fn from<T>(values: List<T>) -> Tree<T> where T: Comparable {
-    Iter.reduce(values, fn tree = Tree.Leaf, value -> insert(tree, value))
-}
-
-/// `tree` with `value` added: to the left of a node at least as large, to
-/// the right of a smaller one.
-pub fn insert<T>(tree: Tree<T>, value: T) -> Tree<T> where T: Comparable {
-    case tree {
-        .Leaf ->
-            #.Node{left: Tree.Leaf, value, right: Tree.Leaf}
-
-        #.Node{left, value: here, right} when value <= here ->
-            #.Node{left: insert(left, value), value: here, right}
-
-        #.Node{left, value: here, right} ->
-            #.Node{left, value: here, right: insert(right, value)}
+impl Tree<T> {
+    /// The tree that inserting `values` one after another into an empty
+    /// tree builds.
+    pub fn from(values: List<T>) -> Tree<T> where T: Comparable {
+        Iter.reduce(values, fn tree = Tree.Leaf, value -> Tree.insert(tree, value))
     }
-}
 
-/// Every value in `tree`, smallest first.
-pub fn sorted<T>(tree: Tree<T>) -> List<T> {
-    case tree {
-        .Leaf -> []
-        #.Node{left, value, right} -> List.concat(sorted(left), [value, ..sorted(right)])
+    /// `tree` with `value` added: to the left of a node at least as large,
+    /// to the right of a smaller one.
+    pub fn insert(tree: Tree<T>, value: T) -> Tree<T> where T: Comparable {
+        case tree {
+            .Leaf ->
+                #.Node{left: .Leaf, value, right: .Leaf}
+
+            #.Node{left, value: here, right} when value <= here ->
+                #.Node{left: Tree.insert(left, value), value: here, right}
+
+            #.Node{left, value: here, right} ->
+                #.Node{left, value: here, right: Tree.insert(right, value)}
+        }
+    }
+
+    /// Every value in `tree`, smallest first.
+    pub fn sorted(tree: Tree<T>) -> List<T> {
+        case tree {
+            .Leaf ->
+                []
+
+            #.Node{left, value, right} ->
+                List.concat(Tree.sorted(left), [value, ..Tree.sorted(right)])
+        }
     }
 }

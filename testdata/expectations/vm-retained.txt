@@ -2118,10 +2118,10 @@ exercism/atbash-cipher/atbash_cipher.nomi:encode	ran
 exercism/atbash-cipher/atbash_cipher.nomi:swap	ran
 exercism/atbash-cipher/atbash_cipher.nomi:translate	ran
 exercism/binary-search-tree/binary_search_tree.nomi:Tree.equal?	PROBE: a synthesized argument is not a value of the declared type
+exercism/binary-search-tree/binary_search_tree.nomi:Tree.from	ran
+exercism/binary-search-tree/binary_search_tree.nomi:Tree.insert	PROBE: a synthesized argument is not a value of the declared type
 exercism/binary-search-tree/binary_search_tree.nomi:Tree.inspect	PROBE: a synthesized argument is not a value of the declared type
-exercism/binary-search-tree/binary_search_tree.nomi:from	ran
-exercism/binary-search-tree/binary_search_tree.nomi:insert	PROBE: a synthesized argument is not a value of the declared type
-exercism/binary-search-tree/binary_search_tree.nomi:sorted	PROBE: a synthesized argument is not a value of the declared type
+exercism/binary-search-tree/binary_search_tree.nomi:Tree.sorted	PROBE: a synthesized argument is not a value of the declared type
 exercism/binary-search/binary_search.nomi:find	PROBE: a synthesized argument is not a value of the declared type
 exercism/binary-search/binary_search.nomi:search	ran
 exercism/bob/bob.nomi:response	ran

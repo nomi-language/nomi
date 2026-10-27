@@ -40,7 +40,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [armstrong-numbers](armstrong-numbers/NOTES.md): friction
 - [atbash-cipher](atbash-cipher/NOTES.md): clean
 - [binary-search](binary-search/NOTES.md): clean
-- [binary-search-tree](binary-search-tree/NOTES.md): friction
+- [binary-search-tree](binary-search-tree/NOTES.md): clean
 - [bob](bob/NOTES.md): clean
 - [circular-buffer](circular-buffer/NOTES.md): friction
 - [clock](clock/NOTES.md): clean

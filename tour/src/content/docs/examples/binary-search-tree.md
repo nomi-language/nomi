@@ -7,7 +7,7 @@ description: "Insert values into a binary search tree, check the shape it builds
 
 Insert values into a binary search tree, check the shape it builds, and read its values back in sorted order.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/binary-search-tree) (MIT). Listed under [Collections & Algorithms](/examples/?subject=collections-and-algorithms).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/binary-search-tree) (MIT). Listed under [Collections & Algorithms](/examples/?subject=collections-and-algorithms).
 
 ```nomi-run
 // FILE: binary_search_tree.nomi
@@ -20,85 +20,90 @@ pub enum Tree<T> {
 
 derive Equatable for Tree<T>
 
-/// The tree that inserting `values` one after another into an empty tree
-/// builds.
-pub fn from<T>(values: List<T>) -> Tree<T> where T: Comparable {
-    Iter.reduce(values, fn tree = Tree.Leaf, value -> insert(tree, value))
-}
-
-/// `tree` with `value` added: to the left of a node at least as large, to
-/// the right of a smaller one.
-pub fn insert<T>(tree: Tree<T>, value: T) -> Tree<T> where T: Comparable {
-    case tree {
-        .Leaf ->
-            #.Node{left: Tree.Leaf, value, right: Tree.Leaf}
-
-        #.Node{left, value: here, right} when value <= here ->
-            #.Node{left: insert(left, value), value: here, right}
-
-        #.Node{left, value: here, right} ->
-            #.Node{left, value: here, right: insert(right, value)}
+impl Tree<T> {
+    /// The tree that inserting `values` one after another into an empty
+    /// tree builds.
+    pub fn from(values: List<T>) -> Tree<T> where T: Comparable {
+        Iter.reduce(values, fn tree = Tree.Leaf, value -> Tree.insert(tree, value))
     }
-}
 
-/// Every value in `tree`, smallest first.
-pub fn sorted<T>(tree: Tree<T>) -> List<T> {
-    case tree {
-        .Leaf -> []
-        #.Node{left, value, right} -> List.concat(sorted(left), [value, ..sorted(right)])
+    /// `tree` with `value` added: to the left of a node at least as large,
+    /// to the right of a smaller one.
+    pub fn insert(tree: Tree<T>, value: T) -> Tree<T> where T: Comparable {
+        case tree {
+            .Leaf ->
+                #.Node{left: .Leaf, value, right: .Leaf}
+
+            #.Node{left, value: here, right} when value <= here ->
+                #.Node{left: Tree.insert(left, value), value: here, right}
+
+            #.Node{left, value: here, right} ->
+                #.Node{left, value: here, right: Tree.insert(right, value)}
+        }
+    }
+
+    /// Every value in `tree`, smallest first.
+    pub fn sorted(tree: Tree<T>) -> List<T> {
+        case tree {
+            .Leaf ->
+                []
+
+            #.Node{left, value, right} ->
+                List.concat(Tree.sorted(left), [value, ..Tree.sorted(right)])
+        }
     }
 }
 
 // FILE: binary_search_tree_test.nomi
-import binary_search_tree.{self, Tree}
+import binary_search_tree.Tree
 
 test "data is inserted" {
     cases: List<#(String, List<Int>, Tree<Int>)> = [
-        #("data is retained", [4], #.Node{left: Tree.Leaf, value: 4, right: Tree.Leaf}),
+        #("data is retained", [4], #.Node{left: .Leaf, value: 4, right: .Leaf}),
         #(
             "smaller number at left node",
             [4, 2],
             #.Node{
-                left: #.Node{left: Tree.Leaf, value: 2, right: Tree.Leaf},
+                left: #.Node{left: .Leaf, value: 2, right: .Leaf},
                 value: 4,
-                right: Tree.Leaf,
+                right: .Leaf,
             },
         ),
         #(
             "same number at left node",
             [4, 4],
             #.Node{
-                left: #.Node{left: Tree.Leaf, value: 4, right: Tree.Leaf},
+                left: #.Node{left: .Leaf, value: 4, right: .Leaf},
                 value: 4,
-                right: Tree.Leaf,
+                right: .Leaf,
             },
         ),
         #(
             "greater number at right node",
             [4, 5],
             #.Node{
-                left: Tree.Leaf,
+                left: .Leaf,
                 value: 4,
-                right: #.Node{left: Tree.Leaf, value: 5, right: Tree.Leaf},
+                right: #.Node{left: .Leaf, value: 5, right: .Leaf},
             },
         ),
         #("can create complex tree", [4, 2, 6, 1, 3, 5, 7], #.Node{
             left: #.Node{
-                left: #.Node{left: Tree.Leaf, value: 1, right: Tree.Leaf},
+                left: #.Node{left: .Leaf, value: 1, right: .Leaf},
                 value: 2,
-                right: #.Node{left: Tree.Leaf, value: 3, right: Tree.Leaf},
+                right: #.Node{left: .Leaf, value: 3, right: .Leaf},
             },
             value: 4,
             right: #.Node{
-                left: #.Node{left: Tree.Leaf, value: 5, right: Tree.Leaf},
+                left: #.Node{left: .Leaf, value: 5, right: .Leaf},
                 value: 6,
-                right: #.Node{left: Tree.Leaf, value: 7, right: Tree.Leaf},
+                right: #.Node{left: .Leaf, value: 7, right: .Leaf},
             },
         }),
     ]
 
     subtests cases, #(description, values, expected), description {
-        assert binary_search_tree.from(values) == expected
+        assert Tree.from(values) == expected
     }
 }
 
@@ -112,7 +117,7 @@ test "can sort data" {
     ]
 
     subtests cases, #(description, values, expected), description {
-        assert binary_search_tree.from(values) |> binary_search_tree.sorted() == expected
+        assert Tree.from(values) |> Tree.sorted() == expected
     }
 }
 ```
@@ -124,11 +129,6 @@ test "can sort data" {
 - `from` builds a tree by `Iter.reduce` over the values from an empty tree, and `sorted` reads it in order, left subtree, value, right subtree.
 - The functions are generic over any `T: Comparable`. The canonical data writes the values as strings (`"4"`), to stay out of each language's number types; the tests use `Int`s, which is what the strings stand for.
 - `derive Equatable for Tree<T>` lets the shape cases compare the built tree with the expected one, written as nested `#.Node{...}` literals.
-- The functions are file-level, `binary_search_tree.insert(tree, 5)`, rather than in `impl Tree<T>`, because a generic owner function of a generic type cannot be called from another file yet (circular-buffer's friction).
-- The two canonical properties are two `subtests` tables. The shape table is annotated `List<#(String, List<Int>, Tree<Int>)>` so each `#.Node{...}` is a `Tree<Int>`.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **A bug.** A bare variant without a payload of a generic enum does not run: `t: Tree<Int> = .Leaf` checks, but `nomi test` reports it as not supported yet, as a field (`#.Node{left: .Leaf, ...}`) or anywhere else a `Tree<T>` is expected. The qualified `Tree.Leaf` runs, as does `.Leaf` of an enum that is not generic and `.Leaf` in a pattern, so the trees here write `Tree.Leaf`.
+- The functions are in `impl Tree<T>`, called `Tree.from(values)` and `Tree.sorted(tree)` after `import binary_search_tree.Tree`. Each names the block's `T`, so a call takes it from its tree or its values, and `where T: Comparable` narrows the two that compare.
+- An empty tree is `.Leaf` wherever a `Tree<T>` is expected: in `insert`'s new node and in every expected tree of the tests. `from` starts its `Iter.reduce` from `Tree.Leaf`, qualified, since nothing there says what type the starting value has.
+- The two canonical properties are two `subtests` tables. The shape table is annotated `List<#(String, List<Int>, Tree<Int>)>` so each `#.Node{...}` and `.Leaf` is a `Tree<Int>`.

@@ -355,7 +355,11 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 			if v, k, mobile, ok := bl.preludeBareValue(t, kindInvalid); ok {
 				return v, k, mobile, true
 			}
-			return bl.variantBare(bl.g.qualifiedDot(t))
+			field := bl.g.qualifiedDot(t)
+			if v, k, mobile, ok := bl.genericDotBare(t, field); ok {
+				return v, k, mobile, true
+			}
+			return bl.variantBare(field)
 		}
 		return ir.NoTemp, kindInvalid, false, false
 	case *ast.GroupedExpr:

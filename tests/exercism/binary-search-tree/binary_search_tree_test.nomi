@@ -1,52 +1,52 @@
-import binary_search_tree.{self, Tree}
+import binary_search_tree.Tree
 
 test "data is inserted" {
     cases: List<#(String, List<Int>, Tree<Int>)> = [
-        #("data is retained", [4], #.Node{left: Tree.Leaf, value: 4, right: Tree.Leaf}),
+        #("data is retained", [4], #.Node{left: .Leaf, value: 4, right: .Leaf}),
         #(
             "smaller number at left node",
             [4, 2],
             #.Node{
-                left: #.Node{left: Tree.Leaf, value: 2, right: Tree.Leaf},
+                left: #.Node{left: .Leaf, value: 2, right: .Leaf},
                 value: 4,
-                right: Tree.Leaf,
+                right: .Leaf,
             },
         ),
         #(
             "same number at left node",
             [4, 4],
             #.Node{
-                left: #.Node{left: Tree.Leaf, value: 4, right: Tree.Leaf},
+                left: #.Node{left: .Leaf, value: 4, right: .Leaf},
                 value: 4,
-                right: Tree.Leaf,
+                right: .Leaf,
             },
         ),
         #(
             "greater number at right node",
             [4, 5],
             #.Node{
-                left: Tree.Leaf,
+                left: .Leaf,
                 value: 4,
-                right: #.Node{left: Tree.Leaf, value: 5, right: Tree.Leaf},
+                right: #.Node{left: .Leaf, value: 5, right: .Leaf},
             },
         ),
         #("can create complex tree", [4, 2, 6, 1, 3, 5, 7], #.Node{
             left: #.Node{
-                left: #.Node{left: Tree.Leaf, value: 1, right: Tree.Leaf},
+                left: #.Node{left: .Leaf, value: 1, right: .Leaf},
                 value: 2,
-                right: #.Node{left: Tree.Leaf, value: 3, right: Tree.Leaf},
+                right: #.Node{left: .Leaf, value: 3, right: .Leaf},
             },
             value: 4,
             right: #.Node{
-                left: #.Node{left: Tree.Leaf, value: 5, right: Tree.Leaf},
+                left: #.Node{left: .Leaf, value: 5, right: .Leaf},
                 value: 6,
-                right: #.Node{left: Tree.Leaf, value: 7, right: Tree.Leaf},
+                right: #.Node{left: .Leaf, value: 7, right: .Leaf},
             },
         }),
     ]
 
     subtests cases, #(description, values, expected), description {
-        assert binary_search_tree.from(values) == expected
+        assert Tree.from(values) == expected
     }
 }
 
@@ -60,6 +60,6 @@ test "can sort data" {
     ]
 
     subtests cases, #(description, values, expected), description {
-        assert binary_search_tree.from(values) |> binary_search_tree.sorted() == expected
+        assert Tree.from(values) |> Tree.sorted() == expected
     }
 }

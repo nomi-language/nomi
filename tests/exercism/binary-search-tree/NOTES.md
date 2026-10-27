@@ -13,9 +13,10 @@ Adapted from Exercism problem-specifications (MIT), exercises/binary-search-tree
 - `from` builds a tree by `Iter.reduce` over the values from an empty tree, and `sorted` reads it in order, left subtree, value, right subtree.
 - The functions are generic over any `T: Comparable`. The canonical data writes the values as strings (`"4"`), to stay out of each language's number types; the tests use `Int`s, which is what the strings stand for.
 - `derive Equatable for Tree<T>` lets the shape cases compare the built tree with the expected one, written as nested `#.Node{...}` literals.
-- The functions are file-level, `binary_search_tree.insert(tree, 5)`, rather than in `impl Tree<T>`, because a generic owner function of a generic type cannot be called from another file yet (circular-buffer's friction).
-- The two canonical properties are two `subtests` tables. The shape table is annotated `List<#(String, List<Int>, Tree<Int>)>` so each `#.Node{...}` is a `Tree<Int>`.
+- The functions are in `impl Tree<T>`, called `Tree.from(values)` and `Tree.sorted(tree)` after `import binary_search_tree.Tree`. Each names the block's `T`, so a call takes it from its tree or its values, and `where T: Comparable` narrows the two that compare.
+- An empty tree is `.Leaf` wherever a `Tree<T>` is expected: in `insert`'s new node and in every expected tree of the tests. `from` starts its `Iter.reduce` from `Tree.Leaf`, qualified, since nothing there says what type the starting value has.
+- The two canonical properties are two `subtests` tables. The shape table is annotated `List<#(String, List<Int>, Tree<Int>)>` so each `#.Node{...}` and `.Leaf` is a `Tree<Int>`.
 
 ## Friction
 
-- [bug] A bare variant without a payload of a generic enum does not run: `t: Tree<Int> = .Leaf` checks, but `nomi test` reports it as not supported yet, as a field (`#.Node{left: .Leaf, ...}`) or anywhere else a `Tree<T>` is expected. The qualified `Tree.Leaf` runs, as does `.Leaf` of an enum that is not generic and `.Leaf` in a pattern, so the trees here write `Tree.Leaf`.
+None.
