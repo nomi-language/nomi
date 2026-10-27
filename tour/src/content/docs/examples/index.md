@@ -245,7 +245,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td><a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
 <tr data-subject="dates-and-time" data-chapters="functions-and-lambdas pipes collections iteration-and-loops structs-enums-distinct pattern-matching">
-<td><a href="/examples/meetup/">Meetup</a> <a class="nomi-rough-badge" href="/examples/meetup/#rough-edges">rough edges</a></td>
+<td><a href="/examples/meetup/">Meetup</a></td>
 <td>Dates &amp; Time</td>
 <td>Find the date of a monthly meetup described as &#34;the first Monday&#34;, &#34;the last Thursday&#34; or &#34;the teenth Saturday&#34; of a month.</td>
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>

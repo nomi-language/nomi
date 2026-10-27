@@ -2222,7 +2222,7 @@ exercism/matching-brackets/matching_brackets.nomi:balanced?	PROBE: a synthesized
 exercism/matching-brackets/matching_brackets.nomi:paired?	ran
 exercism/meetup/meetup.nomi:Week.inspect	ran
 exercism/meetup/meetup.nomi:days_on	ran
-exercism/meetup/meetup.nomi:meetup	PROBE: a synthesized argument is not a value of the declared type
+exercism/meetup/meetup.nomi:meetup	ran
 exercism/meetup/meetup.nomi:teenth	PROBE: a synthesized argument is not a value of the declared type
 exercism/meetup/meetup_test.nomi:literal Date`2012-02-29` at 693:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2012-12-07` at 717:13 failure	ran

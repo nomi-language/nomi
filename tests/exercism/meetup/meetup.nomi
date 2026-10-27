@@ -15,13 +15,19 @@ pub enum Week {
 /// to the 19th.
 pub fn meetup(year: Int, month: Int, week: Week, weekday: Weekday) -> Date {
     days = days_on(year, month, weekday)
+    #[first, second, third, fourth, ..] = days else {
+        unreachable "a weekday falls at least four times in every month"
+    }
+    #[.., last] = days else {
+        unreachable "the pattern above matched, so days is not empty"
+    }
 
     case week {
-        .First -> Vector.at(days, 0)
-        .Second -> Vector.at(days, 1)
-        .Third -> Vector.at(days, 2)
-        .Fourth -> Vector.at(days, 3)
-        .Last -> Vector.at(days, Vector.length(days) - 1)
+        .First -> first
+        .Second -> second
+        .Third -> third
+        .Fourth -> fourth
+        .Last -> last
         .Teenth -> teenth(days)
     }
 }

@@ -58,3 +58,15 @@ func (bl *irScalarBuilder) todoCheckedKind(t ast.Node) kind {
 	}
 	return kindNever
 }
+
+// isTrapExpr reports whether n, through parentheses, is a `todo` or an
+// `unreachable`: an expression that always traps.
+func isTrapExpr(n ast.Node) bool {
+	switch t := n.(type) {
+	case *ast.GroupedExpr:
+		return isTrapExpr(t.Expr)
+	case *ast.Todo, *ast.Unreachable:
+		return true
+	}
+	return false
+}

@@ -64,7 +64,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [list-ops](list-ops/NOTES.md): clean
 - [luhn](luhn/NOTES.md): clean
 - [matching-brackets](matching-brackets/NOTES.md): clean
-- [meetup](meetup/NOTES.md): friction
+- [meetup](meetup/NOTES.md): clean
 - [minesweeper](minesweeper/NOTES.md): clean
 - [nth-prime](nth-prime/NOTES.md): clean
 - [nucleotide-count](nucleotide-count/NOTES.md): clean
