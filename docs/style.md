@@ -1773,21 +1773,19 @@ one.
 ## 33. Sort by several keys with one tuple key
 
 Tuples compare element by element, so a sort by several keys is one
-`Iter.sort_by` whose key is a tuple of them, most significant first. Negate a
-number to sort it descending:
+`Iter.sort_by` whose key is a tuple of them, most significant first. Wrap a
+key in `Reverse.of` (`std/reverse`) to sort it descending; it works for any
+`Comparable` key, and reads as intent where negating a number reads as
+arithmetic:
 
 ```nomi
 // most points first, then by name
-table = Iter.sort_by(standings, fn s -> #(-s.points, s.team))
+table = Iter.sort_by(standings, fn s -> #(Reverse.of(s.points), s.team))
 ```
 
 Don't chain stable sorts, `|> Iter.sort_by(.team)` and then
 `|> Iter.sort_by(Direction.Descending, .points)`: the reader has to know the
-sort is stable and read the keys bottom up. When a descending key is not a number, write the comparator with
-`Iter.sort_with` and `Ordering.chain`, swapping that key's arguments:
-
-```nomi
-by_name_descending = Iter.sort_with(rows, fn a, b -> {
-    Ordering.chain(String.compare(b.name, a.name), Int.compare(a.age, b.age))
-})
-```
+sort is stable and read the keys bottom up. To sort a whole list descending,
+pass `Direction.Descending`. `Iter.sort_with` and `Ordering.chain` remain for
+a comparator that is not a key, such as one that compares by a function of
+both values.

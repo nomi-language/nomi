@@ -2603,6 +2603,9 @@ std/path.nomi:step	PROBE: a synthesized argument is not a value of the declared 
 std/process.nomi:Exit.code default	ran
 std/process.nomi:Exit.inspect	ran
 std/process.nomi:Exit.message default	ran
+std/reverse.nomi:Reverse.compare	ran
+std/reverse.nomi:Reverse.inspect	ran
+std/reverse.nomi:Reverse.of	ran
 std/sql.nomi:Bool.from_sql	ran
 std/sql.nomi:Bool.to_sql	ran
 std/sql.nomi:Bytes.from_sql	ran

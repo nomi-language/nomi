@@ -74,6 +74,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "ranges"},
 	{module: "regex"},
 	{module: "results"},
+	{module: "reverse"},
 	{module: "sets"},
 	{module: "sql"},
 	{module: "sql_testing"},

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 53
-declared-cases 584
+records 54
+declared-cases 585
 failing 0
 C assertions
 E 0
@@ -154,9 +154,9 @@ T
 C comparable
 E 0
 N 2
-H 779050758f86ead5ff6ef262be9becbc50cee7de81d74999b9c9385c9bfc1a9e
+H 729e92c041440a684017827a1cdeaa5517c53d9d87a87e2c08dc93180ffceab4
 T ok <root>/std/comparable.nomi :: impl / chain //! test lines 27-42
-T ok <root>/std/comparable.nomi :: Comparable //! test lines 94-103
+T ok <root>/std/comparable.nomi :: Comparable //! test lines 93-102
 T test result: ok. 2 passed, 0 failed
 T
 C compiler
@@ -731,6 +731,13 @@ T ok <root>/std/results.nomi :: impl / to_maybe //! test lines 112-113
 T ok <root>/std/results.nomi :: impl / collect //! test lines 124-150
 T ok <root>/std/results.nomi :: impl / partition //! test lines 165-182
 T test result: ok. 10 passed, 0 failed
+T
+C reverse
+E 0
+N 1
+H 6ca4679220a35cf486c248c705065fe0776484ba337b91170275171547836869
+T ok <root>/std/reverse.nomi :: Reverse //! test lines 15-25
+T test result: ok. 1 passed, 0 failed
 T
 C sets
 E 0

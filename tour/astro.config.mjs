@@ -56,6 +56,7 @@ const referenceItems = [
 		'ranges',
 		'regex',
 		'results',
+		'reverse',
 		'sets',
 		'sql',
 		'sql_testing',

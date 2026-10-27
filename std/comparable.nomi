@@ -89,8 +89,7 @@ derive Display for Direction
 /// on. That makes a tuple the key for a sort by several fields,
 /// `Iter.sort_by(rows, fn r -> #(r.team, r.name))`. To sort one of the keys
 /// descending, negate a number in the key (`#(-r.points, r.name)`), or
-/// write the comparator with `Iter.sort_with` and `Ordering.chain`, the
-/// descending key's arguments swapped.
+/// wrap it in `Reverse.of` from `std/reverse`, `#(Reverse.of(r.name), r.points)`, which works for any `Comparable` key; a number can also be negated, `#(-r.points, r.name)`.
 //! import std/iter.Iter
 //! import std/maybe.Maybe.Some
 //!
