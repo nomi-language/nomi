@@ -364,6 +364,7 @@ collation.nomi:collation.Collator.new default 4	ran
 collation.nomi:collation.Collator.new default 5	ran
 comparable.nomi:Direction.inspect	ran
 comparable.nomi:Direction.to_string	ran
+comparable.nomi:Ordering.chain	ran
 comparable.nomi:Ordering.inspect	ran
 comparable.nomi:Ordering.to_string	ran
 comparable.nomi:Ordering.variants	ran
@@ -641,6 +642,7 @@ strings.nomi:String.Contains<Codepoint>.contains?	ran
 strings.nomi:String.Contains<Regex>.contains?	ran
 strings.nomi:String.Contains<String>.contains?	ran
 strings.nomi:String.compare	ran
+strings.nomi:String.drop	ran
 strings.nomi:String.empty_sum	ran
 strings.nomi:String.equal?	ran
 strings.nomi:String.find_in	ran
@@ -648,6 +650,7 @@ strings.nomi:String.inspect	ran
 strings.nomi:String.join_list	ran
 strings.nomi:String.pad_end	ran
 strings.nomi:String.pad_start	ran
+strings.nomi:String.take	ran
 strings.nomi:String.to_string	ran
 strings.nomi:padding	ran
 strings.nomi:strings.String.join_list arity 2	ran
