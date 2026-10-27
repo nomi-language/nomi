@@ -79,7 +79,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [proverb](proverb/NOTES.md): clean
 - [queen-attack](queen-attack/NOTES.md): clean
 - [raindrops](raindrops/NOTES.md): clean
-- [rational-numbers](rational-numbers/NOTES.md): friction
+- [rational-numbers](rational-numbers/NOTES.md): clean
 - [resistor-color](resistor-color/NOTES.md): clean
 - [resistor-color-duo](resistor-color-duo/NOTES.md): clean
 - [resistor-color-trio](resistor-color-trio/NOTES.md): clean

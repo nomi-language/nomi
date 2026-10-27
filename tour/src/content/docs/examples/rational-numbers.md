@@ -7,7 +7,7 @@ description: "Implement rational numbers: the four arithmetic operations, absolu
 
 Implement rational numbers: the four arithmetic operations, absolute value, integer powers, a real number raised to a rational power, and reduction to lowest terms.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/rational-numbers) (MIT). Listed under [Numbers & Math](/examples/?subject=numbers-and-math).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/rational-numbers) (MIT). Listed under [Numbers & Math](/examples/?subject=numbers-and-math).
 
 ```nomi-run
 // FILE: rational_numbers.nomi
@@ -231,7 +231,7 @@ test "a real number to a rational power" {
     ]
 
     subtests cases, #(description, x, r, expected), description {
-        assert Float.abs(Rational.raise(x, rational(r)) - expected) < 1e-12
+        assert Float.equal_within?(Rational.raise(x, rational(r)), expected, 1e-12)
     }
 }
 
@@ -263,10 +263,5 @@ test "reduction to lowest terms" {
 - The four operations are `Add`, `Subtract`, `Multiply` and `Divide` impls, so the tests write `a + b` and `a / b`. Each builds its result with `Rational.new`, which reduces it. The impl functions name their parameters `lhs` and `rhs`, as the interfaces do; the checker requires the interface's names.
 - `Rational.pow` raises the reciprocal for a negative exponent, with `Int.pow` on each part. `Rational.raise` raises a `Float` to a rational power through `Float.pow` and the exponent as a `Float`.
 - `Rational.numerator` and `Rational.denominator` read the parts, since the struct is opaque. The reduction cases check the parts, which is what "reduced" means; the other cases compare rationals.
+- The real-power cases compare with `Float.equal_within?(actual, expected, 1e-12)`: eight to the power 4/3 is `15.999999999999998`, not the canonical `16.0`, and rounding to a fixed number of places does not fit the canonical `0.3333333333333333`.
 - The tests write each rational as the canonical `#(numerator, denominator)` pair and build it with a `rational` helper, so every row reads like the canonical data. Each canonical group is one `subtests` table.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **Not in the standard library.** There is no approximate comparison for `Float`, so the real-power cases compare with `Float.abs(actual - expected) < 1e-12`. Eight to the power 4/3 is `15.999999999999998`, not the canonical `16.0`, and rounding to a fixed number of places does not fit the canonical `0.3333333333333333`. Gleam has `float.loosely_equals`, Python `math.isclose`; Rust and Go have none in their standard libraries.

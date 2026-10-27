@@ -633,9 +633,8 @@ failures = Iter.loop(fn attempts = 0 -> {
 // parameter, not to its elements
 Iter.loop(fn state = #(n / 2.0, 0.0) -> {
     #(guess, prev) = state
-    diff = guess - prev
 
-    if diff > -0.0001 and diff < 0.0001 {
+    if Float.equal_within?(guess, prev, 0.0001) {
         break state
     }
 
@@ -3560,9 +3559,8 @@ import std/io
 fn square_root(n: Float) -> Float {
     #(_, guess) = Iter.loop(fn state = #(n / 2.0, 0.0) -> {
         #(guess, prev) = state
-        diff = guess - prev
 
-        if diff > -0.0001 and diff < 0.0001 {
+        if Float.equal_within?(guess, prev, 0.0001) {
             break state
         }
 
@@ -8457,7 +8455,7 @@ Structural equality everywhere. `==` compares values deeply, not references.
 #(1, "hello") == #(1, "hello") // True
 ```
 
-**NaN equality is reflexive.** IEEE 754 says `NaN != NaN`, but Nomi's `==` is reflexive on `Float` so that pattern matching, `Maybe`/`Result` equality, and structural equality on containers all behave consistently — `nan == nan` is `True`, and `Some(nan) == Some(nan)` is `True`. This deviates from IEEE 754 in `==` only; the underlying Float64 representation and arithmetic are unchanged. To test for NaN-ness specifically, use `Float.nan?(x)`.
+**NaN equality is reflexive.** IEEE 754 says `NaN != NaN`, but Nomi's `==` is reflexive on `Float` so that pattern matching, `Maybe`/`Result` equality, and structural equality on containers all behave consistently — `nan == nan` is `True`, and `Some(nan) == Some(nan)` is `True`. This deviates from IEEE 754 in `==` only; the underlying Float64 representation and arithmetic are unchanged. To test for NaN-ness specifically, use `Float.nan?(x)`. `==` on `Float` compares every bit, so a computed result rarely equals a written one exactly (`Float.pow(8.0, 4.0 / 3.0)` is `15.999999999999998`); `Float.equal_within?(a, b, tolerance)` compares within an absolute tolerance the caller picks, is `False` when either operand is NaN, and traps on a negative or NaN tolerance.
 
 **Functions and Iters cannot be compared.** Using `==` or `!=` on a function or an `Iter<T>` is a compiler error: a function's only identity is its closure, and an `Iter` is a function over its source, so comparing two would either compare closures or run both sources. A value that holds one — a struct field, a tuple or record part, a list element, a `Maybe`/`Result` or enum payload — is also incomparable, and `==` on it is a compiler error naming the part (`` `==` cannot compare `Feed`: it holds `Iter<Int>`, and an Iter has no equality ``). A struct or enum with its own `impl Equatable` compares through that impl, so write one to compare such a type by its other fields; to compare an Iter's elements, materialize it with `Iter.to_list` first. A `Set` finds its elements and a `Map` its keys by equality, so such a value cannot be either: building a `Set` or `Map` over one (`%[it]`, `%{f => 1}`) is a compiler error at the expression that builds it (`` `Iter<Int>` cannot be a Set element: an Iter has no equality or hashing ``).
 
