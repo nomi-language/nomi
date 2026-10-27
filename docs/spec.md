@@ -4893,7 +4893,7 @@ Resolution rules per `X`:
 - **No `/`.** Whether an exact quotient terminates depends on the divisor's value: `10d` by `4d` is `2.50d`, `10d` by `3d` has no finite answer. An operator that answered the first and trapped on the second would let `total / count` pass tests that divide by 2, 4 or 5 and stop in production on 3, so `Decimal` has `+ - *` and no `/`. A division names what it does when the quotient does not terminate: `Decimal.divide(a, b, scale, mode)` rounds to `scale` digits by `mode`, and `Decimal.divide_exact(a, b)` answers `Some` of the exact quotient (`Decimal.divide_exact(10.00d, 4d) == Some(2.50d)`) or `None` (`Decimal.divide_exact(10d, 3d) == None`). `a / b` with a `Decimal` operand is a compile error that names both.
 - **No special values.** Unlike `Float`, `Decimal` has no NaN and no ±Infinity. Division by zero (`Decimal.divide` or `Decimal.divide_exact` with a zero `b`) is a runtime error (like `Int`), not an Infinity.
 - **Scale is display-significant, equality is value-based (Model C).** A `Decimal` remembers its scale for display — `1.50d` prints `"1.50"`, `Decimal.scale(1.50d) == 2` — but `==`, `Comparable`, `Hashable`, and pattern matching are *scale-insensitive*: `1.50d == 1.5d` is `True`, and the two are one `Map`/`Set` key. This is the same value-vs-representation split `Float` already has (`-0.0 == +0.0`, reflexive `NaN == NaN`), not a new principle. Two `==`-equal decimals remain observably distinguishable via `Decimal.scale` / display.
-- **Literals** carry a `d` (or `D`) suffix, and the literal's text determines its scale: `1.50d` → scale 2, `1.5d` → scale 1, `5d` → scale 0. Underscore digit separators are allowed between two digits, as in Int and Float literals (`1_000.00d`; `1__0.5d` and `1_d` are errors); exponent notation is not. Runtime/parsed values come from `Decimal.from_string`.
+- **Literals** carry a `d` (or `D`) suffix, and the literal's text determines its scale: `1.50d` → scale 2, `1.5d` → scale 1, `5d` → scale 0. Underscore digit separators are allowed between two digits, as in Int and Float literals (`1_000.00d`; `1__0.5d` and `1_d` are errors); exponent notation is not. Runtime/parsed values come from `String.to_decimal`.
 
 The arithmetic, conversion, and shaping functions live in `std/decimal` (`from_int` / `from_string` / `to_string` / `to_int` / `to_float` / `from_float` / `divide` / `divide_exact` / `round` / `normalize` / `scale` / `abs` / `negate` / `sign` / `zero?` / `compare` / `min` / `max`), along with the `RoundingMode` enum (`Up | Down | Ceiling | Floor | HalfUp | HalfDown | HalfEven | Unnecessary`), display/debug/equality/hash/order impls, and the `Add`, `Subtract` and `Multiply` impls. `Decimal.format` and `Decimal.format_percent` (with fraction-digit limits and a `RoundingMode`), `Decimal.parse_in` and `Decimal.parse_percent_in` format and parse it for a locale (§41). `Money` (`std/money`, §41 *Money*) pairs a `Decimal` amount with a `Currency` and builds on `Decimal` without changing it.
 
@@ -4931,7 +4931,7 @@ String.to_codepoints("é")
 
 `Bytes` is distinct from text `String` and is the FFI boundary type for Go
 `[]byte`. `Byte` is not a numeric type: convert explicitly with
-`Byte.to_int` / `Byte.from_int` when integer arithmetic or display is wanted.
+`Byte.to_int` / `Int.to_byte` when integer arithmetic or display is wanted.
 `Bytes + Bytes` concatenates buffers, matching `Bytes.concat`.
 
 ### Built-in Types
@@ -5540,9 +5540,9 @@ case cp {
 
 The literal is infallible: its type is std's `Codepoint` whatever the file has in scope. `Codepoint` is in the prelude, so naming the type needs no import either. It is not text: `"a" == 'a'` is a type error (String vs Codepoint), and `Codepoint.to_string('a')` or `"${'a'}"` turns one into a one-character string. It compares, orders and hashes as a `Codepoint`, so `cp == ','` and `cp >= 'a'` work, and a range of codepoint literals iterates (`Codepoint` is `Discrete`). It is a pattern too, at the top of a `case` arm or inside a variant, tuple or struct pattern; a `case` on a `Codepoint` whose arms test literals needs a `_` arm. There are no range patterns, for codepoints or for `Int`.
 
-**ASCII only (U+0000–U+007F).** For ASCII the codepoint, the UTF-8 byte and the grapheme are the same thing, so `'a'` cannot mean anything other than what it looks like. Above 127 they come apart: `é` is one grapheme, but it is one codepoint (U+00E9) precomposed or two (`e` + U+0301) decomposed, and two UTF-8 bytes either way. A literal there would have to pick one reading, so text stays a `String` (`"é"`), and another scalar value comes from `Codepoint.from_int(0xE9)`, which returns a `Maybe` because it validates.
+**ASCII only (U+0000–U+007F).** For ASCII the codepoint, the UTF-8 byte and the grapheme are the same thing, so `'a'` cannot mean anything other than what it looks like. Above 127 they come apart: `é` is one grapheme, but it is one codepoint (U+00E9) precomposed or two (`e` + U+0301) decomposed, and two UTF-8 bytes either way. A literal there would have to pick one reading, so text stays a `String` (`"é"`), and another scalar value comes from `Int.to_codepoint(0xE9)`, which returns a `Maybe` because it validates.
 
-**What a Codepoint offers.** Besides the literal, `std/code_points` gives `Codepoint.from_int` and `Codepoint.to_int`, `Codepoint.to_string` (`Display`), `next`, `steps_between` and `step_by` (`Discrete`, `Steppable`), and six classifiers:
+**What a Codepoint offers.** Besides the literal and `Int.to_codepoint`, `std/code_points` gives `Codepoint.to_int`, `Codepoint.to_string` (`Display`), `next`, `steps_between` and `step_by` (`Discrete`, `Steppable`), and six classifiers:
 
 | Function | Answers |
 |---|---|
@@ -5563,7 +5563,7 @@ String.to_codepoints("Call 555-0134")
 
 **Escapes.** The 95 printable ASCII characters are written directly, except the single quote and the backslash, which are written `'\''` and `'\\'`. A control character (U+0000–U+001F, U+007F) has to be escaped. The escapes are the string escapes with the literal's own delimiter in place of the string's: `\n`, `\r`, `\t`, `\\`, `\'` and `\u{...}` (braces, 1–6 hex digits, at most `7F` here). There is no `\0`, as in strings: write `'\u{0}'`. Each literal escapes only its own quote: `\"` is an error in a codepoint literal (write `'"'`), and `\'` is an error in a string (write `"it's"`).
 
-These are compile errors, each naming the literal: an empty `''`; more than one character (`'ab'`, which suggests `"ab"`); a character or `\u{...}` above U+007F (`'é'`, which suggests `"é"` or `Codepoint.from_int`); a control character written directly; an unknown escape; and a literal with no closing quote on its line.
+These are compile errors, each naming the literal: an empty `''`; more than one character (`'ab'`, which suggests `"ab"`); a character or `\u{...}` above U+007F (`'é'`, which suggests `"é"` or `Int.to_codepoint`); a control character written directly; an unknown escape; and a literal with no closing quote on its line.
 
 ### Typed literals
 
@@ -7476,7 +7476,7 @@ interface Productable {
 
 **Integer overflow traps.** `Int` is 64-bit. The arithmetic operators `+`, `-`, `*` (and `/` in the single `MinInt64 / -1` case) raise a runtime error on signed overflow rather than wrapping silently — the same fail-loud stance as division by zero. When modular (wrapping) arithmetic is the intent — hashing, checksums, ring counters — use the explicit `Int.wrapping_add` / `Int.wrapping_sub` / `Int.wrapping_mul` functions, which wrap two's-complement. `derive Hashable` uses wrapping multiply internally for exactly this reason. Unary `-` traps on `Int.min_value`, whose magnitude is one past `Int.max_value`, and so does `Int.abs(Int.min_value)`, with the same error. An overflow is a trap, by the rule in §17 *Traps, `Maybe` and `Result`*: the program asked for a number that does not fit.
 
-**No implicit numeric conversion.** `Int`, `Float`, and `Decimal` are three non-mixing islands — none mixes implicitly with either of the others. Mixed-operand arithmetic (`1 + 2.0`, `1 + 1.50d`, `2.0 + 1.50d`), comparison (`1 < 2.0`, `1 < 2.50d`), and equality (`1 == 1.0`, `1.0 == 1d`) are all compile errors; convert explicitly across the boundary with `Int.to_float` / `Float.to_int` / `Decimal.from_int` / `Decimal.to_float` / `Decimal.from_float`. This avoids the silent precision loss that implicit `Int`→`Float` widening causes for magnitudes above 2^53. More generally, `==` / `!=` require operands of the same type — comparing unrelated types (e.g. `String` to `Int`) is a compile error, not a silent `false`.
+**No implicit numeric conversion.** `Int`, `Float`, and `Decimal` are three non-mixing islands — none mixes implicitly with either of the others. Mixed-operand arithmetic (`1 + 2.0`, `1 + 1.50d`, `2.0 + 1.50d`), comparison (`1 < 2.0`, `1 < 2.50d`), and equality (`1 == 1.0`, `1.0 == 1d`) are all compile errors; convert explicitly across the boundary with `Int.to_float` / `Float.to_int` / `Int.to_decimal` / `Decimal.to_float` / `Float.to_decimal`. This avoids the silent precision loss that implicit `Int`→`Float` widening causes for magnitudes above 2^53. More generally, `==` / `!=` require operands of the same type — comparing unrelated types (e.g. `String` to `Int`) is a compile error, not a silent `false`.
 
 **Integer division and modulo.** `/` truncates toward zero and `%` takes the sign of the dividend, so the identity `(a / b) * b + (a % b) == a` holds (`-7 / 3 == -2`, `-7 % 3 == -1`). `%` is the remainder of that division. `Int.modulo(a, b)` is floored modulo: its result is zero or takes the sign of the divisor, which wraps a value into a range (`Int.modulo(-7, 3) == 2`, `Int.modulo(-1, 1440) == 1439`, `Int.modulo(7, -3) == -2`). The two agree when the operands have the same sign, and both answer `0` for `Int.min_value` and `-1`. `/`, `%` and `Int.modulo` raise a runtime error on a zero divisor. A zero divisor is a promise the caller broke, so it traps (§17 *Traps, `Maybe` and `Result`*). When the divisor is proven non-zero, `Int.divide` takes a `NonZeroInt` and is total; `Int.to_non_zero(d)` is the check that makes one. `Int.divide` is a `Divide<NonZeroInt, Int>` impl; the ordinary `/` operator uses `Divide<Int, Int>`. Modulo is not defined on `Float`.
 
@@ -10730,7 +10730,7 @@ visible fraction digits; the sign does not matter. CLDR's operands (`n`, `i`,
 any size, and `e` is always 0. Visible trailing zeros count: `1d` is `One` in
 English and `1.0d` is `Other`. `Float` does not implement `PluralOperand`,
 because its category depends on how many digits are shown, which a `Float`
-does not carry; round it to a `Decimal` first (`Decimal.from_float`).
+does not carry; round it to a `Decimal` first (`Float.to_decimal`).
 
 | Locale | Cardinal |
 |---|---|
@@ -11137,7 +11137,7 @@ impl Literal for Money          // Money`12.50 EUR`, Money`1200 PTS:0`
   REPL) and the standard library's own files may name any.
 - **Money literals.** `` Money`1299.50 USD` `` is `#Money{amount: 1299.50d,
   currency: Currency`USD`}`: the amount, one space and the currency, the
-  text `Display` writes. The amount is what `Decimal.from_string` reads (an
+  text `Display` writes. The amount is what `String.to_decimal` reads (an
   optional sign, digits, `_` separators and an optional fraction) and keeps
   every digit written (`` Money`12.5 EUR` `` has scale 1); the currency is
   what `` Currency`…` `` reads, so `` Money`1200 PTS:0` `` names a custom
@@ -11162,7 +11162,12 @@ impl Literal for Money          // Money`12.50 EUR`, Money`1200 PTS:0`
   and keep the currency; `min` and `max` of two currencies trap as `+` does
   (`Money.min: the amounts are in two currencies, EUR and PLN`).
 - **Rounding.** `Money.round` rounds the amount to its currency's minor
-  digits, half to even unless `mode` says otherwise.
+  digits, half to even unless `mode` says otherwise. `Money.multiply_by(price,
+  factor, mode)` multiplies by a `Decimal` factor (a tax rate, a discount) and
+  rounds the product the same way; `*` takes only an `Int`, whose product is
+  exact, and there is no `Float` factor, since a binary `0.1` is not one
+  tenth (`Float.to_decimal` converts a rate first). `RoundingMode.Unnecessary`
+  traps when a product needs rounding, as it does in `Decimal.round`.
 - **Formatting** writes the locale's currency pattern with the currency as
   `display` says: its `Symbol` (`€`, `US$` in `en-CA`), its `Narrow` symbol
   (`$`), its ISO `Code`, or its `Name` in the plural form the amount takes,

@@ -316,7 +316,7 @@ Write an acronym as a word: `Json`, `Toml`, `Uuid`, `HttpClient`, `IoError`.
 A file's name is its module's name, and it is `snake_case` like every other
 lowercase name: `std/message_format`, `std/code_points`, `order_lines.nomi`,
 never `orderlines` or `orderLines`. The file qualifier code writes is the
-same name (`code_points.from_int(65)`). A name ends in `_test` only when the
+same name (`order_lines.total(lines)`). A name ends in `_test` only when the
 file holds tests, since `_test.nomi` is what marks a test file; a module that
 helps tests run is named for what it holds, as `std/sql_testing` holds the
 fake `Conn` and the conformance suite.
@@ -344,6 +344,13 @@ differ; within one owner, pick a name that describes the path, such as
 extensible only through their standard interfaces (`Add`, `Subtract`,
 `Multiply`, `Divide`), with the right-hand and result types in the impl header:
 `impl Add<Months, Date> for Date`.
+
+A conversion from one value type to another is `to_<target>` on the source
+type: `Int.to_float`, `Int.to_decimal`, `Float.to_int`, `String.to_int`,
+`String.to_decimal`, `Int.to_codepoint`. `from_` is for building a value out
+of its units, an encoding or a collection, on the type it builds:
+`Instant.from_seconds`, `Uuid.from_bytes`, `Int.from_digits`,
+`String.from_codepoints`, `Bytes.from_list`.
 
 A function that reads or changes text by a locale's conventions ends in
 `_in` when its name without the suffix is, or would be, the same operation
@@ -622,7 +629,7 @@ interpolation to produce output; assert the value itself. Don't introduce a
 pipeline for a simple call-and-compare; direct equality is clearer:
 
 ```nomi
-assert Decimal.from_string("1.50") == Some(1.50d)
+assert String.to_decimal("1.50") == Some(1.50d)
 ```
 
 Use `subtests` when one claim is checked over a table of inputs: the same
@@ -1414,7 +1421,7 @@ when the field gets a whole new value.
 A codepoint literal (`'a'`) is a `Codepoint`, not a character of text. Reach
 for it when the code works at the codepoint level: enumerating ASCII
 (`'a'..='z'`), scanning `String.to_codepoints` output, or matching delimiters
-in a `case`. Write `'a'` rather than `try Codepoint.from_int(97)`: the literal
+in a `case`. Write `'a'` rather than `try Int.to_codepoint(97)`: the literal
 is infallible and says which character it is.
 
 ```nomi

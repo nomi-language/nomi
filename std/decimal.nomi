@@ -38,22 +38,6 @@ import {
 pub host type Decimal
 
 impl Decimal {
-    /// Exact conversion of an Int to a Decimal (scale 0). Total.
-    //! assert Decimal.from_int(42) == 42d
-    //! assert Decimal.from_int(-7) == -7d
-    //
-    pub host fn from_int(n: Int) -> Decimal
-
-    /// Parses a plain base-10 numeric string into a Decimal. Accepts an optional
-    /// sign, `_` digit separators, and a single fractional part; the number of
-    /// digits after the `.` becomes the scale (`"1.50"` → scale 2). Exponent
-    /// notation is NOT accepted. Returns None for empty or malformed input.
-    //! assert Decimal.from_string("1.50") == Some(1.50d)
-    //! assert Decimal.from_string("1_000") == Some(1000d)
-    //! assert Decimal.from_string("oops") == None
-    //
-    pub host fn from_string(s: String) -> Maybe<Decimal>
-
     /// Converts a Decimal to an Int by truncating toward zero. Returns None when
     /// the truncated value falls outside Int64's range (~±9.22e18). Use
     /// `Decimal.round` first if a different rounding rule is needed.
@@ -69,16 +53,6 @@ impl Decimal {
     //! assert Decimal.to_float(1.50d) == 1.5
     //
     pub host fn to_float(d: Decimal) -> Float
-
-    /// Converts a Float to a Decimal at exactly the requested `scale`, rounding the
-    /// Float's exact binary value with `mode`. Requires an explicit scale and mode
-    /// so it can never silently hand back `0.1000…0055`. Returns None for NaN and
-    /// ±Infinity. A runtime error results only when `mode` is `Unnecessary` and
-    /// rounding would lose information.
-    //! assert Decimal.from_float(0.1, 2, RoundingMode.HalfEven) == Some(0.10d)
-    //! assert Decimal.from_float(3.14159, 2, RoundingMode.Floor) == Some(3.14d)
-    //
-    pub host fn from_float(f: Float, scale: Int, mode: RoundingMode) -> Maybe<Decimal>
 
     /// Divides `a` by `b` to exactly `scale` fractional digits, rounding the
     /// quotient with `mode`. It always returns a value at the named scale;
@@ -314,7 +288,7 @@ impl Decimal {
                 Err(e)
 
             Ok(text) -> {
-                case Decimal.from_string(text) {
+                case String.to_decimal(text) {
                     Some(d) -> Ok(d)
                     None -> Err(NumberParseError.OutOfRange)
                 }

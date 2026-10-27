@@ -336,7 +336,6 @@ calendar.nomi:day_nanos	ran
 code_points.nomi:Codepoint.compare	ran
 code_points.nomi:Codepoint.digit?	ran
 code_points.nomi:Codepoint.equal?	ran
-code_points.nomi:Codepoint.from_int	ran
 code_points.nomi:Codepoint.hash	ran
 code_points.nomi:Codepoint.inspect	ran
 code_points.nomi:Codepoint.next	ran

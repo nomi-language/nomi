@@ -7,6 +7,7 @@ import {
     comparable.Ordering.{self, Equal, Greater, Less}
     contains.Contains
     debug.Debug
+    decimal.Decimal
     display.Display
     equatable.Equatable
     hashable.Hashable
@@ -416,6 +417,17 @@ impl String {
     //
     pub host fn to_int(s: String) -> Maybe<Int>
 
+    /// Parses `s` as a plain base-10 Decimal. It accepts an optional sign,
+    /// `_` digit separators and one fractional part, and the number of
+    /// digits after the `.` becomes the scale (`"1.50"` is scale 2).
+    /// Exponent notation is not accepted. Returns None for empty or
+    /// malformed input.
+    //! assert String.to_decimal("1.50") == Some(1.50d)
+    //! assert String.to_decimal("1_000") == Some(1000d)
+    //! assert String.to_decimal("oops") == None
+    //
+    pub host fn to_decimal(s: String) -> Maybe<Decimal>
+
     /// Returns the raw bytes of the string (UTF-8 encoded).
     //! assert String.to_bytes("ab")
     //! |> Bytes.to_list()
@@ -443,7 +455,7 @@ impl String {
     //! shifted =
     //!     "abc"
     //!     |> String.to_codepoints()
-    //!     |> Iter.map(&Codepoint.from_int(Codepoint.to_int(&1) + 1))
+    //!     |> Iter.map(&Int.to_codepoint(Codepoint.to_int(&1) + 1))
     //!     |> Maybe.values()
     //!     |> String.from_codepoints()
     //!
@@ -593,7 +605,7 @@ impl Matcher for Codepoint {
     // A codepoint matches its own one-codepoint text, so each search is the
     // String matcher's over `Codepoint.to_string(cp)`. Declared here rather
     // than in std/code_points so the String host functions are this module's.
-    //! e_acute = try Codepoint.from_int(0xE9)
+    //! e_acute = try Int.to_codepoint(0xE9)
     //! assert String.contains?("café", e_acute)
     //! refute String.contains?("cafe", e_acute)
     //! assert String.split("a,b", ',') == ["a", "b"]
