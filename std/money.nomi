@@ -172,6 +172,60 @@ impl Money {
         #Money{amount: Decimal.round(money.amount, digits, mode), currency: money.currency}
     }
 
+    /// The amount without its sign, in the same currency, every digit kept.
+    //! assert Money.abs(Money`-12.50 EUR`) == Money`12.50 EUR`
+    //! assert Money.abs(Money`3 PLN`) == Money`3 PLN`
+    //
+    pub fn abs(money: Money) -> Money {
+        #Money{amount: Decimal.abs(money.amount), currency: money.currency}
+    }
+
+    /// The amount with its sign flipped, in the same currency: a refund of
+    /// a charge. Negating zero stays zero.
+    //! assert Money.negate(Money`12.50 EUR`) == Money`-12.50 EUR`
+    //
+    pub fn negate(money: Money) -> Money {
+        #Money{amount: Decimal.negate(money.amount), currency: money.currency}
+    }
+
+    /// The sign of the amount as -1, 0, or +1, as `Decimal.sign` gives it:
+    /// a debit, nothing, or a credit.
+    //! assert Money.sign(Money`-0.01 EUR`) == -1
+    //! assert Money.sign(Money`0.00 EUR`) == 0
+    //! assert Money.sign(Money`12.50 EUR`) == 1
+    //
+    pub fn sign(money: Money) -> Int {
+        Decimal.sign(money.amount)
+    }
+
+    /// Whether the amount is zero, at any scale and in any currency.
+    //! assert Money.zero?(Money`0.00 EUR`)
+    //! refute Money.zero?(Money`0.01 EUR`)
+    //
+    pub fn zero?(money: Money) -> Bool {
+        Decimal.zero?(money.amount)
+    }
+
+    /// The lesser of two amounts in one currency (ties return `a`): what a
+    /// refund is capped at. Amounts in two currencies trap, naming both,
+    /// as `+` does: `Money.min: the amounts are in two currencies, EUR and
+    /// PLN`.
+    //! assert Money.min(Money`12.50 EUR`, Money`20 EUR`) == Money`12.50 EUR`
+    //
+    pub fn min(a: Money, b: Money) -> Money {
+        money_format.require_same("Money.min", a.currency, b.currency)
+        if a.amount <= b.amount { a } else { b }
+    }
+
+    /// The greater of two amounts in one currency (ties return `a`): a
+    /// minimum charge. Amounts in two currencies trap, as `Money.min` does.
+    //! assert Money.max(Money`0.30 EUR`, Money`0.50 EUR`) == Money`0.50 EUR`
+    //
+    pub fn max(a: Money, b: Money) -> Money {
+        money_format.require_same("Money.max", a.currency, b.currency)
+        if a.amount >= b.amount { a } else { b }
+    }
+
     /// Read an amount in `currency` that a reader of `locale` wrote, strictly
     /// unless `lenient: True`. Strict reads what `Money.format` writes, with
     /// the currency's symbol, narrow symbol or code where the locale puts

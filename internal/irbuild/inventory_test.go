@@ -65,6 +65,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "money_format"},
 	{module: "multiply"},
 	{module: "path"},
+	{module: "productable"},
 	{module: "plural"},
 	{module: "startup"},
 	{module: "prelude"},

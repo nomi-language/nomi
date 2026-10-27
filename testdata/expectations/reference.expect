@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
-records 49
-declared-cases 538
+records 50
+declared-cases 567
 failing 0
 C assertions
 E 0
@@ -175,8 +175,8 @@ T ok Currency.iso?
 T ok Error.to_string (impl Display for Error)
 C decimal
 E 0
-N 23
-H 6e9f5960af6325e6164644bbe4e6a240fe6697a3a85b83a12bf994bc6fb47a88
+N 26
+H 88ebb08af85f322de672970842d560001775e6a487cf4399f995044ed56e4026
 T ok Decimal.from_int
 T ok Decimal.from_string
 T ok Decimal.to_int
@@ -185,6 +185,8 @@ T ok Decimal.from_float
 T ok Decimal.divide
 T ok Decimal.divide_exact
 T ok Decimal.round
+T ok Decimal.pow
+T ok Decimal.sqrt
 T ok Decimal.normalize
 T ok Decimal.scale
 T ok Decimal.abs
@@ -199,6 +201,7 @@ T ok Decimal.parse_in
 T ok Decimal.parse_percent_in
 T ok Decimal.to_string (impl Display for Decimal)
 T ok Decimal.empty_sum (impl Summable for Decimal)
+T ok Decimal.empty_product (impl Productable for Decimal)
 T ok Decimal.step_by (impl Steppable for Decimal)
 C duration
 E 0
@@ -226,8 +229,8 @@ T ok Duration.to_string (impl Display for Duration)
 T ok Duration.inspect (impl Debug for Duration)
 C float
 E 0
-N 21
-H ba6e0aca7a8cfe5a0e3b71189b85a245721787cdc6fd791c49942ec44f4f43fb
+N 32
+H dc935421d3e5ccaa24b10404c0bbb62e2f37a5c9e4e127cfcc6e05aeb42cfefa
 T ok Float.nan
 T ok Float.positive_infinity
 T ok Float.negative_infinity
@@ -243,12 +246,23 @@ T ok Float.abs
 T ok Float.sign
 T ok Float.min
 T ok Float.max
+T ok Float.pow
+T ok Float.sqrt
+T ok Float.exp
+T ok Float.log
+T ok Float.log2
+T ok Float.log10
+T ok Float.sin
+T ok Float.cos
+T ok Float.tan
+T ok Float.atan2
 T ok Float.format
 T ok Float.format_percent
 T ok Float.parse_in
 T ok Float.parse_percent_in
 T ok Float.to_string (impl Display for Float)
 T ok Float.empty_sum (impl Summable for Float)
+T ok Float.empty_product (impl Productable for Float)
 C fs
 E 0
 N 31
@@ -307,8 +321,8 @@ T ok Instant.subtract Subtract<Duration, Instant> (impl Subtract<Duration, Insta
 T ok Instant.subtract Subtract<Instant, Duration> (impl Subtract<Instant, Duration> for Instant)
 C int
 E 0
-N 25
-H 9b43056a06b8f43b7b2094279622e2ab8d33539bd3b894b7cc4ec7db9e515945
+N 32
+H 764685dadcb3cdf0c03fe5826974b66c4ca62f6e88489a4fa4fecb98007bd711
 T ok Int.max_value
 T ok Int.min_value
 T ok Int.to_non_zero
@@ -328,10 +342,17 @@ T ok Int.abs
 T ok Int.sign
 T ok Int.min
 T ok Int.max
+T ok Int.pow
+T ok Int.sqrt
+T ok Int.gcd
+T ok Int.lcm
+T ok Int.to_digits
+T ok Int.from_digits
 T ok Int.format
 T ok Int.parse_in
 T ok Int.to_string (impl Display for Int)
 T ok Int.empty_sum (impl Summable for Int)
+T ok Int.empty_product (impl Productable for Int)
 T ok Int.divide Divide<NonZeroInt, Int> (impl Divide<NonZeroInt, Int> for Int)
 T ok PositiveInt.to_non_zero
 C io
@@ -365,8 +386,8 @@ T ok io.capture
 T ok io.replay
 C iter
 E 0
-N 48
-H b32f485bcedb55d81048bb2fc905456b8ede7bc1ee9e48ed7cc085fe0ac18c6e
+N 49
+H 3325ac27f212e8ca505357ed918aeaee22e2a8347b45b215b760ef8979ce64a8
 T ok Iter.loop
 T ok Iter.reduce
 T ok Iter.scan
@@ -415,6 +436,7 @@ T ok Iter.max
 T ok Iter.min_by
 T ok Iter.max_by
 T ok Iter.sum
+T ok Iter.product
 C json
 E 0
 N 3
@@ -508,11 +530,17 @@ T ok Maybe.collect
 T ok Maybe.values
 C money
 E 0
-N 11
-H 29d1f047fc754fcb0419c2585c320a94313f28b0681296f5c97ac3fb9d8eb23d
+N 17
+H f21efa473006d12665eb42921f9cf26bbc1387cf83cf35284d4210f993813bc3
 T ok struct Money
 T ok Money.format
 T ok Money.round
+T ok Money.abs
+T ok Money.negate
+T ok Money.sign
+T ok Money.zero?
+T ok Money.min
+T ok Money.max
 T ok Money.parse_in
 T ok Money.add (impl Add<Money, Money> for Money)
 T ok Money.subtract (impl Subtract<Money, Money> for Money)
@@ -549,6 +577,11 @@ E 0
 N 1
 H a978df8c7f4582ae68e0d4c156cd5fa980bf7f781206b5e9ba1cb1c18391deb4
 T ok struct Exit
+C productable
+E 0
+N 1
+H 160ca3a8a6588c1e688c9dfee1c5e35f497aa4ac7e136b369308cf3c6b427846
+T ok interface Productable
 C random
 E 0
 N 11

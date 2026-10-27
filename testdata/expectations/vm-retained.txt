@@ -2545,6 +2545,7 @@ std/money.nomi:CurrencyDisplay.inspect	ran
 std/money.nomi:Error.equal?	ran
 std/money.nomi:Error.inspect	ran
 std/money.nomi:Error.to_string	ran
+std/money.nomi:Money.abs	PROBE: a synthesized argument is not a value of the declared type
 std/money.nomi:Money.add	PROBE: a synthesized argument is not a value of the declared type
 std/money.nomi:Money.empty?	ran
 std/money.nomi:Money.empty_sum	ran
@@ -2555,15 +2556,20 @@ std/money.nomi:Money.from_fragments	ran
 std/money.nomi:Money.hash	ran
 std/money.nomi:Money.inspect	ran
 std/money.nomi:Money.localize	PROBE: a synthesized argument is not a value of the declared type
+std/money.nomi:Money.max	ran
+std/money.nomi:Money.min	ran
 std/money.nomi:Money.multiply	PROBE: a synthesized argument is not a value of the declared type
+std/money.nomi:Money.negate	PROBE: a synthesized argument is not a value of the declared type
 std/money.nomi:Money.parse_in	ran
 std/money.nomi:Money.parse_in default 4	ran
 std/money.nomi:Money.round	PROBE: a synthesized argument is not a value of the declared type
 std/money.nomi:Money.round default 2	ran
+std/money.nomi:Money.sign	ran
 std/money.nomi:Money.subtract	PROBE: a synthesized argument is not a value of the declared type
 std/money.nomi:Money.to_string	ran
-std/money.nomi:literal Currency`XXX` at 208:27 failure	ran
-std/money.nomi:literal Currency`XXX` at 268:55 failure	ran
+std/money.nomi:Money.zero?	ran
+std/money.nomi:literal Currency`XXX` at 262:27 failure	ran
+std/money.nomi:literal Currency`XXX` at 322:55 failure	ran
 std/path.nomi:absolute?	ran
 std/path.nomi:base	ran
 std/path.nomi:clean	ran

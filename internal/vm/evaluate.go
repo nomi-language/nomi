@@ -352,17 +352,23 @@ var pureCrossings = map[string]bool{
 	"int.Int.wrapping_sub": true, "int.Int.wrapping_mul": true, "int.Int.bitwise_and": true,
 	"int.Int.bitwise_or": true, "int.Int.bitwise_xor": true, "int.Int.bitwise_not": true,
 	"int.Int.shift_left": true, "int.Int.shift_right": true,
+	"int.Int.pow": true, "int.Int.sqrt": true, "int.Int.gcd": true, "int.Int.lcm": true,
+	"int.int_to_digits": true, "int.int_from_digits": true,
 	"float.Float.to_string": true, "float.Float.nan": true, "float.Float.positive_infinity": true,
-	"float.Float.negative_infinity": true, "float.Float.nan?": true, "float.Float.round": true,
+	"float.Float.negative_infinity": true, "float.Float.nan?": true, "float.float_round": true,
 	"float.Float.floor": true, "float.Float.ceil": true, "float.Float.trunc": true,
 	"float.Float.to_int": true, "float.float_bits": true,
+	"float.Float.pow": true, "float.Float.sqrt": true, "float.Float.exp": true, "float.Float.log": true,
+	"float.Float.log2": true, "float.Float.log10": true, "float.Float.sin": true, "float.Float.cos": true,
+	"float.Float.tan": true, "float.Float.atan2": true,
 	"decimal.Decimal.to_string": true, "decimal.Decimal.equal?": true, "decimal.Decimal.hash": true,
 	"decimal.Decimal.compare": true, "decimal.Decimal.from_int": true,
 	"decimal.Decimal.from_string": true, "decimal.Decimal.to_int": true,
 	"decimal.Decimal.to_float": true, "decimal.Decimal.from_float": true,
 	"decimal.Decimal.normalize": true, "decimal.Decimal.scale": true, "decimal.Decimal.divide_exact": true,
-	// decimal.Decimal.divide and round are not here: their cost is their
-	// scale operand.
+	// decimal.Decimal.divide, round and sqrt are not here: their cost is their
+	// scale operand. decimal.Decimal.pow is not either: its cost is its
+	// exponent.
 	"duration.Duration.to_string": true, "code_points.Codepoint.to_string": true,
 	"code_points.Codepoint.letter?": true, "code_points.Codepoint.whitespace?": true,
 	"code_points.Codepoint.upper?": true, "code_points.Codepoint.lower?": true,
