@@ -42,7 +42,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [binary-search](binary-search/NOTES.md): clean
 - [binary-search-tree](binary-search-tree/NOTES.md): clean
 - [bob](bob/NOTES.md): clean
-- [circular-buffer](circular-buffer/NOTES.md): friction
+- [circular-buffer](circular-buffer/NOTES.md): clean
 - [clock](clock/NOTES.md): clean
 - [collatz-conjecture](collatz-conjecture/NOTES.md): clean
 - [darts](darts/NOTES.md): clean

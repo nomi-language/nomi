@@ -1,4 +1,4 @@
-import circular_buffer
+import circular_buffer.Buffer
 
 /// One canonical operation and what it should do: a write that succeeds or
 /// fails, a read of a given item or one that fails, a clear, an overwrite.
@@ -19,27 +19,27 @@ derive Equatable for Step
 fn replay(capacity: Int, steps: List<Step>) -> List<Step> {
     #(happened, _buffer) =
         steps
-        |> Iter.map_reduce(fn buffer = circular_buffer.new(capacity), step -> {
+        |> Iter.map_reduce(fn buffer = Buffer.new(capacity), step -> {
             case step {
                 .Write(item) or .WriteFails(item) -> {
-                    case circular_buffer.write(buffer, item) {
+                    case Buffer.write(buffer, item) {
                         Ok(written) -> #(Step.Write(item), written)
                         Err(_) -> #(Step.WriteFails(item), buffer)
                     }
                 }
 
                 .Read(_) or .ReadFails -> {
-                    case circular_buffer.read(buffer) {
+                    case Buffer.read(buffer) {
                         Ok(#(item, rest)) -> #(Step.Read(item), rest)
                         Err(_) -> #(Step.ReadFails, buffer)
                     }
                 }
 
                 .Clear ->
-                    #(Step.Clear, circular_buffer.clear(buffer))
+                    #(Step.Clear, Buffer.clear(buffer))
 
                 .Overwrite(item) ->
-                    #(Step.Overwrite(item), circular_buffer.overwrite(buffer, item))
+                    #(Step.Overwrite(item), Buffer.overwrite(buffer, item))
             }
         })
 

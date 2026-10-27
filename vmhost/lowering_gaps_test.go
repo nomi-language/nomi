@@ -42,6 +42,38 @@ type loweringGap struct {
 
 var knownLoweringGaps = []loweringGap{
 	{
+		name: "gapSiblingOwnerFunction",
+		fix: "builder: an owner function of a generic type (a function of `impl Box<T>` whose signature " +
+			"names none of the block's parameters, such as `of<U>(b: Box<U>)` or one that redeclares `<T>`) " +
+			"declines when called from another file: the owner functions are held per file " +
+			"(gen.ownerImpls, ownerimpl.go), so ownerImplPlan finds none in the caller's, and a generic one " +
+			"is instantiated through the calling builder (genericMethodItem), which cannot build it in " +
+			"the declaring file. The same call in the declaring file runs, and so does a function that " +
+			"names the block's T",
+		reason: "qualified call, Type.method: Box.size",
+		noSkip: true,
+		src: `// FILE: main.nomi
+import {
+    std/io
+    boxes.Box
+}
+
+fn main() {
+    io.inspect(Box.size(#Box{items: [1]}))
+}
+// FILE: boxes.nomi
+pub struct Box<T> {
+    items: List<T>
+}
+
+impl Box<T> {
+    pub fn size<U>(b: Box<U>) -> Int {
+        Iter.count(b.items)
+    }
+}
+`,
+	},
+	{
 		name: "gapTestReturnArmInAssertionSubject",
 		fix: "builder: a `return` ending an arm of a region inside a test's assertion subject " +
 			"(`assert case get() { ..., Err(_) -> return } == \"x\"`) declines: the subject is lowered " +

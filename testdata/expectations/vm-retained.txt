@@ -2126,14 +2126,14 @@ exercism/binary-search/binary_search.nomi:find	PROBE: a synthesized argument is 
 exercism/binary-search/binary_search.nomi:search	ran
 exercism/bob/bob.nomi:response	ran
 exercism/bob/bob.nomi:shouting?	ran
+exercism/circular-buffer/circular_buffer.nomi:Buffer.clear	ran
+exercism/circular-buffer/circular_buffer.nomi:Buffer.full?	ran
 exercism/circular-buffer/circular_buffer.nomi:Buffer.inspect	ran
+exercism/circular-buffer/circular_buffer.nomi:Buffer.new	ran
+exercism/circular-buffer/circular_buffer.nomi:Buffer.overwrite	PROBE: a synthesized argument is not a value of the declared type
+exercism/circular-buffer/circular_buffer.nomi:Buffer.read	ran
+exercism/circular-buffer/circular_buffer.nomi:Buffer.write	PROBE: a synthesized struct lacks a field read through a container
 exercism/circular-buffer/circular_buffer.nomi:Error.inspect	ran
-exercism/circular-buffer/circular_buffer.nomi:clear	ran
-exercism/circular-buffer/circular_buffer.nomi:full?	ran
-exercism/circular-buffer/circular_buffer.nomi:new	ran
-exercism/circular-buffer/circular_buffer.nomi:overwrite	PROBE: a synthesized argument is not a value of the declared type
-exercism/circular-buffer/circular_buffer.nomi:read	ran
-exercism/circular-buffer/circular_buffer.nomi:write	PROBE: a synthesized struct lacks a field read through a container
 exercism/circular-buffer/circular_buffer_test.nomi:Step.equal?	ran
 exercism/circular-buffer/circular_buffer_test.nomi:Step.inspect	ran
 exercism/circular-buffer/circular_buffer_test.nomi:replay	ran
