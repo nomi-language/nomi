@@ -430,7 +430,7 @@ A default is not part of the function's body, so `try`, `return`, `break`, `cont
 
 The one exception is the **trailing-lambda routing** described in the next subsection: a lambda passed as the final positional argument can skip earlier defaulted slots without naming.
 
-**Defaults apply to calls, not to function values.** A function named as a value has its full parameter list, defaulted parameters included, so it does not fit a function type with fewer parameters. Passing it, binding it, or piping it where the shorter type is expected is a compile error that suggests the lambda to write instead, which says which arguments the defaults fill:
+**Defaults fill a function value only where a shorter function type is expected.** A function named as a value has its full parameter list, defaulted parameters included. Where the position it stands in expects a function type with fewer parameters, and each parameter past those has a default, the value is the function of its first parameters instead, and its call fills the rest from their defaults, as a call of the function by name would. That holds at an argument (a generic one's too: `Iter.map`'s `(T) -> U`), an annotated binding, a struct field, a list element, a return value and a `case` or `if` arm. A pipe's head is checked before the stage it feeds, so nothing is expected of it there: `parse |> apply("1")` passes the full function, a mismatch whose help suggests the capture. A parameter without a default past the expected ones is a mismatch too:
 
 ```nomi
 fn parse(s: String, strict: Bool = False) -> Maybe<Int> {
@@ -439,16 +439,16 @@ fn parse(s: String, strict: Bool = False) -> Maybe<Int> {
 
 parse("12") // OK — a call; strict = False
 
-Iter.map(words, parse) // error: expected (String) -> U, got (String, Bool) -> Maybe<Int>
+Iter.map(words, parse) // OK — (String) -> Maybe<Int>; strict = False
 
-f: (String) -> Maybe<Int> = parse // error: the same mismatch
+f: (String) -> Maybe<Int> = parse // OK — the same
 
-Iter.map(words, fn w -> parse(w)) // OK
+g: (String, Bool) -> Maybe<Int> = parse // OK — the full function
 
-Iter.map(words, &parse(&1)) // OK — a partial capture leaves strict to its default
+Iter.map(words, &parse(&1, strict: True)) // a partial capture passes another value
 ```
 
-A call through the value passes every argument too, since only a call of `parse` by name fills its defaults. After `g = parse`, `g("12")` is the error `` expected 2 arguments, got 1: `g` holds the function `parse` as a value, and defaults apply only to a call of `parse` by name ``, whose help suggests calling `parse` directly or binding `g = fn s -> parse(s)`. The same holds for `"12" |> g()`, for `(parse)("12")`, and for a value passed through a parameter, a field or a generic function. The value's parameters have no names either (*Named Arguments* below). A lambda's own defaults (*Lambda Default Parameters*) and a partial capture's open defaults belong to the name the value is bound to and its copies, so `h = fn x = 1 -> x` is called as `h()`, and so is `g = h`, by a call or a pipe (`1 |> g()`). The value passed on or taken out of a container has no defaults (*Named Arguments*), and neither has one reached through anything but a local name: `(h)()`, `(if b { h } else { k })()` and a pipe into a call's result each pass every argument. A `once` holding a lambda or a partial capture (`once ping = &connect(&1, port: &2)`) has no defaults either: its value is computed once in its own initializer, so `ping("a")` is `expected 2 arguments, got 1`, and `ping("a", 80)` runs.
+Bound with nothing expected, the value is the full function, and a call through it passes every argument, since only a call of `parse` by name fills its defaults. After `g = parse`, `g("12")` is the error `` expected 2 arguments, got 1: `g` holds the function `parse` as a value, and defaults apply only to a call of `parse` by name ``, whose help suggests calling `parse` directly or binding `g = fn s -> parse(s)`. The same holds for `"12" |> g()`, for `(parse)("12")`, and for a value passed through a parameter, a field or a generic function. The value's parameters have no names either (*Named Arguments* below). A lambda's own defaults (*Lambda Default Parameters*) and a partial capture's open defaults belong to the name the value is bound to and its copies, so `h = fn x = 1 -> x` is called as `h()`, and so is `g = h`, by a call or a pipe (`1 |> g()`). The value passed on or taken out of a container has no defaults (*Named Arguments*), and neither has one reached through anything but a local name: `(h)()`, `(if b { h } else { k })()` and a pipe into a call's result each pass every argument. A `once` holding a lambda or a partial capture (`once ping = &connect(&1, port: &2)`) has no defaults either: its value is computed once in its own initializer, so `ping("a")` is `expected 2 arguments, got 1`, and `ping("a", 80)` runs.
 
 ### Parameter Destructuring
 

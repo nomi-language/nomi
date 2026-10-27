@@ -33,12 +33,12 @@ The problem descriptions and canonical data come from
 MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 
 - [acronym](acronym/NOTES.md): clean
-- [affine-cipher](affine-cipher/NOTES.md): friction
+- [affine-cipher](affine-cipher/NOTES.md): clean
 - [all-your-base](all-your-base/NOTES.md): clean
 - [allergies](allergies/NOTES.md): clean
 - [anagram](anagram/NOTES.md): clean
 - [armstrong-numbers](armstrong-numbers/NOTES.md): friction
-- [atbash-cipher](atbash-cipher/NOTES.md): friction
+- [atbash-cipher](atbash-cipher/NOTES.md): clean
 - [binary-search](binary-search/NOTES.md): clean
 - [bob](bob/NOTES.md): clean
 - [clock](clock/NOTES.md): clean
@@ -77,7 +77,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [resistor-color-duo](resistor-color-duo/NOTES.md): clean
 - [resistor-color-trio](resistor-color-trio/NOTES.md): clean
 - [reverse-string](reverse-string/NOTES.md): clean
-- [rna-transcription](rna-transcription/NOTES.md): friction
+- [rna-transcription](rna-transcription/NOTES.md): clean
 - [robot-simulator](robot-simulator/NOTES.md): clean
 - [roman-numerals](roman-numerals/NOTES.md): clean
 - [rotational-cipher](rotational-cipher/NOTES.md): clean

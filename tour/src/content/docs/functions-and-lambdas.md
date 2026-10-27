@@ -176,6 +176,12 @@ which code in other files relies on, so changing a default never changes
 the function's type. A lambda is checked where it stands, so it can leave
 the type off, as `y = 10` does, and the type comes from the default value.
 
+Passed where a function with fewer parameters is expected, a named function
+fills the rest from its defaults too: `["Ada", "Lin"] |> Iter.map(greet)`
+greets each name with `"Hello"`, and `Iter.map(rows, String.join)` joins each
+row with no separator. Bound with nothing expected, as in `g = greet`, the
+value keeps every parameter, and a call through it passes every argument.
+
 ## Named arguments
 
 ```nomi-run

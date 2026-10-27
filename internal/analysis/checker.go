@@ -4228,7 +4228,7 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		c.funcRefNode = n
 		ty := c.checkNode(n)
 		c.funcRefNode = prevRef
-		return c.instantiateFuncRef(n, ty, expected)
+		return c.instantiateFuncRef(n, c.defaultFilledFuncValue(n, ty, expected), expected)
 	case *ast.GroupedExpr:
 		return c.checkNodeExpecting(n.Expr, expected)
 	case *ast.With:
@@ -7399,7 +7399,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 			continue
 		}
 		if !c.argMatchesParam(argTy, ft.Params[fill.slot], c.recPos(n.Line, n.Col), RecordingKindInterfaceTypedParam) {
-			c.report(c.pipeHeadMismatch(newPipeHead(n, pipeCall, fill), ft.Params[fill.slot], argTy).WithHint(mismatchHint(ft.Params[fill.slot], argTy)))
+			c.report(c.pipeHeadMismatch(newPipeHead(n, pipeCall, fill), ft.Params[fill.slot], argTy).WithHint(c.defaultedFuncValueHint(ft.Params[fill.slot], argTy, n.Left)).WithHint(mismatchHint(ft.Params[fill.slot], argTy)))
 		}
 	}
 

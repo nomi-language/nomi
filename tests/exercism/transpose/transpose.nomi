@@ -6,7 +6,7 @@ pub fn transpose(lines: List<String>) -> List<String> {
     lines
     |> padded()
     |> Iter.transpose()
-    |> Iter.map(&String.join(&1))
+    |> Iter.map(String.join)
     |> Iter.to_list()
 }
 

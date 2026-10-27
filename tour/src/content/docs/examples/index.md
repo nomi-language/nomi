@@ -59,7 +59,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
 </tr>
 <tr data-subject="encoding-and-ciphers" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops structs-enums-distinct pattern-matching">
-<td><a href="/examples/affine-cipher/">Affine Cipher</a> <a class="nomi-rough-badge" href="/examples/affine-cipher/#rough-edges">rough edges</a></td>
+<td><a href="/examples/affine-cipher/">Affine Cipher</a></td>
 <td>Encoding &amp; Ciphers</td>
 <td>Encode and decode text with the affine cipher, which maps letter number `i` to `(a * i + b) mod 26`.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
@@ -88,11 +88,11 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Decide whether a number equals the sum of its digits, each raised to the power of the digit count.</td>
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
 </tr>
-<tr data-subject="encoding-and-ciphers" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops pattern-matching">
-<td><a href="/examples/atbash-cipher/">Atbash Cipher</a> <a class="nomi-rough-badge" href="/examples/atbash-cipher/#rough-edges">rough edges</a></td>
+<tr data-subject="encoding-and-ciphers" data-chapters="bindings-and-expressions pipes scalars-and-strings collections iteration-and-loops pattern-matching">
+<td><a href="/examples/atbash-cipher/">Atbash Cipher</a></td>
 <td>Encoding &amp; Ciphers</td>
 <td>Encode and decode text by swapping each letter with its mirror in the alphabet.</td>
-<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
 <tr data-subject="collections-and-algorithms" data-chapters="bindings-and-expressions collections pattern-matching generics">
 <td><a href="/examples/binary-search/">Binary Search</a></td>
@@ -322,11 +322,11 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Reverse a string by its characters as a reader sees them, so combining marks stay on their letters.</td>
 <td><a href="/scalars-and-strings/">Scalars &amp; Strings</a></td>
 </tr>
-<tr data-subject="encoding-and-ciphers" data-chapters="functions-and-lambdas pipes scalars-and-strings iteration-and-loops pattern-matching">
-<td><a href="/examples/rna-transcription/">RNA Transcription</a> <a class="nomi-rough-badge" href="/examples/rna-transcription/#rough-edges">rough edges</a></td>
+<tr data-subject="encoding-and-ciphers" data-chapters="pipes scalars-and-strings iteration-and-loops pattern-matching">
+<td><a href="/examples/rna-transcription/">RNA Transcription</a></td>
 <td>Encoding &amp; Ciphers</td>
 <td>Turn a DNA strand into its RNA complement: G to C, C to G, T to A and A to U.</td>
-<td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+<td><a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
 <tr data-subject="games-and-simulation" data-chapters="functions-and-lambdas collections iteration-and-loops structs-enums-distinct pattern-matching">
 <td><a href="/examples/robot-simulator/">Robot Simulator</a></td>
@@ -370,11 +370,11 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Turn a number&#39;s lowest five bits into the actions of a secret handshake, reversed when the fifth bit is set.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a>, <a href="/interfaces-and-dispatch/">Interfaces &amp; Dispatch</a></td>
 </tr>
-<tr data-subject="strings-and-text" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings iteration-and-loops structs-enums-distinct">
+<tr data-subject="strings-and-text" data-chapters="bindings-and-expressions pipes scalars-and-strings iteration-and-loops structs-enums-distinct">
 <td><a href="/examples/series/">Series</a></td>
 <td>Strings &amp; Text</td>
 <td>List every run of adjacent digits of a given length in a string of digits, in order.</td>
-<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a></td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a></td>
 </tr>
 <tr data-subject="numbers-and-math" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops">
 <td><a href="/examples/sieve/">Sieve</a></td>

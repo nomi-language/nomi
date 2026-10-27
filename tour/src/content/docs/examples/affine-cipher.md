@@ -7,7 +7,7 @@ description: "Encode and decode text with the affine cipher, which maps letter n
 
 Encode and decode text with the affine cipher, which maps letter number `i` to `(a * i + b) mod 26`.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/affine-cipher) (MIT). Listed under [Encoding & Ciphers](/examples/?subject=encoding-and-ciphers).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/affine-cipher) (MIT). Listed under [Encoding & Ciphers](/examples/?subject=encoding-and-ciphers).
 
 ```nomi-run
 // FILE: affine_cipher.nomi
@@ -40,7 +40,7 @@ pub fn encode(phrase: String, key: Key) -> Result<String, Error> {
     phrase
     |> translate(fn i -> key.a * i + key.b)
     |> Iter.chunks(5)
-    |> Iter.map(&String.join(&1))
+    |> Iter.map(String.join)
     |> String.join(" ")
     |> Ok()
 }
@@ -166,9 +166,3 @@ group "decode" {
 - `translate` takes the step as a function, `fn i -> key.a * i + key.b` or `fn y -> a_inverse * (y - key.b)`, so encoding and decoding share it. `Int.modulo` brings a negative result back into `0..26`, where `%` would leave it negative.
 - Letters go to numbers through a map, a `once` that pipes `Iter.zip(alphabet, 0..letter_count)` into `Iter.to_map()`, written stacked to start from the pairs, and back with `Vector.at`, which cannot miss because the index is reduced mod 26.
 - Each table names `Key` in its first row only (`#Key{a: 5, b: 7}`); the rows after it write `#{a: 15, b: 18}`, which the first row makes a `Key`, so the table needs no annotation.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **A missing feature.** A function with a defaulted parameter cannot be passed where a function of fewer parameters is expected, so joining each group of five is `Iter.map(&String.join(&1))` rather than `Iter.map(String.join)`.

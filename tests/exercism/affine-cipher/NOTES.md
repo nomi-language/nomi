@@ -17,4 +17,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/affine-cipher.
 
 ## Friction
 
-- [feature] A function with a defaulted parameter cannot be passed where a function of fewer parameters is expected, so joining each group of five is `Iter.map(&String.join(&1))` rather than `Iter.map(String.join)`.
+None.
