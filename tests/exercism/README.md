@@ -97,4 +97,4 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [twelve-days](twelve-days/NOTES.md): clean
 - [two-fer](two-fer/NOTES.md): clean
 - [word-count](word-count/NOTES.md): clean
-- [wordy](wordy/NOTES.md): friction
+- [wordy](wordy/NOTES.md): clean

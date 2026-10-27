@@ -141,7 +141,10 @@ in every block: function, lambda, test and `case` arm bodies and `if`/`else`
 branches. A pipe statement is no exception: a stacked pipeline, or one `fmt`
 breaks because it does not fit, is set apart, and one that fits on its line,
 such as `a = c |> Int.to_string() |> String.pad_start(5)`, sits with its
-neighbours.
+neighbours. A binding `else` block is measured by its first line: a guard
+whose `Some(n) = String.to_int(word) else {` fits on one line sits with its
+neighbours however its block breaks, so a run of guards reads as one step. A
+binding `else` with arms is laid out as a `case`, and is set apart like one.
 
 `fmt` also puts a blank line after a block's imports. One-line statements sit
 together; `fmt` keeps a single blank line you write between them, so use one to
