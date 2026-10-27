@@ -1061,12 +1061,35 @@ dialog.nomi-modal::backdrop {
   min-height: 0;
   overflow: auto;
 }
-.is-modal .nomi-expand:not(.nomi-split-btn) { display: none; }
+.is-modal .nomi-expand { display: none; }
 /* Splitting the large view's editor (splitPanes in tour-client.mjs): the
-   bar's split buttons show only there, and a split puts the main pane and
-   the second pane side by side or one above the other, a divider between. */
-.nomi-split-controls { display: none; gap: 2px; }
-.is-modal .nomi-split-controls { display: inline-flex; }
+   open file's move arrows show only there, beside its tab (or its name in a
+   file tree's bar), and a split puts the main pane and the second pane side
+   by side or one above the other, a divider between. */
+.nomi-tab-slot { display: inline-flex; align-items: center; }
+.nomi-move-controls { display: none; align-items: center; gap: 1px; padding: 0 0.25rem; }
+.is-modal .nomi-move-controls { display: inline-flex; }
+.nomi-move-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: color-mix(in srgb, var(--tour-fg) 60%, transparent);
+  cursor: pointer;
+}
+.nomi-move-btn:hover {
+  color: var(--sl-color-accent);
+  border-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
+}
+.nomi-move-btn:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 1px;
+}
 .is-modal .nomi-panes {
   --nomi-split-a: 50%;
   display: flex;
@@ -1146,7 +1169,7 @@ dialog.nomi-modal::backdrop {
 }
 @media (max-width: 900px) {
   .nomi-split { display: none; }
-  .is-modal .nomi-split-controls { display: none; }
+  .is-modal .nomi-move-controls { display: none; }
   .nomi-interactive.is-modal {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) minmax(6rem, 40%);
