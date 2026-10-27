@@ -783,7 +783,7 @@ T
 C control_test.nomi@5106566f59bd9d17
 E 1
 N 0
-H c73ad2ab4ee3b888cfe353b4b0bfef9d146736636d3eeafb0c5095950209b2c0
+H 7dc600d6d186701e5ee40fadf3478c7f32f8f8c08e0bc31ba31229956d352534
 S -- control_test.nomi 1062 --
 S import std/io
 S
@@ -869,14 +869,14 @@ T ok <dir>/control_test.nomi :: a loop callback's arm
 T   next arm ends
 T   next arm ends
 T   break arm ends
-T ok <dir>/control_test.nomi :: subtests rows
+T ok <dir>/control_test.nomi :: subtests rows (2 cases)
 T   row one ends
 T   row two ends
 T FAIL <dir>/control_test.nomi :: a failed assertion in the arm
 T   released on failure
 T   line 65: assertion failed
 T     assert False
-T test result: FAILED. 4 passed, 1 failed
+T test result: FAILED. 5 passed, 1 failed
 T
 C control_test.nomi@517742633c495702
 E 0
