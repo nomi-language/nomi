@@ -2563,7 +2563,7 @@ std/money.nomi:Money.subtract	PROBE: a synthesized argument is not a value of th
 std/money.nomi:Money.to_string	ran
 std/money.nomi:Money.zero?	ran
 std/money.nomi:literal Currency`XXX` at 262:27 failure	ran
-std/money.nomi:literal Currency`XXX` at 322:55 failure	ran
+std/money.nomi:literal Currency`XXX` at 322:53 failure	ran
 std/path.nomi:absolute?	ran
 std/path.nomi:base	ran
 std/path.nomi:clean	ran

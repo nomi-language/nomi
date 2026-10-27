@@ -344,7 +344,7 @@ var pureCrossings = map[string]bool{
 	"strings.String.words": true, "strings.String.lines": true,
 	"assertions.AssertionFailure.format": true,
 	// strings.String.repeat is not here: its cost is its Int operand.
-	"bytes.Byte.from_int": true, "bytes.Byte.to_int": true, "bytes.Bytes.length": true,
+	"int.Int.to_byte": true, "bytes.Byte.to_int": true, "bytes.Bytes.length": true,
 	"bytes.Bytes.get": true, "bytes.Bytes.at": true, "bytes.Bytes.slice": true, "bytes.Bytes.concat": true,
 	"bytes.Bytes.to_string": true, "bytes.Bytes.hash": true, "bytes.Bytes.contains?": true,
 	"bytes.Bytes.to_list": true, "bytes.Bytes.from_list": true, "bytes.bytes_compare": true,
@@ -362,16 +362,16 @@ var pureCrossings = map[string]bool{
 	"float.Float.log2": true, "float.Float.log10": true, "float.Float.sin": true, "float.Float.cos": true,
 	"float.Float.tan": true, "float.Float.atan2": true,
 	"decimal.Decimal.to_string": true, "decimal.Decimal.equal?": true, "decimal.Decimal.hash": true,
-	"decimal.Decimal.compare": true, "decimal.Decimal.from_int": true,
-	"decimal.Decimal.from_string": true, "decimal.Decimal.to_int": true,
-	"decimal.Decimal.to_float": true, "decimal.Decimal.from_float": true,
+	"decimal.Decimal.compare": true, "int.Int.to_decimal": true,
+	"strings.String.to_decimal": true, "decimal.Decimal.to_int": true,
+	"decimal.Decimal.to_float": true, "float.Float.to_decimal": true,
 	"decimal.Decimal.normalize": true, "decimal.Decimal.scale": true, "decimal.Decimal.divide_exact": true,
 	// decimal.Decimal.divide, round and sqrt are not here: their cost is their
 	// scale operand. decimal.Decimal.pow is not either: its cost is its
 	// exponent.
 	"duration.Duration.to_string": true, "code_points.Codepoint.to_string": true,
 	"code_points.Codepoint.letter?": true, "code_points.Codepoint.whitespace?": true,
-	"code_points.Codepoint.upper?": true, "code_points.Codepoint.lower?": true,
+	"code_points.Codepoint.upper?": true, "code_points.Codepoint.lower?": true, "int.Int.to_codepoint": true,
 	"json.Json.decode": true, "json.Json.encode": true, "json.Json.to_dynamic": true,
 	"dynamic.Dynamic.field": true, "dynamic.Dynamic.index": true, "dynamic.Dynamic.path": true,
 	"dynamic.Dynamic.as_string": true, "dynamic.Dynamic.as_int": true,

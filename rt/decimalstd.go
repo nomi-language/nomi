@@ -14,7 +14,7 @@ import (
 // One implementation matters more for Decimal than for Int, because these
 // rules are not arithmetic that a second implementation would get visibly
 // wrong -- they are rounding and conversion policies, and a second
-// implementation gets those wrong quietly. `Decimal.from_float(0.1, 2,
+// implementation gets those wrong quietly. `Float.to_decimal(0.1, 2,
 // HalfEven)` is `Some(0.10d)` only because the float's exact binary value is
 // taken as a rational first; an implementation that went through `%g` would
 // answer `Some(0.10d)` too, and would answer differently at some scale nobody
@@ -25,14 +25,14 @@ import (
 // (`Decimal.divide: decimal: division by zero`). decimalFault is that prefix,
 // once.
 
-// DecimalFromInt is `Decimal.from_int`: exact, scale 0, total.
-func DecimalFromInt(n int64) Decimal {
+// IntToDecimal is `Int.to_decimal`: exact, scale 0, total.
+func IntToDecimal(n int64) Decimal {
 	return Decimal{Mantissa: big.NewInt(n), Scale: 0}
 }
 
-// DecimalFromString is `Decimal.from_string`, and None matters here: it
+// StringToDecimal is `String.to_decimal`, and None matters here: it
 // parses plain base-10 only, so "1e5" is None rather than 100000.
-func DecimalFromString(s string) Maybe[Decimal] {
+func StringToDecimal(s string) Maybe[Decimal] {
 	d, err := ParseDecimal(s)
 	if err != nil {
 		return None[Decimal]()
@@ -68,7 +68,7 @@ func DecimalToFloat(d Decimal) float64 {
 	return f
 }
 
-// DecimalFromFloat is `Decimal.from_float` at an explicit scale and mode.
+// FloatToDecimal is `Float.to_decimal` at an explicit scale and mode.
 //
 // NaN and ±Inf are None. Everything else goes through the float's exact binary
 // value as a rational, which is the only way the answer is honest: 0.1 as a
@@ -78,7 +78,7 @@ func DecimalToFloat(d Decimal) float64 {
 //
 // Traps only for RoundUnnecessary on an inexact value, which is that mode's
 // entire contract.
-func DecimalFromFloat(f float64, scale int64, mode RoundingMode) Maybe[Decimal] {
+func FloatToDecimal(f float64, scale int64, mode RoundingMode) Maybe[Decimal] {
 	if math.IsNaN(f) || math.IsInf(f, 0) {
 		return None[Decimal]()
 	}
@@ -88,7 +88,7 @@ func DecimalFromFloat(f float64, scale int64, mode RoundingMode) Maybe[Decimal] 
 	}
 	rounded, err := RatToDecimal(rat).Round(int32(scale), mode)
 	if err != nil {
-		decimalFault("Decimal.from_float", err)
+		decimalFault("Float.to_decimal", err)
 	}
 	return Some(rounded)
 }

@@ -302,7 +302,7 @@ impl Multiply<Int, Money> for Money {
     //! assert Money`12.50 EUR` * 3 == Money`37.50 EUR`
     //
     fn multiply(money: Money, rhs: Int) -> Money {
-        #Money{amount: money.amount * Decimal.from_int(rhs), currency: money.currency}
+        #Money{amount: money.amount * Int.to_decimal(rhs), currency: money.currency}
     }
 }
 
@@ -319,7 +319,7 @@ impl Summable for Money {
     //! assert Iter.sum(empty) == Money`0 XXX`
     //
     fn empty_sum() -> Money {
-        #Money{amount: Decimal.from_int(0), currency: Currency`XXX`}
+        #Money{amount: Int.to_decimal(0), currency: Currency`XXX`}
     }
 }
 
@@ -365,13 +365,13 @@ impl Literal for Money {
 
         case String.split(body, " ") {
             [text] ->
-                case Decimal.from_string(text) {
+                case String.to_decimal(text) {
                     Some(_) -> Err(#Error.NoCurrency{amount: text})
                     None -> Err(#Error.Malformed{text})
                 }
 
             [amount_text, code] when amount_text != "" and code != "" -> {
-                amount = case Decimal.from_string(amount_text) {
+                amount = case String.to_decimal(amount_text) {
                     Some(d) -> d
                     None -> return Err(#Error.Amount{text: amount_text})
                 }

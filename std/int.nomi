@@ -1,9 +1,12 @@
 import {
     add.Add
     bool.Bool.{self, False, True}
+    bytes.Byte
+    code_points.Codepoint
     comparable.Comparable
     comparable.Ordering.{self, Equal, Greater, Less}
     debug.Debug
+    decimal.Decimal
     discrete.Discrete
     display.Display
     divide.Divide
@@ -72,6 +75,29 @@ impl Int {
     //! assert Int.to_float(-7) == -7.0
     //
     pub host fn to_float(x: Int) -> Float
+
+    /// Converts an Int to a Decimal exactly, at scale 0. Total.
+    //! assert Int.to_decimal(42) == 42d
+    //! assert Int.to_decimal(-7) == -7d
+    //
+    pub host fn to_decimal(n: Int) -> Decimal
+
+    /// Converts an Int to a Byte when it is in range 0..255.
+    //! b = try Int.to_byte(65)
+    //! assert Byte.to_int(b) == 65
+    //! assert Int.to_byte(-1) == None
+    //! assert Int.to_byte(256) == None
+    //
+    pub host fn to_byte(n: Int) -> Maybe<Byte>
+
+    /// Converts an Int to a Codepoint when it is a Unicode scalar value:
+    /// `0` through `0x10FFFF`, outside the UTF-16 surrogate block
+    /// `0xD800` through `0xDFFF`.
+    //! assert Int.to_codepoint(65) == Some('A')
+    //! assert Int.to_codepoint(55_296) == None
+    //! assert Int.to_codepoint(1_114_112) == None
+    //
+    pub host fn to_codepoint(n: Int) -> Maybe<Codepoint>
 
     /// Wrapping (modular, two's-complement) addition. Unlike `+`, which traps on
     /// overflow, this silently wraps — for hashing, checksums, and any algorithm

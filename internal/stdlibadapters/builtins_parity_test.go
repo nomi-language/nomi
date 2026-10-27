@@ -39,8 +39,8 @@ const builtinGoldenPath = "testdata/builtins.golden"
 
 // builtinCheckedRows are the RtFuncs rows this suite covers.
 var builtinCheckedRows = map[string]bool{
-	"decimal.Decimal.from_int": true, "decimal.Decimal.from_string": true, "decimal.Decimal.to_int": true,
-	"decimal.Decimal.to_float": true, "decimal.Decimal.from_float": true, "decimal.Decimal.divide": true,
+	"int.Int.to_decimal": true, "strings.String.to_decimal": true, "decimal.Decimal.to_int": true,
+	"decimal.Decimal.to_float": true, "float.Float.to_decimal": true, "decimal.Decimal.divide": true,
 	"decimal.Decimal.divide_exact": true,
 	"decimal.Decimal.round":        true, "decimal.Decimal.normalize": true, "decimal.Decimal.scale": true,
 	"strings.String.repeat": true, "int.Int.shift_left": true, "int.Int.shift_right": true,
@@ -55,7 +55,7 @@ var builtinCheckedRows = map[string]bool{
 	"dynamic.Dynamic.as_bool": true, "dynamic.Dynamic.as_list": true, "dynamic.Dynamic.as_dict": true,
 	"dynamic.Dynamic.null?": true, "dynamic.Dynamic.has?": true, "dynamic.Dynamic.inspect": true,
 	"json.Json.to_dynamic": true,
-	"int.Int.pow": true, "int.Int.sqrt": true, "int.Int.gcd": true, "int.Int.lcm": true,
+	"int.Int.pow":          true, "int.Int.sqrt": true, "int.Int.gcd": true, "int.Int.lcm": true,
 	"int.int_to_digits": true, "int.int_from_digits": true,
 	"float.float_round": true, "float.Float.pow": true, "float.Float.sqrt": true, "float.Float.exp": true,
 	"float.Float.log": true, "float.Float.log2": true, "float.Float.log10": true, "float.Float.sin": true,
@@ -78,7 +78,7 @@ var contextCheckedRows = map[string]bool{
 	// Calls back into Nomi on each read's frame: rt's
 	// TestPullReaders_* and vmhost's TestReaderSources_*.
 	"io.Reader.from_fn": true,
-	"fs_host.open": true, "fs_host.create": true, "fs_host.discard": true, "fs_host.temp_dir": true,
+	"fs_host.open":      true, "fs_host.create": true, "fs_host.discard": true, "fs_host.temp_dir": true,
 	"fs_host.make_temp_dir": true, "fs_host.current_dir": true, "fs_host.new_sandbox": true,
 	"fs_host.sandbox_fail": true, "fs_host.sandbox_files": true, "fs_host.sandbox_log": true, "fs_host.sandbox_open": true,
 	// A File on the disk and in a sandbox, and fs.within's crossings:
@@ -248,13 +248,13 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 	decimals := []any{dec(t, "1.50"), dec(t, "-0.001"), dec(t, "42"), dec(t, "123456789012345678901234.5"), dec(t, "0")}
 	modes := []string{"HalfEven", "HalfUp", "Down", "Floor", "Ceiling", "Up", "Unnecessary"}
 	cases := map[string][][]any{
-		"decimal.Decimal.from_int":     {{iv(0)}, {iv(-5)}, {iv(math.MaxInt64)}, {iv(math.MinInt64)}},
-		"decimal.Decimal.from_string":  {{sv("1.50")}, {sv("abc")}, {sv("-0.001")}, {sv("")}, {sv("1e5")}, {sv(" 2")}},
+		"int.Int.to_decimal":           {{iv(0)}, {iv(-5)}, {iv(math.MaxInt64)}, {iv(math.MinInt64)}},
+		"strings.String.to_decimal":    {{sv("1.50")}, {sv("abc")}, {sv("-0.001")}, {sv("")}, {sv("1e5")}, {sv(" 2")}},
 		"decimal.Decimal.to_float":     {},
 		"decimal.Decimal.to_int":       {},
 		"decimal.Decimal.normalize":    {},
 		"decimal.Decimal.scale":        {},
-		"decimal.Decimal.from_float":   {},
+		"float.Float.to_decimal":       {},
 		"decimal.Decimal.divide":       {},
 		"decimal.Decimal.divide_exact": {},
 		"decimal.Decimal.round":        {},
@@ -346,7 +346,7 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 	cases["decimal.Decimal.divide_exact"] = append(cases["decimal.Decimal.divide_exact"], []any{dec(t, "10.00"), dec(t, "4")})
 	for _, x := range []float64{0.1, 3.14159, -2.5, math.NaN(), math.Inf(1), 1e300} {
 		for _, m := range []string{"HalfEven", "Floor", "Unnecessary"} {
-			cases["decimal.Decimal.from_float"] = append(cases["decimal.Decimal.from_float"], []any{fv(x), iv(2), mode(m)})
+			cases["float.Float.to_decimal"] = append(cases["float.Float.to_decimal"], []any{fv(x), iv(2), mode(m)})
 		}
 	}
 	// Int's arithmetic: the limits, the signs, zero and each trap.
