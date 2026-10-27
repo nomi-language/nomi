@@ -13944,11 +13944,13 @@ func (c *checker) joinLitElem(have, ty Type) (Type, bool) {
 // checkLitElem checks item, one more element of a collection literal
 // written with no expected type (a list, vector or set item, a map key or
 // value), after elements whose joined type is have (nil before the first).
-// When have has an enum in it (enumInType), item is checked against have as
-// against an expected type, so a bare variant in it resolves against the
-// enum the earlier elements fixed: `[Color.Red, .Green]`,
-// `%{N.A => 0, .C => 1}`, `[%{N.A => 0}, %{.C => 1}]`. Resolution runs left
-// to right, so a bare variant before every qualified one resolves against
+// When have has an enum or a named struct in it (namedInType), item is
+// checked against have as against an expected type, so a bare variant in it
+// resolves against the enum the earlier elements fixed: `[Color.Red, .Green]`,
+// `%{N.A => 0, .C => 1}`, `[%{N.A => 0}, %{.C => 1}]`; and an anonymous
+// struct literal takes the struct they fixed, as it would under an
+// annotation: `[#Key{a: 1}, #{a: 2}]`, `[#(#Key{a: 1}, "x"), #(#{a: 2},
+// "y")]`. Resolution runs left to right, so a bare variant before every qualified one resolves against
 // nothing (`[.Red, Color.Green]` is refused at `.Red`).
 //
 // pos is the literal's state at this position. Once an element has a bare
@@ -13967,7 +13969,7 @@ func (c *checker) checkLitElem(pos *litPosition, item ast.Node, have Type) Type 
 	defer func() { c.inFirstLitElem = prevFirst }()
 	before := c.unresolvedVariants
 	defer func() { pos.unresolved = pos.unresolved || c.unresolvedVariants > before }()
-	if have != nil && enumInType(have, 0) {
+	if have != nil && namedInType(have, 0) {
 		return c.checkNodeExpecting(item, have)
 	}
 	if dv := bareVariantOf(item); dv != nil && have == nil {
@@ -14000,10 +14002,12 @@ func bareVariantOf(item ast.Node) *ast.DotVariant {
 	return nil
 }
 
-// enumInType reports whether ty is an enum or has one among its element
-// types: a list's, vector's or set's element, a map's key or value, a tuple's
-// elements, or a type argument of a generic type.
-func enumInType(ty Type, depth int) bool {
+// namedInType reports whether ty is an enum or a named struct, or has one
+// among its element types: a list's, vector's or set's element, a map's key
+// or value, a tuple's elements, or a type argument of a generic type. Those
+// are the types a later element written with a bare variant or an anonymous
+// struct literal takes from an earlier one.
+func namedInType(ty Type, depth int) bool {
 	if depth > 8 {
 		return false
 	}
@@ -14011,24 +14015,20 @@ func enumInType(ty Type, depth int) bool {
 	case *EnumType:
 		return true
 	case *ListType:
-		return enumInType(t.Elem, depth+1)
+		return namedInType(t.Elem, depth+1)
 	case *MapType:
-		return enumInType(t.Key, depth+1) || enumInType(t.Val, depth+1)
+		return namedInType(t.Key, depth+1) || namedInType(t.Val, depth+1)
 	case *TupleType:
 		for _, e := range t.Elems {
-			if enumInType(e, depth+1) {
+			if namedInType(e, depth+1) {
 				return true
 			}
 		}
 	case *StructType:
-		for _, a := range t.TypeArgs {
-			if enumInType(a, depth+1) {
-				return true
-			}
-		}
+		return true
 	case *DistinctType:
 		for _, a := range t.TypeArgs {
-			if enumInType(a, depth+1) {
+			if namedInType(a, depth+1) {
 				return true
 			}
 		}

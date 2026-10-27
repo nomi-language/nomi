@@ -1971,7 +1971,7 @@ T Hello, Nomi!
 T 1 + 2 = 3
 T Hello, Nomi
 T
-C structs-enums-distinct.md:L119
+C structs-enums-distinct.md:L120
 E 0
 N 0
 H 43c4d94302caabc4790e0291c3631eaf041d1fbd146cc78884236a3231fcaec1
@@ -1979,14 +1979,14 @@ T dbg line 9: older = #User{name: "Alice", age: 31}
 T dbg line 12: #{..point, x: 9} = #{x: 9, y: 20}
 T dbg line 16: #{..alice, age} = #User{name: "Alice", age: 32}
 T
-C structs-enums-distinct.md:L151
+C structs-enums-distinct.md:L152
 E 0
 N 0
 H a021ec7dc9b0c76565d518553359b5e2d4c5968da7086c32beb39e148b1beb54
 T dbg line 13: #{..ada, address: #{..ada.address, city: "NYC"}} = #Person{name: "Ada", address: #Address{street: "1 Main", city: "NYC"}}
 T dbg line 14: #{..ada, address: #{.., city: "NYC"}} = #Person{name: "Ada", address: #Address{street: "1 Main", city: "NYC"}}
 T
-C structs-enums-distinct.md:L196
+C structs-enums-distinct.md:L197
 E 0
 N 0
 H 089d10d46b62826d8a9ff67542e375e3cb7a62e48f849daf4ed49b0b08af9f95
@@ -1994,7 +1994,7 @@ T dbg line 5: pair = #("Ada", 37)
 T dbg line 6: name = "Ada"
 T dbg line 7: pair.1 = 37
 T
-C structs-enums-distinct.md:L225
+C structs-enums-distinct.md:L226
 E 0
 N 0
 H 0fe3331c5309037f7820db2b382e88aabc663ede51858b29598d9ab7cf83f823
@@ -2014,7 +2014,7 @@ T dbg line 9: alice.age = 30
 T dbg line 13: bob.age = 0
 T dbg line 20: carol = #User{name: "Carol", age: 28}
 T
-C structs-enums-distinct.md:L258
+C structs-enums-distinct.md:L259
 E 0
 N 0
 H 3d6ac3fcbf0c99996365e81d5df22af7ccc3df35694c74d9a23623be6559400f
@@ -2022,7 +2022,7 @@ T dbg line 10: id = Id(42)
 T dbg line 14: n = 42
 T dbg line 16: raw(id) = 42
 T
-C structs-enums-distinct.md:L300
+C structs-enums-distinct.md:L301
 E 0
 N 0
 H 9c9d979a68ef2db62706624bbdfa4a82fb48e9a80d27caaac374f50f16570fbb
@@ -2032,14 +2032,14 @@ T dbg line 10: word = "one"
 T dbg line 12: #Path[3, 1, 4] = Path(#[3, 1, 4])
 T dbg line 13: %Scores{"ada" => 3} = Scores(%{"ada" => 3})
 T
-C structs-enums-distinct.md:L334
+C structs-enums-distinct.md:L335
 E 0
 N 0
 H caa2c7537f180822fbe1354f21b84575c40aa9aa16d97536f082e01cd1abf304
 T dbg line 7: state = Expired
 T dbg line 8: Online = Online
 T
-C structs-enums-distinct.md:L360
+C structs-enums-distinct.md:L361
 E 0
 N 0
 H 8b2ea90fd1ef57e0bdc659c9a502d0d57b9d2cf592cca74a928e6fa6bb4541ad
@@ -2047,39 +2047,39 @@ T dbg line 14: Direction.North = North
 T dbg line 17: c = Circle(3.0)
 T dbg line 20: r = #Rectangle{width: 4.0, height: 5.0}
 T
-C structs-enums-distinct.md:L396
+C structs-enums-distinct.md:L397
 E 0
 N 0
 H 38c6069ff4a4e3f28c2d1c5d6802955c4e74334b35bc0dd40c90dec518aca38e
 T dbg line 21: describe(.North) = "up"
 T dbg line 22: describe(.West) = "left"
 T
-C structs-enums-distinct.md:L446
+C structs-enums-distinct.md:L447
 E 0
 N 0
 H 2173ea1bbc0759a94c9aa3b8ed9eec733df5655d591eb881c020f7cd4a8cc0e5
 T dbg line 18: User.full_name(alice) = "Ada Lovelace"
 T dbg line 21: User.full_name(renamed) = "Augusta Lovelace"
 T
-C structs-enums-distinct.md:L497
+C structs-enums-distinct.md:L498
 E 0
 N 0
 H 8d5d0d35282dbe2642fc48f43e9b683e5572d74056060c6b0b09b0255db06a2a
 T dbg line 22: events = [#Click{x: 10, y: 20}, #KeyDown{key: "Enter"}, FocusLost]
 T
-C structs-enums-distinct.md:L543
+C structs-enums-distinct.md:L544
 E 0
 N 0
 H 146e277c6689f3178c5dda691a859dae1ee257987a25d16620ccfa1295befd86
 T dbg line 21: result = %{"evens" => [4, 2], "odds" => [1]}
 T
-C structs-enums-distinct.md:L63
+C structs-enums-distinct.md:L64
 E 0
 N 0
 H 92e757b56be22e1d81d2cbfe01c092249592d77d18087dc81a89845b56f784ff
 T dbg line 14: ada = #Person{name: "Ada", address: #Address{street: "1 Main", city: "Bath"}}
 T
-C structs-enums-distinct.md:L91
+C structs-enums-distinct.md:L92
 E 0
 N 0
 H 93a7a0cc2776436556dff815254ad852dff35d876360f0535b3bd195fc7aae8a
