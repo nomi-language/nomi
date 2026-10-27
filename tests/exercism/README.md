@@ -54,7 +54,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [house](house/NOTES.md): clean
 - [isbn-verifier](isbn-verifier/NOTES.md): clean
 - [isogram](isogram/NOTES.md): clean
-- [kindergarten-garden](kindergarten-garden/NOTES.md): friction
+- [kindergarten-garden](kindergarten-garden/NOTES.md): clean
 - [largest-series-product](largest-series-product/NOTES.md): clean
 - [leap](leap/NOTES.md): clean
 - [list-ops](list-ops/NOTES.md): clean

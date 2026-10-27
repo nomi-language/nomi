@@ -2267,7 +2267,6 @@ exercism/run-length-encoding/run_length_encoding.nomi:encode	ran
 exercism/run-length-encoding/run_length_encoding.nomi:encode_run	ran
 exercism/saddle-points/saddle_points.nomi:Position.inspect	ran
 exercism/saddle-points/saddle_points.nomi:column_minima	PROBE: a synthesized argument is not a value of the declared type
-exercism/saddle-points/saddle_points.nomi:column_minimum	PROBE: a synthesized argument is not a value of the declared type
 exercism/saddle-points/saddle_points.nomi:saddle_points	PROBE: a synthesized argument is not a value of the declared type
 exercism/scrabble-score/scrabble_score.nomi:letter_value	ran
 exercism/scrabble-score/scrabble_score.nomi:score	ran
@@ -2308,7 +2307,7 @@ exercism/tournament/tournament.nomi:line	PROBE: a synthesized argument is not a 
 exercism/tournament/tournament.nomi:parse_row	ran
 exercism/tournament/tournament.nomi:standing	PROBE: a synthesized argument is not a value of the declared type
 exercism/tournament/tournament.nomi:tally	ran
-exercism/transpose/transpose.nomi:padded_rows	ran
+exercism/transpose/transpose.nomi:padded	ran
 exercism/transpose/transpose.nomi:transpose	ran
 exercism/triangle/triangle.nomi:Kind.inspect	ran
 exercism/triangle/triangle.nomi:equilateral?	ran
