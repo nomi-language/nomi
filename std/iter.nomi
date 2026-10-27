@@ -71,6 +71,8 @@ import {
     maps.Map
     maybe.Maybe
     maybe.Maybe.{None, Some}
+    multiply.Multiply
+    productable.Productable
     sets.Set
     strings.String
     summable.Summable
@@ -972,6 +974,27 @@ impl Iter<T> {
     //
     pub fn sum<T>(source: Iter<T>) -> T where T: Add<T, T> and Summable {
         reduce(source, fn total = T.empty_sum(), x -> total + x)
+    }
+
+    /// Multiplies the elements with `*`, left to right, starting from
+    /// `T.empty_product()`. An empty source's product is
+    /// `T.empty_product()`: 1 for Int, 1.0 for Float, 1d for Decimal.
+    ///
+    /// `Iter.product(xs)` is exactly
+    /// `Iter.reduce(xs, fn product = T.empty_product(), x -> product * x)`,
+    /// so it rounds Floats as that fold does, and an Int product past the
+    /// Int range traps as `*` does. It does not stop at a zero. Consumes the
+    /// whole iterator, so it traps on an infinite source.
+    //
+    //! assert Iter.product([2, 3, 4]) == 24
+    //! assert Iter.product([0.5, 4.0]) == 2.0
+    //! assert Iter.product([1.5d, 2d]) == 3.0d
+    //! assert Iter.product(1..=5) == 120
+    //! none: List<Int> = []
+    //! assert Iter.product(none) == 1
+    //
+    pub fn product<T>(source: Iter<T>) -> T where T: Multiply<T, T> and Productable {
+        reduce(source, fn product = T.empty_product(), x -> product * x)
     }
 }
 

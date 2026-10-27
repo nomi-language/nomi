@@ -1,6 +1,7 @@
 package rt
 
 import (
+	"fmt"
 	"math"
 	"math/big"
 	"strconv"
@@ -134,6 +135,67 @@ func DecimalRound(d Decimal, scale int64, mode RoundingMode) Decimal {
 // decimalFault traps with a Decimal std function's fault: the function's Nomi
 // name, then the arithmetic's own error.
 func decimalFault(fn string, err error) { Trap(fn + ": " + err.Error()) }
+
+// DecimalPow is `Decimal.pow`: d multiplied by itself exp times, exactly,
+// at scale exp times d's (1d at scale 0 for exp 0). A negative exponent
+// traps, since its answer is a quotient that may not terminate and that
+// `Decimal.divide` rounds by a named mode; so does a scale past Decimal's.
+func DecimalPow(d Decimal, exp int64) Decimal {
+	if exp < 0 {
+		Trap(fmt.Sprintf("Decimal.pow: negative exponent %d: divide 1d by the power with Decimal.divide, which names a scale and a rounding mode", exp))
+	}
+	// Past 2^31 the scale overflows unless it is 0, and the digits run past
+	// what memory holds unless the mantissa is 0 or ±1.
+	huge := exp > math.MaxInt32
+	scale := int64(d.Scale) * min(exp, math.MaxInt32+1)
+	if (huge && (d.Scale != 0 || d.MantissaOrZero().CmpAbs(bigOne) > 0)) || scale > math.MaxInt32 || scale < math.MinInt32 {
+		Trap(fmt.Sprintf("Decimal.pow: the power of %s to %d has more digits than a Decimal holds", d.Display(), exp))
+	}
+	m := new(big.Int).Exp(d.MantissaOrZero(), big.NewInt(exp), nil)
+	return Decimal{Mantissa: m, Scale: int32(scale)}
+}
+
+// DecimalSqrt is `Decimal.sqrt`: the square root of d to exactly scale
+// digits after the point, rounded by mode as `Decimal.divide` rounds its
+// quotient. A negative d traps, and so does RoundUnnecessary when the root
+// does not end within scale digits.
+//
+// With d = m / 10^k, the root at scale s is sqrt(m * 10^(2s - k)) units of
+// 10^-s, so the answer is the integer square root q of A / B, where A and B
+// carry the power of ten on whichever side it is positive. The root is
+// exact when q*q*B == A, and above the half when 4A > (2q+1)^2 * B.
+func DecimalSqrt(d Decimal, scale int64, mode RoundingMode) Decimal {
+	if d.Sign() < 0 {
+		Trap(fmt.Sprintf("Decimal.sqrt: negative number %s", d.Display()))
+	}
+	s := int32(scale)
+	a := new(big.Int).Set(d.MantissaOrZero())
+	b := big.NewInt(1)
+	if t := 2*int64(s) - int64(d.Scale); t >= 0 {
+		a.Mul(a, pow10(int32(t)))
+	} else {
+		b = pow10(int32(-t))
+	}
+	q := new(big.Int).Sqrt(new(big.Int).Quo(a, b))
+	// r is how far A is past q's square, in B units: 4(A - q^2 B), against
+	// (4q + 1) B, the distance from q^2 to (q + 1/2)^2. applyRounding
+	// compares twice its remainder with its divisor, so the divisor is
+	// twice that distance.
+	sq := new(big.Int).Mul(q, q)
+	r := new(big.Int).Sub(a, sq.Mul(sq, b))
+	if r.Sign() == 0 {
+		return Decimal{Mantissa: q, Scale: s}
+	}
+	if mode == RoundUnnecessary {
+		Trap(fmt.Sprintf("Decimal.sqrt: the square root of %s is not exact at scale %d but mode is Unnecessary", d.Display(), scale))
+	}
+	r.Lsh(r, 2)
+	half := new(big.Int).Lsh(q, 2)
+	half.Add(half, bigOne)
+	half.Mul(half, b)
+	half.Lsh(half, 1)
+	return Decimal{Mantissa: applyRounding(q, r, half, 1, mode), Scale: s}
+}
 
 // DecimalNormalize is `Decimal.normalize`: minimal scale, same value.
 func DecimalNormalize(d Decimal) Decimal { return d.Normalize() }

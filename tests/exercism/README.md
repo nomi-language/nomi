@@ -75,7 +75,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [raindrops](raindrops/NOTES.md): clean
 - [resistor-color](resistor-color/NOTES.md): clean
 - [resistor-color-duo](resistor-color-duo/NOTES.md): clean
-- [resistor-color-trio](resistor-color-trio/NOTES.md): friction
+- [resistor-color-trio](resistor-color-trio/NOTES.md): clean
 - [reverse-string](reverse-string/NOTES.md): clean
 - [rna-transcription](rna-transcription/NOTES.md): friction
 - [robot-simulator](robot-simulator/NOTES.md): clean
@@ -87,7 +87,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [secret-handshake](secret-handshake/NOTES.md): clean
 - [series](series/NOTES.md): clean
 - [sieve](sieve/NOTES.md): clean
-- [space-age](space-age/NOTES.md): friction
+- [space-age](space-age/NOTES.md): clean
 - [spiral-matrix](spiral-matrix/NOTES.md): clean
 - [sublist](sublist/NOTES.md): clean
 - [sum-of-multiples](sum-of-multiples/NOTES.md): clean

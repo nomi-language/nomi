@@ -1561,6 +1561,10 @@ value and the step the type's `Summable` and `Add` impls already name. Keep
 `Iter.reduce` when the fold does more than add (`total + n * weight`), starts
 from another value, or breaks early.
 
+A fold that multiplies from 1 is `Iter.product` for the same reason, and a
+fold that multiplies one value by itself is `Int.pow` or `Decimal.pow`:
+`Int.pow(10, zeros)`, not `Iter.reduce(1..=zeros, fn n = 1, _ -> n * 10)`.
+
 ## 27. Keep a fold's states with `Iter.scan` or `Iter.map_reduce`
 
 A fold whose every intermediate state is wanted is `Iter.scan`, and a map that

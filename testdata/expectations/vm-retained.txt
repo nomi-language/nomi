@@ -2089,7 +2089,6 @@ exercism/affine-cipher/affine_cipher.nomi:inverse	ran
 exercism/affine-cipher/affine_cipher.nomi:shift	ran
 exercism/affine-cipher/affine_cipher.nomi:translate	PROBE: a synthesized argument is not a value of the declared type
 exercism/all-your-base/all_your_base.nomi:Error.inspect	ran
-exercism/all-your-base/all_your_base.nomi:digits_of	ran
 exercism/all-your-base/all_your_base.nomi:rebase	ran
 exercism/allergies/allergies.nomi:Allergen.inspect	ran
 exercism/allergies/allergies.nomi:Allergen.variants	ran
@@ -2098,8 +2097,6 @@ exercism/allergies/allergies.nomi:list	ran
 exercism/allergies/allergies.nomi:value	ran
 exercism/anagram/anagram.nomi:find	ran
 exercism/armstrong-numbers/armstrong_numbers.nomi:armstrong?	ran
-exercism/armstrong-numbers/armstrong_numbers.nomi:digits_of	ran
-exercism/armstrong-numbers/armstrong_numbers.nomi:power	ran
 exercism/atbash-cipher/atbash_cipher.nomi:decode	ran
 exercism/atbash-cipher/atbash_cipher.nomi:encode	ran
 exercism/atbash-cipher/atbash_cipher.nomi:swap	ran
@@ -2230,7 +2227,6 @@ exercism/resistor-color-trio/resistor_color_trio.nomi:Resistance.inspect	ran
 exercism/resistor-color-trio/resistor_color_trio.nomi:digit	ran
 exercism/resistor-color-trio/resistor_color_trio.nomi:in_largest_unit	ran
 exercism/resistor-color-trio/resistor_color_trio.nomi:label	ran
-exercism/resistor-color-trio/resistor_color_trio.nomi:power_of_ten	ran
 exercism/resistor-color/resistor_color.nomi:Color.inspect	ran
 exercism/resistor-color/resistor_color.nomi:Color.variants	ran
 exercism/resistor-color/resistor_color.nomi:color_code	ran
@@ -2274,7 +2270,6 @@ exercism/space-age/space_age.nomi:Planet.parse	ran
 exercism/space-age/space_age.nomi:Planet.to_string	ran
 exercism/space-age/space_age.nomi:Planet.variants	ran
 exercism/space-age/space_age.nomi:age	ran
-exercism/space-age/space_age_test.nomi:to_hundredths	ran
 exercism/spiral-matrix/spiral_matrix.nomi:cell_at	PROBE: a synthesized argument is not a value of the declared type
 exercism/spiral-matrix/spiral_matrix.nomi:empty?	PROBE: a synthesized argument is not a value of the declared type
 exercism/spiral-matrix/spiral_matrix.nomi:fill	PROBE: a synthesized argument is not a value of the declared type
@@ -2544,6 +2539,7 @@ std/money.nomi:CurrencyDisplay.inspect	ran
 std/money.nomi:Error.equal?	ran
 std/money.nomi:Error.inspect	ran
 std/money.nomi:Error.to_string	ran
+std/money.nomi:Money.abs	PROBE: a synthesized argument is not a value of the declared type
 std/money.nomi:Money.add	PROBE: a synthesized argument is not a value of the declared type
 std/money.nomi:Money.empty?	ran
 std/money.nomi:Money.empty_sum	ran
@@ -2554,15 +2550,20 @@ std/money.nomi:Money.from_fragments	ran
 std/money.nomi:Money.hash	ran
 std/money.nomi:Money.inspect	ran
 std/money.nomi:Money.localize	PROBE: a synthesized argument is not a value of the declared type
+std/money.nomi:Money.max	ran
+std/money.nomi:Money.min	ran
 std/money.nomi:Money.multiply	PROBE: a synthesized argument is not a value of the declared type
+std/money.nomi:Money.negate	PROBE: a synthesized argument is not a value of the declared type
 std/money.nomi:Money.parse_in	ran
 std/money.nomi:Money.parse_in default 4	ran
 std/money.nomi:Money.round	PROBE: a synthesized argument is not a value of the declared type
 std/money.nomi:Money.round default 2	ran
+std/money.nomi:Money.sign	ran
 std/money.nomi:Money.subtract	PROBE: a synthesized argument is not a value of the declared type
 std/money.nomi:Money.to_string	ran
-std/money.nomi:literal Currency`XXX` at 208:27 failure	ran
-std/money.nomi:literal Currency`XXX` at 268:55 failure	ran
+std/money.nomi:Money.zero?	ran
+std/money.nomi:literal Currency`XXX` at 262:27 failure	ran
+std/money.nomi:literal Currency`XXX` at 322:55 failure	ran
 std/path.nomi:absolute?	ran
 std/path.nomi:base	ran
 std/path.nomi:clean	ran

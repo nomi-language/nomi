@@ -950,7 +950,10 @@ func stdLoweringOrder(names []string, lib *std.StdLib) []string {
 // `locale.Locale` and `localize.NumberParseError` for their formatting
 // functions' signatures and pass the locale straight to a host function;
 // counting those imports as edges would put std/locale, which is written
-// over Int and String, ahead of both. The rule is held to those two modules
+// over Int and String, ahead of both. std/float imports
+// `decimal.RoundingMode` the same way, for `Float.round`, a host function:
+// as an edge it would put std/decimal, which is written over Int and Float,
+// ahead of std/float. The rule is held to those three modules
 // (typeOnlyImportModules) because the same reading of other std imports
 // would reorder modules that lower correctly today, strings and code_points
 // among them.
@@ -989,7 +992,7 @@ func stdModuleImports(nodes []ast.Node) []string {
 
 // typeOnlyImportModules are the std modules an import of process-wide types
 // only does not make a lowering dependency on. See stdModuleImports.
-var typeOnlyImportModules = map[string]bool{"locale": true, "localize": true}
+var typeOnlyImportModules = map[string]bool{"decimal": true, "locale": true, "localize": true}
 
 // importsOnlySharedTypes reports whether imp, an import of std module
 // module, names types only, each with a process-wide def, and module is one

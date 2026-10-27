@@ -396,7 +396,6 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"int.Int.bitwise_xor":               pairs(ints...),
 		"float.Float.to_string":             unary(floats...),
 		"float.Float.nan?":                  unary(floats...),
-		"float.Float.round":                 unary(floats...),
 		"float.Float.floor":                 unary(floats...),
 		"float.Float.ceil":                  unary(floats...),
 		"float.Float.trunc":                 unary(floats...),
