@@ -422,18 +422,27 @@ function tabsNav(widget, bar, panes, first, select, controls = null) {
     });
     if (controls) slots[i].append(controls);
   };
+  // hide leaves out of the strip the file the split's second pane shows.
+  const hide = (j) => {
+    slots.forEach((slot, k) => {
+      slot.hidden = k === j;
+    });
+  };
   activate(first);
   tabBar.addEventListener("keydown", (ev) => {
     if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
     const at = btns.indexOf(document.activeElement);
     if (at < 0) return;
     ev.preventDefault();
-    const next = (at + (ev.key === "ArrowLeft" ? -1 : 1) + btns.length) % btns.length;
+    let next = at;
+    do {
+      next = (next + (ev.key === "ArrowLeft" ? -1 : 1) + btns.length) % btns.length;
+    } while (slots[next].hidden && next !== at);
     activate(next);
     select(next, false);
     btns[next].focus();
   });
-  return { activate };
+  return { activate, hide };
 }
 
 // treeNav lays a block's files out as a tree in a column beside the editor:
@@ -821,26 +830,28 @@ function removeSplitters(widget) {
 // view. The open file carries two arrows: one moves that file into a second
 // pane to the right, the other into one below, and the main pane opens the
 // next file. (A pane on the left or above would be the same split with the
-// two panes swapped.) The
-// second pane picks its file from a list and closes with its ×, which puts the
-// file back; choosing in the main pane the file the second shows swaps the
-// two. A pane is the file's own editor moved between the two places, so its
-// text, highlighting and listeners go with it. The split is remembered per
-// example for the visit, and the inline editor, which grows to its code,
-// never splits.
-let splitSeq = 0;
+// two panes swapped.) The second pane shows its file's name as a tab and
+// closes with its ×, which puts the file back. The main pane's tabs leave
+// that file out; a move while split puts the main pane's file in the second
+// pane in its place, and in a file tree, choosing the second pane's file
+// swaps the two. A pane is the file's own editor moved between the two
+// places, so its text, highlighting and listeners go with it. Leaving the
+// large view and coming back keeps the split while the page is open; the
+// inline editor, which grows to its code, never splits.
 const MOVE_SIDES = [
   ["right", "Move {} to a pane on the right", "M6 3l5 5-5 5"],
   ["below", "Move {} to a pane below", "M3 6l5 5 5-5"],
 ];
 function splitPanes(widget, main, editors, panes, first) {
-  const key = `nomi-split-pane:${location.pathname}:${splitSeq++}`;
   let a = first;
   let b = -1;
   let side = null;
   let wrapper = null;
   let other = null;
-  let picker = null;
+  let name = null;
+  // kept is the split the large view had when it was left, restored when it
+  // opens again.
+  let kept = null;
   // nav is the main pane's file list (tabs or tree), set once it exists, so
   // a move can show the file the main pane opens.
   const api = { nav: null };
@@ -852,27 +863,16 @@ function splitPanes(widget, main, editors, panes, first) {
       if (p.pane.parentElement !== home) home.append(p.pane);
       p.pane.hidden = !(inB || j === a);
     });
-    if (picker) {
-      picker.innerHTML = "";
-      panes.forEach((p, j) => {
-        if (j === a) return;
-        const opt = document.createElement("option");
-        opt.value = String(j);
-        opt.textContent = p.file.name + (p.readOnly ? " (read-only)" : "");
-        opt.selected = j === b;
-        picker.append(opt);
-      });
+    if (name) {
+      name.textContent = "";
+      tabLabel(name, panes[b].file.name);
+      if (panes[b].readOnly) name.append(readOnlyMark(panes[b].readOnly));
     }
+    api.nav?.hide?.(side ? b : -1);
     moves.forEach((btn) => {
       btn.setAttribute("aria-label", btn.dataset.label.replace("{}", panes[a].file.name));
       btn.title = btn.getAttribute("aria-label");
     });
-  };
-  const save = () => {
-    try {
-      if (side) sessionStorage.setItem(key, JSON.stringify({ side, file: panes[b].file.name }));
-      else sessionStorage.removeItem(key);
-    } catch {}
   };
   // nextFile is the file the main pane opens when its own moves away: the
   // next one in the block that is not a setup file, else the next one.
@@ -885,7 +885,7 @@ function splitPanes(widget, main, editors, panes, first) {
   };
 
   const open = (where, j) => {
-    if (side) close(false);
+    if (side) close();
     side = where;
     b = j;
     wrapper = document.createElement("div");
@@ -900,23 +900,16 @@ function splitPanes(widget, main, editors, panes, first) {
     second.className = "nomi-pane-b";
     const head = document.createElement("div");
     head.className = "nomi-pane-bar";
-    picker = document.createElement("select");
-    picker.className = "nomi-pane-pick";
-    picker.setAttribute("aria-label", "File in the second pane");
-    picker.addEventListener("change", () => {
-      b = Number(picker.value);
-      place();
-      save();
-      panes[b].ta.focus({ preventScroll: true });
-    });
+    name = document.createElement("span");
+    name.className = "nomi-tab nomi-pane-name is-active";
     const closer = document.createElement("button");
     closer.type = "button";
     closer.className = "nomi-pane-close";
     closer.setAttribute("aria-label", "Close the second pane");
     closer.title = "Close the second pane";
     closer.textContent = "×";
-    closer.addEventListener("click", () => close(true));
-    head.append(picker, closer);
+    closer.addEventListener("click", () => close());
+    head.append(name, closer);
     other = document.createElement("div");
     other.className = "nomi-editors";
     second.append(head, other);
@@ -924,16 +917,14 @@ function splitPanes(widget, main, editors, panes, first) {
     wrapper.append(editors, divider, second);
     place();
     resizable(divider);
-    save();
   };
 
-  const close = (remember) => {
+  const close = () => {
     if (!side) return;
     side = null;
     wrapper.replaceWith(editors);
-    wrapper = other = picker = null;
+    wrapper = other = name = null;
     place();
-    if (remember) save();
   };
 
   const across = () => side === "right";
@@ -994,8 +985,10 @@ function splitPanes(widget, main, editors, panes, first) {
     btn.innerHTML = `<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     btn.addEventListener("click", (ev) => {
       ev.stopPropagation();
+      // While split, the file the second pane held comes back to the main
+      // pane in place of the one that moves.
       const moved = a;
-      a = nextFile(moved);
+      a = side ? b : nextFile(moved);
       open(where, moved);
       api.nav?.activate(a);
       panes[moved].ta.focus({ preventScroll: true });
@@ -1004,21 +997,22 @@ function splitPanes(widget, main, editors, panes, first) {
     return btn;
   });
 
-  // The large view restores the visit's split; leaving it puts the panes back.
+  // Leaving the large view puts the panes back and keeps the split, which
+  // the large view opens with again.
   widget.onModalOpen = () => {
-    let saved = null;
-    try {
-      saved = JSON.parse(sessionStorage.getItem(key) || "null");
-    } catch {}
-    const j = saved ? panes.findIndex((p) => p.file.name === saved.file) : -1;
-    if (j < 0 || !MOVE_SIDES.some(([where]) => where === saved.side)) return;
+    if (!kept) return;
+    const { where, j } = kept;
+    kept = null;
     if (j === a) {
       a = nextFile(j);
       api.nav?.activate(a);
     }
-    open(saved.side, j);
+    open(where, j);
   };
-  widget.onModalClose = () => close(false);
+  widget.onModalClose = () => {
+    kept = side ? { where: side, j: b } : null;
+    close();
+  };
   place();
 
   return Object.assign(api, {
@@ -1029,7 +1023,6 @@ function splitPanes(widget, main, editors, panes, first) {
       if (side && i === b) b = a;
       a = i;
       place();
-      if (side) save();
     },
   });
 }

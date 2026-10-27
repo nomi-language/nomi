@@ -1067,6 +1067,7 @@ dialog.nomi-modal::backdrop {
    file tree's bar), and a split puts the main pane and the second pane side
    by side or one above the other, a divider between. */
 .nomi-tab-slot { display: inline-flex; align-items: center; }
+.nomi-tab-slot[hidden] { display: none; }
 .nomi-move-controls { display: none; align-items: center; gap: 1px; padding: 0 0.25rem; }
 .is-modal .nomi-move-controls { display: inline-flex; }
 .nomi-move-btn {
@@ -1132,23 +1133,11 @@ dialog.nomi-modal::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.25rem 0.5rem;
+  padding-right: 0.5rem;
   border-bottom: 1px solid var(--tour-divider);
   background: var(--tour-out-bg);
 }
-.nomi-pane-pick {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100%;
-  font: inherit;
-  font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
-  font-size: 0.8em;
-  padding: 0.1rem 0.3rem;
-  border: 1px solid var(--tour-divider);
-  border-radius: 4px;
-  background: var(--tour-bg);
-  color: var(--tour-fg);
-}
+.nomi-pane-name { cursor: default; }
 .nomi-pane-close {
   flex: 0 0 auto;
   width: 22px;
@@ -1163,7 +1152,7 @@ dialog.nomi-modal::backdrop {
   cursor: pointer;
 }
 .nomi-pane-close:hover { color: var(--sl-color-accent); border-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent); }
-.nomi-pane-close:focus-visible, .nomi-pane-pick:focus-visible {
+.nomi-pane-close:focus-visible {
   outline: 2px solid var(--sl-color-accent);
   outline-offset: 1px;
 }
