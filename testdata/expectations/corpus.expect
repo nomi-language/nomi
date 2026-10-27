@@ -3648,16 +3648,16 @@ T
 C exercism/allergies/allergies_test.nomi
 E 0
 N 9
-H ed771278ab6f3f2a2ecd44e3d33f8b2864d05486e95b384a54fef7f424a7d8bb
-T ok <root>/tests/exercism/allergies/allergies_test.nomi :: testing for eggs allergy / allergic_to? eggs
-T ok <root>/tests/exercism/allergies/allergies_test.nomi :: testing for peanuts allergy / allergic_to? peanuts
-T ok <root>/tests/exercism/allergies/allergies_test.nomi :: testing for shellfish allergy / allergic_to? shellfish
-T ok <root>/tests/exercism/allergies/allergies_test.nomi :: testing for strawberries allergy / allergic_to? strawberries
-T ok <root>/tests/exercism/allergies/allergies_test.nomi :: testing for tomatoes allergy / allergic_to? tomatoes
-T ok <root>/tests/exercism/allergies/allergies_test.nomi :: testing for chocolate allergy / allergic_to? chocolate
-T ok <root>/tests/exercism/allergies/allergies_test.nomi :: testing for pollen allergy / allergic_to? pollen
-T ok <root>/tests/exercism/allergies/allergies_test.nomi :: testing for cats allergy / allergic_to? cats
-T ok <root>/tests/exercism/allergies/allergies_test.nomi :: list when: / list
+H b1f0bdd2a3e869262dd91c37ef18aff684d486251597c5dd72b3486a5795b654
+T ok <root>/tests/exercism/allergies/allergies_test.nomi :: testing for eggs allergy
+T ok <root>/tests/exercism/allergies/allergies_test.nomi :: testing for peanuts allergy
+T ok <root>/tests/exercism/allergies/allergies_test.nomi :: testing for shellfish allergy
+T ok <root>/tests/exercism/allergies/allergies_test.nomi :: testing for strawberries allergy
+T ok <root>/tests/exercism/allergies/allergies_test.nomi :: testing for tomatoes allergy
+T ok <root>/tests/exercism/allergies/allergies_test.nomi :: testing for chocolate allergy
+T ok <root>/tests/exercism/allergies/allergies_test.nomi :: testing for pollen allergy
+T ok <root>/tests/exercism/allergies/allergies_test.nomi :: testing for cats allergy
+T ok <root>/tests/exercism/allergies/allergies_test.nomi :: list when:
 T test result: ok. 9 passed, 0 failed
 T
 C exercism/anagram/anagram.nomi
@@ -3698,9 +3698,9 @@ T
 C exercism/atbash-cipher/atbash_cipher_test.nomi
 E 0
 N 2
-H ce91ca146a679946f0fa382b91182e9b24066eefaacb8e59b6c13e0b2690e4af
-T ok <root>/tests/exercism/atbash-cipher/atbash_cipher_test.nomi :: encode / encodes
-T ok <root>/tests/exercism/atbash-cipher/atbash_cipher_test.nomi :: decode / decodes
+H 708fadb25c075d7026676954cfa100c65533cbc090b38818f94195d75848c1a2
+T ok <root>/tests/exercism/atbash-cipher/atbash_cipher_test.nomi :: encode
+T ok <root>/tests/exercism/atbash-cipher/atbash_cipher_test.nomi :: decode
 T test result: ok. 2 passed, 0 failed
 T
 C exercism/binary-search/binary_search.nomi
@@ -3742,11 +3742,11 @@ T
 C exercism/clock/clock_test.nomi
 E 0
 N 4
-H ad17de0ffdd8c31058582e13486f029072aacd2d583252a0f42796590296430a
-T ok <root>/tests/exercism/clock/clock_test.nomi :: Create a new clock with an initial time / create
-T ok <root>/tests/exercism/clock/clock_test.nomi :: Add minutes / add
-T ok <root>/tests/exercism/clock/clock_test.nomi :: Subtract minutes / subtract
-T ok <root>/tests/exercism/clock/clock_test.nomi :: Compare two clocks for equality / equal
+H 96812d5411eaa484672852af94bfeeb2bcced4545f824a67d544f14da31d401f
+T ok <root>/tests/exercism/clock/clock_test.nomi :: Create a new clock with an initial time
+T ok <root>/tests/exercism/clock/clock_test.nomi :: Add minutes
+T ok <root>/tests/exercism/clock/clock_test.nomi :: Subtract minutes
+T ok <root>/tests/exercism/clock/clock_test.nomi :: Compare two clocks for equality
 T test result: ok. 4 passed, 0 failed
 T
 C exercism/collatz-conjecture/collatz_conjecture.nomi
@@ -3807,10 +3807,10 @@ T
 C exercism/difference-of-squares/difference_of_squares_test.nomi
 E 0
 N 3
-H eca5cdada8983b6ac167c492b3866952fd071f7d40ca7d2fe9ea8ba7ee836a02
-T ok <root>/tests/exercism/difference-of-squares/difference_of_squares_test.nomi :: Square the sum of the numbers up to the given number / square of sum
-T ok <root>/tests/exercism/difference-of-squares/difference_of_squares_test.nomi :: Sum the squares of the numbers up to the given number / sum of squares
-T ok <root>/tests/exercism/difference-of-squares/difference_of_squares_test.nomi :: Subtract sum of squares from square of sums / difference of squares
+H c82ee1cac99cacf2cff2280d89293aeb407b32395369cef0a32d10e1541f80cc
+T ok <root>/tests/exercism/difference-of-squares/difference_of_squares_test.nomi :: Square the sum of the numbers up to the given number
+T ok <root>/tests/exercism/difference-of-squares/difference_of_squares_test.nomi :: Sum the squares of the numbers up to the given number
+T ok <root>/tests/exercism/difference-of-squares/difference_of_squares_test.nomi :: Subtract sum of squares from square of sums
 T test result: ok. 3 passed, 0 failed
 T
 C exercism/eliuds-eggs/eliuds_eggs.nomi
@@ -3941,10 +3941,10 @@ T
 C exercism/kindergarten-garden/kindergarten_garden_test.nomi
 E 0
 N 4
-H 66e6f217e388152d84be1f7e94e2995b40620f7cd4da69cf144b7a31a60409eb
+H a8a68bc1b9c8135612d8dae1fd65339a41d7f5005eca6461420ca8032c348d95
 T ok <root>/tests/exercism/kindergarten-garden/kindergarten_garden_test.nomi :: partial garden / plants
 T ok <root>/tests/exercism/kindergarten-garden/kindergarten_garden_test.nomi :: partial garden / multiple students for the same garden with three students
-T ok <root>/tests/exercism/kindergarten-garden/kindergarten_garden_test.nomi :: full garden / plants
+T ok <root>/tests/exercism/kindergarten-garden/kindergarten_garden_test.nomi :: full garden
 T ok <root>/tests/exercism/kindergarten-garden/kindergarten_garden_test.nomi :: a letter that names no plant
 T test result: ok. 4 passed, 0 failed
 T
@@ -4132,11 +4132,11 @@ T
 C exercism/perfect-numbers/perfect_numbers_test.nomi
 E 0
 N 4
-H 6ad2af6ba1294bc0c55ac87721ce66f73c95c285ce07ef0a4cbed927fb92d230
-T ok <root>/tests/exercism/perfect-numbers/perfect_numbers_test.nomi :: Perfect numbers / classify
-T ok <root>/tests/exercism/perfect-numbers/perfect_numbers_test.nomi :: Abundant numbers / classify
-T ok <root>/tests/exercism/perfect-numbers/perfect_numbers_test.nomi :: Deficient numbers / classify
-T ok <root>/tests/exercism/perfect-numbers/perfect_numbers_test.nomi :: Invalid inputs / classify
+H 9486ca8921f4a9444cc6df8a4cb8e72543dbcc1a17531766ce10ef8fd043f0be
+T ok <root>/tests/exercism/perfect-numbers/perfect_numbers_test.nomi :: Perfect numbers
+T ok <root>/tests/exercism/perfect-numbers/perfect_numbers_test.nomi :: Abundant numbers
+T ok <root>/tests/exercism/perfect-numbers/perfect_numbers_test.nomi :: Deficient numbers
+T ok <root>/tests/exercism/perfect-numbers/perfect_numbers_test.nomi :: Invalid inputs
 T test result: ok. 4 passed, 0 failed
 T
 C exercism/phone-number/phone_number.nomi
@@ -4163,13 +4163,13 @@ T
 C exercism/pig-latin/pig_latin_test.nomi
 E 0
 N 6
-H e5eb2ae47e26db77ec6856179557cac7526c8363e50bbc393bca21be52bf6e40
-T ok <root>/tests/exercism/pig-latin/pig_latin_test.nomi :: ay is added to words that start with vowels / translate
-T ok <root>/tests/exercism/pig-latin/pig_latin_test.nomi :: first letter and ay are moved to the end of words that start with consonants / translate
-T ok <root>/tests/exercism/pig-latin/pig_latin_test.nomi :: some letter clusters are treated like a single consonant / translate
-T ok <root>/tests/exercism/pig-latin/pig_latin_test.nomi :: some letter clusters are treated like a single vowel / translate
-T ok <root>/tests/exercism/pig-latin/pig_latin_test.nomi :: position of y in a word determines if it is a consonant or a vowel / translate
-T ok <root>/tests/exercism/pig-latin/pig_latin_test.nomi :: phrases are translated / a whole phrase
+H ed3b03ad1c982fb32f1d66e11315f133747f1daaeb119226d2c96d8ce83f2338
+T ok <root>/tests/exercism/pig-latin/pig_latin_test.nomi :: ay is added to words that start with vowels
+T ok <root>/tests/exercism/pig-latin/pig_latin_test.nomi :: first letter and ay are moved to the end of words that start with consonants
+T ok <root>/tests/exercism/pig-latin/pig_latin_test.nomi :: some letter clusters are treated like a single consonant
+T ok <root>/tests/exercism/pig-latin/pig_latin_test.nomi :: some letter clusters are treated like a single vowel
+T ok <root>/tests/exercism/pig-latin/pig_latin_test.nomi :: position of y in a word determines if it is a consonant or a vowel
+T ok <root>/tests/exercism/pig-latin/pig_latin_test.nomi :: phrases are translated
 T test result: ok. 6 passed, 0 failed
 T
 C exercism/prime-factors/prime_factors.nomi
@@ -4230,10 +4230,10 @@ T
 C exercism/queen-attack/queen_attack_test.nomi
 E 0
 N 3
-H 5d0d9d9be66f150e9214d58f018c8affc3ba8d08660fd8e430ffaae22e519d48
+H 1dbc9967192711e4202f487d1711434a8888a8654b67b7c4697f8d092c76530f
 T ok <root>/tests/exercism/queen-attack/queen_attack_test.nomi :: Test creation of Queens with valid and invalid positions / queen with a valid position
 T ok <root>/tests/exercism/queen-attack/queen_attack_test.nomi :: Test creation of Queens with valid and invalid positions / invalid positions
-T ok <root>/tests/exercism/queen-attack/queen_attack_test.nomi :: Test the ability of one queen to attack another / can_attack?
+T ok <root>/tests/exercism/queen-attack/queen_attack_test.nomi :: Test the ability of one queen to attack another
 T test result: ok. 3 passed, 0 failed
 T
 C exercism/raindrops/raindrops.nomi
@@ -4290,8 +4290,8 @@ T
 C exercism/resistor-color/resistor_color_test.nomi
 E 0
 N 2
-H f908ee7241f53c09981728ba77ff3f8bb39f3cb2ccab4beddd3c998329d7e1e8
-T ok <root>/tests/exercism/resistor-color/resistor_color_test.nomi :: Color codes / color_code
+H 76834828daa94ff71d32ec6b229e33cbb46d795ae45ebad49c056ea6a10ba864
+T ok <root>/tests/exercism/resistor-color/resistor_color_test.nomi :: Color codes
 T ok <root>/tests/exercism/resistor-color/resistor_color_test.nomi :: Colors
 T test result: ok. 2 passed, 0 failed
 T
@@ -4333,13 +4333,13 @@ T
 C exercism/robot-simulator/robot_simulator_test.nomi
 E 0
 N 6
-H f416eeb741989989001de65ea590edf2918ae8b6b083f12fe7c38e755958d48c
+H 5cca6e681552cfc366ea90b42595c3f0a3408f79b69600f2ba49433ce59c837c
 T ok <root>/tests/exercism/robot-simulator/robot_simulator_test.nomi :: Create robot / at origin facing north
 T ok <root>/tests/exercism/robot-simulator/robot_simulator_test.nomi :: Create robot / at negative position facing south
-T ok <root>/tests/exercism/robot-simulator/robot_simulator_test.nomi :: Rotating clockwise / move
-T ok <root>/tests/exercism/robot-simulator/robot_simulator_test.nomi :: Rotating counter-clockwise / move
-T ok <root>/tests/exercism/robot-simulator/robot_simulator_test.nomi :: Moving forward one / move
-T ok <root>/tests/exercism/robot-simulator/robot_simulator_test.nomi :: Follow series of instructions / move
+T ok <root>/tests/exercism/robot-simulator/robot_simulator_test.nomi :: Rotating clockwise
+T ok <root>/tests/exercism/robot-simulator/robot_simulator_test.nomi :: Rotating counter-clockwise
+T ok <root>/tests/exercism/robot-simulator/robot_simulator_test.nomi :: Moving forward one
+T ok <root>/tests/exercism/robot-simulator/robot_simulator_test.nomi :: Follow series of instructions
 T test result: ok. 6 passed, 0 failed
 T
 C exercism/roman-numerals/roman_numerals.nomi
@@ -4380,10 +4380,10 @@ T
 C exercism/run-length-encoding/run_length_encoding_test.nomi
 E 0
 N 3
-H 55cd15ab638195bedd53e0e499cd0d57d0de3a059dab724aa60553223aa29770
-T ok <root>/tests/exercism/run-length-encoding/run_length_encoding_test.nomi :: run-length encode a string / encodes
-T ok <root>/tests/exercism/run-length-encoding/run_length_encoding_test.nomi :: run-length decode a string / decodes
-T ok <root>/tests/exercism/run-length-encoding/run_length_encoding_test.nomi :: encode and then decode / encode followed by decode gives original string
+H ebccaaf7bed933cbd46c9fe7353c0caa08e6d7ef0b4821ca3d015c74f4c6009c
+T ok <root>/tests/exercism/run-length-encoding/run_length_encoding_test.nomi :: run-length encode a string
+T ok <root>/tests/exercism/run-length-encoding/run_length_encoding_test.nomi :: run-length decode a string
+T ok <root>/tests/exercism/run-length-encoding/run_length_encoding_test.nomi :: encode and then decode
 T test result: ok. 3 passed, 0 failed
 T
 C exercism/saddle-points/saddle_points.nomi
@@ -4569,10 +4569,10 @@ T
 C exercism/triangle/triangle_test.nomi
 E 0
 N 3
-H 9f46cf02c9d07239bae33614d6d6ad9abb89ca2d904faca3d73b47092f701045
-T ok <root>/tests/exercism/triangle/triangle_test.nomi :: equilateral triangle / equilateral?
-T ok <root>/tests/exercism/triangle/triangle_test.nomi :: isosceles triangle / isosceles?
-T ok <root>/tests/exercism/triangle/triangle_test.nomi :: scalene triangle / scalene?
+H 16b54b8aff21e283044b34cad52dd13672318fe7197fe6471f8420eb564591c9
+T ok <root>/tests/exercism/triangle/triangle_test.nomi :: equilateral triangle
+T ok <root>/tests/exercism/triangle/triangle_test.nomi :: isosceles triangle
+T ok <root>/tests/exercism/triangle/triangle_test.nomi :: scalene triangle
 T test result: ok. 3 passed, 0 failed
 T
 C exercism/twelve-days/twelve_days.nomi
@@ -4585,9 +4585,9 @@ T
 C exercism/twelve-days/twelve_days_test.nomi
 E 0
 N 2
-H f42d978eaae6e87482adc6a94092686c1d4cb156f33df362dcd809bfa13bd43d
-T ok <root>/tests/exercism/twelve-days/twelve_days_test.nomi :: verse / single verses
-T ok <root>/tests/exercism/twelve-days/twelve_days_test.nomi :: lyrics / several verses
+H 8c6685d5e4509e71f6846d9b71c4af812a05c72d8d4c43f0d8196e648d901e4b
+T ok <root>/tests/exercism/twelve-days/twelve_days_test.nomi :: verse
+T ok <root>/tests/exercism/twelve-days/twelve_days_test.nomi :: lyrics
 T test result: ok. 2 passed, 0 failed
 T
 C exercism/two-fer/two_fer.nomi

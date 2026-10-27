@@ -465,16 +465,16 @@ T
 C examples/allergies.md:L12
 E 0
 N 1
-H 6ae81004d94d93045947a96b97875858093ad3306f6d7cb9965bb9fcd5bd1023
-T ok testing for eggs allergy / allergic_to? eggs
-T ok testing for peanuts allergy / allergic_to? peanuts
-T ok testing for shellfish allergy / allergic_to? shellfish
-T ok testing for strawberries allergy / allergic_to? strawberries
-T ok testing for tomatoes allergy / allergic_to? tomatoes
-T ok testing for chocolate allergy / allergic_to? chocolate
-T ok testing for pollen allergy / allergic_to? pollen
-T ok testing for cats allergy / allergic_to? cats
-T ok list when: / list
+H 88593c0b8760f4d35ca63664318619c9b441ad8a99de6fe242c08034129a6bf2
+T ok testing for eggs allergy
+T ok testing for peanuts allergy
+T ok testing for shellfish allergy
+T ok testing for strawberries allergy
+T ok testing for tomatoes allergy
+T ok testing for chocolate allergy
+T ok testing for pollen allergy
+T ok testing for cats allergy
+T ok list when:
 T test result: ok. 9 passed, 0 failed
 T
 C examples/anagram.md:L12
@@ -494,9 +494,9 @@ T
 C examples/atbash-cipher.md:L12
 E 0
 N 1
-H 7f9cc54be1058f067bf5bc75c54ec350cab11a461ec86b4cd7f1b56d8ff8a585
-T ok encode / encodes
-T ok decode / decodes
+H 2eb5b4b5b1d7668c4d266d0f7c71e71551c43d10425dbde7d9858d7a9a1d63e2
+T ok encode
+T ok decode
 T test result: ok. 2 passed, 0 failed
 T
 C examples/binary-search.md:L12
@@ -517,11 +517,11 @@ T
 C examples/clock.md:L12
 E 0
 N 1
-H b38e25f4591514e5110737855e7820bb2a3409905a31263d0c3a875af89e081d
-T ok Create a new clock with an initial time / create
-T ok Add minutes / add
-T ok Subtract minutes / subtract
-T ok Compare two clocks for equality / equal
+H c3b5db222e6b618562c8a48916b0531fa73a4a59ab1fed0ad7ad3f779afb4085
+T ok Create a new clock with an initial time
+T ok Add minutes
+T ok Subtract minutes
+T ok Compare two clocks for equality
 T test result: ok. 4 passed, 0 failed
 T
 C examples/collatz-conjecture.md:L12
@@ -554,10 +554,10 @@ T
 C examples/difference-of-squares.md:L12
 E 0
 N 1
-H 69c1bbbf797ee9c30d4cbcf4009d5c9a07b3fad1c3e2221de3907d94ef6d019c
-T ok Square the sum of the numbers up to the given number / square of sum
-T ok Sum the squares of the numbers up to the given number / sum of squares
-T ok Subtract sum of squares from square of sums / difference of squares
+H fbf135df1a60c9e34529199f8b56f65a87cb06982c56e8beadbb9ed57a76925d
+T ok Square the sum of the numbers up to the given number
+T ok Sum the squares of the numbers up to the given number
+T ok Subtract sum of squares from square of sums
 T test result: ok. 3 passed, 0 failed
 T
 C examples/eliuds-eggs.md:L12
@@ -625,10 +625,10 @@ T
 C examples/kindergarten-garden.md:L12
 E 0
 N 1
-H ca3ee2e669b98ff9448ad8f96fb76ae9778abcb61d88e2059b4face74d39023e
+H c1707b76703f73753bb07be909da34cddd195c42418a07ea56fe269422cf58d3
 T ok partial garden / plants
 T ok partial garden / multiple students for the same garden with three students
-T ok full garden / plants
+T ok full garden
 T ok a letter that names no plant
 T test result: ok. 4 passed, 0 failed
 T
@@ -739,11 +739,11 @@ T
 C examples/perfect-numbers.md:L12
 E 0
 N 1
-H 119f6896d89fda26bd636d66272ec8c4063dcd7e16f033e24627af2a4f99c2fe
-T ok Perfect numbers / classify
-T ok Abundant numbers / classify
-T ok Deficient numbers / classify
-T ok Invalid inputs / classify
+H 121feedc9fc8cb37f88a1e9e1b1a7814379eb18f94e1ab109ba1242da234c180
+T ok Perfect numbers
+T ok Abundant numbers
+T ok Deficient numbers
+T ok Invalid inputs
 T test result: ok. 4 passed, 0 failed
 T
 C examples/phone-number.md:L12
@@ -756,13 +756,13 @@ T
 C examples/pig-latin.md:L12
 E 0
 N 1
-H b72396203be8126a1b4f48ddfd9c9a1634ef16178067bf0ca98b59d537ceab65
-T ok ay is added to words that start with vowels / translate
-T ok first letter and ay are moved to the end of words that start with consonants / translate
-T ok some letter clusters are treated like a single consonant / translate
-T ok some letter clusters are treated like a single vowel / translate
-T ok position of y in a word determines if it is a consonant or a vowel / translate
-T ok phrases are translated / a whole phrase
+H 450059b67c51033f5957cc4adda174f3be2ccd4480beb6f6013ad185288c714e
+T ok ay is added to words that start with vowels
+T ok first letter and ay are moved to the end of words that start with consonants
+T ok some letter clusters are treated like a single consonant
+T ok some letter clusters are treated like a single vowel
+T ok position of y in a word determines if it is a consonant or a vowel
+T ok phrases are translated
 T test result: ok. 6 passed, 0 failed
 T
 C examples/prime-factors.md:L12
@@ -795,10 +795,10 @@ T
 C examples/queen-attack.md:L12
 E 0
 N 1
-H a51bc1ec3633211ed04d5a26d1728c82a917910064bf3620c2a655c9c1d86e23
+H bafab37fe30361617785ea29a270307021241b2dad5ba7194e9b268c4285ab85
 T ok Test creation of Queens with valid and invalid positions / queen with a valid position
 T ok Test creation of Queens with valid and invalid positions / invalid positions
-T ok Test the ability of one queen to attack another / can_attack?
+T ok Test the ability of one queen to attack another
 T test result: ok. 3 passed, 0 failed
 T
 C examples/raindrops.md:L12
@@ -827,8 +827,8 @@ T
 C examples/resistor-color.md:L12
 E 0
 N 1
-H 082d190bf2191e5291c7502551514bdcb462a31764c15622dc2329410473420e
-T ok Color codes / color_code
+H 02f56bd17c1a3f340d993d04a3d26ade592ea9b2fa6ba8759e4c359cdc7f01da
+T ok Color codes
 T ok Colors
 T test result: ok. 2 passed, 0 failed
 T
@@ -849,13 +849,13 @@ T
 C examples/robot-simulator.md:L12
 E 0
 N 1
-H d9c3b202f465f176c9479c77e0b65fbe4af10e7cfd8f15d5374cb6f24eb73064
+H e6b0f6f6fa2cfa81118a7d62240dcf6e97f074569d62f2e38bbabda420bb69b0
 T ok Create robot / at origin facing north
 T ok Create robot / at negative position facing south
-T ok Rotating clockwise / move
-T ok Rotating counter-clockwise / move
-T ok Moving forward one / move
-T ok Follow series of instructions / move
+T ok Rotating clockwise
+T ok Rotating counter-clockwise
+T ok Moving forward one
+T ok Follow series of instructions
 T test result: ok. 6 passed, 0 failed
 T
 C examples/roman-numerals.md:L12
@@ -875,10 +875,10 @@ T
 C examples/run-length-encoding.md:L12
 E 0
 N 1
-H 6feb28d1974ec22d35fa39a690e4e2674ea7384c325b944c9c5863f9915c04d3
-T ok run-length encode a string / encodes
-T ok run-length decode a string / decodes
-T ok encode and then decode / encode followed by decode gives original string
+H db163e7ee209ddb81ff7ca28cc9f0321812e165cef96ba6dc37edae367b619fb
+T ok run-length encode a string
+T ok run-length decode a string
+T ok encode and then decode
 T test result: ok. 3 passed, 0 failed
 T
 C examples/saddle-points.md:L12
@@ -980,18 +980,18 @@ T
 C examples/triangle.md:L12
 E 0
 N 1
-H 08ff25ee4bbb1c8e52b7c4a5122be7b5208753fc406c4253585aadc1d36e29e9
-T ok equilateral triangle / equilateral?
-T ok isosceles triangle / isosceles?
-T ok scalene triangle / scalene?
+H 1c3b5f77d911b4887a93624018302886ae26697876adeba39ca0a99c70e98a09
+T ok equilateral triangle
+T ok isosceles triangle
+T ok scalene triangle
 T test result: ok. 3 passed, 0 failed
 T
 C examples/twelve-days.md:L12
 E 0
 N 1
-H 3a1661f24a09e2a761b12818884f524139f7a220aa8d775db3887b94deb3a284
-T ok verse / single verses
-T ok lyrics / several verses
+H 18cec709b8089272b383f5f66cba846369523d7fe63c9858f64fc55aac8823d9
+T ok verse
+T ok lyrics
 T test result: ok. 2 passed, 0 failed
 T
 C examples/two-fer.md:L12

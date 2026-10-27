@@ -573,6 +573,16 @@ test "result values can be asserted directly" {
 Use unique full test names within a file. The enclosing `group` is part
 of the full name, so repeated leaf names are fine in different groups.
 
+A `group` is for tests that share a `clock`, `boot` or `setup`, or for
+several tests that belong under one heading. Don't wrap a single test in a
+group to name it: name the test.
+
+```nomi
+test "a new clock wraps past midnight" {
+    assert "${Clock.new(25, 0)}" == "01:00"
+}
+```
+
 Use attached tests (§7) for compact examples that belong to one declaration,
 especially stdlib reference examples. Keep broader workflows and multi-case
 behavior in named `test` / `group` blocks.
