@@ -17,8 +17,7 @@ pub struct Character {
 /// The modifier an ability `score` gives: half its distance from 10,
 /// rounded down.
 pub fn modifier(score: Int) -> Int {
-    offset = score - 10
-    (offset - Int.modulo(offset, 2)) / 2
+    Int.floor_div(score - 10, 2)
 }
 
 /// One ability score: four dice rolled, the lowest dropped, the rest added.

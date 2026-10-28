@@ -77,7 +77,7 @@ group "random birthdates" {
     }
 
     test "years are not leap years", birthdates {
-        refute birthdates |> Iter.any?(fn date -> Result.ok?(Date.new(Date.year(date), 2, 29)))
+        refute birthdates |> Iter.any?(fn date -> Date.leap_year?(Date.year(date)))
     }
 
     test "months are random", birthdates {

@@ -109,12 +109,3 @@ impl Stopwatch {
         Iter.sum(watch.laps) + watch.current
     }
 }
-
-/// `duration` as a clock shows it, `HH:MM:SS`, to the second.
-pub fn clock(duration: Duration) -> String {
-    seconds = Duration.as_seconds(duration)
-
-    [seconds / 3600, seconds / 60 % 60, seconds % 60]
-    |> Iter.map(fn part -> Int.to_string(part) |> String.pad_start(2, "0"))
-    |> String.join(":")
-}

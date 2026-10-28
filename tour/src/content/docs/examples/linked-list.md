@@ -7,7 +7,7 @@ description: "Build a list that is read and written at both ends, push and pop a
 
 Build a list that is read and written at both ends, push and pop at the back, unshift and shift at the front, that counts its values and deletes the first one equal to a given value.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/linked-list) (MIT). Listed under [Collections & Algorithms](/examples/?subject=collections-and-algorithms).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/linked-list) (MIT). Listed under [Collections & Algorithms](/examples/?subject=collections-and-algorithms).
 
 ```nomi-run
 // FILE: linked_list.nomi
@@ -71,19 +71,10 @@ impl LinkedList<T> {
         }
     }
 
-    /// `list` without the first value equal to `value`; `list` itself when
+    /// `list` without the first value equal to `value`; the same values when
     /// there is none.
     pub fn delete(list: LinkedList<T>, value: T) -> LinkedList<T> where T: Equatable {
-        values = Iter.to_list(list)
-
-        Some(index) = Iter.find_index(values, &(&1 == value)) else {
-            return list
-        }
-
-        before = values |> Iter.take(index) |> Iter.to_list()
-        after = values |> Iter.drop(index + 1) |> Iter.to_list()
-
-        #LinkedList{front: List.concat(before, after), back: []}
+        #LinkedList{front: list |> Iter.to_list() |> List.remove(value), back: []}
     }
 }
 
@@ -262,12 +253,6 @@ test "pop and shift on an empty list find nothing" {
 - Adapted: the exercise asks for a doubly linked list, whose nodes point both ways and are edited in place. Nomi values cannot change, so no node can point back at one built after it; the port keeps the operations and their cost instead, as a persistent double-ended list. Each operation answers a new list.
 - `LinkedList<T>` is an opaque struct of two `List`s, the front values in order and the back values newest first, so both ends are a list head: `push`, `unshift` and a `pop` or `shift` that finds its end non-empty take constant time. An end that runs out reverses the other list once, which every value pays at most once on its way through.
 - `pop` and `shift` answer `Maybe<#(T, LinkedList<T>)>`, the value and the list without it, with `None` for an empty list. The canonical data never empties a list too far, and the test file adds one case, marked not canonical, that does.
-- `impl Iter<T> for LinkedList<T>` walks the front, then the back reversed, so the count is std's `Iter.count` and `delete` reads the values in order with `Iter.to_list`. `delete` finds the first equal value with `Iter.find_index`, leaves through a binding `else` with the list unchanged when there is none, and otherwise answers the values around it as one front list.
+- `impl Iter<T> for LinkedList<T>` walks the front, then the back reversed, so the count is std's `Iter.count` and `delete` reads the values in order with `Iter.to_list`. `delete` takes out the first equal value with `List.remove` and answers the rest as one front list.
 - The canonical cases are lists of operations, so the test file follows circular-buffer and simple-linked-list: each is a list of `Step`s (`Push(7)`, `Pop(7)`, `Shift(17)`, `Unshift(23)`, `Count(2)`, `Delete(83)`), `replay` runs them on an empty list with one `Iter.map_reduce`, and each row asserts `replay(steps) == steps`. Where a canonical pop or shift gives no expected value, its step names the value it takes.
 - The 19 canonical cases are one `subtests` table named by the description column.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **A missing feature.** `List` has no function that removes one element, by index or by value, so `delete` takes the values before the index and after it with `Iter.take` and `Iter.drop` and joins them with `List.concat`. Elixir has `List.delete/2` and `List.delete_at/2`, Haskell `Data.List.delete`, Rust `Vec::remove`.

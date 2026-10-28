@@ -7,7 +7,7 @@ description: "Roll a Dungeons & Dragons character: six abilities, each the best 
 
 Roll a Dungeons & Dragons character: six abilities, each the best three of four dice, and hitpoints from the constitution's modifier.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/dnd-character) (MIT). Listed under [Games & Simulation](/examples/?subject=games-and-simulation).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/dnd-character) (MIT). Listed under [Games & Simulation](/examples/?subject=games-and-simulation).
 
 ```nomi-run
 // FILE: dnd_character.nomi
@@ -30,8 +30,7 @@ pub struct Character {
 /// The modifier an ability `score` gives: half its distance from 10,
 /// rounded down.
 pub fn modifier(score: Int) -> Int {
-    offset = score - 10
-    (offset - Int.modulo(offset, 2)) / 2
+    Int.floor_div(score - 10, 2)
 }
 
 /// One ability score: four dice rolled, the lowest dropped, the rest added.
@@ -148,10 +147,5 @@ test "each ability is only calculated once" {
 - An ability is `Generator.int(1, 6)` drawn four times with `Generator.list`, then sorted, the lowest dropped with `Iter.drop(1)`, and the rest summed.
 - A character is six abilities drawn with `Generator.list(6)` and taken apart with one list pattern, in the order the struct declares them. The other arm is `unreachable`, since `Generator.list(6)` always draws six.
 - `Character` is a struct, so an ability is a field read and is calculated once by construction. The two canonical "each ability is only calculated once" cases (strength alone, and every ability) are one test: the same seed draws an equal character twice.
+- `modifier` is `Int.floor_div(score - 10, 2)`: the modifier rounds down, and `/` truncates toward zero, so a score of 3 would give `-3` where the modifier is `-4`.
 - The canonical modifier cases are one `subtests` table; the property cases ("within range", "is valid") check every draw from seeds 1 to 200.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **Not in the standard library.** There is no floored division. The modifier is half the distance from 10 rounded down, and `/` truncates toward zero (`-7 / 2` is `-3`, the modifier of 3 is `-4`), so `modifier` subtracts `Int.modulo(offset, 2)` before dividing. Python has `//`, Elixir `Integer.floor_div/2`, Gleam `int.floor_divide` and Rust `div_euclid`.

@@ -123,19 +123,10 @@ impl Stopwatch {
     }
 }
 
-/// `duration` as a clock shows it, `HH:MM:SS`, to the second.
-pub fn clock(duration: Duration) -> String {
-    seconds = Duration.as_seconds(duration)
-
-    [seconds / 3600, seconds / 60 % 60, seconds % 60]
-    |> Iter.map(fn part -> Int.to_string(part) |> String.pad_start(2, "0"))
-    |> String.join(":")
-}
-
 // FILE: split_second_stopwatch_test.nomi
 import {
     std/duration.Duration
-    split_second_stopwatch.{self, State, Stopwatch}
+    split_second_stopwatch.{State, Stopwatch}
 }
 
 /// One canonical command and what it should do: a command that is allowed,
@@ -179,17 +170,17 @@ fn replay(steps: List<Step>) -> List<Step> {
 
                 .CurrentLap(_) ->
                     #(
-                        Step.CurrentLap(split_second_stopwatch.clock(Stopwatch.current_lap(watch))),
+                        Step.CurrentLap(Duration.clock(Stopwatch.current_lap(watch))),
                         watch,
                     )
 
                 .Total(_) ->
-                    #(Step.Total(split_second_stopwatch.clock(Stopwatch.total(watch))), watch)
+                    #(Step.Total(Duration.clock(Stopwatch.total(watch))), watch)
 
                 .PreviousLaps(_) -> {
                     laps =
                         Stopwatch.previous_laps(watch)
-                        |> Iter.map(split_second_stopwatch.clock)
+                        |> Iter.map(Duration.clock)
                         |> Iter.to_list()
 
                     #(Step.PreviousLaps(laps), watch)
@@ -219,16 +210,11 @@ fn command(watch: Stopwatch, step: Step) -> #(Step, Stopwatch) {
 
 /// The duration a `HH:MM:SS` text of the table writes.
 fn duration(text: String) -> Duration {
-    Some([hours, minutes, seconds]) =
-        text
-        |> String.split(":")
-        |> Iter.map(String.to_int)
-        |> Maybe.collect()
-    else {
+    Ok(length) = Duration.parse_clock(text) else {
         unreachable "the table writes every time as HH:MM:SS"
     }
 
-    Duration.hours(hours) + Duration.minutes(minutes) + Duration.seconds(seconds)
+    length
 }
 
 test "split second stopwatch" {
@@ -404,7 +390,7 @@ test "split second stopwatch" {
 
 - Adapted: the exercise asks for a stopwatch object whose commands change it in place while a clock runs. Nomi values do not change, so `Stopwatch` is a value and each command answers the stopwatch after it, and time passes only when `Stopwatch.advance` says so, which is what the canonical data's `advanceTime` command stands for. No clock is read, so every case is deterministic.
 - `Stopwatch` is an opaque struct of its `State`, the current lap's `Duration` and the finished laps. `start`, `stop`, `lap` and `reset` return `Result<Stopwatch, Error>`, each one `case` over the state; `Error` has a variant per refusal and its `Display` gives the canonical messages. `advance` adds time only while running, and `total` is `Iter.sum` of the laps plus the current one.
-- Times are `Duration`s in the API. `clock` writes one as the canonical `HH:MM:SS`, since that rendering is part of the exercise; std has no such format (see [Rough edges](#rough-edges)).
+- Times are `Duration`s in the API. The test file reads the canonical `HH:MM:SS` times with `Duration.parse_clock` and writes the readings with `Duration.clock`.
 - Each canonical case is a list of commands and readings, so the test file writes them as `Step` variants, as circular-buffer does: the four commands, `Refused(command, message)` for one the state refuses, `Advance(time)`, and the four readings with their expected values. `replay` runs the steps with `Iter.map_reduce` from a new stopwatch and answers what happened in the same shape, so each case is one `replay(steps) == steps`, and a failure shows the first step that went differently. `Refused` holds the command it tried, so the enum refers to itself.
 - The 29 canonical cases are one `subtests` table named by the description column.
 
@@ -412,4 +398,4 @@ test "split second stopwatch" {
 
 Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
 
-- **Not in the standard library.** std/duration has no clock-style rendering or parse. `Duration.to_string(Duration.seconds(88))` is `1m28s` and `Duration.format` writes words (`1 minute, 28 seconds`), so the solution writes `clock` itself, padding hours, minutes and seconds with `String.pad_start`, and the test file parses the canonical `"00:01:28"` by splitting on `:`. Nor is there a ``Duration`00:01:28` `` literal, which `Date`, `Time` and `NaiveDateTime` have. Go's `time.Duration` has the same gap; Rust's chrono and Java's `Duration.parse` take ISO 8601 (`PT1M28S`).
+- **Not in the standard library.** There is no ``Duration`00:01:28` `` literal, which `Date`, `Time` and `NaiveDateTime` have, so the test file reads the table's times with `Duration.parse_clock` in a helper whose `else` arm is `unreachable`.

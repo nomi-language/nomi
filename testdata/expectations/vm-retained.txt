@@ -2131,7 +2131,6 @@ exercism/baffling-birthdays/baffling_birthdays.nomi:birthdate	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:estimated_probability_of_shared_birthday	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:estimated_probability_of_shared_birthday default 2	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:first_of_january	ran
-exercism/baffling-birthdays/baffling_birthdays.nomi:leap_year?	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:random_birthdates	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:shared_birthday?	ran
 exercism/baffling-birthdays/baffling_birthdays_test.nomi:draw	ran
@@ -2419,7 +2418,6 @@ exercism/isbn-verifier/isbn_verifier.nomi:checksum	ran
 exercism/isbn-verifier/isbn_verifier.nomi:valid?	ran
 exercism/isbn-verifier/isbn_verifier.nomi:value	ran
 exercism/isogram/isogram.nomi:isogram?	ran
-exercism/killer-sudoku-helper/killer_sudoku_helper.nomi:choose	ran
 exercism/killer-sudoku-helper/killer_sudoku_helper.nomi:combinations	ran
 exercism/killer-sudoku-helper/killer_sudoku_helper.nomi:combinations default 3	ran
 exercism/kindergarten-garden/kindergarten_garden.nomi:Garden.inspect	ran
@@ -2784,7 +2782,6 @@ exercism/react/react.nomi:Reactor.new	ran
 exercism/react/react.nomi:Reactor.remove_callback	ran
 exercism/react/react.nomi:Reactor.set_value	ran
 exercism/react/react.nomi:Reactor.value	ran
-exercism/react/react.nomi:value_at	ran
 exercism/react/react.nomi:value_of	ran
 exercism/react/react_test.nomi:Cell.inspect	ran
 exercism/react/react_test.nomi:Step.equal?	ran
@@ -2977,7 +2974,6 @@ exercism/split-second-stopwatch/split_second_stopwatch.nomi:Stopwatch.start	ran
 exercism/split-second-stopwatch/split_second_stopwatch.nomi:Stopwatch.state	ran
 exercism/split-second-stopwatch/split_second_stopwatch.nomi:Stopwatch.stop	ran
 exercism/split-second-stopwatch/split_second_stopwatch.nomi:Stopwatch.total	ran
-exercism/split-second-stopwatch/split_second_stopwatch.nomi:clock	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:Step.equal?	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:Step.inspect	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:command	ran
@@ -3122,7 +3118,6 @@ exercism/zebra-puzzle/zebra_puzzle.nomi:add_pets	ran
 exercism/zebra-puzzle/zebra_puzzle.nomi:drinks_water	ran
 exercism/zebra-puzzle/zebra_puzzle.nomi:next_to?	ran
 exercism/zebra-puzzle/zebra_puzzle.nomi:owns_zebra	ran
-exercism/zebra-puzzle/zebra_puzzle.nomi:permutations	ran
 exercism/zebra-puzzle/zebra_puzzle.nomi:resident	ran
 exercism/zebra-puzzle/zebra_puzzle.nomi:solve	ran
 exercism/zipper/zipper.nomi:Crumb.equal?	ran

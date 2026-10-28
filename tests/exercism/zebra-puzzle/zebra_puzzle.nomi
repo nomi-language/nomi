@@ -26,7 +26,8 @@ typealias Order #(Int, Int, Int, Int, Int)
 
 /// Every way to put five values in five houses.
 once orders: List<Order> =
-    permutations([0, 1, 2, 3, 4])
+    0..=4
+    |> Iter.permutations()
     |> Iter.map(fn houses -> {
         [a, b, c, d, e] = houses else {
             unreachable "a permutation of five houses has five"
@@ -143,20 +144,4 @@ fn resident(nations: Order, house: Int) -> Nationality {
 
 fn next_to?(one: Int, other: Int) -> Bool {
     Int.abs(one - other) == 1
-}
-
-/// Every order of `items`.
-fn permutations(items: List<Int>) -> List<List<Int>> {
-    case items {
-        [] ->
-            [[]]
-
-        _ ->
-            items
-            |> Iter.flat_map(fn item -> {
-                rest = items |> Iter.filter(&(&1 != item)) |> Iter.to_list()
-                permutations(rest) |> Iter.map(fn order -> [item, ..order])
-            })
-            |> Iter.to_list()
-    }
 }

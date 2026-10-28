@@ -15,4 +15,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/prism.
 
 ## Friction
 
-- [feature] `Float` has no π constant, so the solution derives it once as `Float.atan2(0.0, -1.0)` to turn degrees into radians. Rust has `std::f64::consts::PI`, Go `math.Pi`, Python `math.pi`, Elixir `:math.pi()`.
+None.

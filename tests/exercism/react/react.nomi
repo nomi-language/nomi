@@ -102,7 +102,7 @@ impl Reactor {
         fired =
             reactor.callbacks
             |> Iter.filter(fn #(_, cell) -> Map.get(values, cell) != Map.get(reactor.values, cell))
-            |> Iter.map(fn #(callback, cell) -> #(callback, value_at(values, cell)))
+            |> Iter.map(fn #(callback, cell) -> #(callback, Map.at(values, cell)))
             |> Iter.to_map()
 
         Ok(#(#{..reactor, values}, fired))
@@ -138,16 +138,8 @@ impl Reactor {
 fn value_of(cell: Computed, values: Map<String, Int>) -> Int {
     inputs =
         cell.inputs
-        |> Iter.map(&value_at(values, &1))
+        |> Iter.map(&Map.at(values, &1))
         |> Iter.to_vector()
 
     cell.compute(inputs)
-}
-
-/// The value of `cell` in `values`, which hold every cell of the reactor.
-fn value_at(values: Map<String, Int>, cell: String) -> Int {
-    Some(value) = Map.get(values, cell) else {
-        unreachable "a compute cell reads only cells made before it, and a callback watches a made cell"
-    }
-    value
 }

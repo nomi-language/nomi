@@ -7,7 +7,7 @@ description: "Follow a laser beam through an array of prisms, each of which turn
 
 Follow a laser beam through an array of prisms, each of which turns the beam by its own angle, and list the prisms it hits in order.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/prism) (MIT). Listed under [Games & Simulation](/examples/?subject=games-and-simulation).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/prism) (MIT). Listed under [Games & Simulation](/examples/?subject=games-and-simulation).
 
 ```nomi-run
 // FILE: prism.nomi
@@ -31,9 +31,6 @@ pub struct Prism {
 /// How far a prism may sit off the beam's line, as a share of how far along
 /// it the prism is, and still be hit: a thousandth of a radian.
 once tolerance = 0.001
-
-/// π, the angle of the negative x axis in radians.
-once pi = Float.atan2(0.0, -1.0)
 
 /// The ids of the prisms the beam from `start` hits, in order, until it
 /// leaves the array.
@@ -61,7 +58,7 @@ fn trace(beam: Laser, from: Maybe<Int>, prisms: List<Prism>, hits: List<Int>) ->
 /// The nearest prism ahead of `beam` on its line, other than the one it
 /// leaves.
 fn next_hit(beam: Laser, from: Maybe<Int>, prisms: List<Prism>) -> Maybe<Prism> {
-    radians = beam.angle * pi / 180.0
+    radians = beam.angle * Float.pi / 180.0
     across = Float.cos(radians)
     up = Float.sin(radians)
 
@@ -325,9 +322,3 @@ test "find sequence" {
 - `trace` follows the beam with tail recursion: `next_hit` finds the nearest prism ahead, and the beam continues from that prism's point with the prism's angle added, until nothing is ahead. The beam never hits the prism it is leaving, which `from` names; it may come back to it later, as "same prism twice" does.
 - `next_hit` projects each prism onto the beam's direction: `along` is how far ahead it lies and `off` how far beside the line. A prism is on the line when `off` is less than a thousandth of `along`, that is when the beam would miss it by under a thousandth of a radian. The canonical data states no tolerance; an exact test misses prisms in the two floating-point cases, where coordinates rounded to a tenth lie a little off the computed line, and a tolerance relative to the distance holds near and far prisms to the same angle.
 - The 14 canonical cases are one `subtests` table named by the description column, each row a start, its prisms and the expected ids.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **A missing feature.** `Float` has no π constant, so the solution derives it once as `Float.atan2(0.0, -1.0)` to turn degrees into radians. Rust has `std::f64::consts::PI`, Go `math.Pi`, Python `math.pi`, Elixir `:math.pi()`.

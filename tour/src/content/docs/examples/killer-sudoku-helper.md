@@ -17,36 +17,11 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 //! assert combinations(10, 2, exclude: [1, 4]) == [[2, 8], [3, 7]]
 //
 pub fn combinations(sum: Int, size: Int, exclude: List<Int> = []) -> List<List<Int>> {
-    digits =
-        1..=9
-        |> Iter.filter(fn digit -> !List.contains?(exclude, digit))
-        |> Iter.to_list()
-
-    choose(digits, sum, size)
-}
-
-/// The combinations of `size` of `digits`, which are increasing, that add up
-/// to `sum`, in lexicographic order.
-fn choose(digits: List<Int>, sum: Int, size: Int) -> List<List<Int>> {
-    case #(digits, size) {
-        #(_, 0) ->
-            if sum == 0 { [[]] } else { [] }
-
-        #([], _) ->
-            []
-
-        #([digit, .._], _) when digit > sum ->
-            []
-
-        #([digit, ..rest], _) -> {
-            with_digit =
-                choose(rest, sum - digit, size - 1)
-                |> Iter.map(fn combination -> [digit, ..combination])
-                |> Iter.to_list()
-
-            List.concat(with_digit, choose(rest, sum, size))
-        }
-    }
+    1..=9
+    |> Iter.filter(fn digit -> !List.contains?(exclude, digit))
+    |> Iter.combinations(size)
+    |> Iter.filter(fn combination -> Iter.sum(combination) == sum)
+    |> Iter.to_list()
 }
 
 // FILE: killer_sudoku_helper_test.nomi
@@ -89,6 +64,6 @@ test "Cage with several combinations that is restricted" {
 
 ## How it's written
 
-- `combinations(sum, size, exclude:)` takes the excluded digits as a parameter that defaults to `[]`, since most canonical cases exclude none. It filters them out of `1..=9` once, and `choose` does the rest.
-- `choose` is one recursive `case` on the remaining digits and the digits still to pick: with none to pick the sum must be used up; with no digits left there is no combination; a digit larger than what is left of the sum ends the search, since the digits only grow; otherwise the answer is the combinations that take the first digit, then those that skip it. Taking before skipping from increasing digits yields each combination increasing and the list in lexicographic order, the order the canonical data writes, with no sort.
+- `combinations(sum, size, exclude:)` takes the excluded digits as a parameter that defaults to `[]`, since most canonical cases exclude none. It filters them out of `1..=9`, takes every choice of `size` of the rest with `Iter.combinations`, and keeps those that add up to `sum`.
+- `Iter.combinations` keeps the source's order and walks the choices in lexicographic order of position, so from increasing digits each combination is increasing and the list is in lexicographic order, the order the canonical data writes, with no sort. Nine digits give at most 126 choices, so checking each sum costs nothing worth pruning.
 - The nine one-digit cages are one `subtests` table named by the digit, as the canonical data names them; the four other cases are plain tests.

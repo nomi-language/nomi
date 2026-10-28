@@ -8,7 +8,7 @@ import {
 
 /// The years a random birthdate falls in: the years from 1900 to 2023
 /// without a 29 February, so every day of the year is as likely.
-once common_years = 1900..=2023 |> Iter.filter(fn year -> !leap_year?(year)) |> Iter.to_list()
+once common_years = 1900..=2023 |> Iter.filter(fn year -> !Date.leap_year?(year)) |> Iter.to_list()
 
 /// Whether two of `birthdates` fall on the same day of the year, whatever
 /// the years.
@@ -60,8 +60,4 @@ fn first_of_january(year: Int) -> Date {
         Ok(date) -> date
         Err(_) -> unreachable "1 January is a date in every year"
     }
-}
-
-fn leap_year?(year: Int) -> Bool {
-    Result.ok?(Date.new(year, 2, 29))
 }

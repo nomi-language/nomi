@@ -7,7 +7,7 @@ description: "Find whether two people in a group share a birthday, draw random g
 
 Find whether two people in a group share a birthday, draw random groups of birthdates, and estimate how likely a shared birthday is by simulation.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/baffling-birthdays) (MIT). Listed under [Dates & Time](/examples/?subject=dates-and-time).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/baffling-birthdays) (MIT). Listed under [Dates & Time](/examples/?subject=dates-and-time).
 
 ```nomi-run
 // FILE: baffling_birthdays.nomi
@@ -21,7 +21,7 @@ import {
 
 /// The years a random birthdate falls in: the years from 1900 to 2023
 /// without a 29 February, so every day of the year is as likely.
-once common_years = 1900..=2023 |> Iter.filter(fn year -> !leap_year?(year)) |> Iter.to_list()
+once common_years = 1900..=2023 |> Iter.filter(fn year -> !Date.leap_year?(year)) |> Iter.to_list()
 
 /// Whether two of `birthdates` fall on the same day of the year, whatever
 /// the years.
@@ -73,10 +73,6 @@ fn first_of_january(year: Int) -> Date {
         Ok(date) -> date
         Err(_) -> unreachable "1 January is a date in every year"
     }
-}
-
-fn leap_year?(year: Int) -> Bool {
-    Result.ok?(Date.new(year, 2, 29))
 }
 
 // FILE: baffling_birthdays_test.nomi
@@ -159,7 +155,7 @@ group "random birthdates" {
     }
 
     test "years are not leap years", birthdates {
-        refute birthdates |> Iter.any?(fn date -> Result.ok?(Date.new(Date.year(date), 2, 29)))
+        refute birthdates |> Iter.any?(fn date -> Date.leap_year?(Date.year(date)))
     }
 
     test "months are random", birthdates {
@@ -191,13 +187,7 @@ test "estimated probability of at least one shared birthday" {
 
 - Birthdates are `std/calendar` `Date`s, written in the tests as `` Date`2000-01-01` `` literals, which the compiler checks. `shared_birthday?` maps each date to its `#(month, day)` and compares the size of the set with the size of the group.
 - Randomness is `std/random`'s. `random_birthdates` and `estimated_probability_of_shared_birthday` answer `Generator`s, and the tests run them against one fixed `Seed`, so every run checks the same draws.
-- A birthdate is a uniformly random day, 0 to 364 days after 1 January, of a year drawn from `common_years`, the years 1900 to 2023 without a 29 February. Drawing the year first and the day second keeps every day of the year equally likely, with no 29 February to correct for.
+- A birthdate is a uniformly random day, 0 to 364 days after 1 January, of a year drawn from `common_years`, the years 1900 to 2023 that `Date.leap_year?` says have no 29 February. Drawing the year first and the day second keeps every day of the year equally likely, with no 29 February to correct for.
 - The estimate draws `trials` groups (10,000 by default), checks each with `shared_birthday?`, and answers the percentage that share. The canonical expectations are the exact probabilities; the tests accept an estimate within one percentage point, which the canonical comments leave to the track.
 - The canonical "generate requested number of birthdates" case names no size; the test draws groups of 1 to 20. The other three random cases share one group of 100, drawn in the group's `setup`.
 - The shared-birthday and estimate cases are `subtests` tables named by the description column; the random-birthdates cases are a `group` of that name, since each checks something different of the same draw.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **Not in the standard library.** `std/calendar` has no leap-year test. `leap_year?` asks whether 29 February is a date, `Result.ok?(Date.new(year, 2, 29))`, and the test of the years does the same. Elixir has `Date.leap_year?/1`, Python `calendar.isleap` and Rust's chrono `NaiveDate::leap_year`.

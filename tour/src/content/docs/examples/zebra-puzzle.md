@@ -7,7 +7,7 @@ description: "Solve the zebra puzzle: from fifteen statements about five houses,
 
 Solve the zebra puzzle: from fifteen statements about five houses, find who drinks water and who owns the zebra.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/zebra-puzzle) (MIT). Listed under [Games & Simulation](/examples/?subject=games-and-simulation).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/zebra-puzzle) (MIT). Listed under [Games & Simulation](/examples/?subject=games-and-simulation).
 
 ```nomi-run
 // FILE: zebra_puzzle.nomi
@@ -39,7 +39,8 @@ typealias Order #(Int, Int, Int, Int, Int)
 
 /// Every way to put five values in five houses.
 once orders: List<Order> =
-    permutations([0, 1, 2, 3, 4])
+    0..=4
+    |> Iter.permutations()
     |> Iter.map(fn houses -> {
         [a, b, c, d, e] = houses else {
             unreachable "a permutation of five houses has five"
@@ -158,22 +159,6 @@ fn next_to?(one: Int, other: Int) -> Bool {
     Int.abs(one - other) == 1
 }
 
-/// Every order of `items`.
-fn permutations(items: List<Int>) -> List<List<Int>> {
-    case items {
-        [] ->
-            [[]]
-
-        _ ->
-            items
-            |> Iter.flat_map(fn item -> {
-                rest = items |> Iter.filter(&(&1 != item)) |> Iter.to_list()
-                permutations(rest) |> Iter.map(fn order -> [item, ..order])
-            })
-            |> Iter.to_list()
-    }
-}
-
 // FILE: zebra_puzzle_test.nomi
 import zebra_puzzle.{self, Nationality}
 
@@ -193,11 +178,5 @@ test "resident who owns zebra" {
 - The search adds one attribute at a time: the color orders that fit statement 6, then `add_nations`, `add_drinks`, `add_hobbies` and `add_pets`, each a `flat_map` stage answering every way to extend what came before that fits the statements about the attributes it can now see. Ordering the stages by which statements become checkable prunes the 120⁵ combinations to a few thousand.
 - Each stage carries what came before as a tuple of orders, `#(colors, nations, drinks)`, and takes it apart in its parameter pattern.
 - The puzzle has one solution, so `solve` takes the list of solutions apart with `[solution]`, and anything else is an `unreachable` that says so.
-- `orders` is a `once` of the 120 permutations of the five houses, computed once and shared by every stage. `permutations` is written here; see Friction.
+- `orders` is a `once` of the 120 permutations of the five houses, computed once and shared by every stage. They come from std's `Iter.permutations`.
 - `resident` finds the nationality in a house with guarded arms, one per nationality.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **Not in the standard library.** std has no permutations, so the solution writes `permutations` as a recursion over the list that removes each item in turn. Python has `itertools.permutations`, Rust's itertools `permutations`, and Haskell `Data.List.permutations`.

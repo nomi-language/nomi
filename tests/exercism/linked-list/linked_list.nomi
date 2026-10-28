@@ -58,19 +58,10 @@ impl LinkedList<T> {
         }
     }
 
-    /// `list` without the first value equal to `value`; `list` itself when
+    /// `list` without the first value equal to `value`; the same values when
     /// there is none.
     pub fn delete(list: LinkedList<T>, value: T) -> LinkedList<T> where T: Equatable {
-        values = Iter.to_list(list)
-
-        Some(index) = Iter.find_index(values, &(&1 == value)) else {
-            return list
-        }
-
-        before = values |> Iter.take(index) |> Iter.to_list()
-        after = values |> Iter.drop(index + 1) |> Iter.to_list()
-
-        #LinkedList{front: List.concat(before, after), back: []}
+        #LinkedList{front: list |> Iter.to_list() |> List.remove(value), back: []}
     }
 }
 

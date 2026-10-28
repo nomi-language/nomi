@@ -19,9 +19,6 @@ pub struct Prism {
 /// it the prism is, and still be hit: a thousandth of a radian.
 once tolerance = 0.001
 
-/// π, the angle of the negative x axis in radians.
-once pi = Float.atan2(0.0, -1.0)
-
 /// The ids of the prisms the beam from `start` hits, in order, until it
 /// leaves the array.
 //! prisms = [#Prism{id: 1, x: 10.0, y: 0.0, angle: 0.0}]
@@ -48,7 +45,7 @@ fn trace(beam: Laser, from: Maybe<Int>, prisms: List<Prism>, hits: List<Int>) ->
 /// The nearest prism ahead of `beam` on its line, other than the one it
 /// leaves.
 fn next_hit(beam: Laser, from: Maybe<Int>, prisms: List<Prism>) -> Maybe<Prism> {
-    radians = beam.angle * pi / 180.0
+    radians = beam.angle * Float.pi / 180.0
     across = Float.cos(radians)
     up = Float.sin(radians)
 
