@@ -1400,12 +1400,17 @@ func (n *RangeLit) LineNum() int   { return n.Line }
 // A bound alias is usable only in `where` bounds (`where T: Name`) and in
 // other bound-alias definitions; using it as a value type is rejected by the
 // checker.
+//
+// A type alias may be generic (`typealias Lookup<V> Map<String, V>`):
+// TypeParams names its parameters, and a use `Lookup<Int>` is the target
+// with each parameter replaced by its argument. A bound alias takes none.
 type TypeAlias struct {
 	TriviaCarrier
 	SpanCarrier
 	AttachedTests  []AttachedTest // prompt tests attached to this declaration
 	Name           string
 	Public         bool
+	TypeParams     []TypeParam
 	TargetTypeExpr TypeExpr   // structured target type (single-type alias)
 	Bounds         []TypeExpr // bound list when RHS is `A and B` (bound alias)
 	Doc            string

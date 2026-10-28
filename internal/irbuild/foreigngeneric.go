@@ -133,6 +133,26 @@ func (g *gen) instanceOwner(src *typeDef) *typeOwner {
 // local template's instance is emitted into this package, and an imported
 // one's into the owner's and named here through an alias.
 func (g *gen) genericTemplateNamed(name string) (*genericTemplate, func([]kind) (kind, bool), bool) {
+	// A GENERIC `typealias` written bare names the template its target
+	// instantiates with its parameters in order (`typealias Boxed<T> Box<T>`
+	// makes `#Boxed{inner: 1}` a `Box` literal). See typealias.go.
+	if ga := g.genericAliasNamed(name); ga != nil {
+		target, origin, ok := shellName(ga)
+		if !ok {
+			return nil, nil, false
+		}
+		if origin == "" || origin == g.srcFA().Origin {
+			return g.genericTemplateNamed(target)
+		}
+		// Declared in another file, which this one need not import: found
+		// by the declaring file's origin, as an instance the checker solved
+		// is (foreignTemplateAt).
+		ref, found := g.foreignTemplateAt(origin, target)
+		if !found {
+			return nil, nil, false
+		}
+		return ref.tpl, func(args []kind) (kind, bool) { return g.instantiateForeign(ref, args) }, true
+	}
 	tpl := g.blockLocalTemplate(name)
 	if tpl == nil {
 		tpl = g.genericTemplates[name]

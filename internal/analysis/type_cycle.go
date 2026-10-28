@@ -202,8 +202,17 @@ func typeAliasCycles(nodes []ast.Node) (map[*ast.TypeAlias]bool, []TypeError) {
 		}
 		state[n] = visiting
 		stack = append(stack, n)
+		params := map[string]bool{}
+		for _, tp := range n.TypeParams {
+			params[tp.Name] = true
+		}
 		forEachTypeAliasTarget(n, func(te ast.TypeExpr) {
 			typeExprNames(te, func(name string) {
+				if params[name] {
+					// The alias's own parameter, which shadows any type
+					// of that name in the target.
+					return
+				}
 				if dep := byName[name]; dep != nil {
 					visit(dep)
 				}
@@ -230,7 +239,8 @@ func forEachTypeAliasTarget(n *ast.TypeAlias, f func(ast.TypeExpr)) {
 	}
 }
 
-// typeExprNames calls f with every unqualified type name te writes.
+// typeExprNames calls f with every unqualified type name te writes,
+// arguments of a qualified name included.
 func typeExprNames(te ast.TypeExpr, f func(string)) {
 	switch t := te.(type) {
 	case *ast.SimpleType:
@@ -239,6 +249,14 @@ func typeExprNames(te ast.TypeExpr, f func(string)) {
 		f(t.Name)
 		for _, p := range t.Params {
 			typeExprNames(p, f)
+		}
+	case *ast.QualifiedType:
+		// The qualified name is another file's, but its arguments are
+		// written here: `tables.Lookup<List<X>>` writes `X`.
+		if g, ok := t.Member.(*ast.GenericType); ok {
+			for _, p := range g.Params {
+				typeExprNames(p, f)
+			}
 		}
 	case *ast.FuncType:
 		for _, p := range t.Params {

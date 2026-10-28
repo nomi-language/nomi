@@ -667,6 +667,38 @@ func TestHover_TypeAlias(t *testing.T) {
 	}
 }
 
+func TestHover_GenericTypeAlias(t *testing.T) {
+	sym := buildSymbol("typealias Lookup<V> Map<String, V>", "Lookup")
+	if sym == nil {
+		t.Fatal("symbol not found")
+	}
+	result := renderHover(sym)
+	expected := "```nomi\ntypealias Lookup<V> Map<String, V>\n```"
+	if result != expected {
+		t.Errorf("got:\n%s\n\nexpected:\n%s", result, expected)
+	}
+}
+
+// A generic alias's use and its target's parameter each record a reference
+// to their declaration, which hover and go-to-definition read.
+func TestHover_GenericTypeAliasReferences(t *testing.T) {
+	src := `typealias Lookup<V> Map<String, V>
+fn ages() -> Lookup<Int> { %{"Ada" => 36} }`
+	tokens := lexer.Lex(src)
+	nodes, _ := parser.ParseWithRecovery(tokens)
+	fa := buildFile(nodes)
+	analysis.BuildTypes(fa, nodes)
+
+	param := fa.References[analysis.Pos{Line: 1, Col: 33}]
+	if param == nil || param.Name != "V" || param.Pos != (analysis.Pos{Line: 1, Col: 18}) {
+		t.Errorf("the target's `V` refers to %+v, want the parameter at 1:18", param)
+	}
+	use := fa.References[analysis.Pos{Line: 2, Col: 14}]
+	if use == nil || use.Name != "Lookup" || use.Kind != analysis.SymbolTypeAlias || use.Pos != (analysis.Pos{Line: 1, Col: 11}) {
+		t.Errorf("the use of `Lookup` refers to %+v, want the alias at 1:11", use)
+	}
+}
+
 func TestHover_Once(t *testing.T) {
 	sym := buildSymbol("/// The answer.\nonce answer = 42", "answer")
 	if sym == nil {

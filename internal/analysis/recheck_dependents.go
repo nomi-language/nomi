@@ -54,6 +54,11 @@ func implsFingerprint(nodes []ast.Node) string {
 			b.WriteString(n.NodeType())
 			b.WriteByte(' ')
 			b.WriteString(v.FieldByName("Name").String())
+			if _, isAlias := n.(*ast.TypeAlias); isAlias {
+				// An alias declares no type, so its parameters key no
+				// impl: `Lookup<Int>` is its target.
+				break
+			}
 			if tp := v.FieldByName("TypeParams"); tp.IsValid() {
 				fingerprintValue(&b, tp)
 			}

@@ -5321,9 +5321,11 @@ fn get_ages() -> Lookup<Int> {
 }
 ```
 
-> **Status: not yet implemented.** Non-generic aliases work end-to-end.
-> Generic aliases — `typealias Name<T> ...` — are a hard parse error at the
-> `<`: `expected type name, got LT`. Track via `feature-status.md`.
+A generic alias is substitution and nothing more: `Lookup<Int>` is `Map<String, Int>`, with no identity of its own, wherever it is written, in the declaring file, through an import (`tables.Lookup<Int>`) or inside a block. Every use writes all of its arguments, so `fn f(t: Lookup)` is the error `` `Lookup` expects 1 type argument, got 0 ``, as for any generic type. Every parameter must appear in the target: `typealias Count<T> Int` is an error, since `Count<Int>` and `Count<String>` would be one type. The cycle rule above holds through the arguments too: `typealias Nest<T> List<Nest<Int>>` refers to itself.
+
+An alias's parameters take no bounds, neither inline (`<T: Display>`) nor in a `where` clause; both are parse errors. The alias is its target with the arguments written in, so whatever the target's own types require of an argument is checked where the alias is used, as if the target were written there. A bound alias (`typealias Name A and B`) takes no parameters.
+
+A struct literal's type name, a pattern's head and a variant's qualifier write no type arguments; they come from the values. There a generic alias whose target is a generic struct or enum with the alias's parameters in order (`typealias Boxed<T> Box<T>`) stands for that declaration, so `#Boxed{inner: 1}`, `#Boxed{inner} = b` and `Branch.Leaf` under `typealias Branch<T> Tree<T>` are `Box` and `Tree` spellings. Any other generic alias needs its arguments there too: `#IntSecond{a: 1, b: 2}` under `typealias IntSecond<T> Pair<T, Int>` is the arity error; name the target instead.
 
 Use `typealias` for readability shortcuts. Use `type` when you want a new, incompatible type with its own identity:
 

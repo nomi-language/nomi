@@ -2143,7 +2143,7 @@ func (b *builder) defineTypeAlias(n *ast.TypeAlias, scope *Scope) {
 			b.walkTypeExpr(bound, scope)
 		}
 	} else {
-		b.walkTypeExpr(n.TargetTypeExpr, scope)
+		b.walkTypeExpr(n.TargetTypeExpr, b.defineTypeParams(n.TypeParams, scope))
 	}
 }
 
@@ -2497,7 +2497,7 @@ func (b *builder) defineSymbolAnnotations(node ast.Node, scope *Scope) {
 				b.walkTypeExpr(bound, scope)
 			}
 		} else {
-			b.walkTypeExpr(n.TargetTypeExpr, scope)
+			b.walkTypeExpr(n.TargetTypeExpr, b.defineTypeParams(n.TypeParams, scope))
 		}
 
 	case *ast.InterfaceDef:

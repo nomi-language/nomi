@@ -12919,7 +12919,7 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 	}
 
 	if tqTypeName != "" {
-		if et, ok := c.reg.Lookup(tqTypeName).(*EnumType); ok && et != nil {
+		if et, ok := c.lookupQualifierType(tqTypeName).(*EnumType); ok && et != nil {
 			if ty := qualifiedEnumVariantAccessType(et, n.Field.Name); ty != nil {
 				return ty
 			}
@@ -12965,7 +12965,7 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 	}
 	if tqTypeName != "" {
 		if c.reg.Lookup(tqTypeName) != nil || c.reg.Lookup(tqBaseName) != nil {
-			if st, isStruct := c.reg.Lookup(tqTypeName).(*StructType); isStruct {
+			if st, isStruct := c.lookupQualifierType(tqTypeName).(*StructType); isStruct {
 				if _, isField := scopedField(st, n.Field.Name); isField {
 					// `Settings.tag` names a field: it is an application
 					// read once some entry boot returns Settings, and none
@@ -14476,7 +14476,7 @@ func (c *checker) checkPatternQualifier(qt *ast.QualifiedType, expectedTy Type) 
 	if qt.Module == "" || IsSynthesizedLine(qt.ModuleLine) {
 		return true
 	}
-	named := c.reg.Lookup(qt.Module)
+	named := c.lookupQualifierType(qt.Module)
 	if named == nil {
 		// The builder records at the qualifier whatever name is in scope
 		// under that spelling, a type or not: `Of.Square` over a Shape
@@ -14523,6 +14523,33 @@ func (c *checker) checkPatternQualifier(qt *ast.QualifiedType, expectedTy Type) 
 	}
 	c.report(e)
 	return false
+}
+
+// namesGenericAlias reports whether te is a bare name the registry holds as
+// a generic typealias.
+func (c *checker) namesGenericAlias(te ast.TypeExpr) bool {
+	st, ok := te.(*ast.SimpleType)
+	if !ok {
+		return false
+	}
+	_, isAlias := c.reg.Lookup(st.Name).(*GenericAliasType)
+	return isAlias
+}
+
+// lookupQualifierType is the type a type name written as a qualifier
+// (`Shape.Dot`, a pattern's `Shape.Dot`) names. A generic typealias written
+// there has no arguments, so it names the generic declaration its target
+// instantiates with its parameters in order (GenericAliasType.Shell), as a
+// struct literal's type name does; any other generic alias stays itself and
+// names no member.
+func (c *checker) lookupQualifierType(name string) Type {
+	t := c.reg.Lookup(name)
+	if ga, ok := t.(*GenericAliasType); ok {
+		if shell, ok := ga.Shell(); ok {
+			return shell
+		}
+	}
+	return t
 }
 
 // patternQualifierSymbolIsType reports whether sym, the symbol the builder
@@ -16716,6 +16743,16 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 		return &AnonStructType{Fields: fields}
 	}
 	resolved, err := ResolveTypeExpr(n.TypeName, c.reg, nil, c.fa.References)
+	if te, isTypeErr := err.(TypeError); isTypeErr && c.namesGenericAlias(n.TypeName) {
+		// `#P{...}` over a generic alias that is not its target's declaration
+		// (`typealias P<T> Pair<T, Int>`): its arguments cannot be written
+		// here, so the literal names the target instead.
+		c.report(te.WithHint("name the alias's target type in the literal"))
+		for _, f := range n.Fields {
+			c.checkNode(f.Value)
+		}
+		return nil
+	}
 	if err != nil {
 		// Enum-qualified struct variant: `#Error.HttpError{...}`, and with the
 		// parser's module-qualified chain, `random.Error.OsEntropy{...}` — the
@@ -16723,7 +16760,7 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 		// serves both. This is the branch that validated nothing; it now goes
 		// through the same validator as every other spelling.
 		if qt, ok := n.TypeName.(*ast.QualifiedType); ok {
-			if enumTy, isEnum := c.reg.Lookup(qt.Module).(*EnumType); isEnum && enumTy != nil {
+			if enumTy, isEnum := c.lookupQualifierType(qt.Module).(*EnumType); isEnum && enumTy != nil {
 				name, line, col := "", n.Line, n.Col
 				if sm, ok := qt.Member.(*ast.SimpleType); ok {
 					name, line, col = sm.Name, sm.Line, sm.Col

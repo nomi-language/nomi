@@ -1,0 +1,20 @@
+//# Generic type aliases another file imports: a map shape, a tuple, and
+//# aliases over a generic struct and enum declared beside them.
+
+pub struct Box<T> {
+    inner: T
+}
+
+pub enum Tree<T> {
+    Leaf
+    Node T
+}
+
+pub typealias Lookup<V> Map<String, V>
+pub typealias Both<A, B> #(A, B)
+pub typealias Boxed<T> Box<T>
+pub typealias Branch<T> Tree<T>
+
+pub fn ages() -> Lookup<Int> {
+    %{"Ada" => 36, "Grace" => 45}
+}

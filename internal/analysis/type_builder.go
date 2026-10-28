@@ -1765,6 +1765,9 @@ func buildTypeAlias(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeAlias) []Typ
 	if n.TargetTypeExpr == nil {
 		return nil
 	}
+	if len(n.TypeParams) > 0 {
+		return buildGenericTypeAlias(fa, reg, n, sym)
+	}
 	resolved, err := ResolveDeclaredType(n.TargetTypeExpr, reg, nil, fa.References)
 	if err != nil {
 		if te, ok := err.(TypeError); ok {
@@ -1778,6 +1781,50 @@ func buildTypeAlias(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeAlias) []Typ
 	}
 	reg.Register(n.Name, resolved)
 	return nil
+}
+
+// buildGenericTypeAlias builds `typealias Name<T, ...> Target`: the target
+// resolved with the parameters in scope, registered as a GenericAliasType
+// that each use instantiates. A parameter the target never names is an
+// error, since `Name<Int>` and `Name<String>` would then be one type.
+func buildGenericTypeAlias(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeAlias, sym *Symbol) []TypeError {
+	var errs []TypeError
+	seen := map[string]bool{}
+	for _, tp := range n.TypeParams {
+		if seen[tp.Name] {
+			errs = append(errs, TypeError{Line: tp.Line, Col: tp.Col, Message: fmt.Sprintf("duplicate type parameter `%s` in typealias `%s`", tp.Name, n.Name)})
+		}
+		seen[tp.Name] = true
+	}
+	tp := buildTypeParamsWithFA(n.TypeParams, reg, fa)
+	used := map[string]bool{}
+	typeExprNames(n.TargetTypeExpr, func(name string) { used[name] = true })
+	for _, p := range n.TypeParams {
+		if !used[p.Name] {
+			errs = append(errs, TypeError{
+				Line: p.Line, Col: p.Col,
+				Message: fmt.Sprintf("type parameter `%s` is not used in the target of typealias `%s`, so every `%s<...>` would be the same type whatever `%s` is", p.Name, n.Name, n.Name, p.Name),
+				Hints:   []string{fmt.Sprintf("remove `%s` from the type parameters, or use it in the target", p.Name)},
+			})
+		}
+	}
+	resolved, err := ResolveDeclaredType(n.TargetTypeExpr, reg, tp, fa.References)
+	if err != nil {
+		if te, ok := err.(TypeError); ok {
+			errs = append(errs, te)
+		}
+		return errs
+	}
+	params := make([]*TypeParam_, len(n.TypeParams))
+	for i, p := range n.TypeParams {
+		params[i] = tp[p.Name]
+	}
+	ga := &GenericAliasType{Name_: n.Name, Params: params, Target: resolved}
+	if sym != nil {
+		sym.Type = ga
+	}
+	reg.Register(n.Name, ga)
+	return errs
 }
 
 func buildFuncType(fa *FileAnalysis, reg *TypeRegistry, n *ast.FuncDef) []TypeError {

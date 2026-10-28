@@ -439,6 +439,72 @@ type BoundAliasType struct {
 func (t *BoundAliasType) String() string { return t.Name_ }
 func (t *BoundAliasType) typeTag()       {}
 
+// GenericAliasType is a generic `typealias Name<T, ...> Target`, the entry
+// its name has in a type registry. It is never a value's type: every use
+// writes its arguments (`Lookup<Int>`), and resolveTypeExpr answers the
+// target with each parameter replaced by its argument (Instantiate), so
+// `Lookup<Int>` is `Map<String, Int>` and nothing else.
+type GenericAliasType struct {
+	Name_  string
+	Params []*TypeParam_
+	Target Type
+}
+
+func (t *GenericAliasType) String() string {
+	names := make([]string, len(t.Params))
+	for i, p := range t.Params {
+		names[i] = p.Name_
+	}
+	return t.Name_ + "<" + strings.Join(names, ", ") + ">"
+}
+func (t *GenericAliasType) typeTag() {}
+
+// Instantiate is the alias's target with its parameters replaced by args,
+// which must be as many as the parameters.
+func (t *GenericAliasType) Instantiate(args []Type) Type {
+	subs := make(map[*TypeParam_]Type, len(t.Params))
+	for i, p := range t.Params {
+		subs[p] = args[i]
+	}
+	return Substitute(t.Target, subs)
+}
+
+// Shell answers the target as the uninstantiated declaration it
+// instantiates, when the target is a generic struct or enum whose arguments
+// are the alias's parameters in order (`typealias P<T> Box<T>`). A struct
+// literal's type name and a pattern's head write no arguments and take
+// them from the values, so there such an alias is the declaration itself.
+func (t *GenericAliasType) Shell() (Type, bool) {
+	var args []Type
+	switch n := t.Target.(type) {
+	case *StructType:
+		args = n.TypeArgs
+	case *EnumType:
+		args = n.TypeArgs
+	default:
+		return nil, false
+	}
+	if len(args) != len(t.Params) {
+		return nil, false
+	}
+	for i, a := range args {
+		if a != Type(t.Params[i]) {
+			return nil, false
+		}
+	}
+	switch n := t.Target.(type) {
+	case *StructType:
+		shell := *n
+		shell.TypeArgs = nil
+		return &shell, true
+	case *EnumType:
+		shell := *n
+		shell.TypeArgs = nil
+		return &shell, true
+	}
+	return nil, false
+}
+
 // TypeVar represents a type variable used during type inference.
 type TypeVar struct {
 	ID       int

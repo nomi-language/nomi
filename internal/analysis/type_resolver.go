@@ -93,6 +93,9 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 		}
 		// Then check registry.
 		if t := reg.Lookup(n.Name); t != nil {
+			if ga, ok := t.(*GenericAliasType); ok {
+				return bareGenericAlias(ga, n.Line, n.Col, declared)
+			}
 			if declared {
 				if terr := checkGenericArity(t, n.Line, n.Col); terr != nil {
 					return nil, *terr
@@ -150,6 +153,14 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 		default:
 			// Look up base type in registry and instantiate with type args.
 			if t := reg.Lookup(n.Name); t != nil {
+				if ga, ok := t.(*GenericAliasType); ok {
+					// An alias has no arguments to recover, so its arity is
+					// checked wherever it is written.
+					if terr := checkGenericArityArgs(ga, len(args), n.Line, n.Col); terr != nil {
+						return nil, *terr
+					}
+					return ga.Instantiate(args), nil
+				}
 				if declared {
 					if terr := checkGenericArityArgs(t, len(args), n.Line, n.Col); terr != nil {
 						return nil, *terr
@@ -243,6 +254,9 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 		// Look up by full dotted name — the registry stores module-qualified types this way.
 		qualName := n.TypeString()
 		if t := reg.Lookup(qualName); t != nil {
+			if ga, ok := t.(*GenericAliasType); ok {
+				return bareGenericAlias(ga, n.ModuleLine, n.ModuleCol, declared)
+			}
 			if declared {
 				if terr := checkGenericArity(t, n.ModuleLine, n.ModuleCol); terr != nil {
 					return nil, *terr
@@ -322,6 +336,22 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 	default:
 		return nil, fmt.Errorf("unsupported TypeExpr node: %T", te)
 	}
+}
+
+// bareGenericAlias answers a generic alias written with no arguments. In a
+// declaration that is the arity error any generic type gets. Where the
+// arguments are recovered from values (a struct literal's type name, a
+// pattern's head), an alias whose target is the declaration it
+// instantiates with the alias's parameters in order stands for that
+// declaration; any other alias still needs its arguments, which such a
+// position cannot spell, so it is the same arity error.
+func bareGenericAlias(ga *GenericAliasType, line, col int, declared bool) (Type, error) {
+	if !declared {
+		if shell, ok := ga.Shell(); ok {
+			return shell, nil
+		}
+	}
+	return nil, *checkGenericArity(ga, line, col)
 }
 
 // unknownTypeError is the error for a type name written at line:col that

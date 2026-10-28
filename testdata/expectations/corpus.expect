@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 500
-declared-cases 2538
+records 502
+declared-cases 2546
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1517,6 +1517,27 @@ T ok <root>/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi 
 T ok <root>/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi :: an inherent function with no receiver operand takes the solved instance
 T ok <root>/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi :: a generic enum with an inherent impl
 T test result: ok. 4 passed, 0 failed
+T
+C 10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi
+E 0
+N 8
+H 3952a2d4426a4782812e2770539ef0798fa39b5dc388133962b8a4992948847b
+T ok <root>/tests/10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi :: an imported alias is its target
+T ok <root>/tests/10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi :: an alias over a function type and over another alias
+T ok <root>/tests/10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi :: an alias over a tuple swaps its arguments
+T ok <root>/tests/10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi :: a bare alias names its target's declaration
+T ok <root>/tests/10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi :: a block-local generic alias
+T ok <root>/tests/10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi :: a generic alias needs its arguments
+T ok <root>/tests/10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi :: every parameter of a generic alias appears in its target
+T ok <root>/tests/10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi :: a generic alias that names itself is an error
+T test result: ok. 8 passed, 0 failed
+T
+C 10-generics-and-type-wrappers/generic_typealias/tables.nomi
+E 1
+N 0
+H 9bc631b1dbd1dcb1fccf4325e0ecf583af7ee3cb8b854d76fa722ae4c85f6948
+T --- stderr ---
+T nomi run: <root>/tests/10-generics-and-type-wrappers/generic_typealias/tables.nomi declares no `fn main`, so there is no program to run
 T
 C 10-generics-and-type-wrappers/generics_test.nomi
 E 0

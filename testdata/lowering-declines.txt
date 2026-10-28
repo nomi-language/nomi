@@ -88,10 +88,15 @@ d	gen.importGenericInstance | false | !src.lowerable#1	foreigngeneric.go:59	-	ne
 d	gen.importGenericInstance | false | !d.lowerable#1	foreigngeneric.go:67	-	needs a cached mirror of an unlowerable foreign generic instance; no reproducer found
 b	gen.importGenericInstance | false | o == nil#1	foreigngeneric.go:74	-	instanceOwner is nil only for a template that is not another file's, which importGenericInstance is never asked for
 d	gen.importGenericInstance | false | !d.lowerable#2	foreigngeneric.go:88	-	needs a foreign generic instance whose mirror is unlowerable; lib.Box<Unit>/Holder<Int> etc. lower
-a	gen.foreignTemplate | false | g.reg == nil#1	foreigngeneric.go:168	expect,irbuild,projectgen,vmhost	
-a	gen.foreignTemplateOf | false | o == nil ¦¦ o.unit == g.fileUnit#1	foreigngeneric.go:213	expect,irbuild,projectgen,vmhost	
-b	gen.foreignTemplateOf | false | src == nil#1	foreigngeneric.go:220	-	defensive fence: every unit has a gen in the registry after ensureTypes succeeds
-a	gen.foreignTemplateOf | false | tpl == nil#1	foreigngeneric.go:224	expect,irbuild,projectgen,vmhost	
+b	gen.genericTemplateNamed | false | !ok#1	foreigngeneric.go:142	-	a generic typealias written bare whose target is not its declaration with the alias parameters in order is the checker's arity error (`IntSecond` expects 1 type argument, got 0)
+a	gen.foreignTemplate | false | g.reg == nil#1	foreigngeneric.go:188	expect,irbuild,projectgen,vmhost	
+?	gen.foreignTemplateAt | false | g.reg == nil ¦¦ origin == ""#1	foreigngeneric.go:207	?	
+?	gen.foreignTemplateAt | false | tpl == nil ¦¦ tpl.decl == nil#1	foreigngeneric.go:218	?	
+?	gen.foreignTemplateAt | false | o == nil ¦¦ o.unit != unit#1	foreigngeneric.go:222	?	
+?	gen.foreignTemplateAt | false | unguarded#1	foreigngeneric.go:226	?	
+a	gen.foreignTemplateOf | false | o == nil ¦¦ o.unit == g.fileUnit#1	foreigngeneric.go:233	expect,irbuild,projectgen,vmhost	
+b	gen.foreignTemplateOf | false | src == nil#1	foreigngeneric.go:240	-	defensive fence: every unit has a gen in the registry after ensureTypes succeeds
+a	gen.foreignTemplateOf | false | tpl == nil#1	foreigngeneric.go:244	expect,irbuild,projectgen,vmhost	
 b	gen.checkedRefKinds | false | g.fa == nil#1	funcref.go:62	-	defensive fence: g.fa is set for every program file the builder lowers
 b	gen.checkedRefKinds | false | sym == nil#1	funcref.go:67	-	the checker records a Reference at every resolved callee/function-value position
 b	gen.funcTypeKinds | false | ft == nil ¦¦ len(ft.Params) != arity ¦¦ irUnsolvedType(ft.Return)#1	funcref.go:77	-	checker rejects unsolved generic references: "cannot infer type parameter T of generic function 'x' used as a value"; arity always matches the declaration
