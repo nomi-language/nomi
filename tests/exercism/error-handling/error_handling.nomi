@@ -39,8 +39,7 @@ pub fn parse_trusted(text: String) -> Int {
 pub fn sum_lines(reader: Reader) -> Result<Int, Error> {
     defer Reader.close_quietly(reader)
 
-    sum = try total(reader, parse)
-    Ok(sum)
+    total(reader, parse)
 }
 
 /// The sum of the numbers on the lines of `reader`, each of which the
@@ -49,8 +48,7 @@ pub fn sum_lines(reader: Reader) -> Result<Int, Error> {
 pub fn sum_trusted_lines(reader: Reader) -> Result<Int, Error> {
     defer Reader.close_quietly(reader)
 
-    sum = try total(reader, fn line -> Ok(parse_trusted(line)))
-    Ok(sum)
+    total(reader, fn line -> Ok(parse_trusted(line)))
 }
 
 /// The sum of what `read` makes of each line still in `reader`.

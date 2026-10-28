@@ -3770,7 +3770,7 @@ Non-tail recursion is allowed; it suits bounded-depth data like trees. For itera
 
 **Diagnostics.** Tail calls do not appear as separate frames in error reporting. When an error fires inside a tail-recursive function, the trace shows one frame regardless of how deep the iteration ran — that is the cost of constant stack space.
 
-**Deferred calls.** A tail call leaves its function before the callee runs. In a function with pending `defer` registrations, the tail call's arguments are evaluated first, then the function's deferred calls run, most recent first, and then the callee runs:
+**Deferred calls.** A call in tail position while a `defer` registered in a block around it is still pending is an ordinary call, not a tail call. The deferred calls run when their block ends, which is after the call returns, so the function keeps its frame until then:
 
 ```nomi
 import std/io
@@ -3794,7 +3794,7 @@ fn main() {
 }
 ```
 
-`down(1)` prints `enter 1`, `leave 1`, `enter 0`, `leave 0`.
+`down(1)` prints `enter 1`, `enter 0`, `leave 0`, `leave 1`: each `leave` runs after the call below it has returned. Recursion that registers a `defer` at each step therefore keeps a frame per step and counts toward the limit in *Recursion depth*; a `defer` in a block that has ended, such as one branch of an earlier `if`, is not pending.
 
 ### Recursion depth
 

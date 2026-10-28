@@ -245,7 +245,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
 </tr>
 <tr data-subject="parsing-and-validation" data-chapters="functions-and-lambdas pipes scalars-and-strings structs-enums-distinct pattern-matching interfaces-and-dispatch">
-<td><a href="/examples/error-handling/">Error Handling</a> <a class="nomi-rough-badge" href="/examples/error-handling/#rough-edges">rough edges</a></td>
+<td><a href="/examples/error-handling/">Error Handling</a></td>
 <td>Parsing &amp; Validation</td>
 <td>Report failure in the ways the language offers, and release a resource whichever way the work using it ends.</td>
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a>, <a href="/interfaces-and-dispatch/">Interfaces &amp; Dispatch</a></td>

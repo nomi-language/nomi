@@ -7,7 +7,7 @@ description: "Report failure in the ways the language offers, and release a reso
 
 Report failure in the ways the language offers, and release a resource whichever way the work using it ends.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/error-handling) (MIT). Listed under [Parsing & Validation](/examples/?subject=parsing-and-validation).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/error-handling) (MIT). Listed under [Parsing & Validation](/examples/?subject=parsing-and-validation).
 
 ```nomi-run
 // FILE: error_handling.nomi
@@ -52,8 +52,7 @@ pub fn parse_trusted(text: String) -> Int {
 pub fn sum_lines(reader: Reader) -> Result<Int, Error> {
     defer Reader.close_quietly(reader)
 
-    sum = try total(reader, parse)
-    Ok(sum)
+    total(reader, parse)
 }
 
 /// The sum of the numbers on the lines of `reader`, each of which the
@@ -62,8 +61,7 @@ pub fn sum_lines(reader: Reader) -> Result<Int, Error> {
 pub fn sum_trusted_lines(reader: Reader) -> Result<Int, Error> {
     defer Reader.close_quietly(reader)
 
-    sum = try total(reader, fn line -> Ok(parse_trusted(line)))
-    Ok(sum)
+    total(reader, fn line -> Ok(parse_trusted(line)))
 }
 
 /// The sum of what `read` makes of each line still in `reader`.
@@ -139,12 +137,6 @@ test "a resource is released when the work traps" {
 
 - Adapted: the exercise has no canonical data; each track sets its own tests, and most ask for an exception to be thrown and caught, a "none" result, a success-or-failure result, and a file-like object closed on success and on an exception. Nomi has no exceptions, and a trap is never caught inside the program. This port keeps the tests' shape, after the Python track's five: a missing answer is `None` (`number`), a failure the caller handles is an `Err` (`parse`), a broken promise traps (`parse_trusted`, seen from outside as a spawned task's `Failed` outcome), and a resource is released when the work succeeds, fails or traps.
 - The resource is a real one, a `std/io` `Reader` over text, so the tests need no fake that records being closed: reading from a closed reader is refused with `io.Error.Closed`, which `closed?` checks.
-- `sum_lines` and `sum_trusted_lines` register `defer Reader.close_quietly(reader)` first, so the reader is closed on every way out of the function: the sum, an `Err` from `try`, and a trap. The sum is bound and then returned, `sum = try total(...)` and `Ok(sum)`, rather than returned as the tail call `total(reader, parse)`: a function's deferred calls run before its tail call's callee, so the reader would be closed before it was read.
+- `sum_lines` and `sum_trusted_lines` register `defer Reader.close_quietly(reader)` first, so the reader is closed on every way out of the function: the sum, an `Err` from `total`, and a trap. Each answers `total(...)` directly; a call made while a `defer` is pending is an ordinary call, so the reader is closed after `total` has read it.
 - The trap is an `unreachable` with the broken promise as its reason, the form the spec gives a caller's broken invariant. A test spawns the trapping call in a `concurrent` block and checks `Task.outcome` is `.Failed(_)`, the one place a program can see a trap.
 - `Error` has its own variant for a line that is not a number and one that wraps the reader's `io.Error`, so `total` passes `Error.Io` to `Result.map_err`.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **A missing feature.** A `defer` and a tail call meet silently: a function's deferred calls run before its tail call's callee, so `defer Reader.close_quietly(reader)` followed by the tail call `total(reader, parse)` closes the reader before `total` reads it, and `sum_lines` answers `Err(Io(Closed))` with no warning. The spec says so (tail calls and `defer`), but nothing at the call points it out; `sum_lines` binds the sum first. Go and Swift run deferred code after the returned call has run, as there is no tail-call elimination to reorder it.

@@ -64,7 +64,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [dominoes](dominoes/NOTES.md): friction
 - [dot-dsl](dot-dsl/NOTES.md): clean
 - [eliuds-eggs](eliuds-eggs/NOTES.md): clean
-- [error-handling](error-handling/NOTES.md): friction
+- [error-handling](error-handling/NOTES.md): clean
 - [etl](etl/NOTES.md): clean
 - [flatten-array](flatten-array/NOTES.md): clean
 - [flower-field](flower-field/NOTES.md): clean
