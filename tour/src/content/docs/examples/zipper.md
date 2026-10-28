@@ -7,7 +7,7 @@ description: "Navigate a binary tree with a zipper: move the focus left, right a
 
 Navigate a binary tree with a zipper: move the focus left, right and up, read and change the focused node, and get the whole tree back.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/zipper) (MIT). Listed under [Collections & Algorithms](/examples/?subject=collections-and-algorithms).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/zipper) (MIT). Listed under [Collections & Algorithms](/examples/?subject=collections-and-algorithms).
 
 ```nomi-run
 // FILE: zipper.nomi
@@ -65,7 +65,7 @@ impl Zipper<T> {
 
         Maybe.map(left, fn child -> #Zipper{
             focus: child,
-            path: [#Crumb.FromLeft{value, right}, ..zipper.path],
+            path: [#.FromLeft{value, right}, ..zipper.path],
         })
     }
 
@@ -75,7 +75,7 @@ impl Zipper<T> {
 
         Maybe.map(right, fn child -> #Zipper{
             focus: child,
-            path: [#Crumb.FromRight{value, left}, ..zipper.path],
+            path: [#.FromRight{value, left}, ..zipper.path],
         })
     }
 
@@ -85,10 +85,10 @@ impl Zipper<T> {
             [] ->
                 None
 
-            [#Crumb.FromLeft{value, right}, ..path] ->
+            [#.FromLeft{value, right}, ..path] ->
                 Some(#Zipper{focus: #{value, left: Some(zipper.focus), right}, path})
 
-            [#Crumb.FromRight{value, left}, ..path] ->
+            [#.FromRight{value, left}, ..path] ->
                 Some(#Zipper{focus: #{value, left, right: Some(zipper.focus)}, path})
         }
     }
@@ -250,9 +250,3 @@ test "different paths to same zipper" {
 - `derive Equatable` on `Zipper` and `Crumb` makes the "different paths to same zipper" case one `==` between two zippers.
 - The canonical cases are a starting tree and a list of operations, all on the same tree. The test file writes each operation as an `Operation` variant and `follow` applies them with one `Iter.reduce` over a `Maybe<Zipper<Int>>`, stopping at the first move that finds no node through `Maybe.flat_map`. The cases are three `subtests` tables by what they expect (a tree, a value, no zipper) and one test for the two paths. `leaf` and `initial_tree` keep the expected trees short.
 - The canonical data's `left`, `right` and `value` operations at the end of a case are what the table asserts: a case ending in `value` is a row of the value table, and `to_tree` is applied by the tree table.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **A bug.** A dot variant at the head of a list literal with a spread is resolved against the list type, not its element type: `path: [#.FromLeft{value, right}, ..zipper.path]` fails to check with ".FromLeft resolves only to enum variants, but the expected type at this position is List<Crumb<T>>", so the zipper writes `#Crumb.FromLeft{...}`. The smallest case is `rest: List<Color> = [.Red]` then `a: List<Color> = [.Red, ..rest]`; `[.Red]` alone checks.

@@ -964,6 +964,25 @@ func (c *checker) expectedTypeIsOpen() bool {
 	return false
 }
 
+// openElemType reports whether an expected element type has a part nothing
+// at this position determines: an inference variable, or a type parameter
+// that is not one of the enclosing function's own. The enclosing function's
+// `T` is a type like any other inside its body, so `List<Crumb<T>>` there
+// pushes `Crumb<T>` into a literal's elements as `List<Crumb<Int>>` would.
+func (c *checker) openElemType(ty Type) bool {
+	if containsTypeVar(ty) {
+		return true
+	}
+	if !ContainsTypeParam(ty) {
+		return false
+	}
+	own := make(map[*TypeParam_]Type, len(c.fnTypeParams))
+	for _, tp := range c.fnTypeParams {
+		own[tp] = TypeInt
+	}
+	return ContainsTypeParam(Substitute(ty, own))
+}
+
 func enumHasVariant(et *EnumType, name string) bool {
 	for _, v := range et.Variants {
 		if v.Name == name {
@@ -4294,6 +4313,18 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		// `#(Direction, Place)`.
 		if elemTy, ok := iterElemType(expected); ok {
 			return c.checkListLitExpecting(n, elemTy)
+		}
+		return c.checkNode(n)
+	case *ast.ListSpreadLit:
+		// The heads of `[h, ..rest]` are elements and the tail a list of
+		// them, so an expected list pushes its element type into each head
+		// (`[.Red, ..rest]` against `List<Color>`) and the whole into the
+		// tail, as a plain list literal does.
+		if lt, ok := expected.(*ListType); ok {
+			return c.checkListSpreadLitExpecting(n, lt.Elem)
+		}
+		if elemTy, ok := iterElemType(expected); ok {
+			return c.checkListSpreadLitExpecting(n, elemTy)
 		}
 		return c.checkNode(n)
 	case *ast.VectorLit:
@@ -13890,7 +13921,7 @@ func (c *checker) checkListLitExpecting(n *ast.ListLit, elemTy Type) Type {
 	// A type-prefixed literal (`Arr[1, 2]`, `.Arr[1, 2]`) constructs the
 	// variant or list-distinct type it names, whatever list is expected.
 	// Typing it as a plain list here left an unknown prefix unreported.
-	if n.TypeName != nil || elemTy == nil || ContainsTypeParam(elemTy) || containsTypeVar(elemTy) {
+	if n.TypeName != nil || elemTy == nil || c.openElemType(elemTy) {
 		return c.checkListLit(n)
 	}
 	itemTys := make([]Type, 0, len(n.Items))
@@ -14269,6 +14300,46 @@ func (c *checker) checkSetLitExpecting(n *ast.SetLit, elemTy Type) Type {
 		}
 	}
 	return makeSetType(elemTy, c.reg)
+}
+
+// checkListSpreadLitExpecting types `[h1, h2, ..., ..tail]` where a list of
+// elemTy is expected: each head is checked against elemTy, the tail against
+// `List<elemTy>`, and the literal is that list. A bare `..` tail, an
+// element type with open parts (openElemType), or a tail that is not a list keeps the
+// unexpected path, which reports what it finds.
+func (c *checker) checkListSpreadLitExpecting(n *ast.ListSpreadLit, elemTy Type) Type {
+	if _, bare := n.TailSpread.(*ast.CurrentValue); bare || n.TailSpread == nil ||
+		elemTy == nil || c.openElemType(elemTy) {
+		return c.checkListSpreadLit(n)
+	}
+	for _, h := range n.Heads {
+		ty := c.checkNodeExpecting(h, elemTy)
+		if ty == nil {
+			continue
+		}
+		if !c.litElemFits(elemTy, ty, h) {
+			c.report(errAt(h, c.typef("list element type mismatch: expected %s, got %s", elemTy, ty)).WithHint(mismatchHint(elemTy, ty)))
+		}
+	}
+	want := &ListType{Elem: elemTy}
+	tailTy := resolveTypeVar(c.checkNodeExpecting(n.TailSpread, want))
+	if tailTy != nil {
+		if _, open := tailTy.(*TypeVar); !open {
+			if _, ok := tailTy.(*ListType); !ok {
+				hint := iterMaterializeHint(want, tailTy)
+				if hint == "" {
+					hint = "make a list of another collection's elements with `Iter.to_list`, as in `xs |> Iter.to_list()`"
+				}
+				c.report(errAt(n.TailSpread, fmt.Sprintf("list spread `..` requires a list, got %s", formatTypeForError(tailTy))).WithHint(hint))
+				return nil
+			}
+		}
+		if err := UnifyWithImpls(want, tailTy, nil, c.implsContext(), c.implTypeArgsContext()); err != nil {
+			c.addErrorAt(n.TailSpread, c.typef(
+				"list spread tail element type mismatch: %s vs %s", elemTy, tailTy.(*ListType).Elem))
+		}
+	}
+	return want
 }
 
 // checkListSpreadLit types `[h1, h2, ..., ..tail]`. Element type unifies across

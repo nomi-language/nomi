@@ -52,7 +52,7 @@ impl Zipper<T> {
 
         Maybe.map(left, fn child -> #Zipper{
             focus: child,
-            path: [#Crumb.FromLeft{value, right}, ..zipper.path],
+            path: [#.FromLeft{value, right}, ..zipper.path],
         })
     }
 
@@ -62,7 +62,7 @@ impl Zipper<T> {
 
         Maybe.map(right, fn child -> #Zipper{
             focus: child,
-            path: [#Crumb.FromRight{value, left}, ..zipper.path],
+            path: [#.FromRight{value, left}, ..zipper.path],
         })
     }
 
@@ -72,10 +72,10 @@ impl Zipper<T> {
             [] ->
                 None
 
-            [#Crumb.FromLeft{value, right}, ..path] ->
+            [#.FromLeft{value, right}, ..path] ->
                 Some(#Zipper{focus: #{value, left: Some(zipper.focus), right}, path})
 
-            [#Crumb.FromRight{value, left}, ..path] ->
+            [#.FromRight{value, left}, ..path] ->
                 Some(#Zipper{focus: #{value, left, right: Some(zipper.focus)}, path})
         }
     }

@@ -17,4 +17,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/zipper.
 
 ## Friction
 
-- [bug] A dot variant at the head of a list literal with a spread is resolved against the list type, not its element type: `path: [#.FromLeft{value, right}, ..zipper.path]` fails to check with ".FromLeft resolves only to enum variants, but the expected type at this position is List<Crumb<T>>", so the zipper writes `#Crumb.FromLeft{...}`. The smallest case is `rest: List<Color> = [.Red]` then `a: List<Color> = [.Red, ..rest]`; `[.Red]` alone checks.
+None.
