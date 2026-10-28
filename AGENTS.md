@@ -897,7 +897,18 @@ and records every request, response and event, with paths normalized.
 them; a moved transcript needs a named reason like any golden file.
 
 `vm-retained.txt` lists every function the builder retains over the corpus
-with whether the VM ran it (`TestIRRetainedPopulationRuns`). A new corpus file
+with whether the VM ran it on synthesized arguments
+(`TestIRRetainedPopulationRuns`). A function ran when the machine entered its
+body (`vm.Machine.WithEntryCounts`, which compiles an `enter` at pc 0 of
+every function, and `Entries`) and the run did not end in a machine refusal
+(a construct the machine runs no code for, an undeclared local, a callee no
+module retained, a crossing with no binding); a trap, an `Err`, a `todo` or a
+limit is the body's answer. A function not entered on any argument is in the
+`PROBE` bucket. A counting machine also refuses, at a call from Go, a scalar
+argument of the wrong kind, which is what lets
+`TestIRParamShapeAgreesWithTheVM` catch a wrong recorded scalar shape. A
+machine without counting compiles no `enter`
+(`TestEntries_AMachineWithoutCountingCompilesNoEnter`). A new corpus file
 or a builder change moves it; regenerate with
 `NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/irbuild -run '^TestIRRetainedPopulationRuns$' -count=1`
 (the whole-package regeneration above also rewrites it) and name each moved

@@ -21,6 +21,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -44,6 +45,22 @@ import (
 // A function that ran in the committed list and no longer runs is a VM
 // regression, and the test reports it by name before any other difference.
 //
+// WHAT "RAN" MEANS is one rule the machine observes (vmRan): the machine
+// entered the function's body (vm.Machine.Entries, counted at pc 0 of every
+// body compiled WithEntryCounts) and the run did not end in a machine
+// refusal (vmRefused). Whatever else ends the run is the body's answer on
+// the probe's made-up arguments: a trap, an `Err`, a `todo`, the step or
+// call-depth limit, waiting on a channel nothing answers, Supervisor.new
+// outside boot, a boot that returns `Err`, or a fault on a field the probe
+// could not build. The bytecode compiler never fails (a construct it cannot
+// run compiles to a refusal raised on arrival), so entry alone is not
+// enough: a refusal shows only when execution reaches its instruction.
+//
+// A failure is one of the refusal buckets, or PROBE (vmNotEnteredClass): the
+// machine did not enter the body on any synthesized argument vector, because
+// a parameter refused the argument (a counting machine also refuses a
+// scalar of the wrong kind) or the argument could not be built.
+//
 // Two buckets must stay empty whatever the list says. VOCABULARY: the builder
 // put an instruction into a retained body that the machine cannot run.
 // IDENTITY: a retained graph reads a local its own parameter list does not
@@ -58,13 +75,9 @@ import (
 // TestVMCoverage_TheLinkingClassifierCatchesItsPlant and
 // TestVMCoverage_TheHostClassifierCatchesItsPlant). UNLINKED is a host fn
 // that crosses into a project's Go binding this test binary does not link
-// (vmUnlinkedClass). BLOCKED waits on a channel nothing in isolation answers
-// (vmInBubble). BOOT creates a supervisor outside boot. TODO reaches a `todo`
-// on the path the probe's argument takes. The two PROBE buckets are artifacts
-// of argument synthesis, not of the machine: a struct lacking a field read
-// through a container, or an argument that is not a value of the declared
-// type (an existential with no implementing value, a leaf where a recursive
-// type or an Iter belongs). The corpus runs each with real values.
+// (vmUnlinkedClass). NEVER takes an Infallible parameter, so nothing can call
+// it. PROBE is an artifact of argument synthesis, not of the machine; the
+// corpus runs each member with real values.
 //
 // std's population has the same list, vm-std-retained.txt
 // (TestIRRetainedStdPopulationRuns, vmstdretained_test.go).
@@ -221,11 +234,11 @@ func (l vmRetainedList) check(t *testing.T, lines []string) {
 	}
 }
 
-// vmProbeArgClass is a function the probe's synthesized arguments cannot
-// satisfy: an existential parameter with no implementing value, or a field
-// read in a callee off a leaf the probe supplied. An artifact of argument
-// synthesis, not of the machine.
-const vmProbeArgClass = "PROBE: a synthesized argument is not a value of the declared type"
+// vmNotEnteredClass is a function the machine entered on none of the
+// synthesized argument vectors, with no refusal to name: a parameter refused
+// the argument at entry, or the argument could not be built. An artifact of
+// argument synthesis, not of the machine.
+const vmNotEnteredClass = "PROBE: the machine entered the body on no synthesized argument"
 
 // vmNeverParamClass is a function with a parameter of Infallible, which has
 // no values, so no call can pass one an argument (`impl Display for
@@ -243,17 +256,12 @@ func vmNeverParam(fn *ir.Func) bool {
 	return false
 }
 
-// vmProbeShapeClass is a probe argument that lacks a field a callee reads
-// after the value crossed a container: an artifact of argument synthesis,
-// not of the machine.
-const vmProbeShapeClass = "PROBE: a synthesized struct lacks a field read through a container"
-
 // vmArgShapes is one argument vector per scalar shape the retained grammar
 // admits, with a composite built wherever the graph projects out of a
 // parameter.
 //
-// Every scalar shape is tried and a function counts as runnable if any
-// completes. That cannot manufacture a pass for the VOCABULARY pin: a "this
+// Every scalar shape is tried and a function counts as runnable if it runs
+// on any (vmRan). That cannot manufacture a pass for the VOCABULARY pin: a "this
 // machine runs no X" refusal is a fact about the instruction, and no argument
 // choice produces or avoids it, which is why the loop stops on one rather than
 // trying the rest.
@@ -828,42 +836,54 @@ type vmProbeResult struct {
 	ran bool
 	// err is the last failure when the member did not run.
 	err error
-	// boot reports a boot, which is started rather than called.
-	boot bool
+}
+
+// vmProbeWatch is the machine a probe calls its function on, kept where a
+// probe that never answers (vmInBubble) still lets the caller ask whether
+// the machine entered the body. base is the function's entry count when the
+// probe started calling it, so entries a boot made do not count.
+type vmProbeWatch struct {
+	m    atomic.Pointer[vm.Machine]
+	base atomic.Uint64
+}
+
+// watch records m as the machine fn is called on from now on.
+func (w *vmProbeWatch) watch(m *vm.Machine, fn *ir.Func) {
+	if w == nil {
+		return
+	}
+	w.base.Store(m.Entries(fn))
+	w.m.Store(m)
+}
+
+// entered reports whether the watched machine entered fn's body since watch.
+func (w *vmProbeWatch) entered(fn *ir.Func) bool {
+	m := w.m.Load()
+	return m != nil && m.Entries(fn) > w.base.Load()
 }
 
 // vmProbe runs one member: a boot the way a program or a test group starts
 // it, on a boot frame where Supervisor.new is legal, and any other function on
-// each synthesized argument vector until one runs.
-func vmProbe(e vmProbeEntry) vmProbeResult {
-	if isBoot, err := vmStartBoot(e.mod, e.links, e.fn); isBoot {
-		// A boot that returned `Err` ran its body to the answer it gives.
-		var failed *vm.BootError
-		return vmProbeResult{ran: err == nil || errors.As(err, &failed), err: err, boot: true}
+// each synthesized argument vector until one runs. w sees the machine.
+func vmProbe(e vmProbeEntry, w *vmProbeWatch) vmProbeResult {
+	if isBoot, entered, err := vmStartBoot(e.mod, e.links, e.fn, w); isBoot {
+		return vmProbeResult{ran: vmRan(entered, err), err: err}
 	}
 	// Made-up arguments can send a loop that the program's own callers
 	// bound around forever (all-your-base's digits_of in base 1), so each
 	// call has a step budget. A spinning goroutine never blocks, so the
 	// bubble's virtual clock cannot end it.
 	m := vmProgram(e.mod, e.links).WithLimits(vm.Limits{Steps: vmProbeSteps})
+	w.watch(m, e.fn)
 	var lastErr error
 	for _, args := range vmArgShapes(e.mod, e.fn, e.links...) {
-		_, err := vmRunSymV(m, e.fn.Sym(), args...)
-		if vmRan(err, append([]*ir.Module{e.mod}, e.links...)...) {
+		entered, err := vmCall(m, e.fn, args)
+		if vmRan(entered, err) {
 			return vmProbeResult{ran: true}
 		}
 		lastErr = err
 		if vmHardFailure(err) {
 			break
-		}
-	}
-	if e.mod.Boot() != nil {
-		// A program whose boot returns `Err` never publishes its app, so a
-		// function that reads it (its `main`) cannot run: that is the
-		// boot's answer, not the function's failure.
-		var failed *vm.BootError
-		if _, err := vm.NewProgram(e.mod, e.links, io.Discard).WithHosts(testHosts).Boot(); errors.As(err, &failed) {
-			return vmProbeResult{err: err}
 		}
 	}
 	return vmProbeResult{err: lastErr}
@@ -903,9 +923,12 @@ func TestIRRetainedPopulationRuns(t *testing.T) {
 			lines = append(lines, key+"\t"+vmNeverParamClass)
 			continue
 		}
-		res, answered, bubbleErr := vmInBubble(func() vmProbeResult { return vmProbe(e) })
+		w := &vmProbeWatch{}
+		res, answered, bubbleErr := vmInBubble(func() vmProbeResult { return vmProbe(e, w) })
 		if !answered {
-			res = vmProbeResult{err: vmBlockedError(fn, bubbleErr)}
+			// Waiting on a channel nothing in isolation answers is the
+			// body's answer, when the machine entered it.
+			res = vmProbeResult{ran: w.entered(fn), err: vmBlockedError(fn, bubbleErr)}
 		} else if bubbleErr != nil {
 			t.Logf("  %s:%s answered, and then its bubble reported: %v", e.rel, fn.Name(), bubbleErr)
 		}
@@ -914,19 +937,8 @@ func TestIRRetainedPopulationRuns(t *testing.T) {
 			lines = append(lines, key+"\tran")
 			continue
 		}
-		class := vmClassify(res.err)
-		if res.boot {
-			failures[class] = append(failures[class], e.rel+":"+fn.Name())
-			lines = append(lines, key+"\t"+class)
-			t.Logf("  %s:%s did not start: %v", e.rel, fn.Name(), res.err)
-			continue
-		}
-		if vmUnlinkedBinding(res.err, e.unlinked) {
-			class = vmUnlinkedClass
-		}
-		if vmProbeArgFailure(fn, res.err) {
-			class = vmProbeArgClass
-		}
+		class := vmFailureClass(res.err, e.unlinked)
+		t.Logf("  %s:%s did not run: %v", e.rel, fn.Name(), res.err)
 		failures[class] = append(failures[class], e.rel+":"+fn.Name())
 		lines = append(lines, key+"\t"+class)
 	}
@@ -960,6 +972,20 @@ func TestIRRetainedPopulationRuns(t *testing.T) {
 	vmCheckBuckets(t, failures)
 }
 
+// vmFailureClass is the bucket of a member that did not run, from the last
+// error its probe saw: the refusal's class, UNLINKED for a refused crossing
+// into one of the program's own Go bindings (unlinked), and otherwise PROBE,
+// since a member the machine entered without a refusal ran.
+func vmFailureClass(err error, unlinked map[string]bool) string {
+	if !vmRefused(err) {
+		return vmNotEnteredClass
+	}
+	if vmUnlinkedBinding(err, unlinked) {
+		return vmUnlinkedClass
+	}
+	return vmClassify(err)
+}
+
 // vmCheckBuckets holds a population's failure buckets to what no list can
 // excuse: the two that must stay empty, and any bucket outside the classified
 // ones.
@@ -973,19 +999,15 @@ func vmCheckBuckets(t *testing.T, failures map[string][]string) {
 				strings.Join(members, ", "))
 		}
 	}
-	// A failure outside the classified buckets is a misclassification the list
-	// would record as an opaque reason; name it instead.
+	// A failure outside the classified buckets (a compiler panic) is a
+	// misclassification the list would record as an opaque reason; name it
+	// instead.
 	known := map[string]bool{
-		"LINKING: a declaration this module did not retain":        true,
-		"HOST: crosses into Go with no binding":                    true,
-		vmUnlinkedClass:                                            true,
-		"BLOCKED: waits on a channel nothing in isolation answers": true,
-		"BOOT: creatable only while boot runs":                     true,
-		vmProbeShapeClass:                                          true,
-		"TODO: the body is not written yet":                        true,
-		vmBootErrClass:                                             true,
-		vmProbeArgClass:                                            true,
-		vmNeverParamClass:                                          true,
+		"LINKING: a declaration this module did not retain": true,
+		"HOST: crosses into Go with no binding":             true,
+		vmUnlinkedClass:                                     true,
+		vmNotEnteredClass:                                   true,
+		vmNeverParamClass:                                   true,
 	}
 	for class, members := range failures {
 		if !known[class] && !strings.HasPrefix(class, "VOCABULARY") && !strings.HasPrefix(class, "IDENTITY") {
@@ -993,99 +1015,6 @@ func vmCheckBuckets(t *testing.T, failures map[string][]string) {
 				len(members), class, strings.Join(members, ", "))
 		}
 	}
-}
-
-// vmProbeArgFailure reports a failure the probe's own arguments explain: a
-// function with an existential parameter the probe filled with a value of no
-// implementing type, or a field read off a leaf the probe supplied where the
-// declared type is a struct.
-func vmProbeArgFailure(fn *ir.Func, err error) bool {
-	if err == nil {
-		return false
-	}
-	if strings.Contains(err.Error(), "reads a field off") || strings.Contains(err.Error(), "variant test reads rt.Context") ||
-		strings.Contains(err.Error(), "iteration reads rt.Context") || strings.Contains(err.Error(), "set receiver is rt.Context") ||
-		strings.Contains(err.Error(), "list test reads rt.Context") || strings.Contains(err.Error(), "is rt.Context, want Vector") ||
-		strings.Contains(err.Error(), "list tail is rt.Context") || strings.Contains(err.Error(), "vector test reads rt.Context") ||
-		strings.Contains(err.Error(), "range receiver is rt.Context") || strings.Contains(err.Error(), "list count reads rt.Context") ||
-		(strings.Contains(err.Error(), "variant comparison's operands are") && strings.Contains(err.Error(), "rt.Context")) {
-		// A field read, variant test, iteration, Set operation, list or vector pattern,
-		// Vector operation, Range operation, list count or variant comparison
-		// on the leaf the probe supplied for a parameter it cannot build (a
-		// nominal type, an `Iter<T>`, a struct whose field is a Set or a list,
-		// a list matched as part of a tuple the body builds or whose shape only
-		// a callee more than four call edges away states, a generic Vector only
-		// a host call reads, a `Range<Codepoint>`, or a std enum such as
-		// `Weekday` compared with one a host call answers).
-		return true
-	}
-	if strings.Contains(err.Error(), ": arg ") && strings.Contains(err.Error(), ", got rt.Context") {
-		// A host call's argument read off a struct the probe built, whose
-		// field it filled with the root Context (std/fs_testing's `run`
-		// hands `Sandbox.dirs`, a List, to `fs_host.new_sandbox`).
-		return true
-	}
-	if strings.Contains(err.Error(), "a Decimal operation's") && strings.Contains(err.Error(), "operand is rt.Context") {
-		// Decimal arithmetic on a field of a struct the probe built, which
-		// it filled with the root Context (std/money's `Money.negate`
-		// subtracts the amount from 0d).
-		return true
-	}
-	if strings.Contains(err.Error(), ": expected one Receiver") || strings.Contains(err.Error(), ": expected one Sender") {
-		// A channel half read off a struct the probe built (std/sql_testing's
-		// Fake keeps its state in a Channel field): the probe makes up a
-		// leaf for a handle only `Channel.buffered` creates.
-		return true
-	}
-	for _, p := range fn.Params() {
-		t := fn.TempType(p.Temp)
-		if t == nil {
-			continue
-		}
-		if t.Kind() == ir.KindIface {
-			return true
-		}
-		// A distinct parameter of a std type the program does not declare,
-		// held as the distinct (std/message's `Message.format` takes a
-		// `Locale`): no trial leaf is one, so every trial is refused at the
-		// write, the last one with the root Context.
-		if t.Kind() == ir.KindDistinct && strings.Contains(err.Error(), " holds "+t.String()+" and received rt.Context") {
-			return true
-		}
-		// The same for a struct parameter's field the probe fills with a
-		// trial leaf: std/money's `Money` holds a `Decimal` and a
-		// distinct `Currency`, and no trial leaf is either.
-		if t.Kind() == ir.KindStruct && t.Layout() != nil {
-			for _, f := range t.Layout().Fields {
-				if f.Type == nil {
-					continue
-				}
-				if f.Type.Kind() == ir.KindDistinct && strings.Contains(err.Error(), " holds "+f.Type.String()+" and received rt.Context") {
-					return true
-				}
-				if f.Type.Kind() == ir.KindDecimal && strings.Contains(err.Error(), "a Decimal operation's left operand is rt.Context") {
-					return true
-				}
-			}
-		}
-		// A Set, Map or Vector parameter the body compares with `==` gets
-		// the list the probe builds for any container a comparison reads
-		// (vmShaper.argFor's Compare arm), so a Set or Map operation on it
-		// then meets a List (`x + T.empty_sum() == x` in a generic body
-		// instantiated at Set<Int>).
-		if k := t.Kind(); (k == ir.KindSet || k == ir.KindMap || k == ir.KindVector) &&
-			strings.Contains(err.Error(), "is *rt.List[interface {}], want ") {
-			return true
-		}
-		// A function parameter the body only passes on, captured in a
-		// lambda or as an argument, states no call for the probe to build
-		// a callback from, so it holds a leaf when a callee calls it
-		// (exercism/list-ops' filter and map, through foldr).
-		if t.Kind() == ir.KindFunc && strings.Contains(err.Error(), "indirect callee is not a function") {
-			return true
-		}
-	}
-	return false
 }
 
 // vmShapeOf names the instruction and its discriminating kind, for the log of
@@ -1111,13 +1040,13 @@ func vmShapeOf(in ir.Instr) string {
 	return key
 }
 
-// vmProgram opens a machine over mod's program and boots it when the program's
-// boot is retained, so a body reading an app field finds the app published.
-// A test file with no program boot boots its first `group` boot instead,
-// which is the app that group's cases call the file's functions in. An
-// unretained boot leaves the unbooted machine.
+// vmProgram opens a counting machine over mod's program and boots it when the
+// program's boot is retained, so a body reading an app field finds the app
+// published. A test file with no program boot boots its first `group` boot
+// instead, which is the app that group's cases call the file's functions in.
+// An unretained boot, or one that answers `Err`, leaves the unbooted machine.
 func vmProgram(mod *ir.Module, links []*ir.Module) *vm.Machine {
-	m := vm.NewProgram(mod, links, io.Discard).WithHosts(testHosts)
+	m := vm.NewProgram(mod, links, io.Discard).WithHosts(testHosts).WithEntryCounts()
 	if mod.Boot() == nil {
 		// A test file's module, or an entry file a test file imports (whose
 		// boot the test file's group `boot` line calls): boot the first
@@ -1140,13 +1069,17 @@ func vmProgram(mod *ir.Module, links []*ir.Module) *vm.Machine {
 	return m
 }
 
-// vmStartBoot starts fn when it is a boot mod records, program or test
-// group, and reports whether it was one.
-func vmStartBoot(mod *ir.Module, links []*ir.Module, fn *ir.Func) (bool, error) {
-	m := vm.NewProgram(mod, links, io.Discard).WithHosts(testHosts)
+// vmStartBoot starts fn when it is a boot a program or a retained test case
+// starts, on a counting machine w watches, and reports whether it was one,
+// whether the machine entered fn's body and how the start ended. A boot no
+// retained case starts has no Startup to call it with, and is probed as any
+// other function.
+func vmStartBoot(mod *ir.Module, links []*ir.Module, fn *ir.Func, w *vmProbeWatch) (isBoot, entered bool, err error) {
+	m := vm.NewProgram(mod, links, io.Discard).WithHosts(testHosts).WithEntryCounts()
 	if fn.Sym() == mod.Boot() {
+		w.watch(m, fn)
 		_, err := m.Boot()
-		return true, err
+		return true, m.Entries(fn) > 0, err
 	}
 	// An entry boot a test file's group `boot` line calls lives in the entry
 	// file's module, and the test file's module records it.
@@ -1156,19 +1089,13 @@ func vmStartBoot(mod *ir.Module, links []*ir.Module, fn *ir.Func) (bool, error) 
 		}
 		for _, c := range cand.Tests() {
 			if group := c.Group(); group.Boot != nil && fn.Sym() == group.Boot {
+				w.watch(m, fn)
 				_, err := m.BootTest(group)
-				return true, err
-			}
-		}
-		for _, sym := range cand.TestBoots() {
-			if fn.Sym() == sym {
-				// A recorded boot no retained case starts: there is no
-				// Startup to call it with.
-				return true, nil
+				return true, m.Entries(fn) > 0, err
 			}
 		}
 	}
-	return false, nil
+	return false, false, nil
 }
 
 // vmFirstGroupBoot is the group of mod's first retained case that boots.
@@ -1185,68 +1112,55 @@ func vmFirstGroupBoot(mod *ir.Module) (ir.TestGroup, bool) {
 // takes on its made-up arguments, and a moment of CPU.
 const vmProbeSteps = 20_000_000
 
-// vmRan reports whether a probe's run executed the body, and it counts the
-// call-depth fault and the step budget's end as a run. A probe calls a body
-// on arguments it made up, and one that recurses past rt.MaxCallDepth or
-// loops past vmProbeSteps on them was executed by the machine: the limit is
-// that body's answer on those arguments, as a division by zero would be, and
-// not a construct this machine cannot run. It counts the trap of an
-// `unreachable` the program states in mods as a run too
-// (vmReachedOwnUnreachable).
-func vmRan(err error, mods ...*ir.Module) bool {
-	if err == nil || errors.Is(err, vm.ErrLimit) || vmReachedOwnUnreachable(err, mods) {
-		return true
-	}
-	var fault *vm.Fault
-	depthText := strings.TrimPrefix(rt.CallDepthError(0).Error(), "line 0")
-	return errors.As(err, &fault) && strings.HasSuffix(err.Error(), depthText)
+// vmCall calls fn on m with args and reports whether the machine entered
+// fn's body during the call, by its entry count. m counts entries
+// (vm.Machine.WithEntryCounts).
+func vmCall(m *vm.Machine, fn *ir.Func, args []any) (entered bool, err error) {
+	before := m.Entries(fn)
+	_, err = vmRunSymV(m, fn.Sym(), args...)
+	return m.Entries(fn) > before, err
 }
 
-// vmReachedOwnUnreachable reports whether err is the trap of an
-// `unreachable` the program states, in mods' functions or their lambdas, by
-// its reason: the probe's made-up argument broke an invariant the program's
-// real callers keep (kindergarten-garden's `position` finds every real
-// Student, and none of the probe's leaves; `Garden.plants` calls it). The
-// machine ran everything up to the program's own trap, so the function ran.
-// The compiler's `unreachable` fault for a call it proved no execution
-// reaches has the same text and no ir.Unreachable, so it stays a failure.
-func vmReachedOwnUnreachable(err error, mods []*ir.Module) bool {
-	var fault *vm.Fault
-	if err == nil || !errors.As(err, &fault) {
+// vmRan is the one rule for a probe's outcome: the machine entered the body
+// and the run did not end in a refusal. Every other ending is the body's
+// answer on the probe's arguments.
+func vmRan(entered bool, err error) bool {
+	return entered && !vmRefused(err)
+}
+
+// vmRefused reports whether a run ended in a machine refusal: a construct
+// this machine runs no code for (VOCABULARY), a local the frame does not
+// declare (IDENTITY), a callee no module retained (LINKING) or a crossing
+// with no binding (HOST). A compiler panic counts too, so it never counts as
+// a run; vmClassify leaves it unclassified and the test fails on it.
+func vmRefused(err error) bool {
+	if err == nil {
 		return false
 	}
-	found := false
-	var walk func(f *ir.Func)
-	walk = func(f *ir.Func) {
-		for _, b := range f.Blocks() {
-			for _, in := range b.Instrs() {
-				switch n := in.(type) {
-				case *ir.Unreachable:
-					if strings.HasSuffix(err.Error(), ": unreachable: "+n.Reason()) {
-						found = true
-					}
-				case *ir.FuncValue:
-					walk(n.Body())
-				}
-			}
-		}
+	if _, isPanic := vm.AsCompilePanic(err); isPanic {
+		return true
 	}
-	for _, m := range mods {
-		for _, f := range m.Funcs() {
-			walk(f)
-		}
-	}
-	return found
+	s := err.Error()
+	return strings.Contains(s, "this machine runs no") ||
+		strings.Contains(s, "does not declare") ||
+		vmMissingCallee(s) ||
+		strings.Contains(s, "binds no implementation")
 }
 
+// vmMissingCallee reports resolveFunc's refusal of a symbol no module of the
+// machine retained, in either spelling. A dispatched call whose receiver's
+// run-time type has no retained impl ("dispatches on Int, and this program's
+// modules did not retain an implementation") is not one: on a probe that is
+// the synthesized receiver's type, a fault on the argument the probe made up.
+func vmMissingCallee(s string) bool {
+	return strings.Contains(s, "names a declaration this module did not retain") ||
+		strings.Contains(s, "names a declaration this program's modules did not retain")
+}
+
+// vmHardFailure is a failure no other argument vector changes: a refusal,
+// or a wait on a channel nothing in isolation answers.
 func vmHardFailure(err error) bool {
-	s := err.Error()
-	return strings.Contains(s, vmBlockedText) ||
-		strings.Contains(s, "this machine runs no") ||
-		strings.Contains(s, "does not declare") ||
-		strings.Contains(s, "did not retain") ||
-		strings.Contains(s, "binds no implementation") ||
-		strings.Contains(s, "Create it while `boot` builds the app value")
+	return vmRefused(err) || (err != nil && strings.Contains(err.Error(), vmBlockedText))
 }
 
 // vmBlockedText marks a probe vmInBubble gave up on.
@@ -1336,32 +1250,18 @@ func vmClassify(err error) string {
 	}
 	s := err.Error()
 	switch {
-	case strings.Contains(s, vmBlockedText):
-		return "BLOCKED: waits on a channel nothing in isolation answers"
 	case strings.Contains(s, "this machine runs no"):
 		i := strings.Index(s, "this machine runs no")
 		return "VOCABULARY: " + vmFirstWords(s[i:], 6)
 	case strings.Contains(s, "does not declare"):
 		return "IDENTITY: a local the frame does not declare"
-	case strings.Contains(s, "did not retain"):
+	case vmMissingCallee(s):
 		return "LINKING: a declaration this module did not retain"
 	case strings.Contains(s, "binds no implementation"):
 		return "HOST: crosses into Go with no binding"
-	case strings.Contains(s, "Create it while `boot` builds the app value"):
-		return "BOOT: creatable only while boot runs"
-	case strings.Contains(s, "todo reached at"):
-		return "TODO: the body is not written yet"
-	case errors.As(err, new(*vm.BootError)):
-		return vmBootErrClass
-	case strings.Contains(s, "names a field Probe"):
-		return vmProbeShapeClass
 	}
 	return "OTHER: " + vmFirstWords(s, 10)
 }
-
-// vmBootErrClass is a function of a program whose boot returns `Err` that
-// does not run without the app the boot never publishes (its `main`).
-const vmBootErrClass = "BOOT ERR: reads the app a boot that returns Err never publishes"
 
 // vmUnlinkedClass is a crossing into a project's own Go-bound `host fn`. That
 // binding is reachable only inside ffirun's wrapper binary, which links the

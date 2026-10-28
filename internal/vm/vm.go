@@ -172,6 +172,9 @@ type Machine struct {
 	// dbg is the debugger this machine reports to, or nil. A machine with
 	// one compiles its functions with statement hooks (debug.go).
 	dbg *Debugger
+	// countEntries says each function this machine compiles counts its
+	// entries (entries.go).
+	countEntries bool
 	// dvia names, on a debug machine's view, the Go-driven operation whose
 	// callbacks the view starts (`Iter.map`, a host call), which the logical
 	// call stack shows between the callback and its caller.
