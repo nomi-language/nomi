@@ -127,7 +127,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [relative-distance](relative-distance/NOTES.md): clean
 - [resistor-color](resistor-color/NOTES.md): clean
 - [resistor-color-duo](resistor-color-duo/NOTES.md): clean
-- [resistor-color-tolerance](resistor-color-tolerance/NOTES.md): friction
+- [resistor-color-tolerance](resistor-color-tolerance/NOTES.md): clean
 - [resistor-color-trio](resistor-color-trio/NOTES.md): clean
 - [rest-api](rest-api/NOTES.md): friction
 - [reverse-string](reverse-string/NOTES.md): clean

@@ -448,10 +448,37 @@ func (c *Checker) Analyze(nodes []ast.Node) (*analysis.FileAnalysis, map[string]
 		}
 		return fa, modules, syntax
 	}
+	// A type declared under a name the language reserves is refused, and
+	// every use of the name still means the built-in, so what the checker
+	// says about those uses follows from the refusal: it is reported alone.
+	if refused := analysis.ReservedNameRefusals(errs); len(refused) > 0 || anyReservedNameRefusal(sibErrs) {
+		ds := c.entryDiagnostics(fa, refused)
+		for _, key := range sibKeys {
+			if own := analysis.ReservedNameRefusals(sibErrs[key]); len(own) > 0 {
+				sibPath := siblingFAs[key].FilePath
+				if sibPath == "" {
+					sibPath = key + ".nomi"
+				}
+				ds = append(ds, c.fileDiagnostics(sibPath, "", own)...)
+			}
+		}
+		return fa, modules, ds
+	}
 	if len(errs) == 0 && len(sibDiags) == 0 {
 		return fa, modules, nil
 	}
 	return fa, modules, append(c.entryDiagnostics(fa, errs), sibDiags...)
+}
+
+// anyReservedNameRefusal reports whether any file's errors refuse a
+// declaration for its reserved name.
+func anyReservedNameRefusal(errsOf map[string][]analysis.TypeError) bool {
+	for _, errs := range errsOf {
+		if len(analysis.ReservedNameRefusals(errs)) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // entryDiagnostics renders the errors reported with the entry fa, each in

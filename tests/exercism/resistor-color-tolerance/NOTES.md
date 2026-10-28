@@ -17,4 +17,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/resistor-color-tol
 
 ## Friction
 
-- [error-message] Declaring `pub enum Unit { Ohms ... }` reports the cause, "type name 'Unit' is reserved by the language", after a cascade that points elsewhere: an orphan-impl error for `impl Display for Unit` naming module "std", "'Unit' is private and cannot be imported" at the test's import, and "enum pattern requires an enum type, got Unit" at each arm. The reserved-name error should come first, or the declaration should be dropped so the uses do not resolve to the prelude's `Unit`.
+None.

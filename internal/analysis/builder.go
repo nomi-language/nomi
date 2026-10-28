@@ -691,7 +691,26 @@ func (b *builder) checkReservedTypeName(scope *Scope, name, kind string, line, c
 			"type name '%s' is reserved by the language and cannot be redeclared as %s %s; %s",
 			name, article, kind, remedy,
 		),
+		Code: ReservedNameCode,
 	})
+}
+
+// ReservedNameCode tags the error that refuses a declaration for its
+// reserved name (checkReservedTypeName). Every use of the name still means
+// the built-in, so the program's other errors may all follow from the
+// refusal, and the front end reports the refusals alone.
+const ReservedNameCode = "reserved-name"
+
+// ReservedNameRefusals is the errors of errs that refuse a declaration for
+// its reserved name.
+func ReservedNameRefusals(errs []TypeError) []TypeError {
+	var out []TypeError
+	for _, e := range errs {
+		if e.Code == ReservedNameCode {
+			out = append(out, e)
+		}
+	}
+	return out
 }
 
 // reservedNameRemedy picks the article and the advice for a reserved-name

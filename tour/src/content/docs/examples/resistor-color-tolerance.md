@@ -7,7 +7,7 @@ description: "Read the label of a resistor with one, four or five color bands: i
 
 Read the label of a resistor with one, four or five color bands: its resistance in ohms, kiloohms or megaohms, and the tolerance its last band marks.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/resistor-color-tolerance) (MIT). Listed under [Numbers & Math](/examples/?subject=numbers-and-math).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/resistor-color-tolerance) (MIT). Listed under [Numbers & Math](/examples/?subject=numbers-and-math).
 
 ```nomi-run
 // FILE: resistor_color_tolerance.nomi
@@ -262,9 +262,3 @@ test "bands that make no label" {
 - The value is a `Decimal`, since the canonical "2.54 megaohms" and "6.89 kiloohms" are exact decimals. The ohms are a whole number, divided by the largest unit they reach with `Decimal.divide_exact` and normalized, so `680` stays `680` and `2540000` reads `2.54`. Dividing by a power of ten is always exact, which the `unreachable` on `divide_exact`'s `None` says.
 - The units are an enum named `Magnitude`, as in resistor-color-trio: `Unit` is the prelude's unit type and cannot be redeclared.
 - The canonical "Green, brownm orange and grey" case is reimplemented with a corrected tolerance; the table holds only the replacement, under the canonical description with its typo.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **A confusing error.** Declaring `pub enum Unit { Ohms ... }` reports the cause, "type name 'Unit' is reserved by the language", after a cascade that points elsewhere: an orphan-impl error for `impl Display for Unit` naming module "std", "'Unit' is private and cannot be imported" at the test's import, and "enum pattern requires an enum type, got Unit" at each arm. The reserved-name error should come first, or the declaration should be dropped so the uses do not resolve to the prelude's `Unit`.
