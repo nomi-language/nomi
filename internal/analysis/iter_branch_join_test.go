@@ -45,3 +45,29 @@ func TestIterBranchJoin_AnUnwrittenIterIsTheMismatch(t *testing.T) {
 		})
 	}
 }
+
+// A pipe's head is the first stage's first argument, so an `if` or `case`
+// head of a stage whose first parameter is written as `Iter<T>` joins as a
+// direct argument does.
+func TestIterBranchJoin_APipeHeadJoinsAtTheStagesParameter(t *testing.T) {
+	_, errs := checkSourceWithStdlib(`
+fn main() {
+  up = True
+  n = if up { 1..4 } else { [3, 2, 1] } |> Iter.count()
+  xs = case up {
+    True -> 1..=3
+    False -> [9, 8]
+  } |> Iter.map(fn x -> x * 2) |> Iter.to_list()
+  _ = #(n, xs)
+}
+`)
+	expectNoStdlibErrors(t, errs)
+}
+
+// The mirror: a stage whose first parameter is not an Iter gives the head
+// nothing to join at, and the mismatch stands.
+func TestIterBranchJoin_APipeHeadOfANonIterStageIsTheMismatch(t *testing.T) {
+	src := "fn take(xs: List<Int>) -> Int {\n  Iter.count(xs)\n}\n\nfn main() {\n  up = True\n  _ = if up { 1..4 } else { [3, 2, 1] } |> take()\n}\n"
+	_, errs := checkSourceWithStdlib(src)
+	expectDiagAt(t, src, errs, "if/else branch type mismatch: then is Range<Int>, else is List<Int>\nhelp: both are an Iter<Int>, and two kinds of Iter join only where the value's type is written as one: annotate it `: Iter<Int>`, or declare the function's result as `Iter<Int>`", "[3, 2, 1]")
+}

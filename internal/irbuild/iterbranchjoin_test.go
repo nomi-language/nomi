@@ -33,7 +33,12 @@ fn main() {
     }
     io.inspect(Iter.to_list(b))
     io.inspect(total(if pick == 2 { #[1, 2] } else { [1] }))
+    io.inspect(if pick == 2 { 1..4 } else { [7] } |> Iter.count())
+    io.inspect(case pick {
+        2 -> [5, 6]
+        _ -> 1..3
+    } |> Iter.map(fn x -> x * 10) |> Iter.to_list())
 }
 `
-	irRunSource(t, src, "[3, 2, 1]\n[1, 2, 3]\n[9]\n2\n")
+	irRunSource(t, src, "[3, 2, 1]\n[1, 2, 3]\n[9]\n2\n3\n[50, 60]\n")
 }

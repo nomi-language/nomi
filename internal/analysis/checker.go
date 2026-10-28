@@ -6417,6 +6417,22 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			}
 		}
 	}
+	// An `if` or `case` head of a stage whose first parameter is written as
+	// an `Iter<T>` (`if up { 1..4 } else { [3, 2, 1] } |> Iter.count()`) is
+	// checked against that parameter, as the same `if` as the call's first
+	// argument is, so its branches join as that Iter (iterBranchJoin).
+	if n.Op == "|>" && !leftChecked && isConditionalExpr(n.Left) {
+		if call, ok := n.Right.(*ast.Call); ok {
+			if !earlyCall {
+				earlyCallee = c.pipeCalleeType(call)
+				earlyCall = true
+			}
+			if ft, ok := earlyCallee.(*FuncType); ok && len(ft.Params) > 0 && isStdIterType(resolveTypeVar(ft.Params[0])) {
+				left = c.checkNodeExpecting(n.Left, ft.Params[0])
+				leftChecked = true
+			}
+		}
+	}
 	var right Type
 	comparison := isComparisonOp(n.Op)
 	if comparison {
@@ -7159,6 +7175,15 @@ func concreteExpected(expected Type) bool {
 // be `expected`: the first parameter under the substitution that unifying
 // the result with `expected` solves. nil when the callee is not generic in
 // its result, the result does not unify, or the parameter stays unsolved.
+// isConditionalExpr reports an `if` or a `case`, parenthesized or not.
+func isConditionalExpr(n ast.Node) bool {
+	switch ungroupExpr(n).(type) {
+	case *ast.If, *ast.Case:
+		return true
+	}
+	return false
+}
+
 func (c *checker) pipeHeadExpected(calleeTy, expected Type) Type {
 	ft, ok := calleeTy.(*FuncType)
 	if !ok || len(ft.Params) == 0 || !ContainsTypeParam(ft.Return) {

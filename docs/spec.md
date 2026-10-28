@@ -3239,7 +3239,7 @@ if x > 0 {
 }
 ```
 
-The branches of an `if`, like the arms of a `case`, have one type: the value is one of them, and the code after it reads either. Two different types are the error `if/else branch type mismatch: then is Range<Int>, else is List<Int>`, with the joins below as the exceptions: a concrete type beside an interface it implements is the interface, and a type beside an enum that `embeds` it is the enum. Two different `Iter` types, such as a `Range` and the `List` that `Iter.reverse` returns, join as `Iter<T>` only where the value's type is written as one: a binding's annotation, a parameter's type or a function's declared result. Each branch's value is then viewed as that `Iter`:
+The branches of an `if`, like the arms of a `case`, have one type: the value is one of them, and the code after it reads either. Two different types are the error `if/else branch type mismatch: then is Range<Int>, else is List<Int>`, with the joins below as the exceptions: a concrete type beside an interface it implements is the interface, and a type beside an enum that `embeds` it is the enum. Two different `Iter` types, such as a `Range` and the `List` that `Iter.reverse` returns, join as `Iter<T>` only where the value's type is written as one: a binding's annotation, a parameter's type or a function's declared result. A pipe's head is its first stage's first argument, so `if up { 1..4 } else { [3, 2, 1] } |> Iter.count()` joins at `Iter.count`'s `Iter<T>` parameter as `Iter.count(if up { 1..4 } else { [3, 2, 1] })` does. Each branch's value is then viewed as that `Iter`:
 
 ```nomi
 fn in_order(values: Range<Int>, descending: Bool) -> Iter<Int> {
