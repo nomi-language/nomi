@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
 records 52
-declared-cases 571
+declared-cases 573
 failing 0
 C assertions
 E 0
@@ -230,11 +230,13 @@ T ok Duration.to_string (impl Display for Duration)
 T ok Duration.inspect (impl Debug for Duration)
 C float
 E 0
-N 34
-H 4eaa47d672aab29e428f6afd4fb10a88a46fa3ac1c78c9ad884c7d947601168a
+N 36
+H 079015e3013eceb76bb2e2689ec94d25d19b7270da7736b13da1caa5d3bc7228
 T ok Float.nan
 T ok Float.positive_infinity
 T ok Float.negative_infinity
+T ok Float.pi
+T ok Float.e
 T ok Float.nan?
 T ok Float.infinite?
 T ok Float.finite?

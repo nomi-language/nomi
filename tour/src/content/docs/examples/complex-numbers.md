@@ -7,7 +7,7 @@ description: "Implement complex numbers: their parts, arithmetic, absolute value
 
 Implement complex numbers: their parts, arithmetic, absolute value, conjugate and exponential, and arithmetic between a complex number and a real one.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/complex-numbers) (MIT). Listed under [Numbers & Math](/examples/?subject=numbers-and-math).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/complex-numbers) (MIT). Listed under [Numbers & Math](/examples/?subject=numbers-and-math).
 
 ```nomi-run
 // FILE: complex_numbers.nomi
@@ -150,10 +150,6 @@ impl Divide<Complex, Complex> for Float {
 
 // FILE: complex_numbers_test.nomi
 import complex_numbers.Complex
-
-// std has no constant for pi or e; these are the nearest Floats to each.
-once pi = Float.atan2(0.0, -1.0)
-once e = Float.exp(1.0)
 
 // The canonical data asks for a tolerance on results that are not whole
 // numbers.
@@ -337,17 +333,17 @@ test "Complex conjugate" {
 
 test "Complex exponential function" {
     cases = [
-        #("Euler's identity/formula", Complex.new(0.0, pi), Complex.new(-1.0, 0.0)),
+        #("Euler's identity/formula", Complex.new(0.0, Float.pi), Complex.new(-1.0, 0.0)),
         #("Exponential of 0", Complex.new(0.0, 0.0), Complex.new(1.0, 0.0)),
-        #("Exponential of a purely real number", Complex.new(1.0, 0.0), Complex.new(e, 0.0)),
+        #("Exponential of a purely real number", Complex.new(1.0, 0.0), Complex.new(Float.e, 0.0)),
         #(
             "Exponential of a number with real and imaginary part",
-            Complex.new(Float.log(2.0), pi),
+            Complex.new(Float.log(2.0), Float.pi),
             Complex.new(-2.0, 0.0),
         ),
         #(
             "Exponential resulting in a number with real and imaginary part",
-            Complex.new(Float.log(2.0) / 2.0, pi / 4.0),
+            Complex.new(Float.log(2.0) / 2.0, Float.pi / 4.0),
             Complex.new(1.0, 1.0),
         ),
     ]
@@ -406,11 +402,5 @@ test "Operations between real numbers and complex numbers" {
 - The canonical cases that mix a real number with a complex one are four more impls on `Complex` with a `Float` right-hand side and four on `Float` with a `Complex` right-hand side, so `Complex.new(1.0, 2.0) + 5.0` and `5.0 + Complex.new(1.0, 2.0)` both work. Each lifts the `Float` with `Complex.from_real` and uses the complex operator.
 - `exp` is `e^a * (cos(b) + i * sin(b))` from std/float's `exp`, `cos` and `sin`.
 - The canonical data asks for a tolerance on results that are not whole numbers. `Complex.equal_within?` holds both parts to it through `Float.equal_within?`, and the division, exponential and mixed cases use it with `1e-12`.
-- The canonical inputs write pi and e as the strings `"pi"` and `"e"`, and ln(2) as `"ln(2)"`. The test file has `once pi = Float.atan2(0.0, -1.0)` and `once e = Float.exp(1.0)`, and writes `Float.log(2.0)`.
+- The canonical inputs write pi and e as the strings `"pi"` and `"e"`, and ln(2) as `"ln(2)"`. The tests write std/float's `Float.pi` and `Float.e`, and `Float.log(2.0)`.
 - Each canonical group is a test with one `subtests` table; the four arithmetic tests sit in a `group "Arithmetic"`, as the canonical data nests them. The mixed cases are one table whose actual column is the expression itself (`5.0 * Complex.new(2.0, 5.0)`), since the rows mix operand types.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **Not in the standard library.** std/float has no constant for pi or for e, so the tests derive them, `Float.atan2(0.0, -1.0)` and `Float.exp(1.0)`, which a reader has to recognise. Go has `math.Pi` and `math.E`, Rust `std::f64::consts::PI` and `E`, Python `math.pi` and `math.e`, and Elixir `:math.pi()`.

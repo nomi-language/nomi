@@ -161,7 +161,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
 </tr>
 <tr data-subject="numbers-and-math" data-chapters="scalars-and-strings structs-enums-distinct interfaces-and-dispatch">
-<td><a href="/examples/complex-numbers/">Complex Numbers</a> <a class="nomi-rough-badge" href="/examples/complex-numbers/#rough-edges">rough edges</a></td>
+<td><a href="/examples/complex-numbers/">Complex Numbers</a></td>
 <td>Numbers &amp; Math</td>
 <td>Implement complex numbers: their parts, arithmetic, absolute value, conjugate and exponential, and arithmetic between a complex number and a real one.</td>
 <td><a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/interfaces-and-dispatch/">Interfaces &amp; Dispatch</a></td>
