@@ -55,6 +55,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/stdmessageformat"
@@ -1055,7 +1056,7 @@ func (m *Machine) crossInto(fr *frame, n *ir.Call, name string, args []any) (any
 		return callAdapter(fn, fr.runtime, args)
 	}
 	return nil, fmt.Errorf("vm: %s: %s crosses into Go and this machine binds no "+
-		"implementation for it", fr.fn.Name(), name)
+		"implementation for it", fr.fn.Name(), hostadapt.DisplayName(name))
 }
 
 // match answers one refutable question.

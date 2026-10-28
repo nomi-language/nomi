@@ -73,9 +73,8 @@ func typeErrorsToDiagnosticsIn(uri string, errs []analysis.TypeError) []protocol
 			diag.Code = &protocol.IntegerOrString{Value: e.Code}
 		}
 		for _, r := range e.Related {
-			// A location in code the compiler generated that no macro's
-			// span map moved (analysis.RelocateExpansionErrors) has no text
-			// to show.
+			// A location in code the compiler generated has no text to
+			// show.
 			if analysis.IsSynthesizedLine(r.Line) {
 				continue
 			}

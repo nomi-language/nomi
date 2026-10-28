@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 54
-declared-cases 587
+declared-cases 578
 failing 0
 C assertions
 E 0
@@ -344,6 +344,14 @@ T ok <root>/std/fs_testing.nomi :: text //! test lines 193-195
 T ok <root>/std/fs_testing.nomi :: conformance //! test lines 225-228
 T test result: ok. 4 passed, 0 failed
 T
+C hash
+E 0
+N 2
+H ae35d02b39bb055495cb5418078cfdd2c77cebcad0252225a9fde326475c7b61
+T ok <root>/std/hash.nomi :: sha256 //! test lines 18-20
+T ok <root>/std/hash.nomi :: sha256_hex //! test lines 25-33
+T test result: ok. 2 passed, 0 failed
+T
 C instant
 E 0
 N 9
@@ -540,23 +548,6 @@ T ok <root>/std/localize.nomi :: Localize //! test lines 33-34
 T ok <root>/std/localize.nomi :: NumberParseError //! test lines 67-71
 T ok <root>/std/localize.nomi :: impl / to_string //! test lines 95-99
 T test result: ok. 3 passed, 0 failed
-T
-C macro
-E 0
-N 11
-H 61ff69d5d86963654d81db47a597ec328cdc14271addc7d81d8cab1909124a48
-T ok <root>/std/macro.nomi :: impl / on_line //! test lines 108-110
-T ok <root>/std/macro.nomi :: impl / line //! test lines 126-132
-T ok <root>/std/macro.nomi :: impl / span_at //! test lines 182-186
-T ok <root>/std/macro.nomi :: impl / span_at //! test lines 269-277
-T ok <root>/std/macro.nomi :: impl / find //! test lines 293-295
-T ok <root>/std/macro.nomi :: impl / error //! test lines 332-338
-T ok <root>/std/macro.nomi :: Source //! test lines 367-377
-T ok <root>/std/macro.nomi :: impl / string_literal //! test lines 416-419
-T ok <root>/std/macro.nomi :: config //! test lines 441-442
-T ok <root>/std/macro.nomi :: pascal_case //! test lines 582-586
-T ok <root>/std/macro.nomi :: snake_case //! test lines 600-605
-T test result: ok. 11 passed, 0 failed
 T
 C maps
 E 0

@@ -1517,23 +1517,10 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 		case *ast.InterfaceDef:
 			c.checkInterfaceDefaults(n)
 		case *ast.KeywordDecl:
-			if e := macroExpansionOf(n); e != nil {
-				c.errors = append(c.errors, e.errs...)
-				c.errors = append(c.errors, e.contractErrors()...)
-				continue
-			}
-			if c.keywordImportFailed(n, nodes) {
-				// The import's error says why; the keyword's would
-				// only follow from it.
-				continue
-			}
 			c.errors = append(c.errors, c.unexpandedKeywordError(n))
-		case *ast.MacroDecl:
-			c.checkMacroDecl(n, nodes)
 		}
 	}
 
-	c.errors = append(c.errors, macroHygieneErrors(fa, nodes)...)
 	c.checkFileCatalogs(nodes)
 	c.rejectValueAssertions(nodes)
 	c.checkRepeatedKeys(nodes)
@@ -5673,10 +5660,10 @@ func implDiagPos(n *ast.ImplBlock, fallback Pos) Pos {
 // both from `derive FromJson for P` / `derive ToJson for P` in a
 // file that does not also name `Json`:
 //
-//	line 1432010752, col 84: unknown type "Json.ShapeError"
+//	line 1431977984, col 84: unknown type "Json.ShapeError"
 //	line 1431994368, col 7:  undefined type Json.Obj
 //
-// 1432010752 decodes as synthSlot(synthOriginConformance, 2, synthKindFromJson)
+// 1431977984 decodes as synthSlot(synthOriginConformance, 2, synthKindFromJson)
 // — a legitimate slot, not an uninitialized field. What is wrong is that it
 // escaped into a message, so the fix is a position rewrite rather than a
 // position repair.

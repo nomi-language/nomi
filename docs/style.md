@@ -1754,47 +1754,24 @@ The language allows more than this rule uses: `&(&1 * 2 + 1)`, `&(&1 *
 &1)` and `&f(&2, &1)` are all functions. A parameter used twice or out of
 order reads better as a lambda whose parameters have names.
 
-## 32. Write macros whose errors land on what the user wrote
+## 32. Write generated code a reader can trust
 
-These rules are for a macro's author (spec, *Macros*) and for code that uses
-one.
+These rules are for the author of a tool that generates Nomi code (`nomi
+tool`), such as sqlkit's `generate`.
 
-- **State the real type in the declaration.** `pub csvdata.table! rate(code:
-  String) -> Maybe<Int>` tells a reader what `rate` is without reading the
-  macro. The compiler holds the expansion to the declaration's name, `pub`,
-  parameters and result, so the signature cannot drift from what the macro
-  generates. A macro that knows a better type says so: csvdata refuses `->
-  Int`, since a missing key answers `None`.
-- **Name helpers after the declaration.** A helper an expansion declares
-  besides the declaration's own name carries that name as its prefix
-  (`price_rows` for `table! price`), so two declarations in one file do not
-  collide.
-- **Map whole expressions with `Source.mapped`.** An error the checker finds
-  inside a mapped range is reported at the span the user wrote, with the
-  range's hint; one outside every range is reported as a defect of the
-  macro. Map the whole expression a piece of input becomes, not only the
-  copied text: csvdata maps `Some(${value})` to the cell, so a `Float` cell
-  in an `Int` table is a type mismatch at that cell. Map the declaration's
-  parameter and result type text too, so a mismatch names the user's type.
-- **Report your own mistakes at a span.** When the macro can tell the input
-  is wrong, answer `Expansion.error(span, message)` at the piece that is
-  wrong (the body, a word of it, the result type, the tag), not a generic
-  error at the keyword. Keep `Declaration.error` for a problem with the
-  declaration as a whole.
-- **Require a body tag only for another language.** A tag names the body's
-  language so editors highlight it: `` sqlkit.query! orders() Sql`SELECT
-  ...` ``. A body that is a path, a list of words or a size takes no tag,
-  and the macro refuses one (`` a table's body is the path of its CSV file
-  and takes no tag: remove `Csv` ``).
-- **Prefer the qualified form in examples.** `csvdata.table! rate` says
-  where the keyword comes from on the line that uses it. An item import
-  (`import csvdata.table`, then `table! rate`) is fine in a file that writes
-  many declarations, but documentation and examples use the qualified form.
-- **Keep settings in the module's table.** A macro reads its settings from
-  the `[<module>]` table of the declaring module's `nomi.toml` (`[csvdata]`
-  with `dir = "data"`), which it receives as `config`. Do not invent another
-  configuration file, and do not put settings that apply to every
-  declaration into each declaration's body.
+- **Write files `nomi fmt` leaves alone.** A reader reviews generated code
+  in a diff, and a formatter pass that rewrites it every time hides the
+  change that matters. Lay the code out as the formatter does.
+- **Say what made the file.** Start each file with a comment that names the
+  tool and its inputs and says not to edit it, and record a checksum of the
+  inputs there: `// inputs sha256: ...`.
+- **Fail before writing.** Check the inputs first, report each problem at
+  its file and line, `db/queries/users.sql:12:5: ...`, and write nothing when
+  there is one, so a half-written set of files never reaches the checker.
+- **Offer `--check` and a test.** `--check` writes nothing and fails when a
+  file is not what the tool would write, for an automated check. A generated
+  test that computes the inputs' checksum again and compares it with the
+  header's makes a plain `nomi test` notice a forgotten run.
 
 ## 33. Sort by several keys with one tuple key
 
