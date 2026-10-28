@@ -40,17 +40,6 @@ impl LinkedList<T> {
         }
     }
 
-    /// How many values `list` holds.
-    pub fn count(list: LinkedList<T>) -> Int {
-        Iter.count(list)
-    }
-
-    /// The values of `list` from its head, in the order `pop` would answer
-    /// them.
-    pub fn to_list(list: LinkedList<T>) -> List<T> {
-        Iter.to_list(list)
-    }
-
     /// `list` with its values in the opposite order.
     pub fn reverse(list: LinkedList<T>) -> LinkedList<T> {
         Iter.reduce(list, LinkedList.push, from: LinkedList.Empty)

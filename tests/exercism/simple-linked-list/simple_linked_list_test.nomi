@@ -25,7 +25,7 @@ fn replay(values: List<Int>, steps: List<Step>) -> List<Step> {
         |> Iter.map_reduce(fn list = LinkedList.from(values), step -> {
             case step {
                 .Count(_) ->
-                    #(Step.Count(LinkedList.count(list)), list)
+                    #(Step.Count(Iter.count(list)), list)
 
                 .Pop(_) or .PopFails -> {
                     case LinkedList.pop(list) {
@@ -45,7 +45,7 @@ fn replay(values: List<Int>, steps: List<Step>) -> List<Step> {
                 }
 
                 .ToList(_) ->
-                    #(Step.ToList(LinkedList.to_list(list)), list)
+                    #(Step.ToList(Iter.to_list(list)), list)
 
                 .Reverse ->
                     #(Step.Reverse, LinkedList.reverse(list))
