@@ -109,7 +109,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [pascals-triangle](pascals-triangle/NOTES.md): clean
 - [perfect-numbers](perfect-numbers/NOTES.md): clean
 - [phone-number](phone-number/NOTES.md): clean
-- [piecing-it-together](piecing-it-together/NOTES.md): friction
+- [piecing-it-together](piecing-it-together/NOTES.md): clean
 - [pig-latin](pig-latin/NOTES.md): clean
 - [poker](poker/NOTES.md): friction
 - [pov](pov/NOTES.md): clean

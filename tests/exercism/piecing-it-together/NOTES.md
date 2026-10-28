@@ -16,4 +16,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/piecing-it-togethe
 
 ## Friction
 
-- [verbose] A `case` whose arms answer variants of one enum cannot write the later arms with the dot shorthand when nothing outside fixes the type: in `format = case ... { .Less -> Format.Portrait  .Equal -> .Square ... }` the first arm's qualified variant does not give `.Square` its type ("`.Square` requires a determinable enum type at this position"). `puzzle` annotates the binding, `format: Format = case ...`.
+None.

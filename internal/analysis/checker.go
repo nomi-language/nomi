@@ -12807,14 +12807,20 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 	// (`if … { Ok(.Quit) } else { … }`) resolves its dot-leading variant.
 	thenTy := checkThen(expected)
 
+	// With nothing expected, the `else` is checked against the first
+	// branch's type when it names an enum (earlierArmsExpected).
+	elseWant := expected
+	if thenTy != TypeInfallible {
+		elseWant = earlierArmsExpected(expected, thenTy, n.Else)
+	}
 	var elseTy Type
 	switch e := n.Else.(type) {
 	case *ast.Block:
-		elseTy = c.checkBlockExpecting(e, expected)
+		elseTy = c.checkBlockExpecting(e, elseWant)
 	case *ast.If:
-		elseTy = c.checkIf(e, expected)
+		elseTy = c.checkIf(e, elseWant)
 	default:
-		elseTy = c.checkNodeExpecting(n.Else, expected)
+		elseTy = c.checkNodeExpecting(n.Else, elseWant)
 	}
 
 	// If one branch diverges (Infallible), use the other branch's type.
@@ -14340,6 +14346,24 @@ func (c *checker) checkLitElem(pos *litPosition, item ast.Node, have Type) Type 
 		defer func() { c.firstLitElem = prev }()
 	}
 	return c.checkNode(item)
+}
+
+// earlierArmsExpected is the type a `case` arm's or an `if` branch's body
+// is checked against: the conditional's expected type, or with none, the
+// type the arms before it joined to (have, nil before the first), under the
+// rule an element of a collection literal follows (checkLitElem): when have
+// has an enum in it, or a named struct and the body holds an anonymous
+// struct literal. So the first arm that names the enum sets it for the bare
+// variants after it, `case c { .Less -> Format.Portrait  .Equal -> .Square }`
+// as `[Format.Portrait, .Square]`.
+func earlierArmsExpected(expected, have Type, body ast.Node) Type {
+	if expected != nil || have == nil || isInfallibleLike(have) {
+		return expected
+	}
+	if enumInType(have, 0) || (structInType(have, 0) && holdsAnonStructLit(valueExpr(body))) {
+		return have
+	}
+	return nil
 }
 
 // litPosition is what checkLitElem keeps about one position of a collection
@@ -16146,7 +16170,7 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 			if branch.Guard != nil {
 				c.checkCondition(branch.Guard, "`when` guard")
 			}
-			bodyTy = c.checkNodeExpecting(branch.Body, expected)
+			bodyTy = c.checkNodeExpecting(branch.Body, earlierArmsExpected(expected, resultTy, branch.Body))
 		})
 		if bodyTy == nil {
 			continue

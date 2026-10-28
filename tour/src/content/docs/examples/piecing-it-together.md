@@ -7,7 +7,7 @@ description: "Fill in the details of a jigsaw puzzle from some of them (its piec
 
 Fill in the details of a jigsaw puzzle from some of them (its pieces, border and inside pieces, rows, columns, aspect ratio and format), or say that the details given are too few or contradict each other.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/piecing-it-together) (MIT). Listed under [Numbers & Math](/examples/?subject=numbers-and-math).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/piecing-it-together) (MIT). Listed under [Numbers & Math](/examples/?subject=numbers-and-math).
 
 ```nomi-run
 // FILE: piecing_it_together.nomi
@@ -88,8 +88,8 @@ fn puzzle(rows: Int, columns: Int) -> Jigsaw {
     inside = Int.max(rows - 2, 0) * Int.max(columns - 2, 0)
     aspect_ratio = Int.to_float(columns) / Int.to_float(rows)
 
-    format: Format = case Int.compare(columns, rows) {
-        .Less -> .Portrait
+    format = case Int.compare(columns, rows) {
+        .Less -> Format.Portrait
         .Equal -> .Square
         .Greater -> .Landscape
     }
@@ -310,9 +310,3 @@ test "puzzle with contradictory data" {
 - The search stops at the second fitting puzzle with `Iter.take(2)`: none is a contradiction, one is the answer, two are too many. When nothing bounds the rows or settles the columns, endlessly many puzzles fit and the answer is `InsufficientData` before any search.
 - The aspect ratio is compared within 1e-9, since it is a `Float` computed as columns over rows and the canonical data writes 5/3 as `1.6666666666666667`.
 - The five complete puzzles are one `subtests` table named by the description column; the two errors are plain tests.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **Longer than it should be.** A `case` whose arms answer variants of one enum cannot write the later arms with the dot shorthand when nothing outside fixes the type: in `format = case ... { .Less -> Format.Portrait  .Equal -> .Square ... }` the first arm's qualified variant does not give `.Square` its type ("`.Square` requires a determinable enum type at this position"). `puzzle` annotates the binding, `format: Format = case ...`.
