@@ -21,6 +21,11 @@ type checker struct {
 	// captures is the captures being checked, innermost last; a lambda's
 	// body starts with none (captures do not nest).
 	captures []*ast.Capture
+	// partialHoles is the type each `&N` of the partial capture whose call
+	// is partialCall takes from the function type its position expects
+	// (checkPartialCapture), or nil.
+	partialCall  *ast.Call
+	partialHoles map[int]Type
 	// fileNodes is the file's top-level nodes, and strays each `&N` among
 	// them outside a capture (strayPlaceholders).
 	fileNodes []ast.Node
@@ -9839,6 +9844,9 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// polymorphic-recursion check (recordInstantiation).
 	var instArgs [][2]Type
 	var openSlots []int
+	// holeTypes is the type each open slot takes from its partial
+	// capture's position (partialHoleType).
+	holeTypes := map[int]Type{}
 	slotArgs := map[int]ast.Node{}
 	for _, i := range c.argCheckOrder(n.Args) {
 		arg := n.Args[i]
@@ -9870,6 +9878,28 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// solved what they can.
 		if isPlaceholderArg(arg) {
 			openSlots = append(openSlots, slot)
+			// A partial capture whose position expects a function of known
+			// parameters is called with arguments of those types, as the
+			// lambda it stands for is (`&Iter.flatten(&1)` where a
+			// `(List<List<String>>) -> U` is expected): the parameter
+			// enters the slot as a written argument of its type would.
+			// Only a slot the position's type enters by conversion (a List
+			// into an Iter, at any depth) takes it here; a slot that meets
+			// it exactly is solved as before, from the capture's type
+			// against its position. A type the slot does not take leaves
+			// the slot the callee's, and the capture's mismatch with its
+			// position is the error.
+			if ht := c.partialHoleType(n, arg); ht != nil && !c.meetsExactly(ft.Params[slot], ht, subs) {
+				trial := make(map[*TypeParam_]Type, len(subs))
+				for k, v := range subs {
+					trial[k] = v
+				}
+				if c.unifyInto(ft.Params[slot], ht, trial) == nil {
+					subs = trial
+					instArgs = append(instArgs, [2]Type{ft.Params[slot], ht})
+					holeTypes[slot] = ht
+				}
+			}
 			continue
 		}
 
@@ -10187,6 +10217,9 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		defaults := 0
 		for i, slot := range openSlots {
 			params[i] = whole.Params[slot]
+			if ht := holeTypes[slot]; ht != nil {
+				params[i] = ht
+			}
 			if slot < len(calleeDefaults) && calleeDefaults[slot] {
 				defaults++
 			}
@@ -10281,6 +10314,32 @@ func (c *checker) partialCallShape(n *ast.Call, ft *FuncType) Type {
 		params = append(params, ft.Params[slot])
 	}
 	return &FuncType{Params: params, Return: ft.Return}
+}
+
+// meetsExactly reports whether want, under subs, and have unify with no
+// conversion: no concrete type entering an interface. subs is not changed.
+func (c *checker) meetsExactly(want, have Type, subs map[*TypeParam_]Type) bool {
+	trial := make(map[*TypeParam_]Type, len(subs))
+	for k, v := range subs {
+		trial[k] = v
+	}
+	return unifyIn(unifyStrict, want, have, trial, c.implsContext(), c.implTypeArgsContext(), c.fnTypeParams) == nil
+}
+
+// partialHoleType is the type the open argument arg of call n takes from the
+// function type its partial capture's position expects, or nil.
+func (c *checker) partialHoleType(n *ast.Call, arg ast.Node) Type {
+	if c.partialHoles == nil || c.partialCall != n || arg == nil {
+		return nil
+	}
+	if na, ok := arg.(*ast.NamedArg); ok {
+		arg = na.Value
+	}
+	ph, ok := arg.(*ast.Placeholder)
+	if !ok {
+		return nil
+	}
+	return c.partialHoles[ph.N]
 }
 
 // isPlaceholderArg reports a `&1` argument, positional or named (`port: &1`).

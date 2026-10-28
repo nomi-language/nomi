@@ -43,7 +43,7 @@ pub fn grep(
     files
     |> Iter.map(&search(&1, pattern, options, named))
     |> Result.collect()
-    |> Result.map(fn lists -> Iter.flatten(lists))
+    |> Result.map(&Iter.flatten(&1))
 }
 
 /// What `grep` answers for one file.
@@ -425,4 +425,4 @@ test "a missing file is the error reading it" {
 
 Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
 
-- **A bug.** A capture or a reference of `Iter.flatten` passed where a function of a `List<List<String>>` is expected does not check: `Result.map(found, &Iter.flatten(&1))` and `Result.map(found, Iter.flatten)` are both "expected (List<List<String>>) -> U, got (Iter<Iter<_>>) -> List<_>", while the lambda `fn lists -> Iter.flatten(lists)` checks and runs, and so does `&Iter.count(&1)` over a `List<Int>`. The solution writes the lambda, which style §31 would make a capture. `Maybe.map(Some([[1], [2]]), &Iter.flatten(&1))` shows it.
+- **A missing feature.** `Iter.flatten` named as a function value where a function of a `List<List<String>>` is expected does not check: `Result.map(found, Iter.flatten)` is "expected (List<List<String>>) -> U, got (Iter<Iter<U>>) -> List<U>". A function value's parameter takes a `List` where its declared type is an `Iter`, but not a `List` nested inside one, so `Iter.flatten`'s `Iter<Iter<U>>` refuses the inner lists. The solution writes the capture `&Iter.flatten(&1)`, whose parameter takes the expected type, as the lambda `fn lists -> Iter.flatten(lists)` does. Haskell's `concat` and Elixir's `&List.flatten/1` pass as values.

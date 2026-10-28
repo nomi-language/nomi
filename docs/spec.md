@@ -789,7 +789,13 @@ is held to the callee's argument count as a full call is: `&add(&1, 1,
 2)` against a two-parameter `add` is `expected 2 arguments, got 3`. A
 generic callee's type parameters are solved from the expected function
 type when there is one: `f: (Int) -> Int = &pick(True, &1, 4)`
-instantiates `pick` at `Int`. An expected function type of more
+instantiates `pick` at `Int`. Where the expected function type's
+parameters are all known types that the callee's slots take as arguments,
+the partial's parameters are those types, as the lambda the capture
+stands for would take them: `Result.map(found, &Iter.flatten(&1))` with
+`found` a `Result<List<List<String>>, E>` is a `(List<List<String>>) ->
+List<String>`, though `Iter.flatten`'s slot is an `Iter<Iter<U>>`. An
+expected function type of more
 parameters gives the ones past the partial's, which it ignores
 (`apply2(&add(&1, 100))` is `fn a, _b -> add(a, 100)`); one of fewer is
 the error for an `&N` past the arity. A call whose `&N`s repeat, come in

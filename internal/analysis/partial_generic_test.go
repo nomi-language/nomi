@@ -66,3 +66,26 @@ func TestPartialGeneric_RejectsAMismatchedPartial(t *testing.T) {
 		})
 	}
 }
+
+// A partial capture whose position expects a function of known parameter
+// types takes them, as the lambda it stands for would: `Iter.flatten`'s slot
+// is an `Iter<Iter<U>>`, and a `List<List<String>>` enters it as it enters
+// a direct call. `Iter.count` over a list of lists too.
+func TestPartialGeneric_TakesTheExpectedParameterTypes(t *testing.T) {
+	_, errs := checkSourceWithStdlib(`
+fn main() {
+  found: Result<List<List<String>>, String> = Ok([["a"], ["b"]])
+  _ = Result.map(found, &Iter.flatten(&1))
+  f: (List<List<Int>>) -> List<Int> = &Iter.flatten(&1)
+  g: (List<List<Int>>) -> Int = &Iter.count(&1)
+  _ = #(f([[1]]), g([[1]]))
+}
+`)
+	expectNoStdlibErrors(t, errs)
+}
+
+// The mirror: a result the callee does not give is still the mismatch.
+func TestPartialGeneric_TakesTheExpectedParameterTypesButNotAnyResult(t *testing.T) {
+	_, errs := checkSourceWithStdlib("\nfn main() {\n  f: (List<List<Int>>) -> List<String> = &Iter.flatten(&1)\n  _ = f\n}\n")
+	expectStdlibError(t, errs, "expected (List<List<Int>>) -> List<String>, got (List<List<Int>>) -> List<Int>")
+}

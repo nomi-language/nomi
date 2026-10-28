@@ -30,7 +30,7 @@ pub fn grep(
     files
     |> Iter.map(&search(&1, pattern, options, named))
     |> Result.collect()
-    |> Result.map(fn lists -> Iter.flatten(lists))
+    |> Result.map(&Iter.flatten(&1))
 }
 
 /// What `grep` answers for one file.
