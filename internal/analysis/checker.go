@@ -7265,6 +7265,34 @@ func concreteExpected(expected Type) bool {
 	return expected != nil && !ContainsTypeParam(expected) && !containsTypeVar(expected)
 }
 
+// seedPipeFromExpected solves a pipe stage's result parameters from the
+// type the pipe is expected to have, after the head has solved what it
+// can and before the stage's own arguments are checked, under the rule
+// checkGenericCall seeds a direct call's by: only for arguments that need
+// or take the expected type, tentatively, and from a concrete expected
+// type, or from one naming the caller's type parameters only where it
+// solves a callee parameter to a type without them.
+func (c *checker) seedPipeFromExpected(ft *FuncType, args []ast.Node, expected Type, subs map[*TypeParam_]Type) {
+	if expected == nil || !ContainsTypeParam(ft.Return) {
+		return
+	}
+	if concreteExpected(expected) && (callArgsNeedExpectedType(args) || !isUnitLike(expected) && c.argsTakeExpectedType(args)) {
+		trial := make(map[*TypeParam_]Type, len(subs))
+		for k, v := range subs {
+			trial[k] = v
+		}
+		if c.unifyInto(expected, ft.Return, trial) == nil {
+			for k, v := range trial {
+				subs[k] = v
+			}
+		}
+		return
+	}
+	if !containsTypeVar(expected) && callArgsNeedExpectedType(args) {
+		c.seedFromPartlyGenericExpected(expected, ft.Return, ft, subs)
+	}
+}
+
 // pipeHeadExpected is the type a pipe's head is expected to have when the
 // stage calls the generic function calleeTy and the whole pipe is expected to
 // be `expected`: the first parameter under the substitution that unifying
@@ -7408,6 +7436,15 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 			// to_list's param is `Iter<T>`) needs (concrete, iface)
 			// recorded in the impl manifest.
 			c.recordInterfaceConformanceFromParam(slotTy, ft.Params[fill.slot], c.recPos(n.Line, n.Col), RecordingKindInterfaceTypedParam)
+		}
+
+		// Seed the result's parameters from the pipe's expected type before
+		// the explicit arguments are checked, as checkGenericCall does for
+		// the direct call: `Some(1) |> Maybe.map(fn x -> #{x})` returned as
+		// a Maybe<P> checks its lambda against (Int) -> P, so the literal
+		// builds a P, as `Maybe.map(Some(1), fn x -> #{x})` does.
+		if pipeCall != nil {
+			c.seedPipeFromExpected(ft, pipeCall.Args, expected, subs)
 		}
 
 		// Check explicit args (from the call syntax) against their routed slots.

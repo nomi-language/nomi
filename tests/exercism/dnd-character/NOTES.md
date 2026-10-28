@@ -17,4 +17,3 @@ Adapted from Exercism problem-specifications (MIT), exercises/dnd-character.
 ## Friction
 
 - [stdlib] There is no floored division. The modifier is half the distance from 10 rounded down, and `/` truncates toward zero (`-7 / 2` is `-3`, the modifier of 3 is `-4`), so `modifier` subtracts `Int.modulo(offset, 2)` before dividing. Python has `//`, Elixir `Integer.floor_div/2`, Gleam `int.floor_divide` and Rust `div_euclid`.
-- [bug] A struct literal without its name does not take its type from the function's result through a pipe stage. `fn f() -> Maybe<P> { Some(1) |> Maybe.map(fn x -> #{x}) }` is "return type mismatch: expected Maybe<P>, got Maybe<#{x: Int}>", while `Maybe.map(Some(1), fn x -> #{x})` checks. `character` writes `#Character{...}`.
