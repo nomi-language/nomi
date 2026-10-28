@@ -7,7 +7,6 @@ import sqlkit/inputs
 // `nomi tool sqlkit generate`: run it again. The paths are under the
 // module root, where `nomi test` resolves a test's relative paths.
 test "generated sql is current" {
-    assert inputs.current("db/migrations", "db/queries") == Ok(
-        "4e91efef46c08ed86d9b59853756ef619b71cc1d4f93e016e1a3c987221dd44e"
-    )
+    assert inputs.current("db/migrations", "db/queries")
+        == Ok("4e91efef46c08ed86d9b59853756ef619b71cc1d4f93e016e1a3c987221dd44e")
 }

@@ -132,9 +132,8 @@ fn migrations_source(db: Database) -> String {
 /// The import block of a file.
 //! imports = %{"sqlkit" => %["self"], "std/sql" => %["self"], "schema" => %["User", "Order"]}
 //!
-//! assert codegen.import_block(
-//!     imports
-//! ) == "import {\n    std/sql\n    schema.{Order, User}\n    sqlkit\n}\n"
+//! assert codegen.import_block(imports)
+//!     == "import {\n    std/sql\n    schema.{Order, User}\n    sqlkit\n}\n"
 //!
 //! assert codegen.import_block(%{"sqlkit/inputs" => %["self"]}) == "import sqlkit/inputs\n"
 //
@@ -432,7 +431,7 @@ pub fn test_file(db: Database, digest: String) -> String {
         digest,
     ) + "import sqlkit/inputs\n\n" + "// Fails when a migration or a query changed after the last\n" + "// `nomi tool sqlkit generate`: run it again. The paths are under the\n" + "// module root, where `nomi test` resolves a test's relative paths.\n" + "test \"generated sql is current\" {\n" + "    assert inputs.current(${quote(
         db.migrations
-    )}, ${quote(db.queries)}) == Ok(\n" + "        ${quote(digest)}\n" + "    )\n" + "}\n"
+    )}, ${quote(db.queries)})\n" + "        == Ok(${quote(digest)})\n" + "}\n"
 }
 
 // --- the queries files -----------------------------------------------
@@ -1359,21 +1358,21 @@ pub fn row_name(db: Database, table: String) -> String {
 fn type_name?(text: String) -> Bool {
     first = String.slice(text, 0, 1)
 
-    String.contains?(
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-        first,
-    ) and first != "" and Iter.all?(text, fn c -> {
-        String.contains?("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_", c)
-    })
+    String.contains?("ABCDEFGHIJKLMNOPQRSTUVWXYZ", first)
+        and first != ""
+        and Iter.all?(text, fn c -> {
+            String.contains?("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_", c)
+        })
 }
 
 /// Whether each value makes a distinct variant name.
 fn enum_values_ok?(values: List<String>) -> Bool {
     names = values |> Iter.map(pascal) |> Iter.to_list()
 
-    Iter.count(Iter.to_set(names)) == Iter.count(names) and Iter.all?(names, fn n -> {
-        n != "" and !String.contains?("0123456789", String.slice(n, 0, 1))
-    })
+    Iter.count(Iter.to_set(names)) == Iter.count(names)
+        and Iter.all?(names, fn n -> {
+            n != "" and !String.contains?("0123456789", String.slice(n, 0, 1))
+        })
 }
 
 /// `order_items` as `OrderItems`, `in-transit` as `InTransit`.

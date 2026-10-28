@@ -7,7 +7,7 @@ description: "Write the ticket message a deli gives its customers, with the cust
 
 Write the ticket message a deli gives its customers, with the customer's place in line as an English ordinal: 1st, 2nd, 3rd, 4th, 11th, 21st.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/line-up) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/line-up) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
 
 ```nomi-run
 // FILE: line_up.nomi
@@ -93,9 +93,8 @@ test "format" {
     ]
 
     subtests cases, #(description, name, number, ordinal), description {
-        expected = "${name}, you are the ${ordinal} customer we serve today. Thank you!"
-
-        assert line_up.format(name, number) == expected
+        assert line_up.format(name, number)
+            == "${name}, you are the ${ordinal} customer we serve today. Thank you!"
     }
 }
 ```
@@ -104,9 +103,3 @@ test "format" {
 
 - `format` is one interpolated string, and `suffix` one `case` on the pair `#(number % 100, number % 10)`. The first arm catches 11, 12 and 13 in every hundred, which take "th" whatever their last digit; the next three read the last digit, and everything else is "th". The tuple keeps the exception and the rule in one match instead of an `if` in front of a `case`.
 - The 25 canonical cases are one `subtests` table. Each row holds the name, the number and the ordinal the message should carry, and the body builds the expected sentence from them, so the table shows only what differs from row to row.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **Longer than it should be.** A comparison too long for one line has no good break. Writing `== "..."` at the start of the next line is "`==` cannot start a line", and `nomi fmt` breaks inside the left operand's argument list instead, `assert line_up.format(` with the arguments on their own lines and `) == "..."` after them. The test binds the expected sentence first. A pipe may start a line with `|>`; Rust, Kotlin and Elixir formatters break before the operator.

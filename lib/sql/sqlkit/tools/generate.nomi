@@ -412,9 +412,8 @@ fn table(t: describe.Table, migrations: List<Input>) -> Table {
             #TableColumn{
                 name: c.name,
                 type_name: c.declared,
-                nullable: !c.not_null and !(c.primary_key and String.to_upper(
-                    c.declared
-                ) == "INTEGER"),
+                nullable: !c.not_null
+                    and !(c.primary_key and String.to_upper(c.declared) == "INTEGER"),
                 primary_key: c.primary_key,
                 has_default: c.has_default,
                 values: Map.get(values, c.name) |> Maybe.with_default([]),
@@ -450,10 +449,9 @@ fn line_of_word(text: String, word: String, after: String) -> Int {
 
     tokens
     |> Iter.find(fn t -> {
-        t.start >= start and (t.kind == Kind.Word or t.kind == Kind.Quoted) and same?(
-            unquote(t.text),
-            word,
-        )
+        t.start >= start
+            and (t.kind == Kind.Word or t.kind == Kind.Quoted)
+            and same?(unquote(t.text), word)
     })
     |> Maybe.map(fn t -> line_at(text, t.start))
     |> Maybe.with_default(1)

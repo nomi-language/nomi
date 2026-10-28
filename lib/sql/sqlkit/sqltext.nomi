@@ -113,10 +113,8 @@ fn space?(c: String) -> Bool {
 }
 
 fn word?(c: String) -> Bool {
-    String.contains?(
-        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_",
-        c,
-    ) and c != ""
+    String.contains?("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_", c)
+        and c != ""
 }
 
 fn name_start?(c: String) -> Bool {
@@ -438,9 +436,8 @@ fn trim(tokens: List<Token>) -> List<Token> {
 //!     sqltext.select_items(sqltext.tokens(text)) |> Iter.first() |> Maybe.flat_map(sqltext.cast_type)
 //! }
 //!
-//! assert cast("SELECT CAST(sum(o.total) AS DECIMAL(12, 2)) AS \"revenue!\" FROM o") == Some(
-//!     "DECIMAL(12, 2)"
-//! )
+//! assert cast("SELECT CAST(sum(o.total) AS DECIMAL(12, 2)) AS \"revenue!\" FROM o")
+//!     == Some("DECIMAL(12, 2)")
 //!
 //! assert cast("SELECT cast(x as numeric(5,1)) r FROM o") == Some("numeric(5,1)")
 //! assert cast("SELECT CAST(x AS INTEGER) + 1 FROM o") == None
@@ -483,9 +480,9 @@ pub fn cast_type(item: List<Token>) -> Maybe<String> {
 
     rest = Vector.length(words) - close - 1
 
-    named = rest == 0 or (rest == 1 and text_at(close + 1) != "") or (rest == 2 and text_at(
-        close + 1
-    ) == "AS")
+    named = rest == 0
+        or (rest == 1 and text_at(close + 1) != "")
+        or (rest == 2 and text_at(close + 1) == "AS")
 
     case #(Vector.get(words, as_at), Vector.get(words, close)) {
         #(Some(a), Some(c)) when as_at >= 0 and close > as_at + 1 and named -> {
@@ -584,9 +581,8 @@ fn keyword?(word: String) -> Bool {
 /// NULL, which sqlkit does not track table by table.
 pub fn right_or_full_join?(tokens: List<Token>) -> Bool {
     Iter.any?(tokens, fn t -> {
-        t.kind == Kind.Word and (String.to_upper(t.text) == "RIGHT" or String.to_upper(
-            t.text
-        ) == "FULL")
+        t.kind == Kind.Word
+            and (String.to_upper(t.text) == "RIGHT" or String.to_upper(t.text) == "FULL")
     })
 }
 
@@ -599,9 +595,11 @@ pub fn right_or_full_join?(tokens: List<Token>) -> Bool {
 pub fn name?(word: String) -> Bool {
     first = String.slice(word, 0, 1)
 
-    word != "" and !String.contains?("0123456789", first) and Iter.all?(word, fn c -> {
-        String.contains?("abcdefghijklmnopqrstuvwxyz0123456789_", c)
-    })
+    word != ""
+        and !String.contains?("0123456789", first)
+        and Iter.all?(word, fn c -> {
+            String.contains?("abcdefghijklmnopqrstuvwxyz0123456789_", c)
+        })
 }
 
 /// `s` without `prefix`, or `s` when it does not start with it.

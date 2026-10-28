@@ -233,9 +233,8 @@ test "Union returns a set of all elements in either set" {
     ]
 
     subtests cases, #(description, set1, set2, expected), description {
-        assert CustomSet.union(CustomSet.from(set1), CustomSet.from(set2)) == CustomSet.from(
-            expected
-        )
+        assert CustomSet.union(CustomSet.from(set1), CustomSet.from(set2))
+            == CustomSet.from(expected)
     }
 }
 ```

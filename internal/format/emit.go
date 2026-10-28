@@ -2146,6 +2146,8 @@ func containsHardLine(d Doc) bool {
 		return containsHardLine(v.d)
 	case docWithIndent:
 		return containsHardLine(v.f(0, unboundedWidth))
+	case docWithColumn:
+		return containsHardLine(v.f(0, 0, unboundedWidth))
 	}
 	return false
 }
@@ -3586,15 +3588,125 @@ const (
 // emitBinary writes a binary operation other than a pipe. next is what
 // follows it (emitOperand).
 func emitBinary(v *ast.Binary, next follower) Doc {
+	head, parts, breakable := binaryChain(v, next)
+	// A comment after an operand, before the operator on the next line,
+	// stays there: the operator then starts the next line whatever the
+	// layout.
+	comments := func(part binaryPart) Doc {
+		var ds []Doc
+		for _, c := range part.comments {
+			ds = append(ds, Hidden(Concat(Text(" "), Text(c))))
+		}
+		return Concat(ds...)
+	}
+	inline := head
+	for _, part := range parts {
+		if len(part.comments) > 0 {
+			inline = Concat(inline, comments(part), Nest(defaultIndent, Concat(HardLine(), Text(part.op), Text(" "), part.right)))
+			continue
+		}
+		inline = Concat(inline, Text(" "), Text(part.op), Text(" "), part.right)
+	}
+	if !breakable {
+		return inline
+	}
+	// A comparison or boolean operator may start a line (no expression
+	// starts with one), so an operation too long for its line breaks
+	// before the operator, the right operand one indent in, before it
+	// breaks inside either operand, and a chain of `and`s (or `or`s) breaks
+	// before each of them. That holds only when the first operand fits on
+	// its line: one that breaks anyway (`}) == 3`, a call broken after its
+	// `(`) keeps the operator after its last line. An `and` or `or` chain
+	// breaks before each operator even when an operand spans lines (a
+	// lambda with a block body).
+	var rest Doc = Nil()
+	for _, part := range parts {
+		var sep Doc = Line()
+		if len(part.comments) > 0 {
+			sep = HardLine()
+		}
+		rest = Concat(rest, comments(part), sep, Text(part.op), Text(" "), part.right)
+	}
+	broken := Group(Concat(head, Nest(defaultIndent, rest)))
+	single := !(v.Op == "and" || v.Op == "or")
+	return WithColumn(func(col, indent, width int) Doc {
+		if !fits(head, nil, width-col) {
+			return inline
+		}
+		// A comparison whose right operand spans lines on a line of its
+		// own too (a triple-quoted string, a long literal) keeps the
+		// operator after the first operand, and the right operand breaks
+		// inside its brackets.
+		last := parts[len(parts)-1]
+		if single && !fits(last.right, nil, width-indent-defaultIndent-len(last.op)-1) {
+			return inline
+		}
+		return broken
+	})
+}
+
+// trailingBeforeOperator is the text of each line comment written after
+// operand n, before the operator that follows it on the next line: the
+// trailing trivia of n and of the operands along its right edge.
+func trailingBeforeOperator(n ast.Node) []string {
+	var out []string
+	for n != nil {
+		if ht, ok := n.(ast.HasTrivia); ok {
+			for _, t := range ht.GetTrailing() {
+				if t.Kind == ast.TriviaComment {
+					out = append(out, t.Text)
+				}
+			}
+		}
+		switch v := n.(type) {
+		case *ast.Binary:
+			n = v.Right
+		case *ast.Unary:
+			n = v.Right
+		default:
+			n = nil
+		}
+	}
+	return out
+}
+
+// binaryPart is an operator and its right operand, as written after the
+// first operand of a chain.
+type binaryPart struct {
+	op    string
+	right Doc
+	// comments are the line comments written before op, after the operand
+	// before it.
+	comments []string
+}
+
+// binaryChain writes v as its first operand and the operators and right
+// operands after it: a left operand that is the same `and` or `or` (`a and b
+// and c`, nested to the left) joins the chain. breakable reports whether the
+// chain may break before its operators: each is a comparison, `and` or `or`
+// (continuesLine), no right operand is a bracketed literal, which breaks
+// inside its brackets instead (`== [`), the first operand is no pipeline,
+// whose last stage the operator follows, and a comparison has no right
+// operand that spans lines.
+func binaryChain(v *ast.Binary, next follower) (Doc, []binaryPart, bool) {
 	p := precedence(v.Op)
+	boolean := v.Op == "and" || v.Op == "or"
 	// Left child: all Nomi binary operators are left-associative (parser
 	// uses prec+1 for the right operand), so a left child at the same
-	// precedence level doesn't need parens.
+	// precedence level needs no parens.
 	leftNext := followsOther
 	if v.Op == "<" {
 		leftNext = followsLess
 	}
-	left := emitOperand(v.Left, p, leftNext)
+	var head Doc
+	var parts []binaryPart
+	breakable := true
+	if lb, ok := v.Left.(*ast.Binary); ok && boolean && lb.Op == v.Op && !hasDangling(lb) {
+		head, parts, breakable = binaryChain(lb, leftNext)
+	} else {
+		head = emitOperand(v.Left, p, leftNext)
+		breakable = !isPipeExpr(v.Left)
+	}
 	// Right child: for left-associative operators, a right child at the
 	// same precedence level DOES need parens to preserve the tree shape
 	// (e.g., `1 - (2 - 3)`).
@@ -3604,7 +3716,36 @@ func emitBinary(v *ast.Binary, next follower) Doc {
 	} else {
 		right = emitOperand(v.Right, p, next)
 	}
-	return Concat(left, Text(" "), Text(v.Op), Text(" "), right)
+	breakable = breakable && continuesLine(v.Op) && !opensBracket(v.Right)
+	return head, append(parts, binaryPart{op: v.Op, right: right, comments: trailingBeforeOperator(v.Left)}), breakable
+}
+
+// hasDangling reports whether n carries comments of its own, which
+// withDangling writes around it.
+func hasDangling(n ast.Node) bool {
+	h, ok := n.(ast.HasDangling)
+	return ok && (len(h.GetDanglingBefore()) > 0 || len(h.GetDanglingAfter()) > 0)
+}
+
+// opensBracket reports whether n is a literal written in brackets or braces
+// (a list, vector, set, map, tuple or struct literal), which breaks inside
+// them when it is too long.
+func opensBracket(n ast.Node) bool {
+	switch n.(type) {
+	case *ast.ListLit, *ast.ListSpreadLit, *ast.VectorLit, *ast.SetLit, *ast.MapLit, *ast.TupleLit, *ast.StructLit:
+		return true
+	}
+	return false
+}
+
+// continuesLine reports whether op may start a continuation line: a
+// comparison or boolean operator, which no expression starts with.
+func continuesLine(op string) bool {
+	switch op {
+	case "==", "!=", "<", "<=", ">", ">=", "and", "or":
+		return true
+	}
+	return false
 }
 
 // emitUnary writes a unary operation. Unary binds tighter than any binary,

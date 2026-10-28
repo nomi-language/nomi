@@ -401,7 +401,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td><a href="/collections/">Collections</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
 <tr data-subject="strings-and-text" data-chapters="scalars-and-strings pattern-matching">
-<td><a href="/examples/line-up/">Line Up</a> <a class="nomi-rough-badge" href="/examples/line-up/#rough-edges">rough edges</a></td>
+<td><a href="/examples/line-up/">Line Up</a></td>
 <td>Strings &amp; Text</td>
 <td>Write the ticket message a deli gives its customers, with the customer&#39;s place in line as an English ordinal: 1st, 2nd, 3rd, 4th, 11th, 21st.</td>
 <td><a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
@@ -599,7 +599,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a>, <a href="/interfaces-and-dispatch/">Interfaces &amp; Dispatch</a></td>
 </tr>
 <tr data-subject="grids-and-matrices" data-chapters="functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops pattern-matching">
-<td><a href="/examples/rectangles/">Rectangles</a> <a class="nomi-rough-badge" href="/examples/rectangles/#rough-edges">rough edges</a></td>
+<td><a href="/examples/rectangles/">Rectangles</a></td>
 <td>Grids &amp; Matrices</td>
 <td>Count the rectangles in an ASCII diagram: `+` corners joined by `-` sides along the rows and `|` sides down the columns, where a `+` may also stand in a side.</td>
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>

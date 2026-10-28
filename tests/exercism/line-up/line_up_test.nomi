@@ -60,8 +60,7 @@ test "format" {
     ]
 
     subtests cases, #(description, name, number, ordinal), description {
-        expected = "${name}, you are the ${ordinal} customer we serve today. Thank you!"
-
-        assert line_up.format(name, number) == expected
+        assert line_up.format(name, number)
+            == "${name}, you are the ${ordinal} customer we serve today. Thank you!"
     }
 }

@@ -90,7 +90,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [leap](leap/NOTES.md): clean
 - [ledger](ledger/NOTES.md): friction
 - [lens-person](lens-person/NOTES.md): clean
-- [line-up](line-up/NOTES.md): friction
+- [line-up](line-up/NOTES.md): clean
 - [linked-list](linked-list/NOTES.md): friction
 - [list-ops](list-ops/NOTES.md): clean
 - [luhn](luhn/NOTES.md): clean
@@ -123,7 +123,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [raindrops](raindrops/NOTES.md): clean
 - [rational-numbers](rational-numbers/NOTES.md): clean
 - [react](react/NOTES.md): friction
-- [rectangles](rectangles/NOTES.md): friction
+- [rectangles](rectangles/NOTES.md): clean
 - [relative-distance](relative-distance/NOTES.md): clean
 - [resistor-color](resistor-color/NOTES.md): clean
 - [resistor-color-duo](resistor-color-duo/NOTES.md): clean

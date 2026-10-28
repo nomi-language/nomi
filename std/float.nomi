@@ -361,9 +361,8 @@ impl Float {
     //! assert Float.parse_percent_in("12,5\u{a0}%", Locale`de`) == Ok(0.125)
     //! assert Float.parse_percent_in("%50", Locale`tr`) == Ok(0.5)
     //!
-    //! assert Float.parse_percent_in("12.5", Locale`en`) == Err(
-    //!     #NumberParseError.Unexpected{at: 4, text: ""}
-    //! )
+    //! assert Float.parse_percent_in("12.5", Locale`en`)
+    //!     == Err(#NumberParseError.Unexpected{at: 4, text: ""})
     //
     pub fn parse_percent_in(
         text: String,

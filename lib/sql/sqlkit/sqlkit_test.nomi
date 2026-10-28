@@ -142,9 +142,8 @@ test "an `@` in a string, a quoted name or a comment is SQL text" {
 test "each `@name` is sent as the next positional parameter" {
     tokens = sqltext.tokens("SELECT a FROM t WHERE a = @x OR b = @y OR c = @x")
 
-    assert sqltext.sqlite_sql(
-        sqltext.parts(tokens)
-    ) == "SELECT a FROM t WHERE a = ?1 OR b = ?2 OR c = ?3"
+    assert sqltext.sqlite_sql(sqltext.parts(tokens))
+        == "SELECT a FROM t WHERE a = ?1 OR b = ?2 OR c = ?3"
 }
 
 // --- the generated functions ---------------------------------------------
@@ -555,7 +554,7 @@ test "a generated file's header records the digest, and the test compares it" {
 
     assert String.contains?(
         test_source,
-        "    assert inputs.current(\"db/migrations\", \"db/queries\") == Ok(\n        \"ab12\"\n    )\n",
+        "    assert inputs.current(\"db/migrations\", \"db/queries\")\n        == Ok(\"ab12\")\n",
     )
 
     assert codegen.recorded("import sqlkit\n") == None
@@ -590,9 +589,8 @@ test "Rows.fold folds each row in order" {
 test "a row that does not decode stops Rows.fold with its error" {
     rows = n_rows(numbers([Value.Int(1), Value.Text("two"), Value.Int(3)]))
 
-    assert Rows.fold(rows, 0, fn acc, n -> acc + n) == Err(
-        #sql.Error.Decode{query: "n_rows", column: "n", expected: "Int", found: "Text"}
-    )
+    assert Rows.fold(rows, 0, fn acc, n -> acc + n)
+        == Err(#sql.Error.Decode{query: "n_rows", column: "n", expected: "Int", found: "Text"})
 }
 
 test "a NULL in a column asserted never NULL names the query and the column" {
@@ -673,15 +671,13 @@ test "one and optional count the rows" {
     none = numbers([])
     read = fn row: Row -> runtime.int<Int>("q", row, 0)
 
-    assert runtime.one(two, "q", Sql"SELECT n", read) == Err(
-        #sql.Error.RowCount{query: "q", expected: "exactly one", found: 2}
-    )
+    assert runtime.one(two, "q", Sql"SELECT n", read)
+        == Err(#sql.Error.RowCount{query: "q", expected: "exactly one", found: 2})
 
     assert runtime.optional(none, "q", Sql"SELECT n", read) == Ok(None)
 
-    assert runtime.optional(two, "q", Sql"SELECT n", read) == Err(
-        #sql.Error.RowCount{query: "q", expected: "at most one", found: 2}
-    )
+    assert runtime.optional(two, "q", Sql"SELECT n", read)
+        == Err(#sql.Error.RowCount{query: "q", expected: "at most one", found: 2})
 }
 
 // --- migrations ----------------------------------------------------------

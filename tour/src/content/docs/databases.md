@@ -945,9 +945,8 @@ import sqlkit/inputs
 // `nomi tool sqlkit generate`: run it again. The paths are under the
 // module root, where `nomi test` resolves a test's relative paths.
 test "generated sql is current" {
-    assert inputs.current("db/migrations", "db/queries") == Ok(
-        "4e91efef46c08ed86d9b59853756ef619b71cc1d4f93e016e1a3c987221dd44e"
-    )
+    assert inputs.current("db/migrations", "db/queries")
+        == Ok("4e91efef46c08ed86d9b59853756ef619b71cc1d4f93e016e1a3c987221dd44e")
 }
 
 // FILE: shop.nomi
@@ -1398,9 +1397,8 @@ import sqlkit/inputs
 // `nomi tool sqlkit generate`: run it again. The paths are under the
 // module root, where `nomi test` resolves a test's relative paths.
 test "generated sql is current" {
-    assert inputs.current("db/migrations", "db/queries") == Ok(
-        "4e91efef46c08ed86d9b59853756ef619b71cc1d4f93e016e1a3c987221dd44e"
-    )
+    assert inputs.current("db/migrations", "db/queries")
+        == Ok("4e91efef46c08ed86d9b59853756ef619b71cc1d4f93e016e1a3c987221dd44e")
 }
 
 // FILE: shop.nomi
@@ -1866,9 +1864,8 @@ import sqlkit/inputs
 // `nomi tool sqlkit generate`: run it again. The paths are under the
 // module root, where `nomi test` resolves a test's relative paths.
 test "generated sql is current" {
-    assert inputs.current("db/migrations", "db/queries") == Ok(
-        "4e91efef46c08ed86d9b59853756ef619b71cc1d4f93e016e1a3c987221dd44e"
-    )
+    assert inputs.current("db/migrations", "db/queries")
+        == Ok("4e91efef46c08ed86d9b59853756ef619b71cc1d4f93e016e1a3c987221dd44e")
 }
 
 // FILE: shop.nomi
@@ -2381,9 +2378,8 @@ import sqlkit/inputs
 // `nomi tool sqlkit generate`: run it again. The paths are under the
 // module root, where `nomi test` resolves a test's relative paths.
 test "generated sql is current" {
-    assert inputs.current("db/migrations", "db/queries") == Ok(
-        "4e91efef46c08ed86d9b59853756ef619b71cc1d4f93e016e1a3c987221dd44e"
-    )
+    assert inputs.current("db/migrations", "db/queries")
+        == Ok("4e91efef46c08ed86d9b59853756ef619b71cc1d4f93e016e1a3c987221dd44e")
 }
 
 // FILE: shop.nomi
@@ -2866,9 +2862,8 @@ import sqlkit/inputs
 // `nomi tool sqlkit generate`: run it again. The paths are under the
 // module root, where `nomi test` resolves a test's relative paths.
 test "generated sql is current" {
-    assert inputs.current("db/migrations", "db/queries") == Ok(
-        "4e91efef46c08ed86d9b59853756ef619b71cc1d4f93e016e1a3c987221dd44e"
-    )
+    assert inputs.current("db/migrations", "db/queries")
+        == Ok("4e91efef46c08ed86d9b59853756ef619b71cc1d4f93e016e1a3c987221dd44e")
 }
 
 // FILE: shop.nomi
@@ -3035,9 +3030,8 @@ group "the shop" {
         assert "${total}" == "12.50"
         assert shipped_on == None
 
-        assert queries.order(db, id + 1) == Err(
-            #sql.Error.RowCount{query: "order", expected: "exactly one", found: 0}
-        )
+        assert queries.order(db, id + 1)
+            == Err(#sql.Error.RowCount{query: "order", expected: "exactly one", found: 0})
     }
 
     test "a failed sign-up leaves nothing behind", db {
@@ -3471,9 +3465,8 @@ import sqlkit/inputs
 // `nomi tool sqlkit generate`: run it again. The paths are under the
 // module root, where `nomi test` resolves a test's relative paths.
 test "generated sql is current" {
-    assert inputs.current("db/migrations", "db/queries") == Ok(
-        "4e91efef46c08ed86d9b59853756ef619b71cc1d4f93e016e1a3c987221dd44e"
-    )
+    assert inputs.current("db/migrations", "db/queries")
+        == Ok("4e91efef46c08ed86d9b59853756ef619b71cc1d4f93e016e1a3c987221dd44e")
 }
 
 // FILE: shop.nomi

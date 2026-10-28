@@ -49,9 +49,8 @@ fn sqltext_dir(dir: String) -> String {
 //!
 //! one = [#Input{path: "db/migrations/1.sql", text: "CREATE TABLE t (n INTEGER);\n"}]
 //!
-//! assert inputs.digest(one) != inputs.digest(
-//!     [#Input{path: "db/migrations/2.sql", text: "CREATE TABLE t (n INTEGER);\n"}]
-//! )
+//! assert inputs.digest(one)
+//!     != inputs.digest([#Input{path: "db/migrations/2.sql", text: "CREATE TABLE t (n INTEGER);\n"}])
 //
 pub fn digest(inputs: List<Input>) -> String {
     inputs

@@ -24,12 +24,10 @@ pub host fn sha256(data: Bytes) -> Bytes
 /// The SHA-256 digest of `data` as 64 lowercase hexadecimal digits.
 //! import std/hash
 //!
-//! assert hash.sha256_hex(
-//!     String.to_bytes("")
-//! ) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+//! assert hash.sha256_hex(String.to_bytes(""))
+//!     == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 //!
-//! assert hash.sha256_hex(
-//!     String.to_bytes("abc")
-//! ) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+//! assert hash.sha256_hex(String.to_bytes("abc"))
+//!     == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
 //
 pub host fn sha256_hex(data: Bytes) -> String

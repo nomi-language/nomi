@@ -164,9 +164,11 @@ fn edge_names(words: List<String>) -> Result<List<String>, Error> {
 
     names = names |> Iter.map(fn #(_index, word) -> word) |> Iter.to_list()
 
-    valid = Iter.count(names) == Iter.count(links) + 1 and Iter.all?(links, fn #(_index, word) -> {
-        word == "--"
-    }) and Iter.all?(names, alphanumeric?)
+    valid = Iter.count(names) == Iter.count(links) + 1
+        and Iter.all?(links, fn #(_index, word) -> {
+            word == "--"
+        })
+        and Iter.all?(names, alphanumeric?)
 
     if valid { Ok(names) } else { Err(.InvalidEdge) }
 }

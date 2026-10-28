@@ -129,10 +129,10 @@ fn add_pets(#(_colors, nations, drinks, hobbies): #(Order, Order, Order, Order))
 
     orders
     |> Iter.filter(fn #(dog, snail, fox, horse, _zebra) -> {
-        dog == spaniard and snail == dancing and next_to?(reading, fox) and next_to?(
-            painting,
-            horse,
-        )
+        dog == spaniard
+            and snail == dancing
+            and next_to?(reading, fox)
+            and next_to?(painting, horse)
     })
     |> Iter.map(fn #(_dog, _snail, _fox, _horse, zebra) -> {
         #Solution{drinks_water: resident(nations, water), owns_zebra: resident(nations, zebra)}

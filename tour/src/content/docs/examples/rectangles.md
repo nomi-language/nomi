@@ -7,7 +7,7 @@ description: "Count the rectangles in an ASCII diagram: `+` corners joined by `-
 
 Count the rectangles in an ASCII diagram: `+` corners joined by `-` sides along the rows and `|` sides down the columns, where a `+` may also stand in a side.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/rectangles) (MIT). Listed under [Grids & Matrices](/examples/?subject=grids-and-matrices).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/rectangles) (MIT). Listed under [Grids & Matrices](/examples/?subject=grids-and-matrices).
 
 ```nomi-run
 // FILE: rectangles.nomi
@@ -47,14 +47,13 @@ fn rectangle?(
     #(top, left): #(Int, Int),
     #(bottom, right): #(Int, Int),
 ) -> Bool {
-    corners? = Iter.all?([#(top, right), #(bottom, left)], fn #(row, column) -> {
-        symbol_at(grid, row, column) == Some("+")
-    })
-
-    rows? = Iter.all?([top, bottom], &across?(grid, &1, left, right))
-    columns? = Iter.all?([left, right], &down?(grid, &1, top, bottom))
-
-    bottom > top and right > left and corners? and rows? and columns?
+    bottom > top
+        and right > left
+        and Iter.all?([#(top, right), #(bottom, left)], fn #(row, column) -> {
+            symbol_at(grid, row, column) == Some("+")
+        })
+        and Iter.all?([top, bottom], &across?(grid, &1, left, right))
+        and Iter.all?([left, right], &down?(grid, &1, top, bottom))
 }
 
 /// Whether row `row` is a side from column `left` to column `right`.
@@ -221,9 +220,3 @@ test "rectangles" {
 - `count` lists every `+` once, pairs every corner with every other, and counts the pairs that are the top left and bottom right of a rectangle. `rectangle?` asks that the second is below and right of the first, that the other two corners are `+`, and that the two rows and two columns between them are whole sides, each an `Iter.all?` over the corners or the sides.
 - `across?` and `down?` walk one side and accept `-` or `+` along a row and `|` or `+` down a column, one `case` arm joined by `or` (`Some("-" or "+")`). A `+` in the middle of a side is where another line crosses it, which "rectangles must have four sides" and the large input rely on.
 - The 14 canonical cases are one `subtests` table named by the description column, each diagram written one line per row so it reads as the picture.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **Longer than it should be.** A chain of `and`s too long for one line has no good layout. A line may not start with `and` ("`and` cannot start a line"), and with each `and` at the end of its line `nomi fmt` joins the chain back and breaks inside the last call's argument list instead: `sides? = across?(grid, top, left, right) and ... and down?(` then `grid,`, `left,` one per line. `rectangle?` binds each part to a name and answers their conjunction on one line. Rust, Kotlin and Elixir formatters break a long boolean chain before each operator.

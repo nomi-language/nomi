@@ -372,9 +372,8 @@ so it reads the same files wherever `nomi test` runs:
 import csvdata
 
 test "generated tables are current" {
-    assert csvdata.inputs_digest("data") == Ok(
-        "e9e14b41a5e6e5c0e3b42572f14e9f3dd4e1a0e492a3e594a046584d55136330"
-    )
+    assert csvdata.inputs_digest("data")
+        == Ok("e9e14b41a5e6e5c0e3b42572f14e9f3dd4e1a0e492a3e594a046584d55136330")
 }
 ```
 
@@ -403,9 +402,8 @@ jpy,Yen ${not interpolated}
 import csvdata
 
 test "generated tables are current" {
-    assert csvdata.inputs_digest("data") == Ok(
-        "e9e14b41a5e6e5c0e3b42572f14e9f3dd4e1a0e492a3e594a046584d55136330"
-    )
+    assert csvdata.inputs_digest("data")
+        == Ok("e9e14b41a5e6e5c0e3b42572f14e9f3dd4e1a0e492a3e594a046584d55136330")
 }
 
 // FILE: tables.nomi

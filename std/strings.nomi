@@ -273,11 +273,8 @@ impl String {
     //! assert String.join_list(["a", "b", "c"], Locale`pl`) == "a, b i c"
     //! assert String.join_list(["a", "b", "c"], Locale`ja`) == "a、b、c"
     //!
-    //! assert String.join_list(
-    //!     ["3 quarters", "1 dime"],
-    //!     Locale`en`,
-    //!     ListStyle.Unit,
-    //! ) == "3 quarters, 1 dime"
+    //! assert String.join_list(["3 quarters", "1 dime"], Locale`en`, ListStyle.Unit)
+    //!     == "3 quarters, 1 dime"
     //!
     //! items: List<String> = []
     //! assert String.join_list(items, Locale`en`) == ""

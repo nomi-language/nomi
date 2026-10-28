@@ -34,14 +34,13 @@ fn rectangle?(
     #(top, left): #(Int, Int),
     #(bottom, right): #(Int, Int),
 ) -> Bool {
-    corners? = Iter.all?([#(top, right), #(bottom, left)], fn #(row, column) -> {
-        symbol_at(grid, row, column) == Some("+")
-    })
-
-    rows? = Iter.all?([top, bottom], &across?(grid, &1, left, right))
-    columns? = Iter.all?([left, right], &down?(grid, &1, top, bottom))
-
-    bottom > top and right > left and corners? and rows? and columns?
+    bottom > top
+        and right > left
+        and Iter.all?([#(top, right), #(bottom, left)], fn #(row, column) -> {
+            symbol_at(grid, row, column) == Some("+")
+        })
+        and Iter.all?([top, bottom], &across?(grid, &1, left, right))
+        and Iter.all?([left, right], &down?(grid, &1, top, bottom))
 }
 
 /// Whether row `row` is a side from column `left` to column `right`.

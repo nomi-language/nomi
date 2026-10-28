@@ -9003,6 +9003,24 @@ Braces `{ }` form block expressions. The last expression in a block is its value
 
 Expressions are separated by newlines. Semicolons are supported but not required — the compiler inserts them at newlines (like Go). Explicit semicolons allow multiple expressions on one line: `{ try database.save(db, page); count + 1 }`. The formatter normalizes multi-expression blocks to use newlines.
 
+A newline ends an expression only where the expression could end. A line that starts with an operator no expression can start with, `|>`, a comparison (`==`, `!=`, `<`, `<=`, `>`, `>=`), `and` or `or`, continues the expression on the line above, so a long comparison or condition breaks before its operator:
+
+```nomi
+test "a long comparison" {
+    assert line_up.format("Ingrid", 22)
+        == "Ingrid, you are the 22nd customer we serve today. Thank you!"
+}
+
+fn rectangle?(grid: Grid, top: Int, left: Int, bottom: Int, right: Int) -> Bool {
+    bottom > top
+        and right > left
+        and corners_meet?(grid, top, left, bottom, right)
+        and sides_whole?(grid, top, left, bottom, right)
+}
+```
+
+An arithmetic operator (`+`, `-`, `*`, `/`, `%`) at the start of a line does not continue the expression, since `-` also starts one: `+ 2` alone on a line is the error ``` `+` cannot start a line: the line break ended the expression before it ```, and the operator goes at the end of the line above instead. `nomi fmt` writes a comparison or boolean operation too long for its line with a break before the operator, the rest one indent in, and every `and` (or every `or`) of a chain on a line of its own; a right operand that is a bracketed literal stays after the operator and breaks inside its brackets.
+
 ```nomi
 result = {
     x = compute()

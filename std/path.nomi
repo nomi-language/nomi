@@ -324,10 +324,8 @@ fn match_names(patterns: List<String>, names: List<String>) -> Bool {
             }
 
         #([pattern, ..rest], [name, ..more]) ->
-            if hidden_matches?(pattern, name) and match_name(
-                String.to_codepoints(pattern),
-                String.to_codepoints(name),
-            ) {
+            if hidden_matches?(pattern, name)
+                and match_name(String.to_codepoints(pattern), String.to_codepoints(name)) {
                 match_names(rest, more)
             } else {
                 False

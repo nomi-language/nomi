@@ -146,15 +146,13 @@ pub fn precision_and_scale(declared: String) -> Maybe<#(Int, Int)> {
 fn by_affinity(name: String) -> Maybe<Family> {
     if String.contains?(name, "INT") {
         Some(family("int", "SqlInt", "Int", None))
-    } else if String.contains?(name, "CHAR") or String.contains?(name, "CLOB") or String.contains?(
-        name,
-        "TEXT",
-    ) {
+    } else if String.contains?(name, "CHAR")
+        or String.contains?(name, "CLOB")
+        or String.contains?(name, "TEXT") {
         Some(family("text", "SqlText", "String", None))
-    } else if String.contains?(name, "REAL") or String.contains?(name, "FLOA") or String.contains?(
-        name,
-        "DOUB",
-    ) {
+    } else if String.contains?(name, "REAL")
+        or String.contains?(name, "FLOA")
+        or String.contains?(name, "DOUB") {
         Some(family("float", "SqlFloat", "Float", None))
     } else {
         None

@@ -13,4 +13,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/line-up.
 
 ## Friction
 
-- [verbose] A comparison too long for one line has no good break. Writing `== "..."` at the start of the next line is "`==` cannot start a line", and `nomi fmt` breaks inside the left operand's argument list instead, `assert line_up.format(` with the arguments on their own lines and `) == "..."` after them. The test binds the expected sentence first. A pipe may start a line with `|>`; Rust, Kotlin and Elixir formatters break before the operator.
+None.

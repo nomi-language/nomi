@@ -28,9 +28,8 @@ fn valid?(character: Character) -> Bool {
         character.charisma,
     ]
 
-    Iter.all?(abilities, in_range?) and character.hitpoints == 10 + dnd_character.modifier(
-        character.constitution
-    )
+    Iter.all?(abilities, in_range?)
+        and character.hitpoints == 10 + dnd_character.modifier(character.constitution)
 }
 
 test "ability modifier" {

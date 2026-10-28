@@ -15,4 +15,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/rectangles.
 
 ## Friction
 
-- [verbose] A chain of `and`s too long for one line has no good layout. A line may not start with `and` ("`and` cannot start a line"), and with each `and` at the end of its line `nomi fmt` joins the chain back and breaks inside the last call's argument list instead: `sides? = across?(grid, top, left, right) and ... and down?(` then `grid,`, `left,` one per line. `rectangle?` binds each part to a name and answers their conjunction on one line. Rust, Kotlin and Elixir formatters break a long boolean chain before each operator.
+None.
