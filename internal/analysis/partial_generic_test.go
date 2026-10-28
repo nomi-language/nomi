@@ -89,3 +89,31 @@ func TestPartialGeneric_TakesTheExpectedParameterTypesButNotAnyResult(t *testing
 	_, errs := checkSourceWithStdlib("\nfn main() {\n  f: (List<List<Int>>) -> List<String> = &Iter.flatten(&1)\n  _ = f\n}\n")
 	expectStdlibError(t, errs, "expected (List<List<Int>>) -> List<String>, got (List<List<Int>>) -> List<Int>")
 }
+
+// A generic function named as a value whose parameter would take the
+// expected one only by a nested conversion is refused, and the help names
+// the capture that fits: bare `Iter.flatten` is no `(List<List<Int>>) ->
+// List<Int>`, and `&Iter.flatten(&1)` is one.
+func TestPartialGeneric_AFunctionValueThatDoesNotFitNamesTheCapture(t *testing.T) {
+	const hint = "\nhelp: a function value's parameter takes a List where an Iter is declared only at the top, not inside another type; write the capture `&Iter.flatten(&1)`, whose parameters are the ones expected here"
+	for _, tc := range []struct{ name, body, want, at string }{
+		{"an argument", "  _ = Maybe.map(Some([[1], [2]]), Iter.flatten)",
+			"argument 2: expected (List<List<Int>>) -> U, got (Iter<Iter<U>>) -> List<U>" + hint, "Iter.flatten"},
+		{"an annotated binding", "  f: (List<List<Int>>) -> List<Int> = Iter.flatten\n  _ = f",
+			"type mismatch: expected (List<List<Int>>) -> List<Int>, got (Iter<Iter<U>>) -> List<U>" + hint, "Iter.flatten"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := "fn main() {\n" + tc.body + "\n}\n"
+			_, errs := checkSourceWithStdlib(src)
+			expectDiagAt(t, src, errs, tc.want, tc.at)
+		})
+	}
+}
+
+// The mirror: where the capture would not fit either, as for a result the
+// callee does not give, the mismatch has no such help.
+func TestPartialGeneric_NoCaptureHintWhereTheCaptureWouldNotFit(t *testing.T) {
+	src := "fn main() {\n  f: (List<List<Int>>) -> List<String> = Iter.flatten\n  _ = f\n}\n"
+	_, errs := checkSourceWithStdlib(src)
+	expectDiagAt(t, src, errs, "type mismatch: expected (List<List<Int>>) -> List<String>, got (Iter<Iter<U>>) -> List<U>", "Iter.flatten")
+}
