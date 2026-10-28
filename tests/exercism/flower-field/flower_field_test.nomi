@@ -1,65 +1,65 @@
-import minesweeper
+import flower_field
 
 test "no rows" {
-    assert minesweeper.annotate([]) == []
+    assert flower_field.annotate([]) == []
 }
 
 test "no columns" {
-    minefield = [""]
+    garden = [""]
 
-    assert minesweeper.annotate(minefield) == [""]
+    assert flower_field.annotate(garden) == [""]
 }
 
-test "no mines" {
-    minefield = [
+test "no flowers" {
+    garden = [
         "   ",
         "   ",
         "   ",
     ]
 
-    assert minesweeper.annotate(minefield) == [
+    assert flower_field.annotate(garden) == [
         "   ",
         "   ",
         "   ",
-    ]
-}
-
-test "minefield with only mines" {
-    minefield = [
-        "***",
-        "***",
-        "***",
-    ]
-
-    assert minesweeper.annotate(minefield) == [
-        "***",
-        "***",
-        "***",
     ]
 }
 
-test "mine surrounded by spaces" {
-    minefield = [
+test "garden full of flowers" {
+    garden = [
+        "***",
+        "***",
+        "***",
+    ]
+
+    assert flower_field.annotate(garden) == [
+        "***",
+        "***",
+        "***",
+    ]
+}
+
+test "flower surrounded by spaces" {
+    garden = [
         "   ",
         " * ",
         "   ",
     ]
 
-    assert minesweeper.annotate(minefield) == [
+    assert flower_field.annotate(garden) == [
         "111",
         "1*1",
         "111",
     ]
 }
 
-test "space surrounded by mines" {
-    minefield = [
+test "space surrounded by flowers" {
+    garden = [
         "***",
         "* *",
         "***",
     ]
 
-    assert minesweeper.annotate(minefield) == [
+    assert flower_field.annotate(garden) == [
         "***",
         "*8*",
         "***",
@@ -67,19 +67,19 @@ test "space surrounded by mines" {
 }
 
 test "horizontal line" {
-    minefield = [" * * "]
+    garden = [" * * "]
 
-    assert minesweeper.annotate(minefield) == ["1*2*1"]
+    assert flower_field.annotate(garden) == ["1*2*1"]
 }
 
-test "horizontal line, mines at edges" {
-    minefield = ["*   *"]
+test "horizontal line, flowers at edges" {
+    garden = ["*   *"]
 
-    assert minesweeper.annotate(minefield) == ["*1 1*"]
+    assert flower_field.annotate(garden) == ["*1 1*"]
 }
 
 test "vertical line" {
-    minefield = [
+    garden = [
         " ",
         "*",
         " ",
@@ -87,7 +87,7 @@ test "vertical line" {
         " ",
     ]
 
-    assert minesweeper.annotate(minefield) == [
+    assert flower_field.annotate(garden) == [
         "1",
         "*",
         "2",
@@ -96,8 +96,8 @@ test "vertical line" {
     ]
 }
 
-test "vertical line, mines at edges" {
-    minefield = [
+test "vertical line, flowers at edges" {
+    garden = [
         "*",
         " ",
         " ",
@@ -105,7 +105,7 @@ test "vertical line, mines at edges" {
         "*",
     ]
 
-    assert minesweeper.annotate(minefield) == [
+    assert flower_field.annotate(garden) == [
         "*",
         "1",
         " ",
@@ -115,7 +115,7 @@ test "vertical line, mines at edges" {
 }
 
 test "cross" {
-    minefield = [
+    garden = [
         "  *  ",
         "  *  ",
         "*****",
@@ -123,7 +123,7 @@ test "cross" {
         "  *  ",
     ]
 
-    assert minesweeper.annotate(minefield) == [
+    assert flower_field.annotate(garden) == [
         " 2*2 ",
         "25*52",
         "*****",
@@ -132,8 +132,8 @@ test "cross" {
     ]
 }
 
-test "large minefield" {
-    minefield = [
+test "large garden" {
+    garden = [
         " *  * ",
         "  *   ",
         "    * ",
@@ -142,7 +142,7 @@ test "large minefield" {
         "      ",
     ]
 
-    assert minesweeper.annotate(minefield) == [
+    assert flower_field.annotate(garden) == [
         "1*22*1",
         "12*322",
         " 123*2",
@@ -150,4 +150,10 @@ test "large minefield" {
         "1*22*2",
         "111111",
     ]
+}
+
+test "multiple adjacent flowers" {
+    garden = [" ** "]
+
+    assert flower_field.annotate(garden) == ["1**1"]
 }
