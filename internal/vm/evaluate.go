@@ -213,7 +213,7 @@ var pureCrossings = map[string]bool{
 	"Set.subset?":   true,
 	"Vector.length": true, "Vector.get": true, "Vector.at": true, "Vector.push": true, "Vector.concat": true,
 	"Vector.set": true, "Vector.next_item": true, "Vector.contains?": true,
-	"Map.get": true, "Map.put": true, "Map.size": true,
+	"Map.get": true, "Map.at": true, "Map.put": true, "Map.size": true,
 	"Map.remove": true, "Map.contains?": true, "Map.merge": true, "Map.keys": true,
 	"Map.values": true, "Map.map_values": true, "Map.map_keys": true, "Map.map_next": true,
 

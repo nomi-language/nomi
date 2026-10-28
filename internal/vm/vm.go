@@ -475,6 +475,7 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"Vector.next_item":     vectorHost("Vector.next_item"),
 		"Vector.contains?":     vectorContainsHost,
 		"Map.get":              mapHost("Map.get"),
+		"Map.at":               mapHost("Map.at"),
 		"Map.put":              mapHost("Map.put"),
 		"Map.size":             mapHost("Map.size"),
 		"Context.with_value":   contextWithValueHost,

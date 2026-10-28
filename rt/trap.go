@@ -93,6 +93,13 @@ func IndexOutOfRangeText(owner string, index, length int64) string {
 	return fmt.Sprintf("index %d is out of range for a %s of length %d", index, owner, length)
 }
 
+// KeyMissingText is the trap a lookup whose caller promised the key is
+// present (`Map.at`) raises when it is not: `key "z" is not in the Map`.
+// key is the key as a debugger shows it (Inspect), so a String is quoted.
+func KeyMissingText(owner, key string) string {
+	return fmt.Sprintf("key %s is not in the %s", key, owner)
+}
+
 // TodoError is the failure a `todo` reports when a program reaches it: the
 // file and line of the `todo`, then the programmer's reason when there is one.
 // file is the path the front end read the `todo` from, shown relative to the
