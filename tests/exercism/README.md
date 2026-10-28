@@ -53,7 +53,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [circular-buffer](circular-buffer/NOTES.md): clean
 - [clock](clock/NOTES.md): clean
 - [collatz-conjecture](collatz-conjecture/NOTES.md): clean
-- [complex-numbers](complex-numbers/NOTES.md): friction
+- [complex-numbers](complex-numbers/NOTES.md): clean
 - [connect](connect/NOTES.md): clean
 - [crypto-square](crypto-square/NOTES.md): clean
 - [custom-set](custom-set/NOTES.md): clean

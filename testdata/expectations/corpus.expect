@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 627
-declared-cases 3582
+declared-cases 3584
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -849,15 +849,17 @@ T test result: ok. 11 passed, 0 failed
 T
 C 06-collections/index_traps_test.nomi
 E 0
-N 6
-H 386e9e5375dcdd3e4000cb48543f3672db159e531b98e372f7db0f5510dd109c
+N 8
+H ac73117e013a29cf78a8c3534e3b72e49f946a3dce7db10431af98d909fe1276
 T ok <root>/tests/06-collections/index_traps_test.nomi :: vector at traps on an index past the end
 T ok <root>/tests/06-collections/index_traps_test.nomi :: vector at traps on a negative index
 T ok <root>/tests/06-collections/index_traps_test.nomi :: vector set traps on an index outside the vector
 T ok <root>/tests/06-collections/index_traps_test.nomi :: bytes at traps on an index outside the buffer
 T ok <root>/tests/06-collections/index_traps_test.nomi :: an index trap inside a std call is reported at the program's call
 T ok <root>/tests/06-collections/index_traps_test.nomi :: the get siblings answer None where at traps
-T test result: ok. 6 passed, 0 failed
+T ok <root>/tests/06-collections/index_traps_test.nomi :: list remove_at traps on an index outside the list
+T ok <root>/tests/06-collections/index_traps_test.nomi :: map at traps on a missing key and names it
+T test result: ok. 8 passed, 0 failed
 T
 C 06-collections/lists_test.nomi
 E 0
