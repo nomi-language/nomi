@@ -631,10 +631,15 @@ fn main() {
 //
 // `std` reads 33 since std/fs_testing's `Sandbox` gained `links`, an empty
 // map by default, so `#Sandbox{}` still has no symlinks.
+//
+// `tests` reads 55 and `tour (nomi-run)` 12 since Exercism batch 3 added
+// eleven, all on top-level structs: food-chain's 2, grep's 5 (its option
+// flags), pov's 1 and rest-api's 3. Each is counted twice, once in its
+// `tests/exercism` file and once in the Examples page generated from it.
 var fieldDefaultDenominator = map[string]int{
 	"std":             33,
-	"tests":           44,
-	"tour (nomi-run)": 1,
+	"tests":           55,
+	"tour (nomi-run)": 12,
 	"tour (nomi)":     0,
 }
 

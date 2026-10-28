@@ -20,8 +20,20 @@
 				"link": "/examples/bob/"
 			},
 			{
+				"label": "Bottle Song",
+				"link": "/examples/bottle-song/"
+			},
+			{
 				"label": "Diamond",
 				"link": "/examples/diamond/"
+			},
+			{
+				"label": "Food Chain",
+				"link": "/examples/food-chain/"
+			},
+			{
+				"label": "Grep",
+				"link": "/examples/grep/"
 			},
 			{
 				"label": "Hamming",
@@ -36,12 +48,24 @@
 				"link": "/examples/isogram/"
 			},
 			{
+				"label": "Ledger",
+				"link": "/examples/ledger/"
+			},
+			{
+				"label": "Micro Blog",
+				"link": "/examples/micro-blog/"
+			},
+			{
 				"label": "Nucleotide Count",
 				"link": "/examples/nucleotide-count/"
 			},
 			{
 				"label": "Pangram",
 				"link": "/examples/pangram/"
+			},
+			{
+				"label": "Parallel Letter Frequency",
+				"link": "/examples/parallel-letter-frequency/"
 			},
 			{
 				"label": "Pig Latin",
@@ -98,6 +122,10 @@
 				"link": "/examples/collatz-conjecture/"
 			},
 			{
+				"label": "Complex Numbers",
+				"link": "/examples/complex-numbers/"
+			},
+			{
 				"label": "Difference of Squares",
 				"link": "/examples/difference-of-squares/"
 			},
@@ -118,6 +146,10 @@
 				"link": "/examples/nth-prime/"
 			},
 			{
+				"label": "Palindrome Products",
+				"link": "/examples/palindrome-products/"
+			},
+			{
 				"label": "Pascal's Triangle",
 				"link": "/examples/pascals-triangle/"
 			},
@@ -128,6 +160,10 @@
 			{
 				"label": "Prime Factors",
 				"link": "/examples/prime-factors/"
+			},
+			{
+				"label": "Pythagorean Triplet",
+				"link": "/examples/pythagorean-triplet/"
 			},
 			{
 				"label": "Raindrops",
@@ -168,6 +204,10 @@
 		"collapsed": true,
 		"items": [
 			{
+				"label": "Alphametics",
+				"link": "/examples/alphametics/"
+			},
+			{
 				"label": "Binary Search",
 				"link": "/examples/binary-search/"
 			},
@@ -176,8 +216,24 @@
 				"link": "/examples/binary-search-tree/"
 			},
 			{
+				"label": "Book Store",
+				"link": "/examples/book-store/"
+			},
+			{
+				"label": "Change",
+				"link": "/examples/change/"
+			},
+			{
 				"label": "Circular Buffer",
 				"link": "/examples/circular-buffer/"
+			},
+			{
+				"label": "Custom Set",
+				"link": "/examples/custom-set/"
+			},
+			{
+				"label": "Dominoes",
+				"link": "/examples/dominoes/"
 			},
 			{
 				"label": "ETL",
@@ -192,8 +248,24 @@
 				"link": "/examples/grade-school/"
 			},
 			{
+				"label": "Knapsack",
+				"link": "/examples/knapsack/"
+			},
+			{
 				"label": "List Ops",
 				"link": "/examples/list-ops/"
+			},
+			{
+				"label": "POV",
+				"link": "/examples/pov/"
+			},
+			{
+				"label": "Satellite",
+				"link": "/examples/satellite/"
+			},
+			{
+				"label": "Simple Linked List",
+				"link": "/examples/simple-linked-list/"
 			},
 			{
 				"label": "Sublist",
@@ -202,6 +274,10 @@
 			{
 				"label": "Tournament",
 				"link": "/examples/tournament/"
+			},
+			{
+				"label": "Zipper",
+				"link": "/examples/zipper/"
 			}
 		]
 	},
@@ -210,12 +286,20 @@
 		"collapsed": true,
 		"items": [
 			{
+				"label": "Forth",
+				"link": "/examples/forth/"
+			},
+			{
 				"label": "ISBN Verifier",
 				"link": "/examples/isbn-verifier/"
 			},
 			{
 				"label": "Luhn",
 				"link": "/examples/luhn/"
+			},
+			{
+				"label": "Markdown",
+				"link": "/examples/markdown/"
 			},
 			{
 				"label": "Matching Brackets",
@@ -228,6 +312,14 @@
 			{
 				"label": "Phone Number",
 				"link": "/examples/phone-number/"
+			},
+			{
+				"label": "REST API",
+				"link": "/examples/rest-api/"
+			},
+			{
+				"label": "SGF Parsing",
+				"link": "/examples/sgf-parsing/"
 			},
 			{
 				"label": "Wordy",
@@ -248,8 +340,16 @@
 				"link": "/examples/atbash-cipher/"
 			},
 			{
+				"label": "Crypto Square",
+				"link": "/examples/crypto-square/"
+			},
+			{
 				"label": "Protein Translation",
 				"link": "/examples/protein-translation/"
+			},
+			{
+				"label": "Rail Fence Cipher",
+				"link": "/examples/rail-fence-cipher/"
 			},
 			{
 				"label": "Resistor Color",
@@ -278,6 +378,10 @@
 			{
 				"label": "Run-Length Encoding",
 				"link": "/examples/run-length-encoding/"
+			},
+			{
+				"label": "Variable Length Quantity",
+				"link": "/examples/variable-length-quantity/"
 			}
 		]
 	},
@@ -308,6 +412,10 @@
 			{
 				"label": "Transpose",
 				"link": "/examples/transpose/"
+			},
+			{
+				"label": "Word Search",
+				"link": "/examples/word-search/"
 			}
 		]
 	},
@@ -316,8 +424,16 @@
 		"collapsed": true,
 		"items": [
 			{
+				"label": "Bowling",
+				"link": "/examples/bowling/"
+			},
+			{
 				"label": "Darts",
 				"link": "/examples/darts/"
+			},
+			{
+				"label": "Poker",
+				"link": "/examples/poker/"
 			},
 			{
 				"label": "Queen Attack",
@@ -344,6 +460,10 @@
 			{
 				"label": "Clock",
 				"link": "/examples/clock/"
+			},
+			{
+				"label": "Gigasecond",
+				"link": "/examples/gigasecond/"
 			},
 			{
 				"label": "Leap",

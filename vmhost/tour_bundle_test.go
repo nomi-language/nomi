@@ -888,8 +888,9 @@ const go = new Go();
       return { name: p.name, output: "", error: "host threw: " + String(err) };
     }
   }
-  process.stdout.write(JSON.stringify(answers));
-  process.exit(0);
+  // A write to a pipe is asynchronous, so exiting at once drops what has
+  // not drained; exit once the whole answer is written.
+  process.stdout.write(JSON.stringify(answers), () => process.exit(0));
 })().catch((err) => {
   process.stderr.write(String(err && err.stack ? err.stack : err));
   process.exit(1);

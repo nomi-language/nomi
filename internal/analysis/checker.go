@@ -21,6 +21,15 @@ type checker struct {
 	// captures is the captures being checked, innermost last; a lambda's
 	// body starts with none (captures do not nest).
 	captures []*ast.Capture
+	// partialHoles is the type each `&N` of the partial capture whose call
+	// is partialCall takes from the function type its position expects
+	// (checkPartialCapture), or nil.
+	partialCall  *ast.Call
+	partialHoles map[int]Type
+	// funcRefCaptures is the help for a generic function named as a value
+	// that does not fit its position where a capture of it would
+	// (noteFuncRefCapture).
+	funcRefCaptures map[ast.Node]string
 	// fileNodes is the file's top-level nodes, and strays each `&N` among
 	// them outside a capture (strayPlaceholders).
 	fileNodes []ast.Node
@@ -962,6 +971,25 @@ func (c *checker) expectedTypeIsOpen() bool {
 		return c.fnTypeParams[t.Name_] != t
 	}
 	return false
+}
+
+// openElemType reports whether an expected element type has a part nothing
+// at this position determines: an inference variable, or a type parameter
+// that is not one of the enclosing function's own. The enclosing function's
+// `T` is a type like any other inside its body, so `List<Crumb<T>>` there
+// pushes `Crumb<T>` into a literal's elements as `List<Crumb<Int>>` would.
+func (c *checker) openElemType(ty Type) bool {
+	if containsTypeVar(ty) {
+		return true
+	}
+	if !ContainsTypeParam(ty) {
+		return false
+	}
+	own := make(map[*TypeParam_]Type, len(c.fnTypeParams))
+	for _, tp := range c.fnTypeParams {
+		own[tp] = TypeInt
+	}
+	return ContainsTypeParam(Substitute(ty, own))
 }
 
 func enumHasVariant(et *EnumType, name string) bool {
@@ -2995,7 +3023,7 @@ func (c *checker) checkOnce(n *ast.OnceBinding) {
 	if declared != nil {
 		if err := c.unifyInto(declared, valTy, map[*TypeParam_]Type{}); err != nil {
 			c.report(errAt(n.Value, c.typef(
-				"type mismatch: expected %s, got %s", declared, valTy)).WithHint(c.defaultedFuncValueHint(declared, valTy, n.Value)).WithHint(mismatchHint(declared, valTy)))
+				"type mismatch: expected %s, got %s", declared, valTy)).WithHint(c.defaultedFuncValueHint(declared, valTy, n.Value)).WithHint(mismatchHint(declared, valTy)).WithHint(c.funcRefCaptureHint(n.Value)))
 		}
 		return
 	}
@@ -4294,6 +4322,18 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		// `#(Direction, Place)`.
 		if elemTy, ok := iterElemType(expected); ok {
 			return c.checkListLitExpecting(n, elemTy)
+		}
+		return c.checkNode(n)
+	case *ast.ListSpreadLit:
+		// The heads of `[h, ..rest]` are elements and the tail a list of
+		// them, so an expected list pushes its element type into each head
+		// (`[.Red, ..rest]` against `List<Color>`) and the whole into the
+		// tail, as a plain list literal does.
+		if lt, ok := expected.(*ListType); ok {
+			return c.checkListSpreadLitExpecting(n, lt.Elem)
+		}
+		if elemTy, ok := iterElemType(expected); ok {
+			return c.checkListSpreadLitExpecting(n, elemTy)
 		}
 		return c.checkNode(n)
 	case *ast.VectorLit:
@@ -6377,6 +6417,22 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			}
 		}
 	}
+	// An `if` or `case` head of a stage whose first parameter is written as
+	// an `Iter<T>` (`if up { 1..4 } else { [3, 2, 1] } |> Iter.count()`) is
+	// checked against that parameter, as the same `if` as the call's first
+	// argument is, so its branches join as that Iter (iterBranchJoin).
+	if n.Op == "|>" && !leftChecked && isConditionalExpr(n.Left) {
+		if call, ok := n.Right.(*ast.Call); ok {
+			if !earlyCall {
+				earlyCallee = c.pipeCalleeType(call)
+				earlyCall = true
+			}
+			if ft, ok := earlyCallee.(*FuncType); ok && len(ft.Params) > 0 && isStdIterType(resolveTypeVar(ft.Params[0])) {
+				left = c.checkNodeExpecting(n.Left, ft.Params[0])
+				leftChecked = true
+			}
+		}
+	}
 	var right Type
 	comparison := isComparisonOp(n.Op)
 	if comparison {
@@ -7119,6 +7175,15 @@ func concreteExpected(expected Type) bool {
 // be `expected`: the first parameter under the substitution that unifying
 // the result with `expected` solves. nil when the callee is not generic in
 // its result, the result does not unify, or the parameter stays unsolved.
+// isConditionalExpr reports an `if` or a `case`, parenthesized or not.
+func isConditionalExpr(n ast.Node) bool {
+	switch ungroupExpr(n).(type) {
+	case *ast.If, *ast.Case:
+		return true
+	}
+	return false
+}
+
 func (c *checker) pipeHeadExpected(calleeTy, expected Type) Type {
 	ft, ok := calleeTy.(*FuncType)
 	if !ok || len(ft.Params) == 0 || !ContainsTypeParam(ft.Return) {
@@ -9331,7 +9396,7 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 			if hint == "" {
 				hint = c.functionJoinHint(param, substituted, argTy)
 			}
-			c.report(expectedGot(substituted).WithHint(hint).WithHint(c.wholeResultHint(substituted, argTy, arg)).WithHint(mismatchHint(substituted, argTy)))
+			c.report(expectedGot(substituted).WithHint(hint).WithHint(c.wholeResultHint(substituted, argTy, arg)).WithHint(mismatchHint(substituted, argTy)).WithHint(c.funcRefCaptureHint(arg)))
 		}
 		return
 	}
@@ -9345,7 +9410,7 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 	// still holds a type parameter, and no solution of it makes the argument
 	// fit (`#(Float, T)` given `#(Int, String)`, `Set<T>` given Unit,
 	// `Maybe<T>` given a function), so the call could never be lowered.
-	c.report(expectedGot(substituted).WithHint(c.defaultedFuncValueHint(substituted, argTy, arg)).WithHint(mismatchHint(substituted, argTy)))
+	c.report(expectedGot(substituted).WithHint(c.defaultedFuncValueHint(substituted, argTy, arg)).WithHint(mismatchHint(substituted, argTy)).WithHint(c.funcRefCaptureHint(arg)))
 }
 
 // functionJoinHint explains a rejected argument whose function type would be
@@ -9485,7 +9550,8 @@ func namedArgSlot(name string, paramNames []string) int {
 // `.Guess(x)`), which resolves against the expected enum, or an empty list,
 // vector, set or map literal, whose element type nothing in it fixes. Either
 // may sit directly in the argument or inside a list, vector, set, tuple or map
-// literal or a nested call's arguments (`[#(.North, .Cave)]`, `Some(.North)`).
+// literal or a nested call's arguments (`[#(.North, .Cave)]`, `Some(.North)`),
+// or be the value of an `if` or `case` branch there.
 // Those arguments cannot be checked against an un-instantiated type param, so
 // the expected type has to be seeded into the substitution first. NamedArg
 // wrappers are unwrapped. Lambda bodies and blocks are not searched: what
@@ -9552,6 +9618,19 @@ func needsExpectedType(node ast.Node) bool {
 		return v.TypeName == nil && v.Spread == nil
 	case *ast.ListSpreadLit:
 		return callArgsNeedExpectedType(v.Heads) || (v.TailSpread != nil && needsExpectedType(v.TailSpread))
+	case *ast.If:
+		// An `if` or a `case` is its branches' value, so a branch's result
+		// that needs the expected type needs it through the conditional
+		// (`Some(if up { .Red } else { .Blue })`).
+		return blockTailNeedsExpectedType(v.Then) || (v.Else != nil && needsExpectedType(v.Else))
+	case *ast.Block:
+		return blockTailNeedsExpectedType(v)
+	case *ast.Case:
+		for _, b := range v.Branches {
+			if b.Body != nil && needsExpectedType(b.Body) {
+				return true
+			}
+		}
 	case *ast.MapLit:
 		if v.TypeName != nil {
 			return false
@@ -9566,6 +9645,16 @@ func needsExpectedType(node ast.Node) bool {
 		}
 	}
 	return false
+}
+
+// blockTailNeedsExpectedType reports whether the value a block ends with,
+// an `if` branch's, needs its expected type.
+func blockTailNeedsExpectedType(b *ast.Block) bool {
+	if b == nil || len(b.Stmts) == 0 {
+		return false
+	}
+	es, ok := b.Stmts[len(b.Stmts)-1].(*ast.ExprStmt)
+	return ok && needsExpectedType(es.Expr)
 }
 
 // argsTakeExpectedType reports whether an argument is one more shape whose
@@ -9784,6 +9873,9 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// polymorphic-recursion check (recordInstantiation).
 	var instArgs [][2]Type
 	var openSlots []int
+	// holeTypes is the type each open slot takes from its partial
+	// capture's position (partialHoleType).
+	holeTypes := map[int]Type{}
 	slotArgs := map[int]ast.Node{}
 	for _, i := range c.argCheckOrder(n.Args) {
 		arg := n.Args[i]
@@ -9815,6 +9907,28 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// solved what they can.
 		if isPlaceholderArg(arg) {
 			openSlots = append(openSlots, slot)
+			// A partial capture whose position expects a function of known
+			// parameters is called with arguments of those types, as the
+			// lambda it stands for is (`&Iter.flatten(&1)` where a
+			// `(List<List<String>>) -> U` is expected): the parameter
+			// enters the slot as a written argument of its type would.
+			// Only a slot the position's type enters by conversion (a List
+			// into an Iter, at any depth) takes it here; a slot that meets
+			// it exactly is solved as before, from the capture's type
+			// against its position. A type the slot does not take leaves
+			// the slot the callee's, and the capture's mismatch with its
+			// position is the error.
+			if ht := c.partialHoleType(n, arg); ht != nil && !c.meetsExactly(ft.Params[slot], ht, subs) {
+				trial := make(map[*TypeParam_]Type, len(subs))
+				for k, v := range subs {
+					trial[k] = v
+				}
+				if c.unifyInto(ft.Params[slot], ht, trial) == nil {
+					subs = trial
+					instArgs = append(instArgs, [2]Type{ft.Params[slot], ht})
+					holeTypes[slot] = ht
+				}
+			}
 			continue
 		}
 
@@ -10132,6 +10246,9 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		defaults := 0
 		for i, slot := range openSlots {
 			params[i] = whole.Params[slot]
+			if ht := holeTypes[slot]; ht != nil {
+				params[i] = ht
+			}
 			if slot < len(calleeDefaults) && calleeDefaults[slot] {
 				defaults++
 			}
@@ -10226,6 +10343,32 @@ func (c *checker) partialCallShape(n *ast.Call, ft *FuncType) Type {
 		params = append(params, ft.Params[slot])
 	}
 	return &FuncType{Params: params, Return: ft.Return}
+}
+
+// meetsExactly reports whether want, under subs, and have unify with no
+// conversion: no concrete type entering an interface. subs is not changed.
+func (c *checker) meetsExactly(want, have Type, subs map[*TypeParam_]Type) bool {
+	trial := make(map[*TypeParam_]Type, len(subs))
+	for k, v := range subs {
+		trial[k] = v
+	}
+	return unifyIn(unifyStrict, want, have, trial, c.implsContext(), c.implTypeArgsContext(), c.fnTypeParams) == nil
+}
+
+// partialHoleType is the type the open argument arg of call n takes from the
+// function type its partial capture's position expects, or nil.
+func (c *checker) partialHoleType(n *ast.Call, arg ast.Node) Type {
+	if c.partialHoles == nil || c.partialCall != n || arg == nil {
+		return nil
+	}
+	if na, ok := arg.(*ast.NamedArg); ok {
+		arg = na.Value
+	}
+	ph, ok := arg.(*ast.Placeholder)
+	if !ok {
+		return nil
+	}
+	return c.partialHoles[ph.N]
 }
 
 // isPlaceholderArg reports a `&1` argument, positional or named (`port: &1`).
@@ -11785,7 +11928,7 @@ func (c *checker) checkBinding(n *ast.Binding) Type {
 			subs := map[*TypeParam_]Type{}
 			if err := c.unifyInto(declared, valTy, subs); err != nil {
 				c.report(errAt(n.Value, c.typef(
-					"type mismatch: expected %s, got %s", declared, valTy)).WithHint(c.defaultedFuncValueHint(declared, valTy, n.Value)).WithHint(mismatchHint(declared, valTy)))
+					"type mismatch: expected %s, got %s", declared, valTy)).WithHint(c.defaultedFuncValueHint(declared, valTy, n.Value)).WithHint(mismatchHint(declared, valTy)).WithHint(c.funcRefCaptureHint(n.Value)))
 			} else if len(subs) > 0 {
 				valTy = Substitute(valTy, subs)
 			}
@@ -12559,9 +12702,11 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 		// unparameterized struct/enum names to avoid regressing
 		// pre-existing stdlib shapes.
 		if err := c.unify(thenTy, elseTy, nil); err != nil {
-			if !TypesEqual(thenTy, elseTy) {
-				c.addErrorAt(valueExpr(n.Else), c.typef(
-					"if/else branch type mismatch: then is %s, else is %s", thenTy, elseTy))
+			if joined := c.iterBranchJoin(expected, thenTy, elseTy); joined != nil {
+				thenTy = joined
+			} else if !TypesEqual(thenTy, elseTy) {
+				c.report(errAt(valueExpr(n.Else), c.typef(
+					"if/else branch type mismatch: then is %s, else is %s", thenTy, elseTy)).WithHint(c.iterJoinHint(thenTy, elseTy)))
 			}
 		} else {
 			thenTy = branchJoin(thenTy, elseTy)
@@ -12569,6 +12714,45 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 	}
 	c.registerControlFlowHover(n.Line, n.Col, "if", condTy, thenTy, true, patternInput)
 	return thenTy
+}
+
+// iterBranchJoin is the type of an `if` or `case` whose branches so far have
+// type have and whose next branch has type next, two types that do not
+// unify, when the position's expected type is written as std's `Iter<T>`
+// (an annotation, a parameter, a return type) and both enter it: the
+// expression is that Iter, and each branch's value is viewed as one. With
+// no such expected type it is nil, and the branches' mismatch stands: two
+// different Iters join only where the program says the value is an Iter.
+func (c *checker) iterBranchJoin(expected, have, next Type) Type {
+	if expected == nil || !isStdIterType(resolveTypeVar(expected)) {
+		return nil
+	}
+	subs := map[*TypeParam_]Type{}
+	if c.unifyInto(expected, have, subs) != nil || c.unifyInto(expected, next, subs) != nil {
+		return nil
+	}
+	return Substitute(expected, subs)
+}
+
+// iterJoinHint is the help for two branch types that do not unify but are
+// both an `Iter` of one element: annotate the value's type as that Iter,
+// where iterBranchJoin joins them. Otherwise it is empty.
+func (c *checker) iterJoinHint(have, next Type) string {
+	for _, t := range []Type{have, next} {
+		if isStdIterType(resolveTypeVar(t)) {
+			return ""
+		}
+	}
+	elem := c.freshTypeVar()
+	it := &InterfaceType{Name: "Iter", Origin: "std/iter", TypeArgs: []Type{elem}}
+	if c.unifyInto(it, have, nil) != nil || c.unifyInto(it, next, nil) != nil {
+		return ""
+	}
+	e := resolveTypeVar(elem)
+	if e == nil || containsTypeVar(e) {
+		return ""
+	}
+	return c.typef("both are an Iter<%s>, and two kinds of Iter join only where the value's type is written as one: annotate it `: Iter<%s>`, or declare the function's result as `Iter<%s>`", e, e, e)
 }
 
 // branchJoin answers the type of an `if` or `case` whose branches so far have
@@ -13866,7 +14050,7 @@ func (c *checker) checkListLitExpecting(n *ast.ListLit, elemTy Type) Type {
 	// A type-prefixed literal (`Arr[1, 2]`, `.Arr[1, 2]`) constructs the
 	// variant or list-distinct type it names, whatever list is expected.
 	// Typing it as a plain list here left an unknown prefix unreported.
-	if n.TypeName != nil || elemTy == nil || ContainsTypeParam(elemTy) || containsTypeVar(elemTy) {
+	if n.TypeName != nil || elemTy == nil || c.openElemType(elemTy) {
 		return c.checkListLit(n)
 	}
 	itemTys := make([]Type, 0, len(n.Items))
@@ -14247,6 +14431,46 @@ func (c *checker) checkSetLitExpecting(n *ast.SetLit, elemTy Type) Type {
 	return makeSetType(elemTy, c.reg)
 }
 
+// checkListSpreadLitExpecting types `[h1, h2, ..., ..tail]` where a list of
+// elemTy is expected: each head is checked against elemTy, the tail against
+// `List<elemTy>`, and the literal is that list. A bare `..` tail, an
+// element type with open parts (openElemType), or a tail that is not a list keeps the
+// unexpected path, which reports what it finds.
+func (c *checker) checkListSpreadLitExpecting(n *ast.ListSpreadLit, elemTy Type) Type {
+	if _, bare := n.TailSpread.(*ast.CurrentValue); bare || n.TailSpread == nil ||
+		elemTy == nil || c.openElemType(elemTy) {
+		return c.checkListSpreadLit(n)
+	}
+	for _, h := range n.Heads {
+		ty := c.checkNodeExpecting(h, elemTy)
+		if ty == nil {
+			continue
+		}
+		if !c.litElemFits(elemTy, ty, h) {
+			c.report(errAt(h, c.typef("list element type mismatch: expected %s, got %s", elemTy, ty)).WithHint(mismatchHint(elemTy, ty)))
+		}
+	}
+	want := &ListType{Elem: elemTy}
+	tailTy := resolveTypeVar(c.checkNodeExpecting(n.TailSpread, want))
+	if tailTy != nil {
+		if _, open := tailTy.(*TypeVar); !open {
+			if _, ok := tailTy.(*ListType); !ok {
+				hint := iterMaterializeHint(want, tailTy)
+				if hint == "" {
+					hint = "make a list of another collection's elements with `Iter.to_list`, as in `xs |> Iter.to_list()`"
+				}
+				c.report(errAt(n.TailSpread, fmt.Sprintf("list spread `..` requires a list, got %s", formatTypeForError(tailTy))).WithHint(hint))
+				return nil
+			}
+		}
+		if err := UnifyWithImpls(want, tailTy, nil, c.implsContext(), c.implTypeArgsContext()); err != nil {
+			c.addErrorAt(n.TailSpread, c.typef(
+				"list spread tail element type mismatch: %s vs %s", elemTy, tailTy.(*ListType).Elem))
+		}
+	}
+	return want
+}
+
 // checkListSpreadLit types `[h1, h2, ..., ..tail]`. Element type unifies across
 // all heads and the tail's element type. Uses nil subs so TypeVar binding
 // (`tv.Resolved = b`) takes precedence over TypeParam_-into-subs, which is
@@ -14279,6 +14503,22 @@ func (c *checker) checkListSpreadLit(n *ast.ListSpreadLit) Type {
 				c.report(errAt(n.TailSpread, emptyUpdateMessage))
 			}
 			tailTy = resolveTypeVar(tailTy)
+		}
+		// The tail is the list the heads are consed onto, so it is a List:
+		// an Iter, a Range or a String is made a list with `Iter.to_list`
+		// first, as a vector spread asks for `Iter.to_vector`.
+		if tt := resolveTypeVar(tailTy); tt != nil {
+			if _, open := tt.(*TypeVar); !open {
+				if _, ok := tt.(*ListType); !ok {
+					hint := iterMaterializeHint(&ListType{Elem: TypeAny}, tt)
+					if hint == "" {
+						hint = "make a list of another collection's elements with `Iter.to_list`, as in `xs |> Iter.to_list()`"
+					}
+					c.report(errAt(n.TailSpread, fmt.Sprintf("list spread `..` requires a list, got %s", formatTypeForError(tt))).WithHint(hint))
+					return nil
+				}
+			}
+			tailTy = tt
 		}
 		if lt, ok := tailTy.(*ListType); ok {
 			if elemTy == nil {
@@ -15801,6 +16041,10 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 		// sibling's `Maybe<Int>`). Fall back to TypesEqual's leniency around
 		// unparameterized struct/enum names.
 		if err := c.unify(resultTy, bodyTy, nil); err != nil {
+			if joined := c.iterBranchJoin(expected, resultTy, bodyTy); joined != nil {
+				resultTy = joined
+				continue
+			}
 			if !TypesEqual(resultTy, bodyTy) {
 				// An earlier arm's `Ok(v)` leaves the error type open
 				// (`Result<Tx, ?4>`); the case's expected type closes it, so
@@ -15809,7 +16053,7 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 					_ = c.unify(expected, resultTy, nil)
 				}
 				c.report(errAt(valueExpr(branch.Body), c.typef(
-					"case branch type mismatch: expected %s, got %s", resultTy, bodyTy)).WithHint(c.wholeResultHint(resultTy, bodyTy, valueExpr(branch.Body))).WithHint(mismatchHint(resultTy, bodyTy)))
+					"case branch type mismatch: expected %s, got %s", resultTy, bodyTy)).WithHint(c.wholeResultHint(resultTy, bodyTy, valueExpr(branch.Body))).WithHint(mismatchHint(resultTy, bodyTy)).WithHint(c.iterJoinHint(resultTy, bodyTy)))
 			}
 			continue
 		}
