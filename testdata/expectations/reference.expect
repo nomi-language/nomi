@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
 records 52
-declared-cases 576
+declared-cases 578
 failing 0
 C assertions
 E 0
@@ -466,12 +466,14 @@ T ok Json.encode
 T ok Json.to_dynamic
 C lists
 E 0
-N 8
-H 1b53fc93c3279d47e14dd27be3122f21495b40cc687c09465cf2b098d4181b1d
+N 10
+H 7f65d4e264552fe7e722e7910d344aae5dad813769601a2ff3207f0e603fa351
 T ok List.next_item
 T ok List.concat
 T ok List.head
 T ok List.tail
+T ok List.remove_at
+T ok List.remove
 T ok List.starts_with?
 T ok List.ends_with?
 T ok List.contains? (impl Contains for List<T>)

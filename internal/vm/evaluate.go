@@ -204,6 +204,7 @@ var pureCrossings = map[string]bool{
 	"Result.map_err": true, "Maybe.to_result": true,
 	"Maybe.with_default": true, "Result.with_default": true,
 	"List.head": true, "List.tail": true, "List.concat": true, "List.compare": true, "List.contains?": true,
+	"List.remove_at": true,
 	"Vector.compare": true, "vm.unreachable": true, "vm.hash_value": true,
 	"Range.contains?": true, "Range.step_by": true, "Range.known_count": true,
 	"Range.bounded?": true, "Range.contains?Float": true,

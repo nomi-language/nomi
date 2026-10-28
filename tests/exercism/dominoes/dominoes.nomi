@@ -31,19 +31,8 @@ fn extend(
 }
 
 /// Each stone of `stones` with the stones other than it.
-fn picks(stones: List<#(Int, Int)>) -> List<#(#(Int, Int), List<#(Int, Int)>)> {
-    case stones {
-        [] ->
-            []
-
-        [first, ..rest] -> {
-            later =
-                rest
-                |> picks()
-                |> Iter.map(fn #(stone, others) -> #(stone, [first, ..others]))
-                |> Iter.to_list()
-
-            [#(first, rest), ..later]
-        }
-    }
+fn picks(stones: List<#(Int, Int)>) -> Iter<#(#(Int, Int), List<#(Int, Int)>)> {
+    stones
+    |> Iter.with_index()
+    |> Iter.map(fn #(index, stone) -> #(stone, List.remove_at(stones, index)))
 }

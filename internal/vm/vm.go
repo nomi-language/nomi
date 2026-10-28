@@ -441,6 +441,7 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"List.tail":            listHost("List.tail"),
 		"List.concat":          listHost("List.concat"),
 		"List.contains?":       listContainsHost,
+		"List.remove_at":       listRemoveAtHost,
 		// A call the builder lowered as unreachable: a bound dispatch on a type
 		// argument it filled itself (irbuild's holeBoundCall). It faults with
 		// the builder's text if control ever arrives.

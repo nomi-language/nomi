@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 54
-declared-cases 583
+declared-cases 585
 failing 0
 C assertions
 E 0
@@ -514,17 +514,19 @@ T test result: ok. 4 passed, 0 failed
 T
 C lists
 E 0
-N 8
-H 332b6365d5f93c2153db0533daa105c1f8167e4729ae588300e2ace09bc567f1
+N 10
+H 4e5990cb6ec30e596b888d0ad0608bdf09dcebf484a46e24564232e107b3e4e8
 T ok <root>/std/lists.nomi :: impl / next_item //! test lines 37-38
 T ok <root>/std/lists.nomi :: impl / concat //! test line 45
 T ok <root>/std/lists.nomi :: impl / head //! test lines 52-53
 T ok <root>/std/lists.nomi :: impl / tail //! test lines 63-64
-T ok <root>/std/lists.nomi :: impl / starts_with? //! test lines 76-79
-T ok <root>/std/lists.nomi :: impl / ends_with? //! test lines 97-100
-T ok <root>/std/lists.nomi :: impl / contains? //! test lines 135-137
-T ok <root>/std/lists.nomi :: impl / empty_sum //! test lines 150-153
-T test result: ok. 8 passed, 0 failed
+T ok <root>/std/lists.nomi :: impl / remove_at //! test lines 77-78
+T ok <root>/std/lists.nomi :: impl / remove //! test lines 84-85
+T ok <root>/std/lists.nomi :: impl / starts_with? //! test lines 97-100
+T ok <root>/std/lists.nomi :: impl / ends_with? //! test lines 118-121
+T ok <root>/std/lists.nomi :: impl / contains? //! test lines 156-158
+T ok <root>/std/lists.nomi :: impl / empty_sum //! test lines 171-174
+T test result: ok. 10 passed, 0 failed
 T
 C locale
 E 0
