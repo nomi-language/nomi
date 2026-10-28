@@ -785,7 +785,7 @@ a	irScalarBuilder.stdFieldDefault | computed | return ok && k == f.k#1	irstdfiel
 a	irScalarBuilder.stdFieldDefault | computed | return ok && k == f.k#2	irstdfielddefault.go:63	expect,irbuild,projectgen,vmhost	
 a	irScalarBuilder.stdFieldDefault | computed | return ok && k == f.k#3	irstdfielddefault.go:69	expect,irbuild,vmhost	
 b	irScalarBuilder.stdFieldDefault | false | unguarded#1	irstdfielddefault.go:71	-	std-only fence: every anchored default has a form; the zero form is never attached (stdstruct.go:521-790)
-d	irScalarBuilder.stdUnretainedPlan | note | why#1	irstdmethodcall.go:98	-	std mono bodies that reach generics (Generator.bool, uniform, list, map) build; not found
+d	irScalarBuilder.stdUnretainedPlan | note | why#1	irstdmethodcall.go:100	-	std mono bodies that reach generics (Generator.bool, uniform, list, map) build; not found
 a	irScalarBuilder.stdOperatorCall | false | f.irBody == nil ¦¦ f.rtCall != "" ¦¦ (!irCallableValueKind(f.result) && f.result != kindUn…#1	irstdoperator.go:13	expect,irbuild,projectgen,vmhost	
 a	irScalarBuilder.stdGenericOperatorCall | false | !found ¦¦ lk.tag == tagList#1	irstdoperator.go:31	expect,irbuild,projectgen,vmhost	
 a	irScalarBuilder.stdGenericOperatorCall | false | base == "" ¦¦ bl.g.stdGenericTemplate(base, spec.method) == nil#1	irstdoperator.go:35	expect,irbuild,projectgen,vmhost	
