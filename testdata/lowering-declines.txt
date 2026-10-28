@@ -155,17 +155,17 @@ c	irScalarBuilder.casePatternTest | note | "a `case` enum pattern outside retain
 b	irScalarBuilder.casePatternTest | note | "a `case` literal pattern's kind: " + lk.nomi()#1	ircaseguard.go:156	-	literal-type rule: the checker rejects a literal whose type is not the subject's
 b	irScalarBuilder.casePatternTest | note | "a `case` pattern outside the retained tests"#1	ircaseguard.go:158	-	subjects outside list/nominal/map/enum/tuple kinds (Unit, Set, Range, functions) are refused earlier by the case scrutinee check, and a literal over them is a checker error
 b	irScalarBuilder.casePatternTest | false | !lok ¦¦ lk != sk#1	ircaseguard.go:160	-	guard of the two notes above: literal-type rule, or a subject kind refused earlier
-c	irScalarBuilder.channelCall | false | bl.rowsUnrecorded(t) ¦¦ namedArgNode(t.Args) != nil#1	irchannels.go:111	-	pinned as gapChannelNamedArg (reason: a named argument)
-b	irScalarBuilder.channelCall | false | !known#1	irchannels.go:115	-	defensive fence: channelFuncs lists all five std/channels functions (buffered, unbuffered, send, close, receive) and the owner already resolved to std's declaration
-a	irScalarBuilder.channelCall | false | !args.ok ¦¦ len(args.kinds) != fn.args#1	irchannels.go:123	irbuild	
-d	irScalarBuilder.channelCall | false | bl.g.project(sig.Params[i]) != k#1	irchannels.go:127	-	could not find an argument whose lowered kind differs from the solved parameter; Maybe/None, empty list, Result payloads all lowered
-a	irScalarBuilder.channelCall | false | result != kindUnit && !irCallableValueKind(result)#1	irchannels.go:132	irbuild	
-b	irScalarBuilder.channelCall | false | !isChannel ¦¦ got != "Channel"#1	irchannels.go:137	-	defensive fence: an explicitTypeArg constructor (buffered/unbuffered) always answers Channel<T> from std's signature
-d	irScalarBuilder.channelCtorFromTarget | false | fn.owner != "Channel" ¦¦ !wanted ¦¦ !irCallableValueKind(want)#1	irchannels.go:149	-	could not build a constructor call the checker leaves uninstantiated without a target; Channel<Display> targets decline earlier at the caller ("a direct callee's result kind outside the domain")
-b	irScalarBuilder.channelCtorFromTarget | false | !isChannel ¦¦ got != "Channel"#1	irchannels.go:153	-	defensive fence: channelWantedInstance answers a Channel instance for a Channel constructor
-b	irScalarBuilder.channelCtorFromTarget | false | !args.ok ¦¦ len(args.kinds) != fn.args#1	irchannels.go:157	-	checker enforces constructor arity
-b	irScalarBuilder.channelCtorFromTarget | false | k != kindInt#1	irchannels.go:161	-	checker types the capacity as Int (std declares capacity: Int)
-b	irScalarBuilder.channelHalf | false | f == nil ¦¦ f.boxed ¦¦ !irConcHandleKind(f.k)#1	irchannels.go:171	-	defensive fence: std Channel always has unboxed sender/receiver handle fields; the checker rejects other field names
+c	irScalarBuilder.channelCall | false | bl.rowsUnrecorded(t) ¦¦ namedArgNode(t.Args) != nil#1	irchannels.go:129	-	pinned as gapChannelNamedArg (reason: a named argument)
+b	irScalarBuilder.channelCall | false | !known#1	irchannels.go:133	-	defensive fence: channelFuncs lists all five std/channels functions (buffered, unbuffered, send, close, receive) and the owner already resolved to std's declaration
+a	irScalarBuilder.channelCall | false | !args.ok ¦¦ len(args.kinds) != fn.args#1	irchannels.go:141	irbuild	
+d	irScalarBuilder.channelCall | false | bl.g.project(sig.Params[i]) != k#1	irchannels.go:145	-	could not find an argument whose lowered kind differs from the solved parameter; Maybe/None, empty list, Result payloads all lowered
+a	irScalarBuilder.channelCall | false | result != kindUnit && !irCallableValueKind(result)#1	irchannels.go:150	irbuild	
+b	irScalarBuilder.channelCall | false | !isChannel ¦¦ got != "Channel"#1	irchannels.go:155	-	defensive fence: an explicitTypeArg constructor (buffered/unbuffered) always answers Channel<T> from std's signature
+d	irScalarBuilder.channelCtorFromTarget | false | fn.owner != "Channel" ¦¦ !wanted ¦¦ !irCallableValueKind(want)#1	irchannels.go:167	-	could not build a constructor call the checker leaves uninstantiated without a target; Channel<Display> targets decline earlier at the caller ("a direct callee's result kind outside the domain")
+b	irScalarBuilder.channelCtorFromTarget | false | !isChannel ¦¦ got != "Channel"#1	irchannels.go:171	-	defensive fence: channelWantedInstance answers a Channel instance for a Channel constructor
+b	irScalarBuilder.channelCtorFromTarget | false | !args.ok ¦¦ len(args.kinds) != fn.args#1	irchannels.go:175	-	checker enforces constructor arity
+b	irScalarBuilder.channelCtorFromTarget | false | k != kindInt#1	irchannels.go:179	-	checker types the capacity as Int (std declares capacity: Int)
+b	irScalarBuilder.channelHalf | false | f == nil ¦¦ f.boxed ¦¦ !irConcHandleKind(f.k)#1	irchannels.go:189	-	defensive fence: std Channel always has unboxed sender/receiver handle fields; the checker rejects other field names
 b	irScalarBuilder.codepointLiteral | false | k == kindInvalid#1	ircodepoint.go:16	-	Codepoint is prelude: std/code_points is always in the program; a codepoint-literal-only program lowers (g5/n_cp.nomi)
 b	irScalarBuilder.codepointCaseTest | false | sk != codepointKind()#1	ircodepoint.go:32	-	checker rejects a codepoint literal pattern over a non-Codepoint subject; nested codepoint patterns lower (g5/m_pat.nomi)
 a	irScalarBuilder.compare | computed | return bare()#1	ircompare.go:69	expect,irbuild	
@@ -266,8 +266,8 @@ b	irScalarBuilder.displayHole | false | local && bl.g.stdModule == ""#1	irdispla
 a	irScalarBuilder.displayHole | computed | return ok && rk == kindString#1	irdisplayhole.go:67	expect,irbuild,vmhost	
 a	irScalarBuilder.displayHole | false | k.tag != tagNamed ¦¦ k.def == nil#1	irdisplayhole.go:78	irbuild,vmhost	
 a	irScalarBuilder.displayHole | false | plan == nil ¦¦ plan.result != kindString#1	irdisplayhole.go:82	expect,irbuild,vmhost	
-b	irScalarBuilder.compositeDistinctMake | false | len(t.Args) != 1#1	irdistinct.go:239	-	the checker refuses a distinct constructor call of any other arity ("takes one argument")
-c	irScalarBuilder.compositeDistinctMake | false | !ok ¦¦ k != d.inner#1	irdistinct.go:243	-	pinned as gapDistinctTupleCallformIterWiden (reason: a value of kind List<Circle> where Iter<Shape> is expected)
+b	irScalarBuilder.compositeDistinctMake | false | len(t.Args) != 1#1	irdistinct.go:245	-	the checker refuses a distinct constructor call of any other arity ("takes one argument")
+c	irScalarBuilder.compositeDistinctMake | false | !ok ¦¦ k != d.inner#1	irdistinct.go:249	-	pinned as gapDistinctTupleCallformIterWiden (reason: a value of kind List<Circle> where Iter<Shape> is expected)
 a	irScalarBuilder.distinctBinding | note | "a distinct destructure without a retained named binding"#1	irdistinctbinding.go:17	expect,irbuild	
 c	irScalarBuilder.distinctBinding | note | "a distinct destructure outside the retained wrapping domain"#1	irdistinctbinding.go:26	-	pinned as gapDistinctDestructureFileQualified (reason: a distinct destructure outside the retained wrapping domain)
 -	irScalarBuilder.distinctBinding | false | !ok ¦¦ k.tag != tagNamed ¦¦ !irDistinctOverValue(k.def)#1	irdistinctbinding.go:28	-	
@@ -422,13 +422,13 @@ b	irScalarBuilder.holeBoundCall | false | !isIdent#1	irholecall.go:58	-	std-only
 a	irScalarBuilder.holeBoundCall | false | !bound ¦¦ k != kindUnit ¦¦ len(byRecv[kindUnit]) != 0#1	irholecall.go:62	expect,irbuild	
 b	irScalarBuilder.holeBoundCall | false | f.result != result#1	irholecall.go:73	-	an interface method has one declared result, so impls never disagree
 b	irScalarBuilder.holeBoundCall | false | result == kindInvalid ¦¦ (result != kindUnit && !irCallableValueKind(result))#1	irholecall.go:82	-	std-only: interface results in std are all in the callable domain or Unit
-b	gen.irHostFnRetain | note | "a `host fn` returning a function, which a Go func cannot become"#1	irhostfn.go:67	-	FFI binding validation rejects a function result before lowering: "function type func() is only supported in direct callback parameter position"
-b	gen.irHostFnRetain | note | "no function shell"#1	irhostfn.go:78	-	irFuncShellWithCallee returns nil only for a result with no IR type, which a lowerable host signature never has
-b	gen.irHostFnRetain | note | why#1	irhostfn.go:82	-	lint fence: builder invariant check
-b	gen.irImplHostLower | note | "a Go-bound impl function in the stdlib"#1	irimpl.go:140	-	std-only fence: no std module declares a Go-bound impl function
-b	gen.irImplHostLower | note | "no function shell"#1	irimpl.go:142	-	irFuncShellAt returns nil only for a result with no IR type (fence)
-b	gen.irImplHostLower | note | "a `host fn` returning a function, which a Go func cannot become"#1	irimpl.go:144	-	FFI binding validation rejects a function result before lowering
-b	gen.irImplHostLower | note | why#1	irimpl.go:147	-	lint fence: builder invariant check
+b	gen.irHostFnRetain | note | "a `host fn` returning a function, which a Go func cannot become"#1	irhostfn.go:68	-	FFI binding validation rejects a function result before lowering: "function type func() is only supported in direct callback parameter position"
+b	gen.irHostFnRetain | note | "no function shell"#1	irhostfn.go:79	-	irFuncShellWithCallee returns nil only for a result with no IR type, which a lowerable host signature never has
+b	gen.irHostFnRetain | note | why#1	irhostfn.go:83	-	lint fence: builder invariant check
+b	gen.irImplHostLower | note | "a Go-bound impl function in the stdlib"#1	irimpl.go:141	-	std-only fence: no std module declares a Go-bound impl function
+b	gen.irImplHostLower | note | "no function shell"#1	irimpl.go:143	-	irFuncShellAt returns nil only for a result with no IR type (fence)
+b	gen.irImplHostLower | note | "a `host fn` returning a function, which a Go func cannot become"#1	irimpl.go:145	-	FFI binding validation rejects a function result before lowering
+b	gen.irImplHostLower | note | why#1	irimpl.go:148	-	lint fence: builder invariant check
 -	irScalarBuilder.inferredRegionValue | note | "an `if` or `case` whose every arm leaves the body, used for its value"#1	irinferredbranch.go:42	-	
 d	irScalarBuilder.inferredRegionValue | note | "an `if` or `case` whose value's kind is outside the domain: " + k.nomi()#1	irinferredbranch.go:44	-	if/case values of Unit lists, Maybe<Unit>, nested functions, Range, Sender and Task all lower
 a	irScalarBuilder.inferredRegionValue | false | !ok ¦¦ k == kindDiverged ¦¦ (!irCallableValueKind(k) && k != kindUnit)#1	irinferredbranch.go:48	irbuild,vmhost	
@@ -525,12 +525,12 @@ a	irScalarBuilder.lambdaFunction | false | !ok ¦¦ (!irCallableValueKind(k) && 
 c	irScalarBuilder.lambdaFunction | note | "a lambda whose returns disagree"#1	irlambda.go:433	-	pinned as gapLambdaReturnEmptyList (reason: a lambda whose returns disagree)
 d	irScalarBuilder.lambdaFunction | note | "a try whose operand does not exit to the lambda's result: " + k.nomi()#1	irlambda.go:437	-	try in lambdas with Result/Maybe results and empty-list Ok payloads all lower
 d	irScalarBuilder.lambdaFunction | note | "a lambda graph that does not lint: " + err.Error()#1	irlambda.go:443	-	no lambda lint failure found
-a	irScalarBuilder.indirectCall | false | !ok ¦¦ fk.tag != tagFunc#1	irlambda.go:588	irbuild	
-c	irScalarBuilder.indirectCall | false | !planned#1	irlambda.go:598	-	pinned as gapCapturedLambdaNamedArgs (reason: a named argument)
-c	irScalarBuilder.indirectCall | false | defaulted && metadata == nil#1	irlambda.go:606	-	pinned as gapCapturedDefaultLambdaCall (reason: a direct callee outside this module's fn table: f)
-b	irScalarBuilder.indirectCall | false | !irCallableValueKind(result) && result != kindUnit#1	irlambda.go:610	-	a callee value's func kind comes from a lowered value, whose kinds are already in the callable domain
-b	irScalarBuilder.indirectCall | false | supplier == ir.NoTemp#1	irlambda.go:637	-	an omitted argument without a default is a checker error ("missing argument for parameter")
-b	irScalarBuilder.funcRef | note | "an iter-sensitive function passed where its break or continue cannot be caught: " + t.Nam…#1	irlambda.go:737	-	the checker admits an iter-sensitive function as a value only as an iteration function's callback argument, which typeQualCall and namedQualCall mark (markCtlRef) before it lowers; any other value use is the error "uses `continue`, so it can only be passed as an iteration callback itself"
+a	irScalarBuilder.indirectCall | false | !ok ¦¦ fk.tag != tagFunc#1	irlambda.go:595	irbuild	
+c	irScalarBuilder.indirectCall | false | !planned#1	irlambda.go:605	-	pinned as gapCapturedLambdaNamedArgs (reason: a named argument)
+c	irScalarBuilder.indirectCall | false | defaulted && metadata == nil#1	irlambda.go:613	-	pinned as gapCapturedDefaultLambdaCall (reason: a direct callee outside this module's fn table: f)
+b	irScalarBuilder.indirectCall | false | !irCallableValueKind(result) && result != kindUnit#1	irlambda.go:617	-	a callee value's func kind comes from a lowered value, whose kinds are already in the callable domain
+b	irScalarBuilder.indirectCall | false | supplier == ir.NoTemp#1	irlambda.go:644	-	an omitted argument without a default is a checker error ("missing argument for parameter")
+b	irScalarBuilder.funcRef | note | "an iter-sensitive function passed where its break or continue cannot be caught: " + t.Nam…#1	irlambda.go:744	-	the checker admits an iter-sensitive function as a value only as an iteration function's callback argument, which typeQualCall and namedQualCall mark (markCtlRef) before it lowers; any other value use is the error "uses `continue`, so it can only be passed as an iteration callback itself"
 d	irScalarBuilder.patternParams | note | "a lambda destructuring parameter the prologue did not build"#1	irlambdapattern.go:103	-	tuple/struct/nested/as/distinct/embedded-variant/anon-record lambda patterns all lower; generic-head patterns decline earlier (irlambda.go parameter domain)
 d	irScalarBuilder.patternParams | note | "a destructured lambda name's kind outside the domain: " + k.nomi()#1	irlambdapattern.go:115	-	no destructured name with an out-of-domain kind found
 d	irScalarBuilder.listMakeOf | false | !ok ¦¦ !(irRetainedListKind(k) ¦¦ irListTransportKind(k) ¦¦ bl.g.irSpreadTailKind(k))#1	irlist.go:129	-	the checker gives a spread a List tail ("list spread `..` requires a list"); needs a List whose element kind has no stored value type, or a tail that does not lower; not found
@@ -651,7 +651,7 @@ d	irScalarBuilder.neverCaseRegion | false | !ok ¦¦ k != kindNever#1	irnever.go
 a	irScalarBuilder.neverAs | false | have != kindNever ¦¦ want == kindNever ¦¦ bl.g.irValType(want) == nil#1	irnever.go:227	expect,irbuild,projectgen,vmhost	
 c	declineOnceRead | note | "a read of `once " + d.nomi + "`, which cannot lower: " + why#1	ironce.go:133	-	pinned as gapOnceUnit (reason: a read of `once setup`, which cannot lower: a once of a kind outside the domain: Unit)
 c	gen.irOnceCellLower | note | "a once of a kind outside the domain: " + k.nomi()#1	ironce.go:151	-	pinned as gapOnceUnit (reason: a read of `once setup`, which cannot lower: a once of a kind outside the domain: Unit)
-b	gen.irOnceCellLower | note | "a `once` initializer graph that does not lint: " + err.Error()#1	ironce.go:207	-	lint fence: builder invariant check
+b	gen.irOnceCellLower | note | "a `once` initializer graph that does not lint: " + err.Error()#1	ironce.go:205	-	lint fence: builder invariant check
 b	irScalarBuilder.orPatternTest | note | "an `or` pattern whose alternatives bind " + join.mismatch + " at two kinds"#1	irorpattern.go:80	-	the checker requires every alternative to bind a name at one type, and one type lowers to one kind
 a	irScalarBuilder.partialApplication/no | note | "a partial application over a callee whose parameters the builder cannot see, or with a no…#1	irpartial.go:42	vmhost	pinned as gapPartialOmittedNonliteralDefault (reason: a partial application over a callee whose parameters the builder cannot see, or with a non-literal default)
 c	irScalarBuilder.partialApplication | false | !ok ¦¦ len(params) != len(kinds)#1	irpartial.go:47	-	pinned as gapPartialCapturedLambda (reason: a partial application over a callee whose parameters the builder cannot see, or with a non-literal default)

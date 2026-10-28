@@ -7,7 +7,7 @@ description: "A bank account that can be opened, closed, paid into and drawn fro
 
 A bank account that can be opened, closed, paid into and drawn from, by many tasks at once, without its balance going wrong.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/bank-account) (MIT). Listed under [Games & Simulation](/examples/?subject=games-and-simulation).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/bank-account) (MIT). Listed under [Games & Simulation](/examples/?subject=games-and-simulation).
 
 ```nomi-run
 // FILE: bank_account.nomi
@@ -42,9 +42,8 @@ impl Display for Error {
     }
 }
 
-/// What a caller asks the teller, with the channel to answer on. Public only
-/// because `Account` names it; callers use the functions below.
-pub enum Request {
+/// What a caller asks the teller, with the channel to answer on.
+enum Request {
     Open {reply: Channel<Result<Unit, Error>>}
     Close {reply: Channel<Result<Unit, Error>>}
     Deposit {amount: Int, reply: Channel<Result<Unit, Error>>}
@@ -54,31 +53,33 @@ pub enum Request {
 
 /// An account: the address of its teller. Copies of it reach the same
 /// balance.
-pub typealias Account Sender<Request>
+pub opaque type Account Sender<Request>
 
-/// Opens the account with a balance of 0.
-pub fn open(account: Account) -> Result<Unit, Error> {
-    ask(account, fn reply -> #Request.Open{reply})
-}
+impl Account {
+    /// Opens the account with a balance of 0.
+    pub fn open(account: Account) -> Result<Unit, Error> {
+        ask(account, fn reply -> #Request.Open{reply})
+    }
 
-/// Closes the account. A closed account can be opened again, empty.
-pub fn close(account: Account) -> Result<Unit, Error> {
-    ask(account, fn reply -> #Request.Close{reply})
-}
+    /// Closes the account. A closed account can be opened again, empty.
+    pub fn close(account: Account) -> Result<Unit, Error> {
+        ask(account, fn reply -> #Request.Close{reply})
+    }
 
-/// Adds `amount` to the balance.
-pub fn deposit(account: Account, amount: Int) -> Result<Unit, Error> {
-    ask(account, fn reply -> #Request.Deposit{amount, reply})
-}
+    /// Adds `amount` to the balance.
+    pub fn deposit(account: Account, amount: Int) -> Result<Unit, Error> {
+        ask(account, fn reply -> #Request.Deposit{amount, reply})
+    }
 
-/// Takes `amount` from the balance, which must hold it.
-pub fn withdraw(account: Account, amount: Int) -> Result<Unit, Error> {
-    ask(account, fn reply -> #Request.Withdraw{amount, reply})
-}
+    /// Takes `amount` from the balance, which must hold it.
+    pub fn withdraw(account: Account, amount: Int) -> Result<Unit, Error> {
+        ask(account, fn reply -> #Request.Withdraw{amount, reply})
+    }
 
-/// The balance of an open account.
-pub fn balance(account: Account) -> Result<Int, Error> {
-    ask(account, fn reply -> #Request.Balance{reply})
+    /// The balance of an open account.
+    pub fn balance(account: Account) -> Result<Int, Error> {
+        ask(account, fn reply -> #Request.Balance{reply})
+    }
 }
 
 /// Runs `body` with a new account, not yet open, whose teller runs as a
@@ -89,7 +90,7 @@ pub fn with_account<T>(body: (Account) -> T) -> T {
 
     concurrent {
         teller = Task.spawn(fn -> serve(inbox.receiver))
-        result = body(inbox.sender)
+        result = body(Account(inbox.sender))
         Sender.close(inbox.sender)
         Task.await(teller)
         result
@@ -99,9 +100,10 @@ pub fn with_account<T>(body: (Account) -> T) -> T {
 /// Sends the request `request` builds around a fresh reply channel, and
 /// waits for the answer.
 fn ask<T>(account: Account, request: (Channel<T>) -> Request) -> T {
+    Account(teller) = account
     reply = Channel.buffered<T>(1)
 
-    case Sender.send(account, request(reply)) {
+    case Sender.send(teller, request(reply)) {
         Ok(_) -> Unit
         Err(_) -> unreachable "the teller listens until the account's body returns"
     }
@@ -214,16 +216,16 @@ fn replay(steps: List<Step>) -> Result<Int, Error> {
         steps
         |> Iter.map(fn step -> run(account, step))
         |> Result.collect()
-        |> Result.flat_map(fn _ -> bank_account.balance(account))
+        |> Result.flat_map(fn _ -> Account.balance(account))
     })
 }
 
 fn run(account: Account, step: Step) -> Result<Unit, Error> {
     case step {
-        .Open -> bank_account.open(account)
-        .Close -> bank_account.close(account)
-        .Deposit(amount) -> bank_account.deposit(account, amount)
-        .Withdraw(amount) -> bank_account.withdraw(account, amount)
+        .Open -> Account.open(account)
+        .Close -> Account.close(account)
+        .Deposit(amount) -> Account.deposit(account, amount)
+        .Withdraw(amount) -> Account.withdraw(account, amount)
     }
 }
 
@@ -274,21 +276,21 @@ test "bank account" {
 
 test "Can handle concurrent transactions" {
     #(opened, transactions, balance) = bank_account.with_account(fn account -> {
-        opened = bank_account.open(account)
+        opened = Account.open(account)
 
         transactions = concurrent {
             1..=1000
             |> Task.spawn_all(
                 fn _ -> {
-                    bank_account.deposit(account, 1)
-                    |> Result.flat_map(fn _ -> bank_account.withdraw(account, 1))
+                    Account.deposit(account, 1)
+                    |> Result.flat_map(fn _ -> Account.withdraw(account, 1))
                 },
                 max_running: 100,
             )
             |> Task.await_all()
         }
 
-        #(opened, transactions, bank_account.balance(account))
+        #(opened, transactions, Account.balance(account))
     })
 
     assert opened == Ok(Unit)
@@ -307,14 +309,9 @@ test "errors read as the canonical messages" {
 ## How it's written
 
 - Adapted: the exercise asks for a mutable account object whose methods change its balance, safely under concurrent calls. Nomi values are immutable, so the balance is the state of one task, the teller, which answers requests one at a time (`std/tasks` and `std/channels`). An `Account` is the teller's inbox, and each operation sends a request with its own reply channel and waits for the answer. Two tasks never touch the balance, so there is nothing to lock.
+- `Account` is an opaque type over the `Sender` half of the teller's inbox, and the operations are its functions (`Account.deposit(account, 1)`). Code outside the file cannot take it apart, so `Request` stays private.
 - `with_account(body)` makes an account that is not open yet, runs its teller beside `body` inside a `concurrent` block, closes the inbox when `body` returns, and answers what `body` answers. A teller cannot outlive the block that spawned it, so the account is scoped to `body` rather than returned.
 - The teller is an `Iter.loop` whose state is the balance, `None` while the account is not open. `handle` answers one request with the pure functions `opened`, `deposited` and `withdrawn`, which check in the canonical order: not open, then a non-positive amount, then an amount above the balance.
 - The four canonical errors are an `Error` enum with an `impl Display` giving the canonical messages, which one test checks.
 - The canonical cases are lists of operations ending in the one whose result is expected. The test file's `replay` runs a case's operations as `Step`s on a new account, stopping at the first refused one, and then asks the balance, so each row is the operations before the final balance check and the expected `Result<Int, Error>`. A case that ends in a refused operation never reaches the balance check.
 - The 16 sequential cases are one `subtests` table named by the description column. "Can handle concurrent transactions" is its own test: 1000 tasks (100 running at once, `Task.spawn_all`) each deposit 1 and withdraw 1, and the balance is 0 after.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **A bug.** A struct, or a distinct type, holding a channel whose messages hold a channel of anything but a scalar is not supported yet: with `enum Request { Ask {reply: Channel<Result<Int, String>>} }`, the literal `#Box{inbox: Channel.buffered<Request>(1)}` of `struct Box { inbox: Channel<Request> }` is "this struct literal is not supported yet", and a lambda parameter of that type is "a lambda parameter outside the domain". A bare `Sender<Request>` works, so `Account` is `typealias Account Sender<Request>` rather than an opaque struct, its operations are file-level functions (`bank_account.deposit(account, 1)`) rather than `Account.deposit`, and `Request` is public because the alias names it.

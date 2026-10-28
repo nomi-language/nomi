@@ -9,6 +9,7 @@ Adapted from Exercism problem-specifications (MIT), exercises/bank-account.
 ## Choices
 
 - Adapted: the exercise asks for a mutable account object whose methods change its balance, safely under concurrent calls. Nomi values are immutable, so the balance is the state of one task, the teller, which answers requests one at a time (`std/tasks` and `std/channels`). An `Account` is the teller's inbox, and each operation sends a request with its own reply channel and waits for the answer. Two tasks never touch the balance, so there is nothing to lock.
+- `Account` is an opaque type over the `Sender` half of the teller's inbox, and the operations are its functions (`Account.deposit(account, 1)`). Code outside the file cannot take it apart, so `Request` stays private.
 - `with_account(body)` makes an account that is not open yet, runs its teller beside `body` inside a `concurrent` block, closes the inbox when `body` returns, and answers what `body` answers. A teller cannot outlive the block that spawned it, so the account is scoped to `body` rather than returned.
 - The teller is an `Iter.loop` whose state is the balance, `None` while the account is not open. `handle` answers one request with the pure functions `opened`, `deposited` and `withdrawn`, which check in the canonical order: not open, then a non-positive amount, then an amount above the balance.
 - The four canonical errors are an `Error` enum with an `impl Display` giving the canonical messages, which one test checks.
@@ -17,4 +18,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/bank-account.
 
 ## Friction
 
-- [bug] A struct, or a distinct type, holding a channel whose messages hold a channel of anything but a scalar is not supported yet: with `enum Request { Ask {reply: Channel<Result<Int, String>>} }`, the literal `#Box{inbox: Channel.buffered<Request>(1)}` of `struct Box { inbox: Channel<Request> }` is "this struct literal is not supported yet", and a lambda parameter of that type is "a lambda parameter outside the domain". A bare `Sender<Request>` works, so `Account` is `typealias Account Sender<Request>` rather than an opaque struct, its operations are file-level functions (`bank_account.deposit(account, 1)`) rather than `Account.deposit`, and `Request` is public because the alias names it.
+None.

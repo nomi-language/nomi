@@ -29,9 +29,8 @@ impl Display for Error {
     }
 }
 
-/// What a caller asks the teller, with the channel to answer on. Public only
-/// because `Account` names it; callers use the functions below.
-pub enum Request {
+/// What a caller asks the teller, with the channel to answer on.
+enum Request {
     Open {reply: Channel<Result<Unit, Error>>}
     Close {reply: Channel<Result<Unit, Error>>}
     Deposit {amount: Int, reply: Channel<Result<Unit, Error>>}
@@ -41,31 +40,33 @@ pub enum Request {
 
 /// An account: the address of its teller. Copies of it reach the same
 /// balance.
-pub typealias Account Sender<Request>
+pub opaque type Account Sender<Request>
 
-/// Opens the account with a balance of 0.
-pub fn open(account: Account) -> Result<Unit, Error> {
-    ask(account, fn reply -> #Request.Open{reply})
-}
+impl Account {
+    /// Opens the account with a balance of 0.
+    pub fn open(account: Account) -> Result<Unit, Error> {
+        ask(account, fn reply -> #Request.Open{reply})
+    }
 
-/// Closes the account. A closed account can be opened again, empty.
-pub fn close(account: Account) -> Result<Unit, Error> {
-    ask(account, fn reply -> #Request.Close{reply})
-}
+    /// Closes the account. A closed account can be opened again, empty.
+    pub fn close(account: Account) -> Result<Unit, Error> {
+        ask(account, fn reply -> #Request.Close{reply})
+    }
 
-/// Adds `amount` to the balance.
-pub fn deposit(account: Account, amount: Int) -> Result<Unit, Error> {
-    ask(account, fn reply -> #Request.Deposit{amount, reply})
-}
+    /// Adds `amount` to the balance.
+    pub fn deposit(account: Account, amount: Int) -> Result<Unit, Error> {
+        ask(account, fn reply -> #Request.Deposit{amount, reply})
+    }
 
-/// Takes `amount` from the balance, which must hold it.
-pub fn withdraw(account: Account, amount: Int) -> Result<Unit, Error> {
-    ask(account, fn reply -> #Request.Withdraw{amount, reply})
-}
+    /// Takes `amount` from the balance, which must hold it.
+    pub fn withdraw(account: Account, amount: Int) -> Result<Unit, Error> {
+        ask(account, fn reply -> #Request.Withdraw{amount, reply})
+    }
 
-/// The balance of an open account.
-pub fn balance(account: Account) -> Result<Int, Error> {
-    ask(account, fn reply -> #Request.Balance{reply})
+    /// The balance of an open account.
+    pub fn balance(account: Account) -> Result<Int, Error> {
+        ask(account, fn reply -> #Request.Balance{reply})
+    }
 }
 
 /// Runs `body` with a new account, not yet open, whose teller runs as a
@@ -76,7 +77,7 @@ pub fn with_account<T>(body: (Account) -> T) -> T {
 
     concurrent {
         teller = Task.spawn(fn -> serve(inbox.receiver))
-        result = body(inbox.sender)
+        result = body(Account(inbox.sender))
         Sender.close(inbox.sender)
         Task.await(teller)
         result
@@ -86,9 +87,10 @@ pub fn with_account<T>(body: (Account) -> T) -> T {
 /// Sends the request `request` builds around a fresh reply channel, and
 /// waits for the answer.
 fn ask<T>(account: Account, request: (Channel<T>) -> Request) -> T {
+    Account(teller) = account
     reply = Channel.buffered<T>(1)
 
-    case Sender.send(account, request(reply)) {
+    case Sender.send(teller, request(reply)) {
         Ok(_) -> Unit
         Err(_) -> unreachable "the teller listens until the account's body returns"
     }

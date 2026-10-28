@@ -2160,6 +2160,12 @@ exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2007-12-19
 exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2012-05-09` at 23:14 failure	ran
 exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2012-05-17` at 23:32 failure	ran
 exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2019-02-12` at 58:17 failure	ran
+exercism/bank-account/bank_account.nomi:Account.balance	ran
+exercism/bank-account/bank_account.nomi:Account.close	ran
+exercism/bank-account/bank_account.nomi:Account.deposit	ran
+exercism/bank-account/bank_account.nomi:Account.inspect	ran
+exercism/bank-account/bank_account.nomi:Account.open	ran
+exercism/bank-account/bank_account.nomi:Account.withdraw	ran
 exercism/bank-account/bank_account.nomi:Error.equal?	ran
 exercism/bank-account/bank_account.nomi:Error.inspect	ran
 exercism/bank-account/bank_account.nomi:Error.to_string	ran
@@ -2167,17 +2173,12 @@ exercism/bank-account/bank_account.nomi:Request.inspect	ran
 exercism/bank-account/bank_account.nomi:answer	ran
 exercism/bank-account/bank_account.nomi:ask	ran
 exercism/bank-account/bank_account.nomi:ask	ran
-exercism/bank-account/bank_account.nomi:balance	ran
-exercism/bank-account/bank_account.nomi:close	ran
-exercism/bank-account/bank_account.nomi:deposit	ran
 exercism/bank-account/bank_account.nomi:deposited	ran
 exercism/bank-account/bank_account.nomi:handle	ran
-exercism/bank-account/bank_account.nomi:open	ran
 exercism/bank-account/bank_account.nomi:opened	ran
 exercism/bank-account/bank_account.nomi:serve	ran
 exercism/bank-account/bank_account.nomi:with_account	ran
 exercism/bank-account/bank_account.nomi:with_account	ran
-exercism/bank-account/bank_account.nomi:withdraw	ran
 exercism/bank-account/bank_account.nomi:withdrawn	ran
 exercism/bank-account/bank_account_test.nomi:Step.inspect	ran
 exercism/bank-account/bank_account_test.nomi:replay	ran
