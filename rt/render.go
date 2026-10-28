@@ -409,6 +409,9 @@ func debugRecord(r *Record, hook DebugHook) (string, error) {
 	if r.Desc.Name == "sets.Set" {
 		return debugSet(r, hook)
 	}
+	if r.Desc.Name == ChannelTypeName {
+		return debugChannel(r, hook)
+	}
 	if r.Desc.Kind == KindAnon || r.Desc.Name == "" {
 		// An anonymous record's field order is its sorted names, which is
 		// its descriptor's layout order.
@@ -421,6 +424,23 @@ func debugRecord(r *Record, hook DebugHook) (string, error) {
 	return "", fmt.Errorf("Debug on an unrepresented receiver (%s): a struct's "+
 		"Debug renders its fields in DECLARATION order through its dispatched impl, "+
 		"and the structural renderer prints only sorted orders", r.Desc.Short)
+}
+
+// debugChannel is a `Channel<T>`'s Debug. std declares no impl Debug for it,
+// so it reads as any struct's universal Debug does, `#Channel{...}` with its
+// fields in declaration order, which is its descriptor's layout order: the
+// sender, then the receiver, each a channel half (ChannelInspectText).
+func debugChannel(r *Record, hook DebugHook) (string, error) {
+	l := r.Layout()
+	parts := make([]string, len(l.Fields))
+	for i := range l.Fields {
+		s, err := DebugText(r.slot(&l.Fields[i]), hook)
+		if err != nil {
+			return "", err
+		}
+		parts[i] = l.Fields[i].Name + ": " + s
+	}
+	return "#" + r.Desc.Short + "{" + strings.Join(parts, ", ") + "}", nil
 }
 
 func sortedDebugParts(r *Record, hook DebugHook) ([]string, error) {
