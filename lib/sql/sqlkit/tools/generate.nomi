@@ -113,7 +113,14 @@ fn settle(db: Database, files: List<Generated>, check: Bool) -> Result<List<Stri
     } else if check {
         io.print("${db.name}: ${paths} would change")
     } else {
-        try write_all(changed)
+        written =
+            changed
+            |> Iter.map(fn f -> {
+                fs.write_text(f.path, f.text) |> Result.map_err(fn e -> "${f.path}: ${e}")
+            })
+            |> Result.collect()
+
+        _ = try written
         io.print("${db.name}: wrote ${paths}")
     }
 
@@ -149,18 +156,6 @@ fn leftovers(dbs: List<Database>, files: List<Generated>) -> Result<List<String>
         })
         |> Iter.sort()
     )
-}
-
-fn write_all(files: List<Generated>) -> Result<Unit, String> {
-    case files {
-        [] ->
-            Ok(Unit)
-
-        [f, ..rest] -> {
-            try (fs.write_text(f.path, f.text) |> Result.map_err(fn e -> "${f.path}: ${e}"))
-            write_all(rest)
-        }
-    }
 }
 
 fn remove(paths: List<String>, check: Bool) -> Result<Unit, String> {
