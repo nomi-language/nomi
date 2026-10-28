@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 54
-declared-cases 588
+declared-cases 590
 failing 0
 C assertions
 E 0
@@ -448,8 +448,8 @@ T test result: ok. 25 passed, 0 failed
 T
 C iter
 E 0
-N 52
-H 3579bfcfde47a97ba0aa6711dde9ea59ffa60cbf97a418cd24138804ec827d5c
+N 54
+H 77fa54327ad115f291209c985979289c55fc0fb548b52f7fb32f508aff6f20d7
 T ok <root>/std/iter.nomi :: impl / loop //! test lines 164-183
 T ok <root>/std/iter.nomi :: impl / reduce //! test lines 210-212
 T ok <root>/std/iter.nomi :: impl / scan //! test lines 228-232
@@ -488,21 +488,23 @@ T ok <root>/std/iter.nomi :: impl / flat_map //! test lines 716-719
 T ok <root>/std/iter.nomi :: impl / chunks //! test line 728
 T ok <root>/std/iter.nomi :: impl / windows //! test lines 740-751
 T ok <root>/std/iter.nomi :: impl / chunk_by //! test lines 766-771
-T ok <root>/std/iter.nomi :: impl / from //! test lines 785-786
-T ok <root>/std/iter.nomi :: impl / repeat //! test lines 794-795
-T ok <root>/std/iter.nomi :: impl / iterate //! test lines 812-826
-T ok <root>/std/iter.nomi :: impl / to_map //! test line 835
-T ok <root>/std/iter.nomi :: impl / flatten //! test line 844
-T ok <root>/std/iter.nomi :: impl / transpose //! test lines 856-860
-T ok <root>/std/iter.nomi :: impl / reverse //! test line 877
-T ok <root>/std/iter.nomi :: impl / count //! test lines 894-895
-T ok <root>/std/iter.nomi :: impl / min //! test lines 907-909
-T ok <root>/std/iter.nomi :: impl / max //! test lines 923-925
-T ok <root>/std/iter.nomi :: impl / min_by //! test lines 940-941
-T ok <root>/std/iter.nomi :: impl / max_by //! test lines 960-961
-T ok <root>/std/iter.nomi :: impl / sum //! test lines 986-992
-T ok <root>/std/iter.nomi :: impl / product //! test lines 1008-1013
-T test result: ok. 52 passed, 0 failed
+T ok <root>/std/iter.nomi :: impl / permutations //! test lines 785-795
+T ok <root>/std/iter.nomi :: impl / combinations //! test lines 808-818
+T ok <root>/std/iter.nomi :: impl / from //! test lines 832-833
+T ok <root>/std/iter.nomi :: impl / repeat //! test lines 841-842
+T ok <root>/std/iter.nomi :: impl / iterate //! test lines 859-873
+T ok <root>/std/iter.nomi :: impl / to_map //! test line 882
+T ok <root>/std/iter.nomi :: impl / flatten //! test line 891
+T ok <root>/std/iter.nomi :: impl / transpose //! test lines 903-907
+T ok <root>/std/iter.nomi :: impl / reverse //! test line 924
+T ok <root>/std/iter.nomi :: impl / count //! test lines 941-942
+T ok <root>/std/iter.nomi :: impl / min //! test lines 954-956
+T ok <root>/std/iter.nomi :: impl / max //! test lines 970-972
+T ok <root>/std/iter.nomi :: impl / min_by //! test lines 987-988
+T ok <root>/std/iter.nomi :: impl / max_by //! test lines 1007-1008
+T ok <root>/std/iter.nomi :: impl / sum //! test lines 1033-1039
+T ok <root>/std/iter.nomi :: impl / product //! test lines 1055-1060
+T test result: ok. 54 passed, 0 failed
 T
 C json
 E 0
