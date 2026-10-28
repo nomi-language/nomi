@@ -274,6 +274,7 @@ A `pub` declaration must not expose private types. The compiler enforces this â€
 - A `pub` sum type to embed a private type
 - A `pub` interface's function signatures to reference a private type
 - A `pub` type alias to reference a private type
+- A `pub once` binding's type to reference a private type, whether the annotation writes it or the value's inferred type holds it (`pub once items = [#Secret{value: "x"}]` is the error `public once binding exposes private type Secret`); a type declared inside a body is private to it (`public once binding exposes private type Box, which is declared inside a body`)
 
 ```nomi
 struct Secret {

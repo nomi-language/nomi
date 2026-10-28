@@ -61,33 +61,6 @@ test "a return arm in a subject" {
 `,
 	},
 	{
-		name: "gapOnceOfABlockLocalTypeReadFromAnotherFile",
-		fix: "builder: a `pub once` whose value's type is a struct declared in its own block " +
-			"(`pub once boxes = { struct Box {...}; [#Box{...}] }`) lowers where its file reads it, " +
-			"and declines where another file reads it (`b.boxes`): the reader's builder has no " +
-			"mirror of a block-local type of another file, so the once's kind is unresolved there",
-		reason: "an ident bound nowhere this builder can see",
-		noSkip: true,
-		src: `// FILE: main.nomi
-import {
-    b
-    std/io
-}
-
-fn main() {
-    io.print(Iter.count(b.boxes))
-}
-// FILE: b.nomi
-pub once boxes = {
-    struct Box {
-        inner: Int
-    }
-
-    [#Box{inner: 1}, #Box{inner: 2}]
-}
-`,
-	},
-	{
 		name: "gapStdInterfaceCallThroughItsModule",
 		fix: "builder: a call qualified by a std interface named through its module " +
 			"(`display.Display.to_string(x)`, `sql.Conn.dialect(c)`) declines: qualDottedOwner resolves " +

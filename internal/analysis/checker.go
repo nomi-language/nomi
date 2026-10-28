@@ -1843,9 +1843,13 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 			if !n.Public {
 				continue
 			}
-			// TypeAnnotation is optional on `once` bindings — when
-			// omitted there's no public type-name to leak through.
-			c.checkPublicTypeExpr(n.TypeAnnotation, "public once binding")
+			if n.TypeAnnotation != nil {
+				c.checkPublicTypeExpr(n.TypeAnnotation, "public once binding")
+				continue
+			}
+			// An unannotated once's type is its value's, which another
+			// file reads as surely as a written one.
+			c.checkPublicInferredType(n)
 		}
 	}
 }
@@ -1873,6 +1877,110 @@ func (c *checker) symbolIsOpaque(name string) bool {
 // a file-local private type. Recurses into composite type forms (generic
 // arguments, function parameters/returns, qualified types) so a `Secret`
 // hiding inside `List<Maybe<Secret>>` is still caught.
+// checkPublicInferredType reports each private type the inferred type of
+// the unannotated `pub once` n names: a private top-level type of the
+// file, as checkPublicTypeExpr reports one written in an annotation, or a
+// type declared inside a body, which no other file can name either.
+func (c *checker) checkPublicInferredType(n *ast.OnceBinding) {
+	sym := c.fa.Definitions[Pos{Line: n.Line, Col: n.Col}]
+	if sym == nil {
+		return
+	}
+	c.ensureOnceType(sym)
+	reported := map[string]bool{}
+	seen := map[Type]bool{}
+	var walk func(t Type)
+	nominal := func(origin, name string, args []Type) {
+		for _, a := range args {
+			walk(a)
+		}
+		if reported[name] {
+			return
+		}
+		top := c.fa.ModuleScope.LookupLocal(name)
+		switch {
+		case origin == c.fa.Origin && top != nil && top.Resolved == nil && isTypeSymbolKind(top.Kind):
+			if top.Public {
+				return
+			}
+			c.addError(n.Line, n.Col, fmt.Sprintf("public once binding exposes private type %s", name))
+		case origin == "" && c.bodyTypeNames()[name]:
+			// A type declared inside a body has no origin of its own.
+			c.addError(n.Line, n.Col, fmt.Sprintf("public once binding exposes private type %s, which is declared inside a body", name))
+		default:
+			return
+		}
+		reported[name] = true
+	}
+	walk = func(t Type) {
+		t = resolveTypeVar(t)
+		if t == nil || seen[t] {
+			return
+		}
+		seen[t] = true
+		switch t := t.(type) {
+		case *StructType:
+			nominal(t.Origin, t.Name, t.TypeArgs)
+		case *EnumType:
+			nominal(t.Origin, t.Name, t.TypeArgs)
+		case *DistinctType:
+			nominal(t.Origin, t.Name, t.TypeArgs)
+		case *InterfaceType:
+			nominal(t.Origin, t.Name, t.TypeArgs)
+		case *ListType:
+			walk(t.Elem)
+		case *MapType:
+			walk(t.Key)
+			walk(t.Val)
+		case *TupleType:
+			for _, e := range t.Elems {
+				walk(e)
+			}
+		case *FuncType:
+			for _, p := range t.Params {
+				walk(p)
+			}
+			walk(t.Return)
+		case *AnonStructType:
+			for _, f := range t.Fields {
+				walk(f.Type)
+			}
+		}
+	}
+	walk(sym.Type)
+}
+
+// bodyTypeNames are the names of the types the file declares inside a
+// body: a type declaration the file defines that its module scope does not
+// hold.
+func (c *checker) bodyTypeNames() map[string]bool {
+	names := map[string]bool{}
+	for _, sym := range c.fa.Definitions {
+		if sym == nil || !isTypeSymbolKind(sym.Kind) {
+			continue
+		}
+		switch sym.Node.(type) {
+		case *ast.StructDef, *ast.EnumDef, *ast.TypeDef, *ast.InterfaceDef:
+		default:
+			continue
+		}
+		if c.fa.ModuleScope.LookupLocal(sym.Name) != sym {
+			names[sym.Name] = true
+		}
+	}
+	return names
+}
+
+// isTypeSymbolKind reports whether k is the kind of a symbol that
+// declares a type.
+func isTypeSymbolKind(k SymbolKind) bool {
+	switch k {
+	case SymbolStruct, SymbolEnum, SymbolType, SymbolTypeAlias, SymbolInterface:
+		return true
+	}
+	return false
+}
+
 func (c *checker) checkPublicTypeExpr(te ast.TypeExpr, context string) {
 	if te == nil {
 		return
