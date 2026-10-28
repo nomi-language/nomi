@@ -434,6 +434,7 @@ duration.nomi:Duration.as_millis	ran
 duration.nomi:Duration.as_minutes	ran
 duration.nomi:Duration.as_nanos	ran
 duration.nomi:Duration.as_seconds	ran
+duration.nomi:Duration.clock	ran
 duration.nomi:Duration.compare	ran
 duration.nomi:Duration.empty_sum	ran
 duration.nomi:Duration.equal?	ran
@@ -446,11 +447,22 @@ duration.nomi:Duration.microseconds	ran
 duration.nomi:Duration.milliseconds	ran
 duration.nomi:Duration.minutes	ran
 duration.nomi:Duration.nanoseconds	ran
+duration.nomi:Duration.parse_clock	ran
 duration.nomi:Duration.seconds	ran
 duration.nomi:DurationWidth.equal?	ran
 duration.nomi:DurationWidth.inspect	ran
+duration.nomi:ascii_digit?	ran
+duration.nomi:digits_end	ran
+duration.nomi:duration.Duration.clock arity 1	ran
+duration.nomi:duration.Duration.clock default 2	ran
 duration.nomi:duration.Duration.format arity 2	ran
 duration.nomi:duration.Duration.format default 3	ran
+duration.nomi:fraction	ran
+duration.nomi:mark	ran
+duration.nomi:number	ran
+duration.nomi:sixty	ran
+duration.nomi:two_digits	ran
+duration.nomi:unexpected	ran
 dynamic.nomi:Error.inspect	ran
 dynamic.nomi:Error.to_string	ran
 dynamic.nomi:PathSegment.inspect	ran

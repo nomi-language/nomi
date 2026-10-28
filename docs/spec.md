@@ -11384,7 +11384,9 @@ patterns at `width`, CLDR's unit widths (`Long`, `Short` or `Narrow` words;
 a list's `ListWidth` is a different set, CLDR's list widths), joined by the locale's
 unit list pattern: `1 hour, 30 minutes` in `en`, `1 godzina i 30 minut` in
 `pl`. A length is counted in hours, since a day is civil; zero is `0
-seconds`. `Duration` implements `Localize` with it.
+seconds`. `Duration` implements `Localize` with it. `Duration.clock` writes
+the same text in every locale, as a stopwatch shows it (`00:01:28`), and
+`Duration.parse_clock` reads that back.
 
 `TimeUnit.format_relative` writes `count` units from now: `in 3 days` and
 `3 days ago` in `en`, `vor 3 Tagen` in `de`, `za 3 tygodnie` and `za 5
