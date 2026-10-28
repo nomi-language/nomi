@@ -1,0 +1,37 @@
+/// Every set of `size` different digits from 1 to 9, none of them in
+/// `exclude`, that adds up to `sum`. Each combination is in increasing order,
+/// and the combinations are in lexicographic order.
+//! assert combinations(10, 2, exclude: [1, 4]) == [[2, 8], [3, 7]]
+//
+pub fn combinations(sum: Int, size: Int, exclude: List<Int> = []) -> List<List<Int>> {
+    digits =
+        1..=9
+        |> Iter.filter(fn digit -> !List.contains?(exclude, digit))
+        |> Iter.to_list()
+
+    choose(digits, sum, size)
+}
+
+/// The combinations of `size` of `digits`, which are increasing, that add up
+/// to `sum`, in lexicographic order.
+fn choose(digits: List<Int>, sum: Int, size: Int) -> List<List<Int>> {
+    case #(digits, size) {
+        #(_, 0) ->
+            if sum == 0 { [[]] } else { [] }
+
+        #([], _) ->
+            []
+
+        #([digit, .._], _) when digit > sum ->
+            []
+
+        #([digit, ..rest], _) -> {
+            with_digit =
+                choose(rest, sum - digit, size - 1)
+                |> Iter.map(fn combination -> [digit, ..combination])
+                |> Iter.to_list()
+
+            List.concat(with_digit, choose(rest, sum, size))
+        }
+    }
+}
