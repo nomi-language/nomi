@@ -47,7 +47,7 @@ const (
 	// `// FILE:` line writes it; the word may repeat.
 	InfoReadOnly = "read-only:"
 	// InfoTool, followed by a module and a tool's name
-	// (`tool:sqlkit/prepare`), marks a block whose every run first runs
+	// (`tool:sqlkit/generate`), marks a block whose every run first runs
 	// `nomi tool <module> <name>` in the block's project, as a reader on
 	// their machine would before `nomi run`: the files the tool writes
 	// replace the block's, in its editor too, and what it prints comes

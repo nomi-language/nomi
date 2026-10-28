@@ -1823,8 +1823,8 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       onRun: (output, error, written) => {
         if (block.req !== id) return;
         live.setRunning(false);
-        // The files the block's tools wrote (a snapshot `prepare`
-        // refreshed) replace their tabs' text, as the tool replaces them
+        // The files the block's tools wrote (the files `generate`
+        // wrote) replace their tabs' text, as the tool replaces them
         // on disk.
         for (const p of panes) {
           const text = written?.[p.file.name];

@@ -636,7 +636,7 @@ counts nine.
 
 The modules under `lib/` are Go modules of their own, which root `go test
 ./...` and `go vet ./...` skip. `TestLibModules` (`cmd/nomi`) runs `nomi
-test` on `lib/sql/sqlite` and `lib/sql/sqlkit`, `nomi tool sqlkit prepare
+test` on `lib/sql/sqlite` and `lib/sql/sqlkit`, `nomi tool sqlkit generate
 --check` and `nomi test .` in `lib/sql/examples/shop`, and `go test ./...`
 in `lib/sql/sqlite`, after `go mod download` there puts modernc.org/sqlite
 in the Go module cache (from the network when it is missing). By hand: `go
@@ -1261,7 +1261,7 @@ doctest fails a marked file the run reads, an unmarked data file it never
 reads (a successful open of the contents is a read, a listing or metadata
 is not) and a glob that matches no file. ` ```nomi-run tool:<module>/<name> `
 (repeatable) runs `nomi tool <module> <name>` in the block's project before
-each run, as a reader runs `sqlkit prepare` before `nomi run`
+each run, as a reader runs `sqlkit generate` before `nomi run`
 (`vmhost.ToolMarked`, nomi-wasm's `nomiTool`): the files it writes replace
 the block's, in its tabs too, and what it prints comes before the run's
 output. The module is a tour module the block imports, whose Go side only
