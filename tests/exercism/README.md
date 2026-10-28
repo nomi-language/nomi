@@ -176,16 +176,17 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 
 All 139 active exercises in problem-specifications are ported.
 
-The 13 deprecated exercises are not ported, on purpose:
+The 13 deprecated exercises are not ported, on purpose. Each replacement
+is the one its `.deprecated` file names upstream:
 
 | Exercise | Status upstream |
 |---|---|
-| accumulate | deprecated upstream |
+| accumulate | deprecated upstream; replaced by list-ops |
 | beer-song | deprecated upstream; replaced by bottle-song |
 | binary | deprecated upstream; replaced by all-your-base |
 | counter | deprecated upstream |
 | diffie-hellman | deprecated upstream |
-| hangman | deprecated upstream |
+| hangman | deprecated upstream; replaced by save-the-cow |
 | hexadecimal | deprecated upstream; replaced by all-your-base |
 | minesweeper | deprecated upstream; replaced by flower-field |
 | nucleotide-codons | deprecated upstream; replaced by protein-translation |
