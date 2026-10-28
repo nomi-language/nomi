@@ -1295,11 +1295,11 @@ func isDigit(ch byte) bool {
 }
 
 // startsCaptureBody reports whether ch, written right after `&`, starts a
-// capture's body: a call's callee (a name or `.Variant`), `(`, or a
-// literal's `#`, `%` or `[`.
+// capture's body: a call's callee (a name or `.Variant`), `(`, a literal's
+// `#`, `%` or `[`, or the `!` that negates one.
 func startsCaptureBody(ch byte) bool {
 	switch {
-	case ch == '(', ch == '[', ch == '#', ch == '%', ch == '.':
+	case ch == '(', ch == '[', ch == '#', ch == '%', ch == '.', ch == '!':
 		return true
 	case ch >= 'a' && ch <= 'z', ch >= 'A' && ch <= 'Z':
 		return true

@@ -2797,6 +2797,10 @@
             "named": true
           },
           {
+            "type": "unary_expression",
+            "named": true
+          },
+          {
             "type": "vector",
             "named": true
           }

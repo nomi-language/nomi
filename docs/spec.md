@@ -712,16 +712,19 @@ these:
 - a parenthesized expression: `&(&1 > 2)`, `&(&1 * 2 + 1)`,
   `&(&1 % 2 == 0)`, `&(&2)`, `&(!&1)`;
 - a literal or a construction: `&#Point{x: &1, y: 0}`, `&#(&1, 0)`,
-  `&#.Circle{radius: &1}`, `&%{&1 => 0}`, `&[&1, 0]`, `&#[&1]`, `&%[&1]`.
+  `&#.Circle{radius: &1}`, `&%{&1 => 0}`, `&[&1, 0]`, `&#[&1]`, `&%[&1]`;
+- the negation of one of these: `&!Iter.empty?(&1)` is
+  `fn xs -> !Iter.empty?(xs)`, and `&!(&1 > 2)` is `&(!(&1 > 2))`.
 
 The body is one postfix-level operand, as a prefix `try`'s is. So
 `&f(&1)(2)` captures the call `f(&1)(2)`, and `&f(&1) + 1` adds 1 to a
 capture, which is a type error; the function of the sum is
 `&(f(&1) + 1)`. Anything else after `&` is the parse error `` a capture
 is `&` and a call, a parenthesized expression or a literal, as in `&f(&1)`
-or `&(&1 > 2)` ``: `&x`, `&f(&1).x` (write `&(f(&1).x)`), and `&Int.max`,
-which is no call (the function itself is `Int.max`). `& (x)`, with a
-space, is the error that says the `&` goes against its body.
+or `&(&1 > 2)` ``: `&x`, `&f(&1).x` (write `&(f(&1).x)`), `&Int.max`,
+which is no call (the function itself is `Int.max`), and `&!&1` (write
+`&(!&1)`). `& (x)`, with a space, is the error that says the `&` goes
+against its body.
 
 `&N` is parameter N of the capture around it: `&(&1 > 2)` is `fn x -> x >
 2`, `&(&2 - &1)` is `fn a, b -> b - a`, and `&#Point{x: &1, y: 0}` is `fn

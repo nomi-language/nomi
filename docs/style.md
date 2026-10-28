@@ -1745,6 +1745,7 @@ Keep `fn x -> ...` when any of these holds:
 | `fn s -> s > 50` | `&(&1 > 50)` |
 | `fn x -> #Point{x: x, y: 0}` | `&#Point{x: &1, y: 0}` |
 | `fn l -> Set.contains?(letters, l)` | `&Set.contains?(letters, &1)` |
+| `fn l -> !Set.contains?(seen, l)` | `&!Set.contains?(seen, &1)` |
 | `fn v -> divide(100, v)` as a pipe stage | `then &divide(100, &1)` |
 | `fn x -> x * 2 + 1` | unchanged: two steps |
 | `fn o -> o.total > 100` | unchanged: a field read and a comparison |

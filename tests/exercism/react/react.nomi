@@ -59,7 +59,7 @@ impl Reactor {
             return Err(.Duplicate(name))
         }
 
-        if Some(unknown) = Iter.find(inputs, fn input -> !Map.contains?(reactor.values, input)) {
+        if Some(unknown) = Iter.find(inputs, &!Map.contains?(reactor.values, &1)) {
             return Err(.UnknownCell(unknown))
         }
 

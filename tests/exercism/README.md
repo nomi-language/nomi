@@ -153,7 +153,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [split-second-stopwatch](split-second-stopwatch/NOTES.md): friction
 - [square-root](square-root/NOTES.md): clean
 - [state-of-tic-tac-toe](state-of-tic-tac-toe/NOTES.md): clean
-- [strain](strain/NOTES.md): friction
+- [strain](strain/NOTES.md): clean
 - [sublist](sublist/NOTES.md): clean
 - [sum-of-multiples](sum-of-multiples/NOTES.md): clean
 - [swift-scheduling](swift-scheduling/NOTES.md): clean
