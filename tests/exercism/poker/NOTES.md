@@ -16,4 +16,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/poker.
 
 ## Friction
 
-- [feature] A dot variant or a `#{...}` struct literal inside an `if` or a `case` does not take its type from a generic constructor around the `if` or `case`: `fn pick(n: Int) -> Maybe<Color> { Some(if n == 1 { .Red } else { .Blue }) }` is ".Red cannot be resolved here", while `Some(.Red)` alone resolves, and so does the `if` as the whole body of a function returning `Color`. `score` built its `Score` as `Ok(case ... { ... -> #{category: .FullHouse, ranks} })` and binds the `case` to `strength: Score` first instead. Swift resolves `.some(n == 1 ? .red : .blue)` from the return type through the conditional.
+None.

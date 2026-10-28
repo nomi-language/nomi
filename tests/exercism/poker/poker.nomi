@@ -74,19 +74,19 @@ fn score(hand: String) -> Result<Score, Error> {
     ranks = groups |> Iter.map(fn #(rank, _count) -> rank) |> Iter.to_list()
     flush = cards |> Iter.map(.suit) |> Iter.to_set() |> Set.size() == 1
 
-    strength: Score = case #(counts, straight(ranks), flush) {
-        #([4, 1], _, _) -> #{category: .FourOfAKind, ranks}
-        #([3, 2], _, _) -> #{category: .FullHouse, ranks}
-        #([3, 1, 1], _, _) -> #{category: .ThreeOfAKind, ranks}
-        #([2, 2, 1], _, _) -> #{category: .TwoPair, ranks}
-        #([2, 1, 1, 1], _, _) -> #{category: .OnePair, ranks}
-        #(_, Some(high), True) -> #{category: .StraightFlush, ranks: high}
-        #(_, Some(high), False) -> #{category: .Straight, ranks: high}
-        #(_, None, True) -> #{category: .Flush, ranks}
-        #(_, None, False) -> #{category: .HighCard, ranks}
-    }
-
-    Ok(strength)
+    Ok(
+        case #(counts, straight(ranks), flush) {
+            #([4, 1], _, _) -> #{category: .FourOfAKind, ranks}
+            #([3, 2], _, _) -> #{category: .FullHouse, ranks}
+            #([3, 1, 1], _, _) -> #{category: .ThreeOfAKind, ranks}
+            #([2, 2, 1], _, _) -> #{category: .TwoPair, ranks}
+            #([2, 1, 1, 1], _, _) -> #{category: .OnePair, ranks}
+            #(_, Some(high), True) -> #{category: .StraightFlush, ranks: high}
+            #(_, Some(high), False) -> #{category: .Straight, ranks: high}
+            #(_, None, True) -> #{category: .Flush, ranks}
+            #(_, None, False) -> #{category: .HighCard, ranks}
+        }
+    )
 }
 
 /// The ranks of a straight, highest first, when `ranks` (five different

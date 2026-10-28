@@ -7,7 +7,7 @@ description: "Pick the best hand, or the hands that tie for best, from a list of
 
 Pick the best hand, or the hands that tie for best, from a list of five-card poker hands.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/poker) (MIT). Listed under [Games & Simulation](/examples/?subject=games-and-simulation).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/poker) (MIT). Listed under [Games & Simulation](/examples/?subject=games-and-simulation).
 
 ```nomi-run
 // FILE: poker.nomi
@@ -87,19 +87,19 @@ fn score(hand: String) -> Result<Score, Error> {
     ranks = groups |> Iter.map(fn #(rank, _count) -> rank) |> Iter.to_list()
     flush = cards |> Iter.map(.suit) |> Iter.to_set() |> Set.size() == 1
 
-    strength: Score = case #(counts, straight(ranks), flush) {
-        #([4, 1], _, _) -> #{category: .FourOfAKind, ranks}
-        #([3, 2], _, _) -> #{category: .FullHouse, ranks}
-        #([3, 1, 1], _, _) -> #{category: .ThreeOfAKind, ranks}
-        #([2, 2, 1], _, _) -> #{category: .TwoPair, ranks}
-        #([2, 1, 1, 1], _, _) -> #{category: .OnePair, ranks}
-        #(_, Some(high), True) -> #{category: .StraightFlush, ranks: high}
-        #(_, Some(high), False) -> #{category: .Straight, ranks: high}
-        #(_, None, True) -> #{category: .Flush, ranks}
-        #(_, None, False) -> #{category: .HighCard, ranks}
-    }
-
-    Ok(strength)
+    Ok(
+        case #(counts, straight(ranks), flush) {
+            #([4, 1], _, _) -> #{category: .FourOfAKind, ranks}
+            #([3, 2], _, _) -> #{category: .FullHouse, ranks}
+            #([3, 1, 1], _, _) -> #{category: .ThreeOfAKind, ranks}
+            #([2, 2, 1], _, _) -> #{category: .TwoPair, ranks}
+            #([2, 1, 1, 1], _, _) -> #{category: .OnePair, ranks}
+            #(_, Some(high), True) -> #{category: .StraightFlush, ranks: high}
+            #(_, Some(high), False) -> #{category: .Straight, ranks: high}
+            #(_, None, True) -> #{category: .Flush, ranks}
+            #(_, None, False) -> #{category: .HighCard, ranks}
+        }
+    )
 }
 
 /// The ranks of a straight, highest first, when `ranks` (five different
@@ -333,9 +333,3 @@ test "a hand with a card that is not a card is refused" {
 - The category is one `case` over the group counts, the straight and the flush together: `#([3, 2], _, _)` is a full house, `#(_, Some(high), True)` a straight flush. `straight` answers the straight's ranks, `[5, 4, 3, 2, 1]` for the wheel `A 2 3 4 5`, so a 5-high straight ranks below a 6-high one without a case of its own.
 - The hands arrive as text, so a card that is not a card is data from outside: `best_hands` returns `Err(.InvalidHand(hand))` for it, or for a hand that is not five cards, rather than trapping. The canonical data has no such hand; the test file adds one test of three, marked as not canonical.
 - The 37 current canonical cases are one `subtests` table named by the description column. Two cases that newer ones reimplement are left out: the first "two players can have same three of a kind" case and the first "both hands have a flush" case, whose newer versions use different hands.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **A missing feature.** A dot variant or a `#{...}` struct literal inside an `if` or a `case` does not take its type from a generic constructor around the `if` or `case`: `fn pick(n: Int) -> Maybe<Color> { Some(if n == 1 { .Red } else { .Blue }) }` is ".Red cannot be resolved here", while `Some(.Red)` alone resolves, and so does the `if` as the whole body of a function returning `Color`. `score` built its `Score` as `Ok(case ... { ... -> #{category: .FullHouse, ranks} })` and binds the `case` to `strength: Score` first instead. Swift resolves `.some(n == 1 ? .red : .blue)` from the return type through the conditional.

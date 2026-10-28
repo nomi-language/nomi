@@ -116,3 +116,46 @@ fn read() -> Result<Other, String> {
 	_, errs := checkSource(src)
 	expectError(t, errs, "Quit")
 }
+
+// An `if` or `case` argument is its branches' value, so the constructor's
+// payload type, pinned from the expected result, reaches a dot variant or an
+// anonymous struct literal in each branch.
+func TestDotVariant_GenericConstructorArgThroughIfAndCase_OK(t *testing.T) {
+	src := `enum Result<T, E> { Ok T; Err E }
+enum Color { Red; Blue }
+struct Score { color: Color
+  n: Int }
+fn pick(n: Int) -> Result<Color, String> {
+  Result.Ok(if n == 1 { .Red } else { .Blue })
+}
+fn arm(n: Int) -> Result<Color, String> {
+  Result.Ok(case n { 1 -> .Red; _ -> .Blue })
+}
+fn score(n: Int) -> Result<Score, String> {
+  Result.Ok(case n { 1 -> #{color: .Red, n}; _ -> #{color: .Blue, n} })
+}
+fn nested(n: Int) -> Result<Color, String> {
+  Result.Ok(if n == 1 { .Red } else if n == 2 { .Blue } else { .Red })
+}`
+	_, errs := checkSource(src)
+	expectNoErrors(t, errs)
+}
+
+// The mirror: with no expected type around the call, nothing determines the
+// branches' enum, and the error stays.
+func TestDotVariant_GenericConstructorArgThroughIf_NoExpectedType_Rejected(t *testing.T) {
+	src := `enum Result<T, E> { Ok T; Err E }
+enum Color { Red; Blue }
+fn main() {
+  n = 1
+  r = Result.Ok(if n == 1 { .Red } else { .Blue })
+  _ = r
+}`
+	_, errs := checkSource(src)
+	for _, e := range errs {
+		if e.Message == ".Red cannot be resolved here: nothing at this position determines its enum" {
+			return
+		}
+	}
+	t.Fatalf("expected the unresolved .Red error, got %v", errs)
+}

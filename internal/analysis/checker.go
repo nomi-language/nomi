@@ -9485,7 +9485,8 @@ func namedArgSlot(name string, paramNames []string) int {
 // `.Guess(x)`), which resolves against the expected enum, or an empty list,
 // vector, set or map literal, whose element type nothing in it fixes. Either
 // may sit directly in the argument or inside a list, vector, set, tuple or map
-// literal or a nested call's arguments (`[#(.North, .Cave)]`, `Some(.North)`).
+// literal or a nested call's arguments (`[#(.North, .Cave)]`, `Some(.North)`),
+// or be the value of an `if` or `case` branch there.
 // Those arguments cannot be checked against an un-instantiated type param, so
 // the expected type has to be seeded into the substitution first. NamedArg
 // wrappers are unwrapped. Lambda bodies and blocks are not searched: what
@@ -9552,6 +9553,19 @@ func needsExpectedType(node ast.Node) bool {
 		return v.TypeName == nil && v.Spread == nil
 	case *ast.ListSpreadLit:
 		return callArgsNeedExpectedType(v.Heads) || (v.TailSpread != nil && needsExpectedType(v.TailSpread))
+	case *ast.If:
+		// An `if` or a `case` is its branches' value, so a branch's result
+		// that needs the expected type needs it through the conditional
+		// (`Some(if up { .Red } else { .Blue })`).
+		return blockTailNeedsExpectedType(v.Then) || (v.Else != nil && needsExpectedType(v.Else))
+	case *ast.Block:
+		return blockTailNeedsExpectedType(v)
+	case *ast.Case:
+		for _, b := range v.Branches {
+			if b.Body != nil && needsExpectedType(b.Body) {
+				return true
+			}
+		}
 	case *ast.MapLit:
 		if v.TypeName != nil {
 			return false
@@ -9566,6 +9580,16 @@ func needsExpectedType(node ast.Node) bool {
 		}
 	}
 	return false
+}
+
+// blockTailNeedsExpectedType reports whether the value a block ends with,
+// an `if` branch's, needs its expected type.
+func blockTailNeedsExpectedType(b *ast.Block) bool {
+	if b == nil || len(b.Stmts) == 0 {
+		return false
+	}
+	es, ok := b.Stmts[len(b.Stmts)-1].(*ast.ExprStmt)
+	return ok && needsExpectedType(es.Expr)
 }
 
 // argsTakeExpectedType reports whether an argument is one more shape whose
