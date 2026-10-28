@@ -76,6 +76,12 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Decode an allergy score into the allergens it includes.</td>
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a>, <a href="/interfaces-and-dispatch/">Interfaces &amp; Dispatch</a></td>
 </tr>
+<tr data-subject="collections-and-algorithms" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops structs-enums-distinct pattern-matching">
+<td><a href="/examples/alphametics/">Alphametics</a> <a class="nomi-rough-badge" href="/examples/alphametics/#rough-edges">rough edges</a></td>
+<td>Collections &amp; Algorithms</td>
+<td>Solve a letter-sum puzzle such as `SEND + MORE == MONEY`: give each letter a different digit so the sum is true, with no word of more than one letter starting with zero.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+</tr>
 <tr data-subject="strings-and-text" data-chapters="functions-and-lambdas pipes scalars-and-strings iteration-and-loops">
 <td><a href="/examples/anagram/">Anagram</a></td>
 <td>Strings &amp; Text</td>
@@ -112,6 +118,30 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Answer a remark the way a lackadaisical teenager would, depending on whether it is a question, a shout, both, or silence.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
+<tr data-subject="collections-and-algorithms" data-chapters="functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops pattern-matching">
+<td><a href="/examples/book-store/">Book Store</a></td>
+<td>Collections &amp; Algorithms</td>
+<td>Price a basket of books from a five-book series, where each group of different titles earns a discount that grows with the group, choosing the groups that cost least.</td>
+<td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+</tr>
+<tr data-subject="strings-and-text" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops">
+<td><a href="/examples/bottle-song/">Bottle Song</a> <a class="nomi-rough-badge" href="/examples/bottle-song/#rough-edges">rough edges</a></td>
+<td>Strings &amp; Text</td>
+<td>Recite the counting song &#34;Ten Green Bottles&#34;, from a given number of bottles down, for a given number of verses.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
+</tr>
+<tr data-subject="games-and-simulation" data-chapters="bindings-and-expressions pipes scalars-and-strings collections iteration-and-loops structs-enums-distinct pattern-matching">
+<td><a href="/examples/bowling/">Bowling</a></td>
+<td>Games &amp; Simulation</td>
+<td>Score a game of ten-pin bowling roll by roll, refusing rolls the rules do not allow and a score before the game is over.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+</tr>
+<tr data-subject="collections-and-algorithms" data-chapters="bindings-and-expressions functions-and-lambdas pipes collections iteration-and-loops structs-enums-distinct pattern-matching">
+<td><a href="/examples/change/">Change</a></td>
+<td>Collections &amp; Algorithms</td>
+<td>Find the fewest coins, from an unlimited supply of given values, that add up to an amount of change.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+</tr>
 <tr data-subject="collections-and-algorithms" data-chapters="bindings-and-expressions pipes collections iteration-and-loops structs-enums-distinct pattern-matching generics">
 <td><a href="/examples/circular-buffer/">Circular Buffer</a></td>
 <td>Collections &amp; Algorithms</td>
@@ -129,6 +159,24 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Numbers &amp; Math</td>
 <td>Count the Collatz steps that take a positive integer to 1.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
+</tr>
+<tr data-subject="numbers-and-math" data-chapters="scalars-and-strings structs-enums-distinct interfaces-and-dispatch">
+<td><a href="/examples/complex-numbers/">Complex Numbers</a> <a class="nomi-rough-badge" href="/examples/complex-numbers/#rough-edges">rough edges</a></td>
+<td>Numbers &amp; Math</td>
+<td>Implement complex numbers: their parts, arithmetic, absolute value, conjugate and exponential, and arithmetic between a complex number and a real one.</td>
+<td><a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/interfaces-and-dispatch/">Interfaces &amp; Dispatch</a></td>
+</tr>
+<tr data-subject="encoding-and-ciphers" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings iteration-and-loops">
+<td><a href="/examples/crypto-square/">Crypto Square</a></td>
+<td>Encoding &amp; Ciphers</td>
+<td>Encode a message by writing its letters and digits in the rows of a near-square rectangle and reading it down the columns.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
+</tr>
+<tr data-subject="collections-and-algorithms" data-chapters="functions-and-lambdas pipes collections iteration-and-loops structs-enums-distinct pattern-matching generics interfaces-and-dispatch">
+<td><a href="/examples/custom-set/">Custom Set</a></td>
+<td>Collections &amp; Algorithms</td>
+<td>Build a set type of your own: membership, subsets, disjointness, equality, adding, intersection, difference and union.</td>
+<td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a>, <a href="/generics/">Generics</a>, <a href="/interfaces-and-dispatch/">Interfaces &amp; Dispatch</a></td>
 </tr>
 <tr data-subject="games-and-simulation" data-chapters="pattern-matching">
 <td><a href="/examples/darts/">Darts</a></td>
@@ -148,6 +196,12 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Find the difference between the square of the sum and the sum of the squares of the first N natural numbers.</td>
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
 </tr>
+<tr data-subject="collections-and-algorithms" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops pattern-matching">
+<td><a href="/examples/dominoes/">Dominoes</a> <a class="nomi-rough-badge" href="/examples/dominoes/#rough-edges">rough edges</a></td>
+<td>Collections &amp; Algorithms</td>
+<td>Lay a set of domino stones in a ring, turning each as needed, so that touching halves match and the two free ends match each other.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+</tr>
 <tr data-subject="numbers-and-math" data-chapters="functions-and-lambdas pipes scalars-and-strings iteration-and-loops">
 <td><a href="/examples/eliuds-eggs/">Eliud&#39;s Eggs</a></td>
 <td>Numbers &amp; Math</td>
@@ -166,11 +220,29 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Flatten an arbitrarily nested array of integers into one flat list, leaving out nulls.</td>
 <td><a href="/pipes/">Pipes</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
+<tr data-subject="strings-and-text" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops structs-enums-distinct pattern-matching">
+<td><a href="/examples/food-chain/">Food Chain</a> <a class="nomi-rough-badge" href="/examples/food-chain/#rough-edges">rough edges</a></td>
+<td>Strings &amp; Text</td>
+<td>Recite the cumulative song about the old lady who swallowed a fly, where each verse swallows a bigger animal to catch the one before.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+</tr>
+<tr data-subject="parsing-and-validation" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops structs-enums-distinct pattern-matching">
+<td><a href="/examples/forth/">Forth</a></td>
+<td>Parsing &amp; Validation</td>
+<td>Evaluate a small subset of Forth: integer arithmetic, `DUP`, `DROP`, `SWAP` and `OVER`, and words the program defines with `: name ... ;`.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+</tr>
 <tr data-subject="grids-and-matrices" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops pattern-matching">
 <td><a href="/examples/game-of-life/">Game of Life</a></td>
 <td>Grids &amp; Matrices</td>
 <td>Compute the next generation of a Conway&#39;s Game of Life board.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+</tr>
+<tr data-subject="dates-and-time" data-chapters="bindings-and-expressions">
+<td><a href="/examples/gigasecond/">Gigasecond</a></td>
+<td>Dates &amp; Time</td>
+<td>Find the moment one gigasecond, a thousand million seconds, after a given moment.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a></td>
 </tr>
 <tr data-subject="collections-and-algorithms" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops structs-enums-distinct">
 <td><a href="/examples/grade-school/">Grade School</a></td>
@@ -183,6 +255,12 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Numbers &amp; Math</td>
 <td>Count the grains of wheat on a chessboard square, doubling from one grain on the first, and on the whole board.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
+</tr>
+<tr data-subject="strings-and-text" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings iteration-and-loops structs-enums-distinct pattern-matching">
+<td><a href="/examples/grep/">Grep</a> <a class="nomi-rough-badge" href="/examples/grep/#rough-edges">rough edges</a></td>
+<td>Strings &amp; Text</td>
+<td>Search files for lines that contain a string, with grep&#39;s `-n`, `-l`, `-i`, `-v` and `-x` flags.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
 <tr data-subject="strings-and-text" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings iteration-and-loops">
 <td><a href="/examples/hamming/">Hamming</a></td>
@@ -214,6 +292,12 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Read a diagram of two rows of plant cups and say which four plants each child of the class looks after.</td>
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a>, <a href="/interfaces-and-dispatch/">Interfaces &amp; Dispatch</a></td>
 </tr>
+<tr data-subject="collections-and-algorithms" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops structs-enums-distinct">
+<td><a href="/examples/knapsack/">Knapsack</a></td>
+<td>Collections &amp; Algorithms</td>
+<td>Choose items, each at most once, to carry the greatest total value without going over a weight limit.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a></td>
+</tr>
 <tr data-subject="numbers-and-math" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings iteration-and-loops structs-enums-distinct pattern-matching">
 <td><a href="/examples/largest-series-product/">Largest Series Product</a></td>
 <td>Numbers &amp; Math</td>
@@ -225,6 +309,12 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Dates &amp; Time</td>
 <td>Decide whether a year is a leap year in the Gregorian calendar.</td>
 <td><a href="/scalars-and-strings/">Scalars &amp; Strings</a></td>
+</tr>
+<tr data-subject="strings-and-text" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops structs-enums-distinct pattern-matching">
+<td><a href="/examples/ledger/">Ledger</a> <a class="nomi-rough-badge" href="/examples/ledger/#rough-edges">rough edges</a></td>
+<td>Strings &amp; Text</td>
+<td>Print a ledger of dated entries as a fixed-width table, with dates and amounts in American or Dutch style.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
 <tr data-subject="collections-and-algorithms" data-chapters="bindings-and-expressions functions-and-lambdas collections pattern-matching generics">
 <td><a href="/examples/list-ops/">List Ops</a></td>
@@ -238,6 +328,12 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Decide whether a string of digits and spaces passes the Luhn checksum.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
+<tr data-subject="parsing-and-validation" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops structs-enums-distinct pattern-matching">
+<td><a href="/examples/markdown/">Markdown</a> <a class="nomi-rough-badge" href="/examples/markdown/#rough-edges">rough edges</a></td>
+<td>Parsing &amp; Validation</td>
+<td>Turn a small part of Markdown into HTML: headings, unordered lists, paragraphs, and bold and italic text.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+</tr>
 <tr data-subject="parsing-and-validation" data-chapters="scalars-and-strings collections pattern-matching">
 <td><a href="/examples/matching-brackets/">Matching Brackets</a></td>
 <td>Parsing &amp; Validation</td>
@@ -249,6 +345,12 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Dates &amp; Time</td>
 <td>Find the date of a monthly meetup described as &#34;the first Monday&#34;, &#34;the last Thursday&#34; or &#34;the teenth Saturday&#34; of a month.</td>
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+</tr>
+<tr data-subject="strings-and-text" data-chapters="scalars-and-strings">
+<td><a href="/examples/micro-blog/">Micro Blog</a></td>
+<td>Strings &amp; Text</td>
+<td>Truncate a post to its first five characters, where a character may be an emoji or any other Unicode.</td>
+<td><a href="/scalars-and-strings/">Scalars &amp; Strings</a></td>
 </tr>
 <tr data-subject="grids-and-matrices" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops">
 <td><a href="/examples/minesweeper/">Minesweeper</a></td>
@@ -274,11 +376,23 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Read the digits a scanner drew with pipes and underscores, three columns and four rows per digit, and join several lines of them with commas.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
+<tr data-subject="numbers-and-math" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops structs-enums-distinct">
+<td><a href="/examples/palindrome-products/">Palindrome Products</a> <a class="nomi-rough-badge" href="/examples/palindrome-products/#rough-edges">rough edges</a></td>
+<td>Numbers &amp; Math</td>
+<td>Find the smallest and the largest palindrome that is a product of two numbers in a range, with every pair of factors that makes it.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a></td>
+</tr>
 <tr data-subject="strings-and-text" data-chapters="functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops">
 <td><a href="/examples/pangram/">Pangram</a></td>
 <td>Strings &amp; Text</td>
 <td>Decide whether a sentence uses every letter of the English alphabet at least once, ignoring case.</td>
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
+</tr>
+<tr data-subject="strings-and-text" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops pattern-matching">
+<td><a href="/examples/parallel-letter-frequency/">Parallel Letter Frequency</a> <a class="nomi-rough-badge" href="/examples/parallel-letter-frequency/#rough-edges">rough edges</a></td>
+<td>Strings &amp; Text</td>
+<td>Count how often each letter appears in a list of texts, counting the texts in parallel.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
 <tr data-subject="numbers-and-math" data-chapters="functions-and-lambdas pipes collections iteration-and-loops">
 <td><a href="/examples/pascals-triangle/">Pascal&#39;s Triangle</a></td>
@@ -304,6 +418,18 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Translate English words to Pig Latin by moving each word&#39;s leading consonants to its end and adding &#34;ay&#34;.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
+<tr data-subject="games-and-simulation" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops structs-enums-distinct pattern-matching interfaces-and-dispatch">
+<td><a href="/examples/poker/">Poker</a> <a class="nomi-rough-badge" href="/examples/poker/#rough-edges">rough edges</a></td>
+<td>Games &amp; Simulation</td>
+<td>Pick the best hand, or the hands that tie for best, from a list of five-card poker hands.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a>, <a href="/interfaces-and-dispatch/">Interfaces &amp; Dispatch</a></td>
+</tr>
+<tr data-subject="collections-and-algorithms" data-chapters="bindings-and-expressions functions-and-lambdas pipes collections iteration-and-loops structs-enums-distinct pattern-matching interfaces-and-dispatch">
+<td><a href="/examples/pov/">POV</a></td>
+<td>Collections &amp; Algorithms</td>
+<td>Reparent a tree on one of its nodes, so it is seen from that node&#39;s point of view, and find the path between two nodes.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a>, <a href="/interfaces-and-dispatch/">Interfaces &amp; Dispatch</a></td>
+</tr>
 <tr data-subject="numbers-and-math" data-chapters="bindings-and-expressions scalars-and-strings collections">
 <td><a href="/examples/prime-factors/">Prime Factors</a></td>
 <td>Numbers &amp; Math</td>
@@ -322,11 +448,23 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Build the &#34;For want of a nail&#34; proverb from any chain of things, one line per link and a closing line for the first.</td>
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
 </tr>
+<tr data-subject="numbers-and-math" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops pattern-matching">
+<td><a href="/examples/pythagorean-triplet/">Pythagorean Triplet</a></td>
+<td>Numbers &amp; Math</td>
+<td>Find every Pythagorean triplet `a &lt; b &lt; c` with `a² + b² = c²` whose sides sum to a given number.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+</tr>
 <tr data-subject="games-and-simulation" data-chapters="scalars-and-strings structs-enums-distinct pattern-matching">
 <td><a href="/examples/queen-attack/">Queen Attack</a></td>
 <td>Games &amp; Simulation</td>
 <td>Place two queens on a chessboard and say whether they can attack each other.</td>
 <td><a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+</tr>
+<tr data-subject="encoding-and-ciphers" data-chapters="pipes scalars-and-strings collections iteration-and-loops">
+<td><a href="/examples/rail-fence-cipher/">Rail Fence Cipher</a></td>
+<td>Encoding &amp; Ciphers</td>
+<td>Encode a message by writing it in a zig-zag across a number of rails and reading the rails off in turn, and decode it back.</td>
+<td><a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
 </tr>
 <tr data-subject="numbers-and-math" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings iteration-and-loops">
 <td><a href="/examples/raindrops/">Raindrops</a></td>
@@ -357,6 +495,12 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Encoding &amp; Ciphers</td>
 <td>Read a resistor&#39;s first three color bands as a resistance, written in the largest metric unit that keeps the value whole.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+</tr>
+<tr data-subject="parsing-and-validation" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops structs-enums-distinct pattern-matching generics interfaces-and-dispatch">
+<td><a href="/examples/rest-api/">REST API</a> <a class="nomi-rough-badge" href="/examples/rest-api/#rough-edges">rough edges</a></td>
+<td>Parsing &amp; Validation</td>
+<td>Track IOUs between roommates behind a small JSON API: list users, add one, and record a loan, keeping each user&#39;s debts and balance.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a>, <a href="/generics/">Generics</a>, <a href="/interfaces-and-dispatch/">Interfaces &amp; Dispatch</a></td>
 </tr>
 <tr data-subject="strings-and-text" data-chapters="scalars-and-strings">
 <td><a href="/examples/reverse-string/">Reverse String</a></td>
@@ -400,6 +544,12 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Find the cells of a grid that are the largest in their row and the smallest in their column.</td>
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
+<tr data-subject="collections-and-algorithms" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops structs-enums-distinct pattern-matching generics interfaces-and-dispatch">
+<td><a href="/examples/satellite/">Satellite</a></td>
+<td>Collections &amp; Algorithms</td>
+<td>Rebuild a binary tree from its pre-order and in-order traversals, rejecting traversals that describe no tree.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a>, <a href="/generics/">Generics</a>, <a href="/interfaces-and-dispatch/">Interfaces &amp; Dispatch</a></td>
+</tr>
 <tr data-subject="numbers-and-math" data-chapters="bindings-and-expressions functions-and-lambdas scalars-and-strings collections iteration-and-loops structs-enums-distinct pattern-matching">
 <td><a href="/examples/say/">Say</a></td>
 <td>Numbers &amp; Math</td>
@@ -424,11 +574,23 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>List every run of adjacent digits of a given length in a string of digits, in order.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a></td>
 </tr>
+<tr data-subject="parsing-and-validation" data-chapters="bindings-and-expressions pipes scalars-and-strings collections iteration-and-loops structs-enums-distinct pattern-matching">
+<td><a href="/examples/sgf-parsing/">SGF Parsing</a> <a class="nomi-rough-badge" href="/examples/sgf-parsing/#rough-edges">rough edges</a></td>
+<td>Parsing &amp; Validation</td>
+<td>Parse a Smart Game Format game tree into nodes of properties and their child trees, with SGF&#39;s escaping rules for text values.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+</tr>
 <tr data-subject="numbers-and-math" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops">
 <td><a href="/examples/sieve/">Sieve</a></td>
 <td>Numbers &amp; Math</td>
 <td>List the primes up to a limit with the Sieve of Eratosthenes.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
+</tr>
+<tr data-subject="collections-and-algorithms" data-chapters="scalars-and-strings iteration-and-loops structs-enums-distinct pattern-matching generics interfaces-and-dispatch">
+<td><a href="/examples/simple-linked-list/">Simple Linked List</a> <a class="nomi-rough-badge" href="/examples/simple-linked-list/#rough-edges">rough edges</a></td>
+<td>Collections &amp; Algorithms</td>
+<td>Build a singly linked list that is last in, first out: count it, push and pop values, peek at the head, list its values and reverse it.</td>
+<td><a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a>, <a href="/generics/">Generics</a>, <a href="/interfaces-and-dispatch/">Interfaces &amp; Dispatch</a></td>
 </tr>
 <tr data-subject="numbers-and-math" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings iteration-and-loops structs-enums-distinct pattern-matching interfaces-and-dispatch">
 <td><a href="/examples/space-age/">Space Age</a></td>
@@ -490,11 +652,23 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Say who gets one of two cookies: &#34;One for Alice, one for me.&#34;, or &#34;you&#34; when no name is given.</td>
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a></td>
 </tr>
+<tr data-subject="encoding-and-ciphers" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings iteration-and-loops pattern-matching">
+<td><a href="/examples/variable-length-quantity/">Variable Length Quantity</a> <a class="nomi-rough-badge" href="/examples/variable-length-quantity/#rough-edges">rough edges</a></td>
+<td>Encoding &amp; Ciphers</td>
+<td>Encode numbers as variable-length quantities, seven bits to a byte with the high bit marking that more follow, and decode them back.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+</tr>
 <tr data-subject="strings-and-text" data-chapters="pipes scalars-and-strings iteration-and-loops">
 <td><a href="/examples/word-count/">Word Count</a></td>
 <td>Strings &amp; Text</td>
 <td>Count how many times each word occurs in a sentence, ignoring case and punctuation but keeping apostrophes inside contractions.</td>
 <td><a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
+</tr>
+<tr data-subject="grids-and-matrices" data-chapters="bindings-and-expressions functions-and-lambdas pipes collections iteration-and-loops structs-enums-distinct pattern-matching">
+<td><a href="/examples/word-search/">Word Search</a></td>
+<td>Grids &amp; Matrices</td>
+<td>Find where each of a list of words lies in a square of letters, reading in any of the eight directions, by its first and last letter.</td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
 <tr data-subject="parsing-and-validation" data-chapters="functions-and-lambdas pipes scalars-and-strings collections structs-enums-distinct pattern-matching">
 <td><a href="/examples/wordy/">Wordy</a></td>
@@ -507,6 +681,12 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Games &amp; Simulation</td>
 <td>Score a throw of five dice in one of the twelve categories of the dice game Yacht.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+</tr>
+<tr data-subject="collections-and-algorithms" data-chapters="functions-and-lambdas collections structs-enums-distinct pattern-matching generics interfaces-and-dispatch">
+<td><a href="/examples/zipper/">Zipper</a> <a class="nomi-rough-badge" href="/examples/zipper/#rough-edges">rough edges</a></td>
+<td>Collections &amp; Algorithms</td>
+<td>Navigate a binary tree with a zipper: move the focus left, right and up, read and change the focused node, and get the whole tree back.</td>
+<td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/collections/">Collections</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a>, <a href="/generics/">Generics</a>, <a href="/interfaces-and-dispatch/">Interfaces &amp; Dispatch</a></td>
 </tr>
 </tbody>
 </table>

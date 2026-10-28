@@ -1006,6 +1006,7 @@ func vmProbeArgFailure(fn *ir.Func, err error) bool {
 	if strings.Contains(err.Error(), "reads a field off") || strings.Contains(err.Error(), "variant test reads rt.Context") ||
 		strings.Contains(err.Error(), "iteration reads rt.Context") || strings.Contains(err.Error(), "set receiver is rt.Context") ||
 		strings.Contains(err.Error(), "list test reads rt.Context") || strings.Contains(err.Error(), "is rt.Context, want Vector") ||
+		strings.Contains(err.Error(), "iteration view reads rt.Context") || strings.Contains(err.Error(), "is rt.Context, want List") ||
 		strings.Contains(err.Error(), "list tail is rt.Context") || strings.Contains(err.Error(), "vector test reads rt.Context") ||
 		strings.Contains(err.Error(), "range receiver is rt.Context") || strings.Contains(err.Error(), "list count reads rt.Context") ||
 		(strings.Contains(err.Error(), "variant comparison's operands are") && strings.Contains(err.Error(), "rt.Context")) {
@@ -1016,7 +1017,13 @@ func vmProbeArgFailure(fn *ir.Func, err error) bool {
 		// a list matched as part of a tuple the body builds or whose shape only
 		// a callee more than four call edges away states, a generic Vector only
 		// a host call reads, a `Range<Codepoint>`, or a std enum such as
-		// `Weekday` compared with one a host call answers).
+		// `Weekday` compared with one a host call answers). The same holds for
+		// a List parameter iterated only through a lazy chain or a host call
+		// (exercism/change's `find_fewest_coins` hands `coins` to a lambda,
+		// parallel-letter-frequency's `frequency` hands `texts` to
+		// `Task.spawn_all`), whose iteration view meets the leaf, and for a
+		// struct's List field a host call reads (exercism/custom-set's
+		// `CustomSet.contains?` hands `set.items` to `List.contains?`).
 		return true
 	}
 	if strings.Contains(err.Error(), ": arg ") && strings.Contains(err.Error(), ", got rt.Context") {
@@ -1029,6 +1036,13 @@ func vmProbeArgFailure(fn *ir.Func, err error) bool {
 		// Decimal arithmetic on a field of a struct the probe built, which
 		// it filled with the root Context (std/money's `Money.negate`
 		// subtracts the amount from 0d).
+		return true
+	}
+	if strings.Contains(err.Error(), "the base does not carry") {
+		// A record update on a struct parameter the probe built from the
+		// fields the body reads, which lacks a field the update writes and
+		// never reads (exercism/rest-api's `with_net` reads `owes` and
+		// `owed_by` off `user` and writes `balance` in `#{..user, ...}`).
 		return true
 	}
 	if strings.Contains(err.Error(), ": expected one Receiver") || strings.Contains(err.Error(), ": expected one Sender") {
@@ -1082,6 +1096,15 @@ func vmProbeArgFailure(fn *ir.Func, err error) bool {
 		// a callback from, so it holds a leaf when a callee calls it
 		// (exercism/list-ops' filter and map, through foldr).
 		if t.Kind() == ir.KindFunc && strings.Contains(err.Error(), "indirect callee is not a function") {
+			return true
+		}
+		// A callback the probe built answers the trial leaf whatever its
+		// declared result, so a body that stores the answer meets a leaf
+		// of another type (exercism/simple-linked-list's
+		// `LinkedList.each_while` combines `yield(value)` with `and`); the
+		// last trial's leaf is the root Context.
+		if t.Kind() == ir.KindFunc && t.Result() != nil &&
+			strings.Contains(err.Error(), " holds "+t.Result().String()+" and received rt.Context") {
 			return true
 		}
 	}
@@ -1190,16 +1213,19 @@ const vmProbeSteps = 20_000_000
 // on arguments it made up, and one that recurses past rt.MaxCallDepth or
 // loops past vmProbeSteps on them was executed by the machine: the limit is
 // that body's answer on those arguments, as a division by zero would be, and
-// not a construct this machine cannot run. It counts the trap of an
-// `unreachable` the program states in mods as a run too
-// (vmReachedOwnUnreachable).
+// not a construct this machine cannot run. A division by zero on them is
+// the same (exercism/pythagorean-triplet's `triplet(n, a)` divides by
+// `2 * (n - a)`, which every real caller keeps above zero and the probe's
+// equal Int leaves make zero). It counts the trap of an `unreachable` the
+// program states in mods as a run too (vmReachedOwnUnreachable).
 func vmRan(err error, mods ...*ir.Module) bool {
 	if err == nil || errors.Is(err, vm.ErrLimit) || vmReachedOwnUnreachable(err, mods) {
 		return true
 	}
 	var fault *vm.Fault
 	depthText := strings.TrimPrefix(rt.CallDepthError(0).Error(), "line 0")
-	return errors.As(err, &fault) && strings.HasSuffix(err.Error(), depthText)
+	divText := strings.TrimPrefix(rt.DivByZeroError(0).Error(), "line 0")
+	return errors.As(err, &fault) && (strings.HasSuffix(err.Error(), depthText) || strings.HasSuffix(err.Error(), divText))
 }
 
 // vmReachedOwnUnreachable reports whether err is the trap of an

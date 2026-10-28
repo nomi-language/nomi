@@ -2111,6 +2111,12 @@ exercism/allergies/allergies.nomi:Allergen.variants	ran
 exercism/allergies/allergies.nomi:allergic_to?	ran
 exercism/allergies/allergies.nomi:list	ran
 exercism/allergies/allergies.nomi:value	ran
+exercism/alphametics/alphametics.nomi:Letter.inspect	ran
+exercism/alphametics/alphametics.nomi:assign	PROBE: a synthesized argument is not a value of the declared type
+exercism/alphametics/alphametics.nomi:letter	ran
+exercism/alphametics/alphametics.nomi:places	ran
+exercism/alphametics/alphametics.nomi:reachable?	ran
+exercism/alphametics/alphametics.nomi:solve	ran
 exercism/anagram/anagram.nomi:find	ran
 exercism/armstrong-numbers/armstrong_numbers.nomi:armstrong?	ran
 exercism/atbash-cipher/atbash_cipher.nomi:decode	ran
@@ -2126,6 +2132,27 @@ exercism/binary-search/binary_search.nomi:find	PROBE: a synthesized argument is 
 exercism/binary-search/binary_search.nomi:search	ran
 exercism/bob/bob.nomi:response	ran
 exercism/bob/bob.nomi:shouting?	ran
+exercism/book-store/book_store.nomi:group_price	ran
+exercism/book-store/book_store.nomi:group_sizes	ran
+exercism/book-store/book_store.nomi:groups_of	ran
+exercism/book-store/book_store.nomi:total	ran
+exercism/bottle-song/bottle_song.nomi:capitalize	ran
+exercism/bottle-song/bottle_song.nomi:green_bottles	ran
+exercism/bottle-song/bottle_song.nomi:recite	ran
+exercism/bottle-song/bottle_song.nomi:verse	ran
+exercism/bowling/bowling.nomi:Error.inspect	ran
+exercism/bowling/bowling.nomi:Game.inspect	ran
+exercism/bowling/bowling.nomi:Game.new	ran
+exercism/bowling/bowling.nomi:Game.roll	ran
+exercism/bowling/bowling.nomi:Game.score	ran
+exercism/bowling/bowling.nomi:bonus	ran
+exercism/bowling/bowling.nomi:last_frame_standing	ran
+exercism/bowling/bowling.nomi:pins_standing	ran
+exercism/bowling/bowling.nomi:total	ran
+exercism/bowling/bowling_test.nomi:play	ran
+exercism/change/change.nomi:Error.inspect	ran
+exercism/change/change.nomi:best	ran
+exercism/change/change.nomi:find_fewest_coins	PROBE: a synthesized argument is not a value of the declared type
 exercism/circular-buffer/circular_buffer.nomi:Buffer.clear	ran
 exercism/circular-buffer/circular_buffer.nomi:Buffer.full?	ran
 exercism/circular-buffer/circular_buffer.nomi:Buffer.inspect	ran
@@ -2146,21 +2173,87 @@ exercism/clock/clock.nomi:two_digits	ran
 exercism/clock/clock.nomi:wrap	ran
 exercism/collatz-conjecture/collatz_conjecture.nomi:next	ran
 exercism/collatz-conjecture/collatz_conjecture.nomi:steps	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.abs	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.add	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.add	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.conjugate	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.divide	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.divide	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.equal?	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.equal_within?	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.exp	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.from_real	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.imaginary	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.inspect	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.multiply	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.multiply	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.new	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.real	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.subtract	ran
+exercism/complex-numbers/complex_numbers.nomi:Complex.subtract	ran
+exercism/complex-numbers/complex_numbers.nomi:Float.add	ran
+exercism/complex-numbers/complex_numbers.nomi:Float.divide	ran
+exercism/complex-numbers/complex_numbers.nomi:Float.multiply	ran
+exercism/complex-numbers/complex_numbers.nomi:Float.subtract	ran
+exercism/crypto-square/crypto_square.nomi:ciphertext	ran
+exercism/crypto-square/crypto_square.nomi:normalize	ran
+exercism/crypto-square/crypto_square.nomi:width	ran
+exercism/custom-set/custom_set.nomi:CustomSet.add	ran
+exercism/custom-set/custom_set.nomi:CustomSet.contains?	PROBE: a synthesized argument is not a value of the declared type
+exercism/custom-set/custom_set.nomi:CustomSet.difference	ran
+exercism/custom-set/custom_set.nomi:CustomSet.disjoint?	ran
+exercism/custom-set/custom_set.nomi:CustomSet.empty?	ran
+exercism/custom-set/custom_set.nomi:CustomSet.equal?	ran
+exercism/custom-set/custom_set.nomi:CustomSet.from	ran
+exercism/custom-set/custom_set.nomi:CustomSet.inspect	ran
+exercism/custom-set/custom_set.nomi:CustomSet.intersection	ran
+exercism/custom-set/custom_set.nomi:CustomSet.subset?	ran
+exercism/custom-set/custom_set.nomi:CustomSet.union	ran
+exercism/custom-set/custom_set.nomi:insert	ran
 exercism/darts/darts.nomi:score	ran
 exercism/diamond/diamond.nomi:row	PROBE: a synthesized argument is not a value of the declared type
 exercism/diamond/diamond.nomi:rows	ran
 exercism/difference-of-squares/difference_of_squares.nomi:difference_of_squares	ran
 exercism/difference-of-squares/difference_of_squares.nomi:square_of_sum	ran
 exercism/difference-of-squares/difference_of_squares.nomi:sum_of_squares	ran
+exercism/dominoes/dominoes.nomi:chain	ran
+exercism/dominoes/dominoes.nomi:extend	ran
+exercism/dominoes/dominoes.nomi:picks	ran
+exercism/dominoes/dominoes_test.nomi:chain_of?	ran
+exercism/dominoes/dominoes_test.nomi:same_stones?	ran
+exercism/dominoes/dominoes_test.nomi:unturned	ran
 exercism/eliuds-eggs/eliuds_eggs.nomi:egg_count	ran
 exercism/etl/etl.nomi:transform	ran
 exercism/flatten-array/flatten_array.nomi:Nested.inspect	ran
 exercism/flatten-array/flatten_array.nomi:flatten	ran
 exercism/flatten-array/flatten_array.nomi:values	ran
+exercism/food-chain/food_chain.nomi:Animal.inspect	ran
+exercism/food-chain/food_chain.nomi:recite	ran
+exercism/food-chain/food_chain.nomi:verse	ran
+exercism/forth/forth.nomi:Error.inspect	ran
+exercism/forth/forth.nomi:Op.inspect	ran
+exercism/forth/forth.nomi:apply	PROBE: a synthesized argument is not a value of the declared type
+exercism/forth/forth.nomi:evaluate	ran
+exercism/forth/forth.nomi:execute	PROBE: a synthesized argument is not a value of the declared type
+exercism/forth/forth.nomi:resolve	ran
+exercism/forth/forth.nomi:run	ran
 exercism/game-of-life/game_of_life.nomi:cell_at	PROBE: a synthesized argument is not a value of the declared type
 exercism/game-of-life/game_of_life.nomi:live_neighbours	PROBE: a synthesized argument is not a value of the declared type
 exercism/game-of-life/game_of_life.nomi:next_state	ran
 exercism/game-of-life/game_of_life.nomi:tick	PROBE: a synthesized argument is not a value of the declared type
+exercism/gigasecond/gigasecond.nomi:add	ran
+exercism/gigasecond/gigasecond_test.nomi:literal Date`1959-07-19` at 16:13 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal Date`1977-06-13` at 11:13 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal Date`2011-04-25` at 8:46 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`1991-03-27T01:46:40` at 17:13 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2009-02-19T01:46:40` at 12:13 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2015-01-24T22:00:00` at 30:13 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2015-01-24T23:59:59` at 35:13 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2015-01-24T23:59:59` at 46:14 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2015-01-24T23:59:59` at 49:22 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2043-01-01T01:46:40` at 8:64 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2046-10-02T23:46:40` at 31:13 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2046-10-03T01:46:39` at 36:13 failure	ran
 exercism/grade-school/grade_school.nomi:Error.inspect	ran
 exercism/grade-school/grade_school.nomi:School.add	ran
 exercism/grade-school/grade_school.nomi:School.grade	ran
@@ -2171,6 +2264,16 @@ exercism/grade-school/grade_school_test.nomi:enroll	ran
 exercism/grains/grains.nomi:grains_on	ran
 exercism/grains/grains.nomi:square	ran
 exercism/grains/grains.nomi:total	ran
+exercism/grep/grep.nomi:Options.file_names default	ran
+exercism/grep/grep.nomi:Options.ignore_case default	ran
+exercism/grep/grep.nomi:Options.inspect	ran
+exercism/grep/grep.nomi:Options.invert default	ran
+exercism/grep/grep.nomi:Options.line_numbers default	ran
+exercism/grep/grep.nomi:Options.whole_line default	ran
+exercism/grep/grep.nomi:grep	ran
+exercism/grep/grep.nomi:matches?	ran
+exercism/grep/grep.nomi:search	ran
+exercism/grep/grep_test.nomi:grep_in_sandbox	PROBE: a synthesized argument is not a value of the declared type
 exercism/hamming/hamming.nomi:distance	ran
 exercism/house/house.nomi:recite	ran
 exercism/house/house.nomi:verse	ran
@@ -2187,9 +2290,52 @@ exercism/kindergarten-garden/kindergarten_garden.nomi:Student.inspect	ran
 exercism/kindergarten-garden/kindergarten_garden.nomi:Student.variants	ran
 exercism/kindergarten-garden/kindergarten_garden.nomi:parse_row	ran
 exercism/kindergarten-garden/kindergarten_garden.nomi:position	ran
+exercism/knapsack/knapsack.nomi:Item.inspect	ran
+exercism/knapsack/knapsack.nomi:consider	PROBE: a synthesized argument is not a value of the declared type
+exercism/knapsack/knapsack.nomi:maximum_value	ran
 exercism/largest-series-product/largest_series_product.nomi:Error.inspect	ran
 exercism/largest-series-product/largest_series_product.nomi:largest_product	ran
 exercism/leap/leap.nomi:leap_year?	ran
+exercism/ledger/ledger.nomi:Entry.inspect	ran
+exercism/ledger/ledger.nomi:Style.headings	ran
+exercism/ledger/ledger.nomi:Style.inspect	ran
+exercism/ledger/ledger.nomi:Style.locale	ran
+exercism/ledger/ledger.nomi:format_change	PROBE: a synthesized argument is not a value of the declared type
+exercism/ledger/ledger.nomi:format_entries	ran
+exercism/ledger/ledger.nomi:format_entry	ran
+exercism/ledger/ledger.nomi:literal DateFields`yMMdd` at 57:51 failure	ran
+exercism/ledger/ledger.nomi:literal Locale`en-US` at 27:26 failure	ran
+exercism/ledger/ledger.nomi:literal Locale`nl-NL` at 28:23 failure	ran
+exercism/ledger/ledger.nomi:row	ran
+exercism/ledger/ledger.nomi:truncate	ran
+exercism/ledger/ledger_test.nomi:literal Currency`EUR` at 116:13 failure	ran
+exercism/ledger/ledger_test.nomi:literal Currency`EUR` at 92:13 failure	ran
+exercism/ledger/ledger_test.nomi:literal Currency`USD` at 104:13 failure	ran
+exercism/ledger/ledger_test.nomi:literal Currency`USD` at 11:13 failure	ran
+exercism/ledger/ledger_test.nomi:literal Currency`USD` at 128:13 failure	ran
+exercism/ledger/ledger_test.nomi:literal Currency`USD` at 140:13 failure	ran
+exercism/ledger/ledger_test.nomi:literal Currency`USD` at 152:13 failure	ran
+exercism/ledger/ledger_test.nomi:literal Currency`USD` at 20:13 failure	ran
+exercism/ledger/ledger_test.nomi:literal Currency`USD` at 32:13 failure	ran
+exercism/ledger/ledger_test.nomi:literal Currency`USD` at 46:13 failure	ran
+exercism/ledger/ledger_test.nomi:literal Currency`USD` at 60:13 failure	ran
+exercism/ledger/ledger_test.nomi:literal Currency`USD` at 76:13 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 155:25 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 156:25 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 23:25 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 36:25 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 50:25 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 63:25 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 64:25 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 65:25 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 80:27 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-01` at 95:25 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-02` at 35:25 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-01-02` at 49:25 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-03-12` at 107:25 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-03-12` at 119:25 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-03-12` at 131:25 failure	ran
+exercism/ledger/ledger_test.nomi:literal Date`2015-03-12` at 143:25 failure	ran
 exercism/list-ops/list_ops.nomi:append	PROBE: a synthesized argument is not a value of the declared type
 exercism/list-ops/list_ops.nomi:append	PROBE: a synthesized argument is not a value of the declared type
 exercism/list-ops/list_ops.nomi:concat	PROBE: a synthesized argument is not a value of the declared type
@@ -2218,6 +2364,13 @@ exercism/list-ops/list_ops.nomi:reverse	ran
 exercism/luhn/luhn.nomi:checksum	ran
 exercism/luhn/luhn.nomi:double	ran
 exercism/luhn/luhn.nomi:valid?	ran
+exercism/markdown/markdown.nomi:Block.inspect	ran
+exercism/markdown/markdown.nomi:block	ran
+exercism/markdown/markdown.nomi:emphasize	ran
+exercism/markdown/markdown.nomi:item?	ran
+exercism/markdown/markdown.nomi:parse	ran
+exercism/markdown/markdown.nomi:render	ran
+exercism/markdown/markdown.nomi:render_run	ran
 exercism/matching-brackets/matching_brackets.nomi:balanced?	PROBE: a synthesized argument is not a value of the declared type
 exercism/matching-brackets/matching_brackets.nomi:paired?	ran
 exercism/meetup/meetup.nomi:Week.inspect	ran
@@ -2319,6 +2472,7 @@ exercism/meetup/meetup_test.nomi:literal Date`2013-12-27` at 590:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2013-12-27` at 668:81 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2014-12-31` at 701:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2015-02-22` at 709:13 failure	ran
+exercism/micro-blog/micro_blog.nomi:truncate	ran
 exercism/minesweeper/minesweeper.nomi:annotate	ran
 exercism/minesweeper/minesweeper.nomi:annotate_square	PROBE: a synthesized argument is not a value of the declared type
 exercism/minesweeper/minesweeper.nomi:mines_in_row	ran
@@ -2334,7 +2488,19 @@ exercism/ocr-numbers/ocr_numbers.nomi:Error.inspect	ran
 exercism/ocr-numbers/ocr_numbers.nomi:convert	ran
 exercism/ocr-numbers/ocr_numbers.nomi:glyphs	ran
 exercism/ocr-numbers/ocr_numbers.nomi:read_line	ran
+exercism/palindrome-products/palindrome_products.nomi:Error.inspect	ran
+exercism/palindrome-products/palindrome_products.nomi:Product.inspect	ran
+exercism/palindrome-products/palindrome_products.nomi:digit_count	ran
+exercism/palindrome-products/palindrome_products.nomi:factors	ran
+exercism/palindrome-products/palindrome_products.nomi:first_product	PROBE: a synthesized argument is not a value of the declared type
+exercism/palindrome-products/palindrome_products.nomi:halves	ran
+exercism/palindrome-products/palindrome_products.nomi:largest	ran
+exercism/palindrome-products/palindrome_products.nomi:mirror	ran
+exercism/palindrome-products/palindrome_products.nomi:smallest	ran
 exercism/pangram/pangram.nomi:pangram?	ran
+exercism/parallel-letter-frequency/parallel_letter_frequency.nomi:add_counts	ran
+exercism/parallel-letter-frequency/parallel_letter_frequency.nomi:frequency	PROBE: a synthesized argument is not a value of the declared type
+exercism/parallel-letter-frequency/parallel_letter_frequency.nomi:letter_counts	ran
 exercism/pascals-triangle/pascals_triangle.nomi:next_row	ran
 exercism/pascals-triangle/pascals_triangle.nomi:rows	ran
 exercism/perfect-numbers/perfect_numbers.nomi:Classification.inspect	ran
@@ -2350,6 +2516,25 @@ exercism/pig-latin/pig_latin.nomi:consonants	ran
 exercism/pig-latin/pig_latin.nomi:onset_length	ran
 exercism/pig-latin/pig_latin.nomi:translate	ran
 exercism/pig-latin/pig_latin.nomi:translate_word	ran
+exercism/poker/poker.nomi:Card.inspect	ran
+exercism/poker/poker.nomi:Category.compare	ran
+exercism/poker/poker.nomi:Category.inspect	ran
+exercism/poker/poker.nomi:Error.inspect	ran
+exercism/poker/poker.nomi:Score.compare	ran
+exercism/poker/poker.nomi:Score.inspect	ran
+exercism/poker/poker.nomi:best_hands	ran
+exercism/poker/poker.nomi:card	ran
+exercism/poker/poker.nomi:pip_rank	ran
+exercism/poker/poker.nomi:score	ran
+exercism/poker/poker.nomi:straight	ran
+exercism/pov/pov.nomi:Tree.children default	ran
+exercism/pov/pov.nomi:Tree.equal?	ran
+exercism/pov/pov.nomi:Tree.from_pov	ran
+exercism/pov/pov.nomi:Tree.inspect	ran
+exercism/pov/pov.nomi:Tree.path_to	ran
+exercism/pov/pov.nomi:labels_to	ran
+exercism/pov/pov.nomi:reroot	ran
+exercism/pov/pov_test.nomi:in_label_order	ran
 exercism/prime-factors/prime_factors.nomi:factors	ran
 exercism/prime-factors/prime_factors.nomi:factors_from	ran
 exercism/protein-translation/protein_translation.nomi:AminoAcid.inspect	ran
@@ -2357,10 +2542,15 @@ exercism/protein-translation/protein_translation.nomi:Error.inspect	ran
 exercism/protein-translation/protein_translation.nomi:proteins	ran
 exercism/protein-translation/protein_translation.nomi:translate	ran
 exercism/proverb/proverb.nomi:recite	ran
+exercism/pythagorean-triplet/pythagorean_triplet.nomi:triplet	ran
+exercism/pythagorean-triplet/pythagorean_triplet.nomi:triplets_with_sum	ran
 exercism/queen-attack/queen_attack.nomi:Error.inspect	ran
 exercism/queen-attack/queen_attack.nomi:Queen.can_attack?	ran
 exercism/queen-attack/queen_attack.nomi:Queen.inspect	ran
 exercism/queen-attack/queen_attack.nomi:Queen.new	ran
+exercism/rail-fence-cipher/rail_fence_cipher.nomi:decode	ran
+exercism/rail-fence-cipher/rail_fence_cipher.nomi:encode	ran
+exercism/rail-fence-cipher/rail_fence_cipher.nomi:zigzag	ran
 exercism/raindrops/raindrops.nomi:convert	ran
 exercism/rational-numbers/rational_numbers.nomi:Rational.abs	ran
 exercism/rational-numbers/rational_numbers.nomi:Rational.add	ran
@@ -2388,6 +2578,38 @@ exercism/resistor-color/resistor_color.nomi:Color.inspect	ran
 exercism/resistor-color/resistor_color.nomi:Color.variants	ran
 exercism/resistor-color/resistor_color.nomi:color_code	ran
 exercism/resistor-color/resistor_color.nomi:colors	ran
+exercism/rest-api/rest_api.nomi:Error.inspect	ran
+exercism/rest-api/rest_api.nomi:Iou.from_json	ran
+exercism/rest-api/rest_api.nomi:Iou.inspect	ran
+exercism/rest-api/rest_api.nomi:NewUser.from_json	ran
+exercism/rest-api/rest_api.nomi:NewUser.inspect	ran
+exercism/rest-api/rest_api.nomi:RestApi.get	ran
+exercism/rest-api/rest_api.nomi:RestApi.get default 3	ran
+exercism/rest-api/rest_api.nomi:RestApi.inspect	ran
+exercism/rest-api/rest_api.nomi:RestApi.new	ran
+exercism/rest-api/rest_api.nomi:RestApi.post	ran
+exercism/rest-api/rest_api.nomi:User.equal?	ran
+exercism/rest-api/rest_api.nomi:User.from_json	ran
+exercism/rest-api/rest_api.nomi:User.inspect	ran
+exercism/rest-api/rest_api.nomi:User.to_json	ran
+exercism/rest-api/rest_api.nomi:UserNames.from_json	ran
+exercism/rest-api/rest_api.nomi:UserNames.inspect	ran
+exercism/rest-api/rest_api.nomi:Users.equal?	ran
+exercism/rest-api/rest_api.nomi:Users.from_json	ran
+exercism/rest-api/rest_api.nomi:Users.inspect	ran
+exercism/rest-api/rest_api.nomi:Users.to_json	ran
+exercism/rest-api/rest_api.nomi:find	ran
+exercism/rest-api/rest_api.nomi:net_owed	ran
+exercism/rest-api/rest_api.nomi:read	ran
+exercism/rest-api/rest_api.nomi:read	ran
+exercism/rest-api/rest_api.nomi:read	ran
+exercism/rest-api/rest_api.nomi:read	ran
+exercism/rest-api/rest_api.nomi:with_net	PROBE: a synthesized argument is not a value of the declared type
+exercism/rest-api/rest_api.nomi:write	ran
+exercism/rest-api/rest_api.nomi:write	ran
+exercism/rest-api/rest_api_test.nomi:decoded	ran
+exercism/rest-api/rest_api_test.nomi:decoded	ran
+exercism/rest-api/rest_api_test.nomi:users	ran
 exercism/reverse-string/reverse_string.nomi:reverse	ran
 exercism/rna-transcription/rna_transcription.nomi:complement	ran
 exercism/rna-transcription/rna_transcription.nomi:to_rna	ran
@@ -2410,6 +2632,12 @@ exercism/run-length-encoding/run_length_encoding.nomi:encode_run	ran
 exercism/saddle-points/saddle_points.nomi:Position.inspect	ran
 exercism/saddle-points/saddle_points.nomi:column_minima	PROBE: a synthesized argument is not a value of the declared type
 exercism/saddle-points/saddle_points.nomi:saddle_points	PROBE: a synthesized argument is not a value of the declared type
+exercism/satellite/satellite.nomi:Error.inspect	ran
+exercism/satellite/satellite.nomi:Tree.equal?	PROBE: a synthesized argument is not a value of the declared type
+exercism/satellite/satellite.nomi:Tree.inspect	PROBE: a synthesized argument is not a value of the declared type
+exercism/satellite/satellite.nomi:build	ran
+exercism/satellite/satellite.nomi:tree_from_traversals	ran
+exercism/satellite/satellite_test.nomi:leaf	ran
 exercism/say/say.nomi:Error.inspect	ran
 exercism/say/say.nomi:below_hundred	ran
 exercism/say/say.nomi:say	ran
@@ -2423,7 +2651,29 @@ exercism/secret-handshake/secret_handshake.nomi:commands	ran
 exercism/secret-handshake/secret_handshake.nomi:set?	ran
 exercism/series/series.nomi:Error.inspect	ran
 exercism/series/series.nomi:slices	ran
+exercism/sgf-parsing/sgf_parsing.nomi:Error.inspect	ran
+exercism/sgf-parsing/sgf_parsing.nomi:Tree.inspect	ran
+exercism/sgf-parsing/sgf_parsing.nomi:node	ran
+exercism/sgf-parsing/sgf_parsing.nomi:parse	ran
+exercism/sgf-parsing/sgf_parsing.nomi:plain	ran
+exercism/sgf-parsing/sgf_parsing.nomi:read_properties	ran
+exercism/sgf-parsing/sgf_parsing.nomi:read_text	ran
+exercism/sgf-parsing/sgf_parsing.nomi:read_values	ran
+exercism/sgf-parsing/sgf_parsing.nomi:variations	ran
 exercism/sieve/sieve.nomi:primes	ran
+exercism/simple-linked-list/simple_linked_list.nomi:Error.inspect	ran
+exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.count	PROBE: a synthesized argument is not a value of the declared type
+exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.each_while	PROBE: a synthesized argument is not a value of the declared type
+exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.from	ran
+exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.inspect	PROBE: a synthesized argument is not a value of the declared type
+exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.peek	ran
+exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.pop	ran
+exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.push	ran
+exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.reverse	PROBE: a synthesized argument is not a value of the declared type
+exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.to_list	PROBE: a synthesized argument is not a value of the declared type
+exercism/simple-linked-list/simple_linked_list_test.nomi:Step.equal?	ran
+exercism/simple-linked-list/simple_linked_list_test.nomi:Step.inspect	ran
+exercism/simple-linked-list/simple_linked_list_test.nomi:replay	ran
 exercism/space-age/space_age.nomi:Planet.inspect	ran
 exercism/space-age/space_age.nomi:Planet.orbital_period	ran
 exercism/space-age/space_age.nomi:Planet.parse	ran
@@ -2471,7 +2721,16 @@ exercism/two-bucket/two_bucket.nomi:measure	ran
 exercism/two-bucket/two_bucket.nomi:search	ran
 exercism/two-fer/two_fer.nomi:two_fer	ran
 exercism/two-fer/two_fer.nomi:two_fer default 1	ran
+exercism/variable-length-quantity/variable_length_quantity.nomi:decode	ran
+exercism/variable-length-quantity/variable_length_quantity.nomi:encode	ran
+exercism/variable-length-quantity/variable_length_quantity.nomi:encode_one	ran
 exercism/word-count/word_count.nomi:count_words	ran
+exercism/word-search/word_search.nomi:Position.inspect	ran
+exercism/word-search/word_search.nomi:Span.inspect	ran
+exercism/word-search/word_search.nomi:find	PROBE: a synthesized argument is not a value of the declared type
+exercism/word-search/word_search.nomi:letter_at	PROBE: a synthesized argument is not a value of the declared type
+exercism/word-search/word_search.nomi:reads?	ran
+exercism/word-search/word_search.nomi:search	ran
 exercism/wordy/wordy.nomi:Error.inspect	ran
 exercism/wordy/wordy.nomi:Operation.inspect	ran
 exercism/wordy/wordy.nomi:answer	ran
@@ -2487,6 +2746,26 @@ exercism/yacht/yacht.nomi:group_sizes	ran
 exercism/yacht/yacht.nomi:score	ran
 exercism/yacht/yacht.nomi:straight	ran
 exercism/yacht/yacht.nomi:yacht	ran
+exercism/zipper/zipper.nomi:Crumb.equal?	PROBE: a synthesized argument is not a value of the declared type
+exercism/zipper/zipper.nomi:Crumb.inspect	ran
+exercism/zipper/zipper.nomi:Tree.equal?	PROBE: a synthesized argument is not a value of the declared type
+exercism/zipper/zipper.nomi:Tree.inspect	ran
+exercism/zipper/zipper.nomi:Zipper.equal?	PROBE: a synthesized argument is not a value of the declared type
+exercism/zipper/zipper.nomi:Zipper.from_tree	ran
+exercism/zipper/zipper.nomi:Zipper.inspect	ran
+exercism/zipper/zipper.nomi:Zipper.left	PROBE: a synthesized struct lacks a field read through a container
+exercism/zipper/zipper.nomi:Zipper.right	PROBE: a synthesized struct lacks a field read through a container
+exercism/zipper/zipper.nomi:Zipper.set_left	ran
+exercism/zipper/zipper.nomi:Zipper.set_right	ran
+exercism/zipper/zipper.nomi:Zipper.set_value	ran
+exercism/zipper/zipper.nomi:Zipper.to_tree	PROBE: a synthesized struct lacks a field read through a container
+exercism/zipper/zipper.nomi:Zipper.up	ran
+exercism/zipper/zipper.nomi:Zipper.value	ran
+exercism/zipper/zipper_test.nomi:Operation.inspect	ran
+exercism/zipper/zipper_test.nomi:apply	ran
+exercism/zipper/zipper_test.nomi:follow	ran
+exercism/zipper/zipper_test.nomi:initial_tree	ran
+exercism/zipper/zipper_test.nomi:leaf	ran
 std/fs.nomi:Access.equal?	ran
 std/fs.nomi:Access.inspect	ran
 std/fs.nomi:Chunks.each_while	ran
@@ -2584,6 +2863,7 @@ std/fs_testing.nomi:Ran.inspect	ran
 std/fs_testing.nomi:Ran.inspect	ran
 std/fs_testing.nomi:Ran.inspect	ran
 std/fs_testing.nomi:Ran.inspect	ran
+std/fs_testing.nomi:Ran.inspect	ran
 std/fs_testing.nomi:Sandbox.binary default	ran
 std/fs_testing.nomi:Sandbox.cwd default	ran
 std/fs_testing.nomi:Sandbox.dirs default	ran
@@ -2655,6 +2935,7 @@ std/fs_testing.nomi:rule_within	ran
 std/fs_testing.nomi:rule_within_escape	ran
 std/fs_testing.nomi:rule_within_missing	ran
 std/fs_testing.nomi:rules	ran
+std/fs_testing.nomi:run	PROBE: a synthesized argument is not a value of the declared type
 std/fs_testing.nomi:run	PROBE: a synthesized argument is not a value of the declared type
 std/fs_testing.nomi:run	PROBE: a synthesized argument is not a value of the declared type
 std/fs_testing.nomi:run	PROBE: a synthesized argument is not a value of the declared type
