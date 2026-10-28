@@ -505,6 +505,7 @@ int.nomi:Int.compare	ran
 int.nomi:Int.empty_product	ran
 int.nomi:Int.empty_sum	ran
 int.nomi:Int.equal?	ran
+int.nomi:Int.floor_div	ran
 int.nomi:Int.format	ran
 int.nomi:Int.from_digits	ran
 int.nomi:Int.hash	ran

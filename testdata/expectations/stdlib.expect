@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 54
-declared-cases 580
+declared-cases 581
 failing 0
 C assertions
 E 0
@@ -371,8 +371,8 @@ T test result: ok. 9 passed, 0 failed
 T
 C int
 E 0
-N 35
-H b20018a9ac0f2e59af1b09ea25526f360fa93abdb6dab2312ce9bf7b04fbd2c0
+N 36
+H aec89b45280c124f278e1a1360259405621b290145489a693941ece6d3bf0ad0
 T ok <root>/std/int.nomi :: impl / max_value //! test line 41
 T ok <root>/std/int.nomi :: impl / min_value //! test line 48
 T ok <root>/std/int.nomi :: impl / to_non_zero //! test lines 53-55
@@ -391,24 +391,25 @@ T ok <root>/std/int.nomi :: impl / bitwise_not //! test line 139
 T ok <root>/std/int.nomi :: impl / shift_left //! test line 145
 T ok <root>/std/int.nomi :: impl / shift_right //! test line 152
 T ok <root>/std/int.nomi :: impl / modulo //! test lines 164-169
-T ok <root>/std/int.nomi :: impl / abs //! test lines 183-185
-T ok <root>/std/int.nomi :: impl / sign //! test lines 192-194
-T ok <root>/std/int.nomi :: impl / min //! test lines 205-206
-T ok <root>/std/int.nomi :: impl / max //! test lines 213-214
-T ok <root>/std/int.nomi :: impl / pow //! test lines 224-227
-T ok <root>/std/int.nomi :: impl / sqrt //! test lines 235-238
-T ok <root>/std/int.nomi :: impl / gcd //! test lines 247-250
-T ok <root>/std/int.nomi :: impl / lcm //! test lines 257-259
-T ok <root>/std/int.nomi :: impl / to_digits //! test lines 267-270
-T ok <root>/std/int.nomi :: impl / from_digits //! test lines 281-287
-T ok <root>/std/int.nomi :: impl / format //! test lines 298-305
-T ok <root>/std/int.nomi :: impl / parse_in //! test lines 316-321
-T ok <root>/std/int.nomi :: impl / to_string //! test lines 343-344
-T ok <root>/std/int.nomi :: impl / empty_sum //! test lines 355-356
-T ok <root>/std/int.nomi :: impl / empty_product //! test lines 373-374
-T ok <root>/std/int.nomi :: impl / divide //! test lines 391-392
-T ok <root>/std/int.nomi :: impl / to_non_zero //! test lines 475-477
-T test result: ok. 35 passed, 0 failed
+T ok <root>/std/int.nomi :: impl / floor_div //! test lines 189-194
+T ok <root>/std/int.nomi :: impl / abs //! test lines 208-210
+T ok <root>/std/int.nomi :: impl / sign //! test lines 217-219
+T ok <root>/std/int.nomi :: impl / min //! test lines 230-231
+T ok <root>/std/int.nomi :: impl / max //! test lines 238-239
+T ok <root>/std/int.nomi :: impl / pow //! test lines 249-252
+T ok <root>/std/int.nomi :: impl / sqrt //! test lines 260-263
+T ok <root>/std/int.nomi :: impl / gcd //! test lines 272-275
+T ok <root>/std/int.nomi :: impl / lcm //! test lines 282-284
+T ok <root>/std/int.nomi :: impl / to_digits //! test lines 292-295
+T ok <root>/std/int.nomi :: impl / from_digits //! test lines 306-312
+T ok <root>/std/int.nomi :: impl / format //! test lines 323-330
+T ok <root>/std/int.nomi :: impl / parse_in //! test lines 341-346
+T ok <root>/std/int.nomi :: impl / to_string //! test lines 368-369
+T ok <root>/std/int.nomi :: impl / empty_sum //! test lines 380-381
+T ok <root>/std/int.nomi :: impl / empty_product //! test lines 398-399
+T ok <root>/std/int.nomi :: impl / divide //! test lines 416-417
+T ok <root>/std/int.nomi :: impl / to_non_zero //! test lines 500-502
+T test result: ok. 36 passed, 0 failed
 T
 C io
 E 0
