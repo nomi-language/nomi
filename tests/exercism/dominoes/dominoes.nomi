@@ -1,0 +1,47 @@
+/// A domino stone: the dots on its two halves.
+pub typealias Stone #(Int, Int)
+
+/// The `stones` laid in a chain, each turned as it must be, where touching
+/// halves match and the two free ends match each other; `None` when no
+/// order makes one.
+pub fn chain(stones: List<Stone>) -> Maybe<List<Stone>> {
+    case stones {
+        [] -> Some([])
+        [#(start, end) as first, ..rest] -> extend(start, end, [first], rest)
+    }
+}
+
+/// Lays the stones `left` after `laid`, which runs from `start` to `end`
+/// and is held last stone first, trying each stone that fits, either way
+/// round, and backing out of any that leads nowhere.
+fn extend(start: Int, end: Int, laid: List<Stone>, left: List<Stone>) -> Maybe<List<Stone>> {
+    if left == [] and start == end {
+        return Some(Iter.reverse(laid))
+    }
+
+    left
+    |> picks()
+    |> Iter.flat_map(fn #(#(a, b), others) -> [#(#(a, b), others), #(#(b, a), others)])
+    |> Iter.filter(fn #(#(a, _b), _others) -> a == end)
+    |> Iter.map(fn #(#(a, b), others) -> extend(start, b, [#(a, b), ..laid], others))
+    |> Iter.find(Maybe.some?)
+    |> Maybe.flat_map(fn found -> found)
+}
+
+/// Each stone of `stones` with the stones other than it.
+fn picks(stones: List<Stone>) -> List<#(Stone, List<Stone>)> {
+    case stones {
+        [] ->
+            []
+
+        [first, ..rest] -> {
+            later =
+                rest
+                |> picks()
+                |> Iter.map(fn #(stone, others) -> #(stone, [first, ..others]))
+                |> Iter.to_list()
+
+            [#(first, rest), ..later]
+        }
+    }
+}
