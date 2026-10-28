@@ -663,6 +663,7 @@ func (bl *irScalarBuilder) lowerTypedOperand(at ast.Node, want kind) (ir.Temp, k
 		// `todo` takes the wanted kind; see irtodo.go.
 		return bl.todo(td, want)
 	}
+	// kindInvalid: sentinel — no wanted kind passed; unreachable() then reads the checker's.
 	if ur, isUnreachable := at.(*ast.Unreachable); isUnreachable && want != kindInvalid {
 		return bl.unreachable(ur, want)
 	}

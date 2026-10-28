@@ -13984,13 +13984,16 @@ func (c *checker) joinLitElem(have, ty Type) (Type, bool) {
 // checkLitElem checks item, one more element of a collection literal
 // written with no expected type (a list, vector or set item, a map key or
 // value), after elements whose joined type is have (nil before the first).
-// When have has an enum or a named struct in it (namedInType), item is
-// checked against have as against an expected type, so a bare variant in it
-// resolves against the enum the earlier elements fixed: `[Color.Red, .Green]`,
-// `%{N.A => 0, .C => 1}`, `[%{N.A => 0}, %{.C => 1}]`; and an anonymous
-// struct literal takes the struct they fixed, as it would under an
-// annotation: `[#Key{a: 1}, #{a: 2}]`, `[#(#Key{a: 1}, "x"), #(#{a: 2},
-// "y")]`. Resolution runs left to right, so a bare variant before every qualified one resolves against
+// When have has an enum in it (enumInType), item is checked against have as
+// against an expected type, so a bare variant in it resolves against the
+// enum the earlier elements fixed: `[Color.Red, .Green]`,
+// `%{N.A => 0, .C => 1}`, `[%{N.A => 0}, %{.C => 1}]`. When have has a named
+// struct in it and item holds an anonymous struct literal
+// (holdsAnonStructLit), the literal takes the struct they fixed, as it would
+// under an annotation: `[#Key{a: 1}, #{a: 2}]`, `[#(#Key{a: 1}, "x"),
+// #(#{a: 2}, "y")]`. Any other item after a struct is checked on its own, so
+// `[#Circle{r: 1}, shape]` still joins to the enum that embeds Circle
+// (embedsJoin). Resolution runs left to right, so a bare variant before every qualified one resolves against
 // nothing (`[.Red, Color.Green]` is refused at `.Red`).
 //
 // pos is the literal's state at this position. Once an element has a bare
@@ -14009,7 +14012,7 @@ func (c *checker) checkLitElem(pos *litPosition, item ast.Node, have Type) Type 
 	defer func() { c.inFirstLitElem = prevFirst }()
 	before := c.unresolvedVariants
 	defer func() { pos.unresolved = pos.unresolved || c.unresolvedVariants > before }()
-	if have != nil && namedInType(have, 0) {
+	if have != nil && (enumInType(have, 0) || (structInType(have, 0) && holdsAnonStructLit(item))) {
 		return c.checkNodeExpecting(item, have)
 	}
 	if dv := bareVariantOf(item); dv != nil && have == nil {
@@ -14042,12 +14045,10 @@ func bareVariantOf(item ast.Node) *ast.DotVariant {
 	return nil
 }
 
-// namedInType reports whether ty is an enum or a named struct, or has one
-// among its element types: a list's, vector's or set's element, a map's key
-// or value, a tuple's elements, or a type argument of a generic type. Those
-// are the types a later element written with a bare variant or an anonymous
-// struct literal takes from an earlier one.
-func namedInType(ty Type, depth int) bool {
+// enumInType reports whether ty is an enum or has one among its element
+// types: a list's, vector's or set's element, a map's key or value, a tuple's
+// elements, or a type argument of a generic type.
+func enumInType(ty Type, depth int) bool {
 	if depth > 8 {
 		return false
 	}
@@ -14055,25 +14056,86 @@ func namedInType(ty Type, depth int) bool {
 	case *EnumType:
 		return true
 	case *ListType:
-		return namedInType(t.Elem, depth+1)
+		return enumInType(t.Elem, depth+1)
 	case *MapType:
-		return namedInType(t.Key, depth+1) || namedInType(t.Val, depth+1)
+		return enumInType(t.Key, depth+1) || enumInType(t.Val, depth+1)
 	case *TupleType:
 		for _, e := range t.Elems {
-			if namedInType(e, depth+1) {
+			if enumInType(e, depth+1) {
 				return true
 			}
 		}
 	case *StructType:
-		return true
+		for _, a := range t.TypeArgs {
+			if enumInType(a, depth+1) {
+				return true
+			}
+		}
 	case *DistinctType:
 		for _, a := range t.TypeArgs {
-			if namedInType(a, depth+1) {
+			if enumInType(a, depth+1) {
 				return true
 			}
 		}
 	}
 	return false
+}
+
+// structInType reports whether ty is a named struct or has one among its
+// element types, as enumInType looks for an enum.
+func structInType(ty Type, depth int) bool {
+	if depth > 8 {
+		return false
+	}
+	switch t := resolveTypeVar(ty).(type) {
+	case *StructType:
+		return true
+	case *ListType:
+		return structInType(t.Elem, depth+1)
+	case *MapType:
+		return structInType(t.Key, depth+1) || structInType(t.Val, depth+1)
+	case *TupleType:
+		for _, e := range t.Elems {
+			if structInType(e, depth+1) {
+				return true
+			}
+		}
+	case *DistinctType:
+		for _, a := range t.TypeArgs {
+			if structInType(a, depth+1) {
+				return true
+			}
+		}
+	case *EnumType:
+		for _, a := range t.TypeArgs {
+			if structInType(a, depth+1) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// holdsAnonStructLit reports whether item is an anonymous struct literal
+// (`#{a: 1}`) or holds one in a literal around it, not inside a lambda.
+func holdsAnonStructLit(item ast.Node) bool {
+	found := false
+	ast.Inspect(item, func(n ast.Node) bool {
+		if found {
+			return false
+		}
+		switch v := n.(type) {
+		case *ast.Lambda:
+			return false
+		case *ast.StructLit:
+			if v.TypeName == nil {
+				found = true
+				return false
+			}
+		}
+		return true
+	})
+	return found
 }
 
 // litElemFits reports whether an element of type ty, written at item, fits a
