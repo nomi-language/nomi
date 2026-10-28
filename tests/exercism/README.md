@@ -50,7 +50,9 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [circular-buffer](circular-buffer/NOTES.md): clean
 - [clock](clock/NOTES.md): clean
 - [collatz-conjecture](collatz-conjecture/NOTES.md): clean
+- [complex-numbers](complex-numbers/NOTES.md): friction
 - [crypto-square](crypto-square/NOTES.md): clean
+- [custom-set](custom-set/NOTES.md): clean
 - [darts](darts/NOTES.md): clean
 - [diamond](diamond/NOTES.md): clean
 - [difference-of-squares](difference-of-squares/NOTES.md): clean
@@ -61,8 +63,10 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [food-chain](food-chain/NOTES.md): friction
 - [forth](forth/NOTES.md): clean
 - [game-of-life](game-of-life/NOTES.md): clean
+- [gigasecond](gigasecond/NOTES.md): clean
 - [grade-school](grade-school/NOTES.md): clean
 - [grains](grains/NOTES.md): friction
+- [grep](grep/NOTES.md): friction
 - [hamming](hamming/NOTES.md): clean
 - [house](house/NOTES.md): clean
 - [isbn-verifier](isbn-verifier/NOTES.md): clean
@@ -84,11 +88,13 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [ocr-numbers](ocr-numbers/NOTES.md): clean
 - [palindrome-products](palindrome-products/NOTES.md): friction
 - [pangram](pangram/NOTES.md): clean
+- [parallel-letter-frequency](parallel-letter-frequency/NOTES.md): friction
 - [pascals-triangle](pascals-triangle/NOTES.md): clean
 - [perfect-numbers](perfect-numbers/NOTES.md): clean
 - [phone-number](phone-number/NOTES.md): clean
 - [pig-latin](pig-latin/NOTES.md): clean
 - [poker](poker/NOTES.md): friction
+- [pov](pov/NOTES.md): clean
 - [prime-factors](prime-factors/NOTES.md): clean
 - [protein-translation](protein-translation/NOTES.md): clean
 - [proverb](proverb/NOTES.md): clean
@@ -100,6 +106,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [resistor-color](resistor-color/NOTES.md): clean
 - [resistor-color-duo](resistor-color-duo/NOTES.md): clean
 - [resistor-color-trio](resistor-color-trio/NOTES.md): clean
+- [rest-api](rest-api/NOTES.md): friction
 - [reverse-string](reverse-string/NOTES.md): clean
 - [rna-transcription](rna-transcription/NOTES.md): clean
 - [robot-simulator](robot-simulator/NOTES.md): clean
@@ -107,12 +114,14 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [rotational-cipher](rotational-cipher/NOTES.md): clean
 - [run-length-encoding](run-length-encoding/NOTES.md): friction
 - [saddle-points](saddle-points/NOTES.md): clean
+- [satellite](satellite/NOTES.md): clean
 - [say](say/NOTES.md): clean
 - [scrabble-score](scrabble-score/NOTES.md): clean
 - [secret-handshake](secret-handshake/NOTES.md): clean
 - [series](series/NOTES.md): clean
 - [sgf-parsing](sgf-parsing/NOTES.md): friction
 - [sieve](sieve/NOTES.md): clean
+- [simple-linked-list](simple-linked-list/NOTES.md): friction
 - [space-age](space-age/NOTES.md): clean
 - [spiral-matrix](spiral-matrix/NOTES.md): clean
 - [sublist](sublist/NOTES.md): clean
@@ -128,3 +137,4 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [word-search](word-search/NOTES.md): clean
 - [wordy](wordy/NOTES.md): clean
 - [yacht](yacht/NOTES.md): clean
+- [zipper](zipper/NOTES.md): friction
