@@ -2127,6 +2127,61 @@ exercism/atbash-cipher/atbash_cipher.nomi:decode	ran
 exercism/atbash-cipher/atbash_cipher.nomi:encode	ran
 exercism/atbash-cipher/atbash_cipher.nomi:swap	ran
 exercism/atbash-cipher/atbash_cipher.nomi:translate	ran
+exercism/baffling-birthdays/baffling_birthdays.nomi:birthdate	ran
+exercism/baffling-birthdays/baffling_birthdays.nomi:estimated_probability_of_shared_birthday	ran
+exercism/baffling-birthdays/baffling_birthdays.nomi:estimated_probability_of_shared_birthday default 2	ran
+exercism/baffling-birthdays/baffling_birthdays.nomi:first_of_january	ran
+exercism/baffling-birthdays/baffling_birthdays.nomi:leap_year?	ran
+exercism/baffling-birthdays/baffling_birthdays.nomi:random_birthdates	ran
+exercism/baffling-birthdays/baffling_birthdays.nomi:shared_birthday?	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:draw	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:draw	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`1963-11-23` at 38:32 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`1966-07-29` at 43:14 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`1966-07-29` at 48:14 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`1966-07-29` at 54:17 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`1977-02-12` at 43:32 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`1977-02-12` at 48:32 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`1977-02-12` at 55:17 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`1980-07-29` at 57:17 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`1980-11-10` at 43:68 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`1980-11-10` at 48:68 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`1988-10-23` at 28:32 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`1997-08-04` at 38:14 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`1999-10-23` at 28:14 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2000-01-01` at 15:29 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2000-01-01` at 18:14 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2000-01-01` at 18:32 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2001-07-29` at 48:50 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2001-12-25` at 43:50 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2001-12-25` at 56:17 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2007-04-27` at 33:32 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2007-12-19` at 33:14 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2012-05-09` at 23:14 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2012-05-17` at 23:32 failure	ran
+exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date`2019-02-12` at 58:17 failure	ran
+exercism/bank-account/bank_account.nomi:Error.equal?	ran
+exercism/bank-account/bank_account.nomi:Error.inspect	ran
+exercism/bank-account/bank_account.nomi:Error.to_string	ran
+exercism/bank-account/bank_account.nomi:Request.inspect	ran
+exercism/bank-account/bank_account.nomi:answer	ran
+exercism/bank-account/bank_account.nomi:ask	ran
+exercism/bank-account/bank_account.nomi:ask	ran
+exercism/bank-account/bank_account.nomi:balance	ran
+exercism/bank-account/bank_account.nomi:close	ran
+exercism/bank-account/bank_account.nomi:deposit	ran
+exercism/bank-account/bank_account.nomi:deposited	ran
+exercism/bank-account/bank_account.nomi:handle	ran
+exercism/bank-account/bank_account.nomi:open	ran
+exercism/bank-account/bank_account.nomi:opened	ran
+exercism/bank-account/bank_account.nomi:serve	ran
+exercism/bank-account/bank_account.nomi:with_account	ran
+exercism/bank-account/bank_account.nomi:with_account	ran
+exercism/bank-account/bank_account.nomi:withdraw	ran
+exercism/bank-account/bank_account.nomi:withdrawn	ran
+exercism/bank-account/bank_account_test.nomi:Step.inspect	ran
+exercism/bank-account/bank_account_test.nomi:replay	ran
+exercism/bank-account/bank_account_test.nomi:run	ran
 exercism/binary-search-tree/binary_search_tree.nomi:Tree.equal?	ran
 exercism/binary-search-tree/binary_search_tree.nomi:Tree.from	ran
 exercism/binary-search-tree/binary_search_tree.nomi:Tree.insert	ran
@@ -2154,6 +2209,20 @@ exercism/bowling/bowling.nomi:last_frame_standing	ran
 exercism/bowling/bowling.nomi:pins_standing	ran
 exercism/bowling/bowling.nomi:total	ran
 exercism/bowling/bowling_test.nomi:play	ran
+exercism/camicia/camicia.nomi:Game.inspect	ran
+exercism/camicia/camicia.nomi:Hands.inspect	ran
+exercism/camicia/camicia.nomi:Side.inspect	ran
+exercism/camicia/camicia.nomi:Status.inspect	ran
+exercism/camicia/camicia.nomi:alike	ran
+exercism/camicia/camicia.nomi:hand	ran
+exercism/camicia/camicia.nomi:other	ran
+exercism/camicia/camicia.nomi:penalty	ran
+exercism/camicia/camicia.nomi:play	ran
+exercism/camicia/camicia.nomi:rounds	ran
+exercism/camicia/camicia.nomi:shape	ran
+exercism/camicia/camicia.nomi:simulate_game	ran
+exercism/camicia/camicia.nomi:with_hand	ran
+exercism/camicia/camicia_test.nomi:deck	ran
 exercism/change/change.nomi:Error.inspect	ran
 exercism/change/change.nomi:best	ran
 exercism/change/change.nomi:find_fewest_coins	ran
@@ -2199,6 +2268,12 @@ exercism/complex-numbers/complex_numbers.nomi:Float.add	ran
 exercism/complex-numbers/complex_numbers.nomi:Float.divide	ran
 exercism/complex-numbers/complex_numbers.nomi:Float.multiply	ran
 exercism/complex-numbers/complex_numbers.nomi:Float.subtract	ran
+exercism/connect/connect.nomi:Player.equal?	ran
+exercism/connect/connect.nomi:Player.inspect	ran
+exercism/connect/connect.nomi:connects?	ran
+exercism/connect/connect.nomi:reaches?	ran
+exercism/connect/connect.nomi:stone	ran
+exercism/connect/connect.nomi:winner	ran
 exercism/crypto-square/crypto_square.nomi:ciphertext	ran
 exercism/crypto-square/crypto_square.nomi:normalize	ran
 exercism/crypto-square/crypto_square.nomi:width	ran
@@ -2220,17 +2295,54 @@ exercism/diamond/diamond.nomi:rows	ran
 exercism/difference-of-squares/difference_of_squares.nomi:difference_of_squares	ran
 exercism/difference-of-squares/difference_of_squares.nomi:square_of_sum	ran
 exercism/difference-of-squares/difference_of_squares.nomi:sum_of_squares	ran
+exercism/dnd-character/dnd_character.nomi:Character.inspect	ran
+exercism/dnd-character/dnd_character.nomi:ability	ran
+exercism/dnd-character/dnd_character.nomi:character	ran
+exercism/dnd-character/dnd_character.nomi:modifier	ran
+exercism/dnd-character/dnd_character_test.nomi:draws	ran
+exercism/dnd-character/dnd_character_test.nomi:draws	ran
+exercism/dnd-character/dnd_character_test.nomi:in_range?	ran
+exercism/dnd-character/dnd_character_test.nomi:valid?	ran
 exercism/dominoes/dominoes.nomi:chain	ran
 exercism/dominoes/dominoes.nomi:extend	ran
 exercism/dominoes/dominoes.nomi:picks	ran
 exercism/dominoes/dominoes_test.nomi:chain_of?	ran
 exercism/dominoes/dominoes_test.nomi:same_stones?	ran
 exercism/dominoes/dominoes_test.nomi:unturned	ran
+exercism/dot-dsl/dot_dsl.nomi:Error.equal?	ran
+exercism/dot-dsl/dot_dsl.nomi:Error.inspect	ran
+exercism/dot-dsl/dot_dsl.nomi:Error.to_string	ran
+exercism/dot-dsl/dot_dsl.nomi:Graph.inspect	ran
+exercism/dot-dsl/dot_dsl.nomi:Statement.inspect	ran
+exercism/dot-dsl/dot_dsl.nomi:Value.equal?	ran
+exercism/dot-dsl/dot_dsl.nomi:Value.inspect	ran
+exercism/dot-dsl/dot_dsl.nomi:add	ran
+exercism/dot-dsl/dot_dsl.nomi:alphanumeric?	ran
+exercism/dot-dsl/dot_dsl.nomi:attributes_in	ran
+exercism/dot-dsl/dot_dsl.nomi:comment?	ran
+exercism/dot-dsl/dot_dsl.nomi:edge_names	ran
+exercism/dot-dsl/dot_dsl.nomi:parse	ran
+exercism/dot-dsl/dot_dsl.nomi:statement	ran
+exercism/dot-dsl/dot_dsl.nomi:value_of	ran
+exercism/dot-dsl/dot_dsl.nomi:with_attributes	ran
+exercism/dot-dsl/dot_dsl.nomi:with_attributes	ran
 exercism/eliuds-eggs/eliuds_eggs.nomi:egg_count	ran
+exercism/error-handling/error_handling.nomi:Error.equal?	ran
+exercism/error-handling/error_handling.nomi:Error.inspect	ran
+exercism/error-handling/error_handling.nomi:number	ran
+exercism/error-handling/error_handling.nomi:parse	ran
+exercism/error-handling/error_handling.nomi:parse_trusted	ran
+exercism/error-handling/error_handling.nomi:sum_lines	ran
+exercism/error-handling/error_handling.nomi:sum_trusted_lines	ran
+exercism/error-handling/error_handling.nomi:total	ran
+exercism/error-handling/error_handling_test.nomi:closed?	ran
 exercism/etl/etl.nomi:transform	ran
 exercism/flatten-array/flatten_array.nomi:Nested.inspect	ran
 exercism/flatten-array/flatten_array.nomi:flatten	ran
 exercism/flatten-array/flatten_array.nomi:values	ran
+exercism/flower-field/flower_field.nomi:annotate	ran
+exercism/flower-field/flower_field.nomi:annotate_square	ran
+exercism/flower-field/flower_field.nomi:flowers_in_row	ran
 exercism/food-chain/food_chain.nomi:Animal.inspect	ran
 exercism/food-chain/food_chain.nomi:recite	ran
 exercism/food-chain/food_chain.nomi:verse	ran
@@ -2258,6 +2370,17 @@ exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2015-01-24T23:59:
 exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2043-01-01T01:46:40` at 8:64 failure	ran
 exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2046-10-02T23:46:40` at 31:13 failure	ran
 exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2046-10-03T01:46:39` at 36:13 failure	ran
+exercism/go-counting/go_counting.nomi:Owner.equal?	ran
+exercism/go-counting/go_counting.nomi:Owner.inspect	ran
+exercism/go-counting/go_counting.nomi:Territories.inspect	ran
+exercism/go-counting/go_counting.nomi:Territory.inspect	ran
+exercism/go-counting/go_counting.nomi:add	ran
+exercism/go-counting/go_counting.nomi:claimed?	ran
+exercism/go-counting/go_counting.nomi:fill	ran
+exercism/go-counting/go_counting.nomi:read	ran
+exercism/go-counting/go_counting.nomi:spread	ran
+exercism/go-counting/go_counting.nomi:territories	ran
+exercism/go-counting/go_counting.nomi:territory	ran
 exercism/grade-school/grade_school.nomi:Error.inspect	ran
 exercism/grade-school/grade_school.nomi:School.add	ran
 exercism/grade-school/grade_school.nomi:School.grade	ran
@@ -2279,12 +2402,25 @@ exercism/grep/grep.nomi:matches?	ran
 exercism/grep/grep.nomi:search	ran
 exercism/grep/grep_test.nomi:grep_in_sandbox	ran
 exercism/hamming/hamming.nomi:distance	ran
+exercism/hello-world/hello_world.nomi:hello	ran
+exercism/high-scores/high_scores.nomi:latest	ran
+exercism/high-scores/high_scores.nomi:personal_best	ran
+exercism/high-scores/high_scores.nomi:personal_top_three	ran
+exercism/high-scores/high_scores.nomi:scores	ran
 exercism/house/house.nomi:recite	ran
 exercism/house/house.nomi:verse	ran
+exercism/intergalactic-transmission/intergalactic_transmission.nomi:bits	ran
+exercism/intergalactic-transmission/intergalactic_transmission.nomi:data_bits	ran
+exercism/intergalactic-transmission/intergalactic_transmission.nomi:from_bits	ran
+exercism/intergalactic-transmission/intergalactic_transmission.nomi:receive	ran
+exercism/intergalactic-transmission/intergalactic_transmission.nomi:transmit	ran
 exercism/isbn-verifier/isbn_verifier.nomi:checksum	ran
 exercism/isbn-verifier/isbn_verifier.nomi:valid?	ran
 exercism/isbn-verifier/isbn_verifier.nomi:value	ran
 exercism/isogram/isogram.nomi:isogram?	ran
+exercism/killer-sudoku-helper/killer_sudoku_helper.nomi:choose	ran
+exercism/killer-sudoku-helper/killer_sudoku_helper.nomi:combinations	ran
+exercism/killer-sudoku-helper/killer_sudoku_helper.nomi:combinations default 3	ran
 exercism/kindergarten-garden/kindergarten_garden.nomi:Garden.inspect	ran
 exercism/kindergarten-garden/kindergarten_garden.nomi:Garden.parse	ran
 exercism/kindergarten-garden/kindergarten_garden.nomi:Garden.plants	ran
@@ -2340,6 +2476,30 @@ exercism/ledger/ledger_test.nomi:literal Date`2015-03-12` at 107:25 failure	ran
 exercism/ledger/ledger_test.nomi:literal Date`2015-03-12` at 119:25 failure	ran
 exercism/ledger/ledger_test.nomi:literal Date`2015-03-12` at 131:25 failure	ran
 exercism/ledger/ledger_test.nomi:literal Date`2015-03-12` at 143:25 failure	ran
+exercism/lens-person/lens_person.nomi:Address.inspect	ran
+exercism/lens-person/lens_person.nomi:Born.inspect	ran
+exercism/lens-person/lens_person.nomi:Name.inspect	ran
+exercism/lens-person/lens_person.nomi:Person.inspect	ran
+exercism/lens-person/lens_person.nomi:born_street	ran
+exercism/lens-person/lens_person.nomi:rename_streets	ran
+exercism/lens-person/lens_person.nomi:set_birth_month	ran
+exercism/lens-person/lens_person.nomi:set_current_street	ran
+exercism/lens-person/lens_person_test.nomi:literal Date`1970-03-02` at 15:13 failure	ran
+exercism/lens-person/lens_person_test.nomi:literal Date`1970-03-31` at 58:50 failure	ran
+exercism/lens-person/lens_person_test.nomi:literal Date`1970-09-02` at 39:30 failure	ran
+exercism/line-up/line_up.nomi:format	ran
+exercism/line-up/line_up.nomi:suffix	ran
+exercism/linked-list/linked_list.nomi:LinkedList.delete	ran
+exercism/linked-list/linked_list.nomi:LinkedList.each_while	ran
+exercism/linked-list/linked_list.nomi:LinkedList.inspect	ran
+exercism/linked-list/linked_list.nomi:LinkedList.new	ran
+exercism/linked-list/linked_list.nomi:LinkedList.pop	ran
+exercism/linked-list/linked_list.nomi:LinkedList.push	ran
+exercism/linked-list/linked_list.nomi:LinkedList.shift	ran
+exercism/linked-list/linked_list.nomi:LinkedList.unshift	ran
+exercism/linked-list/linked_list_test.nomi:Step.equal?	ran
+exercism/linked-list/linked_list_test.nomi:Step.inspect	ran
+exercism/linked-list/linked_list_test.nomi:replay	ran
 exercism/list-ops/list_ops.nomi:append	ran
 exercism/list-ops/list_ops.nomi:append	ran
 exercism/list-ops/list_ops.nomi:concat	ran
@@ -2377,6 +2537,12 @@ exercism/markdown/markdown.nomi:render	ran
 exercism/markdown/markdown.nomi:render_run	ran
 exercism/matching-brackets/matching_brackets.nomi:balanced?	ran
 exercism/matching-brackets/matching_brackets.nomi:paired?	ran
+exercism/matrix/matrix.nomi:Error.inspect	ran
+exercism/matrix/matrix.nomi:Matrix.column	ran
+exercism/matrix/matrix.nomi:Matrix.inspect	ran
+exercism/matrix/matrix.nomi:Matrix.parse	ran
+exercism/matrix/matrix.nomi:Matrix.row	ran
+exercism/matrix/matrix.nomi:parse_row	ran
 exercism/meetup/meetup.nomi:Week.inspect	ran
 exercism/meetup/meetup.nomi:days_on	ran
 exercism/meetup/meetup.nomi:meetup	ran
@@ -2477,9 +2643,6 @@ exercism/meetup/meetup_test.nomi:literal Date`2013-12-27` at 668:81 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2014-12-31` at 701:13 failure	ran
 exercism/meetup/meetup_test.nomi:literal Date`2015-02-22` at 709:13 failure	ran
 exercism/micro-blog/micro_blog.nomi:truncate	ran
-exercism/minesweeper/minesweeper.nomi:annotate	ran
-exercism/minesweeper/minesweeper.nomi:annotate_square	ran
-exercism/minesweeper/minesweeper.nomi:mines_in_row	ran
 exercism/nth-prime/nth_prime.nomi:prime	ran
 exercism/nth-prime/nth_prime.nomi:prime?	ran
 exercism/nucleotide-count/nucleotide_count.nomi:Nucleotide.equal?	ran
@@ -2492,6 +2655,16 @@ exercism/ocr-numbers/ocr_numbers.nomi:Error.inspect	ran
 exercism/ocr-numbers/ocr_numbers.nomi:convert	ran
 exercism/ocr-numbers/ocr_numbers.nomi:glyphs	ran
 exercism/ocr-numbers/ocr_numbers.nomi:read_line	ran
+exercism/paasio/paasio.nomi:MeteredReader.inspect	ran
+exercism/paasio/paasio.nomi:MeteredReader.new	ran
+exercism/paasio/paasio.nomi:MeteredReader.read	ran
+exercism/paasio/paasio.nomi:MeteredReader.read default 2	ran
+exercism/paasio/paasio.nomi:MeteredWriter.inspect	ran
+exercism/paasio/paasio.nomi:MeteredWriter.new	ran
+exercism/paasio/paasio.nomi:MeteredWriter.write	ran
+exercism/paasio/paasio.nomi:Stats.add	ran
+exercism/paasio/paasio.nomi:Stats.inspect	ran
+exercism/paasio/paasio_test.nomi:read_to_end	ran
 exercism/palindrome-products/palindrome_products.nomi:Direction.inspect	ran
 exercism/palindrome-products/palindrome_products.nomi:Error.inspect	ran
 exercism/palindrome-products/palindrome_products.nomi:Product.inspect	ran
@@ -2519,6 +2692,28 @@ exercism/phone-number/phone_number.nomi:Error.inspect	ran
 exercism/phone-number/phone_number.nomi:clean	ran
 exercism/phone-number/phone_number.nomi:national	ran
 exercism/phone-number/phone_number.nomi:separator?	ran
+exercism/piecing-it-together/piecing_it_together.nomi:Clues.aspect_ratio default	ran
+exercism/piecing-it-together/piecing_it_together.nomi:Clues.border default	ran
+exercism/piecing-it-together/piecing_it_together.nomi:Clues.columns default	ran
+exercism/piecing-it-together/piecing_it_together.nomi:Clues.format default	ran
+exercism/piecing-it-together/piecing_it_together.nomi:Clues.inside default	ran
+exercism/piecing-it-together/piecing_it_together.nomi:Clues.inspect	ran
+exercism/piecing-it-together/piecing_it_together.nomi:Clues.pieces default	ran
+exercism/piecing-it-together/piecing_it_together.nomi:Clues.rows default	ran
+exercism/piecing-it-together/piecing_it_together.nomi:Error.equal?	ran
+exercism/piecing-it-together/piecing_it_together.nomi:Error.inspect	ran
+exercism/piecing-it-together/piecing_it_together.nomi:Format.equal?	ran
+exercism/piecing-it-together/piecing_it_together.nomi:Format.inspect	ran
+exercism/piecing-it-together/piecing_it_together.nomi:Jigsaw.inspect	ran
+exercism/piecing-it-together/piecing_it_together.nomi:agrees?	ran
+exercism/piecing-it-together/piecing_it_together.nomi:agrees?	ran
+exercism/piecing-it-together/piecing_it_together.nomi:column_rule	ran
+exercism/piecing-it-together/piecing_it_together.nomi:fits?	ran
+exercism/piecing-it-together/piecing_it_together.nomi:jigsaw_data	ran
+exercism/piecing-it-together/piecing_it_together.nomi:nearest	ran
+exercism/piecing-it-together/piecing_it_together.nomi:puzzle	ran
+exercism/piecing-it-together/piecing_it_together.nomi:row_candidates	ran
+exercism/piecing-it-together/piecing_it_together.nomi:up_to	ran
 exercism/pig-latin/pig_latin.nomi:consonants	ran
 exercism/pig-latin/pig_latin.nomi:onset_length	ran
 exercism/pig-latin/pig_latin.nomi:translate	ran
@@ -2544,6 +2739,11 @@ exercism/pov/pov.nomi:reroot	ran
 exercism/pov/pov_test.nomi:in_label_order	ran
 exercism/prime-factors/prime_factors.nomi:factors	ran
 exercism/prime-factors/prime_factors.nomi:factors_from	ran
+exercism/prism/prism.nomi:Laser.inspect	ran
+exercism/prism/prism.nomi:Prism.inspect	ran
+exercism/prism/prism.nomi:find_sequence	ran
+exercism/prism/prism.nomi:next_hit	ran
+exercism/prism/prism.nomi:trace	ran
 exercism/protein-translation/protein_translation.nomi:AminoAcid.inspect	ran
 exercism/protein-translation/protein_translation.nomi:Error.inspect	ran
 exercism/protein-translation/protein_translation.nomi:proteins	ran
@@ -2572,9 +2772,47 @@ exercism/rational-numbers/rational_numbers.nomi:Rational.pow	ran
 exercism/rational-numbers/rational_numbers.nomi:Rational.raise	ran
 exercism/rational-numbers/rational_numbers.nomi:Rational.subtract	ran
 exercism/rational-numbers/rational_numbers_test.nomi:rational	ran
+exercism/react/react.nomi:Computed.inspect	ran
+exercism/react/react.nomi:Error.equal?	ran
+exercism/react/react.nomi:Error.inspect	ran
+exercism/react/react.nomi:Reactor.add_callback	ran
+exercism/react/react.nomi:Reactor.compute	ran
+exercism/react/react.nomi:Reactor.input	ran
+exercism/react/react.nomi:Reactor.inspect	ran
+exercism/react/react.nomi:Reactor.new	ran
+exercism/react/react.nomi:Reactor.remove_callback	ran
+exercism/react/react.nomi:Reactor.set_value	ran
+exercism/react/react.nomi:Reactor.value	ran
+exercism/react/react.nomi:value_at	ran
+exercism/react/react.nomi:value_of	ran
+exercism/react/react_test.nomi:Cell.inspect	ran
+exercism/react/react_test.nomi:Step.equal?	ran
+exercism/react/react_test.nomi:Step.inspect	ran
+exercism/react/react_test.nomi:build	ran
+exercism/react/react_test.nomi:replay	ran
+exercism/rectangles/rectangles.nomi:across?	ran
+exercism/rectangles/rectangles.nomi:count	ran
+exercism/rectangles/rectangles.nomi:down?	ran
+exercism/rectangles/rectangles.nomi:rectangle?	ran
+exercism/rectangles/rectangles.nomi:symbol_at	ran
+exercism/relative-distance/relative_distance.nomi:degree_of_separation	ran
+exercism/relative-distance/relative_distance.nomi:relatives	ran
+exercism/relative-distance/relative_distance.nomi:search	ran
 exercism/resistor-color-duo/resistor_color_duo.nomi:Color.inspect	ran
 exercism/resistor-color-duo/resistor_color_duo.nomi:digit	ran
 exercism/resistor-color-duo/resistor_color_duo.nomi:value	ran
+exercism/resistor-color-tolerance/resistor_color_tolerance.nomi:Color.inspect	ran
+exercism/resistor-color-tolerance/resistor_color_tolerance.nomi:Label.equal?	ran
+exercism/resistor-color-tolerance/resistor_color_tolerance.nomi:Label.inspect	ran
+exercism/resistor-color-tolerance/resistor_color_tolerance.nomi:Label.to_string	ran
+exercism/resistor-color-tolerance/resistor_color_tolerance.nomi:Magnitude.equal?	ran
+exercism/resistor-color-tolerance/resistor_color_tolerance.nomi:Magnitude.inspect	ran
+exercism/resistor-color-tolerance/resistor_color_tolerance.nomi:Magnitude.to_string	ran
+exercism/resistor-color-tolerance/resistor_color_tolerance.nomi:digit	ran
+exercism/resistor-color-tolerance/resistor_color_tolerance.nomi:in_largest_unit	ran
+exercism/resistor-color-tolerance/resistor_color_tolerance.nomi:label	ran
+exercism/resistor-color-tolerance/resistor_color_tolerance.nomi:make	ran
+exercism/resistor-color-tolerance/resistor_color_tolerance.nomi:tolerance_of	ran
 exercism/resistor-color-trio/resistor_color_trio.nomi:Color.inspect	ran
 exercism/resistor-color-trio/resistor_color_trio.nomi:Magnitude.inspect	ran
 exercism/resistor-color-trio/resistor_color_trio.nomi:Resistance.inspect	ran
@@ -2620,6 +2858,16 @@ exercism/rest-api/rest_api_test.nomi:users	ran
 exercism/reverse-string/reverse_string.nomi:reverse	ran
 exercism/rna-transcription/rna_transcription.nomi:complement	ran
 exercism/rna-transcription/rna_transcription.nomi:to_rna	ran
+exercism/robot-name/robot_name.nomi:Error.inspect	ran
+exercism/robot-name/robot_name.nomi:Factory.build	ran
+exercism/robot-name/robot_name.nomi:Factory.inspect	ran
+exercism/robot-name/robot_name.nomi:Factory.new	ran
+exercism/robot-name/robot_name.nomi:Factory.reset	ran
+exercism/robot-name/robot_name.nomi:Robot.inspect	ran
+exercism/robot-name/robot_name.nomi:Robot.name	ran
+exercism/robot-name/robot_name.nomi:names	ran
+exercism/robot-name/robot_name_test.nomi:names	ran
+exercism/robot-name/robot_name_test.nomi:well_formed?	ran
 exercism/robot-simulator/robot_simulator.nomi:Direction.inspect	ran
 exercism/robot-simulator/robot_simulator.nomi:Direction.left	ran
 exercism/robot-simulator/robot_simulator.nomi:Direction.right	ran
@@ -2645,6 +2893,19 @@ exercism/satellite/satellite.nomi:Tree.inspect	ran
 exercism/satellite/satellite.nomi:build	ran
 exercism/satellite/satellite.nomi:tree_from_traversals	ran
 exercism/satellite/satellite_test.nomi:leaf	ran
+exercism/save-the-cow/save_the_cow.nomi:Error.inspect	ran
+exercism/save-the-cow/save_the_cow.nomi:Error.to_string	ran
+exercism/save-the-cow/save_the_cow.nomi:Game.guess	ran
+exercism/save-the-cow/save_the_cow.nomi:Game.inspect	ran
+exercism/save-the-cow/save_the_cow.nomi:Game.masked_word	ran
+exercism/save-the-cow/save_the_cow.nomi:Game.new	ran
+exercism/save-the-cow/save_the_cow.nomi:Game.remaining_failures	ran
+exercism/save-the-cow/save_the_cow.nomi:Game.state	ran
+exercism/save-the-cow/save_the_cow.nomi:State.equal?	ran
+exercism/save-the-cow/save_the_cow.nomi:State.inspect	ran
+exercism/save-the-cow/save_the_cow.nomi:hidden?	ran
+exercism/save-the-cow/save_the_cow.nomi:reveal	ran
+exercism/save-the-cow/save_the_cow_test.nomi:play	ran
 exercism/say/say.nomi:Error.inspect	ran
 exercism/say/say.nomi:below_hundred	ran
 exercism/say/say.nomi:say	ran
@@ -2668,6 +2929,14 @@ exercism/sgf-parsing/sgf_parsing.nomi:read_text	ran
 exercism/sgf-parsing/sgf_parsing.nomi:read_values	ran
 exercism/sgf-parsing/sgf_parsing.nomi:variations	ran
 exercism/sieve/sieve.nomi:primes	ran
+exercism/simple-cipher/simple_cipher.nomi:Cipher.decode	ran
+exercism/simple-cipher/simple_cipher.nomi:Cipher.encode	ran
+exercism/simple-cipher/simple_cipher.nomi:Cipher.inspect	ran
+exercism/simple-cipher/simple_cipher.nomi:Cipher.key	ran
+exercism/simple-cipher/simple_cipher.nomi:Cipher.new	ran
+exercism/simple-cipher/simple_cipher.nomi:Cipher.random	ran
+exercism/simple-cipher/simple_cipher.nomi:number	ran
+exercism/simple-cipher/simple_cipher.nomi:shift	ran
 exercism/simple-linked-list/simple_linked_list.nomi:Error.inspect	ran
 exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.each_while	ran
 exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.from	ran
@@ -2692,10 +2961,92 @@ exercism/spiral-matrix/spiral_matrix.nomi:set_cell	ran
 exercism/spiral-matrix/spiral_matrix.nomi:spiral_matrix	ran
 exercism/spiral-matrix/spiral_matrix.nomi:step	ran
 exercism/spiral-matrix/spiral_matrix.nomi:turn	ran
+exercism/split-second-stopwatch/split_second_stopwatch.nomi:Error.inspect	ran
+exercism/split-second-stopwatch/split_second_stopwatch.nomi:Error.to_string	ran
+exercism/split-second-stopwatch/split_second_stopwatch.nomi:State.equal?	ran
+exercism/split-second-stopwatch/split_second_stopwatch.nomi:State.inspect	ran
+exercism/split-second-stopwatch/split_second_stopwatch.nomi:Stopwatch.advance	ran
+exercism/split-second-stopwatch/split_second_stopwatch.nomi:Stopwatch.current_lap	ran
+exercism/split-second-stopwatch/split_second_stopwatch.nomi:Stopwatch.inspect	ran
+exercism/split-second-stopwatch/split_second_stopwatch.nomi:Stopwatch.lap	ran
+exercism/split-second-stopwatch/split_second_stopwatch.nomi:Stopwatch.new	ran
+exercism/split-second-stopwatch/split_second_stopwatch.nomi:Stopwatch.previous_laps	ran
+exercism/split-second-stopwatch/split_second_stopwatch.nomi:Stopwatch.reset	ran
+exercism/split-second-stopwatch/split_second_stopwatch.nomi:Stopwatch.start	ran
+exercism/split-second-stopwatch/split_second_stopwatch.nomi:Stopwatch.state	ran
+exercism/split-second-stopwatch/split_second_stopwatch.nomi:Stopwatch.stop	ran
+exercism/split-second-stopwatch/split_second_stopwatch.nomi:Stopwatch.total	ran
+exercism/split-second-stopwatch/split_second_stopwatch.nomi:clock	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:Step.equal?	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:Step.inspect	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:command	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:duration	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:replay	ran
+exercism/square-root/square_root.nomi:newton	ran
+exercism/square-root/square_root.nomi:square_root	ran
+exercism/state-of-tic-tac-toe/state_of_tic_tac_toe.nomi:Error.inspect	ran
+exercism/state-of-tic-tac-toe/state_of_tic_tac_toe.nomi:Error.to_string	ran
+exercism/state-of-tic-tac-toe/state_of_tic_tac_toe.nomi:State.inspect	ran
+exercism/state-of-tic-tac-toe/state_of_tic_tac_toe.nomi:gamestate	ran
+exercism/state-of-tic-tac-toe/state_of_tic_tac_toe.nomi:marks	ran
+exercism/state-of-tic-tac-toe/state_of_tic_tac_toe.nomi:won?	ran
+exercism/strain/strain.nomi:discard	ran
+exercism/strain/strain.nomi:discard	ran
+exercism/strain/strain.nomi:discard	ran
+exercism/strain/strain.nomi:keep	ran
+exercism/strain/strain.nomi:keep	ran
+exercism/strain/strain.nomi:keep	ran
 exercism/sublist/sublist.nomi:Relation.inspect	ran
 exercism/sublist/sublist.nomi:contains_run?	ran
 exercism/sublist/sublist.nomi:sublist	ran
 exercism/sum-of-multiples/sum_of_multiples.nomi:sum	ran
+exercism/swift-scheduling/swift_scheduling.nomi:Description.inspect	ran
+exercism/swift-scheduling/swift_scheduling.nomi:Error.inspect	ran
+exercism/swift-scheduling/swift_scheduling.nomi:at	ran
+exercism/swift-scheduling/swift_scheduling.nomi:delivery_date	ran
+exercism/swift-scheduling/swift_scheduling.nomi:end_of_week	ran
+exercism/swift-scheduling/swift_scheduling.nomi:first_workday	ran
+exercism/swift-scheduling/swift_scheduling.nomi:last_workday_of_quarter	ran
+exercism/swift-scheduling/swift_scheduling.nomi:next_on	ran
+exercism/swift-scheduling/swift_scheduling.nomi:numbered	ran
+exercism/swift-scheduling/swift_scheduling.nomi:parse	ran
+exercism/swift-scheduling/swift_scheduling.nomi:quarter_of	ran
+exercism/swift-scheduling/swift_scheduling.nomi:workday?	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`1997-04-29T10:50:00` at 40:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`1997-05-02T17:00:00` at 42:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`1999-06-03T09:45:00` at 16:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`1999-06-03T17:00:00` at 18:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2001-04-09T09:00:00` at 94:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2001-12-31T08:00:00` at 96:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2003-01-01T10:45:00` at 88:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2003-03-31T08:00:00` at 90:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2005-09-14T11:00:00` at 46:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2005-09-16T17:00:00` at 48:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2007-01-02T14:15:00` at 70:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2007-02-01T08:00:00` at 72:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2008-02-25T10:30:00` at 64:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2008-02-29T17:00:00` at 66:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2008-12-21T13:00:00` at 22:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2008-12-21T14:50:00` at 28:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2008-12-22T13:00:00` at 24:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2008-12-22T13:00:00` at 30:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2011-05-19T08:30:00` at 52:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2011-05-22T20:00:00` at 54:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2012-02-13T09:00:00` at 10:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2012-02-13T09:00:00` at 118:21 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2012-02-13T11:00:00` at 12:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2013-11-21T15:30:00` at 76:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2014-11-03T08:00:00` at 78:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2019-06-15T09:50:00` at 106:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2019-06-28T08:00:00` at 108:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2019-11-18T15:15:00` at 82:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2020-04-01T08:00:00` at 84:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2022-08-05T14:00:00` at 58:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2022-08-07T20:00:00` at 60:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2022-10-06T11:00:00` at 100:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2023-09-29T08:00:00` at 102:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2025-02-03T16:00:00` at 34:13 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2025-02-07T17:00:00` at 36:13 failure	ran
 exercism/tournament/tournament.nomi:Error.inspect	ran
 exercism/tournament/tournament.nomi:Outcome.inspect	ran
 exercism/tournament/tournament.nomi:Outcome.parse	ran
@@ -2710,6 +3061,15 @@ exercism/tournament/tournament.nomi:standing	ran
 exercism/tournament/tournament.nomi:tally	ran
 exercism/transpose/transpose.nomi:padded	ran
 exercism/transpose/transpose.nomi:transpose	ran
+exercism/tree-building/tree_building.nomi:Error.inspect	ran
+exercism/tree-building/tree_building.nomi:Error.to_string	ran
+exercism/tree-building/tree_building.nomi:Node.children default	ran
+exercism/tree-building/tree_building.nomi:Node.equal?	ran
+exercism/tree-building/tree_building.nomi:Node.inspect	ran
+exercism/tree-building/tree_building.nomi:Record.inspect	ran
+exercism/tree-building/tree_building.nomi:build_tree	ran
+exercism/tree-building/tree_building.nomi:node	ran
+exercism/tree-building/tree_building_test.nomi:leaf	ran
 exercism/triangle/triangle.nomi:Kind.inspect	ran
 exercism/triangle/triangle.nomi:equilateral?	ran
 exercism/triangle/triangle.nomi:isosceles?	ran
@@ -2751,6 +3111,19 @@ exercism/yacht/yacht.nomi:group_sizes	ran
 exercism/yacht/yacht.nomi:score	ran
 exercism/yacht/yacht.nomi:straight	ran
 exercism/yacht/yacht.nomi:yacht	ran
+exercism/zebra-puzzle/zebra_puzzle.nomi:Nationality.equal?	ran
+exercism/zebra-puzzle/zebra_puzzle.nomi:Nationality.inspect	ran
+exercism/zebra-puzzle/zebra_puzzle.nomi:Solution.inspect	ran
+exercism/zebra-puzzle/zebra_puzzle.nomi:add_drinks	ran
+exercism/zebra-puzzle/zebra_puzzle.nomi:add_hobbies	ran
+exercism/zebra-puzzle/zebra_puzzle.nomi:add_nations	ran
+exercism/zebra-puzzle/zebra_puzzle.nomi:add_pets	ran
+exercism/zebra-puzzle/zebra_puzzle.nomi:drinks_water	ran
+exercism/zebra-puzzle/zebra_puzzle.nomi:next_to?	ran
+exercism/zebra-puzzle/zebra_puzzle.nomi:owns_zebra	ran
+exercism/zebra-puzzle/zebra_puzzle.nomi:permutations	ran
+exercism/zebra-puzzle/zebra_puzzle.nomi:resident	ran
+exercism/zebra-puzzle/zebra_puzzle.nomi:solve	ran
 exercism/zipper/zipper.nomi:Crumb.equal?	ran
 exercism/zipper/zipper.nomi:Crumb.inspect	ran
 exercism/zipper/zipper.nomi:Tree.equal?	ran

@@ -16,4 +16,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/error-handling.
 
 ## Friction
 
-- [language] A `defer` and a tail call meet silently: a function's deferred calls run before its tail call's callee, so `defer Reader.close_quietly(reader)` followed by the tail call `total(reader, parse)` closes the reader before `total` reads it, and `sum_lines` answers `Err(Io(Closed))` with no warning. The spec says so (tail calls and `defer`), but nothing at the call points it out; `sum_lines` binds the sum first. Go and Swift run deferred code after the returned call has run, as there is no tail-call elimination to reorder it.
+- [feature] A `defer` and a tail call meet silently: a function's deferred calls run before its tail call's callee, so `defer Reader.close_quietly(reader)` followed by the tail call `total(reader, parse)` closes the reader before `total` reads it, and `sum_lines` answers `Err(Io(Closed))` with no warning. The spec says so (tail calls and `defer`), but nothing at the call points it out; `sum_lines` binds the sum first. Go and Swift run deferred code after the returned call has run, as there is no tail-call elimination to reorder it.

@@ -40,6 +40,10 @@
 				"link": "/examples/hamming/"
 			},
 			{
+				"label": "Hello World",
+				"link": "/examples/hello-world/"
+			},
+			{
 				"label": "House",
 				"link": "/examples/house/"
 			},
@@ -50,6 +54,10 @@
 			{
 				"label": "Ledger",
 				"link": "/examples/ledger/"
+			},
+			{
+				"label": "Line Up",
+				"link": "/examples/line-up/"
 			},
 			{
 				"label": "Micro Blog",
@@ -138,6 +146,10 @@
 				"link": "/examples/grains/"
 			},
 			{
+				"label": "Killer Sudoku Helper",
+				"link": "/examples/killer-sudoku-helper/"
+			},
+			{
 				"label": "Largest Series Product",
 				"link": "/examples/largest-series-product/"
 			},
@@ -158,6 +170,10 @@
 				"link": "/examples/perfect-numbers/"
 			},
 			{
+				"label": "Piecing It Together",
+				"link": "/examples/piecing-it-together/"
+			},
+			{
 				"label": "Prime Factors",
 				"link": "/examples/prime-factors/"
 			},
@@ -174,6 +190,10 @@
 				"link": "/examples/rational-numbers/"
 			},
 			{
+				"label": "Resistor Color Tolerance",
+				"link": "/examples/resistor-color-tolerance/"
+			},
+			{
 				"label": "Say",
 				"link": "/examples/say/"
 			},
@@ -188,6 +208,10 @@
 			{
 				"label": "Space Age",
 				"link": "/examples/space-age/"
+			},
+			{
+				"label": "Square Root",
+				"link": "/examples/square-root/"
 			},
 			{
 				"label": "Sum of Multiples",
@@ -248,16 +272,40 @@
 				"link": "/examples/grade-school/"
 			},
 			{
+				"label": "High Scores",
+				"link": "/examples/high-scores/"
+			},
+			{
 				"label": "Knapsack",
 				"link": "/examples/knapsack/"
+			},
+			{
+				"label": "Lens Person",
+				"link": "/examples/lens-person/"
+			},
+			{
+				"label": "Linked List",
+				"link": "/examples/linked-list/"
 			},
 			{
 				"label": "List Ops",
 				"link": "/examples/list-ops/"
 			},
 			{
+				"label": "PaaS I/O",
+				"link": "/examples/paasio/"
+			},
+			{
 				"label": "POV",
 				"link": "/examples/pov/"
+			},
+			{
+				"label": "React",
+				"link": "/examples/react/"
+			},
+			{
+				"label": "Relative Distance",
+				"link": "/examples/relative-distance/"
 			},
 			{
 				"label": "Satellite",
@@ -268,12 +316,20 @@
 				"link": "/examples/simple-linked-list/"
 			},
 			{
+				"label": "Strain",
+				"link": "/examples/strain/"
+			},
+			{
 				"label": "Sublist",
 				"link": "/examples/sublist/"
 			},
 			{
 				"label": "Tournament",
 				"link": "/examples/tournament/"
+			},
+			{
+				"label": "Tree Building",
+				"link": "/examples/tree-building/"
 			},
 			{
 				"label": "Zipper",
@@ -285,6 +341,14 @@
 		"label": "Parsing & Validation",
 		"collapsed": true,
 		"items": [
+			{
+				"label": "DOT DSL",
+				"link": "/examples/dot-dsl/"
+			},
+			{
+				"label": "Error Handling",
+				"link": "/examples/error-handling/"
+			},
 			{
 				"label": "Forth",
 				"link": "/examples/forth/"
@@ -344,6 +408,10 @@
 				"link": "/examples/crypto-square/"
 			},
 			{
+				"label": "Intergalactic Transmission",
+				"link": "/examples/intergalactic-transmission/"
+			},
+			{
 				"label": "Protein Translation",
 				"link": "/examples/protein-translation/"
 			},
@@ -380,6 +448,10 @@
 				"link": "/examples/run-length-encoding/"
 			},
 			{
+				"label": "Simple Cipher",
+				"link": "/examples/simple-cipher/"
+			},
+			{
 				"label": "Variable Length Quantity",
 				"link": "/examples/variable-length-quantity/"
 			}
@@ -390,16 +462,32 @@
 		"collapsed": true,
 		"items": [
 			{
+				"label": "Connect",
+				"link": "/examples/connect/"
+			},
+			{
+				"label": "Flower Field",
+				"link": "/examples/flower-field/"
+			},
+			{
 				"label": "Game of Life",
 				"link": "/examples/game-of-life/"
+			},
+			{
+				"label": "Go Counting",
+				"link": "/examples/go-counting/"
 			},
 			{
 				"label": "Kindergarten Garden",
 				"link": "/examples/kindergarten-garden/"
 			},
 			{
-				"label": "Minesweeper",
-				"link": "/examples/minesweeper/"
+				"label": "Matrix",
+				"link": "/examples/matrix/"
+			},
+			{
+				"label": "Rectangles",
+				"link": "/examples/rectangles/"
 			},
 			{
 				"label": "Saddle Points",
@@ -424,24 +512,52 @@
 		"collapsed": true,
 		"items": [
 			{
+				"label": "Bank Account",
+				"link": "/examples/bank-account/"
+			},
+			{
 				"label": "Bowling",
 				"link": "/examples/bowling/"
+			},
+			{
+				"label": "Camicia",
+				"link": "/examples/camicia/"
 			},
 			{
 				"label": "Darts",
 				"link": "/examples/darts/"
 			},
 			{
+				"label": "D&D Character",
+				"link": "/examples/dnd-character/"
+			},
+			{
 				"label": "Poker",
 				"link": "/examples/poker/"
+			},
+			{
+				"label": "Prism",
+				"link": "/examples/prism/"
 			},
 			{
 				"label": "Queen Attack",
 				"link": "/examples/queen-attack/"
 			},
 			{
+				"label": "Robot Name",
+				"link": "/examples/robot-name/"
+			},
+			{
 				"label": "Robot Simulator",
 				"link": "/examples/robot-simulator/"
+			},
+			{
+				"label": "Save the Cow",
+				"link": "/examples/save-the-cow/"
+			},
+			{
+				"label": "State of Tic-Tac-Toe",
+				"link": "/examples/state-of-tic-tac-toe/"
 			},
 			{
 				"label": "Two Bucket",
@@ -450,6 +566,10 @@
 			{
 				"label": "Yacht",
 				"link": "/examples/yacht/"
+			},
+			{
+				"label": "Zebra Puzzle",
+				"link": "/examples/zebra-puzzle/"
 			}
 		]
 	},
@@ -457,6 +577,10 @@
 		"label": "Dates & Time",
 		"collapsed": true,
 		"items": [
+			{
+				"label": "Baffling Birthdays",
+				"link": "/examples/baffling-birthdays/"
+			},
 			{
 				"label": "Clock",
 				"link": "/examples/clock/"
@@ -472,6 +596,14 @@
 			{
 				"label": "Meetup",
 				"link": "/examples/meetup/"
+			},
+			{
+				"label": "Split-Second Stopwatch",
+				"link": "/examples/split-second-stopwatch/"
+			},
+			{
+				"label": "Swift Scheduling",
+				"link": "/examples/swift-scheduling/"
 			}
 		]
 	}

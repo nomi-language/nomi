@@ -124,31 +124,42 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [rational-numbers](rational-numbers/NOTES.md): clean
 - [react](react/NOTES.md): friction
 - [rectangles](rectangles/NOTES.md): friction
+- [relative-distance](relative-distance/NOTES.md): clean
 - [resistor-color](resistor-color/NOTES.md): clean
 - [resistor-color-duo](resistor-color-duo/NOTES.md): clean
+- [resistor-color-tolerance](resistor-color-tolerance/NOTES.md): friction
 - [resistor-color-trio](resistor-color-trio/NOTES.md): clean
 - [rest-api](rest-api/NOTES.md): friction
 - [reverse-string](reverse-string/NOTES.md): clean
 - [rna-transcription](rna-transcription/NOTES.md): clean
+- [robot-name](robot-name/NOTES.md): clean
 - [robot-simulator](robot-simulator/NOTES.md): clean
 - [roman-numerals](roman-numerals/NOTES.md): clean
 - [rotational-cipher](rotational-cipher/NOTES.md): clean
 - [run-length-encoding](run-length-encoding/NOTES.md): friction
 - [saddle-points](saddle-points/NOTES.md): clean
 - [satellite](satellite/NOTES.md): clean
+- [save-the-cow](save-the-cow/NOTES.md): clean
 - [say](say/NOTES.md): clean
 - [scrabble-score](scrabble-score/NOTES.md): clean
 - [secret-handshake](secret-handshake/NOTES.md): clean
 - [series](series/NOTES.md): clean
 - [sgf-parsing](sgf-parsing/NOTES.md): friction
 - [sieve](sieve/NOTES.md): clean
+- [simple-cipher](simple-cipher/NOTES.md): clean
 - [simple-linked-list](simple-linked-list/NOTES.md): friction
 - [space-age](space-age/NOTES.md): clean
 - [spiral-matrix](spiral-matrix/NOTES.md): clean
+- [split-second-stopwatch](split-second-stopwatch/NOTES.md): friction
+- [square-root](square-root/NOTES.md): clean
+- [state-of-tic-tac-toe](state-of-tic-tac-toe/NOTES.md): clean
+- [strain](strain/NOTES.md): friction
 - [sublist](sublist/NOTES.md): clean
 - [sum-of-multiples](sum-of-multiples/NOTES.md): clean
+- [swift-scheduling](swift-scheduling/NOTES.md): clean
 - [tournament](tournament/NOTES.md): clean
 - [transpose](transpose/NOTES.md): clean
+- [tree-building](tree-building/NOTES.md): friction
 - [triangle](triangle/NOTES.md): clean
 - [twelve-days](twelve-days/NOTES.md): clean
 - [two-bucket](two-bucket/NOTES.md): clean
@@ -158,4 +169,44 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [word-search](word-search/NOTES.md): clean
 - [wordy](wordy/NOTES.md): clean
 - [yacht](yacht/NOTES.md): clean
+- [zebra-puzzle](zebra-puzzle/NOTES.md): friction
 - [zipper](zipper/NOTES.md): friction
+
+## Coverage
+
+All 139 active exercises in problem-specifications are ported.
+
+The 13 deprecated exercises are not ported, on purpose:
+
+| Exercise | Status upstream |
+|---|---|
+| accumulate | deprecated upstream |
+| beer-song | deprecated upstream; replaced by bottle-song |
+| binary | deprecated upstream; replaced by all-your-base |
+| counter | deprecated upstream |
+| diffie-hellman | deprecated upstream |
+| hangman | deprecated upstream |
+| hexadecimal | deprecated upstream; replaced by all-your-base |
+| minesweeper | deprecated upstream; replaced by flower-field |
+| nucleotide-codons | deprecated upstream; replaced by protein-translation |
+| octal | deprecated upstream; replaced by all-your-base |
+| point-mutations | deprecated upstream; replaced by hamming |
+| scale-generator | deprecated upstream |
+| trinary | deprecated upstream; replaced by all-your-base |
+
+## Adapted exercises
+
+These ports change the exercise's shape, usually because it asks for an
+object that changes in place and Nomi values never change. Each NOTES.md
+explains the change in its `Adapted:` item.
+
+- [bank-account](bank-account/NOTES.md): the balance is the state of one task, the teller, and each operation is a request to it with its own reply channel.
+- [dot-dsl](dot-dsl/NOTES.md): parses DOT text into a `Graph` value, as the canonical data does, rather than offering an internal DSL.
+- [error-handling](error-handling/NOTES.md): no exceptions, so a missing answer is `None`, a handled failure an `Err`, a broken promise a trap, and a resource is released on success, failure or trap.
+- [lens-person](lens-person/NOTES.md): plain reads and spread updates of nested fields, with no `Lens` type.
+- [linked-list](linked-list/NOTES.md): a persistent double-ended list with the same operations and costs, since no node can point back at a later one.
+- [paasio](paasio/NOTES.md): a meter is a value pairing the stream with its `Stats`, and each read or write answers the meter after it.
+- [react](react/NOTES.md): the reactor is a value, and `set_value` answers the reactor after the change and the callbacks that fire, as a map from callback name to value.
+- [robot-name](robot-name/NOTES.md): a `Factory` value holds the names given so far and the random seed, and building or resetting a robot answers the factory after it.
+- [save-the-cow](save-the-cow/NOTES.md): the game is a value, `Game.guess` answers the game after the guess, and a sequence of guesses is a fold.
+- [split-second-stopwatch](split-second-stopwatch/NOTES.md): the stopwatch is a value, each command answers the stopwatch after it, and time passes only through `Stopwatch.advance`.
