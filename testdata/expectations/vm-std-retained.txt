@@ -46,6 +46,7 @@ calendar.nomi:Date.Subtract<Weeks, Date>.subtract	ran
 calendar.nomi:Date.Subtract<Years, Date>.subtract	ran
 calendar.nomi:Date.compare	ran
 calendar.nomi:Date.day	ran
+calendar.nomi:Date.days_in_month	ran
 calendar.nomi:Date.equal?	ran
 calendar.nomi:Date.fields_of	ran
 calendar.nomi:Date.format	ran
@@ -53,6 +54,7 @@ calendar.nomi:Date.format_fields	ran
 calendar.nomi:Date.from_fragments	ran
 calendar.nomi:Date.hash	ran
 calendar.nomi:Date.inspect	ran
+calendar.nomi:Date.leap_year?	ran
 calendar.nomi:Date.localize	ran
 calendar.nomi:Date.month	ran
 calendar.nomi:Date.new	ran

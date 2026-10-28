@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 54
-declared-cases 581
+declared-cases 583
 failing 0
 C assertions
 E 0
@@ -53,63 +53,65 @@ T test result: ok. 17 passed, 0 failed
 T
 C calendar
 E 0
-N 54
-H 01a87181f75031681bb602be9ae70951e2503ee159052e34f8ffeb33ca33746f
+N 56
+H 6404359fd9553564ea2e614cc8a61dab0071784276e2df805e4828cc20036caa
 T ok <root>/std/calendar.nomi :: impl / new //! test lines 190-191
 T ok <root>/std/calendar.nomi :: impl / parse //! test lines 206-207
 T ok <root>/std/calendar.nomi :: impl / days_between //! test lines 222-223
 T ok <root>/std/calendar.nomi :: impl / weekday //! test lines 228-230
-T ok <root>/std/calendar.nomi :: impl / format //! test lines 248-254
-T ok <root>/std/calendar.nomi :: impl / format_fields //! test lines 265-270
-T ok <root>/std/calendar.nomi :: impl / parse_in //! test lines 285-299
-T ok <root>/std/calendar.nomi :: impl / to_string_with //! test lines 318-320
-T ok <root>/std/calendar.nomi :: impl / parse_with //! test lines 329-331
-T ok <root>/std/calendar.nomi :: impl / add //! test lines 401-402
-T ok <root>/std/calendar.nomi :: impl / new //! test lines 468-470
-T ok <root>/std/calendar.nomi :: impl / parse //! test lines 492-493
-T ok <root>/std/calendar.nomi :: impl / between //! test line 506
-T ok <root>/std/calendar.nomi :: impl / format //! test lines 516-519
-T ok <root>/std/calendar.nomi :: impl / format_fields //! test lines 528-531
-T ok <root>/std/calendar.nomi :: impl / parse_in //! test lines 541-544
-T ok <root>/std/calendar.nomi :: impl / to_string_with //! test lines 562-563
-T ok <root>/std/calendar.nomi :: impl / parse_with //! test line 571
-T ok <root>/std/calendar.nomi :: day_nanos //! test line 591
-T ok <root>/std/calendar.nomi :: impl / add //! test line 646
-T ok <root>/std/calendar.nomi :: impl / subtract //! test line 655
-T ok <root>/std/calendar.nomi :: impl / format //! test lines 686-688
-T ok <root>/std/calendar.nomi :: impl / format_fields //! test lines 705-711
-T ok <root>/std/calendar.nomi :: impl / to_string_with //! test lines 719-720
-T ok <root>/std/calendar.nomi :: impl / parse_with //! test lines 728-730
-T ok <root>/std/calendar.nomi :: impl / of //! test lines 750-753
-T ok <root>/std/calendar.nomi :: impl / at_midnight //! test line 768
-T ok <root>/std/calendar.nomi :: impl / to_date //! test line 783
-T ok <root>/std/calendar.nomi :: impl / to_time //! test line 788
-T ok <root>/std/calendar.nomi :: impl / new //! test lines 794-795
-T ok <root>/std/calendar.nomi :: impl / parse //! test lines 837-842
-T ok <root>/std/calendar.nomi :: impl / between //! test lines 855-858
-T ok <root>/std/calendar.nomi :: impl / with_offset //! test lines 1105-1108
-T ok <root>/std/calendar.nomi :: impl / from_instant //! test lines 1122-1125
-T ok <root>/std/calendar.nomi :: impl / parse //! test lines 1133-1137
-T ok <root>/std/calendar.nomi :: impl / between //! test lines 1151-1154
-T ok <root>/std/calendar.nomi :: impl / format //! test lines 1474-1482
-T ok <root>/std/calendar.nomi :: impl / format_fields //! test lines 1498-1499
-T ok <root>/std/calendar.nomi :: impl / to_string_with //! test lines 1507-1508
-T ok <root>/std/calendar.nomi :: impl / in_zone //! test lines 1535-1543
-T ok <root>/std/calendar.nomi :: impl / from_instant_in //! test lines 1576-1579
-T ok <root>/std/calendar.nomi :: impl / now_in //! test line 1593
-T ok <root>/std/calendar.nomi :: impl / to_offset //! test lines 1602-1604
-T ok <root>/std/calendar.nomi :: impl / with_zone //! test lines 1610-1613
-T ok <root>/std/calendar.nomi :: impl / parse //! test lines 1629-1634
-T ok <root>/std/calendar.nomi :: impl / between //! test lines 1648-1651
-T ok <root>/std/calendar.nomi :: Weekday //! test line 1897
-T ok <root>/std/calendar.nomi :: impl / format_relative //! test lines 1996-2001
-T ok <root>/std/calendar.nomi :: DateFields //! test lines 2030-2031
-T ok <root>/std/calendar.nomi :: TimeFields //! test line 2074
-T ok <root>/std/calendar.nomi :: DateTimeFields //! test line 2115
-T ok <root>/std/calendar.nomi :: DatePattern //! test lines 2160-2161
-T ok <root>/std/calendar.nomi :: TimePattern //! test line 2204
-T ok <root>/std/calendar.nomi :: DateTimePattern //! test line 2245
-T test result: ok. 54 passed, 0 failed
+T ok <root>/std/calendar.nomi :: impl / leap_year? //! test lines 249-252
+T ok <root>/std/calendar.nomi :: impl / days_in_month //! test lines 261-265
+T ok <root>/std/calendar.nomi :: impl / format //! test lines 279-285
+T ok <root>/std/calendar.nomi :: impl / format_fields //! test lines 296-301
+T ok <root>/std/calendar.nomi :: impl / parse_in //! test lines 316-330
+T ok <root>/std/calendar.nomi :: impl / to_string_with //! test lines 349-351
+T ok <root>/std/calendar.nomi :: impl / parse_with //! test lines 360-362
+T ok <root>/std/calendar.nomi :: impl / add //! test lines 432-433
+T ok <root>/std/calendar.nomi :: impl / new //! test lines 499-501
+T ok <root>/std/calendar.nomi :: impl / parse //! test lines 523-524
+T ok <root>/std/calendar.nomi :: impl / between //! test line 537
+T ok <root>/std/calendar.nomi :: impl / format //! test lines 547-550
+T ok <root>/std/calendar.nomi :: impl / format_fields //! test lines 559-562
+T ok <root>/std/calendar.nomi :: impl / parse_in //! test lines 572-575
+T ok <root>/std/calendar.nomi :: impl / to_string_with //! test lines 593-594
+T ok <root>/std/calendar.nomi :: impl / parse_with //! test line 602
+T ok <root>/std/calendar.nomi :: day_nanos //! test line 622
+T ok <root>/std/calendar.nomi :: impl / add //! test line 677
+T ok <root>/std/calendar.nomi :: impl / subtract //! test line 686
+T ok <root>/std/calendar.nomi :: impl / format //! test lines 717-719
+T ok <root>/std/calendar.nomi :: impl / format_fields //! test lines 736-742
+T ok <root>/std/calendar.nomi :: impl / to_string_with //! test lines 750-751
+T ok <root>/std/calendar.nomi :: impl / parse_with //! test lines 759-761
+T ok <root>/std/calendar.nomi :: impl / of //! test lines 781-784
+T ok <root>/std/calendar.nomi :: impl / at_midnight //! test line 799
+T ok <root>/std/calendar.nomi :: impl / to_date //! test line 814
+T ok <root>/std/calendar.nomi :: impl / to_time //! test line 819
+T ok <root>/std/calendar.nomi :: impl / new //! test lines 825-826
+T ok <root>/std/calendar.nomi :: impl / parse //! test lines 868-873
+T ok <root>/std/calendar.nomi :: impl / between //! test lines 886-889
+T ok <root>/std/calendar.nomi :: impl / with_offset //! test lines 1136-1139
+T ok <root>/std/calendar.nomi :: impl / from_instant //! test lines 1153-1156
+T ok <root>/std/calendar.nomi :: impl / parse //! test lines 1164-1168
+T ok <root>/std/calendar.nomi :: impl / between //! test lines 1182-1185
+T ok <root>/std/calendar.nomi :: impl / format //! test lines 1505-1513
+T ok <root>/std/calendar.nomi :: impl / format_fields //! test lines 1529-1530
+T ok <root>/std/calendar.nomi :: impl / to_string_with //! test lines 1538-1539
+T ok <root>/std/calendar.nomi :: impl / in_zone //! test lines 1566-1574
+T ok <root>/std/calendar.nomi :: impl / from_instant_in //! test lines 1607-1610
+T ok <root>/std/calendar.nomi :: impl / now_in //! test line 1624
+T ok <root>/std/calendar.nomi :: impl / to_offset //! test lines 1633-1635
+T ok <root>/std/calendar.nomi :: impl / with_zone //! test lines 1641-1644
+T ok <root>/std/calendar.nomi :: impl / parse //! test lines 1660-1665
+T ok <root>/std/calendar.nomi :: impl / between //! test lines 1679-1682
+T ok <root>/std/calendar.nomi :: Weekday //! test line 1928
+T ok <root>/std/calendar.nomi :: impl / format_relative //! test lines 2027-2032
+T ok <root>/std/calendar.nomi :: DateFields //! test lines 2061-2062
+T ok <root>/std/calendar.nomi :: TimeFields //! test line 2105
+T ok <root>/std/calendar.nomi :: DateTimeFields //! test line 2146
+T ok <root>/std/calendar.nomi :: DatePattern //! test lines 2191-2192
+T ok <root>/std/calendar.nomi :: TimePattern //! test line 2235
+T ok <root>/std/calendar.nomi :: DateTimePattern //! test line 2276
+T test result: ok. 56 passed, 0 failed
 T
 C channels
 E 0

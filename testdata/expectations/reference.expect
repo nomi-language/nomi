@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
 records 52
-declared-cases 574
+declared-cases 576
 failing 0
 C assertions
 E 0
@@ -47,12 +47,14 @@ T ok Bytes.compare (impl Comparable for Bytes)
 T ok Bytes.hash (impl Hashable for Bytes)
 C calendar
 E 0
-N 53
-H 52cf6d2e0a94f3e84a7e50d69bf8f5dcf01b2dc6d8d3e8231ca4137cfd94f108
+N 55
+H 2c0093c08834db4d577b053b45ca4c2416a53ac00421056a15092b1dbb01760b
 T ok Date.new
 T ok Date.parse
 T ok Date.days_between
 T ok Date.weekday
+T ok Date.leap_year?
+T ok Date.days_in_month
 T ok Date.format
 T ok Date.format_fields
 T ok Date.parse_in
