@@ -625,14 +625,14 @@ fn main() {
 // with no default and the `context` default lives on stdlib's `App`. The one
 // survivor the census prints is `structs-enums-distinct.md:L29`'s `age@3:3`.
 //
-// `tests` reads 55 and `tour (nomi-run)` 12 since Exercism batch 3 added
-// eleven, all on top-level structs: food-chain's 2, grep's 5 (its option
-// flags), pov's 1 and rest-api's 3. Each is counted twice, once in its
+// The Exercism ports add 23, all on top-level structs: food-chain 2, grep 5
+// (its option flags), pov 1, rest-api 3, paasio 4, piecing-it-together 7
+// (its Clues) and tree-building 1. Each is counted twice, once in its
 // `tests/exercism` file and once in the Examples page generated from it.
 var fieldDefaultDenominator = map[string]int{
 	"std":             22,
-	"tests":           55,
-	"tour (nomi-run)": 12,
+	"tests":           67,
+	"tour (nomi-run)": 24,
 	"tour (nomi)":     0,
 }
 
