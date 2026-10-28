@@ -3239,6 +3239,20 @@ if x > 0 {
 }
 ```
 
+The branches of an `if`, like the arms of a `case`, have one type: the value is one of them, and the code after it reads either. Two different types are the error `if/else branch type mismatch: then is Range<Int>, else is List<Int>`, with the joins below as the exceptions: a concrete type beside an interface it implements is the interface, and a type beside an enum that `embeds` it is the enum. Two different `Iter` types, such as a `Range` and the `List` that `Iter.reverse` returns, join as `Iter<T>` only where the value's type is written as one: a binding's annotation, a parameter's type or a function's declared result. Each branch's value is then viewed as that `Iter`:
+
+```nomi
+fn in_order(values: Range<Int>, descending: Bool) -> Iter<Int> {
+    if descending {
+        Iter.reverse(values)
+    } else {
+        values
+    }
+}
+```
+
+Without a written `Iter<T>` the mismatch stands, and its help names the element and the annotation that joins them: ``both are an Iter<Int>, and two kinds of Iter join only where the value's type is written as one: annotate it `: Iter<Int>`, or declare the function's result as `Iter<Int>` ``. The join is not inferred: an unannotated `if` keeps its branches' concrete type, and the annotation is where the program gives it up.
+
 The parser accepts `else` and `else if` rungs on a fresh line after the previous block's closing `}` (`}\nelse if ... {`) — equivalent to keeping `else` on the same line as `}`. The formatter (`nomi fmt`) normalizes every chain to the same-line `} else if` form and always splits each branch body onto its own line, so long chains read uniformly regardless of how they were written.
 
 When the body returns `Unit`, `else` is optional:

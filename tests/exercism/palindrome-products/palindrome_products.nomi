@@ -10,37 +10,54 @@ pub enum Error {
     MinAboveMax
 }
 
+/// Which end of the products a search starts from.
+enum Direction {
+    Ascending
+    Descending
+}
+
 /// The smallest palindrome that is a product of two factors from `min` to
 /// `max`, or `None` when no product in the range is a palindrome.
 pub fn smallest(min: Int, max: Int) -> Result<Maybe<Product>, Error> {
-    if min > max { return Err(.MinAboveMax) }
-
-    low = min * min
-    high = max * max
-
-    digit_count(low)..=digit_count(high)
-    |> Iter.flat_map(fn length -> halves(length) |> Iter.map(&mirror(&1, length)))
-    |> Iter.drop_while(&(&1 < low))
-    |> Iter.take_while(&(&1 <= high))
-    |> first_product(min, max)
-    |> Ok()
+    search(min, max, .Ascending)
 }
 
 /// The largest palindrome that is a product of two factors from `min` to
 /// `max`, or `None` when no product in the range is a palindrome.
 pub fn largest(min: Int, max: Int) -> Result<Maybe<Product>, Error> {
+    search(min, max, .Descending)
+}
+
+/// The first palindrome from the `direction` end with a pair of factors
+/// from `min` to `max`. The palindromes come in order, so the ones outside
+/// the products' range are dropped from the near end and the walk stops at
+/// the far one.
+fn search(min: Int, max: Int, direction: Direction) -> Result<Maybe<Product>, Error> {
     if min > max { return Err(.MinAboveMax) }
 
     low = min * min
     high = max * max
+    outside = fn p: Int -> p < low or p > high
 
     digit_count(low)..=digit_count(high)
-    |> Iter.reverse()
-    |> Iter.flat_map(fn length -> halves(length) |> Iter.reverse() |> Iter.map(&mirror(&1, length)))
-    |> Iter.drop_while(&(&1 > high))
-    |> Iter.take_while(&(&1 >= low))
+    |> in_order(direction)
+    |> Iter.flat_map(fn length -> {
+        halves(length) |> in_order(direction) |> Iter.map(&mirror(&1, length))
+    })
+    |> Iter.drop_while(outside)
+    |> Iter.take_while(&(!outside(&1)))
     |> first_product(min, max)
     |> Ok()
+}
+
+/// `values` from the `direction` end: the range itself, or the list of its
+/// values reversed. The two are different Iters, which the declared result
+/// joins.
+fn in_order(values: Range<Int>, direction: Direction) -> Iter<Int> {
+    case direction {
+        .Ascending -> values
+        .Descending -> Iter.reverse(values)
+    }
 }
 
 /// The first of `candidates` with a pair of factors from `min` to `max`.

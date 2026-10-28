@@ -12673,9 +12673,11 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 		// unparameterized struct/enum names to avoid regressing
 		// pre-existing stdlib shapes.
 		if err := c.unify(thenTy, elseTy, nil); err != nil {
-			if !TypesEqual(thenTy, elseTy) {
-				c.addErrorAt(valueExpr(n.Else), c.typef(
-					"if/else branch type mismatch: then is %s, else is %s", thenTy, elseTy))
+			if joined := c.iterBranchJoin(expected, thenTy, elseTy); joined != nil {
+				thenTy = joined
+			} else if !TypesEqual(thenTy, elseTy) {
+				c.report(errAt(valueExpr(n.Else), c.typef(
+					"if/else branch type mismatch: then is %s, else is %s", thenTy, elseTy)).WithHint(c.iterJoinHint(thenTy, elseTy)))
 			}
 		} else {
 			thenTy = branchJoin(thenTy, elseTy)
@@ -12683,6 +12685,45 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 	}
 	c.registerControlFlowHover(n.Line, n.Col, "if", condTy, thenTy, true, patternInput)
 	return thenTy
+}
+
+// iterBranchJoin is the type of an `if` or `case` whose branches so far have
+// type have and whose next branch has type next, two types that do not
+// unify, when the position's expected type is written as std's `Iter<T>`
+// (an annotation, a parameter, a return type) and both enter it: the
+// expression is that Iter, and each branch's value is viewed as one. With
+// no such expected type it is nil, and the branches' mismatch stands: two
+// different Iters join only where the program says the value is an Iter.
+func (c *checker) iterBranchJoin(expected, have, next Type) Type {
+	if expected == nil || !isStdIterType(resolveTypeVar(expected)) {
+		return nil
+	}
+	subs := map[*TypeParam_]Type{}
+	if c.unifyInto(expected, have, subs) != nil || c.unifyInto(expected, next, subs) != nil {
+		return nil
+	}
+	return Substitute(expected, subs)
+}
+
+// iterJoinHint is the help for two branch types that do not unify but are
+// both an `Iter` of one element: annotate the value's type as that Iter,
+// where iterBranchJoin joins them. Otherwise it is empty.
+func (c *checker) iterJoinHint(have, next Type) string {
+	for _, t := range []Type{have, next} {
+		if isStdIterType(resolveTypeVar(t)) {
+			return ""
+		}
+	}
+	elem := c.freshTypeVar()
+	it := &InterfaceType{Name: "Iter", Origin: "std/iter", TypeArgs: []Type{elem}}
+	if c.unifyInto(it, have, nil) != nil || c.unifyInto(it, next, nil) != nil {
+		return ""
+	}
+	e := resolveTypeVar(elem)
+	if e == nil || containsTypeVar(e) {
+		return ""
+	}
+	return c.typef("both are an Iter<%s>, and two kinds of Iter join only where the value's type is written as one: annotate it `: Iter<%s>`, or declare the function's result as `Iter<%s>`", e, e, e)
 }
 
 // branchJoin answers the type of an `if` or `case` whose branches so far have
@@ -15971,6 +16012,10 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 		// sibling's `Maybe<Int>`). Fall back to TypesEqual's leniency around
 		// unparameterized struct/enum names.
 		if err := c.unify(resultTy, bodyTy, nil); err != nil {
+			if joined := c.iterBranchJoin(expected, resultTy, bodyTy); joined != nil {
+				resultTy = joined
+				continue
+			}
 			if !TypesEqual(resultTy, bodyTy) {
 				// An earlier arm's `Ok(v)` leaves the error type open
 				// (`Result<Tx, ?4>`); the case's expected type closes it, so
@@ -15979,7 +16024,7 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 					_ = c.unify(expected, resultTy, nil)
 				}
 				c.report(errAt(valueExpr(branch.Body), c.typef(
-					"case branch type mismatch: expected %s, got %s", resultTy, bodyTy)).WithHint(c.wholeResultHint(resultTy, bodyTy, valueExpr(branch.Body))).WithHint(mismatchHint(resultTy, bodyTy)))
+					"case branch type mismatch: expected %s, got %s", resultTy, bodyTy)).WithHint(c.wholeResultHint(resultTy, bodyTy, valueExpr(branch.Body))).WithHint(mismatchHint(resultTy, bodyTy)).WithHint(c.iterJoinHint(resultTy, bodyTy)))
 			}
 			continue
 		}
