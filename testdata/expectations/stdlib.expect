@@ -236,7 +236,7 @@ T
 C duration
 E 0
 N 22
-H a34c32bf08115d573542602b1125158dfbd711f7cff5ef6a98081fd8aca8e5da
+H d763bfd95839e13e5aacfbe186d082c186ff21fc3c31701cb2fed540728c4add
 T ok <root>/std/duration.nomi :: impl / nanoseconds //! test line 37
 T ok <root>/std/duration.nomi :: impl / microseconds //! test lines 44-45
 T ok <root>/std/duration.nomi :: impl / milliseconds //! test line 52
@@ -257,8 +257,8 @@ T ok <root>/std/duration.nomi :: impl / empty_sum //! test lines 265-266
 T ok <root>/std/duration.nomi :: impl / subtract //! test lines 276-277
 T ok <root>/std/duration.nomi :: impl / multiply //! test lines 286-287
 T ok <root>/std/duration.nomi :: impl / divide //! test line 296
-T ok <root>/std/duration.nomi :: impl / to_string //! test lines 306-309
-T ok <root>/std/duration.nomi :: impl / inspect //! test line 326
+T ok <root>/std/duration.nomi :: impl / to_string //! test lines 306-310
+T ok <root>/std/duration.nomi :: impl / inspect //! test line 327
 T test result: ok. 22 passed, 0 failed
 T
 C float

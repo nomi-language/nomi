@@ -352,7 +352,7 @@
 "duration.Duration.to_string#3(Duration(-3600000000000))"	"value String(\"-1h\")"
 "duration.Duration.to_string#4(Duration(5400000000000))"	"value String(\"1h30m\")"
 "duration.Duration.to_string#5(Duration(9223372036854775807))"	"value String(\"2562047h47m16s854ms775µs807ns\")"
-"duration.Duration.to_string#6(Duration(-9223372036854775808))"	"value String(\"-\")"
+"duration.Duration.to_string#6(Duration(-9223372036854775808))"	"value String(\"-2562047h47m16s854ms775µs808ns\")"
 "float.Float.ceil#0(0.0)"	"value Float(0x0)"
 "float.Float.ceil#1(-0.0)"	"value Float(0x8000000000000000)"
 "float.Float.ceil#2(1.5)"	"value Float(0x4000000000000000)"

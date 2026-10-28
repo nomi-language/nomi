@@ -307,6 +307,7 @@ impl Display for Duration {
     //! assert Duration.to_string(Duration.milliseconds(1500)) == "1s500ms"
     //! assert Duration.to_string(Duration.minutes(90)) == "1h30m"
     //! assert Duration.to_string(Duration.nanoseconds(0)) == "0s"
+    //! assert Duration.to_string(Duration.nanoseconds(Int.min_value)) == "-2562047h47m16s854ms775µs808ns"
     //
     host fn to_string(d: Duration) -> String
 }
