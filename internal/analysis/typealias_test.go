@@ -1,6 +1,13 @@
 package analysis
 
-import "testing"
+import (
+	"slices"
+	"testing"
+
+	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/parser"
+)
 
 // A generic alias is its target with the arguments written in: values of
 // the target fill it and it fills the target, at every argument.
@@ -141,6 +148,84 @@ pub typealias Branch<T> Tree<T>
 `,
 	})
 	expectNoErrors(t, errs)
+}
+
+// An impl through a typealias is its target's: the functions are the
+// target's, under either name.
+func TestCheck_ImplThroughTypeAlias(t *testing.T) {
+	_, errs := checkSource(`
+struct Pt {
+    x: Int
+}
+struct Box<T> {
+    inner: T
+}
+typealias P Pt
+typealias Boxed<T> Box<T>
+impl P {
+    fn get(p: P) -> Int {
+        p.x
+    }
+}
+impl Boxed<T> {
+    fn open(b: Boxed<T>) -> T {
+        b.inner
+    }
+}
+fn use_all() -> Int {
+    Pt.get(#Pt{x: 1}) + P.get(#P{x: 2}) + Box.open(#Box{inner: 3}) + Boxed.open(#Boxed{inner: 4})
+}
+`)
+	expectNoErrors(t, errs)
+}
+
+// The receiver an alias names is lowered to its target, with the arguments
+// written in, at the receiver's position, so a target no impl may name gets
+// the error writing it there gives (the orphan impl for `List<Int>`, which
+// tests/10-generics-and-type-wrappers/typealias_impls_test.nomi checks).
+func TestLowerDerives_ImplReceiverThroughTypeAlias(t *testing.T) {
+	nodes, _ := parser.ParseWithRecovery(lexer.Lex(`typealias Ints List<Int>
+typealias Rows<V> Map<String, List<V>>
+typealias Table Rows<Int>
+impl Ints {
+}
+impl Display for Table {
+}
+`))
+	lowered, errs := LowerDerives(nodes)
+	if len(errs) > 0 {
+		t.Fatalf("lowering errors: %v", errs)
+	}
+	var got []string
+	for _, n := range lowered {
+		if impl, ok := n.(*ast.ImplBlock); ok {
+			got = append(got, impl.Receiver.TypeString())
+			if line := impl.Receiver.LineNum(); line != impl.Line {
+				t.Errorf("receiver %s placed on line %d, want the impl's line %d", impl.Receiver.TypeString(), line, impl.Line)
+			}
+		}
+	}
+	if want := []string{"List<Int>", "Map<String, List<Int>>"}; !slices.Equal(got, want) {
+		t.Errorf("receivers %v, want %v", got, want)
+	}
+}
+
+func TestCheck_ImplThroughAnImportedTypeAlias(t *testing.T) {
+	_, errs := checkSourceWithModules(t, `
+import shapes.{P, Pt}
+impl Display for P {
+    fn to_string(p: P) -> String {
+        "p"
+    }
+}
+`, map[string]string{
+		"shapes": `pub struct Pt {
+    x: Int
+}
+pub typealias P Pt
+`,
+	})
+	expectError(t, errs, "`P` is a typealias another file declares; an impl through it is not supported, so name the type it stands for")
 }
 
 func TestCheck_TypeAlias(t *testing.T) {

@@ -15,6 +15,18 @@ pub typealias Both<A, B> #(A, B)
 pub typealias Boxed<T> Box<T>
 pub typealias Branch<T> Tree<T>
 
+pub struct Tag {
+    name: String
+}
+
+pub typealias Label Tag
+
+impl Label {
+    pub fn shout(label: Label) -> String {
+        "${label.name}!"
+    }
+}
+
 pub fn ages() -> Lookup<Int> {
     %{"Ada" => 36, "Grace" => 45}
 }

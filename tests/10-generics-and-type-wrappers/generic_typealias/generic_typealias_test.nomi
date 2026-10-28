@@ -62,6 +62,13 @@ test "a bare alias names its target's declaration" {
     assert depth(Tree.Leaf) == 0
 }
 
+test "another file's alias names its target's functions and literals" {
+    assert tables.Label.shout(#tables.Label{name: "a"}) == "a!"
+    assert tables.Tag.shout(#tables.Tag{name: "b"}) == "b!"
+    box = #tables.Boxed{inner: 2}
+    assert box.inner == 2
+}
+
 test "a block-local generic alias" {
     typealias Pair<T> #(T, T)
     pair: Pair<String> = #("a", "b")

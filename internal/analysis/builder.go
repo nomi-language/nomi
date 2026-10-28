@@ -3172,6 +3172,28 @@ func (b *builder) defineImplBlockStub(n *ast.ImplBlock, scope *Scope) {
 	}
 }
 
+// receiverNamesImportedAlias reports whether an impl's receiver names a
+// typealias this file imports, which lowerAliasReceivers could not rewrite.
+func (b *builder) receiverNamesImportedAlias(recv ast.TypeExpr, scope *Scope) bool {
+	var name string
+	switch t := recv.(type) {
+	case *ast.SimpleType:
+		name = t.Name
+	case *ast.GenericType:
+		name = t.Name
+	default:
+		return false
+	}
+	sym := scope.Lookup(name)
+	if sym == nil || sym.Resolved == nil {
+		return false
+	}
+	for sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	return sym.Kind == SymbolTypeAlias
+}
+
 // defineImplBlockAnnotations resolves an impl block's header (receiver +
 // optional interface), walks item signatures with `self` bound to the receiver,
 // records interface-impl dispatch into the shared structures (Impls,
@@ -3184,6 +3206,23 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 		b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
 			Line: n.Line, Col: n.Col,
 			Message: "impl block: cannot resolve implementing type",
+		})
+		return
+	}
+	if b.receiverNamesImportedAlias(n.Receiver, scope) {
+		b.walkTypeExpr(n.Receiver, scope)
+		// An alias the file declares was lowered to its target
+		// (alias_receiver.go); one another file declares was not, since
+		// its target is spelled in that file's scope.
+		line, col := n.Receiver.LineNum(), n.Col
+		if st, ok := n.Receiver.(*ast.SimpleType); ok {
+			col = st.Col
+		} else if gt, ok := n.Receiver.(*ast.GenericType); ok {
+			col = gt.Col
+		}
+		b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
+			Line: line, Col: col,
+			Message: fmt.Sprintf("`%s` is a typealias another file declares; an impl through it is not supported, so name the type it stands for", recv),
 		})
 		return
 	}

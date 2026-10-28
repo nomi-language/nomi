@@ -516,6 +516,10 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 			// is std's `Iter.count`, which every arm below names by its
 			// own name.
 			ti = &ast.TypeIdent{Name: canon, Line: ti.Line, Col: ti.Col}
+		} else if target := bl.g.typeAliasOwnerName(ti); target != "" {
+			// `P.get(p)` under `typealias P Pt`: the call is `Pt.get`, as
+			// the checker resolved it (typealias.go).
+			ti = &ast.TypeIdent{Name: target, Line: ti.Line, Col: ti.Col}
 		}
 	}
 	if gt, applied := fa.Object.(*ast.GenericType); applied {

@@ -136,6 +136,11 @@ func (g *gen) genericTemplateNamed(name string) (*genericTemplate, func([]kind) 
 	// A GENERIC `typealias` written bare names the template its target
 	// instantiates with its parameters in order (`typealias Boxed<T> Box<T>`
 	// makes `#Boxed{inner: 1}` a `Box` literal). See typealias.go.
+	if target, isAlias := g.qualifiedAliasTarget(name); isAlias {
+		// `#shapes.Boxed{inner: 1}` under shapes' `typealias Boxed<T>
+		// Box<T>`.
+		return g.genericTemplateNamed(target)
+	}
 	if ga := g.genericAliasNamed(name); ga != nil {
 		target, origin, ok := shellName(ga)
 		if !ok {

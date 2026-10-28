@@ -5327,13 +5327,15 @@ An alias's parameters take no bounds, neither inline (`<T: Display>`) nor in a `
 
 A struct literal's type name, a pattern's head and a variant's qualifier write no type arguments; they come from the values. There a generic alias whose target is a generic struct or enum with the alias's parameters in order (`typealias Boxed<T> Box<T>`) stands for that declaration, so `#Boxed{inner: 1}`, `#Boxed{inner} = b` and `Branch.Leaf` under `typealias Branch<T> Tree<T>` are `Box` and `Tree` spellings. Any other generic alias needs its arguments there too: `#IntSecond{a: 1, b: 2}` under `typealias IntSecond<T> Pair<T, Int>` is the arity error; name the target instead.
 
+An impl whose receiver names an alias the file declares is the impl of the type the alias stands for, with the arguments written in: under `typealias P Pt`, `impl P { fn get(p: P) -> Int ... }` declares `Pt`'s `get`, which `Pt.get` and `P.get` both call, and under `typealias Boxed<T> Box<T>`, `impl Boxed<T>` is `impl Box<T>` and `impl Display for Boxed<Int>` is `impl Display for Box<Int>`. The same holds for a `derive` and for an alias of an alias. Coherence and the orphan rule apply to the target, so a target no impl may name is the error writing it there gives: under `typealias Ints List<Int>`, `impl Ints` is the orphan impl `` inherent `impl List<Int> { ... }` ``. An impl through an alias another file declares is an error (`` `P` is a typealias another file declares; an impl through it is not supported, so name the type it stands for ``), since the target is spelled in that file. A function or variant is reached through an alias as through its target: `P.get(p)`, `Boxed.open(b)`.
+
 Use `typealias` for readability shortcuts. Use `type` when you want a new, incompatible type with its own identity:
 
 | | `type Id Int` | `typealias Name String` |
 |---|---|---|
 | New type? | Yes — `Id` ≠ `Int` | No — `Name` = `String` |
 | Conversion | Explicit: `Id(42)`, `Id(n) = id` | None needed |
-| Can implement interfaces? | Yes | No (implement on the underlying type) |
+| Can implement interfaces? | Yes | Only as the underlying type: an `impl` through `Name` is an impl for `String` |
 | Use case | Type safety, domain modeling | Abbreviating complex types |
 
 ### Type Annotations

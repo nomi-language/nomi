@@ -12741,6 +12741,12 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 				}
 			}
 		}
+		// A typealias names its target's members: `P.get` under
+		// `typealias P Pt` is `Pt.get`, whose impl the alias's own `impl P`
+		// declared (alias_receiver.go), and `shapes.P.get` is too.
+		if canonical := c.aliasQualifierTypeName(n.Object, tqTypeName); canonical != "" {
+			tqBaseName = canonical
+		}
 		sym := c.lookupTypeOnceSymbol(tqTypeName, n.Field.Name)
 		if sym == nil && tqBaseName != tqTypeName {
 			sym = c.lookupTypeOnceSymbol(tqBaseName, n.Field.Name)
@@ -14523,6 +14529,40 @@ func (c *checker) checkPatternQualifier(qt *ast.QualifiedType, expectedTy Type) 
 	}
 	c.report(e)
 	return false
+}
+
+// aliasQualifierTypeName is the name of the type a typealias written as a
+// qualifier stands for (`Pt` for `P` under `typealias P Pt`, `Box` for
+// `Boxed` under `typealias Boxed<T> Box<T>`), or "" when ident names no
+// alias.
+func (c *checker) aliasQualifierTypeName(object ast.Node, name string) string {
+	var sym *Symbol
+	switch o := object.(type) {
+	case *ast.TypeIdent:
+		sym = c.fa.References[Pos{Line: o.Line, Col: o.Col}]
+		if sym == nil {
+			sym = c.fa.ModuleScope.Lookup(o.Name)
+		}
+	case *ast.FieldAccess:
+		if o.Field != nil {
+			sym = c.fa.References[Pos{Line: o.Field.Line, Col: o.Field.Col}]
+		}
+	}
+	for sym != nil && sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	if sym == nil || sym.Kind != SymbolTypeAlias {
+		return ""
+	}
+	t := sym.Type
+	if ga, isGeneric := t.(*GenericAliasType); isGeneric {
+		shell, ok := ga.Shell()
+		if !ok {
+			return ""
+		}
+		t = shell
+	}
+	return concreteTypeName(t)
 }
 
 // namesGenericAlias reports whether te is a bare name the registry holds as

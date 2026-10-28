@@ -88,6 +88,9 @@ import (
 // prepares a file for analysis lowers it, and none may leave one.
 func LowerDerives(nodes []ast.Node) ([]ast.Node, []TypeError) {
 	nodes = ExpandDeclarations(nodes, nil)
+	// An impl or derive through one of the file's typealiases is its
+	// target's (alias_receiver.go); a derive is lowered for the target.
+	nodes, _ = lowerAliasReceivers(nodes)
 	var errs []TypeError
 	out, changed := lowerNodeListDerives(nodes, &errs)
 	if !changed {

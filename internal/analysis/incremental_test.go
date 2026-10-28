@@ -682,6 +682,7 @@ func aliasProject() incrementalProject {
 	return incrementalProject{name: "generic alias", entry: "main", texts: map[string]string{
 		"main": `import {
     std/io
+    lookup
     lookup.Lookup
     greet
 }
@@ -693,6 +694,7 @@ fn total(ages: Lookup<Int>) -> Int {
 fn main() {
     io.print(total(%{"Ada" => 36}))
     io.print(greet.hello())
+    io.print(lookup.Tag.label(#lookup.Tag{name: "t"}))
 }
 `,
 		"greet": `pub fn hello() -> String {
@@ -700,6 +702,22 @@ fn main() {
 }
 `,
 		"lookup": `pub typealias Lookup<V> Map<String, V>
+
+pub struct Tag {
+    name: String
+}
+
+pub struct Badge {
+    name: String
+}
+
+typealias Named Tag
+
+impl Named {
+    pub fn label(n: Named) -> String {
+        n.name
+    }
+}
 
 pub fn size(table: Lookup<String>) -> Int {
     Map.size(table)
@@ -719,6 +737,8 @@ var aliasEdits = []editStep{
 	replace("parameter added, too few arguments [dependents]", "lookup", "pub typealias Lookup<V> Map<String, V>", "pub typealias Lookup<K, V> Map<K, V>"),
 	replace("parameter unused [dependents]", "lookup", "pub typealias Lookup<K, V> Map<K, V>", "pub typealias Lookup<K, V> Map<String, V>"),
 	restore("alias back again [dependents]", "lookup"),
+	replace("alias an impl names retargeted, the entry's call breaks", "lookup", "typealias Named Tag", "typealias Named Badge"),
+	restore("alias an impl names back", "lookup"),
 }
 
 // dispatchEdits change the entry's interface while shade holds its impl.

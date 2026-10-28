@@ -2,6 +2,7 @@ package irbuild
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
@@ -190,6 +191,72 @@ func (g *gen) moduleAliasKind(name string) (kind, bool) {
 	// fall through to `non-local type`, which would be a claim that nothing
 	// declares the name.
 	return k, true
+}
+
+// typeAliasOwnerName is the name of the type a typealias written as a call's
+// qualifier stands for (`Pt` in `P.get(p)` under `typealias P Pt`, `Box` in
+// `Boxed.open(b)` under `typealias Boxed<T> Box<T>`), as the checker
+// resolved the qualifier, or "" when ti names no alias. The checker resolves
+// the same call through the same target (aliasQualifierTypeName).
+func (g *gen) typeAliasOwnerName(ti *ast.TypeIdent) string {
+	fa := g.srcFA()
+	if fa == nil {
+		return ""
+	}
+	return aliasTargetName(fa.References[analysis.Pos{Line: ti.Line, Col: ti.Col}])
+}
+
+// qualifiedAliasTarget is `shapes.Pt` for `shapes.P` when P is a typealias
+// the file bound to `shapes` declares over a named type `Pt`, reporting
+// whether name was one.
+func (g *gen) qualifiedAliasTarget(name string) (string, bool) {
+	dot := strings.LastIndex(name, ".")
+	if dot <= 0 {
+		return "", false
+	}
+	scope := g.moduleScope(name[:dot])
+	if scope == nil {
+		return "", false
+	}
+	target := aliasTargetName(resolvedScopeSymbol(scope, name[dot+1:]))
+	if target == "" {
+		return "", false
+	}
+	return name[:dot] + "." + target, true
+}
+
+// aliasTargetName is the name of the type the typealias sym declares stands
+// for, or "" when sym is no alias or stands for no named type.
+func aliasTargetName(sym *analysis.Symbol) string {
+	for sym != nil && sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	if sym == nil || sym.Kind != analysis.SymbolTypeAlias {
+		return ""
+	}
+	t := sym.Type
+	if ga, isGeneric := t.(*analysis.GenericAliasType); isGeneric {
+		shell, ok := ga.Shell()
+		if !ok {
+			return ""
+		}
+		t = shell
+	}
+	switch t := t.(type) {
+	case *analysis.StructType:
+		return t.Name
+	case *analysis.EnumType:
+		return t.Name
+	case *analysis.DistinctType:
+		return t.Name
+	case *analysis.PrimitiveType:
+		return t.Name_
+	case *analysis.ListType:
+		return "List"
+	case *analysis.MapType:
+		return "Map"
+	}
+	return ""
 }
 
 // genericAliasTemplate is the def of the generic declaration a bare generic
