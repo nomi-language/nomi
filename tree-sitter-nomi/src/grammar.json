@@ -3824,6 +3824,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "qualified_type"
+        },
+        {
+          "type": "SYMBOL",
           "name": "_enum_payload_generic_type"
         },
         {
@@ -7703,7 +7707,7 @@
       "members": [
         {
           "type": "PREC_DYNAMIC",
-          "value": 20,
+          "value": 1000,
           "content": {
             "type": "SEQ",
             "members": [
@@ -8254,8 +8258,12 @@
         "type": "CHOICE",
         "members": [
           {
-            "type": "SYMBOL",
-            "name": "identifier"
+            "type": "PREC",
+            "value": 0,
+            "content": {
+              "type": "SYMBOL",
+              "name": "identifier"
+            }
           },
           {
             "type": "SYMBOL",
@@ -11844,6 +11852,15 @@
     [
       "list",
       "list_pattern"
+    ],
+    [
+      "_case_pattern",
+      "_expression"
+    ],
+    [
+      "destructuring_binding",
+      "_expression",
+      "_case_pattern"
     ],
     [
       "_expression",

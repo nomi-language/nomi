@@ -96,6 +96,10 @@ module.exports = grammar({
     // `)` decides, as for `Type(...)` above.
     [$.self_type, $.self_expression],
     [$.list, $.list_pattern],
+    // `if a or b {` is the boolean `or` of two names, and `if A or B = v`
+    // an or pattern, until the `=` or the `{` decides.
+    [$._case_pattern, $._expression],
+    [$.destructuring_binding, $._expression, $._case_pattern],
     // `sql.Error.Closed` after `if` or in a case arm is the pattern or the
     // expression it looks like, until the `=` or `->` decides.
     [$._expression, $.qualified_variant],
@@ -859,6 +863,8 @@ module.exports = grammar({
     // adjacent bare variants (`A` newline `B`) are two variants.
     _enum_payload_type: $ => choice(
       $._enum_payload_simple_type,
+      // `Io io.Error`: a type named through its file.
+      $.qualified_type,
       $._enum_payload_generic_type,
       $._enum_payload_function_type,
       $._enum_payload_tuple_type,
@@ -1658,9 +1664,11 @@ module.exports = grammar({
     // The pattern may be read in its expression spelling, as a case arm's
     // escape reads it, with its `or` and `as`: in `if Shape.Circle(r) = s` the head `Shape.Circle`
     // is a type_field_access by static precedence before the `=` shows the
-    // whole is a pattern. Where both readings parse, the pattern wins.
+    // whole is a pattern. Where both readings parse, the pattern wins, by a
+    // margin above what the literals of an expression reading add up to
+    // (`%{"a" => x} or %{"b" => x}` holds two map constructions).
     if_match_condition: $ => choice(
-      prec.dynamic(20, seq(
+      prec.dynamic(1000, seq(
         field('pattern', $._case_pattern),
         '=',
         field('value', $._expression),
@@ -1776,7 +1784,10 @@ module.exports = grammar({
     _arm_body: $ => choice($.assertion, $._expression),
 
     _case_pattern: $ => prec(2, choice(
-      $.identifier,
+      // A bare name has no precedence over the expression it also reads
+      // as, so `if a or b {` stays the boolean `or` until the `{` decides
+      // (the conflict with _expression below).
+      prec(0, $.identifier),
       $.type_identifier,
       // Qualified bare variant pattern: `Status.Open`, `Color.Red` (no
       // payload). Bare `Open` is the type_identifier alternative above; the
