@@ -1,0 +1,113 @@
+//# A generic `typealias` is its target with the arguments written in:
+//# `Lookup<Int>` is `Map<String, Int>`, with no identity of its own, in this
+//# file, through an import and inside a block. Written bare, as a struct
+//# literal's type name, a pattern's head or a variant's qualifier, an alias
+//# whose target is a generic declaration with the alias's parameters in
+//# order names that declaration.
+
+import {
+    std/compiler
+    tables
+    tables.{Both, Box, Boxed, Branch, Tree}
+}
+
+typealias Ages tables.Lookup<Int>
+typealias Step<T> (T) -> T
+typealias Nested<X> tables.Lookup<List<X>>
+
+fn twice<T>(f: Step<T>, x: T) -> T {
+    f(f(x))
+}
+
+fn swap<A, B>(pair: Both<A, B>) -> Both<B, A> {
+    #(a, b) = pair
+    #(b, a)
+}
+
+fn depth(tree: Branch<Int>) -> Int {
+    case tree {
+        Branch.Leaf -> 0
+        Branch.Node(n) -> n
+    }
+}
+
+fn has_diagnostic?(diagnostics: List<compiler.Diagnostic>, text: String) -> Bool {
+    Iter.any?(diagnostics, fn diagnostic -> String.contains?(diagnostic.message, text))
+}
+
+test "an imported alias is its target" {
+    ages: Ages = tables.ages()
+    assert Map.get(ages, "Ada") == Some(36)
+    plain: Map<String, Int> = ages
+    assert Map.size(plain) == 2
+}
+
+test "an alias over a function type and over another alias" {
+    assert twice(fn n -> n * 3, 2) == 18
+    nested: Nested<Int> = %{"evens" => [2, 4]}
+    assert Map.get(nested, "evens") == Some([2, 4])
+}
+
+test "an alias over a tuple swaps its arguments" {
+    assert swap(#(1, "one")) == #("one", 1)
+}
+
+test "a bare alias names its target's declaration" {
+    box = #Boxed{inner: 3}
+    #Boxed{inner} = box
+    assert inner == 3
+    plain: Box<Int> = box
+    assert plain.inner == 3
+    assert depth(Branch.Node(4)) == 4
+    assert depth(Tree.Leaf) == 0
+}
+
+test "another file's alias names its target's functions and literals" {
+    assert tables.Label.shout(#tables.Label{name: "a"}) == "a!"
+    assert tables.Tag.shout(#tables.Tag{name: "b"}) == "b!"
+    box = #tables.Boxed{inner: 2}
+    assert box.inner == 2
+}
+
+test "a block-local generic alias" {
+    typealias Pair<T> #(T, T)
+    pair: Pair<String> = #("a", "b")
+    assert pair == #("a", "b")
+}
+
+test "a generic alias needs its arguments" {
+    diagnostics = compiler.check(
+        """
+          typealias Many<T> List<T>
+
+          fn count(xs: Many) -> Int {
+            0
+          }
+        """
+    )
+
+    assert has_diagnostic?(diagnostics, "`Many` expects 1 type argument, got 0")
+}
+
+test "every parameter of a generic alias appears in its target" {
+    diagnostics = compiler.check(
+        """
+          typealias Count<T> Int
+        """
+    )
+
+    assert has_diagnostic?(
+        diagnostics,
+        "type parameter `T` is not used in the target of typealias `Count`",
+    )
+}
+
+test "a generic alias that names itself is an error" {
+    diagnostics = compiler.check(
+        """
+          typealias Nest<T> List<Nest<Int>>
+        """
+    )
+
+    assert has_diagnostic?(diagnostics, "typealias 'Nest' refers to itself")
+}

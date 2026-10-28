@@ -1871,9 +1871,13 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 			if !n.Public {
 				continue
 			}
-			// TypeAnnotation is optional on `once` bindings — when
-			// omitted there's no public type-name to leak through.
-			c.checkPublicTypeExpr(n.TypeAnnotation, "public once binding")
+			if n.TypeAnnotation != nil {
+				c.checkPublicTypeExpr(n.TypeAnnotation, "public once binding")
+				continue
+			}
+			// An unannotated once's type is its value's, which another
+			// file reads as surely as a written one.
+			c.checkPublicInferredType(n)
 		}
 	}
 }
@@ -1901,6 +1905,110 @@ func (c *checker) symbolIsOpaque(name string) bool {
 // a file-local private type. Recurses into composite type forms (generic
 // arguments, function parameters/returns, qualified types) so a `Secret`
 // hiding inside `List<Maybe<Secret>>` is still caught.
+// checkPublicInferredType reports each private type the inferred type of
+// the unannotated `pub once` n names: a private top-level type of the
+// file, as checkPublicTypeExpr reports one written in an annotation, or a
+// type declared inside a body, which no other file can name either.
+func (c *checker) checkPublicInferredType(n *ast.OnceBinding) {
+	sym := c.fa.Definitions[Pos{Line: n.Line, Col: n.Col}]
+	if sym == nil {
+		return
+	}
+	c.ensureOnceType(sym)
+	reported := map[string]bool{}
+	seen := map[Type]bool{}
+	var walk func(t Type)
+	nominal := func(origin, name string, args []Type) {
+		for _, a := range args {
+			walk(a)
+		}
+		if reported[name] {
+			return
+		}
+		top := c.fa.ModuleScope.LookupLocal(name)
+		switch {
+		case origin == c.fa.Origin && top != nil && top.Resolved == nil && isTypeSymbolKind(top.Kind):
+			if top.Public {
+				return
+			}
+			c.addError(n.Line, n.Col, fmt.Sprintf("public once binding exposes private type %s", name))
+		case origin == "" && c.bodyTypeNames()[name]:
+			// A type declared inside a body has no origin of its own.
+			c.addError(n.Line, n.Col, fmt.Sprintf("public once binding exposes private type %s, which is declared inside a body", name))
+		default:
+			return
+		}
+		reported[name] = true
+	}
+	walk = func(t Type) {
+		t = resolveTypeVar(t)
+		if t == nil || seen[t] {
+			return
+		}
+		seen[t] = true
+		switch t := t.(type) {
+		case *StructType:
+			nominal(t.Origin, t.Name, t.TypeArgs)
+		case *EnumType:
+			nominal(t.Origin, t.Name, t.TypeArgs)
+		case *DistinctType:
+			nominal(t.Origin, t.Name, t.TypeArgs)
+		case *InterfaceType:
+			nominal(t.Origin, t.Name, t.TypeArgs)
+		case *ListType:
+			walk(t.Elem)
+		case *MapType:
+			walk(t.Key)
+			walk(t.Val)
+		case *TupleType:
+			for _, e := range t.Elems {
+				walk(e)
+			}
+		case *FuncType:
+			for _, p := range t.Params {
+				walk(p)
+			}
+			walk(t.Return)
+		case *AnonStructType:
+			for _, f := range t.Fields {
+				walk(f.Type)
+			}
+		}
+	}
+	walk(sym.Type)
+}
+
+// bodyTypeNames are the names of the types the file declares inside a
+// body: a type declaration the file defines that its module scope does not
+// hold.
+func (c *checker) bodyTypeNames() map[string]bool {
+	names := map[string]bool{}
+	for _, sym := range c.fa.Definitions {
+		if sym == nil || !isTypeSymbolKind(sym.Kind) {
+			continue
+		}
+		switch sym.Node.(type) {
+		case *ast.StructDef, *ast.EnumDef, *ast.TypeDef, *ast.InterfaceDef:
+		default:
+			continue
+		}
+		if c.fa.ModuleScope.LookupLocal(sym.Name) != sym {
+			names[sym.Name] = true
+		}
+	}
+	return names
+}
+
+// isTypeSymbolKind reports whether k is the kind of a symbol that
+// declares a type.
+func isTypeSymbolKind(k SymbolKind) bool {
+	switch k {
+	case SymbolStruct, SymbolEnum, SymbolType, SymbolTypeAlias, SymbolInterface:
+		return true
+	}
+	return false
+}
+
 func (c *checker) checkPublicTypeExpr(te ast.TypeExpr, context string) {
 	if te == nil {
 		return
@@ -12925,6 +13033,12 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 				}
 			}
 		}
+		// A typealias names its target's members: `P.get` under
+		// `typealias P Pt` is `Pt.get`, whose impl the alias's own `impl P`
+		// declared (alias_receiver.go), and `shapes.P.get` is too.
+		if canonical := c.aliasQualifierTypeName(n.Object, tqTypeName); canonical != "" {
+			tqBaseName = canonical
+		}
 		sym := c.lookupTypeOnceSymbol(tqTypeName, n.Field.Name)
 		if sym == nil && tqBaseName != tqTypeName {
 			sym = c.lookupTypeOnceSymbol(tqBaseName, n.Field.Name)
@@ -13103,7 +13217,7 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 	}
 
 	if tqTypeName != "" {
-		if et, ok := c.reg.Lookup(tqTypeName).(*EnumType); ok && et != nil {
+		if et, ok := c.lookupQualifierType(tqTypeName).(*EnumType); ok && et != nil {
 			if ty := qualifiedEnumVariantAccessType(et, n.Field.Name); ty != nil {
 				return ty
 			}
@@ -13149,7 +13263,7 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 	}
 	if tqTypeName != "" {
 		if c.reg.Lookup(tqTypeName) != nil || c.reg.Lookup(tqBaseName) != nil {
-			if st, isStruct := c.reg.Lookup(tqTypeName).(*StructType); isStruct {
+			if st, isStruct := c.lookupQualifierType(tqTypeName).(*StructType); isStruct {
 				if _, isField := scopedField(st, n.Field.Name); isField {
 					// `Settings.tag` names a field: it is an application
 					// read once some entry boot returns Settings, and none
@@ -14716,7 +14830,7 @@ func (c *checker) checkPatternQualifier(qt *ast.QualifiedType, expectedTy Type) 
 	if qt.Module == "" || IsSynthesizedLine(qt.ModuleLine) {
 		return true
 	}
-	named := c.reg.Lookup(qt.Module)
+	named := c.lookupQualifierType(qt.Module)
 	if named == nil {
 		// The builder records at the qualifier whatever name is in scope
 		// under that spelling, a type or not: `Of.Square` over a Shape
@@ -14763,6 +14877,67 @@ func (c *checker) checkPatternQualifier(qt *ast.QualifiedType, expectedTy Type) 
 	}
 	c.report(e)
 	return false
+}
+
+// aliasQualifierTypeName is the name of the type a typealias written as a
+// qualifier stands for (`Pt` for `P` under `typealias P Pt`, `Box` for
+// `Boxed` under `typealias Boxed<T> Box<T>`), or "" when ident names no
+// alias.
+func (c *checker) aliasQualifierTypeName(object ast.Node, name string) string {
+	var sym *Symbol
+	switch o := object.(type) {
+	case *ast.TypeIdent:
+		sym = c.fa.References[Pos{Line: o.Line, Col: o.Col}]
+		if sym == nil {
+			sym = c.fa.ModuleScope.Lookup(o.Name)
+		}
+	case *ast.FieldAccess:
+		if o.Field != nil {
+			sym = c.fa.References[Pos{Line: o.Field.Line, Col: o.Field.Col}]
+		}
+	}
+	for sym != nil && sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	if sym == nil || sym.Kind != SymbolTypeAlias {
+		return ""
+	}
+	t := sym.Type
+	if ga, isGeneric := t.(*GenericAliasType); isGeneric {
+		shell, ok := ga.Shell()
+		if !ok {
+			return ""
+		}
+		t = shell
+	}
+	return concreteTypeName(t)
+}
+
+// namesGenericAlias reports whether te is a bare name the registry holds as
+// a generic typealias.
+func (c *checker) namesGenericAlias(te ast.TypeExpr) bool {
+	st, ok := te.(*ast.SimpleType)
+	if !ok {
+		return false
+	}
+	_, isAlias := c.reg.Lookup(st.Name).(*GenericAliasType)
+	return isAlias
+}
+
+// lookupQualifierType is the type a type name written as a qualifier
+// (`Shape.Dot`, a pattern's `Shape.Dot`) names. A generic typealias written
+// there has no arguments, so it names the generic declaration its target
+// instantiates with its parameters in order (GenericAliasType.Shell), as a
+// struct literal's type name does; any other generic alias stays itself and
+// names no member.
+func (c *checker) lookupQualifierType(name string) Type {
+	t := c.reg.Lookup(name)
+	if ga, ok := t.(*GenericAliasType); ok {
+		if shell, ok := ga.Shell(); ok {
+			return shell
+		}
+	}
+	return t
 }
 
 // patternQualifierSymbolIsType reports whether sym, the symbol the builder
@@ -16960,6 +17135,16 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 		return &AnonStructType{Fields: fields}
 	}
 	resolved, err := ResolveTypeExpr(n.TypeName, c.reg, nil, c.fa.References)
+	if te, isTypeErr := err.(TypeError); isTypeErr && c.namesGenericAlias(n.TypeName) {
+		// `#P{...}` over a generic alias that is not its target's declaration
+		// (`typealias P<T> Pair<T, Int>`): its arguments cannot be written
+		// here, so the literal names the target instead.
+		c.report(te.WithHint("name the alias's target type in the literal"))
+		for _, f := range n.Fields {
+			c.checkNode(f.Value)
+		}
+		return nil
+	}
 	if err != nil {
 		// Enum-qualified struct variant: `#Error.HttpError{...}`, and with the
 		// parser's module-qualified chain, `random.Error.OsEntropy{...}` — the
@@ -16967,7 +17152,7 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 		// serves both. This is the branch that validated nothing; it now goes
 		// through the same validator as every other spelling.
 		if qt, ok := n.TypeName.(*ast.QualifiedType); ok {
-			if enumTy, isEnum := c.reg.Lookup(qt.Module).(*EnumType); isEnum && enumTy != nil {
+			if enumTy, isEnum := c.lookupQualifierType(qt.Module).(*EnumType); isEnum && enumTy != nil {
 				name, line, col := "", n.Line, n.Col
 				if sm, ok := qt.Member.(*ast.SimpleType); ok {
 					name, line, col = sm.Name, sm.Line, sm.Col

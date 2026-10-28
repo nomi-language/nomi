@@ -1173,6 +1173,11 @@ func (g *gen) typeOf(te ast.TypeExpr) kind {
 		if k, isAliased := g.aliasedTypeKind(gt.Name, gt.Params); isAliased {
 			return k
 		}
+		// `Lookup<Int>` — a GENERIC `typealias`, its target instantiated.
+		// See typealias.go.
+		if k, isAlias := g.genericAliasKind(gt.Name, gt.Params); isAlias {
+			return k
+		}
 	}
 	if qt, isQualified := te.(*ast.QualifiedType); isQualified {
 		// `shapes.Holder<Int>` — a generic template named through an imported
@@ -1181,6 +1186,9 @@ func (g *gen) typeOf(te ast.TypeExpr) kind {
 		// and leaves `non-local type`. See foreigngeneric.go.
 		if gt, isGeneric := qt.Member.(*ast.GenericType); isGeneric {
 			if k, isUserGeneric := g.userGenericTypeOf(qt.Module+"."+gt.Name, gt.Params); isUserGeneric {
+				return k
+			}
+			if k, isAlias := g.qualifiedGenericAliasKind(qt.Module, gt); isAlias {
 				return k
 			}
 		}

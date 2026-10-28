@@ -578,6 +578,18 @@ The point is shorter signatures. `record` reads
 `(Map<String, List<Int>>, String, Int) -> Map<String, List<Int>>`. Its callers
 still pass ordinary [`Map`](/reference/maps/#type-map) values.
 
+An alias can take type parameters. Each use writes its arguments, and the
+alias is its target with them filled in, so `Index<String>` below is
+`Map<String, List<String>>`:
+
+```nomi
+typealias Index<T> Map<String, List<T>>
+
+fn words(index: Index<String>) -> Int {
+    Map.size(index)
+}
+```
+
 Use `type` when you want the compiler to tell two things apart. A `UserId` and
 an `OrderId` may both hold an `Int`, but you should not pass one where the
 other belongs. Use `typealias` when a long type has a useful name and writing

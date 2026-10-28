@@ -274,6 +274,7 @@ A `pub` declaration must not expose private types. The compiler enforces this �
 - A `pub` sum type to embed a private type
 - A `pub` interface's function signatures to reference a private type
 - A `pub` type alias to reference a private type
+- A `pub once` binding's type to reference a private type, whether the annotation writes it or the value's inferred type holds it (`pub once items = [#Secret{value: "x"}]` is the error `public once binding exposes private type Secret`); a type declared inside a body is private to it (`public once binding exposes private type Box, which is declared inside a body`)
 
 ```nomi
 struct Secret {
@@ -5341,9 +5342,13 @@ fn get_ages() -> Lookup<Int> {
 }
 ```
 
-> **Status: not yet implemented.** Non-generic aliases work end-to-end.
-> Generic aliases — `typealias Name<T> ...` — are a hard parse error at the
-> `<`: `expected type name, got LT`. Track via `feature-status.md`.
+A generic alias is substitution and nothing more: `Lookup<Int>` is `Map<String, Int>`, with no identity of its own, wherever it is written, in the declaring file, through an import (`tables.Lookup<Int>`) or inside a block. Every use writes all of its arguments, so `fn f(t: Lookup)` is the error `` `Lookup` expects 1 type argument, got 0 ``, as for any generic type. Every parameter must appear in the target: `typealias Count<T> Int` is an error, since `Count<Int>` and `Count<String>` would be one type. The cycle rule above holds through the arguments too: `typealias Nest<T> List<Nest<Int>>` refers to itself.
+
+An alias's parameters take no bounds, neither inline (`<T: Display>`) nor in a `where` clause; both are parse errors. The alias is its target with the arguments written in, so whatever the target's own types require of an argument is checked where the alias is used, as if the target were written there. A bound alias (`typealias Name A and B`) takes no parameters.
+
+A struct literal's type name, a pattern's head and a variant's qualifier write no type arguments; they come from the values. There a generic alias whose target is a generic struct or enum with the alias's parameters in order (`typealias Boxed<T> Box<T>`) stands for that declaration, so `#Boxed{inner: 1}`, `#Boxed{inner} = b` and `Branch.Leaf` under `typealias Branch<T> Tree<T>` are `Box` and `Tree` spellings. Any other generic alias needs its arguments there too: `#IntSecond{a: 1, b: 2}` under `typealias IntSecond<T> Pair<T, Int>` is the arity error; name the target instead.
+
+An impl whose receiver names an alias the file declares is the impl of the type the alias stands for, with the arguments written in: under `typealias P Pt`, `impl P { fn get(p: P) -> Int ... }` declares `Pt`'s `get`, which `Pt.get` and `P.get` both call, and under `typealias Boxed<T> Box<T>`, `impl Boxed<T>` is `impl Box<T>` and `impl Display for Boxed<Int>` is `impl Display for Box<Int>`. The same holds for a `derive` and for an alias of an alias. Coherence and the orphan rule apply to the target, so a target no impl may name is the error writing it there gives: under `typealias Ints List<Int>`, `impl Ints` is the orphan impl `` inherent `impl List<Int> { ... }` ``. An impl through an alias another file declares is an error (`` `P` is a typealias another file declares; an impl through it is not supported, so name the type it stands for ``), since the target is spelled in that file. A function or variant is reached through an alias as through its target: `P.get(p)`, `Boxed.open(b)`.
 
 Use `typealias` for readability shortcuts. Use `type` when you want a new, incompatible type with its own identity:
 
@@ -5351,7 +5356,7 @@ Use `typealias` for readability shortcuts. Use `type` when you want a new, incom
 |---|---|---|
 | New type? | Yes — `Id` ≠ `Int` | No — `Name` = `String` |
 | Conversion | Explicit: `Id(42)`, `Id(n) = id` | None needed |
-| Can implement interfaces? | Yes | No (implement on the underlying type) |
+| Can implement interfaces? | Yes | Only as the underlying type: an `impl` through `Name` is an impl for `String` |
 | Use case | Type safety, domain modeling | Abbreviating complex types |
 
 ### Type Annotations

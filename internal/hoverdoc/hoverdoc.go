@@ -363,7 +363,7 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 				}
 				sig = "typealias " + n.Name + " " + strings.Join(bs, " and ")
 			} else {
-				sig = "typealias " + n.Name + " " + n.TargetTypeExpr.TypeString()
+				sig = "typealias " + n.Name + renderTypeParams(n.TypeParams) + " " + n.TargetTypeExpr.TypeString()
 			}
 			doc = n.Doc
 		case *ast.ExternType:

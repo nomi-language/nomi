@@ -34,6 +34,18 @@ import (
 // parsed.
 func implsFingerprint(nodes []ast.Node) string {
 	var b strings.Builder
+	// An impl or derive through one of the file's typealiases is its
+	// target's (alias_receiver.go), so such an alias's target is part of
+	// what the impl brings.
+	receivers := map[string]bool{}
+	for _, n := range nodes {
+		switch n := n.(type) {
+		case *ast.ImplBlock:
+			receivers[TypeExprBaseName(n.Receiver)] = true
+		case *ast.ImplConformance:
+			receivers[TypeExprBaseName(n.Receiver)] = true
+		}
+	}
 	for _, n := range nodes {
 		switch n := n.(type) {
 		case *ast.ImplBlock:
@@ -54,6 +66,15 @@ func implsFingerprint(nodes []ast.Node) string {
 			b.WriteString(n.NodeType())
 			b.WriteByte(' ')
 			b.WriteString(v.FieldByName("Name").String())
+			if alias, isAlias := n.(*ast.TypeAlias); isAlias {
+				// An alias declares no type, so its parameters key no
+				// impl (`Lookup<Int>` is its target), unless an impl's
+				// receiver names it.
+				if receivers[alias.Name] {
+					fingerprintValue(&b, reflect.ValueOf(alias))
+				}
+				break
+			}
 			if tp := v.FieldByName("TypeParams"); tp.IsValid() {
 				fingerprintValue(&b, tp)
 			}

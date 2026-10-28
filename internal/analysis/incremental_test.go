@@ -676,6 +676,71 @@ var rateEdits = []editStep{
 	restore("impl removed from the entry", "main"),
 }
 
+// aliasProject is a project whose entry names another file's generic
+// typealias, whose parameters are part of that file's interface.
+func aliasProject() incrementalProject {
+	return incrementalProject{name: "generic alias", entry: "main", texts: map[string]string{
+		"main": `import {
+    std/io
+    lookup
+    lookup.Lookup
+    greet
+}
+
+fn total(ages: Lookup<Int>) -> Int {
+    Map.values(ages) |> Iter.sum()
+}
+
+fn main() {
+    io.print(total(%{"Ada" => 36}))
+    io.print(greet.hello())
+    io.print(lookup.Tag.label(#lookup.Tag{name: "t"}))
+}
+`,
+		"greet": `pub fn hello() -> String {
+    "hello"
+}
+`,
+		"lookup": `pub typealias Lookup<V> Map<String, V>
+
+pub struct Tag {
+    name: String
+}
+
+pub struct Badge {
+    name: String
+}
+
+typealias Named Tag
+
+impl Named {
+    pub fn label(n: Named) -> String {
+        n.name
+    }
+}
+
+pub fn size(table: Lookup<String>) -> Int {
+    Map.size(table)
+}
+`,
+	}}
+}
+
+// aliasEdits change the generic alias: a parameter renamed, the target
+// changed so the entry no longer checks, a parameter added so its uses have
+// too few arguments, and a parameter the target does not use.
+var aliasEdits = []editStep{
+	replace("body only", "lookup", "    Map.size(table)", "    Map.size(table) + 0"),
+	replace("parameter renamed [dependents]", "lookup", "pub typealias Lookup<V> Map<String, V>", "pub typealias Lookup<W> Map<String, W>"),
+	replace("target changed, the entry breaks [dependents]", "lookup", "pub typealias Lookup<W> Map<String, W>", "pub typealias Lookup<W> Map<W, String>"),
+	restore("alias back [dependents]", "lookup"),
+	replace("parameter added, too few arguments [dependents]", "lookup", "pub typealias Lookup<V> Map<String, V>", "pub typealias Lookup<K, V> Map<K, V>"),
+	replace("parameter unused [dependents]", "lookup", "pub typealias Lookup<K, V> Map<K, V>", "pub typealias Lookup<K, V> Map<String, V>"),
+	restore("alias back again [dependents]", "lookup"),
+	replace("alias an impl names retargeted, the entry's call breaks", "lookup", "typealias Named Tag", "typealias Named Badge"),
+	restore("alias an impl names back", "lookup"),
+}
+
 // dispatchEdits change the entry's interface while shade holds its impl.
 var dispatchEdits = []editStep{
 	appendText("declaration added, a file the entry imports calls its impl", "main", "\npub fn extra() -> Int {\n    1\n}\n"),
@@ -758,6 +823,13 @@ func TestIncrementalMatchesFull(t *testing.T) {
 	})
 	t.Run("signal", func(t *testing.T) {
 		runChecked(t, signalProject(), signalEdits, recheck)
+	})
+	t.Run("generic alias", func(t *testing.T) {
+		p := aliasProject()
+		if errs := fullCheck(p, p.texts).Errors; len(errs["main"])+len(errs["lookup"]) > 0 {
+			t.Fatalf("the project does not check: %v", errs)
+		}
+		runChecked(t, p, aliasEdits, recheck)
 	})
 	t.Run("messages", func(t *testing.T) {
 		p := messagesProject(t)

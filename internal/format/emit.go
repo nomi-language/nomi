@@ -5188,15 +5188,15 @@ func emitRangeLit(v *ast.RangeLit) Doc {
 	return Concat(parts...)
 }
 
-// emitTypeAlias renders `[pub ]typealias Name Target` for a single-type
-// alias or `[pub ]typealias Name A and B and C` for a bound alias.
+// emitTypeAlias renders `[pub ]typealias Name[<T, ...>] Target` for a
+// single-type alias or `[pub ]typealias Name A and B and C` for a bound alias.
 func emitTypeAlias(v *ast.TypeAlias) Doc {
 	parts := emitDocBeforeAttachedTests(v.Doc, v.AttachedTests)
 	parts = append(parts, emitAttachedTests(v.AttachedTests)...)
 	if v.Public {
 		parts = append(parts, Text("pub "))
 	}
-	parts = append(parts, Text("typealias "), Text(v.Name), Text(" "))
+	parts = append(parts, Text("typealias "), Text(v.Name), emitTypeParams(v.TypeParams), Text(" "))
 	if len(v.Bounds) > 0 {
 		for i, b := range v.Bounds {
 			if i > 0 {

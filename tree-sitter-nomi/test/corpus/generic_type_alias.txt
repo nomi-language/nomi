@@ -1,0 +1,39 @@
+================================================================================
+Generic type alias
+================================================================================
+
+pub typealias Lookup<K, V> Map<K, List<V>>
+
+fn ages() -> Lookup<String, Int> {
+    %{}
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (type_alias
+    (pub)
+    (qualified_type_identifier
+      (type_identifier))
+    (type_parameters
+      (type_parameter
+        (type_parameter_identifier
+          (type_identifier)))
+      (type_parameter
+        (type_parameter_identifier
+          (type_identifier))))
+    (generic_type
+      (type_identifier)
+      (type_identifier)
+      (generic_type
+        (type_identifier)
+        (type_identifier))))
+  (function_definition
+    (identifier)
+    (parameters)
+    (generic_type
+      (type_identifier)
+      (type_identifier)
+      (type_identifier))
+    (body
+      (map_construction))))

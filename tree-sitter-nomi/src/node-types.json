@@ -15837,11 +15837,15 @@
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
         {
           "type": "pub",
+          "named": true
+        },
+        {
+          "type": "type_parameters",
           "named": true
         }
       ]
