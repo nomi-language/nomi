@@ -110,22 +110,6 @@ impl Bytes {
     //
     pub host fn concat(a: Bytes, b: Bytes) -> Bytes
 
-    /// The SHA-256 digest of `data` (FIPS 180-4): 32 bytes. Hash text as its
-    /// UTF-8 bytes, `Bytes.sha256(String.to_bytes(text))`.
-    //! assert Bytes.length(Bytes.sha256(Bytes.from_list([]))) == 32
-    //
-    pub host fn sha256(data: Bytes) -> Bytes
-
-    /// The SHA-256 digest of `data` as the 64 lowercase hexadecimal digits
-    /// `sha256sum` prints, the form a digest is usually written down in.
-    //! empty = Bytes.from_list([])
-    //! assert Bytes.sha256_hex(empty) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-    //!
-    //! abc = Bytes.from_list([try Int.to_byte(97), try Int.to_byte(98), try Int.to_byte(99)])
-    //! assert Bytes.sha256_hex(abc) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-    //
-    pub host fn sha256_hex(data: Bytes) -> String
-
     /// Materializes a byte buffer as a list of Byte values.
     //! a = try Int.to_byte(97)
     //! b = try Int.to_byte(98)

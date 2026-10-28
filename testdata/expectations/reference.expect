@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
-records 51
+records 52
 declared-cases 571
 failing 0
 C assertions
@@ -26,16 +26,14 @@ H c38eff71742a56683ebc1beaadb1f546559e2f2ee154e3040c583e73d9c11969
 T ok enum Bool
 C bytes
 E 0
-N 19
-H e888c82487467634245682ad83275ab4175e36fb5b953f9e53d0e9292a974cd9
+N 17
+H 067edd418d343e150519e81b0c56e73b6fb5a760a8f9a468ef724078406f79df
 T ok Byte.to_int
 T ok Bytes.length
 T ok Bytes.get
 T ok Bytes.at
 T ok Bytes.slice
 T ok Bytes.concat
-T ok Bytes.sha256
-T ok Bytes.sha256_hex
 T ok Bytes.to_list
 T ok Bytes.from_list
 T ok Bytes.to_string
@@ -311,6 +309,12 @@ T ok struct Failure
 T ok fs_testing.run
 T ok fs_testing.text
 T ok fs_testing.conformance
+C hash
+E 0
+N 2
+H a2a2bef4df14d37da9f78c1b176adef53cdd1a1d09f5e5e754e978a3cfb0198c
+T ok hash.sha256
+T ok hash.sha256_hex
 C instant
 E 0
 N 9

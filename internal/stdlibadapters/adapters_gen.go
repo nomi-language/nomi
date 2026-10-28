@@ -364,8 +364,8 @@ func Names() []string {
 		"int.Int.to_byte",
 		"bytes.Byte.to_int",
 		"bytes.Bytes.length",
-		"bytes.Bytes.sha256",
-		"bytes.Bytes.sha256_hex",
+		"hash.sha256",
+		"hash.sha256_hex",
 		"bytes.Bytes.get",
 		"bytes.Bytes.at",
 		"bytes.Bytes.slice",
@@ -811,8 +811,8 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"int.Int.to_byte":                      b.fn197,
 		"bytes.Byte.to_int":                    b.fn199,
 		"bytes.Bytes.length":                   b.fn201,
-		"bytes.Bytes.sha256":                   b.fn203,
-		"bytes.Bytes.sha256_hex":               b.fn204,
+		"hash.sha256":                          b.fn203,
+		"hash.sha256_hex":                      b.fn204,
 		"bytes.Bytes.get":                      b.fn205,
 		"bytes.Bytes.at":                       b.fn206,
 		"bytes.Bytes.slice":                    b.fn208,
@@ -4813,16 +4813,16 @@ func (b *bound) fn201(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn203 adapts bytes.Bytes.sha256: sha256(data: Bytes) -> Bytes
+// fn203 adapts hash.sha256: sha256(data: Bytes) -> Bytes
 func (b *bound) fn203(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("bytes.Bytes.sha256", 1, len(args))
+		return nil, hostadapt.Arity("hash.sha256", 1, len(args))
 	}
 	a0, err := b.in202(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.sha256", 0, err)
+		return nil, hostadapt.Arg("hash.sha256", 0, err)
 	}
-	r0 := rt.BytesSHA256(a0)
+	r0 := rt.SHA256(a0)
 	v0, err := b.out99(r0)
 	if err != nil {
 		return nil, err
@@ -4830,16 +4830,16 @@ func (b *bound) fn203(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn204 adapts bytes.Bytes.sha256_hex: sha256_hex(data: Bytes) -> String
+// fn204 adapts hash.sha256_hex: sha256_hex(data: Bytes) -> String
 func (b *bound) fn204(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("bytes.Bytes.sha256_hex", 1, len(args))
+		return nil, hostadapt.Arity("hash.sha256_hex", 1, len(args))
 	}
 	a0, err := b.in202(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.sha256_hex", 0, err)
+		return nil, hostadapt.Arg("hash.sha256_hex", 0, err)
 	}
-	r0 := rt.BytesSHA256Hex(a0)
+	r0 := rt.SHA256Hex(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
 		return nil, err

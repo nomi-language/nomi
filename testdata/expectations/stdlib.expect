@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 53
+records 54
 declared-cases 578
 failing 0
 C assertions
@@ -30,28 +30,26 @@ T test result: ok. 1 passed, 0 failed
 T
 C bytes
 E 0
-N 19
-H e0eec0f4eadd19197cc061a385a72002e0b87da738f864a7bec5774b7ac43753
+N 17
+H 4ec0caf973fa779491ae9a6c381265fb58798cd0868d8510d6d8a7bb9f907b13
 T ok <root>/std/bytes.nomi :: impl / to_int //! test lines 30-31
 T ok <root>/std/bytes.nomi :: impl / length //! test lines 65-67
 T ok <root>/std/bytes.nomi :: impl / get //! test lines 73-77
 T ok <root>/std/bytes.nomi :: impl / at //! test lines 84-87
 T ok <root>/std/bytes.nomi :: impl / slice //! test lines 93-97
 T ok <root>/std/bytes.nomi :: impl / concat //! test lines 102-109
-T ok <root>/std/bytes.nomi :: impl / sha256 //! test line 115
-T ok <root>/std/bytes.nomi :: impl / sha256_hex //! test lines 121-125
-T ok <root>/std/bytes.nomi :: impl / to_list //! test lines 130-136
-T ok <root>/std/bytes.nomi :: impl / from_list //! test lines 141-143
-T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 148-151
-T ok <root>/std/bytes.nomi :: impl / each_while //! test lines 158-163
-T ok <root>/std/bytes.nomi :: impl / contains? //! test lines 171-176
-T ok <root>/std/bytes.nomi :: impl / add //! test lines 183-187
-T ok <root>/std/bytes.nomi :: impl / empty_sum //! test lines 197-201
-T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 209-211
-T ok <root>/std/bytes.nomi :: impl / inspect //! test lines 219-222
-T ok <root>/std/bytes.nomi :: impl / compare //! test lines 254-257
-T ok <root>/std/bytes.nomi :: impl / hash //! test lines 277-278
-T test result: ok. 19 passed, 0 failed
+T ok <root>/std/bytes.nomi :: impl / to_list //! test lines 114-120
+T ok <root>/std/bytes.nomi :: impl / from_list //! test lines 125-127
+T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 132-135
+T ok <root>/std/bytes.nomi :: impl / each_while //! test lines 142-147
+T ok <root>/std/bytes.nomi :: impl / contains? //! test lines 155-160
+T ok <root>/std/bytes.nomi :: impl / add //! test lines 167-171
+T ok <root>/std/bytes.nomi :: impl / empty_sum //! test lines 181-185
+T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 193-195
+T ok <root>/std/bytes.nomi :: impl / inspect //! test lines 203-206
+T ok <root>/std/bytes.nomi :: impl / compare //! test lines 238-241
+T ok <root>/std/bytes.nomi :: impl / hash //! test lines 261-262
+T test result: ok. 17 passed, 0 failed
 T
 C calendar
 E 0
@@ -345,6 +343,14 @@ T ok <root>/std/fs_testing.nomi :: run //! test lines 138-146
 T ok <root>/std/fs_testing.nomi :: text //! test lines 193-195
 T ok <root>/std/fs_testing.nomi :: conformance //! test lines 225-228
 T test result: ok. 4 passed, 0 failed
+T
+C hash
+E 0
+N 2
+H ae35d02b39bb055495cb5418078cfdd2c77cebcad0252225a9fde326475c7b61
+T ok <root>/std/hash.nomi :: sha256 //! test lines 18-20
+T ok <root>/std/hash.nomi :: sha256_hex //! test lines 25-33
+T test result: ok. 2 passed, 0 failed
 T
 C instant
 E 0
