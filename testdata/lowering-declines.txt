@@ -533,25 +533,25 @@ b	irScalarBuilder.indirectCall | false | supplier == ir.NoTemp#1	irlambda.go:637
 b	irScalarBuilder.funcRef | note | "an iter-sensitive function passed where its break or continue cannot be caught: " + t.Nam…#1	irlambda.go:737	-	the checker admits an iter-sensitive function as a value only as an iteration function's callback argument, which typeQualCall and namedQualCall mark (markCtlRef) before it lowers; any other value use is the error "uses `continue`, so it can only be passed as an iteration callback itself"
 d	irScalarBuilder.patternParams | note | "a lambda destructuring parameter the prologue did not build"#1	irlambdapattern.go:103	-	tuple/struct/nested/as/distinct/embedded-variant/anon-record lambda patterns all lower; generic-head patterns decline earlier (irlambda.go parameter domain)
 d	irScalarBuilder.patternParams | note | "a destructured lambda name's kind outside the domain: " + k.nomi()#1	irlambdapattern.go:115	-	no destructured name with an out-of-domain kind found
-c	irScalarBuilder.listMakeOf | false | !ok ¦¦ !(irRetainedListKind(k) ¦¦ irListTransportKind(k))#1	irlist.go:126	-	pinned as gapListSpreadFunctionTail (reason: a ListSpreadLit)
-a	irScalarBuilder.listMakeOf | false | !ok ¦¦ (!irRetainedLeafKind(k) && !irRetainedListKind(k) && !irNominalElemKind(k) && !irLe…#1	irlist.go:164	irbuild	
-d	irScalarBuilder.listMakeOf | false | !ok ¦¦ k != elem#1	irlist.go:188	-	needs a deferred bare None whose typed lowering does not give the joined element kind; not found
-?	irScalarBuilder.listMakeOf | note | "a list element of kind " + kinds[i].nomi() + " where " + elem.nomi() + " is expected"#1	irlist.go:196	?	
-d	irScalarBuilder.literalItemsCoerced | false | j >= len(parts) ¦¦ untypedLiteral(parts[j])#1	irlist.go:412	-	needs a collection literal whose checked type is untyped; the callers then decline at their own return
-c	irScalarBuilder.literalItemsCoerced | false | !ok ¦¦ k != want#1	irlist.go:419	-	pinned as gapVectorItemsJoinCaptured (reason: a VectorLit)
-b	irScalarBuilder.widenEmbedded | false | !widens#1	irlist.go:460	-	fence: widenEmbedded runs only after irEmbedsJoin or literalItemsCoerced, which leave every item either the element kind or embedded in it
-d	irScalarBuilder.coerceEmpty | false | want.tag == tagFunc && have.tag == tagFunc#1	irlist.go:509	-	needs a function value whose kind funcWiden cannot adapt to an accepted expected function type; result covariance is rejected by the checker
-c	irScalarBuilder.coerceEmpty | false | want.tag == tagSeq && want.comp != nil#1	irlist.go:517	-	pinned as gapIterOfEmbeddingEnumFromList (reason: a value of kind List<Circle> where Iter<Shape> is expected)
-?	gen.emptyRetypes | computed | return want.tag == tagList && irRetainedValueKind(want)#1	irlist.go:549	?	
-?	gen.emptyRetypes | computed | return want.tag == tagMap && want != kindEmptyMap && irRetainedMapKind(want)#1	irlist.go:551	?	
-?	gen.emptyRetypes | computed | return want != kindEmptyVector && (irRetainedVectorKind(want) ¦¦ g.irVectorValueKind(want)…#1	irlist.go:553	?	
-?	gen.emptyRetypes | computed | return want != kindEmptySet && irRetainedSetKind(want)#1	irlist.go:555	?	
-?	gen.emptyRetypes | computed | return wset && want != kindEmptySet && g.emptyRetypes(he, we) && irRetainedSetKind(want)#1	irlist.go:559	?	
-?	gen.emptyRetypes | computed | return wvector && want != kindEmptyVector && g.emptyRetypes(he, we) && (irRetainedVectorKi…#1	irlist.go:563	?	
-?	gen.emptyRetypes | false | unguarded#1	irlist.go:568	?	
-?	gen.emptyRetypes | false | want.tag != have.tag ¦¦ have.comp == nil ¦¦ want.comp == nil ¦¦ len(have.comp.parts) != le…#1	irlist.go:571	?	
-c	irScalarBuilder.lowerWant | note | "a value of kind " + have.nomi() + " where " + want.nomi() + " is expected"#1	irlist.go:589	-	pinned as gapCapturedEmptyList (reason: a value of kind Captured<List<_>> where Captured<List<Int>> is expected)
-?	irScalarBuilder.lowerTypedOperand | false | irLowerAbandoned()#1	irlist.go:636	?	
+d	irScalarBuilder.listMakeOf | false | !ok ¦¦ !(irRetainedListKind(k) ¦¦ irListTransportKind(k) ¦¦ bl.g.irSpreadTailKind(k))#1	irlist.go:129	-	the checker gives a spread a List tail ("list spread `..` requires a list"); needs a List whose element kind has no stored value type, or a tail that does not lower; not found
+a	irScalarBuilder.listMakeOf | false | !ok ¦¦ (!irRetainedLeafKind(k) && !irRetainedListKind(k) && !irNominalElemKind(k) && !irLe…#1	irlist.go:167	irbuild	
+d	irScalarBuilder.listMakeOf | false | !ok ¦¦ k != elem#1	irlist.go:191	-	needs a deferred bare None whose typed lowering does not give the joined element kind; not found
+?	irScalarBuilder.listMakeOf | note | "a list element of kind " + kinds[i].nomi() + " where " + elem.nomi() + " is expected"#1	irlist.go:199	?	
+d	irScalarBuilder.literalItemsCoerced | false | j >= len(parts) ¦¦ untypedLiteral(parts[j])#1	irlist.go:425	-	needs a collection literal whose checked type is untyped; the callers then decline at their own return
+c	irScalarBuilder.literalItemsCoerced | false | !ok ¦¦ k != want#1	irlist.go:432	-	pinned as gapVectorItemsJoinCaptured (reason: a VectorLit)
+b	irScalarBuilder.widenEmbedded | false | !widens#1	irlist.go:473	-	fence: widenEmbedded runs only after irEmbedsJoin or literalItemsCoerced, which leave every item either the element kind or embedded in it
+d	irScalarBuilder.coerceEmpty | false | want.tag == tagFunc && have.tag == tagFunc#1	irlist.go:522	-	needs a function value whose kind funcWiden cannot adapt to an accepted expected function type; result covariance is rejected by the checker
+c	irScalarBuilder.coerceEmpty | false | want.tag == tagSeq && want.comp != nil#1	irlist.go:530	-	pinned as gapIterOfEmbeddingEnumFromList (reason: a value of kind List<Circle> where Iter<Shape> is expected)
+?	gen.emptyRetypes | computed | return want.tag == tagList && irRetainedValueKind(want)#1	irlist.go:562	?	
+?	gen.emptyRetypes | computed | return want.tag == tagMap && want != kindEmptyMap && irRetainedMapKind(want)#1	irlist.go:564	?	
+?	gen.emptyRetypes | computed | return want != kindEmptyVector && (irRetainedVectorKind(want) ¦¦ g.irVectorValueKind(want)…#1	irlist.go:566	?	
+?	gen.emptyRetypes | computed | return want != kindEmptySet && irRetainedSetKind(want)#1	irlist.go:568	?	
+?	gen.emptyRetypes | computed | return wset && want != kindEmptySet && g.emptyRetypes(he, we) && irRetainedSetKind(want)#1	irlist.go:572	?	
+?	gen.emptyRetypes | computed | return wvector && want != kindEmptyVector && g.emptyRetypes(he, we) && (irRetainedVectorKi…#1	irlist.go:576	?	
+?	gen.emptyRetypes | false | unguarded#1	irlist.go:581	?	
+?	gen.emptyRetypes | false | want.tag != have.tag ¦¦ have.comp == nil ¦¦ want.comp == nil ¦¦ len(have.comp.parts) != le…#1	irlist.go:584	?	
+c	irScalarBuilder.lowerWant | note | "a value of kind " + have.nomi() + " where " + want.nomi() + " is expected"#1	irlist.go:602	-	pinned as gapCapturedEmptyList (reason: a value of kind Captured<List<_>> where Captured<List<Int>> is expected)
+?	irScalarBuilder.lowerTypedOperand | false | irLowerAbandoned()#1	irlist.go:649	?	
 d	irScalarBuilder.listCallPlan | note | "a List function without a retained typed list operand"#1	irlistops.go:35	-	needs a List.head/tail/concat operand with no stored type; lists of functions, existentials and Iters all have one (g5/l_list.nomi)
 d	irScalarBuilder.listCallPlan | note | "a List function result outside the retained domain: " + result.nomi()#1	irlistops.go:52	-	needs a Maybe of an element with no stored type; not found
 b	irScalarBuilder.listCaseTest | false | !ok ¦¦ pat.TypeName != nil#1	irlistpattern.go:13	-	only a List subject reaches here and the checker allows no prefix on a list pattern over a plain List (a prefix needs a distinct, which goes to nominalCaseTest)

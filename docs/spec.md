@@ -6323,7 +6323,7 @@ numbers = [1, 2, 3, 4, 5]
 - Homogeneous — all elements must be the same type
 - Immutable — operations return new lists
 - `List.contains?(xs, x)` is the `Contains` impl, a linear scan (§*Membership: `Contains`*)
-- `..tail` after a comma spreads (cons): `[item, ..list]` is O(1), supports structural sharing. The spread must be the last element (`list spread ".." must be the last element`), because cons cells make prepending O(1) and appending O(n). The struct-update spread (§7) must be *first* instead; the rules differ because a list's is about representation and a record's is about notation.
+- `..tail` after a comma spreads (cons): `[item, ..list]` is O(1), supports structural sharing. The spread must be the last element (`list spread ".." must be the last element`), because cons cells make prepending O(1) and appending O(n). The spread must be a list, since the heads are consed onto it: an `Iter`, a range or any other collection is the error ``list spread `..` requires a list, got Iter<Int>``, whose help names `Iter.to_list` (`[heading, ..Iter.to_list(lines)]`). The struct-update spread (§7) must be *first* instead; the rules differ because a list's is about representation and a record's is about notation.
 - At a field or key of an update, a bare `..` tail is the list already there: `#{..account, log: [t, ..]}` puts `t` in front of the old `log` (§7 *Nested updates*). A missing map key starts from `[]`.
 - A spread construction evaluates its tail first, then its head expressions from left to right. Each expression runs once. A plain list literal evaluates its elements from left to right.
 - Works in both construction and pattern matching:

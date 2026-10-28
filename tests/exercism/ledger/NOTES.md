@@ -20,4 +20,3 @@ Adapted from Exercism problem-specifications (MIT), exercises/ledger.
 ## Friction
 
 - [stdlib] `Money.format` writes only CLDR's standard currency pattern, `-$10.00`, not its accounting pattern, `($10.00)`, which is what the American ledger shows. So `format_change` formats `Money.abs` of a negative amount and wraps it in parentheses itself. JavaScript's `Intl.NumberFormat` takes `currencySign: "accounting"`, and ICU and Java have an accounting currency style.
-- [bug] A list literal whose spread is an `Iter` that is not a `List` checks but does not run: `[heading, ..lines]`, with `lines` the lazy result of `Iter.map`, is reported by `nomi test` as "its body is not supported yet", and `NOMI_DEBUG_LOWERING=1` names a `ListSpreadLit`. A range does the same: `rest = 1..3` then `[0, ..rest]`. So `lines` ends in `Iter.to_list()`. Either the checker should ask for a `List` there or the spread should run.

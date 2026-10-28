@@ -14280,6 +14280,22 @@ func (c *checker) checkListSpreadLit(n *ast.ListSpreadLit) Type {
 			}
 			tailTy = resolveTypeVar(tailTy)
 		}
+		// The tail is the list the heads are consed onto, so it is a List:
+		// an Iter, a Range or a String is made a list with `Iter.to_list`
+		// first, as a vector spread asks for `Iter.to_vector`.
+		if tt := resolveTypeVar(tailTy); tt != nil {
+			if _, open := tt.(*TypeVar); !open {
+				if _, ok := tt.(*ListType); !ok {
+					hint := iterMaterializeHint(&ListType{Elem: TypeAny}, tt)
+					if hint == "" {
+						hint = "make a list of another collection's elements with `Iter.to_list`, as in `xs |> Iter.to_list()`"
+					}
+					c.report(errAt(n.TailSpread, fmt.Sprintf("list spread `..` requires a list, got %s", formatTypeForError(tt))).WithHint(hint))
+					return nil
+				}
+			}
+			tailTy = tt
+		}
 		if lt, ok := tailTy.(*ListType); ok {
 			if elemTy == nil {
 				elemTy = lt.Elem
