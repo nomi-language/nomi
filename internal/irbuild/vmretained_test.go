@@ -56,6 +56,15 @@ import (
 // run compiles to a refusal raised on arrival), so entry alone is not
 // enough: a refusal shows only when execution reaches its instruction.
 //
+// A dispatched call whose receiver's run-time type has no retained impl
+// (vm.DispatchMiss) is LINKING, since the impl may be one the builder did
+// not retain, unless the receiver is not a value of the type the call
+// declares for that operand: then the probe made it up and the miss is the
+// body's answer (vmProbeReceiver). The machine can decide that only for a
+// concrete declared type, and every dispatched operand the builder makes is
+// an interface value, so today every dispatch miss is LINKING, including the
+// probe's Int handed to an interface parameter.
+//
 // A failure is one of the refusal buckets, or PROBE (vmNotEnteredClass): the
 // machine did not enter the body on any synthesized argument vector, because
 // a parameter refused the argument (a counting machine also refuses a
@@ -938,7 +947,7 @@ func TestIRRetainedPopulationRuns(t *testing.T) {
 			continue
 		}
 		class := vmFailureClass(res.err, e.unlinked)
-		t.Logf("  %s:%s did not run: %v", e.rel, fn.Name(), res.err)
+		t.Logf("  %s:%s did not run: %v%s", e.rel, fn.Name(), res.err, vmDispatchNote(res.err))
 		failures[class] = append(failures[class], e.rel+":"+fn.Name())
 		lines = append(lines, key+"\t"+class)
 	}
@@ -1143,18 +1152,58 @@ func vmRefused(err error) bool {
 	s := err.Error()
 	return strings.Contains(s, "this machine runs no") ||
 		strings.Contains(s, "does not declare") ||
-		vmMissingCallee(s) ||
+		vmMissingCallee(err) ||
 		strings.Contains(s, "binds no implementation")
 }
 
-// vmMissingCallee reports resolveFunc's refusal of a symbol no module of the
-// machine retained, in either spelling. A dispatched call whose receiver's
-// run-time type has no retained impl ("dispatches on Int, and this program's
-// modules did not retain an implementation") is not one: on a probe that is
-// the synthesized receiver's type, a fault on the argument the probe made up.
-func vmMissingCallee(s string) bool {
-	return strings.Contains(s, "names a declaration this module did not retain") ||
-		strings.Contains(s, "names a declaration this program's modules did not retain")
+// vmMissingCallee reports a callee the machine finds in no retained module:
+// resolveFunc's refusal of a symbol, in either spelling, or a dispatched
+// call whose receiver's run-time type has no retained impl
+// (vm.DispatchMiss) unless the receiver is not a value of the type the call
+// declares for that operand (vmProbeReceiver).
+func vmMissingCallee(err error) bool {
+	s := err.Error()
+	if strings.Contains(s, "names a declaration this module did not retain") ||
+		strings.Contains(s, "names a declaration this program's modules did not retain") {
+		return true
+	}
+	if !strings.Contains(s, "did not retain an implementation") {
+		return false
+	}
+	return !vmProbeReceiver(err)
+}
+
+// vmDispatchNote says, for a dispatch miss, the operand's declared type and
+// whether the receiver was a value of it, so the log shows why the miss
+// counts as LINKING.
+func vmDispatchNote(err error) string {
+	var miss *vm.DispatchMiss
+	if err == nil || !errors.As(err, &miss) {
+		return ""
+	}
+	of, decided := miss.ReceiverOfDeclaredType()
+	switch {
+	case !decided:
+		return fmt.Sprintf(" (dispatch miss; declared %v, undecidable)", miss.Declared)
+	case of:
+		return fmt.Sprintf(" (dispatch miss; receiver is its declared %v)", miss.Declared)
+	}
+	return fmt.Sprintf(" (dispatch miss; receiver is not its declared %v)", miss.Declared)
+}
+
+// vmProbeReceiver reports a dispatch miss on a receiver that is not a value
+// of the operand's declared type: the probe synthesized it, so the miss is
+// a fault on a made-up argument and the body's answer. A miss on a receiver
+// of its declared type is a builder gap, the impl not retained, and so is
+// one the machine cannot decide (an interface or untyped operand, or a
+// miss whose typed error a crossing turned into text).
+func vmProbeReceiver(err error) bool {
+	var miss *vm.DispatchMiss
+	if !errors.As(err, &miss) {
+		return false
+	}
+	of, decided := miss.ReceiverOfDeclaredType()
+	return decided && !of
 }
 
 // vmHardFailure is a failure no other argument vector changes: a refusal,
@@ -1255,7 +1304,7 @@ func vmClassify(err error) string {
 		return "VOCABULARY: " + vmFirstWords(s[i:], 6)
 	case strings.Contains(s, "does not declare"):
 		return "IDENTITY: a local the frame does not declare"
-	case vmMissingCallee(s):
+	case vmMissingCallee(err):
 		return "LINKING: a declaration this module did not retain"
 	case strings.Contains(s, "binds no implementation"):
 		return "HOST: crosses into Go with no binding"
