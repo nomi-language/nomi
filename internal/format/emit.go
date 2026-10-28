@@ -1209,6 +1209,12 @@ func emitInterpolatedExpr(n ast.Node) Doc {
 // what `escapeInterpolationOpeners` does. We do NOT use strconv.Quote here — that would
 // turn newlines into `\n` and defeat the whole purpose of the triple form.
 func emitTripleStringLit(v *ast.StringLit) Doc {
+	// A one-line value that ends in a carriage return keeps the one-line
+	// form, `"""0\r"""`: in the canonical shape the `\r` would end a body
+	// line, and the lexer reads `\r\n` as a line break and drops it.
+	if strings.HasSuffix(v.Value, "\r") && !strings.Contains(v.Value, "\n") {
+		return Text(`"""` + encodeTripleStringContent(v.Value) + `"""`)
+	}
 	body := tripleBodyDoc(encodeTripleStringContent(v.Value))
 	return tripleStringFraming("", body, defaultIndent)
 }
