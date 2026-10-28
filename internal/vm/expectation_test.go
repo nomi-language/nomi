@@ -286,9 +286,7 @@ func candidateIDs(s *expectation.Set) (ids []string, reportShaped, empty, stops 
 // transcript compared against a whole one would report a producer's retention
 // boundary as a wrong answer.
 func vmRun(path string) (transcript string, reason string) {
-	// A program written with a macro (a tour block whose go.mod requires a
-	// macro module) expands it as every load does.
-	prog, err := irbuild.AnalyzeFile(path, frontend.Config{Macros: vmhost.Macros()})
+	prog, err := irbuild.AnalyzeFile(path, frontend.Config{})
 	if err != nil {
 		return "", "the front end refuses this program, so the record is a diagnostic"
 	}
@@ -746,9 +744,7 @@ func TestVMExpectation_SiblingCallRecordsRunOnlyWhenLinked(t *testing.T) {
 			if !ok {
 				t.Fatalf("%s could not be staged", id)
 			}
-			// A program written with a macro (a tour block whose go.mod requires a
-			// macro module) expands it as every load does.
-			prog, err := irbuild.AnalyzeFile(path, frontend.Config{Macros: vmhost.Macros()})
+			prog, err := irbuild.AnalyzeFile(path, frontend.Config{})
 			if err != nil {
 				t.Fatalf("the front end refuses %s: %v", id, err)
 			}
@@ -861,9 +857,7 @@ func TestVMExpectation_ComparableProgramsCoverScalarControlFlow(t *testing.T) {
 		if _, reason := vmRun(path); reason != "" {
 			continue
 		}
-		// A program written with a macro (a tour block whose go.mod requires a
-		// macro module) expands it as every load does.
-		prog, err := irbuild.AnalyzeFile(path, frontend.Config{Macros: vmhost.Macros()})
+		prog, err := irbuild.AnalyzeFile(path, frontend.Config{})
 		if err != nil {
 			t.Fatalf("%s lowered a moment ago and no longer analyzes: %v", id, err)
 		}

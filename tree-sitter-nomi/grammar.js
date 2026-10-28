@@ -194,52 +194,20 @@ module.exports = grammar({
     _top_item: $ => choice($.keyword_declaration, $._item),
 
     // A declaration by the general rule
-    // `[pub] [module.]keyword[!] name [(params)] [-> type] [[Tag]raw body]`,
-    // whose keyword the grammar does not know: `message cart_items(count:
-    // Int) `...``, `noun item `...``, `sqlkit.query! user(id: Int)
-    // Sql`...``. A macro's keyword carries the `!` (the `mark`),
-    // written against it. Two names in a row, a marked name and a name, or
-    // either with a qualified keyword, at the top level start nothing else;
-    // a line break between them ends a statement, as in the Go parser. A
-    // tagged body is a `raw_tagged_string`,
-    // so the typed-literal injections highlight it by its tag.
-    // `macro name: Type` declares a keyword (the Go parser's
-    // ast.MacroDecl); the grammar reads it by this rule with the
-    // implementing type after a colon. The name may be a type name
-    // (`choices.one_of! Size`, `one_of! Size`) when the keyword is marked
-    // or qualified, since a macro's declaration may declare a type; an
-    // unmarked, unqualified name before a type name starts nothing
-    // (`strct Point`).
+    // `[pub] keyword name [(params)] [-> type] [raw body]`, whose keyword
+    // the grammar does not know: `message cart_items(count: Int) `...``,
+    // `noun item `...``. Two names in a row at the top level start nothing
+    // else; a line break between them ends a statement, as in the Go
+    // parser. The body may carry a tag, which the Go parser reads and the
+    // analysis refuses on `message` and `noun`.
     keyword_declaration: $ => prec.right(seq(
       optional($.pub),
-      choice(
-        seq(
-          optional(seq(field('module', $.identifier), token.immediate('.'))),
-          field('keyword', $.identifier),
-          optional(field('mark', $.macro_mark)),
-          field('name', $.identifier),
-        ),
-        seq(
-          field('module', $.identifier), token.immediate('.'),
-          field('keyword', $.identifier),
-          optional(field('mark', $.macro_mark)),
-          field('name', $.type_identifier),
-        ),
-        seq(
-          field('keyword', $.identifier),
-          field('mark', $.macro_mark),
-          field('name', $.type_identifier),
-        ),
-      ),
-      optional(seq(':', field('implementation', $._type))),
+      field('keyword', $.identifier),
+      field('name', $.identifier),
       optional($.parameters),
       optional(seq('->', field('return_type', $._type))),
       optional(field('body', choice($.raw_string, $.raw_tagged_string))),
     )),
-
-    // The `!` written against a macro's keyword, a node of its own so
-    // highlighters can draw it with the keyword.
-    macro_mark: $ => token.immediate('!'),
 
     // Visibility marker: `pub` makes a top-level declaration part of
     // the module's public surface. Wrapped as an explicit `pub` rule so

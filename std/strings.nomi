@@ -478,7 +478,7 @@ impl String {
     /// non-ASCII letters or marks, as in a Devanagari conjunct or a
     /// Persian word. One anywhere else (`a\u{200d}b`, at either end, beside
     /// a space) is escaped. What a program that writes Nomi source, such as
-    /// a macro, writes a string with, and a String's `Debug`.
+    /// a code generator, writes a string with, and a String's `Debug`.
     //! assert String.to_literal("a\tb") == "\"a\\tb\""
     //! assert String.to_literal("say \"hi\"") == "\"say \\\"hi\\\"\""
     //! assert String.to_literal("\${x} costs $5") == "\"\\\${x} costs $5\""

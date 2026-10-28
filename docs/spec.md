@@ -4857,7 +4857,7 @@ Real value cycles in `once` bindings — where forcing one binding transitively 
 ### File Rules
 
 - One import source per file, derived from the file path (no declaration)
-- An import path that names no file is a compile-time error at the path, in every import form, whether or not the file uses the import: `import lib` with no `lib.nomi` reports ``no module `lib`: no file lib.nomi in this file's directory``. The message names the directory searched, relative to the importing file, and a hint names a sibling file the path is a misspelling of, or a file inside a directory the path names (`sub` is a directory, not a file). `import std/x` with no standard library module `x` is the same error. When `go.mod` requires a module the Go module cache does not hold (§31), the hint names it and says to run `nomi fetch`. When the path's first name is neither a file nor a directory there and is no misspelling of one, and the project's `go.mod` has no `require` line for a module of that name, the message says so too (``no module `csvdata`: no file csvdata.nomi in this file's directory, and go.mod has no `require` line for `csvdata` ``), with a hint to run `nomi add`: with the directory, when exactly one directory under the project root (three levels down at most) or beside it holds a Nomi module of that name (`` run `nomi add ../csvdata` to add the module in that directory ``), and with a module path or a directory otherwise; a `replace` of the name with no `require` gives `` go.mod replaces `csvdata` with ../csvdata but does not require it; run `nomi add ../csvdata` ``; a module `go.mod` requires whose directory has no `nomi.toml` is ``no module `csvdata`: go.mod replaces `csvdata` with ./macros/csvdata, which has no nomi.toml``. A declaration whose keyword the failed import would have brought reports nothing more. A selected name the file does not export is an error at the name: `file 'std/io' has no exported name 'nosuchname'`.
+- An import path that names no file is a compile-time error at the path, in every import form, whether or not the file uses the import: `import lib` with no `lib.nomi` reports ``no module `lib`: no file lib.nomi in this file's directory``. The message names the directory searched, relative to the importing file, and a hint names a sibling file the path is a misspelling of, or a file inside a directory the path names (`sub` is a directory, not a file). `import std/x` with no standard library module `x` is the same error. When `go.mod` requires a module the Go module cache does not hold (§31), the hint names it and says to run `nomi fetch`. When the path's first name is neither a file nor a directory there and is no misspelling of one, and the project's `go.mod` has no `require` line for a module of that name, the message says so too (``no module `csvdata`: no file csvdata.nomi in this file's directory, and go.mod has no `require` line for `csvdata` ``), with a hint to run `nomi add`: with the directory, when exactly one directory under the project root (three levels down at most) or beside it holds a Nomi module of that name (`` run `nomi add ../csvdata` to add the module in that directory ``), and with a module path or a directory otherwise; a `replace` of the name with no `require` gives `` go.mod replaces `csvdata` with ../csvdata but does not require it; run `nomi add ../csvdata` ``; a module `go.mod` requires whose directory has no `nomi.toml` is ``no module `csvdata`: go.mod replaces `csvdata` with ./generators/csvdata, which has no nomi.toml``. A selected name the file does not export is an error at the name: `file 'std/io' has no exported name 'nosuchname'`.
 - The `/`-joined segments always name the file: `import utils/inner.Thing` needs `utils/inner.nomi`, and is not a lookup of `inner` inside `utils.nomi`.
 - Files cannot be reopened or split across files
 - Importing `http` does not import `http/request` — each must be imported separately. A facade file can flatten this for its own consumers by re-exporting the items they need (`pub import http/request.{Request, get}` in `http.nomi` lets consumers write `import http.{Request, get}`); it cannot re-export the file `request` itself (see §3 *Re-exporting imported names*).
@@ -7709,7 +7709,7 @@ A writer over a file is buffered: `Writer.flush(w)` sends what it holds on, and 
 
 The functions reach the file system the running call is given. A native program and a `wasip1/wasm` module reach the operating system's (under WASI, the directories the runner opens for it). A `js/wasm` module reaches one in memory, whose working directory is `/work`: empty under Go's Node loader, and seeded by `run`'s `files` option in the browser (§25, *Web pages*). Inside `fs_testing.run` (§36) every call reaches that call's sandbox. Tasks reach the file system of the frame they were started on.
 
-`std/path` reads paths as text and never touches the file system, so a typed literal's handler and a macro may call it. A path uses `/` on every operating system; on Windows std/fs accepts `\` too and answers `/`, and a drive is written `C:/Users`. `path.join(base, name)` and `path.join_all(parts)` join with `/` and clean; `path.clean(p)` is Go's `path.Clean` (repeated `/`s, `.` and `..` resolved by reading the text, `"."` for an empty path); `path.parent(p) -> Maybe<String>`, `path.base(p)`, `path.extension(p) -> Maybe<String>` (`Some("gz")` for `log.tar.gz`, `None` for `.bashrc`) and `path.stem(p)` take a path apart; `path.absolute?(p)` is a leading `/` or a drive; `path.relative(from, to) -> Maybe<String>` is the path from one directory to another; and `path.match?(pattern, p)` matches a glob a name at a time, `*` and `?` within a name, `[a-z]` and `[!abc]` sets, `**` any number of names, a name starting with `.` only by a pattern name starting with `.`.
+`std/path` reads paths as text and never touches the file system, so a typed literal's handler may call it. A path uses `/` on every operating system; on Windows std/fs accepts `\` too and answers `/`, and a drive is written `C:/Users`. `path.join(base, name)` and `path.join_all(parts)` join with `/` and clean; `path.clean(p)` is Go's `path.Clean` (repeated `/`s, `.` and `..` resolved by reading the text, `"."` for an empty path); `path.parent(p) -> Maybe<String>`, `path.base(p)`, `path.extension(p) -> Maybe<String>` (`Some("gz")` for `log.tar.gz`, `None` for `.bashrc`) and `path.stem(p)` take a path apart; `path.absolute?(p)` is a leading `/` or a drive; `path.relative(from, to) -> Maybe<String>` is the path from one directory to another; and `path.match?(pattern, p)` matches a glob a name at a time, `*` and `?` within a name, `[a-z]` and `[!abc]` sets, `**` any number of names, a name starting with `.` only by a pattern name starting with `.`.
 
 ## 25. Compilation
 
@@ -8680,7 +8680,7 @@ The `nomi` CLI is the single tool:
   listed as `ok <file> (through <importer>)`; a file nothing there imports
   is checked on its own.
   A failed check of a directory prints `FAIL <file>` for each file that
-  holds errors, a file the program imports or an input a macro read, with
+  holds errors, a file the program imports or a message catalog, with
   its errors below it, and an error two programs share once.
 - `nomi build <file> [-o <binary>] [--target <goos>/<goarch>]` — one
   executable: nomi-vm with the program's IR appended. It runs at
@@ -8699,10 +8699,14 @@ The `nomi` CLI is the single tool:
   folder on localhost, rebuilding and reloading the page when the source
   changes and reloading it when a static file changes.
 - `nomi fmt [-w|-l|-d] <paths>` — format Nomi source.
-- `nomi expand <file>` — print what the file's declarations written with a
-  macro's keyword expand to (see §45).
-- `nomi tool <module> <name> [args]` — run a module's tool,
-  `tools/<name>.nomi`, with every effect (see §45).
+- `nomi tool <module> <name> [args]` — run a module's tool: the program
+  `tools/<name>.nomi` at the module's root, which its `entry_points` list,
+  with the arguments after its name. It is an ordinary program with every
+  effect, run in the current directory, and runs only when someone runs it.
+  `<module>` is the current module's name or one its `go.mod` requires. It
+  is how a module ships a code generator, such as sqlkit's `nomi tool
+  sqlkit generate` (§43), which writes ordinary `.nomi` files a program
+  commits.
 - `nomi new <module path> [dir]` — start a module in `dir` (a new
   directory named for the path's last element when left out): a
   `nomi.toml` whose `name` is that element without a `/vN` suffix, written
@@ -12135,391 +12139,31 @@ A top-level declaration that starts with a keyword and a name is a
 **keyword declaration**, read by one rule whatever the keyword:
 
 ```
-[pub] [file.]keyword[!] name [(params)] [-> type] [[Tag]raw body]
+[pub] keyword name [(params)] [-> type] [raw body]
 ```
 
 Each part after the name may be left out: `message cart_items(count: Int)
-`...``, `noun item `...``, `sqlkit.database! main` and ``sqlkit.query!
-orders(user_id: Int) Sql`SELECT ...` `` all fit it. A keyword and a name in
-a row start nothing else at the top of a file, and a line break between
-them ends a statement. The name is snake_case, or, after a keyword marked
-with `!` or qualified by its file, a type name, since a macro may declare a
-type: ``pub choices.one_of! Size `small medium large` `` and ``one_of! Size
-`small` `` fit the rule too. An unmarked, unqualified keyword before a type
+`...`` and `noun item `...`` fit it. A keyword and a name in a row start
+nothing else at the top of a file, and a line break between them ends a
+statement. The name is snake_case: `message Hi` is `` the name of a
+`message` is snake_case, not the type name `Hi` ``, and a name before a type
 name starts no declaration, so `pub strct Point` is `` `strct` declares
-nothing: a type is declared with `struct`, `enum` or `type`, and a macro's
-declaration marks its keyword with `!`: `strct! Point` ``, and `message Hi`
-is `` the name of a `message` is snake_case, not the type name `Hi` ``. The body is a backtick raw string, and may be a
-typed literal's raw form: a tag written right before the opening backtick
-names the body's language, so editors highlight it as they highlight that
-typed literal (`Sql` as SQL). The tag is not a type and needs no import.
+nothing: a type is declared with `struct`, `enum` or `type` ``. The body is
+a backtick raw string.
 
 The keyword decides what the declaration means. `message` and `noun` are
-built-in declarations (§41, *Messages* and *Nouns and agreement*), never
-macros, written bare and unmarked; their body
-is MessageFormat 2 and takes no tag (`` a `message` body is MessageFormat 2 text and takes no tag: remove
-`Mf2` ``), and `message!` is `` `message` is built in; write it without `!`
-``. Any other keyword is a macro's (§45), marked with a `!` written
-against it, so a reader can tell that a library expands the declaration:
-qualified by the file it comes from (`sqlkit.query!`), or bare after an
-item import. A macro's keyword written without its `!` is the error ``
-`sqlkit.query` is a macro, so it is written `sqlkit.query!`
-``, and a keyword nothing declares is `` unknown declaration keyword
-`database!` ``. `nomi fmt` prints each part that was written, the `!` and
-the tag against what they mark.
+the keywords Nomi knows (§41, *Messages* and *Nouns and agreement*). Their
+body is MessageFormat 2 and takes no tag (`` a `message` body is
+MessageFormat 2 text and takes no tag: remove `Mf2` ``). Any other keyword
+is the error `` unknown declaration keyword `database` ``. `nomi fmt`
+prints each part that was written.
 
-## 45. Macros
+Nomi has no macros. Code a library would generate from data, such as
+functions from SQL queries or an enum from a list of words, is written by a
+tool the library ships (`nomi tool`, §*CLI*) into ordinary `.nomi`
+files that a program imports and commits.
 
-A library adds a declaration keyword with a **macro**: Nomi code that
-the compiler runs while it checks a program, which expands each declaration
-written with the keyword into ordinary Nomi declarations. The keyword's
-declarations are keyword declarations (§44), so the
-grammar, the formatter and the editors need no change per keyword.
-
-### Declaring a macro
-
-A module declares the keyword and the type whose impls expand it, and
-implements `Macro` from `std/macro` for the type in the same file:
-
-```nomi
-import std/macro.{ExpandCall, Expansion, Macro, Source}
-
-/// A function that answers 42.
-pub macro answer: Answer
-
-type Answer
-
-impl Macro for Answer {
-    fn expand(call: ExpandCall) -> Expansion {
-        decl = call.decl
-        visibility = if decl.public { "pub " } else { "" }
-
-        Source.new()
-        |> Source.add("${visibility}fn ${decl.name}() -> Int {\n    42\n}\n")
-        |> Source.expansion()
-    }
-}
-```
-
-`macro name: Type` names the keyword and the type; the type must be one
-the file declares, and the file must implement `Macro` for it:
-`` `Answer` implements no `Macro` in this file, so the macro
-`answer` has nothing to run `` otherwise. `expand` is the one function
-an impl must write: `request`, which says what to read, has a default
-that asks for nothing, so a macro writes it only when it reads files or
-other declarations (csvdata's `table`, below, asks for its CSV file). A
-`pub` macro is part of the module's public surface, as a `pub` function
-is.
-
-### Using one
-
-A file imports the macro's file from a module its `go.mod` requires
-(`nomi add ../csvdata` adds one in a directory), and writes declarations with the keyword qualified by it and marked with
-`!`, as it calls a function of the file (`io.print`):
-
-```nomi
-import csvdata
-
-/// Exchange rates to the euro, in basis points.
-pub csvdata.table! rate(code: String) -> Maybe<Int> `rates.csv`
-```
-
-A macro's declaration states the type of what it declares, so a reader
-of the declaration sees the real signature, and the compiler holds the
-expansion to it (*What an expansion declares*, below): `rate` answers `None`
-for a code the table does not have, so its declaration says `->
-Maybe<Int>`, and csvdata refuses `-> Int` with `` a table answers `None`
-for a missing key, so write `-> Maybe<Int>` ``.
-
-The qualifier is the file API object the import binds (§14): `csvdata`
-after `import csvdata` (the module's root file `csvdata.nomi`), `ck`
-after `import csvdata as ck`, `tables` after `import csvdata/tables`. A
-qualifier no import binds is `` `kit` names no imported file, so
-`kit.table!` names no macro ``, and a keyword the file does not
-declare as a `pub macro` is `` file `csvdata` has no macro
-`tabel` ``, whose hint lists the file's macros. As with a
-function, an item import brings the keyword in bare instead: after `import
-csvdata.table` the declaration is `pub table! rate(...)`, and
-the import may rename it (`import csvdata.{table as csv}`, then
-`csv! rate(...)`); the usual rules for an item import apply, so an
-unused or clashing one is an error. Nomi's own `message` and `noun` are
-never qualified. A module cannot use a macro it declares, as a Rust crate
-cannot use its own procedural macros: the compiler runs a macro's code
-before it checks the module that uses it, so the declaration is the error
-`` `table` is a macro this module declares, and a module cannot
-use its own macros ``. A file in no module (no `nomi.toml` above it)
-cannot use a macro.
-
-### What a macro is given
-
-The compiler builds the macro's file as a program of its own and runs
-two of its impl's functions. Each takes one record, so a macro reads only
-the fields it uses. `request` is given a `RequestCall`, the `decl` and
-`config` below, and answers what to read: `files`, paths or globs
-(`data/*.csv`) from the declaring module's root, and `sites`, keywords
-whose declarations in the module the macro wants to know. Each is empty
-unless the macro names some (`#Request{files: [path]}`), and the default
-`request` answers `#Request{}`. `expand` is then given an `ExpandCall`,
-whose fields are:
-
-- `decl`, the `Declaration` as the parser read it: its keyword (alone,
-  `table`, with no qualifier or `!`), name, visibility, parameters
-  and result type as written (`TypeText`: the text, which the macro
-  never resolves, and where it is), its raw body (`Body`: the text without
-  the indentation a multi-line body's lines share, where each line starts,
-  so `Body.span_at` places a part of it, its tag, `Some("Sql")` for
-  ``Sql`...` `` and `None` for an untagged body, and the tag's span,
-  `tag_span`), its doc comment, the declaring file's path from the module
-  root, the keyword's position, its `!` included (`span`), and the name's
-  (`name_span`), wherever the parser read it. A macro that wants
-  a tag, or none, says so with `Expansion.error` at the tag or the body:
-  csvdata's `table` body is a path, so ``Csv`rates.csv` `` is `` a
-  table's body is the path of its CSV file and takes no tag: remove
-  `Csv` ``, under `Csv`;
-- `config`, the table of the declaring module's `nomi.toml` named after the
-  macro's module (`[csvdata]`), as `Json`, `Json.Null` when there is
-  none. Nomi reads two tables of `nomi.toml` itself, `[module]` and
-  `[i18n]`, so a macro of a module named `module` or `i18n` cannot be
-  used: a declaration with its keyword is the error `` the macro `gen`
-  cannot be used: its module is named `i18n`, so its settings would be
-  nomi.toml's `[i18n]` table, which is Nomi's own ``, and declares
-  nothing;
-- `inputs`, each requested file that exists, with its text. A path or glob
-  that leaves the module root, by `..` or a symbolic link, is an error at
-  the declaration, and nothing outside it is read;
-- `sites`, the declarations of the requested keywords in the module's
-  files, each with its name, file and position.
-
-A `Span` is a file's path from the module root, and a line, column, end line
-and end column, columns counting bytes. A macro reads its body and inputs
-as `String`s, so it finds a piece by its offsets, counted in graphemes as
-`String.slice` counts them, and `std/macro` turns the offsets into a span:
-`Body.span_at(body, start, end)` for a piece of the body, on as many lines
-as it covers, `Input.span_at(input, start, end)` for a piece of an input,
-and `Span.on_line(file, line, text, start, end)` for a piece of a line
-`text` of an input that the macro reads line by line, as a CSV cell is
-placed. `Span.line` is a whole line.
-
-### What it answers
-
-`expand` answers an `Expansion`: Nomi source text, a span map from byte
-ranges of the source to the spans the user wrote they were made from (each
-with an optional hint), and diagnostics. Each has a default, so
-`#Expansion{diagnostics: problems}` declares nothing and reports
-`problems`. `Source` writes the source piece by piece and keeps the map:
-`Source.add` adds text, `Source.mapped` text that was made from a span
-(with `hint: Some(...)` added to an error in it), and
-`Source.string_literal` a string copied from the input, written as the
-Nomi string literal that reads back as it (`String.to_literal`: quoted,
-with `\n`, `\r`, `\t`, `\\`, `\"` and `\${` escaped and `\u{...}` for any other
-character that is not printable), so a CSV cell holding a tab, a quote or
-`${` is the string the file holds. `pascal_case` and `snake_case` name
-what a macro makes from its input's words (`extra_large` is
-`ExtraLarge`, `HTTPServer` is `http_server`). The checker checks the
-source as part of the declaring file:
-
-- Its top-level names join the file's: a call of `tables.rate("usd")`
-  reaches the function a `table` in `tables.nomi` declares, and the
-  function with the declaration's name is at the declaration's name for go to
-  definition and hover. A declaration whose name is a type name declares
-  that type: ``pub choices.one_of! Size `small medium large` `` expands to
-  `pub enum Size` with the variants `Small`, `Medium` and `Large`, which
-  another file imports (`import sizes.Size`) and matches on as any enum
-  (`Size.Small -> 8`). Go to definition on `Size` goes to the
-  declaration's name, and on `Size.Small` to the word `small` the macro
-  mapped it from. The `Declaration` says nothing more: a macro that
-  declares a type reads the case of `name` itself, and reports a
-  snake_case name with `Declaration.error`. A `pub` name it declares is public, which another
-  file reaches through the declaring file; any other is private to the
-  declaring file, which may use it. An expansion may declare names besides
-  the declaration's own (sqlkit's `database! main` declares a struct per
-  table), and a macro names such a helper after the declaration
-  (`rate_rows`) so that two declarations in a file do not collide.
-- A name the source declares that the file declares or imports too is an
-  error at the file's declaration, ``  `helper` is declared here and by
-  `gen! answer` on line 6 ``, and one that another declaration's expansion
-  in the file declares is an error at the later declaration, ``  `helper`
-  is declared by `gen! two` here and by `gen! one` on line 6 ``. Either
-  way the expansion that collides declares nothing, so the file's own
-  declaration keeps its meaning, and the program reports the collision
-  alone, as it reports a declaration the macro declined. Expansions in
-  two files never collide: each file is its own scope.
-- The source may start with whole-file imports (`import std/strings`),
-  which only it sees, under names the file's code cannot write; an import
-  with selected names is an error.
-- The source names only what it declares, what its own imports bring, the
-  prelude, and what the declaration writes: the names of its parameter and
-  result types (`Maybe<User>` in `sqlkit.query! user(id: Int) ->
-  Maybe<User>`, which the expansion returns, through the file's import of
-  `User`), and a name of its body that the macro copies into the source
-  with `Source.mapped`. A bare name in the source that reaches any other
-  declaration or import of the declaring file is an error at the
-  declaration, `` the macro `gen` (module genkit) expanded `gen! answer` to
-  code that names `helper`, which this file declares on line 8: a macro's
-  code names only what it declares, what its own imports bring and what
-  the declaration writes, a defect in the macro ``. So a macro's code means
-  the same in every file that uses it, whatever else the file declares.
-  A local binding, a parameter or a type parameter of the source is its
-  own, whatever the file declares. A type the declaration writes is the
-  file's use of its import, whether or not the expansion names it, so an
-  import that only a declaration's types need is not unused.
-- An error the checker reports inside a mapped range is reported at the
-  range's span, with its hint: a Float cell in an Int table is
-  `` case branch type mismatch: expected Maybe<Int>, got Maybe<Float> `` at
-  the cell in the CSV file, with the hint the macro mapped the cell
-  with. The range's hint comes before the checker's own, since it is about
-  what the user wrote and the checker's are about the generated code. An
-  error outside every range is a defect of the macro, reported
-  at the declaration as `` the macro `table` (module csvdata) expanded
-  `csvdata.table! rate` to code with an error, a defect in the macro: ... ``,
-  and a source that does not parse is likewise reported at the declaration.
-  A location an error refers to (the return type a mismatch names) moves
-  the same way: to the span its range was made from, or else to the
-  declaration's name, its note saying it is in the code the macro
-  generated. No position inside the generated source is ever shown.
-- A diagnostic the macro reports is reported at its span: in the
-  declaring file, or in an input file, where the language server publishes
-  it on that file.
-
-### What an expansion declares
-
-The declaration says what the expansion declares, and the compiler checks
-the expansion against it after the macro runs:
-
-- A declaration whose name is a type name (`one_of! Size`) declares a type
-  of that name: a struct, an enum, a distinct type, a type alias or an
-  interface.
-- One that writes a parameter list or a result type (`table! rate(code:
-  String) -> Maybe<Int>`, `query! order_counts()`) declares a
-  function of that name. The function's parameters end with the
-  declaration's: the same names and types, in the same order, and a macro
-  may put parameters of its own before them, which it documents (sqlkit's
-  generated functions take a leading `conn: sql.Conn`). When the
-  declaration writes a result type `T`, the function returns `T` or
-  `Result<T, E>` for any `E` (sqlkit's queries return `Result<T,
-  sql.Error>`). One that writes no result type leaves the result to the
-  macro.
-- One that writes neither (`database! main`) names what the macro makes,
-  and need not declare anything of its name.
-
-What the declaration names is `pub` exactly when the declaration is. Types
-compare as the checker resolves them, so `sqlkit.Rows<Orders>`, written
-through the expansion's own import, is the `Rows<Orders>` a declaration
-writes after `import sqlkit.Rows`. A declaration's other names (sqlkit's
-row structs) are the macro's to name and to make public or not.
-
-What the declaration names also carries the declaration's doc comment: the
-compiler attaches it, in place of any doc comment the macro wrote there, so
-a macro does not copy `decl.doc`, and `nomi expand` prints the expansion
-with it.
-
-An expansion that breaks any of these is a defect in the macro, reported
-at the declaration with what it expected and what the expansion declares:
-`` the macro `hello` (module greet) expanded `greet.hello! say -> Int` to
-`pub fn say() -> String`: its result should be `Int`, a defect in the macro
-``, `` ... to `fn say() -> Int`: it should be `pub`, as the declaration
-is ``, `` ... to code that declares no function `say` ``, `` ... to `pub fn
-say(name: String, loud: Bool) -> Int`: its parameters should end with the
-declaration's, `name: String` ``, `` ... its parameter `name` should be
-`String` ``, `` the macro `one_of` (module choices) expanded `choices.one_of!
-Size` to code that declares no type `Size` ``. The program reports it
-alone, as it reports a declaration the macro declined, so a call of the
-function elsewhere is not an error too.
-
-### Declining a declaration
-
-`Declaration.error(decl, message)` is an expansion that declares nothing and
-reports `message` at the declaration's keyword, and `Expansion.error(span,
-message)` one that reports it at a span the macro has, such as the result
-type's or the tag's. When a macro answers diagnostics
-and no source for a declaration, the declaration declares nothing, and
-the program's other errors (an import of a name it would have declared, a
-call of its function) only follow from that. A program with such a
-declaration reports the diagnostics of its macro declarations, and
-their macros' whole-module checks, alone, as a syntax error in an
-imported file is reported alone. A macro that keeps a declaration's
-signature while reporting an error about it (sqlkit's query whose SQL
-changed since the snapshot) answers source and diagnostics both, and the
-program's errors are reported beside its own.
-
-### How it runs
-
-The macro runs on the VM, in the sandbox a backtick typed literal's
-handler runs in (§16, *Typed literals*): a `request` or `expand` that can reach an effect
-(output, files, the network, the clock, randomness, tasks, channels, the
-running app's fields) is refused before it runs, at the declaration, as
-`` the macro `table` (module csvdata) could not expand `csvdata.table!
-rate`: its `expand` has effects, which a macro may not have while a
-program is checked (...) ``. Each run is held to a budget of 20,000,000
-steps (calls, backward branches and iteration elements) and a growth of
-the heap of 1 GiB; one that passes either, or faults, is an error at the
-declaration that says which: `` `expand` did not finish within its budget
-of 20,000,000 steps (calls, backward branches and iteration elements) ``.
-Those two decide whether a run succeeds, and neither depends on how fast
-the machine is, so a declaration that expands on a laptop expands on a
-slow build server, and a cached expansion is what any machine would
-answer. The compiler also stops a run still going after two minutes, far
-longer than the whole step budget takes, as a guard against a step that
-takes far longer than any should; that is reported as an internal failure,
-not as the macro's answer, is never cached, and the next check runs the
-macro again. A declaration whose run is refused or stopped, or whose
-macro's module does not check, declares nothing, and the program reports
-it alone, as it reports one the macro declined: `` the macro `one_of`
-(module choices) could not expand `choices.one_of! Size`: its module
-does not check: ... `` at the declaration, beside the macro module's own
-errors in its files, and no error at a use of what it would have
-declared. So `nomi check`, `nomi fmt` and the language server run no
-code that acts outside the VM, whatever a checkout's macros are. The code
-a macro writes runs with the program's effects, as any library's code
-does.
-
-An expansion is a function of what it read: the compiler's version, the text
-of every file the macro's program is built from, the declaration, the
-configuration, the requested files' paths and texts, and the sites. The
-compiler caches each expansion under all of them, in memory, so a check runs
-a macro only when one changed. Nothing is kept on disk, so each run of
-`nomi check`, `nomi run` or `nomi build` runs every macro the program
-uses. Every file an expansion read, the
-macro's own source among them, is an input of the declaring file: the
-language server expands the declaration again when one changes, and an
-edit to a table that keeps what the expansion declares rechecks the
-declaring file's bodies alone.
-
-### Whole-module checks and the editor
-
-Two interfaces of `std/macro` are optional, and their functions take one
-record too. A `ProgramCheck` impl's `check_all` is given a `CheckCall`
-(`decls`, `config`, `inputs`) and runs once over every declaration of the
-keyword in a program's files, with the files their requests read, for what
-no one declaration decides (two tables reading one file). A `Navigation`
-impl answers the language server inside a declaration's body, on the VM
-with the same limits: `hover`, `definition` and `complete` are given a
-`NavigationCall` (`decl`, `config`, `inputs`, and the position's `line`
-and `col`), and `actions`, given an `ActionsCall` (`decl`, `config`,
-`inputs`, `diagnostic`), answers the quick fixes for a diagnostic the
-macro reported. Each of the four has a default that answers nothing
-(`None` or `[]`), so an impl writes only the ones it answers: a macro
-that offers only quick fixes writes `actions` alone. A fix is
-a list of edits to the declaring file or an input, and optionally a `Tool`
-of the macro's own module to run: choosing such a fix runs `nomi tool
-<module> <name> <args>` in the declaring module's root, shows what it
-printed, and checks the open files again with what it wrote. The language
-server runs a tool only when someone chooses the fix that names it, so
-sqlkit's fix for a query the snapshot does not describe yet runs its
-`prepare` tool.
-
-### `nomi expand` and `nomi tool`
-
-`nomi expand <file>` prints what each of the file's macro declarations
-expands to, formatted, with what the macro reports. `nomi tool <module>
-<name> [args]` runs the module's tool, the program `tools/<name>.nomi` at its
-root, which its `entry_points` list: an ordinary program with every effect,
-run in the current directory, for a macro's work that needs a
-database, the network or files, such as writing a file the macro then
-reads. A tool runs only when someone runs it. `<module>` is the current
-module's name or one its `go.mod` requires.
-
-## 46. Open Design Questions
+## 45. Open Design Questions
 
 1. **Exhaustive struct pattern opt-in.** Struct pattern matching is partial by
    default: unmentioned fields are ignored. A `!..` marker could opt into

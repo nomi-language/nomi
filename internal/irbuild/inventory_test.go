@@ -41,7 +41,6 @@ var stdlibInventory = []stdModuleRow{
 	{module: "duration"},
 	{module: "dynamic"},
 	{module: "equatable"},
-	{module: "macro"},
 	{module: "float"},
 	{module: "fs"},
 	{module: "fs_host"},

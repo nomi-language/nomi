@@ -166,7 +166,6 @@ func (s *Session) Check(src string) (*Checked, error) {
 	}
 	lowering.Lock()
 	defer lowering.Unlock()
-	cfg.macros.held.Store(true)
 	prog, err := irbuild.AnalyzeVirtual(replModule, src, fc)
 	if err != nil {
 		return nil, err

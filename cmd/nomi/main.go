@@ -95,10 +95,8 @@ const usage = `usage:
                                         programs in it in a browser or Node
   nomi dap                              serve the Debug Adapter Protocol on stdin and
                                         stdout, for an editor's debugger
-  nomi expand <file>                    print what the file's declarations written
-                                        with a macro's keyword expand to
-  nomi tool <module> <name> [args]      run a module's tool, tools/<name>.nomi:
-                                        a macro's work that needs effects
+  nomi tool <module> <name> [args]      run a module's tool, tools/<name>.nomi,
+                                        such as a code generator
   nomi messages accept <locale> <msg>   mark a locale's translation of a message
                                         current, recording the message's text as
                                         the source it was translated from
@@ -225,11 +223,6 @@ func main() {
 			os.Exit(1)
 		}
 		os.Exit(dap.RunTerminal(os.Args[2], os.Stdin, os.Stdout))
-	} else if command == "expand" {
-		if err := runExpand(os.Args[2:], os.Stdout); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
 	} else if command == "tool" {
 		if err := runTool(os.Args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -388,7 +381,7 @@ func runCheck(path string) error {
 
 // writeCheckFailure writes the failed check of the program entry: a
 // `FAIL <file>` line for each file that holds errors (a file the entry
-// imports, or an input a macro read), in the order its first error
+// imports, or a message catalog), in the order its first error
 // comes, with that file's errors below it. An error an earlier entry's
 // check already printed is not printed again (reported keeps them); an
 // entry whose errors were all printed says so. A failure that is not a

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
-records 52
-declared-cases 580
+records 51
+declared-cases 569
 failing 0
 C assertions
 E 0
@@ -489,21 +489,6 @@ H c6f2113efec00b65698dc88633bbe444211b9005ce9d85df8738b9a186ac8639
 T ok interface Localize
 T ok enum NumberParseError
 T ok NumberParseError.to_string (impl Display for NumberParseError)
-C macro
-E 0
-N 11
-H fe77473709067abb0648a3917486c7355d08bc3373e0d9f2a45da7be6042bf18
-T ok Span.on_line
-T ok Span.line
-T ok Body.span_at
-T ok Input.span_at
-T ok Input.find
-T ok Expansion.error
-T ok struct Source
-T ok Source.string_literal
-T ok macro.config
-T ok macro.pascal_case
-T ok macro.snake_case
 C maps
 E 0
 N 13

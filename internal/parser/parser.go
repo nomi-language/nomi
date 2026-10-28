@@ -1233,9 +1233,8 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 					return p.parseKeywordDecl(true)
 				}
 				if kw := p.peek(); p.peekAt(1).Type == token.TYPE_IDENT {
-					// `pub strct Point`, or a macro's keyword missing its
-					// `!` before a type name (startsKeywordDecl).
-					return nil, errorAt(kw.Line, kw.Col, "`%s` declares nothing: a type is declared with `struct`, `enum` or `type`, and a macro's declaration marks its keyword with `!`: `%s! %s`", kw.Lexeme, kw.Lexeme, p.peekAt(1).Lexeme)
+					// `pub strct Point`.
+					return nil, errorAt(kw.Line, kw.Col, "`%s` declares nothing: a type is declared with `struct`, `enum` or `type`", kw.Lexeme)
 				}
 				return nil, errorAt(pubTok.Line, pubTok.Col, "'pub' is not valid before %s", tokenShown(p.peek()))
 			}
@@ -9582,8 +9581,6 @@ func attachDoc(node ast.Node, doc string) bool {
 		n.Doc = doc
 	case *ast.KeywordDecl:
 		n.Doc = doc
-	case *ast.MacroDecl:
-		n.Doc = doc
 	default:
 		return false
 	}
@@ -9660,85 +9657,47 @@ func (p *Parser) parseOnceBinding(public bool) (ast.Node, error) {
 // ---------------------------------------------------------------------------
 
 // startsKeywordDecl reports whether the cursor is at a keyword
-// declaration's keyword: two names in a row (`message hi`), a name marked
-// with `!` and a name (`query! user`), or either with the keyword
-// qualified (`sqlkit.query! user`). The declared name may be a type name
-// (`choices.one_of! Size`, `one_of! Size`) when the keyword is marked or
-// qualified: a macro's declaration may declare a type. An unmarked,
-// unqualified name before a type name is not one, so a misspelled
-// declaration keyword (`strct Point`) keeps its own error.
+// declaration's keyword: two names in a row (`message hi`). A name before
+// a type name is not one, so a misspelled declaration keyword
+// (`strct Point`) keeps its own error, except after `message` and `noun`,
+// whose declaration's error it is: they name a function and a value.
 func (p *Parser) startsKeywordDecl() bool {
 	if p.peek().Type != token.IDENT {
 		return false
 	}
-	i := 1
-	if p.peekAt(1).Type == token.DOT && p.peekAt(2).Type == token.IDENT {
-		i = 3
-	}
-	if p.peekAt(i).Type == token.BANG {
-		i++
-	}
-	switch p.peekAt(i).Type {
+	switch p.peekAt(1).Type {
 	case token.IDENT:
-		return i > 1 || p.peekAt(1).Type == token.IDENT
+		return true
 	case token.TYPE_IDENT:
-		// `message` and `noun` name a function and a value, so a type
-		// name after them is their declaration's error.
-		return i > 1 || p.peek().Lexeme == "message" || p.peek().Lexeme == "noun"
+		return p.peek().Lexeme == "message" || p.peek().Lexeme == "noun"
 	}
 	return false
 }
 
 // parseKeywordDecl parses a declaration by the general rule
 //
-//	[pub] [module.]keyword[!] name [(params)] [-> type] [[Tag]raw body]
+//	[pub] keyword name [(params)] [-> type] [[Tag]raw body]
 //
-// with the cursor at the keyword, or at its qualifier. The grammar does not
-// know the keyword; the analysis decides what it means (ast.KeywordDecl).
-// It knows only that `message` and `noun` are built in, so they take no
-// `!`.
+// with the cursor at the keyword. The grammar does not know the keyword;
+// the analysis decides what it means (ast.KeywordDecl).
 func (p *Parser) parseKeywordDecl(public bool) (ast.Node, error) {
-	var modTok token.Token
-	if p.peekAt(1).Type == token.DOT {
-		modTok = p.peek()
-		p.advance() // consume the qualifier
-		p.advance() // consume DOT
-	}
 	kwTok := p.peek()
 	p.advance() // consume the keyword
-	marked := false
-	if bang := p.peek(); bang.Type == token.BANG {
-		if bang.Line != kwTok.Line || bang.Col != kwTok.Col+len(kwTok.Lexeme) {
-			return nil, errorAt(bang.Line, bang.Col, "a macro's keyword is marked with a `!` written against it: `%s!`", kwTok.Lexeme)
-		}
-		p.advance() // consume BANG
-		marked = true
-	}
 	nameTok := p.peek()
 	p.advance() // consume the name
-	if nameTok.Type == token.TYPE_IDENT && !marked && modTok.Lexeme == "" && (kwTok.Lexeme == "message" || kwTok.Lexeme == "noun") {
+	if nameTok.Type == token.TYPE_IDENT {
 		return nil, errorAt(nameTok.Line, nameTok.Col, "the name of a `%s` is snake_case, not the type name `%s`", kwTok.Lexeme, nameTok.Lexeme)
 	}
-	if kwTok.Lexeme == "macro" && modTok.Lexeme == "" && !marked {
-		return p.parseMacroDecl(public, kwTok, nameTok)
-	}
-	if marked && modTok.Lexeme == "" && (kwTok.Lexeme == "message" || kwTok.Lexeme == "noun" || kwTok.Lexeme == "macro") {
-		return nil, errorAt(kwTok.Line, kwTok.Col+len(kwTok.Lexeme), "`%s` is built in; write it without `!`", kwTok.Lexeme)
-	}
 	decl := &ast.KeywordDecl{
-		Module:     modTok.Lexeme,
-		ModuleLine: modTok.Line,
-		ModuleCol:  modTok.Col,
-		Keyword:    kwTok.Lexeme,
-		Marked:     marked,
-		Name:       nameTok.Lexeme,
-		Public:     public,
-		Line:       kwTok.Line,
-		Col:        kwTok.Col,
-		NameLine:   nameTok.Line,
-		NameCol:    nameTok.Col,
+		Keyword:  kwTok.Lexeme,
+		Name:     nameTok.Lexeme,
+		Public:   public,
+		Line:     kwTok.Line,
+		Col:      kwTok.Col,
+		NameLine: nameTok.Line,
+		NameCol:  nameTok.Col,
 	}
-	written := decl.QualifiedKeyword()
+	written := decl.Keyword
 	if !p.atEnd() && p.peek().Type == token.LPAREN {
 		p.advance() // consume LPAREN
 		params, paramsEnd, err := p.parseFuncParamList(kwTok)
@@ -9778,7 +9737,7 @@ func (p *Parser) parseKeywordDecl(public bool) (ast.Node, error) {
 			col := tok.Col - len(tok.Tag)
 			return nil, errorAt(tok.Line, col, "the body of a `%s` declaration is a raw string: write it between backticks", written)
 		}
-		if decl.BodyTag != "" && decl.Module == "" && (decl.Keyword == "message" || decl.Keyword == "noun") {
+		if decl.BodyTag != "" && (decl.Keyword == "message" || decl.Keyword == "noun") {
 			return nil, errorAt(decl.Body.Line, decl.TagCol(), "a `%s` body is MessageFormat 2 text and takes no tag: remove `%s`", decl.Keyword, decl.BodyTag)
 		}
 	}
@@ -9790,35 +9749,6 @@ func (p *Parser) parseKeywordDecl(public bool) (ast.Node, error) {
 		}
 	}
 	return decl, nil
-}
-
-// parseMacroDecl parses `[pub] macro name: Type` (ast.MacroDecl)
-// with the keyword and the name consumed.
-func (p *Parser) parseMacroDecl(public bool, kwTok, nameTok token.Token) (ast.Node, error) {
-	if p.atEnd() || p.peek().Type != token.COLON {
-		return nil, errorAt(nameTok.Line, nameTok.Col, "a `macro` declaration names the type whose impls expand it: write `macro %s: Type`", nameTok.Lexeme)
-	}
-	p.advance() // consume COLON
-	impl, err := p.parseTypeAnnotation()
-	if err != nil {
-		return nil, err
-	}
-	if !p.atEnd() {
-		switch tok := p.peek(); tok.Type {
-		case token.NEWLINE, token.SEMICOLON, token.BLANK_LINE, token.COMMENT, token.EOF:
-		default:
-			return nil, errorAt(tok.Line, tok.Col, "unexpected %s in a `macro` declaration; it is `macro name: Type`", tok.Lexeme)
-		}
-	}
-	return &ast.MacroDecl{
-		Name:     nameTok.Lexeme,
-		Public:   public,
-		Impl:     impl,
-		Line:     kwTok.Line,
-		Col:      kwTok.Col,
-		NameLine: nameTok.Line,
-		NameCol:  nameTok.Col,
-	}, nil
 }
 
 // ---------------------------------------------------------------------------

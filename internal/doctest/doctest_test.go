@@ -12,12 +12,13 @@ func TestInfoWords(t *testing.T) {
 	if len(blocks) != 7 {
 		t.Fatalf("expected seven blocks, got %d", len(blocks))
 	}
-	for i, want := range []bool{false, false, true, true, true, false, false} {
+	for i, want := range []bool{false, false, true, true, true, false, true} {
 		if got := blocks[i].Runs(); got != want {
 			t.Errorf("block %d (%v): Runs() = %v, want %v", i, blocks[i].Info, got, want)
 		}
 	}
-	for i, want := range [][]string{nil, nil, nil, {"ignore"}, nil, nil, nil} {
+	// `expand` is no word a block carries.
+	for i, want := range [][]string{nil, nil, nil, {"ignore"}, nil, nil, {"expand"}} {
 		if got := blocks[i].UnknownInfo(); !reflect.DeepEqual(got, want) {
 			t.Errorf("block %d: UnknownInfo() = %#v, want %#v", i, got, want)
 		}
