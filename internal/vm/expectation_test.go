@@ -21,6 +21,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/cldrfull"
@@ -1014,7 +1015,7 @@ func stageTourBlock(t *testing.T, dir, code string) string {
 			t.Fatalf("a tour block's Go bindings: %v", err)
 		}
 		if hosts != nil {
-			tourHosts.Store(entry, vm.HostTable(hosts))
+			tourHosts.Store(entry, hostadapt.ProjectTable(hosts))
 		}
 		return entry
 	}
@@ -1067,7 +1068,7 @@ func stageTourBlock(t *testing.T, dir, code string) string {
 		t.Fatalf("a tour block's Go bindings: %v", err)
 	}
 	if hosts != nil {
-		tourHosts.Store(entry, vm.HostTable(hosts))
+		tourHosts.Store(entry, hostadapt.ProjectTable(hosts))
 		for _, b := range tourgo.GoBindings(entryName, entrySrc, virtual) {
 			if !ffirun.IsStdPackage(b.ImportPath) {
 				if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module "+b.ImportPath+"\n"), 0o644); err != nil {

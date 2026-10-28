@@ -519,7 +519,12 @@ func newProgram(prog *irbuild.Program, res *irbuild.Result, declines map[string]
 		p.input = rt.NewInput(cfg.input)
 	}
 	p.hosts = append(p.hosts, compilerhosts.Table(prog.Root, prog.VirtualFiles))
-	p.hosts = append(p.hosts, cfg.hosts...)
+	// A project's and an embedder's tables answer under their keys'
+	// project names, so none of their keys answers a std crossing
+	// (hostadapt.ProjectTable).
+	for _, t := range cfg.hosts {
+		p.hosts = append(p.hosts, hostadapt.ProjectTable(t))
+	}
 	m := programManifest(prog.Root, cfg.manifest)
 	p.locales, p.webEmbedded = m.CarriedLocales(), m.WebLocales()
 	if p.locales != nil {

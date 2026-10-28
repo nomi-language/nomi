@@ -365,7 +365,13 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   options (`WithHosts`, `WithVirtualFiles`, `WithOutput`, `WithInput`, ...),
   `Program.Run`, `Program.Call`, `Program.Test`, and `Check`. The CLI, REPL,
   tour wasm and FFI wrapper all go through it. A plain user `host fn` or
-  `host type` is answered by an embedder's host table. An embedder's own
+  `host type` is answered by an embedder's host table, keyed by the
+  declaration's key (`frontend.HostKey`). A project's crossing, a `go`
+  binding's included, is named `hostadapt.ProjectName(key)`, and a machine
+  binds every table but std/compiler's under those names
+  (`hostadapt.ProjectTable`), so a project file named like a Go-backed std
+  module (`regex.nomi` binding `compile`) never shares a crossing with
+  std's rows (`TestHosts_AProjectFileNamedLikeAStdModuleRunsBesideIt`). An embedder's own
   files are a `vmhost.FileSystem` (`WithFileSystem`, `vmhost/filesystem.go`,
   adapted to stdio's `Backend`); `DiskFiles` and `NewMemoryFiles` are two.
 - **Go FFI.** A Nomi file declares `gopkg` handles and `go alias.Symbol`
