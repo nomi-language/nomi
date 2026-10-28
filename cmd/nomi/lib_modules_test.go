@@ -66,6 +66,9 @@ func TestLibModules(t *testing.T) {
 		shop := filepath.Join(root, "lib", "sql", "examples", "shop")
 		nomi(t, shop, "tool", "sqlkit", "generate", "--check")
 		passes(t, shop, "test", ".")
+		// The generated test reads the SQL under the module root, from
+		// wherever `nomi test` runs.
+		passes(t, root, "test", filepath.Join("lib", "sql", "examples", "shop"))
 	})
 	t.Run("sqlite's Go tests", func(t *testing.T) {
 		cmd := exec.Command("go", "test", "-count=1", "./...")

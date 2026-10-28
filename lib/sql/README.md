@@ -44,12 +44,11 @@ hand, from the repository root:
 ```
 nomi test lib/sql/sqlite
 nomi test lib/sql/sqlkit
+nomi test lib/sql/examples/shop
 go test -C lib/sql/sqlite ./...
 ```
 
-and `nomi tool sqlkit generate --check` and `nomi test .` in
-`lib/sql/examples/shop`, whose generated test reads the SQL from the
-directory it runs in.
+and `nomi tool sqlkit generate --check` in `lib/sql/examples/shop`.
 
 The SQLite driver's Go code builds into the program's runner the first time
 a program that uses it runs, with the `go` on `PATH` or the toolchain `nomi`

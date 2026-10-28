@@ -62,8 +62,9 @@ pub fn digest(inputs: List<Input>) -> String {
 }
 
 /// The digest of the `.sql` files in `migrations` and then in `queries`,
-/// as they are now, read from the directory the program runs in: what the
-/// generated test compares with the digest the generated files record.
+/// as they are now, by relative paths, which a test resolves under its
+/// module root: what the generated test compares with the digest the
+/// generated files record.
 pub fn current(migrations: String, queries: String) -> Result<String, String> {
     m = try read(migrations)
     q = try read(queries)

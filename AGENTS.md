@@ -284,7 +284,10 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   a name at a time). Each `rt.Frame` carries the backend it reaches as an
   opaque slot (`rt/files.go`): the machine's (`vm.Machine.WithFiles`,
   `vmhost.WithFileSystem`), else the build's (the disk natively, one
-  in-memory file system on js/wasm, `default_js.go`). `fs_testing.run` and
+  in-memory file system on js/wasm, `default_js.go`). `nomi test`, in
+  process and in a Go-FFI wrapper, gives a test file the disk with its
+  working directory at its module root (`vmhost.TestDir`,
+  `vmhost.DiskFilesAt` over `stdio.OSAt`). `fs_testing.run` and
   `fs.within` replace it for their body (`fs_host.run_on`, a VM intrinsic,
   `internal/vm/sandbox.go`, over an `rt.FileSystem`; `within`'s is
   `Backend.Within`), and tasks inherit it as they inherit `io.capture`. A

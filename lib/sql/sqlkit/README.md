@@ -27,8 +27,8 @@ starts with a header that says what it was generated from and records a
 SHA-256 digest of the inputs. Run `generate` after changing a migration or
 a query. `generate --check` in CI fails when a generated file is not what
 `generate` would write, and the generated test fails `nomi test` when a
-migration or query changed since; it reads the inputs from the directory
-`nomi test` runs in, so run it at the module root.
+migration or query changed since, wherever `nomi test` runs, since a test
+reads relative paths under its module root.
 
 See [`../examples/shop`](../examples/shop) for a whole program.
 

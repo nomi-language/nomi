@@ -7694,7 +7694,7 @@ A writer over a file is buffered: `Writer.flush(w)` sends what it holds on, and 
 
 ### Files
 
-`std/fs`'s functions take paths as `String`s and answer `Result<_, io.Error>`; an empty path or one holding a NUL byte is `InvalidPath`, and every error names the path as the program passed it. A relative path is resolved against the working directory, `fs.current_dir() -> Result<String, io.Error>`, which a program cannot change.
+`std/fs`'s functions take paths as `String`s and answer `Result<_, io.Error>`; an empty path or one holding a NUL byte is `InvalidPath`, and every error names the path as the program passed it. A relative path is resolved against the working directory, `fs.current_dir() -> Result<String, io.Error>`, which a program cannot change. Under `nomi test` a test file's working directory is its module root, the nearest directory at or above the file holding a `nomi.toml` (the file's own directory when there is none), so a test that reads its module's files by a relative path (`fs.read_text("data/rates.csv")`) reads the same files wherever `nomi test` runs.
 
 - `fs.read(path) -> Result<Bytes, io.Error>` and `fs.read_text(path) -> Result<String, io.Error>` read a whole file; bytes that are not UTF-8 are `InvalidText` with the offset from the file's start. A directory is `IsADirectory`.
 - `fs.write(path, data, mode: WriteMode = .Replace)` and `fs.write_text(path, text, mode: .Replace)` write one, `-> Result<Unit, io.Error>`. `WriteMode` is `Replace` (create, or empty an existing file), `ReplaceAtomically` (write a temporary file beside it and rename it over the path when the write ends, so a reader sees the old contents or the new; a write that fails leaves the old file), `Append` (create when missing, write at the end) and `New` (fail with `AlreadyExists` when something is at the path). A new file's permissions are `0o644`, and an atomic write keeps the old file's. A write into a missing directory is `NotFound` naming the directory.
@@ -8668,6 +8668,8 @@ The `nomi` CLI is the single tool:
   — run tests in a `.nomi` file or discover tests under a directory;
   `--watch` runs them again on every change, and a test that runs longer
   than `--timeout` (10 seconds unless given) is stopped and fails; see §36.
+  A test file's std/fs calls take a relative path under its module root,
+  wherever the command runs (§24, *Files*).
 - `nomi` — the REPL.
 - `nomi check <path>` — type-check and compile without running; code
   the program reaches that the compiler cannot lower is the error at its
