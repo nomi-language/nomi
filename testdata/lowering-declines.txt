@@ -88,15 +88,10 @@ d	gen.importGenericInstance | false | !src.lowerable#1	foreigngeneric.go:59	-	ne
 d	gen.importGenericInstance | false | !d.lowerable#1	foreigngeneric.go:67	-	needs a cached mirror of an unlowerable foreign generic instance; no reproducer found
 b	gen.importGenericInstance | false | o == nil#1	foreigngeneric.go:74	-	instanceOwner is nil only for a template that is not another file's, which importGenericInstance is never asked for
 d	gen.importGenericInstance | false | !d.lowerable#2	foreigngeneric.go:88	-	needs a foreign generic instance whose mirror is unlowerable; lib.Box<Unit>/Holder<Int> etc. lower
-a	gen.genericTemplateNamed | false | !ok#1	foreigngeneric.go:147	expect,irbuild	a generic typealias written bare whose target is not its declaration with the alias parameters in order is the checker's arity error (`IntSecond` expects 1 type argument, got 0)
-a	gen.foreignTemplate | false | g.reg == nil#1	foreigngeneric.go:193	expect,irbuild,projectgen,vmhost	
-a	gen.foreignTemplateAt | false | g.reg == nil ¦¦ origin == ""#1	foreigngeneric.go:212	irbuild	
-d	gen.foreignTemplateAt | false | tpl == nil ¦¦ tpl.decl == nil#1	foreigngeneric.go:223	-	both callers pass the origin and name of a generic struct or enum the checker resolved in another file, which holds a template for each module-level one; only an instance of another file's block-local generic could miss, and the one way found to carry one across, a `pub once` of a block-local type, is the checker's `public once binding exposes private type Box, which is declared inside a body`
-b	gen.foreignTemplateAt | false | o == nil ¦¦ o.unit != unit#1	foreigngeneric.go:227	-	defensive fence: every module-level generic declaration is registered in reg.byDecl under its own unit, so a template found in unit has an owner there
-a	gen.foreignTemplateAt | false | unguarded#1	foreigngeneric.go:231	irbuild	
-a	gen.foreignTemplateOf | false | o == nil ¦¦ o.unit == g.fileUnit#1	foreigngeneric.go:238	expect,irbuild,projectgen,vmhost	
-b	gen.foreignTemplateOf | false | src == nil#1	foreigngeneric.go:245	-	defensive fence: every unit has a gen in the registry after ensureTypes succeeds
-a	gen.foreignTemplateOf | false | tpl == nil#1	foreigngeneric.go:249	expect,irbuild,projectgen,vmhost	
+a	gen.foreignTemplate | false | g.reg == nil#1	foreigngeneric.go:168	expect,irbuild,projectgen,vmhost	
+a	gen.foreignTemplateOf | false | o == nil ¦¦ o.unit == g.fileUnit#1	foreigngeneric.go:213	expect,irbuild,projectgen,vmhost	
+b	gen.foreignTemplateOf | false | src == nil#1	foreigngeneric.go:220	-	defensive fence: every unit has a gen in the registry after ensureTypes succeeds
+a	gen.foreignTemplateOf | false | tpl == nil#1	foreigngeneric.go:224	expect,irbuild,projectgen,vmhost	
 b	gen.checkedRefKinds | false | g.fa == nil#1	funcref.go:62	-	defensive fence: g.fa is set for every program file the builder lowers
 b	gen.checkedRefKinds | false | sym == nil#1	funcref.go:67	-	the checker records a Reference at every resolved callee/function-value position
 b	gen.funcTypeKinds | false | ft == nil ¦¦ len(ft.Params) != arity ¦¦ irUnsolvedType(ft.Return)#1	funcref.go:77	-	checker rejects unsolved generic references: "cannot infer type parameter T of generic function 'x' used as a value"; arity always matches the declaration
@@ -147,7 +142,7 @@ b	irScalarBuilder.runOnFiles | false | body.tag != tagFunc ¦¦ body.comp == nil
 b	irScalarBuilder.runOnFiles | false | finish.tag != tagFunc ¦¦ finish.comp == nil ¦¦ len(funcParams(finish)) != 1 ¦¦ funcParams(…#1	ircapture.go:61	-	std-only fence: fs_host.run_in's finish is the identity lambda over the body's result
 -	irScalarBuilder.caseArmTest | note | "a `case` pattern outside the retained tests"#1	ircaseguard.go:61	-	
 b	irScalarBuilder.caseArmTest | note | "a case guard that is not Bool: " + ck.nomi()#1	ircaseguard.go:71	-	the checker requires a `when` guard to be Bool
-b	irScalarBuilder.caseArmTest | false | !ok ¦¦ ck != kindBool#1	ircaseguard.go:73	-	ck != Bool is a checker error; !ok only propagates a decline the guard expression already placed
+a	irScalarBuilder.caseArmTest | false | !ok ¦¦ ck != kindBool#1	ircaseguard.go:73	irbuild	ck != Bool is a checker error; !ok only propagates a decline the guard expression already placed
 b	irScalarBuilder.casePatternTest | note | "an ad-hoc case condition outside a straight Bool expression"#1	ircaseguard.go:90	-	the checker requires a subject-less case arm condition to be Bool; !ok propagates the condition's own decline
 b	irScalarBuilder.casePatternTest | note | "a codepoint literal pattern over a subject that is not a Codepoint"#1	ircaseguard.go:101	-	literal-type rule: a codepoint pattern over a non-Codepoint is a checker error
 b	irScalarBuilder.casePatternTest | note | "a string prefix pattern over a subject that is not a String: " + sk.nomi()#1	ircaseguard.go:108	-	string prefix patterns are String-only; the checker rejects them over another type
@@ -174,17 +169,17 @@ b	irScalarBuilder.channelHalf | false | f == nil ¦¦ f.boxed ¦¦ !irConcHandle
 b	irScalarBuilder.codepointLiteral | false | k == kindInvalid#1	ircodepoint.go:16	-	Codepoint is prelude: std/code_points is always in the program; a codepoint-literal-only program lowers (g5/n_cp.nomi)
 b	irScalarBuilder.codepointCaseTest | false | sk != codepointKind()#1	ircodepoint.go:32	-	checker rejects a codepoint literal pattern over a non-Codepoint subject; nested codepoint patterns lower (g5/m_pat.nomi)
 a	irScalarBuilder.compare | computed | return bare()#1	ircompare.go:69	expect,irbuild	
-d	irScalarBuilder.compare | false | bl.b != at ¦¦ len(bl.b.Instrs()) != n#1	ircompare.go:128	-	needs preludeCallWant to fail after lowering the payload of `x == Maybe.Some(v)`; could not build one
+a	irScalarBuilder.compare | false | bl.b != at ¦¦ len(bl.b.Instrs()) != n#1	ircompare.go:128	irbuild	needs preludeCallWant to fail after lowering the payload of `x == Maybe.Some(v)`; could not build one
 c	irScalarBuilder.compareOperands | false | !ok ¦¦ lk != rk#1	ircompare.go:288	-	pinned as gapTupleEmptyListEquality (reason: the comparison operator `==`)
 c	irScalarBuilder.compareOperands | false | (!irScalarLeafKind(lk) ¦¦ lk.def != nil) && !prelude && !decimal && !list && !structural#1	ircompare.go:390	-	pinned as gapSenderEquality (reason: the comparison operator `==`)
 d	irScalarBuilder.compareOperands | false | shape == ir.ValUnknown ¦¦ (op.Ordering() && shape != ir.ValInt && shape != ir.ValFloat && …#1	ircompare.go:403	-	needs an operand past the 346 test whose irParamShape is unknown, or an ordering on a non-Int/Float shape that no ranked route took; none found
-c	irScalarBuilder.shortCircuit | false | !ok ¦¦ lk != kindBool#1	ircompare.go:475	-	pinned as gapAndLeftDeclines (reason: the comparison operator `==`)
+a	irScalarBuilder.shortCircuit | false | !ok ¦¦ lk != kindBool#1	ircompare.go:475	irbuild	pinned as gapAndLeftDeclines (reason: the comparison operator `==`)
 -	irScalarBuilder.shortCircuit | false | !ok ¦¦ (rk != kindBool && rk != kindDiverged)#1	ircompare.go:509	-	
 a	irScalarBuilder.shortCircuit | false | !ok ¦¦ rk != kindBool#1	ircompare.go:518	irbuild	
-d	irScalarBuilder.rankedCompare | false | sym == nil#1	ircompare.go:560	-	needs a non-local Comparable impl that callerImplPlan and siblingCompareSym both miss; cross-file impls lowered (g5/proj1/main.nomi)
+a	irScalarBuilder.rankedCompare | false | sym == nil#1	ircompare.go:560	irbuild	needs a non-local Comparable impl that callerImplPlan and siblingCompareSym both miss; cross-file impls lowered (g5/proj1/main.nomi)
 d	irScalarBuilder.rankedCompare | false | !impl.lowerable#1	ircompare.go:571	-	needs an impl Comparable whose receiver declaration has refusals (implDef.lowerable false); not constructed
 b	irScalarBuilder.rankedCompare | false | it == nil ¦¦ !it.lowerable ¦¦ len(it.params) != 2 ¦¦ it.params[0] != k ¦¦ it.params[1] != …#1	ircompare.go:575	-	checker validates the impl's compare signature (two self params, Ordering result) before this
-b	irScalarBuilder.comparableRankedCompare | false | f == nil ¦¦ f.irBody == nil#1	ircompare.go:612	-	std declares impl Comparable for String and Bool with retained bodies; String/Bool ordering lowers (g5/b_ord.nomi)
+a	irScalarBuilder.comparableRankedCompare | false | f == nil ¦¦ f.irBody == nil#1	ircompare.go:612	irbuild	std declares impl Comparable for String and Bool with retained bodies; String/Bool ordering lowers (g5/b_ord.nomi)
 b	irScalarBuilder.stdRankedCompare | false | bl.g.implsByIface["Comparable"][k] != nil#1	ircompare.go:632	-	fence: compareOperands calls stdRankedCompare only when implsByIface has no Comparable for k, or for Decimal, which a program cannot impl (orphan rule)
 b	irScalarBuilder.stdRankedCompare | false | f == nil#1	ircompare.go:636	-	fence: callers checked stdCompareAt(k) != nil first, or k is Decimal whose std compare always exists
 d	irScalarBuilder.stdRankedCompare | false | p == nil#1	ircompare.go:642	-	needs stdFuncPlan to refuse std's Comparable.compare for Decimal or a std type; not found
@@ -194,7 +189,7 @@ d	irScalarBuilder.concurrent | false | !ok ¦¦ (!irCallableValueKind(k) && k !=
 d	irScalarBuilder.concurrent | false | !agree ¦¦ !child.settleConcurrentTries(tries, k)#1	irconc.go:100	-	could not find a concurrent body whose `try`/`return` kinds disagree after checking
 b	irScalarBuilder.concurrent | note | "a `concurrent` body graph that does not lint: " + err.Error()#1	irconc.go:103	-	defensive fence: a lint failure is a producer bug, not a user construct
 c	irScalarBuilder.taskCall | false | namedArgNode(t.Args) != nil ¦¦ len(t.Args) != 1#1	irconc.go:124	-	pinned as gapTaskAwaitNamedArg (reason: a named argument)
--	irScalarBuilder.taskCall | false | !args.ok ¦¦ fk.tag != tagFunc ¦¦ fk.comp == nil ¦¦ len(funcParams(fk)) != 0#1	irconc.go:131	-	
+a	irScalarBuilder.taskCall | false | !args.ok ¦¦ fk.tag != tagFunc ¦¦ fk.comp == nil ¦¦ len(funcParams(fk)) != 0#1	irconc.go:131	irbuild	
 d	irScalarBuilder.taskCall | false | !built#1	irconc.go:137	-	could not find a spawn payload kind whose task handle does not build (Int, tuple, function payloads all lowered)
 b	irScalarBuilder.taskCall | false | !known ¦¦ fn.spawn#1	irconc.go:143	-	defensive fence: taskFuncs lists every std/tasks function, and spawn/spawn_all are dispatched before this point
 b	irScalarBuilder.taskCall | false | !args.ok#1	irconc.go:147	-	propagation: an argument that fails to lower records its own decline; the checker types every operand
@@ -216,7 +211,7 @@ b	irScalarBuilder.containerCompare | false | unguarded#1	ircontainercompare.go:8
 b	irScalarBuilder.containerCompare | false | i > 0 && e != elem#1	ircontainercompare.go:88	-	probe: containerCompareAny falls back to ifaceContainerCall on false
 b	irScalarBuilder.containerCompare | false | local == nil#1	ircontainercompare.go:97	-	probe: containerCompareAny falls back to ifaceContainerCall on false (hit by a lowering program, g5/proj1/main.nomi)
 b	irScalarBuilder.containerCompare | false | elem != kindInt && elem != kindFloat && elem != kindString && elem != kindBool#1	ircontainercompare.go:104	-	probe: containerCompareAny falls back to ifaceContainerCall on false (hit by a lowering program, `[[1]] < [[2]]` in g5/b_ord.nomi)
-b	irScalarBuilder.containerCompare | false | cmp == nil ¦¦ cmp.irBody == nil#1	ircontainercompare.go:108	-	probe: containerCompareAny falls back to ifaceContainerCall on false
+a	irScalarBuilder.containerCompare | false | cmp == nil ¦¦ cmp.irBody == nil#1	ircontainercompare.go:108	irbuild	probe: containerCompareAny falls back to ifaceContainerCall on false
 -	irScalarBuilder.seqContainsPlan | note | "a " + owner + ".contains? sequence outside the retained domain: " + seq.nomi()#1	ircontains.go:39	-	
 a	irScalarBuilder.typeWitnessValue | false | !irWitnessableKind(x) ¦¦ !bl.namesType(at, x)#1	ircontextvalue.go:98	expect,irbuild	pinned as gapTypeParamQualifiedWitness (reason: an ident bound nowhere this builder can see)
 a	irScalarBuilder.namesType | computed | return ok && k == x#1	ircontextvalue.go:110	expect,irbuild,vmhost	
@@ -225,7 +220,7 @@ a	irScalarBuilder.witnessTypeKind | false | bl.isBoundName(t.Name)#1	ircontextva
 -	irScalarBuilder.witnessTypeKind | false | unguarded#1	ircontextvalue.go:144	-	
 -	irScalarBuilder.contextValueCall | false | len(t.Args) != 2#1	ircontextvalue.go:174	-	
 c	irScalarBuilder.contextValueCall | false | named#1	ircontextvalue.go:178	-	pinned as gapContextValueNamedArg (reason: a type name in value position: TraceId)
-b	irScalarBuilder.contextValueCall | false | !ok ¦¦ !irContextKind(ck)#1	ircontextvalue.go:184	-	propagation: the checker types the first operand Context; ok is false only when that operand declined itself
+a	irScalarBuilder.contextValueCall | false | !ok ¦¦ !irContextKind(ck)#1	ircontextvalue.go:184	irbuild	propagation: the checker types the first operand Context; ok is false only when that operand declined itself
 a	irScalarBuilder.contextValueCall | note | "a Context.with_value whose value's type has no single-name identity"#1	ircontextvalue.go:193	irbuild	
 b	irScalarBuilder.contextValueCall | false | !ok#1	ircontextvalue.go:198	-	defensive fence: std/type's Type always instantiates at a witnessable kind
 -	irScalarBuilder.contextValueCall | false | !ok ¦¦ !irTypeWitnessKind(k)#1	ircontextvalue.go:214	-	
@@ -254,7 +249,7 @@ a	irScalarBuilder.nestedDebugImpls/register | computed | return site.synth#1	ird
 -	irScalarBuilder.nestedDebugImpls/register | false | d == nil ¦¦ !d.lowerable#1	irdbg.go:372	-	
 -	irScalarBuilder.nestedDebugImpls/register | false | it == nil ¦¦ !it.lowerable ¦¦ irImplSource(it) == nil ¦¦ len(it.params) != 1 ¦¦ it.params[…#1	irdbg.go:376	-	
 a	irScalarBuilder.nestedDebugImpls/register | computed | return d.synth#1	irdbg.go:379	expect,irbuild,vmhost	
--	irScalarBuilder.nestedDebugImpls/walk | false | part.tag != tagFunc && !walk(part)#1	irdbg.go:499	-	
+a	irScalarBuilder.nestedDebugImpls/walk | false | part.tag != tagFunc && !walk(part)#1	irdbg.go:499	irbuild	
 a	irScalarBuilder.nestedDebugImpls/walk | computed | return irDebugValueKind(k)#1	irdbg.go:504	expect,irbuild,vmhost	
 a	irScalarBuilder.nestedDebugImpls | false | !walk(k) ¦¦ (len(impls) == 0 && !sawSeq && !sawStructural)#1	irdbg.go:507	expect,irbuild,projectgen,vmhost	
 c	irScalarBuilder.decimalLiteral | false | err != nil#1	irdecimal.go:12	-	pinned as gapDecimalDoubledUnderscore (reason: a DecimalLit)
@@ -269,7 +264,7 @@ d	irScalarBuilder.withStmt | note | "a `with` in a block whose exit the builder 
 b	irScalarBuilder.withStmt | note | "an app-field write in a test case with no boot"#1	irdefer.go:176	-	checker rejects: "this test has no boot, but code it runs reads `App.label`" (a with in an unbooted test counts as a read), tried with_test.nomi
 b	irScalarBuilder.displayHole | false | local && bl.g.stdModule == ""#1	irdisplayhole.go:24	-	checker reserves the name Display ("type name 'Display' is reserved by the language and cannot be redeclared"), so no user file declares a local Display
 a	irScalarBuilder.displayHole | computed | return ok && rk == kindString#1	irdisplayhole.go:67	expect,irbuild,vmhost	
-a	irScalarBuilder.displayHole | false | k.tag != tagNamed ¦¦ k.def == nil#1	irdisplayhole.go:78	vmhost	
+a	irScalarBuilder.displayHole | false | k.tag != tagNamed ¦¦ k.def == nil#1	irdisplayhole.go:78	irbuild,vmhost	
 a	irScalarBuilder.displayHole | false | plan == nil ¦¦ plan.result != kindString#1	irdisplayhole.go:82	expect,irbuild,vmhost	
 b	irScalarBuilder.compositeDistinctMake | false | len(t.Args) != 1#1	irdistinct.go:239	-	the checker refuses a distinct constructor call of any other arity ("takes one argument")
 c	irScalarBuilder.compositeDistinctMake | false | !ok ¦¦ k != d.inner#1	irdistinct.go:243	-	pinned as gapDistinctTupleCallformIterWiden (reason: a value of kind List<Circle> where Iter<Shape> is expected)
@@ -286,7 +281,7 @@ a	irScalarBuilder.structDebugPlan | false | d == nil ¦¦ !d.lowerable#1	irdisti
 -	irScalarBuilder.structDebugPlan | false | !ok#1	irdistinctdebug.go:61	-	
 a	irScalarBuilder.guardShape | false | bl.inTest ¦¦ (bl.returnKind == kindInvalid && bl.inferReturn == nil) ¦¦ t.Else != nil ¦¦ t…#1	irearlyreturn.go:18	expect,irbuild,vmhost	
 a	irScalarBuilder.guardShape | computed | return isReturn ¦¦ (bl.ctl != irCtlNone && (isBreak ¦¦ isContinue))#1	irearlyreturn.go:24	expect,irbuild,projectgen,vmhost	
-b	irScalarBuilder.guardReturn | false | !ok ¦¦ ck != kindBool#1	irearlyreturn.go:36	-	propagation only: the condition's own lowering names any decline; the checker requires a Bool condition
+a	irScalarBuilder.guardReturn | false | !ok ¦¦ ck != kindBool#1	irearlyreturn.go:36	irbuild	propagation only: the condition's own lowering names any decline; the checker requires a Bool condition
 d	irScalarBuilder.explicitReturn | note | "a `return` in an Iter.loop callback that is not a guard or an arm"#1	irearlyreturn.go:69	-	tried tail, block, arm, guard and exiting-operand `return`s in Iter.loop callbacks; all lower, so I could not find a non-guard non-arm return with bl.loop set
 c	irScalarBuilder.explicitReturn | false | !ok ¦¦ k != bl.returnKind#1	irearlyreturn.go:85	-	pinned as gapLambdaReturnEmptyListFirst (reason: a value of kind List<Int> where List<_> is expected)
 d	irScalarBuilder.ctlReturn | note | "a `break` or `continue` in an Iter.loop callback that is not a guard or an arm"#1	irearlyreturn.go:114	-	could not build a `break`/`continue` reaching ctlReturn with bl.loop set; loop guards and arms take loopGuard/loopBreakArm first
@@ -354,7 +349,7 @@ b	irScalarBuilder.binary | false | !arithmetic#1	irfuncbody.go:724	-	parser fenc
 d	irScalarBuilder.binary | false | t.Op == "+" && (lk.tag == tagList ¦¦ rk.tag == tagList ¦¦ (lk == kindEmptyList && rk == ki…#1	irfuncbody.go:762	-	tried `+` over empty, function, struct, Maybe, tuple, nested list, map, enum, Float and Unit lists; listCallPlan answered every one
 b	irScalarBuilder.binary | false | t.Op != "+"#1	irfuncbody.go:778	-	checker: String has only `+` (no Subtract/Multiply/... impl)
 a	irScalarBuilder.binary | false | !modelled#1	irfuncbody.go:787	irbuild	
-a	irScalarBuilder.interp | note | "an interpolation of `" + renderNode(part.Expr) + "`, a " + k.nomi() + ", which no Display…#1	irfuncbody.go:861	vmhost	
+a	irScalarBuilder.interp | note | "an interpolation of `" + renderNode(part.Expr) + "`, a " + k.nomi() + ", which no Display…#1	irfuncbody.go:861	irbuild,vmhost	
 b	irScalarBuilder.interp | note | "an interpolation part of an unknown form"#1	irfuncbody.go:870	-	parser fence: interpolation parts are only text and holes
 b	irScalarBuilder.call | false | !direct#1	irfuncbody.go:1154	-	unreachable: a non-Ident callee returns indirectCall in the else branch just above
 b	irScalarBuilder.call | false | shadowed#1	irfuncbody.go:1159	-	a local function-valued name already went to indirectCall; calling a non-function local is a checker error
@@ -411,7 +406,7 @@ a	irScalarBuilder.caseRegion | computed | return irJoinArms(kindDiverged, kindDi
 d	irScalarBuilder.litFor | false | unguarded#1	irfuncbody.go:2797	-	negative, Float, Decimal and nested (variant, Maybe, record, tuple) literal patterns all lower; callers switch on the literal node types first
 b	irScalarBuilder.leading | note | "a lead statement on a synthesized line"#1	irfuncbody.go:2830	-	fence: synthesized lead statements appear only in synthesized declarations
 c	irScalarBuilder.leading | note | "an Iter.loop guard outside `if c { break v ¦ return v ¦ continue }`"#1	irfuncbody.go:2838	-	pinned as gapLoopNestedGuardReturnEmpty (reason: an Iter.loop guard outside `if c { break v | return v | continue }`)
-c	irScalarBuilder.leading | note | "a leading conditional outside a straight return guard"#1	irfuncbody.go:2845	-	pinned as gapGuardWithInnerIf (reason: a leading conditional outside a straight return guard)
+a	irScalarBuilder.leading | note | "a leading conditional outside a straight return guard"#1	irfuncbody.go:2845	irbuild	pinned as gapGuardWithInnerIf (reason: a leading conditional outside a straight return guard)
 -	irScalarBuilder.leading | note | "a test-body binding that shadows a module-level name: " + b.Name#1	irfuncbody.go:2979	-	
 d	irScalarBuilder.bindingValue | note | "a branch or block binding with no checked definition"#1	irfuncbody.go:3019	-	every if/case/block binding I wrote has a checker Definition; could not find one without
 a	irScalarBuilder.typedRegionValue | note | "a branch or block value kind with no IR type: " + k.nomi()#1	irfuncbody.go:3036	irbuild	
@@ -436,7 +431,7 @@ b	gen.irImplHostLower | note | "a `host fn` returning a function, which a Go fun
 b	gen.irImplHostLower | note | why#1	irimpl.go:147	-	lint fence: builder invariant check
 -	irScalarBuilder.inferredRegionValue | note | "an `if` or `case` whose every arm leaves the body, used for its value"#1	irinferredbranch.go:42	-	
 d	irScalarBuilder.inferredRegionValue | note | "an `if` or `case` whose value's kind is outside the domain: " + k.nomi()#1	irinferredbranch.go:44	-	if/case values of Unit lists, Maybe<Unit>, nested functions, Range, Sender and Task all lower
-a	irScalarBuilder.inferredRegionValue | false | !ok ¦¦ k == kindDiverged ¦¦ (!irCallableValueKind(k) && k != kindUnit)#1	irinferredbranch.go:48	vmhost	
+a	irScalarBuilder.inferredRegionValue | false | !ok ¦¦ k == kindDiverged ¦¦ (!irCallableValueKind(k) && k != kindUnit)#1	irinferredbranch.go:48	irbuild,vmhost	
 d	irScalarBuilder.inferredRegionValue | note | "an `if` or `case` whose value has no IR type: " + k.nomi()#1	irinferredbranch.go:52	-	as line 48; found no callable kind without an IR type
 -	irScalarBuilder.namedIntrinsicCall | false | bl.g.fa == nil#1	irintrinsicnamed.go:53	-	
 -	irScalarBuilder.namedIntrinsicCall | false | sym == nil#1	irintrinsicnamed.go:57	-	
@@ -546,7 +541,7 @@ d	irScalarBuilder.literalItemsCoerced | false | j >= len(parts) ¦¦ untypedLite
 c	irScalarBuilder.literalItemsCoerced | false | !ok ¦¦ k != want#1	irlist.go:432	-	pinned as gapVectorItemsJoinCaptured (reason: a VectorLit)
 b	irScalarBuilder.widenEmbedded | false | !widens#1	irlist.go:473	-	fence: widenEmbedded runs only after irEmbedsJoin or literalItemsCoerced, which leave every item either the element kind or embedded in it
 d	irScalarBuilder.coerceEmpty | false | want.tag == tagFunc && have.tag == tagFunc#1	irlist.go:522	-	needs a function value whose kind funcWiden cannot adapt to an accepted expected function type; result covariance is rejected by the checker
-c	irScalarBuilder.coerceEmpty | false | want.tag == tagSeq && want.comp != nil#1	irlist.go:530	-	pinned as gapIterOfEmbeddingEnumFromList (reason: a value of kind List<Circle> where Iter<Shape> is expected)
+a	irScalarBuilder.coerceEmpty | false | want.tag == tagSeq && want.comp != nil#1	irlist.go:530	irbuild	pinned as gapIterOfEmbeddingEnumFromList (reason: a value of kind List<Circle> where Iter<Shape> is expected)
 a	gen.emptyRetypes | computed | return want.tag == tagList && irRetainedValueKind(want)#1	irlist.go:562	expect,irbuild,projectgen,vmhost	
 a	gen.emptyRetypes | computed | return want.tag == tagMap && want != kindEmptyMap && irRetainedMapKind(want)#1	irlist.go:564	expect,irbuild,vmhost	
 a	gen.emptyRetypes | computed | return want != kindEmptyVector && (irRetainedVectorKind(want) ¦¦ g.irVectorValueKind(want)…#1	irlist.go:566	expect,irbuild,vmhost	
@@ -555,7 +550,7 @@ a	gen.emptyRetypes | computed | return want != kindEmptySet && irRetainedSetKind
 -	gen.emptyRetypes | computed | return wvector && want != kindEmptyVector && g.emptyRetypes(he, we) && (irRetainedVectorKi…#1	irlist.go:576	-	
 a	gen.emptyRetypes | false | unguarded#1	irlist.go:581	irbuild	
 -	gen.emptyRetypes | false | want.tag != have.tag ¦¦ have.comp == nil ¦¦ want.comp == nil ¦¦ len(have.comp.parts) != le…#1	irlist.go:584	-	
-c	irScalarBuilder.lowerWant | note | "a value of kind " + have.nomi() + " where " + want.nomi() + " is expected"#1	irlist.go:602	-	pinned as gapCapturedEmptyList (reason: a value of kind Captured<List<_>> where Captured<List<Int>> is expected)
+a	irScalarBuilder.lowerWant | note | "a value of kind " + have.nomi() + " where " + want.nomi() + " is expected"#1	irlist.go:602	irbuild	pinned as gapCapturedEmptyList (reason: a value of kind Captured<List<_>> where Captured<List<Int>> is expected)
 a	irScalarBuilder.lowerTypedOperand | false | irLowerAbandoned()#1	irlist.go:649	irbuild	
 d	irScalarBuilder.listCallPlan | note | "a List function without a retained typed list operand"#1	irlistops.go:35	-	needs a List.head/tail/concat operand with no stored type; lists of functions, existentials and Iters all have one (g5/l_list.nomi)
 d	irScalarBuilder.listCallPlan | note | "a List function result outside the retained domain: " + result.nomi()#1	irlistops.go:52	-	needs a Maybe of an element with no stored type; not found
@@ -641,7 +636,7 @@ b	irScalarBuilder.ifaceGapDefaults | false | fd == nil ¦¦ len(fd.Params) != le
 -	irScalarBuilder.siblingIfaceGapDefaults | false | chosen == nil ¦¦ len(chosen.fn.params0) != arity ¦¦ len(params) != arity#1	irnamedarg.go:321	-	
 d	irScalarBuilder.narrowedRead | false | !irRetainedEmbed(k.def, variant)#1	irnarrow.go:33	-	embedded structs with function fields, distincts over Int, functions and enums all narrow; a host-type embed (rtOpaque) needs an embedder
 -	irScalarBuilder.nestedFunc/no | note | "a nested fn: " + why#1	irnestedfn.go:29	-	
-c	irScalarBuilder.nestedInstance/no | note | "a nested fn: " + why#1	irnestedfn.go:59	-	pinned as gapNestedFnEmptyListResult (reason: a nested fn: a result that is not the declared return type: List<_> vs List<Int>)
+a	irScalarBuilder.nestedInstance/no | note | "a nested fn: " + why#1	irnestedfn.go:59	irbuild	pinned as gapNestedFnEmptyListResult (reason: a nested fn: a result that is not the declared return type: List<_> vs List<Int>)
 a	gen.nestedInstanceArgs | false | len(ft.Params) != len(fd.Params)#1	irnestedfn.go:221	irbuild	
 a	gen.nestedInstanceArgs | false | !found ¦¦ !(irCallableValueKind(k) ¦¦ k == kindUnit)#1	irnestedfn.go:241	irbuild	
 d	irScalarBuilder.genericNestedCall | false | inst == nil#1	irnestedfn.go:351	-	reached only after genericNestedRef notes a decline (378/383); two- and three-level generic nested calls lower
@@ -685,7 +680,7 @@ b	irScalarBuilder.pipe | false | r.Cond != nil ¦¦ r.CondPattern != nil#1	irpip
 b	irScalarBuilder.pipe | false | r.Value != nil#1	irpipe.go:100	-	checker: same rule for a grouped `case` stage
 -	irScalarBuilder.pipe | false | r.Expr != nil#2	irpipe.go:114	-	pinned as gapPipeDbgGrouped (reason: the pipe operator `|>`)
 b	irScalarBuilder.pipe | false | unguarded#1	irpipe.go:131	-	checker: a bare function name stage is "a pipe stage is a call: write `inc()`"; every other stage form is handled above
--	irScalarBuilder.preludePredicateCall | false | !args.ok ¦¦ len(args.kinds) != 1#1	irpreludepred.go:38	-	the checker gives Maybe.some? and siblings exactly one argument; !ok propagates the argument's decline
+a	irScalarBuilder.preludePredicateCall | false | !args.ok ¦¦ len(args.kinds) != 1#1	irpreludepred.go:38	irbuild	the checker gives Maybe.some? and siblings exactly one argument; !ok propagates the argument's decline
 b	irScalarBuilder.preludePredicateCall | false | k.tag != tagNamed ¦¦ k.def == nil ¦¦ k.def.preludeOf == nil ¦¦ k.def.preludeOf.spec != spe…#1	irpreludepred.go:42	-	the checker types the operand as std Maybe/Result
 b	irScalarBuilder.preludePredicateCall | false | v == nil#1	irpreludepred.go:46	-	Some/None/Ok/Err always exist
 a	irScalarBuilder.preludeBareValue | false | want.tag != tagNamed ¦¦ !irRetainedEnumKind(want.def) ¦¦ want.def.preludeOf == nil#1	irpreludevalues.go:115	expect,irbuild,projectgen,vmhost	
@@ -702,31 +697,31 @@ a	irScalarBuilder.ifaceContainerCall | false | f == nil ¦¦ bl.g.stdInsts == ni
 a	irScalarBuilder.ifaceContainerCall | false | ib == nil ¦¦ ib.Interface == nil ¦¦ typeText(ib.Interface) != iface && !strings.HasPrefix(…#1	irqualcall.go:348	expect,irbuild,projectgen,vmhost	
 b	irScalarBuilder.qualCallLowered | false | fa.Field == nil#1	irqualcall.go:496	-	parser always sets FieldAccess.Field
 -	irScalarBuilder.qualCallLowered | false | rebound#1	irqualcall.go:512	-	
-b	irScalarBuilder.qualCallLowered | false | applied#1	irqualcall.go:535	-	user code cannot spell `Type<Args>.f(...)` (checker: "`Box` is a type, not a value"); only derive FromJson synthesizes it, for std containers stdKindQualCall handles
-b	irScalarBuilder.qualCallLowered | false | irQualIsLocal(bl, obj.Name)#1	irqualcall.go:570	-	a call on a bound local's member is routed to indirectCall earlier (qualCalleeIsValue); s.k(1, 2) lowers
-a	irScalarBuilder.qualCallLowered | false | plan == nil#1	irqualcall.go:580	irbuild,vmhost	tried ~17 three-segment std calls (strings.String.trim, maps.Map.get, calendar.Date.parse, regex.Regex.compile, ...): all lower
-b	irScalarBuilder.markSignalCallback | false | unguarded#1	irqualcall.go:615	-	fence: callbackCarriesSignal answers true only for a lambda or a capture
--	irScalarBuilder.typeQualCall | false | bound#1	irqualcall.go:697	-	
-a	irScalarBuilder.typeQualCall | false | plan == nil#1	irqualcall.go:840	expect,irbuild,projectgen,vmhost	
--	irScalarBuilder.siblingDefaultsAgree | false | d == nil#1	irqualcall.go:1408	-	
-a	irScalarBuilder.siblingDefaultsAgree | false | (there == nil) != (here == nil) ¦¦ (there != nil && there.Node != here.Node)#1	irqualcall.go:1415	expect,irbuild,vmhost	
-b	irScalarBuilder.siblingCall | false | f == nil ¦¦ f.decl == nil#1	irqualcall.go:1559	-	defensive fence: lookupBare/siblingQualSite only answer sites with a fn and decl
-c	irScalarBuilder.siblingCall | false | !ok ¦¦ len(params) != len(f.decl.Params) ¦¦ (!irCallableValueKind(result) && result != kin…#1	irqualcall.go:1571	-	pinned as gapSiblingGenericEmptyList (reason: a direct callee outside this module's fn table: cnt)
-d	irScalarBuilder.siblingCall | note | "a `go`-bound sibling declaration with no VM body"#1	irqualcall.go:1577	-	needs a Go-bound sibling host fn taking/returning a function; Go FFI not exercised here
-d	irScalarBuilder.siblingCall | false | !planned#1	irqualcall.go:1586	-	bare/qualified sibling calls with named args, defaults and trailing-lambda routing all plan; not found
-d	irScalarBuilder.siblingCall | false | !ok ¦¦ !irCallOperandKind(k)#1	irqualcall.go:1597	-	sibling calls with existential, empty-list, None and lambda arguments lower; not found
-d	irScalarBuilder.siblingCall | false | !ok ¦¦ k != params[slot]#1	irqualcall.go:1602	-	same as 1334; not found
--	irScalarBuilder.siblingCall | false | len(t.Args) != len(params) && !bl.siblingFill(t, bl.g.unitGen(site.unit), plan.sym, f.decl…#1	irqualcall.go:1612	-	
-b	irScalarBuilder.qualEmit | note | "a host or dispatched call to a function that uses break or continue: " + p.name#1	irqualcall.go:1699	-	defensive fence: an iter-sensitive function is a user `fn` with a body, which no plan calls as a host or dispatched call
-b	irScalarBuilder.scalarTextCall | false | !args.ok ¦¦ len(args.kinds) != 1 ¦¦ !irScalarLeafKind(args.kinds[0]) ¦¦ args.kinds[0] != b…#1	irqualcall.go:1757	-	checker requires the operand to be the owner's type ("argument 1: expected Float, got Int")
-a	irScalarBuilder.synthDebugRender | false | method != "inspect" ¦¦ !args.ok ¦¦ len(args.kinds) != 1#1	irqualcall.go:1773	expect,irbuild,projectgen,vmhost	
-a	irScalarBuilder.synthDebugRender | false | base == "" ¦¦ base != owner ¦¦ base == "Range"#1	irqualcall.go:1781	expect,irbuild	
--	irScalarBuilder.synthDebugRender | false | local#1	irqualcall.go:1784	-	
-a	irScalarBuilder.synthDebugRender | false | bl.g.implsByIface["Debug"][k] != nil#1	irqualcall.go:1814	expect,irbuild,projectgen,vmhost	
--	irScalarBuilder.stdModuleOwnerCall | false | bareReaches#1	irqualcall.go:1912	-	
-a	irScalarBuilder.stdModuleOwnerCall | false | plan == nil#1	irqualcall.go:1917	irbuild,vmhost	
+a	irScalarBuilder.qualCallLowered | false | applied#1	irqualcall.go:531	irbuild	user code cannot spell `Type<Args>.f(...)` (checker: "`Box` is a type, not a value"); only derive FromJson synthesizes it, for std containers stdKindQualCall handles
+b	irScalarBuilder.qualCallLowered | false | irQualIsLocal(bl, obj.Name)#1	irqualcall.go:566	-	a call on a bound local's member is routed to indirectCall earlier (qualCalleeIsValue); s.k(1, 2) lowers
+a	irScalarBuilder.qualCallLowered | false | plan == nil#1	irqualcall.go:576	irbuild,vmhost	tried ~17 three-segment std calls (strings.String.trim, maps.Map.get, calendar.Date.parse, regex.Regex.compile, ...): all lower
+b	irScalarBuilder.markSignalCallback | false | unguarded#1	irqualcall.go:611	-	fence: callbackCarriesSignal answers true only for a lambda or a capture
+a	irScalarBuilder.typeQualCall | false | bound#1	irqualcall.go:693	irbuild	
+a	irScalarBuilder.typeQualCall | false | plan == nil#1	irqualcall.go:836	expect,irbuild,projectgen,vmhost	
+-	irScalarBuilder.siblingDefaultsAgree | false | d == nil#1	irqualcall.go:1404	-	
+a	irScalarBuilder.siblingDefaultsAgree | false | (there == nil) != (here == nil) ¦¦ (there != nil && there.Node != here.Node)#1	irqualcall.go:1411	expect,irbuild,vmhost	
+b	irScalarBuilder.siblingCall | false | f == nil ¦¦ f.decl == nil#1	irqualcall.go:1555	-	defensive fence: lookupBare/siblingQualSite only answer sites with a fn and decl
+c	irScalarBuilder.siblingCall | false | !ok ¦¦ len(params) != len(f.decl.Params) ¦¦ (!irCallableValueKind(result) && result != kin…#1	irqualcall.go:1567	-	pinned as gapSiblingGenericEmptyList (reason: a direct callee outside this module's fn table: cnt)
+d	irScalarBuilder.siblingCall | note | "a `go`-bound sibling declaration with no VM body"#1	irqualcall.go:1573	-	needs a Go-bound sibling host fn taking/returning a function; Go FFI not exercised here
+d	irScalarBuilder.siblingCall | false | !planned#1	irqualcall.go:1582	-	bare/qualified sibling calls with named args, defaults and trailing-lambda routing all plan; not found
+d	irScalarBuilder.siblingCall | false | !ok ¦¦ !irCallOperandKind(k)#1	irqualcall.go:1593	-	sibling calls with existential, empty-list, None and lambda arguments lower; not found
+d	irScalarBuilder.siblingCall | false | !ok ¦¦ k != params[slot]#1	irqualcall.go:1598	-	same as 1334; not found
+-	irScalarBuilder.siblingCall | false | len(t.Args) != len(params) && !bl.siblingFill(t, bl.g.unitGen(site.unit), plan.sym, f.decl…#1	irqualcall.go:1608	-	
+b	irScalarBuilder.qualEmit | note | "a host or dispatched call to a function that uses break or continue: " + p.name#1	irqualcall.go:1695	-	defensive fence: an iter-sensitive function is a user `fn` with a body, which no plan calls as a host or dispatched call
+b	irScalarBuilder.scalarTextCall | false | !args.ok ¦¦ len(args.kinds) != 1 ¦¦ !irScalarLeafKind(args.kinds[0]) ¦¦ args.kinds[0] != b…#1	irqualcall.go:1753	-	checker requires the operand to be the owner's type ("argument 1: expected Float, got Int")
+a	irScalarBuilder.synthDebugRender | false | method != "inspect" ¦¦ !args.ok ¦¦ len(args.kinds) != 1#1	irqualcall.go:1769	expect,irbuild,projectgen,vmhost	
+a	irScalarBuilder.synthDebugRender | false | base == "" ¦¦ base != owner ¦¦ base == "Range"#1	irqualcall.go:1777	expect,irbuild	
+-	irScalarBuilder.synthDebugRender | false | local#1	irqualcall.go:1780	-	
+a	irScalarBuilder.synthDebugRender | false | bl.g.implsByIface["Debug"][k] != nil#1	irqualcall.go:1810	expect,irbuild,projectgen,vmhost	
+-	irScalarBuilder.stdModuleOwnerCall | false | bareReaches#1	irqualcall.go:1908	-	
+a	irScalarBuilder.stdModuleOwnerCall | false | plan == nil#1	irqualcall.go:1913	irbuild,vmhost	
 b	irScalarBuilder.rangeMake | false | t.Start == nil ¦¦ t.End == nil#1	irrange.go:22	-	parser/checker: `3..` gets a Unit end and is rejected ("range endpoints must have the same type"); no open-start syntax
-b	irScalarBuilder.rangeMake | false | !ok ¦¦ ek != elem#1	irrange.go:30	-	checker requires both endpoints of one type
+a	irScalarBuilder.rangeMake | false | !ok ¦¦ ek != elem#1	irrange.go:30	irbuild	checker requires both endpoints of one type
 c	irScalarBuilder.rangeMake | false | !irRetainedRangeKind(k)#1	irrange.go:34	-	pinned as gapCRangeBool (reason: a RangeLit)
 a	irScalarBuilder.rangeCall | false | !args.ok ¦¦ len(args.kinds) == 0 ¦¦ !irRetainedRangeKind(args.kinds[0])#1	irrange.go:53	irbuild	
 b	irScalarBuilder.rangeCall | false | len(args.kinds) != 1#1	irrange.go:59	-	checker types Range.bounded?(r) with one argument
@@ -775,7 +770,7 @@ b	irScalarBuilder.tryValue | false | !concurrent && !irTryFits(bl.returnKind, d,
 b	irScalarBuilder.settleConcurrentTries | false | !irTryFits(boundary, p.operand, p.carried)#1	irretainedtry.go:97	-	the checker requires a try in a lambda or concurrent block to fit its result
 a	irScalarBuilder.scalarEqualCall | false | method != "equal?" ¦¦ len(t.Args) != 2#1	irscalaroperator.go:43	expect,irbuild,projectgen,vmhost	
 a	irScalarBuilder.scalarEqualCall | false | unguarded#1	irscalaroperator.go:48	expect,irbuild	
-d	irScalarBuilder.scalarEqualCall | false | !args.ok ¦¦ args.kinds[0] != args.kinds[1]#1	irscalaroperator.go:53	-	equal? over None/Some, Err/Ok and []/List lowers; operand kinds come out equal
+a	irScalarBuilder.scalarEqualCall | false | !args.ok ¦¦ args.kinds[0] != args.kinds[1]#1	irscalaroperator.go:53	irbuild	equal? over None/Some, Err/Ok and []/List lowers; operand kinds come out equal
 a	irScalarBuilder.scalarEqualCall | false | unguarded#2	irscalaroperator.go:73	expect,irbuild,projectgen,vmhost	
 a	irScalarBuilder.structuralEqualCall | false | owner != "Equatable" ¦¦ method != "equal?" ¦¦ len(t.Args) != 2 ¦¦ !args.ok ¦¦ len(args.kin…#1	irscalaroperator.go:112	expect,irbuild,projectgen,vmhost	
 -	irScalarBuilder.structuralEqualCall | false | found && !d.stdShared#1	irscalaroperator.go:116	-	
@@ -841,7 +836,7 @@ b	irScalarBuilder.subtestsNameFunc | note | "a `subtests` name graph that does n
 b	irScalarBuilder.subtestsRowFunc | note | "a `subtests` statement with an empty body"#1	irsubtests.go:132	-	checker rejects a body without an assert/refute or verdict: "`subtests` body must contain an assert or refute ..."
 b	irScalarBuilder.subtestsRowFunc | note | "a `subtests` row graph that does not lint: " + err.Error()#1	irsubtests.go:168	-	defensive fence: a lint failure is a producer bug
 c	irScalarBuilder.supervisorSpawn | false | bl.rowsUnrecorded(t) ¦¦ namedArgNode(t.Args) != nil ¦¦ len(t.Args) != 2#1	irsupervisor.go:57	-	pinned as gapSupervisorSpawnNamedArg (reason: a named argument)
--	irScalarBuilder.supervisorSpawn | false | !args.ok ¦¦ !irSupervisorKind(args.kinds[0])#1	irsupervisor.go:61	-	
+a	irScalarBuilder.supervisorSpawn | false | !args.ok ¦¦ !irSupervisorKind(args.kinds[0])#1	irsupervisor.go:61	irbuild	
 -	irScalarBuilder.supervisorSpawn | false | fk.tag != tagFunc ¦¦ fk.comp == nil ¦¦ len(funcParams(fk)) != 0 ¦¦ funcResult(fk) != kindU…#1	irsupervisor.go:65	-	
 b	irScalarBuilder.supervisorSpawn | false | !built#1	irsupervisor.go:69	-	defensive fence: Task<Unit>'s handle always builds
 b	irScalarBuilder.stdShortCallPlan | false | f != nil#1	irsupervisor.go:178	-	defensive fence: stdShortCallShape already required exactly one lowerable candidate
@@ -925,7 +920,7 @@ a	irScalarBuilder.tupleHashCall | false | tag != tagTuple && tag != tagAnonStruc
 b	irScalarBuilder.tupleHashCall | false | ok && k != kindInt#1	irtuplehash.go:90	-	fence: each slot's Hashable.hash answers Int, and the mix is wrapping Int arithmetic
 c	irScalarBuilder.tupleCaseTest | note | "a `case` tuple pattern outside flat Int/String tests with bindings and wildcards"#1	irtuplepattern.go:49	-	pinned as gapTuplePatternCompositeDistinct (reason: a `case` tuple pattern outside flat Int/String tests with bindings and wildcards)
 c	irScalarBuilder.turbofishDispatch | false | len(t.TypeArgs) != 1#1	irturbofish.go:44	-	pinned as gapTurbofishTwoTypeArgs (reason: a turbofish on a call)
-d	irScalarBuilder.turbofishDispatch | false | !simple#1	irturbofish.go:58	-	interface turbofish at List/Maybe/Map lowers; Vector declines earlier inside stdKindQualCall; not found
+a	irScalarBuilder.turbofishDispatch | false | !simple#1	irturbofish.go:58	irbuild	interface turbofish at List/Maybe/Map lowers; Vector declines earlier inside stdKindQualCall; not found
 a	irScalarBuilder.returnSelfDispatch | false | !qualified ¦¦ fa.Field == nil ¦¦ len(t.TypeArgs) != 0 ¦¦ bl.g.fa == nil#1	irturbofish.go:78	expect,irbuild,projectgen,vmhost	
 a	irScalarBuilder.returnSelfDispatch | false | !isType#1	irturbofish.go:82	expect,irbuild,projectgen,vmhost	
 a	irScalarBuilder.returnSelfDispatch | false | owner == nil ¦¦ owner.Kind != analysis.SymbolInterface ¦¦ owner.Name != ti.Name#1	irturbofish.go:89	expect,irbuild,projectgen,vmhost	
@@ -965,15 +960,15 @@ a	irScalarBuilder.variantBare | false | v.kind != "bare"#1	irvariantvalues.go:67
 a	irScalarBuilder.genericVariantBare | false | !ok ¦¦ v.kind != "bare"#1	irvariantvalues.go:692	expect,irbuild,projectgen,vmhost	
 b	irScalarBuilder.genericVariant | false | field.Field == nil#1	irvariantvalues.go:735	-	the parser always sets a FieldAccess's Field
 a	irScalarBuilder.genericVariant | false | !isTemplate ¦¦ tpl.enumDecl() == nil#1	irvariantvalues.go:747	expect,irbuild,projectgen,vmhost	
-d	irScalarBuilder.genericVariant | false | !(ty != nil)#1	irvariantvalues.go:760	-	needs a generic variant call with neither a recorded signature nor a checked type; did not find one
+a	irScalarBuilder.genericVariant | false | !(ty != nil)#1	irvariantvalues.go:760	expect,irbuild	needs a generic variant call with neither a recorded signature nor a checked type; did not find one
 b	irScalarBuilder.genericVariant | false | bl.g.fa == nil#1	irvariantvalues.go:768	-	fence: fa is nil only outside a checked file
-a	irScalarBuilder.genericVariant | false | sym == nil ¦¦ sym.VariantType == nil#1	irvariantvalues.go:772	irbuild	
+a	irScalarBuilder.genericVariant | false | sym == nil ¦¦ sym.VariantType == nil#1	irvariantvalues.go:772	expect,irbuild	
 a	irScalarBuilder.genericVariant | false | k.tag != tagNamed ¦¦ k.def == nil ¦¦ k.def.genericOf != tpl ¦¦ !irRetainedEnumKind(k.def)#1	irvariantvalues.go:777	expect,irbuild	
 a	irScalarBuilder.genericVariant | computed | return v != nil#1	irvariantvalues.go:780	expect,irbuild,vmhost	
 b	irScalarBuilder.variantCallOf | false | !vok ¦¦ k != v.embeds.inner#1	irvariantvalues.go:882	-	the checker types an embedded distinct's argument as its inner value; tried E.W(circle) widening, lowers
 b	irScalarBuilder.variantCallOf | false | v.kind != "positional" ¦¦ len(call.Args) == 0#1	irvariantvalues.go:892	-	checker: bare variants take no call, positional ones take arguments
 b	irScalarBuilder.variantCallOf | false | pk.tag != tagTuple ¦¦ pk.comp == nil ¦¦ len(pk.comp.parts) != len(call.Args)#1	irvariantvalues.go:899	-	checker arity for a flat tuple payload
-b	irScalarBuilder.variantCallOf | false | !ok ¦¦ k != v.payloads[0].k#1	irvariantvalues.go:910	-	tried embedded-struct, list, Maybe, function-value and tuple payloads that widen: coerceEmpty covers them
+a	irScalarBuilder.variantCallOf | false | !ok ¦¦ k != v.payloads[0].k#1	irvariantvalues.go:910	irbuild	tried embedded-struct, list, Maybe, function-value and tuple payloads that widen: coerceEmpty covers them
 b	irScalarBuilder.variantCallForm | false | len(call.Args) != 1#1	irvariantvalues.go:926	-	checker arity for the record call form
 b	irScalarBuilder.variantFromLit | false | !ok ¦¦ k != named(v.embeds)#1	irvariantvalues.go:942	-	the embedded struct literal is typed by the checker; tried literal and record forms
 d	irScalarBuilder.variantStructLit | false | !ok ¦¦ k.tag != tagNamed ¦¦ k.def == nil#1	irvariantvalues.go:965	-	generic struct variant whose args the checker did not record; `Box.Named(#{value: 5})` is rejected by the checker (expected T, got Int), so not reached
@@ -1013,7 +1008,7 @@ b	irScalarBuilder.ownerFuncRef | false | !ok ¦¦ t.Field == nil#1	ownerfuncref.
 b	irScalarBuilder.callFuncValue | false | g.funcValueRefs[ref]#1	ownerfuncref.go:76	-	recursion guard: reached only after the call route already failed for the same reference
 d	irScalarBuilder.selfCtorFuncRef | false | d == nil ¦¦ !irCallOperandKind(d.inner)#1	ownerfuncref.go:125	-	self as constructor value at Int, tuple and Unit distincts lowers; not found
 b	irScalarBuilder.selfCtorFuncRef | false | g.funcValueRefs[t]#1	ownerfuncref.go:129	-	recursion guard, as ownerfuncref.go:76
-d	irScalarBuilder.callFuncValueOf | false | !ok ¦¦ k != result ¦¦ len(child.captures) != 0#1	ownerfuncref.go:164	-	inherent, interface, ctor, generic and std owner function values all lower; not found
+a	irScalarBuilder.callFuncValueOf | false | !ok ¦¦ k != result ¦¦ len(child.captures) != 0#1	ownerfuncref.go:164	irbuild	inherent, interface, ctor, generic and std owner function values all lower; not found
 d	irScalarBuilder.callFuncValueOf | note | "an owner function value that does not lint: " + err.Error()#1	ownerfuncref.go:173	-	no lint failure found
 -	gen.checkedFuncKinds | false | g.fa == nil#1	ownerfuncref.go:198	-	
 -	gen.checkedFuncKinds | false | sym == nil#1	ownerfuncref.go:203	-	
@@ -1062,7 +1057,7 @@ a	irScalarBuilder.stdGenericFileCall | false | f == nil#1	stdinst.go:822	expect,
 a	irScalarBuilder.stdGenericSiblingCall | false | g.stdModule == "" ¦¦ g.stdInsts == nil#1	stdinst.go:873	expect,irbuild,projectgen,vmhost	
 b	irScalarBuilder.stdKindQualCall | false | !qualified ¦¦ fa.Field == nil#1	stdinst.go:936	-	parser always sets FieldAccess.Field
 c	irScalarBuilder.stdKindQualCall | false | base == ""#1	stdinst.go:990	-	pinned as gapNestedGenericBoundCallTuple (reason: qualified call, Type.method: T.to_string)
-d	irScalarBuilder.stdKindQualCall | false | f == nil#1	stdinst.go:1010	-	bounded calls at List/Map/Set/Vector/Maybe/Result for Display/Equatable/Hashable lower; not found
+a	irScalarBuilder.stdKindQualCall | false | f == nil#1	stdinst.go:1010	irbuild	bounded calls at List/Map/Set/Vector/Maybe/Result for Display/Equatable/Hashable lower; not found
 d	irScalarBuilder.stdReceiverlessImplCall | false | bl.g.std == nil ¦¦ k.tag != tagNamed ¦¦ k.def == nil#1	stdinst.go:1021	-	the call reaches it only after irKindOwnerName took the scalars and irKindDeclared the program's types, so k is a std named kind (Decimal, Duration, Bytes); not found
 b	irScalarBuilder.stdReceiverlessImplCall | false | f != nil#1	stdinst.go:1029	-	two impls of one interface for one type is a coherence error the checker rejects
 d	irScalarBuilder.stdReceiverlessImplCall | false | f == nil#1	stdinst.go:1034	-	the bound resolves T.method to an interface std implements for k, so std declares the function; not found
