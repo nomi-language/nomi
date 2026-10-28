@@ -1721,41 +1721,7 @@ not `Iter.any?(reserved, fn r -> r == name)`, which spells out the comparison
 `Vector`, `Bytes` or `Iter` lookup is a linear scan, so a value looked up
 repeatedly belongs in a `Set`: convert once with `Iter.to_set` and test that.
 
-## 31. Prefer a capture for a single operation
-
-Prefer a capture (spec, *Captures*) when a lambda's body is a single
-operation: one call, one operator or one construction, using its
-parameter once. `&f(&1)` says what the lambda says without a parameter
-name to invent. Write `fn` when the body has more than one step.
-
-Keep `fn x -> ...` when any of these holds:
-
-- the body takes more than one step (`fn x -> x * 2 + 1`);
-- it uses the parameter twice (`fn n -> n * n`);
-- it takes the parameter apart with a pattern (`fn #(k, v) -> v`);
-- it reads a field off the parameter (`fn o -> o.total > 100`); a bare field
-  read is `.total` (rule 21);
-- it needs a seed (`fn total = 0, x -> total + x`);
-- no expected function type gives the parameter its type (`f = fn x: Int ->
-  x > 2`, where `f = &(&1 > 2)` is an error). A partial capture of a call
-  (`inc = &add(1, &1)`) takes its types from the callee and needs none.
-
-| Lambda | Write |
-|---|---|
-| `fn s -> s > 50` | `&(&1 > 50)` |
-| `fn x -> #Point{x: x, y: 0}` | `&#Point{x: &1, y: 0}` |
-| `fn l -> Set.contains?(letters, l)` | `&Set.contains?(letters, &1)` |
-| `fn l -> !Set.contains?(seen, l)` | `&!Set.contains?(seen, &1)` |
-| `fn v -> divide(100, v)` as a pipe stage | `then &divide(100, &1)` |
-| `fn x -> x * 2 + 1` | unchanged: two steps |
-| `fn o -> o.total > 100` | unchanged: a field read and a comparison |
-| `fn #(k, v) -> v` | unchanged: a pattern |
-
-The language allows more than this rule uses: `&(&1 * 2 + 1)`, `&(&1 *
-&1)` and `&f(&2, &1)` are all functions. A parameter used twice or out of
-order reads better as a lambda whose parameters have names.
-
-## 32. Write generated code a reader can trust
+## 31. Write generated code a reader can trust
 
 These rules are for the author of a tool that generates Nomi code (`nomi
 tool`), such as sqlkit's `generate`.
@@ -1774,7 +1740,7 @@ tool`), such as sqlkit's `generate`.
   test that computes the inputs' checksum again and compares it with the
   header's makes a plain `nomi test` notice a forgotten run.
 
-## 33. Sort by several keys with one tuple key
+## 32. Sort by several keys with one tuple key
 
 Tuples compare element by element, so a sort by several keys is one
 `Iter.sort_by` whose key is a tuple of them, most significant first. Wrap a
@@ -1794,7 +1760,7 @@ pass `Direction.Descending`. `Iter.sort_with` and `Ordering.chain` remain for
 a comparator that is not a key, such as one that compares by a function of
 both values.
 
-## 34. Use `typealias` only to shorten a long anonymous shape
+## 33. Use `typealias` only to shorten a long anonymous shape
 
 A `typealias` is another spelling of its target, with no identity of its own.
 Use one to shorten a long anonymous shape that signatures would otherwise
