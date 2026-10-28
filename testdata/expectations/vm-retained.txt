@@ -2488,14 +2488,17 @@ exercism/ocr-numbers/ocr_numbers.nomi:Error.inspect	ran
 exercism/ocr-numbers/ocr_numbers.nomi:convert	ran
 exercism/ocr-numbers/ocr_numbers.nomi:glyphs	ran
 exercism/ocr-numbers/ocr_numbers.nomi:read_line	ran
+exercism/palindrome-products/palindrome_products.nomi:Direction.inspect	ran
 exercism/palindrome-products/palindrome_products.nomi:Error.inspect	ran
 exercism/palindrome-products/palindrome_products.nomi:Product.inspect	ran
 exercism/palindrome-products/palindrome_products.nomi:digit_count	ran
 exercism/palindrome-products/palindrome_products.nomi:factors	ran
 exercism/palindrome-products/palindrome_products.nomi:first_product	PROBE: a synthesized argument is not a value of the declared type
 exercism/palindrome-products/palindrome_products.nomi:halves	ran
+exercism/palindrome-products/palindrome_products.nomi:in_order	PROBE: a synthesized argument is not a value of the declared type
 exercism/palindrome-products/palindrome_products.nomi:largest	ran
 exercism/palindrome-products/palindrome_products.nomi:mirror	ran
+exercism/palindrome-products/palindrome_products.nomi:search	ran
 exercism/palindrome-products/palindrome_products.nomi:smallest	ran
 exercism/pangram/pangram.nomi:pangram?	ran
 exercism/parallel-letter-frequency/parallel_letter_frequency.nomi:add_counts	ran
@@ -2662,7 +2665,6 @@ exercism/sgf-parsing/sgf_parsing.nomi:read_values	ran
 exercism/sgf-parsing/sgf_parsing.nomi:variations	ran
 exercism/sieve/sieve.nomi:primes	ran
 exercism/simple-linked-list/simple_linked_list.nomi:Error.inspect	ran
-exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.count	PROBE: a synthesized argument is not a value of the declared type
 exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.each_while	PROBE: a synthesized argument is not a value of the declared type
 exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.from	ran
 exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.inspect	PROBE: a synthesized argument is not a value of the declared type
@@ -2670,7 +2672,6 @@ exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.peek	ran
 exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.pop	ran
 exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.push	ran
 exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.reverse	PROBE: a synthesized argument is not a value of the declared type
-exercism/simple-linked-list/simple_linked_list.nomi:LinkedList.to_list	PROBE: a synthesized argument is not a value of the declared type
 exercism/simple-linked-list/simple_linked_list_test.nomi:Step.equal?	ran
 exercism/simple-linked-list/simple_linked_list_test.nomi:Step.inspect	ran
 exercism/simple-linked-list/simple_linked_list_test.nomi:replay	ran
