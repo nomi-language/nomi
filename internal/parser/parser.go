@@ -7372,19 +7372,11 @@ func (p *Parser) parseTypeAlias(public bool) (ast.Node, error) {
 		return nil, err
 	}
 
-	// A generic alias names its parameters right after the name:
-	// `typealias Lookup<V> Map<String, V>`. Its parameters take no bounds:
-	// the alias is its target with the arguments written in, so whatever
-	// the target's own types demand of an argument is checked there.
-	var typeParams []ast.TypeParam
+	// An alias takes no type parameters: it shortens a long anonymous
+	// shape, and a shape worth parameterizing is worth a name of its own.
 	if !p.atEnd() && p.peek().Type == token.LT {
-		if colon, found := p.typeAliasParamBound(); found {
-			return nil, errorAt(colon.Line, colon.Col, "a typealias's type parameters take no bounds; the alias is its target with the arguments written in, and the target's own types check them")
-		}
-		typeParams, err = p.parseTypeParams()
-		if err != nil {
-			return nil, err
-		}
+		lt := p.peek()
+		return nil, errorAt(lt.Line, lt.Col, "a typealias takes no type parameters; declare a struct or a `type` when the shape deserves a name of its own")
 	}
 
 	// Expect target type directly after the name (no `=` separator —
@@ -7396,16 +7388,9 @@ func (p *Parser) parseTypeAlias(public bool) (ast.Node, error) {
 		return nil, err
 	}
 
-	if !p.atEnd() && p.peek().Type == token.WHERE {
-		return nil, errorAt(p.peek().Line, p.peek().Col, "a typealias takes no `where` clause; the alias is its target with the arguments written in, and the target's own types check them")
-	}
-
 	// `and` after the first type means this is a bound alias — collect the
 	// rest of the chain. The single-type form leaves Bounds empty.
 	if !p.atEnd() && p.peek().Type == token.AND {
-		if len(typeParams) > 0 {
-			return nil, errorAt(nameTok.Line, nameTok.Col, "a bound alias (`typealias %s A and B`) takes no type parameters", name)
-		}
 		bounds := []ast.TypeExpr{first}
 		for !p.atEnd() && p.peek().Type == token.AND {
 			p.advance() // consume AND
@@ -7427,27 +7412,10 @@ func (p *Parser) parseTypeAlias(public bool) (ast.Node, error) {
 	return &ast.TypeAlias{
 		Name:           name,
 		Public:         public,
-		TypeParams:     typeParams,
 		TargetTypeExpr: first,
 		Line:           tok.Line,
 		Col:            nameTok.Col,
 	}, nil
-}
-
-// typeAliasParamBound looks ahead through a typealias's `<...>` parameter
-// list, at its `<`, for an inline bound (`<T: Display>`), and answers the
-// colon when it finds one. parseTypeParams' own error for one points at a
-// `where` clause, which a typealias does not take either.
-func (p *Parser) typeAliasParamBound() (token.Token, bool) {
-	for i := 1; ; i++ {
-		t := p.peekAt(i)
-		switch t.Type {
-		case token.COLON:
-			return t, true
-		case token.GT, token.EOF, token.NEWLINE:
-			return token.Token{}, false
-		}
-	}
 }
 
 // parseStructLit parses a struct literal that names its type or variant,

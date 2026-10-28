@@ -690,14 +690,13 @@ module.exports = grammar({
       ),
     ),
 
-    // Type alias — `typealias Name Target` (regular type alias), generic
-    // `typealias Name<T> Target`, or `typealias Name A and B` (bound alias,
-    // conjunction of interfaces usable only in `where T: Name` positions).
+    // Type alias — `typealias Name Target` (regular type alias) or
+    // `typealias Name A and B` (bound alias, conjunction of interfaces
+    // usable only in `where T: Name` positions).
     type_alias: $ => seq(
       optional($.pub),
       'typealias',
       field('name', $.qualified_type_identifier),
-      optional($.type_parameters),
       field('type', $._type),
       repeat(seq('and', field('type', $._type))),
     ),

@@ -85,10 +85,6 @@ type blockTypeDecls struct {
 	// type — see the file comment.
 	aliases    map[string]kind
 	aliasOrder []*ast.TypeAlias
-	// genericAliases are the GENERIC `typealias` declarations, by name, as
-	// the checker resolved them: one has no kind until a use writes its
-	// arguments in (genericAliasKind).
-	genericAliases map[string]*analysis.GenericAliasType
 	// templates are the generic struct and enum declarations, by name. Each
 	// also has a shell in defs, as a module-level generic has one in
 	// gen.types, so a bare mention of the name reports `generic type`.
@@ -221,11 +217,10 @@ func (g *gen) declareBlockTypes(b *ast.Block, order *[]*typeDef) {
 
 func newBlockTypeDecls() *blockTypeDecls {
 	return &blockTypeDecls{
-		defs:           map[string]*typeDef{},
-		imported:       map[string]*typeDef{},
-		aliases:        map[string]kind{},
-		genericAliases: map[string]*analysis.GenericAliasType{},
-		templates:      map[string]*genericTemplate{},
+		defs:      map[string]*typeDef{},
+		imported:  map[string]*typeDef{},
+		aliases:   map[string]kind{},
+		templates: map[string]*genericTemplate{},
 	}
 }
 
@@ -333,14 +328,6 @@ func (g *gen) resolveBlockScope(scope *blockTypeDecls) {
 	g.bindBlockImports(scope)
 	// Aliases first: a struct field may be annotated with one.
 	for _, a := range scope.aliasOrder {
-		if len(a.TypeParams) > 0 {
-			if sym := g.srcFA().Definitions[analysis.Pos{Line: a.Line, Col: a.Col}]; sym != nil {
-				if ga, ok := sym.Type.(*analysis.GenericAliasType); ok {
-					scope.genericAliases[a.Name] = ga
-				}
-			}
-			continue
-		}
 		scope.aliases[a.Name] = g.aliasTarget(a)
 	}
 	for _, d := range scope.orderedDefs() {
@@ -610,13 +597,6 @@ func (g *gen) blockLocalAlias(name string) (kind, bool) {
 // through the same resolver a construction site uses, which answers for the
 // module-qualified spelling as well as the bare one.
 func (g *gen) declaredAs(owner string, d *typeDef) bool {
-	if d != nil && d.genericOf != nil && g.genericAliasNamed(owner) != nil {
-		// `Branch.Leaf` under `typealias Branch<T> Tree<T>`: a generic alias
-		// written bare names its target's template, which an instance's
-		// qualifier names.
-		tpl, _, isTemplate := g.genericTemplateNamed(owner)
-		return isTemplate && tpl == d.genericOf
-	}
 	if a, isAlias := g.aliasNamedDef(owner); isAlias {
 		// `S.Num(n)` under `typealias S Shape`, or `M.Some(n)` under
 		// `typealias M Maybe<Int>`: the alias names its target, an instance

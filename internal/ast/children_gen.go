@@ -1567,15 +1567,12 @@ func childrenOfTypeAlias(x *TypeAlias, fn func(Node)) {
 	for i1 := range x.AttachedTests {
 		fn(&x.AttachedTests[i1])
 	}
-	for i2 := range x.TypeParams {
-		childrenOfTypeParam(&x.TypeParams[i2], fn)
-	}
 	if !absent(x.TargetTypeExpr) {
 		fn(x.TargetTypeExpr)
 	}
-	for _, e3 := range x.Bounds {
-		if !absent(e3) {
-			fn(e3)
+	for _, e2 := range x.Bounds {
+		if !absent(e2) {
+			fn(e2)
 		}
 	}
 }

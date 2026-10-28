@@ -20,9 +20,6 @@ func declaredArity(t Type) (name string, want, got int, isGeneric bool) {
 		return n.Name, len(n.TypeParams), len(n.TypeArgs), len(n.TypeParams) > 0
 	case *DistinctType:
 		return n.Name, len(n.TypeParams), len(n.TypeArgs), len(n.TypeParams) > 0
-	case *GenericAliasType:
-		// A generic alias in the registry has had no arguments written in.
-		return n.Name_, len(n.Params), 0, true
 	}
 	return "", 0, 0, false
 }

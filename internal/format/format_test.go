@@ -2612,14 +2612,6 @@ func TestFormat_TypeAlias(t *testing.T) {
 	}
 }
 
-func TestFormat_GenericTypeAlias(t *testing.T) {
-	src := "pub typealias Lookup<K, V> Map<K, List<V>>\n"
-	got, _ := Format("pub typealias Lookup< K ,V > Map<K,List<V>>\n")
-	if got != src {
-		t.Errorf("got %q\nwant %q", got, src)
-	}
-}
-
 func TestFormat_TypeAlias_Pub(t *testing.T) {
 	src := "typealias UserId Int\n"
 	got, _ := Format(src)

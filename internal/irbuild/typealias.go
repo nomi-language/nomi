@@ -65,83 +65,6 @@ import (
 // So this cannot admit a bound the direct spelling refuses, which is the
 // property that keeps it out of the generic-interface work.
 
-// genericAliasKind is the kind `Lookup<Int>` names when `Lookup` is a GENERIC
-// `typealias` (`typealias Lookup<V> Map<String, V>`), reporting whether the
-// name was one: the checker's resolved target projected with each parameter
-// bound to its argument's kind, through the substitution frame the SimpleType
-// and TypeParam_ arms already consult. The target is the checker's, resolved
-// in the declaring scope, so the alias reads the same from any file. The
-// arguments are read here, in the using scope, before the frame is pushed.
-func (g *gen) genericAliasKind(name string, params []ast.TypeExpr) (kind, bool) {
-	ga := g.genericAliasNamed(name)
-	if ga == nil {
-		return kindInvalid, false
-	}
-	return g.instantiateAlias(ga, params), true
-}
-
-// qualifiedGenericAliasKind is genericAliasKind for `shapes.Lookup<Int>`, the
-// alias reached through its file's qualifier.
-func (g *gen) qualifiedGenericAliasKind(module string, gt *ast.GenericType) (kind, bool) {
-	sym := resolvedScopeSymbol(g.moduleScope(module), gt.Name)
-	if sym == nil {
-		return kindInvalid, false
-	}
-	ga, isGeneric := sym.Type.(*analysis.GenericAliasType)
-	if !isGeneric {
-		return kindInvalid, false
-	}
-	return g.instantiateAlias(ga, gt.Params), true
-}
-
-func (g *gen) instantiateAlias(ga *analysis.GenericAliasType, params []ast.TypeExpr) kind {
-	if len(params) != len(ga.Params) {
-		// kindInvalid: unreachable — the checker reports the arity.
-		return kindInvalid
-	}
-	frame := make(map[string]kind, len(params))
-	for i, p := range params {
-		k := g.typeOf(p)
-		// kindInvalid: propagates — the argument's own refusal names it.
-		if k == kindInvalid {
-			return kindInvalid
-		}
-		frame[ga.Params[i].Name_] = k
-	}
-	g.pushIfaceSubst(frame)
-	defer g.popIfaceSubst()
-	// kindInvalid: propagates — a target this builder cannot represent is
-	// named by typeRefusal at the use.
-	return g.project(ga.Target)
-}
-
-// genericAliasNamed is the generic alias name resolves to in the scope being
-// lowered, or nil: a block-local one innermost first, unless a block-local or
-// module declaration of the name shadows a module-level one.
-func (g *gen) genericAliasNamed(name string) *analysis.GenericAliasType {
-	for i := len(g.typeScopes) - 1; i >= 0; i-- {
-		s := g.typeScopes[i]
-		if ga, found := s.genericAliases[name]; found {
-			return ga
-		}
-		if _, found := s.aliases[name]; found {
-			return nil
-		}
-		if _, found := s.defs[name]; found {
-			return nil
-		}
-	}
-	if _, isModule := g.types[name]; isModule {
-		return nil
-	}
-	sym := resolvedTypeSymbol(g.fa, name)
-	if sym == nil {
-		return nil
-	}
-	ga, _ := sym.Type.(*analysis.GenericAliasType)
-	return ga
-}
-
 // moduleAliasKind is the kind a MODULE-LEVEL `typealias` names, reporting
 // whether the name was one.
 //
@@ -160,12 +83,6 @@ func (g *gen) moduleAliasKind(name string) (kind, bool) {
 	if !isAlias || alias.TargetTypeExpr == nil {
 		// Not an alias, or the BOUND form, which has no target to expand.
 		return kindInvalid, false
-	}
-	if _, isGeneric := sym.Type.(*analysis.GenericAliasType); isGeneric {
-		// A GENERIC alias has no kind until its arguments are written in
-		// (genericAliasKind); written bare it names a declaration
-		// (aliasNamedDef).
-		return kindInvalid, true
 	}
 	if local := g.fa.ModuleScope.Lookup(name); local == nil || local.Resolved != nil {
 		// IMPORTED. The target was spelled in the declaring file, so its
@@ -191,103 +108,6 @@ func (g *gen) moduleAliasKind(name string) (kind, bool) {
 	// fall through to `non-local type`, which would be a claim that nothing
 	// declares the name.
 	return k, true
-}
-
-// typeAliasOwnerName is the name of the type a typealias written as a call's
-// qualifier stands for (`Pt` in `P.get(p)` under `typealias P Pt`, `Box` in
-// `Boxed.open(b)` under `typealias Boxed<T> Box<T>`), as the checker
-// resolved the qualifier, or "" when ti names no alias. The checker resolves
-// the same call through the same target (aliasQualifierTypeName).
-func (g *gen) typeAliasOwnerName(ti *ast.TypeIdent) string {
-	fa := g.srcFA()
-	if fa == nil {
-		return ""
-	}
-	return aliasTargetName(fa.References[analysis.Pos{Line: ti.Line, Col: ti.Col}])
-}
-
-// qualifiedAliasTarget is `shapes.Pt` for `shapes.P` when P is a typealias
-// the file bound to `shapes` declares over a named type `Pt`, reporting
-// whether name was one.
-func (g *gen) qualifiedAliasTarget(name string) (string, bool) {
-	dot := strings.LastIndex(name, ".")
-	if dot <= 0 {
-		return "", false
-	}
-	scope := g.moduleScope(name[:dot])
-	if scope == nil {
-		return "", false
-	}
-	target := aliasTargetName(resolvedScopeSymbol(scope, name[dot+1:]))
-	if target == "" {
-		return "", false
-	}
-	return name[:dot] + "." + target, true
-}
-
-// aliasTargetName is the name of the type the typealias sym declares stands
-// for, or "" when sym is no alias or stands for no named type.
-func aliasTargetName(sym *analysis.Symbol) string {
-	for sym != nil && sym.Resolved != nil {
-		sym = sym.Resolved
-	}
-	if sym == nil || sym.Kind != analysis.SymbolTypeAlias {
-		return ""
-	}
-	t := sym.Type
-	if ga, isGeneric := t.(*analysis.GenericAliasType); isGeneric {
-		shell, ok := ga.Shell()
-		if !ok {
-			return ""
-		}
-		t = shell
-	}
-	switch t := t.(type) {
-	case *analysis.StructType:
-		return t.Name
-	case *analysis.EnumType:
-		return t.Name
-	case *analysis.DistinctType:
-		return t.Name
-	case *analysis.PrimitiveType:
-		return t.Name_
-	case *analysis.ListType:
-		return "List"
-	case *analysis.MapType:
-		return "Map"
-	}
-	return ""
-}
-
-// genericAliasTemplate is the def of the generic declaration a bare generic
-// alias stands for (analysis.GenericAliasType.Shell), or nil.
-func (g *gen) genericAliasTemplate(ga *analysis.GenericAliasType) *typeDef {
-	name, _, ok := shellName(ga)
-	if !ok {
-		return nil
-	}
-	d, found := g.namedType(name)
-	if !found {
-		return nil
-	}
-	return d
-}
-
-// shellName is the name and analyzer origin of the generic declaration ga's
-// target instantiates with ga's parameters in order, reporting whether it is
-// one.
-func shellName(ga *analysis.GenericAliasType) (name, origin string, ok bool) {
-	shell, ok := ga.Shell()
-	if !ok {
-		return "", "", false
-	}
-	switch t := shell.(type) {
-	case *analysis.StructType:
-		return t.Name, t.Origin, true
-	case *analysis.EnumType:
-		return t.Name, t.Origin, true
-	}
-	return "", "", false
 }
 
 // importedAliasKind is the kind an alias declared in ANOTHER file names: the
@@ -334,11 +154,6 @@ func (g *gen) qualifiedAliasKind(t *ast.QualifiedType) (kind, bool) {
 // representation — `dictTypeParam.bounds` is already a list — so the alias is
 // nothing to build for the same reason the transparent form is.
 func (g *gen) moduleAliasDecl(t *ast.TypeAlias) {
-	if len(t.TypeParams) > 0 {
-		// A GENERIC alias has no kind until its arguments are written in, so
-		// each use answers for its own instantiation (genericAliasKind).
-		return
-	}
 	if t.TargetTypeExpr == nil {
 		// kindInvalid is not involved: a bound alias has no target at all, so
 		// its own conjuncts are what can fail to resolve.
@@ -461,13 +276,6 @@ func (g *gen) boundAliasConjuncts(name string) ([]string, bool) {
 // module alias. An alias of a type with no declaration (`typealias Count
 // Int`) answers a nil def.
 func (g *gen) aliasNamedDef(name string) (d *typeDef, found bool) {
-	if ga := g.genericAliasNamed(name); ga != nil {
-		// A GENERIC alias written bare names the generic declaration its
-		// target instantiates with its parameters in order (`typealias
-		// Boxed<T> Box<T>` makes `#Boxed{inner: 1}` a `Box` literal), the
-		// only bare use the checker admits.
-		return g.genericAliasTemplate(ga), true
-	}
 	k, isAlias := g.blockLocalAlias(name)
 	if !isAlias {
 		if _, isBlockLocal := g.blockLocalNamed(name); isBlockLocal {
@@ -487,4 +295,44 @@ func (g *gen) aliasNamedDef(name string) (d *typeDef, found bool) {
 		return nil, true
 	}
 	return k.def, true
+}
+
+// qualifiedAliasTarget is `shapes.Pt` for `shapes.P` when P is a typealias
+// the file bound to `shapes` declares over a named type `Pt`, reporting
+// whether name was one, so `#shapes.P{...}` is a `shapes.Pt` literal.
+func (g *gen) qualifiedAliasTarget(name string) (string, bool) {
+	dot := strings.LastIndex(name, ".")
+	if dot <= 0 {
+		return "", false
+	}
+	scope := g.moduleScope(name[:dot])
+	if scope == nil {
+		return "", false
+	}
+	target := aliasTargetName(resolvedScopeSymbol(scope, name[dot+1:]))
+	if target == "" {
+		return "", false
+	}
+	return name[:dot] + "." + target, true
+}
+
+// aliasTargetName is the name of the struct, enum or distinct type the
+// typealias sym stands for, or "" when sym is no alias or stands for no
+// such type.
+func aliasTargetName(sym *analysis.Symbol) string {
+	for sym != nil && sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	if sym == nil || sym.Kind != analysis.SymbolTypeAlias {
+		return ""
+	}
+	switch t := sym.Type.(type) {
+	case *analysis.StructType:
+		return t.Name
+	case *analysis.EnumType:
+		return t.Name
+	case *analysis.DistinctType:
+		return t.Name
+	}
+	return ""
 }

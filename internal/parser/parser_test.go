@@ -2674,40 +2674,14 @@ func TestParseTypeAlias_SingleType_StillWorks(t *testing.T) {
 	}
 }
 
-func TestParseTypeAlias_Generic(t *testing.T) {
-	nodes, err := Parse(lexer.Lex("typealias Lookup<K, V> Map<K, List<V>>"))
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+func TestParseTypeAlias_TakesNoTypeParameters(t *testing.T) {
+	_, err := Parse(lexer.Lex("typealias Lookup<V> Map<String, V>"))
+	if err == nil {
+		t.Fatal("parsed a generic typealias, want an error")
 	}
-	alias := nodes[0].(*ast.TypeAlias)
-	if alias.Name != "Lookup" {
-		t.Errorf("name = %q, want Lookup", alias.Name)
-	}
-	if len(alias.TypeParams) != 2 || alias.TypeParams[0].Name != "K" || alias.TypeParams[1].Name != "V" {
-		t.Fatalf("type params = %+v, want K, V", alias.TypeParams)
-	}
-	if alias.TypeParams[0].Line != 1 || alias.TypeParams[0].Col != 18 {
-		t.Errorf("K at %d:%d, want 1:18", alias.TypeParams[0].Line, alias.TypeParams[0].Col)
-	}
-	if got := alias.TargetTypeExpr.TypeString(); got != "Map<K, List<V>>" {
-		t.Errorf("target = %q, want Map<K, List<V>>", got)
-	}
-}
-
-func TestParseTypeAlias_GenericRejections(t *testing.T) {
-	for _, tc := range []struct{ src, want string }{
-		{"typealias Show<T: Display> List<T>", "a typealias's type parameters take no bounds"},
-		{"typealias Show<T> List<T> where T: Display", "a typealias takes no `where` clause"},
-		{"typealias Both<T> Display and Debug", "a bound alias (`typealias Both A and B`) takes no type parameters"},
-	} {
-		_, err := Parse(lexer.Lex(tc.src))
-		if err == nil {
-			t.Errorf("%s: parsed, want an error", tc.src)
-			continue
-		}
-		if !strings.Contains(err.Error(), tc.want) {
-			t.Errorf("%s: error %q, want it to contain %q", tc.src, err.Error(), tc.want)
-		}
+	want := "line 1, col 17: a typealias takes no type parameters; declare a struct or a `type` when the shape deserves a name of its own"
+	if !strings.Contains(err.Error(), want) {
+		t.Errorf("error %q, want it to contain %q", err.Error(), want)
 	}
 }
 

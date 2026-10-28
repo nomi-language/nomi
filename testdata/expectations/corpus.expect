@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 564
-declared-cases 3110
+records 561
+declared-cases 3096
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1518,28 +1518,6 @@ T ok <root>/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi 
 T ok <root>/tests/10-generics-and-type-wrappers/generic_inherent_impl_test.nomi :: a generic enum with an inherent impl
 T test result: ok. 4 passed, 0 failed
 T
-C 10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi
-E 0
-N 9
-H 1dbfe1913fb5e5a69a4f67bb111eb91e195562588fc56b58f9c80878400fdbf9
-T ok <root>/tests/10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi :: an imported alias is its target
-T ok <root>/tests/10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi :: an alias over a function type and over another alias
-T ok <root>/tests/10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi :: an alias over a tuple swaps its arguments
-T ok <root>/tests/10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi :: a bare alias names its target's declaration
-T ok <root>/tests/10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi :: another file's alias names its target's functions and literals
-T ok <root>/tests/10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi :: a block-local generic alias
-T ok <root>/tests/10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi :: a generic alias needs its arguments
-T ok <root>/tests/10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi :: every parameter of a generic alias appears in its target
-T ok <root>/tests/10-generics-and-type-wrappers/generic_typealias/generic_typealias_test.nomi :: a generic alias that names itself is an error
-T test result: ok. 9 passed, 0 failed
-T
-C 10-generics-and-type-wrappers/generic_typealias/tables.nomi
-E 1
-N 0
-H 9bc631b1dbd1dcb1fccf4325e0ecf583af7ee3cb8b854d76fa722ae4c85f6948
-T --- stderr ---
-T nomi run: <root>/tests/10-generics-and-type-wrappers/generic_typealias/tables.nomi declares no `fn main`, so there is no program to run
-T
 C 10-generics-and-type-wrappers/generics_test.nomi
 E 0
 N 1
@@ -1609,17 +1587,6 @@ T ok <root>/tests/10-generics-and-type-wrappers/type_wrappers_test.nomi :: type 
 T ok <root>/tests/10-generics-and-type-wrappers/type_wrappers_test.nomi :: map distinct wrappers support literal attach and destructuring
 T ok <root>/tests/10-generics-and-type-wrappers/type_wrappers_test.nomi :: tuple distinct wrappers support literal attach and destructuring
 T ok <root>/tests/10-generics-and-type-wrappers/type_wrappers_test.nomi :: an enum alias qualifies variants in patterns and constructors
-T test result: ok. 5 passed, 0 failed
-T
-C 10-generics-and-type-wrappers/typealias_impls_test.nomi
-E 0
-N 5
-H 235fe9fa24812844e53ad409c5036966f0bc31992bc40561aa4a83a65afc98a7
-T ok <root>/tests/10-generics-and-type-wrappers/typealias_impls_test.nomi :: an inherent impl through an alias is the target's
-T ok <root>/tests/10-generics-and-type-wrappers/typealias_impls_test.nomi :: an impl through a generic alias is its target's
-T ok <root>/tests/10-generics-and-type-wrappers/typealias_impls_test.nomi :: an interface impl through an alias of an alias
-T ok <root>/tests/10-generics-and-type-wrappers/typealias_impls_test.nomi :: a derive through an alias
-T ok <root>/tests/10-generics-and-type-wrappers/typealias_impls_test.nomi :: an impl through an alias of a std type is the orphan impl writing the type gives
 T test result: ok. 5 passed, 0 failed
 T
 C 11-interfaces-and-impls/block_impl_diagnostics_test.nomi
