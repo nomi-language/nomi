@@ -1787,6 +1787,13 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 		bl.b.Append(c)
 		return c.Dst(), kindString, false, true
 	}
+	if text, ok := channelDebugText(k); ok && bl.g.implsByIface["Debug"][k] == nil {
+		// A `Channel<T>`'s Debug is a constant too (channelDebugText). The
+		// operand was evaluated.
+		c := ir.NewString(bl.g.irNodePos(t), bl.f.NewTemp(), text)
+		bl.b.Append(c)
+		return c.Dst(), kindString, false, true
+	}
 	if k.tag == tagNamed && (irRetainedStructKind(k.def) || irRetainedEnumKind(k.def) || irRetainedMarker(k.def)) && bl.g.implsByIface["Debug"][k] != nil {
 		plan, structural := bl.distinctDebugPlan(k)
 		if plan != nil {

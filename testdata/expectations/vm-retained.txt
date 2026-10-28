@@ -1293,6 +1293,7 @@
 15-app-and-defer/context_values_test.nomi:accepts_marker	ran
 15-app-and-defer/context_values_test.nomi:lookup_marker	ran
 15-app-and-defer/deadline_floor/deadline_floor_test.nomi:escape_program	ran
+15-app-and-defer/deadline_floor/supervisor_app.nomi:Config.inspect	ran
 15-app-and-defer/deadline_floor/supervisor_app.nomi:background	ran
 15-app-and-defer/deadline_floor/supervisor_app.nomi:boot	ran
 15-app-and-defer/deadline_floor/supervisor_app.nomi:boot failure	ran
@@ -1390,7 +1391,9 @@
 16-concurrency/concurrent_runtime_test.nomi:nested_outer_body	ran
 16-concurrency/concurrent_runtime_test.nomi:produce	ran
 16-concurrency/concurrent_runtime_test.nomi:short_fail	ran
-16-concurrency/message_loop/counter_app.nomi:Config.inspect	LINKING: a declaration this module did not retain
+16-concurrency/message_loop/counter_app.nomi:Config.inspect	ran
+16-concurrency/message_loop/counter_app.nomi:Counter.inspect	ran
+16-concurrency/message_loop/counter_app.nomi:Request.inspect	ran
 16-concurrency/message_loop/counter_app.nomi:boot	ran
 16-concurrency/message_loop/counter_app.nomi:boot failure	ran
 16-concurrency/message_loop/counter_app.nomi:explode	ran
@@ -1399,6 +1402,7 @@
 16-concurrency/message_loop/counter_app.nomi:main	ran
 16-concurrency/message_loop/counter_app.nomi:serve	ran
 16-concurrency/message_loop/counter_app.nomi:start	ran
+16-concurrency/supervisors/app.nomi:Config.inspect	ran
 16-concurrency/supervisors/app.nomi:boot	ran
 16-concurrency/supervisors/app.nomi:boot failure	ran
 16-concurrency/supervisors/app.nomi:drain_alerts	ran

@@ -244,9 +244,9 @@ type DebugHook func(v any) (text string, owned bool, err error)
 // DebugText is the structural `Debug.inspect` of a Value, consulting hook
 // first at every level. It renders what the front end's universal Debug and
 // std's impls print for scalars, collections, tuples, anonymous records,
-// distincts, Bool and the prelude's carrying enums, and refuses by name what
-// only a dispatched impl can render: a named struct, a user enum, a Dynamic,
-// an opaque value.
+// distincts, Bool, the prelude's carrying enums and the placeholder of an
+// opaque value (a task, a channel half), and refuses by name what only a
+// dispatched impl can render: a named struct, a user enum, a Dynamic.
 func DebugText(v any, hook DebugHook) (string, error) {
 	v = Unbox(v)
 	if hook != nil {
@@ -336,6 +336,11 @@ func DebugText(v any, hook DebugHook) (string, error) {
 	case Closure:
 		// A function held in a tuple or record part.
 		return FunctionInspectText(), nil
+	case Opaque:
+		// A value kind with no declaration to render: a task (`<task>`), a
+		// channel half (`<channel>`), a Supervisor. Its placeholder is the
+		// one its values: row prints.
+		return t.OpaqueText(), nil
 	}
 	return "", fmt.Errorf("Debug on an unrepresented receiver (%T)", v)
 }

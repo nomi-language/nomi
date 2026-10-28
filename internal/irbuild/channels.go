@@ -1,8 +1,11 @@
 package irbuild
 
 import (
+	"strings"
+
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/rt"
 )
 
 // `std/channels` — the two constructors on `Channel<T>` and the three
@@ -152,6 +155,32 @@ func channelElem(k kind) (elem kind, owner string, ok bool) {
 		return args[0], "Receiver", true
 	}
 	return kindInvalid, "", false
+}
+
+// channelHalfKind is a `Sender<T>` or a `Receiver<T>`.
+func channelHalfKind(k kind) bool {
+	_, owner, ok := channelElem(k)
+	return ok && owner != "Channel"
+}
+
+// channelDebugText is the universal Debug of a `Channel<T>`: std declares no
+// `impl Debug` for it, so it reads as any struct does, `#Channel{...}` with
+// its fields in declaration order, and each field is a channel half, whose
+// Debug is rt.ChannelInspectText. The text depends on no value, so it is a
+// constant, as a function value's `<function>` is. It answers false for any
+// other kind.
+func channelDebugText(k kind) (string, bool) {
+	if _, owner, ok := channelElem(k); !ok || owner != "Channel" || k.def == nil || len(k.def.fields) == 0 {
+		return "", false
+	}
+	parts := make([]string, 0, len(k.def.fields))
+	for _, f := range k.def.fields {
+		if !channelHalfKind(f.k) {
+			return "", false
+		}
+		parts = append(parts, f.nomi+": "+rt.ChannelInspectText())
+	}
+	return "#" + channelSpec.nomi + "{" + strings.Join(parts, ", ") + "}", true
 }
 
 // --- the call arm ------------------------------------------------------------
