@@ -4,10 +4,7 @@
 //# again from the files as they are, so `nomi test` notices a migration or
 //# a query changed after the last `nomi tool sqlkit generate`.
 
-import {
-    std/fs
-    std/hash
-}
+import std/fs
 
 /// One input: its path from the module root and its text.
 pub struct Input {
@@ -58,7 +55,7 @@ pub fn digest(inputs: List<Input>) -> String {
     |> Iter.map(fn i -> "${i.path}\u{0}${i.text}\u{0}")
     |> String.join()
     |> String.to_bytes()
-    |> hash.sha256_hex()
+    |> Bytes.sha256_hex()
 }
 
 /// The digest of the `.sql` files in `migrations` and then in `queries`,

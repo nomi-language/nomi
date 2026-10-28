@@ -45,7 +45,6 @@ var stdlibInventory = []stdModuleRow{
 	{module: "fs"},
 	{module: "fs_host"},
 	{module: "fs_testing"},
-	{module: "hash"},
 	{module: "hashable"},
 	{module: "instant"},
 	{module: "int"},

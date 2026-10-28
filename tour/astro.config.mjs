@@ -31,7 +31,6 @@ const referenceItems = [
 		'float',
 		'fs',
 		'fs_testing',
-		'hash',
 		'hashable',
 		'instant',
 		'int',

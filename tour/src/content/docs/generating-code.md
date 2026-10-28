@@ -344,7 +344,7 @@ it is, so a rate of `92.00` would be a type error in the generated code,
 which `nomi check` reports.
 
 The first way is the header. The tool records a SHA-256 digest of its
-inputs (`hash.sha256_hex` from [std/hash](/reference/hash/)) in the header
+inputs ([`Bytes.sha256_hex`](/reference/bytes/)) in the header
 of each file it writes:
 
 ```nomi
@@ -437,10 +437,7 @@ pub fn rates(code: String) -> Maybe<Int> {
 //# and tables_test.nomi, whose test calls `inputs_digest` to see that the
 //# files have not changed since.
 
-import {
-    std/fs
-    std/hash
-}
+import std/fs
 
 /// The SHA-256 digest of the CSV files directly in `dir`, each path and
 /// text in name order: what tables.nomi's header records.
@@ -457,7 +454,7 @@ pub fn inputs_digest(dir: String) -> Result<String, String> {
         })
         |> Result.collect()
 
-    Ok(hash.sha256_hex(String.to_bytes(String.join(try texts))))
+    Ok(Bytes.sha256_hex(String.to_bytes(String.join(try texts))))
 }
 
 // FILE: generators/csvdata/tools/generate.nomi
