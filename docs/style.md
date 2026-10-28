@@ -239,8 +239,8 @@ pub type Handler (String, String) -> Result<String, String>
 pub type Expired
 pub opaque type Counter Int
 
-pub typealias UserList List<User>
-pub typealias UserMap Map<String, User>
+pub typealias Rule (String) -> Maybe<String>
+pub typealias Span #{start: Int, end: Int, line: Int}
 ```
 
 Declarations with bodies get a blank line between them. A bodyless declaration
@@ -1815,3 +1815,21 @@ sort is stable and read the keys bottom up. To sort a whole list descending,
 pass `Direction.Descending`. `Iter.sort_with` and `Ordering.chain` remain for
 a comparator that is not a key, such as one that compares by a function of
 both values.
+
+## 34. Use `typealias` only to shorten a long anonymous shape
+
+A `typealias` is another spelling of its target, with no identity of its own.
+Use one to shorten a long anonymous shape that signatures would otherwise
+repeat: an anonymous struct, a function type, a long tuple.
+
+```nomi
+typealias Rule (String) -> Maybe<String>
+typealias Span #{start: Int, end: Int, line: Int}
+```
+
+When the thing deserves a name, a domain concept that functions take and
+return, declare a struct or a `type` instead. A `type` is checked as its own
+type, and a struct names its fields. An alias of a named type
+(`typealias UserList List<User>`) only hides what the reader would see by
+writing `List<User>`. An alias takes no type parameters, and no impl, derive
+or qualified call goes through one.

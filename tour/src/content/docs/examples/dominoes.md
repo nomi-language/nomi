@@ -11,13 +11,10 @@ Lay a set of domino stones in a ring, turning each as needed, so that touching h
 
 ```nomi-run
 // FILE: dominoes.nomi
-/// A domino stone: the dots on its two halves.
-pub typealias Stone #(Int, Int)
-
-/// The `stones` laid in a chain, each turned as it must be, where touching
+/// The `stones`, each the dots on its two halves, laid in a chain, each turned as it must be, where touching
 /// halves match and the two free ends match each other; `None` when no
 /// order makes one.
-pub fn chain(stones: List<Stone>) -> Maybe<List<Stone>> {
+pub fn chain(stones: List<#(Int, Int)>) -> Maybe<List<#(Int, Int)>> {
     case stones {
         [] -> Some([])
         [#(start, end) as first, ..rest] -> extend(start, end, [first], rest)
@@ -27,7 +24,12 @@ pub fn chain(stones: List<Stone>) -> Maybe<List<Stone>> {
 /// Lays the stones `left` after `laid`, which runs from `start` to `end`
 /// and is held last stone first, trying each stone that fits, either way
 /// round, and backing out of any that leads nowhere.
-fn extend(start: Int, end: Int, laid: List<Stone>, left: List<Stone>) -> Maybe<List<Stone>> {
+fn extend(
+    start: Int,
+    end: Int,
+    laid: List<#(Int, Int)>,
+    left: List<#(Int, Int)>,
+) -> Maybe<List<#(Int, Int)>> {
     if left == [] and start == end {
         return Some(Iter.reverse(laid))
     }
@@ -42,7 +44,7 @@ fn extend(start: Int, end: Int, laid: List<Stone>, left: List<Stone>) -> Maybe<L
 }
 
 /// Each stone of `stones` with the stones other than it.
-fn picks(stones: List<Stone>) -> List<#(Stone, List<Stone>)> {
+fn picks(stones: List<#(Int, Int)>) -> List<#(#(Int, Int), List<#(Int, Int)>)> {
     case stones {
         [] ->
             []
@@ -60,27 +62,27 @@ fn picks(stones: List<Stone>) -> List<#(Stone, List<Stone>)> {
 }
 
 // FILE: dominoes_test.nomi
-import dominoes.{self, Stone}
+import dominoes
 
 /// Whether `chain` is a chain of exactly `stones`: each stone's second half
 /// matches the next one's first, the last stone's matches the first's, and
 /// it holds each stone as often as `stones` does, either way round.
-fn chain_of?(chain: List<Stone>, stones: List<Stone>) -> Bool {
+fn chain_of?(chain: List<#(Int, Int)>, stones: List<#(Int, Int)>) -> Bool {
     next = chain |> Iter.drop(1) |> Iter.concat(Iter.take(chain, 1))
     linked = Iter.zip(chain, next) |> Iter.all?(fn #(#(_a, b), #(c, _d)) -> b == c)
     linked and same_stones?(chain, stones)
 }
 
-fn same_stones?(a: List<Stone>, b: List<Stone>) -> Bool {
+fn same_stones?(a: List<#(Int, Int)>, b: List<#(Int, Int)>) -> Bool {
     a |> Iter.map(unturned) |> Iter.frequencies() == b |> Iter.map(unturned) |> Iter.frequencies()
 }
 
-fn unturned(#(a, b): Stone) -> Stone {
+fn unturned(#(a, b): #(Int, Int)) -> #(Int, Int) {
     #(Int.min(a, b), Int.max(a, b))
 }
 
 test "can chain" {
-    cases: List<#(String, List<Stone>)> = [
+    cases: List<#(String, List<#(Int, Int)>)> = [
         #("empty input = empty output", []),
         #("singleton input = singleton output", [#(1, 1)]),
         #("three elements", [#(1, 2), #(3, 1), #(2, 3)]),
@@ -100,7 +102,7 @@ test "can chain" {
 }
 
 test "cannot chain" {
-    cases: List<#(String, List<Stone>)> = [
+    cases: List<#(String, List<#(Int, Int)>)> = [
         #("singleton that can't be chained", [#(1, 2)]),
         #("can't be chained", [#(1, 2), #(4, 1), #(2, 3)]),
         #("disconnected - simple", [#(1, 1), #(2, 2)]),
@@ -117,7 +119,7 @@ test "cannot chain" {
 
 ## How it's written
 
-- This is the exercise's second level: `chain` returns the chain itself, `Maybe<List<Stone>>`, not only whether one exists. A stone is a `#(Int, Int)`, named `Stone` with a `typealias`, as the canonical comments suggest for a language with pairs.
+- This is the exercise's second level: `chain` returns the chain itself, `Maybe<List<Stone>>`, not only whether one exists. A stone is a `#(Int, Int)`, as the canonical comments suggest for a language with pairs. It is written out rather than named with a `typealias`: an alias is for shortening a long anonymous shape, and a pair is short.
 - The search is a depth-first backtrack. The first stone starts the chain, and `extend` tries every stone left, either way round, whose first half matches the free end, and recurses. The candidates are a lazy pipeline ended by `Iter.find`, so the search stops at the first chain that closes and backs out of a dead end by moving on to the next candidate. A chain that uses every stone closes when its two ends match.
 - The chain is built last stone first, with `[stone, ..laid]`, and reversed once at the end, so each step is a cons.
 - `picks` pairs each stone with the stones other than it, a recursion over the list, so no stone is removed by index.

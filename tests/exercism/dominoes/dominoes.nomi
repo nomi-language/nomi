@@ -1,10 +1,7 @@
-/// A domino stone: the dots on its two halves.
-pub typealias Stone #(Int, Int)
-
-/// The `stones` laid in a chain, each turned as it must be, where touching
+/// The `stones`, each the dots on its two halves, laid in a chain, each turned as it must be, where touching
 /// halves match and the two free ends match each other; `None` when no
 /// order makes one.
-pub fn chain(stones: List<Stone>) -> Maybe<List<Stone>> {
+pub fn chain(stones: List<#(Int, Int)>) -> Maybe<List<#(Int, Int)>> {
     case stones {
         [] -> Some([])
         [#(start, end) as first, ..rest] -> extend(start, end, [first], rest)
@@ -14,7 +11,12 @@ pub fn chain(stones: List<Stone>) -> Maybe<List<Stone>> {
 /// Lays the stones `left` after `laid`, which runs from `start` to `end`
 /// and is held last stone first, trying each stone that fits, either way
 /// round, and backing out of any that leads nowhere.
-fn extend(start: Int, end: Int, laid: List<Stone>, left: List<Stone>) -> Maybe<List<Stone>> {
+fn extend(
+    start: Int,
+    end: Int,
+    laid: List<#(Int, Int)>,
+    left: List<#(Int, Int)>,
+) -> Maybe<List<#(Int, Int)>> {
     if left == [] and start == end {
         return Some(Iter.reverse(laid))
     }
@@ -29,7 +31,7 @@ fn extend(start: Int, end: Int, laid: List<Stone>, left: List<Stone>) -> Maybe<L
 }
 
 /// Each stone of `stones` with the stones other than it.
-fn picks(stones: List<Stone>) -> List<#(Stone, List<Stone>)> {
+fn picks(stones: List<#(Int, Int)>) -> List<#(#(Int, Int), List<#(Int, Int)>)> {
     case stones {
         [] ->
             []

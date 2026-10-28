@@ -8,7 +8,7 @@ Adapted from Exercism problem-specifications (MIT), exercises/dominoes.
 
 ## Choices
 
-- This is the exercise's second level: `chain` returns the chain itself, `Maybe<List<Stone>>`, not only whether one exists. A stone is a `#(Int, Int)`, named `Stone` with a `typealias`, as the canonical comments suggest for a language with pairs.
+- This is the exercise's second level: `chain` returns the chain itself, `Maybe<List<Stone>>`, not only whether one exists. A stone is a `#(Int, Int)`, as the canonical comments suggest for a language with pairs. It is written out rather than named with a `typealias`: an alias is for shortening a long anonymous shape, and a pair is short.
 - The search is a depth-first backtrack. The first stone starts the chain, and `extend` tries every stone left, either way round, whose first half matches the free end, and recurses. The candidates are a lazy pipeline ended by `Iter.find`, so the search stops at the first chain that closes and backs out of a dead end by moving on to the next candidate. A chain that uses every stone closes when its two ends match.
 - The chain is built last stone first, with `[stone, ..laid]`, and reversed once at the end, so each step is a cons.
 - `picks` pairs each stone with the stones other than it, a recursion over the list, so no stone is removed by index.

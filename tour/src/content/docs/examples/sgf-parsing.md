@@ -7,7 +7,7 @@ description: "Parse a Smart Game Format game tree into nodes of properties and t
 
 Parse a Smart Game Format game tree into nodes of properties and their child trees, with SGF's escaping rules for text values.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/sgf-parsing) (MIT). Listed under [Parsing & Validation](/examples/?subject=parsing-and-validation).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/sgf-parsing) (MIT). Listed under [Parsing & Validation](/examples/?subject=parsing-and-validation).
 
 ```nomi-run
 // FILE: sgf_parsing.nomi
@@ -339,9 +339,3 @@ test "malformed trees" {
 - SGF Text's rules are three arms of `read_text`: a `\` before a newline drops both, a `\` before anything else keeps that character, and any whitespace but a newline becomes a space. The escaped and unescaped character share one arm, `['\\', c, ..rest] or [c, ..rest]`.
 - The canonical errors are variants of `Error`. Text the canonical data has no case for, an unclosed tree or value or text after the tree, is one more variant, `Malformed`; five tests marked as not canonical cover it.
 - The canonical cases are one `subtests` table. The canonical data replaces "escaped property" with "mixing various kinds of whitespace and escaped characters in property value" (`reimplements`); the table holds only the replacement.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **A missing feature.** A generic `typealias` is not implemented yet (the spec marks it so), so the parsers' result type is written out in each of their five signatures, `Result<#(List<String>, List<Codepoint>), Error>` and its siblings, where `typealias Parsed<T> Result<#(T, List<Codepoint>), Error>` would name it once. Rust writes `type Parsed<'a, T> = Result<(T, &'a str), Error>` and Haskell `type Parser a = ...`.

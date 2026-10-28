@@ -1,24 +1,24 @@
-import dominoes.{self, Stone}
+import dominoes
 
 /// Whether `chain` is a chain of exactly `stones`: each stone's second half
 /// matches the next one's first, the last stone's matches the first's, and
 /// it holds each stone as often as `stones` does, either way round.
-fn chain_of?(chain: List<Stone>, stones: List<Stone>) -> Bool {
+fn chain_of?(chain: List<#(Int, Int)>, stones: List<#(Int, Int)>) -> Bool {
     next = chain |> Iter.drop(1) |> Iter.concat(Iter.take(chain, 1))
     linked = Iter.zip(chain, next) |> Iter.all?(fn #(#(_a, b), #(c, _d)) -> b == c)
     linked and same_stones?(chain, stones)
 }
 
-fn same_stones?(a: List<Stone>, b: List<Stone>) -> Bool {
+fn same_stones?(a: List<#(Int, Int)>, b: List<#(Int, Int)>) -> Bool {
     a |> Iter.map(unturned) |> Iter.frequencies() == b |> Iter.map(unturned) |> Iter.frequencies()
 }
 
-fn unturned(#(a, b): Stone) -> Stone {
+fn unturned(#(a, b): #(Int, Int)) -> #(Int, Int) {
     #(Int.min(a, b), Int.max(a, b))
 }
 
 test "can chain" {
-    cases: List<#(String, List<Stone>)> = [
+    cases: List<#(String, List<#(Int, Int)>)> = [
         #("empty input = empty output", []),
         #("singleton input = singleton output", [#(1, 1)]),
         #("three elements", [#(1, 2), #(3, 1), #(2, 3)]),
@@ -38,7 +38,7 @@ test "can chain" {
 }
 
 test "cannot chain" {
-    cases: List<#(String, List<Stone>)> = [
+    cases: List<#(String, List<#(Int, Int)>)> = [
         #("singleton that can't be chained", [#(1, 2)]),
         #("can't be chained", [#(1, 2), #(4, 1), #(2, 3)]),
         #("disconnected - simple", [#(1, 1), #(2, 2)]),

@@ -2418,8 +2418,10 @@ T
 C structs-enums-distinct.md:L544
 E 0
 N 0
-H 146e277c6689f3178c5dda691a859dae1ee257987a25d16620ccfa1295befd86
-T dbg line 21: result = %{"evens" => [4, 2], "odds" => [1]}
+H 5e60ab3a750671fe19a1d66a6f9895cb050fd1733015b013c3a3daedb2fa1e4e
+T dbg line 28: problems("al", rules) = ["too short"]
+T dbg line 29: problems("ada lovelace", rules) = ["has a space"]
+T dbg line 30: problems("ada", rules) = []
 T
 C structs-enums-distinct.md:L64
 E 0
