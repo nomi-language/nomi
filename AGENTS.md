@@ -907,7 +907,9 @@ limit is the body's answer. A dispatched call whose receiver's type has no
 retained impl (`vm.DispatchMiss`) counts as a missing callee unless the
 receiver is not a value of the operand's declared type, which the machine
 can decide only for a concrete type; every dispatched operand today is an
-interface value, so every such miss is LINKING. A function not entered on any argument is in the
+interface value, so every such miss is LINKING. The probe hands an
+interface-typed parameter or field a value of a type the program retains
+an impl of, so such a miss is a real gap. A function not entered on any argument is in the
 `PROBE` bucket. A counting machine also refuses, at a call from Go, a scalar
 argument of the wrong kind, which is what lets
 `TestIRParamShapeAgreesWithTheVM` catch a wrong recorded scalar shape. A

@@ -713,7 +713,7 @@
 11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi:held_by	ran
 11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi:held_by	ran
 11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi:held_by	ran
-11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi:shouted	LINKING: a declaration this module did not retain
+11-interfaces-and-impls/cross_file_impls/cross_file_impls_test.nomi:shouted	ran
 11-interfaces-and-impls/cross_file_impls/impls.nomi:Bag.held	ran
 11-interfaces-and-impls/cross_file_impls/impls.nomi:Bag.shout	ran
 11-interfaces-and-impls/cross_file_impls/impls.nomi:Num.add	ran
@@ -850,7 +850,7 @@
 11-interfaces-and-impls/interface_dispatch_test.nomi:Robot.name	ran
 11-interfaces-and-impls/interface_dispatch_test.nomi:Shape.area	ran
 11-interfaces-and-impls/interface_dispatch_test.nomi:Shape.inspect	ran
-11-interfaces-and-impls/interface_dispatch_test.nomi:announce	LINKING: a declaration this module did not retain
+11-interfaces-and-impls/interface_dispatch_test.nomi:announce	ran
 11-interfaces-and-impls/interface_field_update_test.nomi:Cfg.inspect	ran
 11-interfaces-and-impls/interface_field_update_test.nomi:FakeClock.at	ran
 11-interfaces-and-impls/interface_field_update_test.nomi:FakeClock.inspect	ran
@@ -879,8 +879,8 @@
 11-interfaces-and-impls/multiple_instantiations_test.nomi:Box.inspect	ran
 11-interfaces-and-impls/multiple_instantiations_test.nomi:holds_by	ran
 11-interfaces-and-impls/multiple_instantiations_test.nomi:holds_by	ran
-11-interfaces-and-impls/multiple_instantiations_test.nomi:number	LINKING: a declaration this module did not retain
-11-interfaces-and-impls/multiple_instantiations_test.nomi:text	LINKING: a declaration this module did not retain
+11-interfaces-and-impls/multiple_instantiations_test.nomi:number	ran
+11-interfaces-and-impls/multiple_instantiations_test.nomi:text	ran
 11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi:Error.inspect	ran
 11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi:Error.to_string	ran
 11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi:Seed.from_int	ran
@@ -904,7 +904,7 @@
 11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi:count_shapes	ran
 11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi:echo_struct	ran
 11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi:echo_struct	ran
-11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi:greet	LINKING: a declaration this module did not retain
+11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi:greet	ran
 11-interfaces-and-impls/structural_interfaces/test_helpers.nomi:has_diagnostic?	ran
 11-interfaces-and-impls/structural_interfaces/test_helpers.nomi:hover_signature	ran
 11-interfaces-and-impls/test_helpers.nomi:has_diagnostic?	ran
@@ -2058,32 +2058,32 @@
 20-data-access/sql_test.nomi:round_trips?	ran
 20-data-access/sql_test.nomi:round_trips?	ran
 20-data-access/sql_test.nomi:user_row	ran
-20-data-access/transactions_test.nomi:ForgetsRollback.begin	LINKING: a declaration this module did not retain
-20-data-access/transactions_test.nomi:ForgetsRollback.close	LINKING: a declaration this module did not retain
-20-data-access/transactions_test.nomi:ForgetsRollback.commit	LINKING: a declaration this module did not retain
-20-data-access/transactions_test.nomi:ForgetsRollback.dialect	LINKING: a declaration this module did not retain
-20-data-access/transactions_test.nomi:ForgetsRollback.each_row	LINKING: a declaration this module did not retain
-20-data-access/transactions_test.nomi:ForgetsRollback.exec	LINKING: a declaration this module did not retain
+20-data-access/transactions_test.nomi:ForgetsRollback.begin	ran
+20-data-access/transactions_test.nomi:ForgetsRollback.close	ran
+20-data-access/transactions_test.nomi:ForgetsRollback.commit	ran
+20-data-access/transactions_test.nomi:ForgetsRollback.dialect	ran
+20-data-access/transactions_test.nomi:ForgetsRollback.each_row	ran
+20-data-access/transactions_test.nomi:ForgetsRollback.exec	ran
 20-data-access/transactions_test.nomi:ForgetsRollback.inspect	ran
-20-data-access/transactions_test.nomi:ForgetsRollback.ping	LINKING: a declaration this module did not retain
-20-data-access/transactions_test.nomi:ForgetsRollback.query	LINKING: a declaration this module did not retain
+20-data-access/transactions_test.nomi:ForgetsRollback.ping	ran
+20-data-access/transactions_test.nomi:ForgetsRollback.query	ran
 20-data-access/transactions_test.nomi:ForgetsRollback.rollback	ran
-20-data-access/transactions_test.nomi:NeverCloses.begin	LINKING: a declaration this module did not retain
+20-data-access/transactions_test.nomi:NeverCloses.begin	ran
 20-data-access/transactions_test.nomi:NeverCloses.close	ran
-20-data-access/transactions_test.nomi:NeverCloses.commit	LINKING: a declaration this module did not retain
-20-data-access/transactions_test.nomi:NeverCloses.dialect	LINKING: a declaration this module did not retain
-20-data-access/transactions_test.nomi:NeverCloses.each_row	LINKING: a declaration this module did not retain
-20-data-access/transactions_test.nomi:NeverCloses.exec	LINKING: a declaration this module did not retain
+20-data-access/transactions_test.nomi:NeverCloses.commit	ran
+20-data-access/transactions_test.nomi:NeverCloses.dialect	ran
+20-data-access/transactions_test.nomi:NeverCloses.each_row	ran
+20-data-access/transactions_test.nomi:NeverCloses.exec	ran
 20-data-access/transactions_test.nomi:NeverCloses.inspect	ran
-20-data-access/transactions_test.nomi:NeverCloses.ping	LINKING: a declaration this module did not retain
-20-data-access/transactions_test.nomi:NeverCloses.query	LINKING: a declaration this module did not retain
-20-data-access/transactions_test.nomi:NeverCloses.rollback	LINKING: a declaration this module did not retain
-20-data-access/transactions_test.nomi:all_closed?	LINKING: a declaration this module did not retain
+20-data-access/transactions_test.nomi:NeverCloses.ping	ran
+20-data-access/transactions_test.nomi:NeverCloses.query	ran
+20-data-access/transactions_test.nomi:NeverCloses.rollback	ran
+20-data-access/transactions_test.nomi:all_closed?	ran
 20-data-access/transactions_test.nomi:closed?	ran
 20-data-access/transactions_test.nomi:closed?	ran
 20-data-access/transactions_test.nomi:closed?	ran
 20-data-access/transactions_test.nomi:expect_closed	ran
-20-data-access/transactions_test.nomi:insert	LINKING: a declaration this module did not retain
+20-data-access/transactions_test.nomi:insert	ran
 20-data-access/transactions_test.nomi:names	ran
 20-data-access/uuid_test.nomi:generated	ran
 20-data-access/uuid_test.nomi:hex48	ran
@@ -2843,15 +2843,15 @@ std/sql.nomi:Value.from_sql	ran
 std/sql.nomi:Value.inspect	ran
 std/sql.nomi:Value.kind	ran
 std/sql.nomi:Value.to_sql	ran
-std/sql.nomi:close_quietly	LINKING: a declaration this module did not retain
+std/sql.nomi:close_quietly	ran
 std/sql.nomi:decode_error	ran
 std/sql.nomi:place	ran
-std/sql.nomi:settle	LINKING: a declaration this module did not retain
-std/sql.nomi:transaction	LINKING: a declaration this module did not retain
-std/sql.nomi:transaction	LINKING: a declaration this module did not retain
-std/sql.nomi:transaction	LINKING: a declaration this module did not retain
-std/sql.nomi:transaction	LINKING: a declaration this module did not retain
-std/sql.nomi:transaction	LINKING: a declaration this module did not retain
+std/sql.nomi:settle	ran
+std/sql.nomi:transaction	ran
+std/sql.nomi:transaction	ran
+std/sql.nomi:transaction	ran
+std/sql.nomi:transaction	ran
+std/sql.nomi:transaction	ran
 std/sql.nomi:where_joined	ran
 std/sql.nomi:with_connection	ran
 std/sql.nomi:with_connection	ran
@@ -2878,33 +2878,33 @@ std/sql_testing.nomi:Fake.rollback	ran
 std/sql_testing.nomi:Fake.statements	ran
 std/sql_testing.nomi:Level.inspect	ran
 std/sql_testing.nomi:State.inspect	ran
-std/sql_testing.nomi:add	LINKING: a declaration this module did not retain
+std/sql_testing.nomi:add	ran
 std/sql_testing.nomi:answer_nothing	ran
-std/sql_testing.nomi:begin	LINKING: a declaration this module did not retain
+std/sql_testing.nomi:begin	ran
 std/sql_testing.nomi:check_with	ran
 std/sql_testing.nomi:check_with	ran
 std/sql_testing.nomi:check_with	ran
 std/sql_testing.nomi:checks	ran
 std/sql_testing.nomi:child_violation	ran
 std/sql_testing.nomi:children_table	ran
-std/sql_testing.nomi:close	LINKING: a declaration this module did not retain
-std/sql_testing.nomi:commit	LINKING: a declaration this module did not retain
+std/sql_testing.nomi:close	ran
+std/sql_testing.nomi:commit	ran
 std/sql_testing.nomi:conformance	ran
 std/sql_testing.nomi:conformance	ran
 std/sql_testing.nomi:conformance	ran
 std/sql_testing.nomi:conformance_answer	ran
 std/sql_testing.nomi:create_table	ran
 std/sql_testing.nomi:depth	ran
-std/sql_testing.nomi:expect_all_closed	LINKING: a declaration this module did not retain
+std/sql_testing.nomi:expect_all_closed	ran
 std/sql_testing.nomi:expect_closed	ran
 std/sql_testing.nomi:expect_closed	ran
 std/sql_testing.nomi:expect_closed	ran
 std/sql_testing.nomi:expect_closed	ran
-std/sql_testing.nomi:expect_constraint	LINKING: a declaration this module did not retain
+std/sql_testing.nomi:expect_constraint	ran
 std/sql_testing.nomi:expect_finished	ran
 std/sql_testing.nomi:expect_finished	ran
-std/sql_testing.nomi:expect_ns	LINKING: a declaration this module did not retain
-std/sql_testing.nomi:expect_read	LINKING: a declaration this module did not retain
+std/sql_testing.nomi:expect_ns	ran
+std/sql_testing.nomi:expect_read	ran
 std/sql_testing.nomi:insert	ran
 std/sql_testing.nomi:insert_at	ran
 std/sql_testing.nomi:insert_child	ran
@@ -2913,15 +2913,15 @@ std/sql_testing.nomi:insert_parent	ran
 std/sql_testing.nomi:insert_then	ran
 std/sql_testing.nomi:instant_param	ran
 std/sql_testing.nomi:int_param	ran
-std/sql_testing.nomi:ns	LINKING: a declaration this module did not retain
+std/sql_testing.nomi:ns	ran
 std/sql_testing.nomi:parent_violation	ran
 std/sql_testing.nomi:parents_table	ran
 std/sql_testing.nomi:peek	ran
 std/sql_testing.nomi:put	ran
 std/sql_testing.nomi:read_all	ran
-std/sql_testing.nomi:read_ns	LINKING: a declaration this module did not retain
-std/sql_testing.nomi:release	LINKING: a declaration this module did not retain
-std/sql_testing.nomi:rollback	LINKING: a declaration this module did not retain
+std/sql_testing.nomi:read_ns	ran
+std/sql_testing.nomi:release	ran
+std/sql_testing.nomi:rollback	ran
 std/sql_testing.nomi:rules	ran
 std/sql_testing.nomi:run	ran
 std/sql_testing.nomi:savepoint	ran

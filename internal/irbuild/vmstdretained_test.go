@@ -89,6 +89,7 @@ func TestIRRetainedStdPopulationRuns(t *testing.T) {
 	failures := map[string][]string{}
 	var lines []string
 	ran := 0
+	var unimplemented []string
 	for _, fn := range fns {
 		for _, b := range fn.Blocks() {
 			for _, in := range b.Instrs() {
@@ -105,6 +106,10 @@ func TestIRRetainedStdPopulationRuns(t *testing.T) {
 			failures[vmNeverParamClass] = append(failures[vmNeverParamClass], key)
 			lines = append(lines, key+"\t"+vmNeverParamClass)
 			continue
+		}
+		if missing := vmUnimplementedIfaces(mod, fn, modules); len(missing) > 0 {
+			unimplemented = append(unimplemented, fmt.Sprintf("%s (%s)",
+				vmStdDeclKey(fn, mod, byBody[fn]), strings.Join(missing, ", ")))
 		}
 		m := vm.NewProgram(mod, modules, io.Discard).WithHosts(testHosts).WithEntryCounts()
 		var lastErr error
@@ -155,6 +160,8 @@ func TestIRRetainedStdPopulationRuns(t *testing.T) {
 		t.Logf("  FAILS %-46s %d  %s", k, len(failures[k]), strings.Join(failures[k], ", "))
 	}
 	t.Logf("%d retained std functions, %d executed by the VM", len(fns), ran)
+	t.Logf("%d function(s) take an interface value std retains no impl of, and get the trial "+
+		"leaf for it: %s", len(unimplemented), strings.Join(unimplemented, "; "))
 
 	vmRetainedStd.check(t, lines)
 	vmCheckBuckets(t, failures)

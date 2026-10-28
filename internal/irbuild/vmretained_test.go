@@ -62,8 +62,11 @@ import (
 // declares for that operand: then the probe made it up and the miss is the
 // body's answer (vmProbeReceiver). The machine can decide that only for a
 // concrete declared type, and every dispatched operand the builder makes is
-// an interface value, so today every dispatch miss is LINKING, including the
-// probe's Int handed to an interface parameter.
+// an interface value, so today every dispatch miss is LINKING. The probe
+// hands an interface-typed temporary a value of a type the program retains
+// an impl of (vmShaper.ifaceArg), so a miss is not its own made-up receiver;
+// an interface with no retained impl keeps the trial leaf, and the test logs
+// each function that takes one.
 //
 // A failure is one of the refusal buckets, or PROBE (vmNotEnteredClass): the
 // machine did not enter the body on any synthesized argument vector, because
@@ -372,6 +375,8 @@ type vmShaper struct {
 	links []*ir.Module
 	projs map[*ir.Func]map[ir.Temp][]*ir.Proj
 	fwd   map[*ir.Func]map[ir.Temp][]vmFwd
+	// built is builtTypes' answer, computed once.
+	built map[string]bool
 }
 
 // callee follows the same identity and ambiguity rules as vm.NewProgram.
@@ -482,6 +487,11 @@ func (s *vmShaper) argFor(f *ir.Func, t ir.Temp, leaf *probeLeaf, depth int) any
 	// every field (an Int field holding "s") does not run; the type says
 	// which leaf the field holds.
 	if v, ok := vmLeafForType(f.TempType(t)); ok {
+		return v
+	}
+	// An interface value takes a value of a type the program implements
+	// the interface for.
+	if v, ok := s.ifaceArg(f, t, leaf, depth); ok {
 		return v
 	}
 	// An indirect callee demands a callable, not one of the scalar leaves.
@@ -694,6 +704,227 @@ func (s *vmShaper) argFor(f *ir.Func, t ir.Temp, leaf *probeLeaf, depth int) any
 			inner: s.argFor(f, p.Dst(), leaf, depth)}
 	}
 	return leaf
+}
+
+// ifaceArg is the value an interface-typed temporary t of f holds: a value
+// of a type the program implements the interface for, as a caller would pass
+// one, so a dispatch on it reaches a retained impl and a dispatch miss is a
+// builder gap rather than the probe's made-up receiver.
+//
+// The interface's methods are the dispatched calls whose receiver is t, in f
+// or, when f only passes t on, in the callees it passes t to
+// (vmShaper.ifaceMethods). The implementing type is the one the program's
+// retained impls (ir.Module.Impls, the table the machine dispatches by)
+// cover those methods for, preferring a type the program builds a value of
+// (vmShaper.builtTypes). Its value is shaped by what the impls' bodies read
+// off their receiver, as any struct argument is (argFor). A struct, enum,
+// distinct or scalar is passed as itself, since the machine dispatches on
+// its run-time type name; any other type is passed in the box
+// ir.MakeExistential builds for it (rt.Box under the impl's type name).
+//
+// It answers false for a temporary that is not an interface value, and for
+// an interface the program retains no impl of, which keeps the leaf.
+func (s *vmShaper) ifaceArg(f *ir.Func, t ir.Temp, leaf *probeLeaf, depth int) (any, bool) {
+	ty := f.TempType(t)
+	if ty == nil || ty.Kind() != ir.KindIface || ty.Sym() == nil {
+		return nil, false
+	}
+	methods := s.ifaceMethods(f, t, depth)
+	if len(methods) == 0 {
+		// Nothing dispatches on it within reach: every method of the
+		// interface, by the name its method symbols carry
+		// (`Conn.close`, `Gets<String>.got`).
+		name := ty.Sym().Name()
+		for _, impl := range s.impls() {
+			m := impl.Method.Name()
+			if strings.HasPrefix(m, name+".") || strings.HasPrefix(m, name+"<") {
+				methods[impl.Method] = true
+			}
+		}
+	}
+	// Each implementing type, with the impls it brings for these methods.
+	byType := map[string][]ir.Impl{}
+	var order []string
+	for _, impl := range s.impls() {
+		if !methods[impl.Method] {
+			continue
+		}
+		name := impl.Type.Name()
+		if byType[name] == nil {
+			order = append(order, name)
+		}
+		byType[name] = append(byType[name], impl)
+	}
+	if len(order) == 0 {
+		return nil, false
+	}
+	built := s.builtTypes()
+	best := ""
+	for _, name := range order {
+		if best == "" || vmBetterImplType(byType[name], built[name], byType[best], built[best]) {
+			best = name
+		}
+	}
+	// The receiver's value, with what every chosen impl body reads off it.
+	var v any = leaf
+	var self *ir.ValType
+	for _, impl := range byType[best] {
+		body := s.callee(impl.Func)
+		if body == nil || len(body.Params()) == 0 || depth > 4 {
+			continue
+		}
+		p := body.Params()[0].Temp
+		if self == nil {
+			self = body.TempType(p)
+		}
+		got := s.argFor(body, p, leaf, depth+1)
+		if v12IsLeaf(v, leaf) {
+			v = got
+			continue
+		}
+		into, isStruct := v.(*probeStruct)
+		more, alsoStruct := got.(*probeStruct)
+		if isStruct && alsoStruct {
+			for name, fv := range more.fields {
+				if _, has := into.fields[name]; !has {
+					into.fields[name] = fv
+				}
+			}
+		}
+	}
+	if self == nil {
+		return nil, false
+	}
+	if scalar, ok := vmLeafForType(self); ok {
+		return scalar, true
+	}
+	switch self.Kind() {
+	case ir.KindStruct:
+		sv, isStruct := v.(*probeStruct)
+		if !isStruct {
+			sv = &probeStruct{fields: map[string]any{}}
+		}
+		sv.name = best
+		return sv, true
+	case ir.KindEnum, ir.KindDistinct, ir.KindTuple:
+		if v12IsLeaf(v, leaf) {
+			return nil, false
+		}
+		return v, true
+	}
+	// A container or other value with no run-time type name of its own is
+	// an interface value only in a box that names its static type.
+	return rt.Box(rt.BoxDesc(best), vmOperand(v)), true
+}
+
+// vmUnimplementedIfaces names fn's interface-typed parameters whose
+// interface the program retains no impl of, so the probe hands them the
+// trial leaf (ifaceArg answers false).
+func vmUnimplementedIfaces(mod *ir.Module, fn *ir.Func, links []*ir.Module) []string {
+	sh := &vmShaper{mod: mod, links: links, projs: map[*ir.Func]map[ir.Temp][]*ir.Proj{},
+		fwd: map[*ir.Func]map[ir.Temp][]vmFwd{}}
+	var out []string
+	for _, p := range fn.Params() {
+		ty := fn.TempType(p.Temp)
+		if ty == nil || ty.Kind() != ir.KindIface {
+			continue
+		}
+		if _, ok := sh.ifaceArg(fn, p.Temp, &probeLeaf{v: int64(1)}, 0); !ok {
+			out = append(out, ty.String())
+		}
+	}
+	return out
+}
+
+// vmBetterImplType reports whether the type with impls a (built says the
+// program builds a value of it) is a better receiver than the one with b:
+// it covers more of the methods, or as many and the program builds it.
+func vmBetterImplType(a []ir.Impl, aBuilt bool, b []ir.Impl, bBuilt bool) bool {
+	if len(a) != len(b) {
+		return len(a) > len(b)
+	}
+	return aBuilt && !bBuilt
+}
+
+// ifaceMethods are the interface methods dispatched on temporary t of f:
+// each dispatched call whose receiver operand is t, and, followed up to the
+// probe's depth, each one on the parameter of a callee t is passed to.
+func (s *vmShaper) ifaceMethods(f *ir.Func, t ir.Temp, depth int) map[*ir.Symbol]bool {
+	out := map[*ir.Symbol]bool{}
+	aliases := vmParamAliases(f)
+	binds := vmBindSources(f)
+	resolve := func(x ir.Temp) ir.Temp {
+		if a, ok := aliases[x]; ok {
+			x = a
+		}
+		if b, ok := binds[x]; ok {
+			x = b
+		}
+		return x
+	}
+	for _, b := range f.Blocks() {
+		for _, in := range b.Instrs() {
+			call, isCall := in.(*ir.Call)
+			if !isCall || call.Form() != ir.CalleeDispatched {
+				continue
+			}
+			if k := call.KeyAt(); k < call.NumArgs() && resolve(call.Arg(k)) == t {
+				out[call.Callee()] = true
+			}
+		}
+	}
+	if len(out) > 0 || depth > 4 {
+		return out
+	}
+	s.index(f)
+	for _, fw := range s.fwd[f][t] {
+		for m := range s.ifaceMethods(fw.fn, fw.t, depth+1) {
+			out[m] = true
+		}
+	}
+	return out
+}
+
+// impls are the dispatch entries of the shaper's module and its links.
+func (s *vmShaper) impls() []ir.Impl {
+	var out []ir.Impl
+	seen := map[*ir.Module]bool{}
+	for _, mod := range append([]*ir.Module{s.mod}, s.links...) {
+		if mod == nil || seen[mod] {
+			continue
+		}
+		seen[mod] = true
+		out = append(out, mod.Impls()...)
+	}
+	return out
+}
+
+// builtTypes are the names of the types the program builds a value of, by
+// the stored type of each Make's destination.
+func (s *vmShaper) builtTypes() map[string]bool {
+	if s.built != nil {
+		return s.built
+	}
+	s.built = map[string]bool{}
+	seen := map[*ir.Module]bool{}
+	for _, mod := range append([]*ir.Module{s.mod}, s.links...) {
+		if mod == nil || seen[mod] {
+			continue
+		}
+		seen[mod] = true
+		for _, f := range mod.Funcs() {
+			for _, b := range f.Blocks() {
+				for _, in := range b.Instrs() {
+					if mk, isMake := in.(*ir.Make); isMake {
+						if ty := f.TempType(mk.Dst()); ty != nil && ty.Sym() != nil {
+							s.built[ty.Sym().Name()] = true
+						}
+					}
+				}
+			}
+		}
+	}
+	return s.built
 }
 
 // vmBindSources maps each Bind's destination to the value it binds, so a
@@ -914,6 +1145,7 @@ func TestIRRetainedPopulationRuns(t *testing.T) {
 	failures := map[string][]string{}
 	var lines []string
 	total, ran := 0, 0
+	var unimplemented []string
 	for _, e := range entries {
 		fn := e.fn
 		total++
@@ -931,6 +1163,9 @@ func TestIRRetainedPopulationRuns(t *testing.T) {
 			failures[vmNeverParamClass] = append(failures[vmNeverParamClass], e.rel+":"+fn.Name())
 			lines = append(lines, key+"\t"+vmNeverParamClass)
 			continue
+		}
+		if missing := vmUnimplementedIfaces(e.mod, fn, e.links); len(missing) > 0 {
+			unimplemented = append(unimplemented, fmt.Sprintf("%s:%s (%s)", e.rel, fn.Name(), strings.Join(missing, ", ")))
 		}
 		w := &vmProbeWatch{}
 		res, answered, bubbleErr := vmInBubble(func() vmProbeResult { return vmProbe(e, w) })
@@ -975,6 +1210,8 @@ func TestIRRetainedPopulationRuns(t *testing.T) {
 	}
 	t.Logf("%d modules, %d retained functions, %d executed by the VM; %d copies of a "+
 		"function another program already lowered were not probed again", modules, total, ran, copies)
+	t.Logf("%d function(s) take an interface value the program retains no impl of, and get "+
+		"the trial leaf for it: %s", len(unimplemented), strings.Join(unimplemented, "; "))
 
 	vmRetainedCorpus.check(t, lines)
 
