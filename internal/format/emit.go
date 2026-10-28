@@ -3647,11 +3647,13 @@ func emitBinary(v *ast.Binary, next follower) Doc {
 
 // trailingBeforeOperator is the text of each line comment written after
 // operand n, before the operator that follows it on the next line: the
-// trailing trivia of n and of the operands along its right edge.
+// trailing trivia of n and of the operands along its right edge. A block or
+// a case writes its trailing trivia inside its braces itself
+// (keepsEndTriviaAsTrailing).
 func trailingBeforeOperator(n ast.Node) []string {
 	var out []string
 	for n != nil {
-		if ht, ok := n.(ast.HasTrivia); ok {
+		if ht, ok := n.(ast.HasTrivia); ok && !keepsEndTriviaAsTrailing(n) {
 			for _, t := range ht.GetTrailing() {
 				if t.Kind == ast.TriviaComment {
 					out = append(out, t.Text)
@@ -3717,7 +3719,12 @@ func binaryChain(v *ast.Binary, next follower) (Doc, []binaryPart, bool) {
 		right = emitOperand(v.Right, p, next)
 	}
 	breakable = breakable && continuesLine(v.Op) && !opensBracket(v.Right)
-	return head, append(parts, binaryPart{op: v.Op, right: right, comments: trailingBeforeOperator(v.Left)}), breakable
+	var comments []string
+	if continuesLine(v.Op) {
+		// Only these operators can follow a line break, and so a comment.
+		comments = trailingBeforeOperator(v.Left)
+	}
+	return head, append(parts, binaryPart{op: v.Op, right: right, comments: comments}), breakable
 }
 
 // hasDangling reports whether n carries comments of its own, which
