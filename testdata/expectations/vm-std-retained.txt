@@ -681,14 +681,14 @@ supervisors.nomi:GiveUp.inspect	ran
 supervisors.nomi:Restart.inspect	ran
 supervisors.nomi:Supervisor.flush	ran
 supervisors.nomi:Supervisor.inspect	ran
-supervisors.nomi:Supervisor.new	BOOT: creatable only while boot runs
+supervisors.nomi:Supervisor.new	ran
 supervisors.nomi:Wait.inspect	ran
 supervisors.nomi:supervisors.Supervisor.flush arity 1	ran
 supervisors.nomi:supervisors.Supervisor.flush default 2	ran
-supervisors.nomi:supervisors.Supervisor.new arity 1	BOOT: creatable only while boot runs
-supervisors.nomi:supervisors.Supervisor.new arity 2	BOOT: creatable only while boot runs
-supervisors.nomi:supervisors.Supervisor.new arity 3	BOOT: creatable only while boot runs
-supervisors.nomi:supervisors.Supervisor.new arity 4	BOOT: creatable only while boot runs
+supervisors.nomi:supervisors.Supervisor.new arity 1	ran
+supervisors.nomi:supervisors.Supervisor.new arity 2	ran
+supervisors.nomi:supervisors.Supervisor.new arity 3	ran
+supervisors.nomi:supervisors.Supervisor.new arity 4	ran
 supervisors.nomi:supervisors.Supervisor.new default 2	ran
 supervisors.nomi:supervisors.Supervisor.new default 3	ran
 supervisors.nomi:supervisors.Supervisor.new default 4	ran
