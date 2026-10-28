@@ -42,15 +42,19 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [binary-search](binary-search/NOTES.md): clean
 - [binary-search-tree](binary-search-tree/NOTES.md): clean
 - [bob](bob/NOTES.md): clean
+- [bottle-song](bottle-song/NOTES.md): friction
 - [circular-buffer](circular-buffer/NOTES.md): clean
 - [clock](clock/NOTES.md): clean
 - [collatz-conjecture](collatz-conjecture/NOTES.md): clean
+- [crypto-square](crypto-square/NOTES.md): clean
 - [darts](darts/NOTES.md): clean
 - [diamond](diamond/NOTES.md): clean
 - [difference-of-squares](difference-of-squares/NOTES.md): clean
 - [eliuds-eggs](eliuds-eggs/NOTES.md): clean
 - [etl](etl/NOTES.md): clean
 - [flatten-array](flatten-array/NOTES.md): clean
+- [food-chain](food-chain/NOTES.md): friction
+- [forth](forth/NOTES.md): clean
 - [game-of-life](game-of-life/NOTES.md): clean
 - [grade-school](grade-school/NOTES.md): clean
 - [grains](grains/NOTES.md): friction
@@ -61,10 +65,13 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [kindergarten-garden](kindergarten-garden/NOTES.md): clean
 - [largest-series-product](largest-series-product/NOTES.md): clean
 - [leap](leap/NOTES.md): clean
+- [ledger](ledger/NOTES.md): friction
 - [list-ops](list-ops/NOTES.md): clean
 - [luhn](luhn/NOTES.md): clean
+- [markdown](markdown/NOTES.md): friction
 - [matching-brackets](matching-brackets/NOTES.md): clean
 - [meetup](meetup/NOTES.md): clean
+- [micro-blog](micro-blog/NOTES.md): clean
 - [minesweeper](minesweeper/NOTES.md): clean
 - [nth-prime](nth-prime/NOTES.md): clean
 - [nucleotide-count](nucleotide-count/NOTES.md): clean
@@ -78,6 +85,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [protein-translation](protein-translation/NOTES.md): clean
 - [proverb](proverb/NOTES.md): clean
 - [queen-attack](queen-attack/NOTES.md): clean
+- [rail-fence-cipher](rail-fence-cipher/NOTES.md): clean
 - [raindrops](raindrops/NOTES.md): clean
 - [rational-numbers](rational-numbers/NOTES.md): clean
 - [resistor-color](resistor-color/NOTES.md): clean
@@ -94,6 +102,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [scrabble-score](scrabble-score/NOTES.md): clean
 - [secret-handshake](secret-handshake/NOTES.md): clean
 - [series](series/NOTES.md): clean
+- [sgf-parsing](sgf-parsing/NOTES.md): friction
 - [sieve](sieve/NOTES.md): clean
 - [space-age](space-age/NOTES.md): clean
 - [spiral-matrix](spiral-matrix/NOTES.md): clean
@@ -105,6 +114,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [twelve-days](twelve-days/NOTES.md): clean
 - [two-bucket](two-bucket/NOTES.md): clean
 - [two-fer](two-fer/NOTES.md): clean
+- [variable-length-quantity](variable-length-quantity/NOTES.md): friction
 - [word-count](word-count/NOTES.md): clean
 - [wordy](wordy/NOTES.md): clean
 - [yacht](yacht/NOTES.md): clean
