@@ -1,13 +1,16 @@
 //# Lookup tables from CSV files. `nomi tool csvdata generate` writes
 //# tables.nomi from the module's data/*.csv files, a function per file,
-//# and tables_test.nomi, whose test calls `inputs_checksum` to see that
-//# the files have not changed since.
+//# and tables_test.nomi, whose test calls `inputs_digest` to see that the
+//# files have not changed since.
 
-import std/fs
+import {
+    std/fs
+    std/hash
+}
 
-/// The checksum of the CSV files directly in `dir`, each path and text in
-/// name order: what tables.nomi's header records.
-pub fn inputs_checksum(dir: String) -> Result<String, String> {
+/// The SHA-256 digest of the CSV files directly in `dir`, each path and
+/// text in name order: what tables.nomi's header records.
+pub fn inputs_digest(dir: String) -> Result<String, String> {
     paths = try (fs.glob("${dir}/*.csv") |> Result.map_err(fn e -> "${dir}: ${e}"))
 
     texts =
@@ -20,26 +23,5 @@ pub fn inputs_checksum(dir: String) -> Result<String, String> {
         })
         |> Result.collect()
 
-    Ok(checksum(String.join(try texts)))
-}
-
-/// The 64-bit FNV-1a checksum of `text`'s UTF-8 bytes, as 16 hex digits.
-//! assert csvdata.checksum("") == "cbf29ce484222325"
-//! assert csvdata.checksum("a") == "af63dc4c8601ec8c"
-//
-pub fn checksum(text: String) -> String {
-    // FNV-1a's 64-bit offset basis and prime, as signed Ints.
-    hash = Iter.reduce(
-        String.to_bytes(text),
-        fn h, b -> Int.wrapping_mul(Int.bitwise_xor(h, Byte.to_int(b)), 1_099_511_628_211),
-        from: -3_750_763_034_362_895_579,
-    )
-
-    Iter.from(0)
-    |> Iter.take(16)
-    |> Iter.map(fn k -> {
-        nibble = Int.bitwise_and(Int.shift_right(hash, 60 - 4 * k), 15)
-        String.slice("0123456789abcdef", nibble, nibble + 1)
-    })
-    |> String.join()
+    Ok(hash.sha256_hex(String.to_bytes(String.join(try texts))))
 }

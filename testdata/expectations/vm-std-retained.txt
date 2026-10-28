@@ -488,6 +488,7 @@ float.nomi:float.Float.round arity 2	ran
 float.nomi:float.Float.round default 2	ran
 float.nomi:float.Float.round default 3	ran
 fs_host.nomi:FileSystem.inspect	ran
+hash.nomi:sha256_hex	ran
 instant.nomi:Instant.Add<Duration, Instant>.add	ran
 instant.nomi:Instant.Subtract<Duration, Instant>.subtract	ran
 instant.nomi:Instant.Subtract<Instant, Duration>.subtract	ran

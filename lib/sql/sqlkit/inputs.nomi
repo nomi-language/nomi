@@ -6,7 +6,7 @@
 
 import {
     std/fs
-    sha256
+    std/hash
 }
 
 /// One input: its path from the module root and its text.
@@ -58,7 +58,7 @@ pub fn digest(inputs: List<Input>) -> String {
     |> Iter.map(fn i -> "${i.path}\u{0}${i.text}\u{0}")
     |> String.join()
     |> String.to_bytes()
-    |> sha256.hex()
+    |> hash.sha256_hex()
 }
 
 /// The digest of the `.sql` files in `migrations` and then in `queries`,

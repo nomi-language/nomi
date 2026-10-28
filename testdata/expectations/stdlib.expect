@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 53
-declared-cases 576
+records 54
+declared-cases 578
 failing 0
 C assertions
 E 0
@@ -343,6 +343,14 @@ T ok <root>/std/fs_testing.nomi :: run //! test lines 138-146
 T ok <root>/std/fs_testing.nomi :: text //! test lines 193-195
 T ok <root>/std/fs_testing.nomi :: conformance //! test lines 225-228
 T test result: ok. 4 passed, 0 failed
+T
+C hash
+E 0
+N 2
+H fc74fc9f66643e0650b07bf1d385a4eb548c3fb1f76f1d560008ea5eecb6292c
+T ok <root>/std/hash.nomi :: sha256 //! test lines 20-22
+T ok <root>/std/hash.nomi :: sha256_hex //! test lines 27-30
+T test result: ok. 2 passed, 0 failed
 T
 C instant
 E 0
