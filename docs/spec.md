@@ -2899,7 +2899,7 @@ case grid {
 }
 ```
 
-`.._` ignores the tail. `..rest` must appear last in the list pattern. Note: structs don't need a spread — partial matching is already the default (see Struct Destructuring above).
+`.._` ignores the tail, and so does a bare `..` (`[first, ..]`), as in a vector pattern. `..rest`, `.._` and `..` must appear last in the list pattern. Note: structs don't need a spread — partial matching is already the default (see Struct Destructuring above).
 
 List patterns are refutable — a `_` catch-all or `[]` base case is required for exhaustiveness.
 

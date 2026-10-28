@@ -18,4 +18,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/tree-building.
 
 ## Friction
 
-- [feature] A list pattern's rest must be named, `[root, .._]`, while a vector pattern accepts a bare one, `#[first, ..]`. `[root, ..] when root.parent != 0 -> ...` is refused with "a list pattern's rest needs a name: write `..rest` or `.._`". The two forms read as the same idea, so the difference is something to remember rather than a rule a reader can guess.
+None.

@@ -3466,8 +3466,15 @@ func emitPatternNode(n ast.Node) Doc {
 		if v.TailSpread != nil {
 			// A comment is the exception, which no flat form can hold.
 			items := append(append([]ast.Node{}, v.Heads...), v.TailSpread)
+			// A bare rest (`[first, ..]`) is written as the `..` alone.
+			rest := func(d Doc) Doc {
+				if v.BareRest {
+					return Text("..")
+				}
+				return Concat(Text(".."), d)
+			}
 			if elems, cs, ok := patternItems(items); ok {
-				elems[len(elems)-1] = Concat(Text(".."), elems[len(elems)-1])
+				elems[len(elems)-1] = rest(elems[len(elems)-1])
 				return emitCommentedListNoLastComma(open, "]", elems, cs)
 			}
 			parts := make([]Doc, 0, len(v.Heads)*2+4)
@@ -3481,7 +3488,7 @@ func emitPatternNode(n ast.Node) Doc {
 			if len(v.Heads) > 0 {
 				parts = append(parts, Text(", "))
 			}
-			parts = append(parts, Text(".."), emitPattern(v.TailSpread), Text("]"))
+			parts = append(parts, rest(emitPattern(v.TailSpread)), Text("]"))
 			return Concat(parts...)
 		}
 		elems, cs, ok := patternItems(v.Heads)

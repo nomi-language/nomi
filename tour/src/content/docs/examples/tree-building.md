@@ -7,7 +7,7 @@ description: "Rebuild a forum's tree of posts from unordered records of an id an
 
 Rebuild a forum's tree of posts from unordered records of an id and a parent id, rejecting records that do not form a tree.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/tree-building) (MIT). Listed under [Collections & Algorithms](/examples/?subject=collections-and-algorithms).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/tree-building) (MIT). Listed under [Collections & Algorithms](/examples/?subject=collections-and-algorithms).
 
 ```nomi-run
 // FILE: tree_building.nomi
@@ -55,7 +55,7 @@ pub fn build_tree(records: List<Record>) -> Result<Maybe<Node>, Error> {
         [] ->
             Ok(None)
 
-        [root, .._] when root.parent != 0 ->
+        [root, ..] when root.parent != 0 ->
             Err(.RootHasParent)
 
         [_root, ..rest] when Iter.any?(rest, fn record -> record.parent >= record.id) ->
@@ -227,9 +227,3 @@ test "invalid records" {
 - The canonical data splits the remaining rules oddly, and the solution follows it: a root whose parent is not 0 is the "parent_id should be smaller" error, but any other record whose parent is not lower than its id, a cycle included, is "record id is invalid or out of order". These are three arms of one `case` on the sorted list, two with `when` guards.
 - Once every parent is lower than its child, the records cannot form a cycle, so the tree is built by `Iter.group_by` on the parent, which keeps each parent's children in id order, and a recursive `node` from the root.
 - The valid and invalid cases are two `subtests` tables. The invalid table asserts each error's message, which is what the canonical data gives. `leaf` keeps the expected trees short.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **A missing feature.** A list pattern's rest must be named, `[root, .._]`, while a vector pattern accepts a bare one, `#[first, ..]`. `[root, ..] when root.parent != 0 -> ...` is refused with "a list pattern's rest needs a name: write `..rest` or `.._`". The two forms read as the same idea, so the difference is something to remember rather than a rule a reader can guess.

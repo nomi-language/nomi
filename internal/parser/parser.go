@@ -4491,12 +4491,6 @@ func (p *Parser) tryParsePatternBinding() (ast.Node, bool, error) {
 	start := p.peek()
 	savedPos, savedRecoveries := p.pos, p.recoveries
 	pattern, err := p.parseSinglePattern()
-	// `[first, ..] = xs`: a list with a bare `..` is never an expression
-	// statement, so a pattern followed by `=` reports its unnamed rest rather
-	// than the `=` the expression reading stops at.
-	if perr, ok := err.(ParseError); ok && perr.Message == unnamedListRestMessage && p.groupBeforeEQ(savedPos) {
-		return nil, true, err
-	}
 	if err != nil || p.atEnd() || p.peek().Type != token.EQ {
 		p.pos, p.recoveries = savedPos, savedRecoveries
 		return nil, false, nil
@@ -4514,33 +4508,6 @@ func (p *Parser) tryParsePatternBinding() (ast.Node, bool, error) {
 	}
 	return n, true, nil
 }
-
-// groupBeforeEQ reports whether the token at from opens a bracketed group
-// whose closing token is directly followed by `=`.
-func (p *Parser) groupBeforeEQ(from int) bool {
-	depth := 0
-	for i := from; i < len(p.tokens); i++ {
-		switch p.tokens[i].Type {
-		case token.LPAREN, token.LBRACKET, token.LBRACE:
-			depth++
-		case token.RPAREN, token.RBRACKET, token.RBRACE:
-			depth--
-			if depth == 0 {
-				return i+1 < len(p.tokens) && p.tokens[i+1].Type == token.EQ
-			}
-		case token.EOF:
-			return false
-		}
-		if depth == 0 {
-			return false
-		}
-	}
-	return false
-}
-
-// unnamedListRestMessage is the error for a list pattern's `..` with no
-// pattern after it (`[first, ..]`).
-const unnamedListRestMessage = "a list pattern's rest needs a name: write `..rest` or `.._`"
 
 // parseCaseBranch parses one branch of a case expression: pattern [when
 // guard] -> body. keyword names what holds the arms (`case`, `else`) in the
@@ -8514,8 +8481,15 @@ func (p *Parser) parseListPatternBody(typeName ast.TypeExpr, line, col int) (ast
 			spreadTok := p.peek()
 			p.advance() // consume DOTDOT
 			p.skipNewlines()
-			if !p.atEnd() && (p.peek().Type == token.RBRACKET || p.peek().Type == token.COMMA) {
-				return nil, errorAt(spreadTok.Line, spreadTok.Col, unnamedListRestMessage)
+			if !p.atEnd() && p.peek().Type == token.RBRACKET {
+				// `[first, ..]`: the rest is ignored, as `.._` ignores it.
+				lc.close()
+				p.advance()
+				rest := &ast.WildcardPattern{Line: spreadTok.Line, Col: spreadTok.Col}
+				return &ast.ListPattern{TypeName: typeName, Heads: heads, TailSpread: rest, BareRest: true, Line: line, Col: col}, nil
+			}
+			if !p.atEnd() && p.peek().Type == token.COMMA {
+				return nil, errorAt(spreadTok.Line, spreadTok.Col, "list pattern spread `..` must be the last element")
 			}
 			tail, err := p.parseSinglePattern()
 			if err != nil {

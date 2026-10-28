@@ -159,7 +159,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [swift-scheduling](swift-scheduling/NOTES.md): clean
 - [tournament](tournament/NOTES.md): clean
 - [transpose](transpose/NOTES.md): clean
-- [tree-building](tree-building/NOTES.md): friction
+- [tree-building](tree-building/NOTES.md): clean
 - [triangle](triangle/NOTES.md): clean
 - [twelve-days](twelve-days/NOTES.md): clean
 - [two-bucket](two-bucket/NOTES.md): clean
