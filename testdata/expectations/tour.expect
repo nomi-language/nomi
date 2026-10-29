@@ -353,21 +353,20 @@ N 0
 H daf67897ba4a63cc77d1260d20a68e49a1bf3dcb5864bc498d510432a94d2b74
 T dbg line 39: result = "timed out, falling back"
 T
-C databases.md:L106
-E 0
-N 0
-H fb0fb87c8b13e4d213d94d62c461a66b3cd9516aac084addedd72e2268885023
-T dbg line 7: statement.parts = ["SELECT id, name FROM users WHERE email = ", ""]
-T dbg line 8: statement.params = [Text("x' OR '1'='1")]
-T dbg line 9: "${statement}" = "SELECT id, name FROM users WHERE email = ?1"
-T
-C databases.md:L147
+C databases.md:L134
 E 0
 N 0
 H 0f6aeac07907d2010a9b6396f89b54ee5f039298d8f2edb1826249f286540f91
 T dbg line 30: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
 T dbg line 31: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
 T dbg line 32: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
+T
+C databases.md:L96
+E 0
+N 0
+H ad7644bb362150d94e26cb30eeb2479a10d122c43b2dcc91b052506f66c92bb2
+T dbg line 7: "${statement}" = "SELECT id, name FROM users WHERE email = ?1"
+T dbg line 8: statement.params = [Text("x' OR '1'='1")]
 T
 C dates-and-times.md:L111
 E 0
