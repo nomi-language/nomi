@@ -5586,6 +5586,9 @@ func (b *builder) definePatternOwned(node ast.Node, scope *Scope, owner ast.Node
 		if n.TailSpread != nil {
 			b.definePatternOwned(n.TailSpread, scope, owner)
 		}
+		for _, t := range n.Tails {
+			b.definePatternOwned(t, scope, owner)
+		}
 
 	case *ast.MapPattern:
 		// A map pattern that names its type (`%Kvs{"a" => v}`) resolves

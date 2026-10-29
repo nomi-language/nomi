@@ -173,11 +173,13 @@ func TestParsePatternListSpreadWildcardTail(t *testing.T) {
 	}
 }
 
-func TestParsePatternListSpreadRejectsTrailingElement(t *testing.T) {
-	src := "case xs { [a, ..rest, b] -> 1 }"
-	tokens := lexer.Lex(src)
-	_, err := Parse(tokens)
-	if err == nil {
-		t.Fatalf("expected parse error for %q, got nil", src)
+func TestParsePatternListSpreadTakesTrailingElements(t *testing.T) {
+	pat := parseFirstCasePattern(t, "case xs { [a, ..rest, b] -> 1 }")
+	lp, ok := pat.(*ast.ListPattern)
+	if !ok || len(lp.Heads) != 1 || len(lp.Tails) != 1 {
+		t.Fatalf("expected one head and one tail, got %#v", pat)
+	}
+	if rest, ok := lp.TailSpread.(*ast.IdentPattern); !ok || rest.Name != "rest" {
+		t.Errorf("rest: expected IdentPattern{rest}, got %T %v", lp.TailSpread, lp.TailSpread)
 	}
 }

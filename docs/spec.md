@@ -2685,7 +2685,7 @@ Every `case` must be exhaustive: its unguarded arms together must match every va
 - `_` and a bare binding (`n -> ...`) match everything.
 - An enum is covered when every variant is, and a variant is covered when the arms naming it cover its payload. `Some(Ok(_))`, `Some(Err(_))` and `None` together cover a `Maybe<Result<T, E>>`.
 - A tuple, struct or distinct value is covered when its components are, taken together. `#(Some(_), _)`, `#(None, Some(_))` and `#(None, None)` cover a `#(Maybe<A>, Maybe<B>)`; a struct pattern that only binds its fields covers the struct.
-- A list is covered by length: `[]` and `[head, ..tail]` cover every list, while `[]` and `[x]` miss lists of two or more. A vector is covered the same way: `#[]` and `#[first, ..rest]` cover every vector, and so does `#[..all]`.
+- A list is covered by length: `[]` and `[head, ..tail]` cover every list, while `[]` and `[x]` miss lists of two or more. Elements after the `..` are tested against the list's last elements, so `[]`, `[_]` and `[_, .., _]` cover every list. A vector is covered the same way: `#[]` and `#[first, ..rest]` cover every vector, and so does `#[..all]`.
 - A literal (`0`, `"a"`, `'x'`), a string prefix (`"a" + rest`), a map pattern or a set pattern never covers its type, since the compiler does not enumerate the values of `Int`, `Float`, `Decimal`, `String`, `Byte`, `Codepoint`, `Map` or `Set`. Where one of those decides the match, some arm needs `_` or a binding in that position.
 - An `or` pattern covers what its alternatives cover together: `Some(.Red or .Green)`, `Some(.Blue)` and `None` cover a `Maybe<Color>`.
 - An arm with a `when` guard never counts toward coverage.
@@ -2864,7 +2864,7 @@ A narrowed value can still be passed to functions expecting the original enum ty
 
 ### List Destructuring
 
-Lists can be destructured in patterns using `..` to spread the tail after a comma-separated head list:
+Lists can be destructured in patterns using `..` to spread the tail after a comma-separated head list, and elements after the `..` match the list's last elements:
 
 ```nomi
 case items {
@@ -2893,11 +2893,22 @@ case grid {
     [[first, .._], .._] -> first // first element of first row
     _ -> default
 }
+
+// the last element, and the elements between the first and the last
+case lines {
+    [.., "}"] -> "closed"
+    ["graph {", ..body, "}"] -> "a graph of ${Iter.count(body)} lines"
+    _ -> "open"
+}
 ```
 
-`.._` ignores the tail, and so does a bare `..` (`[first, ..]`), as in a vector pattern. `..rest`, `.._` and `..` must appear last in the list pattern. Note: structs don't need a spread — partial matching is already the default (see Struct Destructuring above).
+`.._` ignores the tail, and so does a bare `..` (`[first, ..]`), as in a vector pattern. Note: structs don't need a spread — partial matching is already the default (see Struct Destructuring above).
 
-List patterns are refutable — a `_` catch-all or `[]` base case is required for exhaustiveness.
+- **One `..`, anywhere among the elements.** Elements before it match from the front and elements after it from the end. After it comes a pattern for the rest, which is a `List`, or nothing. With elements after it, the rest is a name, `_` or nothing (`[first, ..mid, last]`, `[1, .., 9]`), and anything else is the parse error ``a list pattern's `..` takes a name, `_` or nothing when elements follow it``. A second `..` is the parse error ``a list pattern takes one `..` ``.
+- **A rest at the end shares the list's cells.** `[x, ..rest]` takes no copy, so a recursive walk over it is linear.
+- **Elements after the `..` walk the list.** A List is cons cells that know their length, so reaching its last elements takes one walk to them, and a name for the rest before them (`..mid`) is a copy of those elements, made in one more walk. `[first, .., last]` is linear in the list's length, where `[first, ..rest]` reads two cells.
+
+List patterns are refutable — a `_` catch-all or `[]` base case is required for exhaustiveness. Coverage counts the elements after the `..` as a vector pattern's are: `[]`, `[_]` and `[_, .., _]` cover every list, while `[1, .., 3]` can fail, so as a binding it takes an `else` and alone in a `case` it is ``non-exhaustive case on List<Int>: missing []``.
 
 ### Vector Destructuring
 
@@ -6334,7 +6345,7 @@ numbers = [1, 2, 3, 4, 5]
 - Immutable — operations return new lists
 - `List.contains?(xs, x)` is the `Contains` impl, a linear scan (§*Membership: `Contains`*)
 - `List.remove_at(xs, i)` is the list without its element at index `i`, and traps on an index outside the list as `Vector.at` does; `List.remove(xs, x)` is the list without its first element `==` to `x`. Both are O(n)
-- `..tail` after a comma spreads (cons): `[item, ..list]` is O(1), supports structural sharing. The spread must be the last element (`list spread ".." must be the last element`), because cons cells make prepending O(1) and appending O(n). The spread must be a list, since the heads are consed onto it: an `Iter`, a range or any other collection is the error ``list spread `..` requires a list, got Iter<Int>``, whose help names `Iter.to_list` (`[heading, ..Iter.to_list(lines)]`). The struct-update spread (§7) must be *first* instead; the rules differ because a list's is about representation and a record's is about notation.
+- `..tail` after a comma spreads (cons): `[item, ..list]` is O(1), supports structural sharing. In a list literal the spread must be the last element (`list spread ".." must be the last element`), because cons cells make prepending O(1) and appending O(n). A list pattern may have elements after its `..` (List Destructuring). The spread must be a list, since the heads are consed onto it: an `Iter`, a range or any other collection is the error ``list spread `..` requires a list, got Iter<Int>``, whose help names `Iter.to_list` (`[heading, ..Iter.to_list(lines)]`). The struct-update spread (§7) must be *first* instead; the rules differ because a list's is about representation and a record's is about notation.
 - At a field or key of an update, a bare `..` tail is the list already there: `#{..account, log: [t, ..]}` puts `t` in front of the old `log` (§7 *Nested updates*). A missing map key starts from `[]`.
 - A spread construction evaluates its tail first, then its head expressions from left to right. Each expression runs once. A plain list literal evaluates its elements from left to right.
 - Works in both construction and pattern matching:

@@ -1722,6 +1722,9 @@ func (s *uniquifyState) node(n ast.Node) {
 		if e.TailSpread != nil {
 			s.node(e.TailSpread)
 		}
+		for _, p := range e.Tails {
+			s.node(p)
+		}
 	case *ast.MapPattern:
 		e.Line, e.Col = s.bump()
 		if e.TypeName != nil {

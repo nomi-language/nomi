@@ -8477,36 +8477,44 @@ func (p *Parser) parseListPatternBody(typeName ast.TypeExpr, line, col int) (ast
 			p.advance()
 			return &ast.ListPattern{TypeName: typeName, Heads: heads, TailSpread: nil, EndTrivia: lc.end(), Line: line, Col: col}, nil
 		}
-		// Spread tail: `..pat` with no preceding element. Patterns don't
-		// have a range operator, so DOTDOT here unambiguously starts the
-		// spread. Must be the last element of the pattern.
+		// The spread: `..pat` with no preceding element. Patterns don't
+		// have a range operator, so DOTDOT here unambiguously starts it.
+		// Elements may follow it (`[first, ..mid, last]`), and then the
+		// rest is a name, `_` or nothing.
 		if !p.atEnd() && p.peek().Type == token.DOTDOT {
 			spreadTok := p.peek()
 			p.advance() // consume DOTDOT
 			p.skipNewlines()
-			if !p.atEnd() && p.peek().Type == token.RBRACKET {
-				// `[first, ..]`: the rest is ignored, as `.._` ignores it.
-				lc.close()
-				p.advance()
-				rest := &ast.WildcardPattern{Line: spreadTok.Line, Col: spreadTok.Col}
-				return &ast.ListPattern{TypeName: typeName, Heads: heads, TailSpread: rest, BareRest: true, Line: line, Col: col}, nil
+			var rest ast.Node
+			bare := !p.atEnd() && (p.peek().Type == token.RBRACKET || p.peek().Type == token.COMMA)
+			if bare {
+				// `[first, ..]` or `[first, .., last]`: the rest is
+				// ignored, as `.._` ignores it.
+				rest = &ast.WildcardPattern{Line: spreadTok.Line, Col: spreadTok.Col}
+			} else {
+				tail, err := p.parseSinglePattern()
+				if err != nil {
+					return nil, err
+				}
+				lc.item(nodeComments(tail))
+				rest = tail
 			}
-			if !p.atEnd() && p.peek().Type == token.COMMA {
-				return nil, errorAt(spreadTok.Line, spreadTok.Col, "list pattern spread `..` must be the last element")
-			}
-			tail, err := p.parseSinglePattern()
-			if err != nil {
-				return nil, err
-			}
-			lc.item(nodeComments(tail))
 			p.listAfter(&lc)
 			p.skipListBreaks()
-			if p.atEnd() || p.peek().Type != token.RBRACKET {
-				return nil, errorAt(spreadTok.Line, spreadTok.Col, "list pattern spread `..` must be the last element")
+			if !p.atEnd() && p.peek().Type == token.RBRACKET {
+				lc.close()
+				p.advance()
+				return &ast.ListPattern{TypeName: typeName, Heads: heads, TailSpread: rest, BareRest: bare, Line: line, Col: col}, nil
 			}
-			lc.close()
-			p.advance()
-			return &ast.ListPattern{TypeName: typeName, Heads: heads, TailSpread: tail, Line: line, Col: col}, nil
+			if p.atEnd() || p.peek().Type != token.COMMA {
+				return nil, errorAt(openTok.Line, openTok.Col, "expected ']' in list pattern")
+			}
+			switch rest.(type) {
+			case *ast.IdentPattern, *ast.WildcardPattern:
+			default:
+				return nil, errorAt(spreadTok.Line, spreadTok.Col, "a list pattern's `..` takes a name, `_` or nothing when elements follow it")
+			}
+			return p.parseListPatternTails(&ast.ListPattern{TypeName: typeName, Heads: heads, TailSpread: rest, BareRest: bare, Line: line, Col: col}, openTok, &lc)
 		}
 		pat, err := p.parseSinglePattern()
 		if err != nil {
@@ -8527,6 +8535,45 @@ func (p *Parser) parseListPatternBody(typeName ast.TypeExpr, line, col int) (ast
 			return nil, errorAt(p.peek().Line, p.peek().Col, "expected ',' or ']' in list pattern")
 		}
 		p.advance()
+	}
+}
+
+// parseListPatternTails parses the elements after a list pattern's `..`,
+// `[first, ..mid, last]`, with the parser on the comma after the rest. They
+// are pat's Tails; the comments before `]` are its EndTrivia.
+func (p *Parser) parseListPatternTails(pat *ast.ListPattern, openTok token.Token, lc *listComments) (ast.Node, error) {
+	for {
+		if p.atEnd() {
+			return nil, errorAt(openTok.Line, openTok.Col, "expected ']' in list pattern")
+		}
+		if p.peek().Type == token.RBRACKET {
+			pat.EndTrivia = lc.end()
+			p.advance()
+			return pat, nil
+		}
+		if p.peek().Type != token.COMMA {
+			return nil, errorAt(p.peek().Line, p.peek().Col, "expected ',' or ']' in list pattern")
+		}
+		p.advance() // consume COMMA
+		p.skipListBreaks()
+		p.listAfter(lc)
+		p.skipListBreaks()
+		if !p.atEnd() && p.peek().Type == token.RBRACKET {
+			pat.EndTrivia = lc.end()
+			p.advance()
+			return pat, nil
+		}
+		if !p.atEnd() && p.peek().Type == token.DOTDOT {
+			return nil, errorAt(p.peek().Line, p.peek().Col, "a list pattern takes one `..`")
+		}
+		elem, err := p.parseSinglePattern()
+		if err != nil {
+			return nil, err
+		}
+		lc.item(nodeComments(elem))
+		pat.Tails = append(pat.Tails, elem)
+		p.listAfter(lc)
+		p.skipListBreaks()
 	}
 }
 

@@ -9414,8 +9414,16 @@
                               "value": ".."
                             },
                             {
-                              "type": "SYMBOL",
-                              "name": "_case_pattern"
+                              "type": "CHOICE",
+                              "members": [
+                                {
+                                  "type": "SYMBOL",
+                                  "name": "_case_pattern"
+                                },
+                                {
+                                  "type": "BLANK"
+                                }
+                              ]
                             }
                           ]
                         },
@@ -9445,8 +9453,16 @@
                                     "value": ".."
                                   },
                                   {
-                                    "type": "SYMBOL",
-                                    "name": "_case_pattern"
+                                    "type": "CHOICE",
+                                    "members": [
+                                      {
+                                        "type": "SYMBOL",
+                                        "name": "_case_pattern"
+                                      },
+                                      {
+                                        "type": "BLANK"
+                                      }
+                                    ]
                                   }
                                 ]
                               },
@@ -9525,8 +9541,16 @@
                               "value": ".."
                             },
                             {
-                              "type": "SYMBOL",
-                              "name": "_case_pattern"
+                              "type": "CHOICE",
+                              "members": [
+                                {
+                                  "type": "SYMBOL",
+                                  "name": "_case_pattern"
+                                },
+                                {
+                                  "type": "BLANK"
+                                }
+                              ]
                             }
                           ]
                         },
@@ -9556,8 +9580,16 @@
                                     "value": ".."
                                   },
                                   {
-                                    "type": "SYMBOL",
-                                    "name": "_case_pattern"
+                                    "type": "CHOICE",
+                                    "members": [
+                                      {
+                                        "type": "SYMBOL",
+                                        "name": "_case_pattern"
+                                      },
+                                      {
+                                        "type": "BLANK"
+                                      }
+                                    ]
                                   }
                                 ]
                               },
@@ -11852,6 +11884,10 @@
     [
       "list",
       "list_pattern"
+    ],
+    [
+      "list_pattern",
+      "_collection_items"
     ],
     [
       "_case_pattern",

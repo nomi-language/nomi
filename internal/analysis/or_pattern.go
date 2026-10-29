@@ -262,6 +262,9 @@ func patternText(n ast.Node) string {
 		if p.TailSpread != nil {
 			parts = append(parts, ".."+patternText(p.TailSpread))
 		}
+		for _, t := range p.Tails {
+			parts = append(parts, patternText(t))
+		}
 		prefix := ""
 		if p.TypeName != nil {
 			prefix = p.TypeName.TypeString()

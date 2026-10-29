@@ -79,9 +79,9 @@ Tuples and structs work the same way: `#(a, b) -> ...` and
 
 ### Lists, vectors and sets
 
-A list pattern names items from the front, and `..` stands for the rest. A
-vector pattern is written the same way with `#[...]`, and can also name items
-from the end. A set pattern, `%[...]`, checks which values the set holds:
+A list or vector pattern names items from the front, `..` stands for the
+rest, and items after the `..` are named from the end. A vector pattern is
+`#[...]`. A set pattern, `%[...]`, checks which values the set holds:
 
 ```nomi-run
 fn first_two(words: List<String>) -> String {
@@ -122,10 +122,10 @@ dbg line 28: access(%["viewer"]) = "read only"
 -->
 
 `[a, b, ..]` matches a list of two or more items and ignores the rest;
-`..rest` would name it. A vector pattern may also put the `..` first, as
-`#[.., z]` does: it matches a vector of at least one item and
-names the last. The compiler checks list and vector arms by length, so
-`first_two` and `last` need no `_` arm.
+`..rest` would name it. `#[.., z]` matches a vector of at least one item and
+names the last, and `["graph {", ..body, "}"]` names the lines between two
+others. Reaching a list's last items walks the list once. The compiler checks
+list and vector arms by length, so `first_two` and `last` need no `_` arm.
 
 A set pattern matches when the set holds every value it lists, in any order.
 The values are expressions, looked up rather than bound, so a set pattern

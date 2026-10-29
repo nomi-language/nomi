@@ -1141,6 +1141,11 @@ func childrenOfListPattern(x *ListPattern, fn func(Node)) {
 	if !absent(x.TailSpread) {
 		fn(x.TailSpread)
 	}
+	for _, e2 := range x.Tails {
+		if !absent(e2) {
+			fn(e2)
+		}
+	}
 }
 
 func childrenOfListSpreadLit(x *ListSpreadLit, fn func(Node)) {

@@ -2833,7 +2833,14 @@ type TuplePattern struct {
 func (*TuplePattern) NodeType() string { return "TuplePattern" }
 func (n *TuplePattern) LineNum() int   { return n.Line }
 
-// ListPattern matches a list in a case branch: [], [a], [a, b], [head, ..tail], [a, b, ..rest]
+// ListPattern matches a list in a case branch: [], [a], [a, b], [head, ..tail], [a, b, ..rest],
+// [first, .., last], [first, ..mid, last].
+//
+// Heads are the element patterns before the `..` and Tails those after it.
+// Without a spread the list has exactly len(Heads) elements; with one, at
+// least len(Heads)+len(Tails), and TailSpread matches the List of the
+// elements between them. When Tails is not empty, TailSpread is an
+// *IdentPattern or a *WildcardPattern.
 //
 // TypeName is non-nil for type-prefixed list patterns like
 // `Arr[1, 2, 3]` — the literal-attach destructure form for
@@ -2844,6 +2851,7 @@ type ListPattern struct {
 	TypeName   TypeExpr // nil for anonymous list patterns
 	Heads      []Node   // fixed element patterns before ..
 	TailSpread Node     // pattern after .., nil if no spread (exact-length match)
+	Tails      []Node   // element patterns after the `..`; empty without one
 	// BareRest is true for a `..` written with no pattern after it
 	// (`[first, ..]`), which ignores the rest as `.._` does: TailSpread is
 	// then the wildcard at the `..`, and the formatter writes the `..` alone.

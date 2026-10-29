@@ -2302,6 +2302,11 @@ func compoundDepth(n ast.Node) int {
 		if c := compoundDepth(v.TailSpread); c > d {
 			d = c
 		}
+		for _, t := range v.Tails {
+			if c := compoundDepth(t); c > d {
+				d = c
+			}
+		}
 		return 1 + d
 	case *ast.StructLit:
 		d := 0
@@ -3482,6 +3487,14 @@ func emitPatternNode(n ast.Node) Doc {
 		// piece is not a comma-separated entry, and the existing
 		// formatter convention (mirroring ListSpreadLit) is to emit
 		// spread patterns flat regardless.
+		if len(v.Tails) > 0 {
+			// `[first, ..mid, last]` is written as a vector pattern is.
+			rest := v.TailSpread
+			if v.BareRest {
+				rest = nil
+			}
+			return emitSeqPattern(v, open, v.Heads, true, rest, v.Tails, v.EndTrivia)
+		}
 		if v.TailSpread != nil {
 			// A comment is the exception, which no flat form can hold.
 			items := append(append([]ast.Node{}, v.Heads...), v.TailSpread)
@@ -6121,19 +6134,25 @@ func spreadRestDoc(rest ast.Node) Doc {
 // emitVectorPattern writes `#[heads, ..rest, tails]`. As a list pattern with
 // a spread, one with a `..` stays on one line unless a comment breaks it.
 func emitVectorPattern(v *ast.VectorPattern) Doc {
-	open := shapeOpen("#", v.TypeName, "[")
-	items := append([]ast.Node{}, v.Heads...)
-	if v.Spread && v.Rest != nil {
-		items = append(items, v.Rest)
+	return emitSeqPattern(v, shapeOpen("#", v.TypeName, "["), v.Heads, v.Spread, v.Rest, v.Tails, v.EndTrivia)
+}
+
+// emitSeqPattern writes a vector pattern, or a list pattern with elements
+// after its `..`: open, the heads, the `..` with its rest (nil for a bare
+// `..`) when spread is set, and the tails.
+func emitSeqPattern(v ast.Node, open string, heads []ast.Node, spread bool, rest ast.Node, tails []ast.Node, endTrivia []ast.Trivia) Doc {
+	items := append([]ast.Node{}, heads...)
+	if spread && rest != nil {
+		items = append(items, rest)
 	}
-	items = append(items, v.Tails...)
+	items = append(items, tails...)
 	elems, cs, commented := patternItems(items)
-	if v.Spread {
+	if spread {
 		// The `..` stands between the heads and the tails, with its rest
 		// pattern's Doc when there is one.
-		at := len(v.Heads)
+		at := len(heads)
 		spread := Text("..")
-		if v.Rest != nil {
+		if rest != nil {
 			spread = Concat(Text(".."), elems[at])
 			elems = append(elems[:at:at], append([]Doc{spread}, elems[at+1:]...)...)
 		} else {
@@ -6142,8 +6161,8 @@ func emitVectorPattern(v *ast.VectorPattern) Doc {
 				cs = append(cs[:at:at], append([]*ast.ItemComments{nil}, cs[at:]...)...)
 			}
 		}
-		if commented || trailingHasComment(v.EndTrivia) {
-			return emitCommentedList(open, "]", elems, cs, v.EndTrivia)
+		if commented || trailingHasComment(endTrivia) {
+			return emitCommentedList(open, "]", elems, cs, endTrivia)
 		}
 		parts := make([]Doc, 0, len(elems)*2+2)
 		parts = append(parts, Text(open))
@@ -6156,8 +6175,8 @@ func emitVectorPattern(v *ast.VectorPattern) Doc {
 		parts = append(parts, Text("]"))
 		return Concat(parts...)
 	}
-	if trailingHasComment(v.EndTrivia) || commented || tooDeep(v, len(v.Heads)) || itemsBrokenAfterOpen(v.Line, v.Heads) {
-		return emitCommentedList(open, "]", elems, cs, v.EndTrivia)
+	if trailingHasComment(endTrivia) || commented || tooDeep(v, len(heads)) || itemsBrokenAfterOpen(v.LineNum(), heads) {
+		return emitCommentedList(open, "]", elems, cs, endTrivia)
 	}
 	return emitBracedList(open, "]", elems)
 }

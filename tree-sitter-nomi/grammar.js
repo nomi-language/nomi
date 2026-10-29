@@ -96,6 +96,9 @@ module.exports = grammar({
     // `)` decides, as for `Type(...)` above.
     [$.self_type, $.self_expression],
     [$.list, $.list_pattern],
+    // `if [.., z] = xs` and `if [.., z] == xs`: a bare `..` is a list
+    // pattern's rest or a list literal's spread until the `=` or `==` decides.
+    [$.list_pattern, $._collection_items],
     // `if a or b {` is the boolean `or` of two names, and `if A or B = v`
     // an or pattern, until the `=` or the `{` decides.
     [$._case_pattern, $._expression],
@@ -1944,12 +1947,16 @@ module.exports = grammar({
       repeat1(seq(token.immediate('.'), $.type_identifier)),
     ),
 
+    // A list pattern: `[a, b]`, `[head, ..tail]`, `[first, .., last]`,
+    // `[first, ..mid, last]`, with a pattern or nothing after the `..`. The
+    // compiler refuses a second `..`, and a rest before elements that is not
+    // a name or `_`.
     list_pattern: $ => choice(
       seq(
         '[',
         optional(seq(
-          choice(seq('..', $._case_pattern), $._case_pattern),
-          repeat(seq(',', choice(seq('..', $._case_pattern), $._case_pattern))),
+          choice(seq('..', optional($._case_pattern)), $._case_pattern),
+          repeat(seq(',', choice(seq('..', optional($._case_pattern)), $._case_pattern))),
           optional(','),
         )),
         ']',
@@ -1960,8 +1967,8 @@ module.exports = grammar({
         choice($.dot_variant, $._simple_type, $.qualified_variant),
         '[',
         optional(seq(
-          choice(seq('..', $._case_pattern), $._case_pattern),
-          repeat(seq(',', choice(seq('..', $._case_pattern), $._case_pattern))),
+          choice(seq('..', optional($._case_pattern)), $._case_pattern),
+          repeat(seq(',', choice(seq('..', optional($._case_pattern)), $._case_pattern))),
           optional(','),
         )),
         ']',

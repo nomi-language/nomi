@@ -11899,6 +11899,9 @@ func patternSites(pattern ast.Node) []patternSite {
 			if n.TailSpread != nil {
 				walk(n.TailSpread)
 			}
+			for _, t := range n.Tails {
+				walk(t)
+			}
 		case *ast.VectorPattern:
 			for _, h := range n.Heads {
 				walk(h)
@@ -15531,6 +15534,9 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 				if n.TailSpread != nil {
 					c.checkPattern(n.TailSpread, nil)
 				}
+				for _, tail := range n.Tails {
+					c.checkPattern(tail, nil)
+				}
 				return
 			}
 			// Bare-prefix list-variant pattern (`Arr[a, b]` against an
@@ -15558,6 +15564,9 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 				if n.TailSpread != nil {
 					c.checkPattern(n.TailSpread, nil)
 				}
+				for _, tail := range n.Tails {
+					c.checkPattern(tail, nil)
+				}
 				return
 			}
 			for _, head := range n.Heads {
@@ -15565,6 +15574,9 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			}
 			if n.TailSpread != nil {
 				c.checkPattern(n.TailSpread, lt)
+			}
+			for _, tail := range n.Tails {
+				c.checkPattern(tail, lt.Elem)
 			}
 			return
 		}
@@ -15574,6 +15586,9 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			}
 			if n.TailSpread != nil {
 				c.checkPattern(n.TailSpread, nil)
+			}
+			for _, tail := range n.Tails {
+				c.checkPattern(tail, nil)
 			}
 			return
 		}
@@ -15605,6 +15620,9 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			if n.TailSpread != nil {
 				c.checkPattern(n.TailSpread, nil)
 			}
+			for _, tail := range n.Tails {
+				c.checkPattern(tail, nil)
+			}
 			return
 		}
 		for _, head := range n.Heads {
@@ -15612,6 +15630,9 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		if n.TailSpread != nil {
 			c.checkPattern(n.TailSpread, actualTy)
+		}
+		for _, tail := range n.Tails {
+			c.checkPattern(tail, lt.Elem)
 		}
 
 	case *ast.MapPattern:
