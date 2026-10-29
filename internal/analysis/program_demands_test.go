@@ -151,7 +151,7 @@ func TestIncrementalHarnessCatchesStaleDemands(t *testing.T) {
 	if len(outcomes) != 1 || outcomes[0].Path != analysis.RecheckBodies {
 		t.Fatalf("the edit went %v, want the bodies path", outcomes)
 	}
-	for _, want := range []string{"step 1 (body only, an unsupplied demand added, editing main, recheck bodies)", "full check:", "recheck:", "no impl of `Equatable` for `Error`"} {
+	for _, want := range []string{"step 1 (body only, an unsupplied demand added, editing main, recheck bodies)", "full check:", "recheck:", "no impl of `Equatable` for `fault.Error`"} {
 		if !strings.Contains(diff, want) {
 			t.Errorf("the harness's report on a coherence cache that keeps stale demands has no %q:\n%s", want, diff)
 		}
