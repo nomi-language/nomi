@@ -11908,11 +11908,29 @@ s = Sql"SELECT id FROM orders WHERE " + Statement.join(filters, Sql" AND ")
 // "${s}" == "SELECT id FROM orders WHERE status = ?1 AND total >= ?2"
 ```
 
-`Statement.values(items)`, for any `T: ToSql`, is `(?1, ?2, ...)` for SQL's
-`IN`, and `(NULL)`, which matches no row, for an empty list.
-`Statement.where_all(conditions)` is ` WHERE ` and the conditions joined by
-`AND` (`where_any`: `OR`), each parenthesized when there is more than one,
-and the empty statement for no conditions.
+`join` and the builders below take an `Iter`, so a list or a pipe passes:
+
+- `Statement.list(statements)` is `(a, b, c)`, the statements joined by
+  `, ` in parentheses, for a row of a multi-row `INSERT`. No statements is
+  `()`.
+- `Statement.values(items)`, for any `T: ToSql`, is the `list` of each item
+  as a parameter, `(?1, ?2, ...)`, for SQL's `IN`, and `(NULL)`, which
+  matches no row, for no items.
+- `Statement.all(conditions)` is the conditions joined by `AND`
+  (`Statement.any`: `OR`). With more than one, each is parenthesized, so
+  they nest. One condition is itself. An empty statement among them is left
+  out, and no conditions is the empty statement.
+- `Statement.where_all(conditions)` is ` WHERE ` and `all` of them
+  (`where_any`: `any`), or the empty statement when that is empty.
+
+```nomi
+paid = Sql"status = ${"paid"}"
+
+urgent = Statement.any([Sql"total >= ${20}", Sql"rush = ${True}"])
+
+s = Statement.where_all([paid, urgent])
+// "${s}" == " WHERE (status = ?1) AND ((total >= ?2) OR (rush = ?3))"
+```
 
 ### Values
 

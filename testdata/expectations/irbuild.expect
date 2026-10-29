@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 397
+records 398
 declared-cases 0
 failing 84
 C assert_subject_test.nomi@52b656b5ada294aa
@@ -9522,6 +9522,46 @@ S
 S
 T ok <dir>/main_test.nomi :: a list into another file's Iter parameter
 T ok <dir>/main_test.nomi :: an Iter from another file
+T test result: ok. 2 passed, 0 failed
+T
+C main_test.nomi@88ecbdcc9bdd3977
+E 0
+N 0
+H 03b75005bf646e5de086fc3f8769a68221060cb512213f775eebb22fdc11d428
+S -- boxes.nomi 230 --
+S pub struct Box {
+S     n: Int
+S }
+S
+S impl Box {
+S     pub fn total(boxes: Iter<Box>) -> Int {
+S         Iter.reduce(boxes, fn acc = 0, b -> acc + b.n)
+S     }
+S
+S     pub fn count_of<T>(items: Iter<T>) -> Int {
+S         Iter.count(items)
+S     }
+S }
+S
+S -- main_test.nomi 462 --
+S import boxes.Box
+S
+S test "a list into another file's Iter parameter" {
+S     boxes = [#Box{n: 1}, #Box{n: 2}]
+S     assert Box.total(boxes) == 3
+S     assert Box.total(%[#Box{n: 4}]) == 4
+S     assert [5] |> Iter.map(fn n -> #Box{n}) |> Box.total() == 5
+S }
+S
+S test "a list into another file's generic Iter parameter" {
+S     assert Box.count_of([1, 2, 3]) == 3
+S     assert Box.count_of(%["a"]) == 1
+S     assert [1, 2, 3, 4] |> Iter.filter(fn n -> n > 2) |> Box.count_of() == 2
+S }
+S
+S
+T ok <dir>/main_test.nomi :: a list into another file's Iter parameter
+T ok <dir>/main_test.nomi :: a list into another file's generic Iter parameter
 T test result: ok. 2 passed, 0 failed
 T
 C main_test.nomi@b1ec0dded7e3c788

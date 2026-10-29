@@ -1278,6 +1278,12 @@ func (bl *irScalarBuilder) qualSiblingIfaceImplPlan(t *ast.Call, args irQualArgs
 		args = full
 		t = &ast.Call{Func: t.Func, Args: make([]ast.Node, len(full.temps)), Line: t.Line, Col: t.Col}
 	}
+	if widened, changed := bl.qualWidenEmbeds(t, args, params); changed {
+		// `sql.Statement.join([a, b], sep)`: the list enters its
+		// `Iter<Statement>` parameter as the sequence.
+		filled = &widened
+		args = widened
+	}
 	if !bl.qualSignature(t, args, params, result) {
 		return nil
 	}
@@ -2100,16 +2106,18 @@ func (g *gen) stdOwnerUnshadowed(owner string) bool {
 }
 
 // qualWidenEmbeds widens each operand of an embedded type whose parameter is
-// the enum that embeds it into its `embeds` variant, as a direct call's
-// operand is (coerceEmpty). changed is false when no operand needed it, and
-// args is then unchanged.
+// the enum that embeds it into its `embeds` variant, and views each source
+// whose parameter is an `Iter<T>` as that sequence (`Statement.join(parts,
+// sep)` over a list), as a direct call's operand is (coerceEmpty). changed
+// is false when no operand needed it, and args is then unchanged.
 func (bl *irScalarBuilder) qualWidenEmbeds(t *ast.Call, args irQualArgs, params []kind) (irQualArgs, bool) {
 	if !args.ok || len(args.kinds) != len(params) {
 		return args, false
 	}
 	var out irQualArgs
 	for i, k := range args.kinds {
-		if k == params[i] || !irEmbeddedIn(params[i], k) {
+		seq := params[i].tag == tagSeq && params[i].comp != nil
+		if k == params[i] || (!irEmbeddedIn(params[i], k) && !seq) {
 			continue
 		}
 		if out.temps == nil {
