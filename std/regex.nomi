@@ -55,14 +55,19 @@ impl Regex {
     //
     pub host fn pattern(re: Regex) -> String
 
-    /// Replace every non-overlapping match with `replacement`.
+    /// Replace every non-overlapping match of `re` in `text` with
+    /// `replacement`.
     ///
     /// Replacement text follows Go's `regexp` rules, so `$1`, `${name}`, and
     /// friends expand capture groups.
-    //! assert Regex.replace_all(Regex`\d+`, "order 66", "#") == "order #"
-    //! assert Regex.replace_all(Regex`(\w+)@(\w+)`, "ann@home", "$2:$1") == "home:ann"
+    ///
+    /// The text comes first, so a pipe of text can end in it:
+    /// ``text |> Regex.replace_all(Regex`\s+`, " ")``.
+    //! assert Regex.replace_all("order 66", Regex`\d+`, "#") == "order #"
+    //! assert Regex.replace_all("ann@home", Regex`(\w+)@(\w+)`, "$2:$1") == "home:ann"
+    //! assert "a  b   c" |> Regex.replace_all(Regex`\s+`, " ") == "a b c"
     //
-    pub host fn replace_all(re: Regex, value: String, replacement: String) -> String
+    pub host fn replace_all(text: String, re: Regex, replacement: String) -> String
 }
 
 impl Matcher for Regex {

@@ -722,12 +722,12 @@ T
 C regex
 E 0
 N 5
-H 53a2cb95437144ea9f7dc1ba096962eca375e01c0b20f04e4e4f96b969b23ca4
+H 5ff3dd5d861b74b8006f5b13541e419a83da1ba5e8690087aa01487b5008302f
 T ok <root>/std/regex.nomi :: Regex //! test lines 38-42
 T ok <root>/std/regex.nomi :: impl / compile //! test lines 48-49
 T ok <root>/std/regex.nomi :: impl / pattern //! test line 54
-T ok <root>/std/regex.nomi :: impl / replace_all //! test lines 62-63
-T ok <root>/std/regex.nomi :: impl / inspect //! test lines 122-123
+T ok <root>/std/regex.nomi :: impl / replace_all //! test lines 66-68
+T ok <root>/std/regex.nomi :: impl / inspect //! test lines 127-128
 T test result: ok. 5 passed, 0 failed
 T
 C results

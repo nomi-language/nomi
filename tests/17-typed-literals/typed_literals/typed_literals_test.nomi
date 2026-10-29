@@ -131,5 +131,5 @@ test "Regex typed literals use the standard adapter" {
     assert String.contains?("room 42", digits)
     assert String.find("room 42", digits) == Some("42")
     assert String.find_all("a12b34", digits) == ["12", "34"]
-    assert Regex.replace_all(digits, "a12b34", "#") == "a#b#"
+    assert Regex.replace_all("a12b34", digits, "#") == "a#b#"
 }

@@ -21,7 +21,7 @@ import (
 func TestStdlibReference_TypedLiteralIsTheModulesOwnType(t *testing.T) {
 	for _, c := range []struct{ module, body string }{
 		{"regex", "assert String.find(\"order 66\", Regex`\\d+`) == Maybe.Some(\"66\")"},
-		{"regex", "assert Regex.replace_all(Regex`\\d+`, \"6 and 7\", \"#\") == \"# and #\""},
+		{"regex", "assert Regex.replace_all(\"6 and 7\", Regex`\\d+`, \"#\") == \"# and #\""},
 		{"calendar", "assert Date.days_between(try Date\"2026-05-04\", try Date\"2026-05-07\") == 3"},
 		{"toml", "assert Toml.text(Toml\"a = 1\") == \"a = 1\""},
 	} {

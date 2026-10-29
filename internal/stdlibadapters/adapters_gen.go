@@ -4110,17 +4110,17 @@ func (b *bound) fn163(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn164 adapts Regex.replace_all: replace_all(re: Regex, value: String, replacement: String) -> String
+// fn164 adapts Regex.replace_all: replace_all(text: String, re: Regex, replacement: String) -> String
 func (b *bound) fn164(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.replace_all", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("Regex.replace_all", 3, len(args))
 	}
-	a0, err := b.in158(fr, args[0])
+	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Arg("Regex.replace_all", 0, err)
 	}
-	a1, err := b.in38(fr, args[1])
+	a1, err := b.in158(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Arg("Regex.replace_all", 1, err)
 	}

@@ -1018,7 +1018,7 @@ func TestTestCommand_StdlibRegex(t *testing.T) {
 		"  assert String.find(\"a12b34\", digits) == Some(\"12\")\n"+
 		"  assert String.find(\"abc\", digits) == None\n"+
 		"  assert String.find_all(\"a12b34\", digits) == [\"12\", \"34\"]\n"+
-		"  assert Regex.replace_all(digits, \"a12b34\", \"#\") == \"a#b#\"\n"+
+		"  assert Regex.replace_all(\"a12b34\", digits, \"#\") == \"a#b#\"\n"+
 		"}\n\n"+
 		"test \"invalid double-quoted regex literals return Err\" {\n"+
 		"  assert Err(_msg) = Regex\"[\"\n"+
