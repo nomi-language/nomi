@@ -116,19 +116,20 @@ type iterAdapterRule struct {
 // Every other function, `Iter.take` and `Iter.take_while` among them, ends
 // the analysis.
 var infiniteIterAdapters = map[string]iterAdapterRule{
-	"Iter.map":        {iterKeeps, iterCallbackArg},
-	"Iter.filter":     {iterKeeps, &iterArg{1, "pred"}},
-	"Iter.drop":       {iterKeeps, nil},
-	"Iter.drop_while": {iterKeeps, &iterArg{1, "pred"}},
-	"Iter.with_index": {iterKeeps, nil},
-	"Iter.scan":       {iterKeeps, iterCallbackArg},
-	"Iter.chunk_by":   {iterKeeps, &iterArg{1, "key_fn"}},
-	"Iter.flat_map":   {iterKeeps, iterCallbackArg},
-	"Iter.chunks":     {iterChunks, nil},
-	"Iter.windows":    {iterChunks, nil},
-	"Iter.cycle":      {iterCycles, nil},
-	"Iter.concat":     {iterEither, nil},
-	"Iter.zip":        {iterBoth, nil},
+	"Iter.map":         {iterKeeps, iterCallbackArg},
+	"Iter.filter":      {iterKeeps, &iterArg{1, "pred"}},
+	"Iter.drop":        {iterKeeps, nil},
+	"Iter.drop_while":  {iterKeeps, &iterArg{1, "pred"}},
+	"Iter.with_index":  {iterKeeps, nil},
+	"Iter.intersperse": {iterKeeps, nil},
+	"Iter.scan":        {iterKeeps, iterCallbackArg},
+	"Iter.chunk_by":    {iterKeeps, &iterArg{1, "key_fn"}},
+	"Iter.flat_map":    {iterKeeps, iterCallbackArg},
+	"Iter.chunks":      {iterChunks, nil},
+	"Iter.windows":     {iterChunks, nil},
+	"Iter.cycle":       {iterCycles, nil},
+	"Iter.concat":      {iterEither, nil},
+	"Iter.zip":         {iterBoth, nil},
 }
 
 // InfiniteIterTables lists the names of the std functions the check knows,

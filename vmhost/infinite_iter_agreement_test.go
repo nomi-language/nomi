@@ -61,6 +61,7 @@ var infiniteIterCases = []infiniteIterCase{
 	{"drop", []string{"Iter.drop"}, pipe("Iter.from(0)", " |> Iter.drop(2) |> Iter.to_list()"), true},
 	{"drop_while", []string{"Iter.drop_while"}, pipe("Iter.from(0)", " |> Iter.drop_while(&(&1 < 10)) |> Iter.to_list()"), true},
 	{"with_index", []string{"Iter.with_index"}, pipe("Iter.from(0)", " |> Iter.with_index() |> Iter.to_list()"), true},
+	{"intersperse", []string{"Iter.intersperse"}, pipe("Iter.from(0)", " |> Iter.intersperse(-1) |> Iter.to_list()"), true},
 	{"scan", []string{"Iter.scan"}, pipe("Iter.from(0)", " |> Iter.scan(fn total = 0, x -> total + x) |> Iter.to_list()"), true},
 	{"chunk_by", []string{"Iter.chunk_by"}, pipe("Iter.from(0)", " |> Iter.chunk_by(&(&1 / 4)) |> Iter.to_list()"), true},
 	{"flat_map", []string{"Iter.flat_map"}, pipe("Iter.from(0)", " |> Iter.flat_map(fn x -> [x, x]) |> Iter.to_list()"), true},
@@ -124,6 +125,7 @@ var infiniteIterCases = []infiniteIterCase{
 	}, true},
 	// Terminals that may stop early.
 	{"find", []string{"Iter.find"}, pipe("Iter.from(0)", " |> Iter.find(&(&1 > 3))"), false},
+	{"find_map", []string{"Iter.find_map"}, pipe("Iter.from(0)", " |> Iter.find_map(fn x -> if x > 3 { Some(x) } else { None })"), false},
 	{"find_index", []string{"Iter.find_index"}, pipe("Iter.from(0)", " |> Iter.find_index(&(&1 > 3))"), false},
 	{"first", []string{"Iter.first"}, pipe("Iter.repeat(1)", " |> Iter.first()"), false},
 	{"get", []string{"Iter.get"}, pipe("Iter.from(0)", " |> Iter.get(4)"), false},

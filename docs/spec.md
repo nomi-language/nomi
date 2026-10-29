@@ -6772,7 +6772,7 @@ interface Iter<T> {
 
 | Adapter | Infinite when |
 |---|---|
-| `map`, `filter`, `drop`, `drop_while`, `with_index`, `scan`, `chunk_by`, `flat_map` | the source is, unless the callback can `break` |
+| `map`, `filter`, `drop`, `drop_while`, `with_index`, `intersperse`, `scan`, `chunk_by`, `flat_map` | the source is, unless the callback can `break` |
 | `chunks(n)` | the source is and `n > 0` |
 | `cycle` | the source is, or knows a count above zero |
 | `concat(a, b)` | either is |
