@@ -440,3 +440,45 @@ fn main() {
 		t.Errorf("same<Show> has %d interface comparisons and bucket<Show> %d value hashes, want 1 each (%v %v)", sameCompares, bucketHashes, compares, hashes)
 	}
 }
+
+// A Maybe, a Result or a Set held as Display renders as its interpolation
+// does: the box names std's impl instantiated at the container's kind, an
+// `embeds` enum's elements through the enum's own impl.
+func TestIRBoxedExistential_DisplayOfAStdContainerWithItsOwnImpl(t *testing.T) {
+	verifyLambdaProgram(t, `import std/io
+struct Circle {
+  r: Int
+}
+enum Shape {
+  embeds Circle
+  Dot
+}
+impl Display for Shape {
+  fn to_string(s: Shape) -> String {
+    case s {
+      #.Circle{r} -> "shape ${r}"
+      .Dot -> "dot"
+    }
+  }
+}
+fn shape(r: Int) -> Shape {
+  #Circle{r}
+}
+fn show(d: Display) -> String {
+  "${d}"
+}
+fn main() {
+  s: Display = %[1, 2]
+  io.print(Display.to_string(s))
+  m: Display = Some(shape(1))
+  io.print(show(m))
+  r: Result<Int, String> = Err("bad")
+  e: Display = r
+  io.print(show(e))
+  xs: List<Display> = [Some(1), Some([shape(2)])]
+  io.print("${xs}")
+  n: Display = Some(1)
+  o: Display = Some(1)
+  io.print(Bool.to_string(n == o))
+}`, "%[1, 2]\nSome(shape 1)\nErr(bad)\n[Some(1), Some([shape 2])]\nTrue\n")
+}

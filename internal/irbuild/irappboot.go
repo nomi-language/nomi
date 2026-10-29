@@ -117,6 +117,11 @@ func (g *gen) irErases(want, have kind) bool {
 		// through its own retained impl (vm.displayStructural).
 		return true
 	}
+	if irStdDisplayExistential(want) && g.irDisplayInstanceContainer(have) {
+		// Any other std container with a Display (`e: Display = Some(3)`):
+		// its box names std's impl instantiated at its kind (irStdBoxPlan).
+		return true
+	}
 	if irStdStructExistential(want) {
 		// std's universal Struct: every declared struct and anonymous
 		// record implements it structurally, and the VM holds the value.

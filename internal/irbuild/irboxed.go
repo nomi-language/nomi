@@ -238,14 +238,14 @@ func (g *gen) irStdBoxPlan(d *ifaceDef, have kind) *irBoxPlan {
 	}
 	var display *irBoxedImpl
 	if d.nomi == "Display" {
-		if !g.irDisplayErasedContainer(existential(d), have) {
-			return nil
-		}
-		if irHoldsBoxedEnum(have) {
-			// An element's runtime type is the struct an `embeds` enum
-			// embeds, so a structural rendering would select the struct's
-			// impl. The box renders through std's impl instantiated at the
-			// container's own kind, as `"${v}"` does.
+		structural := g.irDisplayErasedContainer(existential(d), have)
+		if !structural || irHoldsBoxedEnum(have) {
+			// A container whose text is not its shape around its elements'
+			// (a Maybe, a Result, a Set), or one holding an `embeds` enum's
+			// values, whose runtime type is the struct each embeds, so a
+			// structural rendering would select the struct's impl. The box
+			// renders through std's impl instantiated at the container's
+			// own kind, as `"${v}"` does.
 			fn, owner := g.irContainerDisplayInstance(have)
 			if fn == nil {
 				return nil
@@ -285,6 +285,17 @@ func irHoldsBoxedEnum(k kind) bool {
 		}
 	}
 	return false
+}
+
+// irDisplayInstanceContainer reports whether have is a std container whose
+// Display std answers with an impl instantiated at have, and whose text is
+// not structural (irDisplayErasedContainer): a Maybe, a Result or a Set.
+func (g *gen) irDisplayInstanceContainer(have kind) bool {
+	if _, _, container := stdRecvParts(have); !container || g.stdModule != "" {
+		return false
+	}
+	fn, _ := g.irContainerDisplayInstance(have)
+	return fn != nil
 }
 
 // irContainerDisplayInstance is std's `Display.to_string` for the container
