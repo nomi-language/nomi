@@ -4471,7 +4471,10 @@ func (p *Parser) withBindingElse(start int, node, value ast.Node, line, col int)
 	after := p.pos
 	p.pos = start
 	pattern, err := p.parseSinglePattern()
-	if err != nil || p.atEnd() || p.peek().Type != token.EQ {
+	if err != nil {
+		return nil, err
+	}
+	if p.atEnd() || p.peek().Type != token.EQ {
 		// `name: T = value else { ... }`: a name always matches.
 		return nil, errorAt(p.tokens[after].Line, p.tokens[after].Col, "this pattern always matches; remove the else")
 	}

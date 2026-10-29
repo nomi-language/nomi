@@ -170,3 +170,33 @@ func TestPatternBindingElse_ParseErrors(t *testing.T) {
 		}
 	}
 }
+
+// A vector pattern with elements after its `..` is a binding's pattern as it
+// is a case arm's, with or without a name for the rest, and the else is kept.
+func TestPatternBindingElse_VectorPatternWithTails(t *testing.T) {
+	for src, rest := range map[string]bool{
+		"#[1, .., 3] = v else {\n    return False\n}":       false,
+		"#[a, ..mid, z] = v else {\n    return False\n}":    true,
+		"#[Some(a), .., #(b, _)] = v else { return False }": false,
+	} {
+		pb := parsePatternBinding(t, src)
+		vp, ok := pb.Pattern.(*ast.VectorPattern)
+		if !ok || !vp.Spread || len(vp.Heads) != 1 || len(vp.Tails) != 1 || (vp.Rest != nil) != rest {
+			t.Errorf("%q: pattern %#v", src, pb.Pattern)
+		}
+		if pb.Else == nil || pb.Else.Block == nil {
+			t.Errorf("%q: want an else block, got %#v", src, pb.Else)
+		}
+	}
+}
+
+// A list pattern's `..` must be last in a binding as in a case arm; the
+// error says so rather than calling the pattern irrefutable.
+func TestPatternBindingElse_ListSpreadNotLast(t *testing.T) {
+	src := "fn f(xs: List<Int>) -> Int {\n    [first, .., last] = xs else {\n        return 0\n    }\n    first + last\n}\n"
+	got := parseError(t, src).Error()
+	want := "line 2, col 13: list spread `..` must be the last element"
+	if got != want {
+		t.Errorf("Parse:\n got %q\nwant %q", got, want)
+	}
+}

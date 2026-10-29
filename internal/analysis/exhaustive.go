@@ -34,10 +34,13 @@ import (
 // to match it, and the types of the components a match exposes.
 type patCtor struct {
 	// variant is the enum variant or distinct type name; listLen is a list
-	// length class, with listOpen meaning "this length or more".
+	// length class, with listOpen meaning "this length or more". A vector's
+	// open class exposes its first listLen-listTail elements and its last
+	// listTail ones.
 	variant  string
 	listLen  int
 	listOpen bool
+	listTail int
 	subTypes []Type
 	render   func(subs []string) string
 }
@@ -363,81 +366,89 @@ func (c *checker) patternCtors(t Type, column []ast.Node) []patCtor {
 	return nil
 }
 
-// vectorCtors is a vector's constructors by length, as a list's: lengths 0
-// through M-1 exactly and M or more, where M is the longest length a vector
-// pattern in column tells apart.
+// vectorCtors is a vector's constructors by length: lengths 0 through M-1
+// exactly, and M or more, where M is the shortest length from which no
+// pattern in column tells lengths apart. The open class exposes M elements:
+// the last T, T the most tails a pattern with a `..` names, and the M-T
+// before them at the front. Every length from M on has those M distinct
+// positions, so `#[1, .., 3]` is tested against them as `#[1, 3]` is against
+// length 2.
 func vectorCtors(elem Type, column []ast.Node) []patCtor {
-	longest := -1
+	seen := false
+	exact, heads, tails := -1, 0, 0
 	for _, p := range column {
 		vp, ok := p.(*ast.VectorPattern)
 		if !ok || vp.TypeName != nil {
 			continue
 		}
-		n := len(vp.Heads) + len(vp.Tails)
+		seen = true
 		if !vp.Spread {
-			n++
+			exact = max(exact, len(vp.Heads))
+			continue
 		}
-		if n > longest {
-			longest = n
-		}
+		heads = max(heads, len(vp.Heads))
+		tails = max(tails, len(vp.Tails))
 	}
-	if longest < 0 {
+	if !seen {
 		return nil
 	}
-	ctors := make([]patCtor, 0, longest+1)
-	for n := 0; n <= longest; n++ {
-		elems := make([]Type, n)
-		for i := range elems {
-			elems[i] = elem
+	open := max(exact+1, heads+tails)
+	elems := func(n int) []Type {
+		ts := make([]Type, n)
+		for i := range ts {
+			ts[i] = elem
 		}
-		open := n == longest
+		return ts
+	}
+	ctors := make([]patCtor, 0, open+1)
+	for n := 0; n < open; n++ {
 		ctors = append(ctors, patCtor{
 			listLen:  n,
-			listOpen: open,
-			subTypes: elems,
+			subTypes: elems(n),
 			render: func(s []string) string {
-				parts := append([]string{}, s...)
-				if open {
-					parts = append(parts, "..")
-				}
-				return "#[" + strings.Join(parts, ", ") + "]"
+				return "#[" + strings.Join(s, ", ") + "]"
 			},
 		})
 	}
+	front := open - tails
+	ctors = append(ctors, patCtor{
+		listLen:  open,
+		listOpen: true,
+		listTail: tails,
+		subTypes: elems(open),
+		render: func(s []string) string {
+			parts := append(append(append([]string{}, s[:front]...), ".."), s[front:]...)
+			return "#[" + strings.Join(parts, ", ") + "]"
+		},
+	})
 	return ctors
 }
 
 // specializeVector lines a vector pattern's elements up with the positions
 // of ctor's length class. A pattern with a `..` matches every length from
-// its element count on, its heads at the front and its tails at the end. In
-// the open class ("this length or more") the end is not a position the class
-// fixes, so a pattern there matches only when its tails test nothing.
+// its element count on, its heads at the front and its tails at the end; an
+// exact-length pattern matches its own length only. In the open class the
+// heads take the first exposed positions and the tails the last listTail.
 func specializeVector(ctor patCtor, p ast.Node) ([]ast.Node, bool) {
 	vp, ok := p.(*ast.VectorPattern)
 	if !ok || vp.TypeName != nil {
 		return nil, false
 	}
-	fixed := len(vp.Heads) + len(vp.Tails)
 	args := make([]ast.Node, ctor.listLen)
 	if !vp.Spread {
-		if fixed != ctor.listLen || ctor.listOpen {
+		if len(vp.Heads) != ctor.listLen || ctor.listOpen {
 			return nil, false
 		}
 		copy(args, vp.Heads)
 		return args, true
 	}
-	if fixed > ctor.listLen {
+	if len(vp.Heads)+len(vp.Tails) > ctor.listLen {
+		return nil, false
+	}
+	if ctor.listOpen && (len(vp.Heads) > ctor.listLen-ctor.listTail || len(vp.Tails) > ctor.listTail) {
 		return nil, false
 	}
 	copy(args, vp.Heads)
-	if ctor.listOpen {
-		for _, t := range vp.Tails {
-			if !isUnconstrainedPattern(t) {
-				return nil, false
-			}
-		}
-		return args, true
-	}
 	copy(args[ctor.listLen-len(vp.Tails):], vp.Tails)
 	return args, true
 }
