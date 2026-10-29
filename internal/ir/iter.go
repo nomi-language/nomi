@@ -156,6 +156,8 @@ const (
 	// IterOverUserImpl is a named type carrying the program's own
 	// `impl Iter for T`.
 	IterOverUserImpl
+	// IterOverMaybe is a `Maybe<T>`, zero or one elements.
+	IterOverMaybe
 )
 
 func (d IterDomain) String() string {
@@ -182,6 +184,8 @@ func (d IterDomain) String() string {
 		return "bytes"
 	case IterOverUserImpl:
 		return "impl"
+	case IterOverMaybe:
+		return "maybe"
 	}
 	return "IterDomain(" + strconv.Itoa(int(d)) + ")"
 }
@@ -291,7 +295,7 @@ var iterOpSpecs = map[IterOp]iterOpSpec{
 	// newIter holds every other domain to its one operand.
 	IterView: {name: "(source view)", form: IterFormSource, min: 1, max: 4, over: []IterDomain{
 		IterOverList, IterOverEmptyList, IterOverString, IterOverMap, IterOverSet,
-		IterOverVector, IterOverRange, IterOverBytes, IterOverUserImpl,
+		IterOverVector, IterOverRange, IterOverBytes, IterOverUserImpl, IterOverMaybe,
 	}},
 
 	IterFrom:    {name: "from", form: IterFormSource, min: 1, max: 1, over: []IterDomain{IterOverNothing}},
@@ -322,7 +326,7 @@ var iterOpSpecs = map[IterOp]iterOpSpec{
 		IterOverSeq, IterOverList, IterOverMap,
 	}},
 	IterKnownCount: {name: "known_count", form: IterFormTerminal, min: 1, max: 1, over: []IterDomain{
-		IterOverSeq, IterOverList, IterOverMap, IterOverString, IterOverSet, IterOverVector,
+		IterOverSeq, IterOverList, IterOverMap, IterOverString, IterOverSet, IterOverVector, IterOverMaybe,
 	}},
 	IterEmpty:    {name: "empty?", form: IterFormTerminal, min: 1, max: 1, over: overSeq},
 	IterNotEmpty: {name: "not_empty?", form: IterFormTerminal, min: 1, max: 1, over: overSeq},

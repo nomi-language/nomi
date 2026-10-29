@@ -128,12 +128,14 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string)
 	isMap := sk.tag == tagMap && sk != kindEmptyMap && irRetainedMapKind(sk)
 	setMember, isSet := setElem(sk)
 	isSet = isSet && sk != kindEmptySet && irRetainedSetKind(sk)
+	// A Maybe pushes its payload, or nothing.
+	maybeMember, isMaybe := maybeIterElem(sk)
 	var userEach *userIterSource
 	var userElem kind
-	if !isVector && !isMap && !isSet {
+	if !isVector && !isMap && !isSet && !isMaybe {
 		userEach, userElem = bl.userSource(sk)
 	}
-	if sk.tag != tagList && sk.tag != tagSeq && sk != kindString && sk != irBytesKind() && !isRange && !isVector && !isMap && !isSet && userEach == nil {
+	if sk.tag != tagList && sk.tag != tagSeq && sk != kindString && sk != irBytesKind() && !isRange && !isVector && !isMap && !isSet && !isMaybe && userEach == nil {
 		return no()
 	}
 	elem := kindString
@@ -144,6 +146,8 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string)
 		}
 	} else if isSet {
 		elem = setMember
+	} else if isMaybe {
+		elem = maybeMember
 	} else if isRange {
 		elem = rangeElem
 	} else if isVector {
@@ -306,6 +310,8 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string)
 			over = ir.IterOverMap
 		case isSet:
 			over = ir.IterOverSet
+		case isMaybe:
+			over = ir.IterOverMaybe
 		}
 		if over != ir.IterOverNothing {
 			return appendOp(t, ir.IterKnownCount, over, mk, src), mk, false, true
@@ -321,6 +327,8 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string)
 		src = bl.mapView(t.Args[0], src, sk, elem)
 	} else if isSet {
 		src = appendOp(t.Args[0], ir.IterView, ir.IterOverSet, seqKindIn(bl.g, elem), src)
+	} else if isMaybe {
+		src = appendOp(t.Args[0], ir.IterView, ir.IterOverMaybe, seqKindIn(bl.g, elem), src)
 	} else if isVector {
 		src = appendOp(t.Args[0], ir.IterView, ir.IterOverVector, seqKindIn(bl.g, elem), src)
 	} else if userEach != nil {
@@ -827,6 +835,12 @@ func (bl *irScalarBuilder) seqView(at ast.Node, src ir.Temp, sk, elem kind) (ir.
 		}
 		return view(ir.IterOverSet, src), true
 	}
+	if member, isMaybe := maybeIterElem(sk); isMaybe {
+		if member != elem && !(irExistentialKind(elem) && bl.g.irErases(elem, member)) {
+			return ir.NoTemp, false
+		}
+		return view(ir.IterOverMaybe, src), true
+	}
 	if it, userElem := bl.userSource(sk); it != nil && userElem == elem {
 		return bl.userView(at, src, sk, it, elem), true
 	}
@@ -848,7 +862,23 @@ func irSeqSourceElem(k kind) (kind, bool) {
 	if elem, ok := setElem(k); ok && k != kindEmptySet {
 		return elem, true
 	}
+	if elem, ok := maybeIterElem(k); ok {
+		return elem, true
+	}
 	return kindInvalid, false
+}
+
+// maybeIterElem is the element a prelude `Maybe<T>` pushes as an `Iter`
+// source (std's `impl Iter for Maybe<T>`): its payload, zero or one times.
+func maybeIterElem(k kind) (kind, bool) {
+	if !irMaybeKind(k) || len(k.def.preludeArgs) != 1 {
+		return kindInvalid, false
+	}
+	elem := k.def.preludeArgs[0]
+	if !irCallableValueKind(elem) && elem != kindUnit {
+		return kindInvalid, false
+	}
+	return elem, true
 }
 
 // irIterRangeElem is the element of a Range the retained pipeline can walk.
@@ -1177,6 +1207,9 @@ func (bl *irScalarBuilder) iterPlainView(at ast.Node, src ir.Temp, sk kind) (ir.
 	}
 	if member, isSet := setElem(sk); isSet && sk != kindEmptySet && irRetainedSetKind(sk) {
 		return view(ir.IterOverSet, member)
+	}
+	if member, isMaybe := maybeIterElem(sk); isMaybe {
+		return view(ir.IterOverMaybe, member)
 	}
 	// `Iter.zip(xs, m)`, `Iter.zip(xs, 5..9)`: a Map pushes its `#(K, V)`
 	// pairs, a Range its elements and a user source what its `each_while`

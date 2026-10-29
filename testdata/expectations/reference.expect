@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
 records 52
-declared-cases 599
+declared-cases 600
 failing 0
 C assertions
 E 0
@@ -538,8 +538,8 @@ H 90184696d8d380b04e0ccff629ad1df93c1ddaca7d61ee18d9d2f1d7931c48aa
 T ok interface Matcher
 C maybe
 E 0
-N 9
-H fafdc048127cf3b6aace5f2642b97340c2e94e68c6f82a81b162206f2c68a4d8
+N 10
+H 48f3de89341884220a038080ebdca990e96fcc994244b85d449cd2ec4aa07228
 T ok enum Maybe
 T ok Maybe.some?
 T ok Maybe.none?
@@ -549,6 +549,7 @@ T ok Maybe.to_result
 T ok Maybe.flat_map
 T ok Maybe.collect
 T ok Maybe.values
+T ok Maybe.each_while (impl Iter for Maybe<T>)
 C money
 E 0
 N 18

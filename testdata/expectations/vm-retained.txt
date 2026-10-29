@@ -1174,6 +1174,10 @@
 13-iterators-and-pipes/keyword_pipe_stages_test.nomi:parsed_id	ran
 13-iterators-and-pipes/loop_control_test.nomi:first	ran
 13-iterators-and-pipes/loop_control_test.nomi:first	ran
+13-iterators-and-pipes/maybe_iter_test.nomi:Part.inspect	ran
+13-iterators-and-pipes/maybe_iter_test.nomi:counted	ran
+13-iterators-and-pipes/maybe_iter_test.nomi:half	ran
+13-iterators-and-pipes/maybe_iter_test.nomi:total	ran
 13-iterators-and-pipes/min_max_test.nomi:Card.compare	ran
 13-iterators-and-pipes/min_max_test.nomi:Card.inspect	ran
 13-iterators-and-pipes/min_max_test.nomi:Level.compare	ran

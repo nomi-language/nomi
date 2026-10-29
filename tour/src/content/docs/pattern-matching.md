@@ -408,6 +408,10 @@ When you want every error, not just the first, `Result.partition` splits the
 results into two lists: the values and the errors. `Maybe.collect` and
 `Maybe.values` do the same jobs for `Maybe`.
 
+A `Maybe` is also an `Iter` of zero or one elements, so it goes where an
+`Iter` does: `Iter.to_list(Some(3))` is `[3]`, `Iter.to_list(None)` is `[]`,
+and a `flat_map` whose function answers a `Maybe` keeps the `Some` values.
+
 ## Binding with `else`
 
 `try` passes an error up unchanged. Sometimes you want to handle a failure

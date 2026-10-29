@@ -117,6 +117,7 @@
 13-iterators-and-pipes/iter_values_test.nomi
 13-iterators-and-pipes/iterator_inference_test.nomi
 13-iterators-and-pipes/loop_control_test.nomi
+13-iterators-and-pipes/maybe_iter_test.nomi
 13-iterators-and-pipes/min_max_test.nomi
 13-iterators-and-pipes/pipe_lambda_test.nomi
 13-iterators-and-pipes/scan_map_reduce_test.nomi

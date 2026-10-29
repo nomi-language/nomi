@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 54
-declared-cases 606
+declared-cases 607
 failing 0
 C assertions
 E 0
@@ -596,8 +596,8 @@ T test result: ok. 1 passed, 0 failed
 T
 C maybe
 E 0
-N 9
-H 0e96f2a3449c9546c2b9d6784b0f0406cd2906ec275abfd615e924c8db18f9d8
+N 10
+H 78d4b81341529fab6d37cd891c667b46b0c80ed669aea4d5ef6437389dafa561
 T ok <root>/std/maybe.nomi :: Maybe //! test lines 13-18
 T ok <root>/std/maybe.nomi :: impl / some? //! test lines 27-28
 T ok <root>/std/maybe.nomi :: impl / none? //! test lines 38-39
@@ -607,7 +607,8 @@ T ok <root>/std/maybe.nomi :: impl / to_result //! test lines 71-72
 T ok <root>/std/maybe.nomi :: impl / flat_map //! test lines 82-91
 T ok <root>/std/maybe.nomi :: impl / collect //! test lines 102-128
 T ok <root>/std/maybe.nomi :: impl / values //! test lines 142-160
-T test result: ok. 9 passed, 0 failed
+T ok <root>/std/maybe.nomi :: impl / each_while //! test lines 179-192
+T test result: ok. 10 passed, 0 failed
 T
 C message
 E 0

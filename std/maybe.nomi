@@ -171,6 +171,42 @@ impl Maybe<T> {
     }
 }
 
+impl Iter for Maybe<T> {
+    /// A `Maybe` iterates as zero or one elements: `Some(x)` pushes `x` to
+    /// `yield`, and `None` pushes nothing. So a `Maybe` goes wherever an
+    /// `Iter` does, as in `Iter.concat(lines, reaction)` or a `flat_map`
+    /// whose function answers a `Maybe`.
+    //! assert Iter.to_list(Maybe.Some(3)) == [3]
+    //! none: Maybe<Int> = Maybe.None
+    //! assert Iter.to_list(none) == []
+    //! assert Iter.concat(["a"], Maybe.Some("b")) |> Iter.to_list() == ["a", "b"]
+    //!
+    //! assert [1, 2, 3]
+    //! |> Iter.flat_map(fn n -> {
+    //!     if n % 2 == 1 {
+    //!         Maybe.Some(n * 10)
+    //!     } else {
+    //!         Maybe.None
+    //!     }
+    //! })
+    //! |> Iter.to_list() == [10, 30]
+    //
+    fn each_while(maybe: Maybe<T>, yield: (T) -> Bool) -> Bool {
+        case maybe {
+            Some(v) -> yield(v)
+            None -> True
+        }
+    }
+
+    // A Maybe holds zero or one element, so its count is known.
+    fn known_count(maybe: Maybe<T>) -> Maybe<Int> {
+        case maybe {
+            Some(_) -> Maybe.Some(1)
+            None -> Maybe.Some(0)
+        }
+    }
+}
+
 derive Display for Maybe<T>
 derive Equatable for Maybe<T>
 derive Hashable for Maybe<T>

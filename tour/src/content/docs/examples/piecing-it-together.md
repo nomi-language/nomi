@@ -172,12 +172,7 @@ fn column_rule(clues: Clues) -> Maybe<(Int) -> List<Int>> {
             })
 
         #{aspect_ratio: Some(ratio)} ->
-            Some(fn rows -> {
-                case nearest(Int.to_float(rows) * ratio) {
-                    Some(columns) -> [columns]
-                    None -> []
-                }
-            })
+            Some(fn rows -> Iter.to_list(nearest(Int.to_float(rows) * ratio)))
 
         #{format: Some(.Square)} ->
             Some(fn rows -> [rows])

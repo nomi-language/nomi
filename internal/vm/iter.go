@@ -123,6 +123,14 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 			fr.write(n.Dst(), sourceView(rt.VectorSeq(v), src, func(*rt.Frame) rt.Maybe[int64] { return rt.VectorKnownCount(v) }))
 			return nil
 		}
+		if n.Over() == ir.IterOverMaybe {
+			m, err := maybeSource(src)
+			if err != nil {
+				return err
+			}
+			fr.write(n.Dst(), sourceView(rt.MaybeSeq(m), src, func(*rt.Frame) rt.Maybe[int64] { return rt.MaybeKnownCount(m) }))
+			return nil
+		}
 		if n.Over() == ir.IterOverBytes {
 			data, ok := src.(rt.Bytes)
 			if !ok {
@@ -942,11 +950,29 @@ func knownCount(fr *frame, n *ir.Iter, src any) error {
 			return err
 		}
 		got = rt.MapKnownCount(items)
+	case ir.IterOverMaybe:
+		m, err := maybeSource(src)
+		if err != nil {
+			return err
+		}
+		got = rt.MaybeKnownCount(m)
 	default:
 		return fmt.Errorf("vm: known_count over %s is not supported", n.Over())
 	}
 	fr.write(n.Dst(), countValue(got))
 	return nil
+}
+
+// maybeSource reads a Maybe a view walks as zero or one elements.
+func maybeSource(src any) (rt.Maybe[any], error) {
+	payload, isSome, ok := maybeParts(src)
+	if !ok {
+		return rt.Maybe[any]{}, fmt.Errorf("vm: maybe iteration reads %T, not a Maybe", src)
+	}
+	if isSome {
+		return rt.Some(payload), nil
+	}
+	return rt.Maybe[any]{Tag: rt.TagNone}, nil
 }
 
 // countValue boxes a known count.
