@@ -119,7 +119,7 @@ fn spread(
             })
 
             new = empty |> Iter.filter(fn point -> !Set.contains?(area, point)) |> Iter.to_list()
-            touched = stones |> Iter.map(&Map.get(points, &1)) |> Maybe.values() |> Iter.to_set()
+            touched = stones |> Iter.map(&Map.at(points, &1)) |> Iter.to_set()
 
             spread(
                 points,

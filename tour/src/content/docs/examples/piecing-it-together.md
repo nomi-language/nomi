@@ -193,7 +193,7 @@ fn column_rule(clues: Clues) -> Maybe<(Int) -> List<Int>> {
                 }
             })
 
-        #{inside: Some(inside)} -> {
+        #{inside: Some(inside)} ->
             Some(fn rows -> {
                 if rows > 2 and inside % (rows - 2) == 0 {
                     [inside / (rows - 2) + 2]
@@ -201,7 +201,6 @@ fn column_rule(clues: Clues) -> Maybe<(Int) -> List<Int>> {
                     []
                 }
             })
-        }
 
         _ ->
             None
@@ -210,7 +209,7 @@ fn column_rule(clues: Clues) -> Maybe<(Int) -> List<Int>> {
 
 /// The whole number nearest `x`.
 fn nearest(x: Float) -> Maybe<Int> {
-    Float.to_int(Float.round(x))
+    x |> Float.round() |> Float.to_int()
 }
 
 // FILE: piecing_it_together_test.nomi

@@ -68,7 +68,7 @@ fn group_price(size: Int) -> Int {
 import book_store
 
 test "total" {
-    cases: List<#(String, List<Int>, Int)> = [
+    cases = [
         #("Only a single book", [1], 800),
         #("Two of the same book", [2, 2], 1600),
         #("Empty basket", [], 0),

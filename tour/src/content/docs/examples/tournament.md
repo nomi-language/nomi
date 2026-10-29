@@ -81,7 +81,7 @@ pub fn tally(rows: List<String>) -> Result<List<String>, Error> {
         results
         |> Iter.group_by(.0)
         |> Iter.map(fn #(team, outcomes) -> standing(team, Iter.map(outcomes, .1)))
-        |> Iter.sort_by(fn s -> #(Reverse.of(Standing.points(s)), s.team))
+        |> Iter.sort_by(fn s -> #(Standing.points(s) |> Reverse.of(), s.team))
 
     table = Iter.map(standings, fn s -> {
         numbers = [Standing.played(s), s.won, s.drawn, s.lost, Standing.points(s)]
@@ -127,10 +127,7 @@ fn line(team: String, cells: Iter<String>) -> String {
 }
 
 // FILE: tournament_test.nomi
-import {
-    tournament
-    tournament.Error
-}
+import tournament.{self, Error}
 
 test "just the header if no input" {
     assert tournament.tally([]) == Ok(["Team                           | MP |  W |  D |  L |  P"])

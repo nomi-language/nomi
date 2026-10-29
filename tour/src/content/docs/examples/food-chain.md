@@ -7,7 +7,7 @@ description: "Recite the cumulative song about the old lady who swallowed a fly,
 
 Recite the cumulative song about the old lady who swallowed a fly, where each verse swallows a bigger animal to catch the one before.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/food-chain) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
+<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/food-chain) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
 
 ```nomi-run
 // FILE: food_chain.nomi
@@ -277,3 +277,9 @@ test "food chain" {
 - The newest animal is taken with a list pattern, `[newest, .._] = swallowed`, whose `else` is `unreachable`, since every verse up to the cow swallows the fly at least (style §28).
 - `recite` answers lines with an empty line between two verses, as bottle-song does.
 - The ten canonical cases are one `subtests` table of the canonical lines written out.
+
+## Rough edges
+
+Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
+
+- **Longer than it should be.** A `Maybe` is not an `Iter`, so the reaction, a `Maybe<String>`, becomes zero or one lines through a four-line `case` with a `Some(line) -> [line]` arm and a `None -> []` arm; `Maybe.values([newest.reaction])` is one line but reads as a trick. Rust writes `reaction.into_iter()`, Elixir `List.wrap(reaction)`, and Python `[reaction] if reaction else []`.

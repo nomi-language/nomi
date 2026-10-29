@@ -42,10 +42,7 @@ fn contains_run?<T>(list: List<T>, run: List<T>) -> Bool where T: Equatable {
 }
 
 // FILE: sublist_test.nomi
-import {
-    sublist
-    sublist.Relation
-}
+import sublist.{self, Relation}
 
 test "sublist" {
     cases = [

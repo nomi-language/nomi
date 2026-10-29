@@ -47,9 +47,12 @@ impl Display for Error {
 pub fn build_tree(records: List<Record>) -> Result<Maybe<Node>, Error> {
     sorted = Iter.sort_by(records, .id)
 
-    if !Iter.all?(Iter.with_index(sorted), fn #(index, record) -> record.id == index) {
-        return Err(.InvalidRecord)
-    }
+    ids_in_order =
+        sorted
+        |> Iter.with_index()
+        |> Iter.all?(fn #(index, record) -> record.id == index)
+
+    if !ids_in_order { return Err(.InvalidRecord) }
 
     case sorted {
         [] ->

@@ -7,7 +7,7 @@ description: "Track IOUs between roommates behind a small JSON API: list users, 
 
 Track IOUs between roommates behind a small JSON API: list users, add one, and record a loan, keeping each user's debts and balance.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/rest-api) (MIT). Listed under [Parsing & Validation](/examples/?subject=parsing-and-validation).
+<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/rest-api) (MIT). Listed under [Parsing & Validation](/examples/?subject=parsing-and-validation).
 
 ```nomi-run
 // FILE: rest_api.nomi
@@ -172,13 +172,14 @@ fn with_net(user: User, other: String, net: Float) -> User {
         owed_by
     }
 
-    balance = Iter.sum(Map.values(owed_by)) - Iter.sum(Map.values(owes))
-    #{..user, owes, owed_by, balance}
+    owed = owed_by |> Map.values() |> Iter.sum()
+    owing = owes |> Map.values() |> Iter.sum()
+    #{..user, owes, owed_by, balance: owed - owing}
 }
 
 /// `value` written as JSON text.
 fn write<T>(value: T) -> String where T: ToJson {
-    Json.encode(ToJson.to_json(value))
+    value |> ToJson.to_json() |> Json.encode()
 }
 
 // FILE: rest_api_test.nomi
@@ -279,3 +280,9 @@ test "iou" {
 - Text becomes a typed value in one call, `Json.decode_as`, whose `T` comes from the binding's annotation (`iou: Iou = ...`), and its `Json.Error` becomes `Error.InvalidJson` with `Result.map_err`. `write` is the other direction: `ToJson.to_json` and `Json.encode`.
 - The tests compare answers as values, not text. `Json.encode` writes `Float(3.0)` as `3`, and the canonical data writes `3.0`; the two are the same JSON number, so each answer and each expected text are read back into `Users` or `User` and compared with `==`. The JSON is written in backtick raw strings, so its quotes need no escapes.
 - The canonical "user management" group is a `group` of three tests, since each case sends a different request; the six "iou" cases are one `subtests` table. A `subtests` row cannot `try`, so the table takes each step apart with `assert Ok(...) = ...`.
+
+## Rough edges
+
+Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
+
+- **A missing feature.** std/json reads text into a typed value in one call, `Json.decode_as`, but has no call for the other direction. The solution writes a `write` helper over `ToJson.to_json` and `Json.encode`. Rust's `serde_json::to_string`, Go's `json.Marshal` and Elixir's `Jason.encode!` each take the value directly.

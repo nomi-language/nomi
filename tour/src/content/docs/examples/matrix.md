@@ -54,7 +54,7 @@ impl Matrix {
 fn parse_row(line: String) -> Result<Vector<Int>, Error> {
     line
     |> String.words()
-    |> Iter.map(fn word -> Maybe.to_result(String.to_int(word), Error.NotANumber(word)))
+    |> Iter.map(fn word -> String.to_int(word) |> Maybe.to_result(Error.NotANumber(word)))
     |> Result.collect()
     |> Result.map(Iter.to_vector)
 }

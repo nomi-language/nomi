@@ -11,9 +11,9 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: dominoes.nomi
-/// The `stones`, each the dots on its two halves, laid in a chain, each turned as it must be, where touching
-/// halves match and the two free ends match each other; `None` when no
-/// order makes one.
+/// The `stones`, each the dots on its two halves, laid in a chain, each
+/// turned as it must be, where touching halves match and the two free ends
+/// match each other; `None` when no order makes one.
 pub fn chain(stones: List<#(Int, Int)>) -> Maybe<List<#(Int, Int)>> {
     case stones {
         [] -> Some([])
@@ -69,7 +69,7 @@ fn unturned(#(a, b): #(Int, Int)) -> #(Int, Int) {
 }
 
 test "can chain" {
-    cases: List<#(String, List<#(Int, Int)>)> = [
+    cases = [
         #("empty input = empty output", []),
         #("singleton input = singleton output", [#(1, 1)]),
         #("three elements", [#(1, 2), #(3, 1), #(2, 3)]),
@@ -89,7 +89,7 @@ test "can chain" {
 }
 
 test "cannot chain" {
-    cases: List<#(String, List<#(Int, Int)>)> = [
+    cases = [
         #("singleton that can't be chained", [#(1, 2)]),
         #("can't be chained", [#(1, 2), #(4, 1), #(2, 3)]),
         #("disconnected - simple", [#(1, 1), #(2, 2)]),

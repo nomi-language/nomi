@@ -22,7 +22,7 @@ derive Equatable for CustomSet<T>
 impl CustomSet<T> {
     /// The set of `values`, each kept once.
     pub fn from(values: List<T>) -> CustomSet<T> where T: Comparable {
-        Iter.reduce(values, fn set = #CustomSet{items: []}, value -> CustomSet.add(set, value))
+        Iter.reduce(values, CustomSet.add, from: #CustomSet{items: []})
     }
 
     /// Whether `set` holds no values.
@@ -90,7 +90,7 @@ fn insert<T>(items: List<T>, element: T) -> List<T> where T: Comparable {
 import custom_set.CustomSet
 
 test "Returns true if the set contains no elements" {
-    cases: List<#(String, List<Int>, Bool)> = [
+    cases = [
         #("sets with no elements are empty", [], True),
         #("sets with elements are not empty", [1], False),
     ]
@@ -101,7 +101,7 @@ test "Returns true if the set contains no elements" {
 }
 
 test "Sets can report if they contain an element" {
-    cases: List<#(String, List<Int>, Int, Bool)> = [
+    cases = [
         #("nothing is contained in an empty set", [], 1, False),
         #("when the element is in the set", [1, 2, 3], 1, True),
         #("when the element is not in the set", [1, 2, 3], 4, False),
@@ -113,7 +113,7 @@ test "Sets can report if they contain an element" {
 }
 
 test "A set is a subset if all of its elements are contained in the other set" {
-    cases: List<#(String, List<Int>, List<Int>, Bool)> = [
+    cases = [
         #("empty set is a subset of another empty set", [], [], True),
         #("empty set is a subset of non-empty set", [], [1], True),
         #("non-empty set is not a subset of empty set", [1], [], False),
@@ -133,7 +133,7 @@ test "A set is a subset if all of its elements are contained in the other set" {
 }
 
 test "Sets are disjoint if they share no elements" {
-    cases: List<#(String, List<Int>, List<Int>, Bool)> = [
+    cases = [
         #("the empty set is disjoint with itself", [], [], True),
         #("empty set is disjoint with non-empty set", [], [1], True),
         #("non-empty set is disjoint with empty set", [1], [], True),
@@ -147,7 +147,7 @@ test "Sets are disjoint if they share no elements" {
 }
 
 test "Sets with the same elements are equal" {
-    cases: List<#(String, List<Int>, List<Int>, Bool)> = [
+    cases = [
         #("empty sets are equal", [], [], True),
         #("empty set is not equal to non-empty set", [], [1, 2, 3], False),
         #("non-empty set is not equal to empty set", [1, 2, 3], [], False),
@@ -163,7 +163,7 @@ test "Sets with the same elements are equal" {
 }
 
 test "Unique elements can be added to a set" {
-    cases: List<#(String, List<Int>, Int, List<Int>)> = [
+    cases = [
         #("add to empty set", [], 3, [3]),
         #("add to non-empty set", [1, 2, 4], 3, [1, 2, 3, 4]),
         #("adding an existing element does not change the set", [1, 2, 3], 3, [1, 2, 3]),
@@ -175,7 +175,7 @@ test "Unique elements can be added to a set" {
 }
 
 test "Intersection returns a set of all shared elements" {
-    cases: List<#(String, List<Int>, List<Int>, List<Int>)> = [
+    cases = [
         #("intersection of two empty sets is an empty set", [], [], []),
         #("intersection of an empty set and non-empty set is an empty set", [], [3, 2, 5], []),
         #("intersection of a non-empty set and an empty set is an empty set", [1, 2, 3, 4], [], []),
@@ -200,7 +200,7 @@ test "Intersection returns a set of all shared elements" {
 }
 
 test "Difference (or Complement) of a set is a set of all elements that are only in the first set" {
-    cases: List<#(String, List<Int>, List<Int>, List<Int>)> = [
+    cases = [
         #("difference of two empty sets is an empty set", [], [], []),
         #("difference of empty set and non-empty set is an empty set", [], [3, 2, 5], []),
         #(
@@ -225,7 +225,7 @@ test "Difference (or Complement) of a set is a set of all elements that are only
 }
 
 test "Union returns a set of all elements in either set" {
-    cases: List<#(String, List<Int>, List<Int>, List<Int>)> = [
+    cases = [
         #("union of empty sets is an empty set", [], [], []),
         #("union of an empty set and non-empty set is the non-empty set", [], [2], [2]),
         #("union of a non-empty set and empty set is the non-empty set", [1, 3], [], [1, 3]),
@@ -246,4 +246,4 @@ test "Union returns a set of all elements in either set" {
 - `intersection` and `difference` filter the first set's list, which is already in order, so they build the struct directly with the pipe inside its field (style §1).
 - The functions are in `impl CustomSet<T>`, generic over the block's `T`. The ones that only test membership ask for `T: Equatable`; the ones that build a set ask for `T: Comparable`.
 - A lookup is a linear scan of the list, so `subset?` and `intersection` are quadratic. A balanced tree would fix that; the canonical sets have at most four values, and the sorted list keeps equality structural.
-- The tests use `Int` values. Each canonical group is a test named by its description, holding one `subtests` table. The tables are annotated, since most open with a row of empty lists that give the element type nothing.
+- The tests use `Int` values. Each canonical group is a test named by its description, holding one `subtests` table. The tables need no annotation: most open with a row of empty lists, and the numbers in a later row give them their element type.

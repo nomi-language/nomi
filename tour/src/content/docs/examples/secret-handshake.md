@@ -54,10 +54,7 @@ fn set?(number: Int, bit: Int) -> Bool {
 }
 
 // FILE: secret_handshake_test.nomi
-import {
-    secret_handshake
-    secret_handshake.Action
-}
+import secret_handshake.{self, Action}
 
 test "commands" {
     cases = [

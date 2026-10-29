@@ -103,15 +103,15 @@ fn ask<T>(account: Account, request: (Channel<T>) -> Request) -> T {
     Account(teller) = account
     reply = Channel.buffered<T>(1)
 
-    case Sender.send(teller, request(reply)) {
-        Ok(_) -> Unit
-        Err(_) -> unreachable "the teller listens until the account's body returns"
+    Ok(_) = Sender.send(teller, request(reply)) else {
+        unreachable "the teller listens until the account's body returns"
     }
 
-    case Receiver.receive(reply.receiver) {
-        Some(answer) -> answer
-        None -> unreachable "the teller answers every request"
+    Some(answer) = Receiver.receive(reply.receiver) else {
+        unreachable "the teller answers every request"
     }
+
+    answer
 }
 
 /// The teller: answers requests one at a time until the inbox closes. The

@@ -7,7 +7,7 @@ description: "Read a small part of Graphviz's DOT language into a graph of nodes
 
 Read a small part of Graphviz's DOT language into a graph of nodes, edges and attributes, refusing malformed graphs, edges and attributes.
 
-Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/dot-dsl) (MIT). Listed under [Parsing & Validation](/examples/?subject=parsing-and-validation).
+<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/dot-dsl) (MIT). Listed under [Parsing & Validation](/examples/?subject=parsing-and-validation).
 
 ```nomi-run
 // FILE: dot_dsl.nomi
@@ -178,9 +178,7 @@ fn edge_names(words: List<String>) -> Result<List<String>, Error> {
     names = names |> Iter.map(fn #(_index, word) -> word) |> Iter.to_list()
 
     valid = Iter.count(names) == Iter.count(links) + 1
-        and Iter.all?(links, fn #(_index, word) -> {
-            word == "--"
-        })
+        and Iter.all?(links, fn #(_index, word) -> word == "--")
         and Iter.all?(names, alphanumeric?)
 
     if valid { Ok(names) } else { Err(.InvalidEdge) }
@@ -209,10 +207,11 @@ fn add(graph: Graph, statement: Statement) -> Graph {
                 names
                 |> Iter.windows(2)
                 |> Iter.reduce(fn edges = graph.edges, pair -> {
-                    case Iter.sort(pair) {
-                        [a, b] -> with_attributes(edges, #(a, b), attributes)
-                        _ -> unreachable "a window of two holds two names"
+                    [a, b] = Iter.sort(pair) else {
+                        unreachable "a window of two holds two names"
                     }
+
+                    with_attributes(edges, #(a, b), attributes)
                 })
 
             #{..graph, nodes, edges}
@@ -372,7 +371,7 @@ test "parse" {
 }
 
 test "parse errors" {
-    cases: List<#(String, String, String)> = [
+    cases = [
         #(
             "malformed input",
             """
@@ -472,3 +471,9 @@ test "parse errors" {
 - The four canonical errors are an `Error` enum with an `impl Display` giving the canonical messages. The error cases assert the message, `"${error}"`, so the table reads as the canonical data does.
 - The canonical inputs are lists of lines; each is a `"""` string here. "invalid edge type" ends its last line with a space, which would be invisible at the end of a `"""` line, so it is an ordinary string with `\n`.
 - The cases are two `subtests` tables, the graphs and the errors, since they assert different things.
+
+## Rough edges
+
+Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
+
+- **A missing feature.** A `List` pattern cannot name the last element: `..rest` must come last, so `parse` cannot write `["graph {", ..body, "}"] = lines else { ... }`. It matches `["graph {", ..rest]`, checks `Iter.last(rest)` for the closing brace, and drops it with `Iter.take(Iter.count(rest) - 1)`. Rust matches a slice with `[first, body @ .., last]`, and Python unpacks `first, *body, last = lines`; Elixir and Go have no such pattern either.

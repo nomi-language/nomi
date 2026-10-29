@@ -84,10 +84,7 @@ fn divide(a: Int, b: Int) -> Result<Int, Error> {
 }
 
 // FILE: wordy_test.nomi
-import {
-    wordy
-    wordy.Error
-}
+import wordy.{self, Error}
 
 test "answers word problems" {
     cases: List<#(String, String, Result<Int, Error>)> = [

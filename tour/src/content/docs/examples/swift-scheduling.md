@@ -62,7 +62,7 @@ pub fn delivery_date(
         }
 
         .Quarter(quarter) -> {
-            due_year = if quarter_of(Date.month(today)) <= quarter {
+            due_year = if Date.month(today) |> quarter_of() <= quarter {
                 year
             } else {
                 year + 1

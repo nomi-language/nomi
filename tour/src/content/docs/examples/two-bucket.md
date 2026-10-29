@@ -67,7 +67,7 @@ fn search(
                 |> Iter.filter(fn state -> !Set.contains?(seen, state))
                 |> Iter.to_set()
 
-            if Set.size(next) == 0 {
+            if Iter.empty?(next) {
                 Err(.Impossible)
             } else {
                 search(Iter.to_list(next), Set.union(seen, next), moves + 1, sizes, goal)
