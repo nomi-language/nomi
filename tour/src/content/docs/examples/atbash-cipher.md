@@ -36,7 +36,7 @@ pub fn decode(phrase: String) -> String {
 /// inverse, so this both encodes and decodes.
 fn translate(text: String) -> List<String> {
     text
-    |> String.to_lower()
+    |> String.lowercase()
     |> String.to_codepoints()
     |> Iter.map(swap)
     |> Maybe.values()

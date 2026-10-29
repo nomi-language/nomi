@@ -55,7 +55,7 @@ pub fn evaluate(instructions: List<String>) -> Result<List<Int>, Error> {
     tokens =
         instructions
         |> Iter.flat_map(String.words)
-        |> Iter.map(String.to_lower)
+        |> Iter.map(String.lowercase)
         |> Iter.to_list()
 
     stack = try run([], builtins, tokens)

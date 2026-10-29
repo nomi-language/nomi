@@ -705,17 +705,17 @@ T ok sql_testing.rules
 C strings
 E 0
 N 42
-H 53fec1c85d0d411b8407f3c88079c827f85eb08d77344a3857aca889606833cd
+H e51b6a87ead37c07f5b193556ec142d651aebc158f6a5cb32ccc7389446e37d3
 T ok String.contains? Contains<String> (impl Contains<String> for String)
 T ok String.contains? Contains<Regex> (impl Contains<Regex> for String)
 T ok String.contains? Contains<Codepoint> (impl Contains<Codepoint> for String)
 T ok String.starts_with?
 T ok String.ends_with?
-T ok String.to_upper
-T ok String.to_lower
+T ok String.uppercase
+T ok String.lowercase
 T ok String.capitalize
-T ok String.to_upper_in
-T ok String.to_lower_in
+T ok String.uppercase_in
+T ok String.lowercase_in
 T ok String.capitalize_in
 T ok String.fold_case
 T ok String.replace

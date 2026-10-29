@@ -273,7 +273,7 @@ Shadowing is useful when you refine a value one step at a time:
 fn main() {
     name = "  JANE  "
     name = String.trim(name)
-    name = String.to_lower(name)
+    name = String.lowercase(name)
     dbg name
 }
 
@@ -289,7 +289,7 @@ feeds straight into the next, a pipeline says the same thing more simply:
 fn main() {
     "  JANE  "
     |> String.trim()
-    |> String.to_lower()
+    |> String.lowercase()
     |> dbg
 }
 ```
@@ -297,7 +297,7 @@ fn main() {
 dbg line 5:
   "  JANE  "
   |> String.trim()
-  |> String.to_lower()
+  |> String.lowercase()
   = "jane"
 -->
 

@@ -97,7 +97,7 @@ test "bob's responses" {
   alternative.
 - A shout is "some codepoint is `Codepoint.upper?` and none is
   `Codepoint.lower?`", which states the rule directly. Comparing the remark
-  with `String.to_upper` and `String.to_lower` of it says the same through
+  with `String.uppercase` and `String.lowercase` of it says the same through
   case mapping, and a reader has to work out that the pair means "has a
   cased letter and no lower-case one".
 - The parameter is trimmed into a binding of the same name

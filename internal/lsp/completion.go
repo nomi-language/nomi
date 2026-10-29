@@ -742,7 +742,7 @@ func (s *Server) completionItemResolve(_ *glsp.Context, item *protocol.Completio
 
 // matchQuality reports whether name matches what was typed and how well:
 // 0 exactly, 1 as a prefix, 2 as a prefix ignoring case, 3 at word
-// boundaries (`tl` for `to_lower`, `oA` for `orApply`), 4 as a
+// boundaries (`ts` for `to_string`, `oA` for `orApply`), 4 as a
 // case-insensitive subsequence. An empty prefix matches everything at 1.
 func matchQuality(prefix, name string) (int, bool) {
 	switch {
@@ -763,8 +763,8 @@ func matchQuality(prefix, name string) (int, bool) {
 }
 
 // boundaryMatch reports whether prefix spells name's words in order, each
-// matched by a prefix of the word: `tl`, `to_l` and `tlow` all match
-// `to_lower`. Words split at `_` and at a lower-to-upper case change.
+// matched by a prefix of the word: `ts`, `to_s` and `tstr` all match
+// `to_string`. Words split at `_` and at a lower-to-upper case change.
 func boundaryMatch(prefix, name string) bool {
 	words := splitWords(name)
 	p := strings.ToLower(prefix)

@@ -25,9 +25,9 @@ func TestToPipe_NestedCalls(t *testing.T) {
 }
 
 func TestToPipe_LiteralSubjectLeads(t *testing.T) {
-	src := fnMain("s = String.trim(String.to_upper‸(\" a \"))\nio.print(s)\n")
+	src := fnMain("s = String.trim(String.uppercase‸(\" a \"))\nio.print(s)\n")
 	got := checkRefactor(t, src, "Convert to pipe", rewrite)
-	if want := fnMain("s =\n    \" a \"\n    |> String.to_upper()\n    |> String.trim()\n\nio.print(s)\n"); got != want {
+	if want := fnMain("s =\n    \" a \"\n    |> String.uppercase()\n    |> String.trim()\n\nio.print(s)\n"); got != want {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
 	}
 }

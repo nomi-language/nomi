@@ -66,11 +66,11 @@ func StringFindAllIn(needle, s string) *List[string] {
 	return out
 }
 
-// StringToUpper is `String.to_upper`: Unicode-aware, locale-independent.
-func StringToUpper(s string) string { return strings.ToUpper(s) }
+// StringUppercase is `String.uppercase`: Unicode-aware, locale-independent.
+func StringUppercase(s string) string { return strings.ToUpper(s) }
 
-// StringToLower is `String.to_lower`.
-func StringToLower(s string) string { return strings.ToLower(s) }
+// StringLowercase is `String.lowercase`.
+func StringLowercase(s string) string { return strings.ToLower(s) }
 
 // StringReplaceIn is String's `Matcher.replace_in`: every non-overlapping
 // occurrence.

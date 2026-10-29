@@ -143,12 +143,12 @@ before the pipeline's first value:
 test "pipeline assertions validate transformed values" {
     assert "  ADA LOVELACE  "
         |> String.trim()
-        |> String.to_lower()
+        |> String.lowercase()
         |> String.equal?("ada lovelace")
 
     refute "  GRACE HOPPER  "
         |> String.trim()
-        |> String.to_lower()
+        |> String.lowercase()
         |> String.contains?("ada")
 }
 ```

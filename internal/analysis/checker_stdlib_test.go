@@ -812,7 +812,7 @@ fn f() -> List<String> {
         String.join(["a", "b"]),
         %["a"] |> String.join("-"),
         #["a", "b"] |> String.join(),
-        "héllo" |> Iter.map(String.to_upper) |> String.join(),
+        "héllo" |> Iter.map(String.uppercase) |> String.join(),
         1..=3 |> Iter.map(Int.to_string) |> String.join("-"),
     ]
 }

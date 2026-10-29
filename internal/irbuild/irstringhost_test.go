@@ -40,8 +40,8 @@ fn parse(s: String) -> Maybe<Int> {
   s |> String.trim() |> try String.to_int() |> Some()
 }
 fn main() {
-  io.print(String.to_lower(String.trim("  JANE  ")))
-  io.print(String.to_upper("Ada lovelace"))
+  io.print(String.lowercase(String.trim("  JANE  ")))
+  io.print(String.uppercase("Ada lovelace"))
   io.inspect(String.contains?("Ada Lovelace", "Ada"))
   io.inspect(parse("  42  "))
   io.inspect(parse("no"))
@@ -74,7 +74,7 @@ impl Equatable for Slug {
   fn equal?(a: Slug, b: Slug) -> Bool {
     Slug(x) = a
     Slug(y) = b
-    String.to_lower(x) == String.to_lower(y)
+    String.lowercase(x) == String.lowercase(y)
   }
 }
 fn main() {

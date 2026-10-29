@@ -100,7 +100,7 @@ fn main() {
   io.print(%["solo"] |> String.join(", "))
   io.print(#["x", "y"] |> String.join("+"))
   io.print("héllo" |> String.join("."))
-  io.print("héllo" |> Iter.map(String.to_upper) |> String.join())
+  io.print("héllo" |> Iter.map(String.uppercase) |> String.join())
   io.print(1..=3 |> Iter.map(Int.to_string) |> String.join("-"))
   io.print(#Countdown{from: 3} |> Iter.map(Int.to_string) |> String.join(","))
   io.print(Iter.from(1) |> Iter.filter(fn x -> x % 2 == 0) |> Iter.map(Int.to_string) |> Iter.take(3) |> String.join(" "))

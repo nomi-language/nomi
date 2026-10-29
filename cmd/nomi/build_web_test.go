@@ -139,7 +139,7 @@ fn main() {
 
 fn main() -> Result<Unit, io.Error> {
   text = try fs.read_text("data.txt")
-  try fs.write_text("out/shout.txt", String.to_upper(text))
+  try fs.write_text("out/shout.txt", String.uppercase(text))
   io.print(text)
   Ok(Unit)
 }

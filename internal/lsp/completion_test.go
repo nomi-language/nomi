@@ -42,14 +42,14 @@ func TestMatchQuality(t *testing.T) {
 		{"trim", "trim", 0, true},
 		{"tr", "trim", 1, true},
 		{"TR", "trim", 2, true},
-		{"tl", "to_lower", 3, true},
-		{"to_l", "to_lower", 1, true},
-		{"tlow", "to_lower", 3, true},
+		{"ts", "to_string", 3, true},
+		{"to_s", "to_string", 1, true},
+		{"tstr", "to_string", 3, true},
 		{"sw", "starts_with?", 3, true},
 		{"oA", "orApply", 3, true},
-		{"tlr", "to_lower", 4, true},
-		{"x", "to_lower", 0, false},
-		{"lt", "to_lower", 0, false},
+		{"tsg", "to_string", 4, true},
+		{"x", "to_string", 0, false},
+		{"gt", "to_string", 0, false},
 	}
 	for _, tt := range tests {
 		got, ok := matchQuality(tt.prefix, tt.name)

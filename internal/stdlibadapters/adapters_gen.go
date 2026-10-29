@@ -343,15 +343,15 @@ func Names() []string {
 		"String.capitalize",
 		"String.capitalize_in",
 		"String.fold_case",
-		"String.to_lower_in",
-		"String.to_upper_in",
+		"String.lowercase_in",
+		"String.uppercase_in",
 		"strings.join_list_raw",
 		"strings.String.contained_in?",
 		"strings.String.prefix_of?",
 		"strings.String.suffix_of?",
 		"strings.String.find_all_in",
-		"strings.String.to_upper",
-		"strings.String.to_lower",
+		"strings.String.uppercase",
+		"strings.String.lowercase",
 		"strings.String.replace_in",
 		"strings.String.trim",
 		"strings.String.hash",
@@ -792,15 +792,15 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"String.capitalize":                    b.fn174,
 		"String.capitalize_in":                 b.fn175,
 		"String.fold_case":                     b.fn176,
-		"String.to_lower_in":                   b.fn177,
-		"String.to_upper_in":                   b.fn178,
+		"String.lowercase_in":                  b.fn177,
+		"String.uppercase_in":                  b.fn178,
 		"strings.join_list_raw":                b.fn179,
 		"strings.String.contained_in?":         b.fn180,
 		"strings.String.prefix_of?":            b.fn181,
 		"strings.String.suffix_of?":            b.fn182,
 		"strings.String.find_all_in":           b.fn183,
-		"strings.String.to_upper":              b.fn185,
-		"strings.String.to_lower":              b.fn186,
+		"strings.String.uppercase":             b.fn185,
+		"strings.String.lowercase":             b.fn186,
 		"strings.String.replace_in":            b.fn187,
 		"strings.String.trim":                  b.fn188,
 		"strings.String.hash":                  b.fn189,
@@ -4340,21 +4340,21 @@ func (b *bound) fn176(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn177 adapts String.to_lower_in: to_lower_in(s: String, locale: Locale) -> String
+// fn177 adapts String.lowercase_in: lowercase_in(s: String, locale: Locale) -> String
 func (b *bound) fn177(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("String.to_lower_in", &err)
+	defer hostadapt.Recover("String.lowercase_in", &err)
 	if len(args) != 2 {
-		return nil, hostadapt.Arity("String.to_lower_in", 2, len(args))
+		return nil, hostadapt.Arity("String.lowercase_in", 2, len(args))
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("String.to_lower_in", 0, err)
+		return nil, hostadapt.Arg("String.lowercase_in", 0, err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("String.to_lower_in", 1, err)
+		return nil, hostadapt.Arg("String.lowercase_in", 1, err)
 	}
-	r0 := stdstrings.FFIToLowerIn(a0, a1)
+	r0 := stdstrings.FFILowercaseIn(a0, a1)
 	v0, err := b.out5(r0)
 	if err != nil {
 		return nil, err
@@ -4362,21 +4362,21 @@ func (b *bound) fn177(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn178 adapts String.to_upper_in: to_upper_in(s: String, locale: Locale) -> String
+// fn178 adapts String.uppercase_in: uppercase_in(s: String, locale: Locale) -> String
 func (b *bound) fn178(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("String.to_upper_in", &err)
+	defer hostadapt.Recover("String.uppercase_in", &err)
 	if len(args) != 2 {
-		return nil, hostadapt.Arity("String.to_upper_in", 2, len(args))
+		return nil, hostadapt.Arity("String.uppercase_in", 2, len(args))
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("String.to_upper_in", 0, err)
+		return nil, hostadapt.Arg("String.uppercase_in", 0, err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("String.to_upper_in", 1, err)
+		return nil, hostadapt.Arg("String.uppercase_in", 1, err)
 	}
-	r0 := stdstrings.FFIToUpperIn(a0, a1)
+	r0 := stdstrings.FFIUppercaseIn(a0, a1)
 	v0, err := b.out5(r0)
 	if err != nil {
 		return nil, err
@@ -4521,16 +4521,16 @@ func (b *bound) fn183(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn185 adapts strings.String.to_upper: to_upper(s: String) -> String
+// fn185 adapts strings.String.uppercase: uppercase(s: String) -> String
 func (b *bound) fn185(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("strings.String.to_upper", 1, len(args))
+		return nil, hostadapt.Arity("strings.String.uppercase", 1, len(args))
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.to_upper", 0, err)
+		return nil, hostadapt.Arg("strings.String.uppercase", 0, err)
 	}
-	r0 := rt.StringToUpper(a0)
+	r0 := rt.StringUppercase(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
 		return nil, err
@@ -4538,16 +4538,16 @@ func (b *bound) fn185(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn186 adapts strings.String.to_lower: to_lower(s: String) -> String
+// fn186 adapts strings.String.lowercase: lowercase(s: String) -> String
 func (b *bound) fn186(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("strings.String.to_lower", 1, len(args))
+		return nil, hostadapt.Arity("strings.String.lowercase", 1, len(args))
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.to_lower", 0, err)
+		return nil, hostadapt.Arg("strings.String.lowercase", 0, err)
 	}
-	r0 := rt.StringToLower(a0)
+	r0 := rt.StringLowercase(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
 		return nil, err

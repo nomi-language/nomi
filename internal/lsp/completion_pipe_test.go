@@ -22,14 +22,14 @@ func TestCompletion_PipeOffersFunctionsTakingTheValue(t *testing.T) {
 		{
 			"a String",
 			"fn f(s: String) -> String {\n    s |> " + cursorMark + "\n}\n",
-			[]string{"String.trim", "String.to_upper", "Display.to_string"},
+			[]string{"String.trim", "String.uppercase", "Display.to_string"},
 			[]string{"List.head", "Duration.seconds"},
 		},
 		{
 			"typed prefix filters on the function name",
 			"fn f(s: String) -> String {\n    s |> tri" + cursorMark + "\n}\n",
 			[]string{"String.trim"},
-			[]string{"String.to_upper"},
+			[]string{"String.uppercase"},
 		},
 		{
 			"the file's own functions whose first parameter fits",

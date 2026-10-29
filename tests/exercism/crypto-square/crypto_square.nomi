@@ -22,7 +22,7 @@ pub fn ciphertext(plaintext: String) -> String {
 /// `text` in lower case, with everything but letters and digits removed.
 fn normalize(text: String) -> String {
     text
-    |> String.to_lower()
+    |> String.lowercase()
     |> String.to_codepoints()
     |> Iter.filter(fn cp -> Codepoint.letter?(cp) or Codepoint.digit?(cp))
     |> Iter.to_list()

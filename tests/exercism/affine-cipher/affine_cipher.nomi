@@ -54,7 +54,7 @@ fn inverse(a: Int) -> Result<Int, Error> {
 /// gives for its number, and a digit kept.
 fn translate(text: String, step: (Int) -> Int) -> List<String> {
     text
-    |> String.to_lower()
+    |> String.lowercase()
     |> String.to_codepoints()
     |> Iter.map(&shift(&1, step))
     |> Maybe.values()

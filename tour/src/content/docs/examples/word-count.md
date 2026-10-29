@@ -18,7 +18,7 @@ import std/regex.Regex
 /// as in "can't"; quotes around a word are not part of it.
 pub fn count_words(sentence: String) -> Map<String, Int> {
     sentence
-    |> String.to_lower()
+    |> String.lowercase()
     |> String.find_all(Regex`[a-z0-9]+('[a-z0-9]+)*`)
     |> Iter.frequencies()
 }

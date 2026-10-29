@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 397
+records 396
 declared-cases 0
 failing 83
 C assert_subject_test.nomi@52b656b5ada294aa
@@ -673,112 +673,6 @@ T         = #Date{day: 4, month: 1, year: 2026}
 T       Date.new(y)
 T         = #Date{day: 1, month: 1, year: 2026}
 T test result: FAILED. 2 passed, 1 failed
-T
-C control_test.nomi@465f3d9e7310b108
-E 1
-N 0
-H 8cd3c8d26fa8fed6393ed8aab75ab0af4bd8bb46dea56191de249c21e21e3b46
-S -- control_test.nomi 995 --
-S import {
-S   std/io
-S   std/literals.{Fragment, Literal}
-S }
-S
-S struct Upper {
-S   text: String
-S }
-S
-S impl Literal for Upper {
-S   fn from_fragments(fragments: List<Fragment<String>>) -> Upper {
-S     text = Iter.reduce(fragments, fn acc = "", frag ->
-S       case frag {
-S         .Static(s) -> acc + String.to_upper(s)
-S         .Dynamic(v) -> acc + v
-S       }
-S     )
-S     #Upper{text}
-S   }
-S }
-S
-S test "a tuple" {
-S   pair = #(1, "one")
-S   assert pair.0 == 1
-S   assert pair.1 == "uno"
-S }
-S
-S test "a map" {
-S   m = %{"a" => 1, "b" => 2}
-S   assert Map.size(Map.put(m, "c", 3)) == 3
-S   assert Map.size(m) == 3
-S }
-S
-S test "a set and a vector" {
-S   s = %[1, 2, 1 + 1]
-S   v = #[1, 2, 3]
-S   assert Set.size(s) == 2
-S   assert Vector.length(v) == 4
-S }
-S
-S test "a decimal" {
-S   assert 1.10d + 2.20d == 3.30d
-S   assert 1.5d == 2.5d
-S }
-S
-S test "a List host call in a case arm" {
-S   case [1, 2] {
-S     [] -> assert False
-S     [_, ..t] -> assert List.head(t) == Some(3)
-S   }
-S }
-S
-S test "a tagged literal" {
-S   u = Upper"abc"
-S   io.print(u.text)
-S   assert u.text == "abc"
-S }
-S
-S
-T FAIL <dir>/control_test.nomi :: a tuple
-T   line 25: assertion failed
-T     assert pair.1 == "uno"
-T     values:
-T       pair.1
-T         = "one"
-T FAIL <dir>/control_test.nomi :: a map
-T   line 31: assertion failed
-T     assert Map.size(m) == 3
-T     values:
-T       m
-T         = %{"a" => 1, "b" => 2}
-T       Map.size(m)
-T         = 2
-T FAIL <dir>/control_test.nomi :: a set and a vector
-T   line 38: assertion failed
-T     assert Vector.length(v) == 4
-T     values:
-T       v
-T         = #[1, 2, 3]
-T       Vector.length(v)
-T         = 3
-T FAIL <dir>/control_test.nomi :: a decimal
-T   line 43: assertion failed
-T     assert 1.5d == 2.5d
-T FAIL <dir>/control_test.nomi :: a List host call in a case arm
-T   line 49: assertion failed
-T     assert List.head(t) == Some(3)
-T     values:
-T       t
-T         = [2]
-T       List.head(t)
-T         = Some(2)
-T FAIL <dir>/control_test.nomi :: a tagged literal
-T   ABC
-T   line 56: assertion failed
-T     assert u.text == "abc"
-T     values:
-T       u.text
-T         = "ABC"
-T test result: FAILED. 0 passed, 6 failed
 T
 C control_test.nomi@5106566f59bd9d17
 E 1
@@ -1567,77 +1461,6 @@ T       do_thing(n, &Int.max(&1, 70))
 T         = 77
 T test result: FAILED. 1 passed, 1 failed
 T
-C control_test.nomi@b81cba0f931a45fa
-E 1
-N 0
-H 82b2f6faa5f594be3039b285af007cca1b194040eb1b79b1af49824c317e5f98
-S -- control_test.nomi 1003 --
-S import {
-S   std/io
-S   std/literals.{Fragment, Literal}
-S }
-S
-S struct Upper {
-S   text: String
-S }
-S
-S impl Literal for Upper {
-S   fn from_fragments(fragments: List<Fragment<String>>) -> Upper {
-S     text = Iter.reduce(fragments, fn acc = "", frag ->
-S       case frag {
-S         .Static(s) -> acc + String.to_upper(s)
-S         .Dynamic(v) -> acc + v
-S       }
-S     )
-S     Upper{text}
-S   }
-S }
-S
-S test "a tuple" {
-S   pair = #(1, "one")
-S   assert pair.0 == 1
-S   assert pair.1 == "uno"
-S }
-S
-S test "a map" {
-S   m = Map{"a" => 1, "b" => 2}
-S   assert Map.size(Map.put(m, "c", 3)) == 3
-S   assert Map.size(m) == 3
-S }
-S
-S test "a set and a vector" {
-S   s = Set[1, 2, 1 + 1]
-S   v = Vector[1, 2, 3]
-S   assert Set.size(s) == 2
-S   assert Vector.length(v) == 4
-S }
-S
-S test "a decimal" {
-S   assert 1.10d + 2.20d == 3.30d
-S   assert 1.5d == 2.5d
-S }
-S
-S test "a List host call in a case arm" {
-S   case [1, 2] {
-S     [] -> assert False
-S     [_, ..t] -> assert List.head(t) == Some(3)
-S   }
-S }
-S
-S test "a tagged literal" {
-S   u = Upper"abc"
-S   io.print(u.text)
-S   assert u.text == "abc"
-S }
-S
-S
-T --- stderr ---
-T error: unexpected `{` right after the end of a statement
-T   --> <dir>/control_test.nomi:18:10
-T    |
-T 18 |     Upper{text}
-T    |          ^
-T
 C control_test.nomi@ba2c0b7c210f2c5e
 E 1
 N 0
@@ -1705,6 +1528,112 @@ T ok <dir>/control_test.nomi :: a namespaced variant, bare and with a payload
 T ok <dir>/control_test.nomi :: a namespaced type's impl function
 T ok <dir>/control_test.nomi :: a stdlib module's type-owned function
 T test result: ok. 3 passed, 0 failed
+T
+C control_test.nomi@d1875b6485c1225a
+E 1
+N 0
+H 8cd3c8d26fa8fed6393ed8aab75ab0af4bd8bb46dea56191de249c21e21e3b46
+S -- control_test.nomi 996 --
+S import {
+S   std/io
+S   std/literals.{Fragment, Literal}
+S }
+S
+S struct Upper {
+S   text: String
+S }
+S
+S impl Literal for Upper {
+S   fn from_fragments(fragments: List<Fragment<String>>) -> Upper {
+S     text = Iter.reduce(fragments, fn acc = "", frag ->
+S       case frag {
+S         .Static(s) -> acc + String.uppercase(s)
+S         .Dynamic(v) -> acc + v
+S       }
+S     )
+S     #Upper{text}
+S   }
+S }
+S
+S test "a tuple" {
+S   pair = #(1, "one")
+S   assert pair.0 == 1
+S   assert pair.1 == "uno"
+S }
+S
+S test "a map" {
+S   m = %{"a" => 1, "b" => 2}
+S   assert Map.size(Map.put(m, "c", 3)) == 3
+S   assert Map.size(m) == 3
+S }
+S
+S test "a set and a vector" {
+S   s = %[1, 2, 1 + 1]
+S   v = #[1, 2, 3]
+S   assert Set.size(s) == 2
+S   assert Vector.length(v) == 4
+S }
+S
+S test "a decimal" {
+S   assert 1.10d + 2.20d == 3.30d
+S   assert 1.5d == 2.5d
+S }
+S
+S test "a List host call in a case arm" {
+S   case [1, 2] {
+S     [] -> assert False
+S     [_, ..t] -> assert List.head(t) == Some(3)
+S   }
+S }
+S
+S test "a tagged literal" {
+S   u = Upper"abc"
+S   io.print(u.text)
+S   assert u.text == "abc"
+S }
+S
+S
+T FAIL <dir>/control_test.nomi :: a tuple
+T   line 25: assertion failed
+T     assert pair.1 == "uno"
+T     values:
+T       pair.1
+T         = "one"
+T FAIL <dir>/control_test.nomi :: a map
+T   line 31: assertion failed
+T     assert Map.size(m) == 3
+T     values:
+T       m
+T         = %{"a" => 1, "b" => 2}
+T       Map.size(m)
+T         = 2
+T FAIL <dir>/control_test.nomi :: a set and a vector
+T   line 38: assertion failed
+T     assert Vector.length(v) == 4
+T     values:
+T       v
+T         = #[1, 2, 3]
+T       Vector.length(v)
+T         = 3
+T FAIL <dir>/control_test.nomi :: a decimal
+T   line 43: assertion failed
+T     assert 1.5d == 2.5d
+T FAIL <dir>/control_test.nomi :: a List host call in a case arm
+T   line 49: assertion failed
+T     assert List.head(t) == Some(3)
+T     values:
+T       t
+T         = [2]
+T       List.head(t)
+T         = Some(2)
+T FAIL <dir>/control_test.nomi :: a tagged literal
+T   ABC
+T   line 56: assertion failed
+T     assert u.text == "abc"
+T     values:
+T       u.text
+T         = "ABC"
+T test result: FAILED. 0 passed, 6 failed
 T
 C control_test.nomi@d5e891bb4fffb58c
 E 1
@@ -6935,7 +6864,7 @@ T       })
 T         = 3
 T test result: FAILED. 0 passed, 5 failed
 T
-C internal/irbuild/testdata/pipe_stages.nomi@823d3c285e649c76
+C internal/irbuild/testdata/pipe_stages.nomi@d24c4c27d2e5040d
 E 1
 N 0
 H ee8cc02ee15cc8c097d8361ce9705f08effeb1e5409e0425439db13dbd05c820
@@ -7814,7 +7743,7 @@ T dur_mul = 6h
 T dur_div = 1h30m
 T inst = 4600
 T
-C internal/irbuild/testdata/stdlib_scalars.nomi@2681a8acd24da008
+C internal/irbuild/testdata/stdlib_scalars.nomi@8073dc2dcf71e5f2
 E 0
 N 0
 H 3b3a555bde75fd44457685d074617200242ad65d303e5176dc7840b5e11387d5

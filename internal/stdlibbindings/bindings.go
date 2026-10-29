@@ -287,8 +287,8 @@ func Funcs() []Binding {
 		{Name: "String.capitalize", Fn: stdstrings.FFICapitalize},
 		{Name: "String.capitalize_in", Fn: stdstrings.FFICapitalizeIn},
 		{Name: "String.fold_case", Fn: stdstrings.FFIFoldCase},
-		{Name: "String.to_lower_in", Fn: stdstrings.FFIToLowerIn},
-		{Name: "String.to_upper_in", Fn: stdstrings.FFIToUpperIn},
+		{Name: "String.lowercase_in", Fn: stdstrings.FFILowercaseIn},
+		{Name: "String.uppercase_in", Fn: stdstrings.FFIUppercaseIn},
 		{Name: "strings.join_list_raw", Fn: stdformat.FFIJoinList},
 	}
 }
@@ -353,8 +353,8 @@ func RtFuncs() []Binding {
 		{Name: "strings.String.prefix_of?", Fn: rt.StringPrefixOf},
 		{Name: "strings.String.suffix_of?", Fn: rt.StringSuffixOf},
 		{Name: "strings.String.find_all_in", Fn: rt.StringFindAllIn},
-		{Name: "strings.String.to_upper", Fn: rt.StringToUpper},
-		{Name: "strings.String.to_lower", Fn: rt.StringToLower},
+		{Name: "strings.String.uppercase", Fn: rt.StringUppercase},
+		{Name: "strings.String.lowercase", Fn: rt.StringLowercase},
 		{Name: "strings.String.replace_in", Fn: rt.StringReplaceIn},
 		{Name: "strings.String.trim", Fn: rt.StringTrim},
 		{Name: "strings.String.hash", Fn: rt.StringHash},

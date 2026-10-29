@@ -93,14 +93,14 @@ impl String {
     }
 
     /// Upper-cases `s` (Unicode-aware, locale-independent).
-    //! assert String.to_upper("café") == "CAFÉ"
+    //! assert String.uppercase("café") == "CAFÉ"
     //
-    pub host fn to_upper(s: String) -> String
+    pub host fn uppercase(s: String) -> String
 
     /// Lower-cases `s` (Unicode-aware, locale-independent).
-    //! assert String.to_lower("CAFÉ") == "café"
+    //! assert String.lowercase("CAFÉ") == "café"
     //
-    pub host fn to_lower(s: String) -> String
+    pub host fn lowercase(s: String) -> String
 
     /// Capitalizes `s`: its first grapheme in title case and the rest
     /// lowercased, as Python's `str.capitalize` does. Title case is not
@@ -117,25 +117,25 @@ impl String {
     /// Upper-cases `s` as a reader of `locale` writes it. Turkish and Azeri
     /// upper-case `i` to `İ`; Lithuanian drops the dot it keeps above an
     /// accented `i`. Every language upper-cases `ß` to `SS`.
-    //! assert String.to_upper_in("istanbul", Locale`tr`) == "İSTANBUL"
-    //! assert String.to_upper_in("istanbul", Locale`en`) == "ISTANBUL"
-    //! assert String.to_upper_in("Straße", Locale`de`) == "STRASSE"
+    //! assert String.uppercase_in("istanbul", Locale`tr`) == "İSTANBUL"
+    //! assert String.uppercase_in("istanbul", Locale`en`) == "ISTANBUL"
+    //! assert String.uppercase_in("Straße", Locale`de`) == "STRASSE"
     //
-    pub host fn to_upper_in(s: String, locale: Locale) -> String
+    pub host fn uppercase_in(s: String, locale: Locale) -> String
 
     /// Lower-cases `s` as a reader of `locale` writes it. Turkish and Azeri
     /// lower-case `I` to dotless `ı` and `İ` to `i`; Lithuanian keeps the dot
     /// of an `i` under an accent (`Í` is `i̇́`). In every language a capital
     /// sigma that ends a word becomes `ς`.
-    //! assert String.to_lower_in("DİYARBAKIR", Locale`tr`) == "diyarbakır"
-    //! assert String.to_lower_in("DIYARBAKIR", Locale`en`) == "diyarbakir"
-    //! assert String.to_lower_in("ΟΔΟΣ", Locale`el`) == "οδος"
+    //! assert String.lowercase_in("DİYARBAKIR", Locale`tr`) == "diyarbakır"
+    //! assert String.lowercase_in("DIYARBAKIR", Locale`en`) == "diyarbakir"
+    //! assert String.lowercase_in("ΟΔΟΣ", Locale`el`) == "οδος"
     //
-    pub host fn to_lower_in(s: String, locale: Locale) -> String
+    pub host fn lowercase_in(s: String, locale: Locale) -> String
 
     /// Capitalizes `s` as a reader of `locale` writes it: its first
     /// grapheme in title case and the rest lowercased, with the language's
-    /// rules of `String.to_upper_in` and `String.to_lower_in`. In Turkish
+    /// rules of `String.uppercase_in` and `String.lowercase_in`. In Turkish
     /// and Azeri `i` becomes `İ` and `I` stays `I`.
     //! assert String.capitalize_in("istanbul", Locale`tr`) == "İstanbul"
     //! assert String.capitalize_in("IRMAK", Locale`tr`) == "Irmak"
@@ -270,7 +270,7 @@ impl String {
     //! assert String.join(["a", "b", "c"], ", ") == "a, b, c"
     //! assert String.join([], ", ") == ""
     //! assert String.join(["he", "llo"]) == "hello"
-    //! assert "héllo" |> Iter.map(String.to_upper) |> String.join() == "HÉLLO"
+    //! assert "héllo" |> Iter.map(String.uppercase) |> String.join() == "HÉLLO"
     //! assert 1..=3 |> Iter.map(Int.to_string) |> String.join("-") == "1-2-3"
     //! assert #["x", "y"] |> String.join("+") == "x+y"
     //! assert %["solo"] |> String.join(", ") == "solo"

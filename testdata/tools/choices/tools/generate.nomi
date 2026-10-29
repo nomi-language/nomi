@@ -59,7 +59,7 @@ fn snake_case?(word: String) -> Bool {
 fn pascal(word: String) -> String {
     String.split(word, "_")
     |> Iter.map(fn w -> {
-        String.to_upper(String.slice(w, 0, 1)) + String.slice(w, 1, String.length(w))
+        String.uppercase(String.slice(w, 0, 1)) + String.slice(w, 1, String.length(w))
     })
     |> String.join()
 }

@@ -17,7 +17,7 @@ fn main() {
 func TestIRHostRef_IterationCallbacks(t *testing.T) {
 	verifyLambdaProgram(t, `import std/io
 fn main() {
- xs = ["ONE", "Two", "THREE"] |> Iter.map(String.to_lower) |> Iter.to_list()
+ xs = ["ONE", "Two", "THREE"] |> Iter.map(String.lowercase) |> Iter.to_list()
  dbg xs
  lengths = ["café", "", "hello"] |> Iter.map(String.length) |> Iter.to_list()
  dbg lengths

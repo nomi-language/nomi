@@ -353,14 +353,16 @@ type: `Int.to_float`, `Int.to_decimal`, `Float.to_int`, `String.to_int`,
 `String.to_decimal`, `Int.to_codepoint`. `from_` is for building a value out
 of its units, an encoding or a collection, on the type it builds:
 `Instant.from_seconds`, `Uuid.from_bytes`, `Int.from_digits`,
-`String.from_codepoints`, `Bytes.from_list`.
+`String.from_codepoints`, `Bytes.from_list`. A function that answers a
+value of the type it takes is named for what it does, with no `to_`:
+`String.trim`, `String.uppercase`, `String.capitalize`, `String.fold_case`.
 
 A function that reads or changes text by a locale's conventions ends in
 `_in` when its name without the suffix is, or would be, the same operation
 by no locale's conventions: `Date.parse` reads ISO 8601 (`2024-03-15`) and
 `Date.parse_in` a reader's (`15.03.24` in `de`), and `Int.parse_in` is to
-`String.to_int` what `Date.parse_in` is to `Date.parse`; `String.to_upper`
-is Unicode's default casing and `String.to_upper_in` the locale's;
+`String.to_int` what `Date.parse_in` is to `Date.parse`; `String.uppercase`
+is Unicode's default casing and `String.uppercase_in` the locale's;
 `Money.parse_in` reads what `Money.format` writes, beside the `12.50 EUR`
 its `Display` writes. A function that only means something in a locale
 takes one with no suffix: every `format` and `format_*` (a value's text in
@@ -754,7 +756,7 @@ pipeline:
 ```nomi
 assert "  ADA LOVELACE  "
     |> String.trim()
-    |> String.to_lower()
+    |> String.lowercase()
     |> String.equal?("ada lovelace")
 
 assert values
@@ -1078,14 +1080,14 @@ suffixed names:
 // no: invented ladder
 fn normalize(name: String) -> String {
     name_trimmed = String.trim(name)
-    name_lower = String.to_lower(name_trimmed)
+    name_lower = String.lowercase(name_trimmed)
     name_lower
 }
 
 // yes: thread the binding
 fn normalize(name: String) -> String {
     name = String.trim(name)
-    name = String.to_lower(name)
+    name = String.lowercase(name)
     name
 }
 ```
@@ -1478,7 +1480,7 @@ cities = users |> Iter.map(.address.city) |> Iter.to_list()
 ```
 
 Keep the lambda when its body does more than read fields: a computation
-(`fn u -> u.age + 1`), a call (`fn u -> String.to_upper(u.name)`), or a condition
+(`fn u -> u.age + 1`), a call (`fn u -> String.uppercase(u.name)`), or a condition
 (`fn u -> u.age > 18`). Don't pipe into an accessor; read the field from the
 value: `user.name`, not `user |> .name`, which is an error.
 

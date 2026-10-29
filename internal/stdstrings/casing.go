@@ -36,11 +36,11 @@ func (t caseTable) lookup(r rune) (string, bool) {
 	return "", false
 }
 
-// FFIToUpperIn is `String.to_upper_in`.
-func FFIToUpperIn(s, locale string) string { return UpperIn(s, languageOf(locale)) }
+// FFIUppercaseIn is `String.uppercase_in`.
+func FFIUppercaseIn(s, locale string) string { return UpperIn(s, languageOf(locale)) }
 
-// FFIToLowerIn is `String.to_lower_in`.
-func FFIToLowerIn(s, locale string) string { return LowerIn(s, languageOf(locale)) }
+// FFILowercaseIn is `String.lowercase_in`.
+func FFILowercaseIn(s, locale string) string { return LowerIn(s, languageOf(locale)) }
 
 // FFIFoldCase is `String.fold_case`.
 func FFIFoldCase(s string) string { return FoldCase(s) }

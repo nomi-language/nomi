@@ -1386,7 +1386,7 @@ pub fn pascal(text: String) -> String {
     |> String.split("_")
     |> Iter.filter(fn w -> w != "")
     |> Iter.map(fn w -> {
-        String.to_upper(String.slice(w, 0, 1)) + String.to_lower(
+        String.uppercase(String.slice(w, 0, 1)) + String.lowercase(
             String.slice(w, 1, String.length(w))
         )
     })

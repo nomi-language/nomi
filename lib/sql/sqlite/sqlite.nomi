@@ -359,7 +359,7 @@ fn stored(c: Cell) -> Value {
 /// `DECIMAL` and `NUMERIC` (with or without a precision) as `DECIMAL`,
 /// `DATETIME` as `TIMESTAMP`, and the other names as they are.
 fn affinity(declared: String) -> String {
-    upper = declared |> String.to_upper() |> String.trim()
+    upper = declared |> String.uppercase() |> String.trim()
 
     name = case String.split(upper, "(") {
         [first, .._] -> String.trim(first)

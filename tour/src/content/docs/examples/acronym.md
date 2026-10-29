@@ -20,7 +20,7 @@ pub fn abbreviate(phrase: String) -> String {
     |> String.find_all(Regex`[A-Za-z][A-Za-z']*`)
     |> Iter.map(&String.slice(&1, 0, 1))
     |> String.join()
-    |> String.to_upper()
+    |> String.uppercase()
 }
 
 // FILE: acronym_test.nomi

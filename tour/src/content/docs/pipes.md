@@ -151,7 +151,7 @@ fn main() {
         "go north now"
         |> String.words()
         |> tap fn words -> io.print("got ${Iter.count(words)} words")
-        |> Iter.map(String.to_upper)
+        |> Iter.map(String.uppercase)
         |> String.join(" ")
 
     io.print(shout)

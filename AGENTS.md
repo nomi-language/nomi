@@ -357,7 +357,7 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   files (vendored gzipped) against the root a program carries;
   `TestCollationMatchesICU` compares every type with ICU when
   `NOMI_ICU_ORACLE` names a build of `internal/cldrgen/testdata/icuoracle.c`
-  (macOS). `String.to_upper_in`, `to_lower_in` and `fold_case` are
+  (macOS). `String.uppercase_in`, `lowercase_in` and `fold_case` are
   `internal/stdstrings/casing.go`, over tables `go generate
   ./internal/stdstrings` writes from the vendored Unicode `SpecialCasing.txt`
   and `CaseFolding.txt` (`TestTablesAreCurrent`).

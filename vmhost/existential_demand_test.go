@@ -199,13 +199,13 @@ impl Scale for List<T> {
 
 impl Equatable for Word {
     fn equal?(a: Word, b: Word) -> Bool {
-        String.to_lower(a.text) == String.to_lower(b.text)
+        String.lowercase(a.text) == String.lowercase(b.text)
     }
 }
 
 impl Hashable for Word {
     fn hash(w: Word) -> Int {
-        Hashable.hash(String.to_lower(w.text))
+        Hashable.hash(String.lowercase(w.text))
     }
 }
 

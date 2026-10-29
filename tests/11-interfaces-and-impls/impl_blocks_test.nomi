@@ -22,7 +22,7 @@ fn describe(d: Dog) -> String {
 }
 
 fn loud_name(d: Dog) -> String {
-    String.to_upper(d.name)
+    String.uppercase(d.name)
 }
 
 derive Equatable for Dog
@@ -164,7 +164,7 @@ test "functions in type bodies are rejected" {
                   }
 
                   fn name_again(t: Thing) -> String {
-                    String.to_upper(t.name)
+                    String.uppercase(t.name)
                   }
 
                   fn name(t: Thing) -> String {
@@ -209,7 +209,7 @@ test "old inherent impl block syntax is rejected" {
 
                 impl Thing {
                   pub fn shout(t: Thing) -> String {
-                    String.to_upper(t.name)
+                    String.uppercase(t.name)
                   }
                 }
                 """,

@@ -68,11 +68,11 @@ T
 C bindings-and-expressions.md:L288
 E 0
 N 0
-H 575e30ad8b3b644f3e83f4d1db6d9c1ae721ad9f19e91b5799c26fbb346e9369
+H 7a8634bd228372f1120461ec2c4c02dde0cd8bd16dcac60cedf6577e10744b87
 T dbg line 5:
 T   "  JANE  "
 T   |> String.trim()
-T   |> String.to_lower()
+T   |> String.lowercase()
 T   = "jane"
 T
 C bindings-and-expressions.md:L30
@@ -2220,10 +2220,10 @@ T
 C locales-and-formatting.md:L758
 E 0
 N 0
-H f4047f95f8500cba2230db4c85ee9ec70701e682d1ba9c25cc817f65aa6f4dd5
-T dbg line 4: String.to_upper("istanbul") = "ISTANBUL"
-T dbg line 5: String.to_upper_in("istanbul", Locale`tr`) = "İSTANBUL"
-T dbg line 6: String.to_lower_in("KIRMIZI", Locale`tr`) = "kırmızı"
+H 2d659b9ee692689fb70d6b2e61c0ef72f2b774489bfe1f7cef636cac104a08a7
+T dbg line 4: String.uppercase("istanbul") = "ISTANBUL"
+T dbg line 5: String.uppercase_in("istanbul", Locale`tr`) = "İSTANBUL"
+T dbg line 6: String.lowercase_in("KIRMIZI", Locale`tr`) = "kırmızı"
 T dbg line 7: String.fold_case("Straße") == String.fold_case("STRASSE") = True
 T
 C locales-and-formatting.md:L787

@@ -413,7 +413,7 @@ fn table(t: describe.Table, migrations: List<Input>) -> Table {
                 name: c.name,
                 type_name: c.declared,
                 nullable: !c.not_null
-                    and !(c.primary_key and String.to_upper(c.declared) == "INTEGER"),
+                    and !(c.primary_key and String.uppercase(c.declared) == "INTEGER"),
                 primary_key: c.primary_key,
                 has_default: c.has_default,
                 values: Map.get(values, c.name) |> Maybe.with_default([]),
@@ -458,7 +458,7 @@ fn line_of_word(text: String, word: String, after: String) -> Int {
 }
 
 fn same?(a: String, b: String) -> Bool {
-    String.to_lower(a) == String.to_lower(b)
+    String.lowercase(a) == String.lowercase(b)
 }
 
 fn unquote(text: String) -> String {

@@ -83,7 +83,7 @@ fn search(
 
 fn matches?(line: String, pattern: String, options: Options) -> Bool {
     #(line, pattern) = if options.ignore_case {
-        #(String.to_lower(line), String.to_lower(pattern))
+        #(String.lowercase(line), String.lowercase(pattern))
     } else {
         #(line, pattern)
     }

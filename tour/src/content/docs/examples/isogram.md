@@ -59,7 +59,7 @@ test "isograms" {
 ## How it's written
 
 - The letters are the case-folded phrase's codepoints (`String.fold_case`,
-  which is for comparing, rather than `String.to_lower`) filtered by
+  which is for comparing, rather than `String.lowercase`) filtered by
   `Codepoint.letter?`, which keeps every Unicode letter and drops everything
   else. `String.find_all(Regex`\pL`)` keeps the same codepoints in one stage
   instead of three, but a reader has to know `\pL`, and the filter says

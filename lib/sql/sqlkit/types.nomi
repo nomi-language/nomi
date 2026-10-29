@@ -44,7 +44,7 @@ fn family(reader: String, bound: String, nomi: String, module: Maybe<String>) ->
 //! assert types.of("") == None
 //
 pub fn of(declared: String) -> Maybe<Family> {
-    upper = declared |> String.to_upper() |> String.trim()
+    upper = declared |> String.uppercase() |> String.trim()
 
     name = case String.split(upper, "(") {
         [first, .._] -> String.trim(first)
@@ -119,7 +119,7 @@ pub fn scale(declared: String) -> Maybe<Int> {
 //! assert types.precision_and_scale("NUMERIC") == None
 //
 pub fn precision_and_scale(declared: String) -> Maybe<#(Int, Int)> {
-    upper = declared |> String.to_upper() |> String.trim()
+    upper = declared |> String.uppercase() |> String.trim()
 
     case String.split(upper, "(") {
         [name, args] when Iter.contains?(["DECIMAL", "NUMERIC"], String.trim(name)) -> {

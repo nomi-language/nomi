@@ -48,7 +48,7 @@ fn main() {
 		{"String hosts", `import std/io
 
 fn shout(s: String) -> String {
-  String.to_upper(String.replace(s, "a", "o"))
+  String.uppercase(String.replace(s, "a", "o"))
 }
 
 fn trimmed(s: String) -> String {

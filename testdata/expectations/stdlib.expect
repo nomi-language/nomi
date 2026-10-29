@@ -807,17 +807,17 @@ T
 C strings
 E 0
 N 43
-H 4053c8e0ec7815e4f870af073b69d0d6f67ef54b848231c9e70690dbfb8e275b
+H cf469ce2765731dd28ba83acfc323c56eeec9a5e4fed31bd15989ef1a71eb2bf
 T ok <root>/std/strings.nomi :: impl / contains? //! test lines 40-42
 T ok <root>/std/strings.nomi :: impl / contains? //! test lines 51-54
 T ok <root>/std/strings.nomi :: impl / contains? //! test lines 63-64
 T ok <root>/std/strings.nomi :: impl / starts_with? //! test lines 74-78
 T ok <root>/std/strings.nomi :: impl / ends_with? //! test lines 86-89
-T ok <root>/std/strings.nomi :: impl / to_upper //! test line 96
-T ok <root>/std/strings.nomi :: impl / to_lower //! test line 101
+T ok <root>/std/strings.nomi :: impl / uppercase //! test line 96
+T ok <root>/std/strings.nomi :: impl / lowercase //! test line 101
 T ok <root>/std/strings.nomi :: impl / capitalize //! test lines 110-113
-T ok <root>/std/strings.nomi :: impl / to_upper_in //! test lines 120-122
-T ok <root>/std/strings.nomi :: impl / to_lower_in //! test lines 130-132
+T ok <root>/std/strings.nomi :: impl / uppercase_in //! test lines 120-122
+T ok <root>/std/strings.nomi :: impl / lowercase_in //! test lines 130-132
 T ok <root>/std/strings.nomi :: impl / capitalize_in //! test lines 140-142
 T ok <root>/std/strings.nomi :: impl / fold_case //! test lines 151-152
 T ok <root>/std/strings.nomi :: impl / replace //! test lines 159-163

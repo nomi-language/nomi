@@ -76,7 +76,7 @@ Nomi rejects redeclaration aggressively, but allows ordinary bindings to shadow 
   ```nomi
   fn normalize(name: String) -> String {
       name = String.trim(name) // shadow the parameter
-      name = String.to_lower(name) // shadow the local
+      name = String.lowercase(name) // shadow the local
       name
   }
   ```
@@ -1378,7 +1378,7 @@ fn main() {
         "go north now"
         |> String.words()
         |> tap fn words -> io.print("got ${Iter.count(words)} words")
-        |> Iter.map(String.to_upper)
+        |> Iter.map(String.uppercase)
         |> String.join(" ")
 
     io.print(shout)
@@ -4860,7 +4860,7 @@ Name collisions between specific imports are a compiler error.
 fn shout(message: String) {
     import std/io.print
 
-    print(String.to_upper(message))
+    print(String.uppercase(message))
 }
 ```
 
@@ -5891,8 +5891,8 @@ fn contains?(c: String, x: Regex) -> Bool                          // Contains<R
 fn contains?(c: String, x: Codepoint) -> Bool                      // Contains<Codepoint> impl: it occurs
 fn starts_with?<M>(s: String, prefix: M) -> Bool where M: Matcher
 fn ends_with?<M>(s: String, suffix: M) -> Bool where M: Matcher
-fn to_upper(s: String) -> String                                     // Unicode-aware, locale-independent
-fn to_lower(s: String) -> String
+fn uppercase(s: String) -> String                                    // Unicode-aware, locale-independent
+fn lowercase(s: String) -> String
 fn capitalize(s: String) -> String                                   // first grapheme in title case, the rest lowercased
 fn trim(s: String) -> String
 fn split<M>(s: String, separator: M) -> List<String> where M: Matcher
@@ -6557,7 +6557,7 @@ updated = Map.merge(ages, %{"Alice" => 31, "Bob" => 26}) // new map with values 
 
 %{key => "Alice"} // variable key — evaluates key
 
-%{String.to_lower(k) => "Alice"} // any expression as key
+%{String.lowercase(k) => "Alice"} // any expression as key
 
 %{#(1, 2) => "origin"} // composite key — tuple
 
@@ -7673,7 +7673,7 @@ The stdlib `.nomi` files are embedded in the compiler binary and analyzed once p
 
 ### Prelude
 
-One stdlib file, `std/prelude.nomi`, has a special role: it lists the imports every user file gets implicitly. It is itself a regular Nomi file containing only a `pub import` block — no special syntax. After every other stdlib module loads, the analyzer and runtime each evaluate `prelude.nomi`; the resulting module scope becomes the parent scope of every user file (analysis side) and the bindings are written into the root environment (runtime side). The set is intentionally minimal: primitives (`Int`/`Float`/`Decimal`/`String`/`Unit`/`Infallible`/`Byte`/`Bytes`/`Codepoint`/`List`/`Vector`/`Map`/`Set`), `Bool`/`True`/`False` from `std/bool`, `Maybe`/`Some`/`None`, `Result`/`Ok`/`Err`, the `Range` struct (so range literals work everywhere), the core interfaces (`Add`/`Subtract`/`Multiply`/`Divide`/`Comparable`/`Display`/`Equatable`/`Hashable`/`Discrete`/`Iter`/`Steppable`/`Struct`/`Distinct`/`Summable`/`Productable`/`Contains`/`Variants`, plus universal `Debug`), the `Ordering` and `Type` types, and the application lifecycle types `Startup` and `Context`. File API objects are deliberately left out: importing `String` into the prelude does not import `strings`, importing `Map` does not import `maps`, and importing `Iter` does not import `iter`. Type-qualified calls such as `String.to_upper`, `Map.get`, `Iter.map`, and `Context.root` use the prelude types directly. File-qualified calls such as `io.print` require the corresponding file import (`import std/io`). `Ordering`'s `Less`/`Equal`/`Greater` variants are deliberately left out: `derive Comparable`'s synthesized body references them *qualified* (`Ordering.Less`), so nothing depends on the bare names being in scope, and — like the `std/literals` cluster (`Literal`/`Fragment` and the `Fragment` variants) and assertion-authoring types such as `Assertable`/`AssertionFailure` — they're named only by a narrower authoring audience that imports them explicitly. The prelude exports no bare functions. Anything else must be imported explicitly.
+One stdlib file, `std/prelude.nomi`, has a special role: it lists the imports every user file gets implicitly. It is itself a regular Nomi file containing only a `pub import` block — no special syntax. After every other stdlib module loads, the analyzer and runtime each evaluate `prelude.nomi`; the resulting module scope becomes the parent scope of every user file (analysis side) and the bindings are written into the root environment (runtime side). The set is intentionally minimal: primitives (`Int`/`Float`/`Decimal`/`String`/`Unit`/`Infallible`/`Byte`/`Bytes`/`Codepoint`/`List`/`Vector`/`Map`/`Set`), `Bool`/`True`/`False` from `std/bool`, `Maybe`/`Some`/`None`, `Result`/`Ok`/`Err`, the `Range` struct (so range literals work everywhere), the core interfaces (`Add`/`Subtract`/`Multiply`/`Divide`/`Comparable`/`Display`/`Equatable`/`Hashable`/`Discrete`/`Iter`/`Steppable`/`Struct`/`Distinct`/`Summable`/`Productable`/`Contains`/`Variants`, plus universal `Debug`), the `Ordering` and `Type` types, and the application lifecycle types `Startup` and `Context`. File API objects are deliberately left out: importing `String` into the prelude does not import `strings`, importing `Map` does not import `maps`, and importing `Iter` does not import `iter`. Type-qualified calls such as `String.uppercase`, `Map.get`, `Iter.map`, and `Context.root` use the prelude types directly. File-qualified calls such as `io.print` require the corresponding file import (`import std/io`). `Ordering`'s `Less`/`Equal`/`Greater` variants are deliberately left out: `derive Comparable`'s synthesized body references them *qualified* (`Ordering.Less`), so nothing depends on the bare names being in scope, and — like the `std/literals` cluster (`Literal`/`Fragment` and the `Fragment` variants) and assertion-authoring types such as `Assertable`/`AssertionFailure` — they're named only by a narrower authoring audience that imports them explicitly. The prelude exports no bare functions. Anything else must be imported explicitly.
 
 Stdlib files themselves do **not** receive the prelude — they each import their dependencies by hand. The "is this a stdlib file?" check is the only place that distinguishes who gets the implicit imports. A stdlib file's `//!` prompts are part of the file and see the file's scope, as its bodies do: a prompt that writes a bare `False` or `Some` needs the file to import it (`import bool.Bool.False`). `nomi test`, `nomi check`, the language server and the reference editors all check a prompt in that scope.
 
@@ -7695,7 +7695,7 @@ Batteries-included philosophy (like Go): minimize the need for third-party depen
 | `duration`, `instant`, `calendar` | `Duration`, `Instant` (`Instant.now`), and the civil date-time types (§39) |
 | `random` | Pure, seeded random generation (§40) |
 | `locale`, `plural`, `localize` | `Locale` with a ``Locale`pt-BR` `` typed literal, CLDR fallback chains and negotiation; `PluralCategory` and CLDR's cardinal and ordinal plural rules; `Localize` and `NumberParseError`, for the locale-aware `format`, `format_percent` and `parse_in` functions of `Int`, `Float` and `Decimal` and `String.join_list` (§41) |
-| `collation` | `Collator`, `Strength` and `CaseFirst`: ordering strings as a locale orders them (the Unicode Collation Algorithm with CLDR's tailorings) and their sort keys; `String.to_upper_in`, `to_lower_in` and `fold_case` are in `strings` (§41) |
+| `collation` | `Collator`, `Strength` and `CaseFirst`: ordering strings as a locale orders them (the Unicode Collation Algorithm with CLDR's tailorings) and their sort keys; `String.uppercase_in`, `lowercase_in` and `fold_case` are in `strings` (§41) |
 | `json`, `toml`, `dynamic` | `Json` with `ToJson`/`FromJson` and their derives, `Json.decode_as<T>(text) -> Result<T, Json.Error>` from JSON text to a typed value in one call (`Json.Error` is `Decode Json.DecodeError` or `Shape Json.ShapeError`), the `Toml` typed literal, `Dynamic` for untyped host data |
 | `regex` | `Regex`, with a `Regex"..."` typed literal. A `Regex` is a `Matcher`, so `String.contains?`, `String.find`, `String.find_all`, `String.split` and the other search functions take one; `String.captures` and `String.captures_all` take only a `Regex` and answer its capture groups; `Regex.replace_all` (`$1` expansion) is its own |
 | `literals` | `Literal` and `Fragment`, for typed-literal authors (§16) |
@@ -11174,17 +11174,17 @@ is meaningful only beside keys of the same collator and Nomi release.
 
 ```nomi
 // String
-fn to_upper_in(s: String, locale: Locale) -> String
-fn to_lower_in(s: String, locale: Locale) -> String
+fn uppercase_in(s: String, locale: Locale) -> String
+fn lowercase_in(s: String, locale: Locale) -> String
 fn capitalize_in(s: String, locale: Locale) -> String
 fn fold_case(s: String) -> String
 ```
 
-`to_upper_in` and `to_lower_in` apply Unicode's full case mappings
+`uppercase_in` and `lowercase_in` apply Unicode's full case mappings
 (SpecialCasing: `ß` upper-cases to `SS`, and a capital sigma ending a word
 lower-cases to `ς`) and the rules of the locale's language: Turkish and
 Azeri map `i` to `İ` and `I` to `ı`, and Lithuanian keeps the dot of an
-`i` under an accent. `String.to_upper` and `String.to_lower` stay
+`i` under an accent. `String.uppercase` and `String.lowercase` stay
 independent of any language. `capitalize_in` writes the first grapheme in
 title case and lowers the rest, with the same rules (Turkish `istanbul`
 becomes `İstanbul`); `String.capitalize` does the same with Unicode's full

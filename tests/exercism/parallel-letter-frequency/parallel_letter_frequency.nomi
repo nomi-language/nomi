@@ -20,7 +20,7 @@ pub fn frequency(texts: List<String>) -> Map<String, Int> {
 /// How often each letter appears in `text`, ignoring case.
 fn letter_counts(text: String) -> Map<String, Int> {
     text
-    |> String.to_lower()
+    |> String.lowercase()
     |> String.to_codepoints()
     |> Iter.filter(Codepoint.letter?)
     |> Iter.map(Codepoint.to_string)
