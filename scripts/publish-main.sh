@@ -9,7 +9,7 @@
 # with the four header lines Added, Changed, Fixed and Removed, and then
 # holds one line per change, gathered as branches merge into next:
 #
-#   Title: <the squash commit's subject line> (optional, at most one)
+#   Title: <the squash commit's subject line> (exactly one)
 #   Highlight: <one of the batch's most important changes> (one to five)
 #   Added: <a change>     Changed: <...>     Fixed: <...>     Removed: <...>
 #
@@ -17,8 +17,8 @@
 # Blank lines are ignored; any other line is refused.
 #
 # The script:
-#   1. Refuses when the notes have no change line, no Highlight line or more
-#      than five, when the current branch is not next, when the tree is
+#   1. Refuses when the notes have no Title line or more than one, no change
+#      line, or no Highlight line or more than five, when the current branch is not next, when the tree is
 #      dirty, or when next does not hold main's history. That last check:
 #      origin/main is a squash commit, so it is no ancestor of next, and
 #      which next commit it was built from is not recorded. What holds is
@@ -95,7 +95,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   case "$line" in
     "" | Added | Changed | Fixed | Removed) ;;
     "Title: "*)
-      [[ -z "$title" ]] || die "$NOTES:$n: a second Title line"
+      [[ -z "$title" ]] || die "$NOTES:$n: a second Title line; the one title becomes the commit subject"
       title="${line#Title: }" ;;
     "Highlight: "*) highlights+=("${line#Highlight: }") ;;
     "Added: "*) added+=("${line#Added: }") ;;
@@ -106,6 +106,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   esac
 done < "$NOTES"
 
+[[ -n "$title" ]] || die "$NOTES has no Title: line; add one, which becomes the commit subject"
 changes=$(( ${#added[@]} + ${#changed[@]} + ${#fixed[@]} + ${#removed[@]} ))
 [[ $changes -gt 0 ]] || die "$NOTES has no Added:, Changed:, Fixed: or Removed: line"
 [[ ${#highlights[@]} -gt 0 ]] || die "$NOTES has no Highlight: line; add one to five"
@@ -152,7 +153,7 @@ section() { # heading items...
   printf -- '- %s\n' "$@"
 }
 {
-  [[ -n "$title" ]] && printf '%s\n\n' "$title"
+  printf '%s\n\n' "$title"
   printf 'Highlights\n'
   printf -- '- %s\n' "${highlights[@]}"
   section Added ${added[@]+"${added[@]}"}

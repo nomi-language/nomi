@@ -1366,7 +1366,8 @@ wasm.
   gathers these into `next-notes.txt` in the clone's common git directory:
   the header lines `Added`, `Changed`, `Fixed` and `Removed`, then one line
   per change (`Added: ...`, `Changed: ...`, `Fixed: ...`, `Removed: ...`),
-  one to five `Highlight: ...` lines and an optional `Title: ...`. `make
+  one to five `Highlight: ...` lines and one `Title: ...`, the commit's
+  subject. `make
   publish-main` (`scripts/publish-main.sh`, on `next`, clean, after `make
   check-full`; `--dry-run` prints the message) builds the squash commit's
   message from it (the title, then `Highlights`, `Added`, `Changed`, `Fixed`
