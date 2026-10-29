@@ -88,7 +88,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [knapsack](knapsack/NOTES.md): clean
 - [largest-series-product](largest-series-product/NOTES.md): clean
 - [leap](leap/NOTES.md): clean
-- [ledger](ledger/NOTES.md): friction
+- [ledger](ledger/NOTES.md): clean
 - [lens-person](lens-person/NOTES.md): clean
 - [line-up](line-up/NOTES.md): clean
 - [linked-list](linked-list/NOTES.md): clean

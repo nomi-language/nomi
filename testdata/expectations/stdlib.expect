@@ -626,25 +626,25 @@ T
 C money
 E 0
 N 18
-H b52d623fd0e10af1046c390ae2a10371c6a7c0e407f2e1e9529c9c8aa930bf74
+H dd15c2001f6a3fa7a8ae6d91aa6ca579fbda8849e9233a96931bc1b522dcbbcf
 T ok <root>/std/money.nomi :: Money //! test lines 54-57
 T ok <root>/std/money.nomi :: impl / to_string //! test lines 86-87
-T ok <root>/std/money.nomi :: impl / format //! test lines 138-144
-T ok <root>/std/money.nomi :: impl / round //! test lines 164-167
-T ok <root>/std/money.nomi :: impl / multiply_by //! test lines 186-195
-T ok <root>/std/money.nomi :: impl / abs //! test lines 206-207
-T ok <root>/std/money.nomi :: impl / negate //! test line 215
-T ok <root>/std/money.nomi :: impl / sign //! test lines 223-225
-T ok <root>/std/money.nomi :: impl / zero? //! test lines 232-233
-T ok <root>/std/money.nomi :: impl / min //! test line 243
-T ok <root>/std/money.nomi :: impl / max //! test line 252
-T ok <root>/std/money.nomi :: impl / parse_in //! test lines 267-276
-T ok <root>/std/money.nomi :: impl / add //! test line 299
-T ok <root>/std/money.nomi :: impl / subtract //! test line 316
-T ok <root>/std/money.nomi :: impl / multiply //! test line 330
-T ok <root>/std/money.nomi :: impl / empty_sum //! test lines 342-347
-T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 371-375
-T ok <root>/std/money.nomi :: impl / to_string //! test lines 423-424
+T ok <root>/std/money.nomi :: impl / format //! test lines 152-164
+T ok <root>/std/money.nomi :: impl / round //! test lines 190-193
+T ok <root>/std/money.nomi :: impl / multiply_by //! test lines 212-221
+T ok <root>/std/money.nomi :: impl / abs //! test lines 232-233
+T ok <root>/std/money.nomi :: impl / negate //! test line 241
+T ok <root>/std/money.nomi :: impl / sign //! test lines 249-251
+T ok <root>/std/money.nomi :: impl / zero? //! test lines 258-259
+T ok <root>/std/money.nomi :: impl / min //! test line 269
+T ok <root>/std/money.nomi :: impl / max //! test line 278
+T ok <root>/std/money.nomi :: impl / parse_in //! test lines 293-302
+T ok <root>/std/money.nomi :: impl / add //! test line 325
+T ok <root>/std/money.nomi :: impl / subtract //! test line 342
+T ok <root>/std/money.nomi :: impl / multiply //! test line 356
+T ok <root>/std/money.nomi :: impl / empty_sum //! test lines 368-373
+T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 397-401
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 449-450
 T test result: ok. 18 passed, 0 failed
 T
 C path

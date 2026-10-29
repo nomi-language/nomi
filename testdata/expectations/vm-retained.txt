@@ -2438,10 +2438,11 @@ exercism/ledger/ledger.nomi:Entry.inspect	ran
 exercism/ledger/ledger.nomi:Style.headings	ran
 exercism/ledger/ledger.nomi:Style.inspect	ran
 exercism/ledger/ledger.nomi:Style.locale	ran
+exercism/ledger/ledger.nomi:Style.sign	ran
 exercism/ledger/ledger.nomi:format_change	ran
 exercism/ledger/ledger.nomi:format_entries	ran
 exercism/ledger/ledger.nomi:format_entry	ran
-exercism/ledger/ledger.nomi:literal DateFields`yMMdd` at 57:51 failure	ran
+exercism/ledger/ledger.nomi:literal DateFields`yMMdd` at 66:51 failure	ran
 exercism/ledger/ledger.nomi:literal Locale`en-US` at 27:26 failure	ran
 exercism/ledger/ledger.nomi:literal Locale`nl-NL` at 28:23 failure	ran
 exercism/ledger/ledger.nomi:row	ran
@@ -3417,6 +3418,8 @@ std/message.nomi:time	ran
 std/message.nomi:variant	ran
 std/money.nomi:CurrencyDisplay.equal?	ran
 std/money.nomi:CurrencyDisplay.inspect	ran
+std/money.nomi:CurrencySign.equal?	ran
+std/money.nomi:CurrencySign.inspect	ran
 std/money.nomi:Error.equal?	ran
 std/money.nomi:Error.inspect	ran
 std/money.nomi:Error.to_string	ran
@@ -3427,6 +3430,7 @@ std/money.nomi:Money.empty_sum	ran
 std/money.nomi:Money.equal?	ran
 std/money.nomi:Money.format	ran
 std/money.nomi:Money.format default 3	ran
+std/money.nomi:Money.format default 4	ran
 std/money.nomi:Money.from_fragments	ran
 std/money.nomi:Money.hash	ran
 std/money.nomi:Money.inspect	ran
@@ -3445,8 +3449,8 @@ std/money.nomi:Money.sign	ran
 std/money.nomi:Money.subtract	ran
 std/money.nomi:Money.to_string	ran
 std/money.nomi:Money.zero?	ran
-std/money.nomi:literal Currency`XXX` at 290:27 failure	ran
-std/money.nomi:literal Currency`XXX` at 350:53 failure	ran
+std/money.nomi:literal Currency`XXX` at 316:27 failure	ran
+std/money.nomi:literal Currency`XXX` at 376:53 failure	ran
 std/path.nomi:absolute?	ran
 std/path.nomi:base	ran
 std/path.nomi:clean	ran

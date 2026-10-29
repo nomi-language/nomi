@@ -129,12 +129,26 @@ pub enum CurrencyDisplay {
 
 derive Equatable for CurrencyDisplay
 
+/// How `Money.format` writes a negative amount: with the locale's
+/// `Standard` currency pattern (`-$10.00` in `en`), or with its
+/// `Accounting` one, which some locales write in parentheses (`($10.00)`
+/// in `en`, as a ledger shows a debit) and most write as the standard
+/// one. JavaScript's `Intl.NumberFormat` calls this `currencySign`.
+pub enum CurrencySign {
+    Standard
+    Accounting
+}
+
+derive Equatable for CurrencySign
+
 impl Money {
     /// The amount as a reader of `locale` writes it, with the currency where
     /// the locale's pattern puts it. The amount shows the currency's minor
     /// digits, more when it has more, and never loses one: format a rounded
     /// amount (`Money.round`) to round it. A symbol made of letters is kept
-    /// apart from the digits (`BTC 0.50000000`).
+    /// apart from the digits (`BTC 0.50000000`). `sign: .Accounting` writes
+    /// it in the locale's accounting pattern (`CurrencySign`), which a
+    /// `Name` display has none of.
     //! eur = Money`12.5 EUR`
     //! assert Money.format(eur, Locale`en`) == "€12.50"
     //! assert Money.format(eur, Locale`pl`) == "12,50\u{a0}€"
@@ -142,11 +156,18 @@ impl Money {
     //! assert Money.format(eur, Locale`en`, display: .Name) == "12.50 euros"
     //! assert Money.format(Money`1234 JPY`, Locale`ja`) == "￥1,234"
     //! assert Money.format(Money`0.5 BTC:8`, Locale`en`) == "BTC\u{a0}0.50000000"
+    //!
+    //! debit = Money`-10 USD`
+    //! assert Money.format(debit, Locale`en`) == "-$10.00"
+    //! assert Money.format(debit, Locale`en`, sign: .Accounting) == "($10.00)"
+    //! assert Money.format(Money`10 USD`, Locale`en`, sign: .Accounting) == "$10.00"
+    //! assert Money.format(Money`-10 EUR`, Locale`de`, sign: .Accounting) == "-10,00\u{a0}€"
     //
     pub fn format(
         money: Money,
         locale: Locale,
         display: CurrencyDisplay = CurrencyDisplay.Symbol,
+        sign: CurrencySign = CurrencySign.Standard,
     ) -> String {
         shown = case display {
             CurrencyDisplay.Symbol -> 0
@@ -155,7 +176,12 @@ impl Money {
             CurrencyDisplay.Name -> 3
         }
 
-        money_format.format(money.amount, money.currency, locale, shown)
+        accounting = case sign {
+            CurrencySign.Standard -> False
+            CurrencySign.Accounting -> True
+        }
+
+        money_format.format(money.amount, money.currency, locale, shown, accounting)
     }
 
     /// The amount rounded to its currency's minor digits, half to even

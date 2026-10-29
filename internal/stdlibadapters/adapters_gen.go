@@ -3487,11 +3487,11 @@ func (b *bound) fn131(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn132 adapts money_format.money_format_raw: money_format_raw(locale: Locale, amount: String, code: String, digits: Int, iso: Bool, display: Int) -> String
+// fn132 adapts money_format.money_format_raw: money_format_raw(locale: Locale, amount: String, code: String, digits: Int, iso: Bool, display: Int, accounting: Bool) -> String
 func (b *bound) fn132(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("money_format.money_format_raw", &err)
-	if len(args) != 6 {
-		return nil, hostadapt.Arity("money_format.money_format_raw", 6, len(args))
+	if len(args) != 7 {
+		return nil, hostadapt.Arity("money_format.money_format_raw", 7, len(args))
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
@@ -3517,7 +3517,11 @@ func (b *bound) fn132(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Arg("money_format.money_format_raw", 5, err)
 	}
-	r0 := stdformat.FFIFormatMoney(fr, a0, a1, a2, a3, a4, a5)
+	a6, err := b.in50(fr, args[6])
+	if err != nil {
+		return nil, hostadapt.Arg("money_format.money_format_raw", 6, err)
+	}
+	r0 := stdformat.FFIFormatMoney(fr, a0, a1, a2, a3, a4, a5, a6)
 	v0, err := b.out5(r0)
 	if err != nil {
 		return nil, err

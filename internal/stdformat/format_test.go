@@ -196,7 +196,7 @@ func TestALocaleTheProgramDoesNotCarryFormatsAsTheSource(t *testing.T) {
 		if got := FormatStyle(d, c.locale, date, "long/-"); got != c.date {
 			t.Errorf("source %q: a long date in %s is %q, want %q", c.source, c.locale, got, c.date)
 		}
-		if got := Money(d, c.locale, "12.5", "EUR", 2, true, displaySymbol); got != c.money {
+		if got := Money(d, c.locale, "12.5", "EUR", 2, true, displaySymbol, false); got != c.money {
 			t.Errorf("source %q: 12.5 EUR in %s is %q, want %q", c.source, c.locale, got, c.money)
 		}
 		if got := FFIJoinList(fr, c.locale, []string{"a", "b", "c"}, int64(rt.TagListAnd), int64(rt.TagListWide)); got != c.list {

@@ -11220,7 +11220,17 @@ pub enum CurrencyDisplay {
     Name
 }
 
-fn format(money: Money, locale: Locale, display: CurrencyDisplay = CurrencyDisplay.Symbol) -> String
+pub enum CurrencySign {
+    Standard
+    Accounting
+}
+
+fn format(
+    money: Money,
+    locale: Locale,
+    display: CurrencyDisplay = CurrencyDisplay.Symbol,
+    sign: CurrencySign = CurrencySign.Standard,
+) -> String
 fn round(money: Money, mode: RoundingMode = RoundingMode.HalfEven) -> Money
 fn parse_in(text: String, locale: Locale, currency: Currency, lenient: Bool = False) -> Result<Money, NumberParseError>
 
@@ -11298,6 +11308,10 @@ impl Literal for Money          // Money`12.50 EUR`, Money`1200 PTS:0`
   nothing. A symbol made of letters is kept apart from the digits by CLDR's
   `alphaNextToNumber` pattern (`BTC 0.50000000` in `en`, U+00A0). A custom
   currency has no symbol or name in CLDR, so every display writes its code.
+  `sign: .Accounting` writes the locale's accounting currency pattern
+  instead of its standard one: `en` puts a negative amount in parentheses
+  (`($10.00)`), and most locales write it as the standard pattern does. A
+  `Name` display has no accounting form and writes its sign as usual.
   `Money` implements `Localize` with `format` and `Display` as the amount
   and the currency as its literal writes them, the same everywhere
   (`12.50 EUR`, `-5.00 USD`, `1200 PTS:0`).
@@ -11315,6 +11329,8 @@ Money.format(Money`12.50 EUR`, Locale`pl`) // "12,50 €" (U+00A0)
 Money.format(Money`1500 JPY`, Locale`ja`) // "￥1,500"
 
 Money.format(Money`2 EUR`, Locale`en`, display: .Name) // "2.00 euros"
+
+Money.format(Money`-10 USD`, Locale`en`, sign: .Accounting) // "($10.00)"
 
 Money.format(#Money{amount: total, currency: eur}, Locale`en`) // computed values: the fields
 
