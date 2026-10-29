@@ -1064,9 +1064,9 @@ b	irScalarBuilder.stdReceiverlessImplCall | false | f != nil#1	stdinst.go:1029	-
 d	irScalarBuilder.stdReceiverlessImplCall | false | f == nil#1	stdinst.go:1034	-	the bound resolves T.method to an interface std implements for k, so std declares the function; not found
 d	irScalarBuilder.stdReceiverlessImplCall | false | plan == nil#1	stdinst.go:1039	-	every std receiverless impl function (Summable.empty_sum) plans; not found
 d	irScalarBuilder.kindImplCall | false | plan == nil#1	stdinst.go:1135	-	gapGenericBoundImplOtherFile (reason: qualified call, Type.method: T.to_string) is fixed and gone; its reproducer predates the current syntax and was not rewritten, so whether an accepted program reaches it is undecided
-a	irScalarBuilder.stdRecvKindCall | false | bl.g.stdModule != ""#1	stdrecvimpl.go:505	expect,irbuild,vmhost	probe: a std body names no program impl, and stdKindQualCall goes on to std's routes
-a	irScalarBuilder.stdRecvKindCall | false | len(bl.g.stdRecvCandidates(k, method, iface, item)) == 0#1	stdrecvimpl.go:509	expect,irbuild	probe: no program impl supplies the method at the kind, and stdKindQualCall goes on to std's routes
--	irScalarBuilder.stdRecvKindCall | false | plan == nil#1	stdrecvimpl.go:517	-	a program impl supplies the method and none, or several, take the operands and result; the checker selected one impl for the call, so not found
+a	irScalarBuilder.stdRecvKindCall | false | bl.g.stdModule != ""#1	stdrecvimpl.go:537	expect,irbuild,vmhost	probe: a std body names no program impl, and stdKindQualCall goes on to std's routes
+a	irScalarBuilder.stdRecvKindCall | false | len(bl.g.stdRecvCandidates(k, method, iface, item)) == 0#1	stdrecvimpl.go:541	expect,irbuild	probe: no program impl supplies the method at the kind, and stdKindQualCall goes on to std's routes
+-	irScalarBuilder.stdRecvKindCall | false | plan == nil#1	stdrecvimpl.go:549	-	a program impl supplies the method and none, or several, take the operands and result; the checker selected one impl for the call, so not found
 a	irScalarBuilder.stdTestOwnType | false | bl.g.stdModule == ""#1	stdtests.go:252	expect,irbuild,projectgen,vmhost	
 a	irScalarBuilder.stdTestOwnType | false | unguarded#1	stdtests.go:259	expect,irbuild,projectgen,vmhost	
 -	irScalarBuilder.testImport/no | note | "an `import` in a block that rebinds a name the module scope binds differently"#1	stdtests.go:287	-	pinned as gapTestImportRebind (reason: an `import` in a block that rebinds a name the module scope binds differently)

@@ -406,3 +406,41 @@ func parseStdTypeExprUnchecked(t *testing.T, src string) ast.TypeExpr {
 	t.Fatalf("no `fn f` in the parsed program for `x: %s`", src)
 	return nil
 }
+
+// A program impl of a function with no `self` operand for a std container,
+// called qualified by the container, takes the instance the checked result
+// holds: `Maybe.make(1)` typed `Result<Maybe<Int>, String>` for
+// `make(n: Int) -> Result<self, String>`, and `List.make(2)` at a List of
+// Maybes.
+func TestStdRecvGeneric_SelflessCallQualifiedByTheContainer(t *testing.T) {
+	verifyLambdaProgram(t, `import std/io
+
+interface Make {
+    fn make(n: Int) -> Result<self, String>
+}
+
+impl Make for Int {
+    fn make(n: Int) -> Result<Int, String> {
+        Ok(n)
+    }
+}
+
+impl Make for Maybe<T> where T: Make {
+    fn make(n: Int) -> Result<Maybe<T>, String> {
+        T.make(n) |> Result.map(Some)
+    }
+}
+
+impl Make for List<T> where T: Make {
+    fn make(n: Int) -> Result<List<T>, String> {
+        T.make(n) |> Result.map(fn x -> [x, x])
+    }
+}
+
+fn main() {
+    r: Result<Maybe<Int>, String> = Maybe.make(1)
+    io.print(Debug.inspect(r))
+    l: Result<List<Maybe<Int>>, String> = List.make(2)
+    io.print(Debug.inspect(l))
+}`, "Ok(Some(1))\nOk([Some(2), Some(2)])\n")
+}

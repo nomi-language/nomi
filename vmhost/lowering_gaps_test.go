@@ -91,38 +91,6 @@ fn main() {
 }
 `,
 	},
-	{
-		name: "gapSelflessImplOfStdContainerQualifiedByIt",
-		fix: "builder: `Maybe.make(1)` for a program impl of a function with no `self` operand " +
-			"(`impl Make for Maybe<T>`) declines in stdRecvOwnerPlan, which finds the instance from an " +
-			"operand of the owner's type or from the result's head; here neither is a Maybe, and the " +
-			"instance is the `self` inside the checked result `Result<Maybe<Int>, String>`",
-		reason: "qualified call, Type.method: Maybe.make",
-		noSkip: true,
-		src: `import std/io
-
-interface Make {
-    fn make(n: Int) -> Result<self, String>
-}
-
-impl Make for Int {
-    fn make(n: Int) -> Result<Int, String> {
-        Ok(n)
-    }
-}
-
-impl Make for Maybe<T> where T: Make {
-    fn make(n: Int) -> Result<Maybe<T>, String> {
-        T.make(n) |> Result.map(Some)
-    }
-}
-
-fn main() {
-    r: Result<Maybe<Int>, String> = Maybe.make(1)
-    io.print(Debug.inspect(r))
-}
-`,
-	},
 }
 
 // knownGapFor is the known gap every one of reasons matches, or nil.
