@@ -2131,6 +2131,7 @@ exercism/atbash-cipher/atbash_cipher.nomi:decode	ran
 exercism/atbash-cipher/atbash_cipher.nomi:encode	ran
 exercism/atbash-cipher/atbash_cipher.nomi:swap	ran
 exercism/atbash-cipher/atbash_cipher.nomi:translate	ran
+exercism/baffling-birthdays/baffling_birthdays.nomi:`!` failure Error	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:birthdate	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:estimated_probability_of_shared_birthday	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:estimated_probability_of_shared_birthday default 2	ran
@@ -3047,6 +3048,7 @@ exercism/sublist/sublist.nomi:sublist	ran
 exercism/sum-of-multiples/sum_of_multiples.nomi:sum	ran
 exercism/swift-scheduling/swift_scheduling.nomi:Description.inspect	ran
 exercism/swift-scheduling/swift_scheduling.nomi:Error.inspect	ran
+exercism/swift-scheduling/swift_scheduling.nomi:`!` failure Error	ran
 exercism/swift-scheduling/swift_scheduling.nomi:at	ran
 exercism/swift-scheduling/swift_scheduling.nomi:delivery_date	ran
 exercism/swift-scheduling/swift_scheduling.nomi:end_of_week	ran

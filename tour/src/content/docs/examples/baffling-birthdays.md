@@ -69,9 +69,7 @@ fn birthdate() -> Generator<Date> {
 }
 
 fn first_of_january(year: Int) -> Date {
-    Ok(date) = Date.new(year, 1, 1) else { unreachable "1 January is a date in every year" }
-
-    date
+    Date.new(year, 1, 1)!
 }
 
 // FILE: baffling_birthdays_test.nomi
