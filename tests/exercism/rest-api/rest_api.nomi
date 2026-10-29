@@ -159,11 +159,12 @@ fn with_net(user: User, other: String, net: Float) -> User {
         owed_by
     }
 
-    balance = Iter.sum(Map.values(owed_by)) - Iter.sum(Map.values(owes))
-    #{..user, owes, owed_by, balance}
+    owed = owed_by |> Map.values() |> Iter.sum()
+    owing = owes |> Map.values() |> Iter.sum()
+    #{..user, owes, owed_by, balance: owed - owing}
 }
 
 /// `value` written as JSON text.
 fn write<T>(value: T) -> String where T: ToJson {
-    Json.encode(ToJson.to_json(value))
+    value |> ToJson.to_json() |> Json.encode()
 }

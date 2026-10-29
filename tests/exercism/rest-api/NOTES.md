@@ -18,4 +18,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/rest-api.
 
 ## Friction
 
-None.
+- [feature] std/json reads text into a typed value in one call, `Json.decode_as`, but has no call for the other direction. The solution writes a `write` helper over `ToJson.to_json` and `Json.encode`. Rust's `serde_json::to_string`, Go's `json.Marshal` and Elixir's `Jason.encode!` each take the value directly.
