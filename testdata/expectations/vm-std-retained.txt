@@ -439,6 +439,7 @@ duration.nomi:Duration.compare	ran
 duration.nomi:Duration.empty_sum	ran
 duration.nomi:Duration.equal?	ran
 duration.nomi:Duration.format	ran
+duration.nomi:Duration.from_fragments	ran
 duration.nomi:Duration.hash	ran
 duration.nomi:Duration.hours	ran
 duration.nomi:Duration.inspect	ran
@@ -447,6 +448,7 @@ duration.nomi:Duration.microseconds	ran
 duration.nomi:Duration.milliseconds	ran
 duration.nomi:Duration.minutes	ran
 duration.nomi:Duration.nanoseconds	ran
+duration.nomi:Duration.parse	ran
 duration.nomi:Duration.parse_clock	ran
 duration.nomi:Duration.seconds	ran
 duration.nomi:DurationWidth.equal?	ran
@@ -460,9 +462,11 @@ duration.nomi:duration.Duration.format default 3	ran
 duration.nomi:fraction	ran
 duration.nomi:mark	ran
 duration.nomi:number	ran
+duration.nomi:parts	ran
 duration.nomi:sixty	ran
 duration.nomi:two_digits	ran
 duration.nomi:unexpected	ran
+duration.nomi:unit	ran
 dynamic.nomi:Error.inspect	ran
 dynamic.nomi:Error.to_string	ran
 dynamic.nomi:PathSegment.inspect	ran

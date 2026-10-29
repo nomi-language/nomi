@@ -10385,7 +10385,8 @@ Plus the two adjacent types in sibling modules:
   `Duration` from `b` to `a` (`Instant.between(b, a)`).
 - **`Duration`** (`std/duration`) — exact elapsed time, in
   nanoseconds at the storage layer. Construct with unit functions such as
-  `Duration.seconds(5)`; hours/minutes/seconds exist here, while
+  `Duration.seconds(5)`, or with a literal as `Display` writes it,
+  ``Duration`1h30m` ``; hours/minutes/seconds exist here, while
   months/years do not (those aren't exact units).
 
 The five-type ladder mirrors `java.time` (`LocalDate`, `LocalTime`,
@@ -11423,7 +11424,9 @@ unit list pattern: `1 hour, 30 minutes` in `en`, `1 godzina i 30 minut` in
 `pl`. A length is counted in hours, since a day is civil; zero is `0
 seconds`. `Duration` implements `Localize` with it. `Duration.clock` writes
 the same text in every locale, as a stopwatch shows it (`00:01:28`), and
-`Duration.parse_clock` reads that back.
+`Duration.parse_clock` reads that back. `Duration.parse` reads what
+`Display` writes (`1h30m`, `1s500ms`, `-5m`, `0s`), and ``Duration`1m28s` ``
+is a typed literal that reads the same text, checked at compile time.
 
 `TimeUnit.format_relative` writes `count` units from now: `in 3 days` and
 `3 days ago` in `en`, `vor 3 Tagen` in `de`, `za 3 tygodnie` and `za 5

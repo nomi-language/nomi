@@ -150,7 +150,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [simple-linked-list](simple-linked-list/NOTES.md): clean
 - [space-age](space-age/NOTES.md): clean
 - [spiral-matrix](spiral-matrix/NOTES.md): clean
-- [split-second-stopwatch](split-second-stopwatch/NOTES.md): friction
+- [split-second-stopwatch](split-second-stopwatch/NOTES.md): clean
 - [square-root](square-root/NOTES.md): clean
 - [state-of-tic-tac-toe](state-of-tic-tac-toe/NOTES.md): clean
 - [strain](strain/NOTES.md): clean

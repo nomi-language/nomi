@@ -2975,7 +2975,61 @@ exercism/split-second-stopwatch/split_second_stopwatch.nomi:Stopwatch.total	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:Step.equal?	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:Step.inspect	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:command	ran
-exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:duration	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`0s` at 157:29 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`0s` at 191:74 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`0s` at 65:75 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`0s` at 66:64 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`10s` at 191:31 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`10s` at 197:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`10s` at 201:32 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`11m22s` at 178:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`11m22s` at 180:32 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`11m22s` at 182:32 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`13s` at 100:24 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`13s` at 97:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`14h8m30s` at 230:24 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`15s` at 158:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`15s` at 159:29 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`1h23m45s` at 219:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`1h23m45s` at 220:29 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`1h23m45s` at 222:32 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`1h23m45s` at 227:32 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`1h23m45s` at 232:32 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`1m20s` at 119:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`1m28s` at 124:29 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`1m38s` at 143:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`1m38s` at 145:32 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`1m38s` at 148:32 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`20s` at 121:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`20s` at 199:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`20s` at 201:47 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`22s` at 164:31 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`23s` at 131:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`23s` at 76:31 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`23s` at 76:54 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`32s` at 136:24 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`33s` at 164:62 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`44s` at 133:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`44s` at 146:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`44s` at 148:49 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`44s` at 99:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`4h1m40s` at 223:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`4h1m40s` at 224:29 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`4h1m40s` at 227:52 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`4h1m40s` at 232:52 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`55s` at 164:85 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`5h25m25s` at 225:24 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`5s` at 72:31 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`5s` at 72:58 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`5s` at 87:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`5s` at 90:29 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`8h43m5s` at 228:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`8h43m5s` at 229:29 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`8h43m5s` at 232:71 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`8m22s` at 155:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`8s` at 123:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`8s` at 89:26 failure	ran
+exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:literal Duration`9s` at 135:26 failure	ran
 exercism/split-second-stopwatch/split_second_stopwatch_test.nomi:replay	ran
 exercism/square-root/square_root.nomi:newton	ran
 exercism/square-root/square_root.nomi:square_root	ran

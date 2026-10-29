@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 54
-declared-cases 596
+declared-cases 598
 failing 0
 C assertions
 E 0
@@ -235,31 +235,33 @@ T test result: ok. 23 passed, 0 failed
 T
 C duration
 E 0
-N 22
-H d763bfd95839e13e5aacfbe186d082c186ff21fc3c31701cb2fed540728c4add
-T ok <root>/std/duration.nomi :: impl / nanoseconds //! test line 37
-T ok <root>/std/duration.nomi :: impl / microseconds //! test lines 44-45
-T ok <root>/std/duration.nomi :: impl / milliseconds //! test line 52
-T ok <root>/std/duration.nomi :: impl / seconds //! test lines 59-60
-T ok <root>/std/duration.nomi :: impl / minutes //! test line 67
-T ok <root>/std/duration.nomi :: impl / hours //! test line 74
-T ok <root>/std/duration.nomi :: impl / as_nanos //! test line 81
-T ok <root>/std/duration.nomi :: impl / as_micros //! test line 88
-T ok <root>/std/duration.nomi :: impl / as_millis //! test line 95
-T ok <root>/std/duration.nomi :: impl / as_seconds //! test line 102
-T ok <root>/std/duration.nomi :: impl / as_minutes //! test line 109
-T ok <root>/std/duration.nomi :: impl / as_hours //! test line 116
-T ok <root>/std/duration.nomi :: impl / format //! test lines 128-133
-T ok <root>/std/duration.nomi :: impl / clock //! test lines 158-162
-T ok <root>/std/duration.nomi :: impl / parse_clock //! test lines 187-194
-T ok <root>/std/duration.nomi :: impl / add //! test lines 255-256
-T ok <root>/std/duration.nomi :: impl / empty_sum //! test lines 265-266
-T ok <root>/std/duration.nomi :: impl / subtract //! test lines 276-277
-T ok <root>/std/duration.nomi :: impl / multiply //! test lines 286-287
-T ok <root>/std/duration.nomi :: impl / divide //! test line 296
-T ok <root>/std/duration.nomi :: impl / to_string //! test lines 306-310
-T ok <root>/std/duration.nomi :: impl / inspect //! test line 327
-T test result: ok. 22 passed, 0 failed
+N 24
+H 991a27c1e44a2e59074abf90dd93ce50aae192547ea35a6d616322a8c25c2849
+T ok <root>/std/duration.nomi :: impl / nanoseconds //! test line 39
+T ok <root>/std/duration.nomi :: impl / microseconds //! test lines 46-47
+T ok <root>/std/duration.nomi :: impl / milliseconds //! test line 54
+T ok <root>/std/duration.nomi :: impl / seconds //! test lines 61-62
+T ok <root>/std/duration.nomi :: impl / minutes //! test line 69
+T ok <root>/std/duration.nomi :: impl / hours //! test line 76
+T ok <root>/std/duration.nomi :: impl / as_nanos //! test line 83
+T ok <root>/std/duration.nomi :: impl / as_micros //! test line 90
+T ok <root>/std/duration.nomi :: impl / as_millis //! test line 97
+T ok <root>/std/duration.nomi :: impl / as_seconds //! test line 104
+T ok <root>/std/duration.nomi :: impl / as_minutes //! test line 111
+T ok <root>/std/duration.nomi :: impl / as_hours //! test line 118
+T ok <root>/std/duration.nomi :: impl / format //! test lines 130-135
+T ok <root>/std/duration.nomi :: impl / clock //! test lines 160-164
+T ok <root>/std/duration.nomi :: impl / parse_clock //! test lines 189-196
+T ok <root>/std/duration.nomi :: impl / parse //! test lines 247-256
+T ok <root>/std/duration.nomi :: impl / from_fragments //! test lines 287-292
+T ok <root>/std/duration.nomi :: impl / add //! test lines 323-324
+T ok <root>/std/duration.nomi :: impl / empty_sum //! test lines 333-334
+T ok <root>/std/duration.nomi :: impl / subtract //! test lines 344-345
+T ok <root>/std/duration.nomi :: impl / multiply //! test lines 354-355
+T ok <root>/std/duration.nomi :: impl / divide //! test line 364
+T ok <root>/std/duration.nomi :: impl / to_string //! test lines 374-378
+T ok <root>/std/duration.nomi :: impl / inspect //! test line 395
+T test result: ok. 24 passed, 0 failed
 T
 C float
 E 0

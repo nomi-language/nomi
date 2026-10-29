@@ -761,7 +761,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/pipes/">Pipes</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
 <tr data-subject="dates-and-time" data-chapters="bindings-and-expressions scalars-and-strings collections iteration-and-loops structs-enums-distinct pattern-matching interfaces-and-dispatch">
-<td><a href="/examples/split-second-stopwatch/">Split-Second Stopwatch</a> <a class="nomi-rough-badge" href="/examples/split-second-stopwatch/#rough-edges">rough edges</a></td>
+<td><a href="/examples/split-second-stopwatch/">Split-Second Stopwatch</a></td>
 <td>Dates &amp; Time</td>
 <td>Build a stopwatch that starts, stops, laps and resets, keeping the current lap&#39;s time and every finished lap&#39;s, and refusing a command its state does not allow.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a>, <a href="/interfaces-and-dispatch/">Interfaces &amp; Dispatch</a></td>

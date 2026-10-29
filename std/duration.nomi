@@ -8,9 +8,11 @@ import {
     hashable.Hashable
     int.Int
     iter.Iter
+    lists.List
+    literals.{Fragment, Literal}
     locale.Locale
     localize.{Localize, NumberParseError}
-    maybe.Maybe.{self, Some}
+    maybe.Maybe.{self, None, Some}
     multiply.Multiply
     results.Result.{self, Err, Ok}
     strings.String
@@ -233,6 +235,72 @@ impl Duration {
             Ok(Duration(whole * 1_000_000_000 + nanos))
         }
     }
+
+    /// Reads a length written as `Display` writes it: an optional `-`, then
+    /// counts, each followed by its unit, largest unit first and each at
+    /// most once: `h`, `m`, `s`, `ms`, `µs` and `ns` (`1h30m`, `1s500ms`,
+    /// `-5m`, `0s`). A count below the hours stays below the next unit up,
+    /// so 90 minutes is `1h30m`, not `90m`. The error says where the text
+    /// stops being that, at a position counted in grapheme clusters, or that
+    /// the length does not fit a `Duration` (`.OutOfRange`). A
+    /// ``Duration`1m28s` `` literal reads its text the same way.
+    //! assert Duration.parse("1m28s") == Ok(Duration.seconds(88))
+    //! assert Duration.parse("-1h30m15s250ms") == Ok(Duration.milliseconds(-5_415_250))
+    //! assert Duration.parse("0s") == Ok(Duration.seconds(0))
+    //! assert Duration.parse("90m") == Err(#NumberParseError.Unexpected{at: 0, text: "90"})
+    //! assert Duration.parse("5s1m") == Err(#NumberParseError.Unexpected{at: 3, text: "m"})
+    //! assert Duration.parse("5") == Err(#NumberParseError.Unexpected{at: 1, text: ""})
+    //! assert Duration.parse("") == Err(NumberParseError.Empty)
+    //!
+    //! least = Duration.nanoseconds(Int.min_value)
+    //! assert Duration.parse(Duration.to_string(least)) == Ok(least)
+    //
+    pub fn parse(text: String) -> Result<Duration, NumberParseError> {
+        if String.length(text) == 0 {
+            return Err(NumberParseError.Empty)
+        }
+
+        negative = String.take(text, 1) == "-"
+        #(hours, rest) = try parts(text, if negative { 1 } else { 0 }, -1, 0, 0)
+
+        // The magnitude fits when it is at most `Int.max_value`, or one more
+        // for a negative length, which `Int.min_value` holds.
+        hour = 3_600_000_000_000
+        last_hour = Int.max_value / hour
+        rest_limit = Int.max_value % hour + (if negative { 1 } else { 0 })
+
+        if hours > last_hour or (hours == last_hour and rest > rest_limit) {
+            Err(NumberParseError.OutOfRange)
+        } else if negative {
+            Ok(Duration(0 - hours * hour - rest))
+        } else {
+            Ok(Duration(hours * hour + rest))
+        }
+    }
+}
+
+impl Literal for Duration {
+    /// ``Duration`1m28s` `` is `Duration.seconds(88)`: the text as `Display`
+    /// writes it, which `Duration.parse` reads. A raw literal is checked
+    /// when the program is checked, so a malformed one is a compile error
+    /// at the literal.
+    //! assert Duration`1m28s` == Duration.seconds(88)
+    //! assert Duration`1h30m15s250ms` == Duration.milliseconds(5_415_250)
+    //! assert Duration`-5m` == Duration.minutes(-5)
+    //! assert Duration`500ms` == Duration.milliseconds(500)
+    //! assert Duration`0s` == Duration.seconds(0)
+    //! assert Duration"2h" == Ok(Duration.hours(2))
+    //
+    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Duration, NumberParseError> {
+        body = Iter.reduce(fragments, fn acc = "", frag -> {
+            case frag {
+                .Static(s) -> acc + s
+                .Dynamic(v) -> acc + v
+            }
+        })
+
+        Duration.parse(body)
+    }
 }
 
 /// How long the words `Duration.format` writes for each unit are, CLDR's
@@ -328,6 +396,70 @@ impl Debug for Duration {
     //
     fn inspect(d: Duration) -> String {
         to_string(d)
+    }
+}
+
+// The parts of a length `Duration.parse` reads from `at`, after the unit
+// whose rank is `after`: the hours, and the nanoseconds of the smaller
+// units, added to `hours` and `rest`.
+fn parts(
+    text: String,
+    at: Int,
+    after: Int,
+    hours: Int,
+    rest: Int,
+) -> Result<#(Int, Int), NumberParseError> {
+    if after >= 0 and at == String.length(text) {
+        return Ok(#(hours, rest))
+    }
+
+    digits = digits_end(text, at)
+
+    if digits == at {
+        return Err(unexpected(text, at))
+    }
+
+    unit_end = digits + (String.drop(text, digits)
+    |> Iter.take_while(fn m -> !ascii_digit?(m))
+    |> Iter.count())
+
+    name = String.slice(text, digits, unit_end)
+
+    Some(#(rank, size, below)) = unit(name) else {
+        return Err(#NumberParseError.Unexpected{at: digits, text: name})
+    }
+
+    if rank <= after {
+        return Err(#NumberParseError.Unexpected{at: digits, text: name})
+    }
+
+    Some(count) = number(text, at, digits - at) else {
+        return Err(NumberParseError.OutOfRange)
+    }
+
+    if below > 0 and count >= below {
+        return Err(#NumberParseError.Unexpected{at, text: String.slice(text, at, digits)})
+    }
+
+    if rank == 0 {
+        parts(text, unit_end, rank, count, rest)
+    } else {
+        parts(text, unit_end, rank, hours, rest + count * size)
+    }
+}
+
+// A unit `Display` writes: its rank, largest first, its length in
+// nanoseconds, and the count it stays below (0 for the hours, which have
+// no bound).
+fn unit(name: String) -> Maybe<#(Int, Int, Int)> {
+    case name {
+        "h" -> Some(#(0, 3_600_000_000_000, 0))
+        "m" -> Some(#(1, 60_000_000_000, 60))
+        "s" -> Some(#(2, 1_000_000_000, 60))
+        "ms" -> Some(#(3, 1_000_000, 1000))
+        "µs" -> Some(#(4, 1_000, 1000))
+        "ns" -> Some(#(5, 1, 1000))
+        _ -> None
     }
 }
 
