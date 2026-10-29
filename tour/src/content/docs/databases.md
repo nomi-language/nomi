@@ -121,15 +121,25 @@ Some statements depend on what the user asked for, such as a search with
 optional filters. Build one from pieces:
 
 - `+` joins two statements, SQL and parameters together.
-- `Statement.values(items)` writes a list for SQL's `IN`: `(?1, ?2)`.
-- `Statement.where_all(conditions)` writes `WHERE` and the conditions
-  joined by `AND`, or nothing when there are none. `where_any` joins them
-  by `OR`.
+- `Statement.values(items)` writes parameters for SQL's `IN`: `(?1, ?2)`.
+- `Statement.list(statements)` writes statements in parentheses, separated
+  by commas: `(a, b)`, such as one row of a multi-row `INSERT`.
+- `Statement.all(conditions)` joins conditions by `AND`, and
+  `Statement.any(conditions)` by `OR`. With several conditions, each is
+  parenthesized, so an `any` can sit inside an `all`.
+- `Statement.where_all(conditions)` writes `WHERE` and `all` of the
+  conditions, or nothing when there are none. `where_any` does the same
+  with `any`.
 - `Statement.join(statements, separator)` puts a separator between
   statements, for anything else.
 
+Each takes a list or any other `Iter`, so a pipe such as
+`ids |> Iter.map(fn id -> Sql"${id}") |> Statement.join(Sql", ")` needs no
+`Iter.to_list()`.
+
 Each piece is still a `Sql"..."` literal, so a value only ever goes in a
-`${...}` slot:
+`${...}` slot. Here each optional filter is a `Maybe` of a condition, and
+`Maybe.values` keeps the ones the caller asked for:
 
 ```nomi-run
 import std/sql.{Sql, Statement}
@@ -141,36 +151,50 @@ enum Sort {
 }
 
 /// Orders, filtered by only what the caller asked for.
-fn orders_query(statuses: List<String>, min_total: Maybe<Decimal>, sort: Sort) -> Statement {
-    by_status = case statuses {
-        [] -> []
-        _ -> [Sql"status IN " + Statement.values(statuses)]
+fn orders_query(
+    statuses: List<String>,
+    min_total: Maybe<Decimal>,
+    search: Maybe<String>,
+    sort: Sort,
+) -> Statement {
+    by_status = if Iter.empty?(statuses) {
+        None
+    } else {
+        Some(Sql"status IN " + Statement.values(statuses))
     }
 
-    by_total = case min_total {
-        Some(t) -> [Sql"total >= ${t}"]
-        None -> []
-    }
+    by_total = min_total |> Maybe.map(fn t -> Sql"total >= ${t}")
+
+    // The search text may match the customer's name or their email.
+    by_search =
+        search
+        |> Maybe.map(fn text -> {
+            pattern = "%${text}%"
+            Statement.any([Sql"customer LIKE ${pattern}", Sql"email LIKE ${pattern}"])
+        })
 
     order = case sort {
         .Newest -> Sql" ORDER BY placed_at DESC"
         .Largest -> Sql" ORDER BY total DESC"
     }
 
-    Sql"SELECT id FROM orders" + Statement.where_all(by_status + by_total) + order
+    filters = Maybe.values([by_status, by_total, by_search])
+    Sql"SELECT id FROM orders" + Statement.where_all(filters) + order
 }
 
 fn main() {
-    dbg "${orders_query([], None, .Newest)}"
-    dbg "${orders_query(["paid", "shipped"], Some(20d), .Largest)}"
-    dbg orders_query(["paid", "shipped"], Some(20d), .Largest).params
+    dbg "${orders_query([], None, None, .Newest)}"
+    dbg "${orders_query(["paid", "shipped"], Some(20d), None, .Largest)}"
+    dbg "${orders_query(["paid"], None, Some("ada"), .Newest)}"
+    dbg orders_query(["paid"], None, Some("ada"), .Newest).params
     Unit
 }
 ```
 <!-- expect
-dbg line 30: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
-dbg line 31: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
-dbg line 32: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
+dbg line 42: "${orders_query([], None, None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
+dbg line 43: "${orders_query(["paid", "shipped"], Some(20d), None, .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
+dbg line 44: "${orders_query(["paid"], None, Some("ada"), .Newest)}" = "SELECT id FROM orders WHERE (status IN (?1)) AND ((customer LIKE ?2) OR (email LIKE ?3)) ORDER BY placed_at DESC"
+dbg line 45: orders_query(["paid"], None, Some("ada"), .Newest).params = [Text("paid"), Text("%ada%"), Text("%ada%")]
 -->
 
 A column name can't be a parameter, so the sort order is an enum, and each

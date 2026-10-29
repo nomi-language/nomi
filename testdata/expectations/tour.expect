@@ -353,13 +353,14 @@ N 0
 H daf67897ba4a63cc77d1260d20a68e49a1bf3dcb5864bc498d510432a94d2b74
 T dbg line 39: result = "timed out, falling back"
 T
-C databases.md:L134
+C databases.md:L144
 E 0
 N 0
-H 0f6aeac07907d2010a9b6396f89b54ee5f039298d8f2edb1826249f286540f91
-T dbg line 30: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
-T dbg line 31: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
-T dbg line 32: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
+H 9ddd588f5486458451b1e412d53cc311d4f02e535d66e1e51612c59c57a8b37d
+T dbg line 42: "${orders_query([], None, None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
+T dbg line 43: "${orders_query(["paid", "shipped"], Some(20d), None, .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
+T dbg line 44: "${orders_query(["paid"], None, Some("ada"), .Newest)}" = "SELECT id FROM orders WHERE (status IN (?1)) AND ((customer LIKE ?2) OR (email LIKE ?3)) ORDER BY placed_at DESC"
+T dbg line 45: orders_query(["paid"], None, Some("ada"), .Newest).params = [Text("paid"), Text("%ada%"), Text("%ada%")]
 T
 C databases.md:L96
 E 0
