@@ -1621,8 +1621,9 @@ async function enhance(pre) {
   const widget = document.createElement("div");
   widget.className = "nomi-interactive" + (isStdlibTest ? " nomi-stdlib-test" : "");
   // A single-file block has the same bar as a multi-file one: the file's
-  // name on the left (a stdlib reference example has none) and the block's
-  // controls on the right, above the code rather than over it.
+  // name on the left (a stdlib reference example, which is a test body, says
+  // "test") and the block's controls on the right, above the code rather
+  // than over it.
   widget.innerHTML =
     '<div class="nomi-main">' +
     '<div class="nomi-bar"><span class="nomi-path nomi-path-single"></span></div>' +
@@ -1634,7 +1635,7 @@ async function enhance(pre) {
   const out = outputPanel("Output");
   widget.append(out.panel);
   pre.replaceWith(widget);
-  if (!isStdlibTest) widget.querySelector(".nomi-path-single").textContent = "main.nomi";
+  widget.querySelector(".nomi-path-single").textContent = isStdlibTest ? "test" : "main.nomi";
   const live = attachControls(widget, widget.querySelector(".nomi-bar"), out, expectError, manual ? () => run() : null);
   const headingFor = expectError ? expectedErrorTracker(source, live) : () => false;
 

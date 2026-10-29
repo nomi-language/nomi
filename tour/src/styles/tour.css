@@ -539,14 +539,6 @@ pre.nomi-tour {
   font-family: var(--sl-font-mono);
   font-size: var(--sl-text-xs);
 }
-.nomi-ref-test-label {
-  margin: 1.1em 0 0.45em;
-  color: var(--sl-color-gray-3);
-  font-size: 0.78em;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
 .nomi-test-program-nav {
   display: flex;
   flex-wrap: wrap;
