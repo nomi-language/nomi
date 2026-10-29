@@ -81,3 +81,41 @@ func TestToolCommand_AToolsErrStopsIt(t *testing.T) {
 		t.Errorf("the tool wrote enums.nomi after its error:\n%s", after)
 	}
 }
+
+// A module's tools are entry points without being listed in nomi.toml. The
+// cafe lists only main: its tool runs, `nomi check .` passes and checks the
+// tool with main, and main runs. Listing the tool as well changes nothing.
+func TestToolCommand_AToolIsAnEntryWithoutBeingListed(t *testing.T) {
+	for _, entries := range []string{`["main"]`, `["main", "tools/choices"]`} {
+		cafe := filepath.Join(t.TempDir(), "cafe")
+		if err := os.CopyFS(cafe, os.DirFS(filepath.Join(toolFixture, "cafe"))); err != nil {
+			t.Fatal(err)
+		}
+		manifest := "[module]\nname = \"cafe\"\nentry_points = " + entries + "\n"
+		if err := os.WriteFile(filepath.Join(cafe, "nomi.toml"), []byte(manifest), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		cache := t.TempDir()
+		if out, err := runNomiInDir(t, cache, cafe, "", "tool", "cafe", "choices"); err != nil || out != "wrote enums.nomi\n" {
+			t.Errorf("entry_points = %s: nomi tool cafe choices: %v\n%s", entries, err, out)
+		}
+		if out, err := runNomiInDir(t, cache, cafe, "", "check", "."); err != nil {
+			t.Errorf("entry_points = %s: nomi check .: %v\n%s", entries, err, out)
+		}
+		if out, err := runNomiInDir(t, cache, cafe, "", "run", "main.nomi"); err != nil || out != "12\nTrue\n" {
+			t.Errorf("entry_points = %s: nomi run main.nomi: %v\n%s", entries, err, out)
+		}
+		// `nomi check .` checks the tool, which nothing imports.
+		tool := filepath.Join(cafe, "tools", "choices.nomi")
+		src, err := os.ReadFile(tool)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(tool, append(src, "\nfn broken() -> Int {\n    \"text\"\n}\n"...), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if out, err := runNomiInDir(t, cache, cafe, "", "check", "."); err == nil || !strings.Contains(out, "choices.nomi") {
+			t.Errorf("entry_points = %s: nomi check . of a broken tool: %v\n%s", entries, err, out)
+		}
+	}
+}

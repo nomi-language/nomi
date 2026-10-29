@@ -556,8 +556,9 @@ func TestRunCommand_TasksProject(t *testing.T) {
 	}
 }
 
-// TestRunCommand_ModuleProjectEntryPoints runs both entry points that
-// testdata/modules/todo's nomi.toml lists. Each imports a file under an
+// TestRunCommand_ModuleProjectEntryPoints runs both entry points of
+// testdata/modules/todo: main, which its nomi.toml lists, and the tool
+// tools/seed, which it need not list. Each imports a file under an
 // `internal/` directory it may reach, and main also imports a sibling Nomi
 // module, stringkit, through a go.mod replace with no Go code on either side.
 func TestRunCommand_ModuleProjectEntryPoints(t *testing.T) {

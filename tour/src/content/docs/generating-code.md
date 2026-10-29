@@ -24,7 +24,8 @@ Roast: light medium dark
 ```
 
 A tool turns each line into an enum. A tool is a program in a module's
-`tools/` directory. Here it is the cafe's own, `tools/choices.nomi`:
+`tools/` directory, with a `fn main` like any program. Here it is the
+cafe's own, `tools/choices.nomi`:
 
 ```tree
 cafe/
@@ -34,15 +35,6 @@ cafe/
 ├── enums.nomi
 ├── main.nomi
 └── tools/choices.nomi
-```
-
-A tool has a `fn main`, so `nomi.toml` lists it among the cafe's entry
-points:
-
-```toml
-[module]
-name = "cafe"
-entry_points = ["main", "tools/choices"]
 ```
 
 `nomi tool cafe choices` runs `tools/choices.nomi` of the module `cafe` in
@@ -162,7 +154,7 @@ go 1.27.0
 // FILE: nomi.toml
 [module]
 name = "cafe"
-entry_points = ["main", "tools/choices"]
+entry_points = ["main"]
 ```
 <!-- expect
 wrote enums.nomi
@@ -507,7 +499,6 @@ fn cell(text: String, type_name: String) -> String {
 // FILE: csvdata/nomi.toml
 [module]
 name = "csvdata"
-entry_points = ["tools/generate"]
 
 // FILE: csvdata/go.mod
 module csvdata

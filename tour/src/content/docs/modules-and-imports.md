@@ -106,7 +106,8 @@ entry_points = ["main"]
 -->
 
 `entry_points` lists the files that have a `fn main`, and so can be run as a
-program.
+program. A file in the module's `tools/` directory is a
+[tool](/generating-code/), which is an entry point without being listed.
 
 Files in a directory named `internal/` can be imported only by files in the
 same module.

@@ -7945,7 +7945,8 @@ A `.nomi` script runs exactly as `nomi run` would run it, including the
 project root discovery below. A script alone in a directory such as `~/bin` is
 its own project, and sibling scripts do not affect it unless it imports them.
 A `.nomi` script inside a module (a `nomi.toml` above it) is held to that
-module's `entry_points`, so it must be listed there.
+module's entry points, so it must be listed in `entry_points` unless it is
+one of the module's tools under `tools/`.
 
 **Extensionless scripts.** A file without the `.nomi` extension is a program
 when it starts with `#!`, so a command can be named like any other:
@@ -7977,14 +7978,19 @@ needs no `go.mod`.
 
 Runs from a Nomi module — a directory containing both `go.mod` and
 `nomi.toml`. The manifest's `[module].name` is the module's short
-name; its `entry_points` is the inventory of files that contain
-`fn main`. The project root is the directory containing `nomi.toml`.
+name; its `entry_points` lists the files that contain `fn main`, other
+than its tools. Every `.nomi` file under the module's `tools/` directory is
+a tool, which `nomi tool <module> <name>` runs, and an entry point without
+being listed. Test files there are not tools, and neither is a file in an
+`internal/` directory there, which is where a tool's helpers go. Listing a
+tool in `entry_points` is allowed and changes nothing. The project root is
+the directory containing `nomi.toml`.
 
 ```toml
 # nomi.toml
 [module]
 name = "my_app"
-entry_points = ["main", "tools/seed"]
+entry_points = ["main"]
 ```
 
 ```
@@ -7993,7 +7999,7 @@ my_project/
   nomi.toml          # Nomi-side identity + entry points
   main.nomi          # entry — declares fn main + optional fn boot
   tools/
-    seed.nomi        # entry — second binary
+    seed.nomi        # a tool, an entry run by nomi tool my_app seed
   math.nomi          # library file (no fn main)
   models/
     user.nomi
@@ -8007,9 +8013,9 @@ nomi run main             # runs main.nomi
 nomi run tools/seed       # runs tools/seed.nomi
 ```
 
-The compiler enforces the manifest-vs-source invariant: every file
-listed in `entry_points` must have exactly one `fn main`, and every
-file not listed must have zero. Files inside `internal/` are
+The compiler enforces the manifest-vs-source invariant: every entry
+point, each file listed in `entry_points` and each tool, must have
+exactly one `fn main`, and every other file must have zero. Files inside `internal/` are
 reachable only from files rooted at the parent of that `internal/`
 (intra-module) and unreachable from any other module (regardless of
 `pub`). See §14's *Module boundaries* note.
@@ -8559,13 +8565,14 @@ A Nomi module's identity lives in two files at the module root:
   and a Nomi project commits it and `go.sum` without editing either.
 - **`nomi.toml`** — the Nomi-side identity (`[module].name`, the
   module's short name used by other modules' import paths) and the
-  entry-point inventory (`[module].entry_points`).
+  entry points other than the module's tools (`[module].entry_points`;
+  every file under `tools/` is an entry point without being listed, §26).
 
 ```toml
 # nomi.toml
 [module]
 name = "my_app"
-entry_points = ["main", "tools/seed"]
+entry_points = ["main"]
 ```
 
 ```
@@ -8736,8 +8743,8 @@ The `nomi` CLI is the single tool:
   changes and reloading it when a static file changes.
 - `nomi fmt [-w|-l|-d] <paths>` — format Nomi source.
 - `nomi tool <module> <name> [args]` — run a module's tool: the program
-  `tools/<name>.nomi` at the module's root, which its `entry_points` list,
-  with the arguments after its name. It is an ordinary program, run in the
+  `tools/<name>.nomi` at the module's root, with the arguments after its
+  name. A tool is an entry point without being listed in `entry_points`. It is an ordinary program, run in the
   current directory with the same access to files, the network and output
   that `nomi run` gives a program, and runs only when someone runs it.
   `<module>` is the current module's name or one its `go.mod` requires. It
@@ -8757,9 +8764,9 @@ The `nomi` CLI is the single tool:
   never replace either. The module path is the `go.mod`'s when there is
   one (a different argument is refused), and the argument otherwise, which
   is then required. `entry_points` lists the module-relative name of every
-  file under the directory with a top-level `fn main` (test files, hidden
-  directories and directories with their own `nomi.toml` are skipped), or
-  `["main"]` when there is none. It writes no source file, refuses a
+  file under the directory with a top-level `fn main` (tools, test files,
+  hidden directories and directories with their own `nomi.toml` are
+  skipped), or `["main"]` when there is none and there are no tools. It writes no source file, refuses a
   directory that holds both files, and prints what it wrote.
 - `nomi add <module>[@version]` — require a module in `go.mod` (its latest
   release when no version is given, else a full version such as `v1.2.3`),
