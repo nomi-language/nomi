@@ -61,7 +61,7 @@ var builtinCheckedRows = map[string]bool{
 	"float.Float.log": true, "float.Float.log2": true, "float.Float.log10": true, "float.Float.sin": true,
 	"float.Float.cos": true, "float.Float.tan": true, "float.Float.atan2": true,
 	"float.require_tolerance": true,
-	"decimal.Decimal.pow": true, "decimal.Decimal.sqrt": true,
+	"decimal.Decimal.pow":     true, "decimal.Decimal.sqrt": true,
 }
 
 // contextCheckedRows are held to rt directly.
