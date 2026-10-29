@@ -12,7 +12,7 @@ pub fn translate(phrase: String) -> String {
 }
 
 fn translate_word(word: String) -> String {
-    onset = onset_length(Iter.to_list(word))
+    onset = word |> Iter.to_list() |> onset_length()
     String.drop(word, onset) + String.take(word, onset) + "ay"
 }
 

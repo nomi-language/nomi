@@ -21,17 +21,13 @@ derive Equatable for Step
 
 /// The reactor that holds `cells`, made in order.
 fn build(cells: List<Cell>) -> Result<Reactor, Error> {
-    cells
-    |> Iter.reduce(fn reactor = Ok(Reactor.new()), cell -> {
-        Result.flat_map(reactor, fn reactor -> {
-            case cell {
-                .Input(#(name, value)) ->
-                    Reactor.input(reactor, name, value)
+    Iter.reduce(cells, fn reactor = Ok(Reactor.new()), cell -> {
+        reactor = try reactor
 
-                .Compute(#(name, inputs, compute)) ->
-                    Reactor.compute(reactor, name, inputs, compute)
-            }
-        })
+        case cell {
+            .Input(#(name, value)) -> Reactor.input(reactor, name, value)
+            .Compute(#(name, inputs, compute)) -> Reactor.compute(reactor, name, inputs, compute)
+        }
     })
 }
 
@@ -43,26 +39,23 @@ fn replay(reactor: Reactor, steps: List<Step>) -> Result<List<Step>, Error> {
         steps
         |> Iter.map_reduce(fn reactor = reactor, step -> {
             case step {
-                .Value(#(cell, _)) -> {
+                .Value(#(cell, _)) ->
                     case Reactor.value(reactor, cell) {
                         Some(value) -> #(Ok(Step.Value(cell, value)), reactor)
                         None -> #(Err(Error.UnknownCell(cell)), reactor)
                     }
-                }
 
-                .Set(#(cell, value, _)) -> {
+                .Set(#(cell, value, _)) ->
                     case Reactor.set_value(reactor, cell, value) {
                         Ok(#(next, fired)) -> #(Ok(Step.Set(cell, value, fired)), next)
                         Err(error) -> #(Err(error), reactor)
                     }
-                }
 
-                .AddCallback(#(cell, callback)) -> {
+                .AddCallback(#(cell, callback)) ->
                     case Reactor.add_callback(reactor, cell, callback) {
                         Ok(next) -> #(Ok(Step.AddCallback(cell, callback)), next)
                         Err(error) -> #(Err(error), reactor)
                     }
-                }
 
                 .RemoveCallback(#(cell, callback)) ->
                     #(

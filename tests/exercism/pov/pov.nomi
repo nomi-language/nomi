@@ -31,8 +31,7 @@ fn reroot(tree: Tree, label: String, above: List<Tree>) -> Maybe<Tree> {
         return Some(#{..tree, children: List.concat(tree.children, above)})
     }
 
-    tree.children
-    |> Iter.map(fn child -> {
+    Iter.find_map(tree.children, fn child -> {
         siblings =
             tree.children
             |> Iter.filter(&(&1.label != child.label))
@@ -40,8 +39,6 @@ fn reroot(tree: Tree, label: String, above: List<Tree>) -> Maybe<Tree> {
 
         reroot(child, label, [#{..tree, children: List.concat(siblings, above)}])
     })
-    |> Maybe.values()
-    |> List.head()
 }
 
 /// The labels from the root of `tree` down to the node labelled `label`,
@@ -50,8 +47,6 @@ fn labels_to(tree: Tree, label: String) -> Maybe<List<String>> {
     if tree.label == label { return Some([label]) }
 
     tree.children
-    |> Iter.map(&labels_to(&1, label))
-    |> Maybe.values()
-    |> List.head()
+    |> Iter.find_map(&labels_to(&1, label))
     |> Maybe.map(fn below -> [tree.label, ..below])
 }
