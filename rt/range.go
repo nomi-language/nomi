@@ -240,16 +240,29 @@ func RangeSeq[T any](r Range[T], cmp func(fr *Frame, a, b T) Ordering, next func
 // different one for an element type whose ordering and equality disagree, so the
 // comparator is asked exactly as std asks it.
 //
-// The bound test uses `<=` / `<` where RangeEachWhile uses `>` / `>=`, because
-// std spells this one as `in_bounds` and that one as `done`. Same predicate,
-// opposite polarity; kept in each function's own spelling so either can be read
-// against its source.
+// The walk goes the way its first step goes. A step that moves the start
+// down walks down to the end, so `Range.step_by(5..=1, -1)` is 5, 4, 3, 2,
+// 1 and `5..1` stops before 1; one that moves it up walks up, as a plain
+// range does. A range whose end lies the other way is empty:
+// `Range.step_by(1..=5, -1)` is `[]`, as a zero step's is. The first step is
+// taken once, before the start's bound test, and its answer is the first
+// element's next value. A start whose first step saturates walks up, which
+// reaches only the start.
+//
+// The bound test reads `cur` against the end in the walk's direction, so it
+// uses `>` / `>=` as RangeEachWhile's `done` does when walking up, and the
+// mirror when walking down: std's `in_bounds` with the opposite polarity.
 func StepByRangeSeq[T, S any](r Range[T], by S, cmp func(fr *Frame, a, b T) Ordering, step func(fr *Frame, v T, by S) Maybe[T]) Seq[T] {
 	return Seq[T]{Run: func(fr *Frame, yield func(fr *Frame, item T) bool) bool {
 		cur := r.Start
-		for {
+		nxt := step(fr, cur, by)
+		down := nxt.Tag == TagSome && OrderingRank(cmp(fr, nxt.Some, cur)) < 0
+		for first := true; ; first = false {
 			if r.End.Tag == TagSome {
 				rank := OrderingRank(cmp(fr, cur, r.End.Some))
+				if down {
+					rank = -rank
+				}
 				if r.Inclusive {
 					if rank > 0 {
 						return true
@@ -258,7 +271,9 @@ func StepByRangeSeq[T, S any](r Range[T], by S, cmp func(fr *Frame, a, b T) Orde
 					return true
 				}
 			}
-			nxt := step(fr, cur, by)
+			if !first {
+				nxt = step(fr, cur, by)
+			}
 			if nxt.Tag != TagSome {
 				// The element type saturated: `cur` is the last element.
 				return yield(fr, cur)

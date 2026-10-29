@@ -60,10 +60,23 @@ impl Range<T> {
     /// steps are exact. For example, `Range<Int>` can step by `Int`, while a
     /// custom calendar type can step by `Days` when it implements
     /// `Steppable<Days>`.
+    ///
+    /// The walk goes the way `by` moves the start. A step that moves it down
+    /// counts down from the start to the end, so `Range.step_by(5..=1, -1)`
+    /// is 5, 4, 3, 2, 1, and `5..1` leaves out 1 as any exclusive range
+    /// leaves out its end. A range whose end lies the other way from the
+    /// step yields nothing (`Range.step_by(1..=5, -1)`), and so does a step
+    /// that does not move. A plain `5..=1` is empty: only a step counts down.
     //! assert 1.0d..=1.3d
     //!     |> Range.step_by(0.1d)
     //!     |> Iter.to_list()
     //!     |> List.equal?([1.0d, 1.1d, 1.2d, 1.3d])
+    //!
+    //! assert 5..=1 |> Range.step_by(-1) |> Iter.to_list() == [5, 4, 3, 2, 1]
+    //! assert 10..0 |> Range.step_by(-3) |> Iter.to_list() == [10, 7, 4, 1]
+    //! assert 1..=5 |> Range.step_by(-1) |> Iter.to_list() == []
+    //! assert 1..=5 |> Range.step_by(0) |> Iter.to_list() == []
+    //! assert 5..=1 |> Iter.to_list() == []
     //
     pub fn step_by<T, S>(r: Range<T>, by: S) -> Iter<T> where T: Comparable and Steppable<S> {
         #StepByRange{range: r, by}
@@ -141,10 +154,22 @@ opaque struct StepByRange<T, S> where T: Comparable {
 impl Iter for StepByRange<T, S> where T: Comparable and Steppable<S> {
     fn each_while(s: StepByRange<T, S>, yield: (T) -> Bool) -> Bool {
         r = s.range
+        step = T.step_by(r.start, s.by)
+
+        // The walk goes the way the step goes: down to the end when it moves
+        // the start down, up to it otherwise.
+        down = case step {
+            Some(next) -> next < r.start
+            None -> False
+        }
 
         in_bounds = case r.end {
             Some(e) ->
-                if r.inclusive {
+                if down and r.inclusive {
+                    r.start >= e
+                } else if down {
+                    r.start > e
+                } else if r.inclusive {
                     r.start <= e
                 } else {
                     r.start < e
@@ -157,7 +182,7 @@ impl Iter for StepByRange<T, S> where T: Comparable and Steppable<S> {
         if in_bounds == False {
             True
         } else {
-            case T.step_by(r.start, s.by) {
+            case step {
                 // No further step exists (the element type saturated): `r.start` is
                 // the last element.
                 None ->

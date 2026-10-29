@@ -706,12 +706,12 @@ T
 C ranges
 E 0
 N 5
-H 919f87a7ccca58cb534ce242a116e97c1b1c5e71a31d60897835ed975d071859
+H 4531296c387451c22d7dd936914511424b8d6e974e4e4db1f348effad2e9599c
 T ok <root>/std/ranges.nomi :: impl / from //! test lines 37-41
 T ok <root>/std/ranges.nomi :: impl / naturals //! test lines 49-50
-T ok <root>/std/ranges.nomi :: impl / step_by //! test lines 63-66
-T ok <root>/std/ranges.nomi :: impl / bounded? //! test lines 74-75
-T ok <root>/std/ranges.nomi :: impl / contains? //! test lines 88-94
+T ok <root>/std/ranges.nomi :: impl / step_by //! test lines 70-79
+T ok <root>/std/ranges.nomi :: impl / bounded? //! test lines 87-88
+T ok <root>/std/ranges.nomi :: impl / contains? //! test lines 101-107
 T test result: ok. 5 passed, 0 failed
 T
 C regex

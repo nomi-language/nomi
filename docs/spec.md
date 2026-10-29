@@ -6738,7 +6738,7 @@ fn contains?(c: Range<T>, x: T) -> Bool    // Contains impl: two comparisons
 fn bounded?<T>(r: Range<T>) -> Bool
 fn from(n: Int) -> Range<Int>              // unbounded ascending from n
 fn naturals() -> Range<Int>                // unbounded from 0
-fn step_by<T, S>(r: Range<T>, by: S) -> Iter<T> where T: Comparable and Steppable<S>
+fn step_by<T, S>(r: Range<T>, by: S) -> Iter<T> where T: Comparable and Steppable<S>   // down from the start when by moves it down
 ```
 
 Plus the `Iter` protocol for ranges whose endpoint type implements `Discrete`: `Iter.known_count(r)` reports `Some(n)` for bounded discrete ranges that can count steps and `None` for an unbounded one (the safe, non-consuming bounded count). Everything else is generic over iterables — materialize with `Iter.to_list(r)` (traps on an unbounded range, which is `Iter.infinite?`; bound with `Iter.take` first), count with `Iter.count(r)`.
@@ -8981,7 +8981,7 @@ Range.from(1) // unbounded ascending from 1 — pair with Iter.take
 Range.naturals() // unbounded ascending from 0
 ```
 
-Reversed integer bounds (`5..1`) produce an empty range — use `Iter.reverse(1..=5)` for descending iteration.
+Reversed integer bounds (`5..1`) produce an empty range. To count down, step by a negative amount: `Range.step_by(r, by)` walks the way `by` moves the start, so `Range.step_by(5..=1, -1)` yields 5, 4, 3, 2, 1, and `Range.step_by(5..1, -1)` leaves out the end, 1, as any half-open range does. A range whose end lies the other way from the step yields nothing (`Range.step_by(1..=5, -1)`), and so does a step that does not move (`Range.step_by(1..=5, 0)`). The walk is lazy, so `Range.step_by(9999..=1000, -1)` builds no list.
 
 The opaque struct backing the literals — the fields are internal; interact through the constructors, the `Iter` impl, and the query functions below:
 

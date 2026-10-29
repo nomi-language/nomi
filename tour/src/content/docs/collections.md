@@ -477,6 +477,9 @@ dbg line 5:
   = [1.0d, 1.1d, 1.2d, 1.3d]
 -->
 
+A range whose end is below its start, such as `5..=1`, is empty. To count
+down, step by a negative amount: `Range.step_by(5..=1, -1)` gives 5, 4, 3,
+2 and 1.
 ## Persistent immutability
 
 ```nomi-run

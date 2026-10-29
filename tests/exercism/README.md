@@ -103,7 +103,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [nucleotide-count](nucleotide-count/NOTES.md): clean
 - [ocr-numbers](ocr-numbers/NOTES.md): clean
 - [paasio](paasio/NOTES.md): friction
-- [palindrome-products](palindrome-products/NOTES.md): friction
+- [palindrome-products](palindrome-products/NOTES.md): clean
 - [pangram](pangram/NOTES.md): clean
 - [parallel-letter-frequency](parallel-letter-frequency/NOTES.md): friction
 - [pascals-triangle](pascals-triangle/NOTES.md): clean
