@@ -269,6 +269,53 @@ fn main() {
 	}
 }
 
+// A container of an `embeds` enum's values held as `Display` renders each
+// element through the enum's impl, as the interpolation of the container
+// does, and not through the impl of the struct an element embeds.
+func TestIRBoxedExistential_DisplayOfAContainerOfAnEmbedsEnum(t *testing.T) {
+	verifyLambdaProgram(t, `import std/io
+struct Circle {
+  r: Int
+}
+enum Shape {
+  embeds Circle
+  Dot
+}
+impl Display for Circle {
+  fn to_string(c: Circle) -> String {
+    "circle ${c.r}"
+  }
+}
+impl Display for Shape {
+  fn to_string(s: Shape) -> String {
+    case s {
+      #.Circle{r} -> "shape ${r}"
+      .Dot -> "dot"
+    }
+  }
+}
+fn shape(r: Int) -> Shape {
+  #Circle{r}
+}
+fn show(d: Display) -> String {
+  "${d}"
+}
+fn main() {
+  d: Display = [shape(1), Shape.Dot]
+  io.print(Display.to_string(d))
+  io.print(show(d))
+  io.print("${[shape(1), Shape.Dot]}")
+  n: Display = [[shape(2)], []]
+  io.print(Display.to_string(n))
+  v: Display = #[shape(3)]
+  io.print(Display.to_string(v))
+  m: Display = %{shape(4) => [shape(5)]}
+  io.print(Display.to_string(m))
+  xs: List<Display> = [[shape(6)], [7]]
+  io.print("${xs}")
+}`, "[shape 1, dot]\n[shape 1, dot]\n[shape 1, dot]\n[[shape 2], []]\n#[shape 3]\n%{shape 4 => [shape 5]}\n[[shape 6], [7]]\n")
+}
+
 // `==` and `!=` on two interface values are one comparison each of the
 // interface-value shape, which the machine answers by the operands'
 // run-time types; `==` on two values of a concrete type is unchanged.
