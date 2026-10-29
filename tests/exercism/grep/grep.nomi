@@ -70,7 +70,7 @@ fn search(
 
 fn matches?(line: String, pattern: String, options: Options) -> Bool {
     #(line, pattern) = if options.ignore_case {
-        #(String.lowercase(line), String.lowercase(pattern))
+        #(String.fold_case(line), String.fold_case(pattern))
     } else {
         #(line, pattern)
     }

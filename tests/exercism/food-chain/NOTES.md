@@ -17,4 +17,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/food-chain.
 
 ## Friction
 
-None.
+- [verbose] A `Maybe` is not an `Iter`, so the reaction, a `Maybe<String>`, becomes zero or one lines through a four-line `case` with a `Some(line) -> [line]` arm and a `None -> []` arm; `Maybe.values([newest.reaction])` is one line but reads as a trick. Rust writes `reaction.into_iter()`, Elixir `List.wrap(reaction)`, and Python `[reaction] if reaction else []`.

@@ -22,7 +22,7 @@ None.
 
 ## Indexing
 
-Two indexed reads, both in `cell_at` (`game_of_life.nomi:28`); no indexed update.
+Two indexed reads, both in `cell_at` (`game_of_life.nomi:26`); no indexed update.
 
 | Read | Result | Real use for `None`? |
 |---|---|---|

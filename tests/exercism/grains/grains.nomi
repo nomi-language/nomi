@@ -17,5 +17,5 @@ pub fn total() -> Decimal {
 }
 
 fn grains_on(square: Int) -> Decimal {
-    Iter.reduce(2..=square, fn grains = 1d, _ -> grains * 2d)
+    Decimal.pow(2d, square - 1)
 }

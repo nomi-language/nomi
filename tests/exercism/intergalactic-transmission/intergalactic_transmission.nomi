@@ -47,7 +47,7 @@ fn data_bits(byte: Int) -> Result<List<Int>, String> {
 
 /// The eight bits of `byte`, most significant first.
 fn bits(byte: Int) -> Iter<Int> {
-    Iter.map(0..8, fn i -> Int.bitwise_and(Int.shift_right(byte, 7 - i), 1))
+    Iter.map(0..8, fn i -> Int.shift_right(byte, 7 - i) |> Int.bitwise_and(1))
 }
 
 /// The number whose bits, most significant first, are `bits`.

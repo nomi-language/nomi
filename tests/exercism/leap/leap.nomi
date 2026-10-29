@@ -1,4 +1,6 @@
+import std/calendar.Date
+
 /// Whether `year` is a leap year in the Gregorian calendar.
 pub fn leap_year?(year: Int) -> Bool {
-    year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+    Date.leap_year?(year)
 }
