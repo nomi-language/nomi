@@ -1043,13 +1043,7 @@ func (m *Machine) invoke(fr *frame, n *ir.Call, args []any, fn any) (any, error)
 // crossInto performs a crossing into Go: an intrinsic, or a bound adapter.
 func (m *Machine) crossInto(fr *frame, n *ir.Call, name string, args []any) (any, error) {
 	if host := m.hosts[name]; host != nil {
-		bound := *m
-		bound.hostFrame = fr.runtime
-		bound.depth = fr.depth
-		if m.dbg != nil {
-			bound.dvia = name
-		}
-		return host(&bound, n.Pos(), args)
+		return host(m.boundAt(fr, name), n.Pos(), args)
 	}
 	fn, err := m.adapter(name)
 	if err != nil {
@@ -1060,6 +1054,29 @@ func (m *Machine) crossInto(fr *frame, n *ir.Call, name string, args []any) (any
 	}
 	return nil, fmt.Errorf("vm: %s: %s crosses into Go and this machine binds no "+
 		"implementation for it", fr.fn.Name(), hostadapt.DisplayName(name))
+}
+
+// boundAt is m as an intrinsic called from fr sees it: on fr's dynamic
+// context and at fr's depth. A host may keep the machine it is handed (a lazy
+// Iter stage calls back through it later), so the view is never changed
+// once made. fr keeps the view it made last and hands it to the next
+// crossing whose view would be the same, since a pooled activation record
+// serves one call after another at the same depth: without that, every
+// `Vector.get` or `Map.get` copied the whole machine onto the heap. A debug
+// machine names the crossing in its view, so it makes one per crossing.
+func (m *Machine) boundAt(fr *frame, name string) *Machine {
+	if v := fr.hostView; v != nil && fr.hostViewOf == m && v.hostFrame == fr.runtime && v.depth == fr.depth {
+		return v
+	}
+	bound := *m
+	bound.hostFrame = fr.runtime
+	bound.depth = fr.depth
+	if m.dbg != nil {
+		bound.dvia = name
+		return &bound
+	}
+	fr.hostView, fr.hostViewOf = &bound, m
+	return &bound
 }
 
 // match answers one refutable question.

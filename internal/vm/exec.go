@@ -159,7 +159,7 @@ func putStack(s *regStack) {
 	for _, fr := range s.frames[:s.hw] {
 		// The references that would keep a program reachable; newFrame
 		// clears the rest on reuse.
-		fr.c, fr.fn, fr.runtime = nil, nil, nil
+		fr.c, fr.fn, fr.runtime, fr.hostView, fr.hostViewOf = nil, nil, nil, nil, nil
 	}
 	s.rr, s.rty, s.nf, s.hw = nil, nil, 0, 0
 	if s.bigs {
@@ -247,6 +247,11 @@ type frame struct {
 	releases []func()
 	// testBody marks a test case's own activation. See activate.
 	testBody bool
+	// hostView is the machine an intrinsic called from this record was
+	// last handed, made from hostViewOf (boundAt). It outlives the
+	// activation, so the next one at this level reuses it when it would
+	// be the same.
+	hostView, hostViewOf *Machine
 	// level is this record's index in its stack's frames.
 	level int
 	// depth is how many activations this goroutine has in progress,
