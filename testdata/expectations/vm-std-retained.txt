@@ -581,6 +581,8 @@ json.nomi:Int.from_json	ran
 json.nomi:Int.to_json	ran
 json.nomi:Json.DecodeError.inspect	ran
 json.nomi:Json.DecodeError.to_string	ran
+json.nomi:Json.Error.inspect	ran
+json.nomi:Json.Error.to_string	ran
 json.nomi:Json.ShapeError.inspect	ran
 json.nomi:Json.ShapeError.to_string	ran
 json.nomi:Json.equal?	ran

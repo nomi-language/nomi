@@ -145,6 +145,18 @@ type JsonShapeError struct {
 	Got      string
 }
 
+// JsonError is Nomi's `std/json.Json.Error`, what `Json.decode_as` answers
+// when its text is not a `T`: `Decode` holds the parse failure and `Shape`
+// the shape failure, the two errors the two steps answer on their own.
+type JsonError struct {
+	// Tag is 1..2 in std's declaration order. 0 means never constructed.
+	Tag uint8
+	// Decode is the payload of `Decode Json.DecodeError`.
+	Decode JsonDecodeError
+	// Shape is the payload of `Shape Json.ShapeError`.
+	Shape JsonShapeError
+}
+
 // --- decode ----------------------------------------------------------------
 
 // JsonDecode is `std/json.Json.decode`: parse JSON text into a `Json` tree.

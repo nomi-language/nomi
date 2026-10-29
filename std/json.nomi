@@ -73,6 +73,36 @@ impl Json {
     //
     pub host fn to_dynamic(jv: Json) -> Dynamic
 
+    /// Reads JSON text as a `T` in one step: `Json.decode`, then
+    /// `T.from_json`. An `Err` is a `Json.Error`, `Decode` when the text is
+    /// not JSON and `Shape` when its JSON is not a `T`. Give `T` with a
+    /// binding's annotation or as `Json.decode_as<T>(text)`.
+    //! assert Json.decode_as<List<Int>>("[1, 2, 3]") == Ok([1, 2, 3])
+    //!
+    //! names: Result<Map<String, Int>, Json.Error> = Json.decode_as(`{"a": 1}`)
+    //! assert names == Ok(%{"a" => 1})
+    //!
+    //! shape = Json.decode_as<List<Int>>("[1, true]") |> Result.map_err(&Display.to_string(&1))
+    //! assert shape == Err("[1]: expected int, got bool")
+    //!
+    //! syntax = Json.decode_as<List<Int>>("[1,") |> Result.map_err(&Display.to_string(&1))
+    //!
+    //! assert syntax
+    //!     == Err("json decode error at line 1, col 4: unexpected end of input: incomplete JSON value")
+    //
+    pub fn decode_as<T>(text: String) -> Result<T, Json.Error> where T: FromJson {
+        case Json.decode(text) {
+            Ok(json) ->
+                case T.from_json(json) {
+                    Ok(value) -> Ok(value)
+                    Err(e) -> Err(Json.Error.Shape(e))
+                }
+
+            Err(e) ->
+                Err(Json.Error.Decode(e))
+        }
+    }
+
     /// Human-readable shape name used in `Json.ShapeError` messages.
     pub fn kind(jv: Json) -> String {
         case jv {
@@ -156,6 +186,24 @@ pub struct Json.DecodeError {
 impl Display for Json.DecodeError {
     fn to_string(e: Json.DecodeError) -> String {
         "json decode error at line ${e.line}, col ${e.col}: ${e.message}"
+    }
+}
+
+/// Why `Json.decode_as` could not read its text as a `T`: the text is not
+/// JSON (`Decode`, with `Json.decode`'s error), or its JSON does not have
+/// `T`'s shape (`Shape`, with `T.from_json`'s error). `Display` writes the
+/// error it holds.
+pub enum Json.Error {
+    Decode Json.DecodeError
+    Shape Json.ShapeError
+}
+
+impl Display for Json.Error {
+    fn to_string(e: Json.Error) -> String {
+        case e {
+            Json.Error.Decode(d) -> Display.to_string(d)
+            Json.Error.Shape(s) -> Display.to_string(s)
+        }
     }
 }
 
@@ -424,16 +472,7 @@ impl FromJson for Map<String, V> where V: FromJson {
 // for each exported signature (internal/irbuild/exports.go); no Nomi code
 // calls them.
 fn export_argument<T>(text: String) -> Result<T, String> where T: FromJson {
-    case Json.decode(text) {
-        Ok(json) ->
-            case T.from_json(json) {
-                Ok(value) -> Ok(value)
-                Err(e) -> Err(Display.to_string(e))
-            }
-
-        Err(e) ->
-            Err(Display.to_string(e))
-    }
+    Json.decode_as<T>(text) |> Result.map_err(&Display.to_string(&1))
 }
 
 fn export_result<T>(value: T) -> String where T: ToJson {

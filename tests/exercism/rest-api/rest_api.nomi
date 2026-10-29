@@ -48,8 +48,8 @@ derive FromJson for Iou
 /// Why a request has no answer.
 pub enum Error {
     /// The payload or the database is not JSON of the expected shape; the
-    /// text says where.
-    InvalidJson String
+    /// error says where.
+    InvalidJson Json.Error
     /// No method answers this URL.
     NotFound String
     UnknownUser String
@@ -65,7 +65,7 @@ pub opaque struct RestApi {
 impl RestApi {
     /// The tracker over `database`, a JSON object `{"users": [...]}`.
     pub fn new(database: String) -> Result<RestApi, Error> {
-        database: Users = try read(database)
+        database: Users = Json.decode_as(database) |> try Result.map_err(Error.InvalidJson)
 
         Ok(
             #RestApi{
@@ -81,7 +81,7 @@ impl RestApi {
 
         names = case payload {
             Some(text) -> {
-                query: UserNames = try read(text)
+                query: UserNames = Json.decode_as(text) |> try Result.map_err(Error.InvalidJson)
                 query.users
             }
 
@@ -99,7 +99,7 @@ impl RestApi {
     pub fn post(api: RestApi, url: String, payload: String) -> Result<#(String, RestApi), Error> {
         case url {
             "/add" -> {
-                request: NewUser = try read(payload)
+                request: NewUser = Json.decode_as(payload) |> try Result.map_err(Error.InvalidJson)
 
                 if Map.contains?(api.users, request.user) {
                     return Err(.UserExists(request.user))
@@ -110,7 +110,7 @@ impl RestApi {
             }
 
             "/iou" -> {
-                iou: Iou = try read(payload)
+                iou: Iou = Json.decode_as(payload) |> try Result.map_err(Error.InvalidJson)
                 lender = try find(api, iou.lender)
                 borrower = try find(api, iou.borrower)
                 net = net_owed(lender, borrower.name) + iou.amount
@@ -161,12 +161,6 @@ fn with_net(user: User, other: String, net: Float) -> User {
 
     balance = Iter.sum(Map.values(owed_by)) - Iter.sum(Map.values(owes))
     #{..user, owes, owed_by, balance}
-}
-
-/// `text` read as JSON into a `T`.
-fn read<T>(text: String) -> Result<T, Error> where T: FromJson {
-    json = Json.decode(text) |> try Result.map_err(&Error.InvalidJson(Display.to_string(&1)))
-    T.from_json(json) |> Result.map_err(&Error.InvalidJson(Display.to_string(&1)))
 }
 
 /// `value` written as JSON text.
