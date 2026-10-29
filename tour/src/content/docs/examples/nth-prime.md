@@ -9,7 +9,7 @@ Find the nth prime number.
 
 Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/nth-prime) (MIT). Listed under [Numbers & Math](/examples/?subject=numbers-and-math).
 
-```nomi-run
+```nomi-run manual
 // FILE: nth_prime.nomi
 //# The nth prime number, found by trial division.
 
@@ -47,6 +47,10 @@ test "prime" {
     }
 }
 ```
+<!-- expect
+ok prime (5 cases)
+test result: ok. 5 passed, 0 failed
+-->
 
 ## How it's written
 

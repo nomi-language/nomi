@@ -11,6 +11,8 @@ package main
 // while they differ from what this writes.
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"html"
@@ -23,6 +25,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/token"
+	"github.com/nomi-language/nomi/vmhost"
 )
 
 // exercise is one directory of tests/exercism.
@@ -30,10 +33,14 @@ type exercise struct {
 	slug    string
 	title   string
 	subject subject
-	// manual is NOTES.md's `Run: manual` line: the page's block runs once
-	// when shown and then on its Run button, with the tour's longer run
-	// budget (a ```nomi-run manual block).
-	manual      bool
+	// manual is NOTES.md's `Run: manual` line: the page's block runs only
+	// on its Run button, with the tour's longer run budget, and shows its
+	// recorded output until then (a ```nomi-run manual block).
+	manual bool
+	// recorded is a manual block's output as the tour's playground shows
+	// it, its tests' report, which the page holds in the block's
+	// <!-- expect ... --> block.
+	recorded    string
 	description string // NOTES.md's first paragraph, on one line
 	specPath    string // `exercises/<slug>` in problem-specifications
 	choices     string // the body of NOTES.md's `## Choices` section
@@ -178,7 +185,60 @@ func readExercise(dir string) (exercise, error) {
 	}
 	ex.files = append(append(append(ex.files, solutions...), tests...), others...)
 	ex.chapters = chaptersOf(solutions)
+	if ex.manual {
+		recorded, err := playgroundShows(blockSource(ex))
+		if err != nil {
+			return ex, fmt.Errorf("%s: %w", dir, err)
+		}
+		ex.recorded = recorded
+	}
 	return ex, nil
+}
+
+// playgroundShows runs a block's source as the tour's playground runs it
+// (cmd/nomi-wasm's nomiRun: the program, then its tests' report) and
+// answers what its output panel shows. Every test must pass.
+func playgroundShows(src string) (string, error) {
+	dir, err := os.MkdirTemp("", "nomi-docgen-example-")
+	if err != nil {
+		return "", err
+	}
+	defer os.RemoveAll(dir)
+	var out bytes.Buffer
+	p, hasTests, err := vmhost.LoadMarked(src, dir, vmhost.WithErrorOutput(&out))
+	if err != nil {
+		return "", err
+	}
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		return "", fmt.Errorf("the example's run fails: %s", vmhost.FormatFailure(err))
+	}
+	if hasTests {
+		report := vmhost.CaseReport(p.Cases(&out, vmhost.TestOptions{}))
+		if !strings.Contains(report, "test result: ok.") {
+			return "", fmt.Errorf("the example's tests do not pass:\n%s", report)
+		}
+		fmt.Fprintln(&out, report)
+	}
+	shown := strings.TrimRight(out.String(), "\n")
+	if strings.Contains(shown, "-->") {
+		return "", fmt.Errorf("the example's output holds `-->`, which would end its page's <!-- expect ... --> comment")
+	}
+	return shown, nil
+}
+
+// blockSource is the example's block as its page holds it: each file after
+// its `// FILE:` line.
+func blockSource(ex exercise) string {
+	var b strings.Builder
+	for i, f := range ex.files {
+		if i > 0 {
+			b.WriteString("\n")
+		}
+		fmt.Fprintf(&b, "// FILE: %s\n", f.name)
+		b.WriteString(strings.TrimRight(f.text, "\n"))
+		b.WriteString("\n")
+	}
+	return b.String()
 }
 
 var (
@@ -501,16 +561,14 @@ func renderExample(ex exercise) string {
 	} else {
 		b.WriteString("```nomi-run\n")
 	}
-	for i, f := range ex.files {
-		if i > 0 {
-			b.WriteString("\n")
-		}
-		fmt.Fprintf(&b, "// FILE: %s\n", f.name)
-		b.WriteString(strings.TrimRight(f.text, "\n"))
-		b.WriteString("\n")
+	b.WriteString(blockSource(ex))
+	b.WriteString("```\n")
+	if ex.manual {
+		// The page shows a manual block's recorded output until the
+		// reader runs it, and the doctest holds the block to it.
+		fmt.Fprintf(&b, "<!-- expect\n%s\n-->\n", ex.recorded)
 	}
-	b.WriteString("```\n\n")
-	b.WriteString("## How it's written\n\n")
+	b.WriteString("\n## How it's written\n\n")
 	b.WriteString(ex.choices)
 	b.WriteString("\n")
 	if len(ex.roughEdges) > 0 {

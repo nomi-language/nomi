@@ -1,6 +1,7 @@
 # Nth Prime
 
 Subject: Numbers & Math
+Run: manual
 
 Find the nth prime number.
 

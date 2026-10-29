@@ -1213,11 +1213,24 @@ block that stops at run time with exit 1 and its failure on stderr, as
 record with a nonzero exit (`candidateIDs`).
 ` ```nomi-run no-run ` (output that reads the clock) must compile and is not
 run. ` ```nomi-run manual ` is a block whose run is expensive (a tool
-runs before it): the page runs it once when it is shown, and after an edit
-only when the reader presses its Run button (or Ctrl+Enter), and its run
-gets `MANUAL_RUN_BUDGET_MS` (60 s) instead of `RUN_BUDGET_MS` (6 s) in
-`tour-client.mjs`; the doctest runs it like any block, and it combines with
-`error`. `TestTourWasmAnswersTheTourBlocks` times each block's run under
+runs before it, or it computes a lot): the page runs it only when the
+reader presses its Run button (or Ctrl+Enter), and its run gets
+`MANUAL_RUN_BUDGET_MS` (60 s) instead of `RUN_BUDGET_MS` (6 s) in
+`tour-client.mjs`. Until the first run its output panel shows its expect
+block, labelled "Recorded output. Press Run to run it.", over the files as
+the block holds them (a tool's generated files as committed), and the page
+asks the worker only for the analyzer's tokens (its `sem` op). The build
+carries the expect text in a hidden `span[data-nomi-recorded]` after the
+block's code (`rehype-shiki.mjs`), so a manual block needs an expect block
+(`TestTourDoctests`). The doctest runs it like any block, and it combines
+with `error`. A manual block that declares tests holds their report in its expect
+block too, after the output, and the doctest and
+`TestTourWasmAnswersTheTourBlocks` compare it. `npm --prefix tour test`
+loads a manual block into headless Chrome with a fake worker and holds it
+to that (`tour/test/`; it skips without Chrome or the staged
+`tour/public/nomi/`). `astro.config.mjs` passes a hash of
+`rehype-shiki.mjs` as the plugin's option, so an edit to it clears
+Astro's cache of rendered pages. `TestTourWasmAnswersTheTourBlocks` times each block's run under
 Node and fails one that takes more than half of its budget, since a
 browser runs the wasm slower than Node; a run over that limit runs once
 more and the faster time counts. Make a slow block cheaper before making
@@ -1352,7 +1365,9 @@ by `go run ./cmd/nomi-docgen -examples tests/exercism
 tour/src/content/docs/examples` (`cmd/nomi-docgen/examples.go`), which
 `scripts/build-tour-wasm.sh` also runs: one page per `tests/exercism/<slug>/`
 (NOTES.md's title, a `Run: manual` line under its `Subject:` line that
-makes the block ` ```nomi-run manual `, its first paragraph, `## Choices`, and `## Friction` as "Rough
+makes the block ` ```nomi-run manual ` with an expect block holding the
+tests' report, which the generator runs the exercise to write
+(`vmhost.CaseReport`, the playground's report), its first paragraph, `## Choices`, and `## Friction` as "Rough
 edges", which lists only what is still true, so a fix deletes its item and
 the generator refuses one that says `Fixed:`; and one block holding the
 exercise's files, solution first) and an intro page whose table lists the

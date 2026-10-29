@@ -497,7 +497,9 @@ TestTourDoctests), so the browser and the source tree disagree. Fix: %s`,
 					b.name, got.Error, rebuildInstruction)
 				return
 			}
-			if b.hasTests {
+			// A manual block's expect block holds its tests' report too,
+			// since its page shows it as the recorded output.
+			if b.hasTests && !b.block.HasInfo(doctest.InfoManual) {
 				return
 			}
 			if b.block.Expected == nil {
@@ -521,7 +523,7 @@ TestTourDoctests holds the in-process VM to. Fix: %s`,
 		switch {
 		case b.block.HasInfo(doctest.InfoError):
 			errors++
-		case b.hasTests:
+		case b.hasTests && !b.block.HasInfo(doctest.InfoManual):
 			withTests++
 		default:
 			compared++

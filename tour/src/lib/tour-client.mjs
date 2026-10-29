@@ -4,7 +4,8 @@
 //   syntax     web-tree-sitter (grammar + queries/highlights.scm) on this thread
 //   semantics  the analyzer's tokens, from the Nomi wasm (async overlay)
 //   run        debounced, in a Web Worker so a runaway program can't freeze the page;
-//              a ```nomi-run manual block runs once when shown, then on its Run button
+//              a ```nomi-run manual block runs only on its Run button, and shows
+//              its recorded output (its expect block) until then
 // Served statically from /nomi/ (no bundling); web-tree-sitter + the wasm load
 // lazily when the first example scrolls into view.
 import { render, renderJson, renderToml } from "./highlight.mjs";
@@ -23,8 +24,8 @@ const LOAD_BUDGET_MS = 120000;
 // more than half of it, since a browser runs the wasm slower than Node.
 const RUN_BUDGET_MS = 6000;
 // execution allowance for a ```nomi-run manual block, whose run is expensive
-// and which runs only when shown and when the reader asks. The same test
-// holds a manual block to half of it.
+// and which runs only when the reader asks. The same test holds a manual
+// block to half of it.
 const MANUAL_RUN_BUDGET_MS = 60000;
 const EDITOR_RENDER = Object.freeze({ showTrailingWhitespace: true });
 
@@ -72,6 +73,7 @@ function syntax() {
 let worker = null;
 const pending = new Map(); // reqId -> { msg, cbs, budget, loadTimer, runTimer }
 const formatCbs = new Map(); // reqId -> { cb, msg }
+const semCbs = new Map(); // reqId -> { cb, msg }
 let reqSeq = 0;
 let formatSeq = 0;
 
@@ -108,6 +110,14 @@ function ensureWorker() {
       if (m.id === hoverReq) hoverCb?.(m.markdown);
       return;
     }
+    if (m.op === "sem") {
+      const f = semCbs.get(m.id);
+      if (f) {
+        semCbs.delete(m.id);
+        f.cb(m.semtokens);
+      }
+      return;
+    }
     const p = pending.get(m.id);
     if (!p) return;
     if (m.kind === "sem") {
@@ -142,6 +152,7 @@ function killWorker() {
   }
   pending.clear();
   formatCbs.clear();
+  semCbs.clear();
 }
 
 // failAll reports one worker-wide failure to everything in flight, so a broken
@@ -167,6 +178,7 @@ function failAll(reason) {
 function restartWorker() {
   const runs = [...pending.values()];
   const formats = [...formatCbs.entries()];
+  const sems = [...semCbs.entries()];
   const hover = hoverCb;
   killWorker();
   hoverCb = null;
@@ -174,6 +186,7 @@ function restartWorker() {
   hover?.("");
   for (const p of runs) post(p.msg, p.cbs, p.budget);
   for (const [id, f] of formats) postFormat(id, f);
+  for (const [id, f] of sems) postSem(id, f);
 }
 
 function fail(id) {
@@ -215,6 +228,22 @@ function postFormat(id, f) {
 function requestFormat(source, cb, op = "format") {
   const id = "f" + ++formatSeq;
   postFormat(id, { cb, msg: { id, op, source } });
+}
+
+// requestSem asks for a source's semantic tokens without running it (a
+// ```nomi-run manual block before its first run); files names a multi-file
+// source's Nomi tabs, as for a run.
+let semSeq = 0;
+function postSem(id, f) {
+  ensureWorker();
+  semCbs.set(id, f);
+  worker.postMessage(f.msg);
+}
+
+function requestSem(source, files, cb) {
+  const id = "s" + ++semSeq;
+  const msg = files ? { id, op: "sem", source, files } : { id, op: "sem", source };
+  postSem(id, { cb, msg });
 }
 
 // --- hover (LSP hover via the worker; shared, latest-wins) ---
@@ -1126,7 +1155,7 @@ const LIVE_HELP_HTML =
   "<p>Hover any identifier in the code for its signature and docs.</p>" +
   "<p>Tab indents. Press Esc, then Tab, to move focus out of the editor.</p>";
 // The same tooltip for a ```nomi-run manual block's Run button: the block
-// runs once when it is shown, and after an edit only when asked.
+// runs only when asked.
 const MANUAL_HELP_HTML =
   "<p><strong>Interactive code.</strong> This example takes a moment to run, so edits run when you press <strong>Run</strong> (or Ctrl+Enter).</p>" +
   "<p>Hover any identifier in the code for its signature and docs.</p>" +
@@ -1156,7 +1185,12 @@ function outputPanel(label) {
   title.id = "nomi-out-" + ++panelSeq;
   title.textContent = label;
   panel.setAttribute("aria-labelledby", title.id);
-  head.append(title);
+  // A ```nomi-run manual block's note that the panel shows its recorded
+  // output, not a run's.
+  const note = document.createElement("span");
+  note.className = "nomi-out-note";
+  note.hidden = true;
+  head.append(title, note);
   const out = document.createElement("pre");
   out.className = "nomi-out";
   out.setAttribute("aria-live", "polite");
@@ -1171,7 +1205,38 @@ function outputPanel(label) {
       title.textContent = onPurpose ? EXPECTED_ERROR_HEADING : label;
       title.classList.toggle("is-expected", onPurpose);
     },
+    setNote(text) {
+      note.textContent = text || "";
+      note.hidden = !text;
+    },
   };
+}
+
+// The note over a ```nomi-run manual block's output before its first run.
+const RECORDED_NOTE = "Recorded output. Press Run to run it.";
+const UNRECORDED_NOTE = "Press Run to run it.";
+
+// showRecorded fills a ```nomi-run manual block's output panel before its
+// first run: the output its expect block records (null when it has none),
+// which the build carries in a hidden span (rehype-shiki.mjs), under the
+// same heading a run of the block as written gets.
+function showRecorded(panel, recorded, expectError, parser, query) {
+  panel.out.textContent = "";
+  panel.setHeading(expectError);
+  if (recorded === null) {
+    panel.setNote(UNRECORDED_NOTE);
+    return;
+  }
+  panel.setNote(RECORDED_NOTE);
+  if (recorded) appendRunText(panel.out, recorded, "", parser, query);
+  else panel.out.textContent = "(no output)";
+}
+
+// recordedOf answers the recorded output a ```nomi-run manual block's <pre>
+// carries, or null.
+function recordedOf(pre) {
+  const span = pre.querySelector("span[data-nomi-recorded]");
+  return span ? span.textContent : null;
 }
 
 const EXPAND_ICON =
@@ -1436,8 +1501,10 @@ async function enhance(pre) {
   const stdlibContext = pre.dataset.nomiStdlibContext || "";
 
   const expectError = pre.dataset.nomiExpect === "error";
-  // ```nomi-run manual: run once when shown, then when the reader asks.
+  // ```nomi-run manual: run only when the reader asks, and until then show
+  // the output the block records.
   const manual = pre.dataset.nomiManual === "1";
+  const recorded = manual ? recordedOf(pre) : null;
 
   const files = isStdlibTest ? null : splitFiles(source);
   if (files && files.length > 1) {
@@ -1449,7 +1516,7 @@ async function enhance(pre) {
       .split(" ")
       .filter(Boolean)
       .map((w) => ({ module: w.slice(0, w.indexOf("/")), name: w.slice(w.indexOf("/") + 1) }));
-    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, readOnlyGlobs, tools);
+    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools);
   }
 
   const widget = document.createElement("div");
@@ -1528,6 +1595,7 @@ async function enhance(pre) {
     block.req = id;
     const code = block.code;
     const captures = block.captures;
+    out.setNote("");
     live.setStale(false);
     live.setRunning(true);
     const runner = isStdlibTest
@@ -1597,7 +1665,19 @@ async function enhance(pre) {
   attachHover(ta, marked, DOMPurify, (line, col, cb) => requestHover(ta.value, line, col, cb));
 
   paint();
-  run();
+  if (!manual) {
+    run();
+    return;
+  }
+  // A manual block shows its recorded output and asks only for the
+  // analyzer's tokens, which a run would bring.
+  showRecorded(out, recorded, expectError, parser, query);
+  const id = ++reqSeq;
+  block.req = id;
+  const { code, captures } = block;
+  requestSem(code, null, (sem) => {
+    if (block.req === id && sem) hl.innerHTML = render(captures, sem, code, EDITOR_RENDER);
+  });
 }
 
 // attachHover wires LSP hover to an editor's textarea: map the mouse to a
@@ -1662,7 +1742,7 @@ function attachHover(ta, marked, DOMPurify, ask) {
 // the run builds it), so a name one tab imports from another resolves. A
 // tab's text is its file's text, so a position in the tab is a position in
 // that file and needs no offset. TOML tabs get neither.
-async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, readOnlyGlobs, tools = []) {
+async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools = []) {
   const tree = usesTree(files);
   const widget = document.createElement("div");
   widget.className = "nomi-interactive nomi-multifile" + (tree ? " nomi-has-tree" : "");
@@ -1829,6 +1909,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     const snapshots = nomiPanes.map((p) => ({ p, body: p.ta.value }));
     const stitched = stitchSource();
     const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
+    out.setNote("");
     live.setStale(false);
     live.setRunning(true);
     dispatch(id, stitched, {
@@ -1914,7 +1995,23 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     tabKeys(p.ta, hint);
   });
 
-  run();
+  if (!manual) {
+    run();
+    return;
+  }
+  // A manual block shows its recorded output, over the files as the block
+  // holds them (a tool's generated files as committed), and asks only for
+  // the analyzer's tokens, which a run would bring.
+  showRecorded(out, recorded, expectError, parser, query);
+  const id = ++reqSeq;
+  block.req = id;
+  const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
+  requestSem(stitchSource(), nomiPanes.map((p) => p.file.name), (sem) => {
+    if (block.req !== id || !sem) return;
+    for (const { p, code, captures } of painted) {
+      if (p.code === code) p.hl.innerHTML = render(captures, sem[p.file.name] || [], code, EDITOR_RENDER);
+    }
+  });
 }
 
 // showOutput writes a run's output and error into the output panel, and its

@@ -35,6 +35,7 @@ test-tour:
 	NOMI_REQUIRE_TOUR_WASM=1 go test ./vmhost -run TestTourWasm
 	go test ./vmhost -run 'TestTourGrammar|TestTourRunWorker'
 	go test ./internal/wasmsmoke
+	npm --prefix tour test
 
 # The full check before a batch is published (FUZZTIME, STEPS: see the
 # script), and the publish itself: next squashed onto main with a message
