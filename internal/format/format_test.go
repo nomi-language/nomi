@@ -1941,6 +1941,27 @@ func TestFormat_TestSetupExpression(t *testing.T) {
 	}
 }
 
+// A blank line inside a one-expression setup block does not keep the
+// braces: the first pass drops it, so a second would write the bare form.
+// A comment does keep them.
+func TestFormat_TestSetupBlankLineDoesNotKeepBraces(t *testing.T) {
+	bare := func(expr string) string {
+		return "group \"g\" {\n    setup " + expr + "\n\n    test \"t\" {\n        assert\n    }\n}\n"
+	}
+	for _, c := range []struct{ setup, want string }{
+		{"(\"\")\n\n", bare(`""`)},
+		{"\"\"\n\n", bare(`""`)},
+		{"\n\n\"\"", bare(`""`)},
+		{"(f(1))\n\n", bare("f(1)")},
+		{"#(1, 2)\n\n", bare("#(1, 2)")},
+		{"{ \"\" }\n\n", bare(`""`)},
+		{"\"\"\n\n// c\n", "group \"g\" {\n    setup {\n        \"\"\n\n        // c\n    }\n\n    test \"t\" {\n        assert\n    }\n}\n"},
+	} {
+		src := "group \"g\" {\n    setup {" + c.setup + "}\n    test \"t\" {\n        assert\n    }\n}\n"
+		formatWithTwice(t, src, c.want)
+	}
+}
+
 func TestFormat_TestSetupStructLiteralExpression(t *testing.T) {
 	src := `group "fixture" {
     setup {

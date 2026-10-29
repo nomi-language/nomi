@@ -1669,12 +1669,17 @@ func isBlockExpr(n ast.Node) bool {
 	return ok
 }
 
+// singlePlainExprStmt answers the expression of a block that holds one
+// expression statement and no comment, which a `setup` writes after its
+// keyword with no braces. A blank line inside the braces is no reason to
+// keep them: formatting drops it either way, so a second pass would write
+// the bare form.
 func singlePlainExprStmt(block *ast.Block) ast.Node {
-	if block == nil || len(block.Stmts) != 1 || hasNonBlankTrivia(block.GetLeading()) || len(block.GetTrailing()) > 0 {
+	if block == nil || len(block.Stmts) != 1 || hasNonBlankTrivia(block.GetLeading()) || hasNonBlankTrivia(block.GetTrailing()) {
 		return nil
 	}
 	stmt := block.Stmts[0]
-	if carrier, ok := stmt.(ast.HasTrivia); ok && (len(carrier.GetLeading()) > 0 || len(carrier.GetTrailing()) > 0) {
+	if carrier, ok := stmt.(ast.HasTrivia); ok && (hasNonBlankTrivia(carrier.GetLeading()) || hasNonBlankTrivia(carrier.GetTrailing())) {
 		return nil
 	}
 	if es, ok := stmt.(*ast.ExprStmt); ok {
