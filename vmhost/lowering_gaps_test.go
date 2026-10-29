@@ -42,20 +42,27 @@ type loweringGap struct {
 
 var knownLoweringGaps = []loweringGap{
 	{
-		name: "gapStdInterfaceCallThroughItsModule",
+		name: "gapShadowedStdInterfaceThroughItsModule",
 		fix: "builder: a call qualified by a std interface named through its module " +
-			"(`display.Display.to_string(x)`, `sql.Conn.dialect(c)`) declines: qualDottedOwner resolves " +
-			"a module-qualified type owner, and a std interface is not one, so the call never reaches " +
-			"the interface route the bare `Display.to_string(x)` takes",
+			"(`calendar.DateParts.year(d)`) in a file that declares a type of the interface's name " +
+			"declines: the interface route resolves the owner by its bare name, which the file's " +
+			"own type captures, so the qualified call stops short of it",
 		reason: "qualified call with a 3-segment qualifier",
 		noSkip: true,
 		src: `import {
-    std/display
+    std/calendar
+    std/calendar.Date
     std/io
 }
 
+struct DateParts {
+    x: Int
+}
+
 fn main() {
-    io.print(display.Display.to_string(3))
+    d = Date` + "`2024-03-05`" + `
+    io.print(Int.to_string(calendar.DateParts.year(d)))
+    io.print(Int.to_string(#DateParts{x: 1}.x))
 }
 `,
 	},

@@ -541,7 +541,15 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 				return no()
 			}
 		}
-		if mod != "" {
+		if mod != "" && bl.stdModuleInterface(mod, owner) {
+			// `display.Display.to_string(x)`: a std interface named
+			// through its module is the interface the bare `Display`
+			// names, which the interface route dispatches, unless this
+			// file declares a type or interface of that name.
+			if !bl.g.stdOwnerUnshadowed(owner) {
+				return no()
+			}
+		} else if mod != "" {
 			if v, rk, mobile, ok, handled := bl.stdModuleOwnerCall(t, mod, owner, method, bl.g.stdOwnerUnshadowed(owner)); handled {
 				return v, rk, mobile, ok
 			}
@@ -1886,6 +1894,13 @@ func (bl *irScalarBuilder) qualDottedOwner(n ast.Node) (owner, stdModule string,
 		return "", "", false
 	}
 	return inner.Field.Name, std, true
+}
+
+// stdModuleInterface reports whether std module mod declares an interface
+// named name.
+func (bl *irScalarBuilder) stdModuleInterface(mod, name string) bool {
+	sym := stdDeclaringSymbol(bl.g.fa, "std/"+mod, name)
+	return sym != nil && sym.Kind == analysis.SymbolInterface
 }
 
 // stdModuleOwnerCall lowers `mod.Owner.method(args)`, the method std module

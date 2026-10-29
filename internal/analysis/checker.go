@@ -13155,6 +13155,19 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 	// names the qualified call.
 	if ifaceTy, ok := interfaceObjectType(c, n.Object, objTy); ok && tqTypeName != "" {
 		if ft := interfaceMethodFuncType(ifaceTy, n.Field.Name); ft != nil {
+			// `display.Display.to_string`: an interface named through its
+			// module has no reference at the function's name, which the
+			// bare `Display.to_string` gets from the builder. Record the
+			// interface's function there, so a value or a call of it is
+			// typed and instantiated as the bare spelling's is.
+			if owner, isFA := n.Object.(*ast.FieldAccess); isFA && owner.Field != nil {
+				if _, recorded := c.fa.References[fieldPos]; !recorded {
+					ownerSym := c.fa.References[Pos{Line: owner.Field.Line, Col: owner.Field.Col}]
+					if member := dottedTypeMember(ownerSym, n.Field.Name); member != nil && member.Kind == SymbolInterfaceMethod {
+						c.fa.References[fieldPos] = member
+					}
+				}
+			}
 			return ft
 		}
 		// Interface exists but method isn't found on it — fall through to

@@ -49,3 +49,33 @@ fn main() {
   io.print(json.Json.encode(j))
 }`, "Int\n{\"n\":1,\"l\":[null]}\n")
 }
+
+// A std interface named through its module is the interface the bare name
+// is: a call dispatches on the operand, a bounded generic's call on its
+// instance, an existential's on the value it holds, and the function as a
+// value is instantiated at the type its position expects.
+func TestStdModuleQualified_InterfaceCalls(t *testing.T) {
+	verifyLambdaProgram(t, `import {
+  std/display
+  std/io
+}
+struct Point {
+  x: Int
+}
+impl Display for Point {
+  fn to_string(p: Point) -> String {
+    "P${p.x}"
+  }
+}
+fn show<T>(x: T) -> String where T: Display {
+  display.Display.to_string(x)
+}
+fn main() {
+  io.print(display.Display.to_string(3))
+  io.print(display.Display.to_string(#Point{x: 4}))
+  d: Display = #Point{x: 5}
+  io.print(display.Display.to_string(d))
+  io.print(show(6))
+  [1, 2] |> Iter.map(display.Display.to_string) |> String.join(",") |> io.print()
+}`, "3\nP4\nP5\n6\n1,2\n")
+}

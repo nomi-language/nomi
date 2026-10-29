@@ -56,8 +56,15 @@ func (c *checker) genericFuncRef(node ast.Node, ty Type) (*FuncType, []*TypePara
 			return nil, nil, "", false
 		}
 		pos, name = Pos{Line: n.Field.Line, Col: n.Field.Col}, n.Field.Name
-		if owner, isType := n.Object.(*ast.TypeIdent); isType {
+		switch owner := n.Object.(type) {
+		case *ast.TypeIdent:
 			qualified = owner.Name + "." + n.Field.Name
+		case *ast.FieldAccess:
+			// `display.Display.to_string`: an interface named through its
+			// module.
+			if module, isIdent := owner.Object.(*ast.Ident); isIdent && owner.Field != nil {
+				qualified = module.Name + "." + owner.Field.Name + "." + n.Field.Name
+			}
 		}
 	default:
 		return nil, nil, "", false
