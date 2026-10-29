@@ -17,4 +17,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/food-chain.
 
 ## Friction
 
-- [stdlib] There is no `Iter.intersperse`, so the empty line between verses comes from `Iter.with_index` and an `if` on the first index, as in bottle-song. Elixir has `Enum.intersperse`, Haskell `intercalate`, Rust `Itertools::intersperse`.
+None.

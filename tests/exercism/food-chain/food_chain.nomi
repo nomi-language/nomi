@@ -34,15 +34,9 @@ once closing = "I don't know why she swallowed the fly. Perhaps she'll die."
 /// an empty line between two verses.
 pub fn recite(start: Int, end: Int) -> List<String> {
     start..=end
-    |> Iter.with_index()
-    |> Iter.flat_map(fn #(i, number) -> {
-        if i == 0 {
-            verse(number)
-        } else {
-            [""] + verse(number)
-        }
-    })
-    |> Iter.to_list()
+    |> Iter.map(verse)
+    |> Iter.intersperse([""])
+    |> Iter.flatten()
 }
 
 /// Verse `number`: the new animal, what she said about it, and every animal

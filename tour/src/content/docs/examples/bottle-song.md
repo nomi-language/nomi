@@ -34,15 +34,9 @@ pub fn recite(start_bottles: Int, take_down: Int) -> List<String> {
     start_bottles
     |> Iter.iterate(&(&1 - 1))
     |> Iter.take(take_down)
-    |> Iter.with_index()
-    |> Iter.flat_map(fn #(i, bottles) -> {
-        if i == 0 {
-            verse(bottles)
-        } else {
-            [""] + verse(bottles)
-        }
-    })
-    |> Iter.to_list()
+    |> Iter.map(verse)
+    |> Iter.intersperse([""])
+    |> Iter.flatten()
 }
 
 /// The verse sung while `bottles` bottles hang on the wall.
@@ -238,7 +232,7 @@ test "multiple verses" {
 
 - The numbers are a `Vector` of their words from "no" to "ten", read by the bottle count, and `green_bottles` adds "green bottle" or "green bottles". A verse's first two lines start with that phrase capitalized, and its last line uses the phrase for one bottle fewer, so "no green bottles" and "one green bottle" come out of the same two functions as every other count.
 - The counts sung are `Iter.iterate` down from the start, taken `take_down` times.
-- `recite` answers lines, as the canonical data does, with an empty line between two verses. Every verse after the first gets a `""` in front of it inside `Iter.flat_map`, which needs the verse's index from `Iter.with_index`.
+- `recite` answers lines, as the canonical data does, with an empty line between two verses: `Iter.intersperse([""])` puts a verse of one empty line between each two verses, and `Iter.flatten` joins them.
 - The canonical groups, single verses and multiple verses, are one test each, holding one `subtests` table of the canonical lines written out.
 
 ## Rough edges
@@ -246,4 +240,3 @@ test "multiple verses" {
 Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
 
 - **Not in the standard library.** There is no `String.capitalize`, so the first letter is `String.take(text, 1) |> String.to_upper()` added to `String.drop(text, 1)` in a helper. Python has `str.capitalize`, Elixir `String.capitalize`, Ruby `capitalize`.
-- **Not in the standard library.** There is no `Iter.intersperse`, so the empty line between verses comes from `Iter.with_index` and an `if` on the first index. Elixir has `Enum.intersperse`, Haskell `intercalate`, Rust `Itertools::intersperse`.

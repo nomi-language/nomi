@@ -661,6 +661,29 @@ impl Iter<T> {
         }
     }
 
+    /// Lazy: yields the elements of `source` with `separator` between each
+    /// two neighbours, so `n` elements become `2n - 1`, and none stay none.
+    /// Infinite when `source` is.
+    //
+    //! assert ["a", "b", "c"] |> Iter.intersperse(",") |> Iter.to_list() == ["a", ",", "b", ",", "c"]
+    //! assert [1] |> Iter.intersperse(0) |> Iter.to_list() == [1]
+    //! assert Iter.from(1) |> Iter.intersperse(0) |> Iter.take(4) |> Iter.to_list() == [1, 0, 2, 0]
+    //!
+    //! verses = [["one", "two"], ["three"]]
+    //! assert verses |> Iter.intersperse([""]) |> Iter.flatten() == ["one", "two", "", "three"]
+    //
+    pub fn intersperse<T>(source: Iter<T>, separator: T) -> Iter<T> {
+        source
+        |> Iter.with_index()
+        |> Iter.flat_map(fn #(index, item) -> {
+            if index == 0 {
+                [item]
+            } else {
+                [separator, item]
+            }
+        })
+    }
+
     /// Lazy: pairs elements from two iterators. Stops when either exhausts,
     /// so it is infinite only when both are.
     //

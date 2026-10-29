@@ -6866,6 +6866,7 @@ fn drop(source: Iter<T>, n: Int) -> Iter<T>
 fn drop_while(source: Iter<T>, f: (T) -> Bool) -> Iter<T>
 fn cycle(source: Iter<T>) -> Iter<T>
 fn concat(a: Iter<T>, b: Iter<T>) -> Iter<T>
+fn intersperse(source: Iter<T>, separator: T) -> Iter<T>   // separator between each two neighbours
 fn with_index(source: Iter<T>) -> Iter<#(Int, T)>
 fn zip<A, B>(a: Iter<A>, b: Iter<B>) -> Iter<#(A, B)>
 fn chunks(source: Iter<T>, size: Int) -> Iter<List<T>>

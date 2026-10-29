@@ -68,7 +68,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [etl](etl/NOTES.md): clean
 - [flatten-array](flatten-array/NOTES.md): clean
 - [flower-field](flower-field/NOTES.md): clean
-- [food-chain](food-chain/NOTES.md): friction
+- [food-chain](food-chain/NOTES.md): clean
 - [forth](forth/NOTES.md): clean
 - [game-of-life](game-of-life/NOTES.md): clean
 - [gigasecond](gigasecond/NOTES.md): clean
