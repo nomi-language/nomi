@@ -347,6 +347,8 @@ func (s *concurrentScope) walkBody(owner *Symbol, n ast.Node, inConcurrent int) 
 		}
 	case *ast.TryOp:
 		s.walkBody(owner, node.Expr, inConcurrent)
+	case *ast.Unwrap:
+		s.walkBody(owner, node.Expr, inConcurrent)
 	case *ast.Dbg:
 		s.walkBody(owner, node.Expr, inConcurrent)
 	case *ast.Then:
@@ -657,6 +659,8 @@ func (s *concurrentScope) classifyOwners(nodes []ast.Node) map[*Symbol]bool {
 				walk(br.Body, enclosing, inConcurrent)
 			}
 		case *ast.TryOp:
+			walk(node.Expr, enclosing, inConcurrent)
+		case *ast.Unwrap:
 			walk(node.Expr, enclosing, inConcurrent)
 		case *ast.Dbg:
 			walk(node.Expr, enclosing, inConcurrent)

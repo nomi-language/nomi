@@ -446,6 +446,9 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		// argument it filled itself (irbuild's holeBoundCall). It faults with
 		// the builder's text if control ever arrives.
 		"vm.unreachable": unreachableHost,
+		// The two traps of a failed postfix `!` (unwrap.go).
+		"vm.bang_failed": bangFailedHost,
+		"vm.bang_none":   bangNoneHost,
 		// `Hashable.hash` of an interface value (keys.go).
 		"vm.hash_value": hashValueHost,
 		// std/message_format's `variant_name`: an enum value's variant.
@@ -468,14 +471,12 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"Set.subset?":          setHost("Set.subset?"),
 		"Vector.length":        vectorHost("Vector.length"),
 		"Vector.get":           vectorHost("Vector.get"),
-		"Vector.at":            vectorHost("Vector.at"),
 		"Vector.push":          vectorHost("Vector.push"),
 		"Vector.concat":        vectorHost("Vector.concat"),
 		"Vector.set":           vectorHost("Vector.set"),
 		"Vector.next_item":     vectorHost("Vector.next_item"),
 		"Vector.contains?":     vectorContainsHost,
 		"Map.get":              mapHost("Map.get"),
-		"Map.at":               mapHost("Map.at"),
 		"Map.put":              mapHost("Map.put"),
 		"Map.size":             mapHost("Map.size"),
 		"Context.with_value":   contextWithValueHost,

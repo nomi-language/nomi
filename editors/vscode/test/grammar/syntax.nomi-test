@@ -30,6 +30,11 @@ pub noun item `{{item}}`
 // <--- keyword.declaration.nomi
 // <~~~~---- keyword.declaration.nomi
 // <~~~~~~~~~---- entity.name.function.nomi
+total = half(4)! + Map.get(m, k)! != !x
+// <~~~~~~~~~~~~~~~- keyword.control.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~- keyword.control.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~-- keyword.operator.comparison.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~- keyword.operator.nomi
 x = 1 // trailing comment
 // <~~~~~~-- comment.line.double-slash.nomi punctuation.definition.comment.nomi
 // <~~~~~~~~~-------- comment.line.double-slash.nomi

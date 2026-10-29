@@ -157,6 +157,11 @@ contexts:
       scope: entity.other.attribute-name.nomi
     - match: '\b(if|else|case|when|break|continue|return|concurrent|try|then|tap|assert|refute|dbg|todo|unreachable)\b'
       scope: keyword.control.nomi
+    # A postfix `!`, written right after an operand (`Map.get(m, k)!`), can
+    # stop the program as `unreachable` does. A prefix `!` and `!=` stay
+    # operators.
+    - match: '(?<=[A-Za-z0-9_?)\]}"])!(?!=)'
+      scope: keyword.control.nomi
     - match: '\b(and|or)\b'
       scope: keyword.operator.word.nomi
     - match: '\b(true|false)\b'

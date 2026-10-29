@@ -330,6 +330,8 @@ func endsInOpenLambda(n ast.Node) bool {
 		return v.Expr != nil && endsInOpenLambda(v.Expr)
 	case *ast.Dbg:
 		return v.Expr != nil && endsInOpenLambda(v.Expr)
+	case *ast.Unwrap:
+		return false
 	case *ast.Assertion:
 		return v.Expr != nil && endsInOpenLambda(v.Expr)
 	}
@@ -894,6 +896,8 @@ func emitNode(n ast.Node) Doc {
 		return emitSubtests(v)
 	case *ast.Dbg:
 		return emitDbg(v)
+	case *ast.Unwrap:
+		return Concat(emit(v.Expr), Text("!"))
 	case *ast.Todo:
 		return emitTodo(v)
 	case *ast.Unreachable:

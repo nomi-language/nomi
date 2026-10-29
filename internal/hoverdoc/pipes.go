@@ -117,6 +117,13 @@ func (s *shapeSearch) describeStage(b *ast.Binary, in string) pipeStage {
 	switch r := b.Right.(type) {
 	case *ast.Call:
 		return s.callStage(r, in, out)
+	case *ast.Unwrap:
+		// `|> String.to_int()!`: the call's result, unwrapped.
+		if call, isCall := r.Expr.(*ast.Call); isCall {
+			st := s.callStage(call, in, out)
+			st.text += "!"
+			return st
+		}
 	case *ast.Then:
 		if r.Capture != nil {
 			return pipeStage{text: "then " + format.RenderNode(r.Capture), out: out,

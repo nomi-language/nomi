@@ -925,6 +925,24 @@ type Dbg struct {
 func (*Dbg) NodeType() string { return "Dbg" }
 func (n *Dbg) LineNum() int   { return n.Line }
 
+// Unwrap is `expr!`, a postfix `!` written against an expression whose type
+// is a Result or a Maybe: `Map.get(m, k)!`, `user.nickname!`. Its value is
+// the payload of Ok or Some; an Err or a None traps at the `!`'s line. Line
+// and Col are the `!`'s position.
+//
+// As a pipe stage, `text |> String.to_int()!` unwraps the stage's result:
+// the pipe's Right is the Unwrap, and its Expr the stage.
+type Unwrap struct {
+	TriviaCarrier
+	SpanCarrier
+	Expr Node
+	Line int
+	Col  int
+}
+
+func (*Unwrap) NodeType() string { return "Unwrap" }
+func (n *Unwrap) LineNum() int   { return n.Line }
+
 // Todo is `todo` or `todo "reason"`, a placeholder for code not yet written.
 // It produces no value: reaching it stops the program with
 // `todo reached at <file>:<line>` plus `: <reason>` when there is one, so the

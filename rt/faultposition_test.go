@@ -90,6 +90,8 @@ func positionedFaults() []positionedFault {
 		{"EnumFieldAccessError", func(l int) string { return EnumFieldAccessError(l, "Point", "height").Error() }},
 		{"CallDepthError", func(l int) string { return CallDepthError(l).Error() }},
 		{"UnreachableError", func(l int) string { return UnreachableError(l, "a reason").Error() }},
+		{"BangFailedError", func(l int) string { return BangFailedError(l, "half(3)", "3 is odd").Error() }},
+		{"BangNoneError", func(l int) string { return BangNoneError(l, `Map.get(m, "z")`).Error() }},
 		{"DbgText", func(l int) string {
 			// A plain buffer rather than a terminal, so ColorEnabledFor
 			// answers false and the header is uncoloured — the shape the
@@ -117,6 +119,8 @@ var wantAtLine7 = map[string]string{
 	"EnumFieldAccessError":     "line 7: cannot access field 'height' on variant 'Point'",
 	"CallDepthError":           "line 7: stack overflow: more than 100000 nested calls",
 	"UnreachableError":         "line 7: unreachable: a reason",
+	"BangFailedError":          "line 7: `half(3)` failed: 3 is odd",
+	"BangNoneError":            "line 7: `Map.get(m, \"z\")` found nothing",
 	// DbgText ends in a newline: it is a whole rendered line rather than a
 	// message a caller wraps.
 	"DbgText": "dbg line 7: 41 + 1 = 42\n",

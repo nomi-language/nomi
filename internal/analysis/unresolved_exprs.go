@@ -116,6 +116,11 @@ func (w *unresolvedWalk) visit(n ast.Node) bool {
 			switch st := n.Right.(type) {
 			case *ast.TryOp:
 				w.notValue[st.Expr] = true
+			case *ast.Unwrap:
+				// `x |> f()!`: the stage is the call, whose result the
+				// `!` unwraps.
+				w.notValue[st.Expr] = true
+				w.stage[st.Expr] = true
 			case *ast.Then:
 				w.notValue[st.Fn()] = true
 			case *ast.Tap:
@@ -289,7 +294,7 @@ func isValueExpr(n ast.Node) bool {
 		*ast.ListSpreadLit, *ast.MapLit, *ast.TupleLit, *ast.Ident, *ast.TypeIdent, *ast.Unary,
 		*ast.Binary, *ast.GroupedExpr, *ast.If, *ast.Call, *ast.DotVariant,
 		*ast.FieldAccess, *ast.StructLit, *ast.RangeLit, *ast.Lambda, *ast.TryOp, *ast.Then, *ast.Tap,
-		*ast.Case, *ast.ConcurrentBlock, *ast.Dbg, *ast.Return, *ast.Break, *ast.Continue,
+		*ast.Case, *ast.ConcurrentBlock, *ast.Dbg, *ast.Unwrap, *ast.Return, *ast.Break, *ast.Continue,
 		*ast.CurrentValue, *ast.Capture, *ast.PlaceholderParam:
 		return true
 	}

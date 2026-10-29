@@ -161,6 +161,8 @@ const (
 	mxCoin  = "enum Coin {\n    Penny\n    Dime\n}"
 	mxVTree = "enum VTree {\n    Leaf Int\n    Node Vector<VTree>\n}\n\nderive Equatable for VTree"
 	mxVDir  = "struct VDir {\n    name: String\n    kids: Vector<VDir>\n}"
+	// A function whose Result a `!` call unwraps.
+	mxHalf  = "fn half(n: Int) -> Result<Int, String> {\n    if n % 2 == 0 {\n        Ok(n / 2)\n    } else {\n        Err(\"odd\")\n    }\n}"
 	mxHolds = "fn has<C, T>(c: C, x: T) -> Bool where C: Contains<T> {\n    C.contains?(c, x)\n}"
 	// An interface with a default, implemented for a generic struct.
 	mxLabeled = "interface Labeled {\n    fn label(value: self) -> String\n    fn loud(value: self) -> String {\n        Labeled.label(value) + \"!\"\n    }\n}\n\nstruct Bx<T> {\n    v: T\n}\n\nimpl Labeled for Bx<T> {\n    fn label(b: Bx<T>) -> String {\n        \"bx${Debug.inspect(b.v)}\"\n    }\n}"
@@ -365,7 +367,8 @@ var mxFeatures = []mxFeature{
 	{name: "maybe map", typ: "Maybe<Int>", expr: "Maybe.map(Some(2), fn n -> n * 3)", want: "Some(6)"},
 	{name: "maybe grid", typ: "Maybe<Vector<Vector<Int>>>", expr: "Vector.get(#[#[#[1]], #[#[3]]], 1)",
 		want: "Some(#[#[3]])"},
-	{name: "vector at", typ: "String", expr: `Vector.at(#["a", "b"], 1)`, want: `"b"`, tags: tagCall},
+	{name: "vector get!", typ: "String", expr: `Vector.get(#["a", "b"], 1)!`, want: `"b"`, tags: tagCall},
+	{name: "result bang", decls: mxHalf, typ: "Int", expr: `8 |> half()! |> half()!`, want: "2", tags: tagCall},
 	{name: "list contains", typ: "Bool", expr: `List.contains?(["a", "b"], "b")`, want: "True", tags: tagCall},
 	{name: "contains bound", decls: mxHolds, typ: "Bool", expr: `has(%{"k" => 1}, "k") and !has(#[1, 2], 3)`,
 		want: "True", tags: tagCall},

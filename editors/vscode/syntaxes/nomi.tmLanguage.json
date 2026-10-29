@@ -336,6 +336,11 @@
           "match": "\\b(?:if|else|case|when|break|continue|return|concurrent|try|then|tap|assert|refute|dbg|todo|unreachable)\\b"
         },
         {
+          "comment": "A postfix `!`, written right after an operand (`Map.get(m, k)!`), can stop the program as `unreachable` does. A prefix `!` and `!=` stay operators.",
+          "name": "keyword.control.nomi",
+          "match": "(?<=[A-Za-z0-9_?)\\]}\"])!(?!=)"
+        },
+        {
           "name": "keyword.operator.word.nomi",
           "match": "\\b(?:and|or)\\b"
         },

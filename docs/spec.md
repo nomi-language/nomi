@@ -343,6 +343,8 @@ Visibility is declared by the optional `pub` modifier on each declaration (see �
 
 A snake_case identifier may carry a single trailing `?` (the predicate convention) — `empty?`, `starts_with?`, `String.contains?`. The `?` attaches only when glued to the identifier's tail (no intervening whitespace), only one is allowed, and only at the very end. It applies to lowercase identifiers only — types, enum variants, and numbers never take a trailing `?` — and to any kind of identifier (function names, bindings, and parameters), not just functions.
 
+A `!` written right after an expression, `Map.get(m, k)!`, unwraps its `Result` or `Maybe` (§5 *Unwrapping with `!`*).
+
 A binding-position identifier that starts with a single `_` is a discard name. It still follows snake_case spelling, but it intentionally does not enter scope.
 
 ## 5. Functions
@@ -955,8 +957,8 @@ fn area(shape: Shape) -> Float {
 ### Unreachable Code: `unreachable`
 
 `unreachable "reason"` is the program's claim that it never reaches a point:
-an invariant it guarantees itself, which no `at`-style function already
-states (§17). Reaching it is a bug in the program, and it traps:
+an invariant it guarantees itself, which no `!` already states (§5
+*Unwrapping with `!`*, §17). Reaching it is a bug in the program, and it traps:
 
 ```nomi
 fn position(student: Student) -> Int {
@@ -1000,6 +1002,81 @@ It is not for data from outside the program. A value read from input, a file
 or the network that a function cannot handle is a `Maybe` or a `Result` to
 report (§17); `unreachable` after `String.to_int(line)` claims something the
 program does not control.
+
+When the claim is that one value is there, a postfix `!` states it where
+the value is read (*Unwrapping with `!`* below): `Date.new(year, 1, 1)!`
+rather than
+`Ok(date) = Date.new(year, 1, 1) else { unreachable "1 January exists" }`.
+Its trap quotes the expression and shows its error. Keep `unreachable` for a
+reason the reader cannot see from the expression: a search that cannot miss
+because of how the list was built, an arm a `case` cannot reach.
+
+### Unwrapping with `!`
+
+A `!` written right after an expression, `expr!`, unwraps it. The expression
+is a `Result<T, E>` or a `Maybe<T>`; the `!`'s value is the `T` in `Ok` or
+`Some`, and an `Err` or a `None` traps at the `!`'s line. It states that the
+value is there, so a failure is a bug, as an `unreachable` is.
+
+```nomi
+fn half(n: Int) -> Result<Int, String> {
+    if n % 2 == 0 {
+        Ok(n / 2)
+    } else {
+        Err("${n} is odd")
+    }
+}
+
+fn main() {
+    ages = %{"Ada" => 36, "Grace" => 45}
+    dbg Map.get(ages, "Ada")!
+    dbg half(10)!
+    dbg "42" |> String.to_int()!
+    found = Map.get(ages, "Grace")
+    dbg found! + 1
+}
+```
+
+- **Any expression takes it.** A call of any form (`half(4)!`,
+  `io.read(path)!`, `Map.get(m, k)!`, `Date.new(2024, 1, 1)!`,
+  `T.parse(text)!`, `Row.get<Int>(row, "n")!`, `f(x)!` through a function
+  value), a field (`user.nickname!`), a name (`found!`) and a parenthesized
+  expression (`(a |> b())!`). It binds as tightly as a call or a field
+  access, so `user.address!.city` reads the payload's `city` and
+  `f(x)!.y` the payload's `y`. As a pipe stage it unwraps the stage's result:
+  `text |> String.to_int()! |> Int.abs()`. In a capture, `&half(&1)!` is
+  `fn x -> half(x)!` and takes its parameter's type from where it is used.
+- **It is written against the expression.** The `!` follows the expression
+  with no space, on its line; a `!` that starts the next line is a negation
+  that starts a statement. `!=` is not-equal, so `x!= y` compares `x` and `y`;
+  to compare an unwrapped value, write a space: `x! == y`. A prefix `!` still
+  negates, so `!found!` is the negation of `found!`.
+- **What it accepts.** The expression must be a `Result` or a `Maybe`.
+  Anything else is an error at the `!`: `` `!` unwraps a Result or a Maybe,
+  and `count(1)` is Int ``, whose help says to remove the `!`. For a `Bool`,
+  the help says to write an `assert` instead. `try` over a `!` takes
+  the payload, so `try half(4)!` is `try`'s own error unless the payload is a
+  `Result` or a `Maybe` itself.
+- **The trap.** It quotes the expression as written, on one line and cut
+  after 60 characters with `...`. An `Err(e)` shows `e`, as its `Display`
+  writes it when its type implements `Display` and as its `Debug` writes it
+  otherwise; a `None` says it found nothing:
+
+  ```text
+  line 4: `half(3)` failed: 3 is odd
+  line 7: `Date.new(2024, 13, 1)` failed: invalid value: month out of range: 13
+  line 9: `Map.get(counts, "z")` found nothing
+  line 3: `user.nickname` found nothing
+  ```
+
+  The line is the `!`'s, even when the `!` is inside the standard library
+  (§22 *Where a trap is reported*). On success it costs the test of the
+  value's variant and nothing more.
+- **When to use it.** For a value that is there in this program: constant
+  arguments (`Date.new(2024, 1, 1)!`), a key taken from the map itself, an
+  index the code computed in range, input already validated. It is never a
+  way to skip handling a failure that can happen; data from outside the
+  program is a `Maybe` or a `Result` to report (§17).
 
 ### Exported Functions
 
@@ -6118,8 +6195,8 @@ APIs written in Nomi:
   depends on the divisor's value (`Decimal.divide_exact`; Decimal has no `/`).
 - **A trap** when the caller broke a promise it could have checked: a divisor
   it chose (`/`, §22), arithmetic past 64 bits (§22 *Integer overflow traps*),
-  an index it computed (`Vector.at`, `Vector.set`), a key it knows is present
-  (`Map.at`), a range whose bounds it
+  an index it computed (`Vector.get(...)!`, `Vector.set`), a key it knows is present
+  (`Map.get(...)!`, §5 *Unwrapping with `!`*), a range whose bounds it
   picked (`Generator.int`, §40), a `todo` it left in (§5 *Unwritten
   Code*), or an `unreachable` whose invariant it broke (§5 *Unreachable
   Code*). A trap means the program has a bug. It is not a situation to
@@ -6127,7 +6204,7 @@ APIs written in Nomi:
 - **Every trapping operation has a total way around it**: a sibling that
   returns `Maybe`, or a cheap check the caller can make first. `Int.divide`
   takes a `NonZeroInt` that `Int.to_non_zero` makes, `Vector.get` answers
-  `None` where `Vector.at` traps, and
+  `None` where `Vector.get(...)!` traps, and
   `Vector.length` is the check before `Vector.set`. When wrapping is the
   intent, `Int.wrapping_add`, `Int.wrapping_sub` and `Int.wrapping_mul` never
   overflow.
@@ -6146,9 +6223,9 @@ program's own, even when the trap happens inside the standard library
 
 The naming convention follows from the rule. A function named **`get`**
 returns a `Maybe`, because what it looks for may not be there (`Map.get`,
-`Vector.get`, `Bytes.get`, `Iter.get`). A function named **`at`** returns the
-value itself and traps when the position or key does not exist (`Vector.at`,
-`Bytes.at`, `Map.at`): the caller is promising it does.
+`Vector.get`, `Bytes.get`, `Iter.get`). A caller that promises it is there
+writes `Map.get(m, k)!`, which answers the value itself and traps
+when the position or key does not exist (§5 *Unwrapping with `!`*).
 
 A map pattern follows the rule too. Whether a key is present is data, so
 `%{"port" => p} = config` is refutable: it needs an `else`, a `case` or an
@@ -6344,7 +6421,7 @@ numbers = [1, 2, 3, 4, 5]
 - Homogeneous — all elements must be the same type
 - Immutable — operations return new lists
 - `List.contains?(xs, x)` is the `Contains` impl, a linear scan (§*Membership: `Contains`*)
-- `List.remove_at(xs, i)` is the list without its element at index `i`, and traps on an index outside the list as `Vector.at` does; `List.remove(xs, x)` is the list without its first element `==` to `x`. Both are O(n)
+- `List.remove_at(xs, i)` is the list without its element at index `i`, and traps on an index outside the list as `Vector.set` does; `List.remove(xs, x)` is the list without its first element `==` to `x`. Both are O(n)
 - `..tail` after a comma spreads (cons): `[item, ..list]` is O(1), supports structural sharing. In a list literal the spread must be the last element (`list spread ".." must be the last element`), because cons cells make prepending O(1) and appending O(n). A list pattern may have elements after its `..` (List Destructuring). The spread must be a list, since the heads are consed onto it: an `Iter`, a range or any other collection is the error ``list spread `..` requires a list, got Iter<Int>``, whose help names `Iter.to_list` (`[heading, ..Iter.to_list(lines)]`). The struct-update spread (§7) must be *first* instead; the rules differ because a list's is about representation and a record's is about notation.
 - At a field or key of an update, a bare `..` tail is the list already there: `#{..account, log: [t, ..]}` puts `t` in front of the old `log` (§7 *Nested updates*). A missing map key starts from `[]`.
 - A spread construction evaluates its tail first, then its head expressions from left to right. Each expression runs once. A plain list literal evaluates its elements from left to right.
@@ -6452,16 +6529,17 @@ empty: Vector<Int> = #[]
   not a list type, an error
 - Homogeneous — all elements must be the same type
 - Immutable — operations return new vectors
-- `Vector.get`, `Vector.at`, `Vector.push`, `Vector.set`, `Vector.concat`,
+- `Vector.get`, `Vector.push`, `Vector.set`, `Vector.concat`,
   `Vector.length` and `Vector.contains?` (the `Contains` impl, a linear scan)
   are container-specific operations. Converting is `Iter`'s
   job: `Iter.to_list(v)` and `Iter.to_vector(xs)`
 - Indexes start at 0. `Vector.get(v, i)` answers `None` for an index outside
-  `0 <= i < length`; `Vector.at(v, i)` returns the element and traps on such an
-  index, and so does `Vector.set(v, i, x)`, which returns the new vector. The
-  trap reads `line 9: index 7 is out of range for a Vector of length 5`, at the
-  line of the call. Use `get`
-  when the index comes from data and may miss, and `at` and `set` when the
+  `0 <= i < length`, and `Vector.get(v, i)!` (§5 *Unwrapping with `!`*) answers the
+  element and traps on such an index:
+  ``line 9: `Vector.get(v, 7)` found nothing``. `Vector.set(v, i, x)`
+  returns the new vector and traps on such an index too:
+  `line 9: index 7 is out of range for a Vector of length 5`. Use `get` when
+  the index comes from data and may miss, and `get(...)!` and `set` when the
   program guarantees it (§17 *Traps, `Maybe` and `Result`*)
 - `#[..v, x]` is `Vector.concat(v, #[x])` and `#[x, ..v]` is
   `Vector.concat(#[x], v)`, written as a literal. A vector takes its spread at
@@ -6548,7 +6626,7 @@ updated = Map.merge(ages, %{"Alice" => 31, "Bob" => 26}) // new map with values 
 - Literal syntax: `%{key => value}`. The empty map is `%{}`, which takes its key and value types from the expected type; there is no empty constructor. A map-distinct type or a map-payload variant writes its name after the `%`: `%Kvs{"a" => 1}`, `%Json.Obj{"k" => v}`, `%.Obj{"k" => v}` (§15 *Distinct Types Over Tuples and Maps*).
 - `%{` and `%Name{` always open a map literal and `#{` and `#Name{` a struct literal, so `%Kvs{}` is always the empty map and `#Point{}` always a struct. A plain `{` is a block, never a map, and a name followed by `{` never starts a literal (`Map{"a" => 1}` is a parse error). Where an operand begins, `%{`, `%[` and `%Name` start a literal, written with no space after the `%`; after an operand, `%` is the remainder operator (`a % b`).
 - Keys are always expressions — string literals require quotes, bare identifiers are evaluated as variables, and any keyable value works (tuples, variants, lists, structs, distinct types), not just scalars
-- `Map.get` returns `Maybe` since key might not exist. `Map.at` returns the value itself and traps on a missing key (`line 9: key "z" is not in the Map`), for a key the program guarantees is there (§17 *Traps, `Maybe` and `Result`*)
+- `Map.get` returns `Maybe` since key might not exist. For a key the program guarantees is there, `Map.get(m, k)!` (§5 *Unwrapping with `!`*) answers the value itself and traps on a missing key: ``line 9: `Map.get(m, "z")` found nothing`` (§17 *Traps, `Maybe` and `Result`*)
 - `Map.put` adds a single key-value pair, `Map.merge` combines two maps (second map wins on conflicts)
 - `a + b` is `Map.merge(a, b)`; both operands are maps, so one entry is `m + %{k => v}`. There is no `Map - Map`
 - Operations return new maps
@@ -6837,7 +6915,7 @@ Nomi separates iteration by one rule:
 > **Generic over any iterable → `Iter.X`. Specific to a container's structure → that container's owner.**
 
 1. **Generic ops** live on `Iter` over any `Iter<T>` — every transform, filter, reduce, sort, count, index access, and materializer. The adapters (`map`/`filter`/`take`/…) are lazy: each returns a new iterator so pipelines fuse without building intermediate collections. The terminals (`reduce`/`find`/`sort`/`count`/…) and materializers (`to_list`/`to_vector`/`to_set`/`to_map`/`reverse`) consume the iterator. Strings are joined with `String.join`, which takes any `Iter<String>`.
-2. **Container-specific ops** stay on the container owner — exactly the work a generic adapter can't express because it reads or rebuilds the container's structure: `Map.map_values`/`map_keys`/`merge`/`get`/`at`/`put`/`size`, `Set.union`/`intersection`/`difference`/`insert`/`size`, `List.concat`/`head`/`tail`/`remove_at`/`remove`, `Vector.get`/`at`/`push`/`set`/`concat`/`length`, `String.split`/`replace`/`slice`/`join`, native `String.reverse`.
+2. **Container-specific ops** stay on the container owner — exactly the work a generic adapter can't express because it reads or rebuilds the container's structure: `Map.map_values`/`map_keys`/`merge`/`get`/`put`/`size`, `Set.union`/`intersection`/`difference`/`insert`/`size`, `List.concat`/`head`/`tail`/`remove_at`/`remove`, `Vector.get`/`push`/`set`/`concat`/`length`, `String.split`/`replace`/`slice`/`join`, native `String.reverse`.
 
 There are **no eager collection-adapter functions** (`List.map`, `Set.filter`, … don't exist): to get a container back from a chain, append an explicit materialize step — `Iter.map(xs, f) |> Iter.to_list()`, `Iter.filter(s, p) |> Iter.to_set()`. The cost (one allocation) is then visible at the call site.
 

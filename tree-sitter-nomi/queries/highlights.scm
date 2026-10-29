@@ -81,6 +81,10 @@
   function: (field_access
     (identifier) @function.call .))
 
+; A postfix `!` (`Map.get(m, k)!`) can stop the program, as `unreachable`
+; does, so it reads as a keyword. A prefix `!` (logical not) is an operator.
+(bang) @keyword
+
 ; Once bindings (the only "set once, never changes" declaration)
 (once_binding
   name: (identifier) @constant)

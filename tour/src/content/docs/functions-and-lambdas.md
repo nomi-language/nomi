@@ -349,5 +349,10 @@ with `line 4: unreachable: names are never empty`. Use it only for what the
 program itself makes true. A name a user typed can be empty, and that case
 needs a real answer.
 
+When the guarantee is that one call succeeds, a
+[postfix `!`](/pattern-matching/#calls-that-cannot-fail) says it after the
+call: `Date.new(2024, 1, 1)!`. Keep `unreachable` for a reason the reader cannot see
+from the call, like the one above.
+
 [Pipes](/pipes/) is next. It shows how `|>` joins these calls into code that
 reads from top to bottom.

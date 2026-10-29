@@ -4573,6 +4573,9 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 	case *ast.Dbg:
 		b.walkNode(n.Expr, scope)
 
+	case *ast.Unwrap:
+		b.walkNode(n.Expr, scope)
+
 	case *ast.TestDecl:
 		b.walkTestDecl(n, scope)
 

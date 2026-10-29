@@ -556,6 +556,8 @@ func nodeStart(n ast.Node) (int, int) {
 		return t.Line, t.Col
 	case *ast.TryOp:
 		return t.Line, t.Col
+	case *ast.Unwrap:
+		return t.Line, t.Col
 	case *ast.Block:
 		return t.Line, t.Col
 	case *ast.FuncDef:
@@ -631,6 +633,8 @@ func describeConstruct(n ast.Node) string {
 		return "`return` here"
 	case *ast.TryOp:
 		return "`try` here"
+	case *ast.Unwrap:
+		return "this `!`"
 	case *ast.Block:
 		return "this block"
 	case *ast.FuncDef:

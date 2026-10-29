@@ -522,7 +522,10 @@ type gen struct {
 	// irliteralcell.go.
 	literalCells map[*ast.TaggedString]*ir.Symbol
 	literalSites []LiteralSite
-	onceOrder    []*onceDef
+	// bangRenders holds the function that renders a failed `!` call's error,
+	// by the error's kind (unwrap.go); nil for a kind with no rendering.
+	bangRenders map[kind]*ir.Symbol
+	onceOrder   []*onceDef
 	// types is the module's struct and enum declarations, by Nomi name. The
 	// *typeDef a name resolves to IS the type's identity everywhere downstream
 	// (see types.go), so this map is the only place a type NAME is looked up.

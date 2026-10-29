@@ -315,6 +315,10 @@ func generatedChildren(n Node, fn func(Node)) bool {
 		if n != nil {
 			childrenOfUnreachable(n, fn)
 		}
+	case *Unwrap:
+		if n != nil {
+			childrenOfUnwrap(n, fn)
+		}
 	case *VectorLit:
 		if n != nil {
 			childrenOfVectorLit(n, fn)
@@ -519,6 +523,8 @@ func absent(n Node) bool {
 	case *Unary:
 		return n == nil
 	case *Unreachable:
+		return n == nil
+	case *Unwrap:
 		return n == nil
 	case *VectorLit:
 		return n == nil
@@ -1615,6 +1621,12 @@ func childrenOfUnreachable(x *Unreachable, fn func(Node)) {
 	}
 }
 
+func childrenOfUnwrap(x *Unwrap, fn func(Node)) {
+	if !absent(x.Expr) {
+		fn(x.Expr)
+	}
+}
+
 func childrenOfVectorLit(x *VectorLit, fn func(Node)) {
 	if !absent(x.TypeName) {
 		fn(x.TypeName)
@@ -1767,6 +1779,7 @@ var generatedTypes = []any{
 	(*TypeIdent)(nil),
 	(*Unary)(nil),
 	(*Unreachable)(nil),
+	(*Unwrap)(nil),
 	(*VectorLit)(nil),
 	(*VectorPattern)(nil),
 	(*WildcardPattern)(nil),

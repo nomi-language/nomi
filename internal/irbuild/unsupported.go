@@ -412,6 +412,7 @@ var constructNames = map[string]string{
 	"TaggedString":       "typed literal",
 	"TestDecl":           "test declaration",
 	"TryOp":              "try",
+	"Unwrap":             "`!`",
 	"TupleDestructure":   "tuple destructuring",
 	"TupleLit":           "tuple literal",
 	"TypeAlias":          "type alias",

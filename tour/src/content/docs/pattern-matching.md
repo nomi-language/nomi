@@ -412,6 +412,46 @@ A `Maybe` is also an `Iter` of zero or one elements, so it goes where an
 `Iter` does: `Iter.to_list(Some(3))` is `[3]`, `Iter.to_list(None)` is `[]`,
 and a `flat_map` whose function answers a `Maybe` keeps the `Some` values.
 
+## Calls that cannot fail
+
+A `!` written right after an expression unwraps its `Maybe` or `Result`:
+
+```nomi-run error
+fn half(n: Int) -> Result<Int, String> {
+    if n % 2 == 0 {
+        Ok(n / 2)
+    } else {
+        Err("${n} is odd")
+    }
+}
+
+fn main() {
+    ages = %{"Ada" => 36, "Grace" => 45}
+    dbg Map.get(ages, "Ada")!
+    dbg half(10)!
+    dbg "8" |> String.to_int()!
+    dbg Map.get(ages, "Alan")!
+}
+```
+<!-- expect
+dbg line 11: Map.get(ages, "Ada")! = 36
+dbg line 12: half(10)! = 5
+dbg line 13: "8" |> String.to_int()! = 8
+line 14: `Map.get(ages, "Alan")` found nothing
+-->
+
+`Map.get(ages, "Ada")!` is `36`, not `Some(36)`. When the value is `None` or
+`Err`, the program stops at that line and quotes the expression. A `None`
+says it found nothing, as above, and an `Err` shows the error: `half(3)!`
+stops with ``line 12: `half(3)` failed: 3 is odd``.
+
+Use `!` when a failure would be a bug in your own code: the arguments are
+constants, the key came from the map itself, or the input was checked
+already. When the failure can really happen, handle it with `case`, `try` or
+`else`. `!` works on any expression that is a `Maybe` or a `Result`: a call,
+a pipe stage (`"8" |> String.to_int()!`), a field (`user.nickname!`) or a
+name.
+
 ## Binding with `else`
 
 `try` passes an error up unchanged. Sometimes you want to handle a failure

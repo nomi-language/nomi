@@ -1061,6 +1061,7 @@ module.exports = grammar({
       $.call_expression,
       $.field_access,
       $.type_field_access,
+      alias($.lambda_body_unwrap_expression, $.unwrap_expression),
       $.lambda_body_binary_expression,
       $.lambda_body_range_expression,
       $.lambda_body_unary_expression,
@@ -1437,6 +1438,7 @@ module.exports = grammar({
       $.call_expression,
       $.field_access,
       $.type_field_access,
+      $.unwrap_expression,
       $.binary_expression,
       $.range_expression,
       $.unary_expression,
@@ -2155,6 +2157,13 @@ module.exports = grammar({
       ')',
     ))),
 
+    // A postfix `!`, `Map.get(m, k)!`, `user.nickname!`: unwraps the
+    // Result or Maybe of the expression it is written against. It binds as
+    // tightly as a call or a field access, so `a.b!.c` reads `(a.b)!.c`.
+    unwrap_expression: $ => prec(12, seq(field('value', $._expression), $.bang)),
+    lambda_body_unwrap_expression: $ => prec(12, seq(field('value', $._lambda_body_expression), $.bang)),
+    bang: _ => token.immediate('!'),
+
     field_access: $ => choice(
       prec(12, seq($.type_identifier, token.immediate('.'), choice($._field_identifier, $.integer))),
       prec(11, seq($._expression, token.immediate('.'), choice($._field_identifier, $.integer))),
@@ -2192,6 +2201,7 @@ module.exports = grammar({
     ))),
     _capture_body: $ => prec(10, choice(
       $.call_expression,
+      $.unwrap_expression,
       $.paren_expression,
       $.struct_construction,
       $.anon_struct,

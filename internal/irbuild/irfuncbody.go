@@ -681,6 +681,9 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		}
 		return bl.call(t)
 
+	case *ast.Unwrap:
+		return bl.unwrap(t)
+
 	case *ast.Dbg:
 		// `dbg E`, built from existing IR nodes; the operand is fenced to the scalar domain because
 		// `debugRendering` can refuse and `irScalarRender` panics rather than
@@ -1898,6 +1901,8 @@ func (g *gen) exitingOperand(n ast.Node) (prefix []ast.Node, region ast.Node, ok
 	case *ast.GroupedExpr:
 		return in(v.Expr)
 	case *ast.TryOp:
+		return in(v.Expr)
+	case *ast.Unwrap:
 		return in(v.Expr)
 	case *ast.FieldAccess:
 		return in(v.Object)

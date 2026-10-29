@@ -44,6 +44,10 @@ func captureBody(n ast.Node) bool {
 		return true
 	case *ast.Unary:
 		return v.Op == "!" && captureBody(v.Right)
+	case *ast.Unwrap:
+		// `&Vector.get(v, &1)!`: the body unwraps a call's result, so its
+		// `&1` is the capture's parameter, not a partial application's.
+		return captureBody(v.Expr)
 	}
 	return false
 }

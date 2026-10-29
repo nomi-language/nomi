@@ -388,6 +388,7 @@
   . (field_access
     (identifier) @function .))
 
+
 ; Function definitions
 (function_definition
   impl_interface: (type_identifier) @type)
@@ -765,3 +766,8 @@
   (attached_comment_test_prompt_marker)
   (attached_comment_test_line_prompt)
 ] @comment.documentation
+
+; A postfix `!` (`Map.get(m, k)!`) can stop the program, as `unreachable`
+; does, so it reads as a keyword; the catch-all `"!" @operator` above keeps
+; a prefix `!` (logical not) an operator. Last, so it wins.
+(bang) @keyword

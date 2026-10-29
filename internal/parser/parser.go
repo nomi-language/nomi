@@ -1049,6 +1049,8 @@ func firstNestedAssertion(n ast.Node) (line, col int, ok bool) {
 		return firstNestedAssertion(v.Fn())
 	case *ast.TryOp:
 		return firstNestedAssertion(v.Expr)
+	case *ast.Unwrap:
+		return firstNestedAssertion(v.Expr)
 	case *ast.Dbg:
 		return firstNestedAssertion(v.Expr)
 	case *ast.Return:
@@ -1783,6 +1785,14 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 				p.advance()
 				continue
 			}
+		}
+		// A postfix `!`, `Map.get(m, k)!`, unwraps the expression's Result
+		// or Maybe. It is written against the expression, on its line; a
+		// `!` that starts the next line is a negation.
+		if bang := p.peek(); bang.Type == token.BANG && p.pos > 0 && p.tokens[p.pos-1].Line == bang.Line && postfixBangAllowed(p.tokens[p.pos-1]) {
+			p.advance()
+			left = &ast.Unwrap{Expr: left, Line: bang.Line, Col: bang.Col}
+			continue
 		}
 		// Turbofish: `f<T>(...)` — explicit type args on a call. Speculatively
 		// parse a `<Type, ...>` list immediately followed by `(`; otherwise `<`
@@ -5704,6 +5714,18 @@ func tupleIndexDigits(s string) bool {
 func isTurbofishCallable(left ast.Node) bool {
 	switch left.(type) {
 	case *ast.Ident, *ast.FieldAccess, *ast.TypeIdent:
+		return true
+	}
+	return false
+}
+
+// postfixBangAllowed reports whether a `!` right after prev can be the
+// postfix unwrap: prev ends an operand. After an operator or an opening
+// bracket a `!` is a negation.
+func postfixBangAllowed(prev token.Token) bool {
+	switch prev.Type {
+	case token.IDENT, token.TYPE_IDENT, token.RPAREN, token.RBRACKET, token.RBRACE,
+		token.STRING, token.STRING_END, token.TRIPLE_STRING_END, token.INT, token.FLOAT, token.BANG:
 		return true
 	}
 	return false

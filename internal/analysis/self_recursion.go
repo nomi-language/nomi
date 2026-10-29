@@ -553,6 +553,8 @@ func (r *selfRecursion) mustRecurse(n ast.Node, tail, clean bool) bool {
 		return r.mustRecurse(x.Value, true, clean)
 	case *ast.TryOp:
 		return r.mustRecurse(x.Expr, false, clean)
+	case *ast.Unwrap:
+		return r.mustRecurse(x.Expr, false, clean)
 	case *ast.Dbg:
 		return r.mustRecurse(x.Expr, false, clean)
 	case *ast.Then:
@@ -788,6 +790,8 @@ func (r *selfRecursion) mayExitUncached(n ast.Node) bool {
 	case *ast.PatternBinding:
 		return x.Else != nil || r.mayExit(x.Value)
 	case *ast.Dbg:
+		return r.mayExit(x.Expr)
+	case *ast.Unwrap:
 		return r.mayExit(x.Expr)
 	case *ast.Then:
 		return r.mayExit(x.Fn())

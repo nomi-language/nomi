@@ -1317,6 +1317,8 @@ func nodeLineCol(n ast.Node) (int, int) {
 		return v.Line, v.Col
 	case *ast.TryOp:
 		return v.Line, v.Col
+	case *ast.Unwrap:
+		return nodeLineCol(v.Expr)
 	case *ast.Dbg:
 		return v.Line, v.Col
 	case *ast.Then:
@@ -3340,6 +3342,8 @@ func exprStartLineCol(n ast.Node) (int, int) {
 	switch e := n.(type) {
 	case *ast.Call:
 		return exprStartLineCol(e.Func)
+	case *ast.Unwrap:
+		return exprStartLineCol(e.Expr)
 	case *ast.Binary:
 		return exprStartLineCol(e.Left)
 	case *ast.Unary:
@@ -4979,6 +4983,9 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 	case *ast.TryOp:
 		return c.checkTryOp(n)
 
+	case *ast.Unwrap:
+		return c.checkUnwrap(n)
+
 	case *ast.ExprStmt:
 		return c.checkNode(n.Expr)
 
@@ -6474,6 +6481,9 @@ func (c *checker) rejectAssertionOperand(a *ast.Assertion, op string) {
 }
 
 func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
+	if stage, ok := n.Right.(*ast.Unwrap); ok && n.Op == "|>" {
+		return c.checkUnwrapStage(n, stage)
+	}
 	if n.Op != "|>" {
 		for _, side := range []ast.Node{n.Left, n.Right} {
 			if a, isAssert := ungroupExpr(side).(*ast.Assertion); isAssert && !a.Check {
@@ -9630,7 +9640,7 @@ func (c *checker) calleeIsNamelessValue(funcNode ast.Node) bool {
 		}
 		_, literal := inner.(*ast.Lambda)
 		return !literal
-	case *ast.Call, *ast.If, *ast.Case, *ast.Block, *ast.TryOp, *ast.Dbg:
+	case *ast.Call, *ast.If, *ast.Case, *ast.Block, *ast.TryOp, *ast.Dbg, *ast.Unwrap:
 		return true
 	}
 	return false

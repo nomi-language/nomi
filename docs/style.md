@@ -1701,8 +1701,9 @@ could have known (spec §17, *Traps, `Maybe` and `Result`*):
 - Give every trapping function a total way around it: a sibling that returns
   `Maybe`, or a cheap check the caller can run first.
 
-Name the pair by the convention std uses: `get` returns a `Maybe`, and `at`
-returns the value and traps when the position does not exist.
+Write the function once, returning a `Maybe` or a `Result`, as std's `get`
+does. A caller that knows the call cannot fail writes a postfix `!` after it,
+`Vector.get(v, i)!`, which answers the value and traps when the call fails.
 
 ```nomi
 // the index comes from data: the miss is an answer
@@ -1712,7 +1713,7 @@ case Vector.get(row, column) {
 }
 
 // the index is within bounds by construction: a miss is a bug
-middle = Vector.at(sorted, Vector.length(sorted) / 2)
+middle = Vector.get(sorted, Vector.length(sorted) / 2)!
 ```
 
 Don't return a `Maybe` whose `None` every caller must unwrap with an
@@ -1720,10 +1721,21 @@ Don't return a `Maybe` whose `None` every caller must unwrap with an
 report at its line. Don't trap on data from outside the program either; a
 missing key in a config file is something to report, not a crash.
 
-When a `Maybe` or a `case` arm can only miss because of a bug in your own
-code, and no `at`-style function already states the promise, write
-`unreachable` with the invariant as its reason. A made-up default would hide
-the bug instead:
+Use `!` when a failure would be a bug and the expression itself explains
+it: constant arguments (`Date.new(2024, 1, 1)!`), a key taken from the map
+itself, an index the code computed in range, input already validated. Its
+trap quotes the expression and shows the error, so the reader of the trap
+needs nothing more:
+
+```nomi
+fn first_of_january(year: Int) -> Date {
+    Date.new(year, 1, 1)!
+}
+```
+
+When a `Maybe` or a `case` arm can only miss because of an invariant the
+reader cannot see from the call, write a binding `else` with `unreachable` and
+the invariant as its reason. A made-up default would hide the bug instead:
 
 ```nomi
 // every student is in Student.variants(), so the search cannot miss
@@ -1738,15 +1750,16 @@ fn position(student: Student) -> Int {
 `Maybe.with_default(0)` in its place answers 0 for a student someone forgot
 to list, and nothing flags it. The reason is the claim a reader checks, so
 state the invariant, not the symptom: "every student is listed", not "not
-found". Never use it for data from outside the program: an `unreachable`
-after parsing a line of input claims something the program does not
-control.
+found". Never use either for data from outside the program: an
+`unreachable` or a `!` after parsing a line of input claims something the
+program does not control, and a failure that can really happen is a `Maybe`
+or a `Result` to handle.
 
 ## 29. Take a vector apart with a pattern when its shape decides
 
 When the code branches on a vector's length or reads its first or last
 elements, match it with a vector pattern instead of `Vector.length` and
-`Vector.at`. The pattern says which shapes the code handles, and the
+`Vector.get(...)!`. The pattern says which shapes the code handles, and the
 compiler checks that it handles them all:
 
 ```nomi
@@ -1759,7 +1772,7 @@ fn describe(v: Vector<Int>) -> String {
 }
 ```
 
-Keep `Vector.at` and `Vector.get` for an index that comes from arithmetic,
+Keep `Vector.get(...)!` and `Vector.get` for an index that comes from arithmetic,
 such as a grid's row and column. A set pattern tests membership, so reach
 for one when an arm needs several elements present at once
 (`%["admin", "owner", ..]`) or binds the rest; to test one element,

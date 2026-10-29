@@ -204,6 +204,10 @@ func mark(n ast.Node, tail, deferred bool) {
 		markBlock(x.Body, false, deferred)
 	case *ast.Defer:
 		mark(x.Call, false, deferred)
+	case *ast.Unwrap:
+		// `f(x)!` tests the call's result after it returns, so the call is
+		// never a tail call.
+		mark(x.Expr, false, deferred)
 	case *ast.TryOp:
 		// `try` performs a pattern-match between the call's return and the
 		// function's return; sub-expr is never in tail position.
