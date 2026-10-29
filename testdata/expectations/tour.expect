@@ -1748,14 +1748,14 @@ T dbg line 9: xs |> Iter.map(&(&1 * 2 + 1)) |> Iter.to_list() = [3, 5, 7]
 T dbg line 10: xs |> Iter.map(&#Point{x: &1, y: 0}) |> Iter.to_list() = [#Point{x: 1, y: 0}, #Point{x: 2, y: 0}, #Point{x: 3, y: 0}]
 T dbg line 11: xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list() = [2, 2, 3]
 T
-C generating-code.md:L265
+C generating-code.md:L274
 E 0
 N 1
 H f607418716a0883517ee56e497a6ae4293b02021c7a6e3024efb189f177b8a04
 T ok generated tables are current
 T test result: ok. 1 passed, 0 failed
 T
-C generating-code.md:L62
+C generating-code.md:L59
 E 0
 N 0
 H 035d3950800ba92bb9ccb32e6bbeea1ac17d6b00d6ad9ba69e681ae7ca5dff35

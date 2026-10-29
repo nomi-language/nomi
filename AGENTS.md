@@ -1221,15 +1221,16 @@ the block's, in its tabs too, and what it prints comes before the run's
 output. When the module is a tour module the block imports, whose Go side
 only the tour's wasm links, the doctest only checks the block's words and
 expect block, and `TestTourWasmAnswersTheTourBlocks` runs the tools and
-the block. When it is a module the block holds (`generators/choices/`, as
-the Generating Code chapter's blocks hold their generators), the doctest
+the block. When it is a module the block holds (the block's own, as the
+Generating Code chapter's cafe runs `tools/choices.nomi`, or one under a
+directory of its own, as its `csvdata/`), the doctest
 runs the tools and the block too, and compares what they print, the
 tests' report included, with the expect block (`checkOwnToolBlock`); the
 tour expectations record the block's run without its tools, over the
 generated files the block holds. Any other word after `nomi-run`
 fails the doctest. A block with a `// FILE: go.mod` section is a project of
 modules (a root module that requires and replaces one under it, such as a
-generator's `generators/csvdata/`): `vmhost.LoadMarked` writes its files
+generator's `csvdata/`): `vmhost.LoadMarked` writes its files
 under a directory and loads them from there, as the same files on disk
 load, so module resolution and the files a tool reads need nothing
 special. The doctest and harnesses use a temporary directory; the browser

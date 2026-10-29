@@ -11,7 +11,7 @@ import (
 )
 
 // ratesBlock is testdata/tools' rates and csvdata as one marked source,
-// the generator's module under generators/csvdata/, with tables.nomi's
+// the generator's module under csvdata/, with tables.nomi's
 // text passed through edit.
 func ratesBlock(t *testing.T, edit func(string) string) string {
 	t.Helper()
@@ -28,10 +28,10 @@ func ratesBlock(t *testing.T, edit func(string) string) string {
 		{"data/rates.csv", read("rates/data/rates.csv")},
 		{"data/names.csv", read("rates/data/names.csv")},
 		{"nomi.toml", read("rates/nomi.toml")},
-		{"go.mod", strings.Replace(read("rates/go.mod"), "../csvdata", "./generators/csvdata", 1)},
-		{"generators/csvdata/csvdata.nomi", read("csvdata/csvdata.nomi")},
-		{"generators/csvdata/nomi.toml", "[module]\nname = \"csvdata\"\n"},
-		{"generators/csvdata/go.mod", read("csvdata/go.mod")},
+		{"go.mod", strings.Replace(read("rates/go.mod"), "../csvdata", "./csvdata", 1)},
+		{"csvdata/csvdata.nomi", read("csvdata/csvdata.nomi")},
+		{"csvdata/nomi.toml", "[module]\nname = \"csvdata\"\n"},
+		{"csvdata/go.mod", read("csvdata/go.mod")},
 	}
 	var b strings.Builder
 	for _, s := range sections {

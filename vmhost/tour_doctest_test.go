@@ -212,8 +212,9 @@ func checkTourErrorBlock(t *testing.T, b doctest.Block) {
 
 // checkTourToolBlock holds a ```nomi-run tool:<module>/<name> block to
 // what this binary can check of it. A tool of a module the block holds
-// (one under a directory of its own, which its go.mod requires) is Nomi
-// alone, so this binary runs the tools and the block (checkOwnToolBlock).
+// (the block's own, or one under a directory of its own, which its go.mod
+// requires) is Nomi alone, so this binary runs the tools and the block
+// (checkOwnToolBlock).
 // Otherwise its tools are tour modules' (the block imports each one), whose
 // Go side only the tour's wasm links, so the block's run, which the tools'
 // files feed, is TestTourWasmAnswersTheTourBlocks' to compare with its

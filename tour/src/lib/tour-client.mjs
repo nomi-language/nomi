@@ -263,7 +263,7 @@ function fileLanguage(name) {
 }
 
 // tabLabel writes a tab's file name into btn, a file under a directory
-// (`generators/csvdata/csvdata.nomi`, a module of its own in the block) with
+// (`csvdata/csvdata.nomi`, a module of its own in the block) with
 // the directory muted, so the file's own name reads first.
 function tabLabel(btn, name) {
   const slash = name.lastIndexOf("/");
@@ -480,7 +480,7 @@ function treeNav(widget, bar, panes, first, select, controls = null) {
     const ul = document.createElement("ul");
     for (let [name, child] of node.dirs) {
       // A directory holding only one directory reads as one folder
-      // (`generators/choices`).
+      // (`a/b/` when `a/` holds only `b/`).
       while (child.files.length === 0 && child.dirs.size === 1) {
         const [[inner, grandchild]] = child.dirs;
         name += "/" + inner;
