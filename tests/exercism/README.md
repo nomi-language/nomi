@@ -46,7 +46,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [binary-search-tree](binary-search-tree/NOTES.md): clean
 - [bob](bob/NOTES.md): clean
 - [book-store](book-store/NOTES.md): clean
-- [bottle-song](bottle-song/NOTES.md): friction
+- [bottle-song](bottle-song/NOTES.md): clean
 - [bowling](bowling/NOTES.md): clean
 - [camicia](camicia/NOTES.md): clean
 - [change](change/NOTES.md): clean

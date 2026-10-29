@@ -284,6 +284,8 @@ func Funcs() []Binding {
 		{Name: "Regex.suffix_of?", Fn: stdregex.FFISuffixOf},
 		{Name: "String.captures", Fn: stdstrings.FFICaptures},
 		{Name: "String.captures_all", Fn: stdstrings.FFICapturesAll},
+		{Name: "String.capitalize", Fn: stdstrings.FFICapitalize},
+		{Name: "String.capitalize_in", Fn: stdstrings.FFICapitalizeIn},
 		{Name: "String.fold_case", Fn: stdstrings.FFIFoldCase},
 		{Name: "String.to_lower_in", Fn: stdstrings.FFIToLowerIn},
 		{Name: "String.to_upper_in", Fn: stdstrings.FFIToUpperIn},

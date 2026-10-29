@@ -15,7 +15,7 @@ Adapted from Exercism problem-specifications (MIT), exercises/bottle-song.
 
 ## Friction
 
-- [stdlib] There is no `String.capitalize`, so the first letter is `String.take(text, 1) |> String.to_upper()` added to `String.drop(text, 1)` in a helper. Python has `str.capitalize`, Elixir `String.capitalize`, Ruby `capitalize`.
+None.
 
 ## Indexing
 
@@ -23,4 +23,4 @@ One indexed read.
 
 | Read | Where | Result | Real use for a miss? |
 |---|---|---|---|
-| `Vector.at(numbers, bottles)` | `green_bottles`, line 50 | the count's word | No: the song counts from at most ten down to none, and `numbers` has a word for each |
+| `Vector.at(numbers, bottles)` | `green_bottles`, line 44 | the count's word | No: the song counts from at most ten down to none, and `numbers` has a word for each |

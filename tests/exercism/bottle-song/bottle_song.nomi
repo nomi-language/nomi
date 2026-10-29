@@ -28,7 +28,7 @@ pub fn recite(start_bottles: Int, take_down: Int) -> List<String> {
 
 /// The verse sung while `bottles` bottles hang on the wall.
 fn verse(bottles: Int) -> List<String> {
-    count = green_bottles(bottles) |> capitalize()
+    count = green_bottles(bottles) |> String.capitalize()
     hanging = "${count} hanging on the wall,"
 
     [
@@ -48,10 +48,4 @@ fn green_bottles(bottles: Int) -> String {
     } else {
         "${number} green bottles"
     }
-}
-
-/// `text` with its first letter in upper case.
-fn capitalize(text: String) -> String {
-    first = String.take(text, 1) |> String.to_upper()
-    first + String.drop(text, 1)
 }

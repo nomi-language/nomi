@@ -338,6 +338,8 @@ func formatCases() map[string][]argSet {
 		"String.to_upper_in":              sets(a(s("istanbul"), loc("tr")), a(s("straße"), loc("de")), a(s("i̇́"), loc("lt"))),
 		"String.to_lower_in":              sets(a(s("DİYARBAKIR"), loc("tr")), a(s("Í"), loc("lt")), a(s("ΟΔΟΣ"), loc("el"))),
 		"String.fold_case":                sets(a(s("Straße")), a(s("ΣΑΣ"))),
+		"String.capitalize":               sets(a(s("hello WORLD")), a(s("ǆemal")), a(s("")), a(s("ΑΣ"))),
+		"String.capitalize_in":            sets(a(s("istanbul"), loc("tr")), a(s("IRMAK"), loc("tr")), a(s("istanbul"), loc("en"))),
 		"locale.locale_available":         sets(a()),
 		"locale.locale_loaded_raw":        sets(a()),
 		"locale.locale_load_raw":          sets(a(s("pl")), a(s("en"))),

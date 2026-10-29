@@ -102,6 +102,18 @@ impl String {
     //
     pub host fn to_lower(s: String) -> String
 
+    /// Capitalizes `s`: its first grapheme in title case and the rest
+    /// lowercased, as Python's `str.capitalize` does. Title case is not
+    /// upper case for a few letters that stand for two: `ǆ` becomes `ǅ`,
+    /// and `ß` becomes `Ss`. It uses Unicode's full case mappings with no
+    /// language's rules; `String.capitalize_in` applies a language's.
+    //! assert String.capitalize("hello WORLD") == "Hello world"
+    //! assert String.capitalize("ǆemal") == "ǅemal"
+    //! assert String.capitalize("ÉCOLE") == "École"
+    //! assert String.capitalize("") == ""
+    //
+    pub host fn capitalize(s: String) -> String
+
     /// Upper-cases `s` as a reader of `locale` writes it. Turkish and Azeri
     /// upper-case `i` to `İ`; Lithuanian drops the dot it keeps above an
     /// accented `i`. Every language upper-cases `ß` to `SS`.
@@ -120,6 +132,16 @@ impl String {
     //! assert String.to_lower_in("ΟΔΟΣ", Locale`el`) == "οδος"
     //
     pub host fn to_lower_in(s: String, locale: Locale) -> String
+
+    /// Capitalizes `s` as a reader of `locale` writes it: its first
+    /// grapheme in title case and the rest lowercased, with the language's
+    /// rules of `String.to_upper_in` and `String.to_lower_in`. In Turkish
+    /// and Azeri `i` becomes `İ` and `I` stays `I`.
+    //! assert String.capitalize_in("istanbul", Locale`tr`) == "İstanbul"
+    //! assert String.capitalize_in("IRMAK", Locale`tr`) == "Irmak"
+    //! assert String.capitalize_in("istanbul", Locale`en`) == "Istanbul"
+    //
+    pub host fn capitalize_in(s: String, locale: Locale) -> String
 
     /// Folds case for caseless matching: two strings that differ only in
     /// case fold to the same string, in every language (Unicode's full case

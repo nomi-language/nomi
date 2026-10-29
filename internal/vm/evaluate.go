@@ -271,6 +271,7 @@ var pureCrossings = map[string]bool{
 	"Regex.split_in": true, "Regex.replace_in": true, "Regex.find_all_in": true,
 	"String.captures": true, "String.captures_all": true,
 	"String.to_upper_in": true, "String.to_lower_in": true, "String.fold_case": true,
+	"String.capitalize": true, "String.capitalize_in": true,
 
 	"strings.String.contained_in?": true, "strings.String.prefix_of?": true,
 	"strings.String.suffix_of?": true, "strings.String.find_all_in": true,

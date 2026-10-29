@@ -5893,6 +5893,7 @@ fn starts_with?<M>(s: String, prefix: M) -> Bool where M: Matcher
 fn ends_with?<M>(s: String, suffix: M) -> Bool where M: Matcher
 fn to_upper(s: String) -> String                                     // Unicode-aware, locale-independent
 fn to_lower(s: String) -> String
+fn capitalize(s: String) -> String                                   // first grapheme in title case, the rest lowercased
 fn trim(s: String) -> String
 fn split<M>(s: String, separator: M) -> List<String> where M: Matcher
 fn replace<M>(s: String, old: M, new: String) -> String where M: Matcher  // every match; `new` is literal
@@ -11172,6 +11173,7 @@ is meaningful only beside keys of the same collator and Nomi release.
 // String
 fn to_upper_in(s: String, locale: Locale) -> String
 fn to_lower_in(s: String, locale: Locale) -> String
+fn capitalize_in(s: String, locale: Locale) -> String
 fn fold_case(s: String) -> String
 ```
 
@@ -11180,7 +11182,12 @@ fn fold_case(s: String) -> String
 lower-cases to `ς`) and the rules of the locale's language: Turkish and
 Azeri map `i` to `İ` and `I` to `ı`, and Lithuanian keeps the dot of an
 `i` under an accent. `String.to_upper` and `String.to_lower` stay
-independent of any language. `fold_case` is Unicode's full case folding,
+independent of any language. `capitalize_in` writes the first grapheme in
+title case and lowers the rest, with the same rules (Turkish `istanbul`
+becomes `İstanbul`); `String.capitalize` does the same with Unicode's full
+mappings and no language's rules. Title case differs from upper case for
+the letters that stand for two: `ǆ` becomes `ǅ`, and `ß` becomes `Ss`.
+`fold_case` is Unicode's full case folding,
 the same in every language: two strings that differ only in case fold to
 the same string.
 

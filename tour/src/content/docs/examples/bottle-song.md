@@ -7,7 +7,7 @@ description: "Recite the counting song \"Ten Green Bottles\", from a given numbe
 
 Recite the counting song "Ten Green Bottles", from a given number of bottles down, for a given number of verses.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/bottle-song) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/bottle-song) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
 
 ```nomi-run
 // FILE: bottle_song.nomi
@@ -41,7 +41,7 @@ pub fn recite(start_bottles: Int, take_down: Int) -> List<String> {
 
 /// The verse sung while `bottles` bottles hang on the wall.
 fn verse(bottles: Int) -> List<String> {
-    count = green_bottles(bottles) |> capitalize()
+    count = green_bottles(bottles) |> String.capitalize()
     hanging = "${count} hanging on the wall,"
 
     [
@@ -61,12 +61,6 @@ fn green_bottles(bottles: Int) -> String {
     } else {
         "${number} green bottles"
     }
-}
-
-/// `text` with its first letter in upper case.
-fn capitalize(text: String) -> String {
-    first = String.take(text, 1) |> String.to_upper()
-    first + String.drop(text, 1)
 }
 
 // FILE: bottle_song_test.nomi
@@ -234,9 +228,3 @@ test "multiple verses" {
 - The counts sung are `Iter.iterate` down from the start, taken `take_down` times.
 - `recite` answers lines, as the canonical data does, with an empty line between two verses: `Iter.intersperse([""])` puts a verse of one empty line between each two verses, and `Iter.flatten` joins them.
 - The canonical groups, single verses and multiple verses, are one test each, holding one `subtests` table of the canonical lines written out.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **Not in the standard library.** There is no `String.capitalize`, so the first letter is `String.take(text, 1) |> String.to_upper()` added to `String.drop(text, 1)` in a helper. Python has `str.capitalize`, Elixir `String.capitalize`, Ruby `capitalize`.

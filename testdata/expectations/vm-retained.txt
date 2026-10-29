@@ -2195,7 +2195,6 @@ exercism/book-store/book_store.nomi:group_price	ran
 exercism/book-store/book_store.nomi:group_sizes	ran
 exercism/book-store/book_store.nomi:groups_of	ran
 exercism/book-store/book_store.nomi:total	ran
-exercism/bottle-song/bottle_song.nomi:capitalize	ran
 exercism/bottle-song/bottle_song.nomi:green_bottles	ran
 exercism/bottle-song/bottle_song.nomi:recite	ran
 exercism/bottle-song/bottle_song.nomi:verse	ran
