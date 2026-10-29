@@ -83,7 +83,7 @@ fn read_properties(
         return Err(.PropertyMustBeUppercase)
     }
 
-    rest = text |> Iter.drop(Iter.count(key)) |> Iter.to_list()
+    rest = text |> Iter.drop_while(Codepoint.letter?) |> Iter.to_list()
     #(values, rest) = try read_values(rest, [])
 
     if values == [] {
