@@ -25,41 +25,7 @@ type runGap struct {
 	src      string
 }
 
-var knownRunGaps = []runGap{
-	{
-		name: "gapEmbedsEnumListAsIterOfDisplay",
-		fix: "builder: a List of an `embeds` enum's values passed where an `Iter<Display>` is declared " +
-			"enters unboxed, so each element is the struct it embeds and Display dispatch finds no impl " +
-			"for the struct; the elements need the enum's box, as a List<Display> literal's get",
-		crash: regexp.MustCompile(`Display over an existential holding main\.Circle`),
-		src: `import std/io
-
-struct Circle {
-    r: Int
-}
-
-enum Shape {
-    embeds Circle
-    Dot
-}
-
-impl Display for Shape {
-    fn to_string(_s: Shape) -> String {
-        "shape"
-    }
-}
-
-fn show(xs: Iter<Display>) -> String {
-    xs |> Iter.map(Display.to_string) |> String.join(",")
-}
-
-fn main() {
-    shapes: List<Shape> = [#Circle{r: 1}, Shape.Dot]
-    io.print(show(shapes))
-}
-`,
-	},
-}
+var knownRunGaps = []runGap{}
 
 // knownRunGapFor is the known gap one of whose patterns matches the crash,
 // or nil.

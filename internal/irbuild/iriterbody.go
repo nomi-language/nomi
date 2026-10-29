@@ -755,7 +755,7 @@ func (bl *irScalarBuilder) seqView(at ast.Node, src ir.Temp, sk, elem kind) (ir.
 	switch {
 	case sk.tag == tagList && sk.comp != nil && len(sk.comp.parts) == 1 && sk.comp.parts[0] == elem:
 		return view(ir.IterOverList, src), true
-	case sk.tag == tagList && sk.comp != nil && len(sk.comp.parts) == 1 && irExistentialKind(elem) && bl.g.irErases(elem, sk.comp.parts[0]):
+	case sk.tag == tagList && sk.comp != nil && len(sk.comp.parts) == 1 && bl.erasesUnboxed(elem, sk.comp.parts[0]):
 		// `it: Iter<Shape> = [circle]` for an interface Shape: an
 		// existential is the concrete value, so each element is already
 		// the interface's value and the list is viewed as it is.
@@ -765,13 +765,14 @@ func (bl *irScalarBuilder) seqView(at ast.Node, src ir.Temp, sk, elem kind) (ir.
 	case sk == irBytesKind() && elem == irByteKind():
 		return view(ir.IterOverBytes, src), true
 	}
-	if from, ok := irSeqSourceElem(sk); ok && from != elem && irCallableValueKind(from) && !(irExistentialKind(elem) && bl.g.irErases(elem, from)) {
+	if from, ok := irSeqSourceElem(sk); ok && from != elem && irCallableValueKind(from) && !bl.erasesUnboxed(elem, from) {
 		// `it: Iter<Shape> = [circle]` for `enum Shape { embeds Circle }`:
 		// each element is a Circle record, and a Shape holding one is the
 		// enum's record around it, so the source is viewed at its own
 		// element and each element converted as it is read (rebuildAdapter:
 		// an embedded value widened, a Maybe<Circle> rebuilt as a
-		// Maybe<Shape>, a List<Int> viewed as an Iter<Int>).
+		// Maybe<Shape>, a List<Int> viewed as an Iter<Int>, a value that
+		// enters an interface boxed boxed).
 		if fn, ok := bl.rebuildAdapter(at, from, elem); ok {
 			inner := src
 			if sk.tag != tagSeq {

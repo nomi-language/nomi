@@ -482,3 +482,38 @@ fn main() {
   io.print(Bool.to_string(n == o))
 }`, "%[1, 2]\nSome(shape 1)\nErr(bad)\n[Some(1), Some([shape 2])]\nTrue\n")
 }
+
+// A source of an `embeds` enum's values entering a declared
+// `Iter<Display>` boxes each element as it is read, so Display reaches the
+// enum's impl and not the struct an element embeds: a List, a Set and a
+// lazy Iter.
+func TestIRBoxedExistential_EmbedsEnumSourceAsIterOfDisplay(t *testing.T) {
+	verifyLambdaProgram(t, `import std/io
+struct Circle {
+  r: Int
+}
+enum Shape {
+  embeds Circle
+  Dot
+}
+impl Display for Shape {
+  fn to_string(s: Shape) -> String {
+    case s {
+      #.Circle{r} -> "shape ${r}"
+      .Dot -> "dot"
+    }
+  }
+}
+fn one() -> Shape {
+  #Circle{r: 1}
+}
+fn show(xs: Iter<Display>) -> String {
+  xs |> Iter.map(Display.to_string) |> String.join(",")
+}
+fn main() {
+  shapes: List<Shape> = [one(), Shape.Dot]
+  io.print(show(shapes))
+  io.print(show(%[one()]))
+  io.print(show(Iter.map(shapes, fn s -> s)))
+}`, "shape 1,dot\nshape 1\nshape 1,dot\n")
+}
