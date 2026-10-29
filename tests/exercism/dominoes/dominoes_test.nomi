@@ -18,7 +18,7 @@ fn unturned(#(a, b): #(Int, Int)) -> #(Int, Int) {
 }
 
 test "can chain" {
-    cases: List<#(String, List<#(Int, Int)>)> = [
+    cases = [
         #("empty input = empty output", []),
         #("singleton input = singleton output", [#(1, 1)]),
         #("three elements", [#(1, 2), #(3, 1), #(2, 3)]),
@@ -38,7 +38,7 @@ test "can chain" {
 }
 
 test "cannot chain" {
-    cases: List<#(String, List<#(Int, Int)>)> = [
+    cases = [
         #("singleton that can't be chained", [#(1, 2)]),
         #("can't be chained", [#(1, 2), #(4, 1), #(2, 3)]),
         #("disconnected - simple", [#(1, 1), #(2, 2)]),
