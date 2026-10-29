@@ -42,8 +42,6 @@ test "once bindings are available across the file" {
 test "once bindings can hold declared values" {
     assert fallback_status == Status.Ready
     assert root_user_id == UserId(1)
-    assert Int.max_value == 9223372036854775807
-    assert Int.min_value == Int.wrapping_add(Int.max_value, 1)
 }
 
 test "ordinary local bindings can shadow file once bindings" {

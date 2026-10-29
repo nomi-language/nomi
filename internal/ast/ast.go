@@ -1,6 +1,7 @@
 package ast
 
 import (
+	"math/big"
 	"sort"
 	"strings"
 	"unicode"
@@ -368,7 +369,10 @@ func (n *DotVariantType) TypeString() string { return "." + n.Name }
 type IntLit struct {
 	TriviaCarrier
 	SpanCarrier
+	// Value is the literal's value when it fits int64. Big is its value
+	// when it does not, and nil otherwise: an Int literal may be any size.
 	Value int64
+	Big   *big.Int
 	// Lexeme is the original source text of the literal (e.g. "1_000_000",
 	// "0xFF"), preserved so the formatter can emit it back verbatim instead
 	// of normalising every literal to plain base-10. Empty for literals
@@ -380,6 +384,36 @@ type IntLit struct {
 
 func (*IntLit) NodeType() string { return "IntLit" }
 func (n *IntLit) LineNum() int   { return n.Line }
+
+// Exact is the literal's value at any size, as a fresh *big.Int.
+func (n *IntLit) Exact() *big.Int {
+	if n.Big != nil {
+		return new(big.Int).Set(n.Big)
+	}
+	return big.NewInt(n.Value)
+}
+
+// Decimal is the literal's value in base 10, whatever base it was written
+// in.
+func (n *IntLit) Decimal() string {
+	if n.Big != nil {
+		return n.Big.String()
+	}
+	return big.NewInt(n.Value).String()
+}
+
+// Negated is the literal -n: the value negated, the lexeme with a `-` in
+// front. The negation of 9223372036854775808 is math.MinInt64, an int64.
+func (n *IntLit) Negated(line, col int) *IntLit {
+	out := &IntLit{Lexeme: "-" + n.Lexeme, Line: line, Col: col}
+	v := new(big.Int).Neg(n.Exact())
+	if v.IsInt64() {
+		out.Value = v.Int64()
+	} else {
+		out.Big = v
+	}
+	return out
+}
 
 type FloatLit struct {
 	TriviaCarrier

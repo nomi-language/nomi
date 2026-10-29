@@ -50,5 +50,5 @@ fn main() {
  io.inspect(wrapped("no"))
  io.inspect(wrapped("9223372036854775808"))
 }
-`, "Some(42)\nNone\nNone\n")
+`, "Some(42)\nNone\nSome(9223372036854775808)\n")
 }

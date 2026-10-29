@@ -386,8 +386,7 @@ func fitsSlot(t rt.SlotType, v any) bool {
 	case rt.SlotRef:
 		return true
 	case rt.SlotInt:
-		_, ok := v.(int64)
-		return ok
+		return rt.IsInt(v)
 	case rt.SlotFloat:
 		_, ok := v.(float64)
 		return ok

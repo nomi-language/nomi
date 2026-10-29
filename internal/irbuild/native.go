@@ -33,7 +33,7 @@ import (
 //
 // # Faults
 //
-// A Nomi runtime fault (integer overflow, a zero divisor) is an rt trap, which
+// A Nomi runtime fault (a zero divisor, a failed host function) is an rt trap, which
 // the VM reports as a fault. See rt/trap.go.
 
 // kind is a Nomi type as this builder represents it.

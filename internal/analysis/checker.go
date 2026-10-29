@@ -10833,7 +10833,10 @@ func (c *checker) registerArgSlotHint(arg ast.Node, funcNode ast.Node, paramIdx 
 	case *ast.Placeholder:
 		line, col, span = a.Line, a.Col, 1
 	case *ast.IntLit:
-		line, col, span = a.Line, a.Col, len(fmt.Sprintf("%d", a.Value))
+		line, col, span = a.Line, a.Col, len(a.Decimal())
+		if a.Lexeme != "" {
+			span = len(a.Lexeme)
+		}
 	case *ast.FloatLit:
 		line, col, span = a.Line, a.Col, len(fmt.Sprintf("%g", a.Value))
 	case *ast.DecimalLit:

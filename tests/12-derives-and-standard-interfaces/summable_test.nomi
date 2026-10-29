@@ -98,17 +98,9 @@ test "an empty source sums to empty_sum" {
     assert Iter.sum(1..0) == 0
 }
 
-test "a sum past the Int range traps as + does" {
-    result =
-        """
-            fn main() {
-                _ = Iter.sum([9_223_372_036_854_775_807, 1])
-            }
-            """
-        |> compiler.run()
-
-    assert Err(message) = result
-    assert String.contains?(message, "overflow")
+test "a sum past 64 bits is exact as + is" {
+    assert Iter.sum([9_223_372_036_854_775_807, 1]) == 9_223_372_036_854_775_808
+    assert Iter.product(1..=25) == 15_511_210_043_330_985_984_000_000
 }
 
 test "summing a type that is not Summable is a compile error" {

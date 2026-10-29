@@ -2489,11 +2489,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 	switch tok.Type {
 	case token.INT:
 		p.advance()
-		val, err := intLiteralValue(tok, p.negatedLiteral(p.pos-1), false)
-		if err != nil {
-			return nil, err
-		}
-		return &ast.IntLit{Value: val, Lexeme: tok.Lexeme, Line: tok.Line, Col: tok.Col}, nil
+		return intLiteral(tok)
 
 	case token.FLOAT:
 		p.advance()
@@ -4598,11 +4594,11 @@ func (p *Parser) parseCaseArmHead(hasValue bool) (ast.Node, ast.Node, error) {
 			pattern = &ast.WildcardPattern{Line: tok.Line, Col: tok.Col}
 		case token.INT:
 			p.advance()
-			val, e := intLiteralValue(tok, false, true)
+			lit, e := intLiteral(tok)
 			if e != nil {
 				return nil, nil, e
 			}
-			pattern = &ast.IntLit{Value: val, Lexeme: tok.Lexeme, Line: tok.Line, Col: tok.Col}
+			pattern = lit
 		case token.FLOAT:
 			p.advance()
 			val, e := strconv.ParseFloat(tok.Lexeme, 64)
@@ -7695,11 +7691,11 @@ func (p *Parser) parseNegativeLiteralPattern() (ast.Node, error) {
 	switch next.Type {
 	case token.INT:
 		p.advance()
-		val, err := intLiteralValue(next, true, true)
+		lit, err := intLiteral(next)
 		if err != nil {
 			return nil, err
 		}
-		return &ast.IntLit{Value: -val, Lexeme: "-" + next.Lexeme, Line: minusTok.Line, Col: minusTok.Col}, nil
+		return lit.Negated(minusTok.Line, minusTok.Col), nil
 	case token.FLOAT:
 		p.advance()
 		val, err := strconv.ParseFloat(next.Lexeme, 64)
@@ -7858,11 +7854,7 @@ func (p *Parser) parseSinglePatternInner() (ast.Node, error) {
 		return p.parsePercentPattern()
 	case token.INT:
 		p.advance()
-		val, err := intLiteralValue(tok, p.negatedLiteral(p.pos-1), true)
-		if err != nil {
-			return nil, err
-		}
-		return &ast.IntLit{Value: val, Lexeme: tok.Lexeme, Line: tok.Line, Col: tok.Col}, nil
+		return intLiteral(tok)
 	case token.FLOAT:
 		p.advance()
 		val, err := strconv.ParseFloat(tok.Lexeme, 64)

@@ -88,12 +88,14 @@ impl Float {
         !Float.nan?(x) and !Float.infinite?(x)
     }
 
-    /// Converts a Float to an Int by truncating toward zero. Returns None for
-    /// NaN, ±Infinity, and values outside Int64's range (~±9.22e18). Use
+    /// Converts a Float to an Int by truncating toward zero, exactly at any
+    /// magnitude. Returns None for NaN and ±Infinity. Use
     /// `Float.round`/`floor`/`ceil` first if a different rounding rule is needed.
     //! assert Float.to_int(3.7) == Maybe.Some(3)
     //! assert Float.to_int(-3.7) == Maybe.Some(-3)
     //! assert Float.to_int(42.0) == Maybe.Some(42)
+    //! assert Float.to_int(1.0e20) == Maybe.Some(100_000_000_000_000_000_000)
+    //! assert Float.to_int(Float.nan()) == Maybe.None
     //
     pub host fn to_int(x: Float) -> Maybe<Int>
 

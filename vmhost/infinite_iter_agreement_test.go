@@ -43,7 +43,8 @@ var infiniteIterCases = []infiniteIterCase{
 	{"iterate that can break", []string{"Iter.iterate"}, pipe("Iter.iterate(0, fn n -> {\n        if n > 2 {\n            break n\n        } else {\n            n + 1\n        }\n    })", " |> Iter.to_list()"), false},
 	{"Range.from", []string{"Range.from"}, pipe("Range.from(1)", " |> Iter.to_list()"), true},
 	{"Range.from at the bound", []string{"Range.from"}, pipe("Range.from(9_223_090_561_878_065_151)", " |> Iter.to_list()"), true},
-	{"Range.from past the bound", []string{"Range.from"}, pipe("Range.from(9_223_372_036_854_775_800)", " |> Iter.to_list()"), false},
+	{"Range.from near 2^63", []string{"Range.from"}, pipe("Range.from(9_223_372_036_854_775_800)", " |> Iter.to_list()"), true},
+	{"Range.from past 2^63", []string{"Range.from"}, pipe("Range.from(100_000_000_000_000_000_000)", " |> Iter.to_list()"), true},
 	{"Range.from a negative start", []string{"Range.from"}, pipe("Range.from(-1)", " |> Iter.to_list()"), true},
 	{"Range.from the least Int", []string{"Range.from"}, pipe("Range.from(-9_223_372_036_854_775_807)", " |> Iter.count()"), true},
 	{"Range.naturals", []string{"Range.naturals"}, pipe("Range.naturals()", " |> Iter.count()"), true},
@@ -51,7 +52,7 @@ var infiniteIterCases = []infiniteIterCase{
 	{"Range.step_by down", []string{"Range.step_by"}, pipe("Range.naturals() |> Range.step_by(-3)", " |> Iter.to_list()"), true},
 	{"Range.step_by down from a negative start", []string{"Range.step_by"}, pipe("Range.from(-5) |> Range.step_by(-2)", " |> Iter.to_list()"), true},
 	{"Range.step_by up from a negative start", []string{"Range.step_by"}, pipe("Range.from(-5) |> Range.step_by(2)", " |> Iter.to_list()"), true},
-	{"Range.step_by down near the least Int", []string{"Range.step_by"}, pipe("Range.from(-9_223_372_036_854_775_000) |> Range.step_by(-1)", " |> Iter.count()"), false},
+	{"Range.step_by down near -2^63", []string{"Range.step_by"}, pipe("Range.from(-9_223_372_036_854_775_000) |> Range.step_by(-1)", " |> Iter.count()"), true},
 	{"Range.step_by that does not move", []string{"Range.step_by"}, pipe("Range.from(1) |> Range.step_by(0)", " |> Iter.to_list()"), false},
 	// Adapters, each between a hidden infinite source and a terminal.
 	{"map", []string{"Iter.map"}, pipe("Iter.from(0)", " |> Iter.map(&(&1 * 2)) |> Iter.to_list()"), true},

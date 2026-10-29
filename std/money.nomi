@@ -18,7 +18,7 @@
 //# The amount keeps every digit it has: adding, subtracting and multiplying
 //# by a count are exact, and only `Money.round` and `Money.multiply_by`, a
 //# product with a Decimal rate, round, to the currency's minor digits. Two amounts in different currencies do not add: `+` and `-`
-//# trap and name both, as `Int` overflow traps. Std has no exchange rates;
+//# trap and name both. Std has no exchange rates;
 //# a library that has them converts and checks the currency first.
 //# `Money.format` writes an amount as a reader of a locale writes it, and
 //# `Money.parse_in` reads one back, strictly by default.

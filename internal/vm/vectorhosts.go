@@ -37,9 +37,10 @@ func vectorHost(key string) hostFn {
 		}
 		var index int64
 		if key == "Vector.get" || key == "Vector.set" {
-			if index, ok = args[1].(int64); !ok {
+			if !rt.IsInt(args[1]) {
 				return nil, fmt.Errorf("vm: %s: operand 2 is %T, want Int", key, args[1])
 			}
+			index = rt.IntSaturated(args[1])
 		}
 		defer func() {
 			if p := recover(); p != nil {
@@ -50,6 +51,13 @@ func vectorHost(key string) hostFn {
 				panic(p)
 			}
 		}()
+		if key == "Vector.set" {
+			if _, small := args[1].(int64); !small {
+				// An index past int64's range is past any Vector; the fault
+				// names the index itself, not its clamp.
+				rt.Trap(rt.IndexOutOfRangeValueText("Vector", args[1], rt.VectorLength(vec)))
+			}
+		}
 		switch key {
 		case "Vector.length":
 			return rt.VectorLength(vec), nil

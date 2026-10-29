@@ -144,7 +144,7 @@ Two phases: `BuildTypes` registers and resolves type definitions, `CheckTypes` w
 ### Not yet implemented
 
 - [ ] Unused file-private declarations are not reported.
-- [ ] A discarded call (`_ = f(x)`) is not diagnosed. Deciding that it is dead needs effect tracking, and purity is not enough: Nomi traps, so `_ = a + b` can fail on overflow and is observable.
+- [ ] A discarded call (`_ = f(x)`) is not diagnosed. Deciding that it is dead needs effect tracking, and purity is not enough: Nomi traps, so `_ = a / b` can fail on a zero divisor and is observable.
 
 ## LSP
 
@@ -262,6 +262,7 @@ Two phases: `BuildTypes` registers and resolves type definitions, `CheckTypes` w
 ## Execution, embedding and FFI
 
 - [x] One engine: the VM over `rt`, for `nomi run`, `nomi test`, the REPL, the tour and built executables.
+- [x] `Int` is exact at any size (spec §15, §22 *Integer arithmetic is exact*): a value that fits 64 bits is a machine word in the VM's registers and records, and a larger one a `math/big` value beside its word (`rt/bigint.go`, the word bank's shadow in `internal/vm/exec.go`; [implementation notes](implementation-notes.md#int-exact-at-any-size)). A literal of any length is an Int, and the image carries it. Where an Int must fit a machine integer (an index, a Go binding, a `Duration`, an SQLite `INTEGER`), a value that does not fit is out of range or an error there.
 - [x] Executable scripts (spec §18 *Shebang line*, §26 *Scripts*): a `#!` first line is skipped by the lexer (`lexer.Shebang`) with line numbers kept, kept by `nomi fmt`, parsed as a `shebang` node by tree-sitter, and `nomi <file> [args]` is `nomi run`. A file without the `.nomi` extension runs when it starts with `#!`, rooted at its own directory (`analysis.ProjectRoot`, which the CLI and the LSP share). Go FFI discovery scans that entry file along with the project's `.nomi` files, and no other extensionless file (`ffirun.Prepare`, `TestScriptMode_ExtensionlessScriptBindsGo`). The LSP analyzes such a script as the CLI does, and follows a Go binding to its source through the nearest `go.mod` above the script (`TestRPC_ExtensionlessScriptGoBindings`). Zed (`first_line_pattern`), Helix (`shebangs`), Neovim (`lua/nomi/filetype.lua`) and VS Code (`firstLine`) open an extensionless file whose `#!` line names `nomi` as Nomi. The editor grammars are looser than the compiler at the edges: tree-sitter also takes a `#!` after leading whitespace, and bat highlights a `#!` at the start of any line.
 - [x] The REPL keeps bindings, functions and types between inputs on one live VM and never re-runs an earlier input. A definition keeps the entities it was written against, as in GHCi (`cmd/nomi/repl_vm.go`).
 - [x] `nomi test <file>` on a stdlib file tests that file as it is on disk, not the copy embedded in the binary.

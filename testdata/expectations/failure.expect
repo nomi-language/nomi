@@ -12,7 +12,7 @@
 population failure
 what one record per deliberately-red fixture under internal/irbuild/testdata, run as the command that owns it would. Every record FAILS on purpose, so every record carries its transcript verbatim: this is the only population in the repo with power over a wrong failure message. Membership is measured by TestExpectation_FailureCensus.
 records 55
-declared-cases 304
+declared-cases 302
 failing 55
 C anon_struct.nomi
 E 1
@@ -368,7 +368,7 @@ T
 C decimal.nomi
 E 1
 N 14
-H c24b182d35922cf1987f6464ec729119d055c37323f9d8a93357023766f40b6f
+H b15c1cb3933fa346b5231f3d7c98c40227d8d55a451788fab4cf5a53e0fa3000
 T ok <root>/internal/irbuild/testdata/decimal.nomi :: literals keep their scale and render it
 T ok <root>/internal/irbuild/testdata/decimal.nomi :: arithmetic is exact, which is what a Float cannot be
 T ok <root>/internal/irbuild/testdata/decimal.nomi :: equality is scale-insensitive while scale is significant
@@ -379,11 +379,11 @@ T ok <root>/internal/irbuild/testdata/decimal.nomi :: normalize strips fractiona
 T ok <root>/internal/irbuild/testdata/decimal.nomi :: every rounding mode, on a tie and on both signs
 T ok <root>/internal/irbuild/testdata/decimal.nomi :: divide rounds at a named scale
 T ok <root>/internal/irbuild/testdata/decimal.nomi :: conversions are explicit and total only where they can be
-T ok <root>/internal/irbuild/testdata/decimal.nomi :: Int64's boundary round-trips, and one step past it does not
+T ok <root>/internal/irbuild/testdata/decimal.nomi :: Int64's boundary round-trips, and so does a step past it
 T ok <root>/internal/irbuild/testdata/decimal.nomi :: min and max pick by value, not by scale
 T ok <root>/internal/irbuild/testdata/decimal.nomi :: a decimal literal pattern matches by value, not by scale
 T FAIL <root>/internal/irbuild/testdata/decimal.nomi :: a failing Decimal comparison renders both operands
-T   line 260: assertion failed
+T   line 248: assertion failed
 T     assert left == right
 T     values:
 T       left
@@ -985,23 +985,18 @@ T test result: FAILED. 0 passed, 4 failed
 T
 C scalar_operator_traps.nomi
 E 1
-N 8
-H 1c23f0e7e2c5f9160dd8edfb7d87741d25b933b34d468bf7540204faaef7ce28
+N 6
+H 16c9b0163deb3f8ca0ab0dc6718195882cb61c811f669469f538b8032a127537
 T ok <root>/internal/irbuild/testdata/scalar_operator_traps.nomi :: the written-out impls agree on every non-trapping answer
+T ok <root>/internal/irbuild/testdata/scalar_operator_traps.nomi :: the written-out impls are exact past 64 bits, as the operators are
 T ok <root>/internal/irbuild/testdata/scalar_operator_traps.nomi :: a Float divide by zero is IEEE and does not trap
-T FAIL <root>/internal/irbuild/testdata/scalar_operator_traps.nomi :: an impl-form Add overflow blames the call's own line
-T   line 37: integer overflow: 9223372036854775807 + 1
-T FAIL <root>/internal/irbuild/testdata/scalar_operator_traps.nomi :: an operator Add overflow blames the operator's own line
-T   line 42: integer overflow: 9223372036854775807 + 1
 T FAIL <root>/internal/irbuild/testdata/scalar_operator_traps.nomi :: an impl-form Divide by zero blames the call's own line
-T   line 46: division by zero
+T   line 38: division by zero
 T FAIL <root>/internal/irbuild/testdata/scalar_operator_traps.nomi :: an operator divide by zero blames the operator's own line
-T   line 50: division by zero
-T FAIL <root>/internal/irbuild/testdata/scalar_operator_traps.nomi :: an impl-form Subtract overflow blames the call's own line
-T   line 58: integer overflow: -9223372036854775807 - 2
-T FAIL <root>/internal/irbuild/testdata/scalar_operator_traps.nomi :: an impl-form Multiply overflow blames the call's own line
-T   line 63: integer overflow: 9223372036854775807 * 2
-T test result: FAILED. 2 passed, 6 failed
+T   line 42: division by zero
+T FAIL <root>/internal/irbuild/testdata/scalar_operator_traps.nomi :: an operator remainder by zero blames the operator's own line
+T   line 46: division by zero
+T test result: FAILED. 3 passed, 3 failed
 T
 C sibimpl/report_test.nomi
 E 1
@@ -1048,11 +1043,11 @@ T
 C stdlib_trap_tests.nomi
 E 1
 N 5
-H 9d5b8e81b4a385860d80cc3b6237d24fbbb75faaa442b19c0239f3a7db5503cc
+H 92db5d4aa53e3ed3794180493c5f785215d618308be0981097ca82eed0a0a52d
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a stdlib trap in a test body
 T   line 11: division by zero
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a stdlib trap through a program function
-T   line 7: integer overflow: 0 - -9223372036854775808
+T   line 7: division by zero
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a lambda the stdlib runs
 T   line 19: division by zero
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a host function's trap
@@ -1563,9 +1558,9 @@ T
 C tests_trap.nomi
 E 1
 N 2
-H 6396a0358204d4909272fcbbe3a12327ba326d5e2b4eb4a9ebc5306deac4543b
-T FAIL <root>/internal/irbuild/testdata/tests_trap.nomi :: an overflow inside a test
-T   line 5: integer overflow: 9223372036854775807 + 1
+H b79a8570b654d913ab5b71fdb8c71c81279fa4532794eb9595b17dfb03cad290
+T FAIL <root>/internal/irbuild/testdata/tests_trap.nomi :: a fault inside a test
+T   line 6: division by zero
 T ok <root>/internal/irbuild/testdata/tests_trap.nomi :: the next case still runs
 T test result: FAILED. 1 passed, 1 failed
 T

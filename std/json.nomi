@@ -26,7 +26,8 @@ import {
 ///
 /// **Number representation note:** JSON has a single number type. `Json`
 /// distinguishes `Int(Int)` from `Float(Float)` at parse time based on whether
-/// the source has a decimal point, exponent, or would overflow `Int`. This
+/// the source has a decimal point or an exponent. An integer of any length is
+/// an exact `Int`, as JSON text allows. This
 /// makes integer fields easy to pattern-match while still preserving fractional
 /// values. Text round-trips are not representation-preserving for this split:
 /// `encode(Json.Float(36.0))` emits `36`.
@@ -45,11 +46,14 @@ impl Json {
     /// a structured `Json.DecodeError` on syntax errors, type errors, or
     /// trailing content past the first value.
     ///
-    /// Numbers are decoded as `Int` when they fit in int64 with no
-    /// fractional part / exponent; otherwise as `Float`. See the
+    /// Numbers are decoded as `Int`, exactly and at any size, when they
+    /// have no fractional part or exponent; otherwise as `Float`. See the
     /// `Json` doc-comment for the rationale.
     //! assert Json.decode("{\"ok\":true,\"n\":42}")
     //!     == Result.Ok(%Json.Obj{"ok" => Json.Bool(True), "n" => Json.Int(42)})
+    //!
+    //! assert Json.decode("123456789012345678901234567890")
+    //!     == Result.Ok(Json.Int(123_456_789_012_345_678_901_234_567_890))
     //!
     //! assert Result.err?(Json.decode("{"))
     //
@@ -61,6 +65,8 @@ impl Json {
     /// Number-rendering note: `Float(36.0)` renders as `"36"`, not `"36.0"`.
     /// The `Int`/`Float` distinction captured by `decode` therefore does
     /// not necessarily survive a text round-trip.
+    //! assert Json.encode(Json.Int(Int.pow(2, 70))) == "1180591620717411303424"
+    //!
     //! assert Json.encode(%Json.Obj{"ok" => Json.Bool(True), "n" => Json.Int(42)})
     //!     == "{\"ok\":true,\"n\":42}"
     //

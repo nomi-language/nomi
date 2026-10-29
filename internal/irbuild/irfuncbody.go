@@ -368,6 +368,9 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 
 	case *ast.IntLit:
 		c := ir.NewInt(bl.g.irPos(line, col), bl.f.NewTemp(), t.Value)
+		if t.Big != nil {
+			c = ir.NewBigInt(bl.g.irPos(line, col), c.Dst(), t.Big)
+		}
 		bl.b.Append(c)
 		return c.Dst(), kindInt, true, true
 

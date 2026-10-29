@@ -221,10 +221,14 @@ impl Debug for Uuid {
     }
 }
 
+// Each half is a signed 64-bit Int, as Int.wrapping_mul and the other 64-bit
+// functions leave one.
+once sign_bit = -9_223_372_036_854_775_808
+
 // Each half flips its sign bit, so Int's signed order is the unsigned order
 // of the bits.
 fn unsigned_key(half: Int) -> Int {
-    Int.bitwise_xor(half, Int.min_value)
+    Int.bitwise_xor(half, sign_bit)
 }
 
 // One character of the 36: a hyphen at 8, 13, 18 and 23, otherwise a digit
@@ -246,9 +250,9 @@ fn read_char(high: Int, low: Int, index: Int, cp: Codepoint) -> #(Int, Int, Int,
 
         Some(digit) ->
             if index < 19 {
-                #(next, Int.bitwise_or(Int.shift_left(high, 4), digit), low, None)
+                #(next, Int.bitwise_or(Int.wrapping_mul(high, 16), digit), low, None)
             } else {
-                #(next, high, Int.bitwise_or(Int.shift_left(low, 4), digit), None)
+                #(next, high, Int.bitwise_or(Int.wrapping_mul(low, 16), digit), None)
             }
     }
 }
@@ -285,7 +289,7 @@ fn read_half(data: Bytes, start: Int) -> Int {
             None -> 0
         }
 
-        Int.bitwise_or(Int.shift_left(acc, 8), byte)
+        Int.bitwise_or(Int.wrapping_mul(acc, 256), byte)
     })
 }
 
@@ -300,7 +304,7 @@ fn half_bytes(half: Int) -> Bytes {
 // whole of Int is a bijection of the seed, so the bits are the entropy's.
 fn random_int() -> Result<Int, random.Error> {
     seed = try Seed.from_os()
-    #(n, _) = Generator.step(Generator.int(Int.min_value, Int.max_value), seed)
+    #(n, _) = Generator.step(Generator.int(sign_bit, -1 - sign_bit), seed)
     Ok(n)
 }
 
@@ -311,5 +315,5 @@ fn with_version(high: Int, version: Int) -> Int {
 
 // The RFC 9562 variant, binary 10, in the top two bits of the low half.
 fn with_variant(low: Int) -> Int {
-    Int.bitwise_or(Int.bitwise_and(low, Int.max_value / 2), Int.min_value)
+    Int.bitwise_or(Int.bitwise_and(low, 4_611_686_018_427_387_903), sign_bit)
 }

@@ -32,14 +32,26 @@ import {
 /// with `Date`; civil calendar and wall-clock arithmetic use calendar period
 /// types from `std/calendar`. It pairs with `Instant` and backs
 /// `timer.sleep` / `Context.with_timeout`.
+///
+/// A Duration holds a signed 64-bit count of nanoseconds, about 292 years
+/// either way, which is what clocks, timers and Go's `time.Duration` count
+/// in. A constructor or an operator whose answer is past that faults, naming
+/// the length it was asked for.
 pub opaque type Duration Int
+
+// The nanoseconds a Duration holds at most and at least.
+once max_nanos = 9_223_372_036_854_775_807
+once min_nanos = -9_223_372_036_854_775_808
+
+// `ns` when a Duration holds it; a fault naming it otherwise.
+host fn nanos_in_range(ns: Int) -> Int
 
 impl Duration {
     /// Construct a `Duration` from whole nanoseconds.
     //! assert Duration.as_nanos(Duration.nanoseconds(42)) == 42
     //
     pub fn nanoseconds(n: Int) -> Duration {
-        Duration(n)
+        Duration(nanos_in_range(n))
     }
 
     /// Construct a `Duration` from whole microseconds.
@@ -47,14 +59,14 @@ impl Duration {
     //! assert Duration.as_nanos(Duration.microseconds(2)) == 2000
     //
     pub fn microseconds(n: Int) -> Duration {
-        Duration(n * 1_000)
+        Duration(nanos_in_range(n * 1_000))
     }
 
     /// Construct a `Duration` from whole milliseconds.
     //! assert Duration.as_millis(Duration.milliseconds(1500)) == 1500
     //
     pub fn milliseconds(n: Int) -> Duration {
-        Duration(n * 1_000_000)
+        Duration(nanos_in_range(n * 1_000_000))
     }
 
     /// Construct a `Duration` from whole seconds.
@@ -62,21 +74,22 @@ impl Duration {
     //! assert Duration.seconds(5) == Duration.milliseconds(5000)
     //
     pub fn seconds(n: Int) -> Duration {
-        Duration(n * 1_000_000_000)
+        Duration(nanos_in_range(n * 1_000_000_000))
     }
 
     /// Construct a `Duration` from whole minutes.
     //! assert Duration.as_seconds(Duration.minutes(3)) == 180
     //
     pub fn minutes(n: Int) -> Duration {
-        Duration(n * 60_000_000_000)
+        Duration(nanos_in_range(n * 60_000_000_000))
     }
 
-    /// Construct a `Duration` from whole hours.
+    /// Construct a `Duration` from whole hours. A count past about 292 years
+    /// faults.
     //! assert Duration.to_string(Duration.hours(1)) == "1h"
     //
     pub fn hours(n: Int) -> Duration {
-        Duration(n * 3_600_000_000_000)
+        Duration(nanos_in_range(n * 3_600_000_000_000))
     }
 
     /// Total whole nanoseconds in the Duration (the exact magnitude).
@@ -210,24 +223,12 @@ impl Duration {
         seconds = try sixty(text, hours_end + 4)
         nanos = try fraction(text, hours_end + 6)
 
-        whole_limit = Int.max_value / 1_000_000_000
-        nanos_limit = Int.max_value % 1_000_000_000 + (if negative { 1 } else { 0 })
-
         Some(hours) = number(text, hours_at, hours_end - hours_at) else {
             return Err(NumberParseError.OutOfRange)
         }
 
-        if hours > whole_limit / 3600 { return Err(NumberParseError.OutOfRange) }
-
-        whole = hours * 3600 + minutes * 60 + seconds
-
-        if whole > whole_limit or (whole == whole_limit and nanos > nanos_limit) {
-            Err(NumberParseError.OutOfRange)
-        } else if negative {
-            Ok(Duration(0 - whole * 1_000_000_000 - nanos))
-        } else {
-            Ok(Duration(whole * 1_000_000_000 + nanos))
-        }
+        magnitude = (hours * 3600 + minutes * 60 + seconds) * 1_000_000_000 + nanos
+        in_range(if negative { -magnitude } else { magnitude })
     }
 
     /// Reads a length written as `Display` writes it: an optional `-`, then
@@ -246,7 +247,7 @@ impl Duration {
     //! assert Duration.parse("5") == Err(#NumberParseError.Unexpected{at: 1, text: ""})
     //! assert Duration.parse("") == Err(NumberParseError.Empty)
     //!
-    //! least = Duration.nanoseconds(Int.min_value)
+    //! least = Duration.nanoseconds(-9_223_372_036_854_775_808)
     //! assert Duration.parse(Duration.to_string(least)) == Ok(least)
     //
     pub fn parse(text: String) -> Result<Duration, NumberParseError> {
@@ -254,20 +255,18 @@ impl Duration {
 
         negative = String.take(text, 1) == "-"
         #(hours, rest) = try parts(text, if negative { 1 } else { 0 }, -1, 0, 0)
+        magnitude = hours * 3_600_000_000_000 + rest
+        in_range(if negative { -magnitude } else { magnitude })
+    }
+}
 
-        // The magnitude fits when it is at most `Int.max_value`, or one more
-        // for a negative length, which `Int.min_value` holds.
-        hour = 3_600_000_000_000
-        last_hour = Int.max_value / hour
-        rest_limit = Int.max_value % hour + (if negative { 1 } else { 0 })
-
-        if hours > last_hour or (hours == last_hour and rest > rest_limit) {
-            Err(NumberParseError.OutOfRange)
-        } else if negative {
-            Ok(Duration(0 - hours * hour - rest))
-        } else {
-            Ok(Duration(hours * hour + rest))
-        }
+// A parsed length as a Duration, or `.OutOfRange` when a Duration does not
+// hold it.
+fn in_range(ns: Int) -> Result<Duration, NumberParseError> {
+    if ns > max_nanos or ns < min_nanos {
+        Err(NumberParseError.OutOfRange)
+    } else {
+        Ok(Duration(ns))
     }
 }
 
@@ -316,7 +315,7 @@ impl Add<Duration, Duration> for Duration {
     //! assert Duration.seconds(1) + Duration.milliseconds(500) == Duration.milliseconds(1500)
     //
     fn add(Duration(a), Duration(b)) -> Duration {
-        Duration(a + b)
+        Duration(nanos_in_range(a + b))
     }
 }
 
@@ -337,7 +336,7 @@ impl Subtract<Duration, Duration> for Duration {
     //! assert Duration.seconds(1) - Duration.seconds(3) == Duration.seconds(-2)
     //
     fn subtract(Duration(a), Duration(b)) -> Duration {
-        Duration(a - b)
+        Duration(nanos_in_range(a - b))
     }
 }
 
@@ -347,7 +346,7 @@ impl Multiply<Int, Duration> for Duration {
     //! assert Duration.seconds(2) * 3 == Duration.seconds(6)
     //
     fn multiply(Duration(ns), rhs: Int) -> Duration {
-        Duration(ns * rhs)
+        Duration(nanos_in_range(ns * rhs))
     }
 }
 
@@ -356,7 +355,7 @@ impl Divide<Int, Duration> for Duration {
     //! assert Duration.seconds(6) / 3 == Duration.seconds(2)
     //
     fn divide(Duration(ns), rhs: Int) -> Duration {
-        Duration(ns / rhs)
+        Duration(nanos_in_range(ns / rhs))
     }
 }
 
@@ -367,7 +366,9 @@ impl Display for Duration {
     //! assert Duration.to_string(Duration.milliseconds(1500)) == "1s500ms"
     //! assert Duration.to_string(Duration.minutes(90)) == "1h30m"
     //! assert Duration.to_string(Duration.nanoseconds(0)) == "0s"
-    //! assert Duration.to_string(Duration.nanoseconds(Int.min_value)) == "-2562047h47m16s854ms775µs808ns"
+    //!
+    //! assert Duration.to_string(Duration.nanoseconds(-9_223_372_036_854_775_808))
+    //!     == "-2562047h47m16s854ms775µs808ns"
     //
     host fn to_string(d: Duration) -> String
 }

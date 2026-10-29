@@ -155,6 +155,40 @@ test "a Decimal SQLite would round is refused when it is written" {
     assert try amounts(db) == []
 }
 
+test "an Int past 64 bits is refused when it is written" {
+    db = try money_db()
+    defer sql.close_quietly(db)
+    top = 9_223_372_036_854_775_807
+
+    assert mismatch(
+        Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${top + 1})")
+    ) == "parameter ?1 is the Int 9223372036854775808, past the signed 64-bit range of an SQLite INTEGER; write its text as a String into a TEXT column"
+
+    assert mismatch(Conn.exec(db, Sql"INSERT INTO m (amount) VALUES (${-top - 2})"))
+        |> String.starts_with?("parameter ?1 is the Int -9223372036854775809,")
+
+    assert try amounts(db) == []
+}
+
+test "the Ints at the ends of the 64-bit range are written and read back" {
+    db = try sqlite.memory()
+    defer sql.close_quietly(db)
+    _ = try Conn.exec(db, Sql"CREATE TABLE n (v INTEGER NOT NULL)")
+
+    _ = try Conn.exec(
+        db,
+        Sql"INSERT INTO n (v) VALUES (${9_223_372_036_854_775_807}), (${-9_223_372_036_854_775_808})",
+    )
+
+    rows = try Conn.query(db, Sql"SELECT v FROM n ORDER BY v")
+    values = rows |> Iter.map(&Row.value(&1, "v")) |> Iter.to_list()
+
+    assert values == [
+        Ok(Value.Int(-9_223_372_036_854_775_808)),
+        Ok(Value.Int(9_223_372_036_854_775_807)),
+    ]
+}
+
 test "a stored value that is not exactly a decimal of the column's scale is refused" {
     db = try money_db()
     defer sql.close_quietly(db)

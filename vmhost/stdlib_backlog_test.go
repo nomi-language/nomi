@@ -50,17 +50,15 @@ var stdlibBacklogCases = []struct{ cause, module, decl string }{
 	{"Byte lists", "bytes", "impl / add"},
 	{"Byte lists", "bytes", "impl / inspect"},
 	// A defaulted std function called short (`Time.new(h, m)`) inside
-	// its own module's test body, the module's once cells (`Int.max_value`)
-	// and bare siblings (`day_nanos`) read there, `Task.spawn_all` over a
+	// its own module's test body, bare siblings (`day_nanos`) read there,
+	// `Task.spawn_all` over a
 	// List source, and `.Completed(42)` where an Outcome<Int> is expected.
 	{"std sibling called bare in its own test", "calendar", "day_nanos"},
 	{"std short call / sibling in a std test", "calendar", "impl / in_zone"},
 	{"std short call / sibling in a std test", "calendar", "impl / new"},
 	{"std short call / sibling in a std test", "calendar", "impl / parse"},
-	{"std once read in a test body", "int", "impl / max_value"},
-	{"std once read in a test body", "int", "impl / min_value"},
-	{"std once read in a test body", "int", "impl / wrapping_add"},
-	{"std once read in a test body", "int", "impl / wrapping_sub"},
+	{"std host fn read in a test body", "int", "impl / wrapping_add"},
+	{"std host fn read in a test body", "int", "impl / wrapping_sub"},
 	{"Task.spawn_all over a List", "tasks", "impl / await_all"},
 	{"dot-variant prelude constructor", "tasks", "impl / outcome"},
 	{"Task.spawn_all over a List", "tasks", "impl / spawn_all"},

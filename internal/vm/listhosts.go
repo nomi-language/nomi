@@ -49,12 +49,16 @@ func listRemoveAtHost(_ *Machine, _ ir.Pos, args []any) (v any, err error) {
 	if !ok {
 		return nil, fmt.Errorf("vm: List.remove_at: operand 1 is %T, want List", args[0])
 	}
-	index, ok := args[1].(int64)
-	if !ok {
+	if !rt.IsInt(args[1]) {
 		return nil, fmt.Errorf("vm: List.remove_at: operand 2 is %T, want Int", args[1])
 	}
 	defer recoverTrap(&err)
-	return rt.ListCellRemoveAt[any, list](xs, index), nil
+	if _, small := args[1].(int64); !small {
+		// An index past int64's range is past any List; the fault names the
+		// index itself, not its clamp.
+		rt.Trap(rt.IndexOutOfRangeValueText("List", args[1], rt.ListCellCount[any, list](xs)))
+	}
+	return rt.ListCellRemoveAt[any, list](xs, rt.IntSaturated(args[1])), nil
 }
 
 // recoverTrap turns rt's trap, raised by an rt kernel a host calls, into

@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 628
-declared-cases 3589
+declared-cases 3594
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -542,9 +542,9 @@ T
 C 04-scalars-and-text/floats_test.nomi
 E 0
 N 10
-H c82cbb211f4f794586e4029bd943b457a1fe455d6e2368decab37ef03e9e69a7
+H b5fac4b1062807afee39b2f299965f32284b5b0eb56f474ace9c241059140930
 T ok <root>/tests/04-scalars-and-text/floats_test.nomi :: floats convert to ints by truncating toward zero
-T ok <root>/tests/04-scalars-and-text/floats_test.nomi :: float to int rejects overflow and special values
+T ok <root>/tests/04-scalars-and-text/floats_test.nomi :: float to int is exact at any size and rejects special values
 T ok <root>/tests/04-scalars-and-text/floats_test.nomi :: float rounding helpers return integer-valued floats
 T ok <root>/tests/04-scalars-and-text/floats_test.nomi :: float rounding can feed int conversion through pipes
 T ok <root>/tests/04-scalars-and-text/floats_test.nomi :: float special values can be produced and classified
@@ -555,13 +555,16 @@ T ok <root>/tests/04-scalars-and-text/floats_test.nomi :: float sign is -1, 0 or
 T ok <root>/tests/04-scalars-and-text/floats_test.nomi :: float min and max order the two zeros and propagate NaN
 T test result: ok. 10 passed, 0 failed
 T
-C 04-scalars-and-text/int_overflow_test.nomi
+C 04-scalars-and-text/int_exact_test.nomi
 E 0
-N 2
-H 6fb8980603da57b9e60f54d48fab15b28e615b09d354b6e950e27b7bffded421
-T ok <root>/tests/04-scalars-and-text/int_overflow_test.nomi :: int abs of the minimum overflows as negating it does
-T ok <root>/tests/04-scalars-and-text/int_overflow_test.nomi :: int modulo by zero traps as the remainder does
-T test result: ok. 2 passed, 0 failed
+N 5
+H 2cbce25f186e796c30b210a72b4a8d48ec31bf29fbabb3c17d5ef08aa1c67e1a
+T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: int arithmetic is exact past 64 bits
+T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: a big value that comes back into range is an ordinary Int again
+T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: big values compare, hash and key maps by value
+T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: big values live in structs, enums and patterns
+T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: int modulo by zero traps as the remainder does
+T test result: ok. 5 passed, 0 failed
 T
 C 04-scalars-and-text/interpolate_composite_test.nomi
 E 0
@@ -590,13 +593,13 @@ T
 C 04-scalars-and-text/ints_test.nomi
 E 0
 N 12
-H 03e56c4b392aabe234173689797c97bfd8422a30eae1467a238029e2bffa1a29
+H 806f8c139f4956ec843f54901ddc447f0221e2e4ce01d68007a2b47cd353c27a
 T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: ints convert to floats
 T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: non-zero refinement validates divisors
 T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: non-zero integers make division total
 T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: modulo takes the sign of the divisor
 T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: remainder takes the sign of the dividend
-T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: modulo of the minimum by minus one is zero
+T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: modulo past 64 bits is exact
 T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: modulo is the dividend less the divisor times the floored quotient
 T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: positive refinement is stricter than non-zero
 T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: positive integers can be used as non-zero divisors
@@ -637,12 +640,12 @@ T
 C 04-scalars-and-text/random_test.nomi
 E 0
 N 6
-H e671c0c5bf06678ad1f84c92ff522daa61ea5e318b67578d86d96172b18affae
+H e18829e5e7cbfe7816cb04f4ce3dc0a1210b4762cc8d39e7c6bc7b2fb15cec30
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: seeded generators produce deterministic values
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: random generators compose dependent draws
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: weighted generators require positive total weight
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: weighted generators reject negative weights
-T ok <root>/tests/04-scalars-and-text/random_test.nomi :: an integer range as wide as Int draws in range
+T ok <root>/tests/04-scalars-and-text/random_test.nomi :: an integer range of any width draws in range
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: a float range wider than a Float can span draws in range
 T test result: ok. 6 passed, 0 failed
 T
@@ -2111,7 +2114,7 @@ T
 C 12-derives-and-standard-interfaces/summable_test.nomi
 E 0
 N 9
-H 45b2e63f43cb87b81933980e541714e888260fd9edb813a101965caf097e2f50
+H 8518f4d5fbc7fa029e1ec85d34e89056a85cd6b479d7934c6e94a538bdfb52da
 T ok <root>/tests/12-derives-and-standard-interfaces/summable_test.nomi :: each std implementor's empty_sum
 T ok <root>/tests/12-derives-and-standard-interfaces/summable_test.nomi :: adding empty_sum changes nothing
 T ok <root>/tests/12-derives-and-standard-interfaces/summable_test.nomi :: a Decimal sum keeps the widest scale
@@ -2119,7 +2122,7 @@ T ok <root>/tests/12-derives-and-standard-interfaces/summable_test.nomi :: Iter.
 T ok <root>/tests/12-derives-and-standard-interfaces/summable_test.nomi :: summing maps lets a later map win on a shared key
 T ok <root>/tests/12-derives-and-standard-interfaces/summable_test.nomi :: Iter.sum over a Range and a lazy chain
 T ok <root>/tests/12-derives-and-standard-interfaces/summable_test.nomi :: an empty source sums to empty_sum
-T ok <root>/tests/12-derives-and-standard-interfaces/summable_test.nomi :: a sum past the Int range traps as + does
+T ok <root>/tests/12-derives-and-standard-interfaces/summable_test.nomi :: a sum past 64 bits is exact as + is
 T ok <root>/tests/12-derives-and-standard-interfaces/summable_test.nomi :: summing a type that is not Summable is a compile error
 T test result: ok. 9 passed, 0 failed
 T
@@ -3712,10 +3715,10 @@ T nomi run: <root>/tests/exercism/armstrong-numbers/armstrong_numbers.nomi decla
 T
 C exercism/armstrong-numbers/armstrong_numbers_test.nomi
 E 0
-N 9
-H 7782ea2b67f2f6f0f419a5f995e14c6128d2879e8babe5121da5be6796633289
-T ok <root>/tests/exercism/armstrong-numbers/armstrong_numbers_test.nomi :: recognizes Armstrong numbers (9 cases)
-T test result: ok. 9 passed, 0 failed
+N 11
+H 20a66f8084a5d6fb57b1a98fd85e9060655c4fdba10d121400dbb1129ddc9cac
+T ok <root>/tests/exercism/armstrong-numbers/armstrong_numbers_test.nomi :: recognizes Armstrong numbers (11 cases)
+T test result: ok. 11 passed, 0 failed
 T
 C exercism/atbash-cipher/atbash_cipher.nomi
 E 1

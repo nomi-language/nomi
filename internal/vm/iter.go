@@ -42,11 +42,10 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		return err
 	}
 	if n.Op() == ir.IterFrom {
-		start, ok := src.(int64)
-		if !ok {
+		if !rt.IsInt(src) {
 			return fmt.Errorf("vm: Iter.from reads %T, not an Int", src)
 		}
-		fr.write(n.Dst(), rt.SeqMap(rt.SeqFrom(start), func(_ *rt.Frame, i int64) any { return int64(i) }))
+		fr.write(n.Dst(), rt.SeqFromInt(src))
 		return nil
 	}
 	if n.Op() == ir.IterRepeat {
@@ -288,11 +287,10 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		if err != nil {
 			return err
 		}
-		count, ok := arg.(int64)
-		if !ok {
+		if !rt.IsInt(arg) {
 			return fmt.Errorf("vm: take requires an Int count")
 		}
-		fr.write(n.Dst(), rt.SeqTake(seq, count))
+		fr.write(n.Dst(), rt.SeqTake(seq, rt.IntSaturated(arg)))
 	case ir.IterSort, ir.IterSortWith:
 		arg, err := fr.read(n.Arg(1))
 		if err != nil {
@@ -401,11 +399,10 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		if err != nil {
 			return err
 		}
-		index, ok := arg.(int64)
-		if !ok {
+		if !rt.IsInt(arg) {
 			return fmt.Errorf("vm: Iter.get requires an Int index")
 		}
-		fr.write(n.Dst(), maybeOf(rt.SeqGet(fr.runtime, seq, index)))
+		fr.write(n.Dst(), maybeOf(rt.SeqGet(fr.runtime, seq, rt.IntSaturated(arg))))
 	case ir.IterPartition:
 		callback, err := fr.read(n.Arg(1))
 		if err != nil {
@@ -489,10 +486,10 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		if err != nil {
 			return err
 		}
-		count, ok := arg.(int64)
-		if !ok {
+		if !rt.IsInt(arg) {
 			return fmt.Errorf("vm: %s requires an Int", n.Op())
 		}
+		count := rt.IntSaturated(arg)
 		if n.Op() == ir.IterDrop {
 			fr.write(n.Dst(), rt.SeqDrop(seq, count))
 		} else {
@@ -683,11 +680,11 @@ func (m *Machine) rangeView(fr *frame, n *ir.Iter, src any) error {
 			return fmt.Errorf("vm: range view operand 3 is %T, not its distance function", v)
 		}
 		count = func(runtime *rt.Frame) rt.Maybe[int64] {
-			return rt.RangeKnownCount(runtime, r, func(runtime *rt.Frame, a, b any) rt.Ordering {
+			return rt.RangeCount64(rt.RangeKnownCount(runtime, r, func(runtime *rt.Frame, a, b any) rt.Ordering {
 				return iterOrdering(m.iterInvoke(cmp, runtime, a, b), "range comparator")
-			}, func(runtime *rt.Frame, a, b any) rt.Maybe[int64] {
+			}, func(runtime *rt.Frame, a, b any) rt.Maybe[any] {
 				return rangeSteps(m.iterInvoke(steps, runtime, a, b))
-			})
+			}))
 		}
 	}
 	fr.write(n.Dst(), sourceView(rt.RangeSeq(r, func(runtime *rt.Frame, a, b any) rt.Ordering {
@@ -758,7 +755,7 @@ func (m *Machine) userView(fr *frame, n *ir.Iter, src any) error {
 			return fmt.Errorf("vm: user source view operand 2 is %T, not its known_count", v)
 		default:
 			count = func(runtime *rt.Frame) rt.Maybe[int64] {
-				return rangeSteps(m.iterInvoke(kc, runtime, src))
+				return rt.RangeCount64(rangeSteps(m.iterInvoke(kc, runtime, src)))
 			}
 		}
 	}

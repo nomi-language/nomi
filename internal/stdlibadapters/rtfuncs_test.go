@@ -250,7 +250,16 @@ func hostArgText(args []any) string {
 
 // --- argument sets -------------------------------------------------------------
 
-func hInt(n int64) any       { return n }
+func hInt(n int64) any { return n }
+
+// hBig is an Int past int64's range, in base 10.
+func hBig(text string) any {
+	v, ok := rt.ParseIntValue(text)
+	if !ok {
+		panic("not an Int: " + text)
+	}
+	return v
+}
 func hFloat(x float64) any   { return x }
 func hStr(s string) any      { return s }
 func hBytes(s string) any    { return rt.Bytes(s) }
@@ -375,7 +384,9 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"strings.String.to_bytes":           unary(strs...),
 		"strings.String.slice":              slice,
 		"strings.String.replace_in":         cases(args(hStr("-"), hStr("a-b-c"), hStr("+")), args(hStr(""), hStr("aaa"), hStr("x")), args(hStr(""), hStr(""), hStr("y")), args(hStr("l"), hStr("héllo"), hStr("L"))),
-		"int.Int.to_byte":                   unary(hInt(-1), hInt(0), hInt(255), hInt(256), hInt(math.MinInt64)),
+		"int.Int.to_byte":                   unary(hInt(-1), hInt(0), hInt(255), hInt(256), hInt(math.MinInt64), hBig("18446744073709551616")),
+		"duration.nanos_in_range":           unary(hInt(0), hInt(math.MaxInt64), hInt(math.MinInt64), hBig("9223372036854775808"), hBig("-9223372036854775809")),
+		"instant.nanos_in_range":            unary(hInt(0), hInt(math.MaxInt64), hBig("9223372036854775808")),
 		"bytes.Byte.to_int":                 unary(hByte(0), hByte(127), hByte(255)),
 		"bytes.Bytes.length":                unary(blobs...),
 		"bytes.Bytes.to_string":             unary(blobs...),
@@ -625,6 +636,8 @@ func canonText(v rt.Value, shapeOnly bool) string {
 	switch x := v.(type) {
 	case int64:
 		return scalar("Int", fmt.Sprint(x))
+	case *rt.BigInt:
+		return scalar("Int", x.String())
 	case float64:
 		if math.IsNaN(x) {
 			return scalar("Float", "NaN")

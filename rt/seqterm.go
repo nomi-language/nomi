@@ -156,10 +156,10 @@ func SeqEach[T, U any](fr *Frame, src Seq[T], f func(fr *Frame, item T) U) Unit 
 // from its cached length by ListCount, which internal/irbuild chooses from the
 // source's static kind.
 //
-// The counter is `n++` and not CheckedAdd, and unlike FromEach's `n++` this is
-// not even a reachable divergence: every increment costs one yield, so tripping
-// Nomi's Int overflow trap would take 2^63 elements. std's `acc + 1` would trap
-// there and this would wrap; no program can reach the disagreement.
+// The counter is an int64 `n++`, where std's `acc + 1` is an Int that grows
+// past 64 bits. That is not a reachable divergence: every increment costs one
+// yield, so the counter would take 2^63 elements to wrap, and no program can
+// reach the disagreement.
 func SeqCount[T any](fr *Frame, src Seq[T]) int64 {
 	if known := SeqKnownCount(fr, src); known.Tag == 1 {
 		return known.Some

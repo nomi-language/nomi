@@ -187,7 +187,13 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
 - **VM.** `internal/vm` compiles each `ir.Func` to a flat `[]uint32` bytecode
   with three typed register banks (word, string, reference). Values are `rt`
   values: scalars, `*rt.Record` for structs, enums, tuples and the like, and
-  `rt`'s persistent collections. Tail calls replace the caller's activation.
+  `rt`'s persistent collections. An `Int` is exact at any size: one that fits
+  int64 is the word itself, and a larger one (`*rt.BigInt`) is the word
+  `rt.BigWord` with its value in the word bank's shadow (`regStack.b`) or a
+  record's big slots; every path that writes an Int word writes its shadow,
+  and each Int opcode's fast path stays on int64
+  (docs/implementation-notes.md, "Int: exact at any size"). Tail calls
+  replace the caller's activation.
   Interface dispatch selects an impl body by the runtime type name of the
   declared `self` operand. A value whose runtime type names no impl (a std
   container, a value widened into an `embeds` variant) is boxed where it
@@ -224,8 +230,9 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   program's input and output. The VS Code extension and the Neovim plugin
   start it; `nomi-lsp`'s Debug lenses name `nomi.debugTest` and
   `nomi.debugMain`.
-- **rt.** The runtime library holds collections, checked arithmetic and its
-  trap text, Float semantics, hashing, equality, rendering, the task and
+- **rt.** The runtime library holds collections, exact Int arithmetic (int64
+  while a value fits, `math/big` past it, `rt/bigint.go`), Float semantics,
+  hashing, equality, rendering, the task and
   supervisor runtime, and the test reporter. It links no front end
   (`TestRuntimeArtifactLinksNoFrontEnd`) and imports nothing outside the
   standard library, `uniseg` and itself (`TestRuntimeImportsOnlyItsAllowlist`).
@@ -1043,7 +1050,10 @@ shared std module imports needs none of that: add its name to
 files (`std/uuid` is).
 
 `TestGeneratedFileIsCurrent` fails until you regenerate, and generation refuses
-a row whose Go signature does not match its declaration. An adapter returning a
+a row whose Go signature does not match its declaration. A Go parameter or
+result for a Nomi `Int` is `rt.Int` when the function handles an Int of any
+size, and `int64` when it needs a machine integer, where the adapter refuses
+an Int past its range. An adapter returning a
 Nomi struct must build it with the declared type's descriptor, or every impl
 lookup on it misses.
 

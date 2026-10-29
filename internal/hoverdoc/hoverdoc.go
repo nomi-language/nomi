@@ -1945,7 +1945,7 @@ func renderTryOpHover(sym *analysis.Symbol) string {
 func renderConstValue(node ast.Node) string {
 	switch n := node.(type) {
 	case *ast.IntLit:
-		return fmt.Sprintf("%d", n.Value)
+		return n.Decimal()
 	case *ast.FloatLit:
 		return fmt.Sprintf("%g", n.Value)
 	case *ast.DecimalLit:

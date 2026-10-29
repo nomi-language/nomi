@@ -312,8 +312,9 @@ var pureCrossings = map[string]bool{
 	// decimal.Decimal.divide, round and sqrt are not here: their cost is their
 	// scale operand. decimal.Decimal.pow is not either: its cost is its
 	// exponent.
-	"duration.Duration.to_string": true, "code_points.Codepoint.to_string": true,
-	"code_points.Codepoint.letter?": true, "code_points.Codepoint.whitespace?": true,
+	"duration.Duration.to_string": true, "duration.nanos_in_range": true, "instant.nanos_in_range": true,
+	"code_points.Codepoint.to_string": true,
+	"code_points.Codepoint.letter?":   true, "code_points.Codepoint.whitespace?": true,
 	"code_points.Codepoint.upper?": true, "code_points.Codepoint.lower?": true, "int.Int.to_codepoint": true,
 	"json.Json.decode": true, "json.Json.encode": true, "json.Json.to_dynamic": true,
 	"dynamic.Dynamic.field": true, "dynamic.Dynamic.index": true, "dynamic.Dynamic.path": true,

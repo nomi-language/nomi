@@ -138,25 +138,24 @@ fn main() {
     io.print(show_ints(Iter.to_list(5..1)))
     io.print(show_ints(Iter.to_list(5..=1)))
 
-    // --- 4. SATURATION: the last element is YIELDED, not dropped ------------
-    // `Discrete.next(Int.max_value)` is None, and std yields `r.start` one last
-    // time rather than stopping. Rendered as an OFFSET from max_value so the
-    // output does not depend on the platform's Int width being printed in full.
-    // Inclusive gets three elements and exclusive two — the same polarity
-    // distinction, at the one place where the walk exits through the SATURATION
-    // branch instead of the bound branch.
+    // --- 4. PAST 64 BITS: a range walks across the boundary ----------------
+    // An Int has no largest value, so `Discrete.next` always answers and a
+    // range ends at its bound, past 2^63 as anywhere else. Rendered as an
+    // OFFSET from the bound. Inclusive gets three elements and exclusive two.
+    top = 9_223_372_036_854_775_808
+
     io.print(
         show_ints(
-            Int.max_value - 2..=Int.max_value
-            |> Iter.map(&(Int.max_value - &1))
+            top - 2..=top
+            |> Iter.map(&(top - &1))
             |> Iter.to_list()
         )
     )
 
     io.print(
         show_ints(
-            Int.max_value - 2..Int.max_value
-            |> Iter.map(&(Int.max_value - &1))
+            top - 2..top
+            |> Iter.map(&(top - &1))
             |> Iter.to_list()
         )
     )

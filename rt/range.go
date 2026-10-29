@@ -157,21 +157,37 @@ func RangeContainsFloat(r Range[float64], n float64) bool {
 //     and `1..=5` is 5, and `steps_between` may answer `None` — which is a
 //     legitimate "I cannot say without walking" from the element type and is
 //     passed through rather than converted to a walk.
-func RangeKnownCount[T any](fr *Frame, r Range[T], cmp func(fr *Frame, a, b T) Ordering, steps func(fr *Frame, a, b T) Maybe[int64]) Maybe[int64] {
+//
+// The count is an Int value of any size: `1..=Int.pow(10, 30)` has 10^30
+// elements, and known_count says so. A sequence's own count protocol counts in
+// int64 (Seq.Count), and RangeCount64 is this answer there.
+func RangeKnownCount[T any](fr *Frame, r Range[T], cmp func(fr *Frame, a, b T) Ordering, steps func(fr *Frame, a, b T) Maybe[Value]) Maybe[Value] {
 	if r.End.Tag != TagSome {
-		return None[int64]()
+		return None[Value]()
 	}
 	if OrderingRank(cmp(fr, r.Start, r.End.Some)) > 0 {
-		return Some[int64](0)
+		return Some[Value](int64(0))
 	}
 	n := steps(fr, r.Start, r.End.Some)
 	if n.Tag != TagSome {
-		return None[int64]()
+		return None[Value]()
 	}
 	if r.Inclusive {
-		return Some(n.Some + 1)
+		return Some(IntAdd(n.Some, int64(1)))
 	}
 	return n
+}
+
+// RangeCount64 is a range's known count as Seq.Count answers it, in int64. A
+// count past int64's range declines, as an element type that cannot say
+// does: no run reaches the end of such a range.
+func RangeCount64(n Maybe[Value]) Maybe[int64] {
+	if n.Tag == TagSome {
+		if c, ok := n.Some.(int64); ok {
+			return Some(c)
+		}
+	}
+	return None[int64]()
 }
 
 // RangeEachWhile is `impl Iter for Range<T> where T: Discrete`'s `each_while`.

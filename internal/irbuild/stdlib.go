@@ -360,7 +360,8 @@ func hostCallName(rv reflect.Value) (call, pkg string) {
 // Anything else answers kindInvalid.
 func kindOfGoType(t reflect.Type) kind {
 	switch t {
-	case reflect.TypeFor[int64]():
+	case reflect.TypeFor[int64](), reflect.TypeFor[rt.Int]():
+		// An int64 takes an Int that fits it, and rt.Int any Int.
 		return kindInt
 	case reflect.TypeFor[float64]():
 		return kindFloat

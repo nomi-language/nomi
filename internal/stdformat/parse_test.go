@@ -23,7 +23,7 @@ func errText(e rt.NumberParseError) string {
 	return fmt.Sprintf("tag %d", e.Tag)
 }
 
-func intResult(r rt.Result[int64, rt.NumberParseError]) string {
+func intResult(r rt.Result[rt.Int, rt.NumberParseError]) string {
 	if r.Tag == rt.TagOk {
 		return fmt.Sprint(r.Ok)
 	}
@@ -170,7 +170,7 @@ func TestFormatThenParseRoundTrips(t *testing.T) {
 	for _, loc := range locales {
 		for _, n := range ints {
 			for _, grouping := range []bool{true, false} {
-				text := FFIFormatInt(fr, loc, n, grouping, 1)
+				text := FFIFormatInt(fr, loc, rt.SmallInt(n), grouping, 1)
 				for _, lenient := range []bool{false, true} {
 					if got := intResult(FFIParseInt(fr, text, loc, lenient)); got != fmt.Sprint(n) {
 						t.Errorf("%s: %d formats as %q, which parses (lenient %v) as %s", loc, n, text, lenient, got)

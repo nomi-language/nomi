@@ -81,6 +81,8 @@ func DisplayText(v any) string {
 	switch x := v.(type) {
 	case int64:
 		return FormatInt(x)
+	case *BigInt:
+		return x.String()
 	case float64:
 		return FormatFloat(x)
 	case bool:
@@ -284,6 +286,8 @@ func DebugText(v any, hook DebugHook) (string, error) {
 		return DecimalInspect(t), nil
 	case int64:
 		return FormatInt(t), nil
+	case *BigInt:
+		return t.String(), nil
 	case float64:
 		return FormatFloat(t), nil
 	case bool:

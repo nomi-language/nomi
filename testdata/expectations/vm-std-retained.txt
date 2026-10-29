@@ -460,6 +460,7 @@ duration.nomi:duration.Duration.clock default 2	ran
 duration.nomi:duration.Duration.format arity 2	ran
 duration.nomi:duration.Duration.format default 3	ran
 duration.nomi:fraction	ran
+duration.nomi:in_range	ran
 duration.nomi:mark	ran
 duration.nomi:number	ran
 duration.nomi:parts	ran

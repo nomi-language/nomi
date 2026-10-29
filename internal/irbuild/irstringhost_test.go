@@ -49,7 +49,7 @@ fn main() {
   io.inspect(parse("0x10"))
   io.inspect(parse("-9223372036854775808"))
 }
-`, "jane\nADA LOVELACE\nTrue\nSome(42)\nNone\nNone\nNone\nSome(-9223372036854775808)\n")
+`, "jane\nADA LOVELACE\nTrue\nSome(42)\nNone\nSome(9223372036854775808)\nNone\nSome(-9223372036854775808)\n")
 }
 
 func TestIRStringHost_EffectsAndSiblingCaller(t *testing.T) {

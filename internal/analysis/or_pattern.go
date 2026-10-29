@@ -189,7 +189,7 @@ func patternText(n ast.Node) string {
 		if p.Lexeme != "" {
 			return p.Lexeme
 		}
-		return strconv.FormatInt(p.Value, 10)
+		return p.Decimal()
 	case *ast.FloatLit:
 		if p.Lexeme != "" {
 			return p.Lexeme

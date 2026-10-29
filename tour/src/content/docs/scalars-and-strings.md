@@ -39,6 +39,38 @@ dbg line 8: True and !False = True
 Arithmetic and comparisons work as in most languages. The logical operators
 are `and`, `or` and `!`.
 
+## Int — exact at any size
+
+```nomi-run
+fn main() {
+    dbg 9_223_372_036_854_775_807 + 1
+    dbg Int.pow(2, 100)
+    dbg Iter.product(1..=25)
+    dbg Int.pow(10, 30) / 7
+}
+
+```
+<!-- expect
+dbg line 2: 9_223_372_036_854_775_807 + 1 = 9223372036854775808
+dbg line 3: Int.pow(2, 100) = 1267650600228229401496703205376
+dbg line 4: Iter.product(1..=25) = 15511210043330985984000000
+dbg line 5: Int.pow(10, 30) / 7 = 142857142857142857142857142857
+-->
+
+An [`Int`](/reference/int/) holds a whole number of any size, and its
+arithmetic is exact: `+`, `-` and `*` never overflow, and a number grows
+past 64 bits when it needs to. A number that fits in 64 bits costs what a
+machine integer costs, so ordinary counting stays fast. An integer literal
+may have any number of digits.
+
+Some places hold a fixed number of bits, and there a number that does not
+fit is an error rather than a wrong number. A list index past any list is
+out of range. A [`Duration`](/reference/duration/) holds about 292 years.
+A Go function that takes an `int64` refuses a larger `Int` with an error
+that names the function, and so does an SQLite `INTEGER` column. For 64-bit
+modular arithmetic, as hashes and checksums use, `Int.wrapping_add`,
+`Int.wrapping_sub` and `Int.wrapping_mul` keep the low 64 bits.
+
 ## Number literal forms
 
 ```nomi-run

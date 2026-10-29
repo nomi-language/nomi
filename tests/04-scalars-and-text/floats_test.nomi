@@ -5,9 +5,13 @@ test "floats convert to ints by truncating toward zero" {
     assert Float.to_int(0.0) == Some(0)
 }
 
-test "float to int rejects overflow and special values" {
-    assert Float.to_int(1000000000000000000000000000000.0) == None
-    assert Float.to_int(-1000000000000000000000000000000.0) == None
+test "float to int is exact at any size and rejects special values" {
+    assert Float.to_int(1000000000000000000000000000000.0)
+        == Some(1_000_000_000_000_000_019_884_624_838_656)
+
+    assert Float.to_int(-1000000000000000000000000000000.0)
+        == Some(-1_000_000_000_000_000_019_884_624_838_656)
+
     assert Float.to_int(Float.nan()) == None
     assert Float.to_int(Float.positive_infinity()) == None
     assert Float.to_int(Float.negative_infinity()) == None

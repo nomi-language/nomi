@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 398
+records 393
 declared-cases 0
 failing 84
 C assert_subject_test.nomi@52b656b5ada294aa
@@ -4410,10 +4410,10 @@ T parse_error = line 1, col 10: unexpected `{` in pattern
 T type_error = line 2, col 16: type mismatch: expected Int, got String
 T no_target = no hover target at line 4, col 1
 T
-C internal/irbuild/testdata/compiler_run.nomi@fbbfca3d0ca337b6
+C internal/irbuild/testdata/compiler_run.nomi@167d4d050d94f62e
 E 0
 N 0
-H 2577ddb20ce2e75dc401943ebeb061f1c8b5d37cac11e61bae60e5211d44ae89
+H b20b0d1d51ec4d5424a0b232b39953ec235bc198f42041541cc040368ed38a54
 T plain = [hi
 T ]
 T order = [a
@@ -4425,7 +4425,7 @@ T ]
 T parse = ERR line 1, col 11: expected '}' to close block
 T analysis = ERR analysis errors:
 T   line 2, col 7: undefined variable 'missing'
-T trap = ERR line 4: integer overflow: 9223372036854775807 + 1
+T trap = ERR line 5: division by zero
 T trap_after_print = ERR line 5: division by zero
 T assert_fail = ERR line 4: assertion failed
 T stdlib = [x
@@ -4774,10 +4774,10 @@ T       r
 T         = #Rev{alpha: 2, zeta: 1}
 T test result: FAILED. 1 passed, 1 failed
 T
-C internal/irbuild/testdata/decimal.nomi@3df30845f91d80d6
+C internal/irbuild/testdata/decimal.nomi@013f73fd739676cf
 E 1
 N 0
-H ec3e6a57ca80527803f2c89b71c6623739fff37a65226ee991e9cf5c2a2c245d
+H d31b156b6528c8fca0b4dcb1973b37804a8b623447926626d62de8a1c9484375
 T ok <dir>/decimal.nomi :: literals keep their scale and render it
 T ok <dir>/decimal.nomi :: arithmetic is exact, which is what a Float cannot be
 T ok <dir>/decimal.nomi :: equality is scale-insensitive while scale is significant
@@ -4788,11 +4788,11 @@ T ok <dir>/decimal.nomi :: normalize strips fractional zeros only
 T ok <dir>/decimal.nomi :: every rounding mode, on a tie and on both signs
 T ok <dir>/decimal.nomi :: divide rounds at a named scale
 T ok <dir>/decimal.nomi :: conversions are explicit and total only where they can be
-T ok <dir>/decimal.nomi :: Int64's boundary round-trips, and one step past it does not
+T ok <dir>/decimal.nomi :: Int64's boundary round-trips, and so does a step past it
 T ok <dir>/decimal.nomi :: min and max pick by value, not by scale
 T ok <dir>/decimal.nomi :: a decimal literal pattern matches by value, not by scale
 T FAIL <dir>/decimal.nomi :: a failing Decimal comparison renders both operands
-T   line 260: assertion failed
+T   line 248: assertion failed
 T     assert left == right
 T     values:
 T       left
@@ -6737,14 +6737,6 @@ T   line 104: assertion failed
 T     assert #Priority{level: 9} < #Priority{level: 1}
 T test result: FAILED. 5 passed, 1 failed
 T
-C internal/irbuild/testdata/overflow.nomi@fb793958ad1908d3
-E 1
-N 0
-H 89ce0d6f9540aa568e7ef8353ef96a4aefd879c0f3ca0c473d0394aa8e361f51
-T before
-T --- stderr ---
-T line 4: integer overflow: 9223372036854775807 + 1
-T
 C internal/irbuild/testdata/pattern_assert.nomi@576ecc97425b2852
 E 1
 N 0
@@ -7178,7 +7170,7 @@ H 4ff5f12ba4d28d29fcee8a449e73034b0ec4f7a2134aefd130f4c2e296216f05
 T label=staged
 T tier=7
 T
-C internal/irbuild/testdata/ranges.nomi@d53df46aba55bef5
+C internal/irbuild/testdata/ranges.nomi@325acdc59fad0330
 E 0
 N 0
 H a70248c59fc13f38a409040f940d68d8b2ea979d8787ccdefd975015a12d5649
@@ -7311,25 +7303,20 @@ T geo nan:     True
 T local same:  True
 T local diff:  False
 T
-C internal/irbuild/testdata/scalar_operator_traps.nomi@8b289dff77a3c952
+C internal/irbuild/testdata/scalar_operator_traps.nomi@ad594de0344d838c
 E 1
 N 0
-H 6e2a9594012e1a59eecdeb81ec3e84cf6133ca1a131015d391b7037b3347ca2b
+H d9e15fbb3c01b6bc683253c10bc9ca75148c10b310111f5398e982693d3688c8
 T ok <dir>/scalar_operator_traps.nomi :: the written-out impls agree on every non-trapping answer
+T ok <dir>/scalar_operator_traps.nomi :: the written-out impls are exact past 64 bits, as the operators are
 T ok <dir>/scalar_operator_traps.nomi :: a Float divide by zero is IEEE and does not trap
-T FAIL <dir>/scalar_operator_traps.nomi :: an impl-form Add overflow blames the call's own line
-T   line 37: integer overflow: 9223372036854775807 + 1
-T FAIL <dir>/scalar_operator_traps.nomi :: an operator Add overflow blames the operator's own line
-T   line 42: integer overflow: 9223372036854775807 + 1
 T FAIL <dir>/scalar_operator_traps.nomi :: an impl-form Divide by zero blames the call's own line
-T   line 46: division by zero
+T   line 38: division by zero
 T FAIL <dir>/scalar_operator_traps.nomi :: an operator divide by zero blames the operator's own line
-T   line 50: division by zero
-T FAIL <dir>/scalar_operator_traps.nomi :: an impl-form Subtract overflow blames the call's own line
-T   line 58: integer overflow: -9223372036854775807 - 2
-T FAIL <dir>/scalar_operator_traps.nomi :: an impl-form Multiply overflow blames the call's own line
-T   line 63: integer overflow: 9223372036854775807 * 2
-T test result: FAILED. 2 passed, 6 failed
+T   line 42: division by zero
+T FAIL <dir>/scalar_operator_traps.nomi :: an operator remainder by zero blames the operator's own line
+T   line 46: division by zero
+T test result: FAILED. 3 passed, 3 failed
 T
 C internal/irbuild/testdata/seed_function_value.nomi@aac4d61b6ea2c7f7
 E 0
@@ -7743,24 +7730,6 @@ T zero
 T positive PositiveInt(3)
 T not positive
 T
-C internal/irbuild/testdata/std_once_int_limits.nomi@f55e0da7136d7d2e
-E 1
-N 0
-H 861ab8832c8feb884e4d7e5104e102071af15394e23bada870625b425d871a5e
-T 9223372036854775807
-T -9223372036854775808
-T True
-T -1
-T None
-T Some(1)
-T None
-T None
-T Some(8)
-T 2
-T 0
-T --- stderr ---
-T line 22: integer overflow: 9223372036854775807 + 1
-T
 C internal/irbuild/testdata/std_transitive.nomi@cbc421c87f5b95bf
 E 0
 N 0
@@ -7854,21 +7823,21 @@ T inspect float: 2.5
 T hash zero: 0
 T hash int: 7
 T
-C internal/irbuild/testdata/stdlib_trap_abs.nomi@02fc409d7ebd67e6
+C internal/irbuild/testdata/stdlib_trap_deep.nomi@3ac70dabea222373
 E 1
 N 0
-H 5757fff89f3dd9104847d8e80186702d66a61d5849deca855bfec3f049c3b301
+H d98ee471e16db8574b76e25d63c823b0086261a86621cbdd6d8ba2aa2f583270
 T before
 T --- stderr ---
-T line 9: integer overflow: 0 - -9223372036854775808
+T line 15: Duration out of range: 9223372036854775808 nanoseconds is more than a Duration holds, about 292 years either way
 T
-C internal/irbuild/testdata/stdlib_trap_deep.nomi@57da136fcd2c346e
+C internal/irbuild/testdata/stdlib_trap_digits.nomi@987c560c49dbe886
 E 1
 N 0
-H 0f45e27b6c6d223c15b16f7307929dbf2365fb6d17d4fde42fe10b320d4ff7ce
+H 11ed751f517ddcb28b409d457a35c51236969a5e937165f33e83178e57b6f4f6
 T before
 T --- stderr ---
-T line 14: integer overflow: 9223372036854775807 + 1
+T line 9: Int.to_digits: negative number -5
 T
 C internal/irbuild/testdata/stdlib_trap_lambda.nomi@bbec14afb84b1c92
 E 1
@@ -8476,12 +8445,12 @@ T       3 < 2
 T         = False
 T test result: FAILED. 0 passed, 2 failed
 T
-C internal/irbuild/testdata/tests_trap.nomi@b560b9b883bb61d7
+C internal/irbuild/testdata/tests_trap.nomi@918d7419dd91f950
 E 1
 N 0
-H ad7802c41598c9ea8d7bf58854903603960bc634af789b2eafb463e5712d2f8d
-T FAIL <dir>/tests_trap.nomi :: an overflow inside a test
-T   line 5: integer overflow: 9223372036854775807 + 1
+H 3f522fbd0d38769763acc3a3ae8d692ad5862b45c1ba186a8f35df0fc73717a6
+T FAIL <dir>/tests_trap.nomi :: a fault inside a test
+T   line 6: division by zero
 T ok <dir>/tests_trap.nomi :: the next case still runs
 T test result: FAILED. 1 passed, 1 failed
 T
@@ -8501,14 +8470,6 @@ T raw:x = 1
 T raw:y = 2
 T z = 3
 T
-C internal/irbuild/testdata/trap_div.nomi@4d8acbdfa0ef0866
-E 1
-N 0
-H 1616c4a4212fbea0f43d55d4e369a2184e628faf20c5638fbdcd0f2890025b86
-T before
-T --- stderr ---
-T line 4: integer overflow: -9223372036854775808 / -1
-T
 C internal/irbuild/testdata/trap_div_zero.nomi@39c09fe299d33815
 E 1
 N 0
@@ -8517,30 +8478,6 @@ T before
 T --- stderr ---
 T line 4: division by zero
 T
-C internal/irbuild/testdata/trap_mul.nomi@600b2b7e65c766fd
-E 1
-N 0
-H 711b76f8a3150b939572b94cbf268c492d4d175997f68748caeb5d955f5d57f9
-T before
-T --- stderr ---
-T line 4: integer overflow: 9223372036854775807 * 2
-T
-C internal/irbuild/testdata/trap_mul_min.nomi@d13652c32cc2076f
-E 1
-N 0
-H 17777fc6991ccae44b6bd7555541254301f1016b7fe3b9c38e2c42ef2b359efe
-T before
-T --- stderr ---
-T line 4: integer overflow: -9223372036854775808 * -1
-T
-C internal/irbuild/testdata/trap_neg.nomi@6ade20213d64ba75
-E 1
-N 0
-H c71687354d77d0abf97e1cfa26757d5d2934adb5e09ef8595e33b06406c923f6
-T before
-T --- stderr ---
-T line 4: integer overflow: 0 - -9223372036854775808
-T
 C internal/irbuild/testdata/trap_rem_zero.nomi@1be42f87bd348f9b
 E 1
 N 0
@@ -8548,14 +8485,6 @@ H d9e9cec55635611976fa2cacd7987821bbc10ff1260f5fc31d187b0f3b4632d9
 T before
 T --- stderr ---
 T line 4: division by zero
-T
-C internal/irbuild/testdata/trap_sub.nomi@5355ef927f341af1
-E 1
-N 0
-H 295afc05cf9db5c2bb4c212aef8b9687c42e1d0585f784e5c6969c59c3f14c29
-T before
-T --- stderr ---
-T line 4: integer overflow: -9223372036854775808 - 1
 T
 C internal/irbuild/testdata/try_attached.nomi@0d08e9671809708c
 E 1
@@ -9176,10 +9105,40 @@ T 0
 T --- stderr ---
 T line 5: division by zero
 T
-C main.nomi@5425304b7e38a507
+C main.nomi@2507dbc6eddd2a0b
 E 1
 N 0
-H 84e7073f552178dfcbf5cb4b1c2c2ecb745ec89701fd19a301dbee2c837cd475
+H e74119ad4c04372bfb9c7557c8902cd6963f2449a273d72f59a140b3b31b87a3
+S -- main.nomi 105 --
+S import std/io
+S fn divide() -> Int {
+S  zero = 0
+S  Divide.divide(20, zero)
+S }
+S fn main() { io.print(divide()) }
+S
+S
+T --- stderr ---
+T line 4: division by zero
+T
+C main.nomi@3e8d660dea8a0fef
+E 1
+N 0
+H bce7ca7cd54ae9577e128f84f213ae1d1507d37f17c8654d95194a364d14f133
+S -- main.nomi 59 --
+S import std/io
+S fn main() {
+S  io.print(Divide.divide(1, 0))
+S }
+S
+S
+T --- stderr ---
+T line 3: division by zero
+T
+C main.nomi@5425304b7e38a507
+E 0
+N 0
+H 83acd6ec9b70e1b3d1bf22d3451ebba0ea14c2de3fc46dcc761886521b339147
 S -- main.nomi 85 --
 S import std/io
 S fn main() {
@@ -9187,8 +9146,7 @@ S  io.print(Divide.divide((-9223372036854775807 - 1), -1))
 S }
 S
 S
-T --- stderr ---
-T line 3: integer overflow: -9223372036854775808 / -1
+T 9223372036854775808
 T
 C main.nomi@76c7f539508f464a
 E 1
@@ -9280,9 +9238,9 @@ T --- stderr ---
 T line 5: division by zero
 T
 C main.nomi@c246e6661ba77fdc
-E 1
+E 0
 N 0
-H ac88e9aa08fc0b397b3f380e47434a1f5b50f6edba3e1eb4bc388780d473f14b
+H 0d332f4f4049903bb1596fbb361ba0302f4d62d58e4041e348fb5c007d898038
 S -- main.nomi 88 --
 S import std/io
 S fn main() {
@@ -9290,8 +9248,7 @@ S  io.print(Subtract.subtract((-9223372036854775807 - 1), 1))
 S }
 S
 S
-T --- stderr ---
-T line 3: integer overflow: -9223372036854775808 - 1
+T -9223372036854775809
 T
 C main.nomi@c7b49845a5d80199
 E 1
@@ -9329,9 +9286,9 @@ T --- stderr ---
 T line 3: division by zero
 T
 C main.nomi@d7f2d0b2a9b7a649
-E 1
+E 0
 N 0
-H 68f2875ba49c7090e16618b465cc9426e1e66dc7231da6bc87e3eb22d2d44fcf
+H 7825e3d916e0cdbedb4eb0fbd58c11b44e822de73f676d930c9d5249494761c3
 S -- main.nomi 81 --
 S import std/io
 S fn main() {
@@ -9339,13 +9296,12 @@ S  io.print(Multiply.multiply(9223372036854775807, 2))
 S }
 S
 S
-T --- stderr ---
-T line 3: integer overflow: 9223372036854775807 * 2
+T 18446744073709551614
 T
 C main.nomi@db36b08f8ef3e38f
-E 1
+E 0
 N 0
-H 26ca2a086e1fc57e5a8e70f21584b8dff094ee5ceec1aa01e61174058d465ef7
+H 83acd6ec9b70e1b3d1bf22d3451ebba0ea14c2de3fc46dcc761886521b339147
 S -- main.nomi 118 --
 S import std/io
 S fn overflow() -> Int {
@@ -9355,8 +9311,7 @@ S }
 S fn main() { io.print(overflow()) }
 S
 S
-T --- stderr ---
-T line 4: integer overflow: 9223372036854775807 + 1
+T 9223372036854775808
 T
 C main.nomi@eeb35318f0d5d485
 E 1
@@ -9982,7 +9937,7 @@ T ok <dir>/inline_annotations_test.nomi :: annotation mismatches are rejected
 T ok <dir>/inline_annotations_test.nomi :: annotated bindings expose the annotated hover signature
 T test result: ok. 7 passed, 0 failed
 T
-C tests/01-foundations/once_bindings/once_bindings_test.nomi@efe303a7cf234468
+C tests/01-foundations/once_bindings/once_bindings_test.nomi@0565ca285826e732
 E 0
 N 0
 H 35398e1f58e3d2d2065c10f2038e7159668120627ce6f971296cf5d79500ed31

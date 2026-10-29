@@ -1174,21 +1174,15 @@ func (m *Machine) arith(fr *frame, n *ir.Arith) error {
 	case ir.DomainDecimal:
 		return m.decimalArith(fr, n, lhs, rhs)
 	case ir.DomainInt:
-		a, ok := lhs.(int64)
-		if !ok {
+		if !rt.IsInt(lhs) {
 			return fmt.Errorf("vm: %s: an Int operation's left operand is %T",
 				fr.fn.Name(), lhs)
 		}
-		var b int64
-		if n.Op() == ir.OpNeg {
-			// `rt.NegInt` is `SubInt(0, a, line)`, so negation faults on
-			// MinInt64 like the subtraction it performs.
-			a, b = 0, a
-		} else if b, ok = rhs.(int64); !ok {
+		if n.Op() != ir.OpNeg && !rt.IsInt(rhs) {
 			return fmt.Errorf("vm: %s: an Int operation's right operand is %T",
 				fr.fn.Name(), rhs)
 		}
-		v, err := intArith(n, a, b, line)
+		v, err := intArith(n, lhs, rhs, line)
 		if err != nil {
 			return err
 		}
@@ -1241,43 +1235,44 @@ func (m *Machine) arith(fr *frame, n *ir.Arith) error {
 
 // intArith is Nomi's checked Int arithmetic, boxing each fault
 // `ir.Arith.Faults()` reports.
-func intArith(n *ir.Arith, a, b int64, line int) (int64, error) {
-	wraps := n.Overflow() == ir.OverflowWraps
+// intArith is one Int operation over Int values (an int64 or a
+// *rt.BigInt), exact, or modulo 2^64 under OverflowWraps. Only a zero divisor
+// faults.
+func intArith(n *ir.Arith, a, b any, line int) (any, error) {
+	if n.Overflow() == ir.OverflowWraps {
+		x := rt.Wrap64(a)
+		switch n.Op() {
+		case ir.OpAdd:
+			return x + rt.Wrap64(b), nil
+		case ir.OpSub:
+			return x - rt.Wrap64(b), nil
+		case ir.OpMul:
+			return x * rt.Wrap64(b), nil
+		case ir.OpNeg:
+			return -x, nil
+		}
+	}
 	switch n.Op() {
 	case ir.OpAdd:
-		if !wraps && rt.AddOverflows(a, b) {
-			return 0, rt.OverflowError(line, "+", a, b)
-		}
-		return a + b, nil
-	case ir.OpSub, ir.OpNeg:
-		if !wraps && rt.SubOverflows(a, b) {
-			return 0, rt.OverflowError(line, "-", a, b)
-		}
-		return a - b, nil
+		return rt.IntAdd(a, b), nil
+	case ir.OpSub:
+		return rt.IntSub(a, b), nil
+	case ir.OpNeg:
+		return rt.IntNeg(a), nil
 	case ir.OpMul:
-		if !wraps && rt.MulOverflows(a, b) {
-			return 0, rt.OverflowError(line, "*", a, b)
-		}
-		return a * b, nil
+		return rt.IntMul(a, b), nil
 	case ir.OpDiv:
-		if b == 0 {
-			return 0, rt.DivByZeroError(line)
+		if q, ok := rt.IntQuo(a, b); ok {
+			return q, nil
 		}
-		if rt.QuoOverflows(a, b) {
-			// The division case a backend forgets, which is why
-			// `rt.QuoOverflows` exists to say so.
-			return 0, rt.OverflowError(line, "/", a, b)
-		}
-		return a / b, nil
+		return nil, rt.DivByZeroError(line)
 	case ir.OpRem:
-		if b == 0 {
-			return 0, rt.DivByZeroError(line)
+		if r, ok := rt.IntRem(a, b); ok {
+			return r, nil
 		}
-		// Go's `%` answers 0 for MinInt64 % -1 without a panic, and that is
-		// Nomi's answer, so Faults records no overflow here.
-		return a % b, nil
+		return nil, rt.DivByZeroError(line)
 	}
-	return 0, fmt.Errorf("vm: no such Int operator %s", n.Op())
+	return nil, fmt.Errorf("vm: no such Int operator %s", n.Op())
 }
 
 // constValue is the rt value of one constant.
@@ -1288,6 +1283,9 @@ func constValue(c *ir.Const) (any, error) {
 	case ir.ConstBool:
 		return c.Bool(), nil
 	case ir.ConstInt:
+		if big := c.Big(); big != nil {
+			return rt.IntFromBig(big), nil
+		}
 		return c.Int(), nil
 	case ir.ConstFloat:
 		return c.Float(), nil
