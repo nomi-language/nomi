@@ -544,10 +544,12 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 		if mod != "" && bl.stdModuleInterface(mod, owner) {
 			// `display.Display.to_string(x)`: a std interface named
 			// through its module is the interface the bare `Display`
-			// names, which the interface route dispatches, unless this
-			// file declares a type or interface of that name.
+			// names, which the interface route dispatches. Where this
+			// file declares a type or interface of that name, the bare
+			// name is that declaration, so the call is resolved from the
+			// interface's own.
 			if !bl.g.stdOwnerUnshadowed(owner) {
-				return no()
+				return bl.stdModuleIfaceCall(t, mod, owner, method)
 			}
 		} else if mod != "" {
 			if v, rk, mobile, ok, handled := bl.stdModuleOwnerCall(t, mod, owner, method, bl.g.stdOwnerUnshadowed(owner)); handled {
@@ -952,7 +954,7 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 	if d, isIface := bl.g.ifaceNamed(owner); isIface && d != nil {
 		return bl.concreteInterfacePlan(t, args, d, method)
 	}
-	if p := bl.foreignIfacePlan(t, args, owner, method); p != nil {
+	if p := bl.foreignIfacePlan(t, args, owner, method, nil); p != nil {
 		return p
 	}
 	k := bl.g.qualifierKind(owner)
@@ -1901,6 +1903,107 @@ func (bl *irScalarBuilder) qualDottedOwner(n ast.Node) (owner, stdModule string,
 func (bl *irScalarBuilder) stdModuleInterface(mod, name string) bool {
 	sym := stdDeclaringSymbol(bl.g.fa, "std/"+mod, name)
 	return sym != nil && sym.Kind == analysis.SymbolInterface
+}
+
+// stdModuleIfaceCall lowers `mod.Iface.method(args)`, a function of std
+// module mod's interface Iface, in a file whose own type, template or
+// interface takes the name Iface (`calendar.DateParts.year(d)` beside a
+// `struct DateParts`). The bare spelling's route reads the owner through
+// this file's tables, where the name is that declaration, so this call is
+// resolved from the interface's declaration instead: the program's impl of
+// that interface the call selects, else the module's own impl for a std
+// receiver.
+func (bl *irScalarBuilder) stdModuleIfaceCall(t *ast.Call, mod, iface, method string) (ir.Temp, kind, bool, bool) {
+	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
+	decl := stdDeclaringSymbol(bl.g.fa, "std/"+mod, iface)
+	if decl == nil || decl.Kind != analysis.SymbolInterface || decl.Node == nil {
+		return no()
+	}
+	args := bl.irQualLowerArgs(t)
+	if !args.ok || len(args.kinds) == 0 {
+		return no()
+	}
+	plan := bl.ifaceImplPlanOf(t, args, decl.Node, iface, method)
+	if plan == nil {
+		plan = bl.stdModuleIfacePlan(t, args, mod, iface, method)
+	}
+	if plan == nil {
+		return no()
+	}
+	return bl.qualEmit(t, args, plan)
+}
+
+// ifaceImplPlanOf plans the call of a program's impl of the interface
+// declared at ifaceDecl, spelled iface in the impl tables: this file's impl
+// the call's signature selects (foreignIfacePlan), or another file's for the
+// receiver operand. An impl of another interface of the same name is not
+// one.
+func (bl *irScalarBuilder) ifaceImplPlanOf(t *ast.Call, args irQualArgs, ifaceDecl ast.Node, iface, method string) *irQualPlan {
+	if p := bl.foreignIfacePlan(t, args, iface, method, ifaceDecl); p != nil {
+		return p
+	}
+	recv := args.kinds[0]
+	if recv.tag != tagNamed || recv.def == nil {
+		return nil
+	}
+	site := bl.g.siblingImplSite(recv.def, method, iface)
+	if site == nil || site.unit < 0 || bl.g.reg == nil || site.unit >= len(bl.g.reg.gens) ||
+		!implsInterface(bl.g.reg.gens[site.unit], site.block, ifaceDecl) {
+		return nil
+	}
+	return bl.qualSiblingIfaceImplPlan(t, args, recv.def, method, iface)
+}
+
+// implsInterface reports whether ib, an impl block of the file og lowers,
+// implements the interface declared at ifaceDecl: the declaration the
+// checker resolved its header to, or for a header the front end wrote (a
+// `derive`), whose position holds no reference to an interface, the
+// declaration its name has in that file's scope.
+func implsInterface(og *gen, ib *ast.ImplBlock, ifaceDecl ast.Node) bool {
+	if og == nil || og.fa == nil || ib == nil || ib.Interface == nil {
+		return false
+	}
+	scope := og.fa.ModuleScope
+	te := ib.Interface
+	if q, qualified := te.(*ast.QualifiedType); qualified {
+		scope = qualifierScope(og.fa, &ast.Ident{Name: q.Module, Line: q.ModuleLine, Col: q.ModuleCol})
+		te = q.Member
+	}
+	var name string
+	var line, col int
+	switch h := te.(type) {
+	case *ast.SimpleType:
+		name, line, col = h.Name, h.Line, h.Col
+	case *ast.GenericType:
+		name, line, col = h.Name, h.Line, h.Col
+	default:
+		return false
+	}
+	sym := resolveSymbol(og.fa.References[analysis.Pos{Line: line, Col: col}])
+	if sym == nil || sym.Kind != analysis.SymbolInterface {
+		sym = resolvedScopeSymbol(scope, name)
+	}
+	return sym != nil && sym.Node == ifaceDecl
+}
+
+// stdModuleIfacePlan plans the call of std module mod's own impl of its
+// interface iface for a std receiver, from that module's functions only.
+func (bl *irScalarBuilder) stdModuleIfacePlan(t *ast.Call, args irQualArgs, mod, iface, method string) *irQualPlan {
+	if bl.g.std == nil {
+		return nil
+	}
+	var fs []*stdFunc
+	for _, f := range bl.g.std.byIface[iface+"."+method][args.kinds[0]] {
+		if f.module == mod {
+			fs = append(fs, f)
+		}
+	}
+	f := stdPick(fs, args.kinds)
+	p := bl.stdFuncPlan(t, args, f)
+	if p == nil {
+		p = bl.shadowedIfacePlan(t, args, f)
+	}
+	return p
 }
 
 // stdModuleOwnerCall lowers `mod.Owner.method(args)`, the method std module

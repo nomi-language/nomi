@@ -892,6 +892,25 @@ group "a setup binding whose every arm returns" {
 `,
 	},
 	{
+		name: "gapShadowedStdInterfaceThroughItsModule",
+		src: `import {
+    std/calendar
+    std/calendar.Date
+    std/io
+}
+
+struct DateParts {
+    x: Int
+}
+
+fn main() {
+    d = Date` + "`2024-03-05`" + `
+    io.print(Int.to_string(calendar.DateParts.year(d)))
+    io.print(Int.to_string(#DateParts{x: 1}.x))
+}
+`,
+	},
+	{
 		name: "gapSiblingDefaultGenericHole",
 		src: `// FILE: main.nomi
 import {

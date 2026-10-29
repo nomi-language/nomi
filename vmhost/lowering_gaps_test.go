@@ -42,27 +42,50 @@ type loweringGap struct {
 
 var knownLoweringGaps = []loweringGap{
 	{
-		name: "gapShadowedStdInterfaceThroughItsModule",
-		fix: "builder: a call qualified by a std interface named through its module " +
-			"(`calendar.DateParts.year(d)`) in a file that declares a type of the interface's name " +
-			"declines: the interface route resolves the owner by its bare name, which the file's " +
-			"own type captures, so the qualified call stops short of it",
+		name: "gapStdInterfaceImplBesideALocalInterfaceOfItsName",
+		fix: "builder: in a file that declares its own interface of a std interface's name, an " +
+			"`impl calendar.DateParts for Q` block resolves its interface by the bare name " +
+			"(resolveImplDef, ifaceHeaderName), which is the file's own interface, so its functions " +
+			"that interface does not declare make it unlowerable (\"impl function not declared on the " +
+			"interface\") and `calendar.DateParts.year(q)` finds no impl to call",
 		reason: "qualified call with a 3-segment qualifier",
 		noSkip: true,
 		src: `import {
     std/calendar
-    std/calendar.Date
     std/io
 }
 
-struct DateParts {
-    x: Int
+interface DateParts {
+    fn year(value: self) -> Int
+}
+
+struct Q {
+    y: Int
+}
+
+impl DateParts for Q {
+    fn year(q: Q) -> Int {
+        q.y + 1000
+    }
+}
+
+impl calendar.DateParts for Q {
+    fn year(q: Q) -> Int {
+        q.y
+    }
+
+    fn month(q: Q) -> Int {
+        q.y
+    }
+
+    fn day(q: Q) -> Int {
+        q.y
+    }
 }
 
 fn main() {
-    d = Date` + "`2024-03-05`" + `
-    io.print(Int.to_string(calendar.DateParts.year(d)))
-    io.print(Int.to_string(#DateParts{x: 1}.x))
+    io.print(Int.to_string(calendar.DateParts.year(#Q{y: 7})))
+    io.print(Int.to_string(DateParts.year(#Q{y: 7})))
 }
 `,
 	},

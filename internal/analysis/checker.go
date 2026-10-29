@@ -13044,7 +13044,11 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 	if tqTypeName != "" && c.aliasMemberError(n, tqTypeName) {
 		return nil
 	}
-	if tqTypeName != "" {
+	// `calendar.DateParts.year`: a function an interface named through its
+	// module declares. The tables below are keyed by the base name, which a
+	// type this file declares (`struct DateParts`) would answer, so the
+	// function is resolved below, from the declaration the qualifier names.
+	if tqTypeName != "" && !c.dottedInterfaceFunction(n) {
 		// Selective import aliases name the same nominal receiver. Restrict
 		// this fallback to an imported type symbol: generated module qualifiers
 		// also use TypeIdent nodes and must retain their module spelling.
@@ -13440,6 +13444,25 @@ func qualifiedEnumVariantAccessType(et *EnumType, variantName string) Type {
 		return &FuncType{Params: []Type{variant.DataType}, Return: et}
 	}
 	return nil
+}
+
+// dottedInterfaceFunction reports whether n names a function the interface
+// its dotted qualifier names declares (`calendar.DateParts.year`), by that
+// interface's declaration.
+func (c *checker) dottedInterfaceFunction(n *ast.FieldAccess) bool {
+	owner, ok := n.Object.(*ast.FieldAccess)
+	if !ok || owner.Field == nil || n.Field == nil {
+		return false
+	}
+	sym := c.fa.References[Pos{Line: owner.Field.Line, Col: owner.Field.Col}]
+	for sym != nil && sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	if sym == nil || sym.Kind != SymbolInterface {
+		return false
+	}
+	member := dottedTypeMember(sym, n.Field.Name)
+	return member != nil && member.Kind == SymbolInterfaceMethod
 }
 
 // dottedTypeMember finds a member of a dotted owner by name — a variant of a
