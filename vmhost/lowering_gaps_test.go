@@ -92,21 +92,6 @@ fn main() {
 `,
 	},
 	{
-		name: "gapVectorOfExistential",
-		fix: "builder: a Vector whose element is an interface's existential (`v: Vector<Display> = #[1, 2]`, " +
-			"or `#[1, 2]` passed where an `Iter<Display>` is declared) declines: a vector literal's element " +
-			"kind must be a scalar leaf or a structural value (irVectorValueKind), which an existential is " +
-			"not; a List of the same values runs",
-		reason: "a literal whose element kind is outside its collection's domain",
-		src: `import std/io
-
-fn main() {
-    v: Vector<Display> = #[1, 2]
-    io.print(Int.to_string(Iter.count(v)))
-}
-`,
-	},
-	{
 		name: "gapSelflessImplOfStdContainerQualifiedByIt",
 		fix: "builder: `Maybe.make(1)` for a program impl of a function with no `self` operand " +
 			"(`impl Make for Maybe<T>`) declines in stdRecvOwnerPlan, which finds the instance from an " +
