@@ -147,7 +147,6 @@ func InfiniteIterTables() (terminals, adapters, sources []string) {
 	return terminals, adapters, sources
 }
 
-
 // infiniteIterCheck walks a file's bodies for terminals that drain a source
 // it can see never ends.
 type infiniteIterCheck struct {

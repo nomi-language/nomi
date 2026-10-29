@@ -12,7 +12,6 @@
 package stdplural
 
 import (
-
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/stdlocale"
 	"github.com/nomi-language/nomi/rt"
