@@ -23,9 +23,7 @@ impl Game {
     pub fn roll(game: Game, pins: Int) -> Result<Game, Error> {
         if pins < 0 { return Err(.NegativeRoll) }
 
-        Some(standing) = pins_standing(game.rolls, frame: 1) else {
-            return Err(.GameOver)
-        }
+        Some(standing) = pins_standing(game.rolls, frame: 1) else { return Err(.GameOver) }
         if pins > standing { return Err(.TooManyPins) }
         Ok(#{rolls: List.concat(game.rolls, [pins])})
     }

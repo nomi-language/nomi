@@ -519,9 +519,7 @@ fn read_values(words: Vector<Token>, i: Int, acc: List<String>) -> Maybe<List<St
 
 /// A query's result columns as SQLite describes them, or its error.
 fn columns(tokens: List<Token>, s: describe.Statement) -> Result<List<Column>, QueryError> {
-    if s.error != "" {
-        return Err(#QueryError{message: s.error, offset: s.offset})
-    }
+    if s.error != "" { return Err(#QueryError{message: s.error, offset: s.offset}) }
 
     // The tables an outer join may leave out: SQLite's plan marks each
     // `LEFT-JOIN`; a RIGHT or FULL join may leave out any of them.

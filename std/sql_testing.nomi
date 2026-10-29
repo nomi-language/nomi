@@ -994,9 +994,7 @@ fn checks() -> List<#(String, (Conn) -> Result<Unit, String>)> {
             fn conn -> {
                 answer = sql.transaction(conn, insert_then(1, Ok(5)))
 
-                if answer != Ok(5) {
-                    return Err("sql.transaction answered ${answer}, not Ok(5)")
-                }
+                if answer != Ok(5) { return Err("sql.transaction answered ${answer}, not Ok(5)") }
 
                 expect_ns(conn, [1])
             },

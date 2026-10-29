@@ -82,13 +82,9 @@ pub fn tally(rows: List<String>) -> Result<List<String>, Error> {
 
 /// The outcome of the match in `row` for each of its two teams.
 fn parse_row(row: String) -> Result<List<#(String, Outcome)>, Error> {
-    [home, away, word] = String.split(row, ";") else {
-        return Err(.InvalidRow(row))
-    }
+    [home, away, word] = String.split(row, ";") else { return Err(.InvalidRow(row)) }
 
-    Some(outcome) = Outcome.parse(word) else {
-        return Err(.InvalidRow(row))
-    }
+    Some(outcome) = Outcome.parse(word) else { return Err(.InvalidRow(row)) }
 
     Ok([#(home, outcome), #(away, Outcome.reverse(outcome))])
 }

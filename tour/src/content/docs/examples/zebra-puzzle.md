@@ -42,9 +42,7 @@ once orders: List<Order> =
     0..=4
     |> Iter.permutations()
     |> Iter.map(fn houses -> {
-        [a, b, c, d, e] = houses else {
-            unreachable "a permutation of five houses has five"
-        }
+        [a, b, c, d, e] = houses else { unreachable "a permutation of five houses has five" }
         #(a, b, c, d, e)
     })
     |> Iter.to_list()
@@ -72,9 +70,7 @@ fn solve() -> Solution {
         |> Iter.flat_map(add_pets)
         |> Iter.to_list()
 
-    [solution] = solutions else {
-        unreachable "the puzzle has exactly one solution"
-    }
+    [solution] = solutions else { unreachable "the puzzle has exactly one solution" }
 
     solution
 }

@@ -1035,9 +1035,10 @@ func pipeAfterEquals(chain Doc) Doc {
 // emitPatternBinding renders `Pattern = value [else { ... }]`.
 //
 // A plain else block of one statement stays on the binding's line when the
-// whole statement is at most singleLineBindingElseMaxWidth wide and fits the
-// line (`Some(e) = email else { "none" }`, `Ok(x) = parse(s) else { continue }`);
-// otherwise the block breaks, its statements on the lines below. Else arms
+// whole statement fits the line at its indent (`Some(e) = email else { "none" }`,
+// `Ok(x) = parse(s) else { continue }`), so a run of guards stays a run of
+// one-line statements; otherwise the block breaks, its statements on the
+// lines below. Else arms
 // always break, laid out as a case's arms are.
 //
 // A pipe value that breaks after `=` puts the `else` on its own line at the
@@ -1057,7 +1058,9 @@ func emitPatternBinding(v *ast.PatternBinding) Doc {
 			return broken
 		}
 		flat := Concat(head, emit(block))
-		if blockKeepsBroken(block, flat) || !fits(flat, nil, singleLineBindingElseMaxWidth) {
+		// fits rejects a flat form that holds a forced break; the Group below
+		// decides by the line, from the statement's column.
+		if blockKeepsBroken(block, flat) || !fits(flat, nil, defaultWidth) {
 			return broken
 		}
 		return Group(IfBroken(flat, broken))
@@ -1439,7 +1442,10 @@ func escapeInterpolationOpeners(s string) string {
 //     conditionals read better with each rung on its own line.
 //   - A plain `if`/`else` renders inline iff each branch is a single-statement
 //     block with no comments AND the flat one-line form has no forced break
-//     and fits singleLineIfElseMaxWidth (50) columns; otherwise it breaks.
+//     and fits; otherwise it breaks. A guard, an if with no else
+//     (`if n < 0 { return 0 }`), fits when it fits the line at its column.
+//     An if/else with two branches must also be at most
+//     singleLineValueIfMaxWidth (50) columns flat.
 //     This is width-based and canonical — branch *content* doesn't matter (a
 //     call or binary op inlines when short), and how the source was typed is
 //     ignored (a short multi-line if/else collapses to one line). Inherently
@@ -1450,7 +1456,7 @@ func emitIf(v *ast.If) Doc {
 		return emitIfForceBroken(v)
 	}
 	inner := emitIfInner(v)
-	if ifBranchesInlineable(v) && !ifKeepsBroken(v, inner) && fits(inner, nil, singleLineIfElseMaxWidth) {
+	if ifBranchesInlineable(v) && !ifKeepsBroken(v, inner) && fits(inner, nil, oneLineIfMaxWidth(v)) {
 		// Inline-eligible: flatten when it also fits the current line, else
 		// fall back to the force-broken layout. Routing the broken case
 		// through emitIfForceBroken keeps it strictly all-or-nothing — no
@@ -1459,6 +1465,17 @@ func emitIf(v *ast.If) Doc {
 		return Group(IfBroken(inner, emitIfForceBroken(v)))
 	}
 	return emitIfForceBroken(v)
+}
+
+// oneLineIfMaxWidth is the widest flat form of v that may render on one
+// line: the line width for a guard, an if with no else, and
+// singleLineValueIfMaxWidth for an if/else with two branches. The Group
+// that renders it still checks the line, from the if's column.
+func oneLineIfMaxWidth(v *ast.If) int {
+	if v.Else == nil {
+		return defaultWidth
+	}
+	return singleLineValueIfMaxWidth
 }
 
 // emitWith renders the statement `with Type.field = value`. A struct

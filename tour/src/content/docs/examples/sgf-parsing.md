@@ -34,9 +34,7 @@ pub enum Error {
 
 /// The game tree `encoded` writes.
 pub fn parse(encoded: String) -> Result<Tree, Error> {
-    ['(', ..rest] = String.to_codepoints(encoded) else {
-        return Err(.TreeMissing)
-    }
+    ['(', ..rest] = String.to_codepoints(encoded) else { return Err(.TreeMissing) }
     #(tree, rest) = try node(rest)
     if rest != [] { return Err(.Malformed) }
     Ok(tree)
@@ -46,9 +44,7 @@ pub fn parse(encoded: String) -> Result<Tree, Error> {
 /// child, and parenthesized trees are its children. The node that ends a
 /// sequence reads the `)` that closes the sequence's tree.
 fn node(text: List<Codepoint>) -> Result<#(Tree, List<Codepoint>), Error> {
-    [';', ..rest] = text else {
-        return Err(.TreeWithNoNodes)
-    }
+    [';', ..rest] = text else { return Err(.TreeWithNoNodes) }
     #(properties, rest) = try read_properties(rest, %{})
 
     #(children, rest) = case rest {
@@ -92,16 +88,12 @@ fn read_properties(
     key = text |> Iter.take_while(Codepoint.letter?) |> Iter.to_list()
     if key == [] { return Ok(#(found, text)) }
 
-    if !Iter.all?(key, Codepoint.upper?) {
-        return Err(.PropertyMustBeUppercase)
-    }
+    if !Iter.all?(key, Codepoint.upper?) { return Err(.PropertyMustBeUppercase) }
 
     rest = text |> Iter.drop_while(Codepoint.letter?) |> Iter.to_list()
     #(values, rest) = try read_values(rest, [])
 
-    if values == [] {
-        return Err(.PropertiesWithoutDelimiter)
-    }
+    if values == [] { return Err(.PropertiesWithoutDelimiter) }
 
     read_properties(rest, Map.put(found, String.from_codepoints(key), values))
 }

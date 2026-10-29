@@ -202,8 +202,15 @@ s
 |> io.print() // expect: [2, 4, 6]
 ```
 
-A short `if`/`else` whose branches are single expressions collapses to one line
-when it fits.
+A guard, an `if` with no `else` whose block is one statement
+(`if n < 0 { return 0 }`), goes on one line when the whole statement fits the
+100 columns at its indent, and so does a binding `else` whose block is one
+statement (`Some(n) = String.to_int(word) else { return None }`). A run of
+guards then stays a run of one-line statements. `fmt` measures the line as it
+writes it, so the same guard may break inside a deeper block. An `if`/`else`
+whose branches are single expressions goes on one line only when it is at
+most 50 columns. In each case `fmt`
+joins one written across lines when it fits, and breaks one that does not.
 
 `fmt` lays out the arms of a `case` together, in one of two ways. When every
 arm fits on one line as `pattern -> body` and no arm's body is a block, the
@@ -1404,9 +1411,7 @@ alone cannot be resolved there.
 
 ```nomi
 // bound for later lines
-Some(user) = Map.get(users, id) else {
-    return Err(.NotFound)
-}
+Some(user) = Map.get(users, id) else { return Err(.NotFound) }
 
 // one stage of a pipe
 count =

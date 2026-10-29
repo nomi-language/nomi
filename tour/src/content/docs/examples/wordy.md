@@ -31,12 +31,8 @@ pub fn answer(question: String) -> Result<Int, Error> {
         return Err(.UnknownOperation)
     }
 
-    [first, ..rest] = String.words(problem) else {
-        return Err(.SyntaxError)
-    }
-    Some(total) = String.to_int(first) else {
-        return Err(.SyntaxError)
-    }
+    [first, ..rest] = String.words(problem) else { return Err(.SyntaxError) }
+    Some(total) = String.to_int(first) else { return Err(.SyntaxError) }
     evaluate(total, rest)
 }
 
@@ -62,12 +58,8 @@ fn evaluate(total: Int, words: List<String>) -> Result<Int, Error> {
 
 /// Reads the number after an operation, applies it and carries on.
 fn operand(total: Int, operation: Operation, words: List<String>) -> Result<Int, Error> {
-    [word, ..rest] = words else {
-        return Err(.SyntaxError)
-    }
-    Some(n) = String.to_int(word) else {
-        return Err(.SyntaxError)
-    }
+    [word, ..rest] = words else { return Err(.SyntaxError) }
+    Some(n) = String.to_int(word) else { return Err(.SyntaxError) }
     total = try apply(operation, total, n)
     evaluate(total, rest)
 }

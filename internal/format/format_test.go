@@ -2209,7 +2209,7 @@ func TestFormat_If_MultilineCallBody_Collapses(t *testing.T) {
 func TestFormat_If_WidthBoundary_50Inline_51Broken(t *testing.T) {
 	// Flat if/else width = 18 (fixed structure) + len(cond)+len(then)+len(else).
 	// With cond="c", else="e", a 30-char then body hits exactly 50 → inline;
-	// 31 → 51 → broken. Locks the singleLineIfElseMaxWidth = 50 cap.
+	// 31 → 51 → broken. Locks the singleLineValueIfMaxWidth = 50 cap.
 	at50 := "x = if c { " + strings.Repeat("a", 30) + " } else { e }\n"
 	got, _ := Format(at50)
 	if got != at50 {
@@ -2220,6 +2220,56 @@ func TestFormat_If_WidthBoundary_50Inline_51Broken(t *testing.T) {
 	got, _ = Format(at51)
 	if !strings.Contains(got, "} else {\n") {
 		t.Errorf("expected broken at 51 cols, got:\n%s", got)
+	}
+}
+
+func TestFormat_If_ValueIfElseOver50Breaks(t *testing.T) {
+	// A value if/else keeps the 50-column cap even when the line has room.
+	src := "fn f(n: Int) -> String {\n    if n > 10 { \"a big number\" } else { \"a small number\" }\n}\n"
+	want := "fn f(n: Int) -> String {\n    if n > 10 {\n        \"a big number\"\n    } else {\n        \"a small number\"\n    }\n}\n"
+	got, _ := Format(src)
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestFormat_If_GuardWidthBoundary_LineWidth(t *testing.T) {
+	// A guard, an if with no else, goes on one line when the whole line fits
+	// the 100-column width, indentation included. `if c { ` is 7 columns and
+	// ` }` is 2, so a 91-character body makes 100.
+	at100 := "if c { " + strings.Repeat("a", 91) + " }\n"
+	got, _ := Format(at100)
+	if got != at100 {
+		t.Errorf("expected inline at 100 cols, got:\n%s", got)
+	}
+	at101 := "if c { " + strings.Repeat("a", 92) + " }\n"
+	got, _ = Format(at101)
+	if got == at101 {
+		t.Errorf("expected broken at 101 cols, got:\n%s", got)
+	}
+
+	// One level in, the same guard has four columns fewer.
+	indented := "fn f(c: Bool) {\n    if c { " + strings.Repeat("a", 87) + " }\n}\n"
+	got, _ = Format(indented)
+	if got != indented {
+		t.Errorf("expected inline at 100 cols with the indent, got:\n%s", got)
+	}
+	over := "fn f(c: Bool) {\n    if c { " + strings.Repeat("a", 88) + " }\n}\n"
+	got, _ = Format(over)
+	if got == over {
+		t.Errorf("expected broken at 101 cols with the indent, got:\n%s", got)
+	}
+}
+
+func TestFormat_If_GuardStaysOnOneLine(t *testing.T) {
+	src := "fn f(n: Int) -> Result<Int, String> {\n" +
+		"    if n < 0 { return Err(\"the count must not be negative, and this one is\") }\n" +
+		"    if n > 99 { return Err(\"the count must be below a hundred\") }\n" +
+		"    Ok(n)\n" +
+		"}\n"
+	got, _ := Format(src)
+	if got != src {
+		t.Errorf("got:\n%s\nwant:\n%s", got, src)
 	}
 }
 

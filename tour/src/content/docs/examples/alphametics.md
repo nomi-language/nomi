@@ -28,9 +28,7 @@ struct Letter {
 /// letter and no leading zero in a word of more than one letter; `None`
 /// when no digits do.
 pub fn solve(puzzle: String) -> Maybe<Map<String, Int>> {
-    [left, right] = String.split(puzzle, "==") else {
-        return None
-    }
+    [left, right] = String.split(puzzle, "==") else { return None }
 
     addends = left |> String.split("+") |> Iter.map(fn word -> #(String.trim(word), 1))
 
@@ -76,9 +74,7 @@ fn assign(
     total: Int,
     digits: Map<String, Int>,
 ) -> Maybe<Map<String, Int>> {
-    [letter, ..rest] = letters else {
-        return if total == 0 { Some(digits) } else { None }
-    }
+    [letter, ..rest] = letters else { return if total == 0 { Some(digits) } else { None } }
 
     0..=9
     |> Iter.filter(fn digit -> !Set.contains?(used, digit) and !(letter.leading and digit == 0))

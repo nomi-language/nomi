@@ -42,9 +42,7 @@ pub fn recite(start: Int, end: Int) -> List<String> {
 /// Verse `number`: the new animal, what she said about it, and every animal
 /// caught back down to the fly.
 fn verse(number: Int) -> List<String> {
-    if number > Iter.count(animals) {
-        return horse_verse
-    }
+    if number > Iter.count(animals) { return horse_verse }
 
     swallowed = animals |> Iter.take(number) |> Iter.reverse()
     [newest, .._] = swallowed else {

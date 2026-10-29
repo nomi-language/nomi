@@ -113,9 +113,7 @@ test "else if chains select the first matching branch" {
 }
 
 fn parse_id(input: String) -> Result<Int, String> {
-    if String.length(input) == 0 {
-        return Err("empty")
-    }
+    if String.length(input) == 0 { return Err("empty") }
 
     Ok(42)
 }

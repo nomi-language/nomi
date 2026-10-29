@@ -140,9 +140,7 @@ test "alternatives in each binding position" {
     .L(n) or .R(n) = Side.R(4)
     assert n == 4
 
-    #.Circle{r} or #.Square{r} = #Shape.Square{r: 1.5} else {
-        return
-    }
+    #.Circle{r} or #.Square{r} = #Shape.Square{r: 1.5} else { return }
 
     assert r == 1.5
 

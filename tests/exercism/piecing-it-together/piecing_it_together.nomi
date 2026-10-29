@@ -45,13 +45,9 @@ derive Equatable for Error
 //! assert jigsaw_data(#{pieces: Some(6), rows: Some(3)}) |> Result.map(.columns) == Ok(2)
 //
 pub fn jigsaw_data(clues: Clues) -> Result<Jigsaw, Error> {
-    Some(rows) = row_candidates(clues) else {
-        return Err(.InsufficientData)
-    }
+    Some(rows) = row_candidates(clues) else { return Err(.InsufficientData) }
 
-    Some(columns_for) = column_rule(clues) else {
-        return Err(.InsufficientData)
-    }
+    Some(columns_for) = column_rule(clues) else { return Err(.InsufficientData) }
 
     fitting =
         rows

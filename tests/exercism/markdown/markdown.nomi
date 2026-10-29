@@ -24,9 +24,7 @@ pub fn parse(markdown: String) -> String {
 /// What `line` is: a heading of one to six `#`s and a space, an item after
 /// `* `, or else a paragraph.
 fn block(line: String) -> Block {
-    if Some(text) = String.strip_prefix(line, "* ") {
-        return .Item(text)
-    }
+    if Some(text) = String.strip_prefix(line, "* ") { return .Item(text) }
 
     case String.captures(line, Regex`^(#{1,6}) (.*)$`) {
         Some([Some(marks), Some(text)]) -> #.Heading{level: String.length(marks), text}

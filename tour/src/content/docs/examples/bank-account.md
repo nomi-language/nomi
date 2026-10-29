@@ -173,23 +173,17 @@ fn opened(balance: Maybe<Int>) -> Result<Maybe<Int>, Error> {
 }
 
 fn deposited(balance: Maybe<Int>, amount: Int) -> Result<Maybe<Int>, Error> {
-    Some(current) = balance else {
-        return Err(.AccountNotOpen)
-    }
+    Some(current) = balance else { return Err(.AccountNotOpen) }
     if amount <= 0 { return Err(.AmountNotPositive) }
 
     Ok(Some(current + amount))
 }
 
 fn withdrawn(balance: Maybe<Int>, amount: Int) -> Result<Maybe<Int>, Error> {
-    Some(current) = balance else {
-        return Err(.AccountNotOpen)
-    }
+    Some(current) = balance else { return Err(.AccountNotOpen) }
     if amount <= 0 { return Err(.AmountNotPositive) }
 
-    if amount > current {
-        return Err(.AmountAboveBalance)
-    }
+    if amount > current { return Err(.AmountAboveBalance) }
 
     Ok(Some(current - amount))
 }

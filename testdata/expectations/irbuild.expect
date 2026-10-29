@@ -3863,7 +3863,7 @@ T twice via alias and qualified agree: True
 T has = True
 T qualified label = Grace
 T
-C internal/irbuild/testdata/binding_else.nomi@61adbed6648bfa4a
+C internal/irbuild/testdata/binding_else.nomi@a6c30f7f943bcb23
 E 0
 N 0
 H 72171d0aa936d32324eccb5a4375ac5b35124dd80bc030f6131555bdfa898a51
@@ -6455,7 +6455,7 @@ T distinct call = b=2
 T distinct bare = bare a=1
 T distinct bare miss = bare miss
 T
-C internal/irbuild/testdata/map_surface.nomi@bb412a6b6a997983
+C internal/irbuild/testdata/map_surface.nomi@447dec25d1bc2fe0
 E 0
 N 0
 H f6ae051d1e2563adf8570561c742c007a17f9a446629837ef7b6d4187ca2bd7f

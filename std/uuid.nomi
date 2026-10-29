@@ -90,9 +90,7 @@ impl Uuid {
         codepoints = String.to_codepoints(text)
         count = Iter.count(codepoints)
 
-        if count != 36 {
-            return Err(#Error.Length{length: count})
-        }
+        if count != 36 { return Err(#Error.Length{length: count}) }
 
         #(_, high, low, failure) = Iter.reduce(codepoints, fn acc = #(0, 0, 0, None), cp -> {
             #(index, high, low, failure) = acc
@@ -123,9 +121,7 @@ impl Uuid {
     //! assert Uuid.from_bytes(Bytes.from_list([])) == Err(#Error.Length{length: 0})
     //
     pub fn from_bytes(data: Bytes) -> Result<Uuid, Error> {
-        if Bytes.length(data) != 16 {
-            return Err(#Error.Length{length: Bytes.length(data)})
-        }
+        if Bytes.length(data) != 16 { return Err(#Error.Length{length: Bytes.length(data)}) }
 
         Ok(#Uuid{high: read_half(data, 0), low: read_half(data, 8)})
     }
@@ -239,9 +235,7 @@ fn read_char(high: Int, low: Int, index: Int, cp: Codepoint) -> #(Int, Int, Int,
     next = index + 1
 
     if index == 8 or index == 13 or index == 18 or index == 23 {
-        if found == "-" {
-            return #(next, high, low, None)
-        }
+        if found == "-" { return #(next, high, low, None) }
 
         return #(next, high, low, Some(#Error.Separator{index, found}))
     }

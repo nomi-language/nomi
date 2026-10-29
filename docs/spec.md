@@ -156,9 +156,7 @@ This is deliberately stricter than full inference: a binding's type is *not* res
 A name a pattern binds (in a `case` arm, an `if Pattern = value`, a destructure, or a binding with `else`) is held to a narrower rule, checked once the whole file is: its type must not be wholly unknown. `Maybe.to_result(None, "none")` is `Result<?, String>`, so `Ok(z)` would bind `z` to a type nothing fixes, and that is an error at `z` unless the binding's `else` fallback or a later use of `z` fixes it. A name whose type only contains an unknown part, such as `a` in `#(a, b) = #(None, 1)`, is accepted.
 
 ```nomi
-Ok(z) = Maybe.to_result(None, "none") else {
-    return
-} // ✗ the type of 'z' is not determined
+Ok(z) = Maybe.to_result(None, "none") else { return } // ✗ the type of 'z' is not determined
 
 Some(n) = None else { 0 } // ✓ the fallback makes n an Int
 ```
@@ -635,9 +633,7 @@ failures = Iter.loop(fn attempts = 0 -> {
 Iter.loop(fn state = #(n / 2.0, 0.0) -> {
     #(guess, prev) = state
 
-    if Float.equal_within?(guess, prev, 0.0001) {
-        break state
-    }
+    if Float.equal_within?(guess, prev, 0.0001) { break state }
 
     next = (guess + n / guess) / 2.0
     #(next, guess)
@@ -2999,9 +2995,7 @@ stand in for, so every path through the `else` leaves:
 
 ```nomi
 fn address(config: Map<String, String>) -> String {
-    %{"host" => host, "port" => port} = config else {
-        return "no address"
-    }
+    %{"host" => host, "port" => port} = config else { return "no address" }
 
     "${host}:${port}"
 }
@@ -3131,9 +3125,7 @@ A binding whose pattern can fail may be followed by `else` and a braced block th
 
 ```nomi
 // A block that leaves
-Some(email) = user.email else {
-    return Err("user ${id} has no email")
-}
+Some(email) = user.email else { return Err("user ${id} has no email") }
 
 // Case arms over the value that did not match, each leaving
 Ok(user) = load(id) else {
@@ -3144,9 +3136,7 @@ Ok(user) = load(id) else {
 // A fallback value instead of leaving
 Some(email) = user.email else { "none" }
 
-Ok(#(width, height)) = parse_size(text) else {
-    #(80, 24)
-}
+Ok(#(width, height)) = parse_size(text) else { #(80, 24) }
 
 // Arms mixing a fallback with leaving
 Ok(port) = parse_port(text) else {
@@ -3273,9 +3263,7 @@ if should_log { io.print(msg) }
 fn process(items: List<Item>) -> Result<Summary, String> {
     validated = try validate(items)
 
-    if Iter.empty?(validated) {
-        return Ok(EmptySummary)
-    }
+    if Iter.empty?(validated) { return Ok(EmptySummary) }
 
     // continue processing without nesting into else
     build_summary(validated)
@@ -3586,9 +3574,7 @@ fn square_root(n: Float) -> Float {
     #(_, guess) = Iter.loop(fn state = #(n / 2.0, 0.0) -> {
         #(guess, prev) = state
 
-        if Float.equal_within?(guess, prev, 0.0001) {
-            break state
-        }
+        if Float.equal_within?(guess, prev, 0.0001) { break state }
 
         next = (guess + n / guess) / 2.0
         #(next, guess)
@@ -8086,9 +8072,7 @@ fn boot(startup: Startup) -> Result<App, String> {
 }
 
 fn main() -> Result<Unit, String> {
-    if App.name == "" {
-        return Err("the name is empty")
-    }
+    if App.name == "" { return Err("the name is empty") }
 
     io.print("Hello, ${App.name}!")
     Ok(Unit)

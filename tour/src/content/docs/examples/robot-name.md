@@ -54,9 +54,7 @@ impl Factory {
     /// A new robot with a name no robot of this factory has had, or
     /// `NamesExhausted` when every name has been given.
     pub fn build(factory: Factory) -> Result<#(Robot, Factory), Error> {
-        if Set.size(factory.given) == name_count {
-            return Err(.NamesExhausted)
-        }
+        if Set.size(factory.given) == name_count { return Err(.NamesExhausted) }
 
         #(name, seed) = Generator.step(names(), factory.seed)
 

@@ -2389,10 +2389,10 @@ T
 C pattern-matching.md:L417
 E 0
 N 0
-H a2bf7852263729ec6b4793e45d0b1b95e3643441a10db5cf5670a4da1e2cd33f
-T dbg line 26: port(Some("3000")) = Ok(3000)
-T dbg line 27: port(Some("eighty")) = Err("bad port: eighty")
-T dbg line 28: port(None) = Ok(8080)
+H 87f15012b05f474b22bd8ccc5958e61583cea0877d1f17dd03d1abe82a09d6c2
+T dbg line 24: port(Some("3000")) = Ok(3000)
+T dbg line 25: port(Some("eighty")) = Err("bad port: eighty")
+T dbg line 26: port(None) = Ok(8080)
 T
 C pattern-matching.md:L51
 E 0

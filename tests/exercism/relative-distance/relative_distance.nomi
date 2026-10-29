@@ -20,9 +20,7 @@ fn search(
     relatives: Map<String, Set<String>>,
     to: String,
 ) -> Maybe<Int> {
-    if Set.contains?(frontier, to) {
-        return Some(distance)
-    }
+    if Set.contains?(frontier, to) { return Some(distance) }
 
     next =
         frontier

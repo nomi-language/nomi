@@ -43,9 +43,7 @@ impl Tree {
 /// `tree`, whose old parent is `above` re-hung as a tree (none at the old
 /// root), rerooted at the node labelled `label`.
 fn reroot(tree: Tree, label: String, above: List<Tree>) -> Maybe<Tree> {
-    if tree.label == label {
-        return Some(#{..tree, children: List.concat(tree.children, above)})
-    }
+    if tree.label == label { return Some(#{..tree, children: List.concat(tree.children, above)}) }
 
     Iter.find_map(tree.children, fn child -> {
         siblings =

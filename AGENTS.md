@@ -868,9 +868,10 @@ A changed golden file needs a named reason in the commit message, per moved
 record or per cause. Regenerating to turn a red test green defeats the check.
 `irbuild.expect` records are keyed by a hash of the program's files, with
 each `.nomi` file hashed as its tokens. Comments are tokens too, with their
-text. Reformatting a fixture keeps its key, but any edit to its code or its
-comments needs regeneration, and so does a layout change that moves a source
-line its output prints. Do not delete `irbuild.expect` to prune
+text, and so are line breaks: a reformat that joins or splits lines changes
+the key, and only one that changes spacing within lines keeps it. Any edit to
+a fixture's code or comments needs regeneration, and so does a layout change
+that moves a source line its output prints. Do not delete `irbuild.expect` to prune
 it. A transcript of a program the VM cannot run (a "not supported yet"
 error from `nomi run`, a `BLOCKED` case from `nomi test`;
 `expectation.VMGap`) is never recorded.

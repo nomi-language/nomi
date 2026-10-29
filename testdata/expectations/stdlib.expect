@@ -194,14 +194,14 @@ T
 C currency
 E 0
 N 7
-H 0f850d82f04d297ae54bcc7b9d341dfc14c58be7149ab4ee55c740dfa5ade05c
+H b32b5e185b969c6a8ae388812ee1f6d94e7b0af7f32832fdf027d723156cb5ab
 T ok <root>/std/currency.nomi :: Currency //! test lines 36-39
 T ok <root>/std/currency.nomi :: impl / to_string //! test lines 66-71
 T ok <root>/std/currency.nomi :: impl / parse //! test lines 93-98
 T ok <root>/std/currency.nomi :: impl / custom //! test lines 131-134
-T ok <root>/std/currency.nomi :: impl / code //! test line 150
-T ok <root>/std/currency.nomi :: impl / minor_digits //! test lines 160-162
-T ok <root>/std/currency.nomi :: impl / iso? //! test lines 170-171
+T ok <root>/std/currency.nomi :: impl / code //! test line 148
+T ok <root>/std/currency.nomi :: impl / minor_digits //! test lines 158-160
+T ok <root>/std/currency.nomi :: impl / iso? //! test lines 168-169
 T test result: ok. 7 passed, 0 failed
 T
 C decimal
@@ -236,7 +236,7 @@ T
 C duration
 E 0
 N 24
-H 991a27c1e44a2e59074abf90dd93ce50aae192547ea35a6d616322a8c25c2849
+H 4e714d762d2e85e40d4a03132126252b612b998825996edfd9a9168d3e3a1d71
 T ok <root>/std/duration.nomi :: impl / nanoseconds //! test line 39
 T ok <root>/std/duration.nomi :: impl / microseconds //! test lines 46-47
 T ok <root>/std/duration.nomi :: impl / milliseconds //! test line 54
@@ -252,15 +252,15 @@ T ok <root>/std/duration.nomi :: impl / as_hours //! test line 118
 T ok <root>/std/duration.nomi :: impl / format //! test lines 130-135
 T ok <root>/std/duration.nomi :: impl / clock //! test lines 160-164
 T ok <root>/std/duration.nomi :: impl / parse_clock //! test lines 189-196
-T ok <root>/std/duration.nomi :: impl / parse //! test lines 247-256
-T ok <root>/std/duration.nomi :: impl / from_fragments //! test lines 287-292
-T ok <root>/std/duration.nomi :: impl / add //! test lines 323-324
-T ok <root>/std/duration.nomi :: impl / empty_sum //! test lines 333-334
-T ok <root>/std/duration.nomi :: impl / subtract //! test lines 344-345
-T ok <root>/std/duration.nomi :: impl / multiply //! test lines 354-355
-T ok <root>/std/duration.nomi :: impl / divide //! test line 364
-T ok <root>/std/duration.nomi :: impl / to_string //! test lines 374-378
-T ok <root>/std/duration.nomi :: impl / inspect //! test line 395
+T ok <root>/std/duration.nomi :: impl / parse //! test lines 241-250
+T ok <root>/std/duration.nomi :: impl / from_fragments //! test lines 279-284
+T ok <root>/std/duration.nomi :: impl / add //! test lines 315-316
+T ok <root>/std/duration.nomi :: impl / empty_sum //! test lines 325-326
+T ok <root>/std/duration.nomi :: impl / subtract //! test lines 336-337
+T ok <root>/std/duration.nomi :: impl / multiply //! test lines 346-347
+T ok <root>/std/duration.nomi :: impl / divide //! test line 356
+T ok <root>/std/duration.nomi :: impl / to_string //! test lines 366-370
+T ok <root>/std/duration.nomi :: impl / inspect //! test line 387
 T test result: ok. 24 passed, 0 failed
 T
 C float
@@ -906,16 +906,16 @@ T
 C uuid
 E 0
 N 9
-H 589a4025ec2ea92f4ca195d8eb4128bfc0113134a974c5530f43d1cb8a632364
+H 0d25e805e48329c5f14acb122eb3af7c4d2ac14b93b17bccdcdb6aa0fc89cc22
 T ok <root>/std/uuid.nomi :: Uuid //! test lines 34-36
 T ok <root>/std/uuid.nomi :: impl / parse //! test lines 79-87
-T ok <root>/std/uuid.nomi :: impl / nil //! test line 113
-T ok <root>/std/uuid.nomi :: impl / from_bytes //! test lines 121-123
-T ok <root>/std/uuid.nomi :: impl / to_bytes //! test line 134
-T ok <root>/std/uuid.nomi :: impl / version //! test line 142
-T ok <root>/std/uuid.nomi :: impl / v4 //! test lines 150-151
-T ok <root>/std/uuid.nomi :: impl / v7 //! test lines 165-166
-T ok <root>/std/uuid.nomi :: impl / compare //! test line 180
+T ok <root>/std/uuid.nomi :: impl / nil //! test line 111
+T ok <root>/std/uuid.nomi :: impl / from_bytes //! test lines 119-121
+T ok <root>/std/uuid.nomi :: impl / to_bytes //! test line 130
+T ok <root>/std/uuid.nomi :: impl / version //! test line 138
+T ok <root>/std/uuid.nomi :: impl / v4 //! test lines 146-147
+T ok <root>/std/uuid.nomi :: impl / v7 //! test lines 161-162
+T ok <root>/std/uuid.nomi :: impl / compare //! test line 176
 T test result: ok. 9 passed, 0 failed
 T
 C variants

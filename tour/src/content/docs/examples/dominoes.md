@@ -32,9 +32,7 @@ fn extend(
     laid: List<#(Int, Int)>,
     left: List<#(Int, Int)>,
 ) -> Maybe<List<#(Int, Int)>> {
-    if left == [] and start == end {
-        return Some(Iter.reverse(laid))
-    }
+    if left == [] and start == end { return Some(Iter.reverse(laid)) }
 
     left
     |> picks()

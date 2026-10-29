@@ -54,6 +54,23 @@ an or-pattern written one alternative per line, the short form of a block of
 one statement (`if`, `else`), and a case arm's body below its `->`
 (`keepsBrokenLines` in `internal/format/list_comments.go`).
 
+## Formatter: one-line `if` and binding `else`
+
+A guard, a plain `if` with no `else` whose block is one statement with no
+comment, and a binding `else` whose block is one statement, are written on
+one line when the whole statement fits the line (`emitIf`,
+`oneLineIfMaxWidth` and `emitPatternBinding` in `internal/format/emit.go`).
+The one-line form is a Group, and the renderer decides it as it decides any
+Group: from the column the statement starts at, its indentation counted,
+and the rest of the line after it, against the 100-column width. A `fits`
+check of the flat form against 100 columns first rejects a form that holds a
+forced break (a `case`, a block of several statements, a stacked pipe).
+
+A plain `if`/`else` with two one-statement branches has one more limit: its
+flat form must be at most 50 columns (`singleLineValueIfMaxWidth`, rustfmt's
+`single_line_if_else_max_width`), whatever room the line has. An `else if`
+chain is always broken.
+
 ## Formatter: a line break after a literal's opening bracket
 
 A list, vector, set, map, tuple or struct literal, and a list, vector, set,

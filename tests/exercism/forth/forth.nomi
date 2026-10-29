@@ -63,9 +63,7 @@ fn run(
             Ok(stack)
 
         [":", name, ..rest] -> {
-            if String.to_int(name) |> Maybe.some?() {
-                return Err(.IllegalOperation)
-            }
+            if String.to_int(name) |> Maybe.some?() { return Err(.IllegalOperation) }
 
             body = rest |> Iter.take_while(&(&1 != ";")) |> Iter.to_list()
             after = rest |> Iter.drop(Iter.count(body) + 1) |> Iter.to_list()
@@ -89,9 +87,7 @@ fn run(
 /// The steps `word` runs: a number pushes itself, and any other word runs
 /// the steps it was defined with when it was defined.
 fn resolve(words: Map<String, List<Op>>, word: String) -> Result<List<Op>, Error> {
-    if Some(n) = String.to_int(word) {
-        return Ok([.Push(n)])
-    }
+    if Some(n) = String.to_int(word) { return Ok([.Push(n)]) }
 
     Map.get(words, word) |> Maybe.to_result(Error.UndefinedOperation)
 }

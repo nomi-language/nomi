@@ -13,9 +13,7 @@ fn search<T>(
     low: Int,
     high: Int,
 ) -> Result<Int, String> where T: Comparable {
-    if low >= high {
-        return Err("value not in array")
-    }
+    if low >= high { return Err("value not in array") }
 
     middle = (low + high) / 2
     item = Vector.at(items, middle)

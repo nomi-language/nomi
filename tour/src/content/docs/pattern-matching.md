@@ -423,9 +423,7 @@ enum PortError {
 fn parse_port(text: Maybe<String>) -> Result<Int, PortError> {
     Some(raw) = text else { return Err(.Missing) }
 
-    Some(n) = String.to_int(raw) else {
-        return Err(.Invalid(raw))
-    }
+    Some(n) = String.to_int(raw) else { return Err(.Invalid(raw)) }
 
     Ok(n)
 }
@@ -446,9 +444,9 @@ fn main() {
 }
 ```
 <!-- expect
-dbg line 26: port(Some("3000")) = Ok(3000)
-dbg line 27: port(Some("eighty")) = Err("bad port: eighty")
-dbg line 28: port(None) = Ok(8080)
+dbg line 24: port(Some("3000")) = Ok(3000)
+dbg line 25: port(Some("eighty")) = Err("bad port: eighty")
+dbg line 26: port(None) = Ok(8080)
 -->
 
 When the value matches, the names in the pattern can be used for the rest of

@@ -88,12 +88,8 @@ fn make(digits: List<Color>, multiplier: Color, tolerance: Color) -> Maybe<Label
         return None
     }
 
-    Some(zeros) = digit(multiplier) else {
-        return None
-    }
-    Some(percent) = tolerance_of(tolerance) else {
-        return None
-    }
+    Some(zeros) = digit(multiplier) else { return None }
+    Some(percent) = tolerance_of(tolerance) else { return None }
 
     ohms = number * Int.pow(10, zeros)
     #(value, unit) = in_largest_unit(ohms)

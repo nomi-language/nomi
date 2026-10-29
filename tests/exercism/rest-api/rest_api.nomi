@@ -103,9 +103,7 @@ impl RestApi {
             "/add" -> {
                 request: NewUser = Json.decode_as(payload) |> try Result.map_err(Error.InvalidJson)
 
-                if Map.contains?(api.users, request.user) {
-                    return Err(.UserExists(request.user))
-                }
+                if Map.contains?(api.users, request.user) { return Err(.UserExists(request.user)) }
 
                 user = #User{name: request.user}
                 Ok(#(write(user), #RestApi{users: Map.put(api.users, user.name, user)}))

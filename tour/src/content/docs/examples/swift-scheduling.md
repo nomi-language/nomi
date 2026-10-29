@@ -121,9 +121,7 @@ fn next_on(day: Date, weekday: Weekday) -> Date {
 
 /// The first Monday to Friday of `month` in `year`.
 fn first_workday(year: Int, month: Int) -> Date {
-    Ok(first) = Date.new(year, month, 1) else {
-        unreachable "every month has a first day"
-    }
+    Ok(first) = Date.new(year, month, 1) else { unreachable "every month has a first day" }
 
     Some(found) =
         0..7

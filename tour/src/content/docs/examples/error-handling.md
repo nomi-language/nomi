@@ -39,9 +39,7 @@ pub fn parse(text: String) -> Result<Int, Error> {
 /// The number `text` writes. The caller promises it writes one, and a
 /// `text` that does not is a bug in the caller: the call traps.
 pub fn parse_trusted(text: String) -> Int {
-    Some(n) = number(text) else {
-        unreachable "parse_trusted was given text that is not a number"
-    }
+    Some(n) = number(text) else { unreachable "parse_trusted was given text that is not a number" }
 
     n
 }

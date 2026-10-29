@@ -74,13 +74,9 @@ pub fn parse(text: String) -> Result<Graph, Error> {
         |> Iter.filter(fn line -> line != "" and !comment?(line))
         |> Iter.to_list()
 
-    ["graph {", ..rest] = lines else {
-        return Err(.InvalidGraph)
-    }
+    ["graph {", ..rest] = lines else { return Err(.InvalidGraph) }
 
-    if Iter.last(rest) != Some("}") {
-        return Err(.InvalidGraph)
-    }
+    if Iter.last(rest) != Some("}") { return Err(.InvalidGraph) }
 
     statements =
         rest
@@ -101,9 +97,7 @@ fn comment?(line: String) -> Bool {
 /// a node, a chain of edges `a -- b -- c`, or nothing for the graph's own
 /// attributes.
 fn statement(line: String) -> Result<Statement, Error> {
-    Some(line) = String.strip_suffix(line, ";") else {
-        return Err(.InvalidGraph)
-    }
+    Some(line) = String.strip_suffix(line, ";") else { return Err(.InvalidGraph) }
 
     #(subject, attributes) = case String.split(line, "[") {
         [subject] ->
@@ -126,9 +120,7 @@ fn statement(line: String) -> Result<Statement, Error> {
             Ok(.GraphAttributes(attributes))
 
         [name] -> {
-            if !alphanumeric?(name) {
-                return Err(.NodeNameNotAlphanumeric)
-            }
+            if !alphanumeric?(name) { return Err(.NodeNameNotAlphanumeric) }
 
             Ok(#Statement.Node{name, attributes})
         }
@@ -207,9 +199,7 @@ fn add(graph: Graph, statement: Statement) -> Graph {
                 names
                 |> Iter.windows(2)
                 |> Iter.reduce(fn edges = graph.edges, pair -> {
-                    [a, b] = Iter.sort(pair) else {
-                        unreachable "a window of two holds two names"
-                    }
+                    [a, b] = Iter.sort(pair) else { unreachable "a window of two holds two names" }
 
                     with_attributes(edges, #(a, b), attributes)
                 })

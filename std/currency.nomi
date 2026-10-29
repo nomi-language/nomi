@@ -134,9 +134,7 @@ impl Currency {
     //! assert Currency.custom("1UP", 0) == Err(#Error.Malformed{text: "1UP"})
     //
     pub fn custom(code: String, minor_digits: Int) -> Result<Currency, Error> {
-        if minor_digits < 0 {
-            return Err(#Error.Digits{digits: minor_digits})
-        }
+        if minor_digits < 0 { return Err(#Error.Digits{digits: minor_digits}) }
 
         case currency_check(code, minor_digits) {
             0 -> Ok(Currency("${code}:${minor_digits}"))

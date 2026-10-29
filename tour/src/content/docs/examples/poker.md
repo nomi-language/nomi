@@ -56,9 +56,7 @@ pub fn best_hands(hands: List<String>) -> Result<List<String>, Error> {
         |> Iter.map(fn hand -> score(hand) |> Result.map(&#(hand, &1)))
         |> try Result.collect()
 
-    Some(best) = scored |> Iter.map(.1) |> Iter.max() else {
-        return Ok([])
-    }
+    Some(best) = scored |> Iter.map(.1) |> Iter.max() else { return Ok([]) }
 
     scored
     |> Iter.filter(fn #(_hand, score) -> score == best)
@@ -73,9 +71,7 @@ fn score(hand: String) -> Result<Score, Error> {
         return Err(.InvalidHand(hand))
     }
 
-    if Iter.count(cards) != 5 {
-        return Err(.InvalidHand(hand))
-    }
+    if Iter.count(cards) != 5 { return Err(.InvalidHand(hand)) }
 
     // Each rank with how many cards show it, the largest group first and
     // the higher rank first among groups of one size.
@@ -136,9 +132,7 @@ fn card(text: String) -> Maybe<Card> {
 
 /// The rank of a numbered card, 2 to 10.
 fn pip_rank(digits: String) -> Maybe<Int> {
-    Some(n) = String.to_int(digits) else {
-        return None
-    }
+    Some(n) = String.to_int(digits) else { return None }
 
     if Range.contains?(2..=10, n) {
         Some(n)
