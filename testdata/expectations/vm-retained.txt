@@ -2847,8 +2847,6 @@ exercism/rest-api/rest_api.nomi:Users.to_json	ran
 exercism/rest-api/rest_api.nomi:find	ran
 exercism/rest-api/rest_api.nomi:net_owed	ran
 exercism/rest-api/rest_api.nomi:with_net	ran
-exercism/rest-api/rest_api.nomi:write	ran
-exercism/rest-api/rest_api.nomi:write	ran
 exercism/reverse-string/reverse_string.nomi:reverse	ran
 exercism/rna-transcription/rna_transcription.nomi:complement	ran
 exercism/rna-transcription/rna_transcription.nomi:to_rna	ran

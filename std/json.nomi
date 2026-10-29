@@ -103,6 +103,19 @@ impl Json {
         }
     }
 
+    /// Writes a `T` as compact JSON text in one step: `T.to_json`, then
+    /// `Json.encode`. It is the other direction of `Json.decode_as`, and
+    /// `Json.decode_as` reads its text back as the same value.
+    //! assert Json.encode_as([1, 2, 3]) == "[1,2,3]"
+    //! assert Json.encode_as(%{"a" => Some(1), "b" => None}) == `{"a":1,"b":null}`
+    //!
+    //! text = Json.encode_as(%{"a" => [1, 2]})
+    //! assert Json.decode_as<Map<String, List<Int>>>(text) == Ok(%{"a" => [1, 2]})
+    //
+    pub fn encode_as<T>(value: T) -> String where T: ToJson {
+        Json.encode(T.to_json(value))
+    }
+
     /// Human-readable shape name used in `Json.ShapeError` messages.
     pub fn kind(jv: Json) -> String {
         case jv {
@@ -476,5 +489,5 @@ fn export_argument<T>(text: String) -> Result<T, String> where T: FromJson {
 }
 
 fn export_result<T>(value: T) -> String where T: ToJson {
-    Json.encode(ToJson.to_json(value))
+    Json.encode_as(value)
 }

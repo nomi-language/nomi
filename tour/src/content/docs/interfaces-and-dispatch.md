@@ -539,8 +539,7 @@ fn main() -> Result<Unit, Json.ShapeError> {
     user = try User.from_json(shape)
 
     user
-    |> ToJson.to_json()
-    |> Json.encode()
+    |> Json.encode_as()
     |> dbg
 
     Ok(Unit)
@@ -549,12 +548,15 @@ fn main() -> Result<Unit, Json.ShapeError> {
 ```
 <!-- expect
 dbg line 18: Json.encode(shape) = "{\"firstName\":\"Ada\",\"age\":36}"
-dbg line 25:
+dbg line 24:
   user
-  |> ToJson.to_json()
-  |> Json.encode()
+  |> Json.encode_as()
   = "{\"firstName\":\"Ada\",\"age\":36}"
 -->
+
+`Json.encode_as` writes a value as JSON text in one call, `ToJson.to_json`
+and then `Json.encode`. `Json.decode_as` is the other direction: it reads
+the text back as a `User`.
 
 ### Choosing a dispatch surface
 

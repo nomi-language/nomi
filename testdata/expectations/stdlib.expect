@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 54
-declared-cases 607
+declared-cases 608
 failing 0
 C assertions
 E 0
@@ -512,14 +512,15 @@ T test result: ok. 56 passed, 0 failed
 T
 C json
 E 0
-N 5
-H e30e1ebb2182e7eefb68c03cf861827d3a0af9269caa913110d50422fa071837
+N 6
+H 56f744cd9c0ccd55c56ed1a140b70496097c936a9839935691b1a33586e90974
 T ok <root>/std/json.nomi :: impl / decode //! test lines 51-54
 T ok <root>/std/json.nomi :: impl / encode //! test lines 64-65
 T ok <root>/std/json.nomi :: impl / to_dynamic //! test lines 71-72
 T ok <root>/std/json.nomi :: impl / decode_as //! test lines 80-91
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 306-307
-T test result: ok. 5 passed, 0 failed
+T ok <root>/std/json.nomi :: impl / encode_as //! test lines 109-113
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 319-320
+T test result: ok. 6 passed, 0 failed
 T
 C lists
 E 0

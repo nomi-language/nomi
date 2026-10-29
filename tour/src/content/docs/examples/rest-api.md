@@ -7,7 +7,7 @@ description: "Track IOUs between roommates behind a small JSON API: list users, 
 
 Track IOUs between roommates behind a small JSON API: list users, add one, and record a loan, keeping each user's debts and balance.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/rest-api) (MIT). Listed under [Parsing & Validation](/examples/?subject=parsing-and-validation).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/rest-api) (MIT). Listed under [Parsing & Validation](/examples/?subject=parsing-and-validation).
 
 ```nomi-run
 // FILE: rest_api.nomi
@@ -105,7 +105,7 @@ impl RestApi {
         }
 
         users = names |> Iter.map(&find(api, &1)) |> try Result.collect()
-        Ok(write(#Users{users: Iter.sort_by(users, .name)}))
+        Ok(Json.encode_as(#Users{users: Iter.sort_by(users, .name)}))
     }
 
     /// Answers a `POST` of `payload` to `url`, and the tracker after it.
@@ -119,7 +119,7 @@ impl RestApi {
                 if Map.contains?(api.users, request.user) { return Err(.UserExists(request.user)) }
 
                 user = #User{name: request.user}
-                Ok(#(write(user), #RestApi{users: Map.put(api.users, user.name, user)}))
+                Ok(#(Json.encode_as(user), #RestApi{users: Map.put(api.users, user.name, user)}))
             }
 
             "/iou" -> {
@@ -134,7 +134,7 @@ impl RestApi {
                     api.users |> Map.put(lender.name, lender) |> Map.put(borrower.name, borrower)
 
                 answer = #Users{users: Iter.sort_by([lender, borrower], .name)}
-                Ok(#(write(answer), #RestApi{users}))
+                Ok(#(Json.encode_as(answer), #RestApi{users}))
             }
 
             _ ->
@@ -175,11 +175,6 @@ fn with_net(user: User, other: String, net: Float) -> User {
     owed = owed_by |> Map.values() |> Iter.sum()
     owing = owes |> Map.values() |> Iter.sum()
     #{..user, owes, owed_by, balance: owed - owing}
-}
-
-/// `value` written as JSON text.
-fn write<T>(value: T) -> String where T: ToJson {
-    value |> ToJson.to_json() |> Json.encode()
 }
 
 // FILE: rest_api_test.nomi
@@ -277,12 +272,6 @@ test "iou" {
 - `RestApi` is a value, an opaque struct of the users by name. `RestApi.new(database)` reads the database; `RestApi.get(api, url, payload)` answers the text; `RestApi.post(api, url, payload)` answers the text and the tracker after the request, since nothing changes in place.
 - Each failure is an `Error` variant: JSON that is not of the expected shape (holding std/json's `Json.Error`), an unknown URL, an unknown user, and a user added twice. The canonical data has no failing case.
 - A loan is kept as one number per pair: what the borrower owes the lender, less what the lender already owed the borrower, plus the new amount. `with_net` writes that number into one side of each user's maps, or neither when it is zero, and works the balance out again from the maps, so the canonical "lender owes borrower" cases need no case analysis.
-- Text becomes a typed value in one call, `Json.decode_as`, whose `T` comes from the binding's annotation (`iou: Iou = ...`), and its `Json.Error` becomes `Error.InvalidJson` with `Result.map_err`. `write` is the other direction: `ToJson.to_json` and `Json.encode`.
+- Text becomes a typed value in one call, `Json.decode_as`, whose `T` comes from the binding's annotation (`iou: Iou = ...`), and its `Json.Error` becomes `Error.InvalidJson` with `Result.map_err`. `Json.encode_as` is the other direction, from a value to text.
 - The tests compare answers as values, not text. `Json.encode` writes `Float(3.0)` as `3`, and the canonical data writes `3.0`; the two are the same JSON number, so each answer and each expected text are read back into `Users` or `User` and compared with `==`. The JSON is written in backtick raw strings, so its quotes need no escapes.
 - The canonical "user management" group is a `group` of three tests, since each case sends a different request; the six "iou" cases are one `subtests` table. A `subtests` row cannot `try`, so the table takes each step apart with `assert Ok(...) = ...`.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **A missing feature.** std/json reads text into a typed value in one call, `Json.decode_as`, but has no call for the other direction. The solution writes a `write` helper over `ToJson.to_json` and `Json.encode`. Rust's `serde_json::to_string`, Go's `json.Marshal` and Elixir's `Jason.encode!` each take the value directly.
