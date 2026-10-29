@@ -11231,12 +11231,7 @@ pub enum CurrencySign {
     Accounting
 }
 
-fn format(
-    money: Money,
-    locale: Locale,
-    display: CurrencyDisplay = CurrencyDisplay.Symbol,
-    sign: CurrencySign = CurrencySign.Standard,
-) -> String
+fn format(money: Money, locale: Locale, display: CurrencyDisplay = CurrencyDisplay.Symbol, sign: CurrencySign = CurrencySign.Standard) -> String
 fn round(money: Money, mode: RoundingMode = RoundingMode.HalfEven) -> Money
 fn parse_in(text: String, locale: Locale, currency: Currency, lenient: Bool = False) -> Result<Money, NumberParseError>
 
