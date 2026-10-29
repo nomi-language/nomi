@@ -27,6 +27,11 @@ const RUN_BUDGET_MS = 6000;
 // and which runs only when the reader asks. The same test holds a manual
 // block to half of it.
 const MANUAL_RUN_BUDGET_MS = 60000;
+// A block that runs as the reader edits shows its run's status only when the
+// run takes longer than this, so a fast run does not flicker.
+const STATUS_DELAY_MS = 300;
+const LOADING_STATUS = "Loading Nomi…";
+const RUNNING_STATUS = "Running…";
 const EDITOR_RENDER = Object.freeze({ showTrailingWhitespace: true });
 
 // --- syntax engine (main thread), initialized once, lazily ---
@@ -120,6 +125,12 @@ function ensureWorker() {
     }
     const p = pending.get(m.id);
     if (!p) return;
+    if (m.kind === "start") {
+      // The worker has the wasm (and any module the run imports) and starts
+      // the run.
+      p.cbs.onStart?.();
+      return;
+    }
     if (m.kind === "sem") {
       clearTimeout(p.loadTimer);
       p.runTimer = setTimeout(() => fail(m.id), p.budget);
@@ -184,7 +195,11 @@ function restartWorker() {
   hoverCb = null;
   hoverReq = null;
   hover?.("");
-  for (const p of runs) post(p.msg, p.cbs, p.budget);
+  // The replacement loads the wasm again before it starts any of them.
+  for (const p of runs) {
+    p.cbs.onLoading?.();
+    post(p.msg, p.cbs, p.budget);
+  }
   for (const [id, f] of formats) postFormat(id, f);
   for (const [id, f] of sems) postSem(id, f);
 }
@@ -1190,15 +1205,87 @@ function outputPanel(label) {
   const note = document.createElement("span");
   note.className = "nomi-out-note";
   note.hidden = true;
-  head.append(title, note);
+  // A run's status while it is in flight: "Loading Nomi…" while the worker
+  // loads, then "Running…" and the seconds since it started. The line is
+  // hidden from screen readers; the live region beside it announces each
+  // phase once, not each second.
+  const status = document.createElement("span");
+  status.className = "nomi-out-status";
+  status.setAttribute("aria-hidden", "true");
+  status.hidden = true;
+  const statusText = document.createElement("span");
+  const statusClock = document.createElement("span");
+  statusClock.className = "nomi-out-clock";
+  status.append(statusText, statusClock);
+  const announce = document.createElement("span");
+  announce.className = "nomi-sr-only";
+  announce.setAttribute("role", "status");
+  announce.setAttribute("aria-live", "polite");
+  head.append(title, note, status, announce);
   const out = document.createElement("pre");
   out.className = "nomi-out";
   out.setAttribute("aria-live", "polite");
   panel.append(head, out);
+  let current = null; // the run whose status shows
+  const clearStatus = () => {
+    if (!current) return;
+    clearTimeout(current.timer);
+    clearInterval(current.tick);
+    current = null;
+    status.hidden = true;
+    statusText.textContent = "";
+    statusClock.textContent = "";
+    announce.textContent = "";
+    out.classList.remove("is-dimmed");
+  };
   return {
     panel,
     head,
     out,
+    // beginRun shows a run's status after delay ms (at once for 0) and dims
+    // the output it will replace. The answer's loading and started move it
+    // between its phases, and end clears it; a later beginRun replaces it.
+    beginRun(delay) {
+      clearStatus();
+      const run = { shown: false, startedAt: null, timer: null, tick: null };
+      current = run;
+      const paint = () => {
+        if (!run.shown) return;
+        const text = run.startedAt === null ? LOADING_STATUS : RUNNING_STATUS;
+        if (statusText.textContent !== text) {
+          statusText.textContent = text;
+          announce.textContent = text;
+        }
+        const secs = run.startedAt === null ? 0 : Math.floor((Date.now() - run.startedAt) / 1000);
+        statusClock.textContent = secs > 0 ? " " + secs + "s" : "";
+      };
+      const show = () => {
+        run.shown = true;
+        status.hidden = false;
+        out.classList.add("is-dimmed");
+        paint();
+      };
+      if (delay > 0) run.timer = setTimeout(show, delay);
+      else show();
+      return {
+        loading() {
+          if (current !== run) return;
+          clearInterval(run.tick);
+          run.startedAt = null;
+          paint();
+        },
+        started() {
+          if (current !== run) return;
+          clearInterval(run.tick);
+          run.startedAt = Date.now();
+          run.tick = setInterval(paint, 1000);
+          paint();
+        },
+        end() {
+          if (current === run) clearStatus();
+        },
+      };
+    },
     // setHeading names what the output shows: a ```nomi-run error block's
     // intended failure gets the "on purpose" heading in place of the label.
     setHeading(onPurpose) {
@@ -1246,6 +1333,8 @@ const CLOSE_ICON =
   '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">' +
   '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
+const RUN_LABEL = "Run this example. Edits run when you press Run or Ctrl+Enter.";
+
 // attachControls adds the widget's controls to host: the live dot (a
 // ```nomi-run manual block, onRun, has the Run button in its output
 // header instead), the formatting chip, for a ```nomi-run error block
@@ -1260,8 +1349,12 @@ function attachControls(widget, host, output, expectError = false, onRun = null)
     dot.type = "button";
     dot.className = "nomi-run-button";
     dot.textContent = "Run";
-    dot.setAttribute("aria-label", "Run this example. Edits run when you press Run or Ctrl+Enter.");
-    dot.addEventListener("click", onRun);
+    dot.setAttribute("aria-label", RUN_LABEL);
+    // While a run is in flight the button is disabled with aria-disabled,
+    // not the disabled attribute, so it keeps the focus a press gave it.
+    dot.addEventListener("click", () => {
+      if (dot.getAttribute("aria-disabled") !== "true") onRun();
+    });
     output.head.append(dot);
   } else {
     dot = document.createElement("span");
@@ -1304,8 +1397,14 @@ function attachControls(widget, host, output, expectError = false, onRun = null)
     controls,
     // setRunning marks a manual block's Run button while its run is in
     // flight, and setStale while its code has changed since the last run.
+    // While running the button says so and is disabled.
     setRunning(active) {
-      if (onRun) dot.classList.toggle("is-running", active);
+      if (!onRun) return;
+      dot.classList.toggle("is-running", active);
+      dot.textContent = active ? "Running" : "Run";
+      dot.setAttribute("aria-label", active ? "Running" : RUN_LABEL);
+      if (active) dot.setAttribute("aria-disabled", "true");
+      else dot.removeAttribute("aria-disabled");
     },
     setStale(stale) {
       if (onRun) dot.classList.toggle("is-stale", stale);
@@ -1598,16 +1697,20 @@ async function enhance(pre) {
     out.setNote("");
     live.setStale(false);
     live.setRunning(true);
+    const status = out.beginRun(manual ? 0 : STATUS_DELAY_MS);
     const runner = isStdlibTest
       ? (callbacks) => dispatchStdlibTest(id, stdlibModule, stdlibContext, code, callbacks)
       : (callbacks) => dispatch(id, code, callbacks, undefined, [], manual);
     runner({
+      onLoading: status.loading,
+      onStart: status.started,
       onSem: (sem) => {
         if (block.req === id) hl.innerHTML = render(captures, sem, code, EDITOR_RENDER);
       },
       onRun: (output, error) => {
         if (block.req !== id) return;
         live.setRunning(false);
+        status.end();
         showOutput(out, output, error, parser, query, headingFor(code, error));
         cleanFormatSource = error ? null : code;
         if (error) live.setFormatting(false);
@@ -1616,6 +1719,7 @@ async function enhance(pre) {
       onFail: (reason) => {
         if (block.req !== id) return;
         live.setRunning(false);
+        status.end();
         showError(out, reason);
         cleanFormatSource = null;
         live.setFormatting(false);
@@ -1912,7 +2016,10 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     out.setNote("");
     live.setStale(false);
     live.setRunning(true);
+    const status = out.beginRun(manual ? 0 : STATUS_DELAY_MS);
     dispatch(id, stitched, {
+      onLoading: status.loading,
+      onStart: status.started,
       onSem: (sem) => {
         if (block.req !== id) return;
         for (const { p, code, captures } of painted) {
@@ -1922,6 +2029,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       onRun: (output, error, written) => {
         if (block.req !== id) return;
         live.setRunning(false);
+        status.end();
         // The files the block's tools wrote (the files `generate`
         // wrote) replace their tabs' text, as the tool replaces them
         // on disk.
@@ -1940,6 +2048,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       onFail: (reason) => {
         if (block.req !== id) return;
         live.setRunning(false);
+        status.end();
         showError(out, reason);
         cleanFormatSnapshots = null;
         live.setFormatting(false);

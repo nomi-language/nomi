@@ -14,7 +14,9 @@
 //        { id, op: "sem", source }           // semantic tokens alone, no run
 //        { id, op: "sem", source, files }    // the same for a multi-file source
 //        { id, source, files, tools }        // run tools ([{ module, name }]) first
-//   out: { id, kind: "sem", semtokens }      // analyzer tokens — computed first,
+//   out: { id, kind: "start" }               // the run starts: the wasm and any module
+//                                            // it imports are loaded
+//        { id, kind: "sem", semtokens }      // analyzer tokens — computed first,
 //                                            // ({ file: tokens } for a multi-file run)
 //        { id, kind: "run", output, error, written } // so a hanging run still highlights;
 //                                            // written: the files the tools wrote, by path
@@ -235,6 +237,10 @@ function handleOne(msg) {
     postMessage({ id: msg.id, op: "sem", semtokens });
     return;
   }
+
+  // The run starts here, after the loads it waited for: the page's status
+  // says "Loading Nomi" before this and "Running" after.
+  postMessage({ id: msg.id, kind: "start" });
 
   // A ```nomi-run tool:<module>/<name> block's tools run first, each on the
   // source the one before left, as a reader runs `nomi tool` before `nomi

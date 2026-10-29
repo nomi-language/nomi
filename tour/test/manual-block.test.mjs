@@ -79,11 +79,22 @@ function findChrome() {
 
 // The page: a single-file manual block, a multi-file manual error block and
 // a block that is not manual, as rehype-shiki.mjs writes them, and a run
-// worker faked to record each message and answer it at once.
+// worker faked to record each message and answer it at once. While
+// window.holdRuns is set, it holds each run instead, until the page calls
+// window.startHeld() (the worker has loaded and starts the run) and then
+// window.finishHeld() (the run's output).
 const PAGE = `<!doctype html>
 <html><head><meta charset="utf-8">
 <script>
 window.posted = [];
+window.holdRuns = false;
+window.held = [];
+window.startHeld = () => {
+  for (const h of window.held) h.send({ id: h.m.id, kind: "start" });
+};
+window.finishHeld = () => {
+  for (const h of window.held.splice(0)) h.finish();
+};
 window.Worker = class {
   postMessage(m) {
     window.posted.push(m);
@@ -94,8 +105,15 @@ window.Worker = class {
       else if (m.op === "format" || m.op === "formatTestBody") send({ id: m.id, op: "format", output: m.source, error: "" });
       else if (m.op === "hover") send({ id: m.id, op: "hover", markdown: "" });
       else {
-        send({ id: m.id, kind: "sem", semtokens: tokens });
-        send({ id: m.id, kind: "run", output: "ran " + m.source.length + "\\n", error: "" });
+        const finish = () => {
+          send({ id: m.id, kind: "sem", semtokens: tokens });
+          send({ id: m.id, kind: "run", output: "ran " + m.source.length + "\\n", error: "" });
+        };
+        if (window.holdRuns) window.held.push({ m, send, finish });
+        else {
+          send({ id: m.id, kind: "start" });
+          finish();
+        }
       }
     }, 0);
   }
@@ -256,6 +274,17 @@ const panel = (w) => {
     note: note.hidden ? null : note.textContent,
   };
 };
+// running answers what a widget shows about a run in flight.
+const running = (w) => {
+  const status = w.querySelector(".nomi-out-status");
+  const button = w.querySelector(".nomi-run-button");
+  return {
+    status: status.hidden ? null : status.textContent,
+    announced: w.querySelector(".nomi-out-head [role=status]").textContent,
+    dimmed: w.querySelector(".nomi-out").classList.contains("is-dimmed"),
+    button: button && { text: button.textContent, disabled: button.getAttribute("aria-disabled") === "true" },
+  };
+};
 `;
 
 test("a manual block shows its recorded output on load and runs only on Run", async (t) => {
@@ -300,6 +329,110 @@ test("a manual block shows its recorded output on load and runs only on Run", as
     })()`);
     assert.deepEqual(ran.runs, ["fn main() {}", 'fn main() {\n    io.print("one")\n}']);
     assert.deepEqual(ran.panel, { out: "ran 33\n", title: "Output", note: null });
+  } finally {
+    await page?.close();
+    server.close();
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+  }
+});
+
+test("a run in flight shows its status, and a fast one shows none", async (t) => {
+  const chrome = findChrome();
+  if (!chrome) return t.skip("no Chrome; NOMI_CHROME names its binary");
+  if (!existsSync(join(TOUR, "public/nomi/web-tree-sitter.js"))) {
+    return t.skip("public/nomi/ is not staged; run scripts/build-tour-wasm.sh");
+  }
+  const server = await serve();
+  const profile = mkdtempSync(join(tmpdir(), "nomi-tour-chrome-"));
+  let page = null;
+  try {
+    page = await openPage(chrome, `http://127.0.0.1:${server.address().port}/`, profile);
+    await page.evaluate(`(async () => {${IN_PAGE}
+      await waitFor("the first run's output", () => widgets().length === 3 && panel(widgets()[2]).out === "ran 12\\n");
+    })()`);
+
+    // A manual block's run, held open: loading, then running with a
+    // counter, over its recorded output dimmed.
+    const loading = await page.evaluate(`(async () => {${IN_PAGE}
+      window.holdRuns = true;
+      widgets()[0].querySelector(".nomi-run-button").click();
+      await waitFor("the held run", () => window.held.length === 1);
+      // A press while it runs starts nothing.
+      widgets()[0].querySelector(".nomi-run-button").click();
+      await new Promise((r) => setTimeout(r, 100));
+      return { runs: runs().length, out: panel(widgets()[0]).out, ...running(widgets()[0]) };
+    })()`);
+    assert.deepEqual(loading, {
+      runs: 2,
+      out: "recorded <one>\nsecond line",
+      status: "Loading Nomi…",
+      announced: "Loading Nomi…",
+      dimmed: true,
+      button: { text: "Running", disabled: true },
+    });
+
+    const started = await page.evaluate(`(async () => {${IN_PAGE}
+      window.startHeld();
+      await waitFor("the running status", () => running(widgets()[0]).status === "Running…");
+      const first = running(widgets()[0]);
+      await new Promise((r) => setTimeout(r, 2200));
+      return { first, later: running(widgets()[0]) };
+    })()`);
+    assert.deepEqual(started.first, {
+      status: "Running…",
+      announced: "Running…",
+      dimmed: true,
+      button: { text: "Running", disabled: true },
+    });
+    assert.match(started.later.status, /^Running… [23]s$/);
+    assert.equal(started.later.announced, "Running…", "the counter is not announced");
+
+    const done = await page.evaluate(`(async () => {${IN_PAGE}
+      window.finishHeld();
+      await waitFor("the run's output", () => panel(widgets()[0]).out.startsWith("ran"));
+      return { out: panel(widgets()[0]).out, ...running(widgets()[0]) };
+    })()`);
+    assert.deepEqual(done, {
+      out: "ran 33\n",
+      status: null,
+      announced: "",
+      dimmed: false,
+      button: { text: "Run", disabled: false },
+    });
+
+    // A block that runs as the reader edits: a fast run shows no status,
+    // one that takes longer than the delay shows it.
+    const edits = await page.evaluate(`(async () => {${IN_PAGE}
+      window.holdRuns = false;
+      const w = widgets()[2];
+      let shown = false;
+      new MutationObserver(() => {
+        if (!w.querySelector(".nomi-out-status").hidden) shown = true;
+      }).observe(w.querySelector(".nomi-out-head"), { subtree: true, attributes: true, childList: true, characterData: true });
+      const ta = w.querySelector("textarea");
+      ta.value = "fn main() {} ";
+      ta.dispatchEvent(new Event("input"));
+      await waitFor("the fast run's output", () => panel(w).out === "ran 13\\n");
+      await new Promise((r) => setTimeout(r, 500));
+      const fast = { shown, ...running(w) };
+
+      window.holdRuns = true;
+      ta.value = "fn main() {}  ";
+      ta.dispatchEvent(new Event("input"));
+      await waitFor("the held run", () => window.held.length === 1);
+      await new Promise((r) => setTimeout(r, 150));
+      const early = running(w);
+      await new Promise((r) => setTimeout(r, 300));
+      const slow = running(w);
+      window.startHeld();
+      window.finishHeld();
+      await waitFor("the slow run's output", () => panel(w).out === "ran 14\\n");
+      return { fast, early, slow, after: running(w) };
+    })()`);
+    assert.deepEqual(edits.fast, { shown: false, status: null, announced: "", dimmed: false, button: null });
+    assert.deepEqual(edits.early, { status: null, announced: "", dimmed: false, button: null });
+    assert.deepEqual(edits.slow, { status: "Loading Nomi…", announced: "Loading Nomi…", dimmed: true, button: null });
+    assert.deepEqual(edits.after, { status: null, announced: "", dimmed: false, button: null });
   } finally {
     await page?.close();
     server.close();
