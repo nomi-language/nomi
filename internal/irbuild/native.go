@@ -424,6 +424,9 @@ type gen struct {
 	// of a block binds, built on first use by moduleScope; a name two blocks
 	// bind to different files maps to nil.
 	blockImports map[string]*analysis.Scope
+	// importScopes is the files each `import` statement binds, by name,
+	// built on first use by importBindings.
+	importScopes map[*ast.ImportStmt]map[string]*analysis.Scope
 
 	// nomiLine is the Nomi line the next lowered statement is attributed to.
 	nomiLine int
