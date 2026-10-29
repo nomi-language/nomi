@@ -7,7 +7,7 @@ description: "Search files for lines that contain a string, with grep's `-n`, `-
 
 Search files for lines that contain a string, with grep's `-n`, `-l`, `-i`, `-v` and `-x` flags.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/grep) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/grep) (MIT). Listed under [Strings & Text](/examples/?subject=strings-and-text).
 
 ```nomi-run
 // FILE: grep.nomi
@@ -43,7 +43,7 @@ pub fn grep(
     files
     |> Iter.map(&search(&1, pattern, options, named))
     |> Result.collect()
-    |> Result.map(&Iter.flatten(&1))
+    |> Result.map(Iter.flatten)
 }
 
 /// What `grep` answers for one file.
@@ -419,9 +419,3 @@ test "a missing file is the error reading it" {
 - `matches?` lowers both sides for `-i`, compares the whole line or looks for the pattern in it for `-x`, and turns the answer over for `-v` with `found != options.invert`.
 - `-l` answers the file's name once if any line matched and takes precedence over `-n`, as two canonical cases ask. With more than one file each line starts with its file's name.
 - Each canonical group is a test with one `subtests` table named by the description column.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **A missing feature.** `Iter.flatten` named as a function value where a function of a `List<List<String>>` is expected does not check: `Result.map(found, Iter.flatten)` is "expected (List<List<String>>) -> U, got (Iter<Iter<U>>) -> List<U>". A function value's parameter takes a `List` where its declared type is an `Iter`, but not a `List` nested inside one, so `Iter.flatten`'s `Iter<Iter<U>>` refuses the inner lists. The error's help names the capture `&Iter.flatten(&1)`, whose parameter takes the expected type, as the lambda `fn lists -> Iter.flatten(lists)` does, and the solution writes it. Haskell's `concat` and Elixir's `&List.flatten/1` pass as values.
