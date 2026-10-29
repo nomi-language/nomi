@@ -1236,10 +1236,21 @@ load, so module resolution and the files a tool reads need nothing
 special. The doctest and harnesses use a temporary directory; the browser
 uses `/tour` in the in-memory file system `tour/src/lib/go-memfs.js` gives
 Go's `os` in the worker. Diagnostics name files by their path from the
-project root. The editor opens on a block's first file that is not a
-setup file (`go.mod`, `go.sum`, `nomi.toml`). A block's entry is its first
-file with a `fn main` (in a block of modules, its root module's), else its
-first Nomi file in block order that declares tests, else its first Nomi
+project root. A block with no go.mod at its root and one in two or more
+top-level directories holds sibling projects (`rates/` and `csvdata/`,
+whose go.mod `rates/go.mod` replaces with `../csvdata`), and every file is
+in one of them (virtualproject's `projectsDir`). Its project is the
+top-level directory of its first file, since a dependency's tool has a
+`fn main` too. The block's run, tests and `tool:` steps happen in that
+directory, as a reader runs `nomi run`, `nomi test` and `nomi tool` there
+(`Project.Dir`, `vmhost.BlockFiles`), and a tool writes back only that
+project's files. Diagnostics still name files by their path from the
+block's root (`csvdata/csvdata.nomi`), as the tabs do. The editor opens on
+a block's first file that is not a setup file (`go.mod`, `go.sum`,
+`nomi.toml`), in a block of sibling projects its project's first. A
+block's entry is its first file with a `fn main` (in a block of modules,
+its root module's or its project's), else its first Nomi file in block
+order that declares tests, else its first Nomi
 file. A block runs the tests of every Nomi file that declares them, the
 entry's and then each other test file's in block order, each loaded entered
 at its file (`Project.TestFiles`, `vmhost.LoadMarked`), as `nomi test`

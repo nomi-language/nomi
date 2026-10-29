@@ -302,6 +302,20 @@ func checkOwnToolBlock(t *testing.T, b doctest.Block, tools []doctest.Tool) {
 	}
 }
 
+// A tour block of sibling projects, rates/ and csvdata/, runs as the page
+// runs it: csvdata's tool in rates/, then rates' program and its test.
+func TestTourDoctest_SiblingProjectsBlock(t *testing.T) {
+	code := strings.TrimSuffix(siblingsBlock(t, func(s string) string { return strings.Replace(s, "9200", "9300", 1) }), "\n")
+	page := "```nomi-run manual tool:csvdata/generate\n" + code + "\n```\n<!-- expect\n" +
+		"wrote tables.nomi, tables_test.nomi\n9300\nPound \"sterling\"\nYen ${not interpolated}\nFalse\n" +
+		"ok generated tables are current\ntest result: ok. 1 passed, 0 failed\n-->\n"
+	blocks := doctest.ExtractBlocks(page, "nomi-run")
+	if len(blocks) != 1 {
+		t.Fatalf("%d blocks", len(blocks))
+	}
+	checkOwnToolBlock(t, blocks[0], blocks[0].Tools())
+}
+
 // tourRunFailure runs a block that compiles and answers what the tour shows
 // when the run stops (the output, then the failure), or "" when it runs to
 // the end.
@@ -341,11 +355,10 @@ func tourRunFailure(t *testing.T, b doctest.Block) string {
 // is written to disk.
 func tourFileSystem(t *testing.T, b doctest.Block) (*vmhost.MemoryFiles, []string) {
 	t.Helper()
-	seed, err := vmhost.DataFiles(b.Code)
+	files, err := vmhost.BlockFiles(b.Code)
 	if err != nil {
 		t.Fatalf("the block's files do not split:\n%s\n\nerror: %v", b.Code, err)
 	}
-	files := vmhost.NewMemoryFiles(vmhost.DataFileBytes(seed))
 	names := virtualproject.FileNames(b.Code)
 	for _, name := range names {
 		if path.Base(name) == "go.mod" {

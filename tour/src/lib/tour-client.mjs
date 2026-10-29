@@ -284,6 +284,20 @@ function isSetupFile(name) {
   return SETUP_FILES.has(name.slice(name.lastIndexOf("/") + 1));
 }
 
+// projectDir is the directory a block runs in, from the block's root, as
+// vmhost.LoadMarked picks it: "" for a block whose root is its project,
+// else, for a block of sibling projects (no go.mod at its root, and one in
+// two or more top-level directories), the top-level directory of its first
+// file, with a trailing slash ("rates/").
+function projectDir(files) {
+  if (files.some((f) => f.name === "go.mod")) return "";
+  const modules = new Set(
+    files.filter((f) => /^[^/]+\/go\.mod$/.test(f.name)).map((f) => f.name.split("/")[0]),
+  );
+  if (modules.size < 2 || !files[0].name.includes("/")) return "";
+  return files[0].name.split("/")[0] + "/";
+}
+
 // usesTree says whether a multi-file block shows a file tree beside its
 // editor rather than a tab strip above it: when it has more than four
 // files, or any file under a directory.
@@ -1666,7 +1680,9 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 
   // The block opens on its first file, the one the prose is about, unless
   // that is a setup file (go.mod, nomi.toml), which is never opened first.
-  let first = files.findIndex((f) => !isSetupFile(f.name));
+  // A block of sibling projects opens on its project's first such file.
+  const dir = projectDir(files);
+  let first = files.findIndex((f) => !isSetupFile(f.name) && f.name.startsWith(dir));
   if (first < 0) first = 0;
 
   const panes = files.map((file, i) => {
