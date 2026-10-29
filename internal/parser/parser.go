@@ -5720,8 +5720,13 @@ func isTurbofishCallable(left ast.Node) bool {
 // bracket a `!` is a negation.
 func postfixBangAllowed(prev token.Token) bool {
 	switch prev.Type {
-	case token.IDENT, token.TYPE_IDENT, token.RPAREN, token.RBRACKET, token.RBRACE,
-		token.STRING, token.STRING_END, token.TRIPLE_STRING_END, token.INT, token.FLOAT, token.BANG:
+	case token.IDENT, token.TYPE_IDENT, token.RPAREN, token.RBRACKET, token.RBRACE, token.BANG,
+		token.INT, token.FLOAT, token.DECIMAL, token.CODEPOINT_LITERAL, token.PLACEHOLDER,
+		token.STRING, token.STRING_LITERAL, token.STRING_END,
+		token.TRIPLE_STRING_LITERAL, token.TRIPLE_STRING_END,
+		token.RAW_STRING_LITERAL, token.RAW_TRIPLE_STRING_LITERAL,
+		token.TAGGED_STRING_LITERAL, token.TAGGED_TRIPLE_STRING_LITERAL,
+		token.RAW_TAGGED_STRING_LITERAL, token.RAW_TAGGED_TRIPLE_STRING_LITERAL:
 		return true
 	}
 	return false

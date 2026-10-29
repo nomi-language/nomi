@@ -67,6 +67,20 @@ func TestUnwrap_BindsToTheOperandBeforeIt(t *testing.T) {
 	}
 }
 
+// A `!` parses after every literal, so the formatter can drop the
+// parentheses of `(0d)!` without changing what the source means. The
+// checker refuses the result, since no literal is a Result or a Maybe.
+func TestUnwrap_FollowsEveryLiteral(t *testing.T) {
+	for _, src := range []string{
+		"1!", "1.5!", "0d!", "'a'!", `"x"!`, `"x${y}"!`, `"""x"""!`,
+		"`raw`!", `Sql"x"!`, "Regex`x`!", "&1!",
+	} {
+		if _, ok := parseExpr(t, src).(*ast.Unwrap); !ok {
+			t.Errorf("%s: no Unwrap at the top", src)
+		}
+	}
+}
+
 // As a pipe stage, the `!` follows the stage's call and the pipe holds it
 // as its right operand.
 func TestUnwrap_PipeStage(t *testing.T) {
