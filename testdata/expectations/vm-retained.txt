@@ -2676,7 +2676,6 @@ exercism/palindrome-products/palindrome_products.nomi:mirror	ran
 exercism/palindrome-products/palindrome_products.nomi:search	ran
 exercism/palindrome-products/palindrome_products.nomi:smallest	ran
 exercism/pangram/pangram.nomi:pangram?	ran
-exercism/parallel-letter-frequency/parallel_letter_frequency.nomi:add_counts	ran
 exercism/parallel-letter-frequency/parallel_letter_frequency.nomi:frequency	ran
 exercism/parallel-letter-frequency/parallel_letter_frequency.nomi:letter_counts	ran
 exercism/pascals-triangle/pascals_triangle.nomi:next_row	ran

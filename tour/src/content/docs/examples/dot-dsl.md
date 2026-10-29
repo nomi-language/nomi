@@ -227,8 +227,7 @@ fn with_attributes<K>(
     key: K,
     attributes: Attributes,
 ) -> Map<K, Attributes> {
-    before = Map.get(entries, key) |> Maybe.with_default(%{})
-    Map.put(entries, key, Map.merge(before, attributes))
+    Map.update(entries, key, %{}, &Map.merge(&1, attributes))
 }
 
 // FILE: dot_dsl_test.nomi

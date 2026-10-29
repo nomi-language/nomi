@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 54
-declared-cases 594
+declared-cases 596
 failing 0
 C assertions
 E 0
@@ -564,23 +564,25 @@ T test result: ok. 3 passed, 0 failed
 T
 C maps
 E 0
-N 14
-H 939c39f981f227e6fde63fe867e90873a85998a305c7cd50edb65ff896d6bd8a
+N 16
+H 5425f39862fb1bd73ba1ab53c65856018fb89a792e2ff525492218263b3560a8
 T ok <root>/std/maps.nomi :: impl / get //! test lines 32-33
 T ok <root>/std/maps.nomi :: impl / at //! test line 42
 T ok <root>/std/maps.nomi :: impl / put //! test lines 47-48
 T ok <root>/std/maps.nomi :: impl / remove //! test line 53
 T ok <root>/std/maps.nomi :: impl / merge //! test line 59
-T ok <root>/std/maps.nomi :: impl / map_next //! test line 65
-T ok <root>/std/maps.nomi :: impl / size //! test lines 71-73
-T ok <root>/std/maps.nomi :: impl / keys //! test line 78
-T ok <root>/std/maps.nomi :: impl / values //! test line 85
-T ok <root>/std/maps.nomi :: impl / map_values //! test line 92
-T ok <root>/std/maps.nomi :: impl / map_keys //! test line 100
-T ok <root>/std/maps.nomi :: impl / contains? //! test lines 109-113
-T ok <root>/std/maps.nomi :: impl / add //! test lines 189-191
-T ok <root>/std/maps.nomi :: impl / empty_sum //! test lines 201-204
-T test result: ok. 14 passed, 0 failed
+T ok <root>/std/maps.nomi :: impl / merge_with //! test lines 67-73
+T ok <root>/std/maps.nomi :: impl / update //! test lines 89-98
+T ok <root>/std/maps.nomi :: impl / map_next //! test line 107
+T ok <root>/std/maps.nomi :: impl / size //! test lines 113-115
+T ok <root>/std/maps.nomi :: impl / keys //! test line 120
+T ok <root>/std/maps.nomi :: impl / values //! test line 127
+T ok <root>/std/maps.nomi :: impl / map_values //! test line 134
+T ok <root>/std/maps.nomi :: impl / map_keys //! test line 142
+T ok <root>/std/maps.nomi :: impl / contains? //! test lines 151-155
+T ok <root>/std/maps.nomi :: impl / add //! test lines 231-233
+T ok <root>/std/maps.nomi :: impl / empty_sum //! test lines 243-246
+T test result: ok. 16 passed, 0 failed
 T
 C matcher
 E 0

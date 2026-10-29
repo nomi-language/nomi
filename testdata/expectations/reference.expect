@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
 records 52
-declared-cases 587
+declared-cases 589
 failing 0
 C assertions
 E 0
@@ -510,13 +510,15 @@ T ok enum NumberParseError
 T ok NumberParseError.to_string (impl Display for NumberParseError)
 C maps
 E 0
-N 14
-H 359b523f6b915efdf47c792599ffb26f408f4fef10382e0d74ecf22458d143e4
+N 16
+H 3a9bb720b3c9fb793197c659e9d49876f94910102b67f691695bcfcae258fa79
 T ok Map.get
 T ok Map.at
 T ok Map.put
 T ok Map.remove
 T ok Map.merge
+T ok Map.merge_with
+T ok Map.update
 T ok Map.map_next
 T ok Map.size
 T ok Map.keys

@@ -6675,6 +6675,8 @@ fn at(m: Map<K, V>, key: K) -> V                  // traps on a missing key
 fn put(m: Map<K, V>, key: K, value: V) -> Map<K, V>
 fn remove(m: Map<K, V>, key: K) -> Map<K, V>
 fn merge(a: Map<K, V>, b: Map<K, V>) -> Map<K, V>
+fn merge_with(a: Map<K, V>, b: Map<K, V>, combine: (V, V) -> V) -> Map<K, V>   // combine(a_value, b_value) on a shared key
+fn update(m: Map<K, V>, key: K, default: V, f: (V) -> V) -> Map<K, V>   // f of the value, or of default when key is missing
 fn keys(m: Map<K, V>) -> List<K>
 fn values(m: Map<K, V>) -> List<V>
 fn contains?(c: Map<K, V>, x: K) -> Bool          // Contains<K> impl: x is a key
