@@ -3261,10 +3261,22 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 	if n.Interface != nil {
 		ifaceKey = n.Interface.TypeString()
 	}
+	module := ""
+	if q, qualified := n.Receiver.(*ast.QualifiedType); qualified && !ast.IsPublic(q.Module) {
+		// A capitalized qualifier names a type (`Json.Case`), whose
+		// nested name the base name keeps.
+		module = q.Module
+	}
 	for _, fn := range implBlockFuncDefs(n) {
 		b.file.ImplBlockReceiver[fn] = recv
 		if ifaceKey != "" {
 			b.file.ImplBlockInterfaceKey[fn] = ifaceKey
+		}
+		if module != "" {
+			if b.file.ImplBlockReceiverModule == nil {
+				b.file.ImplBlockReceiverModule = make(map[*ast.FuncDef]string)
+			}
+			b.file.ImplBlockReceiverModule[fn] = module
 		}
 	}
 	if exts := implBlockExternFuncs(n); len(exts) > 0 {
