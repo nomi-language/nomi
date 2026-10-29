@@ -8726,8 +8726,9 @@ The `nomi` CLI is the single tool:
 - `nomi fmt [-w|-l|-d] <paths>` — format Nomi source.
 - `nomi tool <module> <name> [args]` — run a module's tool: the program
   `tools/<name>.nomi` at the module's root, which its `entry_points` list,
-  with the arguments after its name. It is an ordinary program with every
-  effect, run in the current directory, and runs only when someone runs it.
+  with the arguments after its name. It is an ordinary program, run in the
+  current directory with the same access to files, the network and output
+  that `nomi run` gives a program, and runs only when someone runs it.
   `<module>` is the current module's name or one its `go.mod` requires. It
   is how a module ships a code generator, such as sqlkit's `nomi tool
   sqlkit generate` (§43), which writes ordinary `.nomi` files a program
