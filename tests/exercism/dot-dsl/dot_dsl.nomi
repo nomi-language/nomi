@@ -61,15 +61,9 @@ pub fn parse(text: String) -> Result<Graph, Error> {
         |> Iter.filter(fn line -> line != "" and !comment?(line))
         |> Iter.to_list()
 
-    ["graph {", ..rest] = lines else { return Err(.InvalidGraph) }
+    ["graph {", ..body, "}"] = lines else { return Err(.InvalidGraph) }
 
-    if Iter.last(rest) != Some("}") { return Err(.InvalidGraph) }
-
-    statements =
-        rest
-        |> Iter.take(Iter.count(rest) - 1)
-        |> Iter.map(statement)
-        |> Result.collect()
+    statements = body |> Iter.map(statement) |> Result.collect()
 
     empty: Graph = #{nodes: %{}, edges: %{}, attrs: %{}}
 
