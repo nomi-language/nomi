@@ -1,6 +1,9 @@
 package rt
 
-import "reflect"
+import (
+	"math"
+	"reflect"
+)
 
 // Value is what the VM's reference and erased registers hold: a Go `any` over
 // the runtime's own representations. The dynamic types are a closed set, and
@@ -439,7 +442,15 @@ func (k *Keys) hashFields(r *Record, short string) uint64 {
 func (k *Keys) hashSlot(r *Record, f *FieldDesc) uint64 {
 	switch f.Type {
 	case SlotInt:
-		return HashIntValue(r.IntSlot(f.Slot))
+		// The word unboxed: only a word of BigWord can have a big value
+		// beside it.
+		if w := r.W[f.Slot]; w != BigWord {
+			return HashInt(int64(w))
+		}
+		if b := r.BigSlot(f.Slot); b != nil {
+			return hashBig(b)
+		}
+		return HashInt(math.MinInt64)
 	case SlotFloat:
 		return HashFloat(WordFloat(r.W[f.Slot]))
 	case SlotBool:
