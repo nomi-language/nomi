@@ -32,3 +32,20 @@ func TestStdModuleQualified_TypesResolveByDeclaration(t *testing.T) {
 		t.Fatalf("std types named through their module's qualifier:\nwant stdout=%q\ngot  %s", want, got)
 	}
 }
+
+// A literal whose prefix names a std type through its module builds as the
+// same literal under the bare name does: a struct literal of a dotted
+// struct (`#json.Json.ShapeError{...}`), and a map or list literal attached
+// to an enum's variant (`%json.Json.Obj{...}`, `json.Json.Arr[...]`).
+func TestStdModuleQualified_LiteralPrefixes(t *testing.T) {
+	verifyLambdaProgram(t, `import {
+  std/io
+  std/json
+}
+fn main() {
+  e = #json.Json.ShapeError{path: ["a"], expected: "Int", got: "missing"}
+  io.print(e.expected)
+  j = %json.Json.Obj{"n" => json.Json.Int(1), "l" => json.Json.Arr[json.Json.Null]}
+  io.print(json.Json.encode(j))
+}`, "Int\n{\"n\":1,\"l\":[null]}\n")
+}
