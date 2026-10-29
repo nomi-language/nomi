@@ -153,6 +153,53 @@ impl String {
     //
     pub host fn fold_case(s: String) -> String
 
+    /// `s`'s words in lower case joined by `_`: `user_id` from `userId`.
+    /// Words split at `_`, `-` and whitespace, which are dropped (a run of
+    /// them is one break, and those at either end are dropped too); where a
+    /// lower-case letter or a digit is followed by an upper-case one
+    /// (`userId`, `v2Api`); and at the end of an acronym, before the last
+    /// of a run of capitals that a lower-case letter follows
+    /// (`HTTPServer`). A digit stays with the word before it. Letters are
+    /// upper or lower case by Unicode, and nothing is transliterated.
+    /// `String.kebab_case`, `String.pascal_case` and `String.camel_case`
+    /// split words the same way.
+    //! assert String.snake_case("userId") == "user_id"
+    //! assert String.snake_case("HTTPServer") == "http_server"
+    //! assert String.snake_case("parseHTTP2Request") == "parse_http2_request"
+    //! assert String.snake_case("v2Api") == "v2_api"
+    //! assert String.snake_case("--Hello   World--") == "hello_world"
+    //! assert String.snake_case("ÉcoleNormale") == "école_normale"
+    //! assert String.snake_case("") == ""
+    //
+    pub host fn snake_case(s: String) -> String
+
+    /// `s`'s words in lower case joined by `-`, split as
+    /// `String.snake_case` splits them.
+    //! assert String.kebab_case("userId") == "user-id"
+    //! assert String.kebab_case("HTTP_Server") == "http-server"
+    //! assert String.kebab_case("  big  red dog ") == "big-red-dog"
+    //
+    pub host fn kebab_case(s: String) -> String
+
+    /// `s`'s words joined with nothing between them, each with its first
+    /// letter in upper (title) case and the rest in lower case, split as
+    /// `String.snake_case` splits them. An acronym is not kept in capitals:
+    /// `HTTPServer` becomes `HttpServer`.
+    //! assert String.pascal_case("extra_large") == "ExtraLarge"
+    //! assert String.pascal_case("in-transit") == "InTransit"
+    //! assert String.pascal_case("HTTPServer") == "HttpServer"
+    //! assert String.pascal_case("parseHTTP2Request") == "ParseHttp2Request"
+    //! assert String.pascal_case("école normale") == "ÉcoleNormale"
+    //
+    pub host fn pascal_case(s: String) -> String
+
+    /// `String.pascal_case` with the first word in lower case.
+    //! assert String.camel_case("user_id") == "userId"
+    //! assert String.camel_case("HTTPServer") == "httpServer"
+    //! assert String.camel_case("v2 api") == "v2Api"
+    //
+    pub host fn camel_case(s: String) -> String
+
     /// Replaces every non-overlapping match of `old` with `new`. `old` is a
     /// `String` or a `Regex`; `new` is literal text either way, so `$1` is not
     /// a capture group here (`Regex.replace_all` expands those).

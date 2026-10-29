@@ -249,7 +249,7 @@ pub fn schema(db: Database, tables: List<Table>, module: String) -> Result<Schem
                     toml(
                         "`${section}` names the row of `${table}` `${given}`, which is not a type's name",
                         [
-                            "a type's name starts with a capital letter, then letters, digits and `_`: `${pascal(
+                            "a type's name starts with a capital letter, then letters, digits and `_`: `${String.pascal_case(
                                 given
                             )}`",
                         ],
@@ -406,16 +406,18 @@ fn table_source(s: Schema, table: Table) -> String {
 
 fn enum_source(row: String, table: Table, column: TableColumn) -> String {
     name = enum_name(row, column.name)
-    variants = column.values |> Iter.map(fn v -> "    ${pascal(v)}\n") |> String.join()
+    variants = column.values |> Iter.map(fn v -> "    ${String.pascal_case(v)}\n") |> String.join()
 
     to_text =
         column.values
-        |> Iter.map(fn v -> "            .${pascal(v)} -> ${quote(v)}\n")
+        |> Iter.map(fn v -> "            .${String.pascal_case(v)} -> ${quote(v)}\n")
         |> String.join()
 
     from_text =
         column.values
-        |> Iter.map(fn v -> "            Some(${quote(v)}) -> Ok(${name}.${pascal(v)})\n")
+        |> Iter.map(fn v -> {
+            "            Some(${quote(v)}) -> Ok(${name}.${String.pascal_case(v)})\n"
+        })
         |> String.join()
 
     "\n/// The values `CHECK (${column.name} IN (...))` allows in `${table.name}.${column.name}`.\npub enum ${name} {\n${variants}}\n\nderive Equatable for ${name}\n" + "\nimpl Display for ${name} {\n    fn to_string(value: ${name}) -> String {\n        case value {\n${to_text}        }\n    }\n}\n" + "\nimpl sql.ToSql for ${name} {\n    fn to_sql(value: ${name}) -> sql.Value {\n        sql.Value.Text(Display.to_string(value))\n    }\n}\n" + "\nimpl sql.FromSql for ${name} {\n    fn from_sql(value: sql.Value) -> Result<${name}, String> {\n        case runtime.text_of(value) {\n${from_text}            _ -> Err(${quote(
@@ -1313,7 +1315,7 @@ pub fn quote(s: String) -> String {
 //! assert codegen.enum_name("OrderItem", "kind") == "OrderItemKind"
 //
 pub fn enum_name(row: String, column: String) -> String {
-    row + pascal(column)
+    row + String.pascal_case(column)
 }
 
 /// A table's name in the singular, by a plain English rule: `ies` is `y`,
@@ -1340,7 +1342,7 @@ pub fn singular(name: String) -> String {
 }
 
 fn singular_pascal(table: String) -> String {
-    pascal(singular(table))
+    String.pascal_case(singular(table))
 }
 
 /// The row struct of `table` in db: the name nomi.toml's `tables` gives it,
@@ -1367,28 +1369,10 @@ fn type_name?(text: String) -> Bool {
 
 /// Whether each value makes a distinct variant name.
 fn enum_values_ok?(values: List<String>) -> Bool {
-    names = values |> Iter.map(pascal) |> Iter.to_list()
+    names = values |> Iter.map(String.pascal_case) |> Iter.to_list()
 
     Iter.count(Iter.to_set(names)) == Iter.count(names)
         and Iter.all?(names, fn n -> {
             n != "" and !String.contains?("0123456789", String.slice(n, 0, 1))
         })
-}
-
-/// `order_items` as `OrderItems`, `in-transit` as `InTransit`.
-//! assert codegen.pascal("order_items") == "OrderItems"
-//! assert codegen.pascal("in-transit") == "InTransit"
-//
-pub fn pascal(text: String) -> String {
-    text
-    |> String.replace("-", "_")
-    |> String.replace(" ", "_")
-    |> String.split("_")
-    |> Iter.filter(fn w -> w != "")
-    |> Iter.map(fn w -> {
-        String.uppercase(String.slice(w, 0, 1)) + String.lowercase(
-            String.slice(w, 1, String.length(w))
-        )
-    })
-    |> String.join()
 }

@@ -39,7 +39,7 @@ fn enum_of(number: Int, line: String) -> Result<String, String> {
         return Err("enums.choices:${number}: `${word}` is not a snake_case word")
     }
 
-    variants = words |> Iter.map(fn w -> "    ${pascal(w)}") |> String.join("\n")
+    variants = words |> Iter.map(fn w -> "    ${String.pascal_case(w)}") |> String.join("\n")
 
     Ok(
         """
@@ -53,13 +53,4 @@ fn enum_of(number: Int, line: String) -> Result<String, String> {
 
 fn snake_case?(word: String) -> Bool {
     word != "" and Iter.all?(word, fn c -> String.contains?("abcdefghijklmnopqrstuvwxyz_", c))
-}
-
-// `extra_large` as `ExtraLarge`.
-fn pascal(word: String) -> String {
-    String.split(word, "_")
-    |> Iter.map(fn w -> {
-        String.uppercase(String.slice(w, 0, 1)) + String.slice(w, 1, String.length(w))
-    })
-    |> String.join()
 }

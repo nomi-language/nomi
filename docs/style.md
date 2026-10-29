@@ -355,7 +355,7 @@ of its units, an encoding or a collection, on the type it builds:
 `Instant.from_seconds`, `Uuid.from_bytes`, `Int.from_digits`,
 `String.from_codepoints`, `Bytes.from_list`. A function that answers a
 value of the type it takes is named for what it does, with no `to_`:
-`String.trim`, `String.uppercase`, `String.capitalize`, `String.fold_case`.
+`String.trim`, `String.uppercase`, `String.fold_case`, `String.snake_case`.
 
 A function that reads or changes text by a locale's conventions ends in
 `_in` when its name without the suffix is, or would be, the same operation
