@@ -169,6 +169,47 @@ fn main() {
 `,
 	},
 	{
+		name: "gapBlockQualifierOfTwoFiles",
+		fix: "builder: one qualifier bound by `import` at the top of two blocks to different files " +
+			"(`import std/duration as d` in one function, `import std/json as d` in another) declines: " +
+			"moduleScope resolves a block import's qualifier by name across the file and answers nothing " +
+			"for a name two blocks bind differently",
+		reason: "a field access on a FieldAccess",
+		noSkip: true,
+		src: `import std/io
+
+fn a() -> Int {
+    import std/duration as d
+    d.Duration.as_micros(d.Duration.seconds(1))
+}
+
+fn b() -> String {
+    import std/json as d
+    d.Json.encode(d.Json.Null)
+}
+
+fn main() {
+    io.print(Int.to_string(a()))
+    io.print(b())
+}
+`,
+	},
+	{
+		name: "gapStdContainerHeldAsDisplay",
+		fix: "builder: a Maybe, Result or Set held as std's Display (`e: Display = Some(3)`) declines: " +
+			"irErases admits a std container into Display only when its Display text is structural " +
+			"(irDisplayErasedContainer), which a list, vector or map of such elements is and a Maybe, " +
+			"Result or Set never is",
+		reason: "held as the existential Display",
+		src: `import std/io
+
+fn main() {
+    e: Display = Some(3)
+    io.print(Display.to_string(e))
+}
+`,
+	},
+	{
 		name: "gapSelflessImplOfStdContainerQualifiedByIt",
 		fix: "builder: `Maybe.make(1)` for a program impl of a function with no `self` operand " +
 			"(`impl Make for Maybe<T>`) declines in stdRecvOwnerPlan, which finds the instance from an " +
