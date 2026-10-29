@@ -27,9 +27,13 @@ import (
 
 // exercise is one directory of tests/exercism.
 type exercise struct {
-	slug        string
-	title       string
-	subject     subject
+	slug    string
+	title   string
+	subject subject
+	// manual is NOTES.md's `Run: manual` line: the page's block runs once
+	// when shown and then on its Run button, with the tour's longer run
+	// budget (a ```nomi-run manual block).
+	manual      bool
 	description string // NOTES.md's first paragraph, on one line
 	specPath    string // `exercises/<slug>` in problem-specifications
 	choices     string // the body of NOTES.md's `## Choices` section
@@ -177,10 +181,13 @@ func readExercise(dir string) (exercise, error) {
 	return ex, nil
 }
 
-var subjectLine = regexp.MustCompile(`^Subject: (.+)$`)
+var (
+	subjectLine = regexp.MustCompile(`^Subject: (.+)$`)
+	runLine     = regexp.MustCompile(`^Run: (.+)$`)
+)
 
 // parseNotes reads a NOTES.md: its `# ` title, the `Subject:` line under
-// it, its first paragraph, its "Adapted from" line, its `## Choices`
+// it, an optional `Run: manual` line under that, its first paragraph, its "Adapted from" line, its `## Choices`
 // section and its `## Friction` items. Any other section (Indexing)
 // stays out of the tour.
 func parseNotes(ex *exercise, notes string) error {
@@ -209,6 +216,15 @@ func parseNotes(ex *exercise, notes string) error {
 	}
 	ex.subject = s
 	i++
+	if i < len(lines) {
+		if m := runLine.FindStringSubmatch(strings.TrimSpace(lines[i])); m != nil {
+			if m[1] != "manual" {
+				return fmt.Errorf("unknown `Run: %s`; the one run word is `Run: manual`", m[1])
+			}
+			ex.manual = true
+			i++
+		}
+	}
 	skipBlank()
 	var para []string
 	for ; i < len(lines) && strings.TrimSpace(lines[i]) != ""; i++ {
@@ -480,7 +496,11 @@ func renderExample(ex exercise) string {
 	}
 	fmt.Fprintf(&b, "%sAdapted from Exercism's [problem specification](%s/tree/main/%s) (MIT). Listed under [%s](/examples/?subject=%s).\n\n",
 		rough, problemSpecsURL, ex.specPath, ex.subject.title, ex.subject.slug)
-	b.WriteString("```nomi-run\n")
+	if ex.manual {
+		b.WriteString("```nomi-run manual\n")
+	} else {
+		b.WriteString("```nomi-run\n")
+	}
 	for i, f := range ex.files {
 		if i > 0 {
 			b.WriteString("\n")

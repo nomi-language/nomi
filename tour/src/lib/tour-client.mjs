@@ -19,7 +19,13 @@ const FORMAT_DEBOUNCE_MS = 1500;
 const LOAD_BUDGET_MS = 120000;
 // execution allowance once running. A VM run lowers the block before running
 // it, measured at about 1.5 s under Node on a loaded machine.
+// TestTourWasmAnswersTheTourBlocks fails a block whose run under Node takes
+// more than half of it, since a browser runs the wasm slower than Node.
 const RUN_BUDGET_MS = 6000;
+// execution allowance for a ```nomi-run manual block, whose run is expensive
+// and which runs only when shown and when the reader asks. The same test
+// holds a manual block to half of it.
+const MANUAL_RUN_BUDGET_MS = 60000;
 const EDITOR_RENDER = Object.freeze({ showTrailingWhitespace: true });
 
 // --- syntax engine (main thread), initialized once, lazily ---
@@ -64,7 +70,7 @@ function syntax() {
 
 // --- execution worker (shared per page), created lazily, killed on timeout ---
 let worker = null;
-const pending = new Map(); // reqId -> { msg, cbs, loadTimer, runTimer }
+const pending = new Map(); // reqId -> { msg, cbs, budget, loadTimer, runTimer }
 const formatCbs = new Map(); // reqId -> { cb, msg }
 let reqSeq = 0;
 let formatSeq = 0;
@@ -106,7 +112,7 @@ function ensureWorker() {
     if (!p) return;
     if (m.kind === "sem") {
       clearTimeout(p.loadTimer);
-      p.runTimer = setTimeout(() => fail(m.id), RUN_BUDGET_MS);
+      p.runTimer = setTimeout(() => fail(m.id), p.budget);
       p.cbs.onSem?.(m.semtokens);
     } else {
       clearTimeout(p.loadTimer);
@@ -166,7 +172,7 @@ function restartWorker() {
   hoverCb = null;
   hoverReq = null;
   hover?.("");
-  for (const p of runs) post(p.msg, p.cbs);
+  for (const p of runs) post(p.msg, p.cbs, p.budget);
   for (const [id, f] of formats) postFormat(id, f);
 }
 
@@ -178,21 +184,22 @@ function fail(id) {
   p.cbs.onFail?.("execution timed out");
 }
 
-function post(msg, cbs) {
+function post(msg, cbs, budget = RUN_BUDGET_MS) {
   ensureWorker();
   const loadTimer = setTimeout(() => fail(msg.id), LOAD_BUDGET_MS);
-  pending.set(msg.id, { msg, cbs, loadTimer, runTimer: null });
+  pending.set(msg.id, { msg, cbs, budget, loadTimer, runTimer: null });
   worker.postMessage(msg);
 }
 
 // files names a multi-file source's Nomi tabs, whose semantic tokens the
 // worker answers per tab ({ file: tokens }). Tools run in the block's
 // project before the run (a ```nomi-run tool:<module>/<name> block), and
-// the run's answer carries the files they wrote.
-function dispatch(id, source, cbs, files, tools = []) {
+// the run's answer carries the files they wrote. A manual block's run gets
+// the longer budget.
+function dispatch(id, source, cbs, files, tools = [], manual = false) {
   const msg = files ? { id, source, files } : { id, source };
   if (tools.length) msg.tools = tools;
-  post(msg, cbs);
+  post(msg, cbs, manual ? MANUAL_RUN_BUDGET_MS : RUN_BUDGET_MS);
 }
 
 function dispatchStdlibTest(id, moduleName, context, source, cbs) {
@@ -1525,7 +1532,7 @@ async function enhance(pre) {
     live.setRunning(true);
     const runner = isStdlibTest
       ? (callbacks) => dispatchStdlibTest(id, stdlibModule, stdlibContext, code, callbacks)
-      : (callbacks) => dispatch(id, code, callbacks, undefined);
+      : (callbacks) => dispatch(id, code, callbacks, undefined, [], manual);
     runner({
       onSem: (sem) => {
         if (block.req === id) hl.innerHTML = render(captures, sem, code, EDITOR_RENDER);
@@ -1856,7 +1863,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
         cleanFormatSnapshots = null;
         live.setFormatting(false);
       },
-    }, nomiPanes.map((p) => p.file.name), tools);
+    }, nomiPanes.map((p) => p.file.name), tools, manual);
   };
 
   let debounce;

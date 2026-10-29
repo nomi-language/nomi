@@ -2139,8 +2139,8 @@ exercism/baffling-birthdays/baffling_birthdays.nomi:`!` failure Error	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:birthdate	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:estimated_probability_of_shared_birthday	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:estimated_probability_of_shared_birthday default 2	ran
-exercism/baffling-birthdays/baffling_birthdays.nomi:first_of_january	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:random_birthdates	ran
+exercism/baffling-birthdays/baffling_birthdays.nomi:repeats?	ran
 exercism/baffling-birthdays/baffling_birthdays.nomi:shared_birthday?	ran
 exercism/baffling-birthdays/baffling_birthdays_test.nomi:draw	ran
 exercism/baffling-birthdays/baffling_birthdays_test.nomi:draw	ran

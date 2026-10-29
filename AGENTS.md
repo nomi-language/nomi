@@ -1214,8 +1214,14 @@ record with a nonzero exit (`candidateIDs`).
 ` ```nomi-run no-run ` (output that reads the clock) must compile and is not
 run. ` ```nomi-run manual ` is a block whose run is expensive (a tool
 runs before it): the page runs it once when it is shown, and after an edit
-only when the reader presses its Run button (or Ctrl+Enter); the doctest
-runs it like any block, and it combines with `error`. A file in a live
+only when the reader presses its Run button (or Ctrl+Enter), and its run
+gets `MANUAL_RUN_BUDGET_MS` (60 s) instead of `RUN_BUDGET_MS` (6 s) in
+`tour-client.mjs`; the doctest runs it like any block, and it combines with
+`error`. `TestTourWasmAnswersTheTourBlocks` times each block's run under
+Node and fails one that takes more than half of its budget, since a
+browser runs the wasm slower than Node; a run over that limit runs once
+more and the faster time counts. Make a slow block cheaper before making
+it manual. A file in a live
 example is editable
 only when an edit can change what it prints: Go files, `go.mod`, `go.sum`
 and a `nomi.toml` whose only table is `[module]` are read-only by kind
@@ -1345,7 +1351,8 @@ The Examples section (`src/content/docs/examples/`, committed) is generated
 by `go run ./cmd/nomi-docgen -examples tests/exercism
 tour/src/content/docs/examples` (`cmd/nomi-docgen/examples.go`), which
 `scripts/build-tour-wasm.sh` also runs: one page per `tests/exercism/<slug>/`
-(NOTES.md's title, first paragraph, `## Choices`, and `## Friction` as "Rough
+(NOTES.md's title, a `Run: manual` line under its `Subject:` line that
+makes the block ` ```nomi-run manual `, its first paragraph, `## Choices`, and `## Friction` as "Rough
 edges", which lists only what is still true, so a fix deletes its item and
 the generator refuses one that says `Fixed:`; and one block holding the
 exercise's files, solution first) and an intro page whose table lists the
