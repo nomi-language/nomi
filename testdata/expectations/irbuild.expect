@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 396
+records 397
 declared-cases 0
-failing 83
+failing 84
 C assert_subject_test.nomi@52b656b5ada294aa
 E 1
 N 0
@@ -584,6 +584,84 @@ T         = #Date{day: 4, month: 5, year: 2026}
 T       Date.to_string(d)
 T         = "2026-05-04"
 T test result: FAILED. 1 passed, 1 failed
+T
+C control_test.nomi@406779b3a38ee742
+E 1
+N 0
+H be8ff0322fa46869654e2703eff1dfa9cc6c2b36dd540582dfced5c86d537d7e
+S -- control_test.nomi 729 --
+S import std/io
+S
+S fn get(ok: Bool) -> Result<String, String> {
+S   if ok {
+S     Ok("x")
+S   } else {
+S     Err("no")
+S   }
+S }
+S
+S fn bye() {
+S   io.print("deferred")
+S }
+S
+S test "a return arm ends the case" {
+S   defer bye()
+S   assert case get(False) {
+S     Ok(d) -> d
+S     Err(_) -> return
+S   } == "y"
+S   io.print("not reached")
+S }
+S
+S test "the other arm is the subject" {
+S   assert case get(True) {
+S     Ok(d) -> d
+S     Err(_) -> return
+S   } == "y"
+S }
+S
+S test "an arm's block that leaves" {
+S   assert case get(False) {
+S     Ok(d) -> d
+S     Err(e) -> {
+S       {
+S         io.print("left with ${e}")
+S         return
+S       }
+S     }
+S   } == "y"
+S }
+S
+S test "a subject's operand that leaves" {
+S   assert "x" == {
+S     io.print("operand left")
+S     return
+S   }
+S   io.print("not reached")
+S }
+S
+S
+T ok <dir>/control_test.nomi :: a return arm ends the case
+T   deferred
+T FAIL <dir>/control_test.nomi :: the other arm is the subject
+T   line 25: assertion failed
+T     assert case get(True) {
+T         Ok(d) -> d
+T         Err(_) -> return
+T     } == "y"
+T     values:
+T       get(True)
+T         = Ok("x")
+T       case get(True) {
+T           Ok(d) -> d
+T           Err(_) -> return
+T       }
+T         = "x"
+T ok <dir>/control_test.nomi :: an arm's block that leaves
+T   left with no
+T ok <dir>/control_test.nomi :: a subject's operand that leaves
+T   operand left
+T test result: FAILED. 3 passed, 1 failed
 T
 C control_test.nomi@432b14dc56346e27
 E 1

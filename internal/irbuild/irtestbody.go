@@ -417,6 +417,9 @@ func (bl *irScalarBuilder) testLeaving(s ast.Node) (leaves, ok bool) {
 		e = st.Expr
 	case *ast.Binding:
 		e = st.Value
+	case *ast.Assertion:
+		// `assert "x" == { io.print("y")  return }`: nothing is judged.
+		e = st.Expr
 	default:
 		return false, false
 	}
@@ -572,10 +575,6 @@ func (bl *irScalarBuilder) testReturn(r *ast.Return) bool {
 // ends in the return (`Err(e) -> return Err(e)` in a binding's `case`) is
 // diverged, and its region's exit is the other arms'.
 func (bl *irScalarBuilder) testExit(r *ast.Return) bool {
-	if bl.recording > 0 {
-		irDeclineNote("a return in a test body the builder reads back")
-		return false
-	}
 	if !isNilNode(r.Value) {
 		val, k, _, ok := bl.lower(r.Value)
 		if !ok {

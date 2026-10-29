@@ -1820,10 +1820,6 @@ func (bl *irScalarBuilder) leavingBlocks(n ast.Node) (tail ast.Node, restore fun
 		if !isBlock || !bl.g.blockLeaves(block) {
 			return n, restore, true
 		}
-		if bl.recording > 0 {
-			irDeclineNote("a block that leaves inside an assertion subject")
-			return n, restore, false
-		}
 		undo = append(undo, bl.g.enterBlockTypes(block))
 		lead, inner := bl.g.irScalarBlock(block, "")
 		bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
@@ -1959,11 +1955,19 @@ func (g *gen) irScalarBlock(block *ast.Block, synthMask string) ([]ast.Node, ast
 			// and identity come from the typeDef blocklocaltype.go resolved,
 			// visible while the block's type scope is pushed.
 			continue
-		case *ast.DistinctDestructure, *ast.TupleDestructure, *ast.StructDestructure, *ast.Defer, *ast.With, *ast.Block, *ast.FuncDef, *ast.ImportStmt,
+		case *ast.Assertion:
 			// An assertion in an ordinary `fn`, whose failure is the
 			// function's `Err(AssertionFailure)`; `leading` checks the
 			// checker's boundary.
-			*ast.Assertion, *ast.PatternDestructure, *ast.Subtests,
+			if prefix, region, ok := g.exitingOperand(st.Expr); ok {
+				// `assert "x" == { io.print("y")  return }`: the subject
+				// never finishes, so nothing is judged and nothing after
+				// the assertion runs, as for a binding of it.
+				return append(lead, prefix...), region
+			}
+			lead = append(lead, st)
+		case *ast.DistinctDestructure, *ast.TupleDestructure, *ast.StructDestructure, *ast.Defer, *ast.With, *ast.Block, *ast.FuncDef, *ast.ImportStmt,
+			*ast.PatternDestructure, *ast.Subtests,
 			// A pattern binding, whose else branches off the block.
 			*ast.PatternBinding:
 			lead = append(lead, st)
@@ -2009,6 +2013,13 @@ func (g *gen) irScalarBlock(block *ast.Block, synthMask string) ([]ast.Node, ast
 		if prefix, region, ok := g.exitingOperand(b.Value); ok {
 			// `_ = calls(case x { 0 -> return 1  _ -> return 2 })` ending
 			// a block, as a leading binding of one does.
+			return append(lead, prefix...), region
+		}
+	}
+	if a, isAssertion := n.(*ast.Assertion); isAssertion {
+		if prefix, region, ok := g.exitingOperand(a.Expr); ok {
+			// An assertion whose subject never finishes ending a block, as
+			// a leading one does.
 			return append(lead, prefix...), region
 		}
 	}
