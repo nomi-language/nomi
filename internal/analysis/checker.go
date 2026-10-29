@@ -5522,11 +5522,7 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 	// off the synth band on the way out. See repointSynthDiagnostics.
 	defer c.repointSynthDiagnostics(n, len(c.errors))
 	c.registerImplBlockHover(n)
-	if IsSynthesizedLine(n.Line) {
-		prevReg := c.reg
-		c.reg = synthSupportRegistry(c.fa, c.fa.Program().StdlibModuleScopes, c.reg)
-		defer func() { c.reg = prevReg }()
-	} else {
+	if !IsSynthesizedLine(n.Line) {
 		c.checkImplReceiverDeclared(n)
 		if n.Interface != nil {
 			c.checkImplInterfaceArgsResolve(n)

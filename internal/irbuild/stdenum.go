@@ -1412,7 +1412,6 @@ func (g *gen) loadStdEnums() {
 	}
 	g.stdEnumsLoaded = true
 	g.stdEnumByDecl, g.stdEnumByName = stdEnumAnchors(g.fa)
-	stdSynthEnumAnchors(g.fa, g.stdEnumByName)
 }
 
 // stdEnumDeclared reports the spec index for an enum declaration this module

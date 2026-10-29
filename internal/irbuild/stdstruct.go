@@ -1212,7 +1212,6 @@ func (g *gen) loadStdStructs() {
 	}
 	g.stdStructsLoaded = true
 	g.stdStructByDecl, g.stdStructByName = stdStructAnchors(g.fa)
-	stdSynthStructAnchors(g.fa, g.stdStructByName)
 }
 
 // stdStructDeclared reports the spec index for a struct declaration this module

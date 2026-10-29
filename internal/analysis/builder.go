@@ -3494,9 +3494,6 @@ func (b *builder) walkImplBlockBodies(n *ast.ImplBlock, scope *Scope) {
 	if n.Receiver != nil {
 		receiverDisplay = n.Receiver.TypeString()
 	}
-	if IsSynthesizedLine(n.Line) {
-		scope = synthSupportScope(b.file, b.stdlibScopes, scope)
-	}
 	inner := b.defineTypeParams(mergeImplScopeTypeParams(inferReceiverTypeParams(n.Receiver, scope), n.Generics), scope)
 	if inner == scope {
 		inner = NewScope(scope)
