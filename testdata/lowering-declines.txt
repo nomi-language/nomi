@@ -244,14 +244,14 @@ b	irScalarBuilder.structUpdateHoles | false | !irRetainedRecordKind(rk)#1	ircurr
 b	irScalarBuilder.vectorUpdate | false | bk != kindEmptyVector#1	ircurrentvalue.go:341	-	checker requires a vector base for a vector spread
 b	irScalarBuilder.vectorUpdate | false | !ok ¦¦ lk != bk#1	ircurrentvalue.go:355	-	vector elements are checked against the base's element type by the checker
 b	irScalarBuilder.dbgOf | false | isNilNode(operand)#1	irdbg.go:194	-	fence: `dbg` always has an operand from the parser, and the pipe form passes t.Left
-a	irScalarBuilder.nestedDebugImpls/register | false | site == nil ¦¦ len(params) != 1 ¦¦ params[0] != k ¦¦ result != kindString#1	irdbg.go:366	expect,irbuild,projectgen,vmhost	
-a	irScalarBuilder.nestedDebugImpls/register | computed | return site.synth#1	irdbg.go:369	expect,irbuild,projectgen,vmhost	
--	irScalarBuilder.nestedDebugImpls/register | false | d == nil ¦¦ !d.lowerable#1	irdbg.go:372	-	
--	irScalarBuilder.nestedDebugImpls/register | false | it == nil ¦¦ !it.lowerable ¦¦ irImplSource(it) == nil ¦¦ len(it.params) != 1 ¦¦ it.params[…#1	irdbg.go:376	-	
-a	irScalarBuilder.nestedDebugImpls/register | computed | return d.synth#1	irdbg.go:379	expect,irbuild,vmhost	
-a	irScalarBuilder.nestedDebugImpls/walk | false | part.tag != tagFunc && !walk(part)#1	irdbg.go:499	irbuild	
-a	irScalarBuilder.nestedDebugImpls/walk | computed | return irDebugValueKind(k)#1	irdbg.go:504	expect,irbuild,vmhost	
-a	irScalarBuilder.nestedDebugImpls | false | !walk(k) ¦¦ (len(impls) == 0 && !sawSeq && !sawStructural)#1	irdbg.go:507	expect,irbuild,projectgen,vmhost	
+a	irScalarBuilder.debugImplSym | false | site == nil ¦¦ len(params) != 1 ¦¦ params[0] != k ¦¦ result != kindString#1	irdbg.go:350	expect,irbuild,projectgen,vmhost	
+a	irScalarBuilder.debugImplSym | computed | return site.synth#1	irdbg.go:352	expect,irbuild,projectgen,vmhost	
+-	irScalarBuilder.debugImplSym | false | d == nil ¦¦ !d.lowerable#1	irdbg.go:355	-	
+-	irScalarBuilder.debugImplSym | false | it == nil ¦¦ !it.lowerable ¦¦ irImplSource(it) == nil ¦¦ len(it.params) != 1 ¦¦ it.params[…#1	irdbg.go:359	-	
+a	irScalarBuilder.debugImplSym | computed | return d.synth#1	irdbg.go:361	expect,irbuild,vmhost	
+a	irScalarBuilder.nestedDebugImpls/walk | false | part.tag != tagFunc && !walk(part)#1	irdbg.go:529	irbuild	
+a	irScalarBuilder.nestedDebugImpls/walk | computed | return irDebugValueKind(k)#1	irdbg.go:534	expect,irbuild,vmhost	
+a	irScalarBuilder.nestedDebugImpls | false | !walk(k) ¦¦ (len(impls) == 0 && !sawSeq && !sawStructural)#1	irdbg.go:537	expect,irbuild,projectgen,vmhost	
 b	irScalarBuilder.decimalLiteral | false | err != nil#1	irdecimal.go:12	-	the checker rejects what reached it (gapDecimalDoubledUnderscore's reproducer): invalid decimal "1__0.5d"
 a	irScalarBuilder.lowerExact | false | irLowerAbandoned()#1	irdecline.go:241	expect,irbuild,vmhost	
 a	irScalarBuilder.lowerExact | computed | return ok#1	irdecline.go:284	expect,irbuild,projectgen,vmhost	
@@ -323,8 +323,8 @@ a	irScalarBuilder.containerEqualCall/maybe | computed | return k.tag == tagNamed
 b	irScalarBuilder.containerEqualCall | false | unguarded#1	irequality.go:447	-	fence: owner is one of List, Vector, Map, Maybe, Result (equatableContainerOwner)
 a	irScalarBuilder.existentialDebugImpls | computed | return held#1	irequality.go:526	expect,irbuild	
 a	irScalarBuilder.existentialDebugImpls | computed | return found#1	irequality.go:557	expect,irbuild,vmhost	
-a	irScalarBuilder.unitExistentialDebugImpls | false | !ok && !irDebugValueKind(d.recv)#1	irequality.go:580	vmhost	
--	irScalarBuilder.unitExistentialDebugImpls | false | !ok && !irDebugValueKind(key.have)#1	irequality.go:594	-	
+a	irScalarBuilder.unitExistentialDebugImpls | false | !ok && !irDebugValueKind(d.recv)#1	irequality.go:584	vmhost	
+-	irScalarBuilder.unitExistentialDebugImpls | false | !ok && !irDebugValueKind(key.have)#1	irequality.go:601	-	
 b	irScalarBuilder.fieldAccessor | false | bl.g.fa == nil#1	irfieldaccessor.go:21	-	defensive: fa is set whenever a body is lowered from a checked file
 b	irScalarBuilder.fieldAccessor | false | !found#1	irfieldaccessor.go:25	-	checker records every accessor it accepts in FieldAccessors; a rejected one never reaches the builder
 d	irScalarBuilder.fieldAccessor | note | "a field accessor over a type outside the domain: " + pk.nomi()#1	irfieldaccessor.go:29	-	gapFieldAccessorRecordExistential (reason: a field accessor over a type outside the domain: #{d: Display, x: Int}) is fixed and gone; its reproducer predates the current syntax and was not rewritten, so whether an accepted program reaches it is undecided

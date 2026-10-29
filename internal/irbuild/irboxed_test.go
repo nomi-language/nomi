@@ -517,3 +517,72 @@ fn main() {
   io.print(show(Iter.map(shapes, fn s -> s)))
 }`, "shape 1,dot\nshape 1\nshape 1,dot\n")
 }
+
+// An `embeds` enum with a hand-written `impl Debug`, held boxed as a
+// program interface's existential or as Debug's, renders through its own
+// impl, also for a value widened into its `embeds` variant and inside a
+// list: the box names the enum, and the renderer offers the box to the impl
+// recorded under that name first. A Circle held as itself renders through
+// Circle's impl.
+func TestIRBoxedExistential_DebugOfEmbedsEnumWithItsOwnDebug(t *testing.T) {
+	verifyLambdaProgram(t, `import std/io
+
+interface Says {
+    fn says(s: self) -> String
+}
+
+struct Circle {
+    r: Int
+}
+
+impl Debug for Circle {
+    fn inspect(c: Circle) -> String {
+        "circle ${c.r}"
+    }
+}
+
+impl Says for Circle {
+    fn says(_c: Circle) -> String {
+        "circle"
+    }
+}
+
+enum Shape {
+    embeds Circle
+    Dot
+}
+
+impl Says for Shape {
+    fn says(_s: Shape) -> String {
+        "shape"
+    }
+}
+
+impl Debug for Shape {
+    fn inspect(s: Shape) -> String {
+        case s {
+            #.Circle{r} -> "a shape of radius ${r}"
+            .Dot -> "a dot"
+        }
+    }
+}
+
+fn shape(r: Int) -> Shape {
+    #Circle{r}
+}
+
+fn main() {
+    s: Says = shape(4)
+    io.print(Debug.inspect(s))
+    d: Says = Shape.Dot
+    io.print(Debug.inspect(d))
+    c: Says = #Circle{r: 2}
+    io.print(Debug.inspect(c))
+    io.print(Debug.inspect([s, d, c]))
+    g: Debug = shape(6)
+    io.print(Debug.inspect(g))
+    io.inspect(s)
+    dbg(s)
+}`, "a shape of radius 4\na dot\ncircle 2\n[a shape of radius 4, a dot, circle 2]\n"+
+		"a shape of radius 6\na shape of radius 4\ndbg line 58: s = a shape of radius 4\n")
+}

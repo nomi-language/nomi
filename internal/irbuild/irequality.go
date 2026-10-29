@@ -574,6 +574,10 @@ func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls [
 			continue
 		}
 		nested, ok := bl.nestedDebugImpls(named(d.recv.def))
+		if !ok {
+			// An `embeds` enum enters the interface boxed under its name.
+			nested, ok = bl.boxedEnumDebugImpls(named(d.recv.def))
+		}
 		if !ok && !irDebugValueKind(d.recv) {
 			// A std container instance with no declared leaf (an impl for
 			// `Maybe<Int>` or `Vector<Int>`) renders structurally.
@@ -590,6 +594,9 @@ func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls [
 			continue
 		}
 		nested, ok := bl.nestedDebugImpls(key.have)
+		if !ok {
+			nested, ok = bl.boxedEnumDebugImpls(key.have)
+		}
 		if !ok && !irDebugValueKind(key.have) {
 			return nil, false, false
 		}
