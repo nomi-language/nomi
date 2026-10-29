@@ -778,10 +778,14 @@ five minutes, so neither is a per-change check:
   `go test ./rt/...` if `rt` changed. Do not run the whole irbuild package,
   `go test ./...` or the fuzzers per change, even for a change to what the
   front end accepts; say in your report which wider checks you skipped.
-- **Before squashing a batch to `main`:** the full check, once: `go test ./...`
-  (the whole irbuild package run on its own, never several in parallel) and
-  the four fuzz targets above. A failure there is attributed to the batch's
-  changes by rerunning narrow tests on each.
+- **Before squashing a batch to `main`:** `make check-full`, once
+  (`scripts/check-full.sh`: the tour wasm, build and vet, every package with
+  vmhost, rt and the whole irbuild package each on its own, `TestLibModules`,
+  the tree-sitter tests, the race detector, and each fuzz target for
+  `FUZZTIME`, 5m by default; `STEPS="pkgs fuzz-FuzzFormatKeepsMeaning"` runs
+  only the steps named). It prints each step's exit status and fails when any
+  failed. A failure there is attributed to the batch's changes by rerunning
+  narrow tests on each. Then `make publish-main` (see "Docs discipline").
 - When running several suites, capture each exit status separately; a chain
   reports only the last one.
 - For concurrency changes, also run
@@ -1114,7 +1118,8 @@ than a `git subtree split` keeps publishing working after `next` is squashed
 into `main`. A rerun with no grammar change does nothing. `--dry-run` reports
 only;
 `--remote <url>` pushes somewhere other than the https URL (for example over
-ssh).
+ssh). `make publish-main` runs it, over ssh, whenever `tree-sitter-nomi/`
+differs between `origin/main` and `next`, and commits the two pins on `next`.
 
 **Zed dev extension.** For a dev install Zed uses `editors/zed/grammars/nomi/`
 (gitignored) as the grammar checkout: it requires that directory's `origin` to
@@ -1152,11 +1157,13 @@ runs the Neovim and Helix dev setups, syncs Zed's grammar checkout, says
 when Zed's dev extension must be reinstalled, and rebuilds and installs the
 VS Code extension when `code` is on PATH. `scripts/git-hooks/post-merge`
 runs the parts a merge into `main` needs (Go or `std/` changes, grammar or
-editor changes, `editors/vscode/` changes). Enable it once per clone with
-`make enable-hooks`. It acts only on `main`, or on the branches listed in
-`git config nomi.editorBranches` (space-separated, for example `main next`
-when work lands on a local branch first), so agent worktrees, which share
-the clone's config, are unaffected.
+editor changes, `editors/vscode/` changes). It acts only on `main`, or on
+the branches listed in `git config nomi.editorBranches` (space-separated, for
+example `main next` when work lands on a local branch first), so agent
+worktrees, which share the clone's config, are unaffected.
+`scripts/git-hooks/pre-push` refuses any push to `main` (the grammar
+mirror's excepted) that `make publish-main` does not make. Enable both once
+per clone with `make enable-hooks`.
 
 **VS Code.** `make install-vscode` builds `editors/vscode/nomi.vsix` with
 `vsce package` and installs it with `code --install-extension`; never publish
@@ -1355,10 +1362,16 @@ wasm.
   in one or two plain sentences, with no internal file paths or commit
   hashes. When the tour or the stdlib reference covers it, add the section's
   URL (`https://nomi-lang.org/pipes/#the-then-stage`). Internal refactors and
-  test-only changes have none. The maintainer gathers these into the message
-  of the squashed commit that publishes `main`: plain text, opening with
-  `Highlights` (at most five one-line items), then `Added`, `Changed`,
-  `Fixed` and `Removed`.
+  test-only changes have none. As branches merge into `next`, the maintainer
+  gathers these into `next-notes.txt` in the clone's common git directory:
+  the header lines `Added`, `Changed`, `Fixed` and `Removed`, then one line
+  per change (`Added: ...`, `Changed: ...`, `Fixed: ...`, `Removed: ...`),
+  one to five `Highlight: ...` lines and an optional `Title: ...`. `make
+  publish-main` (`scripts/publish-main.sh`, on `next`, clean, after `make
+  check-full`; `--dry-run` prints the message) builds the squash commit's
+  message from it (the title, then `Highlights`, `Added`, `Changed`, `Fixed`
+  and `Removed` as lists), commits `next`'s tree on `origin/main`, pushes it,
+  and moves the file to `next-notes-<date>-pushed.txt`.
 - Code examples in the spec are parsed by `internal/parser/spec_examples_test.go`,
   and every complete program (a `fn main` at column 0, no `...`) is loaded
   and run by `vmhost.TestSpecPrograms`.
