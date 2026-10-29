@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 346
+records 347
 declared-cases 164
 failing 0
 C bindings-and-expressions.md:L116
@@ -2272,6 +2272,12 @@ N 0
 H 8edb29ad3fa5a82585349eec1056eeb77f2a018f84a67fd640ed9def17226968
 T 42
 T error: user IDs must be positive
+T
+C modules-and-imports.md:L403
+E 0
+N 0
+H 902f4d30a6318ad21ab741f67b38666b0049d410161f1b813e69f49ba1e3897a
+T Hello, Ada!
 T
 C modules-and-imports.md:L81
 E 0
