@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: luhn.nomi
+//# Validates numbers with the Luhn checksum.
+
 /// Reports whether `number` passes the Luhn checksum. Spaces are ignored;
 /// any other non-digit, or fewer than two digits, makes it invalid.
 pub fn valid?(number: String) -> Bool {

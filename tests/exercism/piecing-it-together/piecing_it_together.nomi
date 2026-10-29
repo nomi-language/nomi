@@ -1,3 +1,5 @@
+//# Works out a jigsaw puzzle's shape and piece counts from partial clues.
+
 /// The shape of a puzzle of square pieces: taller than wide, square, or
 /// wider than tall.
 pub enum Format {

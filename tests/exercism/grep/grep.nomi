@@ -1,3 +1,6 @@
+//# A small `grep`: searches files for lines that match a string, with the
+//# canonical flags.
+
 import {
     std/fs
     std/io

@@ -11,6 +11,9 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: alphametics.nomi
+//# Solves alphametics puzzles such as `SEND + MORE == MONEY`, where each
+//# letter stands for a different digit.
+
 /// A letter of the puzzle and what it adds to the sum: `weight` is the
 /// total of its place values, positive in the addends and negative in the
 /// result, so a solution makes the weighted digits add up to zero.

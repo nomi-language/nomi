@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: split_second_stopwatch.nomi
+//# A stopwatch that can be started, stopped, lapped and reset.
+
 import std/duration.Duration
 
 /// What a stopwatch is doing.

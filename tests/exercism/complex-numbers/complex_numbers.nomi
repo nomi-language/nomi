@@ -1,3 +1,5 @@
+//# Complex numbers and their arithmetic.
+
 /// A complex number `real + imaginary * i`.
 pub opaque struct Complex {
     real: Float

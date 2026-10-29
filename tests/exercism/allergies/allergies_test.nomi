@@ -116,9 +116,9 @@ test "testing for cats allergy" {
 }
 
 test "list when:" {
-    cases: List<#(String, Int, List<Allergen>)> = [
+    cases = [
         #("no allergies", 0, []),
-        #("just eggs", 1, [.Eggs]),
+        #("just eggs", 1, [Allergen.Eggs]),
         #("just peanuts", 2, [.Peanuts]),
         #("just strawberries", 8, [.Strawberries]),
         #("eggs and peanuts", 3, [.Eggs, .Peanuts]),

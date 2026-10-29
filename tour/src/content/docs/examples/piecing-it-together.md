@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: piecing_it_together.nomi
+//# Works out a jigsaw puzzle's shape and piece counts from partial clues.
+
 /// The shape of a puzzle of square pieces: taller than wide, square, or
 /// wider than tall.
 pub enum Format {

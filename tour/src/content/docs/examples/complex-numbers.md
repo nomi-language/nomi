@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: complex_numbers.nomi
+//# Complex numbers and their arithmetic.
+
 /// A complex number `real + imaginary * i`.
 pub opaque struct Complex {
     real: Float

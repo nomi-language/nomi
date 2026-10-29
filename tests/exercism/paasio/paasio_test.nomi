@@ -20,7 +20,7 @@ fn read_to_end(meter: MeteredReader, max: Int) -> Result<#(Bytes, MeteredReader)
 }
 
 test "a new meter has counted nothing" {
-    reader = MeteredReader.new(Reader.from_text("hello"))
+    reader = Reader.from_text("hello") |> MeteredReader.new()
     writer = MeteredWriter.new(io.stdout)
 
     assert reader.stats == #Stats{bytes: 0, operations: 0}
@@ -28,7 +28,7 @@ test "a new meter has counted nothing" {
 }
 
 test "reads count their bytes and themselves" {
-    meter = MeteredReader.new(Reader.from_text("hello world"))
+    meter = Reader.from_text("hello world") |> MeteredReader.new()
     #(data, meter) = try read_to_end(meter, 4)
 
     assert data == String.to_bytes("hello world")
@@ -36,7 +36,7 @@ test "reads count their bytes and themselves" {
 }
 
 test "one read takes what fits, and the next finds the end" {
-    meter = MeteredReader.new(Reader.from_text("hello world"))
+    meter = Reader.from_text("hello world") |> MeteredReader.new()
     #(data, meter) = try read_to_end(meter, 1024)
 
     assert data == String.to_bytes("hello world")
@@ -44,7 +44,7 @@ test "one read takes what fits, and the next finds the end" {
 }
 
 test "reading an empty stream is one operation and no bytes" {
-    meter = MeteredReader.new(Reader.from_text(""))
+    meter = Reader.from_text("") |> MeteredReader.new()
     #(data, meter) = try MeteredReader.read(meter)
 
     assert data == None
@@ -52,7 +52,7 @@ test "reading an empty stream is one operation and no bytes" {
 }
 
 test "a read error passes through" {
-    meter = MeteredReader.new(Reader.from_fn(fn -> Err(io.Error.TimedOut)))
+    meter = Reader.from_fn(fn -> Err(io.Error.TimedOut)) |> MeteredReader.new()
 
     assert Err(io.Error.TimedOut) = MeteredReader.read(meter)
 }
@@ -71,7 +71,7 @@ test "writes count their bytes and themselves" {
 }
 
 test "earlier meters keep their own counts" {
-    first = MeteredReader.new(Reader.from_text("abcdef"))
+    first = Reader.from_text("abcdef") |> MeteredReader.new()
     #(_, second) = try MeteredReader.read(first, 2)
     #(_, third) = try MeteredReader.read(second, 2)
 

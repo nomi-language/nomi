@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: isbn_verifier.nomi
+//# Checks ISBN-10 numbers.
+
 /// Reports whether `isbn` is a valid ISBN-10: nine digits and a check
 /// character, a digit or `X` for 10, with dashes allowed anywhere, whose
 /// digits weighted 10 down to 1 sum to a multiple of 11.

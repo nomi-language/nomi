@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: two_bucket.nomi
+//# Measures an amount of water with two buckets of given sizes.
+
 /// One of the two buckets.
 pub enum Bucket {
     One

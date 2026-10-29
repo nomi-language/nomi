@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: tree_building.nomi
+//# Builds a tree of posts from records of ids and parent ids.
+
 /// One post as it is stored: its id and its parent's id. The root's parent
 /// is itself.
 pub struct Record {

@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: triangle.nomi
+//# Whether a triangle is equilateral, isosceles or scalene.
+
 /// What a triangle's sides say about its shape.
 pub enum Kind {
     Equilateral

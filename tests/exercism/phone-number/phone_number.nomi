@@ -1,3 +1,5 @@
+//# Cleans up a North American phone number written by a user.
+
 /// Why a phrase is not a NANP phone number.
 pub enum Error {
     Letters

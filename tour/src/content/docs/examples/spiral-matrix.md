@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: spiral_matrix.nomi
+//# A square matrix of the numbers from 1 up, spiralling clockwise inwards.
+
 /// The `size` by `size` grid holding 1 to `size * size`, starting at the top
 /// left corner and spiralling clockwise inwards.
 pub fn spiral_matrix(size: Int) -> Vector<Vector<Int>> {

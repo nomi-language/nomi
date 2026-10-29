@@ -11,6 +11,9 @@ Decide whether a number equals the sum of its digits, each raised to the power o
 
 ```nomi-run
 // FILE: armstrong_numbers.nomi
+//# Armstrong numbers: numbers that are the sum of their own digits, each
+//# raised to the power of the number of digits.
+
 /// Reports whether `number` is the sum of its own digits, each raised to
 /// the power of the number of digits: `153 == 1^3 + 5^3 + 3^3`.
 pub fn armstrong?(number: Int) -> Bool {

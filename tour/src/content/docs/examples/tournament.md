@@ -79,9 +79,11 @@ pub fn tally(rows: List<String>) -> Result<List<String>, Error> {
 
     standings =
         results
-        |> Iter.group_by(.0)
-        |> Iter.map(fn #(team, outcomes) -> standing(team, Iter.map(outcomes, .1)))
-        |> Iter.sort_by(fn s -> #(Standing.points(s) |> Reverse.of(), s.team))
+        |> Iter.group_by(fn #(team, _outcome) -> team)
+        |> Iter.map(fn #(team, rows) -> {
+            standing(team, Iter.map(rows, fn #(_team, outcome) -> outcome))
+        })
+        |> Iter.sort_by(fn s -> #(Reverse.of(Standing.points(s)), s.team))
 
     table = Iter.map(standings, fn s -> {
         numbers = [Standing.played(s), s.won, s.drawn, s.lost, Standing.points(s)]

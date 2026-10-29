@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: robot_name.nomi
+//# Robots with random, unique names such as `RX837`.
+
 import std/random.{Generator, Seed}
 
 once letters = Iter.to_vector('A'..='Z')
@@ -119,7 +121,7 @@ fn names(factory: Factory, count: Int) -> List<String> {
 }
 
 group "robot name" {
-    setup Factory.new(Seed.from_int(42))
+    setup Seed.from_int(42) |> Factory.new()
 
     test "has a name", factory {
         assert Ok(#(robot, _factory)) = Factory.build(factory)
@@ -149,7 +151,8 @@ group "robot name" {
     }
 
     test "the same seed names the same robots", factory {
-        assert names(factory, 5) == names(Factory.new(Seed.from_int(42)), 5)
+        again = Seed.from_int(42) |> Factory.new()
+        assert names(factory, 5) == names(again, 5)
     }
 }
 ```

@@ -1,3 +1,5 @@
+//# The fewest coins that make a given amount of change.
+
 /// Why no change can be given.
 pub enum Error {
     NegativeTarget

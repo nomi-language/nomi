@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: say.nomi
+//# Spells out a number in English.
+
 /// Why a number cannot be said.
 pub enum Error {
     OutOfRange
@@ -57,7 +59,7 @@ once scales = [
 /// `number` in English words, from "zero" to the largest number below a
 /// trillion.
 pub fn say(number: Int) -> Result<String, Error> {
-    if number < 0 or number > largest {
+    if !Range.contains?(0..=largest, number) {
         Err(.OutOfRange)
     } else {
         Ok(words(number))

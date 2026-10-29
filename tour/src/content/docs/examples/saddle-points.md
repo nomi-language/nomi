@@ -11,6 +11,9 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: saddle_points.nomi
+//# The saddle points of a grid of tree heights: the trees tallest in their
+//# row and shortest in their column.
+
 /// A tree's place in the grid, counting rows and columns from 1.
 pub struct Position {
     row: Int

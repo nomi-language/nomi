@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: robot_simulator.nomi
+//# A robot on a grid that turns and advances as instructed.
+
 /// A compass direction, in clockwise order.
 pub enum Direction {
     North

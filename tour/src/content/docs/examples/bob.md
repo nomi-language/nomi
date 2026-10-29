@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: bob.nomi
+//# Bob, a lackadaisical teenager, and how he answers what is said to him.
+
 /// Bob's reply to `remark`. He answers a question, a shout, a shouted
 /// question and silence each in his own way, and anything else with
 /// "Whatever."

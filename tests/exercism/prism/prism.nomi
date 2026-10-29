@@ -1,3 +1,5 @@
+//# Follows a laser beam through an array of prisms that turn it.
+
 /// Where a laser beam is and the direction it travels in, in degrees
 /// counterclockwise from the positive x axis.
 pub struct Laser {

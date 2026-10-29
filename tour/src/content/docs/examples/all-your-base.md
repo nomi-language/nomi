@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: all_your_base.nomi
+//# Converts a number, written as digits in one base, to its digits in another.
+
 /// Why a number cannot be rebased.
 pub enum Error {
     InvalidInputBase
@@ -26,7 +28,7 @@ pub fn rebase(input_base: Int, digits: List<Int>, output_base: Int) -> Result<Li
         return Err(.InvalidInputBase)
     }
 
-    if Iter.any?(digits, fn d -> d < 0 or d >= input_base) {
+    if Iter.any?(digits, fn d -> !Range.contains?(0..input_base, d)) {
         return Err(.InvalidDigit)
     }
 

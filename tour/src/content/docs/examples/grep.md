@@ -11,6 +11,9 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: grep.nomi
+//# A small `grep`: searches files for lines that match a string, with the
+//# canonical flags.
+
 import {
     std/fs
     std/io

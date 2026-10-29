@@ -79,7 +79,7 @@ fn draws<T>(generator: Generator<T>) -> List<T> {
 }
 
 fn in_range?(score: Int) -> Bool {
-    score >= 3 and score <= 18
+    Range.contains?(3..=18, score)
 }
 
 fn valid?(character: Character) -> Bool {

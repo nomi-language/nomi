@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: acronym.nomi
+//# The acronym of a phrase, from the first letter of each word.
+
 import std/regex.Regex
 
 /// The acronym of `phrase`: the first letter of each word, upper-cased.

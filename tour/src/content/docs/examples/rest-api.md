@@ -11,6 +11,8 @@ Track IOUs between roommates behind a small JSON API: list users, add one, and r
 
 ```nomi-run
 // FILE: rest_api.nomi
+//# A small REST API for an IOU tracker between roommates, over JSON.
+
 import std/json.{FromJson, Json, ToJson}
 
 /// A roommate: who they owe and how much, who owes them, and the

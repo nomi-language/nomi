@@ -11,6 +11,9 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: knapsack.nomi
+//# The 0/1 knapsack problem: the most value of items that fits a weight
+//# limit.
+
 /// Something that could go in the knapsack.
 pub struct Item {
     weight: Int

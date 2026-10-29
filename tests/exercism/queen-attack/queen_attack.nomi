@@ -1,3 +1,5 @@
+//# Whether two queens on a chessboard can attack each other.
+
 /// A queen on an 8 by 8 board, at a zero-based row and column.
 pub opaque struct Queen {
     row: Int

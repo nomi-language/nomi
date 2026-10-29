@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: queen_attack.nomi
+//# Whether two queens on a chessboard can attack each other.
+
 /// A queen on an 8 by 8 board, at a zero-based row and column.
 pub opaque struct Queen {
     row: Int
@@ -54,8 +56,8 @@ group "Test creation of Queens with valid and invalid positions" {
     }
 
     test "invalid positions" {
-        cases: List<#(String, Int, Int, Error)> = [
-            #("queen must have positive row", -2, 2, .RowNotPositive),
+        cases = [
+            #("queen must have positive row", -2, 2, Error.RowNotPositive),
             #("queen must have row on board", 8, 4, .RowNotOnBoard),
             #("queen must have positive column", 2, -2, .ColumnNotPositive),
             #("queen must have column on board", 4, 8, .ColumnNotOnBoard),

@@ -11,6 +11,9 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: ocr_numbers.nomi
+//# Reads digits drawn with pipes and underscores, three columns by four rows
+//# each.
+
 /// Why rows cannot be read.
 pub enum Error {
     LinesNotMultipleOfFour

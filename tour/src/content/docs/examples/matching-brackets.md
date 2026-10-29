@@ -11,6 +11,9 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: matching_brackets.nomi
+//# Checks that every bracket, brace and parenthesis in a text is matched and
+//# nested correctly.
+
 /// Whether every bracket, brace and parenthesis in `text` is closed by its
 /// own kind, in the right order. Other characters are ignored.
 pub fn paired?(text: String) -> Bool {

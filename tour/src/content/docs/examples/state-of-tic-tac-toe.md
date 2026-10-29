@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: state_of_tic_tac_toe.nomi
+//# Where a game of tic-tac-toe stands, and whether its board is valid.
+
 /// Where a valid game stands.
 pub enum State {
     Win

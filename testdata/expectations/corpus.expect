@@ -4378,9 +4378,9 @@ T
 C exercism/intergalactic-transmission/intergalactic_transmission.nomi
 E 0
 N 2
-H b6ef0138eb6eb471b1a90f3a8a1b9301a6b8cf73e1d93ccf83e3a1e6daa95898
-T ok <root>/tests/exercism/intergalactic-transmission/intergalactic_transmission.nomi :: transmit //! test line 4
-T ok <root>/tests/exercism/intergalactic-transmission/intergalactic_transmission.nomi :: receive //! test line 20
+H 41ac68a7657d5a419b12b7083ba53ba6f8a2057cbd3150f0af25736ee59eef25
+T ok <root>/tests/exercism/intergalactic-transmission/intergalactic_transmission.nomi :: transmit //! test line 6
+T ok <root>/tests/exercism/intergalactic-transmission/intergalactic_transmission.nomi :: receive //! test line 22
 T test result: ok. 2 passed, 0 failed
 T
 C exercism/intergalactic-transmission/intergalactic_transmission_test.nomi
@@ -4422,8 +4422,8 @@ T
 C exercism/killer-sudoku-helper/killer_sudoku_helper.nomi
 E 0
 N 1
-H c706104f5bfbd948c2bc595e15eb65addee7579f902478921a240b83ecd6d9d8
-T ok <root>/tests/exercism/killer-sudoku-helper/killer_sudoku_helper.nomi :: combinations //! test line 4
+H 40959d63abc99be965b768011c8e61fbfee5423f8fa2e6901b7f536080555660
+T ok <root>/tests/exercism/killer-sudoku-helper/killer_sudoku_helper.nomi :: combinations //! test line 7
 T test result: ok. 1 passed, 0 failed
 T
 C exercism/killer-sudoku-helper/killer_sudoku_helper_test.nomi
@@ -4533,8 +4533,8 @@ T
 C exercism/line-up/line_up.nomi
 E 0
 N 1
-H 047a6cfd984f3f2ac5e5aa96beb955402ae5b5a1c31ce7956aef27e0f46aeda7
-T ok <root>/tests/exercism/line-up/line_up.nomi :: format //! test line 2
+H 6db4228d23f24d55439426aa7387d125079bbfbd6f6eae8a4477a7be491417b2
+T ok <root>/tests/exercism/line-up/line_up.nomi :: format //! test line 4
 T test result: ok. 1 passed, 0 failed
 T
 C exercism/line-up/line_up_test.nomi
@@ -4844,8 +4844,8 @@ T
 C exercism/piecing-it-together/piecing_it_together.nomi
 E 0
 N 1
-H f5dee35b121a05ede87378a0ac301123de49a349aaaf4ec95249da8482d732b2
-T ok <root>/tests/exercism/piecing-it-together/piecing_it_together.nomi :: jigsaw_data //! test line 43
+H c8c38407ba253f3aa384f894fa06c85b9e4421fa68024824fd5c39f366c400e1
+T ok <root>/tests/exercism/piecing-it-together/piecing_it_together.nomi :: jigsaw_data //! test line 45
 T test result: ok. 1 passed, 0 failed
 T
 C exercism/piecing-it-together/piecing_it_together_test.nomi
@@ -4923,8 +4923,8 @@ T
 C exercism/prism/prism.nomi
 E 0
 N 1
-H 9ac0ee282e2d8fb9d20e827b29e3af58a764c00ce4be00fa8b0fb4f253d8f654
-T ok <root>/tests/exercism/prism/prism.nomi :: find_sequence //! test lines 24-25
+H f9f6dcdf5e0b9cb64797f205a65ab6a00cb41d99d547b47e13978df228d8229e
+T ok <root>/tests/exercism/prism/prism.nomi :: find_sequence //! test lines 26-27
 T test result: ok. 1 passed, 0 failed
 T
 C exercism/prism/prism_test.nomi
@@ -5069,8 +5069,8 @@ T
 C exercism/rectangles/rectangles.nomi
 E 0
 N 1
-H 59b1c82da72e10f3a0a7535a1f2b80f6f566d38549032fd5b72601855012bd5d
-T ok <root>/tests/exercism/rectangles/rectangles.nomi :: count //! test line 4
+H ca13594f1d045f333369d29a0d771340217238d0f70ce6d35bfa654e27f2e575
+T ok <root>/tests/exercism/rectangles/rectangles.nomi :: count //! test line 6
 T test result: ok. 1 passed, 0 failed
 T
 C exercism/rectangles/rectangles_test.nomi

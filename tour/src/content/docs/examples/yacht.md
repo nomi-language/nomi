@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: yacht.nomi
+//# Scores a throw of five dice in the dice game Yacht.
+
 /// The twelve ways to score a throw of five dice.
 pub enum Category {
     Ones

@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: custom_set.nomi
+//# A set built without the standard library's `Set`.
+
 /// A set of values, kept as a list in ascending order with no value twice.
 /// Two sets with the same values hold the same list, so they are equal.
 pub opaque struct CustomSet<T> {

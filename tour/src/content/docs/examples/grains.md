@@ -17,7 +17,7 @@ Count the grains of wheat on a chessboard square, doubling from one grain on the
 
 /// The grains on `square`, numbered from 1 to 64.
 pub fn square(square: Int) -> Result<Decimal, String> {
-    if square < 1 or square > 64 {
+    if !Range.contains?(1..=64, square) {
         return Err("square must be between 1 and 64")
     }
 

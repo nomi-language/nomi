@@ -175,7 +175,7 @@ fn edge_names(words: List<String>) -> Result<List<String>, Error> {
         |> Iter.with_index()
         |> Iter.partition(fn #(index, _word) -> index % 2 == 0)
 
-    names = names |> Iter.map(fn #(_index, word) -> word) |> Iter.to_list()
+    names = names |> Iter.map(.1) |> Iter.to_list()
 
     valid = Iter.count(names) == Iter.count(links) + 1
         and Iter.all?(links, fn #(_index, word) -> word == "--")
@@ -236,14 +236,14 @@ import {
 }
 
 test "parse" {
-    cases: List<#(String, String, Graph)> = [
+    cases = [
         #(
             "empty graph",
             """
                 graph {
                 }
                 """,
-            #{nodes: %{}, edges: %{}, attrs: %{}},
+            #Graph{nodes: %{}, edges: %{}, attrs: %{}},
         ),
         #(
             "graph with one node",

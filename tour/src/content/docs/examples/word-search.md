@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: word_search.nomi
+//# Finds words in a grid of letters, in any of eight directions.
+
 /// A letter's place in the puzzle, counted from 1 at the top left.
 pub struct Position {
     column: Int

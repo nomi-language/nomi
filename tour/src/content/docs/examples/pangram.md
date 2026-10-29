@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: pangram.nomi
+//# Pangrams: sentences that use every letter of the alphabet.
+
 /// Whether `sentence` uses every letter of the English alphabet at least
 /// once, ignoring case.
 pub fn pangram?(sentence: String) -> Bool {

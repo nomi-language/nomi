@@ -1,3 +1,5 @@
+//# Scores a game of ten-pin bowling, roll by roll.
+
 /// A game of bowling: the rolls so far, each one valid when it was rolled.
 pub struct Game {
     rolls: List<Int>

@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: matrix.nomi
+//# A matrix read from text, and its rows and columns.
+
 /// A matrix of numbers read from text, one row per line.
 pub opaque struct Matrix {
     rows: Vector<Vector<Int>>

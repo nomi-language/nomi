@@ -4,14 +4,14 @@ import {
 }
 
 test "parse" {
-    cases: List<#(String, String, Graph)> = [
+    cases = [
         #(
             "empty graph",
             """
                 graph {
                 }
                 """,
-            #{nodes: %{}, edges: %{}, attrs: %{}},
+            #Graph{nodes: %{}, edges: %{}, attrs: %{}},
         ),
         #(
             "graph with one node",

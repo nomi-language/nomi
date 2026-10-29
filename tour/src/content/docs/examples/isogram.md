@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: isogram.nomi
+//# Isograms: words and phrases with no repeated letter.
+
 /// Whether no letter appears in `phrase` more than once, ignoring case.
 /// Spaces, hyphens and other non-letters may repeat.
 pub fn isogram?(phrase: String) -> Bool {

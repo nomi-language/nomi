@@ -1,3 +1,6 @@
+//# Reads digits drawn with pipes and underscores, three columns by four rows
+//# each.
+
 /// Why rows cannot be read.
 pub enum Error {
     LinesNotMultipleOfFour

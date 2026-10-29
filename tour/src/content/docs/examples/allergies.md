@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: allergies.nomi
+//# The allergies an allergy score stands for, one bit per allergen.
+
 /// The allergens a score covers, in score order: eggs are worth 1, peanuts 2,
 /// and each one after twice the one before.
 pub enum Allergen {
@@ -171,9 +173,9 @@ test "testing for cats allergy" {
 }
 
 test "list when:" {
-    cases: List<#(String, Int, List<Allergen>)> = [
+    cases = [
         #("no allergies", 0, []),
-        #("just eggs", 1, [.Eggs]),
+        #("just eggs", 1, [Allergen.Eggs]),
         #("just peanuts", 2, [.Peanuts]),
         #("just strawberries", 8, [.Strawberries]),
         #("eggs and peanuts", 3, [.Eggs, .Peanuts]),

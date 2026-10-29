@@ -11,6 +11,8 @@ Send a message seven bits to a byte, each byte ending in a parity bit that makes
 
 ```nomi-run
 // FILE: intergalactic_transmission.nomi
+//# Sends a message as bytes with a parity bit each, and reads it back.
+
 /// The bytes that carry `message`: its bits seven at a time, the last seven
 /// padded with zeros, each followed by a parity bit that makes the byte's
 /// count of ones even.

@@ -11,6 +11,9 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: pov.nomi
+//# Reorients a tree from another node's point of view, and finds the path
+//# between two nodes.
+
 /// A tree of labelled nodes. The labels are unique within a tree.
 pub struct Tree {
     label: String
@@ -114,7 +117,7 @@ once cousins = #Tree{
 }
 
 test "Reroot a tree so that its root is the specified node." {
-    cases: List<#(String, Tree, String, Maybe<Tree>)> = [
+    cases = [
         #(
             "Results in the same tree if the input tree is a singleton",
             singleton,

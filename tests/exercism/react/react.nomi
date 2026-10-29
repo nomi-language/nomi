@@ -1,3 +1,6 @@
+//# A reactive system: input cells and compute cells that follow them, with
+//# callbacks on change.
+
 /// A spreadsheet of named cells: input cells hold a value that is set, and
 /// compute cells hold a function of other cells that is kept up to date. It
 /// is a value: setting an input answers a new reactor.

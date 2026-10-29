@@ -11,6 +11,9 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: palindrome_products.nomi
+//# The smallest and largest palindromes that are products of two numbers in
+//# a range, and their factors.
+
 /// A palindrome and every pair of factors in the range that makes it, the
 /// smaller factor first in each pair.
 pub struct Product {
@@ -50,7 +53,7 @@ fn search(min: Int, max: Int, direction: Direction) -> Result<Maybe<Product>, Er
 
     low = min * min
     high = max * max
-    outside = fn p: Int -> p < low or p > high
+    outside = fn p: Int -> !Range.contains?(low..=high, p)
 
     in_order(digit_count(low), digit_count(high), direction)
     |> Iter.flat_map(fn length -> {

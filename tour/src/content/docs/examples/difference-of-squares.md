@@ -11,6 +11,9 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: difference_of_squares.nomi
+//# The difference between the square of the sum and the sum of the squares
+//# of the first `n` natural numbers.
+
 /// The square of the sum of the numbers from 1 to `n`.
 pub fn square_of_sum(n: Int) -> Int {
     1..=n |> Iter.sum() |> Int.pow(2)

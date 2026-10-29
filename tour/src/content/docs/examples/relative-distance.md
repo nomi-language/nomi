@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: relative_distance.nomi
+//# The degree of separation between two people in a family tree.
+
 /// The fewest steps from `from` to `to` in `family`, which maps each
 /// parent to their children. A step joins a parent and a child, or two
 /// children of one parent. `None` when no steps join them.

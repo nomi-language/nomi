@@ -1,3 +1,5 @@
+//# A robot on a grid that turns and advances as instructed.
+
 /// A compass direction, in clockwise order.
 pub enum Direction {
     North

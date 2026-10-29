@@ -11,6 +11,9 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: meetup.nomi
+//# The date of a meetup given as a weekday of a month, such as the second
+//# Tuesday or the teenth Friday.
+
 import std/calendar.{Date, Weekday}
 
 /// Which of a month's days on a given weekday a meetup falls on.

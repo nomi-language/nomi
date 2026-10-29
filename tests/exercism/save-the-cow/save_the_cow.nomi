@@ -1,3 +1,5 @@
+//# A word-guessing game in the style of hangman.
+
 /// Where a game stands.
 pub enum State {
     Ongoing

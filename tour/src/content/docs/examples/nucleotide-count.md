@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: nucleotide_count.nomi
+//# Counts each nucleotide in a DNA strand.
+
 /// One of the four nucleotides in a DNA strand.
 pub enum Nucleotide {
     A

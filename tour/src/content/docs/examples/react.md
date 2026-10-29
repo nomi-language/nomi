@@ -11,6 +11,9 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: react.nomi
+//# A reactive system: input cells and compute cells that follow them, with
+//# callbacks on change.
+
 /// A spreadsheet of named cells: input cells hold a value that is set, and
 /// compute cells hold a function of other cells that is kept up to date. It
 /// is a value: setting an input answers a new reactor.
@@ -229,7 +232,7 @@ fn replay(reactor: Reactor, steps: List<Step>) -> Result<List<Step>, Error> {
 }
 
 test "react" {
-    cases: List<#(String, List<Cell>, List<Step>)> = [
+    cases = [
         #(
             "input cells have a value",
             [Cell.Input("input", 10)],
@@ -399,13 +402,13 @@ test "react" {
 // Not canonical: the canonical cells are all well made and every operation
 // names a cell that exists.
 test "a cell's name is used once" {
-    reactor = try Reactor.input(Reactor.new(), "input", 1)
+    reactor = Reactor.new() |> try Reactor.input("input", 1)
 
     assert Err(Error.Duplicate("input")) = Reactor.input(reactor, "input", 2)
 }
 
 test "a compute cell reads only cells that exist" {
-    result = Reactor.compute(Reactor.new(), "output", ["input"], fn v -> Vector.at(v, 0))
+    result = Reactor.new() |> Reactor.compute("output", ["input"], fn v -> Vector.at(v, 0))
 
     assert Err(Error.UnknownCell("input")) = result
 }

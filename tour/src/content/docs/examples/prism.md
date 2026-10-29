@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: prism.nomi
+//# Follows a laser beam through an array of prisms that turn it.
+
 /// Where a laser beam is and the direction it travels in, in degrees
 /// counterclockwise from the positive x axis.
 pub struct Laser {

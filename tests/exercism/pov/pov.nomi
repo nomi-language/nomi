@@ -1,3 +1,6 @@
+//# Reorients a tree from another node's point of view, and finds the path
+//# between two nodes.
+
 /// A tree of labelled nodes. The labels are unique within a tree.
 pub struct Tree {
     label: String

@@ -69,7 +69,7 @@ fn replay(reactor: Reactor, steps: List<Step>) -> Result<List<Step>, Error> {
 }
 
 test "react" {
-    cases: List<#(String, List<Cell>, List<Step>)> = [
+    cases = [
         #(
             "input cells have a value",
             [Cell.Input("input", 10)],
@@ -239,13 +239,13 @@ test "react" {
 // Not canonical: the canonical cells are all well made and every operation
 // names a cell that exists.
 test "a cell's name is used once" {
-    reactor = try Reactor.input(Reactor.new(), "input", 1)
+    reactor = Reactor.new() |> try Reactor.input("input", 1)
 
     assert Err(Error.Duplicate("input")) = Reactor.input(reactor, "input", 2)
 }
 
 test "a compute cell reads only cells that exist" {
-    result = Reactor.compute(Reactor.new(), "output", ["input"], fn v -> Vector.at(v, 0))
+    result = Reactor.new() |> Reactor.compute("output", ["input"], fn v -> Vector.at(v, 0))
 
     assert Err(Error.UnknownCell("input")) = result
 }

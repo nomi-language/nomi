@@ -162,6 +162,9 @@ pub once texts = [
 ]
 
 // FILE: parallel_letter_frequency.nomi
+//# Counts the letters of many texts, several texts at a time on separate
+//# tasks.
+
 import std/tasks.Task
 
 /// How many texts are counted at once.
@@ -198,7 +201,7 @@ import {
 }
 
 test "letter frequency" {
-    cases: List<#(String, List<String>, Map<String, Int>)> = [
+    cases = [
         #("no texts", [], %{}),
         #("one text with one letter", ["a"], %{"a" => 1}),
         #("one text with multiple letters", ["bbcccd"], %{"b" => 2, "c" => 3, "d" => 1}),

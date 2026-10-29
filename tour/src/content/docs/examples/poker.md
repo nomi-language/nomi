@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: poker.nomi
+//# Picks the best poker hands from a list of hands.
+
 /// Why a hand cannot be scored.
 pub enum Error {
     InvalidHand String

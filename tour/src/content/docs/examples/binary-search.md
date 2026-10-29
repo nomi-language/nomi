@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: binary_search.nomi
+//# Binary search for a value in a sorted vector.
+
 /// The index of `value` in `items`, which must be sorted, found by halving
 /// the range it could be in.
 pub fn find<T>(items: Vector<T>, value: T) -> Result<Int, String> where T: Comparable {

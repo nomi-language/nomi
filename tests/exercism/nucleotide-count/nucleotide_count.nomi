@@ -1,3 +1,5 @@
+//# Counts each nucleotide in a DNA strand.
+
 /// One of the four nucleotides in a DNA strand.
 pub enum Nucleotide {
     A

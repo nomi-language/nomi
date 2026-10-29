@@ -1,3 +1,5 @@
+//# A school roster: students added by grade, and listed by grade and name.
+
 /// A school's roster: each student's grade, keyed by name. A name is
 /// enrolled at most once, in one grade.
 pub opaque struct School {

@@ -1,3 +1,5 @@
+//# Counts the words in a sentence.
+
 import std/regex.Regex
 
 /// How many times each word occurs in `sentence`, lower-cased. A word is a

@@ -1,3 +1,5 @@
+//# The allergies an allergy score stands for, one bit per allergen.
+
 /// The allergens a score covers, in score order: eggs are worth 1, peanuts 2,
 /// and each one after twice the one before.
 pub enum Allergen {

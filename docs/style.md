@@ -27,6 +27,20 @@ s
 |> Iter.to_set()
 ```
 
+A constructor is a function call like any other, so a constructor whose
+argument is another call is a nested call too:
+
+```nomi
+// no
+MeteredReader.new(Reader.from_text("hello"))
+
+// yes
+"hello" |> Reader.from_text() |> MeteredReader.new()
+```
+
+The same goes for `Seed.from_int(42) |> Factory.new()` and
+`Reactor.new() |> Reactor.input("input", 1)`.
+
 **Every stage is a call.** The pipe passes its value as the first argument
 of the call after `|>`, so a stage keeps its parentheses even when nothing
 else goes in them: `|> Iter.to_list()`, `|> io.print()`, `|> Ok()`. A name
@@ -107,15 +121,27 @@ Iter.to_set([1, 2, 3])
   `Iter.count(s)`. A lone call is never a pipe.
 - A composite literal also stays direct when there is only one operation and
   the call is the whole expression: `Iter.reduce([1, 2, 3], fn acc = 0, n -> acc + n)`.
-- An incidental, non-subject argument stays nested:
-  `Map.put(m, k, compute(v))`. `compute(v)` is a value being stored, not the
-  pipeline subject. Reach for `|> then &f(a, &1)` only when the nested call
-  is the subject and its value goes elsewhere than the first argument.
+- A nested call that is not the first argument stays nested:
+  `Map.put(m, k, compute(v))`, `Cipher.decode(cipher, Cipher.encode(cipher, plaintext))`.
+  `compute(v)` is a value being stored, not the pipeline subject. Reach for
+  `|> then &f(a, &1)` only when the nested call is the subject and its value
+  goes elsewhere than the first argument.
+- A recursive call with several arguments may keep a nested first argument
+  too, so that its arguments line up with the parameters they replace:
+  `search(Iter.to_list(next), Set.union(seen, next), moves + 1, sizes, goal)`.
+- A short nested call inside a literal stays nested:
+  `#(Reverse.of(Standing.points(s)), s.team)`, not
+  `#(Standing.points(s) |> Reverse.of(), s.team)`. A pipe reads well as a
+  literal's whole field value, not as one short element among others.
 
 **Operators and fields:**
 
 - A `|>` chain can feed equality or ordering directly:
   `xs |> Iter.to_list() == [1, 2, 3]`.
+- A `|>` chain can be an operand of `and` or `or` directly:
+  `Iter.empty?(run) or Iter.windows(list, Iter.count(run)) |> Iter.any?(&(&1 == run))`.
+  Don't bind it first: a binding runs the chain even when the other operand
+  already decides the answer, and the operator would not.
 - For arithmetic, concatenation and other expression-building operators, bind
   the pipeline first (`inner = xs |> Iter.map(Int.to_string) |> Iter.to_list()`),
   then build the expression from the binding.
@@ -300,7 +326,7 @@ declarations (`Days`, `Months`).
 
 This is a house style. Keep a different order when the local narrative is
 clearer, for example a tiny helper type right next to the one function that
-builds it.
+builds it, or a `once` right above the one function that reads it.
 
 Attached tests (`//!`) stay with the declaration they exercise, even if that
 means a test appears before later functions. The ordering rule is for
@@ -457,8 +483,10 @@ the function is declared:
   (`Int.to_string(n)`), interface-qualified (`Display.to_string(x)`) or through
   a bounded type parameter (`T.to_string(x)`). Use the interface qualifier when
   the contract is the useful thing to name, or when two interfaces share a
-  function name on the same type. Bare dispatch (`to_string(n)`) and
-  file-qualified dispatch (`int.to_string(n)`) are errors.
+  function name on the same type. When the value's type is known, call
+  through the type: `Date.year(on)`, not `DateParts.year(on)`. Bare dispatch
+  (`to_string(n)`) and file-qualified dispatch (`int.to_string(n)`) are
+  errors.
 
 Inside an `impl` block, a sibling function of the same block may be called
 bare:
@@ -556,7 +584,8 @@ such as how to implement an interface (`Iter`'s doc comment shows a custom
 assertion can show the point.
 
 Describe a whole file with `//#` lines at its top, in every file, not only in
-`std/`. A plain `//` comment directly above the first declaration reads as
+`std/`. A test file may leave it out: its name says which file it tests, and
+its tests' names say what they check. A plain `//` comment directly above the first declaration reads as
 that declaration's comment, and `nomi fmt` keeps the two together; `//#`
 attaches to nothing, so it stays the file's.
 
@@ -673,6 +702,22 @@ test "leap years" {
 Name rows with a column rather than a string built from the other columns
 when the table already carries one, and leave the name out when the rendered
 row says enough.
+
+When the table's type needs one variant or struct name to settle, write the
+name in the first row that needs it and leave the other rows bare, rather
+than annotating the table:
+
+```nomi
+cases = [
+    #("single bit one to decimal", 2, [1], 10, Ok([1])),
+    #("input base is one", 1, [0], 10, Err(Error.InvalidInputBase)),
+    #("input base is zero", 0, [], 10, Err(.InvalidInputBase)),
+    #("negative digit", 2, [1, -1, 1, 0, 1, 0], 10, Err(.InvalidDigit)),
+]
+```
+
+Annotate the table when a column is an anonymous struct, which has no name
+to write, or when several columns would each need a name.
 
 Write separate tests instead when the rows need different setup or different
 assertions: a `subtests` body that branches on its row is several tests in
@@ -1484,6 +1529,17 @@ Keep the lambda when its body does more than read fields: a computation
 (`fn u -> u.age > 18`). Don't pipe into an accessor; read the field from the
 value: `user.name`, not `user |> .name`, which is an error.
 
+A tuple's elements are read the same way, `.0` and `.1`, when the tuple was
+built a line or two above, where the reader can see what each part is:
+
+```nomi
+message |> Iter.zip(zigzag(rails)) |> Iter.sort_by(.1) |> Iter.map(.0)
+```
+
+When the tuple was built far from where it is read, such as in another
+function or a `once`, take it apart in the lambda instead, so the names say
+what the parts are: `Iter.map(roster, fn #(name, _grade) -> name)`.
+
 ## 22. Pass a constructor, not `fn x -> Some(x)`
 
 Where a function only wraps its argument, pass the constructor itself (spec,
@@ -1621,7 +1677,8 @@ total = Iter.reduce(orders, add_order, from: 0)
 ```
 
 not `Iter.reduce(orders, fn total = 0, o -> add_order(total, o))`, a lambda
-that only passes its parameters on. `Iter.loop` takes a named step the same
+that only passes its parameters on. A capture is passed the same way, with
+`from:`: `Iter.reduce(counts, &Map.merge_with(&1, &2, Int.add), from: %{})`. `Iter.loop` takes a named step the same
 way, `Iter.loop(step, from: start)`.
 
 ## 28. Return `Maybe` for data, trap for a broken promise
@@ -1722,6 +1779,11 @@ not `Iter.any?(reserved, fn r -> r == name)`, which spells out the comparison
 `contains?` makes. Keep `Iter.any?` for a predicate other than `==`. A `List`,
 `Vector`, `Bytes` or `Iter` lookup is a linear scan, so a value looked up
 repeatedly belongs in a `Set`: convert once with `Iter.to_set` and test that.
+
+A bounds check is a range membership test too:
+`!Range.contains?(1..=64, square)`, not `square < 1 or square > 64`. The
+range states the valid values once, and its `..` or `..=` says whether the
+upper bound is one of them.
 
 ## 31. Write generated code a reader can trust
 

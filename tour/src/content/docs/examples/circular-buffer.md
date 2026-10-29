@@ -11,6 +11,9 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: circular_buffer.nomi
+//# A circular buffer: a fixed number of slots, read oldest first, where a
+//# forced write replaces the oldest item.
+
 /// A buffer of at most `capacity` items, read oldest first. It is a value:
 /// each operation answers the buffer after it.
 pub opaque struct Buffer<T> {

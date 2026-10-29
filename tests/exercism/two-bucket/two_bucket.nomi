@@ -1,3 +1,5 @@
+//# Measures an amount of water with two buckets of given sizes.
+
 /// One of the two buckets.
 pub enum Bucket {
     One

@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: sieve.nomi
+//# The primes up to a limit, by the Sieve of Eratosthenes.
+
 /// The primes up to and including `limit`, by the Sieve of Eratosthenes:
 /// each prime marks its multiples, and the numbers left unmarked are prime.
 pub fn primes(limit: Int) -> List<Int> {

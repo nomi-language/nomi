@@ -11,6 +11,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 ```nomi-run
 // FILE: rectangles.nomi
+//# Counts the rectangles in an ASCII diagram.
+
 /// How many rectangles the ASCII diagram `lines` draws: four `+` corners
 /// joined by sides of `-` along the rows and `|` down the columns, where a
 /// `+` may also stand in a side.
