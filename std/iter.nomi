@@ -278,6 +278,29 @@ impl Iter<T> {
         })
     }
 
+    /// Applies `f` to each element in turn and returns the first `Some` it
+    /// gives, or None when it gives none. Stops at that element, so it ends
+    /// on an infinite source that holds one. It is `Iter.find` for a search
+    /// whose test also computes the answer.
+    //
+    //! assert Iter.find_map(["x", "12", "7"], String.to_int) == Some(12)
+    //! assert Iter.find_map(["x", "y"], String.to_int) == None
+    //!
+    //! first_square_over_50 =
+    //!     Iter.from(1)
+    //!     |> Iter.find_map(fn n -> if n * n > 50 { Some(n * n) } else { None })
+    //!
+    //! assert first_square_over_50 == Some(64)
+    //
+    pub fn find_map<T, U>(source: Iter<T>, f: (T) -> Maybe<U>) -> Maybe<U> {
+        reduce(source, fn _acc = None, item -> {
+            case f(item) {
+                Some(found) -> break Some(found)
+                None -> None
+            }
+        })
+    }
+
     /// Returns the zero-based index of the first element matching the
     /// predicate, or None. Stops at the first match, so it ends on an
     /// infinite source that holds one. `Iter.find` returns the element itself.

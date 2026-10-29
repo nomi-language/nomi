@@ -17,4 +17,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/alphametics.
 
 ## Friction
 
-- [stdlib] There is no `Iter.find_map` and no `Maybe.flatten`. `assign` maps each digit to the search below it, a `Maybe`, and wants the first `Some`, which is `Iter.find(Maybe.some?)` and then `Maybe.flat_map(fn found -> found)`. Rust has `Iterator::find_map`, Elixir `Enum.find_value` and Gleam `list.find_map`.
+None.

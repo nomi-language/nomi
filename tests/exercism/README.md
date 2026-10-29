@@ -36,7 +36,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [affine-cipher](affine-cipher/NOTES.md): clean
 - [all-your-base](all-your-base/NOTES.md): clean
 - [allergies](allergies/NOTES.md): clean
-- [alphametics](alphametics/NOTES.md): friction
+- [alphametics](alphametics/NOTES.md): clean
 - [anagram](anagram/NOTES.md): clean
 - [armstrong-numbers](armstrong-numbers/NOTES.md): friction
 - [atbash-cipher](atbash-cipher/NOTES.md): clean
@@ -61,7 +61,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 - [diamond](diamond/NOTES.md): clean
 - [difference-of-squares](difference-of-squares/NOTES.md): clean
 - [dnd-character](dnd-character/NOTES.md): clean
-- [dominoes](dominoes/NOTES.md): friction
+- [dominoes](dominoes/NOTES.md): clean
 - [dot-dsl](dot-dsl/NOTES.md): clean
 - [eliuds-eggs](eliuds-eggs/NOTES.md): clean
 - [error-handling](error-handling/NOTES.md): clean

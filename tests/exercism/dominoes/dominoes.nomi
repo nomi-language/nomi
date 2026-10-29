@@ -25,9 +25,7 @@ fn extend(
     |> picks()
     |> Iter.flat_map(fn #(#(a, b), others) -> [#(#(a, b), others), #(#(b, a), others)])
     |> Iter.filter(fn #(#(a, _b), _others) -> a == end)
-    |> Iter.map(fn #(#(a, b), others) -> extend(start, b, [#(a, b), ..laid], others))
-    |> Iter.find(Maybe.some?)
-    |> Maybe.flat_map(fn found -> found)
+    |> Iter.find_map(fn #(#(a, b), others) -> extend(start, b, [#(a, b), ..laid], others))
 }
 
 /// Each stone of `stones` with the stones other than it.

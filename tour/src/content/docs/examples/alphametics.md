@@ -7,7 +7,7 @@ description: "Solve a letter-sum puzzle such as `SEND + MORE == MONEY`: give eac
 
 Solve a letter-sum puzzle such as `SEND + MORE == MONEY`: give each letter a different digit so the sum is true, with no word of more than one letter starting with zero.
 
-<a class="nomi-rough-badge" href="#rough-edges">rough edges</a> Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/alphametics) (MIT). Listed under [Collections & Algorithms](/examples/?subject=collections-and-algorithms).
+Adapted from Exercism's [problem specification](https://github.com/exercism/problem-specifications/tree/main/exercises/alphametics) (MIT). Listed under [Collections & Algorithms](/examples/?subject=collections-and-algorithms).
 
 ```nomi-run
 // FILE: alphametics.nomi
@@ -81,11 +81,9 @@ fn assign(
     |> Iter.filter(fn digit -> !Set.contains?(used, digit) and !(letter.leading and digit == 0))
     |> Iter.map(fn digit -> #(digit, total + letter.weight * digit))
     |> Iter.filter(fn #(_digit, after) -> reachable?(after, rest))
-    |> Iter.map(fn #(digit, after) -> {
+    |> Iter.find_map(fn #(digit, after) -> {
         assign(rest, Set.insert(used, digit), after, Map.put(digits, letter.name, digit))
     })
-    |> Iter.find(Maybe.some?)
-    |> Maybe.flat_map(fn found -> found)
 }
 
 /// Whether the letters `rest` could still bring `total` to zero: each adds
@@ -183,9 +181,3 @@ test "solve" {
 - A letter that leads a word of more than one letter is marked `leading` and never gets 0.
 - `places` lists each letter of a word with its place value, from `Iter.reverse` and `Iter.with_index`, and `Iter.group_by` gathers a letter's uses into one `Letter`.
 - The ten canonical cases are one `subtests` table named by the description column.
-
-## Rough edges
-
-Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
-
-- **Not in the standard library.** There is no `Iter.find_map` and no `Maybe.flatten`. `assign` maps each digit to the search below it, a `Maybe`, and wants the first `Some`, which is `Iter.find(Maybe.some?)` and then `Maybe.flat_map(fn found -> found)`. Rust has `Iterator::find_map`, Elixir `Enum.find_value` and Gleam `list.find_map`.

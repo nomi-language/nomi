@@ -68,11 +68,9 @@ fn assign(
     |> Iter.filter(fn digit -> !Set.contains?(used, digit) and !(letter.leading and digit == 0))
     |> Iter.map(fn digit -> #(digit, total + letter.weight * digit))
     |> Iter.filter(fn #(_digit, after) -> reachable?(after, rest))
-    |> Iter.map(fn #(digit, after) -> {
+    |> Iter.find_map(fn #(digit, after) -> {
         assign(rest, Set.insert(used, digit), after, Map.put(digits, letter.name, digit))
     })
-    |> Iter.find(Maybe.some?)
-    |> Maybe.flat_map(fn found -> found)
 }
 
 /// Whether the letters `rest` could still bring `total` to zero: each adds

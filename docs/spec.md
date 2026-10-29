@@ -6881,6 +6881,7 @@ fn map_reduce<T, U, A>(source: Iter<T>, f: (A, T) -> #(U, A)) -> #(List<U>, A)  
 fn each(source: Iter<T>, f: (T) -> Unit) -> Unit
 fn find(source: Iter<T>, f: (T) -> Bool) -> Maybe<T>
 fn find_index(source: Iter<T>, f: (T) -> Bool) -> Maybe<Int>   // index of the first match; stops there
+fn find_map<T, U>(source: Iter<T>, f: (T) -> Maybe<U>) -> Maybe<U>   // the first Some f gives; stops there
 fn any?(source: Iter<T>, f: (T) -> Bool) -> Bool
 fn all?(source: Iter<T>, f: (T) -> Bool) -> Bool
 fn contains?<T>(source: Iter<T>, x: T) -> Bool where T: Equatable   // an element == x; stops at the first
