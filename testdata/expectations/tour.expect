@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 348
+records 347
 declared-cases 164
 failing 0
 C bindings-and-expressions.md:L116
@@ -2500,7 +2500,7 @@ H 2876bfc0caac1aefa2e0bbe450a2ecc97317495c62355a74ae265d0bd8f46996
 T dbg line 6: 10 |> then &divide(100, &1) = 10
 T dbg line 7: 100 |> then &divide(y: 4, x: &1) = 25
 T
-C scalars-and-strings.md:L133
+C scalars-and-strings.md:L104
 E 0
 N 0
 H 12bd532039fc4747d0e08b76d79b7f867e8f4b93beb1643ff270a34277f6eec8
@@ -2508,25 +2508,13 @@ T Hello, Nomi!
 T 1 + 2 = 3
 T Hello, Nomi
 T
-C scalars-and-strings.md:L162
+C scalars-and-strings.md:L133
 E 0
 N 0
 H 9953e026f3298c19f2d7af35814709dec91b610fa142a4439c8ab428c41c1ed0
 T echo ${HOME} costs $5 #{not a struct}
 T
-C scalars-and-strings.md:L17
-E 0
-N 0
-H e160ae1639cb955762e9c3b18348cd2e486b7a519a09353d679480a03b095e6e
-T dbg line 2: 42 + 8 = 50
-T dbg line 3: 10 - 3 = 7
-T dbg line 4: 2 * 21 = 42
-T dbg line 5: 20 / 4 = 5
-T dbg line 6: -(3 + 4) = -7
-T dbg line 7: 42 > 10 = True
-T dbg line 8: True and !False = True
-T
-C scalars-and-strings.md:L196
+C scalars-and-strings.md:L167
 E 0
 N 0
 H aab58eb806f599ab71671f3b75185381fda4981448c818ce3eef309001135e64
@@ -2534,7 +2522,20 @@ T dbg line 6: String.split(text, ",") = ["one", " two", "three"]
 T dbg line 7: text |> String.split(Regex`,\s*`) = ["one", "two", "three"]
 T dbg line 8: String.contains?(text, Regex`\d`) = False
 T
-C scalars-and-strings.md:L238
+C scalars-and-strings.md:L17
+E 0
+N 0
+H d7728f92f17c96d71156fd0999e3b10b223eaddb4ef8c93f6539c3f0a6f4ad10
+T dbg line 2: 42 + 8 = 50
+T dbg line 3: 10 - 3 = 7
+T dbg line 4: 2 * 21 = 42
+T dbg line 5: 20 / 4 = 5
+T dbg line 6: -(3 + 4) = -7
+T dbg line 7: 42 > 10 = True
+T dbg line 8: True and !False = True
+T dbg line 9: Int.pow(2, 100) = 1267650600228229401496703205376
+T
+C scalars-and-strings.md:L209
 E 0
 N 0
 H cff6393d182403018e5caea07c68973571060a71844d3567a0734c3cb596e6db
@@ -2547,7 +2548,7 @@ T   |> Iter.map(Codepoint.to_int)
 T   |> Iter.to_list()
 T   = [99, 97, 102, 233]
 T
-C scalars-and-strings.md:L271
+C scalars-and-strings.md:L242
 E 0
 N 0
 H a97a2e7423efe650e12b847e990d065c63e2c8038cb9fe248e84a7a5365902c9
@@ -2558,7 +2559,7 @@ T   |> Iter.map(kind)
 T   |> Iter.to_list()
 T   = ["a", "comma", "space", "b"]
 T
-C scalars-and-strings.md:L307
+C scalars-and-strings.md:L278
 E 0
 N 0
 H eae8f3109ecc025c2a41c9cbe8776658c511899325e41be9c3c63c1efaa1ad56
@@ -2576,7 +2577,7 @@ T   |> Iter.map(Codepoint.to_digit)
 T   |> Maybe.values()
 T   = [5, 5, 5, 0, 1]
 T
-C scalars-and-strings.md:L349
+C scalars-and-strings.md:L320
 E 0
 N 0
 H 1b5bde9ad561d4b30bcdc16febfa87be031bcbe6ca8905f1190ea023321d1b13
@@ -2584,7 +2585,7 @@ T dbg line 5: Bytes.length(raw) = 5
 T dbg line 6: raw |> Iter.map(Byte.to_int) |> Iter.to_list() = [99, 97, 102, 195, 169]
 T go:café
 T
-C scalars-and-strings.md:L387
+C scalars-and-strings.md:L358
 E 0
 N 0
 H 6b7fa18b982141013e7f33144f4ded532201bb493dbbdcea608b7e16f022455e
@@ -2592,7 +2593,7 @@ T SELECT *
 T FROM users
 T WHERE name = 'Alice'
 T
-C scalars-and-strings.md:L414
+C scalars-and-strings.md:L385
 E 0
 N 0
 H 6e0610ac3a3c4d4b78b33e733d23365a0b7af665a34bfc86fbd364392d3bed15
@@ -2602,16 +2603,7 @@ T SELECT *
 T FROM invoices
 T WHERE total > ${MIN_TOTAL}
 T
-C scalars-and-strings.md:L44
-E 0
-N 0
-H 89051c19b139a543076d46dcac4f27f01a67240edb2925d83324d4bdb75941bc
-T dbg line 2: 9_223_372_036_854_775_807 + 1 = 9223372036854775808
-T dbg line 3: Int.pow(2, 100) = 1267650600228229401496703205376
-T dbg line 4: Iter.product(1..=25) = 15511210043330985984000000
-T dbg line 5: Int.pow(10, 30) / 7 = 142857142857142857142857142857
-T
-C scalars-and-strings.md:L462
+C scalars-and-strings.md:L433
 E 0
 N 0
 H 0fb7ea8beb700c341538cc8a24f9f738991549e7a633b651b303d306e1558ebf
@@ -2624,7 +2616,7 @@ T dbg line 12: String.replace(text, Regex`\d{3,4} `, "# ") = "Order # shipped 20
 T dbg line 13: Regex.replace_all(text, date, "$3/$2/$1") = "Order 1042 shipped 25/10/2026, order 977 on 26/10/2026"
 T dbg line 17: String.find_all(text, orders) = ["Order 1042", "order 977"]
 T
-C scalars-and-strings.md:L76
+C scalars-and-strings.md:L47
 E 0
 N 0
 H 1660525d2dd2eaeedc57386843db41201ef807cdb4109feb5611ce9ed50fe9b1
@@ -2633,7 +2625,7 @@ T dbg line 3: 0xFF = 255
 T dbg line 4: 0b1010 = 10
 T dbg line 5: 1.0e10 = 10000000000.0
 T
-C scalars-and-strings.md:L98
+C scalars-and-strings.md:L69
 E 0
 N 0
 H f297a45ff57ac8d197ce438387073999261bfd448ff36eff942b6ef0fe6283db
