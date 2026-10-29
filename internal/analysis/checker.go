@@ -10347,6 +10347,9 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			attached = true
 		}
 	}
+	for _, arg := range n.Args {
+		c.resolveDotVariantTypes(arg, subs)
+	}
 	c.recordInstantiation(n, subs, instArgs)
 
 	// Partial application: a function of the open slots, in the order the
@@ -11354,6 +11357,9 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 		subs = embedsWidenedSubs(subs, hints, fieldVals)
 	}
 
+	for _, f := range lit.Fields {
+		c.resolveDotVariantTypes(f.Value, subs)
+	}
 	c.recordLitFieldLabelTypes(lit, st.Fields, subs)
 
 	// For generic structs, return the substituted instance carrying the
@@ -17463,6 +17469,10 @@ func (c *checker) checkStructVariantLit(n *ast.StructLit, et *EnumType, variantN
 		}
 		c.addError(nameLine, nameCol, fmt.Sprintf(
 			"missing field '%s' of %s.%s", vf.Name, et.Name, variantName))
+	}
+
+	for _, f := range n.Fields {
+		c.resolveDotVariantTypes(f.Value, subs)
 	}
 
 	// The field LABEL's hover, once the substitution exists — the same
