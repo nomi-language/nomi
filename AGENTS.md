@@ -779,7 +779,7 @@ five minutes, so neither is a per-change check:
   `go test ./...` or the fuzzers per change, even for a change to what the
   front end accepts; say in your report which wider checks you skipped.
 - **Before squashing a batch to `main`:** `make check-full`, once
-  (`scripts/check-full.sh`: the tour wasm, build and vet, every package with
+  (`scripts/check-full.sh`: gofmt, the tour wasm, build and vet, every package with
   vmhost, rt and the whole irbuild package each on its own, `TestLibModules`,
   the tree-sitter tests, the race detector, and each fuzz target for
   `FUZZTIME`, 5m by default; `STEPS="pkgs fuzz-FuzzFormatKeepsMeaning"` runs

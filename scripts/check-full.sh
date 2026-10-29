@@ -2,9 +2,9 @@
 # check-full.sh: the full check a batch passes before `make publish-main`
 # squashes next to main (AGENTS.md, "Verification cadence").
 #
-# Steps, in order: the tour wasm bundle, build and vet, every package but
-# internal/irbuild, vmhost and rt (TestLibModules apart), vmhost alone at the
-# default -parallel, rt, internal/irbuild alone, TestLibModules, the
+# Steps, in order: gofmt over the tracked Go files, the tour wasm bundle,
+# build and vet, every package but internal/irbuild, vmhost and rt
+# (TestLibModules apart), vmhost alone at the default -parallel, rt, internal/irbuild alone, TestLibModules, the
 # tree-sitter tests (when npx is on PATH), the race detector over the
 # concurrent packages, then each fuzz target for FUZZTIME. Every step runs
 # even when an earlier one fails; each prints its exit status and the time
@@ -14,8 +14,8 @@
 #   scripts/check-full.sh
 #
 #   FUZZTIME=5m       how long each fuzz target runs (default 5m)
-#   STEPS="a b ..."   run only the named steps: tourwasm buildvet pkgs vmhost
-#                     rt irbuild lib treesitter race, and fuzz-<Target>
+#   STEPS="a b ..."   run only the named steps: gofmt tourwasm buildvet pkgs
+#                     vmhost rt irbuild lib treesitter race, and fuzz-<Target>
 #                     (fuzz-FuzzFormatKeepsMeaning). Empty runs every step.
 
 set -uo pipefail
@@ -27,7 +27,7 @@ T0=$SECONDS
 failed=()
 
 FUZZ_VMHOST="FuzzFrontEndAcceptsSoItLowers FuzzFormatKeepsMeaning FuzzLoweredProgramsRun"
-KNOWN="tourwasm buildvet pkgs vmhost rt irbuild lib treesitter race"
+KNOWN="gofmt tourwasm buildvet pkgs vmhost rt irbuild lib treesitter race"
 for t in $FUZZ_VMHOST FuzzIncrementalMatchesFull FuzzLSPSurvivesEdits; do
   KNOWN="$KNOWN fuzz-$t"
 done
@@ -50,6 +50,16 @@ step() {
   local rc=$?
   echo ">> $name exit $rc ($(( SECONDS - s ))s, $(( SECONDS - T0 ))s elapsed)"
   [[ $rc -eq 0 ]] || failed+=("$name")
+}
+
+# gofmt: fail listing every tracked Go file gofmt would change.
+gofmtcheck() {
+  local out
+  out="$(git -C "$ROOT" ls-files '*.go' | sed "s|^|$ROOT/|" | xargs gofmt -l)" || return
+  [[ -z "$out" ]] && return 0
+  echo "$out"
+  echo "   gofmt -w those files"
+  return 1
 }
 
 tourwasm() {
@@ -89,6 +99,7 @@ fuzz() { # package target
   go -C "$ROOT" test "$1" -run '^$' -fuzz "^$2\$" -fuzztime "$FUZZTIME" -fuzzminimizetime 5s -parallel 4
 }
 
+step gofmt gofmtcheck
 step tourwasm tourwasm
 step buildvet buildvet
 step pkgs pkgs
