@@ -7014,16 +7014,14 @@ To join an `Iter<String>` into one `String`, use `String.join(parts, separator)`
 
 `Iter.sum(xs)` adds the elements with `+`, left to right, from
 `T.empty_sum()`, so it is `Iter.reduce(xs, fn total = T.empty_sum(), x -> total +
-x)` exactly, Float rounding included, and an Int total past the Int range traps
-as `+` does. Its bound is `where T: Add<T, T> and Summable` (§22), so an empty
+x)` exactly, Float rounding included. Its bound is `where T: Add<T, T> and Summable` (§22), so an empty
 source sums to the type's empty sum, and a type without the two impls is a
 compile error at the call: `Iter.sum([True])` reports `` Bool does not implement
 Summable (required by `where T: Summable`) ``. Summing Maps follows Map's `+`:
 a later map wins on a shared key.
 `Iter.product(xs)` is the same fold over `*` from `T.empty_product()`,
 bounded by `where T: Multiply<T, T> and Productable`: `Iter.product([2, 3,
-4])` is 24, an empty source gives the type's empty product, and an Int product
-past the Int range traps as `*` does.
+4])` is 24, and an empty source gives the type's empty product.
 
 ```nomi
 Iter.reduce([3, 1, 2], fn sum = 0, n -> sum + n) // 6

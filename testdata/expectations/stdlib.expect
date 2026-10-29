@@ -449,7 +449,7 @@ T
 C iter
 E 0
 N 56
-H faf8120b06c0c8a2a291b2bf20252387a1dd2a2026c0ba9fce8e8f00c2c7f42c
+H 2e28b132a82ed7564f39b79c7ee5cd2da03d27d0b867836b197d30b5ddba1972
 T ok <root>/std/iter.nomi :: impl / loop //! test lines 164-183
 T ok <root>/std/iter.nomi :: impl / reduce //! test lines 210-212
 T ok <root>/std/iter.nomi :: impl / scan //! test lines 228-232
@@ -505,7 +505,7 @@ T ok <root>/std/iter.nomi :: impl / max //! test lines 1016-1018
 T ok <root>/std/iter.nomi :: impl / min_by //! test lines 1033-1034
 T ok <root>/std/iter.nomi :: impl / max_by //! test lines 1053-1054
 T ok <root>/std/iter.nomi :: impl / sum //! test lines 1079-1085
-T ok <root>/std/iter.nomi :: impl / product //! test lines 1101-1106
+T ok <root>/std/iter.nomi :: impl / product //! test lines 1100-1105
 T test result: ok. 56 passed, 0 failed
 T
 C json

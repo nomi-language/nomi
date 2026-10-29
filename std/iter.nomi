@@ -1072,9 +1072,9 @@ impl Iter<T> {
     ///
     /// `Iter.sum(xs)` is exactly
     /// `Iter.reduce(xs, fn total = T.empty_sum(), x -> total + x)`, so it rounds
-    /// Floats as that fold does, and an Int sum past the Int range traps as
-    /// `+` does. Summing Maps follows Map's `+`: a later map wins on a shared
-    /// key. Consumes the whole iterator, so it traps on an infinite source.
+    /// Floats as that fold does. Summing Maps follows Map's `+`: a later map
+    /// wins on a shared key. Consumes the whole iterator, so it traps on an
+    /// infinite source.
     //
     //! assert Iter.sum([1, 2, 3]) == 6
     //! assert Iter.sum([0.5, 0.25]) == 0.75
@@ -1094,9 +1094,8 @@ impl Iter<T> {
     ///
     /// `Iter.product(xs)` is exactly
     /// `Iter.reduce(xs, fn product = T.empty_product(), x -> product * x)`,
-    /// so it rounds Floats as that fold does, and an Int product past the
-    /// Int range traps as `*` does. It does not stop at a zero. Consumes the
-    /// whole iterator, so it traps on an infinite source.
+    /// so it rounds Floats as that fold does. It does not stop at a zero.
+    /// Consumes the whole iterator, so it traps on an infinite source.
     //
     //! assert Iter.product([2, 3, 4]) == 24
     //! assert Iter.product([0.5, 4.0]) == 2.0
