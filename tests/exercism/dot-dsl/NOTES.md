@@ -18,4 +18,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/dot-dsl.
 
 ## Friction
 
-None.
+- [feature] A `List` pattern cannot name the last element: `..rest` must come last, so `parse` cannot write `["graph {", ..body, "}"] = lines else { ... }`. It matches `["graph {", ..rest]`, checks `Iter.last(rest)` for the closing brace, and drops it with `Iter.take(Iter.count(rest) - 1)`. Rust matches a slice with `[first, body @ .., last]`, and Python unpacks `first, *body, last = lines`; Elixir and Go have no such pattern either.

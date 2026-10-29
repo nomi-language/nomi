@@ -56,8 +56,9 @@ fn birthdate() -> Generator<Date> {
 }
 
 fn first_of_january(year: Int) -> Date {
-    case Date.new(year, 1, 1) {
-        Ok(date) -> date
-        Err(_) -> unreachable "1 January is a date in every year"
+    Ok(date) = Date.new(year, 1, 1) else {
+        unreachable "1 January is a date in every year"
     }
+
+    date
 }

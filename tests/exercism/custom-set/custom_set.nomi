@@ -9,7 +9,7 @@ derive Equatable for CustomSet<T>
 impl CustomSet<T> {
     /// The set of `values`, each kept once.
     pub fn from(values: List<T>) -> CustomSet<T> where T: Comparable {
-        Iter.reduce(values, fn set = #CustomSet{items: []}, value -> CustomSet.add(set, value))
+        Iter.reduce(values, CustomSet.add, from: #CustomSet{items: []})
     }
 
     /// Whether `set` holds no values.

@@ -43,7 +43,7 @@ fn connects?(rows: List<List<String>>, player: Player) -> Bool {
         |> Iter.to_set()
 
     last_row = Iter.count(rows) - 1
-    width = rows |> Iter.first() |> Maybe.map(&Iter.count(&1)) |> Maybe.with_default(0)
+    width = rows |> Iter.first() |> Maybe.map(Iter.count) |> Maybe.with_default(0)
     last_column = width - 1
 
     #(start?, goal?) = case player {

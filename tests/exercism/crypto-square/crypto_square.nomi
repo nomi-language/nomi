@@ -15,7 +15,7 @@ pub fn ciphertext(plaintext: String) -> String {
     |> String.pad_end(rows * columns)
     |> Iter.chunks(columns)
     |> Iter.transpose()
-    |> Iter.map(&String.join(&1))
+    |> Iter.map(String.join)
     |> String.join(" ")
 }
 

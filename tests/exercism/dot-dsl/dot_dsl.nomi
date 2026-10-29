@@ -165,9 +165,7 @@ fn edge_names(words: List<String>) -> Result<List<String>, Error> {
     names = names |> Iter.map(fn #(_index, word) -> word) |> Iter.to_list()
 
     valid = Iter.count(names) == Iter.count(links) + 1
-        and Iter.all?(links, fn #(_index, word) -> {
-            word == "--"
-        })
+        and Iter.all?(links, fn #(_index, word) -> word == "--")
         and Iter.all?(names, alphanumeric?)
 
     if valid { Ok(names) } else { Err(.InvalidEdge) }
@@ -196,10 +194,11 @@ fn add(graph: Graph, statement: Statement) -> Graph {
                 names
                 |> Iter.windows(2)
                 |> Iter.reduce(fn edges = graph.edges, pair -> {
-                    case Iter.sort(pair) {
-                        [a, b] -> with_attributes(edges, #(a, b), attributes)
-                        _ -> unreachable "a window of two holds two names"
+                    [a, b] = Iter.sort(pair) else {
+                        unreachable "a window of two holds two names"
                     }
+
+                    with_attributes(edges, #(a, b), attributes)
                 })
 
             #{..graph, nodes, edges}
