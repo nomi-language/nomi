@@ -88,7 +88,7 @@ fn marks(cells: Vector<Codepoint>, mark: Codepoint) -> Int {
 
 /// Whether `mark` fills one of the lines.
 fn won?(cells: Vector<Codepoint>, mark: Codepoint) -> Bool {
-    Iter.any?(lines, fn line -> Iter.all?(line, &(Vector.at(cells, &1) == mark)))
+    Iter.any?(lines, fn line -> Iter.all?(line, &(Vector.get(cells, &1)! == mark)))
 }
 
 // FILE: state_of_tic_tac_toe_test.nomi

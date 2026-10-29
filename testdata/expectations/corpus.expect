@@ -850,15 +850,15 @@ T
 C 06-collections/index_traps_test.nomi
 E 0
 N 8
-H ac73117e013a29cf78a8c3534e3b72e49f946a3dce7db10431af98d909fe1276
-T ok <root>/tests/06-collections/index_traps_test.nomi :: vector at traps on an index past the end
-T ok <root>/tests/06-collections/index_traps_test.nomi :: vector at traps on a negative index
+H 8d2173dca6681f3357d6a582b4f71da4c3cb7e12cefa86c788b4cec1dc18af93
+T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Vector.get traps on an index past the end
+T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Vector.get traps on a negative index
 T ok <root>/tests/06-collections/index_traps_test.nomi :: vector set traps on an index outside the vector
-T ok <root>/tests/06-collections/index_traps_test.nomi :: bytes at traps on an index outside the buffer
+T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Bytes.get traps on an index outside the buffer
 T ok <root>/tests/06-collections/index_traps_test.nomi :: an index trap inside a std call is reported at the program's call
-T ok <root>/tests/06-collections/index_traps_test.nomi :: the get siblings answer None where at traps
+T ok <root>/tests/06-collections/index_traps_test.nomi :: get answers None where its unwrapping traps
 T ok <root>/tests/06-collections/index_traps_test.nomi :: list remove_at traps on an index outside the list
-T ok <root>/tests/06-collections/index_traps_test.nomi :: map at traps on a missing key and names it
+T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Map.get traps on a missing key and names the call
 T test result: ok. 8 passed, 0 failed
 T
 C 06-collections/lists_test.nomi

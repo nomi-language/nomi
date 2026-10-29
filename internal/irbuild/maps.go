@@ -374,7 +374,6 @@ type mapFn struct {
 // the map without it.
 var mapFuncs = map[string]mapFn{
 	"get":       {rtCall: "rt.MapGet", args: 2, opsAfter: 1, result: "maybe"},
-	"at":        {rtCall: "rt.MapGet", args: 2, opsAfter: 1, result: "value"},
 	"put":       {rtCall: "rt.MapPut", args: 3, opsAfter: 1, result: "map"},
 	"size":      {rtCall: "rt.MapSize", args: 1, opsAfter: 0, result: "int"},
 	"remove":    {rtCall: "rt.MapRemove", args: 2, opsAfter: 1, result: "map"},

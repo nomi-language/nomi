@@ -65,8 +65,8 @@ impl Factory {
 fn names() -> Generator<String> {
     Generator.int(0, name_count - 1)
     |> Generator.map(fn n -> {
-        first = Vector.at(letters, n / 26_000)
-        second = Vector.at(letters, n / 1000 % 26)
+        first = Vector.get(letters, n / 26_000)!
+        second = Vector.get(letters, n / 1000 % 26)!
         digits = Int.to_string(n % 1000) |> String.pad_start(3, "0")
         String.from_codepoints([first, second]) + digits
     })

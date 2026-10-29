@@ -181,7 +181,7 @@ impl Generator<T> {
     pub fn uniform<T>(first: T, rest: List<T>) -> Generator<T> {
         all = [first, ..rest] |> Iter.to_vector()
 
-        unsafe_int(0, Iter.count(rest)) |> map(&Vector.at(all, &1))
+        unsafe_int(0, Iter.count(rest)) |> map(&Vector.get(all, &1)!)
     }
 
     /// Weighted choice; each option carries a relative weight. Non-empty.

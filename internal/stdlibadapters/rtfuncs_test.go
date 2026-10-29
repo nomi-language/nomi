@@ -380,7 +380,6 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"bytes.Bytes.length":                unary(blobs...),
 		"bytes.Bytes.to_string":             unary(blobs...),
 		"bytes.Bytes.get":                   at,
-		"bytes.Bytes.at":                    at,
 		"bytes.Bytes.slice":                 bslice,
 		"bytes.Bytes.concat":                pairs(blobs...),
 		"bytes.bytes_compare":               pairs(blobs...),

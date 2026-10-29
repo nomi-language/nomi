@@ -71,7 +71,7 @@ impl List<T> {
     }
 
     /// The list without the element at zero-based `index`, which must be in
-    /// `0 <= index < length`. Any other index traps, as `Vector.at` does:
+    /// `0 <= index < length`. Any other index traps:
     /// `index 7 is out of range for a List of length 5`. O(n): the elements
     /// before `index` are copied, and the ones after it are shared.
     //! assert List.remove_at(["a", "b", "c"], 1) == ["a", "c"]

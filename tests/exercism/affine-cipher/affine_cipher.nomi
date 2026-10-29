@@ -66,5 +66,5 @@ fn shift(cp: Codepoint, step: (Int) -> Int) -> Maybe<Codepoint> {
     if Codepoint.digit?(cp) { return Some(cp) }
 
     Map.get(letter_numbers, cp)
-    |> Maybe.map(fn i -> Vector.at(alphabet, Int.modulo(step(i), letter_count)))
+    |> Maybe.map(fn i -> Vector.get(alphabet, Int.modulo(step(i), letter_count))!)
 }

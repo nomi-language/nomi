@@ -23,7 +23,7 @@ test "vectors support random access" {
     assert Vector.get(v, 2) == Some("c")
     assert Vector.get(v, -1) == None
     assert Vector.get(v, 3) == None
-    assert Vector.at(v, 1) == "b"
+    assert Vector.get(v, 1)! == "b"
 }
 
 test "vectors push set and concat return new vectors" {

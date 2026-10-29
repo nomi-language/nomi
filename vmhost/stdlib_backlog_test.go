@@ -39,7 +39,7 @@ var stdlibBacklogCases = []struct{ cause, module, decl string }{
 	// Lists of Byte, and `==` over Bytes.
 	{"Byte lists", "strings", "impl / to_bytes"},
 	{"Byte lists", "bytes", "impl / length"},
-	{"Byte lists", "bytes", "impl / at"},
+	{"Byte lists", "bytes", "impl / get"},
 	{"Byte lists", "bytes", "impl / slice"},
 	{"Byte lists", "bytes", "impl / concat"},
 	{"Byte lists", "bytes", "impl / to_list"},

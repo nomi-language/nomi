@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 54
-declared-cases 608
+declared-cases 605
 failing 0
 C assertions
 E 0
@@ -30,26 +30,25 @@ T test result: ok. 1 passed, 0 failed
 T
 C bytes
 E 0
-N 17
-H 036af57819f35723b381b7c927a1aca603e1ba551d80715cd269fcb5b5add731
+N 16
+H 1f1d9ced73d314c8be9345e91e2a075daaf316fd747b7b55626a8171a10a8675
 T ok <root>/std/bytes.nomi :: impl / to_int //! test lines 30-31
 T ok <root>/std/bytes.nomi :: impl / length //! test lines 65-67
-T ok <root>/std/bytes.nomi :: impl / get //! test lines 73-77
-T ok <root>/std/bytes.nomi :: impl / at //! test lines 84-87
-T ok <root>/std/bytes.nomi :: impl / slice //! test lines 93-97
-T ok <root>/std/bytes.nomi :: impl / concat //! test lines 102-108
-T ok <root>/std/bytes.nomi :: impl / to_list //! test lines 113-119
-T ok <root>/std/bytes.nomi :: impl / from_list //! test lines 124-126
-T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 131-134
-T ok <root>/std/bytes.nomi :: impl / each_while //! test lines 141-146
-T ok <root>/std/bytes.nomi :: impl / contains? //! test lines 154-159
-T ok <root>/std/bytes.nomi :: impl / add //! test lines 166-170
-T ok <root>/std/bytes.nomi :: impl / empty_sum //! test lines 180-184
-T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 192-194
-T ok <root>/std/bytes.nomi :: impl / inspect //! test lines 202-205
-T ok <root>/std/bytes.nomi :: impl / compare //! test lines 237-240
-T ok <root>/std/bytes.nomi :: impl / hash //! test lines 260-261
-T test result: ok. 17 passed, 0 failed
+T ok <root>/std/bytes.nomi :: impl / get //! test lines 74-79
+T ok <root>/std/bytes.nomi :: impl / slice //! test lines 85-89
+T ok <root>/std/bytes.nomi :: impl / concat //! test lines 94-100
+T ok <root>/std/bytes.nomi :: impl / to_list //! test lines 105-111
+T ok <root>/std/bytes.nomi :: impl / from_list //! test lines 116-118
+T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 123-126
+T ok <root>/std/bytes.nomi :: impl / each_while //! test lines 133-138
+T ok <root>/std/bytes.nomi :: impl / contains? //! test lines 146-151
+T ok <root>/std/bytes.nomi :: impl / add //! test lines 158-162
+T ok <root>/std/bytes.nomi :: impl / empty_sum //! test lines 172-176
+T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 184-186
+T ok <root>/std/bytes.nomi :: impl / inspect //! test lines 194-197
+T ok <root>/std/bytes.nomi :: impl / compare //! test lines 229-232
+T ok <root>/std/bytes.nomi :: impl / hash //! test lines 252-253
+T test result: ok. 16 passed, 0 failed
 T
 C calendar
 E 0
@@ -568,25 +567,24 @@ T test result: ok. 3 passed, 0 failed
 T
 C maps
 E 0
-N 16
-H 5425f39862fb1bd73ba1ab53c65856018fb89a792e2ff525492218263b3560a8
-T ok <root>/std/maps.nomi :: impl / get //! test lines 32-33
-T ok <root>/std/maps.nomi :: impl / at //! test line 42
-T ok <root>/std/maps.nomi :: impl / put //! test lines 47-48
-T ok <root>/std/maps.nomi :: impl / remove //! test line 53
-T ok <root>/std/maps.nomi :: impl / merge //! test line 59
-T ok <root>/std/maps.nomi :: impl / merge_with //! test lines 67-73
-T ok <root>/std/maps.nomi :: impl / update //! test lines 89-98
-T ok <root>/std/maps.nomi :: impl / map_next //! test line 107
-T ok <root>/std/maps.nomi :: impl / size //! test lines 113-115
-T ok <root>/std/maps.nomi :: impl / keys //! test line 120
-T ok <root>/std/maps.nomi :: impl / values //! test line 127
-T ok <root>/std/maps.nomi :: impl / map_values //! test line 134
-T ok <root>/std/maps.nomi :: impl / map_keys //! test line 142
-T ok <root>/std/maps.nomi :: impl / contains? //! test lines 151-155
-T ok <root>/std/maps.nomi :: impl / add //! test lines 231-233
-T ok <root>/std/maps.nomi :: impl / empty_sum //! test lines 243-246
-T test result: ok. 16 passed, 0 failed
+N 15
+H 686a4bac5a9467c0e1bc3330ab877b0fed328463b2ceb4a872524ba3adb769cf
+T ok <root>/std/maps.nomi :: impl / get //! test lines 35-37
+T ok <root>/std/maps.nomi :: impl / put //! test lines 42-43
+T ok <root>/std/maps.nomi :: impl / remove //! test line 48
+T ok <root>/std/maps.nomi :: impl / merge //! test line 54
+T ok <root>/std/maps.nomi :: impl / merge_with //! test lines 62-68
+T ok <root>/std/maps.nomi :: impl / update //! test lines 84-93
+T ok <root>/std/maps.nomi :: impl / map_next //! test line 102
+T ok <root>/std/maps.nomi :: impl / size //! test lines 108-110
+T ok <root>/std/maps.nomi :: impl / keys //! test line 115
+T ok <root>/std/maps.nomi :: impl / values //! test line 122
+T ok <root>/std/maps.nomi :: impl / map_values //! test line 129
+T ok <root>/std/maps.nomi :: impl / map_keys //! test line 137
+T ok <root>/std/maps.nomi :: impl / contains? //! test lines 146-150
+T ok <root>/std/maps.nomi :: impl / add //! test lines 226-228
+T ok <root>/std/maps.nomi :: impl / empty_sum //! test lines 238-241
+T test result: ok. 15 passed, 0 failed
 T
 C matcher
 E 0
@@ -932,17 +930,16 @@ T test result: ok. 1 passed, 0 failed
 T
 C vectors
 E 0
-N 10
-H 2151610f99b8d7f6860eea00dd2ff58bd8c99758fe663e0afe2925026238d7cd
+N 9
+H 0a5711bf928c2f572c0248e9c47dfac8f1c9387ad0cdca731ffc470cce64b3e9
 T ok <root>/std/vectors.nomi :: impl / length //! test line 28
-T ok <root>/std/vectors.nomi :: impl / get //! test lines 35-37
-T ok <root>/std/vectors.nomi :: impl / at //! test line 44
-T ok <root>/std/vectors.nomi :: impl / push //! test line 49
-T ok <root>/std/vectors.nomi :: impl / set //! test line 56
-T ok <root>/std/vectors.nomi :: impl / concat //! test line 61
-T ok <root>/std/vectors.nomi :: impl / next_item //! test lines 67-68
-T ok <root>/std/vectors.nomi :: impl / contains? //! test lines 87-90
-T ok <root>/std/vectors.nomi :: impl / add //! test lines 97-98
-T ok <root>/std/vectors.nomi :: impl / empty_sum //! test lines 108-111
-T test result: ok. 10 passed, 0 failed
+T ok <root>/std/vectors.nomi :: impl / get //! test lines 36-39
+T ok <root>/std/vectors.nomi :: impl / push //! test line 44
+T ok <root>/std/vectors.nomi :: impl / set //! test line 52
+T ok <root>/std/vectors.nomi :: impl / concat //! test line 57
+T ok <root>/std/vectors.nomi :: impl / next_item //! test lines 63-64
+T ok <root>/std/vectors.nomi :: impl / contains? //! test lines 83-86
+T ok <root>/std/vectors.nomi :: impl / add //! test lines 93-94
+T ok <root>/std/vectors.nomi :: impl / empty_sum //! test lines 104-107
+T test result: ok. 9 passed, 0 failed
 T

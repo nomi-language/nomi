@@ -376,7 +376,6 @@ func RtFuncs() []Binding {
 		{Name: "hash.sha256", Fn: rt.SHA256},
 		{Name: "hash.sha256_hex", Fn: rt.SHA256Hex},
 		{Name: "bytes.Bytes.get", Fn: rt.BytesGet},
-		{Name: "bytes.Bytes.at", Fn: rt.BytesAt},
 		{Name: "bytes.Bytes.slice", Fn: rt.BytesSlice},
 		{Name: "bytes.Bytes.concat", Fn: rt.BytesConcat},
 		{Name: "bytes.Bytes.to_string", Fn: rt.BytesToString},

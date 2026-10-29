@@ -57,6 +57,6 @@ fn set_cell(
     #(row, column): #(Int, Int),
     value: Int,
 ) -> Vector<Vector<Int>> {
-    cells = Vector.at(grid, row) |> Vector.set(column, value)
+    cells = Vector.get(grid, row)! |> Vector.set(column, value)
     Vector.set(grid, row, cells)
 }

@@ -106,7 +106,7 @@ func SortSliceToListCells[T any, N ListCellShape[T, N]](items []T, less func(T, 
 // ListCellRemoveAt is `List.remove_at`: the list without the element at
 // zero-based index, rebuilding the cells before it and sharing the cells
 // after it. An index outside `0 <= index < length` traps with
-// IndexOutOfRangeText, as `Vector.at` does.
+// IndexOutOfRangeText, as `Vector.set` does.
 func ListCellRemoveAt[T any, N ListCellShape[T, N]](xs *N, index int64) *N {
 	length := ListCellCount[T, N](xs)
 	if index < 0 || index >= length {

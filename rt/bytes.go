@@ -85,15 +85,6 @@ func BytesGet(data Bytes, index int64) Maybe[Byte] {
 	return Some(Byte(data[index]))
 }
 
-// BytesAt is `Bytes.at`: the byte at index. An index outside the buffer traps
-// with IndexOutOfRangeText; `Bytes.get` is the total sibling.
-func BytesAt(data Bytes, index int64) Byte {
-	if index < 0 || index >= int64(len(data)) {
-		Trap(IndexOutOfRangeText("Bytes", index, int64(len(data))))
-	}
-	return Byte(data[index])
-}
-
 // BytesSliceBounds is `Bytes.slice`'s clamp, resolved against a length.
 //
 // std/bytes documents "out-of-range bounds are clamped" as the definition, so

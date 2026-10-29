@@ -16,7 +16,7 @@ fn search<T>(
     if low >= high { return Err("value not in array") }
 
     middle = (low + high) / 2
-    item = Vector.at(items, middle)
+    item = Vector.get(items, middle)!
 
     case Comparable.compare(value, item) {
         .Less -> search(items, value, low, middle)

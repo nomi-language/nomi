@@ -40,7 +40,7 @@ func listHost(key string) hostFn {
 
 // listRemoveAtHost is `List.remove_at`: rt.ListCellRemoveAt, whose trap on
 // an index outside the list becomes this machine's fault here, as
-// `Vector.at`'s does in vectorHost.
+// `Vector.set`'s does in vectorHost.
 func listRemoveAtHost(_ *Machine, _ ir.Pos, args []any) (v any, err error) {
 	if len(args) != 2 {
 		return nil, fmt.Errorf("vm: List.remove_at: expected 2 operands, got %d", len(args))

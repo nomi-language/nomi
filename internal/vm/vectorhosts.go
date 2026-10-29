@@ -13,7 +13,7 @@ import (
 // element: the machine's vectors and lists hold `any`, which no std
 // declaration's type parameter describes to the generator.
 //
-// `Vector.at` and `Vector.set` trap on an index outside the vector. rt raises
+// `Vector.set` traps on an index outside the vector. rt raises
 // the trap with its text, and it becomes this machine's fault here, as an
 // adapter's does in callAdapter.
 func vectorHost(key string) hostFn {
@@ -24,7 +24,7 @@ func vectorHost(key string) hostFn {
 			arity = 1
 		case "Vector.set":
 			arity = 3
-		case "Vector.get", "Vector.at", "Vector.push", "Vector.concat":
+		case "Vector.get", "Vector.push", "Vector.concat":
 		default:
 			return nil, fmt.Errorf("vm: unsupported vector host %s", key)
 		}
@@ -36,7 +36,7 @@ func vectorHost(key string) hostFn {
 			return nil, fmt.Errorf("vm: %s: operand 1 is %T, want Vector", key, args[0])
 		}
 		var index int64
-		if key == "Vector.get" || key == "Vector.at" || key == "Vector.set" {
+		if key == "Vector.get" || key == "Vector.set" {
 			if index, ok = args[1].(int64); !ok {
 				return nil, fmt.Errorf("vm: %s: operand 2 is %T, want Int", key, args[1])
 			}
@@ -55,8 +55,6 @@ func vectorHost(key string) hostFn {
 			return rt.VectorLength(vec), nil
 		case "Vector.get":
 			return maybeOf(rt.VectorGet(vec, index)), nil
-		case "Vector.at":
-			return rt.VectorAt(vec, index), nil
 		case "Vector.push":
 			return rt.VectorPush(vec, args[1]), nil
 		case "Vector.next_item":

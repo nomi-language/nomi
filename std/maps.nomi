@@ -28,20 +28,15 @@ import {
 pub host type Map<K, V>
 
 impl Map<K, V> {
-    /// Gets a value by key. Returns Some(value) if the key is present, None otherwise.
+    /// Gets a value by key. Returns Some(value) if the key is present, None
+    /// otherwise. When the program guarantees the key is there, as it does
+    /// for a key it took from the map itself, `Map.get(m, key)!` answers the
+    /// value and traps on a missing key.
     //! assert Map.get(%{"a" => 1, "b" => 2}, "a") == Some(1)
     //! assert Map.get(%{"a" => 1, "b" => 2}, "z") == None
+    //! assert Map.get(%{"a" => 1, "b" => 2}, "b")! == 2
     //
     pub host fn get<K, V>(m: Map<K, V>, key: K) -> Maybe<V>
-
-    /// The value under `key`, which must be present. A missing key traps
-    /// with the key as `Debug` writes it: `key "z" is not in the Map`.
-    /// Use `Map.get` when whether the key is there is data (input, a lookup
-    /// that may miss), and `Map.at` when the program guarantees it, as it
-    /// does for a key it took from the map itself.
-    //! assert Map.at(%{"a" => 1, "b" => 2}, "b") == 2
-    //
-    pub host fn at<K, V>(m: Map<K, V>, key: K) -> V
 
     /// Returns a new map with the key-value pair added or updated.
     //! assert Map.put(%{"a" => 1}, "b", 2) == %{"a" => 1, "b" => 2}

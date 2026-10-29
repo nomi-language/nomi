@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
 records 52
-declared-cases 601
+declared-cases 598
 failing 0
 C assertions
 E 0
@@ -26,12 +26,11 @@ H c38eff71742a56683ebc1beaadb1f546559e2f2ee154e3040c583e73d9c11969
 T ok enum Bool
 C bytes
 E 0
-N 17
-H 067edd418d343e150519e81b0c56e73b6fb5a760a8f9a468ef724078406f79df
+N 16
+H 3addda79ad1a67d6df5266a1bd835edbf9b83675e6f8b9ea3a83749e20b5e65d
 T ok Byte.to_int
 T ok Bytes.length
 T ok Bytes.get
-T ok Bytes.at
 T ok Bytes.slice
 T ok Bytes.concat
 T ok Bytes.to_list
@@ -514,10 +513,9 @@ T ok enum NumberParseError
 T ok NumberParseError.to_string (impl Display for NumberParseError)
 C maps
 E 0
-N 16
-H 3a9bb720b3c9fb793197c659e9d49876f94910102b67f691695bcfcae258fa79
+N 15
+H f0404dd843c6217d785c68651b1d47e440942cb9cbb9c56c08dbbdc8eaf7af5b
 T ok Map.get
-T ok Map.at
 T ok Map.put
 T ok Map.remove
 T ok Map.merge
@@ -811,11 +809,10 @@ H f01ff405457379af3a290ce9aab350978e30af5a10358920b9a8ea7d31e0eafb
 T ok interface Variants
 C vectors
 E 0
-N 10
-H fb7cc37d93199c951548ab3d88dbc4e18c899650e7c7743e8cc2e3a168eeed53
+N 9
+H c448013fabc2d3c970be8d12e5d4e53cc8c6b568acc591d99c7936560630eaf4
 T ok Vector.length
 T ok Vector.get
-T ok Vector.at
 T ok Vector.push
 T ok Vector.set
 T ok Vector.concat

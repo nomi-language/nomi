@@ -61,7 +61,7 @@ fn first<T>(xs: Vector<T>) -> Maybe<T> {
 
 fn main() {
   _ = Vector.get("", 0)
-  _ = Vector.at(1, 0)
+  _ = Vector.get(1, 0)!
   _ = Task.await(1)
   _ = Vector.length([1])
   _ = List.head(#[1])
@@ -79,7 +79,7 @@ fn main() {
 	}
 	want := []string{
 		"11:18 argument 1: expected Vector<T>, got String",
-		"12:17 argument 1: expected Vector<T>, got Int",
+		"12:18 argument 1: expected Vector<T>, got Int",
 		"13:18 argument 1: expected Task<T>, got Int",
 		"14:21 argument 1: expected Vector<T>, got List<Int>",
 		"15:17 argument 1: expected List<T>, got Vector<Int>",
