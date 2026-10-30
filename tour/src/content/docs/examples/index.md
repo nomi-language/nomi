@@ -677,7 +677,7 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
 <tr data-subject="encoding-and-ciphers" data-chapters="functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops pattern-matching">
-<td><a href="/examples/run-length-encoding/">Run-Length Encoding</a> <a class="nomi-rough-badge" href="/examples/run-length-encoding/#rough-edges">rough edges</a></td>
+<td><a href="/examples/run-length-encoding/">Run-Length Encoding</a></td>
 <td>Encoding &amp; Ciphers</td>
 <td>Encode runs of repeated characters as a count and the character, and decode them back.</td>
 <td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>

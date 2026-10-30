@@ -449,6 +449,8 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		// The two traps of a failed postfix `!` (unwrap.go).
 		"vm.bang_failed": bangFailedHost,
 		"vm.bang_none":   bangNoneHost,
+		// `String.captures`' groups as the regex's capture type (captureshape.go).
+		captureShapeKey: captureShapeHost,
 		// `Hashable.hash` of an interface value (keys.go).
 		"vm.hash_value": hashValueHost,
 		// std/message_format's `variant_name`: an enum value's variant.

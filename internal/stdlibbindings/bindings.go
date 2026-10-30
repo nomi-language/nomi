@@ -5,8 +5,9 @@
 //   - Funcs: the stdlib modules whose implementation is Go (std/calendar,
 //     std/locale, std/plural, std/random and std/regex), in their FFI-shaped surface,
 //     std/currency's code checks and std/money_format's money formatting,
-//     plus std/strings' `String.captures` and `String.captures_all`, which
-//     take a `Regex` handle and so cannot be RtFuncs rows, and the
+//     plus std/strings' `capture_groups` and `capture_groups_all`, behind
+//     `String.captures`, which take a `Regex` handle and so cannot be
+//     RtFuncs rows, and the
 //     locale-aware formatting and parsing behind `Int.format`,
 //     `Float.format`, `Decimal.format` and `String.join_list`
 //     (internal/stdformat), which read the program's CLDR data. The VM calls
@@ -281,8 +282,8 @@ func Funcs() []Binding {
 		{Name: "Regex.replace_in", Fn: stdregex.FFIReplace},
 		{Name: "Regex.split_in", Fn: stdregex.FFISplit},
 		{Name: "Regex.is_suffix_of", Fn: stdregex.FFISuffixOf},
-		{Name: "String.captures", Fn: stdstrings.FFICaptures},
-		{Name: "String.captures_all", Fn: stdstrings.FFICapturesAll},
+		{Name: "strings.capture_groups", Fn: stdstrings.FFICaptures},
+		{Name: "strings.capture_groups_all", Fn: stdstrings.FFICapturesAll},
 		{Name: "String.capitalize", Fn: stdstrings.FFICapitalize},
 		{Name: "String.capitalize_in", Fn: stdstrings.FFICapitalizeIn},
 		{Name: "String.fold_case", Fn: stdstrings.FFIFoldCase},

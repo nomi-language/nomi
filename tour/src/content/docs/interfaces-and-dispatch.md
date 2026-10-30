@@ -815,7 +815,7 @@ error, reported before anything runs.
 
 A generic interface is the one exception: a type may implement it once at
 each set of type arguments. `String` implements `Contains<String>`,
-`Contains<Regex>` and `Contains<Codepoint>`, and each call takes the impl its
+`Contains<Regex<C>>` and `Contains<Codepoint>`, and each call takes the impl its
 argument's type chooses, so `String.contains(s, "x")` and
 `String.contains(s, '-')` call different impls. Each such impl writes its
 type arguments in its header.

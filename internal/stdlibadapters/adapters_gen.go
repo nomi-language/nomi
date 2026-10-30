@@ -337,8 +337,8 @@ func Names() []string {
 		"Regex.replace_in",
 		"Regex.split_in",
 		"Regex.is_suffix_of",
-		"String.captures",
-		"String.captures_all",
+		"strings.capture_groups",
+		"strings.capture_groups_all",
 		"String.capitalize",
 		"String.capitalize_in",
 		"String.fold_case",
@@ -788,8 +788,8 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"Regex.replace_in":                     b.fn165,
 		"Regex.split_in":                       b.fn166,
 		"Regex.is_suffix_of":                   b.fn167,
-		"String.captures":                      b.fn168,
-		"String.captures_all":                  b.fn172,
+		"strings.capture_groups":               b.fn168,
+		"strings.capture_groups_all":           b.fn172,
 		"String.capitalize":                    b.fn174,
 		"String.capitalize_in":                 b.fn175,
 		"String.fold_case":                     b.fn176,
@@ -4077,7 +4077,7 @@ func (b *bound) out160(v bool) (rt.Value, error) {
 	return bool(v), nil
 }
 
-// fn158 adapts Regex.is_contained_in: is_contained_in(re: Regex, text: String) -> Bool
+// fn158 adapts Regex.is_contained_in: is_contained_in(re: Regex<C>, text: String) -> Bool
 func (b *bound) fn158(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.is_contained_in", &err)
 	if len(args) != 2 {
@@ -4099,7 +4099,7 @@ func (b *bound) fn158(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn161 adapts Regex.find_in: find_in(re: Regex, text: String) -> Maybe<String>
+// fn161 adapts Regex.find_in: find_in(re: Regex<C>, text: String) -> Maybe<String>
 func (b *bound) fn161(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.find_in", &err)
 	if len(args) != 2 {
@@ -4121,7 +4121,7 @@ func (b *bound) fn161(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn162 adapts Regex.find_all_in: find_all_in(re: Regex, text: String) -> List<String>
+// fn162 adapts Regex.find_all_in: find_all_in(re: Regex<C>, text: String) -> List<String>
 func (b *bound) fn162(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.find_all_in", &err)
 	if len(args) != 2 {
@@ -4143,7 +4143,7 @@ func (b *bound) fn162(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn163 adapts Regex.pattern: pattern(re: Regex) -> String
+// fn163 adapts Regex.pattern: pattern(re: Regex<C>) -> String
 func (b *bound) fn163(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.pattern", &err)
 	if len(args) != 1 {
@@ -4161,7 +4161,7 @@ func (b *bound) fn163(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn164 adapts Regex.is_prefix_of: is_prefix_of(re: Regex, text: String) -> Bool
+// fn164 adapts Regex.is_prefix_of: is_prefix_of(re: Regex<C>, text: String) -> Bool
 func (b *bound) fn164(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.is_prefix_of", &err)
 	if len(args) != 2 {
@@ -4183,7 +4183,7 @@ func (b *bound) fn164(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn165 adapts Regex.replace_in: replace_in(re: Regex, text: String, replacement: String) -> String
+// fn165 adapts Regex.replace_in: replace_in(re: Regex<C>, text: String, replacement: String) -> String
 func (b *bound) fn165(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.replace_in", &err)
 	if len(args) != 3 {
@@ -4209,7 +4209,7 @@ func (b *bound) fn165(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn166 adapts Regex.split_in: split_in(re: Regex, text: String) -> List<String>
+// fn166 adapts Regex.split_in: split_in(re: Regex<C>, text: String) -> List<String>
 func (b *bound) fn166(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.split_in", &err)
 	if len(args) != 2 {
@@ -4231,7 +4231,7 @@ func (b *bound) fn166(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn167 adapts Regex.is_suffix_of: is_suffix_of(re: Regex, text: String) -> Bool
+// fn167 adapts Regex.is_suffix_of: is_suffix_of(re: Regex<C>, text: String) -> Bool
 func (b *bound) fn167(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.is_suffix_of", &err)
 	if len(args) != 2 {
@@ -4280,24 +4280,24 @@ func (b *bound) out169(v *[]*string) (rt.Value, error) {
 	return r, nil
 }
 
-// fn168 adapts String.captures: captures(s: String, re: Regex) -> Maybe<List<Maybe<String>>>
+// fn168 adapts strings.capture_groups: capture_groups(s: String, re: Regex<C>) -> Maybe<List<Maybe<String>>>
 func (b *bound) fn168(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("String.captures", &err)
+	defer hostadapt.Recover("strings.capture_groups", &err)
 	if len(args) != 2 {
-		return nil, hostadapt.Arity("String.captures", 2, len(args))
+		return nil, hostadapt.Arity("strings.capture_groups", 2, len(args))
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Param("String.captures", 0, "String.captures", "s", err)
+		return nil, hostadapt.Param("strings.capture_groups", 0, "strings.capture_groups", "s", err)
 	}
 	a1, err := b.in159(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Param("String.captures", 1, "String.captures", "re", err)
+		return nil, hostadapt.Param("strings.capture_groups", 1, "strings.capture_groups", "re", err)
 	}
 	r0 := stdstrings.FFICaptures(a0, a1)
 	v0, err := b.out169(r0)
 	if err != nil {
-		return nil, hostadapt.Returned("String.captures", err)
+		return nil, hostadapt.Returned("strings.capture_groups", err)
 	}
 	return v0, nil
 }
@@ -4315,24 +4315,24 @@ func (b *bound) out173(v [][]*string) (rt.Value, error) {
 	return xs, nil
 }
 
-// fn172 adapts String.captures_all: captures_all(s: String, re: Regex) -> List<List<Maybe<String>>>
+// fn172 adapts strings.capture_groups_all: capture_groups_all(s: String, re: Regex<C>) -> List<List<Maybe<String>>>
 func (b *bound) fn172(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("String.captures_all", &err)
+	defer hostadapt.Recover("strings.capture_groups_all", &err)
 	if len(args) != 2 {
-		return nil, hostadapt.Arity("String.captures_all", 2, len(args))
+		return nil, hostadapt.Arity("strings.capture_groups_all", 2, len(args))
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Param("String.captures_all", 0, "String.captures_all", "s", err)
+		return nil, hostadapt.Param("strings.capture_groups_all", 0, "strings.capture_groups_all", "s", err)
 	}
 	a1, err := b.in159(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Param("String.captures_all", 1, "String.captures_all", "re", err)
+		return nil, hostadapt.Param("strings.capture_groups_all", 1, "strings.capture_groups_all", "re", err)
 	}
 	r0 := stdstrings.FFICapturesAll(a0, a1)
 	v0, err := b.out173(r0)
 	if err != nil {
-		return nil, hostadapt.Returned("String.captures_all", err)
+		return nil, hostadapt.Returned("strings.capture_groups_all", err)
 	}
 	return v0, nil
 }

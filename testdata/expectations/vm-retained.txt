@@ -163,6 +163,11 @@
 04-scalars-and-text/not_test.nomi:large_check	ran
 04-scalars-and-text/not_test.nomi:positive	ran
 04-scalars-and-text/not_test.nomi:small	ran
+04-scalars-and-text/strings_test.nomi:Rule.inspect	ran
+04-scalars-and-text/strings_test.nomi:first_groups	ran
+04-scalars-and-text/strings_test.nomi:first_groups	ran
+04-scalars-and-text/strings_test.nomi:match_count	ran
+04-scalars-and-text/strings_test.nomi:match_count	ran
 04-scalars-and-text/strings_test.nomi:slash_joined	ran
 04-scalars-and-text/words_and_lines_test.nomi:count_non_empty_lines	ran
 04-scalars-and-text/words_and_lines_test.nomi:sum_numbers	ran
@@ -3039,7 +3044,6 @@ exercism/roman-numerals/roman_numerals.nomi:roman	ran
 exercism/rotational-cipher/rotational_cipher.nomi:rotate	ran
 exercism/rotational-cipher/rotational_cipher.nomi:shifted	ran
 exercism/run-length-encoding/run_length_encoding.nomi:decode	ran
-exercism/run-length-encoding/run_length_encoding.nomi:decode_run	ran
 exercism/run-length-encoding/run_length_encoding.nomi:encode	ran
 exercism/run-length-encoding/run_length_encoding.nomi:encode_run	ran
 exercism/saddle-points/saddle_points.nomi:Position.inspect	ran

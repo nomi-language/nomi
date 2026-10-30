@@ -19,11 +19,11 @@ func TestIRExtern_RegexHandlesAndErrors(t *testing.T) {
   std/regex.Regex
 }
 
-fn words(re: Regex, text: String) -> List<String> {
+fn words<C>(re: Regex<C>, text: String) -> List<String> {
   String.split(text, re)
 }
 
-fn compiled(pattern: String) -> Result<Regex, String> {
+fn compiled(pattern: String) -> Result<Regex<List<Maybe<String>>>, String> {
   re = Regex.compile(pattern)?
   Ok(re)
 }

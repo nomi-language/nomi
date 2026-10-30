@@ -32,6 +32,16 @@ func (re *Regex) Regexp() *regexp.Regexp {
 	return re.re
 }
 
+// GroupNames is the name of each capture group from group 1, "" for an
+// unnamed one: the VM's capture_shape places a named group by it
+// (internal/vm's captureshape.go).
+func (re *Regex) GroupNames() []string {
+	if re == nil || re.re == nil {
+		return nil
+	}
+	return re.re.SubexpNames()[1:]
+}
+
 func FFIPattern(re *Regex) string {
 	if re == nil || re.re == nil {
 		return ""
@@ -60,7 +70,6 @@ func FFIFindAll(re *Regex, input string) []string {
 	}
 	return re.re.FindAllString(input, -1)
 }
-
 
 func FFISplit(re *Regex, input string) []string {
 	if re == nil || re.re == nil {

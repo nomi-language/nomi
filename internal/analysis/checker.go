@@ -18465,6 +18465,11 @@ func (c *checker) recordBoundConformanceRecording(t Type, ifaceName string, rec 
 			c.recordBoundConformanceRecording(arg, ifaceName, rec)
 		}
 	case *DistinctType:
+		if isRegexType(ty) {
+			// `Regex<C>`'s C is phantom: no impl of Regex reads a C
+			// (regex_literal.go).
+			return
+		}
 		for _, arg := range ty.TypeArgs {
 			c.recordBoundConformanceRecording(arg, ifaceName, rec)
 		}
@@ -19470,10 +19475,16 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 		c.checkTaggedStringSlot(n, se, slotTypes[i], interfaceTy)
 	}
 
-	if ok, _ := RawLiteralType(n.Raw, ft.Return); ok != nil {
+	ret := ft.Return
+	if typed := regexLiteralType(n, ret); typed != nil {
+		// `Regex`(\d+)-(\w+)?``: the capture type from the pattern
+		// (regex_literal.go).
+		ret = typed
+	}
+	if ok, _ := RawLiteralType(n.Raw, ret); ok != nil {
 		return ok
 	}
-	return ft.Return
+	return ret
 }
 
 // RawLiteralType is the type of a typed literal whose handler returns ret,

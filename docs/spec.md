@@ -4681,7 +4681,7 @@ Interface arguments may be inferred from the implementation function signatures 
 
 #### Several instantiations for one type
 
-A type may implement one generic interface at several type arguments: `impl Contains<String> for String`, `impl Contains<Regex> for String` and `impl Contains<Codepoint> for String` are three impls, as are `impl Add<Days, Day> for Day` and `impl Add<Weeks, Day> for Day`. The operator interfaces follow the same rule as every other generic interface. Two rules keep the impls apart:
+A type may implement one generic interface at several type arguments: `impl Contains<String> for String`, `impl<C> Contains<Regex<C>> for String` and `impl Contains<Codepoint> for String` are three impls (the second's `<C>` declares the type parameter its argument names, since the receiver names none), as are `impl Add<Days, Day> for Day` and `impl Add<Weeks, Day> for Day`. The operator interfaces follow the same rule as every other generic interface. Two rules keep the impls apart:
 
 - **Each writes its type arguments.** An impl whose header leaves them to be inferred beside another impl of the interface for the type is the error `` `Box` implements `Holds` more than once, so each impl writes its type arguments in its header ``, whose help is the header to write (`` write `impl Holds<Int> for Box` ``).
 - **No two overlap.** Either every impl names its interface type arguments with distinct concrete types, or there is exactly one impl, which may be generic in them. `impl Holds<T> for Wrap<T>` beside `impl Holds<Int> for Wrap<T>` is the error `` overlapping impls: `Holds<T>` for `Wrap` is generic in its type arguments, so it covers `Holds<Int>`, which `Wrap` also implements ``. Two impls at the same arguments are a duplicate impl, `` duplicate impl: `Holds<Int>` is implemented for `Box` by modules main (function `holds`); a type implements an interface once at each set of type arguments ``.
@@ -5744,7 +5744,7 @@ template = `price tag: $${PRICE}` // literal $$ {PRICE}
 
 **Raw strings cannot contain a backtick** — the body terminates at the first bare backtick. Variable-length delimiters along the lines of Rust's `r#"..."#` are a known future gap.
 
-Backticks also compose with typed literals (for example, `` Regex`\d+` `` and multi-line `Bash` raw literals). Because a raw body is always fixed text, a backtick typed literal whose handler can fail is checked at compile time and has the handler's success type: `` Regex`\d+` `` is a `Regex`, and `` Regex`[` `` is a compile error. See "Typed literals" below.
+Backticks also compose with typed literals (for example, `` Regex`\d+` `` and multi-line `Bash` raw literals). Because a raw body is always fixed text, a backtick typed literal whose handler can fail is checked at compile time and has the handler's success type: `` Regex`\d+` `` is a `Regex<Unit>` (a regex's type names its capture groups, §*Capture types*), and `` Regex`[` `` is a compile error. See "Typed literals" below.
 
 ### Codepoint literals
 
@@ -5938,7 +5938,7 @@ At each `${expr}` slot, the analyzer checks that the slot expression's type impl
 
 **Raw typed literals are checked at compile time.** A raw body never interpolates, so the handler's input is fixed text. When the handler can fail (it returns `Result<T, E>`), the compiler runs it while checking the program, and the literal's type is `T`:
 
-- `Ok(v)`: the literal is a `T`. `` Regex`\d+` `` is a `Regex`, so it needs no `?`, and `` once letters = Regex`[A-Za-z]+` `` works at the top level of a file.
+- `Ok(v)`: the literal is a `T`. `` Regex`\d+` `` is a `Regex<Unit>`, so it needs no `?`, and `` once letters = Regex`[A-Za-z]+` `` works at the top level of a file.
 - `Err(e)`: the literal is a compile error at the literal, carrying the handler's message (the `Display` rendering of `e`, or its `Debug` rendering when `E` has no `Display`): `` Regex`[` `` is ``typed literal Regex`[` is invalid: error parsing regexp: missing closing ]: `[` ``.
 - A handler that reaches an effect (output, files, the clock, tasks, an app field), or that does not finish within the compiler's step limit, cannot be run at compile time, and the literal is a compile error saying so. Write such a literal with double quotes and handle its `Result`.
 
@@ -5951,7 +5951,7 @@ import {
 once letters = Regex`[A-Za-z]+`
 
 fn main() {
-    digits: Regex = Regex`\d+`
+    digits: Regex<Unit> = Regex`\d+`
     io.print(String.find_all("order 66, aisle 7", digits)) // [66, 7]
     io.print(String.find_all("ab 12 cd", letters)) // [ab, cd]
 }
@@ -5959,7 +5959,7 @@ fn main() {
 
 A `?` on a backtick literal checked at compile time is the ordinary `` `?` requires a Result or Maybe `` error, whose hint says the literal is already a `T` and to remove the `?`.
 
-The quote style alone decides this. A double-quoted typed literal keeps its handler's result type, interpolated or not: `Regex"\\d+"` and `Regex"room ${n}"` are both `Result<Regex, String>`, built when the program runs. A handler that cannot fail (returns `T` itself) gives the same type in both forms.
+The quote style alone decides this. A double-quoted typed literal keeps its handler's result type, interpolated or not: `Date"2026-05-04"` and `Date"${year}-05-04"` are both `Result<Date, Error>`, built when the program runs. A handler that cannot fail (returns `T` itself) gives the same type in both forms. A `Regex` literal is the one whose type the compiler computes from its text: with no `${...}` its pattern is known, so `Regex"(\\d+)"` is a `Result<Regex<String>, String>`, while `Regex"room ${n}"` is a `Result<Regex<List<Maybe<String>>>, String>`, the type of a regex compiled while the program runs (§*Capture types*).
 
 At run time a backtick literal still calls its handler, once per literal site: the first evaluation builds the value and later evaluations reuse it, so a literal in a loop is not rebuilt on each iteration. The handler is pure and its input fixed, so the run finds the `Ok` the compiler found.
 
@@ -6055,7 +6055,7 @@ fn slice(s: String, start: Int, end: Int) -> String                  // grapheme
 fn pad_start(s: String, width: Int, fill: String = " ") -> String    // to `width` graphemes; never truncates
 fn pad_end(s: String, width: Int, fill: String = " ") -> String
 fn contains(c: String, x: String) -> Bool                         // Contains<String> impl: a substring
-fn contains(c: String, x: Regex) -> Bool                          // Contains<Regex> impl: a match anywhere
+fn contains<C>(c: String, x: Regex<C>) -> Bool                    // Contains<Regex<C>> impl: a match anywhere
 fn contains(c: String, x: Codepoint) -> Bool                      // Contains<Codepoint> impl: it occurs
 fn starts_with<M>(s: String, prefix: M) -> Bool where M: Matcher
 fn ends_with<M>(s: String, suffix: M) -> Bool where M: Matcher
@@ -6071,8 +6071,8 @@ fn split<M>(s: String, separator: M) -> List<String> where M: Matcher
 fn replace<M>(s: String, old: M, new: String) -> String where M: Matcher  // every match; `new` is literal
 fn find_all<M>(s: String, needle: M) -> List<String> where M: Matcher     // every match, left to right
 fn find<M>(s: String, needle: M) -> Maybe<String> where M: Matcher        // the first match: find_all's first element
-fn captures(s: String, re: Regex) -> Maybe<List<Maybe<String>>>      // the first match's groups 1.., None for one that did not take part
-fn captures_all(s: String, re: Regex) -> List<List<Maybe<String>>>    // the groups of every match, left to right
+fn captures<C>(s: String, re: Regex<C>) -> Maybe<C>                 // the first match's groups 1.., as re's capture type C
+fn captures_all<C>(s: String, re: Regex<C>) -> List<C>               // the groups of every match, left to right
 fn words(s: String) -> List<String>                                  // split on runs of whitespace
 fn lines(s: String) -> List<String>                                  // split on \n or \r\n
 fn repeat(s: String, count: Int) -> String                           // count >= 0
@@ -6086,7 +6086,35 @@ fn strip_suffix(s: String, suffix: String) -> Maybe<String>
 fn join(parts: Iter<String>, separator: String = "") -> String       // any Iter<String>, driven once
 ```
 
-The search functions take any `Matcher` (`std/matcher`) as the thing to look for: a `String` matches its own text, a `Regex` (`std/regex`) matches its pattern, and a `Codepoint` matches itself, so `String.split("a,b", ",")` and `` String.split(text, Regex`\s+`) `` are the same function. `String.contains` is String's `Contains` impl at the same three types, chosen by the needle's type (§*Several instantiations for one type*), so a `String` also satisfies `where C: Contains<String>` (§*Membership: `Contains`*). Each Matcher function answers one of these operations with the matcher first (`is_contained_in`, `is_prefix_of`, `is_suffix_of`, `split_in`, `replace_in`, `find_all_in`, `find_in`), and a type of your own implements it to become searchable. A generic function of your own takes either with `where M: Matcher`. "Pattern" is not the name because a pattern in Nomi is a destructuring shape (§10). `String.replace` replaces every match; with a `Regex` it expands group references in the replacement by Go's `regexp` rules (`$1` or `${1}` for a numbered group, `${name}` for a named one, `$$` for a literal `$`), and with any other matcher the replacement is literal text. `String.captures` and `String.captures_all` take a `Regex` rather than any `Matcher`, since only a regex has groups. Each match gives one entry per group from group 1 in the order the pattern opens them (the whole match is `String.find`'s answer, not an entry), `Some` of the text for a group that took part, even an empty one, and `None` for one that did not: `` String.captures("b", Regex`(a)|(b)`) `` is `Some([None, Some("b")])`. `String.split` and the other Matcher search functions are generic, so naming one as a value needs a function type to settle `M`: `split: (String, String) -> List<String> = String.split`.
+The search functions take any `Matcher` (`std/matcher`) as the thing to look for: a `String` matches its own text, a `Regex` (`std/regex`) matches its pattern, and a `Codepoint` matches itself, so `String.split("a,b", ",")` and `` String.split(text, Regex`\s+`) `` are the same function. `String.contains` is String's `Contains` impl at the same three types, chosen by the needle's type (§*Several instantiations for one type*), so a `String` also satisfies `where C: Contains<String>` (§*Membership: `Contains`*). Each Matcher function answers one of these operations with the matcher first (`is_contained_in`, `is_prefix_of`, `is_suffix_of`, `split_in`, `replace_in`, `find_all_in`, `find_in`), and a type of your own implements it to become searchable. A generic function of your own takes either with `where M: Matcher`. "Pattern" is not the name because a pattern in Nomi is a destructuring shape (§10). `String.replace` replaces every match; with a `Regex` it expands group references in the replacement by Go's `regexp` rules (`$1` or `${1}` for a numbered group, `${name}` for a named one, `$$` for a literal `$`), and with any other matcher the replacement is literal text. `String.captures` and `String.captures_all` take a `Regex` rather than any `Matcher`, since only a regex has groups, and answer each match's groups as the regex's capture type (*Capture types* below). `String.split` and the other Matcher search functions are generic, so naming one as a value needs a function type to settle `M`: `split: (String, String) -> List<String> = String.split`.
+
+#### Capture types
+
+`Regex<C>` (`std/regex`) carries the type of its capture groups: `C` is what `String.captures` answers for a match, inside a `Maybe`, and what `String.captures_all` lists. The groups are the pattern's from group 1, in the order the pattern opens them; the whole match is `String.find`'s answer, not a group. A `Regex` literal whose pattern is fixed text (a backtick literal, or a double-quoted one with no `${...}`) has `C` computed from the pattern by the compiler, as Swift types `/(\d+)-(\w+)?/`:
+
+- A group is `String` when every match fills it and `Maybe<String>` when a match can leave it out: it stands under `?`, `*` or a repetition whose minimum is 0, in one alternative of a `|`, or inside a group that can be left out. A group under `+` or `{n,m}` with `n > 0` holds its last repetition and is `String`, as is one that can match the empty text (`(a*)` takes part, empty, in every match).
+- When every group is named (`(?P<year>...)` or `(?<year>...)`) with a name a field can have, `C` is the anonymous struct of the groups: `` Regex`(?P<year>\d{4})-(?P<month>\d\d)?` `` is a `Regex<#{year: String, month: Maybe<String>}>`.
+- Otherwise several groups are a tuple in order (`` Regex`(\d+)-(\w+)?` `` is a `Regex<#(String, Maybe<String>)>`, and `` Regex`(a)|(b)` `` a `Regex<#(Maybe<String>, Maybe<String>)>`), one group is its type alone, since Nomi has no one-element tuple (`` Regex`v(\d+)` `` is a `Regex<String>`), and a pattern with no group is a `Regex<Unit>`, whose `String.captures` is `Some(Unit)` for a match.
+
+```nomi
+import std/regex.Regex
+
+test "capture types" {
+    pair = Regex`(\w+)@(\w+)?`
+    assert String.captures("ann@home", pair) == Some(#("ann", Some("home")))
+    assert String.captures("ann@", pair) == Some(#("ann", None))
+    assert String.captures("none", pair) == None
+
+    #{year, month} = String.captures("2024-05", Regex`(?P<year>\d{4})-(?P<month>\d\d)`)!
+    assert year + month == "202405"
+
+    assert String.captures_all("a=1 b=2", Regex`(\w)=(\d)`) == [#("a", "1"), #("b", "2")]
+}
+```
+
+A regex compiled while the program runs, by `Regex.compile` or by a literal that interpolates, has groups no one knows before it runs, and is a `Regex<List<Maybe<String>>>`: one entry per group, `Some` of the text for a group that took part, even an empty one, and `None` for one that did not, so `String.captures("b", Regex.compile("(a)|(b)")?)` is `Some([None, Some("b")])`.
+
+`C` is phantom: every `Regex` holds a compiled pattern and nothing of `C`, so the functions that do not read groups (`Regex.pattern`, `String.contains`, the `Matcher` search functions, `Display` and `Debug`) take a `Regex<C>` for any `C`, and ordinary code never writes it. A function of your own that takes any regex is generic in it: `fn first<C>(re: Regex<C>, text: String) -> Maybe<C> { String.captures(text, re) }`. Annotating a binding of a literal names its type, as `` digits: Regex<Unit> = Regex`\d+` ``.
 
 `String` also implements `Iter<String>` (one grapheme cluster per step), so every `Iter` owner function works on a string. To map or filter graphemes, run the generic adapter and join the result back into a `String`: `Iter.map(s, f) |> String.join()`, `Iter.filter(s, p) |> String.join()`. `String.join` takes any `Iter<String>` (a List, Set or Vector, graphemes, or a lazy chain) and a separator that defaults to `""`. `String.reverse`/`String.length` stay container-specific (native, by grapheme cluster).
 
@@ -7999,7 +8027,7 @@ Batteries-included philosophy (like Go): minimize the need for third-party depen
 | `locale`, `plural`, `localize` | `Locale` with a ``Locale`pt-BR` `` typed literal, CLDR fallback chains and negotiation; `PluralCategory` and CLDR's cardinal and ordinal plural rules; `Localize` and `NumberParseError`, for the locale-aware `format`, `format_percent` and `parse_in` functions of `Int`, `Float` and `Decimal` and `String.join_list` (§41) |
 | `collation` | `Collator`, `Strength` and `CaseFirst`: ordering strings as a locale orders them (the Unicode Collation Algorithm with CLDR's tailorings) and their sort keys; `String.uppercase_in`, `lowercase_in` and `fold_case` are in `strings` (§41) |
 | `json`, `toml`, `dynamic` | `Json` with `ToJson`/`FromJson` and their derives, `Json.decode_as<T>(text) -> Result<T, Json.Error>` from JSON text to a typed value in one call (`Json.Error` is `Decode Json.DecodeError` or `Shape Json.ShapeError`) and `Json.encode_as<T>(value) -> String` back to compact JSON text, the `Toml` typed literal, `Dynamic` for untyped host data |
-| `regex` | `Regex`, with a ``Regex`...` `` typed literal. A `Regex` is a `Matcher`, so `String.contains`, `String.find`, `String.find_all`, `String.split` and the other search functions take one; `String.captures` and `String.captures_all` take only a `Regex` and answer its capture groups, and `String.replace` with a `Regex` expands `$1` in its replacement |
+| `regex` | `Regex`, with a ``Regex`...` `` typed literal. A `Regex` is a `Matcher`, so `String.contains`, `String.find`, `String.find_all`, `String.split` and the other search functions take one; `String.captures` and `String.captures_all` take only a `Regex` and answer its capture groups as its capture type (`Regex<#(String, Maybe<String>)>`, §*Capture types*), and `String.replace` with a `Regex` expands `$1` in its replacement |
 | `literals` | `Literal` and `Fragment`, for typed-literal authors (§16) |
 | `assertions`, `testing` | `AssertionFailure`, `Assertable`, `testing.check`, test `Clock` (§36) |
 | `compiler` | The compiler as a library: `check`, `run`, `hover` |

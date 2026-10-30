@@ -1642,8 +1642,12 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 			out = append(out, stdCandidateFor(module, "", "", "", t.Name, t.Params, t.ReturnTypeExpr, t.Public,
 				len(t.TypeParams) > 0 || len(t.WhereClauses) > 0, len(t.Decorators) > 0, t, anchors))
 		case *ast.ExternFunc:
+			generic := len(t.TypeParams) > 0 || len(t.WhereClauses) > 0
+			if generic && phantomOnly(typeParamNames(t.TypeParams), anchors, nil, stdSig{t.Params, t.ReturnTypeExpr, t.WhereClauses}) {
+				generic = false
+			}
 			out = append(out, stdCandidateFor(module, "", "", "", t.Name, t.Params, t.ReturnTypeExpr, t.Public,
-				len(t.TypeParams) > 0 || len(t.WhereClauses) > 0, false, nil, anchors))
+				generic, false, nil, anchors))
 		case *ast.ImplBlock:
 			recv := analysis.TypeExprBaseName(t.Receiver)
 			iface := analysis.TypeExprBaseName(t.Interface)
@@ -1666,6 +1670,30 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 					}
 				}
 			}
+			// A block whose every type parameter is a phantom host type's
+			// argument (`impl Matcher for Regex<C>`, `impl<C> Contains<Regex<C>>
+			// for String`) is not generic to this builder: see phantomOnly.
+			if blockTP := typeParamNames(t.Generics); len(t.WhereClauses) == 0 && len(blockTP)+len(recvTP) > 0 {
+				if blockTP == nil {
+					blockTP = map[string]bool{}
+				}
+				for n := range recvTP {
+					blockTP[n] = true
+				}
+				sigs := make([]stdSig, 0, len(t.Items))
+				for _, item := range t.Items {
+					switch it := item.(type) {
+					case *ast.FuncDef:
+						sigs = append(sigs, stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses})
+					case *ast.ExternFunc:
+						sigs = append(sigs, stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses})
+					}
+				}
+				if phantomOnly(blockTP, anchors, []ast.TypeExpr{t.Receiver, t.Interface}, sigs...) {
+					implGeneric = false
+					recvTP = map[string]bool{}
+				}
+			}
 			blocked := recv == ""
 			// A DERIVE-SYNTHESIZED block's signatures resolve their type names
 			// through the COMPILER-KNOWN route rather than through this file's
@@ -1682,13 +1710,16 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 					// namesBlockParam is the owner-function rule a user
 					// gen applies too (ownerimpl.go): `Iter.from(start:
 					// Int)` names no block parameter and is monomorphic.
+					own := (len(it.TypeParams) > 0 || len(it.WhereClauses) > 0) &&
+						!phantomOnly(typeParamNames(it.TypeParams), anchors, nil, stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses})
 					out = append(out, stdCandidateFor(module, recv, iface, ifaceKey, it.Name, it.Params, it.ReturnTypeExpr, it.Public,
-						implGeneric || len(it.TypeParams) > 0 || len(it.WhereClauses) > 0 ||
-							namesBlockParam(it, recvTP),
+						implGeneric || own || namesBlockParam(it, recvTP),
 						blocked || len(it.Decorators) > 0, it, at))
 				case *ast.ExternFunc:
+					own := (len(it.TypeParams) > 0 || len(it.WhereClauses) > 0) &&
+						!phantomOnly(typeParamNames(it.TypeParams), anchors, nil, stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses})
 					out = append(out, stdCandidateFor(module, recv, iface, ifaceKey, it.Name, it.Params, it.ReturnTypeExpr, it.Public,
-						implGeneric || len(it.TypeParams) > 0 || len(it.WhereClauses) > 0 ||
+						implGeneric || own ||
 							sigNamesTypeParam(it.Params, it.ReturnTypeExpr, recvTP), blocked, nil, at))
 				}
 			}
@@ -2118,6 +2149,9 @@ func stdTypeKind(te ast.TypeExpr, anchors stdAnchors) kind {
 		if k, isGenHost := genHostSigKind(gt, anchors); isGenHost {
 			return k
 		}
+		if k, isPhantom := phantomHostSigKind(gt, anchors); isPhantom {
+			return k
+		}
 	}
 	return kindInvalid
 }
@@ -2341,6 +2375,10 @@ func stdNestedTypeName(te ast.TypeExpr) string {
 func stdHeadTypeName(te ast.TypeExpr) string {
 	if n := simpleTypeName(te); n != "" {
 		return n
+	}
+	// `Regex<C>`: a phantom-parameter host type is its one leaf (stdhost.go).
+	if gt, isGeneric := te.(*ast.GenericType); isGeneric && phantomHostSpec("", gt.Name) >= 0 {
+		return gt.Name
 	}
 	return stdNestedTypeName(te)
 }

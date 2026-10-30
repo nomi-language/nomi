@@ -739,11 +739,11 @@ T
 C regex
 E 0
 N 4
-H 743b302aa2a547f831960d5dec46271eb33219ff89588bd8398ab82e78c736a1
-T ok <root>/std/regex.nomi :: Regex //! test lines 38-42
-T ok <root>/std/regex.nomi :: impl / compile //! test lines 48-49
-T ok <root>/std/regex.nomi :: impl / pattern //! test line 54
-T ok <root>/std/regex.nomi :: impl / inspect //! test lines 113-114
+H 6427306d1a6491eddde78d3db6954a52a5fb316c45197449d2581555af022703
+T ok <root>/std/regex.nomi :: Regex //! test lines 47-52
+T ok <root>/std/regex.nomi :: impl / compile //! test lines 60-62
+T ok <root>/std/regex.nomi :: impl / pattern //! test line 67
+T ok <root>/std/regex.nomi :: impl / inspect //! test lines 128-129
 T test result: ok. 4 passed, 0 failed
 T
 C results
@@ -828,7 +828,7 @@ T
 C strings
 E 0
 N 49
-H bfd7bd1c2e4635c3b05d755b441bf3c8de2ce18e7384430c684ebbf0bfacee4a
+H 093c7a4e025f6b5aef32b9b4de2d53fd1e969e176ff27c365e81f7d4fbc7497d
 T ok <root>/std/strings.nomi :: impl / contains //! test lines 40-42
 T ok <root>/std/strings.nomi :: impl / contains //! test lines 51-54
 T ok <root>/std/strings.nomi :: impl / contains //! test lines 63-64
@@ -861,23 +861,23 @@ T ok <root>/std/strings.nomi :: impl / join_list //! test lines 360-377
 T ok <root>/std/strings.nomi :: impl / split //! test lines 405-412
 T ok <root>/std/strings.nomi :: impl / find_all //! test lines 421-425
 T ok <root>/std/strings.nomi :: impl / find //! test lines 435-440
-T ok <root>/std/strings.nomi :: impl / captures //! test lines 452-456
-T ok <root>/std/strings.nomi :: impl / captures_all //! test lines 463-467
-T ok <root>/std/strings.nomi :: impl / words //! test lines 474-478
-T ok <root>/std/strings.nomi :: impl / lines //! test lines 485-490
-T ok <root>/std/strings.nomi :: impl / trim //! test lines 497-499
-T ok <root>/std/strings.nomi :: impl / to_int //! test lines 506-510
-T ok <root>/std/strings.nomi :: impl / to_decimal //! test lines 519-521
-T ok <root>/std/strings.nomi :: impl / to_bytes //! test lines 526-529
-T ok <root>/std/strings.nomi :: impl / to_codepoints //! test lines 534-538
-T ok <root>/std/strings.nomi :: impl / from_codepoints //! test lines 545-556
-T ok <root>/std/strings.nomi :: impl / to_literal //! test lines 576-579
-T ok <root>/std/strings.nomi :: impl / strip_prefix //! test lines 585-586
-T ok <root>/std/strings.nomi :: impl / strip_suffix //! test lines 600-601
-T ok <root>/std/strings.nomi :: impl / length //! test lines 617-618
-T ok <root>/std/strings.nomi :: impl / is_contained_in //! test lines 702-710
-T ok <root>/std/strings.nomi :: impl / empty_sum //! test lines 761-763
-T ok <root>/std/strings.nomi :: impl / inspect //! test lines 773-774
+T ok <root>/std/strings.nomi :: impl / captures //! test lines 457-465
+T ok <root>/std/strings.nomi :: impl / captures_all //! test lines 477-481
+T ok <root>/std/strings.nomi :: impl / words //! test lines 492-496
+T ok <root>/std/strings.nomi :: impl / lines //! test lines 503-508
+T ok <root>/std/strings.nomi :: impl / trim //! test lines 515-517
+T ok <root>/std/strings.nomi :: impl / to_int //! test lines 524-528
+T ok <root>/std/strings.nomi :: impl / to_decimal //! test lines 537-539
+T ok <root>/std/strings.nomi :: impl / to_bytes //! test lines 544-547
+T ok <root>/std/strings.nomi :: impl / to_codepoints //! test lines 552-556
+T ok <root>/std/strings.nomi :: impl / from_codepoints //! test lines 563-574
+T ok <root>/std/strings.nomi :: impl / to_literal //! test lines 594-597
+T ok <root>/std/strings.nomi :: impl / strip_prefix //! test lines 603-604
+T ok <root>/std/strings.nomi :: impl / strip_suffix //! test lines 618-619
+T ok <root>/std/strings.nomi :: impl / length //! test lines 635-636
+T ok <root>/std/strings.nomi :: impl / is_contained_in //! test lines 734-742
+T ok <root>/std/strings.nomi :: impl / empty_sum //! test lines 793-795
+T ok <root>/std/strings.nomi :: impl / inspect //! test lines 805-806
 T test result: ok. 49 passed, 0 failed
 T
 C summable

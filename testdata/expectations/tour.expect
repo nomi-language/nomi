@@ -2544,14 +2544,14 @@ T SELECT *
 T FROM invoices
 T WHERE total > ${MIN_TOTAL}
 T
-C scalars-and-strings.md:L423
+C scalars-and-strings.md:L426
 E 0
 N 0
-H 5d20a9e1f9fe83769a2ddf2673c3201551f6f1e4e0f8b831ae17dcd1b88aa5bc
+H 80290f20768ea57b41af7daa07924b7feb7e6f5f56c74a62f777303b1978beaa
 T dbg line 7: String.contains(text, date) = True
 T dbg line 8: String.find(text, Regex`\d+`) = Some("1042")
 T dbg line 9: String.find_all(text, date) = ["2026-10-25", "2026-10-26"]
-T dbg line 10: String.captures(text, date) = Some([Some("2026"), Some("10"), Some("25")])
+T dbg line 10: String.captures(text, date) = Some(#("2026", "10", "25"))
 T dbg line 11: String.split("a, b,c ,  d", Regex`\s*,\s*`) = ["a", "b", "c", "d"]
 T dbg line 12: String.replace(text, Regex`\d{3,4} `, "# ") = "Order # shipped 2026-10-25, order # on 2026-10-26"
 T dbg line 13: String.replace(text, date, "$3/$2/$1") = "Order 1042 shipped 25/10/2026, order 977 on 26/10/2026"

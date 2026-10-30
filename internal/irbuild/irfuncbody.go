@@ -1009,6 +1009,11 @@ func stdDeclaringSymbol(fa *analysis.FileAnalysis, origin, name string) *analysi
 // its order; omitted defaults follow in parameter order, in callee scope.
 func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
+	if v, k, mobile, ok, handled := bl.captureShapeCall(t); handled {
+		// `String.captures`' groups as the regex's capture type
+		// (captureshape.go).
+		return v, k, mobile, ok
+	}
 	// Anywhere: `check` answers a value, so
 	// no boundary decides its delivery.
 	if bl.testingCheckCall(t) {
