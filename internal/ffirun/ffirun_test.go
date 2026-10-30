@@ -772,6 +772,100 @@ fn main() {
 	}
 }
 
+// A Go *big.Int crosses as an Int of any size, as a parameter and as a
+// result, whether the bound package names it from math/big (`*big.Int`) or
+// the binding is to math/big itself (`*Int`).
+func TestFFIRun_BigIntProjectsToInt(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test invokes go run; skipped in -short mode")
+	}
+	t.Setenv("NOMI_FFIRUN_CACHE_ROOT", t.TempDir())
+
+	projectRoot := t.TempDir()
+	nomiRoot := repoRoot(t)
+
+	bindingDir := filepath.Join(projectRoot, "bigbinding")
+	if err := os.MkdirAll(bindingDir, 0o755); err != nil {
+		t.Fatalf("mkdir bigbinding: %v", err)
+	}
+	mustWriteHelper(t, filepath.Join(bindingDir, "big.go"), `package bigbinding
+
+import "math/big"
+
+func Square(x *big.Int) *big.Int {
+	return new(big.Int).Mul(x, x)
+}
+
+// Bump changes the value it was handed, which must not change the Int the
+// caller holds.
+func Bump(x *big.Int) *big.Int {
+	return x.Add(x, big.NewInt(1))
+}
+`)
+	mustWriteHelper(t, filepath.Join(bindingDir, "go.mod"), `module bigbinding
+
+go 1.26.3
+`)
+	mustWriteHelper(t, filepath.Join(projectRoot, "go.mod"), fmt.Sprintf(`module bigtest
+
+go 1.26.3
+
+require bigbinding v0.0.0
+
+require github.com/nomi-language/nomi v0.0.0
+
+replace bigbinding => ./bigbinding
+
+replace github.com/nomi-language/nomi => %s
+`, nomiRoot))
+	mustWriteHelper(t, filepath.Join(projectRoot, "nomi.toml"), `[module]
+name = "bigtest"
+entry_points = ["main"]
+`)
+	entryPath := filepath.Join(projectRoot, "main.nomi")
+	mustWriteHelper(t, entryPath, `import std/io
+
+gopkg "bigbinding" as bigs
+gopkg "math/big" as big
+
+fn square(x: Int) -> Int go bigs.Square
+fn bump(x: Int) -> Int go bigs.Bump
+fn new_int(x: Int) -> Int go big.NewInt
+fn jacobi(x: Int, y: Int) -> Int go big.Jacobi
+
+fn main() {
+  io.print(square(-98765432109876543210))
+  io.print(square(3))
+  x = 123456789012345678901234567890
+  io.print(bump(x))
+  io.print(x)
+  io.print(new_int(-7))
+  io.print(jacobi(x, 987654321098765432109876543211))
+}
+`)
+
+	res, err := Prepare(entryPath)
+	if err != nil {
+		t.Fatalf("Prepare: %v", err)
+	}
+	cmd := exec.Command("go", "run", "-mod=mod", res.WrapperPath, wrapperModeFlag, "vmrun", entryPath)
+	cmd.Dir = res.WrapperDir
+	userCwd, _ := os.Getwd()
+	cmd.Env = append(os.Environ(), "NOMI_FFIRUN_USER_CWD="+userCwd)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("go run wrapper: %v\nstdout:\n%s\nstderr:\n%s",
+			err, stdout.String(), stderr.String())
+	}
+	got := strings.TrimSpace(stdout.String())
+	want := "9754610579850632525677488187778997104100\n9\n123456789012345678901234567891\n123456789012345678901234567890\n-7\n-1"
+	if got != want {
+		t.Errorf("got %q, want %q\nstderr:\n%s", got, want, stderr.String())
+	}
+}
+
 func TestFFIRun_TimeTimeProjectsToInstant(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test invokes go run; skipped in -short mode")

@@ -137,6 +137,7 @@ pass it as `Dynamic` and decode it on the Nomi side.
 | --- | --- | --- |
 | `string`, `bool`, `int64`, `float64`, `uint8` | `String`, `Bool`, `Int`, `Float`, `Byte` | An `Int` too big for `int64` is an error at the call. It is never cut short. |
 | `int`, another sized or unsigned Go integer (`int32`, `uint64`, …) | `Int` | Range-checked the same way. |
+| `*big.Int` | `Int` | Takes and returns any Int. |
 | `[]byte` | `Bytes` | A byte buffer, not the same type as `List<Byte>`. |
 | `[]T`, `map[K]V` | `List<T>`, `Map<K, V>` | The element, key and value types must be in this table too. |
 | `time.Duration`, `time.Time` | `Duration`, `Instant` | |

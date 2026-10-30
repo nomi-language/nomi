@@ -171,6 +171,36 @@ fn main() {}
 	}
 }
 
+// A binding to math/big, with no go.mod, takes and returns a Go *big.Int as
+// an Int of any size.
+func TestFFI_StdBigInt(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; builds FFI wrappers; -short")
+	}
+	dir := t.TempDir()
+	if goModAbove(dir) {
+		t.Skip("a go.mod above the temp directory")
+	}
+	entry := filepath.Join(dir, "main.nomi")
+	mustWrite(t, entry, `import std/io
+
+gopkg "math/big" as big
+
+fn new_int(x: Int) -> Int go big.NewInt
+fn jacobi(x: Int, y: Int) -> Int go big.Jacobi
+
+fn main() {
+    io.print(new_int(-9223372036854775807) - 2)
+    io.print(jacobi(123456789012345678901234567890, 987654321098765432109876543211))
+}
+`)
+	const want = "-9223372036854775809\n-1\n"
+	env := buildEnv(t.TempDir())
+	if r := runProcess(t, env, t.TempDir(), "", nomiBin, "run", entry); r.exit != 0 || r.stdout != want {
+		t.Errorf("nomi run: exit %d, stdout %q, want %q\nstderr:\n%s", r.exit, r.stdout, want, r.stderr)
+	}
+}
+
 // goModAbove reports whether a go.mod sits in dir or a directory above it.
 func goModAbove(dir string) bool {
 	for {

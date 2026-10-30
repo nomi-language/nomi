@@ -643,6 +643,9 @@ func goExprNomiType(expr goast.Expr, pkg *goPkgTypes, imports map[string]string,
 				return projLeafOf(binding.localName), nil
 			}
 		}
+		if nomi, ok := goPointerNomiType(v.X, pkg, imports); ok {
+			return projLeafOf(nomi), nil
+		}
 		inner, err := goExprNomiType(v.X, pkg, imports, allowCallbacks)
 		if err != nil {
 			return nil, fmt.Errorf("*%s: %w", goNodeString(v.X), err)
@@ -717,6 +720,23 @@ func goExprNomiType(expr goast.Expr, pkg *goPkgTypes, imports map[string]string,
 		return nil, fmt.Errorf("unbound named type %s", goNodeString(expr))
 	}
 	return nil, fmt.Errorf("unsupported Go type %s", goNodeString(expr))
+}
+
+// goPointerNomiType is the Nomi type a pointer to elem projects to when the
+// table names one (`*big.Int` is Int), whether elem is written in another
+// package (`big.Int`) or in the declaring one (`Int` in math/big).
+func goPointerNomiType(elem goast.Expr, pkg *goPkgTypes, imports map[string]string) (string, bool) {
+	switch e := elem.(type) {
+	case *goast.ParenExpr:
+		return goPointerNomiType(e.X, pkg, imports)
+	case *goast.Ident:
+		return ffitypes.NomiForGoPointerType(pkg.path, e.Name)
+	case *goast.SelectorExpr:
+		if importPath, ok := selectorImportPath(e, imports); ok {
+			return ffitypes.NomiForGoPointerType(importPath, e.Sel.Name)
+		}
+	}
+	return "", false
 }
 
 func isProjectedNomiMapKeyType(p *goProjection) bool {

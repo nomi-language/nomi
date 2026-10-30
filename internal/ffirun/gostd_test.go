@@ -186,3 +186,39 @@ func TestComputeHashes_StdBindingKeysTheToolchain(t *testing.T) {
 		t.Errorf("GoStd = %q for a project with no standard library binding", h.GoStd)
 	}
 }
+
+// TestStdBindings_BigIntCrossesAsInt: a Go *big.Int, written in its own
+// package (`*Int` in math/big), projects to Int in both directions rather
+// than to a Maybe of a struct, and its adapter converts it as an Int of any
+// size. Declaring it as a Maybe is a mismatch that names Int.
+func TestStdBindings_BigIntCrossesAsInt(t *testing.T) {
+	root, got := discoverStd(t, `gopkg "math/big" as big
+
+fn new_int(x: Int) -> Int go big.NewInt
+fn jacobi(x: Int, y: Int) -> Int go big.Jacobi
+`)
+	if err := validateDiscoveredGoBindings(root, got); err != nil {
+		t.Fatalf("validation: %v", err)
+	}
+	adapters, err := generateAdapters(root, got)
+	if err != nil {
+		t.Fatalf("generateAdapters: %v", err)
+	}
+	for _, r := range adapters.Refused {
+		t.Errorf("refused %s: %s", r.Key, r.Reason)
+	}
+	for _, want := range []string{"big.NewInt(", "big.Jacobi(", "rt.IntBig(", "hostadapt.FromBig("} {
+		if !strings.Contains(adapters.Decls, want) {
+			t.Errorf("no adapter contains %s:\n%s", want, adapters.Decls)
+		}
+	}
+
+	root, got = discoverStd(t, `gopkg "math/big" as big
+
+fn new_int(x: Int) -> Maybe<Int> go big.NewInt
+`)
+	err = validateDiscoveredGoBindings(root, got)
+	if want := `return projects to Int, but Nomi declares Maybe<Int>`; err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("validation: got %v, want an error containing %q", err, want)
+	}
+}
