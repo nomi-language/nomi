@@ -3867,9 +3867,10 @@ func emitCapture(v *ast.Capture) Doc {
 }
 
 // captureBody writes a capture's body, keeping the parentheses of a body
-// that is a parenthesized expression, or one followed by postfix `!` or
-// `?` marks (`&("")!`): without them the body would not start with `(`, a
-// call or a `#` literal, which is what a capture's `&` is written against.
+// that is a parenthesized expression, possibly under postfix `!` or `?`
+// marks (`&("")!`) or a prefix operator (`&!(x)`): without them the body
+// would not start with `(`, a call or a literal, which is what a capture's
+// `&` is written against.
 func captureBody(n ast.Node) Doc {
 	switch v := n.(type) {
 	case *ast.GroupedExpr:
@@ -3884,12 +3885,16 @@ func captureBody(n ast.Node) Doc {
 		if v.Expr != nil && groupedHead(v.Expr) {
 			return Concat(captureBody(v.Expr), Text("?"))
 		}
+	case *ast.Unary:
+		if groupedHead(v.Right) {
+			return Concat(Text(v.Op), captureBody(v.Right))
+		}
 	}
 	return emit(n)
 }
 
 // groupedHead reports whether n is a parenthesized expression, possibly
-// under postfix `!` and `?` marks.
+// under postfix `!` and `?` marks and prefix operators.
 func groupedHead(n ast.Node) bool {
 	switch v := n.(type) {
 	case *ast.GroupedExpr:
@@ -3898,6 +3903,8 @@ func groupedHead(n ast.Node) bool {
 		return groupedHead(v.Expr)
 	case *ast.TryOp:
 		return v.Expr != nil && groupedHead(v.Expr)
+	case *ast.Unary:
+		return groupedHead(v.Right)
 	}
 	return false
 }
