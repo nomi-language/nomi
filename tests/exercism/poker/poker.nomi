@@ -102,7 +102,7 @@ fn card(text: String) -> Maybe<Card> {
     length = String.length(text)
     suit = String.drop(text, length - 1)
 
-    if !List.contains(["S", "H", "D", "C"], suit) { return None }
+    if not List.contains(["S", "H", "D", "C"], suit) { return None }
 
     rank = case String.take(text, length - 1) {
         "J" -> Some(11)

@@ -55,7 +55,7 @@ pub fn parse(text: String) -> Result<Graph, Error> {
     lines =
         String.lines(text)
         |> Iter.map(String.trim)
-        |> Iter.filter(fn line -> line != "" and !is_comment(line))
+        |> Iter.filter(fn line -> line != "" and not is_comment(line))
         |> Iter.to_list()
 
     ["graph {", ..body, "}"] = lines else { return Err(.InvalidGraph) }
@@ -98,7 +98,7 @@ fn statement(line: String) -> Result<Statement, Error> {
             Ok(.GraphAttributes(attributes))
 
         [name] -> {
-            if !is_alphanumeric(name) { return Err(.NodeNameNotAlphanumeric) }
+            if not is_alphanumeric(name) { return Err(.NodeNameNotAlphanumeric) }
 
             Ok(#Statement.Node{name, attributes})
         }

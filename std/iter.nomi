@@ -804,7 +804,7 @@ impl Iter<T> {
     //! assert Iter.from(0) |> Iter.reject(&(&1 % 2 == 0)) |> Iter.is_infinite()
     //
     pub fn reject<T>(source: Iter<T>, pred: (T) -> Bool) -> Iter<T> {
-        Iter.filter(source, fn item -> !pred(item))
+        Iter.filter(source, fn item -> not pred(item))
     }
 
     /// Lazy: skips the first `n` elements of `source`.

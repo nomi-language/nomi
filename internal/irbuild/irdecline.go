@@ -383,7 +383,7 @@ func (bl *irScalarBuilder) declineReason(n ast.Node) string {
 	case *ast.TypeIdent:
 		return "a type name in value position: " + t.Name
 	case *ast.Unary:
-		if t.Op != "-" && t.Op != "!" {
+		if t.Op != "-" && t.Op != "not" {
 			return "the unary operator `" + t.Op + "`"
 		}
 		return "a unary operand or its kind"

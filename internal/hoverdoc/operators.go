@@ -47,9 +47,9 @@ func nodeSize(n ast.Node) int {
 	return 1 << 30
 }
 
-// unary claims the `-`, `!` or `~~~` of u.
+// unary claims the `-`, `not` or `~~~` of u.
 func (s *shapeSearch) unary(u *ast.Unary) {
-	if u.Line <= 0 || u.Col <= 0 || (u.Op != "-" && u.Op != "!" && u.Op != "~~~") {
+	if u.Line <= 0 || u.Col <= 0 || (u.Op != "-" && u.Op != "not" && u.Op != "~~~") {
 		return
 	}
 	s.claim(u.Line, u.Col, len(u.Op), nodeSize(u), func() string { return s.renderUnary(u) })
@@ -80,11 +80,16 @@ func (s *shapeSearch) renderRange(r *ast.RangeLit) string {
 
 func (s *shapeSearch) renderUnary(u *ast.Unary) string {
 	operand := analysis.ResolveTypeVar(s.fa.ExprTypes[u.Right])
+	if u.Op == "not" && operand == nil {
+		// A `not` pipe stage's operand is the stage, which has no type of
+		// its own; a checked `not` takes a Bool.
+		operand = analysis.ResolveTypeVar(s.fa.ExprTypes[u])
+	}
 	spelled := s.pipeType(operand)
 	if spelled == "" {
 		return ""
 	}
-	if u.Op == "!" {
+	if u.Op == "not" {
 		return "Not: `" + spelled + "` → `Bool`"
 	}
 	if u.Op == "~~~" {

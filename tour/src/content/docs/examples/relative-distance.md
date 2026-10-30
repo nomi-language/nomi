@@ -38,7 +38,7 @@ fn search(
     next =
         frontier
         |> Iter.flat_map(&(Map.get(relatives, &1) |> Maybe.with_default(%[])))
-        |> Iter.filter(&(!Set.contains(seen, &1)))
+        |> Iter.reject(&Set.contains(seen, &1))
         |> Iter.to_set()
 
     if Iter.is_empty(next) {

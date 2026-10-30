@@ -6557,7 +6557,7 @@ func (c *checker) instantiateRangeType(elem Type) Type {
 
 // rejectAssertionOperand reports an `assert` or `refute` written as the
 // operand of op. A `check`, whose value is the point, is not one. An assertion checks its subject and ends the test or function
-// when the check fails; its value is the subject it passed, so `!assert x` is
+// when the check fails; its value is the subject it passed, so `not assert x` is
 // `False` whenever it gets that far and never the negated check it reads as.
 // An assertion stands as its own statement, as a binding's value, or as a pipe
 // stage.
@@ -6568,8 +6568,8 @@ func (c *checker) rejectAssertionOperand(a *ast.Assertion, op string) {
 		Col:     a.Col,
 		Message: fmt.Sprintf("`%s` cannot be an operand of `%s`", keyword, op),
 	}
-	if op == "!" {
-		e = e.WithHint("to check that a condition is false, write `refute condition` or `assert !condition`")
+	if op == "not" {
+		e = e.WithHint("to check that a condition is false, write `refute condition` or `assert not condition`")
 	} else {
 		e = e.WithHint("write the assertion as its own statement, or bind its value first: `ok = " + keyword + " condition`")
 	}
@@ -6579,6 +6579,9 @@ func (c *checker) rejectAssertionOperand(a *ast.Assertion, op string) {
 func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	if stage, ok := n.Right.(*ast.Unwrap); ok && n.Op == "|>" {
 		return c.checkUnwrapStage(n, stage)
+	}
+	if stage, ok := n.Right.(*ast.Unary); ok && n.Op == "|>" && stage.Op == "not" {
+		return c.checkNotStage(n, stage)
 	}
 	if n.Op != "|>" {
 		for _, side := range []ast.Node{n.Left, n.Right} {
@@ -7881,11 +7884,11 @@ func (c *checker) checkUnary(n *ast.Unary) Type {
 		}
 		return operand
 
-	case "!":
+	case "not":
 		c.settleTodo(n.Right, TypeBool)
 		if !TypesEqual(operand, TypeBool) {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
-				"unary ! operand must be Bool, got %s", operand))
+				"`not` takes a Bool, got %s", operand))
 		}
 		return TypeBool
 

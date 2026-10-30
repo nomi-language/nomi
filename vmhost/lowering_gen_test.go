@@ -806,6 +806,11 @@ func (g *gen) expr(t *gt, depth int, sc []gvar) string {
 				u := g.typ(1)
 				return "Iter.any([" + lit(u) + "], " + g.callback(u, tBool, d, sc, false) + ")"
 			},
+			func() string { u := g.eqType(); return "not " + paren(lit(u)) + " == " + paren(lit(u)) },
+			func() string {
+				u := g.typ(1)
+				return "[" + lit(u) + "] |> not Iter.any(" + g.callback(u, tBool, d, sc, false) + ")"
+			},
 		)
 	case "Meters":
 		add(
@@ -1843,7 +1848,7 @@ func (g *gen) callBlock() string {
 // leaveBlock writes a block whose code the IR builder once declined for
 // engineering reasons alone: an `and` or `or` whose right operand leaves (a
 // block ending in `return`, `break` or `continue`, a `case` or `if` every
-// arm of which leaves, in parentheses, under `!` or as a call's argument,
+// arm of which leaves, in parentheses, under `not` or as a call's argument,
 // a failing `?`), a nested fn's destructuring parameter, and a
 // `Struct.update` patch that is a value rather than a literal, and a
 // partial whose open slot has a computed default, and a Context value keyed
@@ -1870,7 +1875,7 @@ func (g *gen) leaveBlock() string {
 		case 2:
 			return fmt.Sprintf("(if x > %d { return %s } else { return %s })", n, ret, ret)
 		case 3:
-			return fmt.Sprintf("!case x {\n%d -> return %s\n_ -> return %s\n}", n, ret, ret)
+			return fmt.Sprintf("not case x {\n%d -> return %s\n_ -> return %s\n}", n, ret, ret)
 		}
 		return fmt.Sprintf("Debug.inspect(case x {\n%d -> return %s\n_ -> return %s\n}) == \"True\"", n, ret, ret)
 	}

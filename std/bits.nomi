@@ -147,7 +147,7 @@ impl Bits {
     pub fn field(pattern: Bits, n: Int) -> Maybe<Int> {
         if pattern.field_mask == 0 { unreachable "Bits.field: the pattern has no field letter" }
 
-        if !Bits.matches(pattern, n) { return None }
+        if not Bits.matches(pattern, n) { return None }
 
         Some(
             (n &&& pattern.field_mask) >>> (Int.bit_length(
@@ -243,7 +243,7 @@ fn read_bit(s: Scan, cp: Codepoint) -> Scan {
         "x" ->
             shifted
 
-        _ when !Codepoint.is_lower(cp) or Codepoint.to_int(cp) > 127 ->
+        _ when not Codepoint.is_lower(cp) or Codepoint.to_int(cp) > 127 ->
             #{..s, failure: Some(#Error.Character{index: s.index, found})}
 
         _ ->

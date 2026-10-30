@@ -2845,10 +2845,6 @@
             "named": true
           },
           {
-            "type": "unary_expression",
-            "named": true
-          },
-          {
             "type": "unwrap_expression",
             "named": true
           },
@@ -17511,10 +17507,6 @@
     }
   },
   {
-    "type": "!",
-    "named": false
-  },
-  {
     "type": "!=",
     "named": false
   },
@@ -17837,6 +17829,10 @@
   {
     "type": "line_comment",
     "named": true
+  },
+  {
+    "type": "not",
+    "named": false
   },
   {
     "type": "once",

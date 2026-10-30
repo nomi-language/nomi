@@ -63,7 +63,9 @@ fn assign(
     [letter, ..rest] = letters else { return if total == 0 { Some(digits) } else { None } }
 
     0..=9
-    |> Iter.filter(fn digit -> !Set.contains(used, digit) and !(letter.leading and digit == 0))
+    |> Iter.filter(fn digit -> {
+        not Set.contains(used, digit) and not (letter.leading and digit == 0)
+    })
     |> Iter.map(fn digit -> #(digit, total + letter.weight * digit))
     |> Iter.filter(fn #(_digit, after) -> is_reachable(after, rest))
     |> Iter.find_map(fn #(digit, after) -> {

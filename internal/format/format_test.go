@@ -310,10 +310,33 @@ func TestFormat_UnaryNeg(t *testing.T) {
 	}
 }
 
+// `not` is written with one space after it, and the parentheses the author
+// wrote around it or its operand stay.
 func TestFormat_UnaryNot(t *testing.T) {
-	got, _ := Format("!x\n")
-	if got != "!x\n" {
-		t.Errorf("got %q", got)
+	for _, tc := range []struct{ src, want string }{
+		{"not x\n", "not x\n"},
+		{"not   x\n", "not x\n"},
+		{"not not x\n", "not not x\n"},
+		{"not a == b\n", "not a == b\n"},
+		{"not (a == b)\n", "not (a == b)\n"},
+		{"(not a) and b\n", "(not a) and b\n"},
+		{"not a and b\n", "not a and b\n"},
+		{"not (a and b)\n", "not (a and b)\n"},
+		{"a or not b\n", "a or not b\n"},
+		{"(not a) == b\n", "(not a) == b\n"},
+		{"not x |> f()\n", "not x |> f()\n"},
+		{"x |> not f()\n", "x |> not f()\n"},
+		{"x |> not  not f()! |> g()\n", "x |> not not f()! |> g()\n"},
+		{"y = &(not f(&1))\n", "y = &(not f(&1))\n"},
+	} {
+		got, err := Format(tc.src)
+		if err != nil {
+			t.Errorf("%q: %v", tc.src, err)
+			continue
+		}
+		if got != tc.want {
+			t.Errorf("%q: got %q, want %q", tc.src, got, tc.want)
+		}
 	}
 }
 

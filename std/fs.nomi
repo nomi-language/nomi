@@ -710,7 +710,7 @@ fn walk_entries(
             True
 
         [Ok(entry), ..rest] ->
-            if !yield(Ok(entry)) {
+            if not yield(Ok(entry)) {
                 False
             } else if entry.kind == Kind.Directory and depth != 0 {
                 if walk_dir(entry.path, depth - 1, yield) {

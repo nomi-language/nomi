@@ -710,11 +710,9 @@ these:
 - a call: `&Int.max(&1, 0)`, `&String.length(&1)`, `&Some(&1 + 1)`,
   `&T.from_json(&1)`, `&f(&2, &1)`;
 - a parenthesized expression: `&(&1 > 2)`, `&(&1 * 2 + 1)`,
-  `&(&1 % 2 == 0)`, `&(&2)`, `&(!&1)`;
+  `&(&1 % 2 == 0)`, `&(&2)`, `&(not &1)`, `&(not Iter.is_empty(&1))`;
 - a literal or a construction: `&#Point{x: &1, y: 0}`, `&#(&1, 0)`,
-  `&#.Circle{radius: &1}`, `&%{&1 => 0}`, `&[&1, 0]`, `&#[&1]`, `&%[&1]`;
-- the negation of one of these: `&!Iter.is_empty(&1)` is
-  `fn xs -> !Iter.is_empty(xs)`, and `&!(&1 > 2)` is `&(!(&1 > 2))`.
+  `&#.Circle{radius: &1}`, `&%{&1 => 0}`, `&[&1, 0]`, `&#[&1]`, `&%[&1]`.
 
 The body is one postfix-level operand. So
 `&f(&1)(2)` captures the call `f(&1)(2)`, and `&f(&1) + 1` adds 1 to a
@@ -722,8 +720,9 @@ capture, which is a type error; the function of the sum is
 `&(f(&1) + 1)`. Anything else after `&` is the parse error `` a capture
 is `&` and a call, a parenthesized expression or a literal, as in `&f(&1)`
 or `&(&1 > 2)` ``: `&x`, `&f(&1).x` (write `&(f(&1).x)`), `&Int.max`,
-which is no call (the function itself is `Int.max`), and `&!&1` (write
-`&(!&1)`). `& (x)`, with a space, is the error that says the `&` goes
+which is no call (the function itself is `Int.max`). `&not f(&1)` is the
+error that asks for parentheses around a `not` (§22 *Logical*), `&(not
+f(&1))`, and `& (x)`, with a space, is the error that says the `&` goes
 against its body.
 
 `&N` is parameter N of the capture around it: `&(&1 > 2)` is `fn x -> x >
@@ -921,7 +920,7 @@ fn area(shape: Shape) -> Float {
   field, a `case` arm or `if` branch (whose type its other arms decide), a
   lambda body, a pipe stage (`items |> Iter.to_list() |> todo`), a generic
   function's result, an `if` condition or an operand whose type its operator
-  decides (`!todo` and `todo and ok` are `Bool`, `n == todo` has `n`'s type,
+  decides (`not todo` and `todo and ok` are `Bool`, `n == todo` has `n`'s type,
   `1 + todo` is the type `+` takes on the right). As a statement it is `Unit`. A binding with no
   annotation expects nothing, so `x = todo` is an error asking for one
   (`x: Int = todo`); `_ = todo` is fine.
@@ -1049,10 +1048,10 @@ fn main() {
   `text |> String.to_int()! |> Int.abs()`. In a capture, `&half(&1)!` is
   `fn x -> half(x)!` and takes its parameter's type from where it is used.
 - **It is written against the expression.** The `!` follows the expression
-  with no space, on its line; a `!` that starts the next line is a negation
-  that starts a statement. `!=` is not-equal, so `x!= y` compares `x` and `y`;
-  to compare an unwrapped value, write a space: `x! == y`. A prefix `!` still
-  negates, so `!found!` is the negation of `found!`.
+  with no space, on its line; a `!` that starts the next line is the C-family
+  negation, an error that says to write `not` (§22 *Logical*). `!=` is
+  not-equal, so `x!= y` compares `x` and `y`; to compare an unwrapped value,
+  write a space: `x! == y`. `not found!` is the negation of `found!`.
 - **What it accepts.** The expression must be a `Result` or a `Maybe`.
   Anything else is an error at the `!`: `` `!` unwraps a Result or a Maybe,
   and `count(1)` is Int ``, whose help says to remove the `!`. For a `Bool`,
@@ -2626,8 +2625,8 @@ id
   `user.address?.city` the address's `city`, and `a.b()?.c()?` propagates
   from each call. After a `!` it applies to the payload, so `half(4)!?` is
   the error `` `?` requires a Result or Maybe, got Int `` unless the payload
-  is itself a `Result` or a `Maybe`. A prefix `!` negates the `?`'s value:
-  `!ready(x)?` is `!(ready(x)?)`. `nomi fmt` writes the `?` against its
+  is itself a `Result` or a `Maybe`. A `not` negates the `?`'s value:
+  `not ready(x)?` is `not (ready(x)?)`. `nomi fmt` writes the `?` against its
   expression, with no space.
 - **In a pipe it follows a stage.** `text |> parse()? |> validate()?`
   propagates from each stage, and the stage after a `?` gets the unwrapped
@@ -3456,7 +3455,7 @@ Iter.loop(fn sum = 0 -> {
 ```nomi
 // Skip inactive items
 Iter.each(items, fn item -> {
-    if !item.active { continue }
+    if not item.active { continue }
     process(item)
 })
 
@@ -6515,7 +6514,7 @@ Iter.count(xs) // O(1) via known_count
 
 Iter.first(xs) / Iter.last(xs) / Iter.get(xs, i)
 
-Iter.is_empty(xs) / !Iter.is_empty(xs)
+Iter.is_empty(xs)
 
 Iter.reverse(xs) // → List
 
@@ -7575,20 +7574,23 @@ numeric scalar types.
 
 **Precedence**, from loosest to tightest. Binary operators of one level
 associate to the left; the bitwise levels are Go's, so `x &&& mask == 0` is
-`(x &&& mask) == 0` and `hi <<< 8 ||| lo` is `(hi <<< 8) ||| lo`.
+`(x &&& mask) == 0` and `hi <<< 8 ||| lo` is `(hi <<< 8) ||| lo`. Prefix
+`not` sits where Python puts it, between `and` and the comparisons
+(*Logical* below).
 
 | Level | Operators |
 |---|---|
 | 1 | `or` |
 | 2 | `and` |
-| 3 | `==` `!=` |
-| 4 | `<` `>` `<=` `>=` |
-| 5 | `\|>` |
-| 6 | `..` `..=` |
-| 7 | `+` `-` `\|\|\|` `^^^` |
-| 8 | `*` `/` `%` `&&&` `<<<` `>>>` |
-| 9 | prefix `-` `!` `~~~` |
-| 10 | calls, field access, postfix `?` and `!` |
+| 3 | prefix `not` |
+| 4 | `==` `!=` |
+| 5 | `<` `>` `<=` `>=` |
+| 6 | `\|>` |
+| 7 | `..` `..=` |
+| 8 | `+` `-` `\|\|\|` `^^^` |
+| 9 | `*` `/` `%` `&&&` `<<<` `>>>` |
+| 10 | prefix `-` `~~~` |
+| 11 | calls, field access, postfix `?` and `!` |
 
 **Arithmetic:**
 `+` `-` `*` `/` `%`
@@ -7784,7 +7786,34 @@ impls' functions, the operators written as calls, and useful as values
 `==` / `!=` work on any two operands of the same type — structural equality is the universal fallback. The ordering operators `<` `>` `<=` `>=` require the operand type to have a declared `Comparable` impl (`derive Comparable` or an `impl Comparable for T` block); using them on a type without one is a compile-time missing-impl error. See §30 for the rationale behind the asymmetry.
 
 **Logical:**
-`and` `or` (keywords) `!` (negation)
+`and` `or` `not` (keywords)
+
+`not x` is `True` when the `Bool` `x` is `False`, and an operand of another
+type is a compile error: `` `not` takes a Bool, got Int ``. Its operand is
+everything to its right that binds at least as tightly as `==`, so `not`
+reads as it does in Python: `not a == b` is `not (a == b)`, `not a < b and c`
+is `(not (a < b)) and c`, and `not a and b` is `(not a) and b`. Write `a !=
+b` for the first. A pipeline binds more tightly than a comparison, so `not`
+takes it whole: `not xs |> Iter.is_empty()` is `not (xs |> Iter.is_empty())`.
+Postfix `?` and `!` bind to the operand before them, so `not ready()?` is
+`not (ready()?)`. `not not x` is `x`.
+
+A `not` stands alone, after `and` or `or`, or after another `not`. As the
+operand of a tighter operator it is an error that asks for parentheses:
+`a == not b` (write `a == (not b)`), `-not x`, and a capture's body
+`&not f(&1)` (write `&(not f(&1))`, or reach for `Iter.reject`). `nomi fmt`
+writes one space after it and keeps the parentheses written around it or
+around its operand.
+
+A pipe stage may start with `not`, which negates the stage's result, as a
+postfix `!` unwraps it: `name |> not String.is_empty()` is `not
+String.is_empty(name)`, and the stages after it take the negated value. The
+stage is a call, possibly unwrapped with `!` (`text |> not
+String.to_bool()!`), or another `not` stage. A `?` there is an error, since
+it would propagate the call's failure rather than the negation's; propagate
+in a stage of its own first.
+
+The C-family `!x` is a parse error at the `!` that says to write `not x`.
 
 `and` and `or` short-circuit: the right operand runs only when the left does not decide the answer. `a and b` is `if a { b } else { False }`, and `a or b` is `if a { True } else { b }`. So the right operand may leave instead of answering: a block ending in `return`, `break` or `continue`, an `if` or `case` every arm of which leaves, a failing `?` or a trap. When it leaves, the expression has no value on that path, and its value is the left operand's on the other. `ok = is_ready or { return Err("not ready") }` returns early when `is_ready` is `False` and binds `ok` to `True` otherwise; `_ = n < limit or { break }` ends an `Iter` callback's iteration.
 
@@ -9784,9 +9813,9 @@ Maybe assertions mirror the same shape: `assert maybe` requires `Some(_)`,
 while `refute maybe` requires `None`. Custom `Assertable` subjects succeed by
 returning their original subject value after `Assertable.failure(...)` returns
 `None`. An assertion stands as a statement or as a binding's value (`ok = assert
-x`), and is not an operand: `!assert x` passes when `x` holds and is then
-`False`, so it is the error `` `assert` cannot be an operand of `!` ``, whose help
-suggests `refute x` or `assert !x`. An assertion on either side of a binary
+x`), and is not an operand: `not assert x` passes when `x` holds and is then
+`False`, so it is the error `` `assert` cannot be an operand of `not` ``, whose help
+suggests `refute x` or `assert not x`. An assertion on either side of a binary
 operator other than `|>` is the same error. Anywhere else a value is needed,
 an assertion is the error `` `assert` cannot be used as a value here ``: as
 another assertion's subject (`assert assert x`), a call's argument, a

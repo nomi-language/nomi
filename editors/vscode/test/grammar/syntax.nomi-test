@@ -173,6 +173,9 @@ group "group" {
 // <~~~~~~~~~~~~~~~---- constant.language.boolean.nomi
 // <~~~~~~~~~~~~~~~~~~~~--- keyword.operator.word.nomi
 // <~~~~~~~~~~~~~~~~~~~~~~~~--------- variable.other.nomi
+        assert not is_undone
+// <~~~~~~~~------ keyword.control.nomi
+// <~~~~~~~~~~~~~~~--- keyword.operator.word.nomi
         subtests cases, (a, b) {
 // <~~~~~~~~-------- keyword.control.nomi
             assert a == b

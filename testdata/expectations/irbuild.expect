@@ -1205,11 +1205,11 @@ T ok <dir>/control_test.nomi :: map skips through parentheses
 T ok <dir>/control_test.nomi :: reduce stops through parentheses
 T test result: ok. 2 passed, 0 failed
 T
-C control_test.nomi@5beda3445c39baf6
+C control_test.nomi@68314484fe96882f
 E 1
 N 0
 H c936fc3475954b6e2bc26390e8e3bdf0e1c97217867cd5161cb34df7d8e557c1
-S -- control_test.nomi 658 --
+S -- control_test.nomi 661 --
 S struct Date {
 S   year: Int
 S   month: Int
@@ -1222,7 +1222,7 @@ S     #Date{year, month, day}
 S   }
 S
 S   fn is_same(a: Date, b: Date, strict: Bool = True) -> Bool {
-S     a.year == b.year and (!strict or a.day == b.day)
+S     a.year == b.year and (not strict or a.day == b.day)
 S   }
 S }
 S
@@ -3542,7 +3542,7 @@ T pick full = 56
 T transform = 115
 T labelled = t:7
 T
-C internal/irbuild/testdata/arithmetic.nomi@c9bff34d77c5e817
+C internal/irbuild/testdata/arithmetic.nomi@cdf31b2531534b51
 E 0
 N 0
 H 80fafcee05ea07e4acd33f85e4898b9c99193e5a14c1f0feb26632e99731d5f1
@@ -4254,7 +4254,7 @@ T False
 T False
 T False
 T
-C internal/irbuild/testdata/compiler_hover.nomi@458ad4c2ad378a46
+C internal/irbuild/testdata/compiler_hover.nomi@1a9e03bcacc4caa8
 E 0
 N 0
 H 1c4c0fc5a30b983334d71bc4b74332b4a22bed81f975b64a6e7e84fc304e5b59
@@ -5910,7 +5910,7 @@ T [[#(0, 2), #(1, 3)], [#(2, 4), #(3, 5)]]
 T [1, 2, 1]
 T [1, 2, 1]
 T
-C internal/irbuild/testdata/iter_terminals.nomi@599d5d997390d620
+C internal/irbuild/testdata/iter_terminals.nomi@9dae7fe045af479c
 E 0
 N 0
 H 560183231f2adff9bc44049f2b97bab2854e296068c8ea09dff2503f17a222cf
@@ -5992,7 +5992,7 @@ T get     True
 T miss    False
 T empty   True
 T
-C internal/irbuild/testdata/iter_untyped_containers.nomi@eaccabdad20c5853
+C internal/irbuild/testdata/iter_untyped_containers.nomi@1f7e0dc357b91b4a
 E 0
 N 0
 H 02b16afea69f5fc989550d9b58bd43c782fbc97f8736fd35c851ae9070ed4ffb
@@ -6074,7 +6074,7 @@ T plus = 42
 T twice = 42
 T offset = 105
 T
-C internal/irbuild/testdata/lambda_inferred.nomi@ca5b2c28343512c6
+C internal/irbuild/testdata/lambda_inferred.nomi@141c176c9c37b98c
 E 0
 N 0
 H 635a7087319c897f55f234325a2a0c089bf9ede7e83e4f970005e73b85c586f3

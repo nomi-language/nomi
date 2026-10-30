@@ -349,7 +349,7 @@ module.exports = grammar({
       alias($._import_path_keyword, $.identifier),
     ),
 
-    _import_path_keyword: _ => token(prec(-1, /and|as|assert|break|case|continue|dbg|defer|else|enum|export|extern|fn|for|if|impl|import|interface|once|opaque|or|pub|refute|return|self|setup|struct|tap|test|then|todo|type(alias)?|unreachable|where|with/)),
+    _import_path_keyword: _ => token(prec(-1, /and|as|assert|break|case|continue|dbg|defer|else|enum|export|extern|fn|for|if|impl|import|interface|not|once|opaque|or|pub|refute|return|self|setup|struct|tap|test|then|todo|type(alias)?|unreachable|where|with/)),
 
     import_selector: $ => prec.right(seq(
       ':',
@@ -2010,14 +2010,28 @@ module.exports = grammar({
     range_expression: $ => prec.left(7, seq($._expression, choice('..', '..='), $._expression)),
     lambda_body_range_expression: $ => prec.left(7, seq($._lambda_body_expression, choice('..', '..='), $._lambda_body_expression)),
 
-    // Prefix unary operators: logical not (`!`), arithmetic negation (`-`)
-    // and bitwise not (`~~~`). prec 10 binds tighter than binary `*`/`/` (9)
-    // and `+`/`-` (8), so `-2 * 3` is `(-2) * 3` and `a - -b` is `a - (-b)`.
-    // Mirrors the Go parser, which already represents `-x` as a unary
-    // expression.
-    unary_expression: $ => prec(10, choice(seq('!', $._expression), seq('-', $._expression), seq('~~~', $._expression))),
-    lambda_body_unary_expression: $ => prec(10, choice(seq('!', $._lambda_body_expression), seq('-', $._lambda_body_expression), seq('~~~', $._lambda_body_expression))),
-    pipe_expression: $ => prec.left(6, seq($._expression, '|>', choice($.bare_assertion, $.assertion, $._expression, $.pipe_if_expression, $.then_stage, $.tap_stage))),
+    // Prefix unary operators: arithmetic negation (`-`) and bitwise not
+    // (`~~~`) at prec 10, which binds tighter than binary `*`/`/` (9) and
+    // `+`/`-` (8), so `-2 * 3` is `(-2) * 3` and `a - -b` is `a - (-b)`; and
+    // logical `not` at prec 4, right-associative, as Python places it: it
+    // takes everything down to `==` (`not a == b` is `not (a == b)`, `not x
+    // |> f()` is `not (x |> f())`) and leaves `and` and `or` outside it.
+    // Mirrors the Go parser, which represents each as a unary expression.
+    unary_expression: $ => choice(
+      prec(10, seq('-', $._expression)),
+      prec(10, seq('~~~', $._expression)),
+      prec.right(4, seq('not', $._expression)),
+    ),
+    lambda_body_unary_expression: $ => choice(
+      prec(10, seq('-', $._lambda_body_expression)),
+      prec(10, seq('~~~', $._lambda_body_expression)),
+      prec.right(4, seq('not', $._lambda_body_expression)),
+    ),
+    // A pipe stage may start with `not`, which negates the stage's result:
+    // `x |> not f() |> g()` is `(x |> not f()) |> g()`, so the stage binds
+    // above `|>` (6).
+    _not_stage: $ => prec.right(7, seq('not', choice($._expression, alias($._not_stage, $.unary_expression)))),
+    pipe_expression: $ => prec.left(6, seq($._expression, '|>', choice($.bare_assertion, $.assertion, $._expression, alias($._not_stage, $.unary_expression), $.pipe_if_expression, $.then_stage, $.tap_stage))),
     dbg_expression: $ => prec.right(1, seq('dbg', optional(seq($._same_line, field('value', $._expression))))),
     // A placeholder for code not yet written: `todo` or `todo "reason"`. The
     // reason is a string literal; the compiler rejects an interpolated one.
@@ -2186,18 +2200,10 @@ module.exports = grammar({
 
     // A capture: `&` against a function's body, which is one postfix-level
     // operand: a call (`&Int.max(&1, 0)`), a parenthesized expression
-    // (`&(&1 > 2)`) or a literal (`&#Point{x: &1}`, `&#(&1, 0)`, `&[&1]`),
-    // or the negation of one (`&!f(&1)`).
+    // (`&(&1 > 2)`) or a literal (`&#Point{x: &1}`, `&#(&1, 0)`, `&[&1]`).
     // It binds below a call and above every binary operator, so
     // `&f(&1)(2)` captures both calls and `&f(&1) + 1` adds to the capture.
-    capture: $ => prec(10, seq('&', field('body', choice(
-      $._capture_body,
-      alias($._negated_capture_body, $.unary_expression),
-    )))),
-    _negated_capture_body: $ => prec(10, seq('!', choice(
-      $._capture_body,
-      alias($._negated_capture_body, $.unary_expression),
-    ))),
+    capture: $ => prec(10, seq('&', field('body', $._capture_body))),
     _capture_body: $ => prec(10, choice(
       $.call_expression,
       $.unwrap_expression,

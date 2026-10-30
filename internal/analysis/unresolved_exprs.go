@@ -121,6 +121,23 @@ func (w *unresolvedWalk) visit(n ast.Node) bool {
 				// `!` unwraps.
 				w.notValue[st.Expr] = true
 				w.stage[st.Expr] = true
+			case *ast.Unary:
+				// `x |> not f()`: the stage is the call, whose result
+				// `not` negates, and `not` may be over another stage.
+				for u := st; u != nil && u.Op == "not"; {
+					w.notValue[u.Right] = true
+					w.stage[u.Right] = true
+					switch inner := u.Right.(type) {
+					case *ast.Unwrap:
+						w.notValue[inner.Expr] = true
+						w.stage[inner.Expr] = true
+						u = nil
+					case *ast.Unary:
+						u = inner
+					default:
+						u = nil
+					}
+				}
 			case *ast.Then:
 				w.notValue[st.Fn()] = true
 			case *ast.Tap:

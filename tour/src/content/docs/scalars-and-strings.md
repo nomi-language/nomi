@@ -23,7 +23,7 @@ fn main() {
     dbg 7 % 2
     dbg -(3 + 4)
     dbg 42 > 10
-    dbg True and !False
+    dbg True and not False
     dbg Int.pow(2, 100)
     dbg 0b1011 >>> 1 &&& 1 // the second-lowest bit
     dbg 0b0011 ||| 0b0100 // set a bit
@@ -38,14 +38,15 @@ dbg line 5: 7 / 2 = 3
 dbg line 6: 7 % 2 = 1
 dbg line 7: -(3 + 4) = -7
 dbg line 8: 42 > 10 = True
-dbg line 9: True and !False = True
+dbg line 9: True and not False = True
 dbg line 10: Int.pow(2, 100) = 1267650600228229401496703205376
 dbg line 11: 0b1011 >>> 1 &&& 1 = 1
 dbg line 12: 0b0011 ||| 0b0100 = 7
 -->
 
 Arithmetic and comparisons work as in most languages. The logical operators
-are `and`, `or` and `!`. An [`Int`](/reference/int/) is a whole number of any
+are `and`, `or` and `not`. As in Python, `not` binds looser than a
+comparison, so `not a == b` is `not (a == b)`. An [`Int`](/reference/int/) is a whole number of any
 size, so arithmetic never overflows. `/` on `Int` drops the remainder,
 rounding toward zero, and `%` gives the remainder. Dividing by zero stops the
 program. The bitwise operators are `&&&`, `|||`, `^^^`, prefix `~~~`, `<<<`

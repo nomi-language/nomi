@@ -58,6 +58,7 @@ const (
 	// Keywords
 	AND
 	OR
+	NOT // not (prefix logical not)
 	IF
 	ELSE
 	FN
@@ -213,6 +214,7 @@ var tokenNames = [...]string{
 	GTEQ:                             "GTEQ",
 	AND:                              "AND",
 	OR:                               "OR",
+	NOT:                              "NOT",
 	IF:                               "IF",
 	ELSE:                             "ELSE",
 	FN:                               "FN",

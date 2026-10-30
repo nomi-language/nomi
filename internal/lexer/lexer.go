@@ -1023,6 +1023,7 @@ var keywords = map[string]token.TokenType{
 	"else":        token.ELSE,
 	"and":         token.AND,
 	"or":          token.OR,
+	"not":         token.NOT,
 	"fn":          token.FN,
 	"return":      token.RETURN,
 	"case":        token.CASE,
@@ -1355,8 +1356,9 @@ func isDigit(ch byte) bool {
 }
 
 // startsCaptureBody reports whether ch, written right after `&`, starts a
-// capture's body: a call's callee (a name or `.Variant`), `(`, a literal's
-// `#`, `%` or `[`, or the `!` that negates one.
+// capture's body: a call's callee (a name or `.Variant`), `(`, or a literal's
+// `#`, `%` or `[`. A `!` there is taken too, so the parser can name `not`
+// for the C-family negation `&!f(&1)`.
 func startsCaptureBody(ch byte) bool {
 	switch {
 	case ch == '(', ch == '[', ch == '#', ch == '%', ch == '.', ch == '!':

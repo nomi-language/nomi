@@ -157,6 +157,9 @@
 04-scalars-and-text/matcher_test.nomi:count	ran
 04-scalars-and-text/matcher_test.nomi:first_agrees	ran
 04-scalars-and-text/matcher_test.nomi:first_agrees	ran
+04-scalars-and-text/not_test.nomi:large_check	ran
+04-scalars-and-text/not_test.nomi:positive	ran
+04-scalars-and-text/not_test.nomi:small	ran
 04-scalars-and-text/strings_test.nomi:slash_joined	ran
 04-scalars-and-text/words_and_lines_test.nomi:count_non_empty_lines	ran
 04-scalars-and-text/words_and_lines_test.nomi:sum_numbers	ran

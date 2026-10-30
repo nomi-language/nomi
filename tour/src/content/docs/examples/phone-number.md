@@ -33,7 +33,7 @@ pub fn clean(phrase: String) -> Result<String, Error> {
 
     if Iter.any(codepoints, Codepoint.is_letter) { return Err(.Letters) }
 
-    if !Iter.all(codepoints, fn cp -> Codepoint.is_digit(cp) or is_separator(cp)) {
+    if not Iter.all(codepoints, fn cp -> Codepoint.is_digit(cp) or is_separator(cp)) {
         return Err(.Punctuation)
     }
 

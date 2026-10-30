@@ -506,7 +506,7 @@ test "a transaction inside sql.with_connection commits before the close" {
 // `defer` cannot assert, so a connection left open traps here, which fails
 // the test as a failed cleanup.
 fn expect_closed(fake: Fake) {
-    if !Fake.is_closed(fake) {
+    if not Fake.is_closed(fake) {
         zero = Iter.count([])
         _ = 1 / zero
     }

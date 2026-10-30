@@ -169,7 +169,8 @@ A bare `dbg` prints the value and passes it on. A
 [`?`](/pattern-matching/#passing-failures-up) after a stage unwraps its
 [`Maybe`](/reference/maybe/) or [`Result`](/reference/results/). An
 [assertion](/testing/#assertions) can start a pipeline, and `if` and `case`
-can take the piped value.
+can take the piped value. A stage that starts with `not` negates the stage's
+result: `name |> not String.is_empty()` is `not String.is_empty(name)`.
 
 A `?` unwraps a `Some` or an `Ok` and passes the value inside on. On `None`
 or `Err`, it returns that from the function straight away:

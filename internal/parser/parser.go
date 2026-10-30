@@ -1739,7 +1739,13 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 	defer p.leaveNested()
 	p.exprParses++
 	start := p.pos
-	left, err := p.parsePrefixWithPipeStop(stopAtPipe)
+	var left ast.Node
+	var err error
+	if !p.atEnd() && p.peek().Type == token.NOT && minPrec <= notOperandPrecedence {
+		left, err = p.parseNot(stopAtPipe)
+	} else {
+		left, err = p.parsePrefixWithPipeStop(stopAtPipe)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -1791,7 +1797,8 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 		}
 		// A postfix `!`, `Map.get(m, k)!`, unwraps the expression's Result
 		// or Maybe. It is written against the expression, on its line; a
-		// `!` that starts the next line is a negation.
+		// `!` that starts the next line is the prefix `!` parsePrefix
+		// rejects.
 		if bang := p.peek(); bang.Type == token.BANG && p.pos > 0 && p.tokens[p.pos-1].Line == bang.Line && postfixBangAllowed(p.tokens[p.pos-1]) {
 			p.advance()
 			left = &ast.Unwrap{Expr: left, Line: bang.Line, Col: bang.Col}
@@ -1967,6 +1974,8 @@ func (p *Parser) parsePipeRight(left ast.Node, pipeTok token.Token, leadingForRi
 		return p.parsePipeCaseStage(left, pipeTok, leadingForRight)
 	case !p.atEnd() && (p.peek().Type == token.THEN || p.peek().Type == token.TAP):
 		return p.parsePipeLambdaStage(left, pipeTok, leadingForRight)
+	case !p.atEnd() && p.peek().Type == token.NOT:
+		return p.parsePipeNotStage(left, pipeTok, leadingForRight)
 	default:
 		right, err := p.parseExpr(infixPrecedence(token.PIPE) + 1)
 		if err != nil {
@@ -1980,6 +1989,42 @@ func (p *Parser) parsePipeRight(left ast.Node, pipeTok token.Token, leadingForRi
 		}
 		return questionStages(pipeNode(left, right, pipeTok.Line, pipeTok.Col), tries), nil
 	}
+}
+
+// parsePipeNotStage parses `|> not stage`, the negation of the stage's
+// result: `x |> not String.is_empty()` is `not String.is_empty(x)`. The
+// stage is an ordinary stage, a call possibly unwrapped with `!`, or another
+// `not` stage; the pipe's Right is the ast.Unary over it.
+func (p *Parser) parsePipeNotStage(left ast.Node, pipeTok token.Token, leadingForRight []ast.Trivia) (ast.Node, error) {
+	tok := p.peek()
+	start := p.pos
+	p.advance() // consume NOT
+	var stage ast.Node
+	if !p.atEnd() && p.peek().Type == token.NOT {
+		inner, err := p.parsePipeNotStage(left, pipeTok, nil)
+		if err != nil {
+			return nil, err
+		}
+		stage = inner.(*ast.Binary).Right
+	} else {
+		right, err := p.parseExpr(infixPrecedence(token.PIPE) + 1)
+		if err != nil {
+			return nil, err
+		}
+		if _, tries := peelQuestions(right); len(tries) > 0 {
+			q := tries[0]
+			return nil, ParseError{Line: q.Line, Col: q.Col,
+				Message: "a `not` stage cannot end in `?`: the `?` would propagate the call's failure, not the negation's",
+				Hints:   []string{"propagate in a stage of its own and negate after it: `|> f()? |> then fn ok -> not ok`"}}
+		}
+		stage = right
+	}
+	not := &ast.Unary{Op: "not", Right: stage, Line: tok.Line, Col: tok.Col}
+	p.recordSpan(not, start)
+	for _, tr := range leadingForRight {
+		not.AddLeading(tr)
+	}
+	return pipeNode(left, not, pipeTok.Line, pipeTok.Col), nil
 }
 
 // peelQuestions takes the `?`s off a pipe stage: `x |> f()?` is the stage
@@ -2638,12 +2683,14 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		return p.parseTaggedStringInterp()
 
 	case token.BANG:
-		p.advance()
-		right, err := p.parseExpr(prefixPrecedence)
-		if err != nil {
-			return nil, err
-		}
-		return &ast.Unary{Op: "!", Right: right, Line: tok.Line, Col: tok.Col}, nil
+		return nil, errorAt(tok.Line, tok.Col, "Nomi spells logical not `not`: write `not x`, not `!x`")
+
+	case token.NOT:
+		// parseExpr reads a `not` where it may stand; here it is the operand
+		// of an operator that binds tighter than it.
+		return nil, ParseError{Line: tok.Line, Col: tok.Col,
+			Message: "`not` binds looser than comparisons and arithmetic, so it cannot be their operand",
+			Hints:   []string{"put the negation in parentheses: `a == (not b)`, `&(not f(&1))`"}}
 
 	case token.ASSERT, token.REFUTE:
 		return p.parseAssertion()
@@ -3315,12 +3362,35 @@ func (p *Parser) skipSeparatorsOnly() {
 //	.. ..=                = 7
 //	+ - ||| ^^^           = 8
 //	* / % &&& <<< >>>     = 9
-//	unary ! - ~~~         = 10
+//	unary - ~~~           = 10
+//
+// Prefix `not` sits between `and` and `==`, as in Python: its operand is
+// everything that binds at least as tightly as `==` (notOperandPrecedence),
+// so `not a == b` is `not (a == b)`, `not x |> f()` is `not (x |> f())`, and
+// `not a and b` is `(not a) and b`. It stands only where such an operand
+// could: alone, or as an operand of `and`, `or` or another `not`. As an
+// operand of a tighter operator (`a == not b`, `-not x`) it is an error that
+// asks for parentheses.
 //
 // The bitwise operators sit where Go puts them: `&&&` and the shifts with
 // `*`, `|||` and `^^^` with `+`, so `x &&& mask == 0` is `(x &&& mask) == 0`
 // and `hi <<< 8 ||| lo` is `(hi <<< 8) ||| lo`.
 const prefixPrecedence = 10
+
+// notOperandPrecedence is the minimum infix precedence `not`'s operand
+// consumes: `==`'s.
+const notOperandPrecedence = 4
+
+// parseNot parses `not operand`.
+func (p *Parser) parseNot(stopAtPipe bool) (ast.Node, error) {
+	tok := p.peek()
+	p.advance() // consume NOT
+	right, err := p.parseExprWithPipeStop(notOperandPrecedence, stopAtPipe)
+	if err != nil {
+		return nil, err
+	}
+	return &ast.Unary{Op: "not", Right: right, Line: tok.Line, Col: tok.Col}, nil
+}
 
 // shiftRightAt reports whether the tokens from i are `>>>`: three `>` on one
 // line with nothing between them. The lexer leaves each `>` its own token,
@@ -5735,7 +5805,7 @@ func isTurbofishCallable(left ast.Node) bool {
 
 // postfixBangAllowed reports whether a `!` right after prev can be the
 // postfix unwrap: prev ends an operand. After an operator or an opening
-// bracket a `!` is a negation.
+// bracket a `!` is the prefix `!` parsePrefix rejects.
 func postfixBangAllowed(prev token.Token) bool {
 	switch prev.Type {
 	case token.IDENT, token.TYPE_IDENT, token.RPAREN, token.RBRACKET, token.RBRACE, token.BANG, token.QUESTION,

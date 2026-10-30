@@ -1962,3 +1962,20 @@ not `Int.bitwise_or(Int.shift_left(value, 7), Int.bitwise_and(byte, 0x7F))`.
 The functions are for passing as values (`Iter.reduce(flags, Int.bitwise_or,
 from: 0)`). The shifts and `&&&` bind like `*`, so a shift count that is a sum
 or product takes parentheses: `byte >>> (7 - i) &&& 1`.
+
+## 37. Negate with `!=`, `refute` and `Iter.reject` before `not`
+
+`not` takes everything down to `==`, so `not a == b` reads as `a != b` and is
+best written that way. An assertion that something is false is `refute x`,
+not `assert not x`. A predicate passed to `Iter.filter` only to be negated is
+`Iter.reject`:
+
+```nomi
+fresh = candidates |> Iter.reject(&Set.contains(seen, &1))
+```
+
+not `Iter.filter(fn c -> not Set.contains(seen, c))`. Elsewhere a negated
+call reads well as a `not` pipe stage when the value is already flowing
+through a pipeline (`name |> String.trim() |> not String.is_empty()`), and as
+a plain `not f(x)` otherwise. A capture's body cannot start with `not`; when
+`Iter.reject` does not fit, write `&(not f(&1))`.

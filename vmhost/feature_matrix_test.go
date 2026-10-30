@@ -231,6 +231,8 @@ var mxFeatures = []mxFeature{
 	{name: "tuple", typ: "#(Int, String)", expr: `#(1, "a")`, want: `#(1, "a")`},
 	{name: "record", typ: "#{a: Int, b: String}", expr: `#{a: 1, b: "x"}`, want: `#{a: 1, b: "x"}`},
 	{name: "range", typ: "Range<Int>", expr: "1..4", want: "1..4"},
+	{name: "not", typ: "Bool", expr: `not 1 == 2 and not ([1] |> Iter.is_empty())`, want: "True"},
+	{name: "not stage", typ: "Bool", expr: `"" |> not String.contains("x")`, want: "True"},
 	{name: "bitwise operators", typ: "Int", expr: "(12 &&& 10 ||| 1 <<< 4) ^^^ ~~~0 >>> 1", want: "-25"},
 	{name: "byte bitwise operators", typ: "Byte", expr: "~~~Int.to_byte(15)! &&& Int.to_byte(255)!", want: "240"},
 
@@ -376,7 +378,7 @@ var mxFeatures = []mxFeature{
 	{name: "vector get!", typ: "String", expr: `Vector.get(#["a", "b"], 1)!`, want: `"b"`, tags: tagCall},
 	{name: "result bang", decls: mxHalf, typ: "Int", expr: `8 |> half()! |> half()!`, want: "2", tags: tagCall},
 	{name: "list contains", typ: "Bool", expr: `List.contains(["a", "b"], "b")`, want: "True", tags: tagCall},
-	{name: "contains bound", decls: mxHolds, typ: "Bool", expr: `has(%{"k" => 1}, "k") and !has(#[1, 2], 3)`,
+	{name: "contains bound", decls: mxHolds, typ: "Bool", expr: `has(%{"k" => 1}, "k") and not has(#[1, 2], 3)`,
 		want: "True", tags: tagCall},
 
 	// Iter chains.

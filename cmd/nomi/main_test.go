@@ -1834,7 +1834,7 @@ func TestTestCommand_AssertionFailureShowsNegatedPredicateInput(t *testing.T) {
 
 test "fails" {
   value: Maybe<Int> = None
-  assert !Maybe.is_none(value)
+  assert not Maybe.is_none(value)
 }
 `)
 	out, err := runNomi(t, cacheRoot, "test", dir)

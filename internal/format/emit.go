@@ -3603,10 +3603,15 @@ func precedence(op string) int {
 	return 100
 }
 
-// unaryPrecedence is the binding level of unary `-`, `!` and `~~~` (parser's
+// unaryPrecedence is the binding level of unary `-` and `~~~` (parser's
 // prefixPrecedence). It's greater than any binary precedence, so any
 // binary child of a unary needs parenthesizing.
 const unaryPrecedence = 10
+
+// notOperandPrecedence is the loosest operator `not`'s operand holds bare
+// (the parser's notOperandPrecedence): `not a == b` negates the comparison,
+// and an `and` or `or` under a `not` keeps its parentheses.
+const notOperandPrecedence = 4
 
 // follower is the token written straight after an operand whose
 // parentheses the formatter may drop, when that token can join a bare
@@ -3792,9 +3797,13 @@ func continuesLine(op string) bool {
 	return false
 }
 
-// emitUnary writes a unary operation. Unary binds tighter than any binary,
-// so any binary operand is parenthesized.
+// emitUnary writes a unary operation. `-` and `~~~` bind tighter than any
+// binary, so any binary operand is parenthesized; `not`, a keyword, is
+// followed by a space and holds everything down to `==` bare.
 func emitUnary(v *ast.Unary, next follower) Doc {
+	if v.Op == "not" {
+		return Concat(Text("not "), emitOperand(v.Right, notOperandPrecedence, next))
+	}
 	return Concat(Text(v.Op), emitOperand(v.Right, unaryPrecedence, next))
 }
 
@@ -3868,7 +3877,7 @@ func emitCapture(v *ast.Capture) Doc {
 
 // captureBody writes a capture's body, keeping the parentheses of a body
 // that is a parenthesized expression, possibly under postfix `!` or `?`
-// marks (`&("")!`) or a prefix operator (`&!(x)`): without them the body
+// marks (`&("")!`): without them the body
 // would not start with `(`, a call or a literal, which is what a capture's
 // `&` is written against.
 func captureBody(n ast.Node) Doc {
@@ -3885,16 +3894,12 @@ func captureBody(n ast.Node) Doc {
 		if v.Expr != nil && groupedHead(v.Expr) {
 			return Concat(captureBody(v.Expr), Text("?"))
 		}
-	case *ast.Unary:
-		if groupedHead(v.Right) {
-			return Concat(Text(v.Op), captureBody(v.Right))
-		}
 	}
 	return emit(n)
 }
 
 // groupedHead reports whether n is a parenthesized expression, possibly
-// under postfix `!` and `?` marks and prefix operators.
+// under postfix `!` and `?` marks.
 func groupedHead(n ast.Node) bool {
 	switch v := n.(type) {
 	case *ast.GroupedExpr:
@@ -3903,8 +3908,6 @@ func groupedHead(n ast.Node) bool {
 		return groupedHead(v.Expr)
 	case *ast.TryOp:
 		return v.Expr != nil && groupedHead(v.Expr)
-	case *ast.Unary:
-		return groupedHead(v.Right)
 	}
 	return false
 }
