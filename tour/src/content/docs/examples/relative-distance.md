@@ -41,7 +41,7 @@ fn search(
         |> Iter.filter(&(!Set.contains(seen, &1)))
         |> Iter.to_set()
 
-    if Set.size(next) == 0 {
+    if Iter.is_empty(next) {
         None
     } else {
         search(next, Set.union(seen, next), distance + 1, relatives, to)

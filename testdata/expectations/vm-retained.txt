@@ -2314,6 +2314,7 @@ exercism/bank-account/bank_account.nomi:Request.inspect	ran
 exercism/bank-account/bank_account.nomi:answer	ran
 exercism/bank-account/bank_account.nomi:ask	ran
 exercism/bank-account/bank_account.nomi:ask	ran
+exercism/bank-account/bank_account.nomi:closed	ran
 exercism/bank-account/bank_account.nomi:deposited	ran
 exercism/bank-account/bank_account.nomi:handle	ran
 exercism/bank-account/bank_account.nomi:opened	ran
@@ -2531,12 +2532,9 @@ exercism/grade-school/grade_school_test.nomi:enroll	ran
 exercism/grains/grains.nomi:grains_on	ran
 exercism/grains/grains.nomi:square	ran
 exercism/grains/grains.nomi:total	ran
-exercism/grep/grep.nomi:Options.file_names default	ran
-exercism/grep/grep.nomi:Options.ignore_case default	ran
-exercism/grep/grep.nomi:Options.inspect	ran
-exercism/grep/grep.nomi:Options.invert default	ran
-exercism/grep/grep.nomi:Options.line_numbers default	ran
-exercism/grep/grep.nomi:Options.whole_line default	ran
+exercism/grep/grep.nomi:Flag.equal	ran
+exercism/grep/grep.nomi:Flag.hash	ran
+exercism/grep/grep.nomi:Flag.inspect	ran
 exercism/grep/grep.nomi:grep	ran
 exercism/grep/grep.nomi:matches	ran
 exercism/grep/grep.nomi:search	ran
@@ -2684,6 +2682,7 @@ exercism/matrix/matrix.nomi:Matrix.parse	ran
 exercism/matrix/matrix.nomi:Matrix.row	ran
 exercism/matrix/matrix.nomi:parse_row	ran
 exercism/meetup/meetup.nomi:Week.inspect	ran
+exercism/meetup/meetup.nomi:`!` failure Error	ran
 exercism/meetup/meetup.nomi:days_on	ran
 exercism/meetup/meetup.nomi:meetup	ran
 exercism/meetup/meetup.nomi:teenth	ran
@@ -2995,6 +2994,7 @@ exercism/robot-name/robot_name.nomi:Factory.reset	ran
 exercism/robot-name/robot_name.nomi:Robot.inspect	ran
 exercism/robot-name/robot_name.nomi:Robot.name	ran
 exercism/robot-name/robot_name.nomi:names	ran
+exercism/robot-name/robot_name_test.nomi:`!` failure Error	ran
 exercism/robot-name/robot_name_test.nomi:is_well_formed	ran
 exercism/robot-name/robot_name_test.nomi:names	ran
 exercism/robot-simulator/robot_simulator.nomi:Direction.inspect	ran

@@ -80,7 +80,7 @@ impl Reactor {
         Ok(#{
             ..reactor,
             values: Map.put(reactor.values, name, value_of(cell, reactor.values)),
-            computed: List.concat(reactor.computed, [cell]),
+            computed: [..reactor.computed, cell],
         })
     }
 
@@ -132,12 +132,10 @@ impl Reactor {
     /// `reactor` without the callback `callback` on `cell`; the same
     /// reactor when it is not there.
     pub fn remove_callback(reactor: Reactor, cell: String, callback: String) -> Reactor {
-        case Map.get(reactor.callbacks, callback) {
-            Some(watched) when watched == cell ->
-                #{..reactor, callbacks: Map.remove(reactor.callbacks, callback)}
-
-            _ ->
-                reactor
+        if Map.get(reactor.callbacks, callback) == Some(cell) {
+            #{..reactor, callbacks: Map.remove(reactor.callbacks, callback)}
+        } else {
+            reactor
         }
     }
 }

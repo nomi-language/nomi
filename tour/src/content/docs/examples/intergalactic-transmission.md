@@ -65,9 +65,10 @@ fn bits(byte: Int) -> Iter<Int> {
     Iter.map(0..8, fn i -> Int.shift_right(byte, 7 - i) |> Int.bitwise_and(1))
 }
 
-/// The number whose bits, most significant first, are `bits`.
+/// The number whose bits, most significant first, are `bits`. Every bit is
+/// a 0 or a 1, so each is a digit of base 2.
 fn from_bits(bits: List<Int>) -> Int {
-    Iter.reduce(bits, fn n = 0, bit -> n * 2 + bit)
+    Int.from_digits(bits, 2)!
 }
 
 // FILE: intergalactic_transmission_test.nomi
@@ -179,7 +180,7 @@ test "decode received messages" {
 
 ## How it's written
 
-- Both directions work on a stream of bits rather than shifting a carry between bytes: `bits` answers a byte's eight bits most significant first, and `from_bits` folds a list of bits back into a number. `transmit` is `Iter.flat_map(bits)`, `Iter.chunks(7)` and one byte per chunk; `receive` checks and strips each byte, `Iter.flatten`s the data bits and reads them back eight at a time.
+- Both directions work on a stream of bits rather than shifting a carry between bytes: `bits` answers a byte's eight bits most significant first, and `from_bits` reads a list of bits back as a number, `Int.from_digits(bits, 2)!`, whose `None` would mean a digit other than 0 or 1. `transmit` is `Iter.flat_map(bits)`, `Iter.chunks(7)` and one byte per chunk; `receive` checks and strips each byte, `Iter.flatten`s the data bits and reads them back eight at a time.
 - The last chunk of a message may be short. `transmit` shifts it left by what it lacks, which pads it with zeros, and its parity is the sum of its bits modulo 2, so padding needs no special case. `receive` drops a short last chunk, the padding the sender added.
 - A byte with odd parity is `Err("wrong parity")`, the canonical message, as grains and variable-length-quantity do with their one error. `Result.collect` stops at the first bad byte.
 - Bytes are `List<Int>` written in hex, as in variable-length-quantity, for the reason its Friction gives.

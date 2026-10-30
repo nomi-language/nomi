@@ -123,7 +123,7 @@ fn spread(
 
             spread(
                 points,
-                List.concat(new, rest),
+                [..new, ..rest],
                 Set.union(area, Iter.to_set(new)),
                 Set.union(borders, touched),
             )

@@ -136,10 +136,7 @@ fn first_workday(year: Int, month: Int) -> Date {
 
 /// The last Monday to Friday of `quarter` in `year`.
 fn last_workday_of_quarter(year: Int, quarter: Int) -> Date {
-    Ok(last_month) = Date.new(year, quarter * 3, 1) else {
-        unreachable "every quarter ends in a month from 3 to 12"
-    }
-
+    last_month = Date.new(year, quarter * 3, 1)!
     last_day = last_month + Months(1) - Days(1)
 
     Some(found) =

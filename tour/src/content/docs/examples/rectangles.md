@@ -81,7 +81,7 @@ fn is_line_down(grid: Vector<Vector<String>>, column: Int, top: Int, bottom: Int
 /// The symbol at `row` and `column`, or `None` off the diagram: a line may
 /// be shorter than the others.
 fn symbol_at(grid: Vector<Vector<String>>, row: Int, column: Int) -> Maybe<String> {
-    grid |> Vector.get(row) |> Maybe.flat_map(&Vector.get(&1, column))
+    grid |> Vector.get(row)? |> Vector.get(column)
 }
 
 // FILE: rectangles_test.nomi
