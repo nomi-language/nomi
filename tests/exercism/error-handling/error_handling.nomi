@@ -51,8 +51,8 @@ pub fn sum_trusted_lines(reader: Reader) -> Result<Int, Error> {
 fn total(reader: Reader, read: (String) -> Result<Int, Error>) -> Result<Int, Error> {
     next = Reader.read_line(reader) |> Result.map_err(Error.Io)
 
-    case try next {
+    case next? {
         None -> Ok(0)
-        Some(line) -> Ok(try read(line) + try total(reader, read))
+        Some(line) -> Ok(read(line)? + total(reader, read)?)
     }
 }

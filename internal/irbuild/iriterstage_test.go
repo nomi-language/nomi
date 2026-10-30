@@ -26,7 +26,7 @@ fn main() {
   io.inspect([[1], [2, 3]] |> Iter.flatten())
   io.inspect([1, 2, 3, 4, 5] |> Iter.chunks(2) |> Iter.to_list())
   io.inspect([1, 1, 2, 1] |> Iter.chunk_by(fn x -> x) |> Iter.to_list())
-  io.inspect(Iter.empty?([]))
+  io.inspect(Iter.is_empty([]))
 }
 `
 
@@ -126,8 +126,8 @@ fn main() {
   io.inspect(Set.union(a, b))
   io.inspect(Set.intersection(a, b))
   io.inspect(Set.difference(a, b))
-  io.inspect(Set.subset?(%[1, 2], a))
-  io.inspect(Set.subset?(%[1, 9], a))
+  io.inspect(Set.is_subset(%[1, 2], a))
+  io.inspect(Set.is_subset(%[1, 9], a))
   io.inspect(Iter.to_set([5, 4, 5]))
   io.inspect(List.compare([1, 2, 3], [1, 2, 4]))
   io.inspect(List.compare([1, 2], [1, 2]))

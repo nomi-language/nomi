@@ -33,7 +33,7 @@ pub fn format(
         Display.to_string(amount),
         Currency.code(currency),
         Currency.minor_digits(currency),
-        Currency.iso?(currency),
+        Currency.is_iso(currency),
         display,
         accounting,
     )
@@ -52,7 +52,7 @@ pub fn parse(
         locale,
         Currency.code(currency),
         Currency.minor_digits(currency),
-        Currency.iso?(currency),
+        Currency.is_iso(currency),
         lenient,
     )
 
@@ -81,7 +81,7 @@ pub fn require_same(operation: String, a: Currency, b: Currency) -> Unit {
 }
 
 fn label(c: Currency) -> String {
-    if Currency.iso?(c) {
+    if Currency.is_iso(c) {
         Currency.code(c)
     } else {
         "${Currency.code(c)}:${Currency.minor_digits(c)}"

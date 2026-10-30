@@ -1032,7 +1032,7 @@ func (n *Unreachable) ReasonText() string {
 
 // ConcurrentBlock is `concurrent { body }` — the structured-
 // concurrency scope from spec §20. The body type-checks
-// like a lambda body (last expression is the value; `return` / `try`
+// like a lambda body (last expression is the value; `return` / `?`
 // unwind to the block boundary, not the enclosing fn). At runtime
 // `Task.spawn(fn -> ...)` calls inside this block spawn goroutines that
 // must all be awaited (or explicitly discarded via `_ = Task.await(t)`)
@@ -2470,9 +2470,13 @@ type Continue struct {
 func (*Continue) NodeType() string { return "Continue" }
 func (n *Continue) LineNum() int   { return n.Line }
 
-// TryOp is the 'try' keyword. Expr is nil only for the pipe-stage form
-// `value |> try`, where the piped value is supplied by the pipe's checker
-// and IR builder.
+// TryOp is a postfix `?`, `parse(text)?`: on an Ok or a Some its value is
+// the payload, and on an Err or a None the enclosing function, lambda or
+// test returns that value. Line and Col are the `?`'s position.
+//
+// Expr is nil for a `?` stage of a pipe, whose operand is the pipe's Left:
+// `text |> parse()?` is the pipe `text |> parse()` and then a `?` stage, and
+// so is the `?` of `|> then? fn v -> ...`.
 type TryOp struct {
 	TriviaCarrier
 	SpanCarrier

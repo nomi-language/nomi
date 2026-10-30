@@ -15,23 +15,23 @@ impl CustomSet<T> {
     }
 
     /// Whether `set` holds no values.
-    pub fn empty?(set: CustomSet<T>) -> Bool {
-        Iter.empty?(set.items)
+    pub fn is_empty(set: CustomSet<T>) -> Bool {
+        Iter.is_empty(set.items)
     }
 
     /// Whether `set` holds `element`.
-    pub fn contains?(set: CustomSet<T>, element: T) -> Bool where T: Equatable {
-        List.contains?(set.items, element)
+    pub fn contains(set: CustomSet<T>, element: T) -> Bool where T: Equatable {
+        List.contains(set.items, element)
     }
 
     /// Whether every value of `set` is in `other`.
-    pub fn subset?(set: CustomSet<T>, other: CustomSet<T>) -> Bool where T: Equatable {
-        Iter.all?(set.items, &CustomSet.contains?(other, &1))
+    pub fn is_subset(set: CustomSet<T>, other: CustomSet<T>) -> Bool where T: Equatable {
+        Iter.all(set.items, &CustomSet.contains(other, &1))
     }
 
     /// Whether `set` and `other` share no value.
-    pub fn disjoint?(set: CustomSet<T>, other: CustomSet<T>) -> Bool where T: Equatable {
-        !Iter.any?(set.items, &CustomSet.contains?(other, &1))
+    pub fn is_disjoint(set: CustomSet<T>, other: CustomSet<T>) -> Bool where T: Equatable {
+        !Iter.any(set.items, &CustomSet.contains(other, &1))
     }
 
     /// `set` with `element` in it.
@@ -42,14 +42,14 @@ impl CustomSet<T> {
     /// The values in both `set` and `other`.
     pub fn intersection(set: CustomSet<T>, other: CustomSet<T>) -> CustomSet<T> where T: Equatable {
         #CustomSet{
-            items: set.items |> Iter.filter(&CustomSet.contains?(other, &1)) |> Iter.to_list(),
+            items: set.items |> Iter.filter(&CustomSet.contains(other, &1)) |> Iter.to_list(),
         }
     }
 
     /// The values in `set` that are not in `other`.
     pub fn difference(set: CustomSet<T>, other: CustomSet<T>) -> CustomSet<T> where T: Equatable {
         #CustomSet{
-            items: set.items |> Iter.filter(&(!CustomSet.contains?(other, &1))) |> Iter.to_list(),
+            items: set.items |> Iter.filter(&(!CustomSet.contains(other, &1))) |> Iter.to_list(),
         }
     }
 

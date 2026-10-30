@@ -327,7 +327,7 @@ func endsInOpenLambda(n ast.Node) bool {
 	case *ast.Binary:
 		return endsInOpenLambda(v.Right)
 	case *ast.TryOp:
-		return v.Expr != nil && endsInOpenLambda(v.Expr)
+		return false
 	case *ast.Dbg:
 		return v.Expr != nil && endsInOpenLambda(v.Expr)
 	case *ast.Unwrap:
@@ -932,9 +932,9 @@ func emitNode(n ast.Node) Doc {
 		return emitTaggedString(v)
 	case *ast.TryOp:
 		if v.Expr == nil {
-			return Text("try")
+			return Text("?")
 		}
-		return Concat(Text("try "), emit(v.Expr))
+		return Concat(emit(v.Expr), Text("?"))
 	case *ast.Return:
 		if v.Value == nil {
 			return Text("return")
@@ -2998,6 +2998,21 @@ func emitThen(v *ast.Then) Doc {
 	return Concat(Text("then "), emitLambdaKeepingBraces(v.Lambda, true))
 }
 
+// emitThenQuestion renders a `then?` stage: a `then` stage and the `?`
+// stage after it.
+func emitThenQuestion(v *ast.Then) Doc {
+	if v.Capture != nil {
+		return Concat(Text("then? "), emit(v.Capture))
+	}
+	return Concat(Text("then? "), emitLambdaKeepingBraces(v.Lambda, true))
+}
+
+// isQuestionStage reports whether a pipe stage is a `?` stage.
+func isQuestionStage(stage ast.Node) bool {
+	try, ok := stage.(*ast.TryOp)
+	return ok && try.Expr == nil
+}
+
 // emitTap renders a `tap` stage, whose lambda keeps its braces as a `then`
 // stage's does.
 func emitTap(v *ast.Tap) Doc {
@@ -3849,19 +3864,13 @@ func emitOperand(child ast.Node, minPrec int, next follower) Doc {
 		if c.Op != "|>" {
 			return withDangling(c, emitBinary(c, next))
 		}
-		// `x |> f |> try` is written `x |> try f`, and `x |> try f < T > (y)`
-		// would try the call `f<T>(y)`.
+		// `x |> f()?` as an operand keeps its parentheses, as any pipe
+		// does.
 		if try, ok := c.Right.(*ast.TryOp); ok && try.Expr == nil {
 			return Concat(Text("("), emit(child), Text(")"))
 		}
 	case *ast.Unary:
 		return withDangling(c, emitUnary(c, next))
-	case *ast.TryOp:
-		// `try (f) < User > (x)` is `(try (f)) < User > (x)`; `try f<User>(x)`
-		// would try the call.
-		if c.Expr != nil {
-			return withDangling(c, Concat(Text("try "), emitOperand(c.Expr, tryOperandPrecedence, next)))
-		}
 	}
 	return emit(child)
 }
@@ -3940,7 +3949,7 @@ func isTypeName(id *ast.Ident) bool {
 	return id != nil && id.Name != "" && unicode.IsUpper(rune(id.Name[0]))
 }
 
-// tryOperandPrecedence is the binding level of `try`'s operand (the
+// tryOperandPrecedence is the binding level of `?`'s operand (the
 // parser's tryOperandPrecedence).
 const tryOperandPrecedence = 10
 
@@ -5840,6 +5849,17 @@ func emitPipeChainWithMode(n *ast.Binary, mode pipeStackMode) Doc {
 	parts = append(parts, emitWithTrivia(source))
 	for i := 0; i < len(steps); i++ {
 		step := steps[i]
+		if isQuestionStage(step) {
+			// A `?` stage is written against the stage before it.
+			parts = append(parts, Text("?"))
+			continue
+		}
+		if then, ok := step.(*ast.Then); ok && i+1 < len(steps) && isQuestionStage(steps[i+1]) {
+			// `|> then? fn v -> ...`.
+			parts = append(parts, Concat(sep, Text("|> "), emitWithTriviaDoc(then, emitThenQuestion(then))))
+			i++
+			continue
+		}
 		if i+1 < len(steps) {
 			if decorated, ok := emitDecoratedPipeStage(step, steps[i+1], i+2 < len(steps)); ok {
 				decorated = pipeDecoratedStageDoc(step, steps[i+1], decorated)
@@ -5963,6 +5983,17 @@ func emitPrefixedPipeParts(prefix Doc, source ast.Node, steps []ast.Node, forceS
 	parts = append(parts, prefix)
 	for i := 0; i < len(steps); i++ {
 		step := steps[i]
+		if isQuestionStage(step) {
+			// A `?` stage is written against the stage before it.
+			parts = append(parts, Text("?"))
+			continue
+		}
+		if then, ok := step.(*ast.Then); ok && i+1 < len(steps) && isQuestionStage(steps[i+1]) {
+			// `|> then? fn v -> ...`.
+			parts = append(parts, Nest(defaultIndent, Concat(sep, Text("|> "), emitWithTriviaDoc(then, emitThenQuestion(then)))))
+			i++
+			continue
+		}
 		if i+1 < len(steps) {
 			if decorated, ok := emitDecoratedPipeStage(step, steps[i+1], i+2 < len(steps)); ok {
 				decorated = pipeDecoratedStageDoc(step, steps[i+1], decorated)
@@ -6003,7 +6034,7 @@ func emitPrefixedPipeParts(prefix Doc, source ast.Node, steps []ast.Node, forceS
 }
 
 // decoratedStageLeading is the comments above a stage written with its
-// keyword before it, `|> try f()` or `|> case f() {`: the parser gives them
+// keyword before it, `|> f()?` or `|> case f() {`: the parser gives them
 // to the stage or, for `case` and `if`, to the keyword.
 func decoratedStageLeading(stage, keyword ast.Node) []ast.Trivia {
 	var leading []ast.Trivia
@@ -6046,9 +6077,9 @@ func pipeStageIsBlock(stage ast.Node) bool {
 
 // isKeywordStage reports whether a pipe stage is a keyword the piped value
 // feeds: an `if` with no condition, a `case` with no subject, or a bare
-// `try`, `dbg`, `assert` or `refute`. The parser builds `|> try dbg f()` as
-// the stages `f()`, `dbg`, `try`, so a keyword never decorates another
-// keyword: `try dbg` alone is not a stage.
+// `?`, `dbg`, `assert` or `refute`. The parser builds `|> dbg f()?` as
+// the stages `f()`, `?`, `dbg`, so a keyword never decorates another
+// keyword.
 func isKeywordStage(stage ast.Node) bool {
 	switch s := stage.(type) {
 	case *ast.If:
@@ -6066,26 +6097,21 @@ func isKeywordStage(stage ast.Node) bool {
 }
 
 // emitDecoratedPipeStage writes stage with the keyword stage after it as its
-// prefix (`|> try f()`); more says another stage follows the keyword.
+// prefix (`|> f()?`); more says another stage follows the keyword.
 func emitDecoratedPipeStage(stage ast.Node, keyword ast.Node, more bool) (Doc, bool) {
 	switch stage.(type) {
 	case *ast.Then, *ast.Tap:
 		// A keyword does not prefix a `then` or `tap` stage: `|> then fn v ->
-		// f(v)` and `|> try` stay two stages.
+		// f(v)` and a `?` stage stay two stages.
 		return nil, false
 	}
 	if isKeywordStage(stage) {
 		// A keyword stage is no condition or subject: `|> if { a } else
-		// { b }` then `|> case {`, or `|> dbg` then `|> try`, stay two
+		// { b }` then `|> case {`, or `|> dbg` then a `?` stage, stay two
 		// stages, as written.
 		return nil, false
 	}
 	switch kw := keyword.(type) {
-	case *ast.TryOp:
-		if kw.Expr != nil {
-			return nil, false
-		}
-		return Concat(Text("try "), emitStage(stage, more)), true
 	case *ast.If:
 		// `|> f() |> if {` and `|> if f() {` are the same stages; each
 		// stays as it was written (StagePrefix).

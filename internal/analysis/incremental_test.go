@@ -623,7 +623,7 @@ func rateProject() incrementalProject {
 fn main() {
     r = #Rate{per_unit: 4d}
     io.print(Decimal.to_string(2.5d * r))
-    io.print(Bool.to_string(String.contains?("x4", r)))
+    io.print(Bool.to_string(String.contains("x4", r)))
 }
 `,
 		"rate": `pub struct Rate {
@@ -637,8 +637,8 @@ impl Multiply<Rate, Decimal> for Decimal {
 }
 
 impl Contains<Rate> for String {
-    fn contains?(c: String, x: Rate) -> Bool {
-        String.contains?(c, Decimal.to_string(x.per_unit))
+    fn contains(c: String, x: Rate) -> Bool {
+        String.contains(c, Decimal.to_string(x.per_unit))
     }
 }
 `,
@@ -655,11 +655,11 @@ var rateEdits = []editStep{
 		"impl Multiply<Decimal, Rate> for Decimal {\n    fn multiply(lhs: Decimal, rhs: Decimal) -> Rate {\n        #Rate{per_unit: lhs * rhs}"),
 	restore("impl header back", "rate"),
 	replace("impl removed", "rate",
-		"impl Contains<Rate> for String {\n    fn contains?(c: String, x: Rate) -> Bool {\n        String.contains?(c, Decimal.to_string(x.per_unit))\n    }\n}\n", ""),
+		"impl Contains<Rate> for String {\n    fn contains(c: String, x: Rate) -> Bool {\n        String.contains(c, Decimal.to_string(x.per_unit))\n    }\n}\n", ""),
 	restore("impl back", "rate"),
 	replace("impl header names no local type", "rate",
-		"impl Contains<Rate> for String {\n    fn contains?(c: String, x: Rate) -> Bool {\n        String.contains?(c, Decimal.to_string(x.per_unit))",
-		"impl Contains<Decimal> for String {\n    fn contains?(c: String, x: Decimal) -> Bool {\n        String.contains?(c, Decimal.to_string(x))"),
+		"impl Contains<Rate> for String {\n    fn contains(c: String, x: Rate) -> Bool {\n        String.contains(c, Decimal.to_string(x.per_unit))",
+		"impl Contains<Decimal> for String {\n    fn contains(c: String, x: Decimal) -> Bool {\n        String.contains(c, Decimal.to_string(x))"),
 	// The program's orphan-impl error is about rate, and moves with it.
 	replace("body only, the orphan impl below moves", "rate", "        lhs * rhs.per_unit\n", "        per = rhs.per_unit\n        lhs * per\n"),
 	restore("impl header and body back", "rate"),

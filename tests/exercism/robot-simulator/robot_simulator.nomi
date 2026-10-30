@@ -48,7 +48,7 @@ impl Robot {
     /// does not know.
     pub fn move(robot: Robot, instructions: String) -> Result<Robot, Error> {
         Iter.reduce(instructions, fn result = Ok(robot), letter -> {
-            robot = try result
+            robot = result?
             step(robot, letter)
         })
     }

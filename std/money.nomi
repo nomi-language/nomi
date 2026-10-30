@@ -217,7 +217,7 @@ impl Money {
     //! assert Money.multiply_by(Money`999 JPY`, 0.08d) == Money`80 JPY`
     //! assert Money.multiply_by(Money`-10.05 EUR`, 0.5d) == Money`-5.02 EUR`
     //!
-    //! rate = try Float.to_decimal(0.0825, 4, RoundingMode.HalfEven)
+    //! rate = Float.to_decimal(0.0825, 4, RoundingMode.HalfEven)?
     //! assert Money.multiply_by(Money`40.00 USD`, rate) == Money`3.30 USD`
     //
     pub fn multiply_by(
@@ -255,11 +255,11 @@ impl Money {
     }
 
     /// Whether the amount is zero, at any scale and in any currency.
-    //! assert Money.zero?(Money`0.00 EUR`)
-    //! refute Money.zero?(Money`0.01 EUR`)
+    //! assert Money.is_zero(Money`0.00 EUR`)
+    //! refute Money.is_zero(Money`0.01 EUR`)
     //
-    pub fn zero?(money: Money) -> Bool {
-        Decimal.zero?(money.amount)
+    pub fn is_zero(money: Money) -> Bool {
+        Decimal.is_zero(money.amount)
     }
 
     /// The lesser of two amounts in one currency (ties return `a`): what a
@@ -307,13 +307,13 @@ impl Money {
         currency: Currency,
         lenient: Bool = False,
     ) -> Result<Money, NumberParseError> {
-        amount = try money_format.parse(text, locale, currency, lenient)
+        amount = money_format.parse(text, locale, currency, lenient)?
         Ok(#Money{amount, currency})
     }
 
     /// Whether the amount is the sum of no amounts, `Money.empty_sum()`.
-    fn empty?(money: Money) -> Bool {
-        money.currency == Currency`XXX` and Decimal.zero?(money.amount)
+    fn is_empty(money: Money) -> Bool {
+        money.currency == Currency`XXX` and Decimal.is_zero(money.amount)
     }
 }
 
@@ -325,9 +325,9 @@ impl Add<Money, Money> for Money {
     //! assert Money`12.50 EUR` + Money`0.75 EUR` == Money`13.25 EUR`
     //
     fn add(lhs: Money, rhs: Money) -> Money {
-        if Money.empty?(lhs) {
+        if Money.is_empty(lhs) {
             rhs
-        } else if Money.empty?(rhs) {
+        } else if Money.is_empty(rhs) {
             lhs
         } else {
             money_format.require_same("Money.add", lhs.currency, rhs.currency)
@@ -342,7 +342,7 @@ impl Subtract<Money, Money> for Money {
     //! assert Money`12.50 EUR` - Money`20 EUR` == Money`-7.50 EUR`
     //
     fn subtract(lhs: Money, rhs: Money) -> Money {
-        if Money.empty?(rhs) {
+        if Money.is_empty(rhs) {
             lhs
         } else {
             money_format.require_same("Money.subtract", lhs.currency, rhs.currency)
@@ -401,7 +401,7 @@ impl Literal for Money {
     //! assert Money"12.50" == Err(#Error.NoCurrency{amount: "12.50"})
     //
     fn from_fragments(fragments: List<Fragment<String>>) -> Result<Money, Error> {
-        interpolated = Iter.any?(fragments, fn frag -> {
+        interpolated = Iter.any(fragments, fn frag -> {
             case frag {
                 .Static(_) -> False
                 .Dynamic(_) -> True
@@ -452,7 +452,7 @@ impl Display for Money {
     fn to_string(money: Money) -> String {
         currency = money.currency
 
-        if Currency.iso?(currency) {
+        if Currency.is_iso(currency) {
             "${money.amount} ${currency}"
         } else {
             "${money.amount} ${currency}:${Currency.minor_digits(currency)}"

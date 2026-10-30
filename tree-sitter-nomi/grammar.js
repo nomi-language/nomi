@@ -41,7 +41,7 @@ module.exports = grammar({
     $.attached_comment_test_prompt_marker,
     $.attached_comment_test_line_prompt,
     $._attached_test_prompt_group_end,
-    // Zero-width, before the operand of `dbg`, `try`, `return`, `break` and
+    // Zero-width, before the operand of `dbg`, `return`, `break` and
     // `todo`, and before `unreachable`'s reason, when that operand starts on the keyword's line. The Go parser
     // ends the statement at a line break after the keyword, so `n |> dbg`
     // followed by a line `same = dbg n` is two statements, not `dbg same`.
@@ -1007,7 +1007,7 @@ module.exports = grammar({
     // so it is parsed from `_lambda_body_expression`, which has no pipe;
     // braces keep a pipe inside it. `x |> then &f(a, &1)` applies a
     // capture, which ends with its body.
-    then_stage: $ => seq('then', choice(
+    then_stage: $ => seq('then', optional($.question), choice(
       field('lambda', alias($._then_lambda, $.lambda)),
       field('capture', $.capture),
     )),
@@ -1062,10 +1062,10 @@ module.exports = grammar({
       $.field_access,
       $.type_field_access,
       alias($.lambda_body_unwrap_expression, $.unwrap_expression),
+      alias($.lambda_body_try_expression, $.try_expression),
       $.lambda_body_binary_expression,
       $.lambda_body_range_expression,
       $.lambda_body_unary_expression,
-      $.try_expression,
       $.dbg_expression,
       $.todo_expression,
       $.unreachable_expression,
@@ -2016,10 +2016,6 @@ module.exports = grammar({
     unary_expression: $ => prec(10, choice(seq('!', $._expression), seq('-', $._expression))),
     lambda_body_unary_expression: $ => prec(10, choice(seq('!', $._lambda_body_expression), seq('-', $._lambda_body_expression))),
     pipe_expression: $ => prec.left(6, seq($._expression, '|>', choice($.bare_assertion, $.assertion, $._expression, $.pipe_if_expression, $.then_stage, $.tap_stage))),
-    // Error propagation. Prefix `try expr` unwraps one postfix-level operand;
-    // bare `try` is also valid as a pipe stage (`value |> try`), where the
-    // previous pipe value supplies the operand.
-    try_expression: $ => prec.right(10, seq('try', optional(seq($._same_line, field('value', $._expression))))),
     dbg_expression: $ => prec.right(1, seq('dbg', optional(seq($._same_line, field('value', $._expression))))),
     // A placeholder for code not yet written: `todo` or `todo "reason"`. The
     // reason is a string literal; the compiler rejects an interpolated one.
@@ -2163,6 +2159,12 @@ module.exports = grammar({
     unwrap_expression: $ => prec(12, seq(field('value', $._expression), $.bang)),
     lambda_body_unwrap_expression: $ => prec(12, seq(field('value', $._lambda_body_expression), $.bang)),
     bang: _ => token.immediate('!'),
+    // A postfix `?`, `parse(text)?`: on an Ok or a Some the payload, and on
+    // an Err or a None the enclosing function returns it. It binds as a `!`
+    // does. In a pipe, `x |> f()?` reads the `?` against the stage.
+    try_expression: $ => prec(12, seq(field('value', $._expression), $.question)),
+    lambda_body_try_expression: $ => prec(12, seq(field('value', $._lambda_body_expression), $.question)),
+    question: _ => token.immediate('?'),
 
     field_access: $ => choice(
       prec(12, seq($.type_identifier, token.immediate('.'), choice($._field_identifier, $.integer))),
@@ -2181,7 +2183,7 @@ module.exports = grammar({
 
     // Identifiers
     _field_identifier: $ => prec(1, $.identifier),
-    identifier: $ => /[a-z_][a-zA-Z0-9_]*\??/,
+    identifier: $ => /[a-z_][a-zA-Z0-9_]*/,
     // `&1`, `&2`, ...: a parameter of the capture around it.
     placeholder: $ => /&[1-9][0-9]*/,
 
@@ -2202,6 +2204,7 @@ module.exports = grammar({
     _capture_body: $ => prec(10, choice(
       $.call_expression,
       $.unwrap_expression,
+      $.try_expression,
       $.paren_expression,
       $.struct_construction,
       $.anon_struct,

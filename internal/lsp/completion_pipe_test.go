@@ -135,30 +135,11 @@ func TestCompletion_PipeKeywordStages(t *testing.T) {
 	labelsBefore(t, items, "lib.shout", "dbg")
 }
 
-// `try` is a stage only over a Result or a Maybe, so it is offered when the
+// `?` is a stage only over a Result or a Maybe, so it is offered when the
 // piped value is one, or when its type is not known, and not otherwise.
-func TestCompletion_PipeOffersTryOnlyWhereItApplies(t *testing.T) {
-	tests := []struct {
-		name, src string
-		offered   bool
-	}{
-		{"a Result", "fn f(r: Result<Int, String>) -> Result<Int, String> {\n    n = r |> " + cursorMark + "\n    Ok(n)\n}\n", true},
-		{"a Maybe", "fn f(m: Maybe<Int>) -> Maybe<Int> {\n    n = m |> " + cursorMark + "\n    Some(n)\n}\n", true},
-		{"a call returning a Maybe", "fn f(s: String) -> Maybe<Int> {\n    n = s |> String.to_int() |> " + cursorMark + "\n    Some(n)\n}\n", true},
-		{"an unknown type", "fn f() -> Maybe<Int> {\n    n = nope |> " + cursorMark + "\n    Some(n)\n}\n", true},
-		{"an Int", "fn f(n: Int) -> Int {\n    n |> " + cursorMark + "\n}\n", false},
-		{"a String", "fn f(s: String) -> String {\n    s |> " + cursorMark + "\n}\n", false},
-		{"a List", "fn f(xs: List<Int>) -> Int {\n    xs |> " + cursorMark + "\n}\n", false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			items := complete(t, tt.src)
-			labelsInclude(t, items, "dbg")
-			if tt.offered {
-				labelsInclude(t, items, "try")
-			} else {
-				labelsExclude(t, items, "try")
-			}
-		})
-	}
+// A `?` is written against a stage, so the pipe offers no `?`.
+func TestCompletion_PipeOffersNoTry(t *testing.T) {
+	items := complete(t, "fn f(r: Result<Int, String>) -> Result<Int, String> {\n    n = r |> "+cursorMark+"\n    Ok(n)\n}\n")
+	labelsInclude(t, items, "dbg", "then")
+	labelsExclude(t, items, "try")
 }

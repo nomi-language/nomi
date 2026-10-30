@@ -48,7 +48,7 @@ func rangeHost(contains bool) hostFn {
 		}
 		cmp, ok := args[2].(*functionValue)
 		if !ok || cmp == nil || cmp.body == nil || cmp.arity != 2 {
-			return nil, fmt.Errorf("vm: Range.contains? requires a binary comparator")
+			return nil, fmt.Errorf("vm: Range.contains requires a binary comparator")
 		}
 		var compareErr error
 		held := rt.RangeContains(nil, r, args[1], func(_ *rt.Frame, a, b any) rt.Ordering {

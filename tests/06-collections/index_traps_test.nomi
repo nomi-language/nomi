@@ -10,7 +10,7 @@ test "an unwrapped Vector.get traps on an index past the end" {
         |> compiler.run()
 
     assert Err(message) = result
-    assert String.contains?(message, "line 2: `Vector.get(#[1, 2, 3, 4, 5], 7)` found nothing")
+    assert String.contains(message, "line 2: `Vector.get(#[1, 2, 3, 4, 5], 7)` found nothing")
 }
 
 test "an unwrapped Vector.get traps on a negative index" {
@@ -23,7 +23,7 @@ test "an unwrapped Vector.get traps on a negative index" {
         |> compiler.run()
 
     assert Err(message) = result
-    assert String.contains?(message, "line 2: `Vector.get(#[1, 2], -1)` found nothing")
+    assert String.contains(message, "line 2: `Vector.get(#[1, 2], -1)` found nothing")
 }
 
 test "vector set traps on an index outside the vector" {
@@ -36,7 +36,7 @@ test "vector set traps on an index outside the vector" {
         |> compiler.run()
 
     assert Err(message) = result
-    assert String.contains?(message, "line 2: index 1 is out of range for a Vector of length 1")
+    assert String.contains(message, "line 2: index 1 is out of range for a Vector of length 1")
 }
 
 test "an unwrapped Bytes.get traps on an index outside the buffer" {
@@ -50,10 +50,7 @@ test "an unwrapped Bytes.get traps on an index outside the buffer" {
 
     assert Err(message) = result
 
-    assert String.contains?(
-        message,
-        "line 2: `Bytes.get(String.to_bytes(\"hi\"), 2)` found nothing",
-    )
+    assert String.contains(message, "line 2: `Bytes.get(String.to_bytes(\"hi\"), 2)` found nothing")
 }
 
 test "an index trap inside a std call is reported at the program's call" {
@@ -67,7 +64,7 @@ test "an index trap inside a std call is reported at the program's call" {
         |> compiler.run()
 
     assert Err(message) = result
-    assert String.contains?(message, "line 3: index 1 is out of range for a Vector of length 1")
+    assert String.contains(message, "line 3: index 1 is out of range for a Vector of length 1")
 }
 
 test "get answers None where its unwrapping traps" {
@@ -85,7 +82,7 @@ test "list remove_at traps on an index outside the list" {
         |> compiler.run()
 
     assert Err(message) = result
-    assert String.contains?(message, "line 2: index 3 is out of range for a List of length 3")
+    assert String.contains(message, "line 2: index 3 is out of range for a List of length 3")
 }
 
 test "an unwrapped Map.get traps on a missing key and names the call" {
@@ -98,5 +95,5 @@ test "an unwrapped Map.get traps on a missing key and names the call" {
         |> compiler.run()
 
     assert Err(message) = result
-    assert String.contains?(message, "line 2: `Map.get(%{\"a\" => 1}, \"z\")` found nothing")
+    assert String.contains(message, "line 2: `Map.get(%{\"a\" => 1}, \"z\")` found nothing")
 }

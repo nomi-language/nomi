@@ -17,6 +17,6 @@ pub fn parsed(text: String) -> Int {
 }
 
 pub fn odd(n: Int) -> Bool {
-    !Result.ok?(half(n))
+    !Result.is_ok(half(n))
     // <- operator
 }

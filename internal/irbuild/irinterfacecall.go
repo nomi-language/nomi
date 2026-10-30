@@ -112,7 +112,7 @@ func (bl *irScalarBuilder) concreteInterfacePlan(t *ast.Call, args irQualArgs, d
 			return p
 		}
 		if defs := bl.g.instImpls[d.nomi][recv]; len(defs) > 0 {
-			// `Holds.holds?(b, 1)` where Box implements Holds at several
+			// `Holds.holds(b, 1)` where Box implements Holds at several
 			// type arguments: the call's own.
 			impl, _ = bl.pickInstImpl(t, defs, method, args)
 		}

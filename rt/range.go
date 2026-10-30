@@ -14,7 +14,7 @@ package rt
 //
 // and a range literal desugars to exactly that:
 // `ranges.Range{start, end: Some(e) | None, inclusive}` and nothing else. Every
-// operation over it — `contains?`, `bounded?`, `known_count`, `each_while` — is
+// operation over it — `contains`, `is_bounded`, `known_count`, `each_while` — is
 // an ordinary Nomi body over those three fields plus one interface method on the
 // element type. So there is no interval tree here, no normalization, and no
 // representation decision beyond field-for-field transcription.
@@ -47,7 +47,7 @@ package rt
 //	steps Discrete.steps_between    known_count
 //	step  Steppable.step_by         step_by
 //
-// `bounded?` takes none, which is the observable half of "a Range value needs no
+// `is_bounded` takes none, which is the observable half of "a Range value needs no
 // dictionary at all": it is `case r.end` and nothing more.
 //
 // # Every function here is std's own body with the recursion flattened
@@ -97,7 +97,7 @@ type Range[T any] struct {
 
 // --- queries, which need no Discrete ----------------------------------------
 
-// RangeContains is `Range.contains?` — `n >= start and n <= end` for an
+// RangeContains is `Range.contains` — `n >= start and n <= end` for an
 // inclusive range, `n >= start and n < end` for an exclusive one, and `n >=
 // start` alone when there is no upper bound.
 //
@@ -118,7 +118,7 @@ func RangeContains[T any](fr *Frame, r Range[T], n T, cmp func(fr *Frame, a, b T
 	return rank < 0
 }
 
-// RangeBounded is `Range.bounded?` — `case r.end { Some(_) -> True; None ->
+// RangeBounded is `Range.is_bounded` — `case r.end { Some(_) -> True; None ->
 // False }`.
 //
 // The one function here that takes no element method at all. See the header.

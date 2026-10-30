@@ -8,7 +8,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// Sibling FILES: a user's `test_helpers.has_diagnostic?(d, s)` reaching the
+// Sibling FILES: a user's `test_helpers.has_diagnostic(d, s)` reaching the
 // builder at all.
 //
 // # Where sibling files come from

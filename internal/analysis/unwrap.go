@@ -33,6 +33,15 @@ func (c *checker) unwrapBang(n *ast.Unwrap, expr ast.Node, ty Type) Type {
 		return nil
 	}
 	if et, ok := resolveTypeVar(ty).(*EnumType); ok && isTryOperandName(et.Name) && len(et.TypeArgs) > 0 {
+		if n.Line > 0 {
+			c.fa.References[Pos{Line: n.Line, Col: n.Col}] = &Symbol{
+				Name:  "!",
+				Kind:  SymbolTryOp,
+				Pos:   Pos{Line: n.Line, Col: n.Col},
+				Span:  1,
+				TryOp: &TryOpInfo{InputTy: et, Bang: true},
+			}
+		}
 		return et.TypeArgs[0]
 	}
 	source := UnwrapSource(expr)

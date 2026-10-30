@@ -100,7 +100,7 @@ func (c *checker) checkRepeatedKeys(nodes []ast.Node) {
 //   - a variant with no payload (`None`, `Direction.North`,
 //     `.North`), and a variant constructor applied to constants
 //     (`Some(1)`, `.Move(1, 2)`), of an enum with no `impl Equatable` of
-//     its own or a std enum. A hand-written `equal?` decides equality for
+//     its own or a std enum. A hand-written `equal` decides equality for
 //     the others, and nothing about it is known here.
 //   - a tuple of constants.
 func (c *checker) constKey(n ast.Node) (canon, display string, ok bool) {

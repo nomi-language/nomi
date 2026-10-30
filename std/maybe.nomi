@@ -15,7 +15,7 @@ import {
 //!         .Some(v) -> v
 //!         .None -> 0
 //!     }
-//!     |> Int.equal?(42)
+//!     |> Int.equal(42)
 //
 pub enum Maybe<T> {
     Some T
@@ -24,10 +24,10 @@ pub enum Maybe<T> {
 
 impl Maybe<T> {
     /// Returns True when the value is Some.
-    //! assert Maybe.some?(Maybe.Some(3))
-    //! refute Maybe.some?(Maybe.None)
+    //! assert Maybe.is_some(Maybe.Some(3))
+    //! refute Maybe.is_some(Maybe.None)
     //
-    pub fn some?<T>(maybe: Maybe<T>) -> Bool {
+    pub fn is_some<T>(maybe: Maybe<T>) -> Bool {
         case maybe {
             Some(_) -> True
             None -> False
@@ -35,10 +35,10 @@ impl Maybe<T> {
     }
 
     /// Returns True when the value is None.
-    //! refute Maybe.none?(Maybe.Some(3))
-    //! assert Maybe.none?(Maybe.None)
+    //! refute Maybe.is_none(Maybe.Some(3))
+    //! assert Maybe.is_none(Maybe.None)
     //
-    pub fn none?<T>(maybe: Maybe<T>) -> Bool {
+    pub fn is_none<T>(maybe: Maybe<T>) -> Bool {
         case maybe {
             Some(_) -> False
             None -> True

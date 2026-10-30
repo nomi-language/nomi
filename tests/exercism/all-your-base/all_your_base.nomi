@@ -13,7 +13,7 @@ pub enum Error {
 pub fn rebase(input_base: Int, digits: List<Int>, output_base: Int) -> Result<List<Int>, Error> {
     if input_base < 2 { return Err(.InvalidInputBase) }
 
-    if Iter.any?(digits, fn d -> !Range.contains?(0..input_base, d)) { return Err(.InvalidDigit) }
+    if Iter.any(digits, fn d -> !Range.contains(0..input_base, d)) { return Err(.InvalidDigit) }
 
     if output_base < 2 { return Err(.InvalidOutputBase) }
 

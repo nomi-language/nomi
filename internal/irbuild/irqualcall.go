@@ -319,9 +319,9 @@ func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, ifac
 	if base == "" {
 		return no()
 	}
-	if iface == "Contains" && method == "contains?" {
-		// `Contains.contains?(set, x)`: each container's impl is the
-		// intrinsic its type-qualified call reaches (`Set.contains?`), so the
+	if iface == "Contains" && method == "contains" {
+		// `Contains.contains(set, x)`: each container's impl is the
+		// intrinsic its type-qualified call reaches (`Set.contains`), so the
 		// interface-qualified call is that call.
 		var plan *irQualPlan
 		switch base {
@@ -661,7 +661,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		return v, rk, mobile, ok
 	}
 	bl.qualPreResolve(ti, nil, true, method)
-	if method == "equal?" && len(t.Args) == 2 && (ti.Name == "List" || ti.Name == "Maybe" || ti.Name == "Result" || ti.Name == "Vector" || ti.Name == "Map") {
+	if method == "equal" && len(t.Args) == 2 && (ti.Name == "List" || ti.Name == "Maybe" || ti.Name == "Result" || ti.Name == "Vector" || ti.Name == "Map") {
 		if _, shadowed := bl.g.namedType(ti.Name); !shadowed {
 			return bl.containerEqualCall(t, ti.Name)
 		}
@@ -680,8 +680,8 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 			}
 		}
 	}
-	if ti.Name == "Equatable" && method == "equal?" && len(t.Args) == 2 && bl.g.stdModule != "" {
-		// `Equatable.equal?(a.max_age, b.max_age)` in a std body (a derived
+	if ti.Name == "Equatable" && method == "equal" && len(t.Args) == 2 && bl.g.stdModule != "" {
+		// `Equatable.equal(a.max_age, b.max_age)` in a std body (a derived
 		// impl's field over a `Maybe<Int>`): a std module holds no generic
 		// instance, and the container's equality is the structural
 		// comparison containerEqualCall lowers.
@@ -977,7 +977,7 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 				continue
 			}
 			if defs := bl.g.instImpls[d.ifaceName][k]; len(defs) > 1 {
-				// `Box.holds?(b, 1)` where Box implements Holds at several
+				// `Box.holds(b, 1)` where Box implements Holds at several
 				// type arguments: one of them, the call's own.
 				if d != defs[0] {
 					continue
@@ -996,7 +996,7 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 				continue
 			}
 			if impl := bl.g.dispatchedImpl(t); impl != nil && d.instArgs != nil && !blockWrites(d.decl, impl) {
-				// `String.contains?(s, "x")` beside the program's
+				// `String.contains(s, "x")` beside the program's
 				// `impl Contains<Rate> for String`: the receiver's other
 				// impls of the interface are std's, which the front end
 				// chose and the stdlib route answers.
@@ -1086,7 +1086,7 @@ func (bl *irScalarBuilder) siblingReceiverPlan(t *ast.Call, args irQualArgs, own
 		return nil
 	}
 	if _, undeclared := undeclaredRecvOwner(args.kinds[0]); undeclared && bl.g.stdModule == "" {
-		// `Contains.contains?(s, rate)`: a program's impl of a std
+		// `Contains.contains(s, rate)`: a program's impl of a std
 		// interface for a receiver no file declares, which the orphan
 		// rule admits through a type argument the program declares
 		// (`impl Contains<Rate> for String`), in whichever file writes it.

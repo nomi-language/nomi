@@ -143,14 +143,14 @@ impl Map<K, V> {
 
 impl Contains for Map<K, V> {
     /// True if `x` is a key of the map: a hash lookup. A value is not a key.
-    //! assert Map.contains?(%{"a" => 1}, "a")
-    //! refute Map.contains?(%{"a" => 1}, "z")
-    //! refute Map.contains?(%{"a" => "b"}, "b")
+    //! assert Map.contains(%{"a" => 1}, "a")
+    //! refute Map.contains(%{"a" => 1}, "z")
+    //! refute Map.contains(%{"a" => "b"}, "b")
     //! empty: Map<String, Int> = %{}
-    //! refute Map.contains?(empty, "a")
+    //! refute Map.contains(empty, "a")
     //
-    fn contains?(c: Map<K, V>, x: K) -> Bool {
-        Map.get(c, x) |> Maybe.some?()
+    fn contains(c: Map<K, V>, x: K) -> Bool {
+        Map.get(c, x) |> Maybe.is_some()
     }
 }
 
@@ -202,7 +202,7 @@ impl Equatable for Map<K, V> {
     // order-insensitively. Lets a record with a Map field `derive Equatable`.
     // Map is Hashable but intentionally not Comparable: there is no natural
     // total order for maps.
-    fn equal?(a: Map<K, V>, b: Map<K, V>) -> Bool {
+    fn equal(a: Map<K, V>, b: Map<K, V>) -> Bool {
         a == b
     }
 }

@@ -19,7 +19,7 @@ impl Matrix {
             text
             |> String.lines()
             |> Iter.map(parse_row)
-            |> try Result.collect()
+            |> Result.collect()?
 
         Ok(#Matrix{rows: Iter.to_vector(rows)})
     }

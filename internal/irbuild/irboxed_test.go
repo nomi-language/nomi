@@ -368,7 +368,7 @@ fn main() {
 	}
 }
 
-// `Equatable.equal?` on two interface values is the one comparison `==` is,
+// `Equatable.equal` on two interface values is the one comparison `==` is,
 // and `Hashable.hash` on one is one call of the machine's hash of a value,
 // both written out and inside a body instantiated at the interface through
 // an Equatable or Hashable bound.
@@ -388,7 +388,7 @@ impl Show for P {
 }
 
 fn same<T>(a: T, b: T) -> Bool where T: Equatable {
-    Equatable.equal?(a, b)
+    Equatable.equal(a, b)
 }
 
 fn bucket<T>(x: T) -> Int where T: Hashable {
@@ -396,7 +396,7 @@ fn bucket<T>(x: T) -> Int where T: Hashable {
 }
 
 fn held(a: Show, b: Show) -> Bool {
-    Equatable.equal?(a, b) and Hashable.hash(a) == Hashable.hash(b)
+    Equatable.equal(a, b) and Hashable.hash(a) == Hashable.hash(b)
 }
 
 fn main() {

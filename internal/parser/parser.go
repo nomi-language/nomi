@@ -1794,6 +1794,23 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 			left = &ast.Unwrap{Expr: left, Line: bang.Line, Col: bang.Col}
 			continue
 		}
+		// A postfix `?`, `parse(text)?`, propagates the expression's Err or
+		// None out of the enclosing function and is otherwise its payload.
+		// Like `!`, it is written against the expression, on its line. A
+		// `?` after a pipe stage the stage itself did not take (`|> if c {
+		// a } else { b }?`) is a `?` stage of the pipe.
+		if q := p.peek(); q.Type == token.QUESTION && p.pos > 0 && p.tokens[p.pos-1].Line == q.Line && postfixQuestionAllowed(p.tokens[p.pos-1]) {
+			if err := p.questionAfterName(q); err != nil {
+				return nil, err
+			}
+			p.advance()
+			if b, isPipe := left.(*ast.Binary); isPipe && b.Op == "|>" {
+				left = pipeNode(left, &ast.TryOp{Line: q.Line, Col: q.Col}, q.Line, q.Col)
+			} else {
+				left = &ast.TryOp{Expr: left, Line: q.Line, Col: q.Col}
+			}
+			continue
+		}
 		// Turbofish: `f<T>(...)` — explicit type args on a call. Speculatively
 		// parse a `<Type, ...>` list immediately followed by `(`; otherwise `<`
 		// is the comparison operator handled below. Restricted to callable
@@ -1945,13 +1962,41 @@ func (p *Parser) parsePipeRight(left ast.Node, pipeTok token.Token, leadingForRi
 		if err != nil {
 			return nil, err
 		}
+		right, tries := peelQuestions(right)
 		for _, tr := range leadingForRight {
 			if hasTrivia, ok := right.(ast.HasTrivia); ok {
 				hasTrivia.AddLeading(tr)
 			}
 		}
-		return pipeNode(left, right, pipeTok.Line, pipeTok.Col), nil
+		return questionStages(pipeNode(left, right, pipeTok.Line, pipeTok.Col), tries), nil
 	}
+}
+
+// peelQuestions takes the `?`s off a pipe stage: `x |> f()?` is the stage
+// `f()` and then a `?` stage, since the `?` propagates the stage's result,
+// not a value `f()` would return without the piped argument. It answers
+// the stage and its `?`s, innermost first.
+func peelQuestions(stage ast.Node) (ast.Node, []*ast.TryOp) {
+	var tries []*ast.TryOp
+	for {
+		try, isTry := stage.(*ast.TryOp)
+		if !isTry || try.Expr == nil {
+			break
+		}
+		tries = append([]*ast.TryOp{try}, tries...)
+		stage = try.Expr
+	}
+	return stage, tries
+}
+
+// questionStages appends a `?` stage to pipe for each of tries.
+func questionStages(pipe ast.Node, tries []*ast.TryOp) ast.Node {
+	for _, try := range tries {
+		q := &ast.TryOp{Line: try.Line, Col: try.Col}
+		q.Span = ast.Span{StartLine: q.Line, StartCol: q.Col, EndLine: q.Line, EndCol: q.Col + 1}
+		pipe = pipeNode(pipe, q, q.Line, q.Col)
+	}
+	return pipe
 }
 
 // parsePipeLambdaStage parses `|> then fn v -> body`, the stage that applies
@@ -1963,6 +2008,17 @@ func (p *Parser) parsePipeLambdaStage(left ast.Node, pipeTok token.Token, leadin
 	start := p.pos
 	tok := p.peek()
 	p.advance() // consume THEN or TAP
+	// `|> then? fn v -> ...` applies the lambda and propagates its result's
+	// Err or None: the `then` stage, then a `?` stage.
+	var question *token.Token
+	if q := p.peek(); !p.atEnd() && q.Type == token.QUESTION && q.Line == tok.Line && q.Col == tok.Col+len(tok.Lexeme) {
+		if tok.Type == token.TAP {
+			return nil, ParseError{Line: q.Line, Col: q.Col, Message: "`tap` passes its input on unchanged, so there is no result for a `?` to propagate",
+				Hints: []string{"handle the failure inside the lambda, or use `then?` to replace the value"}}
+		}
+		question = &q
+		p.advance()
+	}
 	var stage interface {
 		ast.Node
 		AddLeading(ast.Trivia)
@@ -2005,7 +2061,13 @@ func (p *Parser) parsePipeLambdaStage(left ast.Node, pipeTok token.Token, leadin
 	for _, tr := range leadingForRight {
 		stage.AddLeading(tr)
 	}
-	return pipeNode(left, stage, pipeTok.Line, pipeTok.Col), nil
+	result := pipeNode(left, stage, pipeTok.Line, pipeTok.Col)
+	if question != nil {
+		q := &ast.TryOp{Line: question.Line, Col: question.Col}
+		q.Span = ast.Span{StartLine: q.Line, StartCol: q.Col, EndLine: q.Line, EndCol: q.Col + 1}
+		result = pipeNode(result, q, q.Line, q.Col)
+	}
+	return result, nil
 }
 
 func (p *Parser) parsePipeValueKeywordStage(left ast.Node, pipeTok token.Token, leadingForRight []ast.Trivia) (ast.Node, error) {
@@ -2035,13 +2097,14 @@ func (p *Parser) parsePipeValueKeywordStage(left ast.Node, pipeTok token.Token, 
 	if err != nil {
 		return nil, err
 	}
+	stage, tries := peelQuestions(stage)
 	for _, tr := range leadingForRight {
 		if hasTrivia, ok := stage.(ast.HasTrivia); ok {
 			hasTrivia.AddLeading(tr)
 		}
 	}
 
-	result := pipeNode(left, stage, pipeTok.Line, pipeTok.Col)
+	result := questionStages(pipeNode(left, stage, pipeTok.Line, pipeTok.Col), tries)
 	for i := len(keywords) - 1; i >= 0; i-- {
 		result = pipeNode(result, keywords[i], keywords[i].LineNum(), 0)
 	}
@@ -2177,7 +2240,7 @@ func (p *Parser) atPipeValueKeyword() bool {
 	}
 	tok := p.peek()
 	switch tok.Type {
-	case token.TRY, token.ASSERT, token.REFUTE, token.DBG:
+	case token.ASSERT, token.REFUTE, token.DBG:
 		return true
 	default:
 		return false
@@ -2195,8 +2258,6 @@ func (p *Parser) parseBarePipeValueKeywordInner() ast.Node {
 	tok := p.peek()
 	p.advance()
 	switch tok.Type {
-	case token.TRY:
-		return &ast.TryOp{Line: tok.Line, Col: tok.Col}
 	case token.ASSERT:
 		return &ast.Assertion{Line: tok.Line, Col: tok.Col}
 	case token.REFUTE:
@@ -2294,8 +2355,6 @@ func pipeNode(left, right ast.Node, line, col int) *ast.Binary {
 
 func pipeKeywordName(n ast.Node) string {
 	switch v := n.(type) {
-	case *ast.TryOp:
-		return "`try`"
 	case *ast.Dbg:
 		return "`dbg`"
 	case *ast.Assertion:
@@ -2577,25 +2636,8 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		return &ast.Unary{Op: "!", Right: right, Line: tok.Line, Col: tok.Col}, nil
 
 	case token.TRY:
-		// Prefix `try` error-propagation keyword: `try EXPR` produces an
-		// ast.TryOp. The bare form is accepted only so `value |> try`
-		// can use the same pipe-stage model as `dbg`/`assert`;
-		// the checker rejects bare `try` outside a pipe. With an operand,
-		// it binds exactly one postfix-level expression to its right —
-		// calls, field access, and index (all prec >= tryOperandPrecedence,
-		// looser than `*`) attach to the operand, while `+`/`|>`/etc.
-		// (lower precedence) stay outside. So `try a() |> b()` is
-		// `(try a()) |> b()`, `try a() + b()` is `(try a()) + b()`, and
-		// `try a.b.c` is `try (a.b.c)`. Line/Col point at `try`.
-		p.advance()
-		if p.atEnd() || p.peek().Line != tok.Line || !canStartRangeOperand(p.peek().Type) {
-			return &ast.TryOp{Line: tok.Line, Col: tok.Col}, nil
-		}
-		operand, err := p.parseExpr(tryOperandPrecedence)
-		if err != nil {
-			return nil, err
-		}
-		return &ast.TryOp{Expr: operand, Line: tok.Line, Col: tok.Col}, nil
+		// `try` is reserved; the parser explains that a postfix `?` propagates.
+		return nil, tryIsGone(tok)
 
 	case token.ASSERT, token.REFUTE:
 		return p.parseAssertion()
@@ -3337,12 +3379,12 @@ func (p *Parser) skipSeparatorsOnly() {
 const prefixPrecedence = 10
 
 // tryOperandPrecedence is the minimum infix precedence consumed by the
-// operand of a prefix `try`. It sits just above `*`/`/`/`%` (STAR, 9) and
-// at-or-below calls/field access, so `try` grabs exactly one postfix-level
+// operand of a prefix `?`. It sits just above `*`/`/`/`%` (STAR, 9) and
+// at-or-below calls/field access, so `?` grabs exactly one postfix-level
 // operand: field access (DOT, 12) and calls (LPAREN, 11) attach to the
 // operand, while `*`/`/`/`%` (9) and every lower-precedence binary operator
-// (`+`, `|>`, …) stay outside it. Thus `try a() |> b()` is `(try a()) |> b()`
-// and `try a.b.c` is `try (a.b.c)`.
+// (`+`, `|>`, …) stay outside it. Thus `a()? |> b()` is `(a()?) |> b()`
+// and `a.b.c?` is `(a.b.c)?`.
 const tryOperandPrecedence = 10
 
 // canStartRangeOperand reports whether the given token type can begin
@@ -5388,6 +5430,9 @@ func (p *Parser) parseFunctionHeaderName(tok token.Token, keyword string, allowI
 		segments = append(segments, p.peek())
 		p.advance()
 	}
+	if last := segments[len(segments)-1]; !p.atEnd() && p.peek().Type == token.QUESTION && p.peek().Line == last.Line && p.peek().Col == last.Col+len(last.Lexeme) {
+		return "", token.Token{}, nil, false, QuestionNameError(last.Lexeme, last.Line, last.Col)
+	}
 	if len(segments) == 1 {
 		return segments[0].Lexeme, segments[0], nil, false, nil
 	}
@@ -5720,7 +5765,7 @@ func isTurbofishCallable(left ast.Node) bool {
 // bracket a `!` is a negation.
 func postfixBangAllowed(prev token.Token) bool {
 	switch prev.Type {
-	case token.IDENT, token.TYPE_IDENT, token.RPAREN, token.RBRACKET, token.RBRACE, token.BANG,
+	case token.IDENT, token.TYPE_IDENT, token.RPAREN, token.RBRACKET, token.RBRACE, token.BANG, token.QUESTION,
 		token.INT, token.FLOAT, token.DECIMAL, token.CODEPOINT_LITERAL, token.PLACEHOLDER,
 		token.STRING, token.STRING_LITERAL, token.STRING_END,
 		token.TRIPLE_STRING_LITERAL, token.TRIPLE_STRING_END,

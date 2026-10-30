@@ -12,7 +12,7 @@ import {
 /// seconds-grained representation (sufficient for whole-second
 /// timestamps). Exact arithmetic uses `+` and `-` with a `Duration`, `-`
 /// between two Instants (the `Duration` from the right to the left),
-/// `Instant.between`, and `Instant.before?`.
+/// `Instant.between`, and `Instant.is_before`.
 ///
 /// An Instant holds a signed 64-bit count of nanoseconds from the epoch,
 /// the years 1677 to 2262, which is what clocks and Go's `time.Time` count
@@ -73,10 +73,10 @@ impl Instant {
     }
 
     /// Compare: is `a` strictly before `b`?
-    //! assert Instant.before?(Instant.from_seconds(10), Instant.from_seconds(15))
-    //! refute Instant.before?(Instant.from_seconds(15), Instant.from_seconds(10))
+    //! assert Instant.is_before(Instant.from_seconds(10), Instant.from_seconds(15))
+    //! refute Instant.is_before(Instant.from_seconds(15), Instant.from_seconds(10))
     //
-    pub fn before?(Instant(a), Instant(b)) -> Bool {
+    pub fn is_before(Instant(a), Instant(b)) -> Bool {
         a < b
     }
 }

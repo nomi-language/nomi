@@ -97,9 +97,9 @@ func TestFromPipe_Stages(t *testing.T) {
 			"fn f() -> Int {\n    divide(100, 10)\n}\n",
 		},
 		{
-			"try stage",
-			"fn f() -> Result<Int, String> {\n    n = \"4\"\n    |> try‸ parse()\n\n    Ok(n)\n}\n",
-			"fn f() -> Result<Int, String> {\n    n = try parse(\"4\")\n\n    Ok(n)\n}\n",
+			"a ? stage",
+			"fn f() -> Result<Int, String> {\n    n = \"4\"\n    |> parse()‸?\n\n    Ok(n)\n}\n",
+			"fn f() -> Result<Int, String> {\n    n = parse(\"4\")?\n\n    Ok(n)\n}\n",
 		},
 		{
 			"case stage",
@@ -113,8 +113,8 @@ func TestFromPipe_Stages(t *testing.T) {
 		},
 		{
 			"if stage",
-			"fn f() -> Int {\n    [1]\n    |> if Iter.empty‸?() { 0 } else { 1 }\n}\n",
-			"fn f() -> Int {\n    if Iter.empty?([1]) { 0 } else { 1 }\n}\n",
+			"fn f() -> Int {\n    [1]\n    |> if Iter.is_em‸pty() { 0 } else { 1 }\n}\n",
+			"fn f() -> Int {\n    if Iter.is_empty([1]) { 0 } else { 1 }\n}\n",
 		},
 		{
 			"comparison",

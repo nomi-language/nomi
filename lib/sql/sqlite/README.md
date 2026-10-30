@@ -16,13 +16,13 @@ import {
 
 fn main() -> Result<Unit, Error> {
     sql.with_connection(fn -> sqlite.open("notes.db"), fn db -> {
-        _ = try Conn.exec(
+        _ = Conn.exec(
             db,
             Sql"CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
-        )
+        )?
 
-        _ = try Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"hello"})")
-        rows = try Conn.query(db, Sql"SELECT body FROM notes")
+        _ = Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"hello"})")?
+        rows = Conn.query(db, Sql"SELECT body FROM notes")?
 
         Iter.each(rows, fn row -> {
             io.print(

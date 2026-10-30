@@ -199,11 +199,11 @@ T
 C 02-testing/assert_refute_test.nomi
 E 0
 N 4
-H 04c88df305af915a1917c9884f2cb6114ec2e91c08962b715840c7cca3b6f20d
+H 9a9c12384b89e61b47464e5e5c8ecfb5de473abbdfc57ff42782b322254b6d51
 T ok <root>/tests/02-testing/assert_refute_test.nomi :: assert and refute accept expected booleans
 T ok <root>/tests/02-testing/assert_refute_test.nomi :: assertion failures are Result.Err values
 T ok <root>/tests/02-testing/assert_refute_test.nomi :: check returns assertion Result values without propagating
-T ok <root>/tests/02-testing/assert_refute_test.nomi :: try check propagates assertion failures
+T ok <root>/tests/02-testing/assert_refute_test.nomi :: `?` check propagates assertion failures
 T test result: ok. 4 passed, 0 failed
 T
 C 02-testing/assertable_test.nomi
@@ -356,11 +356,11 @@ T
 C 02-testing/setup_try_test.nomi
 E 0
 N 5
-H c8c1822011287e6ad4a4108d05cfa48fc0314f64020caf41d268e600f9786177
-T ok <root>/tests/02-testing/setup_try_test.nomi :: try on a Result in setup / the setup's value reaches the case
-T ok <root>/tests/02-testing/setup_try_test.nomi :: try on a Maybe in setup / the setup's value reaches the case
-T ok <root>/tests/02-testing/setup_try_test.nomi :: try in a pipe stage in setup / the setup's value reaches the case
-T ok <root>/tests/02-testing/setup_try_test.nomi :: try after other statements in setup / the setup's earlier bindings reach the try's result
+H 9935341ae3330b9c0a6a098f7f2211007cdde406f506411d11fac39a9766c7a5
+T ok <root>/tests/02-testing/setup_try_test.nomi :: `?` on a Result in setup / the setup's value reaches the case
+T ok <root>/tests/02-testing/setup_try_test.nomi :: `?` on a Maybe in setup / the setup's value reaches the case
+T ok <root>/tests/02-testing/setup_try_test.nomi :: `?` in a pipe stage in setup / the setup's value reaches the case
+T ok <root>/tests/02-testing/setup_try_test.nomi :: `?` after other statements in setup / the setup's earlier bindings reach the result of the `?`
 T ok <root>/tests/02-testing/setup_try_test.nomi :: assert in setup / the setup's assertion held
 T test result: ok. 5 passed, 0 failed
 T
@@ -435,12 +435,12 @@ T
 C 03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi
 E 0
 N 5
-H 712708a1ee25c9ef66377c9aa594ac53857b3ef3c806bf1ff72e81cb28ef0ef7
-T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: try may not launder the error type
-T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: a matching try error type is clean
-T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: converting the error at the try site is clean
-T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: try on a Maybe may not propagate out of a Result boundary
-T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: try needs a Result or Maybe boundary to propagate into
+H d58ce995a1689c2420a3325fc8ce1b4d619cd0eeec525fe17894b9ca0438c286
+T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: `?` may not launder the error type
+T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: a matching `?` error type is clean
+T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: converting the error at the `?` site is clean
+T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: `?` on a Maybe may not propagate out of a Result boundary
+T ok <root>/tests/03-tooling-and-diagnostics/try_error_type/try_error_type_test.nomi :: `?` needs a Result or Maybe boundary to propagate into
 T test result: ok. 5 passed, 0 failed
 T
 C 03-tooling-and-diagnostics/type_qualified_missing_member/test_helpers.nomi
@@ -488,15 +488,15 @@ T
 C 04-scalars-and-text/code_points_test.nomi
 E 0
 N 8
-H 40f17d9c485dcd6d0a96733e2849f2f787525f4c9b52f28429a38c24f2e2e1cb
+H 617477ed2f00c53419172b8c7df5017dcc08f96f76d180d36accd82b701ae7ee
 T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: codepoints convert to and from integers and strings
 T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: codepoint construction rejects surrogate values
 T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: codepoint ranges iterate over scalar values
 T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: codepoint ranges skip surrogate values
-T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: letter? is Unicode general category L
-T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: digit? and to_digit read ASCII digits only
-T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: whitespace? is Unicode White_Space
-T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: upper? and lower? are general categories Lu and Ll
+T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: is_letter is Unicode general category L
+T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: is_digit and to_digit read ASCII digits only
+T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: is_whitespace is Unicode White_Space
+T ok <root>/tests/04-scalars-and-text/code_points_test.nomi :: is_upper and is_lower are general categories Lu and Ll
 T test result: ok. 8 passed, 0 failed
 T
 C 04-scalars-and-text/codepoint_literals_test.nomi
@@ -611,11 +611,11 @@ T
 C 04-scalars-and-text/matcher_test.nomi
 E 0
 N 13
-H 22355292a0df112eac08627a363a16330084dd0354b108b5849491cae3f759c2
+H cf0851ad872efcf4723208bfc90e89fe62bdb14e4ee3af23a3ed58c291267e0e
 T ok <root>/tests/04-scalars-and-text/matcher_test.nomi :: split takes a string or a regex
-T ok <root>/tests/04-scalars-and-text/matcher_test.nomi :: contains? takes a string or a regex
-T ok <root>/tests/04-scalars-and-text/matcher_test.nomi :: starts_with? and ends_with? anchor a regex to that end
-T ok <root>/tests/04-scalars-and-text/matcher_test.nomi :: ends_with? finds a match ending at the end, not only the leftmost one
+T ok <root>/tests/04-scalars-and-text/matcher_test.nomi :: contains takes a string or a regex
+T ok <root>/tests/04-scalars-and-text/matcher_test.nomi :: starts_with and ends_with anchor a regex to that end
+T ok <root>/tests/04-scalars-and-text/matcher_test.nomi :: ends_with finds a match ending at the end, not only the leftmost one
 T ok <root>/tests/04-scalars-and-text/matcher_test.nomi :: replace takes a string or a regex and inserts the replacement literally
 T ok <root>/tests/04-scalars-and-text/matcher_test.nomi :: find_all lists every match
 T ok <root>/tests/04-scalars-and-text/matcher_test.nomi :: find returns the first match, from a string or a regex
@@ -836,16 +836,16 @@ T
 C 06-collections/contains_test.nomi
 E 0
 N 11
-H 06d34474b7e3759890402465b6f9a9b91ae1cf086026a9272929cc480f1655c2
+H 9f22bb2ec25cc1a188d882a32aedb154e368e1b6ef24ab1701d9e62065bbeb3f
 T ok <root>/tests/06-collections/contains_test.nomi :: a set holds its members
 T ok <root>/tests/06-collections/contains_test.nomi :: a map holds its keys and not its values
 T ok <root>/tests/06-collections/contains_test.nomi :: a range holds what lies between its ends
 T ok <root>/tests/06-collections/contains_test.nomi :: a list and a vector hold elements equal to the value
-T ok <root>/tests/06-collections/contains_test.nomi :: a list compares a struct by its own equal?
+T ok <root>/tests/06-collections/contains_test.nomi :: a list compares a struct by its own equal
 T ok <root>/tests/06-collections/contains_test.nomi :: Float membership is reflexive for NaN and joins the zeros
 T ok <root>/tests/06-collections/contains_test.nomi :: bytes hold their octets
 T ok <root>/tests/06-collections/contains_test.nomi :: a string holds substrings, regex matches and codepoints
-T ok <root>/tests/06-collections/contains_test.nomi :: Iter.contains? scans any iterable and stops at the first match
+T ok <root>/tests/06-collections/contains_test.nomi :: Iter.contains scans any iterable and stops at the first match
 T ok <root>/tests/06-collections/contains_test.nomi :: Contains is the one interface the collections share
 T ok <root>/tests/06-collections/contains_test.nomi :: a bound takes any collection that implements Contains
 T test result: ok. 11 passed, 0 failed
@@ -1273,19 +1273,19 @@ T
 C 08-pattern-matching/try_error_conversion_test.nomi
 E 0
 N 2
-H 1f1d77c1b30096381d5c085a8c540c7f5bc7fa679214daf43cbb3023ca534065
-T ok <root>/tests/08-pattern-matching/try_error_conversion_test.nomi :: a converted try propagates the DECLARED error type
-T ok <root>/tests/08-pattern-matching/try_error_conversion_test.nomi :: a matching try needs no conversion
+H 74a456f320b81ab07c9d122d341fb65627ae9c215d16d9fec673a138ab1b7dc5
+T ok <root>/tests/08-pattern-matching/try_error_conversion_test.nomi :: a converted `?` propagates the DECLARED error type
+T ok <root>/tests/08-pattern-matching/try_error_conversion_test.nomi :: a matching `?` needs no conversion
 T test result: ok. 2 passed, 0 failed
 T
 C 08-pattern-matching/try_test.nomi
 E 0
 N 4
-H 4110fb11f1db60e18090d6fd5e0a4c9340721d9bd4175e0171c7234488498e86
-T ok <root>/tests/08-pattern-matching/try_test.nomi :: try unwraps Result values and propagates Err values
-T ok <root>/tests/08-pattern-matching/try_test.nomi :: try unwraps only its immediate operand in surrounding expressions
-T ok <root>/tests/08-pattern-matching/try_test.nomi :: try unwraps Maybe values and propagates None
-T ok <root>/tests/08-pattern-matching/try_test.nomi :: try can unwrap the previous pipe stage
+H 3c167c97487257ac5adb5c7a51e349edc451ff942504406aeea258b311e266c0
+T ok <root>/tests/08-pattern-matching/try_test.nomi :: unwraps? Result values and propagates Err values
+T ok <root>/tests/08-pattern-matching/try_test.nomi :: `?` unwraps only its immediate operand in surrounding expressions
+T ok <root>/tests/08-pattern-matching/try_test.nomi :: unwraps? Maybe values and propagates None
+T ok <root>/tests/08-pattern-matching/try_test.nomi :: `?` can unwrap the previous pipe stage
 T test result: ok. 4 passed, 0 failed
 T
 C 08-pattern-matching/variant_literal_attach_test.nomi
@@ -1406,11 +1406,11 @@ T
 C 09-functions-and-control-flow/nested_fn_try_test.nomi
 E 0
 N 4
-H 7cc80b16dcf4d290f25c7152ccabd0a21442f86c429f92f4e2b5723b189ec265
-T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: try in a nested fn leaves the nested fn
-T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: try on a Maybe in a nested fn
-T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: a nested fn's try inside a named fn
-T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: a recursive nested fn with try
+H 3797ca763a74a4dbffca3840d77e07961ec4814933abf4c9325b095ebc598d83
+T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: `?` in a nested fn leaves the nested fn
+T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: `?` on a Maybe in a nested fn
+T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: a nested fn's `?` inside a named fn
+T ok <root>/tests/09-functions-and-control-flow/nested_fn_try_test.nomi :: a recursive nested fn with `?`
 T test result: ok. 4 passed, 0 failed
 T
 C 09-functions-and-control-flow/nested_statements_test.nomi
@@ -1696,8 +1696,8 @@ T
 C 11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi
 E 0
 N 5
-H 50357f38c78fde38593904c591323fdfca36611097a2e1e200e30032c3193736
-T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi :: List.contains? and Iter.contains? find a value by its own equality
+H 0b592a0ce53a0beca77e95189bc3c7074d082ef29ce7888540b7c6b005886f5f
+T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi :: List.contains and Iter.contains find a value by its own equality
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi :: a generic function bounded by Equatable takes interface values
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi :: a generic function bounded by Hashable takes interface values
 T ok <root>/tests/11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi :: Iter.chunk_by keys by interface values
@@ -2172,12 +2172,12 @@ T
 C 13-iterators-and-pipes/collect_results_test.nomi
 E 0
 N 9
-H b927349cca695a334d9ba4c549eb5ef2a6493544375094a904d4cfacb1de1f8b
+H 5d8def3b3642fff6e0eda8659fe7cebe6098b3a2c9953e5096ec9a4670a7f6e8
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.collect keeps every Ok value in order
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.collect returns the first Err
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.collect accepts a list, a vector and an empty input
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.collect stops pulling at the first Err
-T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.collect under try
+T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.collect under `?`
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Result.partition keeps input order on both sides
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Maybe.collect of a user struct
 T ok <root>/tests/13-iterators-and-pipes/collect_results_test.nomi :: Maybe.collect stops pulling at the first None
@@ -2223,10 +2223,10 @@ T
 C 13-iterators-and-pipes/infinite_test.nomi
 E 0
 N 9
-H becc11e8db90b050fe0a9ce9b9cf735a03b58f7e9895b94ddab1dec30fec9d89
+H e42021aa6b3d7fb5e659731d18c71205786de599724729d72ba95de7681ef344
 T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: the sources that never end say so
 T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: finite sources do not
-T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: a user source that does not write infinite? behaves as before
+T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: a user source that does not write is_infinite behaves as before
 T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: adapters keep it
 T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: adapters that can stop it make it finite or unknown
 T ok <root>/tests/13-iterators-and-pipes/infinite_test.nomi :: zip is infinite only when both sides are, concat when either is
@@ -2309,9 +2309,9 @@ T
 C 13-iterators-and-pipes/keyword_pipe_stages_test.nomi
 E 0
 N 8
-H 9a02f436e173046caf3101213cfe593f03e8c39c9268249989a50a088acad0f5
+H 85d0033e59b64ce8b33db3a221060c4b753a85f804c19980643c26cffa4ad711
 T ok <root>/tests/13-iterators-and-pipes/keyword_pipe_stages_test.nomi :: head assertions can validate pipeline results
-T ok <root>/tests/13-iterators-and-pipes/keyword_pipe_stages_test.nomi :: keyword-prefixed try unwraps the decorated stage result
+T ok <root>/tests/13-iterators-and-pipes/keyword_pipe_stages_test.nomi :: keyword-prefixed `?` unwraps the decorated stage result
 T ok <root>/tests/13-iterators-and-pipes/keyword_pipe_stages_test.nomi :: keyword-prefixed if branches on the decorated Bool stage
 T ok <root>/tests/13-iterators-and-pipes/keyword_pipe_stages_test.nomi :: keyword-prefixed if can use multiline branches
 T ok <root>/tests/13-iterators-and-pipes/keyword_pipe_stages_test.nomi :: bare if pipe stages branch on the previous Bool

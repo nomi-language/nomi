@@ -1166,7 +1166,7 @@ func (g *gen) declareFuncs() {
 // members are indexed (resolveImplMembers), because a synthesized body may
 // call an impl another file declares: `derive Equatable for Rec` over a field
 // of a type another file declares compares that field with the other file's
-// `Equatable.equal?`. Lowered before that index exists, the call found no
+// `Equatable.equal`. Lowered before that index exists, the call found no
 // candidate and the whole derived block was refused.
 func (g *gen) settleImpls() {
 	g.emitSynthImpls(g.implOrder)

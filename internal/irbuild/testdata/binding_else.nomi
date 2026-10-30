@@ -144,7 +144,7 @@ fn pair(p: #(Maybe<Int>, Int)) -> Int {
 }
 
 fn via_try(r: Result<Int, String>, fallback: Result<Int, String>) -> Result<Int, String> {
-    Ok(n) = r else { try fallback }
+    Ok(n) = r else { fallback? }
     Ok(n * 2)
 }
 

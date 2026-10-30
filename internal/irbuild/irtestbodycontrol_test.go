@@ -106,7 +106,7 @@ test "an unbounded range" {
 }
 
 test "a float interval" {
-  assert Range.contains?(0.5..1.5, 2.0)
+  assert Range.contains(0.5..1.5, 2.0)
 }
 
 test "debug keeps the range syntax" {

@@ -364,14 +364,14 @@ func TestStdlibIndexKeysCarryTheirReceiver(t *testing.T) {
 		// Generic receivers. A SimpleType-only receiver read would file these
 		// as `lists.head` / `maps.keys` / `sets.size`.
 		"lists.List.head":       "List",
-		"lists.List.equal?":     "List",
+		"lists.List.equal":      "List",
 		"iter.Iter.map":         "Iter",
 		"maps.Map.keys":         "Map",
 		"sets.Set.size":         "Set",
 		"vectors.Vector.length": "Vector",
 		"ranges.Range.from":     "Range",
-		"maybe.Maybe.some?":     "Maybe",
-		"results.Result.ok?":    "Result",
+		"maybe.Maybe.is_some":   "Maybe",
+		"results.Result.is_ok":  "Result",
 		"channels.Sender.send":  "Sender",
 		"tasks.Task.spawn":      "Task",
 		"random.Generator.int":  "Generator",

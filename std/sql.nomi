@@ -595,7 +595,7 @@ impl FromSql for Maybe<T> where T: FromSql {
 /// `Row.new`.
 //! row = Row.new("SELECT id, name FROM users", [#("id", Value.Int(7)), #("name", Value.Null)])
 //! assert Row.columns(row) == ["id", "name"]
-//! id: Int = try Row.get(row, "id")
+//! id: Int = Row.get(row, "id")?
 //! assert id == 7
 //! assert Row.get_position<Maybe<String>>(row, 1) == Ok(None)
 //
@@ -676,7 +676,7 @@ impl Row {
     /// type is `Err(.Decode)`, and NULL read as a type that is not a `Maybe`
     /// is `Err(.UnexpectedNull)`.
     //! row = Row.new("SELECT n, t", [#("n", Value.Int(1)), #("t", Value.Null)])
-    //! n: Int = try Row.get(row, "n")
+    //! n: Int = Row.get(row, "n")?
     //! assert n == 1
     //!
     //! assert Row.get<String>(row, "n")
@@ -686,14 +686,14 @@ impl Row {
     //! assert Row.get<Maybe<String>>(row, "t") == Ok(None)
     //
     pub fn get<T>(row: Row, column: String) -> Result<T, Error> where T: FromSql {
-        value = try Row.value(row, column)
+        value = Row.value(row, column)?
         T.from_sql(value) |> Result.map_err(&decode_error(row, column, value, &1))
     }
 
     /// The value at `position`, counting from 0, as a `T`, with `get`'s
     /// errors. The column the errors name is the one at `position`.
     pub fn get_position<T>(row: Row, position: Int) -> Result<T, Error> where T: FromSql {
-        value = try Row.value_position(row, position)
+        value = Row.value_position(row, position)?
 
         column = case Iter.get(row.columns, position) {
             Some(name) -> name
@@ -884,10 +884,10 @@ impl Display for ConstraintKind {
 /// only its own work. The answer is the body's, or the `Err` of a `begin` or
 /// `commit` that failed.
 pub fn transaction<T>(conn: Conn, body: (Conn) -> Result<T, Error>) -> Result<T, Error> {
-    tx = try Conn.begin(conn)
+    tx = Conn.begin(conn)?
     defer settle(tx)
-    value = try body(tx)
-    try Conn.commit(tx)
+    value = body(tx)?
+    Conn.commit(tx)?
     Ok(value)
 }
 
@@ -904,18 +904,18 @@ pub fn transaction<T>(conn: Conn, body: (Conn) -> Result<T, Error>) -> Result<T,
 //! })
 //!
 //! assert count == Ok(0)
-//! assert Fake.closed?(fake)
+//! assert Fake.is_closed(fake)
 //! assert Fake.log(fake) == ["DELETE FROM sessions WHERE expired", "CLOSE"]
 //
 pub fn with_connection<C, T>(
     open: () -> Result<C, Error>,
     body: (Conn) -> Result<T, Error>,
 ) -> Result<T, Error> where C: Conn {
-    conn: Conn = try open()
+    conn: Conn = open()?
     // After the close on `Ok` this is a no-op (Conn's rules).
     defer close_quietly(conn)
-    value = try body(conn)
-    try Conn.close(conn)
+    value = body(conn)?
+    Conn.close(conn)?
     Ok(value)
 }
 
@@ -931,11 +931,11 @@ pub fn with_connection<C, T>(
 //!
 //! {
 //!     defer close_quietly(fake)
-//!     refute Fake.closed?(fake)
+//!     refute Fake.is_closed(fake)
 //!     _ = Conn.exec(fake, Sql"DELETE FROM t")
 //! }
 //!
-//! assert Fake.closed?(fake)
+//! assert Fake.is_closed(fake)
 //! close_quietly(fake)
 //! assert Fake.log(fake) == ["DELETE FROM t", "CLOSE"]
 //

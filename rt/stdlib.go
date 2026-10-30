@@ -18,7 +18,7 @@ import (
 // TestRuntimeArtifactLinksNoFrontEnd and
 // TestRuntimeImportsOnlyItsAllowlist), so anything that runs a program
 // can reach these. One implementation per function: a fixture covers the
-// inputs it names, and `String.contains?` has as many as there are pairs of
+// inputs it names, and `String.contains` has as many as there are pairs of
 // strings.
 //
 // # The trap texts are fixed, not invented
@@ -43,14 +43,14 @@ import (
 // and the other search functions call them through a `where M: Matcher`
 // bound.
 
-// StringContainedIn is String's `Matcher.contained_in?`: byte substring
+// StringContainedIn is String's `Matcher.is_contained_in`: byte substring
 // containment.
 func StringContainedIn(needle, s string) bool { return strings.Contains(s, needle) }
 
-// StringPrefixOf is String's `Matcher.prefix_of?`.
+// StringPrefixOf is String's `Matcher.is_prefix_of`.
 func StringPrefixOf(prefix, s string) bool { return strings.HasPrefix(s, prefix) }
 
-// StringSuffixOf is String's `Matcher.suffix_of?`.
+// StringSuffixOf is String's `Matcher.is_suffix_of`.
 func StringSuffixOf(suffix, s string) bool { return strings.HasSuffix(s, suffix) }
 
 // StringFindAllIn is String's `Matcher.find_all_in`: one copy of needle per
@@ -421,7 +421,7 @@ func FloatPositiveInfinity() float64 { return math.Inf(1) }
 // FloatNegativeInfinity is `Float.negative_infinity`.
 func FloatNegativeInfinity() float64 { return math.Inf(-1) }
 
-// FloatIsNaN is `Float.nan?`.
+// FloatIsNaN is `Float.is_nan`.
 func FloatIsNaN(x float64) bool { return math.IsNaN(x) }
 
 // FloatRound is `Float.round`, and it is round-half-to-even, not Go's
@@ -506,11 +506,11 @@ func FloatTan(x float64) float64 { return math.Tan(x) }
 func FloatAtan2(y, x float64) float64 { return math.Atan2(y, x) }
 
 // FloatRequireTolerance is std/float's private `require_tolerance`, the check
-// `Float.equal_within?` makes of its tolerance before it compares: a negative
+// `Float.equal_within` makes of its tolerance before it compares: a negative
 // or NaN tolerance is a value the caller chose, so it traps, naming it.
 func FloatRequireTolerance(tolerance float64) Unit {
 	if math.IsNaN(tolerance) || tolerance < 0 {
-		Trap("Float.equal_within?: tolerance must not be negative or NaN, got " + FormatFloat(tolerance))
+		Trap("Float.equal_within: tolerance must not be negative or NaN, got " + FormatFloat(tolerance))
 	}
 	return Unit{}
 }

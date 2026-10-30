@@ -56,7 +56,7 @@ func TestUnwrap_BindsToTheOperandBeforeIt(t *testing.T) {
 		{`Row.get<Int>(row, "n")!`, `(Row.get(row, "n"))!`},
 		{"!x!", "!(x)!"},
 		{"x!!", "((x)!)!"},
-		{"valid?!", "(valid?)!"},
+		{"is_valid!", "(is_valid)!"},
 		{"x! == y", "((x)! == y)"},
 		{"f(x)! + 1", "((f(x))! + 1)"},
 	}
@@ -105,9 +105,9 @@ func TestUnwrap_NotEqualAndNegationKeepTheirMeaning(t *testing.T) {
 	if got := shape(parseExpr(t, "!f(x)")); got != "!f(x)" {
 		t.Errorf("!f(x): %s", got)
 	}
-	toks = lexer.Lex("valid?!")
-	if len(toks) < 2 || toks[0].Type != token.IDENT || toks[0].Lexeme != "valid?" || toks[1].Type != token.BANG {
-		t.Errorf("valid?! lexes as %v", toks)
+	toks = lexer.Lex("is_valid!")
+	if len(toks) < 2 || toks[0].Type != token.IDENT || toks[0].Lexeme != "is_valid" || toks[1].Type != token.BANG {
+		t.Errorf("is_valid! lexes as %v", toks)
 	}
 }
 

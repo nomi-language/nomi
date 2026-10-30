@@ -73,8 +73,8 @@ fn main() {
 }
 
 // A `!` on anything but a Result or a Maybe is an error at the `!`; on a
-// Bool, its hint says to write an assertion. `try` over a `!` whose payload
-// is not a Result or a Maybe is `try`'s own error.
+// Bool, its hint says to write an assertion. `?` over a `!` whose payload
+// is not a Result or a Maybe is `?`'s own error.
 func TestUnwrap_RejectsOtherTypes(t *testing.T) {
 	cases := []struct {
 		body, msg, hint string
@@ -99,12 +99,12 @@ func TestUnwrap_RejectsOtherTypes(t *testing.T) {
 			t.Errorf("%s: no %q in %v", tc.body, tc.msg, errs)
 		}
 	}
-	_, errs := checkSourceWithStdlib(unwrapDecls + "\nfn g() -> Result<Int, String> {\n    Ok(try half(4)!)\n}\n")
+	_, errs := checkSourceWithStdlib(unwrapDecls + "\nfn g() -> Result<Int, String> {\n    Ok(half(4)!?)\n}\n")
 	var tryErr bool
 	for _, e := range errs {
-		tryErr = tryErr || strings.Contains(e.Message, "try requires a Result or Maybe, got Int")
+		tryErr = tryErr || strings.Contains(e.Message, "`?` requires a Result or Maybe, got Int")
 	}
 	if !tryErr {
-		t.Errorf("`try half(4)!`: %v", errs)
+		t.Errorf("`half(4)!?`: %v", errs)
 	}
 }

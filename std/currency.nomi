@@ -165,12 +165,12 @@ impl Currency {
     }
 
     /// Whether the currency is an ISO 4217 one, not a custom one.
-    //! assert Currency.iso?(Currency`EUR`)
-    //! refute Currency.iso?(Currency`BTC:8`)
+    //! assert Currency.is_iso(Currency`EUR`)
+    //! refute Currency.is_iso(Currency`BTC:8`)
     //
-    pub fn iso?(currency: Currency) -> Bool {
+    pub fn is_iso(currency: Currency) -> Bool {
         Currency(text) = currency
-        !String.contains?(text, ":")
+        !String.contains(text, ":")
     }
 }
 

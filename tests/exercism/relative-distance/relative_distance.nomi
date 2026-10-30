@@ -20,12 +20,12 @@ fn search(
     relatives: Map<String, Set<String>>,
     to: String,
 ) -> Maybe<Int> {
-    if Set.contains?(frontier, to) { return Some(distance) }
+    if Set.contains(frontier, to) { return Some(distance) }
 
     next =
         frontier
         |> Iter.flat_map(&(Map.get(relatives, &1) |> Maybe.with_default(%[])))
-        |> Iter.filter(&(!Set.contains?(seen, &1)))
+        |> Iter.filter(&(!Set.contains(seen, &1)))
         |> Iter.to_set()
 
     if Set.size(next) == 0 {

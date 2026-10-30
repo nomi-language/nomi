@@ -34,7 +34,7 @@ import (
 // gets). A row of that shape cannot carry a line: there is no parameter to put
 // one in. The Decimal family goes through this arm for the same reason.
 //
-// scalarEqualCall lowers `Equatable.equal?` on a scalar the same way, with no
+// scalarEqualCall lowers `Equatable.equal` on a scalar the same way, with no
 // registry row, and textQualifiedCall lowers `Int.to_string`. Three things
 // follow:
 //

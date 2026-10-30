@@ -477,8 +477,6 @@ func (m *Machine) iterInstr(fr *frame, n *ir.Iter) (err error) {
 		fr.write(n.Dst(), int64(rt.SeqCount(fr.runtime, seq)))
 	case ir.IterEmpty:
 		fr.write(n.Dst(), boolValue(rt.SeqEmpty(fr.runtime, seq)))
-	case ir.IterNotEmpty:
-		fr.write(n.Dst(), boolValue(rt.SeqNotEmpty(fr.runtime, seq)))
 	case ir.IterToList:
 		fr.write(n.Dst(), rt.SeqToListCells[any, list](fr.runtime, seq))
 	case ir.IterDrop, ir.IterChunks:
@@ -767,17 +765,17 @@ func (m *Machine) userView(fr *frame, n *ir.Iter, src any) error {
 		}
 		inf, ok := v.(*functionValue)
 		if !ok || inf == nil || inf.arity != 1 {
-			return fmt.Errorf("vm: user source view operand 3 is %T, not its infinite?", v)
+			return fmt.Errorf("vm: user source view operand 3 is %T, not its is_infinite", v)
 		}
 		name := rt.ShortTypeName(runtimeTypeName(src))
 		if name == "" {
-			name = "Iter.infinite?"
+			name = "Iter.is_infinite"
 		}
 		view = rt.WithEndless(view, func(runtime *rt.Frame) string {
 			result := m.iterInvoke(inf, runtime, src)
 			endless, ok := asBool(result)
 			if !ok {
-				panic(iterationFailure{fmt.Errorf("vm: infinite? returned %T, not Bool", result)})
+				panic(iterationFailure{fmt.Errorf("vm: is_infinite returned %T, not Bool", result)})
 			}
 			if endless {
 				return name
@@ -793,7 +791,7 @@ func (m *Machine) userView(fr *frame, n *ir.Iter, src any) error {
 // to the end, so an endless source can never give its answer: the
 // materializers and folds. One whose callback can `break` (a signalling
 // reduce, each or map_reduce) may stop on its own, and the short-circuiting
-// terminals (`first`, `find`, `any?`, `all?`, `get`, `empty?`,
+// terminals (`first`, `find`, `any`, `all`, `get`, `is_empty`,
 // `each_while`) stop early by design.
 func mustReachEnd(n *ir.Iter) bool {
 	switch n.Op() {

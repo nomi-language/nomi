@@ -97,7 +97,7 @@ test "Can handle concurrent transactions" {
     })
 
     assert opened == Ok(Unit)
-    assert transactions |> Iter.all?(Result.ok?)
+    assert transactions |> Iter.all(Result.is_ok)
     assert balance == Ok(0)
 }
 

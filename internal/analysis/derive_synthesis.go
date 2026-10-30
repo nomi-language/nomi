@@ -45,7 +45,7 @@ var deriveProtocolHomeModule = map[string]string{
 // synthSupportNames is the closed set of names synthesized derive /
 // universal-Debug code may reference beyond the receiver type's own
 // fields and variants: the five protocol interfaces (recursion callees
-// like `Equatable.equal?(...)`), the `Ordering` enum (Comparable
+// like `Equatable.equal(...)`), the `Ordering` enum (Comparable
 // signatures + the qualifier of `Ordering.Less` value/pattern refs), the
 // Bool singletons (Equatable bodies), and the primitive result types.
 // Synthesized code is compiler output — these names resolve through the
@@ -1094,11 +1094,11 @@ func synthesizeExternNameOnlyDebug(et *ast.ExternType, site synthSite) []ast.Nod
 // Equatable synthesizer
 // ---------------------------------------------------------------------------
 
-// synthesizeDeriveEquatable emits a single `impl Equatable for T { fn equal?(a: T, b:
+// synthesizeDeriveEquatable emits a single `impl Equatable for T { fn equal(a: T, b:
 // T) -> Bool { ... } }` block whose body is structurally appropriate for the
 // type's shape:
 //
-//   - Struct: AND-chain of pairwise `Equatable.equal?(a.f, b.f)` calls; for a
+//   - Struct: AND-chain of pairwise `Equatable.equal(a.f, b.f)` calls; for a
 //     0-field struct the body is bare `True`.
 //   - Enum: outer `case a` with one branch per variant; each branch is a
 //     nested `case b` that matches the same variant (returning the structural
@@ -1107,8 +1107,8 @@ func synthesizeExternNameOnlyDebug(et *ast.ExternType, site synthSite) []ast.Nod
 //     variant payloads inside `case (a, b) { ... }`, and the nested form
 //     handles every variant kind without special-casing.
 //   - Distinct type: zero-sized → `True`; tuple inner → AND-chain of
-//     pairwise `Equatable.equal?(a_unwrapped.<i>, b_unwrapped.<i>)`; primitive
-//     or generic inner → single `Equatable.equal?` on the unwrapped values.
+//     pairwise `Equatable.equal(a_unwrapped.<i>, b_unwrapped.<i>)`; primitive
+//     or generic inner → single `Equatable.equal` on the unwrapped values.
 //
 // Position info on every synthesized node points at the type decl's own
 // line/col so diagnostics that follow back to the synthesized fn land on the
@@ -1137,7 +1137,7 @@ func synthesizeDeriveEquatable(typeNode ast.Node, site synthSite) []ast.Node {
 
 	srcParams := typeDeclTypeParams(typeNode)
 	fn := &ast.FuncDef{
-		Name:       "equal?",
+		Name:       "equal",
 		TypeParams: boundedTypeParams(srcParams, "Equatable", line, col),
 		Params: []ast.Param{
 			{Name: "a", TypeAnnotation: receiverTypeExpr(typeName, srcParams, line, col), Line: line, Col: col},
@@ -1174,7 +1174,7 @@ func equatableBody(typeNode ast.Node, line, col int) []ast.Node {
 	return nil
 }
 
-// equatableStructExpr builds the AND-chain of `Equatable.equal?(<obj1>.f, <obj2>.f)`
+// equatableStructExpr builds the AND-chain of `Equatable.equal(<obj1>.f, <obj2>.f)`
 // for each of the named struct's fields. obj1 and obj2 name the two
 // receivers (e.g. "a", "b" for direct field access, or "av", "bv" inside a
 // destructured nested case body — currently only the top-level "a"/"b"
@@ -1246,7 +1246,7 @@ func enumVariantPatternForB(enumName string, v ast.EnumVariant, line, col int) a
 //   - struct:     StructPattern with field-bound names
 //   - embedded:   single positional binding (treat the embedded type as
 //     one payload value the user already has destructure for —
-//     we just pass the whole thing through `Equatable.equal?`)
+//     we just pass the whole thing through `Equatable.equal`)
 func enumVariantPattern(enumName string, v ast.EnumVariant, suffix string, line, col int) ast.Node {
 	variantTypeExpr := qualifiedTypeExpr(enumName, v.Name, line, col)
 	switch v.Kind {
@@ -1292,7 +1292,7 @@ func enumVariantPattern(enumName string, v ast.EnumVariant, suffix string, line,
 		}
 	case "embedded":
 		// Treat the embedded type as a single-binding payload; the body
-		// recurses into `Equatable.equal?` on the bound value.
+		// recurses into `Equatable.equal` on the bound value.
 		return &ast.EnumPattern{
 			Variant:    variantTypeExpr,
 			Binding:    positionalBindName(0, suffix),
@@ -1352,10 +1352,10 @@ func equatableNestedCaseOnB(enumName string, v ast.EnumVariant, line, col int) a
 // equatableVariantPayloadEq builds the equality body for one variant arm:
 //
 //   - bare:       True (no payload to compare)
-//   - positional arity 1: Equatable.equal?(a0, b0)
-//   - positional arity N: AND-chain of Equatable.equal?(aI, bI)
-//   - struct:     AND-chain of Equatable.equal?(a_<field>, b_<field>)
-//   - embedded:   Equatable.equal?(a0, b0) on the bound embedded value
+//   - positional arity 1: Equatable.equal(a0, b0)
+//   - positional arity N: AND-chain of Equatable.equal(aI, bI)
+//   - struct:     AND-chain of Equatable.equal(a_<field>, b_<field>)
+//   - embedded:   Equatable.equal(a0, b0) on the bound embedded value
 func equatableVariantPayloadEq(v ast.EnumVariant, line, col int) ast.Node {
 	switch v.Kind {
 	case "bare":
@@ -1400,9 +1400,9 @@ func equatableVariantPayloadEq(v ast.EnumVariant, line, col int) ast.Node {
 // equatableDistinctStmts handles `type Name InnerType` and the zero-sized
 // `type Name`. For zero-sized: body is True. For tuple inner: unwrap into
 // `Name(av) = a; Name(bv) = b;` and AND-chain
-// `Equatable.equal?(av.<i>, bv.<i>)` over all tuple positions. For
+// `Equatable.equal(av.<i>, bv.<i>)` over all tuple positions. For
 // non-tuple inner (primitive / generic / qualified): unwrap and compare
-// the single inner values via Equatable.equal?.
+// the single inner values via Equatable.equal.
 func equatableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 	if t.InnerTypeExpr == nil {
 		return []ast.Node{exprStmt(trueLit(line, col), line, col)}
@@ -1430,7 +1430,7 @@ func equatableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 		// Note: a 1-arity FuncType with Return == nil shouldn't occur from
 		// the parser (`type Name (Int)` is grouped, not a tuple), but if
 		// it ever does this still produces a single-component AND-chain
-		// which is just one Equatable.equal? call — semantically correct.
+		// which is just one Equatable.equal call — semantically correct.
 		parts := make([]ast.Node, len(ft.Params))
 		for i := range ft.Params {
 			parts[i] = equatableEqualsCall(
@@ -1442,7 +1442,7 @@ func equatableDistinctStmts(t *ast.TypeDef, line, col int) []ast.Node {
 		stmts = append(stmts, exprStmt(andChain(parts, line, col), line, col))
 		return stmts
 	}
-	// Single inner value → recurse via Equatable.equal? on the unwrapped
+	// Single inner value → recurse via Equatable.equal on the unwrapped
 	// values.
 	stmts = append(stmts, exprStmt(equatableEqualsCall(
 		identExpr("av", line, col),
@@ -1801,13 +1801,13 @@ func fieldAccess(obj ast.Node, fieldName string, line, col int) *ast.FieldAccess
 }
 
 // equatableEqualsCall wraps two argument expressions in
-// `Equatable.equal?(<a>, <b>)`. The callee is a FieldAccess on the
+// `Equatable.equal(<a>, <b>)`. The callee is a FieldAccess on the
 // `Equatable` type-ident — same shape the parser produces for any
 // interface-qualified call.
 func equatableEqualsCall(a, b ast.Node, line, col int) ast.Node {
 	callee := &ast.FieldAccess{
 		Object: &ast.TypeIdent{Name: "Equatable", Line: line, Col: col},
-		Field:  &ast.Ident{Name: "equal?", Line: line, Col: col},
+		Field:  &ast.Ident{Name: "equal", Line: line, Col: col},
 		Line:   line,
 		Col:    col,
 	}
@@ -2287,7 +2287,7 @@ func isInterfaceTypeName(fa *FileAnalysis, name string) bool {
 
 // boundedTypeParams mirrors the source type's TypeParams onto a synthesized
 // FuncDef, attaching the named interface as a bound on each. Spec §38.1:
-// `@derive Iface struct Box<T>` synthesizes `fn equal?(a: Box<T>, b: Box<T>):
+// `@derive Iface struct Box<T>` synthesizes `fn equal(a: Box<T>, b: Box<T>):
 // Bool` with the implicit bound `T: Iface`. Without the bound the type
 // checker would accept calls with a payload type that has no Iface impl;
 // the runtime would then surface "no impl found" with synth-band positions.

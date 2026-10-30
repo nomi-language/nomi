@@ -1847,7 +1847,7 @@ func (bl *irScalarBuilder) leavingBlocks(n ast.Node) (tail ast.Node, restore fun
 // exitingOperand finds an exiting region that n always evaluates: n itself,
 // or an operand evaluated whatever the values before it, as in `calls(case x
 // { 0 -> return 10  _ -> return 20 })`, `noisy(1) + if c { return 1 } else
-// { return 2 }`, a struct field, a list item, a pipe's source or a `try`'s
+// { return 2 }`, a struct field, a list item, a pipe's source or a `?`'s
 // operand. Nothing that reads the region's value can run, so the builder
 // lowers prefix, the operands evaluated before the region in Nomi's order,
 // for their effects, then the region as the block's tail, and drops the

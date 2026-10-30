@@ -57,7 +57,7 @@ import "math"
 // internal/irbuild still answers `Iter.count` over a source of a known kind
 // from the kind itself, without a view.
 //
-// Endless is the third, the `infinite?` answer: set on the sources that never
+// Endless is the third, the `is_infinite` answer: set on the sources that never
 // end and carried by the adapters (seqendless.go). `Iter.take` sets Count
 // rather than copying nothing: n over an endless source.
 
@@ -76,7 +76,7 @@ type Seq[T any] struct {
 	Count func(fr *Frame) Maybe[int64]
 	// Endless answers whether the sequence never ends: the name of the
 	// source that makes it endless (`Iter.repeat`), or "" when it may end.
-	// nil is "". It is the `infinite?` protocol answer (seqendless.go):
+	// nil is "". It is the `is_infinite` protocol answer (seqendless.go):
 	// each adapter sets it once, when the pipeline is built, from its
 	// upstream's, so nothing is asked per element.
 	Endless func(fr *Frame) string

@@ -22,7 +22,7 @@ derive Equatable for Step
 /// The reactor that holds `cells`, made in order.
 fn build(cells: List<Cell>) -> Result<Reactor, Error> {
     Iter.reduce(cells, fn reactor = Ok(Reactor.new()), cell -> {
-        reactor = try reactor
+        reactor = reactor?
 
         case cell {
             .Input(#(name, value)) -> Reactor.input(reactor, name, value)
@@ -239,7 +239,7 @@ test "react" {
 // Not canonical: the canonical cells are all well made and every operation
 // names a cell that exists.
 test "a cell's name is used once" {
-    reactor = Reactor.new() |> try Reactor.input("input", 1)
+    reactor = Reactor.new() |> Reactor.input("input", 1)?
 
     assert Err(Error.Duplicate("input")) = Reactor.input(reactor, "input", 2)
 }
@@ -251,9 +251,9 @@ test "a compute cell reads only cells that exist" {
 }
 
 test "only an input cell can be set" {
-    reactor = try build(
+    reactor = build(
         [Cell.Input("input", 1), Cell.Compute("output", ["input"], fn v -> Vector.get(v, 0)!)]
-    )
+    )?
 
     assert Err(Error.NotAnInput("output")) = Reactor.set_value(reactor, "output", 2)
     assert Err(Error.UnknownCell("missing")) = Reactor.set_value(reactor, "missing", 2)

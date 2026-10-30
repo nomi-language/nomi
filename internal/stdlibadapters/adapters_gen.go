@@ -329,15 +329,15 @@ func Names() []string {
 		"random.require_int_range",
 		"random.unit_float_state",
 		"Regex.compile",
-		"Regex.contained_in?",
+		"Regex.is_contained_in",
 		"Regex.find_in",
 		"Regex.find_all_in",
 		"Regex.pattern",
-		"Regex.prefix_of?",
+		"Regex.is_prefix_of",
 		"Regex.replace_all",
 		"Regex.replace_in",
 		"Regex.split_in",
-		"Regex.suffix_of?",
+		"Regex.is_suffix_of",
 		"String.captures",
 		"String.captures_all",
 		"String.capitalize",
@@ -350,9 +350,9 @@ func Names() []string {
 		"String.lowercase_in",
 		"String.uppercase_in",
 		"strings.join_list_raw",
-		"strings.String.contained_in?",
-		"strings.String.prefix_of?",
-		"strings.String.suffix_of?",
+		"strings.String.is_contained_in",
+		"strings.String.is_prefix_of",
+		"strings.String.is_suffix_of",
 		"strings.String.find_all_in",
 		"strings.String.uppercase",
 		"strings.String.lowercase",
@@ -377,7 +377,7 @@ func Names() []string {
 		"bytes.Bytes.concat",
 		"bytes.Bytes.to_string",
 		"bytes.Bytes.hash",
-		"bytes.Bytes.contains?",
+		"bytes.Bytes.contains",
 		"bytes.bytes_compare",
 		"strings.String.to_bytes",
 		"int.Int.to_string",
@@ -399,7 +399,7 @@ func Names() []string {
 		"float.Float.nan",
 		"float.Float.positive_infinity",
 		"float.Float.negative_infinity",
-		"float.Float.nan?",
+		"float.Float.is_nan",
 		"float.float_round",
 		"float.Float.floor",
 		"float.Float.ceil",
@@ -418,17 +418,17 @@ func Names() []string {
 		"float.Float.tan",
 		"float.Float.atan2",
 		"decimal.Decimal.to_string",
-		"decimal.Decimal.equal?",
+		"decimal.Decimal.equal",
 		"decimal.Decimal.hash",
 		"decimal.Decimal.compare",
 		"duration.Duration.to_string",
 		"instant.Instant.now",
 		"int.Int.to_codepoint",
 		"code_points.Codepoint.to_string",
-		"code_points.Codepoint.letter?",
-		"code_points.Codepoint.whitespace?",
-		"code_points.Codepoint.upper?",
-		"code_points.Codepoint.lower?",
+		"code_points.Codepoint.is_letter",
+		"code_points.Codepoint.is_whitespace",
+		"code_points.Codepoint.is_upper",
+		"code_points.Codepoint.is_lower",
 		"strings.String.to_codepoints",
 		"context.Context.with_timeout",
 		"context.Context.root",
@@ -471,8 +471,8 @@ func Names() []string {
 		"dynamic.Dynamic.as_bool",
 		"dynamic.Dynamic.as_list",
 		"dynamic.Dynamic.as_dict",
-		"dynamic.Dynamic.null?",
-		"dynamic.Dynamic.has?",
+		"dynamic.Dynamic.is_null",
+		"dynamic.Dynamic.has",
 		"dynamic.Dynamic.inspect",
 		"json.Json.to_dynamic",
 		"io.read_line",
@@ -783,15 +783,15 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"random.require_int_range":             b.fn154,
 		"random.unit_float_state":              b.fn155,
 		"Regex.compile":                        b.fn156,
-		"Regex.contained_in?":                  b.fn158,
+		"Regex.is_contained_in":                b.fn158,
 		"Regex.find_in":                        b.fn161,
 		"Regex.find_all_in":                    b.fn162,
 		"Regex.pattern":                        b.fn163,
-		"Regex.prefix_of?":                     b.fn164,
+		"Regex.is_prefix_of":                   b.fn164,
 		"Regex.replace_all":                    b.fn165,
 		"Regex.replace_in":                     b.fn166,
 		"Regex.split_in":                       b.fn167,
-		"Regex.suffix_of?":                     b.fn168,
+		"Regex.is_suffix_of":                   b.fn168,
 		"String.captures":                      b.fn169,
 		"String.captures_all":                  b.fn173,
 		"String.capitalize":                    b.fn175,
@@ -804,9 +804,9 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"String.lowercase_in":                  b.fn182,
 		"String.uppercase_in":                  b.fn183,
 		"strings.join_list_raw":                b.fn184,
-		"strings.String.contained_in?":         b.fn185,
-		"strings.String.prefix_of?":            b.fn186,
-		"strings.String.suffix_of?":            b.fn187,
+		"strings.String.is_contained_in":       b.fn185,
+		"strings.String.is_prefix_of":          b.fn186,
+		"strings.String.is_suffix_of":          b.fn187,
 		"strings.String.find_all_in":           b.fn188,
 		"strings.String.uppercase":             b.fn190,
 		"strings.String.lowercase":             b.fn191,
@@ -831,7 +831,7 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"bytes.Bytes.concat":                   b.fn214,
 		"bytes.Bytes.to_string":                b.fn215,
 		"bytes.Bytes.hash":                     b.fn217,
-		"bytes.Bytes.contains?":                b.fn218,
+		"bytes.Bytes.contains":                 b.fn218,
 		"bytes.bytes_compare":                  b.fn219,
 		"strings.String.to_bytes":              b.fn220,
 		"int.Int.to_string":                    b.fn221,
@@ -853,7 +853,7 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"float.Float.nan":                      b.fn241,
 		"float.Float.positive_infinity":        b.fn242,
 		"float.Float.negative_infinity":        b.fn243,
-		"float.Float.nan?":                     b.fn244,
+		"float.Float.is_nan":                   b.fn244,
 		"float.float_round":                    b.fn245,
 		"float.Float.floor":                    b.fn247,
 		"float.Float.ceil":                     b.fn248,
@@ -872,17 +872,17 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"float.Float.tan":                      b.fn261,
 		"float.Float.atan2":                    b.fn262,
 		"decimal.Decimal.to_string":            b.fn263,
-		"decimal.Decimal.equal?":               b.fn265,
+		"decimal.Decimal.equal":                b.fn265,
 		"decimal.Decimal.hash":                 b.fn266,
 		"decimal.Decimal.compare":              b.fn267,
 		"duration.Duration.to_string":          b.fn269,
 		"instant.Instant.now":                  b.fn271,
 		"int.Int.to_codepoint":                 b.fn273,
 		"code_points.Codepoint.to_string":      b.fn277,
-		"code_points.Codepoint.letter?":        b.fn279,
-		"code_points.Codepoint.whitespace?":    b.fn280,
-		"code_points.Codepoint.upper?":         b.fn281,
-		"code_points.Codepoint.lower?":         b.fn282,
+		"code_points.Codepoint.is_letter":      b.fn279,
+		"code_points.Codepoint.is_whitespace":  b.fn280,
+		"code_points.Codepoint.is_upper":       b.fn281,
+		"code_points.Codepoint.is_lower":       b.fn282,
 		"strings.String.to_codepoints":         b.fn283,
 		"context.Context.with_timeout":         b.fn285,
 		"context.Context.root":                 b.fn288,
@@ -925,8 +925,8 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"dynamic.Dynamic.as_bool":              b.fn384,
 		"dynamic.Dynamic.as_list":              b.fn387,
 		"dynamic.Dynamic.as_dict":              b.fn392,
-		"dynamic.Dynamic.null?":                b.fn397,
-		"dynamic.Dynamic.has?":                 b.fn398,
+		"dynamic.Dynamic.is_null":              b.fn397,
+		"dynamic.Dynamic.has":                  b.fn398,
 		"dynamic.Dynamic.inspect":              b.fn399,
 		"json.Json.to_dynamic":                 b.fn400,
 		"io.read_line":                         b.fn401,
@@ -4083,19 +4083,19 @@ func (b *bound) out160(v bool) (rt.Value, error) {
 	return bool(v), nil
 }
 
-// fn158 adapts Regex.contained_in?: contained_in?(re: Regex, text: String) -> Bool
+// fn158 adapts Regex.is_contained_in: is_contained_in(re: Regex, text: String) -> Bool
 func (b *bound) fn158(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("Regex.contained_in?", &err)
+	defer hostadapt.Recover("Regex.is_contained_in", &err)
 	if len(args) != 2 {
-		return nil, hostadapt.Arity("Regex.contained_in?", 2, len(args))
+		return nil, hostadapt.Arity("Regex.is_contained_in", 2, len(args))
 	}
 	a0, err := b.in159(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.contained_in?", 0, err)
+		return nil, hostadapt.Arg("Regex.is_contained_in", 0, err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.contained_in?", 1, err)
+		return nil, hostadapt.Arg("Regex.is_contained_in", 1, err)
 	}
 	r0 := stdregex.FFIMatch(a0, a1)
 	v0, err := b.out160(r0)
@@ -4167,19 +4167,19 @@ func (b *bound) fn163(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn164 adapts Regex.prefix_of?: prefix_of?(re: Regex, text: String) -> Bool
+// fn164 adapts Regex.is_prefix_of: is_prefix_of(re: Regex, text: String) -> Bool
 func (b *bound) fn164(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("Regex.prefix_of?", &err)
+	defer hostadapt.Recover("Regex.is_prefix_of", &err)
 	if len(args) != 2 {
-		return nil, hostadapt.Arity("Regex.prefix_of?", 2, len(args))
+		return nil, hostadapt.Arity("Regex.is_prefix_of", 2, len(args))
 	}
 	a0, err := b.in159(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.prefix_of?", 0, err)
+		return nil, hostadapt.Arg("Regex.is_prefix_of", 0, err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.prefix_of?", 1, err)
+		return nil, hostadapt.Arg("Regex.is_prefix_of", 1, err)
 	}
 	r0 := stdregex.FFIPrefixOf(a0, a1)
 	v0, err := b.out160(r0)
@@ -4263,19 +4263,19 @@ func (b *bound) fn167(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn168 adapts Regex.suffix_of?: suffix_of?(re: Regex, text: String) -> Bool
+// fn168 adapts Regex.is_suffix_of: is_suffix_of(re: Regex, text: String) -> Bool
 func (b *bound) fn168(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("Regex.suffix_of?", &err)
+	defer hostadapt.Recover("Regex.is_suffix_of", &err)
 	if len(args) != 2 {
-		return nil, hostadapt.Arity("Regex.suffix_of?", 2, len(args))
+		return nil, hostadapt.Arity("Regex.is_suffix_of", 2, len(args))
 	}
 	a0, err := b.in159(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.suffix_of?", 0, err)
+		return nil, hostadapt.Arg("Regex.is_suffix_of", 0, err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.suffix_of?", 1, err)
+		return nil, hostadapt.Arg("Regex.is_suffix_of", 1, err)
 	}
 	r0 := stdregex.FFISuffixOf(a0, a1)
 	v0, err := b.out160(r0)
@@ -4573,18 +4573,18 @@ func (b *bound) fn184(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn185 adapts strings.String.contained_in?: contained_in?(needle: String, text: String) -> Bool
+// fn185 adapts strings.String.is_contained_in: is_contained_in(needle: String, text: String) -> Bool
 func (b *bound) fn185(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
-		return nil, hostadapt.Arity("strings.String.contained_in?", 2, len(args))
+		return nil, hostadapt.Arity("strings.String.is_contained_in", 2, len(args))
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.contained_in?", 0, err)
+		return nil, hostadapt.Arg("strings.String.is_contained_in", 0, err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.contained_in?", 1, err)
+		return nil, hostadapt.Arg("strings.String.is_contained_in", 1, err)
 	}
 	r0 := rt.StringContainedIn(a0, a1)
 	v0, err := b.out160(r0)
@@ -4594,18 +4594,18 @@ func (b *bound) fn185(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn186 adapts strings.String.prefix_of?: prefix_of?(prefix: String, text: String) -> Bool
+// fn186 adapts strings.String.is_prefix_of: is_prefix_of(prefix: String, text: String) -> Bool
 func (b *bound) fn186(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
-		return nil, hostadapt.Arity("strings.String.prefix_of?", 2, len(args))
+		return nil, hostadapt.Arity("strings.String.is_prefix_of", 2, len(args))
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.prefix_of?", 0, err)
+		return nil, hostadapt.Arg("strings.String.is_prefix_of", 0, err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.prefix_of?", 1, err)
+		return nil, hostadapt.Arg("strings.String.is_prefix_of", 1, err)
 	}
 	r0 := rt.StringPrefixOf(a0, a1)
 	v0, err := b.out160(r0)
@@ -4615,18 +4615,18 @@ func (b *bound) fn186(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn187 adapts strings.String.suffix_of?: suffix_of?(suffix: String, text: String) -> Bool
+// fn187 adapts strings.String.is_suffix_of: is_suffix_of(suffix: String, text: String) -> Bool
 func (b *bound) fn187(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
-		return nil, hostadapt.Arity("strings.String.suffix_of?", 2, len(args))
+		return nil, hostadapt.Arity("strings.String.is_suffix_of", 2, len(args))
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.suffix_of?", 0, err)
+		return nil, hostadapt.Arg("strings.String.is_suffix_of", 0, err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.suffix_of?", 1, err)
+		return nil, hostadapt.Arg("strings.String.is_suffix_of", 1, err)
 	}
 	r0 := rt.StringSuffixOf(a0, a1)
 	v0, err := b.out160(r0)
@@ -5170,18 +5170,18 @@ func (b *bound) fn217(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn218 adapts bytes.Bytes.contains?: contains?(c: Bytes, x: Byte) -> Bool
+// fn218 adapts bytes.Bytes.contains: contains(c: Bytes, x: Byte) -> Bool
 func (b *bound) fn218(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
-		return nil, hostadapt.Arity("bytes.Bytes.contains?", 2, len(args))
+		return nil, hostadapt.Arity("bytes.Bytes.contains", 2, len(args))
 	}
 	a0, err := b.in209(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.contains?", 0, err)
+		return nil, hostadapt.Arg("bytes.Bytes.contains", 0, err)
 	}
 	a1, err := b.in207(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.contains?", 1, err)
+		return nil, hostadapt.Arg("bytes.Bytes.contains", 1, err)
 	}
 	r0 := rt.BytesContains(a0, a1)
 	v0, err := b.out160(r0)
@@ -5639,14 +5639,14 @@ func (b *bound) fn243(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn244 adapts float.Float.nan?: nan?(x: Float) -> Bool
+// fn244 adapts float.Float.is_nan: is_nan(x: Float) -> Bool
 func (b *bound) fn244(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("float.Float.nan?", 1, len(args))
+		return nil, hostadapt.Arity("float.Float.is_nan", 1, len(args))
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.nan?", 0, err)
+		return nil, hostadapt.Arg("float.Float.is_nan", 0, err)
 	}
 	r0 := rt.FloatIsNaN(a0)
 	v0, err := b.out160(r0)
@@ -6017,18 +6017,18 @@ func (b *bound) fn263(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn265 adapts decimal.Decimal.equal?: equal?(a: Decimal, b: Decimal) -> Bool
+// fn265 adapts decimal.Decimal.equal: equal(a: Decimal, b: Decimal) -> Bool
 func (b *bound) fn265(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
-		return nil, hostadapt.Arity("decimal.Decimal.equal?", 2, len(args))
+		return nil, hostadapt.Arity("decimal.Decimal.equal", 2, len(args))
 	}
 	a0, err := b.in264(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.equal?", 0, err)
+		return nil, hostadapt.Arg("decimal.Decimal.equal", 0, err)
 	}
 	a1, err := b.in264(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.equal?", 1, err)
+		return nil, hostadapt.Arg("decimal.Decimal.equal", 1, err)
 	}
 	r0 := rt.EqDecimal(a0, a1)
 	v0, err := b.out160(r0)
@@ -6210,14 +6210,14 @@ func (b *bound) fn277(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn279 adapts code_points.Codepoint.letter?: letter?(cp: Codepoint) -> Bool
+// fn279 adapts code_points.Codepoint.is_letter: is_letter(cp: Codepoint) -> Bool
 func (b *bound) fn279(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("code_points.Codepoint.letter?", 1, len(args))
+		return nil, hostadapt.Arity("code_points.Codepoint.is_letter", 1, len(args))
 	}
 	a0, err := b.in278(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("code_points.Codepoint.letter?", 0, err)
+		return nil, hostadapt.Arg("code_points.Codepoint.is_letter", 0, err)
 	}
 	r0 := rt.CodepointIsLetter(a0)
 	v0, err := b.out160(r0)
@@ -6227,14 +6227,14 @@ func (b *bound) fn279(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn280 adapts code_points.Codepoint.whitespace?: whitespace?(cp: Codepoint) -> Bool
+// fn280 adapts code_points.Codepoint.is_whitespace: is_whitespace(cp: Codepoint) -> Bool
 func (b *bound) fn280(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("code_points.Codepoint.whitespace?", 1, len(args))
+		return nil, hostadapt.Arity("code_points.Codepoint.is_whitespace", 1, len(args))
 	}
 	a0, err := b.in278(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("code_points.Codepoint.whitespace?", 0, err)
+		return nil, hostadapt.Arg("code_points.Codepoint.is_whitespace", 0, err)
 	}
 	r0 := rt.CodepointIsWhitespace(a0)
 	v0, err := b.out160(r0)
@@ -6244,14 +6244,14 @@ func (b *bound) fn280(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn281 adapts code_points.Codepoint.upper?: upper?(cp: Codepoint) -> Bool
+// fn281 adapts code_points.Codepoint.is_upper: is_upper(cp: Codepoint) -> Bool
 func (b *bound) fn281(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("code_points.Codepoint.upper?", 1, len(args))
+		return nil, hostadapt.Arity("code_points.Codepoint.is_upper", 1, len(args))
 	}
 	a0, err := b.in278(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("code_points.Codepoint.upper?", 0, err)
+		return nil, hostadapt.Arg("code_points.Codepoint.is_upper", 0, err)
 	}
 	r0 := rt.CodepointIsUpper(a0)
 	v0, err := b.out160(r0)
@@ -6261,14 +6261,14 @@ func (b *bound) fn281(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn282 adapts code_points.Codepoint.lower?: lower?(cp: Codepoint) -> Bool
+// fn282 adapts code_points.Codepoint.is_lower: is_lower(cp: Codepoint) -> Bool
 func (b *bound) fn282(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("code_points.Codepoint.lower?", 1, len(args))
+		return nil, hostadapt.Arity("code_points.Codepoint.is_lower", 1, len(args))
 	}
 	a0, err := b.in278(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("code_points.Codepoint.lower?", 0, err)
+		return nil, hostadapt.Arg("code_points.Codepoint.is_lower", 0, err)
 	}
 	r0 := rt.CodepointIsLower(a0)
 	v0, err := b.out160(r0)
@@ -8256,14 +8256,14 @@ func (b *bound) fn392(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn397 adapts dynamic.Dynamic.null?: null?(d: Dynamic) -> Bool
+// fn397 adapts dynamic.Dynamic.is_null: is_null(d: Dynamic) -> Bool
 func (b *bound) fn397(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("dynamic.Dynamic.null?", 1, len(args))
+		return nil, hostadapt.Arity("dynamic.Dynamic.is_null", 1, len(args))
 	}
 	a0, err := b.in364(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.null?", 0, err)
+		return nil, hostadapt.Arg("dynamic.Dynamic.is_null", 0, err)
 	}
 	r0 := rt.DynamicIsNull(a0)
 	v0, err := b.out160(r0)
@@ -8273,18 +8273,18 @@ func (b *bound) fn397(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn398 adapts dynamic.Dynamic.has?: has?(d: Dynamic, name: String) -> Bool
+// fn398 adapts dynamic.Dynamic.has: has(d: Dynamic, name: String) -> Bool
 func (b *bound) fn398(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
-		return nil, hostadapt.Arity("dynamic.Dynamic.has?", 2, len(args))
+		return nil, hostadapt.Arity("dynamic.Dynamic.has", 2, len(args))
 	}
 	a0, err := b.in364(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.has?", 0, err)
+		return nil, hostadapt.Arg("dynamic.Dynamic.has", 0, err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.has?", 1, err)
+		return nil, hostadapt.Arg("dynamic.Dynamic.has", 1, err)
 	}
 	r0 := rt.DynamicHas(a0, a1)
 	v0, err := b.out160(r0)

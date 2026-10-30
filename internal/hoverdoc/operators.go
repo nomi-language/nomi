@@ -346,7 +346,7 @@ func (s *shapeSearch) implFile(m ast.ImplMethodDecl) string {
 
 // OperatorImplAt is the impl function the operator at pos uses: the `fn
 // add` of the impl the checker chose, a std scalar's `host fn`, or the
-// `compare` or `equal?` of a hand-written impl. It is nil anywhere else,
+// `compare` or `equal` of a hand-written impl. It is nil anywhere else,
 // and for a derived impl, which has no function in the source.
 func OperatorImplAt(fa *analysis.FileAnalysis, nodes []ast.Node, pos analysis.Pos) ast.ImplMethodDecl {
 	if fa == nil || len(fa.OperatorImpls) == 0 {

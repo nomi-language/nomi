@@ -25,7 +25,7 @@ pub fn receive(transmission: List<Int>) -> Result<List<Int>, String> {
     data =
         transmission
         |> Iter.map(data_bits)
-        |> try Result.collect()
+        |> Result.collect()?
 
     data
     |> Iter.flatten()

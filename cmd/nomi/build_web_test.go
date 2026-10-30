@@ -138,8 +138,8 @@ fn main() {
 }
 
 fn main() -> Result<Unit, io.Error> {
-  text = try fs.read_text("data.txt")
-  try fs.write_text("out/shout.txt", String.uppercase(text))
+  text = fs.read_text("data.txt")?
+  fs.write_text("out/shout.txt", String.uppercase(text))?
   io.print(text)
   Ok(Unit)
 }

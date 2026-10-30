@@ -2833,6 +2833,10 @@
             "named": true
           },
           {
+            "type": "try_expression",
+            "named": true
+          },
+          {
             "type": "tuple_expression",
             "named": true
           },
@@ -15321,6 +15325,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "question",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -15372,7 +15386,7 @@
     "fields": {
       "value": {
         "multiple": false,
-        "required": false,
+        "required": true,
         "types": [
           {
             "type": "anon_struct",
@@ -15460,6 +15474,18 @@
           },
           {
             "type": "lambda",
+            "named": true
+          },
+          {
+            "type": "lambda_body_binary_expression",
+            "named": true
+          },
+          {
+            "type": "lambda_body_range_expression",
+            "named": true
+          },
+          {
+            "type": "lambda_body_unary_expression",
             "named": true
           },
           {
@@ -15572,6 +15598,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "question",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -17811,6 +17847,10 @@
     "named": true
   },
   {
+    "type": "question",
+    "named": true
+  },
+  {
     "type": "raw_string_content",
     "named": true
   },
@@ -17872,10 +17912,6 @@
   },
   {
     "type": "true",
-    "named": false
-  },
-  {
-    "type": "try",
     "named": false
   },
   {

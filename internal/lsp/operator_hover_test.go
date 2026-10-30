@@ -24,7 +24,7 @@ struct Tag {
 }
 
 impl Equatable for Tag {
-  fn equal?(a: Tag, b: Tag) -> Bool {
+  fn equal(a: Tag, b: Tag) -> Bool {
     String.lowercase(a.name) == String.lowercase(b.name)
   }
 }

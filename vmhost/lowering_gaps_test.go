@@ -103,14 +103,14 @@ struct Bag {
 }
 
 impl Contains<Int> for Bag {
-    fn contains?(c: Bag, x: Int) -> Bool {
+    fn contains(c: Bag, x: Int) -> Bool {
         c.n == x
     }
 }
 
 fn main() {
     b: Contains<Int> = #Bag{n: 3}
-    io.print(Bool.to_string(Contains.contains?(b, 3)))
+    io.print(Bool.to_string(Contains.contains(b, 3)))
 }
 `,
 	},

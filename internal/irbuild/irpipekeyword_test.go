@@ -7,7 +7,7 @@ func TestIRPipeKeyword_CompletePrograms(t *testing.T) {
 fn mark(s: String) -> String { io.print(s) return s }
 fn main() {
   label = mark("Ada")
-    |> if String.contains?("A") {
+    |> if String.contains("A") {
       "initialed"
     } else {
       "plain"

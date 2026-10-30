@@ -145,9 +145,9 @@ pub fn memory() -> Result<Conn, sql.Error> {
 
 impl Conn for SqliteConn {
     fn query(conn: SqliteConn, statement: Statement) -> Result<List<Row>, sql.Error> {
-        params = try cells(statement)
+        params = cells(statement)?
         answer = run_raw(conn.handle, conn.depth, conn.token, statement.parts, params)
-        try failed(answer.failure)
+        failed(answer.failure)?
         query = "${statement}"
 
         rows =
@@ -164,7 +164,7 @@ impl Conn for SqliteConn {
         f: (Row) -> Bool,
     ) -> Result<Unit, sql.Error> {
         query = "${statement}"
-        params = try cells(statement)
+        params = cells(statement)?
 
         failure = each_row_raw(conn.handle, conn.depth, conn.token, statement.parts, params, fn raw -> {
             f(to_row(query, raw.columns, raw.types, raw.cells))
@@ -174,15 +174,15 @@ impl Conn for SqliteConn {
     }
 
     fn exec(conn: SqliteConn, statement: Statement) -> Result<Int, sql.Error> {
-        params = try cells(statement)
+        params = cells(statement)?
         answer = exec_raw(conn.handle, conn.depth, conn.token, statement.parts, params)
-        try failed(answer.failure)
+        failed(answer.failure)?
         Ok(answer.changed)
     }
 
     fn begin(conn: SqliteConn) -> Result<Conn, sql.Error> {
         level = begin_raw(conn.handle, conn.depth, conn.token)
-        try failed(level.failure)
+        failed(level.failure)?
         Ok(#SqliteConn{handle: conn.handle, depth: level.depth, token: level.token})
     }
 

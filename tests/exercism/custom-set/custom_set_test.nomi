@@ -7,7 +7,7 @@ test "Returns true if the set contains no elements" {
     ]
 
     subtests cases, #(description, set, expected), description {
-        assert CustomSet.from(set) |> CustomSet.empty?() == expected
+        assert CustomSet.from(set) |> CustomSet.is_empty() == expected
     }
 }
 
@@ -19,7 +19,7 @@ test "Sets can report if they contain an element" {
     ]
 
     subtests cases, #(description, set, element, expected), description {
-        assert CustomSet.from(set) |> CustomSet.contains?(element) == expected
+        assert CustomSet.from(set) |> CustomSet.contains(element) == expected
     }
 }
 
@@ -39,7 +39,7 @@ test "A set is a subset if all of its elements are contained in the other set" {
     ]
 
     subtests cases, #(description, set1, set2, expected), description {
-        assert CustomSet.subset?(CustomSet.from(set1), CustomSet.from(set2)) == expected
+        assert CustomSet.is_subset(CustomSet.from(set1), CustomSet.from(set2)) == expected
     }
 }
 
@@ -53,7 +53,7 @@ test "Sets are disjoint if they share no elements" {
     ]
 
     subtests cases, #(description, set1, set2, expected), description {
-        assert CustomSet.disjoint?(CustomSet.from(set1), CustomSet.from(set2)) == expected
+        assert CustomSet.is_disjoint(CustomSet.from(set1), CustomSet.from(set2)) == expected
     }
 }
 

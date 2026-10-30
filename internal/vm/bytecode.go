@@ -20,7 +20,7 @@ package vm
 //     function's callee table, compiled on first use.
 //  4. It records a site per instruction: its position, whether it can fault,
 //     and the offset of its block's fault handler. Faults, call-depth errors
-//     and `try` propagation read positions from the site table, so a fault's
+//     and `?` propagation read positions from the site table, so a fault's
 //     text and line are the instruction's own, as they were in the walker.
 //
 // # INSTRUCTION FORMAT
@@ -41,7 +41,7 @@ package vm
 // operands boxed from their banks into rt values and unboxed back into
 // the destination's bank. Those handlers are the machine's implementations of
 // iteration, assertions, construction of structs, records, tuples and
-// collections, projections off them, `try`, defers, once cells, app fields,
+// collections, projections off them, `?`, defers, once cells, app fields,
 // Context, Debug and Display rendering, dispatched, indirect and host calls.
 // The boxing seam is here so an instruction kind can move from `opIR` to a
 // typed opcode one kind at a time.

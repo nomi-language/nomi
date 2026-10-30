@@ -159,10 +159,10 @@ impl Decimal {
     }
 
     /// True if `d` is exactly zero (at any scale: `0d`, `0.00d` are both zero).
-    //! assert Decimal.zero?(0.00d)
-    //! refute Decimal.zero?(1.50d)
+    //! assert Decimal.is_zero(0.00d)
+    //! refute Decimal.is_zero(1.50d)
     //
-    pub fn zero?(d: Decimal) -> Bool {
+    pub fn is_zero(d: Decimal) -> Bool {
         d == 0d
     }
 
@@ -380,9 +380,9 @@ impl Equatable for Decimal {
     // Scale-insensitive Decimal equality — agrees with `hash`, so
     // `1.50d == 1.5d` AND both hash equally. The host implementation is shared
     // with the runtime's map-key equality (`value.DecimalEqual` in Go), so the
-    // operator path, `Equatable.equal?`, and map keys all converge on one
+    // operator path, `Equatable.equal`, and map keys all converge on one
     // function.
-    host fn equal?(a: Decimal, b: Decimal) -> Bool
+    host fn equal(a: Decimal, b: Decimal) -> Bool
 }
 
 impl Hashable for Decimal {

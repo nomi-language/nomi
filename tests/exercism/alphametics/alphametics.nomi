@@ -46,7 +46,7 @@ fn letter(name: String, uses: List<#(String, Int, Bool)>) -> Letter {
     #Letter{
         name,
         weight: uses |> Iter.map(fn #(_name, value, _leading) -> value) |> Iter.sum(),
-        leading: Iter.any?(uses, fn #(_name, _value, leading) -> leading),
+        leading: Iter.any(uses, fn #(_name, _value, leading) -> leading),
     }
 }
 
@@ -64,9 +64,9 @@ fn assign(
     [letter, ..rest] = letters else { return if total == 0 { Some(digits) } else { None } }
 
     0..=9
-    |> Iter.filter(fn digit -> !Set.contains?(used, digit) and !(letter.leading and digit == 0))
+    |> Iter.filter(fn digit -> !Set.contains(used, digit) and !(letter.leading and digit == 0))
     |> Iter.map(fn digit -> #(digit, total + letter.weight * digit))
-    |> Iter.filter(fn #(_digit, after) -> reachable?(after, rest))
+    |> Iter.filter(fn #(_digit, after) -> is_reachable(after, rest))
     |> Iter.find_map(fn #(digit, after) -> {
         assign(rest, Set.insert(used, digit), after, Map.put(digits, letter.name, digit))
     })
@@ -75,7 +75,7 @@ fn assign(
 /// Whether the letters `rest` could still bring `total` to zero: each adds
 /// at most nine times its weight when the weight is positive, and takes
 /// away at most nine times its size when it is negative.
-fn reachable?(total: Int, rest: List<Letter>) -> Bool {
+fn is_reachable(total: Int, rest: List<Letter>) -> Bool {
     weights = Iter.map(rest, .weight)
     gains = weights |> Iter.filter(&(&1 > 0)) |> Iter.sum()
     losses = weights |> Iter.filter(&(&1 < 0)) |> Iter.sum()

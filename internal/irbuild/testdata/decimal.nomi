@@ -105,8 +105,8 @@ test "sign, abs and negate preserve scale in both directions" {
     assert Decimal.to_string(Decimal.negate(1.50d)) == "-1.50"
     assert Decimal.to_string(Decimal.negate(-1.50d)) == "1.50"
     assert Decimal.to_string(Decimal.negate(0.00d)) == "0.00"
-    assert Decimal.zero?(0.00d)
-    refute Decimal.zero?(-0.001d)
+    assert Decimal.is_zero(0.00d)
+    refute Decimal.is_zero(-0.001d)
 }
 
 test "normalize strips fractional zeros only" {

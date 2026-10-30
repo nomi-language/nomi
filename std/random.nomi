@@ -97,7 +97,7 @@ fn unit_float(Seed(state)) -> #(Float, Seed) {
 /// An immutable recipe for producing a `T`. Build one with a constructor
 /// (`Generator.int`, ...), reshape it with `map` / `flat_map`, then run it with
 /// `Generator.step`. `Generator.weighted` returns a `Result`, since its weights
-/// may come from data; unwrap it with `try` or `case` before composing.
+/// may come from data; unwrap it with `?` or `case` before composing.
 pub opaque struct Generator<T> {
     run: (Seed) -> #(T, Seed)
 }
@@ -147,7 +147,7 @@ impl Generator<T> {
     //! #(x, _) = Generator.step(gen, Seed.from_int(123))
     //! assert x >= 1.5 and x < 2.5
     //! #(wide, _) = Generator.step(Generator.float(-1.0e308, 1.0e308), Seed.from_int(7))
-    //! assert Float.finite?(wide)
+    //! assert Float.is_finite(wide)
     //
     pub fn float(from: Float, to: Float) -> Generator<Float> {
         require_float_range(from, to)
@@ -196,7 +196,7 @@ impl Generator<T> {
     //! assert Err(Error.ZeroWeightTotal) = Generator.weighted(#(0.0, "never"), [])
     //
     pub fn weighted<T>(first: #(Float, T), rest: List<#(Float, T)>) -> Result<Generator<T>, Error> {
-        total = try total_weight([first, ..rest], 0.0)
+        total = total_weight([first, ..rest], 0.0)?
 
         Ok(
             unsafe_float(0.0, total)
@@ -270,7 +270,7 @@ fn unsafe_float(from: Float, to: Float) -> Generator<Float> {
 
             // Finite bounds whose difference overflows (`-1.0e308` to
             // `1.0e308`) interpolate instead, where no term exceeds a bound.
-            if Float.finite?(span) {
+            if Float.is_finite(span) {
                 #(from + f * span, seed)
             } else {
                 #(from * (1.0 - f) + to * f, seed)
@@ -307,7 +307,7 @@ fn pick_weighted<T>(first: #(Float, T), rest: List<#(Float, T)>, target: Float) 
 fn total_weight<T>(items: List<#(Float, T)>, acc: Float) -> Result<Float, Error> {
     case items {
         [] ->
-            if Float.finite?(acc) == False {
+            if Float.is_finite(acc) == False {
                 Err(#Error.InvalidWeight{weight: acc})
             } else if acc > 0.0 {
                 Ok(acc)
@@ -316,7 +316,7 @@ fn total_weight<T>(items: List<#(Float, T)>, acc: Float) -> Result<Float, Error>
             }
 
         [#(w, _), ..tail] ->
-            if Float.finite?(w) == False {
+            if Float.is_finite(w) == False {
                 Err(#Error.InvalidWeight{weight: w})
             } else if w < 0.0 {
                 Err(#Error.InvalidWeight{weight: w})

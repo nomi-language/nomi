@@ -16,6 +16,6 @@ test "recognizes Armstrong numbers" {
     ]
 
     subtests cases, #(description, number, expected), description {
-        assert armstrong_numbers.armstrong?(number) == expected
+        assert armstrong_numbers.is_armstrong(number) == expected
     }
 }

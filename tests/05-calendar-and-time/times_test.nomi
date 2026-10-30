@@ -30,7 +30,7 @@ test "times support duration arithmetic with midnight wrapping" {
     assert base + Duration.hours(2) == morning
     assert late + Duration.hours(2) == after_midnight
     assert early + Duration.hours(-1) == before_midnight
-    assert base - Duration.minutes(45) == try Time"08:45:00"
+    assert base - Duration.minutes(45) == Time"08:45:00"?
 }
 
 test "time equality uses time of day" {

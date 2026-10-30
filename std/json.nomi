@@ -55,7 +55,7 @@ impl Json {
     //! assert Json.decode("123456789012345678901234567890")
     //!     == Result.Ok(Json.Int(123_456_789_012_345_678_901_234_567_890))
     //!
-    //! assert Result.err?(Json.decode("{"))
+    //! assert Result.is_err(Json.decode("{"))
     //
     pub host fn decode(source: String) -> Result<Json, Json.DecodeError>
 

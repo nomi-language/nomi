@@ -16,7 +16,7 @@ pub fn parse(markdown: String) -> String {
     markdown
     |> String.lines()
     |> Iter.map(block)
-    |> Iter.chunk_by(item?)
+    |> Iter.chunk_by(is_item)
     |> Iter.map(render_run)
     |> String.join()
 }
@@ -32,7 +32,7 @@ fn block(line: String) -> Block {
     }
 }
 
-fn item?(block: Block) -> Bool {
+fn is_item(block: Block) -> Bool {
     case block {
         .Item(_) -> True
         _ -> False

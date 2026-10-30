@@ -76,7 +76,7 @@ impl Uuid {
     /// Read the 36-character hyphenated form, in either case. Braces, a
     /// `urn:uuid:` prefix and the 32-digit form without hyphens are not
     /// accepted.
-    //! assert Display.to_string(try Uuid.parse("6BA7B810-9DAD-11D1-80B4-00C04FD430C8"))
+    //! assert Display.to_string(Uuid.parse("6BA7B810-9DAD-11D1-80B4-00C04FD430C8")?)
     //!     == "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
     //!
     //! assert Uuid.parse("6ba7b810") == Err(#Error.Length{length: 8})
@@ -143,12 +143,12 @@ impl Uuid {
 
     /// A version 4 UUID: 122 random bits from the operating system's
     /// entropy source.
-    //! id = try Uuid.v4()
+    //! id = Uuid.v4()?
     //! assert Uuid.version(id) == 4
     //
     pub fn v4() -> Result<Uuid, random.Error> {
-        high = try random_int()
-        low = try random_int()
+        high = random_int()?
+        low = random_int()?
         Ok(#Uuid{high: with_version(high, 4), low: with_variant(low)})
     }
 
@@ -158,13 +158,13 @@ impl Uuid {
     /// insertion order; two made in the same millisecond are in random
     /// order. Under a test group's virtual clock the time is the virtual
     /// one.
-    //! id = try Uuid.v7()
+    //! id = Uuid.v7()?
     //! assert Uuid.version(id) == 7
     //
     pub fn v7() -> Result<Uuid, random.Error> {
         millis = Instant.as_nanos(Instant.now()) / 1000000
-        random_high = try random_int()
-        low = try random_int()
+        random_high = random_int()?
+        low = random_int()?
         high = Int.bitwise_or(Int.shift_left(millis, 16), Int.bitwise_and(random_high, 4095))
         Ok(#Uuid{high: with_version(high, 7), low: with_variant(low)})
     }
@@ -303,7 +303,7 @@ fn half_bytes(half: Int) -> Bytes {
 // 64 bits from a fresh OS-entropy seed. The generator's first draw over the
 // whole of Int is a bijection of the seed, so the bits are the entropy's.
 fn random_int() -> Result<Int, random.Error> {
-    seed = try Seed.from_os()
+    seed = Seed.from_os()?
     #(n, _) = Generator.step(Generator.int(sign_bit, -1 - sign_bit), seed)
     Ok(n)
 }
