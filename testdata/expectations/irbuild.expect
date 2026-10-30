@@ -9815,7 +9815,7 @@ H 87e33a9a852ce0988ab214be2ae4be8516c91906447ed1feee4f44af456bd563
 T ok <dir>/formatting_test.nomi :: formatter showcase declarations remain executable
 T test result: ok. 1 passed, 0 failed
 T
-C tests/05-calendar-and-time/dates_test.nomi@2f764894fd5fbed8
+C tests/05-calendar-and-time/dates_test.nomi@bb1be81b26201238
 E 0
 N 0
 H 1c44d06032c61527381311bb18cf92dc7b829b60e47713d4d60274ecca99662b
@@ -9831,7 +9831,7 @@ T ok <dir>/dates_test.nomi :: date year shifts clamp leap days when needed
 T ok <dir>/dates_test.nomi :: date adds calendar units with plus
 T test result: ok. 10 passed, 0 failed
 T
-C tests/05-calendar-and-time/naive_datetime_test.nomi@4159cbaa90e5e9dc
+C tests/05-calendar-and-time/naive_datetime_test.nomi@a50316b6a7d50ed0
 E 0
 N 0
 H cb08e1d67f70b7fa59f6682f4b65eaaebd5ed5df7d51a316f99f53adf0015d30
