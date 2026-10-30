@@ -1209,14 +1209,14 @@ without a zone, not a moment in history.
 
 ```nomi
 // yes: a real moment, anchored
-appointment = DateTime"2026-06-15T14:30:00-04:00[America/New_York]"?
+appointment = DateTime`2026-06-15T14:30:00-04:00[America/New_York]`
 
 // only for wall time without a zone, which is rare
-template_time = NaiveDateTime"2026-06-15T14:30:00"?
+template_time = NaiveDateTime`2026-06-15T14:30:00`
 ```
 
-If you find yourself writing `NaiveDateTime"…"`, check whether you want a
-`DateTime"…"` with a zone. The naive type fits recurring schedule templates,
+If you find yourself writing a `NaiveDateTime` literal, check whether you want a
+`DateTime` with a zone. The naive type fits recurring schedule templates,
 form input before zone resolution, and naturally zone-less data such as
 birthdays. It does not fit "the meeting is at 2:30pm": meetings happen in time
 zones.
@@ -1876,3 +1876,23 @@ type, and a struct names its fields. An alias of a named type
 (`typealias UserList List<User>`) only hides what the reader would see by
 writing `List<User>`. An alias takes no type parameters, and no impl, derive
 or qualified call goes through one.
+
+## 34. Write a typed literal of fixed text with backticks
+
+A typed literal whose text is fixed uses backticks. The compiler runs its
+handler when it checks the program, so a bad literal is a compile error at the
+literal, and a good one is the value itself, with no `?`.
+
+```nomi
+// yes: checked when the program compiles
+release = Date`2026-05-04`
+
+// no: built at run time, and the Result needs unwrapping
+release = Date"2026-05-04"?
+```
+
+Use double quotes for a literal that interpolates (`Date"2026-${month}-04"`),
+or whose handler has an effect and so cannot run at compile time; the compiler
+says when that is the case. A test that checks a bad literal's `Err` at run
+time keeps double quotes too, since a backtick literal with that text would
+not compile.
