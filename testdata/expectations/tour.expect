@@ -1640,14 +1640,14 @@ T ok no node to move to (2 cases)
 T ok different paths to same zipper
 T test result: ok. 14 passed, 0 failed
 T
-C ffi-and-dynamic.md:L157
+C ffi-and-dynamic.md:L158
 E 0
 N 0
 H 7aea34fb4595f432050d3c577f09659e2801420722e0fda73286182eb0dc27c2
 T HI
 T Ok(42)
 T
-C ffi-and-dynamic.md:L279
+C ffi-and-dynamic.md:L281
 E 0
 N 0
 H 2c21e19edb192e58adc0591f7f0f39f5afbc13ce53d62b78b9f9c20f215a74f2
@@ -1717,7 +1717,7 @@ T dbg line 9: xs |> Iter.map(&(&1 * 2 + 1)) |> Iter.to_list() = [3, 5, 7]
 T dbg line 10: xs |> Iter.map(&#Point{x: &1, y: 0}) |> Iter.to_list() = [#Point{x: 1, y: 0}, #Point{x: 2, y: 0}, #Point{x: 3, y: 0}]
 T dbg line 11: xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list() = [2, 2, 3]
 T
-C generating-code.md:L272
+C generating-code.md:L273
 E 0
 N 1
 H f607418716a0883517ee56e497a6ae4293b02021c7a6e3024efb189f177b8a04
@@ -2019,7 +2019,7 @@ N 0
 H 51b359d8da0a1a2c0b66a41f0ce3b0d76ef0af3f7ffdb902db6b6e7d5e77a74d
 T dbg line 10: mapped = [10, 20, 300, 40, 50]
 T
-C locales-and-formatting.md:L130
+C locales-and-formatting.md:L131
 E 0
 N 0
 H c3350629c6b59f06c3ebbeff3b4f7ba293da52475abfeeb3a3d0442921272ec8
@@ -2029,16 +2029,14 @@ T fr: 1 299,50 $US
 T dbg line 13: "${price}" = "1299.5 USD"
 T dbg line 14: Money.format(Money`1500 JPY`, Locale`ja`) = "￥1,500"
 T
-C locales-and-formatting.md:L172
+C locales-and-formatting.md:L173
 E 0
 N 0
-H 8e2149f81ebb4b3cfcdccc7286e01cf2e9bb6bc5678ef846ec294884b5092476
+H e05cf2d8d4bb1ca1910d8ec4b115a85935ba21d7eb9b0949a1cfafe50f7fe742
 T dbg line 8: Money.format(usd, Locale`en-US`, display: .Code) = "USD\u{a0}5.00"
-T dbg line 9: Money.format(usd, Locale`en-US`, display: .Name) = "5.00 US dollars"
-T dbg line 10: Money.format(usd, Locale`en-CA`) = "US$5.00"
-T dbg line 11: Money.format(usd, Locale`en-CA`, display: .Narrow) = "$5.00"
+T dbg line 9: Money.format(usd, Locale`en-CA`) = "US$5.00"
 T
-C locales-and-formatting.md:L209
+C locales-and-formatting.md:L207
 E 0
 N 0
 H bbf1e0c3c15c425fff37d20b2b89c8db9bbcd9749d6288b5e803c077addb606a
@@ -2051,14 +2049,14 @@ T 20.10.26
 T 20.10.2026, 17:30
 T 20. Oktober 2026, 17:30:00 GMT-4
 T
-C locales-and-formatting.md:L255
+C locales-and-formatting.md:L254
 E 0
 N 0
 H 426718416f00660d1108273849f97396db08b2ec28103e1008d120f6a428bc4a
 T en-US: Tuesday, October 20 | Oct 2026
 T de: Dienstag, 20. Oktober | Okt. 2026
 T
-C locales-and-formatting.md:L304
+C locales-and-formatting.md:L303
 E 0
 N 0
 H c0b327732921d72916148ad1e50d7582ca8ace33c49ca1cec9435770e54796c7
@@ -2080,7 +2078,7 @@ T hi: 12,34,567 sold, 1,299.50, 15% off
 T ar-EG: ١٬٢٣٤٬٥٦٧ sold, ١٬٢٩٩٫٥٠, ١٥٪؜ off
 T ar-EG-u-nu-latn: 1,234,567 sold, 1,299.50, 15‎%‎ off
 T
-C locales-and-formatting.md:L344
+C locales-and-formatting.md:L343
 E 0
 N 0
 H ffdd21e418ca7dec7e0e72f173809a0ef23afbbe95d56b6d3d8c90aded557709
@@ -2092,7 +2090,7 @@ T dbg line 15: String.join_list(["S", "M", "L"], Locale`en-US`, style: .Or) = "S
 T dbg line 16: String.join_list(["S", "M", "L"], Locale`pl`, style: .Or) = "S, M lub L"
 T dbg line 17: String.join_list(["2 lb", "3 oz"], Locale`en-US`, style: .Unit) = "2 lb, 3 oz"
 T
-C locales-and-formatting.md:L396
+C locales-and-formatting.md:L395
 E 0
 N 0
 H 09adc9fc08a02163c2716023eb196b910af9e736671555d7e98fe62da8dbf86c
@@ -2105,24 +2103,17 @@ T dbg line 12: Int.parse_in(" 3 ", Locale`en-US`) = Err(#Unexpected{at: 0, text:
 T dbg line 13: Int.parse_in(" 3 ", Locale`en-US`, lenient: True) = Ok(3)
 T not a quantity: unexpected `.` at 1
 T
-C locales-and-formatting.md:L446
+C locales-and-formatting.md:L445
 E 0
 N 0
-H b261b58eb9fe8268b25527cad08ca0b366d9db0f3cefe48eb39e39658173b1dd
-T dbg line 12: Money.parse_in("$1,299.50", us, usd) = Ok(#Money{amount: 1299.50d, currency: Currency`USD`})
-T dbg line 13: Money.parse_in("1.299,50 $", Locale`de`, usd) = Ok(#Money{amount: 1299.50d, currency: Currency`USD`})
-T dbg line 14: Money.parse_in("1299.50", us, usd) = Err(#Unexpected{at: 0, text: "1"})
-T dbg line 15: Money.parse_in("1299.50", us, usd, lenient: True) = Ok(#Money{amount: 1299.50d, currency: Currency`USD`})
-T dbg line 16: Money.parse_in("€12.50", us, usd) = Err(#WrongCurrency{expected: Currency`USD`, found: "€"})
-T dbg line 17: Money.parse_in("$12.505", us, usd) = Err(#TooManyFractionDigits{max: 2})
-T dbg line 19: Date.parse_in("10/20/26", us) = Ok(2026-10-20)
-T dbg line 20: Date.parse_in("20.10.26", Locale`de`) = Ok(2026-10-20)
-T dbg line 21: Date.parse_in("10/20/2026", us) = Err(InvalidFormat("unexpected `2` at 8 after the date"))
-T dbg line 22: Date.parse_in("10/20/2026", us, lenient: True) = Ok(2026-10-20)
-T dbg line 23: Date.parse_in("2/31/26", us) = Err(InvalidValue("month 2 of 2026 has no day 31"))
-T dbg line 24: Date.parse_in("Oct 20, 2026", us, style: .Medium) = Ok(2026-10-20)
+H 31a5588a41a05c878960ef27742d950023c59ed7426ec56a69ad96b6b77b9c35
+T dbg line 9: Date.parse_in("10/20/26", us) = Ok(2026-10-20)
+T dbg line 10: Date.parse_in("10/20/2026", us) = Err(InvalidFormat("unexpected `2` at 8 after the date"))
+T dbg line 11: Date.parse_in("10/20/2026", us, lenient: True) = Ok(2026-10-20)
+T dbg line 12: Date.parse_in("2/31/26", us) = Err(InvalidValue("month 2 of 2026 has no day 31"))
+T dbg line 13: Date.parse_in("Oct 20, 2026", us, style: .Medium) = Ok(2026-10-20)
 T
-C locales-and-formatting.md:L514
+C locales-and-formatting.md:L489
 E 0
 N 0
 H ddfcb3e63e7941d5f7a1408796d07c9129ad23ca7b57dae9d7e7bcbdea9e3a0b
@@ -2131,7 +2122,7 @@ T dbg line 5: Locale.parse("pt_BR") = Err(#Underscore{suggestion: "pt-BR"})
 T dbg line 6: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale`pl-PL`)
 T dbg line 7: Locale.fallbacks(Locale`es-MX`) = [Locale`es-MX`, Locale`es-419`, Locale`es`]
 T
-C locales-and-formatting.md:L556
+C locales-and-formatting.md:L531
 E 0
 N 0
 H de7262b3296091d1275aa5fa9cae608a1340bb25bc5348439158a76f5a22f830
@@ -2140,21 +2131,21 @@ T dbg line 11: page_locale([Locale`de-AT`]) = Locale`de`
 T dbg line 12: page_locale([Locale`ja`, Locale`pl`]) = Locale`pl`
 T dbg line 13: page_locale([Locale`ja`]) = Locale`en`
 T
-C locales-and-formatting.md:L595
+C locales-and-formatting.md:L570
 E 0
 N 0
 H f08f52da162cf50ad134e649f7ea5b6b8ef21d8420370a7782f25606cf84a3b1
 T /cart in de: 1.299,50
 T /cart in en: 1,299.50
 T
-C locales-and-formatting.md:L665
+C locales-and-formatting.md:L640
 E 0
 N 0
 H 472e9857dd5582ea0c9da217f0528d8949ed709cdc9a9824dffe429634a12d2f
 T dbg line 4: Iter.contains(Locale.available(), Locale`pl`) = True
 T dbg line 5: Iter.count(Locale.available()) = 765
 T
-C locales-and-formatting.md:L712
+C locales-and-formatting.md:L685
 E 0
 N 0
 H af70d3bcc308c04e446d3671a57f8ef3fb15b06d9d539a871a2232e0fd11c026
@@ -2163,7 +2154,7 @@ T sv: Abel, Śliwa, Sowa, Żak, Zorn, Åberg, Ärlig, Öberg
 T pl: Abel, Åberg, Ärlig, Öberg, Sowa, Śliwa, Zorn, Żak
 T bytes: Abel, Sowa, Zorn, Ärlig, Åberg, Öberg, Śliwa, Żak
 T
-C locales-and-formatting.md:L758
+C locales-and-formatting.md:L727
 E 0
 N 0
 H 2d659b9ee692689fb70d6b2e61c0ef72f2b774489bfe1f7cef636cac104a08a7
@@ -2172,7 +2163,7 @@ T dbg line 5: String.uppercase_in("istanbul", Locale`tr`) = "İSTANBUL"
 T dbg line 6: String.lowercase_in("KIRMIZI", Locale`tr`) = "kırmızı"
 T dbg line 7: String.fold_case("Straße") == String.fold_case("STRASSE") = True
 T
-C locales-and-formatting.md:L787
+C locales-and-formatting.md:L756
 E 0
 N 0
 H 498402278768b3d0b340ff445408ae9c2ed61aeaac533c11f5938658c2b81a8b
@@ -2180,7 +2171,7 @@ T order-1042,1250g
 T en-US: ships at 1.25 kg
 T de: ships at 1,25 kg
 T
-C locales-and-formatting.md:L95
+C locales-and-formatting.md:L96
 E 0
 N 0
 H 3a79060f69dc5e033108e1fbf1b0ca2ba3bad3377a6f396be5f15ac2ce5af3cc
@@ -2842,7 +2833,7 @@ T ok answer //! test lines 1-2
 T ok label //! test line 8
 T test result: ok. 2 passed, 0 failed
 T
-C translating-text.md:L235
+C translating-text.md:L229
 E 0
 N 0
 H 1030230db848a213a42098dbf99578f22a23da347beaf53788f975fd14bab6aa
@@ -2857,7 +2848,7 @@ T Anna ogląda ten produkt
 T Anna, Ben i Chloé oglądają ten produkt
 T Anna, masz 22 produkty w koszyku
 T
-C translating-text.md:L390
+C translating-text.md:L387
 E 0
 N 0
 H ba640e4c0e96c08217264b9e516dadb00a3697a7a479fe8e095f1ea1b8f28352
@@ -2866,14 +2857,14 @@ T Ships Tuesday, October 20
 T Razem: 27,35 USD
 T Wysyłka: wtorek, 20 października
 T
-C translating-text.md:L469
+C translating-text.md:L466
 E 0
 N 0
 H 84f8991f46beecdfda168d26ac8982e7663b2466be5c030ba443800df4709618
 T Your book has shipped. | Twoja książka została wysłana.
 T Your laptop has shipped. | Twój laptop został wysłany.
 T
-C translating-text.md:L73
+C translating-text.md:L74
 E 0
 N 0
 H 6cd765881f6eed0d7cad6f3cc930980c28d2dbb649c94ff0e8742ae72aadf395
@@ -2882,7 +2873,7 @@ T 2 items in your cart | 2 produkty w koszyku
 T 5 items in your cart | 5 produktów w koszyku
 T 22 items in your cart | 22 produkty w koszyku
 T
-C typed-literals.md:L135
+C typed-literals.md:L140
 E 0
 N 0
 H 6f6d17238c40b96f418b14fe97fb6832ee063d89d2831708d8184f292c372c4c
@@ -2895,10 +2886,10 @@ N 0
 H dcd79cb93e78f47ef1d0827cf0b8ad8031ffa168b961ed44d0869fbf00469803
 T <p>Hello, Tom &amp; &lt;Jerry&gt;</p>
 T
-C typed-literals.md:L84
+C typed-literals.md:L86
 E 0
 N 0
-H 3539d8f6a6d2f1b0a0895ee96c63925aff51e78bc9894d40e842766e69f856d8
-T dbg line 21: Box"hello" = #Box{contents: "hello"}
-T dbg line 22: #Box{contents: "world"} = #Box{contents: "world"}
+H 004c559d8e15ce5164d4541582e914287230201bd2258e88764df42ef9669f88
+T dbg line 24: Box"hello" = #Box{contents: "hello"}
+T dbg line 25: #Box{contents: "world"} = #Box{contents: "world"}
 T
