@@ -10085,6 +10085,10 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	if callHasPlaceholder(n.Args) {
 		resultTy = c.partialCallShape(n, ft)
 	}
+	argSolved := make(map[*TypeParam_]bool, len(subs))
+	for tp := range subs {
+		argSolved[tp] = true
+	}
 	if concreteExpected(expected) && !skipReturnInfer &&
 		ContainsTypeParam(resultTy) && (flatVariant || callArgsNeedExpectedType(n.Args) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
@@ -10249,7 +10253,17 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	var returnOnlySelf *InterfaceType
 	if fa, ok := n.Func.(*ast.FieldAccess); ok {
 		if iface, ok := interfaceObjectType(c, fa.Object, nil); ok && iface.SelfParam != nil {
-			if concrete, ok := subs[iface.SelfParam]; ok {
+			// A self the expected type seeded above, ahead of the
+			// arguments, is still a return-only self: no argument names
+			// it, so the call's dispatch must be recorded as one
+			// (attachReturnSelf), or the IR builder selects no impl from
+			// the result (`none: Maybe<Note> =
+			// FromJson.from_json(Json.Null)?` called Note's).
+			concrete, ok := subs[iface.SelfParam]
+			if ok && !argSolved[iface.SelfParam] && !paramsMention(ft.Params, iface.SelfParam) {
+				ok = false
+			}
+			if ok {
 				structConformanceErrored = c.recordInterfaceSelf(n, fa, iface, concrete)
 			} else {
 				returnOnlySelf = iface
@@ -10655,6 +10669,16 @@ func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *I
 	c.recordInferredBoundOnTypeParam(concrete, iface.Name)
 	c.attachDispatchImpl(fa, iface.Name, concrete)
 	return errored
+}
+
+// paramsMention reports whether p occurs in any of params.
+func paramsMention(params []Type, p *TypeParam_) bool {
+	for _, t := range params {
+		if typeMentionsParam(t, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // attachReturnSelf records a return-only self's solved type on a per-site copy

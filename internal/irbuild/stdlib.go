@@ -2791,7 +2791,7 @@ func (g *gen) stdlibOperatorFor(op string, left, right kind) *stdFunc {
 		return nil
 	}
 	if left.def == nil {
-		if g.std == nil || left == right || left == kindInvalid || right == kindInvalid {
+		if g.std == nil || left == right {
 			return nil
 		}
 		params := []kind{left, right}
