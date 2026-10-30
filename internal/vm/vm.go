@@ -831,6 +831,12 @@ func (m *Machine) irInstr(fr *frame, in ir.Instr) error {
 			// receiver is what is not.
 			s, err := rt.DebugText(v, m.debugImplHook(fr, n))
 			if err != nil {
+				if _, fault := asFault(err); fault {
+					// A fault inside a hand-written Debug impl, or a safe
+					// point in it that stopped the run, is the program's
+					// own failure at this rendering, not a machine error.
+					return err
+				}
 				return fmt.Errorf("vm: %s: %w", fr.fn.Name(), err)
 			}
 			fr.write(n.Dst(), s)

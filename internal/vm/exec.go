@@ -581,6 +581,11 @@ func (m *Machine) activateSlot(slot *fnSlot, args, caps []any, runtime *rt.Frame
 			return nil, err
 		}
 	}
+	if runtime.Stopping() {
+		if err := safePoint(runtime); err != nil {
+			return nil, err
+		}
+	}
 	pooled := stk == nil
 	if pooled {
 		stk = getStack()
@@ -704,6 +709,11 @@ func (m *Machine) finish(fr *frame, err error) error {
 func (m *Machine) transfer(fr *frame, next *tailTransfer) error {
 	if m.fuel != nil {
 		if err := m.fuel.burn(); err != nil {
+			return err
+		}
+	}
+	if fr.runtime.Stopping() {
+		if err := safePoint(fr.runtime); err != nil {
 			return err
 		}
 	}
@@ -1160,6 +1170,11 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 					goto failed
 				}
 			}
+			if fr.runtime.Stopping() {
+				if err = safePoint(fr.runtime); err != nil {
+					goto failed
+				}
+			}
 			callee := m.codeOf(c.callees[code[pc+1]])
 			n := int(code[pc+2])
 			args := code[pc+3 : pc+3+n]
@@ -1233,9 +1248,16 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 
 		case opJmp:
 			pc = int(code[pc+1])
-			if m.fuel != nil && pc <= at {
-				if err = m.fuel.burn(); err != nil {
-					goto failed
+			if pc <= at {
+				if m.fuel != nil {
+					if err = m.fuel.burn(); err != nil {
+						goto failed
+					}
+				}
+				if fr.runtime.Stopping() {
+					if err = safePoint(fr.runtime); err != nil {
+						goto failed
+					}
 				}
 			}
 		case opBr:
@@ -1244,9 +1266,16 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			} else {
 				pc = int(code[pc+2])
 			}
-			if m.fuel != nil && pc <= at {
-				if err = m.fuel.burn(); err != nil {
-					goto failed
+			if pc <= at {
+				if m.fuel != nil {
+					if err = m.fuel.burn(); err != nil {
+						goto failed
+					}
+				}
+				if fr.runtime.Stopping() {
+					if err = safePoint(fr.runtime); err != nil {
+						goto failed
+					}
 				}
 			}
 		case opBrX:
@@ -1264,9 +1293,16 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			} else {
 				pc = int(code[pc+2])
 			}
-			if m.fuel != nil && pc <= at {
-				if err = m.fuel.burn(); err != nil {
-					goto failed
+			if pc <= at {
+				if m.fuel != nil {
+					if err = m.fuel.burn(); err != nil {
+						goto failed
+					}
+				}
+				if fr.runtime.Stopping() {
+					if err = safePoint(fr.runtime); err != nil {
+						goto failed
+					}
 				}
 			}
 

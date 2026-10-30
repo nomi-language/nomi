@@ -4330,14 +4330,13 @@ T
 C internal/irbuild/testdata/context_render_fault.nomi@9aeb3807dddfa9d1
 E 1
 N 0
-H fd96a4c8f5e2d0789bfd78bbdc48fe6ad865e9b6ed1760d72245e4fe977cb8e7
+H e04d492cfed4c7147602bcb41d17c5999a1e164f6b11d71f7fb178526f229729
 T bare:   <context>
 T nested: [<context>, <context>]
 T valued: <context>
 T value:  Some(TraceId("t-1"))
-T spent:  Some(0s)
 T --- stderr ---
-T line 70: deadline exceeded: the context in force when `main` blocked ran out, so the remaining work was not run
+T line 69: deadline exceeded: the context in force when `main` blocked ran out, so the remaining work was not run
 T
 C internal/irbuild/testdata/context_values_report.nomi@074200e94091c956
 E 1
@@ -9993,7 +9992,7 @@ H 8a57c41f6038372c81d0861b50ece456653c0489a46d51dc2e03789560b87c15
 T ok <dir>/defer_cleanup_test.nomi :: defer runs on normal exit failed acquire and early return
 T test result: ok. 1 passed, 0 failed
 T
-C tests/15-app-and-defer/effects/main.nomi@ac8faad8d005d68f
+C tests/15-app-and-defer/effects/main.nomi@7b4d673fdfcbb55a
 E 0
 N 0
 H 8e835e79d2fe27c7feabcfd38fff8829d60a226662ccab1c3822542f98020511

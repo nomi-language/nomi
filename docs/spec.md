@@ -7243,10 +7243,12 @@ concurrent {
 
 ### Cancellation visibility
 
-Cancellation has two shapes; user code observes them differently.
+Cancellation has two sources, and both stop the work at its next safe point.
 
 - **Internal cancellation** — the `concurrent { }` block exits non-normally (via `?`, `return`, `break`, or `continue`) and cancels every still-running sibling as cleanup. This is invisible to user code: the cancelled task's body just stops executing at the next safe point and its goroutine wrapper unwinds silently. There is no `finally` and no exception type — immutability means there's nothing to clean up at the value level.
-- **Ancestor cancellation** — the active app context fires because of an earlier `with App.context = Context.with_timeout(App.context, d)` override or because the embedder cancels the runtime root. Ancestor cancellation surfaces naturally through cancellation-aware operations: `timer.sleep`, `Sender.send` / `Receiver.receive`, and context-aware HTTP requests all `select` on the context's done channel and return an `Err` (or `None`) when the context fires. That outcome becomes the task body's return value — a normal task return — and `Task.await(t)?` propagates it through the concurrent block. Pure-compute code that never reads the context ignores deadlines and runs to completion, matching Go's behavior. The language guarantees cancellation is observed only at those cancellation-aware operations. A program must not depend on where, between two cancellation-aware operations, a cancelled task stops.
+- **Ancestor cancellation** — the active app context fires because of an earlier `with App.context = Context.with_timeout(App.context, d)` override or because the embedder cancels the runtime root. A passed deadline is observed the same way: the work under it stops at its next safe point and unwinds, a task settling `Cancelled` and the main line ending with the deadline's error.
+
+A **safe point** is every function call (a tail call included), every loop iteration (an `Iter.loop` step, and each element an iteration passes along, a callback-free one driven by the runtime included), and every operation that waits (`timer.sleep`, `Sender.send`, `Receiver.receive`, `Task.await`, a read of standard input). A task that was cancelled, or whose deadline has passed, stops at the first safe point it reaches, so pure computation stops too; the stop unwinds exactly as a stop in a wait does, running deferred calls on the way out. A single call into Go (a host function or a Go binding) is not interrupted partway; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
 
 Put `with App.context = Context.with_timeout(App.context, d)` before a `concurrent` block to give the whole block a deadline:
 
