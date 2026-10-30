@@ -25,7 +25,8 @@ fn main() {
     dbg 42 > 10
     dbg True and !False
     dbg Int.pow(2, 100)
-    dbg 0b1100 &&& 0b1010 ||| 1 <<< 4
+    dbg 0b1011 >>> 1 &&& 1 // the second-lowest bit
+    dbg 0b0011 ||| 0b0100 // set a bit
 }
 
 ```
@@ -39,7 +40,8 @@ dbg line 7: -(3 + 4) = -7
 dbg line 8: 42 > 10 = True
 dbg line 9: True and !False = True
 dbg line 10: Int.pow(2, 100) = 1267650600228229401496703205376
-dbg line 11: 0b1100 &&& 0b1010 ||| 1 <<< 4 = 24
+dbg line 11: 0b1011 >>> 1 &&& 1 = 1
+dbg line 12: 0b0011 ||| 0b0100 = 7
 -->
 
 Arithmetic and comparisons work as in most languages. The logical operators

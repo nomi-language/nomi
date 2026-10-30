@@ -2440,7 +2440,7 @@ H 2876bfc0caac1aefa2e0bbe450a2ecc97317495c62355a74ae265d0bd8f46996
 T dbg line 6: 10 |> then &divide(100, &1) = 10
 T dbg line 7: 100 |> then &divide(y: 4, x: &1) = 25
 T
-C scalars-and-strings.md:L119
+C scalars-and-strings.md:L121
 E 0
 N 0
 H 12bd532039fc4747d0e08b76d79b7f867e8f4b93beb1643ff270a34277f6eec8
@@ -2448,7 +2448,7 @@ T Hello, Nomi!
 T 1 + 2 = 3
 T Hello, Nomi
 T
-C scalars-and-strings.md:L148
+C scalars-and-strings.md:L150
 E 0
 N 0
 H 9953e026f3298c19f2d7af35814709dec91b610fa142a4439c8ab428c41c1ed0
@@ -2457,7 +2457,7 @@ T
 C scalars-and-strings.md:L17
 E 0
 N 0
-H e9c030ceba13fed80d4abf0fef65109ca97681e911640dba16ec14fb6fed670d
+H b556f7618ceeee0afdd7e41ae3ea235486e02edb16b9f6eabda7c47994f45034
 T dbg line 2: 42 + 8 = 50
 T dbg line 3: 10 - 3 = 7
 T dbg line 4: 2 * 21 = 42
@@ -2467,9 +2467,10 @@ T dbg line 7: -(3 + 4) = -7
 T dbg line 8: 42 > 10 = True
 T dbg line 9: True and !False = True
 T dbg line 10: Int.pow(2, 100) = 1267650600228229401496703205376
-T dbg line 11: 0b1100 &&& 0b1010 ||| 1 <<< 4 = 24
+T dbg line 11: 0b1011 >>> 1 &&& 1 = 1
+T dbg line 12: 0b0011 ||| 0b0100 = 7
 T
-C scalars-and-strings.md:L196
+C scalars-and-strings.md:L198
 E 0
 N 0
 H cff6393d182403018e5caea07c68973571060a71844d3567a0734c3cb596e6db
@@ -2482,7 +2483,7 @@ T   |> Iter.map(Codepoint.to_int)
 T   |> Iter.to_list()
 T   = [99, 97, 102, 233]
 T
-C scalars-and-strings.md:L229
+C scalars-and-strings.md:L231
 E 0
 N 0
 H a97a2e7423efe650e12b847e990d065c63e2c8038cb9fe248e84a7a5365902c9
@@ -2493,7 +2494,7 @@ T   |> Iter.map(kind)
 T   |> Iter.to_list()
 T   = ["a", "comma", "space", "b"]
 T
-C scalars-and-strings.md:L265
+C scalars-and-strings.md:L267
 E 0
 N 0
 H d6c27b61e54b0138b5e6cdbc6a1ae884d7cc20949e2a2de107d4af10dd5ad2f3
@@ -2511,7 +2512,7 @@ T   |> Iter.map(Codepoint.to_digit)
 T   |> Maybe.values()
 T   = [5, 5, 5, 0, 1]
 T
-C scalars-and-strings.md:L307
+C scalars-and-strings.md:L309
 E 0
 N 0
 H 1b5bde9ad561d4b30bcdc16febfa87be031bcbe6ca8905f1190ea023321d1b13
@@ -2519,7 +2520,7 @@ T dbg line 5: Bytes.length(raw) = 5
 T dbg line 6: raw |> Iter.map(Byte.to_int) |> Iter.to_list() = [99, 97, 102, 195, 169]
 T go:café
 T
-C scalars-and-strings.md:L345
+C scalars-and-strings.md:L347
 E 0
 N 0
 H 6b7fa18b982141013e7f33144f4ded532201bb493dbbdcea608b7e16f022455e
@@ -2527,7 +2528,7 @@ T SELECT *
 T FROM users
 T WHERE name = 'Alice'
 T
-C scalars-and-strings.md:L372
+C scalars-and-strings.md:L374
 E 0
 N 0
 H 6e0610ac3a3c4d4b78b33e733d23365a0b7af665a34bfc86fbd364392d3bed15
@@ -2537,7 +2538,7 @@ T SELECT *
 T FROM invoices
 T WHERE total > ${MIN_TOTAL}
 T
-C scalars-and-strings.md:L418
+C scalars-and-strings.md:L420
 E 0
 N 0
 H e5b6e7d4be9fcc9c4cfafaac4a3e24127e91844b468400ab4359daec3bd2e501
@@ -2550,7 +2551,7 @@ T dbg line 12: String.replace(text, Regex`\d{3,4} `, "# ") = "Order # shipped 20
 T dbg line 13: Regex.replace_all(text, date, "$3/$2/$1") = "Order 1042 shipped 25/10/2026, order 977 on 26/10/2026"
 T dbg line 17: String.find_all(text, orders) = ["Order 1042", "order 977"]
 T
-C scalars-and-strings.md:L61
+C scalars-and-strings.md:L63
 E 0
 N 0
 H 1660525d2dd2eaeedc57386843db41201ef807cdb4109feb5611ce9ed50fe9b1
@@ -2559,7 +2560,7 @@ T dbg line 3: 0xFF = 255
 T dbg line 4: 0b1010 = 10
 T dbg line 5: 1.0e10 = 10000000000.0
 T
-C scalars-and-strings.md:L83
+C scalars-and-strings.md:L85
 E 0
 N 0
 H f297a45ff57ac8d197ce438387073999261bfd448ff36eff942b6ef0fe6283db
