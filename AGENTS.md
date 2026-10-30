@@ -1304,7 +1304,10 @@ its files in two groups, each a pane with its own tabs (`splitPanes`): the
 open tab of a lone group has a right and a down arrow that split it off into
 a new group on that side, and in a split each group's open tab has one arrow
 pointing at the other group, which moves it there; a group a move empties
-closes. The split lasts while the page is open. Plain ` ```nomi `
+closes. The split lasts while the page is open. The output's header has an
+arrow that moves it below the code, across both groups but beside the file
+tree, and back (`outPlaceButton`); that choice and the panes' sizes last for
+the visit. Plain ` ```nomi `
 blocks are highlighted only. Highlighting,
 hovers and runs happen client-side with the same grammar, queries, analyzer
 and VM the editor uses (compiled to wasm).
