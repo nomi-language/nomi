@@ -369,7 +369,7 @@ H ad7644bb362150d94e26cb30eeb2479a10d122c43b2dcc91b052506f66c92bb2
 T dbg line 7: "${statement}" = "SELECT id, name FROM users WHERE email = ?1"
 T dbg line 8: statement.params = [Text("x' OR '1'='1")]
 T
-C dates-and-times.md:L111
+C dates-and-times.md:L109
 E 0
 N 0
 H 4030683a928e03a4f75056cbe550afef620f0edcfacfdc6125a092aca6a68eb1
@@ -378,15 +378,15 @@ T dbg line 13: Instant.to_seconds(later) = 1700000300
 T dbg line 17: Duration.as_seconds(gap) = 300
 T dbg line 18: later - start == gap = True
 T
-C dates-and-times.md:L152
+C dates-and-times.md:L150
 E 0
 N 0
-H 5272cfde8b77258f799d60bb7306d0520fb0942485fda6325b1bac10835f8ea7
-T dbg line 10: ny == paris = True
-T dbg line 11: ny = 2026-06-15T12:00:00-04:00[America/New_York]
-T dbg line 12: paris = 2026-06-15T18:00:00+02:00[Europe/Paris]
+H 067c8897998492851e82398e8790f3b02a4938e69b9cd704f0107053b72720bd
+T dbg line 7: ny == paris = True
+T dbg line 8: ny = 2026-06-15T12:00:00-04:00[America/New_York]
+T dbg line 9: paris = 2026-06-15T18:00:00+02:00[Europe/Paris]
 T
-C dates-and-times.md:L181
+C dates-and-times.md:L175
 E 0
 N 0
 H 641e12788d6d4732ffbdc30c10baf7d11017c31928c2a1f2fe0029fb3939fdc6
@@ -394,21 +394,21 @@ T dbg line 12: start = 2026-03-07T12:00:00-05:00[America/New_York]
 T dbg line 13: civil = 2026-03-08T12:00:00-04:00[America/New_York]
 T dbg line 14: physical = 2026-03-08T13:00:00-04:00[America/New_York]
 T
-C dates-and-times.md:L217
+C dates-and-times.md:L210
 E 0
 N 0
 H 43669045fccef0751eb3a9a34b38375366678d90ef69cde7c49e4fec5818b5a2
 T dbg line 8: Date.format(ships, Locale`en-US`, style: .Long) = "October 20, 2026"
 T dbg line 9: Date.format(ships, Locale`de`, style: .Long) = "20. Oktober 2026"
 T
-C dates-and-times.md:L265
+C dates-and-times.md:L258
 E 0
 N 0
 H 891b6618efcf4bdccc205ffc16eca032a2985173f4c34273d542e40ae6c02629
 T dbg line 9: tokyo = 2026-06-16T01:00:00+09:00[Asia/Tokyo]
 T dbg line 10: ny == tokyo = True
 T
-C dates-and-times.md:L295
+C dates-and-times.md:L288
 E 0
 N 0
 H ad6afc881afa6fd2d1bebd692df045ec4c3745ded6574020db3a25cec8d78ee1
@@ -417,17 +417,17 @@ T dbg line 17: later = 2026-11-01T01:30:00-05:00[America/New_York]
 T dbg line 24: later_sec - earlier_sec = 3600
 T dbg line 27: earlier == later = False
 T
-C dates-and-times.md:L31
+C dates-and-times.md:L32
 E 0
 N 0
-H d752743d445839053ed8219f886c8a8f3439bf03cd7a520d52c31b048f308237
-T dbg line 9: d = 2026-06-15
-T dbg line 12: dt = 2026-06-15T14:30:00-04:00[America/New_York]
-T dbg line 14: DateTime.year(dt) = 2026
-T dbg line 15: DateTime.month(dt) = 6
-T dbg line 16: DateTime.hour(dt) = 14
+H 9eafd840fad31c00c864740e4c191b52c42be4e143494b23acabbd7a7914af1d
+T dbg line 8: d = 2026-06-15
+T dbg line 11: dt = 2026-06-15T14:30:00-04:00[America/New_York]
+T dbg line 13: DateTime.year(dt) = 2026
+T dbg line 14: DateTime.month(dt) = 6
+T dbg line 15: DateTime.hour(dt) = 14
 T
-C dates-and-times.md:L66
+C dates-and-times.md:L65
 E 0
 N 0
 H 2ba6b582fa4b21afd71f501cbf7e36bf56daf1a021dd4c5acbdf959a1b22bdbb

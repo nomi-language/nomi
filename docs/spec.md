@@ -7819,7 +7819,7 @@ Batteries-included philosophy (like Go): minimize the need for third-party depen
 | `locale`, `plural`, `localize` | `Locale` with a ``Locale`pt-BR` `` typed literal, CLDR fallback chains and negotiation; `PluralCategory` and CLDR's cardinal and ordinal plural rules; `Localize` and `NumberParseError`, for the locale-aware `format`, `format_percent` and `parse_in` functions of `Int`, `Float` and `Decimal` and `String.join_list` (§41) |
 | `collation` | `Collator`, `Strength` and `CaseFirst`: ordering strings as a locale orders them (the Unicode Collation Algorithm with CLDR's tailorings) and their sort keys; `String.uppercase_in`, `lowercase_in` and `fold_case` are in `strings` (§41) |
 | `json`, `toml`, `dynamic` | `Json` with `ToJson`/`FromJson` and their derives, `Json.decode_as<T>(text) -> Result<T, Json.Error>` from JSON text to a typed value in one call (`Json.Error` is `Decode Json.DecodeError` or `Shape Json.ShapeError`) and `Json.encode_as<T>(value) -> String` back to compact JSON text, the `Toml` typed literal, `Dynamic` for untyped host data |
-| `regex` | `Regex`, with a `Regex"..."` typed literal. A `Regex` is a `Matcher`, so `String.contains`, `String.find`, `String.find_all`, `String.split` and the other search functions take one; `String.captures` and `String.captures_all` take only a `Regex` and answer its capture groups; `Regex.replace_all` (`$1` expansion) is its own |
+| `regex` | `Regex`, with a ``Regex`...` `` typed literal. A `Regex` is a `Matcher`, so `String.contains`, `String.find`, `String.find_all`, `String.split` and the other search functions take one; `String.captures` and `String.captures_all` take only a `Regex` and answer its capture groups; `Regex.replace_all` (`$1` expansion) is its own |
 | `literals` | `Literal` and `Fragment`, for typed-literal authors (§16) |
 | `assertions`, `testing` | `AssertionFailure`, `Assertable`, `testing.check`, test `Clock` (§36) |
 | `compiler` | The compiler as a library: `check`, `run`, `hover` |
@@ -10529,28 +10529,28 @@ make the unsafe form the easier reach.
 ### Construction
 
 Every type has a same-named `Literal` handler — the
-typed-literal form is the primary construction path. Parse failure
-yields `Err`:
+typed-literal form is the primary construction path. A backtick literal
+is checked when the program compiles; a double-quoted one yields `Err`
+when its text does not parse:
 
 ```nomi
 import {
-    std/calendar.{Date, DateTime, Error}
+    std/calendar.{Date, DateTime}
     std/io
 }
 
-fn main() -> Result<Unit, Error> {
-    d = Date"2026-05-04"?
-    dt = DateTime"2026-06-15T12:00:00-04:00[America/New_York]"?
+fn main() {
+    d = Date`2026-05-04`
+    dt = DateTime`2026-06-15T12:00:00-04:00[America/New_York]`
     io.print(d) // 2026-05-04
     io.print(dt) // 2026-06-15T12:00:00-04:00[America/New_York]
-    Ok(Unit)
 }
 
 ```
 
 `DateTime`'s typed literal uses **RFC 9557 bracket notation** — the
 IANA zone bracket is required. A bare offset (no bracket) parses via
-`OffsetDateTime"…"` instead. The bracket distinguishes "anchored in a
+``OffsetDateTime`…` `` instead. The bracket distinguishes "anchored in a
 zone" from "anchored at a fixed offset."
 
 Programmatic constructors:
@@ -10585,13 +10585,13 @@ transitions.
   `Microseconds(...)` / `Nanoseconds(...)`** — civil period
   arithmetic. Adjusts the wall reading and, for zoned `DateTime`, re-resolves
   through the zone. Months and years clamp end-of-month
-  (`Date"2026-01-31" + Months(1)` → `Date"2026-02-28"`).
+  (``Date`2026-01-31` + Months(1)`` → ``Date`2026-02-28` ``).
 
 The headline example, where civil and physical diverge across a
 spring-forward transition:
 
 ```nomi
-start = DateTime"2026-03-07T12:00:00-05:00[America/New_York]"?
+start = DateTime`2026-03-07T12:00:00-05:00[America/New_York]`
 
 start + Hours(24) // → noon Mar 8 EDT (23h physical)
 
@@ -10687,9 +10687,9 @@ ordering. Two values with the same underlying nanos but different
 offsets / zones compare equal:
 
 ```nomi
-ny = DateTime"2026-06-15T12:00:00-04:00[America/New_York]"?
+ny = DateTime`2026-06-15T12:00:00-04:00[America/New_York]`
 
-paris = DateTime"2026-06-15T18:00:00+02:00[Europe/Paris]"?
+paris = DateTime`2026-06-15T18:00:00+02:00[Europe/Paris]`
 
 ny == paris // → True (same instant)
 ```
@@ -10717,18 +10717,19 @@ Every calendar type carries a `Literal` handler,
 so the literal form is the primary user-facing constructor:
 
 ```
-Date"YYYY-MM-DD"
-Time"HH:MM:SS[.fff…]"
-NaiveDateTime"YYYY-MM-DDTHH:MM:SS[.fff…]"
-OffsetDateTime"YYYY-MM-DDTHH:MM:SS[.fff…]±HH:MM"  // or trailing Z
-DateTime"YYYY-MM-DDTHH:MM:SS[.fff…]±HH:MM[Zone/Name]"
+Date`YYYY-MM-DD`
+Time`HH:MM:SS[.fff…]`
+NaiveDateTime`YYYY-MM-DDTHH:MM:SS[.fff…]`
+OffsetDateTime`YYYY-MM-DDTHH:MM:SS[.fff…]±HH:MM`  // or trailing Z
+DateTime`YYYY-MM-DDTHH:MM:SS[.fff…]±HH:MM[Zone/Name]`
 ```
 
 The bracket on `DateTime` is **required** — bare-offset forms without
-the bracket parse via `OffsetDateTime` instead. A double-quoted literal's
-parse failure returns `Err(calendar.Error)`; unwrap it with `?` at the
-call site. A backtick literal (`` Date`2026-05-04` ``) is parsed at compile
-time: it is a `Date`, and a malformed one is a compile error. See §16
+the bracket parse via `OffsetDateTime` instead. A backtick literal
+(`` Date`2026-05-04` ``) is parsed at compile time: it is a `Date`, and a
+malformed one is a compile error. A double-quoted literal
+(`Date"2026-${month}-04"`) is parsed at run time, and its parse failure
+returns `Err(calendar.Error)`; unwrap it with `?` at the call site. See §16
 Typed Literals for the underlying mechanism.
 
 A calendar value writes itself for a reader in a locale with `format` (a

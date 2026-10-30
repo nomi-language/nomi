@@ -4,7 +4,7 @@ description: "Put a type name in front of a string, and that type's code turns t
 ---
 
 A typed literal is a type name followed by a string, such as
-`Date"2026-06-15"` from [Dates & Times](/dates-and-times/). The type's own
+``Date`2026-06-15` `` from [Dates & Times](/dates-and-times/). The type's own
 code turns the string into a value. This is ordinary Nomi code, and you can
 write it for your own types.
 
