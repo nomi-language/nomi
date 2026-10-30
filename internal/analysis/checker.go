@@ -7304,16 +7304,24 @@ func (c *checker) pipeCalleeType(call *ast.Call) Type {
 // type parameters: present, with no type parameter and no unsolved inference
 // variable in it.
 // seedFromPartlyGenericExpected unifies expected, which names the caller's
-// type parameters, with resultTy in a trial, and copies into subs each of
-// ft's own type parameters the trial solved to a type naming no type
-// parameter. A parameter solved to one of the caller's is left unsolved, so
-// the arguments solve it as they would with no expected type.
+// type parameters or holds unsolved inference variables, with resultTy in a
+// trial, and copies into subs each of ft's own type parameters the trial
+// solved to a type naming no type parameter and no inference variable. A
+// parameter solved to one of the caller's, or to a variable, is left
+// unsolved, so the arguments solve it as they would with no expected type.
+// The trial may bind the variables it meets; they are restored after it, so
+// only the arguments decide them.
 func (c *checker) seedFromPartlyGenericExpected(expected, resultTy Type, ft *FuncType, subs map[*TypeParam_]Type) {
 	trial := make(map[*TypeParam_]Type, len(subs))
+	held := []Type{expected, resultTy}
 	for k, v := range subs {
 		trial[k] = v
+		held = append(held, v)
 	}
-	if c.unifyInto(expected, resultTy, trial) != nil {
+	saved := saveTypeVars(held...)
+	err := c.unifyInto(expected, resultTy, trial)
+	saved.restore()
+	if err != nil {
 		return
 	}
 	for _, tp := range collectOrderedTypeParams(ft) {
@@ -7353,7 +7361,7 @@ func (c *checker) seedPipeFromExpected(ft *FuncType, args []ast.Node, expected T
 		}
 		return
 	}
-	if !containsTypeVar(expected) && callArgsNeedExpectedType(args) {
+	if callArgsNeedExpectedType(args) {
 		c.seedFromPartlyGenericExpected(expected, ft.Return, ft, subs)
 	}
 }
@@ -10025,8 +10033,9 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	//     whole result type unifies with `expected`. An expected type the result
 	//     does not match (an interface slot, a mismatch the caller reports)
 	//     leaves the substitution as the arguments alone would build it. An
-	//     expected type holding an unsolved inference variable is skipped too:
-	//     unify binds the variable itself, which a discarded trial cannot undo.
+	//     expected type holding an unsolved inference variable takes the
+	//     partial route below, which seeds only what the variables do not
+	//     touch.
 	//   - a flat variant call (`t: Two<Int, Int> = Two.Both(1, "x")`,
 	//     flatVariant) is seeded whatever its arguments, so each element
 	//     is checked against its own expected type and a mismatch is
@@ -10048,13 +10057,17 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		if c.unifyInto(expected, resultTy, trial) == nil {
 			subs = trial
 		}
-	} else if expected != nil && !containsTypeVar(expected) && !skipReturnInfer &&
+	} else if expected != nil && !skipReturnInfer &&
 		ContainsTypeParam(resultTy) && callArgsNeedExpectedType(n.Args) {
 		// An expected type that holds the caller's own type parameters
 		// (`Result<T, E>` in `fn write<T>`) seeds only the callee's
 		// parameters it solves to a type with none in it: `Err(.Full)` takes
 		// E from it and leaves T to the arguments, so the two scopes never
-		// mix (seedFromPartlyGenericExpected).
+		// mix (seedFromPartlyGenericExpected). An expected type still open
+		// in an inference variable seeds the same way: in `[Ok([Color.Red]),
+		// Ok([.Blue])]` the second element is expected to be the first's
+		// `Result<List<Color>, ?E>`, so T is `List<Color>` and E is left to
+		// the arguments.
 		c.seedFromPartlyGenericExpected(expected, resultTy, ft, subs)
 	}
 
