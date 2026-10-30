@@ -7883,6 +7883,7 @@ Batteries-included philosophy (like Go): minimize the need for third-party depen
 |---|---|
 | `int`, `float`, `decimal`, `bool`, `unit`, `code_points` | Primitives: `Int` (bit counts, 64-bit modular arithmetic, `NonZeroInt`/`PositiveInt`), `Float` (special values, rounding), `Decimal` and `RoundingMode`, `Bool`, `Unit`, `Codepoint` |
 | `bitwise` | The interfaces behind the bitwise operators: `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight` (prelude) |
+| `bits` | `Bits`, a bit pattern with a ``Bits`10xx_xxxx` `` typed literal: `matches` and `field` (§45) |
 | `strings`, `bytes`, `matcher` | `String` (grapheme-based text, `NormalForm`), `Byte`, `Bytes`, and `Matcher`, what String's search functions accept |
 | `lists`, `vectors`, `maps`, `sets`, `ranges` | `List`, `Vector`, `Map`, `Set`, `Range` and their container-specific owner functions |
 | `iter` | The `Iter` interface and every generic iteration owner function, plus `Iter.loop` |
@@ -12460,7 +12461,52 @@ functions from SQL queries or an enum from a list of words, is written by a
 tool the library ships (`nomi tool`, §*CLI*) into ordinary `.nomi`
 files that a program imports and commits.
 
-## 45. Open Design Questions
+## 45. Bit Patterns
+
+`std/bits` provides `Bits`, a pattern over an Int's low bits written as the
+raw typed literal ``Bits`10xx_xxxx` ``, most significant bit first. Each `0`
+and `1` is a bit the Int must have, each `x` a bit it may have either way,
+and each lowercase letter other than `x` a bit of the pattern's one field.
+`_` groups bits and is not one. A pattern is a mask and a value, so it says
+in one literal what `n &&& 0b1100_0000 == 0b1000_0000` says in two numbers:
+
+```nomi
+import std/bits.Bits
+
+once continuation = Bits`10aa_aaaa`
+
+fn payload(byte: Int) -> Maybe<Int> {
+    Bits.field(continuation, byte)
+}
+```
+
+- `Bits.matches(pattern, n)` is `True` when `n`'s bits under the pattern's
+  `0` and `1` are those bits and `n` has no bit above the pattern's width.
+  So ``Bits`1xxx_xxxx` `` matches `128` and not `384`, whose ninth bit is
+  set, and a negative `n`, whose bits go on forever, matches no pattern.
+- `Bits.field(pattern, n)` is `Some` of the bits under the field letter,
+  read as a number (``Bits.field(Bits`10aa_aaaa`, 0b1010_0011) ==
+  Some(0b10_0011)``), when `n` matches, and `None` when it does not. A
+  pattern with no field letter has no field; asking it for one traps.
+- `Bits.width`, `Bits.mask` and `Bits.value` give the pattern's width in
+  bits, the mask of its `0` and `1` bits, and the value those bits must
+  have.
+- `Bits.parse(text)` reads a pattern at run time as a
+  `Result<Bits, bits.Error>`; the backtick literal is checked at compile
+  time (§16 *Typed literals*), so a malformed one is a compile error at the
+  literal. The errors are an empty pattern (`Empty`), a character that is
+  not a bit (`Character`, ``typed literal Bits`10x2` is invalid: `2` at
+  index 3 is not a bit: ...``), a second field letter (`SecondField`: a
+  pattern has one field), and a field whose letters are not written
+  together (`SplitField`: ``Bits`aa0a` ``). `_` between a field's letters
+  does not split it.
+
+`Debug` writes the literal as it was written (``Bits`10xx_xxxx` ``), and two
+patterns are equal when they are written alike. A pattern has any width,
+since an Int has any size. `Bits` takes an `Int`; a `Byte` is
+`Byte.to_int(b)` first.
+
+## 46. Open Design Questions
 
 1. **Exhaustive struct pattern opt-in.** Struct pattern matching is partial by
    default: unmentioned fields are ignored. A `!..` marker could opt into

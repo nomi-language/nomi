@@ -104,6 +104,18 @@
 03-tooling-and-diagnostics/type_qualified_missing_variant/test_helpers.nomi:hover_signature	ran
 03-tooling-and-diagnostics/unused_import/test_helpers.nomi:has_diagnostic	ran
 03-tooling-and-diagnostics/unused_import/test_helpers.nomi:hover_signature	ran
+04-scalars-and-text/bits_test.nomi:literal Bits`10aa_aaaa` at 22:20 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits`10x` at 49:36 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits`10xx_aa01` at 31:9 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits`10xx_xxxx` at 45:26 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits`110x_xxxx` at 7:12 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits`1bbb_0000` at 26:23 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits`1xxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx` at 38:9 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits`1xxx_xxxx` at 15:25 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits`1xxx_xxxx` at 16:25 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits`b` at 27:23 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits`xxxx` at 17:25 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits`xxxx` at 18:25 failure	ran
 04-scalars-and-text/bitwise_test.nomi:Flags.bitwise_and	ran
 04-scalars-and-text/bitwise_test.nomi:Flags.bitwise_not	ran
 04-scalars-and-text/bitwise_test.nomi:Flags.bitwise_or	ran
@@ -3334,6 +3346,20 @@ exercism/zipper/zipper_test.nomi:apply	ran
 exercism/zipper/zipper_test.nomi:follow	ran
 exercism/zipper/zipper_test.nomi:initial_tree	ran
 exercism/zipper/zipper_test.nomi:leaf	ran
+std/bits.nomi:Bits.equal	ran
+std/bits.nomi:Bits.field	ran
+std/bits.nomi:Bits.from_fragments	ran
+std/bits.nomi:Bits.inspect	ran
+std/bits.nomi:Bits.mask	ran
+std/bits.nomi:Bits.matches	ran
+std/bits.nomi:Bits.parse	ran
+std/bits.nomi:Bits.value	ran
+std/bits.nomi:Bits.width	ran
+std/bits.nomi:Error.equal	ran
+std/bits.nomi:Error.inspect	ran
+std/bits.nomi:Error.to_string	ran
+std/bits.nomi:Scan.inspect	ran
+std/bits.nomi:read_bit	ran
 std/fs.nomi:Access.equal	ran
 std/fs.nomi:Access.inspect	ran
 std/fs.nomi:Chunks.each_while	ran

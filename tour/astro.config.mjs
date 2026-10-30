@@ -11,6 +11,7 @@ const referenceItems = [
 	...[
 		'add',
 		'assertions',
+		'bits',
 		'bitwise',
 		'bool',
 		'bytes',

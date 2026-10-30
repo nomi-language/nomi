@@ -175,6 +175,9 @@ of quote give the same type.
 
 [Scalars & Strings](/scalars-and-strings/#regular-expressions) shows what
 you can do with a `Regex`: find, split, replace and read capture groups.
+[`Bits`](/reference/bits/) from `std/bits` is checked the same way:
+``Bits`10aa_aaaa` `` is a bit pattern whose `x`s match any bit and whose
+letters name a field, and ``Bits`10z2` `` does not compile.
 
 The next chapter, [Formatting for a Reader](/locales-and-formatting/),
 writes numbers, prices and dates the way a reader's language writes them.

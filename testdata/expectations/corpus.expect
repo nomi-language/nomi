@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 631
-declared-cases 3620
+records 632
+declared-cases 3629
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -484,6 +484,21 @@ N 1
 H 23f903203043afbad4094cb4f65ee0f3862f4f4a01e424c8cef64441d0ed804b
 T ok <root>/tests/03-tooling-and-diagnostics/unused_import/unused_import_test.nomi :: unused imports report the unused item
 T test result: ok. 1 passed, 0 failed
+T
+C 04-scalars-and-text/bits_test.nomi
+E 0
+N 9
+H aac550752eeeb2443f059d1a6a81a08fd802011dfa37b6e3f7ec642d1471c7fd
+T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: a pattern matches the Ints whose fixed bits it names
+T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: bits above the pattern's width must be zero
+T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: the field reads the bits under its letter
+T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: mask, value and width
+T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: a pattern wider than 64 bits
+T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: Debug writes the literal as written
+T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: parse reads text at run time
+T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: an error says what is wrong with the text
+T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: a pattern with no field letter has no field to read
+T test result: ok. 9 passed, 0 failed
 T
 C 04-scalars-and-text/bitwise_test.nomi
 E 0
