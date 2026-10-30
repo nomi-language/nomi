@@ -3863,10 +3863,43 @@ func emitOperand(child ast.Node, minPrec int, next follower) Doc {
 // of its body, where `&f(&1)` is a partial application, which takes the
 // callee's parameter names and defaults.
 func emitCapture(v *ast.Capture) Doc {
-	if g, ok := v.Body.(*ast.GroupedExpr); ok && g.Expr != nil {
-		return Concat(Text("&"), withDangling(g, captureParens(g)))
+	return Concat(Text("&"), captureBody(v.Body))
+}
+
+// captureBody writes a capture's body, keeping the parentheses of a body
+// that is a parenthesized expression, or one followed by postfix `!` or
+// `?` marks (`&("")!`): without them the body would not start with `(`, a
+// call or a `#` literal, which is what a capture's `&` is written against.
+func captureBody(n ast.Node) Doc {
+	switch v := n.(type) {
+	case *ast.GroupedExpr:
+		if v.Expr != nil {
+			return withDangling(v, captureParens(v))
+		}
+	case *ast.Unwrap:
+		if groupedHead(v.Expr) {
+			return Concat(captureBody(v.Expr), Text("!"))
+		}
+	case *ast.TryOp:
+		if v.Expr != nil && groupedHead(v.Expr) {
+			return Concat(captureBody(v.Expr), Text("?"))
+		}
 	}
-	return Concat(Text("&"), emit(v.Body))
+	return emit(n)
+}
+
+// groupedHead reports whether n is a parenthesized expression, possibly
+// under postfix `!` and `?` marks.
+func groupedHead(n ast.Node) bool {
+	switch v := n.(type) {
+	case *ast.GroupedExpr:
+		return v.Expr != nil
+	case *ast.Unwrap:
+		return groupedHead(v.Expr)
+	case *ast.TryOp:
+		return v.Expr != nil && groupedHead(v.Expr)
+	}
+	return false
 }
 
 // captureParens writes a capture's parenthesized body, keeping the
