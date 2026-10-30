@@ -1914,3 +1914,30 @@ not `case digits { _ when count < 10 -> ... }`, where every arm matches
 the subject with `_` and only the guards decide. Keep the subject when an
 arm's pattern reads it, and write a condition there as that arm's `when`
 guard.
+
+An `if` chain that picks a value from three or more branches is the same
+choice, so it is this `case` too:
+
+```nomi
+size = case {
+    bytes < 1_024 -> "${bytes} B"
+    bytes < 1_048_576 -> "${bytes / 1_024} KB"
+    _ -> "${bytes / 1_048_576} MB"
+}
+```
+
+not
+
+```nomi
+size = if bytes < 1_024 {
+    "${bytes} B"
+} else if bytes < 1_048_576 {
+    "${bytes / 1_024} KB"
+} else {
+    "${bytes / 1_048_576} MB"
+}
+```
+
+A plain `if`/`else` of two branches stays an `if`, and so does a chain
+whose branches run statements for their effects rather than produce a
+value.
