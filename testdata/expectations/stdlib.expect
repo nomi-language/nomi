@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 55
-declared-cases 619
+declared-cases 620
 failing 0
 C assertions
 E 0
@@ -467,8 +467,8 @@ T test result: ok. 25 passed, 0 failed
 T
 C iter
 E 0
-N 56
-H 127bcbc46dd50813858885ed62ac98db9ea68207ffd81f05f10f35fa06046c78
+N 57
+H de63e466316f025bfe87e2f2d443fb0dfce9bc8d9d19722dc84d2e57890decfe
 T ok <root>/std/iter.nomi :: impl / loop //! test lines 165-184
 T ok <root>/std/iter.nomi :: impl / reduce //! test lines 211-213
 T ok <root>/std/iter.nomi :: impl / scan //! test lines 229-233
@@ -503,29 +503,30 @@ T ok <root>/std/iter.nomi :: impl / zip //! test lines 744-746
 T ok <root>/std/iter.nomi :: impl / take_while //! test lines 762-766
 T ok <root>/std/iter.nomi :: impl / map //! test line 775
 T ok <root>/std/iter.nomi :: impl / filter //! test lines 791-792
-T ok <root>/std/iter.nomi :: impl / drop //! test line 800
-T ok <root>/std/iter.nomi :: impl / drop_while //! test line 808
-T ok <root>/std/iter.nomi :: impl / flat_map //! test lines 816-819
-T ok <root>/std/iter.nomi :: impl / chunks //! test line 828
-T ok <root>/std/iter.nomi :: impl / windows //! test lines 840-851
-T ok <root>/std/iter.nomi :: impl / chunk_by //! test lines 866-871
-T ok <root>/std/iter.nomi :: impl / permutations //! test lines 885-895
-T ok <root>/std/iter.nomi :: impl / combinations //! test lines 908-918
-T ok <root>/std/iter.nomi :: impl / from //! test lines 932-933
-T ok <root>/std/iter.nomi :: impl / repeat //! test lines 941-942
-T ok <root>/std/iter.nomi :: impl / iterate //! test lines 959-973
-T ok <root>/std/iter.nomi :: impl / to_map //! test line 982
-T ok <root>/std/iter.nomi :: impl / flatten //! test line 991
-T ok <root>/std/iter.nomi :: impl / transpose //! test lines 1003-1007
-T ok <root>/std/iter.nomi :: impl / reverse //! test line 1024
-T ok <root>/std/iter.nomi :: impl / count //! test lines 1041-1042
-T ok <root>/std/iter.nomi :: impl / min //! test lines 1054-1056
-T ok <root>/std/iter.nomi :: impl / max //! test lines 1070-1072
-T ok <root>/std/iter.nomi :: impl / min_by //! test lines 1087-1088
-T ok <root>/std/iter.nomi :: impl / max_by //! test lines 1107-1108
-T ok <root>/std/iter.nomi :: impl / sum //! test lines 1133-1139
-T ok <root>/std/iter.nomi :: impl / product //! test lines 1154-1159
-T test result: ok. 56 passed, 0 failed
+T ok <root>/std/iter.nomi :: impl / reject //! test lines 803-804
+T ok <root>/std/iter.nomi :: impl / drop //! test line 812
+T ok <root>/std/iter.nomi :: impl / drop_while //! test line 820
+T ok <root>/std/iter.nomi :: impl / flat_map //! test lines 828-831
+T ok <root>/std/iter.nomi :: impl / chunks //! test line 840
+T ok <root>/std/iter.nomi :: impl / windows //! test lines 852-863
+T ok <root>/std/iter.nomi :: impl / chunk_by //! test lines 878-883
+T ok <root>/std/iter.nomi :: impl / permutations //! test lines 897-907
+T ok <root>/std/iter.nomi :: impl / combinations //! test lines 920-930
+T ok <root>/std/iter.nomi :: impl / from //! test lines 944-945
+T ok <root>/std/iter.nomi :: impl / repeat //! test lines 953-954
+T ok <root>/std/iter.nomi :: impl / iterate //! test lines 971-985
+T ok <root>/std/iter.nomi :: impl / to_map //! test line 994
+T ok <root>/std/iter.nomi :: impl / flatten //! test line 1003
+T ok <root>/std/iter.nomi :: impl / transpose //! test lines 1015-1019
+T ok <root>/std/iter.nomi :: impl / reverse //! test line 1036
+T ok <root>/std/iter.nomi :: impl / count //! test lines 1053-1054
+T ok <root>/std/iter.nomi :: impl / min //! test lines 1066-1068
+T ok <root>/std/iter.nomi :: impl / max //! test lines 1082-1084
+T ok <root>/std/iter.nomi :: impl / min_by //! test lines 1099-1100
+T ok <root>/std/iter.nomi :: impl / max_by //! test lines 1119-1120
+T ok <root>/std/iter.nomi :: impl / sum //! test lines 1145-1151
+T ok <root>/std/iter.nomi :: impl / product //! test lines 1166-1171
+T test result: ok. 57 passed, 0 failed
 T
 C json
 E 0
