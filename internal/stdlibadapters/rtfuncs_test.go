@@ -316,6 +316,12 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 	for k, x := range texts {
 		strs[k] = hStr(x)
 	}
+	// Case tests: no cased letter, all upper or lower with punctuation, mixed,
+	// and a title-case letter beside upper and lower ones.
+	inCase := append([]any{}, strs...)
+	for _, x := range []string{"1, 2, 3", "WHAT'S UP?", "what's up?", "Hello", "Aǅ", "aǅ", "ÜMLÄÜTS!", "Жж"} {
+		inCase = append(inCase, hStr(x))
+	}
 	stringPairs := cases(
 		args(hStr(""), hStr("")), args(hStr("hello"), hStr("ll")), args(hStr("hello"), hStr("he")),
 		args(hStr("hello"), hStr("lo")), args(hStr("abc"), hStr("")), args(hStr(""), hStr("a")),
@@ -375,6 +381,8 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"strings.String.lines":                wordsAndLines,
 		"strings.String.uppercase":            unary(strs...),
 		"strings.String.lowercase":            unary(strs...),
+		"strings.String.is_upper":             unary(inCase...),
+		"strings.String.is_lower":             unary(inCase...),
 		"strings.String.trim":                 unary(strs...),
 		"strings.String.hash":                 unary(strs...),
 		"strings.String.to_int":               unary(strs...),

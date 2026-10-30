@@ -5,6 +5,7 @@ import (
 	"math"
 	"math/big"
 	"strings"
+	"unicode"
 )
 
 // The Go side of `std`'s host externs — the 45% of the standard library that is
@@ -70,6 +71,28 @@ func StringUppercase(s string) string { return strings.ToUpper(s) }
 
 // StringLowercase is `String.lowercase`.
 func StringLowercase(s string) string { return strings.ToLower(s) }
+
+// StringIsUpper is `String.is_upper`, Python's str.isupper: s has a cased
+// character, and every cased character is upper case. A cased character is
+// one unicode.IsUpper, IsLower or IsTitle accepts, so a title-case letter
+// such as `ǅ` makes s neither upper nor lower case.
+func StringIsUpper(s string) bool { return stringInCase(s, unicode.IsUpper) }
+
+// StringIsLower is `String.is_lower`, the mirror of StringIsUpper.
+func StringIsLower(s string) bool { return stringInCase(s, unicode.IsLower) }
+
+func stringInCase(s string, in func(rune) bool) bool {
+	cased := false
+	for _, r := range s {
+		switch {
+		case in(r):
+			cased = true
+		case unicode.IsUpper(r) || unicode.IsLower(r) || unicode.IsTitle(r):
+			return false
+		}
+	}
+	return cased
+}
 
 // StringReplaceIn is String's `Matcher.replace_in`: every non-overlapping
 // occurrence.

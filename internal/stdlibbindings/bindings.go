@@ -359,6 +359,8 @@ func RtFuncs() []Binding {
 		{Name: "strings.String.find_all_in", Fn: rt.StringFindAllIn},
 		{Name: "strings.String.uppercase", Fn: rt.StringUppercase},
 		{Name: "strings.String.lowercase", Fn: rt.StringLowercase},
+		{Name: "strings.String.is_upper", Fn: rt.StringIsUpper},
+		{Name: "strings.String.is_lower", Fn: rt.StringIsLower},
 		{Name: "strings.String.replace_in", Fn: rt.StringReplaceIn},
 		{Name: "strings.String.trim", Fn: rt.StringTrim},
 		{Name: "strings.String.hash", Fn: rt.StringHash},

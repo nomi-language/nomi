@@ -20,19 +20,12 @@ pub fn response(remark: String) -> String {
     remark = String.trim(remark)
     if remark == "" { return "Fine. Be that way!" }
 
-    case #(String.ends_with(remark, "?"), is_shouting(remark)) {
+    case #(String.ends_with(remark, "?"), String.is_upper(remark)) {
         #(True, True) -> "Calm down, I know what I'm doing!"
         #(True, False) -> "Sure."
         #(False, True) -> "Whoa, chill out!"
         #(False, False) -> "Whatever."
     }
-}
-
-/// A remark is shouted when it has an upper-case letter and no lower-case
-/// one.
-fn is_shouting(remark: String) -> Bool {
-    codepoints = String.to_codepoints(remark)
-    Iter.any(codepoints, Codepoint.is_upper) and !Iter.any(codepoints, Codepoint.is_lower)
 }
 
 // FILE: bob_test.nomi
@@ -97,11 +90,10 @@ test "bob's responses" {
   Bool pairs written out. The checker proves the four arms exhaustive, and the
   table reads as the problem's rules. A chain of `else if`s was the
   alternative.
-- A shout is "some codepoint is `Codepoint.is_upper` and none is
-  `Codepoint.is_lower`", which states the rule directly. Comparing the remark
-  with `String.uppercase` and `String.lowercase` of it says the same through
-  case mapping, and a reader has to work out that the pair means "has a
-  cased letter and no lower-case one".
+- A shout is `String.is_upper(remark)`: the remark has a letter, and every
+  letter is upper case. That is the problem's rule in one call. Comparing the
+  remark with `String.uppercase` of it was the alternative, but `"1, 2, 3"`
+  equals its own upper case, so that needs a second check for a letter.
 - The parameter is trimmed into a binding of the same name
   (`remark = String.trim(remark)`), per style §11.
 - Replies are plain Strings, since the canonical data compares strings and

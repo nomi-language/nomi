@@ -7,17 +7,10 @@ pub fn response(remark: String) -> String {
     remark = String.trim(remark)
     if remark == "" { return "Fine. Be that way!" }
 
-    case #(String.ends_with(remark, "?"), is_shouting(remark)) {
+    case #(String.ends_with(remark, "?"), String.is_upper(remark)) {
         #(True, True) -> "Calm down, I know what I'm doing!"
         #(True, False) -> "Sure."
         #(False, True) -> "Whoa, chill out!"
         #(False, False) -> "Whatever."
     }
-}
-
-/// A remark is shouted when it has an upper-case letter and no lower-case
-/// one.
-fn is_shouting(remark: String) -> Bool {
-    codepoints = String.to_codepoints(remark)
-    Iter.any(codepoints, Codepoint.is_upper) and !Iter.any(codepoints, Codepoint.is_lower)
 }

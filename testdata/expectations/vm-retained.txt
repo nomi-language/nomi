@@ -2198,7 +2198,6 @@ exercism/binary-search-tree/binary_search_tree.nomi:Tree.inspect	ran
 exercism/binary-search-tree/binary_search_tree.nomi:Tree.sorted	ran
 exercism/binary-search/binary_search.nomi:find	ran
 exercism/binary-search/binary_search.nomi:search	ran
-exercism/bob/bob.nomi:is_shouting	ran
 exercism/bob/bob.nomi:response	ran
 exercism/book-store/book_store.nomi:group_price	ran
 exercism/book-store/book_store.nomi:group_sizes	ran

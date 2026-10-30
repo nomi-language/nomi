@@ -102,6 +102,28 @@ impl String {
     //
     pub host fn lowercase(s: String) -> String
 
+    /// Whether `s` is in upper case: it has at least one cased letter, and
+    /// every cased letter is upper case, as `Codepoint.is_upper` decides it.
+    /// Characters with no case, such as digits and punctuation, count
+    /// neither way. This is Python's `str.isupper`.
+    //! assert !String.is_upper("1, 2, 3")
+    //! assert String.is_upper("ÜMLÄÜTS!")
+    //! assert String.is_upper("WHAT'S UP?")
+    //! assert !String.is_upper("Hello")
+    //
+    pub host fn is_upper(s: String) -> Bool
+
+    /// Whether `s` is in lower case: it has at least one cased letter, and
+    /// every cased letter is lower case, as `Codepoint.is_lower` decides it.
+    /// Characters with no case count neither way. This is Python's
+    /// `str.islower`.
+    //! assert !String.is_lower("1, 2, 3")
+    //! assert String.is_lower("ümläüts!")
+    //! assert String.is_lower("what's up?")
+    //! assert !String.is_lower("Hello")
+    //
+    pub host fn is_lower(s: String) -> Bool
+
     /// Capitalizes `s`: its first grapheme in title case and the rest
     /// lowercased, as Python's `str.capitalize` does. Title case is not
     /// upper case for a few letters that stand for two: `ǆ` becomes `ǅ`,

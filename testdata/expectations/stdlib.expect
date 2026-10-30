@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 54
-declared-cases 603
+declared-cases 605
 failing 0
 C assertions
 E 0
@@ -807,8 +807,8 @@ T test result: ok. 6 passed, 0 failed
 T
 C strings
 E 0
-N 47
-H 898ef62fd56ece5c99d1c80daef31e900f2d6637c943969cc2d5471688b682c5
+N 49
+H 0b0dfd88c70d30312a98ecd8120ab1dfbe33a784781ccd7acce158dc0a7b881b
 T ok <root>/std/strings.nomi :: impl / contains //! test lines 40-42
 T ok <root>/std/strings.nomi :: impl / contains //! test lines 51-54
 T ok <root>/std/strings.nomi :: impl / contains //! test lines 63-64
@@ -816,47 +816,49 @@ T ok <root>/std/strings.nomi :: impl / starts_with //! test lines 74-78
 T ok <root>/std/strings.nomi :: impl / ends_with //! test lines 86-89
 T ok <root>/std/strings.nomi :: impl / uppercase //! test line 96
 T ok <root>/std/strings.nomi :: impl / lowercase //! test line 101
-T ok <root>/std/strings.nomi :: impl / capitalize //! test lines 110-113
-T ok <root>/std/strings.nomi :: impl / uppercase_in //! test lines 120-122
-T ok <root>/std/strings.nomi :: impl / lowercase_in //! test lines 130-132
-T ok <root>/std/strings.nomi :: impl / capitalize_in //! test lines 140-142
-T ok <root>/std/strings.nomi :: impl / fold_case //! test lines 151-152
-T ok <root>/std/strings.nomi :: impl / snake_case //! test lines 166-172
-T ok <root>/std/strings.nomi :: impl / kebab_case //! test lines 178-180
-T ok <root>/std/strings.nomi :: impl / pascal_case //! test lines 188-192
-T ok <root>/std/strings.nomi :: impl / camel_case //! test lines 197-199
-T ok <root>/std/strings.nomi :: impl / replace //! test lines 206-210
-T ok <root>/std/strings.nomi :: impl / repeat //! test line 217
-T ok <root>/std/strings.nomi :: impl / reverse //! test line 223
-T ok <root>/std/strings.nomi :: impl / normalize //! test lines 228-229
-T ok <root>/std/strings.nomi :: impl / slice //! test line 235
-T ok <root>/std/strings.nomi :: impl / take //! test lines 243-246
-T ok <root>/std/strings.nomi :: impl / drop //! test lines 256-259
-T ok <root>/std/strings.nomi :: impl / pad_start //! test lines 271-283
-T ok <root>/std/strings.nomi :: impl / pad_end //! test lines 295-306
-T ok <root>/std/strings.nomi :: impl / join //! test lines 317-323
-T ok <root>/std/strings.nomi :: impl / join_list //! test lines 332-349
-T ok <root>/std/strings.nomi :: impl / split //! test lines 377-384
-T ok <root>/std/strings.nomi :: impl / find_all //! test lines 393-397
-T ok <root>/std/strings.nomi :: impl / find //! test lines 407-412
-T ok <root>/std/strings.nomi :: impl / captures //! test lines 424-428
-T ok <root>/std/strings.nomi :: impl / captures_all //! test lines 435-439
-T ok <root>/std/strings.nomi :: impl / words //! test lines 446-450
-T ok <root>/std/strings.nomi :: impl / lines //! test lines 457-462
-T ok <root>/std/strings.nomi :: impl / trim //! test lines 469-471
-T ok <root>/std/strings.nomi :: impl / to_int //! test lines 478-482
-T ok <root>/std/strings.nomi :: impl / to_decimal //! test lines 491-493
-T ok <root>/std/strings.nomi :: impl / to_bytes //! test lines 498-501
-T ok <root>/std/strings.nomi :: impl / to_codepoints //! test lines 506-510
-T ok <root>/std/strings.nomi :: impl / from_codepoints //! test lines 517-528
-T ok <root>/std/strings.nomi :: impl / to_literal //! test lines 548-551
-T ok <root>/std/strings.nomi :: impl / strip_prefix //! test lines 557-558
-T ok <root>/std/strings.nomi :: impl / strip_suffix //! test lines 572-573
-T ok <root>/std/strings.nomi :: impl / length //! test lines 589-590
-T ok <root>/std/strings.nomi :: impl / is_contained_in //! test lines 674-682
-T ok <root>/std/strings.nomi :: impl / empty_sum //! test lines 733-735
-T ok <root>/std/strings.nomi :: impl / inspect //! test lines 745-746
-T test result: ok. 47 passed, 0 failed
+T ok <root>/std/strings.nomi :: impl / is_upper //! test lines 109-112
+T ok <root>/std/strings.nomi :: impl / is_lower //! test lines 120-123
+T ok <root>/std/strings.nomi :: impl / capitalize //! test lines 132-135
+T ok <root>/std/strings.nomi :: impl / uppercase_in //! test lines 142-144
+T ok <root>/std/strings.nomi :: impl / lowercase_in //! test lines 152-154
+T ok <root>/std/strings.nomi :: impl / capitalize_in //! test lines 162-164
+T ok <root>/std/strings.nomi :: impl / fold_case //! test lines 173-174
+T ok <root>/std/strings.nomi :: impl / snake_case //! test lines 188-194
+T ok <root>/std/strings.nomi :: impl / kebab_case //! test lines 200-202
+T ok <root>/std/strings.nomi :: impl / pascal_case //! test lines 210-214
+T ok <root>/std/strings.nomi :: impl / camel_case //! test lines 219-221
+T ok <root>/std/strings.nomi :: impl / replace //! test lines 228-232
+T ok <root>/std/strings.nomi :: impl / repeat //! test line 239
+T ok <root>/std/strings.nomi :: impl / reverse //! test line 245
+T ok <root>/std/strings.nomi :: impl / normalize //! test lines 250-251
+T ok <root>/std/strings.nomi :: impl / slice //! test line 257
+T ok <root>/std/strings.nomi :: impl / take //! test lines 265-268
+T ok <root>/std/strings.nomi :: impl / drop //! test lines 278-281
+T ok <root>/std/strings.nomi :: impl / pad_start //! test lines 293-305
+T ok <root>/std/strings.nomi :: impl / pad_end //! test lines 317-328
+T ok <root>/std/strings.nomi :: impl / join //! test lines 339-345
+T ok <root>/std/strings.nomi :: impl / join_list //! test lines 354-371
+T ok <root>/std/strings.nomi :: impl / split //! test lines 399-406
+T ok <root>/std/strings.nomi :: impl / find_all //! test lines 415-419
+T ok <root>/std/strings.nomi :: impl / find //! test lines 429-434
+T ok <root>/std/strings.nomi :: impl / captures //! test lines 446-450
+T ok <root>/std/strings.nomi :: impl / captures_all //! test lines 457-461
+T ok <root>/std/strings.nomi :: impl / words //! test lines 468-472
+T ok <root>/std/strings.nomi :: impl / lines //! test lines 479-484
+T ok <root>/std/strings.nomi :: impl / trim //! test lines 491-493
+T ok <root>/std/strings.nomi :: impl / to_int //! test lines 500-504
+T ok <root>/std/strings.nomi :: impl / to_decimal //! test lines 513-515
+T ok <root>/std/strings.nomi :: impl / to_bytes //! test lines 520-523
+T ok <root>/std/strings.nomi :: impl / to_codepoints //! test lines 528-532
+T ok <root>/std/strings.nomi :: impl / from_codepoints //! test lines 539-550
+T ok <root>/std/strings.nomi :: impl / to_literal //! test lines 570-573
+T ok <root>/std/strings.nomi :: impl / strip_prefix //! test lines 579-580
+T ok <root>/std/strings.nomi :: impl / strip_suffix //! test lines 594-595
+T ok <root>/std/strings.nomi :: impl / length //! test lines 611-612
+T ok <root>/std/strings.nomi :: impl / is_contained_in //! test lines 696-704
+T ok <root>/std/strings.nomi :: impl / empty_sum //! test lines 755-757
+T ok <root>/std/strings.nomi :: impl / inspect //! test lines 767-768
+T test result: ok. 49 passed, 0 failed
 T
 C summable
 E 0
