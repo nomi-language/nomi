@@ -98,7 +98,7 @@ test "a list spread takes any Iter of its elements: a Maybe, an Iter chain, a Se
     assert [..no_line, "z"] == ["z"]
     assert [0, ..evens([1, 2, 3, 4]), 5] == [0, 2, 4, 5]
     assert [0, ..%[3, 1], 7] == [0, 3, 1, 7]
-    assert [..1..4] == [1, 2, 3]
+    assert [..(1..4)] == [1, 2, 3]
 }
 
 test "a vector spread takes any Iter of its elements" {
