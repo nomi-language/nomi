@@ -435,8 +435,11 @@ bits of the exact result as a signed int64 (`rt.Wrap64`), so a hash stays a
   `Bytes.get`, ...) reads an Int past int64's range as past any collection
   (`rt.IntSaturated`): out of range, all of it or none of it.
 - A Go function bound with `go`: an `int64`, `int` or narrower parameter
-  refuses a value it cannot hold, with an error that names the binding
-  (`hostadapt.ToSigned`); a `uint64` result past int64's range is a big Int;
+  refuses a value it cannot hold (`hostadapt.ToSigned`, a
+  `hostadapt.ConvertError`), and the adapter turns that into an `*rt.Error`
+  naming the Go function and parameter (`hostadapt.Param`; a result Nomi
+  cannot hold, `hostadapt.Returned`), which the VM raises at the call as a
+  fault (`callAdapter`); a `uint64` result past int64's range is a big Int;
   a `*big.Int` or `rt.Int` parameter or result takes any Int.
 - A std host function written in Go takes `rt.Int` when it handles every Int
   (`Int.pow`, `Int.format`, `Bytes.get`), and `int64` otherwise, where the

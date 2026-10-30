@@ -386,8 +386,11 @@ fn main() {
 	if err == nil {
 		t.Fatalf("expected nomi run to fail, got output:\n%s", out)
 	}
-	if !strings.Contains(out, "unmarshal to int8") || !strings.Contains(out, "value 128 overflows") {
-		t.Fatalf("expected int8 overflow in output, got:\n%s", out)
+	if want := "line 8: `widthbinding.DoubleInt8`'s `n` takes an Int that fits in 8 bits; got 128"; !strings.Contains(out, want) {
+		t.Fatalf("expected %q in output, got:\n%s", want, out)
+	}
+	if strings.Contains(out, "BLOCKED") || strings.Contains(out, "machine limit") {
+		t.Fatalf("an Int past the Go slot is a trap, not a machine limit:\n%s", out)
 	}
 	_ = projectRoot
 }

@@ -1045,16 +1045,16 @@ func (b *bound) fn1(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in2(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("Date.days_between", 0, err)
+		return nil, hostadapt.Param("Date.days_between", 0, "Date.days_between", "earlier", err)
 	}
 	a1, err := b.in2(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("Date.days_between", 1, err)
+		return nil, hostadapt.Param("Date.days_between", 1, "Date.days_between", "later", err)
 	}
 	r0 := stdcalendar.DateDaysBetween(a0, a1)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("Date.days_between", err)
 	}
 	return v0, nil
 }
@@ -1072,12 +1072,12 @@ func (b *bound) fn4(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in2(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("Date.to_string", 0, err)
+		return nil, hostadapt.Param("Date.to_string", 0, "Date.to_string", "d", err)
 	}
 	r0 := stdcalendar.DateToString(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("Date.to_string", err)
 	}
 	return v0, nil
 }
@@ -1117,12 +1117,12 @@ func (b *bound) fn6(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("DateTime.day", 0, err)
+		return nil, hostadapt.Param("DateTime.day", 0, "DateTime.day", "value", err)
 	}
 	r0 := stdcalendar.DateTimeDay(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("DateTime.day", err)
 	}
 	return v0, nil
 }
@@ -1135,12 +1135,12 @@ func (b *bound) fn8(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("DateTime.hour", 0, err)
+		return nil, hostadapt.Param("DateTime.hour", 0, "DateTime.hour", "value", err)
 	}
 	r0 := stdcalendar.DateTimeHour(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("DateTime.hour", err)
 	}
 	return v0, nil
 }
@@ -1153,12 +1153,12 @@ func (b *bound) fn9(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("DateTime.minute", 0, err)
+		return nil, hostadapt.Param("DateTime.minute", 0, "DateTime.minute", "value", err)
 	}
 	r0 := stdcalendar.DateTimeMinute(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("DateTime.minute", err)
 	}
 	return v0, nil
 }
@@ -1171,12 +1171,12 @@ func (b *bound) fn10(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("DateTime.month", 0, err)
+		return nil, hostadapt.Param("DateTime.month", 0, "DateTime.month", "value", err)
 	}
 	r0 := stdcalendar.DateTimeMonth(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("DateTime.month", err)
 	}
 	return v0, nil
 }
@@ -1189,12 +1189,12 @@ func (b *bound) fn11(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("DateTime.nanosecond", 0, err)
+		return nil, hostadapt.Param("DateTime.nanosecond", 0, "DateTime.nanosecond", "value", err)
 	}
 	r0 := stdcalendar.DateTimeNanosecond(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("DateTime.nanosecond", err)
 	}
 	return v0, nil
 }
@@ -1207,12 +1207,12 @@ func (b *bound) fn12(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("DateTime.second", 0, err)
+		return nil, hostadapt.Param("DateTime.second", 0, "DateTime.second", "value", err)
 	}
 	r0 := stdcalendar.DateTimeSecond(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("DateTime.second", err)
 	}
 	return v0, nil
 }
@@ -1233,12 +1233,12 @@ func (b *bound) fn13(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("DateTime.to_offset", 0, err)
+		return nil, hostadapt.Param("DateTime.to_offset", 0, "DateTime.to_offset", "d", err)
 	}
 	r0 := stdcalendar.DateTimeToOffset(a0)
 	v0, err := b.out14(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("DateTime.to_offset", err)
 	}
 	return v0, nil
 }
@@ -1251,12 +1251,12 @@ func (b *bound) fn15(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("DateTime.to_string", 0, err)
+		return nil, hostadapt.Param("DateTime.to_string", 0, "DateTime.to_string", "d", err)
 	}
 	r0 := stdcalendar.DateTimeToString(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("DateTime.to_string", err)
 	}
 	return v0, nil
 }
@@ -1269,12 +1269,12 @@ func (b *bound) fn16(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("DateTime.year", 0, err)
+		return nil, hostadapt.Param("DateTime.year", 0, "DateTime.year", "value", err)
 	}
 	r0 := stdcalendar.DateTimeYear(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("DateTime.year", err)
 	}
 	return v0, nil
 }
@@ -1382,12 +1382,12 @@ func (b *bound) fn17(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in18(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("NaiveDateTime.to_date", 0, err)
+		return nil, hostadapt.Param("NaiveDateTime.to_date", 0, "NaiveDateTime.to_date", "dt", err)
 	}
 	r0 := stdcalendar.NaiveDateTimeToDate(a0)
 	v0, err := b.out19(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("NaiveDateTime.to_date", err)
 	}
 	return v0, nil
 }
@@ -1400,12 +1400,12 @@ func (b *bound) fn20(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in18(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("NaiveDateTime.to_string", 0, err)
+		return nil, hostadapt.Param("NaiveDateTime.to_string", 0, "NaiveDateTime.to_string", "dt", err)
 	}
 	r0 := stdcalendar.NaiveDateTimeToString(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("NaiveDateTime.to_string", err)
 	}
 	return v0, nil
 }
@@ -1428,12 +1428,12 @@ func (b *bound) fn21(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in18(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("NaiveDateTime.to_time", 0, err)
+		return nil, hostadapt.Param("NaiveDateTime.to_time", 0, "NaiveDateTime.to_time", "dt", err)
 	}
 	r0 := stdcalendar.NaiveDateTimeToTime(a0)
 	v0, err := b.out22(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("NaiveDateTime.to_time", err)
 	}
 	return v0, nil
 }
@@ -1477,12 +1477,12 @@ func (b *bound) fn23(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in24(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("OffsetDateTime.day", 0, err)
+		return nil, hostadapt.Param("OffsetDateTime.day", 0, "OffsetDateTime.day", "value", err)
 	}
 	r0 := stdcalendar.OffsetDateTimeDay(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("OffsetDateTime.day", err)
 	}
 	return v0, nil
 }
@@ -1495,12 +1495,12 @@ func (b *bound) fn25(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in24(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("OffsetDateTime.hour", 0, err)
+		return nil, hostadapt.Param("OffsetDateTime.hour", 0, "OffsetDateTime.hour", "value", err)
 	}
 	r0 := stdcalendar.OffsetDateTimeHour(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("OffsetDateTime.hour", err)
 	}
 	return v0, nil
 }
@@ -1513,12 +1513,12 @@ func (b *bound) fn26(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in24(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("OffsetDateTime.minute", 0, err)
+		return nil, hostadapt.Param("OffsetDateTime.minute", 0, "OffsetDateTime.minute", "value", err)
 	}
 	r0 := stdcalendar.OffsetDateTimeMinute(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("OffsetDateTime.minute", err)
 	}
 	return v0, nil
 }
@@ -1531,12 +1531,12 @@ func (b *bound) fn27(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in24(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("OffsetDateTime.month", 0, err)
+		return nil, hostadapt.Param("OffsetDateTime.month", 0, "OffsetDateTime.month", "value", err)
 	}
 	r0 := stdcalendar.OffsetDateTimeMonth(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("OffsetDateTime.month", err)
 	}
 	return v0, nil
 }
@@ -1549,12 +1549,12 @@ func (b *bound) fn28(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in24(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("OffsetDateTime.nanosecond", 0, err)
+		return nil, hostadapt.Param("OffsetDateTime.nanosecond", 0, "OffsetDateTime.nanosecond", "value", err)
 	}
 	r0 := stdcalendar.OffsetDateTimeNanosecond(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("OffsetDateTime.nanosecond", err)
 	}
 	return v0, nil
 }
@@ -1567,12 +1567,12 @@ func (b *bound) fn29(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in24(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("OffsetDateTime.second", 0, err)
+		return nil, hostadapt.Param("OffsetDateTime.second", 0, "OffsetDateTime.second", "value", err)
 	}
 	r0 := stdcalendar.OffsetDateTimeSecond(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("OffsetDateTime.second", err)
 	}
 	return v0, nil
 }
@@ -1585,12 +1585,12 @@ func (b *bound) fn30(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in24(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("OffsetDateTime.to_string", 0, err)
+		return nil, hostadapt.Param("OffsetDateTime.to_string", 0, "OffsetDateTime.to_string", "odt", err)
 	}
 	r0 := stdcalendar.OffsetDateTimeToString(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("OffsetDateTime.to_string", err)
 	}
 	return v0, nil
 }
@@ -1603,12 +1603,12 @@ func (b *bound) fn31(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in24(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("OffsetDateTime.year", 0, err)
+		return nil, hostadapt.Param("OffsetDateTime.year", 0, "OffsetDateTime.year", "value", err)
 	}
 	r0 := stdcalendar.OffsetDateTimeYear(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("OffsetDateTime.year", err)
 	}
 	return v0, nil
 }
@@ -1674,12 +1674,12 @@ func (b *bound) fn32(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in33(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("Time.to_string", 0, err)
+		return nil, hostadapt.Param("Time.to_string", 0, "Time.to_string", "t", err)
 	}
 	r0 := stdcalendar.TimeToString(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("Time.to_string", err)
 	}
 	return v0, nil
 }
@@ -1742,20 +1742,20 @@ func (b *bound) fn34(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.civil_format_fields", 0, err)
+		return nil, hostadapt.Param("calendar.civil_format_fields", 0, "calendar.civil_format_fields", "locale", err)
 	}
 	a1, err := b.in36(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.civil_format_fields", 1, err)
+		return nil, hostadapt.Param("calendar.civil_format_fields", 1, "calendar.civil_format_fields", "fields", err)
 	}
 	a2, err := b.in38(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.civil_format_fields", 2, err)
+		return nil, hostadapt.Param("calendar.civil_format_fields", 2, "calendar.civil_format_fields", "skeleton", err)
 	}
 	r0 := stdformat.FFIFormatCivilFields(fr, a0, a1, a2)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.civil_format_fields", err)
 	}
 	return v0, nil
 }
@@ -1768,16 +1768,16 @@ func (b *bound) fn39(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in36(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.civil_format_pattern", 0, err)
+		return nil, hostadapt.Param("calendar.civil_format_pattern", 0, "calendar.civil_format_pattern", "fields", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.civil_format_pattern", 1, err)
+		return nil, hostadapt.Param("calendar.civil_format_pattern", 1, "calendar.civil_format_pattern", "pattern", err)
 	}
 	r0 := stdformat.FFIFormatCivilPattern(a0, a1)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.civil_format_pattern", err)
 	}
 	return v0, nil
 }
@@ -1790,20 +1790,20 @@ func (b *bound) fn40(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.civil_format_style", 0, err)
+		return nil, hostadapt.Param("calendar.civil_format_style", 0, "calendar.civil_format_style", "locale", err)
 	}
 	a1, err := b.in36(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.civil_format_style", 1, err)
+		return nil, hostadapt.Param("calendar.civil_format_style", 1, "calendar.civil_format_style", "fields", err)
 	}
 	a2, err := b.in38(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.civil_format_style", 2, err)
+		return nil, hostadapt.Param("calendar.civil_format_style", 2, "calendar.civil_format_style", "spec", err)
 	}
 	r0 := stdformat.FFIFormatCivilStyle(fr, a0, a1, a2)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.civil_format_style", err)
 	}
 	return v0, nil
 }
@@ -1816,16 +1816,16 @@ func (b *bound) fn41(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in2(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.date_add_days", 0, err)
+		return nil, hostadapt.Param("calendar.date_add_days", 0, "calendar.date_add_days", "d", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.date_add_days", 1, err)
+		return nil, hostadapt.Param("calendar.date_add_days", 1, "calendar.date_add_days", "n", err)
 	}
 	r0 := stdcalendar.BoundDateAddDays(a0, a1)
 	v0, err := b.out19(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.date_add_days", err)
 	}
 	return v0, nil
 }
@@ -1838,16 +1838,16 @@ func (b *bound) fn42(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in2(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.date_add_months", 0, err)
+		return nil, hostadapt.Param("calendar.date_add_months", 0, "calendar.date_add_months", "d", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.date_add_months", 1, err)
+		return nil, hostadapt.Param("calendar.date_add_months", 1, "calendar.date_add_months", "n", err)
 	}
 	r0 := stdcalendar.BoundDateAddMonths(a0, a1)
 	v0, err := b.out19(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.date_add_months", err)
 	}
 	return v0, nil
 }
@@ -1860,16 +1860,16 @@ func (b *bound) fn43(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in2(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.date_add_years", 0, err)
+		return nil, hostadapt.Param("calendar.date_add_years", 0, "calendar.date_add_years", "d", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.date_add_years", 1, err)
+		return nil, hostadapt.Param("calendar.date_add_years", 1, "calendar.date_add_years", "n", err)
 	}
 	r0 := stdcalendar.BoundDateAddYears(a0, a1)
 	v0, err := b.out19(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.date_add_years", err)
 	}
 	return v0, nil
 }
@@ -1895,20 +1895,20 @@ func (b *bound) fn44(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in37(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.date_new_raw", 0, err)
+		return nil, hostadapt.Param("calendar.date_new_raw", 0, "calendar.date_new_raw", "year", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.date_new_raw", 1, err)
+		return nil, hostadapt.Param("calendar.date_new_raw", 1, "calendar.date_new_raw", "month", err)
 	}
 	a2, err := b.in37(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.date_new_raw", 2, err)
+		return nil, hostadapt.Param("calendar.date_new_raw", 2, "calendar.date_new_raw", "day", err)
 	}
 	r0 := stdcalendar.BoundDateNew(a0, a1, a2)
 	v0, err := b.out45(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.date_new_raw", err)
 	}
 	return v0, nil
 }
@@ -1921,16 +1921,16 @@ func (b *bound) fn47(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.date_parse_pattern", 0, err)
+		return nil, hostadapt.Param("calendar.date_parse_pattern", 0, "calendar.date_parse_pattern", "text", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.date_parse_pattern", 1, err)
+		return nil, hostadapt.Param("calendar.date_parse_pattern", 1, "calendar.date_parse_pattern", "pattern", err)
 	}
 	r0 := stdformat.FFIParseDatePattern(a0, a1)
 	v0, err := b.out45(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.date_parse_pattern", err)
 	}
 	return v0, nil
 }
@@ -1943,12 +1943,12 @@ func (b *bound) fn48(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.date_parse_raw", 0, err)
+		return nil, hostadapt.Param("calendar.date_parse_raw", 0, "calendar.date_parse_raw", "s", err)
 	}
 	r0 := stdcalendar.BoundDateParse(a0)
 	v0, err := b.out45(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.date_parse_raw", err)
 	}
 	return v0, nil
 }
@@ -1970,24 +1970,24 @@ func (b *bound) fn49(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.date_parse_style", 0, err)
+		return nil, hostadapt.Param("calendar.date_parse_style", 0, "calendar.date_parse_style", "text", err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.date_parse_style", 1, err)
+		return nil, hostadapt.Param("calendar.date_parse_style", 1, "calendar.date_parse_style", "locale", err)
 	}
 	a2, err := b.in38(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.date_parse_style", 2, err)
+		return nil, hostadapt.Param("calendar.date_parse_style", 2, "calendar.date_parse_style", "spec", err)
 	}
 	a3, err := b.in50(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.date_parse_style", 3, err)
+		return nil, hostadapt.Param("calendar.date_parse_style", 3, "calendar.date_parse_style", "lenient", err)
 	}
 	r0 := stdformat.FFIParseDateStyle(fr, a0, a1, a2, a3)
 	v0, err := b.out45(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.date_parse_style", err)
 	}
 	return v0, nil
 }
@@ -2000,16 +2000,16 @@ func (b *bound) fn51(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in37(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.fields_check", 0, err)
+		return nil, hostadapt.Param("calendar.fields_check", 0, "calendar.fields_check", "kind", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.fields_check", 1, err)
+		return nil, hostadapt.Param("calendar.fields_check", 1, "calendar.fields_check", "text", err)
 	}
 	r0 := stdformat.FFICheckFields(a0, a1)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.fields_check", err)
 	}
 	return v0, nil
 }
@@ -2035,16 +2035,16 @@ func (b *bound) fn52(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in18(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_add_days", 0, err)
+		return nil, hostadapt.Param("calendar.naive_add_days", 0, "calendar.naive_add_days", "dt", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_add_days", 1, err)
+		return nil, hostadapt.Param("calendar.naive_add_days", 1, "calendar.naive_add_days", "n", err)
 	}
 	r0 := stdcalendar.BoundNaiveAddDays(a0, a1)
 	v0, err := b.out53(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.naive_add_days", err)
 	}
 	return v0, nil
 }
@@ -2057,16 +2057,16 @@ func (b *bound) fn54(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in18(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_add_months", 0, err)
+		return nil, hostadapt.Param("calendar.naive_add_months", 0, "calendar.naive_add_months", "dt", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_add_months", 1, err)
+		return nil, hostadapt.Param("calendar.naive_add_months", 1, "calendar.naive_add_months", "n", err)
 	}
 	r0 := stdcalendar.BoundNaiveAddMonths(a0, a1)
 	v0, err := b.out53(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.naive_add_months", err)
 	}
 	return v0, nil
 }
@@ -2079,16 +2079,16 @@ func (b *bound) fn55(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in18(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_add_nanos", 0, err)
+		return nil, hostadapt.Param("calendar.naive_add_nanos", 0, "calendar.naive_add_nanos", "dt", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_add_nanos", 1, err)
+		return nil, hostadapt.Param("calendar.naive_add_nanos", 1, "calendar.naive_add_nanos", "nanos", err)
 	}
 	r0 := stdcalendar.BoundNaiveAddNanos(a0, a1)
 	v0, err := b.out53(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.naive_add_nanos", err)
 	}
 	return v0, nil
 }
@@ -2101,16 +2101,16 @@ func (b *bound) fn56(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in18(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_add_years", 0, err)
+		return nil, hostadapt.Param("calendar.naive_add_years", 0, "calendar.naive_add_years", "dt", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_add_years", 1, err)
+		return nil, hostadapt.Param("calendar.naive_add_years", 1, "calendar.naive_add_years", "n", err)
 	}
 	r0 := stdcalendar.BoundNaiveAddYears(a0, a1)
 	v0, err := b.out53(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.naive_add_years", err)
 	}
 	return v0, nil
 }
@@ -2123,16 +2123,16 @@ func (b *bound) fn57(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in18(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_between_nanos", 0, err)
+		return nil, hostadapt.Param("calendar.naive_between_nanos", 0, "calendar.naive_between_nanos", "earlier", err)
 	}
 	a1, err := b.in18(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_between_nanos", 1, err)
+		return nil, hostadapt.Param("calendar.naive_between_nanos", 1, "calendar.naive_between_nanos", "later", err)
 	}
 	r0 := stdcalendar.BoundNaiveBetweenNanos(a0, a1)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.naive_between_nanos", err)
 	}
 	return v0, nil
 }
@@ -2158,36 +2158,36 @@ func (b *bound) fn58(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in37(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_new_exact_raw", 0, err)
+		return nil, hostadapt.Param("calendar.naive_new_exact_raw", 0, "calendar.naive_new_exact_raw", "year", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_new_exact_raw", 1, err)
+		return nil, hostadapt.Param("calendar.naive_new_exact_raw", 1, "calendar.naive_new_exact_raw", "month", err)
 	}
 	a2, err := b.in37(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_new_exact_raw", 2, err)
+		return nil, hostadapt.Param("calendar.naive_new_exact_raw", 2, "calendar.naive_new_exact_raw", "day", err)
 	}
 	a3, err := b.in37(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_new_exact_raw", 3, err)
+		return nil, hostadapt.Param("calendar.naive_new_exact_raw", 3, "calendar.naive_new_exact_raw", "hour", err)
 	}
 	a4, err := b.in37(fr, args[4])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_new_exact_raw", 4, err)
+		return nil, hostadapt.Param("calendar.naive_new_exact_raw", 4, "calendar.naive_new_exact_raw", "minute", err)
 	}
 	a5, err := b.in37(fr, args[5])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_new_exact_raw", 5, err)
+		return nil, hostadapt.Param("calendar.naive_new_exact_raw", 5, "calendar.naive_new_exact_raw", "second", err)
 	}
 	a6, err := b.in37(fr, args[6])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_new_exact_raw", 6, err)
+		return nil, hostadapt.Param("calendar.naive_new_exact_raw", 6, "calendar.naive_new_exact_raw", "nanosecond", err)
 	}
 	r0 := stdcalendar.BoundNaiveNewExact(a0, a1, a2, a3, a4, a5, a6)
 	v0, err := b.out59(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.naive_new_exact_raw", err)
 	}
 	return v0, nil
 }
@@ -2200,16 +2200,16 @@ func (b *bound) fn61(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_parse_pattern", 0, err)
+		return nil, hostadapt.Param("calendar.naive_parse_pattern", 0, "calendar.naive_parse_pattern", "text", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_parse_pattern", 1, err)
+		return nil, hostadapt.Param("calendar.naive_parse_pattern", 1, "calendar.naive_parse_pattern", "pattern", err)
 	}
 	r0 := stdformat.FFIParseNaivePattern(a0, a1)
 	v0, err := b.out59(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.naive_parse_pattern", err)
 	}
 	return v0, nil
 }
@@ -2222,12 +2222,12 @@ func (b *bound) fn62(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.naive_parse_raw", 0, err)
+		return nil, hostadapt.Param("calendar.naive_parse_raw", 0, "calendar.naive_parse_raw", "s", err)
 	}
 	r0 := stdcalendar.BoundNaiveParse(a0)
 	v0, err := b.out59(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.naive_parse_raw", err)
 	}
 	return v0, nil
 }
@@ -2240,16 +2240,16 @@ func (b *bound) fn63(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in24(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.offset_add_months", 0, err)
+		return nil, hostadapt.Param("calendar.offset_add_months", 0, "calendar.offset_add_months", "odt", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.offset_add_months", 1, err)
+		return nil, hostadapt.Param("calendar.offset_add_months", 1, "calendar.offset_add_months", "n", err)
 	}
 	r0 := stdcalendar.BoundOffsetAddMonths(a0, a1)
 	v0, err := b.out14(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.offset_add_months", err)
 	}
 	return v0, nil
 }
@@ -2262,16 +2262,16 @@ func (b *bound) fn64(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in24(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.offset_add_years", 0, err)
+		return nil, hostadapt.Param("calendar.offset_add_years", 0, "calendar.offset_add_years", "odt", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.offset_add_years", 1, err)
+		return nil, hostadapt.Param("calendar.offset_add_years", 1, "calendar.offset_add_years", "n", err)
 	}
 	r0 := stdcalendar.BoundOffsetAddYears(a0, a1)
 	v0, err := b.out14(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.offset_add_years", err)
 	}
 	return v0, nil
 }
@@ -2284,16 +2284,16 @@ func (b *bound) fn65(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in37(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.offset_from_instant_nanos", 0, err)
+		return nil, hostadapt.Param("calendar.offset_from_instant_nanos", 0, "calendar.offset_from_instant_nanos", "instant_nanos", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.offset_from_instant_nanos", 1, err)
+		return nil, hostadapt.Param("calendar.offset_from_instant_nanos", 1, "calendar.offset_from_instant_nanos", "offset_nanos", err)
 	}
 	r0 := stdcalendar.BoundOffsetFromInstant(a0, a1)
 	v0, err := b.out14(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.offset_from_instant_nanos", err)
 	}
 	return v0, nil
 }
@@ -2319,12 +2319,12 @@ func (b *bound) fn66(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.offset_parse_raw", 0, err)
+		return nil, hostadapt.Param("calendar.offset_parse_raw", 0, "calendar.offset_parse_raw", "s", err)
 	}
 	r0 := stdcalendar.BoundOffsetParse(a0)
 	v0, err := b.out67(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.offset_parse_raw", err)
 	}
 	return v0, nil
 }
@@ -2337,16 +2337,16 @@ func (b *bound) fn69(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in18(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.offset_with_offset_raw", 0, err)
+		return nil, hostadapt.Param("calendar.offset_with_offset_raw", 0, "calendar.offset_with_offset_raw", "dt", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.offset_with_offset_raw", 1, err)
+		return nil, hostadapt.Param("calendar.offset_with_offset_raw", 1, "calendar.offset_with_offset_raw", "offset_nanos", err)
 	}
 	r0 := stdcalendar.BoundOffsetWithOffset(a0, a1)
 	v0, err := b.out67(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.offset_with_offset_raw", err)
 	}
 	return v0, nil
 }
@@ -2359,16 +2359,16 @@ func (b *bound) fn70(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in37(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.pattern_check", 0, err)
+		return nil, hostadapt.Param("calendar.pattern_check", 0, "calendar.pattern_check", "kind", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.pattern_check", 1, err)
+		return nil, hostadapt.Param("calendar.pattern_check", 1, "calendar.pattern_check", "text", err)
 	}
 	r0 := stdformat.FFICheckPattern(a0, a1)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.pattern_check", err)
 	}
 	return v0, nil
 }
@@ -2381,24 +2381,24 @@ func (b *bound) fn71(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.relative_format_raw", 0, err)
+		return nil, hostadapt.Param("calendar.relative_format_raw", 0, "calendar.relative_format_raw", "locale", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.relative_format_raw", 1, err)
+		return nil, hostadapt.Param("calendar.relative_format_raw", 1, "calendar.relative_format_raw", "count", err)
 	}
 	a2, err := b.in37(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.relative_format_raw", 2, err)
+		return nil, hostadapt.Param("calendar.relative_format_raw", 2, "calendar.relative_format_raw", "unit", err)
 	}
 	a3, err := b.in50(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.relative_format_raw", 3, err)
+		return nil, hostadapt.Param("calendar.relative_format_raw", 3, "calendar.relative_format_raw", "numeric", err)
 	}
 	r0 := stdformat.FFIFormatRelative(fr, a0, a1, a2, a3)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.relative_format_raw", err)
 	}
 	return v0, nil
 }
@@ -2411,16 +2411,16 @@ func (b *bound) fn72(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in33(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.time_add_nanos", 0, err)
+		return nil, hostadapt.Param("calendar.time_add_nanos", 0, "calendar.time_add_nanos", "t", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.time_add_nanos", 1, err)
+		return nil, hostadapt.Param("calendar.time_add_nanos", 1, "calendar.time_add_nanos", "nanos", err)
 	}
 	r0 := stdcalendar.BoundTimeAddNanos(a0, a1)
 	v0, err := b.out22(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.time_add_nanos", err)
 	}
 	return v0, nil
 }
@@ -2446,16 +2446,16 @@ func (b *bound) fn73(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.time_parse_pattern", 0, err)
+		return nil, hostadapt.Param("calendar.time_parse_pattern", 0, "calendar.time_parse_pattern", "text", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.time_parse_pattern", 1, err)
+		return nil, hostadapt.Param("calendar.time_parse_pattern", 1, "calendar.time_parse_pattern", "pattern", err)
 	}
 	r0 := stdformat.FFIParseTimePattern(a0, a1)
 	v0, err := b.out74(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.time_parse_pattern", err)
 	}
 	return v0, nil
 }
@@ -2468,12 +2468,12 @@ func (b *bound) fn76(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.time_parse_raw", 0, err)
+		return nil, hostadapt.Param("calendar.time_parse_raw", 0, "calendar.time_parse_raw", "s", err)
 	}
 	r0 := stdcalendar.BoundTimeParse(a0)
 	v0, err := b.out74(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.time_parse_raw", err)
 	}
 	return v0, nil
 }
@@ -2486,24 +2486,24 @@ func (b *bound) fn77(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.time_parse_style", 0, err)
+		return nil, hostadapt.Param("calendar.time_parse_style", 0, "calendar.time_parse_style", "text", err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.time_parse_style", 1, err)
+		return nil, hostadapt.Param("calendar.time_parse_style", 1, "calendar.time_parse_style", "locale", err)
 	}
 	a2, err := b.in38(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.time_parse_style", 2, err)
+		return nil, hostadapt.Param("calendar.time_parse_style", 2, "calendar.time_parse_style", "spec", err)
 	}
 	a3, err := b.in50(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.time_parse_style", 3, err)
+		return nil, hostadapt.Param("calendar.time_parse_style", 3, "calendar.time_parse_style", "lenient", err)
 	}
 	r0 := stdformat.FFIParseTimeStyle(fr, a0, a1, a2, a3)
 	v0, err := b.out74(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.time_parse_style", err)
 	}
 	return v0, nil
 }
@@ -2524,16 +2524,16 @@ func (b *bound) fn78(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_days", 0, err)
+		return nil, hostadapt.Param("calendar.zoned_add_days", 0, "calendar.zoned_add_days", "d", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_days", 1, err)
+		return nil, hostadapt.Param("calendar.zoned_add_days", 1, "calendar.zoned_add_days", "n", err)
 	}
 	r0 := stdcalendar.BoundZonedAddDays(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.zoned_add_days", err)
 	}
 	return v0, nil
 }
@@ -2546,16 +2546,16 @@ func (b *bound) fn80(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_hours", 0, err)
+		return nil, hostadapt.Param("calendar.zoned_add_hours", 0, "calendar.zoned_add_hours", "d", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_hours", 1, err)
+		return nil, hostadapt.Param("calendar.zoned_add_hours", 1, "calendar.zoned_add_hours", "n", err)
 	}
 	r0 := stdcalendar.BoundZonedAddHours(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.zoned_add_hours", err)
 	}
 	return v0, nil
 }
@@ -2568,16 +2568,16 @@ func (b *bound) fn81(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_microseconds", 0, err)
+		return nil, hostadapt.Param("calendar.zoned_add_microseconds", 0, "calendar.zoned_add_microseconds", "d", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_microseconds", 1, err)
+		return nil, hostadapt.Param("calendar.zoned_add_microseconds", 1, "calendar.zoned_add_microseconds", "n", err)
 	}
 	r0 := stdcalendar.BoundZonedAddMicroseconds(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.zoned_add_microseconds", err)
 	}
 	return v0, nil
 }
@@ -2590,16 +2590,16 @@ func (b *bound) fn82(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_milliseconds", 0, err)
+		return nil, hostadapt.Param("calendar.zoned_add_milliseconds", 0, "calendar.zoned_add_milliseconds", "d", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_milliseconds", 1, err)
+		return nil, hostadapt.Param("calendar.zoned_add_milliseconds", 1, "calendar.zoned_add_milliseconds", "n", err)
 	}
 	r0 := stdcalendar.BoundZonedAddMilliseconds(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.zoned_add_milliseconds", err)
 	}
 	return v0, nil
 }
@@ -2612,16 +2612,16 @@ func (b *bound) fn83(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_minutes", 0, err)
+		return nil, hostadapt.Param("calendar.zoned_add_minutes", 0, "calendar.zoned_add_minutes", "d", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_minutes", 1, err)
+		return nil, hostadapt.Param("calendar.zoned_add_minutes", 1, "calendar.zoned_add_minutes", "n", err)
 	}
 	r0 := stdcalendar.BoundZonedAddMinutes(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.zoned_add_minutes", err)
 	}
 	return v0, nil
 }
@@ -2634,16 +2634,16 @@ func (b *bound) fn84(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_months", 0, err)
+		return nil, hostadapt.Param("calendar.zoned_add_months", 0, "calendar.zoned_add_months", "d", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_months", 1, err)
+		return nil, hostadapt.Param("calendar.zoned_add_months", 1, "calendar.zoned_add_months", "n", err)
 	}
 	r0 := stdcalendar.BoundZonedAddMonths(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.zoned_add_months", err)
 	}
 	return v0, nil
 }
@@ -2656,16 +2656,16 @@ func (b *bound) fn85(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_nanoseconds", 0, err)
+		return nil, hostadapt.Param("calendar.zoned_add_nanoseconds", 0, "calendar.zoned_add_nanoseconds", "d", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_nanoseconds", 1, err)
+		return nil, hostadapt.Param("calendar.zoned_add_nanoseconds", 1, "calendar.zoned_add_nanoseconds", "n", err)
 	}
 	r0 := stdcalendar.BoundZonedAddNanoseconds(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.zoned_add_nanoseconds", err)
 	}
 	return v0, nil
 }
@@ -2678,16 +2678,16 @@ func (b *bound) fn86(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_seconds", 0, err)
+		return nil, hostadapt.Param("calendar.zoned_add_seconds", 0, "calendar.zoned_add_seconds", "d", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_seconds", 1, err)
+		return nil, hostadapt.Param("calendar.zoned_add_seconds", 1, "calendar.zoned_add_seconds", "n", err)
 	}
 	r0 := stdcalendar.BoundZonedAddSeconds(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.zoned_add_seconds", err)
 	}
 	return v0, nil
 }
@@ -2700,16 +2700,16 @@ func (b *bound) fn87(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_years", 0, err)
+		return nil, hostadapt.Param("calendar.zoned_add_years", 0, "calendar.zoned_add_years", "d", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_add_years", 1, err)
+		return nil, hostadapt.Param("calendar.zoned_add_years", 1, "calendar.zoned_add_years", "n", err)
 	}
 	r0 := stdcalendar.BoundZonedAddYears(a0, a1)
 	v0, err := b.out79(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.zoned_add_years", err)
 	}
 	return v0, nil
 }
@@ -2735,16 +2735,16 @@ func (b *bound) fn88(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in37(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_from_instant_in_raw", 0, err)
+		return nil, hostadapt.Param("calendar.zoned_from_instant_in_raw", 0, "calendar.zoned_from_instant_in_raw", "instant_nanos", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_from_instant_in_raw", 1, err)
+		return nil, hostadapt.Param("calendar.zoned_from_instant_in_raw", 1, "calendar.zoned_from_instant_in_raw", "zone", err)
 	}
 	r0 := stdcalendar.BoundZonedFromInstantIn(a0, a1)
 	v0, err := b.out89(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.zoned_from_instant_in_raw", err)
 	}
 	return v0, nil
 }
@@ -2757,20 +2757,20 @@ func (b *bound) fn91(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in18(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_in_zone_raw", 0, err)
+		return nil, hostadapt.Param("calendar.zoned_in_zone_raw", 0, "calendar.zoned_in_zone_raw", "dt", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_in_zone_raw", 1, err)
+		return nil, hostadapt.Param("calendar.zoned_in_zone_raw", 1, "calendar.zoned_in_zone_raw", "zone", err)
 	}
 	a2, err := b.in37(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_in_zone_raw", 2, err)
+		return nil, hostadapt.Param("calendar.zoned_in_zone_raw", 2, "calendar.zoned_in_zone_raw", "mode", err)
 	}
 	r0 := stdcalendar.BoundZonedInZone(a0, a1, a2)
 	v0, err := b.out89(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.zoned_in_zone_raw", err)
 	}
 	return v0, nil
 }
@@ -2783,12 +2783,12 @@ func (b *bound) fn92(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_offset_nanos", 0, err)
+		return nil, hostadapt.Param("calendar.zoned_offset_nanos", 0, "calendar.zoned_offset_nanos", "d", err)
 	}
 	r0 := stdcalendar.BoundZonedOffsetNanos(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.zoned_offset_nanos", err)
 	}
 	return v0, nil
 }
@@ -2801,12 +2801,12 @@ func (b *bound) fn93(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_parse_raw", 0, err)
+		return nil, hostadapt.Param("calendar.zoned_parse_raw", 0, "calendar.zoned_parse_raw", "s", err)
 	}
 	r0 := stdcalendar.BoundZonedParse(a0)
 	v0, err := b.out89(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.zoned_parse_raw", err)
 	}
 	return v0, nil
 }
@@ -2819,16 +2819,16 @@ func (b *bound) fn94(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in7(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_with_zone_raw", 0, err)
+		return nil, hostadapt.Param("calendar.zoned_with_zone_raw", 0, "calendar.zoned_with_zone_raw", "d", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("calendar.zoned_with_zone_raw", 1, err)
+		return nil, hostadapt.Param("calendar.zoned_with_zone_raw", 1, "calendar.zoned_with_zone_raw", "zone", err)
 	}
 	r0 := stdcalendar.BoundZonedWithZone(a0, a1)
 	v0, err := b.out89(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("calendar.zoned_with_zone_raw", err)
 	}
 	return v0, nil
 }
@@ -2841,20 +2841,20 @@ func (b *bound) fn95(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("collation.collator_compare_raw", 0, err)
+		return nil, hostadapt.Param("collation.collator_compare_raw", 0, "collation.collator_compare_raw", "collator", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("collation.collator_compare_raw", 1, err)
+		return nil, hostadapt.Param("collation.collator_compare_raw", 1, "collation.collator_compare_raw", "a", err)
 	}
 	a2, err := b.in38(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("collation.collator_compare_raw", 2, err)
+		return nil, hostadapt.Param("collation.collator_compare_raw", 2, "collation.collator_compare_raw", "b", err)
 	}
 	r0 := stdformat.FFICollatorCompare(fr, a0, a1, a2)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("collation.collator_compare_raw", err)
 	}
 	return v0, nil
 }
@@ -2867,12 +2867,12 @@ func (b *bound) fn96(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("collation.collator_inspect_raw", 0, err)
+		return nil, hostadapt.Param("collation.collator_inspect_raw", 0, "collation.collator_inspect_raw", "collator", err)
 	}
 	r0 := stdformat.FFICollatorInspect(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("collation.collator_inspect_raw", err)
 	}
 	return v0, nil
 }
@@ -2885,28 +2885,28 @@ func (b *bound) fn97(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("collation.collator_new_raw", 0, err)
+		return nil, hostadapt.Param("collation.collator_new_raw", 0, "collation.collator_new_raw", "locale", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("collation.collator_new_raw", 1, err)
+		return nil, hostadapt.Param("collation.collator_new_raw", 1, "collation.collator_new_raw", "strength", err)
 	}
 	a2, err := b.in50(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("collation.collator_new_raw", 2, err)
+		return nil, hostadapt.Param("collation.collator_new_raw", 2, "collation.collator_new_raw", "numeric", err)
 	}
 	a3, err := b.in37(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("collation.collator_new_raw", 3, err)
+		return nil, hostadapt.Param("collation.collator_new_raw", 3, "collation.collator_new_raw", "case_first", err)
 	}
 	a4, err := b.in50(fr, args[4])
 	if err != nil {
-		return nil, hostadapt.Arg("collation.collator_new_raw", 4, err)
+		return nil, hostadapt.Param("collation.collator_new_raw", 4, "collation.collator_new_raw", "ignore_punctuation", err)
 	}
 	r0 := stdformat.FFICollatorNew(a0, a1, a2, a3, a4)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("collation.collator_new_raw", err)
 	}
 	return v0, nil
 }
@@ -2924,16 +2924,16 @@ func (b *bound) fn98(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("collation.collator_sort_key_raw", 0, err)
+		return nil, hostadapt.Param("collation.collator_sort_key_raw", 0, "collation.collator_sort_key_raw", "collator", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("collation.collator_sort_key_raw", 1, err)
+		return nil, hostadapt.Param("collation.collator_sort_key_raw", 1, "collation.collator_sort_key_raw", "text", err)
 	}
 	r0 := stdformat.FFICollatorSortKey(fr, a0, a1)
 	v0, err := b.out99(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("collation.collator_sort_key_raw", err)
 	}
 	return v0, nil
 }
@@ -2946,16 +2946,16 @@ func (b *bound) fn100(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("currency.currency_check", 0, err)
+		return nil, hostadapt.Param("currency.currency_check", 0, "currency.currency_check", "code", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("currency.currency_check", 1, err)
+		return nil, hostadapt.Param("currency.currency_check", 1, "currency.currency_check", "digits", err)
 	}
 	r0 := stdformat.FFICurrencyCheck(fr, a0, a1)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("currency.currency_check", err)
 	}
 	return v0, nil
 }
@@ -2968,12 +2968,12 @@ func (b *bound) fn101(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("currency.currency_code_of", 0, err)
+		return nil, hostadapt.Param("currency.currency_code_of", 0, "currency.currency_code_of", "text", err)
 	}
 	r0 := stdformat.FFICurrencyCodeOf(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("currency.currency_code_of", err)
 	}
 	return v0, nil
 }
@@ -2986,12 +2986,12 @@ func (b *bound) fn102(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("currency.currency_digits_of", 0, err)
+		return nil, hostadapt.Param("currency.currency_digits_of", 0, "currency.currency_digits_of", "text", err)
 	}
 	r0 := stdformat.FFICurrencyDigitsOf(fr, a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("currency.currency_digits_of", err)
 	}
 	return v0, nil
 }
@@ -3003,28 +3003,28 @@ func (b *bound) fn103(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.decimal_format", 0, err)
+		return nil, hostadapt.Param("decimal.decimal_format", 0, "decimal.decimal_format", "locale", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.decimal_format", 1, err)
+		return nil, hostadapt.Param("decimal.decimal_format", 1, "decimal.decimal_format", "text", err)
 	}
 	a2, err := b.in37(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.decimal_format", 2, err)
+		return nil, hostadapt.Param("decimal.decimal_format", 2, "decimal.decimal_format", "min_fraction", err)
 	}
 	a3, err := b.in37(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.decimal_format", 3, err)
+		return nil, hostadapt.Param("decimal.decimal_format", 3, "decimal.decimal_format", "max_fraction", err)
 	}
 	a4, err := b.in50(fr, args[4])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.decimal_format", 4, err)
+		return nil, hostadapt.Param("decimal.decimal_format", 4, "decimal.decimal_format", "grouping", err)
 	}
 	r0 := stdformat.FFIFormatDecimal(fr, a0, a1, a2, a3, a4)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("decimal.decimal_format", err)
 	}
 	return v0, nil
 }
@@ -3037,20 +3037,20 @@ func (b *bound) fn104(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("duration.duration_format_raw", 0, err)
+		return nil, hostadapt.Param("duration.duration_format_raw", 0, "duration.duration_format_raw", "locale", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("duration.duration_format_raw", 1, err)
+		return nil, hostadapt.Param("duration.duration_format_raw", 1, "duration.duration_format_raw", "nanos", err)
 	}
 	a2, err := b.in37(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("duration.duration_format_raw", 2, err)
+		return nil, hostadapt.Param("duration.duration_format_raw", 2, "duration.duration_format_raw", "width", err)
 	}
 	r0 := stdformat.FFIFormatDuration(fr, a0, a1, a2)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("duration.duration_format_raw", err)
 	}
 	return v0, nil
 }
@@ -3062,24 +3062,24 @@ func (b *bound) fn105(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.decimal_format_percent", 0, err)
+		return nil, hostadapt.Param("decimal.decimal_format_percent", 0, "decimal.decimal_format_percent", "locale", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.decimal_format_percent", 1, err)
+		return nil, hostadapt.Param("decimal.decimal_format_percent", 1, "decimal.decimal_format_percent", "text", err)
 	}
 	a2, err := b.in37(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.decimal_format_percent", 2, err)
+		return nil, hostadapt.Param("decimal.decimal_format_percent", 2, "decimal.decimal_format_percent", "min_fraction", err)
 	}
 	a3, err := b.in37(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.decimal_format_percent", 3, err)
+		return nil, hostadapt.Param("decimal.decimal_format_percent", 3, "decimal.decimal_format_percent", "max_fraction", err)
 	}
 	r0 := stdformat.FFIFormatDecimalPercent(fr, a0, a1, a2, a3)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("decimal.decimal_format_percent", err)
 	}
 	return v0, nil
 }
@@ -3151,20 +3151,20 @@ func (b *bound) fn106(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.decimal_parse_in", 0, err)
+		return nil, hostadapt.Param("decimal.decimal_parse_in", 0, "decimal.decimal_parse_in", "text", err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.decimal_parse_in", 1, err)
+		return nil, hostadapt.Param("decimal.decimal_parse_in", 1, "decimal.decimal_parse_in", "locale", err)
 	}
 	a2, err := b.in50(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.decimal_parse_in", 2, err)
+		return nil, hostadapt.Param("decimal.decimal_parse_in", 2, "decimal.decimal_parse_in", "lenient", err)
 	}
 	r0 := stdformat.FFIParseDecimal(fr, a0, a1, a2)
 	v0, err := b.out107(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("decimal.decimal_parse_in", err)
 	}
 	return v0, nil
 }
@@ -3177,20 +3177,20 @@ func (b *bound) fn112(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.decimal_parse_percent_in", 0, err)
+		return nil, hostadapt.Param("decimal.decimal_parse_percent_in", 0, "decimal.decimal_parse_percent_in", "text", err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.decimal_parse_percent_in", 1, err)
+		return nil, hostadapt.Param("decimal.decimal_parse_percent_in", 1, "decimal.decimal_parse_percent_in", "locale", err)
 	}
 	a2, err := b.in50(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.decimal_parse_percent_in", 2, err)
+		return nil, hostadapt.Param("decimal.decimal_parse_percent_in", 2, "decimal.decimal_parse_percent_in", "lenient", err)
 	}
 	r0 := stdformat.FFIParseDecimalPercent(fr, a0, a1, a2)
 	v0, err := b.out107(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("decimal.decimal_parse_percent_in", err)
 	}
 	return v0, nil
 }
@@ -3211,28 +3211,28 @@ func (b *bound) fn113(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_format", 0, err)
+		return nil, hostadapt.Param("float.float_format", 0, "float.float_format", "locale", err)
 	}
 	a1, err := b.in114(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_format", 1, err)
+		return nil, hostadapt.Param("float.float_format", 1, "float.float_format", "f", err)
 	}
 	a2, err := b.in37(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_format", 2, err)
+		return nil, hostadapt.Param("float.float_format", 2, "float.float_format", "min_fraction", err)
 	}
 	a3, err := b.in37(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_format", 3, err)
+		return nil, hostadapt.Param("float.float_format", 3, "float.float_format", "max_fraction", err)
 	}
 	a4, err := b.in50(fr, args[4])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_format", 4, err)
+		return nil, hostadapt.Param("float.float_format", 4, "float.float_format", "grouping", err)
 	}
 	r0 := stdformat.FFIFormatFloat(fr, a0, a1, a2, a3, a4)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.float_format", err)
 	}
 	return v0, nil
 }
@@ -3244,20 +3244,20 @@ func (b *bound) fn115(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_format_percent", 0, err)
+		return nil, hostadapt.Param("float.float_format_percent", 0, "float.float_format_percent", "locale", err)
 	}
 	a1, err := b.in114(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_format_percent", 1, err)
+		return nil, hostadapt.Param("float.float_format_percent", 1, "float.float_format_percent", "f", err)
 	}
 	a2, err := b.in37(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_format_percent", 2, err)
+		return nil, hostadapt.Param("float.float_format_percent", 2, "float.float_format_percent", "max_fraction", err)
 	}
 	r0 := stdformat.FFIFormatFloatPercent(fr, a0, a1, a2)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.float_format_percent", err)
 	}
 	return v0, nil
 }
@@ -3289,20 +3289,20 @@ func (b *bound) fn116(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_parse_in", 0, err)
+		return nil, hostadapt.Param("float.float_parse_in", 0, "float.float_parse_in", "text", err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_parse_in", 1, err)
+		return nil, hostadapt.Param("float.float_parse_in", 1, "float.float_parse_in", "locale", err)
 	}
 	a2, err := b.in50(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_parse_in", 2, err)
+		return nil, hostadapt.Param("float.float_parse_in", 2, "float.float_parse_in", "lenient", err)
 	}
 	r0 := stdformat.FFIParseFloat(fr, a0, a1, a2)
 	v0, err := b.out117(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.float_parse_in", err)
 	}
 	return v0, nil
 }
@@ -3315,20 +3315,20 @@ func (b *bound) fn119(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_parse_percent_in", 0, err)
+		return nil, hostadapt.Param("float.float_parse_percent_in", 0, "float.float_parse_percent_in", "text", err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_parse_percent_in", 1, err)
+		return nil, hostadapt.Param("float.float_parse_percent_in", 1, "float.float_parse_percent_in", "locale", err)
 	}
 	a2, err := b.in50(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_parse_percent_in", 2, err)
+		return nil, hostadapt.Param("float.float_parse_percent_in", 2, "float.float_parse_percent_in", "lenient", err)
 	}
 	r0 := stdformat.FFIParseFloatPercent(fr, a0, a1, a2)
 	v0, err := b.out117(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.float_parse_percent_in", err)
 	}
 	return v0, nil
 }
@@ -3349,24 +3349,24 @@ func (b *bound) fn120(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.int_format", 0, err)
+		return nil, hostadapt.Param("int.int_format", 0, "int.int_format", "locale", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("int.int_format", 1, err)
+		return nil, hostadapt.Param("int.int_format", 1, "int.int_format", "n", err)
 	}
 	a2, err := b.in50(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("int.int_format", 2, err)
+		return nil, hostadapt.Param("int.int_format", 2, "int.int_format", "grouping", err)
 	}
 	a3, err := b.in37(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("int.int_format", 3, err)
+		return nil, hostadapt.Param("int.int_format", 3, "int.int_format", "min_digits", err)
 	}
 	r0 := stdformat.FFIFormatInt(fr, a0, a1, a2, a3)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.int_format", err)
 	}
 	return v0, nil
 }
@@ -3398,20 +3398,20 @@ func (b *bound) fn122(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.int_parse_in", 0, err)
+		return nil, hostadapt.Param("int.int_parse_in", 0, "int.int_parse_in", "text", err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("int.int_parse_in", 1, err)
+		return nil, hostadapt.Param("int.int_parse_in", 1, "int.int_parse_in", "locale", err)
 	}
 	a2, err := b.in50(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("int.int_parse_in", 2, err)
+		return nil, hostadapt.Param("int.int_parse_in", 2, "int.int_parse_in", "lenient", err)
 	}
 	r0 := stdformat.FFIParseInt(fr, a0, a1, a2)
 	v0, err := b.out123(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.int_parse_in", err)
 	}
 	return v0, nil
 }
@@ -3438,7 +3438,7 @@ func (b *bound) fn125(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	r0 := stdlocale.FFIAvailable(fr)
 	v0, err := b.out126(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("locale.locale_available", err)
 	}
 	return v0, nil
 }
@@ -3451,12 +3451,12 @@ func (b *bound) fn127(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("locale.locale_load_raw", 0, err)
+		return nil, hostadapt.Param("locale.locale_load_raw", 0, "locale.locale_load_raw", "tag", err)
 	}
 	r0 := stdlocale.FFILoad(fr, a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("locale.locale_load_raw", err)
 	}
 	return v0, nil
 }
@@ -3470,7 +3470,7 @@ func (b *bound) fn128(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	r0 := stdlocale.FFILoaded(fr)
 	v0, err := b.out126(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("locale.locale_loaded_raw", err)
 	}
 	return v0, nil
 }
@@ -3501,36 +3501,36 @@ func (b *bound) fn129(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("message_format.format_raw", 0, err)
+		return nil, hostadapt.Param("message_format.format_raw", 0, "message_format.format_raw", "table", err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("message_format.format_raw", 1, err)
+		return nil, hostadapt.Param("message_format.format_raw", 1, "message_format.format_raw", "locale", err)
 	}
 	a2, err := b.in130(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("message_format.format_raw", 2, err)
+		return nil, hostadapt.Param("message_format.format_raw", 2, "message_format.format_raw", "catalogs", err)
 	}
 	a3, err := b.in36(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("message_format.format_raw", 3, err)
+		return nil, hostadapt.Param("message_format.format_raw", 3, "message_format.format_raw", "kinds", err)
 	}
 	a4, err := b.in130(fr, args[4])
 	if err != nil {
-		return nil, hostadapt.Arg("message_format.format_raw", 4, err)
+		return nil, hostadapt.Param("message_format.format_raw", 4, "message_format.format_raw", "numbers", err)
 	}
 	a5, err := b.in130(fr, args[5])
 	if err != nil {
-		return nil, hostadapt.Arg("message_format.format_raw", 5, err)
+		return nil, hostadapt.Param("message_format.format_raw", 5, "message_format.format_raw", "keys", err)
 	}
 	a6, err := b.in130(fr, args[6])
 	if err != nil {
-		return nil, hostadapt.Arg("message_format.format_raw", 6, err)
+		return nil, hostadapt.Param("message_format.format_raw", 6, "message_format.format_raw", "texts", err)
 	}
 	r0 := stdmessageformat.FFIFormat(fr, a0, a1, a2, a3, a4, a5, a6)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("message_format.format_raw", err)
 	}
 	return v0, nil
 }
@@ -3543,16 +3543,16 @@ func (b *bound) fn131(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("message_format.load_raw", 0, err)
+		return nil, hostadapt.Param("message_format.load_raw", 0, "message_format.load_raw", "text", err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("message_format.load_raw", 1, err)
+		return nil, hostadapt.Param("message_format.load_raw", 1, "message_format.load_raw", "locale", err)
 	}
 	r0 := stdmessageformat.FFILoad(fr, a0, a1)
 	v0, err := b.out126(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("message_format.load_raw", err)
 	}
 	return v0, nil
 }
@@ -3564,16 +3564,16 @@ func (b *bound) fn132(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("message_format.noun_raw", 0, err)
+		return nil, hostadapt.Param("message_format.noun_raw", 0, "message_format.noun_raw", "table", err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("message_format.noun_raw", 1, err)
+		return nil, hostadapt.Param("message_format.noun_raw", 1, "message_format.noun_raw", "locale", err)
 	}
 	r0 := stdmessageformat.FFINoun(fr, a0, a1)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("message_format.noun_raw", err)
 	}
 	return v0, nil
 }
@@ -3586,36 +3586,36 @@ func (b *bound) fn133(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("money_format.money_format_raw", 0, err)
+		return nil, hostadapt.Param("money_format.money_format_raw", 0, "money_format.money_format_raw", "locale", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("money_format.money_format_raw", 1, err)
+		return nil, hostadapt.Param("money_format.money_format_raw", 1, "money_format.money_format_raw", "amount", err)
 	}
 	a2, err := b.in38(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("money_format.money_format_raw", 2, err)
+		return nil, hostadapt.Param("money_format.money_format_raw", 2, "money_format.money_format_raw", "code", err)
 	}
 	a3, err := b.in37(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("money_format.money_format_raw", 3, err)
+		return nil, hostadapt.Param("money_format.money_format_raw", 3, "money_format.money_format_raw", "digits", err)
 	}
 	a4, err := b.in50(fr, args[4])
 	if err != nil {
-		return nil, hostadapt.Arg("money_format.money_format_raw", 4, err)
+		return nil, hostadapt.Param("money_format.money_format_raw", 4, "money_format.money_format_raw", "iso", err)
 	}
 	a5, err := b.in37(fr, args[5])
 	if err != nil {
-		return nil, hostadapt.Arg("money_format.money_format_raw", 5, err)
+		return nil, hostadapt.Param("money_format.money_format_raw", 5, "money_format.money_format_raw", "display", err)
 	}
 	a6, err := b.in50(fr, args[6])
 	if err != nil {
-		return nil, hostadapt.Arg("money_format.money_format_raw", 6, err)
+		return nil, hostadapt.Param("money_format.money_format_raw", 6, "money_format.money_format_raw", "accounting", err)
 	}
 	r0 := stdformat.FFIFormatMoney(fr, a0, a1, a2, a3, a4, a5, a6)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("money_format.money_format_raw", err)
 	}
 	return v0, nil
 }
@@ -3632,20 +3632,20 @@ func (b *bound) fn134(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("money_format.money_mixed", 0, err)
+		return nil, hostadapt.Param("money_format.money_mixed", 0, "money_format.money_mixed", "operation", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("money_format.money_mixed", 1, err)
+		return nil, hostadapt.Param("money_format.money_mixed", 1, "money_format.money_mixed", "a", err)
 	}
 	a2, err := b.in38(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("money_format.money_mixed", 2, err)
+		return nil, hostadapt.Param("money_format.money_mixed", 2, "money_format.money_mixed", "b", err)
 	}
 	r0 := stdformat.FFIMoneyMixed(a0, a1, a2)
 	v0, err := b.out135(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("money_format.money_mixed", err)
 	}
 	return v0, nil
 }
@@ -3658,32 +3658,32 @@ func (b *bound) fn136(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("money_format.money_parse_raw", 0, err)
+		return nil, hostadapt.Param("money_format.money_parse_raw", 0, "money_format.money_parse_raw", "text", err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("money_format.money_parse_raw", 1, err)
+		return nil, hostadapt.Param("money_format.money_parse_raw", 1, "money_format.money_parse_raw", "locale", err)
 	}
 	a2, err := b.in38(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("money_format.money_parse_raw", 2, err)
+		return nil, hostadapt.Param("money_format.money_parse_raw", 2, "money_format.money_parse_raw", "code", err)
 	}
 	a3, err := b.in37(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("money_format.money_parse_raw", 3, err)
+		return nil, hostadapt.Param("money_format.money_parse_raw", 3, "money_format.money_parse_raw", "digits", err)
 	}
 	a4, err := b.in50(fr, args[4])
 	if err != nil {
-		return nil, hostadapt.Arg("money_format.money_parse_raw", 4, err)
+		return nil, hostadapt.Param("money_format.money_parse_raw", 4, "money_format.money_parse_raw", "iso", err)
 	}
 	a5, err := b.in50(fr, args[5])
 	if err != nil {
-		return nil, hostadapt.Arg("money_format.money_parse_raw", 5, err)
+		return nil, hostadapt.Param("money_format.money_parse_raw", 5, "money_format.money_parse_raw", "lenient", err)
 	}
 	r0 := stdformat.FFIParseMoney(fr, a0, a1, a2, a3, a4, a5)
 	v0, err := b.out107(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("money_format.money_parse_raw", err)
 	}
 	return v0, nil
 }
@@ -3696,12 +3696,12 @@ func (b *bound) fn137(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("locale.locale_fallbacks", 0, err)
+		return nil, hostadapt.Param("locale.locale_fallbacks", 0, "locale.locale_fallbacks", "tag", err)
 	}
 	r0 := stdlocale.FFIFallbacks(fr, a0)
 	v0, err := b.out126(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("locale.locale_fallbacks", err)
 	}
 	return v0, nil
 }
@@ -3723,12 +3723,12 @@ func (b *bound) fn138(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("locale.locale_from_posix_raw", 0, err)
+		return nil, hostadapt.Param("locale.locale_from_posix_raw", 0, "locale.locale_from_posix_raw", "value", err)
 	}
 	r0 := stdlocale.FFIFromPosix(a0)
 	v0, err := b.out139(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("locale.locale_from_posix_raw", err)
 	}
 	return v0, nil
 }
@@ -3741,12 +3741,12 @@ func (b *bound) fn140(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("locale.locale_language", 0, err)
+		return nil, hostadapt.Param("locale.locale_language", 0, "locale.locale_language", "tag", err)
 	}
 	r0 := stdlocale.FFILanguage(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("locale.locale_language", err)
 	}
 	return v0, nil
 }
@@ -3759,20 +3759,20 @@ func (b *bound) fn141(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in130(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("locale.locale_negotiate", 0, err)
+		return nil, hostadapt.Param("locale.locale_negotiate", 0, "locale.locale_negotiate", "requested", err)
 	}
 	a1, err := b.in130(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("locale.locale_negotiate", 1, err)
+		return nil, hostadapt.Param("locale.locale_negotiate", 1, "locale.locale_negotiate", "available", err)
 	}
 	a2, err := b.in38(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("locale.locale_negotiate", 2, err)
+		return nil, hostadapt.Param("locale.locale_negotiate", 2, "locale.locale_negotiate", "fallback", err)
 	}
 	r0 := stdlocale.FFINegotiate(a0, a1, a2)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("locale.locale_negotiate", err)
 	}
 	return v0, nil
 }
@@ -3785,12 +3785,12 @@ func (b *bound) fn142(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("locale.locale_parse_raw", 0, err)
+		return nil, hostadapt.Param("locale.locale_parse_raw", 0, "locale.locale_parse_raw", "tag", err)
 	}
 	r0 := stdlocale.FFIParse(a0)
 	v0, err := b.out139(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("locale.locale_parse_raw", err)
 	}
 	return v0, nil
 }
@@ -3813,12 +3813,12 @@ func (b *bound) fn143(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("locale.locale_region", 0, err)
+		return nil, hostadapt.Param("locale.locale_region", 0, "locale.locale_region", "tag", err)
 	}
 	r0 := stdlocale.FFIRegion(a0)
 	v0, err := b.out144(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("locale.locale_region", err)
 	}
 	return v0, nil
 }
@@ -3831,12 +3831,12 @@ func (b *bound) fn145(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("locale.locale_script", 0, err)
+		return nil, hostadapt.Param("locale.locale_script", 0, "locale.locale_script", "tag", err)
 	}
 	r0 := stdlocale.FFIScript(a0)
 	v0, err := b.out144(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("locale.locale_script", err)
 	}
 	return v0, nil
 }
@@ -3849,16 +3849,16 @@ func (b *bound) fn146(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("plural.plural_cardinal_tag", 0, err)
+		return nil, hostadapt.Param("plural.plural_cardinal_tag", 0, "plural.plural_cardinal_tag", "locale", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("plural.plural_cardinal_tag", 1, err)
+		return nil, hostadapt.Param("plural.plural_cardinal_tag", 1, "plural.plural_cardinal_tag", "value", err)
 	}
 	r0 := stdplural.FFICardinalTag(fr, a0, a1)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("plural.plural_cardinal_tag", err)
 	}
 	return v0, nil
 }
@@ -3884,12 +3884,12 @@ func (b *bound) fn147(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("plural.plural_cardinal_tags", 0, err)
+		return nil, hostadapt.Param("plural.plural_cardinal_tags", 0, "plural.plural_cardinal_tags", "locale", err)
 	}
 	r0 := stdplural.FFICardinalTags(fr, a0)
 	v0, err := b.out148(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("plural.plural_cardinal_tags", err)
 	}
 	return v0, nil
 }
@@ -3902,16 +3902,16 @@ func (b *bound) fn149(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("plural.plural_ordinal_tag", 0, err)
+		return nil, hostadapt.Param("plural.plural_ordinal_tag", 0, "plural.plural_ordinal_tag", "locale", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("plural.plural_ordinal_tag", 1, err)
+		return nil, hostadapt.Param("plural.plural_ordinal_tag", 1, "plural.plural_ordinal_tag", "value", err)
 	}
 	r0 := stdplural.FFIOrdinalTag(fr, a0, a1)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("plural.plural_ordinal_tag", err)
 	}
 	return v0, nil
 }
@@ -3924,12 +3924,12 @@ func (b *bound) fn150(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("plural.plural_ordinal_tags", 0, err)
+		return nil, hostadapt.Param("plural.plural_ordinal_tags", 0, "plural.plural_ordinal_tags", "locale", err)
 	}
 	r0 := stdplural.FFIOrdinalTags(fr, a0)
 	v0, err := b.out148(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("plural.plural_ordinal_tags", err)
 	}
 	return v0, nil
 }
@@ -3942,15 +3942,15 @@ func (b *bound) fn151(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in37(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("random.between_state", 0, err)
+		return nil, hostadapt.Param("random.between_state", 0, "random.between_state", "state", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("random.between_state", 1, err)
+		return nil, hostadapt.Param("random.between_state", 1, "random.between_state", "from", err)
 	}
 	a2, err := b.in121(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("random.between_state", 2, err)
+		return nil, hostadapt.Param("random.between_state", 2, "random.between_state", "to", err)
 	}
 	r0, r1 := stdrandom.FFIBetween(a0, a1, a2)
 	tup := b.d18.New()
@@ -3973,7 +3973,7 @@ func (b *bound) fn152(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("random.os_state", err)
 	}
 	ok := b.d19.NewVariant(0)
 	ok.SetIntSlot(0, v0)
@@ -3987,16 +3987,16 @@ func (b *bound) fn153(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("random.require_float_range", 0, err)
+		return nil, hostadapt.Param("random.require_float_range", 0, "random.require_float_range", "from", err)
 	}
 	a1, err := b.in114(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("random.require_float_range", 1, err)
+		return nil, hostadapt.Param("random.require_float_range", 1, "random.require_float_range", "to", err)
 	}
 	r0 := stdrandom.FFIRequireFloatRange(a0, a1)
 	v0, err := b.out135(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("random.require_float_range", err)
 	}
 	return v0, nil
 }
@@ -4008,16 +4008,16 @@ func (b *bound) fn154(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("random.require_int_range", 0, err)
+		return nil, hostadapt.Param("random.require_int_range", 0, "random.require_int_range", "from", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("random.require_int_range", 1, err)
+		return nil, hostadapt.Param("random.require_int_range", 1, "random.require_int_range", "to", err)
 	}
 	r0 := stdrandom.FFIRequireIntRange(a0, a1)
 	v0, err := b.out135(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("random.require_int_range", err)
 	}
 	return v0, nil
 }
@@ -4030,7 +4030,7 @@ func (b *bound) fn155(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in37(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("random.unit_float_state", 0, err)
+		return nil, hostadapt.Param("random.unit_float_state", 0, "random.unit_float_state", "state", err)
 	}
 	r0, r1 := stdrandom.FFIUnitFloat(a0)
 	tup := b.d20.New()
@@ -4052,7 +4052,7 @@ func (b *bound) fn156(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.compile", 0, err)
+		return nil, hostadapt.Param("Regex.compile", 0, "Regex.compile", "pattern", err)
 	}
 	r0, e := stdregex.FFICompile(a0)
 	if e != nil {
@@ -4062,7 +4062,7 @@ func (b *bound) fn156(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	v0, err := b.out157(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("Regex.compile", err)
 	}
 	ok := b.d21.NewVariant(0)
 	ok.R[0] = v0
@@ -4095,16 +4095,16 @@ func (b *bound) fn158(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in159(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.is_contained_in", 0, err)
+		return nil, hostadapt.Param("Regex.is_contained_in", 0, "Regex.is_contained_in", "re", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.is_contained_in", 1, err)
+		return nil, hostadapt.Param("Regex.is_contained_in", 1, "Regex.is_contained_in", "text", err)
 	}
 	r0 := stdregex.FFIMatch(a0, a1)
 	v0, err := b.out160(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("Regex.is_contained_in", err)
 	}
 	return v0, nil
 }
@@ -4117,16 +4117,16 @@ func (b *bound) fn161(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in159(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.find_in", 0, err)
+		return nil, hostadapt.Param("Regex.find_in", 0, "Regex.find_in", "re", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.find_in", 1, err)
+		return nil, hostadapt.Param("Regex.find_in", 1, "Regex.find_in", "text", err)
 	}
 	r0 := stdregex.FFIFind(a0, a1)
 	v0, err := b.out144(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("Regex.find_in", err)
 	}
 	return v0, nil
 }
@@ -4139,16 +4139,16 @@ func (b *bound) fn162(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in159(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.find_all_in", 0, err)
+		return nil, hostadapt.Param("Regex.find_all_in", 0, "Regex.find_all_in", "re", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.find_all_in", 1, err)
+		return nil, hostadapt.Param("Regex.find_all_in", 1, "Regex.find_all_in", "text", err)
 	}
 	r0 := stdregex.FFIFindAll(a0, a1)
 	v0, err := b.out126(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("Regex.find_all_in", err)
 	}
 	return v0, nil
 }
@@ -4161,12 +4161,12 @@ func (b *bound) fn163(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in159(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.pattern", 0, err)
+		return nil, hostadapt.Param("Regex.pattern", 0, "Regex.pattern", "re", err)
 	}
 	r0 := stdregex.FFIPattern(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("Regex.pattern", err)
 	}
 	return v0, nil
 }
@@ -4179,16 +4179,16 @@ func (b *bound) fn164(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in159(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.is_prefix_of", 0, err)
+		return nil, hostadapt.Param("Regex.is_prefix_of", 0, "Regex.is_prefix_of", "re", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.is_prefix_of", 1, err)
+		return nil, hostadapt.Param("Regex.is_prefix_of", 1, "Regex.is_prefix_of", "text", err)
 	}
 	r0 := stdregex.FFIPrefixOf(a0, a1)
 	v0, err := b.out160(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("Regex.is_prefix_of", err)
 	}
 	return v0, nil
 }
@@ -4201,20 +4201,20 @@ func (b *bound) fn165(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.replace_all", 0, err)
+		return nil, hostadapt.Param("Regex.replace_all", 0, "Regex.replace_all", "text", err)
 	}
 	a1, err := b.in159(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.replace_all", 1, err)
+		return nil, hostadapt.Param("Regex.replace_all", 1, "Regex.replace_all", "re", err)
 	}
 	a2, err := b.in38(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.replace_all", 2, err)
+		return nil, hostadapt.Param("Regex.replace_all", 2, "Regex.replace_all", "replacement", err)
 	}
 	r0 := stdregex.FFIReplaceAll(a0, a1, a2)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("Regex.replace_all", err)
 	}
 	return v0, nil
 }
@@ -4227,20 +4227,20 @@ func (b *bound) fn166(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in159(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.replace_in", 0, err)
+		return nil, hostadapt.Param("Regex.replace_in", 0, "Regex.replace_in", "re", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.replace_in", 1, err)
+		return nil, hostadapt.Param("Regex.replace_in", 1, "Regex.replace_in", "text", err)
 	}
 	a2, err := b.in38(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.replace_in", 2, err)
+		return nil, hostadapt.Param("Regex.replace_in", 2, "Regex.replace_in", "replacement", err)
 	}
 	r0 := stdregex.FFIReplaceLiteral(a0, a1, a2)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("Regex.replace_in", err)
 	}
 	return v0, nil
 }
@@ -4253,16 +4253,16 @@ func (b *bound) fn167(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in159(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.split_in", 0, err)
+		return nil, hostadapt.Param("Regex.split_in", 0, "Regex.split_in", "re", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.split_in", 1, err)
+		return nil, hostadapt.Param("Regex.split_in", 1, "Regex.split_in", "text", err)
 	}
 	r0 := stdregex.FFISplit(a0, a1)
 	v0, err := b.out126(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("Regex.split_in", err)
 	}
 	return v0, nil
 }
@@ -4275,16 +4275,16 @@ func (b *bound) fn168(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in159(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.is_suffix_of", 0, err)
+		return nil, hostadapt.Param("Regex.is_suffix_of", 0, "Regex.is_suffix_of", "re", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("Regex.is_suffix_of", 1, err)
+		return nil, hostadapt.Param("Regex.is_suffix_of", 1, "Regex.is_suffix_of", "text", err)
 	}
 	r0 := stdregex.FFISuffixOf(a0, a1)
 	v0, err := b.out160(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("Regex.is_suffix_of", err)
 	}
 	return v0, nil
 }
@@ -4324,16 +4324,16 @@ func (b *bound) fn169(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("String.captures", 0, err)
+		return nil, hostadapt.Param("String.captures", 0, "String.captures", "s", err)
 	}
 	a1, err := b.in159(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("String.captures", 1, err)
+		return nil, hostadapt.Param("String.captures", 1, "String.captures", "re", err)
 	}
 	r0 := stdstrings.FFICaptures(a0, a1)
 	v0, err := b.out170(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("String.captures", err)
 	}
 	return v0, nil
 }
@@ -4359,16 +4359,16 @@ func (b *bound) fn173(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("String.captures_all", 0, err)
+		return nil, hostadapt.Param("String.captures_all", 0, "String.captures_all", "s", err)
 	}
 	a1, err := b.in159(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("String.captures_all", 1, err)
+		return nil, hostadapt.Param("String.captures_all", 1, "String.captures_all", "re", err)
 	}
 	r0 := stdstrings.FFICapturesAll(a0, a1)
 	v0, err := b.out174(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("String.captures_all", err)
 	}
 	return v0, nil
 }
@@ -4381,12 +4381,12 @@ func (b *bound) fn175(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("String.capitalize", 0, err)
+		return nil, hostadapt.Param("String.capitalize", 0, "String.capitalize", "s", err)
 	}
 	r0 := stdstrings.FFICapitalize(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("String.capitalize", err)
 	}
 	return v0, nil
 }
@@ -4399,16 +4399,16 @@ func (b *bound) fn176(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("String.capitalize_in", 0, err)
+		return nil, hostadapt.Param("String.capitalize_in", 0, "String.capitalize_in", "s", err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("String.capitalize_in", 1, err)
+		return nil, hostadapt.Param("String.capitalize_in", 1, "String.capitalize_in", "locale", err)
 	}
 	r0 := stdstrings.FFICapitalizeIn(a0, a1)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("String.capitalize_in", err)
 	}
 	return v0, nil
 }
@@ -4421,12 +4421,12 @@ func (b *bound) fn177(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("String.fold_case", 0, err)
+		return nil, hostadapt.Param("String.fold_case", 0, "String.fold_case", "s", err)
 	}
 	r0 := stdstrings.FFIFoldCase(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("String.fold_case", err)
 	}
 	return v0, nil
 }
@@ -4439,12 +4439,12 @@ func (b *bound) fn178(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("String.snake_case", 0, err)
+		return nil, hostadapt.Param("String.snake_case", 0, "String.snake_case", "s", err)
 	}
 	r0 := stdstrings.SnakeCase(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("String.snake_case", err)
 	}
 	return v0, nil
 }
@@ -4457,12 +4457,12 @@ func (b *bound) fn179(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("String.kebab_case", 0, err)
+		return nil, hostadapt.Param("String.kebab_case", 0, "String.kebab_case", "s", err)
 	}
 	r0 := stdstrings.KebabCase(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("String.kebab_case", err)
 	}
 	return v0, nil
 }
@@ -4475,12 +4475,12 @@ func (b *bound) fn180(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("String.pascal_case", 0, err)
+		return nil, hostadapt.Param("String.pascal_case", 0, "String.pascal_case", "s", err)
 	}
 	r0 := stdstrings.PascalCase(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("String.pascal_case", err)
 	}
 	return v0, nil
 }
@@ -4493,12 +4493,12 @@ func (b *bound) fn181(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("String.camel_case", 0, err)
+		return nil, hostadapt.Param("String.camel_case", 0, "String.camel_case", "s", err)
 	}
 	r0 := stdstrings.CamelCase(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("String.camel_case", err)
 	}
 	return v0, nil
 }
@@ -4511,16 +4511,16 @@ func (b *bound) fn182(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("String.lowercase_in", 0, err)
+		return nil, hostadapt.Param("String.lowercase_in", 0, "String.lowercase_in", "s", err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("String.lowercase_in", 1, err)
+		return nil, hostadapt.Param("String.lowercase_in", 1, "String.lowercase_in", "locale", err)
 	}
 	r0 := stdstrings.FFILowercaseIn(a0, a1)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("String.lowercase_in", err)
 	}
 	return v0, nil
 }
@@ -4533,16 +4533,16 @@ func (b *bound) fn183(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("String.uppercase_in", 0, err)
+		return nil, hostadapt.Param("String.uppercase_in", 0, "String.uppercase_in", "s", err)
 	}
 	a1, err := b.in35(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("String.uppercase_in", 1, err)
+		return nil, hostadapt.Param("String.uppercase_in", 1, "String.uppercase_in", "locale", err)
 	}
 	r0 := stdstrings.FFIUppercaseIn(a0, a1)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("String.uppercase_in", err)
 	}
 	return v0, nil
 }
@@ -4555,24 +4555,24 @@ func (b *bound) fn184(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in35(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.join_list_raw", 0, err)
+		return nil, hostadapt.Param("strings.join_list_raw", 0, "strings.join_list_raw", "locale", err)
 	}
 	a1, err := b.in130(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.join_list_raw", 1, err)
+		return nil, hostadapt.Param("strings.join_list_raw", 1, "strings.join_list_raw", "items", err)
 	}
 	a2, err := b.in37(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.join_list_raw", 2, err)
+		return nil, hostadapt.Param("strings.join_list_raw", 2, "strings.join_list_raw", "style", err)
 	}
 	a3, err := b.in37(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.join_list_raw", 3, err)
+		return nil, hostadapt.Param("strings.join_list_raw", 3, "strings.join_list_raw", "width", err)
 	}
 	r0 := stdformat.FFIJoinList(fr, a0, a1, a2, a3)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.join_list_raw", err)
 	}
 	return v0, nil
 }
@@ -4584,16 +4584,16 @@ func (b *bound) fn185(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.is_contained_in", 0, err)
+		return nil, hostadapt.Param("strings.String.is_contained_in", 0, "strings.String.is_contained_in", "needle", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.is_contained_in", 1, err)
+		return nil, hostadapt.Param("strings.String.is_contained_in", 1, "strings.String.is_contained_in", "text", err)
 	}
 	r0 := rt.StringContainedIn(a0, a1)
 	v0, err := b.out160(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.is_contained_in", err)
 	}
 	return v0, nil
 }
@@ -4605,16 +4605,16 @@ func (b *bound) fn186(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.is_prefix_of", 0, err)
+		return nil, hostadapt.Param("strings.String.is_prefix_of", 0, "strings.String.is_prefix_of", "prefix", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.is_prefix_of", 1, err)
+		return nil, hostadapt.Param("strings.String.is_prefix_of", 1, "strings.String.is_prefix_of", "text", err)
 	}
 	r0 := rt.StringPrefixOf(a0, a1)
 	v0, err := b.out160(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.is_prefix_of", err)
 	}
 	return v0, nil
 }
@@ -4626,16 +4626,16 @@ func (b *bound) fn187(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.is_suffix_of", 0, err)
+		return nil, hostadapt.Param("strings.String.is_suffix_of", 0, "strings.String.is_suffix_of", "suffix", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.is_suffix_of", 1, err)
+		return nil, hostadapt.Param("strings.String.is_suffix_of", 1, "strings.String.is_suffix_of", "text", err)
 	}
 	r0 := rt.StringSuffixOf(a0, a1)
 	v0, err := b.out160(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.is_suffix_of", err)
 	}
 	return v0, nil
 }
@@ -4670,16 +4670,16 @@ func (b *bound) fn188(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.find_all_in", 0, err)
+		return nil, hostadapt.Param("strings.String.find_all_in", 0, "strings.String.find_all_in", "needle", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.find_all_in", 1, err)
+		return nil, hostadapt.Param("strings.String.find_all_in", 1, "strings.String.find_all_in", "text", err)
 	}
 	r0 := rt.StringFindAllIn(a0, a1)
 	v0, err := b.out189(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.find_all_in", err)
 	}
 	return v0, nil
 }
@@ -4691,12 +4691,12 @@ func (b *bound) fn190(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.uppercase", 0, err)
+		return nil, hostadapt.Param("strings.String.uppercase", 0, "strings.String.uppercase", "s", err)
 	}
 	r0 := rt.StringUppercase(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.uppercase", err)
 	}
 	return v0, nil
 }
@@ -4708,12 +4708,12 @@ func (b *bound) fn191(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.lowercase", 0, err)
+		return nil, hostadapt.Param("strings.String.lowercase", 0, "strings.String.lowercase", "s", err)
 	}
 	r0 := rt.StringLowercase(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.lowercase", err)
 	}
 	return v0, nil
 }
@@ -4725,12 +4725,12 @@ func (b *bound) fn192(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.is_upper", 0, err)
+		return nil, hostadapt.Param("strings.String.is_upper", 0, "strings.String.is_upper", "s", err)
 	}
 	r0 := rt.StringIsUpper(a0)
 	v0, err := b.out160(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.is_upper", err)
 	}
 	return v0, nil
 }
@@ -4742,12 +4742,12 @@ func (b *bound) fn193(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.is_lower", 0, err)
+		return nil, hostadapt.Param("strings.String.is_lower", 0, "strings.String.is_lower", "s", err)
 	}
 	r0 := rt.StringIsLower(a0)
 	v0, err := b.out160(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.is_lower", err)
 	}
 	return v0, nil
 }
@@ -4759,20 +4759,20 @@ func (b *bound) fn194(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.replace_in", 0, err)
+		return nil, hostadapt.Param("strings.String.replace_in", 0, "strings.String.replace_in", "old", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.replace_in", 1, err)
+		return nil, hostadapt.Param("strings.String.replace_in", 1, "strings.String.replace_in", "text", err)
 	}
 	a2, err := b.in38(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.replace_in", 2, err)
+		return nil, hostadapt.Param("strings.String.replace_in", 2, "strings.String.replace_in", "replacement", err)
 	}
 	r0 := rt.StringReplaceIn(a0, a1, a2)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.replace_in", err)
 	}
 	return v0, nil
 }
@@ -4784,12 +4784,12 @@ func (b *bound) fn195(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.trim", 0, err)
+		return nil, hostadapt.Param("strings.String.trim", 0, "strings.String.trim", "s", err)
 	}
 	r0 := rt.StringTrim(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.trim", err)
 	}
 	return v0, nil
 }
@@ -4801,12 +4801,12 @@ func (b *bound) fn196(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.hash", 0, err)
+		return nil, hostadapt.Param("strings.String.hash", 0, "strings.String.hash", "s", err)
 	}
 	r0 := rt.StringHash(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.hash", err)
 	}
 	return v0, nil
 }
@@ -4818,16 +4818,16 @@ func (b *bound) fn197(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.string_compare", 0, err)
+		return nil, hostadapt.Param("strings.string_compare", 0, "strings.string_compare", "a", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.string_compare", 1, err)
+		return nil, hostadapt.Param("strings.string_compare", 1, "strings.string_compare", "b", err)
 	}
 	r0 := rt.StringCompare(a0, a1)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.string_compare", err)
 	}
 	return v0, nil
 }
@@ -4852,12 +4852,12 @@ func (b *bound) fn198(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.to_int", 0, err)
+		return nil, hostadapt.Param("strings.String.to_int", 0, "strings.String.to_int", "s", err)
 	}
 	r0 := rt.StringToInt(a0)
 	v0, err := b.out199(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.to_int", err)
 	}
 	return v0, nil
 }
@@ -4869,16 +4869,16 @@ func (b *bound) fn200(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.split_in", 0, err)
+		return nil, hostadapt.Param("strings.String.split_in", 0, "strings.String.split_in", "separator", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.split_in", 1, err)
+		return nil, hostadapt.Param("strings.String.split_in", 1, "strings.String.split_in", "text", err)
 	}
 	r0 := rt.StringSplitIn(a0, a1)
 	v0, err := b.out189(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.split_in", err)
 	}
 	return v0, nil
 }
@@ -4890,12 +4890,12 @@ func (b *bound) fn201(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.words", 0, err)
+		return nil, hostadapt.Param("strings.String.words", 0, "strings.String.words", "s", err)
 	}
 	r0 := rt.StringWords(a0)
 	v0, err := b.out189(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.words", err)
 	}
 	return v0, nil
 }
@@ -4907,12 +4907,12 @@ func (b *bound) fn202(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.lines", 0, err)
+		return nil, hostadapt.Param("strings.String.lines", 0, "strings.String.lines", "s", err)
 	}
 	r0 := rt.StringLines(a0)
 	v0, err := b.out189(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.lines", err)
 	}
 	return v0, nil
 }
@@ -4924,12 +4924,12 @@ func (b *bound) fn203(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.length", 0, err)
+		return nil, hostadapt.Param("strings.String.length", 0, "strings.String.length", "s", err)
 	}
 	r0 := rt.StringLength(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.length", err)
 	}
 	return v0, nil
 }
@@ -4941,20 +4941,20 @@ func (b *bound) fn204(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.slice", 0, err)
+		return nil, hostadapt.Param("strings.String.slice", 0, "strings.String.slice", "s", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.slice", 1, err)
+		return nil, hostadapt.Param("strings.String.slice", 1, "strings.String.slice", "start", err)
 	}
 	a2, err := b.in121(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.slice", 2, err)
+		return nil, hostadapt.Param("strings.String.slice", 2, "strings.String.slice", "end", err)
 	}
 	r0 := rt.StringSlice(a0, a1, a2)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.slice", err)
 	}
 	return v0, nil
 }
@@ -4966,12 +4966,12 @@ func (b *bound) fn205(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.reverse", 0, err)
+		return nil, hostadapt.Param("strings.String.reverse", 0, "strings.String.reverse", "s", err)
 	}
 	r0 := rt.StringReverse(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.reverse", err)
 	}
 	return v0, nil
 }
@@ -4996,12 +4996,12 @@ func (b *bound) fn206(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.to_byte", 0, err)
+		return nil, hostadapt.Param("int.Int.to_byte", 0, "int.Int.to_byte", "n", err)
 	}
 	r0 := rt.IntToByte(a0)
 	v0, err := b.out207(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.to_byte", err)
 	}
 	return v0, nil
 }
@@ -5022,12 +5022,12 @@ func (b *bound) fn208(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in209(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Byte.to_int", 0, err)
+		return nil, hostadapt.Param("bytes.Byte.to_int", 0, "bytes.Byte.to_int", "b", err)
 	}
 	r0 := rt.ByteToInt(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("bytes.Byte.to_int", err)
 	}
 	return v0, nil
 }
@@ -5048,12 +5048,12 @@ func (b *bound) fn210(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in211(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.length", 0, err)
+		return nil, hostadapt.Param("bytes.Bytes.length", 0, "bytes.Bytes.length", "data", err)
 	}
 	r0 := rt.BytesLength(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("bytes.Bytes.length", err)
 	}
 	return v0, nil
 }
@@ -5065,12 +5065,12 @@ func (b *bound) fn212(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in211(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("hash.sha256", 0, err)
+		return nil, hostadapt.Param("hash.sha256", 0, "hash.sha256", "data", err)
 	}
 	r0 := rt.SHA256(a0)
 	v0, err := b.out99(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("hash.sha256", err)
 	}
 	return v0, nil
 }
@@ -5082,12 +5082,12 @@ func (b *bound) fn213(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in211(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("hash.sha256_hex", 0, err)
+		return nil, hostadapt.Param("hash.sha256_hex", 0, "hash.sha256_hex", "data", err)
 	}
 	r0 := rt.SHA256Hex(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("hash.sha256_hex", err)
 	}
 	return v0, nil
 }
@@ -5099,16 +5099,16 @@ func (b *bound) fn214(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in211(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.get", 0, err)
+		return nil, hostadapt.Param("bytes.Bytes.get", 0, "bytes.Bytes.get", "data", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.get", 1, err)
+		return nil, hostadapt.Param("bytes.Bytes.get", 1, "bytes.Bytes.get", "index", err)
 	}
 	r0 := rt.BytesGet(a0, a1)
 	v0, err := b.out207(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("bytes.Bytes.get", err)
 	}
 	return v0, nil
 }
@@ -5120,20 +5120,20 @@ func (b *bound) fn215(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in211(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.slice", 0, err)
+		return nil, hostadapt.Param("bytes.Bytes.slice", 0, "bytes.Bytes.slice", "data", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.slice", 1, err)
+		return nil, hostadapt.Param("bytes.Bytes.slice", 1, "bytes.Bytes.slice", "start", err)
 	}
 	a2, err := b.in121(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.slice", 2, err)
+		return nil, hostadapt.Param("bytes.Bytes.slice", 2, "bytes.Bytes.slice", "end", err)
 	}
 	r0 := rt.BytesSlice(a0, a1, a2)
 	v0, err := b.out99(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("bytes.Bytes.slice", err)
 	}
 	return v0, nil
 }
@@ -5145,16 +5145,16 @@ func (b *bound) fn216(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in211(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.concat", 0, err)
+		return nil, hostadapt.Param("bytes.Bytes.concat", 0, "bytes.Bytes.concat", "a", err)
 	}
 	a1, err := b.in211(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.concat", 1, err)
+		return nil, hostadapt.Param("bytes.Bytes.concat", 1, "bytes.Bytes.concat", "b", err)
 	}
 	r0 := rt.BytesConcat(a0, a1)
 	v0, err := b.out99(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("bytes.Bytes.concat", err)
 	}
 	return v0, nil
 }
@@ -5181,12 +5181,12 @@ func (b *bound) fn217(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in211(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.to_string", 0, err)
+		return nil, hostadapt.Param("bytes.Bytes.to_string", 0, "bytes.Bytes.to_string", "data", err)
 	}
 	r0 := rt.BytesToString(a0)
 	v0, err := b.out218(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("bytes.Bytes.to_string", err)
 	}
 	return v0, nil
 }
@@ -5198,12 +5198,12 @@ func (b *bound) fn219(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in211(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.hash", 0, err)
+		return nil, hostadapt.Param("bytes.Bytes.hash", 0, "bytes.Bytes.hash", "data", err)
 	}
 	r0 := rt.BytesHash(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("bytes.Bytes.hash", err)
 	}
 	return v0, nil
 }
@@ -5215,16 +5215,16 @@ func (b *bound) fn220(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in211(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.contains", 0, err)
+		return nil, hostadapt.Param("bytes.Bytes.contains", 0, "bytes.Bytes.contains", "c", err)
 	}
 	a1, err := b.in209(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.contains", 1, err)
+		return nil, hostadapt.Param("bytes.Bytes.contains", 1, "bytes.Bytes.contains", "x", err)
 	}
 	r0 := rt.BytesContains(a0, a1)
 	v0, err := b.out160(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("bytes.Bytes.contains", err)
 	}
 	return v0, nil
 }
@@ -5236,16 +5236,16 @@ func (b *bound) fn221(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in211(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.bytes_compare", 0, err)
+		return nil, hostadapt.Param("bytes.bytes_compare", 0, "bytes.bytes_compare", "a", err)
 	}
 	a1, err := b.in211(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.bytes_compare", 1, err)
+		return nil, hostadapt.Param("bytes.bytes_compare", 1, "bytes.bytes_compare", "b", err)
 	}
 	r0 := rt.BytesCompare(a0, a1)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("bytes.bytes_compare", err)
 	}
 	return v0, nil
 }
@@ -5257,12 +5257,12 @@ func (b *bound) fn222(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.to_bytes", 0, err)
+		return nil, hostadapt.Param("strings.String.to_bytes", 0, "strings.String.to_bytes", "s", err)
 	}
 	r0 := rt.StringToBytes(a0)
 	v0, err := b.out99(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.to_bytes", err)
 	}
 	return v0, nil
 }
@@ -5274,12 +5274,12 @@ func (b *bound) fn223(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.to_string", 0, err)
+		return nil, hostadapt.Param("int.Int.to_string", 0, "int.Int.to_string", "n", err)
 	}
 	r0 := rt.IntToString(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.to_string", err)
 	}
 	return v0, nil
 }
@@ -5296,12 +5296,12 @@ func (b *bound) fn224(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.to_float", 0, err)
+		return nil, hostadapt.Param("int.Int.to_float", 0, "int.Int.to_float", "x", err)
 	}
 	r0 := rt.IntToFloat(a0)
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.to_float", err)
 	}
 	return v0, nil
 }
@@ -5313,16 +5313,16 @@ func (b *bound) fn226(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.wrapping_add", 0, err)
+		return nil, hostadapt.Param("int.Int.wrapping_add", 0, "int.Int.wrapping_add", "a", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.wrapping_add", 1, err)
+		return nil, hostadapt.Param("int.Int.wrapping_add", 1, "int.Int.wrapping_add", "b", err)
 	}
 	r0 := rt.IntWrapAdd(a0, a1)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.wrapping_add", err)
 	}
 	return v0, nil
 }
@@ -5334,16 +5334,16 @@ func (b *bound) fn227(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.wrapping_sub", 0, err)
+		return nil, hostadapt.Param("int.Int.wrapping_sub", 0, "int.Int.wrapping_sub", "a", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.wrapping_sub", 1, err)
+		return nil, hostadapt.Param("int.Int.wrapping_sub", 1, "int.Int.wrapping_sub", "b", err)
 	}
 	r0 := rt.IntWrapSub(a0, a1)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.wrapping_sub", err)
 	}
 	return v0, nil
 }
@@ -5355,16 +5355,16 @@ func (b *bound) fn228(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.wrapping_mul", 0, err)
+		return nil, hostadapt.Param("int.Int.wrapping_mul", 0, "int.Int.wrapping_mul", "a", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.wrapping_mul", 1, err)
+		return nil, hostadapt.Param("int.Int.wrapping_mul", 1, "int.Int.wrapping_mul", "b", err)
 	}
 	r0 := rt.IntWrapMul(a0, a1)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.wrapping_mul", err)
 	}
 	return v0, nil
 }
@@ -5381,16 +5381,16 @@ func (b *bound) fn229(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.bitwise_and", 0, err)
+		return nil, hostadapt.Param("int.Int.bitwise_and", 0, "int.Int.bitwise_and", "a", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.bitwise_and", 1, err)
+		return nil, hostadapt.Param("int.Int.bitwise_and", 1, "int.Int.bitwise_and", "b", err)
 	}
 	r0 := rt.IntBitAnd(a0, a1)
 	v0, err := b.out230(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.bitwise_and", err)
 	}
 	return v0, nil
 }
@@ -5402,16 +5402,16 @@ func (b *bound) fn231(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.bitwise_or", 0, err)
+		return nil, hostadapt.Param("int.Int.bitwise_or", 0, "int.Int.bitwise_or", "a", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.bitwise_or", 1, err)
+		return nil, hostadapt.Param("int.Int.bitwise_or", 1, "int.Int.bitwise_or", "b", err)
 	}
 	r0 := rt.IntBitOr(a0, a1)
 	v0, err := b.out230(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.bitwise_or", err)
 	}
 	return v0, nil
 }
@@ -5423,16 +5423,16 @@ func (b *bound) fn232(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.bitwise_xor", 0, err)
+		return nil, hostadapt.Param("int.Int.bitwise_xor", 0, "int.Int.bitwise_xor", "a", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.bitwise_xor", 1, err)
+		return nil, hostadapt.Param("int.Int.bitwise_xor", 1, "int.Int.bitwise_xor", "b", err)
 	}
 	r0 := rt.IntBitXor(a0, a1)
 	v0, err := b.out230(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.bitwise_xor", err)
 	}
 	return v0, nil
 }
@@ -5444,12 +5444,12 @@ func (b *bound) fn233(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.bitwise_not", 0, err)
+		return nil, hostadapt.Param("int.Int.bitwise_not", 0, "int.Int.bitwise_not", "a", err)
 	}
 	r0 := rt.IntBitNot(a0)
 	v0, err := b.out230(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.bitwise_not", err)
 	}
 	return v0, nil
 }
@@ -5461,16 +5461,16 @@ func (b *bound) fn234(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.pow", 0, err)
+		return nil, hostadapt.Param("int.Int.pow", 0, "int.Int.pow", "n", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.pow", 1, err)
+		return nil, hostadapt.Param("int.Int.pow", 1, "int.Int.pow", "exp", err)
 	}
 	r0 := rt.IntPow(a0, a1)
 	v0, err := b.out230(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.pow", err)
 	}
 	return v0, nil
 }
@@ -5482,12 +5482,12 @@ func (b *bound) fn235(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.sqrt", 0, err)
+		return nil, hostadapt.Param("int.Int.sqrt", 0, "int.Int.sqrt", "n", err)
 	}
 	r0 := rt.IntSqrt(a0)
 	v0, err := b.out230(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.sqrt", err)
 	}
 	return v0, nil
 }
@@ -5499,16 +5499,16 @@ func (b *bound) fn236(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.gcd", 0, err)
+		return nil, hostadapt.Param("int.Int.gcd", 0, "int.Int.gcd", "a", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.gcd", 1, err)
+		return nil, hostadapt.Param("int.Int.gcd", 1, "int.Int.gcd", "b", err)
 	}
 	r0 := rt.IntGcd(a0, a1)
 	v0, err := b.out230(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.gcd", err)
 	}
 	return v0, nil
 }
@@ -5520,16 +5520,16 @@ func (b *bound) fn237(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.lcm", 0, err)
+		return nil, hostadapt.Param("int.Int.lcm", 0, "int.Int.lcm", "a", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.lcm", 1, err)
+		return nil, hostadapt.Param("int.Int.lcm", 1, "int.Int.lcm", "b", err)
 	}
 	r0 := rt.IntLcm(a0, a1)
 	v0, err := b.out230(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.lcm", err)
 	}
 	return v0, nil
 }
@@ -5564,16 +5564,16 @@ func (b *bound) fn238(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.int_to_digits", 0, err)
+		return nil, hostadapt.Param("int.int_to_digits", 0, "int.int_to_digits", "n", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("int.int_to_digits", 1, err)
+		return nil, hostadapt.Param("int.int_to_digits", 1, "int.int_to_digits", "base", err)
 	}
 	r0 := rt.IntToDigits(a0, a1)
 	v0, err := b.out239(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.int_to_digits", err)
 	}
 	return v0, nil
 }
@@ -5607,16 +5607,16 @@ func (b *bound) fn240(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in241(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.int_from_digits", 0, err)
+		return nil, hostadapt.Param("int.int_from_digits", 0, "int.int_from_digits", "digits", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("int.int_from_digits", 1, err)
+		return nil, hostadapt.Param("int.int_from_digits", 1, "int.int_from_digits", "base", err)
 	}
 	r0 := rt.IntFromDigits(a0, a1)
 	v0, err := b.out199(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.int_from_digits", err)
 	}
 	return v0, nil
 }
@@ -5628,12 +5628,12 @@ func (b *bound) fn242(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.to_string", 0, err)
+		return nil, hostadapt.Param("float.Float.to_string", 0, "float.Float.to_string", "x", err)
 	}
 	r0 := rt.FormatFloat(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.to_string", err)
 	}
 	return v0, nil
 }
@@ -5646,7 +5646,7 @@ func (b *bound) fn243(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	r0 := rt.FloatNaN()
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.nan", err)
 	}
 	return v0, nil
 }
@@ -5659,7 +5659,7 @@ func (b *bound) fn244(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	r0 := rt.FloatPositiveInfinity()
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.positive_infinity", err)
 	}
 	return v0, nil
 }
@@ -5672,7 +5672,7 @@ func (b *bound) fn245(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	r0 := rt.FloatNegativeInfinity()
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.negative_infinity", err)
 	}
 	return v0, nil
 }
@@ -5684,12 +5684,12 @@ func (b *bound) fn246(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.is_nan", 0, err)
+		return nil, hostadapt.Param("float.Float.is_nan", 0, "float.Float.is_nan", "x", err)
 	}
 	r0 := rt.FloatIsNaN(a0)
 	v0, err := b.out160(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.is_nan", err)
 	}
 	return v0, nil
 }
@@ -5731,20 +5731,20 @@ func (b *bound) fn247(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_round", 0, err)
+		return nil, hostadapt.Param("float.float_round", 0, "float.float_round", "x", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_round", 1, err)
+		return nil, hostadapt.Param("float.float_round", 1, "float.float_round", "scale", err)
 	}
 	a2, err := b.in248(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_round", 2, err)
+		return nil, hostadapt.Param("float.float_round", 2, "float.float_round", "mode", err)
 	}
 	r0 := rt.FloatRound(a0, a1, a2)
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.float_round", err)
 	}
 	return v0, nil
 }
@@ -5756,12 +5756,12 @@ func (b *bound) fn249(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.floor", 0, err)
+		return nil, hostadapt.Param("float.Float.floor", 0, "float.Float.floor", "x", err)
 	}
 	r0 := rt.FloatFloor(a0)
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.floor", err)
 	}
 	return v0, nil
 }
@@ -5773,12 +5773,12 @@ func (b *bound) fn250(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.ceil", 0, err)
+		return nil, hostadapt.Param("float.Float.ceil", 0, "float.Float.ceil", "x", err)
 	}
 	r0 := rt.FloatCeil(a0)
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.ceil", err)
 	}
 	return v0, nil
 }
@@ -5790,12 +5790,12 @@ func (b *bound) fn251(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.trunc", 0, err)
+		return nil, hostadapt.Param("float.Float.trunc", 0, "float.Float.trunc", "x", err)
 	}
 	r0 := rt.FloatTrunc(a0)
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.trunc", err)
 	}
 	return v0, nil
 }
@@ -5807,12 +5807,12 @@ func (b *bound) fn252(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.to_int", 0, err)
+		return nil, hostadapt.Param("float.Float.to_int", 0, "float.Float.to_int", "x", err)
 	}
 	r0 := rt.FloatToInt(a0)
 	v0, err := b.out199(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.to_int", err)
 	}
 	return v0, nil
 }
@@ -5824,12 +5824,12 @@ func (b *bound) fn253(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.float_bits", 0, err)
+		return nil, hostadapt.Param("float.float_bits", 0, "float.float_bits", "x", err)
 	}
 	r0 := rt.FloatBits(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.float_bits", err)
 	}
 	return v0, nil
 }
@@ -5841,12 +5841,12 @@ func (b *bound) fn254(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.require_tolerance", 0, err)
+		return nil, hostadapt.Param("float.require_tolerance", 0, "float.require_tolerance", "tolerance", err)
 	}
 	r0 := rt.FloatRequireTolerance(a0)
 	v0, err := b.out135(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.require_tolerance", err)
 	}
 	return v0, nil
 }
@@ -5858,16 +5858,16 @@ func (b *bound) fn255(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.pow", 0, err)
+		return nil, hostadapt.Param("float.Float.pow", 0, "float.Float.pow", "x", err)
 	}
 	a1, err := b.in114(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.pow", 1, err)
+		return nil, hostadapt.Param("float.Float.pow", 1, "float.Float.pow", "y", err)
 	}
 	r0 := rt.FloatPow(a0, a1)
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.pow", err)
 	}
 	return v0, nil
 }
@@ -5879,12 +5879,12 @@ func (b *bound) fn256(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.sqrt", 0, err)
+		return nil, hostadapt.Param("float.Float.sqrt", 0, "float.Float.sqrt", "x", err)
 	}
 	r0 := rt.FloatSqrt(a0)
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.sqrt", err)
 	}
 	return v0, nil
 }
@@ -5896,12 +5896,12 @@ func (b *bound) fn257(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.exp", 0, err)
+		return nil, hostadapt.Param("float.Float.exp", 0, "float.Float.exp", "x", err)
 	}
 	r0 := rt.FloatExp(a0)
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.exp", err)
 	}
 	return v0, nil
 }
@@ -5913,12 +5913,12 @@ func (b *bound) fn258(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.log", 0, err)
+		return nil, hostadapt.Param("float.Float.log", 0, "float.Float.log", "x", err)
 	}
 	r0 := rt.FloatLog(a0)
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.log", err)
 	}
 	return v0, nil
 }
@@ -5930,12 +5930,12 @@ func (b *bound) fn259(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.log2", 0, err)
+		return nil, hostadapt.Param("float.Float.log2", 0, "float.Float.log2", "x", err)
 	}
 	r0 := rt.FloatLog2(a0)
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.log2", err)
 	}
 	return v0, nil
 }
@@ -5947,12 +5947,12 @@ func (b *bound) fn260(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.log10", 0, err)
+		return nil, hostadapt.Param("float.Float.log10", 0, "float.Float.log10", "x", err)
 	}
 	r0 := rt.FloatLog10(a0)
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.log10", err)
 	}
 	return v0, nil
 }
@@ -5964,12 +5964,12 @@ func (b *bound) fn261(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.sin", 0, err)
+		return nil, hostadapt.Param("float.Float.sin", 0, "float.Float.sin", "x", err)
 	}
 	r0 := rt.FloatSin(a0)
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.sin", err)
 	}
 	return v0, nil
 }
@@ -5981,12 +5981,12 @@ func (b *bound) fn262(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.cos", 0, err)
+		return nil, hostadapt.Param("float.Float.cos", 0, "float.Float.cos", "x", err)
 	}
 	r0 := rt.FloatCos(a0)
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.cos", err)
 	}
 	return v0, nil
 }
@@ -5998,12 +5998,12 @@ func (b *bound) fn263(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.tan", 0, err)
+		return nil, hostadapt.Param("float.Float.tan", 0, "float.Float.tan", "x", err)
 	}
 	r0 := rt.FloatTan(a0)
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.tan", err)
 	}
 	return v0, nil
 }
@@ -6015,16 +6015,16 @@ func (b *bound) fn264(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.atan2", 0, err)
+		return nil, hostadapt.Param("float.Float.atan2", 0, "float.Float.atan2", "y", err)
 	}
 	a1, err := b.in114(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.atan2", 1, err)
+		return nil, hostadapt.Param("float.Float.atan2", 1, "float.Float.atan2", "x", err)
 	}
 	r0 := rt.FloatAtan2(a0, a1)
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.atan2", err)
 	}
 	return v0, nil
 }
@@ -6045,12 +6045,12 @@ func (b *bound) fn265(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in266(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.to_string", 0, err)
+		return nil, hostadapt.Param("decimal.Decimal.to_string", 0, "decimal.Decimal.to_string", "d", err)
 	}
 	r0 := rt.DecimalToString(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("decimal.Decimal.to_string", err)
 	}
 	return v0, nil
 }
@@ -6062,16 +6062,16 @@ func (b *bound) fn267(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in266(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.equal", 0, err)
+		return nil, hostadapt.Param("decimal.Decimal.equal", 0, "decimal.Decimal.equal", "a", err)
 	}
 	a1, err := b.in266(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.equal", 1, err)
+		return nil, hostadapt.Param("decimal.Decimal.equal", 1, "decimal.Decimal.equal", "b", err)
 	}
 	r0 := rt.EqDecimal(a0, a1)
 	v0, err := b.out160(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("decimal.Decimal.equal", err)
 	}
 	return v0, nil
 }
@@ -6083,12 +6083,12 @@ func (b *bound) fn268(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in266(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.hash", 0, err)
+		return nil, hostadapt.Param("decimal.Decimal.hash", 0, "decimal.Decimal.hash", "d", err)
 	}
 	r0 := rt.DecimalHash(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("decimal.Decimal.hash", err)
 	}
 	return v0, nil
 }
@@ -6113,16 +6113,16 @@ func (b *bound) fn269(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in266(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.compare", 0, err)
+		return nil, hostadapt.Param("decimal.Decimal.compare", 0, "decimal.Decimal.compare", "a", err)
 	}
 	a1, err := b.in266(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.compare", 1, err)
+		return nil, hostadapt.Param("decimal.Decimal.compare", 1, "decimal.Decimal.compare", "b", err)
 	}
 	r0 := rt.DecimalCompare(a0, a1)
 	v0, err := b.out270(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("decimal.Decimal.compare", err)
 	}
 	return v0, nil
 }
@@ -6147,12 +6147,12 @@ func (b *bound) fn271(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in272(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("duration.Duration.to_string", 0, err)
+		return nil, hostadapt.Param("duration.Duration.to_string", 0, "duration.Duration.to_string", "d", err)
 	}
 	r0 := rt.DurationToString(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("duration.Duration.to_string", err)
 	}
 	return v0, nil
 }
@@ -6172,7 +6172,7 @@ func (b *bound) fn273(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	r0 := rt.InstantNow()
 	v0, err := b.out274(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("instant.Instant.now", err)
 	}
 	return v0, nil
 }
@@ -6208,12 +6208,12 @@ func (b *bound) fn275(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.to_codepoint", 0, err)
+		return nil, hostadapt.Param("int.Int.to_codepoint", 0, "int.Int.to_codepoint", "n", err)
 	}
 	r0 := rt.IntToCodepoint(a0)
 	v0, err := b.out276(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.to_codepoint", err)
 	}
 	return v0, nil
 }
@@ -6238,12 +6238,12 @@ func (b *bound) fn279(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in280(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("code_points.Codepoint.to_string", 0, err)
+		return nil, hostadapt.Param("code_points.Codepoint.to_string", 0, "code_points.Codepoint.to_string", "cp", err)
 	}
 	r0 := rt.CodepointToString(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("code_points.Codepoint.to_string", err)
 	}
 	return v0, nil
 }
@@ -6255,12 +6255,12 @@ func (b *bound) fn281(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in280(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("code_points.Codepoint.is_letter", 0, err)
+		return nil, hostadapt.Param("code_points.Codepoint.is_letter", 0, "code_points.Codepoint.is_letter", "cp", err)
 	}
 	r0 := rt.CodepointIsLetter(a0)
 	v0, err := b.out160(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("code_points.Codepoint.is_letter", err)
 	}
 	return v0, nil
 }
@@ -6272,12 +6272,12 @@ func (b *bound) fn282(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in280(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("code_points.Codepoint.is_whitespace", 0, err)
+		return nil, hostadapt.Param("code_points.Codepoint.is_whitespace", 0, "code_points.Codepoint.is_whitespace", "cp", err)
 	}
 	r0 := rt.CodepointIsWhitespace(a0)
 	v0, err := b.out160(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("code_points.Codepoint.is_whitespace", err)
 	}
 	return v0, nil
 }
@@ -6289,12 +6289,12 @@ func (b *bound) fn283(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in280(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("code_points.Codepoint.is_upper", 0, err)
+		return nil, hostadapt.Param("code_points.Codepoint.is_upper", 0, "code_points.Codepoint.is_upper", "cp", err)
 	}
 	r0 := rt.CodepointIsUpper(a0)
 	v0, err := b.out160(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("code_points.Codepoint.is_upper", err)
 	}
 	return v0, nil
 }
@@ -6306,12 +6306,12 @@ func (b *bound) fn284(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in280(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("code_points.Codepoint.is_lower", 0, err)
+		return nil, hostadapt.Param("code_points.Codepoint.is_lower", 0, "code_points.Codepoint.is_lower", "cp", err)
 	}
 	r0 := rt.CodepointIsLower(a0)
 	v0, err := b.out160(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("code_points.Codepoint.is_lower", err)
 	}
 	return v0, nil
 }
@@ -6346,12 +6346,12 @@ func (b *bound) fn285(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.to_codepoints", 0, err)
+		return nil, hostadapt.Param("strings.String.to_codepoints", 0, "strings.String.to_codepoints", "s", err)
 	}
 	r0 := rt.StringToCodepoints(a0)
 	v0, err := b.out286(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.to_codepoints", err)
 	}
 	return v0, nil
 }
@@ -6377,16 +6377,16 @@ func (b *bound) fn287(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in288(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("context.Context.with_timeout", 0, err)
+		return nil, hostadapt.Param("context.Context.with_timeout", 0, "context.Context.with_timeout", "c", err)
 	}
 	a1, err := b.in272(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("context.Context.with_timeout", 1, err)
+		return nil, hostadapt.Param("context.Context.with_timeout", 1, "context.Context.with_timeout", "dur", err)
 	}
 	r0 := rt.ContextWithTimeout(a0, a1)
 	v0, err := b.out289(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("context.Context.with_timeout", err)
 	}
 	return v0, nil
 }
@@ -6399,7 +6399,7 @@ func (b *bound) fn290(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	r0 := rt.ContextRoot()
 	v0, err := b.out289(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("context.Context.root", err)
 	}
 	return v0, nil
 }
@@ -6526,12 +6526,12 @@ func (b *bound) fn291(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("json.Json.decode", 0, err)
+		return nil, hostadapt.Param("json.Json.decode", 0, "json.Json.decode", "source", err)
 	}
 	r0 := rt.JsonDecode(a0)
 	v0, err := b.out292(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("json.Json.decode", err)
 	}
 	return v0, nil
 }
@@ -6663,12 +6663,12 @@ func (b *bound) fn301(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in302(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("json.Json.encode", 0, err)
+		return nil, hostadapt.Param("json.Json.encode", 0, "json.Json.encode", "jv", err)
 	}
 	r0 := rt.JsonEncode(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("json.Json.encode", err)
 	}
 	return v0, nil
 }
@@ -6680,12 +6680,12 @@ func (b *bound) fn305(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in272(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("timer.sleep", 0, err)
+		return nil, hostadapt.Param("timer.sleep", 0, "timer.sleep", "d", err)
 	}
 	r0 := rt.TimerSleep(fr, a0)
 	v0, err := b.out135(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("timer.sleep", err)
 	}
 	return v0, nil
 }
@@ -6778,28 +6778,28 @@ func (b *bound) fn306(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in37(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("supervisors.Supervisor.new_exact", 0, err)
+		return nil, hostadapt.Param("supervisors.Supervisor.new_exact", 0, "supervisors.Supervisor.new_exact", "max_running", err)
 	}
 	a1, err := b.in272(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("supervisors.Supervisor.new_exact", 1, err)
+		return nil, hostadapt.Param("supervisors.Supervisor.new_exact", 1, "supervisors.Supervisor.new_exact", "shutdown_timeout", err)
 	}
 	a2, err := b.in307(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("supervisors.Supervisor.new_exact", 2, err)
+		return nil, hostadapt.Param("supervisors.Supervisor.new_exact", 2, "supervisors.Supervisor.new_exact", "restart", err)
 	}
 	a3, err := b.in308(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("supervisors.Supervisor.new_exact", 3, err)
+		return nil, hostadapt.Param("supervisors.Supervisor.new_exact", 3, "supervisors.Supervisor.new_exact", "backoff", err)
 	}
 	a4, err := b.in309(fr, args[4])
 	if err != nil {
-		return nil, hostadapt.Arg("supervisors.Supervisor.new_exact", 4, err)
+		return nil, hostadapt.Param("supervisors.Supervisor.new_exact", 4, "supervisors.Supervisor.new_exact", "on_give_up", err)
 	}
 	r0 := rt.SupervisorNewExact(fr, a0, a1, a2, a3, a4)
 	v0, err := b.out310(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("supervisors.Supervisor.new_exact", err)
 	}
 	return v0, nil
 }
@@ -6857,16 +6857,16 @@ func (b *bound) fn311(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in312(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("supervisors.Supervisor.flush_bounded", 0, err)
+		return nil, hostadapt.Param("supervisors.Supervisor.flush_bounded", 0, "supervisors.Supervisor.flush_bounded", "supervisor", err)
 	}
 	a1, err := b.in313(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("supervisors.Supervisor.flush_bounded", 1, err)
+		return nil, hostadapt.Param("supervisors.Supervisor.flush_bounded", 1, "supervisors.Supervisor.flush_bounded", "bound", err)
 	}
 	r0 := rt.SupervisorFlushBounded(fr, a0, a1)
 	v0, err := b.out314(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("supervisors.Supervisor.flush_bounded", err)
 	}
 	return v0, nil
 }
@@ -7248,12 +7248,12 @@ func (b *bound) fn315(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in316(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("assertions.AssertionFailure.format", 0, err)
+		return nil, hostadapt.Param("assertions.AssertionFailure.format", 0, "assertions.AssertionFailure.format", "failure", err)
 	}
 	r0 := rt.FormatNomiAssertionFailure(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("assertions.AssertionFailure.format", err)
 	}
 	return v0, nil
 }
@@ -7270,12 +7270,12 @@ func (b *bound) fn328(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.to_decimal", 0, err)
+		return nil, hostadapt.Param("int.Int.to_decimal", 0, "int.Int.to_decimal", "n", err)
 	}
 	r0 := rt.IntToDecimal(a0)
 	v0, err := b.out329(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.to_decimal", err)
 	}
 	return v0, nil
 }
@@ -7287,12 +7287,12 @@ func (b *bound) fn330(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("duration.nanos_in_range", 0, err)
+		return nil, hostadapt.Param("duration.nanos_in_range", 0, "duration.nanos_in_range", "ns", err)
 	}
 	r0 := rt.DurationNanosInRange(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("duration.nanos_in_range", err)
 	}
 	return v0, nil
 }
@@ -7304,12 +7304,12 @@ func (b *bound) fn331(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("instant.nanos_in_range", 0, err)
+		return nil, hostadapt.Param("instant.nanos_in_range", 0, "instant.nanos_in_range", "ns", err)
 	}
 	r0 := rt.InstantNanosInRange(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("instant.nanos_in_range", err)
 	}
 	return v0, nil
 }
@@ -7338,12 +7338,12 @@ func (b *bound) fn332(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.to_decimal", 0, err)
+		return nil, hostadapt.Param("strings.String.to_decimal", 0, "strings.String.to_decimal", "s", err)
 	}
 	r0 := rt.StringToDecimal(a0)
 	v0, err := b.out333(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.to_decimal", err)
 	}
 	return v0, nil
 }
@@ -7355,12 +7355,12 @@ func (b *bound) fn335(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in266(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.to_int", 0, err)
+		return nil, hostadapt.Param("decimal.Decimal.to_int", 0, "decimal.Decimal.to_int", "d", err)
 	}
 	r0 := rt.DecimalToInt(a0)
 	v0, err := b.out230(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("decimal.Decimal.to_int", err)
 	}
 	return v0, nil
 }
@@ -7372,12 +7372,12 @@ func (b *bound) fn336(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in266(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.to_float", 0, err)
+		return nil, hostadapt.Param("decimal.Decimal.to_float", 0, "decimal.Decimal.to_float", "d", err)
 	}
 	r0 := rt.DecimalToFloat(a0)
 	v0, err := b.out225(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("decimal.Decimal.to_float", err)
 	}
 	return v0, nil
 }
@@ -7389,20 +7389,20 @@ func (b *bound) fn337(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in114(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.to_decimal", 0, err)
+		return nil, hostadapt.Param("float.Float.to_decimal", 0, "float.Float.to_decimal", "x", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.to_decimal", 1, err)
+		return nil, hostadapt.Param("float.Float.to_decimal", 1, "float.Float.to_decimal", "scale", err)
 	}
 	a2, err := b.in248(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("float.Float.to_decimal", 2, err)
+		return nil, hostadapt.Param("float.Float.to_decimal", 2, "float.Float.to_decimal", "mode", err)
 	}
 	r0 := rt.FloatToDecimal(a0, a1, a2)
 	v0, err := b.out333(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("float.Float.to_decimal", err)
 	}
 	return v0, nil
 }
@@ -7414,24 +7414,24 @@ func (b *bound) fn338(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in266(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.divide", 0, err)
+		return nil, hostadapt.Param("decimal.Decimal.divide", 0, "decimal.Decimal.divide", "a", err)
 	}
 	a1, err := b.in266(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.divide", 1, err)
+		return nil, hostadapt.Param("decimal.Decimal.divide", 1, "decimal.Decimal.divide", "b", err)
 	}
 	a2, err := b.in37(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.divide", 2, err)
+		return nil, hostadapt.Param("decimal.Decimal.divide", 2, "decimal.Decimal.divide", "scale", err)
 	}
 	a3, err := b.in248(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.divide", 3, err)
+		return nil, hostadapt.Param("decimal.Decimal.divide", 3, "decimal.Decimal.divide", "mode", err)
 	}
 	r0 := rt.DecimalDivide(a0, a1, a2, a3)
 	v0, err := b.out329(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("decimal.Decimal.divide", err)
 	}
 	return v0, nil
 }
@@ -7443,16 +7443,16 @@ func (b *bound) fn339(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in266(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.divide_exact", 0, err)
+		return nil, hostadapt.Param("decimal.Decimal.divide_exact", 0, "decimal.Decimal.divide_exact", "a", err)
 	}
 	a1, err := b.in266(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.divide_exact", 1, err)
+		return nil, hostadapt.Param("decimal.Decimal.divide_exact", 1, "decimal.Decimal.divide_exact", "b", err)
 	}
 	r0 := rt.DecimalDivideExact(a0, a1)
 	v0, err := b.out333(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("decimal.Decimal.divide_exact", err)
 	}
 	return v0, nil
 }
@@ -7464,20 +7464,20 @@ func (b *bound) fn340(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in266(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.round", 0, err)
+		return nil, hostadapt.Param("decimal.Decimal.round", 0, "decimal.Decimal.round", "d", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.round", 1, err)
+		return nil, hostadapt.Param("decimal.Decimal.round", 1, "decimal.Decimal.round", "scale", err)
 	}
 	a2, err := b.in248(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.round", 2, err)
+		return nil, hostadapt.Param("decimal.Decimal.round", 2, "decimal.Decimal.round", "mode", err)
 	}
 	r0 := rt.DecimalRound(a0, a1, a2)
 	v0, err := b.out329(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("decimal.Decimal.round", err)
 	}
 	return v0, nil
 }
@@ -7489,16 +7489,16 @@ func (b *bound) fn341(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in266(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.pow", 0, err)
+		return nil, hostadapt.Param("decimal.Decimal.pow", 0, "decimal.Decimal.pow", "d", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.pow", 1, err)
+		return nil, hostadapt.Param("decimal.Decimal.pow", 1, "decimal.Decimal.pow", "exp", err)
 	}
 	r0 := rt.DecimalPow(a0, a1)
 	v0, err := b.out329(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("decimal.Decimal.pow", err)
 	}
 	return v0, nil
 }
@@ -7510,20 +7510,20 @@ func (b *bound) fn342(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in266(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.sqrt", 0, err)
+		return nil, hostadapt.Param("decimal.Decimal.sqrt", 0, "decimal.Decimal.sqrt", "d", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.sqrt", 1, err)
+		return nil, hostadapt.Param("decimal.Decimal.sqrt", 1, "decimal.Decimal.sqrt", "scale", err)
 	}
 	a2, err := b.in248(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.sqrt", 2, err)
+		return nil, hostadapt.Param("decimal.Decimal.sqrt", 2, "decimal.Decimal.sqrt", "mode", err)
 	}
 	r0 := rt.DecimalSqrt(a0, a1, a2)
 	v0, err := b.out329(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("decimal.Decimal.sqrt", err)
 	}
 	return v0, nil
 }
@@ -7535,12 +7535,12 @@ func (b *bound) fn343(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in266(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.normalize", 0, err)
+		return nil, hostadapt.Param("decimal.Decimal.normalize", 0, "decimal.Decimal.normalize", "d", err)
 	}
 	r0 := rt.DecimalNormalize(a0)
 	v0, err := b.out329(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("decimal.Decimal.normalize", err)
 	}
 	return v0, nil
 }
@@ -7552,12 +7552,12 @@ func (b *bound) fn344(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in266(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("decimal.Decimal.scale", 0, err)
+		return nil, hostadapt.Param("decimal.Decimal.scale", 0, "decimal.Decimal.scale", "d", err)
 	}
 	r0 := rt.DecimalScale(a0)
 	v0, err := b.out3(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("decimal.Decimal.scale", err)
 	}
 	return v0, nil
 }
@@ -7569,16 +7569,16 @@ func (b *bound) fn345(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.repeat", 0, err)
+		return nil, hostadapt.Param("strings.String.repeat", 0, "strings.String.repeat", "s", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.repeat", 1, err)
+		return nil, hostadapt.Param("strings.String.repeat", 1, "strings.String.repeat", "count", err)
 	}
 	r0 := rt.StringRepeat(a0, a1)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.repeat", err)
 	}
 	return v0, nil
 }
@@ -7590,16 +7590,16 @@ func (b *bound) fn346(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.shift_left", 0, err)
+		return nil, hostadapt.Param("int.Int.shift_left", 0, "int.Int.shift_left", "a", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.shift_left", 1, err)
+		return nil, hostadapt.Param("int.Int.shift_left", 1, "int.Int.shift_left", "n", err)
 	}
 	r0 := rt.IntShiftLeft(a0, a1)
 	v0, err := b.out230(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.shift_left", err)
 	}
 	return v0, nil
 }
@@ -7611,16 +7611,16 @@ func (b *bound) fn347(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in121(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.shift_right", 0, err)
+		return nil, hostadapt.Param("int.Int.shift_right", 0, "int.Int.shift_right", "a", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("int.Int.shift_right", 1, err)
+		return nil, hostadapt.Param("int.Int.shift_right", 1, "int.Int.shift_right", "n", err)
 	}
 	r0 := rt.IntShiftRight(a0, a1)
 	v0, err := b.out230(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("int.Int.shift_right", err)
 	}
 	return v0, nil
 }
@@ -7649,12 +7649,12 @@ func (b *bound) fn348(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in288(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("context.Context.deadline", 0, err)
+		return nil, hostadapt.Param("context.Context.deadline", 0, "context.Context.deadline", "c", err)
 	}
 	r0 := rt.ContextDeadline(a0)
 	v0, err := b.out349(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("context.Context.deadline", err)
 	}
 	return v0, nil
 }
@@ -7690,12 +7690,12 @@ func (b *bound) fn351(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in288(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("context.Context.deadline_remaining", 0, err)
+		return nil, hostadapt.Param("context.Context.deadline_remaining", 0, "context.Context.deadline_remaining", "c", err)
 	}
 	r0 := rt.ContextDeadlineRemaining(a0)
 	v0, err := b.out352(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("context.Context.deadline_remaining", err)
 	}
 	return v0, nil
 }
@@ -7720,16 +7720,16 @@ func (b *bound) fn355(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in288(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("context.Context.with_deadline", 0, err)
+		return nil, hostadapt.Param("context.Context.with_deadline", 0, "context.Context.with_deadline", "c", err)
 	}
 	a1, err := b.in356(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("context.Context.with_deadline", 1, err)
+		return nil, hostadapt.Param("context.Context.with_deadline", 1, "context.Context.with_deadline", "at", err)
 	}
 	r0 := rt.ContextWithDeadline(a0, a1)
 	v0, err := b.out289(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("context.Context.with_deadline", err)
 	}
 	return v0, nil
 }
@@ -7769,12 +7769,12 @@ func (b *bound) fn357(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in211(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.to_list", 0, err)
+		return nil, hostadapt.Param("bytes.Bytes.to_list", 0, "bytes.Bytes.to_list", "data", err)
 	}
 	r0 := rt.BytesToList(a0)
 	v0, err := b.out358(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("bytes.Bytes.to_list", err)
 	}
 	return v0, nil
 }
@@ -7808,12 +7808,12 @@ func (b *bound) fn360(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in361(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("bytes.Bytes.from_list", 0, err)
+		return nil, hostadapt.Param("bytes.Bytes.from_list", 0, "bytes.Bytes.from_list", "items", err)
 	}
 	r0 := rt.BytesFromList(a0)
 	v0, err := b.out99(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("bytes.Bytes.from_list", err)
 	}
 	return v0, nil
 }
@@ -7847,16 +7847,16 @@ func (b *bound) fn362(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.normalize", 0, err)
+		return nil, hostadapt.Param("strings.String.normalize", 0, "strings.String.normalize", "s", err)
 	}
 	a1, err := b.in363(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.normalize", 1, err)
+		return nil, hostadapt.Param("strings.String.normalize", 1, "strings.String.normalize", "form", err)
 	}
 	r0 := stdstrings.Normalize(a0, a1)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.normalize", err)
 	}
 	return v0, nil
 }
@@ -7868,12 +7868,12 @@ func (b *bound) fn364(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("strings.String.to_literal", 0, err)
+		return nil, hostadapt.Param("strings.String.to_literal", 0, "strings.String.to_literal", "s", err)
 	}
 	r0 := stdstrings.Literal(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("strings.String.to_literal", err)
 	}
 	return v0, nil
 }
@@ -7973,16 +7973,16 @@ func (b *bound) fn365(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in366(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.field", 0, err)
+		return nil, hostadapt.Param("dynamic.Dynamic.field", 0, "dynamic.Dynamic.field", "d", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.field", 1, err)
+		return nil, hostadapt.Param("dynamic.Dynamic.field", 1, "dynamic.Dynamic.field", "name", err)
 	}
 	r0 := rt.DynamicField(a0, a1)
 	v0, err := b.out367(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("dynamic.Dynamic.field", err)
 	}
 	return v0, nil
 }
@@ -7994,16 +7994,16 @@ func (b *bound) fn375(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in366(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.index", 0, err)
+		return nil, hostadapt.Param("dynamic.Dynamic.index", 0, "dynamic.Dynamic.index", "d", err)
 	}
 	a1, err := b.in121(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.index", 1, err)
+		return nil, hostadapt.Param("dynamic.Dynamic.index", 1, "dynamic.Dynamic.index", "i", err)
 	}
 	r0 := rt.DynamicIndex(a0, a1)
 	v0, err := b.out367(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("dynamic.Dynamic.index", err)
 	}
 	return v0, nil
 }
@@ -8015,16 +8015,16 @@ func (b *bound) fn376(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in366(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.path", 0, err)
+		return nil, hostadapt.Param("dynamic.Dynamic.path", 0, "dynamic.Dynamic.path", "d", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.path", 1, err)
+		return nil, hostadapt.Param("dynamic.Dynamic.path", 1, "dynamic.Dynamic.path", "dotted", err)
 	}
 	r0 := rt.DynamicPath(a0, a1)
 	v0, err := b.out367(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("dynamic.Dynamic.path", err)
 	}
 	return v0, nil
 }
@@ -8055,12 +8055,12 @@ func (b *bound) fn377(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in366(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.as_string", 0, err)
+		return nil, hostadapt.Param("dynamic.Dynamic.as_string", 0, "dynamic.Dynamic.as_string", "d", err)
 	}
 	r0 := rt.DynamicAsString(a0)
 	v0, err := b.out378(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("dynamic.Dynamic.as_string", err)
 	}
 	return v0, nil
 }
@@ -8091,12 +8091,12 @@ func (b *bound) fn380(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in366(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.as_int", 0, err)
+		return nil, hostadapt.Param("dynamic.Dynamic.as_int", 0, "dynamic.Dynamic.as_int", "d", err)
 	}
 	r0 := rt.DynamicAsInt(a0)
 	v0, err := b.out381(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("dynamic.Dynamic.as_int", err)
 	}
 	return v0, nil
 }
@@ -8127,12 +8127,12 @@ func (b *bound) fn383(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in366(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.as_float", 0, err)
+		return nil, hostadapt.Param("dynamic.Dynamic.as_float", 0, "dynamic.Dynamic.as_float", "d", err)
 	}
 	r0 := rt.DynamicAsFloat(a0)
 	v0, err := b.out384(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("dynamic.Dynamic.as_float", err)
 	}
 	return v0, nil
 }
@@ -8163,12 +8163,12 @@ func (b *bound) fn386(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in366(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.as_bool", 0, err)
+		return nil, hostadapt.Param("dynamic.Dynamic.as_bool", 0, "dynamic.Dynamic.as_bool", "d", err)
 	}
 	r0 := rt.DynamicAsBool(a0)
 	v0, err := b.out387(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("dynamic.Dynamic.as_bool", err)
 	}
 	return v0, nil
 }
@@ -8226,12 +8226,12 @@ func (b *bound) fn389(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in366(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.as_list", 0, err)
+		return nil, hostadapt.Param("dynamic.Dynamic.as_list", 0, "dynamic.Dynamic.as_list", "d", err)
 	}
 	r0 := rt.DynamicAsList(a0)
 	v0, err := b.out390(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("dynamic.Dynamic.as_list", err)
 	}
 	return v0, nil
 }
@@ -8284,12 +8284,12 @@ func (b *bound) fn394(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in366(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.as_dict", 0, err)
+		return nil, hostadapt.Param("dynamic.Dynamic.as_dict", 0, "dynamic.Dynamic.as_dict", "d", err)
 	}
 	r0 := rt.DynamicAsDict(a0)
 	v0, err := b.out395(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("dynamic.Dynamic.as_dict", err)
 	}
 	return v0, nil
 }
@@ -8301,12 +8301,12 @@ func (b *bound) fn399(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in366(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.is_null", 0, err)
+		return nil, hostadapt.Param("dynamic.Dynamic.is_null", 0, "dynamic.Dynamic.is_null", "d", err)
 	}
 	r0 := rt.DynamicIsNull(a0)
 	v0, err := b.out160(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("dynamic.Dynamic.is_null", err)
 	}
 	return v0, nil
 }
@@ -8318,16 +8318,16 @@ func (b *bound) fn400(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in366(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.has", 0, err)
+		return nil, hostadapt.Param("dynamic.Dynamic.has", 0, "dynamic.Dynamic.has", "d", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.has", 1, err)
+		return nil, hostadapt.Param("dynamic.Dynamic.has", 1, "dynamic.Dynamic.has", "name", err)
 	}
 	r0 := rt.DynamicHas(a0, a1)
 	v0, err := b.out160(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("dynamic.Dynamic.has", err)
 	}
 	return v0, nil
 }
@@ -8339,12 +8339,12 @@ func (b *bound) fn401(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in366(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("dynamic.Dynamic.inspect", 0, err)
+		return nil, hostadapt.Param("dynamic.Dynamic.inspect", 0, "dynamic.Dynamic.inspect", "d", err)
 	}
 	r0 := rt.DynamicInspect(a0)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("dynamic.Dynamic.inspect", err)
 	}
 	return v0, nil
 }
@@ -8356,12 +8356,12 @@ func (b *bound) fn402(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in302(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("json.Json.to_dynamic", 0, err)
+		return nil, hostadapt.Param("json.Json.to_dynamic", 0, "json.Json.to_dynamic", "jv", err)
 	}
 	r0 := rt.JsonToDynamic(a0)
 	v0, err := b.out368(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("json.Json.to_dynamic", err)
 	}
 	return v0, nil
 }
@@ -8478,7 +8478,7 @@ func (b *bound) fn403(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	r0 := rt.ReadLine(fr)
 	v0, err := b.out404(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.read_line", err)
 	}
 	return v0, nil
 }
@@ -8496,7 +8496,7 @@ func (b *bound) fn409(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	r0 := rt.IOStdin()
 	v0, err := b.out410(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.standard_input", err)
 	}
 	return v0, nil
 }
@@ -8514,7 +8514,7 @@ func (b *bound) fn411(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	r0 := rt.IOStdout()
 	v0, err := b.out412(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.standard_output", err)
 	}
 	return v0, nil
 }
@@ -8527,7 +8527,7 @@ func (b *bound) fn413(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	r0 := rt.IOStderr()
 	v0, err := b.out412(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.standard_error", err)
 	}
 	return v0, nil
 }
@@ -8548,12 +8548,12 @@ func (b *bound) fn414(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in415(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.Reader.read_line", 0, err)
+		return nil, hostadapt.Param("io.Reader.read_line", 0, "io.Reader.read_line", "r", err)
 	}
 	r0 := rt.ReaderReadLine(fr, a0)
 	v0, err := b.out404(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.Reader.read_line", err)
 	}
 	return v0, nil
 }
@@ -8601,16 +8601,16 @@ func (b *bound) fn416(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in415(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.read_up_to", 0, err)
+		return nil, hostadapt.Param("io.read_up_to", 0, "io.read_up_to", "r", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("io.read_up_to", 1, err)
+		return nil, hostadapt.Param("io.read_up_to", 1, "io.read_up_to", "max", err)
 	}
 	r0 := rt.ReaderRead(fr, a0, a1)
 	v0, err := b.out417(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.read_up_to", err)
 	}
 	return v0, nil
 }
@@ -8641,12 +8641,12 @@ func (b *bound) fn421(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in415(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.Reader.read_all", 0, err)
+		return nil, hostadapt.Param("io.Reader.read_all", 0, "io.Reader.read_all", "r", err)
 	}
 	r0 := rt.ReaderReadAll(fr, a0)
 	v0, err := b.out422(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.Reader.read_all", err)
 	}
 	return v0, nil
 }
@@ -8677,12 +8677,12 @@ func (b *bound) fn424(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in415(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.Reader.read_all_text", 0, err)
+		return nil, hostadapt.Param("io.Reader.read_all_text", 0, "io.Reader.read_all_text", "r", err)
 	}
 	r0 := rt.ReaderReadAllText(fr, a0)
 	v0, err := b.out425(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.Reader.read_all_text", err)
 	}
 	return v0, nil
 }
@@ -8722,16 +8722,16 @@ func (b *bound) fn427(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in415(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.Reader.copy_to", 0, err)
+		return nil, hostadapt.Param("io.Reader.copy_to", 0, "io.Reader.copy_to", "r", err)
 	}
 	a1, err := b.in428(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("io.Reader.copy_to", 1, err)
+		return nil, hostadapt.Param("io.Reader.copy_to", 1, "io.Reader.copy_to", "w", err)
 	}
 	r0 := rt.ReaderCopyTo(fr, a0, a1)
 	v0, err := b.out429(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.Reader.copy_to", err)
 	}
 	return v0, nil
 }
@@ -8766,12 +8766,12 @@ func (b *bound) fn431(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in415(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.Reader.close", 0, err)
+		return nil, hostadapt.Param("io.Reader.close", 0, "io.Reader.close", "r", err)
 	}
 	r0 := rt.ReaderClose(a0)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.Reader.close", err)
 	}
 	return v0, nil
 }
@@ -8783,12 +8783,12 @@ func (b *bound) fn435(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in211(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.Reader.from_bytes", 0, err)
+		return nil, hostadapt.Param("io.Reader.from_bytes", 0, "io.Reader.from_bytes", "data", err)
 	}
 	r0 := rt.ReaderFromBytes(a0)
 	v0, err := b.out410(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.Reader.from_bytes", err)
 	}
 	return v0, nil
 }
@@ -8800,12 +8800,12 @@ func (b *bound) fn436(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.Reader.from_text", 0, err)
+		return nil, hostadapt.Param("io.Reader.from_text", 0, "io.Reader.from_text", "text", err)
 	}
 	r0 := rt.ReaderFromText(a0)
 	v0, err := b.out410(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.Reader.from_text", err)
 	}
 	return v0, nil
 }
@@ -9110,12 +9110,12 @@ func (b *bound) fn437(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in438(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.Reader.from_fn", 0, err)
+		return nil, hostadapt.Param("io.Reader.from_fn", 0, "io.Reader.from_fn", "next", err)
 	}
 	r0 := rt.ReaderFromFn(a0)
 	v0, err := b.out410(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.Reader.from_fn", err)
 	}
 	return v0, nil
 }
@@ -9127,16 +9127,16 @@ func (b *bound) fn442(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in428(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.Writer.write", 0, err)
+		return nil, hostadapt.Param("io.Writer.write", 0, "io.Writer.write", "w", err)
 	}
 	a1, err := b.in211(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("io.Writer.write", 1, err)
+		return nil, hostadapt.Param("io.Writer.write", 1, "io.Writer.write", "data", err)
 	}
 	r0 := rt.WriterWrite(fr, a0, a1)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.Writer.write", err)
 	}
 	return v0, nil
 }
@@ -9148,16 +9148,16 @@ func (b *bound) fn443(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in428(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.Writer.write_text", 0, err)
+		return nil, hostadapt.Param("io.Writer.write_text", 0, "io.Writer.write_text", "w", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("io.Writer.write_text", 1, err)
+		return nil, hostadapt.Param("io.Writer.write_text", 1, "io.Writer.write_text", "text", err)
 	}
 	r0 := rt.WriterWriteText(fr, a0, a1)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.Writer.write_text", err)
 	}
 	return v0, nil
 }
@@ -9169,12 +9169,12 @@ func (b *bound) fn444(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in428(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.Writer.flush", 0, err)
+		return nil, hostadapt.Param("io.Writer.flush", 0, "io.Writer.flush", "w", err)
 	}
 	r0 := rt.WriterFlush(a0)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.Writer.flush", err)
 	}
 	return v0, nil
 }
@@ -9186,12 +9186,12 @@ func (b *bound) fn445(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in428(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.Writer.close", 0, err)
+		return nil, hostadapt.Param("io.Writer.close", 0, "io.Writer.close", "w", err)
 	}
 	r0 := rt.WriterClose(a0)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.Writer.close", err)
 	}
 	return v0, nil
 }
@@ -9203,12 +9203,12 @@ func (b *bound) fn446(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.read", 0, err)
+		return nil, hostadapt.Param("fs_host.read", 0, "fs_host.read", "path", err)
 	}
 	r0 := stdio.Read(fr, a0)
 	v0, err := b.out422(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.read", err)
 	}
 	return v0, nil
 }
@@ -9220,12 +9220,12 @@ func (b *bound) fn447(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.read_text", 0, err)
+		return nil, hostadapt.Param("fs_host.read_text", 0, "fs_host.read_text", "path", err)
 	}
 	r0 := stdio.ReadText(fr, a0)
 	v0, err := b.out425(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.read_text", err)
 	}
 	return v0, nil
 }
@@ -9237,20 +9237,20 @@ func (b *bound) fn448(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.write", 0, err)
+		return nil, hostadapt.Param("fs_host.write", 0, "fs_host.write", "path", err)
 	}
 	a1, err := b.in211(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.write", 1, err)
+		return nil, hostadapt.Param("fs_host.write", 1, "fs_host.write", "data", err)
 	}
 	a2, err := b.in37(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.write", 2, err)
+		return nil, hostadapt.Param("fs_host.write", 2, "fs_host.write", "mode", err)
 	}
 	r0 := stdio.Write(fr, a0, a1, a2)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.write", err)
 	}
 	return v0, nil
 }
@@ -9285,12 +9285,12 @@ func (b *bound) fn449(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.open", 0, err)
+		return nil, hostadapt.Param("fs_host.open", 0, "fs_host.open", "path", err)
 	}
 	r0 := stdio.Open(fr, a0)
 	v0, err := b.out450(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.open", err)
 	}
 	return v0, nil
 }
@@ -9325,16 +9325,16 @@ func (b *bound) fn453(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.create", 0, err)
+		return nil, hostadapt.Param("fs_host.create", 0, "fs_host.create", "path", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.create", 1, err)
+		return nil, hostadapt.Param("fs_host.create", 1, "fs_host.create", "mode", err)
 	}
 	r0 := stdio.Create(fr, a0, a1)
 	v0, err := b.out454(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.create", err)
 	}
 	return v0, nil
 }
@@ -9346,12 +9346,12 @@ func (b *bound) fn457(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in428(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.discard", 0, err)
+		return nil, hostadapt.Param("fs_host.discard", 0, "fs_host.discard", "w", err)
 	}
 	r0 := rt.WriterDiscard(a0)
 	v0, err := b.out135(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.discard", err)
 	}
 	return v0, nil
 }
@@ -9386,12 +9386,12 @@ func (b *bound) fn458(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.list", 0, err)
+		return nil, hostadapt.Param("fs_host.list", 0, "fs_host.list", "dir", err)
 	}
 	r0 := stdio.List(fr, a0)
 	v0, err := b.out459(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.list", err)
 	}
 	return v0, nil
 }
@@ -9403,16 +9403,16 @@ func (b *bound) fn462(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.create_dir", 0, err)
+		return nil, hostadapt.Param("fs_host.create_dir", 0, "fs_host.create_dir", "path", err)
 	}
 	a1, err := b.in50(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.create_dir", 1, err)
+		return nil, hostadapt.Param("fs_host.create_dir", 1, "fs_host.create_dir", "parents", err)
 	}
 	r0 := stdio.CreateDir(fr, a0, a1)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.create_dir", err)
 	}
 	return v0, nil
 }
@@ -9424,12 +9424,12 @@ func (b *bound) fn463(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.remove", 0, err)
+		return nil, hostadapt.Param("fs_host.remove", 0, "fs_host.remove", "path", err)
 	}
 	r0 := stdio.Remove(fr, a0)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.remove", err)
 	}
 	return v0, nil
 }
@@ -9441,12 +9441,12 @@ func (b *bound) fn464(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.remove_all", 0, err)
+		return nil, hostadapt.Param("fs_host.remove_all", 0, "fs_host.remove_all", "path", err)
 	}
 	r0 := stdio.RemoveAll(fr, a0)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.remove_all", err)
 	}
 	return v0, nil
 }
@@ -9458,16 +9458,16 @@ func (b *bound) fn465(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.rename", 0, err)
+		return nil, hostadapt.Param("fs_host.rename", 0, "fs_host.rename", "from", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.rename", 1, err)
+		return nil, hostadapt.Param("fs_host.rename", 1, "fs_host.rename", "to", err)
 	}
 	r0 := stdio.Rename(fr, a0, a1)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.rename", err)
 	}
 	return v0, nil
 }
@@ -9479,16 +9479,16 @@ func (b *bound) fn466(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.copy", 0, err)
+		return nil, hostadapt.Param("fs_host.copy", 0, "fs_host.copy", "from", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.copy", 1, err)
+		return nil, hostadapt.Param("fs_host.copy", 1, "fs_host.copy", "to", err)
 	}
 	r0 := stdio.Copy(fr, a0, a1)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.copy", err)
 	}
 	return v0, nil
 }
@@ -9546,12 +9546,12 @@ func (b *bound) fn467(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.metadata", 0, err)
+		return nil, hostadapt.Param("fs_host.metadata", 0, "fs_host.metadata", "path", err)
 	}
 	r0 := stdio.Metadata(fr, a0)
 	v0, err := b.out468(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.metadata", err)
 	}
 	return v0, nil
 }
@@ -9563,12 +9563,12 @@ func (b *bound) fn472(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.link_metadata", 0, err)
+		return nil, hostadapt.Param("fs_host.link_metadata", 0, "fs_host.link_metadata", "path", err)
 	}
 	r0 := stdio.LinkMetadata(fr, a0)
 	v0, err := b.out468(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.link_metadata", err)
 	}
 	return v0, nil
 }
@@ -9580,16 +9580,16 @@ func (b *bound) fn473(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.create_symlink", 0, err)
+		return nil, hostadapt.Param("fs_host.create_symlink", 0, "fs_host.create_symlink", "path", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.create_symlink", 1, err)
+		return nil, hostadapt.Param("fs_host.create_symlink", 1, "fs_host.create_symlink", "target", err)
 	}
 	r0 := stdio.CreateSymlink(fr, a0, a1)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.create_symlink", err)
 	}
 	return v0, nil
 }
@@ -9601,12 +9601,12 @@ func (b *bound) fn474(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.read_link", 0, err)
+		return nil, hostadapt.Param("fs_host.read_link", 0, "fs_host.read_link", "path", err)
 	}
 	r0 := stdio.ReadLink(fr, a0)
 	v0, err := b.out425(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.read_link", err)
 	}
 	return v0, nil
 }
@@ -9618,16 +9618,16 @@ func (b *bound) fn475(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.set_mode", 0, err)
+		return nil, hostadapt.Param("fs_host.set_mode", 0, "fs_host.set_mode", "path", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.set_mode", 1, err)
+		return nil, hostadapt.Param("fs_host.set_mode", 1, "fs_host.set_mode", "mode", err)
 	}
 	r0 := stdio.SetMode(fr, a0, a1)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.set_mode", err)
 	}
 	return v0, nil
 }
@@ -9667,16 +9667,16 @@ func (b *bound) fn476(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.open_file", 0, err)
+		return nil, hostadapt.Param("fs_host.open_file", 0, "fs_host.open_file", "path", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.open_file", 1, err)
+		return nil, hostadapt.Param("fs_host.open_file", 1, "fs_host.open_file", "access", err)
 	}
 	r0 := stdio.OpenFile(fr, a0, a1)
 	v0, err := b.out477(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.open_file", err)
 	}
 	return v0, nil
 }
@@ -9716,12 +9716,12 @@ func (b *bound) fn481(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.within", 0, err)
+		return nil, hostadapt.Param("fs_host.within", 0, "fs_host.within", "dir", err)
 	}
 	r0 := stdio.Within(fr, a0)
 	v0, err := b.out482(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.within", err)
 	}
 	return v0, nil
 }
@@ -9742,12 +9742,12 @@ func (b *bound) fn486(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in487(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.release", 0, err)
+		return nil, hostadapt.Param("fs_host.release", 0, "fs_host.release", "files", err)
 	}
 	r0 := stdio.Release(a0)
 	v0, err := b.out135(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.release", err)
 	}
 	return v0, nil
 }
@@ -9768,16 +9768,16 @@ func (b *bound) fn488(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in489(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.file_read", 0, err)
+		return nil, hostadapt.Param("io.file_read", 0, "io.file_read", "f", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("io.file_read", 1, err)
+		return nil, hostadapt.Param("io.file_read", 1, "io.file_read", "max", err)
 	}
 	r0 := rt.FileRead(a0, a1)
 	v0, err := b.out417(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.file_read", err)
 	}
 	return v0, nil
 }
@@ -9789,20 +9789,20 @@ func (b *bound) fn490(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in489(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.File.read_at", 0, err)
+		return nil, hostadapt.Param("io.File.read_at", 0, "io.File.read_at", "f", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("io.File.read_at", 1, err)
+		return nil, hostadapt.Param("io.File.read_at", 1, "io.File.read_at", "position", err)
 	}
 	a2, err := b.in37(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("io.File.read_at", 2, err)
+		return nil, hostadapt.Param("io.File.read_at", 2, "io.File.read_at", "max", err)
 	}
 	r0 := rt.FileReadAt(a0, a1, a2)
 	v0, err := b.out417(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.File.read_at", err)
 	}
 	return v0, nil
 }
@@ -9814,16 +9814,16 @@ func (b *bound) fn491(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in489(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.File.write", 0, err)
+		return nil, hostadapt.Param("io.File.write", 0, "io.File.write", "f", err)
 	}
 	a1, err := b.in211(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("io.File.write", 1, err)
+		return nil, hostadapt.Param("io.File.write", 1, "io.File.write", "data", err)
 	}
 	r0 := rt.FileWrite(a0, a1)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.File.write", err)
 	}
 	return v0, nil
 }
@@ -9835,20 +9835,20 @@ func (b *bound) fn492(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in489(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.File.write_at", 0, err)
+		return nil, hostadapt.Param("io.File.write_at", 0, "io.File.write_at", "f", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("io.File.write_at", 1, err)
+		return nil, hostadapt.Param("io.File.write_at", 1, "io.File.write_at", "position", err)
 	}
 	a2, err := b.in211(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("io.File.write_at", 2, err)
+		return nil, hostadapt.Param("io.File.write_at", 2, "io.File.write_at", "data", err)
 	}
 	r0 := rt.FileWriteAt(a0, a1, a2)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.File.write_at", err)
 	}
 	return v0, nil
 }
@@ -9860,16 +9860,16 @@ func (b *bound) fn493(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in489(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.File.seek", 0, err)
+		return nil, hostadapt.Param("io.File.seek", 0, "io.File.seek", "f", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("io.File.seek", 1, err)
+		return nil, hostadapt.Param("io.File.seek", 1, "io.File.seek", "position", err)
 	}
 	r0 := rt.FileSeek(a0, a1)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.File.seek", err)
 	}
 	return v0, nil
 }
@@ -9881,12 +9881,12 @@ func (b *bound) fn494(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in489(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.File.position", 0, err)
+		return nil, hostadapt.Param("io.File.position", 0, "io.File.position", "f", err)
 	}
 	r0 := rt.FilePosition(a0)
 	v0, err := b.out429(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.File.position", err)
 	}
 	return v0, nil
 }
@@ -9898,12 +9898,12 @@ func (b *bound) fn495(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in489(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.File.size", 0, err)
+		return nil, hostadapt.Param("io.File.size", 0, "io.File.size", "f", err)
 	}
 	r0 := rt.FileSize(a0)
 	v0, err := b.out429(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.File.size", err)
 	}
 	return v0, nil
 }
@@ -9915,16 +9915,16 @@ func (b *bound) fn496(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in489(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.File.truncate", 0, err)
+		return nil, hostadapt.Param("io.File.truncate", 0, "io.File.truncate", "f", err)
 	}
 	a1, err := b.in37(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("io.File.truncate", 1, err)
+		return nil, hostadapt.Param("io.File.truncate", 1, "io.File.truncate", "size", err)
 	}
 	r0 := rt.FileTruncate(a0, a1)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.File.truncate", err)
 	}
 	return v0, nil
 }
@@ -9936,12 +9936,12 @@ func (b *bound) fn497(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in489(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("io.File.close", 0, err)
+		return nil, hostadapt.Param("io.File.close", 0, "io.File.close", "f", err)
 	}
 	r0 := rt.FileClose(a0)
 	v0, err := b.out432(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("io.File.close", err)
 	}
 	return v0, nil
 }
@@ -9954,7 +9954,7 @@ func (b *bound) fn498(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	r0 := stdio.TempDir(fr)
 	v0, err := b.out5(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.temp_dir", err)
 	}
 	return v0, nil
 }
@@ -9967,7 +9967,7 @@ func (b *bound) fn499(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	r0 := stdio.MakeTempDir(fr)
 	v0, err := b.out425(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.make_temp_dir", err)
 	}
 	return v0, nil
 }
@@ -9980,7 +9980,7 @@ func (b *bound) fn500(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	r0 := stdio.CurrentDir(fr)
 	v0, err := b.out425(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.current_dir", err)
 	}
 	return v0, nil
 }
@@ -10058,24 +10058,24 @@ func (b *bound) fn501(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in38(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.new_sandbox", 0, err)
+		return nil, hostadapt.Param("fs_host.new_sandbox", 0, "fs_host.new_sandbox", "cwd", err)
 	}
 	a1, err := b.in502(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.new_sandbox", 1, err)
+		return nil, hostadapt.Param("fs_host.new_sandbox", 1, "fs_host.new_sandbox", "files", err)
 	}
 	a2, err := b.in503(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.new_sandbox", 2, err)
+		return nil, hostadapt.Param("fs_host.new_sandbox", 2, "fs_host.new_sandbox", "dirs", err)
 	}
 	a3, err := b.in504(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.new_sandbox", 3, err)
+		return nil, hostadapt.Param("fs_host.new_sandbox", 3, "fs_host.new_sandbox", "links", err)
 	}
 	r0 := stdio.NewSandbox(a0, a1, a2, a3)
 	v0, err := b.out483(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.new_sandbox", err)
 	}
 	return v0, nil
 }
@@ -10087,28 +10087,28 @@ func (b *bound) fn505(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in487(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.sandbox_fail", 0, err)
+		return nil, hostadapt.Param("fs_host.sandbox_fail", 0, "fs_host.sandbox_fail", "sandbox", err)
 	}
 	a1, err := b.in38(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.sandbox_fail", 1, err)
+		return nil, hostadapt.Param("fs_host.sandbox_fail", 1, "fs_host.sandbox_fail", "path", err)
 	}
 	a2, err := b.in37(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.sandbox_fail", 2, err)
+		return nil, hostadapt.Param("fs_host.sandbox_fail", 2, "fs_host.sandbox_fail", "operation", err)
 	}
 	a3, err := b.in441(fr, args[3])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.sandbox_fail", 3, err)
+		return nil, hostadapt.Param("fs_host.sandbox_fail", 3, "fs_host.sandbox_fail", "error", err)
 	}
 	a4, err := b.in37(fr, args[4])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.sandbox_fail", 4, err)
+		return nil, hostadapt.Param("fs_host.sandbox_fail", 4, "fs_host.sandbox_fail", "nth", err)
 	}
 	r0 := stdio.SandboxFail(a0, a1, a2, a3, a4)
 	v0, err := b.out135(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.sandbox_fail", err)
 	}
 	return v0, nil
 }
@@ -10138,12 +10138,12 @@ func (b *bound) fn506(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in487(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.sandbox_files", 0, err)
+		return nil, hostadapt.Param("fs_host.sandbox_files", 0, "fs_host.sandbox_files", "sandbox", err)
 	}
 	r0 := stdio.SandboxFiles(a0)
 	v0, err := b.out507(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.sandbox_files", err)
 	}
 	return v0, nil
 }
@@ -10155,12 +10155,12 @@ func (b *bound) fn508(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in487(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.sandbox_log", 0, err)
+		return nil, hostadapt.Param("fs_host.sandbox_log", 0, "fs_host.sandbox_log", "sandbox", err)
 	}
 	r0 := stdio.SandboxLog(a0)
 	v0, err := b.out189(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.sandbox_log", err)
 	}
 	return v0, nil
 }
@@ -10172,12 +10172,12 @@ func (b *bound) fn509(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	a0, err := b.in487(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Arg("fs_host.sandbox_open", 0, err)
+		return nil, hostadapt.Param("fs_host.sandbox_open", 0, "fs_host.sandbox_open", "sandbox", err)
 	}
 	r0 := stdio.SandboxOpen(a0)
 	v0, err := b.out189(r0)
 	if err != nil {
-		return nil, err
+		return nil, hostadapt.Returned("fs_host.sandbox_open", err)
 	}
 	return v0, nil
 }

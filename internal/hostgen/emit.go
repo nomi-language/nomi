@@ -43,6 +43,12 @@ type GoFunc struct {
 	Pkg  string
 	Name string
 	Type Type
+	// Shown is the function as the binding names it (`strconv.FormatInt`),
+	// and Params its parameters' Go names ("" for an unnamed one), which a
+	// trap for a value the Go side cannot hold names. Empty, the binding's
+	// key and the declaration's parameter names stand in.
+	Shown  string
+	Params []string
 }
 
 // Generator accumulates the adapters of one generated file.
@@ -328,6 +334,19 @@ func (g *Generator) adapter(b Binding) (string, error) {
 		}
 	}
 
+	// shown and paramName are the function and its parameters as a trap
+	// for a value the Go side cannot hold names them.
+	shown := b.Key
+	if b.Go != nil && b.Go.Shown != "" {
+		shown = b.Go.Shown
+	}
+	paramName := func(i int) string {
+		if gi := first + i; b.Go != nil && gi < len(b.Go.Params) && b.Go.Params[gi] != "" && b.Go.Params[gi] != "_" {
+			return b.Go.Params[gi]
+		}
+		return decl.Params[i].Name
+	}
+
 	name := g.fresh("fn")
 	var w bytes.Buffer
 	key := strconv.Quote(b.Key)
@@ -352,7 +371,7 @@ func (g *Generator) adapter(b Binding) (string, error) {
 			return "", fmt.Errorf("parameter %s (%s) to Go %s: %w", decl.Params[i].Name, ps, ft.In(first+i), err)
 		}
 		argNames = append(argNames, fmt.Sprintf("a%d", i))
-		fmt.Fprintf(&w, "\ta%d, err := b.%s(fr, args[%d])\n\tif err != nil {\n\t\treturn nil, hostadapt.Arg(%s, %d, err)\n\t}\n", i, conv, i, key, i)
+		fmt.Fprintf(&w, "\ta%d, err := b.%s(fr, args[%d])\n\tif err != nil {\n\t\treturn nil, hostadapt.Param(%s, %d, %q, %q, err)\n\t}\n", i, conv, i, key, i, shown, paramName(i))
 	}
 	results := make([]string, numOut)
 	for i := range numVals {
@@ -380,7 +399,7 @@ func (g *Generator) adapter(b Binding) (string, error) {
 	for i := range numVals {
 		vals[i] = ft.Out(i)
 	}
-	value, err := g.results(&w, key, payload, vals)
+	value, err := g.results(&w, key, shown, payload, vals)
 	if err != nil {
 		return "", err
 	}
@@ -399,8 +418,9 @@ func (g *Generator) adapter(b Binding) (string, error) {
 
 // results converts the value-carrying Go results r0..rN-1 into one rt.Value
 // of shape want, and answers the expression holding it: Unit for none, the
-// value for one, a tuple for more.
-func (g *Generator) results(w *bytes.Buffer, key string, want *Shape, vals []Type) (string, error) {
+// value for one, a tuple for more. A result Nomi cannot hold traps naming
+// shown, the function.
+func (g *Generator) results(w *bytes.Buffer, key, shown string, want *Shape, vals []Type) (string, error) {
 	switch len(vals) {
 	case 0:
 		if want.Kind != SUnit {
@@ -412,7 +432,7 @@ func (g *Generator) results(w *bytes.Buffer, key string, want *Shape, vals []Typ
 		if err != nil {
 			return "", fmt.Errorf("result %s from Go %s: %w", want, vals[0], err)
 		}
-		fmt.Fprintf(w, "\tv0, err := b.%s(r0)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n", conv)
+		fmt.Fprintf(w, "\tv0, err := b.%s(r0)\n\tif err != nil {\n\t\treturn nil, hostadapt.Returned(%q, err)\n\t}\n", conv, shown)
 		return "v0", nil
 	}
 	if want.Kind != STuple || len(want.Elems) != len(vals) {
@@ -426,7 +446,7 @@ func (g *Generator) results(w *bytes.Buffer, key string, want *Shape, vals []Typ
 	fmt.Fprintf(w, "\ttup := b.%s.New()\n", d)
 	offsets := layoutOffsets(slots)
 	for i, e := range want.Elems {
-		if err := g.store(w, "tup", offsets[i], e, vals[i], fmt.Sprintf("r%d", i), false, fmt.Sprintf("fmt.Errorf(\"%%s: marshaling return %d: %%v\", %s, err)", i, key)); err != nil {
+		if err := g.store(w, "tup", offsets[i], e, vals[i], fmt.Sprintf("r%d", i), false, fmt.Sprintf("hostadapt.Returned(%q, fmt.Errorf(\"%%s: marshaling return %d: %%w\", %s, err))", shown, i, key)); err != nil {
 			return "", fmt.Errorf("tuple item %d: %w", i, err)
 		}
 	}

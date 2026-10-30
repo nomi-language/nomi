@@ -866,6 +866,93 @@ fn main() {
 	}
 }
 
+// A Go result Nomi cannot hold, a nil *big.Int where the binding declares
+// an Int or a time.Time outside an Instant's range, traps at the call naming
+// the Go function.
+func TestFFIRun_UnconvertibleResultsTrap(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test invokes go run; skipped in -short mode")
+	}
+	t.Setenv("NOMI_FFIRUN_CACHE_ROOT", t.TempDir())
+
+	projectRoot := t.TempDir()
+	nomiRoot := repoRoot(t)
+
+	bindingDir := filepath.Join(projectRoot, "results")
+	if err := os.MkdirAll(bindingDir, 0o755); err != nil {
+		t.Fatalf("mkdir results: %v", err)
+	}
+	mustWriteHelper(t, filepath.Join(bindingDir, "results.go"), `package results
+
+import (
+	"math/big"
+	"time"
+)
+
+func Nothing() *big.Int { return nil }
+
+func Far() time.Time { return time.Date(3000, 1, 1, 0, 0, 0, 0, time.UTC) }
+`)
+	mustWriteHelper(t, filepath.Join(bindingDir, "go.mod"), `module results
+
+go 1.26.3
+`)
+	mustWriteHelper(t, filepath.Join(projectRoot, "go.mod"), fmt.Sprintf(`module resultstest
+
+go 1.26.3
+
+require results v0.0.0
+
+require github.com/nomi-language/nomi v0.0.0
+
+replace results => ./results
+
+replace github.com/nomi-language/nomi => %s
+`, nomiRoot))
+	mustWriteHelper(t, filepath.Join(projectRoot, "nomi.toml"), `[module]
+name = "resultstest"
+entry_points = ["nothing", "far"]
+`)
+	for _, c := range []struct{ name, call, want string }{
+		{"nothing", "nothing()", "line 10: `results.Nothing` returned a nil *big.Int, which is not an Int"},
+		{"far", "far() == far()", "line 10: `results.Far` returned 3000-01-01T00:00:00Z, which is not an Instant from 1677-09-21T00:12:43Z to 2262-04-11T23:47:16Z"},
+	} {
+		entryPath := filepath.Join(projectRoot, c.name+".nomi")
+		mustWriteHelper(t, entryPath, `import std/io
+import std/instant.Instant
+
+gopkg "results" as results
+
+fn nothing() -> Int go results.Nothing
+fn far() -> Instant go results.Far
+
+fn main() {
+  io.print(`+c.call+`)
+}
+`)
+		res, err := Prepare(entryPath)
+		if err != nil {
+			t.Fatalf("Prepare: %v", err)
+		}
+		cmd := exec.Command("go", "run", "-mod=mod", res.WrapperPath, wrapperModeFlag, "vmrun", entryPath)
+		cmd.Dir = res.WrapperDir
+		userCwd, _ := os.Getwd()
+		cmd.Env = append(os.Environ(), "NOMI_FFIRUN_USER_CWD="+userCwd)
+		var stdout, stderr bytes.Buffer
+		cmd.Stdout = &stdout
+		cmd.Stderr = &stderr
+		if err := cmd.Run(); err == nil {
+			t.Fatalf("%s: the wrapper ran to the end:\n%s", c.name, stdout.String())
+		}
+		if !strings.Contains(stderr.String(), c.want) {
+			t.Errorf("%s: want %q on stderr, got:\n%s", c.name, c.want, stderr.String())
+		}
+		if strings.Contains(stderr.String(), "machine limit") {
+			t.Errorf("%s: a machine limit, not a trap:\n%s", c.name, stderr.String())
+		}
+	}
+}
+
 func TestFFIRun_TimeTimeProjectsToInstant(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test invokes go run; skipped in -short mode")

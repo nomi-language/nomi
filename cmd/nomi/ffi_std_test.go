@@ -201,6 +201,89 @@ fn main() {
 	}
 }
 
+// An Int a Go binding's integer parameter cannot hold is a trap at the
+// call, naming the Go function and its parameter: `nomi test` fails the
+// case, `nomi run` exits 1 with the trap, and neither reports a machine
+// limit or a program the VM cannot run.
+func TestFFI_IntPastAGoSlotTraps(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; builds FFI wrappers; -short")
+	}
+	dir := t.TempDir()
+	if goModAbove(dir) {
+		t.Skip("a go.mod above the temp directory")
+	}
+	env := buildEnv(t.TempDir())
+	tests := filepath.Join(dir, "widths_test.nomi")
+	mustWrite(t, tests, `gopkg "strconv" as strconv
+gopkg "math/bits" as bits
+
+fn format(i: Int, base: Int) -> String go strconv.FormatInt
+fn format_unsigned(i: Int, base: Int) -> String go strconv.FormatUint
+fn len32(x: Int) -> Int go bits.Len32
+
+test "an Int past int64" {
+    assert format(123456789012345678901234567890, 10) == ""
+}
+
+test "a negative Int for uint64" {
+    assert format_unsigned(-1, 10) == ""
+}
+
+test "an Int past uint32" {
+    assert len32(4294967296) == 0
+}
+
+test "in range" {
+    assert format(-9223372036854775808, 10) == "-9223372036854775808"
+    assert format_unsigned(18446744073709551615, 16) == "ffffffffffffffff"
+    assert len32(4294967295) == 32
+}
+`)
+	r := runProcess(t, env, t.TempDir(), "", nomiBin, "test", tests)
+	if r.exit == 0 {
+		t.Fatalf("nomi test passed:\n%s", r.transcript())
+	}
+	for _, want := range []string{
+		"line 9: `strconv.FormatInt`'s `i` takes an Int that fits in 64 bits; got 123456789012345678901234567890",
+		"line 13: `strconv.FormatUint`'s `i` takes an Int from 0 to 18446744073709551615; got -1",
+		"line 17: `bits.Len32`'s `x` takes an Int from 0 to 4294967295; got 4294967296",
+		"1 passed, 3 failed",
+	} {
+		if !strings.Contains(r.stdout+r.stderr, want) {
+			t.Errorf("nomi test: missing %q\n%s", want, r.transcript())
+		}
+	}
+	for _, refused := range []string{"BLOCKED", "machine limit", "cannot run"} {
+		if strings.Contains(r.stdout+r.stderr, refused) {
+			t.Errorf("nomi test reports %q:\n%s", refused, r.transcript())
+		}
+	}
+
+	entry := filepath.Join(dir, "run", "main.nomi")
+	mustWrite(t, entry, `import std/io
+
+gopkg "strconv" as strconv
+
+fn format(i: Int, base: Int) -> String go strconv.FormatInt
+
+fn main() {
+    io.print(format(12, 10))
+    io.print(format(123456789012345678901234567890, 10))
+    io.print("not reached")
+}
+`)
+	r = runProcess(t, env, t.TempDir(), "", nomiBin, "run", entry)
+	if want := "line 9: `strconv.FormatInt`'s `i` takes an Int that fits in 64 bits; got 123456789012345678901234567890"; r.exit != 1 || r.stdout != "12\n" || !strings.Contains(r.stderr, want) {
+		t.Errorf("nomi run: exit %d, stdout %q, want exit 1, stdout \"12\\n\" and %q on stderr\n%s", r.exit, r.stdout, want, r.transcript())
+	}
+	for _, refused := range []string{"BLOCKED", "machine limit", "cannot run"} {
+		if strings.Contains(r.stderr, refused) {
+			t.Errorf("nomi run reports %q:\n%s", refused, r.transcript())
+		}
+	}
+}
+
 // goModAbove reports whether a go.mod sits in dir or a directory above it.
 func goModAbove(dir string) bool {
 	for {
