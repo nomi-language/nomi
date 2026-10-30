@@ -1731,18 +1731,6 @@ H 035d3950800ba92bb9ccb32e6bbeea1ac17d6b00d6ad9ba69e681ae7ca5dff35
 T 12
 T True
 T
-C generics.md:L105
-E 0
-N 0
-H ea8ef614947e9a99dcd42f98516b23bc2b1a41e1b7279e70be24143c0f9d1d78
-T dbg line 19: advance(Counter(10), 5) = Counter(15)
-T
-C generics.md:L146
-E 0
-N 0
-H 8cb130f22bf5cc35381cdb2005b1f07846d17fb3903c73d4ad4f6e2a9b994a04
-T dbg line 26: plus(Day(10), Days(4)) = Day(14)
-T
 C generics.md:L17
 E 0
 N 0
@@ -1898,15 +1886,7 @@ H 7cbfa67d63c7401821e4ee56a63a56eadada1f9328fee95092f09413df9f51cc
 T Rex says woof
 T Whiskers says meow
 T
-C interfaces-and-dispatch.md:L263
-E 0
-N 0
-H 1b4530e286b86a6eb4fbaf9469bc7a0ce7f6c0572572e0a250f21f92c730d11b
-T 21.5 C
-T 70.0 F
-T Celsius(20d)
-T
-C interfaces-and-dispatch.md:L320
+C interfaces-and-dispatch.md:L258
 E 0
 N 0
 H 5b4d8ccbf44936b6c3c5724fcf316ef7001acd109c5f9fdd6bb5868fb5706ae8
@@ -1914,37 +1894,34 @@ T dbg line 14: #Point{x: 3, y: 4} = #Point{x: 3, y: 4}
 T dbg line 15: Status.Pending(7) = Pending(7)
 T dbg line 16: Email("a@b.com") = Email("a@b.com")
 T
-C interfaces-and-dispatch.md:L358
+C interfaces-and-dispatch.md:L296
 E 0
 N 0
 H b7c07a37968384ab9150b8d18ca406fd3d66c61f67e7cbe9947b8e5c238d551c
 T Alice (30)
 T
-C interfaces-and-dispatch.md:L389
+C interfaces-and-dispatch.md:L329
 E 0
 N 0
-H d59ad04725cb4d783d88d6f4bb9d8aa14026593801d2642735e7ac2a2b926600
-T dbg line 10: first_two_sorted([3, 1, 4, 1, 5, 9, 2, 6]) = [1, 1]
-T dbg line 13: first_two_sorted(["banana", "apple", "cherry"]) = ["apple", "banana"]
+H ea8ef614947e9a99dcd42f98516b23bc2b1a41e1b7279e70be24143c0f9d1d78
+T dbg line 19: advance(Counter(10), 5) = Counter(15)
 T
-C interfaces-and-dispatch.md:L453
+C interfaces-and-dispatch.md:L399
 E 0
 N 0
-H f12f79d6ac3b9e6e9d458a8ad753090fa0ec5586b264cfab0cc43d7396a69c9e
-T dbg line 38: score_number(score) = 5
-T dbg line 39: day_number(day) = 14
+H 9afe3396c64f85408f29af4b133f1dc3b8d762a7d343ddc249b9059a2f5b6633
+T dbg line 42: score_number(score) = 5
+T dbg line 43: day_number(day) = 14
+T dbg line 44: plus(Day(10), Days(4)) = Day(14)
 T
-C interfaces-and-dispatch.md:L519
+C interfaces-and-dispatch.md:L476
 E 0
 N 0
-H 780398cfde04da38b9d45f664a194d8c6c30c703dfae9fffc110405a9096adfd
-T dbg line 18: Json.encode(shape) = "{\"firstName\":\"Ada\",\"age\":36}"
-T dbg line 24:
-T   user
-T   |> Json.encode_as()
-T   = "{\"firstName\":\"Ada\",\"age\":36}"
+H b1dff17687b4ca4d94f3abcb5310f919f3e65f1203bbc12d164c021a06bed6e0
+T dbg line 13: text = "{\"firstName\":\"Ada\",\"age\":36}"
+T dbg line 16: user = #User{first_name: "Ada", age: 36}
 T
-C interfaces-and-dispatch.md:L596
+C interfaces-and-dispatch.md:L516
 E 0
 N 0
 H c2c0c10a76f42369643f1823111f1f6495172318975a84270e10dbfc8afc9a19
@@ -1952,14 +1929,14 @@ T dbg line 7: #Point{x: 1, y: 2} == #Point{x: 1, y: 2} = True
 T dbg line 8: #Point{x: 1, y: 2} == #Point{x: 1, y: 3} = False
 T dbg line 9: %{#Point{x: 1, y: 2} => "home"} = %{#Point{x: 1, y: 2} => "home"}
 T
-C interfaces-and-dispatch.md:L651
+C interfaces-and-dispatch.md:L571
 E 0
 N 0
-H c28ec0b0d00be6b0bcb91f15e2b02a82c380db8ca91ea3b083e41c50820a9af3
-T dbg line 8: #Money{amount: 100} < #Money{amount: 250} = True
-T dbg line 11: Iter.sort(ms) = [#Money{amount: 1}, #Money{amount: 2}, #Money{amount: 3}]
+H b8e3e7a8eb176b48aada5ea25ddc84a56562e3d4418ec0a8fcbc5a64b9af7247
+T dbg line 9: #Version{major: 1, minor: 9} < #Version{major: 1, minor: 10} = True
+T dbg line 10: #Version{major: 2, minor: 0} < #Version{major: 1, minor: 10} = False
 T
-C interfaces-and-dispatch.md:L677
+C interfaces-and-dispatch.md:L599
 E 0
 N 0
 H a13f73cc0db59201e1a1ea8d94eb09c1b105cd5dcf56627b6e3cdf1b3224c1c0
@@ -1967,12 +1944,24 @@ T dbg line 10: Severity.Info < Severity.Warning(1) = True
 T dbg line 11: Severity.Warning(9) < Severity.Error(1) = True
 T dbg line 12: Severity.Warning(1) < Severity.Warning(2) = True
 T
-C interfaces-and-dispatch.md:L709
+C interfaces-and-dispatch.md:L631
 E 0
 N 0
 H 7e19a9e585a20e8395616f4f3df7b35f8674d950cf0296b9b7efeb01617df84e
 T dbg line 20: Coin.variants() = [Penny, Nickel, Dime, Quarter]
 T dbg line 21: Coin.variants() |> Iter.map(cents) |> Iter.to_list() = [1, 5, 10, 25]
+T
+C interfaces-and-dispatch.md:L673
+E 0
+N 0
+H 6f47c96660718d8ae0829ad5e2b575de50bde592047b8a353886688e1a27f4f3
+T dbg line 10: sorted = [#User{name: "Ann", age: 41}, #User{name: "Cara", age: 35}]
+T
+C interfaces-and-dispatch.md:L696
+E 0
+N 0
+H 15cdfa28f6cda88b57fafe0e1b3dfbf7c1d6fbbee9a42897ccb6fb3ab309730b
+T dbg line 17: oldest_first = [#User{name: "Bo", age: 41}, #User{name: "Ann", age: 35}, #User{name: "Cara", age: 35}]
 T
 C interfaces-and-dispatch.md:L75
 E 0
@@ -1982,23 +1971,13 @@ T Rex says woof
 T Rex says woof
 T 42
 T
-C interfaces-and-dispatch.md:L751
+C interfaces-and-dispatch.md:L759
 E 0
 N 0
-H 6f47c96660718d8ae0829ad5e2b575de50bde592047b8a353886688e1a27f4f3
-T dbg line 10: sorted = [#User{name: "Ann", age: 41}, #User{name: "Cara", age: 35}]
-T
-C interfaces-and-dispatch.md:L774
-E 0
-N 0
-H 15cdfa28f6cda88b57fafe0e1b3dfbf7c1d6fbbee9a42897ccb6fb3ab309730b
-T dbg line 17: oldest_first = [#User{name: "Bo", age: 41}, #User{name: "Ann", age: 35}, #User{name: "Cara", age: 35}]
-T
-C interfaces-and-dispatch.md:L872
-E 0
-N 0
-H 4407083af216f5bc9252370a3029d7e4c7d86e595014bf4cb3b16dd3c794b4da
-T 53.125
+H 1b4530e286b86a6eb4fbaf9469bc7a0ce7f6c0572572e0a250f21f92c730d11b
+T 21.5 C
+T 70.0 F
+T Celsius(20d)
 T
 C iteration-and-loops.md:L105
 E 0
@@ -2213,17 +2192,18 @@ T dbg line 10: Decimal.format(2.665d, Locale`en-US`, max_fraction: 2, mode: .Hal
 T dbg line 11: Int.format(1234567, Locale`en-US`, grouping: False) = "1234567"
 T dbg line 12: Int.format(7, Locale`en-US`, min_digits: 2) = "07"
 T
-C modules-and-imports.md:L121
+C modules-and-imports.md:L129
 E 0
 N 0
 H 9a92adbc0cee38ef658c71ce1b1bf8c65668f166bfb213644c895ccb1ad07a25
 T 14
 T
-C modules-and-imports.md:L164
+C modules-and-imports.md:L187
 E 0
 N 0
-H 44183eb98184b643dc4025c17090ff82beb162181d4361d7e84ef5b3e7be3ea2
-T content-type
+H 8edb29ad3fa5a82585349eec1056eeb77f2a018f84a67fd640ed9def17226968
+T 42
+T error: user IDs must be positive
 T
 C modules-and-imports.md:L20
 E 0
@@ -2234,20 +2214,19 @@ T 3
 T abcd
 T Ok(2026-05-27)
 T
-C modules-and-imports.md:L212
-E 0
-N 0
-H 8edb29ad3fa5a82585349eec1056eeb77f2a018f84a67fd640ed9def17226968
-T 42
-T error: user IDs must be positive
-T
-C modules-and-imports.md:L404
+C modules-and-imports.md:L375
 E 0
 N 0
 H 902f4d30a6318ad21ab741f67b38666b0049d410161f1b813e69f49ba1e3897a
 T Hello, Ada!
 T
-C modules-and-imports.md:L81
+C modules-and-imports.md:L478
+E 0
+N 0
+H 4407083af216f5bc9252370a3029d7e4c7d86e595014bf4cb3b16dd3c794b4da
+T 53.125
+T
+C modules-and-imports.md:L89
 E 0
 N 0
 H 9a92adbc0cee38ef658c71ce1b1bf8c65668f166bfb213644c895ccb1ad07a25
