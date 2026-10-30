@@ -19,7 +19,8 @@ fn main() {
     dbg 42 + 8
     dbg 10 - 3
     dbg 2 * 21
-    dbg 20 / 4
+    dbg 7 / 2
+    dbg 7 % 2
     dbg -(3 + 4)
     dbg 42 > 10
     dbg True and !False
@@ -31,16 +32,26 @@ fn main() {
 dbg line 2: 42 + 8 = 50
 dbg line 3: 10 - 3 = 7
 dbg line 4: 2 * 21 = 42
-dbg line 5: 20 / 4 = 5
-dbg line 6: -(3 + 4) = -7
-dbg line 7: 42 > 10 = True
-dbg line 8: True and !False = True
-dbg line 9: Int.pow(2, 100) = 1267650600228229401496703205376
+dbg line 5: 7 / 2 = 3
+dbg line 6: 7 % 2 = 1
+dbg line 7: -(3 + 4) = -7
+dbg line 8: 42 > 10 = True
+dbg line 9: True and !False = True
+dbg line 10: Int.pow(2, 100) = 1267650600228229401496703205376
 -->
 
 Arithmetic and comparisons work as in most languages. The logical operators
 are `and`, `or` and `!`. An [`Int`](/reference/int/) is a whole number of any
-size, so arithmetic never overflows.
+size, so arithmetic never overflows. `/` on `Int` drops the remainder,
+rounding toward zero, and `%` gives the remainder. Dividing by zero stops the
+program.
+
+Each arithmetic operator comes from an interface: `+` from
+[`Add`](/reference/add/), `-` from [`Subtract`](/reference/subtract/), `*`
+from [`Multiply`](/reference/multiply/) and `/` from
+[`Divide`](/reference/divide/). The number types implement them. Your own
+types can implement them too, when an operator is the clearest way to write
+the operation.
 
 ## Number literal forms
 
@@ -64,7 +75,7 @@ A number can use `_` to separate digits. `0x` starts a hexadecimal number,
 `0b` a binary one, and `0o` an octal one. `e` writes a number in scientific
 notation.
 
-## Decimal — exact arithmetic
+## Exact arithmetic with `Decimal`
 
 ```nomi-run
 fn main() {
@@ -74,7 +85,7 @@ fn main() {
     // Decimal is exact
     dbg 0.1d + 0.2d == 0.3d
 
-    // Sum four prices to the cent — exactly
+    // Sum four prices
     dbg 19.99d + 5.00d + 2.50d + 0.99d
 }
 
@@ -96,10 +107,11 @@ decimal literal ends in `d`.
 
 `Decimal` has `+`, `-` and `*` but no `/`, since 10 divided by 3 never ends
 in base 10. `Decimal.divide(10d, 3d, 2, RoundingMode.HalfEven)` rounds to the
-number of digits and the rounding you name, and `Decimal.divide_exact(10d, 4d)`
+number of digits and the rounding you name (import
+`std/decimal.RoundingMode` to name one), and `Decimal.divide_exact(10d, 4d)`
 returns `Some(2.5d)`, or `None` when the quotient never ends.
 
-## Strings — interpolation and concatenation
+## String interpolation and concatenation
 
 ```nomi-run
 import std/io
@@ -119,7 +131,7 @@ Hello, Nomi
 -->
 
 `${expr}` inside a string inserts the value of `expr`. `+` joins two
-strings.
+strings, because `String` implements `Add`, the interface behind `+`.
 
 Interpolation turns each value into text with
 [`Display.to_string`](/reference/display/#displayto_string).
@@ -142,14 +154,6 @@ fn main() {
 echo ${HOME} costs $5 #{not a struct}
 -->
 
-Each arithmetic operator comes from an interface: `+` from
-[`Add`](/reference/add/), `-` from [`Subtract`](/reference/subtract/), `*`
-from [`Multiply`](/reference/multiply/) and `/` from
-[`Divide`](/reference/divide/). The number types implement them, and
-`String` implements `Add`, which is how `+` joins strings. Your own types can
-implement them too, when an operator is the clearest way to write the
-operation.
-
 To split text:
 
 - [`String.split`](/reference/strings/#stringsplit) splits at a separator.
@@ -157,29 +161,9 @@ To split text:
   whitespace.
 - [`String.lines`](/reference/strings/#stringlines) splits into lines.
 
-The [`String` reference](/reference/strings/) lists the rest.
-
-`String.split`, `String.contains`, `String.starts_with`,
-`String.ends_with`, `String.replace`, `String.find` and `String.find_all`
-take a [`Matcher`](/reference/matcher/) for the text to look for. A `Matcher` is
-either a plain `String` or a [`Regex`](/typed-literals/#backtick-literals-are-checked-at-compile-time):
-
-```nomi-run
-import std/regex.Regex
-
-fn main() {
-    text = "one, two,three"
-
-    dbg String.split(text, ",")
-    dbg text |> String.split(Regex`,\s*`)
-    dbg String.contains(text, Regex`\d`)
-}
-```
-<!-- expect
-dbg line 6: String.split(text, ",") = ["one", " two", "three"]
-dbg line 7: text |> String.split(Regex`,\s*`) = ["one", "two", "three"]
-dbg line 8: String.contains(text, Regex`\d`) = False
--->
+The [`String` reference](/reference/strings/) lists the rest, and
+[Regular expressions](#regular-expressions) below shows how to split and
+search by a pattern.
 
 ## Text model
 
@@ -267,15 +251,13 @@ dbg line 14:
 -->
 
 To classify a codepoint, ask `Codepoint`:
-[`is_letter`](/reference/code_points/#codepointletter),
-[`is_whitespace`](/reference/code_points/#codepointwhitespace),
-[`is_upper`](/reference/code_points/#codepointupper) and
-[`is_lower`](/reference/code_points/#codepointlower) follow Unicode, so `é` and
-`ж` are letters. [`is_digit`](/reference/code_points/#codepointdigit) and
-[`to_digit`](/reference/code_points/#codepointto_digit) accept only ASCII `0`
-to `9`, which is what a phone number or a checksum means. A function that
-answers a `Bool` is named `is_` for a state, as these are, or for the verb it
-is, as `String.contains` is.
+[`is_letter`](/reference/code_points/#codepointis_letter),
+[`is_whitespace`](/reference/code_points/#codepointis_whitespace),
+[`is_upper`](/reference/code_points/#codepointis_upper) and
+[`is_lower`](/reference/code_points/#codepointis_lower) follow Unicode, so `é`
+and `ж` are letters. [`is_digit`](/reference/code_points/#codepointis_digit)
+and [`to_digit`](/reference/code_points/#codepointto_digit) accept only ASCII
+`0` to `9`, which is what a phone number or a checksum means.
 
 ```nomi-run
 fn main() {
@@ -317,7 +299,7 @@ more than one Unicode form, and two such strings are not equal. Before
 comparing text from different sources, put both in the same form with
 [`String.normalize`](/reference/strings/#stringnormalize).
 
-## Bytes — binary data
+## Binary data with `Bytes`
 
 ```nomi-run
 import std/io
@@ -422,15 +404,13 @@ as ``Regex`\d+` ``, so its backslashes stay as written. The compiler checks
 the pattern, so ``Regex`[` `` is an error before the program runs
 ([Typed Literals](/typed-literals/#backtick-literals-are-checked-at-compile-time) explains how).
 
-A `Regex` is a [`Matcher`](/reference/matcher/), so the `String` functions
-above take one where they take a plain string: `String.contains` tests for
-a match, `String.find` returns the first, `String.find_all` returns every
-one, and `String.split` and `String.replace` split and replace around them.
-`String.captures` returns the text each group in parentheses matched in the
-first match, `None` for a group that took no part, and `String.captures_all`
-does the same for every match. `String.replace` takes its replacement
-literally, and `Regex.replace_all` reads `$1`, `$2` and so on in it as the
-groups' text:
+`String.split`, `String.contains`, `String.starts_with`,
+`String.ends_with`, `String.replace`, `String.find` and `String.find_all`
+take a [`Matcher`](/reference/matcher/) for the text to look for: a plain
+`String` or a `Regex`. `String.find` returns the first match and
+`String.find_all` every one. `String.captures` returns the text each group in
+parentheses matched. `Regex.replace_all` reads `$1`, `$2` in the replacement
+as the groups' text; `String.replace` does not:
 
 ```nomi-run
 import std/regex.Regex
@@ -468,8 +448,8 @@ dbg line 17: String.find_all(text, orders) = ["Order 1042", "order 977"]
 A pattern built from a value is written in double quotes, as
 `Regex"(?i)${word} \\d+"` (`(?i)` ignores case). The compiler can't check
 it, since the value is known only when the program runs, so it is a
-`Result` that you unwrap with `?` or `case`. Inside double quotes a backslash starts an escape, so the
-pattern's `\d` is written `\\d`.
+`Result` that you unwrap with `?` or `case`. Inside double quotes a backslash
+starts an escape, so the pattern's `\d` is written `\\d`.
 
 [Collections](/collections/) is next. It puts these values into lists, maps
 and sets.

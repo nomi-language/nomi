@@ -1008,8 +1008,9 @@ import {
 ```
 
 Several names from one path go in one selector list,
-`import std/calendar.{Date, Months}`; `fmt` merges separate selections of the
-same path into that form.
+`import std/calendar.{Date, Months}`. `fmt` merges separate `import` lines of
+the same path into that form, but not two entries of one `import { ... }`
+block; merge those by hand.
 
 Use `self` only when you need both an owner (a file or an enum type) and
 selected children from it. `self` inside an owner selector binds the owner as
