@@ -3414,7 +3414,7 @@ Nomi has two iteration mechanisms: **stdlib higher-order functions** for collect
 
 ### Collection Iteration
 
-**Every generic iteration op is an `Iter` owner function** over any `Iter<T>`: `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.each`, `Iter.find`, `Iter.count`, `Iter.sort`, `Iter.reverse`, and the rest. The adapters (`map`/`filter`/`take`/`drop`/`flat_map`/…) are **lazy** — they return new iterators that fuse, building no intermediate collection. The terminals (`reduce`/`each`/`find`/`any`/`all`/`is_empty`/`count`/`sort`/…) and materializers (`to_list`/`to_vector`/`to_set`/`to_map`/`reverse`) **consume** the iterator. There are no eager collection-adapter functions: to get a container back from a chain, append an explicit materialize step. An `Iter<String>` is joined into one `String` with `String.join`.
+**Every generic iteration op is an `Iter` owner function** over any `Iter<T>`: `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.each`, `Iter.find`, `Iter.count`, `Iter.sort`, `Iter.reverse`, and the rest. The adapters (`map`/`filter`/`reject`/`take`/`drop`/`flat_map`/…) are **lazy** — they return new iterators that fuse, building no intermediate collection. The terminals (`reduce`/`each`/`find`/`any`/`all`/`is_empty`/`count`/`sort`/…) and materializers (`to_list`/`to_vector`/`to_set`/`to_map`/`reverse`) **consume** the iterator. There are no eager collection-adapter functions: to get a container back from a chain, append an explicit materialize step. An `Iter<String>` is joined into one `String` with `String.join`.
 
 ```nomi
 // transform (lazy — materialize with Iter.to_list)

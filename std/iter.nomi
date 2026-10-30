@@ -795,6 +795,18 @@ impl Iter<T> {
         #Seq{run: fn yield: (T) -> Bool -> filter_each(source, pred, yield)}
     }
 
+    /// Lazy: drops the elements where `pred` returns true and keeps the rest,
+    /// the opposite of `Iter.filter`.
+    ///
+    /// The reject of an infinite source is infinite even if nothing is kept.
+    //
+    //! assert [1, 2, 3, 4] |> Iter.reject(&(&1 > 2)) |> Iter.to_list() == [1, 2]
+    //! assert Iter.from(0) |> Iter.reject(&(&1 % 2 == 0)) |> Iter.is_infinite()
+    //
+    pub fn reject<T>(source: Iter<T>, pred: (T) -> Bool) -> Iter<T> {
+        Iter.filter(source, fn item -> !pred(item))
+    }
+
     /// Lazy: skips the first `n` elements of `source`.
     //
     //! assert [1, 2, 3, 4] |> Iter.drop(2) |> Iter.to_list() == [3, 4]
