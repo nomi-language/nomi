@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 629
-declared-cases 3600
+declared-cases 3601
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -592,8 +592,8 @@ T test result: ok. 4 passed, 0 failed
 T
 C 04-scalars-and-text/ints_test.nomi
 E 0
-N 12
-H 806f8c139f4956ec843f54901ddc447f0221e2e4ce01d68007a2b47cd353c27a
+N 13
+H a7aa7bd86c43abf7481faab315a0999a95c873027b2b29b92a054038e7c270b6
 T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: ints convert to floats
 T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: non-zero refinement validates divisors
 T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: non-zero integers make division total
@@ -606,7 +606,8 @@ T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: positive integers can be
 T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: positive refinement rejects zero divisors
 T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: int abs and sign
 T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: int min and max
-T test result: ok. 12 passed, 0 failed
+T ok <root>/tests/04-scalars-and-text/ints_test.nomi :: the / operator divides by a non-zero integer
+T test result: ok. 13 passed, 0 failed
 T
 C 04-scalars-and-text/matcher_test.nomi
 E 0

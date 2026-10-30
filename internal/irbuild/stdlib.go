@@ -2780,10 +2780,26 @@ func (g *gen) stdlibImplOf(key string, recv kind, params ...kind) *stdFunc {
 
 // stdlibOperatorFor is the shared binary-operator selection. Decimal arithmetic
 // belongs to its primitive implementation, ahead of stdlib dispatch.
+//
+// A scalar left operand (`Int`, `Float`) at its own kind is native
+// arithmetic and answers nil here. At another right-hand kind it is std's
+// impl for that pair or nothing: `7 / d` with `d: NonZeroInt` is `impl
+// Divide<NonZeroInt, Int> for Int`, the body `Int.divide(7, d)` calls.
 func (g *gen) stdlibOperatorFor(op string, left, right kind) *stdFunc {
 	key, known := stdOperatorIfaces[op]
-	if !known || left.def == nil || (isDecimalKind(left) && isDecimalKind(right)) {
+	if !known || (isDecimalKind(left) && isDecimalKind(right)) {
 		return nil
+	}
+	if left.def == nil {
+		if g.std == nil || left == right || left == kindInvalid || right == kindInvalid {
+			return nil
+		}
+		params := []kind{left, right}
+		f := stdPick(g.std.byIface[key][left], params)
+		if f == nil || f.why != "" || !sameParamKinds(f.params, params) {
+			return nil
+		}
+		return f
 	}
 	return g.stdlibImplOf(key, left, left, right)
 }
