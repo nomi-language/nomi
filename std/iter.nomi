@@ -49,7 +49,10 @@
 //#
 //# Iterables in Nomi are replayable: binding `x = Iter.map(xs, f)` and
 //# consuming `x` multiple times yields consistent results, because a source
-//# walks itself from a value it never mutates.
+//# walks itself from a value it never mutates. A stream's iterators
+//# (`Reader.lines`, `Reader.chunks`, `io.lines`) are the exception: they read
+//# the stream as they run, so a second run carries on where the first
+//# stopped.
 //#
 //# `Iter` also hosts `loop`, the state-threading repetition primitive —
 //# it takes no collection, but its callback speaks the same `break`/`continue`
@@ -93,7 +96,8 @@ import {
 ///
 /// Because `each_while` reads a collection it never mutates, Nomi iterators are
 /// replayable — driving the same iterator binding twice yields the same
-/// sequence.
+/// sequence. A stream's iterators (`Reader.lines`) read the stream as they
+/// run, and are not.
 ///
 /// Built-in types like `List`, `Map`, `String`, and ranges over `Discrete`
 /// values (`Int`, `Codepoint`) already implement `Iter`, so the operations

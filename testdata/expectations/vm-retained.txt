@@ -3399,8 +3399,6 @@ std/fs.nomi:create_dir default 2	ran
 std/fs.nomi:create_symlink	ran
 std/fs.nomi:current_dir	ran
 std/fs.nomi:decoded	ran
-std/fs.nomi:each_chunk	ran
-std/fs.nomi:each_line	ran
 std/fs.nomi:exists	ran
 std/fs.nomi:glob	ran
 std/fs.nomi:glob_split	ran

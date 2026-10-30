@@ -100,7 +100,7 @@ func (bl *irScalarBuilder) stdUnretainedPlan(f *stdFunc) *irQualPlan {
 		irDeclineNote(why)
 		return nil
 	}
-	if len(inst.view.params) != len(f.params) || inst.view.result != f.result {
+	if len(inst.view.params) != len(f.params) || (inst.view.result != f.result && f.why != stdIterResultWhy) {
 		return nil
 	}
 	for i, k := range f.params {
@@ -108,7 +108,7 @@ func (bl *irScalarBuilder) stdUnretainedPlan(f *stdFunc) *irQualPlan {
 			return nil
 		}
 	}
-	return &irQualPlan{token: f, name: f.key, result: f.result, sym: inst.sym}
+	return &irQualPlan{token: f, name: f.key, result: inst.view.result, sym: inst.sym}
 }
 
 // irStdSiblingSym is the declaration symbol of a same-module stdlib body that

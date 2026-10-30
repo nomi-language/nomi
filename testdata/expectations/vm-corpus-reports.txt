@@ -121,6 +121,7 @@
 13-iterators-and-pipes/maybe_iter_test.nomi
 13-iterators-and-pipes/min_max_test.nomi
 13-iterators-and-pipes/pipe_lambda_test.nomi
+13-iterators-and-pipes/reader_iter_test.nomi
 13-iterators-and-pipes/scan_map_reduce_test.nomi
 13-iterators-and-pipes/sort_keys_test.nomi
 13-iterators-and-pipes/string_iterators_test.nomi

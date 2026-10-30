@@ -6,7 +6,7 @@ import {
     int.Int
     iter.Iter
     maybe.Maybe.{self, None, Some}
-    results.Result
+    results.Result.{self, Err, Ok}
     strings.String
     unit.Unit
 }
@@ -239,6 +239,32 @@ pub host fn ewrite<T>(value: T) -> Unit where T: Display
 //
 pub host fn read_line() -> Result<Maybe<String>, Error>
 
+/// Each line of standard input, as `io.read_line` reads them:
+/// `Reader.lines(io.stdin)`, from the same buffer. It reads as it runs, so
+/// a loop over it handles each line before the next is read, and it runs
+/// once: a second run carries on from where the input is. Inside
+/// `io.capture` it reads the capture's input.
+///
+/// ```nomi
+/// io.lines()
+/// |> Iter.each(fn line -> {
+///     case line {
+///         Ok(text) -> io.print(String.uppercase(text))
+///         Err(e) -> io.eprint(e)
+///     }
+/// })
+/// ```
+//! run = capture("one\ntwo\n", fn -> {
+//!     first = read_line()
+//!     #(first, Result.collect(lines()))
+//! })
+//!
+//! assert run.value == #(Result.Ok(Some("one")), Result.Ok(["two"]))
+//
+pub fn lines() -> Iter<Result<String, Error>> {
+    Reader.lines(stdin)
+}
+
 /// A stream bytes are read from. Standard input is one (`io.stdin`). A
 /// `Reader` is a value that names something outside the program: the value
 /// never changes, and reading it moves the stream it names on.
@@ -354,6 +380,71 @@ impl Reader {
     //! assert Reader.read_all_text(bad) == Result.Err(#Error.InvalidText{path: "<bytes>", offset: 2})
     //
     pub host fn read_all_text(r: Reader) -> Result<String, Error>
+
+    /// Each line left in the stream, without its `\n` and a `\r` before it,
+    /// as `Reader.read_line` reads them. The iterator reads `r` as it runs,
+    /// so it runs once: a second run carries on from where the stream is,
+    /// which after a run to the end yields nothing. A failure (a line that
+    /// is not UTF-8, a read that fails) is an item, and the last one. A
+    /// consumer that stops early leaves the rest of the stream unread, and
+    /// the reader open. `fs.lines(path)` opens the file on each run, so it
+    /// can run again.
+    ///
+    /// ```nomi
+    /// count = Reader.lines(r) |> Iter.count()
+    /// ```
+    //! r = Reader.from_text("pear\r\napple")
+    //! each = Reader.lines(r)
+    //!
+    //! assert Result.collect(each) == Ok(["pear", "apple"])
+    //! assert Iter.to_list(each) == []
+    //!
+    //! bad = Reader.from_bytes(Bytes.concat(String.to_bytes("ok\n"), Bytes.from_list([255, 10, 65])))
+    //!
+    //! assert Iter.to_list(Reader.lines(bad)) == [
+    //!     Ok("ok"),
+    //!     Err(#Error.InvalidText{path: "<bytes>", offset: 0}),
+    //! ]
+    //
+    pub fn lines(r: Reader) -> Iter<Result<String, Error>> {
+        Iter.repeat(r)
+        |> Iter.scan(fn _: Result<String, Error> = Ok(""), reader -> {
+            case Reader.read_line(reader) {
+                Ok(Some(line)) -> Ok(line)
+                Ok(None) -> break
+                Err(e) -> break Err(e)
+            }
+        })
+    }
+
+    /// The rest of the stream in pieces of at most `size` bytes, as
+    /// `Reader.read` reads them. Like `Reader.lines`, it reads `r` as it
+    /// runs, so it runs once, and a failure is the last item.
+    ///
+    /// ```nomi
+    /// sizes =
+    ///     Reader.chunks(r, size: 4096)
+    ///     |> Iter.map(fn chunk -> Result.map(chunk, Bytes.length))
+    ///     |> Result.collect()
+    /// ```
+    //! r = Reader.from_text("abcde")
+    //!
+    //! assert Result.collect(Reader.chunks(r, size: 2)) == Ok([
+    //!         String.to_bytes("ab"),
+    //!         String.to_bytes("cd"),
+    //!         String.to_bytes("e"),
+    //!     ])
+    //
+    pub fn chunks(r: Reader, size: Int = 65536) -> Iter<Result<Bytes, Error>> {
+        Iter.repeat(r)
+        |> Iter.scan(fn _: Result<Bytes, Error> = Ok(String.to_bytes("")), reader -> {
+            case Reader.read(reader, max: size) {
+                Ok(Some(chunk)) -> Ok(chunk)
+                Ok(None) -> break
+                Err(e) -> break Err(e)
+            }
+        })
+    }
 
     /// Copies everything left in `r` into `w` and answers how many bytes it
     /// copied. It reads and writes a chunk at a time, so a large file never

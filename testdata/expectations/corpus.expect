@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 635
-declared-cases 3662
+records 636
+declared-cases 3666
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -744,8 +744,8 @@ T test result: ok. 9 passed, 0 failed
 T
 C 04-scalars-and-text/strings_test.nomi
 E 0
-N 19
-H 937c8f0f1166acf9bc694ba89fde4d8301f16ea3fc88cc22167baae8ad73cae0
+N 15
+H ecbd4105f738fdb0a924f4e1cd72b86e0a5efdb8b64dd017451727c54d092c0f
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: strings report length containment and slices
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: strings join and split text
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: strings expose bytes, graphemes, and codepoints
@@ -755,17 +755,13 @@ T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: strings parse signed 
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: grapheme transforms materialize back to strings
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: normalization is explicit before byte-based equality
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: join reads any iterator of strings and defaults to no separator
-T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: captures gives the groups of the first match as a tuple, without the whole match
-T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: a group a match can leave out is a Maybe, and an empty one is Some("")
-T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: one group is its text, and a pattern with none answers Unit
-T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: a pattern whose every group is named gives a struct
-T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: a regex compiled while the program runs lists its groups
-T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: a typed regex passes through a generic function
-T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: captures_all gives the groups of every match, left to right
+T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: captures lists the groups of the first match, without the whole match
+T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: a group that does not take part is None, and an empty one is Some("")
+T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: captures_all lists the groups of every match, left to right
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: captures work over Unicode text
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: captures_all finds the matches find_all finds
 T ok <root>/tests/04-scalars-and-text/strings_test.nomi :: a carriage return is written \r in a string and in its Debug
-T test result: ok. 19 passed, 0 failed
+T test result: ok. 15 passed, 0 failed
 T
 C 04-scalars-and-text/words_and_lines_test.nomi
 E 0
@@ -2487,6 +2483,20 @@ T ok <root>/tests/13-iterators-and-pipes/pipes_test.nomi :: partial applications
 T ok <root>/tests/13-iterators-and-pipes/pipes_test.nomi :: bare dbg pipe stages inspect and pass through the previous value
 T ok <root>/tests/13-iterators-and-pipes/pipes_test.nomi :: pipes into dispatch functions preserve interface dispatch
 T test result: ok. 4 passed, 0 failed
+T
+C 13-iterators-and-pipes/reader_iter_test.nomi
+E 0
+N 8
+H 4c54830c451c7a4bb9b8c8b865476508c8aba091d7512b047295864bb18224e1
+T ok <root>/tests/13-iterators-and-pipes/reader_iter_test.nomi :: a reader over text yields its lines
+T ok <root>/tests/13-iterators-and-pipes/reader_iter_test.nomi :: the lines of a reader stop where a consumer stops
+T ok <root>/tests/13-iterators-and-pipes/reader_iter_test.nomi :: a second run carries on from where the stream is
+T ok <root>/tests/13-iterators-and-pipes/reader_iter_test.nomi :: chunks round-trip through from_chunks
+T ok <root>/tests/13-iterators-and-pipes/reader_iter_test.nomi :: a failing reader's error is the only item
+T ok <root>/tests/13-iterators-and-pipes/reader_iter_test.nomi :: a reader that fails after a line yields the line, then the error
+T ok <root>/tests/13-iterators-and-pipes/reader_iter_test.nomi :: io.lines reads the capture's input after io.read_line
+T ok <root>/tests/13-iterators-and-pipes/reader_iter_test.nomi :: io.lines hands over each line before it reads the next
+T test result: ok. 8 passed, 0 failed
 T
 C 13-iterators-and-pipes/scan_map_reduce_test.nomi
 E 0

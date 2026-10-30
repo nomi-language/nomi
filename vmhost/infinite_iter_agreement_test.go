@@ -89,6 +89,10 @@ var infiniteIterCases = []infiniteIterCase{
 	}, false},
 	{"take", []string{"Iter.take"}, pipe("Iter.from(0)", " |> Iter.take(3) |> Iter.to_list()"), false},
 	{"take_while", []string{"Iter.take_while"}, pipe("Iter.from(0)", " |> Iter.take_while(&(&1 < 3)) |> Iter.to_list()"), false},
+	// A reader's lines and chunks end with the stream, though each is
+	// built over an endless `Iter.repeat`.
+	{"Reader.lines", []string{"Reader.lines"}, pipe(`Reader.lines(Reader.from_text("a\nb"))`, " |> Iter.to_list()"), false},
+	{"Reader.chunks", []string{"Reader.chunks"}, pipe(`Reader.chunks(Reader.from_text("abc"), size: 2)`, " |> Iter.count()"), false},
 	// Terminals that must reach the end.
 	{"to_list", []string{"Iter.to_list"}, pipe("Iter.repeat(1)", " |> Iter.to_list()"), true},
 	{"to_vector", []string{"Iter.to_vector"}, pipe("Iter.from(0)", " |> Iter.to_vector()"), true},
@@ -170,6 +174,9 @@ func infiniteIterProgram(expr string) string {
 	src := strings.Replace(infiniteIterMain, "EXPR", expr, 1)
 	if strings.Contains(expr, "Task.") {
 		src = "import std/tasks.Task\n\n" + src
+	}
+	if strings.Contains(expr, "Reader.") {
+		src = "import std/io.Reader\n\n" + src
 	}
 	return src
 }

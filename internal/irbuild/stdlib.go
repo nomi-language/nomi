@@ -1809,11 +1809,16 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 		}
 	}
 	f.arityMin = len(params)
+	iterResult := false
 	if ret != nil {
 		f.result = stdTypeKind(ret, anchors)
 		// kindInvalid: no-position — classifies a stdlib declaration into f.why; no Nomi position.
 		if f.result == kindInvalid {
-			blocked = true
+			if fd != nil && fd.Body != nil && returnsIter(fd) && !blocked {
+				iterResult = true
+			} else {
+				blocked = true
+			}
 		}
 	}
 	c := &stdCandidate{f: f, fd: fd, sib: recv + "." + name}
@@ -1830,6 +1835,8 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 		f.why = "stdlib generic function"
 	case blocked:
 		f.why = "stdlib function outside the scalar subset"
+	case iterResult:
+		f.why = stdIterResultWhy
 	case fd == nil && defaulted > 0:
 		// A `host fn` whose declared default THIS BUILDER MAY NOT READ, and the
 		// reason is which side owns the value.

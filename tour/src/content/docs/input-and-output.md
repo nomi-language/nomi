@@ -357,24 +357,24 @@ writing anywhere in a file, such as a record in the middle of a database
 file, `fs.with_file` opens it as an [`io.File`](/reference/io/#file), whose
 `File.read_at`, `File.write_at` and `File.seek` take a position in bytes.
 
-Standard input is a stream too, but one that can be read only once, so it
-is not an `Iter`. `io.stdin` is a `Reader`, so a function that takes a
-`Reader` reads standard input, a file or text alike:
+Standard input is a stream too. `io.stdin` is a `Reader`, so a function
+that takes a `Reader` reads standard input, a file or text alike.
+`Reader.lines(r)` is a reader's lines as an `Iter`, read as the iterator
+runs, so unlike `fs.lines` it runs only once. `io.lines()` is the lines of
+standard input:
 
 ```nomi-run
 import std/io.{self, Reader}
 
-fn count_lines(r: Reader, count: Int) -> Result<Int, io.Error> {
-    case Reader.read_line(r)? {
-        Some(_) -> count_lines(r, count + 1)
-        None -> Ok(count)
-    }
+fn count_lines(r: Reader) -> Result<Int, io.Error> {
+    lines = Reader.lines(r) |> Result.collect()?
+    Ok(Iter.count(lines))
 }
 
 fn main() {
-    run = io.capture("one\ntwo\nthree\n", fn -> count_lines(io.stdin, 0))
+    run = io.capture("one\ntwo\nthree\n", fn -> count_lines(io.stdin))
     io.print(run.value)
-    io.print(count_lines(Reader.from_text("a\nb"), 0))
+    io.print(count_lines(Reader.from_text("a\nb")))
 }
 ```
 <!-- expect
