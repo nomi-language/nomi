@@ -64,6 +64,8 @@ hidden parameter.
 
 Each impl writes its own type in place of `self`. The parameter's name doesn't
 have to match: the interface says `animal`, and the impls say `d` and `c`.
+Every other parameter keeps the interface's name, since a caller can pass it by
+name. An impl that doesn't use one writes `_ = name` in its body.
 
 ## Qualified call shapes
 
