@@ -1307,7 +1307,10 @@ pointing at the other group, which moves it there; a group a move empties
 closes. The split lasts while the page is open. The output's header has an
 arrow that moves it below the code, across both groups but beside the file
 tree, and back (`outPlaceButton`); that choice and the panes' sizes last for
-the visit. Plain ` ```nomi `
+the visit. A block that is a solution and its test (two Nomi files, one
+declaring tests) opens the first time, in a large view at least 1100px wide,
+with the two side by side and, until the reader picks a side, the output
+below (`pairedFiles`). Plain ` ```nomi `
 blocks are highlighted only. Highlighting,
 hovers and runs happen client-side with the same grammar, queries, analyzer
 and VM the editor uses (compiled to wasm).

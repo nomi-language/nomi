@@ -771,13 +771,16 @@ function openModal(widget, opener) {
   }
   const place = head ? outPlaceButton(widget) : null;
   if (place) head.append(place);
-  widget.classList.toggle("nomi-out-below", outBelow());
   m.current = { widget, placeholder, opener, restoreScroll, live, liveHome, place };
   document.documentElement.classList.add("nomi-modal-open");
   m.dialog.showModal();
-  // The bars measure the panes, so they go in once the dialog is shown.
-  addSplitters(widget);
+  // The editor's split, the output's place and then the bars, which measure
+  // the panes, go in once the dialog is shown.
   widget.onModalOpen?.();
+  const chosen = outPlace();
+  widget.classList.toggle("nomi-out-below", chosen ? chosen === "below" : !!widget.pairedFiles?.());
+  place?.refresh();
+  addSplitters(widget);
   restoreScroll();
   const editor = focused?.matches("textarea")
     ? focused
@@ -808,15 +811,17 @@ function closeModal() {
 // --- the output's place in the large view ---
 
 // The output sits right of the code or below it, as the reader last chose,
-// kept for the rest of the visit like the pane sizes. Below, it spans the
-// code (both groups of a split editor) but not the file tree. A narrow
-// screen always stacks it, so the button hides there.
+// kept for the rest of the visit like the pane sizes. Until the reader
+// chooses, it sits on the right, except below a solution and its test
+// opened side by side (pairedFiles in splitPanes). Below, it spans the code
+// (both groups of a split editor) but not the file tree. A narrow screen
+// always stacks it, so the button hides there.
 const OUT_PLACE_KEY = "nomi-out-place";
-function outBelow() {
+function outPlace() {
   try {
-    return sessionStorage.getItem(OUT_PLACE_KEY) === "below";
+    return sessionStorage.getItem(OUT_PLACE_KEY);
   } catch {
-    return false;
+    return null;
   }
 }
 function outPlaceButton(widget) {
@@ -841,7 +846,7 @@ function outPlaceButton(widget) {
     addSplitters(widget);
     show();
   });
-  show();
+  btn.refresh = show;
   return btn;
 }
 
@@ -1183,9 +1188,37 @@ function splitPanes(widget, main, bar, editors, panes, first) {
     });
   };
 
+  // pairedFiles answers whether the block is a solution and its test: two
+  // Nomi files besides any setup file, one of which declares tests, in a
+  // large view wide enough to show each at about 70 columns. The large view
+  // opens such a block the first time with the solution on the left and the
+  // test on the right, and the output below them.
+  const PAIRED_MIN_WIDTH = 1100;
+  const paired = () => {
+    const code = panes.map((p, j) => j).filter((j) => !isSetupFile(panes[j].file.name));
+    if (code.length !== 2 || !code.every((j) => panes[j].file.name.endsWith(".nomi"))) return null;
+    const tests = code.filter((j) => /^(test|group)\s/m.test(panes[j].ta.value));
+    if (tests.length !== 1) return null;
+    if (widget.getBoundingClientRect().width < PAIRED_MIN_WIDTH) return null;
+    return { solution: code.find((j) => j !== tests[0]), test: tests[0] };
+  };
+  widget.pairedFiles = () => side === "right" && !!paired();
+  let opened = false;
+
   // Leaving the large view puts every file back in one group and keeps the
   // split, which the large view opens with again.
   widget.onModalOpen = () => {
+    const first = !opened;
+    opened = true;
+    const pair = first && !kept ? paired() : null;
+    if (pair) {
+      build("right");
+      second = [pair.test];
+      b = pair.test;
+      a = pair.solution;
+      render();
+      return;
+    }
     if (!kept) return;
     const k = kept;
     kept = null;
