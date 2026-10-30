@@ -1762,8 +1762,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 		// keeps parsing. Otherwise we leave the COMMENT in place so the
 		// statement-level trailing-comment logic can attach it.
 		if p.peek().Type == token.COMMENT {
-			next := p.peekAt(1).Type
-			if infixPrecedence(next) >= minPrec {
+			if p.pos+1 < len(p.tokens) && p.infixPrecedenceAt(p.pos+1) >= minPrec {
 				// Mid-expression COMMENT tokens between infix operators attach
 				// as TRAILING trivia so formatters can emit them after the
 				// corresponding step (e.g. mid-pipe trailing comments:
@@ -1839,7 +1838,11 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 		if p.atOrOperatorSpelledBars(tok) {
 			return nil, errorAt(tok.Line, tok.Col, "Nomi spells logical or `or`: write `a or b`, not `a || b`")
 		}
-		prec := infixPrecedence(tok.Type)
+		shr := p.shiftRightAt(p.pos)
+		if !shr && tok.Type == token.GT && p.adjacentGTs(p.pos) && p.prevLine() == tok.Line {
+			return nil, errorAt(tok.Line, tok.Col, "Nomi spells shift right `>>>`: write `a >>> n`, not `a >> n`")
+		}
+		prec := p.infixPrecedenceAt(p.pos)
 		if prec < minPrec || p.percentOpensLiteral(0) {
 			// `%{` and `%[` written together open a map or set; after an
 			// operand they are not the remainder operator.
@@ -1911,7 +1914,13 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 			left = right
 
 		default:
+			op := tok.Lexeme
 			p.advance()
+			if shr {
+				p.advance()
+				p.advance()
+				op = ">>>"
+			}
 			// Left-associative: use prec+1 for the right operand.
 			right, err := p.parseExprWithPipeStop(prec+1, stopAtPipe)
 			if err != nil {
@@ -1924,7 +1933,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 			}
 			left = &ast.Binary{
 				Left:  left,
-				Op:    tok.Lexeme,
+				Op:    op,
 				Right: right,
 				Line:  tok.Line,
 				Col:   tok.Col,
@@ -2674,6 +2683,14 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		}
 		return &ast.Unary{Op: "-", Right: right, Line: tok.Line, Col: tok.Col}, nil
 
+	case token.BIT_NOT:
+		p.advance()
+		right, err := p.parseExpr(prefixPrecedence)
+		if err != nil {
+			return nil, err
+		}
+		return &ast.Unary{Op: "~~~", Right: right, Line: tok.Line, Col: tok.Col}, nil
+
 	case token.UNDERSCORE:
 		// `_` is a discard name; read as a value it is the checker's
 		// error, which says a placeholder is written `&1`.
@@ -3290,16 +3307,53 @@ func (p *Parser) skipSeparatorsOnly() {
 
 // Precedence table:
 //
-//	or           = 2
-//	and          = 3
-//	== !=        = 4
-//	< > <= >=    = 5
-//	|>           = 6
-//	.. ..=       = 7
-//	+ -          = 8
-//	* / %        = 9
-//	unary ! -    = 10
+//	or                    = 2
+//	and                   = 3
+//	== !=                 = 4
+//	< > <= >=             = 5
+//	|>                    = 6
+//	.. ..=                = 7
+//	+ - ||| ^^^           = 8
+//	* / % &&& <<< >>>     = 9
+//	unary ! - ~~~         = 10
+//
+// The bitwise operators sit where Go puts them: `&&&` and the shifts with
+// `*`, `|||` and `^^^` with `+`, so `x &&& mask == 0` is `(x &&& mask) == 0`
+// and `hi <<< 8 ||| lo` is `(hi <<< 8) ||| lo`.
 const prefixPrecedence = 10
+
+// shiftRightAt reports whether the tokens from i are `>>>`: three `>` on one
+// line with nothing between them. The lexer leaves each `>` its own token,
+// so the `>>>` that closes three nested type argument lists
+// (`List<List<List<Int>>>`) needs no splitting; after an operand, the
+// expression parser joins them into the shift.
+func (p *Parser) shiftRightAt(i int) bool {
+	if i+2 >= len(p.tokens) {
+		return false
+	}
+	a, b, c := p.tokens[i], p.tokens[i+1], p.tokens[i+2]
+	return a.Type == token.GT && b.Type == token.GT && c.Type == token.GT &&
+		a.Line == b.Line && b.Line == c.Line && b.Col == a.Col+1 && c.Col == b.Col+1
+}
+
+// adjacentGTs reports whether the tokens from i are two `>` written
+// together, `>>`: the C-family shift, which Nomi spells `>>>`.
+func (p *Parser) adjacentGTs(i int) bool {
+	if i+1 >= len(p.tokens) {
+		return false
+	}
+	a, b := p.tokens[i], p.tokens[i+1]
+	return a.Type == token.GT && b.Type == token.GT && a.Line == b.Line && b.Col == a.Col+1
+}
+
+// infixPrecedenceAt is the precedence of the infix operator starting at
+// token i, `>>>` included.
+func (p *Parser) infixPrecedenceAt(i int) int {
+	if p.shiftRightAt(i) {
+		return infixPrecedence(token.STAR)
+	}
+	return infixPrecedence(p.tokens[i].Type)
+}
 
 // tryOperandPrecedence is the minimum infix precedence consumed by the
 // operand of a prefix `?`. It sits just above `*`/`/`/`%` (STAR, 9) and
@@ -3320,6 +3374,7 @@ func canStartRangeOperand(tt token.TokenType) bool {
 		token.COMMA, token.SEMICOLON, token.NEWLINE, token.EOF,
 		token.COLON, token.PIPE, token.AND, token.OR,
 		token.EQEQ, token.BANGEQ, token.LT, token.GT, token.LTEQ, token.GTEQ,
+		token.BIT_AND, token.BIT_OR, token.BIT_XOR, token.SHL,
 		token.DOTDOT, token.DOTDOTEQ,
 		token.COMMENT, token.BLANK_LINE:
 		return false
@@ -3344,9 +3399,9 @@ func infixPrecedence(tt token.TokenType) int {
 	// `(1..5) == (1..5)`.
 	case token.DOTDOT, token.DOTDOTEQ:
 		return 7
-	case token.PLUS, token.MINUS:
+	case token.PLUS, token.MINUS, token.BIT_OR, token.BIT_XOR:
 		return 8
-	case token.STAR, token.SLASH, token.PERCENT:
+	case token.STAR, token.SLASH, token.PERCENT, token.BIT_AND, token.SHL:
 		return 9
 	case token.LPAREN:
 		return 11

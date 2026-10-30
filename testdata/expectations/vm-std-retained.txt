@@ -25,6 +25,10 @@ bool.nomi:True.equal	ran
 bool.nomi:True.hash	ran
 bool.nomi:True.inspect	ran
 bool.nomi:True.to_string	ran
+bytes.nomi:Byte.BitwiseAnd<Byte, Byte>.bitwise_and	ran
+bytes.nomi:Byte.BitwiseNot<Byte>.bitwise_not	ran
+bytes.nomi:Byte.BitwiseOr<Byte, Byte>.bitwise_or	ran
+bytes.nomi:Byte.BitwiseXor<Byte, Byte>.bitwise_xor	ran
 bytes.nomi:Byte.equal	ran
 bytes.nomi:Byte.hash	ran
 bytes.nomi:Byte.inspect	ran

@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
 records 52
-declared-cases 600
+declared-cases 605
 failing 0
 C assertions
 E 0
@@ -26,9 +26,13 @@ H c38eff71742a56683ebc1beaadb1f546559e2f2ee154e3040c583e73d9c11969
 T ok enum Bool
 C bytes
 E 0
-N 16
-H 5e9ef14ee966025cfaf2aaad23d21f895b2d785b47c8a2268f881f9ccdf09645
+N 20
+H de2b6a00aafa1c7f8fdf36d8e9695f10e814eef73a45e1484f96f7110cfce717
 T ok Byte.to_int
+T ok Byte.bitwise_and (impl BitwiseAnd<Byte, Byte> for Byte)
+T ok Byte.bitwise_or (impl BitwiseOr<Byte, Byte> for Byte)
+T ok Byte.bitwise_xor (impl BitwiseXor<Byte, Byte> for Byte)
+T ok Byte.bitwise_not (impl BitwiseNot<Byte> for Byte)
 T ok Bytes.length
 T ok Bytes.get
 T ok Bytes.slice
@@ -337,8 +341,8 @@ T ok Instant.subtract Subtract<Duration, Instant> (impl Subtract<Duration, Insta
 T ok Instant.subtract Subtract<Instant, Duration> (impl Subtract<Instant, Duration> for Instant)
 C int
 E 0
-N 35
-H 62528502384133d2a6af36dcad0629c273530703b8eb07ca7b12b37e8b3ac6d7
+N 37
+H 379db86c0fa7949cd976254fd8bb7f8b78be57b1c71429d3facdd28b4f9c7492
 T ok type Int
 T ok Int.to_non_zero
 T ok Int.to_positive
@@ -349,12 +353,8 @@ T ok Int.to_codepoint
 T ok Int.wrapping_add
 T ok Int.wrapping_sub
 T ok Int.wrapping_mul
-T ok Int.bitwise_and
-T ok Int.bitwise_or
-T ok Int.bitwise_xor
-T ok Int.bitwise_not
-T ok Int.shift_left
-T ok Int.shift_right
+T ok Int.bit_count
+T ok Int.bit_length
 T ok Int.modulo
 T ok Int.floor_div
 T ok Int.abs
@@ -373,6 +373,12 @@ T ok Int.to_string (impl Display for Int)
 T ok Int.empty_sum (impl Summable for Int)
 T ok Int.empty_product (impl Productable for Int)
 T ok Int.divide Divide<NonZeroInt, Int> (impl Divide<NonZeroInt, Int> for Int)
+T ok Int.bitwise_and (impl BitwiseAnd<Int, Int> for Int)
+T ok Int.bitwise_or (impl BitwiseOr<Int, Int> for Int)
+T ok Int.bitwise_xor (impl BitwiseXor<Int, Int> for Int)
+T ok Int.bitwise_not (impl BitwiseNot<Int> for Int)
+T ok Int.shift_left (impl ShiftLeft<Int, Int> for Int)
+T ok Int.shift_right (impl ShiftRight<Int, Int> for Int)
 T ok PositiveInt.to_non_zero
 C io
 E 0
@@ -405,8 +411,8 @@ T ok io.capture
 T ok io.replay
 C iter
 E 0
-N 57
-H ceb1c61fc00f308a9c7587e5c0380b7967e03ee8c12a91ab68e29e1a5148c9f4
+N 56
+H 73dd0579d6981ec6fe2f9d39e60c80c52933e9dc1066ec678fe7fca281aa2492
 T ok Iter.loop
 T ok Iter.reduce
 T ok Iter.scan
@@ -441,7 +447,6 @@ T ok Iter.zip
 T ok Iter.take_while
 T ok Iter.map
 T ok Iter.filter
-T ok Iter.reject
 T ok Iter.drop
 T ok Iter.drop_while
 T ok Iter.flat_map

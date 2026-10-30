@@ -30,11 +30,7 @@ fn encode_one(n: Int) -> List<Int> {
     digits
     |> Iter.with_index()
     |> Iter.map(fn #(i, digit) -> {
-        if i == last {
-            digit
-        } else {
-            Int.bitwise_or(digit, 0x80)
-        }
+        if i == last { digit } else { digit ||| 0x80 }
     })
     |> Iter.to_list()
 }
@@ -45,9 +41,9 @@ pub fn decode(bytes: List<Int>) -> Result<List<Int>, String> {
     #(values, pending) =
         bytes
         |> Iter.map_reduce(fn pending: Maybe<Int> = None, byte -> {
-            value = Maybe.with_default(pending, 0) * 0x80 + Int.bitwise_and(byte, 0x7F)
+            value = Maybe.with_default(pending, 0) <<< 7 ||| byte &&& 0x7F
 
-            if Int.bitwise_and(byte, 0x80) == 0 {
+            if byte &&& 0x80 == 0 {
                 #(Some(value), None)
             } else {
                 #(None, Some(value))
@@ -135,7 +131,8 @@ test "decode a series of bytes, producing a series of integers" {
 
 ## How it's written
 
-- A number's bytes are its base-128 digits from `Int.to_digits(n, 128)`, with the high bit set on every digit but the last. No loop shifts seven bits at a time.
+- A number's bytes are its base-128 digits from `Int.to_digits(n, 128)`, with the high bit set on every digit but the last, `digit ||| 0x80`. No loop shifts seven bits at a time.
+- Decoding reads seven bits at a time, `value <<< 7 ||| byte &&& 0x7F`, and a byte's continuation bit is `byte &&& 0x80`. The shifts and `&&&` bind like `*` and `|||` like `+`, as in Go, so neither needs parentheses.
 - `decode` is one `Iter.map_reduce` whose state is the number read so far, `Some` while its bytes continue and `None` between numbers, and whose output is `Some(value)` at each number's last byte. `Maybe.values` keeps those, and a state still `Some` at the end is the incomplete sequence.
 - The one error is `Err("incomplete sequence")`, the canonical message, as grains does: an `Error` enum would add a type for one variant.
 - Bytes are `List<Int>`, written in hex in the tests (`0x7F`), as the canonical data's comments ask of a track's tests. See Friction for why not `Bytes`.
@@ -147,4 +144,3 @@ Where Nomi made this exercise harder than it should be. Each is an open question
 
 - **A missing feature.** `Byte` has no literal and is not a number (`Byte.to_int` and `Int.to_byte`, which answers a `Maybe`), so a byte sequence in a test would be `Int.to_byte(0x81)!` per byte.
  The bytes are `List<Int>` instead, which also holds 300 or -1. Rust writes `[0x81u8, 0x00]`, Go `[]byte{0x81, 0x00}`, and Python `b"\x81\x00"`.
-- **Longer than it should be.** There are no bitwise operators, so a mask is `Int.bitwise_and(byte, 0x7F)` and a flag `Int.bitwise_or(digit, 0x80)`, where Rust, Go and Python write `byte & 0x7f` and `digit | 0x80`.

@@ -17,11 +17,7 @@ fn encode_one(n: Int) -> List<Int> {
     digits
     |> Iter.with_index()
     |> Iter.map(fn #(i, digit) -> {
-        if i == last {
-            digit
-        } else {
-            Int.bitwise_or(digit, 0x80)
-        }
+        if i == last { digit } else { digit ||| 0x80 }
     })
     |> Iter.to_list()
 }
@@ -32,9 +28,9 @@ pub fn decode(bytes: List<Int>) -> Result<List<Int>, String> {
     #(values, pending) =
         bytes
         |> Iter.map_reduce(fn pending: Maybe<Int> = None, byte -> {
-            value = Maybe.with_default(pending, 0) * 0x80 + Int.bitwise_and(byte, 0x7F)
+            value = Maybe.with_default(pending, 0) <<< 7 ||| byte &&& 0x7F
 
-            if Int.bitwise_and(byte, 0x80) == 0 {
+            if byte &&& 0x80 == 0 {
                 #(Some(value), None)
             } else {
                 #(None, Some(value))

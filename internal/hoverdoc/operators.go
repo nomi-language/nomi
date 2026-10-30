@@ -14,7 +14,7 @@ import (
 // `!=` say whether equality is structural or an `Equatable` impl's, the
 // ordering operators name the `Comparable` impl, `and` and `or` say when
 // their right side runs, a range's `..` or `..=` the range it builds, and
-// a unary `-` or `!` its type.
+// a unary `-`, `!` or `~~~` its type.
 //
 // Every type shown is one the checker recorded. An operand with no type
 // shows as `…`, and an operator neither of whose operands has a type shows
@@ -32,6 +32,7 @@ func (s *shapeSearch) operator(b *ast.Binary) {
 // hover they get.
 var operatorWords = map[string]string{
 	"+": "arithmetic", "-": "arithmetic", "*": "arithmetic", "/": "arithmetic", "%": "arithmetic",
+	"&&&": "arithmetic", "|||": "arithmetic", "^^^": "arithmetic", "<<<": "arithmetic", ">>>": "arithmetic",
 	"==": "equality", "!=": "equality",
 	"<": "ordering", "<=": "ordering", ">": "ordering", ">=": "ordering",
 	"and": "logical", "or": "logical",
@@ -46,12 +47,12 @@ func nodeSize(n ast.Node) int {
 	return 1 << 30
 }
 
-// unary claims the `-` or `!` of u.
+// unary claims the `-`, `!` or `~~~` of u.
 func (s *shapeSearch) unary(u *ast.Unary) {
-	if u.Line <= 0 || u.Col <= 0 || (u.Op != "-" && u.Op != "!") {
+	if u.Line <= 0 || u.Col <= 0 || (u.Op != "-" && u.Op != "!" && u.Op != "~~~") {
 		return
 	}
-	s.claim(u.Line, u.Col, 1, nodeSize(u), func() string { return s.renderUnary(u) })
+	s.claim(u.Line, u.Col, len(u.Op), nodeSize(u), func() string { return s.renderUnary(u) })
 }
 
 // rangeOp claims the `..` or `..=` of r.
@@ -85,6 +86,16 @@ func (s *shapeSearch) renderUnary(u *ast.Unary) string {
 	}
 	if u.Op == "!" {
 		return "Not: `" + spelled + "` → `Bool`"
+	}
+	if u.Op == "~~~" {
+		out := "Bitwise not: `" + spelled + "`"
+		if result := s.pipeType(s.fa.ExprTypes[u]); result != "" {
+			out += " → `" + result + "`"
+		}
+		if operand == analysis.TypeInt {
+			out += "\n\nEvery bit flipped: `-n - 1`, at any size."
+		}
+		return out
 	}
 	out := "Negation: `" + spelled + "` → `" + spelled + "`"
 	if operand == analysis.TypeInt {
@@ -156,6 +167,12 @@ func arithmeticNote(op string, t analysis.Type) string {
 	switch t {
 	case analysis.TypeInt:
 		switch op {
+		case "&&&", "|||", "^^^":
+			return "Two's complement at any size: a negative Int has endless leading ones."
+		case "<<<":
+			return "Times 2 to the count, exact: no bit is shifted out. Traps on a negative count."
+		case ">>>":
+			return "Arithmetic shift: divides by 2 to the count, rounding toward negative infinity. Traps on a negative count."
 		case "/":
 			return "Truncates toward zero; traps on division by zero."
 		case "%":
@@ -187,6 +204,7 @@ func arithmeticNote(op string, t analysis.Type) string {
 // parameter dispatches.
 var operatorBounds = map[string]string{
 	"+": "Add", "-": "Subtract", "*": "Multiply", "/": "Divide",
+	"&&&": "BitwiseAnd", "|||": "BitwiseOr", "^^^": "BitwiseXor", "<<<": "ShiftLeft", ">>>": "ShiftRight",
 	"<": "Comparable", "<=": "Comparable", ">": "Comparable", ">=": "Comparable",
 }
 

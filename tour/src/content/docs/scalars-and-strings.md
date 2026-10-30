@@ -25,6 +25,7 @@ fn main() {
     dbg 42 > 10
     dbg True and !False
     dbg Int.pow(2, 100)
+    dbg 0b1100 &&& 0b1010 ||| 1 <<< 4
 }
 
 ```
@@ -38,13 +39,15 @@ dbg line 7: -(3 + 4) = -7
 dbg line 8: 42 > 10 = True
 dbg line 9: True and !False = True
 dbg line 10: Int.pow(2, 100) = 1267650600228229401496703205376
+dbg line 11: 0b1100 &&& 0b1010 ||| 1 <<< 4 = 24
 -->
 
 Arithmetic and comparisons work as in most languages. The logical operators
 are `and`, `or` and `!`. An [`Int`](/reference/int/) is a whole number of any
 size, so arithmetic never overflows. `/` on `Int` drops the remainder,
 rounding toward zero, and `%` gives the remainder. Dividing by zero stops the
-program.
+program. The bitwise operators are `&&&`, `|||`, `^^^`, prefix `~~~`, `<<<`
+and `>>>`; `&&&` and the shifts bind like `*`, and `|||` and `^^^` like `+`.
 
 Each arithmetic operator comes from an interface: `+` from
 [`Add`](/reference/add/), `-` from [`Subtract`](/reference/subtract/), `*`

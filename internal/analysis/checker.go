@@ -6786,7 +6786,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	}
 
 	switch n.Op {
-	case "+", "-", "*", "/":
+	case "+", "-", "*", "/", "&&&", "|||", "^^^", "<<<", ">>>":
 		if left == nil || right == nil {
 			return left // best effort
 		}
@@ -7004,6 +7004,21 @@ var operatorInterfaces = []operatorInterface{
 	{Op: "-", Interface: "Subtract", Method: "subtract", Verb: "subtract"},
 	{Op: "*", Interface: "Multiply", Method: "multiply", Verb: "multiply"},
 	{Op: "/", Interface: "Divide", Method: "divide", Verb: "divide"},
+	{Op: "&&&", Interface: "BitwiseAnd", Method: "bitwise_and", Verb: "bitwise and"},
+	{Op: "|||", Interface: "BitwiseOr", Method: "bitwise_or", Verb: "bitwise or"},
+	{Op: "^^^", Interface: "BitwiseXor", Method: "bitwise_xor", Verb: "bitwise xor"},
+	{Op: "<<<", Interface: "ShiftLeft", Method: "shift_left", Verb: "shift left"},
+	{Op: ">>>", Interface: "ShiftRight", Method: "shift_right", Verb: "shift right"},
+}
+
+// bitwiseOperator reports whether op is one of the binary bitwise operators,
+// which no built-in type but Int answers without an impl.
+func bitwiseOperator(op string) bool {
+	switch op {
+	case "&&&", "|||", "^^^", "<<<", ">>>":
+		return true
+	}
+	return false
 }
 
 func operatorInterfaceForOp(op string) (operatorInterface, bool) {
@@ -7249,7 +7264,9 @@ func (c *checker) checkOperatorRhs(n *ast.Binary, opIface operatorInterface, rig
 }
 
 func (c *checker) checkBuiltinOperator(n *ast.Binary, left, right Type) (Type, bool) {
-	if !isBuiltinOperatorCandidate(n.Op, left) && !isBuiltinOperatorCandidate(n.Op, right) {
+	// A bitwise operator is built in on an Int left operand only: `b <<< 1`
+	// on a Byte is a missing impl, not a mismatch with the Int.
+	if !isBuiltinOperatorCandidate(n.Op, left) && (bitwiseOperator(n.Op) || !isBuiltinOperatorCandidate(n.Op, right)) {
 		return nil, false
 	}
 	mismatch := false
@@ -7277,7 +7294,7 @@ func (c *checker) checkBuiltinOperator(n *ast.Binary, left, right Type) (Type, b
 			return left, true
 		}
 	}
-	if leftResolved == TypeInt || leftResolved == TypeFloat || leftResolved == TypeDecimal {
+	if leftResolved == TypeInt || !bitwiseOperator(n.Op) && (leftResolved == TypeFloat || leftResolved == TypeDecimal) {
 		return left, true
 	}
 	return nil, false
@@ -7290,6 +7307,9 @@ func isBuiltinOperatorCandidate(op string, t Type) bool {
 	case *ListType:
 		return op == "+"
 	default:
+		if bitwiseOperator(op) {
+			return rt == TypeInt
+		}
 		if op == "+" {
 			if _, ok := vectorElemType(rt); ok {
 				return true
@@ -7869,9 +7889,62 @@ func (c *checker) checkUnary(n *ast.Unary) Type {
 		}
 		return TypeBool
 
+	case "~~~":
+		return c.checkBitwiseNot(n, operand)
+
 	default:
 		return nil
 	}
+}
+
+// checkBitwiseNot is the type of `~~~operand`: the `Out` of the operand
+// type's `BitwiseNot<Out>` impl, or of a type parameter's bound.
+func (c *checker) checkBitwiseNot(n *ast.Unary, operand Type) Type {
+	const iface = "BitwiseNot"
+	resolved := resolveTypeVar(operand)
+	switch t := resolved.(type) {
+	case *TypeVar:
+		// Not known yet: `~~~` keeps the operand's type, as Int's does.
+		return operand
+	case *TypeParam_:
+		for _, bound := range t.Bounds {
+			if bound != nil && bound.Name == iface && len(bound.TypeArgs) == 1 {
+				return bound.TypeArgs[0]
+			}
+		}
+		c.addError(n.Line, n.Col, fmt.Sprintf(
+			"type parameter %s cannot use `~~~` without a BitwiseNot bound", t))
+		return operand
+	case *InterfaceType:
+		if t.Name == iface && len(t.TypeArgs) == 1 {
+			return t.TypeArgs[0]
+		}
+	}
+	if resolved == TypeInt {
+		return TypeInt
+	}
+	name := interfaceImplName(resolved)
+	var cands []implCandidate
+	if name != "" && concreteTypeName(resolved) != "" {
+		for _, cand := range c.implCandidates(resolved, iface, OriginUnresolved) {
+			if len(cand.args) == 1 {
+				cands = append(cands, cand)
+			}
+		}
+	}
+	switch len(cands) {
+	case 1:
+		c.fa.RecordManifest(name, iface,
+			Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindOperator, Op: n.Op})
+		c.recordImplReceiverBoundConformances(resolved, iface, c.recPos(n.Line, n.Col), RecordingKindOperator)
+		return cands[0].args[0]
+	case 0:
+		c.addError(n.Line, n.Col, fmt.Sprintf(
+			"no impl of `BitwiseNot` for `%s` (required via bitwise not operator `~~~`)", operand))
+	default:
+		c.addError(n.Line, n.Col, ambiguousImplMessage(&InterfaceType{Name: iface}, "bitwise_not", resolved, cands, false))
+	}
+	return operand
 }
 
 // checkOpaqueEnumVariantCall reports an error when calling a variant

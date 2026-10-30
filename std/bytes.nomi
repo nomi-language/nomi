@@ -1,5 +1,6 @@
 import {
     add.Add
+    bitwise.{BitwiseAnd, BitwiseNot, BitwiseOr, BitwiseXor}
     bool.Bool
     comparable.Comparable
     comparable.Ordering.{self, Equal, Greater, Less}
@@ -54,6 +55,52 @@ impl Equatable for Byte {
 impl Hashable for Byte {
     fn hash(b: Byte) -> Int {
         Byte.to_int(b)
+    }
+}
+
+// A Byte has `&&&`, `|||`, `^^^` and `~~~`, whose answers stay within its 8
+// bits, and no shift: a left shift would carry bits past them, and Nomi
+// traps rather than wrap. Shift the Int, `Byte.to_int(b) <<< 1`.
+impl BitwiseAnd<Byte, Byte> for Byte {
+    /// Bitwise and, `a &&& b`.
+    //! a = Int.to_byte(0b1100)!
+    //! b = Int.to_byte(0b1010)!
+    //! assert Byte.to_int(a &&& b) == 0b1000
+    //
+    fn bitwise_and(lhs: Byte, rhs: Byte) -> Byte {
+        Int.to_byte(Byte.to_int(lhs) &&& Byte.to_int(rhs))!
+    }
+}
+
+impl BitwiseOr<Byte, Byte> for Byte {
+    /// Bitwise or, `a ||| b`.
+    //! a = Int.to_byte(0b1100)!
+    //! b = Int.to_byte(0b1010)!
+    //! assert Byte.to_int(a ||| b) == 0b1110
+    //
+    fn bitwise_or(lhs: Byte, rhs: Byte) -> Byte {
+        Int.to_byte(Byte.to_int(lhs) ||| Byte.to_int(rhs))!
+    }
+}
+
+impl BitwiseXor<Byte, Byte> for Byte {
+    /// Bitwise exclusive or, `a ^^^ b`.
+    //! a = Int.to_byte(0b1100)!
+    //! b = Int.to_byte(0b1010)!
+    //! assert Byte.to_int(a ^^^ b) == 0b0110
+    //
+    fn bitwise_xor(lhs: Byte, rhs: Byte) -> Byte {
+        Int.to_byte(Byte.to_int(lhs) ^^^ Byte.to_int(rhs))!
+    }
+}
+
+impl BitwiseNot<Byte> for Byte {
+    /// Bitwise not, `~~~b`: each of the 8 bits flipped, `255 - b`.
+    //! assert Byte.to_int(~~~Int.to_byte(0)!) == 255
+    //! assert Byte.to_int(~~~Int.to_byte(0b1111_0000)!) == 0b0000_1111
+    //
+    fn bitwise_not(value: Byte) -> Byte {
+        Int.to_byte(255 ^^^ Byte.to_int(value))!
     }
 }
 

@@ -154,6 +154,9 @@ const (
 	mxPoint = "struct Point {\n    x: Int\n    y: Int = 2\n}"
 	mxShape = "struct Spot {\n    n: Int\n}\n\ntype Tag String\n\nenum Shape {\n    embeds Spot\n    embeds Tag\n    Circle Float\n    Rect {w: Int, h: Int}\n    Dot\n}"
 	mxNamed = "interface Named {\n    fn name(value: self) -> String\n    fn shout(value: self) -> String {\n        name(value) + \"!\"\n    }\n}\n\nstruct Pt {\n    x: Int\n}\n\nimpl Named for Pt {\n    fn name(p: Pt) -> String {\n        \"pt${p.x}\"\n    }\n}"
+	// A distinct type with `|||` and `~~~` of its own.
+	mxFlags = "type Flags Int\n\nimpl BitwiseOr<Flags, Flags> for Flags {\n    fn bitwise_or(lhs: Flags, rhs: Flags) -> Flags {\n        Flags(x) = lhs\n        Flags(y) = rhs\n        Flags(x ||| y)\n    }\n}\n\n" +
+		"impl BitwiseNot<Flags> for Flags {\n    fn bitwise_not(value: Flags) -> Flags {\n        Flags(x) = value\n        Flags(~~~x)\n    }\n}"
 	mxAdd3  = "fn add3(a: Int, b: Int, c: Int = 100) -> Int {\n    a + b + c\n}"
 	mxGreet = "fn greet(name: String, punct: String = \"!\", times: Int = 1) -> String {\n    \"${name}${punct}${times}\"\n}"
 	mxBox   = "struct Box<T> {\n    v: T\n}"
@@ -228,6 +231,8 @@ var mxFeatures = []mxFeature{
 	{name: "tuple", typ: "#(Int, String)", expr: `#(1, "a")`, want: `#(1, "a")`},
 	{name: "record", typ: "#{a: Int, b: String}", expr: `#{a: 1, b: "x"}`, want: `#{a: 1, b: "x"}`},
 	{name: "range", typ: "Range<Int>", expr: "1..4", want: "1..4"},
+	{name: "bitwise operators", typ: "Int", expr: "(12 &&& 10 ||| 1 <<< 4) ^^^ ~~~0 >>> 1", want: "-25"},
+	{name: "byte bitwise operators", typ: "Byte", expr: "~~~Int.to_byte(15)! &&& Int.to_byte(255)!", want: "240"},
 
 	// Declared types.
 	{name: "struct", decls: mxPoint, typ: "Point", expr: "#Point{x: 1}", want: "#Point{x: 1, y: 2}"},
@@ -239,6 +244,7 @@ var mxFeatures = []mxFeature{
 	{name: "dot variant", decls: mxShape, typ: "Shape", expr: ".Circle(2.0)", want: "Circle(2.0)", tags: tagExpects,
 		reject: "requires a determinable enum type|resolves only to enum variants|cannot be resolved here|is not determined"},
 	{name: "distinct", decls: "type Meters Int", typ: "Meters", expr: "Meters(3)", want: "Meters(3)"},
+	{name: "bitwise operator impl", decls: mxFlags, typ: "Flags", expr: "~~~(Flags(1) ||| Flags(4))", want: "Flags(-6)"},
 	{name: "unit", typ: "Unit", expr: "Unit", want: "Unit", tags: tagUnit},
 	{name: "message", decls: "message greet(name: String) `Hello, {$name}!`", typ: "Message", expr: `greet("Ann")`,
 		obs: "Message.format($v, Locale`pl`)", want: "Hello, Ann!"},

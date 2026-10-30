@@ -435,6 +435,8 @@ func chaptersOf(files []exerciseFile) []chapter {
 				uses[chapterBindings] = true
 			case token.AND, token.OR:
 				uses[chapterScalars] = true
+			case token.BIT_AND, token.BIT_OR, token.BIT_XOR, token.BIT_NOT, token.SHL:
+				uses[chapterScalars] = true // the bitwise operators
 			case token.PERCENT:
 				if adjacent(t, next) && (next.Type == token.LBRACE || next.Type == token.LBRACKET) {
 					uses[chapterCollection] = true

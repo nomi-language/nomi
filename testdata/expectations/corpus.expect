@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 630
-declared-cases 3606
+records 631
+declared-cases 3620
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -484,6 +484,26 @@ N 1
 H 23f903203043afbad4094cb4f65ee0f3862f4f4a01e424c8cef64441d0ed804b
 T ok <root>/tests/03-tooling-and-diagnostics/unused_import/unused_import_test.nomi :: unused imports report the unused item
 T test result: ok. 1 passed, 0 failed
+T
+C 04-scalars-and-text/bitwise_test.nomi
+E 0
+N 14
+H 24e5b676cc10cba49cb1d6cdc66c1a262dcbc48a5cb1aeca40a614bd28b67079
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: each operator on Int
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: the operators are the Int functions
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: shifts and &&& bind like *, ||| and ^^^ like +
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: pipes take the operators' results
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: negative Ints read as two's complement with endless ones
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: shifts past 64 bits are exact
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a negative shift count stops the program
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a negative right shift count stops the program
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a type with no impl names the interface
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a Byte has no shift
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: each operator on Byte
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a distinct type opts in with impls
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: bit count and bit length
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a negative bit count stops the program
+T test result: ok. 14 passed, 0 failed
 T
 C 04-scalars-and-text/code_points_test.nomi
 E 0

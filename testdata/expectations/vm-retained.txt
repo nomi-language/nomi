@@ -104,6 +104,12 @@
 03-tooling-and-diagnostics/type_qualified_missing_variant/test_helpers.nomi:hover_signature	ran
 03-tooling-and-diagnostics/unused_import/test_helpers.nomi:has_diagnostic	ran
 03-tooling-and-diagnostics/unused_import/test_helpers.nomi:hover_signature	ran
+04-scalars-and-text/bitwise_test.nomi:Flags.bitwise_and	ran
+04-scalars-and-text/bitwise_test.nomi:Flags.bitwise_not	ran
+04-scalars-and-text/bitwise_test.nomi:Flags.bitwise_or	ran
+04-scalars-and-text/bitwise_test.nomi:Flags.inspect	ran
+04-scalars-and-text/bitwise_test.nomi:Flags.shift_left	ran
+04-scalars-and-text/bitwise_test.nomi:byte_of	ran
 04-scalars-and-text/codepoint_literals_test.nomi:token_kind	ran
 04-scalars-and-text/decimals/test_helpers.nomi:has_diagnostic	ran
 04-scalars-and-text/decimals/test_helpers.nomi:hover_signature	ran

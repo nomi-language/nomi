@@ -762,6 +762,11 @@ func (g *gen) expr(t *gt, depth int, sc []gvar) string {
 	case "Int":
 		add(
 			func() string { return paren(lit(tInt)) + " + " + paren(lit(tInt)) },
+			func() string {
+				ops := []string{"&&&", "|||", "^^^"}
+				return paren(lit(tInt)) + " " + ops[g.aux.Intn(len(ops))] + " " + paren(lit(tInt))
+			},
+			func() string { return "~~~" + paren(lit(tInt)) + " >>> 2 <<< 1" },
 			func() string { return "case " + g.expr(tMeters, d, sc) + " {\nMeters(k) -> k\n}" },
 			func() string { return "Iter.count(" + g.expr(of("List", g.typ(1)), d, sc) + ")" },
 			// A callback over a list, where `tally` and `Iter.count` take

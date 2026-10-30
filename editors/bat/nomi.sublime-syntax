@@ -177,6 +177,10 @@ contexts:
     # with a space after it is the remainder operator.
     - match: '%(?=[\{\[.A-Z]|{{ident}}\.[A-Z])'
       scope: punctuation.section.nomi
+    # The bitwise operators, three characters each: `&&&`, `|||`, `^^^`,
+    # `~~~`, `<<<`, `>>>`.
+    - match: '&&&|\|\|\||\^\^\^|~~~|<<<|>>>'
+      scope: keyword.operator.bitwise.nomi
     - match: '\|>|->|=>|==|!=|<=|>=|\.\.=|\.\.'
       scope: keyword.operator.nomi
     - match: '[+\-*/%<>!=]'

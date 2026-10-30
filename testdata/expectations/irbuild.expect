@@ -7723,13 +7723,13 @@ T before
 T --- stderr ---
 T line 17: strings.String.repeat: negative count -2
 T
-C internal/irbuild/testdata/stdlib_trap_shift.nomi@5cddb798b70d4080
+C internal/irbuild/testdata/stdlib_trap_shift.nomi@4ce0a65af2527976
 E 1
 N 0
-H 2bc1dc22a43a3b8f1d6e54687d28d1c5bcae0e6922dac1d22aa87441baf76065
+H 07b3cd83dbc0f20c01b5f11dbb013a7f4f8f170d12f139f67b6958688931fa65
 T before
 T --- stderr ---
-T line 9: Int.shift_left: negative shift count -1
+T line 9: negative shift count -1
 T
 C internal/irbuild/testdata/stdstruct_defaults.nomi@c81667d8776418be
 E 0

@@ -363,6 +363,11 @@
           "match": "%(?=[{\\[.A-Z]|[a-z_][A-Za-z0-9_]*\\.[A-Z])"
         },
         {
+          "comment": "The bitwise operators, three characters each.",
+          "name": "keyword.operator.bitwise.nomi",
+          "match": "&&&|\\|\\|\\||\\^\\^\\^|~~~|<<<|>>>"
+        },
+        {
           "name": "keyword.operator.pipe.nomi",
           "match": "\\|>"
         },

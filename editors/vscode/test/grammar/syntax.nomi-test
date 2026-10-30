@@ -129,6 +129,11 @@ kvs = %Kvs{"a" => 1}
 // <~~~~~~~--- entity.name.type.nomi
 rest = n % 2
 // <~~~~~~~~~- keyword.operator.nomi
+low = n &&& 255
+// <~~~~~~~~--- keyword.operator.bitwise.nomi
+flipped = ~~~n >>> 1
+// <~~~~~~~~~~--- keyword.operator.bitwise.nomi
+// <~~~~~~~~~~~~~~~--- keyword.operator.bitwise.nomi
 shape = .Circle(1.0)
 // <~~~~~~~~- punctuation.accessor.nomi
 // <~~~~~~~~~------ variable.other.enummember.nomi

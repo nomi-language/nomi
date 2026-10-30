@@ -1980,6 +1980,7 @@ module.exports = grammar({
     binary_expression: $ => choice(
       ...[
         ['+', 8], ['-', 8], ['*', 9], ['/', 9], ['%', 9],
+        ['|||', 8], ['^^^', 8], ['&&&', 9], ['<<<', 9], ['>>>', 9],
         ['==', 4], ['!=', 4], ['<', 5], ['>', 5], ['<=', 5], ['>=', 5],
       ].map(([op, p]) =>
         prec.left(p, seq($._expression, op, $._expression))
@@ -1991,6 +1992,7 @@ module.exports = grammar({
     lambda_body_binary_expression: $ => choice(
       ...[
         ['+', 8], ['-', 8], ['*', 9], ['/', 9], ['%', 9],
+        ['|||', 8], ['^^^', 8], ['&&&', 9], ['<<<', 9], ['>>>', 9],
         ['==', 4], ['!=', 4], ['<', 5], ['>', 5], ['<=', 5], ['>=', 5],
       ].map(([op, p]) =>
         prec.left(p, seq($._lambda_body_expression, op, $._lambda_body_expression))
@@ -2008,12 +2010,13 @@ module.exports = grammar({
     range_expression: $ => prec.left(7, seq($._expression, choice('..', '..='), $._expression)),
     lambda_body_range_expression: $ => prec.left(7, seq($._lambda_body_expression, choice('..', '..='), $._lambda_body_expression)),
 
-    // Prefix unary operators: logical not (`!`) and arithmetic negation (`-`).
-    // prec 10 binds tighter than binary `*`/`/` (9) and `+`/`-` (8), so
-    // `-2 * 3` is `(-2) * 3` and `a - -b` is `a - (-b)`. Mirrors the Go
-    // parser, which already represents `-x` as a unary expression.
-    unary_expression: $ => prec(10, choice(seq('!', $._expression), seq('-', $._expression))),
-    lambda_body_unary_expression: $ => prec(10, choice(seq('!', $._lambda_body_expression), seq('-', $._lambda_body_expression))),
+    // Prefix unary operators: logical not (`!`), arithmetic negation (`-`)
+    // and bitwise not (`~~~`). prec 10 binds tighter than binary `*`/`/` (9)
+    // and `+`/`-` (8), so `-2 * 3` is `(-2) * 3` and `a - -b` is `a - (-b)`.
+    // Mirrors the Go parser, which already represents `-x` as a unary
+    // expression.
+    unary_expression: $ => prec(10, choice(seq('!', $._expression), seq('-', $._expression), seq('~~~', $._expression))),
+    lambda_body_unary_expression: $ => prec(10, choice(seq('!', $._lambda_body_expression), seq('-', $._lambda_body_expression), seq('~~~', $._lambda_body_expression))),
     pipe_expression: $ => prec.left(6, seq($._expression, '|>', choice($.bare_assertion, $.assertion, $._expression, $.pipe_if_expression, $.then_stage, $.tap_stage))),
     dbg_expression: $ => prec.right(1, seq('dbg', optional(seq($._same_line, field('value', $._expression))))),
     // A placeholder for code not yet written: `todo` or `todo "reason"`. The

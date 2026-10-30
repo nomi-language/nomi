@@ -3578,9 +3578,9 @@ func emitPatternNode(n ast.Node) Doc {
 //	< > <= >=    = 5
 //	|>           = 6
 //	.. ..=       = 7
-//	+ -          = 8
-//	* / %        = 9
-//	(unary)      = 10
+//	+ - ||| ^^^           = 8
+//	* / % &&& <<< >>>     = 9
+//	(unary)               = 10
 func precedence(op string) int {
 	switch op {
 	case "|>":
@@ -3593,9 +3593,9 @@ func precedence(op string) int {
 		return 4
 	case "<", ">", "<=", ">=":
 		return 5
-	case "+", "-":
+	case "+", "-", "|||", "^^^":
 		return 8
-	case "*", "/", "%":
+	case "*", "/", "%", "&&&", "<<<", ">>>":
 		return 9
 	}
 	// Unknown operator — treat as tight-binding; callers add parens
@@ -3603,7 +3603,7 @@ func precedence(op string) int {
 	return 100
 }
 
-// unaryPrecedence is the binding level of unary `-` and `!` (parser's
+// unaryPrecedence is the binding level of unary `-`, `!` and `~~~` (parser's
 // prefixPrecedence). It's greater than any binary precedence, so any
 // binary child of a unary needs parenthesizing.
 const unaryPrecedence = 10

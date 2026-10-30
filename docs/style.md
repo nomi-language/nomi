@@ -1946,3 +1946,19 @@ size = if bytes < 1_024 {
 A plain `if`/`else` of two branches stays an `if`, and so does a chain
 whose branches run statements for their effects rather than produce a
 value.
+
+## 36. Write bit operations with the operators
+
+Mask, combine and shift Ints with `&&&`, `|||`, `^^^`, `~~~`, `<<<` and
+`>>>`, not with the `Int.bitwise_*` and `Int.shift_*` functions:
+
+```nomi
+low = byte &&& 0x7F
+
+value = value <<< 7 ||| low
+```
+
+not `Int.bitwise_or(Int.shift_left(value, 7), Int.bitwise_and(byte, 0x7F))`.
+The functions are for passing as values (`Iter.reduce(flags, Int.bitwise_or,
+from: 0)`). The shifts and `&&&` bind like `*`, so a shift count that is a sum
+or product takes parentheses: `byte >>> (7 - i) &&& 1`.

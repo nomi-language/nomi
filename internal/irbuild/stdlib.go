@@ -2740,10 +2740,37 @@ func (g *gen) emitStdDefaultWrappers(f *stdFunc, fd *ast.FuncDef) {
 // absent because std declares no Modulo interface: `%` on a named type has
 // nothing to dispatch to and keeps refusing.
 var stdOperatorIfaces = map[string]string{
-	"+": "Add.add",
-	"-": "Subtract.subtract",
-	"*": "Multiply.multiply",
-	"/": "Divide.divide",
+	"+":   "Add.add",
+	"-":   "Subtract.subtract",
+	"*":   "Multiply.multiply",
+	"/":   "Divide.divide",
+	"&&&": "BitwiseAnd.bitwise_and",
+	"|||": "BitwiseOr.bitwise_or",
+	"^^^": "BitwiseXor.bitwise_xor",
+	"<<<": "ShiftLeft.shift_left",
+	">>>": "ShiftRight.shift_right",
+}
+
+// stdBitwiseNot is `~~~`'s interface method, the unary member of the family
+// stdOperatorIfaces maps.
+const stdBitwiseNot = "BitwiseNot.bitwise_not"
+
+// stdlibUnaryOperatorFor is std's `BitwiseNot` impl for an operand of kind
+// k (`impl BitwiseNot<Byte> for Byte`), or nil.
+func (g *gen) stdlibUnaryOperatorFor(k kind) *stdFunc {
+	// kindInvalid: lookup — an operand with no kind has no impl to find.
+	if g.std == nil || k == kindInvalid {
+		return nil
+	}
+	if k.def != nil {
+		return g.stdlibImplOf(stdBitwiseNot, k, k)
+	}
+	params := []kind{k}
+	f := stdPick(g.std.byIface[stdBitwiseNot][k], params)
+	if f == nil || f.why != "" || !sameParamKinds(f.params, params) {
+		return nil
+	}
+	return f
 }
 
 // stdlibImplOf resolves one stdlib interface METHOD at a statically-known
@@ -2791,7 +2818,10 @@ func (g *gen) stdlibOperatorFor(op string, left, right kind) *stdFunc {
 		return nil
 	}
 	if left.def == nil {
-		if g.std == nil || left == right {
+		// Two operands of one scalar kind are native arithmetic, except a
+		// bitwise operator on a kind other than Int (Byte's `&&&`), which
+		// is std's impl.
+		if g.std == nil || left == right && (!irArithOps[op].Bitwise() || left == kindInt) {
 			return nil
 		}
 		params := []kind{left, right}

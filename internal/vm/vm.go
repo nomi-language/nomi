@@ -1201,7 +1201,7 @@ func (m *Machine) arith(fr *frame, n *ir.Arith) error {
 			return fmt.Errorf("vm: %s: an Int operation's left operand is %T",
 				fr.fn.Name(), lhs)
 		}
-		if n.Op() != ir.OpNeg && !rt.IsInt(rhs) {
+		if !n.Op().Unary() && !rt.IsInt(rhs) {
 			return fmt.Errorf("vm: %s: an Int operation's right operand is %T",
 				fr.fn.Name(), rhs)
 		}
@@ -1294,6 +1294,24 @@ func intArith(n *ir.Arith, a, b any, line int) (any, error) {
 			return r, nil
 		}
 		return nil, rt.DivByZeroError(line)
+	case ir.OpAnd:
+		return rt.IntAnd(a, b), nil
+	case ir.OpOr:
+		return rt.IntOr(a, b), nil
+	case ir.OpXor:
+		return rt.IntXor(a, b), nil
+	case ir.OpNot:
+		return rt.IntNot(a), nil
+	case ir.OpShl:
+		if v, ok := rt.IntShl(a, b); ok {
+			return v, nil
+		}
+		return nil, rt.ShiftCountError(line, b, true)
+	case ir.OpShr:
+		if v, ok := rt.IntShr(a, b); ok {
+			return v, nil
+		}
+		return nil, rt.ShiftCountError(line, b, false)
 	}
 	return nil, fmt.Errorf("vm: no such Int operator %s", n.Op())
 }

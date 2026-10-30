@@ -4966,7 +4966,7 @@ Name collisions between specific imports are a compiler error.
 - File API aliases use `as`: `import http/request as req`, then `req.get(...)`.
 - Stdlib files use the `std/` prefix: `import std/io`, `import std/iter`. The `std/` prefix routes to the embedded stdlib filesystem and prevents user modules from shadowing stdlib names. `std` alone, like the short name of any module with no file of that name at its root, is a directory and names no file: `import std` and `import std.io` (which selects `io` from a file `std`) are errors whose hint spells `import std/io`.
 - Variants must come through their enum. `import shape.Circle` (a flat selective variant import) is rejected with a clear error pointing at the owner selector form (`import shape.Shape.Circle`) or the qualified form (`import shape.Shape` then `Shape.Circle`). The owner selector path makes the originating enum visible at the import line, so cross-module collisions are caught at the import rather than silently shadowed.
-- Every user file is preceded conceptually by the imports listed in `std/prelude.nomi`. That file pulls in the primitives (`Int`, `Float`, `Decimal`, `String`, `Unit`, `Infallible`, `Byte`, `Bytes`, `Codepoint`, `List`, `Vector`, `Map`, `Set`), `Bool` (with `True`/`False` variants) from `std/bool`, the `Maybe`/`Some`/`None` and `Result`/`Ok`/`Err` enums, the `Range` struct (so range literals like `1..=10` resolve everywhere), the core interfaces (`Add`/`Subtract`/`Multiply`/`Divide`/`Comparable`/`Display`/`Equatable`/`Hashable`/`Discrete`/`Iter`/`Steppable`/`Struct`/`Distinct`/`Summable`/`Productable`/`Contains`/`Variants`, plus universal `Debug`), `Ordering`, `Type`, and the application lifecycle types `Startup` and `Context`. Owner functions on those types need no import (`Iter.map`, `String.trim`, `Map.get`, `Result.is_ok`). The prelude exports no file API objects, so a file-level function needs its file imported (`import std/io` for `io.print`), and an owner function on a type outside the prelude needs that type imported (`import std/assertions.AssertionFailure` for `AssertionFailure.format`). The `std/literals` cluster (`Literal`/`Fragment`) and niche/helper types such as `Assertable` and `AssertionFailure` are *not* preluded — their authors import them explicitly. The prelude exports no bare functions — bare names are types, interfaces, and variant constructors only. Anything not listed in the prelude must be imported explicitly. Stdlib files do not receive the prelude — they import their dependencies by hand. See §24 for details.
+- Every user file is preceded conceptually by the imports listed in `std/prelude.nomi`. That file pulls in the primitives (`Int`, `Float`, `Decimal`, `String`, `Unit`, `Infallible`, `Byte`, `Bytes`, `Codepoint`, `List`, `Vector`, `Map`, `Set`), `Bool` (with `True`/`False` variants) from `std/bool`, the `Maybe`/`Some`/`None` and `Result`/`Ok`/`Err` enums, the `Range` struct (so range literals like `1..=10` resolve everywhere), the core interfaces (`Add`/`Subtract`/`Multiply`/`Divide`/`BitwiseAnd`/`BitwiseOr`/`BitwiseXor`/`BitwiseNot`/`ShiftLeft`/`ShiftRight`/`Comparable`/`Display`/`Equatable`/`Hashable`/`Discrete`/`Iter`/`Steppable`/`Struct`/`Distinct`/`Summable`/`Productable`/`Contains`/`Variants`, plus universal `Debug`), `Ordering`, `Type`, and the application lifecycle types `Startup` and `Context`. Owner functions on those types need no import (`Iter.map`, `String.trim`, `Map.get`, `Result.is_ok`). The prelude exports no file API objects, so a file-level function needs its file imported (`import std/io` for `io.print`), and an owner function on a type outside the prelude needs that type imported (`import std/assertions.AssertionFailure` for `AssertionFailure.format`). The `std/literals` cluster (`Literal`/`Fragment`) and niche/helper types such as `Assertable` and `AssertionFailure` are *not* preluded — their authors import them explicitly. The prelude exports no bare functions — bare names are types, interfaces, and variant constructors only. Anything not listed in the prelude must be imported explicitly. Stdlib files do not receive the prelude — they import their dependencies by hand. See §24 for details.
 - Imports may appear inside a function body. A nested `import` binds names in the enclosing block's scope only and shadows any file-level binding of the same name. The file load itself is cached, so a nested import has no per-call cost beyond the first.
 
 ```nomi
@@ -5072,7 +5072,7 @@ Resolution rules per `X`:
 
 `Int` (an integer of any size, exact), `Float` (64-bit IEEE 754 floating point), `Decimal` (arbitrary-precision, exact base-10), `Bool`, `String` (UTF-8, always), `Unit`. All primitive types implement `Display` and `Debug` — see §16 *Display and Debug* for the per-type rendering rules.
 
-`Int` is the single integer type: signed, exact at any size, with no largest or smallest value. There are no sized (`Int32`) or unsigned (`UInt`) variants and no separate big-integer type; this follows Python's and Elixir's one unbounded integer and the one-`Int` simplicity of Elm and Gleam. A value that fits in 64 bits costs what a machine integer costs, and arithmetic past that grows the value instead of overflowing (§22 *Integer arithmetic is exact*), so an Int literal may have any number of digits. Where an Int meets something that holds a fixed number of bits (a Go binding, a `Duration`, a database column), a value that does not fit is an error there. Bitwise operations are stdlib functions in `std/int` — `Int.bitwise_and` / `or` / `xor` / `not` and `Int.shift_left` / `shift_right` — rather than operators, matching the functional-language convention (Gleam `int.bitwise_*`, Elm `Bitwise.*`).
+`Int` is the single integer type: signed, exact at any size, with no largest or smallest value. There are no sized (`Int32`) or unsigned (`UInt`) variants and no separate big-integer type; this follows Python's and Elixir's one unbounded integer and the one-`Int` simplicity of Elm and Gleam. A value that fits in 64 bits costs what a machine integer costs, and arithmetic past that grows the value instead of overflowing (§22 *Integer arithmetic is exact*), so an Int literal may have any number of digits. Where an Int meets something that holds a fixed number of bits (a Go binding, a `Duration`, a database column), a value that does not fit is an error there. The bitwise operators `&&&`, `|||`, `^^^`, `~~~`, `<<<` and `>>>` (§22 *Bitwise*) work on Ints of any size; `Int.bitwise_and`, `bitwise_or`, `bitwise_xor`, `bitwise_not`, `shift_left` and `shift_right` are the same operations as functions, for passing as values.
 
 `Float` follows the IEEE 754 binary64 format. That includes the three special values **NaN**, **+Infinity**, and **-Infinity** — they are valid `Float` values (not separate types), produced by IEEE 754 arithmetic and constructable directly. See *Float Special Values* below.
 
@@ -6057,7 +6057,9 @@ fn contains(c: Bytes, x: Byte) -> Bool            // Contains<Byte> impl; linear
 
 `Bytes` implements `Contains<Byte>`, `Iter<Byte>`, `Add<Bytes, Bytes>`,
 `Display`, `Debug`, `Equatable`, and `Hashable`. `Byte` intentionally does not implement arithmetic
-operators; use `Byte.to_int` for numeric work.
+operators; use `Byte.to_int` for numeric work. It does have the bitwise
+operators that stay within 8 bits, `&&&`, `|||`, `^^^` and `~~~`
+(§22 *Bitwise*).
 
 ### Display and Debug
 
@@ -7567,8 +7569,26 @@ Rules*).
 ## 22. Operators
 
 The operator token set is fixed: users cannot define new operators or change
-precedence. The arithmetic operators `+`, `-`, `*`, and `/` are extensible
-through standard interfaces. `%` stays closed to the numeric scalar types.
+precedence. The arithmetic operators `+`, `-`, `*`, and `/` and the bitwise
+operators are extensible through standard interfaces. `%` stays closed to the
+numeric scalar types.
+
+**Precedence**, from loosest to tightest. Binary operators of one level
+associate to the left; the bitwise levels are Go's, so `x &&& mask == 0` is
+`(x &&& mask) == 0` and `hi <<< 8 ||| lo` is `(hi <<< 8) ||| lo`.
+
+| Level | Operators |
+|---|---|
+| 1 | `or` |
+| 2 | `and` |
+| 3 | `==` `!=` |
+| 4 | `<` `>` `<=` `>=` |
+| 5 | `\|>` |
+| 6 | `..` `..=` |
+| 7 | `+` `-` `\|\|\|` `^^^` |
+| 8 | `*` `/` `%` `&&&` `<<<` `>>>` |
+| 9 | prefix `-` `!` `~~~` |
+| 10 | calls, field access, postfix `?` and `!` |
 
 **Arithmetic:**
 `+` `-` `*` `/` `%`
@@ -7681,7 +7701,7 @@ Where a value must fit a machine integer, the edge says so:
 
 **Integer division and modulo.** `/` truncates toward zero and `%` takes the sign of the dividend, so the identity `(a / b) * b + (a % b) == a` holds (`-7 / 3 == -2`, `-7 % 3 == -1`). `%` is the remainder of that division. `Int.modulo(a, b)` is floored modulo: its result is zero or takes the sign of the divisor, which wraps a value into a range (`Int.modulo(-7, 3) == 2`, `Int.modulo(-1, 1440) == 1439`, `Int.modulo(7, -3) == -2`). The two agree when the operands have the same sign. `Int.floor_div(a, b)` is the floored division it pairs with, so `b * Int.floor_div(a, b) + Int.modulo(a, b) == a` (`Int.floor_div(-7, 2) == -4`); it traps where `/` does. `/`, `%` and `Int.modulo` raise a runtime error on a zero divisor. A zero divisor is a promise the caller broke, so it traps (§17 *Traps, `Maybe` and `Result`*). When the divisor is proven non-zero, `Int.divide` takes a `NonZeroInt` and is total; `Int.to_non_zero(d)` is the check that makes one. `Int.divide` is a `Divide<NonZeroInt, Int>` impl, and `/` uses it when its right operand is a `NonZeroInt` (`10 / nz`); with an `Int` divisor `/` uses `Divide<Int, Int>`. Modulo is not defined on `Float`.
 
-**Integer powers, roots and digits.** `Int.pow(n, exp)` is exact and traps on a negative `exp`, whose answer is a fraction (`Float.pow` gives one), and on a power of more bits than memory holds. `Int.sqrt(n)` is the root rounded down and traps on a negative `n`. `Int.gcd` and `Int.lcm` are never negative (`Int.gcd(0, 0) == 0`, `Int.lcm(n, 0) == 0`). `Int.to_digits(n, base = 10)` lists a non-negative `n`'s digits most significant first (`[0]` for 0) and traps on a negative `n` or a base below 2; `Int.from_digits(digits, base = 10)` reads them back as a `Maybe<Int>`, `None` for a digit outside the base, as `String.to_int` answers for text that is no Int. The bitwise functions (`Int.bitwise_and` and the rest) read an Int as two's complement with as many bits as it needs, a negative one with endless leading ones, and `Int.shift_left(a, n)` is `a` times 2 to the `n`, so no bit is shifted out.
+**Integer powers, roots and digits.** `Int.pow(n, exp)` is exact and traps on a negative `exp`, whose answer is a fraction (`Float.pow` gives one), and on a power of more bits than memory holds. `Int.sqrt(n)` is the root rounded down and traps on a negative `n`. `Int.gcd` and `Int.lcm` are never negative (`Int.gcd(0, 0) == 0`, `Int.lcm(n, 0) == 0`). `Int.to_digits(n, base = 10)` lists a non-negative `n`'s digits most significant first (`[0]` for 0) and traps on a negative `n` or a base below 2; `Int.from_digits(digits, base = 10)` reads them back as a `Maybe<Int>`, `None` for a digit outside the base, as `String.to_int` answers for text that is no Int. `Int.bit_count(n)` is the number of 1 bits in a non-negative `n` and traps on a negative one, which has endless 1 bits. `Int.bit_length(n)` is the number of bits `n` needs besides a sign: `0` for `0`, `k` for `n` from `2^(k-1)` to `2^k - 1`, and for a negative `n` that of `~~~n` (`Int.bit_length(-1) == 0`, `Int.bit_length(-8) == 3`), as Java's `BigInteger.bitLength` answers.
 
 **Where a trap is reported.** A runtime fault (a zero divisor, a `case` with no arm, a call past the depth limit, a failed host function) prints `line N:` and then the fault's own text. `N` is a line of the program's own code: the line of the operation that faulted, or, when the fault happens inside the standard library, the line of the program's call into the standard library that led to it, however many std calls deep the fault is. The text after the line is the fault's own and does not name the std function; the call on line `N` does. So both of these programs print `line 2: division by zero`:
 
@@ -7700,6 +7720,63 @@ fn main() {
 A lambda of the program that faults while a std function runs it (`Iter.map(xs, fn x -> 10 / x)`) is the program's code, so the fault names the lambda's line. A fault whose text names no line (a host function's own fault, such as `String.repeat` with a negative count) is given the line of the program's call. A `todo` names its own file and line instead (§*Unwritten Code*). The same line is printed by `nomi run`, `nomi test`, a built executable, the REPL and `compiler.run`'s `Err`; the debugger stops where the fault happened, in std's frame when it is std's, and its exception text is the one the program prints.
 
 **Decimal arithmetic.** `Decimal` is the third blessed operator type (§*Primitive Types*): `+ - *` and `< > <= >= == !=` work on two `Decimal` operands and yield a `Decimal` / `Bool`. `+ - *` are always **exact** — they never round; the scale grows as needed (`1.50d + 1.5d == 3.00d`, `1.50d * 1.5d == 2.250d`). There is **no `/`** on `Decimal`: whether a quotient terminates in base 10 depends on the divisor's value, so an operator would work on `10.00d / 4d` and fail on `10d / 3d`, and a program dividing by a count would pass its tests and stop in production. `a / b` with a `Decimal` on either side (`1d / 3d`, `x / y`, `1d / 3`, `1 / 3d`) is a compile error at the operator, ``Decimal has no `/`: write `Decimal.divide(a, b, scale, mode)` to round, or `Decimal.divide_exact(a, b)` for a quotient that must terminate``, and so is `Divide.divide` on decimals. `Decimal.divide` rounds to the scale and `RoundingMode` it is given; `Decimal.divide_exact` answers `Some` of the exact quotient at its preferred scale (the dividend's scale less the divisor's, or more when the quotient needs more digits: `Decimal.divide_exact(10.00d, 4d) == Some(2.50d)`, `Decimal.divide_exact(1d, 8d) == Some(0.125d)`) and `None` for one that does not terminate (`Decimal.divide_exact(10d, 3d) == None`), by the rule in §17 *Traps, `Maybe` and `Result`*. Either with a zero divisor is a runtime error (no Infinity); `divide_exact`'s reads `division by zero`, as `Int`'s `/` does. There is **no `%`** on `Decimal`. Equality and comparison are value-based and scale-insensitive (`1.50d == 1.5d` is `True`); scale is preserved only for display (`Decimal.scale(1.50d) == 2`, `Decimal.to_string(1.50d) == "1.50"`). Decimal literals carry the `1.50d` / `1.50D` suffix.
+
+**Bitwise:**
+`&&&` (and) `|||` (or) `^^^` (exclusive or) `~~~` (prefix not) `<<<` (shift
+left) `>>>` (arithmetic shift right)
+
+The spellings are Elixir's: `&` starts a capture (§5 *Captures*) and `&&` is
+a parse error that says to write `and`. `&&&` and the shifts bind like `*`,
+`|||` and `^^^` like `+`, and `~~~` like unary `-`, as Go places them:
+
+```nomi
+bit = byte >>> (7 - i) &&& 1 // (byte >>> (7 - i)) &&& 1
+
+framed = data <<< 1 + parity // (data <<< 1) + parity
+
+clear = x &&& mask == 0 // (x &&& mask) == 0
+```
+
+On `Int` they read the value as two's complement with as many bits as it
+needs, a negative one with endless leading ones, so `&&&`, `|||`, `^^^` and
+`~~~` answer at any size (`-1 &&& Int.pow(2, 80) == Int.pow(2, 80)`, `~~~n ==
+-n - 1`). `a <<< n` is `a` times 2 to the `n`, exact, so no bit is shifted
+out (`1 <<< 64 == 18_446_744_073_709_551_616`); `a >>> n` divides by 2 to the
+`n` rounding toward negative infinity, so a count past `a`'s bits answers `0`
+for a non-negative `a` and `-1` for a negative one. A negative count is a
+runtime error, `line 3: negative shift count -1`, and so is a left shift whose
+result would not fit in memory. `C`-family `a << n` and `a >> n` are parse
+errors that name `<<<` and `>>>`; a `>>` or `>>>` that closes nested type
+arguments (`List<List<List<Int>>>`) is still three closing brackets.
+
+`Byte` has `&&&`, `|||`, `^^^` and `~~~`, whose answers stay within 8 bits
+(`~~~b` is `255 - b`), and no shift: a left shift could carry bits past 8,
+and Nomi traps rather than wrap, so shift the Int (`Byte.to_int(b) <<< 1`).
+
+The operators dispatch through std interfaces as `+` does through `Add`:
+`BitwiseAnd<Rhs, Out>`, `BitwiseOr<Rhs, Out>`, `BitwiseXor<Rhs, Out>`,
+`ShiftLeft<Rhs, Out>` and `ShiftRight<Rhs, Out>`, each with one function
+named for its operation (`fn bitwise_and(lhs: self, rhs: Rhs) -> Out`), and
+`BitwiseNot<Out>` with `fn bitwise_not(value: self) -> Out`. A distinct type
+opts in with an impl:
+
+```nomi
+type Flags Int
+
+impl BitwiseOr<Flags, Flags> for Flags {
+    fn bitwise_or(lhs: Flags, rhs: Flags) -> Flags {
+        Flags(a) = lhs
+        Flags(b) = rhs
+        Flags(a ||| b)
+    }
+}
+```
+
+An operand type with no impl is an error at the operator that names the
+interface: ``no impl of `BitwiseAnd` for `Float` (required via bitwise and
+operator `&&&`)``. `Int.bitwise_and(a, b)` and the other five are the Int
+impls' functions, the operators written as calls, and useful as values
+(`Iter.reduce(flags, Int.bitwise_or, from: 0)`).
 
 **Comparison:**
 `==` `!=` `<` `>` `<=` `>=`
@@ -7796,7 +7873,7 @@ The stdlib `.nomi` files are embedded in the compiler binary and analyzed once p
 
 ### Prelude
 
-One stdlib file, `std/prelude.nomi`, has a special role: it lists the imports every user file gets implicitly. It is itself a regular Nomi file containing only a `pub import` block — no special syntax. After every other stdlib module loads, the analyzer and runtime each evaluate `prelude.nomi`; the resulting module scope becomes the parent scope of every user file (analysis side) and the bindings are written into the root environment (runtime side). The set is intentionally minimal: primitives (`Int`/`Float`/`Decimal`/`String`/`Unit`/`Infallible`/`Byte`/`Bytes`/`Codepoint`/`List`/`Vector`/`Map`/`Set`), `Bool`/`True`/`False` from `std/bool`, `Maybe`/`Some`/`None`, `Result`/`Ok`/`Err`, the `Range` struct (so range literals work everywhere), the core interfaces (`Add`/`Subtract`/`Multiply`/`Divide`/`Comparable`/`Display`/`Equatable`/`Hashable`/`Discrete`/`Iter`/`Steppable`/`Struct`/`Distinct`/`Summable`/`Productable`/`Contains`/`Variants`, plus universal `Debug`), the `Ordering` and `Type` types, and the application lifecycle types `Startup` and `Context`. File API objects are deliberately left out: importing `String` into the prelude does not import `strings`, importing `Map` does not import `maps`, and importing `Iter` does not import `iter`. Type-qualified calls such as `String.uppercase`, `Map.get`, `Iter.map`, and `Context.root` use the prelude types directly. File-qualified calls such as `io.print` require the corresponding file import (`import std/io`). `Ordering`'s `Less`/`Equal`/`Greater` variants are deliberately left out: `derive Comparable`'s synthesized body references them *qualified* (`Ordering.Less`), so nothing depends on the bare names being in scope, and — like the `std/literals` cluster (`Literal`/`Fragment` and the `Fragment` variants) and assertion-authoring types such as `Assertable`/`AssertionFailure` — they're named only by a narrower authoring audience that imports them explicitly. The prelude exports no bare functions. Anything else must be imported explicitly.
+One stdlib file, `std/prelude.nomi`, has a special role: it lists the imports every user file gets implicitly. It is itself a regular Nomi file containing only a `pub import` block — no special syntax. After every other stdlib module loads, the analyzer and runtime each evaluate `prelude.nomi`; the resulting module scope becomes the parent scope of every user file (analysis side) and the bindings are written into the root environment (runtime side). The set is intentionally minimal: primitives (`Int`/`Float`/`Decimal`/`String`/`Unit`/`Infallible`/`Byte`/`Bytes`/`Codepoint`/`List`/`Vector`/`Map`/`Set`), `Bool`/`True`/`False` from `std/bool`, `Maybe`/`Some`/`None`, `Result`/`Ok`/`Err`, the `Range` struct (so range literals work everywhere), the core interfaces (`Add`/`Subtract`/`Multiply`/`Divide`/`BitwiseAnd`/`BitwiseOr`/`BitwiseXor`/`BitwiseNot`/`ShiftLeft`/`ShiftRight`/`Comparable`/`Display`/`Equatable`/`Hashable`/`Discrete`/`Iter`/`Steppable`/`Struct`/`Distinct`/`Summable`/`Productable`/`Contains`/`Variants`, plus universal `Debug`), the `Ordering` and `Type` types, and the application lifecycle types `Startup` and `Context`. File API objects are deliberately left out: importing `String` into the prelude does not import `strings`, importing `Map` does not import `maps`, and importing `Iter` does not import `iter`. Type-qualified calls such as `String.uppercase`, `Map.get`, `Iter.map`, and `Context.root` use the prelude types directly. File-qualified calls such as `io.print` require the corresponding file import (`import std/io`). `Ordering`'s `Less`/`Equal`/`Greater` variants are deliberately left out: `derive Comparable`'s synthesized body references them *qualified* (`Ordering.Less`), so nothing depends on the bare names being in scope, and — like the `std/literals` cluster (`Literal`/`Fragment` and the `Fragment` variants) and assertion-authoring types such as `Assertable`/`AssertionFailure` — they're named only by a narrower authoring audience that imports them explicitly. The prelude exports no bare functions. Anything else must be imported explicitly.
 
 Stdlib files themselves do **not** receive the prelude — they each import their dependencies by hand. The "is this a stdlib file?" check is the only place that distinguishes who gets the implicit imports. A stdlib file's `//!` prompts are part of the file and see the file's scope, as its bodies do: a prompt that writes a bare `False` or `Some` needs the file to import it (`import bool.Bool.False`). `nomi test`, `nomi check`, the language server and the reference editors all check a prompt in that scope.
 
@@ -7804,7 +7881,8 @@ Batteries-included philosophy (like Go): minimize the need for third-party depen
 
 | Module | What it holds |
 |---|---|
-| `int`, `float`, `decimal`, `bool`, `unit`, `code_points` | Primitives: `Int` (bitwise ops, 64-bit modular arithmetic, `NonZeroInt`/`PositiveInt`), `Float` (special values, rounding), `Decimal` and `RoundingMode`, `Bool`, `Unit`, `Codepoint` |
+| `int`, `float`, `decimal`, `bool`, `unit`, `code_points` | Primitives: `Int` (bit counts, 64-bit modular arithmetic, `NonZeroInt`/`PositiveInt`), `Float` (special values, rounding), `Decimal` and `RoundingMode`, `Bool`, `Unit`, `Codepoint` |
+| `bitwise` | The interfaces behind the bitwise operators: `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight` (prelude) |
 | `strings`, `bytes`, `matcher` | `String` (grapheme-based text, `NormalForm`), `Byte`, `Bytes`, and `Matcher`, what String's search functions accept |
 | `lists`, `vectors`, `maps`, `sets`, `ranges` | `List`, `Vector`, `Map`, `Set`, `Range` and their container-specific owner functions |
 | `iter` | The `Iter` interface and every generic iteration owner function, plus `Iter.loop` |

@@ -464,7 +464,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return bl.interp(t)
 
 	case *ast.Unary:
-		if t.Op != "-" && t.Op != "!" {
+		if t.Op != "-" && t.Op != "!" && t.Op != "~~~" {
 			return ir.NoTemp, kindInvalid, false, false
 		}
 		// A unary operator never hoists its operand into a `vN :=` temporary.
@@ -479,6 +479,9 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 			n := ir.NewNot(bl.g.irNodePos(t), bl.f.NewTemp(), src)
 			bl.b.Append(n)
 			return n.Dst(), kindBool, false, true
+		}
+		if t.Op == "~~~" {
+			return bl.bitwiseNot(t, src, k)
 		}
 		ak, modelled := bl.g.irArithKind(ir.OpNeg, k, false)
 		if !modelled {
