@@ -247,7 +247,8 @@ dbg line 14: not Some(3) is None = True
 
 An `or` pattern after `is` goes in parentheses, since a bare `or` there joins
 two `Bool`s. A name in the pattern is an error: to use the payload, bind it
-with a `case` or with `if Some(n) = x`, below.
+with a `case` or with `if Some(n) = x`, as
+[`Maybe<T>` and `Result<T, E>`](#maybet-and-resultt-e) shows.
 
 ## `Maybe<T>` and `Result<T, E>`
 
