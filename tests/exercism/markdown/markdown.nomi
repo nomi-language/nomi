@@ -45,7 +45,7 @@ fn render_run(run: List<Block>) -> String {
     html = run |> Iter.map(render) |> String.join()
 
     case run {
-        [.Item(_), .._] -> "<ul>${html}</ul>"
+        [.Item(_), ..] -> "<ul>${html}</ul>"
         _ -> html
     }
 }
