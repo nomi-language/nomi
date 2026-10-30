@@ -1283,6 +1283,8 @@ func nodeLineCol(n ast.Node) (int, int) {
 		return v.Line, v.Col
 	case *ast.Unary:
 		return v.Line, v.Col
+	case *ast.Is:
+		return v.Line, v.Col
 	case *ast.FieldAccess:
 		return v.Line, v.Col
 	case *ast.StructLit:
@@ -3348,6 +3350,8 @@ func exprStartLineCol(n ast.Node) (int, int) {
 		return exprStartLineCol(e.Left)
 	case *ast.Unary:
 		return e.Line, e.Col
+	case *ast.Is:
+		return exprStartLineCol(e.Value)
 	case *ast.FieldAccess:
 		return exprStartLineCol(e.Object)
 	default:
@@ -4964,6 +4968,9 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 
 	case *ast.Unary:
 		return c.checkUnary(n)
+
+	case *ast.Is:
+		return c.checkIs(n)
 
 	case *ast.Call:
 		return c.checkCall(n, nil)
@@ -6933,8 +6940,8 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		}
 		if right != nil && !TypesEqual(right, TypeBool) {
 			at := operandPos(n.Right, n.Line, n.Col)
-			c.addError(at.Line, at.Col, fmt.Sprintf(
-				"'%s' operands must be Bool, got %s", n.Op, right))
+			c.errors = append(c.errors, TypeError{Line: at.Line, Col: at.Col, Message: fmt.Sprintf(
+				"'%s' operands must be Bool, got %s", n.Op, right)}.WithHint(isOrHint(n)))
 		}
 		return TypeBool
 

@@ -195,25 +195,14 @@ fn size(s: Shape) -> String {
     }
 }
 
-fn closes(c: Codepoint) -> Bool {
-    case c {
-        ')' or ']' or '}' -> True
-        _ -> False
-    }
-}
-
 fn main() {
     dbg size(.Square(12.0))
     dbg size(.Circle(2.0))
-    dbg closes(']')
-    dbg closes('x')
 }
 ```
 <!-- expect
-dbg line 23: size(.Square(12.0)) = "big, 12.0 across"
-dbg line 24: size(.Circle(2.0)) = "2.0 across"
-dbg line 25: closes(']') = True
-dbg line 26: closes('x') = False
+dbg line 16: size(.Square(12.0)) = "big, 12.0 across"
+dbg line 17: size(.Circle(2.0)) = "2.0 across"
 -->
 
 Every alternative must bind the same names, with the same types. Here both
@@ -226,6 +215,39 @@ A trailing `as` names the whole value
 whichever alternative matched. Together, the alternatives count toward
 covering every value, so `.Red or .Green` and `.Blue` cover a three-color enum
 without `_`.
+
+### Testing a match with `is`
+
+`value is Pattern` asks whether a value matches a pattern. It is a `Bool`
+and binds nothing, so it fits wherever a condition does, in place of a
+`case` with a `True` arm and a `_ -> False` arm:
+
+```nomi-run
+enum Block {
+    Item String
+    Text String
+}
+
+fn closes(c: Codepoint) -> Bool {
+    c is (')' or ']' or '}')
+}
+
+fn main() {
+    blocks = [Block.Item("milk"), Block.Text("note"), Block.Item("eggs")]
+    dbg blocks |> Iter.filter(&(&1 is .Item(_))) |> Iter.count()
+    dbg closes(']')
+    dbg not Some(3) is None
+}
+```
+<!-- expect
+dbg line 12: blocks |> Iter.filter(&(&1 is .Item(_))) |> Iter.count() = 2
+dbg line 13: closes(']') = True
+dbg line 14: not Some(3) is None = True
+-->
+
+An `or` pattern after `is` goes in parentheses, since a bare `or` there joins
+two `Bool`s. A name in the pattern is an error: to use the payload, bind it
+with a `case` or with `if Some(n) = x`, below.
 
 ## `Maybe<T>` and `Result<T, E>`
 

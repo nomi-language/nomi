@@ -29,10 +29,7 @@ pub fn is_equilateral(sides: #(Float, Float, Float)) -> Bool {
 
 /// At least two sides are equal, so every equilateral triangle is isosceles.
 pub fn is_isosceles(sides: #(Float, Float, Float)) -> Bool {
-    case kind(sides) {
-        Some(.Equilateral or .Isosceles) -> True
-        _ -> False
-    }
+    kind(sides) is Some(.Equilateral or .Isosceles)
 }
 
 /// No two sides are equal.

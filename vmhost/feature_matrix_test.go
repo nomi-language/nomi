@@ -233,6 +233,7 @@ var mxFeatures = []mxFeature{
 	{name: "range", typ: "Range<Int>", expr: "1..4", want: "1..4"},
 	{name: "not", typ: "Bool", expr: `not 1 == 2 and not ([1] |> Iter.is_empty())`, want: "True"},
 	{name: "not stage", typ: "Bool", expr: `"" |> not String.contains("x")`, want: "True"},
+	{name: "is test", typ: "Bool", expr: `Some(2) is Some(1 or 2) and not [1] is []`, want: "True"},
 	{name: "bitwise operators", typ: "Int", expr: "(12 &&& 10 ||| 1 <<< 4) ^^^ ~~~0 >>> 1", want: "-25"},
 	{name: "byte bitwise operators", typ: "Byte", expr: "~~~Int.to_byte(15)! &&& 0xFF", want: "240"},
 	{name: "byte literal", typ: "Byte", expr: "0x81", want: "129", tags: tagWidens},

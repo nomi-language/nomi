@@ -669,7 +669,7 @@ fn function(
 
     if not Iter.is_empty(problems) { return Err(problems) }
 
-    shape_imports = if final_shape == Shape.Stream or final_shape == Shape.Changed {
+    shape_imports = if final_shape is (.Stream or .Changed) {
         [#("sqlkit", "self")]
     } else {
         []
@@ -679,7 +679,7 @@ fn function(
         signature_imports
         |> Iter.flat_map(fn x -> {
             case x {
-                Ok(is) -> is
+                Ok(imports) -> imports
                 Err(_) -> []
             }
         })

@@ -59,6 +59,7 @@ const (
 	AND
 	OR
 	NOT // not (prefix logical not)
+	IS  // is (pattern test: `x is Some(_)`)
 	IF
 	ELSE
 	FN
@@ -215,6 +216,7 @@ var tokenNames = [...]string{
 	AND:                              "AND",
 	OR:                               "OR",
 	NOT:                              "NOT",
+	IS:                               "IS",
 	IF:                               "IF",
 	ELSE:                             "ELSE",
 	FN:                               "FN",

@@ -1979,3 +1979,23 @@ call reads well as a `not` pipe stage when the value is already flowing
 through a pipeline (`name |> String.trim() |> not String.is_empty()`), and as
 a plain `not f(x)` otherwise. A capture's body cannot start with `not`; when
 `Iter.reject` does not fit, write `&(not f(&1))`.
+
+## 38. Test a match with `is`, bind with `if Pattern = x`, branch with `case`
+
+When only whether a value matches matters, write `value is Pattern`, not a
+`case` with a `True` arm and a `_ -> False` arm:
+
+```nomi
+fn is_isosceles(sides: #(Float, Float, Float)) -> Bool {
+    kind(sides) is Some(.Equilateral or .Isosceles)
+}
+```
+
+A predicate that only tests a pattern needs no function of its own: pass a
+capture, `Iter.filter(&(&1 is .Item(_)))`, or `Iter.reject(&(&1 is None))`.
+When the branch that matched uses the payload, `is` cannot help, since it
+binds nothing: write `if Some(n) = x { ... }` when only the match continues,
+and `case` when every outcome does, or when the arms answer more than
+`True` and `False`. An equality test against one value stays `==` (`state ==
+.Open`); `is` reads better once the pattern has a payload, a wildcard or an
+`or` (`state is (.Open or .Paused)`).

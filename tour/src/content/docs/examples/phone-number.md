@@ -64,10 +64,7 @@ fn national(digits: List<Int>) -> Result<List<Int>, Error> {
 }
 
 fn is_separator(cp: Codepoint) -> Bool {
-    case cp {
-        ' ' or '(' or ')' or '-' or '.' or '+' -> True
-        _ -> False
-    }
+    cp is (' ' or '(' or ')' or '-' or '.' or '+')
 }
 
 // FILE: phone_number_test.nomi

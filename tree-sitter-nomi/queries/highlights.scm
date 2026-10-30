@@ -584,6 +584,7 @@
 "and" @keyword
 "or" @keyword
 "not" @keyword
+"is" @keyword
 "typealias" @keyword
 "extern" @keyword
 "embeds" @keyword

@@ -466,6 +466,9 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 	case *ast.StringInterp:
 		return bl.interp(t)
 
+	case *ast.Is:
+		return bl.isTest(t)
+
 	case *ast.Unary:
 		if t.Op != "-" && t.Op != "not" && t.Op != "~~~" {
 			return ir.NoTemp, kindInvalid, false, false

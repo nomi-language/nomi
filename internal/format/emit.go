@@ -659,6 +659,8 @@ func emitNode(n ast.Node) Doc {
 		return emitCapture(v)
 	case *ast.Unary:
 		return emitUnary(v, followsOther)
+	case *ast.Is:
+		return emitIs(v)
 	case *ast.Block:
 		// Flat form:   "{ expr }"
 		// Broken form: "{\n  stmt1\n  stmt2\n  ...\n}"
@@ -3613,6 +3615,39 @@ const unaryPrecedence = 10
 // and an `and` or `or` under a `not` keeps its parentheses.
 const notOperandPrecedence = 4
 
+// isPrecedence is the binding level of `is` (the parser's, `==`'s). It
+// does not chain with a comparison, so its value holds only what binds more
+// tightly than a comparison bare: `xs |> List.head() is Some(_)`, `(a < b)
+// is True`.
+const isPrecedence = 4
+
+// emitIs writes `value is Pattern` with one space on each side of `is`. A
+// pattern that is an `or` (or names one with `as`) keeps its parentheses,
+// since a bare `or` after the pattern is the Boolean `or`.
+func emitIs(v *ast.Is) Doc {
+	value := emitOperand(v.Value, precedence("<")+1, followsOther)
+	if u, ok := v.Value.(*ast.Unary); ok && u.Op == "not" {
+		value = Concat(Text("("), emit(v.Value), Text(")"))
+	}
+	pattern := emitPattern(v.Pattern)
+	if isOrPattern(v.Pattern) {
+		pattern = Concat(Text("("), pattern, Text(")"))
+	}
+	return Concat(value, Text(" is "), pattern)
+}
+
+// isOrPattern reports whether n is an `or` pattern, possibly named with
+// `as`.
+func isOrPattern(n ast.Node) bool {
+	switch v := n.(type) {
+	case *ast.OrPattern:
+		return true
+	case *ast.AsPattern:
+		return isOrPattern(v.Pattern)
+	}
+	return false
+}
+
 // follower is the token written straight after an operand whose
 // parentheses the formatter may drop, when that token can join a bare
 // name in front of it into something else (emitOperand).
@@ -3822,6 +3857,9 @@ func emitUnary(v *ast.Unary, next follower) Doc {
 //     `case (Shape) {` writes `case Shape {`, which opens a literal.
 func emitOperand(child ast.Node, minPrec int, next follower) Doc {
 	if b, ok := child.(*ast.Binary); ok && precedence(b.Op) < minPrec {
+		return Concat(Text("("), emit(child), Text(")"))
+	}
+	if _, ok := child.(*ast.Is); ok && minPrec > isPrecedence {
 		return Concat(Text("("), emit(child), Text(")"))
 	}
 	if next == followsOther {

@@ -70,6 +70,14 @@ module.exports = grammar({
   word: $ => $.identifier,
 
   conflicts: $ => [
+    // `x is sql.Error.Closed`: after `is`, a lowercase name is a pattern
+    // that binds it (the compiler's error) or a file qualifying a variant
+    // until the `.` after it decides.
+    [$._case_pattern, $.qualified_variant],
+    // `x is sql.Error.Closed` and `x is Shape.Circle`: an `is` test ends
+    // its expression, so a `.` after a dotted name is the name's next
+    // segment or a field read of the test until the token after decides.
+    [$.qualified_variant],
     // `kit.record! Point` at the top level: a qualified keyword is a
     // keyword declaration's or a field access until the `!` or the name
     // after it decides.
@@ -349,7 +357,7 @@ module.exports = grammar({
       alias($._import_path_keyword, $.identifier),
     ),
 
-    _import_path_keyword: _ => token(prec(-1, /and|as|assert|break|case|continue|dbg|defer|else|enum|export|extern|fn|for|if|impl|import|interface|not|once|opaque|or|pub|refute|return|self|setup|struct|tap|test|then|todo|type(alias)?|unreachable|where|with/)),
+    _import_path_keyword: _ => token(prec(-1, /and|as|assert|break|case|continue|dbg|defer|else|enum|export|extern|fn|for|if|impl|import|interface|is|not|once|opaque|or|pub|refute|return|self|setup|struct|tap|test|then|todo|type(alias)?|unreachable|where|with/)),
 
     import_selector: $ => prec.right(seq(
       ':',
@@ -1064,6 +1072,7 @@ module.exports = grammar({
       alias($.lambda_body_unwrap_expression, $.unwrap_expression),
       alias($.lambda_body_try_expression, $.try_expression),
       $.lambda_body_binary_expression,
+      alias($.lambda_body_is_expression, $.is_expression),
       $.lambda_body_range_expression,
       $.lambda_body_unary_expression,
       $.dbg_expression,
@@ -1439,6 +1448,7 @@ module.exports = grammar({
       $.type_field_access,
       $.unwrap_expression,
       $.binary_expression,
+      $.is_expression,
       $.range_expression,
       $.unary_expression,
       $.pipe_expression,
@@ -1499,6 +1509,7 @@ module.exports = grammar({
       $.field_access,
       $.type_field_access,
       $.binary_expression,
+      $.is_expression,
       $.range_expression,
       $.unary_expression,
       $.pipe_expression,
@@ -1815,8 +1826,9 @@ module.exports = grammar({
       $.list_pattern,
       $.vector_pattern,
       $.set_pattern,
-      // String prefix pattern: "hello" + rest
-      seq($.string, '+', $.identifier),
+      // String prefix pattern: "hello" + rest. Above the pattern's own
+      // precedence, so after `is` the `+` continues the pattern.
+      prec(3, seq($.string, '+', $.identifier)),
       // Negative literal: -1, -3.14, -1.50d
       seq('-', choice($.integer, $.float, $.decimal)),
       $.or_pattern,
@@ -2000,6 +2012,16 @@ module.exports = grammar({
       prec.left(3, seq($._lambda_body_expression, 'and', $._lambda_body_expression)),
       prec.left(2, seq($._lambda_body_expression, 'or', $._lambda_body_expression)),
     ),
+
+    // `value is Pattern`: whether the value matches the pattern, as a `case`
+    // arm's would. It binds like `==` (4), so `not x is P` negates the test
+    // and `xs |> List.head() is Some(_)` tests the pipe's result. The pattern
+    // holds an `or` only in parentheses (`kind is (.A or .B)`): a bare `or`
+    // after it is the Boolean `or`, since `or_pattern` (2) binds below the
+    // test. The compiler rejects a chain with a comparison (`a == b is P`,
+    // `x is P == b`), which this grammar reads left to right.
+    is_expression: $ => prec.left(4, seq(field('value', $._expression), 'is', field('pattern', $._case_pattern))),
+    lambda_body_is_expression: $ => prec.left(4, seq(field('value', $._lambda_body_expression), 'is', field('pattern', $._case_pattern))),
 
     // Range literal — bounded binary form only (`1..5`, `1..=5`).
     // Open-ended forms (`..5`, `1..`, `..`) were removed in favour of

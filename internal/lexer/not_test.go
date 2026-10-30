@@ -19,6 +19,18 @@ func TestNotKeyword(t *testing.T) {
 		{Type: token.IDENT, Lexeme: "nothing"},
 		{Type: token.EOF},
 	})
+	// `is` is a keyword too, and `is_empty` a name.
+	assertTokens(t, "x is Some(_) and is_empty", []token.Token{
+		{Type: token.IDENT, Lexeme: "x"},
+		{Type: token.IS, Lexeme: "is"},
+		{Type: token.TYPE_IDENT, Lexeme: "Some"},
+		{Type: token.LPAREN, Lexeme: "("},
+		{Type: token.UNDERSCORE, Lexeme: "_"},
+		{Type: token.RPAREN, Lexeme: ")"},
+		{Type: token.AND, Lexeme: "and"},
+		{Type: token.IDENT, Lexeme: "is_empty"},
+		{Type: token.EOF},
+	})
 	assertTokens(t, "!x", []token.Token{
 		{Type: token.BANG, Lexeme: "!"},
 		{Type: token.IDENT, Lexeme: "x"},

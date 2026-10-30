@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 337
+records 338
 declared-cases 163
 failing 0
 C bindings-and-expressions.md:L114
@@ -2294,34 +2294,40 @@ T
 C pattern-matching.md:L183
 E 0
 N 0
-H 668f39db329d8e235c72160a1e290f545822e4978ddc325320a25fd9efb2cba2
-T dbg line 23: size(.Square(12.0)) = "big, 12.0 across"
-T dbg line 24: size(.Circle(2.0)) = "2.0 across"
-T dbg line 25: closes(']') = True
-T dbg line 26: closes('x') = False
+H b79c738eb34d5d69e85332cbac1b8444506f4ae0cc000d6e9df729cad92fb1e1
+T dbg line 16: size(.Square(12.0)) = "big, 12.0 across"
+T dbg line 17: size(.Circle(2.0)) = "2.0 across"
 T
-C pattern-matching.md:L241
+C pattern-matching.md:L225
+E 0
+N 0
+H 498504f10c91f943654bf11da7771c8a891d0cc976a59e9cb93a19bfc740a60d
+T dbg line 12: blocks |> Iter.filter(&(&1 is .Item(_))) |> Iter.count() = 2
+T dbg line 13: closes(']') = True
+T dbg line 14: not Some(3) is None = True
+T
+C pattern-matching.md:L263
 E 0
 N 0
 H 2f9fad64f9bcd06c7589a49c63a2fdd88b0a7c4670b943c88235d67ca3663969
 T dbg line 17: name_for(1) = "Alice"
 T dbg line 18: name_for(99) = "unknown"
 T
-C pattern-matching.md:L270
+C pattern-matching.md:L292
 E 0
 N 0
 H 99f6dad58a710c81eb9be6bbcbaa0e2ae21b6ab0fdd9e004db51dbc67ec0f135
 T dbg line 17: label_for(1) = "Alice"
 T dbg line 18: label_for(9) = "unknown"
 T
-C pattern-matching.md:L298
+C pattern-matching.md:L320
 E 0
 N 0
 H 6e61b645b40d3f423638ce3d21fe8639e0278494df8dc771e9a5963b8661fdd5
 T dbg line 16: calculate(100, 5) = Ok(11)
 T dbg line 17: calculate(100, 0) = Err("div by zero")
 T
-C pattern-matching.md:L378
+C pattern-matching.md:L400
 E 0
 N 0
 H 35a4d26152aed80ad7b59a8f1e545eed47b29dcdd5ccff1fd9efe798f92b7613
@@ -2330,20 +2336,20 @@ T dbg line 13: total(["1", "x", "y"]) = Err("not a number: x")
 T dbg line 20: numbers = [1]
 T dbg line 21: errors = ["not a number: x", "not a number: y"]
 T
-C pattern-matching.md:L468
-E 0
-N 0
-H 87f15012b05f474b22bd8ccc5958e61583cea0877d1f17dd03d1abe82a09d6c2
-T dbg line 24: port(Some("3000")) = Ok(3000)
-T dbg line 25: port(Some("eighty")) = Err("bad port: eighty")
-T dbg line 26: port(None) = Ok(8080)
-T
 C pattern-matching.md:L48
 E 0
 N 0
 H afd43fbf5afa5b64b15dd6d6a0d24e68bdc90a84eded8a1f3f7127b60c682138
 T dbg line 14: area(.Circle(3.0)) = 28.27431
 T dbg line 15: area(#.Rectangle{width: 4.0, height: 5.0}) = 20.0
+T
+C pattern-matching.md:L490
+E 0
+N 0
+H 87f15012b05f474b22bd8ccc5958e61583cea0877d1f17dd03d1abe82a09d6c2
+T dbg line 24: port(Some("3000")) = Ok(3000)
+T dbg line 25: port(Some("eighty")) = Err("bad port: eighty")
+T dbg line 26: port(None) = Ok(8080)
 T
 C pattern-matching.md:L83
 E 0

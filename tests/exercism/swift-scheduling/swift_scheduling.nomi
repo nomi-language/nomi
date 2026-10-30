@@ -138,10 +138,7 @@ fn last_workday_of_quarter(year: Int, quarter: Int) -> Date {
 }
 
 fn is_workday(day: Date) -> Bool {
-    case Date.weekday(day) {
-        .Saturday or .Sunday -> False
-        _ -> True
-    }
+    not Date.weekday(day) is (.Saturday or .Sunday)
 }
 
 /// The quarter, 1 to 4, that `month` falls in.

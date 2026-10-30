@@ -1920,7 +1920,26 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 			}
 			left = right
 
+		case token.IS:
+			if err := chainedWithIs(left, tok); err != nil {
+				return nil, err
+			}
+			p.advance() // consume IS
+			pattern, err := p.parseIsPattern(tok)
+			if err != nil {
+				return nil, err
+			}
+			left = &ast.Is{Value: left, Pattern: pattern, Line: tok.Line, Col: tok.Col}
+			if err := p.isPatternEnds(); err != nil {
+				return nil, err
+			}
+
 		default:
+			if tok.Type == token.OR && trailingIs(left) != nil && p.orStartsPattern() {
+				return nil, ParseError{Line: tok.Line, Col: tok.Col,
+					Message: "this `or` joins two Bool values, and a pattern cannot be its right operand: `is` takes one pattern",
+					Hints:   []string{"to test several patterns, put them in parentheses: `kind is (.Circle or .Square)`"}}
+			}
 			op := tok.Lexeme
 			p.advance()
 			if shr {
@@ -1950,6 +1969,142 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 
 	p.recordSpan(left, start)
 	return left, nil
+}
+
+// isComparison reports whether n is a comparison written without
+// parentheses: `a == b`, `a < b`. `is` does not chain with one.
+func isComparison(n ast.Node) bool {
+	b, ok := n.(*ast.Binary)
+	if !ok {
+		return false
+	}
+	switch b.Op {
+	case "==", "!=", "<", ">", "<=", ">=":
+		return true
+	}
+	return false
+}
+
+// chainedWithIs is the error for an `is` whose left operand is a comparison
+// written without parentheses: `a == b is P` does not chain, as `x is P ==
+// b` does not (isPatternEnds), since a reader cannot tell which side the
+// test takes.
+func chainedWithIs(left ast.Node, isTok token.Token) error {
+	if !isComparison(left) {
+		return nil
+	}
+	return ParseError{Line: isTok.Line, Col: isTok.Col,
+		Message: "`is` does not chain with a comparison",
+		Hints:   []string{"put one side in parentheses: `(a == b) is True`, or `a == (b is P)`"}}
+}
+
+// parseIsPattern parses the pattern after `is`, the cursor just past it: one
+// pattern as a `case` arm writes it, with an `as` after it, and an `or` only
+// in parentheses (`kind is (.Circle or .Square)`), since a bare `or` after
+// the pattern is the Boolean `or`. A name the pattern binds is the checker's
+// error: `is` binds nothing.
+func (p *Parser) parseIsPattern(isTok token.Token) (ast.Node, error) {
+	if !p.atEnd() && p.peek().Type == token.NOT {
+		not := p.peek()
+		return nil, ParseError{Line: not.Line, Col: not.Col,
+			Message: "`is not` is not an operator",
+			Hints:   []string{"to test that a value does not match, write `not x is P`"}}
+	}
+	if p.atEnd() || !canStartPatternAssertion(p.peek().Type) {
+		return nil, errorAt(isTok.Line, isTok.Col, "expected a pattern after `is`, as a `case` arm writes one: `x is Some(_)`")
+	}
+	if err := p.enterNested(); err != nil {
+		return nil, err
+	}
+	defer p.leaveNested()
+	start := p.pos
+	pattern, err := p.parseSinglePatternInner()
+	if err != nil {
+		return nil, err
+	}
+	p.recordSpan(pattern, start)
+	if pattern, err = p.parsePatternAs(pattern, start); err != nil {
+		return nil, err
+	}
+	p.recordSpan(pattern, start)
+	return pattern, nil
+}
+
+// isPatternEnds checks the token after an `is` test's pattern. The pattern
+// is not an expression, so no operator that binds more tightly than `is`
+// may follow it, and `is` does not chain with a comparison: `x is P == b`
+// and `x is P |> f()` are errors that ask for parentheses.
+func (p *Parser) isPatternEnds() error {
+	if p.atEnd() {
+		return nil
+	}
+	tok := p.peek()
+	switch tok.Type {
+	case token.EQEQ, token.BANGEQ, token.LT, token.GT, token.LTEQ, token.GTEQ, token.IS:
+		if tok.Type == token.GT && p.shiftRightAt(p.pos) {
+			break
+		}
+		if tok.Type == token.IS {
+			return ParseError{Line: tok.Line, Col: tok.Col,
+				Message: "`is` does not chain with another `is`",
+				Hints:   []string{"join two tests with `and`: `x is P and y is Q`"}}
+		}
+		return ParseError{Line: tok.Line, Col: tok.Col,
+			Message: fmt.Sprintf("`is` does not chain with `%s`", tok.Lexeme),
+			Hints:   []string{"put the test in parentheses: `(x is P) == b`"}}
+	}
+	if p.infixPrecedenceAt(p.pos) > infixPrecedence(token.IS) {
+		op := tok.Lexeme
+		if p.shiftRightAt(p.pos) {
+			op = ">>>"
+		}
+		return ParseError{Line: tok.Line, Col: tok.Col,
+			Message: fmt.Sprintf("an `is` test's pattern ends before `%s`", op),
+			Hints:   []string{fmt.Sprintf("to use the test's value, put the test in parentheses: `(x is P) %s ...`", op)}}
+	}
+	return nil
+}
+
+// trailingIs is the `is` test that ends n, written last in a run of `and`,
+// `or` and `not` (`a and x is P`), or nil.
+func trailingIs(n ast.Node) *ast.Is {
+	for {
+		switch v := n.(type) {
+		case *ast.Is:
+			return v
+		case *ast.Binary:
+			if v.Op != "and" && v.Op != "or" {
+				return nil
+			}
+			n = v.Right
+		case *ast.Unary:
+			if v.Op != "not" {
+				return nil
+			}
+			n = v.Right
+		default:
+			return nil
+		}
+	}
+}
+
+// orStartsPattern reports whether the `or` at the cursor is followed by what
+// can only be a pattern: `_`, a dot-leading variant `.Square`, or `#.` and
+// `%.` variant patterns. After an `is` test that `or` is the author writing
+// `x is .A or .B` for `x is (.A or .B)`. Any other operand is read as the
+// Boolean `or`'s, and the checker hints at the parentheses when it is not
+// a Bool.
+func (p *Parser) orStartsPattern() bool {
+	next := p.peekAt(1)
+	switch next.Type {
+	case token.UNDERSCORE:
+		return true
+	case token.DOT:
+		return p.peekAt(2).Type == token.TYPE_IDENT
+	case token.HASH, token.PERCENT:
+		return p.peekAt(2).Type == token.DOT
+	}
+	return false
 }
 
 // atOrOperatorSpelledBars reports whether tok, just after an operand, starts
@@ -3442,7 +3597,7 @@ func canStartRangeOperand(tt token.TokenType) bool {
 	switch tt {
 	case token.RPAREN, token.RBRACKET, token.RBRACE,
 		token.COMMA, token.SEMICOLON, token.NEWLINE, token.EOF,
-		token.COLON, token.PIPE, token.AND, token.OR,
+		token.COLON, token.PIPE, token.AND, token.OR, token.IS,
 		token.EQEQ, token.BANGEQ, token.LT, token.GT, token.LTEQ, token.GTEQ,
 		token.BIT_AND, token.BIT_OR, token.BIT_XOR, token.SHL,
 		token.DOTDOT, token.DOTDOTEQ,
@@ -3460,7 +3615,7 @@ func infixPrecedence(tt token.TokenType) int {
 		return 2
 	case token.AND:
 		return 3
-	case token.EQEQ, token.BANGEQ:
+	case token.EQEQ, token.BANGEQ, token.IS:
 		return 4
 	case token.LT, token.GT, token.LTEQ, token.GTEQ:
 		return 5

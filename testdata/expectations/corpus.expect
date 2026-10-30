@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 634
-declared-cases 3647
+declared-cases 3652
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -519,18 +519,6 @@ T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a distinct type opts 
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: bit count and bit length
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a negative bit count stops the program
 T test result: ok. 14 passed, 0 failed
-T
-C 04-scalars-and-text/byte_literals_test.nomi
-E 0
-N 6
-H 0f0f22ca3f02de03a4e321bf2b6f878efb7fcafdadb74a802d6be85cc468cee9
-T ok <root>/tests/04-scalars-and-text/byte_literals_test.nomi :: an Int literal where a Byte is expected is a Byte
-T ok <root>/tests/04-scalars-and-text/byte_literals_test.nomi :: a literal compares and combines with a Byte
-T ok <root>/tests/04-scalars-and-text/byte_literals_test.nomi :: a case arm's literal pattern over a Byte
-T ok <root>/tests/04-scalars-and-text/byte_literals_test.nomi :: an Int literal elsewhere stays an Int
-T ok <root>/tests/04-scalars-and-text/byte_literals_test.nomi :: a literal outside 0 to 255 is a compile error
-T ok <root>/tests/04-scalars-and-text/byte_literals_test.nomi :: a negative literal is not a Byte
-T test result: ok. 6 passed, 0 failed
 T
 C 04-scalars-and-text/code_points_test.nomi
 E 0
@@ -1313,6 +1301,23 @@ T ok <root>/tests/08-pattern-matching/distinct_sub_patterns_test.nomi :: distinc
 T ok <root>/tests/08-pattern-matching/distinct_sub_patterns_test.nomi :: list and map distinct sub-patterns
 T ok <root>/tests/08-pattern-matching/distinct_sub_patterns_test.nomi :: a parameter takes a tuple distinct apart
 T test result: ok. 4 passed, 0 failed
+T
+C 08-pattern-matching/is_test.nomi
+E 0
+N 11
+H 48d391d03655c903f8763180ca82181b6eae94886de361dd827785f83f7415b5
+T ok <root>/tests/08-pattern-matching/is_test.nomi :: is tests a variant and its payload
+T ok <root>/tests/08-pattern-matching/is_test.nomi :: an or pattern goes in parentheses
+T ok <root>/tests/08-pattern-matching/is_test.nomi :: literals, string prefixes and nesting
+T ok <root>/tests/08-pattern-matching/is_test.nomi :: collection patterns
+T ok <root>/tests/08-pattern-matching/is_test.nomi :: is binds like ==
+T ok <root>/tests/08-pattern-matching/is_test.nomi :: is in lambdas and captures
+T ok <root>/tests/08-pattern-matching/is_test.nomi :: a name in the pattern is an error
+T ok <root>/tests/08-pattern-matching/is_test.nomi :: a bare or before a pattern asks for parentheses
+T ok <root>/tests/08-pattern-matching/is_test.nomi :: is does not chain with a comparison
+T ok <root>/tests/08-pattern-matching/is_test.nomi :: a pattern that cannot match the type is the case arm's error
+T ok <root>/tests/08-pattern-matching/is_test.nomi :: a pattern that always matches is an error
+T test result: ok. 11 passed, 0 failed
 T
 C 08-pattern-matching/map_binding_else_test.nomi
 E 0

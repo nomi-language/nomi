@@ -5,6 +5,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/format"
 )
 
 // Hover on an operator: what it does at that site. An arithmetic operator
@@ -13,8 +14,9 @@ import (
 // checker chose (FileAnalysis.OperatorImpls), named with its file. `==` and
 // `!=` say whether equality is structural or an `Equatable` impl's, the
 // ordering operators name the `Comparable` impl, `and` and `or` say when
-// their right side runs, a range's `..` or `..=` the range it builds, and
-// a unary `-`, `!` or `~~~` its type.
+// their right side runs, a range's `..` or `..=` the range it builds, a
+// unary `-`, `not` or `~~~` its type, and `is` the value's type and the
+// pattern it tests.
 //
 // Every type shown is one the checker recorded. An operand with no type
 // shows as `…`, and an operator neither of whose operands has a type shows
@@ -53,6 +55,25 @@ func (s *shapeSearch) unary(u *ast.Unary) {
 		return
 	}
 	s.claim(u.Line, u.Col, len(u.Op), nodeSize(u), func() string { return s.renderUnary(u) })
+}
+
+// isTest claims the `is` of an `is` test.
+func (s *shapeSearch) isTest(n *ast.Is) {
+	if n.Line <= 0 || n.Col <= 0 {
+		return
+	}
+	s.claim(n.Line, n.Col, len("is"), nodeSize(n), func() string { return s.renderIs(n) })
+}
+
+// renderIs is the hover of an `is` test: the value's type, the pattern and
+// the Bool it answers.
+func (s *shapeSearch) renderIs(n *ast.Is) string {
+	value := s.pipeType(analysis.ResolveTypeVar(s.fa.ExprTypes[n.Value]))
+	if value == "" || n.Pattern == nil {
+		return ""
+	}
+	return "Is: `" + value + "` is `" + format.RenderPattern(n.Pattern) + "` → `Bool`" +
+		"\n\nTests whether the value matches the pattern, as a `case` arm would. It binds nothing."
 }
 
 // rangeOp claims the `..` or `..=` of r.

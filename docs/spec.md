@@ -3317,7 +3317,61 @@ fn main() {
 }
 ```
 
-Which to reach for: `?` passes an error up unchanged; a binding `else` handles or replaces one step's failure in place, or supplies a fallback; `case` when both outcomes continue; `if Pattern = expr` when only the success branch needs the names.
+Which to reach for: `?` passes an error up unchanged; a binding `else` handles or replaces one step's failure in place, or supplies a fallback; `case` when both outcomes continue; `if Pattern = expr` when only the success branch needs the names; `value is Pattern` when only whether it matches matters.
+
+### Testing a pattern: `is`
+
+`value is Pattern` is a `Bool`: whether the value matches the pattern. It
+answers what a `case` with a `True` arm and a `_ -> False` arm answers, as
+Rust's `matches!` and C#'s `is` do:
+
+```nomi
+import std/io
+
+enum Block {
+    Item String
+    Text String
+}
+
+fn main() {
+    blocks = [Block.Item("milk"), Block.Text("note"), Block.Item("eggs")]
+    items = blocks |> Iter.filter(&(&1 is .Item(_))) |> Iter.count()
+    io.print(items) // 2
+    io.print(Some(3) is Some(_)) // True
+    io.print(3 is (1 or 2)) // False
+    io.print(not [1, 2] |> List.head() is None) // True
+}
+```
+
+- **The pattern is a `case` arm's.** Every pattern an arm takes works here,
+  nested to any depth: `_`, literals, variants with their payloads, tuple,
+  struct, list, vector, set and map patterns, and a string prefix. It is
+  checked against the value's type with the arm's errors: a dot-leading
+  variant resolves against the value's type (`block is .Item(_)`), and a
+  pattern that cannot match it is an error (`` pattern "x" is a String, but
+  the value is an Int ``, `variant D not found in enum Kind`). A map pattern's
+  keys are expressions evaluated where the test is, as an arm's are.
+- **It binds nothing.** A name in the pattern is the error `` an `is` test
+  binds nothing, so its pattern cannot name `n` ``, whose help names the
+  binding form, `if Some(n) = m { ... }`, or `m == n` when the whole pattern
+  is the name; an `as` name is the same error. A discard name (`_rest`) binds
+  nothing and is allowed.
+- **An `or` pattern goes in parentheses:** `kind is (.Circle or .Square)`. A
+  bare `or` after the pattern is the Boolean `or`, so `x is .A or y > 0` is
+  `(x is .A) or (y > 0)`. One whose right side can only be a pattern (`_`, a
+  dot-leading variant `.B`, or `#.B{...}` and `%.B{...}`) is the parse error
+  `` this `or` joins two Bool values, and a pattern cannot be its right
+  operand: `is` takes one pattern ``, whose help shows the parentheses. Any
+  other right side is read as a Bool, and when it is not one, the `'or'
+  operands must be Bool` error's help names the parenthesized form: `m is
+  Some(_) or None` is `` m is (Some(_) or None) ``.
+- **There is no exhaustiveness to check**, since a test answers `False` for
+  what it does not match. A pattern that matches every value of the type
+  tests nothing, and is an error: `` `_` matches every value of type Kind, so
+  this test is always True ``.
+- **The value is evaluated once**, before the pattern is tested.
+- `is not` is not an operator: write `not x is P`, which `not`'s precedence
+  reads as `not (x is P)`.
 
 ## 11. If/Else
 
@@ -7578,14 +7632,16 @@ numeric scalar types.
 associate to the left; the bitwise levels are Go's, so `x &&& mask == 0` is
 `(x &&& mask) == 0` and `hi <<< 8 ||| lo` is `(hi <<< 8) ||| lo`. Prefix
 `not` sits where Python puts it, between `and` and the comparisons
-(*Logical* below).
+(*Logical* below). `is` binds as `==` does but does not associate: it does
+not chain with `==`, `!=`, an ordering operator or another `is` (*Pattern
+test* below).
 
 | Level | Operators |
 |---|---|
 | 1 | `or` |
 | 2 | `and` |
 | 3 | prefix `not` |
-| 4 | `==` `!=` |
+| 4 | `==` `!=` `is` |
 | 5 | `<` `>` `<=` `>=` |
 | 6 | `\|>` |
 | 7 | `..` `..=` |
@@ -7786,6 +7842,20 @@ impls' functions, the operators written as calls, and useful as values
 `==` `!=` `<` `>` `<=` `>=`
 
 `==` / `!=` work on any two operands of the same type — structural equality is the universal fallback. The ordering operators `<` `>` `<=` `>=` require the operand type to have a declared `Comparable` impl (`derive Comparable` or an `impl Comparable for T` block); using them on a type without one is a compile-time missing-impl error. See §30 for the rationale behind the asymmetry.
+
+**Pattern test:**
+`is` (keyword)
+
+`value is Pattern` is `True` when the value matches the pattern, as a `case`
+arm's pattern would (§10 *Testing a pattern: `is`*). It binds as `==` does:
+looser than `|>`, ranges and arithmetic, so `xs |> List.head() is Some(_)`
+tests the pipeline's result and `a + 1 is 2` the sum, and tighter than
+`not`, `and` and `or`, so `not block is .Item(_)` is `not (block is
+.Item(_))`. It does not chain: `a == b is True` and `x is P == b` are parse
+errors that ask for parentheses (`(a == b) is True`, `(x is P) == b`), and
+so is any operator that binds more tightly than `is` written after the
+pattern (`x is P |> f()`, `x is 1 + 1`), since a pattern is not an
+expression.
 
 **Logical:**
 `and` `or` `not` (keywords)

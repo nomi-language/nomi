@@ -176,6 +176,9 @@ group "group" {
         assert not is_undone
 // <~~~~~~~~------ keyword.control.nomi
 // <~~~~~~~~~~~~~~~--- keyword.operator.word.nomi
+        assert db is Some(_)
+// <~~~~~~~~------ keyword.control.nomi
+// <~~~~~~~~~~~~~~~~~~-- keyword.operator.word.nomi
         subtests cases, (a, b) {
 // <~~~~~~~~-------- keyword.control.nomi
             assert a == b

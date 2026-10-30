@@ -203,7 +203,7 @@ func (l *lexer) scanNewline() {
 // startsContinuationOperator reports whether rest, the text where the next
 // line starts, begins with a binary operator that no expression starts
 // with: `==`, `!=`, `<`, `<=`, `>`, `>=`, `<<<`, `>>>`, `&&&`, `|||`, `^^^`,
-// `and` or `or`. Such a line
+// `and`, `or` or `is`. Such a line
 // continues the expression on the line above, as one starting with `|>`
 // does. `-` and `!` start expressions too, so a line starting with one
 // keeps its line break.
@@ -216,7 +216,7 @@ func startsContinuationOperator(rest string) bool {
 	case strings.HasPrefix(rest, "&&&"), strings.HasPrefix(rest, "|||"), strings.HasPrefix(rest, "^^^"):
 		return true
 	}
-	for _, word := range []string{"and", "or"} {
+	for _, word := range []string{"and", "or", "is"} {
 		if strings.HasPrefix(rest, word) && (len(rest) == len(word) || !isIdentPart(rest[len(word)])) {
 			return true
 		}
@@ -1024,6 +1024,7 @@ var keywords = map[string]token.TokenType{
 	"and":         token.AND,
 	"or":          token.OR,
 	"not":         token.NOT,
+	"is":          token.IS,
 	"fn":          token.FN,
 	"return":      token.RETURN,
 	"case":        token.CASE,

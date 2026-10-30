@@ -460,7 +460,7 @@ func chaptersOf(files []exerciseFile) []chapter {
 				if next.Type == token.TYPE_IDENT && at(i+2).Type == token.LT {
 					uses[chapterGenerics] = true
 				}
-			case token.CASE:
+			case token.CASE, token.IS:
 				uses[chapterPatterns] = true
 			case token.INTERFACE:
 				uses[chapterInterfaces] = true

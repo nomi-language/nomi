@@ -66,6 +66,7 @@
 "and" @keyword
 "or" @keyword
 "not" @keyword
+"is" @keyword
 (pub) @keyword
 (export) @keyword
 "opaque" @keyword
