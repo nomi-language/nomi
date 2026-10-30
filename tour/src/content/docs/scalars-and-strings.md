@@ -45,9 +45,9 @@ dbg line 12: 0b0011 ||| 0b0100 = 7
 -->
 
 Arithmetic and comparisons work as in most languages. The logical operators
-are `and`, `or` and `not`. As in Python, `not` binds looser than a
-comparison, so `not a == b` is `not (a == b)`. An [`Int`](/reference/int/) is a whole number of any
-size, so arithmetic never overflows. `/` on `Int` drops the remainder,
+are `and`, `or` and `not`. `not` binds looser than a comparison, so
+`not a == b` is `not (a == b)`. An [`Int`](/reference/int/) is a whole number
+of any size, so arithmetic never overflows. `/` on `Int` drops the remainder,
 rounding toward zero, and `%` gives the remainder. Dividing by zero stops the
 program. The bitwise operators are `&&&`, `|||`, `^^^`, prefix `~~~`, `<<<`
 and `>>>`; `&&&` and the shifts bind like `*`, and `|||` and `^^^` like `+`.

@@ -7631,8 +7631,7 @@ numeric scalar types.
 **Precedence**, from loosest to tightest. Binary operators of one level
 associate to the left; the bitwise levels are Go's, so `x &&& mask == 0` is
 `(x &&& mask) == 0` and `hi <<< 8 ||| lo` is `(hi <<< 8) ||| lo`. Prefix
-`not` sits where Python puts it, between `and` and the comparisons
-(*Logical* below). `is` binds as `==` does but does not associate: it does
+`not` sits between `and` and the comparisons (*Logical* below). `is` binds as `==` does but does not associate: it does
 not chain with `==`, `!=`, an ordering operator or another `is` (*Pattern
 test* below).
 
@@ -7862,8 +7861,8 @@ expression.
 
 `not x` is `True` when the `Bool` `x` is `False`, and an operand of another
 type is a compile error: `` `not` takes a Bool, got Int ``. Its operand is
-everything to its right that binds at least as tightly as `==`, so `not`
-reads as it does in Python: `not a == b` is `not (a == b)`, `not a < b and c`
+everything to its right that binds at least as tightly as `==`: `not a ==
+b` is `not (a == b)`, `not a < b and c`
 is `(not (a < b)) and c`, and `not a and b` is `(not a) and b`. Write `a !=
 b` for the first. A pipeline binds more tightly than a comparison, so `not`
 takes it whole: `not xs |> Iter.is_empty()` is `not (xs |> Iter.is_empty())`.
