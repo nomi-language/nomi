@@ -409,8 +409,8 @@ and a library that formats for a reader should too.
 Name a function, binding or field that answers a `Bool` for what it asks. A
 state or an adjective takes `is_` or `has_`: `is_empty`, `is_valid`,
 `is_leap_year`, `has_children`. A verb stays bare: `Set.contains`,
-`String.starts_with`, `Iter.any`, `path.matches`. A name never ends in `?`;
-a `?` after an expression propagates a failure (§16).
+`String.starts_with`, `Iter.any`, `path.matches`. A `?` after an expression
+propagates a failure (§16), so it is no part of a name.
 
 ## 5. No `let`
 

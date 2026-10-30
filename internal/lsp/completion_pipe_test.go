@@ -17,7 +17,7 @@ func TestCompletion_PipeOffersFunctionsTakingTheValue(t *testing.T) {
 			"a List is an Iter",
 			"fn f(xs: List<Int>) -> Int {\n    xs |> " + cursorMark + "\n}\n",
 			[]string{"Iter.map", "Iter.filter", "Iter.count", "List.head", "List.concat", "dbg"},
-			[]string{"Iter.repeat", "Iter.iterate", "String.trim", "if_missing", "try"},
+			[]string{"Iter.repeat", "Iter.iterate", "String.trim", "if_missing"},
 		},
 		{
 			"a String",
@@ -133,13 +133,4 @@ func TestCompletion_PipeKeywordStages(t *testing.T) {
 	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
 	items = completeIn(t, s, uri, "import lib\n\nfn main() {\n    _ = \"a\" |> "+cursorMark+"\n}\n").Items
 	labelsBefore(t, items, "lib.shout", "dbg")
-}
-
-// `?` is a stage only over a Result or a Maybe, so it is offered when the
-// piped value is one, or when its type is not known, and not otherwise.
-// A `?` is written against a stage, so the pipe offers no `?`.
-func TestCompletion_PipeOffersNoTry(t *testing.T) {
-	items := complete(t, "fn f(r: Result<Int, String>) -> Result<Int, String> {\n    n = r |> "+cursorMark+"\n    Ok(n)\n}\n")
-	labelsInclude(t, items, "dbg", "then")
-	labelsExclude(t, items, "try")
 }

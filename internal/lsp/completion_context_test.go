@@ -111,7 +111,7 @@ func TestCompletion_KeywordsByPosition(t *testing.T) {
 
 	stmt := complete(t, "fn f(n: Int) -> Int {\n  total = n * 2\n  ‸\n}\n")
 	labelsInclude(t, stmt, "return", "defer", "with", "assert", "if", "case", "n", "total")
-	labelsExclude(t, stmt, "struct", "impl", "group", "try")
+	labelsExclude(t, stmt, "struct", "impl", "group")
 
 	operand := complete(t, "fn f(n: Int) -> Int {\n  total = ‸\n}\n")
 	labelsInclude(t, operand, "if", "case", "n")

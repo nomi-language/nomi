@@ -343,7 +343,7 @@ Rules:
 
 Visibility is declared by the optional `pub` modifier on each declaration (see §3). PascalCase is a style rule for types and enum variants, not a visibility mechanism. The lexer enforces the leading-character rule (lowercase identifiers are `IDENT`, uppercase are `TYPE_IDENT`); the analyzer further checks that PascalCase names contain no underscores and snake_case names contain no uppercase letters, so violations like `Http_Request` or `userName` are flagged at compile time.
 
-An identifier is letters, digits and `_`, and never ends in `?`. A function, binding or field that answers a `Bool` is named for what it asks. A state or an adjective takes `is_` or `has_`: `is_empty`, `is_leap_year`, `has_tests`. A verb stays bare: `contains`, `starts_with`, `any`, `matches`. A name written with a trailing `?` and followed by `(`, `=` or `:` (`Iter.empty?(xs)`, `fn ready?(`, `ready? = ...`, `f(check?: x)`) is the parse error `` a name cannot end in `?`: `empty?` is not a name ``. Its help names the standard library's predicate when there is one (`` the predicate `empty?` is now `is_empty` ``), and otherwise says to name a state `is_<name>` and a verb for the verb.
+An identifier is letters, digits and `_`; a `?` right after one is the postfix `?` (§9), so `f?(x)` propagates `f` and calls its payload. A function, binding or field that answers a `Bool` is named for what it asks. A state or an adjective takes `is_` or `has_`: `is_empty`, `is_leap_year`, `has_tests`. A verb stays bare: `contains`, `starts_with`, `any`, `matches`.
 
 A `!` written right after an expression, `Map.get(m, k)!`, unwraps its `Result` or `Maybe` and traps on a failure (§5 *Unwrapping with `!`*). A `?` there, `Map.get(m, k)?`, passes the failure to the caller (§9 *Propagating with `?`*).
 
@@ -2706,8 +2706,6 @@ _ = fn x: Int -> {
     v
 }
 ```
-
-`try` is a reserved word. Writing it is the parse error `` `try` is gone; write `expr?` ``.
 
 ## 10. Pattern Matching
 

@@ -967,14 +967,13 @@ The spec is canonical; these are the rules most often gotten wrong.
   directory tree rooted at `nomi.toml` (plus `go.mod` when distributed) and is
   the orphan-rule unit.
 - **Naming.** Types PascalCase; functions, bindings and parameters snake_case.
-  No name ends in `?`: a predicate is `is_<state>` or `has_<thing>`
+  A predicate is `is_<state>` or `has_<thing>`
   (`is_empty`, `has_key`) or a bare verb (`contains`, `starts_with`).
 - **Values are immutable; closures capture values at creation.** `return` and
   a postfix `?` inside a lambda exit the lambda.
 - **Errors.** `expr?` propagates an `Err` or `None` out of the enclosing
   function, lambda or test (`text |> parse()?` in a pipe stage, `|> then? fn
-  v -> ...` for a `then` lambda's result); `expr!` traps on one. There is no
-  `try`.
+  v -> ...` for a `then` lambda's result); `expr!` traps on one.
 - **Scoped application fields.** `fn boot(startup: Startup) -> Result<App, E>`,
   in an entry file, returns the app struct in `Ok` (never bare), which has at
   most one `Context` field (boot builds it with `Context.root()`); an `Err`

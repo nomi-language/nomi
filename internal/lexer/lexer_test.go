@@ -1418,15 +1418,13 @@ func TestLexLineEndingInQuestionEndsTheStatement(t *testing.T) {
 	t.Fatalf("a line ending in `?` must end its statement: %v", tokens)
 }
 
-func TestLexTryKeyword(t *testing.T) {
-	// Bare `?` is the keyword; `try_send` is a single identifier (longest match).
-	tokens := Lex("try")
-	if tokens[0].Type != token.TRY {
-		t.Fatalf("expected TRY keyword for bare `try`, got %s", tokens[0].Type)
-	}
-	idents := Lex("try_send")
-	if idents[0].Type != token.IDENT || idents[0].Lexeme != "try_send" {
-		t.Errorf("expected IDENT `try_send`, got %s %q", idents[0].Type, idents[0].Lexeme)
+func TestLexTryIsAnIdentifier(t *testing.T) {
+	// `try` is an ordinary name, and so is `try_send`.
+	for _, src := range []string{"try", "try_send"} {
+		tokens := Lex(src)
+		if tokens[0].Type != token.IDENT || tokens[0].Lexeme != src {
+			t.Errorf("%s: got %s %q, want an IDENT", src, tokens[0].Type, tokens[0].Lexeme)
+		}
 	}
 }
 

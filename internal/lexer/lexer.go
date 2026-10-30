@@ -1050,7 +1050,6 @@ var keywords = map[string]token.TokenType{
 	"todo":        token.TODO,
 	"unreachable": token.UNREACHABLE,
 	"self":        token.SELF,
-	"try":         token.TRY,
 	"then":        token.THEN,
 	"tap":         token.TAP,
 	// `open` is a contextual keyword, recognized by lexeme before an
@@ -1355,7 +1354,7 @@ func canEndStatement(tt token.TokenType) bool {
 		token.RAW_TAGGED_STRING_LITERAL, token.RAW_TAGGED_TRIPLE_STRING_LITERAL,
 		token.RPAREN, token.RBRACKET, token.RBRACE, token.GT,
 		token.RETURN, token.BREAK, token.CONTINUE, token.QUESTION,
-		token.ASSERT, token.REFUTE, token.TRY, token.DBG, token.TODO,
+		token.ASSERT, token.REFUTE, token.DBG, token.TODO,
 		token.UNDERSCORE, token.PLACEHOLDER:
 		return true
 	default:

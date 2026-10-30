@@ -2948,31 +2948,23 @@ func TestParseTryKeywordPosition(t *testing.T) {
 	}
 }
 
-func TestPrefixTryIsAnError(t *testing.T) {
-	for _, src := range []string{"try foo()", "x |> try foo()", "x |> foo() |> try"} {
-		_, err := Parse(lexer.Lex(src))
-		if err == nil {
-			t.Fatalf("%s: expected a parse error", src)
-		}
-		if !strings.Contains(err.Error(), "`try` is gone; write `expr?`") {
-			t.Errorf("%s: got %q", src, err.Error())
+func TestTryIsAName(t *testing.T) {
+	// `try` and `try_send` are ordinary identifiers.
+	for _, src := range []string{"try", "try_send"} {
+		tokens := lexer.Lex(src)
+		if tokens[0].Type != token.IDENT || tokens[0].Lexeme != src {
+			t.Fatalf("%s: got %s %q, want an IDENT", src, tokens[0].Type, tokens[0].Lexeme)
 		}
 	}
-}
-
-func TestLexerTryLongestMatch(t *testing.T) {
-	// `try_send` is a single IDENT, not the `?` + `_send`.
-	tokens := lexer.Lex("try_send = 1")
-	if tokens[0].Type != token.IDENT {
-		t.Fatalf("expected IDENT for try_send, got %s", tokens[0].Type)
+	// `try` binds a value and names a function.
+	nodes := parse(t, "fn try(x: Int) -> Int {\n    x\n}\ntry = try(1)")
+	if fn, ok := nodes[0].(*ast.FuncDef); !ok || fn.Name != "try" {
+		t.Fatalf("first node is %#v, want fn try", nodes[0])
 	}
-	if tokens[0].Lexeme != "try_send" {
-		t.Errorf("expected lexeme 'try_send', got %q", tokens[0].Lexeme)
-	}
-	// Bare `?` is the keyword.
-	kw := lexer.Lex("try")
-	if kw[0].Type != token.TRY {
-		t.Fatalf("expected TRY keyword for bare 'try', got %s", kw[0].Type)
+	if call, ok := parseExpr(t, "try(1)").(*ast.Call); !ok {
+		t.Fatalf("try(1) is not a call")
+	} else if id, ok := call.Func.(*ast.Ident); !ok || id.Name != "try" {
+		t.Fatalf("callee is %#v", call.Func)
 	}
 }
 

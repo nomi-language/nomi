@@ -108,35 +108,24 @@ func TestQuestion_ThenStage(t *testing.T) {
 	}
 }
 
-// A name written with the old `?` gets an error that names the new one.
-func TestQuestion_OldPredicateSpelling(t *testing.T) {
-	for src, want := range map[string]string{
-		"x = Iter.empty?(xs)":                       "the predicate `empty?` is now `is_empty`",
-		"x = String.contains?(s, \"a\")":            "the predicate `contains?` is now `contains`",
-		"x = goal?(cell)":                           "name a predicate for the state it asks about, `is_goal`",
-		"fn ready?(d: Door) -> Bool {\n    True\n}": "`ready?` is not a name",
-		"ready? = True":                             "`ready?` is not a name",
-		"f(check?: True)":                           "`check?` is not a name",
-	} {
-		_, err := Parse(lexer.Lex(src))
-		if err == nil {
-			t.Errorf("%s: no error", src)
-			continue
-		}
-		text := err.Error()
-		if e, ok := err.(ParseError); ok {
-			text += " " + strings.Join(e.Hints, " ")
-		}
-		if !strings.Contains(text, want) {
-			t.Errorf("%s: %q, want it to contain %q", src, text, want)
-		}
+// A `?` after a name is the operator whatever follows it: `f?(x)`
+// propagates `f` and calls its payload.
+func TestQuestion_AfterAName(t *testing.T) {
+	call, ok := parseExpr(t, "handler?(x)").(*ast.Call)
+	if !ok {
+		t.Fatalf("handler?(x) is not a call")
 	}
-	// A `?` after a name that no call follows is the operator.
+	if q, ok := call.Func.(*ast.TryOp); !ok {
+		t.Fatalf("callee is %T, want a `?`", call.Func)
+	} else if id, ok := q.Expr.(*ast.Ident); !ok || id.Name != "handler" {
+		t.Fatalf("`?` operand is %#v", q.Expr)
+	}
+	call = parseExpr(t, "Iter.is_empty?(xs)").(*ast.Call)
+	if _, ok := call.Func.(*ast.TryOp); !ok {
+		t.Fatalf("Iter.is_empty?(xs)'s callee is %T, want a `?`", call.Func)
+	}
 	if _, ok := parseExpr(t, "handler?").(*ast.TryOp); !ok {
 		t.Errorf("handler? is not a `?`")
-	}
-	if _, ok := parseExpr(t, "(handler?)(x)").(*ast.Call); !ok {
-		t.Errorf("(handler?)(x) is not a call")
 	}
 }
 

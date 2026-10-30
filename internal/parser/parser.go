@@ -1800,9 +1800,6 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 		// `?` after a pipe stage the stage itself did not take (`|> if c {
 		// a } else { b }?`) is a `?` stage of the pipe.
 		if q := p.peek(); q.Type == token.QUESTION && p.pos > 0 && p.tokens[p.pos-1].Line == q.Line && postfixQuestionAllowed(p.tokens[p.pos-1]) {
-			if err := p.questionAfterName(q); err != nil {
-				return nil, err
-			}
 			p.advance()
 			if b, isPipe := left.(*ast.Binary); isPipe && b.Op == "|>" {
 				left = pipeNode(left, &ast.TryOp{Line: q.Line, Col: q.Col}, q.Line, q.Col)
@@ -2634,10 +2631,6 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 			return nil, err
 		}
 		return &ast.Unary{Op: "!", Right: right, Line: tok.Line, Col: tok.Col}, nil
-
-	case token.TRY:
-		// `try` is reserved; the parser explains that a postfix `?` propagates.
-		return nil, tryIsGone(tok)
 
 	case token.ASSERT, token.REFUTE:
 		return p.parseAssertion()
@@ -5429,9 +5422,6 @@ func (p *Parser) parseFunctionHeaderName(tok token.Token, keyword string, allowI
 		}
 		segments = append(segments, p.peek())
 		p.advance()
-	}
-	if last := segments[len(segments)-1]; !p.atEnd() && p.peek().Type == token.QUESTION && p.peek().Line == last.Line && p.peek().Col == last.Col+len(last.Lexeme) {
-		return "", token.Token{}, nil, false, QuestionNameError(last.Lexeme, last.Line, last.Col)
 	}
 	if len(segments) == 1 {
 		return segments[0].Lexeme, segments[0], nil, false, nil

@@ -609,34 +609,6 @@ T       p.q.f(2)
 T         = 102
 T test result: FAILED. 1 passed, 1 failed
 T
-C control_test.nomi@29a19915b7d25a11
-E 1
-N 0
-H d5644c874cc269ede42d5b6cde44586191124037127876780604d38ad0957f6d
-S -- control_test.nomi 240 --
-S import std/calendar.Date
-S
-S test "formats parsed date" {
-S   d = try Date.parse("2026-05-04")
-S
-S   assert Date.to_string(d) == "2026-05-04"
-S }
-S
-S test "a wrong date" {
-S   d = try Date.parse("2026-05-04")
-S
-S   assert Date.to_string(d) == "2026-05-05"
-S }
-S
-S
-T --- stderr ---
-T error: `try` is gone; write `expr?`
-T  --> <dir>/control_test.nomi:4:7
-T   |
-T 4 |   d = try Date.parse("2026-05-04")
-T   |       ^^^
-T   = help: a `?` after an expression propagates its Err or None: `try parse(text)` is `parse(text)?`, and `|> try f()` is `|> f()?`
-T
 C control_test.nomi@2bf43bcbdad05d53
 E 1
 N 0
@@ -1463,63 +1435,6 @@ T       String.join_list(["a", "b"], Locale`en`, width: w)
 T         = "a & b"
 T test result: FAILED. 1 passed, 1 failed
 T
-C control_test.nomi@830d067e88adfb32
-E 1
-N 0
-H c5c093f4da9eac37187f8723853ec4a1eebae1e06faaa2d80e4811ebd92da129
-S -- control_test.nomi 580 --
-S fn parse(n: Int) -> Result<Int, String> {
-S   if n < 0 {
-S     Err("negative")
-S   } else {
-S     Ok(n)
-S   }
-S }
-S
-S fn half(n: Int) -> Maybe<Int> {
-S   if n % 2 == 0 {
-S     Some(n / 2)
-S   } else {
-S     None
-S   }
-S }
-S
-S test "an Ok passes through" {
-S   v = try parse(3)
-S   assert v == 3
-S }
-S
-S test "an Err ends the case" {
-S   v = try parse(-1)
-S   assert v == 1
-S }
-S
-S test "a None ends the case" {
-S   h = try half(3)
-S   assert h == 1
-S }
-S
-S test "a piped try" {
-S   v = -1 |> try parse()
-S   assert v == 0
-S }
-S
-S test "a try after an assertion that passed" {
-S   assert 1 == 1
-S   _ = try half(4)
-S   _ = try half(5)
-S   assert 2 == 3
-S }
-S
-S
-T --- stderr ---
-T error: `try` is gone; write `expr?`
-T   --> <dir>/control_test.nomi:18:7
-T    |
-T 18 |   v = try parse(3)
-T    |       ^^^
-T    = help: a `?` after an expression propagates its Err or None: `try parse(text)` is `parse(text)?`, and `|> try f()` is `|> f()?`
-T
 C control_test.nomi@83617e100f92cddc
 E 1
 N 0
@@ -1597,27 +1512,6 @@ T         = 5
 T       do_thing(n, &Int.max(&1, 70))
 T         = 77
 T test result: FAILED. 1 passed, 1 failed
-T
-C control_test.nomi@ba2c0b7c210f2c5e
-E 1
-N 0
-H d999d14302d624b48cee2504534025567f25969a117023e442cb686f8e08acfe
-S -- control_test.nomi 103 --
-S import std/testing
-S
-S test "a try over a check" {
-S   passed = try testing.check(1 == 2)
-S   assert passed
-S }
-S
-S
-T --- stderr ---
-T error: `try` is gone; write `expr?`
-T  --> <dir>/control_test.nomi:4:12
-T   |
-T 4 |   passed = try testing.check(1 == 2)
-T   |            ^^^
-T   = help: a `?` after an expression propagates its Err or None: `try parse(text)` is `parse(text)?`, and `|> try f()` is `|> f()?`
 T
 C control_test.nomi@c27e27dbe2baa231
 E 0
@@ -3233,63 +3127,6 @@ S
 T FAIL <dir>/group_test.nomi :: group / never reaches its body
 T   line 11: division by zero
 T test result: FAILED. 0 passed, 1 failed
-T
-C group_test.nomi@b278ac1ab1980715
-E 1
-N 0
-H 1f7ee82fbfa53d0870539a3d6513a5ae72f3a53bfe971de27114a7f16838ad18
-S -- group_test.nomi 891 --
-S import {
-S   std/instant.Instant
-S   std/duration.Duration
-S   std/tasks.Task
-S   std/testing.Clock
-S   std/timer
-S }
-S
-S fn long_sleep() -> Unit {
-S   timer.sleep(Duration.seconds(5))
-S }
-S
-S fn short_fail() -> Result<Int, String> {
-S   Err("boom")
-S }
-S
-S group "virtual clock" {
-S   clock Clock.Virtual
-S
-S   test "a short-circuit cancels its siblings" {
-S     before = Instant.now()
-S
-S     outcome = concurrent {
-S       short = Task.spawn(fn -> short_fail())
-S       long = Task.spawn(fn -> long_sleep())
-S       _l = long
-S       Ok(try Task.await(short))
-S     }
-S
-S     elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
-S     failed: Result<Int, String> = Err("boom")
-S
-S     assert outcome == failed
-S     assert elapsed == 0
-S   }
-S
-S   test "time passes in the bubble" {
-S     before = Instant.now()
-S     timer.sleep(Duration.seconds(7))
-S     assert Instant.to_seconds(Instant.now()) - Instant.to_seconds(before) == 7
-S   }
-S }
-S
-S
-T --- stderr ---
-T error: `try` is gone; write `expr?`
-T   --> <dir>/group_test.nomi:27:10
-T    |
-T 27 |       Ok(try Task.await(short))
-T    |          ^^^
-T    = help: a `?` after an expression propagates its Err or None: `try parse(text)` is `parse(text)?`, and `|> try f()` is `|> f()?`
 T
 C group_test.nomi@b45dfa70823c1f8d
 E 1
@@ -9681,83 +9518,6 @@ S
 T ok <dir>/main_test.nomi :: a qualified Maybe in another file's signature
 T ok <dir>/main_test.nomi :: a qualified Result in another file's signature
 T test result: ok. 2 passed, 0 failed
-T
-C pattern_test.nomi@18f400171b848f8c
-E 1
-N 0
-H d827c624eaca8765ba828aaf3e45684ddd5293d7b0c5080a25393d59c0c4fc3f
-S -- pattern_test.nomi 1284 --
-S import {
-S   std/duration.Duration
-S   std/instant.Instant
-S   std/tasks.Task
-S   std/testing.Clock
-S   std/timer
-S }
-S
-S fn long_sleep() -> Unit {
-S   timer.sleep(Duration.seconds(5))
-S }
-S
-S fn short_fail() -> Result<Int, String> {
-S   Err("boom")
-S }
-S
-S fn pair_of() -> #(Int, String) {
-S   #(1, "one")
-S }
-S
-S group "sibling cancellation under a virtual clock" {
-S   clock Clock.Virtual
-S
-S   test "a short-circuit cancels its siblings instead of waiting for them" {
-S     before = Instant.now()
-S
-S     outcome = concurrent {
-S       short = Task.spawn(fn -> short_fail())
-S       long = Task.spawn(fn -> long_sleep())
-S       _l = long
-S       Ok(try Task.await(short))
-S     }
-S
-S     elapsed = Instant.to_seconds(Instant.now()) - Instant.to_seconds(before)
-S
-S     assert Err(e) = outcome
-S     assert e == "boom"
-S     assert elapsed == 0
-S   }
-S
-S   test "a failing pattern over a concurrent block shows its definition" {
-S     outcome = concurrent {
-S       short = Task.spawn(fn -> short_fail())
-S       Ok(try Task.await(short))
-S     }
-S
-S     assert Ok(n) = outcome
-S     assert n == 1
-S   }
-S
-S   test "a tuple pattern binds both parts" {
-S     pair = pair_of()
-S     assert #(n, word) = pair
-S     assert n == 1
-S     assert word == "one"
-S   }
-S
-S   test "a list pattern that does not match shows the whole list" {
-S     assert [a, b] = ["one"]
-S     assert a == b
-S   }
-S }
-S
-S
-T --- stderr ---
-T error: `try` is gone; write `expr?`
-T   --> <dir>/pattern_test.nomi:31:10
-T    |
-T 31 |       Ok(try Task.await(short))
-T    |          ^^^
-T    = help: a `?` after an expression propagates its Err or None: `try parse(text)` is `parse(text)?`, and `|> try f()` is `|> f()?`
 T
 C pattern_test.nomi@5d11bd6826ef4b24
 E 1
