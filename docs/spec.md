@@ -5120,6 +5120,8 @@ String.to_codepoints("é")
 `Bytes` is distinct from text `String` and is the FFI boundary type for Go
 `[]byte`. `Byte` is not a numeric type: convert explicitly with
 `Byte.to_int` / `Int.to_byte` when integer arithmetic or display is wanted.
+An integer literal written where a `Byte` is expected is a `Byte`
+(`b: Byte = 0x81`, §32 *Byte literals*); an `Int` value never is.
 `Bytes + Bytes` concatenates buffers, matching `Bytes.concat`.
 
 ### Built-in Types
@@ -9071,6 +9073,54 @@ above); a separate `nomi.lock` is not planned.
 
 0o77 // octal (Go/Rust style, not C-style 077)
 ```
+
+An integer literal is an `Int`, except where a `Byte` is expected.
+
+### Byte literals
+
+An integer literal written where a `Byte` is expected is a `Byte`, as Rust,
+Go and Swift give a literal the type its position expects:
+
+```nomi
+b: Byte = 0x81
+
+bytes: List<Byte> = [0x81, 0x00, 0b0111_1111]
+
+data = Bytes.from_list([104, 105])
+
+fn tag(b: Byte) -> String {
+    case b {
+        0x00 -> "nul"
+        0x7F -> "del"
+        _ -> "other"
+    }
+}
+```
+
+A Byte is expected in an annotated binding or `once`, an argument to a
+`Byte` parameter, a `Byte` field of a struct literal, a parameter's default,
+a function's result (its last expression or a `return`), an element, key or
+value of a collection or tuple literal whose type is expected, a payload of
+a generic constructor whose result is expected (`Some(0x81)` as a
+`Maybe<Byte>`), each branch of an `if` or `case` whose value is expected, and
+an arm pattern over a `Byte` (`0x80 -> ...`, `Some(0x80) -> ...`). Without an
+expected type, a literal element or branch after a `Byte` one is a `Byte`
+too (`[b, 0x42]`, `if keep { b } else { 0x00 }`). In a comparison, and in
+`&&&`, `|||` and `^^^`, a literal operand takes `Byte` from the other operand
+(`b == 0x80`, `0x80 == b`, `bytes == [0x81, 0x00]`, `b &&& 0x7F`). A generic
+call is checked left to right, so in `Iter.map(bytes, fn b -> b &&& 0x7F)`
+the lambda's `b` is a `Byte` from `bytes` and the literal follows it.
+
+Only the literal itself, or the literal under a unary minus, takes its type
+from its position. A literal anywhere else stays an `Int` (`n = 0x81` is an
+`Int`), and an `Int` value never becomes a `Byte`: `b: Byte = n` is a type
+mismatch, and `Int.to_byte(n)` converts one, answering `None` outside the
+range. `Byte` has no arithmetic, so `b + 1` is still an error.
+
+A literal in a `Byte` position whose value is outside 0 to 255 is a compile
+error that names the range, in any spelling: `` `300` does not fit in a Byte
+(0 to 255) ``, `` `0x100` does not fit in a Byte (0 to 255) ``, and the same
+for `-1`. `-0` is refused too: a Byte literal has no sign.
 
 ### Floats
 

@@ -234,7 +234,8 @@ var mxFeatures = []mxFeature{
 	{name: "not", typ: "Bool", expr: `not 1 == 2 and not ([1] |> Iter.is_empty())`, want: "True"},
 	{name: "not stage", typ: "Bool", expr: `"" |> not String.contains("x")`, want: "True"},
 	{name: "bitwise operators", typ: "Int", expr: "(12 &&& 10 ||| 1 <<< 4) ^^^ ~~~0 >>> 1", want: "-25"},
-	{name: "byte bitwise operators", typ: "Byte", expr: "~~~Int.to_byte(15)! &&& Int.to_byte(255)!", want: "240"},
+	{name: "byte bitwise operators", typ: "Byte", expr: "~~~Int.to_byte(15)! &&& 0xFF", want: "240"},
+	{name: "byte literal", typ: "Byte", expr: "0x81", want: "129", tags: tagWidens},
 
 	// Declared types.
 	{name: "struct", decls: mxPoint, typ: "Point", expr: "#Point{x: 1}", want: "#Point{x: 1, y: 2}"},
@@ -1119,6 +1120,36 @@ var mxCheckerRules = []mxCheckerRule{
 	},
 		want: mxIterSensitiveUse,
 		why:  "an iter-sensitive function may only be passed as an iteration callback itself, and this callback calls it"},
+	{match: mxByteLiteralFixedAsInt, want: "Byte.*, (got|but the pipe passes) .*Int|is Int, expected Byte",
+		why: "an Int literal is a Byte only where a Byte is expected of it; a context that types it first makes it an Int, " +
+			"and an Int never becomes a Byte where one is later required"},
+}
+
+// mxByteLiteralFixedAsInt matches the byte literal inside a context that
+// types it as an Int before any context expects a Byte of it (a binding, a
+// case subject, a lambda, a pipe's head), when a context further out
+// requires a Byte. Walking out from the literal: a context that gives Byte
+// makes it one; a block tail, an arm, and a generic call whose result is
+// expected pass the expected type in; a pipe stage's parameter is unified
+// with its head after the head is typed; anything else fixes Int. The
+// `defer` shell binds the value and then passes it to a Byte parameter.
+func mxByteLiteralFixedAsInt(c mxCell) bool {
+	if c.f.name != "byte literal" {
+		return false
+	}
+	deferShell := c.shell.name == "defer" && c.place.name != "value from another file"
+	for i, w := range c.wraps {
+		switch {
+		case w.typing == mxGives:
+			return false
+		case w.typing == mxPasses, w.name == "generic type argument", w.name == "generic function of another file":
+			continue
+		case w.typing == mxUnifies:
+			return true
+		}
+		return mxLaterGives(c, i+1) || deferShell
+	}
+	return deferShell
 }
 
 // mxIterSensitiveUse matches the rejection of a call to an iter-sensitive

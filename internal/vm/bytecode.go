@@ -642,6 +642,9 @@ func (cp *compiler) typed(in ir.Instr) bool {
 			}
 			cp.emit(cp.op(opLoadW, uint32(d.reg())), cp.word(uint64(n.Int())))
 			return true
+		case d.bank() == bankW && n.Kind() == ir.ConstByte && cp.kind(n.Dst()) == ir.KindByte:
+			cp.emit(cp.op(opLoadW, uint32(d.reg())), cp.word(uint64(uint8(n.Int()))))
+			return true
 		case d.bank() == bankW && n.Kind() == ir.ConstFloat && cp.kind(n.Dst()) == ir.KindFloat:
 			cp.emit(cp.op(opLoadW, uint32(d.reg())), cp.word(math.Float64bits(n.Float())))
 			return true

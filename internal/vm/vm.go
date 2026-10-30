@@ -1328,6 +1328,8 @@ func constValue(c *ir.Const) (any, error) {
 			return rt.IntFromBig(big), nil
 		}
 		return c.Int(), nil
+	case ir.ConstByte:
+		return rt.Byte(c.Int()), nil
 	case ir.ConstFloat:
 		return c.Float(), nil
 	case ir.ConstDecimal:

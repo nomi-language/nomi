@@ -121,7 +121,10 @@
 04-scalars-and-text/bitwise_test.nomi:Flags.bitwise_or	ran
 04-scalars-and-text/bitwise_test.nomi:Flags.inspect	ran
 04-scalars-and-text/bitwise_test.nomi:Flags.shift_left	ran
-04-scalars-and-text/bitwise_test.nomi:byte_of	ran
+04-scalars-and-text/byte_literals_test.nomi:Header.inspect	ran
+04-scalars-and-text/byte_literals_test.nomi:has_high_bit	ran
+04-scalars-and-text/byte_literals_test.nomi:marker	ran
+04-scalars-and-text/byte_literals_test.nomi:name	ran
 04-scalars-and-text/codepoint_literals_test.nomi:token_kind	ran
 04-scalars-and-text/decimals/test_helpers.nomi:has_diagnostic	ran
 04-scalars-and-text/decimals/test_helpers.nomi:hover_signature	ran

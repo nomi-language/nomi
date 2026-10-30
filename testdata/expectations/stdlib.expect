@@ -44,27 +44,27 @@ T
 C bytes
 E 0
 N 20
-H 1af345eeb5f0fe3edaeecbfd697918372ef72f92bbc51932aac35154c0c70bd2
-T ok <root>/std/bytes.nomi :: impl / to_int //! test lines 31-32
-T ok <root>/std/bytes.nomi :: impl / bitwise_and //! test lines 66-68
-T ok <root>/std/bytes.nomi :: impl / bitwise_or //! test lines 77-79
-T ok <root>/std/bytes.nomi :: impl / bitwise_xor //! test lines 88-90
-T ok <root>/std/bytes.nomi :: impl / bitwise_not //! test lines 99-100
-T ok <root>/std/bytes.nomi :: impl / length //! test lines 112-114
-T ok <root>/std/bytes.nomi :: impl / get //! test lines 121-126
-T ok <root>/std/bytes.nomi :: impl / slice //! test lines 132-136
-T ok <root>/std/bytes.nomi :: impl / concat //! test lines 141-147
-T ok <root>/std/bytes.nomi :: impl / to_list //! test lines 152-158
-T ok <root>/std/bytes.nomi :: impl / from_list //! test lines 163-165
-T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 170-173
-T ok <root>/std/bytes.nomi :: impl / each_while //! test lines 180-185
-T ok <root>/std/bytes.nomi :: impl / contains //! test lines 193-198
-T ok <root>/std/bytes.nomi :: impl / add //! test lines 205-209
-T ok <root>/std/bytes.nomi :: impl / empty_sum //! test lines 219-223
-T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 231-233
-T ok <root>/std/bytes.nomi :: impl / inspect //! test lines 241-244
-T ok <root>/std/bytes.nomi :: impl / compare //! test lines 276-279
-T ok <root>/std/bytes.nomi :: impl / hash //! test lines 299-300
+H 8adc3e6f7f0b3d4c949806d803a96aeed497f5b5e3ad52bd88652cb24f21c80f
+T ok <root>/std/bytes.nomi :: impl / to_int //! test lines 32-33
+T ok <root>/std/bytes.nomi :: impl / bitwise_and //! test lines 67-69
+T ok <root>/std/bytes.nomi :: impl / bitwise_or //! test lines 78-80
+T ok <root>/std/bytes.nomi :: impl / bitwise_xor //! test lines 89-91
+T ok <root>/std/bytes.nomi :: impl / bitwise_not //! test lines 100-103
+T ok <root>/std/bytes.nomi :: impl / length //! test line 115
+T ok <root>/std/bytes.nomi :: impl / get //! test lines 122-127
+T ok <root>/std/bytes.nomi :: impl / slice //! test lines 133-137
+T ok <root>/std/bytes.nomi :: impl / concat //! test lines 142-148
+T ok <root>/std/bytes.nomi :: impl / to_list //! test lines 153-159
+T ok <root>/std/bytes.nomi :: impl / from_list //! test lines 164-166
+T ok <root>/std/bytes.nomi :: impl / to_string //! test line 171
+T ok <root>/std/bytes.nomi :: impl / each_while //! test lines 178-183
+T ok <root>/std/bytes.nomi :: impl / contains //! test lines 191-196
+T ok <root>/std/bytes.nomi :: impl / add //! test lines 203-207
+T ok <root>/std/bytes.nomi :: impl / empty_sum //! test lines 217-221
+T ok <root>/std/bytes.nomi :: impl / to_string //! test lines 229-231
+T ok <root>/std/bytes.nomi :: impl / inspect //! test lines 239-242
+T ok <root>/std/bytes.nomi :: impl / compare //! test lines 274-277
+T ok <root>/std/bytes.nomi :: impl / hash //! test lines 297-298
 T test result: ok. 20 passed, 0 failed
 T
 C calendar
@@ -437,7 +437,7 @@ T
 C io
 E 0
 N 25
-H dec67f547dd935956f55dc132554b08099486fc4be371c02e070049634b551ae
+H fa62940dbcb8f1b98051ff769dfdb13f377b265189b8a4fcc307beb1324e8dfe
 T ok <root>/std/io.nomi :: Error //! test lines 28-35
 T ok <root>/std/io.nomi :: eprint //! test lines 199-205
 T ok <root>/std/io.nomi :: ewrite //! test lines 215-220
@@ -446,23 +446,23 @@ T ok <root>/std/io.nomi :: stdout //! test lines 260-265
 T ok <root>/std/io.nomi :: impl / read_line //! test lines 291-305
 T ok <root>/std/io.nomi :: impl / read //! test lines 320-323
 T ok <root>/std/io.nomi :: impl / read_all //! test lines 334-337
-T ok <root>/std/io.nomi :: impl / read_all_text //! test lines 348-355
-T ok <root>/std/io.nomi :: impl / copy_to //! test lines 366-370
-T ok <root>/std/io.nomi :: impl / close //! test lines 380-383
-T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 396-399
-T ok <root>/std/io.nomi :: impl / from_bytes //! test lines 411-412
-T ok <root>/std/io.nomi :: impl / from_text //! test lines 421-422
-T ok <root>/std/io.nomi :: impl / from_fn //! test lines 436-443
-T ok <root>/std/io.nomi :: impl / from_chunks //! test lines 454-461
-T ok <root>/std/io.nomi :: impl / from_text_chunks //! test lines 471-476
-T ok <root>/std/io.nomi :: impl / write //! test lines 491-495
-T ok <root>/std/io.nomi :: impl / write_text //! test lines 504-507
-T ok <root>/std/io.nomi :: impl / print //! test lines 517-526
-T ok <root>/std/io.nomi :: impl / flush //! test lines 538-540
-T ok <root>/std/io.nomi :: impl / close //! test lines 552-554
-T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 567-570
-T ok <root>/std/io.nomi :: capture //! test lines 703-726
-T ok <root>/std/io.nomi :: replay //! test lines 815-900
+T ok <root>/std/io.nomi :: impl / read_all_text //! test lines 348-354
+T ok <root>/std/io.nomi :: impl / copy_to //! test lines 365-369
+T ok <root>/std/io.nomi :: impl / close //! test lines 379-382
+T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 395-398
+T ok <root>/std/io.nomi :: impl / from_bytes //! test lines 410-411
+T ok <root>/std/io.nomi :: impl / from_text //! test lines 420-421
+T ok <root>/std/io.nomi :: impl / from_fn //! test lines 435-442
+T ok <root>/std/io.nomi :: impl / from_chunks //! test lines 453-460
+T ok <root>/std/io.nomi :: impl / from_text_chunks //! test lines 470-475
+T ok <root>/std/io.nomi :: impl / write //! test lines 490-494
+T ok <root>/std/io.nomi :: impl / write_text //! test lines 503-506
+T ok <root>/std/io.nomi :: impl / print //! test lines 516-525
+T ok <root>/std/io.nomi :: impl / flush //! test lines 537-539
+T ok <root>/std/io.nomi :: impl / close //! test lines 551-553
+T ok <root>/std/io.nomi :: impl / close_quietly //! test lines 566-569
+T ok <root>/std/io.nomi :: capture //! test lines 702-725
+T ok <root>/std/io.nomi :: replay //! test lines 814-899
 T test result: ok. 25 passed, 0 failed
 T
 C iter

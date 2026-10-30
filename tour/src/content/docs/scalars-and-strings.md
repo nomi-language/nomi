@@ -315,7 +315,7 @@ fn main() {
     dbg Bytes.length(raw)
     dbg raw |> Iter.map(Byte.to_int) |> Iter.to_list()
 
-    prefix = String.to_bytes("go:")
+    prefix = Bytes.from_list([0x67, 0x6F, 0x3A])
 
     case Bytes.to_string(prefix + raw) {
         Ok(text) -> io.print(text)
@@ -341,7 +341,9 @@ go:café
 
 A `Byte` is not a number, so you can't do arithmetic on it. Convert with
 [`Int.to_byte`](/reference/int/#intto_byte) and `Byte.to_int` when you
-need the number.
+need the number. An integer literal where a `Byte` is expected is one, so
+`[0x67, 0x6F, 0x3A]` above is the bytes of `go:`, and a literal outside 0
+to 255 there is a compile error.
 
 ## Triple-quoted strings
 

@@ -367,6 +367,9 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return bl.lower(t.Expr)
 
 	case *ast.IntLit:
+		if bl.g.byteLiteral(t) {
+			return bl.byteLiteral(t)
+		}
 		c := ir.NewInt(bl.g.irPos(line, col), bl.f.NewTemp(), t.Value)
 		if t.Big != nil {
 			c = ir.NewBigInt(bl.g.irPos(line, col), c.Dst(), t.Big)
@@ -3145,7 +3148,8 @@ func isContinueNode(n ast.Node) bool {
 
 // irLiteralCaseKind is a `case` scrutinee whose only patterns are literals
 // the VM tests with rt.Equal beside the Int, String and Bool ones: Float and
-// Decimal, whose equality is EqFloat's and EqDecimal's.
+// Decimal, whose equality is EqFloat's and EqDecimal's, and Byte, whose Int
+// literal patterns the checker types as Bytes.
 // irCaseListKind is a list a list pattern takes apart: a retained or
 // transported list, or a list of any value the callable domain holds, an
 // Iter, a Range or a Map among them (`case [it] { [p] -> p ... }`). The
@@ -3159,7 +3163,7 @@ func irCaseListKind(k kind) bool {
 }
 
 func irLiteralCaseKind(k kind, bl *irScalarBuilder) bool {
-	return (k == kindFloat || isDecimalKind(k))
+	return (k == kindFloat || isDecimalKind(k) || k == irByteKind())
 }
 
 // lambdaResultWant records, for the length of one lowering, the result type

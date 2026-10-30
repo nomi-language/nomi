@@ -4347,6 +4347,12 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 	if acc, ok := node.(*ast.FieldAccessor); ok {
 		return c.checkFieldAccessor(acc, expected)
 	}
+	// An Int literal where a Byte is expected is a Byte (byte_literal.go).
+	if expectsByte(expected) {
+		if _, grouped := node.(*ast.GroupedExpr); !grouped && intLiteralOperand(node) {
+			return c.checkByteLiteral(node)
+		}
+	}
 
 	switch n := node.(type) {
 	case *ast.Ident, *ast.TypeIdent, *ast.FieldAccess:
@@ -6635,12 +6641,20 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	}
 	var right Type
 	comparison := isComparisonOp(n.Op)
+	byteOperands := false
 	if comparison {
 		left, right = c.checkComparisonOperands(n)
 		// The two operands have one type, so a `todo` on one side has the
 		// other's.
 		c.settleTodo(n.Left, right)
 		c.settleTodo(n.Right, left)
+	} else if n.Op != "|>" && !leftChecked {
+		// A literal operand of `&&&` and the rest is a Byte when the other
+		// operand is (byte_literal.go).
+		left, right, byteOperands = c.checkByteOperands(n)
+		if !byteOperands {
+			left = c.checkNode(n.Left)
+		}
 	} else if !leftChecked {
 		left = c.checkNode(n.Left)
 	}
@@ -6784,7 +6798,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			c.calleeNode = prevCallee
 			return nil
 		}
-	} else if !comparison {
+	} else if !comparison && !byteOperands {
 		right = c.checkNode(n.Right)
 	}
 
@@ -7409,7 +7423,7 @@ func (c *checker) seedPipeFromExpected(ft *FuncType, args []ast.Node, expected T
 	if expected == nil || !ContainsTypeParam(ft.Return) {
 		return
 	}
-	if concreteExpected(expected) && (callArgsNeedExpectedType(args) || !isUnitLike(expected) && c.argsTakeExpectedType(args)) {
+	if concreteExpected(expected) && (callArgsNeedExpectedType(args) || byteLiteralsTakeExpected(args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(args)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
 		for k, v := range subs {
 			trial[k] = v
@@ -10166,7 +10180,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		argSolved[tp] = true
 	}
 	if concreteExpected(expected) && !skipReturnInfer &&
-		ContainsTypeParam(resultTy) && (flatVariant || callArgsNeedExpectedType(n.Args) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args)) {
+		ContainsTypeParam(resultTy) && (flatVariant || callArgsNeedExpectedType(n.Args) || byteLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
 		for k, v := range subs {
 			trial[k] = v
@@ -14613,7 +14627,8 @@ func (c *checker) checkLitElem(pos *litPosition, item ast.Node, have Type) Type 
 	defer func() { c.inFirstLitElem = prevFirst }()
 	before := c.unresolvedVariants
 	defer func() { pos.unresolved = pos.unresolved || c.unresolvedVariants > before }()
-	if have != nil && (enumInType(have, 0) || (structInType(have, 0) && holdsAnonStructLit(item))) {
+	if have != nil && (enumInType(have, 0) || (structInType(have, 0) && holdsAnonStructLit(item)) ||
+		(byteInType(have, 0) && holdsIntLiteral(item))) {
 		return c.checkNodeExpecting(item, have)
 	}
 	if dv := bareVariantOf(item); dv != nil && have == nil {
@@ -14633,6 +14648,12 @@ func (c *checker) checkLitElem(pos *litPosition, item ast.Node, have Type) Type 
 // variants after it, `case c { .Less -> Format.Portrait  .Equal -> .Square }`
 // as `[Format.Portrait, .Square]`.
 func earlierArmsExpected(expected, have Type, body ast.Node) Type {
+	if have != nil && !isInfallibleLike(have) && unsolvedExpected(expected) &&
+		byteInType(have, 0) && holdsIntLiteral(valueExpr(body)) {
+		// A literal arm after a Byte one is a Byte (byte_literal.go), also
+		// where the conditional's own expected type is still open.
+		return have
+	}
 	if expected != nil || have == nil || isInfallibleLike(have) {
 		return expected
 	}
@@ -15393,6 +15414,10 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		c.registerCodepointHover(n)
 		c.checkLiteralPattern("'"+n.Lexeme+"'", n.Line, n.Col, TypeCodepoint, expectedTy)
 	case *ast.IntLit:
+		if expectsByte(expectedTy) {
+			c.checkBytePattern(n)
+			break
+		}
 		c.checkLiteralPattern(n.Lexeme, n.Line, n.Col, TypeInt, expectedTy)
 	case *ast.FloatLit:
 		c.checkLiteralPattern(n.Lexeme, n.Line, n.Col, TypeFloat, expectedTy)

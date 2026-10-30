@@ -31,10 +31,6 @@ impl ShiftLeft<Int, Flags> for Flags {
     }
 }
 
-fn byte_of(n: Int) -> Byte {
-    Int.to_byte(n)!
-}
-
 test "each operator on Int" {
     assert 12 &&& 10 == 8
     assert 12 ||| 10 == 14
@@ -150,7 +146,8 @@ test "a Byte has no shift" {
     result =
         """
             fn main() {
-              _ = Int.to_byte(1)! <<< 1
+              b: Byte = 1
+              _ = b <<< 1
             }
             """
         |> compiler.run()
@@ -160,12 +157,18 @@ test "a Byte has no shift" {
 }
 
 test "each operator on Byte" {
-    assert byte_of(0b1100) &&& byte_of(0b1010) == byte_of(0b1000)
-    assert byte_of(0b1100) ||| byte_of(0b1010) == byte_of(0b1110)
-    assert byte_of(0b1100) ^^^ byte_of(0b1010) == byte_of(0b0110)
-    assert ~~~byte_of(0) == byte_of(255)
-    assert ~~~byte_of(0xF0) == byte_of(0x0F)
-    assert Byte.to_int(byte_of(0x81)) &&& 0x7F == 1
+    a: Byte = 0b1100
+    b: Byte = 0b1010
+    assert a &&& b == 0b1000
+    assert a ||| b == 0b1110
+    assert a ^^^ b == 0b0110
+    zero: Byte = 0
+    high: Byte = 0xF0
+    assert ~~~zero == 255
+    assert ~~~high == 0x0F
+    first: Byte = 0x81
+    assert first &&& 0x7F == 1
+    assert 0x80 ||| first == first
 }
 
 test "a distinct type opts in with impls" {

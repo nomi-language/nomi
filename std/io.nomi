@@ -350,8 +350,7 @@ impl Reader {
     //! run = capture("one\ntwo\n", fn -> Reader.read_all_text(io.stdin))
     //! assert run.value == Result.Ok("one\ntwo\n")
     //!
-    //! high = Int.to_byte(255)?
-    //! bad = Reader.from_bytes(Bytes.concat(String.to_bytes("hi"), Bytes.from_list([high])))
+    //! bad = Reader.from_bytes(Bytes.concat(String.to_bytes("hi"), Bytes.from_list([255])))
     //! assert Reader.read_all_text(bad) == Result.Err(#Error.InvalidText{path: "<bytes>", offset: 2})
     //
     pub host fn read_all_text(r: Reader) -> Result<String, Error>
