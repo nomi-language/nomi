@@ -53,7 +53,7 @@ T
 C calendar
 E 0
 N 56
-H 7b2979bc68333eee2847251e5bc6ae06abb9832e6a07c997938527a2293a0c68
+H 946011760716ddada0c993698b3b7c1a9d2243d14011222a7de9a652a252ab80
 T ok <root>/std/calendar.nomi :: impl / new //! test lines 190-191
 T ok <root>/std/calendar.nomi :: impl / parse //! test lines 206-207
 T ok <root>/std/calendar.nomi :: impl / days_between //! test lines 222-223
@@ -87,29 +87,29 @@ T ok <root>/std/calendar.nomi :: impl / to_date //! test line 805
 T ok <root>/std/calendar.nomi :: impl / to_time //! test line 810
 T ok <root>/std/calendar.nomi :: impl / new //! test lines 816-817
 T ok <root>/std/calendar.nomi :: impl / parse //! test lines 859-862
-T ok <root>/std/calendar.nomi :: impl / between //! test lines 875-878
-T ok <root>/std/calendar.nomi :: impl / with_offset //! test lines 1125-1126
-T ok <root>/std/calendar.nomi :: impl / from_instant //! test lines 1140-1141
-T ok <root>/std/calendar.nomi :: impl / parse //! test lines 1149-1152
-T ok <root>/std/calendar.nomi :: impl / between //! test lines 1166-1169
-T ok <root>/std/calendar.nomi :: impl / format //! test lines 1489-1493
-T ok <root>/std/calendar.nomi :: impl / format_fields //! test lines 1509-1510
-T ok <root>/std/calendar.nomi :: impl / to_string_with //! test lines 1518-1519
-T ok <root>/std/calendar.nomi :: impl / in_zone //! test lines 1546-1552
-T ok <root>/std/calendar.nomi :: impl / from_instant_in //! test lines 1585-1586
-T ok <root>/std/calendar.nomi :: impl / now_in //! test line 1600
-T ok <root>/std/calendar.nomi :: impl / to_offset //! test lines 1609-1610
-T ok <root>/std/calendar.nomi :: impl / with_zone //! test lines 1616-1617
-T ok <root>/std/calendar.nomi :: impl / parse //! test lines 1633-1636
-T ok <root>/std/calendar.nomi :: impl / between //! test lines 1650-1653
-T ok <root>/std/calendar.nomi :: Weekday //! test line 1899
-T ok <root>/std/calendar.nomi :: impl / format_relative //! test lines 1998-2003
-T ok <root>/std/calendar.nomi :: DateFields //! test lines 2032-2033
-T ok <root>/std/calendar.nomi :: TimeFields //! test line 2076
-T ok <root>/std/calendar.nomi :: DateTimeFields //! test line 2117
-T ok <root>/std/calendar.nomi :: DatePattern //! test lines 2162-2163
-T ok <root>/std/calendar.nomi :: TimePattern //! test line 2206
-T ok <root>/std/calendar.nomi :: DateTimePattern //! test line 2247
+T ok <root>/std/calendar.nomi :: impl / between //! test lines 875-876
+T ok <root>/std/calendar.nomi :: impl / with_offset //! test lines 1123-1124
+T ok <root>/std/calendar.nomi :: impl / from_instant //! test lines 1138-1139
+T ok <root>/std/calendar.nomi :: impl / parse //! test lines 1147-1150
+T ok <root>/std/calendar.nomi :: impl / between //! test lines 1164-1167
+T ok <root>/std/calendar.nomi :: impl / format //! test lines 1487-1491
+T ok <root>/std/calendar.nomi :: impl / format_fields //! test lines 1507-1508
+T ok <root>/std/calendar.nomi :: impl / to_string_with //! test lines 1516-1517
+T ok <root>/std/calendar.nomi :: impl / in_zone //! test lines 1544-1550
+T ok <root>/std/calendar.nomi :: impl / from_instant_in //! test lines 1583-1584
+T ok <root>/std/calendar.nomi :: impl / now_in //! test line 1598
+T ok <root>/std/calendar.nomi :: impl / to_offset //! test lines 1607-1608
+T ok <root>/std/calendar.nomi :: impl / with_zone //! test lines 1614-1615
+T ok <root>/std/calendar.nomi :: impl / parse //! test lines 1631-1634
+T ok <root>/std/calendar.nomi :: impl / between //! test lines 1648-1651
+T ok <root>/std/calendar.nomi :: Weekday //! test line 1897
+T ok <root>/std/calendar.nomi :: impl / format_relative //! test lines 1996-2001
+T ok <root>/std/calendar.nomi :: DateFields //! test lines 2030-2031
+T ok <root>/std/calendar.nomi :: TimeFields //! test line 2074
+T ok <root>/std/calendar.nomi :: DateTimeFields //! test line 2115
+T ok <root>/std/calendar.nomi :: DatePattern //! test lines 2160-2161
+T ok <root>/std/calendar.nomi :: TimePattern //! test line 2204
+T ok <root>/std/calendar.nomi :: DateTimePattern //! test line 2245
 T test result: ok. 56 passed, 0 failed
 T
 C channels
