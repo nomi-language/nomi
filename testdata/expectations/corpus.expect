@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 630
-declared-cases 3605
+declared-cases 3606
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2356,14 +2356,15 @@ T test result: ok. 5 passed, 0 failed
 T
 C 13-iterators-and-pipes/maybe_iter_test.nomi
 E 0
-N 5
-H e3908a4885bded97eaded5ddae20dd1727faee0194ea9853d7868409c64f184d
+N 6
+H fe70eec3ea859fd51696c369886ccb453efff3400a360d55bf02b0ab84b2ffbf
 T ok <root>/tests/13-iterators-and-pipes/maybe_iter_test.nomi :: a Some pushes its value and a None pushes nothing
 T ok <root>/tests/13-iterators-and-pipes/maybe_iter_test.nomi :: a Maybe knows its count
 T ok <root>/tests/13-iterators-and-pipes/maybe_iter_test.nomi :: flat_map keeps the Some values a function answers
 T ok <root>/tests/13-iterators-and-pipes/maybe_iter_test.nomi :: a Maybe enters an Iter position
 T ok <root>/tests/13-iterators-and-pipes/maybe_iter_test.nomi :: Maybe.map and Iter.map stay apart
-T test result: ok. 5 passed, 0 failed
+T ok <root>/tests/13-iterators-and-pipes/maybe_iter_test.nomi :: a lambda in a pipeline compares a prelude Maybe
+T test result: ok. 6 passed, 0 failed
 T
 C 13-iterators-and-pipes/min_max_test.nomi
 E 0
