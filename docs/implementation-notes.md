@@ -245,7 +245,7 @@ before the body.
 The lexer reads `&` written against a name, `(`, `#`, `%`, `[` or `.` as a
 CAPTURE token, and `&` with a number as a parameter token. The parser
 (`internal/parser/captures.go`) reads one postfix-level operand after the
-`&`, as a prefix `try` does, and refuses a body that is no call,
+`&` and refuses a body that is no call,
 parenthesized expression or literal. The body is an `ast.Capture`'s; its
 `&N`s are `ast.PlaceholderParam`s, except that the `&N`s of a partial
 capture's call are written as `ast.Placeholder`, the call's open arguments,

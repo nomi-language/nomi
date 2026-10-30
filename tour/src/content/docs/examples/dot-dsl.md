@@ -71,7 +71,7 @@ pub fn parse(text: String) -> Result<Graph, Error> {
     lines =
         String.lines(text)
         |> Iter.map(String.trim)
-        |> Iter.filter(fn line -> line != "" and !comment?(line))
+        |> Iter.filter(fn line -> line != "" and !is_comment(line))
         |> Iter.to_list()
 
     ["graph {", ..body, "}"] = lines else { return Err(.InvalidGraph) }
@@ -80,11 +80,11 @@ pub fn parse(text: String) -> Result<Graph, Error> {
 
     empty: Graph = #{nodes: %{}, edges: %{}, attrs: %{}}
 
-    Ok(Iter.reduce(try statements, add, from: empty))
+    Ok(Iter.reduce(statements?, add, from: empty))
 }
 
-fn comment?(line: String) -> Bool {
-    String.starts_with?(line, "//") or String.starts_with?(line, "#")
+fn is_comment(line: String) -> Bool {
+    String.starts_with(line, "//") or String.starts_with(line, "#")
 }
 
 /// Reads one statement, `subject [name=value, ...];`, where the subject is
@@ -102,7 +102,7 @@ fn statement(line: String) -> Result<Statement, Error> {
                 return Err(.InvalidAttribute)
             }
 
-            #(subject, try attributes_in(inner))
+            #(subject, attributes_in(inner)?)
         }
 
         _ ->
@@ -114,13 +114,13 @@ fn statement(line: String) -> Result<Statement, Error> {
             Ok(.GraphAttributes(attributes))
 
         [name] -> {
-            if !alphanumeric?(name) { return Err(.NodeNameNotAlphanumeric) }
+            if !is_alphanumeric(name) { return Err(.NodeNameNotAlphanumeric) }
 
             Ok(#Statement.Node{name, attributes})
         }
 
         words ->
-            Ok(#Statement.Edges{names: try edge_names(words), attributes})
+            Ok(#Statement.Edges{names: edge_names(words)?, attributes})
     }
 }
 
@@ -137,7 +137,7 @@ fn attributes_in(list: String) -> Result<Attributes, Error> {
         })
         |> Result.collect()
 
-    Ok(Iter.to_map(try pairs))
+    Ok(Iter.to_map(pairs?))
 }
 
 /// The value written `text`: quoted text, a whole number, `true` or
@@ -164,14 +164,14 @@ fn edge_names(words: List<String>) -> Result<List<String>, Error> {
     names = names |> Iter.map(.1) |> Iter.to_list()
 
     valid = Iter.count(names) == Iter.count(links) + 1
-        and Iter.all?(links, fn #(_index, word) -> word == "--")
-        and Iter.all?(names, alphanumeric?)
+        and Iter.all(links, fn #(_index, word) -> word == "--")
+        and Iter.all(names, is_alphanumeric)
 
     if valid { Ok(names) } else { Err(.InvalidEdge) }
 }
 
-fn alphanumeric?(name: String) -> Bool {
-    String.to_codepoints(name) |> Iter.all?(fn c -> Codepoint.letter?(c) or Codepoint.digit?(c))
+fn is_alphanumeric(name: String) -> Bool {
+    String.to_codepoints(name) |> Iter.all(fn c -> Codepoint.is_letter(c) or Codepoint.is_digit(c))
 }
 
 /// `graph` with `statement`'s nodes, edges or attributes added. Attributes

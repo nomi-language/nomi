@@ -36,10 +36,10 @@ import {
 }
 
 fn main() -> Result<Unit, Error> {
-    d = try Date"2026-06-15"
+    d = Date"2026-06-15"?
     dbg d
 
-    dt = try DateTime"2026-06-15T14:30:00-04:00[America/New_York]"
+    dt = DateTime"2026-06-15T14:30:00-04:00[America/New_York]"?
     dbg dt
 
     dbg DateTime.year(dt)
@@ -70,9 +70,9 @@ import {
 }
 
 fn main() -> Result<Unit, Error> {
-    start = try Date"2026-05-04"
-    jan31 = try Date"2026-01-31"
-    leap = try Date"2024-02-29"
+    start = Date"2026-05-04"?
+    jan31 = Date"2026-01-31"?
+    leap = Date"2024-02-29"?
 
     dbg start + Days(10)
     dbg start + Weeks(2)
@@ -156,8 +156,8 @@ import {
 }
 
 fn main() -> Result<Unit, Error> {
-    ny = try DateTime"2026-06-15T12:00:00-04:00[America/New_York]"
-    paris = try DateTime"2026-06-15T18:00:00+02:00[Europe/Paris]"
+    ny = DateTime"2026-06-15T12:00:00-04:00[America/New_York]"?
+    paris = DateTime"2026-06-15T18:00:00+02:00[Europe/Paris]"?
 
     dbg ny == paris
     dbg ny
@@ -186,7 +186,7 @@ import {
 }
 
 fn main() -> Result<Unit, Error> {
-    start = try DateTime"2026-03-07T12:00:00-05:00[America/New_York]"
+    start = DateTime"2026-03-07T12:00:00-05:00[America/New_York]"?
     civil = start + Days(1)
     physical = start + Duration.hours(24)
 
@@ -269,8 +269,8 @@ import {
 }
 
 fn main() -> Result<Unit, Error> {
-    ny = try DateTime"2026-06-15T12:00:00-04:00[America/New_York]"
-    tokyo = try DateTime.with_zone(ny, "Asia/Tokyo")
+    ny = DateTime"2026-06-15T12:00:00-04:00[America/New_York]"?
+    tokyo = DateTime.with_zone(ny, "Asia/Tokyo")?
     dbg tokyo
     dbg ny == tokyo
     Ok(Unit)
@@ -302,10 +302,10 @@ import {
 
 fn main() -> Result<Unit, Error> {
     // 2026-11-01 01:30 NY happens twice (2am EDT rolls back to 1am EST).
-    naive = try NaiveDateTime"2026-11-01T01:30:00"
+    naive = NaiveDateTime"2026-11-01T01:30:00"?
 
-    earlier = try DateTime.in_zone(naive, "America/New_York", Disambiguation.Earlier)
-    later = try DateTime.in_zone(naive, "America/New_York", Disambiguation.Later)
+    earlier = DateTime.in_zone(naive, "America/New_York", Disambiguation.Earlier)?
+    later = DateTime.in_zone(naive, "America/New_York", Disambiguation.Later)?
 
     // Same wall reading, different offsets, different instants.
     dbg earlier
@@ -352,7 +352,7 @@ import {
 }
 
 fn main() -> Result<Unit, Error> {
-    now = try DateTime.now_in("America/New_York")
+    now = DateTime.now_in("America/New_York")?
     dbg now // example: dbg line 6: now = 2026-05-26T17:42:00-04:00[America/New_York]
     Ok(Unit)
 }

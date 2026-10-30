@@ -39,7 +39,7 @@ once digits = font |> glyphs() |> Iter.zip("0123456789") |> Iter.to_map()
 pub fn convert(rows: List<String>) -> Result<String, Error> {
     if Iter.count(rows) % 4 != 0 {
         Err(.LinesNotMultipleOfFour)
-    } else if Iter.any?(rows, &(String.length(&1) % 3 != 0)) {
+    } else if Iter.any(rows, &(String.length(&1) % 3 != 0)) {
         Err(.ColumnsNotMultipleOfThree)
     } else {
         rows

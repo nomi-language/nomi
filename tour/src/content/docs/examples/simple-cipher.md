@@ -122,8 +122,8 @@ group "random key cipher" {
     test "Key is made only of lowercase letters", cipher {
         letters = Cipher.key(cipher) |> String.to_codepoints()
 
-        assert Iter.not_empty?(letters)
-        assert Iter.all?(letters, &Range.contains?('a'..='z', &1))
+        refute Iter.is_empty(letters)
+        assert Iter.all(letters, &Range.contains('a'..='z', &1))
     }
 }
 

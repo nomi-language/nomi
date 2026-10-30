@@ -209,10 +209,10 @@ T
 C collections.md:L251
 E 0
 N 0
-H af813ad794e415777b30970da146d9bcc5db20c38e47b0eaefb41067fa4b5438
+H f1cfbe75e81a158446fd4528e0b88a812ecdbec9d30a494ae7a92d5b40ebad69
 T dbg line 4: Set.size(s) = 3
-T dbg line 5: Set.contains?(s, 2) = True
-T dbg line 6: Set.contains?(s, 9) = False
+T dbg line 5: Set.contains(s, 2) = True
+T dbg line 6: Set.contains(s, 9) = False
 T dbg line 7: s + %[4, 5] = %[1, 2, 3, 4, 5]
 T dbg line 8: s - %[1] = %[2, 3]
 T
@@ -280,9 +280,9 @@ T
 C collections.md:L448
 E 0
 N 0
-H 1ff324bcbd4b480cb8e2658ba66e55daf1682cc823b821251fb37478e104b2a2
-T dbg line 2: Range.contains?("a".."m", "h") = True
-T dbg line 3: Range.contains?(0.0..=1.0, 1.0) = True
+H a38009fe2b3a466329c1eb82003fc43f40e3edd7fa2c08340f6f2c0214485fae
+T dbg line 2: Range.contains("a".."m", "h") = True
+T dbg line 3: Range.contains(0.0..=1.0, 1.0) = True
 T
 C collections.md:L465
 E 0
@@ -2203,8 +2203,8 @@ T
 C locales-and-formatting.md:L665
 E 0
 N 0
-H 22fb84e53d4ac3ffacef140a51bce73268d4e51a676f0b43bb171c0c30a5c06d
-T dbg line 4: Iter.contains?(Locale.available(), Locale`pl`) = True
+H 472e9857dd5582ea0c9da217f0528d8949ed709cdc9a9824dffe429634a12d2f
+T dbg line 4: Iter.contains(Locale.available(), Locale`pl`) = True
 T dbg line 5: Iter.count(Locale.available()) = 765
 T
 C locales-and-formatting.md:L712
@@ -2437,11 +2437,11 @@ T
 C pipes.md:L186
 E 0
 N 0
-H 189fe06c5cef0e801006023392fe3183880d7857bad6fba05f3476eeab0150b4
+H b2163f0c27342950e2da5237b3d45d4e294dc63560977b510bf6b623bc268b91
 T dbg line 6:
 T   "  42  "
 T   |> String.trim()
-T   |> try String.to_int()
+T   |> String.to_int()?
 T   |> Some()
 T   = Some(42)
 T
@@ -2455,10 +2455,10 @@ T
 C pipes.md:L226
 E 0
 N 0
-H 0a300ca641470706b3816d9253e603d7598f7dc0842d3061ab00b0735009166d
+H 82aab11f83fb07e6c692ca5d64986be1cd935da6c571f2666918c164edf09ed4
 T dbg line 8:
 T   "Ada"
-T   |> if String.contains?("A") {
+T   |> if String.contains("A") {
 T       "initialed"
 T   } else {
 T       "plain"
@@ -2517,10 +2517,10 @@ T
 C scalars-and-strings.md:L167
 E 0
 N 0
-H aab58eb806f599ab71671f3b75185381fda4981448c818ce3eef309001135e64
+H 46198909b0b194029f8e1e3c79a133b7e8aadec5a2786e3163b020d93ed438fb
 T dbg line 6: String.split(text, ",") = ["one", " two", "three"]
 T dbg line 7: text |> String.split(Regex`,\s*`) = ["one", "two", "three"]
-T dbg line 8: String.contains?(text, Regex`\d`) = False
+T dbg line 8: String.contains(text, Regex`\d`) = False
 T
 C scalars-and-strings.md:L17
 E 0
@@ -2559,14 +2559,14 @@ T   |> Iter.map(kind)
 T   |> Iter.to_list()
 T   = ["a", "comma", "space", "b"]
 T
-C scalars-and-strings.md:L278
+C scalars-and-strings.md:L280
 E 0
 N 0
-H eae8f3109ecc025c2a41c9cbe8776658c511899325e41be9c3c63c1efaa1ad56
+H d6c27b61e54b0138b5e6cdbc6a1ae884d7cc20949e2a2de107d4af10dd5ad2f3
 T dbg line 9:
 T   text
 T   |> String.to_codepoints()
-T   |> Iter.filter(Codepoint.letter?)
+T   |> Iter.filter(Codepoint.is_letter)
 T   |> Iter.map(Codepoint.to_string)
 T   |> String.join()
 T   = "Tél"
@@ -2577,7 +2577,7 @@ T   |> Iter.map(Codepoint.to_digit)
 T   |> Maybe.values()
 T   = [5, 5, 5, 0, 1]
 T
-C scalars-and-strings.md:L320
+C scalars-and-strings.md:L322
 E 0
 N 0
 H 1b5bde9ad561d4b30bcdc16febfa87be031bcbe6ca8905f1190ea023321d1b13
@@ -2585,7 +2585,7 @@ T dbg line 5: Bytes.length(raw) = 5
 T dbg line 6: raw |> Iter.map(Byte.to_int) |> Iter.to_list() = [99, 97, 102, 195, 169]
 T go:café
 T
-C scalars-and-strings.md:L358
+C scalars-and-strings.md:L360
 E 0
 N 0
 H 6b7fa18b982141013e7f33144f4ded532201bb493dbbdcea608b7e16f022455e
@@ -2593,7 +2593,7 @@ T SELECT *
 T FROM users
 T WHERE name = 'Alice'
 T
-C scalars-and-strings.md:L385
+C scalars-and-strings.md:L387
 E 0
 N 0
 H 6e0610ac3a3c4d4b78b33e733d23365a0b7af665a34bfc86fbd364392d3bed15
@@ -2603,11 +2603,11 @@ T SELECT *
 T FROM invoices
 T WHERE total > ${MIN_TOTAL}
 T
-C scalars-and-strings.md:L433
+C scalars-and-strings.md:L435
 E 0
 N 0
-H 0fb7ea8beb700c341538cc8a24f9f738991549e7a633b651b303d306e1558ebf
-T dbg line 7: String.contains?(text, date) = True
+H e5b6e7d4be9fcc9c4cfafaac4a3e24127e91844b468400ab4359daec3bd2e501
+T dbg line 7: String.contains(text, date) = True
 T dbg line 8: String.find(text, Regex`\d+`) = Some("1042")
 T dbg line 9: String.find_all(text, date) = ["2026-10-25", "2026-10-26"]
 T dbg line 10: String.captures(text, date) = Some([Some("2026"), Some("10"), Some("25")])

@@ -52,7 +52,7 @@ fn annotate_square(
 
     count =
         neighbours
-        |> Iter.filter(fn #(dr, dc) -> Set.contains?(flowers, #(row + dr, column + dc)))
+        |> Iter.filter(fn #(dr, dc) -> Set.contains(flowers, #(row + dr, column + dc)))
         |> Iter.count()
 
     if count == 0 {

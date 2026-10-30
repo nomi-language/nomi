@@ -42,12 +42,12 @@ import {
 
 fn main() -> Result<Unit, Error> {
     sql.with_connection(sqlite.memory, fn db -> {
-        _ = try Conn.exec(db, Sql"CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")
-        _ = try Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"buy milk"})")
-        _ = try Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"call Ada"})")
+        _ = Conn.exec(db, Sql"CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")?
+        _ = Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"buy milk"})")?
+        _ = Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"call Ada"})")?
 
-        rows = try Conn.query(db, Sql"SELECT id, body FROM notes ORDER BY id")
-        lines = try (rows |> Iter.map(note_line) |> Result.collect())
+        rows = Conn.query(db, Sql"SELECT id, body FROM notes ORDER BY id")?
+        lines = rows |> Iter.map(note_line) |> Result.collect()?
         Iter.each(lines, io.print)
         Ok(Unit)
     })
@@ -55,8 +55,8 @@ fn main() -> Result<Unit, Error> {
 
 // One note as a line of text.
 fn note_line(row: Row) -> Result<String, Error> {
-    id = try Row.get<Int>(row, "id")
-    body = try Row.get<String>(row, "body")
+    id = Row.get<Int>(row, "id")?
+    body = Row.get<String>(row, "body")?
     Ok("${id}: ${body}")
 }
 ```
@@ -157,7 +157,7 @@ fn orders_query(
     search: Maybe<String>,
     sort: Sort,
 ) -> Statement {
-    by_status = if Iter.empty?(statuses) {
+    by_status = if Iter.is_empty(statuses) {
         None
     } else {
         Some(Sql"status IN " + Statement.values(statuses))
@@ -223,15 +223,15 @@ fn transfer(db: Conn, from: String, to: String, amount: Int) -> Result<Unit, Err
     debit = Sql"UPDATE accounts SET balance = balance - ${amount} WHERE name = ${from}"
 
     sql.transaction(db, fn tx -> {
-        _ = try Conn.exec(tx, credit)
-        _ = try Conn.exec(tx, debit)
+        _ = Conn.exec(tx, credit)?
+        _ = Conn.exec(tx, debit)?
         Ok(Unit)
     })
 }
 
 fn main() -> Result<Unit, Error> {
     sql.with_connection(sqlite.memory, fn db -> {
-        _ = try Conn.exec(
+        _ = Conn.exec(
             db,
             Sql"""
             CREATE TABLE accounts (
@@ -239,15 +239,15 @@ fn main() -> Result<Unit, Error> {
                 balance INTEGER NOT NULL CHECK (balance >= 0)
             )
             """,
-        )
+        )?
 
-        _ = try Conn.exec(db, Sql"INSERT INTO accounts VALUES ('ada', 50), ('bob', 0)")
+        _ = Conn.exec(db, Sql"INSERT INTO accounts VALUES ('ada', 50), ('bob', 0)")?
 
         dbg transfer(db, "ada", "bob", 30)
         dbg transfer(db, "ada", "bob", 30)
 
-        rows = try Conn.query(db, Sql"SELECT name, balance FROM accounts ORDER BY name")
-        lines = try (rows |> Iter.map(balance_line) |> Result.collect())
+        rows = Conn.query(db, Sql"SELECT name, balance FROM accounts ORDER BY name")?
+        lines = rows |> Iter.map(balance_line) |> Result.collect()?
         Iter.each(lines, io.print)
         Ok(Unit)
     })
@@ -255,8 +255,8 @@ fn main() -> Result<Unit, Error> {
 
 // One account and its balance as a line of text.
 fn balance_line(row: Row) -> Result<String, Error> {
-    name = try Row.get<String>(row, "name")
-    balance = try Row.get<Int>(row, "balance")
+    name = Row.get<String>(row, "name")?
+    balance = Row.get<Int>(row, "balance")?
     Ok("${name}: ${balance}")
 }
 ```
@@ -305,18 +305,18 @@ import {
 
 /// Add a note.
 fn add_note(db: Conn, body: String) -> Result<Unit, Error> {
-    _ = try Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${body})")
+    _ = Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${body})")?
     Ok(Unit)
 }
 
 test "a note reads back from a fresh database" {
-    db = try sqlite.memory()
+    db = sqlite.memory()?
     defer sql.close_quietly(db)
-    _ = try Conn.exec(db, Sql"CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")
+    _ = Conn.exec(db, Sql"CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")?
 
-    try add_note(db, "buy milk")
+    add_note(db, "buy milk")?
 
-    rows = try Conn.query(db, Sql"SELECT body FROM notes")
+    rows = Conn.query(db, Sql"SELECT body FROM notes")?
     bodies = rows |> Iter.map(fn row -> Row.get<String>(row, "body")) |> Iter.to_list()
     assert bodies == [Ok("buy milk")]
 }
@@ -324,7 +324,7 @@ test "a note reads back from a fresh database" {
 test "a note is one insert, with the body as a parameter" {
     fake = Fake.new()
 
-    try add_note(fake, "buy milk")
+    add_note(fake, "buy milk")?
 
     assert Fake.log(fake) == ["INSERT INTO notes (body) VALUES (?1)"]
     assert Fake.committed(fake) == [Sql"INSERT INTO notes (body) VALUES (${"buy milk"})"]
@@ -537,10 +537,10 @@ pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Maybe<User>, sql.E
     )
 
     runtime.optional(conn, "user_by_email", statement, fn row -> Ok(#User{
-            id: try runtime.int("user_by_email", row, 0),
-            email: try runtime.text("user_by_email", row, 1),
-            name: try runtime.text_null("user_by_email", row, 2),
-            created_at: try runtime.timestamptz("user_by_email", row, 3),
+            id: runtime.int("user_by_email", row, 0)?,
+            email: runtime.text("user_by_email", row, 1)?,
+            name: runtime.text_null("user_by_email", row, 2)?,
+            created_at: runtime.timestamptz("user_by_email", row, 3)?,
         }))
 }
 ```
@@ -612,14 +612,14 @@ import {
 
 fn main() -> Result<Unit, Error> {
     sql.with_connection(sqlite.memory, fn db -> {
-        try sqlkit.migrate(db, schema.migrations)
+        sqlkit.migrate(db, schema.migrations)?
 
-        user_id = try queries.insert_user(db, "ada@example.com", Some("Ada"))
-        order_id = try queries.insert_order(db, user_id, 12.50d)
-        changed = try queries.set_status(db, order_id, .Paid)
+        user_id = queries.insert_user(db, "ada@example.com", Some("Ada"))?
+        order_id = queries.insert_order(db, user_id, 12.50d)?
+        changed = queries.set_status(db, order_id, .Paid)?
         io.print("order ${order_id} is paid (${changed.rows} row changed)")
 
-        Some(user) = try queries.user_by_email(db, "ada@example.com") else {
+        Some(user) = queries.user_by_email(db, "ada@example.com")? else {
             None -> {
                 io.print("no user with that email")
                 return Ok(Unit)
@@ -629,8 +629,8 @@ fn main() -> Result<Unit, Error> {
         name = user.name |> Maybe.with_default("no name")
         io.print("user ${user.id}: ${user.email} (${name})")
 
-        _ = try queries.insert_user(db, "grace@example.com", None)
-        counts = try queries.order_counts(db)
+        _ = queries.insert_user(db, "grace@example.com", None)?
+        counts = queries.order_counts(db)?
 
         Iter.each(counts, fn c -> {
             last = c.last_order |> Maybe.map(fn id -> "${id}") |> Maybe.with_default("none")
@@ -728,10 +728,10 @@ pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Maybe<User>, sql.E
     )
 
     runtime.optional(conn, "user_by_email", statement, fn row -> Ok(#User{
-            id: try runtime.int("user_by_email", row, 0),
-            email: try runtime.text("user_by_email", row, 1),
-            name: try runtime.text_null("user_by_email", row, 2),
-            created_at: try runtime.timestamptz("user_by_email", row, 3),
+            id: runtime.int("user_by_email", row, 0)?,
+            email: runtime.text("user_by_email", row, 1)?,
+            name: runtime.text_null("user_by_email", row, 2)?,
+            created_at: runtime.timestamptz("user_by_email", row, 3)?,
         }))
 }
 
@@ -777,12 +777,12 @@ pub fn order(conn: sql.Conn, id: Int) -> Result<Order, sql.Error> {
     )
 
     runtime.one(conn, "order", statement, fn row -> Ok(#Order{
-            id: try runtime.int("order", row, 0),
-            user_id: try runtime.int("order", row, 1),
-            status: try runtime.text("order", row, 2),
-            total: try runtime.numeric_scaled("order", row, 3, 2),
-            placed_at: try runtime.timestamptz("order", row, 4),
-            shipped_on: try runtime.date_null("order", row, 5),
+            id: runtime.int("order", row, 0)?,
+            user_id: runtime.int("order", row, 1)?,
+            status: runtime.text("order", row, 2)?,
+            total: runtime.numeric_scaled("order", row, 3, 2)?,
+            placed_at: runtime.timestamptz("order", row, 4)?,
+            shipped_on: runtime.date_null("order", row, 5)?,
         }))
 }
 
@@ -804,11 +804,11 @@ pub fn orders_for_user(conn: sql.Conn, user_id: Int, limit: Int) -> Result<List<
     )
 
     runtime.list(conn, "orders_for_user", statement, fn row -> Ok(#{
-            id: try runtime.int<Int>("orders_for_user", row, 0),
-            status: try runtime.text<OrderStatus>("orders_for_user", row, 1),
-            total: try runtime.numeric_scaled<Decimal>("orders_for_user", row, 2, 2),
-            placed_at: try runtime.timestamptz<Instant>("orders_for_user", row, 3),
-            email: try runtime.text<String>("orders_for_user", row, 4),
+            id: runtime.int<Int>("orders_for_user", row, 0)?,
+            status: runtime.text<OrderStatus>("orders_for_user", row, 1)?,
+            total: runtime.numeric_scaled<Decimal>("orders_for_user", row, 2, 2)?,
+            placed_at: runtime.timestamptz<Instant>("orders_for_user", row, 3)?,
+            email: runtime.text<String>("orders_for_user", row, 4)?,
         }))
 }
 
@@ -827,9 +827,9 @@ pub fn order_counts(conn: sql.Conn) -> Result<List<#{
     )
 
     runtime.list(conn, "order_counts", statement, fn row -> Ok(#{
-            email: try runtime.text<String>("order_counts", row, 0),
-            last_order: try runtime.value_null<Int>("order_counts", row, 1),
-            orders: try runtime.value<Int>("order_counts", row, 2),
+            email: runtime.text<String>("order_counts", row, 0)?,
+            last_order: runtime.value_null<Int>("order_counts", row, 1)?,
+            orders: runtime.value<Int>("order_counts", row, 2)?,
         }))
 }
 
@@ -846,10 +846,10 @@ pub fn revenue_since(conn: sql.Conn, since: Instant) -> Result<List<CustomerReve
     )
 
     runtime.list(conn, "revenue_since", statement, fn row -> Ok(#CustomerRevenue{
-            user_id: try runtime.int("revenue_since", row, 0),
-            email: try runtime.text("revenue_since", row, 1),
-            order_count: try runtime.value("revenue_since", row, 2),
-            revenue: try runtime.numeric_scaled("revenue_since", row, 3, 2),
+            user_id: runtime.int("revenue_since", row, 0)?,
+            email: runtime.text("revenue_since", row, 1)?,
+            order_count: runtime.value("revenue_since", row, 2)?,
+            revenue: runtime.numeric_scaled("revenue_since", row, 3, 2)?,
         }))
 }
 
@@ -861,12 +861,12 @@ pub fn all_orders(conn: sql.Conn) -> sqlkit.Rows<Order> {
     )
 
     runtime.rows(conn, "all_orders", statement, fn row -> Ok(#Order{
-            id: try runtime.int("all_orders", row, 0),
-            user_id: try runtime.int("all_orders", row, 1),
-            status: try runtime.text("all_orders", row, 2),
-            total: try runtime.numeric_scaled("all_orders", row, 3, 2),
-            placed_at: try runtime.timestamptz("all_orders", row, 4),
-            shipped_on: try runtime.date_null("all_orders", row, 5),
+            id: runtime.int("all_orders", row, 0)?,
+            user_id: runtime.int("all_orders", row, 1)?,
+            status: runtime.text("all_orders", row, 2)?,
+            total: runtime.numeric_scaled("all_orders", row, 3, 2)?,
+            placed_at: runtime.timestamptz("all_orders", row, 4)?,
+            shipped_on: runtime.date_null("all_orders", row, 5)?,
         }))
 }
 
@@ -980,7 +980,7 @@ import {
 /// the order fails, the user is not registered either.
 pub fn sign_up_with_order(conn: Conn, email: String, total: Decimal) -> Result<Int, Error> {
     sql.transaction(conn, fn tx -> {
-        user_id = try queries.insert_user(tx, email, None)
+        user_id = queries.insert_user(tx, email, None)?
         queries.insert_order(tx, user_id, total)
     })
 }
@@ -988,8 +988,8 @@ pub fn sign_up_with_order(conn: Conn, email: String, total: Decimal) -> Result<I
 /// Place an order and mark it paid, in one transaction.
 pub fn place_paid_order(conn: Conn, user_id: Int, total: Decimal) -> Result<Int, Error> {
     sql.transaction(conn, fn tx -> {
-        order_id = try queries.insert_order(tx, user_id, total)
-        _ = try queries.set_status(tx, order_id, .Paid)
+        order_id = queries.insert_order(tx, user_id, total)?
+        _ = queries.set_status(tx, order_id, .Paid)?
         Ok(order_id)
     })
 }
@@ -1055,7 +1055,7 @@ From there, each call is an ordinary function call that the compiler has
 checked against the generated code. The `Some(user) = ... else` line is
 [binding with `else`](/pattern-matching/#binding-with-else): it handles the
 `None` case on the spot. A caller that does not need a count discards it:
-`_ = try queries.set_status(db, id, .Paid)`.
+`_ = queries.set_status(db, id, .Paid)?`.
 
 A query function takes any `Conn`, so it runs in a
 [transaction](#transactions) as a direct statement does. In `shop.nomi`,
@@ -1192,14 +1192,14 @@ import {
 
 fn main() -> Result<Unit, Error> {
     sql.with_connection(sqlite.memory, fn db -> {
-        try sqlkit.migrate(db, schema.migrations)
+        sqlkit.migrate(db, schema.migrations)?
 
-        user_id = try queries.insert_user(db, "ada@example.com", Some("Ada"))
-        order_id = try queries.insert_order(db, user_id, 12.50d)
-        changed = try queries.set_status(db, order_id, .Paid)
+        user_id = queries.insert_user(db, "ada@example.com", Some("Ada"))?
+        order_id = queries.insert_order(db, user_id, 12.50d)?
+        changed = queries.set_status(db, order_id, .Paid)?
         io.print("order ${order_id} is paid (${changed.rows} row changed)")
 
-        Some(user) = try queries.user_by_email(db, "ada@example.com") else {
+        Some(user) = queries.user_by_email(db, "ada@example.com")? else {
             None -> {
                 io.print("no user with that email")
                 return Ok(Unit)
@@ -1209,8 +1209,8 @@ fn main() -> Result<Unit, Error> {
         name = user.name |> Maybe.with_default("no name")
         io.print("user ${user.id}: ${user.email} (${name})")
 
-        _ = try queries.insert_user(db, "grace@example.com", None)
-        counts = try queries.order_counts(db)
+        _ = queries.insert_user(db, "grace@example.com", None)?
+        counts = queries.order_counts(db)?
 
         Iter.each(counts, fn c -> {
             last = c.last_order |> Maybe.map(fn id -> "${id}") |> Maybe.with_default("none")
@@ -1242,10 +1242,10 @@ pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Maybe<User>, sql.E
     )
 
     runtime.optional(conn, "user_by_email", statement, fn row -> Ok(#User{
-            id: try runtime.int("user_by_email", row, 0),
-            email: try runtime.text("user_by_email", row, 1),
-            name: try runtime.text_null("user_by_email", row, 2),
-            created_at: try runtime.timestamptz("user_by_email", row, 3),
+            id: runtime.int("user_by_email", row, 0)?,
+            email: runtime.text("user_by_email", row, 1)?,
+            name: runtime.text_null("user_by_email", row, 2)?,
+            created_at: runtime.timestamptz("user_by_email", row, 3)?,
         }))
 }
 
@@ -1291,12 +1291,12 @@ pub fn order(conn: sql.Conn, id: Int) -> Result<Order, sql.Error> {
     )
 
     runtime.one(conn, "order", statement, fn row -> Ok(#Order{
-            id: try runtime.int("order", row, 0),
-            user_id: try runtime.int("order", row, 1),
-            status: try runtime.text("order", row, 2),
-            total: try runtime.numeric_scaled("order", row, 3, 2),
-            placed_at: try runtime.timestamptz("order", row, 4),
-            shipped_on: try runtime.date_null("order", row, 5),
+            id: runtime.int("order", row, 0)?,
+            user_id: runtime.int("order", row, 1)?,
+            status: runtime.text("order", row, 2)?,
+            total: runtime.numeric_scaled("order", row, 3, 2)?,
+            placed_at: runtime.timestamptz("order", row, 4)?,
+            shipped_on: runtime.date_null("order", row, 5)?,
         }))
 }
 
@@ -1318,11 +1318,11 @@ pub fn orders_for_user(conn: sql.Conn, user_id: Int, limit: Int) -> Result<List<
     )
 
     runtime.list(conn, "orders_for_user", statement, fn row -> Ok(#{
-            id: try runtime.int<Int>("orders_for_user", row, 0),
-            status: try runtime.text<OrderStatus>("orders_for_user", row, 1),
-            total: try runtime.numeric_scaled<Decimal>("orders_for_user", row, 2, 2),
-            placed_at: try runtime.timestamptz<Instant>("orders_for_user", row, 3),
-            email: try runtime.text<String>("orders_for_user", row, 4),
+            id: runtime.int<Int>("orders_for_user", row, 0)?,
+            status: runtime.text<OrderStatus>("orders_for_user", row, 1)?,
+            total: runtime.numeric_scaled<Decimal>("orders_for_user", row, 2, 2)?,
+            placed_at: runtime.timestamptz<Instant>("orders_for_user", row, 3)?,
+            email: runtime.text<String>("orders_for_user", row, 4)?,
         }))
 }
 
@@ -1341,9 +1341,9 @@ pub fn order_counts(conn: sql.Conn) -> Result<List<#{
     )
 
     runtime.list(conn, "order_counts", statement, fn row -> Ok(#{
-            email: try runtime.text<String>("order_counts", row, 0),
-            last_order: try runtime.value_null<Int>("order_counts", row, 1),
-            orders: try runtime.value<Int>("order_counts", row, 2),
+            email: runtime.text<String>("order_counts", row, 0)?,
+            last_order: runtime.value_null<Int>("order_counts", row, 1)?,
+            orders: runtime.value<Int>("order_counts", row, 2)?,
         }))
 }
 
@@ -1360,10 +1360,10 @@ pub fn revenue_since(conn: sql.Conn, since: Instant) -> Result<List<CustomerReve
     )
 
     runtime.list(conn, "revenue_since", statement, fn row -> Ok(#CustomerRevenue{
-            user_id: try runtime.int("revenue_since", row, 0),
-            email: try runtime.text("revenue_since", row, 1),
-            order_count: try runtime.value("revenue_since", row, 2),
-            revenue: try runtime.numeric_scaled("revenue_since", row, 3, 2),
+            user_id: runtime.int("revenue_since", row, 0)?,
+            email: runtime.text("revenue_since", row, 1)?,
+            order_count: runtime.value("revenue_since", row, 2)?,
+            revenue: runtime.numeric_scaled("revenue_since", row, 3, 2)?,
         }))
 }
 
@@ -1375,12 +1375,12 @@ pub fn all_orders(conn: sql.Conn) -> sqlkit.Rows<Order> {
     )
 
     runtime.rows(conn, "all_orders", statement, fn row -> Ok(#Order{
-            id: try runtime.int("all_orders", row, 0),
-            user_id: try runtime.int("all_orders", row, 1),
-            status: try runtime.text("all_orders", row, 2),
-            total: try runtime.numeric_scaled("all_orders", row, 3, 2),
-            placed_at: try runtime.timestamptz("all_orders", row, 4),
-            shipped_on: try runtime.date_null("all_orders", row, 5),
+            id: runtime.int("all_orders", row, 0)?,
+            user_id: runtime.int("all_orders", row, 1)?,
+            status: runtime.text("all_orders", row, 2)?,
+            total: runtime.numeric_scaled("all_orders", row, 3, 2)?,
+            placed_at: runtime.timestamptz("all_orders", row, 4)?,
+            shipped_on: runtime.date_null("all_orders", row, 5)?,
         }))
 }
 
@@ -1494,7 +1494,7 @@ import {
 /// the order fails, the user is not registered either.
 pub fn sign_up_with_order(conn: Conn, email: String, total: Decimal) -> Result<Int, Error> {
     sql.transaction(conn, fn tx -> {
-        user_id = try queries.insert_user(tx, email, None)
+        user_id = queries.insert_user(tx, email, None)?
         queries.insert_order(tx, user_id, total)
     })
 }
@@ -1502,8 +1502,8 @@ pub fn sign_up_with_order(conn: Conn, email: String, total: Decimal) -> Result<I
 /// Place an order and mark it paid, in one transaction.
 pub fn place_paid_order(conn: Conn, user_id: Int, total: Decimal) -> Result<Int, Error> {
     sql.transaction(conn, fn tx -> {
-        order_id = try queries.insert_order(tx, user_id, total)
-        _ = try queries.set_status(tx, order_id, .Paid)
+        order_id = queries.insert_order(tx, user_id, total)?
+        _ = queries.set_status(tx, order_id, .Paid)?
         Ok(order_id)
     })
 }
@@ -1621,9 +1621,9 @@ pub struct App {
 
 pub fn boot(startup: Startup) -> Result<App, Error> {
     path = Map.get(startup.env, "SHOP_DATABASE") |> Maybe.with_default(":memory:")
-    db = try sqlite.open(path)
+    db = sqlite.open(path)?
     defer sql.close_quietly(db)
-    try sqlkit.migrate(db, schema.migrations)
+    sqlkit.migrate(db, schema.migrations)?
     Ok(#App{db, context: Context.root()})
 }
 
@@ -1632,9 +1632,9 @@ pub fn sign_up(email: String) -> Result<Int, Error> {
 }
 
 fn main() -> Result<Unit, Error> {
-    _ = try sign_up("ada@example.com")
-    _ = try sign_up("grace@example.com")
-    users = try queries.order_counts(App.db)
+    _ = sign_up("ada@example.com")?
+    _ = sign_up("grace@example.com")?
+    users = queries.order_counts(App.db)?
     Iter.each(users, fn u -> io.print("${u.email}: ${u.orders} orders"))
     Ok(Unit)
 }
@@ -1651,13 +1651,13 @@ group "sign-up" {
     boot main.boot(#Startup{})
 
     test "a new user reads back by email" {
-        id = try main.sign_up("ada@example.com")
-        user = try queries.user_by_email(App.db, "ada@example.com")
+        id = main.sign_up("ada@example.com")?
+        user = queries.user_by_email(App.db, "ada@example.com")?
         assert user |> Maybe.map(fn u -> u.id) == Some(id)
     }
 
     test "the same email twice breaks the unique constraint" {
-        _ = try main.sign_up("ada@example.com")
+        _ = main.sign_up("ada@example.com")?
 
         assert main.sign_up("ada@example.com") == Err(
             #sql.Error.Constraint{
@@ -1757,10 +1757,10 @@ pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Maybe<User>, sql.E
     )
 
     runtime.optional(conn, "user_by_email", statement, fn row -> Ok(#User{
-            id: try runtime.int("user_by_email", row, 0),
-            email: try runtime.text("user_by_email", row, 1),
-            name: try runtime.text_null("user_by_email", row, 2),
-            created_at: try runtime.timestamptz("user_by_email", row, 3),
+            id: runtime.int("user_by_email", row, 0)?,
+            email: runtime.text("user_by_email", row, 1)?,
+            name: runtime.text_null("user_by_email", row, 2)?,
+            created_at: runtime.timestamptz("user_by_email", row, 3)?,
         }))
 }
 
@@ -1806,12 +1806,12 @@ pub fn order(conn: sql.Conn, id: Int) -> Result<Order, sql.Error> {
     )
 
     runtime.one(conn, "order", statement, fn row -> Ok(#Order{
-            id: try runtime.int("order", row, 0),
-            user_id: try runtime.int("order", row, 1),
-            status: try runtime.text("order", row, 2),
-            total: try runtime.numeric_scaled("order", row, 3, 2),
-            placed_at: try runtime.timestamptz("order", row, 4),
-            shipped_on: try runtime.date_null("order", row, 5),
+            id: runtime.int("order", row, 0)?,
+            user_id: runtime.int("order", row, 1)?,
+            status: runtime.text("order", row, 2)?,
+            total: runtime.numeric_scaled("order", row, 3, 2)?,
+            placed_at: runtime.timestamptz("order", row, 4)?,
+            shipped_on: runtime.date_null("order", row, 5)?,
         }))
 }
 
@@ -1833,11 +1833,11 @@ pub fn orders_for_user(conn: sql.Conn, user_id: Int, limit: Int) -> Result<List<
     )
 
     runtime.list(conn, "orders_for_user", statement, fn row -> Ok(#{
-            id: try runtime.int<Int>("orders_for_user", row, 0),
-            status: try runtime.text<OrderStatus>("orders_for_user", row, 1),
-            total: try runtime.numeric_scaled<Decimal>("orders_for_user", row, 2, 2),
-            placed_at: try runtime.timestamptz<Instant>("orders_for_user", row, 3),
-            email: try runtime.text<String>("orders_for_user", row, 4),
+            id: runtime.int<Int>("orders_for_user", row, 0)?,
+            status: runtime.text<OrderStatus>("orders_for_user", row, 1)?,
+            total: runtime.numeric_scaled<Decimal>("orders_for_user", row, 2, 2)?,
+            placed_at: runtime.timestamptz<Instant>("orders_for_user", row, 3)?,
+            email: runtime.text<String>("orders_for_user", row, 4)?,
         }))
 }
 
@@ -1856,9 +1856,9 @@ pub fn order_counts(conn: sql.Conn) -> Result<List<#{
     )
 
     runtime.list(conn, "order_counts", statement, fn row -> Ok(#{
-            email: try runtime.text<String>("order_counts", row, 0),
-            last_order: try runtime.value_null<Int>("order_counts", row, 1),
-            orders: try runtime.value<Int>("order_counts", row, 2),
+            email: runtime.text<String>("order_counts", row, 0)?,
+            last_order: runtime.value_null<Int>("order_counts", row, 1)?,
+            orders: runtime.value<Int>("order_counts", row, 2)?,
         }))
 }
 
@@ -1875,10 +1875,10 @@ pub fn revenue_since(conn: sql.Conn, since: Instant) -> Result<List<CustomerReve
     )
 
     runtime.list(conn, "revenue_since", statement, fn row -> Ok(#CustomerRevenue{
-            user_id: try runtime.int("revenue_since", row, 0),
-            email: try runtime.text("revenue_since", row, 1),
-            order_count: try runtime.value("revenue_since", row, 2),
-            revenue: try runtime.numeric_scaled("revenue_since", row, 3, 2),
+            user_id: runtime.int("revenue_since", row, 0)?,
+            email: runtime.text("revenue_since", row, 1)?,
+            order_count: runtime.value("revenue_since", row, 2)?,
+            revenue: runtime.numeric_scaled("revenue_since", row, 3, 2)?,
         }))
 }
 
@@ -1890,12 +1890,12 @@ pub fn all_orders(conn: sql.Conn) -> sqlkit.Rows<Order> {
     )
 
     runtime.rows(conn, "all_orders", statement, fn row -> Ok(#Order{
-            id: try runtime.int("all_orders", row, 0),
-            user_id: try runtime.int("all_orders", row, 1),
-            status: try runtime.text("all_orders", row, 2),
-            total: try runtime.numeric_scaled("all_orders", row, 3, 2),
-            placed_at: try runtime.timestamptz("all_orders", row, 4),
-            shipped_on: try runtime.date_null("all_orders", row, 5),
+            id: runtime.int("all_orders", row, 0)?,
+            user_id: runtime.int("all_orders", row, 1)?,
+            status: runtime.text("all_orders", row, 2)?,
+            total: runtime.numeric_scaled("all_orders", row, 3, 2)?,
+            placed_at: runtime.timestamptz("all_orders", row, 4)?,
+            shipped_on: runtime.date_null("all_orders", row, 5)?,
         }))
 }
 
@@ -2009,7 +2009,7 @@ import {
 /// the order fails, the user is not registered either.
 pub fn sign_up_with_order(conn: Conn, email: String, total: Decimal) -> Result<Int, Error> {
     sql.transaction(conn, fn tx -> {
-        user_id = try queries.insert_user(tx, email, None)
+        user_id = queries.insert_user(tx, email, None)?
         queries.insert_order(tx, user_id, total)
     })
 }
@@ -2017,8 +2017,8 @@ pub fn sign_up_with_order(conn: Conn, email: String, total: Decimal) -> Result<I
 /// Place an order and mark it paid, in one transaction.
 pub fn place_paid_order(conn: Conn, user_id: Int, total: Decimal) -> Result<Int, Error> {
     sql.transaction(conn, fn tx -> {
-        order_id = try queries.insert_order(tx, user_id, total)
-        _ = try queries.set_status(tx, order_id, .Paid)
+        order_id = queries.insert_order(tx, user_id, total)?
+        _ = queries.set_status(tx, order_id, .Paid)?
         Ok(order_id)
     })
 }
@@ -2078,7 +2078,7 @@ test result: ok. 3 passed, 0 failed
 `shop.db`, and a fresh in-memory one when it is not set. The tour sets no
 variables, so this run's database is in memory.
 
-`boot` returns a `Result`, so each step that can fail is a `try`. If the file
+`boot` returns a `Result`, so each step that can fail ends in `?`. If the file
 does not open or a migration fails, `boot` returns the `Err`, `main` does
 not run, and the program prints `error: ` and the error and exits 1. The
 `defer` in `boot` closes the database when the program ends, after `main`
@@ -2117,16 +2117,16 @@ import {
 group "the shop" {
     // Each test gets a fresh in-memory database with the shop's schema.
     setup {
-        db = try sqlite.memory()
+        db = sqlite.memory()?
         defer sql.close_quietly(db)
-        try sqlkit.migrate(db, schema.migrations)
+        sqlkit.migrate(db, schema.migrations)?
         db
     }
 
     test "a user reads back as its row", db {
-        id = try queries.insert_user(db, "ada@example.com", Some("Ada"))
+        id = queries.insert_user(db, "ada@example.com", Some("Ada"))?
 
-        Some(user) = try queries.user_by_email(db, "ada@example.com") else {
+        Some(user) = queries.user_by_email(db, "ada@example.com")? else {
             None -> return Err(#sql.Error.Database{code: "", message: "no user"})
         }
 
@@ -2134,11 +2134,11 @@ group "the shop" {
         assert read_id == id
         assert email == "ada@example.com"
         assert name == Some("Ada")
-        assert try queries.user_by_email(db, "nobody@example.com") == None
+        assert queries.user_by_email(db, "nobody@example.com")? == None
     }
 
     test "a second user with the same email breaks the unique constraint", db {
-        _ = try queries.insert_user(db, "ada@example.com", None)
+        _ = queries.insert_user(db, "ada@example.com", None)?
 
         assert queries.insert_user(db, "ada@example.com", None) == Err(
             #sql.Error.Constraint{
@@ -2151,9 +2151,9 @@ group "the shop" {
     }
 
     test "an order reads back with its enum status and decimal total", db {
-        user = try queries.insert_user(db, "ada@example.com", None)
-        id = try shop.place_paid_order(db, user, 12.50d)
-        order = try queries.order(db, id)
+        user = queries.insert_user(db, "ada@example.com", None)?
+        id = shop.place_paid_order(db, user, 12.50d)?
+        order = queries.order(db, id)?
         assert #Order{status, total, shipped_on} = order
         assert status == OrderStatus.Paid
         // `==` on Decimal ignores the scale; the text shows it.
@@ -2165,11 +2165,11 @@ group "the shop" {
     }
 
     test "a failed sign-up leaves nothing behind", db {
-        _ = try shop.sign_up_with_order(db, "ada@example.com", 5d)
+        _ = shop.sign_up_with_order(db, "ada@example.com", 5d)?
         failed = shop.sign_up_with_order(db, "ada@example.com", 7d)
-        assert Result.err?(failed)
-        assert try shop.total_of_all_orders(db) == 5d
-        counts = try queries.order_counts(db)
+        assert Result.is_err(failed)
+        assert shop.total_of_all_orders(db)? == 5d
+        counts = queries.order_counts(db)?
 
         assert counts |> Iter.map(fn c -> #(c.email, c.orders)) |> Iter.to_list() == [
             #("ada@example.com", 1),
@@ -2177,22 +2177,22 @@ group "the shop" {
     }
 
     test "a join reads every order of a user, newest first", db {
-        user = try queries.insert_user(db, "ada@example.com", None)
-        first = try queries.insert_order(db, user, 1d)
-        second = try queries.insert_order(db, user, 2d)
-        rows = try queries.orders_for_user(db, user, 10)
+        user = queries.insert_user(db, "ada@example.com", None)?
+        first = queries.insert_order(db, user, 1d)?
+        second = queries.insert_order(db, user, 2d)?
+        rows = queries.orders_for_user(db, user, 10)?
         assert rows |> Iter.map(fn r -> r.id) |> Iter.to_list() == [second, first]
 
         assert rows
-            |> Iter.all?(fn r -> r.email == "ada@example.com" and r.status == OrderStatus.Pending)
+            |> Iter.all(fn r -> r.email == "ada@example.com" and r.status == OrderStatus.Pending)
     }
 
     test "an outer join's columns are Maybe, and an aggregate counts", db {
-        ada = try queries.insert_user(db, "ada@example.com", None)
-        _ = try queries.insert_user(db, "grace@example.com", None)
-        _ = try queries.insert_order(db, ada, 3d)
-        latest = try queries.insert_order(db, ada, 4d)
-        counts = try queries.order_counts(db)
+        ada = queries.insert_user(db, "ada@example.com", None)?
+        _ = queries.insert_user(db, "grace@example.com", None)?
+        _ = queries.insert_order(db, ada, 3d)?
+        latest = queries.insert_order(db, ada, 4d)?
+        counts = queries.order_counts(db)?
 
         assert counts |> Iter.map(fn c -> #(c.email, c.last_order, c.orders)) |> Iter.to_list() == [
             #("ada@example.com", Some(latest), 2),
@@ -2201,13 +2201,13 @@ group "the shop" {
     }
 
     test "revenue sums the paid orders of each customer", db {
-        ada = try queries.insert_user(db, "ada@example.com", None)
-        grace = try queries.insert_user(db, "grace@example.com", None)
-        _ = try shop.place_paid_order(db, ada, 10d)
-        _ = try shop.place_paid_order(db, ada, 2.5d)
-        _ = try queries.insert_order(db, grace, 100d)
-        _ = try shop.place_paid_order(db, grace, 1d)
-        revenue = try queries.revenue_since(db, Instant.from_seconds(0))
+        ada = queries.insert_user(db, "ada@example.com", None)?
+        grace = queries.insert_user(db, "grace@example.com", None)?
+        _ = shop.place_paid_order(db, ada, 10d)?
+        _ = shop.place_paid_order(db, ada, 2.5d)?
+        _ = queries.insert_order(db, grace, 100d)?
+        _ = shop.place_paid_order(db, grace, 1d)?
+        revenue = queries.revenue_since(db, Instant.from_seconds(0))?
         assert revenue |> Iter.map(fn r -> "${r.revenue}") |> Iter.to_list() == ["12.50", "1.00"]
 
         assert revenue == [
@@ -2227,11 +2227,11 @@ group "the shop" {
     }
 
     test "a total keeps its column's scale, and is exact to 15 digits", db {
-        user = try queries.insert_user(db, "ada@example.com", None)
-        whole = try queries.insert_order(db, user, 7d)
-        largest = try queries.insert_order(db, user, 9_999_999_999.99d)
-        assert "${(try queries.order(db, whole)).total}" == "7.00"
-        assert "${(try queries.order(db, largest)).total}" == "9999999999.99"
+        user = queries.insert_user(db, "ada@example.com", None)?
+        whole = queries.insert_order(db, user, 7d)?
+        largest = queries.insert_order(db, user, 9_999_999_999.99d)?
+        assert "${(queries.order(db, whole)?).total}" == "7.00"
+        assert "${(queries.order(db, largest)?).total}" == "9999999999.99"
 
         // 2^53 + 1 cents does not fit a 64-bit float, which is how SQLite
         // keeps a DECIMAL: the driver refuses it rather than round it.
@@ -2244,30 +2244,30 @@ group "the shop" {
     }
 
     test "a sum of many small totals is exact", db {
-        user = try queries.insert_user(db, "ada@example.com", None)
+        user = queries.insert_user(db, "ada@example.com", None)?
 
         Iter.from(0)
         |> Iter.take(1000)
         |> Iter.each(fn _ -> { _ = shop.place_paid_order(db, user, 0.10d) })
 
-        revenue = try queries.revenue_since(db, Instant.from_seconds(0))
+        revenue = queries.revenue_since(db, Instant.from_seconds(0))?
         assert revenue |> Iter.map(fn r -> "${r.revenue}") |> Iter.to_list() == ["100.00"]
-        assert "${try shop.total_of_all_orders(db)}" == "100.00"
+        assert "${shop.total_of_all_orders(db)?}" == "100.00"
     }
 
     test "a status update answers the rows it changed", db {
-        user = try queries.insert_user(db, "ada@example.com", None)
-        id = try queries.insert_order(db, user, 1d)
+        user = queries.insert_user(db, "ada@example.com", None)?
+        id = queries.insert_order(db, user, 1d)?
         assert queries.set_status(db, id, .Shipped) == Ok(#sqlkit.Changed{rows: 1})
         assert queries.set_status(db, id + 1, .Shipped) == Ok(#sqlkit.Changed{rows: 0})
     }
 
     test "revenue since an hour ago counts an order placed now", db {
-        user = try queries.insert_user(db, "ada@example.com", None)
-        _ = try shop.place_paid_order(db, user, 10d)
+        user = queries.insert_user(db, "ada@example.com", None)?
+        _ = shop.place_paid_order(db, user, 10d)?
         now = Instant.now()
-        hour_ago = try queries.revenue_since(db, now - Duration.hours(1))
-        hour_later = try queries.revenue_since(db, now + Duration.hours(1))
+        hour_ago = queries.revenue_since(db, now - Duration.hours(1))?
+        hour_later = queries.revenue_since(db, now + Duration.hours(1))?
         assert hour_ago |> Iter.map(fn r -> r.order_count) |> Iter.to_list() == [1]
         assert hour_later == []
     }
@@ -2360,10 +2360,10 @@ pub fn user_by_email(conn: sql.Conn, email: String) -> Result<Maybe<User>, sql.E
     )
 
     runtime.optional(conn, "user_by_email", statement, fn row -> Ok(#User{
-            id: try runtime.int("user_by_email", row, 0),
-            email: try runtime.text("user_by_email", row, 1),
-            name: try runtime.text_null("user_by_email", row, 2),
-            created_at: try runtime.timestamptz("user_by_email", row, 3),
+            id: runtime.int("user_by_email", row, 0)?,
+            email: runtime.text("user_by_email", row, 1)?,
+            name: runtime.text_null("user_by_email", row, 2)?,
+            created_at: runtime.timestamptz("user_by_email", row, 3)?,
         }))
 }
 
@@ -2409,12 +2409,12 @@ pub fn order(conn: sql.Conn, id: Int) -> Result<Order, sql.Error> {
     )
 
     runtime.one(conn, "order", statement, fn row -> Ok(#Order{
-            id: try runtime.int("order", row, 0),
-            user_id: try runtime.int("order", row, 1),
-            status: try runtime.text("order", row, 2),
-            total: try runtime.numeric_scaled("order", row, 3, 2),
-            placed_at: try runtime.timestamptz("order", row, 4),
-            shipped_on: try runtime.date_null("order", row, 5),
+            id: runtime.int("order", row, 0)?,
+            user_id: runtime.int("order", row, 1)?,
+            status: runtime.text("order", row, 2)?,
+            total: runtime.numeric_scaled("order", row, 3, 2)?,
+            placed_at: runtime.timestamptz("order", row, 4)?,
+            shipped_on: runtime.date_null("order", row, 5)?,
         }))
 }
 
@@ -2436,11 +2436,11 @@ pub fn orders_for_user(conn: sql.Conn, user_id: Int, limit: Int) -> Result<List<
     )
 
     runtime.list(conn, "orders_for_user", statement, fn row -> Ok(#{
-            id: try runtime.int<Int>("orders_for_user", row, 0),
-            status: try runtime.text<OrderStatus>("orders_for_user", row, 1),
-            total: try runtime.numeric_scaled<Decimal>("orders_for_user", row, 2, 2),
-            placed_at: try runtime.timestamptz<Instant>("orders_for_user", row, 3),
-            email: try runtime.text<String>("orders_for_user", row, 4),
+            id: runtime.int<Int>("orders_for_user", row, 0)?,
+            status: runtime.text<OrderStatus>("orders_for_user", row, 1)?,
+            total: runtime.numeric_scaled<Decimal>("orders_for_user", row, 2, 2)?,
+            placed_at: runtime.timestamptz<Instant>("orders_for_user", row, 3)?,
+            email: runtime.text<String>("orders_for_user", row, 4)?,
         }))
 }
 
@@ -2459,9 +2459,9 @@ pub fn order_counts(conn: sql.Conn) -> Result<List<#{
     )
 
     runtime.list(conn, "order_counts", statement, fn row -> Ok(#{
-            email: try runtime.text<String>("order_counts", row, 0),
-            last_order: try runtime.value_null<Int>("order_counts", row, 1),
-            orders: try runtime.value<Int>("order_counts", row, 2),
+            email: runtime.text<String>("order_counts", row, 0)?,
+            last_order: runtime.value_null<Int>("order_counts", row, 1)?,
+            orders: runtime.value<Int>("order_counts", row, 2)?,
         }))
 }
 
@@ -2478,10 +2478,10 @@ pub fn revenue_since(conn: sql.Conn, since: Instant) -> Result<List<CustomerReve
     )
 
     runtime.list(conn, "revenue_since", statement, fn row -> Ok(#CustomerRevenue{
-            user_id: try runtime.int("revenue_since", row, 0),
-            email: try runtime.text("revenue_since", row, 1),
-            order_count: try runtime.value("revenue_since", row, 2),
-            revenue: try runtime.numeric_scaled("revenue_since", row, 3, 2),
+            user_id: runtime.int("revenue_since", row, 0)?,
+            email: runtime.text("revenue_since", row, 1)?,
+            order_count: runtime.value("revenue_since", row, 2)?,
+            revenue: runtime.numeric_scaled("revenue_since", row, 3, 2)?,
         }))
 }
 
@@ -2493,12 +2493,12 @@ pub fn all_orders(conn: sql.Conn) -> sqlkit.Rows<Order> {
     )
 
     runtime.rows(conn, "all_orders", statement, fn row -> Ok(#Order{
-            id: try runtime.int("all_orders", row, 0),
-            user_id: try runtime.int("all_orders", row, 1),
-            status: try runtime.text("all_orders", row, 2),
-            total: try runtime.numeric_scaled("all_orders", row, 3, 2),
-            placed_at: try runtime.timestamptz("all_orders", row, 4),
-            shipped_on: try runtime.date_null("all_orders", row, 5),
+            id: runtime.int("all_orders", row, 0)?,
+            user_id: runtime.int("all_orders", row, 1)?,
+            status: runtime.text("all_orders", row, 2)?,
+            total: runtime.numeric_scaled("all_orders", row, 3, 2)?,
+            placed_at: runtime.timestamptz("all_orders", row, 4)?,
+            shipped_on: runtime.date_null("all_orders", row, 5)?,
         }))
 }
 
@@ -2612,7 +2612,7 @@ import {
 /// the order fails, the user is not registered either.
 pub fn sign_up_with_order(conn: Conn, email: String, total: Decimal) -> Result<Int, Error> {
     sql.transaction(conn, fn tx -> {
-        user_id = try queries.insert_user(tx, email, None)
+        user_id = queries.insert_user(tx, email, None)?
         queries.insert_order(tx, user_id, total)
     })
 }
@@ -2620,8 +2620,8 @@ pub fn sign_up_with_order(conn: Conn, email: String, total: Decimal) -> Result<I
 /// Place an order and mark it paid, in one transaction.
 pub fn place_paid_order(conn: Conn, user_id: Int, total: Decimal) -> Result<Int, Error> {
     sql.transaction(conn, fn tx -> {
-        order_id = try queries.insert_order(tx, user_id, total)
-        _ = try queries.set_status(tx, order_id, .Paid)
+        order_id = queries.insert_order(tx, user_id, total)?
+        _ = queries.set_status(tx, order_id, .Paid)?
         Ok(order_id)
     })
 }

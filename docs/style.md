@@ -47,9 +47,9 @@ else goes in them: `|> Iter.to_list()`, `|> io.print()`, `|> Ok()`. A name
 without parentheses is a function reference, as it is in
 `Iter.map(xs, io.print)`, so `x |> io.print` is a compile error that names
 the call to write. The exceptions are the keyword stages (`|> dbg`,
-`|> try`, `|> if`, `|> case`, `|> todo`), `|> then fn v -> ...`, which
-applies a lambda to the value, and `|> tap fn v -> ...`, which runs one on the
-value and passes it on. Reach for `then` for a small step no named function
+`|> if`, `|> case`, `|> todo`), `|> then fn v -> ...`, which applies a
+lambda to the value, and `|> tap fn v -> ...`, which runs one on the value
+and passes it on. A `?` after a stage, `|> parse()?`, is part of that stage. Reach for `then` for a small step no named function
 covers; once the step has a name worth giving, write the function and call
 it.
 
@@ -139,7 +139,7 @@ Iter.to_set([1, 2, 3])
 - A `|>` chain can feed equality or ordering directly:
   `xs |> Iter.to_list() == [1, 2, 3]`.
 - A `|>` chain can be an operand of `and` or `or` directly:
-  `Iter.empty?(run) or Iter.windows(list, Iter.count(run)) |> Iter.any?(&(&1 == run))`.
+  `Iter.is_empty(run) or Iter.windows(list, Iter.count(run)) |> Iter.any(&(&1 == run))`.
   Don't bind it first: a binding runs the chain even when the other operand
   already decides the answer, and the operator would not.
 - For arithmetic, concatenation and other expression-building operators, bind
@@ -194,7 +194,7 @@ s = %[1, 2, 3]
 
 Set.size(s) |> io.print() // expect: 3
 
-Set.contains?(s, 2) |> io.print() // expect: True
+Set.contains(s, 2) |> io.print() // expect: True
 
 s
 |> Iter.map(fn x -> x * 2)
@@ -406,10 +406,11 @@ before the options: `Decimal.parse_in(text, locale, lenient: True)`,
 `TimeUnit.format_relative(3, locale, TimeUnit.Day)`. Std follows the rule,
 and a library that formats for a reader should too.
 
-Boolean-returning functions and predicate bindings may end in `?`, in the
-Ruby/Scheme idiom: `empty?`, `valid?`, `Set.contains?`, `String.contains?`. `?` is
-the only such marker; there is no `!` form. Reach for it when the name reads as
-a yes/no question about its subject; a plain snake_case name is equally fine.
+Name a function, binding or field that answers a `Bool` for what it asks. A
+state or an adjective takes `is_` or `has_`: `is_empty`, `is_valid`,
+`is_leap_year`, `has_children`. A verb stays bare: `Set.contains`,
+`String.starts_with`, `Iter.any`, `path.matches`. A name never ends in `?`;
+a `?` after an expression propagates a failure (§16).
 
 ## 5. No `let`
 
@@ -701,7 +702,7 @@ test "leap years" {
     ]
 
     subtests cases, #(description, year, expected), description {
-        assert leap_year?(year) == expected
+        assert is_leap_year(year) == expected
     }
 }
 ```
@@ -798,10 +799,10 @@ assert found == Some(3)
 
 For one-shot checks where a binding would only name the plumbing, let the
 pipeline compute the assertion subject and put `assert` or `refute` at the
-head. Prefer an existing predicate or equality function (`String.contains?`,
-`String.equal?`, `Result.ok?`) over a throwaway lambda. When a predicate has
-semantic weight or several conditions, give it a `?`-suffixed name and assert
-that instead; keep `then` stages for tiny local transformations. Indent the
+head. Prefer an existing predicate or equality function (`String.contains`,
+`String.equal`, `Result.is_ok`) over a throwaway lambda. When a predicate has
+semantic weight or several conditions, give it a predicate's name (§4) and
+assert that instead; keep `then` stages for tiny local transformations. Indent the
 stages under the asserted operand, which distinguishes it from a statement-level
 pipeline:
 
@@ -809,18 +810,18 @@ pipeline:
 assert "  ADA LOVELACE  "
     |> String.trim()
     |> String.lowercase()
-    |> String.equal?("ada lovelace")
+    |> String.equal("ada lovelace")
 
 assert values
     |> Iter.map(normalize)
-    |> Iter.all?(valid?)
+    |> Iter.all(is_valid)
 ```
 
 **A boot's error is the error of what it calls.** A boot returns
 `Result<App, E>`. When its steps fail with one error type, such as a
-database's `sql.Error`, make that `E` and `try` each step. A boot whose steps
-fail with different types converts them at each `try` with `Result.map_err`
-to a type of its own. A boot that cannot fail says `Result<App, String>` and
+database's `sql.Error`, make that `E` and end each step with `?`. A boot whose
+steps fail with different types converts them before each `?` with
+`Result.map_err` to a type of its own. A boot that cannot fail says `Result<App, String>` and
 returns `Ok(...)`.
 
 **Boot with no startup input when the tests need none.** A boot that reads no
@@ -920,7 +921,7 @@ test "missing members are rejected" {
         """
     )
 
-    assert test_helpers.has_diagnostic?(diagnostics, "type 'List' has no member 'empty'")
+    assert test_helpers.has_diagnostic(diagnostics, "type 'List' has no member 'empty'")
 }
 ```
 
@@ -1101,20 +1102,32 @@ command =
 Do not use `tap` to hide work that computes something: if the lambda's result
 matters, it is a `then` stage or a named function.
 
-**Keyword stages.** `try` can prefix the fallible stage it unwraps:
+**End a fallible stage with `?`.** Write the `?` right after the stage whose
+failure it passes up, so each stage reads as one step:
 
 ```nomi
-user =
-    id
-    |> try User.get()
+order =
+    text
+    |> parse()?
+    |> validate()?
 ```
 
-`if` and `case` can consume a piped value directly, or prefix the stage that
-produces their subject:
+When a `then` lambda's result is what can fail, write `then?`. A `?` at the
+end of the lambda's body exits the lambda, not the function:
+
+```nomi
+port =
+    text
+    |> String.trim()
+    |> then? fn t -> parse_port(t, config)
+```
+
+**Keyword stages.** `if` and `case` can consume a piped value directly, or
+prefix the stage that produces their subject:
 
 ```nomi
 status
-|> if Status.ready?() { "ready" } else { "blocked" }
+|> if Status.is_ready() { "go" } else { "wait" }
 
 input
 |> case parse_id() {
@@ -1172,15 +1185,15 @@ assert parse_id("42")
 
 assert Err(message) = parse_id("wat")
 
-assert String.contains?(message, "numeric")
+assert String.contains(message, "numeric")
 ```
 
-Inside tests, use `try` for fallible setup when the happy-path value is what
+Inside tests, use `?` for fallible setup when the happy-path value is what
 the rest of the test needs. Use a pattern assertion when the returned shape is
 itself under test:
 
 ```nomi
-t = try Time.parse("09:30:00")
+t = Time.parse("09:30:00")?
 
 assert Time.to_string(t) == "09:30:00"
 
@@ -1196,10 +1209,10 @@ without a zone, not a moment in history.
 
 ```nomi
 // yes: a real moment, anchored
-appointment = try DateTime"2026-06-15T14:30:00-04:00[America/New_York]"
+appointment = DateTime"2026-06-15T14:30:00-04:00[America/New_York]"?
 
 // only for wall time without a zone, which is rare
-template_time = try NaiveDateTime"2026-06-15T14:30:00"
+template_time = NaiveDateTime"2026-06-15T14:30:00"?
 ```
 
 If you find yourself writing `NaiveDateTime"…"`, check whether you want a
@@ -1254,7 +1267,7 @@ struct Span<T> where T: Comparable {
 }
 
 impl Span<T> {
-    fn longer?(a: Span<T>, b: Span<T>) -> Bool {
+    fn is_longer(a: Span<T>, b: Span<T>) -> Bool {
         a.stop > b.stop
     }
 }
@@ -1357,11 +1370,15 @@ helper returns.
 
 ## 16. Pick the tool by what happens on failure
 
-Four constructs take a value apart when it might not have the shape you want.
+Five constructs take a value apart when it might not have the shape you want.
 Choose by what the failure path does:
 
-- **`try`** passes the error up unchanged. Use it when the caller should see
-  this step's error as it is.
+- **`?`** passes the error up unchanged. Use it when the function returns a
+  `Result` or a `Maybe` and the caller should handle this step's failure as
+  it is. In a pipe, write it after the stage: `text |> parse()? |>
+  validate()?`.
+- **`!`** traps. Use it when a failure would be a bug, not something to
+  handle (§28).
 - **A binding `else`** (`Pattern = value else { ... }`) handles or replaces
   one step's failure in place: it returns a different error, skips a loop
   item, or supplies a fallback, and the success path continues unindented.
@@ -1370,8 +1387,8 @@ Choose by what the failure path does:
   miss does nothing.
 
 ```nomi
-// try: the caller gets load's error as it is
-user = try load(id)
+// ?: the caller gets load's error as it is
+user = load(id)?
 
 // else: the error is replaced with one that says which user
 Ok(user) = load(id) else {
@@ -1399,13 +1416,13 @@ if Some(email) = user.email { send(email) }
 ```
 
 Prefer a binding `else` to a `case` whose failure arm only leaves: the
-`case` would nest the whole success path one level in. Prefer `try` to an
+`case` would nest the whole success path one level in. Prefer `?` to an
 `else` whose arm returns the same error unchanged
 (`Err(e) -> return Err(e)`).
 
 To turn a missing value into an error, use a binding `else` when the value
-is bound for the lines that follow, and `Maybe.to_result` then `try` when the
-lookup is one stage of a pipe. Name the variant with its enum in
+is bound for the lines that follow, and `Maybe.to_result` with a `?` after it
+when the lookup is one stage of a pipe. Name the variant with its enum in
 `to_result`: nothing at that position fixes the error type, so `.NotFound`
 alone cannot be resolved there.
 
@@ -1418,7 +1435,7 @@ count =
     word
     |> String.trim()
     |> String.to_int()
-    |> try Maybe.to_result(Error.NotANumber)
+    |> Maybe.to_result(Error.NotANumber)?
 ```
 
 ## 17. Leave out a struct literal's type name where the context names it
@@ -1476,11 +1493,11 @@ when the field gets a whole new value.
 A codepoint literal (`'a'`) is a `Codepoint`, not a character of text. Reach
 for it when the code works at the codepoint level: enumerating ASCII
 (`'a'..='z'`), scanning `String.to_codepoints` output, or matching delimiters
-in a `case`. Write `'a'` rather than `try Int.to_codepoint(97)`: the literal
+in a `case`. Write `'a'` rather than `Int.to_codepoint(97)?`: the literal
 is infallible and says which character it is.
 
 ```nomi
-fn delimiter?(cp: Codepoint) -> Bool {
+fn is_delimiter(cp: Codepoint) -> Bool {
     case cp {
         ',' -> True
         ';' -> True
@@ -1490,7 +1507,7 @@ fn delimiter?(cp: Codepoint) -> Bool {
 }
 ```
 
-Keep text in strings, a one-character one included: `String.starts_with?(s,
+Keep text in strings, a one-character one included: `String.starts_with(s,
 "#")`, not a comparison against `'#'`, and `"é"`, which has no codepoint
 literal at all. Converting back and forth (`Codepoint.to_string('a')`) is a
 sign the value wanted to be a string.
@@ -1776,30 +1793,30 @@ Keep `Vector.get(...)!` and `Vector.get` for an index that comes from arithmetic
 such as a grid's row and column. A set pattern tests membership, so reach
 for one when an arm needs several elements present at once
 (`%["admin", "owner", ..]`) or binds the rest; to test one element,
-`Set.contains?` is shorter.
+`Set.contains` is shorter.
 
-## 30. Test membership with `contains?`
+## 30. Test membership with `contains`
 
-Every collection answers membership with `contains?`: `Set.contains?`,
-`Map.contains?` (a key), `Range.contains?`, `List.contains?`,
-`Vector.contains?`, `Bytes.contains?`, `String.contains?` and, for any
-iterable, `Iter.contains?`.
+Every collection answers membership with `contains`: `Set.contains`,
+`Map.contains` (a key), `Range.contains`, `List.contains`,
+`Vector.contains`, `Bytes.contains`, `String.contains` and, for any
+iterable, `Iter.contains`.
 
 ```nomi
-if List.contains?(reserved, name) {
+if List.contains(reserved, name) {
     Err("${name} is reserved")
 } else {
     Ok(name)
 }
 ```
 
-not `Iter.any?(reserved, fn r -> r == name)`, which spells out the comparison
-`contains?` makes. Keep `Iter.any?` for a predicate other than `==`. A `List`,
+not `Iter.any(reserved, fn r -> r == name)`, which spells out the comparison
+`contains` makes. Keep `Iter.any` for a predicate other than `==`. A `List`,
 `Vector`, `Bytes` or `Iter` lookup is a linear scan, so a value looked up
 repeatedly belongs in a `Set`: convert once with `Iter.to_set` and test that.
 
 A bounds check is a range membership test too:
-`!Range.contains?(1..=64, square)`, not `square < 1 or square > 64`. The
+`!Range.contains(1..=64, square)`, not `square < 1 or square > 64`. The
 range states the valid values once, and its `..` or `..=` says whether the
 upper bound is one of them.
 

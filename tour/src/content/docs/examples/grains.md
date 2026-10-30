@@ -17,7 +17,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 
 /// The grains on `square`, numbered from 1 to 64.
 pub fn square(square: Int) -> Result<Int, String> {
-    if !Range.contains?(1..=64, square) { return Err("square must be between 1 and 64") }
+    if !Range.contains(1..=64, square) { return Err("square must be between 1 and 64") }
 
     Ok(grains_on(square))
 }

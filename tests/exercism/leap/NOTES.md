@@ -8,11 +8,11 @@ Adapted from Exercism problem-specifications (MIT), exercises/leap.
 
 ## Choices
 
-- The answer is std/calendar's `Date.leap_year?`, which holds the rule
+- The answer is std/calendar's `Date.is_leap_year`, which holds the rule
   (`year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)`), so the
   solution does not write it again. Python's solution can call
   `calendar.isleap` the same way.
-- The function is `leap_year?`, a `?` predicate, since it answers a yes/no
+- The function is `is_leap_year`, a `?` predicate, since it answers a yes/no
   question about its argument.
 - The cases are one `subtests` table. Each row's first column is the
   canonical description, which names the row (`subtests cases, #(description,

@@ -52,7 +52,7 @@ impl Reactor {
 
     /// `reactor` with an input cell `name` holding `value`.
     pub fn input(reactor: Reactor, name: String, value: Int) -> Result<Reactor, Error> {
-        if Map.contains?(reactor.values, name) { return Err(.Duplicate(name)) }
+        if Map.contains(reactor.values, name) { return Err(.Duplicate(name)) }
 
         Ok(#{
             ..reactor,
@@ -69,9 +69,9 @@ impl Reactor {
         inputs: List<String>,
         compute: (Vector<Int>) -> Int,
     ) -> Result<Reactor, Error> {
-        if Map.contains?(reactor.values, name) { return Err(.Duplicate(name)) }
+        if Map.contains(reactor.values, name) { return Err(.Duplicate(name)) }
 
-        if Some(unknown) = Iter.find(inputs, &!Map.contains?(reactor.values, &1)) {
+        if Some(unknown) = Iter.find(inputs, &!Map.contains(reactor.values, &1)) {
             return Err(.UnknownCell(unknown))
         }
 
@@ -97,9 +97,9 @@ impl Reactor {
         name: String,
         value: Int,
     ) -> Result<#(Reactor, Map<String, Int>), Error> {
-        if !Map.contains?(reactor.values, name) { return Err(.UnknownCell(name)) }
+        if !Map.contains(reactor.values, name) { return Err(.UnknownCell(name)) }
 
-        if !Set.contains?(reactor.inputs, name) { return Err(.NotAnInput(name)) }
+        if !Set.contains(reactor.inputs, name) { return Err(.NotAnInput(name)) }
 
         set = Map.put(reactor.values, name, value)
 
@@ -124,7 +124,7 @@ impl Reactor {
         cell: String,
         callback: String,
     ) -> Result<Reactor, Error> {
-        if !Map.contains?(reactor.values, cell) { return Err(.UnknownCell(cell)) }
+        if !Map.contains(reactor.values, cell) { return Err(.UnknownCell(cell)) }
 
         Ok(#{..reactor, callbacks: Map.put(reactor.callbacks, callback, cell)})
     }
@@ -177,7 +177,7 @@ derive Equatable for Step
 /// The reactor that holds `cells`, made in order.
 fn build(cells: List<Cell>) -> Result<Reactor, Error> {
     Iter.reduce(cells, fn reactor = Ok(Reactor.new()), cell -> {
-        reactor = try reactor
+        reactor = reactor?
 
         case cell {
             .Input(#(name, value)) -> Reactor.input(reactor, name, value)
@@ -394,7 +394,7 @@ test "react" {
 // Not canonical: the canonical cells are all well made and every operation
 // names a cell that exists.
 test "a cell's name is used once" {
-    reactor = Reactor.new() |> try Reactor.input("input", 1)
+    reactor = Reactor.new() |> Reactor.input("input", 1)?
 
     assert Err(Error.Duplicate("input")) = Reactor.input(reactor, "input", 2)
 }
@@ -406,9 +406,9 @@ test "a compute cell reads only cells that exist" {
 }
 
 test "only an input cell can be set" {
-    reactor = try build(
+    reactor = build(
         [Cell.Input("input", 1), Cell.Compute("output", ["input"], fn v -> Vector.get(v, 0)!)]
-    )
+    )?
 
     assert Err(Error.NotAnInput("output")) = Reactor.set_value(reactor, "output", 2)
     assert Err(Error.UnknownCell("missing")) = Reactor.set_value(reactor, "missing", 2)

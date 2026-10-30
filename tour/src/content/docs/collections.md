@@ -95,7 +95,7 @@ when an endless iterator is passed in as a parameter. Then the program stops
 with the same message when it reaches `Iter.to_list`, before it squares
 anything, instead of running until it runs out of memory. An iterator says
 that it never ends through
-[`Iter.infinite?`](/reference/iter/#iterinfinite).
+[`Iter.is_infinite`](/reference/iter/#iterinfinite).
 
 ## Lists
 
@@ -253,8 +253,8 @@ fn main() {
     s = Iter.to_set([1, 2, 3, 2, 1])
 
     dbg Set.size(s)
-    dbg Set.contains?(s, 2)
-    dbg Set.contains?(s, 9)
+    dbg Set.contains(s, 2)
+    dbg Set.contains(s, 9)
     dbg s + %[4, 5]
     dbg s - %[1]
 }
@@ -262,8 +262,8 @@ fn main() {
 ```
 <!-- expect
 dbg line 4: Set.size(s) = 3
-dbg line 5: Set.contains?(s, 2) = True
-dbg line 6: Set.contains?(s, 9) = False
+dbg line 5: Set.contains(s, 2) = True
+dbg line 6: Set.contains(s, 9) = False
 dbg line 7: s + %[4, 5] = %[1, 2, 3, 4, 5]
 dbg line 8: s - %[1] = %[2, 3]
 -->
@@ -447,14 +447,14 @@ You can still ask whether a value is inside it:
 
 ```nomi-run
 fn main() {
-    dbg Range.contains?("a".."m", "h")
-    dbg Range.contains?(0.0..=1.0, 1.0)
+    dbg Range.contains("a".."m", "h")
+    dbg Range.contains(0.0..=1.0, 1.0)
 }
 
 ```
 <!-- expect
-dbg line 2: Range.contains?("a".."m", "h") = True
-dbg line 3: Range.contains?(0.0..=1.0, 1.0) = True
+dbg line 2: Range.contains("a".."m", "h") = True
+dbg line 3: Range.contains(0.0..=1.0, 1.0) = True
 -->
 
 [`Range.step_by`](/reference/ranges/#rangestep_by) walks through a range in

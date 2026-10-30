@@ -58,7 +58,7 @@ impl Factory {
 
         #(name, seed) = Generator.step(names(), factory.seed)
 
-        if Set.contains?(factory.given, name) {
+        if Set.contains(factory.given, name) {
             Factory.build(#{..factory, seed})
         } else {
             Ok(#(#Robot{name}, #Factory{seed, given: Set.insert(factory.given, name)}))
@@ -92,11 +92,11 @@ import {
 }
 
 /// Whether `name` is two uppercase letters and three digits.
-fn well_formed?(name: String) -> Bool {
+fn is_well_formed(name: String) -> Bool {
     case String.to_codepoints(name) {
         [a, b, c, d, e] -> {
-            letter? = &Range.contains?('A'..='Z', &1)
-            Iter.all?([a, b], letter?) and Iter.all?([c, d, e], Codepoint.digit?)
+            is_letter = &Range.contains('A'..='Z', &1)
+            Iter.all([a, b], is_letter) and Iter.all([c, d, e], Codepoint.is_digit)
         }
 
         _ ->
@@ -123,7 +123,7 @@ group "robot name" {
 
     test "has a name", factory {
         assert Ok(#(robot, _factory)) = Factory.build(factory)
-        assert well_formed?(Robot.name(robot))
+        assert is_well_formed(Robot.name(robot))
     }
 
     test "name is the same each time", factory {
@@ -141,7 +141,7 @@ group "robot name" {
         assert Ok(#(robot, factory)) = Factory.build(factory)
         assert Ok(#(reset, _factory)) = Factory.reset(factory, robot)
         assert Robot.name(reset) != Robot.name(robot)
-        assert well_formed?(Robot.name(reset))
+        assert is_well_formed(Robot.name(reset))
     }
 
     test "a thousand robots all have different names", factory {

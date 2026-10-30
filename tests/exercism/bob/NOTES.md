@@ -14,8 +14,8 @@ Adapted from Exercism problem-specifications (MIT), exercises/bob.
   Bool pairs written out. The checker proves the four arms exhaustive, and the
   table reads as the problem's rules. A chain of `else if`s was the
   alternative.
-- A shout is "some codepoint is `Codepoint.upper?` and none is
-  `Codepoint.lower?`", which states the rule directly. Comparing the remark
+- A shout is "some codepoint is `Codepoint.is_upper` and none is
+  `Codepoint.is_lower`", which states the rule directly. Comparing the remark
   with `String.uppercase` and `String.lowercase` of it says the same through
   case mapping, and a reader has to work out that the pair means "has a
   cased letter and no lower-case one".

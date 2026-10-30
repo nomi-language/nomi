@@ -1,13 +1,13 @@
 ---
-title: "Pattern Matching, Maybe, Result & Try"
-description: "`case` takes values apart by shape. Maybe and Result hold an answer or its absence, and `try` passes a failure up."
+title: "Pattern Matching, Maybe & Result"
+description: "`case` takes values apart by shape. Maybe and Result hold an answer or its absence, and `?` passes a failure up."
 ---
 
 A `case` expression takes a value and runs the first arm whose pattern matches
 it. You saw simple `case` expressions in
 [Bindings & Expressions](/bindings-and-expressions/). This chapter covers more
 kinds of pattern, then [`Maybe<T>`](/reference/maybe/),
-[`Result<T, E>`](/reference/results/) and `try`.
+[`Result<T, E>`](/reference/results/), and the `?` that passes a failure up.
 
 A `case` must cover every possible value. If you leave out a variant of an
 enum, the program does not compile. You find out when you build, not when the
@@ -294,7 +294,7 @@ dbg line 17: label_for(1) = "Alice"
 dbg line 18: label_for(9) = "unknown"
 -->
 
-## The `try` keyword
+## Passing failures up
 
 ```nomi-run
 fn safe_div(a: Int, b: Int) -> Result<Int, String> {
@@ -306,8 +306,8 @@ fn safe_div(a: Int, b: Int) -> Result<Int, String> {
 }
 
 fn calculate(x: Int, y: Int) -> Result<Int, String> {
-    half = try safe_div(x, 2)
-    ratio = try safe_div(half, y)
+    half = safe_div(x, 2)?
+    ratio = safe_div(half, y)?
     Ok(ratio + 1)
 }
 
@@ -322,14 +322,14 @@ dbg line 16: calculate(100, 5) = Ok(11)
 dbg line 17: calculate(100, 0) = Err("div by zero")
 -->
 
-`try` goes in front of a call that returns a `Maybe` or a `Result`. If the call
-succeeds, `try` gives you the value inside. If it fails, the whole function
+A `?` goes right after a call that returns a `Maybe` or a `Result`. If the call
+succeeds, the `?` gives you the value inside. If it fails, the whole function
 returns the failure straight away.
 
 In `calculate(100, 0)`, the second `safe_div` fails, so `calculate` returns
 `Err("div by zero")` and never reaches `Ok(ratio + 1)`.
 
-`main` can return `Result<Unit, E>`, and then you can use `try` in it:
+`main` can return `Result<Unit, E>`, and then you can use `?` in it:
 
 ```nomi-run error
 fn safe_div(a: Int, b: Int) -> Result<Int, String> {
@@ -341,13 +341,13 @@ fn safe_div(a: Int, b: Int) -> Result<Int, String> {
 }
 
 fn calculate(x: Int, y: Int) -> Result<Int, String> {
-    half = try safe_div(x, 2)
-    ratio = try safe_div(half, y)
+    half = safe_div(x, 2)?
+    ratio = safe_div(half, y)?
     Ok(ratio + 1)
 }
 
 fn main() -> Result<Unit, String> {
-    ratio = try calculate(100, 0)
+    ratio = calculate(100, 0)?
     dbg ratio
     Ok(Unit)
 }
@@ -368,11 +368,11 @@ print it with `io.print` and return `Ok(Unit)`.
 To exit with a status other than 1, return an `Exit` from `std/process`, as
 [Input & Output](/input-and-output/#exit-codes) shows.
 
-Inside a lambda, `try` returns from the lambda, not from the function around
+Inside a lambda, a `?` returns from the lambda, not from the function around
 it, just as `return` does.
 
 To parse a list of inputs, map each one to a `Result` and end the pipe with
-`try Result.collect()`:
+`Result.collect()?`:
 
 ```nomi-run
 fn parse(text: String) -> Result<Int, String> {
@@ -380,7 +380,7 @@ fn parse(text: String) -> Result<Int, String> {
 }
 
 fn total(inputs: List<String>) -> Result<Int, String> {
-    numbers = inputs |> Iter.map(&parse(&1)) |> try Result.collect()
+    numbers = inputs |> Iter.map(&parse(&1)) |> Result.collect()?
 
     Ok(Iter.sum(numbers))
 }
@@ -447,14 +447,14 @@ stops with ``line 12: `half(3)` failed: 3 is odd``.
 
 Use `!` when a failure would be a bug in your own code: the arguments are
 constants, the key came from the map itself, or the input was checked
-already. When the failure can really happen, handle it with `case`, `try` or
-`else`. `!` works on any expression that is a `Maybe` or a `Result`: a call,
+already. When the failure can really happen, pass it up with `?` or handle it
+with `case` or `else`. `!` works on any expression that is a `Maybe` or a `Result`: a call,
 a pipe stage (`"8" |> String.to_int()!`), a field (`user.nickname!`) or a
 name.
 
 ## Binding with `else`
 
-`try` passes an error up unchanged. Sometimes you want to handle a failure
+`?` passes an error up unchanged. Sometimes you want to handle a failure
 right where it happens instead. Write the pattern you expect, then `else` and
 what to do when the value does not match:
 

@@ -66,10 +66,10 @@ fn search(
             next =
                 frontier
                 |> Iter.flat_map(&actions(&1, sizes))
-                |> Iter.filter(fn state -> !Set.contains?(seen, state))
+                |> Iter.filter(fn state -> !Set.contains(seen, state))
                 |> Iter.to_set()
 
-            if Iter.empty?(next) {
+            if Iter.is_empty(next) {
                 Err(.Impossible)
             } else {
                 search(Iter.to_list(next), Set.union(seen, next), moves + 1, sizes, goal)

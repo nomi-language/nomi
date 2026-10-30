@@ -208,7 +208,7 @@ for hovers and diagnostics (`internal/lsp/literal_eval.go`).
   hand-written `Equatable` and `Hashable` when the module records them
   (`vm/keys.go`, which a box's name reaches too), structurally otherwise.
   So an interface value satisfies an `Equatable` or `Hashable` bound:
-  `Equatable.equal?` on two is the same `ir.ValIface` comparison, and
+  `Equatable.equal` on two is the same `ir.ValIface` comparison, and
   `Hashable.hash` on one is the `vm.hash_value` intrinsic over the same keys.
   The VM links no front end (`TestVM_ReadsTheIRAndNothingElse`).
 - **Debugging.** The builder records each function's variables
@@ -953,7 +953,7 @@ The spec is canonical; these are the rules most often gotten wrong.
   has no member 'seconds'" error, whose hint names the owner. `x.field` is only
   field access.
 - **Iteration.** `Iter` is a push protocol (`each_while`, `known_count`,
-  `infinite?`), and every generic algorithm is an owner function: `Iter.map`,
+  `is_infinite`), and every generic algorithm is an owner function: `Iter.map`,
   `Iter.filter`,
   `Iter.reduce`, `Iter.count`. Lazy adapters fuse; materialize explicitly with
   `Iter.to_list()`, `to_set`, `to_map` or `to_vector`, and join an
@@ -967,8 +967,14 @@ The spec is canonical; these are the rules most often gotten wrong.
   directory tree rooted at `nomi.toml` (plus `go.mod` when distributed) and is
   the orphan-rule unit.
 - **Naming.** Types PascalCase; functions, bindings and parameters snake_case.
+  No name ends in `?`: a predicate is `is_<state>` or `has_<thing>`
+  (`is_empty`, `has_key`) or a bare verb (`contains`, `starts_with`).
 - **Values are immutable; closures capture values at creation.** `return` and
-  `try` inside a lambda exit the lambda.
+  a postfix `?` inside a lambda exit the lambda.
+- **Errors.** `expr?` propagates an `Err` or `None` out of the enclosing
+  function, lambda or test (`text |> parse()?` in a pipe stage, `|> then? fn
+  v -> ...` for a `then` lambda's result); `expr!` traps on one. There is no
+  `try`.
 - **Scoped application fields.** `fn boot(startup: Startup) -> Result<App, E>`,
   in an entry file, returns the app struct in `Ok` (never bare), which has at
   most one `Context` field (boot builds it with `Context.root()`); an `Err`

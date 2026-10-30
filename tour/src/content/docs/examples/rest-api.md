@@ -80,7 +80,7 @@ pub opaque struct RestApi {
 impl RestApi {
     /// The tracker over `database`, a JSON object `{"users": [...]}`.
     pub fn new(database: String) -> Result<RestApi, Error> {
-        database: Users = Json.decode_as(database) |> try Result.map_err(Error.InvalidJson)
+        database: Users = Json.decode_as(database) |> Result.map_err(Error.InvalidJson)?
 
         Ok(
             #RestApi{
@@ -96,7 +96,7 @@ impl RestApi {
 
         names = case payload {
             Some(text) -> {
-                query: UserNames = Json.decode_as(text) |> try Result.map_err(Error.InvalidJson)
+                query: UserNames = Json.decode_as(text) |> Result.map_err(Error.InvalidJson)?
                 query.users
             }
 
@@ -104,7 +104,7 @@ impl RestApi {
                 Map.keys(api.users)
         }
 
-        users = names |> Iter.map(&find(api, &1)) |> try Result.collect()
+        users = names |> Iter.map(&find(api, &1)) |> Result.collect()?
         Ok(Json.encode_as(#Users{users: Iter.sort_by(users, .name)}))
     }
 
@@ -114,18 +114,18 @@ impl RestApi {
     pub fn post(api: RestApi, url: String, payload: String) -> Result<#(String, RestApi), Error> {
         case url {
             "/add" -> {
-                request: NewUser = Json.decode_as(payload) |> try Result.map_err(Error.InvalidJson)
+                request: NewUser = Json.decode_as(payload) |> Result.map_err(Error.InvalidJson)?
 
-                if Map.contains?(api.users, request.user) { return Err(.UserExists(request.user)) }
+                if Map.contains(api.users, request.user) { return Err(.UserExists(request.user)) }
 
                 user = #User{name: request.user}
                 Ok(#(Json.encode_as(user), #RestApi{users: Map.put(api.users, user.name, user)}))
             }
 
             "/iou" -> {
-                iou: Iou = Json.decode_as(payload) |> try Result.map_err(Error.InvalidJson)
-                lender = try find(api, iou.lender)
-                borrower = try find(api, iou.borrower)
+                iou: Iou = Json.decode_as(payload) |> Result.map_err(Error.InvalidJson)?
+                lender = find(api, iou.lender)?
+                borrower = find(api, iou.borrower)?
                 net = net_owed(lender, borrower.name) + iou.amount
                 lender = with_net(lender, borrower.name, net)
                 borrower = with_net(borrower, lender.name, -net)
@@ -191,27 +191,27 @@ once adam_owes_bob = `{"users":[{"name":"Adam","owes":{"Bob":3.0},"owed_by":{},"
 
 group "user management" {
     test "no users" {
-        api = try RestApi.new(`{"users":[]}`)
-        answer = try RestApi.get(api, "/users")
+        api = RestApi.new(`{"users":[]}`)?
+        answer = RestApi.get(api, "/users")?
         assert Json.decode_as<Users>(answer) == Ok(#{users: []})
     }
 
     test "add user" {
-        api = try RestApi.new(`{"users":[]}`)
-        #(answer, _api) = try RestApi.post(api, "/add", `{"user":"Adam"}`)
-        user: User = try Json.decode_as(answer)
+        api = RestApi.new(`{"users":[]}`)?
+        #(answer, _api) = RestApi.post(api, "/add", `{"user":"Adam"}`)?
+        user: User = Json.decode_as(answer)?
 
         assert user == #{name: "Adam", owes: %{}, owed_by: %{}, balance: 0.0}
     }
 
     test "get single user" {
-        api = try RestApi.new(adam_and_bob)
-        answer = try RestApi.get(api, "/users", Some(`{"users":["Bob"]}`))
-        users: Users = try Json.decode_as(answer)
+        api = RestApi.new(adam_and_bob)?
+        answer = RestApi.get(api, "/users", Some(`{"users":["Bob"]}`))?
+        users: Users = Json.decode_as(answer)?
 
-        expected: Users = try Json.decode_as(
+        expected: Users = Json.decode_as(
             `{"users":[{"name":"Bob","owes":{},"owed_by":{},"balance":0.0}]}`
-        )
+        )?
 
         assert users == expected
     }
@@ -274,4 +274,4 @@ test "iou" {
 - A loan is kept as one number per pair: what the borrower owes the lender, less what the lender already owed the borrower, plus the new amount. `with_net` writes that number into one side of each user's maps, or neither when it is zero, and works the balance out again from the maps, so the canonical "lender owes borrower" cases need no case analysis.
 - Text becomes a typed value in one call, `Json.decode_as`, whose `T` comes from the binding's annotation (`iou: Iou = ...`), and its `Json.Error` becomes `Error.InvalidJson` with `Result.map_err`. `Json.encode_as` is the other direction, from a value to text.
 - The tests compare answers as values, not text. `Json.encode` writes `Float(3.0)` as `3`, and the canonical data writes `3.0`; the two are the same JSON number, so each answer and each expected text are read back into `Users` or `User` and compared with `==`. The JSON is written in backtick raw strings, so its quotes need no escapes.
-- The canonical "user management" group is a `group` of three tests, since each case sends a different request; the six "iou" cases are one `subtests` table. A `subtests` row cannot `try`, so the table takes each step apart with `assert Ok(...) = ...`.
+- The canonical "user management" group is a `group` of three tests, since each case sends a different request; the six "iou" cases are one `subtests` table. A `subtests` row cannot use `?`, so the table takes each step apart with `assert Ok(...) = ...`.

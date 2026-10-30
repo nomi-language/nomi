@@ -102,7 +102,7 @@ A binding may carry an optional inline type annotation: `name: Type = value`. Th
 ```nomi
 m: Map<String, Int> = %{} // types the empty literal
 
-count: Int = try parse_int("42") // assertion: Int or compile error
+count: Int = parse_int("42")? // assertion: Int or compile error
 
 f: (Int) -> Int = fn x -> x + 1 // annotation drives lambda param types
 ```
@@ -202,7 +202,7 @@ Rules:
 - **Container-level only.** `once` cannot appear inside a function body or an interface `impl Iface for Type` block; the parser points at a file-scope or inherent-impl declaration instead. Block-scoped lazy bindings would be a separate design.
 - **File scope or an inherent `impl Type` block.** `once` bindings live beside types and functions, or as items of an inherent impl block (`impl Money { pub once zero_usd = ... }`) — not inside the type declaration itself.
 - **No purity enforcement.** The RHS may be any expression valid at file scope. A `once` binding is lazy memoization, no more — like any other function call, the RHS can do whatever the function call could do. The only guarantee is "evaluated at most once." Any side effects in the RHS happen exactly once, on first access.
-- **No early exits.** An initializer is not a function body, so it has nothing for `try`, `return`, `break`, `continue` or an assertion to exit. One written directly in the initializer is a compile error at the keyword (`once port = try parse(text)` is `` `try` cannot be used in the initializer of `once port`: a `once` has no function to return from ``); bind the `Result` or `Maybe` and handle it where it is read, or compute the value inside a function. A lambda, a nested `fn` or a `concurrent` block inside the initializer is a boundary of its own, and an exit there leaves it as it does anywhere else.
+- **No early exits.** An initializer is not a function body, so it has nothing for a `?`, `return`, `break`, `continue` or an assertion to exit. One written directly in the initializer is a compile error at the `?` or the keyword (`once port = parse(text)?` is `` `?` cannot be used in the initializer of `once port`: a `once` has no function to return from ``); bind the `Result` or `Maybe` and handle it where it is read, or compute the value inside a function. A lambda, a nested `fn` or a `concurrent` block inside the initializer is a boundary of its own, and an exit there leaves it as it does anywhere else.
 - **Cycles are rejected at evaluation time.** If `once a` transitively reads itself while forcing, the runtime reports a cyclic-binding error rather than stack-overflowing.
 - **Exportable like other container members.** `once` bindings can carry the `pub` modifier (see §3).
 - **A function value has no defaults.** A `once` that holds a lambda or a partial capture is a value, not a declaration: a call through it passes every argument, as a call through a parameter does (§5, *Default Arguments*).
@@ -343,9 +343,9 @@ Rules:
 
 Visibility is declared by the optional `pub` modifier on each declaration (see §3). PascalCase is a style rule for types and enum variants, not a visibility mechanism. The lexer enforces the leading-character rule (lowercase identifiers are `IDENT`, uppercase are `TYPE_IDENT`); the analyzer further checks that PascalCase names contain no underscores and snake_case names contain no uppercase letters, so violations like `Http_Request` or `userName` are flagged at compile time.
 
-A snake_case identifier may carry a single trailing `?` (the predicate convention) — `empty?`, `starts_with?`, `String.contains?`. The `?` attaches only when glued to the identifier's tail (no intervening whitespace), only one is allowed, and only at the very end. It applies to lowercase identifiers only — types, enum variants, and numbers never take a trailing `?` — and to any kind of identifier (function names, bindings, and parameters), not just functions.
+An identifier is letters, digits and `_`, and never ends in `?`. A function, binding or field that answers a `Bool` is named for what it asks. A state or an adjective takes `is_` or `has_`: `is_empty`, `is_leap_year`, `has_tests`. A verb stays bare: `contains`, `starts_with`, `any`, `matches`. A name written with a trailing `?` and followed by `(`, `=` or `:` (`Iter.empty?(xs)`, `fn ready?(`, `ready? = ...`, `f(check?: x)`) is the parse error `` a name cannot end in `?`: `empty?` is not a name ``. Its help names the standard library's predicate when there is one (`` the predicate `empty?` is now `is_empty` ``), and otherwise says to name a state `is_<name>` and a verb for the verb.
 
-A `!` written right after an expression, `Map.get(m, k)!`, unwraps its `Result` or `Maybe` (§5 *Unwrapping with `!`*).
+A `!` written right after an expression, `Map.get(m, k)!`, unwraps its `Result` or `Maybe` and traps on a failure (§5 *Unwrapping with `!`*). A `?` there, `Map.get(m, k)?`, passes the failure to the caller (§9 *Propagating with `?`*).
 
 A binding-position identifier that starts with a single `_` is a discard name. It still follows snake_case spelling, but it intentionally does not enter scope.
 
@@ -364,8 +364,8 @@ fn add(x: Int, y: Int) -> Int {
 - Function bodies always render across multiple lines — `fn add(x: Int, y: Int) -> Int { x + y }` reformats to the multi-line shape shown above. This matches the dominant convention from gofmt, Prettier, dart format, zig fmt, swift-format, and rustfmt's default. Empty bodies stay flat as `{}`. The rule applies to top-level `fn`s, impl-block functions, and interface default functions; inline expression-position blocks like `if cond { x }` keep their flat form (see §11).
 - Last expression is the return value
 - `return` keyword for early exit — `return value` exits the nearest function boundary with `value`. This applies equally to named functions (`fn name(...)`) and lambdas (`fn ... -> ...`). Nomi has no non-local control flow: `return`, `break` and `continue` each leave only the function they are written in, with no exceptions (§12 *Named Functions as Callbacks*). Bare `return` is valid when the function returns `Unit`. A bare `return` that the body would reach its end without is a compiler error: one that is the last statement of a function, lambda or test body, reached through the last statement of a block, either branch of a final `if` or any arm of a final `case` (`` this `return` does nothing: it is the last statement of `reset` ``), and a final `if` or `case` whose every branch is empty or a bare `return` (`` this `if` does nothing: every branch returns and nothing follows it ``). A bare `return` after a `dbg`, or after an assertion outside a test body, is not one: it discards that statement's value. A tail `return value` is legal, and `nomi fmt` rewrites it to `value`. A statement after one that always exits can never run, and is a compiler error at that statement whose help is "remove it". A statement always exits when it is a `return`, `break` or `continue` (`unreachable code after return`); an `unreachable`, which always traps (`` unreachable code after `unreachable` ``, §5 *Unreachable Code*); an `if` with an `else` whose every branch always exits (`` unreachable code: the `if` above returns in every branch ``); a `case` whose every arm always exits (`` unreachable code: the `case` above returns in every arm ``); or a block statement that holds one (`unreachable code: the block above always returns`). An `Iter.loop` statement whose callback holds no `break` of its own, a lambda or a named step passed as the callback, never finishes, and counts the same way (`unreachable code after a loop that never breaks`, with the help "remove it, or give the loop a `break` that ends it"); see §12 *`loop`*. A `todo` statement is `Unit` and does not exit, so code after a stub stays legal while it is written, and no other call counts as an exit. An `if` or `case` whose branches all exit and one of which traps says it `exits` in every branch, and one whose branches all trap says it `traps`.
-- `try x` is sugar for `case x { Ok(val) -> val, Err(e) -> return Err(e) }` (and similarly for `Maybe`). Since `return` exits the nearest function boundary, `try` inside a lambda returns from that lambda, not from an outer function.
-- `defer call(args)` evaluates the call's operands where it stands and runs the call when the block it is written in ends, the most recently registered first. A function's or a lambda's body is such a block, so a `defer` in a lambda runs when that invocation of the lambda ends, and one in an `Iter.loop` or other iteration callback runs at the end of each iteration, before the next starts. Every way out of the block runs them: reaching its end, `return`, a callback's `break` or `continue`, `try` propagating a failure, and a trap.
+- `x?` is sugar for `case x { Ok(val) -> val, Err(e) -> return Err(e) }` (and similarly for `Maybe`). Since `return` exits the nearest function boundary, a `?` inside a lambda returns from that lambda, not from an outer function (§9 *Propagating with `?`*).
+- `defer call(args)` evaluates the call's operands where it stands and runs the call when the block it is written in ends, the most recently registered first. A function's or a lambda's body is such a block, so a `defer` in a lambda runs when that invocation of the lambda ends, and one in an `Iter.loop` or other iteration callback runs at the end of each iteration, before the next starts. Every way out of the block runs them: reaching its end, `return`, a callback's `break` or `continue`, a `?` propagating a failure, and a trap.
 - `->` separates the parameter list from the return type: `fn add(x: Int, y: Int) -> Int`. In a generic function the return type comes before the `where` clause: `fn shown<T>(x: T) -> String where T: Display { ... }`.
 - Data-first convention — the primary data argument comes first (works naturally with `|>`)
 - Named functions are first-class values. Reference without parens, call with parens:
@@ -429,7 +429,7 @@ middle(1, 2) // error: missing argument for parameter 'c' (positional can't skip
 
 An omitted default is evaluated once per call, after the written arguments, in parameter order; a default may refer to earlier parameters.
 
-A default is not part of the function's body, so `try`, `return`, `break`, `continue` or an assertion written directly in it is a compile error at the keyword: `fn f(x: Int = try parse(s))` is `` `try` cannot be used in the default of parameter 'x': a default has no function to return from ``. A lambda's defaults follow the same rule. An exit inside a lambda that the default builds is the lambda's own.
+A default is not part of the function's body, so a `?`, `return`, `break`, `continue` or an assertion written directly in it is a compile error at the `?` or the keyword: `fn f(x: Int = parse(s)?)` is `` `?` cannot be used in the default of parameter 'x': a default has no function to return from ``. A lambda's defaults follow the same rule. An exit inside a lambda that the default builds is the lambda's own.
 
 The one exception is the **trailing-lambda routing** described in the next subsection: a lambda passed as the final positional argument can skip earlier defaulted slots without naming.
 
@@ -637,7 +637,7 @@ failures = Iter.loop(fn attempts = 0 -> {
 Iter.loop(fn state = #(n / 2.0, 0.0) -> {
     #(guess, prev) = state
 
-    if Float.equal_within?(guess, prev, 0.0001) { break state }
+    if Float.equal_within(guess, prev, 0.0001) { break state }
 
     next = (guess + n / guess) / 2.0
     #(next, guess)
@@ -713,10 +713,10 @@ these:
   `&(&1 % 2 == 0)`, `&(&2)`, `&(!&1)`;
 - a literal or a construction: `&#Point{x: &1, y: 0}`, `&#(&1, 0)`,
   `&#.Circle{radius: &1}`, `&%{&1 => 0}`, `&[&1, 0]`, `&#[&1]`, `&%[&1]`;
-- the negation of one of these: `&!Iter.empty?(&1)` is
-  `fn xs -> !Iter.empty?(xs)`, and `&!(&1 > 2)` is `&(!(&1 > 2))`.
+- the negation of one of these: `&!Iter.is_empty(&1)` is
+  `fn xs -> !Iter.is_empty(xs)`, and `&!(&1 > 2)` is `&(!(&1 > 2))`.
 
-The body is one postfix-level operand, as a prefix `try`'s is. So
+The body is one postfix-level operand. So
 `&f(&1)(2)` captures the call `f(&1)(2)`, and `&f(&1) + 1` adds 1 to a
 capture, which is a type error; the function of the sum is
 `&(f(&1) + 1)`. Anything else after `&` is the parse error `` a capture
@@ -1056,9 +1056,9 @@ fn main() {
 - **What it accepts.** The expression must be a `Result` or a `Maybe`.
   Anything else is an error at the `!`: `` `!` unwraps a Result or a Maybe,
   and `count(1)` is Int ``, whose help says to remove the `!`. For a `Bool`,
-  the help says to write an `assert` instead. `try` over a `!` takes
-  the payload, so `try half(4)!` is `try`'s own error unless the payload is a
-  `Result` or a `Maybe` itself.
+  the help says to write an `assert` instead. A `?` after a `!` applies to
+  the payload, so `half(4)!?` is the error `` `?` requires a Result or
+  Maybe, got Int `` unless the payload is a `Result` or a `Maybe` itself.
 - **The trap.** It quotes the expression as written, on one line and cut
   after 60 characters with `...`. An `Err(e)` shows `e`, as its `Display`
   writes it when its type implements `Display` and as its `Debug` writes it
@@ -1078,7 +1078,9 @@ fn main() {
   arguments (`Date.new(2024, 1, 1)!`), a key taken from the map itself, an
   index the code computed in range, input already validated. It is never a
   way to skip handling a failure that can happen; data from outside the
-  program is a `Maybe` or a `Result` to report (§17).
+  program is a `Maybe` or a `Result` to report (§17). To pass such a
+  failure to the caller, write `?` in place of the `!` (§9 *Propagating
+  with `?`*).
 
 ### Exported Functions
 
@@ -1421,24 +1423,28 @@ stages after it stay in the pipeline:
 ```nomi
 total =
     orders
-    |> Iter.filter(.paid?)
+    |> Iter.filter(.is_paid)
     |> then fn paid -> Iter.count(paid) * 100 / Iter.count(orders)
     |> dbg
 ```
 
 Braces keep a pipe inside the body:
-`|> then fn v -> { v |> Iter.filter(.paid?) |> Iter.count() }`. A parameter of a
+`|> then fn v -> { v |> Iter.filter(.is_paid) |> Iter.count() }`. A parameter of a
 bare `then` body used in a later stage is an error that says where the body
 ended. A lambda is not a stage without `then`: `xs |> fn n -> n * 2` is the error
 `` a lambda is not a pipe stage: write `then fn n -> ...` ``, and the language
 server offers a quick fix that inserts the `then`. A capture is not a
 stage without `then` either: `x |> &f(&1)` is `` a capture is not a pipe
 stage: write `then &f(&1)` ``. `then` is a reserved word and stands only
-after `|>`; a keyword stage does not prefix it (`|> try then fn v -> ...`
-is an error), so a `try` after a `then` is its own stage. `nomi fmt` puts
-each stage of a pipeline with a `then` lambda on its own line; a `then`
-capture, which ends with its body, does not move the pipeline off one
-line.
+after `|>`. `nomi fmt` puts each stage of a pipeline with a `then` lambda on
+its own line; a `then` capture, which ends with its body, does not move the
+pipeline off one line.
+
+`then?` is a `then` stage followed by a `?`: `text |> then? fn t ->
+parse(t, 16)` and `text |> then? &parse(&1, 16)` apply the function and
+propagate an `Err` or `None` in its result (§9 *Propagating with `?`*). A
+`?` at the end of the lambda's body belongs to the body and exits the
+lambda, as in any lambda.
 
 **The `tap` stage:** `x |> tap fn v -> body` runs the lambda on the piped value
 for its effect and passes the value on unchanged, and so does `x |> tap
@@ -1463,51 +1469,37 @@ fn main() {
 This prints `got 3 words`, then `GO NORTH NOW`. The lambda is a `then`
 lambda in every other way: it takes one parameter, which may be a
 destructuring pattern; its bare body ends at the next `|>`, and braces keep a
-pipe inside it; a keyword stage does not prefix it (`|> try tap fn v -> ...` is
-an error), so a `try` before or after a `tap` is its own stage. `tap` is a
-reserved word and stands only after `|>`.
+pipe inside it. `tap` is a reserved word and stands only after `|>`. `tap?`
+is the error `` `tap` passes its input on unchanged, so there is no result
+for a `?` to propagate ``, whose help says to handle the failure inside the
+lambda or use `then?` to replace the value.
 
 The lambda must return `Unit`, because the stage discards its result. A body
 whose value is not `Unit` is the error `` `tap` passes its input on unchanged,
 so its lambda must return Unit; got Int ``, whose help says to use `then` to
 replace the value. A body may end in a `dbg` observation (`tap fn v -> dbg v`), as
-a `Unit` function body may. `try` and `return` inside the lambda exit the
-lambda, as they do in any lambda, so a body that uses `try` answers a
+a `Unit` function body may. A `?` and `return` inside the lambda exit the
+lambda, as they do in any lambda, so a body that uses `?` answers a
 `Result` or a `Maybe` and is rejected: handle the failure inside the body, or
-use `then`. `nomi fmt` stacks a pipeline with a `tap` lambda as it does one
+use `then?`. `nomi fmt` stacks a pipeline with a `tap` lambda as it does one
 with a `then` lambda.
 
-**Keyword stages:** `dbg` and `try` are unary pipe stages. Read them as
-built-in one-argument functions over the current pipe value, written without
-parentheses. The bare form is canonical when the current pipe value is already
-the value being consumed:
-
-```nomi
-value
-|> try
-```
-
-When the keyword consumes the result of a single call stage, prefix that
-stage. The formatter normalizes a trailing bare keyword into this form:
+**A `?` after a stage** propagates that stage's `Err` or `None` and passes
+the value inside on to the next stage (§9 *Propagating with `?`*):
 
 ```nomi
 id
-|> try User.get()
+|> User.get()?
+|> User.profile()
 ```
 
-Assertions wrap the pipeline from the head rather than sitting at the tail:
-
-```nomi
-assert message
-    |> String.contains?("ready")
-```
-
-`if` and `case` also consume one pipe value. They can be bare stages, or they
-can prefix the single operation that computes their condition/scrutinee:
+**Keyword stages:** `dbg`, `if` and `case` consume one pipe value. They can be
+bare stages, or they can prefix the single call stage that computes their
+operand, condition or scrutinee:
 
 ```nomi
 status
-|> if Status.ready?() { "ready" } else { "blocked" }
+|> if Status.is_ready() { "go" } else { "wait" }
 
 input
 |> case parse_id() {
@@ -1517,9 +1509,15 @@ input
 ```
 
 `input |> case parse_id() {` and `input |> parse_id() |> case {` are the same
-program, and `nomi fmt` keeps whichever was written. Unlike `try`, it does not
-move a stage into a keyword's subject. The arms or branches sit one indent in
-from the line the `|>` is on.
+program, and `nomi fmt` keeps whichever was written. The arms or branches sit
+one indent in from the line the `|>` is on.
+
+Assertions wrap the pipeline from the head rather than sitting at the tail:
+
+```nomi
+assert message
+    |> String.contains("ready")
+```
 
 **Debugging pipes:** `dbg` prints a source-located Debug rendering and returns
 the value, so you can insert it anywhere in a pipe chain without breaking the
@@ -1553,8 +1551,6 @@ nomi build: 2 dbgs remain:
 
 `io.inspect(value)` remains the ordinary file-level function for explicitly
 printing a Debug rendering as a `Unit`-returning side effect.
-
-See §9 *The `try` Keyword* for how `try` works outside pipes.
 
 ## 7. Types
 
@@ -1674,7 +1670,7 @@ full = #Response{status: 200, body: "hi"} // all explicit
 
 Fields without defaults must always be provided. Use constructor functions when you need validation or transformation logic beyond simple defaults.
 
-A field default has no function to exit, so `try`, `return`, `break`, `continue` or an assertion written directly in it is a compile error at the keyword (`` `try` cannot be used in the default of field 'port' of Config: a default has no function to return from ``).
+A field default has no function to exit, so a `?`, `return`, `break`, `continue` or an assertion written directly in it is a compile error at the `?` or the keyword (`` `?` cannot be used in the default of field 'port' of Config: a default has no function to return from ``).
 
 A struct-shaped enum variant's fields take defaults the same way, and a default expression runs per construction, only when its field is omitted:
 
@@ -1887,7 +1883,7 @@ updated = Struct.update(user, #{name: "Bob", age: 42})
 user
 |> Struct.update(#{name: "Bob"})
 |> users.validate()
-|> try users.save()
+|> users.save()?
 ```
 
 **Nested updates.** A bare `..`, written with no base, stands for the value already at the field or key the literal is written at. A literal holding one is that value with the changes written, and a literal without one is a whole new value that replaces the field:
@@ -2006,9 +2002,9 @@ Pipes thread a value through a sequence of qualified functions as the first argu
 
 ```nomi
 id
-|> try users.get()
+|> users.get()?
 |> users.validate()
-|> try users.save()
+|> users.save()?
 ```
 
 No methods — behavior is defined as functions in files, inherent `impl Type { ... }` blocks, interface impl blocks, or interfaces, and every call is a *qualified prefix call*, never a value-dot `x.func()`. The qualifier is the name before `.`, and it names a file, a type, an interface, or a bounded type parameter. A file-level function is qualified by its file (`io.print(x)`, `timer.sleep(d)`). A function declared in an `impl` block is qualified by its owner: an inherent function by its type (`String.trim(s)`, `Duration.seconds(1)`), an interface implementation function by the implementing type (`User.to_string(x)`) or by the interface (`Display.to_string(x)`). File qualification never reaches into an `impl` block: `users.to_string(u)` is an error that names the owner (`file 'users' has no member 'to_string': it implements Display for User, so call it as User.to_string(...) or Display.to_string(...)`). In an interface-qualified call, the implementation is selected for the concrete type bound to `self` by the call arguments, or by an explicit target type argument for functions such as `FromJson.from_json<User>(json)`. This is more verbose than `x.func()`, but it buys three things:
@@ -2275,7 +2271,7 @@ Concrete consequences:
 
 **Diagnostics.** Three failure modes:
 
-- *No determinable enum type at this position.* The position has no annotation/signature to walk to, and no enclosing call/case/binding determines an enum. Example: `c = .Red` with `c` never used in a typed position. Resolution: annotate the binding, or qualify the variant; in a literal with no expected type, qualifying an earlier element of the same position is enough. Once an element of such a literal has a variant this error refuses, the later elements' variants are not reported with it: in `[#(.Small, [Color.Red]), #(.Large, [.Blue])]` the one error is at `.Small`, whose hint names `Size.Small`, since qualifying it resolves the rest. An argument whose parameter type is a type parameter of the called function that nothing has solved determines no enum either: in `total = String.to_int(s) |> Maybe.to_result(.SyntaxError) |> try`, `to_result`'s error type is fixed only by the later `try`. The error says no enum is known there and names the qualified variant (`Error.SyntaxError`) when one enum in scope declares it.
+- *No determinable enum type at this position.* The position has no annotation/signature to walk to, and no enclosing call/case/binding determines an enum. Example: `c = .Red` with `c` never used in a typed position. Resolution: annotate the binding, or qualify the variant; in a literal with no expected type, qualifying an earlier element of the same position is enough. Once an element of such a literal has a variant this error refuses, the later elements' variants are not reported with it: in `[#(.Small, [Color.Red]), #(.Large, [.Blue])]` the one error is at `.Small`, whose hint names `Size.Small`, since qualifying it resolves the rest. An argument whose parameter type is a type parameter of the called function that nothing has solved determines no enum either: in `total = String.to_int(s) |> Maybe.to_result(.SyntaxError)?`, `to_result`'s error type is fixed only by the `?` after the stage. The error says no enum is known there and names the qualified variant (`Error.SyntaxError`) when one enum in scope declares it.
 - *Expected type isn't an enum.* The walk found an expected type, but it's not an enum. Example: `b: Box = .Red`. Resolution: check the binding's type, or qualify.
 - *No such variant on the enum.* The expected type is an enum, but the named variant doesn't exist on it. Example: `c: Color = .Purple`. Resolution: pick a valid variant.
 
@@ -2564,8 +2560,8 @@ enum Result<T, E> {
 Owner functions on `Maybe`, called `Maybe.map(m, f)` and so on:
 
 ```nomi
-fn some?(maybe: Maybe<T>) -> Bool
-fn none?(maybe: Maybe<T>) -> Bool
+fn is_some(maybe: Maybe<T>) -> Bool
+fn is_none(maybe: Maybe<T>) -> Bool
 fn map(maybe: Maybe<T>, f: (T) -> U) -> Maybe<U>
 fn flat_map(maybe: Maybe<T>, f: (T) -> Maybe<U>) -> Maybe<U>
 fn with_default(maybe: Maybe<T>, default: T) -> T
@@ -2577,8 +2573,8 @@ fn to_result(maybe: Maybe<T>, error: E) -> Result<T, E>
 Owner functions on `Result`, called `Result.map(r, f)` and so on:
 
 ```nomi
-fn ok?(result: Result<T, E>) -> Bool
-fn err?(result: Result<T, E>) -> Bool
+fn is_ok(result: Result<T, E>) -> Bool
+fn is_err(result: Result<T, E>) -> Bool
 fn map(result: Result<T, E>, f: (T) -> U) -> Result<U, E>
 fn map_err(result: Result<T, E>, f: (E) -> F) -> Result<T, F>
 fn flat_map(result: Result<T, E>, f: (T) -> Result<U, E>) -> Result<U, E>
@@ -2586,91 +2582,132 @@ fn with_default(result: Result<T, E>, default: T) -> T
 fn to_maybe(result: Result<T, E>) -> Maybe<T>
 ```
 
-### The `try` Keyword
+### Propagating with `?`
 
-Works on both `Result` and `Maybe`. A prefix keyword that unwraps the success value or returns early from the nearest function boundary (the enclosing `fn` or lambda). A `once` initializer and a parameter or field default have no such boundary, and a `try` written directly in one is a compile error (§2, *`once` Bindings*). `try x` is sugar for a pattern match with `return`:
+A `?` written after an expression passes its failure to the caller. The
+expression is a `Result` or a `Maybe`. On `Ok(v)` or `Some(v)` the `?`'s value
+is `v`. On `Err(e)` or `None`, the nearest function boundary (the enclosing
+`fn`, lambda or test) returns `Err(e)` or `None` on the spot. `x?` is sugar for
+a pattern match with `return`:
 
 ```text
-try x  ≡  case x { Ok(v) -> v, Err(e) -> return Err(e) }
+x?  ≡  case x { Ok(v) -> v, Err(e) -> return Err(e) }
 ```
 
-(and similarly for `Maybe`: unwrap `Some`, or `return None`).
+and for a `Maybe`, `Some(v) -> v, None -> return None`. Its companion `!`
+(§5 *Unwrapping with `!`*) traps instead, for a failure that would be a bug.
 
 ```nomi
 // With Result: unwrap Ok or return Err
 fn process(id: Int) -> Result<User, String> {
-    user = try users.get(id)
+    user = users.get(id)?
     profile = users.get_profile(user)
-    try email.send(profile)
+    email.send(profile)?
 }
 
 // With Maybe: unwrap Some or return None
 fn find_name(id: Int) -> Maybe<String> {
-    user = try users.find(id)
+    user = users.find(id)?
     Some(user.name)
 }
 
-// Works with pipes too — prefix the fallible stage with `try`
+// In a pipe, a `?` after a stage propagates that stage's failure
 id
-|> try users.get()
+|> users.get()?
 |> users.get_profile()
-|> try email.send()
+|> email.send()?
 ```
 
-The propagated value must inhabit the nearest function boundary's declared result type. Three clauses, all checked at the `try` and all naming both sides:
+- **It binds as tightly as a call.** A `?` applies to the expression right
+  before it, as a call's parentheses, a field access and a postfix `!` do:
+  `f(x)?`, `load()?.name` reads the loaded value's `name`,
+  `user.address?.city` the address's `city`, and `a.b()?.c()?` propagates
+  from each call. After a `!` it applies to the payload, so `half(4)!?` is
+  the error `` `?` requires a Result or Maybe, got Int `` unless the payload
+  is itself a `Result` or a `Maybe`. A prefix `!` negates the `?`'s value:
+  `!ready(x)?` is `!(ready(x)?)`. `nomi fmt` writes the `?` against its
+  expression, with no space.
+- **In a pipe it follows a stage.** `text |> parse()? |> validate()?`
+  propagates from each stage, and the stage after a `?` gets the unwrapped
+  value. A `?` may follow a call stage or the closing brace of an `if` or
+  `case` stage (`|> case { ... }?`). A `?` inside a stage's parentheses,
+  `t |> (String.to_int()?)`, is the error `` a `?` inside a stage's
+  parentheses applies before the pipe passes its value: write the `?` after
+  the stage, as in `|> f()?` ``. `|> then? fn v -> ...` applies the lambda
+  and propagates its result's failure, and `tap?` is an error (§6).
+- **A lambda is a boundary.** A `?` inside a lambda returns from the lambda,
+  not from the function around it, so the lambda's own result must be a
+  `Result` or a `Maybe`. A test body is a boundary too: a failing `?` ends the
+  test with a report of the `?` and the value it returned (§36). So is a
+  `concurrent` block (§20).
+- **Some places have no boundary.** A `once` initializer, a parameter or
+  field default, and a `subtests` row or row name are not functions, and a
+  `?` written directly in one is a compile error at the `?`:
+  `` `?` cannot be used in the initializer of `once port`: a `once` has no
+  function to return from `` (§2 *`once` Bindings*, §5 *Default Arguments*,
+  §7 *Default Values*, §36). A lambda inside one is a boundary of its own.
 
-1. **the boundary must be a `Result` or a `Maybe`** — a function returning `Int`, or one with no declared return type (whose result is `Unit`), has nothing for the propagated value to inhabit;
-2. **the flavours must agree** — `Result` if `try` is applied to a `Result`, `Maybe` if applied to a `Maybe`. Inside a lambda this means the lambda's return type, not the outer function's;
+The propagated value must inhabit the nearest function boundary's declared result type. Three clauses, all checked at the `?` and all naming both sides:
+
+1. **the boundary must be a `Result` or a `Maybe`.** A function returning `Int`, or one with no declared return type (whose result is `Unit`), has nothing for the propagated value to inhabit: `` `?` cannot propagate a Result out of a function returning Int: the enclosing function must return a Result or a Maybe ``.
+2. **the flavours must agree.** A `?` on a `Result` needs a `Result` boundary, and one on a `Maybe` a `Maybe` boundary: `` `?` on a Maybe cannot propagate out of a function returning Result<Int, String>: the enclosing function must return a Maybe ``. Inside a lambda this means the lambda's return type, not the outer function's.
 3. **when both sides are `Result`s, the ERROR TYPES must be the same type.**
 
-Clause 3 matters because `try` propagates the operand's `Err` payload out of the boundary unchanged. An error type the boundary does not declare would leave the signature not describing the value, and the failure would surface far away (`Display.to_string: no implementation for type 'json.Json.DecodeError'`) naming neither the `try` nor the boundary. All three are diagnostics at the `try`:
+Clause 3 matters because `?` propagates the operand's `Err` payload out of the boundary unchanged. An error type the boundary does not declare would leave the signature not describing the value, and the failure would surface far away (`Display.to_string: no implementation for type 'json.Json.DecodeError'`) naming neither the `?` nor the boundary. All three are diagnostics at the `?`:
 
 ```nomi
-// REJECTED — Json.decode fails with a Json.DecodeError and this
+// REJECTED: Json.decode fails with a Json.DecodeError and this
 // function promises String, so the Err path would carry a value the
 // signature does not describe.
-//   try error type mismatch: expected String, got Json.DecodeError
+//   `?` error type mismatch: expected String, got Json.DecodeError
+//   (the enclosing function returns Result<Int, String>); convert the
+//   error before the `?`, for example with Result.map_err
 fn decode_len(s: String) -> Result<Int, String> {
-    parsed = try Json.decode(s)
+    parsed = Json.decode(s)?
 
     Ok(String.length(Json.encode(parsed)))
 }
 
-// ACCEPTED — the error is converted AT THE SITE, so the declared type
+// ACCEPTED: the error is converted AT THE SITE, so the declared type
 // describes every value the function can produce.
 fn decode_len(s: String) -> Result<Int, String> {
-    parsed = try Result.map_err(Json.decode(s), fn e: Json.DecodeError -> Display.to_string(e))
+    parsed =
+        Json.decode(s)
+        |> Result.map_err(fn e: Json.DecodeError -> Display.to_string(e))?
 
     Ok(String.length(Json.encode(parsed)))
 }
 ```
 
-There is no implicit conversion at the `try` boundary — no `From`-style widening, no coercion to a common supertype. `Result.map_err` is the conversion, and it is written where the mismatch is. The one relaxation is the ordinary one: an INTERFACE-typed declared error side accepts a concrete implementer of that interface, exactly as an interface-typed parameter does.
+There is no implicit conversion at the `?`: no `From`-style widening, no coercion to a common supertype. `Result.map_err` is the conversion, and it is written where the mismatch is. The one relaxation is the ordinary one: an INTERFACE-typed declared error side accepts a concrete implementer of that interface, exactly as an interface-typed parameter does.
 
-At a boundary without a declared return type — a `concurrent` block or an unannotated lambda — the error side of the result is **inferred from the `try` sites** inside it. A block whose tail is `Ok(...)` pins only the success type; the error type comes from the `try`-unwrapped `Result`s, so this needs no annotation:
+At a boundary without a declared return type (a `concurrent` block or an unannotated lambda) the error side of the result is **inferred from the `?` sites** inside it. A block whose tail is `Ok(...)` pins only the success type; the error type comes from the `Result`s its `?`s unwrap, so this needs no annotation:
 
 ```nomi
-// outcome: Result<Int, String> — the String is inferred from `try Task.await(t)`
+// outcome: Result<Int, String>; the String is inferred from `Task.await(t)?`
 outcome = concurrent {
     t = Task.spawn(fn -> fetch()) // fetch(): Result<Int, String>
-    Ok(try Task.await(t))
+    Ok(Task.await(t)?)
 }
 ```
 
-`try` sites that unwrap `Result`s with incompatible error types in the same boundary are rejected (the boundary's error type would be ambiguous). A `try` on a `Maybe` contributes no error type, so `Maybe`-tailed boundaries are unaffected. When no `try` site fixes the error type, as in a `concurrent` block whose only `try` is `try Ok(3)`, it stays open, as `Ok(1)`'s does (see "Determined type arguments"), and the result is a value like any other: it can be matched, compared and interpolated.
+`?` sites that unwrap `Result`s with incompatible error types in the same boundary are the error `` inconsistent error types in `?` expressions: String vs Int ``, since the boundary's error type would be ambiguous. A `?` on a `Maybe` contributes no error type, so `Maybe`-tailed boundaries are unaffected. When no `?` site fixes the error type, as in a `concurrent` block whose only `?` is `Ok(3)?`, it stays open, as `Ok(1)`'s does (see "Determined type arguments"), and the result is a value like any other: it can be matched, compared and interpolated.
 
-Clause 3 therefore does not arise at an inferring boundary — the error type IS the `try` sites' — but clauses 1 and 2 still do, and they are checked against the result the body PRODUCED rather than against a declaration:
+Clause 3 therefore does not arise at an inferring boundary, where the error type IS the `?` sites', but clauses 1 and 2 still do, and they are checked against the result the body PRODUCED rather than against a declaration:
 
 ```nomi
-// REJECTED — the lambda's result is Int, so the propagated Err has
+// REJECTED: the lambda's result is Int, so the propagated Err has
 // nowhere to go and the caller would receive it where it expects an Int.
-//   `try` cannot propagate a Result out of a lambda whose result is Int
+//   `?` cannot propagate a Result out of a lambda whose result is Int:
+//   the lambda must produce a Result or a Maybe
 _ = fn x: Int -> {
-    v = try parse(x) // parse(x): Result<Int, String>
+    v = parse(x)? // parse(x): Result<Int, String>
 
     v
 }
 ```
+
+`try` is a reserved word. Writing it is the parse error `` `try` is gone; write `expr?` ``.
 
 ## 10. Pattern Matching
 
@@ -3141,7 +3178,7 @@ case s {
 - **An element is a value to look up, never a place to bind.** `%[_, ..]` is the error ``an element of a set pattern is a value to look up, not a place to bind: `_` names no value; `..` matches the other elements``, and an element naming nothing in scope, `%[role, ..]`, is ``an element of a set pattern is a value to look up, not a place to bind: `role` is not in scope, and `..role` binds the other elements``.
 - **The `..` comes last**: `%[..rest, 1]` is the parse error ``set pattern `..` must be the last element``.
 - **A constant element is named once.** `%["a", "a", ..]` is ``element `"a"` is given twice in this set pattern; test it once``. Each element is checked against the set's element type (`set pattern element type mismatch: expected String, got Int`), and a set pattern over a value that is not a set is `set pattern requires a set, got Vector<Int>`.
-- **A set pattern never covers every set.** A `case` over a set needs a `_` arm (`` non-exhaustive case: add a `_` arm ``). A binding takes an `else`, and since a set pattern has no single payload, every path through it leaves. Without one, `%["admin", ..rest] = s` is the error `` this pattern can fail to match a value of type Set<String> ``, with the help `` a set pattern does not match a set that lacks one of its elements. Handle that with `else { ... }`, or test one element with `Set.contains?` ``.
+- **A set pattern never covers every set.** A `case` over a set needs a `_` arm (`` non-exhaustive case: add a `_` arm ``). A binding takes an `else`, and since a set pattern has no single payload, every path through it leaves. Without one, `%["admin", ..rest] = s` is the error `` this pattern can fail to match a value of type Set<String> ``, with the help `` a set pattern does not match a set that lacks one of its elements. Handle that with `else { ... }`, or test one element with `Set.contains` ``.
 - **A type built on a set names itself after the `%`**: `%Tags["a", ..others]` takes a `type Tags Set<String>` apart.
 
 ### Distinct Type Destructuring
@@ -3244,8 +3281,8 @@ The braces hold case arms when their first item is `pattern ->` (or `pattern whe
 - A pattern with no single payload to stand in for — a list pattern such as `[first, ..rest]`, a vector pattern such as `#[first, ..rest]`, a map pattern such as `%{"port" => p}`, a set pattern such as `%["admin", ..rest]`, a nested refutable pattern such as `Ok(Some(x))`, a literal, a tuple with a refutable part — requires every path to leave. A path that produces a value is the error `this pattern has no single payload a fallback could stand in for; every path through `else` must return, break or continue`.
 - A pattern that always matches takes no `else`: `#(x, y) = pair else { ... }` is the error `this pattern always matches; remove the else`.
 - A single-variant enum's pattern always matches, as it does as a parameter (§5 *Parameter Destructuring*): for `enum Only { One Int }`, `Only.One(p) = only` binds `p` to the Int with no `else`, and over a struct-shaped variant `Rec.Fields(r) = rec` binds `r` to the anonymous struct of its fields.
-- A pattern that can fail requires one. `Some(n) = maybe` alone is the error `this pattern can fail to match a value of type Maybe<Int>; add `else { ... }` to handle a value it does not match, or match it with `case` or `if Pattern = expr``. On `Ok(x)` over a `Result` or `Some(x)` over a `Maybe` its help points at `try`, which unwraps the value and returns early on `Err` or `None`: write `x = try ...`, or, when the value is a pipe, end it with `|> try`.
-- `try` inside the `else` behaves as it does anywhere: it exits the enclosing function or lambda. `return` inside a lambda's `else` exits the lambda.
+- A pattern that can fail requires one. `Some(n) = maybe` alone is the error `this pattern can fail to match a value of type Maybe<Int>; add `else { ... }` to handle a value it does not match, or match it with `case` or `if Pattern = expr``. On `Ok(x)` over a `Result` or `Some(x)` over a `Maybe` its help points at `?`, which unwraps the value and returns early on `Err` or `None`: write `x = ...?`, or, when the value is a pipe, write `x = ...` and end the pipe's last stage with `?`.
+- A `?` inside the `else` behaves as it does anywhere: it exits the enclosing function or lambda. `return` inside a lambda's `else` exits the lambda.
 
 ```nomi
 import std/io
@@ -3281,7 +3318,7 @@ fn main() {
 }
 ```
 
-Which to reach for: `try` passes an error up unchanged; a binding `else` handles or replaces one step's failure in place, or supplies a fallback; `case` when both outcomes continue; `if Pattern = expr` when only the success branch needs the names.
+Which to reach for: `?` passes an error up unchanged; a binding `else` handles or replaces one step's failure in place, or supplies a fallback; `case` when both outcomes continue; `if Pattern = expr` when only the success branch needs the names.
 
 ## 11. If/Else
 
@@ -3351,9 +3388,9 @@ if should_log { io.print(msg) }
 
 ```nomi
 fn process(items: List<Item>) -> Result<Summary, String> {
-    validated = try validate(items)
+    validated = validate(items)?
 
-    if Iter.empty?(validated) { return Ok(EmptySummary) }
+    if Iter.is_empty(validated) { return Ok(EmptySummary) }
 
     // continue processing without nesting into else
     build_summary(validated)
@@ -3377,7 +3414,7 @@ Nomi has two iteration mechanisms: **stdlib higher-order functions** for collect
 
 ### Collection Iteration
 
-**Every generic iteration op is an `Iter` owner function** over any `Iter<T>`: `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.each`, `Iter.find`, `Iter.count`, `Iter.sort`, `Iter.reverse`, and the rest. The adapters (`map`/`filter`/`take`/`drop`/`flat_map`/…) are **lazy** — they return new iterators that fuse, building no intermediate collection. The terminals (`reduce`/`each`/`find`/`any?`/`all?`/`empty?`/`count`/`sort`/…) and materializers (`to_list`/`to_vector`/`to_set`/`to_map`/`reverse`) **consume** the iterator. There are no eager collection-adapter functions: to get a container back from a chain, append an explicit materialize step. An `Iter<String>` is joined into one `String` with `String.join`.
+**Every generic iteration op is an `Iter` owner function** over any `Iter<T>`: `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.each`, `Iter.find`, `Iter.count`, `Iter.sort`, `Iter.reverse`, and the rest. The adapters (`map`/`filter`/`take`/`drop`/`flat_map`/…) are **lazy** — they return new iterators that fuse, building no intermediate collection. The terminals (`reduce`/`each`/`find`/`any`/`all`/`is_empty`/`count`/`sort`/…) and materializers (`to_list`/`to_vector`/`to_set`/`to_map`/`reverse`) **consume** the iterator. There are no eager collection-adapter functions: to get a container back from a chain, append an explicit materialize step. An `Iter<String>` is joined into one `String` with `String.join`.
 
 ```nomi
 // transform (lazy — materialize with Iter.to_list)
@@ -3399,7 +3436,7 @@ The one rule: **generic over any iterable → `Iter.X`; specific to a container'
 
 ### `break` and `continue` in Callbacks
 
-`break` and `continue` work inside iteration callbacks — the callbacks passed to the closed, analyzer-enforced set of iteration functions: `Iter.map`, `Iter.scan`, `Iter.filter`, `Iter.take_while`, `Iter.drop_while`, `Iter.flat_map`, `Iter.iterate`, `Iter.reduce`, `Iter.map_reduce`, `Iter.each`, `Iter.find`, `Iter.any?`, `Iter.all?`, `Map.map_values` and `Map.map_keys`, plus `Iter.loop`. `break` or `continue` anywhere outside an iteration callback is a compiler error — there's no iteration context.
+`break` and `continue` work inside iteration callbacks — the callbacks passed to the closed, analyzer-enforced set of iteration functions: `Iter.map`, `Iter.scan`, `Iter.filter`, `Iter.take_while`, `Iter.drop_while`, `Iter.flat_map`, `Iter.iterate`, `Iter.reduce`, `Iter.map_reduce`, `Iter.each`, `Iter.find`, `Iter.any`, `Iter.all`, `Map.map_values` and `Map.map_keys`, plus `Iter.loop`. `break` or `continue` anywhere outside an iteration callback is a compiler error — there's no iteration context.
 
 The keywords are the entire surface of the iteration control protocol. A callback's bare last expression means "here's my result for this element," `continue` means "skip this element," `break` means "stop iterating" (`break value` means "stop, producing this value"). These lower to a compiler/runtime-internal signal that the iteration machinery interprets — the signal has no surface spelling: it is not a Nomi type, and there is nothing to import, construct, or pattern-match.
 
@@ -3466,7 +3503,7 @@ names =
     |> Iter.to_list()
 ```
 
-The other callbacks read the value the same way. In `find`, `any?` and `all?` it is the predicate's answer for this element: `break True` in `find` answers `Some` of this element, and a bare `break` answers what has accumulated, which is `None` for `find`, `False` for `any?` and `True` for `all?`. In `drop_while` it is the drop decision: `break False` emits this element and ends the sequence, and `break True` or a bare `break` ends it with nothing more. In `flat_map` it is this element's expansion, emitted before the sequence ends. In `Map.map_values` and `Map.map_keys` it is this entry's new value or key; `continue` leaves the entry out, and a bare `break` keeps the entries made so far. In `scan` it is this element's new state, yielded before the sequence ends; `continue` yields nothing and keeps the state, and a bare `break` ends the sequence without yielding. In `map_reduce` it is this element's `#(output, next_state)`, kept before the call answers; `continue` adds no output and keeps the state, and a bare `break` answers the outputs and state so far.
+The other callbacks read the value the same way. In `find`, `any` and `all` it is the predicate's answer for this element: `break True` in `find` answers `Some` of this element, and a bare `break` answers what has accumulated, which is `None` for `find`, `False` for `any` and `True` for `all`. In `drop_while` it is the drop decision: `break False` emits this element and ends the sequence, and `break True` or a bare `break` ends it with nothing more. In `flat_map` it is this element's expansion, emitted before the sequence ends. In `Map.map_values` and `Map.map_keys` it is this entry's new value or key; `continue` leaves the entry out, and a bare `break` keeps the entries made so far. In `scan` it is this element's new state, yielded before the sequence ends; `continue` yields nothing and keeps the state, and a bare `break` ends the sequence without yielding. In `map_reduce` it is this element's `#(output, next_state)`, kept before the call answers; `continue` adds no output and keeps the state, and a bare `break` answers the outputs and state so far.
 
 **`loop`** follows the same rules:
 
@@ -3664,7 +3701,7 @@ fn square_root(n: Float) -> Float {
     #(_, guess) = Iter.loop(fn state = #(n / 2.0, 0.0) -> {
         #(guess, prev) = state
 
-        if Float.equal_within?(guess, prev, 0.0001) { break state }
+        if Float.equal_within(guess, prev, 0.0001) { break state }
 
         next = (guess + n / guess) / 2.0
         #(next, guess)
@@ -3784,7 +3821,7 @@ Tail position does **not** cross:
 
 - **Lambda body boundaries.** A lambda has its own tail context. In `fn f(xs: List<Int>) -> Int { Iter.reduce(xs, fn acc = 0, x -> f(rest(x))) }`, the call to `Iter.reduce` is `f`'s tail position and gets trampolined, but the call to `f` *inside the lambda* is the lambda's tail, not `f`'s. `Iter.reduce` invokes the lambda fresh on each iteration, so there is no growing chain that crossing the boundary could collapse. This rule is universal across TCO'd languages (Scheme, Clojure, Erlang, Haskell, OCaml). The practical guidance: when you want to "iterate by recursing through `Iter.each`," reach for `loop` instead.
 - Default-value expressions. They run before the body, not as part of it.
-- The operand of `try`. The keyword performs a pattern-match between the call's return and the function's return, so the call inside `try expr` is not directly the enclosing function's tail.
+- The operand of `?`. The `?` performs a pattern-match between the call's return and the function's return, so the call in `f(x)?` is not directly the enclosing function's tail.
 
 **Host functions** (host-provided / builtin) are unaffected. They execute one Go function and return — there is no Nomi-stack frame to trampoline. Interface-dispatch shims look like host functions but resolve at runtime to user-defined functions; those participate in TCO via an internal handoff back to the trampoline, so `Iface.some_fn(x)` calls behave identically to direct calls for the purposes of this guarantee.
 
@@ -3921,7 +3958,7 @@ The `Iter` interface defines a **push** iterator: `each_while` walks the collect
 
 `List`, `Vector`, and `Map` also implement `Equatable` and `Hashable` (structural; map equality and hashing are order-insensitive), so a type with a collection field can write `derive Equatable` / `derive Hashable`. `List<T>` and `Vector<T>` additionally implement `Comparable` (lexicographic) when `T` does, so a List of anonymous structs has no order: `List.compare`, `<`, `Comparable.compare` and `Iter.sort` over one are compile errors, as `<` on an anonymous struct is. A List of tuples whose elements are `Comparable` orders like any other. `Map` is intentionally **not** `Comparable` — it has no natural total order (matching Rust's `HashMap`).
 
-A tuple is `Equatable` and `Hashable` structurally, and `Comparable` when every element is, lexicographically: the first elements decide unless they are `Equal`, then the second, and so on, and an element after the deciding one is never compared (as Rust derives `Hash`, `Eq` and `Ord` for tuples). So `#(1, "b") < #(2, "a")` and `#(1, "a") < #(1, "b")`, `Iter.sort` of tuples and `Iter.max` over them work, and a tuple is the key for a sort by several fields: `Iter.sort_by(rows, fn r -> #(r.team, r.name))`. A tuple with an element that is not `Comparable` is not, and ordering one is a compile error naming the element type. An anonymous record is not `Comparable`. `Hashable.hash(#(a, b, c))` is the `derive Hashable` mix over the slots, `(Hashable.hash(a) * 31 + Hashable.hash(b)) * 31 + Hashable.hash(c)` with wrapping arithmetic, each slot hashed by its own type's impl — the same number a positional variant carrying those slots mixes before its variant index. So `Hashable.hash(#(1, 2)) == 33`. An anonymous record is `Equatable` and `Hashable` the same way, over its fields in name order, so `#{b: 2, a: 1}` hashes as `#(1, 2)` does, and `Equatable.equal?` over two tuples or two records is `==`.
+A tuple is `Equatable` and `Hashable` structurally, and `Comparable` when every element is, lexicographically: the first elements decide unless they are `Equal`, then the second, and so on, and an element after the deciding one is never compared (as Rust derives `Hash`, `Eq` and `Ord` for tuples). So `#(1, "b") < #(2, "a")` and `#(1, "a") < #(1, "b")`, `Iter.sort` of tuples and `Iter.max` over them work, and a tuple is the key for a sort by several fields: `Iter.sort_by(rows, fn r -> #(r.team, r.name))`. A tuple with an element that is not `Comparable` is not, and ordering one is a compile error naming the element type. An anonymous record is not `Comparable`. `Hashable.hash(#(a, b, c))` is the `derive Hashable` mix over the slots, `(Hashable.hash(a) * 31 + Hashable.hash(b)) * 31 + Hashable.hash(c)` with wrapping arithmetic, each slot hashed by its own type's impl — the same number a positional variant carrying those slots mixes before its variant index. So `Hashable.hash(#(1, 2)) == 33`. An anonymous record is `Equatable` and `Hashable` the same way, over its fields in name order, so `#{b: 2, a: 1}` hashes as `#(1, 2)` does, and `Equatable.equal` over two tuples or two records is `==`.
 
 ### Interface Body Items — the Kinds
 
@@ -3939,7 +3976,7 @@ An interface body is an item list. Each item's *form* determines its role, on tw
 
 Every bodied/host item is part of the contract (a default), reachable both interface-qualified (`Iter.known_count(xs)`) and type-qualified on an implementor (`List.known_count(xs)`) with full generic inference — the two are the *same* function, selected by the concrete type bound to `self`. Operations that take no `self` are **not** interface functions — put them in an inherent `impl Iface { ... }` block beside the interface and call them owner-qualified (`Iter.from(0)`).
 
-> The example uses `known_count` because, for `Iter`, the defaults are protocol hooks — the interface is pure protocol, just `each_while` (required) plus the two `open` defaults `known_count` and `infinite?`. **Every generic iteration algorithm is an `Iter` owner function, not a dispatched interface function**: the adapters (`map`/`scan`/`filter`/`take`/`drop`/`take_while`/`drop_while`/`flat_map`/`zip`/`cycle`/`concat`/`with_index`), the terminals (`reduce`/`map_reduce`/`find`/`each`/`any?`/`all?`/`empty?`/`first`/`last`/`get`/`count`/`min`/`max`/`min_by`/`max_by`/`sum`/`sort`/`sort_by`/`partition`/`group_by`/`frequencies`), and the materializers (`to_list`/`to_vector`/`to_set`/`to_map`/`reverse`/`flatten`/`transpose`). So `Iter.map(xs, f)` and `Iter.reduce(xs, f)` are owner-qualified calls, not dispatch calls. There are also no eager collection-adapter functions: a `List` back from a chain is the explicit `Iter.map(xs, f) |> Iter.to_list()`. Container-specific work a generic adapter can't express because it reads or rebuilds a container's structure lives on the relevant owner — `Map.map_values`, `Set.union`, `List.concat`, `Vector.get`, `Map.size`/`Set.size`, native `String.reverse`. The one rule: generic over any iterable → `Iter.X`; specific to a container → that container's owner. `known_count` and `infinite?` are the only ops that are dispatched defaults rather than owner functions, because they are the protocol hooks `Iter.count` consults for an O(1) count and every full-consuming terminal consults before it starts (see §19).
+> The example uses `known_count` because, for `Iter`, the defaults are protocol hooks — the interface is pure protocol, just `each_while` (required) plus the two `open` defaults `known_count` and `is_infinite`. **Every generic iteration algorithm is an `Iter` owner function, not a dispatched interface function**: the adapters (`map`/`scan`/`filter`/`take`/`drop`/`take_while`/`drop_while`/`flat_map`/`zip`/`cycle`/`concat`/`with_index`), the terminals (`reduce`/`map_reduce`/`find`/`each`/`any`/`all`/`is_empty`/`first`/`last`/`get`/`count`/`min`/`max`/`min_by`/`max_by`/`sum`/`sort`/`sort_by`/`partition`/`group_by`/`frequencies`), and the materializers (`to_list`/`to_vector`/`to_set`/`to_map`/`reverse`/`flatten`/`transpose`). So `Iter.map(xs, f)` and `Iter.reduce(xs, f)` are owner-qualified calls, not dispatch calls. There are also no eager collection-adapter functions: a `List` back from a chain is the explicit `Iter.map(xs, f) |> Iter.to_list()`. Container-specific work a generic adapter can't express because it reads or rebuilds a container's structure lives on the relevant owner — `Map.map_values`, `Set.union`, `List.concat`, `Vector.get`, `Map.size`/`Set.size`, native `String.reverse`. The one rule: generic over any iterable → `Iter.X`; specific to a container → that container's owner. `known_count` and `is_infinite` are the only ops that are dispatched defaults rather than owner functions, because they are the protocol hooks `Iter.count` consults for an O(1) count and every full-consuming terminal consults before it starts (see §19).
 
 A Nomi-bodied default function may give its **trailing parameters default values**, exactly like a free `fn` (`fn announce(value: self, loud: Bool = False) -> String { … }`); a caller omitting the trailing argument gets the default. Defaults are rejected on a required or host-backed function — only a Nomi default body carries the value at runtime.
 
@@ -4538,11 +4575,11 @@ enum's `impl Display`, not the one of the struct it embeds.
 
 A value of interface type, a generic interface's instance (`Has<Int>`)
 included, therefore satisfies an `Equatable` or `Hashable` bound with that
-meaning: `List.contains?(scales, s)`, `Iter.contains?`, `Iter.chunk_by` with
+meaning: `List.contains(scales, s)`, `Iter.contains`, `Iter.chunk_by` with
 an interface-valued key, `Iter.to_set`, a function of your own `where T:
 Equatable` or `where T: Hashable` given a `Scale`, and a `derive Equatable`
 or `derive Hashable` on a struct with a `Scale` field each compare and hash
-the held values that way. `Equatable.equal?(a, b)` on two `Scale` values is
+the held values that way. `Equatable.equal(a, b)` on two `Scale` values is
 `a == b`, and `Hashable.hash(s)` is the hash a `Set<Scale>` gives `s`, so two
 values `==` calls equal hash alike. An `Iter<T>` value is the exception: it
 is a function and has no equality (§30).
@@ -4594,11 +4631,11 @@ Interface arguments may be inferred from the implementation function signatures 
 A type may implement one generic interface at several type arguments: `impl Contains<String> for String`, `impl Contains<Regex> for String` and `impl Contains<Codepoint> for String` are three impls, as are `impl Add<Days, Day> for Day` and `impl Add<Weeks, Day> for Day`. The operator interfaces follow the same rule as every other generic interface. Two rules keep the impls apart:
 
 - **Each writes its type arguments.** An impl whose header leaves them to be inferred beside another impl of the interface for the type is the error `` `Box` implements `Holds` more than once, so each impl writes its type arguments in its header ``, whose help is the header to write (`` write `impl Holds<Int> for Box` ``).
-- **No two overlap.** Either every impl names its interface type arguments with distinct concrete types, or there is exactly one impl, which may be generic in them. `impl Holds<T> for Wrap<T>` beside `impl Holds<Int> for Wrap<T>` is the error `` overlapping impls: `Holds<T>` for `Wrap` is generic in its type arguments, so it covers `Holds<Int>`, which `Wrap` also implements ``. Two impls at the same arguments are a duplicate impl, `` duplicate impl: `Holds<Int>` is implemented for `Box` by modules main (function `holds?`); a type implements an interface once at each set of type arguments ``.
+- **No two overlap.** Either every impl names its interface type arguments with distinct concrete types, or there is exactly one impl, which may be generic in them. `impl Holds<T> for Wrap<T>` beside `impl Holds<Int> for Wrap<T>` is the error `` overlapping impls: `Holds<T>` for `Wrap` is generic in its type arguments, so it covers `Holds<Int>`, which `Wrap` also implements ``. Two impls at the same arguments are a duplicate impl, `` duplicate impl: `Holds<Int>` is implemented for `Box` by modules main (function `holds`); a type implements an interface once at each set of type arguments ``.
 
-The orphan rule applies to each impl as to any other (§*Foreign Types*): the interface, the receiver, or a type heading an input type argument is the module's own. So `impl Contains<Tag> for String` is allowed in the module that declares `Tag`, since `contains?` takes a `Tag`, and `impl Contains<Int> for String` outside std is an orphan impl.
+The orphan rule applies to each impl as to any other (§*Foreign Types*): the interface, the receiver, or a type heading an input type argument is the module's own. So `impl Contains<Tag> for String` is allowed in the module that declares `Tag`, since `contains` takes a `Tag`, and `impl Contains<Int> for String` outside std is an orphan impl.
 
-A call takes the impl its arguments' types choose, statically, and calls it directly: `String.contains?(s, "x")`, `Contains.contains?(s, '-')`, a pipe stage `` s |> String.contains?(Regex`\d`) ``, a partial capture `&String.contains?(&1, "x")` where a `(String) -> Bool` is expected, an operator, and a generic call whose bound `where C: Contains<T>` the call solves (`all_present(s, ["a"])` takes `Contains<String>`) all select the same way. A type argument that no parameter names, only the result, is chosen by the type the result is expected to have, as a generic call's result-only type parameter is (§2): with `impl Make<Int> for Factory` and `impl Make<String> for Factory`, `n: Int = Factory.make(f)` calls the first. When the arguments and the expected type do not choose one impl, the call is an error that names the candidates: `Box.holds?(b, .Red)` with `Holds` implemented at `Color` and `Shade` is `` `Holds.holds?` for `Box` has impls at `Color` and `Shade`; the argument's type does not choose one: annotate it ``, an unannotated `Factory.make(f)` is `` `Make.make` for `Factory` has impls at `Int` and `String`; only the result's type tells them apart, and nothing here expects one: annotate the result ``, and an argument no impl takes is `` `Holds.holds?` for `Box` has impls at `Int`, `String` and `Color`, and none takes `Float` ``. An argument whose type its parameter decides (`.Variant`, a partial capture's open `&1` with nothing expected) does not choose.
+A call takes the impl its arguments' types choose, statically, and calls it directly: `String.contains(s, "x")`, `Contains.contains(s, '-')`, a pipe stage `` s |> String.contains(Regex`\d`) ``, a partial capture `&String.contains(&1, "x")` where a `(String) -> Bool` is expected, an operator, and a generic call whose bound `where C: Contains<T>` the call solves (`all_present(s, ["a"])` takes `Contains<String>`) all select the same way. A type argument that no parameter names, only the result, is chosen by the type the result is expected to have, as a generic call's result-only type parameter is (§2): with `impl Make<Int> for Factory` and `impl Make<String> for Factory`, `n: Int = Factory.make(f)` calls the first. When the arguments and the expected type do not choose one impl, the call is an error that names the candidates: `Box.holds(b, .Red)` with `Holds` implemented at `Color` and `Shade` is `` `Holds.holds` for `Box` has impls at `Color` and `Shade`; the argument's type does not choose one: annotate it ``, an unannotated `Factory.make(f)` is `` `Make.make` for `Factory` has impls at `Int` and `String`; only the result's type tells them apart, and nothing here expects one: annotate the result ``, and an argument no impl takes is `` `Holds.holds` for `Box` has impls at `Int`, `String` and `Color`, and none takes `Float` ``. An argument whose type its parameter decides (`.Variant`, a partial capture's open `&1` with nothing expected) does not choose.
 
 A value held as an instantiation, `h: Holds<Int>` or a `List<Holds<Int>>`, takes any type with an impl at those arguments, and a call through it dispatches to that impl; a type implementing two instantiations is held as either.
 
@@ -4606,7 +4643,7 @@ A value held as an instantiation, `h: Holds<Int>` or a `List<Holds<Int>>`, takes
 import std/io
 
 interface Holds<T> {
-    fn holds?(b: self, x: T) -> Bool
+    fn holds(b: self, x: T) -> Bool
 }
 
 struct Box {
@@ -4615,32 +4652,32 @@ struct Box {
 }
 
 impl Holds<Int> for Box {
-    fn holds?(b: Box, x: Int) -> Bool {
+    fn holds(b: Box, x: Int) -> Bool {
         b.n == x
     }
 }
 
 impl Holds<String> for Box {
-    fn holds?(b: Box, x: String) -> Bool {
+    fn holds(b: Box, x: String) -> Bool {
         b.s == x
     }
 }
 
 fn held_by<C, T>(c: C, x: T) -> Bool where C: Holds<T> {
-    C.holds?(c, x)
+    C.holds(c, x)
 }
 
 fn first_text(hs: List<Holds<String>>) -> Bool {
     case hs {
-        [h, .._] -> Holds.holds?(h, "a")
+        [h, .._] -> Holds.holds(h, "a")
         [] -> False
     }
 }
 
 fn main() {
     b = #Box{n: 1, s: "a"}
-    io.print(Bool.to_string(Box.holds?(b, 1))) // True: Holds<Int>
-    io.print(Bool.to_string(Holds.holds?(b, "b"))) // False: Holds<String>
+    io.print(Bool.to_string(Box.holds(b, 1))) // True: Holds<Int>
+    io.print(Bool.to_string(Holds.holds(b, "b"))) // False: Holds<String>
     io.print(Bool.to_string(held_by(b, "a"))) // True: the bound at String
     io.print(Bool.to_string(first_text([b]))) // True
 }
@@ -4688,16 +4725,16 @@ Or **bound a type parameter** by the interface. Where an interface-typed paramet
 
 ```nomi
 // `I` is some concrete iterator; `T` names its element type
-fn saw_any?<T, I>(it: I) -> Bool where I: Iter<T> {
+fn saw_any<T, I>(it: I) -> Bool where I: Iter<T> {
     // `each_while` answers False when a consumer stopped the source, so
     // refusing every element asks "did this source have anything?".
     Iter.each_while(it, fn _x -> False) == False
 }
 
-saw_any?([10, 20, 30]) // True — I = List<Int>, T = Int
+saw_any([10, 20, 30]) // True — I = List<Int>, T = Int
 ```
 
-This `<T>` is the same one the impl receiver names, seen from the other direction. When a type implements a generic interface once, the interface's type parameter is *determined* by the implementor, so the impl may leave it unwritten (`impl Iter for List<T>`, not `impl Iter<T> for List<T>`); a type that implements the interface at several type arguments writes them on each impl (§*Several instantiations for one type*). Where the parameter earns a name is where the implementor is *unknown*: an interface-typed parameter (`container: Container<T>`) or a bound (`I: Iter<T>`), abstracting over an arbitrary conformer and projecting its element type. The projection resolves by inference: `saw_any?([10, 20, 30])` pins `I = List<Int>` and `T = Int` from the argument, because List's one impl of `Iter` makes the element type a function of the implementor. A type parameter that only a bound and the result name is projected the same way, wherever the call sits: `plus(Day(10), Days(4))` for `fn plus<L, R, Out>(lhs: L, rhs: R) -> Out where L: Add<R, Out>` is a `Day`, because `impl Add<Days, Day> for Day` is Day's impl of `Add` at `Days`. When the subject has several impls, the call's arguments and expected type choose among them, and a bound they leave open is the error `` `Box` implements `Holds` at `Int` and `String`, and the call's arguments do not choose one for this bound: annotate them ``. This is the multi-parameter interface encoding of associated types: there is no separate associated-type declaration or projection syntax (no `I::Item`).
+This `<T>` is the same one the impl receiver names, seen from the other direction. When a type implements a generic interface once, the interface's type parameter is *determined* by the implementor, so the impl may leave it unwritten (`impl Iter for List<T>`, not `impl Iter<T> for List<T>`); a type that implements the interface at several type arguments writes them on each impl (§*Several instantiations for one type*). Where the parameter earns a name is where the implementor is *unknown*: an interface-typed parameter (`container: Container<T>`) or a bound (`I: Iter<T>`), abstracting over an arbitrary conformer and projecting its element type. The projection resolves by inference: `saw_any([10, 20, 30])` pins `I = List<Int>` and `T = Int` from the argument, because List's one impl of `Iter` makes the element type a function of the implementor. A type parameter that only a bound and the result name is projected the same way, wherever the call sits: `plus(Day(10), Days(4))` for `fn plus<L, R, Out>(lhs: L, rhs: R) -> Out where L: Add<R, Out>` is a `Day`, because `impl Add<Days, Day> for Day` is Day's impl of `Add` at `Days`. When the subject has several impls, the call's arguments and expected type choose among them, and a bound they leave open is the error `` `Box` implements `Holds` at `Int` and `String`, and the call's arguments do not choose one for this bound: annotate them ``. This is the multi-parameter interface encoding of associated types: there is no separate associated-type declaration or projection syntax (no `I::Item`).
 
 ### Foreign Types
 
@@ -4929,7 +4966,7 @@ Name collisions between specific imports are a compiler error.
 - File API aliases use `as`: `import http/request as req`, then `req.get(...)`.
 - Stdlib files use the `std/` prefix: `import std/io`, `import std/iter`. The `std/` prefix routes to the embedded stdlib filesystem and prevents user modules from shadowing stdlib names. `std` alone, like the short name of any module with no file of that name at its root, is a directory and names no file: `import std` and `import std.io` (which selects `io` from a file `std`) are errors whose hint spells `import std/io`.
 - Variants must come through their enum. `import shape.Circle` (a flat selective variant import) is rejected with a clear error pointing at the owner selector form (`import shape.Shape.Circle`) or the qualified form (`import shape.Shape` then `Shape.Circle`). The owner selector path makes the originating enum visible at the import line, so cross-module collisions are caught at the import rather than silently shadowed.
-- Every user file is preceded conceptually by the imports listed in `std/prelude.nomi`. That file pulls in the primitives (`Int`, `Float`, `Decimal`, `String`, `Unit`, `Infallible`, `Byte`, `Bytes`, `Codepoint`, `List`, `Vector`, `Map`, `Set`), `Bool` (with `True`/`False` variants) from `std/bool`, the `Maybe`/`Some`/`None` and `Result`/`Ok`/`Err` enums, the `Range` struct (so range literals like `1..=10` resolve everywhere), the core interfaces (`Add`/`Subtract`/`Multiply`/`Divide`/`Comparable`/`Display`/`Equatable`/`Hashable`/`Discrete`/`Iter`/`Steppable`/`Struct`/`Distinct`/`Summable`/`Productable`/`Contains`/`Variants`, plus universal `Debug`), `Ordering`, `Type`, and the application lifecycle types `Startup` and `Context`. Owner functions on those types need no import (`Iter.map`, `String.trim`, `Map.get`, `Result.ok?`). The prelude exports no file API objects, so a file-level function needs its file imported (`import std/io` for `io.print`), and an owner function on a type outside the prelude needs that type imported (`import std/assertions.AssertionFailure` for `AssertionFailure.format`). The `std/literals` cluster (`Literal`/`Fragment`) and niche/helper types such as `Assertable` and `AssertionFailure` are *not* preluded — their authors import them explicitly. The prelude exports no bare functions — bare names are types, interfaces, and variant constructors only. Anything not listed in the prelude must be imported explicitly. Stdlib files do not receive the prelude — they import their dependencies by hand. See §24 for details.
+- Every user file is preceded conceptually by the imports listed in `std/prelude.nomi`. That file pulls in the primitives (`Int`, `Float`, `Decimal`, `String`, `Unit`, `Infallible`, `Byte`, `Bytes`, `Codepoint`, `List`, `Vector`, `Map`, `Set`), `Bool` (with `True`/`False` variants) from `std/bool`, the `Maybe`/`Some`/`None` and `Result`/`Ok`/`Err` enums, the `Range` struct (so range literals like `1..=10` resolve everywhere), the core interfaces (`Add`/`Subtract`/`Multiply`/`Divide`/`Comparable`/`Display`/`Equatable`/`Hashable`/`Discrete`/`Iter`/`Steppable`/`Struct`/`Distinct`/`Summable`/`Productable`/`Contains`/`Variants`, plus universal `Debug`), `Ordering`, `Type`, and the application lifecycle types `Startup` and `Context`. Owner functions on those types need no import (`Iter.map`, `String.trim`, `Map.get`, `Result.is_ok`). The prelude exports no file API objects, so a file-level function needs its file imported (`import std/io` for `io.print`), and an owner function on a type outside the prelude needs that type imported (`import std/assertions.AssertionFailure` for `AssertionFailure.format`). The `std/literals` cluster (`Literal`/`Fragment`) and niche/helper types such as `Assertable` and `AssertionFailure` are *not* preluded — their authors import them explicitly. The prelude exports no bare functions — bare names are types, interfaces, and variant constructors only. Anything not listed in the prelude must be imported explicitly. Stdlib files do not receive the prelude — they import their dependencies by hand. See §24 for details.
 - Imports may appear inside a function body. A nested `import` binds names in the enclosing block's scope only and shadows any file-level binding of the same name. The file load itself is cached, so a nested import has no per-call cost beyond the first.
 
 ```nomi
@@ -5047,7 +5084,7 @@ Resolution rules per `X`:
 - **Scale is display-significant, equality is value-based (Model C).** A `Decimal` remembers its scale for display — `1.50d` prints `"1.50"`, `Decimal.scale(1.50d) == 2` — but `==`, `Comparable`, `Hashable`, and pattern matching are *scale-insensitive*: `1.50d == 1.5d` is `True`, and the two are one `Map`/`Set` key. This is the same value-vs-representation split `Float` already has (`-0.0 == +0.0`, reflexive `NaN == NaN`), not a new principle. Two `==`-equal decimals remain observably distinguishable via `Decimal.scale` / display.
 - **Literals** carry a `d` (or `D`) suffix, and the literal's text determines its scale: `1.50d` → scale 2, `1.5d` → scale 1, `5d` → scale 0. Underscore digit separators are allowed between two digits, as in Int and Float literals (`1_000.00d`; `1__0.5d` and `1_d` are errors); exponent notation is not. Runtime/parsed values come from `String.to_decimal`.
 
-The arithmetic, conversion, and shaping functions live in `std/decimal` (`from_int` / `from_string` / `to_string` / `to_int` / `to_float` / `from_float` / `divide` / `divide_exact` / `round` / `normalize` / `scale` / `abs` / `negate` / `sign` / `zero?` / `compare` / `min` / `max`), along with the `RoundingMode` enum (`Up | Down | Ceiling | Floor | HalfUp | HalfDown | HalfEven | Unnecessary`), display/debug/equality/hash/order impls, and the `Add`, `Subtract` and `Multiply` impls. `Decimal.format` and `Decimal.format_percent` (with fraction-digit limits and a `RoundingMode`), `Decimal.parse_in` and `Decimal.parse_percent_in` format and parse it for a locale (§41). `Money` (`std/money`, §41 *Money*) pairs a `Decimal` amount with a `Currency` and builds on `Decimal` without changing it.
+The arithmetic, conversion, and shaping functions live in `std/decimal` (`from_int` / `from_string` / `to_string` / `to_int` / `to_float` / `from_float` / `divide` / `divide_exact` / `round` / `normalize` / `scale` / `abs` / `negate` / `sign` / `is_zero` / `compare` / `min` / `max`), along with the `RoundingMode` enum (`Up | Down | Ceiling | Floor | HalfUp | HalfDown | HalfEven | Unnecessary`), display/debug/equality/hash/order impls, and the `Add`, `Subtract` and `Multiply` impls. `Decimal.format` and `Decimal.format_percent` (with fraction-digit limits and a `RoundingMode`), `Decimal.parse_in` and `Decimal.parse_percent_in` format and parse it for a locale (§41). `Money` (`std/money`, §41 *Money*) pairs a `Decimal` amount with a `Currency` and builds on `Decimal` without changing it.
 
 `Unit` is the type for functions that don't return a meaningful value. Can be omitted from function signatures:
 
@@ -5091,7 +5128,7 @@ String.to_codepoints("é")
 - `Maybe<T>` — `Some(value)` or `None`. Replaces null.
 - `Result<T, E>` — `Ok(value)` or `Err(error)`. For fallible operations.
 - `List<T>` — linked list. Primary collection type.
-- `Map<K, V>` — key-value collection. Keys may be any *keyable* value — primitives, tuples, lists, structs, distinct types — not just primitives; keys match by Nomi's `==`, so e.g. a `#(Int, Int)` or a record can be a key. (A function value, an `Iter`, a handle to running state such as a `Task` or a `Sender`, or a value holding one has no equality (§30), so it can't be a key: a literal, call or pipe that builds such a `Map` or `Set` is a compile error.) Because key matching uses Nomi's `==`, Float keys behave consistently with it: `NaN` is retrievable (reflexive) and `-0.0` / `+0.0` are the same key. **A key of a declared type with a hand-written `impl Equatable` matches through that impl, at any depth** — as the key itself, or inside a tuple, a list, a struct field or an enum payload — so two values its `equal?` calls equal are one key, exactly as `==` would say. The bucket is chosen by the type's hand-written `impl Hashable` when it has one; a type whose `Equatable` is hand-written and whose `Hashable` is not hashes by its type alone, so equal values always share a bucket and `equal?` decides (correct by construction, at the cost of that type's keys sharing one bucket). Every other value — a derived impl included — keys by structural hash and structural equality, which is what a derived `Equatable`/`Hashable` answers. An `impl Hashable` must give equal values equal hashes; one that does not is the author's broken contract, as in Rust and Java.
+- `Map<K, V>` — key-value collection. Keys may be any *keyable* value — primitives, tuples, lists, structs, distinct types — not just primitives; keys match by Nomi's `==`, so e.g. a `#(Int, Int)` or a record can be a key. (A function value, an `Iter`, a handle to running state such as a `Task` or a `Sender`, or a value holding one has no equality (§30), so it can't be a key: a literal, call or pipe that builds such a `Map` or `Set` is a compile error.) Because key matching uses Nomi's `==`, Float keys behave consistently with it: `NaN` is retrievable (reflexive) and `-0.0` / `+0.0` are the same key. **A key of a declared type with a hand-written `impl Equatable` matches through that impl, at any depth** — as the key itself, or inside a tuple, a list, a struct field or an enum payload — so two values its `equal` calls equal are one key, exactly as `==` would say. The bucket is chosen by the type's hand-written `impl Hashable` when it has one; a type whose `Equatable` is hand-written and whose `Hashable` is not hashes by its type alone, so equal values always share a bucket and `equal` decides (correct by construction, at the cost of that type's keys sharing one bucket). Every other value — a derived impl included — keys by structural hash and structural equality, which is what a derived `Equatable`/`Hashable` answers. An `impl Hashable` must give equal values equal hashes; one that does not is the author's broken contract, as in Rust and Java.
 - `Set<T>` — an insertion-ordered collection of unique values, backed by `Map` (elements may be any keyable value, same as map keys, and are unique under `==` by the same rule). Literal syntax: `%[1, 2, 3]`; empty sets need type context (`empty: Set<Int> = %[]`). `Equatable`/`Hashable` but not `Comparable`.
 - `#(A, B, ...)` — tuples. Positional, fixed-size, heterogeneous. No single-element tuples: `(A)` is `A`.
 - `#{name: A, age: B, ...}` — anonymous structs. Named fields, fixed-size, heterogeneous.
@@ -5471,13 +5508,13 @@ fn first<A>(list: List<A>) -> Maybe<A> {
 A function's type parameters are solved at each call from its arguments and
 the type its result is expected to have, so each one must appear in a
 parameter's type, in the return type, or in a `where` bound on a type
-parameter that does (`fn any?<I, T>(items: I) -> Bool where I: Iter<T>`). One
+parameter that does (`fn any<I, T>(items: I) -> Bool where I: Iter<T>`). One
 that appears nowhere else is a compile error at its declaration: in
 `fn f<U>(x: Int) -> Int`, ``type parameter `U` is not used in the signature of
 `f`, so no call can determine it``. A `where` bound alone does not count.
 
 A function in an inherent `impl Span<T>` block may use the block's `T`
-directly (`fn longer?(span: Span<T>, other: Span<T>) -> Bool`) or declare its
+directly (`fn is_longer(span: Span<T>, other: Span<T>) -> Bool`) or declare its
 own, which shadows the block's (`fn first<T>(span: Span<T>) -> T`). Either way
 the rule above applies to the parameters the function declares.
 
@@ -5537,7 +5574,7 @@ Iter.to_list("héllo") // ["h", "é", "l", "l", "o"]
 
 String.slice("café", 0, 3) // "caf"
 
-String.contains?("héllo", "éll") // True
+String.contains("héllo", "éll") // True
 
 String.to_bytes("café")
 |> Iter.map(Byte.to_int)
@@ -5688,14 +5725,14 @@ The literal is infallible: its type is std's `Codepoint` whatever the file has i
 
 | Function | Answers |
 |---|---|
-| `Codepoint.letter?(cp) -> Bool` | Unicode general category L (Lu, Ll, Lt, Lm, Lo), Go's `unicode.IsLetter`. `é`, `ж` and `中` are letters; U+0301 COMBINING ACUTE ACCENT is not. |
-| `Codepoint.digit?(cp) -> Bool` | ASCII `'0'` through `'9'` only. Arabic-Indic `٣` and full-width `１` are not digits here. |
-| `Codepoint.to_digit(cp) -> Maybe<Int>` | `Some(0)` through `Some(9)` for ASCII `'0'` through `'9'`, `None` for everything `digit?` rejects. |
-| `Codepoint.whitespace?(cp) -> Bool` | The Unicode White_Space property, Go's `unicode.IsSpace`: `' '`, `'\t'`, `'\n'`, U+00A0, U+3000 and the rest. |
-| `Codepoint.upper?(cp) -> Bool` | General category Lu, Go's `unicode.IsUpper`. |
-| `Codepoint.lower?(cp) -> Bool` | General category Ll, Go's `unicode.IsLower`. |
+| `Codepoint.is_letter(cp) -> Bool` | Unicode general category L (Lu, Ll, Lt, Lm, Lo), Go's `unicode.IsLetter`. `é`, `ж` and `中` are letters; U+0301 COMBINING ACUTE ACCENT is not. |
+| `Codepoint.is_digit(cp) -> Bool` | ASCII `'0'` through `'9'` only. Arabic-Indic `٣` and full-width `１` are not digits here. |
+| `Codepoint.to_digit(cp) -> Maybe<Int>` | `Some(0)` through `Some(9)` for ASCII `'0'` through `'9'`, `None` for everything `is_digit` rejects. |
+| `Codepoint.is_whitespace(cp) -> Bool` | The Unicode White_Space property, Go's `unicode.IsSpace`: `' '`, `'\t'`, `'\n'`, U+00A0, U+3000 and the rest. |
+| `Codepoint.is_upper(cp) -> Bool` | General category Lu, Go's `unicode.IsUpper`. |
+| `Codepoint.is_lower(cp) -> Bool` | General category Ll, Go's `unicode.IsLower`. |
 
-`digit?` and `to_digit` are ASCII-only on purpose: a phone number, a checksum or a number to parse means ASCII digits. There is no function for Unicode decimal digits (category Nd). A title-case letter such as `ǅ` (U+01C5, category Lt) is a letter but neither `upper?` nor `lower?`, and so is a letter without case, such as `中`. The Unicode answers come from the Go toolchain's tables, so they follow its Unicode version.
+`is_digit` and `to_digit` are ASCII-only on purpose: a phone number, a checksum or a number to parse means ASCII digits. There is no function for Unicode decimal digits (category Nd). A title-case letter such as `ǅ` (U+01C5, category Lt) is a letter but neither `is_upper` nor `is_lower`, and so is a letter without case, such as `中`. The Unicode answers come from the Go toolchain's tables, so they follow its Unicode version.
 
 ```nomi
 String.to_codepoints("Call 555-0134")
@@ -5846,7 +5883,7 @@ At each `${expr}` slot, the analyzer checks that the slot expression's type impl
 
 **Raw typed literals are checked at compile time.** A raw body never interpolates, so the handler's input is fixed text. When the handler can fail (it returns `Result<T, E>`), the compiler runs it while checking the program, and the literal's type is `T`:
 
-- `Ok(v)`: the literal is a `T`. `` Regex`\d+` `` is a `Regex`, so it needs no `try`, and `` once letters = Regex`[A-Za-z]+` `` works at the top level of a file.
+- `Ok(v)`: the literal is a `T`. `` Regex`\d+` `` is a `Regex`, so it needs no `?`, and `` once letters = Regex`[A-Za-z]+` `` works at the top level of a file.
 - `Err(e)`: the literal is a compile error at the literal, carrying the handler's message (the `Display` rendering of `e`, or its `Debug` rendering when `E` has no `Display`): `` Regex`[` `` is ``typed literal Regex`[` is invalid: error parsing regexp: missing closing ]: `[` ``.
 - A handler that reaches an effect (output, files, the clock, tasks, an app field), or that does not finish within the compiler's step limit, cannot be run at compile time, and the literal is a compile error saying so. Write such a literal with double quotes and handle its `Result`.
 
@@ -5865,7 +5902,7 @@ fn main() {
 }
 ```
 
-`try` on a backtick literal checked at compile time is the ordinary "try requires a Result or Maybe" error, with a hint that the literal is already a `T`.
+A `?` on a backtick literal checked at compile time is the ordinary `` `?` requires a Result or Maybe `` error, whose hint says the literal is already a `T` and to remove the `?`.
 
 The quote style alone decides this. A double-quoted typed literal keeps its handler's result type, interpolated or not: `Regex"\\d+"` and `Regex"room ${n}"` are both `Result<Regex, String>`, built when the program runs. A handler that cannot fail (returns `T` itself) gives the same type in both forms.
 
@@ -5918,7 +5955,7 @@ fn main() {
 }
 ```
 
-`Date` is opaque — outside callers can't bypass parsing. Because parsing is fallible, a double-quoted `Date"…"` is a `Result<Date, Error>` at the use site above; callers `case`-match or `try`-unwrap there. A backtick `` Date`2026-05-04` `` is checked at compile time and is a `Date`. The `Literal` conformance makes `Date` itself the tag; `from_fragments` is the fixed function name. The same shape — opaque type, fallible parse, `Display`-or-domain interface for slots — applies to `Time`, `NaiveDateTime`, `OffsetDateTime`, `DateTime`, plus user-defined cases like `Url`, `Regex`, `Json`, etc.
+`Date` is opaque — outside callers can't bypass parsing. Because parsing is fallible, a double-quoted `Date"…"` is a `Result<Date, Error>` at the use site above; callers match it with `case` or unwrap it with `?` there. A backtick `` Date`2026-05-04` `` is checked at compile time and is a `Date`. The `Literal` conformance makes `Date` itself the tag; `from_fragments` is the fixed function name. The same shape — opaque type, fallible parse, `Display`-or-domain interface for slots — applies to `Time`, `NaiveDateTime`, `OffsetDateTime`, `DateTime`, plus user-defined cases like `Url`, `Regex`, `Json`, etc.
 
 **Worked example: `Box` (a domain type as its own tag).** A user-defined type backs a tag by implementing `Literal`:
 
@@ -5962,11 +5999,11 @@ fn length(s: String) -> Int                                          // grapheme
 fn slice(s: String, start: Int, end: Int) -> String                  // grapheme indices
 fn pad_start(s: String, width: Int, fill: String = " ") -> String    // to `width` graphemes; never truncates
 fn pad_end(s: String, width: Int, fill: String = " ") -> String
-fn contains?(c: String, x: String) -> Bool                         // Contains<String> impl: a substring
-fn contains?(c: String, x: Regex) -> Bool                          // Contains<Regex> impl: a match anywhere
-fn contains?(c: String, x: Codepoint) -> Bool                      // Contains<Codepoint> impl: it occurs
-fn starts_with?<M>(s: String, prefix: M) -> Bool where M: Matcher
-fn ends_with?<M>(s: String, suffix: M) -> Bool where M: Matcher
+fn contains(c: String, x: String) -> Bool                         // Contains<String> impl: a substring
+fn contains(c: String, x: Regex) -> Bool                          // Contains<Regex> impl: a match anywhere
+fn contains(c: String, x: Codepoint) -> Bool                      // Contains<Codepoint> impl: it occurs
+fn starts_with<M>(s: String, prefix: M) -> Bool where M: Matcher
+fn ends_with<M>(s: String, suffix: M) -> Bool where M: Matcher
 fn uppercase(s: String) -> String                                    // Unicode-aware, locale-independent
 fn lowercase(s: String) -> String
 fn capitalize(s: String) -> String                                   // first grapheme in title case, the rest lowercased
@@ -5994,7 +6031,7 @@ fn strip_suffix(s: String, suffix: String) -> Maybe<String>
 fn join(parts: Iter<String>, separator: String = "") -> String       // any Iter<String>, driven once
 ```
 
-The search functions take any `Matcher` (`std/matcher`) as the thing to look for: a `String` matches its own text, a `Regex` (`std/regex`) matches its pattern, and a `Codepoint` matches itself, so `String.split("a,b", ",")` and `` String.split(text, Regex`\s+`) `` are the same function. `String.contains?` is String's `Contains` impl at the same three types, chosen by the needle's type (§*Several instantiations for one type*), so a `String` also satisfies `where C: Contains<String>` (§*Membership: `Contains`*). Each Matcher function answers one of these operations with the matcher first (`contained_in?`, `prefix_of?`, `suffix_of?`, `split_in`, `replace_in`, `find_all_in`, `find_in`), and a type of your own implements it to become searchable. A generic function of your own takes either with `where M: Matcher`. "Pattern" is not the name because a pattern in Nomi is a destructuring shape (§10). `String.replace` inserts its replacement literally for a regex too; `Regex.replace_all(text, re, replacement)` expands `$1` capture references, and takes the text first as the String functions do, so it is a pipe stage over the text. `String.captures` and `String.captures_all` take a `Regex` rather than any `Matcher`, since only a regex has groups. Each match gives one entry per group from group 1 in the order the pattern opens them (the whole match is `String.find`'s answer, not an entry), `Some` of the text for a group that took part, even an empty one, and `None` for one that did not: `` String.captures("b", Regex`(a)|(b)`) `` is `Some([None, Some("b")])`. `String.split` and the other Matcher search functions are generic, so naming one as a value needs a function type to settle `M`: `split: (String, String) -> List<String> = String.split`.
+The search functions take any `Matcher` (`std/matcher`) as the thing to look for: a `String` matches its own text, a `Regex` (`std/regex`) matches its pattern, and a `Codepoint` matches itself, so `String.split("a,b", ",")` and `` String.split(text, Regex`\s+`) `` are the same function. `String.contains` is String's `Contains` impl at the same three types, chosen by the needle's type (§*Several instantiations for one type*), so a `String` also satisfies `where C: Contains<String>` (§*Membership: `Contains`*). Each Matcher function answers one of these operations with the matcher first (`is_contained_in`, `is_prefix_of`, `is_suffix_of`, `split_in`, `replace_in`, `find_all_in`, `find_in`), and a type of your own implements it to become searchable. A generic function of your own takes either with `where M: Matcher`. "Pattern" is not the name because a pattern in Nomi is a destructuring shape (§10). `String.replace` inserts its replacement literally for a regex too; `Regex.replace_all(text, re, replacement)` expands `$1` capture references, and takes the text first as the String functions do, so it is a pipe stage over the text. `String.captures` and `String.captures_all` take a `Regex` rather than any `Matcher`, since only a regex has groups. Each match gives one entry per group from group 1 in the order the pattern opens them (the whole match is `String.find`'s answer, not an entry), `Some` of the text for a group that took part, even an empty one, and `None` for one that did not: `` String.captures("b", Regex`(a)|(b)`) `` is `Some([None, Some("b")])`. `String.split` and the other Matcher search functions are generic, so naming one as a value needs a function type to settle `M`: `split: (String, String) -> List<String> = String.split`.
 
 `String` also implements `Iter<String>` (one grapheme cluster per step), so every `Iter` owner function works on a string. To map or filter graphemes, run the generic adapter and join the result back into a `String`: `Iter.map(s, f) |> String.join()`, `Iter.filter(s, p) |> String.join()`. `String.join` takes any `Iter<String>` (a List, Set or Vector, graphemes, or a lazy chain) and a separator that defaults to `""`. `String.reverse`/`String.length` stay container-specific (native, by grapheme cluster).
 
@@ -6015,7 +6052,7 @@ fn concat(a: Bytes, b: Bytes) -> Bytes
 fn to_list(data: Bytes) -> List<Byte>
 fn from_list(items: List<Byte>) -> Bytes
 fn to_string(data: Bytes) -> Result<String, String> // UTF-8 decode
-fn contains?(c: Bytes, x: Byte) -> Bool            // Contains<Byte> impl; linear scan
+fn contains(c: Bytes, x: Byte) -> Bool            // Contains<Byte> impl; linear scan
 ```
 
 `Bytes` implements `Contains<Byte>`, `Iter<Byte>`, `Add<Bytes, Bytes>`,
@@ -6047,10 +6084,10 @@ An impl that renders its own receiver through the function it defines never retu
 help: Debug.inspect(foo) renders its fields
 ```
 
-The same holds for equality, ordering and hashing. In `impl Equatable for P`, `fn equal?(a: P, b: P)` may not compare its own arguments with `==` or `!=`, or pass them to `Equatable.equal?` or `P.equal?`; in `impl Comparable for P`, `fn compare(a: P, b: P)` may not compare them with `<`, `>`, `<=` or `>=`, or pass them to `Comparable.compare` or `P.compare`; in `impl Hashable for P`, `fn hash(p: P)` may not pass `p` to `Hashable.hash` or `P.hash`. Each dispatches back to the function being defined with the values it was given, so it calls itself forever, and is a compile error at the comparison whose help says to compare the fields instead or to write `derive Equatable for P`. A plain binding of an argument is the same value. Comparing or hashing a field is legal, even a field of type `P`, as in a tree whose `equal?` compares its children with `==`:
+The same holds for equality, ordering and hashing. In `impl Equatable for P`, `fn equal(a: P, b: P)` may not compare its own arguments with `==` or `!=`, or pass them to `Equatable.equal` or `P.equal`; in `impl Comparable for P`, `fn compare(a: P, b: P)` may not compare them with `<`, `>`, `<=` or `>=`, or pass them to `Comparable.compare` or `P.compare`; in `impl Hashable for P`, `fn hash(p: P)` may not pass `p` to `Hashable.hash` or `P.hash`. Each dispatches back to the function being defined with the values it was given, so it calls itself forever, and is a compile error at the comparison whose help says to compare the fields instead or to write `derive Equatable for P`. A plain binding of an argument is the same value. Comparing or hashing a field is legal, even a field of type `P`, as in a tree whose `equal` compares its children with `==`:
 
 ```
-`a == b` calls P's `equal?`, the function being defined, with its own arguments, so it calls itself forever
+`a == b` calls P's `equal`, the function being defined, with its own arguments, so it calls itself forever
 help: compare the fields instead (`a.field == b.field`), or write `derive Equatable for P`
 ```
 
@@ -6142,7 +6179,7 @@ For a declared type, the compile error names the type that lacks an impl, so the
 
 ## 17. Error Handling
 
-`Result` type with `Ok`/`Err` for fallible operations. `try` keyword for propagation. `case` for explicit handling:
+`Result` type with `Ok`/`Err` for fallible operations. A postfix `?` propagates a failure (§9 *Propagating with `?`*). `case` handles it explicitly:
 
 ```nomi
 case users.get(id) {
@@ -6151,13 +6188,13 @@ case users.get(id) {
 }
 ```
 
-Or with `try` for the happy path:
+Or with `?` for the happy path:
 
 ```nomi
 fn process(id: Int) -> Result<Bool, String> {
-    user = try users.get(id)
+    user = users.get(id)?
     profile = users.get_profile(user)
-    try email.send(profile)
+    email.send(profile)?
 }
 ```
 
@@ -6166,9 +6203,9 @@ Or piped:
 ```nomi
 fn process(id: Int) -> Result<Bool, String> {
     id
-    |> try users.get()
+    |> users.get()?
     |> users.get_profile()
-    |> try email.send()
+    |> email.send()?
 }
 ```
 
@@ -6180,7 +6217,7 @@ fn process(id: Int) -> Result<Bool, String> {
         Err(e) -> return Err("loading user ${id}: ${e}")
     }
 
-    try email.send(users.get_profile(user))
+    email.send(users.get_profile(user))?
 }
 ```
 
@@ -6212,7 +6249,7 @@ APIs written in Nomi:
   in. `nomi run` prints it and exits with status 1, `nomi test` fails the case
   and goes on to the next, and a spawned task's trap is its `Failed` outcome
   (§20 *Failures And Restarts*), which a supervisor may restart. A program
-  handles what it expects with `Maybe` and `Result`, through `try`, `case` and
+  handles what it expects with `Maybe` and `Result`, through `?`, `case` and
   a binding `else`.
 
 A trap's text names the broken promise: `line 4: division by zero`,
@@ -6341,16 +6378,16 @@ Every literal of a built-in shape except a list starts with that shape's symbol:
 ### Membership: `Contains`
 
 Every collection answers "does it hold this value?" with one function name,
-`contains?`. The collections implement the prelude interface `Contains`
+`contains`. The collections implement the prelude interface `Contains`
 (`std/contains`):
 
 ```nomi
 interface Contains<T> {
-    fn contains?(c: self, x: T) -> Bool
+    fn contains(c: self, x: T) -> Bool
 }
 ```
 
-| Implementor | `contains?(c, x)` is true when | Cost |
+| Implementor | `contains(c, x)` is true when | Cost |
 |---|---|---|
 | `Set<T>` | `x` is a member | hash lookup |
 | `Map<K, V>`, at its key type `K` | `x` is a key; a value is not a key | hash lookup |
@@ -6364,40 +6401,40 @@ interface Contains<T> {
 
 `String` implements `Contains` at three type arguments, and a call takes the
 one its argument's type chooses (§*Several instantiations for one type*):
-`String.contains?(s, "x")`, `` Contains.contains?(s, Regex`\d`) `` and
-`String.contains?(s, '-')` are three impls. `Iter` answers membership under the
-same name without implementing `Contains`: `Iter.contains?(source, x)`, where
+`String.contains(s, "x")`, `` Contains.contains(s, Regex`\d`) `` and
+`String.contains(s, '-')` are three impls. `Iter` answers membership under the
+same name without implementing `Contains`: `Iter.contains(source, x)`, where
 `T: Equatable`, scans any iterable, a lazy pipeline included (§*`std/iter`*).
 
 ```nomi
-Set.contains?(%["admin"], "admin") // True
+Set.contains(%["admin"], "admin") // True
 
-Map.contains?(%{"a" => 1}, "a") // True
+Map.contains(%{"a" => 1}, "a") // True
 
-Map.contains?(%{"a" => 1}, 1) // compile error: 1 is not a key type
+Map.contains(%{"a" => 1}, 1) // compile error: 1 is not a key type
 
-Range.contains?(1..5, 5) // False: the end is excluded
+Range.contains(1..5, 5) // False: the end is excluded
 
-List.contains?([1, 2, 3], 2) // True
+List.contains([1, 2, 3], 2) // True
 
-String.contains?("a-b", '-') // True
+String.contains("a-b", '-') // True
 
-Iter.contains?(Iter.from(0), 1_000) // True, and stops there
+Iter.contains(Iter.from(0), 1_000) // True, and stops there
 ```
 
-A linear scan stops at its first match, so `Iter.contains?` ends on an
+A linear scan stops at its first match, so `Iter.contains` ends on an
 infinite source that holds `x`. It compares each element with `==`: a struct
 with a hand-written `impl Equatable` is compared by it, and every other value
 in the runtime, with no Nomi call per element. Float equality is reflexive
-(§*Float Special Values*), so `List.contains?([Float.nan()], Float.nan())` is
-`True` and `List.contains?([0.0], -0.0)` is `True`, as for a `Set` or a `Map`
+(§*Float Special Values*), so `List.contains([Float.nan()], Float.nan())` is
+`True` and `List.contains([0.0], -0.0)` is `True`, as for a `Set` or a `Map`
 key. For repeated lookups in a `List`, `Vector` or `Bytes`, build a `Set` once.
 
 A generic function takes any implementor with a bound:
 
 ```nomi
 fn all_present<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T> {
-    Iter.all?(wanted, &C.contains?(c, &1))
+    Iter.all(wanted, &C.contains(c, &1))
 }
 ```
 
@@ -6419,7 +6456,7 @@ numbers = [1, 2, 3, 4, 5]
 - Literal syntax: `[1, 2, 3]`
 - Homogeneous — all elements must be the same type
 - Immutable — operations return new lists
-- `List.contains?(xs, x)` is the `Contains` impl, a linear scan (§*Membership: `Contains`*)
+- `List.contains(xs, x)` is the `Contains` impl, a linear scan (§*Membership: `Contains`*)
 - `List.remove_at(xs, i)` is the list without its element at index `i`, and traps on an index outside the list as `Vector.set` does; `List.remove(xs, x)` is the list without its first element `==` to `x`. Both are O(n)
 - `..tail` after a comma spreads (cons): `[item, ..list]` is O(1), supports structural sharing. In a list literal the spread must be the last element (`list spread ".." must be the last element`), because cons cells make prepending O(1) and appending O(n). A list pattern may have elements after its `..` (List Destructuring). The spread must be a list, since the heads are consed onto it: an `Iter`, a range or any other collection is the error ``list spread `..` requires a list, got Iter<Int>``, whose help names `Iter.to_list` (`[heading, ..Iter.to_list(lines)]`). The struct-update spread (§7) must be *first* instead; the rules differ because a list's is about representation and a record's is about notation.
 - At a field or key of an update, a bare `..` tail is the list already there: `#{..account, log: [t, ..]}` puts `t` in front of the old `log` (§7 *Nested updates*). A missing map key starts from `[]`.
@@ -6437,7 +6474,7 @@ numbers = [1, 2, 3, 4, 5]
 
 #### List Operations
 
-`List`'s owner API is small: it carries only the ops that read or rebuild a `List`'s cons structure (`head`, `tail`, `concat`, `next_item`), the `Contains` impl (`contains?`), and the `Iter` protocol (`each_while`, `known_count`). **Every generic operation — transform, filter, reduce, sort, count, index access — is an `Iter` owner function** over any `Iter<T>`, and a `List` is an `Iter<T>`. The adapters are lazy and fuse; end a chain with `Iter.to_list()` to materialize a `List` back (one allocation, at the visible step):
+`List`'s owner API is small: it carries only the ops that read or rebuild a `List`'s cons structure (`head`, `tail`, `concat`, `next_item`), the `Contains` impl (`contains`), and the `Iter` protocol (`each_while`, `known_count`). **Every generic operation — transform, filter, reduce, sort, count, index access — is an `Iter` owner function** over any `Iter<T>`, and a `List` is an `Iter<T>`. The adapters are lazy and fuse; end a chain with `Iter.to_list()` to materialize a `List` back (one allocation, at the visible step):
 
 ```nomi
 names = ["Alice", "Bob"]
@@ -6464,7 +6501,7 @@ fn head(list: List<T>) -> Maybe<T>          // first element (cons-list idiom)
 fn tail(list: List<T>) -> Maybe<List<T>>    // all but the first
 fn concat(a: List<T>, b: List<T>) -> List<T>
 fn next_item(list: List<T>) -> Maybe<#(T, List<T>)> // head and tail together
-fn contains?(c: List<T>, x: T) -> Bool where T: Equatable // Contains impl; linear scan
+fn contains(c: List<T>, x: T) -> Bool where T: Equatable // Contains impl; linear scan
 ```
 
 Plus the `Iter` protocol — `each_while`, and `known_count` (O(1), read from the cached length). Everything else is generic and lives on `Iter`:
@@ -6474,7 +6511,7 @@ Iter.count(xs) // O(1) via known_count
 
 Iter.first(xs) / Iter.last(xs) / Iter.get(xs, i)
 
-Iter.empty?(xs) / Iter.not_empty?(xs)
+Iter.is_empty(xs) / !Iter.is_empty(xs)
 
 Iter.reverse(xs) // → List
 
@@ -6500,7 +6537,7 @@ Iter.scan(xs, f, from: start) / Iter.map_reduce(xs, fn acc = start, x -> #(out, 
 
 Iter.min(xs) / Iter.max(xs) / Iter.min_by(xs, key) / Iter.max_by(xs, key) / Iter.sum(xs)
 
-Iter.any?(xs, p) / Iter.all?(xs, p) / Iter.contains?(xs, x)
+Iter.any(xs, p) / Iter.all(xs, p) / Iter.contains(xs, x)
 
 Iter.sort(xs) / Iter.sort_by(xs, key) / Iter.sort_with(xs, cmp)
 
@@ -6529,7 +6566,7 @@ empty: Vector<Int> = #[]
 - Homogeneous — all elements must be the same type
 - Immutable — operations return new vectors
 - `Vector.get`, `Vector.push`, `Vector.set`, `Vector.concat`,
-  `Vector.length` and `Vector.contains?` (the `Contains` impl, a linear scan)
+  `Vector.length` and `Vector.contains` (the `Contains` impl, a linear scan)
   are container-specific operations. Converting is `Iter`'s
   job: `Iter.to_list(v)` and `Iter.to_vector(xs)`
 - Indexes start at 0. `Vector.get(v, i)` answers `None` for an index outside
@@ -6587,8 +6624,8 @@ empty: Set<String> = %[]
   with none, its binding needs an annotation
 - Homogeneous — all elements must be the same type
 - Immutable — operations return new sets
-- `Set.insert`, `Set.remove`, `Set.contains?` (the `Contains` impl, a hash
-  lookup), `Set.union`, `Set.intersection`, `Set.difference`, `Set.subset?`,
+- `Set.insert`, `Set.remove`, `Set.contains` (the `Contains` impl, a hash
+  lookup), `Set.union`, `Set.intersection`, `Set.difference`, `Set.is_subset`,
   and `Set.size` are container-specific operations
 - `a + b` is `Set.union(a, b)` and `a - b` is `Set.difference(a, b)`; both
   operands are sets, so one element is `s + %[x]`
@@ -6759,7 +6796,7 @@ fn merge_with(a: Map<K, V>, b: Map<K, V>, combine: (V, V) -> V) -> Map<K, V>   /
 fn update(m: Map<K, V>, key: K, default: V, f: (V) -> V) -> Map<K, V>   // f of the value, or of default when key is missing
 fn keys(m: Map<K, V>) -> List<K>
 fn values(m: Map<K, V>) -> List<V>
-fn contains?(c: Map<K, V>, x: K) -> Bool          // Contains<K> impl: x is a key
+fn contains(c: Map<K, V>, x: K) -> Bool          // Contains<K> impl: x is a key
 fn size(m: Map<K, V>) -> Int                       // O(1); the generic count is Iter.count
 fn map_next(m: Map<K, V>) -> Maybe<#(#(K, V), Map<K, V>)> // first entry and the rest
 
@@ -6782,7 +6819,7 @@ ages
 
 ### Range
 
-A comparable range, written with `..` (half-open) or `..=` (closed). Both forms require a left and right operand of the same `Comparable` type (see §32 Ranges). Unbounded ranges are integer-only and built with `Range.from(n)` / `Range.naturals()`. `Range<T>` implements `Iter<T>` when `T` also implements `Discrete`, so `Int` and `Codepoint` ranges work with `Iter` owner functions without allocating a list; ranges over successor-less types like `String`, `Float`, and `Decimal` are interval values for queries like `Range.contains?`.
+A comparable range, written with `..` (half-open) or `..=` (closed). Both forms require a left and right operand of the same `Comparable` type (see §32 Ranges). Unbounded ranges are integer-only and built with `Range.from(n)` / `Range.naturals()`. `Range<T>` implements `Iter<T>` when `T` also implements `Discrete`, so `Int` and `Codepoint` ranges work with `Iter` owner functions without allocating a list; ranges over successor-less types like `String`, `Float`, and `Decimal` are interval values for queries like `Range.contains`.
 
 ```nomi
 Iter.known_count(1..5) // Some(4)
@@ -6791,11 +6828,11 @@ Iter.known_count(1..=5) // Some(5)
 
 Iter.known_count(Range.from(1)) // None — unbounded
 
-Range.contains?(1..5, 3) // True
+Range.contains(1..5, 3) // True
 
-Range.contains?("a".."m", "h") // True
+Range.contains("a".."m", "h") // True
 
-Range.contains?(1.25d..=2.50d, 1.50d) // True
+Range.contains(1.25d..=2.50d, 1.50d) // True
 
 Iter.to_list(1..5) // [1, 2, 3, 4]
 
@@ -6814,14 +6851,14 @@ Range.from(1) |> Iter.take(5) |> Iter.to_list() // [1, 2, 3, 4, 5]
 #### Range functions (container-specific)
 
 ```nomi
-fn contains?(c: Range<T>, x: T) -> Bool    // Contains impl: two comparisons
-fn bounded?<T>(r: Range<T>) -> Bool
+fn contains(c: Range<T>, x: T) -> Bool    // Contains impl: two comparisons
+fn is_bounded<T>(r: Range<T>) -> Bool
 fn from(n: Int) -> Range<Int>              // unbounded ascending from n
 fn naturals() -> Range<Int>                // unbounded from 0
 fn step_by<T, S>(r: Range<T>, by: S) -> Iter<T> where T: Comparable and Steppable<S>   // down from the start when by moves it down
 ```
 
-Plus the `Iter` protocol for ranges whose endpoint type implements `Discrete`: `Iter.known_count(r)` reports `Some(n)` for bounded discrete ranges that can count steps and `None` for an unbounded one (the safe, non-consuming bounded count). Everything else is generic over iterables — materialize with `Iter.to_list(r)` (traps on an unbounded range, which is `Iter.infinite?`; bound with `Iter.take` first), count with `Iter.count(r)`.
+Plus the `Iter` protocol for ranges whose endpoint type implements `Discrete`: `Iter.known_count(r)` reports `Some(n)` for bounded discrete ranges that can count steps and `None` for an unbounded one (the safe, non-consuming bounded count). Everything else is generic over iterables — materialize with `Iter.to_list(r)` (traps on an unbounded range, which is `Iter.is_infinite`; bound with `Iter.take` first), count with `Iter.count(r)`.
 
 ### Iter Interface
 
@@ -6840,15 +6877,15 @@ interface Iter<T> {
 
     // True if this iterator never ends on its own, so a terminal that must
     // reach its end could never answer. False means it may end.
-    open fn infinite?(_collection: self) -> Bool {
+    open fn is_infinite(_collection: self) -> Bool {
         False
     }
 }
 ```
 
-`each_while` walks the collection and pushes each element to `yield`; returning `False` from `yield` asks the source to stop, and `each_while` itself answers `True` when the source ran out and `False` when a consumer stopped it. That single Bool is the whole early-termination mechanism: `Iter.take(3)` over an infinite source stops it by refusing a fourth element, and `find`/`any?`/`all?`/`first` stop at the first decisive one. Because `each_while` reads a value it never mutates, Nomi iterators are replayable. An `Iter<T>` is an ordinary value: a binding, a parameter or result, a struct field, a tuple or record part, a `Some`/`Ok` or enum payload, a list element and a closure capture can all hold one. Holding it runs nothing, and each consumer runs it from its start, so a field read twice with `Iter.to_list` yields the same list twice. Any source can enter a position declared `Iter<T>` — a `List`, `Vector`, `Set`, `Map`, `String`, `Bytes`, `Maybe`, range or a user type that implements `Iter` — and it keeps its own `known_count` there: `Iter.known_count(xs)` for an `xs: Iter<Int>` holding `[1, 2, 3]` is `Some(3)`. `List`, `Vector`, `Map`, `String` (via the grapheme iterator), and ranges over `Discrete` values all implement `Iter<T>` — so they feed the `Iter` owner functions directly. `List`/`Vector`/`Map`/`Set`/`Maybe` and bounded ranges whose element type can count steps override `known_count`; everything else inherits the `None` default.
+`each_while` walks the collection and pushes each element to `yield`; returning `False` from `yield` asks the source to stop, and `each_while` itself answers `True` when the source ran out and `False` when a consumer stopped it. That single Bool is the whole early-termination mechanism: `Iter.take(3)` over an infinite source stops it by refusing a fourth element, and `find`/`any`/`all`/`first` stop at the first decisive one. Because `each_while` reads a value it never mutates, Nomi iterators are replayable. An `Iter<T>` is an ordinary value: a binding, a parameter or result, a struct field, a tuple or record part, a `Some`/`Ok` or enum payload, a list element and a closure capture can all hold one. Holding it runs nothing, and each consumer runs it from its start, so a field read twice with `Iter.to_list` yields the same list twice. Any source can enter a position declared `Iter<T>` — a `List`, `Vector`, `Set`, `Map`, `String`, `Bytes`, `Maybe`, range or a user type that implements `Iter` — and it keeps its own `known_count` there: `Iter.known_count(xs)` for an `xs: Iter<Int>` holding `[1, 2, 3]` is `Some(3)`. `List`, `Vector`, `Map`, `String` (via the grapheme iterator), and ranges over `Discrete` values all implement `Iter<T>` — so they feed the `Iter` owner functions directly. `List`/`Vector`/`Map`/`Set`/`Maybe` and bounded ranges whose element type can count steps override `known_count`; everything else inherits the `None` default.
 
-**Infinite iterators.** `infinite?` says that an iterator never ends. `Iter.repeat`, `Iter.from`, `Iter.iterate` (whose step cannot `break`), `Range.from` and `Range.naturals` (an Int has no largest value, so they never end), `Range.step_by` of an unbounded range whose step moves, and `Iter.cycle` of a source that is infinite or knows a non-zero count answer `True`; a user type answers `False` unless its `impl Iter` writes `infinite?`. The adapters carry the answer when the pipeline is built, so it costs nothing per element:
+**Infinite iterators.** `is_infinite` says that an iterator never ends. `Iter.repeat`, `Iter.from`, `Iter.iterate` (whose step cannot `break`), `Range.from` and `Range.naturals` (an Int has no largest value, so they never end), `Range.step_by` of an unbounded range whose step moves, and `Iter.cycle` of a source that is infinite or knows a non-zero count answer `True`; a user type answers `False` unless its `impl Iter` writes `is_infinite`. The adapters carry the answer when the pipeline is built, so it costs nothing per element:
 
 | Adapter | Infinite when |
 |---|---|
@@ -6861,13 +6898,13 @@ interface Iter<T> {
 
 `filter` of an infinite source stays infinite even when nothing passes, since driving it to its end never finishes either way. `flat_map` is infinite only through its outer source: an inner iterator is not known until it runs. When in doubt the answer is `False`, so a pipeline that might end is never refused. `Iter.take(n)` also answers `known_count`: `n` over an infinite source, and the lesser of `n` and the source's count when it has one.
 
-A terminal that has to reach the end of its source asks `infinite?` before taking anything from it and traps on `True` (§17 *Traps, `Maybe` and `Result`*), naming the terminal the program called and the source that never ends, at the program's own line:
+A terminal that has to reach the end of its source asks `is_infinite` before taking anything from it and traps on `True` (§17 *Traps, `Maybe` and `Result`*), naming the terminal the program called and the source that never ends, at the program's own line:
 
 ```text
 line 3: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 ```
 
-Those terminals are `to_list`, `to_vector`, `to_set`, `to_map`, `count`, `last`, `reverse`, `flatten`, `transpose`, `permutations`, `combinations`, `sort`, `sort_by`, `sort_with`, `partition`, `group_by`, `frequencies`, `min`, `max`, `min_by`, `max_by`, `sum`, `String.join`, `Maybe.values`, `Result.partition`, `Task.spawn_all`, `Supervisor.spawn_all`, and `reduce`, `each` and `map_reduce` when their callback cannot `break`. The terminals that may stop early do not trap: `first`, `find`, `any?`, `all?`, `contains?`, `get`, `empty?`, `not_empty?`, `each_while`, `Maybe.collect`, `Result.collect`, and a `reduce`, `each` or `map_reduce` whose callback can `break`. An iterator that never ends without saying so (a user type that does not write `infinite?`, a `take_while` whose predicate never fails) still runs until it is stopped.
+Those terminals are `to_list`, `to_vector`, `to_set`, `to_map`, `count`, `last`, `reverse`, `flatten`, `transpose`, `permutations`, `combinations`, `sort`, `sort_by`, `sort_with`, `partition`, `group_by`, `frequencies`, `min`, `max`, `min_by`, `max_by`, `sum`, `String.join`, `Maybe.values`, `Result.partition`, `Task.spawn_all`, `Supervisor.spawn_all`, and `reduce`, `each` and `map_reduce` when their callback cannot `break`. The terminals that may stop early do not trap: `first`, `find`, `any`, `all`, `contains`, `get`, `is_empty`, `each_while`, `Maybe.collect`, `Result.collect`, and a `reduce`, `each` or `map_reduce` whose callback can `break`. An iterator that never ends without saying so (a user type that does not write `is_infinite`, a `take_while` whose predicate never fails) still runs until it is stopped.
 
 When the whole pipeline is written where the terminal is, the checker reports the trap as a compile error instead, with the same words, at the terminal and naming the source:
 
@@ -6920,13 +6957,13 @@ There are **no eager collection-adapter functions** (`List.map`, `Set.filter`, �
 
 ### `std/iter`
 
-The `std/iter` file hosts the `Iter<T>` interface and its owner functions. The protocol surface is only `each_while` (required) and the two `open` defaults `known_count` (`Maybe<Int>`; `None` unless a type stores its size) and `infinite?` (`Bool`; `False` unless the source never ends). Every generic iteration op lives on `Iter`, reached `Iter.X(...)`:
+The `std/iter` file hosts the `Iter<T>` interface and its owner functions. The protocol surface is only `each_while` (required) and the two `open` defaults `known_count` (`Maybe<Int>`; `None` unless a type stores its size) and `is_infinite` (`Bool`; `False` unless the source never ends). Every generic iteration op lives on `Iter`, reached `Iter.X(...)`:
 
 - **Adapters** (lazy, return `Iter<...>` — one closure over the upstream's push loop, allocated when the chain is built rather than rebuilt per element, so pipelines fuse): `map`/`filter`/`take`/`drop`/`take_while`/`drop_while`/`flat_map`/`zip`/`cycle`/`concat`/`with_index`/`chunks`/`chunk_by`.
-- **Terminals** (consume, produce a scalar): `reduce`/`find`/`each`/`any?`/`all?`/`contains?`/`empty?`/`not_empty?`/`first`/`last`/`get`/`count`/`min`/`max`/`min_by`/`max_by`/`sum`/`sort`/`sort_by`/`sort_with`/`partition`/`group_by`/`frequencies`.
+- **Terminals** (consume, produce a scalar): `reduce`/`find`/`each`/`any`/`all`/`contains`/`is_empty`/`first`/`last`/`get`/`count`/`min`/`max`/`min_by`/`max_by`/`sum`/`sort`/`sort_by`/`sort_with`/`partition`/`group_by`/`frequencies`.
 - **Materializers / constructors** (consume or seed): `to_list`/`to_vector`/`to_set`/`to_map`/`reverse`/`flatten`/`transpose`/`from`/`repeat`/`iterate`.
 
-Because they're owner functions, `Iter.map` / `Iter.reduce` are not dispatch calls — the protocol functions remain `Iter.each_while`, `Iter.known_count` and `Iter.infinite?`. `Iter.count` is O(1) on any source that stores or can compute its count (`List`/`Vector`/`Map`/`Set`/`Maybe`/bounded countable ranges, via `known_count`) and an O(n) fold otherwise; like every full-consuming terminal it traps on an infinite source (*Infinite iterators* above) — bound it with `Iter.take(n)` first.
+Because they're owner functions, `Iter.map` / `Iter.reduce` are not dispatch calls — the protocol functions remain `Iter.each_while`, `Iter.known_count` and `Iter.is_infinite`. `Iter.count` is O(1) on any source that stores or can compute its count (`List`/`Vector`/`Map`/`Set`/`Maybe`/bounded countable ranges, via `known_count`) and an O(n) fold otherwise; like every full-consuming terminal it traps on an infinite source (*Infinite iterators* above) — bound it with `Iter.take(n)` first.
 
 **Infinite constructors** (return iterators, consume nothing):
 
@@ -6966,11 +7003,10 @@ fn each(source: Iter<T>, f: (T) -> Unit) -> Unit
 fn find(source: Iter<T>, f: (T) -> Bool) -> Maybe<T>
 fn find_index(source: Iter<T>, f: (T) -> Bool) -> Maybe<Int>   // index of the first match; stops there
 fn find_map<T, U>(source: Iter<T>, f: (T) -> Maybe<U>) -> Maybe<U>   // the first Some f gives; stops there
-fn any?(source: Iter<T>, f: (T) -> Bool) -> Bool
-fn all?(source: Iter<T>, f: (T) -> Bool) -> Bool
-fn contains?<T>(source: Iter<T>, x: T) -> Bool where T: Equatable   // an element == x; stops at the first
-fn empty?(source: Iter<T>) -> Bool
-fn not_empty?(source: Iter<T>) -> Bool
+fn any(source: Iter<T>, f: (T) -> Bool) -> Bool
+fn all(source: Iter<T>, f: (T) -> Bool) -> Bool
+fn contains<T>(source: Iter<T>, x: T) -> Bool where T: Equatable   // an element == x; stops at the first
+fn is_empty(source: Iter<T>) -> Bool
 fn first(source: Iter<T>) -> Maybe<T>
 fn last(source: Iter<T>) -> Maybe<T>
 fn get(source: Iter<T>, index: Int) -> Maybe<T>   // O(index); None past the end
@@ -7047,7 +7083,7 @@ String.join([1, 2, 3], ", ") // type error: Iter<String> expected, got Iter<Int>
 
 This works for built-in iteration sources (`List`, `Vector`, `Map`, `String`, `Range`) and for any user-defined `Iter` impl — the unifier consults file-local impl element types first, then the package-wide stdlib registry.
 
-`break` and `continue` work in all `Iter` callbacks — same semantics as everywhere else (see §12). Short-circuit terminals (`find`, `any?`, `all?`, `empty?`, `first`) terminate on infinite sources when the predicate permits; full-consuming terminals (`count`, `reduce`, `last`, `sort`, `to_list`, …) trap on one that is `Iter.infinite?` and never finish on one that never ends without saying so — bound the source with `Iter.take(n)` first.
+`break` and `continue` work in all `Iter` callbacks — same semantics as everywhere else (see §12). Short-circuit terminals (`find`, `any`, `all`, `is_empty`, `first`) terminate on infinite sources when the predicate permits; full-consuming terminals (`count`, `reduce`, `last`, `sort`, `to_list`, …) trap on one that is `Iter.is_infinite` and never finish on one that never ends without saying so — bound the source with `Iter.take(n)` first.
 
 `Iter.zip` truncates to the shorter iterator:
 
@@ -7125,7 +7161,7 @@ Layer 1 covers the foundational primitives: `concurrent { }` blocks, `Task.spawn
 
 ### concurrent
 
-`concurrent` is a keyword that creates a structured-concurrency scope. It is a block expression (not a function call) — its value is the last expression in the block. Control flow inside the block is lambda-scoped: `return` / `try` / `break` / `continue` exit the block, not the enclosing function. Any non-normal exit cancels every task still running in the block before propagating outward. All tasks are guaranteed to complete (or be cancelled) before the block returns.
+`concurrent` is a keyword that creates a structured-concurrency scope. It is a block expression (not a function call) — its value is the last expression in the block. Control flow inside the block is lambda-scoped: `return`, `?`, `break` and `continue` exit the block, not the enclosing function. Any non-normal exit cancels every task still running in the block before propagating outward. All tasks are guaranteed to complete (or be cancelled) before the block returns.
 
 A failed `assert` or `refute` in the block's own body exits the block the same way, as `Err(AssertionFailure)`, so a block holding one must produce `Result<_, AssertionFailure>`; any other block value is a compile error at the assertion. Inside a test, a block that is the body's final value then fails the case with the assertion's report. A spawned task's body is a lambda, and an assertion in a lambda is a compile error: assert in a `fn` that returns `Result<_, AssertionFailure>`, spawn that, and the failure is the task's `Completed(Err(...))`, which the code that awaits it handles. This is Go's rule that a test fails only from its own goroutine (`t.FailNow` from another one is invalid) and Rust's, where a panic in a spawned thread reaches the test only through `join`.
 
@@ -7133,14 +7169,14 @@ A failed `assert` or `refute` in the block's own body exits the block the same w
 result = concurrent {
     user = Task.spawn(fn -> fetch_user(42))
     order = Task.spawn(fn -> fetch_order(101))
-    Ok(#(try Task.await(user), try Task.await(order)))
+    Ok(#(Task.await(user)?, Task.await(order)?))
 }
 // only reached when both tasks are done
 ```
 
 ### Task
 
-`Task<T>` is the opaque handle returned by `Task.spawn`. It carries a single type parameter — the body's return type. Errors-as-values via `Result<T, E>` are the universal Nomi idiom, so a fallible task body returns `Result<T, E>` and `try Task.await(t)` propagates errors the same way `try fetch_user(42)` does. Besides `Task.await`, a handle can be cancelled with `Task.cancel` and inspected with `Task.outcome` (see *Failures And Restarts* below).
+`Task<T>` is the opaque handle returned by `Task.spawn`. It carries a single type parameter — the body's return type. Errors-as-values via `Result<T, E>` are the universal Nomi idiom, so a fallible task body returns `Result<T, E>` and `Task.await(t)?` propagates errors the same way `fetch_user(42)?` does. Besides `Task.await`, a handle can be cancelled with `Task.cancel` and inspected with `Task.outcome` (see *Failures And Restarts* below).
 
 `Task<T>` lives in `std/tasks`; import it with `import std/tasks.Task`. Task operations are owner functions on `Task`: `Task.spawn(...)`, `Task.await(...)`, `Task.spawn_all(...)`, `Task.await_all(...)`, `Task.outcome(...)`, and `Task.cancel(...)`.
 
@@ -7167,11 +7203,11 @@ concurrent {
 
 ### Task.await
 
-`Task.await(task)` blocks until a task completes and returns its value (`T` from `Task<T>`). For a `Task<Result<T, E>>`, use `try Task.await(t)` to propagate errors:
+`Task.await(task)` blocks until a task completes and returns its value (`T` from `Task<T>`). For a `Task<Result<T, E>>`, use `Task.await(t)?` to propagate errors:
 
 ```nomi
-// try — propagate the task's Err, cancel siblings, exit the concurrent block with Err
-u = try Task.await(user)
+// ? propagates the task's Err, cancels siblings, exits the concurrent block with Err
+u = Task.await(user)?
 
 // case — handle the result explicitly, no cancellation
 u = case Task.await(user) {
@@ -7195,8 +7231,8 @@ concurrent {
     a = Task.spawn(fn -> fetch_user(42))
     b = Task.spawn(fn -> fetch_order(101))
 
-    // try propagates Err and cancels b as cleanup
-    u = try Task.await(a)
+    // propagates? Err and cancels b as cleanup
+    u = Task.await(a)?
 
     // case handles the error — b is not affected
     o = case Task.await(b) {
@@ -7212,8 +7248,8 @@ concurrent {
 
 Cancellation has two shapes; user code observes them differently.
 
-- **Internal cancellation** — the `concurrent { }` block exits non-normally (via `try`, `return`, `break`, or `continue`) and cancels every still-running sibling as cleanup. This is invisible to user code: the cancelled task's body just stops executing at the next safe point and its goroutine wrapper unwinds silently. There is no `finally` and no exception type — immutability means there's nothing to clean up at the value level.
-- **Ancestor cancellation** — the active app context fires because of an earlier `with App.context = Context.with_timeout(App.context, d)` override or because the embedder cancels the runtime root. Ancestor cancellation surfaces naturally through cancellation-aware operations: `timer.sleep`, `Sender.send` / `Receiver.receive`, and context-aware HTTP requests all `select` on the context's done channel and return an `Err` (or `None`) when the context fires. That outcome becomes the task body's return value — a normal task return — and `try Task.await(t)` propagates it through the concurrent block. Pure-compute code that never reads the context ignores deadlines and runs to completion, matching Go's behavior. The language guarantees cancellation is observed only at those cancellation-aware operations. A program must not depend on where, between two cancellation-aware operations, a cancelled task stops.
+- **Internal cancellation** — the `concurrent { }` block exits non-normally (via `?`, `return`, `break`, or `continue`) and cancels every still-running sibling as cleanup. This is invisible to user code: the cancelled task's body just stops executing at the next safe point and its goroutine wrapper unwinds silently. There is no `finally` and no exception type — immutability means there's nothing to clean up at the value level.
+- **Ancestor cancellation** — the active app context fires because of an earlier `with App.context = Context.with_timeout(App.context, d)` override or because the embedder cancels the runtime root. Ancestor cancellation surfaces naturally through cancellation-aware operations: `timer.sleep`, `Sender.send` / `Receiver.receive`, and context-aware HTTP requests all `select` on the context's done channel and return an `Err` (or `None`) when the context fires. That outcome becomes the task body's return value — a normal task return — and `Task.await(t)?` propagates it through the concurrent block. Pure-compute code that never reads the context ignores deadlines and runs to completion, matching Go's behavior. The language guarantees cancellation is observed only at those cancellation-aware operations. A program must not depend on where, between two cancellation-aware operations, a cancelled task stops.
 
 Put `with App.context = Context.with_timeout(App.context, d)` before a `concurrent` block to give the whole block a deadline:
 
@@ -7456,8 +7492,8 @@ Every concurrent task in Nomi is either owned by a `concurrent` block or by a su
 concurrent {
     user = Task.spawn(fn -> fetch_user(id))
     order = Task.spawn(fn -> fetch_order(id))
-    u = try Task.await(user)
-    o = try Task.await(order)
+    u = Task.await(user)?
+    o = Task.await(order)?
     Ok(build_response(u, o))
 }
 ```
@@ -7472,8 +7508,8 @@ concurrent {
         Iter.map(urls, fn url -> {
             Task.spawn(fn -> {
                 url
-                |> try fetch()
-                |> try parse()
+                |> fetch()?
+                |> parse()?
                 |> then &Sender.send(ch.sender, &1)
                 |> Result.map_err(fn _ -> "channel closed")
             })
@@ -7487,8 +7523,8 @@ concurrent {
                     break acc
 
                 Some(page) -> {
-                    count = try acc
-                    try database.save(db, page)
+                    count = acc?
+                    database.save(db, page)?
                     Ok(count + 1)
                 }
             }
@@ -7674,14 +7710,15 @@ A lambda of the program that faults while a std function runs it (`Iter.map(xs, 
 **Logical:**
 `and` `or` (keywords) `!` (negation)
 
-`and` and `or` short-circuit: the right operand runs only when the left does not decide the answer. `a and b` is `if a { b } else { False }`, and `a or b` is `if a { True } else { b }`. So the right operand may leave instead of answering: a block ending in `return`, `break` or `continue`, an `if` or `case` every arm of which leaves, a failing `try` or a trap. When it leaves, the expression has no value on that path, and its value is the left operand's on the other. `ok = ready? or { return Err("not ready") }` returns early when `ready?` is `False` and binds `ok` to `True` otherwise; `_ = n < limit or { break }` ends an `Iter` callback's iteration.
+`and` and `or` short-circuit: the right operand runs only when the left does not decide the answer. `a and b` is `if a { b } else { False }`, and `a or b` is `if a { True } else { b }`. So the right operand may leave instead of answering: a block ending in `return`, `break` or `continue`, an `if` or `case` every arm of which leaves, a failing `?` or a trap. When it leaves, the expression has no value on that path, and its value is the left operand's on the other. `ok = is_ready or { return Err("not ready") }` returns early when `is_ready` is `False` and binds `ok` to `True` otherwise; `_ = n < limit or { break }` ends an `Iter` callback's iteration.
 
 `&&` and `||` are not operators. `a && b` is a parse error at the `&&` that says to write `a and b`, and `a || b` is a parse error at the `||` that says to write `a or b`.
 
 **Other:**
 
 - `|>` — pipe
-- `try` — unwrap Result/Maybe (prefix keyword)
+- `?` (postfix): unwrap a Result or Maybe, or return its Err or None (§9)
+- `!` (postfix): unwrap a Result or Maybe, or trap (§5)
 - `=` — binding
 - `.` — member access
 - `+` — `Add` addition/concatenation
@@ -7784,7 +7821,7 @@ Batteries-included philosophy (like Go): minimize the need for third-party depen
 | `locale`, `plural`, `localize` | `Locale` with a ``Locale`pt-BR` `` typed literal, CLDR fallback chains and negotiation; `PluralCategory` and CLDR's cardinal and ordinal plural rules; `Localize` and `NumberParseError`, for the locale-aware `format`, `format_percent` and `parse_in` functions of `Int`, `Float` and `Decimal` and `String.join_list` (§41) |
 | `collation` | `Collator`, `Strength` and `CaseFirst`: ordering strings as a locale orders them (the Unicode Collation Algorithm with CLDR's tailorings) and their sort keys; `String.uppercase_in`, `lowercase_in` and `fold_case` are in `strings` (§41) |
 | `json`, `toml`, `dynamic` | `Json` with `ToJson`/`FromJson` and their derives, `Json.decode_as<T>(text) -> Result<T, Json.Error>` from JSON text to a typed value in one call (`Json.Error` is `Decode Json.DecodeError` or `Shape Json.ShapeError`) and `Json.encode_as<T>(value) -> String` back to compact JSON text, the `Toml` typed literal, `Dynamic` for untyped host data |
-| `regex` | `Regex`, with a `Regex"..."` typed literal. A `Regex` is a `Matcher`, so `String.contains?`, `String.find`, `String.find_all`, `String.split` and the other search functions take one; `String.captures` and `String.captures_all` take only a `Regex` and answer its capture groups; `Regex.replace_all` (`$1` expansion) is its own |
+| `regex` | `Regex`, with a `Regex"..."` typed literal. A `Regex` is a `Matcher`, so `String.contains`, `String.find`, `String.find_all`, `String.split` and the other search functions take one; `String.captures` and `String.captures_all` take only a `Regex` and answer its capture groups; `Regex.replace_all` (`$1` expansion) is its own |
 | `literals` | `Literal` and `Fragment`, for typed-literal authors (§16) |
 | `assertions`, `testing` | `AssertionFailure`, `Assertable`, `testing.check`, test `Clock` (§36) |
 | `compiler` | The compiler as a library: `check`, `run`, `hover` |
@@ -7795,7 +7832,7 @@ Not in the stdlib: math functions beyond the numeric types' own (no trigonometry
 
 `io.print(x)` and `io.write(x)` write `x`'s `Display` text to standard output, `print` with a newline after it; `io.inspect(x)` writes its `Debug` text and a newline. `io.eprint(x)` and `io.ewrite(x)` are `print` and `write` for standard error. Each call is one write: two tasks printing at once never interleave inside a line.
 
-`io.read_line() -> Result<Maybe<String>, io.Error>` reads the next line of standard input, without its `\n` and a `\r` before it. It answers `Ok(None)` at the end of the input, so a loop ends on `Ok(Some(line)) = io.read_line() else { break }` and a `try io.read_line()` does not treat the end as a failure. A last line with no newline is still a line. A line that is not UTF-8 is `Err(#io.Error.InvalidText{path: "<stdin>", offset})`, `offset` the byte offset of its first bad sequence within the line; the lines after it read as usual.
+`io.read_line() -> Result<Maybe<String>, io.Error>` reads the next line of standard input, without its `\n` and a `\r` before it. It answers `Ok(None)` at the end of the input, so a loop ends on `Ok(Some(line)) = io.read_line() else { break }` and a `io.read_line()?` does not treat the end as a failure. A last line with no newline is still a line. A line that is not UTF-8 is `Err(#io.Error.InvalidText{path: "<stdin>", offset})`, `offset` the byte offset of its first bad sequence within the line; the lines after it read as usual.
 
 The three standard streams are also values: `once` constants `io.stdin: Reader`, `io.stdout: Writer` and `io.stderr: Writer`, of the host types `io.Reader` and `io.Writer`, written with no parentheses (`Writer.print(io.stderr, "warning")`). A stream value names the stream outside the program and never changes; using it moves the stream on, and where a use goes is decided when it is made, so a value read before an `io.capture` began writes into the capture inside it. `Reader.read_line(r)` on standard input answers what `io.read_line()` answers and reads from the same buffer. A write to `io.stdout` lands in order with `io.print`'s. Inside `io.capture` the handles reach the capture as `io.print` and `io.read_line` do. A read of standard input that is waiting for input is a safe point: a task cancelled while it waits (`Task.cancel`, the teardown of its `concurrent` block, a supervisor drain) unwinds there at once, as one waiting on a channel does, and what arrives afterwards is answered to the next read, a partial line included.
 
@@ -7815,14 +7852,14 @@ A writer over a file is buffered: `Writer.flush(w)` sends what it holds on, and 
 - `fs.open(path) -> Result<Reader, io.Error>` and `fs.create(path, mode: .Replace) -> Result<Writer, io.Error>` open a file as a stream. `fs.with_reader(path, body)` opens it, calls `body: (Reader) -> Result<T, io.Error>` and closes the reader however `body` ends. `fs.with_writer(path, mode: .Replace, body)` creates it and calls `body: (Writer) -> Result<T, io.Error>`; after an `Ok` it closes the writer and answers a failed close as its error, and after an `Err` or a trap it gives the write up, so an atomic write leaves the old file. `body` is the last parameter, so a lambda written last routes to it whether or not `mode` is named before it (§5, *Lambdas at Call Sites*).
 - `fs.open_file(path, access: Access = .Read) -> Result<io.File, io.Error>` opens a file for reads and writes at a position. `Access` is `Read` (a write is `PermissionDenied`), `ReadWrite` (the file must exist) or `Create` (made empty when missing, kept when not). An `io.File` is not a stream: it has no buffer, every call is one operation on the file, and a write is in the file when the call returns. `File.read(f, max: 65536)` and `File.write(f, data)` start at the file's position and move it past what they read or wrote; `File.read_at(f, position, max)` and `File.write_at(f, position, data)` name their own and leave it; `File.seek(f, position)`, `File.position(f)`, `File.size(f)` and `File.truncate(f, size)` move, read and change it, all `-> Result<_, io.Error>`. A read at or past the end is `Ok(None)`, and a write past the end fills the gap with zero bytes. `File.close` closes it, after which every call is `Closed`; `fs.with_file(path, access: .Read, body)` opens it, calls `body: (io.File) -> Result<T, io.Error>` and closes it however `body` ends, answering a failed close after an `Ok`.
 - `fs.list(dir) -> Result<List<Entry>, io.Error>` is a directory's entries sorted by name, each an `Entry {path, name, kind}` whose `path` is `dir` and `name` joined with `/` and whose `kind` is a `Kind` (`File`, `Directory`, `Symlink`, `Other`). A name that is not UTF-8 fails the listing with `InvalidPath`, naming the entry with U+FFFD in place of each bad sequence. A symlink is listed as `Symlink` whatever it points to. `fs.create_dir(path, parents: False)` makes a directory; with `parents: True` it makes the missing ones above it and is content when the directory exists. `fs.remove(path)` removes a file, a symlink or an empty directory (`DirectoryNotEmpty` otherwise), `fs.remove_all(path)` removes a tree, following no symlink in it, and is `Ok` when nothing is there, `fs.rename(from, to)` replaces a file at `to` and moves a symlink rather than what it points to, and `fs.copy(from, to)` copies a file over `to`, reading through a symlink at `from`.
-- `fs.walk(root) -> Iter<Result<Entry, io.Error>>` is every entry under `root`, depth first: each directory's entries in name order, a directory's own entries right after it. It follows no symlink. Each run lists the directories again; a directory that cannot be listed is an `Err` item where its entries would be and the walk goes on, and a name that is not UTF-8 is an `InvalidPath` item. `fs.glob(pattern) -> Result<List<String>, io.Error>` is the paths that match `pattern` by `path.match?`'s rule (`*` within a name, `?`, `[set]`, a `**` name for any number of directories, a name starting with `.` only for a pattern name starting with `.`), sorted: the entries `fs.walk` finds under the longest leading part of the pattern with no wildcard, no deeper than the pattern reaches when it has no `**`. A pattern with no wildcard answers itself when something is at it, and nothing under a missing directory is `Ok([])`.
-- `fs.metadata(path) -> Result<Metadata, io.Error>` follows symlinks and answers `Metadata {kind, size, modified: Instant, mode}`; `fs.link_metadata(path)` describes a symlink as itself (`kind: Symlink`, the size of its target's text). `fs.create_symlink(path, target)` makes a symlink at `path` to `target` as written, which need not exist (a relative target is resolved from the link's directory when followed), `fs.read_link(path) -> Result<String, io.Error>` is that target (`Other` with code `EINVAL` for anything else), and `fs.set_mode(path, mode)` sets the permission bits, 0 to `0o777` (`Other` with `EINVAL` outside), following a symlink. Reads, writes, `metadata` and `exists?` follow symlinks; a path through more than 40 is `Other` with code `ELOOP`. `fs.exists?(path) -> Result<Bool, io.Error>` is `Ok(False)` for `NotFound` alone, since a refusal is not absence.
+- `fs.walk(root) -> Iter<Result<Entry, io.Error>>` is every entry under `root`, depth first: each directory's entries in name order, a directory's own entries right after it. It follows no symlink. Each run lists the directories again; a directory that cannot be listed is an `Err` item where its entries would be and the walk goes on, and a name that is not UTF-8 is an `InvalidPath` item. `fs.glob(pattern) -> Result<List<String>, io.Error>` is the paths that match `pattern` by `path.matches`'s rule (`*` within a name, `?`, `[set]`, a `**` name for any number of directories, a name starting with `.` only for a pattern name starting with `.`), sorted: the entries `fs.walk` finds under the longest leading part of the pattern with no wildcard, no deeper than the pattern reaches when it has no `**`. A pattern with no wildcard answers itself when something is at it, and nothing under a missing directory is `Ok([])`.
+- `fs.metadata(path) -> Result<Metadata, io.Error>` follows symlinks and answers `Metadata {kind, size, modified: Instant, mode}`; `fs.link_metadata(path)` describes a symlink as itself (`kind: Symlink`, the size of its target's text). `fs.create_symlink(path, target)` makes a symlink at `path` to `target` as written, which need not exist (a relative target is resolved from the link's directory when followed), `fs.read_link(path) -> Result<String, io.Error>` is that target (`Other` with code `EINVAL` for anything else), and `fs.set_mode(path, mode)` sets the permission bits, 0 to `0o777` (`Other` with `EINVAL` outside), following a symlink. Reads, writes, `metadata` and `exists` follow symlinks; a path through more than 40 is `Other` with code `ELOOP`. `fs.exists(path) -> Result<Bool, io.Error>` is `Ok(False)` for `NotFound` alone, since a refusal is not absence.
 - `fs.temp_dir() -> String` is where temporary directories go, and `fs.with_temp_dir(body)` makes a fresh one, calls `body: (String) -> Result<T, io.Error>` with its path, and removes it and everything in it however `body` ends. A `wasip1/wasm` module reaches only the directories its runtime preopens, so its temporary directory is the first of `TMPDIR`, `/tmp` and the working directory that it can reach; with none, `fs.temp_dir()` answers `/tmp` and `fs.with_temp_dir` answers `Err(#io.Error.Unsupported{operation: "fs.with_temp_dir", target: "wasip1/wasm with no preopened directory (TMPDIR, /tmp or the working directory)"})` without calling `body`.
 - `fs.within(dir, body)` calls `body: () -> Result<T, io.Error>` with every std/fs call in it, and in the tasks it starts, confined to the directory `dir` (`NotFound` or `NotADirectory` when `dir` is not one). Inside, a relative path is under `dir`, an absolute path must be under it, and `fs.current_dir()` answers `dir` made absolute. A path that leads outside `dir`, by `..` or through a symlink, and any absolute symlink, is `InvalidPath` with the reason `the path leads outside the directory fs.within confines calls to`, and reaches nothing. `fs.with_temp_dir` inside is `Unsupported {operation: "fs.with_temp_dir", target: "fs.within"}`. A `within` inside another confines further. On the operating system's file system it is Go's `os.Root`, which resolves each name under the directory as it opens it, so a symlink changed during the call cannot lead out either.
 
 The functions reach the file system the running call is given. A native program and a `wasip1/wasm` module reach the operating system's (under WASI, the directories the runner opens for it). A `js/wasm` module reaches one in memory, whose working directory is `/work`: empty under Go's Node loader, and seeded by `run`'s `files` option in the browser (§25, *Web pages*). Inside `fs_testing.run` (§36) every call reaches that call's sandbox. Tasks reach the file system of the frame they were started on.
 
-`std/path` reads paths as text and never touches the file system, so a typed literal's handler may call it. A path uses `/` on every operating system; on Windows std/fs accepts `\` too and answers `/`, and a drive is written `C:/Users`. `path.join(base, name)` and `path.join_all(parts)` join with `/` and clean; `path.clean(p)` is Go's `path.Clean` (repeated `/`s, `.` and `..` resolved by reading the text, `"."` for an empty path); `path.parent(p) -> Maybe<String>`, `path.base(p)`, `path.extension(p) -> Maybe<String>` (`Some("gz")` for `log.tar.gz`, `None` for `.bashrc`) and `path.stem(p)` take a path apart; `path.absolute?(p)` is a leading `/` or a drive; `path.relative(from, to) -> Maybe<String>` is the path from one directory to another; and `path.match?(pattern, p)` matches a glob a name at a time, `*` and `?` within a name, `[a-z]` and `[!abc]` sets, `**` any number of names, a name starting with `.` only by a pattern name starting with `.`.
+`std/path` reads paths as text and never touches the file system, so a typed literal's handler may call it. A path uses `/` on every operating system; on Windows std/fs accepts `\` too and answers `/`, and a drive is written `C:/Users`. `path.join(base, name)` and `path.join_all(parts)` join with `/` and clean; `path.clean(p)` is Go's `path.Clean` (repeated `/`s, `.` and `..` resolved by reading the text, `"."` for an empty path); `path.parent(p) -> Maybe<String>`, `path.base(p)`, `path.extension(p) -> Maybe<String>` (`Some("gz")` for `log.tar.gz`, `None` for `.bashrc`) and `path.stem(p)` take a path apart; `path.is_absolute(p)` is a leading `/` or a drive; `path.relative(from, to) -> Maybe<String>` is the path from one directory to another; and `path.matches(pattern, p)` matches a glob a name at a time, `*` and `?` within a name, `[a-z]` and `[!abc]` sets, `**` any number of names, a name starting with `.` only by a pattern name starting with `.`.
 
 `std/hash` computes cryptographic hashes of bytes: `hash.sha256(data: Bytes) -> Bytes` is the 32-byte SHA-256 digest (FIPS 180-4), and `hash.sha256_hex(data: Bytes) -> String` the same as the 64 lowercase hexadecimal digits `sha256sum` prints. Text is hashed as its UTF-8 bytes, `hash.sha256_hex(String.to_bytes("abc"))`. Both are pure, so a typed literal's handler may call them.
 
@@ -8131,7 +8168,7 @@ fn main() -> Result<Unit, String> {
 
 prints `error: config file not found` to stderr and exits 1.
 
-To choose the exit status, `main` returns std/process's `Exit`, a struct with the fields `code: Int = 1` and `message: String = ""`, in its `Err`. A `main` declared `-> Result<Unit, Exit>` that returns `Err(e)` prints `e.message` and a newline to stderr when it is not empty, with no `error: ` before it, and exits with `e.code`; an `Exit` with code 0 exits 0, its message printed all the same. A code outside 0 to 255 is a trap, `exit code 300 is outside 0 to 255`, and exits 1. The same holds for an entry boot declared `-> Result<App, Exit>` that returns `Err`: main does not run and the program exits with the code. Before the program exits, supervised tasks drain and boot's deferred calls run, as when `main` returns `Ok`, so the message prints after them. Only std's `Exit` does this: a program's own type named `Exit` is an ordinary error and prints with `error: `. There is no function that exits on the spot; returning `Exit` through `try` ends the program from anywhere `main` calls. A test checks an exit as a value: `assert main() == Err(#Exit{code: 2, message: "usage: count <file>"})`.
+To choose the exit status, `main` returns std/process's `Exit`, a struct with the fields `code: Int = 1` and `message: String = ""`, in its `Err`. A `main` declared `-> Result<Unit, Exit>` that returns `Err(e)` prints `e.message` and a newline to stderr when it is not empty, with no `error: ` before it, and exits with `e.code`; an `Exit` with code 0 exits 0, its message printed all the same. A code outside 0 to 255 is a trap, `exit code 300 is outside 0 to 255`, and exits 1. The same holds for an entry boot declared `-> Result<App, Exit>` that returns `Err`: main does not run and the program exits with the code. Before the program exits, supervised tasks drain and boot's deferred calls run, as when `main` returns `Ok`, so the message prints after them. Only std's `Exit` does this: a program's own type named `Exit` is an ordinary error and prints with `error: `. There is no function that exits on the spot; returning `Exit` through `?` ends the program from anywhere `main` calls. A test checks an exit as a value: `assert main() == Err(#Exit{code: 2, message: "usage: count <file>"})`.
 
 ```
 import std/process.Exit
@@ -8226,7 +8263,7 @@ for any error type `E`. A boot that needs no startup input takes no parameter.
 Boot builds the application value, an ordinary struct, and returns it in `Ok`,
 or returns `Err` when the program cannot start. A boot that cannot fail still
 returns a `Result`, so adding a step that can fail never changes its
-signature, and `try` works in its body as in any function that returns a
+signature, and `?` works in its body as in any function that returns a
 `Result`. The struct name is not reserved, and no interface implementation is
 required. The struct in the `Ok` of an entry boot of the project is an
 *application type*. It may declare at most one top-level field of
@@ -8304,7 +8341,7 @@ meaning.
 replacement lasts from that line to the end of the enclosing block, the extent
 a `defer` registered on the same line would have, and it reaches every
 function called in that extent. However the block exits (reaching its end,
-`return`, `try`, or a failure), the previous value comes back. The value must
+`return`, `?`, or a failure), the previous value comes back. The value must
 have the field's declared type, and a `.Variant` value resolves against it. A
 struct-literal value needs no parentheses: `with App.store = #FakeStore{}`.
 
@@ -8419,7 +8456,7 @@ stderr and exit with status 1, the text being `Display.to_string(e)` when `e`'s
 type implements `Display` and `Debug.inspect(e)` otherwise. A program with
 exported functions answers that error in place of the booted program (§5). In
 a `group`, a boot that returns `Err` fails each test it serves before the
-test's body runs, with the report of a `try` that ended the test early: the
+test's body runs, with the report of a `?` that ended the test early: the
 `boot` line, and the `Err` it returned (§36). A trap in boot is a fault, as a
 trap anywhere is.
 
@@ -8439,7 +8476,7 @@ fn name_from(args: List<String>) -> Result<String, String> {
 
 fn boot(startup: Startup) -> Result<App, String> {
     defer io.print("boot cleanup")
-    name = try name_from(startup.args)
+    name = name_from(startup.args)?
     Ok(#App{name})
 }
 ```
@@ -8574,7 +8611,7 @@ Structural equality everywhere. `==` compares values deeply, not references.
 #(1, "hello") == #(1, "hello") // True
 ```
 
-**NaN equality is reflexive.** IEEE 754 says `NaN != NaN`, but Nomi's `==` is reflexive on `Float` so that pattern matching, `Maybe`/`Result` equality, and structural equality on containers all behave consistently — `nan == nan` is `True`, and `Some(nan) == Some(nan)` is `True`. This deviates from IEEE 754 in `==` only; the underlying Float64 representation and arithmetic are unchanged. To test for NaN-ness specifically, use `Float.nan?(x)`. `==` on `Float` compares every bit, so a computed result rarely equals a written one exactly (`Float.pow(8.0, 4.0 / 3.0)` is `15.999999999999998`); `Float.equal_within?(a, b, tolerance)` compares within an absolute tolerance the caller picks, is `False` when either operand is NaN, and traps on a negative or NaN tolerance.
+**NaN equality is reflexive.** IEEE 754 says `NaN != NaN`, but Nomi's `==` is reflexive on `Float` so that pattern matching, `Maybe`/`Result` equality, and structural equality on containers all behave consistently — `nan == nan` is `True`, and `Some(nan) == Some(nan)` is `True`. This deviates from IEEE 754 in `==` only; the underlying Float64 representation and arithmetic are unchanged. To test for NaN-ness specifically, use `Float.is_nan(x)`. `==` on `Float` compares every bit, so a computed result rarely equals a written one exactly (`Float.pow(8.0, 4.0 / 3.0)` is `15.999999999999998`); `Float.equal_within(a, b, tolerance)` compares within an absolute tolerance the caller picks, is `False` when either operand is NaN, and traps on a negative or NaN tolerance.
 
 **Functions and Iters cannot be compared.** Using `==` or `!=` on a function or an `Iter<T>` is a compiler error: a function's only identity is its closure, and an `Iter` is a function over its source, so comparing two would either compare closures or run both sources. A value that holds one — a struct field, a tuple or record part, a list element, a `Maybe`/`Result` or enum payload — is also incomparable, and `==` on it is a compiler error naming the part (`` `==` cannot compare `Feed`: it holds `Iter<Int>`, and an Iter has no equality ``). A struct or enum with its own `impl Equatable` compares through that impl, so write one to compare such a type by its other fields; to compare an Iter's elements, materialize it with `Iter.to_list` first. A `Set` finds its elements and a `Map` its keys by equality, so such a value cannot be either: building a `Set` or `Map` over one (`%[it]`, `%{f => 1}`) is a compiler error at the expression that builds it (`` `Iter<Int>` cannot be a Set element: an Iter has no equality or hashing ``).
 
@@ -8598,7 +8635,7 @@ a == a
 
 ### Custom equality via `impl Equatable`
 
-`==` on a type *without* an `impl Equatable` block uses the structural fallback above — no declaration needed. A hand-written `impl Equatable` block **overrides** the structural default: `==` / `!=` on a struct type with a registered `Equatable.equal?` route through that impl. That's how `std/calendar`'s `OffsetDateTime` / `DateTime` get instant-only equality (same moment in two zones is `==`; the zone is display metadata, not identity — see §39). Primitives keep the direct-comparison path and never dispatch.
+`==` on a type *without* an `impl Equatable` block uses the structural fallback above — no declaration needed. A hand-written `impl Equatable` block **overrides** the structural default: `==` / `!=` on a struct type with a registered `Equatable.equal` route through that impl. That's how `std/calendar`'s `OffsetDateTime` / `DateTime` get instant-only equality (same moment in two zones is `==`; the zone is display metadata, not identity — see §39). Primitives keep the direct-comparison path and never dispatch.
 
 The override holds wherever the value sits. `==` on a container, a tuple, or a struct or enum whose own `Equatable` is derived or absent compares each nested value of such a type through its impl (as a derived impl's field-by-field `==` does; Rust's derived `PartialEq` is the same rule), and a `Map` key or `Set` element matches the same way (see `Map<K, V>` in the collections list for how the bucket is chosen). So `[a] == [b]`, `Some(a) == Some(b)`, `%[a, b]` and `Map.get(%{a => 1}, b)` all agree with `a == b`.
 
@@ -8622,7 +8659,7 @@ struct Point {
 // help: add `derive Comparable` to `Point` or write an `impl Comparable for Point` block
 ```
 
-Add `derive Comparable` (field-by-field lexicographic, §38.1) or a hand-written `Comparable.compare` function and the operators work, routed through `Comparable.compare`. The stdlib declares `Comparable` for the naturally-ordered types — `Int`, `Float`, `Decimal`, `String`, `Bool`, `List` (lexicographic), `Duration`, and the `std/calendar` ladder — while `Map` is deliberately non-`Comparable` (no natural total order) and opaque `Instant` exposes `Instant.before?` instead. A **tuple** is `Comparable` when its elements are, lexicographically (§13): its order is its positions, which a reader sees at every use, so it has none of a struct's field-order hazard. An **anonymous struct** (`#{x: 1} < #{x: 2}`) is a compile-time error here, and unrecoverably so: there is no declaration to attach an impl (or `derive Comparable`) to, so the diagnostic reads `no impl of `Comparable` for `#{x: Int}` … anonymous struct types cannot implement `Comparable` rather than suggesting a fix. (Equality is unaffected — `#{x: 1} == #{x: 1}` works via the structural fallback.) This is Python's line (positional containers compare, records don't), and the opt-in posture matches Rust/Haskell; OCaml/Erlang-style universal compare is a known footgun Nomi declines.
+Add `derive Comparable` (field-by-field lexicographic, §38.1) or a hand-written `Comparable.compare` function and the operators work, routed through `Comparable.compare`. The stdlib declares `Comparable` for the naturally-ordered types — `Int`, `Float`, `Decimal`, `String`, `Bool`, `List` (lexicographic), `Duration`, and the `std/calendar` ladder — while `Map` is deliberately non-`Comparable` (no natural total order) and opaque `Instant` exposes `Instant.is_before` instead. A **tuple** is `Comparable` when its elements are, lexicographically (§13): its order is its positions, which a reader sees at every use, so it has none of a struct's field-order hazard. An **anonymous struct** (`#{x: 1} < #{x: 2}`) is a compile-time error here, and unrecoverably so: there is no declaration to attach an impl (or `derive Comparable`) to, so the diagnostic reads `no impl of `Comparable` for `#{x: Int}` … anonymous struct types cannot implement `Comparable` rather than suggesting a fix. (Equality is unaffected — `#{x: 1} == #{x: 1}` works via the structural fallback.) This is Python's line (positional containers compare, records don't), and the opt-in posture matches Rust/Haskell; OCaml/Erlang-style universal compare is a known footgun Nomi declines.
 
 ## 31. Module & Dependency Management
 
@@ -8984,11 +9021,11 @@ Float.negative_infinity() // -Inf
 Tested via predicates:
 
 ```nomi
-Float.nan?(x) // True if x is NaN
+Float.is_nan(x) // True if x is NaN
 
-Float.infinite?(x) // True if x is +Infinity or -Infinity
+Float.is_infinite(x) // True if x is +Infinity or -Infinity
 
-Float.finite?(x) // True if x is a real number — not NaN, not ±Infinity
+Float.is_finite(x) // True if x is a real number — not NaN, not ±Infinity
 ```
 
 Float division by zero **does not error** — it produces the IEEE 754 value:
@@ -9016,7 +9053,7 @@ NaN and ±Infinity propagate through arithmetic and through the rounding helpers
   either infinity is `+Inf`, and the abs of NaN is NaN.
 - `Float.sign` is 0 for both zeros, and 0 for NaN too: NaN is neither less
   than nor greater than zero, and no `Float` function traps on a NaN operand.
-  Check `Float.nan?` first where NaN must be told apart from zero.
+  Check `Float.is_nan` first where NaN must be told apart from zero.
 - `Float.min` and `Float.max` are IEEE 754-2019's `minimum` and `maximum`:
   NaN if either operand is NaN, and `-0.0` is the lesser zero, so
   `Float.min(0.0, -0.0)` is `-0.0` and `Float.max(-0.0, 0.0)` is `0.0`. For
@@ -9029,7 +9066,7 @@ three are forced, so this is a documented consequence rather than a wart to file
 
 | | Behaviour | On NaN |
 |---|---|---|
-| `==` / `!=`, `Equatable.equal?` | **reflexive** | `nan == nan` is `True` |
+| `==` / `!=`, `Equatable.equal` | **reflexive** | `nan == nan` is `True` |
 | `Comparable.compare` | **a total order**, NaN at the top | `compare(nan, nan)` is `Equal` |
 | `<` `<=` `>` `>=` | **IEEE** | `nan <= nan` is `False` |
 
@@ -9085,18 +9122,18 @@ opaque struct Range<T> where T: Comparable {
 }
 ```
 
-`end` is `None` only when the value is built via `Range.from(N)` or `Range.naturals()`; in that case `inclusive` carries no meaning and is canonically `False`. `Range<T>` implements `Iter<T>` when `T` implements `Discrete`, because iteration needs a successor operation. Bounded discrete ranges terminate; unbounded integer ranges don't (they are `Iter.infinite?`, and a terminal that must reach their end traps), so bound them with `Iter.take(N)` downstream — `Range.from(1) |> Iter.take(10) |> Iter.to_list()`. Non-discrete ranges are interval values: use `Range.contains?("a".."m", "h")`, `Range.bounded?(0.0..=1.0)`, `Range.contains?(1.25d..=2.50d, 1.50d)`, and similar queries.
+`end` is `None` only when the value is built via `Range.from(N)` or `Range.naturals()`; in that case `inclusive` carries no meaning and is canonically `False`. `Range<T>` implements `Iter<T>` when `T` implements `Discrete`, because iteration needs a successor operation. Bounded discrete ranges terminate; unbounded integer ranges don't (they are `Iter.is_infinite`, and a terminal that must reach their end traps), so bound them with `Iter.take(N)` downstream — `Range.from(1) |> Iter.take(10) |> Iter.to_list()`. Non-discrete ranges are interval values: use `Range.contains("a".."m", "h")`, `Range.is_bounded(0.0..=1.0)`, `Range.contains(1.25d..=2.50d, 1.50d)`, and similar queries.
 
 Container-specific functions (`std/ranges`):
 
 ```nomi
 fn from(n: Int) -> Range<Int>              // unbounded ascending from n
 fn naturals() -> Range<Int>                // unbounded ascending from 0
-fn contains?(c: Range<T>, x: T) -> Bool    // Contains impl
-fn bounded?<T>(r: Range<T>) -> Bool
+fn contains(c: Range<T>, x: T) -> Bool    // Contains impl
+fn is_bounded<T>(r: Range<T>) -> Bool
 ```
 
-Plus the `Iter` protocol for ranges whose endpoint type implements `Discrete` — `Iter.known_count(r)` is `Some(n)` for bounded discrete ranges that can count steps, `None` for an unbounded one (the safe bounded count). Generic ops are `Iter` owner functions: `Iter.to_list(r)` (traps on unbounded, which is `Iter.infinite?`; bound with `Iter.take` first), `Iter.count(r)`.
+Plus the `Iter` protocol for ranges whose endpoint type implements `Discrete` — `Iter.known_count(r)` is `Some(n)` for bounded discrete ranges that can count steps, `None` for an unbounded one (the safe bounded count). Generic ops are `Iter` owner functions: `Iter.to_list(r)` (traps on unbounded, which is `Iter.is_infinite`; bound with `Iter.take` first), `Iter.count(r)`.
 
 Range operator precedence sits above pipes and below arithmetic — `1+2..5+6` groups as `(1+2)..(5+6)`. Pipe precedence sits above comparison, so `xs |> Iter.to_list() == [1, 2, 3]` groups as `(xs |> Iter.to_list()) == [1, 2, 3]`; range comparisons still group naturally as `(1..5) == (1..5)`. Range operands must have the same `Comparable` type.
 
@@ -9104,7 +9141,7 @@ Range operator precedence sits above pipes and below arithmetic — `1+2..5+6` g
 
 Braces `{ }` form block expressions. The last expression in a block is its value. This is consistent with function bodies, `case` branches, and `if/else` — all of which are already blocks.
 
-Expressions are separated by newlines. Semicolons are supported but not required — the compiler inserts them at newlines (like Go). Explicit semicolons allow multiple expressions on one line: `{ try database.save(db, page); count + 1 }`. The formatter normalizes multi-expression blocks to use newlines.
+Expressions are separated by newlines. Semicolons are supported but not required — the compiler inserts them at newlines (like Go). Explicit semicolons allow multiple expressions on one line: `{ database.save(db, page)?; count + 1 }`. The formatter normalizes multi-expression blocks to use newlines.
 
 A newline ends an expression only where the expression could end. A line that starts with an operator no expression can start with, `|>`, a comparison (`==`, `!=`, `<`, `<=`, `>`, `>=`), `and` or `or`, continues the expression on the line above, so a long comparison or condition breaks before its operator:
 
@@ -9114,11 +9151,11 @@ test "a long comparison" {
         == "Ingrid, you are the 22nd customer we serve today. Thank you!"
 }
 
-fn rectangle?(grid: Grid, top: Int, left: Int, bottom: Int, right: Int) -> Bool {
+fn is_rectangle(grid: Grid, top: Int, left: Int, bottom: Int, right: Int) -> Bool {
     bottom > top
         and right > left
-        and corners_meet?(grid, top, left, bottom, right)
-        and sides_whole?(grid, top, left, bottom, right)
+        and corners_meet(grid, top, left, bottom, right)
+        and has_whole_sides(grid, top, left, bottom, right)
 }
 ```
 
@@ -9538,7 +9575,7 @@ after its body and its owned work:
 ```nomi
 group "store" {
     setup {
-        db = try sqlite.open("tasks.tsv")
+        db = sqlite.open("tasks.tsv")?
         defer sqlite.close(db)
         db
     }
@@ -9565,8 +9602,8 @@ Assertions are language forms, not functions:
 
 ```nomi
 test "membership" {
-    assert Set.contains?(roles, "admin")
-    refute Set.contains?(roles, "banned")
+    assert Set.contains(roles, "admin")
+    refute Set.contains(roles, "banned")
 }
 ```
 
@@ -9654,10 +9691,10 @@ whole pipeline is the assertion subject:
 
 ```nomi
 assert "Ada Lovelace"
-    |> String.contains?("Ada")
+    |> String.contains("Ada")
 
 refute "Grace Hopper"
-    |> String.contains?("Ada")
+    |> String.contains("Ada")
 ```
 
 `assert expr` and `refute expr` propagate `AssertionFailure` to the nearest
@@ -9697,11 +9734,11 @@ assert [left, right] = pair
 assert Err(Error.InvalidFormat(reason)) = Date"not-a-date"
 ```
 
-In tests, use `try` when a fallible value is setup for the rest of the test.
-The test runner reports the `try` source and returned value if setup exits
+In tests, use `?` when a fallible value is setup for the rest of the test.
+The test runner reports the `?`'s source and returned value if setup exits
 early. Use a pattern assertion when the returned shape is itself part of the
 test's claim, such as `assert Err(Error.InvalidFormat(_)) = Date.parse(text)`.
-A `try` or an assertion in a `group`'s `setup` block behaves the same
+A `?` or an assertion in a `group`'s `setup` block behaves the same
 way: the setup runs inside each case it serves, so an early exit there fails
 that case with the same report, and none of the case's body runs.
 
@@ -9719,7 +9756,7 @@ test "determines palindromes" {
     cases = [#("abba", True), #("abc", False), #("x", True)]
 
     subtests cases, #(line, known_palindrome) {
-        assert palindrome?(line) == known_palindrome
+        assert is_palindrome(line) == known_palindrome
     }
 }
 ```
@@ -9736,11 +9773,11 @@ one row). Were the second row above `#("abc", True)`, the test would report:
 ```text
 FAIL palindrome_test.nomi :: determines palindromes
   subtest #("abc", True): line 5: assertion failed
-    assert palindrome?(line) == known_palindrome
+    assert is_palindrome(line) == known_palindrome
     values:
       line
         = "abc"
-      palindrome?(line)
+      is_palindrome(line)
         = False
       known_palindrome
         = True
@@ -9752,7 +9789,7 @@ row, as it fails a test body, so a row may end with a helper that asserts:
 
 ```nomi
 fn check_row(line: String, known_palindrome: Bool) -> Result<Unit, AssertionFailure> {
-    assert palindrome?(line) == known_palindrome
+    assert is_palindrome(line) == known_palindrome
     Ok(Unit)
 }
 
@@ -9780,24 +9817,24 @@ test "leap years" {
     ]
 
     subtests cases, #(description, year, expected), description {
-        assert leap_year?(year) == expected
+        assert is_leap_year(year) == expected
     }
 }
 ```
 
 A failed row's report shows its name, rendered as a String literal, where the
 rendered row would be; the rest of the report is unchanged. Two rows may share
-a name, and each failed one is listed under it. Were `leap_year?(2000)`
+a name, and each failed one is listed under it. Were `is_leap_year(2000)`
 `False`, the test above would report:
 
 ```text
 FAIL leap_test.nomi :: leap years
   subtest "year divisible by 400 is leap year": line 8: assertion failed
-    assert leap_year?(year) == expected
+    assert is_leap_year(year) == expected
     values:
       year
         = 2000
-      leap_year?(year)
+      is_leap_year(year)
         = False
       expected
         = True
@@ -9807,9 +9844,9 @@ FAIL leap_test.nomi :: leap years
 `_` and a `_`-prefixed name discard a column with or without a name, so a
 description column may still be left out of a pattern
 (`subtests cases, #(_, year, expected) { ... }`). The name runs on its own,
-before its row, so `return`, `break`, `continue`, `try` and an assertion
+before its row, so `return`, `break`, `continue`, `?` and an assertion
 written directly in it are errors, such as
-``` `try` cannot be used in the name of a `subtests` row: the name is evaluated on its own, before the row runs ```.
+``` `?` cannot be used in the name of a `subtests` row: the name is evaluated on its own, before the row runs ```.
 A name that traps fails its row, and the row's body does not run. That row is
 reported under the rendered row, with the header
 `its name trapped:` and the trap's text, without the trap's own `line N:`
@@ -9849,8 +9886,9 @@ or inside another `subtests` body
 (`` `subtests` cannot be written inside another `subtests` body: each row of the outer statement is one case ``).
 
 A row is not a function, and every row runs to its end, so `return`, `break`,
-`continue` and `try` written directly in the body are errors, such as
-`` `return` cannot be used in a `subtests` body: a row is not a function, and each row runs to its end ``.
+`continue` and `?` written directly in the body are errors, such as
+`` `return` cannot be used in a `subtests` body: a row is not a function, and each row runs to its end ``
+and `` `?` cannot be used in a `subtests` body: a row is not a function, so there is nothing to return the Err or None to ``.
 Inside a lambda or a nested `fn` in the body they leave that, as anywhere.
 
 Each row a test runs is a case in the `test result:` totals. A test that runs
@@ -10134,7 +10172,7 @@ propagates. `fs_testing.conformance(root) -> List<ConformanceFailure>` runs
 std/fs's rules (each `WriteMode`, `NotFound` for a missing parent, sorted
 listings, `remove` of a directory with entries, `remove_all` of a missing
 path, `rename` over a file, an atomic write that fails, line splitting,
-`InvalidText`, closed handles, `exists?`, walks and globs, symlinks followed
+`InvalidText`, closed handles, `exists`, walks and globs, symlinks followed
 and not, a dangling one and a loop, `set_mode`, a `File`'s reads and writes
 at a position, and `fs.within`'s confinement) in fresh directories under the
 empty directory `root`, and answers the ones broken; std's own tests run it
@@ -10322,7 +10360,7 @@ struct Point {
 }
 
 impl Equatable for Point {
-    fn equal?(a: Point, b: Point) -> Bool {
+    fn equal(a: Point, b: Point) -> Bool {
         a.x == b.x and a.y == b.y
     }
 }
@@ -10347,7 +10385,7 @@ The user never writes the synthesized functions; they exist at compile time and 
 
 Imports cover the names the file's **visible text** writes — and a `derive Comparable for Point` declaration *names* `Comparable` in the source. So each derived interface resolves through ordinary scope: it counts as a use of the protocol name, go-to-def on it jumps to the interface declaration, and naming a protocol that isn't in scope is a compile error pointing at the line with the exact import to add (``` `Comparable` is not in scope — import `std/comparable.Comparable` ```). Derive options are visible text too: `derive ToJson for User with #ToJson.Options{rename_all: Json.Case.Camel}` keeps the owner imports for `ToJson` and `Json` live; importing `Json.{self, Case.Camel}` and writing `rename_all: Camel` keeps both `Json` and the imported variant live instead. Prelude-exported protocols are in scope automatically for user files; protocols that are not in the prelude, such as `ToJson` and `FromJson`, are imported explicitly. `Debug` is the one exemption: it is compiler-known universally (§38.2), so `derive Debug for Type` carries no scope requirement.
 
-Names referenced only by the **synthesized** code resolve through the compiler-known route, never through the deriving file's imports: the synthesized impl headers, the `Ordering` type (named in the `compare` return *and* as the qualifier of the `Ordering.Less`/`Equal`/`Greater` value and pattern references the body emits — qualifying through the type is what keeps the variants out of the prelude), `True` / `False` in synthesized bodies, and the interface-qualified recursion calls (`Equatable.equal?(...)`, `Comparable.compare(...)`, …). When synthesis creates an ordinary module call internally, it carries its own synthetic support import; for example `derive FromJson` bodies use `Map.get` without requiring the source file to import `std/maps`. Derive is compiler machinery; its output resolves like compiler output. A file deriving a protocol therefore imports exactly the protocol names its `derive Iface for Type` declarations write — nothing extra for the synthesis internals. Hand-written `impl Display for T { ... }` blocks still require `Display` in scope.
+Names referenced only by the **synthesized** code resolve through the compiler-known route, never through the deriving file's imports: the synthesized impl headers, the `Ordering` type (named in the `compare` return *and* as the qualifier of the `Ordering.Less`/`Equal`/`Greater` value and pattern references the body emits — qualifying through the type is what keeps the variants out of the prelude), `True` / `False` in synthesized bodies, and the interface-qualified recursion calls (`Equatable.equal(...)`, `Comparable.compare(...)`, …). When synthesis creates an ordinary module call internally, it carries its own synthetic support import; for example `derive FromJson` bodies use `Map.get` without requiring the source file to import `std/maps`. Derive is compiler machinery; its output resolves like compiler output. A file deriving a protocol therefore imports exactly the protocol names its `derive Iface for Type` declarations write — nothing extra for the synthesis internals. Hand-written `impl Display for T { ... }` blocks still require `Display` in scope.
 
 #### v1 derivable protocols
 
@@ -10359,7 +10397,7 @@ Names referenced only by the **synthesized** code resolve through the compiler-k
 | `Debug` | Structural string in literal-shape form. For struct `#Point{x: 3, y: 4}` → `"#Point{x: 3, y: 4}"`. For enum `Shape.Circle(5.0)` → `"Circle(5.0)"` (the variant, with no enum-name prefix). |
 | `Display` | Same structural shape as `Debug`, but nested `String` values render **unquoted** — `#C{name: bob}` where Debug emits `#C{name: "bob"}`. A convenience default; authors usually hand-write a `Display.to_string` function for real user-facing presentation (see below). |
 | `ToJson` | Struct fields encode as JSON object keys; distinct wrappers encode through their inner value; enums encode as strings for bare variants and externally-tagged objects for payload variants. To JSON text, `Json.encode_as(value)` converts and encodes in one call. `#ToJson.Options{rename_all: ...}` controls generated field keys with a `Json.Case` variant. |
-| `FromJson` | Struct fields decode from JSON objects with missing `Maybe<T>` fields as `None` and missing defaulted fields from their declaration defaults; distinct wrappers decode through their inner value; enums decode what derived `ToJson` writes: a bare variant from the string of its name, a payload variant from an object whose key is its name (an array for a tuple payload, an object of the fields for a struct variant), with an error naming the variant and field that did not match. Callers name the target with the implementing type (`User.from_json(value)`), an explicit target type argument on the interface (`FromJson.from_json<User>(value)`), or an expected target type (`user: User = try FromJson.from_json(value)`). From JSON text, `Json.decode_as` decodes and converts in one call, the same ways (`Json.decode_as<User>(text)`, `user: User = try Json.decode_as(text)`), and its error, `Json.Error`, holds either step's. `#FromJson.Options{rename_all: ...}` controls expected field keys with a `Json.Case` variant. |
+| `FromJson` | Struct fields decode from JSON objects with missing `Maybe<T>` fields as `None` and missing defaulted fields from their declaration defaults; distinct wrappers decode through their inner value; enums decode what derived `ToJson` writes: a bare variant from the string of its name, a payload variant from an object whose key is its name (an array for a tuple payload, an object of the fields for a struct variant), with an error naming the variant and field that did not match. Callers name the target with the implementing type (`User.from_json(value)`), an explicit target type argument on the interface (`FromJson.from_json<User>(value)`), or an expected target type (`user: User = FromJson.from_json(value)?`). From JSON text, `Json.decode_as` decodes and converts in one call, the same ways (`Json.decode_as<User>(text)`, `user: User = Json.decode_as(text)?`), and its error, `Json.Error`, holds either step's. `#FromJson.Options{rename_all: ...}` controls expected field keys with a `Json.Case` variant. |
 | `Variants` | Enums only, and only an enum without type parameters whose variants all carry no data. `variants()` takes no argument and returns a `List` of every variant in declaration order, the order derived `Comparable` ranks them in: `derive Variants for Coin` gives `Coin.variants() == [Coin.Penny, Coin.Nickel, Coin.Dime, Coin.Quarter]`. Generic code calls it through a bound (`T.variants()` with `where T: Variants`). Deriving it for a struct, a distinct type, a generic enum, or an enum with a variant that carries data is a compile error at the derive that names the reason (`` `derive Variants for Shape`: variant `Shape.Circle` carries data, and `Variants` lists only variants that carry none; ... ``). |
 
 `Display` **is** derivable — `derive Display` synthesizes the same structural shape as `derive Debug`, except nested strings render unquoted (`#C{name: bob}` where Debug emits `#C{name: "bob"}`). It's a convenience for throwaway / structural output and for generic code that just needs *some* `Display` impl to satisfy a bound. Real user-facing presentation usually wants a per-type opinion rather than the structural dump, so authors typically hand-write a `Display.to_string` function instead — the same split Rust draws between `Debug` (`#[derive]`-friendly) and `Display` (hand-written), except Nomi *also* lets you derive `Display` when the structural form is good enough.
@@ -10404,7 +10442,7 @@ Spec note: `derive Debug` on a type with sensitive fields (tokens, passwords, cr
 
 #### Host types
 
-The `derive` entry on a declared `host type` is the author's **assertion that the type has trivial structure** — a zero-sized singleton with exactly one inhabitant (the `True`/`False` shape). The declaration carries no payload shape the synthesizer can see (internals are host-side), so the synthesized bodies are constants: `Equatable.equal?` returns `True`, `Comparable.compare` returns `Equal`, and `Hashable.hash` returns `0` (all values equal ⇒ equal hashes, so the equals/hash agreement law holds by construction). `Debug` / `Display` derives render the bare type name — the same rendering as universal Debug's host-type default (§38.2), so `derive Debug` on a host type is the explicit spelling of what happens automatically. There are no field-type requirements to check — the assertion is vacuously consistent. A **value-carrying** host type (the `Instant` class of types) would get semantically wrong impls from these constant bodies — that is the rule, not a gap: value-carrying host types hand-write host-backed impls (`host fn` items satisfying `impl` entries), as every such stdlib type does.
+The `derive` entry on a declared `host type` is the author's **assertion that the type has trivial structure** — a zero-sized singleton with exactly one inhabitant (the `True`/`False` shape). The declaration carries no payload shape the synthesizer can see (internals are host-side), so the synthesized bodies are constants: `Equatable.equal` returns `True`, `Comparable.compare` returns `Equal`, and `Hashable.hash` returns `0` (all values equal ⇒ equal hashes, so the equals/hash agreement law holds by construction). `Debug` / `Display` derives render the bare type name — the same rendering as universal Debug's host-type default (§38.2), so `derive Debug` on a host type is the explicit spelling of what happens automatically. There are no field-type requirements to check — the assertion is vacuously consistent. A **value-carrying** host type (the `Instant` class of types) would get semantically wrong impls from these constant bodies — that is the rule, not a gap: value-carrying host types hand-write host-backed impls (`host fn` items satisfying `impl` entries), as every such stdlib type does.
 
 #### Manual + derive collision
 
@@ -10503,8 +10541,8 @@ import {
 }
 
 fn main() -> Result<Unit, Error> {
-    d = try Date"2026-05-04"
-    dt = try DateTime"2026-06-15T12:00:00-04:00[America/New_York]"
+    d = Date"2026-05-04"?
+    dt = DateTime"2026-06-15T12:00:00-04:00[America/New_York]"?
     io.print(d) // 2026-05-04
     io.print(dt) // 2026-06-15T12:00:00-04:00[America/New_York]
     Ok(Unit)
@@ -10555,7 +10593,7 @@ The headline example, where civil and physical diverge across a
 spring-forward transition:
 
 ```nomi
-start = try DateTime"2026-03-07T12:00:00-05:00[America/New_York]"
+start = DateTime"2026-03-07T12:00:00-05:00[America/New_York]"?
 
 start + Hours(24) // → noon Mar 8 EDT (23h physical)
 
@@ -10651,9 +10689,9 @@ ordering. Two values with the same underlying nanos but different
 offsets / zones compare equal:
 
 ```nomi
-ny = try DateTime"2026-06-15T12:00:00-04:00[America/New_York]"
+ny = DateTime"2026-06-15T12:00:00-04:00[America/New_York]"?
 
-paris = try DateTime"2026-06-15T18:00:00+02:00[Europe/Paris]"
+paris = DateTime"2026-06-15T18:00:00+02:00[Europe/Paris]"?
 
 ny == paris // → True (same instant)
 ```
@@ -10690,8 +10728,8 @@ DateTime"YYYY-MM-DDTHH:MM:SS[.fff…]±HH:MM[Zone/Name]"
 
 The bracket on `DateTime` is **required** — bare-offset forms without
 the bracket parse via `OffsetDateTime` instead. A double-quoted literal's
-parse failure returns `Err(calendar.Error)`; `try`-unwrap at the call
-site. A backtick literal (`` Date`2026-05-04` ``) is parsed at compile
+parse failure returns `Err(calendar.Error)`; unwrap it with `?` at the
+call site. A backtick literal (`` Date`2026-05-04` ``) is parsed at compile
 time: it is a `Date`, and a malformed one is a compile error. See §16
 Typed Literals for the underlying mechanism.
 
@@ -11048,7 +11086,7 @@ formatting in it:
 
 ```nomi
 fn choose_language(locale: Locale) -> Result<Unit, LoadError> {
-    try Locale.load(locale)
+    Locale.load(locale)?
     with App.locale = locale
     render_page()
     Ok(Unit)
@@ -11298,7 +11336,7 @@ fn parse(text: String) -> Result<Currency, Error>                  // `EUR`, or 
 fn custom(code: String, minor_digits: Int) -> Result<Currency, Error>
 fn code(currency: Currency) -> String
 fn minor_digits(currency: Currency) -> Int
-fn iso?(currency: Currency) -> Bool
+fn is_iso(currency: Currency) -> Bool
 
 pub struct Money {                // std/money
     amount: Decimal
@@ -11377,7 +11415,7 @@ impl Literal for Money          // Money`12.50 EUR`, Money`1200 PTS:0`
   list of amounts is their total in their currency. Two amounts are equal
   when their currencies are and their amounts are equal numbers. Std has no
   exchange rates; a library that converts checks `m.currency` first.
-  `Money.abs`, `negate`, `sign`, `zero?`, `min` and `max` work on the amount
+  `Money.abs`, `negate`, `sign`, `is_zero`, `min` and `max` work on the amount
   and keep the currency; `min` and `max` of two currencies trap as `+` does
   (`Money.min: the amounts are in two currencies, EUR and PLN`).
 - **Rounding.** `Money.round` rounds the amount to its currency's minor
@@ -12087,7 +12125,7 @@ value as a `T`: NULL read as a type that is not a `Maybe` is
 `Err(.UnexpectedNull{query, column})`, and any other value `T` cannot hold is
 `Err(.Decode{query, column, expected, found})`, where `expected` is what
 `from_sql` answered and `found` the value's `Value.kind`. `T` is inferred from
-the expected type (`n: Int = try Row.get(row, "n")`) or given
+the expected type (`n: Int = Row.get(row, "n")?`) or given
 (`Row.get<Int>(row, "n")`).
 
 ### Errors
@@ -12231,7 +12269,7 @@ body runs it in `sql.with_connection`, which answers a failed close.
 ```nomi
 group "sessions" {
     setup {
-        conn = try sqlite.open("app.db")
+        conn = sqlite.open("app.db")?
         defer sql.close_quietly(conn)
         conn
     }
@@ -12253,7 +12291,7 @@ fn new(dialect: Dialect = Dialect.Other("fake"), answer: (Statement, List<Statem
 fn log(fake: Fake) -> List<String>
 fn statements(fake: Fake) -> List<Statement>
 fn committed(fake: Fake) -> List<Statement>
-fn closed?(fake: Fake) -> Bool
+fn is_closed(fake: Fake) -> Bool
 ```
 
 `answer` gets the statement and the statements in effect as the connection
@@ -12267,7 +12305,7 @@ transaction command as a driver would send it: `BEGIN`, `COMMIT` and
 `ROLLBACK TO SAVEPOINT sp1` for a savepoint, numbered by depth, and `CLOSE` for
 the first `close`. `committed` is the statements in effect outside every
 transaction; a close discards those of every transaction still open.
-`closed?` is whether `close` was called on the fake or on a `Conn` its `begin`
+`is_closed` is whether `close` was called on the fake or on a `Conn` its `begin`
 returned. Every `Conn` that `begin` returns shares its connection's record,
 and the fake follows `Conn`'s rules.
 

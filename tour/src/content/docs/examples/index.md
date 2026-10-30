@@ -394,11 +394,11 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Print a ledger of dated entries as a fixed-width table, with dates and amounts in American or Dutch style.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
-<tr data-subject="collections-and-algorithms" data-chapters="collections structs-enums-distinct pattern-matching">
+<tr data-subject="collections-and-algorithms" data-chapters="collections structs-enums-distinct">
 <td><a href="/examples/lens-person/">Lens Person</a></td>
 <td>Collections &amp; Algorithms</td>
 <td>Read and change fields deep inside a nested record of a person, their birth and their address, without writing out every level by hand.</td>
-<td><a href="/collections/">Collections</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+<td><a href="/collections/">Collections</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a></td>
 </tr>
 <tr data-subject="strings-and-text" data-chapters="scalars-and-strings pattern-matching">
 <td><a href="/examples/line-up/">Line Up</a></td>
@@ -754,11 +754,11 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Given an age in seconds, say how old someone would be on each planet of the Solar System.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a>, <a href="/interfaces-and-dispatch/">Interfaces &amp; Dispatch</a></td>
 </tr>
-<tr data-subject="grids-and-matrices" data-chapters="bindings-and-expressions pipes collections iteration-and-loops pattern-matching">
+<tr data-subject="grids-and-matrices" data-chapters="bindings-and-expressions pipes collections iteration-and-loops">
 <td><a href="/examples/spiral-matrix/">Spiral Matrix</a></td>
 <td>Grids &amp; Matrices</td>
 <td>Fill a square grid with 1 to n² in a clockwise spiral from the top left corner.</td>
-<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/pipes/">Pipes</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+<td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/pipes/">Pipes</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
 </tr>
 <tr data-subject="dates-and-time" data-chapters="bindings-and-expressions scalars-and-strings collections iteration-and-loops structs-enums-distinct pattern-matching interfaces-and-dispatch">
 <td><a href="/examples/split-second-stopwatch/">Split-Second Stopwatch</a></td>

@@ -59,7 +59,7 @@ once scales = [
 /// `number` in English words, from "zero" to the largest number below a
 /// trillion.
 pub fn say(number: Int) -> Result<String, Error> {
-    if !Range.contains?(0..=largest, number) {
+    if !Range.contains(0..=largest, number) {
         Err(.OutOfRange)
     } else {
         Ok(words(number))

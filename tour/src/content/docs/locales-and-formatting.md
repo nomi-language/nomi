@@ -666,14 +666,14 @@ script outside any project, and the examples on this page:
 import std/locale.Locale
 
 fn main() {
-    dbg Iter.contains?(Locale.available(), Locale`pl`)
+    dbg Iter.contains(Locale.available(), Locale`pl`)
     dbg Iter.count(Locale.available())
     Unit
 }
 
 ```
 <!-- expect
-dbg line 4: Iter.contains?(Locale.available(), Locale`pl`) = True
+dbg line 4: Iter.contains(Locale.available(), Locale`pl`) = True
 dbg line 5: Iter.count(Locale.available()) = 765
 -->
 

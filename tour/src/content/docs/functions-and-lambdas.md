@@ -97,7 +97,7 @@ A capture writes a small function in place: `&`, then the function's body.
 `fn x -> #Point{x: x, y: 0}`.
 
 The body after `&` is a call, a parenthesized expression or a literal, or
-one of those negated (`&!Iter.empty?(&1)`), so any other operator goes in
+one of those negated (`&!Iter.is_empty(&1)`), so any other operator goes in
 parentheses. A call that takes the `&1`, `&2`, ... as
 its own arguments, in order, is a partial application: `&Int.max(&1, 2)`
 is `fn x -> Int.max(x, 2)`, and its parameters are the callee's, with

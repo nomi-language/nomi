@@ -51,7 +51,7 @@ impl MeteredReader {
         meter: MeteredReader,
         max: Int = 65536,
     ) -> Result<#(Maybe<Bytes>, MeteredReader), io.Error> {
-        data = try Reader.read(meter.reader, max)
+        data = Reader.read(meter.reader, max)?
         bytes = data |> Maybe.map(Bytes.length) |> Maybe.with_default(0)
 
         Ok(#(data, #{..meter, stats: Stats.add(meter.stats, bytes)}))
@@ -74,7 +74,7 @@ impl MeteredWriter {
     /// Writes `data` and answers the meter after the write. An error is the
     /// writer's, and counts nothing.
     pub fn write(meter: MeteredWriter, data: Bytes) -> Result<MeteredWriter, io.Error> {
-        try Writer.write(meter.writer, data)
+        Writer.write(meter.writer, data)?
 
         Ok(#{..meter, stats: Stats.add(meter.stats, Bytes.length(data))})
     }
@@ -89,14 +89,14 @@ import {
 /// Reads `meter` to the end, `max` bytes at a time, and answers the bytes
 /// read and the meter after the last read.
 fn read_to_end(meter: MeteredReader, max: Int) -> Result<#(Bytes, MeteredReader), io.Error> {
-    #(data, meter) = try MeteredReader.read(meter, max)
+    #(data, meter) = MeteredReader.read(meter, max)?
 
     case data {
         None ->
             Ok(#(Bytes.from_list([]), meter))
 
         Some(bytes) -> {
-            #(rest, meter) = try read_to_end(meter, max)
+            #(rest, meter) = read_to_end(meter, max)?
             Ok(#(Bytes.concat(bytes, rest), meter))
         }
     }
@@ -112,7 +112,7 @@ test "a new meter has counted nothing" {
 
 test "reads count their bytes and themselves" {
     meter = Reader.from_text("hello world") |> MeteredReader.new()
-    #(data, meter) = try read_to_end(meter, 4)
+    #(data, meter) = read_to_end(meter, 4)?
 
     assert data == String.to_bytes("hello world")
     assert meter.stats == #Stats{bytes: 11, operations: 4}
@@ -120,7 +120,7 @@ test "reads count their bytes and themselves" {
 
 test "one read takes what fits, and the next finds the end" {
     meter = Reader.from_text("hello world") |> MeteredReader.new()
-    #(data, meter) = try read_to_end(meter, 1024)
+    #(data, meter) = read_to_end(meter, 1024)?
 
     assert data == String.to_bytes("hello world")
     assert meter.stats == #Stats{bytes: 11, operations: 2}
@@ -128,7 +128,7 @@ test "one read takes what fits, and the next finds the end" {
 
 test "reading an empty stream is one operation and no bytes" {
     meter = Reader.from_text("") |> MeteredReader.new()
-    #(data, meter) = try MeteredReader.read(meter)
+    #(data, meter) = MeteredReader.read(meter)?
 
     assert data == None
     assert meter.stats == #Stats{bytes: 0, operations: 1}
@@ -143,9 +143,9 @@ test "a read error passes through" {
 test "writes count their bytes and themselves" {
     run = io.capture("", fn -> {
         meter = MeteredWriter.new(io.stdout)
-        meter = try MeteredWriter.write(meter, String.to_bytes("hello"))
-        meter = try MeteredWriter.write(meter, String.to_bytes(", "))
-        meter = try MeteredWriter.write(meter, String.to_bytes("world"))
+        meter = MeteredWriter.write(meter, String.to_bytes("hello"))?
+        meter = MeteredWriter.write(meter, String.to_bytes(", "))?
+        meter = MeteredWriter.write(meter, String.to_bytes("world"))?
         Ok(meter.stats)
     })
 
@@ -155,8 +155,8 @@ test "writes count their bytes and themselves" {
 
 test "earlier meters keep their own counts" {
     first = Reader.from_text("abcdef") |> MeteredReader.new()
-    #(_, second) = try MeteredReader.read(first, 2)
-    #(_, third) = try MeteredReader.read(second, 2)
+    #(_, second) = MeteredReader.read(first, 2)?
+    #(_, third) = MeteredReader.read(second, 2)?
 
     assert first.stats == #Stats{bytes: 0, operations: 0}
     assert second.stats == #Stats{bytes: 2, operations: 1}

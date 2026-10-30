@@ -157,7 +157,7 @@ export default defineConfig({
 						{ label: 'Collections', link: '/collections/' },
 						{ label: 'Iteration & Loops', link: '/iteration-and-loops/' },
 						{ label: 'Structs, Enums, Distinct Types', link: '/structs-enums-distinct/' },
-						{ label: 'Pattern Matching, Maybe, Result & Try', link: '/pattern-matching/' },
+						{ label: 'Pattern Matching, Maybe & Result', link: '/pattern-matching/' },
 						{ label: 'Testing', link: '/testing/' },
 						{ label: 'Generics', link: '/generics/' },
 						{ label: 'Interfaces & Dispatch', link: '/interfaces-and-dispatch/' },

@@ -54,7 +54,7 @@ pub fn best_hands(hands: List<String>) -> Result<List<String>, Error> {
     scored =
         hands
         |> Iter.map(fn hand -> score(hand) |> Result.map(&#(hand, &1)))
-        |> try Result.collect()
+        |> Result.collect()?
 
     Some(best) = scored |> Iter.map(.1) |> Iter.max() else { return Ok([]) }
 
@@ -123,7 +123,7 @@ fn card(text: String) -> Maybe<Card> {
         digits -> pip_rank(digits)
     }
 
-    if List.contains?(["S", "H", "D", "C"], suit) {
+    if List.contains(["S", "H", "D", "C"], suit) {
         rank |> Maybe.map(&#Card{rank: &1, suit})
     } else {
         None
@@ -134,7 +134,7 @@ fn card(text: String) -> Maybe<Card> {
 fn pip_rank(digits: String) -> Maybe<Int> {
     Some(n) = String.to_int(digits) else { return None }
 
-    if Range.contains?(2..=10, n) {
+    if Range.contains(2..=10, n) {
         Some(n)
     } else {
         None
