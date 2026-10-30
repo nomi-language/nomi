@@ -697,9 +697,10 @@ syntax tree, the program's own errors, every `once` with its type, and the
 diagnostics `nomi check` prints (`TestCheckProgramPrintsWhatTheFrontEndPrints`
 holds that list to the front end). `TestIncrementalMatchesFull`
 (`internal/analysis/incremental_test.go`, about 13 seconds) applies fixed edit
-sequences to `orderProject`, the multi-file corpus directories and, when it is
-there, the dungeon game, and after each edit compares the recheck's dump with
-a fresh full check's byte for byte. `TestIncrementalHarnessCatchesAStaleResult`
+sequences to `orderProject`, small projects the test declares (layered imports,
+message catalogs, dispatch, app types) and the multi-file corpus directories,
+and after each edit compares the recheck's dump with a fresh full check's byte
+for byte. `TestIncrementalHarnessCatchesAStaleResult`
 proves a stale recheck fails it. `go test ./internal/analysis -run '^$' -fuzz
 '^FuzzIncrementalMatchesFull$' -fuzztime 5m -fuzzminimizetime 5s -parallel 4`
 mutates a project file and edits it the same way, and
