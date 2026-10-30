@@ -1381,15 +1381,17 @@ tour/src/content/docs/examples` (`cmd/nomi-docgen/examples.go`), which
 (NOTES.md's title, a `Run: manual` line under its `Subject:` line that
 makes the block ` ```nomi-run manual ` with an expect block holding the
 tests' report, which the generator runs the exercise to write
-(`vmhost.CaseReport`, the playground's report), its first paragraph, `## Choices`, and `## Friction` as "Rough
-edges", which lists only what is still true, so a fix deletes its item and
-the generator refuses one that says `Fixed:`; and one block holding the
+(`vmhost.CaseReport`, the playground's report), its first paragraph and `## Choices`; and one block holding the
 exercise's files, solution first) and an intro page whose table lists the
 chapters each solution's tokens show it uses. It removes the page of an
 exercise that is gone. The pages are committed because the doctests and
 tour.expect read every page under `src/content/docs`;
 `TestExamplePagesAreCurrent` fails while one is stale, missing or left over.
-Edit the exercise, then regenerate the pages and tour.expect.
+Edit the exercise, then regenerate the pages and tour.expect. NOTES.md's
+`## Friction` section is the log of what made an exercise harder than it
+should be, for fixing in the language; the generator checks it (known tags,
+`None.` for no item, no item that says `Fixed:`, since a fix deletes it) and
+never publishes it, and a Choices line may not point at it.
 
 Needs Node 22+. `NODE22_BIN` in the Makefile defaults to Homebrew's path;
 override it elsewhere.
