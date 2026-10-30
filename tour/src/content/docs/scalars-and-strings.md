@@ -414,8 +414,8 @@ the pattern, so ``Regex`[` `` is an error before the program runs
 take a [`Matcher`](/reference/matcher/) for the text to look for: a plain
 `String` or a `Regex`. `String.find` returns the first match and
 `String.find_all` every one. `String.captures` returns the text each group in
-parentheses matched. `Regex.replace_all` reads `$1`, `$2` in the replacement
-as the groups' text; `String.replace` does not:
+parentheses matched. With a `Regex`, `String.replace` reads `$1`, `$2` in the
+replacement as the groups' text (`$$` is a literal `$`):
 
 ```nomi-run
 import std/regex.Regex
@@ -430,7 +430,7 @@ fn main() -> Result<Unit, String> {
     dbg String.captures(text, date)
     dbg String.split("a, b,c ,  d", Regex`\s*,\s*`)
     dbg String.replace(text, Regex`\d{3,4} `, "# ")
-    dbg Regex.replace_all(text, date, "$3/$2/$1")
+    dbg String.replace(text, date, "$3/$2/$1")
 
     word = "order"
     orders = Regex"(?i)${word} \\d+"?
@@ -446,7 +446,7 @@ dbg line 9: String.find_all(text, date) = ["2026-10-25", "2026-10-26"]
 dbg line 10: String.captures(text, date) = Some([Some("2026"), Some("10"), Some("25")])
 dbg line 11: String.split("a, b,c ,  d", Regex`\s*,\s*`) = ["a", "b", "c", "d"]
 dbg line 12: String.replace(text, Regex`\d{3,4} `, "# ") = "Order # shipped 2026-10-25, order # on 2026-10-26"
-dbg line 13: Regex.replace_all(text, date, "$3/$2/$1") = "Order 1042 shipped 25/10/2026, order 977 on 26/10/2026"
+dbg line 13: String.replace(text, date, "$3/$2/$1") = "Order 1042 shipped 25/10/2026, order 977 on 26/10/2026"
 dbg line 17: String.find_all(text, orders) = ["Order 1042", "order 977"]
 -->
 

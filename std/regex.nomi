@@ -10,8 +10,8 @@
 //# matches with ``String.split(text, Regex`,\s*`)``. Find the first match with
 //# `String.find(text, re)`, and read its capture groups with
 //# `String.captures(text, re)` (every match's with `String.captures_all`).
-//# `Regex.replace_all` replaces matches with `$1`-style capture expansion,
-//# which `String.replace` does not do.
+//# Replace every match with `String.replace(text, re, replacement)`, whose
+//# replacement names a group as `$1` or `${name}`.
 
 import {
     bool.Bool.False
@@ -54,20 +54,6 @@ impl Regex {
     //! assert Regex.pattern(Regex`\d+`) == "\\d+"
     //
     pub host fn pattern(re: Regex) -> String
-
-    /// Replace every non-overlapping match of `re` in `text` with
-    /// `replacement`.
-    ///
-    /// Replacement text follows Go's `regexp` rules, so `$1`, `${name}`, and
-    /// friends expand capture groups.
-    ///
-    /// The text comes first, so a pipe of text can end in it:
-    /// ``text |> Regex.replace_all(Regex`\s+`, " ")``.
-    //! assert Regex.replace_all("order 66", Regex`\d+`, "#") == "order #"
-    //! assert Regex.replace_all("ann@home", Regex`(\w+)@(\w+)`, "$2:$1") == "home:ann"
-    //! assert "a  b   c" |> Regex.replace_all(Regex`\s+`, " ") == "a b c"
-    //
-    pub host fn replace_all(text: String, re: Regex, replacement: String) -> String
 }
 
 impl Matcher for Regex {
@@ -83,8 +69,8 @@ impl Matcher for Regex {
     /// Splits around every non-overlapping match.
     host fn split_in(re: Regex, text: String) -> List<String>
 
-    /// Replaces every non-overlapping match with `replacement`, taken
-    /// literally: `$1` is not expanded.
+    /// Replaces every non-overlapping match with `replacement`, in which `$1`,
+    /// `${1}` and `${name}` are capture groups and `$$` is a literal `$`.
     host fn replace_in(re: Regex, text: String, replacement: String) -> String
 
     /// Every non-overlapping match, left to right.

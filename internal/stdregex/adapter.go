@@ -61,12 +61,6 @@ func FFIFindAll(re *Regex, input string) []string {
 	return re.re.FindAllString(input, -1)
 }
 
-func FFIReplaceAll(input string, re *Regex, replacement string) string {
-	if re == nil || re.re == nil {
-		return input
-	}
-	return re.re.ReplaceAllString(input, replacement)
-}
 
 func FFISplit(re *Regex, input string) []string {
 	if re == nil || re.re == nil {
@@ -100,11 +94,12 @@ func FFISuffixOf(re *Regex, input string) bool {
 	return re.suffix.MatchString(input)
 }
 
-// FFIReplaceLiteral replaces every non-overlapping match with replacement,
-// taken literally: `$1` is not expanded.
-func FFIReplaceLiteral(re *Regex, input, replacement string) string {
+// FFIReplace replaces every non-overlapping match with replacement, expanded
+// by Go's regexp.Expand rules: `$1`, `${1}` and `${name}` are capture groups
+// and `$$` is a literal `$`.
+func FFIReplace(re *Regex, input, replacement string) string {
 	if re == nil || re.re == nil {
 		return input
 	}
-	return re.re.ReplaceAllLiteralString(input, replacement)
+	return re.re.ReplaceAllString(input, replacement)
 }

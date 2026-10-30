@@ -75,8 +75,8 @@ fn render(block: Block) -> String {
 /// so its double underscores are not read as two italic marks.
 fn emphasize(text: String) -> String {
     text
-    |> Regex.replace_all(Regex`__(.+?)__`, "<strong>$1</strong>")
-    |> Regex.replace_all(Regex`_(.+?)_`, "<em>$1</em>")
+    |> String.replace(Regex`__(.+?)__`, "<strong>$1</strong>")
+    |> String.replace(Regex`_(.+?)_`, "<em>$1</em>")
 }
 
 // FILE: markdown_test.nomi
@@ -151,12 +151,11 @@ test "markdown" {
 - Parsing and rendering are separate. Each line becomes a private `Block` (`Heading`, `Item`, `Paragraph`), and `render` writes one block's HTML. Lists are the only structure wider than a line, so they are found between the two: `Iter.chunk_by(is_item)` groups the blocks into runs, and a run that starts with an item is wrapped in `<ul>`.
 - `render_run` matches `[.Item(_), ..]` and leaves everything else to `_`, so the empty run `chunk_by` never yields needs no arm of its own.
 - A heading is ``Regex`^(#{1,6}) (.*)$` ``, so seven `#`s fall through to a paragraph with no level check. Its `case` has a real `_` arm, the line that is not a heading, which also covers the group shapes the pattern cannot produce.
-- Bold and italic are two `Regex.replace_all` pipe stages over the text, with lazy groups, bold first so that `__` is not read as two italic marks.
+- Bold and italic are two `String.replace` pipe stages over the text, each a `Regex` with a lazy group that the replacement names as `$1`, bold first so that `__` is not read as two italic marks.
 - The canonical cases are one `subtests` table. The canonical data replaces "with h7 header level", which expected the line back unchanged, with "h7 header level is a paragraph" (`reimplements`); the table holds only the replacement.
 
 ## Rough edges
 
 Where Nomi made this exercise harder than it should be. Each is an open question for the language, not a settled answer.
 
-- **Two ways to write it.** Two calls replace a regex's matches: `String.replace` takes its replacement literally and `Regex.replace_all` expands `$1`, so the emphasis stages use the second. Elixir's `String.replace` expands groups.
 - **Longer than it should be.** There is no expression that asks whether a value matches a pattern, so `is_item` is a four-line `case` with a `True` arm and a `False` arm. Rust has `matches!(block, Block::Item(_))` and Elixir `matches({:item, _}, block)`.

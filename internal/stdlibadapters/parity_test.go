@@ -564,7 +564,6 @@ func (p *parity) regex() {
 		for _, input := range []string{"xaab ab", "12-34 and 5-6", "", "ééé"} {
 			p.check("Regex.pattern", argSet{args: a(re)})
 			p.check("Regex.find_in", argSet{args: a(re, s(input))})
-			p.check("Regex.replace_all", argSet{args: a(s(input), re, s("<$1>"))})
 			p.check("Regex.is_contained_in", argSet{args: a(re, s(input))})
 			p.check("Regex.is_prefix_of", argSet{args: a(re, s(input))})
 			p.check("Regex.is_suffix_of", argSet{args: a(re, s(input))})

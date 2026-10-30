@@ -222,14 +222,20 @@ impl String {
     //
     pub host fn camel_case(s: String) -> String
 
-    /// Replaces every non-overlapping match of `old` with `new`. `old` is a
-    /// `String` or a `Regex`; `new` is literal text either way, so `$1` is not
-    /// a capture group here (`Regex.replace_all` expands those).
+    /// Replaces every non-overlapping match of `old` with `new`. `old` is any
+    /// `Matcher`. With a `Regex`, `new` expands the match's groups as Go's
+    /// `regexp` does: `$1` or `${1}` is group 1, `${name}` a named group, `$0`
+    /// the whole match and `$$` a literal `$`; a reference to no group is
+    /// empty. With any other matcher, `new` is literal text.
     //! import std/regex.Regex
     //!
     //! assert String.replace("a.b.c", ".", "-") == "a-b-c"
     //! assert String.replace("call 555-0100", Regex`\d`, "#") == "call ###-####"
-    //! assert String.replace("a1b", Regex`\d`, "$1") == "a$1b"
+    //! assert String.replace("ann@home", Regex`(\w+)@(\w+)`, "$2:$1") == "home:ann"
+    //! assert String.replace("2026-10", Regex`(?P<y>\d+)-(?P<m>\d+)`, `${m}/${y}`) == "10/2026"
+    //! assert String.replace("5 apples", Regex`(\d+)`, "$$$1") == "$5 apples"
+    //! assert String.replace("a  b   c", Regex`\s+`, " ") == "a b c"
+    //! assert String.replace("pay $1", "$1", "$2") == "pay $2"
     //
     pub fn replace<M>(s: String, old: M, new: String) -> String where M: Matcher {
         M.replace_in(old, s, new)

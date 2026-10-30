@@ -267,7 +267,7 @@ var pureCrossings = map[string]bool{
 	"calendar.zoned_in_zone_raw": true, "calendar.zoned_offset_nanos": true,
 	"calendar.zoned_parse_raw": true, "calendar.zoned_with_zone_raw": true,
 	"Regex.compile": true, "Regex.find_in": true,
-	"Regex.pattern": true, "Regex.replace_all": true,
+	"Regex.pattern": true,
 	"Regex.is_contained_in": true, "Regex.is_prefix_of": true, "Regex.is_suffix_of": true,
 	"Regex.split_in": true, "Regex.replace_in": true, "Regex.find_all_in": true,
 	"String.captures": true, "String.captures_all": true,

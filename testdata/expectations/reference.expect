@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
 records 53
-declared-cases 613
+declared-cases 612
 failing 0
 C assertions
 E 0
@@ -647,12 +647,11 @@ T ok Range.is_bounded
 T ok Range.contains (impl Contains for Range<T>)
 C regex
 E 0
-N 5
-H be19ab721f66f997cc0d0f68ff981f833127a576d9dbcb89f9933b0ff5158aa2
+N 4
+H 11ea2e8250da7d9dbef113059129f3cf2dc19ab8fe5c3818a2b773e193a4c5a9
 T ok type Regex
 T ok Regex.compile
 T ok Regex.pattern
-T ok Regex.replace_all
 T ok Regex.inspect (impl Debug for Regex)
 C results
 E 0

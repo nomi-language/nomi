@@ -62,6 +62,6 @@ fn render(block: Block) -> String {
 /// so its double underscores are not read as two italic marks.
 fn emphasize(text: String) -> String {
     text
-    |> Regex.replace_all(Regex`__(.+?)__`, "<strong>$1</strong>")
-    |> Regex.replace_all(Regex`_(.+?)_`, "<em>$1</em>")
+    |> String.replace(Regex`__(.+?)__`, "<strong>$1</strong>")
+    |> String.replace(Regex`_(.+?)_`, "<em>$1</em>")
 }
