@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 634
-declared-cases 3652
+records 635
+declared-cases 3658
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -519,6 +519,18 @@ T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a distinct type opts 
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: bit count and bit length
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a negative bit count stops the program
 T test result: ok. 14 passed, 0 failed
+T
+C 04-scalars-and-text/byte_literals_test.nomi
+E 0
+N 6
+H 0f0f22ca3f02de03a4e321bf2b6f878efb7fcafdadb74a802d6be85cc468cee9
+T ok <root>/tests/04-scalars-and-text/byte_literals_test.nomi :: an Int literal where a Byte is expected is a Byte
+T ok <root>/tests/04-scalars-and-text/byte_literals_test.nomi :: a literal compares and combines with a Byte
+T ok <root>/tests/04-scalars-and-text/byte_literals_test.nomi :: a case arm's literal pattern over a Byte
+T ok <root>/tests/04-scalars-and-text/byte_literals_test.nomi :: an Int literal elsewhere stays an Int
+T ok <root>/tests/04-scalars-and-text/byte_literals_test.nomi :: a literal outside 0 to 255 is a compile error
+T ok <root>/tests/04-scalars-and-text/byte_literals_test.nomi :: a negative literal is not a Byte
+T test result: ok. 6 passed, 0 failed
 T
 C 04-scalars-and-text/code_points_test.nomi
 E 0
