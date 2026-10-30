@@ -156,6 +156,7 @@
 06-collections/named_literals_test.nomi:Kvs.inspect	ran
 06-collections/named_literals_test.nomi:Settings.inspect	ran
 06-collections/named_literals_test.nomi:depth_of	ran
+06-collections/spreads_test.nomi:Team.inspect	ran
 06-collections/tuples_test.nomi:classify	ran
 06-collections/tuples_test.nomi:divide	ran
 06-collections/vectors_test.nomi:Countdown.each_while	ran

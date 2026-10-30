@@ -32,8 +32,11 @@ func (bl *irScalarBuilder) vectorMake(t *ast.VectorLit) (ir.Temp, kind, bool, bo
 // expected element kind each item is lowered against.
 func (bl *irScalarBuilder) vectorMakeOf(t *ast.VectorLit, elem kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	if t.Spread != nil {
+	if len(t.Spreads) == 1 && (t.Spreads[0].At == 0 || t.Spreads[0].At == len(t.Items)) {
 		return bl.vectorUpdate(t)
+	}
+	if len(t.Spreads) > 0 {
+		return bl.vectorSpreadLit(t)
 	}
 	if len(t.Items) == 0 {
 		n := ir.NewEmptyVector(bl.g.irNodePos(t), bl.f.NewTemp(), nil)

@@ -982,24 +982,23 @@ func firstNestedAssertion(n ast.Node) (line, col int, ok bool) {
 			}
 		}
 	case *ast.VectorLit:
-		for _, item := range v.Items {
+		for _, item := range v.Operands() {
 			if line, col, ok := firstNestedAssertion(item); ok {
 				return line, col, true
 			}
 		}
 	case *ast.SetLit:
-		for _, item := range v.Items {
+		for _, item := range v.Operands() {
 			if line, col, ok := firstNestedAssertion(item); ok {
 				return line, col, true
 			}
 		}
 	case *ast.ListSpreadLit:
-		for _, item := range v.Heads {
+		for _, item := range v.Operands() {
 			if line, col, ok := firstNestedAssertion(item); ok {
 				return line, col, true
 			}
 		}
-		return firstNestedAssertion(v.TailSpread)
 	case *ast.TupleLit:
 		for _, item := range v.Items {
 			if line, col, ok := firstNestedAssertion(item); ok {
@@ -1007,6 +1006,11 @@ func firstNestedAssertion(n ast.Node) (line, col int, ok bool) {
 			}
 		}
 	case *ast.MapLit:
+		for _, s := range v.Spreads {
+			if line, col, ok := firstNestedAssertion(s.Head); ok {
+				return line, col, true
+			}
+		}
 		for _, entry := range v.Entries {
 			if line, col, ok := firstNestedAssertion(entry.Key); ok {
 				return line, col, true
@@ -2921,160 +2925,96 @@ func codepointLit(tok token.Token) *ast.CodepointLit {
 	return &ast.CodepointLit{Value: r, Lexeme: tok.Lexeme, Line: tok.Line, Col: tok.Col}
 }
 
-// parseListLit parses a list literal: [ expr, expr, ... ] or [ expr | tail ]
+// parseListLit parses a list literal: `[expr, expr, ...]`, or one with
+// spreads, `[x, ..xs]`, `[..xs, y, ..ys]`.
 func (p *Parser) parseListLit() (ast.Node, error) {
 	tok := p.peek()
 	p.advance() // consume LBRACKET
-	items, endTrivia, spread, err := p.parseCollectionItems(tok, token.RBRACKET, "list literal", spreadLast, "")
+	items, endTrivia, spreads, err := p.parseCollectionItems(tok, token.RBRACKET, "list literal", spreadsAnywhere)
 	if err != nil {
 		return nil, err
 	}
-	if spread != nil {
-		return &ast.ListSpreadLit{Heads: items, TailSpread: spread.head, Line: tok.Line, Col: tok.Col}, nil
+	if len(spreads) > 0 {
+		return &ast.ListSpreadLit{Items: items, Spreads: spreads, Line: tok.Line, Col: tok.Col}, nil
 	}
 	return &ast.ListLit{Items: items, EndTrivia: endTrivia, Line: tok.Line, Col: tok.Col}, nil
 }
 
-// collSpread says where a collection literal takes a `..` spread.
-type collSpread int
-
-const (
-	// spreadNone: no spread. refuseSpread, when set, is the error for one;
-	// when empty, `..` is parsed as an element, which refuses it.
-	spreadNone collSpread = iota
-	// spreadLast: a list's `..tail`, which must be the last element.
-	spreadLast
-	// spreadFirst: a set's `..base`, which must be the first element.
-	spreadFirst
-	// spreadEnds: a vector's spread, named or bare, first or last.
-	spreadEnds
-)
-
-// itemSpread is a collection literal's spread: its head (a *CurrentValue
-// for a bare `..`) and the `..` token.
-type itemSpread struct {
-	head ast.Node
-	at   token.Token
-	// last is set for a spread written after the elements.
-	last bool
-}
+// spreadsAnywhere, as parseCollectionItems' refuseSpread, takes a `..`
+// spread at any element and any number of them.
+const spreadsAnywhere = "\x00anywhere"
 
 // parseCollectionItems parses the comma-separated elements of a list,
 // vector or set literal after its opening bracket, through the closing
 // one, close. tok is the literal's first token and what names the literal,
-// for errors. mode says where a `..` spread may stand (collSpread); a `..`
-// anywhere else is refuseSpread's error, or, when that is empty, parsed as
-// an element, which refuses it. A spread with nothing after its `..` but a
-// comma or the closing bracket is bare: its head is an *ast.CurrentValue.
+// for errors. refuseSpread says what a `..` spread is: spreadsAnywhere
+// takes one at any element, any number of them; any other text is the
+// error for one; the empty text parses it as an element, which refuses it.
+// A spread with nothing after its `..` but a comma or the closing bracket
+// is bare: its head is an *ast.CurrentValue, and a literal takes one.
 //
-// The comments before the closing bracket of a literal with no tail spread
-// are returned as endTrivia; the others are the elements' ItemComments.
-func (p *Parser) parseCollectionItems(tok token.Token, close token.TokenType, what string, mode collSpread, refuseSpread string) (items []ast.Node, endTrivia []ast.Trivia, spread *itemSpread, err error) {
+// The comments before the closing bracket are returned as endTrivia,
+// except in a list literal with a spread, whose node has no EndTrivia:
+// there they go below its last element or spread. The others are the
+// elements' and spreads' ItemComments.
+func (p *Parser) parseCollectionItems(tok token.Token, close token.TokenType, what string, refuseSpread string) (items []ast.Node, endTrivia []ast.Trivia, spreads []ast.Spread, err error) {
 	closeText := "]"
 	if close == token.RBRACE {
 		closeText = "}"
 	}
 	var lc listComments
 	lc.open(p)
+	var bare *ast.CurrentValue
 	for {
 		p.skipListBreaks()
 		p.listAfter(&lc)
 		p.skipListBreaks()
 		if !p.atEnd() && p.peek().Type == close {
-			endTrivia = lc.end()
-			p.advance()
-			return items, endTrivia, spread, nil
-		}
-		atSpread := !p.atEnd() && p.peek().Type == token.DOTDOT
-		if atSpread && mode == spreadEnds && (spread != nil || len(items) > 0) {
-			// A vector's spread after its elements: `#[x, ..v]` or
-			// the bare `#[x, ..]`.
-			spreadTok := p.peek()
-			p.advance() // consume DOTDOT
-			head, err := p.spreadHead(spreadTok, close)
-			if err != nil {
-				return nil, nil, nil, err
-			}
-			// The spread is an item before the comments after it are read,
-			// so a comment ending its line is its own and not the previous
-			// element's.
-			lc.item(nodeComments(head))
-			p.listAfter(&lc)
-			p.skipListBreaks()
-			if spread != nil {
-				return nil, nil, nil, errorAt(spreadTok.Line, spreadTok.Col, "a vector literal takes one spread `..`; join two vectors with `Vector.concat`")
-			}
-			if p.atEnd() || p.peek().Type != close {
-				return nil, nil, nil, errorAt(spreadTok.Line, spreadTok.Col, "vector spread `..` must be the first or the last element")
-			}
-			lc.close()
-			p.advance()
-			return items, nil, &itemSpread{head: head, at: spreadTok, last: true}, nil
-		}
-		if atSpread && (mode == spreadFirst || mode == spreadEnds) && spread == nil && len(items) == 0 {
-			spreadTok := p.peek()
-			p.advance() // consume DOTDOT
-			head, err := p.spreadHead(spreadTok, close)
-			if err != nil {
-				return nil, nil, nil, err
-			}
-			spread = &itemSpread{head: head, at: spreadTok}
-			lc.item(nodeComments(head))
-			p.listAfter(&lc)
-			p.skipListBreaks()
-			if p.atEnd() {
-				return nil, nil, nil, errorAt(tok.Line, tok.Col, "expected '%s' to close %s", closeText, what)
-			}
-			if p.peek().Type == close {
+			if len(spreads) > 0 && close == token.RBRACKET && what == "list literal" {
+				lc.close()
+			} else {
 				endTrivia = lc.end()
-				p.advance()
-				return items, endTrivia, spread, nil
 			}
-			if p.peek().Type != token.COMMA {
-				return nil, nil, nil, errorAt(p.peek().Line, p.peek().Col, "expected ',' or '%s' in %s", closeText, what)
-			}
-			p.advance() // consume COMMA
-			continue
+			p.advance()
+			return items, endTrivia, spreads, nil
 		}
-		if atSpread && (mode == spreadLast || refuseSpread != "") {
-			if mode != spreadLast {
+		var item ast.Node
+		if !p.atEnd() && p.peek().Type == token.DOTDOT && refuseSpread != "" {
+			if refuseSpread != spreadsAnywhere {
 				return nil, nil, nil, errorAt(p.peek().Line, p.peek().Col, "%s", refuseSpread)
 			}
-			// Spread tail: `..expr` with no LHS is the optional spread
-			// element. Bare `..` here is unambiguous because the infix range
-			// operator requires a left operand. The spread must be the last
-			// element of the literal.
+			// A spread: `..expr` with no left operand, or the bare `..`.
+			// The infix range operator always has a left operand, so a
+			// `..` here is never a range.
 			spreadTok := p.peek()
 			p.advance() // consume DOTDOT
-			tail, err := p.spreadHead(spreadTok, close)
+			head, err := p.spreadHead(spreadTok, close)
 			if err != nil {
 				return nil, nil, nil, err
 			}
-			lc.item(nodeComments(tail))
-			p.listAfter(&lc)
-			p.skipListBreaks()
-			if p.atEnd() || p.peek().Type != close {
-				return nil, nil, nil, errorAt(spreadTok.Line, spreadTok.Col, "list spread `..` must be the last element")
+			if cv, ok := head.(*ast.CurrentValue); ok {
+				if bare != nil {
+					return nil, nil, nil, errorAt(spreadTok.Line, spreadTok.Col, "%s takes one bare `..`", what)
+				}
+				bare = cv
 			}
-			lc.close()
-			p.advance()
-			return items, nil, &itemSpread{head: tail, at: spreadTok}, nil
-		}
-		item, err := p.parseExpr(1)
-		if err != nil {
-			return nil, nil, nil, err
+			spreads = append(spreads, ast.Spread{Head: head, At: len(items), Line: spreadTok.Line, Col: spreadTok.Col})
+			item = head
+		} else {
+			item, err = p.parseExpr(1)
+			if err != nil {
+				return nil, nil, nil, err
+			}
+			items = append(items, item)
 		}
 		lc.item(nodeComments(item))
-		items = append(items, item)
 		p.listAfter(&lc)
 		p.skipListBreaks()
 		if p.atEnd() {
 			return nil, nil, nil, errorAt(tok.Line, tok.Col, "expected '%s' to close %s", closeText, what)
 		}
 		if p.peek().Type == close {
-			endTrivia = lc.end()
-			p.advance()
-			return items, endTrivia, spread, nil
+			continue
 		}
 		if p.peek().Type != token.COMMA {
 			return nil, nil, nil, errorAt(p.peek().Line, p.peek().Col, "expected ',' or '%s' in %s", closeText, what)
@@ -3282,47 +3222,37 @@ func (p *Parser) parseTupleLit(hash token.Token, typeName ast.TypeExpr) (ast.Nod
 
 // parseVectorLit parses a vector literal, `#[expr, expr, ...]`, or with the
 // name of a type built on a vector, `#Path[...]`. hash is the `#`, consumed
-// with the name; the cursor is on the `[`. A spread names no type: its base
+// with the name; the cursor is on the `[`. A spread names no type: its head
 // carries it.
 func (p *Parser) parseVectorLit(hash token.Token, typeName ast.TypeExpr) (ast.Node, error) {
 	p.advance() // consume LBRACKET
-	mode, refuse := spreadEnds, ""
+	refuse := spreadsAnywhere
 	if typeName != nil {
-		mode, refuse = spreadNone, "vector spread `..` has no named form; write `#[..base, item]` — the spread head carries the type"
+		refuse = "vector spread `..` has no named form; write `#[..base, item]` — the spread head carries the type"
 	}
-	items, endTrivia, spread, err := p.parseCollectionItems(hash, token.RBRACKET, "vector literal", mode, refuse)
+	items, endTrivia, spreads, err := p.parseCollectionItems(hash, token.RBRACKET, "vector literal", refuse)
 	if err != nil {
 		return nil, err
 	}
-	lit := &ast.VectorLit{TypeName: typeName, Items: items, EndTrivia: endTrivia, Line: hash.Line, Col: hash.Col}
-	if spread != nil {
-		lit.Spread, lit.SpreadLast, lit.SpreadLine, lit.SpreadCol = spread.head, spread.last, spread.at.Line, spread.at.Col
-	}
-	return lit, nil
+	return &ast.VectorLit{TypeName: typeName, Items: items, Spreads: spreads, EndTrivia: endTrivia, Line: hash.Line, Col: hash.Col}, nil
 }
 
 // parseSetLit parses a set literal, `%[expr, expr, ...]`, or with the name
 // of a type built on a set, `%Tags[...]`. pct is the `%`, consumed with the
-// name; the cursor is on the `[`.
+// name; the cursor is on the `[`. Its spreads (`%[..s, x]`, `%[x, ..s, ..t]`,
+// or, at a field or key of an update, `%[.., x]`) are unioned with its
+// elements.
 func (p *Parser) parseSetLit(pct token.Token, typeName ast.TypeExpr) (ast.Node, error) {
 	p.advance() // consume LBRACKET
-	// Set update by spread: `%[..base, x]` or, at a field or key of an
-	// update, `%[.., x]`. One spread, written first, as a map's: a set
-	// keeps its elements in insertion order, so the base's elements stay
-	// where they are and new ones follow.
-	mode, refuse := spreadFirst, "set spread `..` must be the first element"
+	refuse := spreadsAnywhere
 	if typeName != nil {
-		mode, refuse = spreadNone, "set spread `..` has no named form; write `%[..base, item]` — the spread head carries the type"
+		refuse = "set spread `..` has no named form; write `%[..base, item]` — the spread head carries the type"
 	}
-	items, endTrivia, spread, err := p.parseCollectionItems(pct, token.RBRACKET, "set literal", mode, refuse)
+	items, endTrivia, spreads, err := p.parseCollectionItems(pct, token.RBRACKET, "set literal", refuse)
 	if err != nil {
 		return nil, err
 	}
-	lit := &ast.SetLit{TypeName: typeName, Items: items, EndTrivia: endTrivia, Line: pct.Line, Col: pct.Col}
-	if spread != nil {
-		lit.Spread, lit.SpreadLine, lit.SpreadCol = spread.head, spread.at.Line, spread.at.Col
-	}
-	return lit, nil
+	return &ast.SetLit{TypeName: typeName, Items: items, Spreads: spreads, EndTrivia: endTrivia, Line: pct.Line, Col: pct.Col}, nil
 }
 
 // bareSpreadEnds reports whether the `..` just consumed is a bare spread:
@@ -5127,13 +5057,11 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 	// the infix form requires a left operand that would already have been
 	// consumed by the enclosing parseExpr.
 	//
-	// THE POSITION RULE IS THE OPPOSITE OF THE LIST'S, on purpose. A list
-	// spread must be LAST because a List is cons cells: prepending is O(1)
-	// and appending is O(n), so `[0, ..xs]` is the cheap direction. Order
-	// in a record update is pure notation, and base-then-overrides is the
-	// only order under which "a later field wins" is true. Hence one
-	// spread, written FIRST, and the diagnostic below is the mirror of
-	// "list spread `..` must be the last element".
+	// THE POSITION RULE DIFFERS FROM A COLLECTION'S, on purpose. A list,
+	// vector, set or map literal takes spreads anywhere, since joining
+	// collections is what its spreads do. Order in a record update is pure
+	// notation, and base-then-overrides is the only order under which "a
+	// later field wins" is true. Hence one spread, written FIRST.
 	separated := true
 	var sp updateSpread
 	if !p.atEnd() && p.peek().Type == token.DOTDOT {
@@ -8108,9 +8036,9 @@ func (p *Parser) skipNewlines() {
 	}
 }
 
-// parseMapLit parses a map literal, `%{key => value, ...}`, or a map
-// update, `%{..base, key => value, ...}`. pct is the `%`, consumed; the
-// cursor is on the `{`.
+// parseMapLit parses a map literal, `%{key => value, ...}`, or one with
+// spreads, `%{..base, key => value, ...}`, `%{"a" => 1, ..m, ..n}`. pct is
+// the `%`, consumed; the cursor is on the `{`.
 func (p *Parser) parseMapLit(pct token.Token) (ast.Node, error) {
 	p.advance() // consume LBRACE
 	opening := p.collectLeadingTrivia()
@@ -8121,18 +8049,18 @@ func (p *Parser) parseMapLit(pct token.Token) (ast.Node, error) {
 			return nil, err
 		}
 		opening = rest
-		lit.Spread, lit.SpreadLine, lit.SpreadCol = sp.head, sp.line, sp.col
+		lit.Spreads = []ast.Spread{{Head: sp.head, Line: sp.line, Col: sp.col}}
 		if !sp.separated {
 			if next, ok := p.nextPastTrivia(); ok && next.Type != token.RBRACE {
 				return nil, sp.missingComma(next)
 			}
 		}
 	}
-	entries, endTrivia, err := p.parseMapLitEntries(pct.Line, opening)
+	entries, spreads, endTrivia, err := p.parseMapLitEntries(pct.Line, opening, lit.Spreads)
 	if err != nil {
 		return nil, err
 	}
-	lit.Entries, lit.EndTrivia = entries, endTrivia
+	lit.Entries, lit.Spreads, lit.EndTrivia = entries, spreads, endTrivia
 	return lit, nil
 }
 
@@ -8454,12 +8382,12 @@ func (p *Parser) parseStructPatternBody(typeName ast.TypeExpr, line, col int) (a
 func (p *Parser) parseTypePrefixedMapLit(typeName ast.TypeExpr, line, col int) (ast.Node, error) {
 	p.advance() // consume LBRACE
 	p.skipSeparatorsOnly()
-	if !p.atEnd() && p.peek().Type == token.DOTDOT {
-		return nil, errorAt(p.peek().Line, p.peek().Col, "map spread `..` has no named form; write `%%{..base, key => value}` — the spread head carries the type")
-	}
-	entries, endTrivia, err := p.parseMapLitEntries(line, nil)
+	entries, spreads, endTrivia, err := p.parseMapLitEntries(line, nil, nil)
 	if err != nil {
 		return nil, err
+	}
+	if len(spreads) > 0 {
+		return nil, errorAt(spreads[0].Line, spreads[0].Col, "map spread `..` has no named form; write `%%{..base, key => value}` — the spread head carries the type")
 	}
 	return &ast.MapLit{TypeName: typeName, Entries: entries, EndTrivia: endTrivia, Line: line, Col: col}, nil
 }
@@ -8642,56 +8570,74 @@ func (p *Parser) parseListPatternTails(pat *ast.ListPattern, openTok token.Token
 func (p *Parser) parseTypePrefixedListLit(typeName ast.TypeExpr, line, col int) (ast.Node, error) {
 	openTok := p.peek()
 	p.advance() // consume LBRACKET
-	items, endTrivia, _, err := p.parseCollectionItems(openTok, token.RBRACKET, "list literal", spreadNone, "")
+	items, endTrivia, _, err := p.parseCollectionItems(openTok, token.RBRACKET, "list literal", "")
 	if err != nil {
 		return nil, err
 	}
 	return &ast.ListLit{TypeName: typeName, Items: items, EndTrivia: endTrivia, Line: line, Col: col}, nil
 }
 
-// parseMapLitEntries parses `key => value, ...` entries up to and
-// including the closing RBRACE. Caller has already consumed LBRACE and
-// the leading whitespace/newlines; opening is the comments it took there.
-// Returns the comments that sit between the last entry and `}` as
-// endTrivia, for MapLit.EndTrivia. An entry's other comments are its
-// key's ItemComments.
-func (p *Parser) parseMapLitEntries(line int, opening []ast.Trivia) ([]ast.MapEntry, []ast.Trivia, error) {
+// parseMapLitEntries parses `key => value, ...` entries and `..m` spreads
+// up to and including the closing RBRACE, after spreads, those the caller
+// parsed already. Caller has already consumed LBRACE and the leading
+// whitespace/newlines; opening is the comments it took there. Returns the
+// comments that sit between the last entry and `}` as endTrivia, for
+// MapLit.EndTrivia. An entry's other comments are its key's ItemComments,
+// and a spread's its head's.
+func (p *Parser) parseMapLitEntries(line int, opening []ast.Trivia, spreads []ast.Spread) ([]ast.MapEntry, []ast.Spread, []ast.Trivia, error) {
 	var entries []ast.MapEntry
+	bare := ast.UpdateHole(&ast.MapLit{Spreads: spreads}) != nil
 	lc := listComments{pending: commentsOnly(opening)}
 	lc.open(p)
 	for !p.atEnd() && p.peek().Type != token.RBRACE {
-		// `%{"a" => 1, ..m}` or `%{..m, "a" => 1, ..n}`: the one spread a map
-		// literal takes is its first element.
-		if p.peek().Type == token.DOTDOT {
-			return nil, nil, errorAt(p.peek().Line, p.peek().Col, "map spread `..` must be the first element")
-		}
-		key, err := p.parseExpr(1)
-		if err != nil {
-			return nil, nil, err
-		}
-		lc.item(nodeComments(key))
-		if p.atEnd() || p.peek().Type != token.FAT_ARROW {
-			return nil, nil, errorAt(p.peek().Line, p.peek().Col, "expected '=>' in map literal")
-		}
-		p.advance() // consume FAT_ARROW
-		val, err := p.parseExpr(1)
-		if err != nil {
-			return nil, nil, err
-		}
-		entries = append(entries, ast.MapEntry{Key: key, Value: val})
 		end := p.pos
+		if p.peek().Type == token.DOTDOT {
+			// A spread: `..m`, or the bare `..` at a field or key of an
+			// update.
+			spreadTok := p.peek()
+			p.advance() // consume DOTDOT
+			head, err := p.spreadHead(spreadTok, token.RBRACE)
+			if err != nil {
+				return nil, nil, nil, err
+			}
+			if _, ok := head.(*ast.CurrentValue); ok {
+				if bare {
+					return nil, nil, nil, errorAt(spreadTok.Line, spreadTok.Col, "map literal takes one bare `..`")
+				}
+				bare = true
+			}
+			lc.item(nodeComments(head))
+			spreads = append(spreads, ast.Spread{Head: head, At: len(entries), Line: spreadTok.Line, Col: spreadTok.Col})
+			end = p.pos
+		} else {
+			key, err := p.parseExpr(1)
+			if err != nil {
+				return nil, nil, nil, err
+			}
+			lc.item(nodeComments(key))
+			if p.atEnd() || p.peek().Type != token.FAT_ARROW {
+				return nil, nil, nil, errorAt(p.peek().Line, p.peek().Col, "expected '=>' in map literal")
+			}
+			p.advance() // consume FAT_ARROW
+			val, err := p.parseExpr(1)
+			if err != nil {
+				return nil, nil, nil, err
+			}
+			entries = append(entries, ast.MapEntry{Key: key, Value: val})
+			end = p.pos
+		}
 		if err := p.listSeparators(&lc); err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		if !p.commaSince(end) && !p.atEnd() && p.peek().Type != token.RBRACE {
-			return nil, nil, missingEntryComma(p.peek())
+			return nil, nil, nil, missingEntryComma(p.peek())
 		}
 	}
 	if p.atEnd() || p.peek().Type != token.RBRACE {
-		return nil, nil, p.errorOnLine(line, "expected '}' to close map literal")
+		return nil, nil, nil, p.errorOnLine(line, "expected '}' to close map literal")
 	}
 	p.advance() // consume RBRACE
-	return entries, lc.end(), nil
+	return entries, spreads, lc.end(), nil
 }
 
 func (p *Parser) parseInterfaceDef(public bool) (ast.Node, error) {

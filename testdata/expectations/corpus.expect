@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 628
-declared-cases 3594
+records 629
+declared-cases 3600
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -915,6 +915,18 @@ T ok <root>/tests/06-collections/sets_test.nomi :: set iter pipelines can materi
 T ok <root>/tests/06-collections/sets_test.nomi :: sets can feed iter reductions
 T ok <root>/tests/06-collections/sets_test.nomi :: sets combine with + and -
 T test result: ok. 8 passed, 0 failed
+T
+C 06-collections/spreads_test.nomi
+E 0
+N 6
+H 659a41ef26d557033ef51ab32dcc1018185cea8caadd646fffd6ea7935f3d031
+T ok <root>/tests/06-collections/spreads_test.nomi :: a list spread goes first, between elements, last, or several times
+T ok <root>/tests/06-collections/spreads_test.nomi :: a vector spread goes first, between elements, last, or several times
+T ok <root>/tests/06-collections/spreads_test.nomi :: a set spread goes first, between elements, last, or several times
+T ok <root>/tests/06-collections/spreads_test.nomi :: a map spread goes first, between entries, last, or several times
+T ok <root>/tests/06-collections/spreads_test.nomi :: a repeated map key takes the later value and keeps the first place
+T ok <root>/tests/06-collections/spreads_test.nomi :: a bare spread stands anywhere, and a map entry after spreads updates what they hold
+T test result: ok. 6 passed, 0 failed
 T
 C 06-collections/tuples_test.nomi
 E 0

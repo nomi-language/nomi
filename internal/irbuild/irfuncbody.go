@@ -522,7 +522,11 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		}
 		return bl.listMake(t, t.Items, nil)
 	case *ast.ListSpreadLit:
-		return bl.listMake(t, t.Heads, t.TailSpread)
+		if len(t.Spreads) == 1 && t.Spreads[0].At == len(t.Items) {
+			// `[x, ..xs]`: the elements consed onto the spread.
+			return bl.listMake(t, t.Items, t.Spreads[0].Head)
+		}
+		return bl.listSpreadLit(t)
 	case *ast.TupleLit:
 		if t.TypeName != nil {
 			// `#Pair(1, "x")`: the distinct type over the tuple.

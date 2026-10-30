@@ -346,12 +346,12 @@ dbg line 10: %[..s, "blue"] = %["red", "blue"]
 dbg line 11: %{..m, "port" => "9090", "user" => "ada"} = %{"host" => "localhost", "port" => "9090", "user" => "ada"}
 -->
 
-Where the spread goes depends on the collection:
-
-- In a list it goes last, so you add items at the front.
-- In a vector it can go first or last.
-- In a set or a map it goes first. `%[..s, x]` is `s` with `x` added.
-  `%{..m, k => v}` is `m` with the entry `k => v` added or replaced.
+A spread can go anywhere in the literal, and a literal can have several:
+`[..xs, "Cy", ..ys]` joins two lists around `"Cy"`. In a map a later key
+wins, so `%{..m, k => v}` is `m` with `k => v` added or replaced, and
+`%{k => v, ..m}` keeps `m`'s value when `m` has `k`. `[x, ..xs]`,
+`%[..s, x]` and `%{..m, k => v}` reuse the existing collection; a spread
+anywhere else copies it, as `+` does.
 
 A spread also works inside a struct or a map that you are updating. There, a
 `..` with nothing after it means the value that is already there:

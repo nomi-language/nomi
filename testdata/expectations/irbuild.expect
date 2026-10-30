@@ -9857,7 +9857,7 @@ T ok <dir>/anonymous_structs_test.nomi :: anonymous struct parameters match by f
 T ok <dir>/anonymous_structs_test.nomi :: anonymous struct parameter mismatches report diagnostics
 T test result: ok. 4 passed, 0 failed
 T
-C tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi@e1294485f70383ef
+C tests/07-structs-and-enums/struct_spread/struct_spread_test.nomi@e61f2754952c22b1
 E 0
 N 0
 H 92bd0d2641b7a03171076b0eb9cd1cf113633622fe3964569279c3ae641cb339

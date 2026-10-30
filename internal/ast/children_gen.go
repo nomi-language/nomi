@@ -585,6 +585,12 @@ func childrenOfDynamic(v any, fn func(Node)) {
 	case *Span:
 	case SpanCarrier:
 	case *SpanCarrier:
+	case Spread:
+		childrenOfSpreadValue(v, fn)
+	case *Spread:
+		if v != nil {
+			childrenOfSpread(v, fn)
+		}
 	case StringExpr:
 		childrenOfStringExprValue(v, fn)
 	case *StringExpr:
@@ -1155,13 +1161,13 @@ func childrenOfListPattern(x *ListPattern, fn func(Node)) {
 }
 
 func childrenOfListSpreadLit(x *ListSpreadLit, fn func(Node)) {
-	for _, e1 := range x.Heads {
+	for _, e1 := range x.Items {
 		if !absent(e1) {
 			fn(e1)
 		}
 	}
-	if !absent(x.TailSpread) {
-		fn(x.TailSpread)
+	for i2 := range x.Spreads {
+		childrenOfSpread(&x.Spreads[i2], fn)
 	}
 }
 
@@ -1190,8 +1196,8 @@ func childrenOfMapLit(x *MapLit, fn func(Node)) {
 	for i1 := range x.Entries {
 		childrenOfMapEntry(&x.Entries[i1], fn)
 	}
-	if !absent(x.Spread) {
-		fn(x.Spread)
+	for i2 := range x.Spreads {
+		childrenOfSpread(&x.Spreads[i2], fn)
 	}
 }
 
@@ -1323,8 +1329,8 @@ func childrenOfSetLit(x *SetLit, fn func(Node)) {
 			fn(e1)
 		}
 	}
-	if !absent(x.Spread) {
-		fn(x.Spread)
+	for i2 := range x.Spreads {
+		childrenOfSpread(&x.Spreads[i2], fn)
 	}
 }
 
@@ -1339,6 +1345,18 @@ func childrenOfSetPattern(x *SetPattern, fn func(Node)) {
 	}
 	if !absent(x.Rest) {
 		fn(x.Rest)
+	}
+}
+
+func childrenOfSpread(x *Spread, fn func(Node)) {
+	if !absent(x.Head) {
+		fn(x.Head)
+	}
+}
+
+func childrenOfSpreadValue(x Spread, fn func(Node)) {
+	if !absent(x.Head) {
+		fn(x.Head)
 	}
 }
 
@@ -1636,8 +1654,8 @@ func childrenOfVectorLit(x *VectorLit, fn func(Node)) {
 			fn(e1)
 		}
 	}
-	if !absent(x.Spread) {
-		fn(x.Spread)
+	for i2 := range x.Spreads {
+		childrenOfSpread(&x.Spreads[i2], fn)
 	}
 }
 
@@ -1794,6 +1812,7 @@ var generatedTypes = []any{
 	*new(Param), (*Param)(nil),
 	*new(Span), (*Span)(nil),
 	*new(SpanCarrier), (*SpanCarrier)(nil),
+	*new(Spread), (*Spread)(nil),
 	*new(StringExpr), (*StringExpr)(nil),
 	*new(StringText), (*StringText)(nil),
 	*new(StructField), (*StructField)(nil),

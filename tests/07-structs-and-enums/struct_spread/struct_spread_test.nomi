@@ -4,10 +4,10 @@
 // are part of the language: `Struct` is a real universal interface and
 // `Struct.update` is the form reachable by name.
 //
-// The two position rules differ ON PURPOSE and the difference is the reason
-// this file states both. A LIST spread must be LAST, because a `List` is cons
-// cells: prepending is O(1) and appending is O(n), so `[0, ..xs]` is the cheap
-// direction and `[..xs, 0]` is not. A RECORD spread must be FIRST, because
+// The position rules differ ON PURPOSE and the difference is the reason this
+// file states both. A COLLECTION literal takes spreads anywhere, since they
+// join collections: `[0, ..xs]` conses onto `xs` in O(1) and `[..xs, 0]`
+// copies `xs`, as `xs + [0]` does. A RECORD spread must be FIRST, because
 // order in a record update is pure notation and base-then-overrides is the
 // only order under which "a later field wins" is true.
 //

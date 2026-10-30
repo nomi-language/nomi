@@ -4451,7 +4451,7 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		if n.TypeName != nil {
 			return c.checkNode(n)
 		}
-		if n.Spread != nil {
+		if len(n.Spreads) > 0 {
 			return c.checkSetUpdateLit(n, expected)
 		}
 		if elemTy, ok := setElemType(expected); ok {
@@ -4500,7 +4500,7 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		// Skip the literal-attach path (n.TypeName != nil); that's the
 		// variant/distinct construction site and routes through checkMapLit
 		// independently.
-		if n.Spread != nil {
+		if len(n.Spreads) > 0 {
 			return c.checkMapUpdateLit(n, expected)
 		}
 		if mt, ok := expected.(*MapType); ok && n.TypeName == nil {
@@ -4662,50 +4662,30 @@ func (c *checker) checkMapLitExpecting(n *ast.MapLit, keyTy, valTy Type) Type {
 	return &MapType{Key: keyTy, Val: valTy}
 }
 
-// checkMapUpdateLit checks a map update, `%{..base, key => value}`, which
-// means `Map.merge(base, %{key => value})`. The base must be a `Map<K, V>`,
-// and the result has its type. Each entry's key must be a K and its value a
-// V, with the coercions a map literal's entries get under an expected type
-// (`None` for a `Maybe`, `[]` for a list). An open base, such as
-// `%{}`, takes its K and V from the entries. expected, when
-// non-nil, is the type the position expects, pushed into the base.
+// checkMapUpdateLit checks a map literal with spreads, `%{..base, key =>
+// value}` or `%{"a" => 1, ..m, ..n}`: the spread maps and the entries
+// applied left to right, a later key replacing an earlier one's value. The
+// first spread must be a `Map<K, V>`, every other spread one too, and each
+// entry's key a K and its value a V, with the coercions a map literal's
+// entries get under an expected type (`None` for a `Maybe`, `[]` for a
+// list). The result has the first spread's type; an open one, such as
+// `%{}`, takes its K and V from the rest. expected, when non-nil, is the
+// type the position expects, pushed into each spread.
 func (c *checker) checkMapUpdateLit(n *ast.MapLit, expected Type) Type {
-	var head Type
-	if expected != nil {
-		head = c.checkNodeExpecting(n.Spread, expected)
-	} else {
-		head = c.checkNode(n.Spread)
-	}
-	head = resolveTypeVar(head)
-	mt, ok := head.(*MapType)
-	line, col := n.SpreadLine, n.SpreadCol
-	if line == 0 {
-		line, col = n.Line, n.Col
-	}
-	if ok && len(n.Entries) == 0 {
-		// A spread that changes no entry is its base value, as a struct
-		// or set spread that changes nothing is.
-		if _, bare := n.Spread.(*ast.CurrentValue); bare {
-			c.addError(line, col, emptyUpdateMessage)
-			return head
-		}
-		base := "the value itself"
-		if id, isIdent := n.Spread.(*ast.Ident); isIdent {
-			base = "`" + id.Name + "`"
-		}
-		c.addError(line, col, "a map spread with no entries is its base value; write "+base)
-		return head
-	}
+	head, ok := c.checkSpreadHeads(n.Spreads, expected, mapSpreads)
 	if !ok {
-		if head != nil {
-			c.addError(line, col, fmt.Sprintf(
-				"map spread `..` requires a map, got %s", formatTypeForError(head)))
-		}
 		for _, entry := range n.Entries {
 			c.checkNode(entry.Key)
 			c.checkNode(entry.Value)
 		}
 		return nil
+	}
+	mt := head.(*MapType)
+	if len(n.Entries) == 0 && len(n.Spreads) == 1 {
+		// A spread that changes no entry is its base value, as a struct
+		// or set spread that changes nothing is.
+		c.reportEmptySpread(n.Spreads[0], "a map spread with no entries")
+		return head
 	}
 	fits := func(want, got Type) bool {
 		if c.litOpenElemFits(want, got) {
@@ -4713,15 +4693,19 @@ func (c *checker) checkMapUpdateLit(n *ast.MapLit, expected Type) Type {
 		}
 		return containsTypeVar(want) && c.unify(want, got, nil) == nil
 	}
-	for _, entry := range n.Entries {
+	for i, entry := range n.Entries {
 		kt := c.checkNodeExpecting(entry.Key, mt.Key)
 		if kt != nil && !fits(mt.Key, kt) {
 			line, col := nodeLineCol(entry.Key)
 			c.addMismatch(line, col, mt.Key, kt, c.typef("map spread key type mismatch: expected %s, got %s", resolveTypeVar(mt.Key), kt))
 		}
-		// An entry's value is an update position: the base may lack the
-		// key, so a bare `..` there may have no value to start from.
-		c.atUpdatePosition(entry.Value, resolveTypeVar(mt.Val), true)
+		// An entry after a spread is an update position: the maps
+		// before it may lack the key, so a bare `..` there may have no
+		// value to start from. An entry before every spread has no value
+		// to update.
+		if n.Spreads[0].At <= i {
+			c.atUpdatePosition(entry.Value, resolveTypeVar(mt.Val), true)
+		}
 		vt := c.checkNodeExpecting(entry.Value, mt.Val)
 		if vt != nil && !fits(mt.Val, vt) {
 			line, col := nodeLineCol(entry.Value)
@@ -4733,12 +4717,87 @@ func (c *checker) checkMapUpdateLit(n *ast.MapLit, expected Type) Type {
 			c.report(err)
 		}
 	}
-	if len(n.Entries) == 0 {
-		if _, bare := n.Spread.(*ast.CurrentValue); bare {
-			c.addError(n.SpreadLine, n.SpreadCol, emptyUpdateMessage)
+	return mt
+}
+
+// spreadShape is what a list, vector, set or map literal's spreads must
+// be, for checkSpreadHeads.
+type spreadShape struct {
+	// name is the literal's kind as its errors name it: "map".
+	name string
+	// of answers whether a spread's type is of the kind.
+	of func(Type) bool
+	// make is the hint for a spread of another collection, empty for none.
+	hint string
+}
+
+var (
+	mapSpreads    = spreadShape{name: "map", of: func(t Type) bool { _, ok := t.(*MapType); return ok }}
+	setSpreads    = spreadShape{name: "set", of: func(t Type) bool { _, ok := setElemType(t); return ok }}
+	vectorSpreads = spreadShape{name: "vector", of: func(t Type) bool { _, ok := vectorElemType(t); return ok },
+		hint: "make a vector of another collection's elements with `Iter.to_vector`, as in `xs |> Iter.to_vector()`"}
+)
+
+// checkSpreadHeads checks the spreads of a vector, set or map literal, in
+// the order written. The first spread's type is the literal's, and must be
+// of shape; each later spread is checked against it and must have it.
+// expected, when not nil, is the type the position expects, pushed into
+// every spread but a bare `..`. It answers the literal's type, resolved,
+// and false after an error that leaves the literal with none.
+func (c *checker) checkSpreadHeads(spreads []ast.Spread, expected Type, shape spreadShape) (Type, bool) {
+	var lit Type
+	for i, sp := range spreads {
+		_, bare := sp.Head.(*ast.CurrentValue)
+		want := expected
+		if i > 0 && lit != nil && !containsTypeVar(lit) {
+			want = lit
+		}
+		var ty Type
+		if want != nil && !bare && !ContainsTypeParam(want) && (i == 0 || !containsTypeVar(want)) {
+			ty = c.checkNodeExpecting(sp.Head, want)
+		} else {
+			ty = c.checkNode(sp.Head)
+		}
+		ty = resolveTypeVar(ty)
+		if ty == nil {
+			return nil, false
+		}
+		if !shape.of(ty) {
+			e := TypeError{Line: sp.Line, Col: sp.Col, Message: fmt.Sprintf("%s spread `..` requires a %s, got %s", shape.name, shape.name, formatTypeForError(ty))}
+			if !bare && shape.hint != "" {
+				e = e.WithHint(shape.hint)
+			}
+			c.report(e)
+			return nil, false
+		}
+		if lit == nil {
+			lit = ty
+			continue
+		}
+		if err := UnifyWithImpls(lit, ty, nil, c.implsContext(), c.implTypeArgsContext()); err != nil {
+			c.addError(sp.Line, sp.Col, c.typef("%s spread type mismatch: expected %s, got %s", shape.name, resolveTypeVar(lit), ty))
+			return nil, false
 		}
 	}
-	return mt
+	if lit == nil {
+		return nil, false
+	}
+	return resolveTypeVar(lit), true
+}
+
+// reportEmptySpread reports the one spread of a literal with no element:
+// the literal is the spread's value, so it is written as that value. what
+// names the literal ("a map spread with no entries").
+func (c *checker) reportEmptySpread(sp ast.Spread, what string) {
+	if _, bare := sp.Head.(*ast.CurrentValue); bare {
+		c.addError(sp.Line, sp.Col, emptyUpdateMessage)
+		return
+	}
+	base := "the value itself"
+	if id, ok := sp.Head.(*ast.Ident); ok {
+		base = "`" + id.Name + "`"
+	}
+	c.addError(sp.Line, sp.Col, what+" is its base value; write "+base)
 }
 
 func (c *checker) checkNode(node ast.Node) Type {
@@ -9755,7 +9814,15 @@ func needsExpectedType(node ast.Node) bool {
 		// the call's expected type can say which.
 		return v.TypeName == nil && v.Spread == nil
 	case *ast.ListSpreadLit:
-		return callArgsNeedExpectedType(v.Heads) || (v.TailSpread != nil && needsExpectedType(v.TailSpread))
+		if callArgsNeedExpectedType(v.Items) {
+			return true
+		}
+		for _, sp := range v.Spreads {
+			if needsExpectedType(sp.Head) {
+				return true
+			}
+		}
+		return false
 	case *ast.If:
 		// An `if` or a `case` is its branches' value, so a branch's result
 		// that needs the expected type needs it through the conditional
@@ -9773,8 +9840,13 @@ func needsExpectedType(node ast.Node) bool {
 		if v.TypeName != nil {
 			return false
 		}
-		if len(v.Entries) == 0 || v.Spread != nil && needsExpectedType(v.Spread) {
+		if len(v.Entries) == 0 {
 			return true
+		}
+		for _, sp := range v.Spreads {
+			if needsExpectedType(sp.Head) {
+				return true
+			}
 		}
 		for _, e := range v.Entries {
 			if needsExpectedType(e.Key) || needsExpectedType(e.Value) {
@@ -9835,7 +9907,7 @@ func (c *checker) argTakesExpectedType(node ast.Node) bool {
 	case *ast.MapLit:
 		// `Some(%{[1] => 7, 1 => 8})` under a Maybe<Map<Show, Int>>: each
 		// key and value widens to the expected one, as a list's items do.
-		return v.TypeName == nil && v.Spread == nil && len(v.Entries) > 1
+		return v.TypeName == nil && len(v.Spreads) == 0 && len(v.Entries) > 1
 	case *ast.TupleLit:
 		return v.TypeName == nil && c.argsTakeExpectedType(v.Items)
 	case *ast.Call:
@@ -14556,7 +14628,7 @@ func (c *checker) litOpenElemFits(want, ty Type) bool {
 }
 
 func (c *checker) checkVectorLit(n *ast.VectorLit) Type {
-	if n.Spread != nil {
+	if len(n.Spreads) > 0 {
 		return c.checkVectorUpdateLit(n, nil)
 	}
 	if len(n.Items) == 0 {
@@ -14586,7 +14658,7 @@ func (c *checker) checkVectorLit(n *ast.VectorLit) Type {
 }
 
 func (c *checker) checkVectorLitExpecting(n *ast.VectorLit, elemTy Type) Type {
-	if n.Spread != nil {
+	if len(n.Spreads) > 0 {
 		return c.checkVectorUpdateLit(n, elemTy)
 	}
 	if elemTy == nil || ContainsTypeParam(elemTy) || containsTypeVar(elemTy) {
@@ -14602,7 +14674,7 @@ func (c *checker) checkVectorLitExpecting(n *ast.VectorLit, elemTy Type) Type {
 }
 
 func (c *checker) checkSetLit(n *ast.SetLit) Type {
-	if n.Spread != nil {
+	if len(n.Spreads) > 0 {
 		return c.checkSetUpdateLit(n, nil)
 	}
 	if len(n.Items) == 0 {
@@ -14644,17 +14716,17 @@ func (c *checker) checkSetLitExpecting(n *ast.SetLit, elemTy Type) Type {
 	return makeSetType(elemTy, c.reg)
 }
 
-// checkListSpreadLitExpecting types `[h1, h2, ..., ..tail]` where a list of
-// elemTy is expected: each head is checked against elemTy, the tail against
-// `List<elemTy>`, and the literal is that list. A bare `..` tail, an
-// element type with open parts (openElemType), or a tail that is not a list keeps the
+// checkListSpreadLitExpecting types a list literal with spreads, `[h1, h2,
+// ..., ..tail]` or `[..xs, h, ..ys]`, where a list of elemTy is expected:
+// each element is checked against elemTy, each spread against
+// `List<elemTy>`, and the literal is that list. A bare `..`, an element type
+// with open parts (openElemType), or a spread that is not a list keeps the
 // unexpected path, which reports what it finds.
 func (c *checker) checkListSpreadLitExpecting(n *ast.ListSpreadLit, elemTy Type) Type {
-	if _, bare := n.TailSpread.(*ast.CurrentValue); bare || n.TailSpread == nil ||
-		elemTy == nil || c.openElemType(elemTy) {
+	if ast.UpdateHole(n) != nil || elemTy == nil || c.openElemType(elemTy) {
 		return c.checkListSpreadLit(n)
 	}
-	for _, h := range n.Heads {
+	for _, h := range n.Items {
 		ty := c.checkNodeExpecting(h, elemTy)
 		if ty == nil {
 			continue
@@ -14664,36 +14736,60 @@ func (c *checker) checkListSpreadLitExpecting(n *ast.ListSpreadLit, elemTy Type)
 		}
 	}
 	want := &ListType{Elem: elemTy}
-	tailTy := resolveTypeVar(c.checkNodeExpecting(n.TailSpread, want))
-	if tailTy != nil {
+	for _, sp := range n.Spreads {
+		tailTy := resolveTypeVar(c.checkNodeExpecting(sp.Head, want))
+		if tailTy == nil {
+			continue
+		}
 		if _, open := tailTy.(*TypeVar); !open {
 			if _, ok := tailTy.(*ListType); !ok {
-				hint := iterMaterializeHint(want, tailTy)
-				if hint == "" {
-					hint = "make a list of another collection's elements with `Iter.to_list`, as in `xs |> Iter.to_list()`"
-				}
-				c.report(errAt(n.TailSpread, fmt.Sprintf("list spread `..` requires a list, got %s", formatTypeForError(tailTy))).WithHint(hint))
+				c.report(errAt(sp.Head, fmt.Sprintf("list spread `..` requires a list, got %s", formatTypeForError(tailTy))).WithHint(listSpreadHint(want, tailTy)))
 				return nil
 			}
 		}
 		if err := UnifyWithImpls(want, tailTy, nil, c.implsContext(), c.implTypeArgsContext()); err != nil {
-			c.addErrorAt(n.TailSpread, c.typef(
-				"list spread tail element type mismatch: %s vs %s", elemTy, tailTy.(*ListType).Elem))
+			c.addErrorAt(sp.Head, c.typef(
+				"list spread element type mismatch: %s vs %s", elemTy, tailTy.(*ListType).Elem))
 		}
 	}
 	return want
 }
 
-// checkListSpreadLit types `[h1, h2, ..., ..tail]`. Element type unifies across
-// all heads and the tail's element type. Uses nil subs so TypeVar binding
+// listSpreadHint is the help for a list spread of a type that is not a list,
+// got, where want is the list expected.
+func listSpreadHint(want, got Type) string {
+	if hint := iterMaterializeHint(want, got); hint != "" {
+		return hint
+	}
+	return "make a list of another collection's elements with `Iter.to_list`, as in `xs |> Iter.to_list()`"
+}
+
+// checkListSpreadLit types a list literal with spreads, `[h1, h2, ...,
+// ..tail]` or `[..xs, h, ..ys]`, its elements and spreads in the order
+// written, so an element after a spread is checked against the spread's
+// element type, as one after an element is. Element type unifies across all
+// elements and each spread's element type. Uses nil subs so TypeVar binding
 // (`tv.Resolved = b`) takes precedence over TypeParam_-into-subs, which is
-// what we want: an empty-list tail's `List<TypeVar>` gets resolved against
-// the head's element type rather than the head's TypeParam_ being captured
+// what we want: an empty-list spread's `List<TypeVar>` gets resolved against
+// the elements' type rather than an element's TypeParam_ being captured
 // into a discarded local subs map.
 func (c *checker) checkListSpreadLit(n *ast.ListSpreadLit) Type {
 	var elemTy Type
 	var pos litPosition
-	for _, h := range n.Heads {
+	spreads := n.Spreads
+	for i := 0; i <= len(n.Items); i++ {
+		for len(spreads) > 0 && spreads[0].At == i {
+			ty, ok := c.checkListSpread(n, spreads[0], elemTy)
+			if !ok {
+				return ty
+			}
+			elemTy = ty
+			spreads = spreads[1:]
+		}
+		if i == len(n.Items) {
+			break
+		}
+		h := n.Items[i]
 		ht := c.checkLitElem(&pos, h, elemTy)
 		if ht == nil {
 			continue
@@ -14705,43 +14801,6 @@ func (c *checker) checkListSpreadLit(n *ast.ListSpreadLit) Type {
 				"list element type mismatch: %s vs %s", elemTy, ht))
 		}
 	}
-	if n.TailSpread != nil {
-		tailTy := c.checkNode(n.TailSpread)
-		if _, bare := n.TailSpread.(*ast.CurrentValue); bare && tailTy != nil {
-			if _, ok := resolveTypeVar(tailTy).(*ListType); !ok {
-				c.report(errAt(n.TailSpread, fmt.Sprintf("list spread `..` requires a list, got %s", formatTypeForError(tailTy))))
-				return tailTy
-			}
-			if len(n.Heads) == 0 {
-				c.report(errAt(n.TailSpread, emptyUpdateMessage))
-			}
-			tailTy = resolveTypeVar(tailTy)
-		}
-		// The tail is the list the heads are consed onto, so it is a List:
-		// an Iter, a Range or a String is made a list with `Iter.to_list`
-		// first, as a vector spread asks for `Iter.to_vector`.
-		if tt := resolveTypeVar(tailTy); tt != nil {
-			if _, open := tt.(*TypeVar); !open {
-				if _, ok := tt.(*ListType); !ok {
-					hint := iterMaterializeHint(&ListType{Elem: TypeAny}, tt)
-					if hint == "" {
-						hint = "make a list of another collection's elements with `Iter.to_list`, as in `xs |> Iter.to_list()`"
-					}
-					c.report(errAt(n.TailSpread, fmt.Sprintf("list spread `..` requires a list, got %s", formatTypeForError(tt))).WithHint(hint))
-					return nil
-				}
-			}
-			tailTy = tt
-		}
-		if lt, ok := tailTy.(*ListType); ok {
-			if elemTy == nil {
-				elemTy = lt.Elem
-			} else if err := UnifyWithImpls(elemTy, lt.Elem, nil, c.implsContext(), c.implTypeArgsContext()); err != nil {
-				c.addErrorAt(n.TailSpread, c.typef(
-					"list spread tail element type mismatch: %s vs %s", elemTy, lt.Elem))
-			}
-		}
-	}
 	if pos.unresolved {
 		return nil
 	}
@@ -14749,6 +14808,47 @@ func (c *checker) checkListSpreadLit(n *ast.ListSpreadLit) Type {
 		elemTy = c.freshTypeVar()
 	}
 	return &ListType{Elem: elemTy}
+}
+
+// checkListSpread checks the spread sp of the list literal n, whose elements
+// and spreads before it have the element type elemTy (nil for none yet). It
+// answers the element type after it, or false and the literal's type after
+// an error that ends the literal's check.
+func (c *checker) checkListSpread(n *ast.ListSpreadLit, sp ast.Spread, elemTy Type) (Type, bool) {
+	tailTy := c.checkNode(sp.Head)
+	if _, bare := sp.Head.(*ast.CurrentValue); bare && tailTy != nil {
+		if _, ok := resolveTypeVar(tailTy).(*ListType); !ok {
+			c.report(errAt(sp.Head, fmt.Sprintf("list spread `..` requires a list, got %s", formatTypeForError(tailTy))))
+			return tailTy, false
+		}
+		if len(n.Items) == 0 && len(n.Spreads) == 1 {
+			c.report(errAt(sp.Head, emptyUpdateMessage))
+		}
+		tailTy = resolveTypeVar(tailTy)
+	}
+	// A spread is a list the elements are joined with, so it is a
+	// List: an Iter, a Range or a String is made a list with
+	// `Iter.to_list` first, as a vector spread asks for
+	// `Iter.to_vector`.
+	if tt := resolveTypeVar(tailTy); tt != nil {
+		if _, open := tt.(*TypeVar); !open {
+			if _, ok := tt.(*ListType); !ok {
+				c.report(errAt(sp.Head, fmt.Sprintf("list spread `..` requires a list, got %s", formatTypeForError(tt))).WithHint(listSpreadHint(&ListType{Elem: TypeAny}, tt)))
+				return nil, false
+			}
+		}
+		tailTy = tt
+	}
+	if lt, ok := tailTy.(*ListType); ok {
+		if elemTy == nil {
+			return lt.Elem, true
+		}
+		if err := UnifyWithImpls(elemTy, lt.Elem, nil, c.implsContext(), c.implTypeArgsContext()); err != nil {
+			c.addErrorAt(sp.Head, c.typef(
+				"list spread element type mismatch: %s vs %s", elemTy, lt.Elem))
+		}
+	}
+	return elemTy, true
 }
 
 func (c *checker) checkTupleLit(n *ast.TupleLit) Type {
@@ -14783,7 +14883,7 @@ func (c *checker) checkTupleLitExpecting(n *ast.TupleLit, expected []Type) Type 
 }
 
 func (c *checker) checkMapLit(n *ast.MapLit) Type {
-	if n.Spread != nil {
+	if len(n.Spreads) > 0 {
 		return c.checkMapUpdateLit(n, nil)
 	}
 	// Type-prefixed map literals (`%Kvs{"a" => 1}`) are the literal-attach

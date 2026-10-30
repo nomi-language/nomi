@@ -1918,9 +1918,11 @@ The `..` works at any field or key of an update, for every value that has a spre
 |---|---|---|
 | a struct | `#{.., f: v}` | the struct with `f` replaced, as `#{..old, f: v}` |
 | a map | `%{.., k => v}` | `Map.merge(old, %{k => v})` |
-| a list | `[x, ..]` | `[x, ..old]`; the `..` is last, as in any list spread |
-| a set | `%[.., x]` | `Set.union(old, %[x])`; the `..` is first, as in a set spread |
+| a list | `[x, ..]` or `[.., x]` | `[x, ..old]` or `[..old, x]` |
+| a set | `%[.., x]` | `Set.union(old, %[x])` |
 | a vector | `#[.., x]` or `#[x, ..]` | `Vector.concat(old, #[x])` or `Vector.concat(#[x], old)` |
+
+The bare `..` may stand anywhere a spread may, beside other spreads (`%{.., k => v, ..defaults}`), and a literal takes one: a second is `list literal takes one bare \`..\`` (or `vector`, `set`, `map`). In a map, an entry written before every spread has no current value, since nothing before it holds its key.
 
 **Where a bare `..` is legal.** Only as the spread of a literal written as the value at a field or key of a literal that is itself an update: one with a named spread (`#{..base, ...}`, `%{..base, ...}`), one that is a bare-`..` literal, or the literal patch of a `Struct.update` call (whose fields are always update positions, since an update is partial). Anywhere else there is no current value, and the `..` is the error `a bare \`..\` has no value to update here`: at the top of a plain literal (`x = #{.., a: 1}`), in a list element (`[#{.., a: 1}]`, which has no key), in an operand of `+` or `Map.merge` (which stay shallow), in a call argument, and in a patch passed to any function other than `Struct.update`. The top-level spread always names its base. A literal whose `..` is followed by nothing (`#{..}`, `[..]`) is `an update with nothing after \`..\` changes nothing; leave this field or key out`.
 
@@ -1956,7 +1958,7 @@ updated = #{..point, x: 9}
 
 **Exactly one spread, and it must be the first element.** Two spreads and a spread after a field are both `struct spread \`..\` must be the first element`.
 
-**Position differs from the list spread, and the reason is representation on one side and notation on the other.** A list spread must be *last* (§19): a `List` is cons cells, so prepending is O(1) and appending is O(n), and `[0, ..xs]` is the cheap direction that syntax should make easy. Order in a record update is pure notation — nothing is cheaper either way — and base-then-overrides is the only order under which "a later field wins" is true.
+**Position differs from the collection spreads.** A list, vector, set or map literal takes spreads anywhere, any number of them (§19 *Literal forms*), since joining collections is what those spreads do. A record update joins nothing: its order is pure notation, and base-then-overrides is the only order under which "a later field wins" is true.
 
 **The fields are checked exactly as an ordinary struct literal's are**, by the same validator: an unknown field name is a compile error, and each value is checked against the head's declared field type, so an interface-typed or type-parameter field stays as lenient here as in `#Cfg{...}`. One rule differs, and only in an update: a *missing* field is never an error, because the spread supplies every field. A field written as a literal with a bare `..` updates that field's current value (*Nested updates* above).
 
@@ -6363,12 +6365,14 @@ Every literal of a built-in shape except a list starts with that shape's symbol:
 |---|---|---|---|---|
 | struct | `#{x: 1}` | `#Point{x: 1}`, `#geo.Point{x: 1}`, `#Shape.Circle{radius: 1.0}`, `#.Circle{radius: 1.0}` | `#{..p, x: 2}`, `#{.., x: 2}` | `#{x, y}`, `#Point{x, y}`, `#.Circle{radius}` |
 | tuple | `#(a, b)` | `#Pair(1, "x")` | | `#(a, b)`, `#Pair(a, b)` |
-| vector | `#[1, 2]`, `#[]` | `#Path[1, 2]`, `#.Items[1, 2]` | `#[..v, x]`, `#[x, ..v]`, `#[.., x]` | `#[first, ..rest]`, `#[.., last]`, `#[a, b]`, `#Path[a, ..]` |
-| list | `[1, 2]`, `[]` | `Ids[1, 2]`, `.Items[1, 2]` | `[x, ..xs]`, `[x, ..]` | `[first, ..rest]`, `[a, b]` |
-| map | `%{"k" => v}`, `%{}` | `%Kvs{"k" => 1}`, `%Json.Obj{"k" => v}`, `%.Obj{"k" => v}` | `%{..m, k => v}`, `%{.., k => v}` | `%{"k" => v}`, `%Kvs{"k" => v}` |
-| set | `%[1, 2]`, `%[]` | `%Tags["a"]` | `%[..s, x]`, `%[.., x]` | `%["admin", ..rest]`, `%["admin", ..]`, `%[1, 2]` |
+| vector | `#[1, 2]`, `#[]` | `#Path[1, 2]`, `#.Items[1, 2]` | `#[..v, x]`, `#[x, ..v, ..w]`, `#[.., x]` | `#[first, ..rest]`, `#[.., last]`, `#[a, b]`, `#Path[a, ..]` |
+| list | `[1, 2]`, `[]` | `Ids[1, 2]`, `.Items[1, 2]` | `[x, ..xs]`, `[..xs, x, ..ys]`, `[x, ..]` | `[first, ..rest]`, `[a, b]` |
+| map | `%{"k" => v}`, `%{}` | `%Kvs{"k" => 1}`, `%Json.Obj{"k" => v}`, `%.Obj{"k" => v}` | `%{..m, k => v}`, `%{k => v, ..m, ..n}`, `%{.., k => v}` | `%{"k" => v}`, `%Kvs{"k" => v}` |
+| set | `%[1, 2]`, `%[]` | `%Tags["a"]` | `%[..s, x]`, `%[x, ..s, ..t]`, `%[.., x]` | `%["admin", ..rest]`, `%["admin", ..]`, `%[1, 2]` |
 
 - A spread has no named form: the base already carries the type (`#Point{..q, x: 1}` is `struct spread \`..\` has no named form; write \`#{..base, field: value}\``).
+- A list, vector, set or anonymous map literal takes any number of `..` spreads, anywhere among its elements: `[1, ..xs, 2, ..ys]`, `%[..s, ..t]`, `%{"a" => 1, ..m, ..n}`. The literal is its parts joined in the order written. A list's and a vector's parts are concatenated, and a set's are unioned. A map's apply left to right: a later key replaces an earlier key's value and keeps the earlier key's position, as Map's `+` does, so `%{"a" => 0, ..m}` is `m` with a default for `"a"`, and `%{..m, "a" => 0}` is `m` with `"a"` replaced. Each spread must be a collection of the literal's own type (`set spread \`..\` requires a set, got List<Int>`; `map spread type mismatch: expected Map<String, Int>, got Map<Int, Int>`). A vector, set or map literal of one spread and no element is that spread's value, and is the error `a set spread with no elements is its base value; write \`s\`` (or `vector`, `map`), while `%[..s, ..t]` joins two sets. The spreads are evaluated first, from left to right, then the elements from left to right. Each expression runs once.
+- A spread shares the collection it spreads, and costs only the elements added, where the collection allows it: a list's last spread when nothing follows it (`[x, ..xs]` puts `x` in front of `xs`), and a set's or map's first spread (`%[..s, x]` inserts `x` into `s`, and `%{..m, k => v}` puts `k` into `m`). Any other spread is copied, as `xs + [3]`, `Set.union` and Map's `+` copy: `[..xs, 3]` is O(n) in `xs`, and `%{"a" => 0, ..m}` merges all of `m`. A vector spread is one `Vector.concat` wherever it stands.
 - Types are written without a symbol, except a tuple's and an anonymous struct's: `Vector<T>`, `Set<T>`, `Map<K, V>`, `#(Int, Int)`, `#{x: Int}`.
 - A plain `{` only opens a block, and a name followed by `{` never starts a literal. `Point{x: 1}`, `.Circle{radius: 1.0}`, `Kvs{"a" => 1}` and `Map{"a" => 1}` are parse errors, and `Vector[1]` and `Set[1]` are list literals naming a type that is not a list type.
 - A payload variant and a distinct type over a scalar are calls, not literals: `Some(1)`, `.Circle(2.0)`, `UserId(5)`.
@@ -6456,9 +6460,9 @@ numbers = [1, 2, 3, 4, 5]
 - Immutable — operations return new lists
 - `List.contains(xs, x)` is the `Contains` impl, a linear scan (§*Membership: `Contains`*)
 - `List.remove_at(xs, i)` is the list without its element at index `i`, and traps on an index outside the list as `Vector.set` does; `List.remove(xs, x)` is the list without its first element `==` to `x`. Both are O(n)
-- `..tail` after a comma spreads (cons): `[item, ..list]` is O(1), supports structural sharing. In a list literal the spread must be the last element (`list spread ".." must be the last element`), because cons cells make prepending O(1) and appending O(n). A list pattern may have elements after its `..` (List Destructuring). The spread must be a list, since the heads are consed onto it: an `Iter`, a range or any other collection is the error ``list spread `..` requires a list, got Iter<Int>``, whose help names `Iter.to_list` (`[heading, ..Iter.to_list(lines)]`). The struct-update spread (§7) must be *first* instead; the rules differ because a list's is about representation and a record's is about notation.
-- At a field or key of an update, a bare `..` tail is the list already there: `#{..account, log: [t, ..]}` puts `t` in front of the old `log` (§7 *Nested updates*). A missing map key starts from `[]`.
-- A spread construction evaluates its tail first, then its head expressions from left to right. Each expression runs once. A plain list literal evaluates its elements from left to right.
+- `..xs` spreads a list into a list literal, anywhere and any number of times (*Literal forms*): `[item, ..list]` conses `item` onto `list`, O(1) with structural sharing, while `[..list, item]` and `[..a, ..b]` copy every list but a last spread, as `list + [item]` does. A list pattern may have elements after its `..` (List Destructuring). A spread must be a list: an `Iter`, a range or any other collection is the error ``list spread `..` requires a list, got Iter<Int>``, whose help names `Iter.to_list` (`[heading, ..Iter.to_list(lines)]`).
+- At a field or key of an update, a bare `..` is the list already there: `#{..account, log: [t, ..]}` puts `t` in front of the old `log`, and `[.., t]` puts it at the end (§7 *Nested updates*). A missing map key starts from `[]`.
+- A literal with spreads evaluates its spreads first, from left to right, then its elements from left to right. Each expression runs once. A plain list literal evaluates its elements from left to right.
 - Works in both construction and pattern matching:
   ```nomi
   list = [1, ..[2, ..[3, ..[]]]] // [1, 2, 3]
@@ -6576,20 +6580,16 @@ empty: Vector<Int> = #[]
   the index comes from data and may miss, and `get(...)!` and `set` when the
   program guarantees it (§17 *Traps, `Maybe` and `Result`*)
 - `#[..v, x]` is `Vector.concat(v, #[x])` and `#[x, ..v]` is
-  `Vector.concat(#[x], v)`, written as a literal. A vector takes its spread at
-  either end, since appending and prepending are both a concatenation; a list
-  takes it last (`[x, ..xs]`) and a map or set first (`%{..m, k => v}`,
-  `%[..s, x]`). One spread per literal: a `..` between elements is `vector
-  spread ".." must be the first or the last element`, and a second spread
-  (`#[..a, ..b]`) is `a vector literal takes one spread ".."; join two vectors
-  with \`Vector.concat\``, since `Vector.concat(a, b)` already says it. The
-  spread must be a vector (`vector spread ".." requires a vector, got
-  List<String>`, whose help names `Iter.to_vector`), each element has its
-  element type, with the coercions a vector literal's elements take, and an
-  empty `#[]` spread takes the elements' type. A spread with no elements is
-  `a vector spread with no elements is its base value; write \`v\``. The
-  spread is evaluated first, then the elements from left to right, as in a
-  list spread. At a field or key of an update the spread may be a bare `..`,
+  `Vector.concat(#[x], v)`, written as a literal. A vector takes spreads
+  anywhere, any number of them, as every collection literal does (*Literal
+  forms*): `#[..a, x, ..b]` joins `a`, `#[x]` and `b`. A spread must be a
+  vector (`vector spread ".." requires a vector, got List<String>`, whose
+  help names `Iter.to_vector`), each element has its element type, with the
+  coercions a vector literal's elements take, and an empty `#[]` spread takes
+  the elements' type. A spread with no elements is `a vector spread with no
+  elements is its base value; write \`v\``. The spreads are evaluated
+  first, then the elements from left to right, as in a list. At a field or
+  key of an update a spread may be a bare `..`,
   the vector already there (§7 *Nested updates*): `#[.., x]` is
   `Vector.concat(old, #[x])` and `#[x, ..]` is `Vector.concat(#[x], old)`. A
   missing map key starts from `#[]`.
@@ -6627,13 +6627,13 @@ empty: Set<String> = %[]
   and `Set.size` are container-specific operations
 - `a + b` is `Set.union(a, b)` and `a - b` is `Set.difference(a, b)`; both
   operands are sets, so one element is `s + %[x]`
-- `%[..s, x]` is `Set.union(s, %[x])` written as a literal: one spread, first,
-  as a map update's (`set spread ".." must be the first element`), so the
-  base's elements keep their places and new ones follow. The spread goes
-  first because `%[..s, x]` is one insert into `s`, while putting elements
-  before an existing set would rebuild it; write `Set.union(%[x], s)` for that
-  order. It requires a set
-  (`set spread ".." requires a set, got List<Int>`) and at least one element
+- `%[..s, x]` is `Set.union(s, %[x])` written as a literal, so the base's
+  elements keep their places and new ones follow. A set takes spreads
+  anywhere, any number of them (*Literal forms*): `%[x, ..s, ..t]` is the
+  union of `%[x]`, `s` and `t` in that order. A first spread is shared, so
+  `%[..s, x]` is one insert into `s`, while `%[x, ..s]` builds a new set. A
+  spread requires a set (`set spread ".." requires a set, got List<Int>`),
+  and a literal of one spread needs an element
   (`a set spread with no elements is its base value; write \`s\``). At a field
   or key of an update, the bare `%[.., x]` adds to the set already there (§7
   *Nested updates*); a missing map key starts from `%[]`
@@ -6665,7 +6665,7 @@ updated = Map.merge(ages, %{"Alice" => 31, "Bob" => 26}) // new map with values 
 - `a + b` is `Map.merge(a, b)`; both operands are maps, so one entry is `m + %{k => v}`. There is no `Map - Map`
 - Operations return new maps
 - Maps iterate in insertion order. `Map.put(m, k, v)` appends the entry at the end when `k` is new, or preserves position when `k` already exists (only the value is updated). `Map.merge(a, b)` preserves `a`'s order, then appends any new keys from `b` in `b`'s order.
-- `%{..m, k => v}` is `Map.merge(m, %{k => v})`, written as a literal (see *Map update by spread* below)
+- `%{..m, k => v}` is `Map.merge(m, %{k => v})`, written as a literal, and a map literal takes spreads anywhere (see *Map update by spread* below)
 
 ```nomi
 %{"name" => "Alice"} // string literal key
@@ -6683,7 +6683,7 @@ updated = Map.merge(ages, %{"Alice" => 31, "Bob" => 26}) // new map with values 
 
 #### Map update by spread
 
-`%{..base, key => value}` is `Map.merge(base, %{key => value})` written as a literal: the base's entries, then the literal's, a literal key replacing the base's value and keeping its position, a new key appended in the order written.
+`%{..base, key => value}` is `Map.merge(base, %{key => value})` written as a literal: the base's entries, then the literal's, a literal key replacing the base's value and keeping its position, a new key appended in the order written. Spreads may stand anywhere among the entries, any number of them, and the parts apply left to right, a later key winning: `%{"theme" => "light", ..prefs}` is `prefs` with a default theme, and `%{..defaults, ..prefs}` is `defaults + prefs`.
 
 ```nomi
 defaults = %{"theme" => "light", "font" => "mono"}
@@ -6694,9 +6694,8 @@ prefs = %{..defaults, "theme" => "dark", "size" => "12"}
 
 The rules mirror the struct spread's (§7 *Struct update by spread*):
 
-- **Exactly one spread, and it is the first element.** A spread after an entry, or a second spread, is `map spread \`..\` must be the first element`.
-- **At least one entry follows it.** `%{..m}` is `a map spread with no entries is its base value; write \`m\``.
-- **The result has the base's type.** The base must be a `Map<K, V>` (`map spread \`..\` requires a map, got Point` otherwise), and each entry's key must be a `K` and its value a `V`, with the coercions any map literal's entries get from an expected type: `None` for a `Maybe<V>`, `[]` for a `List<T>`. A key or value of the wrong type is `map spread key type mismatch: expected String, got Int` (or `value`). A base whose types are still open, such as `%{}`, takes them from the entries: `%{..%{}, "a" => 1}` is a `Map<String, Int>`.
+- **A literal of one spread has an entry.** `%{..m}` is `a map spread with no entries is its base value; write \`m\``.
+- **The result has the first spread's type.** Each spread must be a `Map<K, V>` (`map spread \`..\` requires a map, got Point` otherwise), of one type (`map spread type mismatch: expected Map<String, Int>, got Map<Int, Int>`), and each entry's key must be a `K` and its value a `V`, with the coercions any map literal's entries get from an expected type: `None` for a `Maybe<V>`, `[]` for a `List<T>`. A key or value of the wrong type is `map spread key type mismatch: expected String, got Int` (or `value`). A base whose types are still open, such as `%{}`, takes them from the entries: `%{..%{}, "a" => 1}` is a `Map<String, Int>`.
 - **A key may repeat the base's; it may not repeat the literal's.** Replacing a base key is the point of the form, but two equal constant keys among the literal's entries are the error *Repeated keys* below describes.
 
 **An entry replaces the value at its key whole**, even when that value is itself a map, unless the value is written with a bare `..` (§7 *Nested updates*). The `..` stands for the value already at the key, so only the entries or fields written change; where the base lacks the key, it starts from an empty collection or builds a struct from its field defaults:

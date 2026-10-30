@@ -374,11 +374,11 @@ func nonEmptyCountedLiteral(n ast.Node) bool {
 	case *ast.ListLit:
 		return node.TypeName == nil && len(node.Items) > 0
 	case *ast.VectorLit:
-		return node.TypeName == nil && node.Spread == nil && len(node.Items) > 0
+		return node.TypeName == nil && len(node.Spreads) == 0 && len(node.Items) > 0
 	case *ast.SetLit:
-		return node.TypeName == nil && node.Spread == nil && len(node.Items) > 0
+		return node.TypeName == nil && len(node.Spreads) == 0 && len(node.Items) > 0
 	case *ast.MapLit:
-		return node.TypeName == nil && node.Spread == nil && len(node.Entries) > 0
+		return node.TypeName == nil && len(node.Spreads) == 0 && len(node.Entries) > 0
 	}
 	return false
 }

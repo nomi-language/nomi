@@ -1105,11 +1105,10 @@ module.exports = grammar({
     // written, and `..` at the first position inside the brace is the whole
     // distinction from `anon_struct` (`#{f: v}`).
     //
-    // Position mirrors the list literal's spread rather than copying it. `list`
-    // puts `..` LAST because a List is cons cells and prepending is the cheap
-    // end; an update's order is pure notation, and base-then-overrides is the
-    // only order under which "a later field wins" reads correctly. So: exactly
-    // one spread, and it is the FIRST element. `#{a: 1, ..b}` and `#{..a, ..b}`
+    // A collection literal takes spreads anywhere; a struct update does not.
+    // Its order is pure notation, and base-then-overrides is the only order
+    // under which "a later field wins" reads correctly. So: exactly one
+    // spread, and it is the FIRST element. `#{a: 1, ..b}` and `#{..a, ..b}`
     // are not accepted here and land in the surrounding block/ERROR recovery,
     // matching the Go parser's `struct spread ".." must be the first element`.
     //
@@ -2061,23 +2060,17 @@ module.exports = grammar({
 
     // A map literal, `%{"a" => 1}` or the empty `%{}`, or one that names a
     // map-distinct type or a map-payload variant: `%Kvs{"a" => 1}`,
-    // `%.Obj{..}`, `%Json.Obj{..}`. A map update, `%{..base, k => v}`, takes
-    // its spread first; a `..` with no head (`%{.., k => v}`) is the map
-    // already at the field or key the literal is written at.
+    // `%.Obj{..}`, `%Json.Obj{..}`. The anonymous form takes spreads
+    // anywhere among its entries (`%{..base, k => v}`, `%{"a" => 1, ..m}`);
+    // a `..` with no head (`%{.., k => v}`) is the map already at the field
+    // or key the literal is written at.
     map_construction: $ => prec.dynamic(10, prec(10, choice(
-      seq(
-        '%{',
-        choice(
-          seq($.map_update_spread, repeat(seq(',', $.map_entry)), optional(',')),
-          commaSep($.map_entry),
-        ),
-        '}',
-      ),
+      seq('%{', commaSep(choice($.map_update_spread, $.map_entry)), '}'),
       seq('%', field('type', $._literal_head), '{', commaSep($.map_entry), '}'),
     ))),
 
-    // A vector literal, `#[1, 2]`, `#[]`, with a spread first or last
-    // (`#[..v, x]`, `#[x, ..v]`, the bare `#[.., x]`), or one that names a
+    // A vector literal, `#[1, 2]`, `#[]`, with spreads anywhere
+    // (`#[..v, x]`, `#[x, ..v, ..w]`, the bare `#[.., x]`), or one that names a
     // vector-distinct type or a vector-payload variant: `#Path[1, 2]`,
     // `#.Items[1]`.
     vector: $ => prec.dynamic(10, prec(10, seq(
@@ -2086,8 +2079,9 @@ module.exports = grammar({
       ']',
     ))),
 
-    // A set literal, `%[1, 2]`, `%[]`, with a spread first (`%[..s, x]`, the
-    // bare `%[.., x]`), or one that names a set-distinct type: `%Tags["a"]`.
+    // A set literal, `%[1, 2]`, `%[]`, with spreads anywhere (`%[..s, x]`,
+    // `%[x, ..s, ..t]`, the bare `%[.., x]`), or one that names a
+    // set-distinct type: `%Tags["a"]`.
     set: $ => prec.dynamic(10, prec(10, seq(
       choice('%[', seq('%', field('type', $._literal_head), '[')),
       optional($._collection_items),
@@ -2095,8 +2089,8 @@ module.exports = grammar({
     ))),
 
     // The elements of a list, vector or set literal: expressions and `..`
-    // spreads, comma-separated. A `..` with no head is the bare spread. Where
-    // a spread may stand is the compiler's to check.
+    // spreads, comma-separated, a spread anywhere. A `..` with no head is the
+    // bare spread.
     _collection_items: $ => seq(
       choice(seq('..', $._expression), '..', $._expression),
       repeat(seq(',', choice(seq('..', $._expression), '..', $._expression))),

@@ -777,22 +777,15 @@ func emitNode(n ast.Node) Doc {
 		}
 		return emitBracedList(open, "]", elems)
 	case *ast.VectorLit:
-		// A `..` written last ends the literal: the parser takes no comma
-		// after it, as after a list's `..tail`, so a broken vector ending
-		// in `..` has no trailing comma.
-		lastComma := !v.SpreadLast
+		// A broken vector ending in a `..` spread has no trailing comma,
+		// as a list's `..tail` has none.
+		lastComma := !endsInSpread(len(v.Items), v.Spreads)
 		hasEndTrivia := trailingHasComment(v.EndTrivia)
 		items := v.Operands()
-		elems := vectorLitElems(v, emit)
-		first := 0
-		if v.Spread != nil && (!v.SpreadLast || len(v.Items) == 0) {
-			first = v.SpreadLine
-		} else if len(v.Items) > 0 {
-			first = nodeStartLine(v.Items[0])
-		}
-		authored := brokenAfterOpen(v.Line, first)
+		elems := spreadOperandDocs(v.Items, v.Spreads, emit)
+		authored := brokenAfterOpen(v.Line, firstOperandLine(v.Items, v.Spreads))
 		texts, fills := fillTexts(items)
-		fills = fills && v.Spread == nil
+		fills = fills && len(v.Spreads) == 0
 		if hasEndTrivia || nodesHaveComments(items) || tooDeep(v, len(v.Items)) || authored && !fills {
 			cs, _ := nodesComments(items)
 			return commentedList(shapeOpen("#", v.TypeName, "["), "]", elems, cs, v.EndTrivia, lastComma)
@@ -803,77 +796,62 @@ func emitNode(n ast.Node) Doc {
 		return bracedList(shapeOpen("#", v.TypeName, "["), "]", elems, lastComma)
 	case *ast.SetLit:
 		open := shapeOpen("%", v.TypeName, "[")
+		lastComma := !endsInSpread(len(v.Items), v.Spreads)
 		hasEndTrivia := trailingHasComment(v.EndTrivia)
-		items := setLitItems(v)
-		// `..base` leads, always: a spread anywhere else does not parse.
-		elems := setLitElems(v, emit)
+		items := v.Operands()
+		elems := spreadOperandDocs(v.Items, v.Spreads, emit)
 		if hasEndTrivia || nodesHaveComments(items) || tooDeep(v, len(v.Items)) {
-			return forceBrokenItems(open, "]", elems, items, v.EndTrivia)
+			cs, _ := nodesComments(items)
+			return commentedList(open, "]", elems, cs, v.EndTrivia, lastComma)
 		}
-		first := 0
-		if v.Spread != nil {
-			first = v.SpreadLine
-		} else if len(v.Items) > 0 {
-			first = nodeStartLine(v.Items[0])
-		}
-		authored := brokenAfterOpen(v.Line, first)
-		if texts, ok := fillTexts(items); ok && v.Spread == nil {
+		authored := brokenAfterOpen(v.Line, firstOperandLine(v.Items, v.Spreads))
+		if texts, ok := fillTexts(items); ok && len(v.Spreads) == 0 {
 			return filledList(open, "]", texts, authored)
 		}
 		if authored {
-			return forceBrokenItems(open, "]", elems, items, v.EndTrivia)
-		}
-		return emitBracedList(open, "]", elems)
-	case *ast.ListSpreadLit:
-		// [head1, head2, ..tail] — emit flat with literal delimiters. We
-		// don't bother with the broken form: spread literals are
-		// conventionally short and breaking around the `..` reads poorly.
-		// A comment is the exception, which no flat form can hold.
-		if items := append(append([]ast.Node{}, v.Heads...), v.TailSpread); nodesHaveComments(items) {
-			elems := make([]Doc, 0, len(items))
-			for _, h := range v.Heads {
-				elems = append(elems, emit(h))
-			}
-			elems = append(elems, Concat(Text(".."), emit(v.TailSpread)))
 			cs, _ := nodesComments(items)
-			return emitCommentedListNoLastComma("[", "]", elems, cs)
+			return commentedList(open, "]", elems, cs, v.EndTrivia, lastComma)
 		}
-		parts := make([]Doc, 0, len(v.Heads)*2+3)
+		return bracedList(open, "]", elems, lastComma)
+	case *ast.ListSpreadLit:
+		// `[head, ..tail]`, `[..xs, y, ..ys]`: emitted flat. Spread
+		// literals are conventionally short, and breaking around a `..`
+		// reads poorly. A comment is the exception, which no flat form can
+		// hold.
+		items := v.Operands()
+		elems := spreadOperandDocs(v.Items, v.Spreads, emit)
+		if nodesHaveComments(items) {
+			cs, _ := nodesComments(items)
+			return commentedList("[", "]", elems, cs, nil, !endsInSpread(len(v.Items), v.Spreads))
+		}
+		parts := make([]Doc, 0, len(elems)*2+1)
 		parts = append(parts, Text("["))
-		for i, h := range v.Heads {
+		for i, e := range elems {
 			if i > 0 {
 				parts = append(parts, Text(", "))
 			}
-			parts = append(parts, emit(h))
+			parts = append(parts, e)
 		}
-		if len(v.Heads) > 0 {
-			parts = append(parts, Text(", "))
-		}
-		parts = append(parts, Text(".."), emit(v.TailSpread), Text("]"))
+		parts = append(parts, Text("]"))
 		return Concat(parts...)
 	case *ast.MapLit:
 		open := shapeOpen("%", v.TypeName, "{")
 		hasEndTrivia := trailingHasComment(v.EndTrivia)
-		elems := make([]Doc, 0, len(v.Entries)+1)
-		// `..base` leads, always: a spread anywhere else does not parse.
-		if v.Spread != nil {
-			elems = append(elems, Concat(Text(".."), emit(v.Spread)))
-		}
-		for _, e := range v.Entries {
-			elems = append(elems, Concat(emit(e.Key), Text(" => "), emit(e.Value)))
-		}
+		items, elems := mapLitParts(v, emit)
+		lastComma := !endsInSpread(len(v.Entries), v.Spreads)
 		first := 0
-		if v.Spread != nil {
-			first = v.SpreadLine
+		if len(v.Spreads) > 0 && v.Spreads[0].At == 0 {
+			first = v.Spreads[0].Line
 		} else if len(v.Entries) > 0 {
 			first = nodeStartLine(v.Entries[0].Key)
 		}
 		// A comment forces the broken form, and so do depth and a line
 		// break after the `{` (brokenAfterOpen).
-		if hasEndTrivia || nodesHaveComments(mapLitItems(v)) || tooDeep(v, len(v.Entries)) || brokenAfterOpen(v.Line, first) {
-			return forceBrokenItems(open, "}", elems, mapLitItems(v), v.EndTrivia)
+		if hasEndTrivia || nodesHaveComments(items) || tooDeep(v, len(v.Entries)) || brokenAfterOpen(v.Line, first) {
+			cs, _ := nodesComments(items)
+			return commentedList(open, "}", elems, cs, v.EndTrivia, lastComma)
 		}
-		return emitBracedList(open, "}", elems)
+		return bracedList(open, "}", elems, lastComma)
 	case *ast.TupleLit:
 		elems := make([]Doc, 0, len(v.Items))
 		for _, it := range v.Items {
@@ -2262,7 +2240,12 @@ func compoundDepth(n ast.Node) int {
 		// the depth must be the same with them and without.
 		return compoundDepth(v.Expr)
 	case *ast.MapLit:
-		d := compoundDepth(v.Spread)
+		d := 0
+		for _, sp := range v.Spreads {
+			if c := compoundDepth(sp.Head); c > d {
+				d = c
+			}
+		}
 		for _, e := range v.Entries {
 			if c := compoundDepth(e.Value); c > d {
 				d = c
@@ -2294,8 +2277,8 @@ func compoundDepth(n ast.Node) int {
 		}
 		return 1 + d
 	case *ast.SetLit:
-		d := compoundDepth(v.Spread)
-		for _, it := range v.Items {
+		d := 0
+		for _, it := range v.Operands() {
 			if c := compoundDepth(it); c > d {
 				d = c
 			}

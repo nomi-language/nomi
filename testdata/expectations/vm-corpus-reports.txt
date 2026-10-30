@@ -49,6 +49,7 @@
 06-collections/maps_test.nomi
 06-collections/named_literals_test.nomi
 06-collections/sets_test.nomi
+06-collections/spreads_test.nomi
 06-collections/tuples_test.nomi
 06-collections/vectors_test.nomi
 07-structs-and-enums/distinct_equatable_impl/distinct_equatable_impl_test.nomi

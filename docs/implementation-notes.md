@@ -85,8 +85,8 @@ the line its first element starts on, the `..` of a leading spread included,
 so the flag needs no field of its own. The broken form puts the first element
 on the line below the bracket, so the next format finds the same break and
 the layout is stable. Without that break the width and depth rules decide. A
-literal written with a spread last (`[a, ..rest]`, a list, vector or set
-pattern with a `..`) is written on one line as before, and every other bracketed form
+list literal with a spread (`[a, ..rest]`, `[..xs, b]`) and a list, vector or
+set pattern with a `..` are written on one line as before, and every other bracketed form
 (call arguments, parameter lists, type argument lists, pipes) is laid out by
 width alone. A kept-broken literal is local, as a struct literal written
 across lines is, so a call hugs it (`f([` on one line).
@@ -185,8 +185,8 @@ them as each list's loop walks it (`internal/parser/list_comments.go`).
 The formatter writes a list holding a comment one item per line
 (`emitCommentedList`), each comment where it was, and with no trailing comma
 where the list's syntax takes none: a lambda's parameters, type arguments
-and type parameters, a tuple or variant pattern, a tuple destructure, a list
-ending in a spread, and a call with one argument. Parentheses around an
+and type parameters, a tuple or variant pattern, a tuple destructure, a list,
+vector, set or map literal ending in a spread, and a call with one argument. Parentheses around an
 expression holding a comment stay, the comment inside them. A lambda header
 whose only comments each end the line of a parameter other than the last
 keeps its own layout, the first parameter on the `fn` line.

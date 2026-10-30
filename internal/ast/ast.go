@@ -576,9 +576,9 @@ type ListLit struct {
 func (*ListLit) NodeType() string { return "ListLit" }
 func (n *ListLit) LineNum() int   { return n.Line }
 
-// VectorLit represents a vector literal: #[item, item, ...], or one with a
-// spread at either end, `#[..v, item]` / `#[item, ..v]`, whose `..` is bare
-// at a field or key of an update (`#[.., item]` / `#[item, ..]`).
+// VectorLit represents a vector literal: #[item, item, ...], or one with
+// spreads, `#[..v, item]`, `#[item, ..v, ..w]`, whose `..` is bare at a field
+// or key of an update (`#[.., item]` / `#[item, ..]`).
 //
 // TypeName is non-nil for a vector literal that names a type built on a
 // vector: a distinct type over one, `#Path[1, 2]`, or a variant whose payload
@@ -588,15 +588,8 @@ type VectorLit struct {
 	SpanCarrier
 	TypeName TypeExpr // nil for `#[...]`
 	Items    []Node
-	// Spread is the vector of `#[..v, x]` (v, then x) or `#[x, ..v]` (x,
-	// then v), a *CurrentValue for the bare `..` of `#[.., x]` / `#[x, ..]`
-	// (the old vector at a field or key of an update), or nil. SpreadLast is
-	// set when it is written last.
-	Spread     Node
-	SpreadLast bool
-	// SpreadLine / SpreadCol are the position of the `..` token.
-	SpreadLine int
-	SpreadCol  int
+	// Spreads are the literal's `..` spreads, in the order written.
+	Spreads []Spread
 	// EndTrivia holds trailing comments / blank lines between the last
 	// item and the closing `]`. Mirrors ListLit.EndTrivia.
 	EndTrivia []Trivia
@@ -607,20 +600,60 @@ type VectorLit struct {
 func (*VectorLit) NodeType() string { return "VectorLit" }
 func (n *VectorLit) LineNum() int   { return n.Line }
 
-// Operands is the literal's elements and its spread in the order written:
-// the spread before the elements, or after them when SpreadLast.
-func (n *VectorLit) Operands() []Node {
-	switch {
-	case n.Spread == nil:
-		return n.Items
-	case n.SpreadLast:
-		return append(append([]Node{}, n.Items...), n.Spread)
-	}
-	return append([]Node{n.Spread}, n.Items...)
+// Operands is the literal's elements and its spreads' heads in the order
+// written.
+func (n *VectorLit) Operands() []Node { return Operands(n.Items, n.Spreads) }
+
+// Spread is one `..` of a list, vector, set or map literal: `..xs` in
+// `[x, ..xs]`, `..m` in `%{"a" => 1, ..m}`. Head is the collection spread
+// there, a *CurrentValue for a bare `..` (the value already at the field or
+// key of an update the literal is written at). At is the number of the
+// literal's elements, or a map's entries, written before it. A literal may
+// take any number of spreads, anywhere among its elements.
+type Spread struct {
+	Head Node
+	At   int
+	// Line / Col are the position of the `..` token.
+	Line int
+	Col  int
 }
 
-// SetLit represents a set literal: %[item, item, ...], or a set update
-// `%[..base, item, ...]`.
+// Operands is items with each spread's head placed where it is written.
+func Operands(items []Node, spreads []Spread) []Node {
+	if len(spreads) == 0 {
+		return items
+	}
+	out := make([]Node, 0, len(items)+len(spreads))
+	next := 0
+	for _, s := range spreads {
+		out = append(out, items[next:s.At]...)
+		out = append(out, s.Head)
+		next = s.At
+	}
+	return append(out, items[next:]...)
+}
+
+// SpreadHeads is each spread's head, in the order written.
+func SpreadHeads(spreads []Spread) []Node {
+	out := make([]Node, len(spreads))
+	for i, s := range spreads {
+		out[i] = s.Head
+	}
+	return out
+}
+
+// IsSpreadHead reports whether n is the head of one of spreads.
+func IsSpreadHead(n Node, spreads []Spread) bool {
+	for _, s := range spreads {
+		if s.Head == n {
+			return true
+		}
+	}
+	return false
+}
+
+// SetLit represents a set literal: %[item, item, ...], or one with spreads,
+// `%[..base, item, ...]`, `%[..a, ..b]`.
 //
 // TypeName is non-nil for a set literal that names a type built on a set,
 // `%Tags["a", "b"]`. Line and Col are the `%` either way.
@@ -629,13 +662,9 @@ type SetLit struct {
 	SpanCarrier
 	TypeName TypeExpr // nil for `%[...]`
 	Items    []Node
-	// Spread holds the base of a set update, `%[..base, item]`: the literal
-	// means `Set.union(base, %[item])`. Nil for every other set literal.
-	// A bare `%[.., item]` holds a *CurrentValue.
-	Spread Node
-	// SpreadLine / SpreadCol are the position of the `..` token.
-	SpreadLine int
-	SpreadCol  int
+	// Spreads are the literal's `..` spreads, in the order written: the
+	// literal is the union of the spread sets and its elements.
+	Spreads []Spread
 	// EndTrivia holds trailing comments / blank lines between the last
 	// item and the closing `}`. Mirrors ListLit.EndTrivia.
 	EndTrivia []Trivia
@@ -646,18 +675,28 @@ type SetLit struct {
 func (*SetLit) NodeType() string { return "SetLit" }
 func (n *SetLit) LineNum() int   { return n.Line }
 
-// ListSpreadLit represents a list spread expression: [item, ..tail] or [a, b, ..tail]
+// Operands is the literal's elements and its spreads' heads in the order
+// written.
+func (n *SetLit) Operands() []Node { return Operands(n.Items, n.Spreads) }
+
+// ListSpreadLit is a list literal with at least one spread: `[x, ..xs]`,
+// `[..xs, y]`, `[..xs, ..ys]`. Items are its elements, and Spreads its
+// spreads in the order written.
 type ListSpreadLit struct {
 	TriviaCarrier
 	SpanCarrier
-	Heads      []Node // fixed elements before ..
-	TailSpread Node   // expression after ..
-	Line       int
-	Col        int
+	Items   []Node
+	Spreads []Spread
+	Line    int
+	Col     int
 }
 
 func (*ListSpreadLit) NodeType() string { return "ListSpreadLit" }
 func (n *ListSpreadLit) LineNum() int   { return n.Line }
+
+// Operands is the literal's elements and its spreads' heads in the order
+// written.
+func (n *ListSpreadLit) Operands() []Node { return Operands(n.Items, n.Spreads) }
 
 // MapEntry represents a key-value pair in a map literal.
 type MapEntry struct {
@@ -665,8 +704,8 @@ type MapEntry struct {
 	Value Node
 }
 
-// MapLit represents a map literal: %{key => value, ...}, or a map update
-// `%{..base, key => value, ...}`.
+// MapLit represents a map literal: %{key => value, ...}, or one with spreads,
+// `%{..base, key => value, ...}`, `%{"a" => 1, ..m, ..n}`.
 //
 // TypeName is non-nil for a map literal that names a type built on a map: a
 // distinct type over one, `%Kvs{"a" => 1}`, or a variant whose payload is
@@ -676,14 +715,11 @@ type MapLit struct {
 	SpanCarrier
 	TypeName TypeExpr // nil for anonymous map literals
 	Entries  []MapEntry
-	// Spread holds the base of a map update, `%{..base, key => value}`:
-	// the literal means `Map.merge(base, %{key => value})`. Nil for every
-	// other map literal, and only ever set on the anonymous form. Entries
-	// then hold the overrides, at least one.
-	Spread Node
-	// SpreadLine / SpreadCol are the position of the `..` token.
-	SpreadLine int
-	SpreadCol  int
+	// Spreads are the literal's `..` spreads, in the order written, each
+	// with the number of entries before it. The entries and spread maps
+	// apply left to right, a later key replacing an earlier one's value, as
+	// Map's `+` does. Only ever set on the anonymous form.
+	Spreads []Spread
 	// EndTrivia holds trailing comments / blank lines between the last
 	// entry and the closing `}`. Mirrors StructLit.EndTrivia — captured
 	// so `nomi fmt -w` accepts and round-trips trailing in-body comments
@@ -2541,9 +2577,9 @@ func (n *Tap) LineNum() int   { return n.Line }
 // `#{.., city: "NYC"}`, `%{.., "k" => v}`, `%[.., x]` or `[t, ..]`. It stands
 // for the value already at the field or key the literal is written at, so
 // `#{..user, address: #{.., city: "NYC"}}` changes only `address.city`. It is
-// only ever the Spread of a StructLit, MapLit or SetLit or the TailSpread of a
-// ListSpreadLit; the checker decides whether that position has a current
-// value.
+// only ever the Spread of a StructLit or the head of a Spread of a list,
+// vector, set or map literal; the checker decides whether that position has
+// a current value.
 type CurrentValue struct {
 	TriviaCarrier
 	SpanCarrier
@@ -2555,28 +2591,34 @@ func (*CurrentValue) NodeType() string { return "CurrentValue" }
 func (n *CurrentValue) LineNum() int   { return n.Line }
 
 // UpdateHole returns the bare `..` of n when n is a literal that updates the
-// value at its position: an anonymous struct or map literal, or a set literal,
-// whose spread is a bare `..`, or a list literal whose tail is. Nil otherwise.
+// value at its position: an anonymous struct literal whose spread is a bare
+// `..`, or a list, vector, set or anonymous map literal with a bare `..`
+// among its spreads. Nil otherwise.
 func UpdateHole(n Node) *CurrentValue {
-	var spread Node
+	var spreads []Spread
 	switch v := n.(type) {
 	case *StructLit:
 		if v.TypeName == nil {
-			spread = v.Spread
+			cv, _ := v.Spread.(*CurrentValue)
+			return cv
 		}
 	case *MapLit:
 		if v.TypeName == nil {
-			spread = v.Spread
+			spreads = v.Spreads
 		}
 	case *SetLit:
-		spread = v.Spread
+		spreads = v.Spreads
 	case *VectorLit:
-		spread = v.Spread
+		spreads = v.Spreads
 	case *ListSpreadLit:
-		spread = v.TailSpread
+		spreads = v.Spreads
 	}
-	cv, _ := spread.(*CurrentValue)
-	return cv
+	for _, s := range spreads {
+		if cv, ok := s.Head.(*CurrentValue); ok {
+			return cv
+		}
+	}
+	return nil
 }
 
 // Placeholder is an `&N` that is one of a partial capture's own arguments:

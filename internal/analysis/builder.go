@@ -4858,10 +4858,7 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		if n.TypeName != nil {
 			b.walkTypeExpr(n.TypeName, scope)
 		}
-		if n.Spread != nil {
-			b.walkNode(n.Spread, scope)
-		}
-		for _, item := range n.Items {
+		for _, item := range n.Operands() {
 			b.walkNode(item, scope)
 		}
 
@@ -4889,8 +4886,8 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		if n.TypeName != nil {
 			b.walkTypeExpr(n.TypeName, scope)
 		}
-		if n.Spread != nil {
-			b.walkNode(n.Spread, scope)
+		for _, sp := range n.Spreads {
+			b.walkNode(sp.Head, scope)
 		}
 		for _, entry := range n.Entries {
 			b.walkNode(entry.Key, scope)
@@ -4923,11 +4920,8 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		}
 
 	case *ast.ListSpreadLit:
-		for _, head := range n.Heads {
-			b.walkNode(head, scope)
-		}
-		if n.TailSpread != nil {
-			b.walkNode(n.TailSpread, scope)
+		for _, item := range n.Operands() {
+			b.walkNode(item, scope)
 		}
 
 	case *ast.ImportStmt:

@@ -322,7 +322,7 @@ func stdEmptyListDefault() *stdFieldDefault {
 func stdEmptyMapDefault() *stdFieldDefault {
 	return &stdFieldDefault{shape: func(n ast.Node) bool {
 		m, isMap := n.(*ast.MapLit)
-		return isMap && len(m.Entries) == 0 && m.Spread == nil && m.TypeName == nil
+		return isMap && len(m.Entries) == 0 && len(m.Spreads) == 0 && m.TypeName == nil
 	}, lit: stdDefaultLit{form: stdDefaultEmptyMap}}
 }
 

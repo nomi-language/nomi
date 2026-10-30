@@ -125,24 +125,20 @@ func mark(n ast.Node, tail, deferred bool) {
 			mark(item, false, deferred)
 		}
 	case *ast.SetLit:
-		if x.Spread != nil {
-			mark(x.Spread, false, deferred)
-		}
-		for _, item := range x.Items {
+		for _, item := range x.Operands() {
 			mark(item, false, deferred)
 		}
 	case *ast.ListSpreadLit:
-		for _, h := range x.Heads {
-			mark(h, false, deferred)
+		for _, item := range x.Operands() {
+			mark(item, false, deferred)
 		}
-		mark(x.TailSpread, false, deferred)
 	case *ast.TupleLit:
 		for _, item := range x.Items {
 			mark(item, false, deferred)
 		}
 	case *ast.MapLit:
-		if x.Spread != nil {
-			mark(x.Spread, false, deferred)
+		for _, sp := range x.Spreads {
+			mark(sp.Head, false, deferred)
 		}
 		for _, e := range x.Entries {
 			mark(e.Key, false, deferred)
