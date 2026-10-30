@@ -1896,3 +1896,21 @@ or whose handler has an effect and so cannot run at compile time; the compiler
 says when that is the case. A test that checks a bad literal's `Err` at run
 time keeps double quotes too, since a backtick literal with that text would
 not compile.
+
+## 35. Write a `case` of conditions with no subject
+
+A `case` whose arms all test conditions matches nothing, so it has no
+subject:
+
+```nomi
+case {
+    count < 10 -> Err(.TooFewDigits)
+    count == 10 -> Ok(digits)
+    _ -> Err(.TooManyDigits)
+}
+```
+
+not `case digits { _ when count < 10 -> ... }`, where every arm matches
+the subject with `_` and only the guards decide. Keep the subject when an
+arm's pattern reads it, and write a condition there as that arm's `when`
+guard.
