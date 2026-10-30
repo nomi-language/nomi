@@ -12,10 +12,11 @@ pub fn encode(text: String) -> String {
 }
 
 fn encode_run(run: List<String>) -> String {
-    case run {
-        [letter] -> letter
-        [letter, ..] -> "${Iter.count(run)}${letter}"
-        [] -> unreachable "chunk_by never yields an empty run"
+    letter = List.head(run)!
+
+    case Iter.count(run) {
+        1 -> letter
+        count -> "${count}${letter}"
     }
 }
 
