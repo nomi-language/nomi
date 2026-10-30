@@ -351,7 +351,10 @@ A spread can go anywhere in the literal, and a literal can have several:
 wins, so `%{..m, k => v}` is `m` with `k => v` added or replaced, and
 `%{k => v, ..m}` keeps `m`'s value when `m` has `k`. `[x, ..xs]`,
 `%[..s, x]` and `%{..m, k => v}` reuse the existing collection; a spread
-anywhere else copies it, as `+` does.
+anywhere else copies it, as `+` does. In a list, vector or set a spread can
+be any `Iter` of the elements, not only the same collection: `["Ada",
+..nickname]` adds a `Maybe<String>`'s name when there is one, and `[0, ..xs
+|> Iter.map(f)]` splices an `Iter` chain.
 
 A spread also works inside a struct or a map that you are updating. There, a
 `..` with nothing after it means the value that is already there:

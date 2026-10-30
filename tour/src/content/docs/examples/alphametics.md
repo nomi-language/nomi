@@ -33,8 +33,7 @@ pub fn solve(puzzle: String) -> Maybe<Map<String, Int>> {
     addends = left |> String.split("+") |> Iter.map(fn word -> #(String.trim(word), 1))
 
     letters =
-        addends
-        |> Iter.concat([#(String.trim(right), -1)])
+        [..addends, #(String.trim(right), -1)]
         |> Iter.flat_map(fn #(word, sign) -> places(word, sign))
         |> Iter.group_by(fn #(name, _value, _leading) -> name)
         |> Iter.map(fn #(name, uses) -> letter(name, uses))

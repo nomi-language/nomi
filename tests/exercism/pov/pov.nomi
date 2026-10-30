@@ -36,7 +36,6 @@ fn reroot(tree: Tree, label: String, above: List<Tree>) -> Maybe<Tree> {
         siblings =
             tree.children
             |> Iter.filter(&(&1.label != child.label))
-            |> Iter.to_list()
 
         reroot(child, label, [#{..tree, children: [..siblings, ..above]}])
     })

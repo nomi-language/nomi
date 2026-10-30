@@ -235,7 +235,7 @@ T dbg line 9: #["Ada", ..v] = #["Ada", "Bo"]
 T dbg line 10: %[..s, "blue"] = %["red", "blue"]
 T dbg line 11: %{..m, "port" => "9090", "user" => "ada"} = %{"host" => "localhost", "port" => "9090", "user" => "ada"}
 T
-C collections.md:L359
+C collections.md:L362
 E 0
 N 0
 H b582aceee56a330f06400342e26c7dacc677d1fe95f781ace7ffa20634c26eb2
@@ -243,7 +243,7 @@ T dbg line 9: #{..team, members: ["Ada", ..], roster: #[.., "Cy"], tags: %[.., "
 T dbg line 13: %{..teams, "hawks" => %{.., "city" => "Atlanta"}, "kites" => %{.., "city" => "Leeds"}} = %{"hawks" => %{"name" => "Hawks", "city" => "Atlanta"}, "kites" => %{"city" => "Leeds"}}
 T dbg line 14: %{..scores, "ada" => [5, ..], "bob" => [1, ..]} = %{"ada" => [5, 3], "bob" => [1]}
 T
-C collections.md:L400
+C collections.md:L403
 E 0
 N 0
 H 48f4f538f70bf0c6d1657f46f634c215ca968617f50a7ed2393b0b89347d5c5c
@@ -254,16 +254,6 @@ T   Range.naturals()
 T   |> Iter.take(3)
 T   |> Iter.to_list()
 T   = [0, 1, 2]
-T
-C collections.md:L427
-E 0
-N 0
-H bbbf1aebc5d22a08b3e3cf28439beb79c4a286b179f64c381b2f3049483e95ee
-T dbg line 5:
-T   'a'..='d'
-T   |> Iter.map(Codepoint.to_string)
-T   |> Iter.to_list()
-T   = ["a", "b", "c", "d"]
 T
 C collections.md:L43
 E 0
@@ -277,14 +267,24 @@ T squaring 4
 T squaring 5
 T dbg line 14: result = [16, 25]
 T
-C collections.md:L448
+C collections.md:L430
+E 0
+N 0
+H bbbf1aebc5d22a08b3e3cf28439beb79c4a286b179f64c381b2f3049483e95ee
+T dbg line 5:
+T   'a'..='d'
+T   |> Iter.map(Codepoint.to_string)
+T   |> Iter.to_list()
+T   = ["a", "b", "c", "d"]
+T
+C collections.md:L451
 E 0
 N 0
 H a38009fe2b3a466329c1eb82003fc43f40e3edd7fa2c08340f6f2c0214485fae
 T dbg line 2: Range.contains("a".."m", "h") = True
 T dbg line 3: Range.contains(0.0..=1.0, 1.0) = True
 T
-C collections.md:L465
+C collections.md:L468
 E 0
 N 0
 H 4f0bc3c39691320e70722484e57aa754e382d71d460b84477ce557632ad7943e
@@ -294,7 +294,7 @@ T   |> Range.step_by(0.1d)
 T   |> Iter.to_list()
 T   = [1.0d, 1.1d, 1.2d, 1.3d]
 T
-C collections.md:L487
+C collections.md:L490
 E 0
 N 0
 H 43ef97883b36e821c8071cb694da0395cd0bae2256969f3bddb2b4125730ba46

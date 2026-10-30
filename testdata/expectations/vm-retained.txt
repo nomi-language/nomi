@@ -288,7 +288,9 @@
 06-collections/named_literals_test.nomi:Kvs.inspect	ran
 06-collections/named_literals_test.nomi:Settings.inspect	ran
 06-collections/named_literals_test.nomi:depth_of	ran
+06-collections/spread_diagnostics_test.nomi:at	ran
 06-collections/spreads_test.nomi:Team.inspect	ran
+06-collections/spreads_test.nomi:evens	ran
 06-collections/tuples_test.nomi:classify	ran
 06-collections/tuples_test.nomi:divide	ran
 06-collections/vectors_test.nomi:Countdown.each_while	ran
@@ -2581,7 +2583,7 @@ exercism/ledger/ledger.nomi:Style.sign	ran
 exercism/ledger/ledger.nomi:format_change	ran
 exercism/ledger/ledger.nomi:format_entries	ran
 exercism/ledger/ledger.nomi:format_entry	ran
-exercism/ledger/ledger.nomi:literal DateFields`yMMdd` at 66:51 failure	ran
+exercism/ledger/ledger.nomi:literal DateFields`yMMdd` at 65:51 failure	ran
 exercism/ledger/ledger.nomi:literal Locale`en-US` at 27:26 failure	ran
 exercism/ledger/ledger.nomi:literal Locale`nl-NL` at 28:23 failure	ran
 exercism/ledger/ledger.nomi:row	ran

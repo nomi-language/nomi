@@ -49,15 +49,12 @@ fn verse(number: Int) -> List<String> {
         unreachable "every verse up to the cow swallows at least the fly"
     }
 
-    reaction = Iter.to_list(newest.reaction)
-
     chain =
         swallowed
         |> Iter.zip(Iter.drop(swallowed, 1))
         |> Iter.map(fn #(predator, prey) -> {
             "She swallowed the ${predator.name} to catch the ${prey.name}${prey.detail}."
         })
-        |> Iter.to_list()
 
-    ["I know an old lady who swallowed a ${newest.name}.", ..reaction, ..chain, closing]
+    ["I know an old lady who swallowed a ${newest.name}.", ..newest.reaction, ..chain, closing]
 }

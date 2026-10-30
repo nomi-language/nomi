@@ -42,7 +42,7 @@ fn relatives(family: Map<String, List<String>>) -> Map<String, Set<String>> {
     |> Iter.flat_map(fn #(parent, children) -> {
         Iter.flat_map(children, fn child -> {
             siblings = children |> Iter.filter(&(&1 != child)) |> Iter.map(&#(child, &1))
-            Iter.concat([#(parent, child), #(child, parent)], siblings)
+            [#(parent, child), #(child, parent), ..siblings]
         })
     })
     |> Iter.group_by(.0)
