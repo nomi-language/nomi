@@ -73,6 +73,7 @@ import {
     maybe.Maybe.{None, Some}
     multiply.Multiply
     productable.Productable
+    results.Result.{self, Err, Ok}
     sets.Set
     strings.String
     summable.Summable
@@ -297,6 +298,68 @@ impl Iter<T> {
             case f(item) {
                 Some(found) -> break Some(found)
                 None -> None
+            }
+        })
+    }
+
+    /// Folds with a step that can fail: starts from `from`, applies `f` to
+    /// the state and each element in turn, and returns `Ok` of the final
+    /// state, or the first `Err` the step gives. Stops at that element, so it
+    /// reads no further and ends on an infinite source that fails. An empty
+    /// source answers `Ok(from)`. Use it, not `Iter.reduce` with `?` on the
+    /// accumulator, which visits every element.
+    //
+    //! fn add_digit(total: Int, text: String) -> Result<Int, String> {
+    //!     case String.to_int(text) {
+    //!         Some(n) -> Ok(total + n)
+    //!         None -> Err("not a number: ${text}")
+    //!     }
+    //! }
+    //!
+    //! assert Iter.try_reduce(["1", "2", "3"], 0, add_digit) == Ok(6)
+    //! assert Iter.try_reduce(["1", "x", "3", "y"], 0, add_digit) == Err("not a number: x")
+    //! assert Iter.try_reduce([], 10, add_digit) == Ok(10)
+    //!
+    //! over_ten =
+    //!     Iter.from(1)
+    //!     |> Iter.try_reduce(0, fn total, n -> {
+    //!         if total > 10 {
+    //!             Err(total)
+    //!         } else {
+    //!             Ok(total + n)
+    //!         }
+    //!     })
+    //!
+    //! assert over_ten == Err(15)
+    //!
+    //! guarded =
+    //!     [1, 2, 3, 4]
+    //!     |> Iter.map(fn n -> {
+    //!         if n == 4 {
+    //!             unreachable "read past the Err"
+    //!         } else {
+    //!             n
+    //!         }
+    //!     })
+    //!     |> Iter.try_reduce(0, fn total, n -> if n == 3 { Err(total) } else { Ok(total + n) })
+    //!
+    //! assert guarded == Err(3)
+    //
+    pub fn try_reduce<T, U, E>(
+        source: Iter<T>,
+        from: U,
+        f: (U, T) -> Result<U, E>,
+    ) -> Result<U, E> {
+        reduce(source, fn state = Ok(from), item -> {
+            case state {
+                Ok(value) ->
+                    case f(value, item) {
+                        Err(e) -> break Err(e)
+                        next -> next
+                    }
+
+                Err(_) ->
+                    state
             }
         })
     }

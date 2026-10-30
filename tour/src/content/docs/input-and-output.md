@@ -263,11 +263,10 @@ import {
 
 fn count_errors(path: String) -> Result<Int, io.Error> {
     fs.lines(path)
-    |> Iter.reduce(fn count = Ok(0), line -> {
-        case line {
-            Ok(text) when String.starts_with(text, "ERROR") -> Result.map(count, fn n -> n + 1)
-            Ok(_) -> count
-            Err(e) -> break Err(e)
+    |> Iter.try_reduce(0, fn count, line -> {
+        case line? {
+            text when String.starts_with(text, "ERROR") -> Ok(count + 1)
+            _ -> Ok(count)
         }
     })
 }

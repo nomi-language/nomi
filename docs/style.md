@@ -1690,6 +1690,10 @@ under a `take`. Use `map_reduce` when each element has its own output and
 the state only carries what the next one needs. Keep `Iter.reduce` when only
 the final state is wanted.
 
+A fold whose step can fail is `Iter.try_reduce(rolls, Game.new(), Game.roll)`,
+which stops at the first `Err`, not an `Iter.reduce` with `?` on a `Result`
+accumulator, which visits every element and whose `?` leaves only the lambda.
+
 A fold's starting value goes where its callback is written. A lambda carries
 it as its first parameter's default; a named function is passed itself, with
 the starting value as `from:`:

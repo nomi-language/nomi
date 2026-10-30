@@ -1832,7 +1832,7 @@ T 4 lines
 T 2 errors
 T Some(Ok(INFO started))
 T
-C input-and-output.md:L310
+C input-and-output.md:L309
 E 0
 N 0
 H 62124cfe31ac4a595ce1808c4d395f93c4f3b07e1a4de813e7473144897cec5e
@@ -1841,14 +1841,14 @@ T name,price
 T apple,3
 T pear,4
 T
-C input-and-output.md:L364
+C input-and-output.md:L363
 E 0
 N 0
 H a0ed10c8e4291ee06c8d1aa253634d252c4c928c7f055cc701f9265cfad3742c
 T Ok(3)
 T Ok(2)
 T
-C input-and-output.md:L397
+C input-and-output.md:L396
 E 0
 N 0
 H 1fe662c9d5dd3641c0455541a3ae7531452e73124bda90c3140b3efef095e3f2
@@ -1857,7 +1857,7 @@ T Ok(Some(2))
 T Ok(slow
 T )
 T
-C input-and-output.md:L427
+C input-and-output.md:L426
 E 0
 N 0
 H 47852bb9f3ba8222f228520f8ad4e384705c5daa10b164cd436f9fd83507c787
@@ -1869,7 +1869,7 @@ T notes.txt
 T photos/alps.jpg
 T True
 T
-C input-and-output.md:L482
+C input-and-output.md:L481
 E 0
 N 0
 H 5b03d0c916a290485d6f7ad3fe182ddbb94936f415ef1a3dd34e51104cf845be
@@ -1879,7 +1879,7 @@ T notes/2026/trip.md File
 T notes/todo.md File
 T [notes/2026/trip.md, notes/todo.md]
 T
-C input-and-output.md:L527
+C input-and-output.md:L526
 E 0
 N 0
 H 53d04b5d618e6eda85f5687eff79cc52e3040cd1d800a9032cec162115e1cd9b
@@ -1894,7 +1894,7 @@ T 3 items
 T --- stderr ---
 T 0 items
 T
-C input-and-output.md:L565
+C input-and-output.md:L564
 E 0
 N 1
 H c5dd1c6210a5cc1978f4c1bdc5765a3df9f6f7b1f3cdac0f7fcc37aec17d308e

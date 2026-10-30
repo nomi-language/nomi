@@ -658,11 +658,11 @@ MIT licence, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Give each robot off the factory floor a random name of two uppercase letters and three digits, give it a new one when it is reset, and never give two robots the same name.</td>
 <td><a href="/bindings-and-expressions/">Bindings &amp; Expressions</a>, <a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a></td>
 </tr>
-<tr data-subject="games-and-simulation" data-chapters="functions-and-lambdas collections iteration-and-loops structs-enums-distinct pattern-matching">
+<tr data-subject="games-and-simulation" data-chapters="collections iteration-and-loops structs-enums-distinct pattern-matching">
 <td><a href="/examples/robot-simulator/">Robot Simulator</a></td>
 <td>Games &amp; Simulation</td>
 <td>Move a robot around a grid by a string of turn and advance instructions.</td>
-<td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
+<td><a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
 <tr data-subject="encoding-and-ciphers" data-chapters="bindings-and-expressions functions-and-lambdas scalars-and-strings iteration-and-loops">
 <td><a href="/examples/roman-numerals/">Roman Numerals</a></td>
