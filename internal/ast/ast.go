@@ -2951,7 +2951,7 @@ type ListPattern struct {
 	TailSpread Node     // pattern after .., nil if no spread (exact-length match)
 	Tails      []Node   // element patterns after the `..`; empty without one
 	// BareRest is true for a `..` written with no pattern after it
-	// (`[first, ..]`), which ignores the rest as `.._` does: TailSpread is
+	// (`[first, ..]`), which ignores the rest: TailSpread is
 	// then the wildcard at the `..`, and the formatter writes the `..` alone.
 	BareRest bool
 	// EndTrivia holds trailing comments / blank lines between the last

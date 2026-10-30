@@ -29,10 +29,10 @@ pub fn clean(phrase: String) -> Result<String, Error> {
     digits = national(digits)?
 
     case digits {
-        [0, .._] -> Err(.AreaCodeStartsWithZero)
-        [1, .._] -> Err(.AreaCodeStartsWithOne)
-        [_, _, _, 0, .._] -> Err(.ExchangeCodeStartsWithZero)
-        [_, _, _, 1, .._] -> Err(.ExchangeCodeStartsWithOne)
+        [0, ..] -> Err(.AreaCodeStartsWithZero)
+        [1, ..] -> Err(.AreaCodeStartsWithOne)
+        [_, _, _, 0, ..] -> Err(.ExchangeCodeStartsWithZero)
+        [_, _, _, 1, ..] -> Err(.ExchangeCodeStartsWithOne)
         _ -> digits |> Iter.map(Int.to_string) |> String.join() |> Ok()
     }
 }

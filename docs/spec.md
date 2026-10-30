@@ -973,7 +973,7 @@ fn position(student: Student) -> Int {
 fn encode_run(run: List<String>) -> String {
     case run {
         [letter] -> letter
-        [letter, .._] -> "${Iter.count(run)}${letter}"
+        [letter, ..] -> "${Iter.count(run)}${letter}"
         [] -> unreachable "chunk_by never yields an empty run"
     }
 }
@@ -3006,7 +3006,7 @@ case args {
 
 // nested destructuring
 case grid {
-    [[first, .._], .._] -> first // first element of first row
+    [[first, ..], ..] -> first // first element of first row
     _ -> default
 }
 
@@ -3018,9 +3018,9 @@ case lines {
 }
 ```
 
-`.._` ignores the tail, and so does a bare `..` (`[first, ..]`), as in a vector pattern. Note: structs don't need a spread — partial matching is already the default (see Struct Destructuring above).
+A bare `..` ignores the tail (`[first, ..]`), as in a vector pattern. `.._` is the parse error ``write `..` to ignore the rest of a list pattern, not `.._` ``; a labeled discard such as `.._rest` names the tail without binding it, as `_word` does. Note: structs don't need a spread — partial matching is already the default (see Struct Destructuring above).
 
-- **One `..`, anywhere among the elements.** Elements before it match from the front and elements after it from the end. After it comes a pattern for the rest, which is a `List`, or nothing. With elements after it, the rest is a name, `_` or nothing (`[first, ..mid, last]`, `[1, .., 9]`), and anything else is the parse error ``a list pattern's `..` takes a name, `_` or nothing when elements follow it``. A second `..` is the parse error ``a list pattern takes one `..` ``.
+- **One `..`, anywhere among the elements.** Elements before it match from the front and elements after it from the end. After it comes a pattern for the rest, which is a `List`, or nothing. With elements after it, the rest is a name or nothing (`[first, ..mid, last]`, `[1, .., 9]`), and anything else is the parse error ``a list pattern's `..` takes a name or nothing when elements follow it``. A second `..` is the parse error ``a list pattern takes one `..` ``.
 - **A rest at the end shares the list's cells.** `[x, ..rest]` takes no copy, so a recursive walk over it is linear.
 - **Elements after the `..` walk the list.** A List is cons cells that know their length, so reaching its last elements takes one walk to them, and a name for the rest before them (`..mid`) is a copy of those elements, made in one more walk. `[first, .., last]` is linear in the list's length, where `[first, ..rest]` reads two cells.
 
@@ -3061,7 +3061,7 @@ case v {
 }
 ```
 
-- **One `..`, anywhere among the elements.** It is followed by a name, which binds the elements between the heads and the tails as a `Vector`, by `_`, or by nothing. A second `..` is the parse error ``a vector pattern takes one `..` ``, and anything else after it is ``the rest of a vector pattern is a name, `_` or nothing``.
+- **One `..`, anywhere among the elements.** It is followed by a name, which binds the elements between the heads and the tails as a `Vector`, or by nothing. A second `..` is the parse error ``a vector pattern takes one `..` ``, `.._` is ``write `..` to ignore the rest of a vector pattern, not `.._` ``, and anything else after it is ``the rest of a vector pattern is a name or nothing``.
 - **Without a `..`, the pattern matches only vectors of its length.** `#[a, b]` matches a two-element vector, and `#[]` the empty one.
 - **The rest shares the vector's storage.** Binding it takes no copy, so a recursive walk over `#[x, ..rest]` is linear.
 - **Coverage is by length, as a list's is**: `#[]` and `#[x, ..rest]` cover every vector, and `#[]` with `#[x]` is ``non-exhaustive case on Vector<Int>: missing #[_, _, ..]``. `#[..all]` covers every vector. Elements after the `..` are tested against the vector's last elements: `#[]`, `#[_]` and `#[_, .., _]` cover every vector, while `#[1, .., 3]` can fail, so as a binding it takes an `else` and alone in a `case` it is ``non-exhaustive case on Vector<Int>: missing #[]``.
@@ -4669,7 +4669,7 @@ fn held_by<C, T>(c: C, x: T) -> Bool where C: Holds<T> {
 
 fn first_text(hs: List<Holds<String>>) -> Bool {
     case hs {
-        [h, .._] -> Holds.holds(h, "a")
+        [h, ..] -> Holds.holds(h, "a")
         [] -> False
     }
 }

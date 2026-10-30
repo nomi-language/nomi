@@ -252,7 +252,7 @@ fn pieces(tokens: List<Token>) -> List<#(Token, String)> {
             if token.kind == Kind.Space {
                 // A space is sent once between two tokens that are sent.
                 case out {
-                    [#(last, _), .._] when last.kind != Kind.Space and seen < Iter.count(solid) ->
+                    [#(last, _), ..] when last.kind != Kind.Space and seen < Iter.count(solid) ->
                         #([#(token, " "), ..out], seen)
 
                     _ ->

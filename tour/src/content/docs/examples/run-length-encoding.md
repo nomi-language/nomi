@@ -27,7 +27,7 @@ pub fn encode(text: String) -> String {
 fn encode_run(run: List<String>) -> String {
     case run {
         [letter] -> letter
-        [letter, .._] -> "${Iter.count(run)}${letter}"
+        [letter, ..] -> "${Iter.count(run)}${letter}"
         [] -> unreachable "chunk_by never yields an empty run"
     }
 }

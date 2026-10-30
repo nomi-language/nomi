@@ -1585,7 +1585,7 @@ func (g *gen) iterBlock() string {
 		}
 	case 1:
 		fmt.Fprintf(&out, "%s = %s\n", fs, lambdas)
-		fmt.Fprintf(&out, "case %s {\n[] -> io.inspect(0)\n[f, .._] -> io.inspect(f(%d))\n}\n", fs, k)
+		fmt.Fprintf(&out, "case %s {\n[] -> io.inspect(0)\n[f, ..] -> io.inspect(f(%d))\n}\n", fs, k)
 		fmt.Fprintf(&out, "%s = #[fn x: Int -> x + %d, fn x: Int -> x * %d]\n", name("iv"), a, b)
 		fmt.Fprintf(&out, "case Vector.get(%s, 1) {\nSome(f) -> io.inspect(f(%d))\nNone -> io.inspect(0)\n}\n", name("iv"), k)
 		fmt.Fprintf(&out, "%s = %%{\"a\" => fn x: Int -> x + %d}\n", name("im"), a)
@@ -1692,7 +1692,7 @@ func (g *gen) patternBlock(inTest bool) string {
 	case 4:
 		stack := name("Stk")
 		fmt.Fprintf(&out, "type %s List<Int>\n", stack)
-		head := "[h, .._]"
+		head := "[h, ..]"
 		if r.Intn(2) == 0 {
 			head = stack + head
 		}
@@ -1885,7 +1885,7 @@ func (g *gen) leaveBlock() string {
 	case 8:
 		// A list pattern over the untyped `[]`, and one that is only a
 		// suffix.
-		heads := []string{"[_]", "[_, .._]", "[_, _]"}
+		heads := []string{"[_]", "[_, ..]", "[_, _]"}
 		fmt.Fprintf(&out, "io.inspect(case [] {\n%s -> %d\n_ -> %d\n})\n", heads[r.Intn(3)], n, n+1)
 		fmt.Fprintf(&out, "io.inspect(case [%d, %d] {\n[_, _, _] -> 0\n[..%s] -> Iter.count(%s)\n})\n", n, n+1, name("lr"), name("lr"))
 	case 7:

@@ -48,7 +48,7 @@ fn node(text: List<Codepoint>) -> Result<#(Tree, List<Codepoint>), Error> {
     #(properties, rest) = read_properties(rest, %{})?
 
     #(children, rest) = case rest {
-        [';', .._] -> {
+        [';', ..] -> {
             #(child, rest) = node(rest)?
             #([child], rest)
         }

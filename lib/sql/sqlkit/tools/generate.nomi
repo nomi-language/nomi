@@ -571,7 +571,7 @@ fn columns(tokens: List<Token>, s: describe.Statement) -> Result<List<Column>, Q
 // The table a plan line names: `SEARCH u USING ...` names `u`.
 fn plan_alias(line: String) -> String {
     case String.words(line) |> Iter.to_list() {
-        [_, name, .._] -> name
+        [_, name, ..] -> name
         _ -> ""
     }
 }

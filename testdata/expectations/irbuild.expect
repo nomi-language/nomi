@@ -1669,13 +1669,13 @@ T       u.text
 T         = "ABC"
 T test result: FAILED. 0 passed, 6 failed
 T
-C control_test.nomi@d5e891bb4fffb58c
+C control_test.nomi@dca829aed7291c62
 E 1
 N 0
 H 106680309eabb99767168d8b002fbe1f43decc9a3c70b5469b540b3ef6566c58
-S -- control_test.nomi 214 --
+S -- control_test.nomi 213 --
 S test "binds two names" {
-S     [a, b, .._] = [1, 2, 3] else {
+S     [a, b, ..] = [1, 2, 3] else {
 S         unreachable "the list has three"
 S     }
 S
@@ -7732,7 +7732,7 @@ T before
 T --- stderr ---
 T line 9: Int.shift_left: negative shift count -1
 T
-C internal/irbuild/testdata/stdstruct_defaults.nomi@8eb324210b4d219f
+C internal/irbuild/testdata/stdstruct_defaults.nomi@c81667d8776418be
 E 0
 N 0
 H 711d554bb553c14b7038c5d50a2bdd180c8cdac309b74f4c0577073c9548c4a0
@@ -7749,7 +7749,7 @@ T explicit.reason = explicit
 T explicit.actual = Some(41)
 T explicit.details = []
 T
-C internal/irbuild/testdata/stdstruct_dynamic.nomi@e75beef6de348f56
+C internal/irbuild/testdata/stdstruct_dynamic.nomi@d136aafead20f027
 E 0
 N 0
 H 1914e2a91730e19c2b4f41fd69af1ad185608a61a1135873c982e1c58fd9716d
@@ -9052,31 +9052,6 @@ T 0
 T --- stderr ---
 T line 5: division by zero
 T
-C main.nomi@b1154591072e400a
-E 1
-N 0
-H 0d1abe2276fb0072d27b7545bb229bb709c011176a863b07e187fbef9862f065
-S -- main.nomi 213 --
-S import std/io
-S
-S fn pair(xs: List<Int>) -> Int {
-S     [a, b, .._] = xs else {
-S         io.print("short list")
-S         unreachable "callers pass two or more"
-S     }
-S
-S     a * b
-S }
-S
-S fn main() {
-S     io.inspect(pair([1]))
-S }
-S
-S
-T short list
-T --- stderr ---
-T line 6: unreachable: callers pass two or more
-T
 C main.nomi@bdfa80b8ae5eb63d
 E 1
 N 0
@@ -9131,6 +9106,31 @@ T 1
 T compare
 T --- stderr ---
 T line 6: division by zero
+T
+C main.nomi@cda4a02c027c00cb
+E 1
+N 0
+H 0d1abe2276fb0072d27b7545bb229bb709c011176a863b07e187fbef9862f065
+S -- main.nomi 212 --
+S import std/io
+S
+S fn pair(xs: List<Int>) -> Int {
+S     [a, b, ..] = xs else {
+S         io.print("short list")
+S         unreachable "callers pass two or more"
+S     }
+S
+S     a * b
+S }
+S
+S fn main() {
+S     io.inspect(pair([1]))
+S }
+S
+S
+T short list
+T --- stderr ---
+T line 6: unreachable: callers pass two or more
 T
 C main.nomi@d1b74a2d3de1f720
 E 1

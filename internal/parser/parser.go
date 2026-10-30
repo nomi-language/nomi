@@ -8143,25 +8143,34 @@ func (p *Parser) parsePercentPattern() (ast.Node, error) {
 	return nil, errorAt(tok.Line, tok.Col, "expected '{' or '[' after `%%%s` in a pattern", typeName.TypeString())
 }
 
-// vectorRestMessage is the error for something other than a name, `_` or
+// vectorRestMessage is the error for something other than a name or
 // nothing after a vector or set pattern's `..`.
-const vectorRestMessage = "the rest of a %s pattern is a name, `_` or nothing: `..rest`, `.._` or `..`"
+const vectorRestMessage = "the rest of a %s pattern is a name or nothing: `..rest` or `..`"
+
+// discardedRest is the error for a `_` right after a pattern's `..`, or
+// nil. A bare `..` already ignores the rest; `.._name` stays, a labeled
+// discard as `_name` is. what names the pattern.
+func (p *Parser) discardedRest(what string) error {
+	if t := p.peek(); !p.atEnd() && t.Type == token.UNDERSCORE {
+		return errorAt(t.Line, t.Col, "write `..` to ignore the rest of a %s pattern, not `.._`", what)
+	}
+	return nil
+}
 
 // parseSpreadRest parses what follows a vector or set pattern's `..`
-// (consumed): a name, `_`, or nothing before a comma or close. what names
-// the pattern for the error.
+// (consumed): a name, or nothing before a comma or close. what names the
+// pattern for the error.
 func (p *Parser) parseSpreadRest(spreadTok token.Token, close token.TokenType, what string) (ast.Node, error) {
 	if p.bareSpreadEnds(close) {
 		return nil, nil
 	}
 	p.skipNewlines()
-	switch t := p.peek(); t.Type {
-	case token.IDENT:
+	if err := p.discardedRest(what); err != nil {
+		return nil, err
+	}
+	if t := p.peek(); t.Type == token.IDENT {
 		p.advance()
 		return &ast.IdentPattern{Name: t.Lexeme, Line: t.Line, Col: t.Col}, nil
-	case token.UNDERSCORE:
-		p.advance()
-		return &ast.WildcardPattern{Line: t.Line, Col: t.Col}, nil
 	}
 	return nil, errorAt(spreadTok.Line, spreadTok.Col, vectorRestMessage, what)
 }
@@ -8471,9 +8480,12 @@ func (p *Parser) parseListPatternBody(typeName ast.TypeExpr, line, col int) (ast
 			bare := !p.atEnd() && (p.peek().Type == token.RBRACKET || p.peek().Type == token.COMMA)
 			if bare {
 				// `[first, ..]` or `[first, .., last]`: the rest is
-				// ignored, as `.._` ignores it.
+				// ignored.
 				rest = &ast.WildcardPattern{Line: spreadTok.Line, Col: spreadTok.Col}
 			} else {
+				if err := p.discardedRest("list"); err != nil {
+					return nil, err
+				}
 				tail, err := p.parseSinglePattern()
 				if err != nil {
 					return nil, err
@@ -8494,7 +8506,7 @@ func (p *Parser) parseListPatternBody(typeName ast.TypeExpr, line, col int) (ast
 			switch rest.(type) {
 			case *ast.IdentPattern, *ast.WildcardPattern:
 			default:
-				return nil, errorAt(spreadTok.Line, spreadTok.Col, "a list pattern's `..` takes a name, `_` or nothing when elements follow it")
+				return nil, errorAt(spreadTok.Line, spreadTok.Col, "a list pattern's `..` takes a name or nothing when elements follow it")
 			}
 			return p.parseListPatternTails(&ast.ListPattern{TypeName: typeName, Heads: heads, TailSpread: rest, BareRest: bare, Line: line, Col: col}, openTok, &lc)
 		}

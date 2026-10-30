@@ -186,7 +186,7 @@ pub fn base(p: String) -> String {
     cleaned = clean(p)
 
     case names_reversed(cleaned) {
-        [last, .._] -> last
+        [last, ..] -> last
         [] -> cleaned
     }
 }
@@ -208,8 +208,8 @@ pub fn extension(p: String) -> Maybe<String> {
     case String.split(base(p), ".") |> Iter.reverse() {
         [_] or [] -> None
         [_, ""] -> None
-        ["", .._] -> None
-        [ext, .._] -> Some(ext)
+        ["", ..] -> None
+        [ext, ..] -> Some(ext)
     }
 }
 

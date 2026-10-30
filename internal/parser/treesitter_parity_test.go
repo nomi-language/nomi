@@ -505,7 +505,7 @@ var patternInputs = []parityInput{
 	{"vector binding from the end with else", "fn main() {\n    #[.., last] = v else { return 0 }\n    last\n}\n"},
 	{"set binding with else", "fn main() {\n    %[\"admin\", ..rest] = s else { return 0 }\n    rest\n}\n"},
 	{"named map binding with else", "fn main() {\n    %Kvs{\"k\" => v} = m else { return 0 }\n    v\n}\n"},
-	{"case arm vector patterns", "fn main() {\n    x = case v {\n        #[] -> 0\n        #[a, b] -> a\n        #[first, ..rest] -> first\n        #[.., last] -> last\n        #[a, ..mid, z] -> a\n        #[a, b, ..] -> a\n        #[.._] -> 0\n        #Path[a, ..] -> a\n        #.Items[x] -> x\n    }\n}\n"},
+	{"case arm vector patterns", "fn main() {\n    x = case v {\n        #[] -> 0\n        #[a, b] -> a\n        #[first, ..rest] -> first\n        #[.., last] -> last\n        #[a, ..mid, z] -> a\n        #[a, b, ..] -> a\n        #[..] -> 0\n        #Path[a, ..] -> a\n        #.Items[x] -> x\n    }\n}\n"},
 	{"case arm vector or and as", "fn main() {\n    x = case v {\n        #[a] or #[a, _] -> a\n        #[#(a, b), ..] as whole -> a\n        _ -> 0\n    }\n}\n"},
 	{"case arm set patterns", "fn main() {\n    x = case s {\n        %[\"admin\", ..rest] -> 1\n        %[\"guest\", ..] -> 2\n        %[1, 2] -> 3\n        %Tags[\"a\", ..] -> 4\n        _ -> 0\n    }\n}\n"},
 	{"case arm named patterns", "fn main() {\n    x = case s {\n        #.Circle{radius} -> radius\n        #Shape.Square{side} -> side\n        #geo.Point{x} -> x\n        %Kvs{\"k\" => v} -> v\n        %.Obj{\"k\" => v} -> v\n        #Pair(a, b) -> a\n        _ -> 0\n    }\n}\n"},
