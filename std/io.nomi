@@ -49,8 +49,10 @@
 //#
 //# A reader over a function or a sequence (`Reader.from_fn`,
 //# `Reader.from_chunks`, `Reader.from_text_chunks`) skips an empty chunk.
-//# The function or sequence runs on the task of the read, inside the
-//# `io.capture` that read is in, and a trap in it is a trap of the read.
+//# `Reader.from_fn`'s function runs on the task of each read that needs a
+//# chunk, inside the `io.capture` that read is in, and a trap in it is a
+//# trap of the read. A sequence's pipeline runs on the task of the first
+//# read, which starts it, and keeps that read's `io.capture`.
 //#
 //# A writer over a file is buffered: `Writer.flush` sends what it holds on,
 //# and `Writer.close` flushes and closes, answering the error of a write the
