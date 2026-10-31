@@ -527,52 +527,77 @@ Spec: [Groups](/spec/tests/#groups).
 ## Booting the application
 
 A group can also start the application with a `boot` line;
-[App Fields, Defer & Context](/capabilities-and-context/#testing-code-that-reads-app-fields)
+[App Fields, Defer & Context](/app-fields/#testing-code-that-reads-app-fields)
 shows how.
 
 ## Virtual time
 
-A group can run its tests under a fake clock, so waiting takes no real time:
-[Concurrency](/concurrency/#virtual-time) shows `clock Clock.Virtual`.
+A test that waits is slow, and on a busy machine it may fail by accident.
+Add `clock Clock.Virtual` to a group to avoid both. Its tests run under a fake
+clock. Whenever every task in the test is waiting, the clock jumps forward,
+so waiting takes no real time.
 
-## A test that never finishes
+```nomi-run
+import {
+    std/duration.Duration
+    std/testing.Clock
+    std/timer
+}
 
-`nomi test` gives each test 10 seconds. A test that is still running after
-that is stopped and reported as failed. The report shows the line the test was
-running and the calls that led to it. Then the next test runs as usual.
+group "retry policy" {
+    clock Clock.Virtual
 
-- The 10 seconds are real time, even in a group with a fake clock.
-- They cover the whole test: its group's `clock`, `boot` and `setup` lines as
-  well as the test's own block.
-- `nomi test --timeout 30s` gives each test 30 seconds instead.
-  `--timeout 0` removes the limit.
-- A test run in the debugger, described next, has no limit, so pausing it
-  never makes it fail.
+    test "gives up after backing off" {
+        timer.sleep(Duration.minutes(5))
+        assert True
+    }
+}
+```
+<!-- expect
+ok retry policy / gives up after backing off
+test result: ok. 1 passed, 0 failed
+-->
 
-The tooling reference's [Running tests](/tooling/running-tests/#timeouts)
-covers the timeout flags, how tests are selected, and the text and JSON Lines
-output.
+That test finishes at once. It also takes the same path every time, because
+the clock only moves when the program is waiting.
 
-## Debugging a test
+`clock` takes an ordinary expression naming a
+[`testing.Clock`](/reference/testing/) variant, so `Clock` has to be imported,
+as above. If you import `std/testing` instead, write
+`clock testing.Clock.Virtual`.
 
-In VS Code and Neovim (with nvim-dap), click Debug test beside a test. In
-Zed, pick the test's debug entry. Helix starts one with `:debug-start`. Each
-runs the test under `nomi dap`, Nomi's debugger. The
-[editor support](https://github.com/nomi-language/nomi#editor-support)
-section of the README has the setup.
+A group's `clock`, `boot` and `setup` lines can be in any order. They always
+run clock first, then boot, then setup. `nomi fmt` moves them to the top of
+the group in that order.
 
-Breakpoints, stepping and watches work as in any debugger. A few things are
-particular to Nomi:
+Tests outside a group with a `clock` line use the real clock.
 
-- A failed `assert`, or a runtime error such as dividing by zero, stops the
-  test where it happened. Every binding is still there to read.
-- Watches and the debug console run Nomi code in the paused frame. Values
-  can't change, so looking at them can't disturb the test. An expression that
-  would do something outside the program, such as printing or reading the
-  clock, is refused unless it ends with `// allow effects`.
-- The Pipeline scope shows the value each `|>` stage produced.
-- In a frame inside `io.replay` or `io.capture`, you can see the output
-  captured so far.
-- Step back and reverse continue run the test again from the start. It gets
-  the same input, clock readings and random numbers as the first time, and
-  stops at the earlier point. You can't go back in a test that starts tasks.
+Under the fake clock, a test that can never finish is reported as a deadlock.
+It doesn't hang the run. So you can safely test calls that wait with no
+timeout, such as `Supervisor.flush`.
+
+The fake clock is off by default because it changes how a test behaves:
+
+- Waiting on something outside the program, such as reading input or a real
+  network call, never lets the clock move. The test is reported as deadlocked.
+- Background work still running when a test ends is an error. It does not
+  carry on into the next test.
+- `Instant.now` starts at midnight UTC on 1 January 2000.
+
+The first two usually point to a problem in the test. Still, they change
+behaviour, so each group opts in.
+
+## Long-running tests and the debugger
+
+`nomi test` stops a test that runs longer than 10 seconds of real time, even
+under a fake clock, and reports the line it was on and the calls that led
+there. `--timeout` changes the limit
+([Running tests](/tooling/running-tests/#timeouts)).
+
+To step through a test, click Debug test beside it in VS Code or Neovim, or
+pick its debug entry in Zed. The debugger stops where an assertion fails,
+shows the value each `|>` stage produced, and can step back
+([Debugging](/tooling/editors-and-debugger/#debugging)).
+
+[Generics](/generics/) is next. It writes one function or type that works
+with many types.

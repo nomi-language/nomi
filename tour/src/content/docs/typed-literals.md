@@ -216,5 +216,5 @@ you can do with a `Regex`: find, split, replace and read capture groups.
 ``Bits`10aa_aaaa` `` is a bit pattern whose `x`s match any bit and whose
 letters name a field, and ``Bits`10z2` `` does not compile.
 
-The next chapter, [FFI & Dynamic](/ffi-and-dynamic/), calls Go packages
-from Nomi and works with values whose shape is known only at run time.
+[Modules & Imports](/modules-and-imports/) is next. It covers how a program
+is split across files.

@@ -1449,7 +1449,7 @@ both values.
 
 Build the application struct's `Context` field in `boot` from
 `Context.root()`, or derive a tighter one there (spec §15 *Scoped application
-fields*; tour: [App Fields, Defer & Context](/capabilities-and-context/#the-basic-shape)):
+fields*; tour: [App Fields, Defer & Context](/app-fields/#the-basic-shape)):
 
 ```nomi
 pub struct Config {

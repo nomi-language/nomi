@@ -515,7 +515,7 @@ default, English.
 ### Where the locale lives
 
 A program usually keeps the reader's locale in an
-[app field](/capabilities-and-context/). You can call the field anything;
+[app field](/app-fields/). You can call the field anything;
 `locale` is the usual name. `boot` sets a default. Code that handles one
 request replaces it with a `with` line, which lasts until the request is
 done. Std's format functions don't read the field, so pass `App.locale` to

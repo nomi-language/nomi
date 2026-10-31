@@ -57,11 +57,9 @@ gives when it has nothing useful to return. So use `io.inspect` as a
 statement on its own line. Use `dbg` when you want to look at a value and
 keep using it.
 
-Nomi code has one layout, and `nomi fmt` writes it. `nomi fmt -w main.nomi`
-rewrites a file, and `nomi fmt -l .` lists the files it would change. Editors
-with the Nomi extension format when you save, and the examples here format
-themselves after each edit. There are no options. It keeps a few choices that
-are yours: parentheses you add, and a list or call you broke across lines.
+Nomi code has one layout, which `nomi fmt` writes and editors apply when you
+save; the examples here format themselves after each edit
+([`nomi fmt`](/tooling/commands/#the-nomi-command)).
 
 ## Tiny functions
 

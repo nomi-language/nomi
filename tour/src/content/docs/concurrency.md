@@ -992,7 +992,7 @@ process, such as a desktop app. Use `GiveUp.Report` there.
 A task can retry its own `Err` values in a loop. It can't catch a trap in
 its own code. The restart rule is the first thing that sees those.
 
-To test restart schedules, use [`clock Clock.Virtual`](#virtual-time). The
+To test restart schedules, use [`clock Clock.Virtual`](/testing/#virtual-time). The
 waits are the same as in production, but they take no real time.
 
 ## Testing background work
@@ -1043,63 +1043,6 @@ after the limit. Use `Wait.UpTo` when you want to find out and then decide.
 
 Outside tests, you can call flush at a checkpoint, for example to make sure
 the queued notifications went out before you report success.
-
-### Virtual time
-
-A test that waits is slow, and on a busy machine it may fail by accident.
-Add `clock Clock.Virtual` to a group to avoid both. Its tests run under a fake
-clock. Whenever every task in the test is waiting, the clock jumps forward,
-so waiting takes no real time.
-
-```nomi-run
-import {
-    std/duration.Duration
-    std/testing.Clock
-    std/timer
-}
-
-group "retry policy" {
-    clock Clock.Virtual
-
-    test "gives up after backing off" {
-        timer.sleep(Duration.minutes(5))
-        assert True
-    }
-}
-```
-<!-- expect
-ok retry policy / gives up after backing off
-test result: ok. 1 passed, 0 failed
--->
-
-That test finishes at once. It also takes the same path every time, because
-the clock only moves when the program is waiting.
-
-`clock` takes an ordinary expression naming a
-[`testing.Clock`](/reference/testing/) variant, so `Clock` has to be imported,
-as above. If you import `std/testing` instead, write
-`clock testing.Clock.Virtual`.
-
-A group's `clock`, `boot` and `setup` lines can be in any order. They always
-run clock first, then boot, then setup. `nomi fmt` moves them to the top of
-the group in that order.
-
-Tests outside a group with a `clock` line use the real clock.
-
-Under the fake clock, a test that can never finish is reported as a deadlock.
-It doesn't hang the run. So you can safely test calls that wait with no
-timeout, such as `Supervisor.flush`.
-
-The fake clock is off by default because it changes how a test behaves:
-
-- Waiting on something outside the program, such as reading input or a real
-  network call, never lets the clock move. The test is reported as deadlocked.
-- Background work still running when a test ends is an error. It does not
-  carry on into the next test.
-- `Instant.now` starts at midnight UTC on 1 January 2000.
-
-The first two usually point to a problem in the test. Still, they change
-behaviour, so each group opts in.
 
 ## Where mutable state lives
 
@@ -1238,5 +1181,4 @@ sent. If the process dies, the rows are still there when it starts again.
 
 ---
 
-The next chapter, [Typed Literals](/typed-literals/), shows how a type
-turns a string literal such as `Date"2026-05-04"` into a checked value.
+[Calling Go](/calling-go/) is next. It calls functions from Go packages.

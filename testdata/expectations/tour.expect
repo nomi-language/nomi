@@ -14,52 +14,108 @@ what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, r
 records 336
 declared-cases 163
 failing 0
-C bindings-and-expressions.md:L12
+C app-fields.md:L105
 E 0
 N 0
-H d3d39e49235232ce16e2b07f4f12e21a5e635393f6a8a87956073220ed5caa8d
-T dbg line 3: greeting = "Hello, Nomi!"
+H 5f09df338ef77e689637977f23cbc2fb9bfe4439c376d5141ebdc569f5f21357
+T [log] hello, World
+T [audit] hello, Alice
+T [log] hello, Bob
 T
-C bindings-and-expressions.md:L120
+C app-fields.md:L17
+E 0
+N 0
+H 333179f3c55fb5bf5224cda7f4a76639ad3a798a5254aea2b7f5596736939f64
+T listening on :8080
+T
+C app-fields.md:L170
+E 0
+N 0
+H b75b2f17a115c5f167ad8816a1c4f05344d994e1ae0724efce759c370f0de264
+T psst, world
+T hello, world
+T
+C app-fields.md:L226
+E 0
+N 0
+H 51274f8b06dd6180de571bf759b8e1b0bb7c092e7b9cf0096c09c85440ae84f4
+T open notes
+T open log
+T body
+T close log
+T close notes
+T after the block
+T
+C app-fields.md:L345
+E 0
+N 0
+H 8feac82b1491d389c0360dd65a6689b7a47a6eb9d016618d4dc79bba6c824f09
+T dev: postgres://localhost/myapp_dev, 5 connections
+T
+C app-fields.md:L427
+E 0
+N 1
+H 6f7cc69cd602b57272358318906f7cbbca164ac2f14b83912bd321c886fd9426
+T env: dev
+T ok app-backed behavior / reads the booted field
+T ok app-backed behavior / a with line replaces a field for the rest of the body
+T test result: ok. 2 passed, 0 failed
+T
+C app-fields.md:L471
+E 0
+N 1
+H 5e5a6007494211f6690adb2b128d0333f87e2c428ddeb5a37b336cbbc10b226e
+T verbose: False
+T ok quiet by default / takes no arguments
+T ok verbose / reads -v
+T test result: ok. 2 passed, 0 failed
+T
+C bindings-and-expressions.md:L118
 E 0
 N 1
 H 3bafd283ec5a53085407771e9193c042ef421e4f6cb8a38aa2321931faeb867d
 T ok double doubles its input
 T test result: ok. 1 passed, 0 failed
 T
-C bindings-and-expressions.md:L141
+C bindings-and-expressions.md:L12
+E 0
+N 0
+H d3d39e49235232ce16e2b07f4f12e21a5e635393f6a8a87956073220ed5caa8d
+T dbg line 3: greeting = "Hello, Nomi!"
+T
+C bindings-and-expressions.md:L139
 E 0
 N 1
 H ee0af13706d5e6f91f30abd2b584eb7b49104f8c0059a4bd9cdeea005df9c86a
 T ok double //! test lines 1-2
 T test result: ok. 1 passed, 0 failed
 T
-C bindings-and-expressions.md:L164
+C bindings-and-expressions.md:L162
 E 0
 N 0
 H afc889bbb505d049a80393a1d40b4e528419e16d2954f7710a69bae676f286c7
 T dbg line 4: name = "Nomi"
 T dbg line 5: port = 8080
 T
-C bindings-and-expressions.md:L192
+C bindings-and-expressions.md:L190
 E 0
 N 0
 H bdb17030e84e1e7bf1be59534071e1598ba5548f11c14d2be326b044a9675eec
 T dbg line 3: "done" = "done"
 T
-C bindings-and-expressions.md:L208
+C bindings-and-expressions.md:L206
 E 0
 N 0
 H b62155e435f42ff14508a41509795ab6fdefbe6a36b62b5a1195d299f174da61
 T dbg line 7: compute() = 42
 T
-C bindings-and-expressions.md:L251
+C bindings-and-expressions.md:L249
 E 0
 N 0
 H 338bb83c280c339f8ee1e9b1743bfe3a71ec0067ccd70de9d0b3e4e7a7c75413
 T dbg line 5: name = "jane"
 T
-C bindings-and-expressions.md:L269
+C bindings-and-expressions.md:L267
 E 0
 N 0
 H 7a8634bd228372f1120461ec2c4c02dde0cd8bd16dcac60cedf6577e10744b87
@@ -76,7 +132,7 @@ H 4376ba23c15515f091a94432418c80ec4600d7a5fcaf397085c65430454eaed4
 T Hello, Nomi!
 T "Hello, Nomi!"
 T
-C bindings-and-expressions.md:L327
+C bindings-and-expressions.md:L325
 E 0
 N 0
 H c65bc831258f46f709180418b596efcecaa0a6aee00ea359edfb49a554eb6fb7
@@ -86,13 +142,13 @@ T   Iter.to_map<String, Int>([])
 T   |> Map.size()
 T   = 0
 T
-C bindings-and-expressions.md:L381
+C bindings-and-expressions.md:L379
 E 0
 N 0
 H 43b613d8570e1fd94b76c24cf0c81073887de870e640dc2f2a0eaff21897d114
 T dbg line 8: total = 30
 T
-C bindings-and-expressions.md:L423
+C bindings-and-expressions.md:L421
 E 0
 N 0
 H f3443d8a6076b8cbdaee47df7e54478e1ee5f705d73a1494a47f308b1a9a4b83
@@ -100,80 +156,46 @@ T dbg line 5: size = "small"
 T dbg line 13: label = "many"
 T dbg line 22: range = "medium"
 T
-C bindings-and-expressions.md:L465
+C bindings-and-expressions.md:L463
 E 0
 N 0
 H 2c5d5933a76b066781c055af8e23078df59868d2d4fe8e12893d5bcdbf35e2f7
 T dbg line 5: max_retries = 3
 T dbg line 6: timeout_ms = 30000
 T
-C bindings-and-expressions.md:L68
+C bindings-and-expressions.md:L66
 E 0
 N 0
 H feb3f2a0bafe122e88593daed538360a0d7305c05830cc884223b5db7f28799b
 T dbg line 6: double(4) = 8
 T
-C bindings-and-expressions.md:L93
+C bindings-and-expressions.md:L91
 E 0
 N 0
 H 6b69232c9c850170547e4ee927872cb7eb2f719ab756f5dc6e7b08bd25667885
 T dbg line 10: area(6, 7) = 42
 T
-C capabilities-and-context.md:L105
+C calling-go.md:L184
 E 0
 N 0
-H 5f09df338ef77e689637977f23cbc2fb9bfe4439c376d5141ebdc569f5f21357
-T [log] hello, World
-T [audit] hello, Alice
-T [log] hello, Bob
+H 7aea34fb4595f432050d3c577f09659e2801420722e0fda73286182eb0dc27c2
+T HI
+T Ok(42)
 T
-C capabilities-and-context.md:L17
+C calling-go.md:L304
 E 0
 N 0
-H 333179f3c55fb5bf5224cda7f4a76639ad3a798a5254aea2b7f5596736939f64
-T listening on :8080
+H 2c21e19edb192e58adc0591f7f0f39f5afbc13ce53d62b78b9f9c20f215a74f2
+T Ada is 36
+T user 1: decode error at [1].age: expected Int, got String
 T
-C capabilities-and-context.md:L170
+C calling-go.md:L38
 E 0
 N 0
-H b75b2f17a115c5f167ad8816a1c4f05344d994e1ae0724efce759c370f0de264
-T psst, world
-T hello, world
-T
-C capabilities-and-context.md:L226
-E 0
-N 0
-H 51274f8b06dd6180de571bf759b8e1b0bb7c092e7b9cf0096c09c85440ae84f4
-T open notes
-T open log
-T body
-T close log
-T close notes
-T after the block
-T
-C capabilities-and-context.md:L345
-E 0
-N 0
-H 8feac82b1491d389c0360dd65a6689b7a47a6eb9d016618d4dc79bba6c824f09
-T dev: postgres://localhost/myapp_dev, 5 connections
-T
-C capabilities-and-context.md:L427
-E 0
-N 1
-H 6f7cc69cd602b57272358318906f7cbbca164ac2f14b83912bd321c886fd9426
-T env: dev
-T ok app-backed behavior / reads the booted field
-T ok app-backed behavior / a with line replaces a field for the rest of the body
-T test result: ok. 2 passed, 0 failed
-T
-C capabilities-and-context.md:L471
-E 0
-N 1
-H 5e5a6007494211f6690adb2b128d0333f87e2c428ddeb5a37b336cbbc10b226e
-T verbose: False
-T ok quiet by default / takes no arguments
-T ok verbose / reads -v
-T test result: ok. 2 passed, 0 failed
+H c418f9870799c22c5d9c4e071311233d0cded72acbe7ffc5522d2e4fd38b9601
+T example.com/search tags=[go, nomi]
+T a+b%2Bc
+T Err(invalid URL escape "%zz")
 T
 C collections.md:L102
 E 0
@@ -277,14 +299,7 @@ T squaring 4
 T squaring 5
 T dbg line 14: result = [16, 25]
 T
-C concurrency.md:L1054
-E 0
-N 1
-H c0acde33b41944882e0c12f7be13c75f744a1586675d7c6330663a0678faed48
-T ok retry policy / gives up after backing off
-T test result: ok. 1 passed, 0 failed
-T
-C concurrency.md:L1112
+C concurrency.md:L1055
 E 0
 N 1
 H b5ece5663547001fffabd203b304a7b81953bf7644e40b5e36742793f8a185a1
@@ -1653,28 +1668,6 @@ T ok no node to move to (2 cases)
 T ok different paths to same zipper
 T test result: ok. 14 passed, 0 failed
 T
-C ffi-and-dynamic.md:L184
-E 0
-N 0
-H 7aea34fb4595f432050d3c577f09659e2801420722e0fda73286182eb0dc27c2
-T HI
-T Ok(42)
-T
-C ffi-and-dynamic.md:L326
-E 0
-N 0
-H 2c21e19edb192e58adc0591f7f0f39f5afbc13ce53d62b78b9f9c20f215a74f2
-T Ada is 36
-T user 1: decode error at [1].age: expected Int, got String
-T
-C ffi-and-dynamic.md:L38
-E 0
-N 0
-H c418f9870799c22c5d9c4e071311233d0cded72acbe7ffc5522d2e4fd38b9601
-T example.com/search tags=[go, nomi]
-T a+b%2Bc
-T Err(invalid URL escape "%zz")
-T
 C functions-and-lambdas.md:L12
 E 0
 N 0
@@ -2196,13 +2189,13 @@ H 8edb29ad3fa5a82585349eec1056eeb77f2a018f84a67fd640ed9def17226968
 T 42
 T error: user IDs must be positive
 T
-C modules-and-imports.md:L444
+C modules-and-imports.md:L392
 E 0
 N 0
 H 902f4d30a6318ad21ab741f67b38666b0049d410161f1b813e69f49ba1e3897a
 T Hello, Ada!
 T
-C modules-and-imports.md:L547
+C modules-and-imports.md:L472
 E 0
 N 0
 H 4407083af216f5bc9252370a3029d7e4c7d86e595014bf4cb3b16dd3c794b4da
@@ -2768,6 +2761,13 @@ H f2bd4d358a0711cb60aa46191c1246f835d81388acdd02b91f70b68200206fc8
 T ok user labels / setup value is explicit
 T ok user labels / a test may ignore the setup value
 T test result: ok. 2 passed, 0 failed
+T
+C testing.md:L540
+E 0
+N 1
+H c0acde33b41944882e0c12f7be13c75f744a1586675d7c6330663a0678faed48
+T ok retry policy / gives up after backing off
+T test result: ok. 1 passed, 0 failed
 T
 C testing.md:L67
 E 0

@@ -642,5 +642,4 @@ the program, and `Locale.load` returns `Ok(Unit)` at once.
 `web_embedded` under `[i18n]` names the locales to put in `app.wasm`
 ([Locales in the browser](/tooling/building/#locales-in-the-browser)).
 
-The next chapter, [Building & Shipping](/building-and-shipping/), packages
-a program for someone else to run.
+[Databases](/databases/) is next. It queries SQLite from Nomi.

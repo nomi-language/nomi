@@ -763,7 +763,7 @@ covers what the chapter leaves out:
 - every SQL type and the Nomi type it reads as, and how a `DECIMAL` keeps
   its scale;
 - testing with the schema, and keeping the connection in an app field in a
-  program that [boots](/capabilities-and-context/);
+  program that [boots](/app-fields/);
 - other layouts and several databases in `nomi.toml`.
 
 [`lib/sql/examples/shop`](https://github.com/nomi-language/nomi/tree/main/lib/sql/examples/shop)

@@ -898,5 +898,6 @@ binding or a function in the file. `Type.fn(value)`, `Iface.fn(value)` and
 
 <a class="tour-examples-all" href="/examples/?chapter=interfaces-and-dispatch">Every example that uses Interfaces &amp; Dispatch</a>
 
-[Modules & Imports](/modules-and-imports/) is next. It covers how a program
-is split across files.
+[Typed Literals](/typed-literals/) is next. It shows how a type turns a string
+literal such as `Date"2026-05-04"` into a checked value, through an
+interface it implements.

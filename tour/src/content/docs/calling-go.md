@@ -1,6 +1,6 @@
 ---
-title: "FFI & Dynamic"
-description: "Call Go packages from Nomi, and handle values whose shape you don't know yet with Dynamic."
+title: "Calling Go"
+description: "Call functions from Go packages, the Go standard library's included, from Nomi."
 ---
 
 :::caution[Early FFI surface]
@@ -270,35 +270,13 @@ Building a project with Go bindings is in the tooling reference's
 
 </div>
 
-Go bindings are compiled with Go. Programs without Go bindings don't need Go
-at all. To find a Go, `nomi` tries these in order:
-
-- the `NOMI_GO` environment variable, which names a `go` command or the
-  folder a Go installation lives in;
-- a `go` on your `PATH`;
-- the Go release `nomi` was built with. `nomi` downloads it from go.dev the
-  first time it needs it, which is about 70 MB. It checks the download against
-  a checksum built into `nomi`, and keeps it so it never downloads it again.
-
-The editor's language server never downloads Go. If you have no `go`, run
-`nomi fetch` in the project once. It downloads Go along with the project's
-modules, and the editor uses that Go from then on. A command given
-`--offline` doesn't download Go either.
-
-Your Go code is compiled together with Nomi's own Go module. A `nomi` from a
-release, or from `go install`, uses that module at its own version, which is
-downloaded like any other dependency. So it needs no copy of Nomi's source. A
-`nomi` you built from a clone of the repository uses that clone.
-
-`nomi run`, `nomi test` and `nomi check` compile the Go side for you. The
-first run of a project is slower while that happens. Later runs reuse the
-result until the project's Go code, its `go.mod`, or Nomi itself changes.
-Editing `.nomi` files doesn't trigger a recompile.
-
-`nomi build` compiles the Go side into the executable it writes, so the
-program runs without Nomi or Go installed. `nomi build --web` compiles it
-into the page's WebAssembly module the same way, as long as every Go package
-it uses builds for WebAssembly ([Web pages](/building-and-shipping/#web-pages)).
+Go bindings are compiled with Go, and programs without them need no Go at
+all. `nomi` uses the `go` that `NOMI_GO` names, else the one on your `PATH`,
+else it downloads the Go release it was built with. `nomi run`, `nomi test`
+and `nomi check` compile the Go side for you and reuse it until the Go code,
+`go.mod` or Nomi itself changes, and `nomi build` compiles it into the
+executable. The tooling reference's [Go bindings](/tooling/go-bindings/)
+has the details.
 
 The examples on this page run in your browser, which can't compile Go. So
 the site compiles the Go they bind ahead of time, and an example's Go file is
@@ -384,9 +362,5 @@ data real types.
 
 ---
 
-The next chapter, [Generating Code](/generating-code/), shows how a tool
-writes Nomi code from data, as sqlkit does in [Databases](/databases/). The
-last chapter, [Building & Shipping](/building-and-shipping/), shows how to
-package a Nomi program as an executable, a web page, or a WebAssembly
-module. After that, the [Standard Library](/reference/) reference covers
-every module, generated from the library's own doc comments.
+[Generating Code](/generating-code/) is next. It shows how a tool writes
+Nomi code from data, as sqlkit does in [Databases](/databases/).

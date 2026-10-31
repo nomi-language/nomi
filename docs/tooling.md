@@ -613,7 +613,7 @@ row, in a frame of its own.
 unless the environment already sets it. Nothing else reads it: a program
 reads it from `startup.env` as it reads any variable, so a `boot` can pick
 its settings by it ([App Fields, Defer &
-Context](/capabilities-and-context/#settings-per-environment)). `nomi run`
+Context](/app-fields/#settings-per-environment)). `nomi run`
 does not set it.
 
 Under `nomi test` a test file's working directory is its module root: the
@@ -1085,7 +1085,7 @@ fn choose_language(locale: Locale) -> Result<Unit, LoadError> {
 
 A program with `gopkg` bindings needs a Go toolchain. Pure-Nomi programs and tests need none.
 
-- `nomi run`, `nomi check` and `nomi test` build a cached Go wrapper that links the bound packages (see [`implementation-notes.md`](implementation-notes.md#go-ffi-wrapper)).
+- `nomi run`, `nomi check` and `nomi test` compile the bound packages, with Nomi's own Go module, into a wrapper they cache under the user cache directory (`nomi/builds/`, safe to delete). The first run of a project is slower; later runs reuse the wrapper until the project's Go code, its `go.mod` or `nomi` changes, and editing `.nomi` files never rebuilds it. A released or `go install`ed `nomi` compiles against Nomi's module at its own version, which Go fetches; one built from a clone compiles against the clone ([Installing Nomi](install.md)).
 - With no `go` on `PATH`, `nomi` downloads the Go release it was built with and uses that ([The Go toolchain](#the-go-toolchain)).
 - A bound package may be in a module from the Go module cache, a dependency's included.
 - Go bindings build with `CGO_ENABLED=0`, so a `gopkg` naming a package that needs cgo, itself or through a package it imports, is a check error at the path: `` gopkg "example.com/app/wrap": needs cgo: it imports example.com/cdriver/internal/csql (...), whose files import "C", and Go bindings build with CGO_ENABLED=0 ``.

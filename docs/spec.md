@@ -3842,7 +3842,7 @@ fn main() {
 
 ### `defer`
 
-Taught in [App Fields, Defer and Context](/capabilities-and-context/#defer-runs-block-scoped-cleanup).
+Taught in [App Fields, Defer and Context](/app-fields/#defer-runs-block-scoped-cleanup).
 
 `defer call(args)` registers a call to run when the enclosing block ends.
 
@@ -6453,7 +6453,7 @@ A boot that returns `Err` ends the program the same way, before `main` runs (*Cl
 
 ### Scoped application fields
 
-Taught in [App Fields, Defer & Context](/capabilities-and-context/#the-basic-shape).
+Taught in [App Fields, Defer & Context](/app-fields/#the-basic-shape).
 
 #### Boot and `Startup`
 
@@ -6506,7 +6506,7 @@ The only call of an entry boot is a `group`'s `boot` line (§17 *Groups*). A tes
 
 #### `with`
 
-Taught in [App Fields, Defer & Context](/capabilities-and-context/#with-replaces-a-field-for-the-rest-of-the-block).
+Taught in [App Fields, Defer & Context](/app-fields/#with-replaces-a-field-for-the-rest-of-the-block).
 
 `with App.field = expr` is a statement that replaces one field from that line to the end of the enclosing block: the extent a `defer` on the same line would have. Every function called in that extent reads the replacement. However the block exits (its end, `return`, `?`, a failure), the previous value comes back. The value must have the field's type, and a `.Variant` value resolves against it. A struct literal needs no parentheses: `with App.store = #FakeStore{}`.
 
@@ -6574,7 +6574,7 @@ The runtime finds the `Context` field by its type, so a field named `execution` 
 
 #### Cleanup and boot failure
 
-Taught in [App Fields, Defer & Context](/capabilities-and-context/#cleanup-and-failure-in-boot).
+Taught in [App Fields, Defer & Context](/app-fields/#cleanup-and-failure-in-boot).
 
 A `defer` in the outer block of an entry boot runs after `main` returns and the tasks it owns have stopped. A `defer` in a test's boot or `setup` runs after that test and its work. A `defer` anywhere else runs when its block ends. A deferred call keeps the arguments and the field values in force when it was registered. A failing cleanup does not hide the first failure or stop the rest of the cleanup.
 
@@ -6598,7 +6598,7 @@ Run with no arguments, a program with this boot prints `boot cleanup`, then `err
 
 ### Context
 
-Taught in [App Fields, Defer & Context](/capabilities-and-context/#deadlines).
+Taught in [App Fields, Defer & Context](/app-fields/#deadlines).
 
 A `Context` is an opaque value that carries a deadline and execution-scoped values through a call chain. Only the runtime, `Context.root()` and the `Context.with_*` derivers make one. A deadline is the only control state it carries. Stopping a task (`Task.cancel`, a supervisor's drain, shutdown) travels with task ownership and takes effect at safe points (§16 *Safe points*); it is never written onto a `Context`.
 
@@ -7421,7 +7421,7 @@ A Go program that embeds Nomi answers the `host fn`s its Nomi program declares f
 
 ### Binding Go packages: `gopkg` and `go`
 
-Taught in [FFI & Dynamic](/ffi-and-dynamic/#binding-the-go-standard-library).
+Taught in [Calling Go](/calling-go/#binding-the-go-standard-library).
 
 `gopkg "path" as alias` declares a handle for a Go package, resolved by Go's module rules. A Go function binding gives an exported Go function a Nomi name and signature, `fn name(params) -> R go alias.Symbol`, and is called like any function of its file. After `gopkg "strings" as strs`, `fn upper(s: String) -> String go strs.ToUpper` binds Go's `strings.ToUpper` as `upper`. A Go type binding gives a Go type a Nomi name: `opaque type Name go alias.Type`.
 
@@ -7437,7 +7437,7 @@ Building and running a program with Go bindings is in the [tooling reference](/t
 
 ### How Nomi types project to Go
 
-Taught in [FFI & Dynamic](/ffi-and-dynamic/#go-and-nomi-types).
+Taught in [Calling Go](/calling-go/#go-and-nomi-types).
 
 A binding's Nomi types project to Go types:
 
