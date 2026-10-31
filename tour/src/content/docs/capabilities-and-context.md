@@ -364,7 +364,7 @@ struct Config {
 }
 
 fn boot(startup: Startup = #Startup{}) -> Result<Config, String> {
-    Ok(#Config{verbose: List.contains(startup.args, "-v")})
+    Ok(#Config{verbose: "-v" in startup.args})
 }
 
 fn main() {

@@ -357,7 +357,7 @@ module.exports = grammar({
       alias($._import_path_keyword, $.identifier),
     ),
 
-    _import_path_keyword: _ => token(prec(-1, /and|as|assert|break|case|continue|dbg|defer|else|enum|export|extern|fn|for|if|impl|import|interface|is|not|once|opaque|or|pub|refute|return|self|setup|struct|tap|test|then|todo|type(alias)?|unreachable|where|with/)),
+    _import_path_keyword: _ => token(prec(-1, /and|as|assert|break|case|continue|dbg|defer|else|enum|export|extern|fn|for|if|impl|import|in|interface|is|not|once|opaque|or|pub|refute|return|self|setup|struct|tap|test|then|todo|type(alias)?|unreachable|where|with/)),
 
     import_selector: $ => prec.right(seq(
       ':',
@@ -1989,11 +1989,14 @@ module.exports = grammar({
     ),
 
     // Operators
+    // `in` is the membership test (`x in xs`), at `==`'s precedence. The
+    // compiler rejects a chain with a comparison (`x in a < b`), which this
+    // grammar reads by precedence.
     binary_expression: $ => choice(
       ...[
         ['+', 8], ['-', 8], ['*', 9], ['/', 9], ['%', 9],
         ['|||', 8], ['^^^', 8], ['&&&', 9], ['<<<', 9], ['>>>', 9],
-        ['==', 4], ['!=', 4], ['<', 5], ['>', 5], ['<=', 5], ['>=', 5],
+        ['==', 4], ['!=', 4], ['in', 4], ['<', 5], ['>', 5], ['<=', 5], ['>=', 5],
       ].map(([op, p]) =>
         prec.left(p, seq($._expression, op, $._expression))
       ),
@@ -2005,7 +2008,7 @@ module.exports = grammar({
       ...[
         ['+', 8], ['-', 8], ['*', 9], ['/', 9], ['%', 9],
         ['|||', 8], ['^^^', 8], ['&&&', 9], ['<<<', 9], ['>>>', 9],
-        ['==', 4], ['!=', 4], ['<', 5], ['>', 5], ['<=', 5], ['>=', 5],
+        ['==', 4], ['!=', 4], ['in', 4], ['<', 5], ['>', 5], ['<=', 5], ['>=', 5],
       ].map(([op, p]) =>
         prec.left(p, seq($._lambda_body_expression, op, $._lambda_body_expression))
       ),

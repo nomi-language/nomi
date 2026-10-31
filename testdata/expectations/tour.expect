@@ -202,14 +202,14 @@ T
 C collections.md:L213
 E 0
 N 0
-H f1cfbe75e81a158446fd4528e0b88a812ecdbec9d30a494ae7a92d5b40ebad69
+H ab5502eb0898144269969fbc14641b84b7da50aa5c49842f8914ada0979f8128
 T dbg line 4: Set.size(s) = 3
-T dbg line 5: Set.contains(s, 2) = True
-T dbg line 6: Set.contains(s, 9) = False
+T dbg line 5: 2 in s = True
+T dbg line 6: not 9 in s = True
 T dbg line 7: s + %[4, 5] = %[1, 2, 3, 4, 5]
 T dbg line 8: s - %[1] = %[2, 3]
 T
-C collections.md:L257
+C collections.md:L261
 E 0
 N 0
 H eb5e9b422119bf2d0d274002720b28f0f985744a4cabf64f64249f2075019a8f
@@ -219,20 +219,20 @@ T dbg line 9: #["Ada", ..v] = #["Ada", "Bo"]
 T dbg line 10: %[..s, "blue"] = %["red", "blue"]
 T dbg line 11: %{..m, "port" => "9090", "user" => "ada"} = %{"host" => "localhost", "port" => "9090", "user" => "ada"}
 T
-C collections.md:L288
+C collections.md:L292
 E 0
 N 0
 H 46ee35cebe85a2ae86b0e4be8527e68be4a4d7ae69efcda2b2d439b20d679282
 T dbg line 3: %{..scores, "ada" => [5, ..], "bob" => [1, ..]} = %{"ada" => [5, 3], "bob" => [1]}
 T
-C collections.md:L315
+C collections.md:L319
 E 0
 N 0
 H c8f5ef79c794b5fbe24b98617b4b8789477d23925944b939527b2267f97fc26f
 T dbg line 2: Iter.to_list(1..5) = [1, 2, 3, 4]
 T dbg line 3: Iter.to_list(1..=5) = [1, 2, 3, 4, 5]
 T
-C collections.md:L331
+C collections.md:L335
 E 0
 N 0
 H bbbf1aebc5d22a08b3e3cf28439beb79c4a286b179f64c381b2f3049483e95ee
@@ -242,14 +242,14 @@ T   |> Iter.map(Codepoint.to_string)
 T   |> Iter.to_list()
 T   = ["a", "b", "c", "d"]
 T
-C collections.md:L352
+C collections.md:L356
 E 0
 N 0
 H a38009fe2b3a466329c1eb82003fc43f40e3edd7fa2c08340f6f2c0214485fae
 T dbg line 2: Range.contains("a".."m", "h") = True
 T dbg line 3: Range.contains(0.0..=1.0, 1.0) = True
 T
-C collections.md:L369
+C collections.md:L373
 E 0
 N 0
 H 4f0bc3c39691320e70722484e57aa754e382d71d460b84477ce557632ad7943e

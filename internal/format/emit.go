@@ -3591,7 +3591,7 @@ func precedence(op string) int {
 		return 2
 	case "and":
 		return 3
-	case "==", "!=":
+	case "==", "!=", "in":
 		return 4
 	case "<", ">", "<=", ">=":
 		return 5
@@ -3780,6 +3780,14 @@ func binaryChain(v *ast.Binary, next follower) (Doc, []binaryPart, bool) {
 	var head Doc
 	var parts []binaryPart
 	breakable := true
+	if v.Op == "in" {
+		// `in` does not chain with a comparison, so each operand holds
+		// only what binds more tightly than one bare: `x in xs |>
+		// Iter.to_set()`, `(a < b) in flags`.
+		head = emitOperand(v.Left, precedence("<")+1, leftNext)
+		right := emitOperand(v.Right, precedence("<")+1, next)
+		return head, []binaryPart{{op: v.Op, right: right}}, false
+	}
 	if lb, ok := v.Left.(*ast.Binary); ok && boolean && lb.Op == v.Op && !hasDangling(lb) {
 		head, parts, breakable = binaryChain(lb, leftNext)
 	} else {

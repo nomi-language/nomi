@@ -63,8 +63,8 @@ test "buffered rejects a capacity that is not a buffer" {
             assert False
 
         Err(message) -> {
-            assert String.contains(message, "capacity must be at least 1")
-            assert String.contains(message, "Channel.unbuffered()")
+            assert "capacity must be at least 1" in message
+            assert "Channel.unbuffered()" in message
         }
     }
 }
@@ -188,7 +188,7 @@ test "env context timeout cancels blocked channel receives" {
     )
 
     assert Err(fault) = result
-    assert String.contains(fault, "the context in force when `main` blocked")
+    assert "the context in force when `main` blocked" in fault
 }
 
 // A `concurrent` block's signature behaviour is cancelling siblings when

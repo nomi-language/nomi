@@ -22,7 +22,7 @@ pub fn is_pangram(sentence: String) -> Bool {
         |> String.to_codepoints()
         |> Iter.to_set()
 
-    Iter.all('a'..='z', &Set.contains(letters, &1))
+    Iter.all('a'..='z', &(&1 in letters))
 }
 
 // FILE: pangram_test.nomi
@@ -67,7 +67,7 @@ test "pangrams" {
   ranges are what style §19 recommends for ASCII enumeration.
   `Set.is_subset(Iter.to_set('a'..='z'), letters)` works as well; I picked
   `Iter.all` because it reads as the problem statement. The predicate is
-  `&Set.contains(letters, &1)`, a capture.
+  `&(&1 in letters)`, a capture.
 - Case is ignored with `String.fold_case`, the function for comparing
   without case, rather than `String.lowercase`.
 - The case "case insensitive" (uuid 2577bf54) is left out because canonical

@@ -312,6 +312,13 @@
 06-collections/contains_test.nomi:all_present	ran
 06-collections/contains_test.nomi:all_present	ran
 06-collections/contains_test.nomi:all_present	ran
+06-collections/in_test.nomi:Shelf.contains	ran
+06-collections/in_test.nomi:Shelf.inspect	ran
+06-collections/in_test.nomi:all_in	ran
+06-collections/in_test.nomi:all_in	ran
+06-collections/in_test.nomi:all_in	ran
+06-collections/in_test.nomi:noisy	ran
+06-collections/in_test.nomi:noisy	ran
 06-collections/lists_test.nomi:sum	ran
 06-collections/named_literals_test.nomi:Ids.inspect	ran
 06-collections/named_literals_test.nomi:Json.inspect	ran

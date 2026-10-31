@@ -11,6 +11,10 @@ import (
 
 // checker walks function bodies and validates type consistency.
 type checker struct {
+	// memberships is the call each membership test checked so far stands
+	// for, with the test (in.go): a mismatch names an argument of one by
+	// its place in the test.
+	memberships map[*ast.Call]*ast.Binary
 	// callHoles holds the open arguments (`&1`) of the partial captures
 	// checked so far (markCallHoles).
 	callHoles map[*ast.Placeholder]bool
@@ -6590,6 +6594,9 @@ func (c *checker) rejectAssertionOperand(a *ast.Assertion, op string) {
 }
 
 func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
+	if n.Op == "in" {
+		return c.checkIn(n)
+	}
 	if stage, ok := n.Right.(*ast.Unwrap); ok && n.Op == "|>" {
 		return c.checkUnwrapStage(n, stage)
 	}
@@ -8653,7 +8660,7 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 				argLine, argCol := nodeLineCol(arg)
 				if !c.argMatchesParam(argTy, ft.Params[slot], c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam) {
 					c.report(errAt(arg, c.typef(
-						"argument %d: expected %s, got %s", i+1, ft.Params[slot], argTy)).WithHint(c.defaultedFuncValueHint(ft.Params[slot], argTy, arg)).WithHint(c.wholeResultHint(ft.Params[slot], argTy, arg)).WithHint(mismatchHint(ft.Params[slot], argTy)))
+						"%s: expected %s, got %s", c.argLabel(n, i), ft.Params[slot], argTy)).WithHint(c.defaultedFuncValueHint(ft.Params[slot], argTy, arg)).WithHint(c.wholeResultHint(ft.Params[slot], argTy, arg)).WithHint(mismatchHint(ft.Params[slot], argTy)))
 				}
 			}
 		}
@@ -10241,7 +10248,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	for _, i := range c.argCheckOrder(n.Args) {
 		arg := n.Args[i]
 		slot := i
-		label := positionalArgLabel(i)
+		label := c.argLabel(n, i)
 		errLine, errCol := nodeLineCol(arg)
 		if errLine == 0 {
 			errLine, errCol = n.Line, 1
@@ -10321,6 +10328,13 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// first param is `Iter<T>` leave (Iter, String) out of the
 		// manifest, and DetectMissingImpls never checks the pair.
 		argLine, argCol := nodeLineCol(arg)
+		if _, member := c.memberships[n]; member {
+			// A membership test's collection: the demand names the `in`.
+			if iface, ok := ft.Params[slot].(*InterfaceType); ok {
+				c.recordConformanceRecording(argTy, iface.Name, Recording{Pos: c.recPos(argLine, argCol), Kind: RecordingKindOperator, Op: "in"})
+			}
+			continue
+		}
 		c.recordInterfaceConformanceFromParam(argTy, ft.Params[slot], c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam)
 	}
 

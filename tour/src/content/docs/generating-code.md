@@ -143,7 +143,7 @@ fn enum_of(number: Int, line: String) -> Result<String, String> {
 }
 
 fn is_snake_case(word: String) -> Bool {
-    word != "" and Iter.all(word, fn c -> String.contains("abcdefghijklmnopqrstuvwxyz_", c))
+    word != "" and Iter.all(word, fn c -> c in "abcdefghijklmnopqrstuvwxyz_")
 }
 
 // FILE: go.mod

@@ -194,7 +194,7 @@ s = %[1, 2, 3]
 
 Set.size(s) |> io.print() // expect: 3
 
-Set.contains(s, 2) |> io.print() // expect: True
+(2 in s) |> io.print() // expect: True
 
 s
 |> Iter.map(fn x -> x * 2)
@@ -1186,7 +1186,7 @@ assert parse_id("42")
 
 assert Err(message) = parse_id("wat")
 
-assert String.contains(message, "numeric")
+assert "numeric" in message
 ```
 
 Inside tests, use `?` for fallible setup when the happy-path value is what
@@ -1800,15 +1800,15 @@ for one when an arm needs several elements present at once
 (`%["admin", "owner", ..]`) or binds the rest; to test one element,
 `Set.contains` is shorter.
 
-## 30. Test membership with `contains`
+## 30. Test membership with `in`
 
-Every collection answers membership with `contains`: `Set.contains`,
-`Map.contains` (a key), `Range.contains`, `List.contains`,
-`Vector.contains`, `Bytes.contains`, `String.contains` and, for any
-iterable, `Iter.contains`.
+Every collection answers membership, and `x in c` asks it: a set, a map (a
+key), a range, a list, a vector, bytes and a string. Write `name in
+reserved`, not `List.contains(reserved, name)` or `Contains.contains(reserved,
+name)`, for a Bool test:
 
 ```nomi
-if List.contains(reserved, name) {
+if name in reserved {
     Err("${name} is reserved")
 } else {
     Ok(name)
@@ -1816,14 +1816,17 @@ if List.contains(reserved, name) {
 ```
 
 not `Iter.any(reserved, fn r -> r == name)`, which spells out the comparison
-`contains` makes. Keep `Iter.any` for a predicate other than `==`. A `List`,
-`Vector`, `Bytes` or `Iter` lookup is a linear scan, so a value looked up
-repeatedly belongs in a `Set`: convert once with `Iter.to_set` and test that.
+`in` makes. Keep `Iter.any` for a predicate other than `==`, and
+`Iter.contains` for a lazy pipeline, which has no `Contains` impl. A
+predicate that only tests membership needs no lambda:
+`Iter.reject(&(&1 in seen))`. Name the function (`Set.contains`) only where
+a function value is wanted. A `List`, `Vector`, `Bytes` or `Iter` lookup is
+a linear scan, so a value looked up repeatedly belongs in a `Set`: convert
+once with `Iter.to_set` and test that.
 
-A bounds check is a range membership test too:
-`!Range.contains(1..=64, square)`, not `square < 1 or square > 64`. The
-range states the valid values once, and its `..` or `..=` says whether the
-upper bound is one of them.
+A bounds check is a range membership test too: `not square in 1..=64`, not
+`square < 1 or square > 64`. The range states the valid values once, and its
+`..` or `..=` says whether the upper bound is one of them.
 
 ## 31. Write generated code a reader can trust
 
@@ -1971,10 +1974,10 @@ not `assert not x`. A predicate passed to `Iter.filter` only to be negated is
 `Iter.reject`:
 
 ```nomi
-fresh = candidates |> Iter.reject(&Set.contains(seen, &1))
+fresh = candidates |> Iter.reject(&(&1 in seen))
 ```
 
-not `Iter.filter(fn c -> not Set.contains(seen, c))`. Elsewhere a negated
+not `Iter.filter(fn c -> not c in seen)`. Elsewhere a negated
 call reads well as a `not` pipe stage when the value is already flowing
 through a pipeline (`name |> String.trim() |> not String.is_empty()`), and as
 a plain `not f(x)` otherwise. A capture's body cannot start with `not`; when

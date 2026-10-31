@@ -436,6 +436,9 @@ func chaptersOf(files []exerciseFile) []chapter {
 			case token.DOTDOT, token.DOTDOTEQ:
 				// A spread (`[x, ..rest]`) or a range (`1..10`).
 				uses[chapterCollection] = true
+			case token.IN:
+				// A membership test, `x in xs`.
+				uses[chapterCollection] = true
 			case token.HASH:
 				if adjacent(t, next) {
 					switch next.Type {

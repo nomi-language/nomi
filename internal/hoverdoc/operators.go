@@ -15,8 +15,9 @@ import (
 // `!=` say whether equality is structural or an `Equatable` impl's, the
 // ordering operators name the `Comparable` impl, `and` and `or` say when
 // their right side runs, a range's `..` or `..=` the range it builds, a
-// unary `-`, `not` or `~~~` its type, and `is` the value's type and the
-// pattern it tests.
+// unary `-`, `not` or `~~~` its type, `is` the value's type and the
+// pattern it tests, and `in` the value's and the collection's types and
+// the `Contains` call it stands for.
 //
 // Every type shown is one the checker recorded. An operand with no type
 // shows as `…`, and an operator neither of whose operands has a type shows
@@ -38,6 +39,7 @@ var operatorWords = map[string]string{
 	"==": "equality", "!=": "equality",
 	"<": "ordering", "<=": "ordering", ">": "ordering", ">=": "ordering",
 	"and": "logical", "or": "logical",
+	"in": "membership",
 }
 
 // nodeSize is a node's extent for claim, or a large one when the parser
@@ -167,6 +169,11 @@ func (s *shapeSearch) renderOperator(b *ast.Binary) string {
 		}
 		if leftType == analysis.TypeFloat {
 			add("IEEE: `nan <= nan` is `False`.")
+		}
+	case "membership":
+		add("Whether the collection holds the value: `Contains.contains(c, x)`, with the value evaluated first.")
+		if _, isMap := analysis.ResolveTypeVar(s.fa.ExprTypes[b.Right]).(*analysis.MapType); isMap {
+			add("A map holds its keys.")
 		}
 	case "logical":
 		if b.Op == "and" {

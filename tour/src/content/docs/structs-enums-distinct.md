@@ -546,7 +546,7 @@ fn too_short(name: String) -> Maybe<String> {
 }
 
 fn has_space(name: String) -> Maybe<String> {
-    if String.contains(name, " ") {
+    if " " in name {
         Some("has a space")
     } else {
         None

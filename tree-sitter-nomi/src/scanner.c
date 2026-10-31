@@ -306,7 +306,7 @@ static bool at_word(TSLexer *lexer, const char *word) {
 // arm before the line break, as the Go lexer and parser read it. The lexer
 // emits no NEWLINE before a line that starts with `|>`, `)` or `]`, or with
 // an operator no expression starts with (`==`, `!=`, `<`, `<=`, `>`, `>=`,
-// `<<<`, `>>>`, `&&&`, `|||`, `^^^`, `and`, `or`, `is`); the
+// `<<<`, `>>>`, `&&&`, `|||`, `^^^`, `and`, `or`, `is`, `in`); the
 // parser steps over one before `else` (an `if`'s or a binding's) and, after a
 // declaration's signature, before its `{` body and its `where` clause. A
 // statement never starts with `}`, `,` or `{` after a complete statement
@@ -348,7 +348,11 @@ static bool line_continues(TSLexer *lexer) {
         case 'o':
             return at_word(lexer, "or");
         case 'i':
-            return at_word(lexer, "is");
+            // `is` or `in`: at_word advances, so the second letter decides.
+            advance(lexer);
+            if (lexer->lookahead != 's' && lexer->lookahead != 'n') return false;
+            advance(lexer);
+            return !is_ident_char(lexer->lookahead);
         case 'e':
             return at_word(lexer, "else");
         case 'w':

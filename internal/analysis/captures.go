@@ -526,8 +526,9 @@ func (c *checker) reportUninferredHoles(n *ast.Capture, holes []*ast.Placeholder
 		}
 	}
 	inner := ungroupExpr(n.Body)
-	if b, ok := inner.(*ast.Binary); ok && len(holes) == 1 {
-		// `&1 > 2`: the other operand's type is the parameter's.
+	if b, ok := inner.(*ast.Binary); ok && len(holes) == 1 && b.Op != "in" {
+		// `&1 > 2`: the other operand's type is the parameter's. An `in`'s
+		// operands differ, and its call recorded what the value takes.
 		if other := b.Right; b.Left == ast.Node(holes[0]) || b.Right == ast.Node(holes[0]) {
 			if other == ast.Node(holes[0]) {
 				other = b.Left

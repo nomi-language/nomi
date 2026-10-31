@@ -6465,8 +6465,9 @@ Every literal of a built-in shape except a list starts with that shape's symbol:
 ### Membership: `Contains`
 
 Every collection answers "does it hold this value?" with one function name,
-`contains`. The collections implement the prelude interface `Contains`
-(`std/contains`):
+`contains`, and one operator, `x in c` (§22 *Membership test*), which is
+`Contains.contains(c, x)`. The collections implement the prelude interface
+`Contains` (`std/contains`):
 
 ```nomi
 interface Contains<T> {
@@ -6494,17 +6495,17 @@ same name without implementing `Contains`: `Iter.contains(source, x)`, where
 `T: Equatable`, scans any iterable, a lazy pipeline included (§*`std/iter`*).
 
 ```nomi
-Set.contains(%["admin"], "admin") // True
+"admin" in %["admin"] // True
 
-Map.contains(%{"a" => 1}, "a") // True
+"a" in %{"a" => 1} // True
 
-Map.contains(%{"a" => 1}, 1) // compile error: 1 is not a key type
+1 in %{"a" => 1} // compile error: 1 is not a key type
 
-Range.contains(1..5, 5) // False: the end is excluded
+5 in 1..5 // False: the end is excluded
 
-List.contains([1, 2, 3], 2) // True
+2 in [1, 2, 3] // True
 
-String.contains("a-b", '-') // True
+'-' in "a-b" // True
 
 Iter.contains(Iter.from(0), 1_000) // True, and stops there
 ```
@@ -6521,7 +6522,7 @@ A generic function takes any implementor with a bound:
 
 ```nomi
 fn all_present<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T> {
-    Iter.all(wanted, &C.contains(c, &1))
+    Iter.all(wanted, &(&1 in c))
 }
 ```
 
@@ -6910,11 +6911,11 @@ Iter.known_count(1..=5) // Some(5)
 
 Iter.known_count(Range.from(1)) // None — unbounded
 
-Range.contains(1..5, 3) // True
+3 in 1..5 // True
 
-Range.contains("a".."m", "h") // True
+"h" in "a".."m" // True
 
-Range.contains(1.25d..=2.50d, 1.50d) // True
+1.50d in 1.25d..=2.50d // True
 
 Iter.to_list(1..5) // [1, 2, 3, 4]
 
@@ -7659,16 +7660,16 @@ numeric scalar types.
 **Precedence**, from loosest to tightest. Binary operators of one level
 associate to the left; the bitwise levels are Go's, so `x &&& mask == 0` is
 `(x &&& mask) == 0` and `hi <<< 8 ||| lo` is `(hi <<< 8) ||| lo`. Prefix
-`not` sits between `and` and the comparisons (*Logical* below). `is` binds as `==` does but does not associate: it does
-not chain with `==`, `!=`, an ordering operator or another `is` (*Pattern
-test* below).
+`not` sits between `and` and the comparisons (*Logical* below). `is` and `in` bind as `==` does but do not associate: neither
+chains with `==`, `!=`, an ordering operator, `is` or `in` (*Pattern test*
+and *Membership test* below).
 
 | Level | Operators |
 |---|---|
 | 1 | `or` |
 | 2 | `and` |
 | 3 | prefix `not` |
-| 4 | `==` `!=` `is` |
+| 4 | `==` `!=` `is` `in` |
 | 5 | `<` `>` `<=` `>=` |
 | 6 | `\|>` |
 | 7 | `..` `..=` |
@@ -7883,6 +7884,45 @@ errors that ask for parentheses (`(a == b) is True`, `(x is P) == b`), and
 so is any operator that binds more tightly than `is` written after the
 pattern (`x is P |> f()`, `x is 1 + 1`), since a pattern is not an
 expression.
+
+**Membership test:**
+`in` (keyword)
+
+`x in c` is `True` when the collection `c` holds `x`: it is
+`Contains.contains(c, x)` written as an operator (§*Membership: `Contains`*),
+and calls the same impl that call would. Any type with a `Contains` impl
+answers it, a program's own included, and so does a type parameter bounded
+by `Contains<T>`. A map holds its keys: `"a" in %{"a" => 1}` is `True` and `1
+in %{"a" => 1}` is a compile error. `x` is evaluated before `c`, left to
+right as written, though the call takes `c` first.
+
+`in` binds as `==` does: looser than `|>`, ranges, arithmetic and the bitwise
+operators, so `x in 1..10` is `x in (1..10)` and `id in ids |> Iter.to_set()`
+looks in the set, and tighter than `not`, `and` and `or`, so `not id in seen`
+is `not (id in seen)`. It does not chain: `a == b in flags`, `x in xs == b`,
+`x in a < b`, `x in xs is True` and `x in xs in ys` are parse errors that ask
+for parentheses. There is no `not in` operator: `x not in xs` is a parse error
+that says to write `not x in xs`.
+
+A collection with no `Contains` impl, or a value its impl does not take, is
+an error that names the test's operand: `` the collection `in` looks in: Bag
+does not implement Contains `` (with `` no impl of `Contains` for `Bag`
+(required via operator `in`) ``), and `` the value `in` looks for: expected
+Int, got String `` for `"a" in [1, 2]`.
+
+```nomi
+2 in [1, 2, 3] // True
+
+"admin" in %["admin", "dev"] // True
+
+"a" in %{"a" => 1} // True: a map holds its keys
+
+10 in 1..10 // False: the end is excluded
+
+'-' in "a-b" // True
+
+not 7 in [1, 2] // True
+```
 
 **Logical:**
 `and` `or` `not` (keywords)
@@ -9856,8 +9896,8 @@ Assertions are language forms, not functions:
 
 ```nomi
 test "membership" {
-    assert Set.contains(roles, "admin")
-    refute Set.contains(roles, "banned")
+    assert "admin" in roles
+    refute "banned" in roles
 }
 ```
 

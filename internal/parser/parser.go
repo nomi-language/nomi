@@ -1849,6 +1849,12 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 		if !shr && tok.Type == token.GT && p.adjacentGTs(p.pos) && p.prevLine() == tok.Line {
 			return nil, errorAt(tok.Line, tok.Col, "Nomi spells shift right `>>>`: write `a >>> n`, not `a >> n`")
 		}
+		if tok.Type == token.NOT && p.peekAt(1).Type == token.IN && p.prevLine() == tok.Line {
+			// `x not in xs`: Python's spelling. Nomi negates the test.
+			return nil, ParseError{Line: tok.Line, Col: tok.Col,
+				Message: "`not in` is not an operator",
+				Hints:   []string{"to test that a collection does not hold a value, write `not x in xs`"}}
+		}
 		prec := p.infixPrecedenceAt(p.pos)
 		if prec < minPrec || p.percentOpensLiteral(0) {
 			// `%{` and `%[` written together open a map or set; after an
@@ -1934,6 +1940,31 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 				return nil, err
 			}
 
+		case token.IN:
+			if err := chainedWithIn(left, tok); err != nil {
+				return nil, err
+			}
+			p.advance() // consume IN
+			if p.atEnd() || !canStartRangeOperand(p.peek().Type) {
+				return nil, errorAt(tok.Line, tok.Col, "expected a collection after `in`: `x in xs`")
+			}
+			// The collection holds what binds more tightly than the ordering
+			// operators, so `x in a < b` is inEnds' error at `<`, not
+			// `x in (a < b)`.
+			right, err := p.parseExprWithPipeStop(infixPrecedence(token.LT)+1, stopAtPipe)
+			if err != nil {
+				return nil, err
+			}
+			for _, tr := range leadingForRight {
+				if hasTrivia, ok := right.(ast.HasTrivia); ok {
+					hasTrivia.AddLeading(tr)
+				}
+			}
+			left = &ast.Binary{Left: left, Op: "in", Right: right, Line: tok.Line, Col: tok.Col}
+			if err := p.inEnds(); err != nil {
+				return nil, err
+			}
+
 		default:
 			if tok.Type == token.OR && trailingIs(left) != nil && p.orStartsPattern() {
 				return nil, ParseError{Line: tok.Line, Col: tok.Col,
@@ -1998,6 +2029,50 @@ func chainedWithIs(left ast.Node, isTok token.Token) error {
 		Hints:   []string{"put one side in parentheses: `(a == b) is True`, or `a == (b is P)`"}}
 }
 
+// isMembership reports whether n is an `in` test written without
+// parentheses: `x in xs`.
+func isMembership(n ast.Node) bool {
+	b, ok := n.(*ast.Binary)
+	return ok && b.Op == "in"
+}
+
+// chainedWithIn is the error for an `in` whose left operand is a comparison
+// written without parentheses: `a == b in flags` does not chain, as `x in xs
+// == b` does not (inEnds).
+func chainedWithIn(left ast.Node, inTok token.Token) error {
+	if !isComparison(left) {
+		return nil
+	}
+	return ParseError{Line: inTok.Line, Col: inTok.Col,
+		Message: "`in` does not chain with a comparison",
+		Hints:   []string{"put one side in parentheses: `(a == b) in flags`, or `a == (b in xs)`"}}
+}
+
+// inEnds checks the token after an `in` test's collection. `in` binds like
+// `==` and does not associate: `x in xs == b`, `x in xs < y`, `x in xs is P`
+// and `x in xs in ys` are errors that ask for parentheses.
+func (p *Parser) inEnds() error {
+	if p.atEnd() {
+		return nil
+	}
+	tok := p.peek()
+	switch tok.Type {
+	case token.EQEQ, token.BANGEQ, token.LT, token.GT, token.LTEQ, token.GTEQ, token.IS, token.IN:
+		if tok.Type == token.GT && p.shiftRightAt(p.pos) {
+			return nil
+		}
+		if tok.Type == token.IN {
+			return ParseError{Line: tok.Line, Col: tok.Col,
+				Message: "`in` does not chain with another `in`",
+				Hints:   []string{"join two tests with `and`: `x in xs and x in ys`"}}
+		}
+		return ParseError{Line: tok.Line, Col: tok.Col,
+			Message: fmt.Sprintf("`in` does not chain with `%s`", tok.Lexeme),
+			Hints:   []string{fmt.Sprintf("put the test in parentheses: `(x in xs) %s ...`", tok.Lexeme)}}
+	}
+	return nil
+}
+
 // parseIsPattern parses the pattern after `is`, the cursor just past it: one
 // pattern as a `case` arm writes it, with an `as` after it, and an `or` only
 // in parentheses (`kind is (.Circle or .Square)`), since a bare `or` after
@@ -2040,7 +2115,7 @@ func (p *Parser) isPatternEnds() error {
 	}
 	tok := p.peek()
 	switch tok.Type {
-	case token.EQEQ, token.BANGEQ, token.LT, token.GT, token.LTEQ, token.GTEQ, token.IS:
+	case token.EQEQ, token.BANGEQ, token.LT, token.GT, token.LTEQ, token.GTEQ, token.IS, token.IN:
 		if tok.Type == token.GT && p.shiftRightAt(p.pos) {
 			break
 		}
@@ -2048,6 +2123,11 @@ func (p *Parser) isPatternEnds() error {
 			return ParseError{Line: tok.Line, Col: tok.Col,
 				Message: "`is` does not chain with another `is`",
 				Hints:   []string{"join two tests with `and`: `x is P and y is Q`"}}
+		}
+		if tok.Type == token.IN {
+			return ParseError{Line: tok.Line, Col: tok.Col,
+				Message: "`is` does not chain with `in`",
+				Hints:   []string{"put the test in parentheses: `(x is P) in flags`"}}
 		}
 		return ParseError{Line: tok.Line, Col: tok.Col,
 			Message: fmt.Sprintf("`is` does not chain with `%s`", tok.Lexeme),
@@ -3597,7 +3677,7 @@ func canStartRangeOperand(tt token.TokenType) bool {
 	switch tt {
 	case token.RPAREN, token.RBRACKET, token.RBRACE,
 		token.COMMA, token.SEMICOLON, token.NEWLINE, token.EOF,
-		token.COLON, token.PIPE, token.AND, token.OR, token.IS,
+		token.COLON, token.PIPE, token.AND, token.OR, token.IS, token.IN,
 		token.EQEQ, token.BANGEQ, token.LT, token.GT, token.LTEQ, token.GTEQ,
 		token.BIT_AND, token.BIT_OR, token.BIT_XOR, token.SHL,
 		token.DOTDOT, token.DOTDOTEQ,
@@ -3615,7 +3695,7 @@ func infixPrecedence(tt token.TokenType) int {
 		return 2
 	case token.AND:
 		return 3
-	case token.EQEQ, token.BANGEQ, token.IS:
+	case token.EQEQ, token.BANGEQ, token.IS, token.IN:
 		return 4
 	case token.LT, token.GT, token.LTEQ, token.GTEQ:
 		return 5

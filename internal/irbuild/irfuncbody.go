@@ -718,6 +718,9 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 	if t.Op == "and" || t.Op == "or" {
 		return bl.shortCircuit(t)
 	}
+	if t.Op == "in" {
+		return bl.membership(t)
+	}
 	if op, isCompare := irCompareOps[t.Op]; isCompare {
 		// `emitCompare` spells it; see ircompare.go.
 		//

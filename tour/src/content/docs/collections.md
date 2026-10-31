@@ -215,8 +215,8 @@ fn main() {
     s = Iter.to_set([1, 2, 3, 2, 1])
 
     dbg Set.size(s)
-    dbg Set.contains(s, 2)
-    dbg Set.contains(s, 9)
+    dbg 2 in s
+    dbg not 9 in s
     dbg s + %[4, 5]
     dbg s - %[1]
 }
@@ -224,8 +224,8 @@ fn main() {
 ```
 <!-- expect
 dbg line 4: Set.size(s) = 3
-dbg line 5: Set.contains(s, 2) = True
-dbg line 6: Set.contains(s, 9) = False
+dbg line 5: 2 in s = True
+dbg line 6: not 9 in s = True
 dbg line 7: s + %[4, 5] = %[1, 2, 3, 4, 5]
 dbg line 8: s - %[1] = %[2, 3]
 -->
@@ -233,6 +233,10 @@ dbg line 8: s - %[1] = %[2, 3]
 You write a set as `%[a, b, c]`. A set holds each value once, so the set built
 from `[1, 2, 3, 2, 1]` has three values. It keeps them in the order each one
 first appeared.
+
+`x in c` tests whether a collection holds a value, for a list, vector, set,
+range, string and map alike (a map holds its keys): it is
+`Contains.contains(c, x)` written as an operator.
 
 If you write the same value twice in a set literal, as in `%[1, 2, 1]`, the
 compiler reports an error. It does the same for a key written twice in a map
