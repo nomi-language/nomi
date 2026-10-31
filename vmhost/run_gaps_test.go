@@ -25,25 +25,7 @@ type runGap struct {
 	src      string
 }
 
-var knownRunGaps = []runGap{
-	{
-		name: "gapCleanupTrapDuringATrapIsAMachineLimit",
-		fix: "vm/vmhost: a deferred call that traps while an earlier trap unwinds is reported as a " +
-			"machine limit (\"BLOCKED ... the VM cannot run this program\") instead of as the first " +
-			"trap with its cleanup error; cleanup itself runs in order",
-		crash: regexp.MustCompile(`machine limit mid-run: .*; cleanup error: .*deferred cleanup failed`),
-		src: `fn boom(n: Int) {
-    dbg 10 / n
-}
-
-fn main() {
-    zero = 0
-    defer boom(zero)
-    dbg 1 / zero
-}
-`,
-	},
-}
+var knownRunGaps = []runGap{}
 
 // knownRunGapFor is the known gap one of whose patterns matches the crash,
 // or nil.
