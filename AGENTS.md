@@ -12,11 +12,11 @@ The canonical references:
 |---|---|
 | [`docs/spec.md`](docs/spec.md) | The spec: what the language does. A feature there without a `Status: not yet implemented` callout works. |
 | [`docs/style.md`](docs/style.md) | How to write Nomi well (idiom, not semantics). |
-| [`docs/tooling.md`](docs/tooling.md) | The `nomi` command and its flags, `nomi.toml`, modules and dependencies, the test runner, builds, environment variables. |
+| [`docs/tooling.md`](docs/tooling.md) | The `nomi` command and its flags, `nomi.toml`, modules and dependencies, the test runner, `nomi fmt`'s layout, builds, Go bindings, environment variables, editors and the debugger. |
 | [`docs/implementation-notes.md`](docs/implementation-notes.md) | How the implementation is built, subsystem by subsystem, and the test harnesses that hold it. Read the section for the area you work in. |
 | [`docs/feature-status.md`](docs/feature-status.md) | What is not built yet: aspirational spec sections, gaps in shipped features, tooling capabilities, known defects. |
 | [`docs/roadmap.md`](docs/roadmap.md) | Open big-ticket work and its order. Done items leave it. |
-| [`docs/install.md`](docs/install.md) | Installing from a release or from source. |
+| [`docs/install.md`](docs/install.md) | Installing from source; published as the Tooling section's first page. |
 
 ## Pre-release: no compatibility
 

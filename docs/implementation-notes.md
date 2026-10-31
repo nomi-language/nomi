@@ -12,7 +12,7 @@ does, and where something lives, is for grep and the code's own comments.
 
 **How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
 
-**Formatter and syntax.** [Formatter: layout](#formatter-layout), [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: fixed layouts](#formatter-fixed-layouts), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [Captures](#captures).
+**Formatter and syntax.** [Formatter: layout](tooling.md#formatting), [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: fixed layouts](#formatter-fixed-layouts), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [Captures](#captures).
 
 **Testing, editors and the tour.** [Test harnesses](#test-harnesses), [Grammar checks](#grammar-checks), [Editor development setup](#editor-development-setup), [Tour internals](#tour-internals).
 
@@ -796,95 +796,11 @@ module.
 `nomi` with no arguments keeps one live VM and links each input into it as
 a new program. It is lexically scoped across inputs, as GHCi is.
 
-## Formatter: layout
+## Formatter
 
-`nomi fmt` gives every program one layout and has no options. It indents 4
-spaces per level and breaks lines at 100 columns. It keeps a few layout
-choices of the author's, which Writing Nomi lists
-([§1 *Let `nomi fmt` own the layout*](style.md#1-let-nomi-fmt-own-the-layout)),
-and decides the rest from the syntax and the width. This section says what
-it does; the sections after it say why some of those rules are built the way
-they are.
-
-**Blank lines between statements.** A statement that spans more than one
-line gets a blank line before it, unless it opens its block, and after it,
-unless it closes its block. A block's final expression counts as a
-statement. Whether a statement spans lines is decided as rendered at the
-block's indent, so a call that fits in a shallow block may break, and be set
-apart, in a deeper one. A `case`, a nested block, a triple-quoted string and
-a literal broken after its opening bracket always span lines. A stacked
-pipeline, or one broken because it does not fit, is set apart; one that fits
-on its line sits with its neighbours. A binding `else` is measured by its
-first line, so a run of one-line guards reads as one step; a binding `else`
-with arms is laid out as a `case`. One-line statements sit together, and a
-single blank line the author writes between them is kept. A blank line at
-the top or bottom of a block is removed, and a block's imports are followed
-by one.
-
-**Pipes.** A pipe written on one line stays inline, and one written across
-lines stays stacked, each `|>` aligned with the subject. An inline chain
-breaks only when it overflows; a stacked one is never joined. An
-overflowing chain bound to a name moves under the binding, one indent in. A
-pipeline with a `then` or `tap` stage is always stacked, since that lambda's
-body ends at the next `|>`.
-
-**`if`, binding `else` and lambda bodies.** See
-[one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else)
-for when a guard or a two-branch `if` goes on one line; an `else if` chain
-is always broken. A single-expression lambda whose body is an `if` holding
-`break`, `continue` or `return` goes below the header in braces, as does a
-value-producing lambda body that does not fit, and a call it ends closes
-with `})`. A braced body written with its contents below the `{` stays that
-way ([below](#formatter-a-line-break-after-a-literals-opening-bracket)).
-
-**`case` arms.** When every arm fits on one line as `pattern -> body` and no
-body is a block, the arms sit on consecutive lines. Otherwise every arm
-breaks: a block body keeps `-> {` on the pattern's line, any other body goes
-on the next line one indent in, and one blank line separates every two arms.
-Blank lines the source put between arms are ignored, and a comment stays
-above its arm.
-
-**Trailing commas.** A multi-line call has a trailing comma after its last
-argument when it has more than one argument, and none when it has one.
-
-**Declarations.** Declarations with bodies get a blank line between them.
-Bodyless declarations of one kind (`once`, `type`, `typealias`, `host
-type`, `host fn`, a run of `derive`s for one type) may sit together, and a
-blank line written within a kind is kept; different kinds are separated by
-a blank line. A bodyless declaration with a doc comment stands apart. The
-same holds inside `impl` and `interface` blocks. Consecutive `derive`s for
-one type lose the blank lines between them. A test group's `clock`, `boot`
-and `setup` move to the top of the group in that order.
-
-**Imports.** A file's or block's imports are combined into one `import { …
-}` block sorted with `std/` paths first, and a lone import stays bare.
-Separate `import` lines of one path merge into a selector list
-(`import std/calendar.{Date, Months}`); two entries of one block do not. A
-comment line between two `import` statements keeps them apart, and each side
-is combined and sorted on its own. A file with both writes an `import` block
-and then a `pub import` block. An import inside a block moves to the top of
-that block.
-
-**Tail `return`.** A `return` that is the last thing a function, lambda or
-test body does is removed, including the last expression of each branch of a
-tail `if` and each arm of a tail `case`. A bare `return` at the end of a
-`Unit` body goes when an expression statement comes before it. In a test
-body, a tail `if` or `case` keeps its `return value`s, since its branches'
-values need not share a type there.
-
-**Struct literals and anonymous struct types** are kept on one line when
-short and broken one field per line, each with a comma, when long
-([brace-bounded field constructs](#formatter-brace-bounded-field-constructs)).
-An anonymous struct type or variant written across lines keeps one field per
-line. Literals follow
-[a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket);
-lists of numbers are [filled](#formatter-filled-literal-lists); long
-comparisons and boolean chains break
-[before the operator](#formatter-comparison-and-boolean-operators); three
-levels of brackets break
-[the outermost](#formatter-compound-depth); and comments stay
-[with their item](#formatter-comments). A trailing comment is never moved to
-make room, so it may run past 100 columns.
+What `nomi fmt` does is in the tooling reference
+([Formatting](tooling.md#formatting)). The sections below say why some of
+its rules are built the way they are.
 
 ## Formatter: brace-bounded field constructs
 

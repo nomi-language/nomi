@@ -59,7 +59,7 @@ keep using it.
 
 Nomi code has one layout, which `nomi fmt` writes and editors apply when you
 save; the examples here format themselves after each edit
-([`nomi fmt`](/tooling/commands/#the-nomi-command)).
+([Formatting](/tooling/formatting/)).
 
 ## Tiny functions
 

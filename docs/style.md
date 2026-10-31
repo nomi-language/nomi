@@ -21,7 +21,7 @@ here, not scattered across other docs.
 Run `nomi fmt -w` after editing a `.nomi` file, or let the editor format on
 save through `nomi-lsp`. Don't line code up by hand or fight a break `fmt`
 chose. What it does is in the
-[implementation notes](implementation-notes.md#formatter-layout); the
+[tooling reference](/tooling/formatting/); the
 choices it leaves to you are these:
 
 - **A pipe inline or stacked** (§7). `fmt` keeps the form you wrote.

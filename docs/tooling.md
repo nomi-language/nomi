@@ -12,127 +12,57 @@ the [standard library reference](/reference/). Installing `nomi` is in
 
 ### The `nomi` command
 
-The `nomi` CLI is the single tool:
+`nomi` is the one tool. Each command has its section:
 
-- `nomi run <file>` — file mode (single-file scripts).
-- `nomi <file> [args]` — the same as `nomi run`, for a file that ends in
-  `.nomi` or starts with `#!`; a `#!/usr/bin/env nomi` script runs as this
-  (see [Scripts](#scripts-nomi-file)).
-- `nomi run <module>/<entry>` — project mode (a module with
-  `nomi.toml`'s entry_points; see [Project mode](#project-mode-nomi-run-moduleentry)).
-- `nomi run --watch <file> [args]` — run the program, and stop it and run
-  it again whenever a file it is built from changes (see [`--watch`](#running-again-on-every-change---watch)).
-- `nomi test [path] [--line N] [--format text|json] [--timeout <duration>] [--watch]`
-  — run tests in a `.nomi` file or discover tests under a directory;
-  `--watch` runs them again on every change, and a test that runs longer
-  than `--timeout` (10 seconds unless given) is stopped and fails; see [Running tests](#running-tests).
-  A test file's std/fs calls take a relative path under its module root,
-  wherever the command runs ([The test environment](#the-test-environment)).
-- `nomi` — the REPL.
-- `nomi check <path>` — type-check and compile without running; code
-  the program reaches that the compiler cannot lower is the error at its
-  source that `nomi run` would stop with and `nomi test` would report as
-  `BLOCKED`. A test file is checked as `nomi test` loads it, each case
-  lowered and none run, and a directory's test files, and a module's beside
-  its entries, are checked with the rest.
-  In a directory without `entry_points`, a file that another file there
-  imports is checked through that importer, as `nomi run` loads it, and
-  listed as `ok <file> (through <importer>)`; a file nothing there imports
-  is checked on its own.
-  A failed check of a directory prints `FAIL <file>` for each file that
-  holds errors, a file the program imports or a message catalog, with
-  its errors below it, and an error two programs share once.
-  `--format short` prints each error as one `path:line:col: message` line
-  instead of with its source lines (`--format full`, the default), as
-  `NOMI_DIAGNOSTICS=short` does for every command.
-- `nomi build <file> [-o <binary>] [--target <goos>/<goarch>]` — one
-  executable: nomi-vm with the program's IR appended. It runs at
-  `nomi run` speed without the startup lowering; it is not native code
-  (see [Executables](#executables)).
-- `nomi build <file> --web [-o <dir>] [--static <dir>]` — a folder a static
-  host serves that runs the program in a browser, with the files of its
-  `web/` folder copied in (see [A program in the browser](#a-program-in-the-browser)).
-- `nomi build <file> --no-vm [-o <out>]` — the compiled program alone, a
-  `.nomic` file (see [Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)).
-- `nomi build-vm [--target <goos>/<goarch>] [--compiler] [-o <out>]` —
-  nomi-vm with no program, which runs a `.nomic` file it is given;
-  `nomi build-vm --reactor [--compiler] [-o <out>]` writes the WASI reactor
-  with no program and `nomi-wasi.js` beside it (see [Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)).
-- `nomi run --web [--port N] [--open] [--static <dir>] <file>` — serve that
-  folder on localhost, rebuilding and reloading the page when the source
-  changes and reloading it when a static file changes.
-- `nomi fmt [-w|-l|-d] <paths>` — format Nomi source: `-w` writes the
-  result to each file, `-l` lists the files that would change, and `-d`
-  shows a diff.
-- `nomi tool <module> <name> [args]` — run a module's tool: the program
-  `tools/<name>.nomi` at the module's root, with the arguments after its
-  name. A tool is an entry point without being listed in `entry_points`. It is an ordinary program, run in the
-  current directory with the same access to files, the network and output
-  that `nomi run` gives a program, and runs only when someone runs it.
-  `<module>` is the current module's name or one its `go.mod` requires. It
-  is how a module ships a code generator, such as sqlkit's `nomi tool
-  sqlkit generate` ([Databases](/databases/)), which writes ordinary `.nomi` files a program
-  commits.
-- `nomi messages accept <locale> <message>` — mark a locale's translation
-  of a message current: record the message's text as it is now as the
-  source the translation was made from. `<message>` is the name of a
-  `message` declaration, or `path/to/file:name` when two files of the
-  module declare one of that name.
-- `nomi dap` — serve the Debug Adapter Protocol on standard input and
-  output, for an editor's debugger ([Editors and
-  debugger](#editors-and-debugger)).
-- `nomi new <module path> [dir]` — start a module in `dir` (a new
-  directory named for the path's last element when left out): a
-  `nomi.toml` whose `name` is that element without a `/vN` suffix, written
-  as an identifier (`hello-world` is `hello_world`), with `entry_points =
-  ["main"]`; a `go.mod` with the `module` line and the `go` line of the Go
-  release `nomi` pins; and a `main.nomi` that prints hello, unless one is
-  there. It refuses a directory with a `go.mod` or a `nomi.toml`, naming
-  `nomi init`. It prints what it wrote and the next command.
-- `nomi init [module path]` — make the current directory a module: write
-  the `nomi.toml` and the `go.mod` it lacks, as `nomi new` writes them, and
-  never replace either. The module path is the `go.mod`'s when there is
-  one (a different argument is refused), and the argument otherwise, which
-  is then required. `entry_points` lists the module-relative name of every
-  file under the directory with a top-level `fn main` (tools, test files,
-  hidden directories and directories with their own `nomi.toml` are
-  skipped), or `["main"]` when there is none and there are no tools. It writes no source file, refuses a
-  directory that holds both files, and prints what it wrote.
-- `nomi add <module>[@version]` — require a module in `go.mod` (its latest
-  release when no version is given, else a full version such as `v1.2.3`),
-  with at least the versions of what it requires, download it, and write
-  the checksums to `go.sum`. A Go package's path adds the module that holds
-  it, the longest prefix of the path the proxy has.
-- `nomi add <directory>` — for an argument that starts with `./`, `../` or
-  `/`: require the Nomi module in that directory (`require <its module
-  path> v0.0.0`, from its `go.mod`) and `replace` it with the directory,
-  relative to the project root. A directory without a `go.mod` or a
-  `nomi.toml` is refused.
-- `nomi remove <module>` — take a requirement, and any `replace` of it, out
-  of `go.mod`, with each `// indirect` requirement no remaining module's
-  `go.mod` requires, and their lines out of `go.sum`. `<module>` is the
-  module path or the module's short name. It refuses while a Nomi file of
-  the project imports the module, or binds a Go package of it with
-  `gopkg`, and names the file and line.
-- `nomi update [module]` — move one requirement, or every one not replaced
-  with a directory, to the highest release of its module path, as `go get
-  -u` does: never a new major version (that is another path, `/v2`), and
-  never a pre-release. It raises what the new versions require, writes
-  `go.sum` (dropping the old versions' zip checksums), and prints each
-  change as `<path> <old> -> <new>`.
-- `nomi fetch [--target <goos>/<goarch>]... [dir]` — download everything the
-  project needs: the modules (adding to `go.mod` what a Nomi dependency
-  requires), and, for a project with Go bindings, the Go toolchain when
-  there is no `go`, the Go modules its bindings link, and the runner for
-  each `--target`. A later command with `--offline` then needs no network.
-- `--offline` on `run`, `test`, `check`, `build`, `fetch` and `add` —
-  download nothing; a module or toolchain the caches lack is an error that
-  names it. `GOPROXY=off` refuses module downloads the same way.
-- `nomi version` — print the version.
+| Command | What it does |
+|---|---|
+| `nomi run <file>` | Run a program ([Running a program](#running-a-program)); `nomi <file>` runs a script ([Scripts](#scripts-nomi-file)), and `--watch` runs it again on every change ([`--watch`](#running-again-on-every-change---watch)). |
+| `nomi run <module>/<entry>` | Run a project's entry point ([Project mode](#project-mode-nomi-run-moduleentry)). |
+| `nomi run --web <file>` | Serve a browser build on localhost and rebuild it on a change ([A program in the browser](#a-program-in-the-browser)). |
+| `nomi test [path]` | Run tests ([Running tests](#running-tests)). |
+| `nomi check <path>` | Check a program without running it ([Checking](#checking-nomi-check)). |
+| `nomi fmt [-w\|-l\|-d] <paths>` | Format source ([Formatting](#formatting)). |
+| `nomi` | The REPL ([The REPL](#the-repl)). |
+| `nomi build <file>` | Write an executable ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
+| `nomi build-vm` | Write `nomi-vm`, or with `--reactor` the WASI reactor, with no program ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
+| `nomi new`, `nomi init` | Start a project ([Starting a project](#starting-a-project-nomi-new-and-nomi-init)). |
+| `nomi add`, `nomi remove`, `nomi update`, `nomi fetch` | Change and download dependencies ([Add, update and remove dependencies](#add-update-and-remove-dependencies)). |
+| `nomi tool <module> <name>` | Run a module's tool ([Tools](#tools-nomi-tool)). |
+| `nomi messages accept <locale> <message>` | Mark a translation current ([`[i18n]`](#i18n)). |
+| `nomi dap` | The debugger editors start ([Debugging](#debugging)). |
+| `nomi version` | Print the version. |
 
-`nomi publish` is reserved: publishing a module is pushing a version tag to
-its repository, as for any Go module, and the module proxy serves it from
-there ([Distribution](#distribution)).
+### Checking: `nomi check`
+
+`nomi check <path>` type-checks and compiles a program without running it.
+Code the program reaches that the compiler cannot lower is the error at its
+source that `nomi run` would stop with and `nomi test` would report as
+`BLOCKED`. A test file is checked as `nomi test` loads it, each case
+lowered and none run, and a directory's test files, and a module's beside
+its entries, are checked with the rest.
+
+In a directory without `entry_points`, a file that another file there
+imports is checked through that importer, as `nomi run` loads it, and
+listed as `ok <file> (through <importer>)`; a file nothing there imports
+is checked on its own. A failed check of a directory prints `FAIL <file>` for each file that
+holds errors, a file the program imports or a message catalog, with
+its errors below it, and an error two programs share once.
+
+`--format short` prints each error as one `path:line:col: message` line
+instead of with its source lines (`--format full`, the default), as
+`NOMI_DIAGNOSTICS=short` does for every command.
+
+### Tools: `nomi tool`
+
+`nomi tool <module> <name> [args]` runs a module's tool: the program
+`tools/<name>.nomi` at the module's root, with the arguments after its
+name. A tool is an entry point without being listed in `entry_points`. It
+is an ordinary program, run in the current directory with the same access to files, the network and output
+that `nomi run` gives a program, and runs only when someone runs it.
+`<module>` is the current module's name or one its `go.mod` requires. It
+is how a module ships a code generator, such as sqlkit's `nomi tool
+sqlkit generate` ([Databases](/databases/)), which writes ordinary `.nomi` files a program
+commits.
 
 ### Running a program
 
@@ -242,6 +172,27 @@ The REPL compiles each input as a new program that sees the declarations and top
 
 ## Projects
 
+### Starting a project: `nomi new` and `nomi init`
+
+`nomi new <module path> [dir]` starts a module in `dir` (a new directory
+named for the path's last element when left out). It writes a `nomi.toml` whose `name` is that element without a `/vN` suffix, written
+as an identifier (`hello-world` is `hello_world`), with `entry_points =
+["main"]`, a `go.mod` with the `module` line and the `go` line of the Go
+release `nomi` pins, and a `main.nomi` that prints hello, unless one is
+there. It refuses a directory with a `go.mod` or a `nomi.toml`, naming
+`nomi init`. It prints what it wrote and the next command.
+
+`nomi init [module path]` makes the current directory a module. It writes
+the `nomi.toml` and the `go.mod` it lacks, as `nomi new` writes them, and
+never replaces either. The module path is the `go.mod`'s when there is
+one (a different argument is refused), and the argument otherwise, which
+is then required. `entry_points` lists the module-relative name of every
+file under the directory with a top-level `fn main` (tools, test files,
+hidden directories and directories with their own `nomi.toml` are
+skipped), or `["main"]` when there is none and there are no tools. It writes
+no source file, refuses a directory that holds both files, and prints what
+it wrote.
+
 ### `nomi.toml` and `go.mod`
 
 A Nomi module's identity lives in two files at the module root:
@@ -272,6 +223,19 @@ go 1.22
 require example.com/shared_kit v0.0.0
 replace example.com/shared_kit => ../shared_kit
 ```
+
+Every key `nomi.toml` accepts:
+
+| Table | Key | What it holds |
+|---|---|---|
+| `[module]` | `name` | The module's short name, the first part of other modules' import paths. |
+| `[module]` | `entry_points` | The files with a `fn main`, other than tools ([Project mode](#project-mode-nomi-run-moduleentry)). |
+| `[i18n]` | `locales` | The locales every message is translated into, and whose CLDR data the program carries ([`[i18n]`](#i18n)). |
+| `[i18n]` | `partial_locales` | Locales whose catalogs may leave a message out. |
+| `[i18n]` | `source_locale` | The language of `message` declarations' own text; `en` when left out. |
+| `[i18n]` | `catalogs` | The catalog directory under the module root; `locales` when left out. |
+| `[i18n]` | `web_embedded` | The locales a browser build puts in `app.wasm` ([Locales in the browser](#locales-in-the-browser)). |
+| `[money]` | `custom_currencies` | The custom currencies the module's literals may write ([`[money]`](#money)). |
 
 The two files are siblings; neither subsumes the other. Cross-module
 dependencies are Go's `require` directives: a required module whose root
@@ -389,6 +353,12 @@ locale in `locales` must have every message, and a locale in
 `partial_locales` may leave any out. What a catalog holds is in
 [std/message](/reference/message/).
 
+`nomi messages accept <locale> <message>` marks a locale's translation of a
+message current: it records the message's text as it is now as the source
+the translation was made from. `<message>` is the name of a `message`
+declaration, or `path/to/file:name` when two files of the module declare
+one of that name.
+
 ### `[money]`
 
 `nomi.toml`'s `[money]` table lists the custom currencies ([std/currency](/reference/currency/)) the
@@ -418,6 +388,46 @@ Nomi module is a Go module, so it is published by pushing a version tag and
 fetched through the Go module proxy, without the `go` command. `nomi
 publish` is reserved, there is no Nomi-specific registry, and the compiler
 does not check semantic versions; the [roadmap](roadmap.md) holds the plans.
+
+### Add, update and remove dependencies
+
+Run these in the project's directory. They write `go.mod` and `go.sum`,
+which the project commits; nobody edits `go.mod` by hand.
+
+- `nomi add <module>[@version]` — require a module in `go.mod` (its latest
+  release when no version is given, else a full version such as `v1.2.3`),
+  with at least the versions of what it requires, download it, and write
+  the checksums to `go.sum`. A Go package's path adds the module that holds
+  it, the longest prefix of the path the proxy has.
+- `nomi add <directory>` — for an argument that starts with `./`, `../` or
+  `/`: require the Nomi module in that directory (`require <its module
+  path> v0.0.0`, from its `go.mod`) and `replace` it with the directory,
+  relative to the project root. A directory without a `go.mod` or a
+  `nomi.toml` is refused.
+- `nomi remove <module>` — take a requirement, and any `replace` of it, out
+  of `go.mod`, with each `// indirect` requirement no remaining module's
+  `go.mod` requires, and their lines out of `go.sum`. `<module>` is the
+  module path or the module's short name. It refuses while a Nomi file of
+  the project imports the module, or binds a Go package of it with
+  `gopkg`, and names the file and line.
+- `nomi update [module]` — move one requirement, or every one not replaced
+  with a directory, to the highest release of its module path, as `go get
+  -u` does: never a new major version (that is another path, `/v2`), and
+  never a pre-release. It raises what the new versions require, writes
+  `go.sum` (dropping the old versions' zip checksums), and prints each
+  change as `<path> <old> -> <new>`.
+- `nomi fetch [--target <goos>/<goarch>]... [dir]` — download everything the
+  project needs: the modules (adding to `go.mod` what a Nomi dependency
+  requires), and, for a project with Go bindings, the Go toolchain when
+  there is no `go`, the Go modules its bindings link, and the runner for
+  each `--target`. A later command with `--offline` then needs no network.
+- `--offline` on `run`, `test`, `check`, `build`, `fetch` and `add` —
+  download nothing; a module or toolchain the caches lack is an error that
+  names it. `GOPROXY=off` refuses module downloads the same way.
+
+`nomi publish` is reserved: publishing a module is pushing a version tag to
+its repository, as for any Go module, and the module proxy serves it from
+there ([Distribution](#distribution)).
 
 ### Dependencies
 
@@ -641,6 +651,106 @@ nearest directory at or above the file holding a `nomi.toml`, or the file's
 own directory when there is none. So a test that reads its module's files by
 a relative path (`fs.read_text("data/rates.csv")`) reads the same files
 wherever `nomi test` runs.
+
+## Formatting
+
+`nomi fmt [-w|-l|-d] <paths>` formats Nomi source: `-w` writes the result
+to each file, `-l` lists the files that would change, and `-d` shows a diff.
+Editors format on save through `nomi-lsp`.
+
+`nomi fmt` gives every program one layout and has no options. It indents 4
+spaces per level and breaks lines at 100 columns. It keeps a few layout
+choices of the author's, which Writing Nomi lists
+([Let `nomi fmt` own the layout](/writing/files-and-layout/#1-let-nomi-fmt-own-the-layout)),
+and decides the rest from the syntax and the width. The
+[implementation notes](implementation-notes.md#formatter) say why some of
+these rules are built the way they are.
+
+**Blank lines between statements.** A statement that spans more than one
+line gets a blank line before it, unless it opens its block, and after it,
+unless it closes its block. A block's final expression counts as a
+statement. Whether a statement spans lines is decided as rendered at the
+block's indent, so a call that fits in a shallow block may break, and be set
+apart, in a deeper one. A `case`, a nested block, a triple-quoted string and
+a literal broken after its opening bracket always span lines. A stacked
+pipeline, or one broken because it does not fit, is set apart; one that fits
+on its line sits with its neighbours. A binding `else` is measured by its
+first line, so a run of one-line guards reads as one step; a binding `else`
+with arms is laid out as a `case`. One-line statements sit together, and a
+single blank line the author writes between them is kept. A blank line at
+the top or bottom of a block is removed, and a block's imports are followed
+by one.
+
+**Pipes.** A pipe written on one line stays inline, and one written across
+lines stays stacked, each `|>` aligned with the subject. An inline chain
+breaks only when it overflows; a stacked one is never joined. An
+overflowing chain bound to a name moves under the binding, one indent in. A
+pipeline with a `then` or `tap` stage is always stacked, since that lambda's
+body ends at the next `|>`.
+
+**`if`, binding `else` and lambda bodies.** See
+[one-line `if` and binding `else`](implementation-notes.md#formatter-one-line-if-and-binding-else)
+for when a guard or a two-branch `if` goes on one line; an `else if` chain
+is always broken. A single-expression lambda whose body is an `if` holding
+`break`, `continue` or `return` goes below the header in braces, as does a
+value-producing lambda body that does not fit, and a call it ends closes
+with `})`. A braced body written with its contents below the `{` stays that
+way ([below](implementation-notes.md#formatter-a-line-break-after-a-literals-opening-bracket)).
+
+**`case` arms.** When every arm fits on one line as `pattern -> body` and no
+body is a block, the arms sit on consecutive lines. Otherwise every arm
+breaks: a block body keeps `-> {` on the pattern's line, any other body goes
+on the next line one indent in, and one blank line separates every two arms.
+Blank lines the source put between arms are ignored, and a comment stays
+above its arm.
+
+**Trailing commas.** A multi-line call has a trailing comma after its last
+argument when it has more than one argument, and none when it has one.
+
+**Declarations.** Declarations with bodies get a blank line between them.
+Bodyless declarations of one kind (`once`, `type`, `typealias`, `host
+type`, `host fn`, a run of `derive`s for one type) may sit together, and a
+blank line written within a kind is kept; different kinds are separated by
+a blank line. A bodyless declaration with a doc comment stands apart. The
+same holds inside `impl` and `interface` blocks. Consecutive `derive`s for
+one type lose the blank lines between them. A test group's `clock`, `boot`
+and `setup` move to the top of the group in that order.
+
+**Imports.** A file's or block's imports are combined into one `import { …
+}` block sorted with `std/` paths first, and a lone import stays bare.
+Separate `import` lines of one path merge into a selector list
+(`import std/calendar.{Date, Months}`); two entries of one block do not. A
+comment line between two `import` statements keeps them apart, and each side
+is combined and sorted on its own. A file with both writes an `import` block
+and then a `pub import` block. An import inside a block moves to the top of
+that block.
+
+**Tail `return`.** A `return` that is the last thing a function, lambda or
+test body does is removed, including the last expression of each branch of a
+tail `if` and each arm of a tail `case`. A bare `return` at the end of a
+`Unit` body goes when an expression statement comes before it. In a test
+body, a tail `if` or `case` keeps its `return value`s, since its branches'
+values need not share a type there.
+
+**Struct literals and anonymous struct types** are kept on one line when
+short and broken one field per line, each with a comma, when long
+([brace-bounded field constructs](implementation-notes.md#formatter-brace-bounded-field-constructs)).
+An anonymous struct type or variant written across lines keeps one field per
+line. Literals follow
+[a line break after a literal's opening bracket](implementation-notes.md#formatter-a-line-break-after-a-literals-opening-bracket);
+lists of numbers are [filled](implementation-notes.md#formatter-filled-literal-lists); long
+comparisons and boolean chains break
+[before the operator](implementation-notes.md#formatter-comparison-and-boolean-operators); three
+levels of brackets break
+[the outermost](implementation-notes.md#formatter-compound-depth); and comments stay
+[with their item](implementation-notes.md#formatter-comments). A trailing comment is never moved to
+make room, so it may run past 100 columns.
+
+**Small layouts.** One space follows `not`, and parentheses written around
+it or its operand stay. A `?` or `!` sits against its expression. `} else`
+and `} else if` share a line. A long `or` pattern breaks after each `or`.
+The arms or branches of a `|> case` or `|> if` stage sit one indent in from
+the line its `|>` is on.
 
 ## Building
 
@@ -1004,38 +1114,13 @@ packages linked in, which exports the same functions.
 A program carries the CLDR data of the locales its `nomi.toml` lists under
 `[i18n].locales` ([`[i18n]`](#i18n)), and nothing else. A program with no
 `[i18n]` table, a script outside any project among them, carries every locale
-CLDR has data for. `Locale.available()` lists the carried locales, in the
-manifest's order, or every locale when none is listed:
-
-```nomi
-fn available() -> List<Locale>
-```
-
-Every function that reads locale data (plural rules, number, date, money
-and list formatting, parsing) looks a locale up along its fallback chain
-among the carried locales. A locale whose chain reaches none of them is
-looked up as the source locale (`[i18n].source_locale`, `en` unless the
-manifest says otherwise) when the program lists it, and then in CLDR's
-root. A locale the program does not list is therefore not an error at run
-time: listing `en` and `de`, `de-CH` formats as `de`, and `fr`, read from a
-reader's settings, formats as `en`: `October 20, 2026`, `€12.50`,
-`a, b, and c`, with English plural rules. A program whose source locale is
-not listed formats such a locale as root, which writes bare patterns
-(`2026 M10 20`, `€ 12.50`, `a, b, c`) and whose plural rules make every
-number `Other`. Whether the program carries a locale is
-`Locale.available()`'s question at run time; a literal of one it does not
-carry is a compile error ([std/locale](/reference/locale/)). `Locale.fallbacks` answers from
-CLDR's parent locales for any tag, carried or not, and `Locale.negotiate`
-reads no locale data, so neither depends on what is carried.
-
-The grammatical genders and cases of a locale's nouns, as CLDR's
-grammatical features list them, are carried data too. They are what a
-`noun`'s catalog entries may give (spec §18 *Nouns and agreement*):
-
-```nomi
-fn genders(locale: Locale) -> List<String>   // pl: animate, inanimate, personal, feminine, neuter
-fn cases(locale: Locale) -> List<String>     // pl: nominative, genitive, ... locative; en: none
-```
+CLDR has data for. A locale the program does not list still formats, as its
+nearest listed parent or else as the source locale, so it is not an error at
+run time; a ``Locale`…` `` literal of one is a compile error.
+[`Locale.available`](/reference/locale/#localeavailable) has the lookup
+rules. The grammatical genders and cases of each carried locale's nouns,
+which a `noun`'s catalog entries may give (spec §18 *Nouns and agreement*),
+are carried data too.
 
 `nomi run`, `nomi test`, the REPL and a built program ([Executables](#executables)) read the same
 data, so a program prints the same text under each. A built program carries
@@ -1066,40 +1151,12 @@ program is built. A program that lists no locales, a program with no
 messages that formats nothing, and every other kind of build carry every
 locale in the program.
 
-```nomi
-fn loaded() -> List<Locale>                       // impl Locale
-fn load(locale: Locale) -> Result<Unit, LoadError>  // impl Locale
-
-pub enum LoadError {
-    Unreachable {locale: Locale, reason: String}   // the file could not be fetched
-    Unreadable {locale: Locale, reason: String}    // another build's file, or no locale file
-}
-```
-
-`Locale.load` fetches the files of the locales on its argument's fallback
-chain that are not loaded yet, and the calling task waits until they arrive
-or fail; the program runs in a module worker, so the page goes on. A file
-another build wrote, such as one a browser cached from the last deploy, is
-refused: the image and its files share a build id. Anywhere but a browser
-build `load` answers `Ok(Unit)` at once, as it does for a locale already
-loaded or one the program does not list. `Locale.loaded()` is
-`Locale.available()` less the locales whose files are not loaded yet.
-
-Until its file is loaded a locale formats as its nearest loaded ancestor,
-or as the source locale when none is loaded: the source text, and the
-source locale's numbers, dates and lists when the image embeds it (it does
-unless `web_embedded` leaves it out), else CLDR's root's. That is a safety
-net, not the way to show a page, which loads the reader's locale before
-formatting in it:
-
-```nomi
-fn choose_language(locale: Locale) -> Result<Unit, LoadError> {
-    Locale.load(locale)?
-    with App.locale = locale
-    render_page()
-    Ok(Unit)
-}
-```
+A program shows a page in a locale only after
+[`Locale.load`](/reference/locale/#localeload) has fetched its file, which
+the calling task waits for. A file another build wrote, such as one a
+browser cached from the last deploy, is refused: the image and its files
+share a build id. Anywhere but a browser build `Locale.load` answers at
+once.
 
 ## Go bindings
 
@@ -1118,9 +1175,7 @@ on `PATH`; or, with none, the Go release `nomi` was built with, which `nomi`
 downloads once from go.dev, checks against a SHA-256 compiled into `nomi`,
 and keeps in its cache (`<user cache>/nomi/go/`). `NOMI_GO` names a `go` (or
 a Go root) to use instead of both. The language server uses that toolchain
-only once it is downloaded. Go bindings build with `CGO_ENABLED=0`, so a
-`gopkg` naming a Go package that needs cgo (one whose files, or those of a
-package it imports, import `"C"`) is an error at the `gopkg`.
+only once it is downloaded.
 
 ## When code cannot run yet
 
@@ -1145,11 +1200,11 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 | `NOMI_ENV` | `nomi test` sets it to `test` unless it is set ([The test environment](#the-test-environment)). Programs read it from `startup.env`. |
 | `NOMI_COLOR` | `always` (or `1`, `true`, `yes`, `force`) colours diagnostics and test reports even into a pipe; `never` (or `0`, `false`, `no`) never colours them. Otherwise `NO_COLOR` or `TERM=dumb` turns colour off, `CLICOLOR_FORCE` turns it on, and colour goes only to a terminal. |
 | `NOMI_DIAGNOSTICS` | `short` prints each diagnostic as one `path:line:col: message` line, for every command. |
-| `NOMI_DEBUG_LOWERING` | Any value but `0` adds the compiler's own reason to each "not supported yet" error ([When code cannot run yet](#when-code-cannot-run-yet)). |
+| `NOMI_DEBUG_LOWERING` | For work on the compiler. Any value but `0` adds the compiler's own reason to each "not supported yet" error ([When code cannot run yet](#when-code-cannot-run-yet)). |
 | `NOMI_GO` | The `go` command, or a Go root, that builds Go bindings, ahead of the `go` on `PATH` and the downloaded toolchain ([The Go toolchain](#the-go-toolchain)). |
 | `NOMI_GO_DOWNLOAD_URL` | Where the managed Go toolchain is downloaded from, in place of `https://go.dev/dl/`. |
 | `NOMI_TOOLCHAIN_ROOT` | The directory that holds downloaded Go toolchains, in place of `<user cache>/nomi/go`. |
-| `NOMI_COMPILER_SOURCE` | A checkout of the compiler that the wrapper of a program with Go bindings builds against, in place of the compiler version `nomi` was built from. It is for working on the compiler. |
+| `NOMI_COMPILER_SOURCE` | For work on the compiler. A checkout of the compiler that the wrapper of a program with Go bindings builds against, in place of the compiler version `nomi` was built from. It is for working on the compiler. |
 | `NOMI_FFIRUN_CACHE_ROOT` | The directory that holds Go-binding builds, in place of `<user cache>/nomi/builds`. The cache is safe to delete. |
 | `NOMI_FFIRUN_CACHE_MAX_ENTRIES` | How many build directories that cache keeps before it removes the oldest (256 unless set); zero or less keeps every one. |
 | `NOMI_STD_CACHE_ROOT` | The directory, in place of `<user cache>/nomi`, under which the language server writes the standard library's source for go-to-definition into std. |
