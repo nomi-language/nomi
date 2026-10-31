@@ -13,6 +13,11 @@
 // Exercism solutions (examples.go). Those pages are committed.
 //
 //	go run ./cmd/nomi-docgen -examples tests/exercism tour/src/content/docs/examples
+//
+// With -spec it writes the site's Specification section from docs/spec.md
+// (spec.go). Those pages are generated, not committed.
+//
+//	go run ./cmd/nomi-docgen -spec docs/spec.md tour/src/content/docs/spec
 package main
 
 import (
@@ -61,8 +66,12 @@ func main() {
 		must(writeExamples(os.Args[2], os.Args[3]))
 		return
 	}
+	if len(os.Args) == 4 && os.Args[1] == "-spec" {
+		must(writeSpec(os.Args[2], os.Args[3]))
+		return
+	}
 	if len(os.Args) != 2 {
-		fmt.Fprintln(os.Stderr, "usage: nomi-docgen <reference-output-dir>\n       nomi-docgen -examples <exercism-dir> <examples-output-dir>")
+		fmt.Fprintln(os.Stderr, "usage: nomi-docgen <reference-output-dir>\n       nomi-docgen -examples <exercism-dir> <examples-output-dir>\n       nomi-docgen -spec <spec.md> <spec-output-dir>")
 		os.Exit(1)
 	}
 	outDir := os.Args[1]

@@ -84,6 +84,9 @@ func TestNoAssertionsInsideLambdas(t *testing.T) {
 		if strings.Contains(filepath.ToSlash(p), "/reference/") {
 			return nil // generated from stdlib sources, already swept above
 		}
+		if strings.Contains(filepath.ToSlash(p), "/content/docs/spec/") {
+			return nil // generated from docs/spec.md, whose examples the spec's own tests read
+		}
 		data, readErr := os.ReadFile(p)
 		if readErr != nil {
 			return nil

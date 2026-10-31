@@ -524,6 +524,15 @@ by `cmd/nomi-docgen` from `///` doc comments and `//#` module comments in
 prune: after renaming or removing a stdlib module, delete its old reference
 page.
 
+The Specification section (`src/content/docs/spec/`, gitignored) is generated
+from `docs/spec.md`, one page per numbered section named after its heading
+(`## 13. Interfaces` is `/spec/interfaces/`), by `go run ./cmd/nomi-docgen
+-spec docs/spec.md tour/src/content/docs/spec`, which
+`scripts/build-tour-wasm.sh` runs. Edit the spec, never the pages. A `§N`
+or `§N *Heading*` reference becomes a link, and `TestSpecReferencesResolve`
+(`cmd/nomi-docgen`) fails on one that names no section, heading or bold
+lead-in there.
+
 The Examples section (`src/content/docs/examples/`, committed) is generated
 from `tests/exercism/<slug>/` by `go run ./cmd/nomi-docgen -examples
 tests/exercism tour/src/content/docs/examples`, which
