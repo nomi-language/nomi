@@ -14,52 +14,52 @@ what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, r
 records 338
 declared-cases 163
 failing 0
-C bindings-and-expressions.md:L114
-E 0
-N 1
-H 3bafd283ec5a53085407771e9193c042ef421e4f6cb8a38aa2321931faeb867d
-T ok double doubles its input
-T test result: ok. 1 passed, 0 failed
-T
 C bindings-and-expressions.md:L12
 E 0
 N 0
 H d3d39e49235232ce16e2b07f4f12e21a5e635393f6a8a87956073220ed5caa8d
 T dbg line 3: greeting = "Hello, Nomi!"
 T
-C bindings-and-expressions.md:L131
+C bindings-and-expressions.md:L120
+E 0
+N 1
+H 3bafd283ec5a53085407771e9193c042ef421e4f6cb8a38aa2321931faeb867d
+T ok double doubles its input
+T test result: ok. 1 passed, 0 failed
+T
+C bindings-and-expressions.md:L137
 E 0
 N 1
 H ee0af13706d5e6f91f30abd2b584eb7b49104f8c0059a4bd9cdeea005df9c86a
 T ok double //! test lines 1-2
 T test result: ok. 1 passed, 0 failed
 T
-C bindings-and-expressions.md:L150
+C bindings-and-expressions.md:L156
 E 0
 N 0
 H afc889bbb505d049a80393a1d40b4e528419e16d2954f7710a69bae676f286c7
 T dbg line 4: name = "Nomi"
 T dbg line 5: port = 8080
 T
-C bindings-and-expressions.md:L178
+C bindings-and-expressions.md:L184
 E 0
 N 0
 H bdb17030e84e1e7bf1be59534071e1598ba5548f11c14d2be326b044a9675eec
 T dbg line 3: "done" = "done"
 T
-C bindings-and-expressions.md:L194
+C bindings-and-expressions.md:L200
 E 0
 N 0
 H b62155e435f42ff14508a41509795ab6fdefbe6a36b62b5a1195d299f174da61
 T dbg line 7: compute() = 42
 T
-C bindings-and-expressions.md:L237
+C bindings-and-expressions.md:L243
 E 0
 N 0
 H 338bb83c280c339f8ee1e9b1743bfe3a71ec0067ccd70de9d0b3e4e7a7c75413
 T dbg line 5: name = "jane"
 T
-C bindings-and-expressions.md:L255
+C bindings-and-expressions.md:L261
 E 0
 N 0
 H 7a8634bd228372f1120461ec2c4c02dde0cd8bd16dcac60cedf6577e10744b87
@@ -69,7 +69,7 @@ T   |> String.trim()
 T   |> String.lowercase()
 T   = "jane"
 T
-C bindings-and-expressions.md:L284
+C bindings-and-expressions.md:L290
 E 0
 N 0
 H c65bc831258f46f709180418b596efcecaa0a6aee00ea359edfb49a554eb6fb7
@@ -86,13 +86,13 @@ H 4376ba23c15515f091a94432418c80ec4600d7a5fcaf397085c65430454eaed4
 T Hello, Nomi!
 T "Hello, Nomi!"
 T
-C bindings-and-expressions.md:L321
+C bindings-and-expressions.md:L327
 E 0
 N 0
 H 43b613d8570e1fd94b76c24cf0c81073887de870e640dc2f2a0eaff21897d114
 T dbg line 8: total = 30
 T
-C bindings-and-expressions.md:L345
+C bindings-and-expressions.md:L351
 E 0
 N 0
 H f3443d8a6076b8cbdaee47df7e54478e1ee5f705d73a1494a47f308b1a9a4b83
@@ -100,20 +100,20 @@ T dbg line 5: size = "small"
 T dbg line 13: label = "many"
 T dbg line 22: range = "medium"
 T
-C bindings-and-expressions.md:L387
+C bindings-and-expressions.md:L393
 E 0
 N 0
 H 2c5d5933a76b066781c055af8e23078df59868d2d4fe8e12893d5bcdbf35e2f7
 T dbg line 5: max_retries = 3
 T dbg line 6: timeout_ms = 30000
 T
-C bindings-and-expressions.md:L62
+C bindings-and-expressions.md:L68
 E 0
 N 0
 H feb3f2a0bafe122e88593daed538360a0d7305c05830cc884223b5db7f28799b
 T dbg line 6: double(4) = 8
 T
-C bindings-and-expressions.md:L87
+C bindings-and-expressions.md:L93
 E 0
 N 0
 H 6b69232c9c850170547e4ee927872cb7eb2f719ab756f5dc6e7b08bd25667885
