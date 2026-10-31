@@ -1022,11 +1022,14 @@ func (b *builder) importerModRel() string {
 	if b.file == nil || b.file.FilePath == "" || b.projectRoot == "" {
 		return ""
 	}
-	prefix := b.projectRoot + string(filepath.Separator)
-	if !strings.HasPrefix(b.file.FilePath, prefix) {
+	// filepath.Rel rather than a prefix: the root and the file may spell
+	// the separator differently (`/project` beside `\project\tools\seed.nomi`
+	// on Windows).
+	rel, err := filepath.Rel(b.projectRoot, b.file.FilePath)
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return ""
 	}
-	rel := strings.TrimSuffix(strings.TrimPrefix(b.file.FilePath, prefix), ".nomi")
+	rel = strings.TrimSuffix(rel, ".nomi")
 	// importeeModRel is always "/"-joined (importsOf walks segments and
 	// joins with "/"). On Windows, b.file.FilePath uses backslashes — normalize
 	// here so the two sides compare correctly in checkInternalAccess.
