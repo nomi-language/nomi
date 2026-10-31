@@ -75,7 +75,7 @@ never change what a query does. The [Databases](/databases/#parameters)
 chapter shows it.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - The impl chooses what a `${...}` slot must hold. `Fragment<String>`
   takes only `String` values; a slot of another type is an error at the
@@ -195,7 +195,7 @@ doesn't run it. The literal is built each time it is reached, and both kinds
 of quote give the same type.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A `?` after a checked backtick literal is an error, since the literal is
   the value, not a `Result`. The hint says to remove the `?`.

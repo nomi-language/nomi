@@ -79,7 +79,7 @@ after the call. If it is `Err` or `None`, the test fails there. Use a pattern
 assertion instead when the result is the thing you are testing.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A test must hold at least one `assert`, `refute` or `subtests`.
 - A failure report lists each operand under `values:`. A literal has no
@@ -253,7 +253,7 @@ You can also build a name from the row, as in
 name it `_` as usual.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A column that only the row's name reads counts as used.
 - A trap in a row is not caught. It fails the test, and the rows after it
@@ -451,7 +451,7 @@ Groups don't nest. When two sets of tests need different setup, write two
 groups side by side. Put the part they share in an ordinary function.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A group holds at most one `clock`, one `boot` and one `setup`. For each
   test they run in that order, wherever they are written, then the test's

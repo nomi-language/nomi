@@ -35,7 +35,7 @@ When the call takes more arguments, you write the rest in the parentheses.
 `5 |> add(3)` is `add(5, 3)`.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A stage is a call. `5 |> double` is
   ``a pipe stage is a call: write `double()` ``, since a name without
@@ -153,7 +153,7 @@ lambda's body ends at the next `|>`, so the stages after it are still part
 of the pipeline.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A `then` capture may use `&1` more than once, positional or named. The
   piped value is computed once: `3 |> then &add(&1, b: &1)` is 6.
@@ -206,7 +206,7 @@ value while debugging, a bare `dbg` stage is shorter. Use `tap` for effects
 the program keeps.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A `tap` body may end in `dbg`, as a `Unit` function body may.
 - A `?` inside the lambda exits the lambda, so its result is a `Result` or

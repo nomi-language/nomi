@@ -118,7 +118,7 @@ impl for `Span<T>` can compare `start` and `end` without its own `where`. A
 bound on a `derive` or a function applies only to that one declaration.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - `Debug` and `==` need no bound, since every type has them.
 - Bounds join with `and` only. There is no `or`.

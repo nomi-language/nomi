@@ -252,7 +252,7 @@ A write into a directory that does not exist is `NotFound`, and it names
 the directory. `fs.create_dir("logs")` makes it.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A relative path is read from the working directory. Under `nomi test` a
   test file's working directory is its module root, the nearest directory
@@ -411,7 +411,7 @@ program already holds, which is how a test feeds a function that takes a
 their bytes as they are read.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A read that waits, on standard input or a slow stream, is a safe point. A
   task cancelled while it waits stops there, and its `defer` closes the

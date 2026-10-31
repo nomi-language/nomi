@@ -1399,7 +1399,7 @@ dialog.nomi-modal::backdrop {
   }
 }
 
-/* A section's Details: the edge cases and spec links that follow the main
+/* A section's fine print: the edge cases and spec links that follow the main
    text. Quieter than the prose around it (no fill, no icon, smaller muted
    text behind a thin rule), so it reads as an aside for the reader who wants
    it rather than the most prominent thing on the page. Starlight's `:::note`

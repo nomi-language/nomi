@@ -153,7 +153,7 @@ pass it as `Dynamic` and decode it on the Nomi side.
 | channels, non-empty interfaces, named function types | Go adapter or opaque handle | Convert to a type in this table, or keep the value opaque. |
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - An `Int` past a Go parameter's width traps at the call, naming the Go
   function and the parameter:
@@ -252,7 +252,7 @@ side without it. A `gopkg` naming a package that needs cgo, itself or through
 a package it imports, is a compile error at the `gopkg`.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - The cgo check follows the package's imports, so a package that is pure Go
   itself but imports one that needs cgo is refused too.

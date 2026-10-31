@@ -109,7 +109,7 @@ call is a partial application: `at_least_zero = &Int.max(&1, 0)` keeps
 the body takes more than one step or needs names.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - The body after `&` is one operand, so `&f(&1) + 1` adds 1 to a capture.
   The function of the sum is `&(f(&1) + 1)`.
@@ -218,7 +218,7 @@ its default: `["Ada", "Lin"] |> Iter.map(greet)` greets each name with
 `"Hello"`.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A default runs on each call that leaves its argument out, after the
   written arguments. It may read earlier parameters:
@@ -263,7 +263,7 @@ Names help most with defaults. The second call sets `timeout` and keeps the
 default `port` without writing it.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - Naming a parameter that already has a value, by position or by an
   earlier name, is `parameter 'port' already has a value`.
@@ -325,7 +325,7 @@ write the type again. A tuple or an anonymous struct pattern names no type,
 so it needs one, as in `#(a, b): #(Int, Int)`.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A pattern that can fail is
   ``refutable pattern in parameter; bind the parameter and use a `case` in the body``.
@@ -438,7 +438,7 @@ call: `Date.new(2024, 1, 1)!`. Keep `unreachable` for a reason the reader cannot
 from the call, like the one above.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - The reason is required and is a plain string literal. A bare
   `unreachable` is `` `unreachable` needs a reason ``.

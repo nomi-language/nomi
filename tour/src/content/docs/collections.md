@@ -209,7 +209,7 @@ when the key is there and `None` when it is not.
 replace a few entries, use a spread, shown [below](#spreads).
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A key can be any value with equality, at any depth: a tuple, a list, a
   struct, a distinct value. Keys match by `==`.
@@ -264,7 +264,7 @@ An empty set takes its element type from where it is used. On a binding with no
 other use to go by, write the type: `empty: Set<Int> = %[]`.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - The duplicate check covers constants only: literals, `True` and `False`,
   variants without a payload and tuples of those. `255` and `0xFF` are the
@@ -341,7 +341,7 @@ from an empty collection, so `"bob"` gets only `[1]`. A struct field updates
 the same way ([Updating a struct](/structs-enums-distinct/#updating-a-struct)).
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A list, vector or set spread can be any `Iter` of the elements, including
   a `Maybe`, which adds zero or one: `[1, ..Some(2), ..None]` is `[1, 2]`.
@@ -445,7 +445,7 @@ down, step by a negative amount: `Range.step_by(5..=1, -1)` gives 5, 4, 3,
 2 and 1.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - Both bounds are required: `..5` and `5..` are not ranges, since `..`
   alone is a spread. An endless range comes from `Range.from(n)` or

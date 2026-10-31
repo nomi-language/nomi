@@ -60,7 +60,7 @@ types can implement them too, when an operator is the clearest way to write
 the operation.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - `%` takes the sign of the dividend: `-7 / 3` is `-2` and `-7 % 3` is
   `-1`. [`Int.modulo`](/reference/int/#intmodulo) is the floored form:
@@ -130,7 +130,7 @@ program: `1.0 / 0.0` is `+Inf`, and `0.0 / 0.0` is NaN, which
 [`Float.is_nan`](/reference/float/#floatis_nan) detects.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 NaN compares three ways, chosen so maps, sorting and patterns behave:
 
@@ -348,7 +348,7 @@ comparing text from different sources, put both in the same form with
 [`String.normalize`](/reference/strings/#stringnormalize).
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A grapheme can be many code points. The family emoji `👨‍👩‍👧` is one
   grapheme of five code points, so `String.length` counts it as 1.
@@ -404,7 +404,7 @@ need the number. An integer literal where a `Byte` is expected is one, so
 to 255 there is a compile error.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - Only the literal takes its type from where it stands. `n = 0x81` is an
   `Int`, and `b: Byte = n` is `type mismatch: expected Byte, got Int`.
@@ -477,7 +477,7 @@ Use it for text that contains those characters. A raw string can span
 several lines, and its shared indentation is removed the same way.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A raw string has no escapes at all, so it can't hold a backtick: the
   first backtick ends it.

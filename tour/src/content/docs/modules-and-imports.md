@@ -66,7 +66,7 @@ before the `.{`. So `import std/calendar.{self, Date}` imports both the file
 `calendar` and the type `Date`.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - An imported name nothing uses is an error, item by item:
   `imported name 'Months' is unused — remove it from the import`.
@@ -94,7 +94,7 @@ even import each other. That works, though it may mean the code should be
 split differently.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A `once` whose initializer ends up reading its own value traps when the
   program runs, whichever files the cycle passes through.
@@ -210,7 +210,7 @@ functions to a type declared in another file. To give another file's type new
 behavior, implement an interface for it.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A `pub` declaration can't expose a private type. A `pub fn` that returns
   a private `Secret` is `function return exposes private type Secret`, and
@@ -348,7 +348,7 @@ declaration of your own public under another name, rename it, or write a
 small function that calls it.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - `self` after a type re-exports the type:
   `pub import std/bool.Bool.{self, False, True}` is allowed. `self` after a

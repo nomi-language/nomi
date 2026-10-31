@@ -67,7 +67,7 @@ is the only one it could be. Supervisors, later on this page, are owners
 with names, and they live longer.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A `Task.spawn` that can run outside every `concurrent` block is the
   error `spawn outside concurrent block`. A helper that spawns is fine when
@@ -164,7 +164,7 @@ channel waits forever. Use `buffered` by default. Use `unbuffered` when you
 want the sender to wait for the hand-off.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - `Sender.send` on a closed channel returns `Err(ChannelClosed)`.
   `Receiver.receive` keeps returning values already sent after the close,
@@ -245,7 +245,7 @@ to hear from.
 batch, so a failure in any task of the batch shows up right away.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A cancelled task doesn't see the cancellation as a value. It stops at its
   next safe point, running its deferred calls on the way out.
@@ -452,7 +452,7 @@ one worker, so it usually builds its own supervisor and isn't stored in the
 app struct. See [Where mutable state lives](#where-mutable-state-lives).
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - `Supervisor.new` outside `boot` and the functions it calls is an error
   that explains the bound would be per call rather than per downstream.

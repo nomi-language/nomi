@@ -88,7 +88,7 @@ struct. A plain `{` always opens a block, and a name followed by `{`, such as
 `User{name: "Ada"}`, is an error: every struct literal starts with `#`.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A field that may be absent has type `Maybe<T>`. A default only spares
   the caller from writing a value: `nickname: Maybe<String> = None` is both.
@@ -267,7 +267,7 @@ type comes from the collection before it.
 a field of a value you have, write `user.name`.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - Chains mix fields and slots: `.1.0` reads the first slot of the second.
 - The record type must be known where the accessor stands. Where only a
@@ -362,7 +362,7 @@ A type that belongs under another can take a dotted name:
 used, as in `Civil.Days(3)`. `Civil` must be a type in scope.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - The wrapped value must have the wrapped type: `Id("42")` is
   `Id wraps Int, so Id(...) takes an Int; got String`.
@@ -414,7 +414,7 @@ Bare types are useful as marker values, and as data-free variants of an enum
 (see [Embedding existing types](#embedding-existing-types)).
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A bare type has no call form: `Expired()` is
   `Expired is a zero-sized type and takes no arguments; write Expired`.
@@ -508,7 +508,7 @@ With no annotation, name the enum on the first element and the rest follow
 it: `walk = [Direction.North, .East]`.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A variant is never bare, even in its own file: `North` alone is an error
   that asks for `Direction.North`. The prelude's `Some`, `None`, `Ok`,
@@ -616,7 +616,7 @@ the matched name has that variant's type, so `#.Click{} -> handle_click(e)`
 passes `e` to a function that takes a `Click`.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - The widening reaches inside other types: a `List<Click>` goes where a
   `List<Event>` is expected, and a `Maybe<Click>` where a `Maybe<Event>` is.

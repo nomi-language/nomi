@@ -202,7 +202,7 @@ A task is different. It keeps the app fields that were in force when it was
 spawned ([Concurrency](/concurrency/)).
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - One field per line. A comma after the value is an error, and so is a `{`
   after it: `with` takes no block.
@@ -264,7 +264,7 @@ nothing to close. Calls deferred earlier in the block still run.
 [Input & Output](/input-and-output/#streams) has more on closing files.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - The function and its arguments are evaluated on the `defer` line, with
   the app fields in force there. Only the call waits.
@@ -399,7 +399,7 @@ rest of a block, replace the context field:
 and how each task gets its own context.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A deadline can only get shorter. A child context with a later deadline
   than its parent keeps the parent's.

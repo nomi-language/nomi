@@ -41,7 +41,7 @@ here the length. `when` adds a condition, called a guard. The arm runs only if
 the condition is true. `_` matches anything and names nothing.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - An arm with a guard never counts toward covering every value, since its
   condition may be false.
@@ -152,7 +152,7 @@ A string pattern can match a prefix: the arm `"/users/" + id -> ...` matches
 a string that starts with `/users/` and names the rest `id`.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A map pattern, `%{"port" => p}`, matches a map that holds every key it
   names; other keys are ignored. A missing key just fails to match. Like a
@@ -228,7 +228,7 @@ the value it names, so `sq` is a `Shape`.
 inside other patterns.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - `as` binds looser than `or`: `A or B as x` names the value whichever
   alternative matched. To name one alternative, use parentheses:
@@ -512,7 +512,7 @@ and `Iter.flat_map` with a function that returns a `Maybe` keeps only the
 `Some` values.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - `?` never converts an error. The error types must be the same type, or
   the `?` is an error that suggests converting first:
@@ -625,7 +625,7 @@ only when the pattern binds a single value. `[first, ..rest] = xs else { ... }`
 binds two, so its `else` must leave.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - The pattern's names are not in scope inside the `else`.
 - A path that traps, with `unreachable "..."` or `todo`, counts as leaving.

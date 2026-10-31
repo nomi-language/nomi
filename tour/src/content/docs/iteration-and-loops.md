@@ -175,7 +175,7 @@ output. In `filter`, `break True` keeps this element and `break False` drops
 it.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - Only these functions' callbacks take `break` and `continue`: `Iter.map`,
   `scan`, `filter`, `take_while`, `drop_while`, `flat_map`, `iterate`,
@@ -334,7 +334,7 @@ iteration because of something a callback saw, `break` from the callback and
 check the result afterwards.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A `return` in a nested `fn` or a `concurrent` block also belongs to that
   inner boundary.
@@ -391,7 +391,7 @@ For a loop over a collection, the `Iter` functions are still the first
 choice. Recursion is for steps that `Iter` doesn't describe well.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A tail call is the last expression of a body, either branch of an `if`
   or any arm of a `case` in tail position, the last stage of a pipe, the

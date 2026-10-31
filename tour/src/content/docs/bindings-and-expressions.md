@@ -282,7 +282,7 @@ A binding that is replaced before anything reads it is an error. In
 first `name` is never read.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A shadowing binding may have a different type from the one it hides. A
   lambda made before the shadow keeps the value it captured.
@@ -352,7 +352,7 @@ Without either, the compiler reports that the binding's type is not locally
 determined.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A binding is refused only when its type is wholly unknown: `xs = []`,
   `x = None`, `ch = Channel.buffered(4)`. `x = Ok(42)` is accepted as a
@@ -391,7 +391,7 @@ Names bound inside the block, like `a` and `b`, are not visible outside it.
 That makes a block a tidy place for intermediate steps.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A block whose last statement is a binding has the value `Unit`.
 - An expression before the last line must be `Unit`, except a `dbg`. A
@@ -474,7 +474,7 @@ first time the value is used, and later uses get the saved result. Use it
 for constants and configuration.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - The initializer runs once even when several tasks read the value at the
   same time.

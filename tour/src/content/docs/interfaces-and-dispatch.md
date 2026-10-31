@@ -127,7 +127,7 @@ To sum up the rule for every call:
   file. It never finds an interface function by itself.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - When a type implements two interfaces that both declare `speak`,
   `Dog.speak(rex)` is ambiguous and an error. Write `Speech.speak(rex)` or
@@ -208,7 +208,7 @@ the same interface. Inside an `impl` block, you can likewise call the block's
 other functions by their bare names. Everywhere else, write the qualifier.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - Writing a default that is not `open` in an impl is an error:
   `` 'shout' is a final default on interface 'F'; mark it `open` on the interface to allow overriding ``.
@@ -326,7 +326,7 @@ To show a type differently, write `impl Debug for Type { ... }`. Your impl is
 used in place of the automatic one.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - An `opaque` type shows only its name, `<opaque Token>`, so `dbg` never
   reveals what the type hides. Its own file can derive or write `Debug` to
@@ -512,7 +512,7 @@ From the arguments, `L` is `Day` and `R` is `Days`. The only matching impl is
 doesn't have to say so.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - The bitwise operators dispatch the same way: `&&&` through `BitwiseAnd`,
   `|||` through `BitwiseOr`, and so on.
@@ -707,7 +707,7 @@ dbg line 11: Coin.variants() = [Penny, Nickel, Dime, Quarter]
 -->
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - A derive sits in the same file as its type.
 - Each field's type must implement the interface. `derive Hashable for
@@ -811,7 +811,7 @@ declares the interface or the type, with one exception for type arguments.
 [Modules & Imports](/modules-and-imports/#the-orphan-rule) explains it.
 
 <div class="tour-details">
-<p class="tour-details-label">Details</p>
+<p class="tour-details-label">Fine print</p>
 
 - Each impl of a generic interface for one type writes its type arguments
   in its header: `impl Holds<Int> for Box`, `impl Holds<String> for Box`.
