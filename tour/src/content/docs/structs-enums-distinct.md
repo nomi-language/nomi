@@ -553,16 +553,7 @@ Put functions here that build, read, check, convert or change values of the
 type. An `impl` block works for any type you declare: structs, enums, distinct
 types, and generic types such as `impl Box<T> { ... }`.
 
-:::note[Continue or dig deeper]
-The tour moves on to [**Pattern Matching, Maybe & Result**](/pattern-matching/),
-which shows how `case` takes apart every value you can now build. The section
-below covers `embeds`, for using existing types as enum variants, and
-`typealias`, for short names for long anonymous types.
-:::
-
-## Going deeper
-
-### Embedding existing types
+## Embedding existing types
 
 ```nomi-run
 struct Click {
@@ -627,7 +618,7 @@ Spec: [Embedded Types](/spec/types/#embedded-types),
 Where another language would use a class hierarchy, Nomi uses an enum like
 this one, with one `embeds` per kind of event.
 
-### Type aliases
+## Type aliases
 
 ```nomi-run
 typealias Rule (String) -> Maybe<String>
@@ -685,3 +676,6 @@ Use `type` when you want the compiler to tell two things apart. A `UserId` and
 an `OrderId` may both hold an `Int`, but you should not pass one where the
 other belongs. When the thing deserves a name of its own, declare a struct or
 a `type` rather than an alias.
+
+Next: [Pattern Matching, Maybe & Result](/pattern-matching/), which shows how
+`case` takes apart every value you can now build.

@@ -488,15 +488,7 @@ impl Money {
 Spec: [`once` Bindings](/spec/declarations-and-scope/#once-bindings).
 :::
 
-:::note[Continue or dig deeper]
-The next chapter is [Functions & Lambdas](/functions-and-lambdas/). The
-section below explains how far Nomi's type inference reaches, if you want
-the detail now.
-:::
-
-## Going deeper
-
-### How far type inference reaches
+## How far type inference reaches
 
 Inside a function body, Nomi works out types from how values are used:
 

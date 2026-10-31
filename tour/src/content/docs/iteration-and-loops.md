@@ -412,15 +412,7 @@ Spec: [Tail-call optimization](/spec/functions-and-closures/#tail-call-optimizat
 [Recursion depth](/spec/functions-and-closures/#recursion-depth).
 :::
 
-:::note[Continue or dig deeper]
-The tour moves on to [**Structs, Enums, Distinct Types**](/structs-enums-distinct/),
-where you declare your own data types. The section below explains how
-iteration is built.
-:::
-
-## Going deeper
-
-### How iteration works in Nomi
+## How iteration works in Nomi
 
 Iteration is built from three pieces:
 
@@ -446,3 +438,6 @@ their own that builds a new list right away. To get a list, you write
 
 `break` and `continue` are ordinary returns that carry a signal, so stopping
 early costs little.
+
+Next: [Structs, Enums, Distinct Types](/structs-enums-distinct/), where you
+declare your own data types.

@@ -714,15 +714,7 @@ Spec: [Derive](/spec/interfaces-implementations-and-derive/#derive),
 [Derivable interfaces](/spec/interfaces-implementations-and-derive/#derivable-interfaces).
 :::
 
-:::note[Continue or dig deeper]
-The next chapter is [Modules & Imports](/modules-and-imports/), which covers
-how a program is split across files. The rest of this chapter goes into more
-detail on impls.
-:::
-
-## Going deeper
-
-### Defaults over distinct types
+## Defaults over distinct types
 
 A distinct type wraps another type. Every distinct type implements
 `Distinct<T>`, where `T` is the type it wraps: `Celsius` below wraps
@@ -782,7 +774,7 @@ Celsius(20d)
 A type that isn't a distinct type over `Decimal` must write these functions
 itself, as with any `where self` bound.
 
-### One impl per type and interface
+## One impl per type and interface
 
 A type can implement an interface only once in a whole program. Two
 `impl Display for User { ... }` blocks anywhere in the program are a compile
@@ -841,7 +833,7 @@ Spec: [Several instantiations for one type](/spec/interfaces-implementations-and
 [Foreign Types](/spec/interfaces-implementations-and-derive/#foreign-types).
 :::
 
-### Why not structural field matching?
+## Why not structural field matching?
 
 Why not write `fn greet(v: #{name: String})` and accept any struct with a
 `name` field? TypeScript, Go and OCaml each allow something like this.
@@ -877,3 +869,6 @@ search for it.
 Calls are qualified for the same reason too. A bare name could be a local
 binding or a function in the file. `Type.fn(value)`, `Iface.fn(value)` and
 `file.fn(value)` each say where the function comes from.
+
+[Modules & Imports](/modules-and-imports/) is next. It covers how a program
+is split across files.
