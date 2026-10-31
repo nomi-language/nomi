@@ -115,37 +115,6 @@ fn main() {
 `,
 	},
 	{
-		name: "gapDeferAsTheLastStatementOfABody",
-		fix: "builder: a `defer` that is the last statement of a function body or an `if` branch is " +
-			"lowered as a value (declineReason on the Defer node) instead of as a statement whose block " +
-			"then ends; inside a bare `{ }` block, or with a statement after it, it lowers",
-		reason: "a Defer",
-		noSkip: true,
-		src: `import std/io
-
-fn main() {
-    if True {
-        defer io.print("x")
-    }
-}
-`,
-	},
-	{
-		name: "gapDeferInAConcurrentBody",
-		fix: "builder: the checker treats a `concurrent { }` body as a block for `defer`, and the " +
-			"builder registers defers only in the own statements of a body, a block or a loop callback",
-		reason: "a defer outside the own statements of a body, a block or a loop callback",
-		src: `import std/io
-
-fn main() {
-    concurrent {
-        defer io.print("x")
-        io.print("y")
-    }
-}
-`,
-	},
-	{
 		name: "gapDerivedEquatableOverAFunctionField",
 		fix: "checker: `derive Equatable` on a struct with a function-typed field passes, and the " +
 			"derived `W.equal` calls `Equatable.equal` on the function field, which has no impl; " +

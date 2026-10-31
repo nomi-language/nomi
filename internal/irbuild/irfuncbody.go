@@ -2052,6 +2052,12 @@ func (g *gen) irScalarBlock(block *ast.Block, synthMask string) ([]ast.Node, ast
 		// which is right after it, and the block answers Unit.
 		return append(lead, w), &ast.TypeIdent{Name: "Unit", Line: w.Line, Col: w.Col}
 	}
+	if d, isDefer := n.(*ast.Defer); isDefer {
+		// A `defer` ending a block: the call is registered and runs at the
+		// block's end, right after it, and the block answers Unit.
+		line, col := nodePos(d)
+		return append(lead, d), &ast.TypeIdent{Name: "Unit", Line: line, Col: col}
+	}
 	if st, isSubtests := n.(*ast.Subtests); isSubtests {
 		// A `subtests` statement ending a block, which answers Unit.
 		return append(lead, st), &ast.TypeIdent{Name: "Unit", Line: st.Line, Col: st.Col}
