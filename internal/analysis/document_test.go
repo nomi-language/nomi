@@ -221,7 +221,7 @@ func TestDocumentManager_IndexWorkspace(t *testing.T) {
 	var rels []string
 	for _, uri := range uris {
 		rel, _ := filepath.Rel(dir, fileuri.ToPath(uri))
-		rels = append(rels, rel)
+		rels = append(rels, filepath.ToSlash(rel))
 	}
 	sort.Strings(rels)
 	if got, want := strings.Join(rels, " "), "lib/text.nomi main.nomi math.nomi"; got != want {
