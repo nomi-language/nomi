@@ -1505,7 +1505,7 @@ variant takes it as a parameter (`fn area(c: Circle)` above).
 > (`Rectangle {width: Float, height: Float}`) is not a type:
 > `fn perimeter(rect: Shape.Rectangle)` is `unknown type "Shape.Rectangle"`.
 > Declare the payload as a struct and `embeds` it when a function needs to
-> take that one variant. Track via `feature-status.md`.
+> take that one variant.
 
 ### Distinct Types
 
@@ -3414,7 +3414,7 @@ fn main() {
   `` for `"a" in [1, 2]`, and `1 in %{"a" => 1}` is `` the value `in` looks
   for: expected String, got Int ``.
 - A linear scan compares with `==` and stops at its first match. Float
-  equality is reflexive here (§4 *Float Special Values*), so
+  equality is reflexive here (§5 *Equality*), so
   `List.contains([Float.nan()], Float.nan())` and `List.contains([0.0], -0.0)`
   are `True`, as for a `Set` element or a `Map` key.
 - `Iter.contains(source, x)`, where `T: Equatable`, answers membership for any
@@ -5650,9 +5650,8 @@ Debug`, then `derive Debug`, then the synthesized impl.
   named `Point` each keep their own impl.
 - Each type's rendering is in its std module's reference.
 
-> **Status: not yet implemented.** For a lazy `Iter`, `"${it}"` and
-> `io.print(it)` pass the type checker; the program is then refused before it
-> runs with a "not supported yet" error ([tooling reference](/tooling/when-code-cannot-run-yet/)) rather than a type error.
+A lazy `Iter` has no `Display`: `"${it}"` and `io.print(it)` are
+`` `it` is an `Iter<Int>`, and Iter<Int> does not require Display of its implementors ``.
 
 **Self-calls.** An impl that renders, compares or hashes its own arguments
 through the function it defines calls itself forever, and is a compile error at

@@ -750,7 +750,7 @@ The static files are the files of a `web/` folder: the one at the root of the pr
 - A rebuild replaces only the generated files and the static files it copies. Anything else in the output folder stays, such as a host's `_headers`, and so does a file copied by an earlier build whose source has since been deleted from `web/`.
 - A rebuild removes each locale file an earlier build wrote that it does not write. It also removes a `wasm_exec.js`, `nomi-web.js` or `nomi-worker.js` whose contents are exactly what an older `nomi build --web` wrote there, and leaves a file of that name with any other contents. A static file may have one of those names, and is copied like any other.
 
-`--static` without `--web` is a usage error, and so is `--web` with a `--target` other than `js/wasm`. A project with Go bindings builds: `app.wasm` is its own `nomi-vm`, with the bound Go packages linked in, built for `js/wasm` as `--target js/wasm` builds it (*Standalone executables* above), and a bound package that does not build for `js/wasm` is an error at its `gopkg`. A program importing `std/compiler` builds, and its `app.wasm` is larger because its `nomi-vm` links the front end; `nomi build` says how to serve a module over 20 MB.
+`--static` without `--web` is a usage error, and so is `--web` with a `--target` other than `js/wasm`. A project with Go bindings builds: `app.wasm` is its own `nomi-vm`, with the bound Go packages linked in, built for `js/wasm` as `--target js/wasm` builds it ([Executables](#executables)), and a bound package that does not build for `js/wasm` is an error at its `gopkg`. A program importing `std/compiler` builds, and its `app.wasm` is larger because its `nomi-vm` links the front end; `nomi build` says how to serve a module over 20 MB.
 
 A page runs the program with `run`:
 
@@ -1145,18 +1145,57 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
   - add braces around a `case` arm whose body continues on the next line;
   - put `|> Iter.take(todo)` before a terminal stage over an infinite iterator;
   - write missing functions, fields and `case` arms, each filled with `todo`, so the result checks.
-- Debugger: `nomi dap`, a Debug Adapter Protocol server that editors start (VS Code's extension, Neovim's nvim-dap). It debugs `main` of a file, or a file's tests, or the one test `--line` would select, as `nomi run` and `nomi test` run them.
-  - It offers line breakpoints (a breakpoint on a line with no statement lands on the next one that has one), step over, into and out, pause, the call stack, and each frame's locals by their Nomi names, shown as a tree whose lists page.
-  - A callback's stack shows the operation that called it (`main`, then `Iter.map`, then the lambda), and a frame a tail call replaced is marked, since its caller is gone.
-  - It stops where a trap happens, at a failed assertion, and when `main` returns `Err`, and optionally where a failed task's fault reaches the `Task.await` that awaits it.
-  - Stepping passes through the standard library unless the launch sets `justMyCode` to false. An interactive program reads its input from the editor's terminal.
-  - Watches, expression evaluation and conditional breakpoints are not part of it.
+- Debugger: `nomi dap`; see [Debugging](#debugging).
 
 Each editor's setup is in its README:
 [VS Code](../editors/vscode/README.md),
 [Neovim](../editors/nvim/README.md) and
 [Helix](../editors/helix/README.md). The Zed extension is
 [`editors/zed`](../editors/zed/extension.toml).
+
+### Debugging
+
+`nomi dap` is a Debug Adapter Protocol server that editors start: VS Code's
+extension, Neovim through nvim-dap, Zed's extension and Helix's
+`:debug-start` templates. It debugs a file's `main`, its tests, or the one
+test `--line` would select, as `nomi run` and `nomi test` run them.
+
+- **Breakpoints.** Line breakpoints (one on a line with no statement lands
+  on the next statement), each with an optional condition, hit count (`5`,
+  `>= 5`, `% 10`) or log message with `{expression}` parts. Function
+  breakpoints take a name as the call stack shows it (`transact`,
+  `Account.deposit`, `Display.to_string` for every impl, or file-qualified),
+  and stop at its first statement in every instance of a generic function.
+- **Exception stops.** A trap, a failed assertion and an `Err` returned from
+  `main` stop by default; an uncaught task failure, where it reaches the
+  `Task.await` that awaits it, can be turned on.
+- **Stepping.** Step over, into and out, step into target (pick one call on
+  the line, lambdas passed to `Iter` adapters included), pause, and restart
+  frame. Stepping passes through the standard library unless the launch sets
+  `justMyCode` to false.
+- **Step back and reverse continue.** Going back replays the program from
+  its start, answering input, the clock, randomness and files from what the
+  session recorded, so nothing is printed or read twice. A program that
+  starts a task, a `concurrent` block, a supervisor or a channel cannot go
+  back, and says why.
+- **Inspecting.** The call stack shows a callback under the operation that
+  called it (`main`, then `Iter.map`, then the lambda) and marks a frame a
+  tail call replaced. Each frame's locals appear by their Nomi names, as a
+  tree whose lists page. A **Pipeline** scope shows each stage of the `|>`
+  chain the frame is in, and inside `io.capture` or `io.replay` a
+  **Captured output** scope shows what the code printed into the capture.
+- **Evaluating.** Watches, hovers and the debug console evaluate Nomi in the
+  selected frame. An expression with an effect (printing, files, the clock)
+  is refused unless it ends with `// allow effects`, and a hover never runs
+  one. Each evaluation stops after 1,000,000 steps or 2 seconds.
+- **Input and output.** With `console` set to `"integratedTerminal"` (the
+  default for a program) the program reads and writes in the editor's
+  terminal; with `"internalConsole"` (the default for tests) its output goes
+  to the debug console and it reads end of input.
+
+A launch configuration takes `mode` (`"run"` or `"test"`), `program`,
+`line`, `args`, `cwd`, `env`, `console`, `justMyCode` and `stopOnEntry`;
+the [VS Code README](../editors/vscode/README.md) has the table.
 
 ### Message catalogs in the editor
 
