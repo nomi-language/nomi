@@ -10502,7 +10502,16 @@ declaration it exercises. It is discovered and run by `nomi test` like an
 ordinary test declaration, and the body is type-checked in the following
 declaration's lexical scope. Its lines hold what a `test` block's body holds,
 `subtests` included. Contiguous `//!` lines form one attached test; a
-physical blank source line starts a separate attached test:
+physical blank source line starts a separate attached test. Its `//!`
+starts the line, after nothing but indentation; a `//!` after code on its
+line is a parse error. The grammar:
+
+```
+attached-test      = attached-test-line+
+attached-test-line = "//!" [statement]
+```
+
+For example:
 
 ```nomi
 //! assert Int.to_string(42) == "42"
@@ -11395,26 +11404,11 @@ group "limited app config" {
 }
 ```
 
-## 38. Derive and Decorators
+## 38. Derive
 
-Nomi has no user-facing decorators. Structural derivation is its own
-declaration, `derive Iface for Type` (§38.1, §13), and attached tests are
-`//!` prompts (§36). An `@name` line is a parse error
-(`` `@uses` is not supported: Nomi has no decorators ``), and `uses` is an
-ordinary identifier. When the compiler lowers a
-`derive` declaration it attaches an internal `derive` marker to the type, but
-that marker is never written in source.
-
-The attached-test grammar:
-
-```
-attached-test      = attached-test-line+
-attached-test-line = "//!" [statement]
-```
-
-An attached test prompt sits above the declaration it exercises, and its
-`//!` starts the line, after nothing but indentation. A `//!` after code on
-its line is a parse error.
+Deriving an interface is its own declaration, `derive Iface for Type`
+(§38.1, §13). Nomi has no decorators: an `@name` line is a parse error
+(`` `@uses` is not supported: Nomi has no decorators ``).
 
 ### 38.1 `derive` — Compile-time impl synthesis
 

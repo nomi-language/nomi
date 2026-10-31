@@ -179,7 +179,7 @@ func TestSpecSectionReferences(t *testing.T) {
 	doc := &specDoc{byNum: map[int]*specSection{}}
 	five := &specSection{num: 5, title: "Functions", slug: "functions",
 		headings: []specHeading{{3, "Default Arguments", "default-arguments"}, {3, "Unreachable Code: unreachable", "unreachable-code-unreachable"}}}
-	thirtyEight := &specSection{num: 38, title: "Derive and Decorators", slug: "derive-and-decorators",
+	thirtyEight := &specSection{num: 38, title: "Derive", slug: "derive",
 		headings: []specHeading{{3, "38.1 derive — Compile-time impl synthesis", "381-derive--compile-time-impl-synthesis"}}}
 	doc.byNum[5], doc.byNum[38] = five, thirtyEight
 	for _, tc := range []struct{ in, want string }{
