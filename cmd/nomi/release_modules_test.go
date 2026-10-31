@@ -111,6 +111,7 @@ func TestReleaseArchive_RunsAGoBindingFromAFetchedModule(t *testing.T) {
 		"GOCACHE=" + goEnv(t, goBin, "GOCACHE"),
 		"GOFLAGS=-modcacherw",
 	}
+	env = withUserDirs(env)
 	run := func(args ...string) (string, string) {
 		t.Helper()
 		cmd := exec.Command(nomi, args...)

@@ -39,6 +39,7 @@ func newModuleCLI(t *testing.T) *moduleCLI {
 		"GOMODCACHE=" + filepath.Join(tmp, "modcache"),
 		"GOFLAGS=-modcacherw",
 	}
+	env = withUserDirs(env)
 	if p := os.Getenv("NOMI_STD_PATH"); p != "" {
 		env = append(env, "NOMI_STD_PATH="+p)
 	}

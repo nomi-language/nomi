@@ -52,6 +52,7 @@ func TestModules_APureNomiDependencyNeedsNoGo(t *testing.T) {
 		"GOMODCACHE=" + cache,
 		"GOFLAGS=-modcacherw",
 	}
+	env = withUserDirs(env)
 	if p := os.Getenv("NOMI_STD_PATH"); p != "" {
 		env = append(env, "NOMI_STD_PATH="+p)
 	}

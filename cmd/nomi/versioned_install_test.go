@@ -70,6 +70,7 @@ func TestVersionedInstallRunsAGoFFIProject(t *testing.T) {
 		"GOBIN=" + gobin,
 		"GOFLAGS=-modcacherw",
 	}
+	env = withUserDirs(env)
 
 	install := exec.Command(goBin, "install", "-trimpath", "github.com/nomi-language/nomi/cmd/nomi@"+versionedTestVersion)
 	install.Dir = tmp
