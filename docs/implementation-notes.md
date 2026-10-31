@@ -162,6 +162,18 @@ The builder's own type is `kind` (a tag plus declaration pointers, spelled
 in Nomi by `nomi()`), and a value is an `expr`: its IR temporary and its
 kind. Do not add Go text or Go names to the builder.
 
+### Instantiation and dispatch
+
+A generic function, type or impl is specialized to each set of concrete type
+arguments a program uses it at. Inside a body, `T` is a known type, and
+`T.format(x)` calls that type's implementation directly.
+
+Interface calls on existentials dispatch at run time. An interface-typed
+parameter, field or collection element erases its concrete type (spec §4).
+Values carry their type identity, and the call selects the implementation by
+the receiver's identity. What a program may do with a value of interface type
+is the spec's §12 *Interface values*.
+
 ## VM
 
 The VM compiles each `ir.Func` to a flat `[]uint32` bytecode with three typed

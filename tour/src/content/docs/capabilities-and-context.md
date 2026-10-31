@@ -298,6 +298,61 @@ In a test, a `boot` that returns `Err` fails the test before its setup and
 body run, and the cleanup `boot` deferred runs when the test ends (see
 [A boot that fails](#a-boot-that-fails)).
 
+## Settings per environment
+
+Settings are ordinary code: field defaults for development, a function that
+adjusts them for each environment, and `boot` reading the environment
+variables that override them. `nomi test` sets `NOMI_ENV` to `test` unless it
+is already set, so a program can pick its test settings by it:
+
+```nomi-run
+import std/io
+
+struct Config {
+    deployment: String = "dev"
+    database_url: String = "postgres://localhost/myapp_dev"
+    max_connections: Int = 5
+}
+
+fn configure(deployment: String) -> Config {
+    base = #Config{deployment}
+
+    case deployment {
+        "prod" ->
+            Struct.update(base, #{max_connections: 20})
+
+        "test" ->
+            Struct.update(
+                base,
+                #{database_url: "postgres://localhost/myapp_test", max_connections: 2},
+            )
+
+        _ ->
+            base
+    }
+}
+
+fn boot(startup: Startup) -> Result<Config, String> {
+    deployment = Map.get(startup.env, "NOMI_ENV") |> Maybe.with_default("dev")
+    configured = configure(deployment)
+
+    database_url =
+        Map.get(startup.env, "DATABASE_URL") |> Maybe.with_default(configured.database_url)
+
+    Ok(Struct.update(configured, #{database_url}))
+}
+
+fn main() {
+    io.print("${Config.deployment}: ${Config.database_url}, ${Config.max_connections} connections")
+}
+```
+<!-- expect
+dev: postgres://localhost/myapp_dev, 5 connections
+-->
+
+Every variable the program reads is a `Map.get` in `boot`, so there is no
+hidden mapping from the environment to the struct.
+
 ## Deadlines
 
 A [`Context`](/reference/context/) carries a deadline. To set one for the

@@ -632,10 +632,14 @@ fn main() {
 // (its option flags), pov 1, rest-api 3, paasio 4, piecing-it-together 7
 // (its Clues) and tree-building 1. Each is counted twice, once in its
 // `tests/exercism` file and once in the Examples page generated from it.
+//
+// `capabilities-and-context.md`'s "Settings per environment" block adds
+// three, on the top-level struct `Config` (deployment, database_url,
+// max_connections), its development defaults.
 var fieldDefaultDenominator = map[string]int{
 	"std":             22,
 	"tests":           62,
-	"tour (nomi-run)": 19,
+	"tour (nomi-run)": 22,
 	"tour (nomi)":     0,
 }
 
