@@ -460,8 +460,12 @@ Spec: [Range literals](/spec/literals/#range-literals).
 
 </div>
 
-[The examples that use this chapter](/examples/?chapter=collections) show it at work in
-whole programs.
+## See it in action
+
+<a class="tour-examples-link" href="/examples/?chapter=collections">
+<span class="tour-examples-link-title">Examples that use Collections</span>
+<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
+</a>
 
 The next chapter, [Iteration & Loops](/iteration-and-loops/), covers
 [`Iter.loop`](/reference/iter/#iterloop) for loops that carry state. It also

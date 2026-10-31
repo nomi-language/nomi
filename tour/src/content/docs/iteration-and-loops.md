@@ -448,8 +448,12 @@ their own that builds a new list right away. To get a list, you write
 `break` and `continue` are ordinary returns that carry a signal, so stopping
 early costs little.
 
-[The examples that use this chapter](/examples/?chapter=iteration-and-loops) show it at work in
-whole programs.
+## See it in action
+
+<a class="tour-examples-link" href="/examples/?chapter=iteration-and-loops">
+<span class="tour-examples-link-title">Examples that use Iteration &amp; Loops</span>
+<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
+</a>
 
 Next: [Structs, Enums, Distinct Types](/structs-enums-distinct/), where you
 declare your own data types.

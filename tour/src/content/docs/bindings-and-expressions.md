@@ -558,7 +558,11 @@ is an annotation or a type argument, as in
 Most lines in a function body need no annotation. You write types at
 signatures, and on the few bindings whose type the line itself doesn't show.
 
-[The examples that use this chapter](/examples/?chapter=bindings-and-expressions) show it at work in
-whole programs.
+## See it in action
+
+<a class="tour-examples-link" href="/examples/?chapter=bindings-and-expressions">
+<span class="tour-examples-link-title">Examples that use Bindings &amp; Expressions</span>
+<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
+</a>
 
 [Functions & Lambdas](/functions-and-lambdas/) is next.

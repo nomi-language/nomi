@@ -453,8 +453,12 @@ Spec: [Unreachable code](/spec/failure/#unreachable-code-unreachable),
 
 </div>
 
-[The examples that use this chapter](/examples/?chapter=functions-and-lambdas) show it at work in
-whole programs.
+## See it in action
+
+<a class="tour-examples-link" href="/examples/?chapter=functions-and-lambdas">
+<span class="tour-examples-link-title">Examples that use Functions &amp; Lambdas</span>
+<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
+</a>
 
 [Pipes](/pipes/) is next. It shows how `|>` joins these calls into code that
 reads from top to bottom.

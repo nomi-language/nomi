@@ -1426,3 +1426,34 @@ dialog.nomi-modal::backdrop {
 .sl-markdown-content .tour-details :is(ul, ol) {
   padding-inline-start: 1.125rem;
 }
+
+/* A chapter's "See it in action" link to the examples table, filtered to the
+   chapter: a card, so it reads as a place to go rather than one more line. */
+.sl-markdown-content .tour-examples-link {
+  display: block;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--sl-color-hairline-shade);
+  border-radius: 0.5rem;
+  text-decoration: none;
+  color: var(--sl-color-text);
+  background: var(--sl-color-bg-nav);
+  margin-bottom: 1.5rem;
+}
+.sl-markdown-content .tour-examples-link:hover {
+  border-color: var(--sl-color-text-accent);
+}
+.sl-markdown-content .tour-examples-link-title {
+  display: block;
+  font-weight: 600;
+  font-size: var(--sl-text-lg);
+  color: var(--sl-color-text-accent);
+}
+.sl-markdown-content .tour-examples-link-title::after {
+  content: " →";
+}
+.sl-markdown-content .tour-examples-link-text {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-2);
+}

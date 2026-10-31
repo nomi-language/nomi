@@ -888,8 +888,12 @@ Calls are qualified for the same reason too. A bare name could be a local
 binding or a function in the file. `Type.fn(value)`, `Iface.fn(value)` and
 `file.fn(value)` each say where the function comes from.
 
-[The examples that use this chapter](/examples/?chapter=interfaces-and-dispatch) show it at work in
-whole programs.
+## See it in action
+
+<a class="tour-examples-link" href="/examples/?chapter=interfaces-and-dispatch">
+<span class="tour-examples-link-title">Examples that use Interfaces &amp; Dispatch</span>
+<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
+</a>
 
 [Modules & Imports](/modules-and-imports/) is next. It covers how a program
 is split across files.

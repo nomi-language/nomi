@@ -309,7 +309,11 @@ dbg line 15:
   = "named Ada"
 -->
 
-[The examples that use this chapter](/examples/?chapter=pipes) show it at work in
-whole programs.
+## See it in action
+
+<a class="tour-examples-link" href="/examples/?chapter=pipes">
+<span class="tour-examples-link-title">Examples that use Pipes</span>
+<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
+</a>
 
 [Scalars & Strings](/scalars-and-strings/) is next.

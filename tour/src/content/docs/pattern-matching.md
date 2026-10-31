@@ -638,8 +638,12 @@ Spec: [Bindings with `else`](/spec/patterns/#bindings-with-else).
 
 </div>
 
-[The examples that use this chapter](/examples/?chapter=pattern-matching) show it at work in
-whole programs.
+## See it in action
+
+<a class="tour-examples-link" href="/examples/?chapter=pattern-matching">
+<span class="tour-examples-link-title">Examples that use Pattern Matching, Maybe &amp; Result</span>
+<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
+</a>
 
 The next chapter, [Testing](/testing/), shows how to write and run tests.
 [Interfaces & Dispatch](/interfaces-and-dispatch/) later covers how types

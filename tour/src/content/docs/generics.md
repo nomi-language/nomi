@@ -139,8 +139,12 @@ Spec: [Bounds and dispatch in generic code](/spec/interfaces-implementations-and
 
 </div>
 
-[The examples that use this chapter](/examples/?chapter=generics) show it at work in
-whole programs.
+## See it in action
+
+<a class="tour-examples-link" href="/examples/?chapter=generics">
+<span class="tour-examples-link-title">Examples that use Generics</span>
+<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
+</a>
 
 Next: [Interfaces & Dispatch](/interfaces-and-dispatch/), which also covers
 bounds that name an interface's own type parameters.
