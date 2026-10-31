@@ -307,4 +307,7 @@ dbg line 15:
   = "named Ada"
 -->
 
+[The examples that use this chapter](/examples/?chapter=pipes) show it at work in
+whole programs.
+
 [Scalars & Strings](/scalars-and-strings/) is next.

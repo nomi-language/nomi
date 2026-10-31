@@ -3,6 +3,7 @@ package main
 import (
 	"html"
 	"io/fs"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -97,6 +98,7 @@ func TestTourLinksResolve(t *testing.T) {
 	}
 	sort.Strings(rels)
 
+	filters := examplesFilters(chapters["examples/index.md"])
 	link := regexp.MustCompile(`(?:\]\(|href=")(/[^)"#\s]*|#[^)"\s]*)(#[^)"\s]*)?`)
 	var broken []string
 	checked := map[string]int{}
@@ -107,7 +109,7 @@ func TestTourLinksResolve(t *testing.T) {
 			}
 			for _, m := range link.FindAllStringSubmatch(l.text, -1) {
 				page, anchor := m[1], m[2]
-				page, _, _ = strings.Cut(page, "?")
+				page, query, _ := strings.Cut(page, "?")
 				if strings.HasPrefix(page, "#") {
 					page, anchor = chapterPage(rel), page
 				}
@@ -122,6 +124,21 @@ func TestTourLinksResolve(t *testing.T) {
 				case anchor != "" && anchor != "#_top" && !ids[strings.TrimPrefix(anchor, "#")]:
 					broken = append(broken, where+": the page has no such anchor")
 				}
+				if query != "" {
+					values, err := url.ParseQuery(query)
+					switch {
+					case page != "/examples/" || err != nil:
+						broken = append(broken, where+"?"+query+": only the examples table reads a query")
+					default:
+						for kind, vs := range values {
+							for _, v := range vs {
+								if !filters[kind][v] {
+									broken = append(broken, where+"?"+query+": the examples table has no "+kind+" "+strconv.Quote(v))
+								}
+							}
+						}
+					}
+				}
 				checked[strings.SplitN(strings.Trim(page, "/"), "/", 2)[0]]++
 			}
 		}
@@ -132,6 +149,21 @@ func TestTourLinksResolve(t *testing.T) {
 	if checked["reference"] < 100 || checked["pipes"] < 20 {
 		t.Errorf("checked %d links into the reference and %d into Pipes; the tour holds more", checked["reference"], checked["pipes"])
 	}
+}
+
+// examplesFilters answers the values each of the examples table's filters
+// offers (`subject`, `chapter`), which its script reads from the URL.
+func examplesFilters(index string) map[string]map[string]bool {
+	filters := map[string]map[string]bool{}
+	selects := regexp.MustCompile(`(?s)<select data-filter="([a-z]+)">(.*?)</select>`)
+	options := regexp.MustCompile(`<option value="([^"]+)">`)
+	for _, s := range selects.FindAllStringSubmatch(index, -1) {
+		filters[s[1]] = map[string]bool{}
+		for _, o := range options.FindAllStringSubmatch(s[2], -1) {
+			filters[s[1]][o[1]] = true
+		}
+	}
+	return filters
 }
 
 // chapterPage is the site path of a tour page, from its path under

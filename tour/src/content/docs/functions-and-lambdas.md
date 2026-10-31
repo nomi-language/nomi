@@ -453,5 +453,8 @@ Spec: [Unreachable code](/spec/failure/#unreachable-code-unreachable),
 
 </div>
 
+[The examples that use this chapter](/examples/?chapter=functions-and-lambdas) show it at work in
+whole programs.
+
 [Pipes](/pipes/) is next. It shows how `|>` joins these calls into code that
 reads from top to bottom.

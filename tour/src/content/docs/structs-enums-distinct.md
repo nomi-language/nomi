@@ -695,5 +695,8 @@ an `OrderId` may both hold an `Int`, but you should not pass one where the
 other belongs. When the thing deserves a name of its own, declare a struct or
 a `type` rather than an alias.
 
+[The examples that use this chapter](/examples/?chapter=structs-enums-distinct) show it at work in
+whole programs.
+
 Next: [Pattern Matching, Maybe & Result](/pattern-matching/), which shows how
 `case` takes apart every value you can now build.

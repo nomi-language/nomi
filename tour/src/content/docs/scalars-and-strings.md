@@ -551,5 +551,8 @@ it, since the value is known only when the program runs, so it is a
 `Result` that you unwrap with `?` or `case`. Inside double quotes a backslash
 starts an escape, so the pattern's `\d` is written `\\d`.
 
+[The examples that use this chapter](/examples/?chapter=scalars-and-strings) show it at work in
+whole programs.
+
 [Collections](/collections/) is next. It puts these values into lists, maps
 and sets.

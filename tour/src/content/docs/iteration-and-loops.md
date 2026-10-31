@@ -448,5 +448,8 @@ their own that builds a new list right away. To get a list, you write
 `break` and `continue` are ordinary returns that carry a signal, so stopping
 early costs little.
 
+[The examples that use this chapter](/examples/?chapter=iteration-and-loops) show it at work in
+whole programs.
+
 Next: [Structs, Enums, Distinct Types](/structs-enums-distinct/), where you
 declare your own data types.

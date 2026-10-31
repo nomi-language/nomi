@@ -888,5 +888,8 @@ Calls are qualified for the same reason too. A bare name could be a local
 binding or a function in the file. `Type.fn(value)`, `Iface.fn(value)` and
 `file.fn(value)` each say where the function comes from.
 
+[The examples that use this chapter](/examples/?chapter=interfaces-and-dispatch) show it at work in
+whole programs.
+
 [Modules & Imports](/modules-and-imports/) is next. It covers how a program
 is split across files.

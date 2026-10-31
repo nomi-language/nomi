@@ -638,6 +638,9 @@ Spec: [Bindings with `else`](/spec/patterns/#bindings-with-else).
 
 </div>
 
+[The examples that use this chapter](/examples/?chapter=pattern-matching) show it at work in
+whole programs.
+
 The next chapter, [Testing](/testing/), shows how to write and run tests.
 [Interfaces & Dispatch](/interfaces-and-dispatch/) later covers how types
 share behavior, and the `Debug` that `dbg` has been using to print every value

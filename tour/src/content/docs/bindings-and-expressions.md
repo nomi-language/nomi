@@ -550,4 +550,7 @@ is an annotation or a type argument, as in
 Most lines in a function body need no annotation. You write types at
 signatures, and on the few bindings whose type the line itself doesn't show.
 
+[The examples that use this chapter](/examples/?chapter=bindings-and-expressions) show it at work in
+whole programs.
+
 [Functions & Lambdas](/functions-and-lambdas/) is next.

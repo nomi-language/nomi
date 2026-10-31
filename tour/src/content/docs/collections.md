@@ -460,6 +460,9 @@ Spec: [Range literals](/spec/literals/#range-literals).
 
 </div>
 
+[The examples that use this chapter](/examples/?chapter=collections) show it at work in
+whole programs.
+
 The next chapter, [Iteration & Loops](/iteration-and-loops/), covers
 [`Iter.loop`](/reference/iter/#iterloop) for loops that carry state. It also
 covers what `break`, `continue` and `return` do inside the functions you pass
