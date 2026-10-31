@@ -563,6 +563,10 @@ func (g *Generator) in(s *Shape, t Type) (string, error) {
 		fmt.Fprintf(&w, "\txs, err := hostadapt.List(v)\n\tif err != nil {\n%s\t}\n", fail)
 		fmt.Fprintf(&w, "\tout = make(%s, 0, hostadapt.Len(xs))\n\ti := 0\n", goT)
 		fmt.Fprintf(&w, "\tfor c := xs; c != nil; c = c.Tail {\n\t\te, err := b.%s(fr, c.Head)\n\t\tif err != nil {\n\t\t\treturn nil, fmt.Errorf(\"index %%d: %%w\", i, err)\n\t\t}\n\t\tout = append(out, e)\n\t\ti++\n\t}\n\treturn out, nil\n", elem)
+	case s.Kind == SUnit && TypeKey(t) == rtPkg+".Unit":
+		// A callback's `Result<Unit, E>` (Writer.from_fn's write): Unit
+		// carries nothing to read.
+		w.WriteString("\treturn rt.Unit{}, nil\n")
 	case isRtGeneric(t, "Maybe", "Result", "List", "Map"):
 		if err := g.inRtGeneric(&w, s, t, goT); err != nil {
 			return "", err

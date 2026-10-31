@@ -79,6 +79,11 @@ var contextCheckedRows = map[string]bool{
 	// Calls back into Nomi on each read's frame: rt's
 	// TestPullReaders_* and vmhost's TestReaderSources_*.
 	"io.Reader.from_fn": true,
+	// Calls back into Nomi on each send's frame: rt's TestPushWriters_*
+	// and tests/01-foundations/writer_fn_test.nomi.
+	"io.writer_from_fn": true,
+	// Writer.collect's writer: TestRtFuncs_MemoryWriterCollects.
+	"io.memory_writer": true, "io.collected": true,
 	"fs_host.open":      true, "fs_host.create": true, "fs_host.discard": true, "fs_host.temp_dir": true,
 	"fs_host.make_temp_dir": true, "fs_host.current_dir": true, "fs_host.new_sandbox": true,
 	"fs_host.sandbox_fail": true, "fs_host.sandbox_files": true, "fs_host.sandbox_log": true, "fs_host.sandbox_open": true,

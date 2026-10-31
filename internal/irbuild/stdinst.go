@@ -250,11 +250,13 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, holes map[st
 	view.irArity = nil
 	view.irSlot = nil
 	view.why = ""
-	if len(tps) == 0 {
+	if len(tps) == 0 && f.why != stdIterSigWhy {
 		// A monomorphic body keeps the signature the index resolved for it,
 		// destructuring parameters included.
 		view.params = append([]kind(nil), f.params...)
 	} else {
+		// A generic signature names the instance's arguments, and an Iter
+		// has no kind outside a program (stdIterSigWhy).
 		view.params = make([]kind, len(inst.fd.Params))
 		for i, p := range inst.fd.Params {
 			if p.TypeAnnotation == nil {
@@ -269,9 +271,7 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, holes map[st
 		}
 	}
 	view.result = f.result
-	if len(tps) != 0 || f.why == stdIterResultWhy {
-		// A generic result names the instance's arguments, and an Iter
-		// result has no kind outside a program (stdIterResultWhy).
+	if len(tps) != 0 || f.why == stdIterSigWhy {
 		view.result = kindUnit
 		if inst.fd.ReturnTypeExpr != nil {
 			view.result = g.typeOf(inst.fd.ReturnTypeExpr)
@@ -362,7 +362,7 @@ func (s *stdInstances) stdUnretainedMonoBody(f *stdFunc) bool {
 // unretainedMono is stdUnretainedMonoBody with the functions whose answer is
 // being worked out, which answer false so a recursive pair terminates.
 func (s *stdInstances) unretainedMono(f *stdFunc, visiting map[*stdFunc]bool) bool {
-	if f == nil || (f.why != "" && f.why != stdIterResultWhy) || f.rtCall != "" || f.decl == nil || f.decl.Body == nil ||
+	if f == nil || (f.why != "" && f.why != stdIterSigWhy) || f.rtCall != "" || f.decl == nil || f.decl.Body == nil ||
 		len(f.decl.Decorators) > 0 || len(f.decl.TypeParams) > 0 {
 		return false
 	}
@@ -373,7 +373,7 @@ func (s *stdInstances) unretainedMono(f *stdFunc, visiting map[*stdFunc]bool) bo
 	if c.irBody != nil || visiting[f] {
 		return false
 	}
-	if f.why == stdIterResultWhy {
+	if f.why == stdIterSigWhy {
 		return true
 	}
 	visiting[f] = true
@@ -381,17 +381,16 @@ func (s *stdInstances) unretainedMono(f *stdFunc, visiting map[*stdFunc]bool) bo
 	return s.callsGenericSibling(f, visiting)
 }
 
-// stdIterResultWhy is the why of a monomorphic std function whose result
-// is an `Iter<T>` (`Reader.lines`). An Iter value has no shared lowering,
-// as an Iter parameter has none, so the cache retains no such body and a
-// program builds it as an instance with no arguments
-// (stdUnretainedMonoBody), where the adapters it composes are the
-// builder's own.
-const stdIterResultWhy = "stdlib function whose result is an Iter"
+// stdIterSigWhy is the why of a monomorphic std function a parameter or
+// the result of which is an `Iter<T>` (`Reader.lines`, `Writer.write_all`).
+// An Iter value has no shared lowering, so the cache retains no such body
+// and a program builds it as an instance with no arguments
+// (stdUnretainedMonoBody), where the Iter is the builder's own sequence.
+const stdIterSigWhy = "stdlib function whose signature names an Iter"
 
-// returnsIter reports a function whose declared result is an `Iter<T>`.
-func returnsIter(fd *ast.FuncDef) bool {
-	g, ok := fd.ReturnTypeExpr.(*ast.GenericType)
+// isIterType reports a type written `Iter<T>`.
+func isIterType(t ast.TypeExpr) bool {
+	g, ok := t.(*ast.GenericType)
 	return ok && g.Name == "Iter"
 }
 
@@ -888,12 +887,12 @@ func (bl *irScalarBuilder) stdBareGenericFileFunc(id *ast.Ident) *stdFunc {
 
 // stdModuleInstFunc is the function `recv.name` of a std module that a
 // program instantiates for itself: a generic template, or a monomorphic
-// function whose result is an Iter (`io.lines()`, stdIterResultWhy).
+// function whose signature names an Iter (`io.lines()`, stdIterSigWhy).
 func stdModuleInstFunc(v *stdModuleView, recv, name string) *stdFunc {
 	if f := stdModuleGenericTemplate(v, recv, name); f != nil {
 		return f
 	}
-	if f := stdModuleMonoFunc(v, recv, name); f != nil && f.why == stdIterResultWhy {
+	if f := stdModuleMonoFunc(v, recv, name); f != nil && f.why == stdIterSigWhy {
 		return f
 	}
 	return nil

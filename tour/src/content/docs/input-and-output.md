@@ -73,6 +73,11 @@ fn main() -> Result<Unit, Error> {
 In a terminal both lines appear, but `nomi run report.nomi > /dev/null`
 shows only the second. This page shows both streams in one box.
 
+A test checks what such a function writes with `Writer.collect(fn w ->
+report(w, 3))`, which hands it a writer into memory and returns the bytes.
+[`Writer.from_fn`](/reference/io/#writer) hands each write to a function
+of yours instead.
+
 ## Reading input
 
 `io.read_line` reads one line of standard input, without its newline. It

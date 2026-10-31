@@ -1760,6 +1760,7 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 }
 
 func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Param, ret ast.TypeExpr, pub, generic, blocked bool, fd *ast.FuncDef, anchors stdAnchors) *stdCandidate {
+	iterSig := false
 	f := &stdFunc{
 		key:      stdKey(module, recv, ifaceKey, name),
 		ifaceKey: ifaceKey,
@@ -1788,7 +1789,11 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 		}
 		// kindInvalid: no-position — classifies a stdlib declaration into f.why; no Nomi position.
 		if k == kindInvalid {
-			blocked = true
+			if fd != nil && fd.Body != nil && isIterType(p.TypeAnnotation) {
+				iterSig = true
+			} else {
+				blocked = true
+			}
 		}
 		// A DEFAULT is counted, not folded into `blocked`: a default says
 		// nothing about the SIGNATURE. `stdcalendar.DateTime.in_zone` projects
@@ -1809,13 +1814,12 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 		}
 	}
 	f.arityMin = len(params)
-	iterResult := false
 	if ret != nil {
 		f.result = stdTypeKind(ret, anchors)
 		// kindInvalid: no-position — classifies a stdlib declaration into f.why; no Nomi position.
 		if f.result == kindInvalid {
-			if fd != nil && fd.Body != nil && returnsIter(fd) && !blocked {
-				iterResult = true
+			if fd != nil && fd.Body != nil && isIterType(ret) {
+				iterSig = true
 			} else {
 				blocked = true
 			}
@@ -1835,8 +1839,8 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 		f.why = "stdlib generic function"
 	case blocked:
 		f.why = "stdlib function outside the scalar subset"
-	case iterResult:
-		f.why = stdIterResultWhy
+	case iterSig:
+		f.why = stdIterSigWhy
 	case fd == nil && defaulted > 0:
 		// A `host fn` whose declared default THIS BUILDER MAY NOT READ, and the
 		// reason is which side owns the value.

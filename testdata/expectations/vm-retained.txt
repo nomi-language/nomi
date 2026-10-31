@@ -33,6 +33,7 @@
 01-foundations/redeclarations/test_helpers.nomi:hover_signature	ran
 01-foundations/standard_streams/streams.nomi:main	ran
 01-foundations/standard_streams/streams.nomi:main failure	ran
+01-foundations/writer_fn_test.nomi:text	ran
 02-testing/assert_refute_test.nomi:fails_assertion	ran
 02-testing/assert_refute_test.nomi:fails_check	ran
 02-testing/assertable_test.nomi:EqualsAssertion.failure	ran

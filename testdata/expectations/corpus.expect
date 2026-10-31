@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 636
-declared-cases 3666
+records 637
+declared-cases 3675
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -195,6 +195,21 @@ T ok <root>/tests/01-foundations/triple_quoted_strings_test.nomi :: triple-quote
 T ok <root>/tests/01-foundations/triple_quoted_strings_test.nomi :: triple-quoted strings can be empty
 T ok <root>/tests/01-foundations/triple_quoted_strings_test.nomi :: single-line triple-quoted bodies produce their body text
 T test result: ok. 8 passed, 0 failed
+T
+C 01-foundations/writer_fn_test.nomi
+E 0
+N 9
+H e462f781f29b86157f4f9be3ec10d36bc6872f89d5ec73184457903d218d8722
+T ok <root>/tests/01-foundations/writer_fn_test.nomi :: a buffered from_fn writer hands on what accumulated, on flush
+T ok <root>/tests/01-foundations/writer_fn_test.nomi :: an unbuffered from_fn writer hands on each write
+T ok <root>/tests/01-foundations/writer_fn_test.nomi :: close runs after the last bytes, and its error is close's
+T ok <root>/tests/01-foundations/writer_fn_test.nomi :: a failing write is the error of the operation that sends the bytes
+T ok <root>/tests/01-foundations/writer_fn_test.nomi :: a from_fn writer feeds another writer it holds
+T ok <root>/tests/01-foundations/writer_fn_test.nomi :: a from_fn writer inside io.capture prints into the capture
+T ok <root>/tests/01-foundations/writer_fn_test.nomi :: collect answers the body's value and the bytes, and closes the writer
+T ok <root>/tests/01-foundations/writer_fn_test.nomi :: write_all writes a sequence of chunks
+T ok <root>/tests/01-foundations/writer_fn_test.nomi :: write_all and write_lines stop at the first failure
+T test result: ok. 9 passed, 0 failed
 T
 C 02-testing/assert_refute_test.nomi
 E 0

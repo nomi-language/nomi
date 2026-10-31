@@ -9,6 +9,7 @@
 01-foundations/raw_strings_test.nomi
 01-foundations/shadowing_test.nomi
 01-foundations/triple_quoted_strings_test.nomi
+01-foundations/writer_fn_test.nomi
 02-testing/assert_refute_test.nomi
 02-testing/assertable_test.nomi
 02-testing/assertion_pattern_destructuring_test.nomi

@@ -744,9 +744,10 @@ func TestStdlibRefusalNamesAreDistinct(t *testing.T) {
 		"stdlib function without a body",
 		"stdlib function reaching the front end",
 		"stdlib generic function",
-		// A monomorphic function whose result is an Iter (`Reader.lines`):
-		// a program builds it for itself, as it builds a generic one.
-		"stdlib function whose result is an Iter",
+		// A monomorphic function whose signature names an Iter
+		// (`Reader.lines`): a program builds it for itself, as it builds a
+		// generic one.
+		"stdlib function whose signature names an Iter",
 		// A `host fn` carrying a declared parameter default. Kept apart from
 		// `stdlib host function` because the two are not the same amount of
 		// work in the same direction: that one is waiting on an rt symbol, and
