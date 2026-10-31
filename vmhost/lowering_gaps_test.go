@@ -128,17 +128,6 @@ fn main() {
 }
 `,
 	},
-	{
-		name: "gapContextStructLiteral",
-		fix: "checker: `#Context{}` builds a std/context `Context` outside `Context.root()` and " +
-			"`Context.with_*`; the checker should refuse the literal as it refuses one of an opaque type",
-		reason: "a struct literal: Context",
-		src: `fn main() {
-    c = #Context{}
-    dbg c
-}
-`,
-	},
 }
 
 // knownGapFor is the known gap every one of reasons matches, or nil.

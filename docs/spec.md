@@ -997,7 +997,10 @@ of a default, which only spares the caller from writing a value:
 A struct literal names each field: `#User{name: "Ada", age: 36}`. A field
 whose value is a binding of the same name may be punned: `#User{name, age}`
 is `#User{name: name, age: age}`, and punned and named fields mix. A struct
-has no positional construction.
+has no positional construction. The name must be a struct's (or a
+struct-shaped variant's, `#Shape.Rect{...}`): `#Context{}` is `` `Context` is
+a host type, not a struct, so a struct literal cannot build it ``, and an
+enum, a distinct type or an interface is the same error.
 
 A struct literal names each field at most once:
 `#User{name: "Al", name: "Bo"}` is

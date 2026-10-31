@@ -17663,10 +17663,18 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 
 	st, isStruct := resolved.(*StructType)
 	if !isStruct {
-		// The head resolved to something that is not a struct — a type alias
-		// onto a non-struct, an unbuilt type. There is no field shape to
-		// judge against, so walk the values for their own errors and hand
-		// back whatever it resolved to, as this branch always has.
+		// The head resolved to something that is not a struct: a host type
+		// (`#Context{}`), an enum, a distinct type, an interface, or an alias
+		// onto one. No literal builds it, so it is an error at the head. An
+		// unbuilt type (nil) reported its own error. Walk the values for
+		// their own errors either way.
+		if resolved != nil {
+			line, col := n.Line, n.Col
+			if simp, ok := n.TypeName.(*ast.SimpleType); ok {
+				line, col = simp.Line, simp.Col
+			}
+			c.errors = append(c.errors, nonStructLiteralError(resolved, line, col))
+		}
 		for _, f := range n.Fields {
 			c.checkNode(f.Value)
 		}
@@ -17695,6 +17703,27 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 	}
 
 	return c.checkStructLitAgainstStruct(n, st, false)
+}
+
+// nonStructLiteralError is the error for a struct literal whose head names t,
+// a type that is not a struct, with a hint at how a value of t is made.
+func nonStructLiteralError(t Type, line, col int) TypeError {
+	what, hint := "not a struct", ""
+	switch ty := t.(type) {
+	case *PrimitiveType:
+		what = "a host type"
+		hint = fmt.Sprintf("`%s` has no fields to fill in; its values come from its own functions or literals", ty)
+	case *EnumType:
+		what = "an enum"
+		hint = fmt.Sprintf("build one of its variants, as `#%s.Variant{...}` or `%s.Variant(...)`", ty.Name, ty.Name)
+	case *DistinctType:
+		what = "a distinct type"
+		hint = fmt.Sprintf("build one with `%s(...)`", ty.Name)
+	case *InterfaceType:
+		what = "an interface"
+	}
+	return TypeError{Line: line, Col: col,
+		Message: fmt.Sprintf("`%s` is %s, not a struct, so a struct literal cannot build it", t, what)}.WithHint(hint)
 }
 
 // findFieldType returns the declared type of the named field, or nil if absent.
