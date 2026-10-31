@@ -130,13 +130,18 @@ func renderModuleWithLinks(lib *std.StdLib, name string, globalLinks referenceLi
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "---\ntitle: std/%s\n---\n\n", name)
-	if intro := moduleDoc(name); intro != "" {
+	intro, guide := splitModuleDoc(moduleDoc(name))
+	if intro != "" {
 		b.WriteString(intro)
 		b.WriteString("\n\n")
 	}
 	fmt.Fprintf(&b, "Import with `import std/%s`.\n\n", name)
 	if summary := renderExportsSummary(name, entries); summary != "" {
 		b.WriteString(summary)
+	}
+	if guide != "" {
+		b.WriteString(guide)
+		b.WriteString("\n\n")
 	}
 	implLinks := samePageInterfaceMethodLinks(name, entries)
 	for ref, href := range globalLinks {
@@ -906,6 +911,25 @@ func moduleDoc(name string) string {
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+// splitModuleDoc splits a module's `//#` text at its first `## ` heading
+// outside a code fence: the text before it is the page's intro, above the
+// import line and the exports summary, and the rest is the module's guide,
+// whose sections come after the summary and before the API.
+func splitModuleDoc(doc string) (intro, guide string) {
+	lines := strings.Split(doc, "\n")
+	fence := false
+	for i, line := range lines {
+		if strings.HasPrefix(line, "```") {
+			fence = !fence
+			continue
+		}
+		if !fence && strings.HasPrefix(line, "## ") {
+			return strings.TrimSpace(strings.Join(lines[:i], "\n")), strings.TrimSpace(strings.Join(lines[i:], "\n"))
+		}
+	}
+	return strings.TrimSpace(doc), ""
 }
 
 func renderIndex(names []string) string {
