@@ -4709,8 +4709,24 @@ func (p *Parser) statementEnds() error {
 			return nil
 		}
 	}
+	if prev := p.tokens[p.pos-1]; prev.Type == token.IDENT && isStringStart(next.Type) {
+		// `date"2026"`: a typed literal whose tag is not a type name.
+		return errorAt(prev.Line, prev.Col,
+			"a typed literal starts with a type name, and `%s` is not one: a type name starts with a capital letter, as in `%s\"...\"`",
+			prev.Lexeme, strings.ToUpper(prev.Lexeme[:1])+prev.Lexeme[1:])
+	}
 	return errorAt(next.Line, next.Col, "unexpected %s right after the end of a statement", tokenShown(next))
 
+}
+
+// isStringStart reports whether a token of type t starts a string literal.
+func isStringStart(t token.TokenType) bool {
+	switch t {
+	case token.STRING_LITERAL, token.TRIPLE_STRING_LITERAL, token.RAW_STRING_LITERAL,
+		token.RAW_TRIPLE_STRING_LITERAL, token.STRING_START, token.TRIPLE_STRING_START:
+		return true
+	}
+	return false
 }
 
 // parseCase parses a case expression:

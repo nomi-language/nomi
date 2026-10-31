@@ -37,7 +37,6 @@ match each item above.
   - A value of a generic type held at an interface type argument, as in `y: Maybe<Display> = x` with `x: Maybe<Int>`, or a `List<Int>` passed as `List<Display>` (pinned as `gapCovariantTypeArgumentToAnInterface`). The spec says type arguments compare exactly, so the checker should reject it unless the language decides to allow it.
 - **Programs the checker accepts that trap on every run.** Float `%` traps with "modulo not supported on floats"; the spec says Float has no `%`. `Task.spawn` in a helper function called from a task body traps with "no enclosing concurrent block". Both should be checker errors.
 - **Distinct types take no type parameters.** `type Tagged<T> #(String, T)` is "type parameters on distinct `type Tagged` are not supported", though the spec's Generics section lists distinct types among the declarations that take them.
-- **`date"2026"`'s error is garbled.** A typed literal with a lowercase prefix that names no type reads "unexpected a string right after the end of a statement".
 
 ## Gaps in shipped features
 
