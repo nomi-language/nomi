@@ -162,6 +162,9 @@ func TestFieldDefault_TreeIsClean(t *testing.T) {
 	tmp := t.TempDir()
 	blockN := 0
 	err = filepath.WalkDir(tourRoot, func(path string, d os.DirEntry, err error) error {
+		if analysis.GeneratedTourPageForTest(path) {
+			return nil
+		}
 		if err != nil || d.IsDir() {
 			return err
 		}
@@ -675,6 +678,9 @@ func TestFieldDefault_CensusHasNoBlindPosition(t *testing.T) {
 	}
 	tourRoot := filepath.Join(root, "tour", "src", "content", "docs")
 	if err := filepath.WalkDir(tourRoot, func(path string, d os.DirEntry, err error) error {
+		if analysis.GeneratedTourPageForTest(path) {
+			return nil
+		}
 		if err != nil || d.IsDir() {
 			return err
 		}

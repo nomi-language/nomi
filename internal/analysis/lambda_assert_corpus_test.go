@@ -81,14 +81,8 @@ func TestNoAssertionsInsideLambdas(t *testing.T) {
 		if err != nil || info.IsDir() || !strings.HasSuffix(p, ".md") {
 			return nil
 		}
-		if strings.Contains(filepath.ToSlash(p), "/reference/") {
-			return nil // generated from stdlib sources, already swept above
-		}
-		if strings.Contains(filepath.ToSlash(p), "/content/docs/spec/") {
-			return nil // generated from docs/spec.md, whose examples the spec's own tests read
-		}
-		if strings.Contains(filepath.ToSlash(p), "/content/docs/writing/") {
-			return nil // generated from docs/style.md, whose examples are tested there
+		if GeneratedTourPageForTest(p) {
+			return nil // generated from std/, docs/spec.md or docs/style.md, swept at the source
 		}
 		data, readErr := os.ReadFile(p)
 		if readErr != nil {
