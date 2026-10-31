@@ -18,3 +18,27 @@ func TestStdModuleOf_NamesTheModuleOnEverySystem(t *testing.T) {
 		}
 	}
 }
+
+// The scans of a program's currency, skeleton and message literals find
+// std's modules by name, whichever system's path the stdlib was loaded
+// from: on Windows a built image carried no currency symbols and no
+// resolved date skeletons when they did not.
+func TestStdModule_FindsAStdModuleByAnySystemsPath(t *testing.T) {
+	for _, c := range []struct {
+		name, module string
+		want         bool
+	}{
+		{"std/money.nomi", MoneyModule, true},
+		{"/home/me/nomi/std/money.nomi", MoneyModule, true},
+		{`D:\a\nomi\nomi\std\money.nomi`, MoneyModule, true},
+		{`D:\a\nomi\nomi\std\calendar.nomi`, CalendarModule, true},
+		{`C:\work\std\message.nomi`, MessageModule, true},
+		{`D:\a\std\money_format.nomi`, MoneyModule, false},
+		{"/home/me/mystd/money.nomi", MoneyModule, false},
+		{"money.nomi", MoneyModule, false},
+	} {
+		if got := stdModule(c.name, c.module); got != c.want {
+			t.Errorf("stdModule(%q, %q) = %v, want %v", c.name, c.module, got, c.want)
+		}
+	}
+}
