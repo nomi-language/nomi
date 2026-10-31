@@ -7,8 +7,8 @@ needs no harness wiring: drop it in the right category. The numbers are only
 there to keep the categories in a stable sequence.
 
 How to write a test in Nomi (names, assertions, `subtests`, `io.replay`,
-groups) is in the style guide, [`docs/style.md`](../docs/style.md) §33 to
-§37. This file holds the corpus's own conventions.
+groups) is in the style guide, [`docs/style.md`](../docs/style.md) §40 to
+§45. This file holds the corpus's own conventions.
 
 ## File Shapes
 
@@ -118,7 +118,7 @@ ordinary values.
 **A test that exercises a syntactic form keeps that form**, even when a style
 rule would rewrite it. The pipe tests in `13-iterators-and-pipes/` keep
 value-seeded and single-stage pipes because the pipe is what they test. Apply
-the pipe rule (style §1) only where the pipe is incidental.
+the pipe rule (style §7) only where the pipe is incidental.
 
 ## Harnesses
 
