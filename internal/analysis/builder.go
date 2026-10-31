@@ -4200,7 +4200,7 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			//     injected `Maybe` is the explicit-is-better idiom, not an
 			//     error, and stdlib files must write it.
 			// Two user-written imports that bind one name to two different
-			// declarations are an error (spec §14 *Imports*): the first keeps
+			// declarations are an error (spec §14 *Import forms*): the first keeps
 			// the name. Binding the same declaration twice is left to the
 			// unused-import check.
 			if prior := scope.LookupLocal(bindName); prior != nil && real != nil && symbolCameFromImport(prior) &&

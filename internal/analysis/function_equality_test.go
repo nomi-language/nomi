@@ -11,7 +11,7 @@ import (
 // would compare a function-typed component, and a `where T: Equatable`
 // bound met by a function or a value holding one, are rejected; they used
 // to pass the checker and stop the program with "not supported yet" (spec
-// §8 *Equality*).
+// §5 *Equality*).
 func TestFunctionEquality_DerivesAndBoundsAreRejected(t *testing.T) {
 	bound := func(src string) []analysis.TypeError {
 		_, errs := checkSourceWithStdlib(src)

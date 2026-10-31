@@ -17670,7 +17670,7 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 		// onto one. No literal builds it, so it is an error at the head. An
 		// unbuilt type (nil) reported its own error. Walk the values for
 		// their own errors either way.
-		if resolved != nil {
+		if resolved != nil && !c.declaresStructNamed(n.TypeName) {
 			line, col := n.Line, n.Col
 			if simp, ok := n.TypeName.(*ast.SimpleType); ok {
 				line, col = simp.Line, simp.Col
@@ -17707,6 +17707,22 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 	return c.checkStructLitAgainstStruct(n, st, false)
 }
 
+// declaresStructNamed reports whether this file declares a struct under the
+// literal head te's name that lost the name to another declaration (a
+// reserved name such as `Debug`), which is reported at the struct already.
+func (c *checker) declaresStructNamed(te ast.TypeExpr) bool {
+	simp, ok := te.(*ast.SimpleType)
+	if !ok {
+		return false
+	}
+	for _, node := range c.fileNodes {
+		if sd, isStruct := node.(*ast.StructDef); isStruct && sd.Name == simp.Name {
+			return true
+		}
+	}
+	return false
+}
+
 // nonStructLiteralError is the error for a struct literal whose head names t,
 // a type that is not a struct, with a hint at how a value of t is made.
 func nonStructLiteralError(t Type, line, col int) TypeError {
@@ -17721,6 +17737,9 @@ func nonStructLiteralError(t Type, line, col int) TypeError {
 	case *DistinctType:
 		what = "a distinct type"
 		hint = fmt.Sprintf("build one with `%s(...)`", ty.Name)
+		if distinctInnerOf(ty) == nil {
+			hint = fmt.Sprintf("a zero-sized type's one value is its name: write `%s`", ty.Name)
+		}
 	case *InterfaceType:
 		what = "an interface"
 	}

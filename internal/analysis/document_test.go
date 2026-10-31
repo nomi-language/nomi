@@ -509,7 +509,7 @@ pub struct Effects {
   logger: Logger
 }
 
-pub fn prod() -> Effects { #Effects{logger: #ProdLogger{}} }
+pub fn prod() -> Effects { #Effects{logger: ProdLogger} }
 `)
 
 	dm := NewDocumentManager()
