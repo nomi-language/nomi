@@ -59,9 +59,7 @@ from [`Multiply`](/reference/multiply/) and `/` from
 types can implement them too, when an operator is the clearest way to write
 the operation.
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - `%` takes the sign of the dividend: `-7 / 3` is `-2` and `-7 % 3` is
   `-1`. [`Int.modulo`](/reference/int/#intmodulo) is the floored form:
   `Int.modulo(-7, 3)` is `2`.
@@ -76,8 +74,7 @@ the operation.
 Spec: [Integer division and remainder](/spec/expressions/#integer-division-and-remainder),
 [Integer arithmetic is exact](/spec/expressions/#integer-arithmetic-is-exact),
 [No Implicit Conversion](/spec/type-relations/#no-implicit-conversion).
-
-</details>
+:::
 
 ## Number literal forms
 
@@ -129,9 +126,7 @@ the difference you accept: `Float.equal_within(0.1 + 0.2, 0.3, 1e-9)` is
 program: `1.0 / 0.0` is `+Inf`, and `0.0 / 0.0` is NaN, which
 [`Float.is_nan`](/reference/float/#floatis_nan) detects.
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 NaN compares three ways, chosen so maps, sorting and patterns behave:
 
 - `==` is reflexive: `nan == nan` is `True`, so a NaN map key is found
@@ -146,8 +141,7 @@ shows in display but not in equality: `1.50d == 1.5d`.
 Spec: [Float Special Values](/spec/types/#float-special-values),
 [NaN and the three comparison behaviours](/spec/type-relations/#nan-and-the-three-comparison-behaviours),
 [Decimal arithmetic](/spec/expressions/#decimal-arithmetic).
-
-</details>
+:::
 
 [`Decimal`](/reference/decimal/) stores numbers in base 10 and adds them
 exactly. Use it when a rounding error would be a bug, as with money. A
@@ -347,9 +341,7 @@ more than one Unicode form, and two such strings are not equal. Before
 comparing text from different sources, put both in the same form with
 [`String.normalize`](/reference/strings/#stringnormalize).
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - A grapheme can be many code points. The family emoji `👨‍👩‍👧` is one
   grapheme of five code points, so `String.length` counts it as 1.
 - Ordering compares bytes too, which is code point order. For the order a
@@ -360,8 +352,7 @@ comparing text from different sources, put both in the same form with
 
 Spec: [Strings](/spec/types/#strings),
 [Codepoint literals](/spec/literals/#codepoint-literals).
-
-</details>
+:::
 
 ## Binary data with `Bytes`
 
@@ -403,9 +394,7 @@ need the number. An integer literal where a `Byte` is expected is one, so
 `[0x67, 0x6F, 0x3A]` above is the bytes of `go:`, and a literal outside 0
 to 255 there is a compile error.
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - Only the literal takes its type from where it stands. `n = 0x81` is an
   `Int`, and `b: Byte = n` is `type mismatch: expected Byte, got Int`.
 - In a comparison or a bitwise operator, a literal takes `Byte` from the
@@ -413,8 +402,7 @@ to 255 there is a compile error.
 - A `Byte` pattern is a literal too: `0x00 -> "nul"`.
 
 Spec: [Byte literals](/spec/literals/#byte-literals).
-
-</details>
+:::
 
 ## Triple-quoted strings
 
@@ -476,9 +464,7 @@ A string in backticks is raw. Backslashes and `${...}` are kept as written.
 Use it for text that contains those characters. A raw string can span
 several lines, and its shared indentation is removed the same way.
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - A raw string has no escapes at all, so it can't hold a backtick: the
   first backtick ends it.
 - A triple-quoted string reads no escapes either, except `\${`, but it
@@ -491,8 +477,7 @@ several lines, and its shared indentation is removed the same way.
 
 Spec: [Raw strings](/spec/literals/#raw-strings),
 [Triple-quoted strings](/spec/literals/#triple-quoted-strings).
-
-</details>
+:::
 
 ## Regular expressions
 

@@ -317,9 +317,7 @@ fn main() -> Result<Unit, Error> {
 
 The output changes each time, because it reads the real clock.
 
-<details>
-<summary>Details: where to look next</summary>
-
+:::note[Where to look next]
 - [`std/calendar`](/reference/calendar/) has every calendar type and
   function: weekdays, the periods, parsing ISO 8601 text and each type's
   conversions.
@@ -327,5 +325,4 @@ The output changes each time, because it reads the real clock.
   [`std/duration`](/reference/duration/) hold the machine clock's types.
 - A built program carries the IANA time zone data, so it needs none from
   the system it runs on ([A program's locale data](/tooling/building/#a-programs-locale-data)).
-
-</details>
+:::

@@ -174,9 +174,7 @@ and `reduce` keeps the total as it was.
 output. In `filter`, `break True` keeps this element and `break False` drops
 it.
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - Only these functions' callbacks take `break` and `continue`: `Iter.map`,
   `scan`, `filter`, `take_while`, `drop_while`, `flat_map`, `iterate`,
   `reduce`, `map_reduce`, `each`, `find`, `any`, `all`, `Iter.loop`, and
@@ -191,8 +189,7 @@ it.
 
 Spec: [Callbacks that take `break` and `continue`](/spec/iteration/#callbacks-that-take-break-and-continue),
 [`break` and `continue`](/spec/statements-and-control-flow/#break-and-continue).
-
-</details>
+:::
 
 ## Helper functions that `break` or `continue`
 
@@ -333,9 +330,7 @@ A lambda can't return from the function it is written in. To stop a whole
 iteration because of something a callback saw, `break` from the callback and
 check the result afterwards.
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - A `return` in a nested `fn` or a `concurrent` block also belongs to that
   inner boundary.
 - A bare `return` as the last statement does nothing, and is an error:
@@ -345,8 +340,7 @@ check the result afterwards.
   `break`.
 
 Spec: [Returning](/spec/functions-and-closures/#returning).
-
-</details>
+:::
 
 ## Recursion and tail calls
 
@@ -390,9 +384,7 @@ that, but a call like it that walks 200,000 steps would.
 For a loop over a collection, the `Iter` functions are still the first
 choice. Recursion is for steps that `Iter` doesn't describe well.
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - A tail call is the last expression of a body, either branch of an `if`
   or any arm of a `case` in tail position, the last stage of a pipe, the
   operand of `return`, and the right side of `and` and `or`.
@@ -418,8 +410,7 @@ fn down(n: Int) -> Int {
 
 Spec: [Tail-call optimization](/spec/functions-and-closures/#tail-call-optimization),
 [Recursion depth](/spec/functions-and-closures/#recursion-depth).
-
-</details>
+:::
 
 :::note[Continue or dig deeper]
 The tour moves on to [**Structs, Enums, Distinct Types**](/structs-enums-distinct/),

@@ -74,9 +74,7 @@ keeps each value apart from the SQL as a query parameter, so a value can
 never change what a query does. The [Databases](/databases/#parameters)
 chapter shows it.
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - The impl chooses what a `${...}` slot must hold. `Fragment<String>`
   takes only `String` values; a slot of another type is an error at the
   slot. An interface such as `Display` takes any implementor.
@@ -92,8 +90,7 @@ chapter shows it.
 Spec: [Typed literals](/spec/typed-literals-and-keyword-declarations/#typed-literals),
 [Desugaring](/spec/typed-literals-and-keyword-declarations/#desugaring),
 [Typed literal forms](/spec/literals/#typed-literal-forms).
-
-</details>
+:::
 
 ## Any type can be the prefix
 
@@ -194,9 +191,7 @@ If `from_fragments` cannot fail, as with `Html` and `Box` above, the compiler
 doesn't run it. The literal is built each time it is reached, and both kinds
 of quote give the same type.
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - A `?` after a checked backtick literal is an error, since the literal is
   the value, not a `Result`. The hint says to remove the `?`.
 - The compile error shows the `Err` through its `Display`, or its `Debug`
@@ -207,8 +202,7 @@ of quote give the same type.
   `${...}` can't know its groups, so its captures come back as a list.
 
 Spec: [Raw literals are checked at compile time](/spec/typed-literals-and-keyword-declarations/#raw-literals-are-checked-at-compile-time).
-
-</details>
+:::
 
 [Scalars & Strings](/scalars-and-strings/#regular-expressions) shows what
 you can do with a `Regex`: find, split, replace and read capture groups.

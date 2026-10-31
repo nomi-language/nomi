@@ -178,17 +178,14 @@ error: enums.choices:1: `Small` is not a snake_case word
 The tool's `main` returns an `Err`, which `nomi tool` prints after
 `error: `, as `nomi run` does.
 
-<details>
-<summary>Details: running tools</summary>
-
+:::note[Running tools]
 - A tool is any file in a module's `tools/` directory with a `fn main`. It
   needs no entry in `nomi.toml`.
 - The words after the tool's name are its `startup.args`, as the second
   tool below reads `--check`.
 - [The `nomi` command](/tooling/commands/#the-nomi-command) lists
   `nomi tool` with the other commands.
-
-</details>
+:::
 
 ## Keeping generated files current
 

@@ -34,9 +34,7 @@ dbg line 12: 5 |> add(3) = 8
 When the call takes more arguments, you write the rest in the parentheses.
 `5 |> add(3)` is `add(5, 3)`.
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - A stage is a call. `5 |> double` is
   ``a pipe stage is a call: write `double()` ``, since a name without
   parentheses is a function value.
@@ -49,8 +47,7 @@ When the call takes more arguments, you write the rest in the parentheses.
 
 Spec: [Pipes](/spec/expressions/#pipes),
 [Keyword stages](/spec/expressions/#keyword-stages).
-
-</details>
+:::
 
 A longer pipeline puts one stage on each line:
 
@@ -152,9 +149,7 @@ what it returns. Use it for a small step that no named function does. The
 lambda's body ends at the next `|>`, so the stages after it are still part
 of the pipeline.
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - A `then` capture may use `&1` more than once, positional or named. The
   piped value is computed once: `3 |> then &add(&1, b: &1)` is 6.
 - A second parameter is an error: the stage passes one value.
@@ -173,8 +168,7 @@ fn main() {
 ```
 
 Spec: [The `then` stage](/spec/expressions/#the-then-stage).
-
-</details>
+:::
 
 ## The `tap` stage
 
@@ -205,9 +199,7 @@ and suggests `then`, because `tap` would throw that value away. To look at a
 value while debugging, a bare `dbg` stage is shorter. Use `tap` for effects
 the program keeps.
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - A `tap` body may end in `dbg`, as a `Unit` function body may.
 - A `?` inside the lambda exits the lambda, so its result is a `Result` or
   `Maybe`, not `Unit`, and the stage is rejected.
@@ -215,8 +207,7 @@ the program keeps.
   the `?` to propagate. Use `then?`.
 
 Spec: [The `tap` stage](/spec/expressions/#the-tap-stage).
-
-</details>
+:::
 
 ## Other stages
 

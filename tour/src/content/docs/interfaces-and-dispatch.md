@@ -126,9 +126,7 @@ To sum up the rule for every call:
 - A bare name such as `speak` means a function or binding in the current
   file. It never finds an interface function by itself.
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - When a type implements two interfaces that both declare `speak`,
   `Dog.speak(rex)` is ambiguous and an error. Write `Speech.speak(rex)` or
   the other interface's name.
@@ -142,8 +140,7 @@ To sum up the rule for every call:
 
 Spec: [Function Name Collisions](/spec/interfaces-implementations-and-derive/#function-name-collisions),
 [Matching an impl to its interface](/spec/interfaces-implementations-and-derive/#matching-an-impl-to-its-interface).
-
-</details>
+:::
 
 ## Default functions
 
@@ -207,9 +204,7 @@ Inside a default, a bare call such as `label(value)` calls another function of
 the same interface. Inside an `impl` block, you can likewise call the block's
 other functions by their bare names. Everywhere else, write the qualifier.
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - Writing a default that is not `open` in an impl is an error:
   `` 'shout' is a final default on interface 'F'; mark it `open` on the interface to allow overriding ``.
 - An interface whose functions all have defaults is implemented with an
@@ -222,8 +217,7 @@ other functions by their bare names. Everywhere else, write the qualifier.
 
 Spec: [Item kinds](/spec/interfaces-implementations-and-derive/#item-kinds),
 [Implementations](/spec/interfaces-implementations-and-derive/#implementations).
-
-</details>
+:::
 
 ### Defaults that need another interface
 
@@ -325,9 +319,7 @@ That's why `dbg` has worked on everything in the tour so far.
 To show a type differently, write `impl Debug for Type { ... }`. Your impl is
 used in place of the automatic one.
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - An `opaque` type shows only its name, `<opaque Token>`, so `dbg` never
   reveals what the type hides. Its own file can derive or write `Debug` to
   show more.
@@ -339,8 +331,7 @@ used in place of the automatic one.
   call itself forever and is a compile error.
 
 Spec: [Display and Debug](/spec/interfaces-implementations-and-derive/#display-and-debug).
-
-</details>
+:::
 
 ## Opting in to `Display`
 
@@ -511,9 +502,7 @@ From the arguments, `L` is `Day` and `R` is `Days`. The only matching impl is
 `impl Add<Days, Day> for Day`, so Nomi works out that `Out` is `Day`. The call
 doesn't have to say so.
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - The bitwise operators dispatch the same way: `&&&` through `BitwiseAnd`,
   `|||` through `BitwiseOr`, and so on.
 - `%` has no interface. It works on `Int` only, and a type of your own
@@ -528,8 +517,7 @@ doesn't have to say so.
 
 Spec: [Operators through interfaces](/spec/expressions/#operators-through-interfaces),
 [Bitwise operators](/spec/expressions/#bitwise-operators).
-
-</details>
+:::
 
 ## Deriving impls
 
@@ -706,9 +694,7 @@ fn main() {
 dbg line 11: Coin.variants() = [Penny, Nickel, Dime, Quarter]
 -->
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - A derive sits in the same file as its type.
 - Each field's type must implement the interface. `derive Hashable for
   Outer` with a field of type `Inner` needs `Inner` to implement `Hashable`
@@ -726,8 +712,7 @@ dbg line 11: Coin.variants() = [Penny, Nickel, Dime, Quarter]
 
 Spec: [Derive](/spec/interfaces-implementations-and-derive/#derive),
 [Derivable interfaces](/spec/interfaces-implementations-and-derive/#derivable-interfaces).
-
-</details>
+:::
 
 :::note[Continue or dig deeper]
 The next chapter is [Modules & Imports](/modules-and-imports/), which covers
@@ -818,9 +803,7 @@ Where an impl may be written is the orphan rule: it must be in the module that
 declares the interface or the type, with one exception for type arguments.
 [Modules & Imports](/modules-and-imports/#the-orphan-rule) explains it.
 
-<details>
-<summary>Details</summary>
-
+:::note[Details]
 - Each impl of a generic interface for one type writes its type arguments
   in its header: `impl Holds<Int> for Box`, `impl Holds<String> for Box`.
 - Two impls may not overlap. A generic `impl Holds<T> for Wrap<T>` covers
@@ -856,8 +839,7 @@ impl Holds<String> for Box {
 
 Spec: [Several instantiations for one type](/spec/interfaces-implementations-and-derive/#several-instantiations-for-one-type),
 [Foreign Types](/spec/interfaces-implementations-and-derive/#foreign-types).
-
-</details>
+:::
 
 ### Why not structural field matching?
 

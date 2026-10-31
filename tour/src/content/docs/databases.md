@@ -254,9 +254,7 @@ A transaction is a `Conn` too, so anything that takes a connection runs
 inside one. `sql.transaction` on a transaction starts a savepoint inside it,
 so a failure there undoes only the inner part.
 
-<details>
-<summary>Details: testing direct SQL</summary>
-
+:::note[Testing direct SQL]
 - Open a database with `sqlite.memory()` in each test, so no test sees
   another's rows.
 - To test code with no database at all, [`Fake`](/reference/sql_testing/)
@@ -265,8 +263,7 @@ so a failure there undoes only the inner part.
   statements took effect (`Fake.log`, `Fake.committed`).
 - [`std/sql`](/reference/sql/) lists every `sql.Error` variant and what
   `Row.get` can read.
-
-</details>
+:::
 
 ## Checked SQL with sqlkit
 
@@ -750,9 +747,7 @@ test result: ok. 3 passed, 0 failed
 A query function takes any `Conn`, so it runs inside a
 [transaction](#transactions) as a direct statement does.
 
-<details>
-<summary>Details: what sqlkit checks, and more</summary>
-
+:::note[What sqlkit checks, and more]
 The [sqlkit manual](https://github.com/nomi-language/nomi/tree/main/lib/sql/sqlkit#readme)
 covers what the chapter leaves out:
 
@@ -769,5 +764,4 @@ covers what the chapter leaves out:
 [`lib/sql/examples/shop`](https://github.com/nomi-language/nomi/tree/main/lib/sql/examples/shop)
 is a larger shop with more queries, transactions over queries and eleven
 tests.
-
-</details>
+:::
