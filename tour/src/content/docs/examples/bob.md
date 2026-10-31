@@ -32,7 +32,7 @@ pub fn response(remark: String) -> String {
 import bob.response
 
 test "bob's responses" {
-    cases = [
+    [
         #("asking a question", "Does this cryogenic chamber make me look fat?", "Sure."),
         #("shouting", "WATCH OUT!", "Whoa, chill out!"),
         #("forceful question", "WHAT'S GOING ON?", "Calm down, I know what I'm doing!"),
@@ -76,8 +76,7 @@ test "bob's responses" {
             "Whatever.",
         ),
     ]
-
-    subtests cases, #(description, remark, expected), description {
+    |> subtests #(description, remark, expected), description {
         assert response(remark) == expected
     }
 }

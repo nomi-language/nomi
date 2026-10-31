@@ -2549,13 +2549,13 @@ exercism/gigasecond/gigasecond_test.nomi:literal Date`1977-06-13` at 11:13 failu
 exercism/gigasecond/gigasecond_test.nomi:literal Date`2011-04-25` at 8:46 failure	ran
 exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`1991-03-27T01:46:40` at 17:13 failure	ran
 exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2009-02-19T01:46:40` at 12:13 failure	ran
-exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2015-01-24T22:00:00` at 30:13 failure	ran
-exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2015-01-24T23:59:59` at 35:13 failure	ran
-exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2015-01-24T23:59:59` at 46:14 failure	ran
-exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2015-01-24T23:59:59` at 49:22 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2015-01-24T22:00:00` at 29:13 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2015-01-24T23:59:59` at 34:13 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2015-01-24T23:59:59` at 44:14 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2015-01-24T23:59:59` at 47:22 failure	ran
 exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2043-01-01T01:46:40` at 8:64 failure	ran
-exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2046-10-02T23:46:40` at 31:13 failure	ran
-exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2046-10-03T01:46:39` at 36:13 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2046-10-02T23:46:40` at 30:13 failure	ran
+exercism/gigasecond/gigasecond_test.nomi:literal NaiveDateTime`2046-10-03T01:46:39` at 35:13 failure	ran
 exercism/go-counting/go_counting.nomi:Owner.equal	ran
 exercism/go-counting/go_counting.nomi:Owner.inspect	ran
 exercism/go-counting/go_counting.nomi:Territories.inspect	ran
@@ -3259,7 +3259,7 @@ exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2008-
 exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2011-05-19T08:30:00` at 52:13 failure	ran
 exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2011-05-22T20:00:00` at 54:13 failure	ran
 exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2012-02-13T09:00:00` at 10:13 failure	ran
-exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2012-02-13T09:00:00` at 118:21 failure	ran
+exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2012-02-13T09:00:00` at 117:21 failure	ran
 exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2012-02-13T11:00:00` at 12:13 failure	ran
 exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2013-11-21T15:30:00` at 76:13 failure	ran
 exercism/swift-scheduling/swift_scheduling_test.nomi:literal NaiveDateTime`2014-11-03T08:00:00` at 78:13 failure	ran

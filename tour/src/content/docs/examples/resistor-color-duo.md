@@ -58,7 +58,7 @@ import {
 }
 
 test "value" {
-    cases = [
+    [
         #("Brown and black", [Color.Brown, .Black], 10),
         #("Blue and grey", [.Blue, .Grey], 68),
         #("Yellow and violet", [.Yellow, .Violet], 47),
@@ -67,8 +67,7 @@ test "value" {
         #("Ignore additional colors", [.Green, .Brown, .Orange], 51),
         #("Black and brown, one-digit", [.Black, .Brown], 1),
     ]
-
-    subtests cases, #(description, bands, expected), description {
+    |> subtests #(description, bands, expected), description {
         assert resistor_color_duo.value(bands) == Some(expected)
     }
 }

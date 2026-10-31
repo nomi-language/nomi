@@ -70,7 +70,7 @@ import {
 }
 
 test "meetup" {
-    cases = [
+    [
         #(
             "when teenth Monday is the 13th, the first day of the teenth week",
             2013,
@@ -783,8 +783,7 @@ test "meetup" {
             Date`2012-12-07`,
         ),
     ]
-
-    subtests cases, #(description, year, month, week, weekday, expected), description {
+    |> subtests #(description, year, month, week, weekday, expected), description {
         assert meetup.meetup(year, month, week, weekday) == expected
     }
 }

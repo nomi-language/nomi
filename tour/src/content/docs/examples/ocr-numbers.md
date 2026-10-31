@@ -69,7 +69,7 @@ fn glyphs(rows: List<String>) -> List<String> {
 import ocr_numbers.{self, Error}
 
 test "convert" {
-    cases = [
+    [
         #(
             "Recognizes 0",
             [
@@ -248,8 +248,7 @@ test "convert" {
             Ok("123,456,789"),
         ),
     ]
-
-    subtests cases, #(description, rows, expected), description {
+    |> subtests #(description, rows, expected), description {
         assert ocr_numbers.convert(rows) == expected
     }
 }

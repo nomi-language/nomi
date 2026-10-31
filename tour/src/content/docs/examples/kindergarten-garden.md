@@ -103,7 +103,7 @@ import kindergarten_garden.{Garden, Plant, Student}
 
 group "partial garden" {
     test "plants" {
-        cases = [
+        [
             #(
                 "garden with single student",
                 "RC\nGG",
@@ -123,8 +123,7 @@ group "partial garden" {
                 [.Clover, .Grass, .Radishes, .Clover],
             ),
         ]
-
-        subtests cases, #(description, diagram, student, expected), description {
+        |> subtests #(description, diagram, student, expected), description {
             assert Some(garden) = Garden.parse(diagram)
 
             assert Garden.plants(garden, student) == expected
@@ -134,12 +133,11 @@ group "partial garden" {
     test "multiple students for the same garden with three students" {
         garden = Garden.parse("VVCCGG\nVVCCGG")?
 
-        cases = [
+        [
             #("second student's garden", Student.Bob, [Plant.Clover, .Clover, .Clover, .Clover]),
             #("third student's garden", .Charlie, [.Grass, .Grass, .Grass, .Grass]),
         ]
-
-        subtests cases, #(description, student, expected), description {
+        |> subtests #(description, student, expected), description {
             assert Garden.plants(garden, student) == expected
         }
     }
@@ -148,7 +146,7 @@ group "partial garden" {
 test "full garden" {
     garden = Garden.parse("VRCGVVRVCGGCCGVRGCVCGCGV\nVRCCCGCRRGVCGCRVVCVGCGCV")?
 
-    cases = [
+    [
         #(
             "for Alice, first student's garden",
             Student.Alice,
@@ -170,8 +168,7 @@ test "full garden" {
         ),
         #("for Larry, last student's garden", .Larry, [.Grass, .Violets, .Clover, .Violets]),
     ]
-
-    subtests cases, #(description, student, expected), description {
+    |> subtests #(description, student, expected), description {
         assert Garden.plants(garden, student) == expected
     }
 }

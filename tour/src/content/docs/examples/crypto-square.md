@@ -58,7 +58,7 @@ fn width(length: Int) -> Int {
 import crypto_square
 
 test "crypto square" {
-    cases = [
+    [
         #("empty plaintext results in an empty ciphertext", "", ""),
         #("normalization results in empty plaintext", "... --- ...", ""),
         #("Lowercase", "A", "a"),
@@ -80,8 +80,7 @@ test "crypto square" {
             "imtgdvs fearwer mayoogo anouuio ntnnlvt wttddes aohghn  sseoau ",
         ),
     ]
-
-    subtests cases, #(description, plaintext, expected), description {
+    |> subtests #(description, plaintext, expected), description {
         assert crypto_square.ciphertext(plaintext) == expected
     }
 }
