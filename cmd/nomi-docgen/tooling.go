@@ -11,8 +11,10 @@ package main
 // running-tests.md, served at /tooling/running-tests/), its headings move
 // one level up, `spec §N *Heading*` links the Specification page, a link
 // into the document (`#anchor`) goes to the page its heading landed on, and
-// a link to another file in the repository goes to GitHub. The pages are
-// generated and gitignored (scripts/build-tour-wasm.sh writes them).
+// a link to another file in the repository goes to GitHub. docs/install.md,
+// beside it, is the section's first page, /tooling/install/, whole. The
+// pages are generated and gitignored (scripts/build-tour-wasm.sh writes
+// them).
 
 import (
 	"encoding/json"
@@ -38,14 +40,19 @@ func toolingPages(toolingPath, specPath string) (map[string]string, []string, er
 		Label string `json:"label"`
 		Link  string `json:"link"`
 	}
-	pages := map[string]string{}
-	sidebar := []item{{"Overview", toolingSite}}
+	install, err := installPage(filepath.Join(filepath.Dir(toolingPath), "install.md"), specPath)
+	if err != nil {
+		return nil, nil, err
+	}
+	pages := map[string]string{installSlug + ".md": install.page}
+	sidebar := []item{{"Overview", toolingSite}, {install.title, toolingSite + installSlug + "/"}}
 	var index strings.Builder
 	index.WriteString("---\ntitle: Tooling\n")
 	index.WriteString("description: \"The nomi command and its flags, nomi.toml, modules and dependencies, the test runner, builds, Go bindings, environment variables and editor support.\"\n---\n\n")
 	fmt.Fprintf(&index, "<!-- Generated from docs/tooling.md by `%s`. Do not edit. -->\n\n", toolingGenerateCommand)
 	index.WriteString(doc.render(doc.preamble, nil))
-	index.WriteString("\nThese pages are generated from [`docs/tooling.md`](" + styleRepo + "docs/tooling.md) in the repository.\n")
+	index.WriteString("\nThese pages are generated from [`docs/tooling.md`](" + styleRepo + "docs/tooling.md) and [`docs/install.md`](" + styleRepo + "docs/install.md) in the repository.\n")
+	fmt.Fprintf(&index, "\n## [%s](%s%s/)\n", install.title, toolingSite, installSlug)
 	for _, t := range doc.topics {
 		sections := toolingSections(t)
 		var page strings.Builder
@@ -75,7 +82,40 @@ func toolingPages(toolingPath, specPath string) (map[string]string, []string, er
 		return nil, nil, err
 	}
 	pages[sidebarFile] = string(side) + "\n"
-	return pages, append(doc.unresolved, doc.spec.unresolved...), nil
+	unresolved := append(doc.unresolved, doc.spec.unresolved...)
+	return pages, append(unresolved, install.unresolved...), nil
+}
+
+// installSlug is docs/install.md's page in the section.
+const installSlug = "install"
+
+type renderedInstall struct {
+	title      string // the document's `# ` title
+	page       string
+	unresolved []string
+}
+
+// installPage renders docs/install.md as one page: its `## ` headings stay
+// headings of the page, under the title its `# ` heading gives.
+func installPage(installPath, specPath string) (renderedInstall, error) {
+	data, err := os.ReadFile(installPath)
+	if err != nil {
+		return renderedInstall{}, err
+	}
+	title, _, _ := strings.Cut(string(data), "\n")
+	title = strings.TrimSpace(strings.TrimPrefix(title, "# "))
+	doc, err := readGuide(installPath, specPath, &styleDoc{site: toolingSite, file: "install.md"})
+	if err != nil {
+		return renderedInstall{}, err
+	}
+	var page strings.Builder
+	fmt.Fprintf(&page, "---\ntitle: %s\n---\n\n<!-- Generated from docs/install.md by `%s`. Do not edit. -->\n\n", yamlString(title), toolingGenerateCommand)
+	page.WriteString(doc.render(doc.preamble, nil))
+	for _, t := range doc.topics {
+		fmt.Fprintf(&page, "\n## %s\n\n", t.title)
+		page.WriteString(doc.render(t.body, nil))
+	}
+	return renderedInstall{title, page.String(), doc.unresolved}, nil
 }
 
 type toolingSection struct {

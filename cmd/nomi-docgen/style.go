@@ -266,6 +266,12 @@ func (d *styleDoc) rewriteLinks(line string, from *styleTopic) string {
 			if t, ok := d.docAnchors[anchor]; ok {
 				return "](" + t.link(from) + ")"
 			}
+		case file == "install.md":
+			out := toolingSite + installSlug + "/"
+			if anchor != "" {
+				out += "#" + anchor
+			}
+			return "](" + out + ")"
 		case (file == "style.md" || file == "tooling.md") && anchor == "":
 			if file == "style.md" {
 				return "](" + styleSite + ")"

@@ -59,6 +59,9 @@ the same for `nomi run`, `nomi check` and `nomi test`.
 
 ## Running Nomi
 
+[Installing Nomi](/tooling/install/) covers getting the `nomi` command.
+Then:
+
 ```console
 $ nomi run app.nomi           # run a program
 $ nomi run --watch app.nomi   # run it again on every save

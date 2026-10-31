@@ -138,3 +138,32 @@ func TestToolingPagesSplitTheDocument(t *testing.T) {
 		t.Errorf("the pages hold %d fewer fenced blocks with a language than the document's sections", fences)
 	}
 }
+
+// TestToolingPagesStartWithInstalling holds docs/install.md to its place as
+// the section's first page: in the sidebar right after the overview, on the
+// index, and with each of its sections.
+func TestToolingPagesStartWithInstalling(t *testing.T) {
+	pages, _, err := toolingPages(toolingPath, specPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, ok := pages[installSlug+".md"]
+	if !ok {
+		t.Fatalf("no tooling/%s.md", installSlug)
+	}
+	if !strings.HasPrefix(page, "---\ntitle: \"Installing Nomi\"\n") {
+		t.Errorf("tooling/%s.md does not open with docs/install.md's title:\n%s", installSlug, page[:min(len(page), 200)])
+	}
+	for _, heading := range []string{"\n## From source\n", "\n## Windows\n"} {
+		if !strings.Contains(page, heading) {
+			t.Errorf("tooling/%s.md has no %q", installSlug, strings.TrimSpace(heading))
+		}
+	}
+	side := pages[sidebarFile]
+	if first, second := strings.Index(side, `"link": "`+toolingSite+`"`), strings.Index(side, `"link": "`+toolingSite+installSlug+`/"`); first < 0 || second < 0 || strings.Count(side[first:second], `"link"`) != 1 {
+		t.Errorf("the sidebar does not list Installing Nomi right after the overview:\n%s", side)
+	}
+	if !strings.Contains(pages["index.md"], "("+toolingSite+installSlug+"/)") {
+		t.Errorf("the index does not list Installing Nomi")
+	}
+}
