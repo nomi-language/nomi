@@ -342,7 +342,15 @@ func (d *disk) Lstat(p string) (Info, *rt.IOError) {
 	if err != nil {
 		return Info{}, d.classify("lstat", p, err)
 	}
-	return infoOf(info), nil
+	out := infoOf(info)
+	if out.Kind == KindSymlink && out.Size == 0 {
+		// A symlink's size is its target's length, which Unix reports and
+		// Windows does not (it answers 0); no target is empty.
+		if target, err := d.ops.Readlink(n); err == nil {
+			out.Size = int64(len(fromOS(target)))
+		}
+	}
+	return out, nil
 }
 
 func (d *disk) Symlink(p, target string) *rt.IOError {

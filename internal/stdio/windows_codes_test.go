@@ -59,6 +59,19 @@ func (w windowsOps) Mkdir(n string, perm fs.FileMode) error {
 
 func (w windowsOps) Remove(n string) error { return w.code(n, w.hostOS.Remove(n)) }
 
+// sizeless is a symlink's FileInfo as Windows answers it: size 0.
+type sizeless struct{ fs.FileInfo }
+
+func (sizeless) Size() int64 { return 0 }
+
+func (w windowsOps) Lstat(n string) (fs.FileInfo, error) {
+	info, err := w.hostOS.Lstat(n)
+	if err == nil && info.Mode()&fs.ModeSymlink != 0 {
+		return sizeless{info}, nil
+	}
+	return info, w.code(n, err)
+}
+
 func (w windowsOps) Stat(n string) (fs.FileInfo, error) {
 	info, err := w.hostOS.Stat(n)
 	return info, w.code(n, err)
@@ -96,6 +109,12 @@ func TestDiskAnswersWindowsCodesAsUnixErrnos(t *testing.T) {
 			_, openUnder := b.Open(root + "/f.txt/x")
 			_, openLeaf := b.Open(root + "/gone.txt")
 			_, create := b.Create(root+"/none/x.txt", Replace)
+			if e := b.Symlink(root+"/link", "f.txt"); e != nil {
+				t.Fatalf("symlink: %+v", e)
+			}
+			if info, e := b.Lstat(root + "/link"); e != nil || info.Kind != KindSymlink || info.Size != 5 {
+				t.Errorf("link_metadata of a link to f.txt: %+v %+v, want a Symlink of size 5", info, e)
+			}
 			cases := []struct {
 				what      string
 				got, want *rt.IOError
