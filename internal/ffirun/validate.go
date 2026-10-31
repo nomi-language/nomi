@@ -359,7 +359,7 @@ var projectedNomiNames = map[string]bool{
 	ffitypes.NomiString: true, ffitypes.NomiBool: true, ffitypes.NomiByte: true,
 	ffitypes.NomiInt: true, ffitypes.NomiFloat: true, ffitypes.NomiBytes: true,
 	ffitypes.NomiDuration: true, ffitypes.NomiInstant: true, ffitypes.NomiDynamic: true,
-	ffitypes.NomiUnit: true,
+	ffitypes.NomiUnit: true, ffitypes.NomiReader: true, ffitypes.NomiWriter: true,
 }
 
 // matches reports whether the declared Nomi type t agrees with the
@@ -763,6 +763,11 @@ func goIdentNomiType(name string, pkg *goPkgTypes, allowCallbacks bool) (*goProj
 		return projLeafOf("error"), nil
 	}
 	if nomi, projected := ffitypes.NomiForGoIdent(name); projected {
+		return projLeafOf(nomi), nil
+	}
+	// A projected named type written inside its own package: `Reader` in
+	// package io.
+	if nomi, projected := ffitypes.NomiForGoNamedType(pkg.path, name); projected {
 		return projLeafOf(nomi), nil
 	}
 	if binding, ok := pkg.bindings[name]; ok {

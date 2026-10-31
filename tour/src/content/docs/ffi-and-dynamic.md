@@ -141,6 +141,7 @@ pass it as `Dynamic` and decode it on the Nomi side.
 | `[]byte` | `Bytes` | A byte buffer, not the same type as `List<Byte>`. |
 | `[]T`, `map[K]V` | `List<T>`, `Map<K, V>` | The element, key and value types must be in this table too. |
 | `time.Duration`, `time.Time` | `Duration`, `Instant` | |
+| `io.Reader`, `io.ReadCloser`, `io.Writer`, `io.WriteCloser` | `Reader`, `Writer` from `std/io` | A Go stream becomes a Nomi stream over it. A Nomi stream passed to Go is read or written through its own buffer. |
 | `*T` | `Maybe<T>` | A pointer to a Go type you bound with `opaque type` crosses as that opaque type instead. |
 | two or more return values | a Nomi tuple | `func(string, string) (string, string)` binds to `#(String, String)`. |
 | a trailing `error` | `Result<_, String>` | `#(T, error)` becomes `Result<T, String>`, and a lone `error` becomes `Result<Unit, String>`. The `Err` holds the Go error's message. |
@@ -179,9 +180,9 @@ Ok(42)
 
 This runs from any directory, as a `.nomi` file or as a `#!` script. The Go
 function must still use the types in [Go and Nomi types](#go-and-nomi-types).
-A function that takes
-an `io.Reader`, or a generic one such as `slices.Max`, needs a small adapter
-of your own, like `urltools` above. You can't bind a package that is internal
+A function that returns
+a concrete type such as `*gzip.Reader`, or a generic one such as
+`slices.Max`, needs a small adapter of your own, like `urltools` above. You can't bind a package that is internal
 to the standard library, such as `internal/abi`.
 
 ## Shipping a binding

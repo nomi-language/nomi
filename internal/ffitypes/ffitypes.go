@@ -27,6 +27,8 @@ const (
 	NomiInstant  = "Instant"
 	NomiDynamic  = "Dynamic"
 	NomiUnit     = "Unit"
+	NomiReader   = "Reader"
+	NomiWriter   = "Writer"
 )
 
 // scalar is one row of the projection table.
@@ -79,6 +81,10 @@ var table = []scalar{
 	// Unit carries no value. How many Go results a declared Unit return
 	// allows is a SHAPE rule, owned by the caller's arity check.
 	{nomi: NomiUnit},
+	// std/io's streams cross as Go's stream interfaces. A Go type that is
+	// both (io.ReadWriter, net.Conn) projects to neither.
+	{nomi: NomiReader, goNamed: []string{"io.Reader", "io.ReadCloser"}},
+	{nomi: NomiWriter, goNamed: []string{"io.Writer", "io.WriteCloser"}},
 }
 
 // RtImportPath is the import path of the runtime library, whose rt.Dynamic
@@ -87,7 +93,7 @@ const RtImportPath = "github.com/nomi-language/nomi/rt"
 
 var (
 	byGoIdent = make(map[string]string, len(table)*3)
-	byGoNamed = make(map[string]string, 3)
+	byGoNamed = make(map[string]string, 7)
 	byGoPtr   = make(map[string]string, 1)
 )
 
@@ -114,7 +120,7 @@ func NomiForGoIdent(name string) (string, bool) {
 
 // NomiForGoNamedType maps a named Go type of another package onto the Nomi
 // type it projects to: `time.Duration` -> Duration, `time.Time` -> Instant,
-// `rt.Dynamic` -> Dynamic. importPath is the RESOLVED path of the
+// `rt.Dynamic` -> Dynamic, `io.Reader` -> Reader, `io.Writer` -> Writer. importPath is the RESOLVED path of the
 // selector's package, so a local type that merely spells `time.Time` cannot
 // masquerade as one.
 func NomiForGoNamedType(importPath, name string) (string, bool) {

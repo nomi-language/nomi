@@ -591,6 +591,15 @@ func (g *Generator) in(s *Shape, t Type) (string, error) {
 		if err := g.inEnum(&w, s, t); err != nil {
 			return "", err
 		}
+	case s.Kind == SHost && goStreamFor(t) != "" && g.handles[TypeKey(t)] == "":
+		// A Reader fills a Go io.Reader or io.ReadCloser slot, and a Writer
+		// an io.Writer or io.WriteCloser one, read or written through the
+		// handle (hostadapt.GoReader, GoWriter).
+		if goStreamFor(t) != s.Name {
+			return "", fmt.Errorf("Go %s projects to %s, not %s", t, goStreamFor(t), s)
+		}
+		fmt.Fprintf(&w, "\tx, ok := v.(%s)\n\tif !ok {\n\t\treturn out, hostadapt.Want(%q, v)\n\t}\n", rtStreamType[s.Name], s.String())
+		fmt.Fprintf(&w, "\treturn hostadapt.Go%s(fr, x), nil\n", streamWord[s.Name])
 	case s.Kind == SHost && s.Name == dynamicName && isEmptyInterface(t) && g.handles[TypeKey(t)] == "":
 		// A Dynamic is an rt.Dynamic; a Go empty-interface slot takes the
 		// value it wraps.
@@ -910,6 +919,13 @@ func (g *Generator) out(s *Shape, t Type) (string, error) {
 		if err := g.outEnum(&w, s, t); err != nil {
 			return "", err
 		}
+	case s.Kind == SHost && goStreamFor(t) != "" && g.handles[TypeKey(t)] == "":
+		// A Go io.Reader or io.Writer result is a Reader or Writer over it
+		// (hostadapt.ReaderFromGo, WriterFromGo).
+		if goStreamFor(t) != s.Name {
+			return "", fmt.Errorf("Go %s projects to %s, not %s", t, goStreamFor(t), s)
+		}
+		fmt.Fprintf(&w, "\treturn hostadapt.%sFromGo(v)\n", streamWord[s.Name])
 	case s.Kind == SHost && s.Name == dynamicName && isEmptyInterface(t) && g.handles[TypeKey(t)] == "":
 		// A Go empty-interface value becomes the Dynamic that wraps it; one
 		// that already holds an rt.Dynamic is that Dynamic.

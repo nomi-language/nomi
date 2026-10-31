@@ -305,6 +305,21 @@ array) is refused when the adapter is generated, since its only order is an
 address or a dynamic type and would differ from run to run. A Nomi `Map`
 passed to Go needs no order: a Go map has none.
 
+A Go `io.Reader` or `io.ReadCloser` result becomes a `Reader` handle whose
+source is the Go value (`hostadapt.ReaderFromGo`, over `rt.NewReader`), and
+an `io.Writer` or `io.WriteCloser` result a `Writer` that hands it each
+write as it is made, leaving buffering to the Go value
+(`hostadapt.WriterFromGo`); either closes the Go value through its own
+`Close` when it has one. A `Reader` or `Writer` passed to such a parameter
+reaches Go as an `io.ReadCloser` or `io.WriteCloser` that calls the
+handle's own operations (`hostadapt.GoReader`, `GoWriter`, over
+`rt.ReaderRead` and `rt.WriterWrite`), so Go reads from the handle's buffer
+and writes in order with the program, under the handle's lock, on the frame
+of the binding's call. A Go value that keeps the stream past the call reads
+or writes it later on that frame. The match is by the declared Go type, so
+a function that answers a concrete type (`*gzip.Reader`) needs a one-line
+Go function in the project that answers the interface.
+
 ## Standard-library adapters
 
 A Go-backed std module keeps its public import, such as `std/regex`. The

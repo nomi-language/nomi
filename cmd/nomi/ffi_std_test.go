@@ -201,6 +201,42 @@ fn main() {
 	}
 }
 
+// Go's stream interfaces cross as std/io's Reader and Writer with no
+// go.mod: encoding/hex's encoder writes through a Writer.collect writer,
+// its decoder reads a Reader, and io.LimitReader cuts one short.
+func TestFFI_StdStreams(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; builds FFI wrappers; -short")
+	}
+	dir := t.TempDir()
+	if goModAbove(dir) {
+		t.Skip("a go.mod above the temp directory")
+	}
+	entry := filepath.Join(dir, "main.nomi")
+	mustWrite(t, entry, `import std/io.{self, Reader, Writer}
+
+gopkg "encoding/hex" as hex
+gopkg "io" as goio
+
+fn hex_encoder(w: Writer) -> Writer go hex.NewEncoder
+fn hex_decoder(r: Reader) -> Reader go hex.NewDecoder
+fn limit(r: Reader, n: Int) -> Reader go goio.LimitReader
+
+fn main() {
+    #(_, encoded) = Writer.collect(fn w -> Writer.write_text(hex_encoder(w), "Nomi"))
+    io.print(Bytes.to_string(encoded) |> Result.with_default("?"))
+    decoded = hex_decoder(Reader.from_bytes(encoded)) |> Reader.read_all_text()
+    io.print(decoded |> Result.with_default("?"))
+    io.print(limit(Reader.from_text("abcdef"), 3) |> Reader.read_all_text() |> Result.with_default("?"))
+}
+`)
+	const want = "4e6f6d69\nNomi\nabc\n"
+	env := buildEnv(t.TempDir())
+	if r := runProcess(t, env, t.TempDir(), "", nomiBin, "run", entry); r.exit != 0 || r.stdout != want {
+		t.Errorf("nomi run: exit %d, stdout %q, want %q\nstderr:\n%s", r.exit, r.stdout, want, r.stderr)
+	}
+}
+
 // An Int a Go binding's integer parameter cannot hold is a trap at the
 // call, naming the Go function and its parameter: `nomi test` fails the
 // case, `nomi run` exits 1 with the trap, and neither reports a machine
