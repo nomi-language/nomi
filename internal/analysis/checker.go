@@ -1416,9 +1416,11 @@ func newChecker(fa *FileAnalysis, nodes []ast.Node) *checker {
 	}
 
 	// Register imported types and primitives types (walk all visible scopes).
+	// A re-exported type is an import of an import, so the chain is followed
+	// to the declaration, as BuildTypes does.
 	for _, sym := range fa.ModuleScope.AllVisible() {
 		real := sym
-		if real.Resolved != nil {
+		for real.Resolved != nil && real.Resolved != real {
 			real = real.Resolved
 		}
 		if real.Type != nil && (real.Kind == SymbolStruct || real.Kind == SymbolEnum || real.Kind == SymbolType || real.Kind == SymbolTypeAlias || real.Kind == SymbolInterface) {

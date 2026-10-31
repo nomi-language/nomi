@@ -351,9 +351,11 @@ func startFileTyping(fa *FileAnalysis, nodes []ast.Node) *fileTyping {
 	}
 
 	// Register imported types so local type annotations can reference them.
+	// A type another file re-exports (`pub import other.{Helper}`) is an
+	// import of an import, so the chain is followed to the declaration.
 	for _, sym := range fa.ModuleScope.Symbols {
 		real := sym
-		if real.Resolved != nil {
+		for real.Resolved != nil && real.Resolved != real {
 			real = real.Resolved
 		}
 		if real.Type != nil && (real.Kind == SymbolStruct || real.Kind == SymbolEnum || real.Kind == SymbolType || real.Kind == SymbolTypeAlias || real.Kind == SymbolInterface) {
