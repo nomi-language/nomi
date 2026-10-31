@@ -47,6 +47,7 @@ const styleRepo = "https://github.com/nomi-language/nomi/blob/main/"
 const styleGenerateCommand = "go run ./cmd/nomi-docgen -style docs/style.md tour/src/content/docs/writing"
 
 type styleTopic struct {
+	site  string // the section's path on the site: styleSite or toolingSite
 	title string // the heading's text
 	slug  string
 	body  []specLine // the lines after the `## Topic` heading
@@ -60,9 +61,13 @@ type styleRule struct {
 	anchor string // its id on its topic's page
 }
 
-// styleDoc is docs/style.md read into its preamble and topics, with the
-// spec its references name.
+// styleDoc is docs/style.md (or docs/tooling.md, which has no numbered
+// rules) read into its preamble and topics, with the spec its references
+// name.
 type styleDoc struct {
+	site     string     // the section's path on the site; styleSite when empty
+	file     string     // the document's name in docs/; style.md when empty
+	numbered bool       // whether its `### N. Rule` headings are rules
 	preamble []specLine // after the `# ` title, before the first topic
 	topics   []*styleTopic
 	rules    map[int]*styleRule
@@ -85,7 +90,11 @@ func (t styleTarget) link(from *styleTopic) string {
 	if t.topic == from && t.anchor != "" {
 		return "#" + t.anchor
 	}
-	out := styleSite + t.topic.slug + "/"
+	site := t.topic.site
+	if site == "" {
+		site = styleSite
+	}
+	out := site + t.topic.slug + "/"
 	if t.anchor != "" {
 		out += "#" + t.anchor
 	}
@@ -100,6 +109,12 @@ var (
 // readStyle reads the guide at stylePath and the spec at specPath. The
 // rules must be numbered 1, 2, 3, ... in the order they appear.
 func readStyle(stylePath, specPath string) (*styleDoc, error) {
+	return readGuide(stylePath, specPath, &styleDoc{site: styleSite, file: "style.md", numbered: true})
+}
+
+// readGuide reads the document at stylePath into doc, whose site, file and
+// numbered say which document it is, with the spec at specPath.
+func readGuide(stylePath, specPath string, doc *styleDoc) (*styleDoc, error) {
 	spec, err := readSpec(specPath)
 	if err != nil {
 		return nil, err
@@ -109,7 +124,7 @@ func readStyle(stylePath, specPath string) (*styleDoc, error) {
 		return nil, err
 	}
 	lines := fenceLines(strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n"))
-	doc := &styleDoc{rules: map[int]*styleRule{}, docAnchors: map[string]styleTarget{}, spec: spec}
+	doc.rules, doc.docAnchors, doc.spec = map[int]*styleRule{}, map[string]styleTarget{}, spec
 	docSlugs := newSlugger()
 	slugs := map[string]bool{}
 	var cur *styleTopic
@@ -124,9 +139,9 @@ func readStyle(stylePath, specPath string) (*styleDoc, error) {
 				}
 				docAnchor := docSlugs.slug(text)
 				if level == 2 {
-					cur = &styleTopic{title: strings.TrimSpace(m[2]), slug: pageSlug(m[2])}
+					cur = &styleTopic{site: doc.site, title: strings.TrimSpace(m[2]), slug: pageSlug(m[2])}
 					if slugs[cur.slug] {
-						return nil, fmt.Errorf("two topics would both be writing/%s.md", cur.slug)
+						return nil, fmt.Errorf("two topics would both be %s%s/", doc.site, cur.slug)
 					}
 					slugs[cur.slug] = true
 					doc.topics = append(doc.topics, cur)
@@ -139,7 +154,7 @@ func readStyle(stylePath, specPath string) (*styleDoc, error) {
 				}
 				anchor := pageSlugs.slug(text)
 				doc.docAnchors[docAnchor] = styleTarget{topic: cur, anchor: anchor}
-				if r := styleRuleHeading.FindStringSubmatch(l.text); r != nil {
+				if r := styleRuleHeading.FindStringSubmatch(l.text); r != nil && doc.numbered {
 					num, _ := strconv.Atoi(r[1])
 					if num != len(doc.rules)+1 {
 						return nil, fmt.Errorf("%s: rule %d follows rule %d; number the rules 1, 2, 3, ... in order", stylePath, num, len(doc.rules))
@@ -156,8 +171,11 @@ func readStyle(stylePath, specPath string) (*styleDoc, error) {
 		}
 		cur.body = append(cur.body, l)
 	}
-	if len(doc.rules) == 0 {
+	if len(doc.rules) == 0 && doc.numbered {
 		return nil, fmt.Errorf("%s holds no `### N. Rule` sections", stylePath)
+	}
+	if len(doc.topics) == 0 {
+		return nil, fmt.Errorf("%s holds no `## ` sections", stylePath)
 	}
 	return doc, nil
 }
@@ -220,9 +238,14 @@ func (d *styleDoc) rewriteProse(line string, from *styleTopic) string {
 }
 
 // rewriteLinks points a link to the spec at the Specification section, a
-// link into the guide at the page its heading landed on, and a link to
-// another file in the repository at GitHub.
+// link into the document at the page its heading landed on, a link to the
+// other generated document (style.md, tooling.md) at its section, and a
+// link to another file in the repository at GitHub.
 func (d *styleDoc) rewriteLinks(line string, from *styleTopic) string {
+	site, self := d.site, d.file
+	if site == "" {
+		site, self = styleSite, "style.md"
+	}
 	return specMdLink.ReplaceAllStringFunc(line, func(m string) string {
 		target := specMdLink.FindStringSubmatch(m)[1]
 		file, anchor, _ := strings.Cut(target, "#")
@@ -236,13 +259,18 @@ func (d *styleDoc) rewriteLinks(line string, from *styleTopic) string {
 			if t, ok := d.spec.docAnchors[anchor]; ok {
 				return "](" + t.link(nil) + ")"
 			}
-		case file == "" || file == "style.md":
+		case file == "" || file == self:
 			if anchor == "" {
-				return "](" + styleSite + ")"
+				return "](" + site + ")"
 			}
 			if t, ok := d.docAnchors[anchor]; ok {
 				return "](" + t.link(from) + ")"
 			}
+		case (file == "style.md" || file == "tooling.md") && anchor == "":
+			if file == "style.md" {
+				return "](" + styleSite + ")"
+			}
+			return "](" + toolingSite + ")"
 		default:
 			return "](" + styleRepo + path.Clean("docs/"+target) + ")"
 		}
@@ -333,6 +361,15 @@ func writeStyle(stylePath, outDir string) error {
 		// TestStyleReferencesResolve fails on these.
 		fmt.Fprintf(os.Stderr, "nomi-docgen: %s: these references name no rule, section or heading: %s\n", stylePath, strings.Join(unresolved, "; "))
 	}
+	if err := writeGeneratedPages(outDir, pages); err != nil {
+		return err
+	}
+	fmt.Printf("nomi-docgen: wrote %d Writing Nomi pages to %s\n", len(pages)-1, outDir)
+	return nil
+}
+
+// writeGeneratedPages makes outDir hold exactly pages, by file name.
+func writeGeneratedPages(outDir string, pages map[string]string) error {
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return err
 	}
@@ -352,6 +389,5 @@ func writeStyle(stylePath, outDir string) error {
 			return err
 		}
 	}
-	fmt.Printf("nomi-docgen: wrote %d Writing Nomi pages to %s\n", len(pages)-1, outDir)
 	return nil
 }

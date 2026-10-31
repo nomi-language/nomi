@@ -5,7 +5,9 @@ description: "Build a Nomi program into an executable, a web page, or a WebAssem
 
 `nomi run` runs a program while you work on it. When you want to give the
 program to someone else, `nomi build` packages it. This chapter covers each
-way to package it, starting with the most common.
+way to package it, starting with the most common. The tooling reference's
+[Building](/tooling/building/) page lists every flag and every file each
+build writes.
 
 ## Executables
 
@@ -30,7 +32,8 @@ code your program uses. To run it, you need the VM: `nomi-vm app.nomic`, or
 
 A `.nomi` file can also run as a script. Make its first line
 `#!/usr/bin/env nomi` and make the file executable. Then `./hi.nomi a b`
-runs it, the same as `nomi run hi.nomi a b`.
+runs it, the same as `nomi run hi.nomi a b`. [Scripts](/tooling/commands/#scripts-nomi-file)
+says how a script finds the files it imports.
 
 ## Web pages
 
@@ -74,7 +77,8 @@ const report = new TextDecoder().decode(files["report.txt"]);
 sees only the ones `files` gives it. A program built with `--target
 js/wasm` and run under Node starts with no files, and a command-line
 program that reads real files belongs on `--target wasip1/wasm`, which has
-the directories its runner opens for it.
+the directories its runner opens for it. Every option `run` takes, and what
+the folder holds, is in [A program in the browser](/tooling/building/#a-program-in-the-browser).
 
 A program with [Go bindings](/ffi-and-dynamic/) builds for the browser too.
 `nomi build --web` compiles your Go code, and the Go packages it uses, into

@@ -65,6 +65,9 @@ func TestDocExamplesAreFormatted(t *testing.T) {
 		if d.IsDir() && path == filepath.Join(tourDocs, "writing") {
 			return fs.SkipDir // generated from docs/style.md, read above
 		}
+		if d.IsDir() && path == filepath.Join(tourDocs, "tooling") {
+			return fs.SkipDir // generated from docs/tooling.md, read above
+		}
 		if !d.IsDir() && (strings.HasSuffix(path, ".md") || strings.HasSuffix(path, ".mdx")) {
 			markdown = append(markdown, relTo(t, root, path))
 		}

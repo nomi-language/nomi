@@ -34,6 +34,10 @@ pnpm-debug.log*
 # via build-tour-wasm.sh)
 /src/content/docs/writing/
 
+# Generated Tooling pages (cmd/nomi-docgen -tooling, from docs/tooling.md,
+# via build-tour-wasm.sh)
+/src/content/docs/tooling/
+
 # scripts/build-tour-wasm.sh's build and vendoring directory, staged from here
 # into public/nomi/
 /.wasm-build/

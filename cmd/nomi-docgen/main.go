@@ -23,6 +23,11 @@
 // (style.go). Those pages are generated, not committed.
 //
 //	go run ./cmd/nomi-docgen -style docs/style.md tour/src/content/docs/writing
+//
+// With -tooling it writes the site's Tooling section from docs/tooling.md
+// (tooling.go):
+//
+//	go run ./cmd/nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling
 package main
 
 import (
@@ -79,8 +84,12 @@ func main() {
 		must(writeStyle(os.Args[2], os.Args[3]))
 		return
 	}
+	if len(os.Args) == 4 && os.Args[1] == "-tooling" {
+		must(writeTooling(os.Args[2], os.Args[3]))
+		return
+	}
 	if len(os.Args) != 2 {
-		fmt.Fprintln(os.Stderr, "usage: nomi-docgen <reference-output-dir>\n       nomi-docgen -examples <exercism-dir> <examples-output-dir>\n       nomi-docgen -spec <spec.md> <spec-output-dir>\n       nomi-docgen -style <style.md> <writing-output-dir>")
+		fmt.Fprintln(os.Stderr, "usage: nomi-docgen <reference-output-dir>\n       nomi-docgen -examples <exercism-dir> <examples-output-dir>\n       nomi-docgen -spec <spec.md> <spec-output-dir>\n       nomi-docgen -style <style.md> <writing-output-dir>\n       nomi-docgen -tooling <tooling.md> <tooling-output-dir>")
 		os.Exit(1)
 	}
 	outDir := os.Args[1]
