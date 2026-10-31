@@ -84,7 +84,7 @@ var contextCheckedRows = map[string]bool{
 	"io.writer_from_fn": true,
 	// Writer.collect's writer: TestRtFuncs_MemoryWriterCollects.
 	"io.memory_writer": true, "io.collected": true,
-	"fs_host.open":      true, "fs_host.create": true, "fs_host.discard": true, "fs_host.temp_dir": true,
+	"fs_host.open": true, "fs_host.create": true, "fs_host.discard": true, "fs_host.temp_dir": true,
 	"fs_host.make_temp_dir": true, "fs_host.current_dir": true, "fs_host.new_sandbox": true,
 	"fs_host.sandbox_fail": true, "fs_host.sandbox_files": true, "fs_host.sandbox_log": true, "fs_host.sandbox_open": true,
 	// A File on the disk and in a sandbox, and fs.within's crossings:
