@@ -184,14 +184,24 @@ export default defineConfig({
 						{ label: 'App Fields, Defer & Context', link: '/capabilities-and-context/' },
 						{ label: 'Input & Output', link: '/input-and-output/' },
 						{ label: 'Concurrency', link: '/concurrency/' },
-						{ label: 'Dates & Times', link: '/dates-and-times/' },
-						{ label: 'Money', link: '/money/' },
 						{ label: 'Typed Literals', link: '/typed-literals/' },
-						{ label: 'Formatting for a Reader', link: '/locales-and-formatting/' },
-						{ label: 'Translating Text', link: '/translating-text/' },
 						{ label: 'FFI & Dynamic', link: '/ffi-and-dynamic/' },
+					],
+				},
+				// Programs a reader writes with a library: each chapter shows a
+				// task and links the reference for the rest. Generating Code
+				// comes first because it follows FFI & Dynamic and Databases
+				// builds on it; Building & Shipping ends the tour.
+				{
+					label: 'Libraries',
+					collapsed: false,
+					items: [
 						{ label: 'Generating Code', link: '/generating-code/' },
 						{ label: 'Databases', link: '/databases/' },
+						{ label: 'Dates & Times', link: '/dates-and-times/' },
+						{ label: 'Money', link: '/money/' },
+						{ label: 'Formatting for a Reader', link: '/locales-and-formatting/' },
+						{ label: 'Translating Text', link: '/translating-text/' },
 						{ label: 'Building & Shipping', link: '/building-and-shipping/' },
 					],
 				},

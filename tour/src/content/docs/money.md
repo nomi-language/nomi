@@ -229,13 +229,19 @@ error: typed literal Money`5 PST:0`: `PST:0` is a custom currency this module do
   = help: did you mean `PTS:0`? nomi.toml lists it
 ```
 
-`Currency.custom("PST", 0)` with both arguments written out is checked the
-same way, and the editor suggests the literal there.
+<details>
+<summary>Details: the custom currency list</summary>
 
-Each module has its own list: a library lists the currencies it writes, and
-the application's list doesn't cover them. A single file with no
-`nomi.toml`, like the other examples on this page, may write any custom
-currency.
+- `Currency.custom("PST", 0)` with both arguments written out is checked
+  the same way as a literal.
+- Each module has its own list: a library lists the currencies it writes,
+  and the application's list doesn't cover them.
+- A single file with no `nomi.toml`, like the other examples on this page,
+  may write any custom currency.
+- [`[money]`](/tooling/projects/#money) lists what an entry may hold, and
+  [`std/currency`](/reference/currency/) what a custom currency can do.
+
+</details>
 
 ## Reading what people type
 
@@ -280,6 +286,6 @@ exchange rates. A library that has them takes a `Money`, checks its
 `currency`, and returns a new `Money` in the other currency, rounded with
 `Money.round` when it is ready to charge.
 
-[Typed Literals](/typed-literals/) is next. It shows how ``Money`…` ``,
-``Date`…` `` and the other backtick literals work, and how to write one for
-your own type.
+[Formatting for a Reader](/locales-and-formatting/) is next. It writes an
+amount, and numbers, dates and lists, the way a reader's language writes
+them.

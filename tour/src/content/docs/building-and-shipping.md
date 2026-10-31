@@ -19,6 +19,8 @@ $ nomi build app.nomi --target linux/amd64   # for another platform
 `nomi build` writes one executable file. It needs nothing else installed to
 run, because it holds both your program and the [Nomi VM](/#the-nomi-vm)
 that runs it. `--target` builds for another platform, the way Go does.
+[Executables](/tooling/building/#executables) lists what `nomi build`
+refuses and where it finds the VM for each target.
 
 You can also build the program without the VM:
 
@@ -236,6 +238,6 @@ command-line program. The file holds the VM, so it is about 15 MB.
 ### Your own WASI host
 
 If you are writing your own host for WebAssembly, you can call a Nomi
-module's functions without `nomi-wasi.js`. The
-[spec's Exported Functions section](/spec/functions-and-closures/#exported-functions)
+module's functions without `nomi-wasi.js`.
+[Calling exported functions](/tooling/building/#calling-exported-functions)
 describes each function the module provides and the JSON it sends back.

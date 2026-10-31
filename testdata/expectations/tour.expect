@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 338
+records 336
 declared-cases 163
 failing 0
 C bindings-and-expressions.md:L12
@@ -336,14 +336,13 @@ N 0
 H 3339a05f5c0b79fd6335143f1aedae34dbda7764e5aebea63f3f6ec5a2c7882b
 T dbg line 40: total = 60
 T
-C databases.md:L144
+C databases.md:L129
 E 0
 N 0
-H 9ddd588f5486458451b1e412d53cc311d4f02e535d66e1e51612c59c57a8b37d
-T dbg line 42: "${orders_query([], None, None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
-T dbg line 43: "${orders_query(["paid", "shipped"], Some(20d), None, .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
-T dbg line 44: "${orders_query(["paid"], None, Some("ada"), .Newest)}" = "SELECT id FROM orders WHERE (status IN (?1)) AND ((customer LIKE ?2) OR (email LIKE ?3)) ORDER BY placed_at DESC"
-T dbg line 45: orders_query(["paid"], None, Some("ada"), .Newest).params = [Text("paid"), Text("%ada%"), Text("%ada%")]
+H 9abcd7ad79b8914755b0f27cf4ca0deb95786daf155601933c3f1d20df55bddf
+T dbg line 29: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
+T dbg line 30: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
+T dbg line 31: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
 T
 C databases.md:L96
 E 0
@@ -1739,7 +1738,7 @@ T dbg line 9: xs |> Iter.map(&(&1 * 2 + 1)) |> Iter.to_list() = [3, 5, 7]
 T dbg line 10: xs |> Iter.map(&#Point{x: &1, y: 0}) |> Iter.to_list() = [#Point{x: 1, y: 0}, #Point{x: 2, y: 0}, #Point{x: 3, y: 0}]
 T dbg line 11: xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list() = [2, 2, 3]
 T
-C generating-code.md:L273
+C generating-code.md:L285
 E 0
 N 1
 H f607418716a0883517ee56e497a6ae4293b02021c7a6e3024efb189f177b8a04
@@ -2024,24 +2023,14 @@ H 0bf4e9766d9ff4489c1114a5cc72fa4a89ac80121dc5bbc1485dab23d485d37c
 T dbg line 14: digits(2026) = 4
 T dbg line 15: sum_to(200_000, 0) = 20000100000
 T
-C locales-and-formatting.md:L131
-E 0
-N 0
-H c3350629c6b59f06c3ebbeff3b4f7ba293da52475abfeeb3a3d0442921272ec8
-T en-US: $1,299.50
-T de: 1.299,50 $
-T fr: 1 299,50 $US
-T dbg line 13: "${price}" = "1299.5 USD"
-T dbg line 14: Money.format(Money`1500 JPY`, Locale`ja`) = "￥1,500"
-T
-C locales-and-formatting.md:L173
+C locales-and-formatting.md:L137
 E 0
 N 0
 H e05cf2d8d4bb1ca1910d8ec4b115a85935ba21d7eb9b0949a1cfafe50f7fe742
 T dbg line 8: Money.format(usd, Locale`en-US`, display: .Code) = "USD\u{a0}5.00"
 T dbg line 9: Money.format(usd, Locale`en-CA`) = "US$5.00"
 T
-C locales-and-formatting.md:L207
+C locales-and-formatting.md:L171
 E 0
 N 0
 H bbf1e0c3c15c425fff37d20b2b89c8db9bbcd9749d6288b5e803c077addb606a
@@ -2054,14 +2043,14 @@ T 20.10.26
 T 20.10.2026, 17:30
 T 20. Oktober 2026, 17:30:00 GMT-4
 T
-C locales-and-formatting.md:L254
+C locales-and-formatting.md:L218
 E 0
 N 0
 H 426718416f00660d1108273849f97396db08b2ec28103e1008d120f6a428bc4a
 T en-US: Tuesday, October 20 | Oct 2026
 T de: Dienstag, 20. Oktober | Okt. 2026
 T
-C locales-and-formatting.md:L303
+C locales-and-formatting.md:L267
 E 0
 N 0
 H c0b327732921d72916148ad1e50d7582ca8ace33c49ca1cec9435770e54796c7
@@ -2071,6 +2060,18 @@ T -3: 3 days ago | 3 dni temu
 T 1 hour, 30 minutes
 T 1 godzina i 30 minut
 T 1h 30m
+T
+C locales-and-formatting.md:L307
+E 0
+N 0
+H ffdd21e418ca7dec7e0e72f173809a0ef23afbbe95d56b6d3d8c90aded557709
+T en-US: Anna, Ben, and Chloé
+T en-GB: Anna, Ben and Chloé
+T pl: Anna, Ben i Chloé
+T dbg line 14: String.join_list(["Anna", "Ben"], Locale`en-US`) = "Anna and Ben"
+T dbg line 15: String.join_list(["S", "M", "L"], Locale`en-US`, style: .Or) = "S, M, or L"
+T dbg line 16: String.join_list(["S", "M", "L"], Locale`pl`, style: .Or) = "S, M lub L"
+T dbg line 17: String.join_list(["2 lb", "3 oz"], Locale`en-US`, style: .Unit) = "2 lb, 3 oz"
 T
 C locales-and-formatting.md:L33
 E 0
@@ -2083,19 +2084,7 @@ T hi: 12,34,567 sold, 1,299.50, 15% off
 T ar-EG: ١٬٢٣٤٬٥٦٧ sold, ١٬٢٩٩٫٥٠, ١٥٪؜ off
 T ar-EG-u-nu-latn: 1,234,567 sold, 1,299.50, 15‎%‎ off
 T
-C locales-and-formatting.md:L343
-E 0
-N 0
-H ffdd21e418ca7dec7e0e72f173809a0ef23afbbe95d56b6d3d8c90aded557709
-T en-US: Anna, Ben, and Chloé
-T en-GB: Anna, Ben and Chloé
-T pl: Anna, Ben i Chloé
-T dbg line 14: String.join_list(["Anna", "Ben"], Locale`en-US`) = "Anna and Ben"
-T dbg line 15: String.join_list(["S", "M", "L"], Locale`en-US`, style: .Or) = "S, M, or L"
-T dbg line 16: String.join_list(["S", "M", "L"], Locale`pl`, style: .Or) = "S, M lub L"
-T dbg line 17: String.join_list(["2 lb", "3 oz"], Locale`en-US`, style: .Unit) = "2 lb, 3 oz"
-T
-C locales-and-formatting.md:L395
+C locales-and-formatting.md:L353
 E 0
 N 0
 H 09adc9fc08a02163c2716023eb196b910af9e736671555d7e98fe62da8dbf86c
@@ -2108,7 +2097,7 @@ T dbg line 12: Int.parse_in(" 3 ", Locale`en-US`) = Err(#Unexpected{at: 0, text:
 T dbg line 13: Int.parse_in(" 3 ", Locale`en-US`, lenient: True) = Ok(3)
 T not a quantity: unexpected `.` at 1
 T
-C locales-and-formatting.md:L445
+C locales-and-formatting.md:L401
 E 0
 N 0
 H 31a5588a41a05c878960ef27742d950023c59ed7426ec56a69ad96b6b77b9c35
@@ -2118,7 +2107,7 @@ T dbg line 11: Date.parse_in("10/20/2026", us, lenient: True) = Ok(2026-10-20)
 T dbg line 12: Date.parse_in("2/31/26", us) = Err(InvalidValue("month 2 of 2026 has no day 31"))
 T dbg line 13: Date.parse_in("Oct 20, 2026", us, style: .Medium) = Ok(2026-10-20)
 T
-C locales-and-formatting.md:L489
+C locales-and-formatting.md:L443
 E 0
 N 0
 H ddfcb3e63e7941d5f7a1408796d07c9129ad23ca7b57dae9d7e7bcbdea9e3a0b
@@ -2127,7 +2116,7 @@ T dbg line 5: Locale.parse("pt_BR") = Err(#Underscore{suggestion: "pt-BR"})
 T dbg line 6: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale`pl-PL`)
 T dbg line 7: Locale.fallbacks(Locale`es-MX`) = [Locale`es-MX`, Locale`es-419`, Locale`es`]
 T
-C locales-and-formatting.md:L531
+C locales-and-formatting.md:L485
 E 0
 N 0
 H de7262b3296091d1275aa5fa9cae608a1340bb25bc5348439158a76f5a22f830
@@ -2136,21 +2125,14 @@ T dbg line 11: page_locale([Locale`de-AT`]) = Locale`de`
 T dbg line 12: page_locale([Locale`ja`, Locale`pl`]) = Locale`pl`
 T dbg line 13: page_locale([Locale`ja`]) = Locale`en`
 T
-C locales-and-formatting.md:L570
+C locales-and-formatting.md:L524
 E 0
 N 0
 H f08f52da162cf50ad134e649f7ea5b6b8ef21d8420370a7782f25606cf84a3b1
 T /cart in de: 1.299,50
 T /cart in en: 1,299.50
 T
-C locales-and-formatting.md:L640
-E 0
-N 0
-H 472e9857dd5582ea0c9da217f0528d8949ed709cdc9a9824dffe429634a12d2f
-T dbg line 4: Iter.contains(Locale.available(), Locale`pl`) = True
-T dbg line 5: Iter.count(Locale.available()) = 765
-T
-C locales-and-formatting.md:L685
+C locales-and-formatting.md:L600
 E 0
 N 0
 H af70d3bcc308c04e446d3671a57f8ef3fb15b06d9d539a871a2232e0fd11c026
@@ -2159,7 +2141,7 @@ T sv: Abel, Śliwa, Sowa, Żak, Zorn, Åberg, Ärlig, Öberg
 T pl: Abel, Åberg, Ärlig, Öberg, Sowa, Śliwa, Zorn, Żak
 T bytes: Abel, Sowa, Zorn, Ärlig, Åberg, Öberg, Śliwa, Żak
 T
-C locales-and-formatting.md:L727
+C locales-and-formatting.md:L642
 E 0
 N 0
 H 2d659b9ee692689fb70d6b2e61c0ef72f2b774489bfe1f7cef636cac104a08a7
@@ -2168,7 +2150,7 @@ T dbg line 5: String.uppercase_in("istanbul", Locale`tr`) = "İSTANBUL"
 T dbg line 6: String.lowercase_in("KIRMIZI", Locale`tr`) = "kırmızı"
 T dbg line 7: String.fold_case("Straße") == String.fold_case("STRASSE") = True
 T
-C locales-and-formatting.md:L756
+C locales-and-formatting.md:L671
 E 0
 N 0
 H 498402278768b3d0b340ff445408ae9c2ed61aeaac533c11f5938658c2b81a8b
@@ -2176,17 +2158,15 @@ T order-1042,1250g
 T en-US: ships at 1.25 kg
 T de: ships at 1,25 kg
 T
-C locales-and-formatting.md:L96
+C locales-and-formatting.md:L95
 E 0
 N 0
-H 3a79060f69dc5e033108e1fbf1b0ca2ba3bad3377a6f396be5f15ac2ce5af3cc
-T dbg line 6: Float.format(rating, Locale`de`, max_fraction: 1) = "4,8"
-T dbg line 7: Float.format(4.5, Locale`de`, min_fraction: 2) = "4,50"
-T dbg line 8: Float.format_percent(0.256, Locale`en-US`) = "26%"
-T dbg line 9: Decimal.format(2.665d, Locale`en-US`, max_fraction: 2) = "2.66"
-T dbg line 10: Decimal.format(2.665d, Locale`en-US`, max_fraction: 2, mode: .HalfUp) = "2.67"
-T dbg line 11: Int.format(1234567, Locale`en-US`, grouping: False) = "1234567"
-T dbg line 12: Int.format(7, Locale`en-US`, min_digits: 2) = "07"
+H c3350629c6b59f06c3ebbeff3b4f7ba293da52475abfeeb3a3d0442921272ec8
+T en-US: $1,299.50
+T de: 1.299,50 $
+T fr: 1 299,50 $US
+T dbg line 13: "${price}" = "1299.5 USD"
+T dbg line 14: Money.format(Money`1500 JPY`, Locale`ja`) = "￥1,500"
 T
 C modules-and-imports.md:L124
 E 0
@@ -2256,7 +2236,7 @@ T 1500 PTS:0
 T PTS 1,500
 T dbg line 12: Currency.parse("PTS:0") == Ok(points.currency) = True
 T
-C money.md:L247
+C money.md:L253
 E 0
 N 0
 H e6bebdd000a52fc9fdc62f4764ca14a1c88d5a3a0c43325932658a09e88f3496

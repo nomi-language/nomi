@@ -577,38 +577,14 @@ and these checks in full.
 
 ## The `[i18n]` settings
 
-`nomi.toml`'s `[i18n]` section takes these settings:
-
-- `source_locale`: the language of the `message` declarations' own text.
-  It is `"en"` when left out.
-- `locales`: the locales the program supports. Each must have every
-  message, in its own catalog or in a parent locale's: `pt-PT` (Portugal's
-  Portuguese) may leave out what `pt` already says.
-- `partial_locales`: locales that may leave messages out. A missing or
-  stale message shows in the source locale instead. This suits a
-  translation that is still being written.
-- `catalogs`: the directory that holds a directory of catalogs per locale.
-  It is `"locales"` when left out.
-- `web_embedded`: the locales a browser build puts in `app.wasm`, the
-  source locale when left out, as
-  [Messages in the browser](#messages-in-the-browser) explains.
-
-```toml
-# nomi.toml
-[i18n]
-source_locale = "en"
-locales = ["en", "pl", "pt", "pt-PT"]
-partial_locales = ["de"]
-catalogs = "locales"
-```
-
-With this, `cart.nomi`'s catalogs are `locales/pl/cart.toml`,
-`locales/pt/cart.toml`, `locales/pt-PT/cart.toml` (which may be left out)
-and `locales/de/cart.toml`. English has no catalog: its text is in the
-declarations. The listed locales also decide which locale data the program
-carries, as
+`nomi.toml`'s `[i18n]` section says which locales must translate every
+message (`locales`), which may leave some out and show the source text
+instead (`partial_locales`, for a translation still being written), the
+source locale when it is not English, and where the catalogs live. English
+has no catalog: its text is in the declarations. The same list decides
+which locale data the program carries, as
 [Which locales a program carries](/locales-and-formatting/#which-locales-a-program-carries)
-explains.
+explains. [`[i18n]`](/tooling/projects/#i18n) lists every setting.
 
 ## When the English changes
 
@@ -663,6 +639,8 @@ and translations to its own file beside it. Call
 before showing a page in it. Outside the browser every listed locale is in
 the program, and `Locale.load` returns `Ok(Unit)` at once.
 
-The next chapter, [FFI & Dynamic](/ffi-and-dynamic/), shows how Nomi calls
-Go code, and how to handle a value whose shape you don't know yet with
-[`Dynamic`](/reference/dynamic/).
+`web_embedded` under `[i18n]` names the locales to put in `app.wasm`
+([Locales in the browser](/tooling/building/#locales-in-the-browser)).
+
+The next chapter, [Building & Shipping](/building-and-shipping/), packages
+a program for someone else to run.
