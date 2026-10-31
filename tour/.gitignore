@@ -30,6 +30,10 @@ pnpm-debug.log*
 # docs/spec.md, via build-tour-wasm.sh)
 /src/content/docs/spec/
 
+# Generated Writing Nomi pages (cmd/nomi-docgen -style, from docs/style.md,
+# via build-tour-wasm.sh)
+/src/content/docs/writing/
+
 # scripts/build-tour-wasm.sh's build and vendoring directory, staged from here
 # into public/nomi/
 /.wasm-build/

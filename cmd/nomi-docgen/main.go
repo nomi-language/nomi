@@ -18,6 +18,11 @@
 // (spec.go). Those pages are generated, not committed.
 //
 //	go run ./cmd/nomi-docgen -spec docs/spec.md tour/src/content/docs/spec
+//
+// With -style it writes the site's Writing Nomi section from docs/style.md
+// (style.go). Those pages are generated, not committed.
+//
+//	go run ./cmd/nomi-docgen -style docs/style.md tour/src/content/docs/writing
 package main
 
 import (
@@ -70,8 +75,12 @@ func main() {
 		must(writeSpec(os.Args[2], os.Args[3]))
 		return
 	}
+	if len(os.Args) == 4 && os.Args[1] == "-style" {
+		must(writeStyle(os.Args[2], os.Args[3]))
+		return
+	}
 	if len(os.Args) != 2 {
-		fmt.Fprintln(os.Stderr, "usage: nomi-docgen <reference-output-dir>\n       nomi-docgen -examples <exercism-dir> <examples-output-dir>\n       nomi-docgen -spec <spec.md> <spec-output-dir>")
+		fmt.Fprintln(os.Stderr, "usage: nomi-docgen <reference-output-dir>\n       nomi-docgen -examples <exercism-dir> <examples-output-dir>\n       nomi-docgen -spec <spec.md> <spec-output-dir>\n       nomi-docgen -style <style.md> <writing-output-dir>")
 		os.Exit(1)
 	}
 	outDir := os.Args[1]

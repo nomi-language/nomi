@@ -7,12 +7,12 @@ lines break at 100 columns. This guide owns *idiom*, which construct to reach
 for. Run `fmt` after editing a `.nomi` file. Where a rule below is one
 `fmt` applies for you, the guide says so, so that you know not to fight it.
 
-What the language does is the [specification](spec.md)'s. A reference
+The [specification](spec.md) says what the language does. A reference
 written `spec §N` names one of its sections; a bare `§N` names a rule of this
 guide.
 
-This is the canonical list. When a new convention is established, add it here
-rather than scattering it across other docs.
+This guide is the canonical list of Nomi's conventions: a new one is added
+here, not scattered across other docs.
 
 ---
 

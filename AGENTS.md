@@ -533,6 +533,13 @@ or `§N *Heading*` reference becomes a link, and `TestSpecReferencesResolve`
 (`cmd/nomi-docgen`) fails on one that names no section, heading or bold
 lead-in there.
 
+The Writing Nomi section (`src/content/docs/writing/`, gitignored) is
+generated from `docs/style.md`, one page per `## Topic` with its numbered
+rules, by `go run ./cmd/nomi-docgen -style docs/style.md
+tour/src/content/docs/writing`, which `scripts/build-tour-wasm.sh` runs; a
+`§N` there links rule N, `spec §N` the spec page, and
+`TestStyleReferencesResolve` fails on one that resolves to nothing.
+
 The Examples section (`src/content/docs/examples/`, committed) is generated
 from `tests/exercism/<slug>/` by `go run ./cmd/nomi-docgen -examples
 tests/exercism tour/src/content/docs/examples`, which

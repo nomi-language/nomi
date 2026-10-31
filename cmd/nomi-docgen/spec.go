@@ -349,40 +349,53 @@ func (d *specDoc) rewriteProse(line string, from *specSection) string {
 			continue
 		}
 		if strings.HasPrefix(line[i:], "§") && !insideLink(line, i) {
-			rest := line[i+len("§"):]
-			if m := specRef.FindStringSubmatchIndex(rest); m != nil {
-				text := rest[:m[1]]
-				num, _ := strconv.Atoi(rest[m[2]:m[3]])
-				sec := d.byNum[num]
-				if sec == nil {
-					d.unresolved = append(d.unresolved, "§"+text+" (no such section)")
-				} else {
-					target := specTarget{section: sec}
-					if m[4] >= 0 {
-						number := rest[m[2]:m[5]]
-						if target.anchor = sec.numberedAnchor(number); target.anchor == "" {
-							d.unresolved = append(d.unresolved, "§"+number)
-						}
-					}
-					if m[8] >= 0 {
-						name := strings.Trim(rest[m[8]:m[9]], `*"`)
-						if anchor, ok := sec.namedAnchor(name); !ok {
-							d.unresolved = append(d.unresolved, "§"+text)
-							text = rest[:m[6]] // the number alone
-						} else if m[4] < 0 {
-							target.anchor = anchor
-						}
-					}
-					fmt.Fprintf(&b, "[§%s](%s)", text, target.link(from))
-					i += len("§") + len(text)
-					continue
-				}
+			if text, link, ok := d.resolveRef(line[i+len("§"):], from); ok {
+				fmt.Fprintf(&b, "[§%s](%s)", text, link)
+				i += len("§") + len(text)
+				continue
 			}
 		}
 		b.WriteByte(line[i])
 		i++
 	}
 	return b.String()
+}
+
+// resolveRef reads the section reference rest starts with (the text after
+// its `§`) and answers the reference's text and its link from section
+// from's page (nil for the index, or for a page outside the spec). A number
+// that names no section answers false. A subsection or heading that names
+// nothing there leaves the link at the section. Both are recorded in
+// d.unresolved.
+func (d *specDoc) resolveRef(rest string, from *specSection) (string, string, bool) {
+	m := specRef.FindStringSubmatchIndex(rest)
+	if m == nil {
+		return "", "", false
+	}
+	text := rest[:m[1]]
+	num, _ := strconv.Atoi(rest[m[2]:m[3]])
+	sec := d.byNum[num]
+	if sec == nil {
+		d.unresolved = append(d.unresolved, "§"+text+" (no such section)")
+		return "", "", false
+	}
+	target := specTarget{section: sec}
+	if m[4] >= 0 {
+		number := rest[m[2]:m[5]]
+		if target.anchor = sec.numberedAnchor(number); target.anchor == "" {
+			d.unresolved = append(d.unresolved, "§"+number)
+		}
+	}
+	if m[8] >= 0 {
+		name := strings.Trim(rest[m[8]:m[9]], `*"`)
+		if anchor, ok := sec.namedAnchor(name); !ok {
+			d.unresolved = append(d.unresolved, "§"+text)
+			text = rest[:m[6]] // the number alone
+		} else if m[4] < 0 {
+			target.anchor = anchor
+		}
+	}
+	return text, target.link(from), true
 }
 
 // insideLink reports whether line[i] is in a Markdown link's text.
