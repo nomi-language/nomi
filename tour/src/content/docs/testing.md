@@ -315,7 +315,7 @@ as its input. It returns what the function returned, in `value`, and
 everything it printed, in `output`. Pass it `main` to check what a program
 prints for some input. For code that reads or writes files, `fs_testing.run`
 does the same with a file system in memory, as
-[Input & Output](/input-and-output/#testing-code-that-uses-files) shows.
+[Files](/files/#testing-code-that-uses-files) shows.
 
 ```nomi-run
 import std/io

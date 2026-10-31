@@ -79,7 +79,7 @@ fn note_line(row: Row) -> Result<String, Error> {
   fails when the value is not that type. SQL marks a missing value with
   `NULL`, which reads as `None` when you ask for a `Maybe`.
 - `Result.collect` turns each row's `Result` into one: the list of lines,
-  or the first error, as in [Lines](/input-and-output/#lines).
+  or the first error, as in [Lines](/files/#lines).
 
 Every database call returns a `Result`, because talking to a database can
 fail, and `sql.Error` says why.

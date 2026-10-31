@@ -1,5 +1,5 @@
 ---
-title: "Formatting for a Reader"
+title: "Locales & Formatting"
 description: "Write numbers, prices, dates, durations and lists the way a reader's language writes them, read what people type, pick the reader's locale, and sort names as their language orders them."
 ---
 
@@ -86,79 +86,10 @@ and how each type rounds.
 
 ## Money
 
-A `Money` is an amount in a currency, such as
-`` Money`1299.5 USD` ``. `Money.format` writes a price the way a reader of a
-locale expects, with the currency's symbol in the right place. The
-[Money](/money/) chapter covers writing amounts, adding and rounding them,
-and custom currencies.
-
-```nomi-run
-import {
-    std/io
-    std/locale.Locale
-    std/money.Money
-}
-
-fn main() {
-    price = Money`1299.5 USD`
-
-    [Locale`en-US`, Locale`de`, Locale`fr`]
-    |> Iter.each(fn locale -> io.print("${locale}: ${Money.format(price, locale)}"))
-
-    dbg "${price}"
-    dbg Money.format(Money`1500 JPY`, Locale`ja`)
-    Unit
-}
-
-```
-<!-- expect
-en-US: $1,299.50
-de: 1.299,50 $
-fr: 1 299,50 $US
-dbg line 13: "${price}" = "1299.5 USD"
-dbg line 14: Money.format(Money`1500 JPY`, Locale`ja`) = "￥1,500"
--->
-
-The dollar sign comes before the amount in American English and after it in
-German and French. French writes `$US`, since several countries call their
-money a dollar. CLDR also knows how many digits each currency has after the
-decimal point. The dollar has two, so `1299.5` becomes `1,299.50`. The yen
-has none.
-
-Putting a `Money` in a string, as in `"${price}"`, gives the amount and the
-code: `1299.5 USD`, the text its literal is written in. Like a number in a
-string, it is the same for every reader.
-
-### Showing the currency
-
-`display:` picks how the currency is shown: its symbol (the default), its
-narrow symbol, its code, or its name.
-
-```nomi-run
-import {
-    std/locale.Locale
-    std/money.Money
-}
-
-fn main() {
-    usd = Money`5 USD`
-    dbg Money.format(usd, Locale`en-US`, display: .Code)
-    dbg Money.format(usd, Locale`en-CA`)
-    Unit
-}
-
-```
-<!-- expect
-dbg line 8: Money.format(usd, Locale`en-US`, display: .Code) = "USD\u{a0}5.00"
-dbg line 9: Money.format(usd, Locale`en-CA`) = "US$5.00"
--->
-
-After `USD` is a no-break space, which `dbg` writes `\u{a0}`. Canadian
-English writes `US$` for the US dollar, since `$` alone would mean the
-Canadian dollar. `display: .Narrow` writes `$5.00`, for a page where the
-currency is clear, and `.Name` writes `5.00 US dollars`. A
-[custom currency](/money/#custom-currencies) has no symbol or name in CLDR,
-so it is always shown by its code.
+`Money.format` writes a price the way a reader of a locale expects:
+`$1,299.50` in American English and `1.299,50 $` in German.
+[Money](/money/#showing-an-amount-to-a-reader) shows it, with the ways to
+show the currency, and how to read a price someone typed.
 
 ## Dates and times
 
@@ -573,17 +504,9 @@ program, `boot` would take the default from the `LANG` environment variable
 with `Locale.from_posix`. A library can't see your app fields, so a library
 function that writes text for people should take a `Locale` argument.
 
-## Which locales a program carries
-
-A program lists the locales it supports in `nomi.toml`, as
-`locales = ["en", "de", "pl"]` under `[i18n]`, and then carries the CLDR
-data of those locales only. A locale it didn't list formats as its nearest
-listed parent, or else in the program's own language, and a ``Locale`…` ``
-literal of one is a compile error. A program with no `[i18n]` section, such
-as each example on this page, carries every locale.
-[`[i18n]`](/tooling/projects/#i18n) and
-[A program's locale data](/tooling/building/#a-programs-locale-data) have
-the details.
+A program carries the CLDR data of only the locales its `nomi.toml` lists,
+as [Translating Text](/translating-text/#the-i18n-settings) explains; each
+example here lists none, so it carries every locale.
 
 ## Sorting and case
 

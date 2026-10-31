@@ -198,8 +198,11 @@ export default defineConfig({
 					items: [
 						{ label: 'Dates & Times', link: '/dates-and-times/' },
 						{ label: 'Money', link: '/money/' },
-						{ label: 'Formatting for a Reader', link: '/locales-and-formatting/' },
+						{ label: 'Locales & Formatting', link: '/locales-and-formatting/' },
 						{ label: 'Translating Text', link: '/translating-text/' },
+						{ label: 'Files', link: '/files/' },
+						{ label: 'JSON & Dynamic', link: '/json-and-dynamic/' },
+						{ label: 'Background Work', link: '/background-work/' },
 						{ label: 'Databases', link: '/databases/' },
 					],
 				},

@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 336
+records 337
 declared-cases 163
 failing 0
 C app-fields.md:L105
@@ -69,6 +69,22 @@ T verbose: False
 T ok quiet by default / takes no arguments
 T ok verbose / reads -v
 T test result: ok. 2 passed, 0 failed
+T
+C background-work.md:L127
+E 0
+N 0
+H f36200b3497184f8f0b8ac70f4c4ea4fb9a27e17384e2a32aa0e5c165535c1b8
+T dbg line 43: handle_order(1) = "order 1 accepted"
+T dbg line 44: handle_order(2) = "order 2 accepted"
+T dbg line 48: audited_total() = 3
+T
+C background-work.md:L447
+E 0
+N 1
+H b5ece5663547001fffabd203b304a7b81953bf7644e40b5e36742793f8a185a1
+T count: 2
+T ok a counter server / messages accumulate into state a caller can read back
+T test result: ok. 1 passed, 0 failed
 T
 C bindings-and-expressions.md:L118
 E 0
@@ -175,19 +191,12 @@ N 0
 H 6b69232c9c850170547e4ee927872cb7eb2f719ab756f5dc6e7b08bd25667885
 T dbg line 10: area(6, 7) = 42
 T
-C calling-go.md:L184
+C calling-go.md:L185
 E 0
 N 0
 H 7aea34fb4595f432050d3c577f09659e2801420722e0fda73286182eb0dc27c2
 T HI
 T Ok(42)
-T
-C calling-go.md:L304
-E 0
-N 0
-H 2c21e19edb192e58adc0591f7f0f39f5afbc13ce53d62b78b9f9c20f215a74f2
-T Ada is 36
-T user 1: decode error at [1].age: expected Int, got String
 T
 C calling-go.md:L38
 E 0
@@ -299,53 +308,37 @@ T squaring 4
 T squaring 5
 T dbg line 14: result = [16, 25]
 T
-C concurrency.md:L1055
-E 0
-N 1
-H b5ece5663547001fffabd203b304a7b81953bf7644e40b5e36742793f8a185a1
-T count: 2
-T ok a counter server / messages accumulate into state a caller can read back
-T test result: ok. 1 passed, 0 failed
-T
-C concurrency.md:L190
+C concurrency.md:L192
 E 0
 N 0
 H eaafa48c64fe8918be364596fe1587d23b02fabf2197d579e54076e43bfe2762
 T dbg line 26: outcome = Err("boom")
 T
-C concurrency.md:L288
+C concurrency.md:L290
 E 0
 N 0
 H 9efd7d4231a871f92b9ee933c848007455f1e26f6bc901f03e3576b507332f2a
 T dbg line 23: counts = [Ok(2), Ok(6), Err(#NotFound{path: "missing.txt"})]
 T
-C concurrency.md:L30
+C concurrency.md:L31
 E 0
 N 0
 H c31b6ae62ff1f91268d14d0e4b44d9f8d44d51dca1a08675df3af07e09d6cd15
 T dbg line 15: total = 120
 T
-C concurrency.md:L499
-E 0
-N 0
-H f36200b3497184f8f0b8ac70f4c4ea4fb9a27e17384e2a32aa0e5c165535c1b8
-T dbg line 43: handle_order(1) = "order 1 accepted"
-T dbg line 44: handle_order(2) = "order 2 accepted"
-T dbg line 48: audited_total() = 3
-T
-C concurrency.md:L684
+C concurrency.md:L389
 E 0
 N 0
 H a863eda0833fa93e145d571d5dbb459b9a44a775bbff5d2031874287e59d30da
 T dbg line 22: outcome = Cancelled
 T
-C concurrency.md:L815
+C concurrency.md:L504
 E 0
 N 0
 H daf67897ba4a63cc77d1260d20a68e49a1bf3dcb5864bc498d510432a94d2b74
 T dbg line 39: result = "timed out, falling back"
 T
-C concurrency.md:L95
+C concurrency.md:L97
 E 0
 N 0
 H 3339a05f5c0b79fd6335143f1aedae34dbda7764e5aebea63f3f6ec5a2c7882b
@@ -1668,6 +1661,82 @@ T ok no node to move to (2 cases)
 T ok different paths to same zipper
 T test result: ok. 14 passed, 0 failed
 T
+C files.md:L106
+E 0
+N 0
+H 974a58981b02310245ce79b57d0ccca67a773686957218f69e46afd054629b32
+T 4 lines
+T 2 errors
+T Some(Ok(INFO started))
+T
+C files.md:L159
+E 0
+N 0
+H 62124cfe31ac4a595ce1808c4d395f93c4f3b07e1a4de813e7473144897cec5e
+T copied 15 bytes
+T name,price
+T apple,3
+T pear,4
+T
+C files.md:L17
+E 0
+N 0
+H 02f31e29fba6312ade5eb26dfafa7965b7f3c5dc27d76700c7d6cbe05901df94
+T bread
+T milk
+T nothing yet
+T
+C files.md:L215
+E 0
+N 0
+H a0ed10c8e4291ee06c8d1aa253634d252c4c928c7f055cc701f9265cfad3742c
+T Ok(3)
+T Ok(2)
+T
+C files.md:L263
+E 0
+N 0
+H 47852bb9f3ba8222f228520f8ad4e384705c5daa10b164cd436f9fd83507c787
+T photos/2026 Directory
+T photos/alps.jpg File
+T photos/beach.jpg File
+T Some(jpg)
+T notes.txt
+T photos/alps.jpg
+T True
+T
+C files.md:L311
+E 0
+N 0
+H 5b03d0c916a290485d6f7ad3fe182ddbb94936f415ef1a3dd34e51104cf845be
+T notes/2026 Directory
+T notes/2026/budget.csv File
+T notes/2026/trip.md File
+T notes/todo.md File
+T [notes/2026/trip.md, notes/todo.md]
+T
+C files.md:L356
+E 0
+N 0
+H 53d04b5d618e6eda85f5687eff79cc52e3040cd1d800a9032cec162115e1cd9b
+T Ok(home)
+T Err(invalid path "../private.txt": the path leads outside the directory fs.within confines calls to)
+T
+C files.md:L393
+E 0
+N 1
+H c5dd1c6210a5cc1978f4c1bdc5765a3df9f6f7b1f3cdac0f7fcc37aec17d308e
+T ok sorts the lines into the output file
+T ok a full disk leaves the old output in place
+T test result: ok. 2 passed, 0 failed
+T
+C files.md:L53
+E 0
+N 0
+H 9a99ee5f06ecd57afeda01cb5386e5896ef9825352f6cc02294aa484dfe8175c
+T no settings.toml, so the defaults
+T logs: not found
+T
 C functions-and-lambdas.md:L12
 E 0
 N 0
@@ -1764,13 +1833,13 @@ H d59ad04725cb4d783d88d6f4bb9d8aa14026593801d2642735e7ac2a2b926600
 T dbg line 10: first_two_sorted([3, 1, 4, 1, 5, 9, 2, 6]) = [1, 1]
 T dbg line 13: first_two_sorted(["banana", "apple", "cherry"]) = ["apple", "banana"]
 T
-C input-and-output.md:L120
+C input-and-output.md:L119
 E 0
 N 0
 H a2b165846c9eee6cf7eb3f700604662da4df8611e54589820005778f08c0d9a9
 T 0 arguments: 
 T
-C input-and-output.md:L18
+C input-and-output.md:L17
 E 0
 N 0
 H 62e9fad045e03207c746f0cd2350440a0131308652efc1f1cd6c0d35f87b9a44
@@ -1779,75 +1848,7 @@ T no newline, so this continues the line
 T #{langs: ["en", "fr"], name: "Ada"}
 T #(1, x)
 T
-C input-and-output.md:L191
-E 0
-N 0
-H 02f31e29fba6312ade5eb26dfafa7965b7f3c5dc27d76700c7d6cbe05901df94
-T bread
-T milk
-T nothing yet
-T
-C input-and-output.md:L227
-E 0
-N 0
-H 9a99ee5f06ecd57afeda01cb5386e5896ef9825352f6cc02294aa484dfe8175c
-T no settings.toml, so the defaults
-T logs: not found
-T
-C input-and-output.md:L280
-E 0
-N 0
-H 974a58981b02310245ce79b57d0ccca67a773686957218f69e46afd054629b32
-T 4 lines
-T 2 errors
-T Some(Ok(INFO started))
-T
-C input-and-output.md:L333
-E 0
-N 0
-H 62124cfe31ac4a595ce1808c4d395f93c4f3b07e1a4de813e7473144897cec5e
-T copied 15 bytes
-T name,price
-T apple,3
-T pear,4
-T
-C input-and-output.md:L389
-E 0
-N 0
-H a0ed10c8e4291ee06c8d1aa253634d252c4c928c7f055cc701f9265cfad3742c
-T Ok(3)
-T Ok(2)
-T
-C input-and-output.md:L437
-E 0
-N 0
-H 47852bb9f3ba8222f228520f8ad4e384705c5daa10b164cd436f9fd83507c787
-T photos/2026 Directory
-T photos/alps.jpg File
-T photos/beach.jpg File
-T Some(jpg)
-T notes.txt
-T photos/alps.jpg
-T True
-T
-C input-and-output.md:L492
-E 0
-N 0
-H 5b03d0c916a290485d6f7ad3fe182ddbb94936f415ef1a3dd34e51104cf845be
-T notes/2026 Directory
-T notes/2026/budget.csv File
-T notes/2026/trip.md File
-T notes/todo.md File
-T [notes/2026/trip.md, notes/todo.md]
-T
-C input-and-output.md:L537
-E 0
-N 0
-H 53d04b5d618e6eda85f5687eff79cc52e3040cd1d800a9032cec162115e1cd9b
-T Ok(home)
-T Err(invalid path "../private.txt": the path leads outside the directory fs.within confines calls to)
-T
-C input-and-output.md:L54
+C input-and-output.md:L53
 E 0
 N 0
 H 089a1a56f4089f7a1f16363957d69535ab18636f9aa797bdcd8746d1bc119b18
@@ -1855,15 +1856,7 @@ T 3 items
 T --- stderr ---
 T 0 items
 T
-C input-and-output.md:L574
-E 0
-N 1
-H c5dd1c6210a5cc1978f4c1bdc5765a3df9f6f7b1f3cdac0f7fcc37aec17d308e
-T ok sorts the lines into the output file
-T ok a full disk leaves the old output in place
-T test result: ok. 2 passed, 0 failed
-T
-C input-and-output.md:L87
+C input-and-output.md:L86
 E 0
 N 0
 H aab5c9d0af7dacba01e83c352170d8a7b4ff14a83ba39f77e22029b3d29456d0
@@ -1919,14 +1912,7 @@ T dbg line 42: score_number(score) = 5
 T dbg line 43: day_number(day) = 14
 T dbg line 44: plus(Day(10), Days(4)) = Day(14)
 T
-C interfaces-and-dispatch.md:L552
-E 0
-N 0
-H b1dff17687b4ca4d94f3abcb5310f919f3e65f1203bbc12d164c021a06bed6e0
-T dbg line 13: text = "{\"firstName\":\"Ada\",\"age\":36}"
-T dbg line 16: user = #User{first_name: "Ada", age: 36}
-T
-C interfaces-and-dispatch.md:L591
+C interfaces-and-dispatch.md:L559
 E 0
 N 0
 H c2c0c10a76f42369643f1823111f1f6495172318975a84270e10dbfc8afc9a19
@@ -1934,26 +1920,26 @@ T dbg line 7: #Point{x: 1, y: 2} == #Point{x: 1, y: 2} = True
 T dbg line 8: #Point{x: 1, y: 2} == #Point{x: 1, y: 3} = False
 T dbg line 9: %{#Point{x: 1, y: 2} => "home"} = %{#Point{x: 1, y: 2} => "home"}
 T
-C interfaces-and-dispatch.md:L631
+C interfaces-and-dispatch.md:L599
 E 0
 N 0
 H b8e3e7a8eb176b48aada5ea25ddc84a56562e3d4418ec0a8fcbc5a64b9af7247
 T dbg line 9: #Version{major: 1, minor: 9} < #Version{major: 1, minor: 10} = True
 T dbg line 10: #Version{major: 2, minor: 0} < #Version{major: 1, minor: 10} = False
 T
-C interfaces-and-dispatch.md:L659
+C interfaces-and-dispatch.md:L627
 E 0
 N 0
 H 6f47c96660718d8ae0829ad5e2b575de50bde592047b8a353886688e1a27f4f3
 T dbg line 10: sorted = [#User{name: "Ann", age: 41}, #User{name: "Cara", age: 35}]
 T
-C interfaces-and-dispatch.md:L690
+C interfaces-and-dispatch.md:L658
 E 0
 N 0
 H ccace190313d0ce68b2112eacea99b972c41f5ce58501190cd6b036728688438
 T dbg line 11: Coin.variants() = [Penny, Nickel, Dime, Quarter]
 T
-C interfaces-and-dispatch.md:L743
+C interfaces-and-dispatch.md:L711
 E 0
 N 0
 H 1b4530e286b86a6eb4fbaf9469bc7a0ce7f6c0572572e0a250f21f92c730d11b
@@ -2016,14 +2002,32 @@ H 0bf4e9766d9ff4489c1114a5cc72fa4a89ac80121dc5bbc1485dab23d485d37c
 T dbg line 14: digits(2026) = 4
 T dbg line 15: sum_to(200_000, 0) = 20000100000
 T
-C locales-and-formatting.md:L137
+C json-and-dynamic.md:L109
 E 0
 N 0
-H e05cf2d8d4bb1ca1910d8ec4b115a85935ba21d7eb9b0949a1cfafe50f7fe742
-T dbg line 8: Money.format(usd, Locale`en-US`, display: .Code) = "USD\u{a0}5.00"
-T dbg line 9: Money.format(usd, Locale`en-CA`) = "US$5.00"
+H 2c21e19edb192e58adc0591f7f0f39f5afbc13ce53d62b78b9f9c20f215a74f2
+T Ada is 36
+T user 1: decode error at [1].age: expected Int, got String
 T
-C locales-and-formatting.md:L171
+C json-and-dynamic.md:L17
+E 0
+N 0
+H b1dff17687b4ca4d94f3abcb5310f919f3e65f1203bbc12d164c021a06bed6e0
+T dbg line 13: text = "{\"firstName\":\"Ada\",\"age\":36}"
+T dbg line 16: user = #User{first_name: "Ada", age: 36}
+T
+C json-and-dynamic.md:L55
+E 0
+N 0
+H 7ff51088a19028769917e4aa913fe1ff48d497a4a69242bbe66152d1fc2a0011
+T the text hi
+T the whole number 42
+T a list of 3
+T an object with the keys age, name
+T null
+T not JSON: json decode error at line 1, col 2: unexpected end of input: incomplete JSON value
+T
+C locales-and-formatting.md:L102
 E 0
 N 0
 H bbf1e0c3c15c425fff37d20b2b89c8db9bbcd9749d6288b5e803c077addb606a
@@ -2036,14 +2040,14 @@ T 20.10.26
 T 20.10.2026, 17:30
 T 20. Oktober 2026, 17:30:00 GMT-4
 T
-C locales-and-formatting.md:L218
+C locales-and-formatting.md:L149
 E 0
 N 0
 H 426718416f00660d1108273849f97396db08b2ec28103e1008d120f6a428bc4a
 T en-US: Tuesday, October 20 | Oct 2026
 T de: Dienstag, 20. Oktober | Okt. 2026
 T
-C locales-and-formatting.md:L267
+C locales-and-formatting.md:L198
 E 0
 N 0
 H c0b327732921d72916148ad1e50d7582ca8ace33c49ca1cec9435770e54796c7
@@ -2054,7 +2058,7 @@ T 1 hour, 30 minutes
 T 1 godzina i 30 minut
 T 1h 30m
 T
-C locales-and-formatting.md:L307
+C locales-and-formatting.md:L238
 E 0
 N 0
 H ffdd21e418ca7dec7e0e72f173809a0ef23afbbe95d56b6d3d8c90aded557709
@@ -2066,18 +2070,7 @@ T dbg line 15: String.join_list(["S", "M", "L"], Locale`en-US`, style: .Or) = "S
 T dbg line 16: String.join_list(["S", "M", "L"], Locale`pl`, style: .Or) = "S, M lub L"
 T dbg line 17: String.join_list(["2 lb", "3 oz"], Locale`en-US`, style: .Unit) = "2 lb, 3 oz"
 T
-C locales-and-formatting.md:L33
-E 0
-N 0
-H ddf6bf9038fb6eb1d53c49020c528aecd8098b94df6ad7c7af752165bb2ee1f7
-T en-US: 1,234,567 sold, 1,299.50, 15% off
-T de: 1.234.567 sold, 1.299,50, 15 % off
-T fr: 1 234 567 sold, 1 299,50, 15 % off
-T hi: 12,34,567 sold, 1,299.50, 15% off
-T ar-EG: ١٬٢٣٤٬٥٦٧ sold, ١٬٢٩٩٫٥٠, ١٥٪؜ off
-T ar-EG-u-nu-latn: 1,234,567 sold, 1,299.50, 15‎%‎ off
-T
-C locales-and-formatting.md:L353
+C locales-and-formatting.md:L284
 E 0
 N 0
 H 09adc9fc08a02163c2716023eb196b910af9e736671555d7e98fe62da8dbf86c
@@ -2090,7 +2083,18 @@ T dbg line 12: Int.parse_in(" 3 ", Locale`en-US`) = Err(#Unexpected{at: 0, text:
 T dbg line 13: Int.parse_in(" 3 ", Locale`en-US`, lenient: True) = Ok(3)
 T not a quantity: unexpected `.` at 1
 T
-C locales-and-formatting.md:L401
+C locales-and-formatting.md:L33
+E 0
+N 0
+H ddf6bf9038fb6eb1d53c49020c528aecd8098b94df6ad7c7af752165bb2ee1f7
+T en-US: 1,234,567 sold, 1,299.50, 15% off
+T de: 1.234.567 sold, 1.299,50, 15 % off
+T fr: 1 234 567 sold, 1 299,50, 15 % off
+T hi: 12,34,567 sold, 1,299.50, 15% off
+T ar-EG: ١٬٢٣٤٬٥٦٧ sold, ١٬٢٩٩٫٥٠, ١٥٪؜ off
+T ar-EG-u-nu-latn: 1,234,567 sold, 1,299.50, 15‎%‎ off
+T
+C locales-and-formatting.md:L332
 E 0
 N 0
 H 31a5588a41a05c878960ef27742d950023c59ed7426ec56a69ad96b6b77b9c35
@@ -2100,7 +2104,7 @@ T dbg line 11: Date.parse_in("10/20/2026", us, lenient: True) = Ok(2026-10-20)
 T dbg line 12: Date.parse_in("2/31/26", us) = Err(InvalidValue("month 2 of 2026 has no day 31"))
 T dbg line 13: Date.parse_in("Oct 20, 2026", us, style: .Medium) = Ok(2026-10-20)
 T
-C locales-and-formatting.md:L443
+C locales-and-formatting.md:L374
 E 0
 N 0
 H ddfcb3e63e7941d5f7a1408796d07c9129ad23ca7b57dae9d7e7bcbdea9e3a0b
@@ -2109,7 +2113,7 @@ T dbg line 5: Locale.parse("pt_BR") = Err(#Underscore{suggestion: "pt-BR"})
 T dbg line 6: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale`pl-PL`)
 T dbg line 7: Locale.fallbacks(Locale`es-MX`) = [Locale`es-MX`, Locale`es-419`, Locale`es`]
 T
-C locales-and-formatting.md:L485
+C locales-and-formatting.md:L416
 E 0
 N 0
 H de7262b3296091d1275aa5fa9cae608a1340bb25bc5348439158a76f5a22f830
@@ -2118,14 +2122,14 @@ T dbg line 11: page_locale([Locale`de-AT`]) = Locale`de`
 T dbg line 12: page_locale([Locale`ja`, Locale`pl`]) = Locale`pl`
 T dbg line 13: page_locale([Locale`ja`]) = Locale`en`
 T
-C locales-and-formatting.md:L524
+C locales-and-formatting.md:L455
 E 0
 N 0
 H f08f52da162cf50ad134e649f7ea5b6b8ef21d8420370a7782f25606cf84a3b1
 T /cart in de: 1.299,50
 T /cart in en: 1,299.50
 T
-C locales-and-formatting.md:L600
+C locales-and-formatting.md:L523
 E 0
 N 0
 H af70d3bcc308c04e446d3671a57f8ef3fb15b06d9d539a871a2232e0fd11c026
@@ -2134,7 +2138,7 @@ T sv: Abel, Śliwa, Sowa, Żak, Zorn, Åberg, Ärlig, Öberg
 T pl: Abel, Åberg, Ärlig, Öberg, Sowa, Śliwa, Zorn, Żak
 T bytes: Abel, Sowa, Zorn, Ärlig, Åberg, Öberg, Śliwa, Żak
 T
-C locales-and-formatting.md:L642
+C locales-and-formatting.md:L565
 E 0
 N 0
 H 2d659b9ee692689fb70d6b2e61c0ef72f2b774489bfe1f7cef636cac104a08a7
@@ -2143,23 +2147,13 @@ T dbg line 5: String.uppercase_in("istanbul", Locale`tr`) = "İSTANBUL"
 T dbg line 6: String.lowercase_in("KIRMIZI", Locale`tr`) = "kırmızı"
 T dbg line 7: String.fold_case("Straße") == String.fold_case("STRASSE") = True
 T
-C locales-and-formatting.md:L671
+C locales-and-formatting.md:L594
 E 0
 N 0
 H 498402278768b3d0b340ff445408ae9c2ed61aeaac533c11f5938658c2b81a8b
 T order-1042,1250g
 T en-US: ships at 1.25 kg
 T de: ships at 1,25 kg
-T
-C locales-and-formatting.md:L95
-E 0
-N 0
-H c3350629c6b59f06c3ebbeff3b4f7ba293da52475abfeeb3a3d0442921272ec8
-T en-US: $1,299.50
-T de: 1.299,50 $
-T fr: 1 299,50 $US
-T dbg line 13: "${price}" = "1299.5 USD"
-T dbg line 14: Money.format(Money`1500 JPY`, Locale`ja`) = "￥1,500"
 T
 C modules-and-imports.md:L124
 E 0
@@ -2229,7 +2223,24 @@ T 1500 PTS:0
 T PTS 1,500
 T dbg line 12: Currency.parse("PTS:0") == Ok(points.currency) = True
 T
-C money.md:L253
+C money.md:L252
+E 0
+N 0
+H c3350629c6b59f06c3ebbeff3b4f7ba293da52475abfeeb3a3d0442921272ec8
+T en-US: $1,299.50
+T de: 1.299,50 $
+T fr: 1 299,50 $US
+T dbg line 13: "${price}" = "1299.5 USD"
+T dbg line 14: Money.format(Money`1500 JPY`, Locale`ja`) = "￥1,500"
+T
+C money.md:L294
+E 0
+N 0
+H e05cf2d8d4bb1ca1910d8ec4b115a85935ba21d7eb9b0949a1cfafe50f7fe742
+T dbg line 8: Money.format(usd, Locale`en-US`, display: .Code) = "USD\u{a0}5.00"
+T dbg line 9: Money.format(usd, Locale`en-CA`) = "US$5.00"
+T
+C money.md:L327
 E 0
 N 0
 H e6bebdd000a52fc9fdc62f4764ca14a1c88d5a3a0c43325932658a09e88f3496
@@ -2783,7 +2794,7 @@ H cfbb19b0fc6f852297e1671c2273a5570f042ffcc58080b0bf25fd569435bfdb
 T ok assert can match an error variant
 T test result: ok. 1 passed, 0 failed
 T
-C translating-text.md:L229
+C translating-text.md:L237
 E 0
 N 0
 H 1030230db848a213a42098dbf99578f22a23da347beaf53788f975fd14bab6aa
@@ -2798,7 +2809,7 @@ T Anna ogląda ten produkt
 T Anna, Ben i Chloé oglądają ten produkt
 T Anna, masz 22 produkty w koszyku
 T
-C translating-text.md:L387
+C translating-text.md:L395
 E 0
 N 0
 H ba640e4c0e96c08217264b9e516dadb00a3697a7a479fe8e095f1ea1b8f28352
@@ -2807,7 +2818,7 @@ T Ships Tuesday, October 20
 T Razem: 27,35 USD
 T Wysyłka: wtorek, 20 października
 T
-C translating-text.md:L466
+C translating-text.md:L474
 E 0
 N 0
 H 84f8991f46beecdfda168d26ac8982e7663b2466be5c030ba443800df4709618

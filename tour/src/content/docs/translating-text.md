@@ -175,20 +175,8 @@ translation choose its own forms.
 ## What the compiler checks
 
 The compiler reads the catalogs with the program and holds each
-translation to its message. Every one of these is an error:
-
-- A locale in `locales` has no translation of a message.
-- A catalog entry names no message, a catalog belongs to no Nomi file, or
-  a catalog directory is for a locale `[i18n]` doesn't list.
-- A text uses a parameter the message doesn't have. The English text must
-  use every parameter, so a translator can see what each one is for.
-- A function is used on the wrong type, such as `:integer` on a `String`.
-- A plural `.match` is missing a category the locale needs, or an enum
-  `.match` is missing a variant.
-- A translation was made from an older English text, as
-  [When the English changes](#when-the-english-changes) shows.
-
-A Polish `cart_count` with no `few` variant gives this error:
+translation to its message. A Polish `cart_count` with no `few` variant
+gives this error:
 
 ```console
 error: pl: `cart_count` has no `few` arm; 2, 3 and 4 select `few` in Polish
@@ -206,6 +194,26 @@ every locale. In a catalog, the editor completes message names, parameter
 names after `$`, and the keys a `.match` needs. Its quick fixes add a
 missing translation (a copy of the English with every variant the locale
 needs, ready to translate) and add missing variants.
+
+<div class="tour-details">
+<p class="tour-details-label">Fine print</p>
+
+- A locale in `locales` with no translation of a message is an error.
+- So is a catalog entry that names no message, a catalog that belongs to
+  no Nomi file, and a catalog directory for a locale `[i18n]` doesn't list.
+- A text may use only the message's parameters, and the English text must
+  use every one, so a translator can see what each is for.
+- A function on the wrong type, such as `:integer` on a `String`, is an
+  error, and so is a plural `.match` missing a category the locale needs or
+  an enum `.match` missing a variant.
+- A translation made from an older English text is an error, as
+  [When the English changes](#when-the-english-changes) shows.
+
+Spec: [Messages](/spec/typed-literals-and-keyword-declarations/#messages),
+[Nouns and agreement](/spec/typed-literals-and-keyword-declarations/#nouns-and-agreement),
+[What the compiler checks](/spec/typed-literals-and-keyword-declarations/#what-the-compiler-checks).
+
+</div>
 
 ## Lists, and messages inside messages
 
@@ -581,10 +589,16 @@ and these checks in full.
 message (`locales`), which may leave some out and show the source text
 instead (`partial_locales`, for a translation still being written), the
 source locale when it is not English, and where the catalogs live. English
-has no catalog: its text is in the declarations. The same list decides
-which locale data the program carries, as
-[Which locales a program carries](/locales-and-formatting/#which-locales-a-program-carries)
-explains. [`[i18n]`](/tooling/projects/#i18n) lists every setting.
+has no catalog: its text is in the declarations.
+
+The same lists decide which CLDR data the program carries: only that of the
+locales it lists. A locale it didn't list formats as its nearest listed
+parent, or else in the source locale, and a ``Locale`…` `` literal of one is
+a compile error. A program with no `[i18n]` section, such as each example
+in the tour, carries every locale. [`[i18n]`](/tooling/projects/#i18n) lists
+every setting, and
+[A program's locale data](/tooling/building/#a-programs-locale-data) what a
+build carries.
 
 ## When the English changes
 
@@ -642,4 +656,4 @@ the program, and `Locale.load` returns `Ok(Unit)` at once.
 `web_embedded` under `[i18n]` names the locales to put in `app.wasm`
 ([Locales in the browser](/tooling/building/#locales-in-the-browser)).
 
-[Databases](/databases/) is next. It queries SQLite from Nomi.
+[Files](/files/) is next. It reads and writes files.

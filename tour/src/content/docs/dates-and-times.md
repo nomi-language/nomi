@@ -216,7 +216,7 @@ dbg line 8: Date.format(ships, Locale`en-US`, style: .Long) = "October 20, 2026"
 dbg line 9: Date.format(ships, Locale`de`, style: .Long) = "20. Oktober 2026"
 -->
 
-[Formatting for a Reader](/locales-and-formatting/#dates-and-times) covers
+[Locales & Formatting](/locales-and-formatting/#dates-and-times) covers
 the styles, choosing the fields, times, and reading dates people type.
 
 ## Showing a moment in another zone
@@ -323,3 +323,5 @@ The output changes each time, because it reads the real clock.
   the system it runs on ([A program's locale data](/tooling/building/#a-programs-locale-data)).
 
 </div>
+
+[Money](/money/) is next. It works with amounts in a currency.

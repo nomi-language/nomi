@@ -6801,7 +6801,7 @@ Waiting on several sources through one channel is in [std/channels](/reference/c
 
 ### Supervision
 
-Taught in [Concurrency](/concurrency/#declaring-your-supervisors).
+Taught in [Background Work](/background-work/#declaring-your-supervisors).
 
 Long-lived background work is owned by a `Supervisor`, from `std/supervisors`. A supervisor is a set of tasks that share one policy: a required `max_running` bound, a shutdown budget (`shutdown_timeout`, with a default for ordinary background work) and a restart policy. `max_running` is required because no default bound is safe for an unknown downstream.
 

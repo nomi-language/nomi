@@ -547,40 +547,8 @@ You will often write `Display` by hand, since text for users rarely matches
 the fields one for one.
 
 Some derives take options after `with`. The JSON derives use them to rename
-fields:
-
-```nomi-run
-import std/json.{FromJson, Json, ToJson}
-
-struct User {
-    first_name: String
-    age: Int
-}
-
-derive ToJson for User with #ToJson.Options{rename_all: Json.Case.Camel}
-derive FromJson for User with #FromJson.Options{rename_all: Json.Case.Camel}
-
-fn main() -> Result<Unit, Json.Error> {
-    text = Json.encode_as(#User{first_name: "Ada", age: 36})
-    dbg text
-
-    user: User = Json.decode_as(text)?
-    dbg user
-
-    Ok(Unit)
-}
-
-```
-<!-- expect
-dbg line 13: text = "{\"firstName\":\"Ada\",\"age\":36}"
-dbg line 16: user = #User{first_name: "Ada", age: 36}
--->
-
-`Json.encode_as` turns a value into JSON text, and `Json.decode_as` reads it
-back. The annotation `user: User` tells `decode_as` which type to read, since
-no argument says so. [`std/json`](/reference/json/) has the rest: the other
-options, how enums and `Maybe` fields map to JSON, and the `Json` value
-itself.
+fields, as [JSON & Dynamic](/json-and-dynamic/#your-own-types-as-json)
+shows.
 
 ### Structural equality
 

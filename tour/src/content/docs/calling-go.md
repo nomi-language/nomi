@@ -131,7 +131,8 @@ For any other Go type, convert it in your Go adapter. If Nomi only needs to
 hold a Go value and hand it back, declare an `opaque type` for it, such as
 `opaque type Conn go dbtools.Conn`. If Nomi
 needs to look inside a value whose shape you can't write in the signature,
-pass it as `Dynamic` and decode it on the Nomi side.
+pass it as `Dynamic` and decode it on the Nomi side
+([JSON & Dynamic](/json-and-dynamic/#dynamic-values)).
 
 | Go type | Nomi type | Notes |
 | --- | --- | --- |
@@ -282,85 +283,6 @@ The examples on this page run in your browser, which can't compile Go. So
 the site compiles the Go they bind ahead of time, and an example's Go file is
 read-only. You can edit its Nomi files and call the bound functions however
 you like, but binding a Go function the site did not compile is an error.
-
-## Dynamic values
-
-Sometimes you get a value with no known Nomi type: a plugin message, a
-decoded payload, loosely typed configuration, or data from another runtime.
-[`Dynamic`](/reference/dynamic/) holds such a value.
-
-Take the value in as `Dynamic`, then decode it into a real type once you
-know what shape to expect. Every function in
-[`std/dynamic`](/reference/dynamic/) that reads a `Dynamic` returns a
-`Result`. Its error is a [`dynamic.Error`](/reference/dynamic/#struct-error),
-which holds the path to the bad part, what was expected, and what was
-there. So when a payload is wrong, the error tells you where.
-
-For JSON, [`std/json`](/reference/json/) decodes text into a
-[`Json`](/reference/json/#enum-json) enum, which you can match on directly
-with `case`. To read it into types of your own, `Json.to_dynamic` turns it
-into a `Dynamic`. Here a file of users has one bad entry:
-
-```nomi-run
-// FILE: main.nomi
-import {
-    std/dynamic.{self, Dynamic}
-    std/fs
-    std/io
-    std/json.Json
-}
-
-struct User {
-    name: String
-    age: Int
-}
-
-// One user, from a value read as Dynamic.
-fn user(d: Dynamic) -> Result<User, dynamic.Error> {
-    name = Dynamic.at_field(d, "name", Dynamic.as_string)?
-    age = Dynamic.at_field(d, "age", Dynamic.as_int)?
-    Ok(#User{name, age})
-}
-
-// Print each user, or why it could not be read.
-fn print_users(users: Dynamic, count: Int) {
-    0..count
-    |> Iter.each(fn i -> {
-        case Dynamic.at_index(users, i, user) {
-            Ok(u) -> io.print("${u.name} is ${u.age}")
-            Err(e) -> io.print("user ${i}: ${e}")
-        }
-    })
-}
-
-fn main() -> Result<Unit, String> {
-    text = fs.read_text("users.json") |> Result.map_err(fn e -> "${e}")?
-    users = Json.decode(text) |> Result.map_err(fn e -> "${e}")? |> Json.to_dynamic()
-
-    count = Dynamic.as_list(users) |> Result.map_err(fn e -> "${e}")? |> Iter.count()
-    print_users(users, count)
-    Ok(Unit)
-}
-
-// FILE: users.json
-[
-    {"name": "Ada", "age": 36},
-    {"name": "Grace", "age": "unknown"}
-]
-```
-<!-- expect
-Ada is 36
-user 1: decode error at [1].age: expected Int, got String
--->
-
-`user` reads one entry with `Dynamic.at_field`, which adds the field's name
-to the path of any error, and `Dynamic.at_index` adds the entry's position.
-So the second entry's error says where it is, `[1].age`, and what was wrong.
-
-Use `Dynamic` where data comes in from outside. Inside your program, give
-data real types.
-
----
 
 [Generating Code](/generating-code/) is next. It shows how a tool writes
 Nomi code from data, as sqlkit does in [Databases](/databases/).

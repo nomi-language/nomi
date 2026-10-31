@@ -261,7 +261,7 @@ defer Writer.close_quietly(notes)
 
 If opening fails, the `?` returns before the `defer` line runs, so there is
 nothing to close. Calls deferred earlier in the block still run.
-[Input & Output](/input-and-output/#streams) has more on closing files.
+[Files](/files/#streams) has more on closing files.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
