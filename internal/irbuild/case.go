@@ -105,6 +105,16 @@ func (g *gen) patternHead(te ast.TypeExpr) (owner, member string, ok bool) {
 			return "", d.nomi, true
 		}
 		return "", "", false
+	case *ast.QualifiedType:
+		// `Civil.Days(n)`: a namespaced type registered under its whole
+		// dotted name is the head itself, as `Duration(n)` is, not a
+		// variant of `Civil`.
+		if t.Member != nil {
+			whole := t.Module + "." + t.Member.TypeString()
+			if _, found := g.types[whole]; found {
+				return "", whole, true
+			}
+		}
 	}
 	return patternHeadAsWritten(te)
 }

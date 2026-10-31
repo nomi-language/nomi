@@ -115,25 +115,6 @@ fn main() {
 `,
 	},
 	{
-		name: "gapDottedDistinctParameterPattern",
-		fix: "builder: a parameter that destructures a dotted distinct type " +
-			"(`fn f(Civil.Days(n))`) declines at its call; destructuring the same value in the body " +
-			"lowers",
-		reason: "a direct call's operand: days_value",
-		src: `struct Civil {}
-
-type Civil.Days Int
-
-fn days_value(Civil.Days(n)) -> Int {
-    n
-}
-
-fn main() {
-    dbg days_value(Civil.Days(3))
-}
-`,
-	},
-	{
 		name: "gapCovariantTypeArgumentToAnInterface",
 		fix: "checker or builder: the checker accepts `Maybe<Int>` where `Maybe<Display>` is " +
 			"expected (and `List<Int>` for `List<Display>`), which the spec's assignability rule " +
