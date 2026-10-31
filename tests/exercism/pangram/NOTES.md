@@ -11,7 +11,7 @@ Adapted from Exercism problem-specifications (MIT), exercises/pangram.
 
 - The sentence becomes a `Set<Codepoint>` and the check is
   `Iter.all('a'..='z', ...)` over a codepoint range. Codepoint literals and
-  ranges are what style §19 recommends for ASCII enumeration.
+  ranges are what style §18 recommends for ASCII enumeration.
   `Set.is_subset(Iter.to_set('a'..='z'), letters)` works as well; I picked
   `Iter.all` because it reads as the problem statement. The predicate is
   `&(&1 in letters)`, a capture.

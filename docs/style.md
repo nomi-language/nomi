@@ -7,12 +7,18 @@ lines break at 100 columns. This guide owns *idiom*, which construct to reach
 for. Run `fmt` after editing a `.nomi` file. Where a rule below is one
 `fmt` applies for you, the guide says so, so that you know not to fight it.
 
+What the language does is the [specification](spec.md)'s. A reference
+written `spec §N` names one of its sections; a bare `§N` names a rule of this
+guide.
+
 This is the canonical list. When a new convention is established, add it here
 rather than scattering it across other docs.
 
 ---
 
-## 1. Pipe nested calls
+## Layout
+
+### 1. Pipe nested calls
 
 When a function call's result is an argument to another function call, write it
 as a `|>` pipe chain instead of nesting:
@@ -49,7 +55,7 @@ without parentheses is a function reference, as it is in
 the call to write. The exceptions are the keyword stages (`|> dbg`,
 `|> if`, `|> case`, `|> todo`), `|> then fn v -> ...`, which applies a
 lambda to the value, and `|> tap fn v -> ...`, which runs one on the value
-and passes it on. A `?` after a stage, `|> parse()?`, is part of that stage. Reach for `then` for a small step no named function
+and passes it on (§39). Reach for `then` for a small step no named function
 covers; once the step has a name worth giving, write the function and call
 it.
 
@@ -149,7 +155,41 @@ Iter.to_set([1, 2, 3])
   (`#Foo{v: x |> g() |> h()}`), so don't extract a binding just to pipe a field
   value.
 
-## 2. Blank lines between statements
+**End a fallible stage with `?`.** Write the `?` right after the stage whose
+failure it passes up, so each stage reads as one step:
+
+```nomi
+order =
+    text
+    |> parse()?
+    |> validate()?
+```
+
+When a `then` lambda's result is what can fail, write `then?`. A `?` at the
+end of the lambda's body exits the lambda, not the function:
+
+```nomi
+port =
+    text
+    |> String.trim()
+    |> then? fn t -> parse_port(t, config)
+```
+
+**Keyword stages.** `if` and `case` can consume a piped value directly, or
+prefix the stage that produces their subject:
+
+```nomi
+status
+|> if Status.is_ready() { "go" } else { "wait" }
+
+input
+|> case parse_id() {
+    Ok(id) -> id
+    Err(_) -> 0
+}
+```
+
+### 2. Blank lines between statements
 
 `fmt` sets a statement that spans more than one line apart from its
 neighbours: a blank line goes before it, unless it opens its block, and after
@@ -211,6 +251,15 @@ writes it, so the same guard may break inside a deeper block. An `if`/`else`
 whose branches are single expressions goes on one line only when it is at
 most 50 columns. In each case `fmt`
 joins one written across lines when it fits, and breaks one that does not.
+
+A single-expression lambda whose body is an `if` containing `break`,
+`continue` or `return` goes below the lambda header in braces. A
+value-producing conditional lambda stays inline when it fits; when it does
+not, its body goes below the header in braces too, and a call it ends closes
+with `})`. A lambda body written in braces with its contents on the lines
+below the `{` stays that way, even when it would fit on one line; write
+`fn x -> x + 1`, or `fn x -> { x + 1 }` on one line, to let `fmt` put a short
+body on the header's line.
 
 `fmt` lays out the arms of a `case` together, in one of two ways. When every
 arm fits on one line as `pattern -> body` and no arm's body is a block, the
@@ -280,7 +329,7 @@ Declarations with bodies get a blank line between them. A bodyless declaration
 with a doc comment also stands apart, so the comment visibly belongs to that one
 declaration.
 
-## 3. Order declarations in a file
+### 3. Order declarations in a file
 
 Order declarations by what helps the reader build the API model first. `fmt`
 owns import layout; authors choose where declarations live.
@@ -295,7 +344,7 @@ The normal file shape is:
 
 A type's own operations and constants go in an `impl Type { ... }` block right
 after the type, and its derives and interface implementations follow that
-block:
+block (§12):
 
 ```nomi
 pub struct RetryPolicy {
@@ -323,14 +372,6 @@ impl Display for RetryPolicy {
 }
 ```
 
-Type bodies are shape only: structs hold fields, enums hold variants, and
-opaque, host and distinct types declare shape. A type is not a namespace for
-unrelated helpers. Choose a separate file when a name only groups functions;
-choose a `type` when the name should also be a value type (for example a
-zero-data capability that implements an interface, is stored in an application
-field, or is passed to a function). Related value types are ordinary sibling
-declarations (`Days`, `Months`).
-
 This is a house style. Keep a different order when the local narrative is
 clearer, for example a tiny helper type right next to the one function that
 builds it, or a `once` right above the one function that reads it.
@@ -339,7 +380,80 @@ Attached tests (`//!`) stay with the declaration they exercise, even if that
 means a test appears before later functions. The ordering rule is for
 independent declarations.
 
-## 4. Naming
+### 4. Imports
+
+**`fmt` owns import layout.** It combines a file's or block's imports into one
+`import { … }` block sorted with `std/` paths first, whatever blank lines sit
+between them, and leaves a lone import bare. A comment inside an `import { … }`
+block is kept in place; a comment line between two separate `import`
+statements keeps them apart, and `fmt` combines and sorts the imports on each
+side of it separately.
+
+```nomi
+import {
+    std/io
+    std/lists.List
+    myapp/config.Config
+    myapp/db.Db
+}
+```
+
+Several names from one path go in one selector list,
+`import std/calendar.{Date, Months}`. `fmt` merges separate `import` lines of
+the same path into that form, but not two entries of one `import { ... }`
+block; merge those by hand.
+
+Use `self` only when you need both an owner (a file or an enum type) and
+selected children from it. `self` inside an owner selector binds the owner as
+well as the named items, so one line replaces two:
+
+```nomi
+// no
+import {
+    shape.Shape
+    shape.Shape.{Circle, Rectangle}
+}
+
+// yes
+import shape.Shape.{self, Circle, Rectangle}
+```
+
+If you need only the owner or only one member, don't add `self` for its own
+sake: `import shape.Shape` and `import shape.Shape.Circle` stay as they are.
+
+A file that re-exports some items and imports others privately writes two
+statements, and `fmt` keeps them as an `import` block followed by a
+`pub import` block:
+
+```nomi
+import {
+    std/io
+    calc.helper
+}
+pub import {
+    std/comparable.{Comparable, Ordering}
+    calc.{add, subtract as minus}
+}
+```
+
+An unused import is an error (spec §14 *Unused imports are errors*), and a
+dot-shorthand pattern (`.Some(v)`) names no imported variant, so don't import
+a variant you only match with the dot form.
+
+An import inside a block sits at the top of that block, followed by a blank
+line; `fmt` moves it there:
+
+```nomi
+fn first() -> Maybe<Int> {
+    import std/maybe.Maybe as Local
+
+    Local.Some(1)
+}
+```
+
+## Names and bindings
+
+### 5. Naming
 
 Types use `PascalCase`; functions, bindings and parameters use `snake_case`
 (spec §4). Don't add needless name suffixes: no `_basic`, `_simple`, `_v2` or
@@ -376,10 +490,7 @@ Nomi does not overload functions by argument type. When two operations would
 want the same verb, put the distinction in the owner or the name.
 `String.to_int(text)` and `Date.parse(text)` are fine because the owners
 differ; within one owner, pick a name that describes the path, such as
-`String.to_codepoints(text)`. The operator tokens `+`, `-`, `*` and `/` are
-extensible only through their standard interfaces (`Add`, `Subtract`,
-`Multiply`, `Divide`), with the right-hand and result types in the impl header:
-`impl Add<Months, Date> for Date`.
+`String.to_codepoints(text)`.
 
 A conversion from one value type to another is `to_<target>` on the source
 type: `Int.to_float`, `Int.to_decimal`, `Float.to_int`, `String.to_int`,
@@ -410,50 +521,12 @@ Name a function, binding or field that answers a `Bool` for what it asks. A
 state or an adjective takes `is_` or `has_`: `is_empty`, `is_valid`,
 `is_leap_year`, `has_children`. A verb stays bare: `Set.contains`,
 `String.starts_with`, `Iter.any`, `path.matches`. A `?` after an expression
-propagates a failure (§16), so it is no part of a name.
+propagates a failure (§27), so it is no part of a name.
 
-## 5. No `let`
+### 6. Leave a binding's type off when inference settles it
 
-Bindings are bare `name = expr` (optionally `name: T = expr`), never
-`let name = …`. This applies to every binding shape: simple, tuple destructure
-(`#(a, b) = …`), struct destructure (`#{a, b} = …`) and distinct destructure
-(`Id(n) = …`). File-level values use `once name = …`.
-
-Read binding-position `=` as match-and-bind, not assignment: the value on the
-right is matched by the shape on the left, and any names the shape introduces
-become immutable bindings. This is distinct from `=` in declaration defaults
-(`port: Int = 8080`) and in application-field overrides
-(`with App.logger = logger`), where the glyph is punctuation rather
-than a match.
-
-Use `if Pattern = expr` for a small, local refutable match where only the
-success branch needs the destructured names:
-
-```nomi
-label = if Some(name) = maybe_name {
-    name
-} else {
-    "unknown"
-}
-```
-
-For more than one shape, or when exhaustiveness matters, use `case`.
-
-Add `as name` to a pattern when the arm needs the whole value the pattern
-matched, such as to pass it on. When the arm needs only fields, bind the
-fields and leave the whole unnamed:
-
-```nomi
-case result {
-    Ok(#Transaction{kind: .Deposit} as t) -> record(t)
-    Ok(#Transaction{amount}) -> amount
-    Err(msg) -> msg
-}
-```
-
-Leave a binding's type off when inference settles it. That covers local
-bindings, `once` values (`pub` ones included) and lambda parameters,
-including an `Iter.reduce` seed:
+That covers local bindings, `once` values (`pub` ones included) and lambda
+parameters, including an `Iter.reduce` seed:
 
 ```nomi
 once upto = 400
@@ -465,39 +538,68 @@ lengths = Iter.reduce(words, fn acc = %{}, word -> Map.put(acc, word, String.len
 ```
 
 Write the type when nothing else pins the value down, such as an empty
-`Map`, `List` or `None` that no later use fixes: the checker rejects it with
-"type is not locally determined" until it has an annotation
-(`once routes: Map<String, Handler> = %{}`). Struct field defaults
-(`port: Int = 8080`) are declarations, not bindings, and always carry their
+literal (`[]`, `#[]`, `%[]`, `%{}`) or a `None` that no later use fixes: the
+checker rejects it with "type is not locally determined" until it has an
+annotation (`once routes: Map<String, Handler> = %{}`,
+`seen: Set<String> = %[]`).
+
+### 7. Thread one binding instead of inventing name ladders
+
+Same-scope shadowing lets you refine a value in place rather than inventing
+suffixed names:
+
+```nomi
+// no: invented ladder
+fn normalize(name: String) -> String {
+    name_trimmed = String.trim(name)
+    name_lower = String.lowercase(name_trimmed)
+    name_lower
+}
+
+// yes: thread the binding
+fn normalize(name: String) -> String {
+    name = String.trim(name)
+    name = String.lowercase(name)
+    name
+}
+```
+
+**A rebinding that discards the old value is a bug.** If the shadowed value is
+never read before the new binding takes over, the compiler reports it as a
+binding that is never read:
+
+```nomi
+fn greet() {
+    name = "jane"
+    name = "john"
+    io.print(name)
+}
+```
+
+The threading idiom (`x = f(x)`) always reads the prior `x`, so it is clean.
+
+When a value is intentionally ignored, use a discard binder: `_`, or `_name`
+when a label makes the ignored value clearer. Discard binders do not enter
+scope, so `_name` cannot be read later. The same holds inside a pattern: write
+`fn #(_word, count) -> count`, `Some(_) -> True` or `[first, ..]`, and leave a struct
+pattern's unneeded fields out (`#.Suspended{reason}`) rather than binding them.
+
+## Calls and functions
+
+### 8. Call style
+
+Every call is qualified by where its function is declared (spec §7 *Calling
+Convention*): a file-level function by its file (`io.print(x)`), an inherent
+function by its type (`String.trim(s)`), and an interface implementation
+function by its type, its interface or a bounded type parameter
+(`Int.to_string(n)`, `Display.to_string(x)`, `T.to_string(x)`). Where more
+than one qualifier works, pick the one that says the most. When the value's
+type is known, call through the type: `Date.year(on)`, not
+`DateParts.year(on)`. Name the interface when the contract is the useful
+thing to name, or when two interfaces share a function name on the same
 type.
 
-Write an empty collection as its literal: `[]`, `#[]`, `%[]` or `%{}`. The
-collections have no empty constructor. Where nothing else gives the literal
-its type, annotate the binding (`seen: Set<String> = %[]`).
-
-## 6. Call style
-
-Nomi has functions, not methods: there is no value-dot `x.method()` call, and
-`x.field` is only field access. Which qualifier a call takes depends on where
-the function is declared:
-
-- **A file-level function** is called bare in its own file and file-qualified
-  from another: `validate(user)`, `users.validate(user)`, `io.print(x)`.
-- **A function in an inherent `impl Type { ... }` block** is called
-  owner-qualified: `String.trim(s)`, `Map.get(m, key)`, `List.head(xs)`.
-  File-qualifying it (`strings.trim(s)`) is a compile error whose hint names
-  the owner form.
-- **An interface implementation function** is called type-qualified
-  (`Int.to_string(n)`), interface-qualified (`Display.to_string(x)`) or through
-  a bounded type parameter (`T.to_string(x)`). Use the interface qualifier when
-  the contract is the useful thing to name, or when two interfaces share a
-  function name on the same type. When the value's type is known, call
-  through the type: `Date.year(on)`, not `DateParts.year(on)`. Bare dispatch
-  (`to_string(n)`) and file-qualified dispatch (`int.to_string(n)`) are
-  errors.
-
-Inside an `impl` block, a sibling function of the same block may be called
-bare:
+Inside an `impl` block, call a sibling function of the same block bare:
 
 ```nomi
 impl Speech for Dog {
@@ -519,9 +621,185 @@ else. Interpolate when the line has text around the value (`"total: ${x}"`).
 That includes a value whose static type is the `Display` interface itself:
 `io.print(v)` and `"${v}"` render it through the value's own impl. The one
 case that stringifies before printing is feeding `+` concatenation
-(`io.print("n=" + Int.to_string(n))`, which needs a `String`). `io.inspect(x)` is the parallel shorthand
-for the Debug rendering and returns `Unit`. Use `dbg` (§10) to inspect a value
-without breaking an expression or pipeline.
+(`io.print("n=" + Int.to_string(n))`, which needs a `String`). `io.inspect(x)`
+is the parallel shorthand for the Debug rendering and returns `Unit`. Use
+`dbg` (§39) to inspect a value without breaking an expression or pipeline.
+
+### 9. Read a field with `.name`, not `fn x -> x.name`
+
+Where a function only reads a field, pass the field accessor (spec §8 *Field
+Accessors*). It says the one thing the lambda says, without a parameter name
+to invent:
+
+```nomi
+names = users |> Iter.map(.name) |> Iter.to_list()
+
+youngest_first = Iter.sort_by(users, .age)
+
+cities = users |> Iter.map(.address.city) |> Iter.to_list()
+```
+
+Keep the lambda when its body does more than read fields: a computation
+(`fn u -> u.age + 1`), a call (`fn u -> String.uppercase(u.name)`), or a condition
+(`fn u -> u.age > 18`). Don't pipe into an accessor; read the field from the
+value: `user.name`, not `user |> .name`, which is an error.
+
+A tuple's elements are read the same way, `.0` and `.1`, when the tuple was
+built a line or two above, where the reader can see what each part is:
+
+```nomi
+message |> Iter.zip(zigzag(rails)) |> Iter.sort_by(.1) |> Iter.map(.0)
+```
+
+When the tuple was built far from where it is read, such as in another
+function or a `once`, take it apart in the lambda instead, so the names say
+what the parts are: `Iter.map(roster, fn #(name, _grade) -> name)`.
+
+### 10. Pass a constructor, not `fn x -> Some(x)`
+
+Where a function only wraps its argument, pass the constructor itself (spec
+§8 *Constructors as Function Values*): a positional variant (`Some`, `Ok`,
+`Shape.Circle`) or a distinct type that wraps a value (`Id` for
+`type Id Int`). The lambda says the same thing with a parameter name to
+invent:
+
+```nomi
+ids = rows |> Iter.map(.id) |> Iter.map(UserId) |> Iter.to_list()
+
+somes: List<Maybe<Int>> = Iter.map(ns, Some) |> Iter.to_list()
+
+labelled = Result.map_err(result, ParseError)
+```
+
+Keep the lambda when it does more than wrap: a computation inside the
+constructor (`fn n -> Id(n + 1)`), a struct-shaped variant, which has no function
+value (`fn w -> #Shape.Rect{w: w, h: w}`), or a positional variant over a tuple
+whose parts arrive as separate arguments.
+
+### 11. `return` is for leaving early
+
+A block's last expression is its value, so a function or lambda ends with
+the value, not `return value`. Keep `return` for an exit before the end:
+
+```nomi
+fn clamp(n: Int) -> Int {
+    if n < 0 { return 0 }
+    if n > 100 { return 100 }
+    n
+}
+```
+
+`fmt` applies this for you. It removes a `return` that is the last thing a
+function, lambda or test body does, including the last expression of each
+branch of a tail `if` and each arm of a tail `case`; a brace value such as
+`return #{..p, x: 0}` becomes `#{..p, x: 0}`. A bare `return` at the end of a
+`Unit` body goes too when an expression statement comes before it. In a test
+body, a tail `if` or `case` keeps its `return value`s, since its branches'
+values need not share a type there.
+
+A bare `return` that `fmt` leaves at the end of a body, alone in it, after a
+binding, or carrying a comment, is a compiler error, as is a final
+`if done { return }`. Delete it; write `todo` in a body you have not written
+yet (§28).
+
+## Types and values
+
+### 12. Keep shape, operations and interface impls in separate declarations
+
+A type's declaration holds its shape: a struct its fields, an enum its
+variants. Its own operations go in an inherent `impl Type { ... }` block beside
+it, and each interface it implements in a top-level `impl Iface for Type { ... }`
+block, whether the type is local, from another file, generic or constrained:
+
+```nomi
+struct Dog {
+    name: String
+}
+
+impl Dog {
+    fn rename(_d: Dog, new_name: String) -> Dog {
+        #Dog{name: new_name}
+    }
+}
+
+impl Speech for Dog {
+    fn speak(d: Dog) -> String {
+        "${d.name} says woof"
+    }
+}
+
+impl Html for users.User {
+    fn to_html(u: users.User) -> String {
+        "<span>${u.name}</span>"
+    }
+}
+```
+
+A type is not a namespace for unrelated helpers. Choose a separate file when a
+name only groups functions; choose a `type` when the name should also be a
+value type (for example a zero-data capability that implements an interface,
+is stored in an application field, or is passed to a function). Related value
+types are ordinary sibling declarations (`Days`, `Months`).
+
+For a generic type, put the constraints that always hold on the type
+declaration. Use a function-level or impl-level `where` for extra constraints
+that apply only there:
+
+```nomi
+struct Span<T> where T: Comparable {
+    start: T
+    stop: T
+}
+
+impl Span<T> {
+    fn is_longer(a: Span<T>, b: Span<T>) -> Bool {
+        a.stop > b.stop
+    }
+}
+```
+
+An interface function with a type parameter of its own declares it in its
+header and constrains it with `where`:
+
+```nomi
+interface Ranked<T> {
+    fn item(value: self) -> T
+    fn prefer<K>(value: self, lhs: K, rhs: K) -> Bool where K: Comparable
+}
+```
+
+A conformance with nothing to implement (a marker interface, or one with
+defaults only) is a bodyless `impl Iface for Type` declaration, as a bodiless
+type (`type Expired`) is braceless too.
+
+### 13. Write one derive declaration per interface
+
+Write one `derive Iface for Type` declaration per interface and cluster
+consecutive derives for the same type without blank lines (`fmt` removes blank
+lines inside such a run). Options go after `with`, and a `where` clause after
+the options:
+
+```nomi
+type Off
+
+derive Comparable for Off
+derive Equatable for Off
+derive Hashable for Off
+
+struct Box<T> {
+    value: T
+}
+
+derive Display for Box<T> where T: Display
+
+struct Account {
+    first_name: String
+    age: Int
+}
+
+derive ToJson for Account with #ToJson.Options{rename_all: Json.Case.Camel}
+derive FromJson for Account with #FromJson.Options{rename_all: Json.Case.Camel}
+```
 
 **Don't write `derive Debug` on an ordinary type; Debug is automatic.** The
 compiler synthesizes a structural Debug impl for every declared type, so
@@ -531,82 +809,636 @@ customize a type's rendering. `derive Debug` means something only on an
 structural one. `Display` is the opposite, opt-in, so `derive Display` and a
 hand-written `impl Display` stay meaningful.
 
-**Signatures spell the concrete type.** In an interface declaration, `self`
-appears only in type position, as the placeholder for the implementing type.
-It is not a value, an implicit argument or a qualifier, and there is no
-`self.some_fn(x)` form. An implementation writes the actual type (`String`,
-`List<T>`, `Point`, `Result<T, E>`), and so does an inherent function:
+### 14. Leave out a struct literal's type name where the context names it
+
+`#{...}`, a struct literal with no type name after the `#`, builds the struct
+its position expects (spec §7 *Target-typed construction*), so where an
+annotation, a parameter, a field or a return type already names the struct,
+write `#{...}` rather than `#Point{...}`:
 
 ```nomi
-struct Stack<T> {
-    items: List<T>
+ada = #Person{name: "Ada", address: #{street: "1 Main", city: "Bath"}}
+
+fn origin() -> Point {
+    #{x: 0, y: 0}
+}
+```
+
+Write the type name anyway when a reader cannot see the expected type from
+the literal's own line: an argument to a function defined far away, an
+element deep inside a nested call, or a literal whose struct shares field
+names with another struct the reader might expect. `#Address{...}` at the
+top of an expression also says what is being built before the fields do, so
+keep it on an unannotated binding (`home = #Address{...}`), where `#{...}`
+would make an anonymous struct instead.
+
+### 15. Use a tuple for a local pairing and a struct once it travels
+
+Use a tuple, `#(a, b)`, for a small, local pairing whose positions are
+obvious: a function returning two values, a map entry. Switch to an anonymous
+struct, `#{x: 1, y: 2}` (or a struct), once a slot is updated, or read by
+position far from where the tuple was built. A named field reads better than
+`.1`, and an anonymous struct takes a spread update, which a tuple does not.
+
+```nomi
+fn divide(x: Int, y: Int) -> #(Int, Int) {
+    #(x / y, x % y)
 }
 
-impl Stack<T> {
-    pub fn peek<T>(stack: Stack<T>) -> Maybe<T> {
-        List.head(stack.items)
-    }
-
-    pub fn push<T>(stack: Stack<T>, item: T) -> Stack<T> {
-        #Stack{items: [item, ..stack.items]}
-    }
+fn step(point: #{x: Int, y: Int}) -> #{x: Int, y: Int} {
+    #{..point, y: point.y + 1}
 }
+```
 
-impl Display for Stack<T> {
-    fn to_string(stack: Stack<T>) -> String {
-        "stack of ${Iter.count(stack.items)}"
+To change part of a nested value inside an update, write the bare `..`
+(`#{..user, address: #{.., city: "NYC"}}`) rather than repeating the path as a
+base (`#{..user.address, city: "NYC"}`); write a literal without `..` only
+when the field gets a whole new value.
+
+### 16. Read a distinct's value by destructuring
+
+A distinct is read with the pattern that mirrors its construction:
+`Balance(n) = balance`, a `case` arm, or a parameter (`fn cents(Balance(n)):
+Int`). The pattern names the distinct, so changing `type Balance Int` to
+`type Balance Decimal` leaves each one correct and only retypes `n`.
+
+When other code reads the value in many places, give the type an accessor in
+its own file and call that:
+
+```nomi
+type Balance Int
+
+impl Balance {
+    pub fn cents(Balance(n)) -> Int {
+        n
     }
 }
 ```
 
-So a contract function reads concretely across implementors: `String`'s
-`Display` function is `fn to_string(s: String) -> String`, and `Int`'s is
-`fn to_string(n: Int) -> String`. What differs between signatures is only ever a
-different type: a different instantiation (`Iter.map` returns `Iter<U>`, not
-`Iter<T>`), the element type (`List.head` returns `Maybe<T>`), or a plain other
-type (`Comparable.compare` returns `Ordering`). See spec §13.
+An opaque distinct needs one, since code outside its file cannot destructure
+it.
 
-## 7. Doc comments and examples
+### 17. Use `typealias` only to shorten a long anonymous shape
 
-Put a `///` doc comment on every `pub` declaration. Show usage with `//!`
-attached tests between the doc comment and the declaration, ended by a bare
-`//` line. `nomi test` runs them, and the generated stdlib reference renders
-them as runnable examples. The stdlib does this throughout (`std/sets.nomi`,
-`std/iter.nomi`):
+A `typealias` is another spelling of its target, with no identity of its own.
+Use one to shorten a long anonymous shape that signatures would otherwise
+repeat: an anonymous struct, a function type, a long tuple.
 
 ```nomi
-impl Set<T> {
-    /// Returns a new set with `elem` added (no-op if already present).
-    //! assert Set.insert(%[1, 2], 3) == %[1, 2, 3]
-    //! assert Set.insert(%[1, 2], 2) == %[1, 2]
-    //
-    pub fn insert<T>(s: Set<T>, elem: T) -> Set<T> {
-        #Set{items: Map.put(s.items, elem, True)}
+typealias Rule (String) -> Maybe<String>
+typealias Span #{start: Int, end: Int, line: Int}
+```
+
+When the thing deserves a name, a domain concept that functions take and
+return, declare a struct or a `type` instead. A `type` is checked as its own
+type, and a struct names its fields. An alias of a named type
+(`typealias UserList List<User>`) only hides what the reader would see by
+writing `List<User>`.
+
+### 18. Use a codepoint literal for codepoint work and a string for text
+
+A codepoint literal (`'a'`) is a `Codepoint`, not a character of text. Reach
+for it when the code works at the codepoint level: enumerating ASCII
+(`'a'..='z'`), scanning `String.to_codepoints` output, or matching delimiters
+in a `case`. Write `'a'` rather than `Int.to_codepoint(97)!`: the literal
+is infallible and says which character it is.
+
+```nomi
+fn is_delimiter(cp: Codepoint) -> Bool {
+    case cp {
+        ',' or ';' or '\t' -> True
+        _ -> False
     }
 }
 ```
 
-Keep a fenced ` ```nomi ` block inside `///` for code that is not an assertion,
-such as how to implement an interface (`Iter`'s doc comment shows a custom
-`each_while`). Nothing checks those blocks, so prefer `//!` whenever an
-assertion can show the point.
+Keep text in strings, a one-character one included: `String.starts_with(s,
+"#")`, not a comparison against `'#'`, and `"é"`, which has no codepoint
+literal at all. Converting back and forth (`Codepoint.to_string('a')`) is a
+sign the value wanted to be a string.
 
-Describe a whole file with `//#` lines at its top, in every file, not only in
-`std/`. A test file may leave it out: its name says which file it tests, and
-its tests' names say what they check. A plain `//` comment directly above the first declaration reads as
-that declaration's comment, and `nomi fmt` keeps the two together; `//#`
-attaches to nothing, so it stays the file's.
+### 19. Write a typed literal of fixed text with backticks
+
+A typed literal whose text is fixed uses backticks. The compiler runs its
+handler when it checks the program, so a bad literal is a compile error at the
+literal, and a good one is the value itself, with no `?`.
 
 ```nomi
-//# Parses and evaluates the word problems of the exercise.
+// yes: checked when the program compiles
+release = Date`2026-05-04`
 
-/// Answers a word problem.
-pub fn answer(question: String) -> Result<Int, Error> {
-    ...
+// no: built at run time, and the Result needs unwrapping
+release = Date"2026-05-04"?
+```
+
+Use double quotes for a literal that interpolates (`Date"2026-${month}-04"`),
+or whose handler has an effect and so cannot run at compile time; the compiler
+says when that is the case. A test that checks a bad literal's `Err` at run
+time keeps double quotes too, since a backtick literal with that text would
+not compile.
+
+### 20. Reach for `DateTime`, not `NaiveDateTime`, for real timestamps
+
+`std/calendar` gives the bare name to the safe default: `DateTime` is zoned by
+an IANA time zone, DST-aware, and equal only to the same instant.
+`NaiveDateTime` carries its prefix as a warning. It is a wall-clock reading
+without a zone, not a moment in history.
+
+```nomi
+// yes: a real moment, anchored
+appointment = DateTime`2026-06-15T14:30:00-04:00[America/New_York]`
+
+// only for wall time without a zone, which is rare
+template_time = NaiveDateTime`2026-06-15T14:30:00`
+```
+
+If you find yourself writing a `NaiveDateTime` literal, check whether you want a
+`DateTime` with a zone. The naive type fits recurring schedule templates,
+form input before zone resolution, and naturally zone-less data such as
+birthdays. It does not fit "the meeting is at 2:30pm": meetings happen in time
+zones.
+
+### 21. Write bit operations with the operators
+
+Mask, combine and shift Ints with `&&&`, `|||`, `^^^`, `~~~`, `<<<` and
+`>>>`, not with the `Int.bitwise_*` and `Int.shift_*` functions:
+
+```nomi
+low = byte &&& 0x7F
+
+value = value <<< 7 ||| low
+```
+
+not `Int.bitwise_or(Int.shift_left(value, 7), Int.bitwise_and(byte, 0x7F))`.
+The functions are for passing as values (`Iter.reduce(flags, Int.bitwise_or,
+from: 0)`). The shifts and `&&&` bind like `*`, so a shift count that is a sum
+or product takes parentheses: `byte >>> (7 - i) &&& 1`.
+
+A `Byte` constant is an integer literal where a `Byte` is expected
+(`b &&& 0x7F`, `bytes == [0x81, 0x00]`, spec §32 *Byte literals*), not
+`Int.to_byte(0x7F)!`.
+
+## Patterns and conditions
+
+### 22. Test a match with `is`, bind with `if Pattern = x`, branch with `case`
+
+When only whether a value matches matters, write `value is Pattern`, not a
+`case` with a `True` arm and a `_ -> False` arm:
+
+```nomi
+fn is_isosceles(sides: #(Float, Float, Float)) -> Bool {
+    kind(sides) is Some(.Equilateral or .Isosceles)
 }
 ```
 
-## 8. Tests
+A predicate that only tests a pattern needs no function of its own: pass a
+capture, `Iter.filter(&(&1 is .Item(_)))`, or `Iter.reject(&(&1 is None))`.
+An equality test against one value stays `==` (`state == .Open`); `is` reads
+better once the pattern has a payload, a wildcard or an `or`
+(`state is (.Open or .Paused)`).
+
+`is` binds nothing. When the branch that matched uses the payload, write
+`if Pattern = expr` for a small, local match where only that branch needs the
+names:
+
+```nomi
+label = if Some(name) = maybe_name {
+    name
+} else {
+    "unknown"
+}
+```
+
+Write a `case` when every outcome continues with work of its own, when there
+is more than one shape to tell apart, or when exhaustiveness matters.
+
+Add `as name` to a pattern when the arm needs the whole value the pattern
+matched, such as to pass it on. When the arm needs only fields, bind the
+fields and leave the whole unnamed:
+
+```nomi
+case result {
+    Ok(#Transaction{kind: .Deposit} as t) -> record(t)
+    Ok(#Transaction{amount}) -> amount
+    Err(msg) -> msg
+}
+```
+
+### 23. Join arms with one body by `or`
+
+Arms that answer the same thing are one arm with alternatives:
+
+```nomi
+case cp {
+    ' ' or '(' or ')' or '-' -> True
+    _ -> False
+}
+```
+
+not one arm per value repeating `-> True`. Put the `or` where the arms
+differ: `Some(.Equilateral or .Isosceles) -> True` rather than
+`Some(.Equilateral) or Some(.Isosceles) -> True`. Keep separate arms when
+their bodies only happen to agree today and are expected to diverge.
+
+### 24. Take a vector apart with a pattern when its shape decides
+
+When the code branches on a vector's length or reads its first or last
+elements, match it with a vector pattern instead of `Vector.length` and
+`Vector.get(...)!`. The pattern says which shapes the code handles, and the
+compiler checks that it handles them all:
+
+```nomi
+fn describe(v: Vector<Int>) -> String {
+    case v {
+        #[] -> "empty"
+        #[only] -> "just ${only}"
+        #[first, .., last] -> "${first} to ${last}"
+    }
+}
+```
+
+Keep `Vector.get` for an index that comes from arithmetic, such as a grid's
+row and column. A set pattern tests membership, so reach for one when an arm
+needs several elements present at once (`%["admin", "owner", ..]`) or binds
+the rest; to test one element, `in` is shorter (§29).
+
+### 25. Write a `case` of conditions with no subject
+
+A `case` whose arms all test conditions matches nothing, so it has no
+subject:
+
+```nomi
+case {
+    count < 10 -> Err(.TooFewDigits)
+    count == 10 -> Ok(digits)
+    _ -> Err(.TooManyDigits)
+}
+```
+
+not `case digits { _ when count < 10 -> ... }`, where every arm matches
+the subject with `_` and only the guards decide. Keep the subject when an
+arm's pattern reads it, and write a condition there as that arm's `when`
+guard.
+
+An `if` chain that picks a value from three or more branches is the same
+choice, so it is this `case` too:
+
+```nomi
+size = case {
+    bytes < 1_024 -> "${bytes} B"
+    bytes < 1_048_576 -> "${bytes / 1_024} KB"
+    _ -> "${bytes / 1_048_576} MB"
+}
+```
+
+not
+
+```nomi
+size = if bytes < 1_024 {
+    "${bytes} B"
+} else if bytes < 1_048_576 {
+    "${bytes / 1_024} KB"
+} else {
+    "${bytes / 1_048_576} MB"
+}
+```
+
+A plain `if`/`else` of two branches stays an `if`, and so does a chain
+whose branches run statements for their effects rather than produce a
+value.
+
+### 26. Negate with `!=`, `refute` and `Iter.reject` before `not`
+
+`not` takes everything down to `==`, so `not a == b` reads as `a != b` and is
+best written that way. An assertion that something is false is `refute x`,
+not `assert not x`. A predicate passed to `Iter.filter` only to be negated is
+`Iter.reject`:
+
+```nomi
+fresh = candidates |> Iter.reject(&(&1 in seen))
+```
+
+not `Iter.filter(fn c -> not c in seen)`. Elsewhere a negated
+call reads well as a `not` pipe stage when the value is already flowing
+through a pipeline (`name |> String.trim() |> not String.is_empty()`), and as
+a plain `not f(x)` otherwise. A capture's body cannot start with `not`; when
+`Iter.reject` does not fit, write `&(not f(&1))`.
+
+## Failure
+
+### 27. Pick the tool by what happens on failure
+
+**Writing a function that can fail.** When a function you write cannot give
+the answer asked for, decide by who could have known (spec §17 *Traps,
+`Maybe` and `Result`*):
+
+- Return `Maybe` or `Result` when the answer depends on data the caller does
+  not control or cannot cheaply check: a lookup that may miss, a parse, input,
+  a file, a position that may legitimately fall off the edge.
+- Trap when the caller broke a promise it could have checked: an index it
+  computed, a divisor it chose, a count that must not be negative, a range
+  whose bounds it picked (`Generator.int(6, 1)`). A trap reports a bug;
+  nothing in the program catches it.
+- Give every trapping function a total way around it: a sibling that returns
+  `Maybe`, or a cheap check the caller can run first.
+
+Write the function once, returning a `Maybe` or a `Result`, as std's `get`
+does, and let a caller that knows the call cannot fail write `!` after it:
+
+```nomi
+// the index comes from data: the miss is an answer
+case Vector.get(row, column) {
+    Some(cell) -> cell
+    None -> blank
+}
+
+// the index is within bounds by construction: a miss is a bug
+middle = Vector.get(sorted, Vector.length(sorted) / 2)!
+```
+
+Don't return a `Maybe` whose `None` every caller must unwrap with an
+"impossible" arm: that arm is untested code, and it hides the bug a trap would
+report at its line. Don't trap on data from outside the program either; a
+missing key in a config file is something to report, not a crash.
+
+**Taking a result apart.** Five constructs take a value apart when it might
+not have the shape you want. Choose by what the failure path does:
+
+- **`?`** passes the error up unchanged. Use it when the function returns a
+  `Result` or a `Maybe` and the caller should handle this step's failure as
+  it is. In a pipe, write it after the stage (§1).
+- **`!`** traps. Use it when a failure would be a bug and the expression
+  itself explains it: constant arguments (`Date.new(2024, 1, 1)!`), a key
+  taken from the map itself, an index the code computed in range, input
+  already validated. Its trap quotes the expression and shows the error, so
+  the reader of the trap needs nothing more.
+- **A binding `else`** (`Pattern = value else { ... }`) handles or replaces
+  one step's failure in place: it returns a different error, skips a loop
+  item, or supplies a fallback, and the success path continues unindented.
+- **`case`** when both outcomes continue with work of their own.
+- **`if Pattern = expr`** when only the success branch needs the names and a
+  miss does nothing (§22).
+
+```nomi
+// ?: the caller gets load's error as it is
+user = load(id)?
+
+// else: the error is replaced with one that says which user
+Ok(user) = load(id) else {
+    Err(.NotFound) -> return Err("no user ${id}")
+    Err(e) -> return Err("loading user ${id}: ${e}")
+}
+
+// else: a fallback stands in for the missing value
+Some(email) = user.email else { "none" }
+
+// else: skip what does not parse
+Iter.each(lines, fn line -> {
+    Ok(entry) = parse(line) else { continue }
+    record(entry)
+})
+
+// case: both outcomes do work
+case load(id) {
+    Ok(user) -> greet(user)
+    Err(e) -> log_failure(e)
+}
+
+// if: only a match does anything
+if Some(email) = user.email { send(email) }
+```
+
+Prefer a binding `else` to a `case` whose failure arm only leaves: the
+`case` would nest the whole success path one level in. Prefer `?` to an
+`else` whose arm returns the same error unchanged
+(`Err(e) -> return Err(e)`).
+
+**State an invariant with `unreachable`.** When a `Maybe` or a `case` arm can
+only miss because of an invariant the reader cannot see from the call, write a
+binding `else` with `unreachable` and the invariant as its reason. A made-up
+default would hide the bug instead:
+
+```nomi
+// every student is in Student.variants(), so the search cannot miss
+fn position(student: Student) -> Int {
+    Some(i) = Student.variants() |> Iter.find_index(&(&1 == student)) else {
+        unreachable "every student is listed"
+    }
+    i
+}
+```
+
+`Maybe.with_default(0)` in its place answers 0 for a student someone forgot
+to list, and nothing flags it. The reason is the claim a reader checks, so
+state the invariant, not the symptom: "every student is listed", not "not
+found". Never use `unreachable` or `!` for data from outside the program: one
+after parsing a line of input claims something the program does not control,
+and a failure that can really happen is a `Maybe` or a `Result` to handle.
+
+**Turn a missing value into an error** with a binding `else` when the value
+is bound for the lines that follow, and with `Maybe.to_result` and a `?` after
+it when the lookup is one stage of a pipe. Name the variant with its enum in
+`to_result`: nothing at that position fixes the error type, so `.NotFound`
+alone cannot be resolved there.
+
+```nomi
+// bound for later lines
+Some(user) = Map.get(users, id) else { return Err(.NotFound) }
+
+// one stage of a pipe
+count =
+    word
+    |> String.trim()
+    |> String.to_int()
+    |> Maybe.to_result(Error.NotANumber)?
+```
+
+### 28. Stub unwritten code with `todo`
+
+When a signature is settled and its body is not, write `todo` with a reason
+rather than a value that happens to type-check:
+
+```nomi
+fn parse(text: String) -> Header {
+    todo "parse the header"
+}
+```
+
+A made-up `#Header{name: "", size: 0}` runs and returns a wrong answer that
+nothing flags; `todo` stops the program at the line that is missing, the editor
+lists it as a warning, and `nomi build` refuses to ship it. Give a reason when
+the next step is not obvious from the signature, and keep it to what is left to
+do. Use `todo` while writing code, not as a permanent marker for a case that
+cannot happen: such a case is better shaped out of the types, and where the
+types cannot say it, `unreachable "reason"` states the invariant (§27). One
+that can happen deserves a real answer or an `Err`.
+
+## Collections and iteration
+
+### 29. Test membership with `in`
+
+Every collection answers membership, and `x in c` asks it: a set, a map (a
+key), a range, a list, a vector, bytes and a string. Write `name in
+reserved`, not `List.contains(reserved, name)` or `Contains.contains(reserved,
+name)`, for a Bool test:
+
+```nomi
+if name in reserved {
+    Err("${name} is reserved")
+} else {
+    Ok(name)
+}
+```
+
+not `Iter.any(reserved, fn r -> r == name)`, which spells out the comparison
+`in` makes. Keep `Iter.any` for a predicate other than `==`, and
+`Iter.contains` for a lazy pipeline, which has no `Contains` impl. A
+predicate that only tests membership needs no lambda:
+`Iter.reject(&(&1 in seen))`. Name the function (`Set.contains`) only where
+a function value is wanted. A `List`, `Vector`, `Bytes` or `Iter` lookup is
+a linear scan, so a value looked up repeatedly belongs in a `Set`: convert
+once with `Iter.to_set` and test that.
+
+A bounds check is a range membership test too: `not square in 1..=64`, not
+`square < 1 or square > 64`. The range states the valid values once, and its
+`..` or `..=` says whether the upper bound is one of them.
+
+### 30. Reach for a named fold before `Iter.reduce`
+
+A fold that starts from the empty sum and adds each element is `Iter.sum`:
+
+```nomi
+total = prices |> Iter.map(.cents) |> Iter.sum()
+```
+
+not `Iter.reduce(fn total = 0, n -> total + n)`, which spells out the starting
+value and the step the type's `Summable` and `Add` impls already name. A fold
+that multiplies from 1 is `Iter.product` for the same reason, and a fold that
+multiplies one value by itself is `Int.pow` or `Decimal.pow`:
+`Int.pow(10, zeros)`, not `Iter.reduce(1..=zeros, fn n = 1, _ -> n * 10)`.
+
+A fold whose every intermediate state is wanted is `Iter.scan`, and a map that
+threads a state from one element to the next is `Iter.map_reduce`:
+
+```nomi
+balances = deposits |> Iter.scan(fn balance = opening, amount -> balance + amount)
+
+#(rows, _width) =
+    lines
+    |> Iter.reverse()
+    |> Iter.map_reduce(fn width = 0, line -> {
+        width = Int.max(width, String.length(line))
+        #(String.pad_end(line, width), width)
+    })
+```
+
+not an `Iter.reduce` whose accumulator is a `#(state, list)` pair that conses
+each result and is reversed afterwards. Use `scan` when the outputs are the
+states themselves, and it stays lazy, so it can run over an unbounded source
+under a `take`. Use `map_reduce` when each element has its own output and
+the state only carries what the next one needs.
+
+A fold whose step can fail is `Iter.try_reduce(rolls, Game.new(), Game.roll)`,
+which stops at the first `Err`, not an `Iter.reduce` with `?` on a `Result`
+accumulator, which visits every element and whose `?` leaves only the lambda.
+
+Keep `Iter.reduce` when only the final state is wanted and the fold does more
+than add (`total + n * weight`), starts from another value, or breaks early.
+Its starting value goes where its callback is written. A lambda carries it as
+its first parameter's default; a named function is passed itself, with the
+starting value as `from:`:
+
+```nomi
+total = Iter.reduce(orders, add_order, from: 0)
+```
+
+not `Iter.reduce(orders, fn total = 0, o -> add_order(total, o))`, a lambda
+that only passes its parameters on. A capture is passed the same way, with
+`from:`: `Iter.reduce(counts, &Map.merge_with(&1, &2, Int.add), from: %{})`.
+`Iter.loop` takes a named step the same way, `Iter.loop(step, from: start)`.
+
+### 31. Sort by several keys with one tuple key
+
+Tuples compare element by element, so a sort by several keys is one
+`Iter.sort_by` whose key is a tuple of them, most significant first. Wrap a
+key in `Reverse.of` (`std/reverse`) to sort it descending; it works for any
+`Comparable` key, and reads as intent where negating a number reads as
+arithmetic:
+
+```nomi
+// most points first, then by name
+table = Iter.sort_by(standings, fn s -> #(Reverse.of(s.points), s.team))
+```
+
+Don't chain stable sorts, `|> Iter.sort_by(.team)` and then
+`|> Iter.sort_by(Direction.Descending, .points)`: the reader has to know the
+sort is stable and read the keys bottom up. To sort a whole list descending,
+pass `Direction.Descending`. `Iter.sort_with` and `Ordering.chain` remain for
+a comparator that is not a key, such as one that compares by a function of
+both values.
+
+## Applications and tests
+
+### 32. Boot builds the application value
+
+Build the application struct's `Context` field in `boot` from
+`Context.root()`, or derive a tighter one there (spec §27 *Scoped application
+fields*):
+
+```nomi
+pub struct Config {
+    port: Int = 8080
+    context: Context
+}
+
+pub fn boot() -> Result<Config, String> {
+    Ok(#Config{context: Context.root()})
+}
+```
+
+Make `boot` and the struct it returns `pub` when tests name the boot.
+
+**A boot's error is the error of what it calls.** When its steps fail with
+one error type, such as a database's `sql.Error`, make that the `E` of
+`Result<App, E>` and end each step with `?`. A boot whose steps fail with
+different types converts them before each `?` with `Result.map_err` to a type
+of its own. A boot that cannot fail says `Result<App, String>` and returns
+`Ok(...)`.
+
+**Boot with no startup input when the tests need none.** A boot that reads no
+startup input declares no parameter, `fn boot() -> Result<App, E>`, and its
+groups write `boot server.boot()`. A boot that reads startup takes
+`startup: Startup`. When most of its tests need no input, default the
+parameter, `fn boot(startup: Startup = #Startup{}) -> Result<App, E>`, so those
+groups write `boot server.boot()` and only the groups that test the inputs
+build a Startup. The runtime still passes the real Startup to `main`'s boot, so
+the default changes nothing outside tests. Leave the parameter required when
+every test must decide its inputs, such as a boot that fails without a
+database URL. Configuration helpers that build the whole application take
+`startup` as a parameter too.
+
+Name the application type freely, and read its fields by naming it:
+`Config.port` and `Config.context`. A file that reads a field imports the type
+as it would any other.
+
+Put `with` lines at the top of the block they govern where practical, so the
+reader sees the replaced fields before the code that runs under them:
+
+```nomi
+fn import_quietly() {
+    with Config.logger = Silent
+    with Config.store = #FakeStore{}
+
+    run_import()
+}
+```
+
+A `with` lasts to the end of its block. When only part of a function should
+run under it, move that part into a helper function and put the `with` lines at
+the top of the helper. Use a bare block statement only when a helper would be
+ceremony.
+
+### 33. Write tests as ordinary code with direct assertions
 
 Prefer `_test.nomi` files with explicit `test "..." { ... }` blocks for
 behavior checks. A test should read like ordinary Nomi code with a small number
@@ -632,38 +1464,15 @@ test "a new clock wraps past midnight" {
 }
 ```
 
-Use attached tests (§7) for compact examples that belong to one declaration,
-especially stdlib reference examples. Keep broader workflows and multi-case
-behavior in named `test` / `group` blocks.
+**Keep tests focused.** A test name should carry the intent, so avoid comments
+that restate the next line. Split unrelated rules into separate tests instead
+of collecting a tour of a feature in one block.
 
-When an attached assertion's subject becomes multi-line, keep the assertion at
-the front and prompt each continuation line:
+A compact example that belongs to one declaration is an attached test (§38),
+especially a stdlib reference example. Keep broader workflows and multi-case
+behavior in named `test` and `group` blocks.
 
-```nomi
-//! assert Iter.loop(fn n = 0 -> {
-//!     if n >= 3 {
-//!         break n
-//!     } else {
-//!         n + 1
-//!     }
-//! }) == 3
-```
-
-When a compact example needs setup, write the setup as ordinary prompted lines:
-
-```nomi
-//! v: Vector<Int> = #[]
-//! assert Vector.length(v) == 0
-```
-
-`fmt` applies the same layout in ordinary code: a single-expression lambda
-whose body is an `if` containing `break`, `continue` or `return` goes below
-the lambda header in braces. A value-producing conditional lambda stays inline
-when it fits; when it does not, its body goes below the header in braces too,
-and a call it ends closes with `})`. A lambda body written in braces with its contents on the lines below the
-`{` stays that way, even when it would fit on one line; write `fn x -> x + 1`, or
-`fn x -> { x + 1 }` on one line, to let `fmt` put a short body on the header's
-line.
+### 34. Assert the value under test
 
 Use `assert` for the positive shape and `refute` when the thing under test is
 already a predicate. Don't wrap simple value checks in `io.inspect` or string
@@ -673,6 +1482,67 @@ pipeline for a simple call-and-compare; direct equality is clearer:
 ```nomi
 assert String.to_decimal("1.50") == Some(1.50d)
 ```
+
+Write the value under test on the left of `==` and the expected value on the
+right. A failed comparison of multi-line Strings prints a diff that reads the
+right operand as expected and the left as actual.
+
+`assert` and `refute` may stand alone as statements, since the check is the
+reason the expression is there. Use a pattern assertion when a payload matters:
+
+```nomi
+assert parse_id("42")
+
+assert Err(message) = parse_id("wat")
+
+assert "numeric" in message
+```
+
+Use `?` for fallible setup when the happy-path value is what the rest of the
+test needs. Use a pattern assertion when the returned shape is itself under
+test:
+
+```nomi
+t = Time.parse("09:30:00")?
+
+assert Time.to_string(t) == "09:30:00"
+
+assert Err(Error.InvalidFormat(_)) = Time.parse("bad")
+```
+
+When the value under test comes from a pipeline and the intermediate meaning is
+useful, bind the pipeline result and assert the binding. The failure report
+then shows a named expression:
+
+```nomi
+found =
+    [1, 2, 3, 4, 5]
+    |> Iter.find(fn x -> x == 3)
+
+assert found == Some(3)
+```
+
+For one-shot checks where a binding would only name the plumbing, let the
+pipeline compute the assertion subject and put `assert` or `refute` at the
+head. Prefer an existing predicate or equality function (`String.contains`,
+`String.equal`, `Result.is_ok`) over a throwaway lambda. When a predicate has
+semantic weight or several conditions, give it a predicate's name (§5) and
+assert that instead; keep `then` stages for tiny local transformations. Indent
+the stages under the asserted operand, which distinguishes it from a
+statement-level pipeline:
+
+```nomi
+assert "  ADA LOVELACE  "
+    |> String.trim()
+    |> String.lowercase()
+    |> String.equal("ada lovelace")
+
+assert values
+    |> Iter.map(normalize)
+    |> Iter.all(is_valid)
+```
+
+### 35. Check a table of inputs with `subtests`
 
 Use `subtests` when one claim is checked over a table of inputs: the same
 assertions, rows that differ only in data. Each row then reports on its own,
@@ -729,13 +1599,10 @@ to write, or when several columns would each need a name.
 
 Write separate tests instead when the rows need different setup or different
 assertions: a `subtests` body that branches on its row is several tests in
-one. Keep a
-table to one claim, and split a long one into tests by what the rows have in
-common.
+one. Keep a table to one claim, and split a long one into tests by what the
+rows have in common.
 
-Write the value under test on the left of `==` and the expected value on the
-right. A failed comparison of multi-line Strings prints a diff that reads the
-right operand as expected and the left as actual.
+### 36. Test an interactive program with `io.replay`
 
 Test an interactive program, one that prompts and reads in turn, with
 `assert io.replay(script, main)` and a `"""` script, not with
@@ -785,62 +1652,15 @@ test "prints the table" {
 }
 ```
 
-When the value under test comes from a pipeline and the intermediate meaning is
-useful, bind the pipeline result and assert the binding. The failure report
-then shows a named expression:
+### 37. Share a group's boot and fakes through a helper file
 
-```nomi
-found =
-    [1, 2, 3, 4, 5]
-    |> Iter.find(fn x -> x == 3)
-
-assert found == Some(3)
-```
-
-For one-shot checks where a binding would only name the plumbing, let the
-pipeline compute the assertion subject and put `assert` or `refute` at the
-head. Prefer an existing predicate or equality function (`String.contains`,
-`String.equal`, `Result.is_ok`) over a throwaway lambda. When a predicate has
-semantic weight or several conditions, give it a predicate's name (§4) and
-assert that instead; keep `then` stages for tiny local transformations. Indent the
-stages under the asserted operand, which distinguishes it from a statement-level
-pipeline:
-
-```nomi
-assert "  ADA LOVELACE  "
-    |> String.trim()
-    |> String.lowercase()
-    |> String.equal("ada lovelace")
-
-assert values
-    |> Iter.map(normalize)
-    |> Iter.all(is_valid)
-```
-
-**A boot's error is the error of what it calls.** A boot returns
-`Result<App, E>`. When its steps fail with one error type, such as a
-database's `sql.Error`, make that `E` and end each step with `?`. A boot whose
-steps fail with different types converts them before each `?` with
-`Result.map_err` to a type of its own. A boot that cannot fail says `Result<App, String>` and
-returns `Ok(...)`.
-
-**Boot with no startup input when the tests need none.** A boot that reads no
-startup input declares no parameter, `fn boot() -> Result<App, E>`, and its groups write
-`boot server.boot()`. A boot that reads startup takes
-`startup: Startup`. When most of its tests need no input, default the
-parameter, `fn boot(startup: Startup = #Startup{}) -> Result<App, E>`, so those groups
-write `boot server.boot()` and only the groups that test the inputs build a
-Startup. The runtime still passes the real Startup to `main`'s boot, so the
-default changes nothing outside tests. Leave the parameter required when every
-test must decide its inputs, such as a boot that fails without a database URL.
-
-**Groups that boot share one helper file.** Put the fakes a project's tests
-install, and the `Startup` they boot with when they need one, in a test helper
-file such as `test_support.nomi`. It exports the fake types and, when tests
-need startup input, `pub fn startup() -> Startup`. A group passes
-`test_support.startup()` to its `boot` line and installs fakes with `with`
-lines in `setup`, so every test in the group runs against them. Build the
-Startup with only the fields it sets; the rest default to empty:
+Put the fakes a project's tests install, and the `Startup` they boot with when
+they need one, in a test helper file such as `test_support.nomi`. It exports
+the fake types and, when tests need startup input, `pub fn startup() ->
+Startup`. A group passes `test_support.startup()` to its `boot` line and
+installs fakes with `with` lines in `setup`, so every test in the group runs
+against them. Build the Startup with only the fields it sets; the rest default
+to empty:
 
 ```nomi
 // test_support.nomi
@@ -890,178 +1710,73 @@ A test that needs a different startup builds it from the shared one:
 `#{..test_support.startup(), args: ["--dry-run"]}`. Groups do not nest; write
 sibling groups, and share setup between them through a function.
 
-**A group's lines may be written in any order.** `clock`, `boot` and `setup`
-always run in that order, before each test's body, wherever they sit in the
-group. `nomi fmt` places them first, in that order, so add a `setup` below an
-existing test and let the formatter move it.
+A group's `clock`, `boot` and `setup` run in that order before each test's
+body, and `nomi fmt` places them first in that order, so add a `setup` below
+an existing test and let the formatter move it.
 
-**Keep tests focused.** A test name should carry the intent, so avoid comments
-that restate the next line. Split unrelated rules into separate tests instead
-of collecting a tour of a feature in one block.
+## Tooling
 
-**Compiler diagnostics are tested as values.** Use `compiler.check` with a
-`"""..."""` literal and assert on the diagnostics. If a fixture needs helper
-functions, keep them in a file beside it in the same test-program directory.
-Keep the embedded program focused on the rejected shape; when a bad expression
-only needs to be referenced, prefer `dbg bad_expression` over importing
-`std/io` to call `io.inspect`:
+### 38. Doc comments and examples
+
+Put a `///` doc comment on every `pub` declaration. Show usage with `//!`
+attached tests between the doc comment and the declaration, ended by a bare
+`//` line. `nomi test` runs them, and the generated stdlib reference renders
+them as runnable examples. The stdlib does this throughout (`std/sets.nomi`,
+`std/iter.nomi`):
 
 ```nomi
-import {
-    std/compiler
-    test_helpers
-}
-
-test "missing members are rejected" {
-    diagnostics = compiler.check(
-        """
-            fn main() {
-                dbg List.empty()
-            }
-        """
-    )
-
-    assert test_helpers.has_diagnostic(diagnostics, "type 'List' has no member 'empty'")
+impl Set<T> {
+    /// Returns a new set with `elem` added (no-op if already present).
+    //! assert Set.insert(%[1, 2], 3) == %[1, 2, 3]
+    //! assert Set.insert(%[1, 2], 2) == %[1, 2]
+    //
+    pub fn insert<T>(s: Set<T>, elem: T) -> Set<T> {
+        #Set{items: Map.put(s.items, elem, True)}
+    }
 }
 ```
 
-**Program output is tested through `compiler.run`.** Use it when stdout is the
-behavior under test, such as `dbg` rendering. It returns the captured output:
+When an attached assertion's subject becomes multi-line, keep the assertion at
+the front and prompt each continuation line:
 
 ```nomi
-test "debug output is rendered" {
-    result = compiler.run(
-        """
-        fn main() {
-          _ = dbg 41 + 1
-        }
-        """
-    )
+//! assert Iter.loop(fn n = 0 -> {
+//!     if n >= 3 {
+//!         break n
+//!     } else {
+//!         n + 1
+//!     }
+//! }) == 3
+```
 
-    assert result == Ok(
-        """
-        dbg line 2: 41 + 1 = 42
+When a compact example needs setup, write the setup as ordinary prompted lines:
 
-        """
-    )
+```nomi
+//! v: Vector<Int> = #[]
+//! assert Vector.length(v) == 0
+```
+
+Keep a fenced ` ```nomi ` block inside `///` for code that is not an assertion,
+such as how to implement an interface (`Iter`'s doc comment shows a custom
+`each_while`). Nothing checks those blocks, so prefer `//!` whenever an
+assertion can show the point.
+
+Describe a whole file with `//#` lines at its top, in every file, not only in
+`std/`. A test file may leave it out: its name says which file it tests, and
+its tests' names say what they check. A plain `//` comment directly above the
+first declaration reads as that declaration's comment, and `nomi fmt` keeps the
+two together; `//#` attaches to nothing, so it stays the file's.
+
+```nomi
+//# Parses and evaluates the word problems of the exercise.
+
+/// Answers a word problem.
+pub fn answer(question: String) -> Result<Int, Error> {
+    ...
 }
 ```
 
-**Hover text is tested through `compiler.hover`.** Use a hover test when the
-hover text is the behavior under test: inferred signatures, doc rendering,
-import visibility. Don't add type-describing comments to ordinary value tests;
-assert the value, then add one focused hover test if the signature is part of
-the contract. Put the marker `ˇ` inside the name whose hover is under test:
-
-```nomi
-test "once hover shows its inferred type" {
-    signature = test_helpers.hover_signature(
-        """
-          once defaultˇ_port = 8080
-
-          fn main() {
-            Unit
-          }
-        """
-    )
-
-    assert signature == "once default_port: Int = 8080"
-}
-```
-
-**Use `// expect:` only for intentional output examples.** Trailing
-`// expect:` comments belong in runnable examples where printed output is the
-behavior being shown, one expected line per comment. They are not the way to
-test ordinary values.
-
-**Tests live in numbered category folders**, `tests/NN-category/`,
-discovered recursively by `nomi test` (see `tests/README.md`). A
-single-file test is usually `NN-category/<name>_test.nomi`; supporting files
-are plain `.nomi` files imported by those tests. Drop a new test in the right
-category; no harness wiring is needed.
-
-**A test of a build-time failure** stays a passing test that asserts
-diagnostics with `compiler.check` or `compiler.check_project`. Runtime failure
-behavior uses `compiler.run` or a domain API that returns an inspectable value.
-
-**A test that exercises a syntactic form keeps that form**, even when a rule
-here would rewrite it. The pipe tests in `tests/13-iterators-and-pipes/`
-keep value-seeded and single-stage pipes because the pipe is what they test.
-Apply §1 only where the pipe is incidental.
-
-## 9. Imports
-
-**`fmt` owns import layout.** It combines a file's or block's imports into one
-`import { … }` block sorted with `std/` paths first, whatever blank lines sit
-between them, and leaves a lone import bare. A comment inside an `import { … }`
-block is kept in place; a comment line between two separate `import`
-statements keeps them apart, and `fmt` combines and sorts the imports on each
-side of it separately.
-
-```nomi
-import {
-    std/io
-    std/lists.List
-    myapp/config.Config
-    myapp/db.Db
-}
-```
-
-Several names from one path go in one selector list,
-`import std/calendar.{Date, Months}`. `fmt` merges separate `import` lines of
-the same path into that form, but not two entries of one `import { ... }`
-block; merge those by hand.
-
-Use `self` only when you need both an owner (a file or an enum type) and
-selected children from it. `self` inside an owner selector binds the owner as
-well as the named items, so one line replaces two:
-
-```nomi
-// no
-import {
-    shape.Shape
-    shape.Shape.{Circle, Rectangle}
-}
-
-// yes
-import shape.Shape.{self, Circle, Rectangle}
-```
-
-If you need only the owner or only one member, don't add `self` for its own
-sake: `import shape.Shape` and `import shape.Shape.Circle` stay as they are.
-
-A file that re-exports some items and imports others privately writes two
-statements, and `fmt` keeps them as an `import` block followed by a
-`pub import` block:
-
-```nomi
-import {
-    std/io
-    calc.helper
-}
-pub import {
-    std/comparable.{Comparable, Ordering}
-    calc.{add, subtract as minus}
-}
-```
-
-Don't write imports you don't use; the compiler rejects each unused imported
-item, module, alias or `self` marker (spec §14). Dot-shorthand patterns
-(`.Some(v)`) don't reference imported variant names, so don't import variants
-you only match with the dot form.
-
-An import inside a block sits at the top of that block, followed by a blank
-line; `fmt` moves it there:
-
-```nomi
-fn first() -> Maybe<Int> {
-    import std/maybe.Maybe as Local
-
-    Local.Some(1)
-}
-```
-
-## 10. Tracing with `dbg`
+### 39. Tracing with `dbg`
 
 `dbg expr` prints the source line, the expression and its Debug rendering, then
 returns the value:
@@ -1103,732 +1818,7 @@ command =
 Do not use `tap` to hide work that computes something: if the lambda's result
 matters, it is a `then` stage or a named function.
 
-**End a fallible stage with `?`.** Write the `?` right after the stage whose
-failure it passes up, so each stage reads as one step:
-
-```nomi
-order =
-    text
-    |> parse()?
-    |> validate()?
-```
-
-When a `then` lambda's result is what can fail, write `then?`. A `?` at the
-end of the lambda's body exits the lambda, not the function:
-
-```nomi
-port =
-    text
-    |> String.trim()
-    |> then? fn t -> parse_port(t, config)
-```
-
-**Keyword stages.** `if` and `case` can consume a piped value directly, or
-prefix the stage that produces their subject:
-
-```nomi
-status
-|> if Status.is_ready() { "go" } else { "wait" }
-
-input
-|> case parse_id() {
-    Ok(id) -> id
-    Err(_) -> 0
-}
-```
-
-## 11. Thread one binding instead of inventing name ladders
-
-Same-scope shadowing lets you refine a value in place rather than inventing
-suffixed names:
-
-```nomi
-// no: invented ladder
-fn normalize(name: String) -> String {
-    name_trimmed = String.trim(name)
-    name_lower = String.lowercase(name_trimmed)
-    name_lower
-}
-
-// yes: thread the binding
-fn normalize(name: String) -> String {
-    name = String.trim(name)
-    name = String.lowercase(name)
-    name
-}
-```
-
-**A rebinding that discards the old value is a bug.** If the shadowed value is
-never read before the new binding takes over, the compiler reports it as a
-binding that is never read:
-
-```nomi
-fn greet() {
-    name = "jane"
-    name = "john"
-    io.print(name)
-}
-```
-
-The threading idiom (`x = f(x)`) always reads the prior `x`, so it is clean.
-
-When a value is intentionally ignored, use a discard binder: `_`, or `_name`
-when a label makes the ignored value clearer. Discard binders do not enter
-scope, so `_name` cannot be read later. The same holds inside a pattern: write
-`fn #(_word, count) -> count`, `Some(_) -> True` or `[first, ..]`, and leave a struct
-pattern's unneeded fields out (`#.Suspended{reason}`) rather than binding them.
-
-`assert` and `refute` may stand alone as statements, since the check is the
-reason the expression is there. Use a pattern assertion when a payload matters:
-
-```nomi
-assert parse_id("42")
-
-assert Err(message) = parse_id("wat")
-
-assert "numeric" in message
-```
-
-Inside tests, use `?` for fallible setup when the happy-path value is what
-the rest of the test needs. Use a pattern assertion when the returned shape is
-itself under test:
-
-```nomi
-t = Time.parse("09:30:00")?
-
-assert Time.to_string(t) == "09:30:00"
-
-assert Err(Error.InvalidFormat(_)) = Time.parse("bad")
-```
-
-## 12. Reach for `DateTime`, not `NaiveDateTime`, for real timestamps
-
-`std/calendar` gives the bare name to the safe default: `DateTime` is zoned by
-an IANA time zone, DST-aware, and equal only to the same instant.
-`NaiveDateTime` carries its prefix as a warning. It is a wall-clock reading
-without a zone, not a moment in history.
-
-```nomi
-// yes: a real moment, anchored
-appointment = DateTime`2026-06-15T14:30:00-04:00[America/New_York]`
-
-// only for wall time without a zone, which is rare
-template_time = NaiveDateTime`2026-06-15T14:30:00`
-```
-
-If you find yourself writing a `NaiveDateTime` literal, check whether you want a
-`DateTime` with a zone. The naive type fits recurring schedule templates,
-form input before zone resolution, and naturally zone-less data such as
-birthdays. It does not fit "the meeting is at 2:30pm": meetings happen in time
-zones.
-
-## 13. Keep shape, operations and interface impls in separate declarations
-
-Type declarations own shape. Struct bodies hold only `name: Type` fields, one
-per line and optionally with a default; enum bodies hold only variants; and
-`type` / `host type` declarations describe an opaque, distinct or host-backed
-value. A type's operations live in an inherent `impl Type { ... }` block beside
-it. Interface implementations use top-level `impl Iface for Type { ... }`
-blocks, whether the type is local, from another file, generic or constrained.
-The header names one interface, so the body holds only that interface's
-functions.
-
-```nomi
-struct Dog {
-    name: String
-}
-
-impl Dog {
-    fn rename(_d: Dog, new_name: String) -> Dog {
-        #Dog{name: new_name}
-    }
-}
-
-impl Speech for Dog {
-    fn speak(d: Dog) -> String {
-        "${d.name} says woof"
-    }
-}
-
-impl Html for users.User {
-    fn to_html(u: users.User) -> String {
-        "<span>${u.name}</span>"
-    }
-}
-```
-
-For a generic type, put the constraints that always hold on the type
-declaration. Use a function-level or impl-level `where` for extra constraints
-that apply only there:
-
-```nomi
-struct Span<T> where T: Comparable {
-    start: T
-    stop: T
-}
-
-impl Span<T> {
-    fn is_longer(a: Span<T>, b: Span<T>) -> Bool {
-        a.stop > b.stop
-    }
-}
-```
-
-Interface functions follow the same rule for their own type parameters: declare
-the parameter in the function header, then constrain it with `where`. A bare
-PascalCase name does not create an implicit type parameter.
-
-```nomi
-interface Ranked<T> {
-    fn item(value: self) -> T
-    fn prefer<K>(value: self, lhs: K, rhs: K) -> Bool where K: Comparable
-}
-```
-
-A conformance with nothing to implement (a marker interface, or one with
-defaults only) is a bodyless `impl Iface for Type` declaration. Bodiless type
-declarations (`pub host type Unit`, `type Expired`) stay braceless too.
-
-## 14. Write one derive declaration per interface
-
-Structural derivation is requested with `derive Iface for Type`. Write one
-derive declaration per interface and cluster consecutive derives for the same
-type without blank lines (`fmt` removes blank lines inside such a run). Put
-derive options after `with`, and a `where` clause after the options.
-
-```nomi
-type Off
-
-derive Comparable for Off
-derive Equatable for Off
-derive Hashable for Off
-
-struct Box<T> {
-    value: T
-}
-
-derive Display for Box<T> where T: Display
-
-struct Account {
-    first_name: String
-    age: Int
-}
-
-derive ToJson for Account with #ToJson.Options{rename_all: Json.Case.Camel}
-derive FromJson for Account with #FromJson.Options{rename_all: Json.Case.Camel}
-```
-
-A `derive` must sit in the same file and scope as the type's declaration, since
-it needs the declaration's fields or variants; a derive for a type from another
-file is rejected. `Debug` never needs a derive on a non-opaque type (§6).
-
-## 15. Boot builds the application value
-
-`boot` lives in the entry file, beside `main`, and takes no parameter or one
-`Startup`. Give the application struct at most one `Context` field, and build
-it in boot from `Context.root()`, or derive a tighter one there:
-
-```nomi
-pub struct Config {
-    port: Int = 8080
-    context: Context
-}
-
-pub fn boot() -> Result<Config, String> {
-    Ok(#Config{context: Context.root()})
-}
-```
-
-Make `boot` and the struct it returns `pub` when tests name the boot.
-
-Name the application type freely, and read its fields by naming it:
-`Config.port` and `Config.context`. A differently named Context field, such as
-`execution`, is read as `Config.execution`. A file that reads a field imports
-the type as it would any other.
-
-Put `with` lines at the top of the block they govern where practical, so the
-reader sees the replaced fields before the code that runs under them. Write one
-`with` line per field:
-
-```nomi
-fn import_quietly() {
-    with Config.logger = Silent
-    with Config.store = #FakeStore{}
-
-    run_import()
-}
-```
-
-A `with` lasts to the end of its block. When only part of a function should
-run under it, move that part into a helper function and put the `with` lines at
-the top of the helper. Use a bare block statement only when a helper would be
-ceremony.
-
-Startup environment and arguments are explicit inputs. Configuration helpers
-that build the whole application receive `startup` explicitly. `defer` in
-`boot` itself runs at application shutdown; `defer` in a helper runs when that
-helper returns.
-
-## 16. Pick the tool by what happens on failure
-
-Five constructs take a value apart when it might not have the shape you want.
-Choose by what the failure path does:
-
-- **`?`** passes the error up unchanged. Use it when the function returns a
-  `Result` or a `Maybe` and the caller should handle this step's failure as
-  it is. In a pipe, write it after the stage: `text |> parse()? |>
-  validate()?`.
-- **`!`** traps. Use it when a failure would be a bug, not something to
-  handle (§28).
-- **A binding `else`** (`Pattern = value else { ... }`) handles or replaces
-  one step's failure in place: it returns a different error, skips a loop
-  item, or supplies a fallback, and the success path continues unindented.
-- **`case`** when both outcomes continue with work of their own.
-- **`if Pattern = expr`** when only the success branch needs the names and a
-  miss does nothing.
-
-```nomi
-// ?: the caller gets load's error as it is
-user = load(id)?
-
-// else: the error is replaced with one that says which user
-Ok(user) = load(id) else {
-    Err(.NotFound) -> return Err("no user ${id}")
-    Err(e) -> return Err("loading user ${id}: ${e}")
-}
-
-// else: a fallback stands in for the missing value
-Some(email) = user.email else { "none" }
-
-// else: skip what does not parse
-Iter.each(lines, fn line -> {
-    Ok(entry) = parse(line) else { continue }
-    record(entry)
-})
-
-// case: both outcomes do work
-case load(id) {
-    Ok(user) -> greet(user)
-    Err(e) -> log_failure(e)
-}
-
-// if: only a match does anything
-if Some(email) = user.email { send(email) }
-```
-
-Prefer a binding `else` to a `case` whose failure arm only leaves: the
-`case` would nest the whole success path one level in. Prefer `?` to an
-`else` whose arm returns the same error unchanged
-(`Err(e) -> return Err(e)`).
-
-To turn a missing value into an error, use a binding `else` when the value
-is bound for the lines that follow, and `Maybe.to_result` with a `?` after it
-when the lookup is one stage of a pipe. Name the variant with its enum in
-`to_result`: nothing at that position fixes the error type, so `.NotFound`
-alone cannot be resolved there.
-
-```nomi
-// bound for later lines
-Some(user) = Map.get(users, id) else { return Err(.NotFound) }
-
-// one stage of a pipe
-count =
-    word
-    |> String.trim()
-    |> String.to_int()
-    |> Maybe.to_result(Error.NotANumber)?
-```
-
-## 17. Leave out a struct literal's type name where the context names it
-
-Every struct literal starts with `#`. `#{...}`, one with no type name after
-the `#`, builds the struct its position expects (spec, *Target-typed
-construction*), so where an annotation, a parameter, a field or a return type
-already names the struct, write `#{...}` rather than `#Point{...}`:
-
-```nomi
-ada = #Person{name: "Ada", address: #{street: "1 Main", city: "Bath"}}
-
-fn origin() -> Point {
-    #{x: 0, y: 0}
-}
-```
-
-Write the type name anyway when a reader cannot see the expected type from
-the literal's own line: an argument to a function defined far away, an
-element deep inside a nested call, or a literal whose struct shares field
-names with another struct the reader might expect. `#Address{...}` at the
-top of an expression also says what is being built before the fields do, so
-keep it on an unannotated binding (`home = #Address{...}`), where `#{...}`
-would make an anonymous struct instead.
-
-## 18. Use a tuple for a local pairing and a struct once it travels
-
-Use a tuple, `#(a, b)`, for a small, local pairing whose positions are
-obvious: a function returning two values, a map entry. Switch to an anonymous
-struct, `#{x: 1, y: 2}` (or a struct), once a slot is updated, or read by
-position far from where the tuple was built. Both start with `#`, the symbol
-of the indexed and product shapes, which a vector shares (`#[1, 2]`); the
-hashed shapes, maps and sets, start with `%` (`%{"a" => 1}`, `%[1, 2]`). A
-named field reads better than `.1`, and an anonymous struct already supports
-a spread update, which a tuple does not: there is no
-`Tuple.update`, because its result type would depend on a literal index.
-
-```nomi
-fn divide(x: Int, y: Int) -> #(Int, Int) {
-    #(x / y, x % y)
-}
-
-fn step(point: #{x: Int, y: Int}) -> #{x: Int, y: Int} {
-    #{..point, y: point.y + 1}
-}
-```
-
-To change part of a nested value inside an update, write the bare `..`
-(`#{..user, address: #{.., city: "NYC"}}`) rather than repeating the path as a
-base (`#{..user.address, city: "NYC"}`); write a literal without `..` only
-when the field gets a whole new value.
-
-## 19. Use a codepoint literal for codepoint work and a string for text
-
-A codepoint literal (`'a'`) is a `Codepoint`, not a character of text. Reach
-for it when the code works at the codepoint level: enumerating ASCII
-(`'a'..='z'`), scanning `String.to_codepoints` output, or matching delimiters
-in a `case`. Write `'a'` rather than `Int.to_codepoint(97)?`: the literal
-is infallible and says which character it is.
-
-```nomi
-fn is_delimiter(cp: Codepoint) -> Bool {
-    case cp {
-        ',' -> True
-        ';' -> True
-        '\t' -> True
-        _ -> False
-    }
-}
-```
-
-Keep text in strings, a one-character one included: `String.starts_with(s,
-"#")`, not a comparison against `'#'`, and `"é"`, which has no codepoint
-literal at all. Converting back and forth (`Codepoint.to_string('a')`) is a
-sign the value wanted to be a string.
-
-## 20. Stub unwritten code with `todo`
-
-When a signature is settled and its body is not, write `todo` with a reason
-rather than a value that happens to type-check:
-
-```nomi
-fn parse(text: String) -> Header {
-    todo "parse the header"
-}
-```
-
-A made-up `#Header{name: "", size: 0}` runs and returns a wrong answer that
-nothing flags; `todo` stops the program at the line that is missing, the editor
-lists it as a warning, and `nomi build` refuses to ship it. Give a reason when
-the next step is not obvious from the signature, and keep it to what is left to
-do. Use `todo` while writing code, not as a permanent marker for a case that
-cannot happen: such a case is better shaped out of the types, and where the
-types cannot say it, `unreachable "reason"` states the invariant (§28). One
-that can happen deserves a real answer or an `Err`.
-
-## 21. Read a field with `.name`, not `fn x -> x.name`
-
-Where a function only reads a field, pass the field accessor (spec, *Field
-Accessors*). It says the one thing the lambda says, without a parameter name
-to invent:
-
-```nomi
-names = users |> Iter.map(.name) |> Iter.to_list()
-
-youngest_first = Iter.sort_by(users, .age)
-
-cities = users |> Iter.map(.address.city) |> Iter.to_list()
-```
-
-Keep the lambda when its body does more than read fields: a computation
-(`fn u -> u.age + 1`), a call (`fn u -> String.uppercase(u.name)`), or a condition
-(`fn u -> u.age > 18`). Don't pipe into an accessor; read the field from the
-value: `user.name`, not `user |> .name`, which is an error.
-
-A tuple's elements are read the same way, `.0` and `.1`, when the tuple was
-built a line or two above, where the reader can see what each part is:
-
-```nomi
-message |> Iter.zip(zigzag(rails)) |> Iter.sort_by(.1) |> Iter.map(.0)
-```
-
-When the tuple was built far from where it is read, such as in another
-function or a `once`, take it apart in the lambda instead, so the names say
-what the parts are: `Iter.map(roster, fn #(name, _grade) -> name)`.
-
-## 22. Pass a constructor, not `fn x -> Some(x)`
-
-Where a function only wraps its argument, pass the constructor itself (spec,
-*Constructors as Function Values*): a positional variant (`Some`, `Ok`,
-`Shape.Circle`) or a distinct type that wraps a value (`Id` for
-`type Id Int`). The lambda says the same thing with a parameter name to
-invent:
-
-```nomi
-ids = rows |> Iter.map(.id) |> Iter.map(UserId) |> Iter.to_list()
-
-somes: List<Maybe<Int>> = Iter.map(ns, Some) |> Iter.to_list()
-
-labelled = Result.map_err(result, ParseError)
-```
-
-Keep the lambda when it does more than wrap: a computation inside the
-constructor (`fn n -> Id(n + 1)`), a struct-shaped variant, which has no function
-value (`fn w -> #Shape.Rect{w: w, h: w}`), or a positional variant over a tuple
-whose parts arrive as separate arguments.
-
-## 23. `return` is for leaving early
-
-A block's last expression is its value, so a function or lambda ends with
-the value, not `return value`. Keep `return` for an exit before the end:
-
-```nomi
-fn clamp(n: Int) -> Int {
-    if n < 0 { return 0 }
-    if n > 100 { return 100 }
-    n
-}
-```
-
-`fmt` applies this for you. It removes a `return` that is the last thing a
-function, lambda or test body does, including the last expression of each
-branch of a tail `if` and each arm of a tail `case`; a brace value such as
-`return #{..p, x: 0}` becomes `#{..p, x: 0}`. A bare `return` at the end of a
-`Unit` body goes too when an expression statement comes before it. In a test
-body, a tail `if` or `case` keeps its `return value`s, since its branches'
-values need not share a type there.
-
-A bare `return` that `fmt` leaves at the end of a body, alone in it, after a
-binding, or carrying a comment, is a compiler error, as is a final
-`if done { return }`. Delete it; write `todo` in a body you have not written
-yet.
-
-## 24. Read a distinct's value by destructuring
-
-A distinct is read with the pattern that mirrors its construction:
-`Balance(n) = balance`, a `case` arm, or a parameter (`fn cents(Balance(n)):
-Int`). Calling the inner type's name is not a conversion, so `Int(balance)`
-is an error. The pattern names the distinct, so changing `type Balance Int`
-to `type Balance Decimal` leaves each one correct and only retypes `n`.
-
-When other code reads the value in many places, give the type an accessor in
-its own file and call that:
-
-```nomi
-type Balance Int
-
-impl Balance {
-    pub fn cents(Balance(n)) -> Int {
-        n
-    }
-}
-```
-
-An opaque distinct needs one, since code outside its file cannot destructure
-it.
-
-## 25. Join arms with one body by `or`
-
-Arms that answer the same thing are one arm with alternatives:
-
-```nomi
-case cp {
-    ' ' or '(' or ')' or '-' -> True
-    _ -> False
-}
-```
-
-not one arm per value repeating `-> True`. Put the `or` where the arms
-differ: `Some(.Equilateral or .Isosceles) -> True` rather than
-`Some(.Equilateral) or Some(.Isosceles) -> True`. Keep separate arms when
-their bodies only happen to agree today and are expected to diverge.
-
-## 26. Total with `Iter.sum`, not a `reduce` from zero
-
-A fold that starts from the empty sum and adds each element is `Iter.sum`:
-
-```nomi
-total = prices |> Iter.map(.cents) |> Iter.sum()
-```
-
-not `Iter.reduce(fn total = 0, n -> total + n)`, which spells out the starting
-value and the step the type's `Summable` and `Add` impls already name. Keep
-`Iter.reduce` when the fold does more than add (`total + n * weight`), starts
-from another value, or breaks early.
-
-A fold that multiplies from 1 is `Iter.product` for the same reason, and a
-fold that multiplies one value by itself is `Int.pow` or `Decimal.pow`:
-`Int.pow(10, zeros)`, not `Iter.reduce(1..=zeros, fn n = 1, _ -> n * 10)`.
-
-## 27. Keep a fold's states with `Iter.scan` or `Iter.map_reduce`
-
-A fold whose every intermediate state is wanted is `Iter.scan`, and a map that
-threads a state from one element to the next is `Iter.map_reduce`:
-
-```nomi
-balances = deposits |> Iter.scan(fn balance = opening, amount -> balance + amount)
-
-#(rows, _width) =
-    lines
-    |> Iter.reverse()
-    |> Iter.map_reduce(fn width = 0, line -> {
-        width = Int.max(width, String.length(line))
-        #(String.pad_end(line, width), width)
-    })
-```
-
-not an `Iter.reduce` whose accumulator is a `#(state, list)` pair that conses
-each result and is reversed afterwards. Use `scan` when the outputs are the
-states themselves, and it stays lazy, so it can run over an unbounded source
-under a `take`. Use `map_reduce` when each element has its own output and
-the state only carries what the next one needs. Keep `Iter.reduce` when only
-the final state is wanted.
-
-A fold whose step can fail is `Iter.try_reduce(rolls, Game.new(), Game.roll)`,
-which stops at the first `Err`, not an `Iter.reduce` with `?` on a `Result`
-accumulator, which visits every element and whose `?` leaves only the lambda.
-
-A fold's starting value goes where its callback is written. A lambda carries
-it as its first parameter's default; a named function is passed itself, with
-the starting value as `from:`:
-
-```nomi
-total = Iter.reduce(orders, add_order, from: 0)
-```
-
-not `Iter.reduce(orders, fn total = 0, o -> add_order(total, o))`, a lambda
-that only passes its parameters on. A capture is passed the same way, with
-`from:`: `Iter.reduce(counts, &Map.merge_with(&1, &2, Int.add), from: %{})`. `Iter.loop` takes a named step the same
-way, `Iter.loop(step, from: start)`.
-
-## 28. Return `Maybe` for data, trap for a broken promise
-
-When a function you write cannot give the answer asked for, decide by who
-could have known (spec §17, *Traps, `Maybe` and `Result`*):
-
-- Return `Maybe` or `Result` when the answer depends on data the caller does
-  not control or cannot cheaply check: a lookup that may miss, a parse, input,
-  a file, a position that may legitimately fall off the edge.
-- Trap when the caller broke a promise it could have checked: an index it
-  computed, a divisor it chose, a count that must not be negative, a range
-  whose bounds it picked (`Generator.int(6, 1)`). A trap reports a bug;
-  nothing in the program catches it.
-- Give every trapping function a total way around it: a sibling that returns
-  `Maybe`, or a cheap check the caller can run first.
-
-Write the function once, returning a `Maybe` or a `Result`, as std's `get`
-does. A caller that knows the call cannot fail writes a postfix `!` after it,
-`Vector.get(v, i)!`, which answers the value and traps when the call fails.
-
-```nomi
-// the index comes from data: the miss is an answer
-case Vector.get(row, column) {
-    Some(cell) -> cell
-    None -> blank
-}
-
-// the index is within bounds by construction: a miss is a bug
-middle = Vector.get(sorted, Vector.length(sorted) / 2)!
-```
-
-Don't return a `Maybe` whose `None` every caller must unwrap with an
-"impossible" arm: that arm is untested code, and it hides the bug a trap would
-report at its line. Don't trap on data from outside the program either; a
-missing key in a config file is something to report, not a crash.
-
-Use `!` when a failure would be a bug and the expression itself explains
-it: constant arguments (`Date.new(2024, 1, 1)!`), a key taken from the map
-itself, an index the code computed in range, input already validated. Its
-trap quotes the expression and shows the error, so the reader of the trap
-needs nothing more:
-
-```nomi
-fn first_of_january(year: Int) -> Date {
-    Date.new(year, 1, 1)!
-}
-```
-
-When a `Maybe` or a `case` arm can only miss because of an invariant the
-reader cannot see from the call, write a binding `else` with `unreachable` and
-the invariant as its reason. A made-up default would hide the bug instead:
-
-```nomi
-// every student is in Student.variants(), so the search cannot miss
-fn position(student: Student) -> Int {
-    Some(i) = Student.variants() |> Iter.find_index(&(&1 == student)) else {
-        unreachable "every student is listed"
-    }
-    i
-}
-```
-
-`Maybe.with_default(0)` in its place answers 0 for a student someone forgot
-to list, and nothing flags it. The reason is the claim a reader checks, so
-state the invariant, not the symptom: "every student is listed", not "not
-found". Never use either for data from outside the program: an
-`unreachable` or a `!` after parsing a line of input claims something the
-program does not control, and a failure that can really happen is a `Maybe`
-or a `Result` to handle.
-
-## 29. Take a vector apart with a pattern when its shape decides
-
-When the code branches on a vector's length or reads its first or last
-elements, match it with a vector pattern instead of `Vector.length` and
-`Vector.get(...)!`. The pattern says which shapes the code handles, and the
-compiler checks that it handles them all:
-
-```nomi
-fn describe(v: Vector<Int>) -> String {
-    case v {
-        #[] -> "empty"
-        #[only] -> "just ${only}"
-        #[first, .., last] -> "${first} to ${last}"
-    }
-}
-```
-
-Keep `Vector.get(...)!` and `Vector.get` for an index that comes from arithmetic,
-such as a grid's row and column. A set pattern tests membership, so reach
-for one when an arm needs several elements present at once
-(`%["admin", "owner", ..]`) or binds the rest; to test one element,
-`Set.contains` is shorter.
-
-## 30. Test membership with `in`
-
-Every collection answers membership, and `x in c` asks it: a set, a map (a
-key), a range, a list, a vector, bytes and a string. Write `name in
-reserved`, not `List.contains(reserved, name)` or `Contains.contains(reserved,
-name)`, for a Bool test:
-
-```nomi
-if name in reserved {
-    Err("${name} is reserved")
-} else {
-    Ok(name)
-}
-```
-
-not `Iter.any(reserved, fn r -> r == name)`, which spells out the comparison
-`in` makes. Keep `Iter.any` for a predicate other than `==`, and
-`Iter.contains` for a lazy pipeline, which has no `Contains` impl. A
-predicate that only tests membership needs no lambda:
-`Iter.reject(&(&1 in seen))`. Name the function (`Set.contains`) only where
-a function value is wanted. A `List`, `Vector`, `Bytes` or `Iter` lookup is
-a linear scan, so a value looked up repeatedly belongs in a `Set`: convert
-once with `Iter.to_set` and test that.
-
-A bounds check is a range membership test too: `not square in 1..=64`, not
-`square < 1 or square > 64`. The range states the valid values once, and its
-`..` or `..=` says whether the upper bound is one of them.
-
-## 31. Write generated code a reader can trust
+### 40. Write generated code a reader can trust
 
 These rules are for the author of a tool that generates Nomi code (`nomi
 tool`), such as sqlkit's `generate`.
@@ -1846,159 +1836,3 @@ tool`), such as sqlkit's `generate`.
   file is not what the tool would write, for an automated check. A generated
   test that computes the inputs' checksum again and compares it with the
   header's makes a plain `nomi test` notice a forgotten run.
-
-## 32. Sort by several keys with one tuple key
-
-Tuples compare element by element, so a sort by several keys is one
-`Iter.sort_by` whose key is a tuple of them, most significant first. Wrap a
-key in `Reverse.of` (`std/reverse`) to sort it descending; it works for any
-`Comparable` key, and reads as intent where negating a number reads as
-arithmetic:
-
-```nomi
-// most points first, then by name
-table = Iter.sort_by(standings, fn s -> #(Reverse.of(s.points), s.team))
-```
-
-Don't chain stable sorts, `|> Iter.sort_by(.team)` and then
-`|> Iter.sort_by(Direction.Descending, .points)`: the reader has to know the
-sort is stable and read the keys bottom up. To sort a whole list descending,
-pass `Direction.Descending`. `Iter.sort_with` and `Ordering.chain` remain for
-a comparator that is not a key, such as one that compares by a function of
-both values.
-
-## 33. Use `typealias` only to shorten a long anonymous shape
-
-A `typealias` is another spelling of its target, with no identity of its own.
-Use one to shorten a long anonymous shape that signatures would otherwise
-repeat: an anonymous struct, a function type, a long tuple.
-
-```nomi
-typealias Rule (String) -> Maybe<String>
-typealias Span #{start: Int, end: Int, line: Int}
-```
-
-When the thing deserves a name, a domain concept that functions take and
-return, declare a struct or a `type` instead. A `type` is checked as its own
-type, and a struct names its fields. An alias of a named type
-(`typealias UserList List<User>`) only hides what the reader would see by
-writing `List<User>`. An alias takes no type parameters, and no impl, derive
-or qualified call goes through one.
-
-## 34. Write a typed literal of fixed text with backticks
-
-A typed literal whose text is fixed uses backticks. The compiler runs its
-handler when it checks the program, so a bad literal is a compile error at the
-literal, and a good one is the value itself, with no `?`.
-
-```nomi
-// yes: checked when the program compiles
-release = Date`2026-05-04`
-
-// no: built at run time, and the Result needs unwrapping
-release = Date"2026-05-04"?
-```
-
-Use double quotes for a literal that interpolates (`Date"2026-${month}-04"`),
-or whose handler has an effect and so cannot run at compile time; the compiler
-says when that is the case. A test that checks a bad literal's `Err` at run
-time keeps double quotes too, since a backtick literal with that text would
-not compile.
-
-## 35. Write a `case` of conditions with no subject
-
-A `case` whose arms all test conditions matches nothing, so it has no
-subject:
-
-```nomi
-case {
-    count < 10 -> Err(.TooFewDigits)
-    count == 10 -> Ok(digits)
-    _ -> Err(.TooManyDigits)
-}
-```
-
-not `case digits { _ when count < 10 -> ... }`, where every arm matches
-the subject with `_` and only the guards decide. Keep the subject when an
-arm's pattern reads it, and write a condition there as that arm's `when`
-guard.
-
-An `if` chain that picks a value from three or more branches is the same
-choice, so it is this `case` too:
-
-```nomi
-size = case {
-    bytes < 1_024 -> "${bytes} B"
-    bytes < 1_048_576 -> "${bytes / 1_024} KB"
-    _ -> "${bytes / 1_048_576} MB"
-}
-```
-
-not
-
-```nomi
-size = if bytes < 1_024 {
-    "${bytes} B"
-} else if bytes < 1_048_576 {
-    "${bytes / 1_024} KB"
-} else {
-    "${bytes / 1_048_576} MB"
-}
-```
-
-A plain `if`/`else` of two branches stays an `if`, and so does a chain
-whose branches run statements for their effects rather than produce a
-value.
-
-## 36. Write bit operations with the operators
-
-Mask, combine and shift Ints with `&&&`, `|||`, `^^^`, `~~~`, `<<<` and
-`>>>`, not with the `Int.bitwise_*` and `Int.shift_*` functions:
-
-```nomi
-low = byte &&& 0x7F
-
-value = value <<< 7 ||| low
-```
-
-not `Int.bitwise_or(Int.shift_left(value, 7), Int.bitwise_and(byte, 0x7F))`.
-The functions are for passing as values (`Iter.reduce(flags, Int.bitwise_or,
-from: 0)`). The shifts and `&&&` bind like `*`, so a shift count that is a sum
-or product takes parentheses: `byte >>> (7 - i) &&& 1`.
-
-## 37. Negate with `!=`, `refute` and `Iter.reject` before `not`
-
-`not` takes everything down to `==`, so `not a == b` reads as `a != b` and is
-best written that way. An assertion that something is false is `refute x`,
-not `assert not x`. A predicate passed to `Iter.filter` only to be negated is
-`Iter.reject`:
-
-```nomi
-fresh = candidates |> Iter.reject(&(&1 in seen))
-```
-
-not `Iter.filter(fn c -> not c in seen)`. Elsewhere a negated
-call reads well as a `not` pipe stage when the value is already flowing
-through a pipeline (`name |> String.trim() |> not String.is_empty()`), and as
-a plain `not f(x)` otherwise. A capture's body cannot start with `not`; when
-`Iter.reject` does not fit, write `&(not f(&1))`.
-
-## 38. Test a match with `is`, bind with `if Pattern = x`, branch with `case`
-
-When only whether a value matches matters, write `value is Pattern`, not a
-`case` with a `True` arm and a `_ -> False` arm:
-
-```nomi
-fn is_isosceles(sides: #(Float, Float, Float)) -> Bool {
-    kind(sides) is Some(.Equilateral or .Isosceles)
-}
-```
-
-A predicate that only tests a pattern needs no function of its own: pass a
-capture, `Iter.filter(&(&1 is .Item(_)))`, or `Iter.reject(&(&1 is None))`.
-When the branch that matched uses the payload, `is` cannot help, since it
-binds nothing: write `if Some(n) = x { ... }` when only the match continues,
-and `case` when every outcome does, or when the arms answer more than
-`True` and `False`. An equality test against one value stays `==` (`state ==
-.Open`); `is` reads better once the pattern has a payload, a wildcard or an
-`or` (`state is (.Open or .Paused)`).
