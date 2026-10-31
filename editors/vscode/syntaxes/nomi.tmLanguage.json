@@ -319,6 +319,15 @@
           }
         },
         {
+          "comment": "As a pipe stage `subtests` is a keyword when a pattern follows it; `|> subtests(x)` stays a name.",
+          "match": "(?<=\\|>)[ \\t]*(subtests)\\b(?=[ \\t]+[A-Za-z0-9_\\[(#%\"'`])",
+          "captures": {
+            "1": {
+              "name": "keyword.control.nomi"
+            }
+          }
+        },
+        {
           "comment": "`group` is a keyword only where a top-level line starts with it and the group's name string, or its `{` with the name missing, follows.",
           "match": "^(group)\\b(?=[ \\t]*[\"{])",
           "captures": {

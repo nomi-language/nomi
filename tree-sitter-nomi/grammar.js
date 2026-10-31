@@ -65,6 +65,11 @@ module.exports = grammar({
     // break there. A block on the line of the statement before it is an
     // error, as two statements on one line are (`p = Point{}`).
     $._newline_brace,
+    // The contextual keyword `subtests` as a pipe stage, after the `|>` of a
+    // pipeline that stands as a statement, when a pattern follows it on its
+    // line after a space (`rows |> subtests #(input, want) { ... }`), as the
+    // Go parser reads it. `x |> subtests(y)` leaves it an identifier.
+    $._subtests_stage_keyword,
   ],
 
   word: $ => $.identifier,
@@ -1326,13 +1331,25 @@ module.exports = grammar({
     // `subtests rows, pattern { body }`: the body runs once per row, with the
     // pattern bound to it. `subtests rows, pattern, name { body }` names each
     // row with a String expression that reads the pattern's bindings.
-    subtests_statement: $ => seq(
-      alias($._subtests_keyword, 'subtests'),
-      field('rows', $._expression),
-      ',',
-      field('pattern', $._param_pattern),
-      optional(seq(',', field('name', $._expression))),
-      field('body', $.body),
+    // The stage form, `rows |> subtests pattern { body }`, is the same
+    // statement with the pipe's source as its rows; it ends its pipeline.
+    subtests_statement: $ => choice(
+      seq(
+        alias($._subtests_keyword, 'subtests'),
+        field('rows', $._expression),
+        ',',
+        field('pattern', $._param_pattern),
+        optional(seq(',', field('name', $._expression))),
+        field('body', $.body),
+      ),
+      prec.left(6, seq(
+        field('rows', $._expression),
+        '|>',
+        alias($._subtests_stage_keyword, 'subtests'),
+        field('pattern', $._param_pattern),
+        optional(seq(',', field('name', $._expression))),
+        field('body', $.body),
+      )),
     ),
 
     destructuring_binding: $ => choice(

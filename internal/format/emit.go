@@ -1488,12 +1488,42 @@ func emitWith(v *ast.With) Doc {
 //	    (white_row, white_column),
 //	    expected
 //	), description {
+//
+// The pipe-stage form puts the rows first and the stage on a line of its
+// own, after the rows' pipeline written one stage per line:
+//
+//	[
+//	    #("basic", "Portable Network Graphics", "PNG"),
+//	]
+//	|> subtests #(description, phrase, expected), description {
 func emitSubtests(v *ast.Subtests) Doc {
+	if v.Piped {
+		return emitPipedSubtests(v)
+	}
 	header := Concat(Text("subtests "), emit(v.Rows), Text(", "), emitSubtestsPattern(v.Pattern))
 	if v.Name != nil {
 		header = Concat(header, Text(", "), emit(v.Name))
 	}
 	return Concat(header, Text(" "), emitBlockForceBroken(v.Body))
+}
+
+func emitPipedSubtests(v *ast.Subtests) Doc {
+	var rows Doc
+	if pipe, ok := v.Rows.(*ast.Binary); ok && pipe.Op == "|>" {
+		rows = emitWithTriviaDoc(pipe, emitPipeChainForced(pipe))
+	} else {
+		rows = emitWithTrivia(v.Rows)
+	}
+	parts := []Doc{rows}
+	for _, leading := range emitLeadingTriviaDocs(v.StageLeading) {
+		parts = append(parts, HardLine(), leading)
+	}
+	stage := Concat(Text("|> subtests "), emitSubtestsPattern(v.Pattern))
+	if v.Name != nil {
+		stage = Concat(stage, Text(", "), emit(v.Name))
+	}
+	parts = append(parts, HardLine(), stage, Text(" "), emitBlockForceBroken(v.Body))
+	return Concat(parts...)
 }
 
 // emitSubtestsPattern is a `subtests` pattern: a tuple pattern without

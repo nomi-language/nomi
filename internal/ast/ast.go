@@ -982,15 +982,23 @@ func (n *Assertion) LineNum() int   { return n.Line }
 // `subtests` is a keyword only where a statement starts with it, an
 // expression starts on its line, and a comma follows the expression;
 // anywhere else it is an ordinary identifier.
+//
+// Piped is set on the pipe-stage form, `rows |> subtests pattern { body }`,
+// which is the same statement with the pipe's source as Rows: the parser
+// builds it only when the pipeline stands as a statement and the stage is
+// its last. StageLeading holds the comments on their own lines between the
+// rows and the stage's `|>`.
 type Subtests struct {
 	TriviaCarrier
 	SpanCarrier
-	Rows    Node
-	Pattern Node
-	Name    Node
-	Body    *Block
-	Line    int // the `subtests` keyword
-	Col     int
+	Rows         Node
+	Pattern      Node
+	Name         Node
+	Body         *Block
+	Piped        bool
+	StageLeading []Trivia
+	Line         int // the `subtests` keyword
+	Col          int
 }
 
 func (*Subtests) NodeType() string { return "Subtests" }

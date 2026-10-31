@@ -53,7 +53,8 @@ else goes in them: `|> Iter.to_list()`, `|> io.print()`, `|> Ok()`. A name
 without parentheses is a function reference, as it is in
 `Iter.map(xs, io.print)`, so `x |> io.print` is a compile error that names
 the call to write. The exceptions are the keyword stages (`|> dbg`,
-`|> if`, `|> case`, `|> todo`), `|> then fn v -> ...`, which applies a
+`|> if`, `|> case`, `|> todo`, and `|> subtests`, which ends a test's
+pipeline, §35), `|> then fn v -> ...`, which applies a
 lambda to the value, and `|> tap fn v -> ...`, which runs one on the value
 and passes it on (§39). Reach for `then` for a small step no named function
 covers; once the step has a name worth giving, write the function and call
@@ -1662,19 +1663,22 @@ assert values
 
 Use `subtests` when one claim is checked over a table of inputs: the same
 assertions, rows that differ only in data. Each row then reports on its own,
-and a failure names the row. Write the rows as a named binding of tuples or
-structs above the statement, and bind them with a pattern that names each
+and a failure names the row. Write the rows as a table of tuples or structs,
+pipe it into `subtests`, and bind each row with a pattern that names each
 column:
 
 ```nomi
 test "parses ids" {
-    cases = [#("42", Ok(42)), #("007", Ok(7)), #("nope", Err("expected a numeric id"))]
-
-    subtests cases, #(text, expected) {
+    [#("42", Ok(42)), #("007", Ok(7)), #("nope", Err("expected a numeric id"))]
+    |> subtests #(text, expected) {
         assert parse_id(text) == expected
     }
 }
 ```
+
+Pipe a literal table used once. Bind the table to a name, and write
+`subtests cases, #(text, expected) { ... }`, when the test uses it again or
+when it needs a type annotation.
 
 When the data alone does not say what a row checks, give each row a
 description column and name the row with it, so a failure reads as the case
@@ -1682,12 +1686,11 @@ it is:
 
 ```nomi
 test "leap years" {
-    cases = [
+    [
         #("year divisible by 400 is leap year", 2000, True),
         #("year divisible by 100, not divisible by 400 in common year", 1900, False),
     ]
-
-    subtests cases, #(description, year, expected), description {
+    |> subtests #(description, year, expected), description {
         assert is_leap_year(year) == expected
     }
 }

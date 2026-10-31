@@ -140,6 +140,11 @@ contexts:
     - match: '^\s*(subtests)\b(?=[ \t]+[^\s=.,:|)\]}-])'
       captures:
         1: keyword.control.nomi
+    # As a pipe stage it is a keyword when a pattern follows it
+    # (`|> subtests #(a, b) { ... }`); `|> subtests(x)` stays a name.
+    - match: '(?<=\|>)[ \t]*(subtests)\b(?=[ \t]+[A-Za-z0-9_\[(#%"''`])'
+      captures:
+        1: keyword.control.nomi
     # `group` is a keyword only where a top-level line starts with it and the
     # group's name string follows (`group "parsing" { ... }`), or its `{`
     # with the name missing (`group { ... }`, which the compiler reports);

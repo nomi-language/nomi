@@ -49,6 +49,11 @@ type Parser struct {
 	// blockDepth counts the blocks whose statements are being parsed, so
 	// a top-level-only modifier (`pub`, `export`) inside one is refused.
 	blockDepth int
+	// stmtExpr is one more than the index of the token that starts the
+	// expression statement being parsed, and 0 outside one: a `|> subtests`
+	// stage is accepted only on a pipeline that starts there
+	// (parseSubtestsStage).
+	stmtExpr int
 }
 
 // Span is a closed source region, in 1-based line / 1-based byte column,
@@ -1648,9 +1653,16 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		}
 	}
 
+	outerStmt := p.stmtExpr
+	p.stmtExpr = p.pos + 1
 	expr, err := p.parseExpr(1)
+	p.stmtExpr = outerStmt
 	if err != nil {
 		return nil, err
+	}
+	if st, ok := expr.(*ast.Subtests); ok {
+		// `rows |> subtests pattern { body }` is the `subtests` statement.
+		return st, nil
 	}
 
 	return &ast.ExprStmt{Expr: expr, Line: expr.LineNum(), Col: 0}, nil
@@ -1920,6 +1932,10 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 
 		case token.PIPE:
 			p.advance()
+			if p.atSubtestsStage() {
+				// The stage ends the statement, so nothing more joins it.
+				return p.parseSubtestsStage(left, start, leadingForRight)
+			}
 			right, err := p.parsePipeRight(left, tok, leadingForRight)
 			if err != nil {
 				return nil, err
@@ -4452,23 +4468,34 @@ func (p *Parser) tryParseSubtests() (ast.Node, bool, error) {
 	if p.atEnd() || p.peek().Line != comma.Line || !canStartPatternAssertion(p.peek().Type) {
 		return nil, true, errorAt(tok.Line, tok.Col, "expected a pattern after the rows in `subtests`, such as `subtests cases, #(input, expected) { ... }`")
 	}
-	pattern, err := p.parseSinglePattern()
+	st, err := p.parseSubtestsRest(tok, rows)
 	if err != nil {
 		return nil, true, err
+	}
+	return st, true, nil
+}
+
+// parseSubtestsRest parses what follows the rows of a `subtests`
+// statement, with the cursor at its pattern: the pattern, the optional
+// name and the body.
+func (p *Parser) parseSubtestsRest(tok token.Token, rows ast.Node) (*ast.Subtests, error) {
+	pattern, err := p.parseSinglePattern()
+	if err != nil {
+		return nil, err
 	}
 	name, err := p.parseSubtestsName(tok)
 	if err != nil {
-		return nil, true, err
+		return nil, err
 	}
 	if p.atEnd() || p.peek().Type != token.LBRACE {
 		if name != nil {
-			return nil, true, errorAt(tok.Line, tok.Col, "expected '{' for the `subtests` body after its name")
+			return nil, errorAt(tok.Line, tok.Col, "expected '{' for the `subtests` body after its name")
 		}
-		return nil, true, errorAt(tok.Line, tok.Col, "expected '{' for the `subtests` body after its pattern")
+		return nil, errorAt(tok.Line, tok.Col, "expected '{' for the `subtests` body after its pattern")
 	}
 	bodyNode, err := p.parseBlock()
 	if err != nil {
-		return nil, true, err
+		return nil, err
 	}
 	return &ast.Subtests{
 		Rows:    rows,
@@ -4477,7 +4504,63 @@ func (p *Parser) tryParseSubtests() (ast.Node, bool, error) {
 		Body:    bodyNode.(*ast.Block),
 		Line:    tok.Line,
 		Col:     tok.Col,
-	}, true, nil
+	}, nil
+}
+
+// atSubtestsStage reports whether the cursor, just after a `|>`, is at a
+// `subtests` stage: the word, then after a space a pattern on its line.
+// `x |> subtests(y)` and a bare `x |> subtests` stay ordinary stages, where
+// `subtests` is a name.
+func (p *Parser) atSubtestsStage() bool {
+	if p.atEnd() {
+		return false
+	}
+	tok, next := p.peek(), p.peekAt(1)
+	if tok.Type != token.IDENT || tok.Lexeme != "subtests" {
+		return false
+	}
+	if next.Line != tok.Line || next.Col == tok.Col+len(tok.Lexeme) || !canStartPatternAssertion(next.Type) {
+		return false
+	}
+	return next.Type != token.MINUS && next.Type != token.DOT
+}
+
+// subtestsStageStatementMsg is the error at a `|> subtests` stage whose
+// pipeline is not a statement of its own, and subtestsStageLastMsg at one
+// a stage follows.
+const (
+	subtestsStageStatementMsg = "a `|> subtests` stage has no value, so its pipeline must be a statement of its own"
+	subtestsStageLastMsg      = "`|> subtests` must be the last stage of its pipeline: it has no value to pass on"
+)
+
+// parseSubtestsStage parses `rows |> subtests pattern, name { body }`, the
+// `subtests` statement with the pipe's source as its rows, with the cursor
+// at the `subtests` word. start is the token index the pipeline starts at:
+// the stage is accepted only on a pipeline that is the whole expression of
+// a statement in a block (stmtExpr), and only as its last stage.
+func (p *Parser) parseSubtestsStage(rows ast.Node, start int, leading []ast.Trivia) (ast.Node, error) {
+	tok := p.peek()
+	if p.blockDepth == 0 || p.stmtExpr != start+1 {
+		return nil, errorAt(tok.Line, tok.Col, subtestsStageStatementMsg)
+	}
+	p.advance() // consume the contextual `subtests`
+	st, err := p.parseSubtestsRest(tok, rows)
+	if err != nil {
+		return nil, err
+	}
+	st.Piped = true
+	st.StageLeading = leading
+	p.recordSpan(st, start)
+	for i := p.pos; i < len(p.tokens); i++ {
+		next := p.tokens[i]
+		if next.Type == token.PIPE {
+			return nil, errorAt(next.Line, next.Col, subtestsStageLastMsg)
+		}
+		if next.Type != token.COMMENT && next.Type != token.BLANK_LINE && next.Type != token.NEWLINE {
+			break
+		}
+	}
+	return st, nil
 }
 
 // parseSubtestsName parses the optional `, name` after a `subtests` pattern,

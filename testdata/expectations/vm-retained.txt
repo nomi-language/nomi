@@ -61,6 +61,8 @@
 02-testing/setup_semantics_test.nomi:parent_fixture	ran
 02-testing/setup_try_test.nomi:find	ran
 02-testing/setup_try_test.nomi:parse	ran
+02-testing/subtests_pipe_test.nomi:abbreviate	ran
+02-testing/subtests_pipe_test.nomi:all_short	ran
 02-testing/subtests_test.nomi:Point.inspect	ran
 02-testing/subtests_test.nomi:all_ordered	ran
 02-testing/subtests_test.nomi:check_palindrome	ran

@@ -152,17 +152,18 @@ fn is_palindrome(text: String) -> Bool {
 }
 
 test "determines palindromes" {
-    cases = [#("abba", True), #("abc", False), #("x", True)]
-
-    subtests cases, #(line, known_palindrome) {
+    [#("abba", True), #("abc", False), #("x", True)]
+    |> subtests #(line, known_palindrome) {
         assert is_palindrome(line) == known_palindrome
     }
 }
 ```
 
-The body runs once for each row, in order. The pattern after the comma names
+The body runs once for each row, in order. The pattern after `subtests` names
 the parts of the row. The rows can be a list, a range, a map's entries or any
-other `Iter`.
+other `Iter`. The `|> subtests` stage ends its pipeline and stands as a
+statement; `subtests cases, #(line, known_palindrome) { ... }` is the same
+check with rows you bound to a name.
 
 A failed assertion ends its row, and the next row still runs. After the last
 row, the test fails if any row failed. The report shows each failed row, then
@@ -171,7 +172,7 @@ report:
 
 ```console
 FAIL palindrome_test.nomi :: determines palindromes
-  subtest #("abc", True): line 9: assertion failed
+  subtest #("abc", True): line 8: assertion failed
     assert is_palindrome(line) == known_palindrome
     values:
       line
@@ -200,13 +201,12 @@ fn is_leap_year(year: Int) -> Bool {
 }
 
 test "leap years" {
-    cases = [
+    [
         #("year divisible by 400 is leap year", 2000, True),
         #("year divisible by 100, not divisible by 400 in common year", 1900, False),
         #("year divisible by 4, not divisible by 100 in leap year", 1996, True),
     ]
-
-    subtests cases, #(description, year, expected), description {
+    |> subtests #(description, year, expected), description {
         assert is_leap_year(year) == expected
     }
 }
@@ -217,7 +217,7 @@ returned `False` for 2000, the test would report:
 
 ```console
 FAIL leap_test.nomi :: leap years
-  subtest "year divisible by 400 is leap year": line 13: assertion failed
+  subtest "year divisible by 400 is leap year": line 12: assertion failed
     assert is_leap_year(year) == expected
     values:
       year
@@ -230,7 +230,7 @@ FAIL leap_test.nomi :: leap years
 ```
 
 You can also build a name from the row, as in
-`subtests cases, #(a, b, sum), "${a} + ${b}" { ... }`. To leave a column out,
+`|> subtests #(a, b, sum), "${a} + ${b}" { ... }`. To leave a column out,
 name it `_` as usual.
 
 ## Input and output
