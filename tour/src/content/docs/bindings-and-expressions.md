@@ -281,6 +281,35 @@ A binding that is replaced before anything reads it is an error. In
 `name = "Jane"` followed by `name = "John"`, the compiler reports that the
 first `name` is never read.
 
+<details>
+<summary>Details</summary>
+
+- A shadowing binding may have a different type from the one it hides. A
+  lambda made before the shadow keeps the value it captured.
+- `_` can't be read back: using it as a value is an error. A name that
+  starts with two underscores, such as `__x`, is an ordinary binding.
+- The read rule covers every name a pattern binds: a destructured
+  parameter, a `case` arm, an `if` condition.
+- Two statements need a newline, a space or `;` between them. `p = Point{}`
+  is `` unexpected `{` right after the end of a statement ``, not a binding
+  followed by an empty block.
+
+```nomi
+fn main() {
+    name = "a"
+    read_name = fn -> name
+    name = 3
+    dbg read_name() // "a"
+    dbg name // 3
+}
+```
+
+Spec: [Bindings](/spec/declarations-and-scope/#bindings),
+[Shadowing and redeclaration](/spec/declarations-and-scope/#shadowing-and-redeclaration),
+[Discard names](/spec/lexical-structure/#discard-names).
+
+</details>
+
 ## Type annotations
 
 Most bindings don't need a type written out, because Nomi reads it from the
@@ -322,6 +351,23 @@ type:
 Without either, the compiler reports that the binding's type is not locally
 determined.
 
+<details>
+<summary>Details</summary>
+
+- A binding is refused only when its type is wholly unknown: `xs = []`,
+  `x = None`, `ch = Channel.buffered(4)`. `x = Ok(42)` is accepted as a
+  `Result<Int, E>` whose error type is fixed later.
+- Type arguments work on any call, constructors included: `Some<Int>(42)`,
+  `Channel.buffered<Int>(4)`.
+- A lambda bound with no annotation, `f = fn x -> x`, is
+  `cannot infer type for parameter x`. Annotate the parameter
+  (`fn x: Int -> x`) or the binding (`f: (Int) -> Int = ...`).
+
+Spec: [Locally-determined bindings and turbofish](/spec/type-relations/#locally-determined-bindings-and-turbofish),
+[Lambda parameter types](/spec/type-relations/#lambda-parameter-types).
+
+</details>
+
 ## Blocks are expressions
 
 ```nomi-run
@@ -343,6 +389,24 @@ dbg line 8: total = 30
 A `{ ... }` block runs its lines and gives the value of its last expression.
 Names bound inside the block, like `a` and `b`, are not visible outside it.
 That makes a block a tidy place for intermediate steps.
+
+<details>
+<summary>Details</summary>
+
+- A block whose last statement is a binding has the value `Unit`.
+- An expression before the last line must be `Unit`, except a `dbg`. A
+  function that returns `Unit` may end with `dbg expr` or `|> dbg`.
+- `;` ends a statement, so a short block fits on one line:
+  `{ a = 1; a + 1 }`.
+- A line that starts with `|>`, `and`, `or`, `is`, `in` or a comparison
+  continues the line above. A line that starts with `+` or `-` does not, so
+  a long sum breaks after its operator.
+
+Spec: [Block expressions](/spec/expressions/#block-expressions),
+[Statements and the Unit rule](/spec/statements-and-control-flow/#statements-and-the-unit-rule),
+[Statement ends](/spec/lexical-structure/#statement-ends).
+
+</details>
 
 ## `if`/`else` and `case` are expressions
 
@@ -408,6 +472,33 @@ dbg line 6: timeout_ms = 30000
 `once` declares a value at the top level of a file. Its expression runs the
 first time the value is used, and later uses get the saved result. Use it
 for constants and configuration.
+
+<details>
+<summary>Details</summary>
+
+- The initializer runs once even when several tasks read the value at the
+  same time.
+- An initializer is not a function body, so `?`, `return`, `break` and
+  `continue` written directly in it are errors. A lambda inside it is a body
+  of its own.
+- A `once` whose initializer reads itself traps with
+  `cyclic 'once' binding: 'a' depends on itself`.
+- A `once` may also stand in an inherent `impl` block and is read through
+  its type: `Money.zero`.
+
+```nomi
+struct Money {
+    cents: Int
+}
+
+impl Money {
+    pub once zero = #Money{cents: 0}
+}
+```
+
+Spec: [`once` Bindings](/spec/declarations-and-scope/#once-bindings).
+
+</details>
 
 :::note[Continue or dig deeper]
 The next chapter is [Functions & Lambdas](/functions-and-lambdas/). The

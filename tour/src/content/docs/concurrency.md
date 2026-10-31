@@ -66,6 +66,25 @@ other.
 is the only one it could be. Supervisors, later on this page, are owners
 with names, and they live longer.
 
+<details>
+<summary>Details</summary>
+
+- A `Task.spawn` that can run outside every `concurrent` block is the
+  error `spawn outside concurrent block`. A helper that spawns is fine when
+  it is called from inside one.
+- A handle that is never awaited is `Task bound to 't' is never awaited`,
+  and one that leaves its block, returned or sent on a channel, is
+  `Task<T> cannot escape its enclosing concurrent block`.
+- `return`, `?`, `break` and `continue` in the block leave the block, as in
+  a lambda, not the function around it.
+- A task body is a lambda, so it can't `assert`. An `assert` in the block's
+  own body needs the block's value to be a `Result<_, AssertionFailure>`.
+
+Spec: [`concurrent` and tasks](/spec/concurrency/#concurrent-and-tasks),
+[Static guarantees](/spec/concurrency/#static-guarantees).
+
+</details>
+
 ## Channels
 
 A [`Channel`](/reference/channels/) passes values between tasks. It has two
@@ -144,6 +163,24 @@ That makes deadlock easy: a task that sends and then receives on the same
 channel waits forever. Use `buffered` by default. Use `unbuffered` when you
 want the sender to wait for the hand-off.
 
+<details>
+<summary>Details</summary>
+
+- `Sender.send` on a closed channel returns `Err(ChannelClosed)`.
+  `Receiver.receive` keeps returning values already sent after the close,
+  and `None` once they are gone.
+- There is no `Receiver.close`. Only the sending side closes.
+- `Channel.buffered(0)` traps. A channel with no buffer is
+  `Channel.unbuffered()`.
+- A channel belongs to no block. It can be made in one block and used in a
+  later one.
+- A `send` or `receive` that is waiting when its task is cancelled stops
+  like any other wait.
+
+Spec: [Channels](/spec/concurrency/#channels).
+
+</details>
+
 ## Errors cancel siblings
 
 Suppose one task in a block returns an `Err`. When a `?` sees that `Err`
@@ -206,6 +243,23 @@ to hear from.
 
 [`Task.await_all`](#running-a-batch) is different. It waits for a whole
 batch, so a failure in any task of the batch shows up right away.
+
+<details>
+<summary>Details</summary>
+
+- A cancelled task doesn't see the cancellation as a value. It stops at its
+  next safe point, running its deferred calls on the way out.
+- Safe points are every function call, every loop round and every
+  operation that waits, so pure computation stops too.
+- A single call into Go isn't interrupted. The task stops at the first safe
+  point after the call returns.
+- A task that returns `Err` completed: its outcome is `Completed(Err(e))`.
+  `Failed` means it trapped.
+
+Spec: [Errors and cancellation](/spec/concurrency/#errors-and-cancellation),
+[Safe points](/spec/concurrency/#safe-points).
+
+</details>
 
 ## Running a batch
 
@@ -396,6 +450,24 @@ That advice is for short tasks you start and don't wait for. A long-lived
 worker is different. Its shutdown timeout and restart rule are about that
 one worker, so it usually builds its own supervisor and isn't stored in the
 app struct. See [Where mutable state lives](#where-mutable-state-lives).
+
+<details>
+<summary>Details</summary>
+
+- `Supervisor.new` outside `boot` and the functions it calls is an error
+  that explains the bound would be per call rather than per downstream.
+- A supervised task's body must return `Unit`, since nobody has to await
+  it. Its handle may be discarded with `_ =`.
+- A supervised task may open its own `concurrent` block. The block owns the
+  tasks it starts, and the supervisor owns the task.
+- At shutdown, on `SIGINT` or `SIGTERM` or when `main` returns, every
+  supervisor drains at once, each within its own `shutdown_timeout`. A
+  second interrupt exits at once.
+
+Spec: [Supervision](/spec/concurrency/#supervision),
+[Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
+
+</details>
 
 ## Spawning
 
@@ -895,19 +967,16 @@ Being cancelled isn't returning on its own, so shutdown still works. When
 shutdown or `Task.cancel` stops a permanent task, it is cancelled, not
 failed.
 
-### Restarts wait, and the wait grows
+### When restarts stop
 
 A task that fails at once and restarts at once could loop, use up the CPU,
-and fill the logs. So restarts wait 1 second, then twice as long each time,
-up to a minute. The
-[`Backoff`](/reference/supervisors/#enum-backoff) reference has the details.
-
-### When it gives up
-
-The supervisor stops restarting a task when it reaches either limit:
-`max_restarts` restarts, or `max_elapsed` time spent retrying. The defaults
-are ten restarts and fifteen minutes, so if you set only `restart:`, you get
-those. Then `on_give_up` decides what happens:
+and fill the logs. So each restart waits longer than the one before, and the
+supervisor gives up after a number of restarts or a length of time spent
+retrying, whichever comes first. `Backoff.Exponential`'s `max_restarts` and
+`max_elapsed` set those two limits. The
+[`Backoff`](/reference/supervisors/#enum-backoff) reference has the delays
+and the defaults. When the supervisor gives up, `on_give_up` decides what
+happens:
 
 - `GiveUp.Report`, the default, reports the failure and carries on. The
   supervisor's other tasks keep running. This suits the welcome email.
@@ -919,11 +988,6 @@ those. Then `on_give_up` decides what happens:
 `GiveUp.Exit` doesn't restart the program; whatever started the process
 decides that. So `Exit` is a poor choice when nothing will restart the
 process, such as a desktop app. Use `GiveUp.Report` there.
-
-`max_restarts` counts restarts, not runs. With
-`#Backoff.Exponential{max_restarts: 3, max_elapsed: Duration.minutes(5)}`,
-the email is sent at most four times: the first try, then three retries
-after waits of 1s, 2s and 4s.
 
 A task can retry its own `Err` values in a loop. It can't catch a trap in
 its own code. The restart rule is the first thing that sees those.
@@ -1168,6 +1232,5 @@ sent. If the process dies, the rows are still there when it starts again.
 
 ---
 
-The next chapter, [Dates & Times](/dates-and-times/), covers Nomi's types
-for dates and times, such as `Date`, `Time`, `DateTime` and
-`NaiveDateTime`, and how they handle daylight saving time.
+The next chapter, [Typed Literals](/typed-literals/), shows how a type
+turns a string literal such as `Date"2026-05-04"` into a checked value.

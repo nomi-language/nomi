@@ -208,6 +208,24 @@ when the key is there and `None` when it is not.
 [`Map.merge`](/reference/maps/#mapmerge) does the same thing by name. To add or
 replace a few entries, use a spread, shown [below](#spreads).
 
+<details>
+<summary>Details</summary>
+
+- A key can be any value with equality, at any depth: a tuple, a list, a
+  struct, a distinct value. Keys match by `==`.
+- A function, an `Iter` and a handle to running state (a `Task`, a
+  `Sender`) have no equality, so they can't be keys or set elements:
+  `` `Iter<Int>` cannot be a Map key: an Iter has no equality or hashing ``.
+- Map keys in a literal are expressions: `%{key => 1}` reads the binding
+  `key`. A string key is quoted.
+- A key of a type with its own `impl Equatable` matches through it. Write a
+  matching `impl Hashable` too, or all its keys share one bucket.
+
+Spec: [Hashing and keys](/spec/type-relations/#hashing-and-keys),
+[Literal forms](/spec/literals/#literal-forms).
+
+</details>
+
 ## Sets
 
 ```nomi-run
@@ -244,6 +262,23 @@ literal.
 
 An empty set takes its element type from where it is used. On a binding with no
 other use to go by, write the type: `empty: Set<Int> = %[]`.
+
+<details>
+<summary>Details</summary>
+
+- The duplicate check covers constants only: literals, `True` and `False`,
+  variants without a payload and tuples of those. `255` and `0xFF` are the
+  same key, and so are `0.0` and `-0.0`.
+- Keys equal only at run time are allowed. The later value wins and the key
+  keeps the earlier position: with `x = 1` and `y = 1`,
+  `%{x => "a", 2 => "c", y => "b"}` is `%{1 => "b", 2 => "c"}`.
+- The std collections have only the unnamed forms: `Vector[1]` is a list
+  literal naming a type that is not a list, so it is an error.
+
+Spec: [Repeated keys](/spec/literals/#repeated-keys),
+[Literal forms](/spec/literals/#literal-forms).
+
+</details>
 
 `a + b` is every value in either set, and `a - b` is the values of `a` that are
 not in `b`. [`Set.union`](/reference/sets/#setunion) and
@@ -304,6 +339,24 @@ dbg line 3: %{..scores, "ada" => [5, ..], "bob" => [1, ..]} = %{"ada" => [5, 3],
 list would replace the old one. For a key that is not there yet, `..` starts
 from an empty collection, so `"bob"` gets only `[1]`. A struct field updates
 the same way ([Updating a struct](/structs-enums-distinct/#updating-a-struct)).
+
+<details>
+<summary>Details</summary>
+
+- A list, vector or set spread can be any `Iter` of the elements, including
+  a `Maybe`, which adds zero or one: `[1, ..Some(2), ..None]` is `[1, 2]`.
+- A map spread must be a map of the literal's type. A later key replaces an
+  earlier one's value and keeps its position.
+- A literal holding one spread of its own type and nothing else is an
+  error: `%[..s]` asks you to write `s`.
+- A struct literal takes one spread, and it comes first. That is a struct
+  update.
+- A spread has no named form: `%Kvs{..base, "a" => 1}` is an error, since
+  the base already carries the type.
+
+Spec: [Spreads](/spec/literals/#spreads).
+
+</details>
 
 ## Ranges
 
@@ -390,6 +443,22 @@ dbg line 5:
 A range whose end is below its start, such as `5..=1`, is empty. To count
 down, step by a negative amount: `Range.step_by(5..=1, -1)` gives 5, 4, 3,
 2 and 1.
+
+<details>
+<summary>Details</summary>
+
+- Both bounds are required: `..5` and `5..` are not ranges, since `..`
+  alone is a spread. An endless range comes from `Range.from(n)` or
+  `Range.naturals()`.
+- `..` binds looser than arithmetic and tighter than comparison:
+  `1 + 2..5 + 1` is `3..6`.
+- `x in r` tests membership for any range, including one you can't walk
+  through: `"h" in "a".."m"`.
+- Both bounds have one `Comparable` type. `1..2.0` is a type error.
+
+Spec: [Range literals](/spec/literals/#range-literals).
+
+</details>
 
 The next chapter, [Iteration & Loops](/iteration-and-loops/), covers
 [`Iter.loop`](/reference/iter/#iterloop) for loops that carry state. It also

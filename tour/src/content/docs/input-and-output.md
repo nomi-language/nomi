@@ -75,7 +75,7 @@ shows only the second. This page shows both streams in one box.
 
 A test checks what such a function writes with `Writer.collect(fn w ->
 report(w, 3))`, which hands it a writer into memory and returns the bytes.
-[`Writer.from_fn`](/reference/io/#writer) hands each write to a function
+[`Writer.from_fn`](/reference/io/#type-writer) hands each write to a function
 of yours instead.
 
 ## Reading input
@@ -220,7 +220,7 @@ writes a temporary file and renames it over the old one, so a program that
 reads the file never sees half of the new text. `fs.read` and `fs.write`
 are the same pair for `Bytes`.
 
-The error is an [`io.Error`](/reference/io/#error), an enum whose variants
+The error is an [`io.Error`](/reference/io/#enum-error), an enum whose variants
 name the path they are about. A program branches on the ones it expects,
 and its `Display` text names the path and the problem for the rest:
 
@@ -250,6 +250,24 @@ logs: not found
 
 A write into a directory that does not exist is `NotFound`, and it names
 the directory. `fs.create_dir("logs")` makes it.
+
+<details>
+<summary>Details</summary>
+
+- A relative path is read from the working directory. Under `nomi test` a
+  test file's working directory is its module root, the nearest directory
+  above it with a `nomi.toml`, so `fs.read_text("data/rates.csv")` reads
+  the same file wherever the tests run.
+- `fs_testing.run` and `fs.within` replace the file system for the
+  function they run, and tasks it starts inherit the replacement.
+- A browser build has no disk; its program gets a file system in memory
+  ([Files in the browser](#files-in-the-browser)).
+
+[`std/fs`](/reference/fs/) has every function and error, and the tooling
+reference's [The test environment](/tooling/running-tests/#the-test-environment)
+has the test rules.
+
+</details>
 
 ## Lines
 
@@ -307,7 +325,7 @@ same for `Bytes`, a piece at a time.
 ## Streams
 
 A file you read or write a piece at a time is a stream. `fs.with_reader`
-opens a file as a [`Reader`](/reference/io/#reader), runs a function with
+opens a file as a [`Reader`](/reference/io/#type-reader), runs a function with
 it, and closes it however the function ends. `fs.with_writer` does the same
 with a `Writer`. `Reader.copy_to` copies everything left in a reader into a
 writer:
@@ -359,7 +377,7 @@ A stream you hold past one function closes with `Reader.close` or
 
 A stream goes from the start of a file to its end. For reading and
 writing anywhere in a file, such as a record in the middle of a database
-file, `fs.with_file` opens it as an [`io.File`](/reference/io/#file), whose
+file, `fs.with_file` opens it as an [`io.File`](/reference/io/#type-file), whose
 `File.read_at`, `File.write_at` and `File.seek` take a position in bytes.
 
 Standard input is a stream too. `io.stdin` is a `Reader`, so a function
@@ -389,8 +407,26 @@ Ok(2)
 
 `Reader.from_text` and `Reader.from_bytes` make a reader over data the
 program already holds, which is how a test feeds a function that takes a
-`Reader`. [`std/io`](/reference/io/#reader) also has readers that make
+`Reader`. [`std/io`](/reference/io/#type-reader) also has readers that make
 their bytes as they are read.
+
+<details>
+<summary>Details</summary>
+
+- A read that waits, on standard input or a slow stream, is a safe point. A
+  task cancelled while it waits stops there, and its `defer` closes the
+  stream.
+- A call into Go that reads is not interrupted. The task stops once the
+  call returns.
+- `io.capture` and `io.replay` reach tasks the captured function starts:
+  what a task prints goes to the capture, not the terminal.
+- A `Writer` passed to Go is written through the same buffer as the
+  program's own writes, so the two stay in order.
+
+Spec: [Safe points](/spec/concurrency/#safe-points). [`std/io`](/reference/io/)
+has the stream functions.
+
+</details>
 
 ## Directories and paths
 

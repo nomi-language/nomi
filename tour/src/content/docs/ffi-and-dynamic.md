@@ -152,6 +152,30 @@ pass it as `Dynamic` and decode it on the Nomi side.
 | a value of unknown shape | `Dynamic` | Nomi decodes it or matches on it. |
 | channels, non-empty interfaces, named function types | Go adapter or opaque handle | Convert to a type in this table, or keep the value opaque. |
 
+<details>
+<summary>Details</summary>
+
+- An `Int` past a Go parameter's width traps at the call, naming the Go
+  function and the parameter:
+  `` `strings.Repeat`'s `count` takes an Int that fits in 64 bits; got 100000000000000000000 ``.
+- `Byte` and `Int` don't stand in for each other: an `Int` doesn't fill a
+  `uint8` parameter.
+- A `float32` slot is range-checked. NaN and the infinities cross
+  unchanged.
+- A `time.Time` outside what an `Instant` holds traps. An `Instant` goes
+  back to Go in UTC, with no zone.
+- A Go map comes back with its keys in ascending order. A Go key type with
+  no order, such as a pointer, is refused at the binding.
+- Your own enums don't cross. Only `Result`, `Maybe` and `Bool` do, as a
+  trailing `error`, `*T` and `bool`. A distinct type crosses as the type it
+  wraps.
+- A generic Go function can't be bound: write a non-generic Go function
+  that calls it, and bind that.
+
+Spec: [How Nomi types project to Go](/spec/host-declarations-and-go-bindings/#how-nomi-types-project-to-go).
+
+</details>
+
 ## Binding the Go standard library
 
 A Go standard library package needs no adapter file and no `go.mod`. Bind its
@@ -226,6 +250,25 @@ with no adapter file, as long as its functions use the types in
 Go has a feature called cgo that lets Go code call C code. Nomi builds the Go
 side without it. A `gopkg` naming a package that needs cgo, itself or through
 a package it imports, is a compile error at the `gopkg`.
+
+<details>
+<summary>Details</summary>
+
+- The cgo check follows the package's imports, so a package that is pure Go
+  itself but imports one that needs cgo is refused too.
+- A package internal to the Go standard library, such as `internal/abi`,
+  is refused at its `gopkg`.
+- A `gopkg` stands at the top level of a file, beside the bindings that use
+  it, and each `go alias.Symbol` names an alias a `gopkg` in the same file
+  declares.
+- A Go type binding is always `opaque type`: Nomi can hold and pass it,
+  never build or look inside it.
+
+Spec: [Binding Go packages](/spec/host-declarations-and-go-bindings/#binding-go-packages-gopkg-and-go).
+Building a project with Go bindings is in the tooling reference's
+[Go bindings](/tooling/go-bindings/).
+
+</details>
 
 Go bindings are compiled with Go. Programs without Go bindings don't need Go
 at all. To find a Go, `nomi` tries these in order:

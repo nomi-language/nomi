@@ -78,6 +78,25 @@ When a `Result` or `Maybe` is only setup for the rest of the test, put `?`
 after the call. If it is `Err` or `None`, the test fails there. Use a pattern
 assertion instead when the result is the thing you are testing.
 
+<details>
+<summary>Details</summary>
+
+- A test must hold at least one `assert`, `refute` or `subtests`.
+- A failure report lists each operand under `values:`. A literal has no
+  row, and values read structurally: strings are quoted and a type's
+  `Display` is not used.
+- When `assert a == b` fails on two strings and one has a line break, the
+  report shows a line diff instead. The left side is the actual value and
+  the right side the expected one.
+- An assertion is a statement or a binding's value, never an operand:
+  `not assert x` is an error that suggests `refute x`. In a lambda it is an
+  error too.
+
+Spec: [Assertions](/spec/tests/#assertions),
+[Failure reports](/spec/tests/#failure-reports).
+
+</details>
+
 ```nomi-run
 import std/calendar.Date
 
@@ -232,6 +251,20 @@ FAIL leap_test.nomi :: leap years
 You can also build a name from the row, as in
 `|> subtests #(a, b, sum), "${a} + ${b}" { ... }`. To leave a column out,
 name it `_` as usual.
+
+<details>
+<summary>Details</summary>
+
+- A column that only the row's name reads counts as used.
+- A trap in a row is not caught. It fails the test, and the rows after it
+  don't run. A name that traps fails its row only.
+- `|> subtests` must be the last stage of a pipeline that stands as its
+  own statement, since it has no value.
+- `subtests` can't stand in a `setup` or inside another `subtests` body.
+
+Spec: [Subtests](/spec/tests/#subtests).
+
+</details>
 
 ## Input and output
 
@@ -417,6 +450,22 @@ and match it in the test's body.
 Groups don't nest. When two sets of tests need different setup, write two
 groups side by side. Put the part they share in an ordinary function.
 
+<details>
+<summary>Details</summary>
+
+- A group holds at most one `clock`, one `boot` and one `setup`. For each
+  test they run in that order, wherever they are written, then the test's
+  body. Nothing carries from one test to the next.
+- A `defer` in the setup runs when the test it served finishes.
+- A `with` line in the setup stays in force for the test's body, so setup
+  is where a group installs fakes.
+- A `?` or a failed assertion in the setup fails the test, and the body
+  doesn't run.
+
+Spec: [Groups](/spec/tests/#groups).
+
+</details>
+
 ## Booting the application
 
 A group can also start the application with a `boot` line;
@@ -441,6 +490,10 @@ running and the calls that led to it. Then the next test runs as usual.
   `--timeout 0` removes the limit.
 - A test run in the debugger, described next, has no limit, so pausing it
   never makes it fail.
+
+The tooling reference's [Running tests](/tooling/running-tests/#timeouts)
+covers the timeout flags, how tests are selected, and the text and JSON Lines
+output.
 
 ## Debugging a test
 

@@ -201,6 +201,23 @@ hello, world
 A task is different. It keeps the app fields that were in force when it was
 spawned ([Concurrency](/concurrency/)).
 
+<details>
+<summary>Details</summary>
+
+- One field per line. A comma after the value is an error, and so is a `{`
+  after it: `with` takes no block.
+- The target must be an app field. `with Point.x = 1` is an error.
+- `with` works in any block: an `if` or `case` arm, a lambda body, a test
+  body, a group's `setup`. To limit it to part of a function, put it in a
+  block statement or a helper.
+- An app struct can't declare an inherent function or `once` with a
+  field's name, since `App.name` always reads the field.
+
+Spec: [`with`](/spec/program-execution/#with),
+[Reading a field](/spec/program-execution/#reading-a-field).
+
+</details>
+
 ## `defer` runs block-scoped cleanup
 
 `defer` runs a call when the block it is in ends. Several deferred calls run
@@ -245,6 +262,26 @@ defer Writer.close_quietly(notes)
 If opening fails, the `?` returns before the `defer` line runs, so there is
 nothing to close. Calls deferred earlier in the block still run.
 [Input & Output](/input-and-output/#streams) has more on closing files.
+
+<details>
+<summary>Details</summary>
+
+- The function and its arguments are evaluated on the `defer` line, with
+  the app fields in force there. Only the call waits.
+- The deferred call must return `Unit`, so it can't report a failure. A
+  cleanup that can fail handles it inside, as `Writer.close_quietly` does.
+- Every way out of the block runs it: the end, `return`, `break`,
+  `continue`, a `?` and a trap. A deferred call that traps doesn't stop the
+  others or hide the failure that ended the block.
+- A `defer` in a lambda runs when that call of the lambda ends, so one in
+  an `Iter` callback runs once per round.
+- A pending `defer` turns a tail call into an ordinary call
+  ([Recursion and tail calls](/iteration-and-loops/#recursion-and-tail-calls)).
+
+Spec: [`defer`](/spec/statements-and-control-flow/#defer),
+[Cleanup and boot failure](/spec/program-execution/#cleanup-and-boot-failure).
+
+</details>
 
 ## Cleanup and failure in `boot`
 
@@ -360,6 +397,23 @@ rest of a block, replace the context field:
 `with App.context = Context.with_timeout(App.context, duration)`.
 [Concurrency](/concurrency/#a-tasks-own-context) shows what a deadline stops
 and how each task gets its own context.
+
+<details>
+<summary>Details</summary>
+
+- A deadline can only get shorter. A child context with a later deadline
+  than its parent keeps the parent's.
+- A program with no `Context` field runs under a root context with no
+  deadline. An app struct has at most one `Context` field, under any name.
+- `boot` gets no context. It builds one with `Context.root()` or a
+  deriver such as `Context.with_timeout(Context.root(), d)`.
+- A context also carries values keyed by their type, for metadata such as a
+  trace ID: `Context.with_value` adds one and `Context.value` reads it.
+
+Spec: [Context](/spec/program-execution/#context),
+[Context values](/spec/program-execution/#context-values).
+
+</details>
 
 ## Testing code that reads app fields
 

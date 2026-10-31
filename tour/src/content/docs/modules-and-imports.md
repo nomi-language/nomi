@@ -65,12 +65,47 @@ That imports `Shape`, `Circle` and `Rectangle`. `self` means whatever is
 before the `.{`. So `import std/calendar.{self, Date}` imports both the file
 `calendar` and the type `Date`.
 
+<details>
+<summary>Details</summary>
+
+- An imported name nothing uses is an error, item by item:
+  `imported name 'Months' is unused — remove it from the import`.
+- Importing a name the prelude already gives you is an error too:
+  `import std/iter.Iter` is
+  `imported name 'Iter' is already in scope from the prelude — remove it from the import`.
+- A variant comes in through its enum: `import shape.Circle` is an error
+  that suggests `import shape.Shape.{Circle}`.
+- Braces select names from one file. `import std/{io, regex.Regex}` is an
+  error, and `import std` alone names no file.
+- Imports come first in a file. An import at the top of a block binds its
+  names in that block only.
+
+Spec: [Import forms](/spec/files-modules-and-imports/#import-forms),
+[Unused imports are errors](/spec/files-modules-and-imports/#unused-imports-are-errors),
+[Re-importing a prelude name is an error](/spec/files-modules-and-imports/#re-importing-a-prelude-name-is-an-error).
+
+</details>
+
 ## Declaration order and cycles
 
 A file can use a name declared anywhere in it or in any file it imports, in
 any order. You don't need to declare anything ahead of time. Two files can
 even import each other. That works, though it may mean the code should be
 split differently.
+
+<details>
+<summary>Details</summary>
+
+- A `once` whose initializer ends up reading its own value traps when the
+  program runs, whichever files the cycle passes through.
+- A `fn` nested in a body is the exception to "any order": it is visible
+  only below its declaration, so nested functions can't call each other in
+  a cycle.
+
+Spec: [Cyclic imports](/spec/files-modules-and-imports/#cyclic-imports),
+[Resolution and declaration order](/spec/declarations-and-scope/#resolution-and-declaration-order).
+
+</details>
 
 ## Files and modules
 
@@ -173,6 +208,26 @@ so are they.
 Other functions take `pub` one by one, like any declaration. A file can't add
 functions to a type declared in another file. To give another file's type new
 behavior, implement an interface for it.
+
+<details>
+<summary>Details</summary>
+
+- A `pub` declaration can't expose a private type. A `pub fn` that returns
+  a private `Secret` is `function return exposes private type Secret`, and
+  the same holds for parameters, fields, `embeds`, aliases and `pub once`.
+  A `pub opaque` type is the exception, since nothing outside reaches its
+  contents.
+- A file may still pass its private type to another file's generic
+  function. Only its own file can name it.
+- A file qualifier is not a value: `x = io` is `` `io` is a file, not a value ``.
+- A function in an `impl` block is reached through its type, never its
+  file: `duration.seconds(1)` is an error whose help names
+  `Duration.seconds`.
+
+Spec: [Visibility](/spec/files-modules-and-imports/#visibility),
+[Visibility consistency](/spec/files-modules-and-imports/#visibility-consistency).
+
+</details>
 
 ## Opaque types
 
@@ -291,6 +346,20 @@ the same kind of name as the original: snake_case for a function, such as
 `parse_source`, and PascalCase for a type, such as `Parser`. To make a
 declaration of your own public under another name, rename it, or write a
 small function that calls it.
+
+<details>
+<summary>Details</summary>
+
+- `self` after a type re-exports the type:
+  `pub import std/bool.Bool.{self, False, True}` is allowed. `self` after a
+  file would re-export the file, which is an error.
+- A file that a facade imports is not one of the facade's items.
+  `import facade.{leaf}` is an error that says to import `leaf` directly.
+- A re-exported item counts as used, so it needs no other use in the file.
+
+Spec: [Re-exporting imported names](/spec/files-modules-and-imports/#re-exporting-imported-names).
+
+</details>
 
 ## Nomi modules
 
