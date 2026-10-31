@@ -8790,7 +8790,7 @@ Under `nomi test` a test file's working directory is its module root: the neares
   - `fs.with_temp_dir` inside is `Unsupported {operation: "fs.with_temp_dir", target: "fs.within"}`.
   - A `within` inside another confines further.
 
-The functions reach the file system the running call is given. A native program and a `wasip1/wasm` module reach the operating system's (under WASI, the directories the runner opens for it). A `js/wasm` module reaches one in memory, whose working directory is `/work`: empty under Go's Node loader, and seeded by `run`'s `files` option in the browser (§25, *Web pages*). Inside `fs_testing.run` (§36) every call reaches that call's sandbox. Tasks reach the file system of the frame they were started on.
+The functions reach the file system the running call is given. A native program and a `wasip1/wasm` module reach the operating system's (under WASI, the directories the runner opens for it). A `js/wasm` module reaches one in memory, whose working directory is `/work`: empty under Go's Node loader, and seeded by `run`'s `files` option in the browser (§25, *A program in the browser*). Inside `fs_testing.run` (§36) every call reaches that call's sandbox. Tasks reach the file system of the frame they were started on.
 
 `std/path` reads paths as text and never touches the file system, so a typed literal's handler may call it. A path uses `/` on every operating system; on Windows std/fs accepts `\` too and answers `/`, and a drive is written `C:/Users`.
 

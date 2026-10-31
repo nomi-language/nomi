@@ -12,9 +12,7 @@ import (
 // knownStaleSpecRefs are references in docs/spec.md that name no heading
 // or lead-in of their section, each with what it should name. The pages
 // link the section alone. Fixing one in the spec removes its entry.
-var knownStaleSpecRefs = map[string]string{
-	"§25, *Web pages*": "§25's heading is *A program in the browser*",
-}
+var knownStaleSpecRefs = map[string]string{}
 
 // TestSpecReferencesResolve generates the Specification pages from
 // docs/spec.md and holds every reference in them to a page and an anchor
