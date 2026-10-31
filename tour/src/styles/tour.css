@@ -1422,3 +1422,7 @@ dialog.nomi-modal::backdrop {
 .sl-markdown-content .tour-details > .tour-details-label + * {
   margin-top: 0.5rem;
 }
+/* Bullets line up with the label and the Spec line, not indented past them. */
+.sl-markdown-content .tour-details :is(ul, ol) {
+  padding-inline-start: 1.125rem;
+}
