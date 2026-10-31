@@ -48,7 +48,7 @@ The normal file shape is:
 
 A type's own operations and constants go in an `impl Type { ... }` block right
 after the type, and its derives and interface implementations follow that
-block (§12):
+block. An impl for a type from another file sits with the code that needs it:
 
 ```nomi
 pub struct RetryPolicy {
@@ -102,8 +102,6 @@ import {
 ```
 
 Several names from one path go in one selector list, as `std/calendar` above.
-`fmt` merges separate `import` lines of one path into that form, but not two
-entries of one `import { ... }` block; merge those by hand.
 
 Use `self` only when you need both an owner (a file or an enum type) and
 selected children from it. `self` inside an owner selector binds the owner as
@@ -166,31 +164,6 @@ want the same verb, put the distinction in the owner or the name.
 `String.to_int(text)` and `Date.parse(text)` are fine because the owners
 differ; within one owner, pick a name that describes the path, such as
 `String.to_codepoints(text)`.
-
-A conversion from one value type to another is `to_<target>` on the source
-type: `Int.to_float`, `Int.to_decimal`, `Float.to_int`, `String.to_int`,
-`String.to_decimal`, `Int.to_codepoint`. `from_` is for building a value out
-of its units, an encoding or a collection, on the type it builds:
-`Instant.from_seconds`, `Uuid.from_bytes`, `Int.from_digits`,
-`String.from_codepoints`, `Bytes.from_list`. A function that answers a
-value of the type it takes is named for what it does, with no `to_`:
-`String.trim`, `String.uppercase`, `String.fold_case`, `String.snake_case`.
-
-A function that reads or changes text by a locale's conventions ends in
-`_in` when its name without the suffix is, or would be, the same operation
-by no locale's conventions: `Date.parse` reads ISO 8601 (`2024-03-15`) and
-`Date.parse_in` a reader's (`15.03.24` in `de`), and `Int.parse_in` is to
-`String.to_int` what `Date.parse_in` is to `Date.parse`; `String.uppercase`
-is Unicode's default casing and `String.uppercase_in` the locale's;
-`Money.parse_in` reads what `Money.format` writes, beside the `12.50 EUR`
-its `Display` writes. A function that only means something in a locale
-takes one with no suffix: every `format` and `format_*` (a value's text in
-no locale is its `Display`, not a `format`), `String.join_list`,
-`PluralCategory.cardinal` and `Collator.new`. Either way the locale is the
-second parameter, after the value the function reads or writes, and
-before the options: `Decimal.parse_in(text, locale, lenient: True)`,
-`TimeUnit.format_relative(3, locale, TimeUnit.Day)`. Std follows the rule,
-and a library that formats for a reader should too.
 
 Name a function, binding or field that answers a `Bool` for what it asks. A
 state or an adjective takes `is_` or `has_`: `is_empty`, `is_valid`,
@@ -282,36 +255,10 @@ MeteredReader.new(Reader.from_text("hello"))
 The same goes for `Seed.from_int(42) |> Factory.new()` and
 `Reactor.new() |> Reactor.input("input", 1)`.
 
-**Every stage is a call.** The pipe passes its value as the first argument
-of the call after `|>`, so a stage keeps its parentheses even when nothing
-else goes in them: `|> Iter.to_list()`, `|> io.print()`, `|> Ok()`. A name
-without parentheses is a function reference, as it is in
-`Iter.map(xs, io.print)`, so `x |> io.print` is a compile error that names
-the call to write. The exceptions are the keyword stages (`|> dbg`,
-`|> if`, `|> case`, `|> todo`, and `|> subtests`, which ends a test's
-pipeline, §42), `|> then fn v -> ...`, which applies a
-lambda to the value, and `|> tap fn v -> ...`, which runs one on the value
-and passes it on (§47). Reach for `then` for a small step no named function
-covers; once the step has a name worth giving, write the function and call
-it.
-
-**Put the data first.** A function takes the value it works on as its first
-parameter, so a pipe can feed it: `Map.get(m, k)`, `String.trim(s)`,
-`Iter.map(xs, f)`. Options and callbacks come after it.
-
-**Inline or stacked is your choice, and `fmt` keeps it.** Write a pipe on one
-line and it stays inline; write it across several lines and it stays stacked,
-each `|>` aligned with the subject:
-
-```nomi
-// written inline, kept inline (any stage count)
-Set.insert(s, 9) |> Set.size() |> io.print()
-
-// written stacked, kept stacked
-Set.insert(s, 9)
-|> Set.size()
-|> io.print()
-```
+**Every stage is a call**, so a stage keeps its parentheses even when
+nothing else goes in them: `|> Iter.to_list()`, `|> io.print()`. Reach for
+`|> then fn v -> ...` for a small step no named function covers; once the
+step has a name worth giving, write the function and call it.
 
 **Let the pipeline subject lead.** When a value is the subject flowing through
 several operations, put it on its own first line and align every `|>` with it,
@@ -399,21 +346,36 @@ port =
     |> then? fn t -> parse_port(t, config)
 ```
 
-**Keyword stages.** `if` and `case` can consume a piped value directly, or
-prefix the stage that produces their subject:
+### 8. Tracing with `dbg`
+
+Reach for `dbg` (spec §8 *`dbg`*; tour: [Pipes](/pipes/#other-stages)) for
+temporary tracing. It returns its value, so it goes inside an expression
+(`total = dbg subtotal + tax`) or as a pipe stage (`|> dbg`) without
+restructuring the code. Keep `io.inspect(value)` for intentional program
+output where a Debug rendering is part of the program's behavior.
+
+**`dbg`, `tap` or `then`.** The three stages answer different needs (spec §8
+*The `tap` stage*):
+
+- `|> dbg` is a temporary look at the value. It is a warning in the editor and
+  `nomi build` refuses it, so it never ships.
+- `|> tap fn v -> ...` is an effect the program keeps, such as a log line or a
+  progress message, run on the value without changing it. Its lambda returns
+  `Unit`.
+- `|> then fn v -> ...` replaces the value with the lambda's result.
 
 ```nomi
-status
-|> if Status.is_ready() { "go" } else { "wait" }
-
-input
-|> case parse_id() {
-    Ok(id) -> id
-    Err(_) -> 0
-}
+command =
+    input
+    |> String.words()
+    |> tap fn words -> log.debug("got ${Iter.count(words)} words")
+    |> parse_command()
 ```
 
-### 8. Call style
+Do not use `tap` to hide work that computes something: if the lambda's result
+matters, it is a `then` stage or a named function.
+
+### 9. Call style
 
 Every call is qualified (spec §8 *Calls and qualification*; tour:
 [Interfaces & Dispatch](/interfaces-and-dispatch/#qualified-call-shapes)).
@@ -449,9 +411,9 @@ That includes a value whose static type is the `Display` interface itself:
 case that stringifies before printing is feeding `+` concatenation
 (`io.print("n=" + Int.to_string(n))`, which needs a `String`). `io.inspect(x)`
 is the parallel shorthand for the Debug rendering and returns `Unit`. Use
-`dbg` (§47) to inspect a value without breaking an expression or pipeline.
+`dbg` (§8) to inspect a value without breaking an expression or pipeline.
 
-### 9. Read a field with `.name`, not `fn x -> x.name`
+### 10. Read a field with `.name`, not `fn x -> x.name`
 
 Where a function only reads a field, pass the field accessor (spec §7 *Field
 Accessors*; tour: [Structs, Enums & Distinct Types](/structs-enums-distinct/#field-accessors)).
@@ -469,7 +431,7 @@ cities = users |> Iter.map(.address.city) |> Iter.to_list()
 Keep the lambda when its body does more than read fields: a computation
 (`fn u -> u.age + 1`), a call (`fn u -> String.uppercase(u.name)`), or a condition
 (`fn u -> u.age > 18`). Don't pipe into an accessor; read the field from the
-value: `user.name`, not `user |> .name`, which is an error.
+value: `user.name`, not `user |> .name`.
 
 A tuple's elements are read the same way, `.0` and `.1`, when the tuple was
 built a line or two above, where the reader can see what each part is:
@@ -482,7 +444,7 @@ When the tuple was built far from where it is read, such as in another
 function or a `once`, take it apart in the lambda instead, so the names say
 what the parts are: `Iter.map(roster, fn #(name, _grade) -> name)`.
 
-### 10. Pass a constructor, not `fn x -> Some(x)`
+### 11. Pass a constructor, not `fn x -> Some(x)`
 
 Where a function only wraps its argument, pass the constructor itself (spec
 §7 *Constructors as Function Values*; tour:
@@ -504,7 +466,7 @@ constructor (`fn n -> Id(n + 1)`), a struct-shaped variant, which has no functio
 value (`fn w -> #Shape.Rect{w: w, h: w}`), or a positional variant over a tuple
 whose parts arrive as separate arguments.
 
-### 11. `return` is for leaving early
+### 12. `return` is for leaving early
 
 A block's last expression is its value, so a function or lambda ends with
 the value, not `return value` (spec §7 *Returning*). Keep `return` for an exit
@@ -518,22 +480,20 @@ fn clamp(n: Int) -> Int {
 }
 ```
 
-`fmt` removes a `return` at the end of a body, so the choice left is where
-to leave early. A run of guards like these keeps the main path unindented,
+The choice is where to leave early. A run of guards like these keeps the main path unindented,
 where an `if`/`else` would nest it. A body you have not written yet gets
-`todo`, not a bare `return` (§31).
+`todo`, not a bare `return` (§30).
 
 ## Types and values
 
-### 12. Keep a type's impls beside it
+### 13. Keep a type's impls beside it
 
 A type's shape, its inherent `impl Type { ... }` block and each
 `impl Iface for Type { ... }` are separate top-level declarations (spec §12
 *Implementations*; tour:
 [Interfaces & Dispatch](/interfaces-and-dispatch/#defining-and-implementing-an-interface)).
-Put the impls of a type you declare right after it, in the order of §2, so a
-reader finds everything the type can do in one place. An impl for a type from
-another file sits with the code that needs it:
+Put the impls of a type you declare right after it, where §2 places them, so
+a reader finds everything the type can do in one place:
 
 ```nomi
 struct Dog {
@@ -549,12 +509,6 @@ impl Dog {
 impl Speech for Dog {
     fn speak(d: Dog) -> String {
         "${d.name} says woof"
-    }
-}
-
-impl Html for users.User {
-    fn to_html(u: users.User) -> String {
-        "<span>${u.name}</span>"
     }
 }
 ```
@@ -596,11 +550,11 @@ A conformance with nothing to implement (a marker interface, or one with
 defaults only) is a bodyless `impl Iface for Type` declaration, as a bodiless
 type (`type Expired`) is braceless too.
 
-### 13. Write one derive declaration per interface
+### 14. Write one derive declaration per interface
 
 Write one `derive Iface for Type` declaration per interface (spec §12
 *Derive*; tour: [Interfaces & Dispatch](/interfaces-and-dispatch/#deriving-impls)),
-and keep a type's derives together, right after its `impl` block:
+where §2 places them:
 
 ```nomi
 type Off
@@ -628,7 +582,7 @@ Every type already has a `Debug` (spec §12 *Display and Debug*), so write
 `derive Debug` only on an `opaque` type, to show its structure in place of
 `<opaque T>`.
 
-### 14. List an enum's variants with `derive Variants`
+### 15. List an enum's variants with `derive Variants`
 
 When code needs every variant of an enum, derive `Variants` (spec §12
 *Derivable interfaces*; tour:
@@ -673,7 +627,7 @@ not `Color.variants() |> Iter.find_index(&(&1 == color))`, a search whose
 `None` the reader has to prove cannot happen, and whose answers change when
 someone reorders the enum.
 
-### 15. Leave out a struct literal's type name where the context names it
+### 16. Leave out a struct literal's type name where the context names it
 
 `#{...}`, a struct literal with no type name after the `#`, builds the struct
 its position expects (spec §4 *Target-typed construction*; tour:
@@ -697,7 +651,7 @@ top of an expression also says what is being built before the fields do, so
 keep it on an unannotated binding (`home = #Address{...}`), where `#{...}`
 would make an anonymous struct instead.
 
-### 16. Use a tuple for a local pairing and a struct once it travels
+### 17. Use a tuple for a local pairing and a struct once it travels
 
 Use a tuple, `#(a, b)`, for a small, local pairing whose positions are
 obvious (spec §4 *Tuples*; tour:
@@ -722,7 +676,7 @@ Updates*), write the bare `..`
 base (`#{..user.address, city: "NYC"}`); write a literal without `..` only
 when the field gets a whole new value.
 
-### 17. Read a distinct's value by destructuring
+### 18. Read a distinct's value by destructuring
 
 A distinct is read with the pattern that mirrors its construction (spec §10
 *Distinct Type Destructuring*; tour:
@@ -746,36 +700,6 @@ impl Balance {
 
 An opaque distinct needs one, since code outside its file cannot destructure
 it.
-
-### 18. Make a type opaque to keep an invariant
-
-When only some values of a representation are valid (a clock's minutes
-within one day, a fraction in lowest terms, a queen on the board), declare
-the type `pub opaque` (spec §4 *Opaque distinct types*; tour:
-[Modules & Imports](/modules-and-imports/#opaque-types)) and build it only
-through functions that establish the rule. Code outside the file cannot
-build or take apart the value, so every value it holds obeys the rule, and
-nothing downstream checks it again:
-
-```nomi
-pub opaque type Clock Int
-
-impl Clock {
-    pub fn new(hour: Int, minute: Int) -> Clock {
-        Clock(Int.modulo(hour * 60 + minute, 1_440))
-    }
-}
-```
-
-Keep the representation canonical, one value for each thing it stands for,
-and a derived `Equatable` is the right equality: two clocks that show the
-same time hold the same Int. A constructor that can refuse its input returns
-a `Result` (`Queen.new(row, column)`), since the caller may not know the
-input is bad (§29). Give the type the accessors its users need (§17). A type
-with no rule to keep stays transparent: `opaque` on it only hides fields
-callers would read. An opaque type inspects as `<opaque Clock>`, and
-`derive Debug` shows its value; a type with secret fields writes an
-`impl Debug` that leaves them out instead.
 
 ### 19. Use `typealias` only to shorten a long anonymous shape
 
@@ -970,7 +894,7 @@ fn describe(v: Vector<Int>) -> String {
 Keep `Vector.get` for an index that comes from arithmetic, such as a grid's
 row and column. A set pattern tests membership, so reach for one when an arm
 needs several elements present at once (`%["admin", "owner", ..]`) or binds
-the rest; to test one element, `in` is shorter (§32).
+the rest; to test one element, `in` is shorter (§31).
 
 ### 27. Write a `case` of conditions with no subject
 
@@ -1032,8 +956,8 @@ fresh = candidates |> Iter.reject(&(&1 in seen))
 not `Iter.filter(fn c -> not c in seen)`. Elsewhere a negated
 call reads well as a `not` pipe stage when the value is already flowing
 through a pipeline (`name |> String.trim() |> not String.is_empty()`), and as
-a plain `not f(x)` otherwise. A capture's body cannot start with `not`; when
-`Iter.reject` does not fit, write `&(not f(&1))`.
+a plain `not f(x)` otherwise. When `Iter.reject` does not fit a capture,
+write `&(not f(&1))`.
 
 ## Failure
 
@@ -1168,37 +1092,7 @@ count =
     |> Maybe.to_result(Error.NotANumber)?
 ```
 
-### 30. Give a module's errors an enum
-
-A module whose functions can fail in more than one way declares an error
-enum (spec §11 *Error types*), named `Error` (§4), with a variant per way,
-and its functions return `Result<T, Error>`. A caller matches the variant,
-tests compare variants rather than message text, and a `case` over the
-error is checked for every way. A `Display` impl gives the message a person
-reads:
-
-```nomi
-pub enum Error {
-    TooShort
-    AreaCodeStartsWithZero
-}
-
-impl Display for Error {
-    fn to_string(error: Error) -> String {
-        case error {
-            .TooShort -> "must not be fewer than 10 digits"
-            .AreaCodeStartsWithZero -> "area code cannot start with zero"
-        }
-    }
-}
-```
-
-not `Result<String, String>`, whose callers can only compare text. Keep a
-`String` error for a failure only a person reads: a script's, or a `boot`
-that only reports why it stopped (§39). A variant carries the data its
-message needs (`InvalidDigit Int`), not the message.
-
-### 31. Stub unwritten code with `todo`
+### 30. Stub unwritten code with `todo`
 
 When a signature is settled and its body is not, write `todo` with a reason
 (spec §11 *Unwritten code*; tour:
@@ -1222,7 +1116,7 @@ that can happen deserves a real answer or an `Err`.
 
 ## Collections and iteration
 
-### 32. Test membership with `in`
+### 31. Test membership with `in`
 
 Every collection answers membership, and `x in c` asks it (spec §8
 *Membership*; tour: [Collections](/collections/#sets)): a set, a map (a
@@ -1251,7 +1145,7 @@ A bounds check is a range membership test too: `not square in 1..=64`, not
 `square < 1 or square > 64`. The range states the valid values once, and its
 `..` or `..=` says whether the upper bound is one of them.
 
-### 33. Collect a grid into a `Set` or `Map` once
+### 32. Collect a grid into a `Set` or `Map` once
 
 When code asks what stands at positions of a grid, read the grid once into a
 `Set` of the positions that hold something, or a `Map` from each position to
@@ -1281,7 +1175,7 @@ count =
 Keep a `Vector<Vector<T>>` read with `Vector.get` when the code reads whole
 rows and columns by index, as a matrix does.
 
-### 34. Reach for a named fold before `Iter.reduce`
+### 33. Reach for a named fold before `Iter.reduce`
 
 [`std/iter`](/reference/iter/) names the common folds (tour:
 [Iteration & Loops](/iteration-and-loops/#keeping-every-step-with-iterscan)). A
@@ -1337,7 +1231,7 @@ that only passes its parameters on. A capture is passed the same way, with
 `from:`: `Iter.reduce(counts, &Map.merge_with(&1, &2, Int.add), from: %{})`.
 `Iter.loop` takes a named step the same way, `Iter.loop(step, from: start)`.
 
-### 35. Number elements with `Iter.with_index`, not a counter in the state
+### 34. Number elements with `Iter.with_index`, not a counter in the state
 
 When a step needs each element's position, pair the elements with it
 ([`Iter.with_index`](/reference/iter/)) and take the pair apart in the
@@ -1356,9 +1250,9 @@ fn checksum(digits: List<Int>) -> Int {
 
 not an `Iter.reduce` whose state is `#(total, index)`, or a parity flag
 flipped at each step. The position comes from the element, and what remains
-is a plain map and a named fold (§34). The index counts from 0.
+is a plain map and a named fold (§33). The index counts from 0.
 
-### 36. Choose between recursion, `Iter.loop` and `Iter.iterate`
+### 35. Choose between recursion, `Iter.loop` and `Iter.iterate`
 
 Each fits a different shape of repetition:
 
@@ -1394,9 +1288,9 @@ fn first_power_above(limit: Int) -> Int {
 
 A tail-recursive counter does what the first does, and spells out the count
 the pipeline names. Prefer a pipeline over the collection when the loop only
-walks a collection: `Iter.map`, a named fold (§34) or `Iter.find`.
+walks a collection: `Iter.map`, a named fold (§33) or `Iter.find`.
 
-### 37. Build a list newest first and reverse it once
+### 36. Build a list newest first and reverse it once
 
 A `List` is linked: `[x, ..rest]` puts `x` in front in constant time, and
 `[..rest, x]` copies `rest` to put `x` at its end (spec §4 *List*). A
@@ -1423,9 +1317,9 @@ fn trail(at: Point, seen: List<Point>) -> List<Point> {
 
 Say in the parameter's doc comment that it is held newest first. When each
 element of an input gives one output, `Iter.map` or `Iter.map_reduce` builds
-the list in order and needs neither (§34).
+the list in order and needs neither (§33).
 
-### 38. Sort by several keys with one tuple key
+### 37. Sort by several keys with one tuple key
 
 Tuples compare element by element (spec §5 *Ordering requires a declared
 `Comparable`*; tour:
@@ -1450,7 +1344,7 @@ both values.
 
 ## Applications and tests
 
-### 39. Boot builds the application value
+### 38. Boot builds the application value
 
 Build the application struct's `Context` field in `boot` from
 `Context.root()`, or derive a tighter one there (spec §15 *Scoped application
@@ -1466,8 +1360,6 @@ pub fn boot() -> Result<Config, String> {
     Ok(#Config{context: Context.root()})
 }
 ```
-
-Make `boot` and the struct it returns `pub` when tests name the boot.
 
 **A boot's error is the error of what it calls.** When its steps fail with
 one error type, such as a database's `sql.Error`, make that the `E` of
@@ -1488,10 +1380,6 @@ every test must decide its inputs, such as a boot that fails without a
 database URL. Configuration helpers that build the whole application take
 `startup` as a parameter too.
 
-Name the application type freely, and read its fields by naming it:
-`Config.port` and `Config.context`. A file that reads a field imports the type
-as it would any other.
-
 Put `with` lines at the top of the block they govern where practical, so the
 reader sees the replaced fields before the code that runs under them:
 
@@ -1509,7 +1397,7 @@ run under it, move that part into a helper function and put the `with` lines at
 the top of the helper. Use a bare block statement only when a helper would be
 ceremony.
 
-### 40. Write tests as ordinary code with direct assertions
+### 39. Write tests as ordinary code with direct assertions
 
 Prefer `_test.nomi` files with explicit `test "..." { ... }` blocks for
 behavior checks (spec §17 *Tests*; tour: [Testing](/testing/)). A test should read like ordinary Nomi code with a small number
@@ -1539,11 +1427,11 @@ test "a new clock wraps past midnight" {
 that restate the next line. Split unrelated rules into separate tests instead
 of collecting a tour of a feature in one block.
 
-A compact example that belongs to one declaration is an attached test (§46),
+A compact example that belongs to one declaration is an attached test (§49),
 especially a stdlib reference example. Keep broader workflows and multi-case
 behavior in named `test` and `group` blocks.
 
-### 41. Assert the value under test
+### 40. Assert the value under test
 
 Use `assert` for the positive shape and `refute` when the thing under test is
 already a predicate (spec §17 *Assertions*; tour: [Testing](/testing/#assertions)). Don't wrap simple value checks in `io.inspect` or string
@@ -1613,7 +1501,7 @@ assert values
     |> Iter.all(is_valid)
 ```
 
-### 42. Check a table of inputs with `subtests`
+### 41. Check a table of inputs with `subtests`
 
 Use `subtests` (spec §17 *Subtests*; tour: [Testing](/testing/#subtests))
 when one claim is checked over a table of inputs: the same
@@ -1676,14 +1564,14 @@ assertions: a `subtests` body that branches on its row is several tests in
 one. Keep a table to one claim, and split a long one into tests by what the
 rows have in common.
 
-### 43. Keep expected values the tests share in a `once`
+### 42. Keep expected values the tests share in a `once`
 
 When several tests check against the same expected values (a song's verses,
 a board, a tree), write them once as a `once` in the test file (spec §6
 *`once` Bindings*; tour:
 [Bindings & Expressions](/bindings-and-expressions/#file-level-values-with-once))
 and have each test take what it needs. One test runs `subtests` over the
-table (§42), and the others build their expectations from it:
+table (§41), and the others build their expectations from it:
 
 ```nomi
 once verses = [
@@ -1710,7 +1598,7 @@ test "two verses together" {
 A value is then written once, and a fix to it reaches every test that uses
 it. Keep a value one test uses in that test.
 
-### 44. Test an interactive program with `io.replay`
+### 43. Test an interactive program with `io.replay`
 
 Test an interactive program, one that prompts and reads in turn, with
 `assert io.replay(script, main)` ([std/io](/reference/io/); tour:
@@ -1743,9 +1631,8 @@ test "deposit money" {
 }
 ```
 
-A prompt of `> ` is output like any other: it is the line `>` at the left
-edge, above the input line `    > north`. Output that is indented and starts
-with `> ` would read as input; write it as `    \> text`.
+[`io.replay`](/reference/io/#ioreplay) gives the script's rules, such as
+how to write output that would read as input.
 
 A script with no input is its output, written the same way:
 
@@ -1761,7 +1648,7 @@ test "prints the table" {
 }
 ```
 
-### 45. Share a group's boot and fakes through a helper file
+### 44. Share a group's boot and fakes through a helper file
 
 Put the fakes a project's tests install, and the `Startup` they boot with when
 they need one (spec §17 *Groups*; tour: [Testing](/testing/#groups-and-setup)),
@@ -1820,12 +1707,105 @@ A test that needs a different startup builds it from the shared one:
 `#{..test_support.startup(), args: ["--dry-run"]}`. Groups do not nest; write
 sibling groups, and share setup between them through a function.
 
-Add a `setup` below an existing test and let `nomi fmt` move it to the top
-of the group.
+Put a group's `setup` at its top, after `clock` and `boot`, where a reader
+looks for it.
 
-## Tooling
+## Designing a module's API
 
-### 46. Doc comments and examples
+### 45. Put the data first
+
+A function takes the value it works on as its first parameter, so a caller
+can pipe into it (§7): `Map.get(m, k)`, `String.trim(s)`, `Iter.map(xs, f)`.
+Options and callbacks come after it.
+
+### 46. Name conversions and locale functions by their shape
+
+A conversion from one value type to another is `to_<target>` on the source
+type: `Int.to_float`, `Int.to_decimal`, `Float.to_int`, `String.to_int`,
+`String.to_decimal`, `Int.to_codepoint`. `from_` is for building a value out
+of its units, an encoding or a collection, on the type it builds:
+`Instant.from_seconds`, `Uuid.from_bytes`, `Int.from_digits`,
+`String.from_codepoints`, `Bytes.from_list`. A function that answers a
+value of the type it takes is named for what it does, with no `to_`:
+`String.trim`, `String.uppercase`, `String.fold_case`, `String.snake_case`.
+
+A function that reads or changes text by a locale's conventions ends in
+`_in` when its name without the suffix is, or would be, the same operation
+by no locale's conventions: `Date.parse` reads ISO 8601 (`2024-03-15`) and
+`Date.parse_in` a reader's (`15.03.24` in `de`), and `Int.parse_in` is to
+`String.to_int` what `Date.parse_in` is to `Date.parse`; `String.uppercase`
+is Unicode's default casing and `String.uppercase_in` the locale's;
+`Money.parse_in` reads what `Money.format` writes, beside the `12.50 EUR`
+its `Display` writes. A function that only means something in a locale
+takes one with no suffix: every `format` and `format_*` (a value's text in
+no locale is its `Display`, not a `format`), `String.join_list`,
+`PluralCategory.cardinal` and `Collator.new`. Either way the locale is the
+second parameter, after the value the function reads or writes, and
+before the options: `Decimal.parse_in(text, locale, lenient: True)`,
+`TimeUnit.format_relative(3, locale, TimeUnit.Day)`. Std follows the rule,
+and a library that formats for a reader should too.
+
+### 47. Make a type opaque to keep an invariant
+
+When only some values of a representation are valid (a clock's minutes
+within one day, a fraction in lowest terms, a queen on the board), declare
+the type `pub opaque` (spec §4 *Opaque distinct types*; tour:
+[Modules & Imports](/modules-and-imports/#opaque-types)) and build it only
+through functions that establish the rule. Code outside the file cannot
+build or take apart the value, so every value it holds obeys the rule, and
+nothing downstream checks it again:
+
+```nomi
+pub opaque type Clock Int
+
+impl Clock {
+    pub fn new(hour: Int, minute: Int) -> Clock {
+        Clock(Int.modulo(hour * 60 + minute, 1_440))
+    }
+}
+```
+
+Keep the representation canonical, one value for each thing it stands for,
+and a derived `Equatable` is the right equality: two clocks that show the
+same time hold the same Int. A constructor that can refuse its input returns
+a `Result` (`Queen.new(row, column)`), since the caller may not know the
+input is bad (§29). Give the type the accessors its users need (§18). A type
+with no rule to keep stays transparent: `opaque` on it only hides fields
+callers would read. An opaque type inspects as `<opaque Clock>`, and
+`derive Debug` shows its value; a type with secret fields writes an
+`impl Debug` that leaves them out instead.
+
+### 48. Give a module's errors an enum
+
+A module whose functions can fail in more than one way declares an error
+enum (spec §11 *Error types*), named `Error` (§4), with a variant per way,
+and its functions return `Result<T, Error>`. A caller matches the variant,
+tests compare variants rather than message text, and a `case` over the
+error is checked for every way. A `Display` impl gives the message a person
+reads:
+
+```nomi
+pub enum Error {
+    TooShort
+    AreaCodeStartsWithZero
+}
+
+impl Display for Error {
+    fn to_string(error: Error) -> String {
+        case error {
+            .TooShort -> "must not be fewer than 10 digits"
+            .AreaCodeStartsWithZero -> "area code cannot start with zero"
+        }
+    }
+}
+```
+
+not `Result<String, String>`, whose callers can only compare text. Keep a
+`String` error for a failure only a person reads: a script's, or a `boot`
+that only reports why it stopped (§38). A variant carries the data its
+message needs (`InvalidDigit Int`), not the message.
+
+### 49. Doc comments and examples
 
 Put a `///` doc comment (spec §2 *Comments*) on every `pub` declaration, and
 show its use with `//!` attached tests (spec §17 *Attached tests*; tour:
@@ -1872,9 +1852,8 @@ assertion can show the point.
 
 Describe a whole file with `//#` lines at its top, in every file, not only in
 `std/`. A test file may leave it out: its name says which file it tests, and
-its tests' names say what they check. A plain `//` comment directly above the
-first declaration reads as that declaration's comment, and `nomi fmt` keeps the
-two together; `//#` attaches to nothing, so it stays the file's.
+its tests' names say what they check. Use `//#` rather than a plain `//`
+above the first declaration, which reads as that declaration's comment.
 
 ```nomi
 //# Parses and evaluates the word problems of the exercise.
@@ -1885,36 +1864,7 @@ pub fn answer(question: String) -> Result<Int, Error> {
 }
 ```
 
-### 47. Tracing with `dbg`
-
-Reach for `dbg` (spec §8 *`dbg`*; tour: [Pipes](/pipes/#other-stages)) for
-temporary tracing. It returns its value, so it goes inside an expression
-(`total = dbg subtotal + tax`) or as a pipe stage (`|> dbg`) without
-restructuring the code. Keep `io.inspect(value)` for intentional program
-output where a Debug rendering is part of the program's behavior.
-
-**`dbg`, `tap` or `then`.** The three stages answer different needs (spec §8
-*The `tap` stage*):
-
-- `|> dbg` is a temporary look at the value. It is a warning in the editor and
-  `nomi build` refuses it, so it never ships.
-- `|> tap fn v -> ...` is an effect the program keeps, such as a log line or a
-  progress message, run on the value without changing it. Its lambda returns
-  `Unit`.
-- `|> then fn v -> ...` replaces the value with the lambda's result.
-
-```nomi
-command =
-    input
-    |> String.words()
-    |> tap fn words -> log.debug("got ${Iter.count(words)} words")
-    |> parse_command()
-```
-
-Do not use `tap` to hide work that computes something: if the lambda's result
-matters, it is a `then` stage or a named function.
-
-### 48. Write generated code a reader can trust
+### 50. Write generated code a reader can trust
 
 These rules are for the author of a tool that generates Nomi code (`nomi
 tool`), such as sqlkit's `generate` (tour:
