@@ -3637,8 +3637,8 @@ std/money.nomi:Money.round default 2	ran
 std/money.nomi:Money.sign	ran
 std/money.nomi:Money.subtract	ran
 std/money.nomi:Money.to_string	ran
-std/money.nomi:literal Currency`XXX` at 316:27 failure	ran
-std/money.nomi:literal Currency`XXX` at 376:53 failure	ran
+std/money.nomi:literal Currency`XXX` at 319:27 failure	ran
+std/money.nomi:literal Currency`XXX` at 379:53 failure	ran
 std/path.nomi:base	ran
 std/path.nomi:clean	ran
 std/path.nomi:climb	ran
