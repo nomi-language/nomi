@@ -1004,10 +1004,10 @@ pub fn read_link(path: String) -> Result<String, Error> {
 }
 
 /// Sets the permission bits of what `path` names, following a symlink:
-/// `0o644`, `0o755`, `0o600`, from 0 to `0o777`. A mode outside that
-/// range is `Other` with the code `EINVAL`. In memory (the browser, a
-/// sandbox) the bits are kept and answered by `fs.metadata`, but nothing
-/// is refused because of them.
+/// `0o644`, `0o755`, from 0 to `0o777`; any other mode is `Other` with the
+/// code `EINVAL`. Windows keeps only the owner's write bit, so a file reads
+/// back as `0o666` or `0o444`. In memory (the browser, a sandbox) the bits
+/// are kept and answered by `fs.metadata`, but nothing is refused for them.
 ///
 /// ```nomi
 /// fs.set_mode("deploy.sh", 0o755)?

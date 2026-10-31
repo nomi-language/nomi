@@ -246,9 +246,13 @@ pub fn conformance(root: String) -> List<ConformanceFailure> {
     |> Iter.to_list()
 }
 
-/// A rule's directory name: its words joined with `-`.
+/// A rule's directory name: its words joined with `-`, without a glob's
+/// `*`, which Windows refuses in a name.
 fn rule_dir(rule: String) -> String {
-    String.split(rule, " ") |> Iter.filter(fn word -> word != "") |> String.join("-")
+    String.replace(rule, "*", "")
+    |> String.split(" ")
+    |> Iter.filter(fn word -> word != "")
+    |> String.join("-")
 }
 
 /// The first failure among checks made in order, or None.
@@ -820,10 +824,10 @@ fn rule_set_mode(dir: String) -> Maybe<String> {
 
     first([
         check("write", fs.write_text(p, ""), Ok(Unit)),
-        check("set 0o600", fs.set_mode(p, 0o600), Ok(Unit)),
-        check("read it", mode(), Ok(0o600)),
-        check("set 0o755", fs.set_mode(p, 0o755), Ok(Unit)),
-        check("read it again", mode(), Ok(0o755)),
+        check("set 0o444", fs.set_mode(p, 0o444), Ok(Unit)),
+        check("read it", mode(), Ok(0o444)),
+        check("set 0o666", fs.set_mode(p, 0o666), Ok(Unit)),
+        check("read it again", mode(), Ok(0o666)),
         check(
             "a mode out of range",
             fs.set_mode(p, 0o1000),

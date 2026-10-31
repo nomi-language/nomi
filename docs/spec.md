@@ -8730,7 +8730,9 @@ A writer over a file is buffered. `Writer.flush(w)` sends what it holds on, and 
 - `InvalidText {path, offset}` is text that is not UTF-8.
 - `TooManyOpen`, `Closed`, `BrokenPipe` and `TimedOut` hold nothing.
 - `Unsupported {operation, target}` is an operation the target cannot do (*Capability classes*, §25).
-- `Other {operation, path, code}` is any other failure, with the operation (`"open"`, `"read"`), the path and the operating system's error code (`"EIO"`), never the operating system's wording.
+- `Other {operation, path, code}` is any other failure, with the operation (`"open"`, `"read"`), the path and the operating system's error code (`"EIO"`), never the operating system's wording. On Windows a symlink loop and a `read_link` of a file carry the Unix codes (`"ELOOP"`, `"EINVAL"`).
+
+A failure is the same variant on every operating system. A missing directory above the path is `NotFound`, and a file where a directory should be is `NotADirectory`, on Windows too.
 
 Its `Display` is a sentence, such as `notes.txt: not found` or `read a.txt: input/output error (EIO)`.
 
@@ -8776,7 +8778,7 @@ Under `nomi test` a test file's working directory is its module root: the neares
 
 - `fs.metadata(path) -> Result<Metadata, io.Error>` follows symlinks and answers `Metadata {kind, size, modified: Instant, mode}`. `fs.link_metadata(path)` describes a symlink as itself (`kind: Symlink`, the size of its target's text).
 - `fs.create_symlink(path, target)` makes a symlink at `path` to `target` as written, which need not exist (a relative target is resolved from the link's directory when followed). `fs.read_link(path) -> Result<String, io.Error>` is that target (`Other` with code `EINVAL` for anything else).
-- `fs.set_mode(path, mode)` sets the permission bits, 0 to `0o777` (`Other` with `EINVAL` outside), following a symlink.
+- `fs.set_mode(path, mode)` sets the permission bits, 0 to `0o777` (`Other` with `EINVAL` outside), following a symlink. Windows keeps only the owner's write bit, so a file reads back as `0o666` or `0o444`.
 - Reads, writes, `metadata` and `exists` follow symlinks; a path through more than 40 is `Other` with code `ELOOP`.
 - `fs.exists(path) -> Result<Bool, io.Error>` is `Ok(False)` for `NotFound` alone, since a refusal is not absence.
 
