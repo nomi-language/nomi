@@ -893,7 +893,9 @@ Go's build decides.
 `-buildmode=c-shared` as a WASI reactor that exports `_initialize` and the
 generic call ABI `nomi_alloc`, `nomi_call`, `nomi_free`, `nomi_load` and
 `nomi_main` (`ffirun.Variant`). A program without one stays a command
-module. A project with Go bindings and an `export fn` gets the reactor
+module. The ABI is generic because Go fixes a module's export names when the
+runner is compiled, and one runner serves every program, so a program's
+function names travel as data rather than as per-function exports. A project with Go bindings and an `export fn` gets the reactor
 variant of its own runner (`ffirun.ProjectRunner` with `Variant.Reactor`):
 the generated main imports `vmrunner/reactor`, which holds the ABI's
 `//go:wasmexport` functions that `cmd/nomi-vm-reactor` imports too, and
