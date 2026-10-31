@@ -221,6 +221,7 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 	}
 	golden := readOutcomes(t, builtinGoldenPath)
 	dir := t.TempDir()
+	quotedDir := strings.Trim(strconv.Quote(dir), `"`)
 	existing := filepath.Join(dir, "in.txt")
 	binary := filepath.Join(dir, "binary.dat")
 	if err := os.WriteFile(binary, []byte("ok\xff"), 0o644); err != nil {
@@ -431,7 +432,9 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 			continue
 		}
 		for n, args := range cases[key] {
-			label := strings.ReplaceAll(fmt.Sprintf("%s#%d%s", key, n, hostArgText(args)), dir, "<dir>")
+			// A string argument is quoted, so a Windows dir's `\` is doubled.
+			label := strings.ReplaceAll(fmt.Sprintf("%s#%d%s", key, n, hostArgText(args)), quotedDir, "<dir>")
+			label = strings.ReplaceAll(label, dir, "<dir>")
 			// The cases on files were recorded on a Unix file system: its
 			// modes, its error texts and paths that come back with dir's
 			// spelling. Windows answers each differently.
