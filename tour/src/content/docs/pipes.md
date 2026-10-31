@@ -311,9 +311,12 @@ dbg line 15:
 
 ## See it in action
 
-<a class="tour-examples-link" href="/examples/?chapter=pipes">
-<span class="tour-examples-link-title">Examples that use Pipes</span>
-<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
-</a>
+<div class="tour-examples">
+<a href="/examples/word-count/"><span class="tour-example-name">Word Count</span><span class="tour-example-what">Count each word in a sentence.</span></a>
+<a href="/examples/acronym/"><span class="tour-example-name">Acronym</span><span class="tour-example-what">Build an acronym from a phrase.</span></a>
+<a href="/examples/high-scores/"><span class="tour-example-name">High Scores</span><span class="tour-example-what">The latest, the best and the top three.</span></a>
+</div>
+
+<a class="tour-examples-all" href="/examples/?chapter=pipes">Every example that uses Pipes</a>
 
 [Scalars & Strings](/scalars-and-strings/) is next.

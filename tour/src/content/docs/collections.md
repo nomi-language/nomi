@@ -462,10 +462,13 @@ Spec: [Range literals](/spec/literals/#range-literals).
 
 ## See it in action
 
-<a class="tour-examples-link" href="/examples/?chapter=collections">
-<span class="tour-examples-link-title">Examples that use Collections</span>
-<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
-</a>
+<div class="tour-examples">
+<a href="/examples/matching-brackets/"><span class="tour-example-name">Matching Brackets</span><span class="tour-example-what">Check every bracket closes in order.</span></a>
+<a href="/examples/isogram/"><span class="tour-example-name">Isogram</span><span class="tour-example-what">Find a word that repeats no letter.</span></a>
+<a href="/examples/binary-search/"><span class="tour-example-name">Binary Search</span><span class="tour-example-what">Find a value by halving its range.</span></a>
+</div>
+
+<a class="tour-examples-all" href="/examples/?chapter=collections">Every example that uses Collections</a>
 
 The next chapter, [Iteration & Loops](/iteration-and-loops/), covers
 [`Iter.loop`](/reference/iter/#iterloop) for loops that carry state. It also

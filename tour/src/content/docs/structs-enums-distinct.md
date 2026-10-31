@@ -697,10 +697,13 @@ a `type` rather than an alias.
 
 ## See it in action
 
-<a class="tour-examples-link" href="/examples/?chapter=structs-enums-distinct">
-<span class="tour-examples-link-title">Examples that use Structs, Enums, Distinct Types</span>
-<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
-</a>
+<div class="tour-examples">
+<a href="/examples/queen-attack/"><span class="tour-example-name">Queen Attack</span><span class="tour-example-what">Can two queens on a board attack?</span></a>
+<a href="/examples/resistor-color/"><span class="tour-example-name">Resistor Color</span><span class="tour-example-what">Read a band's color as a digit.</span></a>
+<a href="/examples/complex-numbers/"><span class="tour-example-name">Complex Numbers</span><span class="tour-example-what">A number type with its own arithmetic.</span></a>
+</div>
+
+<a class="tour-examples-all" href="/examples/?chapter=structs-enums-distinct">Every example that uses Structs, Enums, Distinct Types</a>
 
 Next: [Pattern Matching, Maybe & Result](/pattern-matching/), which shows how
 `case` takes apart every value you can now build.

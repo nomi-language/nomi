@@ -141,10 +141,13 @@ Spec: [Bounds and dispatch in generic code](/spec/interfaces-implementations-and
 
 ## See it in action
 
-<a class="tour-examples-link" href="/examples/?chapter=generics">
-<span class="tour-examples-link-title">Examples that use Generics</span>
-<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
-</a>
+<div class="tour-examples">
+<a href="/examples/list-ops/"><span class="tour-example-name">List Ops</span><span class="tour-example-what">Map, filter and the folds, by hand.</span></a>
+<a href="/examples/binary-search-tree/"><span class="tour-example-name">Binary Search Tree</span><span class="tour-example-what">Insert values and read them back sorted.</span></a>
+<a href="/examples/zipper/"><span class="tour-example-name">Zipper</span><span class="tour-example-what">Move a focus around a tree.</span></a>
+</div>
+
+<a class="tour-examples-all" href="/examples/?chapter=generics">Every example that uses Generics</a>
 
 Next: [Interfaces & Dispatch](/interfaces-and-dispatch/), which also covers
 bounds that name an interface's own type parameters.

@@ -640,10 +640,13 @@ Spec: [Bindings with `else`](/spec/patterns/#bindings-with-else).
 
 ## See it in action
 
-<a class="tour-examples-link" href="/examples/?chapter=pattern-matching">
-<span class="tour-examples-link-title">Examples that use Pattern Matching, Maybe &amp; Result</span>
-<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
-</a>
+<div class="tour-examples">
+<a href="/examples/darts/"><span class="tour-example-name">Darts</span><span class="tour-example-what">Score a dart by where it lands.</span></a>
+<a href="/examples/bob/"><span class="tour-example-name">Bob</span><span class="tour-example-what">A question, a shout, both, or silence.</span></a>
+<a href="/examples/queen-attack/"><span class="tour-example-name">Queen Attack</span><span class="tour-example-what">Can two queens on a board attack?</span></a>
+</div>
+
+<a class="tour-examples-all" href="/examples/?chapter=pattern-matching">Every example that uses Pattern Matching, Maybe &amp; Result</a>
 
 The next chapter, [Testing](/testing/), shows how to write and run tests.
 [Interfaces & Dispatch](/interfaces-and-dispatch/) later covers how types

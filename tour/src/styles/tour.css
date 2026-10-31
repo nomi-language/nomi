@@ -1429,31 +1429,45 @@ dialog.nomi-modal::backdrop {
 
 /* A chapter's "See it in action" link to the examples table, filtered to the
    chapter: a card, so it reads as a place to go rather than one more line. */
-.sl-markdown-content .tour-examples-link {
+.sl-markdown-content .tour-examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.75rem;
+}
+.sl-markdown-content .sl-heading-wrapper + .tour-examples {
+  margin-top: 1.25rem;
+}
+.sl-markdown-content .tour-examples a {
   display: block;
-  padding: 1rem 1.25rem;
+  padding: 0.75rem 1rem;
   border: 1px solid var(--sl-color-hairline-shade);
   border-radius: 0.5rem;
   text-decoration: none;
   color: var(--sl-color-text);
-  background: var(--sl-color-bg-nav);
-  margin-bottom: 1.5rem;
 }
-.sl-markdown-content .tour-examples-link:hover {
+.sl-markdown-content .tour-examples a:hover {
   border-color: var(--sl-color-text-accent);
 }
-.sl-markdown-content .tour-examples-link-title {
+.sl-markdown-content .tour-example-name {
   display: block;
   font-weight: 600;
-  font-size: var(--sl-text-lg);
-  color: var(--sl-color-text-accent);
+  color: var(--sl-color-white);
 }
-.sl-markdown-content .tour-examples-link-title::after {
-  content: " →";
-}
-.sl-markdown-content .tour-examples-link-text {
+.sl-markdown-content .tour-example-what {
   display: block;
-  margin-top: 0.25rem;
+  margin-top: 0.125rem;
   font-size: var(--sl-text-sm);
-  color: var(--sl-color-gray-2);
+  line-height: 1.4;
+  color: var(--sl-color-gray-3);
+}
+.sl-markdown-content .tour-examples-all {
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.sl-markdown-content .tour-examples-all:hover {
+  text-decoration: underline;
+}
+.sl-markdown-content .tour-examples-all::after {
+  content: " →";
 }

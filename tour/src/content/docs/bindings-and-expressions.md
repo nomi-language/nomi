@@ -560,9 +560,12 @@ signatures, and on the few bindings whose type the line itself doesn't show.
 
 ## See it in action
 
-<a class="tour-examples-link" href="/examples/?chapter=bindings-and-expressions">
-<span class="tour-examples-link-title">Examples that use Bindings &amp; Expressions</span>
-<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
-</a>
+<div class="tour-examples">
+<a href="/examples/roman-numerals/"><span class="tour-example-name">Roman Numerals</span><span class="tour-example-what">Write a number in Roman numerals.</span></a>
+<a href="/examples/square-root/"><span class="tour-example-name">Square Root</span><span class="tour-example-what">Find a square root without a built-in.</span></a>
+<a href="/examples/bob/"><span class="tour-example-name">Bob</span><span class="tour-example-what">Answer a remark the way a teenager would.</span></a>
+</div>
+
+<a class="tour-examples-all" href="/examples/?chapter=bindings-and-expressions">Every example that uses Bindings &amp; Expressions</a>
 
 [Functions & Lambdas](/functions-and-lambdas/) is next.

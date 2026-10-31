@@ -455,10 +455,13 @@ Spec: [Unreachable code](/spec/failure/#unreachable-code-unreachable),
 
 ## See it in action
 
-<a class="tour-examples-link" href="/examples/?chapter=functions-and-lambdas">
-<span class="tour-examples-link-title">Examples that use Functions &amp; Lambdas</span>
-<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
-</a>
+<div class="tour-examples">
+<a href="/examples/two-fer/"><span class="tour-example-name">Two-fer</span><span class="tour-example-what">Say &quot;you&quot; when no name is given.</span></a>
+<a href="/examples/etl/"><span class="tour-example-name">ETL</span><span class="tour-example-what">Turn a score table inside out.</span></a>
+<a href="/examples/anagram/"><span class="tour-example-name">Anagram</span><span class="tour-example-what">Pick out the anagrams of a word.</span></a>
+</div>
+
+<a class="tour-examples-all" href="/examples/?chapter=functions-and-lambdas">Every example that uses Functions &amp; Lambdas</a>
 
 [Pipes](/pipes/) is next. It shows how `|>` joins these calls into code that
 reads from top to bottom.

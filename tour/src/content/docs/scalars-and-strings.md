@@ -553,10 +553,13 @@ starts an escape, so the pattern's `\d` is written `\\d`.
 
 ## See it in action
 
-<a class="tour-examples-link" href="/examples/?chapter=scalars-and-strings">
-<span class="tour-examples-link-title">Examples that use Scalars &amp; Strings</span>
-<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
-</a>
+<div class="tour-examples">
+<a href="/examples/reverse-string/"><span class="tour-example-name">Reverse String</span><span class="tour-example-what">Reverse a string as a reader sees it.</span></a>
+<a href="/examples/micro-blog/"><span class="tour-example-name">Micro Blog</span><span class="tour-example-what">Cut a post to five characters, emoji and all.</span></a>
+<a href="/examples/line-up/"><span class="tour-example-name">Line Up</span><span class="tour-example-what">Write 1st, 2nd, 3rd and 11th.</span></a>
+</div>
+
+<a class="tour-examples-all" href="/examples/?chapter=scalars-and-strings">Every example that uses Scalars &amp; Strings</a>
 
 [Collections](/collections/) is next. It puts these values into lists, maps
 and sets.

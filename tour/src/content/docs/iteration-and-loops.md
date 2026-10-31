@@ -450,10 +450,13 @@ early costs little.
 
 ## See it in action
 
-<a class="tour-examples-link" href="/examples/?chapter=iteration-and-loops">
-<span class="tour-examples-link-title">Examples that use Iteration &amp; Loops</span>
-<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
-</a>
+<div class="tour-examples">
+<a href="/examples/pascals-triangle/"><span class="tour-example-name">Pascal's Triangle</span><span class="tour-example-what">Build each row from the one above.</span></a>
+<a href="/examples/flatten-array/"><span class="tour-example-name">Flatten Array</span><span class="tour-example-what">Flatten a nested array into one list.</span></a>
+<a href="/examples/killer-sudoku-helper/"><span class="tour-example-name">Killer Sudoku Helper</span><span class="tour-example-what">List every way to fill a cage.</span></a>
+</div>
+
+<a class="tour-examples-all" href="/examples/?chapter=iteration-and-loops">Every example that uses Iteration &amp; Loops</a>
 
 Next: [Structs, Enums, Distinct Types](/structs-enums-distinct/), where you
 declare your own data types.

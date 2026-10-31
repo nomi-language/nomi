@@ -890,10 +890,13 @@ binding or a function in the file. `Type.fn(value)`, `Iface.fn(value)` and
 
 ## See it in action
 
-<a class="tour-examples-link" href="/examples/?chapter=interfaces-and-dispatch">
-<span class="tour-examples-link-title">Examples that use Interfaces &amp; Dispatch</span>
-<span class="tour-examples-link-text">Exercises solved in Nomi, each a whole program with its tests, runnable in the page.</span>
-</a>
+<div class="tour-examples">
+<a href="/examples/clock/"><span class="tour-example-name">Clock</span><span class="tour-example-what">A time of day that wraps around.</span></a>
+<a href="/examples/rational-numbers/"><span class="tour-example-name">Rational Numbers</span><span class="tour-example-what">Fractions kept in lowest terms.</span></a>
+<a href="/examples/allergies/"><span class="tour-example-name">Allergies</span><span class="tour-example-what">Decode a score into allergens.</span></a>
+</div>
+
+<a class="tour-examples-all" href="/examples/?chapter=interfaces-and-dispatch">Every example that uses Interfaces &amp; Dispatch</a>
 
 [Modules & Imports](/modules-and-imports/) is next. It covers how a program
 is split across files.
