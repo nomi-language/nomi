@@ -115,25 +115,6 @@ fn main() {
 `,
 	},
 	{
-		name: "gapDerivedEquatableOverAFunctionField",
-		fix: "checker: `derive Equatable` on a struct with a function-typed field passes, and the " +
-			"derived `W.equal` calls `Equatable.equal` on the function field, which has no impl; " +
-			"the derive should be refused at the field as it is for other non-Equatable fields",
-		reason: "qualified call, Type.method: Equatable.equal",
-		noSkip: true,
-		src: `struct W {
-    f: (Int) -> Int
-}
-
-derive Equatable for W
-
-fn main() {
-    a = #W{f: fn x -> x}
-    dbg a == a
-}
-`,
-	},
-	{
 		name: "gapDottedDistinctParameterPattern",
 		fix: "builder: a parameter that destructures a dotted distinct type " +
 			"(`fn f(Civil.Days(n))`) declines at its call; destructuring the same value in the body " +

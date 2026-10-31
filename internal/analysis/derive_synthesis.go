@@ -2063,6 +2063,16 @@ func checkDeriveComponentTypes(fa *FileAnalysis, impls *ProjectImplIndex, typeNo
 		if te == nil {
 			return
 		}
+		if fn := functionTypeIn(te); fn != nil && noEqualityIface[ifaceName] {
+			// A function value has no equality, so no hash or order: a
+			// derived body would compare it.
+			errs = append(errs, TypeError{
+				Line: fieldPos.Line, Col: fieldPos.Col, File: fieldPos.File,
+				Message: fmt.Sprintf("no impl of `%s` for `%s` (required via `derive %s for %s`, field `%s`)",
+					ifaceName, fn.TypeString(), ifaceName, typeName, fieldName),
+			}.WithHint(fmt.Sprintf("a function value has no equality; write an `impl %s for %s` that leaves the field out", ifaceName, typeName)))
+			return
+		}
 		baseName := TypeExprBaseName(te)
 		if baseName == "" {
 			// Function/anonymous types — synthesizer doesn't recurse into
@@ -2183,6 +2193,35 @@ func checkDeriveComponentTypes(fa *FileAnalysis, impls *ProjectImplIndex, typeNo
 		}
 	}
 	return errs
+}
+
+// noEqualityIface is the derivable interfaces whose derived body compares
+// each component, so a component with no equality cannot have one.
+var noEqualityIface = map[string]bool{"Equatable": true, "Hashable": true, "Comparable": true}
+
+// functionTypeIn answers the first function type te is or holds, through
+// tuples, type arguments and a module qualifier, or nil.
+func functionTypeIn(te ast.TypeExpr) *ast.FuncType {
+	switch t := te.(type) {
+	case *ast.FuncType:
+		if t.Return != nil {
+			return t
+		}
+		for _, p := range t.Params {
+			if fn := functionTypeIn(p); fn != nil {
+				return fn
+			}
+		}
+	case *ast.GenericType:
+		for _, p := range t.Params {
+			if fn := functionTypeIn(p); fn != nil {
+				return fn
+			}
+		}
+	case *ast.QualifiedType:
+		return functionTypeIn(t.Member)
+	}
+	return nil
 }
 
 // typeArgs returns the type-argument list of a TypeExpr — non-empty for

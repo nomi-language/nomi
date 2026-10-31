@@ -1984,6 +1984,10 @@ A value that holds one, in a field, a tuple or record part, an element or a
 payload, has no equality either:
 `` `==` cannot compare `Feed`: it holds `Iter<Int>`, and an Iter has no equality; materialize it with `Iter.to_list` to compare its elements ``.
 A struct or enum with its own `impl Equatable` compares through it instead.
+The same holds for a `where T: Equatable`, `Hashable` or `Comparable` bound:
+a function, or a value with no impl of its own that holds one, does not meet it
+(`` (Int) -> Int does not implement Equatable (required by `where T:
+Equatable`) ``).
 
 #### Custom equality via `impl Equatable`
 
@@ -5731,7 +5735,11 @@ fn main() {
 - **Fields.** Each field's type must implement the interface, checked at the
   derive: ``no impl of `Equatable` for `User` (required via `derive Equatable
   for Wrapper`, field `id`)``. An interface-typed field is not checked there,
-  since its concrete type is known only at run time.
+  since its concrete type is known only at run time. A function has no
+  equality, so a field that is or holds one cannot take a derived
+  `Equatable`, `Hashable` or `Comparable`: ``no impl of `Equatable` for `(Int)
+  -> Int` (required via `derive Equatable for W`, field `f`)``, with the help
+  to write an impl that leaves the field out.
 - **With a hand-written impl.** A derive beside an impl of the same interface
   for the same type is the error `` `derive Equatable for P` conflicts with a
   hand-written `impl Equatable for P { ... }` block — a derived impl is

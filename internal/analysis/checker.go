@@ -10998,6 +10998,15 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 			return implements
 		}
 	}
+	// A function, an Iter or a handle to running state has no equality, and
+	// so no hash or order, nor does a value with no impl of its own that
+	// holds one (equality_domain.go).
+	switch iface.Name {
+	case "Equatable", "Hashable", "Comparable":
+		if _, none := c.noEqualityPart(concrete, map[Type]bool{}); none {
+			return false
+		}
+	}
 	concreteName := interfaceImplName(concrete)
 	if concreteName == "" {
 		return true

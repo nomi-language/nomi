@@ -492,6 +492,15 @@ func (c *checker) boundHelp(concrete Type, bound *InterfaceType) string {
 			}
 		}
 	}
+	switch bound.Name {
+	case "Equatable", "Hashable", "Comparable":
+		if part, none := c.noEqualityPart(concrete, map[Type]bool{}); none {
+			if part == resolveTypeVar(concrete) {
+				return fmt.Sprintf("%s has no equality", noEqualityWhat(part))
+			}
+			return fmt.Sprintf("`%s` holds `%s`, and %s has no equality", name, part, noEqualityWhat(part))
+		}
+	}
 	ownsType := programDeclares(concrete)
 	if !ownsType && IsStdlibKey(bound.Origin) {
 		origin, _ := nominalOrigin(resolveTypeVar(concrete))
