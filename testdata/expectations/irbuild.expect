@@ -5681,7 +5681,7 @@ T   default ran
 T   default ran
 T test result: ok. 4 passed, 0 failed
 T
-C internal/irbuild/testdata/io_files.nomi@cfd1cbfb8395b7fb
+C internal/irbuild/testdata/io_files.nomi@140234acbfe8806a
 E 0
 N 0
 H dd8356d4f779f2137b3891009fadf347eca97c9da12145fedc6cbda1478172f5
