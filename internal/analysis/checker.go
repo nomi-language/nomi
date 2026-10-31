@@ -1818,7 +1818,7 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 			}
 			// Opaque types may have private internals — outside callers
 			// can't reach the representation, so private wrapped types
-			// don't leak. See §14 *Visibility Consistency* relaxation.
+			// don't leak. See §14 *Visibility consistency* relaxation.
 			if c.symbolIsOpaque(n.Name) {
 				continue
 			}

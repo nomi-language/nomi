@@ -60,6 +60,10 @@ and passes it on (§39). Reach for `then` for a small step no named function
 covers; once the step has a name worth giving, write the function and call
 it.
 
+**Put the data first.** A function takes the value it works on as its first
+parameter, so a pipe can feed it: `Map.get(m, k)`, `String.trim(s)`,
+`Iter.map(xs, f)`. Options and callbacks come after it.
+
 **Inline or stacked is your choice, and `fmt` keeps it.** Write a pipe on one
 line and it stays inline; write it across several lines and it stays stacked,
 each `|>` aligned with the subject. `fmt` breaks an inline chain only when it
@@ -705,8 +709,8 @@ pattern's unneeded fields out (`#.Suspended{reason}`) rather than binding them.
 
 ### 8. Call style
 
-Every call is qualified by where its function is declared (spec §8 *Calling
-Convention*): a file-level function by its file (`io.print(x)`), an inherent
+Every call is qualified by where its function is declared (spec §8 *Calls and
+qualification*): a file-level function by its file (`io.print(x)`), an inherent
 function by its type (`String.trim(s)`), and an interface implementation
 function by its type, its interface or a bounded type parameter
 (`Int.to_string(n)`, `Display.to_string(x)`, `T.to_string(x)`). Where more

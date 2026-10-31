@@ -1410,7 +1410,7 @@ derive Debug for Pair`
 // derive collision*)
 // ---------------------------------------------------------------------------
 
-// TestDeriveCollidesWithManualImplErrors pins spec §12 *`derive` — Compile-time impl synthesis*: combining
+// TestDeriveCollidesWithManualImplErrors pins spec §12 *Derive*: combining
 // `@derive Iface` with a manual `impl Iface for T { fn ... }` block for the
 // same type must surface a compile error rather than silently dropping the
 // synthesized impl in favour of the manual one. The diagnostic must name
@@ -1503,7 +1503,7 @@ func synthFnBy(t *testing.T, src, fnName, ifaceName, typeName string) *ast.FuncD
 // Bool` whose TypeParams carry an implicit `T: Equatable` bound. Without
 // this bound, calling `Equatable.equal(#Box{value: #NoEqType{}}, ...)`
 // would fall through to a runtime "no impl found" error instead of a
-// compile-time type-check failure (spec §12 *`derive` — Compile-time impl synthesis*).
+// compile-time type-check failure (spec §12 *Derive*).
 func TestDeriveOnGenericStructAddsInterfaceBound(t *testing.T) {
 	src := `struct Box<T> { value: T }
 derive Equatable for Box<T>`

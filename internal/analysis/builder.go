@@ -5138,7 +5138,7 @@ func moduleScopeOfSym(sym *Symbol) *Scope {
 }
 
 // walkScopedBlock walks a block in a new scope nested in scope. Bindings
-// inside a block are scoped to that block (spec §8 *Block Expressions*): one in an `if` arm, an
+// inside a block are scoped to that block (spec §8 *Block expressions*): one in an `if` arm, an
 // `else` block or a bare `{ }` does not leak into the enclosing scope, so a
 // read after the block sees the outer binding and an inner binding nothing
 // reads is reported as never read.

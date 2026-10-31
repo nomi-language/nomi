@@ -594,9 +594,18 @@ summary record comes last:
 - A `"type":"file"` record is a failure that stopped a whole file from
   running, such as a type error: the text report's `FAIL <file>: <error>`
   line. It has no `line`.
+- A test that runs `subtests` counts one case per row it ran
+  (spec §17 *Subtests*). Its record carries its `cases` count, and a failed
+  one its `failed_cases`; the summary counts cases.
+- A test that cannot run counts one blocked test, whatever its rows.
 
 In json mode stdout carries only records: a test's output is in its record.
-The exit status is the same as in text mode.
+The exit status is the same as in text mode: nonzero when a test file fails
+to load, a case fails, or a case is blocked.
+
+`--line`, an editor's test lens and the debugger treat a test that runs
+`subtests` as one test. A breakpoint in a `subtests` body stops once per
+row, in a frame of its own.
 
 ### The test environment
 
@@ -622,7 +631,14 @@ wherever `nomi test` runs.
 `nomi build` refuses what `nomi run` would refuse, with the same text, and writes nothing: a front-end error, or an error at each piece of code the compiler cannot compile. It also refuses:
 
 - a file without `fn main`, which has nothing to build, unless it has an `export fn` and the target is `wasip1/wasm` (below);
-- a program with a `todo` or a `dbg` in any of its files, with one list of every `todo` (spec §11 *Unwritten Code*) and every `dbg` (spec §8 *Debugging pipes*), whether or not a run would reach it.
+- a program with a `todo` or a `dbg` in any of its files, whether or not a run would reach it (spec §11 *Unwritten code: `todo`* and spec §8 *`dbg`*). It prints one list of every `todo` and every `dbg`, in file and source order, under one header that counts them (`nomi build: 2 todos remain:`, or `1 todo and 2 dbgs remain:` with both). Each line is the position and the item: a `todo` with its reason, a `dbg` with its operand cut after 40 characters with `...`, and `|> dbg` for a pipe stage.
+
+```text
+nomi build: 1 todo and 2 dbgs remain:
+  main.nomi:2:5 todo "parse the header"
+  main.nomi:7:5 dbg total + 1000000000 + 2000000000 + 300000...
+  main.nomi:8:18 |> dbg
+```
 
 `--target`, or `GOOS`/`GOARCH` in the environment, picks the platform. `nomi-vm` comes from, in order:
 
@@ -669,7 +685,7 @@ A project with Go bindings is checked the same way, over the std calls it reache
 
 ### Compiled programs and `nomi-vm`
 
-`nomi build <file> --no-vm [-o <out>]` writes the compiled program alone (`<name>.nomic` in the working directory by default), for a `nomi-vm` that does not carry it, or for a reactor to load (spec §7 *Exported Functions*). It needs no Go toolchain and no `nomi-vm`, and the same file runs on every platform's `nomi-vm`.
+`nomi build <file> --no-vm [-o <out>]` writes the compiled program alone (`<name>.nomic` in the working directory by default), for a `nomi-vm` that does not carry it, or for a reactor to load ([Calling exported functions](#calling-exported-functions)). It needs no Go toolchain and no `nomi-vm`, and the same file runs on every platform's `nomi-vm`.
 
 - It records the program's exported functions, so a program with an `export fn` and no `fn main` builds too. `nomi-vm` and `nomi run` refuse to run such a program, with `` this program has no `fn main`; it is called through its exported functions ``, and exit 1.
 - It refuses what `nomi build` refuses, with the same text.
@@ -690,7 +706,7 @@ A `.nomic` file is a header followed by the program's image:
 
 `nomi build-vm [--target <goos>/<goarch>] [--compiler] [-o <out>]` writes a copy of the `nomi-vm` that `nomi build` appends programs to, with no program: `nomi-vm` by default, with `.exe` or `.wasm` as the target needs. It comes from where `nomi build` gets one, so a release needs no Go toolchain for it. For `js/wasm` it also writes the matching `wasm_exec.js` beside it. For `wasip1/wasm` it writes the command module.
 
-`nomi build-vm --reactor [--compiler] [-o <out>]` writes `nomi-vm-reactor` with no program instead (`nomi-vm-reactor.wasm` by default), which takes its program through `nomi_load` (spec §7 *Exported Functions*). It writes `nomi-wasi.js` and `nomi-wasi.d.ts` beside it, the JavaScript host that runs it in a browser or Node, creating the folder they go in if it does not exist. The reactor exists only for `wasip1/wasm`, so that is its target, and `--target` with any other value is a usage error.
+`nomi build-vm --reactor [--compiler] [-o <out>]` writes `nomi-vm-reactor` with no program instead (`nomi-vm-reactor.wasm` by default), which takes its program through `nomi_load` ([Calling exported functions](#calling-exported-functions)). It writes `nomi-wasi.js` and `nomi-wasi.d.ts` beside it, the JavaScript host that runs it in a browser or Node, creating the folder they go in if it does not exist. The reactor exists only for `wasip1/wasm`, so that is its target, and `--target` with any other value is a usage error.
 
 `nomi build-vm` takes no program file, and neither form takes `nomi build`'s `--no-vm`, `--web` or `--static`: a program with an `export fn` built with `nomi build --target wasip1/wasm` is already a reactor with that program inside it. `--compiler` writes the `nomi-vm` or reactor that links `std/compiler`'s hosts, which a compiled program importing `std/compiler` needs, and which needs Go to build.
 
@@ -782,6 +798,186 @@ The page needs a server, since a browser does not fetch modules from `file:` URL
 - Ctrl-C stops the server and removes the temporary directory. A project with Go bindings is served as `--web` builds it.
 
 The browser program takes no arguments, so a word after the file is a usage error. `--port`, `--open` and `--static` without `--web` are usage errors too, and so is `--watch` with `--web`, since `--web` already rebuilds on every change. Without `--web`, `nomi run` takes no flags but `--watch` ([`--watch`](#running-again-on-every-change---watch)), and every word after the file is the program's.
+
+### Calling exported functions
+
+A program with exported functions (spec §7 *Exported Functions*) needs no
+`fn main`. `nomi check` and `nomi test` treat it as any program. Exported functions are lowered whether
+or not `main` reaches them, so `nomi check` reports an exported body the VM
+cannot run as it reports one `main` reaches. `nomi run` of such a program with
+no `main` is the error `` <file> declares no `fn main`, so there is no program
+to run; its exported functions are called by a host, so build it for a page
+with `nomi build --web`, or as a WASI reactor with `nomi build --target
+wasip1/wasm` ``, and a plain `nomi build` gives the same error for `build`.
+`nomi build --web` and `nomi build --target wasip1/wasm` build it.
+
+**Calling from a page.** `nomi build --web` records each exported function in
+the program it builds, and `nomi.js` beside it loads the program once and
+calls the functions any number of times:
+
+```js
+import { load } from "./nomi.js";
+
+const nomi = await load("./app.wasm");
+let game = await nomi.call("new_game", "pipeline");
+game = await nomi.call("guess", game, "e");
+```
+
+`load(url, options)` starts the program in its own worker and runs its `main`
+first when it has one, so `main` can print or force `once` values; its output
+goes to `options.stdout` and `options.stderr` as `run()`'s does. It resolves
+when the functions can be called, and rejects with `main`'s failure when
+`main` fails. `call(name, ...args)` encodes the arguments as JSON, runs the
+function, and resolves with its decoded result. Calls run one at a time, in
+the order they are made, on the one program, so a `once` value an earlier
+call forced is not computed again. A call that traps, or whose argument its
+parameter's `FromJson` refuses, rejects with an `Error` whose message is the
+Nomi diagnostic (`` argument `game` of `guess(game: Game, letter: String):
+Game`: guesses: expected List<String>, got missing ``), and the next call runs
+normally; so does a call to a name the program does not export, whose error
+lists the exported names. `exports()` resolves with each exported function's
+name, parameters, result type and signature, and `close()` stops the worker.
+
+`nomi build --web` also writes `nomi.d.ts`, TypeScript declarations for
+`nomi.js` with a typed `call` overload for each exported function. A type
+maps as the JavaScript column of the table in spec §7 *Exported Functions*
+says; a struct or enum whose `ToJson` is derived
+becomes an interface or a union of its JSON shape, and a type whose impls are
+written by hand is `unknown`.
+
+**Calling from a WASI host.** `nomi build --target wasip1/wasm` writes one of
+two module shapes, chosen by the program, with no flag. Either carries its
+program in its own linear memory, so it needs no file access, no
+environment and no particular argv: a browser's WASI shim with no file
+system, or any runner that only calls its exports, runs it.
+
+- **No `export fn`: a command module.** It exports `_start`, which runs `main`
+  with WASI stdin, stdout and arguments, then exits.
+- **At least one `export fn`: a reactor.** It exports `_initialize`, which
+  the runner calls once (the WASI reactor convention), its `memory`, and a
+  generic call ABI over that memory:
+
+  | Export | Signature | Does |
+  |---|---|---|
+  | `nomi_alloc` | `(len: i32) -> i32` | reserves `len` bytes and returns a pointer the runner writes into |
+  | `nomi_call` | `(name_ptr, name_len, args_ptr, args_len: i32) -> i64` | calls the exported function named by the UTF-8 name with the JSON array of arguments; returns the result's pointer in the high 32 bits and its length in the low 32 bits |
+  | `nomi_free` | `(ptr, len: i32)` | releases a buffer from `nomi_alloc` or a result from `nomi_call` or `nomi_load` |
+  | `nomi_main` | `() -> i32` | runs `main` over WASI stdin, stdout and stderr and returns the exit status `nomi run` would exit with |
+  | `nomi_load` | `(ptr, len: i32) -> i64` | boots the compiled program (`.nomic`) at `ptr` in a reactor that has none, or with `len` 0 the program built into the module; returns its result as `nomi_call` does |
+
+The result is UTF-8 JSON: `{"ok": value}` on success, with `null` for a
+`Unit` result, and `{"error": "diagnostic"}` on a trap, a `FromJson` failure
+or an argument list that is not a JSON array of the right length. The module
+stays usable after an error. A name the program does not export is an error
+result naming the exported functions. `nomi_call` copies the name and the
+arguments before it runs anything, so the runner may free them as soon as it
+returns; a result stays where it is until `nomi_free` releases it.
+
+A runner in JavaScript, after instantiating the module with its WASI imports:
+
+```js
+wasi.initialize(instance);
+const x = instance.exports;
+const put = (text) => {
+  const bytes = new TextEncoder().encode(text);
+  const ptr = x.nomi_alloc(bytes.length);
+  new Uint8Array(x.memory.buffer, ptr, bytes.length).set(bytes);
+  return [ptr, bytes.length];
+};
+const [name, nameLen] = put("guess");
+const [args, argsLen] = put(JSON.stringify([game, "e"]));
+const packed = BigInt.asUintN(64, x.nomi_call(name, nameLen, args, argsLen));
+x.nomi_free(name, nameLen);
+x.nomi_free(args, argsLen);
+const ptr = Number(packed >> 32n), len = Number(packed & 0xffffffffn);
+const answer = JSON.parse(new TextDecoder().decode(new Uint8Array(x.memory.buffer, ptr, len)));
+x.nomi_free(ptr, len);
+```
+
+The program boots on the first `nomi_call` or `nomi_main`, and every later
+call runs on that booted program, so a `once` value an earlier call forced is
+not computed again. A boot that fails makes every `nomi_call` answer its
+error. `main` does not run unless the runner calls `nomi_main`, which it may
+do before, between or after calls; in a program with no `fn main` it writes
+`` this program has no `fn main`; it is called through its exported
+functions `` to stderr and returns 1. Calls run one at a time: the module is
+single-threaded, and tasks a call starts make progress only while some
+export is running.
+
+**Loading a program into a reactor.** A runner that runs many scripts can
+ship the reactor once and each script as a small `.nomic` file ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). `nomi build-vm --reactor` writes the
+reactor with no program of its own: the module a
+program with an `export fn` is embedded in, with its image area empty.
+The runner compiles it once, instantiates it for each script, calls
+`_initialize`, writes the whole `.nomic` file, header included, into a buffer
+from `nomi_alloc`, and calls `nomi_load` with it. `nomi_load` copies the
+bytes before it returns, boots the program, and answers like `nomi_call`:
+
+- `{"ok": ["add(a: Int, b: Int) -> Int", ...]}` on success: the program's
+  exported functions as `export fn` declares them, without `export fn`, in
+  declaration order. A program with only a `main` answers `{"ok": []}`.
+- `{"error": "..."}` when the bytes are not a `.nomic` file (`` the loaded
+  program: not a compiled Nomi program (.nomic) ``), are cut short or carry
+  bytes after the program, are in a program format this reactor does not
+  read (the text `nomi-vm` gives, [above](#compiled-programs-and-nomi-vm)), import `std/compiler` in a reactor
+  that does not link its hosts, hold neither a `fn main` nor an `export fn`,
+  or the program's `boot` fails.
+
+After a successful load, `nomi_call` and `nomi_main` work on the loaded
+program exactly as on an embedded one. A failed load leaves the reactor with
+no program, so the runner may load again. A reactor with no program answers
+`nomi_call` with `` {"error": "this reactor has no program yet: write a
+compiled program (.nomic) into memory from nomi_alloc and pass it to
+nomi_load first"} ``, and `nomi_main` writes that text to stderr and returns 1.
+
+One instance runs one program. A second `nomi_load` after a successful one
+is an error result, `` this reactor already loaded a program, and a reactor
+runs one program for its life. To run another, instantiate the module again
+``, and the loaded program keeps running. A booted program leaves state
+behind in the instance (its `once` values, the tasks it started, the memory
+it grew), and nothing can return an instance to the state `_initialize` left
+it in; instantiating the compiled module again gives a clean one cheaply,
+since the engine compiles a module once however many instances it makes. A
+reactor `nomi build` embedded a program in refuses `nomi_load` the same way:
+`` this reactor carries the program `nomi build` embedded in it, so it loads
+no other. Load programs into a reactor `nomi build-vm --reactor` writes,
+which carries none ``.
+
+`nomi_load` with a length of 0 loads nothing (`ptr` is not read). In a
+reactor `nomi build` embedded a program in, it boots that program, as the
+first `nomi_call` would, and answers as a load does: the exported functions'
+signatures, or the boot's error. A runner calls it to learn what it can call
+before it calls anything; calling it again answers the same. In a reactor
+with no program it is the error result `` this reactor has no program built
+in: pass it a compiled program (.nomic) ``, and the reactor stays ready for
+a load.
+
+`nomi build-vm --reactor` also writes `nomi-wasi.js` beside the reactor,
+with its TypeScript declarations in `nomi-wasi.d.ts`, and `nomi build
+--target wasip1/wasm` writes both beside a reactor it embeds a program in: the toolchain's
+JavaScript host for this ABI, an ES module that runs in browsers and in Node
+with no WASI library, as Go's `wasm_exec.js` is the host for `js/wasm`. It
+implements the WASI preview1 imports the reactor needs (no preopened
+directories; an import it does not know answers `ENOSYS`), and over the ABI
+above it offers `loadRuntime(reactor)`, which compiles the module once;
+`runtime.load(nomic)`, which instantiates it, calls `nomi_load`, and resolves
+to a program whose `exports` are the load's signatures and whose
+`call(name, ...args)` JSON-encodes the arguments, calls `nomi_call`, and
+resolves with `ok` or rejects with an `Error` carrying `error`; and
+`runtime.run(nomic, #{stdin, args, env})`, which loads into a fresh instance,
+calls `nomi_main`, and resolves with its exit status and output. Without
+`nomic`, `load()` and `run()` call `nomi_load` with length 0, so they use
+the program built into the module, and reject with that error result on a
+reactor that has none; a `.nomic` handed to a reactor with a program built
+in rejects with the refusal above. A WASI call
+is synchronous, so a sleeping task blocks the calling thread for its duration
+(with `Atomics.wait` where the thread may block, by spinning elsewhere).
+
+The reactor's exports are the same for every program: a program's own
+function names travel as data, in `nomi_call`'s name, rather than as
+per-function exports such as `guess(i32, i32) -> i32`. A project with Go
+bindings and an `export fn` gets a reactor of its own, with the bound Go
+packages linked in, which exports the same functions.
 
 ### A program's locale data
 
@@ -942,7 +1138,13 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 
 - Opinionated formatter: `nomi fmt [-w|-l|-d] <paths>`
 - Check without running: `nomi check`, which also reports, at its source, any code the program reaches that type-checks but cannot be compiled to run yet
-- Language server: `nomi-lsp` (diagnostics, hover, go-to-definition, completion, rename, code actions)
+- Language server: `nomi-lsp` (diagnostics, hover, go-to-definition, completion, rename, code actions). It reports each `todo` and `dbg` as a warning. Its quick fixes include:
+  - append `()` to a pipe stage that names a function without calling it;
+  - insert `then` before a lambda written as a pipe stage;
+  - insert `|> Display.to_string()` before a stage that takes a `String` when the piped value implements `Display`;
+  - add braces around a `case` arm whose body continues on the next line;
+  - put `|> Iter.take(todo)` before a terminal stage over an infinite iterator;
+  - write missing functions, fields and `case` arms, each filled with `todo`, so the result checks.
 - Debugger: `nomi dap`, a Debug Adapter Protocol server that editors start (VS Code's extension, Neovim's nvim-dap). It debugs `main` of a file, or a file's tests, or the one test `--line` would select, as `nomi run` and `nomi test` run them.
   - It offers line breakpoints (a breakpoint on a line with no statement lands on the next one that has one), step over, into and out, pause, the call stack, and each frame's locals by their Nomi names, shown as a tree whose lists page.
   - A callback's stack shows the operation that called it (`main`, then `Iter.map`, then the lambda), and a frame a tail call replaced is marked, since its caller is gone.

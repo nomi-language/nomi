@@ -12,7 +12,7 @@ does, and where something lives, is for grep and the code's own comments.
 
 **How the implementation is built.** [The engine and `nomi check`](#the-engine-and-nomi-check), [Front end](#front-end), [Keyword declarations and their inputs](#keyword-declarations-and-their-inputs), [Language server analysis](#language-server-analysis), [IR builder](#ir-builder), [VM](#vm), [Debugging and `nomi dap`](#debugging-and-nomi-dap), [rt](#rt), [Int: exact at any size](#int-exact-at-any-size), [Stdlib](#stdlib), [std and lib](#std-and-lib), [Host functions](#host-functions), [Why std uses `host` rather than `go`](#why-std-uses-host-rather-than-go), [Files](#files), [Locale data](#locale-data), [Collation](#collation), [Embedding](#embedding), [Go FFI wrapper](#go-ffi-wrapper), [Modules](#modules), [`nomi build`](#nomi-build), [REPL](#repl).
 
-**Formatter and syntax.** [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [Captures](#captures).
+**Formatter and syntax.** [Formatter: brace-bounded field constructs](#formatter-brace-bounded-field-constructs), [Formatter: fixed layouts](#formatter-fixed-layouts), [Formatter: one-line `if` and binding `else`](#formatter-one-line-if-and-binding-else), [Formatter: a line break after a literal's opening bracket](#formatter-a-line-break-after-a-literals-opening-bracket), [Formatter: filled literal lists](#formatter-filled-literal-lists), [Formatter: comparison and boolean operators](#formatter-comparison-and-boolean-operators), [Formatter: compound depth](#formatter-compound-depth), [Formatter: comments](#formatter-comments), [`or` patterns](#or-patterns), [Captures](#captures).
 
 **Testing, editors and the tour.** [Test harnesses](#test-harnesses), [Grammar checks](#grammar-checks), [Editor development setup](#editor-development-setup), [Tour internals](#tour-internals).
 
@@ -829,9 +829,9 @@ may break, and at the `{` of a construct kept multi-line, so `#A{a} + #B{`
 measures the same whether `#B{...}` was broken for width or kept broken from
 the source. Trailing comments are invisible to fits.
 
-A type keeps a multi-line shape when its fields span lines, the same rule as
-for `fn` bodies, so typing a brace, pressing enter and saving does not
-collapse the layout just made. Literals use Prettier's rule for objects
+A type keeps a multi-line shape when its fields span lines, as a `fn` body
+keeps one ([Formatter: fixed layouts](#formatter-fixed-layouts)), so typing a
+brace, pressing enter and saving does not collapse the layout just made. Literals use Prettier's rule for objects
 instead ([below](#formatter-a-line-break-after-a-literals-opening-bracket)),
 where deleting the one line break after the bracket joins the literal again.
 
@@ -843,6 +843,27 @@ broken for width would hug its literal on the next format, and the layout
 would not be stable. The same holds for an or-pattern written one
 alternative per line, the short form of a block of one statement (`if`,
 `else`), and a case arm's body below its `->`.
+
+## Formatter: fixed layouts
+
+Some layouts do not depend on width or on how the source was written:
+
+- A `fn` body is always written across lines, `fn add(x: Int, y: Int) -> Int`
+  then `x + y` on its own line, as gofmt, Prettier and rustfmt write one. An
+  empty body stays `{}`. This holds for top-level functions, impl functions
+  and interface defaults; an expression block such as `if c { x }` keeps its
+  one-line form (*Formatter: one-line `if` and binding `else`*).
+- A block of several statements puts each on its own line: `a = 1; b = 2`
+  becomes two lines.
+- A tail `return value` becomes `value`.
+- A spread of a range in a literal is written in parentheses,
+  `[0, ..(1..4)]`, so the two `..` do not run together.
+- A parameter pattern whose head names its type loses a redundant
+  annotation: `fn raw(Duration(x): Duration)` becomes `fn raw(Duration(x))`.
+  A head with nothing after it keeps its annotation, since `fn f(Label)`
+  would be a parameter with no name.
+- A `#!` line is kept as written, without trailing whitespace. A blank line
+  after it stays one blank line, and no blank line stays none.
 
 ## Formatter: one-line `if` and binding `else`
 

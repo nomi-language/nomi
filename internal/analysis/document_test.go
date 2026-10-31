@@ -379,7 +379,7 @@ func TestDocumentManager_CrossFileDiagnostics(t *testing.T) {
 // Project-root discovery walks upward from the file looking for nomi.toml
 // or main.nomi, falling back to the file's own directory. Until this
 // rule landed the LSP used the file's immediate parent unconditionally,
-// breaking spec §15 *Entry Point*'s nested-directory file-mode layouts.
+// breaking spec §15 *Entry point*'s nested-directory file-mode layouts.
 
 func TestFindProjectRoot_FindsMainNomiInParent(t *testing.T) {
 	tmp := t.TempDir()
