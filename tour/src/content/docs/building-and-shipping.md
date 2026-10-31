@@ -233,5 +233,5 @@ command-line program. The file holds the VM, so it is about 15 MB.
 
 If you are writing your own host for WebAssembly, you can call a Nomi
 module's functions without `nomi-wasi.js`. The
-[spec's Exported Functions section](/spec/functions/#exported-functions)
+[spec's Exported Functions section](/spec/functions-and-closures/#exported-functions)
 describes each function the module provides and the JSON it sends back.

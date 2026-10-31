@@ -112,21 +112,21 @@ func TestSpecPagesSplitTheSpec(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	page, ok := pages["interfaces.md"]
+	page, ok := pages["interfaces-implementations-and-derive.md"]
 	if !ok {
-		t.Fatal("no spec/interfaces.md for `## 13. Interfaces`")
+		t.Fatal("no spec/interfaces-implementations-and-derive.md for `## 12. Interfaces, implementations and derive`")
 	}
-	if !strings.HasPrefix(page, "---\ntitle: \"13. Interfaces\"\n") {
-		t.Errorf("interfaces.md's frontmatter does not title it `13. Interfaces`:\n%s", page[:min(len(page), 200)])
+	if !strings.HasPrefix(page, "---\ntitle: \"12. Interfaces, implementations and derive\"\n") {
+		t.Errorf("the page's frontmatter does not title it `12. Interfaces, implementations and derive`:\n%s", page[:min(len(page), 200)])
 	}
 	if strings.Contains(page, "\n### Implementations") || !strings.Contains(page, "\n## ") {
-		t.Errorf("interfaces.md's subheadings are not one level up")
+		t.Errorf("the page's subheadings are not one level up")
 	}
-	if !strings.Contains(pages["index.md"], "| 13 | [Interfaces](/spec/interfaces/) |") {
-		t.Errorf("the index does not list §13")
+	if !strings.Contains(pages["index.md"], "| 12 | [Interfaces, implementations and derive](/spec/interfaces-implementations-and-derive/) |") {
+		t.Errorf("the index does not list chapter 12")
 	}
-	if !strings.Contains(pages[sidebarFile], `"link": "/spec/interfaces/"`) {
-		t.Errorf("the sidebar does not list §13")
+	if !strings.Contains(pages[sidebarFile], `"link": "/spec/interfaces-implementations-and-derive/"`) {
+		t.Errorf("the sidebar does not list chapter 12")
 	}
 	spec := 0
 	for name, text := range pages {

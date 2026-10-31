@@ -572,7 +572,7 @@ fn first() -> Maybe<Int> {
 ### 5. Naming
 
 Types use `PascalCase`; functions, bindings and parameters use `snake_case`
-(spec §4). Don't add needless name suffixes: no `_basic`, `_simple`, `_v2` or
+(spec §2 *Naming Conventions*). Don't add needless name suffixes: no `_basic`, `_simple`, `_v2` or
 `_new` on a file, type or function unless a real counterpart exists to
 distinguish it from. A lone `foo_basic` with no `foo_advanced` is noise; call
 it `foo`.
@@ -704,7 +704,7 @@ pattern's unneeded fields out (`#.Suspended{reason}`) rather than binding them.
 
 ### 8. Call style
 
-Every call is qualified by where its function is declared (spec §7 *Calling
+Every call is qualified by where its function is declared (spec §8 *Calling
 Convention*): a file-level function by its file (`io.print(x)`), an inherent
 function by its type (`String.trim(s)`), and an interface implementation
 function by its type, its interface or a bounded type parameter
@@ -743,7 +743,7 @@ is the parallel shorthand for the Debug rendering and returns `Unit`. Use
 
 ### 9. Read a field with `.name`, not `fn x -> x.name`
 
-Where a function only reads a field, pass the field accessor (spec §8 *Field
+Where a function only reads a field, pass the field accessor (spec §7 *Field
 Accessors*). It says the one thing the lambda says, without a parameter name
 to invent:
 
@@ -774,7 +774,7 @@ what the parts are: `Iter.map(roster, fn #(name, _grade) -> name)`.
 ### 10. Pass a constructor, not `fn x -> Some(x)`
 
 Where a function only wraps its argument, pass the constructor itself (spec
-§8 *Constructors as Function Values*): a positional variant (`Some`, `Ok`,
+§7 *Constructors as Function Values*): a positional variant (`Some`, `Ok`,
 `Shape.Circle`) or a distinct type that wraps a value (`Id` for
 `type Id Int`). The lambda says the same thing with a parameter name to
 invent:
@@ -928,7 +928,7 @@ hand-written `impl Display` stay meaningful.
 ### 14. Leave out a struct literal's type name where the context names it
 
 `#{...}`, a struct literal with no type name after the `#`, builds the struct
-its position expects (spec §7 *Target-typed construction*), so where an
+its position expects (spec §4 *Target-typed construction*), so where an
 annotation, a parameter, a field or a return type already names the struct,
 write `#{...}` rather than `#Point{...}`:
 
@@ -1091,7 +1091,7 @@ from: 0)`). The shifts and `&&&` bind like `*`, so a shift count that is a sum
 or product takes parentheses: `byte >>> (7 - i) &&& 1`.
 
 A `Byte` constant is an integer literal where a `Byte` is expected
-(`b &&& 0x7F`, `bytes == [0x81, 0x00]`, spec §32 *Byte literals*), not
+(`b &&& 0x7F`, `bytes == [0x81, 0x00]`, spec §3 *Byte literals*), not
 `Int.to_byte(0x7F)!`.
 
 ## Patterns and conditions
@@ -1245,7 +1245,7 @@ a plain `not f(x)` otherwise. A capture's body cannot start with `not`; when
 ### 27. Pick the tool by what happens on failure
 
 **Writing a function that can fail.** When a function you write cannot give
-the answer asked for, decide by who could have known (spec §17 *Traps,
+the answer asked for, decide by who could have known (spec §11 *Traps,
 `Maybe` and `Result`*):
 
 - Return `Maybe` or `Result` when the answer depends on data the caller does
@@ -1498,7 +1498,7 @@ both values.
 ### 32. Boot builds the application value
 
 Build the application struct's `Context` field in `boot` from
-`Context.root()`, or derive a tighter one there (spec §27 *Scoped application
+`Context.root()`, or derive a tighter one there (spec §15 *Scoped application
 fields*):
 
 ```nomi

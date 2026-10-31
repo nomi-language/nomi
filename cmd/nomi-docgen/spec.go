@@ -13,9 +13,9 @@ package main
 // tour/src/content/docs skip them.
 //
 // A page's file name is its heading's text without the number, in
-// lowercase words joined by hyphens (`## 13. Interfaces` is
-// interfaces.md, served at /spec/interfaces/), so a link to a page lasts
-// when sections are renumbered. Headings keep their text, so their anchors
+// lowercase words joined by hyphens (`## 4. Types` is types.md, served
+// at /spec/types/), so a link to a page lasts when chapters are
+// renumbered. Headings keep their text, so their anchors
 // are the ones GitHub gives them, counted per page. A page's own heading
 // becomes its title and every subheading moves up one level.
 //
