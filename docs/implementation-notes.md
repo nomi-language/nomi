@@ -786,170 +786,134 @@ a new program. It is lexically scoped across inputs, as GHCi is.
 
 ## Formatter: brace-bounded field constructs
 
-The formatter renders anonymous struct types by width: short shapes stay flat
-(`#{name: String, age: Int}`), and long shapes break with a field per line,
-each trailing-commaed. The break decision happens at the anonymous struct
-itself, so a long parameter annotation breaks its own anonymous struct
-rather than just spilling the parameter list. The same rule applies to
-struct-shaped enum variant payloads (`HttpError {status: Int, ...}`) and to
-struct literals (`#Point{x: 3, y: 4}`, `#{x: 3, y: 4}`), since the surface
-syntax is identical. An anonymous struct nested inside another type
-expression also breaks at its own column: `#(String, #{long anon})`,
-`List<#{long anon}>` and `Map<String, List<#{long anon}>>` all keep the outer
-container inline. The one exception is an anonymous struct inside a function
-type's parameter list (`(#{long anon}) -> R`): the whole signature including
-`-> R` is fit-checked as one unit, so a too-long signature breaks at the
-parameter list, and the anonymous struct sits flat at the inner indent.
+What `nomi fmt` does to a program's layout, and which of the author's choices
+it keeps, is the style guide's
+[§2 *Let `nomi fmt` own the layout*](style.md#2-let-nomi-fmt-own-the-layout).
+These sections say why each rule is built the way it is.
+
+Four tests guard the formatter. `TestFormatKeepsMeaning` and its fuzz target
+hold every format to the program's meaning and to a second format changing
+nothing ([`nomi fmt` keeps meaning](#nomi-fmt-keeps-meaning)), and
+`TestKnownFormatGaps` pins each known break in `knownFormatGaps`
+(`vmhost/format_gaps_test.go`). `TestTrackedNomiFilesAreFormatted`
+(`internal/format`) fails for every tracked `.nomi` file that `nomi fmt`
+would change, except those in its `unformattedAllowed` list.
+`TestDocExamplesAreFormatted` (`vmhost`) does the same for every example in
+the tour, `docs/` and std's doc comments.
+
+Anonymous struct types, struct-shaped variant payloads and struct literals
+share one surface syntax, so they share one width rule. The break decision
+is made at the braces, not at the enclosing list, so a long parameter
+annotation breaks its own anonymous struct rather than spilling the
+parameter list, and `Map<String, List<#{...}>>` keeps the outer containers
+inline. The one exception is an anonymous struct inside a function type's
+parameter list (`(#{...}) -> R`): the whole signature including `-> R` is
+fit-checked as one unit, so a too-long signature breaks at the parameter
+list and the anonymous struct sits flat at the inner indent.
 
 Fits are tail-aware: every group's flat-or-broken decision counts the rest
-of the line that follows it. A struct literal whose flat form fits at its
-column but whose trailing siblings push the line past the width breaks,
-instead of staying flat and overflowing. The rest of the line ends at the
-first place it may break, and at the `{` of a construct kept multi-line
-(below), so `#A{a} + #B{` measures the same whether `#B{...}` was broken for
-width or kept broken from the source. Trailing comments are invisible to
-fits, so the formatter does not break code to make room for a comment; the
-comment can run past the width instead.
+of the line that follows it. The rest of the line ends at the first place it
+may break, and at the `{` of a construct kept multi-line, so `#A{a} + #B{`
+measures the same whether `#B{...}` was broken for width or kept broken from
+the source. Trailing comments are invisible to fits.
 
-Anonymous struct types and struct-shaped variant payloads keep a multi-line
-shape: if the source had fields on more than one line, the shape is kept
-even when it would fit flat. This is the same rule as for `fn` bodies:
-typing a brace, pressing enter and saving does not collapse the layout just
-made. Literals follow Prettier's rule for objects instead (below).
+A type keeps a multi-line shape when its fields span lines, the same rule as
+for `fn` bodies, so typing a brace, pressing enter and saving does not
+collapse the layout just made. Literals use Prettier's rule for objects
+instead ([below](#formatter-a-line-break-after-a-literals-opening-bracket)),
+where deleting the one line break after the bracket joins the literal again.
 
-The kept shape is local; it does not force the surrounding parameter list,
-argument list or literal to break, so a call can hug it (`f(#Point{` on one
-line). The exception is a surrounding argument or parameter list already
-written one element per line, its first element below its opening bracket:
-it stays that way when it holds an element that breaks whatever the width.
-Otherwise a list broken for width would hug its literal on the next format.
-The same holds for an or-pattern written one alternative per line, the short
-form of a block of one statement (`if`, `else`), and a case arm's body below
-its `->`.
+The kept shape is local, so a call can hug it (`f(#Point{`). The exception
+is a surrounding argument or parameter list already written one element per
+line, its first element below its opening bracket: it stays that way when it
+holds an element that breaks whatever the width. Without that, a list
+broken for width would hug its literal on the next format, and the layout
+would not be stable. The same holds for an or-pattern written one
+alternative per line, the short form of a block of one statement (`if`,
+`else`), and a case arm's body below its `->`.
 
 ## Formatter: one-line `if` and binding `else`
 
-A guard, a plain `if` with no `else` whose block is one statement with no
-comment, and a binding `else` whose block is one statement are written on
-one line when the whole statement fits the 100-column line, its indentation
-and the rest of the line counted. A form that holds a forced break (a
-`case`, a block of several statements, a stacked pipe) is never one line.
-
-A plain `if`/`else` with two one-statement branches has one more limit: its
-flat form must be at most 50 columns, whatever room the line has (rustfmt's
-`single_line_if_else_max_width`). An `else if` chain is always broken.
+A one-line guard or binding `else` is limited only by the 100-column line,
+its indentation and the rest of the line counted, so a run of guards reads
+as a run of one-line statements. A plain `if`/`else` with two branches has a
+second limit of 50 columns, as rustfmt's `single_line_if_else_max_width`
+does. A form that holds
+a forced break (a `case`, a block of several statements, a stacked pipe) is
+never one line.
 
 ## Formatter: a line break after a literal's opening bracket
 
-A list, vector, set, map, tuple or struct literal, and a list, vector, set,
-map or struct pattern, whose source has a line break between its opening
-bracket and its first element stays broken, one element per line, even when
-it would fit. It is Prettier's rule for objects, and the author joins the
-literal again by deleting that one line break. Only that break counts:
-`[1,\n 2]` and `#Point{x: 1,\n y: 2}` join when they fit. The parser records
-the opening bracket's line on each literal, and the formatter compares it
-with the line its first element starts on, so the rule needs no flag of its
-own. The broken form puts the first element on the line below the bracket,
-so the next format finds the same break and the layout is stable.
+This is Prettier's rule for objects: the author joins the literal again by
+deleting one line break. The parser records the opening bracket's line on
+each literal, and the formatter compares it with the line its first element
+starts on, so the rule needs no flag of its own. The broken form puts the
+first element on the line below the bracket, so the next format finds the
+same break and the layout is stable. A list with a spread, a pattern with
+`..`, and every other bracketed form (call arguments, parameter lists, type
+argument lists, pipes) are laid out by width.
 
-A list literal with a spread and a list, vector or set pattern with a `..`
-are laid out by width, and so is every other bracketed form (call
-arguments, parameter lists, type argument lists, pipes). A kept-broken
-literal is local, so a call hugs it (`f([` on one line).
-
-A kept-broken list, vector or set whose elements are all number literals is
-filled (below), broken even when it fits. A list of anything else, strings
-included, is written one element per line, so a board written one row per
-line keeps one row per line.
-
-A lambda body in braces whose first statement starts on a line below the
-`{` stays a block, each statement on its own line, however short; this is
-the same Prettier rule. A braced body whose contents start on the `{` line
-(`fn x -> { x + 1 }`) and a bare body (`fn x -> x + 1`) are laid out by
-width, one expression going on the parameters' line without braces when it
-fits. When it does not fit, the formatter writes the body as a braced block
-below the parameters, as rustfmt writes a closure, wherever the lambda
-stands. An `if` that holds `break`, `continue` or `return` always goes
-there, broken. The parser builds the same tree for `fn x -> { e }` and
-`fn x -> e` and records only the `{` line and the first statement's line,
-so the braces the formatter adds stay on later runs, even after the body
-shrinks to fit; delete the line break after the `{` to let it go back. A
-block as a call's last argument hugs its `)` (`})`).
+A lambda body in braces follows the same rule. The parser builds the same
+tree for `fn x -> { e }` and `fn x -> e` and records only the `{` line and
+the first statement's line, so the braces the formatter adds stay on later
+runs, even after the body shrinks to fit. A body that does not fit goes
+below the parameters as a braced block, as rustfmt writes a closure,
+wherever the lambda stands.
 
 ## Formatter: filled literal lists
 
-A list, vector or set literal too wide for its line breaks after its opening
-bracket. When every element is a number literal (alone, after a unary `-`,
-or in parentheses the formatter drops), the formatter then fills: it packs
-as many elements on each line as fit, each followed by `,` (the last one
-too), and puts the closing bracket on a line of its own. Any other element
-keeps one element per line: a string, codepoint or boolean (a list of those
-is usually read one element at a time, as messages or the rows of a grid),
-a name, a variant, a call, a compound literal or a lambda. So does a spread,
-a comment anywhere in the list, and every map literal. The packing is
-greedy, measured in display columns, with no alignment into columns; an
-element wider than a line takes a line of its own. It is decided when the
-list renders, from the indent its elements start at, so it depends only on
-the syntax tree, the list's position and whether the source breaks after
-the opening bracket. The derive and impl conformance lists pack their
-entries the same way.
+Only lists of number literals (alone, after a unary `-`, or in parentheses
+the formatter drops) are filled. Strings, codepoints and booleans are not,
+since a list of those is usually read one element at a time, as messages or
+the rows of a grid. The packing is greedy, measured in display columns, with
+no alignment into columns, and it is decided when the list renders, from the
+indent its elements start at. It therefore depends only on the syntax tree,
+the list's position and whether the source breaks after the opening bracket.
+The derive and impl conformance lists pack their entries the same way.
 
 ## Formatter: comparison and boolean operators
 
-A comparison (`==`, `!=`, `<`, `<=`, `>`, `>=`), `and` or `or` may start a
-continuation line: its group breaks before the operator, the right operand
-one indent in. The renderer breaks the outermost group first, so a long
-comparison breaks before its operator before it breaks inside a call on
-either side. A chain of the same `and` or `or` is one group, so a chain that
-breaks puts each operator on its own line. The operator stays on the line,
-with no group, when either operand already spans lines (a lambda's block:
-`}) == 3`), when the left operand is a pipeline (its last stage is what the
-operator follows), or when the right operand is a bracketed literal, which
-breaks inside its brackets (`== [`).
+A comparison, `and` or `or` gets a group that breaks before the operator,
+the right operand one indent in. The renderer breaks the outermost group
+first, so a long comparison breaks before its operator before it breaks
+inside a call on either side. A chain of the same `and` or `or` is one
+group, so a chain that breaks puts each operator on its own line. No group
+is made when either operand already spans lines, when the left operand is a
+pipeline (its last stage is what the operator follows), or when the right
+operand is a bracketed literal, which breaks inside its brackets.
 
 ## Formatter: compound depth
 
-A list, vector, set, map or struct literal, or a list, vector, map or struct
-pattern, three compound levels deep breaks one element per line even when it
-fits, since three levels of brackets on one line are hard to match up. Each
-of those literals and patterns adds a level. A call (`Ok(...)`), an enum
-pattern's payload, a tuple, an `as` or `or` pattern and parentheses add none
-but pass their contents' depth through, so `[#("a", #[#[0, 1]])]` is three
-deep. Only the literal or pattern that reaches the depth breaks for it: its
-elements are laid out on their own merits, so `[#R{p: #P{x: 0, y: 0}, n: 1}]`
-breaks the list and keeps `#R{p: #P{x: 0, y: 0}, n: 1}` on one line inside
-it.
+Each list, vector, set, map or struct literal or pattern adds a level. A
+call, an enum pattern's payload, a tuple, an `as` or `or` pattern and
+parentheses add none but pass their contents' depth through. Only the
+literal or pattern that reaches three levels breaks for it; its elements are
+laid out on their own merits, so a nested literal one level down can stay on
+one line inside it.
 
 ## Formatter: comments
 
-A comment inside a bracketed, comma-separated list belongs to one of its
-items: a comment on its own line, or after the opening bracket, goes above
-the next item; one ending the line of an item or its comma goes after that
-item's comma; one on its own line after the last item goes below it. The
-parser places them as it reads each list, so every list form keeps them the
-same way. The formatter writes a list holding a comment one item per line,
-each comment where it was, with no trailing comma where the list's syntax
-takes none (a lambda's parameters, type arguments and parameters, a tuple
-or variant pattern, a list ending in a spread, a call with one argument).
-Parentheses around an expression holding a comment stay, the comment inside
-them. A lambda header whose only comments each end the line of a parameter
-other than the last keeps its own layout, the first parameter on the `fn`
-line.
+The parser places a comment inside a bracketed, comma-separated list on one
+of its items as it reads the list, so every list form keeps comments the
+same way. A list holding a comment is written one item per line with no
+trailing comma where its syntax takes none (a lambda's parameters, type
+arguments and parameters, a tuple or variant pattern, a list ending in a
+spread, a call with one argument). Parentheses around an expression holding
+a comment stay, the comment inside them. A lambda header whose only comments
+each end the line of a parameter other than the last keeps its own layout.
 
 Most other comments are trivia on the construct they sit in: a statement's
 leading and trailing comments, the comments before a closing `}`, a struct
 field's leading comments. A comment anywhere else (after a `with`
 statement's `=`, after a spread's `..`, inside the parentheses around a
-pattern) has no slot of its own. The parser gives it to the nearest node:
-inside the innermost node whose extent contains it, after the last node that
-ends before it, else before the first node that starts after it. The
-formatter writes a comment before a node on the line above it when the node
-starts a line, and otherwise at the end of the line. A comment after a node
-goes at the end of the line the node ends on. A comment that cannot end its
-line, because the line already ends in a comment or in an opening bracket or
-`|`, goes on a line of its own above the next line of code, where it reads
-back as the next item's comment. So `with App.logger = // why` then `Silent`
-becomes `with App.logger = Silent // why`.
+pattern) has no slot of its own, and the parser gives it to the nearest
+node: inside the innermost node whose extent contains it, after the last
+node that ends before it, else before the first node that starts after it.
+The formatter writes a comment before a node on the line above it when the
+node starts a line, and otherwise at the end of the line. A comment that
+cannot end its line, because the line already ends in a comment or in an
+opening bracket or `|`, goes on a line of its own above the next line of
+code, where it reads back as the next item's comment.
 
 ## `or` patterns
 

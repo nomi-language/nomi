@@ -4,7 +4,7 @@ Style guidelines for hand-written Nomi (`.nomi`): examples, the stdlib
 (`std/`) and `tests/`. `nomi fmt -w` owns *layout* (indentation, line
 breaks, spacing, import grouping): code is indented 4 spaces per level and
 lines break at 100 columns. This guide owns *idiom*, which construct to reach
-for. Run `fmt` after editing a `.nomi` file. Where a rule below is one
+for. Run `fmt` after editing a `.nomi` file (§2). Where a rule below is one
 `fmt` applies for you, the guide says so, so that you know not to fight it.
 
 The [specification](spec.md) says what the language does. A reference
@@ -189,28 +189,32 @@ input
 }
 ```
 
-### 2. Blank lines between statements
+### 2. Let `nomi fmt` own the layout
 
-`fmt` sets a statement that spans more than one line apart from its
-neighbours: a blank line goes before it, unless it opens its block, and after
-it, unless it closes its block. A block's final expression counts as a
-statement. Whether a statement spans lines is what `fmt` renders at the
-block's indent and the 100-column width, so a call that fits on one line in a
-shallow block may break, and be set apart, in a deeper one. A `case`, a nested
-block, a triple-quoted string and a list, vector, set, map, tuple or struct
-literal you break after its opening bracket always span lines: `fmt` keeps such
-a literal one element per line (a list of numbers filled several to a line)
-even when it would fit on one, so write a grid of rows one row per line and it
-stays a grid. Delete the line break after the bracket to let `fmt` join a
-literal that fits. The rule holds
-in every block: function, lambda, test and `case` arm bodies and `if`/`else`
-branches. A pipe statement is no exception: a stacked pipeline, or one `fmt`
-breaks because it does not fit, is set apart, and one that fits on its line,
-such as `a = c |> Int.to_string() |> String.pad_start(5)`, sits with its
-neighbours. A binding `else` block is measured by its first line: a guard
-whose `Some(n) = String.to_int(word) else {` fits on one line sits with its
-neighbours however its block breaks, so a run of guards reads as one step. A
-binding `else` with arms is laid out as a `case`, and is set apart like one.
+`nomi fmt` gives every program one layout, and it has no options. Run
+`nomi fmt -w <paths>` to rewrite files in place, `nomi fmt -l <paths>` to list
+the files it would change, and `nomi fmt -d <paths>` to see the diff.
+`nomi-lsp` formats a document when the editor asks, so an editor set to format
+on save gives the same layout. Don't line code up by hand or fight a break
+`fmt` chose. It keeps the few layout choices of yours that this rule names,
+and decides the rest from the syntax and the 100-column width.
+
+**Blank lines between statements.** `fmt` sets a statement that spans more than
+one line apart from its neighbours: a blank line goes before it, unless it
+opens its block, and after it, unless it closes its block. A block's final
+expression counts as a statement. Whether a statement spans lines is what `fmt`
+renders at the block's indent and the 100-column width, so a call that fits on
+one line in a shallow block may break, and be set apart, in a deeper one. A
+`case`, a nested block, a triple-quoted string and a literal you break after
+its opening bracket (below) always span lines. The rule holds in every block:
+function, lambda, test and `case` arm bodies and `if`/`else` branches. A pipe
+statement is no exception: a stacked pipeline, or one `fmt` breaks because it
+does not fit, is set apart, and one that fits on its line, such as `a = c |>
+Int.to_string() |> String.pad_start(5)`, sits with its neighbours. A binding
+`else` block is measured by its first line: a guard whose `Some(n) =
+String.to_int(word) else {` fits on one line sits with its neighbours however
+its block breaks, so a run of guards reads as one step. A binding `else` with
+arms is laid out as a `case`, and is set apart like one.
 
 `fmt` also puts a blank line after a block's imports. One-line statements sit
 together; `fmt` keeps a single blank line you write between them, so use one to
@@ -242,28 +246,29 @@ s
 |> io.print() // expect: [2, 4, 6]
 ```
 
-A guard, an `if` with no `else` whose block is one statement
-(`if n < 0 { return 0 }`), goes on one line when the whole statement fits the
-100 columns at its indent, and so does a binding `else` whose block is one
-statement (`Some(n) = String.to_int(word) else { return None }`). A run of
-guards then stays a run of one-line statements. `fmt` measures the line as it
-writes it, so the same guard may break inside a deeper block. An `if`/`else`
-whose branches are single expressions goes on one line only when it is at
-most 50 columns. In each case `fmt`
-joins one written across lines when it fits, and breaks one that does not.
+**One-line `if` and binding `else`.** A guard, an `if` with no `else` whose
+block is one statement (`if n < 0 { return 0 }`), goes on one line when the
+whole statement fits the 100 columns at its indent, and so does a binding
+`else` whose block is one statement (`Some(n) = String.to_int(word) else {
+return None }`). A run of guards then stays a run of one-line statements. `fmt`
+measures the line as it writes it, so the same guard may break inside a deeper
+block. An `if`/`else` whose branches are single expressions goes on one line
+only when it is at most 50 columns, and an `else if` chain is always broken. In
+each case `fmt` joins one written across lines when it fits, and breaks one
+that does not.
 
-A single-expression lambda whose body is an `if` containing `break`,
-`continue` or `return` goes below the lambda header in braces. A
-value-producing conditional lambda stays inline when it fits; when it does
-not, its body goes below the header in braces too, and a call it ends closes
-with `})`. A lambda body written in braces with its contents on the lines
-below the `{` stays that way, even when it would fit on one line; write
-`fn x -> x + 1`, or `fn x -> { x + 1 }` on one line, to let `fmt` put a short
-body on the header's line.
+**Lambda bodies.** A single-expression lambda whose body is an `if` containing
+`break`, `continue` or `return` goes below the lambda header in braces. A
+value-producing conditional lambda stays inline when it fits; when it does not,
+its body goes below the header in braces too, and a call it ends closes with
+`})`. A lambda body written in braces with its contents on the lines below the
+`{` stays that way, even when it would fit on one line; write `fn x -> x + 1`,
+or `fn x -> { x + 1 }` on one line, to let `fmt` put a short body on the
+header's line.
 
-`fmt` lays out the arms of a `case` together, in one of two ways. When every
-arm fits on one line as `pattern -> body` and no arm's body is a block, the
-arms sit on consecutive lines:
+**`case` arms.** `fmt` lays out the arms of a `case` together, in one of two
+ways. When every arm fits on one line as `pattern -> body` and no arm's body is
+a block, the arms sit on consecutive lines:
 
 ```nomi
 fn label(n: Int) -> String {
@@ -297,8 +302,9 @@ fn describe(result: Result<Int, String>) -> String {
 In both layouts `fmt` ignores the blank lines the source put between arms, and
 a comment stays directly above its arm.
 
-A multi-line call has a trailing comma after its last argument when it has
-more than one argument, and none when it has one. `fmt` applies this.
+**Trailing commas.** A multi-line call has a trailing comma after its last
+argument when it has more than one argument, and none when it has one. `fmt`
+applies this.
 
 **Declarations inside `impl` and `interface` blocks** follow the same rule as
 top-level declarations: `fmt` puts a blank line between items that have bodies,
@@ -328,6 +334,116 @@ pub typealias Span #{start: Int, end: Int, line: Int}
 Declarations with bodies get a blank line between them. A bodyless declaration
 with a doc comment also stands apart, so the comment visibly belongs to that one
 declaration.
+
+**Struct literals and anonymous struct types.** `fmt` keeps a short struct
+literal, anonymous struct type or struct-shaped enum variant on one line and
+breaks a long one with one field per line, each followed by a comma. It breaks
+at the braces themselves, so a long anonymous struct in a parameter, or inside
+`List<...>` or a tuple type, breaks inside its own braces and the type around
+it stays on its line. It counts the rest of the line too: a literal that fits
+but is followed by code that pushes the line past 100 columns breaks. An
+anonymous struct type or variant whose fields you wrote on more than one line
+keeps one field per line even when it would fit:
+
+```nomi
+fn greet(person: #{
+    name: String,
+    age: Int,
+}) -> String {
+    person.name
+}
+```
+
+A struct literal follows the next rule instead.
+
+**A line break after a literal's opening bracket.** A list, vector, set, map,
+tuple or struct literal, or a list, vector, set, map or struct pattern, that
+you break right after its opening bracket stays broken, one element per line,
+even when it would fit. Only that break counts. `#Point{x: 3,` with `y: 4}` on
+the next line joins into one line, and `#Point{` with the fields on the lines
+below stays broken:
+
+```nomi
+a = #Point{x: 3, y: 4}
+
+b = #Point{
+    x: 3,
+    y: 4,
+}
+```
+
+Delete the line break after the bracket to let `fmt` join a literal that fits.
+A list with a spread (`[0, ..xs]`) and a pattern with `..` are laid out by
+width alone. A literal kept broken does not break the call around it, so
+`draw([` stays on one line. A list of strings, or of anything other than
+numbers, stays one element per line, so a grid written one row per line stays
+a grid.
+
+**Lists of numbers are filled.** When a list, vector or set whose elements are
+all number literals breaks, `fmt` packs as many elements on each line as fit,
+each followed by a comma, and puts the closing bracket on its own line. It
+does this for a list too wide for its line and for one you broke after its
+opening bracket. A list holding anything else (a string, a name, a call, a
+nested literal), a spread or a comment is written one element per line, and so
+is every map:
+
+```nomi
+primes = [
+    2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97,
+    101, 103,
+]
+```
+
+**Long comparisons and boolean chains.** When a comparison (`==`, `!=`, `<`,
+`<=`, `>`, `>=`), `and` or `or` does not fit, `fmt` breaks before the operator
+and indents the right side one level. It breaks there before it breaks inside
+a call on either side. A chain of one operator breaks at every operator, so
+each `and` starts its own line:
+
+```nomi
+ok = first_condition_holds(alpha, beta)
+    and second_condition_holds(gamma, delta)
+    and third_holds(epsilon)
+```
+
+The operator stays on the line when an operand already spans lines
+(`}) == 3`), when the left side is a pipeline, and when the right side is a
+bracketed literal, which breaks inside its brackets (`== [`). Arithmetic
+operators never start a line, so a long `a + b` breaks inside a call instead.
+
+**Three levels of brackets.** A list, vector, set, map or struct literal, or a
+list, vector, map or struct pattern, that holds two more such levels breaks one
+element per line even when it fits, since three levels of brackets on one line
+are hard to match up. A call, a tuple, an enum payload and parentheses add no
+level of their own, so `[#("a", #[#[0, 1]])]` counts as three. Only the
+outermost of the three breaks; its elements are laid out on their own:
+
+```nomi
+rows = [
+    #Row{at: #Point{x: 0, y: 0}, n: 1},
+]
+```
+
+**Comments.** In a bracketed list (arguments, parameters, a literal's
+elements), a comment belongs to an item. One on its own line goes above the
+next item, and one at the end of an item's line goes after that item's comma.
+A list that holds a comment is written one item per line, each comment where
+you put it:
+
+```nomi
+total = sum(
+    a, // first
+    b,
+    c,
+)
+```
+
+Elsewhere a comment stays with the code beside it: at the end of its line, or
+on its own line above the code below it. A comment at a place that cannot end
+a line moves to the nearest place that can, so `with App.logger = // why`
+followed by `Silent` becomes `with App.logger = Silent // why`. `fmt` never
+breaks code to make room for a comment, so a trailing comment may run past
+100 columns.
 
 ### 3. Order declarations in a file
 

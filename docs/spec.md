@@ -1921,7 +1921,7 @@ typealias Point #{x: Int, y: Int} // a name for the shape
 
 A function parameter typed `#{name: String, age: Int}` accepts any anonymous struct value with those fields and types — field order at the call site doesn't matter. Error messages and hover render the type in the order it was declared at its source site, so two equivalent shapes can render differently; that's intentional. Nominal struct values (declared with the `struct` keyword) do *not* coerce — they're nominal.
 
-`nomi fmt` keeps a short anonymous struct type or struct literal on one line and breaks a long one with a field per line. It keeps an anonymous struct type you wrote across lines that way, and a struct literal broken after its `{`; the layout rules are in [`implementation-notes.md`](implementation-notes.md#formatter-brace-bounded-field-constructs).
+`nomi fmt` keeps a short anonymous struct type or struct literal on one line and breaks a long one with a field per line. It keeps an anonymous struct type you wrote across lines that way, and a struct literal broken after its `{`; the layout rules are in [`docs/style.md`](style.md#2-let-nomi-fmt-own-the-layout).
 
 **No width subtyping.** A function parameter typed `#{x: Int, y: Int}` accepts only values with *exactly* that shape: not anon structs with additional fields, and not nominal structs that happen to have matching fields. Width is part of the type's identity.
 
