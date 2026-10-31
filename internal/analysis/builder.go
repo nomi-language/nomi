@@ -4195,12 +4195,25 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			//     which lands in the synth band) have no user-visible
 			//     position to report at. A local declaration of a prelude
 			//     name is diagnosed at its own site by checkReservedTypeName.
-			//   - An import colliding with another IMPORT is left exactly as
-			//     it was. `import std/maybe.{Maybe}` beside the prelude's own
+			//   - An import colliding with another IMPORT is left to the check
+			//     above. `import std/maybe.{Maybe}` beside the prelude's own
 			//     injected `Maybe` is the explicit-is-better idiom, not an
-			//     error, and stdlib files must write it. Import-vs-import
-			//     precedence is a separate open question; this check does not
-			//     touch it.
+			//     error, and stdlib files must write it.
+			// Two user-written imports that bind one name to two different
+			// declarations are an error (spec §14 *Imports*): the first keeps
+			// the name. Binding the same declaration twice is left to the
+			// unused-import check.
+			if prior := scope.LookupLocal(bindName); prior != nil && real != nil && symbolCameFromImport(prior) &&
+				!IsSynthesizedLine(sym.Pos.Line) && !IsSynthesizedLine(prior.Pos.Line) &&
+				prior.Resolved != nil && importTarget(prior) != importTarget(real) {
+				b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
+					Line:    nameNode.LineNum(),
+					Col:     b.nodeCol(nameNode),
+					Message: fmt.Sprintf("'%s' is already imported on line %d from another file; two imports cannot bind one name", bindName, prior.Pos.Line),
+				}.Spanning(nameNode).WithHint(fmt.Sprintf("import one of them under another name, as in `%s as %s`", origName, otherName(origName))))
+				b.define(sym.Pos, sym)
+				continue
+			}
 			if b.importMayTakeScopeSlot(scope, bindName, sym.Pos) {
 				scope.Define(sym)
 			}

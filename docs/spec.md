@@ -6221,8 +6221,7 @@ The rules:
 - There is no glob import (`import path.*`).
 - Standard library files start with `std/`: `import std/io`. `std` alone names a module, not a file. `import std` is the error `` `std` is a module, not a file; an import names a file in it ``, whose hint suggests `std/io`, and `import std.io` is the same error with the hint ``did you mean `import std/io`?``.
 
-<!-- OPEN: the spec says two imports that bind the same name are an error, but `import { a.Thing  b.Thing }` reports only that one of them is unused (internal/analysis/builder.go calls import-versus-import precedence an open question). -->
-Two imports that bind the same name are an error.
+Two imports that bind one name to two declarations are an error at the second: `import a.{Thing}` then `import b.{Thing}` is `'Thing' is already imported on line 1 from another file; two imports cannot bind one name`, with the hint to import one under another name (`Thing as OtherThing`). Importing the same declaration twice is an unused import.
 
 A top-level declaration may not share a name with an imported name: `import other.helper` beside `fn helper` is `'helper' is already defined in this scope as a function`. Alias the import to keep both.
 
