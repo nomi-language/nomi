@@ -108,7 +108,9 @@ call is a partial application: `at_least_zero = &Int.max(&1, 0)` keeps
 `Int.max`'s parameter types, so it needs no annotation. Write a lambda when
 the body takes more than one step or needs names.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - The body after `&` is one operand, so `&f(&1) + 1` adds 1 to a capture.
   The function of the sum is `&(f(&1) + 1)`.
 - Captures don't nest: `&f(&1, &g(&1))` is an error that asks for the inner
@@ -135,7 +137,8 @@ fn main() {
 
 Spec: [Captures](/spec/functions-and-closures/#captures),
 [Parameters and their types](/spec/functions-and-closures/#parameters-and-their-types).
-:::
+
+</div>
 
 ## No function overloads
 
@@ -214,7 +217,9 @@ Passed to a function such as `Iter.map`, `greet` still fills `greeting` from
 its default: `["Ada", "Lin"] |> Iter.map(greet)` greets each name with
 `"Hello"`.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A default runs on each call that leaves its argument out, after the
   written arguments. It may read earlier parameters:
   `fn area(width: Int, height: Int = width)`.
@@ -228,7 +233,8 @@ its default: `["Ada", "Lin"] |> Iter.map(greet)` greets each name with
   to return from.
 
 Spec: [Default Arguments](/spec/functions-and-closures/#default-arguments).
-:::
+
+</div>
 
 ## Named arguments
 
@@ -256,7 +262,9 @@ in any order. When you mix the two kinds, positional arguments come first.
 Names help most with defaults. The second call sets `timeout` and keeps the
 default `port` without writing it.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - Naming a parameter that already has a value, by position or by an
   earlier name, is `parameter 'port' already has a value`.
 - Only a declared function, or a lambda or partial application bound to a
@@ -265,7 +273,8 @@ default `port` without writing it.
 - A variant's payload is positional: `Some(value: 1)` is an error.
 
 Spec: [Named Arguments](/spec/functions-and-closures/#named-arguments).
-:::
+
+</div>
 
 ## Destructuring parameters
 
@@ -315,7 +324,9 @@ When the pattern names a type, as `Dur(a)` and `#Point{x, y}` do, you don't
 write the type again. A tuple or an anonymous struct pattern names no type,
 so it needs one, as in `#(a, b): #(Int, Int)`.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A pattern that can fail is
   ``refutable pattern in parameter; bind the parameter and use a `case` in the body``.
   That covers literals, a variant of an enum with more than one, and any
@@ -325,7 +336,8 @@ so it needs one, as in `#(a, b): #(Int, Int)`.
 - Lambdas take the same patterns: `fn #(_, n) -> n`.
 
 Spec: [Parameter Destructuring](/spec/functions-and-closures/#parameter-destructuring).
-:::
+
+</div>
 
 ## Trailing callbacks
 
@@ -425,7 +437,9 @@ When the guarantee is that one call succeeds, a
 call: `Date.new(2024, 1, 1)!`. Keep `unreachable` for a reason the reader cannot see
 from the call, like the one above.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - The reason is required and is a plain string literal. A bare
   `unreachable` is `` `unreachable` needs a reason ``.
 - It counts as an exit: a statement after it is
@@ -436,7 +450,8 @@ from the call, like the one above.
 
 Spec: [Unreachable code](/spec/failure/#unreachable-code-unreachable),
 [Unwritten code](/spec/failure/#unwritten-code-todo).
-:::
+
+</div>
 
 [Pipes](/pipes/) is next. It shows how `|>` joins these calls into code that
 reads from top to bottom.

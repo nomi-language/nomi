@@ -201,7 +201,9 @@ hello, world
 A task is different. It keeps the app fields that were in force when it was
 spawned ([Concurrency](/concurrency/)).
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - One field per line. A comma after the value is an error, and so is a `{`
   after it: `with` takes no block.
 - The target must be an app field. `with Point.x = 1` is an error.
@@ -213,7 +215,8 @@ spawned ([Concurrency](/concurrency/)).
 
 Spec: [`with`](/spec/program-execution/#with),
 [Reading a field](/spec/program-execution/#reading-a-field).
-:::
+
+</div>
 
 ## `defer` runs block-scoped cleanup
 
@@ -260,7 +263,9 @@ If opening fails, the `?` returns before the `defer` line runs, so there is
 nothing to close. Calls deferred earlier in the block still run.
 [Input & Output](/input-and-output/#streams) has more on closing files.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - The function and its arguments are evaluated on the `defer` line, with
   the app fields in force there. Only the call waits.
 - The deferred call must return `Unit`, so it can't report a failure. A
@@ -275,7 +280,8 @@ nothing to close. Calls deferred earlier in the block still run.
 
 Spec: [`defer`](/spec/statements-and-control-flow/#defer),
 [Cleanup and boot failure](/spec/program-execution/#cleanup-and-boot-failure).
-:::
+
+</div>
 
 ## Cleanup and failure in `boot`
 
@@ -392,7 +398,9 @@ rest of a block, replace the context field:
 [Concurrency](/concurrency/#a-tasks-own-context) shows what a deadline stops
 and how each task gets its own context.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A deadline can only get shorter. A child context with a later deadline
   than its parent keeps the parent's.
 - A program with no `Context` field runs under a root context with no
@@ -404,7 +412,8 @@ and how each task gets its own context.
 
 Spec: [Context](/spec/program-execution/#context),
 [Context values](/spec/program-execution/#context-values).
-:::
+
+</div>
 
 ## Testing code that reads app fields
 

@@ -251,7 +251,9 @@ logs: not found
 A write into a directory that does not exist is `NotFound`, and it names
 the directory. `fs.create_dir("logs")` makes it.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A relative path is read from the working directory. Under `nomi test` a
   test file's working directory is its module root, the nearest directory
   above it with a `nomi.toml`, so `fs.read_text("data/rates.csv")` reads
@@ -264,7 +266,8 @@ the directory. `fs.create_dir("logs")` makes it.
 [`std/fs`](/reference/fs/) has every function and error, and the tooling
 reference's [The test environment](/tooling/running-tests/#the-test-environment)
 has the test rules.
-:::
+
+</div>
 
 ## Lines
 
@@ -407,7 +410,9 @@ program already holds, which is how a test feeds a function that takes a
 `Reader`. [`std/io`](/reference/io/#type-reader) also has readers that make
 their bytes as they are read.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A read that waits, on standard input or a slow stream, is a safe point. A
   task cancelled while it waits stops there, and its `defer` closes the
   stream.
@@ -420,7 +425,8 @@ their bytes as they are read.
 
 Spec: [Safe points](/spec/concurrency/#safe-points). [`std/io`](/reference/io/)
 has the stream functions.
-:::
+
+</div>
 
 ## Directories and paths
 

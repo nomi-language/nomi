@@ -66,7 +66,9 @@ other.
 is the only one it could be. Supervisors, later on this page, are owners
 with names, and they live longer.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A `Task.spawn` that can run outside every `concurrent` block is the
   error `spawn outside concurrent block`. A helper that spawns is fine when
   it is called from inside one.
@@ -80,7 +82,8 @@ with names, and they live longer.
 
 Spec: [`concurrent` and tasks](/spec/concurrency/#concurrent-and-tasks),
 [Static guarantees](/spec/concurrency/#static-guarantees).
-:::
+
+</div>
 
 ## Channels
 
@@ -160,7 +163,9 @@ That makes deadlock easy: a task that sends and then receives on the same
 channel waits forever. Use `buffered` by default. Use `unbuffered` when you
 want the sender to wait for the hand-off.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - `Sender.send` on a closed channel returns `Err(ChannelClosed)`.
   `Receiver.receive` keeps returning values already sent after the close,
   and `None` once they are gone.
@@ -173,7 +178,8 @@ want the sender to wait for the hand-off.
   like any other wait.
 
 Spec: [Channels](/spec/concurrency/#channels).
-:::
+
+</div>
 
 ## Errors cancel siblings
 
@@ -238,7 +244,9 @@ to hear from.
 [`Task.await_all`](#running-a-batch) is different. It waits for a whole
 batch, so a failure in any task of the batch shows up right away.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A cancelled task doesn't see the cancellation as a value. It stops at its
   next safe point, running its deferred calls on the way out.
 - Safe points are every function call, every loop round and every
@@ -250,7 +258,8 @@ batch, so a failure in any task of the batch shows up right away.
 
 Spec: [Errors and cancellation](/spec/concurrency/#errors-and-cancellation),
 [Safe points](/spec/concurrency/#safe-points).
-:::
+
+</div>
 
 ## Running a batch
 
@@ -442,7 +451,9 @@ worker is different. Its shutdown timeout and restart rule are about that
 one worker, so it usually builds its own supervisor and isn't stored in the
 app struct. See [Where mutable state lives](#where-mutable-state-lives).
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - `Supervisor.new` outside `boot` and the functions it calls is an error
   that explains the bound would be per call rather than per downstream.
 - A supervised task's body must return `Unit`, since nobody has to await
@@ -455,7 +466,8 @@ app struct. See [Where mutable state lives](#where-mutable-state-lives).
 
 Spec: [Supervision](/spec/concurrency/#supervision),
 [Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
-:::
+
+</div>
 
 ## Spawning
 

@@ -309,7 +309,9 @@ fn main() -> Result<Unit, Error> {
 
 The output changes each time, because it reads the real clock.
 
-:::note[Where to look next]
+<div class="tour-details">
+<p class="tour-details-label">Where to look next</p>
+
 - [Typed Literals](/typed-literals/) shows how ``Date`…` `` and
   ``DateTime`…` `` literals work.
 - [`std/calendar`](/reference/calendar/) has every calendar type and
@@ -319,4 +321,5 @@ The output changes each time, because it reads the real clock.
   [`std/duration`](/reference/duration/) hold the machine clock's types.
 - A built program carries the IANA time zone data, so it needs none from
   the system it runs on ([A program's locale data](/tooling/building/#a-programs-locale-data)).
-:::
+
+</div>

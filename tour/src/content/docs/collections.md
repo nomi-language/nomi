@@ -208,7 +208,9 @@ when the key is there and `None` when it is not.
 [`Map.merge`](/reference/maps/#mapmerge) does the same thing by name. To add or
 replace a few entries, use a spread, shown [below](#spreads).
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A key can be any value with equality, at any depth: a tuple, a list, a
   struct, a distinct value. Keys match by `==`.
 - A function, an `Iter` and a handle to running state (a `Task`, a
@@ -221,7 +223,8 @@ replace a few entries, use a spread, shown [below](#spreads).
 
 Spec: [Hashing and keys](/spec/type-relations/#hashing-and-keys),
 [Literal forms](/spec/literals/#literal-forms).
-:::
+
+</div>
 
 ## Sets
 
@@ -260,7 +263,9 @@ literal.
 An empty set takes its element type from where it is used. On a binding with no
 other use to go by, write the type: `empty: Set<Int> = %[]`.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - The duplicate check covers constants only: literals, `True` and `False`,
   variants without a payload and tuples of those. `255` and `0xFF` are the
   same key, and so are `0.0` and `-0.0`.
@@ -272,7 +277,8 @@ other use to go by, write the type: `empty: Set<Int> = %[]`.
 
 Spec: [Repeated keys](/spec/literals/#repeated-keys),
 [Literal forms](/spec/literals/#literal-forms).
-:::
+
+</div>
 
 `a + b` is every value in either set, and `a - b` is the values of `a` that are
 not in `b`. [`Set.union`](/reference/sets/#setunion) and
@@ -334,7 +340,9 @@ list would replace the old one. For a key that is not there yet, `..` starts
 from an empty collection, so `"bob"` gets only `[1]`. A struct field updates
 the same way ([Updating a struct](/structs-enums-distinct/#updating-a-struct)).
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A list, vector or set spread can be any `Iter` of the elements, including
   a `Maybe`, which adds zero or one: `[1, ..Some(2), ..None]` is `[1, 2]`.
 - A map spread must be a map of the literal's type. A later key replaces an
@@ -347,7 +355,8 @@ the same way ([Updating a struct](/structs-enums-distinct/#updating-a-struct)).
   the base already carries the type.
 
 Spec: [Spreads](/spec/literals/#spreads).
-:::
+
+</div>
 
 ## Ranges
 
@@ -435,7 +444,9 @@ A range whose end is below its start, such as `5..=1`, is empty. To count
 down, step by a negative amount: `Range.step_by(5..=1, -1)` gives 5, 4, 3,
 2 and 1.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - Both bounds are required: `..5` and `5..` are not ranges, since `..`
   alone is a spread. An endless range comes from `Range.from(n)` or
   `Range.naturals()`.
@@ -446,7 +457,8 @@ down, step by a negative amount: `Range.step_by(5..=1, -1)` gives 5, 4, 3,
 - Both bounds have one `Comparable` type. `1..2.0` is a type error.
 
 Spec: [Range literals](/spec/literals/#range-literals).
-:::
+
+</div>
 
 The next chapter, [Iteration & Loops](/iteration-and-loops/), covers
 [`Iter.loop`](/reference/iter/#iterloop) for loops that carry state. It also

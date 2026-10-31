@@ -152,7 +152,9 @@ pass it as `Dynamic` and decode it on the Nomi side.
 | a value of unknown shape | `Dynamic` | Nomi decodes it or matches on it. |
 | channels, non-empty interfaces, named function types | Go adapter or opaque handle | Convert to a type in this table, or keep the value opaque. |
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - An `Int` past a Go parameter's width traps at the call, naming the Go
   function and the parameter:
   `` `strings.Repeat`'s `count` takes an Int that fits in 64 bits; got 100000000000000000000 ``.
@@ -171,7 +173,8 @@ pass it as `Dynamic` and decode it on the Nomi side.
   that calls it, and bind that.
 
 Spec: [How Nomi types project to Go](/spec/host-declarations-and-go-bindings/#how-nomi-types-project-to-go).
-:::
+
+</div>
 
 ## Binding the Go standard library
 
@@ -248,7 +251,9 @@ Go has a feature called cgo that lets Go code call C code. Nomi builds the Go
 side without it. A `gopkg` naming a package that needs cgo, itself or through
 a package it imports, is a compile error at the `gopkg`.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - The cgo check follows the package's imports, so a package that is pure Go
   itself but imports one that needs cgo is refused too.
 - A package internal to the Go standard library, such as `internal/abi`,
@@ -262,7 +267,8 @@ a package it imports, is a compile error at the `gopkg`.
 Spec: [Binding Go packages](/spec/host-declarations-and-go-bindings/#binding-go-packages-gopkg-and-go).
 Building a project with Go bindings is in the tooling reference's
 [Go bindings](/tooling/go-bindings/).
-:::
+
+</div>
 
 Go bindings are compiled with Go. Programs without Go bindings don't need Go
 at all. To find a Go, `nomi` tries these in order:

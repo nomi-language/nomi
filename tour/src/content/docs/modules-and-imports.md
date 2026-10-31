@@ -65,7 +65,9 @@ That imports `Shape`, `Circle` and `Rectangle`. `self` means whatever is
 before the `.{`. So `import std/calendar.{self, Date}` imports both the file
 `calendar` and the type `Date`.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - An imported name nothing uses is an error, item by item:
   `imported name 'Months' is unused — remove it from the import`.
 - Importing a name the prelude already gives you is an error too:
@@ -81,7 +83,8 @@ before the `.{`. So `import std/calendar.{self, Date}` imports both the file
 Spec: [Import forms](/spec/files-modules-and-imports/#import-forms),
 [Unused imports are errors](/spec/files-modules-and-imports/#unused-imports-are-errors),
 [Re-importing a prelude name is an error](/spec/files-modules-and-imports/#re-importing-a-prelude-name-is-an-error).
-:::
+
+</div>
 
 ## Declaration order and cycles
 
@@ -90,7 +93,9 @@ any order. You don't need to declare anything ahead of time. Two files can
 even import each other. That works, though it may mean the code should be
 split differently.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A `once` whose initializer ends up reading its own value traps when the
   program runs, whichever files the cycle passes through.
 - A `fn` nested in a body is the exception to "any order": it is visible
@@ -99,7 +104,8 @@ split differently.
 
 Spec: [Cyclic imports](/spec/files-modules-and-imports/#cyclic-imports),
 [Resolution and declaration order](/spec/declarations-and-scope/#resolution-and-declaration-order).
-:::
+
+</div>
 
 ## Files and modules
 
@@ -203,7 +209,9 @@ Other functions take `pub` one by one, like any declaration. A file can't add
 functions to a type declared in another file. To give another file's type new
 behavior, implement an interface for it.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A `pub` declaration can't expose a private type. A `pub fn` that returns
   a private `Secret` is `function return exposes private type Secret`, and
   the same holds for parameters, fields, `embeds`, aliases and `pub once`.
@@ -218,7 +226,8 @@ behavior, implement an interface for it.
 
 Spec: [Visibility](/spec/files-modules-and-imports/#visibility),
 [Visibility consistency](/spec/files-modules-and-imports/#visibility-consistency).
-:::
+
+</div>
 
 ## Opaque types
 
@@ -338,7 +347,9 @@ the same kind of name as the original: snake_case for a function, such as
 declaration of your own public under another name, rename it, or write a
 small function that calls it.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - `self` after a type re-exports the type:
   `pub import std/bool.Bool.{self, False, True}` is allowed. `self` after a
   file would re-export the file, which is an error.
@@ -347,7 +358,8 @@ small function that calls it.
 - A re-exported item counts as used, so it needs no other use in the file.
 
 Spec: [Re-exporting imported names](/spec/files-modules-and-imports/#re-exporting-imported-names).
-:::
+
+</div>
 
 ## Nomi modules
 

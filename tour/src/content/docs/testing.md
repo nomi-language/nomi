@@ -78,7 +78,9 @@ When a `Result` or `Maybe` is only setup for the rest of the test, put `?`
 after the call. If it is `Err` or `None`, the test fails there. Use a pattern
 assertion instead when the result is the thing you are testing.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A test must hold at least one `assert`, `refute` or `subtests`.
 - A failure report lists each operand under `values:`. A literal has no
   row, and values read structurally: strings are quoted and a type's
@@ -92,7 +94,8 @@ assertion instead when the result is the thing you are testing.
 
 Spec: [Assertions](/spec/tests/#assertions),
 [Failure reports](/spec/tests/#failure-reports).
-:::
+
+</div>
 
 ```nomi-run
 import std/calendar.Date
@@ -249,7 +252,9 @@ You can also build a name from the row, as in
 `|> subtests #(a, b, sum), "${a} + ${b}" { ... }`. To leave a column out,
 name it `_` as usual.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A column that only the row's name reads counts as used.
 - A trap in a row is not caught. It fails the test, and the rows after it
   don't run. A name that traps fails its row only.
@@ -258,7 +263,8 @@ name it `_` as usual.
 - `subtests` can't stand in a `setup` or inside another `subtests` body.
 
 Spec: [Subtests](/spec/tests/#subtests).
-:::
+
+</div>
 
 ## Input and output
 
@@ -444,7 +450,9 @@ and match it in the test's body.
 Groups don't nest. When two sets of tests need different setup, write two
 groups side by side. Put the part they share in an ordinary function.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A group holds at most one `clock`, one `boot` and one `setup`. For each
   test they run in that order, wherever they are written, then the test's
   body. Nothing carries from one test to the next.
@@ -455,7 +463,8 @@ groups side by side. Put the part they share in an ordinary function.
   doesn't run.
 
 Spec: [Groups](/spec/tests/#groups).
-:::
+
+</div>
 
 ## Booting the application
 

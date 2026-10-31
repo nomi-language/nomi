@@ -87,7 +87,9 @@ When nothing says which struct is needed, a `#{...}` literal is an anonymous
 struct. A plain `{` always opens a block, and a name followed by `{`, such as
 `User{name: "Ada"}`, is an error: every struct literal starts with `#`.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A field that may be absent has type `Maybe<T>`. A default only spares
   the caller from writing a value: `nickname: Maybe<String> = None` is both.
 - A default runs once for each construction that leaves its field out.
@@ -101,7 +103,8 @@ struct. A plain `{` always opens a block, and a name followed by `{`, such as
 Spec: [Structs](/spec/types/#structs),
 [Construction](/spec/types/#construction),
 [Target-typed construction](/spec/types/#target-typed-construction).
-:::
+
+</div>
 
 ## Anonymous structs
 
@@ -263,7 +266,9 @@ type comes from the collection before it.
 `Iter.map(pairs, .1)`. An accessor is only ever passed to a function. To read
 a field of a value you have, write `user.name`.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - Chains mix fields and slots: `.1.0` reads the first slot of the second.
 - The record type must be known where the accessor stands. Where only a
   later argument would give it, annotate a binding:
@@ -273,7 +278,8 @@ a field of a value you have, write `user.name`.
 - A field that holds a function is returned, not called.
 
 Spec: [Field Accessors](/spec/functions-and-closures/#field-accessors).
-:::
+
+</div>
 
 ## Distinct types
 
@@ -355,7 +361,9 @@ A type that belongs under another can take a dotted name:
 `type Civil.Days Int` declares `Civil.Days`, written in full wherever it is
 used, as in `Civil.Days(3)`. `Civil` must be a type in scope.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - The wrapped value must have the wrapped type: `Id("42")` is
   `Id wraps Int, so Id(...) takes an Int; got String`.
 - Destructuring reads one level. For `type A Int` and `type B A`,
@@ -377,7 +385,8 @@ fn days_value(Civil.Days(n)) -> Int {
 
 Spec: [Distinct Types](/spec/types/#distinct-types),
 [Types](/spec/types/), whose opening covers dotted names.
-:::
+
+</div>
 
 ## Bare types
 
@@ -404,14 +413,17 @@ and it takes no memory. You write its value as just its name.
 Bare types are useful as marker values, and as data-free variants of an enum
 (see [Embedding existing types](#embedding-existing-types)).
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A bare type has no call form: `Expired()` is
   `Expired is a zero-sized type and takes no arguments; write Expired`.
 - It can implement interfaces and be embedded in an enum like any type.
 - It can't be `opaque`, since it has no representation to hide.
 
 Spec: [Distinct Types](/spec/types/#distinct-types).
-:::
+
+</div>
 
 ## Enums
 
@@ -495,7 +507,9 @@ argument (`describe(.North)`), a return value, a list element
 With no annotation, name the enum on the first element and the rest follow
 it: `walk = [Direction.North, .East]`.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A variant is never bare, even in its own file: `North` alone is an error
   that asks for `Direction.North`. The prelude's `Some`, `None`, `Ok`,
   `Err`, `True` and `False` are the exceptions.
@@ -510,7 +524,8 @@ it: `walk = [Direction.North, .East]`.
 
 Spec: [Variant Resolution](/spec/types/#variant-resolution),
 [Construction and Typing](/spec/types/#construction-and-typing).
-:::
+
+</div>
 
 ## Type-owned functions
 
@@ -600,7 +615,9 @@ Matching also narrows. In an arm whose pattern matches one embedded variant,
 the matched name has that variant's type, so `#.Click{} -> handle_click(e)`
 passes `e` to a function that takes a `Click`.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - The widening reaches inside other types: a `List<Click>` goes where a
   `List<Event>` is expected, and a `Maybe<Click>` where a `Maybe<Event>` is.
 - Where the two meet with no direction, such as the branches of an `if`,
@@ -613,7 +630,8 @@ passes `e` to a function that takes a `Click`.
 
 Spec: [Embedded Types](/spec/types/#embedded-types),
 [Type Narrowing](/spec/patterns/#type-narrowing).
-:::
+
+</div>
 
 Where another language would use a class hierarchy, Nomi uses an enum like
 this one, with one `embeds` per kind of event.

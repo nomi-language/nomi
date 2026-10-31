@@ -117,7 +117,9 @@ A bound on a type declaration carries into every impl of that type, so an
 impl for `Span<T>` can compare `start` and `end` without its own `where`. A
 bound on a `derive` or a function applies only to that one declaration.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - `Debug` and `==` need no bound, since every type has them.
 - Bounds join with `and` only. There is no `or`.
 - Each type parameter must appear in a parameter's type, the result, or a
@@ -134,7 +136,8 @@ bound on a `derive` or a function applies only to that one declaration.
 Spec: [Bounds and dispatch in generic code](/spec/interfaces-implementations-and-derive/#bounds-and-dispatch-in-generic-code),
 [Generics](/spec/types/#generics),
 [Function values](/spec/functions-and-closures/#function-values).
-:::
+
+</div>
 
 Next: [Interfaces & Dispatch](/interfaces-and-dispatch/), which also covers
 bounds that name an interface's own type parameters.

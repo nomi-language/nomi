@@ -40,7 +40,9 @@ A plain name in a pattern, like `n`, matches any value and gives it that name,
 here the length. `when` adds a condition, called a guard. The arm runs only if
 the condition is true. `_` matches anything and names nothing.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - An arm with a guard never counts toward covering every value, since its
   condition may be false.
 - Literal patterns never cover their type: no list of numbers or strings
@@ -53,7 +55,8 @@ the condition is true. `_` matches anything and names nothing.
 Spec: [Exhaustiveness checking](/spec/patterns/#exhaustiveness-checking),
 [Guards](/spec/patterns/#guards),
 [Literal patterns](/spec/patterns/#literal-patterns).
-:::
+
+</div>
 
 ## Destructuring
 
@@ -148,7 +151,9 @@ than bound, so a set pattern can never cover every set, and `access` needs its
 A string pattern can match a prefix: the arm `"/users/" + id -> ...` matches
 a string that starts with `/users/` and names the rest `id`.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A map pattern, `%{"port" => p}`, matches a map that holds every key it
   names; other keys are ignored. A missing key just fails to match. Like a
   set pattern, it needs a `_` arm.
@@ -174,7 +179,8 @@ Spec: [Map Destructuring](/spec/patterns/#map-destructuring),
 [Set Destructuring](/spec/patterns/#set-destructuring),
 [String Prefix Patterns](/spec/patterns/#string-prefix-patterns),
 [List Destructuring](/spec/patterns/#list-destructuring).
-:::
+
+</div>
 
 ### Naming the whole match with `as`
 
@@ -221,7 +227,9 @@ the value it names, so `sq` is a `Shape`.
 `as` works anywhere a pattern does, including `if`, bindings, parameters and
 inside other patterns.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - `as` binds looser than `or`: `A or B as x` names the value whichever
   alternative matched. To name one alternative, use parentheses:
   `(A as a) or B`.
@@ -233,7 +241,8 @@ inside other patterns.
 
 Spec: [Naming the Whole Match](/spec/patterns/#naming-the-whole-match-as),
 [Alternatives](/spec/patterns/#alternatives-or).
-:::
+
+</div>
 
 ### Matching alternatives with `or`
 
@@ -502,7 +511,9 @@ A `Maybe` is also an `Iter` of zero or one elements, so it goes where an
 and `Iter.flat_map` with a function that returns a `Maybe` keeps only the
 `Some` values.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - `?` never converts an error. The error types must be the same type, or
   the `?` is an error that suggests converting first:
   `status(text) |> Result.map_err(fn code -> "error ${code}")?`.
@@ -513,7 +524,8 @@ and `Iter.flat_map` with a function that returns a `Maybe` keeps only the
 - In a test body, a failing `?` ends the test and reports the value.
 
 Spec: [Propagating with `?`](/spec/failure/#propagating-with-).
-:::
+
+</div>
 
 ## Calls that cannot fail
 
@@ -612,7 +624,9 @@ value to use in place of the matched one, as `8080` does for `n`. That works
 only when the pattern binds a single value. `[first, ..rest] = xs else { ... }`
 binds two, so its `else` must leave.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - The pattern's names are not in scope inside the `else`.
 - A path that traps, with `unreachable "..."` or `todo`, counts as leaving.
 - A fallback stands in for one variant's payload. A nested pattern such as
@@ -621,7 +635,8 @@ binds two, so its `else` must leave.
   `#(x, y) = pair else { ... }` is `this pattern always matches; remove the else`.
 
 Spec: [Bindings with `else`](/spec/patterns/#bindings-with-else).
-:::
+
+</div>
 
 The next chapter, [Testing](/testing/), shows how to write and run tests.
 [Interfaces & Dispatch](/interfaces-and-dispatch/) later covers how types

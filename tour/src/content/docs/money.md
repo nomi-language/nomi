@@ -229,7 +229,9 @@ error: typed literal Money`5 PST:0`: `PST:0` is a custom currency this module do
   = help: did you mean `PTS:0`? nomi.toml lists it
 ```
 
-:::note[The custom currency list]
+<div class="tour-details">
+<p class="tour-details-label">The custom currency list</p>
+
 - `Currency.custom("PST", 0)` with both arguments written out is checked
   the same way as a literal.
 - Each module has its own list: a library lists the currencies it writes,
@@ -238,7 +240,8 @@ error: typed literal Money`5 PST:0`: `PST:0` is a custom currency this module do
   may write any custom currency.
 - [`[money]`](/tooling/projects/#money) lists what an entry may hold, and
   [`std/currency`](/reference/currency/) what a custom currency can do.
-:::
+
+</div>
 
 ## Reading what people type
 

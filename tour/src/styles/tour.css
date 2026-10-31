@@ -1398,3 +1398,27 @@ dialog.nomi-modal::backdrop {
     font-size: var(--sl-text-sm);
   }
 }
+
+/* A section's Details: the edge cases and spec links that follow the main
+   text. Quieter than the prose around it (no fill, no icon, smaller muted
+   text behind a thin rule), so it reads as an aside for the reader who wants
+   it rather than the most prominent thing on the page. Starlight's `:::note`
+   stays for the few real callouts. */
+.sl-markdown-content .tour-details {
+  margin-top: 1.75rem;
+  padding: 0.125rem 0 0.125rem 1rem;
+  border-inline-start: 3px solid var(--sl-color-hairline-shade);
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-2);
+}
+.sl-markdown-content .tour-details-label {
+  margin: 0;
+  font-size: var(--sl-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sl-color-gray-3);
+}
+.sl-markdown-content .tour-details > .tour-details-label + * {
+  margin-top: 0.5rem;
+}

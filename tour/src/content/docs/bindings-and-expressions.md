@@ -281,7 +281,9 @@ A binding that is replaced before anything reads it is an error. In
 `name = "Jane"` followed by `name = "John"`, the compiler reports that the
 first `name` is never read.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A shadowing binding may have a different type from the one it hides. A
   lambda made before the shadow keeps the value it captured.
 - `_` can't be read back: using it as a value is an error. A name that
@@ -305,7 +307,8 @@ fn main() {
 Spec: [Bindings](/spec/declarations-and-scope/#bindings),
 [Shadowing and redeclaration](/spec/declarations-and-scope/#shadowing-and-redeclaration),
 [Discard names](/spec/lexical-structure/#discard-names).
-:::
+
+</div>
 
 ## Type annotations
 
@@ -348,7 +351,9 @@ type:
 Without either, the compiler reports that the binding's type is not locally
 determined.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A binding is refused only when its type is wholly unknown: `xs = []`,
   `x = None`, `ch = Channel.buffered(4)`. `x = Ok(42)` is accepted as a
   `Result<Int, E>` whose error type is fixed later.
@@ -360,7 +365,8 @@ determined.
 
 Spec: [Locally-determined bindings and turbofish](/spec/type-relations/#locally-determined-bindings-and-turbofish),
 [Lambda parameter types](/spec/type-relations/#lambda-parameter-types).
-:::
+
+</div>
 
 ## Blocks are expressions
 
@@ -384,7 +390,9 @@ A `{ ... }` block runs its lines and gives the value of its last expression.
 Names bound inside the block, like `a` and `b`, are not visible outside it.
 That makes a block a tidy place for intermediate steps.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - A block whose last statement is a binding has the value `Unit`.
 - An expression before the last line must be `Unit`, except a `dbg`. A
   function that returns `Unit` may end with `dbg expr` or `|> dbg`.
@@ -397,7 +405,8 @@ That makes a block a tidy place for intermediate steps.
 Spec: [Block expressions](/spec/expressions/#block-expressions),
 [Statements and the Unit rule](/spec/statements-and-control-flow/#statements-and-the-unit-rule),
 [Statement ends](/spec/lexical-structure/#statement-ends).
-:::
+
+</div>
 
 ## `if`/`else` and `case` are expressions
 
@@ -464,7 +473,9 @@ dbg line 6: timeout_ms = 30000
 first time the value is used, and later uses get the saved result. Use it
 for constants and configuration.
 
-:::note[Details]
+<div class="tour-details">
+<p class="tour-details-label">Details</p>
+
 - The initializer runs once even when several tasks read the value at the
   same time.
 - An initializer is not a function body, so `?`, `return`, `break` and
@@ -486,7 +497,8 @@ impl Money {
 ```
 
 Spec: [`once` Bindings](/spec/declarations-and-scope/#once-bindings).
-:::
+
+</div>
 
 ## How far type inference reaches
 
