@@ -4170,11 +4170,26 @@ interface Iter<T> {
 
 The `Iter` interface defines a **push** iterator: `each_while` walks the collection and hands each element to `yield`, which returns `False` to ask it to stop. `each_while` returns `True` when the source ran to exhaustion and `False` when a consumer stopped it early. The source drives its own loop, so no `self` appears in the signature and nothing is rebuilt per element. Works naturally with immutability since `each_while` reads a value it never mutates. This is Go's `iter.Seq` shape, so a Nomi iterator and a Go `for range` speak the same protocol.
 
-`List<T>` implements `Iter<T>` — `each_while` walks the cons chain. `Vector<T>` also implements `Iter<T>`, retaining its O(1) known count while walking its slice window by index. `Map<K, V>` implements `Iter<#(K, V)>`. `String` implements `Iter<String>` and iterates by grapheme cluster, one user-visible character per element. `Maybe<T>` implements `Iter<T>` as zero or one elements: `Some(x)` yields `x` and `None` yields nothing, so `Iter.to_list(Some(3))` is `[3]` and `Iter.flat_map(xs, f)` with an `f` that answers a `Maybe` keeps the `Some` values. Ranges over `Discrete` values such as `Int` and `Codepoint` also implement it, so everything composes under one protocol.
+These types implement `Iter`, so everything composes under one protocol:
 
-`List`, `Vector`, and `Map` also implement `Equatable` and `Hashable` (structural; map equality and hashing are order-insensitive), so a type with a collection field can write `derive Equatable` / `derive Hashable`. `List<T>` and `Vector<T>` additionally implement `Comparable` (lexicographic) when `T` does, so a List of anonymous structs has no order: `List.compare`, `<`, `Comparable.compare` and `Iter.sort` over one are compile errors, as `<` on an anonymous struct is. A List of tuples whose elements are `Comparable` orders like any other. `Map` is intentionally **not** `Comparable` — it has no natural total order (matching Rust's `HashMap`).
+- `List<T>` implements `Iter<T>` by walking its elements in order.
+- `Vector<T>` implements `Iter<T>` and keeps its O(1) known count.
+- `Map<K, V>` implements `Iter<#(K, V)>`.
+- `String` implements `Iter<String>` and iterates by grapheme cluster, one user-visible character per element.
+- `Maybe<T>` implements `Iter<T>` as zero or one elements. `Some(x)` yields `x` and `None` yields nothing, so `Iter.to_list(Some(3))` is `[3]`, and `Iter.flat_map(xs, f)` with an `f` that answers a `Maybe` keeps the `Some` values.
+- Ranges over `Discrete` values such as `Int` and `Codepoint` implement it too.
 
-A tuple is `Equatable` and `Hashable` structurally, and `Comparable` when every element is, lexicographically: the first elements decide unless they are `Equal`, then the second, and so on, and an element after the deciding one is never compared (as Rust derives `Hash`, `Eq` and `Ord` for tuples). So `#(1, "b") < #(2, "a")` and `#(1, "a") < #(1, "b")`, `Iter.sort` of tuples and `Iter.max` over them work, and a tuple is the key for a sort by several fields: `Iter.sort_by(rows, fn r -> #(r.team, r.name))`. A tuple with an element that is not `Comparable` is not, and ordering one is a compile error naming the element type. An anonymous record is not `Comparable`. `Hashable.hash(#(a, b, c))` is the `derive Hashable` mix over the slots, `(Hashable.hash(a) * 31 + Hashable.hash(b)) * 31 + Hashable.hash(c)` with wrapping arithmetic, each slot hashed by its own type's impl — the same number a positional variant carrying those slots mixes before its variant index. So `Hashable.hash(#(1, 2)) == 33`. An anonymous record is `Equatable` and `Hashable` the same way, over its fields in name order, so `#{b: 2, a: 1}` hashes as `#(1, 2)` does, and `Equatable.equal` over two tuples or two records is `==`.
+`List`, `Vector` and `Map` also implement `Equatable` and `Hashable` structurally. Map equality and hashing ignore order. A type with a collection field can therefore write `derive Equatable` and `derive Hashable`.
+
+`List<T>` and `Vector<T>` implement `Comparable` (lexicographic) when `T` does. A List of anonymous structs has no order: `List.compare`, `<`, `Comparable.compare` and `Iter.sort` over one are compile errors, as `<` on an anonymous struct is. A List of tuples whose elements are `Comparable` orders like any other. `Map` is not `Comparable`, since it has no natural total order (as with Rust's `HashMap`).
+
+A tuple is `Equatable` and `Hashable` structurally. It is `Comparable` when every element is, lexicographically: the first elements decide unless they are `Equal`, then the second, and so on. An element after the deciding one is never compared (as Rust derives `Hash`, `Eq` and `Ord` for tuples).
+
+- `#(1, "b") < #(2, "a")` and `#(1, "a") < #(1, "b")`. `Iter.sort` and `Iter.max` over tuples work, and a tuple is the key for a sort by several fields: `Iter.sort_by(rows, fn r -> #(r.team, r.name))`.
+- A tuple with an element that is not `Comparable` is not `Comparable`, and ordering one is a compile error naming the element type. An anonymous record is not `Comparable`.
+- `Hashable.hash(#(a, b, c))` is the `derive Hashable` mix over the slots, `(Hashable.hash(a) * 31 + Hashable.hash(b)) * 31 + Hashable.hash(c)` with wrapping arithmetic, each slot hashed by its own type's impl. A positional variant carrying those slots mixes the same number before its variant index. So `Hashable.hash(#(1, 2)) == 33`.
+- An anonymous record is `Equatable` and `Hashable` the same way, over its fields in name order, so `#{b: 2, a: 1}` hashes as `#(1, 2)` does.
+- `Equatable.equal` over two tuples or two records is `==`.
 
 ### Interface Body Items — the Kinds
 
@@ -4192,7 +4207,19 @@ An interface body is an item list. Each item's *form* determines its role, on tw
 
 Every bodied/host item is part of the contract (a default), reachable both interface-qualified (`Iter.known_count(xs)`) and type-qualified on an implementor (`List.known_count(xs)`) with full generic inference — the two are the *same* function, selected by the concrete type bound to `self`. Operations that take no `self` are **not** interface functions — put them in an inherent `impl Iface { ... }` block beside the interface and call them owner-qualified (`Iter.from(0)`).
 
-> The example uses `known_count` because, for `Iter`, the defaults are protocol hooks — the interface is pure protocol, just `each_while` (required) plus the two `open` defaults `known_count` and `is_infinite`. **Every generic iteration algorithm is an `Iter` owner function, not a dispatched interface function**: the adapters (`map`/`scan`/`filter`/`take`/`drop`/`take_while`/`drop_while`/`flat_map`/`zip`/`cycle`/`concat`/`with_index`), the terminals (`reduce`/`try_reduce`/`map_reduce`/`find`/`each`/`any`/`all`/`is_empty`/`first`/`last`/`get`/`count`/`min`/`max`/`min_by`/`max_by`/`sum`/`sort`/`sort_by`/`partition`/`group_by`/`frequencies`), and the materializers (`to_list`/`to_vector`/`to_set`/`to_map`/`reverse`/`flatten`/`transpose`). So `Iter.map(xs, f)` and `Iter.reduce(xs, f)` are owner-qualified calls, not dispatch calls. There are also no eager collection-adapter functions: a `List` back from a chain is the explicit `Iter.map(xs, f) |> Iter.to_list()`. Container-specific work a generic adapter can't express because it reads or rebuilds a container's structure lives on the relevant owner — `Map.map_values`, `Set.union`, `List.concat`, `Vector.get`, `Map.size`/`Set.size`, native `String.reverse`. The one rule: generic over any iterable → `Iter.X`; specific to a container → that container's owner. `known_count` and `is_infinite` are the only ops that are dispatched defaults rather than owner functions, because they are the protocol hooks `Iter.count` consults for an O(1) count and every full-consuming terminal consults before it starts (see §19).
+> The example uses `known_count` because, for `Iter`, the defaults are protocol hooks. The interface is pure protocol: `each_while` (required) plus the two `open` defaults `known_count` and `is_infinite`.
+>
+> Every generic iteration algorithm is an `Iter` owner function, not a dispatched interface function:
+>
+> - the adapters: `map`, `scan`, `filter`, `take`, `drop`, `take_while`, `drop_while`, `flat_map`, `zip`, `cycle`, `concat`, `with_index`;
+> - the terminals: `reduce`, `try_reduce`, `map_reduce`, `find`, `each`, `any`, `all`, `is_empty`, `first`, `last`, `get`, `count`, `min`, `max`, `min_by`, `max_by`, `sum`, `sort`, `sort_by`, `partition`, `group_by`, `frequencies`;
+> - the materializers: `to_list`, `to_vector`, `to_set`, `to_map`, `reverse`, `flatten`, `transpose`.
+>
+> So `Iter.map(xs, f)` and `Iter.reduce(xs, f)` are owner-qualified calls, not dispatch calls. There are no eager collection adapters: a `List` back from a chain is the explicit `Iter.map(xs, f) |> Iter.to_list()`.
+>
+> Work that reads or rebuilds a container's structure, which a generic adapter cannot express, lives on that container's owner: `Map.map_values`, `Set.union`, `List.concat`, `Vector.get`, `Map.size` and `Set.size`, `String.reverse`. The rule: generic over any iterable is `Iter.X`; specific to a container is that container's owner.
+>
+> `known_count` and `is_infinite` are the only dispatched defaults, because they are protocol hooks: `Iter.count` consults `known_count` for an O(1) count, and every terminal that consumes the whole source consults `is_infinite` before it starts (see §19).
 
 A Nomi-bodied default function may give its **trailing parameters default values**, exactly like a free `fn` (`fn announce(value: self, loud: Bool = False) -> String { … }`); a caller omitting the trailing argument gets the default. Defaults are rejected on a required or host-backed function — only a Nomi default body carries the value at runtime.
 
@@ -4228,9 +4255,15 @@ interface Ranked<T> {
 }
 ```
 
-Here `K` is declared by `fn prefer<K>` and then constrained by `where K: Comparable`. A bare `K` that appears only in parameters, returns, or a `where` clause is an error; interface methods do not invent implicit function-local generics. The bound list uses the same `: A and B` form everywhere `where` appears. This is Rust's `fn max(self) -> Option<Self::Item> where Self::Item: Ord` — a per-function bound on the element type, so a function like `best` can require `Comparable` while the interface's other functions stay usable on any element. The bound is enforced and its `#(concrete, Iface)` dispatch demand recorded at each call site. `where` is a hard keyword. Ordinary `fn` declarations, implementation functions, `host fn` declarations, required interface functions, and interface defaults may all use a `where` clause; a Nomi-bodied function writes it between the return type and the body, while a bodyless signature or `host fn` writes it at the end of the signature.
+Here `K` is declared by `fn prefer<K>` and then constrained by `where K: Comparable`. A bare `K` that appears only in parameters, returns, or a `where` clause is an error: interface methods do not invent implicit function-local generics. The bound list uses the same `: A and B` form everywhere `where` appears.
 
-**`where self` on a default.** A default function runs once for each implementor, with `self` replaced by the implementing type, so its body may use only what every implementor has: the interface's own functions and `Debug`, which every type implements. Anything else it needs of a `self` value (another interface's function, `"${value}"`, an ordering operator, a generic call whose bound names another interface) is an error at the use, `` `scale` is a `self`, and Scale does not require Display of its implementors ``, with a hint showing the clause to add. `==` is not, since it compares structurally where a type has no `Equatable`. The default states what it needs with `where self: Display` (the usual `: A and B` list, beside the function's other constraints):
+This is Rust's `fn max(self) -> Option<Self::Item> where Self::Item: Ord`: a per-function bound on the element type, so `best` can require `Comparable` while the interface's other functions stay usable on any element. The bound is checked at each call site.
+
+`where` is a hard keyword. Ordinary `fn` declarations, implementation functions, `host fn` declarations, required interface functions and interface defaults may all use a `where` clause. A function with a Nomi body writes it between the return type and the body; a bodyless signature or `host fn` writes it at the end of the signature.
+
+**`where self` on a default.** A default function runs once for each implementor, with `self` replaced by the implementing type. Its body may therefore use only what every implementor has: the interface's own functions and `Debug`, which every type implements.
+
+Anything else it needs of a `self` value (another interface's function, `"${value}"`, an ordering operator, a generic call whose bound names another interface) is an error at the use, `` `scale` is a `self`, and Scale does not require Display of its implementors ``, with a hint showing the clause to add. `==` is allowed, since it compares structurally where a type has no `Equatable`. The default states what it needs with `where self: Display` (the usual `: A and B` list, beside the function's other constraints):
 
 ```nomi
 interface Scale {
@@ -4268,7 +4301,21 @@ impl Scale for Secret {
 }
 ```
 
-Inside the body `self` has the bound: a `self` value enters a parameter, list or other position typed with a bound interface (`shown(scale)` with `fn shown(x: Display)`, `items: List<Display> = [scale]`), and a bound such as `where self: Add<self, self>` gives it the operator (`scale + scale`). Another value of the interface's own type (`other: Scale`) does not get the bound, since its implementor may lack it. A `self` passed to a generic function (`inspect_all(scale)` with `fn inspect_all<T>(x: T)`) instantiates it at the implementor. An implementor that implements every bound gets the default, which stays final unless it is `open`. An implementor that lacks one does not get it and writes the function itself, final or not, as `Secret` does; an `impl` block that does neither is the error `` `Secret` does not implement Display, which `Scale.format`'s default requires (`where self: Display`) `` at the block, with the hint ``implement Display for Secret, or write `fn format` in this impl``. So every implementor has the function, and a call (`Scale.format(x)`, `Secret.format(x)`, `T.format(x)` under `where T: Scale`, or through a `Scale` value) checks no `self` bound. This is Rust's `where Self: Display` on a provided method, except that an implementor without the bound supplies the function rather than losing it. `where self` belongs to a default only: on a required function it is the error ``interface function 'unit': `where self` is only allowed on a default function, and 'unit' is a required function`` (every implementor writes a required function, so the bound would restrict nothing), and on anything outside an interface it is ``function 'f': `where self` is only allowed on an interface's default function``.
+Inside the body `self` has the bound:
+
+- A `self` value enters a parameter, list or other position typed with a bound interface (`shown(scale)` with `fn shown(x: Display)`, `items: List<Display> = [scale]`).
+- A bound such as `where self: Add<self, self>` gives it the operator (`scale + scale`).
+- Another value of the interface's own type (`other: Scale`) does not get the bound, since its implementor may lack it.
+- A `self` passed to a generic function (`inspect_all(scale)` with `fn inspect_all<T>(x: T)`) instantiates it at the implementor.
+
+An implementor that implements every bound gets the default, which stays final unless it is `open`. An implementor that lacks one does not get it and writes the function itself, final or not, as `Secret` does. An `impl` block that does neither is the error `` `Secret` does not implement Display, which `Scale.format`'s default requires (`where self: Display`) `` at the block, with the hint ``implement Display for Secret, or write `fn format` in this impl``. So every implementor has the function, and a call (`Scale.format(x)`, `Secret.format(x)`, `T.format(x)` under `where T: Scale`, or through a `Scale` value) checks no `self` bound.
+
+This is Rust's `where Self: Display` on a provided method, except that an implementor without the bound supplies the function rather than losing it.
+
+`where self` belongs to a default only:
+
+- On a required function it is the error ``interface function 'unit': `where self` is only allowed on a default function, and 'unit' is a required function``. Every implementor writes a required function, so the bound would restrict nothing.
+- On anything outside an interface it is ``function 'f': `where self` is only allowed on an interface's default function``.
 
 A default runs for one implementor at a time, so its signature may name `self` anywhere: in its result (`fn grown(x: self) -> self`), inside a composite (`fn pair(x: self) -> #(self, self)`, `fn twice(x: self, y: self) -> List<self>`), and with no `self` parameter at all (`fn zero() -> self { Sized.make(0) }`, calling a required `fn make(n: Int) -> self`). An interface-qualified call of a function with no `self` parameter inside the interface's own default runs the implementor's function.
 
@@ -4303,9 +4350,24 @@ impl Temperature for Fahrenheit {
 }
 ```
 
-`Temperature.label(Celsius(21.456d))` is `"21.5 C"` and `Celsius.scale(Celsius(10d), 2d)` is `Celsius(20d)`. A default is lowered once per implementor, so `self(p)` is that implementor's own destructuring (`Celsius(n)`) and `self(x)` its constructor. A parameter written `self(p)` has type `self`, and needs no annotation; `self(p)` is also a pattern in a `case` arm and in a binding (`self(m) = other`) for another `self` value, and a `case` over `self` patterns must cover the wrapped value as one over `Celsius(...)` would. Named as a value, `self` is the constructor function (`ns |> Iter.map(self)`, `n |> self()`). `T` may be a type parameter of the interface, so `interface Wrapper<T>` with `fn unwrap(self(x)) -> T where self: Distinct<T>` serves `impl Wrapper<Int> for UserId` and `impl Wrapper<String> for Name`. A free function bounded by `where D: Distinct<T>` cannot take `D` apart or build one; only interface defaults can.
+`Temperature.label(Celsius(21.456d))` is `"21.5 C"` and `Celsius.scale(Celsius(10d), 2d)` is `Celsius(20d)`. A default is specialized to each implementor, so `self(p)` is that implementor's own destructuring (`Celsius(n)`) and `self(x)` its constructor.
 
-An implementor that is not a distinct type, or wraps another type, lacks the bound and writes the function itself, as for any `where self` bound; the error at the impl names it, `` `Count` does not implement Distinct<Decimal>, which `Temperature.label`'s default requires (`where self: Distinct<Decimal>`) ``, with the hint `` `Count` wraps Int, so it is not a Distinct<Decimal>; write `fn label` in this impl ``. An opaque type implemented outside its own file (§*Opaque distinct types*) satisfies `Distinct<T>`, but a default that takes it apart or builds it would open its representation there, so it does not get such a default: the `impl` is the error `` `Meters` is opaque here, so it can't use `Scaled.scale`'s default, which builds and takes apart `self`; write `fn scale` in this impl ``, and writing the function is allowed even when the default is final. An impl in the type's own file gets the default as usual. `self(...)` in a default without the bound is the error `` `self(...)` needs `where self: Distinct<T>` on this function ``, with the clause in the hint; anywhere outside an interface default it is `` `self(...)` only appears in an interface's default function `` (an `impl` names its own type: `Celsius(n)`). A pattern or argument that does not fit `T` is the usual mismatch at it, and `self(p)` against a value of the interface's own type (`other: Temperature`, any implementor) is `` `self(...)` takes apart a value of type `self` ``.
+- A parameter written `self(p)` has type `self` and needs no annotation.
+- `self(p)` is also a pattern in a `case` arm and in a binding (`self(m) = other`) for another `self` value. A `case` over `self` patterns must cover the wrapped value as one over `Celsius(...)` would.
+- Named as a value, `self` is the constructor function (`ns |> Iter.map(self)`, `n |> self()`).
+- `T` may be a type parameter of the interface, so `interface Wrapper<T>` with `fn unwrap(self(x)) -> T where self: Distinct<T>` serves `impl Wrapper<Int> for UserId` and `impl Wrapper<String> for Name`.
+- A free function bounded by `where D: Distinct<T>` cannot take `D` apart or build one. Only interface defaults can.
+
+An implementor that is not a distinct type, or wraps another type, lacks the bound and writes the function itself, as for any `where self` bound. The error at the impl names it, `` `Count` does not implement Distinct<Decimal>, which `Temperature.label`'s default requires (`where self: Distinct<Decimal>`) ``, with the hint `` `Count` wraps Int, so it is not a Distinct<Decimal>; write `fn label` in this impl ``.
+
+An opaque type implemented outside its own file (§*Opaque distinct types*) satisfies `Distinct<T>`. A default that takes it apart or builds it would open its representation there, so it does not get such a default. The `impl` is the error `` `Meters` is opaque here, so it can't use `Scaled.scale`'s default, which builds and takes apart `self`; write `fn scale` in this impl ``, and writing the function is allowed even when the default is final. An impl in the type's own file gets the default as usual.
+
+Errors for `self(...)`:
+
+- In a default without the bound: `` `self(...)` needs `where self: Distinct<T>` on this function ``, with the clause in the hint.
+- Anywhere outside an interface default: `` `self(...)` only appears in an interface's default function `` (an `impl` names its own type: `Celsius(n)`).
+- A pattern or argument that does not fit `T` is the usual mismatch at it.
+- `self(p)` against a value of the interface's own type (`other: Temperature`, any implementor): `` `self(...)` takes apart a value of type `self` ``.
 
 Interfaces can provide default implementations. Default implementations can call other interface functions unqualified. Implementors get defaults for free; defaults are **final by default** — implementors only get to override them when the interface marks the default `open`:
 
@@ -4327,7 +4389,9 @@ interface Formatted {
 
 The final-by-default rule is the same intuition as a `final` method in Java/C# or a non-`open` method in Swift, translated into Nomi's function model: a default that the interface author did not flag as an extension point is part of the protocol's stable surface, and overriding it would break the contract for callers that rely on the published behavior. Marking a default `open` is an explicit "this is meant to be tweaked" affordance.
 
-**Host-backed defaults** (`host fn` / `open host fn`) are the home for operations the runtime implements rather than Nomi. They behave like any other default (provided to every implementor, dispatched), but the body comes from the host; `open host fn` permits a type to ship a specialized override. `Iter`'s own `known_count` is the mirror image: an `open` *Nomi* default returning `None`. `List` overrides it with a host-backed `host fn known_count`, while `Vector` overrides it by returning `Some(Vector.length(vector))`; both give `Iter.count` an O(1) fast path (§19). The generic iteration *algorithms* themselves — `reduce`/`find`/`sort`/`map`/`count`/… — are **not** interface defaults at all: they're non-dispatched owner functions (`reduce`/`sort_with` host-backed, the rest Nomi-bodied), so the host-backed-default feature is used by `Iter` only for the `known_count` override path.
+**Host-backed defaults** (`host fn` / `open host fn`) are for operations the runtime implements rather than Nomi. They behave like any other default (provided to every implementor, dispatched), but the body comes from the host. `open host fn` permits a type to ship a specialized override.
+
+`Iter`'s own `known_count` is the mirror image: an `open` Nomi default returning `None`. `List` overrides it with a `host fn known_count`, and `Vector` overrides it by returning `Some(Vector.length(vector))`; both give `Iter.count` an O(1) answer (§19). The generic iteration algorithms (`reduce`, `find`, `sort`, `map`, `count`, ...) are not interface defaults: they are owner functions that do not dispatch.
 
 ### Requiring a Value
 
@@ -4384,7 +4448,9 @@ impl Formatted for User {
 }
 ```
 
-Inside an impl block, the implementing type is written exactly like any other type annotation: `User`, `Box<T>`, `Result<T, E>`. This keeps generic signatures self-contained — `fn map(maybe: Maybe<T>, f: (T) -> U) -> Maybe<U>` shows immediately which parameters belong to the implementing type and which are function-local. Implementation functions do not write `self`; `self` is never a value, implicit argument, expression qualifier, or concrete-body type alias. Inside an `impl Iface for Type { ... }` block, sibling functions may be called bare; outside that declaration body, calls are qualified with a type or interface (`Box.map(...)`, `Display.to_string(...)`).
+Inside an impl block, the implementing type is written exactly like any other type annotation: `User`, `Box<T>`, `Result<T, E>`. This keeps generic signatures self-contained: `fn map(maybe: Maybe<T>, f: (T) -> U) -> Maybe<U>` shows at once which parameters belong to the implementing type and which are function-local.
+
+Implementation functions do not write `self`; `self` is never a value, implicit argument, expression qualifier, or concrete-body type alias. Inside an `impl Iface for Type { ... }` block, sibling functions may be called bare. Outside that body, calls are qualified with a type or interface (`Box.map(...)`, `Display.to_string(...)`).
 
 Operations that are not interface implementations are ordinary file-level
 functions beside the type, or inherent functions in an `impl Type { ... }` block. Nomi does not have extension methods: a sibling file
@@ -4392,7 +4458,11 @@ cannot reopen an imported type with new type-qualified members.
 
 A file may contain an `impl Iface for Type { ... }` block, but the file is only the lexical home for that declaration. It does not implement the interface. If a stateless API needs to participate in an interface, model it as a zero-sized `type` and implement the interface on that type.
 
-The same interface-implementation form is used whether the implementing type is declared locally or imported from another package. For generic receiver types, the type parameters come from the receiver itself: write `impl Formatted for Box<T> { ... }`, not `impl<T> Formatted for Box<T>`. The receiver must name them: `impl Formatted for Box` and `impl Box { ... }` for a generic `Box` are the error `` `Box` expects 1 type argument, got 0 ``, whose hint is the header to write. Constraints written on the type declaration flow into its impls. An impl-level `where` clause adds only further narrowing constraints for that implementation, such as `impl Iter for Range<T> where T: Discrete { ... }`. The block holds only that interface's implementation functions as plain `fn`/`host fn` items — no inherent `fn` items, no nested `impl` entry, and no `derive` entry:
+The same interface-implementation form is used whether the implementing type is declared locally or imported from another package.
+
+For generic receiver types, the type parameters come from the receiver itself: write `impl Formatted for Box<T> { ... }`, not `impl<T> Formatted for Box<T>`. The receiver must name them: `impl Formatted for Box` and `impl Box { ... }` for a generic `Box` are the error `` `Box` expects 1 type argument, got 0 ``, whose hint is the header to write.
+
+Constraints written on the type declaration flow into its impls. An impl-level `where` clause adds only further narrowing constraints for that implementation, such as `impl Iter for Range<T> where T: Discrete { ... }`. The block holds only that interface's implementation functions as plain `fn`/`host fn` items: no inherent `fn` items, no nested `impl` entry, and no `derive` entry:
 
 ```nomi
 import users.User
@@ -4458,7 +4528,11 @@ user |> User.format("pretty") // equivalent with pipe
 Formatted.format(user, "pretty") // "User: Alice (pretty)"
 ```
 
-Type-qualified — `User.format(x)` with a concrete type, or `T.format(x)` when `T` is a generic parameter bounded by the interface (see "Type-parameter-qualified" below) — is the usual spelling when the type is in hand. Interface-qualified calls are for places where the interface is the meaningful static surface: existentials (an interface-typed value, where the static type **is** the interface), function-name collisions, generic code that is intentionally written against a protocol rather than a known concrete type, and target-typed functions such as `FromJson.from_json<User>(json)`. A bare `format(user, ...)` is rejected: interface-function calls are always qualified. A file-qualified `users.format(user)` is rejected too: file qualification reaches only file-level functions, never an `impl` block's (§7 *Calling Convention*).
+Type-qualified calls, `User.format(x)` with a concrete type or `T.format(x)` when `T` is a generic parameter bounded by the interface (see "Type-parameter-qualified" below), are the usual spelling when the type is in hand.
+
+Interface-qualified calls are for places where the interface is the meaningful static surface: existentials (an interface-typed value, whose static type is the interface), function-name collisions, generic code written against a protocol rather than a known concrete type, and target-typed functions such as `FromJson.from_json<User>(json)`.
+
+A bare `format(user, ...)` is rejected: interface-function calls are always qualified. A file-qualified `users.format(user)` is rejected too: file qualification reaches only file-level functions, never an `impl` block's (§7 *Calling Convention*).
 
 Interface functions do not carry their own visibility — they inherit the visibility of the implemented interface (there is no per-function `pub` marker). Implementing an exported interface makes the functions callable from outside the defining file; implementing a private interface confines them to the same file. Helper functions that don't belong in the interface go in free-standing `fn` declarations at file level — they use the same qualified-prefix call style as every other Nomi function.
 
@@ -4577,7 +4651,9 @@ fn main() {
 }
 ```
 
-Type-qualification cannot disambiguate here — `Dog.speak(my_dog)` names the concrete type, which both impls share. Only the interface qualifier can pick a contract, so interface-qualification is **required** for a function name a type implements under two interfaces. That holds wherever the impls are: a file that imports only `Dog`, with the `Performer` impl in a third file, gets the same error for `Dog.speak(my_dog)`. A bare `speak(my_dog)` is rejected because interface function calls are always qualified. A file may expose a `speak` façade, but that façade still has to resolve to exactly one interface function for the receiver type.
+Type-qualification cannot disambiguate here — `Dog.speak(my_dog)` names the concrete type, which both impls share. Only the interface qualifier can pick a contract, so interface-qualification is **required** for a function name a type implements under two interfaces.
+
+That holds wherever the impls are: a file that imports only `Dog`, with the `Performer` impl in a third file, gets the same error for `Dog.speak(my_dog)`. A bare `speak(my_dog)` is rejected because interface function calls are always qualified. A file may expose a `speak` façade, but that façade still has to resolve to exactly one interface function for the receiver type.
 
 A type's own function may not share a name with a function its interface impls write, in whichever file and order either is declared: Nomi does not overload, so beside `impl Multiply<Int, Box> for Box { fn multiply ... }`, an `impl Box { pub fn multiply(...) }` is the error `` `Box.multiply` is already `Multiply<Int, Box>`'s `multiply` for `Box`, and Nomi does not overload, so a call `Box.multiply(...)` would name both; give this function another name `` at the type function's name.
 
@@ -4622,7 +4698,13 @@ impl Formatted for Report {
 
 ### Parameter and Return Type Matching
 
-An implementation function's parameter and return types must match the interface function's, after the impl header's type arguments replace the interface's type parameters and the block's receiver replaces `self`. That holds for every function, including one that names `self` only in its return type (`fn make(n: Int) -> self` implemented for `Day` returns `Day`), and a function the interface declares with no return type returns `Unit` in the implementation too. Each of the header's type arguments must name a type: `impl Add<Dbys, Day> for Day` is the error `unknown type "Dbys"`. A mismatch names the function the implementation must write, such as ``interface 'Add<Days, Day>' requires `fn add(lhs: Day, rhs: Days) -> Day` ``. The impl's own type parameters are fixed inside the impl: where the interface requires `T`, the function takes or returns `T`, never a concrete type and never another of the impl's parameters. A function-level type parameter may be renamed, but each one of the interface function's corresponds to exactly one of the implementation's: the implementation may not fix it to a concrete type, merge two into one, or replace it with one of the impl's parameters.
+An implementation function's parameter and return types must match the interface function's, after the impl header's type arguments replace the interface's type parameters and the block's receiver replaces `self`.
+
+- That holds for every function, including one that names `self` only in its return type (`fn make(n: Int) -> self` implemented for `Day` returns `Day`). A function the interface declares with no return type returns `Unit` in the implementation too.
+- Each of the header's type arguments must name a type: `impl Add<Dbys, Day> for Day` is the error `unknown type "Dbys"`.
+- A mismatch names the function the implementation must write, such as ``interface 'Add<Days, Day>' requires `fn add(lhs: Day, rhs: Days) -> Day` ``.
+- The impl's own type parameters are fixed inside the impl: where the interface requires `T`, the function takes or returns `T`, never a concrete type and never another of the impl's parameters.
+- A function-level type parameter may be renamed, but each one of the interface function's corresponds to exactly one of the implementation's. The implementation may not fix it to a concrete type, merge two into one, or replace it with one of the impl's parameters.
 
 ```nomi
 interface Store<K, V> {
@@ -4685,9 +4767,21 @@ Generic type parameters can be constrained to types that implement a specific in
 fn sort<T>(list: List<T>) -> List<T> where T: Comparable
 ```
 
-`T` must implement `Comparable`. The bound is also what the body may use: a generic body runs for every type argument its callers pass, so an interface it needs of a value of type `T` (an interface-qualified call or pipe, `"${value}"`, an ordering or arithmetic operator, a call of a generic function bounding it) must be one of `T`'s bounds, from the function's `where`, its impl block's or its type's declaration. Without it the use is an error, `` `x` is a `T`, and `f` does not require Display of `T` ``, with a hint showing the signature with `where T: Display` added; a value that holds `T` (`xs: List<T>` in `"${xs}"`) is reported as `` `xs` holds values of `T` ``. On an interface impl the hint shows the bound on the block (`impl Display for Box<T> where T: Display`), and on an inherent impl, whose block has no `where`, on the function. `Debug` needs no bound, since every type implements it, and neither does `==`, which compares structurally. The compiler rejects calls with types that don't satisfy the bound: `sort([#{x: 1}])` fails with ``no impl of `Comparable` for `#{x: Int}`; anonymous struct types cannot implement `Comparable` ``.
+`T` must implement `Comparable`. The bound is also what the body may use. A generic body runs for every type argument its callers pass, so an interface it needs of a value of type `T` must be one of `T`'s bounds, from the function's `where`, its impl block's or its type's declaration. That covers an interface-qualified call or pipe, `"${value}"`, an ordering or arithmetic operator, and a call of a generic function bounding it.
 
-The error's help offers what the program can write. For a type it declares, that is `derive` when the interface is derivable (§38.1) and an impl block spelled with the interface's required functions (``write an `impl Shape for Point` block with `fn area(s: Point) -> Float` ``). Where it declares neither the type nor the interface, the orphan rule forbids the impl, and the help says so. For an interface at most four types implement, it names them: `String.split("a1b", 1)` reports ``Int does not implement Matcher (required by `where M: Matcher`)`` with the help ``only std can implement `Matcher` for `Int`; `Codepoint`, `Regex` and `String` implement it``. For one that more types implement, it says to wrap the type: ``only std can implement `Hashable` for `Ordering`; wrap it in a type of your own that implements `Hashable` ``.
+- Without the bound the use is an error, `` `x` is a `T`, and `f` does not require Display of `T` ``, with a hint showing the signature with `where T: Display` added.
+- A value that holds `T` (`xs: List<T>` in `"${xs}"`) is reported as `` `xs` holds values of `T` ``.
+- On an interface impl the hint shows the bound on the block (`impl Display for Box<T> where T: Display`). On an inherent impl, whose block has no `where`, it shows it on the function.
+- `Debug` needs no bound, since every type implements it, and neither does `==`, which compares structurally.
+
+The compiler rejects calls with types that don't satisfy the bound: `sort([#{x: 1}])` fails with ``no impl of `Comparable` for `#{x: Int}`; anonymous struct types cannot implement `Comparable` ``.
+
+The error's help offers what the program can write:
+
+- For a type the program declares: `derive` when the interface is derivable (§38.1), and an impl block spelled with the interface's required functions (``write an `impl Shape for Point` block with `fn area(s: Point) -> Float` ``).
+- Where it declares neither the type nor the interface, the orphan rule forbids the impl, and the help says so.
+- For an interface at most four types implement, it names them: `String.split("a1b", 1)` reports ``Int does not implement Matcher (required by `where M: Matcher`)`` with the help ``only std can implement `Matcher` for `Int`; `Codepoint`, `Regex` and `String` implement it``.
+- For one that more types implement, it says to wrap the type: ``only std can implement `Hashable` for `Ordering`; wrap it in a type of your own that implements `Hashable` ``.
 
 Multiple bounds are joined with `and`:
 
@@ -4732,7 +4826,7 @@ render(#User{name: "Alice"}, "pretty") // "User: Alice"
 render(#Report{title: "Q1"}, "pretty") // "Report: Q1"
 ```
 
-`Formatted.format(item, style)` means "call whichever `format` implementation `T` provides." This interface-qualified call form is implemented today and used throughout `std/iter.nomi` (for `Iter.each_while(...)` over a polymorphic `source: Iter<T>` parameter).
+`Formatted.format(item, style)` means "call whichever `format` implementation `T` provides."
 
 Named arguments work as expected — the interface's parameter names are the contract:
 
@@ -4740,24 +4834,25 @@ Named arguments work as expected — the interface's parameter names are the con
 Formatted.format(value: item, style: "pretty")
 ```
 
-**Type-parameter-qualified calls.** In generic code, a value's type is often a parameter `T` bounded by an interface (`fn show<T>(x: T) -> String where T: Display`). The call can be qualified by the *parameter* — `T.to_string(x)` — as a generic form of qualified dispatch. The analyzer resolves `T` to the bound interface that declares the function (rejecting an unbounded `T`, a function no bound provides, or — when two bounds declare the same name — an ambiguous call that must be interface-qualified instead); the call then selects the implementation for the concrete type bound to `self`, exactly like `Display.to_string(x)`. The `T` keeps its identity — hover and go-to-def see the type parameter, not the interface it resolves to.
+**Type-parameter-qualified calls.** In generic code, a value's type is often a parameter `T` bounded by an interface (`fn show<T>(x: T) -> String where T: Display`). The call can be qualified by the parameter, `T.to_string(x)`, as a generic form of qualified dispatch. The checker resolves `T` to the bound interface that declares the function. It rejects an unbounded `T`, a function no bound provides, and a call two bounds both declare, which must be interface-qualified instead. The call then selects the implementation for the concrete type bound to `self`, exactly like `Display.to_string(x)`.
 
-Interface-qualified calls (`Interface.some_fn(value)`) are *required* in exactly two cases: when the static type **is** the interface — an *existential*, i.e. an interface-typed parameter, field, or collection element whose concrete type is erased, so there is neither a concrete type nor a parameter to name (this is what `std/iter.nomi` uses for `Iter.each_while(...)` over a polymorphic `source: Iter<T>` parameter) — and when two of a parameter's bounds declare the same function name (`T.some_fn` is ambiguous; name the interface to disambiguate). Everywhere a concrete type or its bounded parameter is in hand, type- or `T`-qualified works too — see "Implementations" above for when each reads more naturally.
+Interface-qualified calls (`Interface.some_fn(value)`) are required in exactly two cases:
+
+- When the static type is the interface: an existential, an interface-typed parameter, field or collection element whose concrete type is erased, so there is neither a concrete type nor a parameter to name.
+- When two of a parameter's bounds declare the same function name: `T.some_fn` is ambiguous, so name the interface.
+
+Everywhere a concrete type or its bounded parameter is in hand, type- or `T`-qualified calls work too. See "Implementations" above for when each reads more naturally.
 
 #### Implementation: Instantiation and Dispatch
 
-The compiler builds one body per instantiation: each generic function, generic
-type and impl a program reaches is lowered once for each tuple of concrete type
-arguments it is used at, so inside a body `T` is a known type and
+A generic function, type or impl is specialized to each set of concrete type
+arguments a program uses it at. Inside a body, `T` is a known type, and
 `T.format(x)` calls that type's implementation directly.
 
-Interface calls on existentials still **dispatch at run time**. An
-interface-typed parameter, field, or collection element erases its concrete
-type (§15), so there is nothing to instantiate against; values carry their type
-identity, and the call selects the implementation by the receiver's identity.
-The standard library depends on this: every lazy adapter in `std/iter` takes
-its upstream as an existential `Iter<T>`, and typed literals pass
-`List<Fragment<I>>` whose slots are heterogeneous per element.
+Interface calls on existentials dispatch at run time. An interface-typed
+parameter, field or collection element erases its concrete type (§15). Values
+carry their type identity, and the call selects the implementation by the
+receiver's identity.
 
 A value of interface type may hold any implementor, and an interface
 requires nothing of its implementors but its own functions; there are no
@@ -4844,14 +4939,24 @@ Interface arguments may be inferred from the implementation function signatures 
 
 #### Several instantiations for one type
 
-A type may implement one generic interface at several type arguments: `impl Contains<String> for String`, `impl<C> Contains<Regex<C>> for String` and `impl Contains<Codepoint> for String` are three impls (the second's `<C>` declares the type parameter its argument names, since the receiver names none), as are `impl Add<Days, Day> for Day` and `impl Add<Weeks, Day> for Day`. The operator interfaces follow the same rule as every other generic interface. Two rules keep the impls apart:
+A type may implement one generic interface at several type arguments. `impl Contains<String> for String`, `impl<C> Contains<Regex<C>> for String` and `impl Contains<Codepoint> for String` are three impls (the second's `<C>` declares the type parameter its argument names, since the receiver names none). So are `impl Add<Days, Day> for Day` and `impl Add<Weeks, Day> for Day`. The operator interfaces follow the same rule as every other generic interface. Two rules keep the impls apart:
 
 - **Each writes its type arguments.** An impl whose header leaves them to be inferred beside another impl of the interface for the type is the error `` `Box` implements `Holds` more than once, so each impl writes its type arguments in its header ``, whose help is the header to write (`` write `impl Holds<Int> for Box` ``).
 - **No two overlap.** Either every impl names its interface type arguments with distinct concrete types, or there is exactly one impl, which may be generic in them. `impl Holds<T> for Wrap<T>` beside `impl Holds<Int> for Wrap<T>` is the error `` overlapping impls: `Holds<T>` for `Wrap` is generic in its type arguments, so it covers `Holds<Int>`, which `Wrap` also implements ``. Two impls at the same arguments are a duplicate impl, `` duplicate impl: `Holds<Int>` is implemented for `Box` by modules main (function `holds`); a type implements an interface once at each set of type arguments ``.
 
 The orphan rule applies to each impl as to any other (§*Foreign Types*): the interface, the receiver, or a type heading an input type argument is the module's own. So `impl Contains<Tag> for String` is allowed in the module that declares `Tag`, since `contains` takes a `Tag`, and `impl Contains<Int> for String` outside std is an orphan impl.
 
-A call takes the impl its arguments' types choose, statically, and calls it directly: `String.contains(s, "x")`, `Contains.contains(s, '-')`, a pipe stage `` s |> String.contains(Regex`\d`) ``, a partial capture `&String.contains(&1, "x")` where a `(String) -> Bool` is expected, an operator, and a generic call whose bound `where C: Contains<T>` the call solves (`all_present(s, ["a"])` takes `Contains<String>`) all select the same way. A type argument that no parameter names, only the result, is chosen by the type the result is expected to have, as a generic call's result-only type parameter is (§2): with `impl Make<Int> for Factory` and `impl Make<String> for Factory`, `n: Int = Factory.make(f)` calls the first. When the arguments and the expected type do not choose one impl, the call is an error that names the candidates: `Box.holds(b, .Red)` with `Holds` implemented at `Color` and `Shade` is `` `Holds.holds` for `Box` has impls at `Color` and `Shade`; the argument's type does not choose one: annotate it ``, an unannotated `Factory.make(f)` is `` `Make.make` for `Factory` has impls at `Int` and `String`; only the result's type tells them apart, and nothing here expects one: annotate the result ``, and an argument no impl takes is `` `Holds.holds` for `Box` has impls at `Int`, `String` and `Color`, and none takes `Float` ``. An argument whose type its parameter decides (`.Variant`, a partial capture's open `&1` with nothing expected) does not choose.
+A call takes the impl its arguments' types choose, statically, and calls it directly. These all select the same way: `String.contains(s, "x")`, `Contains.contains(s, '-')`, a pipe stage `` s |> String.contains(Regex`\d`) ``, a partial capture `&String.contains(&1, "x")` where a `(String) -> Bool` is expected, an operator, and a generic call whose bound `where C: Contains<T>` the call solves (`all_present(s, ["a"])` takes `Contains<String>`).
+
+A type argument that no parameter names, only the result, is chosen by the type the result is expected to have, as a generic call's result-only type parameter is (§2). With `impl Make<Int> for Factory` and `impl Make<String> for Factory`, `n: Int = Factory.make(f)` calls the first.
+
+When the arguments and the expected type do not choose one impl, the call is an error that names the candidates:
+
+- `Box.holds(b, .Red)` with `Holds` implemented at `Color` and `Shade`: `` `Holds.holds` for `Box` has impls at `Color` and `Shade`; the argument's type does not choose one: annotate it ``.
+- An unannotated `Factory.make(f)`: `` `Make.make` for `Factory` has impls at `Int` and `String`; only the result's type tells them apart, and nothing here expects one: annotate the result ``.
+- An argument no impl takes: `` `Holds.holds` for `Box` has impls at `Int`, `String` and `Color`, and none takes `Float` ``.
+
+An argument whose type its parameter decides (`.Variant`, a partial capture's open `&1` with nothing expected) does not choose.
 
 A value held as an instantiation, `h: Holds<Int>` or a `List<Holds<Int>>`, takes any type with an impl at those arguments, and a call through it dispatches to that impl; a type implementing two instantiations is held as either.
 
@@ -4950,7 +5055,15 @@ fn saw_any<T, I>(it: I) -> Bool where I: Iter<T> {
 saw_any([10, 20, 30]) // True — I = List<Int>, T = Int
 ```
 
-This `<T>` is the same one the impl receiver names, seen from the other direction. When a type implements a generic interface once, the interface's type parameter is *determined* by the implementor, so the impl may leave it unwritten (`impl Iter for List<T>`, not `impl Iter<T> for List<T>`); a type that implements the interface at several type arguments writes them on each impl (§*Several instantiations for one type*). Where the parameter earns a name is where the implementor is *unknown*: an interface-typed parameter (`container: Container<T>`) or a bound (`I: Iter<T>`), abstracting over an arbitrary conformer and projecting its element type. The projection resolves by inference: `saw_any([10, 20, 30])` pins `I = List<Int>` and `T = Int` from the argument, because List's one impl of `Iter` makes the element type a function of the implementor. A type parameter that only a bound and the result name is projected the same way, wherever the call sits: `plus(Day(10), Days(4))` for `fn plus<L, R, Out>(lhs: L, rhs: R) -> Out where L: Add<R, Out>` is a `Day`, because `impl Add<Days, Day> for Day` is Day's impl of `Add` at `Days`. When the subject has several impls, the call's arguments and expected type choose among them, and a bound they leave open is the error `` `Box` implements `Holds` at `Int` and `String`, and the call's arguments do not choose one for this bound: annotate them ``. This is the multi-parameter interface encoding of associated types: there is no separate associated-type declaration or projection syntax (no `I::Item`).
+This `<T>` is the same one the impl receiver names, seen from the other direction. When a type implements a generic interface once, the implementor determines the interface's type parameter, so the impl may leave it unwritten (`impl Iter for List<T>`, not `impl Iter<T> for List<T>`). A type that implements the interface at several type arguments writes them on each impl (§*Several instantiations for one type*).
+
+The parameter earns a name where the implementor is unknown: an interface-typed parameter (`container: Container<T>`) or a bound (`I: Iter<T>`), abstracting over an arbitrary conformer and projecting its element type. The projection resolves by inference:
+
+- `saw_any([10, 20, 30])` pins `I = List<Int>` and `T = Int` from the argument, because List's one impl of `Iter` makes the element type a function of the implementor.
+- A type parameter that only a bound and the result name is projected the same way, wherever the call sits: `plus(Day(10), Days(4))` for `fn plus<L, R, Out>(lhs: L, rhs: R) -> Out where L: Add<R, Out>` is a `Day`, because `impl Add<Days, Day> for Day` is Day's impl of `Add` at `Days`.
+- When the subject has several impls, the call's arguments and expected type choose among them. A bound they leave open is the error `` `Box` implements `Holds` at `Int` and `String`, and the call's arguments do not choose one for this bound: annotate them ``.
+
+This is the multi-parameter interface encoding of associated types: there is no separate associated-type declaration or projection syntax (no `I::Item`).
 
 ### Foreign Types
 
@@ -4972,11 +5085,15 @@ impl Html for User {
 
 Any file that can see the impl calls it through the implementing type or the interface — `User.to_html(user)` or `Html.to_html(user)`. Coherence guarantees at most one `Html` impl for `User` program-wide, so there is never anything to disambiguate by location.
 
-A std generic container is an imported type like any other, so an interface of the module's own may be implemented for it: generically (`impl Show for List<T> where T: Show`), at a partly concrete instance (`impl Show for Map<String, V> where V: Show`) or at a concrete one (`impl Sized for List<Int>`). The call `Show.show([[1], [2]])` takes the `List<T>` impl at `T = List<Int>`, whose `T.show` takes it again at `T = Int`. A concrete instance beside a generic impl of the same interface over the same container is a duplicate impl. A std interface on a std container is an orphan impl, unless a type the module declares heads an input type argument (the orphan rule below).
+A std generic container is an imported type like any other, so an interface of the module's own may be implemented for it: generically (`impl Show for List<T> where T: Show`), at a partly concrete instance (`impl Show for Map<String, V> where V: Show`) or at a concrete one (`impl Sized for List<Int>`). The call `Show.show([[1], [2]])` takes the `List<T>` impl at `T = List<Int>`, whose `T.show` takes it again at `T = Int`.
+
+A concrete instance beside a generic impl of the same interface over the same container is a duplicate impl. A std interface on a std container is an orphan impl, unless a type the module declares heads an input type argument (the orphan rule below).
 
 An impl block is part of a program when its file is, and a file is part of a program when some file in the program imports it. Once it is, the impl applies everywhere in the program, including files that do not import its file. A file that holds only impls for types and interfaces declared elsewhere is brought in with an import that names nothing from it (`import html_impls`); that import is used when the program uses one of those impls (§*Unused imports are errors*). The standard library's impls are always part of the program.
 
-**Orphan rule.** An `impl Iface for T { ... }` block must have either `Iface` or `T` declared in the *current Nomi module* (the directory tree rooted at `nomi.toml` + `go.mod`, per the module model in §14 and §31). A program outside any module is one module of its own, rooted at its project root (§26, *Project root discovery*), so `impl Debug for Bool` in a lone script is an orphan impl too. A third-party module that owns neither side cannot write the impl directly — the normal escape is a wrapper (newtype) the module owns. The whole-program collision check is the correctness backstop; the orphan rule is the hygiene layer that makes the common case of "two libraries both implementing `Display` for `Int`" unrepresentable.
+**Orphan rule.** An `impl Iface for T { ... }` block must have either `Iface` or `T` declared in the current Nomi module (the directory tree rooted at `nomi.toml` + `go.mod`, per the module model in §14 and §31). A program outside any module is one module of its own, rooted at its project root (§26, *Project root discovery*), so `impl Debug for Bool` in a lone script is an orphan impl too.
+
+A third-party module that owns neither side cannot write the impl directly; the usual escape is a wrapper (newtype) the module owns. The whole-program collision check is the correctness backstop. The orphan rule is the hygiene layer that makes "two libraries both implementing `Display` for `Int`" unrepresentable.
 
 **A local type argument.** An impl of a foreign interface for a foreign receiver is also allowed when a type the module declares heads one of the interface's type arguments, and that argument is an *input*. A unit library that declares `Rate` may write `impl Multiply<Rate, Decimal> for Decimal`, and then `d * rate` works wherever the impl is part of the program:
 
@@ -5007,9 +5124,17 @@ A type argument is an input when the interface names its type parameter in a par
 - **No bare type parameter comes first.** Neither the receiver nor a type argument before the local one is a bare type parameter: `impl<T> Multiply<Rate, T> for T` would claim every type as its receiver, std's own included, and is the error ``its receiver is the bare type parameter `T` ``.
 - **Not generic in that position.** `impl Contains<Tagged<T>> for List<T>` names no one concrete argument where the local type stands, and is the error ``the impl is generic in `Contains`'s type parameter `T` (`Tagged<T>`)``.
 
-A local type in a result-only position is still an orphan impl: ``impl Multiply<Decimal, Rate> for Decimal`` is the error `` `Rate` stands in `Multiply`'s type parameter `Out`, which only results name ``, because it would compete for calls that already exist: an unannotated `m * 2d` would have two results to choose between. std's `Literal` admits no impl this way (``a typed literal's handler is chosen by its type alone``): a typed literal's handler is chosen by its type and not by an argument (§*Typed literals*), so a library's `impl Literal<Rate, ..> for Date` would take `Date"2024-01-01"` away from std's impl. Any other impl whose interface and receiver are both foreign is an orphan impl whose message says one of the three must be the module's own.
+A local type in a result-only position is still an orphan impl: ``impl Multiply<Decimal, Rate> for Decimal`` is the error `` `Rate` stands in `Multiply`'s type parameter `Out`, which only results name ``. It would compete for calls that already exist: an unannotated `m * 2d` would have two results to choose between.
 
-The rule keeps coherence because only the module that declares `Rate` can write an impl naming it: another module may import `Rate`, but `Rate` is not its own, so its `impl Multiply<Rate, Decimal> for Decimal` is an orphan impl. Two libraries can each add their own instantiation to one std interface and receiver, `Multiply<Rate, Decimal>` in one and `Multiply<Shares, Decimal>` in another, and both stand in one program beside std's `Multiply<Decimal, Decimal>`, because they name distinct concrete type arguments (§*Several instantiations for one type*). A call takes the impl its arguments choose, as for any receiver with several impls, and since the local type is an input, a new impl answers only calls that pass one. An impl generic in that type argument beside them is the overlap error of that section. When the generic impl is std's, the program's impl reports it, since std is checked once apart from every program: `impl Contains<Rate> for List<Rate>` beside std's `impl Contains<T> for List<T>` is ``overlapping impls: std's `Contains<T>` for `List` is generic in its type arguments, so it covers `Contains<Rate>`, which this impl implements``. Between two of the program's own impls the generic one reports it, as above. The cost falls on the owner of the interface and the receiver: once such impls exist, adding an impl generic in that position overlaps them.
+std's `Literal` admits no impl this way (``a typed literal's handler is chosen by its type alone``). A typed literal's handler is chosen by its type and not by an argument (§*Typed literals*), so a library's `impl Literal<Rate, ..> for Date` would take `Date"2024-01-01"` away from std's impl. Any other impl whose interface and receiver are both foreign is an orphan impl whose message says one of the three must be the module's own.
+
+The rule keeps coherence because only the module that declares `Rate` can write an impl naming it. Another module may import `Rate`, but `Rate` is not its own, so its `impl Multiply<Rate, Decimal> for Decimal` is an orphan impl.
+
+Two libraries can each add their own instantiation to one std interface and receiver, `Multiply<Rate, Decimal>` in one and `Multiply<Shares, Decimal>` in another. Both stand in one program beside std's `Multiply<Decimal, Decimal>`, because they name distinct concrete type arguments (§*Several instantiations for one type*). A call takes the impl its arguments choose, as for any receiver with several impls. Since the local type is an input, a new impl answers only calls that pass one.
+
+An impl generic in that type argument beside them is the overlap error of that section. When the generic impl is std's, the error is reported at the program's impl: `impl Contains<Rate> for List<Rate>` beside std's `impl Contains<T> for List<T>` is ``overlapping impls: std's `Contains<T>` for `List` is generic in its type arguments, so it covers `Contains<Rate>`, which this impl implements``. Between two of the program's own impls the generic one reports it, as above.
+
+The cost falls on the owner of the interface and the receiver: once such impls exist, adding an impl generic in that position overlaps them.
 
 ## 14. Files and Imports
 
@@ -5089,7 +5214,14 @@ pub fn handle(req: HttpRequest) -> HttpResponse {
 
 ### Import forms
 
-**Path separator rule:** Import-path segments are separated by `/` (mirroring the filesystem layout under `std/` and any user package tree). A path-only import binds the final path segment as a file API object (`import http/request` binds `request`). A dot after the path imports a single selected item (`import task_parser.parse`). A brace selector after a path or owner imports several children from that left-hand side (`import std/maps.{self, Map}`, `import shape.Shape.{Circle, Rectangle}`). Braces select names from a file; a path cannot be grouped. `import std/{io, regex.Regex}` is a syntax error at the `{`, and several files go in an import block, one path per line. A selector list cannot hold another: `import shapes.{self, Shape.{Circle, Square}}` is a syntax error at the inner `{`, and the two lists are two entries of an import block, `shapes` and `shapes.Shape.{Circle, Square}`. Between the path and the selected names, only PascalCase segments are owners, since an owner is a type: a lowercase segment written after a dot, with more after it, is a path segment, so `import std.io.print` is `import std/io.print`, and `nomi fmt` writes it with `/`.
+**Path separator rule:** Import-path segments are separated by `/`, mirroring the file layout under `std/` and any user package tree.
+
+- A path-only import binds the final path segment as a file API object (`import http/request` binds `request`).
+- A dot after the path imports a single selected item (`import task_parser.parse`).
+- A brace selector after a path or owner imports several children from that left-hand side (`import std/maps.{self, Map}`, `import shape.Shape.{Circle, Rectangle}`).
+- Braces select names from a file; a path cannot be grouped. `import std/{io, regex.Regex}` is a syntax error at the `{`. Several files go in an import block, one path per line.
+- A selector list cannot hold another: `import shapes.{self, Shape.{Circle, Square}}` is a syntax error at the inner `{`. The two lists are two entries of an import block, `shapes` and `shapes.Shape.{Circle, Square}`.
+- Between the path and the selected names, only PascalCase segments are owners, since an owner is a type. A lowercase segment written after a dot, with more after it, is a path segment, so `import std.io.print` is `import std/io.print`, and `nomi fmt` writes it with `/`.
 
 **Two forms — bare statements and the block.** An import may be written as a bare per-line statement or, when several are imported together, grouped in a brace block:
 
@@ -5109,7 +5241,16 @@ import {
 }
 ```
 
-Both forms are valid syntax, but **the formatter canonicalizes them**: consecutive imports with no blank line between them combine into a single sorted block; same-module statements merge (`import std/calendar.Date` + `import std/calendar.Months` → `import std/calendar.{Date, Months}`) unless the two bind a name twice, and the entries of a block written as one stay as written; a lone import stays bare. A **blank line between imports is the "keep separate" signal** — it's preserved as a group boundary, so distinct groups (stdlib vs. project) stay in distinct blocks. Comments inside a block are preserved. The block is therefore the canonical form for two or more grouped imports. Import-block entries are newline-separated; commas only separate children inside a `.{...}` selector. The block always renders multiline (it never collapses onto a single line).
+Both forms are valid syntax, but the formatter canonicalizes them:
+
+- Consecutive imports with no blank line between them combine into a single sorted block.
+- Same-module statements merge (`import std/calendar.Date` + `import std/calendar.Months` become `import std/calendar.{Date, Months}`) unless the two bind a name twice. The entries of a block written as one stay as written.
+- A lone import stays bare.
+- A blank line between imports means "keep separate": it is kept as a group boundary, so distinct groups (stdlib and project) stay in distinct blocks.
+- Comments inside a block are kept.
+- The block always renders multiline; it never collapses onto a single line.
+
+The block is therefore the canonical form for two or more grouped imports. Import-block entries are newline-separated; commas only separate children inside a `.{...}` selector.
 
 ```nomi
 // Stdlib imports — use `std/` prefix (combined into one block)
@@ -5180,10 +5321,19 @@ Name collisions between specific imports are a compiler error.
 - Unused imports are a compiler error (see *Unused imports are errors* below)
 - `as` aliases work on imported items: `import std/maybe.Maybe.Some as Just`
 - File API aliases use `as`: `import http/request as req`, then `req.get(...)`.
-- Stdlib files use the `std/` prefix: `import std/io`, `import std/iter`. The `std/` prefix routes to the embedded stdlib filesystem and prevents user modules from shadowing stdlib names. `std` alone, like the short name of any module with no file of that name at its root, is a directory and names no file: `import std` and `import std.io` (which selects `io` from a file `std`) are errors whose hint spells `import std/io`.
+- Stdlib files use the `std/` prefix: `import std/io`, `import std/iter`. The `std/` prefix names the standard library and prevents user modules from shadowing stdlib names. `std` alone, like the short name of any module with no file of that name at its root, is a directory and names no file: `import std` and `import std.io` (which selects `io` from a file `std`) are errors whose hint spells `import std/io`.
 - Variants must come through their enum. `import shape.Circle` (a flat selective variant import) is rejected with a clear error pointing at the owner selector form (`import shape.Shape.Circle`) or the qualified form (`import shape.Shape` then `Shape.Circle`). The owner selector path makes the originating enum visible at the import line, so cross-module collisions are caught at the import rather than silently shadowed.
-- Every user file is preceded conceptually by the imports listed in `std/prelude.nomi`. That file pulls in the primitives (`Int`, `Float`, `Decimal`, `String`, `Unit`, `Infallible`, `Byte`, `Bytes`, `Codepoint`, `List`, `Vector`, `Map`, `Set`), `Bool` (with `True`/`False` variants) from `std/bool`, the `Maybe`/`Some`/`None` and `Result`/`Ok`/`Err` enums, the `Range` struct (so range literals like `1..=10` resolve everywhere), the core interfaces (`Add`/`Subtract`/`Multiply`/`Divide`/`BitwiseAnd`/`BitwiseOr`/`BitwiseXor`/`BitwiseNot`/`ShiftLeft`/`ShiftRight`/`Comparable`/`Display`/`Equatable`/`Hashable`/`Discrete`/`Iter`/`Steppable`/`Struct`/`Distinct`/`Summable`/`Productable`/`Contains`/`Variants`, plus universal `Debug`), `Ordering`, `Type`, and the application lifecycle types `Startup` and `Context`. Owner functions on those types need no import (`Iter.map`, `String.trim`, `Map.get`, `Result.is_ok`). The prelude exports no file API objects, so a file-level function needs its file imported (`import std/io` for `io.print`), and an owner function on a type outside the prelude needs that type imported (`import std/assertions.AssertionFailure` for `AssertionFailure.format`). The `std/literals` cluster (`Literal`/`Fragment`) and niche/helper types such as `Assertable` and `AssertionFailure` are *not* preluded — their authors import them explicitly. The prelude exports no bare functions — bare names are types, interfaces, and variant constructors only. Anything not listed in the prelude must be imported explicitly. Stdlib files do not receive the prelude — they import their dependencies by hand. See §24 for details.
-- Imports may appear inside a function body. A nested `import` binds names in the enclosing block's scope only and shadows any file-level binding of the same name. The file load itself is cached, so a nested import has no per-call cost beyond the first.
+- Every user file is preceded conceptually by the imports listed in `std/prelude.nomi` (see §24 for details). The prelude brings in:
+  - the primitives `Int`, `Float`, `Decimal`, `String`, `Unit`, `Infallible`, `Byte`, `Bytes`, `Codepoint`, `List`, `Vector`, `Map` and `Set`, and `Bool` (with its `True`/`False` variants) from `std/bool`;
+  - the `Maybe`/`Some`/`None` and `Result`/`Ok`/`Err` enums;
+  - the `Range` struct, so range literals like `1..=10` resolve everywhere;
+  - the core interfaces `Add`, `Subtract`, `Multiply`, `Divide`, `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight`, `Comparable`, `Display`, `Equatable`, `Hashable`, `Discrete`, `Iter`, `Steppable`, `Struct`, `Distinct`, `Summable`, `Productable`, `Contains`, `Variants`, plus universal `Debug`;
+  - `Ordering`, `Type`, and the application lifecycle types `Startup` and `Context`.
+
+  Owner functions on those types need no import (`Iter.map`, `String.trim`, `Map.get`, `Result.is_ok`). The prelude exports no file API objects, so a file-level function needs its file imported (`import std/io` for `io.print`). An owner function on a type outside the prelude needs that type imported (`import std/assertions.AssertionFailure` for `AssertionFailure.format`).
+
+  The `std/literals` cluster (`Literal`/`Fragment`) and helper types such as `Assertable` and `AssertionFailure` are not in the prelude. The prelude exports no bare functions: bare names are types, interfaces and variant constructors only. Anything not listed must be imported explicitly. Stdlib files do not receive the prelude; they import their dependencies by hand.
+- Imports may appear inside a function body. A nested `import` binds names in the enclosing block's scope only and shadows any file-level binding of the same name. A nested import has no per-call cost.
 
 ```nomi
 fn shout(message: String) {
@@ -5197,7 +5347,7 @@ Import statements must appear at the top of the file, before any declarations. I
 
 ### Cyclic imports between user files
 
-Cyclic imports between user files are permitted at the type level. The analyzer and the runtime both pre-discover every reachable file from the entry file and register top-level declarations before any nested import recursively loads its dependencies, so a child file can freely import its parent (and vice versa) when the cycle is only used for type and function-signature references:
+Cyclic imports between user files are permitted. Names resolve across the whole program, so import order never matters, and a child file can import its parent (and vice versa) for type and function-signature references:
 
 ```
 http.nomi           // imports http/request, http/response
@@ -5205,14 +5355,21 @@ http/request.nomi   // imports http.HttpRequest
 http/response.nomi  // imports http.HttpResponse
 ```
 
-This is the working layout for §37-style configuration patterns where a parent file both defines a shared type and dispatches to environment-specific child files that consume that type (see `tests/15-app-and-defer/config_pattern/`).
+This is the layout for §37-style configuration patterns, where a parent file both defines a shared type and dispatches to environment-specific child files that consume that type.
 
-Real value cycles in `once` bindings — where forcing one binding transitively reads its own in-progress value — are still caught at evaluation time and reported as cyclic-binding errors (see §2).
+Real value cycles in `once` bindings, where forcing one binding transitively reads its own in-progress value, are caught at evaluation time and reported as cyclic-binding errors (see §2).
 
 ### File Rules
 
 - One import source per file, derived from the file path (no declaration)
-- An import path that names no file is a compile-time error at the path, in every import form, whether or not the file uses the import: `import lib` with no `lib.nomi` reports ``no module `lib`: no file lib.nomi in this file's directory``. The message names the directory searched, relative to the importing file, and a hint names a sibling file the path is a misspelling of, or a file inside a directory the path names (`sub` is a directory, not a file). `import std/x` with no standard library module `x` is the same error. When `go.mod` requires a module the Go module cache does not hold (§31), the hint names it and says to run `nomi fetch`. When the path's first name is neither a file nor a directory there and is no misspelling of one, and the project's `go.mod` has no `require` line for a module of that name, the message says so too (``no module `csvdata`: no file csvdata.nomi in this file's directory, and go.mod has no `require` line for `csvdata` ``), with a hint to run `nomi add`: with the directory, when exactly one directory under the project root (three levels down at most) or beside it holds a Nomi module of that name (`` run `nomi add ../csvdata` to add the module in that directory ``), and with a module path or a directory otherwise; a `replace` of the name with no `require` gives `` go.mod replaces `csvdata` with ../csvdata but does not require it; run `nomi add ../csvdata` ``; a module `go.mod` requires whose directory has no `nomi.toml` is ``no module `csvdata`: go.mod replaces `csvdata` with ./generators/csvdata, which has no nomi.toml``. A selected name the file does not export is an error at the name: `file 'std/io' has no exported name 'nosuchname'`.
+- An import path that names no file is a compile-time error at the path, in every import form, whether or not the file uses the import: `import lib` with no `lib.nomi` reports ``no module `lib`: no file lib.nomi in this file's directory``.
+  - The message names the directory searched, relative to the importing file. A hint names a sibling file the path is a misspelling of, or a file inside a directory the path names (`sub` is a directory, not a file).
+  - `import std/x` with no standard library module `x` is the same error.
+  - When `go.mod` requires a module the Go module cache does not hold (§31), the hint names it and says to run `nomi fetch`.
+  - When the path's first name is neither a file nor a directory there and is no misspelling of one, and the project's `go.mod` has no `require` line for a module of that name, the message says so too: ``no module `csvdata`: no file csvdata.nomi in this file's directory, and go.mod has no `require` line for `csvdata` ``. Its hint says to run `nomi add`: with the directory when exactly one directory under the project root (three levels down at most) or beside it holds a Nomi module of that name (`` run `nomi add ../csvdata` to add the module in that directory ``), and with a module path or a directory otherwise.
+  - A `replace` of the name with no `require` gives `` go.mod replaces `csvdata` with ../csvdata but does not require it; run `nomi add ../csvdata` ``.
+  - A module `go.mod` requires whose directory has no `nomi.toml` is ``no module `csvdata`: go.mod replaces `csvdata` with ./generators/csvdata, which has no nomi.toml``.
+- A selected name the file does not export is an error at the name: `file 'std/io' has no exported name 'nosuchname'`.
 - The `/`-joined segments always name the file: `import utils/inner.Thing` needs `utils/inner.nomi`, and is not a lookup of `inner` inside `utils.nomi`.
 - Files cannot be reopened or split across files
 - Importing `http` does not import `http/request` — each must be imported separately. A facade file can flatten this for its own consumers by re-exporting the items they need (`pub import http/request.{Request, get}` in `http.nomi` lets consumers write `import http.{Request, get}`); it cannot re-export the file `request` itself (see §3 *Re-exporting imported names*).
@@ -5220,9 +5377,24 @@ Real value cycles in `once` bindings — where forcing one binding transitively 
 
 ### Unused imports are errors
 
-An imported item that no visible text in the file uses is a compile-time error (an analyzer error: it fails `nomi run` and surfaces as the editor diagnostic). The granularity is the imported **item**: in `import std/comparable.{Comparable, Ordering}` with `Ordering` dead, the error names `Ordering` at its own position (`imported name 'Ordering' is unused — remove it from the import`); an aliased item is used through its alias; `self` in a brace list is its own item, used iff the parent name it binds is referenced. Any reference resolving to the imported name counts as a use — expressions, patterns, type annotations, `impl Iface for Type { ... }` blocks, `where` bounds (`where T: Comparable`), `derive Iface for Type` declarations, and typed-literal tags (`Date"..."` uses `Date`). Two carve-outs: a re-exported item (`pub import mod.{a}`) is used by definition, and names appearing only in comments or doc-comment ` ```nomi ` examples are not uses. Note that a dot-shorthand pattern (`.Some(v)`) resolves through the scrutinee's type, not through scope — so it does **not** keep a variant import alive. Nomi has no warning tier; the rule is an error by design (a later LSP quick-fix, not a softer diagnostic, is the iteration-friction mitigation). `fmt` does not auto-prune imports — layout is fmt's job, semantics are the compiler's.
+An imported item that no visible text in the file uses is a compile-time error: it fails `nomi run` and `nomi check` and shows in the editor. Nomi has no warning tier; the rule is an error by design, and editors offer a quick fix that removes the import. `nomi fmt` does not prune imports: layout is the formatter's job, semantics are the compiler's.
 
-An import of a whole project file (`import html_impls`) also puts that file's impl blocks into the program (§*Foreign Types*), so it is used when nothing in the file names it but the program uses one of those impl blocks: a call that resolves to one of its functions (`User.to_html(u)`, `Html.to_html(u)`) or a conformance the program requires of the `(type, interface)` pair it implements (a `where` bound, an interface-typed parameter, an operator, an interpolation). The use may be anywhere in the program, not only in the importing file, and it is decided once every file is checked. Two kinds of impl do not count: an impl for a type the imported file itself declares (a value of that type can only come from naming something in that file, so another import already brings the file in), and a call from inside the imported file to its own impl. An import of a standard-library file is never used this way, since the standard library's impls are always in the program.
+- The granularity is the imported item. In `import std/comparable.{Comparable, Ordering}` with `Ordering` dead, the error names `Ordering` at its own position: `imported name 'Ordering' is unused — remove it from the import`.
+- An aliased item is used through its alias.
+- `self` in a brace list is its own item, used if and only if the parent name it binds is referenced.
+- Any reference resolving to the imported name counts as a use: expressions, patterns, type annotations, `impl Iface for Type { ... }` blocks, `where` bounds (`where T: Comparable`), `derive Iface for Type` declarations, and typed-literal tags (`Date"..."` uses `Date`).
+- A re-exported item (`pub import mod.{a}`) is used by definition.
+- Names appearing only in comments or doc-comment ` ```nomi ` examples are not uses.
+- A dot-shorthand pattern (`.Some(v)`) resolves through the scrutinee's type, not through scope, so it does not keep a variant import alive.
+
+An import of a whole project file (`import html_impls`) also puts that file's impl blocks into the program (§*Foreign Types*). So it is used, even when nothing in the file names it, when the program uses one of those impl blocks: a call that resolves to one of its functions (`User.to_html(u)`, `Html.to_html(u)`), or a conformance the program requires of the `(type, interface)` pair it implements (a `where` bound, an interface-typed parameter, an operator, an interpolation). The use may be anywhere in the program, not only in the importing file.
+
+Two kinds of impl do not count:
+
+- An impl for a type the imported file itself declares. A value of that type can only come from naming something in that file, so another import already brings the file in.
+- A call from inside the imported file to its own impl.
+
+An import of a standard-library file is never used this way, since the standard library's impls are always in the program.
 
 ### Re-importing a prelude name is an error
 
@@ -5270,10 +5442,12 @@ members are reached through that qualifier.
 
 Accessing a member the value's resolved type does not have is a **compile-time error**, never a silent fallthrough that traps at runtime. The rule holds for every value kind, and you may access only the members the static type *guarantees*:
 
-- **A value of a concrete type** — `p.field` on a struct, anonymous struct, primitive, list, map, enum, tuple, or function — must name a field that type declares. A missing field (a typo, `#Point{x, y}` accessed as `p.z`) is a compile error: `struct 'Point' has no field 'z'`. A function of the type is not a field: where `impl HasName for Person` writes `fn name`, `p.name` is `struct 'Person' has no field 'name'`, and its hint names the call, `Person.name(p)` or `HasName.name(p)`. (Tuples index by position: `pair.0`, `pair.1`. Indices chain left to right, so `nested.1.0` is `(nested.1).0`. An index is decimal digits with no leading zero; `pair.01`, `pair.1_0` and `pair.0x1` are parse errors.)
+- **A value of a concrete type** — `p.field` on a struct, anonymous struct, primitive, list, map, enum, tuple, or function — must name a field that type declares. A missing field (a typo, `#Point{x, y}` accessed as `p.z`) is a compile error: `struct 'Point' has no field 'z'`. A function of the type is not a field: where `impl HasName for Person` writes `fn name`, `p.name` is `struct 'Person' has no field 'name'`, and its hint names the call, `Person.name(p)` or `HasName.name(p)`.
+
+  Tuples index by position: `pair.0`, `pair.1`. Indices chain left to right, so `nested.1.0` is `(nested.1).0`. An index is decimal digits with no leading zero; `pair.01`, `pair.1_0` and `pair.0x1` are parse errors.
 - **A value of interface type** (an existential) has no fields, because an interface declares functions only. `s.x` on a `Struct`-typed value is `interface 'Struct' has no field 'x'`. A value the interface requires is read through a function requirement, `HasName.name(n)` (§13 *Requiring a Value*). Only the interface's name qualifies its functions: `n.name` is `interface 'HasName' has no field 'name'` even though `HasName` declares `fn name`, bare, as a function value or called.
 - **A value of type-parameter type** `T` has no fields, bounded or not. `x.name` on `T: HasName` is ``type parameter `T` has no field 'name'``; call the bound's function, `T.name(x)`.
-- **A type qualifier** — `Type.member` — must name a real member of that type: an interface function, a constructor, or (for enums) a variant. A missing member is a compile error (`type 'List' has no member 'empty'`, `enum 'Maybe' has no variant 'Bogus'`), for both the call form `Type.member(...)` and a bare value `Type.member`. `empty` or `new` on `Map`, `Set` or `Vector` adds a hint naming the collection's empty literal (`write the empty map as %{}`). Cross-module members resolve too — an imported type's interface functions are visible to single-file analysis (the editor), so `User.to_string(user)` on an imported `User` is checked, not merely tolerated.
+- **A type qualifier** (`Type.member`) must name a real member of that type: an interface function, a constructor, or (for enums) a variant. A missing member is a compile error (`type 'List' has no member 'empty'`, `enum 'Maybe' has no variant 'Bogus'`), for both the call form `Type.member(...)` and a bare value `Type.member`. `empty` or `new` on `Map`, `Set` or `Vector` adds a hint naming the collection's empty literal (`write the empty map as %{}`). Members of imported types are checked the same way: `User.to_string(user)` on an imported `User` is checked, not merely tolerated.
 
 Only members the static type can prove present are reachable; an unresolved member is reported where it is written. The lone exception is a value whose type is still being inferred (an unresolved type variable) — that defers rather than erroring, since inference resolves it first.
 
@@ -5288,19 +5462,29 @@ Resolution rules per `X`:
 
 `Int` (an integer of any size, exact), `Float` (64-bit IEEE 754 floating point), `Decimal` (arbitrary-precision, exact base-10), `Bool`, `String` (UTF-8, always), `Unit`. All primitive types implement `Display` and `Debug` — see §16 *Display and Debug* for the per-type rendering rules.
 
-`Int` is the single integer type: signed, exact at any size, with no largest or smallest value. There are no sized (`Int32`) or unsigned (`UInt`) variants and no separate big-integer type; this follows Python's and Elixir's one unbounded integer and the one-`Int` simplicity of Elm and Gleam. A value that fits in 64 bits costs what a machine integer costs, and arithmetic past that grows the value instead of overflowing (§22 *Integer arithmetic is exact*), so an Int literal may have any number of digits. Where an Int meets something that holds a fixed number of bits (a Go binding, a `Duration`, a database column), a value that does not fit is an error there. The bitwise operators `&&&`, `|||`, `^^^`, `~~~`, `<<<` and `>>>` (§22 *Bitwise*) work on Ints of any size; `Int.bitwise_and`, `bitwise_or`, `bitwise_xor`, `bitwise_not`, `shift_left` and `shift_right` are the same operations as functions, for passing as values.
+`Int` is the single integer type: signed, exact at any size, with no largest or smallest value. There are no sized (`Int32`) or unsigned (`UInt`) variants and no separate big-integer type. This follows Python's and Elixir's one unbounded integer and the one-`Int` simplicity of Elm and Gleam.
+
+- A value that fits in 64 bits costs what a machine integer costs. Arithmetic past that grows the value instead of overflowing (§22 *Integer arithmetic is exact*), so an Int literal may have any number of digits.
+- Where an Int meets something that holds a fixed number of bits (a Go binding, a `Duration`, a database column), a value that does not fit is an error there.
+- The bitwise operators `&&&`, `|||`, `^^^`, `~~~`, `<<<` and `>>>` (§22 *Bitwise*) work on Ints of any size. `Int.bitwise_and`, `bitwise_or`, `bitwise_xor`, `bitwise_not`, `shift_left` and `shift_right` are the same operations as functions, for passing as values.
 
 `Float` follows the IEEE 754 binary64 format. That includes the three special values **NaN**, **+Infinity**, and **-Infinity** — they are valid `Float` values (not separate types), produced by IEEE 754 arithmetic and constructable directly. See *Float Special Values* below.
 
-`Decimal` is the third blessed numeric type: an arbitrary-precision, **exact base-10** number (mantissa × 10⁻ˢᶜᵃˡᵉ), for money and any value where `0.1 + 0.2 == 0.3` must hold (it does not in `Float`). It is the shopspring/`BigDecimal` family — but with the famous `BigDecimal` footguns removed. Like `Int` and `Float` it is a *blessed primitive*, not a stdlib type: it participates in the built-in arithmetic and comparison operators (§22). Key properties:
+`Decimal` is the third built-in numeric type: an arbitrary-precision, exact base-10 number (mantissa × 10⁻ˢᶜᵃˡᵉ), for money and any value where `0.1 + 0.2 == 0.3` must hold (it does not in `Float`). It is in the shopspring/`BigDecimal` family, without `BigDecimal`'s well-known pitfalls. Like `Int` and `Float` it is a primitive, not a stdlib type: it takes part in the built-in arithmetic and comparison operators (§22). Key properties:
 
-- **Exact-by-default.** `+ - *` never round — scale grows as needed (`1.50d + 1.5d == 3.00d`; `1.50d * 1.5d == 2.250d`). `Decimal.pow(d, exp)` is exact too, at `exp` times `d`'s scale, and traps on a negative `exp`. Only `Decimal.divide`, `Decimal.sqrt` and `Decimal.round` round, and they always name a `RoundingMode` explicitly — there is no hidden global precision/rounding context (rejecting Python's mutable `getcontext()` and Java's per-op `MathContext`).
-- **No `/`.** Whether an exact quotient terminates depends on the divisor's value: `10d` by `4d` is `2.50d`, `10d` by `3d` has no finite answer. An operator that answered the first and trapped on the second would let `total / count` pass tests that divide by 2, 4 or 5 and stop in production on 3, so `Decimal` has `+ - *` and no `/`. A division names what it does when the quotient does not terminate: `Decimal.divide(a, b, scale, mode)` rounds to `scale` digits by `mode`, and `Decimal.divide_exact(a, b)` answers `Some` of the exact quotient (`Decimal.divide_exact(10.00d, 4d) == Some(2.50d)`) or `None` (`Decimal.divide_exact(10d, 3d) == None`). `a / b` with a `Decimal` operand is a compile error that names both.
+- **Exact by default.** `+ - *` never round; scale grows as needed (`1.50d + 1.5d == 3.00d`; `1.50d * 1.5d == 2.250d`). `Decimal.pow(d, exp)` is exact too, at `exp` times `d`'s scale, and traps on a negative `exp`. Only `Decimal.divide`, `Decimal.sqrt` and `Decimal.round` round, and they always name a `RoundingMode` explicitly. There is no hidden global precision or rounding context (unlike Python's mutable `getcontext()` and Java's per-op `MathContext`).
+- **No `/`.** Whether an exact quotient terminates depends on the divisor's value: `10d` by `4d` is `2.50d`, and `10d` by `3d` has no finite answer. An operator that answered the first and trapped on the second would let `total / count` pass tests that divide by 2, 4 or 5 and stop in production on 3, so `Decimal` has `+ - *` and no `/`. A division names what it does when the quotient does not terminate:
+  - `Decimal.divide(a, b, scale, mode)` rounds to `scale` digits by `mode`.
+  - `Decimal.divide_exact(a, b)` answers `Some` of the exact quotient (`Decimal.divide_exact(10.00d, 4d) == Some(2.50d)`) or `None` (`Decimal.divide_exact(10d, 3d) == None`).
+
+  `a / b` with a `Decimal` operand is a compile error that names both.
 - **No special values.** Unlike `Float`, `Decimal` has no NaN and no ±Infinity. Division by zero (`Decimal.divide` or `Decimal.divide_exact` with a zero `b`) is a runtime error (like `Int`), not an Infinity.
-- **Scale is display-significant, equality is value-based (Model C).** A `Decimal` remembers its scale for display — `1.50d` prints `"1.50"`, `Decimal.scale(1.50d) == 2` — but `==`, `Comparable`, `Hashable`, and pattern matching are *scale-insensitive*: `1.50d == 1.5d` is `True`, and the two are one `Map`/`Set` key. This is the same value-vs-representation split `Float` already has (`-0.0 == +0.0`, reflexive `NaN == NaN`), not a new principle. Two `==`-equal decimals remain observably distinguishable via `Decimal.scale` / display.
+- **Scale shows in display; equality is by value.** A `Decimal` remembers its scale for display: `1.50d` prints `"1.50"`, and `Decimal.scale(1.50d) == 2`. But `==`, `Comparable`, `Hashable` and pattern matching ignore scale: `1.50d == 1.5d` is `True`, and the two are one `Map`/`Set` key. `Float` has the same split between value and representation (`-0.0 == +0.0`, reflexive `NaN == NaN`). Two `==`-equal decimals remain distinguishable through `Decimal.scale` and display.
 - **Literals** carry a `d` (or `D`) suffix, and the literal's text determines its scale: `1.50d` → scale 2, `1.5d` → scale 1, `5d` → scale 0. Underscore digit separators are allowed between two digits, as in Int and Float literals (`1_000.00d`; `1__0.5d` and `1_d` are errors); exponent notation is not. Runtime/parsed values come from `String.to_decimal`.
 
-The arithmetic, conversion, and shaping functions live in `std/decimal` (`from_int` / `from_string` / `to_string` / `to_int` / `to_float` / `from_float` / `divide` / `divide_exact` / `round` / `normalize` / `scale` / `abs` / `negate` / `sign` / `is_zero` / `compare` / `min` / `max`), along with the `RoundingMode` enum (`Up | Down | Ceiling | Floor | HalfUp | HalfDown | HalfEven | Unnecessary`), display/debug/equality/hash/order impls, and the `Add`, `Subtract` and `Multiply` impls. `Decimal.format` and `Decimal.format_percent` (with fraction-digit limits and a `RoundingMode`), `Decimal.parse_in` and `Decimal.parse_percent_in` format and parse it for a locale (§41). `Money` (`std/money`, §41 *Money*) pairs a `Decimal` amount with a `Currency` and builds on `Decimal` without changing it.
+The arithmetic, conversion and shaping functions live in `std/decimal`: `from_int`, `from_string`, `to_string`, `to_int`, `to_float`, `from_float`, `divide`, `divide_exact`, `round`, `normalize`, `scale`, `abs`, `negate`, `sign`, `is_zero`, `compare`, `min`, `max`. It also holds the `RoundingMode` enum (`Up | Down | Ceiling | Floor | HalfUp | HalfDown | HalfEven | Unnecessary`), the display, debug, equality, hash and order impls, and the `Add`, `Subtract` and `Multiply` impls.
+
+`Decimal.format` and `Decimal.format_percent` (with fraction-digit limits and a `RoundingMode`), `Decimal.parse_in` and `Decimal.parse_percent_in` format and parse it for a locale (§41). `Money` (`std/money`, §41 *Money*) pairs a `Decimal` amount with a `Currency` and builds on `Decimal` without changing it.
 
 `Unit` is the type for functions that don't return a meaningful value. Can be omitted from function signatures:
 
@@ -5346,7 +5530,13 @@ An integer literal written where a `Byte` is expected is a `Byte`
 - `Maybe<T>` — `Some(value)` or `None`. Replaces null.
 - `Result<T, E>` — `Ok(value)` or `Err(error)`. For fallible operations.
 - `List<T>` — linked list. Primary collection type.
-- `Map<K, V>` — key-value collection. Keys may be any *keyable* value — primitives, tuples, lists, structs, distinct types — not just primitives; keys match by Nomi's `==`, so e.g. a `#(Int, Int)` or a record can be a key. (A function value, an `Iter`, a handle to running state such as a `Task` or a `Sender`, or a value holding one has no equality (§30), so it can't be a key: a literal, call or pipe that builds such a `Map` or `Set` is a compile error.) Because key matching uses Nomi's `==`, Float keys behave consistently with it: `NaN` is retrievable (reflexive) and `-0.0` / `+0.0` are the same key. **A key of a declared type with a hand-written `impl Equatable` matches through that impl, at any depth** — as the key itself, or inside a tuple, a list, a struct field or an enum payload — so two values its `equal` calls equal are one key, exactly as `==` would say. The bucket is chosen by the type's hand-written `impl Hashable` when it has one; a type whose `Equatable` is hand-written and whose `Hashable` is not hashes by its type alone, so equal values always share a bucket and `equal` decides (correct by construction, at the cost of that type's keys sharing one bucket). Every other value — a derived impl included — keys by structural hash and structural equality, which is what a derived `Equatable`/`Hashable` answers. An `impl Hashable` must give equal values equal hashes; one that does not is the author's broken contract, as in Rust and Java.
+- `Map<K, V>` — key-value collection. Keys may be any keyable value (primitives, tuples, lists, structs, distinct types), not just primitives. Keys match by Nomi's `==`, so a `#(Int, Int)` or a record can be a key.
+  - A function value, an `Iter`, a handle to running state such as a `Task` or a `Sender`, or a value holding one has no equality (§30), so it can't be a key. A literal, call or pipe that builds such a `Map` or `Set` is a compile error.
+  - Because key matching uses `==`, Float keys behave consistently with it: `NaN` is retrievable (reflexive), and `-0.0` and `+0.0` are the same key.
+  - A key of a declared type with a hand-written `impl Equatable` matches through that impl at any depth: as the key itself, or inside a tuple, a list, a struct field or an enum payload. Two values its `equal` calls equal are one key, exactly as `==` would say.
+  - The type's hand-written `impl Hashable` chooses the bucket when it has one. A type whose `Equatable` is hand-written and whose `Hashable` is not hashes by its type alone: equal values always share a bucket and `equal` decides, at the cost of all that type's keys sharing one bucket.
+  - Every other value, a derived impl included, keys by structural hash and structural equality, which is what a derived `Equatable`/`Hashable` answers.
+  - An `impl Hashable` must give equal values equal hashes. One that does not breaks the contract, as in Rust and Java.
 - `Set<T>` — an insertion-ordered collection of unique values, backed by `Map` (elements may be any keyable value, same as map keys, and are unique under `==` by the same rule). Literal syntax: `%[1, 2, 3]`; empty sets need type context (`empty: Set<Int> = %[]`). `Equatable`/`Hashable` but not `Comparable`.
 - `#(A, B, ...)` — tuples. Positional, fixed-size, heterogeneous. No single-element tuples: `(A)` is `A`.
 - `#{name: A, age: B, ...}` — anonymous structs. Named fields, fixed-size, heterogeneous.
@@ -5367,7 +5557,9 @@ The body shape attached to the `type` declaration determines its kind:
 
 The wrapped type is the distinct type's representation, so it cannot contain the type itself, directly or through other distinct types: `type E E`, `type L List<L>`, `type M Maybe<M>` and the pair `type A B` / `type B A` are each an error at the declaration (`type 'L' is defined in terms of itself`). A recursive type is a struct or an enum, and a distinct type may wrap one: `struct Node { next: Maybe<Node> }` is legal, and so is `type Wrapped Node`.
 
-Every distinct type that wraps a value satisfies the prelude interface `Distinct<T>` for exactly the type it wraps: `type Celsius Decimal` is a `Distinct<Decimal>`, `type Twice Meters` a `Distinct<Meters>` (not a `Distinct<Int>`), and a zero-sized type no `Distinct<T>`. Like `Struct` (§7), conformance is decided by the type, so `impl Distinct<Int> for X` is an error. `Distinct<T>` declares no functions. It is a bound (`fn tag<D>(d: D) -> String where D: Distinct<Int>`), and on an interface default (`where self: Distinct<T>`) it lets the body take the implementor apart with `self(p)` and build one with `self(x)` (§13, *Defaults over distinct types*).
+Every distinct type that wraps a value satisfies the prelude interface `Distinct<T>` for exactly the type it wraps: `type Celsius Decimal` is a `Distinct<Decimal>`, `type Twice Meters` a `Distinct<Meters>` (not a `Distinct<Int>`), and a zero-sized type no `Distinct<T>`. Like `Struct` (§7), conformance is decided by the type, so `impl Distinct<Int> for X` is an error.
+
+`Distinct<T>` declares no functions. It is a bound (`fn tag<D>(d: D) -> String where D: Distinct<Int>`), and on an interface default (`where self: Distinct<T>`) it lets the body take the implementor apart with `self(p)` and build one with `self(x)` (§13, *Defaults over distinct types*).
 
 Derives are sibling `derive Iface for Type` declarations. Distinct type names
 may be dotted PascalCase paths (`type Civil.Days Int`) when the type belongs
@@ -5393,11 +5585,22 @@ Id(n) = id // n is 42, type Int
 Id(_) = id // assert type without binding
 ```
 
-The call form takes the one value the type wraps, checked against the wrapped type, prefix or piped: `Id(42)` and `42 |> Id()` build an `Id`, and `Id("42")` is an error naming both (`Id wraps Int, so Id(...) takes an Int; got String`). A tuple-distinct's call form takes its one value too, the tuple: `Pair(#(1, "x"))`, or piped, `#(1, "x") |> Pair()`. Its flat call `Pair(1, "x")` is the error `Pair takes one argument, its tuple #(Int, String); got 2`, whose hint names the literal `#Pair(1, "x")`, which builds the type from its elements. `1 |> Pair("x")` is an error too (`Pair takes the piped value as its only argument, got 1 more`).
+The call form takes the one value the type wraps, checked against the wrapped type, prefix or piped: `Id(42)` and `42 |> Id()` build an `Id`, and `Id("42")` is an error naming both (`Id wraps Int, so Id(...) takes an Int; got String`).
 
-A distinct's value is read by destructuring, in any pattern position: a binding (`Id(n) = id`), a `case` arm, an `if` pattern, a binding with `else`, or a function or lambda parameter (`fn raw(Id(n)) -> Int`). Destructuring reads one level: for `type A Int` and `type B A`, `B(a) = b` binds an `A`. A file that reads a distinct's value often defines an accessor for it. Calling a type name is not a conversion and not an unwrap: `Int(id)`, `Int("4")` and `String(4)` are errors (`` `Int` is a type, not a function ``). On a distinct argument the hint names the destructuring to write instead (`Id(n) = id`); otherwise it names the conversion to call, `String.to_int` (a `Maybe<Int>`), `Int.to_float`, `Float.to_int`, or interpolation `"${x}"` for a String. Calling any other type name is an error too (`Dir(1)`, `Maybe(3)`, `Display(x)`); the type names with a call form are a struct (`Point(#{x: 1})`) and a distinct type. A pipe into a type name is the same call with the piped value first: a struct takes the piped record (`#{x: 1} |> Point()`), so `1 |> Point()` is an error (`Point expects an anonymous struct literal #{...} matching its fields, got Int`). An opaque struct or distinct (`Range`, `Instant`) has no call form outside its defining module, prefix or piped.
+A tuple-distinct's call form takes its one value too, the tuple: `Pair(#(1, "x"))`, or piped, `#(1, "x") |> Pair()`. Its flat call `Pair(1, "x")` is the error `Pair takes one argument, its tuple #(Int, String); got 2`, whose hint names the literal `#Pair(1, "x")`, which builds the type from its elements. `1 |> Pair("x")` is an error too (`Pair takes the piped value as its only argument, got 1 more`).
 
-A distinct type that wraps a value, named without a call, is its constructor as a function value: `Id` is an `(Int) -> Id`, so `Iter.map(ns, Id)` builds an `Id` from each Int, `f = Id` binds the function, and `Id` passes where an `(Int) -> Id` is expected. A tuple-distinct's function takes the tuple (`(#(Int, String)) -> Pair`); §8 *Constructors as Function Values* states the rule for variants too. Any other type name is not a value, a `host type` such as `Map` or `List` included, wherever it stands (a binding, an argument, a statement): `f = Int`, `x = Point`, `m = Map` and `Iter.map(xs, String)` are errors (`` `Int` is a type, not a value ``). The other names that are values are an enum variant (`Dir.North`, and a positional variant as its constructor), a zero-sized type (`Expired`), `True`, `False` and `Unit`, and a type name where a `Type<T>` witness is expected (`Context.value(c, TraceId)`).
+A distinct's value is read by destructuring, in any pattern position: a binding (`Id(n) = id`), a `case` arm, an `if` pattern, a binding with `else`, or a function or lambda parameter (`fn raw(Id(n)) -> Int`). Destructuring reads one level: for `type A Int` and `type B A`, `B(a) = b` binds an `A`. A file that reads a distinct's value often defines an accessor for it.
+
+Calling a type name is not a conversion and not an unwrap:
+
+- `Int(id)`, `Int("4")` and `String(4)` are errors (`` `Int` is a type, not a function ``). On a distinct argument the hint names the destructuring to write instead (`Id(n) = id`). Otherwise it names the conversion to call: `String.to_int` (a `Maybe<Int>`), `Int.to_float`, `Float.to_int`, or interpolation `"${x}"` for a String.
+- Calling any other type name is an error too (`Dir(1)`, `Maybe(3)`, `Display(x)`). The type names with a call form are a struct (`Point(#{x: 1})`) and a distinct type.
+- A pipe into a type name is the same call with the piped value first. A struct takes the piped record (`#{x: 1} |> Point()`), so `1 |> Point()` is an error (`Point expects an anonymous struct literal #{...} matching its fields, got Int`).
+- An opaque struct or distinct (`Range`, `Instant`) has no call form outside its defining module, prefix or piped.
+
+A distinct type that wraps a value, named without a call, is its constructor as a function value. `Id` is an `(Int) -> Id`, so `Iter.map(ns, Id)` builds an `Id` from each Int, `f = Id` binds the function, and `Id` passes where an `(Int) -> Id` is expected. A tuple-distinct's function takes the tuple (`(#(Int, String)) -> Pair`); §8 *Constructors as Function Values* states the rule for variants too.
+
+Any other type name is not a value, a `host type` such as `Map` or `List` included, wherever it stands (a binding, an argument, a statement): `f = Int`, `x = Point`, `m = Map` and `Iter.map(xs, String)` are errors (`` `Int` is a type, not a value ``). The other names that are values are an enum variant (`Dir.North`, and a positional variant as its constructor), a zero-sized type (`Expired`), `True`, `False` and `Unit`, and a type name where a `Type<T>` witness is expected (`Context.value(c, TraceId)`).
 
 Distinct types can implement interfaces, just like structs and enums — write an `impl Iface for Type { ... }` block:
 
@@ -5482,9 +5685,17 @@ impl Server for LoggingHandler {
 
 #### Distinct Types Over Tuples and Maps
 
-Distinct types whose underlying type has a shape literal (tuple, list, vector, set, map, or struct body) support two construction forms: the **named literal** and the **call form** (parens around the inner value). Both are equivalent; pick whichever reads better. A named literal writes the type's name right after its shape's symbol, `#` for a tuple, vector or struct and `%` for a map or set: `#Pair(1, "x")`, `#Path[1, 2]`, `%Kvs{"a" => 1}`, `%Tags["a"]`, `#User{name}`. A list has no symbol, so its named literal is the name and the brackets, `Ids[1, 2]`. A named literal always builds the type it names, never the underlying shape, wherever it stands: `Ids[1, 2]` is an `Ids` even where a `List<Int>` is expected (a type mismatch there), and a name that names no type is an error. The same holds for a variant whose payload has a shape literal (`Json.Arr[...]`, `%.Obj{"k" => v}`, `#.Items[1, 2]`).
+Distinct types whose underlying type has a shape literal (tuple, list, vector, set, map, or struct body) support two construction forms: the **named literal** and the **call form** (parens around the inner value). Both are equivalent; pick whichever reads better.
 
-The std collections have only the unnamed literals, `#[1, 2]`, `%[1, 2]` and `%{"a" => 1}`, which are literal syntax, not calls, since `Vector`, `Set` and `Map` are reserved names. The parser knows the shape from the symbol and the token after the name, so nothing is decided by what the name is: `#User{}` is always a struct, built from its field defaults, and `%Kvs{}` and `%Json.Obj{}` are always the empty map of that type. A name followed by `{` or `[` with no symbol before it never starts a map or a struct: `Kvs{"a" => 1}` and `Point{x: 1}` are parse errors at the `{`, and `Vector[1]` is a list literal naming a type that is not a list type. A spread has no named form: `%Kvs{..base, "a" => 1}` is `map spread \`..\` has no named form; write \`%{..base, key => value}\``, and so for the other shapes (`#{..base, field: value}`, `#[..base, item]`, `%[..base, item]`).
+A named literal writes the type's name right after its shape's symbol, `#` for a tuple, vector or struct and `%` for a map or set: `#Pair(1, "x")`, `#Path[1, 2]`, `%Kvs{"a" => 1}`, `%Tags["a"]`, `#User{name}`. A list has no symbol, so its named literal is the name and the brackets, `Ids[1, 2]`.
+
+A named literal always builds the type it names, never the underlying shape, wherever it stands: `Ids[1, 2]` is an `Ids` even where a `List<Int>` is expected (a type mismatch there), and a name that names no type is an error. The same holds for a variant whose payload has a shape literal (`Json.Arr[...]`, `%.Obj{"k" => v}`, `#.Items[1, 2]`).
+
+The std collections have only the unnamed literals, `#[1, 2]`, `%[1, 2]` and `%{"a" => 1}`. These are literal syntax, not calls, since `Vector`, `Set` and `Map` are reserved names.
+
+The shape comes from the symbol and the token after the name, so nothing depends on what the name is: `#User{}` is always a struct, built from its field defaults, and `%Kvs{}` and `%Json.Obj{}` are always the empty map of that type. A name followed by `{` or `[` with no symbol before it never starts a map or a struct: `Kvs{"a" => 1}` and `Point{x: 1}` are parse errors at the `{`, and `Vector[1]` is a list literal naming a type that is not a list type.
+
+A spread has no named form: `%Kvs{..base, "a" => 1}` is `map spread \`..\` has no named form; write \`%{..base, key => value}\``, and so for the other shapes (`#{..base, field: value}`, `#[..base, item]`, `%[..base, item]`).
 
 | Distinct over | Named literal | Call-form |
 |---|---|---|
@@ -5554,12 +5765,12 @@ Inside `positive.nomi`, every form of the construction surface works — that's 
 | `u.name` (field access on an opaque struct) | **Rejected** — go through an exported accessor |
 | `Struct.update(u, #{name: "x"})` (a patch naming an opaque struct's field) | **Rejected** — go through an exported constructor |
 
-`==` and `!=` on opaque values still work — Nomi's structural equality runs through the runtime's value comparison, never through user-visible code. Calling interface functions (`Display.to_string(p)`) works whether the impl lives in the owning module or another module — dispatch is on the type, and the impl body decides what to show.
+`==` and `!=` on opaque values still work: structural equality compares the values without exposing their representation to user code. Calling interface functions (`Display.to_string(p)`) works whether the impl lives in the owning module or another module. Dispatch is on the type, and the impl body decides what to show.
 
-**Opacity restricts operations, never conformance.** An opaque type satisfies every interface a transparent one would — `Struct`, `Debug`, `Display`, `Equatable` — and it satisfies them at bounds and existentials too (`fn dump(s: Struct)` accepts an opaque struct). Only the operations in the table above are closed, and only from outside the defining file. Two consequences worth naming, because the alternative reading looks equally defensible:
+**Opacity restricts operations, never conformance.** An opaque type satisfies every interface a transparent one would (`Struct`, `Debug`, `Display`, `Equatable`), at bounds and existentials too: `fn dump(s: Struct)` accepts an opaque struct. Only the operations in the table above are closed, and only from outside the defining file. Two consequences follow:
 
-- **The universal interfaces stay universal.** `Struct` is satisfied by every struct value (§7), `Distinct<T>` by every distinct type over `T`, and `Debug` by every type, with no opacity carve-out in any. What an opaque type implemented outside its file does not get is an interface default that takes `self` apart or builds one (`self(p)`, `self(x)`, §13); that impl writes the function. Withdrawing `Struct` conformance from an opaque struct would be the other way to close the `Struct.update` hole, and it would also withdraw the bound and the existential, which name no field and expose nothing.
-- **The auto-`Debug` default is the model.** An opaque type with no explicit `Debug` gets a name-only `"<opaque T>"` body rather than the structural one. Conformance is untouched; the *behaviour* changes because the structural body would leak the representation. `Struct.update` is the same move on the same reasoning. The one place they differ: `Debug`'s adjustment is unconditional — `<opaque T>` renders identically inside and outside the defining file, because a synthesized impl body is fixed at the declaration and has no call site to consult — whereas every operation in the table is *positional*, allowed inside the defining file and rejected outside.
+- **The universal interfaces stay universal.** `Struct` is satisfied by every struct value (§7), `Distinct<T>` by every distinct type over `T`, and `Debug` by every type, with no exception for opacity. What an opaque type implemented outside its file does not get is an interface default that takes `self` apart or builds one (`self(p)`, `self(x)`, §13); that impl writes the function. Withdrawing `Struct` conformance from an opaque struct would be the other way to close the `Struct.update` hole, but it would also withdraw the bound and the existential, which name no field and expose nothing.
+- **The automatic `Debug` is the model.** An opaque type with no explicit `Debug` renders as a name-only `"<opaque T>"` rather than structurally. Conformance is untouched; the behaviour changes because the structural rendering would leak the representation. `Struct.update` follows the same reasoning. They differ in one way: `Debug`'s rendering is the same inside and outside the defining file, while every operation in the table is allowed inside the defining file and rejected outside.
 
 **Allowed forms.** `opaque` can wrap any distinct type with a representation:
 
@@ -5696,9 +5907,11 @@ names = ["Alice", "Bob"] // inferred as List<String>
 ages = %{"Alice" => 30} // inferred as Map<String, Int>
 ```
 
-Annotations are also accepted, optionally, on bindings (`name: Type = value` — see §2), struct fields, function parameters, and lambda parameters. On a binding the annotation drives bidirectional inference into the right-hand side and is a checked assertion against the inferred type. Destructuring patterns do not yet accept annotations.
+Annotations are also accepted, optionally, on bindings (`name: Type = value`, see §2), struct fields, function parameters and lambda parameters. On a binding the annotation drives bidirectional inference into the right-hand side and is a checked assertion against the inferred type. Destructuring patterns do not accept annotations.
 
-A lambda parameter with no annotation and no default takes its type from the function type its position expects: a parameter's declared type at a call, a function-typed binding annotation, a declared return type. Where no function type is expected, the parameter is the error "cannot infer type for parameter x", and a later use of the lambda does not type it. That covers a lambda bound to a name with no annotation (`f = fn x -> x`), a tuple or list element, and the argument of a generic constructor with no expected type (`h = Some(fn x -> x)`, `h = #Box{v: fn x -> x}`), whose type parameter the lambda would itself have to fix. Annotate the parameter (`Some(fn x: Int -> x)`) or the binding (`h: Maybe<(Int) -> Int> = Some(fn x -> x)`).
+A lambda parameter with no annotation and no default takes its type from the function type its position expects: a parameter's declared type at a call, a function-typed binding annotation, a declared return type.
+
+Where no function type is expected, the parameter is the error "cannot infer type for parameter x", and a later use of the lambda does not type it. That covers a lambda bound to a name with no annotation (`f = fn x -> x`), a tuple or list element, and the argument of a generic constructor with no expected type (`h = Some(fn x -> x)`, `h = #Box{v: fn x -> x}`), whose type parameter the lambda would itself have to fix. Annotate the parameter (`Some(fn x: Int -> x)`) or the binding (`h: Maybe<(Int) -> Int> = Some(fn x -> x)`).
 
 ### Generics
 
@@ -5737,7 +5950,7 @@ own, which shadows the block's (`fn first<T>(span: Span<T>) -> T`). Either way
 the rule above applies to the parameters the function declares.
 
 The block's `T` is optional. A function whose signature does not name it
-(`fn seven() -> Int`, `fn twice<U>(x: U) -> #(U, U)`) is compiled without it, and
+(`fn seven() -> Int`, `fn twice<U>(x: U) -> #(U, U)`) does not depend on it, and
 a call to it names no instance (`Span.seven()`), as std's `Iter.from(3)`
 names no `Iter`. Its body may not name the block's `T` either: in a type
 annotation, a turbofish, a lambda parameter or a `T.member` qualifier it is
@@ -5754,7 +5967,7 @@ Maybe<Int>
 Result<User, String>
 ```
 
-Each generic function is compiled once per tuple of type arguments it is
+Each generic function is specialized to each set of type arguments it is
 called with. A generic function that reaches itself, directly or through
 other generic functions, at a type built from its own type parameter
 (polymorphic recursion) would need infinitely many copies, so it is a
@@ -5824,7 +6037,9 @@ Two forms:
 
 A string literal of any form, raw and typed ones included, holds UTF-8 text. A byte in its body that is not part of a UTF-8 sequence is a compile error: no escape writes one, so `String` stays UTF-8.
 
-Escape sequences: `\n` (newline), `\r` (carriage return), `\t` (tab), `\\` (backslash), `\"` (quote), `\u{1F600}` (Unicode scalar value — braces required, 1–6 hex digits; must be ≤ U+10FFFF and not a surrogate U+D800–U+DFFF). These are the *only* escapes; any other backslash sequence (e.g. `\q`, a brace-less `\uXXXX`, `\u{}` or `\u{0000041}` with no digits or more than six, `\u{110000}` above U+10FFFF, or a surrogate `\u{D800}`) is a compile error rather than being silently kept as literal text or coerced to U+FFFD. `${expr}` interpolates an expression, and `\${` writes a literal `${`. That pair is the only special one: braces, `$`, `#` and `#{` need no escape.
+Escape sequences: `\n` (newline), `\r` (carriage return), `\t` (tab), `\\` (backslash), `\"` (quote), `\u{1F600}` (Unicode scalar value: braces required, 1–6 hex digits, at most U+10FFFF and not a surrogate U+D800–U+DFFF). These are the only escapes. Any other backslash sequence is a compile error rather than being kept as literal text or coerced to U+FFFD: for example `\q`, a brace-less `\uXXXX`, `\u{}` or `\u{0000041}` with no digits or more than six, `\u{110000}` above U+10FFFF, or a surrogate `\u{D800}`.
+
+`${expr}` interpolates an expression, and `\${` writes a literal `${`. That pair is the only special one: braces, `$`, `#` and `#{` need no escape.
 
 **Triple-quoted strings** — multi-line, raw (no escapes), interpolation still works:
 
@@ -5905,7 +6120,7 @@ shell = `
 template = `price tag: $${PRICE}` // literal $$ {PRICE}
 ```
 
-**Raw strings cannot contain a backtick** — the body terminates at the first bare backtick. Variable-length delimiters along the lines of Rust's `r#"..."#` are a known future gap.
+**Raw strings cannot contain a backtick**: the body ends at the first bare backtick. There are no variable-length delimiters like Rust's `r#"..."#`.
 
 Backticks also compose with typed literals (for example, `` Regex`\d+` `` and multi-line `Bash` raw literals). Because a raw body is always fixed text, a backtick typed literal whose handler can fail is checked at compile time and has the handler's success type: `` Regex`\d+` `` is a `Regex<Unit>` (a regex's type names its capture groups, §*Capture types*), and `` Regex`[` `` is a compile error. See "Typed literals" below.
 
@@ -5935,7 +6150,11 @@ case cp {
 }
 ```
 
-The literal is infallible: its type is std's `Codepoint` whatever the file has in scope. `Codepoint` is in the prelude, so naming the type needs no import either. It is not text: `"a" == 'a'` is a type error (String vs Codepoint), and `Codepoint.to_string('a')` or `"${'a'}"` turns one into a one-character string. It compares, orders and hashes as a `Codepoint`, so `cp == ','` and `cp >= 'a'` work, and a range of codepoint literals iterates (`Codepoint` is `Discrete`). It is a pattern too, at the top of a `case` arm or inside a variant, tuple or struct pattern; a `case` on a `Codepoint` whose arms test literals needs a `_` arm. There are no range patterns, for codepoints or for `Int`.
+The literal is infallible: its type is std's `Codepoint` whatever the file has in scope. `Codepoint` is in the prelude, so naming the type needs no import either.
+
+- It is not text: `"a" == 'a'` is a type error (String vs Codepoint), and `Codepoint.to_string('a')` or `"${'a'}"` turns one into a one-character string.
+- It compares, orders and hashes as a `Codepoint`, so `cp == ','` and `cp >= 'a'` work, and a range of codepoint literals iterates (`Codepoint` is `Discrete`).
+- It is a pattern too, at the top of a `case` arm or inside a variant, tuple or struct pattern. A `case` on a `Codepoint` whose arms test literals needs a `_` arm. There are no range patterns, for codepoints or for `Int`.
 
 **ASCII only (U+0000–U+007F).** For ASCII the codepoint, the UTF-8 byte and the grapheme are the same thing, so `'a'` cannot mean anything other than what it looks like. Above 127 they come apart: `é` is one grapheme, but it is one codepoint (U+00E9) precomposed or two (`e` + U+0301) decomposed, and two UTF-8 bytes either way. A literal there would have to pick one reading, so text stays a `String` (`"é"`), and another scalar value comes from `Int.to_codepoint(0xE9)`, which returns a `Maybe` because it validates.
 
@@ -5958,7 +6177,9 @@ String.to_codepoints("Call 555-0134")
 |> Maybe.values() // [5, 5, 5, 0, 1, 3, 4]
 ```
 
-**Escapes.** The 95 printable ASCII characters are written directly, except the single quote and the backslash, which are written `'\''` and `'\\'`. A control character (U+0000–U+001F, U+007F) has to be escaped. The escapes are the string escapes with the literal's own delimiter in place of the string's: `\n`, `\r`, `\t`, `\\`, `\'` and `\u{...}` (braces, 1–6 hex digits, at most `7F` here). There is no `\0`, as in strings: write `'\u{0}'`. Each literal escapes only its own quote: `\"` is an error in a codepoint literal (write `'"'`), and `\'` is an error in a string (write `"it's"`).
+**Escapes.** The 95 printable ASCII characters are written directly, except the single quote and the backslash, which are written `'\''` and `'\\'`. A control character (U+0000–U+001F, U+007F) has to be escaped. The escapes are the string escapes with the literal's own delimiter in place of the string's: `\n`, `\r`, `\t`, `\\`, `\'` and `\u{...}` (braces, 1–6 hex digits, at most `7F` here).
+
+There is no `\0`, as in strings: write `'\u{0}'`. Each literal escapes only its own quote: `\"` is an error in a codepoint literal (write `'"'`), and `\'` is an error in a string (write `"it's"`).
 
 These are compile errors, each naming the literal: an empty `''`; more than one character (`'ab'`, which suggests `"ab"`); a character or `\u{...}` above U+007F (`'é'`, which suggests `"é"` or `Int.to_codepoint`); a control character written directly; an unknown escape; and a literal with no closing quote on its line.
 
@@ -5966,7 +6187,7 @@ These are compile errors, each naming the literal: an empty `''`; more than one 
 
 A **typed literal** is a string-shaped expression whose body is processed by its prefix *type*'s handler to produce a typed value. Use them where a plain string would lose information or invite injection bugs: parameterised SQL (`Sql"SELECT * FROM users WHERE id = ${id}"`), escape-aware HTML (`Html"<p>${input}</p>"`), typed dates (`Date"2026-05-04"`), regex, and any other embedded DSL whose contents deserve a type stronger than `String`.
 
-The **prefix is a type** — a PascalCase name in scope (`Date`, `Sql`, `Html`) whose `Literal` impl backs the literal. A `<Type>"..."` site desugars to the type-qualified call `<Type>.from_fragments([...])`, so it is the ordinary interface dispatch the rest of the language already uses (coherence, the orphan rule, and the dispatch path all apply unchanged).
+The **prefix is a type**: a PascalCase name in scope (`Date`, `Sql`, `Html`) whose `Literal` impl backs the literal. A `<Type>"..."` site desugars to the type-qualified call `<Type>.from_fragments([...])`, so it is ordinary interface dispatch: coherence, the orphan rule and dispatch all apply unchanged.
 
 **Surface forms.** Regular typed literals use quoted or triple-quoted strings; raw typed literals use backticks:
 
@@ -6021,11 +6242,11 @@ impl Literal for Sql {
 - A *domain type* makes the use site read as a constructor (`Date"2026-05-04"` builds a `Date`, exactly like `Date.new(...)` would).
 - A *zero-sized `type Sql`* gives a DSL a dedicated stateless value type (`Sql"SELECT ..."`).
 
-Imports work like any other type: `import std/calendar.DateTime` brings the type — and its `Literal` impl rides along via the manifest, exactly like a `Display` impl. Collisions between an imported prefix type and a local definition raise the regular cross-name diagnostic.
+Imports work like any other type: `import std/calendar.DateTime` brings the type, and its `Literal` impl comes with it, like a `Display` impl. Collisions between an imported prefix type and a local definition raise the regular cross-name diagnostic.
 
-**Prefix resolution at the use site.** The lexer's adjacency rule distinguishes `Date"..."` (typed literal) from `Date "..."` (type reference next to an unrelated string); the parser builds a `TaggedString` AST node carrying the prefix type's name. At each `<Type>"..."` site the analyzer resolves `<Type>` to a type with a `(Literal, <Type>)` impl and records that impl demand (so the runtime bridge force-loads its module). If `<Type>` isn't a type, or the type has no `Literal` impl, the error fires at the prefix's position (parallel to "`T` has no `Display` impl").
+**Prefix resolution at the use site.** Adjacency decides: `Date"..."` is a typed literal, and `Date "..."` is a type reference next to an unrelated string. At each `<Type>"..."` site, `<Type>` must resolve to a type with a `(Literal, <Type>)` impl. If `<Type>` isn't a type, or the type has no `Literal` impl, the error is at the prefix's position (parallel to "`T` has no `Display` impl").
 
-**A tag type declares `from_fragments` exactly once, and a second declaration is an error at the use site.** The rest of the language chooses between two interfaces that share a function name by reading the call: an interface-qualified call names the one it means. A typed literal names no method — `from_fragments` is the compiler's, from this section — so there is nothing to read, and the language rejects rather than picking. Both spellings of the clash are rejected:
+**A tag type declares `from_fragments` exactly once, and a second declaration is an error at the use site.** Elsewhere the language chooses between two interfaces that share a function name by reading the call: an interface-qualified call names the one it means. A typed literal names no method (`from_fragments` is fixed by this section), so there is nothing to read, and the language rejects rather than picking. Both spellings of the clash are rejected:
 
 ```nomi
 type Pick
@@ -6055,9 +6276,9 @@ impl Other for Pick {
 
 The diagnostic points at the tag, names the rival declaration's line, and says which block to change. It is a rule about the LITERAL and not about the declarations: the second program is legal so long as nothing writes `Pick"..."`. The first is also an error at the inherent `from_fragments`, since a type's own function may not share a name with one of its impls' functions (§13 *Function Name Collisions*).
 
-**The rule follows from the desugaring rather than adding to it,** and each spelling shows that a different way. Written by hand, `Pick.from_fragments([...])` with the second interface present is *already* rejected — §13 *Function Name Collisions*' ambiguity check fires, and it can suggest a fix a literal cannot use (`qualify by interface, e.g. Literal.from_fragments(...)`); with the inherent block present the declaration itself is rejected. So the sugar would otherwise be the only form that picked where its own desugaring refuses. Go agrees by construction: two methods of one name on one type is not expressible there at all.
+**The rule follows from the desugaring rather than adding to it.** Written by hand, `Pick.from_fragments([...])` with the second interface present is already rejected by §13 *Function Name Collisions*' ambiguity check, which can suggest a fix a literal cannot use (`qualify by interface, e.g. Literal.from_fragments(...)`). With the inherent block present, the declaration itself is rejected. Otherwise the sugar would be the only form that picked where its own desugaring refuses. In Go, two methods of one name on one type cannot be written at all.
 
-**Desugaring.** The parser emits a `TaggedString` AST node with the type name, raw flag, and the interleaved static / dynamic body parts. At evaluation it desugars to the type-qualified call into the type's handler:
+**Desugaring.** A typed literal is the type name, whether it is raw, and its interleaved static and dynamic body parts. At evaluation it desugars to the type-qualified call into the type's handler:
 
 ```text
 <Type>.from_fragments(fragments: List<Fragment<I>>): R
@@ -6072,7 +6293,7 @@ pub enum Fragment<T> {
 }
 ```
 
-Nothing in the `std/literals` cluster is prelude-exported — not the `Literal` interface, the `Fragment` type, or its `Static`/`Dynamic` variants. Handler authors are the only audience that names any of them, so they import explicitly: `import std/literals.{Fragment, Literal}` for the interface and type, plus `import std/literals.Fragment.{Static, Dynamic}` to pattern-match the variants. Every other program merely *uses* `<Type>"…"` and names none of these, so reserving the words globally (`Some`/`None`/`Ok`/`Err` earn that; a niche DSL-authoring vocabulary doesn't) isn't worth it.
+Nothing in the `std/literals` cluster is in the prelude: not the `Literal` interface, the `Fragment` type, or its `Static`/`Dynamic` variants. Handler authors are the only ones who name them, so they import them: `import std/literals.{Fragment, Literal}` for the interface and type, plus `import std/literals.Fragment.{Static, Dynamic}` to pattern-match the variants. Every other program only uses `<Type>"…"`, so the words are not reserved globally as `Some`, `None`, `Ok` and `Err` are.
 
 Each `${expr}` slot in the body becomes a `Dynamic(value)`; intervening literal text becomes a `Static(text)`. The fragment list always alternates `Static, Dynamic, Static, Dynamic, ..., Static` — the leading and trailing `Static` are present even when empty, so consumers can rely on the alternation.
 
@@ -6093,9 +6314,9 @@ fn from_fragments(fragments: List<Fragment<I>>) -> R
 - `I` is the per-literal value-type interface — the constraint each `Dynamic` slot's value must satisfy. Common choices: `Display` for stringifying-then-parsing handlers, `Bindable` for SQL parameter binding, `Safe` for HTML escaping. Concrete (non-interface) `I` is allowed too — `Fragment<String>` accepts only String-typed slots.
 - `R` is the handler's result. For fallible parsing it is typically `Result<T, E>`; for builders it is the produced domain value (`Html`, `Query`, ...). A double-quoted literal's type is `R`. A backtick literal's type is `R` too, except when `R` is `Result<T, E>`: then it is `T` (see "Raw typed literals are checked at compile time" below).
 
-At each `${expr}` slot, the analyzer checks that the slot expression's type implements `I`; a mismatch is a type error pointing at the offending slot. The interface in `List<Fragment<I>>` is used as an *existential* — slot values are heterogeneous per element, each implementing `I` in its own way (see §15 on interface-as-existential).
+At each `${expr}` slot, the compiler checks that the slot expression's type implements `I`; a mismatch is a type error pointing at the offending slot. The interface in `List<Fragment<I>>` is used as an existential: slot values are heterogeneous per element, each implementing `I` in its own way (see §15 on interface-as-existential).
 
-**Coherence.** A typed-literal handler is an ordinary interface impl, so it inherits the impl rules wholesale — nothing typed-literal-specific. At most one `(Literal, <Tag>)` impl program-wide (the coherence check), and the orphan rule requires either `Literal` or the tag type to be declared in the implementing package. A type argument the package declares does not admit a `Literal` impl, as it admits other impls (§13, *Foreign Types*): the handler is chosen by the tag alone, so a second impl for a tag would take its literals away from the first.
+**Coherence.** A typed-literal handler is an ordinary interface impl, so the impl rules apply unchanged. There is at most one `(Literal, <Tag>)` impl program-wide (the coherence check), and the orphan rule requires either `Literal` or the tag type to be declared in the implementing package. A type argument the package declares does not admit a `Literal` impl, as it admits other impls (§13, *Foreign Types*): the handler is chosen by the tag alone, so a second impl for a tag would take its literals away from the first.
 
 **Raw typed literals.** A backtick delimiter disables `${...}` parsing inside the body. The body becomes a single `Static` fragment containing the verbatim text — no `Dynamic` slots. The same handler signature applies. Useful when `${...}` or backslashes appear literally in the embedded language.
 
@@ -6122,7 +6343,9 @@ fn main() {
 
 A `?` on a backtick literal checked at compile time is the ordinary `` `?` requires a Result or Maybe `` error, whose hint says the literal is already a `T` and to remove the `?`.
 
-The quote style alone decides this. A double-quoted typed literal keeps its handler's result type, interpolated or not: `Date"2026-05-04"` and `Date"${year}-05-04"` are both `Result<Date, Error>`, built when the program runs. A handler that cannot fail (returns `T` itself) gives the same type in both forms. A `Regex` literal is the one whose type the compiler computes from its text: with no `${...}` its pattern is known, so `Regex"(\\d+)"` is a `Result<Regex<String>, String>`, while `Regex"room ${n}"` is a `Result<Regex<List<Maybe<String>>>, String>`, the type of a regex compiled while the program runs (§*Capture types*).
+The quote style alone decides this. A double-quoted typed literal keeps its handler's result type, interpolated or not: `Date"2026-05-04"` and `Date"${year}-05-04"` are both `Result<Date, Error>`, built when the program runs. A handler that cannot fail (returns `T` itself) gives the same type in both forms.
+
+A `Regex` literal is the one whose type the compiler computes from its text. With no `${...}` its pattern is known, so `Regex"(\\d+)"` is a `Result<Regex<String>, String>`, while `Regex"room ${n}"` is a `Result<Regex<List<Maybe<String>>>, String>`, the type of a regex compiled while the program runs (§*Capture types*).
 
 At run time a backtick literal still calls its handler, once per literal site: the first evaluation builds the value and later evaluations reuse it, so a literal in a loop is not rebuilt on each iteration. The handler is pure and its input fixed, so the run finds the `Ok` the compiler found.
 
@@ -6173,7 +6396,9 @@ fn main() {
 }
 ```
 
-`Date` is opaque — outside callers can't bypass parsing. Because parsing is fallible, a double-quoted `Date"…"` is a `Result<Date, Error>` at the use site above; callers match it with `case` or unwrap it with `?` there. A backtick `` Date`2026-05-04` `` is checked at compile time and is a `Date`. The `Literal` conformance makes `Date` itself the tag; `from_fragments` is the fixed function name. The same shape — opaque type, fallible parse, `Display`-or-domain interface for slots — applies to `Time`, `NaiveDateTime`, `OffsetDateTime`, `DateTime`, plus user-defined cases like `Url`, `Regex`, `Json`, etc.
+`Date` is opaque, so outside callers can't bypass parsing. Because parsing is fallible, a double-quoted `Date"…"` is a `Result<Date, Error>` at the use site above; callers match it with `case` or unwrap it with `?`. A backtick `` Date`2026-05-04` `` is checked at compile time and is a `Date`.
+
+The `Literal` conformance makes `Date` itself the tag; `from_fragments` is the fixed function name. The same shape (opaque type, fallible parse, `Display` or a domain interface for slots) applies to `Time`, `NaiveDateTime`, `OffsetDateTime` and `DateTime`, and to user-defined cases like `Url`, `Regex` or `Json`.
 
 **Worked example: `Box` (a domain type as its own tag).** A user-defined type backs a tag by implementing `Literal`:
 
@@ -6249,7 +6474,13 @@ fn strip_suffix(s: String, suffix: String) -> Maybe<String>
 fn join(parts: Iter<String>, separator: String = "") -> String       // any Iter<String>, driven once
 ```
 
-The search functions take any `Matcher` (`std/matcher`) as the thing to look for: a `String` matches its own text, a `Regex` (`std/regex`) matches its pattern, and a `Codepoint` matches itself, so `String.split("a,b", ",")` and `` String.split(text, Regex`\s+`) `` are the same function. `String.contains` is String's `Contains` impl at the same three types, chosen by the needle's type (§*Several instantiations for one type*), so a `String` also satisfies `where C: Contains<String>` (§*Membership: `Contains`*). Each Matcher function answers one of these operations with the matcher first (`is_contained_in`, `is_prefix_of`, `is_suffix_of`, `split_in`, `replace_in`, `find_all_in`, `find_in`), and a type of your own implements it to become searchable. A generic function of your own takes either with `where M: Matcher`. "Pattern" is not the name because a pattern in Nomi is a destructuring shape (§10). `String.replace` replaces every match; with a `Regex` it expands group references in the replacement by Go's `regexp` rules (`$1` or `${1}` for a numbered group, `${name}` for a named one, `$$` for a literal `$`), and with any other matcher the replacement is literal text. `String.captures` and `String.captures_all` take a `Regex` rather than any `Matcher`, since only a regex has groups, and answer each match's groups as the regex's capture type (*Capture types* below). `String.split` and the other Matcher search functions are generic, so naming one as a value needs a function type to settle `M`: `split: (String, String) -> List<String> = String.split`.
+The search functions take any `Matcher` (`std/matcher`) as the thing to look for. A `String` matches its own text, a `Regex` (`std/regex`) matches its pattern, and a `Codepoint` matches itself, so `String.split("a,b", ",")` and `` String.split(text, Regex`\s+`) `` are the same function. "Pattern" is not the name because a pattern in Nomi is a destructuring shape (§10).
+
+- Each Matcher function answers one of these operations with the matcher first (`is_contained_in`, `is_prefix_of`, `is_suffix_of`, `split_in`, `replace_in`, `find_all_in`, `find_in`). A type of your own implements it to become searchable, and a generic function of your own takes any matcher with `where M: Matcher`.
+- `String.contains` is String's `Contains` impl at the same three types, chosen by the needle's type (§*Several instantiations for one type*), so a `String` also satisfies `where C: Contains<String>` (§*Membership: `Contains`*).
+- `String.replace` replaces every match. With a `Regex` it expands group references in the replacement by Go's `regexp` rules (`$1` or `${1}` for a numbered group, `${name}` for a named one, `$$` for a literal `$`); with any other matcher the replacement is literal text.
+- `String.captures` and `String.captures_all` take a `Regex` rather than any `Matcher`, since only a regex has groups, and answer each match's groups as the regex's capture type (*Capture types* below).
+- `String.split` and the other Matcher search functions are generic, so naming one as a value needs a function type to settle `M`: `split: (String, String) -> List<String> = String.split`.
 
 #### Capture types
 
@@ -6281,7 +6512,13 @@ A regex compiled while the program runs, by `Regex.compile` or by a literal that
 
 `String` also implements `Iter<String>` (one grapheme cluster per step), so every `Iter` owner function works on a string. To map or filter graphemes, run the generic adapter and join the result back into a `String`: `Iter.map(s, f) |> String.join()`, `Iter.filter(s, p) |> String.join()`. `String.join` takes any `Iter<String>` (a List, Set or Vector, graphemes, or a lazy chain) and a separator that defaults to `""`. `String.reverse`/`String.length` stay container-specific (native, by grapheme cluster).
 
-`String.snake_case`, `kebab_case`, `pascal_case` and `camel_case` split a string into words by one rule. A word ends at `_`, `-` and whitespace, which are dropped (a run of them is one break, and those at either end are dropped); before an upper-case letter that follows a lower-case letter or a digit (`userId` is `user`, `Id`; `v2Api` is `v2`, `Api`); and before the last of a run of capitals that a lower-case letter follows, which ends an acronym (`HTTPServer` is `HTTP`, `Server`). A digit stays with the word before it (`parseHTTP2Request` is `parse`, `HTTP2`, `Request`). Upper and lower case are Unicode's, and nothing is transliterated. `snake_case` and `kebab_case` lower-case every word; `pascal_case` capitalizes each word as `String.capitalize` does, so an acronym is not kept (`HttpServer`); `camel_case` is `pascal_case` with the first word lower-cased.
+`String.snake_case`, `kebab_case`, `pascal_case` and `camel_case` split a string into words by one rule. A word ends:
+
+- at `_`, `-` and whitespace, which are dropped (a run of them is one break, and those at either end are dropped);
+- before an upper-case letter that follows a lower-case letter or a digit (`userId` is `user`, `Id`; `v2Api` is `v2`, `Api`);
+- before the last of a run of capitals that a lower-case letter follows, which ends an acronym (`HTTPServer` is `HTTP`, `Server`).
+
+A digit stays with the word before it (`parseHTTP2Request` is `parse`, `HTTP2`, `Request`). Upper and lower case are Unicode's, and nothing is transliterated. `snake_case` and `kebab_case` lower-case every word. `pascal_case` capitalizes each word as `String.capitalize` does, so an acronym is not kept (`HttpServer`). `camel_case` is `pascal_case` with the first word lower-cased.
 
 ### Byte and Bytes Functions
 
@@ -6325,14 +6562,25 @@ The names differ deliberately so the two don't collide, leaving both freely call
 - `${expr}` (string interpolation) and `io.print(expr)` — `Display.to_string(expr)`
 - `io.inspect(expr)` — `Debug.inspect(expr)`
 
-An impl that renders its own receiver through the function it defines never returns, and is a compile error at the rendering. In `impl Display for Foo`, `fn to_string(foo: Foo)` may not contain `"${foo}"`, `io.print(foo)`, `io.write(foo)`, `Display.to_string(foo)` or `Foo.to_string(foo)`; in `impl Debug for Foo`, `fn inspect(foo: Foo)` may not contain `io.inspect(foo)`, `dbg foo`, `Debug.inspect(foo)` or `Foo.inspect(foo)`. A plain binding of the receiver (`same = foo`, then `"${same}"`) is the same value and the same error. Rendering a field (`"${foo.name}"`), another value of the type (`"${node.left}"` in a tree), or the receiver through the other interface is legal:
+An impl that renders its own receiver through the function it defines never returns, and is a compile error at the rendering:
+
+- In `impl Display for Foo`, `fn to_string(foo: Foo)` may not contain `"${foo}"`, `io.print(foo)`, `io.write(foo)`, `Display.to_string(foo)` or `Foo.to_string(foo)`.
+- In `impl Debug for Foo`, `fn inspect(foo: Foo)` may not contain `io.inspect(foo)`, `dbg foo`, `Debug.inspect(foo)` or `Foo.inspect(foo)`.
+
+A plain binding of the receiver (`same = foo`, then `"${same}"`) is the same value and the same error. Rendering a field (`"${foo.name}"`), another value of the type (`"${node.left}"` in a tree), or the receiver through the other interface is legal:
 
 ```
 "${foo}" calls Display.to_string(foo), the function being defined, so it never returns
 help: Debug.inspect(foo) renders its fields
 ```
 
-The same holds for equality, ordering and hashing. In `impl Equatable for P`, `fn equal(a: P, b: P)` may not compare its own arguments with `==` or `!=`, or pass them to `Equatable.equal` or `P.equal`; in `impl Comparable for P`, `fn compare(a: P, b: P)` may not compare them with `<`, `>`, `<=` or `>=`, or pass them to `Comparable.compare` or `P.compare`; in `impl Hashable for P`, `fn hash(p: P)` may not pass `p` to `Hashable.hash` or `P.hash`. Each dispatches back to the function being defined with the values it was given, so it calls itself forever, and is a compile error at the comparison whose help says to compare the fields instead or to write `derive Equatable for P`. A plain binding of an argument is the same value. Comparing or hashing a field is legal, even a field of type `P`, as in a tree whose `equal` compares its children with `==`:
+The same holds for equality, ordering and hashing:
+
+- In `impl Equatable for P`, `fn equal(a: P, b: P)` may not compare its own arguments with `==` or `!=`, or pass them to `Equatable.equal` or `P.equal`.
+- In `impl Comparable for P`, `fn compare(a: P, b: P)` may not compare them with `<`, `>`, `<=` or `>=`, or pass them to `Comparable.compare` or `P.compare`.
+- In `impl Hashable for P`, `fn hash(p: P)` may not pass `p` to `Hashable.hash` or `P.hash`.
+
+Each dispatches back to the function being defined with the values it was given, so it calls itself forever. It is a compile error at the comparison, whose help says to compare the fields instead or to write `derive Equatable for P`. A plain binding of an argument is the same value. Comparing or hashing a field is legal, even a field of type `P`, as in a tree whose `equal` compares its children with `==`:
 
 ```
 `a == b` calls P's `equal`, the function being defined, with its own arguments, so it calls itself forever
@@ -6341,7 +6589,7 @@ help: compare the fields instead (`a.field == b.field`), or write `derive Equata
 
 The two interfaces have **opposite default policies**:
 
-- **`Debug` is universal and automatic.** Every value is `Debug.inspect`-able with no derive and no hand-written impl — the compiler eagerly synthesizes a structural Debug impl (byte-identical to `derive Debug`) for every declared type that doesn't supply one, so `io.inspect(x)` never errors for missing-impl. There is no `where T: Debug` bound to write; the checker treats Debug as satisfied by every type (including bare type variables and interface existentials, so `Fragment<Display>` and `List<SomeInterface>` are inspectable). See §38.2 for precedence and the opaque/host rules.
+- **`Debug` is universal and automatic.** Every value can be passed to `Debug.inspect` with no derive and no hand-written impl. A declared type that doesn't supply an impl gets a structural one, byte-identical to `derive Debug`, so `io.inspect(x)` never fails for a missing impl. There is no `where T: Debug` bound to write: every type satisfies Debug, including bare type variables and interface existentials, so `Fragment<Display>` and `List<SomeInterface>` are inspectable. See §38.2 for precedence and the opaque and host rules.
 - **`Display` stays opt-in.** A type must supply an `impl Display for T { ... }` block or `derive Display`; without one, rendering a value of it is a compile error: `"${p}"` reports ``no impl of `Display` for `P` ``, and `io.print(p)` reports ``P does not implement Display (required by `where T: Display`)``.
 
 The result is a two-tier story: **Debug = universal floor (always available), Display = curated human form (opt-in).**
@@ -6355,7 +6603,14 @@ The result is a two-tier story: **Debug = universal floor (always available), Di
 | `String` | raw text, no quotes | its literal, `String.to_literal`: `"..."` with `\n`, `\r`, `\t`, `\\`, `\"` and `\${` escaped and `\u{...}` for any other character that is not printable |
 | `Infallible` | uninhabited; can never be called | — |
 
-Numeric / Bool primitives have no user-vs-developer distinction. String is the one primitive where the split matters: Display gives the bare text so `"hello ${name}"` doesn't double-quote; Debug gives the round-trippable literal so `io.inspect("a\"b")` reveals the escape, and a newline, tab or other control character shows as its escape rather than raw: `dbg "a\nb"` prints `"a\nb"` on one line. A carriage return is `\r`, and NUL is `\u{0}`, since Nomi has no `\0` escape; a `$` or `{` alone, non-ASCII letters, combining marks and emoji are written as they are, an emoji's zero-width joiners, variation selectors and tags included (`"👩‍💻"`, not `"👩\u{200d}💻"`). A zero-width joiner or non-joiner between two non-ASCII letters or combining marks is part of the word and is written as it is too: a Devanagari conjunct (`"क्‍ष"`, a joiner after a virama) or a Persian word (`"می‌خواهم"`). Any other zero-width joiner, non-joiner or variation selector (`"a\u{200d}b"`, one at either end of the string, beside a space or punctuation, or doubled), and a no-break space (`\u{a0}`, `\u{202f}`), are escaped, so an invisible character stays visible. `nomi fmt` writes string literals by the same rule. The same literal is what a String reads as inside a container's Debug, an assertion's `values:` row and the debugger's variable view.
+Numeric and Bool primitives have no user-vs-developer distinction. String is the one primitive where the split matters. Display gives the bare text, so `"hello ${name}"` doesn't double-quote. Debug gives the round-trippable literal, so `io.inspect("a\"b")` reveals the escape. The rules for Debug's literal:
+
+- A newline, tab or other control character shows as its escape rather than raw: `dbg "a\nb"` prints `"a\nb"` on one line. A carriage return is `\r`, and NUL is `\u{0}`, since Nomi has no `\0` escape.
+- A `$` or `{` alone, non-ASCII letters, combining marks and emoji are written as they are, an emoji's zero-width joiners, variation selectors and tags included (`"👩‍💻"`, not `"👩\u{200d}💻"`).
+- A zero-width joiner or non-joiner between two non-ASCII letters or combining marks is part of the word and is written as it is too: a Devanagari conjunct (`"क्‍ष"`, a joiner after a virama) or a Persian word (`"می‌خواهم"`).
+- Any other zero-width joiner, non-joiner or variation selector (`"a\u{200d}b"`, one at either end of the string, beside a space or punctuation, or doubled), and a no-break space (`\u{a0}`, `\u{202f}`), are escaped, so an invisible character stays visible.
+
+`nomi fmt` writes string literals by the same rule. The same literal is what a String reads as inside a container's Debug, an assertion's `values:` row and the debugger's variable view.
 
 #### Stdlib intrinsics
 
@@ -6417,7 +6672,9 @@ Some runtime value kinds have no declaration to render structurally. Because Deb
 | `Context` | `<context>` | errors |
 | Lazy `Iter` (an adapter or constructor result such as `Iter.map(xs, f)` or `Iter.from(0)`, before materializing) | `<iter>` | errors |
 
-Iters are lazy by design; rendering the elements would have to consume the iterator (observable cost and state change, and no end for an infinite one), so inspecting one prints `<iter>` and leaves it unconsumed: it still yields every element afterwards. The placeholder is the same nested in a container (`[<iter>]`) and in a failed assertion's `values:` row. To see the elements, materialize first with `Iter.to_list(it)` and inspect the result. An `Iter<T>` position holding a source rather than a pipeline (`fn show(xs: Iter<Int>)` called with `[1, 2]`) holds that source, so it inspects as that value: `[1, 2]`. The same holds for a Range (`1..=3`), a value of a type with its own `impl Iter` (`#Countdown{from: 3}`), and a collection of declared values (`[#Point{x: 1, y: 2}]`).
+Iters are lazy by design. Rendering the elements would have to consume the iterator (observable cost and state change, and no end for an infinite one), so inspecting one prints `<iter>` and leaves it unconsumed: it still yields every element afterwards. The placeholder is the same nested in a container (`[<iter>]`) and in a failed assertion's `values:` row. To see the elements, materialize first with `Iter.to_list(it)` and inspect the result.
+
+An `Iter<T>` position holding a source rather than a pipeline (`fn show(xs: Iter<Int>)` called with `[1, 2]`) holds that source, so it inspects as that value: `[1, 2]`. The same holds for a Range (`1..=3`), a value of a type with its own `impl Iter` (`#Countdown{from: 3}`), and a collection of declared values (`[#Point{x: 1, y: 2}]`).
 
 For a declared type, the compile error names the type that lacks an impl, so the fix (add an `impl Display for T { ... }` block or `derive Display`) is clear from the message. A function value has no Display, and the error says so (``no impl of `Display` for `(Int) -> Int`; a function value has no `Display` ``). A tuple or anonymous struct is Display exactly when each part is, so `"${#(1, f)}"` reports the function and `"${#(1, p)}"` reports `p`'s type when it has no impl.
 
@@ -6540,7 +6797,7 @@ enum Maybe<T> {
 ```
 
 - No block comments
-- A line comment may sit inside a bracketed, comma-separated list: a call's arguments, a list, vector, set, map, tuple or struct literal, a function's or lambda's parameters, type parameters and type arguments, a list, vector, set, tuple, map, struct or variant pattern, a destructure, and an import's `{...}` selector. It goes on a line of its own before an item, after the opening bracket, after the last item, or at the end of a line after an item's comma. `nomi fmt` writes a list holding a comment one item per line, keeping each comment where it was:
+- A line comment may sit inside a bracketed, comma-separated list: a call's arguments; a list, vector, set, map, tuple or struct literal; a function's or lambda's parameters; type parameters and type arguments; a list, vector, set, tuple, map, struct or variant pattern; a destructure; and an import's `{...}` selector. It goes on a line of its own before an item, after the opening bracket, after the last item, or at the end of a line after an item's comma. `nomi fmt` writes a list holding a comment one item per line, keeping each comment where it was:
 
 ```nomi
 import std/io
@@ -6560,16 +6817,16 @@ fn main() {
 }
 ```
 
-- Doc comments are preserved in the AST and available to tooling (LSP hover, documentation generation)
+- Doc comments show in editor hovers and in generated documentation
 - A `///` comment with no declaration after it to document (above an `import` or a `test` block, for instance) is a parse error; write `//` or `//#` there
 - A `//!` line is an attached test (§36), so `//!` must start its line: after code on the same line (`x = 1 //! note`) it is a parse error; write `//` there
 - Inside a body, a `///` line is a parse error (a doc comment documents the declaration after it), and so is a `//!` line not followed by a nested declaration; the language server offers a quick fix that makes each such line of the run a `//` comment
 
-File-level documentation uses `//#`. To the
-compiler these are ordinary line comments — they are **not** doc comments and do
-**not** attach to any declaration — so a module description written as `//#` at
-the top of a file won't bleed into the first declaration's hover. The reference
-generator (`cmd/nomi-docgen`) collects a module's `//#` lines as its page intro:
+File-level documentation uses `//#`. To the compiler these are ordinary line
+comments. They are not doc comments and do not attach to any declaration, so a
+module description written as `//#` at the top of a file does not become the
+first declaration's hover. The standard library reference collects a module's
+`//#` lines as its page intro:
 
 ```nomi
 //# Operations on the persistent linked `List<T>` type. Use `Iter` owner
@@ -6607,7 +6864,7 @@ All collections are immutable. Operations return new values.
 
 ### Literal forms
 
-Every literal of a built-in shape except a list starts with that shape's symbol: `#` for the indexed and product shapes (vector, struct, tuple) and `%` for the hashed ones (map, set). A type built on a shape writes its name right after the symbol. The parser knows the shape from the first token and the token after the name, so it never looks at what a name declares:
+Every literal of a built-in shape except a list starts with that shape's symbol: `#` for the indexed and product shapes (vector, struct, tuple) and `%` for the hashed ones (map, set). A type built on a shape writes its name right after the symbol. The shape comes from the first token and the token after the name, never from what a name declares:
 
 | Shape | Unnamed | Named | Update | Pattern |
 |---|---|---|---|---|
@@ -6619,8 +6876,18 @@ Every literal of a built-in shape except a list starts with that shape's symbol:
 | set | `%[1, 2]`, `%[]` | `%Tags["a"]` | `%[..s, x]`, `%[x, ..s, ..t]`, `%[.., x]` | `%["admin", ..rest]`, `%["admin", ..]`, `%[1, 2]` |
 
 - A spread has no named form: the base already carries the type (`#Point{..q, x: 1}` is `struct spread \`..\` has no named form; write \`#{..base, field: value}\``).
-- A list, vector, set or anonymous map literal takes any number of `..` spreads, anywhere among its elements: `[1, ..xs, 2, ..ys]`, `%[..s, ..t]`, `%{"a" => 1, ..m, ..n}`. The literal is its parts joined in the order written. A list's and a vector's parts are concatenated, and a set's are unioned. A map's apply left to right: a later key replaces an earlier key's value and keeps the earlier key's position, as Map's `+` does, so `%{"a" => 0, ..m}` is `m` with a default for `"a"`, and `%{..m, "a" => 0}` is `m` with `"a"` replaced. A spread in a list, vector or set literal is any `Iter` of the literal's elements: a collection of the literal's own type, or a `Maybe` (zero or one element), a `Range`, another collection, a lazy `Iter` chain or any type with an `impl Iter`, whose elements join in the order it hands them out, so `["a", ..maybe_line, ..lines |> Iter.map(String.trim)]` is a list. `nomi fmt` writes a spread of a range in parentheses, `[0, ..(1..4)]`, so the two `..` do not run together. The literal is still its own collection. A spread that is no `Iter` is `list spread \`..\` requires an Iter of the list's elements, got Int` (or `vector`, `set`), and one of other elements is `list spread element type mismatch: String vs Int` (`vector spread element type mismatch: expected Int, got String`). A map spread must be a map of the literal's type (`map spread type mismatch: expected Map<String, Int>, got Map<Int, Int>`), since its entries are keys and values, not elements. A vector, set or map literal of one spread of its own type and no element is that spread's value, and is the error `a set spread with no elements is its base value; write \`s\`` (or `vector`, `map`), while `%[..s, ..t]` joins two sets; a lone spread of another `Iter`, `%[..maybe]` or `#[..iter]`, builds the collection from it. The spreads are evaluated first, from left to right, then the elements from left to right. Each expression runs once.
-- A spread shares the collection it spreads, and costs only the elements added, where the collection allows it: a list's last spread when nothing follows it (`[x, ..xs]` puts `x` in front of `xs`), and a set's or map's first spread (`%[..s, x]` inserts `x` into `s`, and `%{..m, k => v}` puts `k` into `m`). Any other spread is copied, as `xs + [3]`, `Set.union` and Map's `+` copy: `[..xs, 3]` is O(n) in `xs`, and `%{"a" => 0, ..m}` merges all of `m`. A vector spread is one `Vector.concat` wherever it stands. A spread that is another `Iter` is first collected into the literal's collection, as `Iter.to_list`, `Iter.to_vector` or `Iter.to_set` would, and then joined like a spread of it.
+- A list, vector, set or anonymous map literal takes any number of `..` spreads, anywhere among its elements: `[1, ..xs, 2, ..ys]`, `%[..s, ..t]`, `%{"a" => 1, ..m, ..n}`. The literal is its parts joined in the order written, and is still its own collection.
+  - A list's and a vector's parts are concatenated, and a set's are unioned.
+  - A map's parts apply left to right: a later key replaces an earlier key's value and keeps the earlier key's position, as Map's `+` does. So `%{"a" => 0, ..m}` is `m` with a default for `"a"`, and `%{..m, "a" => 0}` is `m` with `"a"` replaced.
+  - A spread in a list, vector or set literal is any `Iter` of the literal's elements: a collection of the literal's own type, a `Maybe` (zero or one element), a `Range`, another collection, a lazy `Iter` chain, or any type with an `impl Iter`. Its elements join in the order it hands them out, so `["a", ..maybe_line, ..lines |> Iter.map(String.trim)]` is a list. `nomi fmt` writes a spread of a range in parentheses, `[0, ..(1..4)]`, so the two `..` do not run together.
+  - A spread that is no `Iter` is `list spread \`..\` requires an Iter of the list's elements, got Int` (or `vector`, `set`). One of other elements is `list spread element type mismatch: String vs Int` (`vector spread element type mismatch: expected Int, got String`).
+  - A map spread must be a map of the literal's type (`map spread type mismatch: expected Map<String, Int>, got Map<Int, Int>`), since its entries are keys and values, not elements.
+  - A vector, set or map literal of one spread of its own type and no element is that spread's value, and is the error `a set spread with no elements is its base value; write \`s\`` (or `vector`, `map`). `%[..s, ..t]` joins two sets, and a lone spread of another `Iter`, `%[..maybe]` or `#[..iter]`, builds the collection from it.
+  - The spreads are evaluated first, from left to right, then the elements from left to right. Each expression runs once.
+- A spread shares the collection it spreads, and costs only the elements added, where the collection allows it: a list's last spread when nothing follows it (`[x, ..xs]` puts `x` in front of `xs`), and a set's or map's first spread (`%[..s, x]` inserts `x` into `s`, and `%{..m, k => v}` puts `k` into `m`).
+  - Any other spread is copied, as `xs + [3]`, `Set.union` and Map's `+` copy: `[..xs, 3]` is O(n) in `xs`, and `%{"a" => 0, ..m}` merges all of `m`.
+  - A vector spread is one `Vector.concat` wherever it stands.
+  - A spread that is another `Iter` is first collected into the literal's collection, as `Iter.to_list`, `Iter.to_vector` or `Iter.to_set` would, and then joined like a spread of it.
 - Types are written without a symbol, except a tuple's and an anonymous struct's: `Vector<T>`, `Set<T>`, `Map<K, V>`, `#(Int, Int)`, `#{x: Int}`.
 - A plain `{` only opens a block, and a name followed by `{` never starts a literal. `Point{x: 1}`, `.Circle{radius: 1.0}`, `Kvs{"a" => 1}` and `Map{"a" => 1}` are parse errors, and `Vector[1]` and `Set[1]` are list literals naming a type that is not a list type.
 - A payload variant and a distinct type over a scalar are calls, not literals: `Some(1)`, `.Circle(2.0)`, `UserId(5)`.
@@ -6676,7 +6943,7 @@ Iter.contains(Iter.from(0), 1_000) // True, and stops there
 A linear scan stops at its first match, so `Iter.contains` ends on an
 infinite source that holds `x`. It compares each element with `==`: a struct
 with a hand-written `impl Equatable` is compared by it, and every other value
-in the runtime, with no Nomi call per element. Float equality is reflexive
+structurally, with no Nomi call per element. Float equality is reflexive
 (§*Float Special Values*), so `List.contains([Float.nan()], Float.nan())` is
 `True` and `List.contains([0.0], -0.0)` is `True`, as for a `Set` or a `Map`
 key. For repeated lookups in a `List`, `Vector` or `Bytes`, build a `Set` once.
@@ -6709,7 +6976,8 @@ numbers = [1, 2, 3, 4, 5]
 - Immutable — operations return new lists
 - `List.contains(xs, x)` is the `Contains` impl, a linear scan (§*Membership: `Contains`*)
 - `List.remove_at(xs, i)` is the list without its element at index `i`, and traps on an index outside the list as `Vector.set` does; `List.remove(xs, x)` is the list without its first element `==` to `x`. Both are O(n)
-- `..xs` spreads a list into a list literal, anywhere and any number of times (*Literal forms*): `[item, ..list]` conses `item` onto `list`, O(1) with structural sharing, while `[..list, item]` and `[..a, ..b]` copy every list but a last spread, as `list + [item]` does. A list pattern may have elements after its `..` (List Destructuring). A spread may be any `Iter` of the list's elements, not only a list: `[heading, ..lines]` with `lines` a lazy `Iter<String>`, and `[first, ..maybe_line]` with a `Maybe<String>` (*Literal forms*).
+- `..xs` spreads a list into a list literal, anywhere and any number of times (*Literal forms*). `[item, ..list]` conses `item` onto `list`, O(1) with structural sharing, while `[..list, item]` and `[..a, ..b]` copy every list but a last spread, as `list + [item]` does. A spread may be any `Iter` of the list's elements, not only a list: `[heading, ..lines]` with `lines` a lazy `Iter<String>`, and `[first, ..maybe_line]` with a `Maybe<String>`.
+- A list pattern may have elements after its `..` (List Destructuring).
 - At a field or key of an update, a bare `..` is the list already there: `#{..account, log: [t, ..]}` puts `t` in front of the old `log`, and `[.., t]` puts it at the end (§7 *Nested updates*). A missing map key starts from `[]`.
 - A literal with spreads evaluates its spreads first, from left to right, then its elements from left to right. Each expression runs once. A plain list literal evaluates its elements from left to right.
 - Works in both construction and pattern matching:
@@ -6944,7 +7212,10 @@ prefs = %{..defaults, "theme" => "dark", "size" => "12"}
 The rules mirror the struct spread's (§7 *Struct update by spread*):
 
 - **A literal of one spread has an entry.** `%{..m}` is `a map spread with no entries is its base value; write \`m\``.
-- **The result has the first spread's type.** Each spread must be a `Map<K, V>` (`map spread \`..\` requires a map, got Point` otherwise), of one type (`map spread type mismatch: expected Map<String, Int>, got Map<Int, Int>`), and each entry's key must be a `K` and its value a `V`, with the coercions any map literal's entries get from an expected type: `None` for a `Maybe<V>`, `[]` for a `List<T>`. A key or value of the wrong type is `map spread key type mismatch: expected String, got Int` (or `value`). A base whose types are still open, such as `%{}`, takes them from the entries: `%{..%{}, "a" => 1}` is a `Map<String, Int>`.
+- **The result has the first spread's type.**
+  - Each spread must be a `Map<K, V>` (`map spread \`..\` requires a map, got Point` otherwise), all of one type (`map spread type mismatch: expected Map<String, Int>, got Map<Int, Int>`).
+  - Each entry's key must be a `K` and its value a `V`, with the coercions any map literal's entries get from an expected type: `None` for a `Maybe<V>`, `[]` for a `List<T>`. A key or value of the wrong type is `map spread key type mismatch: expected String, got Int` (or `value`).
+  - A base whose types are still open, such as `%{}`, takes them from the entries: `%{..%{}, "a" => 1}` is a `Map<String, Int>`.
 - **A key may repeat the base's; it may not repeat the literal's.** Replacing a base key is the point of the form, but two equal constant keys among the literal's entries are the error *Repeated keys* below describes.
 
 **An entry replaces the value at its key whole**, even when that value is itself a map, unless the value is written with a bare `..` (§7 *Nested updates*). The `..` stands for the value already at the key, so only the entries or fields written change; where the base lacks the key, it starts from an empty collection or builds a struct from its field defaults:
@@ -7129,9 +7400,22 @@ interface Iter<T> {
 }
 ```
 
-`each_while` walks the collection and pushes each element to `yield`; returning `False` from `yield` asks the source to stop, and `each_while` itself answers `True` when the source ran out and `False` when a consumer stopped it. That single Bool is the whole early-termination mechanism: `Iter.take(3)` over an infinite source stops it by refusing a fourth element, and `find`/`any`/`all`/`first` stop at the first decisive one. Because `each_while` reads a value it never mutates, Nomi iterators are replayable; the exceptions are a stream's iterators (`Reader.lines`, `Reader.chunks`, `io.lines`), which read the stream as they run (§24, *Standard streams*). An `Iter<T>` is an ordinary value: a binding, a parameter or result, a struct field, a tuple or record part, a `Some`/`Ok` or enum payload, a list element and a closure capture can all hold one. Holding it runs nothing, and each consumer runs it from its start, so a field read twice with `Iter.to_list` yields the same list twice. Any source can enter a position declared `Iter<T>` — a `List`, `Vector`, `Set`, `Map`, `String`, `Bytes`, `Maybe`, range or a user type that implements `Iter` — and it keeps its own `known_count` there: `Iter.known_count(xs)` for an `xs: Iter<Int>` holding `[1, 2, 3]` is `Some(3)`. `List`, `Vector`, `Map`, `String` (via the grapheme iterator), and ranges over `Discrete` values all implement `Iter<T>` — so they feed the `Iter` owner functions directly. `List`/`Vector`/`Map`/`Set`/`Maybe` and bounded ranges whose element type can count steps override `known_count`; everything else inherits the `None` default.
+`each_while` walks the collection and pushes each element to `yield`. Returning `False` from `yield` asks the source to stop, and `each_while` itself answers `True` when the source ran out and `False` when a consumer stopped it. That single Bool is the whole early-termination mechanism: `Iter.take(3)` over an infinite source stops it by refusing a fourth element, and `find`/`any`/`all`/`first` stop at the first decisive one.
 
-**Infinite iterators.** `is_infinite` says that an iterator never ends. `Iter.repeat`, `Iter.from`, `Iter.iterate` (whose step cannot `break`), `Range.from` and `Range.naturals` (an Int has no largest value, so they never end), `Range.step_by` of an unbounded range whose step moves, and `Iter.cycle` of a source that is infinite or knows a non-zero count answer `True`; a user type answers `False` unless its `impl Iter` writes `is_infinite`. The adapters carry the answer when the pipeline is built, so it costs nothing per element:
+Because `each_while` reads a value it never mutates, Nomi iterators are replayable. The exceptions are a stream's iterators (`Reader.lines`, `Reader.chunks`, `io.lines`), which read the stream as they run (§24, *Standard streams*).
+
+An `Iter<T>` is an ordinary value: a binding, a parameter or result, a struct field, a tuple or record part, a `Some`/`Ok` or enum payload, a list element and a closure capture can all hold one. Holding it runs nothing, and each consumer runs it from its start, so a field read twice with `Iter.to_list` yields the same list twice.
+
+Any source can enter a position declared `Iter<T>` (a `List`, `Vector`, `Set`, `Map`, `String`, `Bytes`, `Maybe`, range, or a user type that implements `Iter`), and it keeps its own `known_count` there: `Iter.known_count(xs)` for an `xs: Iter<Int>` holding `[1, 2, 3]` is `Some(3)`. `List`, `Vector`, `Map`, `Set`, `Maybe` and bounded ranges whose element type can count steps override `known_count`; everything else inherits the `None` default.
+
+**Infinite iterators.** `is_infinite` says that an iterator never ends. These answer `True`:
+
+- `Iter.repeat`, `Iter.from`, and `Iter.iterate` (whose step cannot `break`);
+- `Range.from` and `Range.naturals` (an Int has no largest value, so they never end);
+- `Range.step_by` of an unbounded range whose step moves;
+- `Iter.cycle` of a source that is infinite or knows a non-zero count.
+
+A user type answers `False` unless its `impl Iter` writes `is_infinite`. The adapters carry the answer when the pipeline is built, so it costs nothing per element:
 
 | Adapter | Infinite when |
 |---|---|
@@ -7150,7 +7434,9 @@ A terminal that has to reach the end of its source asks `is_infinite` before tak
 line 3: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 ```
 
-Those terminals are `to_list`, `to_vector`, `to_set`, `to_map`, `count`, `last`, `reverse`, `flatten`, `transpose`, `permutations`, `combinations`, `sort`, `sort_by`, `sort_with`, `partition`, `group_by`, `frequencies`, `min`, `max`, `min_by`, `max_by`, `sum`, `String.join`, `Maybe.values`, `Result.partition`, `Task.spawn_all`, `Supervisor.spawn_all`, and `reduce`, `each` and `map_reduce` when their callback cannot `break`. The terminals that may stop early do not trap: `first`, `find`, `any`, `all`, `contains`, `get`, `is_empty`, `each_while`, `Maybe.collect`, `Result.collect`, and a `reduce`, `each` or `map_reduce` whose callback can `break`. An iterator that never ends without saying so (a user type that does not write `is_infinite`, a `take_while` whose predicate never fails) still runs until it is stopped.
+Those terminals are `to_list`, `to_vector`, `to_set`, `to_map`, `count`, `last`, `reverse`, `flatten`, `transpose`, `permutations`, `combinations`, `sort`, `sort_by`, `sort_with`, `partition`, `group_by`, `frequencies`, `min`, `max`, `min_by`, `max_by`, `sum`, `String.join`, `Maybe.values`, `Result.partition`, `Task.spawn_all`, `Supervisor.spawn_all`, and `reduce`, `each` and `map_reduce` when their callback cannot `break`.
+
+The terminals that may stop early do not trap: `first`, `find`, `any`, `all`, `contains`, `get`, `is_empty`, `each_while`, `Maybe.collect`, `Result.collect`, and a `reduce`, `each` or `map_reduce` whose callback can `break`. An iterator that never ends without saying so (a user type that does not write `is_infinite`, a `take_while` whose predicate never fails) still runs until it is stopped.
 
 When the whole pipeline is written where the terminal is, the checker reports the trap as a compile error instead, with the same words, at the terminal and naming the source:
 
@@ -7162,7 +7448,13 @@ fn coins(coin: Int) -> List<Int> {
 }
 ```
 
-It follows the rules above through pipes, nested calls (`Iter.to_list(Iter.map(Iter.from(0), f))`) and local bindings whose value is such a pipeline, through any number of them (`xs = Iter.from(0)`, then `ys = Iter.map(xs, f)`, then `Iter.sum(ys)`). It reads only what the source spells: a `Range.from`, `Range.step_by` of a `Range.from` or of `Range.naturals` by a literal step other than 0, `Iter.chunks` with a literal size above 0, and `Iter.cycle` of an infinite source or of a non-empty list, vector, set or map literal. A callback with `break` or `continue` in it, or one it cannot see into, ends the analysis, as `take` and `take_while` do. A parameter, a field, a `once`, a function's result and a user `impl Iter` are not followed, and the runtime trap still catches them. The language server offers to put `|> Iter.take(todo)` before such a pipe stage.
+The check follows the rules above through pipes, nested calls (`Iter.to_list(Iter.map(Iter.from(0), f))`) and local bindings whose value is such a pipeline, through any number of them (`xs = Iter.from(0)`, then `ys = Iter.map(xs, f)`, then `Iter.sum(ys)`).
+
+- It reads only what the source spells: a `Range.from`, `Range.step_by` of a `Range.from` or of `Range.naturals` by a literal step other than 0, `Iter.chunks` with a literal size above 0, and `Iter.cycle` of an infinite source or of a non-empty list, vector, set or map literal.
+- A callback with `break` or `continue` in it, or one it cannot see into, ends the check, as `take` and `take_while` do.
+- A parameter, a field, a `once`, a function's result and a user `impl Iter` are not followed; the run-time trap still catches them.
+
+Editors offer to put `|> Iter.take(todo)` before such a pipe stage.
 
 Implementing it means walking your own structure and stopping as soon as `yield` says to:
 
@@ -7188,7 +7480,7 @@ impl Iter for Tree {
 }
 ```
 
-**`zip` is the one adapter push cannot express directly** — two sources must advance in lockstep, and only one of them can own the loop. `Iter.zip` therefore runs its right operand through a pull cursor (Nomi's equivalent of Go's `iter.Pull`), which costs a coroutine and a handoff per element. It is the only place that cost is paid, and it buys `zip` over sources that are unbounded on either side.
+**`zip` is the one adapter push cannot express directly.** Two sources must advance in lockstep, and only one of them can own the loop. `Iter.zip` therefore pulls its right operand one element at a time (like Go's `iter.Pull`), which costs a coroutine handoff per element. It is the only place that cost is paid, and it buys `zip` over sources that are unbounded on either side.
 
 ### Generic vs. container-specific
 
@@ -7205,7 +7497,7 @@ There are **no eager collection-adapter functions** (`List.map`, `Set.filter`, �
 
 The `std/iter` file hosts the `Iter<T>` interface and its owner functions. The protocol surface is only `each_while` (required) and the two `open` defaults `known_count` (`Maybe<Int>`; `None` unless a type stores its size) and `is_infinite` (`Bool`; `False` unless the source never ends). Every generic iteration op lives on `Iter`, reached `Iter.X(...)`:
 
-- **Adapters** (lazy, return `Iter<...>` — one closure over the upstream's push loop, allocated when the chain is built rather than rebuilt per element, so pipelines fuse): `map`/`filter`/`take`/`drop`/`take_while`/`drop_while`/`flat_map`/`zip`/`cycle`/`concat`/`with_index`/`chunks`/`chunk_by`.
+- **Adapters** (lazy, return `Iter<...>`; each is built once when the chain is built, not per element, so pipelines fuse): `map`/`filter`/`take`/`drop`/`take_while`/`drop_while`/`flat_map`/`zip`/`cycle`/`concat`/`with_index`/`chunks`/`chunk_by`.
 - **Terminals** (consume, produce a scalar): `reduce`/`find`/`each`/`any`/`all`/`contains`/`is_empty`/`first`/`last`/`get`/`count`/`min`/`max`/`min_by`/`max_by`/`sum`/`sort`/`sort_by`/`sort_with`/`partition`/`group_by`/`frequencies`.
 - **Materializers / constructors** (consume or seed): `to_list`/`to_vector`/`to_set`/`to_map`/`reverse`/`flatten`/`transpose`/`from`/`repeat`/`iterate`.
 
@@ -7284,7 +7576,13 @@ fn flatten(source: Iter<Iter<U>>) -> List<U>
 
 To join an `Iter<String>` into one `String`, use `String.join(parts, separator)`.
 
-**Starting values.** `Iter.reduce` starts from `from`, or from the default of its callback lambda's first parameter: `Iter.reduce(xs, Int.add, from: 0)` and `Iter.reduce(xs, fn sum = 0, x -> sum + x)` are the same fold, 0 for an empty `xs`. `from:` works with any callback: a named function, a capture, a lambda without a default. Exactly one of the two gives the starting value. A call with neither is a compile error at the callback, "`Iter.reduce` needs a starting value", whose help names both spellings (`` give it with `from:`: `Iter.reduce(xs, add, from: <start>)` ``, and for a lambda also its accumulator's default): a function value (`Iter.reduce(xs, Int.add)`, `xs |> Iter.reduce(add)`), a lambda whose first parameter has no default (`fn a, b -> a + b`), a capture (`&add(&1, &2)`), a callback slot left open (`&Iter.reduce(xs, &1)`) and `Iter.reduce` named as a value. A call with both is "`Iter.reduce` has two starting values: `from:` and the default of the callback's first parameter", at `from:`, with the help "keep one: remove `from:`, or remove the default from `acc`". `from` is given by name: `Iter.reduce(xs, 0, add)` is "`Iter.reduce` takes its starting value by name". The callback is the positional argument after the source wherever `from:` is written, so `Iter.reduce(xs, from: 0, add)` is the same call. There is no first-element fallback, so a reduction never fails at run time for an empty source. For the least or greatest element, which has no answer for an empty source, use `Iter.min` and `Iter.max`: each answers a `Maybe`, `None` when the source is empty.
+**Starting values.** `Iter.reduce` starts from `from`, or from the default of its callback lambda's first parameter: `Iter.reduce(xs, Int.add, from: 0)` and `Iter.reduce(xs, fn sum = 0, x -> sum + x)` are the same fold, 0 for an empty `xs`. `from:` works with any callback: a named function, a capture, a lambda without a default. Exactly one of the two gives the starting value.
+
+- A call with neither is a compile error at the callback, "`Iter.reduce` needs a starting value", whose help names both spellings (`` give it with `from:`: `Iter.reduce(xs, add, from: <start>)` ``, and for a lambda also its accumulator's default). This covers a function value (`Iter.reduce(xs, Int.add)`, `xs |> Iter.reduce(add)`), a lambda whose first parameter has no default (`fn a, b -> a + b`), a capture (`&add(&1, &2)`), a callback slot left open (`&Iter.reduce(xs, &1)`) and `Iter.reduce` named as a value.
+- A call with both is "`Iter.reduce` has two starting values: `from:` and the default of the callback's first parameter", at `from:`, with the help "keep one: remove `from:`, or remove the default from `acc`".
+- `from` is given by name: `Iter.reduce(xs, 0, add)` is "`Iter.reduce` takes its starting value by name". The callback is the positional argument after the source wherever `from:` is written, so `Iter.reduce(xs, from: 0, add)` is the same call.
+
+There is no first-element fallback, so a reduction never fails at run time for an empty source. For the least or greatest element, which has no answer for an empty source, use `Iter.min` and `Iter.max`: each answers a `Maybe`, `None` when the source is empty.
 
 `Iter.scan` and `Iter.map_reduce` take their starting value the same way, `from:` or the callback lambda's first-parameter default, and the errors are the same with their own names ("`Iter.scan` needs a starting value"). `Iter.scan` is lazy: it runs the fold and yields each state after the starting value, one per element, so an empty source yields nothing. `Iter.map_reduce` is eager: its callback answers `#(output, next_state)` for each element, and the call answers the outputs in order with the final state, `#([], start)` for an empty source.
 
@@ -7319,7 +7617,7 @@ Iter.max(["b", "c", "a"]) // Some("c")
 Iter.max([]) // None
 ```
 
-`Iter.to_map` and `String.join` enforce their element-type constraints at compile time, not just runtime. Each `impl Iter for X { ... }` block registers `X`'s element type `E` with the type checker; when a parameter's element-type slot is `#(K, V)` or `String`, the unifier rejects sources whose `E` doesn't fit:
+`Iter.to_map` and `String.join` check their element types at compile time. A source whose element type is not a `#(K, V)` pair or a `String` is a type error:
 
 ```nomi
 Iter.to_map([1, 2, 3]) // type error: Iter<#(K, V)> expected, got Iter<Int>
@@ -7327,9 +7625,9 @@ Iter.to_map([1, 2, 3]) // type error: Iter<#(K, V)> expected, got Iter<Int>
 String.join([1, 2, 3], ", ") // type error: Iter<String> expected, got Iter<Int>
 ```
 
-This works for built-in iteration sources (`List`, `Vector`, `Map`, `String`, `Range`) and for any user-defined `Iter` impl — the unifier consults file-local impl element types first, then the package-wide stdlib registry.
+This works for built-in iteration sources (`List`, `Vector`, `Map`, `String`, `Range`) and for any user-defined `Iter` impl.
 
-`break` and `continue` work in all `Iter` callbacks — same semantics as everywhere else (see §12). Short-circuit terminals (`find`, `any`, `all`, `is_empty`, `first`) terminate on infinite sources when the predicate permits; full-consuming terminals (`count`, `reduce`, `last`, `sort`, `to_list`, …) trap on one that is `Iter.is_infinite` and never finish on one that never ends without saying so — bound the source with `Iter.take(n)` first.
+`break` and `continue` work in all `Iter` callbacks, with the same semantics as everywhere else (see §12). Short-circuit terminals (`find`, `any`, `all`, `is_empty`, `first`) terminate on infinite sources when the predicate permits. Full-consuming terminals (`count`, `reduce`, `last`, `sort`, `to_list`, …) trap on a source that is `Iter.is_infinite` and never finish on one that never ends without saying so; bound the source with `Iter.take(n)` first.
 
 `Iter.zip` truncates to the shorter iterator:
 
@@ -7383,7 +7681,7 @@ countdown.new(5)
 // ["4 bottles", "2 bottles"]
 ```
 
-Each lazy adapter returns a private wrapper struct that itself implements `Iter`, so a chain of adapters fuses into one pass, and `break`/`continue` inside an adapter's callback propagate through the fused pipeline to the consuming terminal.
+A chain of lazy adapters fuses into one pass, and `break`/`continue` inside an adapter's callback propagate through the fused pipeline to the consuming terminal.
 
 ### Tuples
 
@@ -7409,7 +7707,9 @@ Layer 1 covers the foundational primitives: `concurrent { }` blocks, `Task.spawn
 
 `concurrent` is a keyword that creates a structured-concurrency scope. It is a block expression (not a function call) — its value is the last expression in the block. Control flow inside the block is lambda-scoped: `return`, `?`, `break` and `continue` exit the block, not the enclosing function. Any non-normal exit cancels every task still running in the block before propagating outward. All tasks are guaranteed to complete (or be cancelled) before the block returns.
 
-A failed `assert` or `refute` in the block's own body exits the block the same way, as `Err(AssertionFailure)`, so a block holding one must produce `Result<_, AssertionFailure>`; any other block value is a compile error at the assertion. Inside a test, a block that is the body's final value then fails the case with the assertion's report. A spawned task's body is a lambda, and an assertion in a lambda is a compile error: assert in a `fn` that returns `Result<_, AssertionFailure>`, spawn that, and the failure is the task's `Completed(Err(...))`, which the code that awaits it handles. This is Go's rule that a test fails only from its own goroutine (`t.FailNow` from another one is invalid) and Rust's, where a panic in a spawned thread reaches the test only through `join`.
+A failed `assert` or `refute` in the block's own body exits the block the same way, as `Err(AssertionFailure)`, so a block holding one must produce `Result<_, AssertionFailure>`; any other block value is a compile error at the assertion. Inside a test, a block that is the body's final value then fails the case with the assertion's report.
+
+A spawned task's body is a lambda, and an assertion in a lambda is a compile error. Assert in a `fn` that returns `Result<_, AssertionFailure>` and spawn that: the failure is the task's `Completed(Err(...))`, which the code that awaits it handles. This is Go's rule that a test fails only from its own goroutine (`t.FailNow` from another one is invalid), and Rust's, where a panic in a spawned thread reaches the test only through `join`.
 
 ```nomi
 result = concurrent {
@@ -7428,7 +7728,7 @@ result = concurrent {
 
 ### Task.spawn
 
-`Task.spawn(body)` spawns `body` (a zero-parameter function value, conventionally written as a lambda: `fn -> expr`) as a parallel task in the enclosing `concurrent { }` block. The body runs on its own goroutine; values captured from the enclosing scope are shared immutably. Returns `Task<T>` where `T` is the body's return type.
+`Task.spawn(body)` spawns `body` (a zero-parameter function value, conventionally written as a lambda: `fn -> expr`) as a parallel task in the enclosing `concurrent { }` block. The body runs concurrently with the code that spawned it; values captured from the enclosing scope are shared immutably. Returns `Task<T>` where `T` is the body's return type.
 
 ```nomi
 concurrent {
@@ -7494,10 +7794,12 @@ concurrent {
 
 Cancellation has two sources, and both stop the work at its next safe point.
 
-- **Internal cancellation** — the `concurrent { }` block exits non-normally (via `?`, `return`, `break`, or `continue`) and cancels every still-running sibling as cleanup. This is invisible to user code: the cancelled task's body just stops executing at the next safe point and its goroutine wrapper unwinds silently. There is no `finally` and no exception type — immutability means there's nothing to clean up at the value level.
+- **Internal cancellation** — the `concurrent { }` block exits non-normally (via `?`, `return`, `break`, or `continue`) and cancels every still-running sibling as cleanup. This is invisible to user code: the cancelled task's body stops executing at the next safe point and unwinds silently. There is no `finally` and no exception type; immutability means there's nothing to clean up at the value level.
 - **Ancestor cancellation** — the active app context fires because of an earlier `with App.context = Context.with_timeout(App.context, d)` override or because the embedder cancels the runtime root. A passed deadline is observed the same way: the work under it stops at its next safe point and unwinds, a task settling `Cancelled` and the main line ending with the deadline's error.
 
-A **safe point** is every function call (a tail call included), every loop iteration (an `Iter.loop` step, and each element an iteration passes along, a callback-free one driven by the runtime included), and every operation that waits (`timer.sleep`, `Sender.send`, `Receiver.receive`, `Task.await`, a read of standard input). A task that was cancelled, or whose deadline has passed, stops at the first safe point it reaches, so pure computation stops too; the stop unwinds exactly as a stop in a wait does, running deferred calls on the way out. A single call into Go (a host function or a Go binding) is not interrupted partway; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
+A **safe point** is every function call (a tail call included), every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback that the runtime drives), and every operation that waits (`timer.sleep`, `Sender.send`, `Receiver.receive`, `Task.await`, a read of standard input).
+
+A task that was cancelled, or whose deadline has passed, stops at the first safe point it reaches, so pure computation stops too. The stop unwinds exactly as a stop in a wait does, running deferred calls on the way out. A single call into Go (a host function or a Go binding) is not interrupted partway; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
 
 Put `with App.context = Context.with_timeout(App.context, d)` before a `concurrent` block to give the whole block a deadline:
 
@@ -7518,9 +7820,9 @@ Exceeding that deadline is not a value the block hands back. The work unwinds at
 
 ### Static guarantees
 
-The analyzer enforces three structural rules at compile time. Together they statically rule out the leaked-goroutine class of bugs:
+The compiler enforces three structural rules. Together they rule out leaked tasks:
 
-1. **`Task.spawn` is legal only inside the dynamic extent of a `concurrent { }` block.** Reaches transitively — `Task.spawn(fn -> helper())` where `helper` itself calls `Task.spawn` is fine *if* the chain bottoms out inside a `concurrent` block. Calls to `Task.spawn` outside any block are rejected at analysis time.
+1. **`Task.spawn` is legal only inside the dynamic extent of a `concurrent { }` block.** This reaches transitively: `Task.spawn(fn -> helper())` where `helper` itself calls `Task.spawn` is fine if the chain bottoms out inside a `concurrent` block. Calls to `Task.spawn` outside any block are rejected at compile time.
 2. **Every `Task<T>` value must be consumed by `Task.await`.** A bound Task whose value is never awaited (or explicitly discarded with `_ = Task.await(t)`) is rejected. Discarding the raw Task with `_ = t` is also rejected because it skips the wait.
 3. **`Task<T>` values cannot escape their enclosing `concurrent` block.** No `return t`, no `Sender.send(ch.sender, t)`, no storing in a struct field reachable past the block boundary. Tasks are block-local.
 
@@ -7560,7 +7862,7 @@ There is deliberately no `Channel.send` or `Channel.receive`. Operations reachab
 
 Both halves name the same underlying channel — the direction is static, enforced by which of the two a function accepts, and there is nothing at runtime keeping them apart.
 
-Channel ops are cancellation-aware natively: a blocked `send` or `receive` inside a `concurrent` block whose context fires unwinds the goroutine via the silent internal-cancellation path. Ancestor cancellation surfaces through the block's `await` on the main goroutine (see "Cancellation visibility" above).
+Channel operations respond to cancellation: a blocked `send` or `receive` inside a `concurrent` block whose context fires unwinds by the silent internal-cancellation path. Ancestor cancellation surfaces through the block's `await` on the main line (see "Cancellation visibility" above).
 
 `ChannelClosed` is a zero-sized distinct type:
 
@@ -7568,7 +7870,7 @@ Channel ops are cancellation-aware natively: a blocked `send` or `receive` insid
 type ChannelClosed
 ```
 
-Channels live independent of any specific `concurrent` block — create one inside a block, return it out, and consume it from a later block. The runtime garbage-collects channels when no Nomi reference remains.
+Channels live independent of any specific `concurrent` block: create one inside a block, return it out, and consume it from a later block. A channel's memory is reclaimed once no reference to it remains.
 
 #### Example: producer/consumer pipeline
 
@@ -7937,22 +8239,41 @@ interface Productable {
 }
 ```
 
-**Integer arithmetic is exact.** An `Int` holds a whole number of any size. `+`, `-`, `*`, unary `-`, `/` and `%` answer exactly and never overflow: `9_223_372_036_854_775_807 + 1 == 9_223_372_036_854_775_808`, `Int.pow(2, 100) == 1_267_650_600_228_229_401_496_703_205_376`, and `-(-9_223_372_036_854_775_808)` is `9_223_372_036_854_775_808`. A value that fits in 64 bits costs what a machine integer costs; a larger one grows as it needs to. When 64-bit modular arithmetic is the intent (a hash, a checksum defined over 64 bits), `Int.wrapping_add`, `Int.wrapping_sub` and `Int.wrapping_mul` answer the low 64 bits of the exact result as a signed 64-bit Int (`Int.wrapping_add(9_223_372_036_854_775_807, 1) == -9_223_372_036_854_775_808`); `derive Hashable` mixes with them, so a hash stays a 64-bit number.
+**Integer arithmetic is exact.** An `Int` holds a whole number of any size. `+`, `-`, `*`, unary `-`, `/` and `%` answer exactly and never overflow: `9_223_372_036_854_775_807 + 1 == 9_223_372_036_854_775_808`, `Int.pow(2, 100) == 1_267_650_600_228_229_401_496_703_205_376`, and `-(-9_223_372_036_854_775_808)` is `9_223_372_036_854_775_808`. A value that fits in 64 bits costs what a machine integer costs; a larger one grows as it needs to.
+
+When 64-bit modular arithmetic is the intent (a hash, a checksum defined over 64 bits), `Int.wrapping_add`, `Int.wrapping_sub` and `Int.wrapping_mul` answer the low 64 bits of the exact result as a signed 64-bit Int (`Int.wrapping_add(9_223_372_036_854_775_807, 1) == -9_223_372_036_854_775_808`). `derive Hashable` mixes with them, so a hash stays a 64-bit number.
 
 Where a value must fit a machine integer, the edge says so:
 
 - An index, a count or a size reads an Int past 64 bits as past any collection: `List.get(xs, Int.pow(10, 30))` is `None`, `Iter.take(xs, Int.pow(10, 30))` takes all of `xs`, and `Vector.get(v, Int.pow(10, 30))!` traps as any index out of range does.
-- A Go function bound with `go` (§33) that takes `int64`, `int` or a narrower integer refuses an Int it cannot hold: the call traps, as a division by zero does, naming the Go function, its parameter and the value (`` `strconv.FormatInt`'s `i` takes an Int that fits in 64 bits; got 123456789012345678901234567890 ``); an unsigned slot names its range (`` takes an Int from 0 to 4294967295 ``). A Go `uint64` result past 64 signed bits is an exact Int, and a Go `*big.Int` parameter or result takes any Int; a nil `*big.Int` result traps (`` `pkg.F` returned a nil *big.Int, which is not an Int ``).
+- A Go function bound with `go` (§24 *Host And Foreign Declarations*) that takes `int64`, `int` or a narrower integer refuses an Int it cannot hold. The call traps, as a division by zero does, naming the Go function, its parameter and the value (`` `strconv.FormatInt`'s `i` takes an Int that fits in 64 bits; got 123456789012345678901234567890 ``); an unsigned slot names its range (`` takes an Int from 0 to 4294967295 ``).
+
+  A Go `uint64` result past 64 signed bits is an exact Int, and a Go `*big.Int` parameter or result takes any Int; a nil `*big.Int` result traps (`` `pkg.F` returned a nil *big.Int, which is not an Int ``).
 - `Duration` and `Instant` count nanoseconds in 64 bits, about 292 years either way, as clocks and timers do. A constructor or an operator whose answer is past that traps (`Duration out of range: 9223372036854775808 nanoseconds is more than a Duration holds, about 292 years either way`); `Duration.parse` answers `Err(.OutOfRange)`.
 - `Date` and the other calendar functions that take a count (`Date.add_days`) refuse one past 64 bits as a Go binding does.
 - JSON (§*JSON*) reads an integer of any length as an exact `Int` and writes an Int as its digits. A call from JavaScript into an `export fn` (§5 *Exported Functions*) passes an Int past `Number.MAX_SAFE_INTEGER` as a `BigInt`, both ways.
 - A database driver refuses an `Int` its engine cannot store: SQLite's `INTEGER` is 64 bits, so lib/sql/sqlite answers `Err(sql.Error.Database)` with the code `SQLITE_MISMATCH` for a parameter past that.
 
-**No implicit numeric conversion.** `Int`, `Float`, and `Decimal` are three non-mixing islands — none mixes implicitly with either of the others. Mixed-operand arithmetic (`1 + 2.0`, `1 + 1.50d`, `2.0 + 1.50d`), comparison (`1 < 2.0`, `1 < 2.50d`), and equality (`1 == 1.0`, `1.0 == 1d`) are all compile errors; convert explicitly across the boundary with `Int.to_float` / `Float.to_int` / `Int.to_decimal` / `Decimal.to_float` / `Float.to_decimal`. This avoids the silent precision loss that implicit `Int`→`Float` widening causes for magnitudes above 2^53. More generally, `==` / `!=` require operands of the same type — comparing unrelated types (e.g. `String` to `Int`) is a compile error, not a silent `false`.
+**No implicit numeric conversion.** `Int`, `Float` and `Decimal` never mix implicitly. Mixed-operand arithmetic (`1 + 2.0`, `1 + 1.50d`, `2.0 + 1.50d`), comparison (`1 < 2.0`, `1 < 2.50d`) and equality (`1 == 1.0`, `1.0 == 1d`) are all compile errors. Convert explicitly with `Int.to_float`, `Float.to_int`, `Int.to_decimal`, `Decimal.to_float` or `Float.to_decimal`.
 
-**Integer division and modulo.** `/` truncates toward zero and `%` takes the sign of the dividend, so the identity `(a / b) * b + (a % b) == a` holds (`-7 / 3 == -2`, `-7 % 3 == -1`). `%` is the remainder of that division. `Int.modulo(a, b)` is floored modulo: its result is zero or takes the sign of the divisor, which wraps a value into a range (`Int.modulo(-7, 3) == 2`, `Int.modulo(-1, 1440) == 1439`, `Int.modulo(7, -3) == -2`). The two agree when the operands have the same sign. `Int.floor_div(a, b)` is the floored division it pairs with, so `b * Int.floor_div(a, b) + Int.modulo(a, b) == a` (`Int.floor_div(-7, 2) == -4`); it traps where `/` does. `/`, `%` and `Int.modulo` raise a runtime error on a zero divisor. A zero divisor is a promise the caller broke, so it traps (§17 *Traps, `Maybe` and `Result`*). When the divisor is proven non-zero, `Int.divide` takes a `NonZeroInt` and is total; `Int.to_non_zero(d)` is the check that makes one. `Int.divide` is a `Divide<NonZeroInt, Int>` impl, and `/` uses it when its right operand is a `NonZeroInt` (`10 / nz`); with an `Int` divisor `/` uses `Divide<Int, Int>`. Modulo is not defined on `Float`.
+This avoids the silent precision loss that implicit `Int`→`Float` widening causes for magnitudes above 2^53. More generally, `==` and `!=` require operands of the same type: comparing unrelated types (e.g. `String` to `Int`) is a compile error, not a silent `false`.
 
-**Integer powers, roots and digits.** `Int.pow(n, exp)` is exact and traps on a negative `exp`, whose answer is a fraction (`Float.pow` gives one), and on a power of more bits than memory holds. `Int.sqrt(n)` is the root rounded down and traps on a negative `n`. `Int.gcd` and `Int.lcm` are never negative (`Int.gcd(0, 0) == 0`, `Int.lcm(n, 0) == 0`). `Int.to_digits(n, base = 10)` lists a non-negative `n`'s digits most significant first (`[0]` for 0) and traps on a negative `n` or a base below 2; `Int.from_digits(digits, base = 10)` reads them back as a `Maybe<Int>`, `None` for a digit outside the base, as `String.to_int` answers for text that is no Int. `Int.bit_count(n)` is the number of 1 bits in a non-negative `n` and traps on a negative one, which has endless 1 bits. `Int.bit_length(n)` is the number of bits `n` needs besides a sign: `0` for `0`, `k` for `n` from `2^(k-1)` to `2^k - 1`, and for a negative `n` that of `~~~n` (`Int.bit_length(-1) == 0`, `Int.bit_length(-8) == 3`), as Java's `BigInteger.bitLength` answers.
+**Integer division and modulo.** `/` truncates toward zero and `%` takes the sign of the dividend, so the identity `(a / b) * b + (a % b) == a` holds (`-7 / 3 == -2`, `-7 % 3 == -1`). `%` is the remainder of that division.
+
+- `Int.modulo(a, b)` is floored modulo: its result is zero or takes the sign of the divisor, which wraps a value into a range (`Int.modulo(-7, 3) == 2`, `Int.modulo(-1, 1440) == 1439`, `Int.modulo(7, -3) == -2`). The two agree when the operands have the same sign.
+- `Int.floor_div(a, b)` is the floored division it pairs with, so `b * Int.floor_div(a, b) + Int.modulo(a, b) == a` (`Int.floor_div(-7, 2) == -4`). It traps where `/` does.
+- `/`, `%` and `Int.modulo` raise a runtime error on a zero divisor. A zero divisor is a promise the caller broke, so it traps (§17 *Traps, `Maybe` and `Result`*).
+- When the divisor is proven non-zero, `Int.divide` takes a `NonZeroInt` and is total; `Int.to_non_zero(d)` is the check that makes one. `Int.divide` is a `Divide<NonZeroInt, Int>` impl, and `/` uses it when its right operand is a `NonZeroInt` (`10 / nz`); with an `Int` divisor `/` uses `Divide<Int, Int>`.
+- Modulo is not defined on `Float`.
+
+**Integer powers, roots and digits.**
+
+- `Int.pow(n, exp)` is exact. It traps on a negative `exp`, whose answer is a fraction (`Float.pow` gives one), and on a power of more bits than memory holds.
+- `Int.sqrt(n)` is the root rounded down and traps on a negative `n`.
+- `Int.gcd` and `Int.lcm` are never negative (`Int.gcd(0, 0) == 0`, `Int.lcm(n, 0) == 0`).
+- `Int.to_digits(n, base = 10)` lists a non-negative `n`'s digits most significant first (`[0]` for 0) and traps on a negative `n` or a base below 2. `Int.from_digits(digits, base = 10)` reads them back as a `Maybe<Int>`, `None` for a digit outside the base, as `String.to_int` answers for text that is no Int.
+- `Int.bit_count(n)` is the number of 1 bits in a non-negative `n` and traps on a negative one, which has endless 1 bits.
+- `Int.bit_length(n)` is the number of bits `n` needs besides a sign: `0` for `0`, `k` for `n` from `2^(k-1)` to `2^k - 1`, and for a negative `n` that of `~~~n` (`Int.bit_length(-1) == 0`, `Int.bit_length(-8) == 3`), as Java's `BigInteger.bitLength` answers.
 
 **Where a trap is reported.** A runtime fault (a zero divisor, a `case` with no arm, a call past the depth limit, a failed host function) prints `line N:` and then the fault's own text. `N` is a line of the program's own code: the line of the operation that faulted, or, when the fault happens inside the standard library, the line of the program's call into the standard library that led to it, however many std calls deep the fault is. The text after the line is the fault's own and does not name the std function; the call on line `N` does. So both of these programs print `line 2: division by zero`:
 
@@ -7968,9 +8289,20 @@ fn main() {
 }
 ```
 
-A lambda of the program that faults while a std function runs it (`Iter.map(xs, fn x -> 10 / x)`) is the program's code, so the fault names the lambda's line. A fault whose text names no line (a host function's own fault, such as `String.repeat` with a negative count) is given the line of the program's call. A `todo` names its own file and line instead (§*Unwritten Code*). The same line is printed by `nomi run`, `nomi test`, a built executable, the REPL and `compiler.run`'s `Err`; the debugger stops where the fault happened, in std's frame when it is std's, and its exception text is the one the program prints.
+A lambda of the program that faults while a std function runs it (`Iter.map(xs, fn x -> 10 / x)`) is the program's code, so the fault names the lambda's line. A fault whose text names no line (a host function's own fault, such as `String.repeat` with a negative count) is given the line of the program's call. A `todo` names its own file and line instead (§*Unwritten Code*).
 
-**Decimal arithmetic.** `Decimal` is the third blessed operator type (§*Primitive Types*): `+ - *` and `< > <= >= == !=` work on two `Decimal` operands and yield a `Decimal` / `Bool`. `+ - *` are always **exact** — they never round; the scale grows as needed (`1.50d + 1.5d == 3.00d`, `1.50d * 1.5d == 2.250d`). There is **no `/`** on `Decimal`: whether a quotient terminates in base 10 depends on the divisor's value, so an operator would work on `10.00d / 4d` and fail on `10d / 3d`, and a program dividing by a count would pass its tests and stop in production. `a / b` with a `Decimal` on either side (`1d / 3d`, `x / y`, `1d / 3`, `1 / 3d`) is a compile error at the operator, ``Decimal has no `/`: write `Decimal.divide(a, b, scale, mode)` to round, or `Decimal.divide_exact(a, b)` for a quotient that must terminate``, and so is `Divide.divide` on decimals. `Decimal.divide` rounds to the scale and `RoundingMode` it is given; `Decimal.divide_exact` answers `Some` of the exact quotient at its preferred scale (the dividend's scale less the divisor's, or more when the quotient needs more digits: `Decimal.divide_exact(10.00d, 4d) == Some(2.50d)`, `Decimal.divide_exact(1d, 8d) == Some(0.125d)`) and `None` for one that does not terminate (`Decimal.divide_exact(10d, 3d) == None`), by the rule in §17 *Traps, `Maybe` and `Result`*. Either with a zero divisor is a runtime error (no Infinity); `divide_exact`'s reads `division by zero`, as `Int`'s `/` does. There is **no `%`** on `Decimal`. Equality and comparison are value-based and scale-insensitive (`1.50d == 1.5d` is `True`); scale is preserved only for display (`Decimal.scale(1.50d) == 2`, `Decimal.to_string(1.50d) == "1.50"`). Decimal literals carry the `1.50d` / `1.50D` suffix.
+The same line is printed by `nomi run`, `nomi test`, a built executable, the REPL and `compiler.run`'s `Err`. The debugger stops where the fault happened, in std's frame when it is std's, and its exception text is the one the program prints.
+
+**Decimal arithmetic.** `Decimal` is the third built-in operator type (§*Primitive Types*): `+ - *` and `< > <= >= == !=` work on two `Decimal` operands and yield a `Decimal` / `Bool`. `+ - *` are always exact: they never round, and the scale grows as needed (`1.50d + 1.5d == 3.00d`, `1.50d * 1.5d == 2.250d`).
+
+There is no `/` on `Decimal`. Whether a quotient terminates in base 10 depends on the divisor's value, so an operator would work on `10.00d / 4d` and fail on `10d / 3d`, and a program dividing by a count would pass its tests and stop in production.
+
+- `a / b` with a `Decimal` on either side (`1d / 3d`, `x / y`, `1d / 3`, `1 / 3d`) is a compile error at the operator, ``Decimal has no `/`: write `Decimal.divide(a, b, scale, mode)` to round, or `Decimal.divide_exact(a, b)` for a quotient that must terminate``, and so is `Divide.divide` on decimals.
+- `Decimal.divide` rounds to the scale and `RoundingMode` it is given.
+- `Decimal.divide_exact` answers `Some` of the exact quotient at its preferred scale: the dividend's scale less the divisor's, or more when the quotient needs more digits (`Decimal.divide_exact(10.00d, 4d) == Some(2.50d)`, `Decimal.divide_exact(1d, 8d) == Some(0.125d)`). It answers `None` for one that does not terminate (`Decimal.divide_exact(10d, 3d) == None`), by the rule in §17 *Traps, `Maybe` and `Result`*.
+- Either with a zero divisor is a runtime error (no Infinity); `divide_exact`'s reads `division by zero`, as `Int`'s `/` does.
+
+There is no `%` on `Decimal`. Equality and comparison are by value and ignore scale (`1.50d == 1.5d` is `True`); scale is kept only for display (`Decimal.scale(1.50d) == 2`, `Decimal.to_string(1.50d) == "1.50"`). Decimal literals carry the `1.50d` / `1.50D` suffix.
 
 **Bitwise:**
 `&&&` (and) `|||` (or) `^^^` (exclusive or) `~~~` (prefix not) `<<<` (shift
@@ -8117,7 +8449,9 @@ in a stage of its own first.
 
 The C-family `!x` is a parse error at the `!` that says to write `not x`.
 
-`and` and `or` short-circuit: the right operand runs only when the left does not decide the answer. `a and b` is `if a { b } else { False }`, and `a or b` is `if a { True } else { b }`. So the right operand may leave instead of answering: a block ending in `return`, `break` or `continue`, an `if` or `case` every arm of which leaves, a failing `?` or a trap. When it leaves, the expression has no value on that path, and its value is the left operand's on the other. `ok = is_ready or { return Err("not ready") }` returns early when `is_ready` is `False` and binds `ok` to `True` otherwise; `_ = n < limit or { break }` ends an `Iter` callback's iteration.
+`and` and `or` short-circuit: the right operand runs only when the left does not decide the answer. `a and b` is `if a { b } else { False }`, and `a or b` is `if a { True } else { b }`.
+
+So the right operand may leave instead of answering: a block ending in `return`, `break` or `continue`, an `if` or `case` every arm of which leaves, a failing `?` or a trap. When it leaves, the expression has no value on that path, and its value is the left operand's on the other. `ok = is_ready or { return Err("not ready") }` returns early when `is_ready` is `False` and binds `ok` to `True` otherwise; `_ = n < limit or { break }` ends an `Iter` callback's iteration.
 
 `&&` and `||` are not operators. `a && b` is a parse error at the `&&` that says to write `a and b`, and `a || b` is a parse error at the `||` that says to write `a or b`.
 
@@ -8185,12 +8519,104 @@ host fn abs(n: Int) -> Int
 - `host type Name` — declares a host-provided type with no user-visible fields or body. Host operations live as file/module `host fn` declarations or impl-block items. Derives are sibling `derive Iface for Name` declarations. Manual interface implementations live in sibling `impl Iface for Name { ... }` blocks.
 - `host fn name(params) -> ReturnType` — declares a function signature with no body (implementation is host-provided). Also legal as an impl-block item, where the host key is derived as `module.Type.function`.
 - Host declarations can have doc comments (`///`) like any other declaration.
-- User-facing Go interop binds ordinary Go packages through `gopkg` declarations. A declaration such as `gopkg "example.com/app/ffi" as ffi` introduces a compile-time package handle whose import path is resolved by Go's normal module machinery. The path must be a valid Go import path. A Go standard library package (`gopkg "strings"`) needs no `go.mod` and no Go package of the project's own: its source is the Go toolchain's, and a script binding only the standard library runs from a directory with no `go.mod` at all. A package internal to the standard library (`internal/abi`) is a check error, since no other module may import it. Any other path must be provided by the nearest `go.mod` above the declaring file: a package of the project's own module, or a package of a module that `go.mod` requires or replaces. Any other is a check error at the path, such as `gopkg "callback:= f(s": not a valid Go import path: invalid char ':'`, or one naming the project's module for a path outside all of those. A file held in memory rather than on disk (a sibling an embedder passes with the source it loads, such as a tour example's tab) has no `go.mod` above it: its bindings are answered by the host table its program is loaded with, and one the table does not answer is a load error naming it. A Go type binding must be opaque. It may remain private as a raw implementation handle (`opaque type RawConn go ffi.Conn`) behind a Nomi facade, or it may be intentionally public as a public opaque foreign type (`pub opaque type Regex go ffi.Regex`) when the module deliberately commits to that Go-backed representation. Public opaque foreign types can be named and passed across the module boundary but cannot be constructed, unwrapped, or inspected structurally. A Go function binding maps an exported Go function into a local Nomi function name: `fn open_raw(path: String) -> Result<RawConn, String> go ffi.OpenRaw`. The alias in `go alias.Symbol` must be one a `gopkg` declaration of the same file introduces; any other is a check error at the alias. A `gopkg` is a top-level declaration, as the bindings that use it are; one inside a body is the error `` a `gopkg` declaration belongs at the top level of a file, beside the `go` bindings that use it; it cannot appear inside a body ``.
-- A program with `gopkg` bindings needs a Go toolchain: `nomi run`, `nomi check` and `nomi test` build a cached Go wrapper that links the bound packages (see [`implementation-notes.md`](implementation-notes.md#go-ffi-wrapper)). With no `go` on `PATH`, `nomi` downloads the Go release it was built with and uses that (§31, *Dependencies*). A bound package may be in a module from the Go module cache, a dependency's included; its adapters are generated from its source there. The wrapper builds with `CGO_ENABLED=0`, so a `gopkg` naming a package that needs cgo, itself or through a package it imports, is a check error at the path: `` gopkg "example.com/app/wrap": needs cgo: it imports example.com/cdriver/internal/csql (...), whose files import "C", and Go bindings build with CGO_ENABLED=0 ``. Pure-Nomi programs and tests need no toolchain.
-- Every std declaration is a bare `host fn` / `host type`, so importing any std module, Go-backed ones such as `std/regex` included, needs no Go toolchain — see "The rule: `host` for the standard library, `go` for user FFI" below. A user's own Go binding is declared in Nomi source with `gopkg` and `go alias.Symbol`; there is no Go-side registration function. A Go program that embeds Nomi answers the `host fn`s its program declares from a host table passed to `vmhost.Load` (`vmhost.WithHosts`). A plain `host type` in such a program is an opaque handle: the table's functions create and read its values, which Nomi code passes around and stores and reads only through those functions, and the type itself needs no registration. A table answers each function by its declaration's key: its name in the entry file, `module.name` in a sibling file. A program's own host functions never answer a standard library call, nor the reverse, even when a file of the program shares a Go-backed std module's name: a project's `regex.nomi` may bind a Go function named `compile` and use it beside `std/regex`'s.
-- Go binding signatures project Nomi `String` → Go `string`, `Bool` → `bool`, `Int` → `int64` (Go `int`, the sized signed widths and the unsigned widths other than `uint8` project to `Int` too, and so does Go's `*big.Int`, which holds any Int; an Int is exact at any size, so every narrowing to a fixed-width Go integer is range-checked rather than truncated, and an Int past the width traps at the call, naming the Go function and its parameter; a Go `uint64` past 2^63 - 1 is an exact Int), `Byte` → `uint8` (`Byte` is its own Nomi type, so an `Int` does not fill a `uint8` parameter and a `Byte` does not fill an `int64` one), `Float` → `float64` (a `float32` slot is range-checked; `NaN` and `±Inf` cross unchanged, and `NaN` stays reflexive under Nomi's equality so it remains usable as a map key), `Bytes` → `[]byte`, std/io's `Reader` → Go `io.Reader` or `io.ReadCloser` and `Writer` → Go `io.Writer` or `io.WriteCloser` (a Go stream a function returns becomes a `Reader` or `Writer` over it, a `Writer` handing it each write as it is made, either closed through the Go value's `Close` when it has one; a stream passed to Go is read or written through the handle's own buffer and lock, so Go reads what the program would read next and writes in order with it; the Go type must be the interface itself, so a function that answers a concrete type such as `*gzip.Reader` is bound through a Go function that answers `io.Reader`, and a type that is both, such as `io.ReadWriter` or `net.Conn`, has no projection), `Duration` → `time.Duration`, `Instant` → `time.Time` (an `Instant` is nanoseconds since the Unix epoch, so a `time.Time` outside that window traps at the call rather than wrapping, and an `Instant` returns to Go as UTC — the projection carries no zone and no monotonic reading, so two round-tripped times are `Equal`, not `==`), `List<T>` → `[]T`, `Map<K, V>` → `map[K]V` (the projected key must be a valid Go map key; a Nomi `Map` iterates in a defined order and a Go map has none, so a Go map projects with its keys in ascending order rather than inheriting Go's randomized walk (strings and numbers in their natural order, `false` before `true`, a struct by its exported fields in declaration order; a Go key type with no such order, such as a pointer or an interface, is refused at the binding), and two keys that would collapse into one on either side fail the conversion rather than silently drop an entry), `Maybe<T>` → `*T` (except `*big.Int`, which is the `Int` above), a declared Nomi struct → a Go struct with the matching exported fields (snake_case by default, overridable with a `nomi:"..."` tag), where the Nomi type identity always comes from the declaration at that position — the `host fn`'s declared return type, or the declared parameter type of the Nomi function being called — never from the Go type, because `Point` and `Vec` are one Go shape and a struct with no identity misses every impl keyed on it (so the two names need not agree: a Go `func(Row) bool` binds a Nomi `(RawRow) -> Bool`, and only the fields are compared, at every depth; the Go struct may be the bound package's or one of another package it imports that the project's `go.mod` provides, named directly (`model.User`) or through an alias the bound package declares (`type Cell = core.Cell`), while a struct of a Go standard library package crosses only from a bound standard library package), `Dynamic` → a Go empty interface (`any`, `interface{}`, or a named type over one), which holds the value the `Dynamic` wraps (a `Dynamic` from `Json.to_dynamic` holds the shapes `encoding/json` decodes into: `map[string]any`, `[]any`, `string`, `float64` or `int64`, `bool`, `nil`), or `rt.Dynamic` from `github.com/nomi-language/nomi/rt`, which is the `Dynamic` itself, and nothing else (a Go `int64` slot does not take a `Dynamic`; declare the type the Go value has), bound opaque Go types → their registered Go pointer type, and direct callback parameters `(A, ...) -> R` → `func(A, ...) R`. A Go type alias (`type ID = core.ID`, `type Check = func(string) bool`) is its target and projects as the target does. A user-declared `enum` has no Go projection: the only enums that cross are `Result`, `Maybe`, and `Bool`, as a trailing Go `error`, `*T`, and `bool`, and they are matched on the stdlib type's own runtime identity — a same-named type from another module is a different type and is rejected rather than projected as the stdlib one. The return position is driven by the Go signature: counting the non-`error` results as `N`, `N == 0` projects to `Unit`, `N == 1` to that value, and `N >= 2` to the tuple `#(A, B, ...)`; an optional trailing `error` wraps whatever that produced in `Result<_, String>`, so `error` alone is `Result<Unit, String>`, `#(T, error)` is `Result<T, String>`, and `#(A, B, error)` is `Result<#(A, B), String>`. `N` is uncapped, so a Go function that naturally returns several values needs no carrier struct. Tuples project one way only: a tuple in *parameter* position is rejected because Go has no tuple type to bind it to, and a plain Go struct against a Nomi struct of the same shape already carries several values in both directions. Type/function bindings are preflighted against the Go source of the project's own packages, of packages reached through a local `replace` or a required module in the Go module cache, of the packages a bound package's signatures and struct fields name, and of bound standard library packages (read from the toolchain's GOROOT with this platform's build constraints) for missing bound names, generic Go functions (a binding needs one concrete signature, so bind a non-generic Go function that calls the generic one) and signature mismatches. Unsupported projected shapes fail before program load with a diagnostic that points back to the binding declaration.
-- A distinct type, opaque or not, crosses as its inner type does, at every depth: `type Id Int` crosses as `int64` (or any Go integer width an `Int` takes), `type Ids List<Int>` as `[]int64`, a distinct over a struct as a Go struct with that struct's fields, and `type Outer Inner` over `type Inner Int` as `int64`, in a parameter, a result, a `List`, `Maybe`, `Map` or `Result`, a tuple, a struct field and a callback's own parameters and result. The value Go returns is wrapped in the declared distinct again. That is what gives `Duration` and `Instant` (both `opaque type ... Int` in the stdlib) a second legal Go spelling alongside `time.Duration` and `time.Time`: an `int64` slot carries either one. A marker (`type Expired`, no inner type) holds no value and has no Go projection.
-- The projection is checked in the FORWARD direction only. For each declared Nomi type the boundary computes the Go type it projects to and compares that against the Go type actually bound, read from the bound Go declaration's signature: a scalar by its row of the table above, `Dynamic` against a Go empty interface or `rt.Dynamic`, a `List`, `Maybe`, `Map`, `Result`, tuple or callback by its structure, an opaque binding by the Go type it binds, and a struct of the binding's file field by field. A distinct type declared in the binding's file, and std's `Duration` and `Instant`, is compared through its inner type. The check does not read the declarations of another file: a name declared there fills a Go struct slot on trust, its fields held to the Go struct's by the adapter generator, and fills no other slot, so a binding that passes a distinct of another file declares it in that file. The inverse direction is deliberately NOT checked: a Go type does not determine the Nomi type it must be (`int64` is `Int` and equally every distinct over `Int`, a Go struct is any Nomi struct with matching fields), so an inverse check would reject declarations that work. Disagreements the forward rule proves (a declared `String` against a Go `int64`, a `Dynamic` against a Go `int64`, a `type Name String` against a Go `int64`, in a parameter, a return, a tuple element, a `Result` payload, a struct field, or a callback's own argument or return) are rejected at load, naming both sides and what the declaration projects to.
+
+#### Binding Go packages: `gopkg` and `go`
+
+User-facing Go interop binds ordinary Go packages through `gopkg` declarations. A declaration such as `gopkg "example.com/app/ffi" as ffi` introduces a compile-time package handle whose import path is resolved by Go's normal module machinery.
+
+- The path must be a valid Go import path.
+- A Go standard library package (`gopkg "strings"`) needs no `go.mod` and no Go package of the project's own: its source is the Go toolchain's, and a script binding only the standard library runs from a directory with no `go.mod` at all. A package internal to the standard library (`internal/abi`) is a check error, since no other module may import it.
+- Any other path must be provided by the nearest `go.mod` above the declaring file: a package of the project's own module, or a package of a module that `go.mod` requires or replaces.
+- Any other path is a check error at the path, such as `gopkg "callback:= f(s": not a valid Go import path: invalid char ':'`, or one naming the project's module for a path outside all of those.
+- A file held in memory rather than on disk (a sibling an embedder passes with the source it loads, such as a tour example's tab) has no `go.mod` above it. Its bindings are answered by the host table its program is loaded with, and one the table does not answer is a load error naming it.
+- A `gopkg` is a top-level declaration, as the bindings that use it are. One inside a body is the error `` a `gopkg` declaration belongs at the top level of a file, beside the `go` bindings that use it; it cannot appear inside a body ``.
+
+A Go type binding must be opaque. It may stay private as a raw implementation handle (`opaque type RawConn go ffi.Conn`) behind a Nomi facade, or be public as an opaque foreign type (`pub opaque type Regex go ffi.Regex`) when the module deliberately commits to that Go-backed representation. Public opaque foreign types can be named and passed across the module boundary but cannot be constructed, unwrapped or inspected structurally.
+
+A Go function binding maps an exported Go function into a local Nomi function name: `fn open_raw(path: String) -> Result<RawConn, String> go ffi.OpenRaw`. The alias in `go alias.Symbol` must be one a `gopkg` declaration of the same file introduces; any other is a check error at the alias.
+
+#### Building a program with Go bindings
+
+A program with `gopkg` bindings needs a Go toolchain. Pure-Nomi programs and tests need none.
+
+- `nomi run`, `nomi check` and `nomi test` build a cached Go wrapper that links the bound packages (see [`implementation-notes.md`](implementation-notes.md#go-ffi-wrapper)).
+- With no `go` on `PATH`, `nomi` downloads the Go release it was built with and uses that (§31, *Dependencies*).
+- A bound package may be in a module from the Go module cache, a dependency's included.
+- Go bindings build with `CGO_ENABLED=0`, so a `gopkg` naming a package that needs cgo, itself or through a package it imports, is a check error at the path: `` gopkg "example.com/app/wrap": needs cgo: it imports example.com/cdriver/internal/csql (...), whose files import "C", and Go bindings build with CGO_ENABLED=0 ``.
+
+#### `host` declarations and embedders
+
+Every std declaration is a bare `host fn` / `host type`, so importing any std module, Go-backed ones such as `std/regex` included, needs no Go toolchain (see "The rule: `host` for the standard library, `go` for user FFI" below). A user's own Go binding is declared in Nomi source with `gopkg` and `go alias.Symbol`; there is no Go-side registration function.
+
+A Go program that embeds Nomi answers the `host fn`s its program declares from a host table passed to `vmhost.Load` (`vmhost.WithHosts`).
+
+- A plain `host type` in such a program is an opaque handle. The table's functions create and read its values, which Nomi code passes around and stores and reads only through those functions. The type itself needs no registration.
+- A table answers each function by its declaration's key: its name in the entry file, `module.name` in a sibling file.
+- A program's own host functions never answer a standard library call, nor the reverse, even when a file of the program shares a Go-backed std module's name: a project's `regex.nomi` may bind a Go function named `compile` and use it beside `std/regex`'s.
+
+#### How Nomi types project to Go
+
+Go binding signatures project Nomi types to Go types:
+
+| Nomi | Go |
+|---|---|
+| `String` | `string` |
+| `Bool` | `bool` |
+| `Int` | `int64`; also `int`, the sized signed widths, the unsigned widths other than `uint8`, and `*big.Int` |
+| `Byte` | `uint8` |
+| `Float` | `float64`; also `float32` |
+| `Bytes` | `[]byte` |
+| std/io's `Reader` | `io.Reader` or `io.ReadCloser` |
+| std/io's `Writer` | `io.Writer` or `io.WriteCloser` |
+| `Duration` | `time.Duration` |
+| `Instant` | `time.Time` |
+| `List<T>` | `[]T` |
+| `Map<K, V>` | `map[K]V` |
+| `Maybe<T>` | `*T` (except `*big.Int`, which is `Int`) |
+| a declared Nomi struct | a Go struct with the matching exported fields |
+| `Dynamic` | a Go empty interface (`any`, `interface{}`, or a named type over one), or `rt.Dynamic` |
+| a bound opaque Go type | its Go pointer type |
+| a callback `(A, ...) -> R` | `func(A, ...) R` |
+
+The rules behind the rows:
+
+- **Int.** An Int is exact at any size, so every narrowing to a fixed-width Go integer is range-checked rather than truncated. An Int past the width traps at the call, naming the Go function and its parameter. A Go `uint64` past 2^63 - 1 is an exact Int, and `*big.Int` holds any Int.
+- **Byte.** `Byte` is its own Nomi type, so an `Int` does not fill a `uint8` parameter and a `Byte` does not fill an `int64` one.
+- **Float.** A `float32` slot is range-checked. `NaN` and `±Inf` cross unchanged, and `NaN` stays reflexive under Nomi's equality, so it remains usable as a map key.
+- **Streams.** A Go stream a function returns becomes a `Reader` or `Writer` over it; a `Writer` hands it each write as it is made. Either is closed through the Go value's `Close` when it has one. A stream passed to Go is read or written through the handle's own buffer and lock, so Go reads what the program would read next and writes in order with it. The Go type must be the interface itself: a function that answers a concrete type such as `*gzip.Reader` is bound through a Go function that answers `io.Reader`, and a type that is both, such as `io.ReadWriter` or `net.Conn`, has no projection.
+- **Instant.** An `Instant` is nanoseconds since the Unix epoch, so a `time.Time` outside that window traps at the call rather than wrapping. An `Instant` returns to Go as UTC. The projection carries no zone and no monotonic reading, so two round-tripped times are `Equal`, not `==`.
+- **Map.** The projected key must be a valid Go map key. A Nomi `Map` iterates in a defined order and a Go map has none, so a Go map projects with its keys in ascending order: strings and numbers in their natural order, `false` before `true`, a struct by its exported fields in declaration order. A Go key type with no such order, such as a pointer or an interface, is refused at the binding. Two keys that would collapse into one on either side fail the conversion rather than drop an entry.
+- **Structs.** Field names are snake_case by default, overridable with a `nomi:"..."` tag. The Nomi type identity always comes from the declaration at that position (the `host fn`'s declared return type, or the declared parameter type of the Nomi function being called), never from the Go type: `Point` and `Vec` are one Go shape, and a struct with no identity misses every impl keyed on it. So the two names need not agree: a Go `func(Row) bool` binds a Nomi `(RawRow) -> Bool`, and only the fields are compared, at every depth.
+
+  The Go struct may be the bound package's, or one of another package it imports that the project's `go.mod` provides, named directly (`model.User`) or through an alias the bound package declares (`type Cell = core.Cell`). A struct of a Go standard library package crosses only from a bound standard library package.
+- **Dynamic.** A Go empty interface holds the value the `Dynamic` wraps. A `Dynamic` from `Json.to_dynamic` holds the shapes `encoding/json` decodes into: `map[string]any`, `[]any`, `string`, `float64` or `int64`, `bool`, `nil`. `rt.Dynamic` from `github.com/nomi-language/nomi/rt` is the `Dynamic` itself. Nothing else takes a `Dynamic`: a Go `int64` slot does not; declare the type the Go value has.
+- **Aliases.** A Go type alias (`type ID = core.ID`, `type Check = func(string) bool`) is its target and projects as the target does.
+- **Enums.** A user-declared `enum` has no Go projection. The only enums that cross are `Result`, `Maybe` and `Bool`, as a trailing Go `error`, `*T` and `bool`. They are matched on the stdlib type's own identity: a same-named type from another module is a different type and is rejected rather than projected as the stdlib one.
+- **Results.** The return position is driven by the Go signature. Counting the non-`error` results as `N`, `N == 0` projects to `Unit`, `N == 1` to that value, and `N >= 2` to the tuple `#(A, B, ...)`. An optional trailing `error` wraps whatever that produced in `Result<_, String>`: `error` alone is `Result<Unit, String>`, `#(T, error)` is `Result<T, String>`, and `#(A, B, error)` is `Result<#(A, B), String>`. `N` is uncapped, so a Go function that returns several values needs no carrier struct.
+- **Tuples** project one way only. A tuple in parameter position is rejected because Go has no tuple type to bind it to; a plain Go struct against a Nomi struct of the same shape carries several values in both directions.
+
+Bindings are checked against Go source before the program loads: the project's own packages, packages reached through a local `replace` or a required module in the Go module cache, the packages a bound package's signatures and struct fields name, and bound standard library packages (read from the toolchain's GOROOT with this platform's build constraints).
+
+The check finds missing bound names, generic Go functions (a binding needs one concrete signature, so bind a non-generic Go function that calls the generic one) and signature mismatches. An unsupported projected shape fails before program load with a diagnostic that points back to the binding declaration.
+
+A distinct type, opaque or not, crosses as its inner type does, at every depth: `type Id Int` crosses as `int64` (or any Go integer width an `Int` takes), `type Ids List<Int>` as `[]int64`, a distinct over a struct as a Go struct with that struct's fields, and `type Outer Inner` over `type Inner Int` as `int64`. That holds in a parameter, a result, a `List`, `Maybe`, `Map` or `Result`, a tuple, a struct field, and a callback's own parameters and result. The value Go returns is wrapped in the declared distinct again.
+
+So `Duration` and `Instant` (both `opaque type ... Int` in the stdlib) have a second legal Go spelling beside `time.Duration` and `time.Time`: an `int64` slot carries either one. A marker (`type Expired`, no inner type) holds no value and has no Go projection.
+
+The projection is checked in the forward direction only. For each declared Nomi type, the check computes the Go type it projects to and compares that with the Go type actually bound, read from the bound Go declaration's signature:
+
+- a scalar by its row of the table above;
+- `Dynamic` against a Go empty interface or `rt.Dynamic`;
+- a `List`, `Maybe`, `Map`, `Result`, tuple or callback by its structure;
+- an opaque binding by the Go type it binds;
+- a struct of the binding's file field by field;
+- a distinct type declared in the binding's file, and std's `Duration` and `Instant`, through its inner type.
+
+The check does not read the declarations of another file. A name declared there fills a Go struct slot on trust, its fields held to the Go struct's when the binding is built, and fills no other slot, so a binding that passes a distinct of another file declares it in that file.
+
+The inverse direction is not checked: a Go type does not determine the Nomi type it must be (`int64` is `Int` and equally every distinct over `Int`; a Go struct is any Nomi struct with matching fields), so an inverse check would reject declarations that work.
+
+Disagreements the forward rule proves are rejected at load, naming both sides and what the declaration projects to: a declared `String` against a Go `int64`, a `Dynamic` against a Go `int64`, or a `type Name String` against a Go `int64`, in a parameter, a return, a tuple element, a `Result` payload, a struct field, or a callback's own argument or return.
 
 **The rule: `host` for the standard library, `go` for user FFI.** Every
 declaration in `std/` whose implementation is Go writes `host fn` or
@@ -8200,15 +8626,20 @@ go pkg.Sym` is the spelling a USER writes to bind their own Go code, alongside
 
 `host` means the implementation is outside Nomi and the standard library owns it; where the Go code sits, and why std does not use the `go` spelling, is in [`implementation-notes.md`](implementation-notes.md#why-std-uses-host-rather-than-go).
 
-The stdlib `.nomi` files are embedded in the compiler binary and analyzed once per process. Each is an ordinary file reached with a `std/` import path: `import std/io` binds the `io` file API object, `import std/calendar.{self, Date}` binds the file and a type, and `import std/io.print` binds one function bare. Owner functions on a prelude type (`String.length`, `Map.get`) need no import.
+Each stdlib file is an ordinary file reached with a `std/` import path: `import std/io` binds the `io` file API object, `import std/calendar.{self, Date}` binds the file and a type, and `import std/io.print` binds one function bare. Owner functions on a prelude type (`String.length`, `Map.get`) need no import.
 
 ### Prelude
 
-One stdlib file, `std/prelude.nomi`, has a special role: it lists the imports every user file gets implicitly. It is itself a regular Nomi file containing only a `pub import` block — no special syntax. After every other stdlib module loads, the analyzer and runtime each evaluate `prelude.nomi`; the resulting module scope becomes the parent scope of every user file (analysis side) and the bindings are written into the root environment (runtime side). The set is intentionally minimal: primitives (`Int`/`Float`/`Decimal`/`String`/`Unit`/`Infallible`/`Byte`/`Bytes`/`Codepoint`/`List`/`Vector`/`Map`/`Set`), `Bool`/`True`/`False` from `std/bool`, `Maybe`/`Some`/`None`, `Result`/`Ok`/`Err`, the `Range` struct (so range literals work everywhere), the core interfaces (`Add`/`Subtract`/`Multiply`/`Divide`/`BitwiseAnd`/`BitwiseOr`/`BitwiseXor`/`BitwiseNot`/`ShiftLeft`/`ShiftRight`/`Comparable`/`Display`/`Equatable`/`Hashable`/`Discrete`/`Iter`/`Steppable`/`Struct`/`Distinct`/`Summable`/`Productable`/`Contains`/`Variants`, plus universal `Debug`), the `Ordering` and `Type` types, and the application lifecycle types `Startup` and `Context`. File API objects are deliberately left out: importing `String` into the prelude does not import `strings`, importing `Map` does not import `maps`, and importing `Iter` does not import `iter`. Type-qualified calls such as `String.uppercase`, `Map.get`, `Iter.map`, and `Context.root` use the prelude types directly. File-qualified calls such as `io.print` require the corresponding file import (`import std/io`). `Ordering`'s `Less`/`Equal`/`Greater` variants are deliberately left out: `derive Comparable`'s synthesized body references them *qualified* (`Ordering.Less`), so nothing depends on the bare names being in scope, and — like the `std/literals` cluster (`Literal`/`Fragment` and the `Fragment` variants) and assertion-authoring types such as `Assertable`/`AssertionFailure` — they're named only by a narrower authoring audience that imports them explicitly. The prelude exports no bare functions. Anything else must be imported explicitly.
+One stdlib file, `std/prelude.nomi`, has a special role: it lists the imports every user file gets implicitly. It is a regular Nomi file containing only a `pub import` block, with no special syntax. §14 lists what it brings in. The set is kept minimal:
 
-Stdlib files themselves do **not** receive the prelude — they each import their dependencies by hand. The "is this a stdlib file?" check is the only place that distinguishes who gets the implicit imports. A stdlib file's `//!` prompts are part of the file and see the file's scope, as its bodies do: a prompt that writes a bare `False` or `Some` needs the file to import it (`import bool.Bool.False`). `nomi test`, `nomi check`, the language server and the reference editors all check a prompt in that scope.
+- File API objects are left out. Importing `String` into the prelude does not import `strings`, importing `Map` does not import `maps`, and importing `Iter` does not import `iter`. Type-qualified calls such as `String.uppercase`, `Map.get`, `Iter.map` and `Context.root` use the prelude types directly. File-qualified calls such as `io.print` require the file import (`import std/io`).
+- `Ordering`'s `Less`/`Equal`/`Greater` variants are left out. `derive Comparable`'s synthesized body names them qualified (`Ordering.Less`), so nothing depends on the bare names being in scope.
+- The `std/literals` cluster (`Literal`/`Fragment` and the `Fragment` variants) and assertion-authoring types such as `Assertable`/`AssertionFailure` are left out. Only authors of typed literals and assertions name them, and they import them explicitly.
+- The prelude exports no bare functions. Anything else must be imported explicitly.
 
-Batteries-included philosophy (like Go): minimize the need for third-party dependencies. The stdlib today, one file per module, each imported as `std/<name>`:
+Stdlib files themselves do not receive the prelude; each imports its dependencies by hand. A stdlib file's `//!` prompts are part of the file and see the file's scope, as its bodies do: a prompt that writes a bare `False` or `Some` needs the file to import it (`import bool.Bool.False`). `nomi test`, `nomi check`, the language server and the reference editors all check a prompt in that scope.
+
+Batteries-included philosophy (like Go): minimize the need for third-party dependencies. The stdlib, one file per module, each imported as `std/<name>`:
 
 | Module | What it holds |
 |---|---|
@@ -8241,34 +8672,134 @@ Not in the stdlib: math functions beyond the numeric types' own (no trigonometry
 
 `io.print(x)` and `io.write(x)` write `x`'s `Display` text to standard output, `print` with a newline after it; `io.inspect(x)` writes its `Debug` text and a newline. `io.eprint(x)` and `io.ewrite(x)` are `print` and `write` for standard error. Each call is one write: two tasks printing at once never interleave inside a line.
 
-`io.read_line() -> Result<Maybe<String>, io.Error>` reads the next line of standard input, without its `\n` and a `\r` before it. It answers `Ok(None)` at the end of the input, so a loop ends on `Ok(Some(line)) = io.read_line() else { break }` and a `io.read_line()?` does not treat the end as a failure. A last line with no newline is still a line. A line that is not UTF-8 is `Err(#io.Error.InvalidText{path: "<stdin>", offset})`, `offset` the byte offset of its first bad sequence within the line; the lines after it read as usual.
+`io.read_line() -> Result<Maybe<String>, io.Error>` reads the next line of standard input, without its `\n` and a `\r` before it. It answers `Ok(None)` at the end of the input, so a loop ends on `Ok(Some(line)) = io.read_line() else { break }`, and a `io.read_line()?` does not treat the end as a failure. A last line with no newline is still a line. A line that is not UTF-8 is `Err(#io.Error.InvalidText{path: "<stdin>", offset})`, `offset` being the byte offset of its first bad sequence within the line; the lines after it read as usual.
 
-The three standard streams are also values: `once` constants `io.stdin: Reader`, `io.stdout: Writer` and `io.stderr: Writer`, of the host types `io.Reader` and `io.Writer`, written with no parentheses (`Writer.print(io.stderr, "warning")`). A stream value names the stream outside the program and never changes; using it moves the stream on, and where a use goes is decided when it is made, so a value read before an `io.capture` began writes into the capture inside it. `Reader.read_line(r)` on standard input answers what `io.read_line()` answers and reads from the same buffer. A write to `io.stdout` lands in order with `io.print`'s. Inside `io.capture` the handles reach the capture as `io.print` and `io.read_line` do. A read of standard input that is waiting for input is a safe point: a task cancelled while it waits (`Task.cancel`, the teardown of its `concurrent` block, a supervisor drain) unwinds there at once, as one waiting on a channel does, and what arrives afterwards is answered to the next read, a partial line included.
+The three standard streams are also values: `once` constants `io.stdin: Reader`, `io.stdout: Writer` and `io.stderr: Writer`, of the host types `io.Reader` and `io.Writer`, written with no parentheses (`Writer.print(io.stderr, "warning")`).
 
-A `Reader` is read with `Reader.read_line(r) -> Result<Maybe<String>, io.Error>` (the next line, as `io.read_line` reads one), `Reader.read(r, max: 65536) -> Result<Maybe<Bytes>, io.Error>` (at least one and at most `max` bytes, `Ok(None)` at the end; `max` below 1 is a trap), `Reader.read_all(r) -> Result<Bytes, io.Error>` and `Reader.read_all_text(r) -> Result<String, io.Error>` (everything left; bytes that are not UTF-8 are `InvalidText` with the offset from where the read began), and `Reader.copy_to(r, w) -> Result<Int, io.Error>`, which writes everything left to a writer a piece at a time and answers the byte count. `Reader.from_bytes(data)` and `Reader.from_text(text)` read data the program holds. Three readers make their bytes as they are read: `Reader.from_chunks(chunks: Iter<Bytes>)` and `Reader.from_text_chunks(chunks: Iter<String>)` pull the sequence one chunk per read that needs one, so it may be endless, and closing the reader stops it; `Reader.from_fn(next: () -> Result<Maybe<Bytes>, io.Error>)` calls `next` for each chunk, `Ok(None)` ending the stream and an `Err` being the failure of the read that asked. An empty chunk is skipped. The function or sequence runs on the task of the read, inside the `io.capture` that read is in, and a trap in it is a trap of the read; `next` must not read the reader it feeds. A `Writer` is written with `Writer.write(w, bytes)`, `Writer.write_text(w, text)` and `Writer.print(w, x)` (`x`'s `Display` text and a newline), each `-> Result<Unit, io.Error>`, and a sequence is written with `Writer.write_all(w, chunks: Iter<Bytes>)` and `Writer.write_lines(w, lines: Iter<T>)` (each item's `Display` text and a newline), which stop at the first failure and answer it. `Writer.from_fn(close: () -> Result<Unit, io.Error> = <Ok>, unbuffered: False, write: (Bytes) -> Result<Unit, io.Error>)` hands what is written to `write`: buffered, `write` receives what accumulated when the buffer fills and on flush and close, so the boundaries of the writes are not kept; `unbuffered: True` passes each write through as it is made. `close` runs when the writer is closed, after the last bytes. An `Err` from either is the error the write, flush or close answers, and a buffered writer answers a failed send's error to every later write, as a writer over a file does. Both run on the task of the operation, inside its `io.capture`; `write` must not write to the writer it is fed by, and may write to any other. Nothing runs `write` once the program no longer holds the writer or has ended, so what such a writer still buffers then is dropped. `Writer.collect(body: (Writer) -> T) -> #(T, Bytes)` calls `body` with a writer into memory and answers what it returned and every byte it wrote; the writer is closed when `body` returns, so a later write through it is `Closed`. `Reader.lines(r) -> Iter<Result<String, io.Error>>` is the lines left in `r`, as `Reader.read_line` reads them, and `Reader.chunks(r, size: 65536) -> Iter<Result<Bytes, io.Error>>` the rest of it in pieces of at most `size` bytes, as `Reader.read` reads them. Each reads `r` as it runs and hands an item on before it reads the next, so it runs once: a second run carries on from where the stream is, which after a run to the end yields nothing. These are the iterators that are not replayable (§19, *Iter Interface*); `fs.lines` and `fs.chunks` open the file on each run and are. A failure is an item, and the last: the iterator stops after it. A consumer that stops early leaves the rest of the stream unread and the reader open. `io.lines()` is `Reader.lines(io.stdin)`, which reads standard input from the buffer `io.read_line` reads.
+- A stream value names the stream outside the program and never changes. Using it moves the stream on, and where a use goes is decided when it is made, so a value read before an `io.capture` began writes into the capture inside it.
+- `Reader.read_line(r)` on standard input answers what `io.read_line()` answers and reads from the same buffer. A write to `io.stdout` lands in order with `io.print`'s. Inside `io.capture` the handles reach the capture as `io.print` and `io.read_line` do.
+- A read of standard input that is waiting for input is a safe point. A task cancelled while it waits (`Task.cancel`, the teardown of its `concurrent` block, a supervisor drain) unwinds there at once, as one waiting on a channel does, and what arrives afterwards is answered to the next read, a partial line included.
 
-A writer over a file is buffered: `Writer.flush(w)` sends what it holds on, and `Writer.close(w)` flushes and closes, answering the error of a write the buffer held or of the close, since a failed close of a written file can lose data. `Reader.close(r)` closes a reader. An operation on a closed stream, a second close included, is `Closed`; closing a standard stream does nothing. `Reader.close_quietly` and `Writer.close_quietly` close and drop the result, the form for a `defer`. A stream the program no longer holds is closed when the runtime collects it, and what a writer the program never closed has buffered is flushed when the program ends. Each call on a stream is atomic, so two tasks sharing one never interleave inside a call.
+#### Readers and writers
 
-`io.Error` is one error type for files and the standard streams. Each variant a program branches on names the path it is about, the path as the program passed it: `NotFound`, `AlreadyExists`, `PermissionDenied`, `NotADirectory`, `IsADirectory`, `DirectoryNotEmpty`, `NoSpace` and `ReadOnly` hold `{path}`; `InvalidPath {path, reason}` is an empty path or one holding a NUL byte; `InvalidText {path, offset}` is text that is not UTF-8; `TooManyOpen`, `Closed`, `BrokenPipe` and `TimedOut` hold nothing; `Unsupported {operation, target}` is an operation the target cannot do (*Capability classes*, §25); and `Other {operation, path, code}` is any other failure, with the operation (`"open"`, `"read"`), the path and the operating system's error code (`"EIO"`), never the operating system's wording. Its `Display` is a sentence, such as `notes.txt: not found` or `read a.txt: input/output error (EIO)`.
+A `Reader` is read with:
+
+- `Reader.read_line(r) -> Result<Maybe<String>, io.Error>`: the next line, as `io.read_line` reads one.
+- `Reader.read(r, max: 65536) -> Result<Maybe<Bytes>, io.Error>`: at least one and at most `max` bytes, `Ok(None)` at the end. A `max` below 1 is a trap.
+- `Reader.read_all(r) -> Result<Bytes, io.Error>` and `Reader.read_all_text(r) -> Result<String, io.Error>`: everything left. Bytes that are not UTF-8 are `InvalidText` with the offset from where the read began.
+- `Reader.copy_to(r, w) -> Result<Int, io.Error>`: writes everything left to a writer a piece at a time and answers the byte count.
+- `Reader.lines(r) -> Iter<Result<String, io.Error>>`: the lines left in `r`, as `Reader.read_line` reads them.
+- `Reader.chunks(r, size: 65536) -> Iter<Result<Bytes, io.Error>>`: the rest of `r` in pieces of at most `size` bytes, as `Reader.read` reads them.
+
+`Reader.lines` and `Reader.chunks` read `r` as they run and hand an item on before they read the next, so each runs once. A second run carries on from where the stream is, which after a run to the end yields nothing. These are the iterators that are not replayable (§19, *Iter Interface*); `fs.lines` and `fs.chunks` open the file on each run and are replayable.
+
+A failure is an item, and the last: the iterator stops after it. A consumer that stops early leaves the rest of the stream unread and the reader open. `io.lines()` is `Reader.lines(io.stdin)`, which reads standard input from the buffer `io.read_line` reads.
+
+Readers over data the program makes:
+
+- `Reader.from_bytes(data)` and `Reader.from_text(text)` read data the program holds.
+- `Reader.from_chunks(chunks: Iter<Bytes>)` and `Reader.from_text_chunks(chunks: Iter<String>)` pull the sequence one chunk per read that needs one, so it may be endless, and closing the reader stops it.
+- `Reader.from_fn(next: () -> Result<Maybe<Bytes>, io.Error>)` calls `next` for each chunk. `Ok(None)` ends the stream, and an `Err` is the failure of the read that asked.
+
+For the last three, an empty chunk is skipped. The function or sequence runs on the task of the read, inside the `io.capture` that read is in, and a trap in it is a trap of the read. `next` must not read the reader it feeds.
+
+A `Writer` is written with:
+
+- `Writer.write(w, bytes)`, `Writer.write_text(w, text)` and `Writer.print(w, x)` (`x`'s `Display` text and a newline), each `-> Result<Unit, io.Error>`.
+- `Writer.write_all(w, chunks: Iter<Bytes>)` and `Writer.write_lines(w, lines: Iter<T>)` (each item's `Display` text and a newline), which stop at the first failure and answer it.
+
+Writers the program makes:
+
+- `Writer.from_fn(close: () -> Result<Unit, io.Error> = <Ok>, unbuffered: False, write: (Bytes) -> Result<Unit, io.Error>)` hands what is written to `write`. Buffered, `write` receives what accumulated when the buffer fills and on flush and close, so the boundaries of the writes are not kept; `unbuffered: True` passes each write through as it is made. `close` runs when the writer is closed, after the last bytes.
+  - An `Err` from either is the error the write, flush or close answers, and a buffered writer answers a failed send's error to every later write, as a writer over a file does.
+  - Both run on the task of the operation, inside its `io.capture`. `write` must not write to the writer it is fed by, and may write to any other.
+  - Nothing runs `write` once the program no longer holds the writer or has ended, so what such a writer still buffers then is dropped.
+- `Writer.collect(body: (Writer) -> T) -> #(T, Bytes)` calls `body` with a writer into memory and answers what it returned and every byte it wrote. The writer is closed when `body` returns, so a later write through it is `Closed`.
+
+A writer over a file is buffered. `Writer.flush(w)` sends what it holds on, and `Writer.close(w)` flushes and closes, answering the error of a write the buffer held or of the close, since a failed close of a written file can lose data. `Reader.close(r)` closes a reader.
+
+- An operation on a closed stream, a second close included, is `Closed`. Closing a standard stream does nothing.
+- `Reader.close_quietly` and `Writer.close_quietly` close and drop the result, the form for a `defer`.
+- A stream the program no longer holds is closed when its memory is reclaimed, and what a writer the program never closed has buffered is flushed when the program ends.
+- Each call on a stream is atomic, so two tasks sharing one never interleave inside a call.
+
+`io.Error` is one error type for files and the standard streams. Each variant a program branches on names the path it is about, the path as the program passed it:
+
+- `NotFound`, `AlreadyExists`, `PermissionDenied`, `NotADirectory`, `IsADirectory`, `DirectoryNotEmpty`, `NoSpace` and `ReadOnly` hold `{path}`.
+- `InvalidPath {path, reason}` is an empty path or one holding a NUL byte.
+- `InvalidText {path, offset}` is text that is not UTF-8.
+- `TooManyOpen`, `Closed`, `BrokenPipe` and `TimedOut` hold nothing.
+- `Unsupported {operation, target}` is an operation the target cannot do (*Capability classes*, §25).
+- `Other {operation, path, code}` is any other failure, with the operation (`"open"`, `"read"`), the path and the operating system's error code (`"EIO"`), never the operating system's wording.
+
+Its `Display` is a sentence, such as `notes.txt: not found` or `read a.txt: input/output error (EIO)`.
 
 ### Files
 
-`std/fs`'s functions take paths as `String`s and answer `Result<_, io.Error>`; an empty path or one holding a NUL byte is `InvalidPath`, and every error names the path as the program passed it. A relative path is resolved against the working directory, `fs.current_dir() -> Result<String, io.Error>`, which a program cannot change. Under `nomi test` a test file's working directory is its module root, the nearest directory at or above the file holding a `nomi.toml` (the file's own directory when there is none), so a test that reads its module's files by a relative path (`fs.read_text("data/rates.csv")`) reads the same files wherever `nomi test` runs.
+`std/fs`'s functions take paths as `String`s and answer `Result<_, io.Error>`. An empty path or one holding a NUL byte is `InvalidPath`, and every error names the path as the program passed it. A relative path is resolved against the working directory, `fs.current_dir() -> Result<String, io.Error>`, which a program cannot change.
+
+Under `nomi test` a test file's working directory is its module root: the nearest directory at or above the file holding a `nomi.toml`, or the file's own directory when there is none. So a test that reads its module's files by a relative path (`fs.read_text("data/rates.csv")`) reads the same files wherever `nomi test` runs.
+
+**Reading and writing whole files**
 
 - `fs.read(path) -> Result<Bytes, io.Error>` and `fs.read_text(path) -> Result<String, io.Error>` read a whole file; bytes that are not UTF-8 are `InvalidText` with the offset from the file's start. A directory is `IsADirectory`.
-- `fs.write(path, data, mode: WriteMode = .Replace)` and `fs.write_text(path, text, mode: .Replace)` write one, `-> Result<Unit, io.Error>`. `WriteMode` is `Replace` (create, or empty an existing file), `ReplaceAtomically` (write a temporary file beside it and rename it over the path when the write ends, so a reader sees the old contents or the new; a write that fails leaves the old file), `Append` (create when missing, write at the end) and `New` (fail with `AlreadyExists` when something is at the path). A new file's permissions are `0o644`, and an atomic write keeps the old file's. A write into a missing directory is `NotFound` naming the directory.
-- `fs.lines(path) -> Iter<Result<String, io.Error>>` is the file's lines, each without its `\n` and a `\r` before it, a last line with no newline included; `fs.chunks(path, size: 65536) -> Iter<Result<Bytes, io.Error>>` is the file in pieces of at most `size` bytes. Each run of the iterator opens the file, reads it and closes it, so it can run again and reads the file again; a consumer that stops early closes the file as it stops. A failure, a missing file or a line that is not UTF-8, is the last item.
-- `fs.open(path) -> Result<Reader, io.Error>` and `fs.create(path, mode: .Replace) -> Result<Writer, io.Error>` open a file as a stream. `fs.with_reader(path, body)` opens it, calls `body: (Reader) -> Result<T, io.Error>` and closes the reader however `body` ends. `fs.with_writer(path, mode: .Replace, body)` creates it and calls `body: (Writer) -> Result<T, io.Error>`; after an `Ok` it closes the writer and answers a failed close as its error, and after an `Err` or a trap it gives the write up, so an atomic write leaves the old file. `body` is the last parameter, so a lambda written last routes to it whether or not `mode` is named before it (§5, *Lambdas at Call Sites*).
-- `fs.open_file(path, access: Access = .Read) -> Result<io.File, io.Error>` opens a file for reads and writes at a position. `Access` is `Read` (a write is `PermissionDenied`), `ReadWrite` (the file must exist) or `Create` (made empty when missing, kept when not). An `io.File` is not a stream: it has no buffer, every call is one operation on the file, and a write is in the file when the call returns. `File.read(f, max: 65536)` and `File.write(f, data)` start at the file's position and move it past what they read or wrote; `File.read_at(f, position, max)` and `File.write_at(f, position, data)` name their own and leave it; `File.seek(f, position)`, `File.position(f)`, `File.size(f)` and `File.truncate(f, size)` move, read and change it, all `-> Result<_, io.Error>`. A read at or past the end is `Ok(None)`, and a write past the end fills the gap with zero bytes. `File.close` closes it, after which every call is `Closed`; `fs.with_file(path, access: .Read, body)` opens it, calls `body: (io.File) -> Result<T, io.Error>` and closes it however `body` ends, answering a failed close after an `Ok`.
-- `fs.list(dir) -> Result<List<Entry>, io.Error>` is a directory's entries sorted by name, each an `Entry {path, name, kind}` whose `path` is `dir` and `name` joined with `/` and whose `kind` is a `Kind` (`File`, `Directory`, `Symlink`, `Other`). A name that is not UTF-8 fails the listing with `InvalidPath`, naming the entry with U+FFFD in place of each bad sequence. A symlink is listed as `Symlink` whatever it points to. `fs.create_dir(path, parents: False)` makes a directory; with `parents: True` it makes the missing ones above it and is content when the directory exists. `fs.remove(path)` removes a file, a symlink or an empty directory (`DirectoryNotEmpty` otherwise), `fs.remove_all(path)` removes a tree, following no symlink in it, and is `Ok` when nothing is there, `fs.rename(from, to)` replaces a file at `to` and moves a symlink rather than what it points to, and `fs.copy(from, to)` copies a file over `to`, reading through a symlink at `from`.
-- `fs.walk(root) -> Iter<Result<Entry, io.Error>>` is every entry under `root`, depth first: each directory's entries in name order, a directory's own entries right after it. It follows no symlink. Each run lists the directories again; a directory that cannot be listed is an `Err` item where its entries would be and the walk goes on, and a name that is not UTF-8 is an `InvalidPath` item. `fs.glob(pattern) -> Result<List<String>, io.Error>` is the paths that match `pattern` by `path.matches`'s rule (`*` within a name, `?`, `[set]`, a `**` name for any number of directories, a name starting with `.` only for a pattern name starting with `.`), sorted: the entries `fs.walk` finds under the longest leading part of the pattern with no wildcard, no deeper than the pattern reaches when it has no `**`. A pattern with no wildcard answers itself when something is at it, and nothing under a missing directory is `Ok([])`.
-- `fs.metadata(path) -> Result<Metadata, io.Error>` follows symlinks and answers `Metadata {kind, size, modified: Instant, mode}`; `fs.link_metadata(path)` describes a symlink as itself (`kind: Symlink`, the size of its target's text). `fs.create_symlink(path, target)` makes a symlink at `path` to `target` as written, which need not exist (a relative target is resolved from the link's directory when followed), `fs.read_link(path) -> Result<String, io.Error>` is that target (`Other` with code `EINVAL` for anything else), and `fs.set_mode(path, mode)` sets the permission bits, 0 to `0o777` (`Other` with `EINVAL` outside), following a symlink. Reads, writes, `metadata` and `exists` follow symlinks; a path through more than 40 is `Other` with code `ELOOP`. `fs.exists(path) -> Result<Bool, io.Error>` is `Ok(False)` for `NotFound` alone, since a refusal is not absence.
-- `fs.temp_dir() -> String` is where temporary directories go, and `fs.with_temp_dir(body)` makes a fresh one, calls `body: (String) -> Result<T, io.Error>` with its path, and removes it and everything in it however `body` ends. A `wasip1/wasm` module reaches only the directories its runtime preopens, so its temporary directory is the first of `TMPDIR`, `/tmp` and the working directory that it can reach; with none, `fs.temp_dir()` answers `/tmp` and `fs.with_temp_dir` answers `Err(#io.Error.Unsupported{operation: "fs.with_temp_dir", target: "wasip1/wasm with no preopened directory (TMPDIR, /tmp or the working directory)"})` without calling `body`.
-- `fs.within(dir, body)` calls `body: () -> Result<T, io.Error>` with every std/fs call in it, and in the tasks it starts, confined to the directory `dir` (`NotFound` or `NotADirectory` when `dir` is not one). Inside, a relative path is under `dir`, an absolute path must be under it, and `fs.current_dir()` answers `dir` made absolute. A path that leads outside `dir`, by `..` or through a symlink, and any absolute symlink, is `InvalidPath` with the reason `the path leads outside the directory fs.within confines calls to`, and reaches nothing. `fs.with_temp_dir` inside is `Unsupported {operation: "fs.with_temp_dir", target: "fs.within"}`. A `within` inside another confines further. On the operating system's file system it is Go's `os.Root`, which resolves each name under the directory as it opens it, so a symlink changed during the call cannot lead out either.
+- `fs.write(path, data, mode: WriteMode = .Replace)` and `fs.write_text(path, text, mode: .Replace)` write one, `-> Result<Unit, io.Error>`. `WriteMode` is one of:
+  - `Replace`: create, or empty an existing file;
+  - `ReplaceAtomically`: write a temporary file beside it and rename it over the path when the write ends, so a reader sees the old contents or the new, and a write that fails leaves the old file;
+  - `Append`: create when missing, write at the end;
+  - `New`: fail with `AlreadyExists` when something is at the path.
+
+  A new file's permissions are `0o644`, and an atomic write keeps the old file's. A write into a missing directory is `NotFound` naming the directory.
+- `fs.lines(path) -> Iter<Result<String, io.Error>>` is the file's lines, each without its `\n` and a `\r` before it, a last line with no newline included. `fs.chunks(path, size: 65536) -> Iter<Result<Bytes, io.Error>>` is the file in pieces of at most `size` bytes. Each run of the iterator opens the file, reads it and closes it, so it can run again and reads the file again; a consumer that stops early closes the file as it stops. A failure, a missing file or a line that is not UTF-8, is the last item.
+
+**Streams and positional files**
+
+- `fs.open(path) -> Result<Reader, io.Error>` and `fs.create(path, mode: .Replace) -> Result<Writer, io.Error>` open a file as a stream.
+- `fs.with_reader(path, body)` opens it, calls `body: (Reader) -> Result<T, io.Error>` and closes the reader however `body` ends.
+- `fs.with_writer(path, mode: .Replace, body)` creates it and calls `body: (Writer) -> Result<T, io.Error>`. After an `Ok` it closes the writer and answers a failed close as its error; after an `Err` or a trap it gives the write up, so an atomic write leaves the old file. `body` is the last parameter, so a lambda written last routes to it whether or not `mode` is named before it (§5, *Lambdas at Call Sites*).
+- `fs.open_file(path, access: Access = .Read) -> Result<io.File, io.Error>` opens a file for reads and writes at a position. `Access` is `Read` (a write is `PermissionDenied`), `ReadWrite` (the file must exist) or `Create` (made empty when missing, kept when not).
+  - An `io.File` is not a stream: it has no buffer, every call is one operation on the file, and a write is in the file when the call returns.
+  - `File.read(f, max: 65536)` and `File.write(f, data)` start at the file's position and move it past what they read or wrote. `File.read_at(f, position, max)` and `File.write_at(f, position, data)` name their own position and leave the file's. `File.seek(f, position)`, `File.position(f)`, `File.size(f)` and `File.truncate(f, size)` move, read and change it, all `-> Result<_, io.Error>`.
+  - A read at or past the end is `Ok(None)`, and a write past the end fills the gap with zero bytes.
+  - `File.close` closes it, after which every call is `Closed`. `fs.with_file(path, access: .Read, body)` opens it, calls `body: (io.File) -> Result<T, io.Error>` and closes it however `body` ends, answering a failed close after an `Ok`.
+
+**Directories**
+
+- `fs.list(dir) -> Result<List<Entry>, io.Error>` is a directory's entries sorted by name, each an `Entry {path, name, kind}` whose `path` is `dir` and `name` joined with `/` and whose `kind` is a `Kind` (`File`, `Directory`, `Symlink`, `Other`). A name that is not UTF-8 fails the listing with `InvalidPath`, naming the entry with U+FFFD in place of each bad sequence. A symlink is listed as `Symlink` whatever it points to.
+- `fs.create_dir(path, parents: False)` makes a directory. With `parents: True` it makes the missing ones above it and is content when the directory exists.
+- `fs.remove(path)` removes a file, a symlink or an empty directory (`DirectoryNotEmpty` otherwise). `fs.remove_all(path)` removes a tree, following no symlink in it, and is `Ok` when nothing is there.
+- `fs.rename(from, to)` replaces a file at `to` and moves a symlink rather than what it points to. `fs.copy(from, to)` copies a file over `to`, reading through a symlink at `from`.
+- `fs.walk(root) -> Iter<Result<Entry, io.Error>>` is every entry under `root`, depth first: each directory's entries in name order, a directory's own entries right after it. It follows no symlink. Each run lists the directories again. A directory that cannot be listed is an `Err` item where its entries would be and the walk goes on, and a name that is not UTF-8 is an `InvalidPath` item.
+- `fs.glob(pattern) -> Result<List<String>, io.Error>` is the paths that match `pattern` by `path.matches`'s rule (`*` within a name, `?`, `[set]`, a `**` name for any number of directories, a name starting with `.` only for a pattern name starting with `.`), sorted. It answers the entries `fs.walk` finds under the longest leading part of the pattern with no wildcard, no deeper than the pattern reaches when it has no `**`. A pattern with no wildcard answers itself when something is at it, and a pattern under a missing directory is `Ok([])`.
+
+**Metadata and symlinks**
+
+- `fs.metadata(path) -> Result<Metadata, io.Error>` follows symlinks and answers `Metadata {kind, size, modified: Instant, mode}`. `fs.link_metadata(path)` describes a symlink as itself (`kind: Symlink`, the size of its target's text).
+- `fs.create_symlink(path, target)` makes a symlink at `path` to `target` as written, which need not exist (a relative target is resolved from the link's directory when followed). `fs.read_link(path) -> Result<String, io.Error>` is that target (`Other` with code `EINVAL` for anything else).
+- `fs.set_mode(path, mode)` sets the permission bits, 0 to `0o777` (`Other` with `EINVAL` outside), following a symlink.
+- Reads, writes, `metadata` and `exists` follow symlinks; a path through more than 40 is `Other` with code `ELOOP`.
+- `fs.exists(path) -> Result<Bool, io.Error>` is `Ok(False)` for `NotFound` alone, since a refusal is not absence.
+
+**Temporary and confined directories**
+
+- `fs.temp_dir() -> String` is where temporary directories go, and `fs.with_temp_dir(body)` makes a fresh one, calls `body: (String) -> Result<T, io.Error>` with its path, and removes it and everything in it however `body` ends.
+- A `wasip1/wasm` module reaches only the directories its runtime preopens, so its temporary directory is the first of `TMPDIR`, `/tmp` and the working directory that it can reach. With none, `fs.temp_dir()` answers `/tmp` and `fs.with_temp_dir` answers `Err(#io.Error.Unsupported{operation: "fs.with_temp_dir", target: "wasip1/wasm with no preopened directory (TMPDIR, /tmp or the working directory)"})` without calling `body`.
+- `fs.within(dir, body)` calls `body: () -> Result<T, io.Error>` with every std/fs call in it, and in the tasks it starts, confined to the directory `dir` (`NotFound` or `NotADirectory` when `dir` is not one).
+  - Inside, a relative path is under `dir`, an absolute path must be under it, and `fs.current_dir()` answers `dir` made absolute.
+  - A path that leads outside `dir`, by `..` or through a symlink, and any absolute symlink, is `InvalidPath` with the reason `the path leads outside the directory fs.within confines calls to`, and reaches nothing. On the operating system's file system each name is resolved under the directory as it is opened, so a symlink changed during the call cannot lead out either.
+  - `fs.with_temp_dir` inside is `Unsupported {operation: "fs.with_temp_dir", target: "fs.within"}`.
+  - A `within` inside another confines further.
 
 The functions reach the file system the running call is given. A native program and a `wasip1/wasm` module reach the operating system's (under WASI, the directories the runner opens for it). A `js/wasm` module reaches one in memory, whose working directory is `/work`: empty under Go's Node loader, and seeded by `run`'s `files` option in the browser (§25, *Web pages*). Inside `fs_testing.run` (§36) every call reaches that call's sandbox. Tasks reach the file system of the frame they were started on.
 
-`std/path` reads paths as text and never touches the file system, so a typed literal's handler may call it. A path uses `/` on every operating system; on Windows std/fs accepts `\` too and answers `/`, and a drive is written `C:/Users`. `path.join(base, name)` and `path.join_all(parts)` join with `/` and clean; `path.clean(p)` is Go's `path.Clean` (repeated `/`s, `.` and `..` resolved by reading the text, `"."` for an empty path); `path.parent(p) -> Maybe<String>`, `path.base(p)`, `path.extension(p) -> Maybe<String>` (`Some("gz")` for `log.tar.gz`, `None` for `.bashrc`) and `path.stem(p)` take a path apart; `path.is_absolute(p)` is a leading `/` or a drive; `path.relative(from, to) -> Maybe<String>` is the path from one directory to another; and `path.matches(pattern, p)` matches a glob a name at a time, `*` and `?` within a name, `[a-z]` and `[!abc]` sets, `**` any number of names, a name starting with `.` only by a pattern name starting with `.`.
+`std/path` reads paths as text and never touches the file system, so a typed literal's handler may call it. A path uses `/` on every operating system; on Windows std/fs accepts `\` too and answers `/`, and a drive is written `C:/Users`.
+
+- `path.join(base, name)` and `path.join_all(parts)` join with `/` and clean.
+- `path.clean(p)` is Go's `path.Clean`: repeated `/`s, `.` and `..` resolved by reading the text, `"."` for an empty path.
+- `path.parent(p) -> Maybe<String>`, `path.base(p)`, `path.extension(p) -> Maybe<String>` (`Some("gz")` for `log.tar.gz`, `None` for `.bashrc`) and `path.stem(p)` take a path apart.
+- `path.is_absolute(p)` is a leading `/` or a drive.
+- `path.relative(from, to) -> Maybe<String>` is the path from one directory to another.
+- `path.matches(pattern, p)` matches a glob a name at a time: `*` and `?` within a name, `[a-z]` and `[!abc]` sets, `**` any number of names, a name starting with `.` only by a pattern name starting with `.`.
 
 `std/hash` computes cryptographic hashes of bytes: `hash.sha256(data: Bytes) -> Bytes` is the 32-byte SHA-256 digest (FIPS 180-4), and `hash.sha256_hex(data: Bytes) -> String` the same as the 64 lowercase hexadecimal digits `sha256sum` prints. Text is hashed as its UTF-8 bytes, `hash.sha256_hex(String.to_bytes("abc"))`. Both are pure, so a typed literal's handler may call them.
 
