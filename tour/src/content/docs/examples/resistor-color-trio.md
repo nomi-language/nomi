@@ -108,6 +108,11 @@ test "fewer than three bands have no label" {
     assert resistor_color_trio.label([Color.Orange, .Orange]) == None
 }
 ```
+<!-- expect
+ok label (10 cases)
+ok fewer than three bands have no label
+test result: ok. 11 passed, 0 failed
+-->
 
 ## How it's written
 

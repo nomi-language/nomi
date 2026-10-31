@@ -190,6 +190,18 @@ test "list when:" {
     }
 }
 ```
+<!-- expect
+ok testing for eggs allergy (5 cases)
+ok testing for peanuts allergy (5 cases)
+ok testing for shellfish allergy (5 cases)
+ok testing for strawberries allergy (5 cases)
+ok testing for tomatoes allergy (5 cases)
+ok testing for chocolate allergy (5 cases)
+ok testing for pollen allergy (5 cases)
+ok testing for cats allergy (5 cases)
+ok list when: (10 cases)
+test result: ok. 50 passed, 0 failed
+-->
 
 ## How it's written
 

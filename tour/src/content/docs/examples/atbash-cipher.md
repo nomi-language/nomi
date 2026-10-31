@@ -100,6 +100,11 @@ test "decode" {
     }
 }
 ```
+<!-- expect
+ok encode (8 cases)
+ok decode (6 cases)
+test result: ok. 14 passed, 0 failed
+-->
 
 ## How it's written
 

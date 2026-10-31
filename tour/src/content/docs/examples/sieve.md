@@ -63,6 +63,14 @@ test "find primes up to 1000" {
     ]
 }
 ```
+<!-- expect
+ok no primes under two
+ok find first prime
+ok find primes up to 10
+ok limit is prime
+ok find primes up to 1000
+test result: ok. 5 passed, 0 failed
+-->
 
 ## How it's written
 

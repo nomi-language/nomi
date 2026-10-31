@@ -64,6 +64,10 @@ test "raindrop sounds" {
     }
 }
 ```
+<!-- expect
+ok raindrop sounds (18 cases)
+test result: ok. 18 passed, 0 failed
+-->
 
 ## How it's written
 

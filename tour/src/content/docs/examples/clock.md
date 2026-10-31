@@ -142,6 +142,13 @@ test "Compare two clocks for equality" {
     }
 }
 ```
+<!-- expect
+ok Create a new clock with an initial time (20 cases)
+ok Add minutes (8 cases)
+ok Subtract minutes (8 cases)
+ok Compare two clocks for equality (16 cases)
+test result: ok. 52 passed, 0 failed
+-->
 
 ## How it's written
 

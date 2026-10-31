@@ -87,6 +87,11 @@ test "rejects" {
     }
 }
 ```
+<!-- expect
+ok largest product (11 cases)
+ok rejects (4 cases)
+test result: ok. 15 passed, 0 failed
+-->
 
 ## How it's written
 

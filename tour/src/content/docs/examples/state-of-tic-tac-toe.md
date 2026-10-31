@@ -171,6 +171,13 @@ test "invalid boards" {
     }
 }
 ```
+<!-- expect
+ok won games (18 cases)
+ok drawn games (2 cases)
+ok ongoing games (3 cases)
+ok invalid boards (6 cases)
+test result: ok. 29 passed, 0 failed
+-->
 
 ## How it's written
 

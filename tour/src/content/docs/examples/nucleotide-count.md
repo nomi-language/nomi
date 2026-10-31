@@ -82,6 +82,10 @@ test "nucleotide counts" {
     }
 }
 ```
+<!-- expect
+ok nucleotide counts (5 cases)
+test result: ok. 5 passed, 0 failed
+-->
 
 ## How it's written
 

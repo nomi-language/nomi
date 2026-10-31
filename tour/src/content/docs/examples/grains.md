@@ -66,6 +66,12 @@ test "returns the total number of grains on the board" {
     assert grains.total() == 18446744073709551615
 }
 ```
+<!-- expect
+ok returns the number of grains on the square / counts the grains (7 cases)
+ok returns the number of grains on the square / rejects squares off the board (3 cases)
+ok returns the total number of grains on the board
+test result: ok. 11 passed, 0 failed
+-->
 
 ## How it's written
 

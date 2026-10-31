@@ -250,6 +250,17 @@ test "reduction to lowest terms" {
     }
 }
 ```
+<!-- expect
+ok addition (4 cases)
+ok subtraction (4 cases)
+ok multiplication (6 cases)
+ok division (4 cases)
+ok absolute value (6 cases)
+ok a rational to an integer power (9 cases)
+ok a real number to a rational power (3 cases)
+ok reduction to lowest terms (7 cases)
+test result: ok. 43 passed, 0 failed
+-->
 
 ## How it's written
 

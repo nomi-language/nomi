@@ -108,6 +108,13 @@ test "Invalid inputs" {
     }
 }
 ```
+<!-- expect
+ok Perfect numbers (3 cases)
+ok Abundant numbers (4 cases)
+ok Deficient numbers (5 cases)
+ok Invalid inputs (2 cases)
+test result: ok. 14 passed, 0 failed
+-->
 
 ## How it's written
 

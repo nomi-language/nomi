@@ -122,6 +122,10 @@ test "flatten" {
     }
 }
 ```
+<!-- expect
+ok flatten (11 cases)
+test result: ok. 11 passed, 0 failed
+-->
 
 ## How it's written
 

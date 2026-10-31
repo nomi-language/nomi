@@ -383,6 +383,20 @@ test "Operations between real numbers and complex numbers" {
     }
 }
 ```
+<!-- expect
+ok Real part (3 cases)
+ok Imaginary part (3 cases)
+ok Imaginary unit
+ok Arithmetic / Addition (3 cases)
+ok Arithmetic / Subtraction (3 cases)
+ok Arithmetic / Multiplication (3 cases)
+ok Arithmetic / Division (3 cases)
+ok Absolute value (5 cases)
+ok Complex conjugate (3 cases)
+ok Complex exponential function (5 cases)
+ok Operations between real numbers and complex numbers (8 cases)
+test result: ok. 40 passed, 0 failed
+-->
 
 ## How it's written
 

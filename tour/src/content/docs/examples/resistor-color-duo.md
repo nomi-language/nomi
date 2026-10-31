@@ -77,6 +77,11 @@ test "fewer than two bands have no value" {
     assert resistor_color_duo.value([Color.Brown]) == None
 }
 ```
+<!-- expect
+ok value (7 cases)
+ok fewer than two bands have no value
+test result: ok. 8 passed, 0 failed
+-->
 
 ## How it's written
 

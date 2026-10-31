@@ -297,6 +297,11 @@ test "Given two nodes, find the path between them" {
     }
 }
 ```
+<!-- expect
+ok Reroot a tree so that its root is the specified node. (8 cases)
+ok Given two nodes, find the path between them (7 cases)
+test result: ok. 15 passed, 0 failed
+-->
 
 ## How it's written
 

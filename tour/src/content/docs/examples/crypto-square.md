@@ -85,6 +85,10 @@ test "crypto square" {
     }
 }
 ```
+<!-- expect
+ok crypto square (8 cases)
+test result: ok. 8 passed, 0 failed
+-->
 
 ## How it's written
 

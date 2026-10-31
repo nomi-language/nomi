@@ -289,6 +289,11 @@ test "descriptions that name no delivery date" {
     }
 }
 ```
+<!-- expect
+ok delivery date (17 cases)
+ok descriptions that name no delivery date (6 cases)
+test result: ok. 23 passed, 0 failed
+-->
 
 ## How it's written
 

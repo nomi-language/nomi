@@ -484,22 +484,29 @@ Per-editor setup (the Zed dev extension, Helix, Neovim, VS Code, bat) is in
 listed in `astro.config.mjs`'s sidebar. Plain ` ```nomi ` blocks are
 highlighted only. A ` ```nomi-run ` block is doctested
 (`go test ./vmhost -run TestTourDoctests`) and becomes a live editor; put
-its expected output in a hidden `<!-- expect ... -->` block right after the
-fence. A block without `error` whose run stops fails the doctest, and so
-does one the VM cannot run. A fence may carry these words after `nomi-run`,
-and any other fails the doctest:
+what its page shows, its output and then its tests' report, in a hidden
+`<!-- expect ... -->` block right after the fence.
+`NOMI_REGENERATE_EXPECTATIONS=1 go test ./vmhost -run TestTourDoctests`
+writes those blocks from the runs. The page shows the expect block as the
+block's output and runs nothing until the reader edits it. A block without
+`error` whose run stops fails the doctest, and so does one the VM cannot
+run. A fence may carry these words after `nomi-run`, and any other fails
+the doctest:
 
 - **`error`**: the block fails on purpose, to compile or while it runs. Its
   expect block holds what the tour shows, the compile error or the output
   and then the failure (`error: div by zero`); copy it from
   `TestTourDoctests`' failure. The doctest fails if the block runs to the
-  end.
-- **`no-run`**: output that reads the clock. It must compile and is not run.
+  end, and if the page could not tell the failure from the output in the
+  record: it must be one line, or a process exit's message and `exit status
+  N`.
+- **`no-run`**: output that reads the clock. It must compile and is not run
+  by the doctest; the page runs it when it scrolls into view.
 - **`manual`**: an expensive run (a tool runs first, or it computes a lot).
   The page runs it only on Run, with a 60-second budget instead of 6, and
-  shows the expect block, which it needs, until then; a manual block's
-  tests' report goes there too. It combines with `error`. Make a slow block
-  cheaper before making it manual: under `make check-full`,
+  labels its expect block, which it needs, as recorded output until then. It
+  combines with `error`. Make a slow block cheaper before making it manual:
+  under `make check-full`,
   `TestTourWasmAnswersTheTourBlocks` fails a run over half its budget.
 - **`read-only:<glob>`** (repeatable, `path.Match` over the `// FILE:`
   path): data files the example only names. The doctest fails a marked file
@@ -557,9 +564,9 @@ tests/exercism tour/src/content/docs/examples`, which
 `scripts/build-tour-wasm.sh` also runs. Edit the exercise, then regenerate
 the pages and tour.expect; `TestExamplePagesAreCurrent` fails while a page is
 stale, missing or left over. A page holds NOTES.md's title, first paragraph
-and `## Choices`, and the exercise's files, solution first; a `Run: manual`
-line under `Subject:` makes the block manual, with the tests' report as its
-expect block. NOTES.md's `## Friction` section logs what made the exercise
+and `## Choices`, and the exercise's files, solution first, with the tests'
+report as its expect block; a `Run: manual` line under `Subject:` makes the
+block manual. NOTES.md's `## Friction` section logs what made the exercise
 harder than it should be. It is never published. The generator checks it
 (known tags, `None.` for no item, no item that says `Fixed:`, since a fix
 deletes the item), and a Choices line may not point at it.

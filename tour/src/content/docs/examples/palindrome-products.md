@@ -196,6 +196,11 @@ test "largest" {
     }
 }
 ```
+<!-- expect
+ok smallest (7 cases)
+ok largest (6 cases)
+test result: ok. 13 passed, 0 failed
+-->
 
 ## How it's written
 

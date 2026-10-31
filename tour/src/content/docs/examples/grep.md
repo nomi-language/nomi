@@ -415,6 +415,12 @@ test "a missing file is the error reading it" {
         == Err(#io.Error.NotFound{path: "odyssey.txt"})
 }
 ```
+<!-- expect
+ok Test grepping a single file (14 cases)
+ok Test grepping multiples files at once (11 cases)
+ok a missing file is the error reading it
+test result: ok. 26 passed, 0 failed
+-->
 
 ## How it's written
 

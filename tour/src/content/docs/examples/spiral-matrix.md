@@ -110,6 +110,10 @@ test "spiral_matrix" {
     }
 }
 ```
+<!-- expect
+ok spiral_matrix (6 cases)
+test result: ok. 6 passed, 0 failed
+-->
 
 ## How it's written
 

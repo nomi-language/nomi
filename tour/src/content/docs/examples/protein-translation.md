@@ -148,6 +148,11 @@ test "invalid codons" {
     }
 }
 ```
+<!-- expect
+ok proteins (28 cases)
+ok invalid codons (2 cases)
+test result: ok. 30 passed, 0 failed
+-->
 
 ## How it's written
 

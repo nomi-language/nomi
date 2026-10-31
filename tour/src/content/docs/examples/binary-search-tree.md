@@ -118,6 +118,11 @@ test "can sort data" {
     }
 }
 ```
+<!-- expect
+ok data is inserted (5 cases)
+ok can sort data (5 cases)
+test result: ok. 10 passed, 0 failed
+-->
 
 ## How it's written
 

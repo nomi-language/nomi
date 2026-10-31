@@ -173,6 +173,11 @@ test "rejects traversals of no tree" {
     }
 }
 ```
+<!-- expect
+ok rebuilds the tree (6 cases)
+ok rejects traversals of no tree (3 cases)
+test result: ok. 9 passed, 0 failed
+-->
 
 ## How it's written
 

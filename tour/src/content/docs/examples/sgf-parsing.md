@@ -326,6 +326,11 @@ test "malformed trees" {
     }
 }
 ```
+<!-- expect
+ok parse (23 cases)
+ok malformed trees (5 cases)
+test result: ok. 28 passed, 0 failed
+-->
 
 ## How it's written
 

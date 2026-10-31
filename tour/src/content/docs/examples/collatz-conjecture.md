@@ -51,6 +51,12 @@ test "negative value is an error" {
     assert collatz_conjecture.steps(-15) == Err("Only positive integers are allowed")
 }
 ```
+<!-- expect
+ok counts the steps (4 cases)
+ok zero is an error
+ok negative value is an error
+test result: ok. 6 passed, 0 failed
+-->
 
 ## How it's written
 

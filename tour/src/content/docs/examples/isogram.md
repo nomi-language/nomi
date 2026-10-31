@@ -56,6 +56,10 @@ test "isograms" {
     }
 }
 ```
+<!-- expect
+ok isograms (14 cases)
+test result: ok. 14 passed, 0 failed
+-->
 
 ## How it's written
 

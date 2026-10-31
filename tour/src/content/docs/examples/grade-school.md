@@ -192,6 +192,12 @@ test "one grade" {
     }
 }
 ```
+<!-- expect
+ok adding students (5 cases)
+ok the roster (9 cases)
+ok one grade (6 cases)
+test result: ok. 20 passed, 0 failed
+-->
 
 ## How it's written
 

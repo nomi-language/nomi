@@ -315,6 +315,22 @@ test "case-insensitivity" {
     }
 }
 ```
+<!-- expect
+ok parsing and numbers (2 cases)
+ok addition (4 cases)
+ok subtraction (4 cases)
+ok multiplication (4 cases)
+ok division (6 cases)
+ok combined arithmetic (4 cases)
+ok dup (3 cases)
+ok drop (3 cases)
+ok swap (4 cases)
+ok over (4 cases)
+ok user-defined words (10 cases)
+ok user-defined words: only defines locally
+ok case-insensitivity (6 cases)
+test result: ok. 55 passed, 0 failed
+-->
 
 ## How it's written
 

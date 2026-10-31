@@ -55,6 +55,10 @@ test "sums the multiples" {
     }
 }
 ```
+<!-- expect
+ok sums the multiples (16 cases)
+test result: ok. 16 passed, 0 failed
+-->
 
 ## How it's written
 

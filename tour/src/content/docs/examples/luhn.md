@@ -82,6 +82,10 @@ test "validates numbers with the Luhn checksum" {
     }
 }
 ```
+<!-- expect
+ok validates numbers with the Luhn checksum (22 cases)
+test result: ok. 22 passed, 0 failed
+-->
 
 ## How it's written
 

@@ -140,6 +140,13 @@ test "each ability is only calculated once" {
     assert first == again
 }
 ```
+<!-- expect
+ok ability modifier (16 cases)
+ok random ability is within range
+ok random character is valid
+ok each ability is only calculated once
+test result: ok. 19 passed, 0 failed
+-->
 
 ## How it's written
 

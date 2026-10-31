@@ -100,6 +100,17 @@ group "Top 3 scores" {
     }
 }
 ```
+<!-- expect
+ok List of scores
+ok Latest score
+ok Personal best
+ok Top 3 scores / personal top three (5 cases)
+ok Top 3 scores / Latest score after personal top scores
+ok Top 3 scores / Scores after personal top scores
+ok Top 3 scores / Latest score after personal best
+ok Top 3 scores / Scores after personal best
+test result: ok. 12 passed, 0 failed
+-->
 
 ## How it's written
 

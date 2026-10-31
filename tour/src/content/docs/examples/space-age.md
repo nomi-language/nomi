@@ -86,6 +86,12 @@ test "invalid planet causes error" {
     assert Planet.parse("Sun") == None
 }
 ```
+<!-- expect
+ok age (8 cases)
+ok planet names
+ok invalid planet causes error
+test result: ok. 10 passed, 0 failed
+-->
 
 ## How it's written
 

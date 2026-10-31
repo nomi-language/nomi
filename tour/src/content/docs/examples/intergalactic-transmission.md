@@ -175,6 +175,11 @@ test "decode received messages" {
     }
 }
 ```
+<!-- expect
+ok calculate transmit sequences (11 cases)
+ok decode received messages (15 cases)
+test result: ok. 26 passed, 0 failed
+-->
 
 ## How it's written
 

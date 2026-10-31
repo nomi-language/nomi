@@ -125,6 +125,11 @@ test "division by zero" {
     assert wordy.answer("What is 1 divided by 0?") == Err(.DivisionByZero)
 }
 ```
+<!-- expect
+ok answers word problems (27 cases)
+ok division by zero
+test result: ok. 28 passed, 0 failed
+-->
 
 ## How it's written
 

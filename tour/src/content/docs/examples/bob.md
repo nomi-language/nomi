@@ -81,6 +81,10 @@ test "bob's responses" {
     }
 }
 ```
+<!-- expect
+ok bob's responses (26 cases)
+test result: ok. 26 passed, 0 failed
+-->
 
 ## How it's written
 

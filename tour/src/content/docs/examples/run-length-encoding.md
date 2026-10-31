@@ -90,6 +90,12 @@ test "encode and then decode" {
     assert text |> run_length_encoding.encode() |> run_length_encoding.decode() == text
 }
 ```
+<!-- expect
+ok run-length encode a string (6 cases)
+ok run-length decode a string (6 cases)
+ok encode and then decode
+test result: ok. 13 passed, 0 failed
+-->
 
 ## How it's written
 

@@ -189,6 +189,10 @@ test "circular buffer" {
     }
 }
 ```
+<!-- expect
+ok circular buffer (14 cases)
+test result: ok. 14 passed, 0 failed
+-->
 
 ## How it's written
 

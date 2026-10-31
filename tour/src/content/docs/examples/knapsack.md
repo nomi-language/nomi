@@ -133,6 +133,10 @@ test "maximum value" {
     }
 }
 ```
+<!-- expect
+ok maximum value (7 cases)
+test result: ok. 7 passed, 0 failed
+-->
 
 ## How it's written
 

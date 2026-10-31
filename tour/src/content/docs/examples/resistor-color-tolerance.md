@@ -248,6 +248,12 @@ test "bands that make no label" {
     }
 }
 ```
+<!-- expect
+ok label decoder (12 cases)
+ok labels read as the description writes them (5 cases)
+ok bands that make no label (5 cases)
+test result: ok. 22 passed, 0 failed
+-->
 
 ## How it's written
 

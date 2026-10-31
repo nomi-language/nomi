@@ -178,6 +178,11 @@ test "guessing after the game is over" {
     }
 }
 ```
+<!-- expect
+ok guess (8 cases)
+ok guessing after the game is over (2 cases)
+test result: ok. 10 passed, 0 failed
+-->
 
 ## How it's written
 

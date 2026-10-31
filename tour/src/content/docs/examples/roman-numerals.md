@@ -77,6 +77,10 @@ test "converts to Roman numerals" {
     }
 }
 ```
+<!-- expect
+ok converts to Roman numerals (27 cases)
+test result: ok. 27 passed, 0 failed
+-->
 
 ## How it's written
 

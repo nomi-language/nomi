@@ -128,6 +128,10 @@ test "double doubles its input" {
 }
 
 ```
+<!-- expect
+ok double doubles its input
+test result: ok. 1 passed, 0 failed
+-->
 
 `assert` fails the test when its condition is false. `refute` fails it when
 its condition is true.
@@ -142,6 +146,10 @@ fn double(n: Int) -> Int {
 }
 
 ```
+<!-- expect
+ok double //! test lines 1-2
+test result: ok. 1 passed, 0 failed
+-->
 
 `nomi test` runs these as tests. Editors treat them as code, with hovers and
 errors. The standard library uses them for its examples: the reference

@@ -409,6 +409,13 @@ test "only an input cell can be set" {
     assert Err(Error.UnknownCell("missing")) = Reactor.set_value(reactor, "missing", 2)
 }
 ```
+<!-- expect
+ok react (14 cases)
+ok a cell's name is used once
+ok a compute cell reads only cells that exist
+ok only an input cell can be set
+test result: ok. 17 passed, 0 failed
+-->
 
 ## How it's written
 

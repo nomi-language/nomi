@@ -609,6 +609,11 @@ test "a full disk leaves the old output in place" {
     assert fs_testing.text(ran, "/work/out.txt") == Some("old\n")
 }
 ```
+<!-- expect
+ok sorts the lines into the output file
+ok a full disk leaves the old output in place
+test result: ok. 2 passed, 0 failed
+-->
 
 A sandbox's working directory is `/work`, so `ran.files` names every file
 by its full path. A `Failure` makes an operation on a path fail with the

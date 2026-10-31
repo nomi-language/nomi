@@ -265,6 +265,8 @@ test "pipeline result is true" {
 
 ```
 <!-- expect
+ok pipeline result is true
+test result: ok. 1 passed, 0 failed
 -->
 
 `if` and `case` can take the piped value as well. Here the value becomes the

@@ -231,6 +231,18 @@ test "Union returns a set of all elements in either set" {
     }
 }
 ```
+<!-- expect
+ok Returns true if the set contains no elements (2 cases)
+ok Sets can report if they contain an element (3 cases)
+ok A set is a subset if all of its elements are contained in the other set (6 cases)
+ok Sets are disjoint if they share no elements (5 cases)
+ok Sets with the same elements are equal (7 cases)
+ok Unique elements can be added to a set (3 cases)
+ok Intersection returns a set of all shared elements (5 cases)
+ok Difference (or Complement) of a set is a set of all elements that are only in the first set (5 cases)
+ok Union returns a set of all elements in either set (4 cases)
+test result: ok. 40 passed, 0 failed
+-->
 
 ## How it's written
 

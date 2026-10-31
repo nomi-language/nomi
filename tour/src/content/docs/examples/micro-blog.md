@@ -50,6 +50,11 @@ test "graphemes of several codepoints" {
     assert micro_blog.truncate("cafés") == "cafés"
 }
 ```
+<!-- expect
+ok truncate (12 cases)
+ok graphemes of several codepoints
+test result: ok. 13 passed, 0 failed
+-->
 
 ## How it's written
 

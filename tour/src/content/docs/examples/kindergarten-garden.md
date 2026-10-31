@@ -177,6 +177,13 @@ test "a letter that names no plant" {
     assert Garden.parse("VX\nRC") == None
 }
 ```
+<!-- expect
+ok partial garden / plants (3 cases)
+ok partial garden / multiple students for the same garden with three students (2 cases)
+ok full garden (12 cases)
+ok a letter that names no plant
+test result: ok. 18 passed, 0 failed
+-->
 
 ## How it's written
 

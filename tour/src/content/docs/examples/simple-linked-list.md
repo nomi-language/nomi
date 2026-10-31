@@ -218,6 +218,15 @@ test "reverse" {
     }
 }
 ```
+<!-- expect
+ok count (3 cases)
+ok pop (5 cases)
+ok push (4 cases)
+ok peek (5 cases)
+ok toList LIFO (3 cases)
+ok reverse (4 cases)
+test result: ok. 24 passed, 0 failed
+-->
 
 ## How it's written
 

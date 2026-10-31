@@ -73,6 +73,12 @@ test "does not mutate the input" {
     assert moment == NaiveDateTime`2015-01-24T23:59:59`
 }
 ```
+<!-- expect
+ok date only specification of time (3 cases)
+ok full time specified (2 cases)
+ok does not mutate the input
+test result: ok. 6 passed, 0 failed
+-->
 
 ## How it's written
 

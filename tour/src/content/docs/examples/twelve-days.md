@@ -161,6 +161,11 @@ test "lyrics" {
     }
 }
 ```
+<!-- expect
+ok verse (12 cases)
+ok lyrics (3 cases)
+test result: ok. 15 passed, 0 failed
+-->
 
 ## How it's written
 

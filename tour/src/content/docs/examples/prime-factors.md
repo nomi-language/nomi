@@ -51,6 +51,10 @@ test "factors" {
     }
 }
 ```
+<!-- expect
+ok factors (12 cases)
+test result: ok. 12 passed, 0 failed
+-->
 
 ## How it's written
 

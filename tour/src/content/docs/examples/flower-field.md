@@ -223,6 +223,22 @@ test "multiple adjacent flowers" {
     assert flower_field.annotate(garden) == ["1**1"]
 }
 ```
+<!-- expect
+ok no rows
+ok no columns
+ok no flowers
+ok garden full of flowers
+ok flower surrounded by spaces
+ok space surrounded by flowers
+ok horizontal line
+ok horizontal line, flowers at edges
+ok vertical line
+ok vertical line, flowers at edges
+ok cross
+ok large garden
+ok multiple adjacent flowers
+test result: ok. 13 passed, 0 failed
+-->
 
 ## How it's written
 

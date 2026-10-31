@@ -101,6 +101,11 @@ test "cannot chain" {
     }
 }
 ```
+<!-- expect
+ok can chain (7 cases)
+ok cannot chain (6 cases)
+test result: ok. 13 passed, 0 failed
+-->
 
 ## How it's written
 

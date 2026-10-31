@@ -86,6 +86,11 @@ test "reports a missing value" {
     }
 }
 ```
+<!-- expect
+ok finds a value (6 cases)
+ok reports a missing value (5 cases)
+test result: ok. 11 passed, 0 failed
+-->
 
 ## How it's written
 

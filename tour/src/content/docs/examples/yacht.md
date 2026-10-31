@@ -139,6 +139,10 @@ test "yacht" {
     }
 }
 ```
+<!-- expect
+ok yacht (29 cases)
+test result: ok. 29 passed, 0 failed
+-->
 
 ## How it's written
 

@@ -1067,6 +1067,10 @@ group "retry policy" {
     }
 }
 ```
+<!-- expect
+ok retry policy / gives up after backing off
+test result: ok. 1 passed, 0 failed
+-->
 
 That test finishes at once. It also takes the same path every time, because
 the clock only moves when the program is waiting.
@@ -1191,6 +1195,8 @@ group "a counter server" {
 ```
 <!-- expect
 count: 2
+ok a counter server / messages accumulate into state a caller can read back
+test result: ok. 1 passed, 0 failed
 -->
 
 The state is `count`, the loop's running total. Nothing outside the task can

@@ -298,6 +298,12 @@ test "errors read as the canonical messages" {
     assert "${Error.AmountAboveBalance}" == "amount must be less than balance"
 }
 ```
+<!-- expect
+ok bank account (16 cases)
+ok Can handle concurrent transactions
+ok errors read as the canonical messages
+test result: ok. 18 passed, 0 failed
+-->
 
 ## How it's written
 

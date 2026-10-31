@@ -78,6 +78,10 @@ test "verifies ISBN-10 numbers" {
     }
 }
 ```
+<!-- expect
+ok verifies ISBN-10 numbers (21 cases)
+test result: ok. 21 passed, 0 failed
+-->
 
 ## How it's written
 

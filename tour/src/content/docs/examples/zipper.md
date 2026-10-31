@@ -234,6 +234,13 @@ test "different paths to same zipper" {
     assert follow([.Left, .Up, .Right]) == follow([.Right])
 }
 ```
+<!-- expect
+ok the tree after the operations (8 cases)
+ok the value at the focus (3 cases)
+ok no node to move to (2 cases)
+ok different paths to same zipper
+test result: ok. 14 passed, 0 failed
+-->
 
 ## How it's written
 

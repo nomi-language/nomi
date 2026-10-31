@@ -264,6 +264,13 @@ test "iou" {
     }
 }
 ```
+<!-- expect
+ok user management / no users
+ok user management / add user
+ok user management / get single user
+ok iou (6 cases)
+test result: ok. 9 passed, 0 failed
+-->
 
 ## How it's written
 

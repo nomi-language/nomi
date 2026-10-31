@@ -84,6 +84,12 @@ test "one rail" {
     assert rail_fence_cipher.decode("WEARE", 1) == "WEARE"
 }
 ```
+<!-- expect
+ok encode (3 cases)
+ok decode (3 cases)
+ok one rail
+test result: ok. 7 passed, 0 failed
+-->
 
 ## How it's written
 

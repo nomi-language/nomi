@@ -99,6 +99,10 @@ test "format" {
     }
 }
 ```
+<!-- expect
+ok format (25 cases)
+test result: ok. 25 passed, 0 failed
+-->
 
 ## How it's written
 

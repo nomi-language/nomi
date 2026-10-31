@@ -134,6 +134,11 @@ test "several verses" {
     }
 }
 ```
+<!-- expect
+ok single verses (12 cases)
+ok several verses (2 cases)
+test result: ok. 14 passed, 0 failed
+-->
 
 ## How it's written
 

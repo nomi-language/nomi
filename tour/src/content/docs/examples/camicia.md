@@ -342,6 +342,10 @@ test "simulate game" {
     }
 }
 ```
+<!-- expect
+ok simulate game (28 cases)
+test result: ok. 28 passed, 0 failed
+-->
 
 ## How it's written
 

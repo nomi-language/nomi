@@ -290,6 +290,11 @@ test "combination of lower- and uppercase letters, punctuation and white space" 
     }
 }
 ```
+<!-- expect
+ok letter frequency (12 cases)
+ok combination of lower- and uppercase letters, punctuation and white space
+test result: ok. 13 passed, 0 failed
+-->
 
 ## How it's written
 

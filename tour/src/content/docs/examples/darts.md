@@ -51,6 +51,10 @@ test "scores a toss" {
     }
 }
 ```
+<!-- expect
+ok scores a toss (13 cases)
+test result: ok. 13 passed, 0 failed
+-->
 
 ## How it's written
 

@@ -154,6 +154,13 @@ group "decode" {
     }
 }
 ```
+<!-- expect
+ok encode / encodes (8 cases)
+ok encode / encode with a not coprime to m
+ok decode / decodes (6 cases)
+ok decode / decode with a not coprime to m
+test result: ok. 16 passed, 0 failed
+-->
 
 ## How it's written
 

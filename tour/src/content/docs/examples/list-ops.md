@@ -177,6 +177,32 @@ group "reverse the elements of the list" {
     }
 }
 ```
+<!-- expect
+ok append entries to a list and return the new list / empty lists
+ok append entries to a list and return the new list / list to empty list
+ok append entries to a list and return the new list / empty list to list
+ok append entries to a list and return the new list / non-empty lists
+ok concatenate a list of lists / empty list
+ok concatenate a list of lists / list of lists
+ok concatenate a list of lists / list of nested lists
+ok filter list returning only values that satisfy the filter function / empty list
+ok filter list returning only values that satisfy the filter function / non-empty list
+ok returns the length of a list / empty list
+ok returns the length of a list / non-empty list
+ok return a list of elements whose values equal the list value transformed by the mapping function / empty list
+ok return a list of elements whose values equal the list value transformed by the mapping function / non-empty list
+ok folds (reduces) the given list from the left with a function / empty list
+ok folds (reduces) the given list from the left with a function / direction independent function applied to non-empty list
+ok folds (reduces) the given list from the left with a function / direction dependent function applied to non-empty list
+ok folds (reduces) the given list from the right with a function / empty list
+ok folds (reduces) the given list from the right with a function / direction independent function applied to non-empty list
+ok folds (reduces) the given list from the right with a function / direction dependent function applied to non-empty list
+ok reverse the elements of the list / empty list
+ok reverse the elements of the list / non-empty even-length list
+ok reverse the elements of the list / non-empty odd-length list
+ok reverse the elements of the list / list of lists is not flattened
+test result: ok. 23 passed, 0 failed
+-->
 
 ## How it's written
 

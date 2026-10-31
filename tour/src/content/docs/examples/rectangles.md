@@ -204,6 +204,10 @@ test "rectangles" {
     }
 }
 ```
+<!-- expect
+ok rectangles (14 cases)
+test result: ok. 14 passed, 0 failed
+-->
 
 ## How it's written
 

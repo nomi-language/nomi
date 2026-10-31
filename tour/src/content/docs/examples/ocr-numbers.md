@@ -253,6 +253,10 @@ test "convert" {
     }
 }
 ```
+<!-- expect
+ok convert (17 cases)
+test result: ok. 17 passed, 0 failed
+-->
 
 ## How it's written
 

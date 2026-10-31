@@ -58,6 +58,10 @@ test "pangrams" {
     }
 }
 ```
+<!-- expect
+ok pangrams (10 cases)
+test result: ok. 10 passed, 0 failed
+-->
 
 ## How it's written
 

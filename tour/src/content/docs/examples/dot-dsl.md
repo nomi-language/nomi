@@ -439,6 +439,11 @@ test "parse errors" {
     }
 }
 ```
+<!-- expect
+ok parse (9 cases)
+ok parse errors (10 cases)
+test result: ok. 19 passed, 0 failed
+-->
 
 ## How it's written
 

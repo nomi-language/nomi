@@ -314,6 +314,11 @@ test "a hand with a card that is not a card is refused" {
     assert poker.best_hands(["4S 5S 7H 8D"]) == Err(Error.InvalidHand("4S 5S 7H 8D"))
 }
 ```
+<!-- expect
+ok best hands (37 cases)
+ok a hand with a card that is not a card is refused
+test result: ok. 38 passed, 0 failed
+-->
 
 ## How it's written
 

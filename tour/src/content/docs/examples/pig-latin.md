@@ -120,6 +120,15 @@ test "phrases are translated" {
     assert pig_latin.translate("quick fast run") == "ickquay astfay unray"
 }
 ```
+<!-- expect
+ok ay is added to words that start with vowels (6 cases)
+ok first letter and ay are moved to the end of words that start with consonants (5 cases)
+ok some letter clusters are treated like a single consonant (6 cases)
+ok some letter clusters are treated like a single vowel (2 cases)
+ok position of y in a word determines if it is a consonant or a vowel (3 cases)
+ok phrases are translated
+test result: ok. 23 passed, 0 failed
+-->
 
 ## How it's written
 

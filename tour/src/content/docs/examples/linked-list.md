@@ -248,6 +248,11 @@ test "pop and shift on an empty list find nothing" {
     assert replay(steps) == steps
 }
 ```
+<!-- expect
+ok linked list (19 cases)
+ok pop and shift on an empty list find nothing
+test result: ok. 20 passed, 0 failed
+-->
 
 ## How it's written
 

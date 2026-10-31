@@ -37,6 +37,10 @@ test "counts the eggs" {
     }
 }
 ```
+<!-- expect
+ok counts the eggs (4 cases)
+test result: ok. 4 passed, 0 failed
+-->
 
 ## How it's written
 

@@ -363,6 +363,10 @@ test "split second stopwatch" {
     }
 }
 ```
+<!-- expect
+ok split second stopwatch (29 cases)
+test result: ok. 29 passed, 0 failed
+-->
 
 ## How it's written
 

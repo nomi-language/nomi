@@ -68,6 +68,10 @@ test "rebases digits" {
     }
 }
 ```
+<!-- expect
+ok rebases digits (21 cases)
+test result: ok. 21 passed, 0 failed
+-->
 
 ## How it's written
 

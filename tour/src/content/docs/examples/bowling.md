@@ -270,6 +270,11 @@ test "roll" {
     }
 }
 ```
+<!-- expect
+ok score (21 cases)
+ok roll (10 cases)
+test result: ok. 31 passed, 0 failed
+-->
 
 ## How it's written
 

@@ -96,6 +96,10 @@ test "finds anagrams" {
     }
 }
 ```
+<!-- expect
+ok finds anagrams (18 cases)
+test result: ok. 18 passed, 0 failed
+-->
 
 ## How it's written
 

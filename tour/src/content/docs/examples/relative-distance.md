@@ -216,6 +216,10 @@ test "degree of separation" {
     }
 }
 ```
+<!-- expect
+ok degree of separation (7 cases)
+test result: ok. 7 passed, 0 failed
+-->
 
 ## How it's written
 

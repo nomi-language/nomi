@@ -454,6 +454,9 @@ group "app-backed behavior" {
 ```
 <!-- expect
 env: dev
+ok app-backed behavior / reads the booted field
+ok app-backed behavior / a with line replaces a field for the rest of the body
+test result: ok. 2 passed, 0 failed
 -->
 
 The tests here are in the same file as `main`, so the `boot` line calls
@@ -498,6 +501,9 @@ group "verbose" {
 ```
 <!-- expect
 verbose: False
+ok quiet by default / takes no arguments
+ok verbose / reads -v
+test result: ok. 2 passed, 0 failed
 -->
 
 When the program itself runs, `boot` still gets the real arguments. The

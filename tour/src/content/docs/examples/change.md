@@ -90,6 +90,10 @@ test "find fewest coins" {
     }
 }
 ```
+<!-- expect
+ok find fewest coins (13 cases)
+test result: ok. 13 passed, 0 failed
+-->
 
 ## How it's written
 

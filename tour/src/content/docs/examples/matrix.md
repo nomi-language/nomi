@@ -122,6 +122,13 @@ test "an index past the last row or column is None" {
     assert Matrix.column(matrix, 0) == None
 }
 ```
+<!-- expect
+ok rows (4 cases)
+ok columns (4 cases)
+ok a word that is not a number is an error
+ok an index past the last row or column is None
+test result: ok. 10 passed, 0 failed
+-->
 
 ## How it's written
 

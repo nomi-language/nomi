@@ -82,6 +82,11 @@ test "Colors" {
     ]
 }
 ```
+<!-- expect
+ok Color codes (3 cases)
+ok Colors
+test result: ok. 4 passed, 0 failed
+-->
 
 ## How it's written
 

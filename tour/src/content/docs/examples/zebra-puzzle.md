@@ -166,6 +166,11 @@ test "resident who owns zebra" {
     assert zebra_puzzle.owns_zebra() == Nationality.Japanese
 }
 ```
+<!-- expect
+ok resident who drinks water
+ok resident who owns zebra
+test result: ok. 2 passed, 0 failed
+-->
 
 ## How it's written
 

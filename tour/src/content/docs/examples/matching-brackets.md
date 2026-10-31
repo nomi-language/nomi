@@ -68,6 +68,10 @@ test "checks bracket pairing" {
     }
 }
 ```
+<!-- expect
+ok checks bracket pairing (20 cases)
+test result: ok. 20 passed, 0 failed
+-->
 
 ## How it's written
 

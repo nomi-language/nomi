@@ -96,6 +96,12 @@ test "Test the ability of one queen to attack another" {
     }
 }
 ```
+<!-- expect
+ok Test creation of Queens with valid and invalid positions / queen with a valid position
+ok Test creation of Queens with valid and invalid positions / invalid positions (4 cases)
+ok Test the ability of one queen to attack another (8 cases)
+test result: ok. 13 passed, 0 failed
+-->
 
 ## How it's written
 

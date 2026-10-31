@@ -66,6 +66,12 @@ test "Subtract sum of squares from square of sums" {
     }
 }
 ```
+<!-- expect
+ok Square the sum of the numbers up to the given number (3 cases)
+ok Sum the squares of the numbers up to the given number (3 cases)
+ok Subtract sum of squares from square of sums (3 cases)
+test result: ok. 9 passed, 0 failed
+-->
 
 ## How it's written
 

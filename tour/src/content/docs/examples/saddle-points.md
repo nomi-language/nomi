@@ -103,6 +103,10 @@ test "saddle_points" {
     }
 }
 ```
+<!-- expect
+ok saddle_points (9 cases)
+test result: ok. 9 passed, 0 failed
+-->
 
 ## How it's written
 

@@ -50,6 +50,10 @@ test "square root" {
     }
 }
 ```
+<!-- expect
+ok square root (6 cases)
+test result: ok. 6 passed, 0 failed
+-->
 
 ## How it's written
 

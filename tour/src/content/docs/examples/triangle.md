@@ -98,6 +98,12 @@ test "scalene triangle" {
     }
 }
 ```
+<!-- expect
+ok equilateral triangle (5 cases)
+ok isosceles triangle (9 cases)
+ok scalene triangle (7 cases)
+test result: ok. 21 passed, 0 failed
+-->
 
 ## How it's written
 

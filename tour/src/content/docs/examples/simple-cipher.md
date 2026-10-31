@@ -156,6 +156,16 @@ test "substitution cipher is reversible" {
     assert Cipher.decode(cipher, Cipher.encode(cipher, "abcdefghij")) == "abcdefghij"
 }
 ```
+<!-- expect
+ok random key cipher / Can encode
+ok random key cipher / Can decode
+ok random key cipher / Is reversible
+ok random key cipher / Key is made only of lowercase letters
+ok substitution cipher encodes (4 cases)
+ok substitution cipher decodes (3 cases)
+ok substitution cipher is reversible
+test result: ok. 12 passed, 0 failed
+-->
 
 ## How it's written
 

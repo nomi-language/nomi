@@ -49,6 +49,10 @@ test "abbreviates phrases" {
     }
 }
 ```
+<!-- expect
+ok abbreviates phrases (9 cases)
+test result: ok. 9 passed, 0 failed
+-->
 
 ## How it's written
 

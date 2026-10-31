@@ -788,6 +788,10 @@ test "meetup" {
     }
 }
 ```
+<!-- expect
+ok meetup (95 cases)
+test result: ok. 95 passed, 0 failed
+-->
 
 ## How it's written
 

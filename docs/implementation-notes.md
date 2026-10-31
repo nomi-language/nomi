@@ -1468,19 +1468,31 @@ in-memory file system, and the stdlib has no networking module
 depth at 1,000 under js/wasm. `tour/public/_headers` keeps a hash-pinned
 `script-src`, which `csp-audit.mjs` checks against the built HTML.
 
-### Manual blocks
+### Recorded output and manual blocks
 
-Until its first run a manual block's output panel shows its expect block,
-labelled "Recorded output. Press Run to run it.", over the files as the
-block holds them (a tool's generated files as committed), and the page asks
-the worker only for the analyzer's tokens. The build carries the expect text
-in the page beside the block's code, so a manual block needs an expect block
-(`TestTourDoctests`). The doctest and `TestTourWasmAnswersTheTourBlocks`
-compare the report of a manual block's tests with its expect block.
+A page runs nothing when it loads. Until its first run a block's output
+panel shows its expect block, over the files as the block holds them (a
+tool's generated files as committed), and the page asks the worker only for
+the analyzer's tokens; the reader's first edit runs the block, and a manual
+block runs only on its Run button, its panel labelled "Recorded output.
+Press Run to run it." until then. The build carries the expect text in the
+page beside the block's code (`rehype-shiki.mjs`, empty for a block with no
+expect block), except for a `no-run` block, which runs when it scrolls into
+view, as a stdlib reference example does. The panel shows the record as a
+run's output: an error block's last line is its failure, or its last two
+when the last is `exit status N`, or all of it when its first line names a
+file, line and column, which `TestTourDoctests` holds each error block to
+(`recordedFailure`). The doctest and `TestTourWasmAnswersTheTourBlocks`
+compare every block's output and tests' report with its expect block.
 
-`npm --prefix tour test` loads a manual block into headless Chrome with a
-fake worker and holds it to that (`tour/test/`; it skips without Chrome or
-the staged `tour/public/nomi/`). `astro.config.mjs` passes a hash of
+The worker lowers the standard library (`nomiWarm`, `vmhost.Warm`) before
+its first run starts, inside the page's load allowance (`LOAD_BUDGET_MS`)
+and outside the run's budget; tokens, hovers and the formatter need only
+the analysis, so a page that is only read never lowers it.
+
+`npm --prefix tour test` loads recorded, manual and unrecorded blocks into
+headless Chrome with a fake worker and holds them to that (`tour/test/`; it
+skips without Chrome or the staged `tour/public/nomi/`). `astro.config.mjs` passes a hash of
 `rehype-shiki.mjs` as the plugin's option, so an edit to it clears Astro's
 cache of rendered pages.
 
@@ -1551,9 +1563,8 @@ queries, analyzer and VM the editor uses, compiled to wasm.
 ### Examples pages
 
 The Examples pages are committed because the doctests and tour.expect read
-every page under `src/content/docs`. For a NOTES.md with a `Run: manual`
-line, the generator runs the exercise to write the tests' report into the
-expect block.
+every page under `src/content/docs`. The generator runs each exercise to
+write its tests' report into the expect block.
 
 ### Go bindings in a block
 

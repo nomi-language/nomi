@@ -22,6 +22,10 @@ test "arithmetic has the expected shape" {
     refute 2 * 2 == 5
 }
 ```
+<!-- expect
+ok arithmetic has the expected shape
+test result: ok. 1 passed, 0 failed
+-->
 
 You can also assert a [`Maybe`](/reference/maybe/) or a
 [`Result`](/reference/results/) directly. `assert` passes on `Some` or `Ok`.
@@ -50,6 +54,11 @@ test "refute checks result errors" {
     assert message == "expected a numeric id"
 }
 ```
+<!-- expect
+ok assert checks successful results
+ok refute checks result errors
+test result: ok. 2 passed, 0 failed
+-->
 
 `assert pattern = value` checks that the value matches the pattern. Patterns
 work the same as in `case` arms. The names the pattern binds are available on
@@ -62,6 +71,10 @@ test "assert can destructure expected shapes" {
     assert left + right == 42
 }
 ```
+<!-- expect
+ok assert can destructure expected shapes
+test result: ok. 1 passed, 0 failed
+-->
 
 This is a good way to check for a particular enum variant, such as one kind of
 error:
@@ -73,6 +86,10 @@ test "assert can match an error variant" {
     assert Err(Error.InvalidFormat(_)) = Date.parse("not-a-date")
 }
 ```
+<!-- expect
+ok assert can match an error variant
+test result: ok. 1 passed, 0 failed
+-->
 
 When a `Result` or `Maybe` is only setup for the rest of the test, put `?`
 after the call. If it is `Err` or `None`, the test fails there. Use a pattern
@@ -106,6 +123,10 @@ test "formats parsed date" {
     assert Date.to_string(d) == "2026-05-04"
 }
 ```
+<!-- expect
+ok formats parsed date
+test result: ok. 1 passed, 0 failed
+-->
 
 ## Attached tests
 
@@ -128,6 +149,11 @@ fn label(text: String) -> String {
     "[" + text + "]"
 }
 ```
+<!-- expect
+ok answer //! test lines 1-2
+ok label //! test line 8
+test result: ok. 2 passed, 0 failed
+-->
 
 An attached test can bind names before it asserts, and hold several
 assertions:
@@ -141,6 +167,10 @@ fn parse_int(text: String) -> Maybe<Int> {
     String.to_int(text)
 }
 ```
+<!-- expect
+ok parse_int //! test lines 1-3
+test result: ok. 1 passed, 0 failed
+-->
 
 ## Pipelines
 
@@ -160,6 +190,10 @@ test "pipeline assertions validate transformed values" {
         |> String.contains("ada")
 }
 ```
+<!-- expect
+ok pipeline assertions validate transformed values
+test result: ok. 1 passed, 0 failed
+-->
 
 ## Subtests
 
@@ -177,6 +211,10 @@ test "determines palindromes" {
     }
 }
 ```
+<!-- expect
+ok determines palindromes (3 cases)
+test result: ok. 3 passed, 0 failed
+-->
 
 The body runs once for each row, in order. The pattern after `subtests` names
 the parts of the row. The rows can be a list, a range, a map's entries or any
@@ -230,6 +268,10 @@ test "leap years" {
     }
 }
 ```
+<!-- expect
+ok leap years (3 cases)
+test result: ok. 3 passed, 0 failed
+-->
 
 A failed row's report shows its name in place of the row. If `is_leap_year`
 returned `False` for 2000, the test would report:
@@ -297,6 +339,9 @@ test "greets a stranger when there is no input" {
 ```
 <!-- expect
 hello, stranger
+ok greets the name it reads
+ok greets a stranger when there is no input
+test result: ok. 2 passed, 0 failed
 -->
 
 Inside the call, `io.read_line` reads the text you passed, one line at a
@@ -331,6 +376,10 @@ test "a bad count warns on stderr" {
     assert run.errors == "warning: ten is not a number, counting 0\n"
 }
 ```
+<!-- expect
+ok a bad count warns on stderr
+test result: ok. 1 passed, 0 failed
+-->
 
 Some programs ask a question, read the answer, then ask another.
 [`io.replay`](/reference/io/) tests such a program against a script of the
@@ -380,6 +429,8 @@ test "asks for a name, then an age" {
 <!-- expect
 What is your name?
 hello, stranger
+ok asks for a name, then an age
+test result: ok. 1 passed, 0 failed
 -->
 
 Some programs print a prompt with no newline and then read, as
@@ -415,6 +466,8 @@ test "converts to Fahrenheit" {
 <!-- expect
 -10.0 C |   14.0 F
  -5.0 C |   23.0 F
+ok converts to Fahrenheit
+test result: ok. 1 passed, 0 failed
 -->
 
 ## Groups and setup
@@ -437,6 +490,11 @@ group "user labels" {
     }
 }
 ```
+<!-- expect
+ok user labels / setup value is explicit
+ok user labels / a test may ignore the setup value
+test result: ok. 2 passed, 0 failed
+-->
 
 A test sees only the value `setup` returns. Names bound inside the `setup`
 block don't reach the tests.

@@ -57,6 +57,10 @@ test "score" {
     }
 }
 ```
+<!-- expect
+ok score (11 cases)
+test result: ok. 11 passed, 0 failed
+-->
 
 ## How it's written
 

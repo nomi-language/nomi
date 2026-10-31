@@ -127,6 +127,10 @@ test "cleans phone numbers" {
     }
 }
 ```
+<!-- expect
+ok cleans phone numbers (18 cases)
+test result: ok. 18 passed, 0 failed
+-->
 
 ## How it's written
 
