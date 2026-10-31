@@ -59,6 +59,10 @@ has two phases: `BuildTypes` registers types, and `CheckTypes` walks bodies.
 Names resolve whole-program, so the import graph may be cyclic and import
 order never matters.
 
+The lexer leaves `>>>` as three `>` tokens. The expression parser joins them
+into the shift operator only after an operand, so nested type arguments such
+as `List<Maybe<Box<Int>>>` still close one `>` at a time.
+
 ## Keyword declarations and their inputs
 
 A top-level declaration that starts with a keyword and a name
@@ -137,6 +141,22 @@ replaced (`StaleForTest`). `TestOpenDocumentEditsMatchFreshBuilds` holds each
 document's diagnostics to an analysis of the file on its own. See
 [incremental checking](#incremental-checking).
 
+The server never applies an edit computed from an analysis older than the
+text it edits. `didChange` stores the text and returns, and the document is
+analyzed 50 ms after the last edit (`internal/lsp/docsched.go`). Completion
+and signature help answer at once from the last finished analysis, with
+positions mapped into it. Hover, definition, references, symbols, semantic
+tokens and inlay hints wait up to 2 s for the current analysis. Rename and
+code actions fail with `ContentModified` rather than answer from an older
+one.
+
+The background lowering lowers the editor's own analysis when it can
+(`internal/analyzedlowering`), which is several times faster than reading
+the files again. `TestLoweringFromAnalysisMatchesTheSource` holds a run from
+the analysis to report exactly what a run from the text reports. An imported
+file open with unsaved edits sends the run to the text, since `nomi check`
+reads that file from disk.
+
 ## IR builder
 
 `internal/irbuild` lowers every body a program runs (module functions, impl
@@ -158,6 +178,13 @@ at the program's call, as one inside a shared module is.
 `TestProgramStdModulesQualify` holds each listed module to the rule: no
 `host fn` or `host type`, no shared std module imports it, and it checks and
 lowers with no decline.
+
+A `Regex<C>`'s capture type C is phantom. The builder lowers every
+`Regex<X>` as one host handle, and a std function whose type parameters
+appear only inside `Regex<...>` is not generic to it. `String.captures`
+builds the C value from a match's groups by C's shape alone, through the VM
+intrinsic `strings.capture_shape`, so no std body is instantiated per
+capture type.
 
 Every IR temporary has a stored value type (`ir.ValType`), and a retained
 graph must pass `ir.Lint`. The shared stdlib lowering skips lint outside
@@ -231,6 +258,32 @@ hidden `nomi dap-terminal <socket>` (`dap.RunTerminal`), which connects back
 over a Unix socket and carries the program's input and output. The VS Code
 extension and the Neovim plugin start it; `nomi-lsp`'s Debug lenses name
 `nomi.debugTest` and `nomi.debugMain`.
+
+Step back replays the program rather than restoring a saved state. A debug
+machine counts the statements it runs and records each crossing out of the
+machine whose answer a replay cannot compute (input, the clock, randomness,
+timers, files, std/compiler's hosts) with its result and statement
+(`internal/vm/debugtravel.go`). Going back abandons the run and replays the
+program from its start on a fresh machine, answering each crossing from the
+recording and checking that it is the same call at the same statement. There
+are no checkpoints, so going back from statement N runs every statement
+before the target again. A read that an `io.capture` or `io.replay` answers
+runs again instead of being recorded, so the capture's transcript replays
+too. A replay cannot reproduce how tasks interleave, so step back turns off
+at the first task, `concurrent`, supervisor or channel.
+
+An evaluated expression (a watch, a hover, the debug console) is checked and
+lowered as a function appended to the frame's file, whose parameters are the
+frame's variables it names, at their recorded types
+(`vmhost.Program.CompileExpr`). It runs on a view of the stopped machine
+that links its lowering without changing the machine (`vm.Scope.Run`). An
+expression that can reach an effect is refused unless it ends with
+`// allow effects`, and such an expression runs outside the step-back
+recording.
+
+go-dap v0.12.0 has neither the `declarationLocationReference` field nor the
+`locations` request, so `internal/dap/protocol.go` defines them over its
+types.
 
 ## rt
 
@@ -570,7 +623,17 @@ literal of one is a compile error (`vmhost/literals.go`'s `notCarried`).
 
 Runners never link `cldrfull` (`TestRuntimeArtifactLinksNoFrontEnd`). x/text
 is used only for BCP 47 syntax and matching and for Unicode normalization,
-never inside `rt`.
+never inside `rt`. Its likely-subtag data is CLDR 32, older than the vendored
+data, and it decides a few fallback steps (`zh-TW` to `zh-Hant`) and the
+distances `Locale.negotiate` uses.
+
+`Catalog.load` runs the compiler's own catalog checks
+(`internal/catalogcheck`) while the program runs. Each message's function
+carries a table of its parameters with the types the checker resolved
+(`analysis.MessageTableText`, written by the IR builder), and a running
+program finds the tables in the functions it carries (`vm.MessageTables`).
+A built image holds only the messages it reaches, and `nomi run` walks the
+same reach, so both accept the same entries.
 
 ## Collation
 
@@ -594,7 +657,14 @@ collation <dir>` writes both from the unpacked CLDR source release.
 (vendored gzipped) against the root a program carries.
 `TestCollationMatchesICU` compares every type with ICU when
 `NOMI_ICU_ORACLE` names a build of `internal/cldrgen/testdata/icuoracle.c`
-(macOS).
+(macOS). It skips three known differences, where Nomi follows UTS #10 and
+CLDR's conformance files rather than ICU4C. ICU4C's default root orders Han
+by radical and stroke, and Nomi orders it by code point. ICU orders a
+precomposed Turkish `â̧` apart from its NFD form, and Nomi treats the two
+alike. ICU keeps U+0901 and U+0A01 after a variable character in shifted
+mode, and UTS #10 makes them ignorable. A few CLDR rule sets (`aa`, `bal`,
+`cu`, `dz`, `vo`, `wae` and others, and `cs`'s `digits-after`) are not in
+ICU's data, so nothing compares them.
 
 `String.uppercase_in`, `lowercase_in` and `fold_case` are
 `internal/stdstrings/casing.go`, over tables that `go generate
@@ -691,6 +761,17 @@ The wrapper's go.mod names the compiler module in one of two ways
 
 `NOMI_COMPILER_SOURCE=<checkout>` forces the replace with that checkout in
 either case.
+
+A project's `go.mod` holds only its own module and dependencies. The wrapper
+and `nomi build`'s FFI `nomi-vm` add the compiler's `require` and `replace`
+themselves, overriding any the project wrote, and merge the compiler's
+go.sum into theirs (`internal/ffirun/gomod.go`;
+`TestFFI_AProjectOutsideTheRepositoryRuns`). A versioned `nomi` fetches the
+compiler module at its own version through `GOPROXY`, so every release tag
+must be pushed for the proxy to serve it.
+`TestReleaseArchive_RunsAGoBindingFromAFetchedModule` builds `nomi` as
+`scripts/release.sh` does and runs a Go binding with no checkout and no `go`
+on PATH.
 
 A bound package of a required module is read from the Go module cache
 (`ffirun.GoPackageDir`). One that needs cgo is an error at its `gopkg`
@@ -853,6 +934,13 @@ one in process.
 `TestImage_EveryNodeFieldIsEncoded` until the encoder, decoder and
 `ir.FormatVersion` carry it. The bump makes every `nomi-vm` refuse `.nomic`
 files of the old format by name.
+
+**Runners from a release.** Release archives ship `nomi-vm`, and `nomi
+build` uses the one beside `nomi` only after checking that it comes from the
+same commit. `--target` downloads, checksum-verifies and caches another
+platform's runner from the same release (`internal/ffirun/prebuilt.go`). A
+wasm runner's commit is read from its data section (`internal/gobuildinfo`),
+since `debug/buildinfo` cannot read a WebAssembly module.
 
 ## REPL
 
@@ -1557,6 +1645,13 @@ prints. Go files, `go.mod`, `go.sum` and a `nomi.toml` whose only table is
 block on the in-memory file system, a successful open of a data file's
 contents counts as a read for the `read-only:` checks; a listing or metadata
 does not.
+
+The tour's wasm reaches nothing outside its worker: std/fs goes to an
+in-memory file system, and the stdlib has no networking module
+(`cmd/nomi-wasm/browser_build_test.go`). Memory is capped at 1 GiB
+(`internal/wasmmem`) and call depth at 1,000 under js/wasm
+(`rt/calldepth_js.go`). `tour/public/_headers` keeps a hash-pinned
+`script-src`, which `csp-audit.mjs` checks against the built HTML.
 
 ### Manual blocks
 

@@ -4,9 +4,9 @@ The strategic punch list of large, cross-cutting initiatives: the things that
 take a design pass and several changes. It complements:
 
 - [`spec.md`](spec.md), the canonical spec for what the language does.
-- [`feature-status.md`](feature-status.md), what works today: shipped compiler and tooling milestones, the aspirational-spec punch list and known defects.
+- [`feature-status.md`](feature-status.md), the aspirational-spec punch list, gaps in shipped features, tooling capabilities and known defects.
 
-This file is the forward view: open work only. When an item lands, delete it here and record the result in feature-status.md.
+This file is the forward view: open work only. When an item lands, delete it here; the spec says what works, and feature-status.md lists what the item left unbuilt.
 
 ## The organizing principle
 
