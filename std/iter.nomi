@@ -42,6 +42,44 @@
 //# `first`, `get`, `contains`, `is_empty`, or a `reduce` whose callback can
 //# `break`.
 //#
+//# `is_infinite` is True for `Iter.repeat`, `Iter.from`, `Iter.iterate`
+//# (whose step cannot `break`), `Range.from`, `Range.naturals`,
+//# `Range.step_by` of an unbounded range whose step moves, and `Iter.cycle`
+//# of a source that is infinite or knows a non-zero count. The adapters
+//# carry it:
+//#
+//# | Adapter | Infinite when |
+//# |---|---|
+//# | `map`, `filter`, `drop`, `drop_while`, `with_index`, `intersperse`, `scan`, `chunk_by`, `flat_map` | the source is, unless the callback can `break` |
+//# | `chunks(n)` | the source is and `n > 0` |
+//# | `cycle` | the source is, or knows a count above zero |
+//# | `concat(a, b)` | either is |
+//# | `zip(a, b)` | both are |
+//# | `take`, `take_while` | never |
+//#
+//# `filter` of an infinite source stays infinite even when nothing passes,
+//# and `flat_map` is infinite only through its outer source. `Iter.take(n)`
+//# knows its count: `n` over an infinite source, and the lesser of `n` and
+//# the source's count when it has one.
+//#
+//# The terminals that trap on an infinite source are `to_list`,
+//# `to_vector`, `to_set`, `to_map`, `count`, `last`, `reverse`, `flatten`,
+//# `transpose`, `permutations`, `combinations`, `sort`, `sort_by`,
+//# `sort_with`, `partition`, `group_by`, `frequencies`, `min`, `max`,
+//# `min_by`, `max_by`, `sum`, `String.join`, `Maybe.values`,
+//# `Result.partition`, `Task.spawn_all`, `Supervisor.spawn_all`, and
+//# `reduce`, `each` and `map_reduce` when their callback cannot `break`. The
+//# ones that may stop early do not: `first`, `find`, `any`, `all`,
+//# `contains`, `get`, `is_empty`, `each_while`, `Maybe.collect`,
+//# `Result.collect`, and a `reduce`, `each` or `map_reduce` whose callback
+//# can `break`.
+//#
+//# A `List`, `Vector` or `Set` yields its elements, a `List` and a `Vector`
+//# in order. A `Map<K, V>` yields `#(key, value)` pairs in insertion order, a
+//# `String` its grapheme clusters, and a `Maybe` its value when it is `Some`,
+//# so `Iter.flat_map(xs, f)` with an `f` that answers a `Maybe` keeps the
+//# `Some` values.
+//#
 //# If you want a List back from a List, the spelling is always the explicit
 //# `Iter.map(xs, f) |> Iter.to_list()` — the lazy adapter plus a materialize
 //# step. There is no eager `List.map`; the materialize step is what makes the

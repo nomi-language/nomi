@@ -773,7 +773,9 @@ same time hold the same Int. A constructor that can refuse its input returns
 a `Result` (`Queen.new(row, column)`), since the caller may not know the
 input is bad (§29). Give the type the accessors its users need (§17). A type
 with no rule to keep stays transparent: `opaque` on it only hides fields
-callers would read.
+callers would read. An opaque type inspects as `<opaque Clock>`, and
+`derive Debug` shows its value; a type with secret fields writes an
+`impl Debug` that leaves them out instead.
 
 ### 19. Use `typealias` only to shorten a long anonymous shape
 
@@ -1144,6 +1146,9 @@ state the invariant, not the symptom: "every student is listed", not "not
 found". Never use `unreachable` or `!` for data from outside the program: one
 after parsing a line of input claims something the program does not control,
 and a failure that can really happen is a `Maybe` or a `Result` to handle.
+When the claim is only that one value is there, `!` states it where the
+value is read: `Date.new(year, 1, 1)!`, not a binding `else` with
+`unreachable "1 January exists"`.
 
 **Turn a missing value into an error** with a binding `else` when the value
 is bound for the lines that follow, and with `Maybe.to_result` and a `?` after

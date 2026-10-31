@@ -1,6 +1,6 @@
 # Nomi Language Specification
 
-Nomi is a fully immutable, functional-first, statically typed language. Types are inferred within a function; function signatures are annotated. Programs run on a bytecode VM (see the [tooling reference](/tooling/building/)).
+Nomi is a fully immutable, functional-first, statically typed language. Types are inferred within a function; function signatures are annotated.
 
 ---
 
@@ -658,6 +658,15 @@ A range over a type that implements `Discrete` (`Int`, `Codepoint`) is an
 `Iter` of its values, lazy, with no list built. A range over any other type
 (`String`, `Float`, `Decimal`) is an interval, used for membership.
 
+`Discrete` and `Steppable<S>` are the prelude interfaces behind this.
+`Discrete.next(v)` answers the value after `v`, or `None` past the last, and
+a range of a `Discrete` type walks its values with it. `Steppable<S>`'s
+`step_by(v, by)` moves `v` by a step of type `S`, and `Range.step_by` walks
+a range of a `Steppable` type by a step the caller gives, as
+`Range.step_by(0d..1d, 0.25d)` does for `Decimal`.
+[std/discrete](/reference/discrete/) and
+[std/steppable](/reference/steppable/) list their implementors.
+
 ```nomi
 fn main() {
     dbg Iter.to_list(1..5) // [1, 2, 3, 4]
@@ -933,15 +942,14 @@ front of `xs`. A list pattern takes a list apart from the front (§10).
 `Map<K, V>` maps keys to values, literal `%{key => value}`. Any value with
 equality can be a key (§5 *Equality and Ordering Semantics*). A map iterates
 in insertion order: putting a new key appends it, and putting an existing
-key keeps its position. `a + b` is `Map.merge(a, b)`, `b` winning on a
-shared key. There is no `Map - Map`.
+key keeps its position. Maps combine with `+` (§8 *Arithmetic operators*).
 
 #### Set
 
 `Set<T>` is a collection of unique values, literal `%[1, 2, 3]`. Any value
 with equality can be an element, unique under `==`. A set iterates in
-first-insertion order. `a + b` is the union and `a - b` the difference. A
-set implements `Equatable` and `Hashable`, not `Comparable`. A set pattern
+first-insertion order, and sets combine with `+` and `-` (§8 *Arithmetic
+operators*). A set implements `Equatable` and `Hashable`, not `Comparable`. A set pattern
 tests membership and never covers every set (§10).
 
 ### Structs
@@ -1700,7 +1708,8 @@ A struct, enum, distinct type, interface or function may take type
 parameters, in angle brackets after its name: `struct Pair<A, B>`,
 `fn first<A>(list: List<A>) -> Maybe<A>`. A use writes type arguments the
 same way (`List<String>`, `Result<User, String>`); a call usually infers
-them (§5).
+them (§5). A `where` clause bounds a type parameter by interfaces (§12
+*Bounds and dispatch in generic code*).
 
 A function's type parameters are solved at each call from its arguments and
 the type its result is expected to have. So each must appear in a
@@ -1741,6 +1750,28 @@ The error is
 
 Recursion at the same type parameters, at a concrete type, or with the
 parameters permuted is allowed.
+
+### Type witnesses
+
+`Type<T>` is a prelude type whose value stands for the type `T` and holds
+nothing else. A type name is a value of `Type<T>` where a `Type<T>` is
+expected, as a function lets a caller pass a type rather than a value of it:
+
+```nomi
+type TraceId String
+
+fn first_of<T>(xs: List<T>, _type: Type<T>) -> Maybe<T> {
+    Iter.first(xs)
+}
+
+fn main() {
+    dbg first_of([TraceId("a")], TraceId) // Some(TraceId("a"))
+}
+```
+
+Anywhere else a type name is a value only in the forms §4 *Distinct Types*
+lists, and otherwise `` `Int` is a type, not a value ``. No code builds or
+reads a `Type<T>` value. `Context.value(c, TraceId)` (§15) takes one.
 
 ## 5. Type relations
 
@@ -2013,8 +2044,11 @@ one key. A key of a type with a hand-written `impl Equatable` matches
 through it at any depth. The bucket comes from the type's hand-written
 `impl Hashable` when it has one; a type whose `Equatable` is hand-written and
 whose `Hashable` is not hashes by its type alone, so all its keys share a
-bucket. Every other value hashes structurally, as a derived `Hashable` does.
-An `impl Hashable` must give equal values equal hashes.
+bucket. Every other value hashes structurally, as a derived `Hashable` does
+(§12 *Derive*): a tuple mixes its slots in order, so
+`Hashable.hash(#(1, 2)) == 33`, and an anonymous record its fields in name
+order, so `#{b: 2, a: 1}` hashes as `#(1, 2)` does. Map equality and hashing
+ignore order. An `impl Hashable` must give equal values equal hashes.
 
 #### Ordering requires a declared `Comparable`
 
@@ -2031,11 +2065,14 @@ change it silently. On a struct with no `Comparable`:
 
 `derive Comparable` orders field by field (§12). The std types with a
 natural order implement `Comparable`: `Int`, `Float`, `Decimal`, `String`,
-`Bool`, `List` (lexicographic), `Duration` and the calendar types. `Map` and
-`Set` do not.
+`Bool`, `Duration` and the calendar types. `List<T>` and `Vector<T>` are
+`Comparable`, lexicographically, when `T` is. `Map` and `Set` are not.
 
-A tuple is `Comparable` when its items are, by position. An anonymous struct
-is never `Comparable`, since nothing declares it:
+A tuple is `Comparable` when every element is: the first elements decide
+unless they are `Equal`, then the second, and so on, and an element after
+the deciding one is never compared. `#(1, "b") < #(2, "a")`. Ordering a
+tuple with a non-`Comparable` element is a compile error naming the element
+type. An anonymous struct is never `Comparable`, since nothing declares it:
 ``no impl of `Comparable` for `#{x: Int}` (required via ordering operator `<`); anonymous struct types cannot implement `Comparable` ``.
 Its equality is unaffected.
 
@@ -3044,20 +3081,11 @@ Where a value must fit a machine integer, the boundary says so:
   `uint64` result past 64 signed bits is an exact `Int`. A Go `*big.Int`
   parameter or result takes any `Int`, and a nil `*big.Int` result traps
   (`` `pkg.F` returned a nil *big.Int, which is not an Int ``).
-- `Duration` and `Instant` count nanoseconds in 64 bits, about 292 years
-  either way. A constructor or an operator whose answer is past that traps:
-  `Duration out of range: 9223372036854775808 nanoseconds is more than a
-  Duration holds, about 292 years either way`. `Duration.parse` answers
-  `Err(.OutOfRange)`.
-- `Date` and the other calendar functions that take a count
-  (`Date.add_days`) refuse one past 64 bits, as a Go binding does.
-- [std/json](/reference/json/) reads an integer of any length as an exact
-  `Int` and writes an `Int` as its digits. A call from JavaScript into an
-  `export fn` (§7 *Exported Functions*) passes an `Int` past
-  `Number.MAX_SAFE_INTEGER` as a `BigInt`, both ways.
-- A database driver refuses an `Int` its engine cannot store. SQLite's
-  `INTEGER` is 64 bits, so lib/sql/sqlite answers `Err(sql.Error.Database)`
-  with the code `SQLITE_MISMATCH` for a parameter past that.
+- A library type with a 64-bit range says so in its reference:
+  [`Duration`](/reference/duration/) and `Instant` count nanoseconds in 64
+  bits, and a database driver refuses an `Int` its engine cannot store.
+  [std/json](/reference/json/) reads and writes an `Int` of any size, and an
+  `export fn` result past ±2⁵³ fails the call (§7 *Exported Functions*).
 
 #### Integer division and remainder
 
@@ -3065,24 +3093,14 @@ Where a value must fit a machine integer, the boundary says so:
 sign of the dividend, so `(a / b) * b + (a % b) == a`: `-7 / 3 == -2` and `-7
 % 3 == -1`.
 
-- `Int.modulo(a, b)` is floored modulo. Its result is zero or has the sign of
-  the divisor: `Int.modulo(-7, 3) == 2`, `Int.modulo(-1, 1440) == 1439`,
-  `Int.modulo(7, -3) == -2`. It agrees with `%` when the operands have the same
-  sign.
-- `Int.floor_div(a, b)` is the floored division it pairs with:
-  `b * Int.floor_div(a, b) + Int.modulo(a, b) == a`, and `Int.floor_div(-7,
-  2) == -4`.
-- `/`, `%`, `Int.modulo` and `Int.floor_div` trap on a zero divisor: `line N:
-  division by zero` (§11 *Traps, `Maybe` and `Result`*).
-- `Int.divide` takes a `NonZeroInt` and is total. `Int.to_non_zero(d)` makes
-  one. `Int.divide` is the `Divide<NonZeroInt, Int>` impl, so `/` uses it when
-  its right operand is a `NonZeroInt` (`10 / nz`).
+- `/` and `%` trap on a zero divisor: `line N: division by zero` (§11
+  *Traps, `Maybe` and `Result`*).
+- `/` with a `NonZeroInt` on the right uses std's `Divide<NonZeroInt, Int>`
+  impl, which cannot trap.
 - `Float` has no `%`.
 
-`Int.pow(n, exp)` is exact and traps on a negative `exp` and on a power of more
-bits than memory holds. `Int.sqrt` (the root rounded down), `Int.gcd`,
-`Int.lcm`, `Int.to_digits`, `Int.from_digits`, `Int.bit_count` and
-`Int.bit_length` are described in [std/int](/reference/int/).
+Floored division and modulo, powers, roots and digits are functions in
+[std/int](/reference/int/).
 
 #### Decimal arithmetic
 
@@ -3100,13 +3118,9 @@ fail on `10d / 3d`.
   a compile error at the operator: ``Decimal has no `/`: write
   `Decimal.divide(a, b, scale, mode)` to round, or `Decimal.divide_exact(a, b)`
   for a quotient that must terminate``.
-- `Decimal.divide` rounds to the scale and `RoundingMode` it is given.
-- `Decimal.divide_exact` answers `Some` of the exact quotient at its preferred
-  scale, the dividend's scale less the divisor's or more when the quotient
-  needs more digits (`Decimal.divide_exact(10.00d, 4d) == Some(2.50d)`,
-  `Decimal.divide_exact(1d, 8d) == Some(0.125d)`). It answers `None` for a
-  quotient that does not terminate (`Decimal.divide_exact(10d, 3d) == None`).
-- Both trap on a zero divisor. `divide_exact`'s trap reads `division by zero`.
+- [std/decimal](/reference/decimal/)'s `Decimal.divide` rounds to a scale
+  and `RoundingMode`, and `Decimal.divide_exact` answers `None` for a
+  quotient that does not terminate.
 
 Equality and comparison are by value and ignore scale: `1.50d == 1.5d` is
 `True`. Scale is kept for display: `Decimal.scale(1.50d) == 2` and
@@ -3170,18 +3184,14 @@ interface Summable {
 }
 ```
 
-std implements it for `Int` (`0`), `Float` (`0.0`), `Decimal` (`0d`, at scale
-0, so `x + 0d` keeps `x`'s scale), `Duration` (zero), `String` (`""`), and
-`List`, `Vector`, `Set`, `Map` and `Bytes` (each empty). A type with no `+` over
-its own values (`Bool`, `Maybe`, an enum, `Date`, `Instant`) does not implement
-it. Interfaces do not extend one another (§12), so code that sums names both
+Interfaces do not extend one another (§12), so code that sums names both
 bounds, `where T: Add<T, T> and Summable`, as `Iter.sum` does.
+[std/summable](/reference/summable/) lists the std types that implement it.
 
 **Productable.** The same for `*`: `empty_product()` is the product of no
-values. std implements it for `Int` (`1`), `Float` (`1.0`) and `Decimal` (`1d`,
-at scale 0). `Money` and `Duration` multiply by a number of another type and do
-not implement it. `Iter.product` is bounded by `where T: Multiply<T, T> and
-Productable`.
+values. `Iter.product` is bounded by `where T: Multiply<T, T> and
+Productable`, and [std/productable](/reference/productable/) lists the std
+types that implement it.
 
 ```nomi
 interface Productable {
@@ -3303,8 +3313,6 @@ fn main() {
   spells logical not `not`: write `not x`, not `!x` ``, `a && b` is ``Nomi
   spells logical and `and`: write `a and b`, not `a && b` ``, and `a || b` is
   ``Nomi spells logical or `or`: write `a or b`, not `a || b` ``.
-- `nomi fmt` writes one space after `not` and keeps the parentheses written
-  around it or its operand.
 
 ### Pattern test: `is`
 
@@ -3373,17 +3381,11 @@ interface Contains<T> {
 }
 ```
 
-| Implementor | `contains(c, x)` is true when | Cost |
-|---|---|---|
-| `Set<T>` | `x` is a member | hash lookup |
-| `Map<K, V>`, at `K` | `x` is a key | hash lookup |
-| `Range<T>` | `x` lies between the ends; an exclusive range leaves out its end, an unbounded one checks only its start | two comparisons |
-| `List<T>` where `T: Equatable` | an element is `==` to `x` | linear scan |
-| `Vector<T>` where `T: Equatable` | an element is `==` to `x` | linear scan |
-| `Bytes`, at `Byte` | a byte equals `x` | linear scan |
-| `String`, at `String` | `x` occurs as a substring | linear search |
-| `String`, at `Regex` | `x` matches anywhere | linear search |
-| `String`, at `Codepoint` | `x` occurs in the text | linear search |
+The std collections implement it: a `Set` holds its members, a `Map` its
+keys, a `Range` the values between its ends, a `List`, `Vector` or `Bytes`
+its elements, and a `String` a substring, a `Regex` match or a `Codepoint`.
+[std/contains](/reference/contains/) says how each one looks and what it
+costs.
 
 ```nomi
 fn main() {
@@ -3413,13 +3415,8 @@ fn main() {
   impl does not take is `` the value `in` looks for: expected Int, got String
   `` for `"a" in [1, 2]`, and `1 in %{"a" => 1}` is `` the value `in` looks
   for: expected String, got Int ``.
-- A linear scan compares with `==` and stops at its first match. Float
-  equality is reflexive here (§5 *Equality*), so
-  `List.contains([Float.nan()], Float.nan())` and `List.contains([0.0], -0.0)`
-  are `True`, as for a `Set` element or a `Map` key.
-- `Iter.contains(source, x)`, where `T: Equatable`, answers membership for any
-  `Iter`, a lazy pipeline included, without implementing `Contains`. It stops
-  at the first match, so it ends on an infinite source that holds `x`.
+- Elements compare as `==` does, so Float equality is reflexive here (§5
+  *Equality*): a `NaN` element is found by `NaN`.
 
 ```nomi
 fn all_present<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T> {
@@ -3518,9 +3515,7 @@ stage's.
   2` is `` a lambda is not a pipe stage: write `then fn n -> ...` ``, and `x |>
   &f(&1)` is `` a capture is not a pipe stage: write `then &f(&1)` ``.
 
-`then` and `tap` are reserved words and stand only after `|>`. `nomi fmt` puts
-each stage of a pipeline with a `then` or `tap` lambda on its own line; a
-`then` capture does not move a pipeline off one line.
+`then` and `tap` are reserved words and stand only after `|>`.
 
 #### The `then` stage
 
@@ -3631,8 +3626,7 @@ input
 ```
 
 `input |> case parse_id() {` and `input |> parse_id() |> case {` are the same
-program, and `nomi fmt` keeps whichever was written. The arms or branches sit
-one indent in from the line the `|>` is on. An assertion wraps a pipeline from
+program. An assertion wraps a pipeline from
 its head (`assert message |> String.contains("ready")`, §17).
 
 ### Block expressions
@@ -3702,7 +3696,6 @@ fn main() {
   kinds of Iter join only where the value's type is written as one: annotate it
   `: Iter<Int>`, or declare the function's result as `Iter<Int>` ``.
 - `else` and `else if` may start a fresh line after the previous block's `}`.
-  `nomi fmt` writes `} else if` on one line.
 
 ```nomi
 fn in_order(values: Range<Int>, descending: Bool) -> Iter<Int> {
@@ -3801,10 +3794,8 @@ fn main() {
   `|> dbg`.
 - A `dbg` may be a non-final statement, and may end a `Unit` body (§9
   *Statements and the Unit rule*).
-- `dbg` is for development. The language server reports each one as a
-  warning, and `nomi build` refuses a program with a `dbg` in any of its
-  files, reached or not ([tooling reference](/tooling/building/#executables)).
-  `nomi check`, `nomi run`, `nomi test` and the REPL accept it.
+- `dbg` is for development: `nomi build` refuses a program that holds one
+  ([tooling reference](/tooling/building/#executables)).
 
 ## 9. Statements and control flow
 
@@ -4375,7 +4366,6 @@ fn main() {
 - In a binding with `else`, a fallback stands in for one variant's payload, so
   `Ok(.L(n) or .R(n)) = r else { Side.L(0) }` takes a fallback and `.A(n) or
   .B(n) = e else { return 0 }` must leave.
-- `nomi fmt` breaks a long `or` pattern after each `or`.
 
 ### Naming the Whole Match: `as`
 
@@ -4629,8 +4619,7 @@ fn main() {
   value's `name`), `user.address?.city` and `a.b()?.c()?`. After a `!` it
   applies to the payload, so `half(4)!?` is `` `?` requires a Result or Maybe,
   got Int `` unless the payload is itself a `Result` or `Maybe`. `not
-  ready(x)?` is `not (ready(x)?)`. `nomi fmt` writes the `?` against its
-  expression.
+  ready(x)?` is `not (ready(x)?)`.
 - **In a pipe it follows a stage** (§8 *Pipes*). `|> then? fn v -> ...`
   propagates the lambda's result, and `tap?` is an error (§8 *The `tap`
   stage*).
@@ -4761,30 +4750,19 @@ fn main() {
 ### Traps, `Maybe` and `Result`
 
 An operation that cannot give the answer asked for either returns a `Maybe` or
-`Result`, or traps. One rule decides which, for the standard library and for
-APIs written in Nomi:
+`Result`, or traps. std returns one when the outcome depends on data the
+caller does not control (`Map.get`, `String.to_int`, I/O), and traps when the
+caller broke a promise it could have checked: a divisor it chose (`/`, §8
+*Integer division and remainder*), an index it computed (`Vector.set`), a
+`todo` it left in, or an `unreachable` whose invariant it broke. Each trapping
+operation has a total way around it, such as `Vector.get`, which answers
+`None` where `Vector.get(...)!` traps. Writing Nomi's
+[Pick the tool by what happens on failure](/writing/) applies the same rule
+to code a program writes.
 
-- **`Maybe` or `Result`** when the outcome depends on data the caller does not
-  control or cannot cheaply check: a key that may be absent (`Map.get`),
-  parsing (`String.to_int`), input, I/O, a position that may be off the edge
-  (`Vector.get`, `Iter.first`), or a quotient whose termination depends on the
-  divisor's value (`Decimal.divide_exact`).
-- **A trap** when the caller broke a promise it could have checked: a divisor
-  it chose (`/`, §8 *Integer division and remainder*), a `Duration` past the
-  292 years it holds (§8 *Integer arithmetic is exact*), an index it computed
-  (`Vector.get(...)!`, `Vector.set`), a key it knows is present
-  (`Map.get(...)!`), a range whose bounds it picked (`Generator.int`,
-  [std/random](/reference/random/)), a `todo` it left in, or an `unreachable`
-  whose invariant it broke.
-- **Every trapping operation has a total way around it**: a sibling that
-  returns `Maybe`, or a cheap check first. `Int.divide` takes a `NonZeroInt`
-  that `Int.to_non_zero` makes, `Vector.get` answers `None` where
-  `Vector.get(...)!` traps, and `Vector.length` is the check before
-  `Vector.set`.
 - **A trap is never caught inside the program.** It ends the task it happens
-  in. `nomi run` prints it and exits with status 1, `nomi test` fails the case
-  and goes on, and a spawned task's trap is its `Failed` outcome (§16), which a
-  supervisor may restart.
+  in: a program's main task ends the program with status 1, and a spawned
+  task's trap is its `Failed` outcome (§16), which a supervisor may restart.
 
 A function named `get` returns a `Maybe` (`Map.get`, `Vector.get`, `Bytes.get`,
 `Iter.get`). A caller that knows the value is there writes `Map.get(m, k)!`. A
@@ -4806,10 +4784,8 @@ A trap prints `line N:` and then its own text: `line 4: division by zero`,
 - A trap whose own text names no line (a host function's, such as
   `String.repeat` with a negative count) gets the line of the program's call.
 - A `todo` names its own file and line instead (*Unwritten code: `todo`*).
-- `nomi run`, `nomi test`, a built executable, the REPL and `compiler.run`'s
-  `Err` print the same line. The debugger stops where the trap happened, in
-  std's frame when it is std's, and its exception text is the one the program
-  prints.
+- `nomi run`, `nomi test`, a built executable and the REPL print the same
+  line.
 
 ### Unwritten code: `todo`
 
@@ -4842,8 +4818,7 @@ fn parse(text: String) -> Int {
   parameters exempt from the never-read error, and so are the names an arm, an
   `else` arm, an `if` condition or a test's setup binding binds when the body
   they scope over holds one.
-- **Tooling.** The language server reports each `todo` as a warning with its
-  reason, and `nomi build` refuses a program with a `todo` in any of its files
+- **Builds.** `nomi build` refuses a program that holds a `todo`
   ([tooling reference](/tooling/building/#executables)).
 
 ### Unreachable code: `unreachable`
@@ -4873,15 +4848,11 @@ fn main() {
   bare `unreachable` is `` `unreachable` needs a reason ``.
 - **It exits.** A statement after an `unreachable` statement is the error ``
   unreachable code after `unreachable` ``. It is finished code: a function that
-  holds one still reports a parameter it never reads, the language server does
-  not warn about it, and `nomi build` accepts it.
+  holds one still reports a parameter it never reads, and `nomi build`
+  accepts it.
 - **Running it.** Reaching it traps with `line N: unreachable: <reason>` at the
   program's line. It always traps, in every build; the compiler never optimizes
   on it.
-- It is not for data from outside the program, which is a `Maybe` or `Result`
-  to report. For one value that is there, `!` states the claim where the value
-  is read: `Date.new(year, 1, 1)!` rather than `Ok(date) = Date.new(year, 1, 1)
-  else { unreachable "1 January exists" }`.
 
 ### Error types
 
@@ -5677,30 +5648,6 @@ that use:
   error. Rendering, comparing or hashing a field, or another value of the type,
   is allowed, as is the receiver through the other interface.
 
-### Built-in types and the comparison interfaces
-
-- `List`, `Vector` and `Map` implement `Equatable` and `Hashable`
-  structurally. Map equality and hashing ignore order. `List<T>` and
-  `Vector<T>` are `Comparable`, lexicographically, when `T` is. `Map` is not
-  `Comparable`.
-- A tuple is `Equatable` and `Hashable` structurally, and `Comparable` when
-  every element is: the first elements decide unless they are `Equal`, then
-  the second, and so on, and an element after the deciding one is never
-  compared. `#(1, "b") < #(2, "a")`. A tuple with a non-`Comparable` element
-  is not `Comparable`, and ordering one is a compile error naming the element
-  type.
-- `Hashable.hash(#(a, b, c))` is the `derive Hashable` mix over the slots,
-  `(Hashable.hash(a) * 31 + Hashable.hash(b)) * 31 + Hashable.hash(c)` with
-  wrapping arithmetic, so `Hashable.hash(#(1, 2)) == 33`. A derived enum hash
-  starts from the variant's declaration index and mixes the payload slots
-  after it: for `enum E { V #(Int, Int)  U Int  W }`, `E.V(1, 2)` hashes as
-  `(0 * 31 + 1) * 31 + 2 == 33`, `E.U(5)` as `1 * 31 + 5 == 36`, and `E.W` as
-  `2`.
-- An anonymous record is `Equatable` and `Hashable` the same way, over its
-  fields in name order, so `#{b: 2, a: 1}` hashes as `#(1, 2)` does. It is not
-  `Comparable`, and neither is a `List` of them.
-- `Equatable.equal` over two tuples or two records is `==`.
-
 ### Derive
 
 Taught in [Interfaces and Dispatch](/interfaces-and-dispatch/#deriving-impls).
@@ -5808,9 +5755,7 @@ for Id`, `Hashable.hash(Id(n)) == Hashable.hash(n)`.
 
 A `pub opaque` type may be derived. `Equatable`, `Hashable` and `Comparable`
 show no structure. `derive Debug` replaces the name-only default with
-structural output, by the author's choice: std keeps it on `int.NonZeroInt`
-and `int.PositiveInt`, which would otherwise inspect as `<opaque NonZeroInt>`.
-A type with secret fields should write `impl Debug` and redact instead.
+structural output in place of `<opaque NonZeroInt>`.
 
 #### Host types
 
@@ -5866,16 +5811,10 @@ interface Iter<T> {
   `Map`, `String`, `Bytes`, `Maybe`, range, or a type with an `impl Iter`) and
   keeps its own `known_count` there.
 
-Implementors in std:
-
-- `List<T>`, `Vector<T>` and `Set<T>` yield their elements; a `List` and a
-  `Vector` in order.
-- `Map<K, V>` implements `Iter<#(K, V)>`.
-- `String` implements `Iter<String>`, one grapheme cluster per element.
-- `Maybe<T>` yields zero or one element: `Iter.to_list(Some(3))` is `[3]`, and
-  `Iter.flat_map(xs, f)` with an `f` that answers a `Maybe` keeps the `Some`
-  values.
-- A range over a `Discrete` element type (`Int`, `Codepoint`).
+`Map<K, V>` is an `Iter<#(K, V)>`, `String` an `Iter<String>` of grapheme
+clusters, and `Maybe<T>` an `Iter<T>` of zero or one element. A range is an
+`Iter` when its element type is `Discrete` (§3 *Range literals*). What each std
+source yields is in [std/iter](/reference/iter/).
 
 **A collection is an `Iter`; an `Iter` is not a collection.** An `Iter<T>`
 where a collection is expected (an annotation, an argument, a field, an
@@ -5891,41 +5830,23 @@ expected.
 (whose step cannot `break`), `Range.from`, `Range.naturals`, `Range.step_by` of
 an unbounded range whose step moves, and `Iter.cycle` of a source that is
 infinite or knows a non-zero count. A type of the program answers `False`
-unless its `impl Iter` writes `is_infinite`. The adapters carry the answer when
-the pipeline is built:
+unless its `impl Iter` writes `is_infinite`. Each adapter carries the
+answer when the pipeline is built: `map` over an infinite source is
+infinite, and `take` never is. When in doubt the answer is `False`.
 
-| Adapter | Infinite when |
-|---|---|
-| `map`, `filter`, `drop`, `drop_while`, `with_index`, `intersperse`, `scan`, `chunk_by`, `flat_map` | the source is, unless the callback can `break` |
-| `chunks(n)` | the source is and `n > 0` |
-| `cycle` | the source is, or knows a count above zero |
-| `concat(a, b)` | either is |
-| `zip(a, b)` | both are |
-| `take`, `take_while` | never |
-
-`filter` of an infinite source stays infinite even when nothing passes.
-`flat_map` is infinite only through its outer source. When in doubt the answer
-is `False`. `Iter.take(n)` answers `known_count`: `n` over an infinite source,
-and the lesser of `n` and the source's count when it has one.
-
-A terminal that has to reach the end of its source asks `is_infinite` first and
-traps on `True`, naming the terminal and the source, at the program's line:
+A terminal that has to reach the end of its source (`to_list`, `count`,
+`sort`, `sum`, ...) asks `is_infinite` first and traps on `True`, naming the
+terminal and the source, at the program's line:
 
 ```text
 line 6: `Iter.to_list` of an infinite iterator (`Iter.repeat`) never finishes; limit it with `Iter.take` or `Iter.take_while`
 ```
 
-Those terminals are `to_list`, `to_vector`, `to_set`, `to_map`, `count`,
-`last`, `reverse`, `flatten`, `transpose`, `permutations`, `combinations`,
-`sort`, `sort_by`, `sort_with`, `partition`, `group_by`, `frequencies`, `min`,
-`max`, `min_by`, `max_by`, `sum`, `String.join`, `Maybe.values`,
-`Result.partition`, `Task.spawn_all`, `Supervisor.spawn_all`, and `reduce`,
-`each` and `map_reduce` when their callback cannot `break`. The terminals that
-may stop early do not trap: `first`, `find`, `any`, `all`, `contains`, `get`,
-`is_empty`, `each_while`, `Maybe.collect`, `Result.collect`, and a `reduce`,
-`each` or `map_reduce` whose callback can `break`. An iterator that never ends
-without saying so (a type that does not write `is_infinite`, a `take_while`
-whose predicate never fails) runs until something stops it.
+A terminal that may stop early (`first`, `find`, `any`, ...) does not trap.
+An iterator that never ends without saying so (a type that does not write
+`is_infinite`, a `take_while` whose predicate never fails) runs until
+something stops it. [std/iter](/reference/iter/) lists when each adapter is
+infinite and which terminals trap.
 
 When the whole pipeline is written where the terminal is, the checker reports
 the trap as a compile error, with the same text, at the terminal, and a note at
@@ -6348,7 +6269,7 @@ fn validate(c: Config) -> Bool {
 - **Impl functions follow the interface.** If the interface is `pub`, other files can call an impl's functions; if it is private, they cannot. There is no per-function `pub` in an `impl Iface for Type` block.
 - **No renames at the declaration.** A declaration is published under its own name. An imported item is re-exported under its local name.
 - **`opaque`.** `pub opaque struct`, `pub opaque enum` and `pub opaque type Name Inner` publish the type's name and keep its construction, destructuring and field access private (§4 *Opaque distinct types*). `opaque` on anything else is an error: `'pub opaque' must be followed by 'struct', 'enum', or 'type'`, and on a zero-sized type `` cannot declare 'Marker' as opaque — zero-sized distinct types have no representation to hide ``.
-- **Std's internals.** A std file's private declarations, and the internal modules `std/message_format` and `std/money_format`, belong to std. Naming one is the error `` `message.compiled` is internal to std/message ``, or `` `std/money_format` is internal to std/money `` for an import. The function a `message` or `noun` declaration expands to (§18 *Messages*) reaches std/message's private constructors through a hidden import no source can write.
+- **Std's internals.** A std file's private declarations, and the internal modules `std/message_format` and `std/money_format`, belong to std. Naming one is the error `` `message.compiled` is internal to std/message ``, or `` `std/money_format` is internal to std/money `` for an import.
 
 ### Visibility consistency
 
@@ -6621,7 +6542,7 @@ The context is a field rather than an ambient value so that each `with` line is 
 
 A context value is metadata that follows the current unit of work: a trace ID, an auth subject, a request ID. It is not how a program passes dependencies (use application fields such as `App.store`) or a locale (pass a `Locale`, [std/locale](/reference/locale/#how-code-gets-a-locale)).
 
-A value's Nomi type is its key. `Context.with_value(c, v)` returns a child of `c` holding `v` under `v`'s type; `c` is unchanged. `Context.value(c, T)` returns the nearest value of type `T` from `c` up through its ancestors. The second argument is a `Type<T>` witness: a bare type name is a value there because the parameter's type is `Type<T>`. Use a domain type (`type TraceId String`), not a bare `String`, so unrelated values do not share a key.
+A value's Nomi type is its key. `Context.with_value(c, v)` returns a child of `c` holding `v` under `v`'s type, and `Context.value(c, TraceId)` the nearest value of that type from `c` up through its ancestors; `TraceId` there is a type witness (§4 *Type witnesses*). [std/context](/reference/context/) has the functions.
 
 ```nomi
 import std/io
@@ -6751,9 +6672,7 @@ Taught in [Concurrency](/concurrency/#channels).
 
 A channel is a typed FIFO queue between tasks, held as two halves. `std/channels` declares `Channel<T>`, a struct of a `Sender<T>` (`ch.sender`) and a `Receiver<T>` (`ch.receiver`). A function that takes one half can use only that direction; nothing at run time keeps the halves apart.
 
-- `Channel.unbuffered()` makes a channel whose every send waits for a receive. `Channel.buffered(n)` holds up to `n` pending values, and `n` must be at least 1: `Channel.buffered(0)` is the trap `Channel.buffered: capacity must be at least 1, got 0 — for a channel with no buffer, use Channel.unbuffered()`. There is no `Channel.new`.
-- `Sender.send(sender, value)` returns `Result<Unit, ChannelClosed>`, an `Err` when the channel was closed. `Receiver.receive(receiver)` returns `Some(value)`, or `None` once the channel is closed and drained. `ChannelClosed` is a zero-sized type.
-- `Sender.close(sender)` says no more values will be sent. Only a sender closes, since closing is the producer's statement; `Receiver.close` does not exist. Nor do `Channel.send` and `Channel.receive`: the operations are on the halves, so a function given one half cannot use the other.
+- `Sender.send` returns an `Err` once the channel is closed, and `Receiver.receive` returns `None` once it is closed and drained. Only a `Sender` closes it. [std/channels](/reference/channels/) has the functions.
 - A `send` or `receive` blocked when its context is cancelled unwinds like any cancelled wait.
 - A channel belongs to no block. It may be made in one block, returned, and used in a later one, and its memory is reclaimed when nothing refers to it.
 
@@ -6828,7 +6747,7 @@ fn boot() -> Result<App, String> {
 
 #### Spawning under a supervisor
 
-`Supervisor.spawn(supervisor, body)` starts a task under the supervisor and returns a `Task<Unit>` at once. The body must return `Unit`, since nobody is required to await it: `argument 2: expected () -> Unit, got () -> Int`. The handle is optional: it may be discarded with `_ =`, cancelled, inspected with `Task.outcome` or awaited. `Supervisor.spawn_all(supervisor, source, f)` starts one task per element under the supervisor's own bound.
+`Supervisor.spawn(supervisor, body)` starts a task under the supervisor and returns a `Task<Unit>` at once. The body must return `Unit`, since nobody is required to await it: `argument 2: expected () -> Unit, got () -> Int`. The handle is the one task handle that may be discarded with `_ =`; it may also be cancelled, inspected with `Task.outcome` or awaited.
 
 ```nomi
 fn handle_order(id: Int) -> Response {
@@ -6840,20 +6759,9 @@ fn handle_order(id: Int) -> Response {
 
 A supervised task may open its own `concurrent` block; the block owns the tasks it starts, and the supervisor owns the task.
 
-**Periodic task.** A worker that runs until shutdown is an `Iter.loop` whose callback never breaks (§13), spawned under a supervisor. It stops when its task is cancelled at shutdown.
-
-```nomi
-fn outbox_worker() -> Unit {
-    Iter.loop(fn -> {
-        drain_pending(App.outbox)
-        timer.sleep(Duration.seconds(1))
-    })
-}
-```
-
 #### Flushing and shutdown
 
-`Supervisor.flush(supervisor)` waits for the supervisor's outstanding work. The program drains every supervisor when `main` returns or the process receives `SIGINT` or `SIGTERM`. Supervisors drain at the same time, each within its own `shutdown_timeout`; when a budget runs out, the remaining work is cancelled. A second interrupt exits at once.
+The program drains every supervisor when `main` returns or the process receives `SIGINT` or `SIGTERM`. Supervisors drain at the same time, each within its own `shutdown_timeout`; when a budget runs out, the remaining work is cancelled. A second interrupt exits at once.
 
 #### Failures and restarts
 
@@ -6867,7 +6775,7 @@ enum Outcome<T> {
 }
 ```
 
-A body that returns `Err(e)` produced a value, so its outcome is `Completed(Err(e))`. `Failed` is a trap (§11 *Traps, `Maybe` and `Result`*). A supervisor restarts failed work by its restart policy ([std/supervisors](/reference/supervisors/)). Cancellation is not a failure, so a cancelled task is not restarted.
+A body that returns `Err(e)` produced a value, so its outcome is `Completed(Err(e))`. `Failed` is a trap (§11 *Traps, `Maybe` and `Result`*). A supervisor may restart failed work, and never restarts a cancelled task, since cancellation is not a failure. [std/supervisors](/reference/supervisors/) has the restart policies and `Supervisor.flush`.
 
 ## 17. Tests
 
@@ -7026,29 +6934,13 @@ test "total" {
 }
 ```
 
-In a test, use `?` when a fallible value is setup for the rest of the test; when it exits early, the report shows the `?`'s source and the value it returned. Use a pattern assertion when the shape is part of what the test claims.
+When a `?` exits a test early, the report shows the `?`'s source and the value it returned.
 
 ### Failure reports
 
 A failed assertion's report shows the assertion and, under `values:`, each operand it compared with its value. A value reads structurally: a `String` is quoted, a struct's fields are sorted by name, and a type's `impl Display` is not used. A type with a hand-written `impl Debug` reads as that impl renders it, at any depth, as `dbg` prints it; a derived or universal `Debug` changes nothing. A literal operand has no row, nor does a function named by its own name. A name bound to a function keeps its row (`g = <func: double>`).
 
-**Line diffs.** When `assert a == b` fails, both operands are Strings and at least one holds a line break, the report shows a line diff in place of their two rows. The left operand is the actual value and the right the expected, so the value under test goes on the left. Each row is a marker, `│`, then the line as it is: `-` marks a line only the expected side has, `+` a line only the actual side has, and a blank marker a line both have. When the expected side is a `"""` literal in the file, each of its lines carries its line number in the file; a line only the actual side has carries no number. The assertion line shows that literal collapsed, `""" lines 8-10 """`, or `""" ... """` when its lines are not numbered (an interpolated value with a line break changed their count). A changed empty line reads `(empty line)`. More than three unchanged lines away from a change collapse to `... N lines match ...`. A changed line that ends in whitespace ends in `$` (a trailing tab reads `\t`), a carriage return reads `\r`, and when only one side ends in a newline the other's last line is followed by `\ no newline at end`. A report with a line diff has no `values:` row for a String equal to either side, line for line, with trailing whitespace and final newlines set aside; when no row is left, the `values:` heading goes too.
-
-```text
-  line 7: assertion failed
-    assert output == """ lines 8-10 """
-    expected """ ... """ (-) and actual output (+) differ
-
-         8   │ balance?
-         9 - │ Your balance: 500
-        10 - │ bye
-             │ \ no newline at end
-           + │ Your balance is 500
-           + │ bye  $
-             │ ($ ends a line that ends in whitespace)
-```
-
-A failed `refute a == b` or `assert a != b` means the two were equal, so it has no diff. An `Assertable` whose `AssertionDetails` sets `actual` and `expected` to different values gets a line diff of the two in place of its `actual:` row.
+**Line diffs.** When `assert a == b` fails and both operands are Strings, at least one with a line break, the report shows a line diff in place of their two rows, the left operand as the actual value and the right as the expected. The [tooling reference](/tooling/running-tests/#line-diffs) shows its layout.
 
 ### Subtests
 
@@ -7299,26 +7191,10 @@ A `message` declares a function of the same name whose parameters are the messag
 
 A `Message` holds which message and its arguments, and no locale; `Message.format(message, locale)` writes it in one. Two messages are equal when they are the same declaration with equal arguments, `Debug` shows `cart.cart_items(3)`, and `Message` implements `Localize`, so a message passed to another message is formatted in the same locale.
 
-MF2 text formats with the stable functions `:string`, `:number`, `:integer`, `:percent` and `:currency`, the draft `:date`, `:time` and `:datetime`, and four of Nomi's own in MF2's `nomi:` namespace:
+MF2 text formats with the stable functions `:string`, `:number`, `:integer`, `:percent` and `:currency`, the draft `:date`, `:time` and `:datetime`, and Nomi's own `:nomi:noun`, `:nomi:gender`, `:nomi:list` and `:nomi:weekday`. Each takes a parameter of the types and the options [std/message](/reference/message/#functions-in-a-text) lists, and anything else is a compile error at the placeholder:
 
-| Function | Parameter type | Options |
-|---|---|---|
-| `:integer` | `Int` | `select`, `useGrouping`, `minimumIntegerDigits` |
-| `:number`, `:percent` | `Int`, `Float`, `Decimal` | those, `minimumFractionDigits`, `maximumFractionDigits` |
-| `:string` | `String`, an enum whose variants carry nothing | none |
-| `:currency` | `Money` (std/money) | `currencyDisplay` (`symbol`, `narrowSymbol`, `code`, `name`) |
-| `:date` | `Date`, `NaiveDateTime`, `DateTime` | `style` (`full`, `long`, `medium` when left out, `short`) |
-| `:time` | `Time`, `NaiveDateTime`, `DateTime` | `style` (`short` when left out) |
-| `:datetime` | `Date`, `Time`, `NaiveDateTime`, `DateTime` | `dateStyle`, `timeStyle`, or the fields `weekday`, `era`, `year`, `month`, `day`, `hour`, `minute`, `second`, `fractionalSecondDigits`, with `hourCycle` |
-| `:nomi:noun` | `Noun` | `case` (a case of the locale's language, `nominative` when left out), `count` (a whole number or an `Int` parameter, 1 when left out) |
-| `:nomi:gender` | `Noun` | none |
-| `:nomi:list` | `List<String>` | none |
-| `:nomi:weekday` | `Date` (std/calendar) | none |
-
-- `select` is `plural` (the default), `ordinal` or `exact`; `useGrouping` is `auto`, `always`, `never` or `min2`.
-- `:currency` writes an amount as `Money.format` does. `:date` and `:time` write a value at a style, and `:datetime` at its `dateStyle` and `timeStyle` or by the fields its options name, as a skeleton (`weekday=long month=long day=numeric` is `MMMMEEEEd`; `hour=numeric` is `j`, which `hourCycle` makes `h` or `H`); with neither, it writes the date at `medium` and the time at `short`. A field the value lacks is an error at the option, ``en: `hour` names a time of day, and `$day` is a `Date`, which has none``, and so are styles beside fields. None of these selects: ``en: `:date` writes a calendar value and selects nothing``, whose help points to `:nomi:weekday`.
-- `:nomi:list` writes the list as `String.join_list` does in the locale, and selects by its length as a plural selector of an `Int` does.
-- `:nomi:weekday` only selects, by the date's day of the week. Its keys are `monday` through `sunday`, and a selector that names one day needs all seven. A placeholder that writes it is ``en: `:nomi:weekday` selects by the day of the week and writes nothing``.
+- A field the value lacks is an error at the option, ``en: `hour` names a time of day, and `$day` is a `Date`, which has none``, and so are styles beside fields. `:date`, `:time` and `:datetime` select nothing: ``en: `:date` writes a calendar value and selects nothing``, whose help points to `:nomi:weekday`.
+- `:nomi:weekday` only selects. A selector that names one day needs all seven, and a placeholder that writes it is ``en: `:nomi:weekday` selects by the day of the week and writes nothing``.
 - A placeholder with no function, `{$name}`, writes its value with `Localize`, so its type must implement `Localize` (`Int`, `Float`, `Decimal`, `String` and `Message` do).
 - An enum selected or written with `:string` reads as its variant's name (`Shipped`), whatever its `Debug` says.
 - `:offset` and `:unit` are each `` `:offset` is not supported yet ``.
@@ -7389,8 +7265,6 @@ Each check is an error at the declaration, in its text, or in the catalog entry 
 8. **MF2 validity**, including MF2's required variant whose keys are all `*`, kept even where the other arms cover every value, so catalogs stay valid for other MF2 tools.
 9. **Agreement.** Every noun has a translation in every listed locale, as a message does, with its `source` and no `text`. Its entry has a `gender` exactly when the language's nouns have one, and it is one CLDR lists (``pl: `masculine` is not a gender in Polish``). Every other key is a case of the language (``pl: `genetive` is not a case in Polish, nor a key of a noun's entry``), the `nominative` is present, and each form has the plural arms the locale needs. A `case=` option names a case of the language (``en: `genitive` is not a case in English``). Over the whole program, every noun has each form some message in the locale asks for (``pl: `laptop` has no `genitive` form, which `sold_out` asks for``, at the noun's entry), and each gender selector has an arm for every gender some noun has there, naming the noun (``pl: `has_shipped` has no `personal` arm; the noun `staff.courier` is personal in Polish``). A gender selector in a language with no genders is ``en: English nouns have no grammatical gender, so `has_shipped` cannot select on `$product`'s``.
 
-`nomi messages accept <locale> <message>` records a message's current text as a translation's `source` once the translation says what it says.
-
 ## 19. Host declarations and Go bindings
 
 ### Host and foreign declarations
@@ -7413,7 +7287,7 @@ host fn abs(n: Int) -> Int
 
 #### `host` declarations and embedders
 
-A Go program that embeds Nomi answers the `host fn`s its Nomi program declares from a host table passed to `vmhost.Load` (`vmhost.WithHosts`).
+A Go program that embeds Nomi answers the `host fn`s its Nomi program declares from a host table it passes in ([implementation notes](implementation-notes.md#embedding) cover the Go API).
 
 - A plain `host type` in such a program is an opaque handle. The table's functions create and read its values; Nomi code passes them around and stores them. The type needs no registration.
 - A table answers each function by its declaration's key: its name in the entry file, `module.name` in another file.

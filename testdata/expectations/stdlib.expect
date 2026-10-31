@@ -483,64 +483,64 @@ T
 C iter
 E 0
 N 57
-H bafab8ccf87d920eec56b2f7893fa789bcd46c0620ce9bb2794554b8a6872e82
-T ok <root>/std/iter.nomi :: impl / loop //! test lines 257-276
-T ok <root>/std/iter.nomi :: impl / reduce //! test lines 303-306
-T ok <root>/std/iter.nomi :: impl / scan //! test lines 322-326
-T ok <root>/std/iter.nomi :: impl / map_reduce //! test lines 342-356
-T ok <root>/std/iter.nomi :: impl / find //! test lines 362-363
-T ok <root>/std/iter.nomi :: impl / find_map //! test lines 380-387
-T ok <root>/std/iter.nomi :: impl / try_reduce //! test lines 405-439
-T ok <root>/std/iter.nomi :: impl / find_index //! test lines 464-466
-T ok <root>/std/iter.nomi :: impl / sort_with //! test line 484
-T ok <root>/std/iter.nomi :: impl / sort //! test lines 494-495
-T ok <root>/std/iter.nomi :: impl / sort_by //! test lines 513-514
-T ok <root>/std/iter.nomi :: impl / each //! test lines 528-530
-T ok <root>/std/iter.nomi :: impl / any //! test lines 541-542
-T ok <root>/std/iter.nomi :: impl / contains //! test lines 559-561
-T ok <root>/std/iter.nomi :: impl / all //! test lines 576-577
-T ok <root>/std/iter.nomi :: impl / is_empty //! test lines 591-592
-T ok <root>/std/iter.nomi :: impl / first //! test lines 603-604
-T ok <root>/std/iter.nomi :: impl / last //! test lines 613-614
-T ok <root>/std/iter.nomi :: impl / get //! test lines 623-625
-T ok <root>/std/iter.nomi :: impl / partition //! test line 649
-T ok <root>/std/iter.nomi :: impl / group_by //! test line 669
-T ok <root>/std/iter.nomi :: impl / frequencies //! test lines 686-691
-T ok <root>/std/iter.nomi :: impl / to_list //! test line 705
-T ok <root>/std/iter.nomi :: impl / to_vector //! test lines 714-726
-T ok <root>/std/iter.nomi :: impl / to_set //! test lines 733-734
-T ok <root>/std/iter.nomi :: impl / with_index //! test line 752
-T ok <root>/std/iter.nomi :: impl / take //! test lines 763-766
-T ok <root>/std/iter.nomi :: impl / cycle //! test lines 777-784
-T ok <root>/std/iter.nomi :: impl / concat //! test lines 793-794
-T ok <root>/std/iter.nomi :: impl / intersperse //! test lines 815-820
-T ok <root>/std/iter.nomi :: impl / zip //! test lines 837-839
-T ok <root>/std/iter.nomi :: impl / take_while //! test lines 855-859
-T ok <root>/std/iter.nomi :: impl / map //! test line 868
-T ok <root>/std/iter.nomi :: impl / filter //! test lines 884-885
-T ok <root>/std/iter.nomi :: impl / reject //! test lines 896-897
-T ok <root>/std/iter.nomi :: impl / drop //! test line 905
-T ok <root>/std/iter.nomi :: impl / drop_while //! test line 913
-T ok <root>/std/iter.nomi :: impl / flat_map //! test lines 921-924
-T ok <root>/std/iter.nomi :: impl / chunks //! test line 933
-T ok <root>/std/iter.nomi :: impl / windows //! test lines 945-956
-T ok <root>/std/iter.nomi :: impl / chunk_by //! test lines 971-976
-T ok <root>/std/iter.nomi :: impl / permutations //! test lines 990-1000
-T ok <root>/std/iter.nomi :: impl / combinations //! test lines 1013-1023
-T ok <root>/std/iter.nomi :: impl / from //! test lines 1037-1038
-T ok <root>/std/iter.nomi :: impl / repeat //! test lines 1046-1047
-T ok <root>/std/iter.nomi :: impl / iterate //! test lines 1064-1078
-T ok <root>/std/iter.nomi :: impl / to_map //! test line 1087
-T ok <root>/std/iter.nomi :: impl / flatten //! test line 1096
-T ok <root>/std/iter.nomi :: impl / transpose //! test lines 1108-1112
-T ok <root>/std/iter.nomi :: impl / reverse //! test line 1129
-T ok <root>/std/iter.nomi :: impl / count //! test lines 1146-1147
-T ok <root>/std/iter.nomi :: impl / min //! test lines 1159-1161
-T ok <root>/std/iter.nomi :: impl / max //! test lines 1175-1177
-T ok <root>/std/iter.nomi :: impl / min_by //! test lines 1192-1193
-T ok <root>/std/iter.nomi :: impl / max_by //! test lines 1212-1213
-T ok <root>/std/iter.nomi :: impl / sum //! test lines 1238-1244
-T ok <root>/std/iter.nomi :: impl / product //! test lines 1259-1264
+H f6133ca139903f7428d90be489548c1fa3a51ffed8d74cbfa31758754e4e835b
+T ok <root>/std/iter.nomi :: impl / loop //! test lines 295-314
+T ok <root>/std/iter.nomi :: impl / reduce //! test lines 341-344
+T ok <root>/std/iter.nomi :: impl / scan //! test lines 360-364
+T ok <root>/std/iter.nomi :: impl / map_reduce //! test lines 380-394
+T ok <root>/std/iter.nomi :: impl / find //! test lines 400-401
+T ok <root>/std/iter.nomi :: impl / find_map //! test lines 418-425
+T ok <root>/std/iter.nomi :: impl / try_reduce //! test lines 443-477
+T ok <root>/std/iter.nomi :: impl / find_index //! test lines 502-504
+T ok <root>/std/iter.nomi :: impl / sort_with //! test line 522
+T ok <root>/std/iter.nomi :: impl / sort //! test lines 532-533
+T ok <root>/std/iter.nomi :: impl / sort_by //! test lines 551-552
+T ok <root>/std/iter.nomi :: impl / each //! test lines 566-568
+T ok <root>/std/iter.nomi :: impl / any //! test lines 579-580
+T ok <root>/std/iter.nomi :: impl / contains //! test lines 597-599
+T ok <root>/std/iter.nomi :: impl / all //! test lines 614-615
+T ok <root>/std/iter.nomi :: impl / is_empty //! test lines 629-630
+T ok <root>/std/iter.nomi :: impl / first //! test lines 641-642
+T ok <root>/std/iter.nomi :: impl / last //! test lines 651-652
+T ok <root>/std/iter.nomi :: impl / get //! test lines 661-663
+T ok <root>/std/iter.nomi :: impl / partition //! test line 687
+T ok <root>/std/iter.nomi :: impl / group_by //! test line 707
+T ok <root>/std/iter.nomi :: impl / frequencies //! test lines 724-729
+T ok <root>/std/iter.nomi :: impl / to_list //! test line 743
+T ok <root>/std/iter.nomi :: impl / to_vector //! test lines 752-764
+T ok <root>/std/iter.nomi :: impl / to_set //! test lines 771-772
+T ok <root>/std/iter.nomi :: impl / with_index //! test line 790
+T ok <root>/std/iter.nomi :: impl / take //! test lines 801-804
+T ok <root>/std/iter.nomi :: impl / cycle //! test lines 815-822
+T ok <root>/std/iter.nomi :: impl / concat //! test lines 831-832
+T ok <root>/std/iter.nomi :: impl / intersperse //! test lines 853-858
+T ok <root>/std/iter.nomi :: impl / zip //! test lines 875-877
+T ok <root>/std/iter.nomi :: impl / take_while //! test lines 893-897
+T ok <root>/std/iter.nomi :: impl / map //! test line 906
+T ok <root>/std/iter.nomi :: impl / filter //! test lines 922-923
+T ok <root>/std/iter.nomi :: impl / reject //! test lines 934-935
+T ok <root>/std/iter.nomi :: impl / drop //! test line 943
+T ok <root>/std/iter.nomi :: impl / drop_while //! test line 951
+T ok <root>/std/iter.nomi :: impl / flat_map //! test lines 959-962
+T ok <root>/std/iter.nomi :: impl / chunks //! test line 971
+T ok <root>/std/iter.nomi :: impl / windows //! test lines 983-994
+T ok <root>/std/iter.nomi :: impl / chunk_by //! test lines 1009-1014
+T ok <root>/std/iter.nomi :: impl / permutations //! test lines 1028-1038
+T ok <root>/std/iter.nomi :: impl / combinations //! test lines 1051-1061
+T ok <root>/std/iter.nomi :: impl / from //! test lines 1075-1076
+T ok <root>/std/iter.nomi :: impl / repeat //! test lines 1084-1085
+T ok <root>/std/iter.nomi :: impl / iterate //! test lines 1102-1116
+T ok <root>/std/iter.nomi :: impl / to_map //! test line 1125
+T ok <root>/std/iter.nomi :: impl / flatten //! test line 1134
+T ok <root>/std/iter.nomi :: impl / transpose //! test lines 1146-1150
+T ok <root>/std/iter.nomi :: impl / reverse //! test line 1167
+T ok <root>/std/iter.nomi :: impl / count //! test lines 1184-1185
+T ok <root>/std/iter.nomi :: impl / min //! test lines 1197-1199
+T ok <root>/std/iter.nomi :: impl / max //! test lines 1213-1215
+T ok <root>/std/iter.nomi :: impl / min_by //! test lines 1230-1231
+T ok <root>/std/iter.nomi :: impl / max_by //! test lines 1250-1251
+T ok <root>/std/iter.nomi :: impl / sum //! test lines 1276-1282
+T ok <root>/std/iter.nomi :: impl / product //! test lines 1297-1302
 T test result: ok. 57 passed, 0 failed
 T
 C json
@@ -648,9 +648,9 @@ T
 C message
 E 0
 N 2
-H 8a33654da189d089f4a85887b487e9032d73e145cf17d7b75a3e460b20343bd2
-T ok <root>/std/message.nomi :: integer //! test lines 544-545
-T ok <root>/std/message.nomi :: list //! test line 597
+H 993d562d6dffbb947c9bba26702881dc5a652bc480a9fb5161fd130e98c3b8e0
+T ok <root>/std/message.nomi :: integer //! test lines 569-570
+T ok <root>/std/message.nomi :: list //! test line 622
 T test result: ok. 2 passed, 0 failed
 T
 C message_format

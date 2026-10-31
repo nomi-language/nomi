@@ -553,6 +553,26 @@ FAIL a_test.nomi :: fails
     assert False
 ```
 
+### Line diffs
+
+When `assert a == b` fails, both operands are Strings and at least one holds a line break, the report shows a line diff in place of their two rows. The left operand is the actual value and the right the expected, so the value under test goes on the left. Each row is a marker, `│`, then the line as it is: `-` marks a line only the expected side has, `+` a line only the actual side has, and a blank marker a line both have. When the expected side is a `"""` literal in the file, each of its lines carries its line number in the file; a line only the actual side has carries no number. The assertion line shows that literal collapsed, `""" lines 8-10 """`, or `""" ... """` when its lines are not numbered (an interpolated value with a line break changed their count). A changed empty line reads `(empty line)`. More than three unchanged lines away from a change collapse to `... N lines match ...`. A changed line that ends in whitespace ends in `$` (a trailing tab reads `\t`), a carriage return reads `\r`, and when only one side ends in a newline the other's last line is followed by `\ no newline at end`. A report with a line diff has no `values:` row for a String equal to either side, line for line, with trailing whitespace and final newlines set aside; when no row is left, the `values:` heading goes too.
+
+```text
+  line 7: assertion failed
+    assert output == """ lines 8-10 """
+    expected """ ... """ (-) and actual output (+) differ
+
+         8   │ balance?
+         9 - │ Your balance: 500
+        10 - │ bye
+             │ \ no newline at end
+           + │ Your balance is 500
+           + │ bye  $
+             │ ($ ends a line that ends in whitespace)
+```
+
+A failed `refute a == b` or `assert a != b` means the two were equal, so it has no diff. An `Assertable` whose `AssertionDetails` sets `actual` and `expected` to different values gets a line diff of the two in place of its `actual:` row.
+
 ### JSON Lines
 
 `nomi test --format json` reports as JSON Lines on stdout instead of text
