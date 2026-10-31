@@ -114,6 +114,100 @@ fn main() {
 }
 `,
 	},
+	{
+		name: "gapDeferAsTheLastStatementOfABody",
+		fix: "builder: a `defer` that is the last statement of a function body or an `if` branch is " +
+			"lowered as a value (declineReason on the Defer node) instead of as a statement whose block " +
+			"then ends; inside a bare `{ }` block, or with a statement after it, it lowers",
+		reason: "a Defer",
+		noSkip: true,
+		src: `import std/io
+
+fn main() {
+    if True {
+        defer io.print("x")
+    }
+}
+`,
+	},
+	{
+		name: "gapDeferInAConcurrentBody",
+		fix: "builder: the checker treats a `concurrent { }` body as a block for `defer`, and the " +
+			"builder registers defers only in the own statements of a body, a block or a loop callback",
+		reason: "a defer outside the own statements of a body, a block or a loop callback",
+		src: `import std/io
+
+fn main() {
+    concurrent {
+        defer io.print("x")
+        io.print("y")
+    }
+}
+`,
+	},
+	{
+		name: "gapDerivedEquatableOverAFunctionField",
+		fix: "checker: `derive Equatable` on a struct with a function-typed field passes, and the " +
+			"derived `W.equal` calls `Equatable.equal` on the function field, which has no impl; " +
+			"the derive should be refused at the field as it is for other non-Equatable fields",
+		reason: "qualified call, Type.method: Equatable.equal",
+		noSkip: true,
+		src: `struct W {
+    f: (Int) -> Int
+}
+
+derive Equatable for W
+
+fn main() {
+    a = #W{f: fn x -> x}
+    dbg a == a
+}
+`,
+	},
+	{
+		name: "gapDottedDistinctParameterPattern",
+		fix: "builder: a parameter that destructures a dotted distinct type " +
+			"(`fn f(Civil.Days(n))`) declines at its call; destructuring the same value in the body " +
+			"lowers",
+		reason: "a direct call's operand: days_value",
+		src: `struct Civil {}
+
+type Civil.Days Int
+
+fn days_value(Civil.Days(n)) -> Int {
+    n
+}
+
+fn main() {
+    dbg days_value(Civil.Days(3))
+}
+`,
+	},
+	{
+		name: "gapCovariantTypeArgumentToAnInterface",
+		fix: "checker or builder: the checker accepts `Maybe<Int>` where `Maybe<Display>` is " +
+			"expected (and `List<Int>` for `List<Display>`), which the spec's assignability rule " +
+			"refuses (an open design question, docs/spec.md §5 Assignability); the builder then has " +
+			"no Display box for the payload",
+		reason: "stdlib instance maybe.Maybe.inspect<Display>",
+		src: `fn main() {
+    x: Maybe<Int> = Some(1)
+    y: Maybe<Display> = x
+    dbg y
+}
+`,
+	},
+	{
+		name: "gapContextStructLiteral",
+		fix: "checker: `#Context{}` builds a std/context `Context` outside `Context.root()` and " +
+			"`Context.with_*`; the checker should refuse the literal as it refuses one of an opaque type",
+		reason: "a struct literal: Context",
+		src: `fn main() {
+    c = #Context{}
+    dbg c
+}
+`,
+	},
 }
 
 // knownGapFor is the known gap every one of reasons matches, or nil.
