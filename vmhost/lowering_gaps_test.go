@@ -42,54 +42,6 @@ type loweringGap struct {
 
 var knownLoweringGaps = []loweringGap{
 	{
-		name: "gapStdInterfaceImplBesideALocalInterfaceOfItsName",
-		fix: "builder: in a file that declares its own interface of a std interface's name, an " +
-			"`impl calendar.DateParts for Q` block resolves its interface by the bare name " +
-			"(resolveImplDef, ifaceHeaderName), which is the file's own interface, so its functions " +
-			"that interface does not declare make it unlowerable (\"impl function not declared on the " +
-			"interface\") and `calendar.DateParts.year(q)` finds no impl to call",
-		reason: "qualified call with a 3-segment qualifier",
-		noSkip: true,
-		src: `import {
-    std/calendar
-    std/io
-}
-
-interface DateParts {
-    fn year(value: self) -> Int
-}
-
-struct Q {
-    y: Int
-}
-
-impl DateParts for Q {
-    fn year(q: Q) -> Int {
-        q.y + 1000
-    }
-}
-
-impl calendar.DateParts for Q {
-    fn year(q: Q) -> Int {
-        q.y
-    }
-
-    fn month(q: Q) -> Int {
-        q.y
-    }
-
-    fn day(q: Q) -> Int {
-        q.y
-    }
-}
-
-fn main() {
-    io.print(Int.to_string(calendar.DateParts.year(#Q{y: 7})))
-    io.print(Int.to_string(DateParts.year(#Q{y: 7})))
-}
-`,
-	},
-	{
 		name: "gapStdGenericInterfaceExistential",
 		fix: "builder: a value held as an instantiation of a std generic interface (`Contains<Int>`) " +
 			"has no kind: ifaceInstTypeOf instantiates only a program interface's template, and std's " +
