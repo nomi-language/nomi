@@ -11,7 +11,7 @@ import (
 	"github.com/nomi-language/nomi/std"
 )
 
-// Tests for derive's field-type requirements (spec §38.1): field/payload/inner type bound
+// Tests for derive's field-type requirements (spec §12 *`derive` — Compile-time impl synthesis*): field/payload/inner type bound
 // checking at the `derive Iface for T` declaration. These need stdlib loaded so the
 // check can see Int/String/Bool/etc.'s impls; without stdlib the check is
 // a no-op (it can't tell missing-from-table from genuinely-unimplemented).
@@ -95,7 +95,7 @@ func errMsgs(errs []analysis.TypeError) string {
 	return strings.Join(msgs, "\n  ")
 }
 
-// TestDeriveEquatableOnFieldWithoutImplErrors pins spec §38.1's field-type requirement: a
+// TestDeriveEquatableOnFieldWithoutImplErrors pins spec §12 *`derive` — Compile-time impl synthesis*'s field-type requirement: a
 // `@derive Equatable struct Wrapper { id: User }` where `User` has no
 // Equatable impl errors at the derive declaration, naming the field and the
 // missing interface. Without this check the failure surfaces deep in

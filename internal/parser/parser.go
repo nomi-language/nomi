@@ -3017,7 +3017,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 
 	case token.IDENT:
 		// Contextual keyword: `concurrent { ... }` is the structured-
-		// concurrency scope from spec §20. We can't reserve
+		// concurrency scope from spec §16. We can't reserve
 		// `concurrent` as a hard keyword in the lexer because the stdlib
 		// `import std/tasks.{Task, spawn, await}` line — and any
 		// user `import std/tasks.{...}` — relies on `concurrent`
@@ -4024,7 +4024,7 @@ func (p *Parser) parseDefer() (ast.Node, error) {
 }
 
 // parseConcurrentBlock parses `concurrent { body }` — the structured
-// concurrency scope from spec §20. Called from the IDENT
+// concurrency scope from spec §16. Called from the IDENT
 // branch of parsePrimary after the caller has confirmed the current
 // token's lexeme is `concurrent` and the next token is `{`; this
 // function consumes the contextual keyword and the body. Body parsing
@@ -6455,7 +6455,7 @@ func (p *Parser) parseFuncTypeAnnotation() (_ ast.TypeExpr, grouped bool, _ erro
 // both); run-on fields like `#{a: Int b: Int}` are rejected. Trailing
 // commas are permitted. Empty `%[]` is permitted.
 //
-// Spec §7: "Anonymous structs are structurally typed — the type is its
+// Spec §4: "Anonymous structs are structurally typed — the type is its
 // shape." Two anon struct types unify iff they have the same field names
 // in the same order with the same field types (see TypesEqual on
 // *analysis.AnonStructType).
@@ -9090,7 +9090,7 @@ func (p *Parser) parseInterfaceDef(public bool) (ast.Node, error) {
 			// Plain `fn` — a contract member: signature-only = required
 			// method; with a body = final default method. `pub fn` /
 			// `host fn` below are the inherent-item forms. This is the
-			// permanent four-way classification (spec §13).
+			// permanent four-way classification (spec §12).
 			method, err := p.parseInterfaceMethod()
 			if err != nil {
 				return nil, err

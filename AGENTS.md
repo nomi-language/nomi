@@ -525,13 +525,18 @@ prune: after renaming or removing a stdlib module, delete its old reference
 page.
 
 The Specification section (`src/content/docs/spec/`, gitignored) is generated
-from `docs/spec.md`, one page per numbered section named after its heading
-(`## 13. Interfaces` is `/spec/interfaces/`), by `go run ./cmd/nomi-docgen
+from `docs/spec.md`, one page per numbered chapter named after its heading
+(`## 12. Interfaces, implementations and derive` is
+`/spec/interfaces-implementations-and-derive/`), by `go run ./cmd/nomi-docgen
 -spec docs/spec.md tour/src/content/docs/spec`, which
 `scripts/build-tour-wasm.sh` runs. Edit the spec, never the pages. A `§N`
 or `§N *Heading*` reference becomes a link, and `TestSpecReferencesResolve`
-(`cmd/nomi-docgen`) fails on one that names no section, heading or bold
-lead-in there.
+(`cmd/nomi-docgen`) fails on one that names no chapter, heading or bold
+lead-in there. Chapters are numbered and their sections are not, so a
+citation names a heading (`§7 *Captures*`). Outside the spec, every `spec §N`
+and `§N *Heading*` citation in `docs/*.md` and in Go and Nomi comments is
+held to the spec by `internal/docscheck`'s `TestSpecCitations_*`, so a
+renumbered or retitled spec fails there until its citations move.
 
 The Writing Nomi section (`src/content/docs/writing/`, gitignored) is
 generated from `docs/style.md`, one page per `## Topic` with its numbered
@@ -609,6 +614,8 @@ Rules enforced by something in the repository:
   Go files, and any tracked go.mod whose `go` line differs from the root
   go.mod's (it shells out to `git`, so it needs a git checkout). Bump every
   go.mod together.
+  It also fails on a spec citation outside the spec that names no chapter,
+  or a heading its chapter lacks.
 - `TestScriptsNameGoPackagesThatExist` and `TestScriptsAreExecutable` hold
   `scripts/` to the tree.
 - `internal/ffirun`'s cache refuses the real user cache under `go test`; set

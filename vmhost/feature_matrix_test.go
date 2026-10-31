@@ -1044,7 +1044,7 @@ func mxExpectedRejection(c mxCell) (want, why, skip string) {
 		// A tagExpects feature where its position expects nothing. A
 		// generic call or a constructor that a later position gives a type
 		// sometimes hands it on (a generic call's own expected type fixes
-		// its parameter, §2) and sometimes not, which the matrix does not
+		// its parameter, §6 *Bindings*) and sometimes not, which the matrix does not
 		// pin: the pairs check each side.
 		if mxLaterGives(c, i+1) {
 			return "", "", "a " + c.f.name + " in `" + w.name + "` inside a context that gives its type"

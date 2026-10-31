@@ -738,7 +738,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		}
 	}
 
-	// Sweep B-bounds: the derive field/payload bound check (spec §38.1,
+	// Sweep B-bounds: the derive field/payload bound check (spec §12,
 	// *Field-type requirements*). Runs
 	// after Sweep B-ann so every file's own Impls is fully
 	// populated, and AFTER the project impl index has been built

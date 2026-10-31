@@ -4058,7 +4058,7 @@ T user:bob
 T anonymous
 T 42
 T
-C internal/irbuild/testdata/case_embeds.nomi@68f10fc01153dfb0
+C internal/irbuild/testdata/case_embeds.nomi@0f5a49161553a2b3
 E 0
 N 0
 H 6d5675b74f074dbbe13288d75c8572078b63cbeae1c101c65c4fc7ee7abc275e
@@ -4201,7 +4201,7 @@ T     assert Ok(_) = testing.check(find_name(2))
 T     actual: Err(#AssertionFailure{actual: Some("None"), binding: None, details: [], expression: "find_name(2)", keyword: "check", line: 34, reason: "check failed", subtests: [], values: []})
 T test result: FAILED. 1 passed, 1 failed
 T
-C internal/irbuild/testdata/closures.nomi@ce78191c769f89e5
+C internal/irbuild/testdata/closures.nomi@ecfdf944c921cfe0
 E 0
 N 0
 H 25d012262fac8b5938000c78ab41c841718527771532ed4ac2f5f82ee20ce422
@@ -4562,7 +4562,7 @@ T       m
 T         = Meters(7)
 T test result: FAILED. 1 passed, 6 failed
 T
-C internal/irbuild/testdata/debug_embeds.nomi@697eb0d9f531ea4c
+C internal/irbuild/testdata/debug_embeds.nomi@6600e0fbd5ae33e0
 E 1
 N 0
 H eedbd531a35f81e7d4d9f99933f2adaa0e00d4e0a2872078215067d82a49f3d9
@@ -6034,7 +6034,7 @@ T True
 T False
 T True
 T
-C internal/irbuild/testdata/lambda_defaults.nomi@0e9405c60e709ff6
+C internal/irbuild/testdata/lambda_defaults.nomi@85305d2891dade90
 E 0
 N 0
 H 975c064449e1607fb8ca19bdb6a5cd2841b7bacd932d9e6dcd8753931d68528f
@@ -6063,7 +6063,7 @@ T unread: 3
 T unread: [2, 4]
 T unread: 103
 T
-C internal/irbuild/testdata/lambda_destructure.nomi@edc3f6808331b86a
+C internal/irbuild/testdata/lambda_destructure.nomi@d5def3f7b37cb4fa
 E 0
 N 0
 H f4889ca71318254e95371aa7d9921d4427ba29c7a1fb55a77a65f824c2feadd9
@@ -6129,7 +6129,7 @@ T Less
 T T
 T T
 T
-C internal/irbuild/testdata/list_embeds.nomi@48f28023c8fed914
+C internal/irbuild/testdata/list_embeds.nomi@18d7a471cb4ab0d2
 E 0
 N 0
 H d025419582c7d590669cbafca1fc9958c75311a95f55cf0c99e819d55a0fa348
@@ -6480,7 +6480,7 @@ T chained = 30
 T total = 19
 T widened = 0
 T
-C internal/irbuild/testdata/nested_fn.nomi@410f55afe90660f0
+C internal/irbuild/testdata/nested_fn.nomi@55e8dc706fb7c977
 E 0
 N 0
 H 854e8c229fe9801a0407c7e19d5faa133586fdcbead06c874856ed97bc16d749

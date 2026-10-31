@@ -148,7 +148,7 @@ type checker struct {
 	// boundary's result and bind its error side.
 	//
 	// It carries the operand's FLAVOUR and not only its error type, because
-	// spec §9's boundary rule has three clauses and two of them are about the
+	// spec §11's boundary rule has three clauses and two of them are about the
 	// flavour: a `?` on a `Maybe` contributes no error type at all, so an
 	// error-type-only accumulator cannot see a `Maybe` propagating out of a
 	// boundary that produces neither a `Maybe` nor anything else.
@@ -1547,7 +1547,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 }
 
 // fileLevelStatement reports a statement written at file level. A file holds
-// declarations, and the only value it binds is a `once` (spec §2); code runs
+// declarations, and the only value it binds is a `once` (spec §6 *Bindings*); code runs
 // inside a function. The parser accepts statements at file level because the
 // REPL reads its inputs as files, so the rule is the checker's.
 func (c *checker) fileLevelStatement(n ast.Node) {
@@ -1753,7 +1753,7 @@ func (c *checker) checkForeignTypeBinding(n *ast.ExternType) {
 }
 
 // checkVisibilityConsistency walks public top-level declarations and reports
-// any reference to a private (file-local, non-`pub`) type. Spec §3:
+// any reference to a private (file-local, non-`pub`) type. Spec §14 *Visibility*:
 // public functions/structs/enums/interfaces/aliases must not expose private
 // types. Primitive types, stdlib types, and types imported from other
 // modules are by definition public — only locally-declared
@@ -1818,7 +1818,7 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 			}
 			// Opaque types may have private internals — outside callers
 			// can't reach the representation, so private wrapped types
-			// don't leak. See §3 Visibility Consistency relaxation.
+			// don't leak. See §14 *Visibility Consistency* relaxation.
 			if c.symbolIsOpaque(n.Name) {
 				continue
 			}
@@ -2034,7 +2034,7 @@ func (c *checker) checkPublicTypeExpr(te ast.TypeExpr, context string) {
 	}
 }
 
-// checkNamingConventions enforces spec §4: types and enum variants are
+// checkNamingConventions enforces spec §2 *Naming Conventions*: types and enum variants are
 // PascalCase; modules, functions, struct fields, parameters, bindings, and
 // constants are snake_case; type parameters are PascalCase. Walks top-level
 // decls. Binding-level names that only exist inside function bodies
@@ -3165,7 +3165,7 @@ func (c *checker) checkBlockStmts(block *ast.Block) Type {
 // checkStmtUnexpected checks a statement before a block's tail. The type
 // the block's position expects is its tail's, so it reaches no statement
 // before the tail: `b = .Circle(2.0)` there is a binding that must be
-// locally determined (§2) whatever the block's position expects, as it is in
+// locally determined (§5 *Locally-determined bindings and turbofish*) whatever the block's position expects, as it is in
 // a function body.
 func (c *checker) checkStmtUnexpected(stmt ast.Node) Type {
 	prevAt, prevEnum := c.expectedAt, c.expectedEnum
@@ -3364,7 +3364,7 @@ func exprStartLineCol(n ast.Node) (int, int) {
 }
 
 // checkConcurrentBlock type-checks `concurrent { body }` — the
-// structured-concurrency scope from spec §20. Semantically it's a
+// structured-concurrency scope from spec §16. Semantically it's a
 // lambda-shaped value: the body is a fresh expression scope whose
 // last statement supplies the block's type, and `return`/`?`
 // unwind to the block boundary (not the enclosing fn). The runtime
@@ -3453,7 +3453,7 @@ func (c *checker) checkBoundaryBody(body *ast.Block, expected Type, line, col in
 	// A callback body that produces no value, one that only `continue`s,
 	// still has the result its callee declares, so its `?` sites must fit
 	// that: a `?` in an `Iter.each` callback ending in `continue` has a
-	// Unit result to propagate into, which spec §9 rejects.
+	// Unit result to propagate into, which spec §11 rejects.
 	if bodyTy != nil && resolveTypeVar(bodyTy) == Type(TypeInfallible) &&
 		c.returnTy != nil && !ContainsTypeParam(c.returnTy) && !containsTypeVar(c.returnTy) {
 		c.resolveBoundaryErr(c.returnTy, acc, line, col)
@@ -3494,7 +3494,7 @@ type boundaryReturn struct {
 	ty        Type
 	line, col int
 	// isBreak marks an iteration callback's `break value`, which is
-	// `return value` then stop (spec §12), so it joins the result as a
+	// `return value` then stop (spec §13), so it joins the result as a
 	// return does.
 	isBreak bool
 }
@@ -3542,7 +3542,7 @@ func (c *checker) recordBoundaryReturn(n *ast.Return, ty Type) {
 	}
 }
 
-// resolveBoundaryErr applies spec §9's boundary rule to a boundary that
+// resolveBoundaryErr applies spec §11's boundary rule to a boundary that
 // INFERS its own result, which is the half checkTryBoundary cannot answer: a
 // `concurrent` block and a lambda declare no result type, so the rule is
 // checked against the result the body produced.
@@ -8032,7 +8032,7 @@ func (c *checker) checkOpaqueEnumVariantCall(n *ast.Call, fnTy Type) {
 // checkOpaqueConstructor reports an error if `dt` is an opaque distinct
 // type whose owning module differs from the current file. The
 // construction surface (the type name as a callable) is private to the
-// defining module (spec §15, *Opaque distinct types*).
+// defining module (spec §4, *Opaque distinct types*).
 //
 // Both unqualified (`PositiveInt(5)` — *ast.TypeIdent) and
 // module-qualified (`positive_int.PositiveInt(5)` — *ast.FieldAccess
@@ -10019,7 +10019,7 @@ func blockTailNeedsExpectedType(b *ast.Block) bool {
 // argsTakeExpectedType reports whether an argument is one more shape whose
 // type its slot's expected type decides, beyond needsExpectedType's: a
 // function named as a value, which a generic one needs to be instantiated
-// (§5, `Some(Display.to_string)` under a Maybe<(Int) -> String>), and a
+// (§7, `Some(Display.to_string)` under a Maybe<(Int) -> String>), and a
 // collection literal of several items, each of which widens to the expected
 // element type on its own (`Some([1, "a"])` under a Maybe<List<Display>>), a map literal of
 // several entries among them.
@@ -11994,7 +11994,7 @@ func formatTypeForError(t Type) string {
 
 // flatVariantCallType is the function type a flat call of a tuple-payload
 // variant is checked against: `Shape.Segment(1, 2)` for a variant over
-// `#(Int, Int)` is a call form of its one tuple (spec §8), so the call is
+// `#(Int, Int)` is a call form of its one tuple (spec §4 *Enums (Algebraic Data Types)*), so the call is
 // checked as one to `(Int, Int) -> Shape`, each element an argument. The
 // generic constructor's flattened type keeps its type parameters, so
 // `Two.Both(1, "x")` solves them from the elements by the same inference a
@@ -12673,7 +12673,7 @@ func refutableBindingMessage(t Type) string {
 }
 
 // mapBindingHint is the help on a map pattern bound with no `else`: whether
-// a key is present is data, so the pattern can fail (spec §17, *Traps, `Maybe`
+// a key is present is data, so the pattern can fail (spec §11, *Traps, `Maybe`
 // and `Result`).
 const mapBindingHint = "a map pattern does not match a map that lacks one of its keys. " +
 	"Handle a missing key with `else { ... }`, or read one key with `Map.get`, which returns a `Maybe`"
@@ -12927,7 +12927,7 @@ func (c *checker) checkDistinctDestructure(n *ast.DistinctDestructure) Type {
 }
 
 // checkSingleVariantDestructure checks `E.V(x) = value` over an enum with one
-// variant. The pattern is irrefutable, as it is as a parameter (§5), and x
+// variant. The pattern is irrefutable, as it is as a parameter (§7), and x
 // binds the variant's payload as a `case` arm's `E.V(x)` would: the payload
 // value, or the record of a struct-shaped variant's fields.
 func (c *checker) checkSingleVariantDestructure(n *ast.DistinctDestructure, et *EnumType) {
@@ -13359,7 +13359,7 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 				return sym.Type
 			}
 		}
-		// Spec §13, *Function Name Collisions*: a method name a type implements under two interfaces can't be
+		// Spec §12, *Function Name Collisions*: a method name a type implements under two interfaces can't be
 		// disambiguated by the type qualifier — interface-qualification is
 		// required. (The type's own impl methods collapse into one TypeMethods
 		// slot, so the count must come from the interface set, not the slot.)
@@ -13394,7 +13394,7 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 				return sym.Type
 			}
 		}
-		// Spec §13, default implementations: a method the type doesn't write itself but inherits as a
+		// Spec §12, default implementations: a method the type doesn't write itself but inherits as a
 		// default from the single interface that declares it is reachable
 		// type-qualified, typed from that interface's signature. The
 		// reference names the interface's method, as `Pairs.second` does,
@@ -14143,7 +14143,7 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 	return et.TypeArgs[0]
 }
 
-// checkTryBoundary enforces spec §9's boundary rule at a `?` site whose
+// checkTryBoundary enforces spec §11's boundary rule at a `?` site whose
 // boundary is a `fn` with a DECLARED result type: the propagated value must
 // inhabit that declaration. Three ways it can fail, all reported here and all
 // naming both sides:
@@ -14154,7 +14154,7 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 //     function, or the reverse;
 //  3. both are `Result`s and the ERROR TYPES differ.
 //
-// (1) and (2) are spec §9's stated rule ("the nearest function boundary's
+// (1) and (2) are spec §11's stated rule ("the nearest function boundary's
 // return type must match"); (3) is the soundness rule. Without it,
 // `Json.decode(s)?` inside `fn f(s: String) -> Result<Int, String>` would be
 // accepted, and the Err path would carry a `Json.DecodeError` out of a
@@ -14165,7 +14165,7 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 // Equality is required rather than convertibility. Nomi has no
 // error-conversion story at the `?` boundary (Rust's `From`/`?` is the
 // obvious prior art and is a separate feature with its own design questions),
-// and the language already answers this: spec §9 gained `Result.map_err`
+// and the language already answers this: spec §11 gained `Result.map_err`
 // precisely so a caller converts AT THE SITE. The final tolerance is
 // `argMatchesParam`, so an INTERFACE-typed declared error side still accepts
 // an implementer: the propagated value's type must inhabit the boundary's
@@ -14348,7 +14348,7 @@ func (c *checker) checkBreak(n *ast.Break) Type {
 			if err := c.unify(c.iterBreakTy, vTy, subs); err != nil {
 				c.addMismatch(n.Line, n.Col, c.iterBreakTy, vTy, c.typef("break value type mismatch: expected %s, got %s", c.iterBreakTy, vTy))
 			} else if c.returnUnwinds != nil {
-				// `break value` is `return value` then stop (spec §12), so
+				// `break value` is `return value` then stop (spec §13), so
 				// the value joins the callback's result with its tail and
 				// returns: a `break []` before `break [x]` in an `Iter.map`
 				// callback is a `List<Int>`, and a `break "s"` in one whose
@@ -15635,7 +15635,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		// The inverse: a variant with no data (`None`, a plain bare variant)
 		// admits no payload or binding — `Plain(x)` would bind a value that
 		// doesn't exist. Zero-sized embeds variants are NOT data-less (their
-		// payload is the zero-sized distinct itself, spec §8 *Embedded Types*, so
+		// payload is the zero-sized distinct itself, spec §4 *Embedded Types*, so
 		// `Switch.Off(x)` binds x: Off) and stay accepted; the IR builder
 		// relies on this rejection to know a binding-with-no-payload-value
 		// match can only be a zero-sized embeds variant. A positional variant
@@ -17171,7 +17171,7 @@ func (c *checker) checkParamDefault(p ast.Param, declared Type) {
 
 // lambdaDefaultCount returns the total number of params with a default
 // value across `params`. Lambdas, like fns, can carry defaults on any
-// param (spec §5 Default Arguments) — the count drives the call-site
+// param (spec §7 *Default Arguments*) — the count drives the call-site
 // arg-count check.
 func lambdaDefaultCount(params []ast.Param) int {
 	n := 0
@@ -17480,7 +17480,7 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 		fields := make([]FieldDef, 0, len(n.Fields))
 		seen := make(map[string]bool, len(n.Fields))
 		for _, f := range n.Fields {
-			// Spec §4: struct fields are ALWAYS snake_case, with no
+			// Spec §2 *Naming Conventions*: struct fields are ALWAYS snake_case, with no
 			// nominal/anonymous distinction. checkNamingConventions walks
 			// top-level decls only, and an anon struct's fields live in an
 			// EXPRESSION, so they were never visited — `#{userName: 1}` and
@@ -18503,7 +18503,7 @@ func boundConformanceRecurses(ifaceName string) bool {
 // impl whose contract declares a method `method` — required methods and
 // defaults (open or final) count; inherent ops do not (they aren't contract
 // methods, so they're absent from InterfaceType.Methods). Backs type-qualified
-// resolution of inherited defaults (spec §13) and the *Function Name
+// resolution of inherited defaults (spec §12) and the *Function Name
 // Collisions* ambiguity check
 // when two implemented interfaces declare the same method name.
 func (c *checker) interfacesDeclaringMethod(typeName, method string) []string {
@@ -18781,7 +18781,7 @@ func (c *checker) lookupTypeOnceSymbol(typeName, name string) *Symbol {
 // misses. A file-qualified owner (`other.Policy.default`) is resolved through
 // the type symbol the checker recorded for the owner's own name, and its
 // public members answer. A bare owner (`Policy.secret`) may name a private
-// binding declared in this file, which spec §3 makes visible here.
+// binding declared in this file, which spec §14 *Visibility* makes visible here.
 func (c *checker) ownerOnceSymbol(object ast.Node, name string) *Symbol {
 	switch o := object.(type) {
 	case *ast.FieldAccess:
@@ -19526,7 +19526,7 @@ func RawLiteralType(raw bool, ret Type) (ok, err Type) {
 //
 // # Why the sugar has to ask
 //
-// Spec §16: `<Tag>"…"` IS `<Tag>.from_fragments([Fragment.Static(…), …])`. The
+// Spec §18 *Typed literals*: `<Tag>"…"` IS `<Tag>.from_fragments([Fragment.Static(…), …])`. The
 // author of a typed literal writes no method name — `from_fragments` is the
 // compiler's, from the spec — so every rule the language has for choosing
 // between two providers of one method name is stated in terms of text that is
@@ -19545,7 +19545,7 @@ func RawLiteralType(raw bool, ret Type) (ok, err Type) {
 //     `inherent`, by inherent-beats-impl. So the sugar picked the OPPOSITE side
 //     from its own desugaring — the checker typed the literal by the `Literal`
 //     handler.
-//   - With the SECOND-INTERFACE rival it is REJECTED, by spec §13 *Function Name Collisions*' own ambiguity
+//   - With the SECOND-INTERFACE rival it is REJECTED, by spec §12 *Function Name Collisions*' own ambiguity
 //     check: `type 'Pick' impl 'Literal' and 'Other', which each declare
 //     'from_fragments' — type-qualified 'Pick.from_fragments(...)' is
 //     ambiguous; qualify by interface, e.g. 'Literal.from_fragments(...)'`. So

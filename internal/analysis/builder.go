@@ -3440,7 +3440,7 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 		}
 		b.recordInterfaceImpl(recv, ifaceName, name)
 		b.file.DispatchNames[name] = true
-		// Visibility inheritance (spec §3): stamp the method symbol's
+		// Visibility inheritance (spec §14 *Visibility*): stamp the method symbol's
 		// Public from the interface.
 		if sym := b.file.Definitions[pos]; sym != nil {
 			sym.Public = ifacePublic
@@ -5138,7 +5138,7 @@ func moduleScopeOfSym(sym *Symbol) *Scope {
 }
 
 // walkScopedBlock walks a block in a new scope nested in scope. Bindings
-// inside a block are scoped to that block (spec §33): one in an `if` arm, an
+// inside a block are scoped to that block (spec §8 *Block Expressions*): one in an `if` arm, an
 // `else` block or a bare `{ }` does not leak into the enclosing scope, so a
 // read after the block sees the outer binding and an inner binding nothing
 // reads is reported as never read.
@@ -5264,7 +5264,7 @@ func (b *builder) walkBlockWithEnd(block *ast.Block, scope *Scope, endLine, endC
 			}
 
 		case *ast.ImplBlock, *ast.ImplConformance:
-			// Behavior is declared at module top level (spec §5): a block
+			// Behavior is declared at module top level (spec §7): a block
 			// may declare a type or an interface, never an impl of one.
 			// Its references are still walked for hover and navigation.
 			form, line, col := "an `impl` block", 0, 0

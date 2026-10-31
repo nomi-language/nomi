@@ -9,7 +9,7 @@ import (
 )
 
 // A capture is a function written as `&` and its body (ast.Capture, spec
-// §5, *Captures*): `&(&1 > 2)`, `&Int.max(&1, 0)`, `&#Point{x: &1, y: 0}`.
+// §7, *Captures*): `&(&1 > 2)`, `&Int.max(&1, 0)`, `&#Point{x: &1, y: 0}`.
 // Each `&N` in the body is its parameter N.
 //
 // The function type its position expects fixes its arity and its

@@ -3008,7 +3008,7 @@ func (bl *irScalarBuilder) leading(lead []ast.Node) (lowered bool) {
 		_, bound := bl.bound[b.Name]
 		// A rebinding is a fresh identity, and reads in its initializer see
 		// the previous one. A closure made before it captured the previous
-		// value, which it keeps (spec §23), so nothing here depends on
+		// value, which it keeps (spec §7 *Closures*), so nothing here depends on
 		// whether one did.
 		if shadows && !bound && bl.inTest {
 			irDeclineNote("a test-body binding that shadows a module-level name: " + b.Name)

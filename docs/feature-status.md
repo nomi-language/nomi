@@ -17,11 +17,11 @@ For the forward view (big-ticket initiatives and their order) see
 
 Spec sections with a "Status: not yet implemented" callout.
 
-- [§8 Variants as Parameter Types](spec.md): a struct variant declared inline is not a type: `fn f(r: Rectangle)` and `fn f(r: Shape.Rectangle)` are both `unknown type`. Embedded structs work.
-- [§16 Strings: Display for Iters](spec.md): `"${it}"` or `io.print(it)` on a lazy `Iter` passes the checker, and the program is refused before it runs with a "not supported yet" error rather than a type error.
-- [§31 CLI surface (`nomi publish`)](spec.md): reserved. Publishing a module is pushing a version tag, which the module proxy serves.
-- [§31 Registry & Distribution](spec.md): no Nomi-specific registry, and none planned. A Nomi module is a Go module, so distribution rides the Go module proxy.
-- [§31 Compiler-Enforced Semver](spec.md): long-horizon. Needs a registry to compare against and a published-API extraction step.
+- [§4 *Variants as Parameter Types*](spec.md): a struct variant declared inline is not a type: `fn f(r: Rectangle)` and `fn f(r: Shape.Rectangle)` are both `unknown type`. Embedded structs work.
+- [§4 *Strings*: Display for Iters](spec.md): `"${it}"` or `io.print(it)` on a lazy `Iter` passes the checker, and the program is refused before it runs with a "not supported yet" error rather than a type error.
+- [§14 *CLI* surface (`nomi publish`)](spec.md): reserved. Publishing a module is pushing a version tag, which the module proxy serves.
+- [§14 *Registry & Distribution*](spec.md): no Nomi-specific registry, and none planned. A Nomi module is a Go module, so distribution rides the Go module proxy.
+- [§14 *Compiler-Enforced Semver*](spec.md): long-horizon. Needs a registry to compare against and a published-API extraction step.
 
 `grep -n "Status: not yet" docs/spec.md` should
 match each item above.

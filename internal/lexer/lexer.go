@@ -1142,7 +1142,7 @@ func (l *lexer) scanOperatorOrDelimiter() {
 	case '&':
 		// `&1`, `&2`, ...: the parameter of that number of the capture
 		// around it, and `&` written against a call, a parenthesized
-		// expression or a literal starts a capture (spec §5, *Captures*).
+		// expression or a literal starts a capture (spec §7, *Captures*).
 		// `&&&` is bitwise and. `&&` is the C-family spelling of `and`, so
 		// it is one ILLEGAL token that says so.
 		if l.peekAt(1) == '&' && l.peekAt(2) == '&' {

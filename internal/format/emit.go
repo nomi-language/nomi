@@ -1759,7 +1759,7 @@ func emitTodo(v *ast.Todo) Doc {
 	return Concat(Text("todo "), emit(v.Reason))
 }
 
-// emitConcurrentBlock renders `concurrent { body }` — spec §20's
+// emitConcurrentBlock renders `concurrent { body }` — spec §16's
 // structured-concurrency scope. An atomic body (one statement that fits on a
 // line, like `concurrent { 42 }`) stays inline; anything multi-statement breaks
 // the body onto its own lines.
@@ -5152,7 +5152,7 @@ func isMethodImplBlock(n ast.Node) bool {
 // The body is always multi-line when non-empty. A single space
 // separates the type name (or type-params) from the opening `{`. `pub`
 // precedes `opaque` when both are present; `opaque` is emitted before
-// `struct` whenever the AST carries the flag (see spec §15, *Opaque distinct types*).
+// `struct` whenever the AST carries the flag (see spec §4, *Opaque distinct types*).
 func emitStructDef(v *ast.StructDef) Doc {
 	// Doc-comment first, then any decorators the derive lowering attached.
 	parts := emitDocBeforeAttachedTests(v.Doc, v.AttachedTests)
@@ -5229,7 +5229,7 @@ func emitEnumDeclVariant(v ast.EnumVariant) Doc {
 // enum is unreachable for well-formed input but renders as `enum Name {}`
 // for resilience. `pub` precedes `opaque` when both are present; `opaque`
 // is emitted before `enum` whenever the AST carries the flag (see spec
-// §15, *Opaque distinct types*).
+// §4, *Opaque distinct types*).
 func emitEnumDef(v *ast.EnumDef) Doc {
 	// Doc-comment first, then decorators — see emitStructDef for the parser
 	// constraint that drives this order.

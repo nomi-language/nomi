@@ -222,7 +222,7 @@ func symbolCameFromImport(sym *Symbol) bool {
 // entry, the weakest occupant of all (see checkRedeclareInScopeKind).
 //
 // Why the variant is the one that yields: the spec does not let a same-file
-// variant be referenced bare (§8: `Shape.Circle(5.0)`, `.Circle(5.0)` or a
+// variant be referenced bare (§4 *Enums (Algebraic Data Types)*: `Shape.Circle(5.0)`, `.Circle(5.0)` or a
 // pattern `.Circle` / `Shape.Circle`; bare `Circle` is the error "variant
 // 'Circle' must be qualified through its enum"). Qualified and dot-leading
 // references resolve through the enum's Members or the expected type, never
