@@ -66,7 +66,7 @@ struct Order {
 
 fn total(orders: List<Order>) -> Int {
     orders
-    |> Iter.filter(fn order -> order.status == .Paid)
+    |> Iter.filter(&(&1.status == .Paid))
     |> Iter.map(.amount)
     |> Iter.sum()
 }
