@@ -52,7 +52,7 @@ code, pre, kbd, samp, textarea {
   --sl-color-bg-inline-code: #eceef1;
   /* Tour code palette. */
   --tour-bg: #fafafa; --tour-fg: #242529; --tour-out-bg: #f0f1f4;
-  --tour-divider: #e4e6ea; --tour-caret: #242529; --tour-err: #d3604f; --tour-ok: #43834a;
+  --tour-divider: #e4e6ea; --tour-rule: #d8dbe0; --tour-caret: #242529; --tour-err: #d3604f; --tour-ok: #43834a;
   --tok-kw: #a449ab; --tok-str: #649f57; --tok-num: #ad6e25; --tok-comment: #a2a3a7;
   --tok-type: #3882b7; --tok-fn: #5b79e3; --tok-variant: #c18401; --tok-prop: #d3604f;
   --tok-plain: #242529;
@@ -75,7 +75,7 @@ code, pre, kbd, samp, textarea {
   --sl-color-bg-inline-code: #2f343d;
   /* Tour code palette. */
   --tour-bg: #282c33; --tour-fg: #acb2be; --tour-out-bg: #21252b;
-  --tour-divider: #464b57; --tour-caret: #acb2be; --tour-err: #d07277; --tour-ok: #98c379;
+  --tour-divider: #464b57; --tour-rule: #4b5160; --tour-caret: #acb2be; --tour-err: #d07277; --tour-ok: #98c379;
   --tok-kw: #b477cf; --tok-str: #a1c181; --tok-num: #bf956a; --tok-comment: #5d636f;
   --tok-type: #6eb4bf; --tok-fn: #73ade9; --tok-variant: #dfc184; --tok-prop: #d07277;
   --tok-plain: #acb2be;
@@ -1407,7 +1407,7 @@ dialog.nomi-modal::backdrop {
 .sl-markdown-content .tour-details {
   margin-top: 1.75rem;
   padding: 0.125rem 0 0.125rem 1rem;
-  border-inline-start: 3px solid var(--sl-color-hairline-shade);
+  border-inline-start: 3px solid var(--tour-rule);
   font-size: var(--sl-text-sm);
   color: var(--sl-color-gray-2);
 }
@@ -1440,7 +1440,7 @@ dialog.nomi-modal::backdrop {
 .sl-markdown-content .tour-examples a {
   display: block;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--sl-color-hairline-shade);
+  border: 1px solid var(--tour-rule);
   border-radius: 0.5rem;
   text-decoration: none;
   color: var(--sl-color-text);
