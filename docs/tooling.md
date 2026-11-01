@@ -48,6 +48,11 @@ is checked on its own. A failed check of a directory prints `FAIL <file>` for ea
 holds errors, a file the program imports or a message catalog, with
 its errors below it, and an error two programs share once.
 
+A file that does not parse reports every syntax error it holds in one
+run: the first of each declaration, and the first of each statement inside
+a body. A statement after a damaged one is read on its own, so one mistake
+gives one error. Type errors are reported once the file parses.
+
 `--format short` prints each error as one `path:line:col: message` line
 instead of with its source lines (`--format full`, the default), as
 `NOMI_DIAGNOSTICS=short` does for every command.

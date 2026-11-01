@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/rt"
 	"github.com/nomi-language/nomi/std"
@@ -238,11 +240,30 @@ func fileSource(path string) string {
 }
 
 // located gives err the file at path, whose text is src, when it is a
-// positioned parse error; any other error is answered as it is.
+// positioned parse error, with every other syntax error the file holds
+// (parser.ParseAll), so one run reports them all; any other error is
+// answered as it is.
 func located(path, src string, err error) error {
 	var pe parser.ParseError
 	if errors.As(err, &pe) {
-		return parseDiagnostics(path, src, []parser.ParseError{pe})
+		return parseDiagnostics(path, src, allSyntaxErrors(src, pe))
 	}
 	return err
+}
+
+// allSyntaxErrors are the syntax errors of src, in source order, first
+// among them the error first a strict parse stopped at.
+func allSyntaxErrors(src string, first parser.ParseError) []parser.ParseError {
+	_, all := parser.ParseAll(lexer.Lex(src))
+	out := []parser.ParseError{first}
+	for _, e := range all {
+		if e.Line == first.Line {
+			continue
+		}
+		out = append(out, e)
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		return out[i].Line < out[j].Line || out[i].Line == out[j].Line && out[i].Col < out[j].Col
+	})
+	return out
 }

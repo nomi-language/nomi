@@ -84,3 +84,20 @@ func TestCheckCommand_JSONFixesApply(t *testing.T) {
 		t.Fatalf("the fixed program does not check:\n%s\n%s", fixed, out)
 	}
 }
+
+// A file with several syntax errors reports each of them in one run: one
+// per declaration and one per statement in a body.
+func TestCheckCommand_ReportsEverySyntaxError(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "main.nomi")
+	mustWrite(t, path, "fn main() {\n    let a = 1\n    b := 2\n    dbg a\n}\n\nfn other() -> Int {\n    x = 1 +\n}\n")
+	out, err := runNomi(t, t.TempDir(), "check", "--format", "short", path)
+	if err == nil {
+		t.Fatalf("nomi check passed:\n%s", out)
+	}
+	for _, want := range []string{"main.nomi:2:5: Nomi has no `let`", "main.nomi:3:7: Nomi binds a name with `=`", "main.nomi:9:1:"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q:\n%s", want, out)
+		}
+	}
+}

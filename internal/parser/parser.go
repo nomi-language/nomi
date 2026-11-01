@@ -29,6 +29,9 @@ type Parser struct {
 	// top-level loop reads it before and after each declaration to
 	// decide whether that declaration is damaged.
 	recoveries int
+	// recovered holds the error of each statement recoverStmtInBlock
+	// skipped, for ParseAll.
+	recovered []ParseError
 	// damaged holds one span per top-level declaration that recovery
 	// had to repair.
 	damaged []Span
@@ -182,6 +185,57 @@ func ParseWithRecovery(tokens []token.Token) ([]ast.Node, []ParseError) {
 // This is deliberately NOT what Parse or ParseWithRecovery do. `nomi run`
 // and `nomi build` go through Parse, which refuses a file with a syntax
 // error before producing an AST at all. Recovery is for the editor.
+// ParseAll parses tokens as Parse does and, when they do not parse,
+// answers every syntax error it can tell apart: the first of each
+// declaration, as a strict parse finds them, and the first of each
+// statement inside a body, as the resilient parse that the language server
+// runs recovers from them (ParseResilient). Each statement's error is its
+// own: recovery skips to the statement's end, so a damaged statement does
+// not report the statements after it. The errors are in source order, each
+// once, at most MaxParseErrors of them.
+func ParseAll(tokens []token.Token) ([]ast.Node, []ParseError) {
+	strict := &Parser{tokens: tokens}
+	nodes, errs := strict.parseWithRecovery()
+	if len(errs) == 0 {
+		return nodes, nil
+	}
+	p := &Parser{tokens: tokens, resilient: true}
+	_, resilient := p.parseWithRecovery()
+	var all []ParseError
+	type at struct {
+		line, col int
+		message   string
+	}
+	seen := map[at]bool{}
+	for _, list := range [][]ParseError{errs, resilient, p.recovered} {
+		for _, e := range list {
+			key := at{e.Line, e.Col, e.Message}
+			if !seen[key] {
+				seen[key] = true
+				all = append(all, e)
+			}
+		}
+	}
+	sort.SliceStable(all, func(i, j int) bool {
+		return all[i].Line < all[j].Line || all[i].Line == all[j].Line && all[i].Col < all[j].Col
+	})
+	// Two errors on one line are one mistake read twice.
+	out := all[:0]
+	for _, e := range all {
+		if len(out) > 0 && out[len(out)-1].Line == e.Line {
+			continue
+		}
+		out = append(out, e)
+	}
+	if len(out) > MaxParseErrors {
+		out = out[:MaxParseErrors]
+	}
+	return nil, out
+}
+
+// MaxParseErrors is the most syntax errors ParseAll answers for one file.
+const MaxParseErrors = 50
+
 func ParseResilient(tokens []token.Token) ([]ast.Node, []ParseError, []Span) {
 	strict := &Parser{tokens: tokens}
 	nodes, errs := strict.parseWithRecovery()
@@ -457,6 +511,12 @@ func (p *Parser) synchronize() {
 // The single exception is a lambda body; see parseLambda.
 func (p *Parser) recoverStmtInBlock(from int, err error) *ast.ErrorNode {
 	p.recoveries++
+	var pe ParseError
+	if !errors.As(err, &pe) {
+		tok := p.tokens[min(from, len(p.tokens)-1)]
+		pe = ParseError{Line: tok.Line, Col: tok.Col, Message: err.Error()}
+	}
+	p.recovered = append(p.recovered, pe)
 	// parseStmt may have failed without consuming anything (a stray
 	// closing bracket where a statement was expected). Step over one
 	// token so the enclosing loop always makes progress.
