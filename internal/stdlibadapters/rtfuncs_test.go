@@ -312,6 +312,27 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 	t := p.t
 	texts := []string{"", "a", "héllo", "  padded\t\n", "🙂x", "ÅNGSTRÖM", "ǅ", " 42 ", "42", "-9223372036854775808",
 		"9223372036854775808", "12a", "+7", "e\u0301", "0x10", "٣"}
+	strList := func(xs ...string) any {
+		items := make([]any, len(xs))
+		for k, x := range xs {
+			items[k] = hStr(x)
+		}
+		return rtList(items...)
+	}
+	urlTexts := []string{"https://ann:pw@example.com:8080/a%20b?q=1#top", "/rel/x?y", "mailto:ann@example.com", "http://[::1]:80/a%2Fb", "file:///etc", "https://example.com/?"}
+	var urlParse []hostCase
+	var urlParts []any
+	for _, text := range urlTexts {
+		urlParse = append(urlParse, hostCase{args: []any{hStr(text), false}}, hostCase{args: []any{hStr(text), true}})
+		parts := rt.URLParse(text, false)
+		var items []string
+		for l := parts.Ok; l != nil; l = l.Tail {
+			items = append(items, l.Head)
+		}
+		urlParts = append(urlParts, strList(items...))
+	}
+	urlParse = append(urlParse, hostCase{args: []any{hStr("http://[::1]:namedport"), false}}, hostCase{args: []any{hStr("%zz"), false}})
+	queries := []any{hStr(""), hStr("a=1&b=2&a=3"), hStr("q=tea+cake&x"), hStr("a=1;b=2"), hStr("a=%zz&b=2")}
 	strs := make([]any, len(texts))
 	for k, x := range texts {
 		strs[k] = hStr(x)
@@ -415,10 +436,24 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"base64.decode_url":                   unary(hStr(""), hStr("Zm9vYmE="), hStr("Zm9vYmE"), hStr("+/+/"), hStr("-_-_"), hStr("Zg")),
 		"hex.encode":                          unary(blobs...),
 		"hex.decode":                          unary(hStr(""), hStr("666F6f"), hStr("666f6"), hStr("66g6"), hStr("zz"), hStr("6é")),
-		"url.escape_query":                    unary(strs...),
-		"url.escape_path_segment":             unary(strs...),
-		"url.unescape_query":                  unary(hStr("tea+%26+cake"), hStr("caf%C3%A9"), hStr("100%"), hStr("%FF"), hStr("%zz"), hStr("a%2Fb")),
-		"url.unescape_path_segment":           unary(hStr("tea%20&%20cake"), hStr("a+b"), hStr("100%"), hStr("%FF"), hStr("%zz")),
+		"url_host.escape_query":               unary(strs...),
+		"url_host.escape_path_segment":        unary(strs...),
+		"url_host.unescape_query":             unary(hStr("tea+%26+cake"), hStr("caf%C3%A9"), hStr("100%"), hStr("%FF"), hStr("%zz"), hStr("a%2Fb")),
+		"url_host.unescape_path_segment":      unary(hStr("tea%20&%20cake"), hStr("a+b"), hStr("100%"), hStr("%FF"), hStr("%zz")),
+		"url_host.parse_parts":                urlParse,
+		"url_host.format_parts":               unary(urlParts...),
+		"url_host.redacted_parts":             unary(urlParts...),
+		"url_host.escaped_path_parts":         unary(urlParts...),
+		"url_host.escaped_fragment_parts":     unary(urlParts...),
+		"url_host.request_uri_parts":          unary(urlParts...),
+		"url_host.hostname_parts":             unary(urlParts...),
+		"url_host.port_parts":                 unary(urlParts...),
+		"url_host.resolve_parts":              pairs(urlParts...),
+		"url_host.join_path_parts":            []hostCase{{args: []any{urlParts[0], strList("x", "a/b", "..")}}, {args: []any{urlParts[1], strList()}}},
+		"url_host.escape_fragment":            unary(strs...),
+		"url_host.query_pairs":                unary(queries...),
+		"url_host.query_error":                unary(queries...),
+		"url_host.query_encode":               unary(strList(), strList("b", "x y", "a", "1", "b", "&"), strList("odd")),
 		"int.Int.to_string":                   unary(ints...),
 		"int.Int.to_float":                    unary(ints...),
 		"int.Int.bit_count":                   unary(ints...),

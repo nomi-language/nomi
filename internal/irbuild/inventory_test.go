@@ -97,6 +97,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "type"},
 	{module: "unit"},
 	{module: "url"},
+	{module: "url_host"},
 	{module: "uuid"},
 	{module: "variants"},
 	{module: "vectors"},

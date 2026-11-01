@@ -342,7 +342,7 @@ Error.URL | covered | phase 1 | `UrlError.url: String`
 Error.Err | covered | phase 1 | `UrlError.reason: String`
 Error.Unwrap | mapped | phase 1 | Match the variant
 Error.Error | covered | phase 1 | `Display for UrlError`
-Error.Timeout | covered | phase 1 | `Error.is_timeout(error) -> Bool` (std/http)
+Error.Timeout | covered | phase 2 | `Error.is_timeout(error) -> Bool` (std/http)
 Error.Temporary | skipped | Deprecated in Go.
 EscapeError | covered | phase 1 | `UrlError` with its reason
 EscapeError.Error | covered | phase 1 | `Display for UrlError`
@@ -358,7 +358,7 @@ QueryEscape | covered | phase 1 | `url.escape_query` (exists)
 QueryUnescape | covered | phase 1 | `url.unescape_query` (exists)
 URL | covered | phase 1 | `Url` struct
 URL.Scheme | covered | phase 1 | `Url.scheme: String`
-URL.Opaque | covered | phase 1 | `Url.opaque: Maybe<String>`
+URL.Opaque | covered | phase 1 | `Url.opaque_part: Maybe<String>` (`opaque` is a keyword)
 URL.User | covered | phase 1 | `Url.user: Maybe<Userinfo>`
 URL.Host | covered | phase 1 | `Url.host: String`
 URL.Path | covered | phase 1 | `Url.path: String` (decoded)

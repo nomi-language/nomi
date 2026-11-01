@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
 records 57
-declared-cases 664
+declared-cases 684
 failing 0
 C assertions
 E 0
@@ -869,12 +869,32 @@ H d844d8776c7fd46ddf735722ffe49dd805be4b36bcd8cc2ffdf6f6fb8ed07ef4
 T ok type Unit
 C url
 E 0
-N 4
-H 2bfc6d8575d0d10bf0fd60beee707bfe15f94e5d2cc5769326aa5c8a8d83d773
+N 24
+H 82b336c64bf8d3994ced6db8930c605e8318c6a851e6380cb2d9351401a3d57c
 T ok url.escape_query
 T ok url.unescape_query
 T ok url.escape_path_segment
 T ok url.unescape_path_segment
+T ok Url.parse
+T ok Url.parse_request_uri
+T ok Url.is_absolute
+T ok Url.hostname
+T ok Url.port
+T ok Url.escaped_path
+T ok Url.escaped_fragment
+T ok Url.request_uri
+T ok Url.redacted
+T ok Url.query_values
+T ok Url.with_query
+T ok Url.resolve
+T ok Url.resolve_text
+T ok Url.join_path
+T ok Url.to_string (impl Display for Url)
+T ok Url.from_fragments (impl Literal for Url)
+T ok Query.parse
+T ok Query.get
+T ok Query.set
+T ok Query.encode
 C uuid
 E 0
 N 9
