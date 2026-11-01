@@ -11,14 +11,24 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors. N is the page's editor count.
-records 53
-declared-cases 632
+records 56
+declared-cases 650
 failing 0
 C assertions
 E 0
 N 1
 H 121e0600dcb9ee476b886cbace4c2f30df52d35352abdfc4def760477e2b27e8
 T ok AssertionFailure.format
+C base64
+E 0
+N 6
+H d287d36f0266d8d116407f9efaf68196dd1dd7bc1437f9aa4e6a9d9a7f6fb677
+T ok base64.encode
+T ok base64.encode_unpadded
+T ok base64.decode
+T ok base64.encode_url
+T ok base64.encode_url_unpadded
+T ok base64.decode_url
 C bits
 E 0
 N 7
@@ -340,10 +350,21 @@ T ok fs_testing.text
 T ok fs_testing.conformance
 C hash
 E 0
-N 2
-H a2a2bef4df14d37da9f78c1b176adef53cdd1a1d09f5e5e754e978a3cfb0198c
+N 7
+H 1daf7868f2b4ad0de616f04905042d0f535d3ee53f40f295b70d79f9b05d1001
 T ok hash.sha256
 T ok hash.sha256_hex
+T ok hash.sha512
+T ok hash.sha512_hex
+T ok hash.hmac_sha256
+T ok hash.hmac_sha512
+T ok hash.equal_in_constant_time
+C hex
+E 0
+N 2
+H 28e33cf39d24ca75107c3747b15aff1c5a0b49742f2edc42c4ca3049804b2500
+T ok hex.encode
+T ok hex.decode
 C instant
 E 0
 N 9
@@ -640,9 +661,10 @@ H 160ca3a8a6588c1e688c9dfee1c5e35f497aa4ac7e136b369308cf3c6b427846
 T ok interface Productable
 C random
 E 0
-N 11
-H 5f6289392fc42527a3fe517966c7ef21ac3a0a8ee03036758fbacee6f54688bd
+N 12
+H f5cd607ec906af53f51cb8d28240018c77db5e4025e55471b535737428f1c8e8
 T ok Seed.from_int
+T ok random.secure_bytes
 T ok Generator.step
 T ok Generator.int
 T ok Generator.float
@@ -827,6 +849,14 @@ E 0
 N 1
 H d844d8776c7fd46ddf735722ffe49dd805be4b36bcd8cc2ffdf6f6fb8ed07ef4
 T ok type Unit
+C url
+E 0
+N 4
+H 2bfc6d8575d0d10bf0fd60beee707bfe15f94e5d2cc5769326aa5c8a8d83d773
+T ok url.escape_query
+T ok url.unescape_query
+T ok url.escape_path_segment
+T ok url.unescape_path_segment
 C uuid
 E 0
 N 9

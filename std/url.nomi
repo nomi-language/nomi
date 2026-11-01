@@ -1,0 +1,59 @@
+//# Percent-encoding for URLs (RFC 3986): text made safe to put in a query
+//# string or a path segment. `url.escape_query` writes a query key or value
+//# (a space as `+`), and `url.escape_path_segment` one segment of a path
+//# (a space as `%20`, and `/` escaped so it cannot start a new segment):
+//#
+//# ```nomi
+//# link = "/search/${url.escape_path_segment(tag)}?q=${url.escape_query(term)}"
+//# ```
+//#
+//# Each `unescape_` function reverses its `escape_` function and returns an
+//# `Err` for a malformed `%` escape or text that is not UTF-8 once
+//# unescaped. Every function here is pure, so a typed literal's handler may
+//# call them.
+
+import {
+    results.Result.{self, Err, Ok}
+    strings.String
+}
+
+/// `text` percent-encoded as a query string's key or value: letters, digits
+/// and `-_.~` stay, a space becomes `+`, and every other byte of its UTF-8 is
+/// `%` and two uppercase hexadecimal digits.
+//! import std/url
+//!
+//! assert url.escape_query("tea & cake") == "tea+%26+cake"
+//! assert url.escape_query("a/b?c=d") == "a%2Fb%3Fc%3Dd"
+//! assert url.escape_query("café") == "caf%C3%A9"
+//
+pub host fn escape_query(text: String) -> String
+
+/// The text a query string's key or value holds: `%` escapes decoded, and
+/// `+` read as a space.
+//! import std/url
+//!
+//! assert url.unescape_query("tea+%26+cake") == Ok("tea & cake")
+//! assert url.unescape_query("caf%C3%A9") == Ok("café")
+//! assert url.unescape_query("100%") == Err("invalid percent escape \"%\"")
+//! assert url.unescape_query("%FF") == Err("the unescaped text is not valid UTF-8")
+//
+pub host fn unescape_query(text: String) -> Result<String, String>
+
+/// `text` percent-encoded as one segment of a URL path: a space becomes
+/// `%20`, and `/` and `?` are escaped so the text stays one segment.
+//! import std/url
+//!
+//! assert url.escape_path_segment("tea & cake") == "tea%20&%20cake"
+//! assert url.escape_path_segment("a/b?c") == "a%2Fb%3Fc"
+//
+pub host fn escape_path_segment(text: String) -> String
+
+/// The text a URL path segment holds: `%` escapes decoded, and `+` kept as
+/// itself.
+//! import std/url
+//!
+//! assert url.unescape_path_segment("tea%20&%20cake") == Ok("tea & cake")
+//! assert url.unescape_path_segment("a+b") == Ok("a+b")
+//! assert url.unescape_path_segment("%zz") == Err("invalid percent escape \"%zz\"")
+//
+pub host fn unescape_path_segment(text: String) -> Result<String, String>

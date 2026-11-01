@@ -28,6 +28,7 @@ const referenceItems = [
 	...[
 		'add',
 		'assertions',
+		'base64',
 		'bits',
 		'bitwise',
 		'bool',
@@ -54,6 +55,7 @@ const referenceItems = [
 		'fs_testing',
 		'hash',
 		'hashable',
+		'hex',
 		'instant',
 		'int',
 		'io',
@@ -94,6 +96,7 @@ const referenceItems = [
 		'toml',
 		'type',
 		'unit',
+		'url',
 		'uuid',
 		'variants',
 		'vectors',

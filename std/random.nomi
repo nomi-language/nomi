@@ -3,9 +3,10 @@
 //# `Generator.step` to get back the value paired with the next seed.
 //# Same seed in -> same value out, so every draw is reproducible and testable.
 //# There is no stateful global generator and no mutation: randomness is an
-//# explicit value, threaded by hand or composed with combinators. The only
-//# impurity is `Seed.from_os`, which reads OS entropy for a fresh
-//# starting seed.
+//# explicit value, threaded by hand or composed with combinators. The two
+//# impure calls read the operating system's entropy: `Seed.from_os`, for a
+//# fresh starting seed, and `random.secure_bytes`, for keys, tokens and
+//# salts, which a seeded generator must never make.
 //#
 //# ```nomi
 //# seed = Seed.from_int(42)
@@ -26,6 +27,7 @@
 
 import {
     bool.Bool.{self, False, True}
+    bytes.Bytes
     display.Display
     equatable.Equatable
     float.Float
@@ -97,6 +99,22 @@ host fn between_state(state: Int, from: Int, to: Int) -> #(Int, Int)
 host fn unit_float_state(state: Int) -> #(Float, Int)
 
 host fn os_state() -> Result<Int, String>
+
+/// `count` bytes from the operating system's cryptographically secure
+/// random source, for keys, tokens, salts and nonces. Unlike a `Generator`
+/// it takes no seed and never repeats, so a test cannot predict its bytes.
+/// A negative `count` is a runtime error.
+//! import std/random
+//!
+//! key = random.secure_bytes(32)
+//! assert Bytes.length(key) == 32
+//! assert Bytes.length(random.secure_bytes(0)) == 0
+//
+pub fn secure_bytes(count: Int) -> Bytes {
+    os_bytes(count)
+}
+
+host fn os_bytes(count: Int) -> Bytes
 
 /// Traps unless `from <= to`, naming both bounds.
 host fn require_int_range(from: Int, to: Int) -> Unit

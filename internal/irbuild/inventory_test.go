@@ -20,6 +20,7 @@ type stdModuleRow struct {
 var stdlibInventory = []stdModuleRow{
 	{module: "add"},
 	{module: "assertions"},
+	{module: "base64"},
 	{module: "bits"},
 	{module: "bitwise"},
 	{module: "bool"},
@@ -49,6 +50,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "fs_testing"},
 	{module: "hash"},
 	{module: "hashable"},
+	{module: "hex"},
 	{module: "instant"},
 	{module: "int"},
 	{module: "io"},
@@ -92,6 +94,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "toml"},
 	{module: "type"},
 	{module: "unit"},
+	{module: "url"},
 	{module: "uuid"},
 	{module: "variants"},
 	{module: "vectors"},

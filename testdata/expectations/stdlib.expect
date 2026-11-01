@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 55
-declared-cases 639
+records 58
+declared-cases 657
 failing 0
 C assertions
 E 0
@@ -20,6 +20,18 @@ N 1
 H 5132118c2a7cbd032ca4452650945921c8dbc1eea39bbf7dcd8b95d3cb0a72f5
 T ok <root>/std/assertions.nomi :: impl / format //! test lines 113-124
 T test result: ok. 1 passed, 0 failed
+T
+C base64
+E 0
+N 6
+H d92f825637436c650b63757eef9ee70a0f4df003e68bf2ba56fc14baf3f65fa7
+T ok <root>/std/base64.nomi :: encode //! test lines 24-33
+T ok <root>/std/base64.nomi :: encode_unpadded //! test lines 38-41
+T ok <root>/std/base64.nomi :: decode //! test lines 47-51
+T ok <root>/std/base64.nomi :: encode_url //! test lines 57-62
+T ok <root>/std/base64.nomi :: encode_url_unpadded //! test lines 68-70
+T ok <root>/std/base64.nomi :: decode_url //! test lines 76-80
+T test result: ok. 6 passed, 0 failed
 T
 C bits
 E 0
@@ -377,10 +389,23 @@ T test result: ok. 4 passed, 0 failed
 T
 C hash
 E 0
+N 7
+H 9cb140e6f5df9cab3503a0b06b8fbcb1cb6a8500a3e5706498b892c6fc9d044d
+T ok <root>/std/hash.nomi :: sha256 //! test lines 26-28
+T ok <root>/std/hash.nomi :: sha256_hex //! test lines 33-39
+T ok <root>/std/hash.nomi :: sha512 //! test lines 44-46
+T ok <root>/std/hash.nomi :: sha512_hex //! test lines 51-59
+T ok <root>/std/hash.nomi :: hmac_sha256 //! test lines 66-72
+T ok <root>/std/hash.nomi :: hmac_sha512 //! test lines 77-80
+T ok <root>/std/hash.nomi :: equal_in_constant_time //! test lines 88-94
+T test result: ok. 7 passed, 0 failed
+T
+C hex
+E 0
 N 2
-H 4b7b4926f31fba4fba695acb33fc19fb91219e29043c365e32d9451c0f3ebbff
-T ok <root>/std/hash.nomi :: sha256 //! test lines 18-20
-T ok <root>/std/hash.nomi :: sha256_hex //! test lines 25-31
+H 645df1b68dfa5682cb20aa720a0c0bbcfb38dded710bf0a9efedb2b3fadee104
+T ok <root>/std/hex.nomi :: encode //! test lines 18-23
+T ok <root>/std/hex.nomi :: decode //! test lines 29-33
 T test result: ok. 2 passed, 0 failed
 T
 C instant
@@ -727,20 +752,21 @@ T test result: ok. 1 passed, 0 failed
 T
 C random
 E 0
-N 11
-H e62ea150ae12da68b60cf1d13bb1218ba1e5f92d386dd1dcc626967066dd1e89
-T ok <root>/std/random.nomi :: impl / from_int //! test lines 70-72
-T ok <root>/std/random.nomi :: impl / step //! test lines 137-139
-T ok <root>/std/random.nomi :: impl / int //! test lines 149-158
-T ok <root>/std/random.nomi :: impl / float //! test lines 170-174
-T ok <root>/std/random.nomi :: impl / bool //! test lines 182-183
-T ok <root>/std/random.nomi :: impl / constant //! test lines 190-191
-T ok <root>/std/random.nomi :: impl / uniform //! test lines 202-206
-T ok <root>/std/random.nomi :: impl / weighted //! test lines 217-220
-T ok <root>/std/random.nomi :: impl / map //! test lines 232-235
-T ok <root>/std/random.nomi :: impl / flat_map //! test lines 255-260
-T ok <root>/std/random.nomi :: impl / list //! test lines 273-283
-T test result: ok. 11 passed, 0 failed
+N 12
+H a799eaa1dba56601221c231c3353b8a1f772452c2b4e02dade9e233f508682b7
+T ok <root>/std/random.nomi :: impl / from_int //! test lines 72-74
+T ok <root>/std/random.nomi :: secure_bytes //! test lines 107-111
+T ok <root>/std/random.nomi :: impl / step //! test lines 155-157
+T ok <root>/std/random.nomi :: impl / int //! test lines 167-176
+T ok <root>/std/random.nomi :: impl / float //! test lines 188-192
+T ok <root>/std/random.nomi :: impl / bool //! test lines 200-201
+T ok <root>/std/random.nomi :: impl / constant //! test lines 208-209
+T ok <root>/std/random.nomi :: impl / uniform //! test lines 220-224
+T ok <root>/std/random.nomi :: impl / weighted //! test lines 235-238
+T ok <root>/std/random.nomi :: impl / map //! test lines 250-253
+T ok <root>/std/random.nomi :: impl / flat_map //! test lines 273-278
+T ok <root>/std/random.nomi :: impl / list //! test lines 291-301
+T test result: ok. 12 passed, 0 failed
 T
 C ranges
 E 0
@@ -945,6 +971,16 @@ N 1
 H 11519d91fdc6b36e376e557437a7802ac0da6cde7846abe4b564fc08e343c2f6
 T ok <root>/std/unit.nomi :: Unit //! test lines 23-25
 T test result: ok. 1 passed, 0 failed
+T
+C url
+E 0
+N 4
+H 5142a59378d8a4e839db4780c7fea777de413ed5d2193339b5f979e3f598518a
+T ok <root>/std/url.nomi :: escape_query //! test lines 23-27
+T ok <root>/std/url.nomi :: unescape_query //! test lines 33-38
+T ok <root>/std/url.nomi :: escape_path_segment //! test lines 44-47
+T ok <root>/std/url.nomi :: unescape_path_segment //! test lines 53-57
+T test result: ok. 4 passed, 0 failed
 T
 C uuid
 E 0

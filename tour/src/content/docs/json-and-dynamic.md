@@ -165,5 +165,21 @@ So the second entry's error says where it is, `[1].age`, and what was wrong.
 Use `Dynamic` where data comes in from outside. Inside your program, give
 data real types.
 
+## Bytes in text
+
+JSON, URLs and HTTP headers carry text, so bytes travel in them encoded.
+[`std/base64`](/reference/base64/) and [`std/hex`](/reference/hex/) write
+bytes as text and read them back, a decode returning a `Result`.
+[`std/url`](/reference/url/) percent-encodes text for a query or a path, and
+[`std/hash`](/reference/hash/) signs data with an HMAC:
+
+```nomi
+signature = hash.hmac_sha256(key, body) |> base64.encode_url_unpadded()
+
+link = "/search?q=${url.escape_query(term)}"
+```
+
+Make a key with `random.secure_bytes(32)`, never with a seeded `Generator`.
+
 [Background Work](/background-work/) is next. It keeps work running after
 the call that started it.
