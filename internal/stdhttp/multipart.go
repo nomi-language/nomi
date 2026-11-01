@@ -117,6 +117,28 @@ func EncodeMultipart(parts *rt.List[rt.Bytes]) *rt.List[rt.Bytes] {
 	var body bytes.Buffer
 	w := multipart.NewWriter(&body)
 	_ = w.SetBoundary(hex.EncodeToString(sum.Sum(nil))[:30])
+	writeParts(w, items)
+	_ = w.Close()
+	return bytesList([]rt.Bytes{rt.Bytes(w.FormDataContentType()), rt.Bytes(body.Bytes())})
+}
+
+// FileContentDisposition is `http_host.file_content_disposition`: Go's
+// multipart.FileContentDisposition.
+func FileContentDisposition(field, filename string) string {
+	return multipart.FileContentDisposition(field, filename)
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// writeParts writes items, parts as EncodeMultipart takes them, to w.
+func writeParts(w *multipart.Writer, items []rt.Bytes) {
 	for i := 0; i < len(items); {
 		switch string(items[i]) {
 		case "v":
@@ -142,21 +164,4 @@ func EncodeMultipart(parts *rt.List[rt.Bytes]) *rt.List[rt.Bytes] {
 			rt.Trap("http: a multipart part of unknown kind " + strings.TrimSpace(string(items[i])))
 		}
 	}
-	_ = w.Close()
-	return bytesList([]rt.Bytes{rt.Bytes(w.FormDataContentType()), rt.Bytes(body.Bytes())})
-}
-
-// FileContentDisposition is `http_host.file_content_disposition`: Go's
-// multipart.FileContentDisposition.
-func FileContentDisposition(field, filename string) string {
-	return multipart.FileContentDisposition(field, filename)
-}
-
-func sortedKeys[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
 }

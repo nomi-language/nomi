@@ -31,7 +31,7 @@ import {
     instant.Instant
     int.Int
     io
-    io.Reader
+    io.{Reader, Writer}
     iter.Iter
     json.Json
     lists.List
@@ -887,6 +887,102 @@ impl Request {
         }
     }
 
+    /// Reads one request from `r` as it arrives on the wire, its body read
+    /// whole: Go's `ReadRequest`. It reads no byte past the request, so the
+    /// next one on `r` is left whole.
+    //! import std/http.{Request, Method}
+    //! import std/io.Reader
+    //!
+    //! r = Reader.from_text("POST /a?b=1 HTTP/1.1\r\nHost: x\r\nContent-Length: 2\r\n\r\nhi")
+    //! request = Request.read(r)!
+    //! assert request.method == Method.Post
+    //! assert request.url.path == "/a"
+    //! assert Body.read_all(request.body) == Ok(String.to_bytes("hi"))
+    //
+    pub fn read(r: Reader) -> Result<Request, Error> {
+        message =
+            http_host.wire_read_request(r) |> Result.map_err(fn reason -> Error.Protocol{reason})?
+
+        #(head, headers, trailers, encoding) = wire_parts_of(message)
+
+        #(method, target, major, minor, host, length, close) = case head {
+            [m, t, a, b, h, n, c, _] -> #(m, t, a, b, h, n, c)
+            _ -> #("GET", "/", "1", "1", "", "-1", "false")
+        }
+
+        url =
+            Url.parse(target)
+            |> Result.map_err(fn e -> Error.InvalidUrl{url: target, reason: "${e}"})?
+
+        Ok(Request{
+            method: Method.parse(method),
+            url,
+            headers: Headers(pairs(headers)),
+            body: Body.Bytes(http_host.wire_body(message)),
+            host: if host == "" { None } else { Some(host) },
+            content_length: wire_length(length),
+            transfer_encoding: encoding,
+            close: close == "true",
+            trailers: Headers(pairs(trailers)),
+            protocol: Protocol{
+                major: String.to_int(major) |> Maybe.with_default(1),
+                minor: String.to_int(minor) |> Maybe.with_default(1),
+            },
+            request_uri: target,
+        })
+    }
+
+    /// Writes the request to `w` as a client sends it: Go's `Request.Write`,
+    /// or with `proxy` its `WriteProxy`, which names the whole URL.
+    pub fn write_to(request: Request, w: Writer, proxy: Bool = False) -> Result<Unit, Error> {
+        _ = wire_request(if proxy { 1 } else { 0 }, request, w)?
+        Ok(Unit)
+    }
+
+    /// The request as text, as a server received it: httputil's
+    /// `DumpRequest`. Without `body`, the body is left out. It reads the
+    /// body.
+    //! import std/http.{Request, Method}
+    //! import std/url.Url
+    //!
+    //! dumped = Request.dump(Request{method: Method.Get, url: Url.parse("http://x/a")!})!
+    //! assert String.starts_with(dumped, "GET /a HTTP/1.1")
+    //
+    pub fn dump(request: Request, body: Bool = True) -> Result<String, Error> {
+        wire_request(if body { 2 } else { 3 }, request, io.stderr)
+    }
+
+    /// The request as text, as a client sends it: httputil's
+    /// `DumpRequestOut`.
+    pub fn dump_outgoing(request: Request, body: Bool = True) -> Result<String, Error> {
+        wire_request(if body { 4 } else { 5 }, request, io.stderr)
+    }
+
+    /// Runs `body` over the parts of the request's multipart body as they
+    /// arrive, each read in turn: Go's `Request.MultipartReader`, for a
+    /// body too large to read whole (`multipart_form`). An `Err` when the
+    /// request is not multipart.
+    pub fn with_parts<T>(
+        request: Request,
+        body: (Iter<Result<Part, Error>>) -> T,
+    ) -> Result<T, Error> {
+        content_type = Headers.get(request.headers, "Content-Type") |> Maybe.with_default("")
+
+        boundary =
+            String.split(content_type, ";")
+            |> Iter.map(String.trim)
+            |> Iter.find(fn p -> String.starts_with(p, "boundary="))
+            |> Maybe.map(fn p -> String.drop(p, 9) |> String.replace("\"", ""))
+
+        case boundary {
+            Some(b) when String.starts_with(content_type, "multipart/") ->
+                Ok(body(multipart_parts(Body.reader(request.body), b)))
+
+            _ ->
+                Err(Error.Form{reason: "request Content-Type isn't multipart/form-data"})
+        }
+    }
+
     pub fn path_value(request: Request, name: String) -> Maybe<String> {
         Map.get(request.path_values, name)
     }
@@ -928,6 +1024,57 @@ pub struct Response {
 }
 
 impl Response {
+    /// Reads one response from `r`, to a request like `request`, its body
+    /// read whole: Go's `ReadResponse`.
+    pub fn read(r: Reader, request: Request) -> Result<Response, Error> {
+        message =
+            http_host.wire_read_response(r, Method.text(request.method))
+            |> Result.map_err(fn reason -> Error.Protocol{reason})?
+
+        #(head, headers, trailers, encoding) = wire_parts_of(message)
+
+        #(major, minor, length, close, status) = case head {
+            [_, _, a, b, _, n, c, s] -> #(a, b, n, c, s)
+            _ -> #("1", "1", "-1", "false", "200")
+        }
+
+        Ok(Response{
+            status: Status(
+                String.to_int(status)
+                |> Maybe.with_default(200)
+            ),
+            headers: Headers(pairs(headers)),
+            body: Body.Bytes(http_host.wire_body(message)),
+            trailers: Headers(pairs(trailers)),
+            protocol: Protocol{
+                major: String.to_int(major) |> Maybe.with_default(1),
+                minor: String.to_int(minor) |> Maybe.with_default(1),
+            },
+            content_length: wire_length(length),
+            transfer_encoding: encoding,
+            close: close == "true",
+        })
+    }
+
+    /// Writes the response to `w` as a server sends it: Go's
+    /// `Response.Write`.
+    //! import std/http.{Body, Response}
+    //! import std/io.Writer
+    //!
+    //! #(_, wire) = Writer.collect(fn w -> Response.write_to(Response{body: Body.Text("hi")}, w))
+    //! assert String.starts_with(Bytes.to_string(wire)!, "HTTP/1.1 200 OK")
+    //
+    pub fn write_to(response: Response, w: Writer) -> Result<Unit, Error> {
+        _ = wire_response(0, response, w)?
+        Ok(Unit)
+    }
+
+    /// The response as text: httputil's `DumpResponse`. Without `body`, the
+    /// body is left out.
+    pub fn dump(response: Response, body: Bool = True) -> Result<String, Error> {
+        wire_response(if body { 1 } else { 2 }, response, io.stderr)
+    }
+
     /// A response that answers `status` and `headers`, then hands the
     /// connection to `on_connection`, which speaks another protocol over
     /// it, as a WebSocket server does after `101 Switching Protocols`. The
@@ -3198,4 +3345,181 @@ impl TraceEvent {
                 None
         }
     }
+}
+
+fn wire_parts_of(
+    message: http_host.Handle,
+) -> #(List<String>, List<String>, List<String>, List<String>) {
+    case http_host.wire_parts(message) {
+        [head, headers, trailers, encoding] -> #(head, headers, trailers, encoding)
+        _ -> #([], [], [], [])
+    }
+}
+
+fn wire_length(text: String) -> Maybe<Int> {
+    case String.to_int(text) {
+        Some(n) when n >= 0 -> Some(n)
+        _ -> None
+    }
+}
+
+fn wire_request(op: Int, request: Request, w: Writer) -> Result<String, Error> {
+    data = Body.read_all(request.body)?
+
+    http_host.wire_request(
+        op,
+        w,
+        Method.text(request.method),
+        "${request.url}",
+        flat(typed(request.headers, request.body)),
+        Maybe.with_default(request.host, ""),
+        Maybe.with_default(request.content_length, -1),
+        request.transfer_encoding,
+        request.close,
+        flat(request.trailers),
+        data,
+    )
+    |> Result.map_err(fn reason -> Error.Protocol{reason})
+}
+
+fn wire_response(op: Int, response: Response, w: Writer) -> Result<String, Error> {
+    data = Body.read_all(response.body)?
+
+    http_host.wire_response(
+        op,
+        w,
+        Status.code(response.status),
+        response.protocol.major,
+        response.protocol.minor,
+        flat(typed(response.headers, response.body)),
+        Maybe.with_default(response.content_length, -1),
+        response.transfer_encoding,
+        response.close,
+        flat(response.trailers),
+        data,
+        "GET",
+    )
+    |> Result.map_err(fn reason -> Error.Protocol{reason})
+}
+
+/// A reader of the chunked transfer coding over `r`, which ends at the
+/// last, empty chunk: httputil's `NewChunkedReader`.
+//! import std/http
+//! import std/io.Reader
+//!
+//! r = http.chunked_reader(Reader.from_text("2\r\nhi\r\n0\r\n\r\n"))
+//! assert Reader.read_all_text(r) == Ok("hi")
+//
+pub fn chunked_reader(r: Reader) -> Reader {
+    http_host.chunked_reader(r)
+}
+
+/// A writer that sends what it is given to `w` in the chunked transfer
+/// coding; closing it writes the last, empty chunk and leaves `w` open:
+/// httputil's `NewChunkedWriter`.
+pub fn chunked_writer(w: Writer) -> Writer {
+    http_host.chunked_writer(w)
+}
+
+/// One part of a multipart body, read as it arrives: Go's
+/// `multipart.Part`. Reading the next part ends this one.
+pub struct Part {
+    headers: Headers
+    body: Reader
+    handle: http_host.Handle
+}
+
+impl Part {
+    /// The `name` of its `form-data` `Content-Disposition`, if any.
+    pub fn form_name(part: Part) -> Maybe<String> {
+        case http_host.part_form_name(part.handle) {
+            "" -> None
+            name -> Some(name)
+        }
+    }
+
+    /// The `filename` of its `Content-Disposition`, if any.
+    pub fn file_name(part: Part) -> Maybe<String> {
+        case http_host.part_file_name(part.handle) {
+            "" -> None
+            name -> Some(name)
+        }
+    }
+}
+
+/// The parts of the multipart body `r` holds, separated by `boundary`, each
+/// read as the iteration reaches it: Go's `multipart.NewReader` and its
+/// `NextPart`, which decodes quoted-printable parts. An `Err` ends it.
+//! import std/http
+//! import std/http.Part
+//! import std/io.Reader
+//!
+//! body = "--b\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\none\r\n--b--\r\n"
+//!
+//! names =
+//!     http.multipart_parts(Reader.from_text(body), "b")
+//!     |> Iter.map(fn p -> p |> Result.map(Part.form_name))
+//!     |> Iter.to_list()
+//!
+//! assert names == [Ok(Some("a"))]
+//
+pub fn multipart_parts(r: Reader, boundary: String) -> Iter<Result<Part, Error>> {
+    parts_of(http_host.multipart_reader(r, boundary, False))
+}
+
+/// `multipart_parts` with each part as it was sent, not decoded: Go's
+/// `NextRawPart`.
+pub fn multipart_raw_parts(r: Reader, boundary: String) -> Iter<Result<Part, Error>> {
+    parts_of(http_host.multipart_reader(r, boundary, True))
+}
+
+fn parts_of(reader: http_host.Handle) -> Iter<Result<Part, Error>> {
+    Iter.repeat(reader)
+    |> Iter.scan(Err(Error.Form{reason: ""}), fn previous: Result<Part, Error>, h -> {
+        if Err(Error.Form{reason}) = previous { if reason != "" { break } }
+
+        case http_host.next_part(h) {
+            Ok(Some(part)) ->
+                Ok(Part{
+                    headers: Headers(pairs(http_host.part_headers(part))),
+                    body: http_host.part_reader(part),
+                    handle: part,
+                })
+
+            Ok(None) ->
+                break
+
+            Err(reason) ->
+                Err(Error.Form{reason})
+        }
+    })
+}
+
+/// The multipart form `r` holds, read whole: Go's `Reader.ReadForm`. A
+/// form larger than `max_memory` bytes is refused.
+pub fn read_multipart_form(
+    r: Reader,
+    boundary: String,
+    max_memory: Int = 33_554_432,
+) -> Result<MultipartForm, Error> {
+    data = Reader.read_all(r) |> Result.map_err(fn e -> Error.Form{reason: "${e}"})?
+
+    if Bytes.length(data) > max_memory {
+        return Err(Error.Form{reason: "the form is larger than ${max_memory} bytes"})
+    }
+
+    flat =
+        http_host.parse_multipart("multipart/form-data; boundary=${boundary}", data)
+        |> Result.map_err(fn reason -> Error.Form{reason})?
+
+    Ok(multipart_of(flat, MultipartForm{}))
+}
+
+/// Writes `parts` to `w` as a multipart body separated by `boundary`, each
+/// as it comes, then the closing boundary: Go's `multipart.Writer`. The
+/// body's `Content-Type` is `multipart/form-data; boundary=` and the
+/// boundary.
+pub fn write_multipart(w: Writer, boundary: String, parts: List<FormPart>) -> Result<Unit, Error> {
+    flat = parts |> Iter.flat_map(FormPart.flat) |> Iter.to_list()
+    http_host.multipart_write(w, boundary, flat) |> Result.map_err(fn reason -> Error.Form{reason})
 }

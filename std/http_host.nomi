@@ -544,3 +544,72 @@ pub host fn with_tls(client: Client, config: TlsConfig) -> Client
 /// A self-signed certificate for 127.0.0.1, ::1 and localhost, and its
 /// key, as PEM text: what `http_testing.with_server` serves TLS with.
 pub host fn test_certificate() -> List<String>
+
+/// Go's `ReadRequest` over `r`, its body read whole. An `Err` is Go's
+/// reason.
+pub host fn wire_read_request(r: Reader) -> Result<Handle, String>
+
+/// Go's `ReadResponse` over `r` for a request of `method`, its body read
+/// whole.
+pub host fn wire_read_response(r: Reader, method: String) -> Result<Handle, String>
+
+/// A read message's method, target, protocol major and minor, host,
+/// content length, close and status; then its headers, trailers and
+/// transfer encoding.
+pub host fn wire_parts(message: Handle) -> List<List<String>>
+
+pub host fn wire_body(message: Handle) -> Bytes
+
+/// A request written to `w` (op 0), as a proxy writes it (1), or dumped as
+/// a server received it with its body (2) or without (3), or as a client
+/// sends it with (4) or without (5). A dump answers its text.
+pub host fn wire_request(
+    op: Int,
+    w: Writer,
+    method: String,
+    url: String,
+    headers: List<String>,
+    host: String,
+    content_length: Int,
+    transfer_encoding: List<String>,
+    close: Bool,
+    trailers: List<String>,
+    body: Bytes,
+) -> Result<String, String>
+
+/// A response to a request of `method` written to `w` (op 0) or dumped
+/// with its body (1) or without (2).
+pub host fn wire_response(
+    op: Int,
+    w: Writer,
+    status: Int,
+    major: Int,
+    minor: Int,
+    headers: List<String>,
+    content_length: Int,
+    transfer_encoding: List<String>,
+    close: Bool,
+    trailers: List<String>,
+    body: Bytes,
+    method: String,
+) -> Result<String, String>
+
+/// httputil's `NewChunkedReader` and `NewChunkedWriter`.
+pub host fn chunked_reader(r: Reader) -> Reader
+
+pub host fn chunked_writer(w: Writer) -> Writer
+
+/// Go's `multipart.Reader` over `r`; `raw` leaves parts undecoded.
+pub host fn multipart_reader(r: Reader, boundary: String, raw: Bool) -> Handle
+
+/// The next part, `None` after the last.
+pub host fn next_part(reader: Handle) -> Result<Maybe<Handle>, String>
+
+pub host fn part_headers(part: Handle) -> List<String>
+pub host fn part_reader(part: Handle) -> Reader
+pub host fn part_form_name(part: Handle) -> String
+pub host fn part_file_name(part: Handle) -> String
+
+/// Parts, as `encode_multipart` takes them, written to `w` as they go,
+/// then the closing boundary.
+pub host fn multipart_write(w: Writer, boundary: String, parts: List<Bytes>) -> Result<Unit, String>

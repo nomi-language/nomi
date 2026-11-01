@@ -685,6 +685,15 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 		"extend_read_deadline", "upgrade", "exchange_tls", "new_tracer", "tracer_events"} {
 		elsewhere["http_host."+k] = true
 	}
+	// The wire crossings read and write a program's Reader and Writer and
+	// hold Go messages and multipart readers in handles;
+	// TestWire_RoundTrips and std/http's attached tests run each through
+	// Nomi programs.
+	for _, k := range []string{"wire_read_request", "wire_read_response", "wire_parts", "wire_body", "wire_request",
+		"wire_response", "chunked_reader", "chunked_writer", "multipart_reader", "next_part", "part_headers",
+		"part_reader", "part_form_name", "part_file_name", "multipart_write"} {
+		elsewhere["http_host."+k] = true
+	}
 	var missing []string
 	for _, b := range stdlibbindings.RtFuncs() {
 		if p.covered[b.Name] == 0 && !elsewhere[b.Name] {
