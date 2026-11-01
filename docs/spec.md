@@ -2317,8 +2317,9 @@ A default is not part of the function's body, so a `?`, `return`, `break`,
 `` `?` cannot be used in the default of parameter 'x': a default has no function to return from ``.
 A lambda's defaults follow the same rule.
 
-Defaults belong to a call of the function by name. A function used as a
-value has its full parameter list, with one exception: where its position
+Defaults fill a call of the function by name, and a call through a local
+name that copies it (below). A function used as a value has its full
+parameter list, with one exception: where its position
 expects a function type with fewer parameters, and each parameter past those
 has a default, the value is the function of its first parameters, and a call
 of it fills the rest from their defaults. That holds at an argument, an
@@ -2340,13 +2341,16 @@ fn main() {
 }
 ```
 
-Bound with nothing expected, the value is the full function, and a call
-through it passes every argument. After `g = parse`, `g("12")` is
-``expected 2 arguments, got 1: `g` holds the function `parse` as a value, and defaults apply only to a call of `parse` by name``.
-A lambda's own defaults and a partial capture's open defaults stay with the
-local name it is bound to and that name's copies (`h = fn x = 1 -> x` is
-called `h()`). A value passed on, taken out of a container or reached other
-than by a local name has none, and a call through it that leaves an
+A `fn` declaration and a lambda bound to a name are two ways to name a
+function, and one rule covers both. A function's defaults, a lambda's own
+and a partial capture's open defaults stay with the name and the local
+names that copy it: after `g = parse`, `g("12")` fills `strict`, and so
+does a copy of a copy, a pipe through it and a closure that captured it,
+as `h()` does after `h = fn x = 1 -> x`. That holds for a module function,
+an owner's (`p = Parser.parse`) and a nested `fn`. A copy has no parameter
+names: `g(s: "12")` is `no parameter named 's'`. A value passed on, taken
+out of a container, bound with a type annotation or reached other than by a
+local name has none, and a call through it that leaves an
 argument out is `expected 2 arguments, got 1`, whose help is
 `a function type's parameters have no defaults; pass every argument`. A
 `once` that holds a lambda or a partial

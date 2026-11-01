@@ -607,7 +607,19 @@ func (bl *irScalarBuilder) indirectCall(t *ast.Call) (ir.Temp, kind, bool, bool)
 	}
 	defaulted := len(t.Args) < len(params)
 	if defaulted && metadata == nil {
-		return no()
+		// A local copy of a declared function (`g = parse`) keeps its
+		// defaults: the call goes through the function's shorter value,
+		// whose body calls it by name with the arguments written here.
+		ref, name := bl.g.copiedFuncRef(t.Func)
+		if ref == nil {
+			return no()
+		}
+		short, sk, _, ok := bl.callFuncValueOf(ref, name, params[:len(t.Args)], funcResult(fk))
+		if !ok {
+			return no()
+		}
+		callee, fk, params, defaulted = short, sk, funcParams(sk), false
+		args = args[:len(params)]
 	}
 	result := funcResult(fk)
 	if !irCallableValueKind(result) && result != kindUnit {

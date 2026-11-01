@@ -4939,7 +4939,6 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 				WithHint(fmt.Sprintf("name one of its members, as in `%s.function(x)`", n.Name)))
 			return nil
 		}
-		ty = c.funcValueType(n, ty)
 		if node == c.funcRefNode {
 			return ty
 		}
@@ -4954,7 +4953,6 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 			return ft
 		}
 		ty = c.rejectTypeNameValue(n, ty)
-		ty = c.funcValueType(n, ty)
 		if node == c.funcRefNode {
 			return ty
 		}
@@ -5053,7 +5051,6 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 			}
 			ty = c.rejectTypeNameValue(n, ty)
 		}
-		ty = c.funcValueType(n, ty)
 		if node == c.funcRefNode {
 			return ty
 		}
@@ -7550,10 +7547,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 			c.report(errAt(pipeCall, fmt.Sprintf("expected %d arguments, got %d (counting the piped value)", len(ft.Params), got)).
 				WithHint("a function type's parameters have no defaults; pass every argument"))
 		} else if fewest := len(ft.Params) - ft.DefaultCount; got < fewest && c.callDefParams(pipeCall.Func) == nil {
-			if c.tooFewThroughFuncValue(pipeCall, len(ft.Params), got, true) {
-				// Reported: the callee holds a named function whose
-				// defaults apply only to a call of it by name.
-			} else if ft.DefaultCount > 0 {
+			if ft.DefaultCount > 0 {
 				c.report(errAt(pipeCall, fmt.Sprintf(
 					"expected %d to %d arguments, got %d (counting the piped value)", fewest, len(ft.Params), got)))
 			} else {
@@ -8568,10 +8562,7 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 	// two-parameter add three, and `add(_)` leaves b with nothing.
 	minArgs := len(ft.Params) - ft.DefaultCount
 	if !isDispatch && (len(n.Args) < minArgs || len(n.Args) > len(ft.Params)) {
-		if c.tooFewThroughFuncValue(n, len(ft.Params), len(n.Args), false) {
-			// Reported: the callee holds a named function whose defaults
-			// apply only to a call of it by name.
-		} else if ft.DefaultCount > 0 {
+		if ft.DefaultCount > 0 {
 			c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
 				"expected %d to %d arguments, got %d", minArgs, len(ft.Params), len(n.Args))))
 		} else {
@@ -9861,10 +9852,12 @@ func (c *checker) calleeIsNamelessValue(funcNode ast.Node) bool {
 }
 
 // calleeCopiesADeclaration reports whether a call's callee is a binding that
-// copies, directly or through other copies, a lambda or a partial
-// application bound to a name (`alias = f` after `f = fn x = 1 -> x`). Such a
-// copy keeps the declaration's defaults, which the IR builder supplies by
-// following the value back to it (callablePlan); it has no parameter names.
+// copies, directly or through other copies, a declared function
+// (`g = parse`, `g = Parser.parse`) or a lambda or a partial application
+// bound to a name (`alias = f` after `f = fn x = 1 -> x`). A `fn` and a
+// lambda bound to a name are two ways to name a function, so a copy of
+// either keeps its defaults, which the IR builder supplies by following the
+// value back to the declaration (callablePlan); it has no parameter names.
 func (c *checker) calleeCopiesADeclaration(funcNode ast.Node) bool {
 	for depth := 0; depth < maxPartialChain; depth++ {
 		id, ok := funcNode.(*ast.Ident)
@@ -9881,6 +9874,9 @@ func (c *checker) calleeCopiesADeclaration(funcNode ast.Node) bool {
 		}
 		if c.calleeParams(id) != nil {
 			return depth > 0
+		}
+		if _, named := c.namedFuncParams(b.Value); named {
+			return true
 		}
 		funcNode = b.Value
 	}
@@ -10126,9 +10122,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		minArgs--
 	}
 	if len(n.Args) < minArgs || len(n.Args) > len(ft.Params) {
-		if c.tooFewThroughFuncValue(n, len(ft.Params), len(n.Args), false) {
-			// Reported, as in checkCall.
-		} else if ft.DefaultCount > 0 {
+		if ft.DefaultCount > 0 {
 			c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
 				"expected %d to %d arguments, got %d", minArgs, len(ft.Params), len(n.Args))))
 		} else {

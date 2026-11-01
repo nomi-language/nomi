@@ -226,9 +226,10 @@ its default: `["Ada", "Lin"] |> Iter.map(greet)` greets each name with
 - Positional arguments can't skip a default in the middle. For
   `fn middle(a: Int, b: Int = 10, c: Int)`, `middle(1, 2)` is a missing
   argument for `c`; write `middle(1, c: 2)`.
-- Defaults belong to a call by name. After `g = greet` with no type
-  expected, `g("World")` is an error, since `g` holds the function with
-  both parameters.
+- Defaults belong to the function's name and the local names that copy it:
+  after `g = greet`, `g("World")` fills the rest, as it does for a lambda
+  bound to a name. A function passed to another one, or kept in a list or
+  a field, is called with every argument.
 - `?` and `return` can't stand directly in a default. It has no function
   to return from.
 

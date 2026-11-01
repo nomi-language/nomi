@@ -108,3 +108,44 @@ fn main() {
 		t.Run(tc.name, func(t *testing.T) { verifyLambdaProgram(t, tc.src, tc.want) })
 	}
 }
+
+// A local name that copies a declared function keeps its defaults, as one
+// bound to a lambda does: a module function, a copy of a copy, a pipe, an
+// owner function, a nested function and a copy a closure captured. The call
+// goes through the function's shorter value, which calls it by name.
+func TestIRLambdaDefault_ALocalCopyOfAFunctionKeepsItsDefaults(t *testing.T) {
+	verifyLambdaProgram(t, `import std/io
+
+fn parse(s: String, strict: Bool = False) -> Maybe<Int> {
+  if strict { None } else { String.to_int(s) }
+}
+
+struct Parsing {
+  n: Int
+}
+
+impl Parsing {
+  fn add(a: Int, b: Int = 100) -> Int {
+    a + b
+  }
+}
+
+fn main() {
+  g = parse
+  g2 = g
+  io.print(Debug.inspect(g("12")))
+  io.print(Debug.inspect(g2("13")))
+  io.print(Debug.inspect("14" |> g()))
+  io.print(Debug.inspect(g("1", True)))
+  p = Parsing.add
+  io.print(Debug.inspect(p(1)))
+  fn local(n: Int, m: Int = 5) -> Int {
+    n * m
+  }
+  l = local
+  io.print(Debug.inspect(l(3)))
+  k = fn s: String -> g(s)
+  io.print(Debug.inspect(k("7")))
+}
+`, "Some(12)\nSome(13)\nSome(14)\nNone\n101\n15\nSome(7)\n")
+}
