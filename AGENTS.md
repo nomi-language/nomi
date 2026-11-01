@@ -442,6 +442,9 @@ the doctest:
   N`.
 - **`no-run`**: output that reads the clock. It must compile and is not run
   by the doctest; the page runs it when it scrolls into view.
+- **`compile-only`**: a block a browser cannot run, such as one that listens
+  on a port. It must compile and is never run; the page shows it as a plain
+  highlighted block with no editor or output.
 - **`manual`**: an expensive run (a tool runs first, or it computes a lot).
   The page runs it only on Run, with a 60-second budget instead of 6, and
   labels its expect block, which it needs, as recorded output until then. It
