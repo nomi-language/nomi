@@ -97,7 +97,7 @@ func TestInfiniteIter_Rejected(t *testing.T) {
 		{"sum", "_ = Iter.from(0) |> Iter.sum()", "Iter.sum", "Iter.from"},
 		{"reduce", "_ = Iter.repeat(1) |> Iter.reduce(fn total = 0, x -> total + x)", "Iter.reduce", "Iter.repeat"},
 		{"each", "Iter.repeat(1) |> Iter.each(fn _x -> Unit)", "Iter.each", "Iter.repeat"},
-		{"map_reduce", "_ = Iter.from(0) |> Iter.map_reduce(fn s = 0, x -> #(x, s + x))", "Iter.map_reduce", "Iter.from"},
+		{"map_reduce", "_ = Iter.from(0) |> Iter.map_reduce(fn s = 0, x -> #(s + x, x))", "Iter.map_reduce", "Iter.from"},
 		{"String.join", "_ = Iter.repeat(\"a\") |> String.join(\", \")", "String.join", "Iter.repeat"},
 		{"Maybe.values", "_ = Iter.repeat(Maybe.Some(1)) |> Maybe.values()", "Maybe.values", "Iter.repeat"},
 		{"Result.partition", "ok: Result<Int, String> = Result.Ok(1)\n    _ = Iter.repeat(ok) |> Result.partition()", "Result.partition", "Iter.repeat"},

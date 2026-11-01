@@ -79,7 +79,7 @@ fn add(acc: Int, x: Int) -> Int {
 fn emit(s: Int, x: Int) -> #(Int, Int) {
   if x == 2 { continue }
   if x == 4 { break }
-  #(x * 10, s + x)
+  #(s + x, x * 10)
 }
 
 fn tick(n: Int) -> Int {
@@ -113,7 +113,7 @@ fn main() {
   io.print(Debug.inspect(Iter.loop(odd_steps, from: 1)))
   io.print(Debug.inspect(Iter.loop(f: tick, from: 2)))
 }
-`, "400\n14\n4\n4\n4\n[1, 4, 400]\n#([10, 30], 4)\n50\n3\n13\n50\n")
+`, "400\n14\n4\n4\n4\n[1, 4, 400]\n#(4, [10, 30])\n50\n3\n13\n50\n")
 }
 
 // `from:` with a callback that is not an iter-sensitive function: an ordinary
@@ -136,7 +136,7 @@ fn main() {
     acc + x
   }, from: 0)))
   io.print(Debug.inspect(Iter.scan([1, 2, 3], plus, from: 1) |> Iter.to_list()))
-  io.print(Debug.inspect(Iter.map_reduce(["a", "bb"], fn n, s -> #(s + s, n + 1), from: 0)))
+  io.print(Debug.inspect(Iter.map_reduce(["a", "bb"], fn n, s -> #(n + 1, s + s), from: 0)))
   io.print(Debug.inspect(Iter.loop(fn n -> {
     if n > 4 { break n }
     n + 2
@@ -146,7 +146,7 @@ fn main() {
   empty: List<Int> = []
   io.print(Debug.inspect(Iter.reduce(empty, plus, from: 7)))
 }
-`, "6\n106\n123\n40\n[2, 4, 7]\n#([\"aa\", \"bbbb\"], 2)\n5\n4\n4\n7\n")
+`, "6\n106\n123\n40\n[2, 4, 7]\n#(2, [\"aa\", \"bbbb\"])\n5\n4\n4\n7\n")
 }
 
 // A loop over a function value that cannot signal never ends, and lowers as

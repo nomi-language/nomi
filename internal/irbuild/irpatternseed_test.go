@@ -48,11 +48,11 @@ fn main() {
   outputs = Iter.map_reduce([1, 2, 3, 4], fn #(n, k) = #(0, 0), x -> {
     if x == 2 { continue }
     if x == 4 { break }
-    #(x * 10, #(n + x, k + 1))
+    #(#(n + x, k + 1), x * 10)
   })
   io.print(Debug.inspect(outputs))
 }
-`, "[#(1, 1), #(4, 2)]\n#([10, 30], #(4, 2))\n")
+`, "[#(1, 1), #(4, 2)]\n#(#(4, 2), [10, 30])\n")
 }
 
 // A struct pattern and a nested tuple pattern bind the seed the same way.

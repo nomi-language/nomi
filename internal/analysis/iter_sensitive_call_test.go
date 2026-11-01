@@ -42,7 +42,7 @@ fn skip(x: Int) -> Int {
 
 fn emit(s: Int, x: Int) -> #(Int, Int) {
     if x < 0 { continue }
-    #(x, s + x)
+    #(s + x, x)
 }
 
 fn big(x: Int) -> Bool {

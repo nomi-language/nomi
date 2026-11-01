@@ -122,7 +122,7 @@ var infiniteIterCases = []infiniteIterCase{
 	{"reduce that can break", []string{"Iter.reduce"}, pipe("Iter.from(0)", " |> Iter.reduce(fn total = 0, x -> {\n        if x > 4 {\n            break total\n        } else {\n            total + x\n        }\n    })"), false},
 	{"each", []string{"Iter.each"}, pipe("Iter.repeat(1)", " |> Iter.each(fn _x -> Unit)"), true},
 	{"each that can break", []string{"Iter.each"}, pipe("Iter.from(0)", " |> Iter.each(fn x -> {\n        if x > 4 {\n            break\n        } else {\n            Unit\n        }\n    })"), false},
-	{"map_reduce", []string{"Iter.map_reduce"}, pipe("Iter.from(0)", " |> Iter.map_reduce(fn s = 0, x -> #(x, s + x))"), true},
+	{"map_reduce", []string{"Iter.map_reduce"}, pipe("Iter.from(0)", " |> Iter.map_reduce(fn s = 0, x -> #(s + x, x))"), true},
 	{"String.join", []string{"String.join"}, pipe("Iter.repeat(\"a\")", " |> String.join(\", \")"), true},
 	{"Maybe.values", []string{"Maybe.values"}, pipe("Iter.repeat(Maybe.Some(1))", " |> Maybe.values()"), true},
 	{"Result.partition", []string{"Result.partition"}, pipe("Iter.repeat(ok)", " |> Result.partition()"), true},

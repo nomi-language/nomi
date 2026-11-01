@@ -392,8 +392,8 @@ var mxFeatures = []mxFeature{
 	{name: "iter reduce", typ: "Int", expr: "[1, 2, 3] |> Iter.reduce(fn acc = 0, n -> acc + n)", want: "6"},
 	{name: "iter scan", typ: "Iter<Int>", expr: "[3, 1, 4] |> Iter.scan(fn total = 0, n -> total + n)",
 		obs: "Debug.inspect(Iter.to_list($v))", want: "[3, 4, 8]", tags: tagIter},
-	{name: "iter map_reduce", typ: "#(List<String>, Int)", expr: `["a", "bb"] |> Iter.map_reduce(fn at = 0, s -> #("${at}${s}", at + 1))`,
-		want: `#(["0a", "1bb"], 2)`},
+	{name: "iter map_reduce", typ: "#(Int, List<String>)", expr: `["a", "bb"] |> Iter.map_reduce(fn at = 0, s -> #(at + 1, "${at}${s}"))`,
+		want: `#(2, ["0a", "1bb"])`},
 	// A seed bound by a pattern, which `continue` keeps whole.
 	{name: "iter reduce pattern seed", typ: "#(Int, List<Int>)",
 		expr: "[1, 2, 3] |> Iter.reduce(fn #(n, xs) = #(0, []), x -> {\n    if x == 2 { continue }\n    #(n + x, xs + [x])\n})",

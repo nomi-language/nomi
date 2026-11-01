@@ -33,32 +33,32 @@ fn build(cells: List<Cell>) -> Result<Reactor, Error> {
 /// as they happened. A reactor that does what every step says answers the
 /// steps it was given.
 fn replay(reactor: Reactor, steps: List<Step>) -> Result<List<Step>, Error> {
-    #(happened, _reactor) =
+    #(_reactor, happened) =
         steps
         |> Iter.map_reduce(fn reactor = reactor, step -> {
             case step {
                 .Value(#(cell, _)) ->
                     case Reactor.value(reactor, cell) {
-                        Some(value) -> #(Ok(Step.Value(cell, value)), reactor)
-                        None -> #(Err(Error.UnknownCell(cell)), reactor)
+                        Some(value) -> #(reactor, Ok(Step.Value(cell, value)))
+                        None -> #(reactor, Err(Error.UnknownCell(cell)))
                     }
 
                 .Set(#(cell, value, _)) ->
                     case Reactor.set_value(reactor, cell, value) {
-                        Ok(#(next, fired)) -> #(Ok(Step.Set(cell, value, fired)), next)
-                        Err(error) -> #(Err(error), reactor)
+                        Ok(#(next, fired)) -> #(next, Ok(Step.Set(cell, value, fired)))
+                        Err(error) -> #(reactor, Err(error))
                     }
 
                 .AddCallback(#(cell, callback)) ->
                     case Reactor.add_callback(reactor, cell, callback) {
-                        Ok(next) -> #(Ok(Step.AddCallback(cell, callback)), next)
-                        Err(error) -> #(Err(error), reactor)
+                        Ok(next) -> #(next, Ok(Step.AddCallback(cell, callback)))
+                        Err(error) -> #(reactor, Err(error))
                     }
 
                 .RemoveCallback(#(cell, callback)) ->
                     #(
-                        Ok(Step.RemoveCallback(cell, callback)),
                         Reactor.remove_callback(reactor, cell, callback),
+                        Ok(Step.RemoveCallback(cell, callback)),
                     )
             }
         })

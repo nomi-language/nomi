@@ -120,8 +120,8 @@ dbg line 7: running = [3, 4, 8, 9, 14]
 The starting value itself is not in the output, so there is one total per
 element. When each element should produce its own result while a value is
 carried along, use [`Iter.map_reduce`](/reference/iter/#itermap_reduce). Its
-function returns `#(result, next_state)`, and the call gives back the list of
-results and the final state.
+function returns `#(next_state, result)`, the state first as it takes it, and
+the call gives back the final state and the list of results.
 
 ## `break` and `continue` in iter callbacks
 

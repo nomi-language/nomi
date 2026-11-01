@@ -6014,7 +6014,7 @@ it.
 | `drop_while` | the drop decision: `break False` emits this element and ends | drops it | ends with nothing more |
 | `flat_map` | this element's expansion, emitted | no output | stops |
 | `scan` | the new state, yielded | yields nothing, keeps the state | ends without yielding |
-| `map_reduce` | `#(output, next_state)`, kept | no output, keeps the state | the outputs and state so far |
+| `map_reduce` | `#(next_state, output)`, kept | no output, keeps the state | the state and outputs so far |
 | `Map.map_values`, `Map.map_keys` | the entry's new value or key | leaves the entry out | the entries made so far |
 | `Iter.loop` | the loop's value | the same state again | the state this round started with |
 

@@ -110,35 +110,35 @@ derive Equatable for Step
 /// steps as they happened. A list that does what every step says answers the
 /// steps it was given.
 fn replay(steps: List<Step>) -> List<Step> {
-    #(happened, _list) =
+    #(_list, happened) =
         steps
         |> Iter.map_reduce(fn list = LinkedList.new(), step -> {
             case step {
                 .Push(value) ->
-                    #(Step.Push(value), LinkedList.push(list, value))
+                    #(LinkedList.push(list, value), Step.Push(value))
 
                 .Unshift(value) ->
-                    #(Step.Unshift(value), LinkedList.unshift(list, value))
+                    #(LinkedList.unshift(list, value), Step.Unshift(value))
 
                 .Pop(_) or .PopFails -> {
                     case LinkedList.pop(list) {
-                        Some(#(value, rest)) -> #(Step.Pop(value), rest)
-                        None -> #(Step.PopFails, list)
+                        Some(#(value, rest)) -> #(rest, Step.Pop(value))
+                        None -> #(list, Step.PopFails)
                     }
                 }
 
                 .Shift(_) or .ShiftFails -> {
                     case LinkedList.shift(list) {
-                        Some(#(value, rest)) -> #(Step.Shift(value), rest)
-                        None -> #(Step.ShiftFails, list)
+                        Some(#(value, rest)) -> #(rest, Step.Shift(value))
+                        None -> #(list, Step.ShiftFails)
                     }
                 }
 
                 .Count(_) ->
-                    #(Step.Count(Iter.count(list)), list)
+                    #(list, Step.Count(Iter.count(list)))
 
                 .Delete(value) ->
-                    #(Step.Delete(value), LinkedList.delete(list, value))
+                    #(LinkedList.delete(list, value), Step.Delete(value))
             }
         })
 

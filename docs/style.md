@@ -1197,12 +1197,12 @@ threads a state from one element to the next is `Iter.map_reduce`:
 ```nomi
 balances = deposits |> Iter.scan(fn balance = opening, amount -> balance + amount)
 
-#(rows, _width) =
+#(_width, rows) =
     lines
     |> Iter.reverse()
     |> Iter.map_reduce(fn width = 0, line -> {
         width = Int.max(width, String.length(line))
-        #(String.pad_end(line, width), width)
+        #(width, String.pad_end(line, width))
     })
 ```
 

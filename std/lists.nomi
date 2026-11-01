@@ -61,7 +61,7 @@ import {
 //#
 //# Iter.reduce(xs, f, from: start) / Iter.each(xs, f) / Iter.find(xs, p)
 //#
-//# Iter.scan(xs, f, from: start) / Iter.map_reduce(xs, fn acc = start, x -> #(out, next))
+//# Iter.scan(xs, f, from: start) / Iter.map_reduce(xs, fn acc = start, x -> #(next, out))
 //#
 //# Iter.min(xs) / Iter.max(xs) / Iter.min_by(xs, key) / Iter.max_by(xs, key) / Iter.sum(xs)
 //#

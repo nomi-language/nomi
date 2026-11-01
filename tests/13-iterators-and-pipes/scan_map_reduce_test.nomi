@@ -73,19 +73,19 @@ test "scan supports break and continue" {
     assert stopped == [10, 30]
 }
 
-test "map_reduce answers the outputs and the final state" {
-    #(labels, total) =
+test "map_reduce answers the final state and the outputs" {
+    #(total, labels) =
         ["a", "bb", "c"]
         |> Iter.map_reduce(fn offset = 0, word -> {
-            #("${offset}:${word}", offset + String.length(word))
+            #(offset + String.length(word), "${offset}:${word}")
         })
 
-    #(rows, width) =
+    #(width, rows) =
         ["a", "abc", "ab"]
         |> Iter.reverse()
         |> Iter.map_reduce(fn width = 0, line -> {
             width = Int.max(width, String.length(line))
-            #(String.pad_end(line, width), width)
+            #(width, String.pad_end(line, width))
         })
 
     assert labels == ["0:a", "1:bb", "3:c"]
@@ -94,32 +94,32 @@ test "map_reduce answers the outputs and the final state" {
     assert width == 3
 }
 
-test "map_reduce over an empty source answers no outputs and the seed" {
+test "map_reduce over an empty source answers the seed and no outputs" {
     none: List<String> = []
 
-    assert Iter.map_reduce(none, fn count = 7, s -> #(s, count + 1)) == #([], 7)
+    assert Iter.map_reduce(none, fn count = 7, s -> #(count + 1, s)) == #(7, [])
 }
 
 test "map_reduce supports break and continue" {
-    #(kept, sum) =
+    #(sum, kept) =
         [1, -2, 3, -4, 5]
         |> Iter.map_reduce(fn total = 0, x -> {
             if x < 0 { continue }
-            #(x * 10, total + x)
+            #(total + x, x * 10)
         })
 
-    #(until_big, last) =
+    #(last, until_big) =
         [10, 20, 30, 40]
         |> Iter.map_reduce(fn total = 0, x -> {
-            if total + x > 50 { break #(x, -1) }
-            #(x, total + x)
+            if total + x > 50 { break #(-1, x) }
+            #(total + x, x)
         })
 
-    #(before, so_far) =
+    #(so_far, before) =
         [10, 20, 30, 40]
         |> Iter.map_reduce(fn total = 0, x -> {
             if total + x > 50 { break }
-            #(x, total + x)
+            #(total + x, x)
         })
 
     assert kept == [10, 30, 50]

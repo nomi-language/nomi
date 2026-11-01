@@ -126,7 +126,7 @@ fn main() {
 	}{
 		{`_ = Iter.reduce(xs, fn acc = 0, x -> acc + x, from: 1)`, "7:55", "`Iter.reduce` has two starting values: `from:` and the default of the callback's first parameter", "keep one: remove `from:`, or remove the default from `acc`"},
 		{`_ = Iter.scan(xs, fn acc = 0, x -> acc + x, from: 1) |> Iter.to_list()`, "7:53", "`Iter.scan` has two starting values: `from:` and the default of the callback's first parameter", "keep one: remove `from:`, or remove the default from `acc`"},
-		{`_ = Iter.map_reduce(xs, fn #(a, b) = #(0, 0), x -> #(x, #(a, b)), from: #(1, 1))`, "7:75", "`Iter.map_reduce` has two starting values: `from:` and the default of the callback's first parameter", "keep one: remove `from:`, or remove the default from `the first parameter`"},
+		{`_ = Iter.map_reduce(xs, fn #(a, b) = #(0, 0), x -> #(#(a, b), x), from: #(1, 1))`, "7:75", "`Iter.map_reduce` has two starting values: `from:` and the default of the callback's first parameter", "keep one: remove `from:`, or remove the default from `the first parameter`"},
 		{"_ = xs\n  _ = Iter.loop(fn n = 0 -> { break n }, from: 1)", "8:48", "`Iter.loop` has two starting states: `from:` and the default of the callback's parameter", "keep one: remove `from:`, or remove the default from `n`"},
 		{"_ = xs\n  _ = Iter.loop(fn -> { break }, from: 1)", "8:40", "a stateless `Iter.loop` takes no starting state", "remove `from:`, or give the callback a parameter for the state: `fn state -> ...`"},
 		{`_ = Iter.reduce(xs, 0, add)`, "7:23", "`Iter.reduce` takes its starting value by name", "write it as `from:` after the callback: `Iter.reduce(xs, f, from: <start>)`"},
@@ -145,8 +145,8 @@ fn main() {
 	}
 	for _, good := range []string{
 		`_ = Iter.scan(xs, add, from: 0) |> Iter.to_list()`,
-		`_ = Iter.map_reduce(xs, fn n, x -> #(x * n, n + 1), from: 0)`,
-		`_ = Iter.map_reduce(xs, fn #(a, b), x -> #(x, #(a + x, b)), from: #(0, 0))`,
+		`_ = Iter.map_reduce(xs, fn n, x -> #(n + 1, x * n), from: 0)`,
+		`_ = Iter.map_reduce(xs, fn #(a, b), x -> #(#(a + x, b), x), from: #(0, 0))`,
 		"_ = xs\n  _ = Iter.loop(fn n -> { break n }, from: 1)",
 	} {
 		if err := checkSource(t, prelude+good+"\n}\n"); err != nil {
@@ -180,7 +180,7 @@ fn main() {
 			"give it with `from:`, `Iter.scan(xs, fn a, b -> ..., from: <start>)`, or as the accumulator's default, `fn a = <start>, b -> ...`"},
 		{"_ = apply(Iter.scan)\n  _ = xs", "`Iter.scan` needs a starting value", "11:13",
 			"call it with its starting value instead: `Iter.scan(xs, f, from: <start>)`"},
-		{`_ = Iter.map_reduce(xs, fn n, x -> #(x, n + 1))`, "`Iter.map_reduce` needs a starting value", "11:27",
+		{`_ = Iter.map_reduce(xs, fn n, x -> #(n + 1, x))`, "`Iter.map_reduce` needs a starting value", "11:27",
 			"give it with `from:`, `Iter.map_reduce(xs, fn n, x -> ..., from: <start>)`, or as the accumulator's default, `fn n = <start>, x -> ...`"},
 	} {
 		err := checkSource(t, prelude+c.src+"\n}\n")
@@ -198,7 +198,7 @@ fn main() {
 	}
 	for _, good := range []string{
 		`_ = Iter.scan(xs, fn acc = 0, x -> max(acc, x)) |> Iter.to_list()`,
-		`_ = xs |> Iter.map_reduce(fn n = 0, x -> #(x * n, n + 1))`,
+		`_ = xs |> Iter.map_reduce(fn n = 0, x -> #(n + 1, x * n))`,
 		`_ = Iter.scan(xs, max, from: 0) |> Iter.to_list()`,
 	} {
 		if err := checkSource(t, prelude+good+"\n}\n"); err != nil {

@@ -365,35 +365,35 @@ impl Iter<T> {
     //
     pub host fn scan<T, U>(source: Iter<T>, from: U, f: (U, T) -> U) -> Iter<U>
 
-    /// Maps each element with a state threaded through, and returns the
-    /// outputs in order with the final state. The callback takes the state
-    /// and an element and returns `#(output, next_state)`; the starting state
-    /// is `from` or the default of its first parameter, as in `Iter.reduce`.
-    /// An empty source answers no outputs and the starting state. Consumes the
-    /// whole iterator.
+    /// Maps each element with a state threaded through, and returns the final
+    /// state with the outputs in order. The callback takes the state and an
+    /// element and returns `#(next_state, output)`, state first as in
+    /// `Iter.reduce`; the starting state is `from` or the default of its first
+    /// parameter. An empty source answers the starting state and no outputs.
+    /// Consumes the whole iterator.
     ///
     /// In the callback, `continue` skips the element: no output, and the
-    /// state stays as it was. `break #(output, state)` keeps that output and
-    /// state, then stops; a bare `break` stops with the outputs and state so
+    /// state stays as it was. `break #(state, output)` keeps that state and
+    /// output, then stops; a bare `break` stops with the state and outputs so
     /// far.
     //
     //! lines = ["a", "abc", "ab"]
     //!
-    //! #(rows, width) =
+    //! #(width, rows) =
     //!     lines
     //!     |> Iter.reverse()
     //!     |> Iter.map_reduce(fn width = 0, line -> {
     //!         width = Int.max(width, String.length(line))
-    //!         #(String.pad_end(line, width), width)
+    //!         #(width, String.pad_end(line, width))
     //!     })
     //!
     //! assert rows == ["ab", "abc", "a  "]
     //! assert width == 3
     //!
     //! none: List<String> = []
-    //! assert Iter.map_reduce(none, fn n = 0, s -> #(s, n + 1)) == #([], 0)
+    //! assert Iter.map_reduce(none, fn n = 0, s -> #(n + 1, s)) == #(0, [])
     //
-    pub host fn map_reduce<T, U, A>(source: Iter<T>, from: A, f: (A, T) -> #(U, A)) -> #(List<U>, A)
+    pub host fn map_reduce<T, U, A>(source: Iter<T>, from: A, f: (A, T) -> #(A, U)) -> #(A, List<U>)
 
     /// Returns the first element matching the predicate, or None.
     //

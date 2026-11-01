@@ -152,7 +152,7 @@ test "flatten" {
 }
 
 test "map_reduce" {
-    assert hide(Iter.from(0)) |> Iter.map_reduce(fn s = 0, x -> #(x, s + x)) == #([], 0)
+    assert hide(Iter.from(0)) |> Iter.map_reduce(fn s = 0, x -> #(s + x, x)) == #(0, [])
 }
 
 test "String.join" {

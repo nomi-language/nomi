@@ -254,18 +254,18 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string)
 		}
 	}
 	if method == "map_reduce" {
-		// `(A, T) -> #(U, A)`, answering `#(List<U>, A)`.
+		// `(A, T) -> #(A, U)`, answering `#(A, List<U>)`.
 		fk := args.kinds[1]
 		if fk.tag != tagFunc || len(funcParams(fk)) != 2 || funcParams(fk)[1] != elem {
 			return no()
 		}
 		accK = funcParams(fk)[0]
 		r := funcResult(fk)
-		if r.tag != tagTuple || r.comp == nil || len(r.comp.parts) != 2 || r.comp.parts[1] != accK ||
-			!irCallableValueKind(accK) || !(irCallableValueKind(r.comp.parts[0]) || r.comp.parts[0] == kindUnit) {
+		if r.tag != tagTuple || r.comp == nil || len(r.comp.parts) != 2 || r.comp.parts[0] != accK ||
+			!irCallableValueKind(accK) || !(irCallableValueKind(r.comp.parts[1]) || r.comp.parts[1] == kindUnit) {
 			return no()
 		}
-		result = bl.g.tupleKind([]kind{listKindIn(bl.g, r.comp.parts[0]), accK})
+		result = bl.g.tupleKind([]kind{accK, listKindIn(bl.g, r.comp.parts[1])})
 		if !irRetainedTupleKind(result) || bl.ctlSeed == ir.NoTemp {
 			return no()
 		}
