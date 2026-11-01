@@ -805,6 +805,15 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	} else if ti.Name == "Maybe" && method == "to_result" {
 		plan = bl.preludeToResultPlan(t, args)
 	} else if (ti.Name == "Maybe" || ti.Name == "Result") && method == "with_default" {
+		if args.ok && len(args.kinds) == 2 && args.kinds[1] == kindUnit {
+			// `Result.with_default(r, Unit)` over a `Result<Unit, E>`: both
+			// outcomes are the one Unit value, so the call is Unit once its
+			// operands, lowered above, have run. The crossing below takes
+			// no Unit payload.
+			u := ir.NewUnit(bl.g.irNodePos(t), bl.f.NewTemp())
+			bl.b.Append(u)
+			return u.Dst(), kindUnit, true, true
+		}
 		plan = bl.preludeWithDefaultPlan(t, args, ti.Name)
 	} else if (ti.Name == "List" || ti.Name == "Vector") && method == "compare" {
 		return bl.containerCompareAny(t, args, ti.Name)
