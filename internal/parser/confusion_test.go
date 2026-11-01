@@ -39,6 +39,9 @@ func TestConfusion_ParserNamesNomisSpelling(t *testing.T) {
 		{"variant pattern{", "enum Shape {\n    Circle {radius: Float}\n}\n\nfn r(s: Shape) -> Float {\n    case s {\n        .Circle{radius} -> radius\n    }\n}\n", "write `#.Circle{...}`", "enum Shape {\n    Circle {radius: Float}\n}\n\nfn r(s: Shape) -> Float {\n    case s {\n        #.Circle{radius} -> radius\n    }\n}\n"},
 		{"qualified pattern{", "fn r(s: Shape) -> Float {\n    case s {\n        Shape.Circle{radius} -> radius\n    }\n}\n", "write `#Shape.Circle{...}`", "fn r(s: Shape) -> Float {\n    case s {\n        #Shape.Circle{radius} -> radius\n    }\n}\n"},
 		{"struct pattern{", "fn f(p: Point) -> Int {\n    case p {\n        Point{x, y} -> x + y\n    }\n}\n", "write `#Point{...}`", "fn f(p: Point) -> Int {\n    case p {\n        #Point{x, y} -> x + y\n    }\n}\n"},
+		{"& &1.field", "fn main() {\n    xs = [#{amount: 1}] |> Iter.map(& &1.amount) |> Iter.to_list()\n}\n", "the field accessor `.amount`", "fn main() {\n    xs = [#{amount: 1}] |> Iter.map(.amount) |> Iter.to_list()\n}\n"},
+		{"& &1 * 2", "fn main() {\n    xs = [1] |> Iter.map(& &1 * 2) |> Iter.to_list()\n}\n", "holds its body in parentheses", "fn main() {\n    xs = [1] |> Iter.map(&(&1 * 2)) |> Iter.to_list()\n}\n"},
+		{"& &1 in a call", "fn main() {\n    xs = Iter.reduce([1], 0, & &1 + &2)\n}\n", "holds its body in parentheses", "fn main() {\n    xs = Iter.reduce([1], 0, &(&1 + &2))\n}\n"},
 		{"vec!", "fn main() {\n    v = vec![1, 2]\n}\n", "Nomi has no macros", "fn main() {\n    v = [1, 2]\n}\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
