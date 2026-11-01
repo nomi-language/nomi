@@ -885,7 +885,7 @@ func emitNode(n ast.Node) Doc {
 	case *ast.Dbg:
 		return emitDbg(v)
 	case *ast.Unwrap:
-		return Concat(emit(v.Expr), Text("!"))
+		return Concat(emitMarked(v.Expr), Text("!"))
 	case *ast.Todo:
 		return emitTodo(v)
 	case *ast.Unreachable:
@@ -922,7 +922,7 @@ func emitNode(n ast.Node) Doc {
 		if v.Expr == nil {
 			return Text("?")
 		}
-		return Concat(emit(v.Expr), Text("?"))
+		return Concat(emitMarked(v.Expr), Text("?"))
 	case *ast.Return:
 		if v.Value == nil {
 			return Text("return")
@@ -1768,6 +1768,24 @@ func decimalIntReceiver(n ast.Node) (*ast.IntLit, bool) {
 
 func startsWithDigit(s string) bool {
 	return s != "" && s[0] >= '0' && s[0] <= '9'
+}
+
+// emitMarked writes the expression a postfix `!` or `?` is written
+// against. A parenthesized `_` keeps its parentheses: `(_)!` parses, and
+// `_!` does not.
+func emitMarked(n ast.Node) Doc {
+	g, ok := n.(*ast.GroupedExpr)
+	if !ok || itemComments(g.Expr) != nil {
+		return emit(n)
+	}
+	inner := g.Expr
+	for next, ok := inner.(*ast.GroupedExpr); ok && next.Expr != nil; next, ok = inner.(*ast.GroupedExpr) {
+		inner = next.Expr
+	}
+	if id, ok := inner.(*ast.Ident); ok && id.Name == "_" {
+		return withDangling(g, Concat(Text("("), emit(inner), Text(")")))
+	}
+	return emit(n)
 }
 
 func groupedExprCanDropParens(n ast.Node) bool {
