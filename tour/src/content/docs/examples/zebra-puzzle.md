@@ -163,7 +163,7 @@ test "resident who drinks water" {
 }
 
 test "resident who owns zebra" {
-    assert zebra_puzzle.owns_zebra() == Nationality.Japanese
+    assert zebra_puzzle.owns_zebra() == .Japanese
 }
 ```
 <!-- expect

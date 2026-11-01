@@ -131,7 +131,7 @@ impl RestApi {
 }
 
 fn find(api: RestApi, name: String) -> Result<User, Error> {
-    Map.get(api.users, name) |> Maybe.to_result(Error.UnknownUser(name))
+    Map.get(api.users, name) |> Maybe.to_result(.UnknownUser(name))
 }
 
 /// What `other` owes `user`, less what `user` owes `other`.

@@ -83,7 +83,8 @@ impl LinkedList<T> {
 impl Iter<T> for LinkedList<T> {
     /// Walks the list from its first value to its last.
     fn each_while(list: LinkedList<T>, yield: (T) -> Bool) -> Bool {
-        Iter.each_while(list.front, yield) and Iter.each_while(Iter.reverse(list.back), yield)
+        Iter.each_while(list.front, yield)
+            and (list.back |> Iter.reverse() |> Iter.each_while(yield))
     }
 }
 
@@ -118,27 +119,27 @@ fn replay(steps: List<Step>) -> List<Step> {
                     #(LinkedList.push(list, value), Step.Push(value))
 
                 .Unshift(value) ->
-                    #(LinkedList.unshift(list, value), Step.Unshift(value))
+                    #(LinkedList.unshift(list, value), .Unshift(value))
 
                 .Pop(_) or .PopFails -> {
                     case LinkedList.pop(list) {
-                        Some(#(value, rest)) -> #(rest, Step.Pop(value))
-                        None -> #(list, Step.PopFails)
+                        Some(#(value, rest)) -> #(rest, .Pop(value))
+                        None -> #(list, .PopFails)
                     }
                 }
 
                 .Shift(_) or .ShiftFails -> {
                     case LinkedList.shift(list) {
-                        Some(#(value, rest)) -> #(rest, Step.Shift(value))
-                        None -> #(list, Step.ShiftFails)
+                        Some(#(value, rest)) -> #(rest, .Shift(value))
+                        None -> #(list, .ShiftFails)
                     }
                 }
 
                 .Count(_) ->
-                    #(list, Step.Count(Iter.count(list)))
+                    #(list, .Count(Iter.count(list)))
 
                 .Delete(value) ->
-                    #(LinkedList.delete(list, value), Step.Delete(value))
+                    #(LinkedList.delete(list, value), .Delete(value))
             }
         })
 

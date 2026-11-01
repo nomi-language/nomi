@@ -81,7 +81,7 @@ test "Abundant numbers" {
         #("Perfect square abundant number is classified correctly", 196),
     ]
     |> subtests #(description, number), description {
-        assert perfect_numbers.classify(number) == Ok(Classification.Abundant)
+        assert perfect_numbers.classify(number) == Ok(.Abundant)
     }
 }
 
@@ -94,7 +94,7 @@ test "Deficient numbers" {
         #("Edge case (no factors other than itself) is classified correctly", 1),
     ]
     |> subtests #(description, number), description {
-        assert perfect_numbers.classify(number) == Ok(Classification.Deficient)
+        assert perfect_numbers.classify(number) == Ok(.Deficient)
     }
 }
 

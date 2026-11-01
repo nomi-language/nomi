@@ -29,26 +29,26 @@ fn replay(values: List<Int>, steps: List<Step>) -> List<Step> {
 
                 .Pop(_) or .PopFails -> {
                     case LinkedList.pop(list) {
-                        Ok(#(value, rest)) -> #(rest, Step.Pop(value))
-                        Err(_) -> #(list, Step.PopFails)
+                        Ok(#(value, rest)) -> #(rest, .Pop(value))
+                        Err(_) -> #(list, .PopFails)
                     }
                 }
 
                 .Push(value) ->
-                    #(LinkedList.push(list, value), Step.Push(value))
+                    #(LinkedList.push(list, value), .Push(value))
 
                 .Peek(_) or .PeekFails -> {
                     case LinkedList.peek(list) {
-                        Ok(value) -> #(list, Step.Peek(value))
-                        Err(_) -> #(list, Step.PeekFails)
+                        Ok(value) -> #(list, .Peek(value))
+                        Err(_) -> #(list, .PeekFails)
                     }
                 }
 
                 .ToList(_) ->
-                    #(list, Step.ToList(Iter.to_list(list)))
+                    #(list, .ToList(Iter.to_list(list)))
 
                 .Reverse ->
-                    #(LinkedList.reverse(list), Step.Reverse)
+                    #(LinkedList.reverse(list), .Reverse)
             }
         })
 

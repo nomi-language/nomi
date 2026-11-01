@@ -121,7 +121,7 @@ test "drawn games" {
         #("Another draw", ["XXO", "OXX", "XOO"]),
     ]
     |> subtests #(description, board), description {
-        assert state_of_tic_tac_toe.gamestate(board) == Ok(State.Draw)
+        assert state_of_tic_tac_toe.gamestate(board) == Ok(.Draw)
     }
 }
 
@@ -132,7 +132,7 @@ test "ongoing games" {
         #("Ongoing game: five moves in", ["X  ", " XO", "OX "]),
     ]
     |> subtests #(description, board), description {
-        assert state_of_tic_tac_toe.gamestate(board) == Ok(State.Ongoing)
+        assert state_of_tic_tac_toe.gamestate(board) == Ok(.Ongoing)
     }
 }
 

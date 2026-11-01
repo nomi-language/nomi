@@ -13,7 +13,7 @@ impl Tree<T> {
     /// The tree that inserting `values` one after another into an empty
     /// tree builds.
     pub fn from(values: List<T>) -> Tree<T> where T: Comparable {
-        Iter.reduce(values, Tree.Leaf, fn tree, value -> Tree.insert(tree, value))
+        Iter.reduce(values, Tree.Leaf, Tree.insert)
     }
 
     /// `tree` with `value` added: to the left of a node at least as large,

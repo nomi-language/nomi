@@ -100,20 +100,20 @@ fn replay(capacity: Int, steps: List<Step>) -> List<Step> {
                 .Write(item) or .WriteFails(item) ->
                     case Buffer.write(buffer, item) {
                         Ok(written) -> #(written, Step.Write(item))
-                        Err(_) -> #(buffer, Step.WriteFails(item))
+                        Err(_) -> #(buffer, .WriteFails(item))
                     }
 
                 .Read(_) or .ReadFails ->
                     case Buffer.read(buffer) {
-                        Ok(#(item, rest)) -> #(rest, Step.Read(item))
-                        Err(_) -> #(buffer, Step.ReadFails)
+                        Ok(#(item, rest)) -> #(rest, .Read(item))
+                        Err(_) -> #(buffer, .ReadFails)
                     }
 
                 .Clear ->
-                    #(Buffer.clear(buffer), Step.Clear)
+                    #(Buffer.clear(buffer), .Clear)
 
                 .Overwrite(item) ->
-                    #(Buffer.overwrite(buffer, item), Step.Overwrite(item))
+                    #(Buffer.overwrite(buffer, item), .Overwrite(item))
             }
         })
 

@@ -105,7 +105,7 @@ test "label" {
 
 // Not a canonical case: the exercise always gives at least three bands.
 test "fewer than three bands have no label" {
-    assert resistor_color_trio.label([Color.Orange, .Orange]) == None
+    assert resistor_color_trio.label([.Orange, .Orange]) == None
 }
 ```
 <!-- expect

@@ -157,10 +157,10 @@ fn replay(steps: List<Step>) -> List<Step> {
                 .Start or .Stop or .Lap or .Reset -> command(watch, step)
                 .Refused(tried, _message) -> command(watch, tried)
                 .Advance(by) -> #(Stopwatch.advance(watch, by), step)
-                .IsIn(_) -> #(watch, Step.IsIn(Stopwatch.state(watch)))
-                .CurrentLap(_) -> #(watch, Step.CurrentLap(Stopwatch.current_lap(watch)))
-                .Total(_) -> #(watch, Step.Total(Stopwatch.total(watch)))
-                .PreviousLaps(_) -> #(watch, Step.PreviousLaps(Stopwatch.previous_laps(watch)))
+                .IsIn(_) -> #(watch, .IsIn(Stopwatch.state(watch)))
+                .CurrentLap(_) -> #(watch, .CurrentLap(Stopwatch.current_lap(watch)))
+                .Total(_) -> #(watch, .Total(Stopwatch.total(watch)))
+                .PreviousLaps(_) -> #(watch, .PreviousLaps(Stopwatch.previous_laps(watch)))
             }
         })
 
@@ -180,7 +180,7 @@ fn command(watch: Stopwatch, step: Step) -> #(Stopwatch, Step) {
 
     case result {
         Ok(next) -> #(next, step)
-        Err(error) -> #(watch, Step.Refused(step, "${error}"))
+        Err(error) -> #(watch, .Refused(step, "${error}"))
     }
 }
 

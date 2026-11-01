@@ -70,6 +70,7 @@ impl LinkedList<T> {
 impl Iter<T> for LinkedList<T> {
     /// Walks the list from its first value to its last.
     fn each_while(list: LinkedList<T>, yield: (T) -> Bool) -> Bool {
-        Iter.each_while(list.front, yield) and Iter.each_while(Iter.reverse(list.back), yield)
+        Iter.each_while(list.front, yield)
+            and (list.back |> Iter.reverse() |> Iter.each_while(yield))
     }
 }

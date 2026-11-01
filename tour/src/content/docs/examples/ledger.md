@@ -46,8 +46,8 @@ impl Style {
     /// accountant does, in parentheses.
     fn sign(style: Style) -> CurrencySign {
         case style {
-            .American -> CurrencySign.Accounting
-            .Dutch -> CurrencySign.Standard
+            .American -> .Accounting
+            .Dutch -> .Standard
         }
     }
 
@@ -124,7 +124,7 @@ test "ledger" {
         #(
             "empty ledger",
             Currency`USD`,
-            Style.American,
+            .American,
             [],
             [
                 "Date       | Description               | Change       ",

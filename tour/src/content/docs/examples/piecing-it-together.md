@@ -285,7 +285,7 @@ test "puzzle with insufficient data" {
 test "puzzle with contradictory data" {
     clues = Clues{rows: Some(100), columns: Some(1000), format: Some(.Square)}
 
-    assert jigsaw_data(clues) == Err(Error.ContradictoryData)
+    assert jigsaw_data(clues) == Err(.ContradictoryData)
 }
 ```
 <!-- expect

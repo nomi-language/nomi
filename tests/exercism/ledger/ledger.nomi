@@ -33,8 +33,8 @@ impl Style {
     /// accountant does, in parentheses.
     fn sign(style: Style) -> CurrencySign {
         case style {
-            .American -> CurrencySign.Accounting
-            .Dutch -> CurrencySign.Standard
+            .American -> .Accounting
+            .Dutch -> .Standard
         }
     }
 

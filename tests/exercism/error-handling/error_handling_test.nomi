@@ -39,7 +39,7 @@ test "a resource is released when the work succeeds" {
 test "a resource is released when the work fails" {
     reader = Reader.from_text("1\nx\n3\n")
 
-    assert error_handling.sum_lines(reader) == Err(Error.NotANumber{text: "x"})
+    assert error_handling.sum_lines(reader) == Err(.NotANumber{text: "x"})
     assert is_closed(reader)
 }
 
