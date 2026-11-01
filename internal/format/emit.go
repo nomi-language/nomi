@@ -347,7 +347,15 @@ func endsInOpenLambda(n ast.Node) bool {
 // stage follows, since the body would take that stage in: the parser builds
 // `x |> dbg fn -> y` as the stages `fn -> y` and `dbg`, and
 // `x |> fn -> y |> dbg` reads as one lambda whose body is `y |> dbg`.
+//
+// A stage unwrapped with `!` is the Unwrap, and the parentheses are under
+// it: `x |> (f())!` keeps them as `x |> (f())` does.
 func emitStage(n ast.Node, more bool) Doc {
+	if u, ok := n.(*ast.Unwrap); ok {
+		if g, ok := u.Expr.(*ast.GroupedExpr); ok && g.Expr != nil {
+			return Concat(emitStage(u.Expr, false), Text("!"))
+		}
+	}
 	g, ok := n.(*ast.GroupedExpr)
 	if !ok || g.Expr == nil {
 		if more && endsInOpenLambda(n) {
