@@ -366,6 +366,9 @@ pub enum Body {
     /// URL-encoded; sent with `Content-Type:
     /// application/x-www-form-urlencoded` unless the request sets one.
     Form Query
+    /// A `multipart/form-data` form; sent with its `Content-Type` and
+    /// boundary unless the request sets one.
+    Multipart List<FormPart>
     /// A stream, read once. `with_response`'s response body is one.
     Stream Reader
     /// A response body a function writes as the client reads it, for
@@ -403,10 +406,152 @@ impl Body {
             .Bytes(data) -> data
             .Json(value) -> String.to_bytes(Json.encode(value))
             .Form(query) -> String.to_bytes(Query.encode(query))
+            .Multipart(parts) -> FormPart.encode(parts).body
             .Stream(_) -> String.to_bytes("")
             .Produce(_) -> String.to_bytes("")
         }
     }
+}
+
+/// One part of a `Body.Multipart` form.
+pub enum FormPart {
+    /// A field and its value: Go's `Writer.WriteField`.
+    Field {name: String, value: String}
+    /// A file: Go's `Writer.CreateFormFile`, with a content type.
+    File {
+        field: String,
+        filename: String,
+        content_type: String = "application/octet-stream",
+        content: Bytes,
+    }
+    /// A part with headers of its own: Go's `Writer.CreatePart`.
+    Raw {headers: Headers, content: Bytes}
+}
+
+impl FormPart {
+    /// `parts` as a multipart body, and the `Content-Type` that names its
+    /// boundary. The boundary is a digest of the parts, so the same parts
+    /// always encode to the same bytes.
+    //! import std/http.FormPart
+    //!
+    //! encoded = FormPart.encode([#FormPart.Field{name: "a", value: "1"}])
+    //! assert String.starts_with(encoded.content_type, "multipart/form-data; boundary=")
+    //
+    pub fn encode(parts: List<FormPart>) -> #{content_type: String, body: Bytes} {
+        flat = parts |> Iter.flat_map(FormPart.flat) |> Iter.to_list()
+
+        case http_host.encode_multipart(flat) {
+            [content_type, body] -> #{content_type: Bytes.to_string(content_type)!, body}
+            _ -> #{content_type: "multipart/form-data", body: String.to_bytes("")}
+        }
+    }
+
+    /// The `Content-Disposition` of a file part: Go's
+    /// `multipart.FileContentDisposition`.
+    //! import std/http.FormPart
+    //!
+    //! assert FormPart.file_disposition("doc", "a.txt") == "form-data; name=\"doc\"; filename=\"a.txt\""
+    //
+    pub fn file_disposition(field: String, filename: String) -> String {
+        http_host.file_content_disposition(field, filename)
+    }
+
+    fn flat(part: FormPart) -> List<Bytes> {
+        case part {
+            #.Field{name, value} ->
+                ["v", name, value] |> Iter.map(String.to_bytes) |> Iter.to_list()
+
+            #.File{field, filename, content_type, content} ->
+                [..(["f", field, filename, content_type] |> Iter.map(String.to_bytes)), content]
+
+            #.Raw{headers, content} -> {
+                Headers(pairs) = headers
+                texts = pairs |> Iter.flat_map(fn #(k, v) -> [k, v]) |> Iter.to_list()
+                [..(["r", "${Iter.count(pairs)}", ..texts] |> Iter.map(String.to_bytes)), content]
+            }
+        }
+    }
+}
+
+/// A file a multipart form holds: Go's `multipart.FileHeader`.
+pub struct FormFile {
+    filename: String
+    headers: Headers = Headers[]
+    size: Int = 0
+    content: Bytes
+}
+
+impl FormFile {
+    /// The file's content as a stream.
+    pub fn open(file: FormFile) -> Reader {
+        Reader.from_bytes(file.content)
+    }
+}
+
+/// A multipart form: Go's `multipart.Form`.
+pub struct MultipartForm {
+    values: Query = Query[]
+    files: Map<String, List<FormFile>> = %{}
+}
+
+fn multipart_of(flat: List<Bytes>, form: MultipartForm) -> MultipartForm {
+    case flat {
+        [kind, name, value, ..rest] when text_of(kind) == "v" ->
+            multipart_of(
+                rest,
+                #{..form, values: Query.add(form.values, text_of(name), text_of(value))},
+            )
+
+        [_, field, filename, count, ..rest] -> {
+            n = String.to_int(text_of(count)) |> Maybe.with_default(0)
+            texts = rest |> Iter.take(2 * n) |> Iter.map(text_of) |> Iter.to_list()
+
+            headers = Headers(
+                texts
+                |> Iter.chunks(2)
+                |> Iter.flat_map(fn kv -> {
+                    case kv {
+                        [k, v] -> [#(k, v)]
+                        _ -> []
+                    }
+                })
+                |> Iter.to_list()
+            )
+
+            after = rest |> Iter.drop(2 * n) |> Iter.to_list()
+
+            case after {
+                [content, ..remaining] -> {
+                    file = #FormFile{
+                        filename: text_of(filename),
+                        headers,
+                        size: Bytes.length(content),
+                        content,
+                    }
+
+                    key = text_of(field)
+
+                    files = Map.put(
+                        form.files,
+                        key,
+                        [..Map.get(form.files, key) |> Maybe.with_default([]), file],
+                    )
+
+                    multipart_of(remaining, #{..form, files})
+                }
+
+                [] ->
+                    form
+            }
+        }
+
+        _ ->
+            form
+    }
+}
+
+fn text_of(data: Bytes) -> String {
+    Bytes.to_string(data) |> Result.to_maybe() |> Maybe.with_default("")
 }
 
 /// An HTTP version.
@@ -461,6 +606,123 @@ pub struct Request {
 }
 
 impl Request {
+    /// The form, as Go's `Request.Form`: the fields of the body
+    /// (`post_form`) and then the URL's query. It reads the body, which a
+    /// request can do once, so keep what it answers.
+    //! import std/http.{Body, Method, Request}
+    //! import std/http_testing
+    //! import std/url.Query
+    //!
+    //! r = #{..http_testing.request(Method.Post, "/?b=2"), body: Body.Form(Query[#("a", "1")])}
+    //! r = #{..r, headers: Headers.set(r.headers, "Content-Type", "application/x-www-form-urlencoded")}
+    //! assert Request.form(r) == Ok(Query[#("a", "1"), #("b", "2")])
+    //
+    pub fn form(request: Request) -> Result<Query, Error> {
+        Query(posted) = Request.post_form(request)?
+        Query(query) = Url.query_values(request.url)
+        Ok(Query([..posted, ..query]))
+    }
+
+    /// The fields of the body, as Go's `Request.PostForm`: a URL-encoded
+    /// body of a `POST`, `PUT` or `PATCH`, or a multipart form's fields.
+    /// Empty for any other request. It reads the body.
+    pub fn post_form(request: Request) -> Result<Query, Error> {
+        media = Request.media_type(request)
+
+        if media == "multipart/form-data" {
+            return Request.multipart_form(request) |> Result.map(fn f -> f.values)
+        }
+
+        posts = request.method == Method.Post
+            or request.method == Method.Put
+            or request.method == Method.Patch
+
+        if not posts or media != "application/x-www-form-urlencoded" { return Ok(Query[]) }
+        data = Body.read_all(request.body)?
+
+        text =
+            Bytes.to_string(data)
+            |> Result.map_err(fn _ -> #Error.Form{reason: "the form is not UTF-8"})?
+
+        Query.parse(text) |> Result.map_err(fn e -> #Error.Form{reason: e.reason})
+    }
+
+    /// The first value of `key` in the form, as Go's `Request.FormValue`:
+    /// `None` when the form has none or does not parse.
+    pub fn form_value(request: Request, key: String) -> Maybe<String> {
+        Request.form(request) |> Result.to_maybe() |> Maybe.flat_map(fn q -> Query.get(q, key))
+    }
+
+    /// The first value of `key` in the body's fields, as Go's
+    /// `Request.PostFormValue`.
+    pub fn post_form_value(request: Request, key: String) -> Maybe<String> {
+        Request.post_form(request) |> Result.to_maybe() |> Maybe.flat_map(fn q -> Query.get(q, key))
+    }
+
+    /// The multipart form the body holds, as Go's
+    /// `Request.ParseMultipartForm`. A body larger than `max_memory` bytes
+    /// is refused, since the whole form is read into memory. It reads the
+    /// body.
+    pub fn multipart_form(
+        request: Request,
+        max_memory: Int = 33_554_432,
+    ) -> Result<MultipartForm, Error> {
+        content_type = Headers.get(request.headers, "Content-Type") |> Maybe.with_default("")
+        data = Body.read_all(request.body)?
+
+        if Bytes.length(data) > max_memory {
+            return Err(#Error.Form{reason: "the form is larger than ${max_memory} bytes"})
+        }
+
+        flat =
+            http_host.parse_multipart(content_type, data)
+            |> Result.map_err(fn reason -> #Error.Form{reason})?
+
+        Ok(multipart_of(flat, #MultipartForm{}))
+    }
+
+    /// The first file in the multipart form's field `field`, as Go's
+    /// `Request.FormFile`. It reads the body.
+    //! import std/http.{Body, FormPart, Method, Request}
+    //! import std/http_testing
+    //!
+    //! parts = [
+    //!     #FormPart.Field{name: "note", value: "hi"},
+    //!     #FormPart.File{field: "doc", filename: "a.txt", content: String.to_bytes("abc")},
+    //! ]
+    //!
+    //! request = #{
+    //!     ..http_testing.request(Method.Post, "/upload"),
+    //!     headers: Headers[#("Content-Type", FormPart.encode(parts).content_type)],
+    //!     body: Body.Multipart(parts),
+    //! }
+    //!
+    //! file = Request.form_file(request, "doc")!
+    //! assert file.filename == "a.txt"
+    //! assert file.size == 3
+    //! assert Request.form_value(request, "note") == Some("hi")
+    //! assert Request.form_file(request, "nope") == Err(#Error.MissingFile{field: "nope"})
+    //
+    pub fn form_file(request: Request, field: String) -> Result<FormFile, Error> {
+        form = Request.multipart_form(request)?
+
+        Map.get(form.files, field)
+        |> Maybe.flat_map(List.head)
+        |> Maybe.to_result(#Error.MissingFile{field})
+    }
+
+    /// The request's media type: its `Content-Type` without parameters, in
+    /// lowercase.
+    fn media_type(request: Request) -> String {
+        Headers.get(request.headers, "Content-Type")
+        |> Maybe.with_default("")
+        |> String.split(";")
+        |> List.head()
+        |> Maybe.with_default("")
+        |> String.trim()
+        |> String.lowercase()
+    }
+
     /// The cookies the request's `Cookie` headers send, as Go's
     /// `Request.Cookies`; one that does not parse is left out.
     //! import std/http.{Cookie, Method, Request}
@@ -722,6 +984,11 @@ pub enum Error {
     Timeout {during: String}
     Canceled
     TooManyRedirects {count: Int}
+    /// A form that does not parse, or a request that holds none of the
+    /// kind asked for.
+    Form {reason: String}
+    /// `Request.form_file` found no file in the field.
+    MissingFile {field: String}
     /// A `Redirects.Decide` function refused the redirect to `url`.
     RedirectRefused {url: String, reason: String}
     Protocol {reason: String}
@@ -805,6 +1072,8 @@ impl Display for Error {
             #.Timeout{during} -> "timed out during the ${during}"
             .Canceled -> "the request was canceled"
             #.TooManyRedirects{count} -> "stopped after ${count} redirects"
+            #.Form{reason} -> "reading the form: ${reason}"
+            #.MissingFile{field} -> "no file in the form's field ${field}"
             #.RedirectRefused{url, reason} -> "the redirect to ${url} was refused: ${reason}"
             #.Protocol{reason} -> reason
             #.BodyTooLarge{limit} -> "the body is larger than ${limit} bytes"
@@ -1086,6 +1355,7 @@ fn typed(headers: Headers, body: Body) -> Headers {
         .Text(_) -> Some("text/plain; charset=utf-8")
         .Json(_) -> Some("application/json")
         .Form(_) -> Some("application/x-www-form-urlencoded")
+        .Multipart(parts) -> Some(FormPart.encode(parts).content_type)
         _ -> None
     }
 

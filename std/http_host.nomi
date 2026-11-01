@@ -267,3 +267,17 @@ pub fn answered_requests<Q>() -> List<Q> {
 host fn run_on<Q, A, T, R>(answer: (Q) -> A, body: () -> T, finish: (T) -> R) -> R
 host fn answer_on<Q, A, R>(request: Q, found: (A) -> R, missing: () -> R) -> R
 host fn recorded_on<Q, R>(found: (List<Q>) -> R) -> R
+
+/// The parts of the multipart/form-data body `data` under `content_type`,
+/// flattened: a field is "v", its name and value; a file is "f", its
+/// field, file name, header count, each header's name and value, and its
+/// content. An `Err` is the reason.
+pub host fn parse_multipart(content_type: String, data: Bytes) -> Result<List<Bytes>, String>
+
+/// A multipart/form-data body of `parts` ("v", name, value; "f", field,
+/// file name, content type, content; "r", header count, names and values,
+/// content), as its `Content-Type` and its bytes.
+pub host fn encode_multipart(parts: List<Bytes>) -> List<Bytes>
+
+/// Go's `multipart.FileContentDisposition`.
+pub host fn file_content_disposition(field: String, filename: String) -> String

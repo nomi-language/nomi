@@ -61,6 +61,19 @@ func server(t *testing.T) *httptest.Server {
 	mux.HandleFunc("/post-kept", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/echo", http.StatusTemporaryRedirect)
 	})
+	mux.HandleFunc("/multipart", func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseMultipartForm(1 << 20); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		f, fh, err := r.FormFile("doc")
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		content, _ := io.ReadAll(f)
+		fmt.Fprintf(w, "%s %s %s %s", r.FormValue("name"), fh.Filename, fh.Header.Get("Content-Type"), content)
+	})
 	mux.HandleFunc("/slow", func(w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-time.After(5 * time.Second):
@@ -207,5 +220,30 @@ fn main() -> Result<Unit, http.Error> {
 	want := "to GET /hello after 1\nhello moved\nto GET /echo after 1\nGET  \nto POST /echo after 1\nPOST text/plain; charset=utf-8 x\n302\nthe redirect to " + s.URL + "/loop was refused: too deep\n"
 	if got != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// Body.Multipart sends a multipart/form-data form that Go's own parser
+// reads: its fields and its files with their names and content types.
+func TestClient_MultipartBody(t *testing.T) {
+	s := server(t)
+	got := run(t, strings.ReplaceAll(`import std/http
+import std/http.{Body, FormPart, Response}
+import std/io
+import std/url.Url
+
+fn main() -> Result<Unit, http.Error> {
+    parts = [
+        #FormPart.Field{name: "name", value: "ann"},
+        #FormPart.File{field: "doc", filename: "a.txt", content_type: "text/plain", content: String.to_bytes("hello")},
+    ]
+
+    r = http.post(Url.join_path(Url.parse("BASE")!, ["multipart"]), Body.Multipart(parts))?
+    io.print(Response.text(r)?)
+    Ok(Unit)
+}
+`, "BASE", s.URL))
+	if want := "ann a.txt text/plain hello\n"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
 	}
 }

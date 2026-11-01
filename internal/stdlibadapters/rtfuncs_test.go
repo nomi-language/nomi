@@ -455,6 +455,7 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"url_host.query_error":                unary(queries...),
 		"http_host.canonical_key":             unary(hStr("content-type"), hStr("X-REQUEST-ID"), hStr("bad key"), hStr("")),
 		"http_host.status_text":               unary(hInt(200), hInt(404), hInt(418), hInt(599), hInt(0)),
+		"http_host.file_content_disposition":  pairs(hStr("doc"), hStr("a \"b\".txt")),
 		"url_host.query_encode":               unary(strList(), strList("b", "x y", "a", "1", "b", "&"), strList("odd")),
 		"int.Int.to_string":                   unary(ints...),
 		"int.Int.to_float":                    unary(ints...),
@@ -655,6 +656,12 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 		"detect_content_type", "new_mux", "route", "answer_content", "answer_redirect", "format_time",
 		"parse_time", "limit_body", "cookie_text", "cookie_valid", "parse_cookie", "parse_set_cookie",
 		"new_jar", "jar_cookies", "jar_set", "with_jar"} {
+		elsewhere["http_host."+k] = true
+	}
+	// Its multipart crossings cross lists of Bytes, which this table's
+	// operands do not build; std/http's attached tests and TestClient_Multipart*
+	// run each through Nomi programs.
+	for _, k := range []string{"parse_multipart", "encode_multipart"} {
 		elsewhere["http_host."+k] = true
 	}
 	var missing []string
