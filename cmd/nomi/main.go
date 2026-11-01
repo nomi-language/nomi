@@ -95,6 +95,9 @@ const usage = `usage:
                                         programs in it in a browser or Node
   nomi dap                              serve the Debug Adapter Protocol on stdin and
                                         stdout, for an editor's debugger
+  nomi mcp                              serve the Model Context Protocol on stdin and
+                                        stdout, so a coding agent can check, test,
+                                        format and search Nomi through the compiler
   nomi tool <module> <name> [args]      run a module's tool, tools/<name>.nomi,
                                         such as a code generator
   nomi messages accept <locale> <msg>   mark a locale's translation of a message
@@ -116,7 +119,7 @@ func main() {
 		os.Args = append([]string{os.Args[0], command}, rest...)
 	}
 	switch command {
-	case "dap", dap.TerminalCommand, "fmt", "messages", "version", "help", "--help", "-h", "new", "init", "remove":
+	case "dap", "mcp", dap.TerminalCommand, "fmt", "messages", "version", "help", "--help", "-h", "new", "init", "remove":
 		// The debugger is started by an editor, which never downloads, and
 		// the others build nothing.
 	default:
@@ -215,6 +218,8 @@ func main() {
 		}
 	} else if len(os.Args) > 1 && os.Args[1] == "dap" {
 		os.Exit(runDAP(os.Args[2:]))
+	} else if command == "mcp" {
+		os.Exit(runMCP(os.Args[2:]))
 	} else if len(os.Args) > 1 && os.Args[1] == dap.TerminalCommand {
 		// Hidden: what a debugger's terminal runs to carry a program's
 		// input and output (internal/dap's RunTerminal).

@@ -30,6 +30,7 @@ in the [standard library reference](/reference/). To install `nomi`, see
 | `nomi tool <module> <name>` | Run a module's tool ([Tools](#tools-nomi-tool)). |
 | `nomi messages accept <locale> <message>` | Mark a translation current ([`[i18n]`](#i18n)). |
 | `nomi dap` | The debugger editors start ([Debugging](#debugging)). |
+| `nomi mcp` | The compiler as tools for a coding agent ([Coding agents](#coding-agents-nomi-mcp)). |
 | `nomi version` | Print the version. |
 
 ### Checking: `nomi check`
@@ -1255,12 +1256,55 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
   - put `|> Iter.take(todo)` before a terminal stage over an infinite iterator;
   - write missing functions, fields and `case` arms, each filled with `todo`, so the result checks.
 - Debugger: `nomi dap`; see [Debugging](#debugging).
+- Coding agents: `nomi mcp`; see [Coding agents](#coding-agents-nomi-mcp).
 
 Each editor's setup is in its README:
 [VS Code](../editors/vscode/README.md),
 [Neovim](../editors/nvim/README.md) and
 [Helix](../editors/helix/README.md). The Zed extension is
 [`editors/zed`](../editors/zed/extension.toml).
+
+### Coding agents: `nomi mcp`
+
+`nomi mcp` serves the Model Context Protocol on stdin and stdout, so a
+coding agent asks the compiler what an editor asks it. To add it to Claude
+Code:
+
+```sh
+claude mcp add nomi -- nomi mcp
+```
+
+Other clients take the same command in their MCP settings, as a `stdio`
+server whose command is `nomi` and whose argument is `mcp`. The server
+starts in the client's working directory, and a relative path in a tool's
+arguments is read from there.
+
+| Tool | Arguments | Answers |
+|---|---|---|
+| `check` | `path` | `nomi check --format json`'s records, as lists: `diagnostics` (each with its span, `hints` and any `fix`), `files` and `summary`, plus `ok`. |
+| `type_at` | `file`, `line`, `col` | The hover text the language server shows there: a type, a signature, a doc comment. |
+| `definition` | `file`, `line`, `col` | The `locations` the name there is declared at. |
+| `references` | `file`, `line`, `col` | Every use of the name there, its declaration included. |
+| `search_std` | `query`, `limit` | The standard library's public functions that match, each as a program calls it (`String.split`), with its signature and first doc paragraph. |
+| `run_tests` | `path`, `line` | `nomi test --format json`'s records: `tests` and `summary`, plus `ok`. |
+| `format` | `source` or `file` | The formatted text and whether it changed. It never writes the file. |
+| `explain` | `code` | What a diagnostic's `code` means and how to fix it; with no code, the codes. |
+
+A position is a 1-based line and a 1-based byte column, as `check` reports
+them, and a location is a `file` with a span in the same form. A tool that
+fails answers its error as text with `isError` set, for the agent to read.
+
+A `search_std` query with `->` is a signature, such as `String, String ->
+List<String>`. Its parameters match in any order, and a single capital
+letter stands for any type: `List<T> -> Maybe<T>` finds `List.head`, and so
+does `List<Int> -> Maybe<Int>`. Any other query matches names and the text
+of doc comments.
+
+`check` and `run_tests` run `nomi check` and `nomi test` as child processes
+of the same `nomi`, and download the modules a project needs as those
+commands do. The other tools answer in process: the language server's
+analysis for positions, which reads each file from the disk when a tool
+names it, and the formatter.
 
 ### Debugging
 
