@@ -122,8 +122,7 @@ digits = #[1, 2]
 tags = %["a"]
 // <~~~~~~~- punctuation.section.nomi
 origin = Point{x: 0}
-// <~~~~~~~~~- punctuation.section.nomi
-// <~~~~~~~~~~----- entity.name.type.nomi
+// <~~~~~~~~~----- entity.name.type.nomi
 kvs = %Kvs{"a" => 1}
 // <~~~~~~- punctuation.section.nomi
 // <~~~~~~~--- entity.name.type.nomi
