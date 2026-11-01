@@ -71,6 +71,8 @@ const referenceItems = [
 		'lists',
 		'literals',
 		'locale',
+		'log',
+		'log_testing',
 		'localize',
 		'maps',
 		'matcher',

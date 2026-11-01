@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 63
-declared-cases 749
+records 65
+declared-cases 758
 failing 0
 C assertions
 E 0
@@ -688,6 +688,27 @@ T ok <root>/std/localize.nomi :: Localize //! test lines 34-35
 T ok <root>/std/localize.nomi :: NumberParseError //! test lines 68-71
 T ok <root>/std/localize.nomi :: impl / to_string //! test lines 95-98
 T test result: ok. 3 passed, 0 failed
+T
+C log
+E 0
+N 8
+H 9c28ae06055c65b9dad047d7156ef44161b2e771ee70ceaf7abee8128be35c1b
+T ok <root>/std/log.nomi :: impl / rank //! test line 63
+T ok <root>/std/log.nomi :: impl / at_least //! test lines 75-76
+T ok <root>/std/log.nomi :: impl / to_string //! test line 84
+T ok <root>/std/log.nomi :: string //! test line 115
+T ok <root>/std/log.nomi :: any //! test line 137
+T ok <root>/std/log.nomi :: impl / text //! test lines 166-170
+T ok <root>/std/log.nomi :: impl / json //! test lines 179-183
+T ok <root>/std/log.nomi :: impl / enabled //! test line 219
+T test result: ok. 8 passed, 0 failed
+T
+C log_testing
+E 0
+N 1
+H e7f033df1e99f7b26bc8e9a027eb7e0c909775b18644ccb38984e2ac51457d07
+T ok <root>/std/log_testing.nomi :: run //! test lines 41-49
+T test result: ok. 1 passed, 0 failed
 T
 C maps
 E 0

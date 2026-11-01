@@ -42,6 +42,25 @@ type loweringGap struct {
 
 var knownLoweringGaps = []loweringGap{
 	{
+		name: "gapStdOpaqueDistinctAsDisplayArgument",
+		fix: "builder: a std opaque distinct type (`Duration`) passed where a `Display` value is " +
+			"expected declines at the call, while an Int or a program's own type with an " +
+			"`impl Display` lowers; boxing the shared std module's type into the existential " +
+			"has no path",
+		reason: "a direct call's operand: show",
+		noSkip: true,
+		src: `import std/duration.Duration
+
+fn show(v: Display) -> String {
+    "${v}"
+}
+
+fn main() {
+    dbg show(Duration.milliseconds(5))
+}
+`,
+	},
+	{
 		name: "gapIterGetOfAFunctionOverAStruct",
 		fix: "builder: `Iter.get` over a `List<(Foo) -> Foo>` declines at the call, while one over " +
 			"a `List<(Int) -> Int>` and one over a `List<Foo>` lower; the instantiation of std/iter's " +

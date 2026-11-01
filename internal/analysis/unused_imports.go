@@ -237,6 +237,16 @@ func findUnusedImports(fa *FileAnalysis, nodes []ast.Node) []UnusedImport {
 		// satisfy the module-name rule below and mask every dead stdlib
 		// module import in project builds.
 		if compilerWritten(pos.Line) {
+			// One compiler-written reference counts: a synthesized impl's
+			// header naming an imported interface (the universal `impl
+			// Debug for T`), which in a std file, with no prelude, is the
+			// import that keeps a variant named `Debug` from being read
+			// as the interface.
+			if ref.Kind == SymbolInterface {
+				if i, ok := byQualifiedObjectName[ref.Name]; ok && items[i].sym.Kind == SymbolInterface {
+					used[i] = true
+				}
+			}
 			continue
 		}
 		if i, ok := bySym[ref]; ok {
