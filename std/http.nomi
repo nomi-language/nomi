@@ -583,6 +583,9 @@ pub enum Error {
     Body {error: io.Error}
     /// A server could not listen on `address`.
     Listen {address: String, reason: String}
+    /// A router pattern Go's `ServeMux` refuses, or one that conflicts
+    /// with an earlier pattern.
+    Pattern {pattern: String, reason: String}
     /// The target has no network.
     Unsupported {reason: String}
 }
@@ -633,6 +636,9 @@ impl Error {
             ["Listen", address, reason] ->
                 #Error.Listen{address, reason}
 
+            ["Pattern", pattern, reason] ->
+                #Error.Pattern{pattern, reason}
+
             _ ->
                 #Error.Protocol{reason: String.join(parts, ": ")}
         }
@@ -657,6 +663,7 @@ impl Display for Error {
             .HandlerTimeout -> "the handler timed out"
             #.Body{error} -> "reading the body: ${error}"
             #.Listen{address, reason} -> "listening on ${address}: ${reason}"
+            #.Pattern{pattern, reason} -> "pattern ${pattern}: ${reason}"
             #.Unsupported{reason} -> reason
         }
     }
@@ -1104,4 +1111,105 @@ fn respond(incoming: http_host.Incoming, response: Response) -> Unit {
 
 fn length_of(response: Response) -> Int {
     Maybe.with_default(response.content_length, -1)
+}
+
+/// Routes requests to handlers by pattern, with the rules of Go's
+/// `ServeMux`: `[METHOD ][HOST]/PATH`, where a path segment `{name}`
+/// matches one segment, a last `{name...}` the rest of the path, and
+/// `{$}` only the end. The most specific pattern wins; `GET` also matches
+/// `HEAD`. A request whose path is not clean, or that lacks a trailing
+/// slash a pattern has, is redirected; one whose path matches only under
+/// another method answers 405 with `Allow`; anything else answers 404.
+//! import std/http.{Body, Method, Request, Response, Router, Status}
+//! import std/http_testing
+//!
+//! router = Router.new([
+//!     #("GET /users/{id}", fn r -> #Response{body: Body.Text("user ${Request.path_value(r, "id")!}")}),
+//!     #("/files/{path...}", fn r -> #Response{body: Body.Text(Request.path_value(r, "path")!)}),
+//! ])!
+//!
+//! user = Router.serve(router, http_testing.request(Method.Get, "/users/7"))
+//! assert Response.text(user) == Ok("user 7")
+//! assert Response.text(Router.serve(router, http_testing.request(Method.Get, "/files/a/b.txt"))) == Ok("a/b.txt")
+//! assert Router.serve(router, http_testing.request(Method.Post, "/users/7")).status == Status.method_not_allowed
+//! assert Router.serve(router, http_testing.request(Method.Get, "/nope")).status == Status.not_found
+//
+pub struct Router {
+    mux: http_host.Mux
+    handlers: List<(Request) -> Response>
+}
+
+impl Router {
+    /// A router over `routes`, each a pattern and its handler, in order.
+    /// A pattern Go refuses, or one that conflicts with an earlier one,
+    /// is `Error.Pattern`, where Go's `Handle` panics.
+    //! import std/http.{Error, Response, Router}
+    //!
+    //! conflict = Router.new([#("/a/{x}", fn _ -> #Response{}), #("/a/{y}", fn _ -> #Response{})])
+    //! assert Result.is_err(conflict)
+    //
+    pub fn new(routes: List<#(String, (Request) -> Response)>) -> Result<Router, Error> {
+        patterns = routes |> Iter.map(fn #(p, _) -> p) |> Iter.to_list()
+        mux = http_host.new_mux(patterns) |> Result.map_err(Error.from_parts)?
+        Ok(#Router{mux, handlers: routes |> Iter.map(fn #(_, h) -> h) |> Iter.to_list()})
+    }
+
+    /// The handler for `request` and the pattern that matched it, or
+    /// `None` when no pattern matches, as Go's `ServeMux.Handler`.
+    pub fn find(router: Router, request: Request) -> Maybe<#((Request) -> Response, String)> {
+        case Router.route(router, request) {
+            ["match", index, pattern, ..] ->
+                String.to_int(index)
+                |> Maybe.flat_map(fn i -> nth(router.handlers, i))
+                |> Maybe.map(fn h -> #(h, pattern))
+
+            _ ->
+                None
+        }
+    }
+
+    /// Answers `request` with the handler of the pattern that matches it,
+    /// with `request.pattern` and its path values set, or with what the
+    /// router answers itself: a redirect, a 405 or a 404.
+    pub fn serve(router: Router, request: Request) -> Response {
+        case Router.route(router, request) {
+            ["match", index, pattern, ..values] -> {
+                handler = String.to_int(index) |> Maybe.flat_map(fn i -> nth(router.handlers, i))
+                found = #{..request, pattern: Some(pattern), path_values: pairs(values) |> Iter.to_map()}
+                case handler {
+                    Some(h) -> h(found)
+                    None -> #Response{status: Status.not_found}
+                }
+            }
+
+            ["answer", code, body, ..headers] ->
+                #Response{
+                    status: Status(String.to_int(code) |> Maybe.with_default(500)),
+                    headers: Headers(pairs(headers)),
+                    body: Body.Text(body),
+                }
+
+            _ ->
+                #Response{status: Status.internal_server_error}
+        }
+    }
+
+    /// The router as a handler, for `http.serve`.
+    pub fn handler(router: Router) -> (Request) -> Response {
+        fn request -> Router.serve(router, request)
+    }
+
+    fn route(router: Router, request: Request) -> List<String> {
+        target = if request.request_uri == "" { "${request.url}" } else { request.request_uri }
+        http_host.route(router.mux, Method.text(request.method), Maybe.with_default(request.host, ""), target)
+    }
+}
+
+// The handler at index: Iter.get declines a list of functions over a
+// struct (vmhost's gapIterGetOfAFunctionOverAStruct).
+fn nth(handlers: List<(Request) -> Response>, index: Int) -> Maybe<(Request) -> Response> {
+    case handlers {
+        [first, ..rest] -> if index == 0 { Some(first) } else { nth(rest, index - 1) }
+        [] -> None
+    }
 }

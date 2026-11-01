@@ -46,6 +46,7 @@ var rtHeld = map[string]string{
 	"http_host.Exchange":     TypeKey(ReflectType(reflect.TypeFor[rt.HTTPExchange]())),
 	"http_host.Listener":     TypeKey(ReflectType(reflect.TypeFor[rt.HTTPListener]())),
 	"http_host.Incoming":     TypeKey(ReflectType(reflect.TypeFor[rt.HTTPIncoming]())),
+	"http_host.Mux":          TypeKey(ReflectType(reflect.TypeFor[rt.HTTPMux]())),
 	"process_host.Fake":      TypeKey(ReflectType(reflect.TypeFor[rt.ProcessFake]())),
 }
 

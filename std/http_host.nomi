@@ -161,6 +161,18 @@ pub host fn finish(incoming: Incoming, trailers: List<String>) -> Unit
 /// Whether `finish` has run.
 pub host fn answered_already(incoming: Incoming) -> Bool
 
+/// Go's `ServeMux` over a router's patterns.
+pub host type Mux
+
+/// A mux with `patterns` registered in order. An `Err` is `["Pattern",
+/// pattern, reason]` for a pattern Go refuses or one that conflicts.
+pub host fn new_mux(patterns: List<String>) -> Result<Mux, List<String>>
+
+/// Matches a request as the mux's `ServeHTTP` does: `["match", index,
+/// pattern, name, value, ...]`, or `["answer", status, body, name, value,
+/// ...]` for what the mux answers itself.
+pub host fn route(mux: Mux, method: String, host: String, target: String) -> List<String>
+
 /// Go's `DetectContentType`.
 pub host fn detect_content_type(data: Bytes) -> String
 

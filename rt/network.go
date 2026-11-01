@@ -63,6 +63,15 @@ func NewHTTPListener(v any) HTTPListener { return HTTPListener{v: v} }
 // Value is what the value wraps.
 func (l HTTPListener) Value() any { return l.v }
 
+// HTTPMux is std/http_host's `Mux`: the Go ServeMux a Router matches with.
+type HTTPMux struct{ v any }
+
+// NewHTTPMux wraps v as a value.
+func NewHTTPMux(v any) HTTPMux { return HTTPMux{v: v} }
+
+// Value is what the value wraps.
+func (m HTTPMux) Value() any { return m.v }
+
 // HTTPIncoming is std/http_host's `Incoming`: one request a server received,
 // waiting for the program's response. Done is the request's own context,
 // which ends when the client goes away.

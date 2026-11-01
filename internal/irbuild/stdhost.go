@@ -342,6 +342,7 @@ var stdHostSpecs = []stdHostSpec{
 	{origin: "std/http_host", nomi: "Exchange", goType: reflect.TypeFor[rt.HTTPExchange]()},
 	{origin: "std/http_host", nomi: "Listener", goType: reflect.TypeFor[rt.HTTPListener]()},
 	{origin: "std/http_host", nomi: "Incoming", goType: reflect.TypeFor[rt.HTTPIncoming]()},
+	{origin: "std/http_host", nomi: "Mux", goType: reflect.TypeFor[rt.HTTPMux]()},
 	{origin: "std/process_host", nomi: "Fake", goType: reflect.TypeFor[rt.ProcessFake]()},
 }
 

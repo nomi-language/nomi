@@ -614,6 +614,8 @@ func RtFuncs() []Binding {
 		{Name: "http_host.finish", Fn: stdhttp.Finish},
 		{Name: "http_host.answered_already", Fn: stdhttp.Answered},
 		{Name: "http_host.detect_content_type", Fn: stdhttp.DetectContentType},
+		{Name: "http_host.new_mux", Fn: stdhttp.NewMux},
+		{Name: "http_host.route", Fn: stdhttp.Route},
 		{Name: "process_host.start", Fn: stdprocess.Start, Class: ClassProcesses},
 		{Name: "process_host.child_stdin", Fn: stdprocess.Stdin},
 		{Name: "process_host.child_stdout", Fn: stdprocess.Stdout},

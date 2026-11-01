@@ -652,7 +652,7 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	for _, k := range []string{"listen", "address", "next", "shutdown", "in_method", "in_url", "in_host",
 		"in_remote", "in_target", "in_protocol", "in_headers", "in_trailers", "in_content_length",
 		"in_transfer_encoding", "in_close", "in_body", "respond", "produce", "finish", "answered_already",
-		"detect_content_type"} {
+		"detect_content_type", "new_mux", "route"} {
 		elsewhere["http_host."+k] = true
 	}
 	var missing []string

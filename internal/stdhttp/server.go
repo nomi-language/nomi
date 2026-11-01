@@ -1,12 +1,17 @@
 package stdhttp
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
+	"net/url"
+	"regexp"
 	"strconv"
+	"strings"
 	"sync"
 
 	"github.com/nomi-language/nomi/rt"
@@ -295,3 +300,102 @@ func Answered(i rt.HTTPIncoming) bool {
 // DetectContentType is `http_host.detect_content_type`: Go's
 // DetectContentType over at most the first 512 bytes.
 func DetectContentType(data rt.Bytes) string { return http.DetectContentType([]byte(data)) }
+
+// mux is what std/http_host's `Mux` wraps: Go's ServeMux over a router's
+// patterns, each with a handler that records which pattern matched.
+type mux struct {
+	m        *http.ServeMux
+	patterns []string
+}
+
+func muxOf(m rt.HTTPMux) *mux {
+	x, ok := m.Value().(*mux)
+	if !ok {
+		rt.Trap("http: a Mux holds no router")
+	}
+	return x
+}
+
+// matched is what a mux's recording handler writes into the matchRecorder.
+type matched struct {
+	index  int
+	values []string
+}
+
+type matchRecorder struct {
+	header http.Header
+	status int
+	body   bytes.Buffer
+	match  *matched
+}
+
+func (r *matchRecorder) Header() http.Header         { return r.header }
+func (r *matchRecorder) Write(p []byte) (int, error) { return r.body.Write(p) }
+func (r *matchRecorder) WriteHeader(status int)      { r.status = status }
+
+var wildcard = regexp.MustCompile(`\{([^}.$]+)(\.\.\.)?\}`)
+
+// NewMux is `http_host.new_mux`: Go's ServeMux with patterns registered in
+// order. A pattern Go refuses, or one that conflicts with an earlier one, is
+// an Err of ["Pattern", pattern, reason], where Go panics.
+func NewMux(patterns *rt.List[string]) (res rt.Result[rt.HTTPMux, *rt.List[string]]) {
+	x := &mux{m: http.NewServeMux()}
+	for l := patterns; l != nil; l = l.Tail {
+		pattern, index := l.Head, len(x.patterns)
+		var names []string
+		for _, m := range wildcard.FindAllStringSubmatch(pattern, -1) {
+			names = append(names, m[1])
+		}
+		failed := func() (reason string) {
+			defer func() {
+				if r := recover(); r != nil {
+					reason = fmt.Sprint(r)
+				}
+			}()
+			x.m.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+				m := &matched{index: index}
+				for _, n := range names {
+					m.values = append(m.values, n, r.PathValue(n))
+				}
+				w.(*matchRecorder).match = m
+			})
+			return ""
+		}()
+		if failed != "" {
+			return rt.Err[rt.HTTPMux](listOf([]string{"Pattern", pattern, strings.TrimPrefix(failed, "http: ")}))
+		}
+		x.patterns = append(x.patterns, pattern)
+	}
+	return rt.Ok[rt.HTTPMux, *rt.List[string]](rt.NewHTTPMux(x))
+}
+
+// Route is `http_host.route`: match a request against the mux as its
+// ServeHTTP does. A match answers ["match", index, pattern, name, value,
+// ...]; anything else the mux answers itself (a redirect to the cleaned or
+// slashed path, a 405 with Allow, a 404) is ["answer", status, body, name,
+// value, ...] with its headers.
+func Route(m rt.HTTPMux, method, host, target string) *rt.List[string] {
+	x := muxOf(m)
+	u, err := url.Parse(target)
+	if err != nil {
+		return listOf([]string{"answer", "400", "invalid request URL\n"})
+	}
+	req := &http.Request{Method: method, Host: host, URL: u, RequestURI: u.RequestURI(), Header: http.Header{},
+		Proto: "HTTP/1.1", ProtoMajor: 1, ProtoMinor: 1}
+	if req.Host == "" {
+		req.Host = u.Host
+	}
+	rec := &matchRecorder{header: http.Header{}, status: http.StatusOK}
+	x.m.ServeHTTP(rec, req)
+	if rec.match != nil {
+		out := []string{"match", strconv.Itoa(rec.match.index), x.patterns[rec.match.index]}
+		return listOf(append(out, rec.match.values...))
+	}
+	out := []string{"answer", strconv.Itoa(rec.status), rec.body.String()}
+	for name, values := range rec.header {
+		for _, v := range values {
+			out = append(out, name, v)
+		}
+	}
+	return listOf(out)
+}
