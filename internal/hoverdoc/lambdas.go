@@ -93,14 +93,15 @@ func (s *shapeSearch) captureSource(n *ast.Capture) string {
 	return ""
 }
 
-// renderCaptureParam is the hover of the `&N` h of the capture n.
+// renderCaptureParam is the hover of the `&N` h of the capture n: its
+// type, as a parameter's hover shows, and the capture it belongs to.
 func (s *shapeSearch) renderCaptureParam(n *ast.Capture, h *ast.PlaceholderParam) string {
 	sig, params, ok := s.captureSignature(n)
 	if !ok || h.N < 1 || h.N > len(params) {
 		return ""
 	}
-	return fence(sig) + "\n\n" +
-		"`&" + strconv.Itoa(h.N) + "` is the capture's " + ordinalWord(h.N) + " parameter, of type `" + params[h.N-1] + "`."
+	return fence(params[h.N-1]) + "\n\n" +
+		"`&" + strconv.Itoa(h.N) + "` is the " + ordinalWord(h.N) + " parameter of the capture `" + sig + "`."
 }
 
 // ordinalWord spells n as an ordinal: first, second, ..., 12th.
