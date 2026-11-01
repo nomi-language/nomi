@@ -1295,10 +1295,15 @@ them, and a location is a `file` with a span in the same form. A tool that
 fails answers its error as text with `isError` set, for the agent to read.
 
 A `search_std` query with `->` is a signature, such as `String, String ->
-List<String>`. Its parameters match in any order, and a single capital
-letter stands for any type: `List<T> -> Maybe<T>` finds `List.head`, and so
-does `List<Int> -> Maybe<Int>`. Any other query matches names and the text
-of doc comments.
+List<String>`. Its parameters match in any order, a parameter with a
+default may be left out, and a single capital letter stands for any type:
+`List<T> -> Maybe<T>` finds `List.head`, and so does `List<Int> ->
+Maybe<Int>`. A query type also matches an interface it implements, so
+`List<T> -> Int` finds `Iter.count`, whose parameter is an `Iter<T>`, and
+`List<String> -> String` finds `String.join`; a result matches the
+interface a query asks for. Exact matches come first, then generic ones,
+then ones through an impl. Any other query matches names and the text of
+doc comments.
 
 `check` and `run_tests` run `nomi check` and `nomi test` as child processes
 of the same `nomi`, and download the modules a project needs as those

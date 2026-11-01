@@ -174,10 +174,25 @@ func TestMCP_SearchStd(t *testing.T) {
 		// A concrete type instantiates a generic one.
 		{"List<Int> -> Maybe<Int>", "List.head"},
 		{"List<T> -> Maybe<T>", "List.head"},
+		// A List is an Iter (std's impl), and a defaulted parameter may be
+		// left out (String.join's separator).
+		{"List<T> -> Int", "Iter.count"},
+		{"List<String> -> String", "String.join"},
+		{"Set<Int>, (Int) -> Bool -> Bool", "Iter.any"},
+		// A result that implements the interface asked for.
+		{"List<T> -> Iter<T>", "Iter.reverse"},
 	} {
 		if got := names(tc.query); !slices.Contains(got, tc.want) {
 			t.Errorf("search_std(%q) = %v, want it to include %s", tc.query, got, tc.want)
 		}
+	}
+	// Exact and instantiating matches rank before ones through an impl.
+	if got := names("List<T> -> Maybe<T>"); len(got) == 0 || got[0] != "List.head" {
+		t.Errorf("search_std(List<T> -> Maybe<T>) = %v, want List.head first", got)
+	}
+	// A bounded type variable takes only a type that implements its bound.
+	if got := names("Int -> Int"); slices.Contains(got, "Iter.count") {
+		t.Errorf("search_std(Int -> Int) = %v, want no Iter function: Int is no Iter", got)
 	}
 	if got := names("Int -> NoSuchType"); len(got) != 0 {
 		t.Errorf("search_std for a type nothing returns = %v, want none", got)
