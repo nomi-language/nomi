@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 400
+records 401
 declared-cases 0
-failing 90
+failing 91
 C assert_subject_test.nomi@48d9e255c7cfb143
 E 1
 N 0
@@ -3542,6 +3542,68 @@ S
 S
 T ok <dir>/group_test.nomi :: spawn over a called supervisor / both tasks report
 T test result: ok. 1 passed, 0 failed
+T
+C group_test.nomi@7710e168ccb1290b
+E 1
+N 0
+H e47a2293fadbd89d04ff8841b741ebd5403c7c94c8d599fe7de52534bc359e64
+S -- group_test.nomi 468 --
+S import std/testing
+S
+S fn main() {}
+S
+S group "expression" {
+S   setup testing.check(1 == 2)
+S
+S   test "fails", _r {
+S     assert True
+S   }
+S }
+S
+S group "block tail" {
+S   setup {
+S     n = 3
+S     testing.check(n == 4)
+S   }
+S
+S   test "fails too", _r {
+S     assert True
+S   }
+S }
+S
+S group "return" {
+S   setup {
+S     return testing.check(5 == 6)
+S   }
+S
+S   test "fails as well", _r {
+S     assert True
+S   }
+S }
+S
+S group "ok" {
+S   setup testing.check(5 > 1)
+S
+S   test "binds the Ok", r {
+S     assert r == Ok(True)
+S   }
+S }
+S
+S
+T FAIL <dir>/group_test.nomi :: expression / fails
+T   line 6: check failed
+T     check 1 == 2
+T FAIL <dir>/group_test.nomi :: block tail / fails too
+T   line 16: check failed
+T     check n == 4
+T     values:
+T       n
+T         = 3
+T FAIL <dir>/group_test.nomi :: return / fails as well
+T   line 26: check failed
+T     check 5 == 6
+T ok <dir>/group_test.nomi :: ok / binds the Ok
+T test result: FAILED. 1 passed, 3 failed
 T
 C group_test.nomi@8b5f68cfae1069f4
 E 1

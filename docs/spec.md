@@ -6978,7 +6978,6 @@ assert "Ada Lovelace"
 
 **`testing.check`.** `testing.check(expr)`, from `std/testing`, takes the subjects `assert` takes and returns `Result<Subject, AssertionFailure>` instead of leaving: `Ok` of the assertion's value, or `Err` of its failure.
 
-<!-- OPEN: `setup testing.check(1 == 2)` in a group whose test is `assert True` passes (`ok main_test.nomi :: g / x`, exit 0), against this rule for a `setup`; a failed `assert` in a setup does fail the test. -->
 **A final `Err(AssertionFailure)` fails the test.** A test body or a `setup` whose final value is `Err(AssertionFailure)` fails with that failure's report. The rule reaches through a final `if`, `case` or block to the arm that ran, and applies to `return value`. A body whose final statement is itself an assertion is judged by the assertion. The body still needs an assertion of its own (*Tests* above).
 
 ```nomi
