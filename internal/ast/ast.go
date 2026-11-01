@@ -732,16 +732,14 @@ type MapLit struct {
 func (*MapLit) NodeType() string { return "MapLit" }
 func (n *MapLit) LineNum() int   { return n.Line }
 
-// TupleLit is a tuple literal, `#(a, b)`. TypeName is non-nil for a tuple
-// literal that names a distinct type over a tuple, `#Pair(1, "x")`. Line and
-// Col are the `#`.
+// TupleLit is a tuple literal, `#(a, b)`. A distinct type over a tuple is
+// built by a call, `Pair(1, "x")`. Line and Col are the `#`.
 type TupleLit struct {
 	TriviaCarrier
 	SpanCarrier
-	TypeName TypeExpr // nil for `#(...)`
-	Items    []Node
-	Line     int
-	Col      int
+	Items []Node
+	Line  int
+	Col   int
 }
 
 func (*TupleLit) NodeType() string { return "TupleLit" }
@@ -2936,19 +2934,15 @@ func (n *StructPattern) LineNum() int   { return n.Line }
 
 // TuplePattern matches a tuple value in a case branch: #(pattern, pattern, ...)
 //
-// TypeName is non-nil for a tuple pattern that names a distinct type over a
-// tuple, `#Pair(a, b)`, which takes the distinct apart and its tuple with it.
-//
-// Flat is true when the parser read the comma list of a variant's payload
-// written without the tuple's own `#(...)`: `.Pos(a, b)` takes apart a
-// variant whose payload is a tuple, as `.Pos(1, 2)` builds one. The
-// patterns sit directly inside the variant's parentheses. A distinct type
-// over a tuple is not taken apart flat; its pattern is `#Pair(a, b)`.
+// Flat is true when the parser read the comma list of a payload written
+// without the tuple's own `#(...)`: `.Pos(a, b)` takes apart a variant whose
+// payload is a tuple, as `.Pos(1, 2)` builds one, and `Pair(a, b)` a
+// distinct type over a tuple, as `Pair(1, "x")` builds one. The patterns sit
+// directly inside the variant's or type's parentheses.
 type TuplePattern struct {
 	TriviaCarrier
 	SpanCarrier
-	TypeName TypeExpr // nil for `#(...)`
-	Patterns []Node   // each can be a literal, IdentPattern, WildcardPattern
+	Patterns []Node // each can be a literal, IdentPattern, WildcardPattern
 	Flat     bool
 	Line     int
 	Col      int

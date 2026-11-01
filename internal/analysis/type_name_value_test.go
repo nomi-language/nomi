@@ -202,7 +202,7 @@ func TestTypeName_ConstructionAndValuesAreAccepted(t *testing.T) {
 }
 
 // A positional variant over a tuple and a tuple-distinct are functions of
-// the one tuple they take: the flat call `#Pair(1, "x")` is a call form, not a
+// the one tuple they take: the flat call `Pair(1, "x")` is a call form, not a
 // second parameter list.
 func TestConstructorValue_TupleTakesTheTuple(t *testing.T) {
 	decls := "type Pair #(Int, String)\n\nenum Shape {\n  Seg #(Int, Int)\n}\n\n"

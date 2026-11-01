@@ -63,7 +63,7 @@ test "derive Debug renders structs enums and distinct types structurally" {
     assert Debug.inspect(Shape.Pair(#(1, 2))) == "Pair(1, 2)"
     assert Debug.inspect(Shape.Rect{w: 1.0, h: 2.0}) == "Rect{w: 1.0, h: 2.0}"
     assert Debug.inspect(Id(7)) == "Id(7)"
-    assert Debug.inspect(#Coord(3, 4)) == "#Coord(3, 4)"
+    assert Debug.inspect(Coord(3, 4)) == "Coord(3, 4)"
     assert Debug.inspect(Expired) == "Expired"
 }
 
@@ -81,8 +81,8 @@ test "derive Equatable compares structs enums and distinct types structurally" {
     refute Equatable.equal(Shape.Rect{w: 1.0, h: 2.0}, Shape.Circle(1.0))
     assert Equatable.equal(Id(7), Id(7))
     refute Equatable.equal(Id(7), Id(9))
-    assert Equatable.equal(#Coord(1, 2), #Coord(1, 2))
-    refute Equatable.equal(#Coord(1, 2), #Coord(1, 3))
+    assert Equatable.equal(Coord(1, 2), Coord(1, 2))
+    refute Equatable.equal(Coord(1, 2), Coord(1, 3))
     assert Equatable.equal(Expired, Expired)
 }
 
@@ -95,8 +95,8 @@ test "derive Hashable agrees for equal values and distinguishes representative d
     refute Hashable.hash(Shape.Circle(1.0)) == Hashable.hash(Shape.Circle(2.0))
     assert Hashable.hash(Id(7)) == Hashable.hash(Id(7))
     refute Hashable.hash(Id(7)) == Hashable.hash(Id(9))
-    assert Hashable.hash(#Coord(1, 2)) == Hashable.hash(#Coord(1, 2))
-    refute Hashable.hash(#Coord(1, 2)) == Hashable.hash(#Coord(1, 3))
+    assert Hashable.hash(Coord(1, 2)) == Hashable.hash(Coord(1, 2))
+    refute Hashable.hash(Coord(1, 2)) == Hashable.hash(Coord(1, 3))
     assert Hashable.hash(Expired) == Hashable.hash(Expired)
 }
 
@@ -125,7 +125,7 @@ test "derive Comparable orders structs enums and distinct types lexicographicall
 
     assert show_order(Comparable.compare(Id(1), Id(2))) == "L"
     assert show_order(Comparable.compare(Id(2), Id(1))) == "G"
-    assert show_order(Comparable.compare(#Coord(1, 9), #Coord(2, 0))) == "L"
+    assert show_order(Comparable.compare(Coord(1, 9), Coord(2, 0))) == "L"
     assert show_order(Comparable.compare(Expired, Expired)) == "E"
 }
 

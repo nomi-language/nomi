@@ -155,8 +155,8 @@ func (g *gen) patternParamKind(p ast.Param, at ast.Node) (kind, bool) {
 		return k, true
 	}
 	var head ast.TypeExpr
-	// irPattern reads `#Pair(a, b)` as the distinct type's pattern.
-	switch pat := irPattern(ast.WithoutAs(p.Destructure)).(type) {
+	// irPattern reads `Pair(a, b)` as the distinct type's pattern.
+	switch pat := ast.WithoutAs(p.Destructure).(type) {
 	case *ast.StructPattern:
 		head = pat.TypeName
 
@@ -201,7 +201,6 @@ func (g *gen) patternParamKind(p ast.Param, at ast.Node) (kind, bool) {
 // destructure emits the bindings an irrefutable pattern introduces from src,
 // and reports whether the whole pattern was lowered.
 func (g *gen) destructure(pat ast.Node, src expr, at ast.Node) bool {
-	pat = irPattern(pat)
 	switch p := pat.(type) {
 	case *ast.WildcardPattern:
 		return true

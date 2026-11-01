@@ -505,7 +505,8 @@ Taught in [Collections](/collections/).
 
 A named struct is built by its name, with the `{` against it: `Point{x: 1}`,
 as a variant (`Some(1)`) or a distinct type (`UserId(5)`) is built by its
-name. Every other literal of a built-in shape except a list starts with that
+name. A named tuple, a distinct type over a tuple, is built by its name
+with the elements as arguments: `Pair(1, "x")`. Every other literal of a built-in shape except a list starts with that
 shape's symbol: `#` for the indexed and product shapes (an anonymous struct,
 a tuple, a vector) and `%` for the hashed ones (map, set). A type built on
 one of those shapes writes its name right after the symbol. The shape comes
@@ -515,7 +516,7 @@ line opens a struct literal, `%Name{` a map literal.
 | Shape | Unnamed | Named | Pattern |
 |---|---|---|---|
 | struct | `#{x: 1}` | `Point{x: 1}`, `geo.Point{x: 1}`, `Shape.Circle{radius: 1.0}`, `.Circle{radius: 1.0}` | `#{x, y}`, `Point{x, y}`, `.Circle{radius}` |
-| tuple | `#(a, b)` | `#Pair(1, "x")` | `#(a, b)`, `#Pair(a, b)` |
+| tuple | `#(a, b)` | `Pair(1, "x")` | `#(a, b)`, `Pair(a, b)` |
 | vector | `#[1, 2]`, `#[]` | `#Path[1, 2]`, `#.Items[1, 2]` | `#[first, ..rest]`, `#[.., last]`, `#Path[a, ..]` |
 | list | `[1, 2]`, `[]` | `Ids[1, 2]`, `.Items[1, 2]` | `[first, ..rest]`, `[a, b]` |
 | map | `%{"k" => v}`, `%{}` | `%Kvs{"k" => 1}`, `%Json.Obj{"k" => v}`, `%.Obj{"k" => v}` | `%{"k" => v}`, `%Kvs{"k" => v}` |
@@ -1585,9 +1586,10 @@ fn main() {
 The call form takes the one value the type wraps, prefix or piped, checked
 against the wrapped type: `Id("42")` is
 `Id wraps Int, so Id(...) takes an Int; got String`. A distinct over a tuple
-takes its tuple: `Pair(#(1, "x"))`. Its flat call `Pair(1, "x")` is
-`Pair takes one argument, its tuple #(Int, String); got 2`, whose help names
-the literal `#Pair(1, "x")`, and `1 |> Pair("x")` is
+takes its tuple, `Pair(#(1, "x"))`, or the tuple's elements,
+`Pair(1, "x")`. Any other number of arguments is
+`Pair wraps #(Int, String), a tuple of 2 elements; got 3`, and
+`1 |> Pair("x")` is
 `Pair takes the piped value as its only argument, got 1 more`.
 
 A distinct's value is read by destructuring, in any pattern: a binding
@@ -1626,12 +1628,14 @@ A type name is not a conversion, a function or a value:
 A distinct type whose underlying type has a shape literal (tuple, list,
 vector, set, map) has two construction forms: the named literal, from the
 elements, and the call form, from a value of the underlying type. A struct
-has the same two.
+has the same two. A tuple's named literal is a call with the tuple's
+elements as its arguments, so it has no symbol, as a struct's literal has
+none.
 
 | Declaration | Named literal | Call form |
 |---|---|---|
 | `type Id Int` | none | `Id(42)` |
-| `type Pair #(Int, String)` | `#Pair(1, "x")` | `Pair(#(1, "x"))` |
+| `type Pair #(Int, String)` | `Pair(1, "x")` | `Pair(#(1, "x"))` |
 | `type Ids List<Int>` | `Ids[1, 2]` | `Ids(xs)` |
 | `type Path Vector<Int>` | `#Path[1, 2]` | `Path(v)` |
 | `type Tags Set<String>` | `%Tags["a", "b"]` | `Tags(s)` |
@@ -1639,7 +1643,7 @@ has the same two.
 | `struct User` | `User{name: "Ada"}` | `User(#{name: "Ada"})` |
 | `type Expired` | `Expired` | `Expired` |
 
-The named literal checks each element: `#Pair("x", 1)` is
+The named literal checks each element: `Pair("x", 1)` is
 `element 1 of Pair: expected Int, got String`, and `Pair(1)` is
 `Pair wraps #(Int, String), got Int`. Patterns mirror construction (§10).
 
@@ -2409,7 +2413,7 @@ fn main() {
 
 A pattern whose head names a type gives the parameter that type, and needs
 no annotation, though one is allowed: a distinct `Duration(x)`, a named tuple
-`#Pair(a, b)`, a named struct `Point{x, y}`, a single-variant enum's
+`Pair(a, b)`, a named struct `Point{x, y}`, a single-variant enum's
 `E.V(x)`. A pattern with no
 type head needs one: a tuple, an anonymous struct pattern (`#{x, y}: Point`),
 a dot-leading variant (`.V(x): E`), and a generic distinct without type
@@ -2716,7 +2720,8 @@ fn main() {
   `(#(Int, Int)) -> Shape`. Its flat call is a call form of the one tuple,
   and a partial capture leaves one element open
   (`&Shape.Segment(&1, 0)` is an `(Int) -> Shape`). A distinct over a tuple
-  has the same function and no flat call.
+  is the same: `Pair` is a `(#(Int, String)) -> Pair`, and `Pair(1, "x")`
+  builds one from the elements.
 - A bare variant is a value, not a function: `Shape.Point` is a `Shape`.
 - A struct and a struct-shaped variant are not function values:
   `f = Shape.Rectangle` is
@@ -4108,7 +4113,7 @@ pattern.
 
 A distinct type's value is matched in the form it is built: `Id(n)` for a
 distinct over a scalar, and for one over a tuple, map, vector or set either the
-named literal pattern (`#Pair(a, b)`, `%Kvs{...}`, `#Path[...]`, `%Tags[...]`)
+named literal pattern (`Pair(a, b)`, `%Kvs{...}`, `#Path[...]`, `%Tags[...]`)
 or the call form (`Pair(#(a, b))`, `Kvs(%{...})`).
 
 ```nomi
@@ -4116,7 +4121,7 @@ type Pair #(Int, String)
 
 fn show(p: Pair) -> String {
     case p {
-        #Pair(a, b) -> "${a}, ${b}"
+        Pair(a, b) -> "${a}, ${b}"
     }
 }
 
@@ -4126,14 +4131,14 @@ fn first(p: Pair) -> Int {
 }
 
 fn main() {
-    dbg show(#Pair(1, "hello")) // "1, hello"
-    dbg first(#Pair(1, "hello")) // 1
+    dbg show(Pair(1, "hello")) // "1, hello"
+    dbg first(Pair(1, "hello")) // 1
 }
 ```
 
 The call form takes one value. For a tuple distinct, `Pair(a)` binds the whole
-tuple to `a`, and the flat `Pair(a, b)` is the error ``Pair takes one value,
-its tuple #(Int, String); a pattern takes it apart with `#Pair(...)` ``.
+tuple to `a`, and `Pair(a, b)`, one pattern per element, takes the tuple apart
+with it.
 
 ### List Destructuring
 
@@ -5747,7 +5752,7 @@ fn main() {
   (`Node(Leaf(1), Leaf(2))`) and one part otherwise (`Some(#(1, 2))`); a
   struct-payload variant as `V{f: D(v), ...}`; an `embeds` variant as the
   embedded value's rendering; a distinct primitive as `T(D(inner))`; a distinct
-  tuple as `#T(D(a), D(b))`; a distinct map, vector or set in the call form
+  tuple as `T(D(a), D(b))`; a distinct map, vector or set in the call form
   (`Kvs(%{"a" => 1})`, `Path(#[1, 2])`, `Tags(%["a"])`); a zero-sized distinct
   as its name.
 - `Variants` on anything else is an error at the derive that names the reason:

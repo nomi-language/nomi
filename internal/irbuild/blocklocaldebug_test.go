@@ -12,7 +12,7 @@ import (
 // writes at module level, so the text is that declaration's derived Debug.
 func TestBlockLocalDebug_RendersAsAModuleLevelDeclaration(t *testing.T) {
 	const want = "Token(\"x\")\n" +
-		"#Coord(1, 2)\n" +
+		"Coord(1, 2)\n" +
 		"Items([1, 2])\n" +
 		"Pt{y: 2, x: 1, tok: Token(\"t\")}\n" +
 		"Dot\n" +

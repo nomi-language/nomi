@@ -4482,7 +4482,7 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		// A tuple literal against a tuple type of its arity pushes each element
 		// type into its item, so `#(.North, .Cave)` checked against
 		// `#(Direction, Place)` resolves both variants.
-		if tt, ok := resolveTypeVar(expected).(*TupleType); ok && len(tt.Elems) == len(n.Items) && n.TypeName == nil {
+		if tt, ok := resolveTypeVar(expected).(*TupleType); ok && len(tt.Elems) == len(n.Items) {
 			return c.checkTupleLitExpecting(n, tt.Elems)
 		}
 		return c.checkNode(n)
@@ -5079,9 +5079,6 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		return c.checkListSpreadLit(n)
 
 	case *ast.TupleLit:
-		if n.TypeName != nil {
-			return c.checkNamedTupleLit(n)
-		}
 		return c.checkTupleLit(n)
 
 	case *ast.MapLit:
@@ -8424,9 +8421,9 @@ func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 				return dt
 			}
 			// Tuple-distinct (inner is a TupleType of arity N>=2) accepts
-			// either a single tuple-typed arg (call-form: `Pair(#(1, "x"))`)
-			// or N positional args matching the inner element types
-			// (literal-attach: `#Pair(1, "x")`). Other shapes are arity errors.
+			// either a single tuple-typed arg (`Pair(#(1, "x"))`) or N
+			// positional args matching the inner element types
+			// (`Pair(1, "x")`). Other shapes are arity errors.
 			if innerTup, ok := distinctInnerOf(dt).(*TupleType); ok && len(innerTup.Elems) >= 2 {
 				c.checkTupleDistinctArgs(n, dt, innerTup)
 				return dt
@@ -10005,7 +10002,7 @@ func needsExpectedType(node ast.Node) bool {
 	case *ast.SetLit:
 		return v.TypeName == nil && (len(v.Items) == 0 || callArgsNeedExpectedType(v.Items))
 	case *ast.TupleLit:
-		return v.TypeName == nil && callArgsNeedExpectedType(v.Items)
+		return callArgsNeedExpectedType(v.Items)
 	case *ast.StructLit:
 		// A brace literal builds the nominal struct its slot expects
 		// (`Some(#{street: …, city: …})` under `Maybe<Address>`), and only
@@ -10107,7 +10104,7 @@ func (c *checker) argTakesExpectedType(node ast.Node) bool {
 		// key and value widens to the expected one, as a list's items do.
 		return v.TypeName == nil && len(v.Spreads) == 0 && len(v.Entries) > 1
 	case *ast.TupleLit:
-		return v.TypeName == nil && c.argsTakeExpectedType(v.Items)
+		return c.argsTakeExpectedType(v.Items)
 	case *ast.Call:
 		// `Some(Gives.gives(t))` where `Maybe<Int>` is expected: a call
 		// whose receiver may implement the function's interface at several
@@ -11315,7 +11312,7 @@ func (c *checker) callParamName(funcNode ast.Node, paramIdx int) string {
 // checkTupleDistinctArgs validates a call to a tuple-distinct constructor,
 // `Pair(#(1, "x"))`: like every distinct type's constructor it takes one
 // value, here a tuple whose type unifies with the inner tuple type. The
-// literal of the type, built from the tuple's elements, is `#Pair(1, "x")`
+// literal of the type, built from the tuple's elements, is `Pair(1, "x")`
 // (checkNamedTupleLit).
 func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *TupleType) {
 	// Call-form: exactly one arg whose type matches the inner tuple type.
@@ -11342,14 +11339,25 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 		return
 	}
 
-	// Several arguments: a constructor takes one value. Still descend into
-	// the args so nested calls get checked.
+	// Several arguments: the tuple's elements, `Pair(1, "x")`, one per
+	// element and each checked against its element type.
+	if len(n.Args) == len(inner.Elems) {
+		for i, arg := range n.Args {
+			want := inner.Elems[i]
+			argTy := c.checkNodeExpecting(arg, want)
+			line, col := nodeLineCol(arg)
+			if argTy != nil && !c.argMatchesParam(argTy, want, c.recPos(line, col), RecordingKindCallSite) {
+				c.addMismatch(line, col, want, argTy, c.typef("element %d of %s: expected %s, got %s", i+1, dt.Name, want, argTy))
+			}
+		}
+		return
+	}
 	for _, arg := range n.Args {
 		c.checkNode(arg)
 	}
-	c.report(arityError(n, n.Args, 1, 0, fmt.Sprintf(
-		"%s takes one argument, its tuple %s; got %d", dt.Name, inner, len(n.Args))).WithHint(fmt.Sprintf(
-		"build it from the elements with `#%s(...)`, or from a tuple with `%s(#(...))`", dt.Name, dt.Name)))
+	c.report(arityError(n, n.Args, len(inner.Elems), 0, fmt.Sprintf(
+		"%s wraps %s, a tuple of %d elements; got %d", dt.Name, inner, len(inner.Elems), len(n.Args))).WithHint(fmt.Sprintf(
+		"build it from the elements, `%s(a, b)`, or from a tuple, `%s(#(a, b))`", dt.Name, dt.Name)))
 }
 
 // checkStructCallForm validates a call to a nominal struct constructor
@@ -15535,10 +15543,6 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		c.checkPattern(binding, TypeString)
 	case *ast.TuplePattern:
-		if n.TypeName != nil {
-			c.checkNamedTuplePattern(n, expectedTy)
-			return
-		}
 		if expectedTy == nil {
 			for _, sub := range n.Patterns {
 				c.checkPattern(sub, nil)
@@ -15630,10 +15634,15 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 				return
 			}
 			if tp, flat := n.Payload.(*ast.TuplePattern); flat && tp.Flat {
-				c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
-					"%s takes one value, its tuple %s; a pattern takes it apart with `#%s(...)`", dt.Name, dt.Inner, patternName)}.WithHint(
-					fmt.Sprintf("or match the tuple as one value: `%s(#(...))`", patternName)))
-				c.checkPattern(n.Payload, nil)
+				// `Pair(a, b)` takes the distinct apart and its tuple with
+				// it, as `Pair(#(a, b))` does.
+				if _, isTuple := resolveTypeVar(distinctInnerOf(dt)).(*TupleType); !isTuple {
+					c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
+						"%s wraps %s, which is not a tuple; match it as one value: `%s(x)`", dt.Name, dt.Inner, patternName)})
+					c.checkPattern(n.Payload, nil)
+					return
+				}
+				c.checkPattern(n.Payload, distinctInnerOf(dt))
 				return
 			}
 			if n.Payload != nil {

@@ -109,7 +109,7 @@ test "variant payloads support every payload shape" {
         |> Pair()
         |> Token.Coord()
         |> Debug.inspect()
-        |> String.equal("Coord(#Pair(1, 2))")
+        |> String.equal("Coord(Pair(1, 2))")
 
     assert bag_payload
         |> Token.Bag()
@@ -204,7 +204,7 @@ test "variant payloads can be pattern matched by shape" {
     assert describe(Token.Flag(True)) == "flag=True"
     assert describe(Token.User(UserId(7))) == "user=7"
     assert describe(Token.Position(#(10, 20))) == "pos=(10, 20)"
-    assert describe(Token.Coord(#Pair(3, 4))) == "coord=(3, 4)"
+    assert describe(Token.Coord(Pair(3, 4))) == "coord=(3, 4)"
 
     bag_payload = %{"a" => 1}
 

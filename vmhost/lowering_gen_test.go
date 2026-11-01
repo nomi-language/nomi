@@ -1471,7 +1471,7 @@ func (g *gen) fixedKindBlock() string {
 	case 8:
 		embeds()
 		fmt.Fprintf(&out, "type %s #(Iter<%s>, Int)\n", name("Pair"), fig)
-		fmt.Fprintf(&out, "#%s(%s, %s) = #%s([%s], %d)\n", name("Pair"), name("fi"), name("fq"), name("Pair"), fc, n)
+		fmt.Fprintf(&out, "%s(%s, %s) = %s([%s], %d)\n", name("Pair"), name("fi"), name("fq"), name("Pair"), fc, n)
 		fmt.Fprintf(&out, "io.print(Iter.count(%s) + %s)\n", name("fi"), name("fq"))
 	case 9:
 		embeds()
@@ -1685,27 +1685,27 @@ func (g *gen) patternBlock(inTest bool) string {
 	}
 	switch shape {
 	case 0:
-		fmt.Fprintf(&out, "%s = #(#%s(%d, %s), %d)\n", name("pv"), pair, a, str, b)
-		fmt.Fprintf(&out, "io.inspect(case %s {\n#(#%s(%d, \"a\"), _) -> 1\n#(#%s(n, _), %d) -> n\n_ -> 0\n})\n",
+		fmt.Fprintf(&out, "%s = #(%s(%d, %s), %d)\n", name("pv"), pair, a, str, b)
+		fmt.Fprintf(&out, "io.inspect(case %s {\n#(%s(%d, \"a\"), _) -> 1\n#(%s(n, _), %d) -> n\n_ -> 0\n})\n",
 			name("pv"), pair, r.Intn(4), pair, r.Intn(4))
 	case 1:
-		fmt.Fprintf(&out, "#(#%s(%s, _), %s) = #(#%s(%d, %s), %d)\n", pair, name("px"), name("py"), pair, a, str, b)
+		fmt.Fprintf(&out, "#(%s(%s, _), %s) = #(%s(%d, %s), %d)\n", pair, name("px"), name("py"), pair, a, str, b)
 		fmt.Fprintf(&out, "io.inspect(%s + %s)\n", name("px"), name("py"))
 	case 2:
-		fmt.Fprintf(&out, "fn %s(m: Maybe<#(%s, Int)>) -> Int {\nSome(#(#%s(x, _), %d)) = m else { return -1 }\nx\n}\n",
+		fmt.Fprintf(&out, "fn %s(m: Maybe<#(%s, Int)>) -> Int {\nSome(#(%s(x, _), %d)) = m else { return -1 }\nx\n}\n",
 			name("pf"), pair, pair, r.Intn(3))
-		fmt.Fprintf(&out, "io.inspect(%s(Some(#(#%s(%d, %s), %d))))\nio.inspect(%s(None))\n",
+		fmt.Fprintf(&out, "io.inspect(%s(Some(#(%s(%d, %s), %d))))\nio.inspect(%s(None))\n",
 			name("pf"), pair, a, str, r.Intn(3), name("pf"))
 	case 3:
 		en := name("Pe")
 		fmt.Fprintf(&out, "enum %s {\nRec {p: %s}\nDist %s\nTp #(%s, Int)\nNope\n}\n", en, pair, pair, pair)
 		vals := []string{
-			fmt.Sprintf("%s.Rec{p: #%s(%d, %s)}", en, pair, a, str),
-			fmt.Sprintf("%s.Dist(#%s(%d, %s))", en, pair, a, str),
-			fmt.Sprintf("%s.Tp(#(#%s(%d, %s), %d))", en, pair, a, str, b),
+			fmt.Sprintf("%s.Rec{p: %s(%d, %s)}", en, pair, a, str),
+			fmt.Sprintf("%s.Dist(%s(%d, %s))", en, pair, a, str),
+			fmt.Sprintf("%s.Tp(#(%s(%d, %s), %d))", en, pair, a, str, b),
 			en + ".Nope",
 		}
-		fmt.Fprintf(&out, "%s = %s\nio.inspect(case %s {\n.Rec{p: #%s(n, \"a\")} -> n\n.Dist(#%s(n, _) as _w) -> n + 10\n.Tp(#(#%s(n, _), m)) -> n + m\n_ -> 0\n})\n",
+		fmt.Fprintf(&out, "%s = %s\nio.inspect(case %s {\n.Rec{p: %s(n, \"a\")} -> n\n.Dist(%s(n, _) as _w) -> n + 10\n.Tp(#(%s(n, _), m)) -> n + m\n_ -> 0\n})\n",
 			name("pe"), vals[r.Intn(len(vals))], name("pe"), pair, pair, pair)
 	case 4:
 		stack := name("Stk")

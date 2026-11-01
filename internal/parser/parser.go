@@ -3517,7 +3517,7 @@ func (p *Parser) literalNameSegments(first token.Token) ast.TypeExpr {
 // with `#`: a struct `#{...}` (the struct its position expects, or an
 // anonymous struct), a tuple `#(...)`, a vector `#[...]`, and each with the
 // name of a type built on that shape right after the `#`: `Point{...}`,
-// `Shape.Circle{...}`, `.Circle{...}`, `#Pair(...)`, `#Path[...]`,
+// `Shape.Circle{...}`, `.Circle{...}`, `Pair(...)`, `#Path[...]`,
 // `#.Items[...]`. The token after the name says the shape.
 func (p *Parser) parseHashLit() (ast.Node, error) {
 	tok := p.peek()
@@ -3528,7 +3528,7 @@ func (p *Parser) parseHashLit() (ast.Node, error) {
 		return p.parseAnonStructLit(tok, p.collectLeadingTrivia())
 	case token.LPAREN:
 		p.advance() // consume HASH
-		return p.parseTupleLit(tok, nil)
+		return p.parseTupleLit(tok)
 	case token.LBRACKET:
 		p.advance() // consume HASH
 		return p.parseVectorLit(tok, nil)
@@ -3542,13 +3542,10 @@ func (p *Parser) parseHashLit() (ast.Node, error) {
 	if !ok {
 		return nil, errorAt(tok.Line, tok.Col, "expected '{', '(', '[' or a type name after '#'")
 	}
-	switch {
-	case !p.atEnd() && p.peek().Type == token.LPAREN:
-		return p.parseTupleLit(tok, typeName)
-	case !p.atEnd() && p.peek().Type == token.LBRACKET:
+	if !p.atEnd() && p.peek().Type == token.LBRACKET {
 		return p.parseVectorLit(tok, typeName)
 	}
-	return nil, errorAt(tok.Line, tok.Col, "expected '(' or '[' after `#%s`", typeName.TypeString())
+	return nil, errorAt(tok.Line, tok.Col, "expected '[' after `#%s`", typeName.TypeString())
 }
 
 // parsePercentLit parses a literal of a hashed shape, which starts with `%`
@@ -3585,9 +3582,9 @@ func (p *Parser) parsePercentLit() (ast.Node, error) {
 const tupleArityMessage = "a tuple has at least two elements; `(x)` is grouping. Use a struct or distinct type if you need a wrapper"
 
 // parseTupleLit parses a tuple literal, `#(expr, expr, ...)`, or with the
-// name of a distinct type over a tuple, `#Pair(expr, expr)`. hash is the
+// name of a distinct type over a tuple, `Pair(expr, expr)`. hash is the
 // `#`, consumed with the name; the cursor is on the `(`.
-func (p *Parser) parseTupleLit(hash token.Token, typeName ast.TypeExpr) (ast.Node, error) {
+func (p *Parser) parseTupleLit(hash token.Token) (ast.Node, error) {
 	p.advance() // consume LPAREN
 	var lc listComments
 	p.listGap(&lc)
@@ -3614,7 +3611,7 @@ func (p *Parser) parseTupleLit(hash token.Token, typeName ast.TypeExpr) (ast.Nod
 		return nil, errorAt(hash.Line, hash.Col, tupleArityMessage)
 	}
 	p.advance() // consume RPAREN
-	return &ast.TupleLit{TypeName: typeName, Items: items, Line: hash.Line, Col: hash.Col}, nil
+	return &ast.TupleLit{Items: items, Line: hash.Line, Col: hash.Col}, nil
 }
 
 // parseVectorLit parses a vector literal, `#[expr, expr, ...]`, or with the
@@ -8133,7 +8130,7 @@ func (p *Parser) parseEnumPatternPayload(variant ast.TypeExpr, line, col int) (a
 	// packed into a Flat TuplePattern over the payload. The checker refuses
 	// the flat shape over a non-tuple payload ("tuple pattern requires a
 	// tuple type, got X") and over a distinct type, whose tuple is taken
-	// apart by `#Pair(a, b)`.
+	// apart by `Pair(a, b)`.
 	var lc listComments
 	lc.open(p)
 	payload, err := p.parseSinglePattern()
@@ -8373,7 +8370,7 @@ func (p *Parser) parseSinglePatternInner() (ast.Node, error) {
 		return patterns[0], nil
 	case token.HASH:
 		// A struct `#{x, y}`, tuple `#(a, b)` or vector `#[a, ..rest]`
-		// pattern, or one naming its type: `Point{x, y}`, `#Pair(a, b)`,
+		// pattern, or one naming its type: `Point{x, y}`, `Pair(a, b)`,
 		// `.Circle{radius}`.
 		return p.parseHashPattern()
 	case token.PERCENT:
@@ -8651,7 +8648,7 @@ func (p *Parser) parseHeadedPattern(typeExpr ast.TypeExpr, line, col int) (ast.N
 // parseHashPattern parses a pattern of an indexed or product shape, which
 // starts with `#` (the cursor is on it): a struct `#{x, y}`, a tuple
 // `#(a, b)`, a vector `#[first, ..rest]`, and each with a type or variant
-// name after the `#`: `Point{x, y}`, `.Circle{radius}`, `#Pair(a, b)`,
+// name after the `#`: `Point{x, y}`, `.Circle{radius}`, `Pair(a, b)`,
 // `#Path[a, ..]`.
 func (p *Parser) parseHashPattern() (ast.Node, error) {
 	tok := p.peek()
@@ -8669,7 +8666,7 @@ func (p *Parser) parseHashPattern() (ast.Node, error) {
 	switch {
 	case !p.atEnd() && p.peek().Type == token.LBRACE && typeName == nil:
 		return p.parseStructPatternBody(typeName, tok.Line, tok.Col)
-	case !p.atEnd() && p.peek().Type == token.LPAREN:
+	case !p.atEnd() && p.peek().Type == token.LPAREN && typeName == nil:
 		lparen := p.peek()
 		p.advance() // consume LPAREN
 		patterns, err := p.parsePatternList(lparen, true)
@@ -8679,11 +8676,11 @@ func (p *Parser) parseHashPattern() (ast.Node, error) {
 		if len(patterns) < 2 {
 			return nil, errorAt(tok.Line, tok.Col, tupleArityMessage)
 		}
-		return &ast.TuplePattern{TypeName: typeName, Patterns: patterns, Line: tok.Line, Col: tok.Col}, nil
+		return &ast.TuplePattern{Patterns: patterns, Line: tok.Line, Col: tok.Col}, nil
 	case !p.atEnd() && p.peek().Type == token.LBRACKET:
 		return p.parseVectorPattern(typeName, tok.Line, tok.Col)
 	}
-	return nil, errorAt(tok.Line, tok.Col, "expected '(' or '[' after `#%s` in a pattern", typeName.TypeString())
+	return nil, errorAt(tok.Line, tok.Col, "expected '[' after `#%s` in a pattern", typeName.TypeString())
 }
 
 // parsePercentPattern parses a pattern of a hashed shape, which starts with

@@ -532,12 +532,6 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		}
 		return bl.listSpreadLit(t)
 	case *ast.TupleLit:
-		if t.TypeName != nil {
-			// `#Pair(1, "x")`: the distinct type over the tuple.
-			anon := *t
-			anon.TypeName = nil
-			return bl.attachedVariant(t, t.TypeName, &anon)
-		}
 		return bl.tupleMake(t)
 
 	case *ast.StructLit:

@@ -169,7 +169,7 @@ T
 C boot_test.nomi@dffeda41822645cb
 E 1
 N 0
-H 044ecaa61037d202e559f749762cf08e82de6282efb8ed2bbad5833dbcc475d7
+H 41f2de8ce62dbdcb64ea223ec2cb1afae2358db2011357a397dc880394028bb3
 S -- boot_test.nomi 365 --
 S import std/io
 S
@@ -199,7 +199,7 @@ S }
 S
 S
 T --- stderr ---
-T error: expected '(' or '[' after `#App`
+T error: expected '[' after `#App`
 T  --> <dir>/boot_test.nomi:9:6
 T   |
 T 9 |   Ok(#App{context: Context.root(), label: "booted"})
@@ -299,7 +299,7 @@ T
 C context_value_test.nomi@85977c51aad76f2d
 E 1
 N 0
-H 19e7532301ee63380a12fefa15b08024657949b59f660f2bac6c6d693b0848e3
+H ca98b29e0b2043fd602d034890052e8a02c5cfa10d186546bd22609940273c7f
 S -- context_value_test.nomi 1515 --
 S type UserId Int
 S
@@ -361,25 +361,25 @@ S }
 S
 S
 T --- stderr ---
-T error: expected '(' or '[' after `#Tag`
+T error: expected '[' after `#Tag`
 T   --> <dir>/context_value_test.nomi:33:47
 T    |
 T 33 |   parent = Context.with_value(Context.root(), #Tag{name: "a"})
 T    |                                               ^^^^
 T
-T error: expected '(' or '[' after `#Tag`
+T error: expected '[' after `#Tag`
 T   --> <dir>/context_value_test.nomi:34:38
 T    |
 T 34 |   child = Context.with_value(parent, #Tag{name: "b"})
 T    |                                      ^^^^
 T
-T error: expected '(' or '[' after `#Tag`
+T error: expected '[' after `#Tag`
 T   --> <dir>/context_value_test.nomi:35:38
 T    |
 T 35 |   assert find_in(child, Tag) == Some(#Tag{name: "b"})
 T    |                                      ^^^^
 T
-T error: expected '(' or '[' after `#Tag`
+T error: expected '[' after `#Tag`
 T   --> <dir>/context_value_test.nomi:36:39
 T    |
 T 36 |   assert find_in(parent, Tag) == Some(#Tag{name: "a"})
@@ -478,7 +478,7 @@ T
 C control_test.nomi@119ae5257abb39fd
 E 1
 N 0
-H 098a038fe120cc57b7ea07944556f0ae0d54e8cc1de3406f9fb7b67f8d997407
+H 07d217bcb3c9aff17e3a73e60a0124ed38fa9ab4d820ad41454812ddce7484db
 S -- control_test.nomi 429 --
 S struct Duration {
 S     ms: Int
@@ -503,7 +503,7 @@ S }
 S
 S
 T --- stderr ---
-T error: expected '(' or '[' after `#Duration`
+T error: expected '[' after `#Duration`
 T  --> <dir>/control_test.nomi:7:9
 T   |
 T 7 |         #Duration{ms: n * 7}
@@ -575,7 +575,7 @@ T
 C control_test.nomi@2001227e6c9f199a
 E 1
 N 0
-H d916ac8102ed3049f1ca08f613b4d315ae8d1dd50baa8e710fb27620d60edca2
+H bf016651c26ac618622d40496f2b8d8fd7dc3754733fc4eca665d5efd1335e38
 S -- control_test.nomi 669 --
 S interface Showable {
 S   fn show(value: self) -> String
@@ -620,13 +620,13 @@ S }
 S
 S
 T --- stderr ---
-T error: expected '(' or '[' after `#User`
+T error: expected '[' after `#User`
 T   --> <dir>/control_test.nomi:24:12
 T    |
 T 24 |   announce(#User{name: "Alice"})
 T    |            ^^^^^
 T
-T error: expected '(' or '[' after `#User`
+T error: expected '[' after `#User`
 T   --> <dir>/control_test.nomi:32:19
 T    |
 T 32 |   assert announce(#User{name: "Bob"}) == "announce(user:Bob)"
@@ -635,7 +635,7 @@ T
 C control_test.nomi@25f19a513409f68e
 E 1
 N 0
-H 07e1d2de9a6aa70a08e4cc69bca0ee2728bbdfae6d9a2a8f2a21c3d811384dcc
+H afbe826d6d555dc677bc570b2e1991b93e0d82c5308df00327e6f56bc17341a2
 S -- control_test.nomi 329 --
 S struct Q {
 S     f: (Int) -> Int
@@ -659,13 +659,13 @@ S }
 S
 S
 T --- stderr ---
-T error: expected '(' or '[' after `#P`
+T error: expected '[' after `#P`
 T   --> <dir>/control_test.nomi:11:9
 T    |
 T 11 |     p = #P{t: #(fn x -> x + 1, 1), q: #Q{f: fn x -> x + 100}}
 T    |         ^^
 T
-T error: expected '(' or '[' after `#P`
+T error: expected '[' after `#P`
 T   --> <dir>/control_test.nomi:17:9
 T    |
 T 17 |     p = #P{t: #(fn x -> x + 1, 1), q: #Q{f: fn x -> x + 100}}
@@ -880,7 +880,7 @@ T
 C control_test.nomi@5433bdebe41a9edf
 E 1
 N 0
-H 9f00e5071c8dea3d6322ca7855f4d6eaebcaa832274de8596620ceaf2dc4d0e7
+H 67c343fb0d900f78f9a30fa7f1a3e6efdaf07c9826220a410becfbcae1e874c8
 S -- control_test.nomi 616 --
 S test "statement blocks declare types" {
 S     {
@@ -919,25 +919,25 @@ S }
 S
 S
 T --- stderr ---
-T error: expected '(' or '[' after `#P`
+T error: expected '[' after `#P`
 T  --> <dir>/control_test.nomi:6:16
 T   |
 T 6 |         assert #P{a: 1}.a == 1
 T   |                ^^
 T
-T error: expected '(' or '[' after `#P`
+T error: expected '[' after `#P`
 T   --> <dir>/control_test.nomi:11:29
 T    |
 T 11 |             assert case E.X(#P{a: 2}.a) {
 T    |                             ^^
 T
-T error: expected '(' or '[' after `#Q`
+T error: expected '[' after `#Q`
 T   --> <dir>/control_test.nomi:21:16
 T    |
 T 21 |         assert #Q{q: 3}.q == 3
 T    |                ^^
 T
-T error: expected '(' or '[' after `#R`
+T error: expected '[' after `#R`
 T   --> <dir>/control_test.nomi:29:20
 T    |
 T 29 |             assert #R{r: n}.r == 4
@@ -1118,7 +1118,7 @@ T
 C control_test.nomi@68314484fe96882f
 E 1
 N 0
-H fcb7da24299bade42a35285e531e73ed90e164064ee31f0677f250e6bf76fa82
+H 18a8929de22cb4854ffefde19ca64781a8574a7d145cc056a536a290f8815882
 S -- control_test.nomi 661 --
 S struct Date {
 S   year: Int
@@ -1153,7 +1153,7 @@ S }
 S
 S
 T --- stderr ---
-T error: expected '(' or '[' after `#Date`
+T error: expected '[' after `#Date`
 T  --> <dir>/control_test.nomi:9:5
 T   |
 T 9 |     #Date{year, month, day}
@@ -1568,7 +1568,7 @@ T
 C control_test.nomi@e6ffc2f7296adabb
 E 1
 N 0
-H 9b2dcbc8b052af3650235cdaeae158765a353dfd38ce3a77a55dd8571bb59d54
+H dba3ce3e11f2dccafac93b5b0bb21250d3f37953f789411c7b284f933790d9da
 S -- control_test.nomi 995 --
 S import {
 S   std/io
@@ -1630,7 +1630,7 @@ S }
 S
 S
 T --- stderr ---
-T error: expected '(' or '[' after `#Upper`
+T error: expected '[' after `#Upper`
 T   --> <dir>/control_test.nomi:18:5
 T    |
 T 18 |     #Upper{text}
@@ -2330,7 +2330,7 @@ T
 C group_test.nomi@0d8529565bafb70a
 E 1
 N 0
-H 89591645fdc4b088e01da0a8318caf88427fa707941a280f97e56c3a77a18bce
+H 624821d7c93151e1fdb4b956b78e56bc8255c3cdf706517ae45953c49b092913
 S -- group_test.nomi 1159 --
 S import {
 S   std/channels.{Channel, Receiver, Sender}
@@ -2385,7 +2385,7 @@ S }
 S
 S
 T --- stderr ---
-T error: expected '(' or '[' after `#App`
+T error: expected '[' after `#App`
 T   --> <dir>/group_test.nomi:12:6
 T    |
 T 12 |   Ok(#App{context: Context.root(), done: Channel.buffered<Int>(4)})
@@ -2586,7 +2586,7 @@ T
 C group_test.nomi@45705bbbfeb87dae
 E 1
 N 0
-H 8dcbaa9966c2a21abb2f1f2adb2cde3063313a3ade866edbe6a3227306480f5c
+H 0f72cc56e5956966d0f048c3eac81d791bee565afc6b6ffb791def4a3b149961
 S -- group_test.nomi 1902 --
 S import {
 S   std/channels.{Channel, Receiver, Sender}
@@ -2672,7 +2672,7 @@ S }
 S
 S
 T --- stderr ---
-T error: expected '(' or '[' after `#App`
+T error: expected '[' after `#App`
 T   --> <dir>/group_test.nomi:39:6
 T    |
 T 39 |   Ok(#App{
@@ -2799,7 +2799,7 @@ T
 C group_test.nomi@500bb4aae042a731
 E 1
 N 0
-H e7b805da3aec573e4321cea6132ccf24735b3145a105a46cb09d20d4c79eba03
+H 8c49380a995203447e11d37c395a75f33373b80cbe58293b5fedc54b92285b93
 S -- group_test.nomi 733 --
 S import std/io
 S
@@ -2842,13 +2842,13 @@ S }
 S
 S
 T --- stderr ---
-T error: expected '(' or '[' after `#App`
+T error: expected '[' after `#App`
 T   --> <dir>/group_test.nomi:10:6
 T    |
 T 10 |   Ok(#App{context: Context.root(), label: "booted"})
 T    |      ^^^^
 T
-T error: expected '(' or '[' after `#Startup`
+T error: expected '[' after `#Startup`
 T   --> <dir>/group_test.nomi:20:13
 T    |
 T 20 |   boot boot(#Startup{args: ["group"]})
@@ -2863,7 +2863,7 @@ T
 C group_test.nomi@532b8e4b5d147d44
 E 1
 N 0
-H b11e56132c4de351aa69cb772a97e085a9a989eb39db4b5df98f72a72a8cfa17
+H c464234807d138df71835ef584ef546a06681f04271760e87fa6ceecf0694321
 S -- group_test.nomi 572 --
 S pub struct App {
 S   context: Context
@@ -2907,7 +2907,7 @@ S }
 S
 S
 T --- stderr ---
-T error: expected '(' or '[' after `#App`
+T error: expected '[' after `#App`
 T  --> <dir>/group_test.nomi:7:6
 T   |
 T 7 |   Ok(#App{context: Context.root(), label: "booted"})
@@ -3600,7 +3600,7 @@ T
 C group_test.nomi@a6837664e3d183e1
 E 1
 N 0
-H cb7f0251ad6969e506044543e71a4f737c667f4257b605ec676f6022dfbaa24f
+H 60f6a68986d206b5b62ca33959af17adf3bd2dcdd4d99fe8a2ff3a5fffac0109
 S -- group_test.nomi 276 --
 S pub struct App {
 S   context: Context
@@ -3627,7 +3627,7 @@ S }
 S
 S
 T --- stderr ---
-T error: expected '(' or '[' after `#App`
+T error: expected '[' after `#App`
 T   --> <dir>/group_test.nomi:11:6
 T    |
 T 11 |   Ok(#App{context: Context.root(), n: 10 / zero()})
@@ -3636,7 +3636,7 @@ T
 C group_test.nomi@b45dfa70823c1f8d
 E 1
 N 0
-H b11e56132c4de351aa69cb772a97e085a9a989eb39db4b5df98f72a72a8cfa17
+H c464234807d138df71835ef584ef546a06681f04271760e87fa6ceecf0694321
 S -- group_test.nomi 393 --
 S pub struct App {
 S   context: Context
@@ -3664,7 +3664,7 @@ S }
 S
 S
 T --- stderr ---
-T error: expected '(' or '[' after `#App`
+T error: expected '[' after `#App`
 T  --> <dir>/group_test.nomi:7:6
 T   |
 T 7 |   Ok(#App{context: Context.root(), label: "booted"})
@@ -3865,7 +3865,7 @@ T
 C group_test.nomi@ddef3c4ccece2f56
 E 1
 N 0
-H e77e63809f2905dbd488ebe1a9883acaae5b406bc63497369b94cd6cd2e30a55
+H 785b3d87602f9ad364729ff0d6a3758c4d094be8b01dac2e03d435d562914358
 S -- group_test.nomi 991 --
 S import {
 S   std/channels.{Channel, Receiver, Sender}
@@ -3916,7 +3916,7 @@ S }
 S
 S
 T --- stderr ---
-T error: expected '(' or '[' after `#App`
+T error: expected '[' after `#App`
 T   --> <dir>/group_test.nomi:31:6
 T    |
 T 31 |   Ok(#App{context: Context.root(), done})
@@ -3964,7 +3964,7 @@ T
 C group_test.nomi@f5f4504162698fbe
 E 1
 N 0
-H 49443ebc5b9df3be43f54c2a2a69d20c91b8ca951a68e444a6afd09e4b1dca12
+H 272c4f43699772650e6627e485881a0d1577bd1b4d832d54a33bdc06b0747014
 S -- group_test.nomi 694 --
 S import {
 S   std/duration.Duration
@@ -4009,7 +4009,7 @@ S }
 S
 S
 T --- stderr ---
-T error: expected '(' or '[' after `#App`
+T error: expected '[' after `#App`
 T   --> <dir>/group_test.nomi:15:6
 T    |
 T 15 |   Ok(#App{context: Context.root(), work: Supervisor.new(max_running: 2)})
@@ -5405,17 +5405,17 @@ T distinct diff: True
 T duration eq: True
 T duration ne: True
 T
-C internal/irbuild/testdata/distinct_tuple_and_container.nomi@c8937408c1b492dd
+C internal/irbuild/testdata/distinct_tuple_and_container.nomi@0dddf1448897f835
 E 0
 N 0
-H 590f0fa009d2b3bf9c25006abafa24fe2e1ad298e87f5b5a6a620e1a848e43f7
-T flat=#Coord(3, 4)
-T explicit=#Coord(3, 4)
+H 35b8f90c684e16f865ba2881a21cf279cbaec56591582e64725dcdd851d78200
+T flat=Coord(3, 4)
+T explicit=Coord(3, 4)
 T equal=True
-T three=#Triple(1, 2, 3)
+T three=Triple(1, 2, 3)
 T variant-flat=Pos(10, 20)
 T variant-explicit=Pos(10, 20)
-T variant-over-distinct=Tagged(#Coord(7, 8))
+T variant-over-distinct=Tagged(Coord(7, 8))
 T items=Items([4, 5, 6])
 T kvs=Kvs(%{"a" => 1, "b" => 2})
 T case-unwrap=3

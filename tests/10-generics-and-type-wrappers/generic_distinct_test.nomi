@@ -35,12 +35,12 @@ fn first<D>(xs: List<D>) -> D where D: Distinct<Int> {
 
 test "a generic distinct takes its type argument from what it wraps" {
     a = Tagged(#("n", 1))
-    b: Tagged<String> = #Tagged("s", "x")
+    b: Tagged<String> = Tagged("s", "x")
 
     assert Tagged.tag(a) == "n"
     assert value(a) + 1 == 2
     assert value(b) == "x"
-    assert Debug.inspect(a) == "#Tagged(\"n\", 1)"
+    assert Debug.inspect(a) == "Tagged(\"n\", 1)"
 }
 
 test "a generic distinct over a list, a map and a function" {

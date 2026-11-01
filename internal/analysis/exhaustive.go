@@ -555,13 +555,6 @@ func (c *checker) specializePattern(t Type, ctor patCtor, p ast.Node) ([]ast.Nod
 			stripped := *v
 			stripped.TypeName = nil
 			inner = &stripped
-		case *ast.TuplePattern:
-			if v.TypeName == nil || !distinctTypeNameMatches(v.TypeName.TypeString(), tt.Name) {
-				return nil, false
-			}
-			stripped := *v
-			stripped.TypeName = nil
-			inner = &stripped
 		default:
 			return nil, false
 		}

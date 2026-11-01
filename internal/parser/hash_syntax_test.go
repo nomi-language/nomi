@@ -286,7 +286,7 @@ func literalKinds(t *testing.T, src string) string {
 			case *ast.MapLit:
 				out = append(out, named("map", n.TypeName))
 			case *ast.TupleLit:
-				out = append(out, named("tuple", n.TypeName))
+				out = append(out, "tuple")
 			case *ast.MapPattern:
 				out = append(out, named("map-pattern", n.TypeName))
 			case *ast.VectorPattern:
@@ -294,7 +294,7 @@ func literalKinds(t *testing.T, src string) string {
 			case *ast.SetPattern:
 				out = append(out, named("set-pattern", n.TypeName))
 			case *ast.TuplePattern:
-				out = append(out, named("tuple-pattern", n.TypeName))
+				out = append(out, "tuple-pattern")
 			case *ast.StructLit:
 				switch {
 				case n.TypeName != nil:
@@ -369,7 +369,7 @@ func TestNamedShapeLiterals(t *testing.T) {
 	wantKinds(t, "c = geo.Shape.Circle{radius: 1.0}", "struct geo.Shape.Circle")
 	wantKinds(t, "c: Shape = .Circle{radius: 1.0}", "struct .Circle")
 	wantKinds(t, "c = Circle{radius: 1.0}", "struct Circle")
-	wantKinds(t, "p = #Pair(1, \"x\")", "tuple Pair")
+	wantKinds(t, "p = Pair(1, \"x\")", "tuple Pair")
 	wantKinds(t, "v = #Path[1, 2]", "vector Path")
 	wantKinds(t, "v: Bag = #.Items[1, 2]", "vector .Items")
 	wantKinds(t, "k = %Kvs{\"a\" => 4}", "map Kvs")
@@ -413,8 +413,8 @@ func TestShapeSymbolPatternsAndTypes(t *testing.T) {
 	wantKinds(t, "x = case j {\n    %.Obj{\"k\" => v} -> v\n    _ -> 0\n}", "map-pattern .Obj")
 	wantKinds(t, "x = case p {\n    Point{x} -> x\n    _ -> 0\n}", "struct-pattern Point")
 	wantKinds(t, "x = case s {\n    .Circle{radius} -> radius\n    Shape.Square{side} -> side\n}", "struct-pattern .Circle struct-pattern Shape.Square")
-	wantKinds(t, "x = case p {\n    #Pair(a, b) -> a\n}", "tuple-pattern Pair")
-	wantKinds(t, "#Pair(a, b) = p", "tuple-pattern Pair")
+	wantKinds(t, "x = case p {\n    Pair(a, b) -> a\n}", "variant-pattern Pair tuple-pattern")
+	wantKinds(t, "Pair(a, b) = p", "variant-pattern Pair tuple-pattern")
 	wantKinds(t, "x = case p {\n    Pair(#(a, b)) -> a\n}", "variant-pattern Pair tuple-pattern")
 }
 

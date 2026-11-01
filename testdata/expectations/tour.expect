@@ -2664,21 +2664,21 @@ T
 C structs-enums-distinct.md:L329
 E 0
 N 0
-H 9c9d979a68ef2db62706624bbdfa4a82fb48e9a80d27caaac374f50f16570fbb
-T dbg line 8: p = #Pair(1, "one")
+H d457944bc4ae6c9a094fa848dbee252962d2a53f9d843194449424cb5f23d67c
+T dbg line 8: p = Pair(1, "one")
 T dbg line 9: n = 1
 T dbg line 10: word = "one"
 T dbg line 12: #Path[3, 1, 4] = Path(#[3, 1, 4])
 T dbg line 13: %Scores{"ada" => 3} = Scores(%{"ada" => 3})
 T
-C structs-enums-distinct.md:L394
+C structs-enums-distinct.md:L393
 E 0
 N 0
 H caa2c7537f180822fbe1354f21b84575c40aa9aa16d97536f082e01cd1abf304
 T dbg line 7: state = Expired
 T dbg line 8: Online = Online
 T
-C structs-enums-distinct.md:L431
+C structs-enums-distinct.md:L430
 E 0
 N 0
 H dc5d10561384c90bcfd162c700b3d04eea6cc2ac5744299c64bb221a7d67fb62
@@ -2686,21 +2686,21 @@ T dbg line 14: Direction.North = North
 T dbg line 17: c = Circle(3.0)
 T dbg line 20: r = Rectangle{width: 4.0, height: 5.0}
 T
-C structs-enums-distinct.md:L467
+C structs-enums-distinct.md:L466
 E 0
 N 0
 H 38c6069ff4a4e3f28c2d1c5d6802955c4e74334b35bc0dd40c90dec518aca38e
 T dbg line 21: describe(.North) = "up"
 T dbg line 22: describe(.West) = "left"
 T
-C structs-enums-distinct.md:L533
+C structs-enums-distinct.md:L532
 E 0
 N 0
 H 2173ea1bbc0759a94c9aa3b8ed9eec733df5655d591eb881c020f7cd4a8cc0e5
 T dbg line 18: User.full_name(alice) = "Ada Lovelace"
 T dbg line 21: User.full_name(renamed) = "Augusta Lovelace"
 T
-C structs-enums-distinct.md:L574
+C structs-enums-distinct.md:L573
 E 0
 N 0
 H c2c34c1d0c53993b4411a413b1e27710756f1df5b9d9a071651a1687086dcf10
@@ -2712,7 +2712,7 @@ N 0
 H 55261e44626589291e1917a4a2e1c0c448a2c51f8ef97e338c87a02c6c1c7276
 T dbg line 14: ada = Person{name: "Ada", address: Address{street: "1 Main", city: "Bath"}}
 T
-C structs-enums-distinct.md:L642
+C structs-enums-distinct.md:L641
 E 0
 N 0
 H 5e60ab3a750671fe19a1d66a6f9895cb050fd1733015b013c3a3daedb2fa1e4e

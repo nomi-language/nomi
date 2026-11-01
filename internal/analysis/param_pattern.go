@@ -16,7 +16,7 @@ import (
 //   - paramPatternType derives a parameter's type. The type comes from either
 //     the `: T` annotation or — for self-typing patterns whose head names a
 //     concrete type (distinct `Dur(x)`, typed struct `Point{x, y}`, a
-//     distinct over a tuple `#Pair(a, b)`, qualified single-variant enum
+//     distinct over a tuple `Pair(a, b)`, qualified single-variant enum
 //     `E.V(x)`) — the pattern head. Type-less shapes (tuple, anon struct,
 //     dot-variant, plain ident) require an annotation.
 //
@@ -56,12 +56,6 @@ func paramShapeName(pattern ast.Node) string {
 func paramPatternHeadType(pattern ast.Node, reg *TypeRegistry, typeParams map[string]*TypeParam_, refs map[Pos]*Symbol) (Type, error) {
 	// `Point{x, y} as p` is typed by its pattern's head.
 	switch p := ast.WithoutAs(pattern).(type) {
-	case *ast.TuplePattern:
-		// `#Pair(a, b)` names a distinct type over a tuple.
-		if p.TypeName == nil {
-			return nil, nil
-		}
-		return ResolveTypeExpr(p.TypeName, reg, typeParams, refs)
 	case *ast.EnumPattern:
 		switch v := p.Variant.(type) {
 		case *ast.SimpleType:
@@ -304,10 +298,6 @@ func (c *checker) checkParamPatternRefutable(pattern ast.Node, ty Type, addError
 		}
 
 	case *ast.TuplePattern:
-		if dt, ok := ty.(*DistinctType); ok && p.TypeName != nil {
-			// `#Pair(a, b)` takes a distinct type apart, irrefutably.
-			ty = distinctInnerOf(dt)
-		}
 		if tt, ok := ty.(*TupleType); ok && len(tt.Elems) == len(p.Patterns) {
 			for i, sub := range p.Patterns {
 				c.checkParamPatternRefutable(sub, tt.Elems[i], addError)

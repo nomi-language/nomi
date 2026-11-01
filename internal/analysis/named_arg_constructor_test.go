@@ -176,7 +176,7 @@ func TestNamedArgToConstructor_PositionalStillChecks(t *testing.T) {
   f = &Some(&1)
   g: Maybe<Int> = 1 |> Some()
   h: Id = Id(5)
-  i: Two = #Two(1, "x")
+  i: Two = Two(1, "x")
   j: Shape = Shape.Id(3)
   k: Point = Point(#{x: 1})
   _ = #(a, b, c, d, e, f(1), g, h, i, j, k)

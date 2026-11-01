@@ -102,7 +102,7 @@ S{_a: 1, b: 7}
 {"_a":1,"b":7}
 Ok(S{_a: 2, b: 3})
 True
-#W(1, "w")
+W(1, "w")
 Hold{_v: 5}
 Hold{_v: 5}
 True

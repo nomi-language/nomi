@@ -143,7 +143,7 @@ func TestHover_NamedCollectionLiteral(t *testing.T) {
 		{"the ] of %Tags[", "fn main() {\n  t = %Tags[\"a\"▮]\n  io.inspect(t)\n}\n", []string{"```nomi\nTags\n```", "a `Set<String>`"}, nil},
 		{"#Path[", "fn main() {\n  p = #Path▮[1, 2]\n  io.inspect(p)\n}\n", []string{"```nomi\nPath\n```", "a `Vector<Int>`", "A walk."}, nil},
 		{"%Kvs{", "fn main() {\n  k = ▮%Kvs{\"a\" => 1}\n  io.inspect(k)\n}\n", []string{"```nomi\nKvs\n```", "a `Map<String, Int>`", "Settings by name."}, nil},
-		{"#Pair(", "fn main() {\n  p = ▮#Pair(1, 2)\n  io.inspect(p)\n}\n", []string{"```nomi\nPair\n```", "a `#(Int, Int)`", "Two of a kind."}, nil},
+		{"Pair(", "fn main() {\n  p = ▮Pair(1, 2)\n  io.inspect(p)\n}\n", []string{"```nomi\ntype Pair #(Int, Int)\n```", "Two of a kind."}, nil},
 	})
 }
 

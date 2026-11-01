@@ -44,7 +44,7 @@ once e = geo.Shape.Circle{radius}
 Named tuple, vector and set literals
 ================================================================================
 
-once t = #Pair(1, "x")
+once t = Pair(1, "x")
 once v = #Path[1, 2]
 once w: Bag = #.Items[1]
 once s = %Tags["a", "b"]
@@ -54,7 +54,7 @@ once s = %Tags["a", "b"]
 (source_file
   (once_binding
     (identifier)
-    (tuple_expression
+    (call_expression
       (type_identifier)
       (integer)
       (string
@@ -302,7 +302,7 @@ fn f(s: Shape) -> Int {
         geo.Point{x} -> x
         %Kvs{"k" => v} -> v
         %.Obj{"k" => v} -> v
-        #Pair(a, b) -> a
+        Pair(a, b) -> a
     }
 }
 
@@ -357,7 +357,7 @@ fn f(s: Shape) -> Int {
             (identifier))
           (identifier))
         (case_branch
-          (tuple_pattern
+          (enum_pattern
             (type_identifier)
             (identifier)
             (identifier))
@@ -368,7 +368,7 @@ Bindings and parameters take the named patterns apart
 ================================================================================
 
 fn f(Point{x, y}, #[a, ..], %{"k" => v}) -> Int {
-    #Pair(n, m) = pair
+    Pair(n, m) = pair
     Point{x, y} = p
     #[first, ..rest] = v else { return 0 }
     %["a", ..others] = s else { return 0 }
@@ -401,10 +401,11 @@ fn f(Point{x, y}, #[a, ..], %{"k" => v}) -> Int {
           (identifier))))
     (type_identifier)
     (body
-      (destructuring_binding
-        (type_identifier)
-        (identifier)
-        (identifier)
+      (pattern_binding
+        (call_expression
+          (type_identifier)
+          (identifier)
+          (identifier))
         (identifier))
       (pattern_binding
         (struct_construction

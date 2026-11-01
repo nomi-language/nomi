@@ -147,7 +147,7 @@ func (s *shapeSearch) visit(n ast.Node) {
 	case *ast.MapLit:
 		s.shape(n, n.Line, n.Col, n.TypeName, false, func() string { return s.collectionLit(n, n.TypeName) })
 	case *ast.TupleLit:
-		s.shape(n, n.Line, n.Col, n.TypeName, false, func() string { return s.collectionLit(n, n.TypeName) })
+		s.shape(n, n.Line, n.Col, nil, false, func() string { return s.collectionLit(n, nil) })
 	case *ast.ListPattern:
 		s.shape(n, n.Line, n.Col, n.TypeName, true, func() string { return s.pattern(n) })
 		if rest, ok := n.TailSpread.(*ast.IdentPattern); ok {
@@ -169,7 +169,7 @@ func (s *shapeSearch) visit(n ast.Node) {
 		s.shape(n, n.Line, n.Col, n.TypeName, false, func() string { return s.pattern(n) })
 	case *ast.TuplePattern:
 		if !n.Flat {
-			s.shape(n, n.Line, n.Col, n.TypeName, false, func() string { return s.pattern(n) })
+			s.shape(n, n.Line, n.Col, nil, false, func() string { return s.pattern(n) })
 		}
 	case *ast.DotVariant:
 		s.dotVariant(n, n.Line, n.Col, n.Name)

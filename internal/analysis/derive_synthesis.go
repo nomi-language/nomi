@@ -3224,8 +3224,8 @@ func stringifyDistinctStmts(iface string, t *ast.TypeDef, line, col int) []ast.N
 		for i := range ft.Params {
 			exprs[i] = fieldAccess(identExpr("inner", line, col), strconv.Itoa(i), line, col)
 		}
-		// `#Pair(1, "x")`: the literal that builds it.
-		stmts = append(stmts, exprStmt(stringifyTupleLikeBody(iface, "#"+t.Name, exprs, line, col), line, col))
+		// `Pair(1, "x")`: the call that builds it.
+		stmts = append(stmts, exprStmt(stringifyTupleLikeBody(iface, t.Name, exprs, line, col), line, col))
 		return stmts
 	}
 	// Single inner value → `TypeName(<iface inner>)`.

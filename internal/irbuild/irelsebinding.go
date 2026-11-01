@@ -173,7 +173,7 @@ func (bl *irScalarBuilder) elseFallback(pattern ast.Node, k kind) (irElseFallbac
 // irPatternAlwaysMatches reports whether p matches every value of kind k: it
 // only binds, through tuples, struct and record fields and wrapping distincts.
 func (g *gen) irPatternAlwaysMatches(p ast.Node, k kind) bool {
-	switch v := irPattern(p).(type) {
+	switch v := p.(type) {
 	case nil, *ast.WildcardPattern, *ast.IdentPattern:
 		return true
 	case *ast.AsPattern:

@@ -4897,10 +4897,6 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		}
 
 	case *ast.TupleLit:
-		// `#Pair(1, 2)` resolves the distinct type it names.
-		if n.TypeName != nil {
-			b.walkTypeExpr(n.TypeName, scope)
-		}
 		for _, item := range n.Items {
 			b.walkNode(item, scope)
 		}
@@ -5562,10 +5558,6 @@ func (b *builder) definePatternOwned(node ast.Node, scope *Scope, owner ast.Node
 		}
 
 	case *ast.TuplePattern:
-		// `#Pair(a, b)` resolves the distinct type it names.
-		if n.TypeName != nil {
-			b.walkTypeExpr(n.TypeName, scope)
-		}
 		for _, p := range n.Patterns {
 			b.definePatternOwned(p, scope, owner)
 		}

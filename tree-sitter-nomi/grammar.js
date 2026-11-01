@@ -1361,10 +1361,10 @@ module.exports = grammar({
     ),
 
     destructuring_binding: $ => choice(
-      // Tuple: #(x, y) = expr, or #Pair(x, y) = expr for a distinct type
-      // over a tuple.
+      // Tuple: #(x, y) = expr. A distinct type over a tuple is taken
+      // apart by its name, Pair(x, y) = expr, as an enum pattern.
       seq(
-        choice('#(', seq('#', field('type', $._literal_head), '(')),
+        '#(',
         commaSep1(choice(
           field('binding', choice($.identifier, '_')),
           field('pattern', $._destructuring_subpattern),
@@ -1686,7 +1686,7 @@ module.exports = grammar({
     // A tuple, `#(a, b)`, or one that names a distinct type over a tuple:
     // `#Pair(1, "x")`.
     tuple_expression: $ => seq(
-      choice('#(', seq('#', field('type', $._literal_head), '(')),
+      '#(',
       $._expression,
       repeat1(seq(',', $._expression)),
       optional(','),
@@ -1943,7 +1943,7 @@ module.exports = grammar({
     // A tuple pattern, `#(a, b)`, or one that names a distinct type over a
     // tuple: `#Pair(a, b)`.
     tuple_pattern: $ => seq(
-      choice('#(', seq('#', field('type', $._literal_head), '(')),
+      '#(',
       $._case_pattern,
       repeat1(seq(',', $._case_pattern)),
       ')',

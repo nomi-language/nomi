@@ -153,7 +153,7 @@ fn main() {
     io.print(tag(UserId(4)))
 }
 `
-	if got := runSiblingProgram(t, map[string]string{"main.nomi": src}); got != "#UserId(4)\n" {
+	if got := runSiblingProgram(t, map[string]string{"main.nomi": src}); got != "UserId(4)\n" {
 		t.Fatalf("output %q", got)
 	}
 	rejects(t, strings.Replace(src, "tag(UserId(4))", "tag(Name(\"x\"))", 1),

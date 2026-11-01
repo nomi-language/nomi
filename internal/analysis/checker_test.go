@@ -2293,7 +2293,7 @@ func TestCheckDistinctDestructureNotDistinct(t *testing.T) {
 func TestCheck_TupleDistinct_LiteralAttach_OK(t *testing.T) {
 	src := `type Pair #(Int, String)
 fn main() {
-  p = #Pair(1, "x")
+  p = Pair(1, "x")
 }`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)
@@ -2311,7 +2311,7 @@ fn main() {
 func TestCheck_TupleDistinct_LiteralAttach_TypeMismatch(t *testing.T) {
 	src := `type Pair #(Int, String)
 fn main() {
-  p = #Pair("x", 1)
+  p = Pair("x", 1)
 }`
 	_, errs := checkSource(src)
 	expectError(t, errs, "element 1 of Pair: expected Int, got String")
@@ -2329,10 +2329,10 @@ fn main() {
 func TestCheck_TupleDistinct_LiteralAttach_TooManyArgs(t *testing.T) {
 	src := `type Pair #(Int, String)
 fn main() {
-  p = #Pair(1, "x", 99)
+  p = Pair(1, "x", 99)
 }`
 	_, errs := checkSource(src)
-	expectError(t, errs, "Pair wraps #(Int, String), a tuple of 2 elements; `#Pair(...)` has 3")
+	expectError(t, errs, "Pair wraps #(Int, String), a tuple of 2 elements; got 3")
 }
 
 // Pair(#(1, 2)) — the user passed exactly one tuple argument (call-form),
@@ -2365,9 +2365,9 @@ fn main() {
 func TestCheck_TupleDistinct_FlatDestructure_OK(t *testing.T) {
 	src := `type Pair #(Int, String)
 fn demo() -> Int {
-  p = #Pair(1, "x")
+  p = Pair(1, "x")
   case p {
-    #Pair(a, b) -> a
+    Pair(a, b) -> a
   }
 }`
 	_, errs := checkSource(src)
@@ -2382,9 +2382,9 @@ fn demo() -> Int {
 func TestCheck_TupleDistinct_FlatDestructure_WrongArity(t *testing.T) {
 	src := `type Pair #(Int, String)
 fn main() {
-  p = #Pair(1, "x")
+  p = Pair(1, "x")
   case p {
-    #Pair(a, b, c) -> 0
+    Pair(a, b, c) -> 0
   }
 }`
 	_, errs := checkSource(src)
@@ -2399,7 +2399,7 @@ fn main() {
 func TestCheck_TupleDistinct_NestedDestructure_StillOK(t *testing.T) {
 	src := `type Pair #(Int, String)
 fn demo() -> Int {
-  p = #Pair(1, "x")
+  p = Pair(1, "x")
   case p {
     Pair(#(a, b)) -> a
   }
@@ -4299,7 +4299,7 @@ func TestMultiPositionalVariant_DeclarationParsesAsTuple(t *testing.T) {
 
 // Variant tuple-payload literal-attach construction: `Shape.Rect(3.0, 5.0)`
 // is now accepted as a flat-form constructor for the tuple payload, parallel
-// to the tuple-distinct literal-attach `#Pair(1, "x")`. The call-form
+// to the tuple-distinct literal-attach `Pair(1, "x")`. The call-form
 // `Shape.Rect(#(3.0, 5.0))` continues to work (see
 // TestTuplePayloadVariant_ExplicitFormWorks).
 func TestVariantTuplePayload_FlatConstruction_OK(t *testing.T) {
@@ -4320,7 +4320,7 @@ fn make() -> Shape { Shape.Rect(3.0, 5.0) }`
 
 // Variant tuple-payload literal-attach pattern: `Shape.Rect(w, h)` is now
 // accepted as a flat-form destructure for the tuple payload, parallel to
-// `#Pair(a, b)` for tuple-distinct types. The explicit form
+// `Pair(a, b)` for tuple-distinct types. The explicit form
 // `Shape.Rect(#(w, h))` continues to work.
 func TestVariantTuplePayload_FlatPattern_OK(t *testing.T) {
 	src := `enum Shape { Rect #(Float, Float); Empty }

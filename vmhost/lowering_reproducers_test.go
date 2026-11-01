@@ -25,8 +25,8 @@ var declineReproducers = []struct{ name, src string }{
 		src: `type Pair #(Int, String)
 
 test "assert a tuple pattern holding a tuple distinct" {
-    t = #(#Pair(1, "a"), 2)
-    assert #(#Pair(x, _), 2) = t
+    t = #(Pair(1, "a"), 2)
+    assert #(Pair(x, _), 2) = t
     assert x == 1
 }
 `,
@@ -38,12 +38,12 @@ test "assert a tuple pattern holding a tuple distinct" {
 type Pair #(Int, String)
 
 fn f(t: #(Pair, Int)) -> Int {
-    #(#Pair(x, _), 2) = t else { return 0 }
+    #(Pair(x, _), 2) = t else { return 0 }
     x
 }
 
 fn main() {
-    io.inspect(f(#(#Pair(1, "a"), 2)))
+    io.inspect(f(#(Pair(1, "a"), 2)))
 }
 `,
 	},
@@ -54,12 +54,12 @@ fn main() {
 type Pair #(Int, String)
 
 fn f(t: #(Pair, Int)) -> Int {
-    #(#Pair(x, _), y) = t
+    #(Pair(x, _), y) = t
     x + y
 }
 
 fn main() {
-    io.inspect(f(#(#Pair(1, "a"), 2)))
+    io.inspect(f(#(Pair(1, "a"), 2)))
 }
 `,
 	},
@@ -402,7 +402,7 @@ type P #(Iter<Shape>, Int)
 fn main() {
     c = Circle{r: 1}
     q = P(#([c], 2))
-    #P(it, n) = q
+    P(it, n) = q
     io.print(Int.to_string(Iter.count(it) + n))
 }
 `,
@@ -414,8 +414,8 @@ fn main() {
 type Pair #(Int, String)
 
 fn f(m: Maybe<#(Pair, Int)>) -> Int {
-    Some(#(#Pair(x, _), y)) = m else {
-        #(#Pair(0, ""), 0)
+    Some(#(Pair(x, _), y)) = m else {
+        #(Pair(0, ""), 0)
     }
     x + y
 }
@@ -442,13 +442,13 @@ enum E {
 
 fn f(e: E) -> Int {
     case e {
-        .Circle{p: #Pair(a, _)} -> a
+        .Circle{p: Pair(a, _)} -> a
         _ -> 0
     }
 }
 
 fn main() {
-    io.inspect(f(Circle{p: #Pair(1, "a")}))
+    io.inspect(f(Circle{p: Pair(1, "a")}))
 }
 `,
 	},
@@ -1041,13 +1041,13 @@ enum E {
 
 fn f(e: E) -> Int {
     case e {
-        .Rec{p: #Pair(a, _)} -> a
+        .Rec{p: Pair(a, _)} -> a
         _ -> 0
     }
 }
 
 fn main() {
-    io.inspect(f(E.Rec{p: #Pair(1, "a")}))
+    io.inspect(f(E.Rec{p: Pair(1, "a")}))
 }
 `,
 	},
@@ -1257,13 +1257,13 @@ type Pair #(Int, String)
 
 fn f(t: #(Pair, Int)) -> Int {
     case t {
-        #(#Pair(1, _), 2) -> 1
+        #(Pair(1, _), 2) -> 1
         _ -> 0
     }
 }
 
 fn main() {
-    io.inspect(f(#(#Pair(1, "a"), 2)))
+    io.inspect(f(#(Pair(1, "a"), 2)))
 }
 `,
 	},
@@ -1333,13 +1333,13 @@ enum E {
 
 fn f(e: E) -> Int {
     case e {
-        .Dist(#Pair(a, _) as _whole) -> a
+        .Dist(Pair(a, _) as _whole) -> a
         _ -> 0
     }
 }
 
 fn main() {
-    io.inspect(f(E.Dist(#Pair(1, "a"))))
+    io.inspect(f(E.Dist(Pair(1, "a"))))
 }
 `,
 	},
@@ -1356,13 +1356,13 @@ enum E {
 
 fn f(e: E) -> Int {
     case e {
-        .TP(#(#Pair(a, _), _)) -> a
+        .TP(#(Pair(a, _), _)) -> a
         _ -> 0
     }
 }
 
 fn main() {
-    io.inspect(f(E.TP(#(#Pair(1, "a"), 2))))
+    io.inspect(f(E.TP(#(Pair(1, "a"), 2))))
 }
 `,
 	},

@@ -829,7 +829,7 @@ derive Equatable for Node%[1]d
 /// A link of unit %[2]d over nodes of this unit, read back.
 pub fn linked%[1]d(n: Int) -> Int {
     leaf = Node%[1]d{rec: Rec%[1]d.new(n), parent: None}
-    link = #%[3]s.Link%[2]d{label: "l${n}", nodes: [leaf, leaf]}
+    link = %[3]s.Link%[2]d{label: "l${n}", nodes: [leaf, leaf]}
     top = Node%[1]d{rec: Rec%[1]d.new(n + 1), parent: Some(link)}
     same = top == leaf
     case top.parent {

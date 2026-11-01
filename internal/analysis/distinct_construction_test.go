@@ -34,7 +34,7 @@ func TestDistinctCtor_AcceptedForms(t *testing.T) {
 		`a: Id = Id(5)`,
 		`a: Id = 5 |> Id()`,
 		`a: Expired = Expired`,
-		`a: Pair = #Pair(1, "x")`,
+		`a: Pair = Pair(1, "x")`,
 		`a: Pair = Pair(#(1, "x"))`,
 		`a: Pair = #(1, "x") |> Pair()`,
 		`a: Callback = Callback(fn s -> s)`,

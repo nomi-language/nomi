@@ -1111,11 +1111,7 @@ func renderParamPattern(n ast.Node) string {
 			// Caller (EnumPattern) supplies the surrounding parens.
 			return strings.Join(parts, ", ")
 		}
-		head := "#"
-		if p.TypeName != nil {
-			head += p.TypeName.TypeString()
-		}
-		return head + "(" + strings.Join(parts, ", ") + ")"
+		return "#(" + strings.Join(parts, ", ") + ")"
 	default:
 		return ""
 	}

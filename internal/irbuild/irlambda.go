@@ -94,8 +94,7 @@ func argsAt(args []ir.Temp, slots []int) []ir.Temp {
 // type a pattern names or the checker recorded for it, or the inferred type.
 // kindInvalid is a miss, which the caller declines.
 func (g *gen) lambdaParamKind(p ast.Param) kind {
-	tp, tuple := p.Destructure.(*ast.TuplePattern)
-	tuple = tuple && tp.TypeName == nil // `#Pair(a, b)` names its type
+	_, tuple := p.Destructure.(*ast.TuplePattern)
 	switch {
 	case p.TypeAnnotation != nil:
 		return g.typeOf(p.TypeAnnotation)
@@ -805,7 +804,7 @@ func irDistinctParamBinding(pattern ast.Node, k kind) (string, bool) {
 // irPatternHeadKind is the type a self-typing parameter pattern names
 // (`Dur(n)` names Dur), or kindInvalid.
 func (g *gen) irPatternHeadKind(pattern ast.Node) kind {
-	ep, ok := irPattern(pattern).(*ast.EnumPattern)
+	ep, ok := pattern.(*ast.EnumPattern)
 	if !ok {
 		return kindInvalid
 	}

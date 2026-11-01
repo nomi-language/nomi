@@ -422,9 +422,6 @@ derive Equatable for Pair`
 	if !ok {
 		t.Fatalf("expected outer Both payload as *ast.TuplePattern, got %T", outerEnumPat.Payload)
 	}
-	if outerTup.TypeName != nil {
-		t.Errorf("outer Both payload TuplePattern names a type; want the anonymous tuple pattern")
-	}
 	if len(outerTup.Patterns) != 2 {
 		t.Errorf("outer Both payload arity: expected 2 bindings, got %d", len(outerTup.Patterns))
 	}
@@ -444,9 +441,6 @@ derive Equatable for Pair`
 	innerTup, ok := innerEnumPat.Payload.(*ast.TuplePattern)
 	if !ok {
 		t.Fatalf("inner Both payload: expected *ast.TuplePattern, got %T", innerEnumPat.Payload)
-	}
-	if innerTup.TypeName != nil {
-		t.Errorf("inner Both payload TuplePattern names a type; want the anonymous tuple pattern")
 	}
 	if len(innerTup.Patterns) != 2 {
 		t.Errorf("inner Both payload arity: expected 2 bindings, got %d", len(innerTup.Patterns))
@@ -706,9 +700,6 @@ derive Hashable for Pair`
 	tup, ok := bothPat.Payload.(*ast.TuplePattern)
 	if !ok {
 		t.Fatalf("Both payload: expected *ast.TuplePattern, got %T", bothPat.Payload)
-	}
-	if tup.TypeName != nil {
-		t.Errorf("Both payload TuplePattern names a type; want the anonymous tuple pattern")
 	}
 	if len(tup.Patterns) != 2 {
 		t.Errorf("Both payload arity: expected 2 bindings, got %d", len(tup.Patterns))
@@ -1061,9 +1052,6 @@ derive Comparable for Pair`
 	if !ok {
 		t.Fatalf("Both payload: expected *ast.TuplePattern, got %T", bothPat.Payload)
 	}
-	if tup.TypeName != nil {
-		t.Errorf("Both payload TuplePattern names a type; want the anonymous tuple pattern")
-	}
 	if len(tup.Patterns) != 2 {
 		t.Errorf("Both payload arity: expected 2 bindings, got %d", len(tup.Patterns))
 	}
@@ -1384,9 +1372,6 @@ derive Debug for Pair`
 	tup, ok := bothPat.Payload.(*ast.TuplePattern)
 	if !ok {
 		t.Fatalf("Both payload: expected *ast.TuplePattern, got %T", bothPat.Payload)
-	}
-	if tup.TypeName != nil {
-		t.Errorf("Both payload TuplePattern names a type; want the anonymous tuple pattern")
 	}
 	if len(tup.Patterns) != 2 {
 		t.Errorf("Both payload arity: expected 2 bindings, got %d", len(tup.Patterns))

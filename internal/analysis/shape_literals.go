@@ -11,7 +11,7 @@ import (
 // Every literal of a built-in shape starts with that shape's symbol, and a
 // type built on the shape writes its name right after it: `#Path[1, 2]` is a
 // distinct type over a vector, `#.Items[1]` a variant whose payload is one,
-// `%Tags["a"]` a distinct type over a set, `#Pair(1, "x")` a distinct type
+// `%Tags["a"]` a distinct type over a set, `Pair(1, "x")` a distinct type
 // over a tuple. The struct and map forms (`Point{...}`, `%Kvs{...}`) are
 // checkStructLit's and checkMapLit's. The parser knows the shape from the
 // token after the name; this file resolves the name and checks the elements
@@ -144,82 +144,6 @@ func (c *checker) checkNamedSetLit(n *ast.SetLit) Type {
 		c.checkShapeElem(t, item, elem, t.name+" element type")
 	}
 	return c.shapeTargetResult(t)
-}
-
-// checkNamedTupleLit types `#Pair(1, "x")`: a distinct type over a tuple,
-// built from the tuple's elements.
-func (c *checker) checkNamedTupleLit(n *ast.TupleLit) Type {
-	spelled := "#" + n.TypeName.TypeString() + "(...)"
-	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, spelled, "tuple", "#(...)", isTupleType, false)
-	if !ok {
-		for _, item := range n.Items {
-			c.checkNode(item)
-		}
-		return nil
-	}
-	tt := resolveTypeVar(t.inner).(*TupleType)
-	if len(tt.Elems) != len(n.Items) {
-		for _, item := range n.Items {
-			c.checkNode(item)
-		}
-		c.addError(n.Line, n.Col, fmt.Sprintf(
-			"%s wraps %s, a tuple of %d elements; `#%s(...)` has %d",
-			t.name, tt, len(tt.Elems), t.name, len(n.Items)))
-		return t.distinct
-	}
-	for i, item := range n.Items {
-		c.checkShapeElem(t, item, tt.Elems[i], fmt.Sprintf("element %d of %s", i+1, t.name))
-	}
-	return t.distinct
-}
-
-// checkNamedTuplePattern checks `#Pair(a, b)`, which takes a distinct type
-// over a tuple apart along with its tuple.
-func (c *checker) checkNamedTuplePattern(n *ast.TuplePattern, expectedTy Type) {
-	untyped := func() {
-		for _, sub := range n.Patterns {
-			c.checkPattern(sub, nil)
-		}
-	}
-	if expectedTy == nil {
-		untyped()
-		return
-	}
-	name := n.TypeName.TypeString()
-	dt, ok := expectedTy.(*DistinctType)
-	if !ok {
-		c.addError(n.Line, n.Col, fmt.Sprintf(
-			"tuple pattern `#%s(...)` takes apart a distinct type over a tuple, but the value is %s %s",
-			name, articleFor(expectedTy.String()), expectedTy))
-		untyped()
-		return
-	}
-	if !distinctTypeNameMatches(name, dt.Name) {
-		c.addError(n.Line, n.Col, fmt.Sprintf("distinct type pattern %s does not match type %s", name, dt.Name))
-		untyped()
-		return
-	}
-	if dt.Opaque && (c.fa == nil || c.fa.FilePath != dt.OwningSourceFile) {
-		c.addError(n.Line, n.Col, fmt.Sprintf(
-			"cannot destructure opaque type '%s' outside its defining module", dt.Name))
-		untyped()
-		return
-	}
-	tt, ok := resolveTypeVar(distinctInnerOf(dt)).(*TupleType)
-	if !ok {
-		c.addError(n.Line, n.Col, fmt.Sprintf(
-			"%s wraps %s, not a tuple; take it apart with `%s(x)`", dt.Name, dt.Inner, name))
-		untyped()
-		return
-	}
-	if len(n.Patterns) != len(tt.Elems) {
-		c.addError(n.Line, n.Col, fmt.Sprintf("tuple pattern has %d elements but expected %d", len(n.Patterns), len(tt.Elems)))
-		untyped()
-		return
-	}
-	for i, sub := range n.Patterns {
-		c.checkPattern(sub, tt.Elems[i])
-	}
 }
 
 // shapePatternTarget is the type a vector or set pattern takes apart at

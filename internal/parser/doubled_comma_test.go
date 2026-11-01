@@ -29,7 +29,7 @@ func TestDoubledComma_IsRejected(t *testing.T) {
 		{"named list", "q = Ids[1,, 2]\n", "line 1, col 11"},
 		{"vector", "q = #[1,, 2]\n", "line 1, col 9"},
 		{"tuple", "q = #(1,, 2)\n", "line 1, col 9"},
-		{"named tuple", "q = #Pair(1,, 2)\n", "line 1, col 13"},
+		{"named tuple", "q = Pair(1,, 2)\n", "line 1, col 13"},
 		{"call arguments", "q = f(1,, 2)\n", "line 1, col 9"},
 		{"call arguments across lines", "q = f(1,\n,\n 2)\n", "line 2, col 1"},
 		{"named call arguments", "q = f(a: 1,, b: 2)\n", "line 1, col 12"},

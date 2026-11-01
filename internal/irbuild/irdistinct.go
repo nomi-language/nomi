@@ -188,7 +188,7 @@ func irRetainedLeafKind(k kind) bool {
 // the caller falls back to `blockInto`, and `gen.call` reaches the same owner
 // and reports there. So every check here is a decline and none is a reject.
 //
-// THE TUPLE-FLAT ARM IS NOT REPRODUCED. `#Coord(3, 4)` writes a tuple inner
+// THE TUPLE-FLAT ARM IS NOT REPRODUCED. `Coord(3, 4)` writes a tuple inner
 // flat, which is the other legal arity; a tuple inner is not a scalar so
 // `irWrappingDistinct` has already declined the declaration.
 func (bl *irScalarBuilder) distinctMake(t *ast.Call, ti *ast.TypeIdent) (ir.Temp, kind, bool, bool) {
@@ -262,17 +262,24 @@ func (bl *irScalarBuilder) distinctMakeOf(t *ast.Call, d *typeDef) (ir.Temp, kin
 	return m.Dst(), out, pure, true
 }
 
-// compositeDistinctMake lowers `Coord(#(3, 4))` over a tuple inner, and
-// `Headers(%{...})` over a map inner: the inner value, built at the declared
-// inner type, wrapped by MakeDistinct. The named literals `#Coord(3, 4)`,
-// `%Headers{...}` and `#Path[...]` reach it through attachedVariant as the
-// call of the constructor on the anonymous literal.
+// compositeDistinctMake lowers `Coord(#(3, 4))` and `Coord(3, 4)` over a
+// tuple inner, and `Headers(%{...})` over a map inner: the inner value,
+// built at the declared inner type, wrapped by MakeDistinct. The named
+// literals `%Headers{...}` and `#Path[...]` reach it through attachedVariant
+// as the call of the constructor on the anonymous literal.
 func (bl *irScalarBuilder) compositeDistinctMake(t *ast.Call, d *typeDef) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	if len(t.Args) != 1 {
+	var inner ast.Node
+	switch {
+	case len(t.Args) == 1:
+		inner = t.Args[0]
+	case len(t.Args) >= 2 && d.inner.tag == tagTuple:
+		// `Pair(1, "x")`: the elements of the tuple the distinct wraps.
+		inner = &ast.TupleLit{Items: t.Args, Line: t.Line, Col: t.Col}
+	default:
 		return no()
 	}
-	src, k, _, ok := bl.lowerWant(t.Args[0], d.inner)
+	src, k, _, ok := bl.lowerWant(inner, d.inner)
 	if !ok || k != d.inner {
 		return no()
 	}

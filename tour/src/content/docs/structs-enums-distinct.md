@@ -332,8 +332,8 @@ type Path Vector<Int>
 type Scores Map<String, Int>
 
 fn main() {
-    p = #Pair(1, "one")
-    #Pair(n, word) = p
+    p = Pair(1, "one")
+    Pair(n, word) = p
     dbg p
     dbg n
     dbg word
@@ -344,19 +344,18 @@ fn main() {
 
 ```
 <!-- expect
-dbg line 8: p = #Pair(1, "one")
+dbg line 8: p = Pair(1, "one")
 dbg line 9: n = 1
 dbg line 10: word = "one"
 dbg line 12: #Path[3, 1, 4] = Path(#[3, 1, 4])
 dbg line 13: %Scores{"ada" => 3} = Scores(%{"ada" => 3})
 -->
 
-`#Pair(1, "one")` builds a `Pair` from its two values, and the pattern
-`#Pair(n, word)` takes it apart again. The call form takes the one value a
-distinct type wraps, so for a `Pair` that is the whole tuple,
-`Pair(#(1, "one"))`; `Pair(1, "one")` is an error whose hint names
-`#Pair(...)`. A `Path` or `Scores` prints in its call form, the type's name
-around the collection it wraps.
+`Pair(1, "one")` builds a `Pair` from its two values, and the pattern
+`Pair(n, word)` takes it apart again. With one argument, `Pair` takes the
+whole tuple instead, `Pair(#(1, "one"))`, as any distinct type takes the one
+value it wraps. A `Path` or `Scores` prints in its call form, the type's
+name around the collection it wraps.
 
 A type that belongs under another can take a dotted name:
 `type Civil.Days Int` declares `Civil.Days`, written in full wherever it is

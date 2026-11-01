@@ -185,14 +185,12 @@ fn named_literals() -> #(Path, Tags, Int) {
     //     ^ type
     //          ^ type
     //              ^ type
-    pair = #Pair(1, 2)
-    //     ^ type
-    //          ^ type
-    //               ^ type
-    #Pair(a, b) = pair
-    // <- type
-    //   ^ type
-    //        ^ type
+    pair = Pair(1, 2)
+    //         ^ type
+    //              ^ type
+    Pair(a, b) = pair
+    //  ^ type
+    //       ^ type
     #(path, tags, a + b)
 }
 

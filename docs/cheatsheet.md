@@ -49,7 +49,8 @@ test result: ok. 1 passed, 0 failed
 
 - A named struct is its name and its fields: `Point{x: 1}`,
   `Shape.Circle{radius: 1.0}`, `.Circle{radius: 1.0}`. In the head of an `if`
-  or `case` it goes in parentheses: `case (Point{x: 1}) { ... }`.
+  or `case` it goes in parentheses: `case (Point{x: 1}) { ... }`. A named
+  tuple is its name and its elements: `Pair(1, "x")`.
 - Every other literal but a list starts with its shape's symbol: `#` for an
   anonymous struct, a tuple or a vector (`#{x: 1}`, `#(a, b)`, `#[1, 2]`),
   `%` for a map or a set. A plain `{` is always a block.
@@ -66,7 +67,7 @@ test result: ok. 1 passed, 0 failed
 |---|---|---|
 | list | `[1, 2]` | `Ids[1, 2]` |
 | vector | `#[1, 2]` | `#Path[1, 2]` |
-| tuple | `#(1, "x")` | `#Pair(1, "x")` |
+| tuple | `#(1, "x")` | `Pair(1, "x")` |
 | struct | `Point{x: 1}`, `#{x: 1}` | `Shape.Circle{radius: 1.0}`, `.Circle{radius: 1.0}` |
 | map | `%{"a" => 1}` | `%Kvs{"a" => 1}` |
 | set | `%[1, 2]` | `%Tags["a"]` |

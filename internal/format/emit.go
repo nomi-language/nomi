@@ -1096,9 +1096,7 @@ func bareStartsDestructure(pattern ast.Node) bool {
 	}
 	switch p := pattern.(type) {
 	case *ast.TuplePattern:
-		// `#Pair(a, b) = v` is a pattern binding; only `#(a, b) = v` is
-		// the tuple destructure.
-		if len(p.Patterns) < 2 || p.TypeName != nil {
+		if len(p.Patterns) < 2 {
 			return false
 		}
 
@@ -3457,7 +3455,7 @@ func emitPatternNode(n ast.Node) Doc {
 	case *ast.OrPattern:
 		return emitOrPattern(v)
 	case *ast.TuplePattern:
-		open := shapeOpen("#", v.TypeName, "(")
+		open := shapeOpen("#", nil, "(")
 		elems, cs, ok := patternItems(v.Patterns)
 		if ok {
 			return emitCommentedListNoLastComma(open, ")", elems, cs)
@@ -3530,7 +3528,7 @@ func emitPatternNode(n ast.Node) Doc {
 			}
 			// Variant(<nested pattern>): the payload is a single pattern.
 			// A distinct type over a tuple is taken apart by the tuple
-			// pattern that names it, `#Pair(a, b)`.
+			// pattern that names it, `Pair(a, b)`.
 			elems, cs, ok := patternItems([]ast.Node{v.Payload})
 			if ok {
 				return Concat(name, emitCommentedListNoLastComma("(", ")", elems, cs))
