@@ -1839,13 +1839,13 @@ H d59ad04725cb4d783d88d6f4bb9d8aa14026593801d2642735e7ac2a2b926600
 T dbg line 10: first_two_sorted([3, 1, 4, 1, 5, 9, 2, 6]) = [1, 1]
 T dbg line 13: first_two_sorted(["banana", "apple", "cherry"]) = ["apple", "banana"]
 T
-C input-and-output.md:L119
+C input-and-output.md:L120
 E 0
 N 0
 H a2b165846c9eee6cf7eb3f700604662da4df8611e54589820005778f08c0d9a9
 T 0 arguments: 
 T
-C input-and-output.md:L17
+C input-and-output.md:L19
 E 0
 N 0
 H 62e9fad045e03207c746f0cd2350440a0131308652efc1f1cd6c0d35f87b9a44
@@ -1857,11 +1857,11 @@ T
 C input-and-output.md:L193
 E 0
 N 0
-H 1d092ccd6008fd92cb775ba7ffc0c4a598ba3abb56dabacb67b62dbf50b6f606
-T dbg line 14: ran.value = Ok("main")
-T dbg line 15: ran.calls = [#Call{program: "git", args: ["branch", "--show-current"], dir: None, env: %{}, input: <<>>}]
+H 1a0fbc65edf135342cae02d8148f1b890f9110189ed7f9be53f9338f0f4a46f3
+T dbg line 22: in_repo.value = Ok(Some("main"))
+T dbg line 29: outside.value = Ok(None)
 T
-C input-and-output.md:L53
+C input-and-output.md:L55
 E 0
 N 0
 H 089a1a56f4089f7a1f16363957d69535ab18636f9aa797bdcd8746d1bc119b18
@@ -1869,7 +1869,7 @@ T 3 items
 T --- stderr ---
 T 0 items
 T
-C input-and-output.md:L86
+C input-and-output.md:L87
 E 0
 N 0
 H aab5c9d0af7dacba01e83c352170d8a7b4ff14a83ba39f77e22029b3d29456d0
