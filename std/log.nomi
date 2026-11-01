@@ -294,8 +294,7 @@ fn text_value(value: Value) -> String {
 // empty or holds a space, `=`, `"` or a control character, when it is
 // quoted with JSON's escapes.
 fn quoted(s: String) -> String {
-    plain =
-        s != ""
+    plain = s != ""
         and not String.contains(s, " ")
         and not String.contains(s, "=")
         and not String.contains(s, "\"")
@@ -303,7 +302,11 @@ fn quoted(s: String) -> String {
         and not String.contains(s, "\t")
         and not String.contains(s, "\r")
 
-    if plain { s } else { Json.encode(Json.String(s)) }
+    if plain {
+        s
+    } else {
+        Json.encode(Json.String(s))
+    }
 }
 
 fn json_value(value: Value) -> Json {
@@ -316,8 +319,16 @@ fn json_value(value: Value) -> Json {
 }
 
 fn json_line(at: Instant, level: Level, message: String, fields: List<Field>) -> String {
-    head = %{"time" => Json.String(timestamp(at)), "level" => Json.String("${level}"), "msg" => Json.String(message)}
-    entries = Iter.reduce(fields, head, fn m: Map<String, Json>, f -> %{..m, f.key => json_value(f.value)})
+    head = %{
+        "time" => Json.String(timestamp(at)),
+        "level" => Json.String("${level}"),
+        "msg" => Json.String(message),
+    }
+
+    entries = Iter.reduce(fields, head, fn m: Map<String, Json>, f -> {
+        %{..m, f.key => json_value(f.value)}
+    })
+
     Json.encode(Json.Obj(entries))
 }
 
@@ -333,8 +344,19 @@ fn value_kind(value: Value) -> String {
 fn record_line(at: Instant, level: Level, message: String, fields: List<Field>) -> String {
     encoded =
         fields
-        |> Iter.map(fn f -> Json.Arr([Json.String(f.key), Json.String(value_kind(f.value)), json_value(f.value)]))
+        |> Iter.map(fn f -> {
+            Json.Arr([Json.String(f.key), Json.String(value_kind(f.value)), json_value(f.value)])
+        })
         |> Iter.to_list()
 
-    Json.encode(Json.Arr([Json.Int(Instant.as_nanos(at)), Json.String("${level}"), Json.String(message), Json.Arr(encoded)]))
+    Json.encode(
+        Json.Arr(
+            [
+                Json.Int(Instant.as_nanos(at)),
+                Json.String("${level}"),
+                Json.String(message),
+                Json.Arr(encoded),
+            ]
+        )
+    )
 }

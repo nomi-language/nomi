@@ -3187,9 +3187,9 @@ T
 C 15-app-and-defer/logging/orders_app.nomi
 E 0
 N 0
-H aa98fa7010b836353b8f0b0a0c93de00277166709bf97a4c3d7b489068c61abc
+H 161c5d225f02ce43263d390bf913a9011108ee2f70934ebbdad441146e141301
 T --- stderr ---
-T time=2026-11-01T23:20:16.55283+00:00 level=INFO msg="order placed" module=orders order=1 rush=false
+T time=2026-11-01T23:27:20.476401+00:00 level=INFO msg="order placed" module=orders order=1 rush=false
 T
 C 15-app-and-defer/os_env_boot_only_test.nomi
 E 0

@@ -101,7 +101,9 @@ the same in the background. Details:
   [files](docs/implementation-notes.md#files),
   [processes](docs/implementation-notes.md#processes),
   [HTTP, TLS and TCP](docs/implementation-notes.md#http) (`std/http`,
-  `std/tls` and `std/net` over `internal/stdhttp`).
+  `std/tls` and `std/net` over `internal/stdhttp`),
+  [logging and actors](docs/implementation-notes.md#logging-and-actors)
+  (`std/log`, `std/log_testing` and `std/actors`, written in Nomi alone).
 - **Locale data and collation.** CLDR data from `internal/cldrgen` in
   `internal/cldrfull`, cut per program to its listed locales;
   `internal/collation` is a UCA collator over it. Details:

@@ -16,16 +16,21 @@
 //#     Get {reply: Reply<Int>}
 //# }
 //#
-//# counter = Actor.start(App.workers, 0, fn count, message -> case message {
-//#     .Add(n) -> count + n
-//#     .Get{reply} -> {
-//#         Reply.send(reply, count)
-//#         count
+//# counter = Actor.start(App.workers, 0, fn count, message -> {
+//#     case message {
+//#         .Add(n) ->
+//#             count + n
+//#
+//#         .Get{reply} -> {
+//#             Reply.send(reply, count)
+//#             count
+//#         }
 //#     }
 //# })
 //#
 //# _ = Actor.cast(counter, .Add(2))
-//# n = Actor.call(counter, fn reply -> .Get{reply})?
+//#
+//# n = Actor.call(counter, Duration.seconds(1), fn reply -> .Get{reply})?
 //# ```
 //#
 //# Messages are handled in the order they are sent. A handler that traps
@@ -41,7 +46,6 @@ import {
     display.Display
     duration.Duration
     equatable.Equatable
-    int.Int
     iter.Iter
     maybe.Maybe.{None, Some}
     results.Result.{self, Err, Ok}
@@ -85,10 +89,10 @@ impl Display for CallError {
 impl Actor<M> {
     /// Starts a task under `supervisor` that holds `state` and folds each
     /// message into it with `handle`, whose result is the next state. The
-    /// inbox holds `capacity` messages; a cast or call waits while it is
+    /// inbox holds 64 messages; a cast or call waits while it is
     /// full. Called during `boot`, where a program builds its supervisors.
-    pub fn start<S>(supervisor: Supervisor, state: S, handle: (S, M) -> S, capacity: Int = 64) -> Actor<M> {
-        inbox = Channel.buffered<M>(capacity)
+    pub fn start<S>(supervisor: Supervisor, state: S, handle: (S, M) -> S) -> Actor<M> {
+        inbox = Channel.buffered<M>(64)
         _ = Supervisor.spawn(supervisor, fn -> serve(inbox.receiver, state, handle))
         Actor{inbox}
     }
@@ -102,12 +106,18 @@ impl Actor<M> {
     /// Sends the message `message` builds around a fresh `Reply`, and waits
     /// up to `timeout` for the handler's `Reply.send`: `Err(TimedOut)` when
     /// no answer comes in time, `Err(Stopped)` when the actor has stopped.
-    pub fn call<R>(actor: Actor<M>, message: (Reply<R>) -> M, timeout: Duration = Duration.seconds(5)) -> Result<R, CallError> {
+    pub fn call<R>(
+        actor: Actor<M>,
+        timeout: Duration,
+        message: (Reply<R>) -> M,
+    ) -> Result<R, CallError> {
         answer = Channel.buffered<R>(1)
         sent = Sender.send(actor.inbox.sender, message(Reply{sender: answer.sender}))
 
         case sent {
-            Err(_) -> Err(CallError.Stopped)
+            Err(_) ->
+                Err(CallError.Stopped)
+
             Ok(_) ->
                 case Receiver.receive_within(answer.receiver, timeout) {
                     Ok(Some(value)) -> Ok(value)

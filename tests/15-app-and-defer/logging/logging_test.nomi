@@ -24,7 +24,12 @@ group "logging through an app field" {
 
         placed = Iter.last(got.records)!
         assert placed.level == Level.Info
-        assert placed.fields == [log.string("module", "orders"), log.int("order", 42), log.bool("rush", False)]
+
+        assert placed.fields == [
+            log.string("module", "orders"),
+            log.int("order", 42),
+            log.bool("rush", False),
+        ]
     }
 
     test "a minimum level drops the records below it" {
@@ -38,7 +43,12 @@ group "logging through an app field" {
 
     test "text and JSON lines, at the virtual clock's time" {
         out = io.capture("", fn -> {
-            log.warn(Logger.text(io.stdout), "slow", [log.string("path", "/a b"), log.float("ms", 1.5)])
+            log.warn(
+                Logger.text(io.stdout),
+                "slow",
+                [log.string("path", "/a b"), log.float("ms", 1.5)],
+            )
+
             log.error(Logger.json(io.stdout), "failed", [log.int("code", 500)])
             log.debug(Logger.text(io.stdout), "dropped")
         })

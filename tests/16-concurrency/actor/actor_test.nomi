@@ -19,7 +19,7 @@ group "a counter actor" {
     }
 
     test "a call nobody answers times out" {
-        got = Actor.call(App.counter, fn reply -> .Stall{reply}, timeout: Duration.seconds(2))
+        got = Actor.call(App.counter, Duration.seconds(2), fn reply -> .Stall{reply})
         assert got == Err(CallError.TimedOut)
         assert get() == Ok(0)
     }

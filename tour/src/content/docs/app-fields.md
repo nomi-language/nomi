@@ -163,6 +163,9 @@ function you call can't change the fields you see.
 To replace a field for only part of a function, move that part into a
 function of its own, as `audit_greet` does here.
 
+A real program keeps a [`std/log`](/reference/log/) `Logger` in such a
+field, and a test replaces it with `log_testing`'s recorder the same way.
+
 A closure reads app fields when it is called, not when it is made. So a
 closure returned from a function after a `with` line doesn't keep the
 replacement:

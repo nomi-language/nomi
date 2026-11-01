@@ -1,4 +1,5 @@
 //# A counter held by an actor, for actor_test.nomi.
+
 import {
     std/actors.{Actor, CallError, Reply}
     std/duration.Duration
@@ -19,12 +20,16 @@ pub struct App {
 
 fn handle(count: Int, message: Counter) -> Int {
     case message {
-        .Add(n) -> count + n
+        .Add(n) ->
+            count + n
+
         .Get{reply} -> {
             Reply.send(reply, count)
             count
         }
-        .Stall{reply: _} -> count
+
+        .Stall{reply: _} ->
+            count
     }
 }
 
@@ -34,7 +39,7 @@ pub fn boot() -> Result<App, String> {
 }
 
 pub fn get() -> Result<Int, CallError> {
-    Actor.call(App.counter, fn reply -> .Get{reply}, timeout: Duration.seconds(1))
+    Actor.call(App.counter, Duration.seconds(1), fn reply -> .Get{reply})
 }
 
 fn main() {
