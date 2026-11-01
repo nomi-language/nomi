@@ -64,3 +64,46 @@ func (bl *irScalarBuilder) runOnFiles(t *ast.Call, key string) (ir.Temp, kind, b
 	}
 	return bl.concHostEmit(t, key, funcResult(finish), args.temps...)
 }
+
+// answerOn lowers std/http_host's private `answer_on(request, found,
+// missing)`, the one call `http_host.answered` makes, as a crossing the VM
+// answers (internal/vm/network.go): found takes what the installed fake
+// answered, and missing, called when none is installed, gives the same
+// result.
+func (bl *irScalarBuilder) answerOn(t *ast.Call, key string) (ir.Temp, kind, bool, bool) {
+	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
+	if namedArgNode(t.Args) != nil || len(t.Args) != 3 {
+		return no()
+	}
+	args := bl.irQualLowerArgs(t)
+	if !args.ok {
+		return no()
+	}
+	found, missing := args.kinds[1], args.kinds[2]
+	if found.tag != tagFunc || found.comp == nil || len(funcParams(found)) != 1 {
+		return no()
+	}
+	if missing.tag != tagFunc || missing.comp == nil || len(funcParams(missing)) != 0 ||
+		funcResult(missing) != funcResult(found) {
+		return no()
+	}
+	return bl.concHostEmit(t, key, funcResult(found), args.temps...)
+}
+
+// recordedOn lowers std/http_host's private `recorded_on(found)`: found
+// takes the requests the installed fake answered.
+func (bl *irScalarBuilder) recordedOn(t *ast.Call, key string) (ir.Temp, kind, bool, bool) {
+	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
+	if namedArgNode(t.Args) != nil || len(t.Args) != 1 {
+		return no()
+	}
+	args := bl.irQualLowerArgs(t)
+	if !args.ok {
+		return no()
+	}
+	found := args.kinds[0]
+	if found.tag != tagFunc || found.comp == nil || len(funcParams(found)) != 1 {
+		return no()
+	}
+	return bl.concHostEmit(t, key, funcResult(found), args.temps...)
+}

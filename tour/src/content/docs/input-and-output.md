@@ -239,4 +239,47 @@ build step would. `process.with_spawned(command, fn child -> ...)` runs a
 body while the program runs, writing to its input and reading its output as
 it goes. When the body ends, a program still running is killed.
 
+## Fetching over HTTP
+
+[`std/http`](/reference/http/) sends requests with Go's HTTP client.
+`http.get` fetches a URL and answers a `Response` with its whole body read,
+`http.post` sends a body, and `http.fetch` sends a `Request` you build. A
+status is not an error: a 404 is a `Response` like a 200, and
+`Status.is_success` says which it is. An `Err` means no response arrived,
+such as a refused connection or a timeout:
+
+```nomi-run
+import {
+    std/http.{self, Body, Response, Status}
+    std/http_testing
+    std/url.Url
+}
+
+fn greeting(name: String) -> Result<String, http.Error> {
+    response = http.get(Url"https://api.example.com/greet/${name}"!)?
+    if not Status.is_success(response.status) { return Ok("no greeting: ${response.status}") }
+    Response.text(response)
+}
+
+fn main() {
+    ran = http_testing.run(fn request -> {
+        Ok(#Response{body: Body.Text("hello from ${request.url.path}")})
+    }, fn -> {
+        greeting("ann b")
+    })
+
+    dbg ran.value
+}
+```
+<!-- expect
+dbg line 20: ran.value = Ok("hello from /greet/ann b")
+-->
+
+The page cannot reach the network, so `main` runs `greeting` under
+[`http_testing`](/reference/http_testing/), which answers each request with
+a function instead, as a test does. The `Url"..."` literal escapes each
+`${...}` for where it stands, so `ann b` becomes the one path segment
+`ann%20b`. A request runs under the context in force, so a deadline or a
+cancelled task stops it.
+
 [Concurrency](/concurrency/) is next. It runs several tasks at once.

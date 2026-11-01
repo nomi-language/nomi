@@ -199,6 +199,7 @@ var hostPackages = [...]struct{ path, local string }{
 	{compilerRunHostPath, "stdcompilerrun"},
 	{ioHostPath, "stdio"},
 	{processHostPath, "stdprocess"},
+	{httpHostPath, "stdhttp"},
 	{stringsHostPath, "stdstrings"},
 	{regexHostPath, "stdregex"},
 	{randomHostPath, "stdrandom"},
@@ -265,6 +266,10 @@ const ioHostPath = "github.com/nomi-language/nomi/internal/stdio"
 // processHostPath is std/process_host's implementation: starting programs,
 // for the reason ioHostPath is outside rt.
 const processHostPath = "github.com/nomi-language/nomi/internal/stdprocess"
+
+// httpHostPath is std/http_host's implementation: Go's HTTP client, for the
+// reason ioHostPath is outside rt.
+const httpHostPath = "github.com/nomi-language/nomi/internal/stdhttp"
 
 // stringsHostPath is std/strings' host implementation for the operations that
 // need a dependency rt does not carry.

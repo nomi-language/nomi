@@ -453,6 +453,8 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"url_host.escape_fragment":            unary(strs...),
 		"url_host.query_pairs":                unary(queries...),
 		"url_host.query_error":                unary(queries...),
+		"http_host.canonical_key":             unary(hStr("content-type"), hStr("X-REQUEST-ID"), hStr("bad key"), hStr("")),
+		"http_host.status_text":               unary(hInt(200), hInt(404), hInt(418), hInt(599), hInt(0)),
 		"url_host.query_encode":               unary(strList(), strList("b", "x y", "a", "1", "b", "&"), strList("odd")),
 		"int.Int.to_string":                   unary(ints...),
 		"int.Int.to_float":                    unary(ints...),
@@ -637,6 +639,13 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	}
 	for k := range contextCheckedRows {
 		elsewhere[k] = true
+	}
+	// std/http_host's client crossings answer a network; internal/stdhttp's
+	// TestClient_* run each against a local server through a Nomi program.
+	for _, k := range []string{"new_client", "default_client", "close_idle", "send", "status", "protocol",
+		"headers", "trailers", "body_bytes", "body_reader", "close_body", "content_length",
+		"transfer_encoding", "closes", "uncompressed", "final_url"} {
+		elsewhere["http_host."+k] = true
 	}
 	var missing []string
 	for _, b := range stdlibbindings.RtFuncs() {

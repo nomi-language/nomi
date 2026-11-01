@@ -130,7 +130,10 @@ type Frame struct {
 	// the operating system's. Dynamic context like files, and carried the
 	// same way. See processes.go.
 	processes any
-	startup   *Startup
+	// network is the fake std/http reaches from this lineage when
+	// http_testing.run installed one (network.go), else nil.
+	network any
+	startup *Startup
 	// debug is a debugger's record of the thread this lineage runs on, or
 	// nil (internal/vm's debug.go). Every child frame on the same goroutine
 	// carries it; a task's frame starts without one, because a task is

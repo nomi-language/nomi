@@ -1,0 +1,114 @@
+//# The Go-backed half of std/http and std/http_testing: Go's net/http
+//# client over a request's parts (internal/stdhttp), and the fake
+//# `http_testing.run` installs. It is internal; a program imports std/http,
+//# which builds its values from these and gives them their documentation.
+
+import {
+    bool.Bool
+    bytes.Bytes
+    int.Int
+    io.Reader
+    lists.List
+    maybe.Maybe.{self, None, Some}
+    results.Result
+    strings.String
+    unit.Unit
+}
+
+/// A client: Go's `http.Client` with its connection pool.
+pub host type Client
+
+/// A response a client answered, its body read or open.
+pub host type Exchange
+
+/// A client made from options. A duration is in nanoseconds and a count of
+/// 0 is Go's default; `redirects` is -1 to follow none, else the most to
+/// follow; `proxy` is 0 for the environment's, 1 for none and 2 for
+/// `proxy_url`.
+pub host fn new_client(
+    timeout: Int,
+    redirects: Int,
+    proxy: Int,
+    proxy_url: String,
+    tls_handshake_timeout: Int,
+    keep_alives: Bool,
+    compression: Bool,
+    max_idle: Int,
+    max_idle_per_host: Int,
+    max_per_host: Int,
+    idle_timeout: Int,
+    response_header_timeout: Int,
+    expect_continue_timeout: Int,
+    max_response_header_bytes: Int,
+    write_buffer_size: Int,
+    read_buffer_size: Int,
+    force_http2: Bool,
+) -> Client
+
+/// The client every program in the process shares, made with the default
+/// options once: Go's `DefaultClient` over its `DefaultTransport`.
+pub host fn default_client() -> Client
+
+/// Closes the client's idle connections.
+pub host fn close_idle(client: Client) -> Unit
+
+/// Sends one request. `headers` and `trailers` alternate name and value;
+/// `body_kind` is 0 for none, 1 for `data`, 2 for `input`; a negative
+/// `content_length` is unknown. With `stream` the body stays open; without
+/// it the body is read whole, refused past `max_body` bytes unless that is
+/// negative. An `Err` is an `http.Error` variant's name and its fields.
+pub host fn send(
+    client: Client,
+    method: String,
+    url: String,
+    headers: List<String>,
+    body_kind: Int,
+    data: Bytes,
+    input: Reader,
+    content_length: Int,
+    host: String,
+    close: Bool,
+    trailers: List<String>,
+    stream: Bool,
+    max_body: Int,
+) -> Result<Exchange, List<String>>
+
+pub host fn status(exchange: Exchange) -> Int
+pub host fn protocol(exchange: Exchange) -> List<Int>
+pub host fn headers(exchange: Exchange) -> List<String>
+pub host fn trailers(exchange: Exchange) -> List<String>
+pub host fn body_bytes(exchange: Exchange) -> Bytes
+pub host fn body_reader(exchange: Exchange) -> Reader
+pub host fn close_body(exchange: Exchange) -> Unit
+pub host fn content_length(exchange: Exchange) -> Int
+pub host fn transfer_encoding(exchange: Exchange) -> List<String>
+pub host fn closes(exchange: Exchange) -> Bool
+pub host fn uncompressed(exchange: Exchange) -> Bool
+pub host fn final_url(exchange: Exchange) -> String
+
+/// Go's `CanonicalHeaderKey`.
+pub host fn canonical_key(name: String) -> String
+
+/// Go's `StatusText`: "" for a code it does not name.
+pub host fn status_text(code: Int) -> String
+
+/// Runs `body` with `answer` answering every request std/http sends in it,
+/// and in the tasks it starts.
+pub fn with_fake<Q, A, T>(answer: (Q) -> A, body: () -> T) -> T {
+    run_on(answer, body, fn v -> v)
+}
+
+/// What the installed fake answers `request`, recording it; `None` with no
+/// fake installed.
+pub fn answered<Q, A>(request: Q) -> Maybe<A> {
+    answer_on(request, fn a -> Some(a), fn -> None)
+}
+
+/// The requests the installed fake has answered, in order.
+pub fn answered_requests<Q>() -> List<Q> {
+    recorded_on(fn requests -> requests)
+}
+
+host fn run_on<Q, A, T, R>(answer: (Q) -> A, body: () -> T, finish: (T) -> R) -> R
+host fn answer_on<Q, A, R>(request: Q, found: (A) -> R, missing: () -> R) -> R
+host fn recorded_on<Q, R>(found: (List<Q>) -> R) -> R

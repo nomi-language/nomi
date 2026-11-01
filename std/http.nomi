@@ -1,0 +1,925 @@
+//# An HTTP client over Go's net/http. A `Request` is a value; `http.fetch`
+//# sends it with the ambient client and reads the whole response, and
+//# `http.with_response` gives a body the response with its body still
+//# streaming. A status is never an error: a 404 is a `Response` whose
+//# `status` a program checks with `Status.is_success`.
+//#
+//# ```nomi
+//# response = http.get(Url`https://api.example.com/users`)?
+//#
+//# if Status.is_success(response.status) { dbg Response.text(response)? }
+//# ```
+//#
+//# Every request runs under the context in force: its deadline bounds the
+//# request, and cancelling the task cancels it. `http_testing.run` answers
+//# requests with a function instead of the network, in tests and in the
+//# tour. A `Client` made with `Client.new` holds its own options and
+//# connection pool.
+
+import {
+    base64
+    bool.Bool.{self, False, True}
+    bytes.Bytes
+    context.Context
+    display.Display
+    duration.Duration
+    equatable.Equatable
+    hashable.Hashable
+    http_host
+    int.Int
+    io
+    io.Reader
+    iter.Iter
+    json.Json
+    lists.List
+    maps.Map
+    maybe.Maybe.{self, None, Some}
+    results.Result.{self, Err, Ok}
+    strings.String
+    unit.Unit
+    url.{Query, Url}
+}
+
+/// A request method. `Other` holds any method Go sends as written.
+pub enum Method {
+    Get
+    Head
+    Post
+    Put
+    Patch
+    Delete
+    Connect
+    Options
+    Trace
+    Other String
+}
+
+derive Equatable for Method
+derive Hashable for Method
+
+impl Method {
+    /// The method as it is written on the wire: `GET`, or `Other`'s text.
+    //! import std/http.Method
+    //!
+    //! assert Method.text(Method.Patch) == "PATCH"
+    //! assert Method.text(Method.Other("PURGE")) == "PURGE"
+    //
+    pub fn text(method: Method) -> String {
+        case method {
+            .Get -> "GET"
+            .Head -> "HEAD"
+            .Post -> "POST"
+            .Put -> "PUT"
+            .Patch -> "PATCH"
+            .Delete -> "DELETE"
+            .Connect -> "CONNECT"
+            .Options -> "OPTIONS"
+            .Trace -> "TRACE"
+            .Other(text) -> text
+        }
+    }
+
+    /// The method `text` names, `Other` for one Go has no constant for.
+    //! import std/http.Method
+    //!
+    //! assert Method.parse("DELETE") == Method.Delete
+    //! assert Method.parse("PURGE") == Method.Other("PURGE")
+    //
+    pub fn parse(text: String) -> Method {
+        case text {
+            "GET" -> Method.Get
+            "HEAD" -> Method.Head
+            "POST" -> Method.Post
+            "PUT" -> Method.Put
+            "PATCH" -> Method.Patch
+            "DELETE" -> Method.Delete
+            "CONNECT" -> Method.Connect
+            "OPTIONS" -> Method.Options
+            "TRACE" -> Method.Trace
+            other -> Method.Other(other)
+        }
+    }
+}
+
+impl Display for Method {
+    fn to_string(method: Method) -> String {
+        Method.text(method)
+    }
+}
+
+/// An HTTP status code. Any code from 100 to 999 is a `Status`; the
+/// constants name the ones Go names.
+pub type Status Int
+
+derive Equatable for Status
+derive Hashable for Status
+
+impl Status {
+    pub once continue_status = Status(100)
+    pub once switching_protocols = Status(101)
+    pub once processing = Status(102)
+    pub once early_hints = Status(103)
+    pub once ok = Status(200)
+    pub once created = Status(201)
+    pub once accepted = Status(202)
+    pub once non_authoritative_info = Status(203)
+    pub once no_content = Status(204)
+    pub once reset_content = Status(205)
+    pub once partial_content = Status(206)
+    pub once multi_status = Status(207)
+    pub once already_reported = Status(208)
+    pub once im_used = Status(226)
+    pub once multiple_choices = Status(300)
+    pub once moved_permanently = Status(301)
+    pub once found = Status(302)
+    pub once see_other = Status(303)
+    pub once not_modified = Status(304)
+    pub once use_proxy = Status(305)
+    pub once temporary_redirect = Status(307)
+    pub once permanent_redirect = Status(308)
+    pub once bad_request = Status(400)
+    pub once unauthorized = Status(401)
+    pub once payment_required = Status(402)
+    pub once forbidden = Status(403)
+    pub once not_found = Status(404)
+    pub once method_not_allowed = Status(405)
+    pub once not_acceptable = Status(406)
+    pub once proxy_auth_required = Status(407)
+    pub once request_timeout = Status(408)
+    pub once conflict = Status(409)
+    pub once gone = Status(410)
+    pub once length_required = Status(411)
+    pub once precondition_failed = Status(412)
+    pub once request_entity_too_large = Status(413)
+    pub once request_uri_too_long = Status(414)
+    pub once unsupported_media_type = Status(415)
+    pub once requested_range_not_satisfiable = Status(416)
+    pub once expectation_failed = Status(417)
+    pub once teapot = Status(418)
+    pub once misdirected_request = Status(421)
+    pub once unprocessable_entity = Status(422)
+    pub once locked = Status(423)
+    pub once failed_dependency = Status(424)
+    pub once too_early = Status(425)
+    pub once upgrade_required = Status(426)
+    pub once precondition_required = Status(428)
+    pub once too_many_requests = Status(429)
+    pub once request_header_fields_too_large = Status(431)
+    pub once unavailable_for_legal_reasons = Status(451)
+    pub once internal_server_error = Status(500)
+    pub once not_implemented = Status(501)
+    pub once bad_gateway = Status(502)
+    pub once service_unavailable = Status(503)
+    pub once gateway_timeout = Status(504)
+    pub once http_version_not_supported = Status(505)
+    pub once variant_also_negotiates = Status(506)
+    pub once insufficient_storage = Status(507)
+    pub once loop_detected = Status(508)
+    pub once not_extended = Status(510)
+    pub once network_authentication_required = Status(511)
+
+    /// The status with `code`, or an `Err` outside 100 to 999.
+    //! import std/http.Status
+    //!
+    //! assert Status.from_code(404) == Ok(Status.not_found)
+    //! assert Status.from_code(42) |> Result.is_err()
+    //
+    pub fn from_code(code: Int) -> Result<Status, Error> {
+        if code < 100 or code > 999 {
+            return Err(#Error.InvalidRequest{reason: "status code ${code} is not in 100 to 999"})
+        }
+
+        Ok(Status(code))
+    }
+
+    /// The status's number.
+    pub fn code(status: Status) -> Int {
+        Status(code) = status
+        code
+    }
+
+    /// Go's `StatusText`: "Not Found", or "" for a code Go does not name.
+    //! import std/http.Status
+    //!
+    //! assert Status.text(Status.not_found) == "Not Found"
+    //! assert Status.text(Status(599)) == ""
+    //
+    pub fn text(status: Status) -> String {
+        http_host.status_text(Status.code(status))
+    }
+
+    /// The status line's code and text: "404 Not Found".
+    //! import std/http.Status
+    //!
+    //! assert Status.line(Status.teapot) == "418 I'm a teapot"
+    //
+    pub fn line(status: Status) -> String {
+        case Status.text(status) {
+            "" -> "${Status.code(status)}"
+            text -> "${Status.code(status)} ${text}"
+        }
+    }
+
+    /// 1xx.
+    pub fn is_informational(status: Status) -> Bool {
+        Status.code(status) / 100 == 1
+    }
+
+    /// 2xx.
+    //! import std/http.Status
+    //!
+    //! assert Status.is_success(Status.no_content)
+    //! assert not Status.is_success(Status.found)
+    //
+    pub fn is_success(status: Status) -> Bool {
+        Status.code(status) / 100 == 2
+    }
+
+    /// 3xx.
+    pub fn is_redirect(status: Status) -> Bool {
+        Status.code(status) / 100 == 3
+    }
+
+    /// 4xx.
+    pub fn is_client_error(status: Status) -> Bool {
+        Status.code(status) / 100 == 4
+    }
+
+    /// 5xx.
+    pub fn is_server_error(status: Status) -> Bool {
+        Status.code(status) / 100 == 5
+    }
+}
+
+impl Display for Status {
+    /// The status line's code and text, as `Status.line`.
+    fn to_string(status: Status) -> String {
+        Status.line(status)
+    }
+}
+
+/// Header fields in order. A name may appear more than once, and names
+/// compare without case.
+pub type Headers List<#(String, String)>
+
+derive Equatable for Headers
+
+impl Headers {
+    /// Go's `CanonicalHeaderKey`: `content-type` is `Content-Type`.
+    //! import std/http.Headers
+    //!
+    //! assert Headers.canonical_key("x-request-id") == "X-Request-Id"
+    //
+    pub fn canonical_key(name: String) -> String {
+        http_host.canonical_key(name)
+    }
+
+    /// The first value of `name`.
+    //! import std/http.Headers
+    //!
+    //! h = Headers[#("Accept", "text/html"), #("accept", "*/*")]
+    //! assert Headers.get(h, "ACCEPT") == Some("text/html")
+    //! assert Headers.values(h, "accept") == ["text/html", "*/*"]
+    //
+    pub fn get(headers: Headers, name: String) -> Maybe<String> {
+        Headers.values(headers, name) |> List.head()
+    }
+
+    /// Every value of `name`, in order.
+    pub fn values(headers: Headers, name: String) -> List<String> {
+        Headers(fields) = headers
+        key = Headers.canonical_key(name)
+
+        fields
+        |> Iter.filter(fn #(k, _) -> Headers.canonical_key(k) == key)
+        |> Iter.map(fn #(_, v) -> v)
+        |> Iter.to_list()
+    }
+
+    /// Whether `name` has a value.
+    pub fn has(headers: Headers, name: String) -> Bool {
+        Headers.values(headers, name) != []
+    }
+
+    /// The fields with `name`'s values replaced by `value`, in the place of
+    /// its first value, or added at the end.
+    //! import std/http.Headers
+    //!
+    //! h = Headers[#("A", "1"), #("B", "2"), #("a", "3")]
+    //! assert Headers.set(h, "a", "9") == Headers[#("A", "9"), #("B", "2")]
+    //
+    pub fn set(headers: Headers, name: String, value: String) -> Headers {
+        if not Headers.has(headers, name) { return Headers.add(headers, name, value) }
+        Headers(fields) = headers
+        key = Headers.canonical_key(name)
+
+        #(_, kept) = Iter.map_reduce(fields, False, fn seen, #(k, v) -> {
+            if Headers.canonical_key(k) != key { return #(seen, [#(k, v)]) }
+
+            if seen {
+                #(True, [])
+            } else {
+                #(True, [#(k, value)])
+            }
+        })
+
+        Headers(
+            kept
+            |> Iter.flat_map(fn p -> p)
+            |> Iter.to_list()
+        )
+    }
+
+    /// The fields with `value` added to `name`'s, at the end.
+    pub fn add(headers: Headers, name: String, value: String) -> Headers {
+        Headers(fields) = headers
+        Headers(fields + [#(name, value)])
+    }
+
+    /// The fields without `name`.
+    pub fn remove(headers: Headers, name: String) -> Headers {
+        Headers(fields) = headers
+        key = Headers.canonical_key(name)
+
+        Headers(
+            fields
+            |> Iter.filter(fn #(k, _) -> Headers.canonical_key(k) != key)
+            |> Iter.to_list()
+        )
+    }
+}
+
+/// A request's or response's body.
+pub enum Body {
+    Empty
+    /// Sent with `Content-Type: text/plain; charset=utf-8` unless the
+    /// request sets one.
+    Text String
+    Bytes Bytes
+    /// Encoded with `Json.encode`; sent with `Content-Type:
+    /// application/json` unless the request sets one.
+    Json Json
+    /// URL-encoded; sent with `Content-Type:
+    /// application/x-www-form-urlencoded` unless the request sets one.
+    Form Query
+    /// A stream, read once. `with_response`'s response body is one.
+    Stream Reader
+}
+
+impl Body {
+    /// A `Reader` over the body.
+    pub fn reader(body: Body) -> Reader {
+        case body {
+            .Stream(r) -> r
+            other -> Reader.from_bytes(Body.bytes_of(other))
+        }
+    }
+
+    /// The whole body, a stream read to its end.
+    //! import std/http.Body
+    //!
+    //! assert Body.read_all(Body.Text("hi")) == Ok(String.to_bytes("hi"))
+    //
+    pub fn read_all(body: Body) -> Result<Bytes, Error> {
+        case body {
+            .Stream(r) -> Reader.read_all(r) |> Result.map_err(fn e -> #Error.Body{error: e})
+            other -> Ok(Body.bytes_of(other))
+        }
+    }
+
+    fn bytes_of(body: Body) -> Bytes {
+        case body {
+            .Empty -> String.to_bytes("")
+            .Text(text) -> String.to_bytes(text)
+            .Bytes(data) -> data
+            .Json(value) -> String.to_bytes(Json.encode(value))
+            .Form(query) -> String.to_bytes(Query.encode(query))
+            .Stream(_) -> String.to_bytes("")
+        }
+    }
+}
+
+/// An HTTP version.
+pub struct Protocol {
+    major: Int = 1
+    minor: Int = 1
+}
+
+derive Equatable for Protocol
+
+impl Protocol {
+    /// Whether the version is `major.minor` or later.
+    //! import std/http.Protocol
+    //!
+    //! assert Protocol.at_least(#Protocol{major: 2, minor: 0}, 1, 1)
+    //! assert not Protocol.at_least(#Protocol{major: 1, minor: 0}, 1, 1)
+    //
+    pub fn at_least(protocol: Protocol, major: Int, minor: Int) -> Bool {
+        protocol.major > major or protocol.major == major and protocol.minor >= minor
+    }
+}
+
+impl Display for Protocol {
+    /// `HTTP/1.1`.
+    fn to_string(protocol: Protocol) -> String {
+        "HTTP/${protocol.major}.${protocol.minor}"
+    }
+}
+
+/// A request to send, or one a server received.
+pub struct Request {
+    method: Method = Method.Get
+    url: Url
+    headers: Headers = Headers[]
+    body: Body = Body.Empty
+    /// The `Host` to send in place of the URL's host.
+    host: Maybe<String> = None
+    /// The body's length when it is known ahead.
+    content_length: Maybe<Int> = None
+    transfer_encoding: List<String> = []
+    /// Close the connection after this request.
+    close: Bool = False
+    /// Trailers sent after a streamed body.
+    trailers: Headers = Headers[]
+    // Set by a server on a request it received.
+    protocol: Protocol = #Protocol{}
+    remote_address: String = ""
+    request_uri: String = ""
+    pattern: Maybe<String> = None
+    path_values: Map<String, String> = %{}
+    context: Context = Context.root()
+}
+
+impl Request {
+    /// The `User-Agent` header.
+    pub fn user_agent(request: Request) -> Maybe<String> {
+        Headers.get(request.headers, "User-Agent")
+    }
+
+    /// The `Referer` header.
+    pub fn referer(request: Request) -> Maybe<String> {
+        Headers.get(request.headers, "Referer")
+    }
+
+    /// The user and password of a `Basic` `Authorization` header.
+    //! import std/http.Request
+    //! import std/url.Url
+    //!
+    //! r = Request.with_basic_auth(#Request{url: Url`https://example.com`}, "ann", "pw")
+    //! assert Request.basic_auth(r) == Some(#("ann", "pw"))
+    //
+    pub fn basic_auth(request: Request) -> Maybe<#(String, String)> {
+        Headers.get(request.headers, "Authorization")
+        |> Maybe.flat_map(fn v -> String.strip_prefix(v, "Basic "))
+        |> Maybe.flat_map(fn encoded -> base64.decode(encoded) |> Result.to_maybe())
+        |> Maybe.flat_map(fn data -> Bytes.to_string(data) |> Result.to_maybe())
+        |> Maybe.flat_map(fn text -> {
+            case String.split(text, ":") {
+                [user, ..rest] -> Some(#(user, String.join(rest, ":")))
+                _ -> None
+            }
+        })
+    }
+
+    /// The request with a `Basic` `Authorization` header for `user` and
+    /// `password`.
+    pub fn with_basic_auth(request: Request, user: String, password: String) -> Request {
+        token = base64.encode(String.to_bytes("${user}:${password}"))
+        #{..request, headers: Headers.set(request.headers, "Authorization", "Basic ${token}")}
+    }
+
+    /// The value a router matched for the wildcard `name`.
+    pub fn path_value(request: Request, name: String) -> Maybe<String> {
+        Map.get(request.path_values, name)
+    }
+
+    /// The request with the wildcard `name` matched as `value`.
+    pub fn with_path_value(request: Request, name: String, value: String) -> Request {
+        #{..request, path_values: Map.put(request.path_values, name, value)}
+    }
+}
+
+/// A response a client received, or one a handler answers.
+pub struct Response {
+    status: Status = Status.ok
+    headers: Headers = Headers[]
+    body: Body = Body.Empty
+    trailers: Headers = Headers[]
+    // Set by a client on a response it received.
+    protocol: Protocol = #Protocol{}
+    /// The URL the last request went to, after any redirects.
+    url: Maybe<Url> = None
+    content_length: Maybe<Int> = None
+    transfer_encoding: List<String> = []
+    close: Bool = False
+    /// The client asked for gzip and decompressed the body itself.
+    uncompressed: Bool = False
+}
+
+impl Response {
+    /// The whole body as text.
+    pub fn text(response: Response) -> Result<String, Error> {
+        Body.read_all(response.body)?
+        |> Bytes.to_string()
+        |> Result.map_err(fn _ -> #Error.Protocol{reason: "the body is not UTF-8 text"})
+    }
+
+    /// The whole body.
+    pub fn bytes(response: Response) -> Result<Bytes, Error> {
+        Body.read_all(response.body)
+    }
+
+    /// The whole body read as JSON.
+    pub fn json(response: Response) -> Result<Json, Error> {
+        text = Response.text(response)?
+
+        Json.decode(text)
+        |> Result.map_err(fn e -> #Error.Protocol{reason: "the body is not JSON: ${e}"})
+    }
+
+    /// The `Location` header resolved against the response's URL.
+    pub fn location(response: Response) -> Result<Maybe<Url>, Error> {
+        case Headers.get(response.headers, "Location") {
+            None ->
+                Ok(None)
+
+            Some(text) -> {
+                parsed = case response.url {
+                    Some(base) -> Url.resolve_text(base, text)
+                    None -> Url.parse(text)
+                }
+
+                parsed
+                |> Result.map(Some)
+                |> Result.map_err(fn e -> #Error.InvalidUrl{url: e.url, reason: e.reason})
+            }
+        }
+    }
+}
+
+/// Why a request got no response.
+pub enum Error {
+    InvalidUrl {url: String, reason: String}
+    InvalidRequest {reason: String}
+    Dns {host: String, reason: String}
+    Connect {address: String, reason: String}
+    Tls {reason: String}
+    /// The client's timeout, a deadline in force, or a transport timeout.
+    Timeout {during: String}
+    Canceled
+    TooManyRedirects {count: Int}
+    Protocol {reason: String}
+    BodyTooLarge {limit: Int}
+    BodyNotAllowed
+    ContentLength
+    HandlerTimeout
+    Body {error: io.Error}
+    /// The target has no network.
+    Unsupported {reason: String}
+}
+
+derive Equatable for Error
+
+impl Error {
+    /// Whether the error is a timeout, as Go's `Timeout()` answers.
+    pub fn is_timeout(error: Error) -> Bool {
+        case error {
+            #.Timeout{during: _} -> True
+            _ -> False
+        }
+    }
+
+    fn from_parts(parts: List<String>) -> Error {
+        case parts {
+            ["InvalidUrl", url, reason] ->
+                #Error.InvalidUrl{url, reason}
+
+            ["InvalidRequest", reason] ->
+                #Error.InvalidRequest{reason}
+
+            ["Dns", host, reason] ->
+                #Error.Dns{host, reason}
+
+            ["Connect", address, reason] ->
+                #Error.Connect{address, reason}
+
+            ["Tls", reason] ->
+                #Error.Tls{reason}
+
+            ["Timeout", during] ->
+                #Error.Timeout{during}
+
+            ["Canceled"] ->
+                Error.Canceled
+
+            ["TooManyRedirects", count] ->
+                #Error.TooManyRedirects{count: String.to_int(count) |> Maybe.with_default(0)}
+
+            ["BodyTooLarge", limit] ->
+                #Error.BodyTooLarge{limit: String.to_int(limit) |> Maybe.with_default(0)}
+
+            ["Protocol", reason] ->
+                #Error.Protocol{reason}
+
+            _ ->
+                #Error.Protocol{reason: String.join(parts, ": ")}
+        }
+    }
+}
+
+impl Display for Error {
+    fn to_string(error: Error) -> String {
+        case error {
+            #.InvalidUrl{url, reason} -> "invalid URL ${url}: ${reason}"
+            #.InvalidRequest{reason} -> "invalid request: ${reason}"
+            #.Dns{host, reason} -> "looking up ${host}: ${reason}"
+            #.Connect{address, reason} -> "connecting to ${address}: ${reason}"
+            #.Tls{reason} -> "TLS: ${reason}"
+            #.Timeout{during} -> "timed out during the ${during}"
+            .Canceled -> "the request was canceled"
+            #.TooManyRedirects{count} -> "stopped after ${count} redirects"
+            #.Protocol{reason} -> reason
+            #.BodyTooLarge{limit} -> "the body is larger than ${limit} bytes"
+            .BodyNotAllowed -> "this request or response cannot have a body"
+            .ContentLength -> "the body's length is not its Content-Length"
+            .HandlerTimeout -> "the handler timed out"
+            #.Body{error} -> "reading the body: ${error}"
+            #.Unsupported{reason} -> reason
+        }
+    }
+}
+
+/// Which redirects a client follows.
+pub enum Redirects {
+    /// Follow up to `max` redirects, as Go does (10).
+    Follow {max: Int = 10}
+    /// Answer the redirect response itself.
+    Never
+}
+
+/// Where a client's requests go through.
+pub enum Proxy {
+    /// `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY`, as Go reads them.
+    FromEnvironment
+    /// No proxy.
+    Direct
+    /// Every request through `url`.
+    Fixed Url
+}
+
+/// How a client's connections are made and kept: Go's `Transport` options.
+pub struct Transport {
+    proxy: Proxy = Proxy.FromEnvironment
+    tls_handshake_timeout: Duration = Duration.seconds(10)
+    keep_alives: Bool = True
+    compression: Bool = True
+    max_idle: Int = 100
+    max_idle_per_host: Int = 2
+    max_per_host: Maybe<Int> = None
+    idle_timeout: Maybe<Duration> = Some(Duration.seconds(90))
+    response_header_timeout: Maybe<Duration> = None
+    expect_continue_timeout: Duration = Duration.seconds(1)
+    max_response_header_bytes: Maybe<Int> = None
+    write_buffer_size: Maybe<Int> = None
+    read_buffer_size: Maybe<Int> = None
+    force_http2: Bool = True
+}
+
+impl Transport {
+    /// The options Go's `DefaultTransport` has.
+    pub once default = #Transport{}
+}
+
+/// A client's options.
+pub struct ClientOptions {
+    /// The longest a request may take, its body included.
+    timeout: Maybe<Duration> = None
+    redirects: Redirects = #Redirects.Follow{}
+    transport: Transport = Transport.default
+    /// Replaces the transport: every request goes to this function.
+    round_trip: Maybe<(Request) -> Result<Response, Error>> = None
+    /// `fetch` refuses a body past this many bytes (`Error.BodyTooLarge`);
+    /// `with_response` streams any size.
+    max_body: Maybe<Int> = Some(67_108_864)
+}
+
+/// A client: its options and its connection pool. Make one with
+/// `Client.new` and keep it; the pool is Go's, which only std/http can name.
+pub struct Client {
+    handle: http_host.Client
+    options: ClientOptions
+}
+
+impl Client {
+    /// A client with `options`.
+    pub fn new(options: ClientOptions = #ClientOptions{}) -> Client {
+        t = options.transport
+
+        #(proxy, proxy_url) = case t.proxy {
+            .FromEnvironment -> #(0, "")
+            .Direct -> #(1, "")
+            .Fixed(u) -> #(2, "${u}")
+        }
+
+        handle = http_host.new_client(
+            nanos(options.timeout),
+            case options.redirects {
+                #.Follow{max} -> max
+                .Never -> -1
+            },
+            proxy,
+            proxy_url,
+            Duration.as_nanos(t.tls_handshake_timeout),
+            t.keep_alives,
+            t.compression,
+            t.max_idle,
+            t.max_idle_per_host,
+            Maybe.with_default(t.max_per_host, 0),
+            nanos(t.idle_timeout),
+            nanos(t.response_header_timeout),
+            Duration.as_nanos(t.expect_continue_timeout),
+            Maybe.with_default(t.max_response_header_bytes, 0),
+            Maybe.with_default(t.write_buffer_size, 0),
+            Maybe.with_default(t.read_buffer_size, 0),
+            t.force_http2,
+        )
+
+        #Client{handle, options}
+    }
+
+    /// Sends `request` and reads the whole body into `Body.Bytes`.
+    pub fn fetch(client: Client, request: Request) -> Result<Response, Error> {
+        faked: Maybe<Result<Response, Error>> = http_host.answered(request)
+        if Some(answer) = faked { return answer }
+        #Client{handle, options} = client
+        if Some(round_trip) = options.round_trip { return round_trip(request) }
+        exchange = send(handle, request, False, options.max_body)?
+        Ok(response_of(exchange, Body.Bytes(http_host.body_bytes(exchange))))
+    }
+
+    /// Sends `request` and gives `body` the response, with a `Body.Stream`
+    /// body that is closed when `body` returns, traps or is cancelled.
+    pub fn with_response<T>(
+        client: Client,
+        request: Request,
+        body: (Response) -> T,
+    ) -> Result<T, Error> {
+        faked: Maybe<Result<Response, Error>> = http_host.answered(request)
+        if Some(answer) = faked { return answer |> Result.map(body) }
+        #Client{handle, options} = client
+        if Some(round_trip) = options.round_trip { return round_trip(request) |> Result.map(body) }
+        exchange = send(handle, request, True, None)?
+        defer http_host.close_body(exchange)
+        Ok(body(response_of(exchange, Body.Stream(http_host.body_reader(exchange)))))
+    }
+
+    /// A `GET` of `url`.
+    pub fn get(client: Client, url: Url) -> Result<Response, Error> {
+        Client.fetch(client, #Request{url})
+    }
+
+    /// A `HEAD` of `url`.
+    pub fn head(client: Client, url: Url) -> Result<Response, Error> {
+        Client.fetch(client, #Request{method: Method.Head, url})
+    }
+
+    /// A `POST` of `body` to `url`.
+    pub fn post(client: Client, url: Url, body: Body) -> Result<Response, Error> {
+        Client.fetch(client, #Request{method: Method.Post, url, body})
+    }
+
+    /// A `POST` of `form`, URL-encoded, to `url`.
+    pub fn post_form(client: Client, url: Url, form: Query) -> Result<Response, Error> {
+        Client.post(client, url, Body.Form(form))
+    }
+
+    /// Closes the client's idle connections.
+    pub fn close_idle(client: Client) -> Unit {
+        http_host.close_idle(client.handle)
+    }
+}
+
+/// The client `http.fetch` and the other module functions use: the default
+/// options over one connection pool the whole program shares, as Go's
+/// `DefaultClient`. `http_testing.run` answers in its place.
+pub fn default_client() -> Client {
+    #Client{handle: http_host.default_client(), options: #ClientOptions{}}
+}
+
+/// Sends `request` with the default client and reads the whole response.
+pub fn fetch(request: Request) -> Result<Response, Error> {
+    Client.fetch(default_client(), request)
+}
+
+/// Sends `request` with the default client and gives `body` the streaming
+/// response.
+pub fn with_response<T>(request: Request, body: (Response) -> T) -> Result<T, Error> {
+    Client.with_response(default_client(), request, body)
+}
+
+/// A `GET` of `url` with the default client.
+pub fn get(url: Url) -> Result<Response, Error> {
+    Client.get(default_client(), url)
+}
+
+/// A `HEAD` of `url` with the default client.
+pub fn head(url: Url) -> Result<Response, Error> {
+    Client.head(default_client(), url)
+}
+
+/// A `POST` of `body` to `url` with the default client.
+pub fn post(url: Url, body: Body) -> Result<Response, Error> {
+    Client.post(default_client(), url, body)
+}
+
+/// A `POST` of `form` to `url` with the default client.
+pub fn post_form(url: Url, form: Query) -> Result<Response, Error> {
+    Client.post_form(default_client(), url, form)
+}
+
+fn nanos(d: Maybe<Duration>) -> Int {
+    d |> Maybe.map(Duration.as_nanos) |> Maybe.with_default(0)
+}
+
+fn flat(headers: Headers) -> List<String> {
+    Headers(fields) = headers
+    fields |> Iter.flat_map(fn #(k, v) -> [k, v]) |> Iter.to_list()
+}
+
+fn send(
+    handle: http_host.Client,
+    request: Request,
+    stream: Bool,
+    max_body: Maybe<Int>,
+) -> Result<http_host.Exchange, Error> {
+    content_type = case request.body {
+        .Text(_) -> Some("text/plain; charset=utf-8")
+        .Json(_) -> Some("application/json")
+        .Form(_) -> Some("application/x-www-form-urlencoded")
+        _ -> None
+    }
+
+    headers = case content_type {
+        Some(t) ->
+            if Headers.has(request.headers, "Content-Type") {
+                request.headers
+            } else {
+                Headers.add(request.headers, "Content-Type", t)
+            }
+
+        None ->
+            request.headers
+    }
+
+    #(kind, data, input) = case request.body {
+        .Empty -> #(0, String.to_bytes(""), Reader.from_bytes(String.to_bytes("")))
+        .Stream(r) -> #(2, String.to_bytes(""), r)
+        other -> #(1, Body.bytes_of(other), Reader.from_bytes(String.to_bytes("")))
+    }
+
+    http_host.send(
+        handle,
+        Method.text(request.method),
+        "${request.url}",
+        flat(headers),
+        kind,
+        data,
+        input,
+        Maybe.with_default(request.content_length, -1),
+        Maybe.with_default(request.host, ""),
+        request.close,
+        flat(request.trailers),
+        stream,
+        Maybe.with_default(max_body, -1),
+    )
+    |> Result.map_err(Error.from_parts)
+}
+
+fn pairs(flat: List<String>) -> List<#(String, String)> {
+    case flat {
+        [k, v, ..rest] -> [#(k, v), ..pairs(rest)]
+        _ -> []
+    }
+}
+
+fn response_of(exchange: http_host.Exchange, body: Body) -> Response {
+    #(major, minor) = case http_host.protocol(exchange) {
+        [a, b] -> #(a, b)
+        _ -> #(1, 1)
+    }
+
+    length = http_host.content_length(exchange)
+
+    #Response{
+        status: Status(http_host.status(exchange)),
+        headers: Headers(pairs(http_host.headers(exchange))),
+        body,
+        trailers: Headers(pairs(http_host.trailers(exchange))),
+        protocol: #Protocol{major, minor},
+        url: Url.parse(http_host.final_url(exchange)) |> Result.to_maybe(),
+        content_length: if length < 0 { None } else { Some(length) },
+        transfer_encoding: http_host.transfer_encoding(exchange),
+        close: http_host.closes(exchange),
+        uncompressed: http_host.uncompressed(exchange),
+    }
+}

@@ -336,6 +336,10 @@ var stdHostSpecs = []stdHostSpec{
 	// `process_testing.run` installs, for the reason `FileSystem` is: rt's
 	// structs over what internal/stdprocess builds (rt/processes.go).
 	{origin: "std/process_host", nomi: "Child", goType: reflect.TypeFor[rt.ChildProcess]()},
+	// `Client` and `Exchange`, std/http_host's client and a response it
+	// answered: rt's structs over what internal/stdhttp builds (rt/network.go).
+	{origin: "std/http_host", nomi: "Client", goType: reflect.TypeFor[rt.HTTPClient]()},
+	{origin: "std/http_host", nomi: "Exchange", goType: reflect.TypeFor[rt.HTTPExchange]()},
 	{origin: "std/process_host", nomi: "Fake", goType: reflect.TypeFor[rt.ProcessFake]()},
 }
 

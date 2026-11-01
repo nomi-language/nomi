@@ -43,11 +43,14 @@ func irSupervisorKind(k kind) bool {
 // rt/filehandle.go), or std/fs_host's FileSystem, the rt.FileSystem
 // `fs_testing.run` and `fs.within` build (rt/files.go), or std/process_host's
 // Child and Fake, the rt.ChildProcess and rt.ProcessFake std/process and
-// std/process_testing hold (rt/processes.go).
+// std/process_testing hold (rt/processes.go), or std/http_host's Client and
+// Exchange, the rt.HTTPClient and rt.HTTPExchange std/http holds
+// (rt/network.go).
 func irStreamKind(k kind) bool {
 	return k == stdHostOriginKind("std/io", "Reader") || k == stdHostOriginKind("std/io", "Writer") ||
 		k == stdHostOriginKind("std/io", "File") || k == stdHostOriginKind("std/fs_host", "FileSystem") ||
-		k == stdHostOriginKind("std/process_host", "Child") || k == stdHostOriginKind("std/process_host", "Fake")
+		k == stdHostOriginKind("std/process_host", "Child") || k == stdHostOriginKind("std/process_host", "Fake") ||
+		k == stdHostOriginKind("std/http_host", "Client") || k == stdHostOriginKind("std/http_host", "Exchange")
 }
 
 // supervisorSpawn lowers `Supervisor.spawn(sup, body)`: a supervisor, a

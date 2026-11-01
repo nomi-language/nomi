@@ -30,6 +30,7 @@ var internalStdModules = map[string]string{
 	"message_format": "message",
 	"money_format":   "money",
 	"process_host":   "process",
+	"http_host":      "http",
 	"url_host":       "url",
 }
 

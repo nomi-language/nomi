@@ -384,7 +384,7 @@ func supervisorEnrol(fr *Frame, sup Supervisor, body func(*Frame) Unit) Task[Uni
 	var booted *bootedApp
 	var capture *Capture
 	var files any
-	var processes any
+	var processes, network any
 	taskContext := ContextWithoutDeadline(ActiveContext(fr))
 	if fr != nil {
 		forcing = fr.forcing
@@ -393,6 +393,7 @@ func supervisorEnrol(fr *Frame, sup Supervisor, body func(*Frame) Unit) Task[Uni
 		capture = fr.capture
 		files = fr.files
 		processes = fr.processes
+		network = fr.network
 
 	}
 
@@ -416,7 +417,7 @@ func supervisorEnrol(fr *Frame, sup Supervisor, body func(*Frame) Unit) Task[Uni
 		g.park.live.Add(1)
 		defer g.park.live.Add(-1)
 
-		g.runWithRestarts(t, body, taskCtx, forcing, taskFields, taskContext, booted, capture, files, processes)
+		g.runWithRestarts(t, body, taskCtx, forcing, taskFields, taskContext, booted, capture, files, processes, network)
 	}()
 
 	return Task[Unit]{t: t}
@@ -436,7 +437,7 @@ func supervisorEnrol(fr *Frame, sup Supervisor, body func(*Frame) Unit) Task[Uni
 //
 // Every restart inherits the spawn site's fields and detached Context, so it
 // reads the same configuration as the first attempt.
-func (g *supervisor) runWithRestarts(t *task[Unit], body func(*Frame) Unit, taskCtx context.Context, forcing *forcing, fields map[string]any, scopedContext Context, booted *bootedApp, capture *Capture, files, processes any) {
+func (g *supervisor) runWithRestarts(t *task[Unit], body func(*Frame) Unit, taskCtx context.Context, forcing *forcing, fields map[string]any, scopedContext Context, booted *bootedApp, capture *Capture, files, processes, network any) {
 	// attempt counts failures across the task's whole life and is what
 	// `max_restarts` refers to.
 	//
@@ -453,7 +454,7 @@ func (g *supervisor) runWithRestarts(t *task[Unit], body func(*Frame) Unit, task
 	stop := stopFlag(taskCtx)
 	for {
 		runStart := time.Now()
-		taskFrame := &Frame{ctx: taskCtx, forcing: forcing, scopedFields: fields, scopedContext: &scopedContext, booted: booted, inTask: true, stop: stop, park: g.park, capture: capture, files: files, processes: processes}
+		taskFrame := &Frame{ctx: taskCtx, forcing: forcing, scopedFields: fields, scopedContext: &scopedContext, booted: booted, inTask: true, stop: stop, park: g.park, capture: capture, files: files, processes: processes, network: network}
 		outcome, failure := runSupervisedBody(body, taskFrame)
 		ranFor := Duration(time.Since(runStart))
 

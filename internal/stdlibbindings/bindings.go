@@ -87,6 +87,7 @@ import (
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/stdcalendar"
 	"github.com/nomi-language/nomi/internal/stdformat"
+	"github.com/nomi-language/nomi/internal/stdhttp"
 	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/internal/stdlocale"
 	"github.com/nomi-language/nomi/internal/stdmessageformat"
@@ -126,6 +127,10 @@ const ClassFiles = "files"
 // ClassProcesses is the capability class of a function that starts a
 // program. A js/wasm or wasip1 module lacks it.
 const ClassProcesses = "processes"
+
+// ClassNetwork is the capability class of a function that reaches the
+// network as a client: a browser has it through fetch, and wasip1 does not.
+const ClassNetwork = "network"
 
 // Classes is the capability class of every host function that has one, by
 // its key.
@@ -566,6 +571,24 @@ func RtFuncs() []Binding {
 		{Name: "fs_host.sandbox_files", Fn: stdio.SandboxFiles},
 		{Name: "fs_host.sandbox_log", Fn: stdio.SandboxLog},
 		{Name: "fs_host.sandbox_open", Fn: stdio.SandboxOpen},
+		{Name: "http_host.new_client", Fn: stdhttp.NewClient},
+		{Name: "http_host.default_client", Fn: stdhttp.DefaultClient},
+		{Name: "http_host.close_idle", Fn: stdhttp.CloseIdle},
+		{Name: "http_host.send", Fn: stdhttp.Send, Class: ClassNetwork},
+		{Name: "http_host.status", Fn: stdhttp.Status},
+		{Name: "http_host.protocol", Fn: stdhttp.Protocol},
+		{Name: "http_host.headers", Fn: stdhttp.Headers},
+		{Name: "http_host.trailers", Fn: stdhttp.Trailers},
+		{Name: "http_host.body_bytes", Fn: stdhttp.BodyBytes},
+		{Name: "http_host.body_reader", Fn: stdhttp.BodyReader},
+		{Name: "http_host.close_body", Fn: stdhttp.CloseBody},
+		{Name: "http_host.content_length", Fn: stdhttp.ContentLength},
+		{Name: "http_host.transfer_encoding", Fn: stdhttp.TransferEncoding},
+		{Name: "http_host.closes", Fn: stdhttp.Closes},
+		{Name: "http_host.uncompressed", Fn: stdhttp.Uncompressed},
+		{Name: "http_host.final_url", Fn: stdhttp.FinalURL},
+		{Name: "http_host.canonical_key", Fn: stdhttp.CanonicalKey},
+		{Name: "http_host.status_text", Fn: stdhttp.StatusText},
 		{Name: "process_host.start", Fn: stdprocess.Start, Class: ClassProcesses},
 		{Name: "process_host.child_stdin", Fn: stdprocess.Stdin},
 		{Name: "process_host.child_stdout", Fn: stdprocess.Stdout},

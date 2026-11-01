@@ -56,6 +56,8 @@ const referenceItems = [
 		'hash',
 		'hashable',
 		'hex',
+		'http',
+		'http_testing',
 		'instant',
 		'int',
 		'io',

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 59
-declared-cases 691
+records 61
+declared-cases 705
 failing 0
 C assertions
 E 0
@@ -411,6 +411,32 @@ N 2
 H 645df1b68dfa5682cb20aa720a0c0bbcfb38dded710bf0a9efedb2b3fadee104
 T ok <root>/std/hex.nomi :: encode //! test lines 18-23
 T ok <root>/std/hex.nomi :: decode //! test lines 29-33
+T test result: ok. 2 passed, 0 failed
+T
+C http
+E 0
+N 12
+H 145516d82649f41b052715eb81aff05f628e85f121ce41e70b0c286be52d412c
+T ok <root>/std/http.nomi :: impl / text //! test lines 62-65
+T ok <root>/std/http.nomi :: impl / parse //! test lines 83-86
+T ok <root>/std/http.nomi :: impl / from_code //! test lines 182-185
+T ok <root>/std/http.nomi :: impl / text //! test lines 202-205
+T ok <root>/std/http.nomi :: impl / line //! test lines 212-214
+T ok <root>/std/http.nomi :: impl / is_success //! test lines 229-232
+T ok <root>/std/http.nomi :: impl / canonical_key //! test lines 269-271
+T ok <root>/std/http.nomi :: impl / get //! test lines 278-282
+T ok <root>/std/http.nomi :: impl / set //! test lines 306-309
+T ok <root>/std/http.nomi :: impl / read_all //! test lines 379-381
+T ok <root>/std/http.nomi :: impl / at_least //! test lines 412-415
+T ok <root>/std/http.nomi :: impl / basic_auth //! test lines 465-469
+T test result: ok. 12 passed, 0 failed
+T
+C http_testing
+E 0
+N 2
+H 643a11f863d0754cddef354f44bb40b984d5145707590b609e4b87835cd16607
+T ok <root>/std/http_testing.nomi :: run //! test lines 34-46
+T ok <root>/std/http_testing.nomi :: request //! test lines 58-61
 T test result: ok. 2 passed, 0 failed
 T
 C instant

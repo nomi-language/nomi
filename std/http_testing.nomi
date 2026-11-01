@@ -1,0 +1,66 @@
+//# Answers std/http's requests with a function instead of the network, and
+//# records them. `http_testing.run(answer, body)` runs `body`; every request
+//# std/http sends in it, and in the tasks it starts, is answered by
+//# `answer`, and the result holds body's value and the requests, in order.
+//#
+//# ```nomi
+//# ran = http_testing.run(fn _ -> Ok(#Response{body: Body.Text("ann")}), fn -> user_name("7"))
+//#
+//# assert ran.value == Ok("ann")
+//# ```
+//#
+//# `answer` can be a program's own handler, so a client and a server are
+//# tested together with no network.
+
+import {
+    http
+    http.{Error, Method, Request, Response}
+    http_host
+    iter.Iter
+    lists.List
+    results.Result.{self, Ok}
+    strings.String
+    url.Url
+}
+
+/// What `run` answers: `body`'s value, and each request the fake answered,
+/// in order.
+pub struct Ran<T> {
+    value: T
+    requests: List<Request>
+}
+
+/// Runs `body` with `answer` answering every std/http request in it.
+//! import std/http.{Body, Status}
+//! import std/http_testing
+//!
+//! ran = http_testing.run(fn request -> {
+//!     Ok(#Response{status: Status.created, body: Body.Text("${request.url}")})
+//! }, fn -> {
+//!     http.get(Url`https://example.com/a`)
+//! })
+//!
+//! response = ran.value!
+//! assert response.status == Status.created
+//! assert Response.text(response) == Ok("https://example.com/a")
+//! assert Iter.count(ran.requests) == 1
+//
+pub fn run<T>(answer: (Request) -> Result<Response, Error>, body: () -> T) -> Ran<T> {
+    http_host.with_fake(answer, fn -> {
+        value = body()
+        requests: List<Request> = http_host.answered_requests()
+        #Ran{value, requests}
+    })
+}
+
+/// A request for `target`, a URL or a path, as a test builds one: a path is
+/// on `http://example.com`.
+//! import std/http_testing
+//!
+//! r = http_testing.request(Method.Post, "/users?x=1")
+//! assert "${r.url}" == "http://example.com/users?x=1"
+//
+pub fn request(method: Method, target: String) -> Request {
+    url = Url.resolve_text(Url`http://example.com/`, target)!
+    #Request{method, url}
+}

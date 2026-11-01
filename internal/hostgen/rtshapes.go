@@ -42,6 +42,8 @@ var rtHeld = map[string]string{
 	"io.File":                TypeKey(ReflectType(reflect.TypeFor[rt.File]())),
 	"fs_host.FileSystem":     TypeKey(ReflectType(reflect.TypeFor[rt.FileSystem]())),
 	"process_host.Child":     TypeKey(ReflectType(reflect.TypeFor[rt.ChildProcess]())),
+	"http_host.Client":       TypeKey(ReflectType(reflect.TypeFor[rt.HTTPClient]())),
+	"http_host.Exchange":     TypeKey(ReflectType(reflect.TypeFor[rt.HTTPExchange]())),
 	"process_host.Fake":      TypeKey(ReflectType(reflect.TypeFor[rt.ProcessFake]())),
 }
 

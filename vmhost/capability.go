@@ -33,6 +33,10 @@ const ClassFiles = stdlibbindings.ClassFiles
 // ClassProcesses is the class of a function that starts a program.
 const ClassProcesses = stdlibbindings.ClassProcesses
 
+// ClassNetwork is the class of a function that reaches the network as a
+// client.
+const ClassNetwork = stdlibbindings.ClassNetwork
+
 // TargetLacks is the capability classes a build for goos/goarch cannot
 // provide, sorted: a WebAssembly module, for the browser or for WASI,
 // cannot start a process.
@@ -46,7 +50,7 @@ func TargetLacks(goos, goarch string) []string {
 // targetLacks is each real target that lacks a class, with the classes.
 var targetLacks = map[string][]string{
 	"js/wasm":     {ClassProcesses},
-	"wasip1/wasm": {ClassProcesses},
+	"wasip1/wasm": {ClassProcesses, ClassNetwork},
 }
 
 // testTargets are targets only tests build for, each with the classes it

@@ -48,6 +48,8 @@ import (
 var programStdModules = map[string]bool{
 	"fs":              true,
 	"fs_testing":      true,
+	"http":            true,
+	"http_testing":    true,
 	"message":         true,
 	"money":           true,
 	"path":            true,
