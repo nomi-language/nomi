@@ -1,12 +1,12 @@
 # Nomi tooling reference
 
-This document describes the `nomi` command and the files around a program:
+This reference covers the `nomi` command and the files around a program:
 the commands and their flags, `nomi.toml`, modules and dependencies, the test
 runner, what each kind of build writes, Go bindings, environment variables,
 and the editor and debugger support. What the language does is in the
-[specification](spec.md); the standard library's types and functions are in
-the [standard library reference](/reference/). Installing `nomi` is in
-[`install.md`](install.md). `nomi` is written in Go.
+[specification](spec.md), and the standard library's types and functions are
+in the [standard library reference](/reference/). To install `nomi`, see
+[Installing Nomi](install.md).
 
 ## Commands
 

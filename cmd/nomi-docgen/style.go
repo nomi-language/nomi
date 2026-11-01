@@ -322,7 +322,7 @@ func stylePages(stylePath, specPath string) (map[string]string, []string, error)
 	sidebar := []item{{"Overview", styleSite}}
 	var index strings.Builder
 	index.WriteString("---\ntitle: Writing Nomi\n")
-	index.WriteString("description: \"How to write idiomatic Nomi: conventions for layout, names, calls, types, patterns, failure, collections, tests and tooling.\"\n---\n\n")
+	index.WriteString("description: \"How to write idiomatic Nomi: conventions for layout, names, calls, types, patterns, failure, collections, tests and module APIs.\"\n---\n\n")
 	fmt.Fprintf(&index, "<!-- Generated from docs/style.md by `%s`. Do not edit. -->\n\n", styleGenerateCommand)
 	index.WriteString(doc.render(doc.preamble, nil))
 	index.WriteString("\nThese pages are generated from [`docs/style.md`](" + styleRepo + "docs/style.md) in the repository.\n")

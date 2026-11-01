@@ -1,7 +1,7 @@
 package main
 
 // The site's Tooling section: docs/tooling.md as one page per `##` section,
-// an index listing every page and its `###` sections, and the section's
+// an index with a table row per page linking its `###` sections, and the section's
 // sidebar (_sidebar.json), which tour/astro.config.mjs reads.
 //
 //	go run ./cmd/nomi-docgen -tooling docs/tooling.md tour/src/content/docs/tooling
@@ -52,7 +52,8 @@ func toolingPages(toolingPath, specPath string) (map[string]string, []string, er
 	fmt.Fprintf(&index, "<!-- Generated from docs/tooling.md by `%s`. Do not edit. -->\n\n", toolingGenerateCommand)
 	index.WriteString(doc.render(doc.preamble, nil))
 	index.WriteString("\nThese pages are generated from [`docs/tooling.md`](" + styleRepo + "docs/tooling.md) and [`docs/install.md`](" + styleRepo + "docs/install.md) in the repository.\n")
-	fmt.Fprintf(&index, "\n## [%s](%s%s/)\n", install.title, toolingSite, installSlug)
+	index.WriteString("\n| Page | What it covers |\n|---|---|\n")
+	toolingRow(&index, install.title, toolingSite+installSlug+"/", install.sections, "")
 	for _, t := range doc.topics {
 		sections := toolingSections(t)
 		var page strings.Builder
@@ -68,13 +69,11 @@ func toolingPages(toolingPath, specPath string) (map[string]string, []string, er
 		page.WriteString(doc.render(t.body, t))
 		pages[t.slug+".md"] = page.String()
 		sidebar = append(sidebar, item{headingText(t.title), toolingSite + t.slug + "/"})
-		fmt.Fprintf(&index, "\n## [%s](%s%s/)\n", t.title, toolingSite, t.slug)
-		if len(sections) > 0 {
-			index.WriteString("\n")
+		links := make([]toolingSection, len(sections))
+		for i, s := range sections {
+			links[i] = toolingSection{s.title, styleTarget{t, s.anchor}.link(nil)}
 		}
-		for _, s := range sections {
-			fmt.Fprintf(&index, "- [%s](%s)\n", s.title, styleTarget{t, s.anchor}.link(nil))
-		}
+		toolingRow(&index, t.title, toolingSite+t.slug+"/", links, doc.rewriteProse(firstSentence(firstParagraph(t.body)), t))
 	}
 	pages["index.md"] = index.String()
 	side, err := json.MarshalIndent(sidebar, "", "\t")
@@ -86,12 +85,28 @@ func toolingPages(toolingPath, specPath string) (map[string]string, []string, er
 	return pages, append(unresolved, install.unresolved...), nil
 }
 
+// toolingRow writes the index's row for a page at link: its title, and its
+// sections, each linked (a section's anchor here is its whole link), or
+// for a page with none, lead, its first sentence.
+func toolingRow(index *strings.Builder, title, link string, sections []toolingSection, lead string) {
+	cells := make([]string, len(sections))
+	for i, s := range sections {
+		cells[i] = fmt.Sprintf("[%s](%s)", s.title, s.anchor)
+	}
+	cell := strings.Join(cells, ", ")
+	if cell == "" {
+		cell = lead
+	}
+	fmt.Fprintf(index, "| [%s](%s) | %s |\n", strings.ReplaceAll(title, "|", `\|`), link, strings.ReplaceAll(cell, "|", `\|`))
+}
+
 // installSlug is docs/install.md's page in the section.
 const installSlug = "install"
 
 type renderedInstall struct {
 	title      string // the document's `# ` title
 	page       string
+	sections   []toolingSection // its `## ` headings, linked
 	unresolved []string
 }
 
@@ -111,11 +126,14 @@ func installPage(installPath, specPath string) (renderedInstall, error) {
 	var page strings.Builder
 	fmt.Fprintf(&page, "---\ntitle: %s\n---\n\n<!-- Generated from docs/install.md by `%s`. Do not edit. -->\n\n", yamlString(title), toolingGenerateCommand)
 	page.WriteString(doc.render(doc.preamble, nil))
+	slugs := newSlugger()
+	var sections []toolingSection
 	for _, t := range doc.topics {
 		fmt.Fprintf(&page, "\n## %s\n\n", t.title)
 		page.WriteString(doc.render(t.body, nil))
+		sections = append(sections, toolingSection{t.title, toolingSite + installSlug + "/#" + slugs.slug(headingText(t.title))})
 	}
-	return renderedInstall{title, page.String(), doc.unresolved}, nil
+	return renderedInstall{title, page.String(), sections, doc.unresolved}, nil
 }
 
 type toolingSection struct {
