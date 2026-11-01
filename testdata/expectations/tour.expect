@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 337
+records 338
 declared-cases 163
 failing 0
 C app-fields.md:L105
@@ -308,17 +308,17 @@ T squaring 4
 T squaring 5
 T dbg line 14: result = [16, 25]
 T
-C concurrency.md:L192
+C concurrency.md:L174
+E 0
+N 0
+H d7ff00537577b1217318624b42d45caf4aace5d0597198d662b5fbf251a120b4
+T dbg line 22: answer = "failed: 503"
+T
+C concurrency.md:L234
 E 0
 N 0
 H eaafa48c64fe8918be364596fe1587d23b02fabf2197d579e54076e43bfe2762
 T dbg line 26: outcome = Err("boom")
-T
-C concurrency.md:L290
-E 0
-N 0
-H 9efd7d4231a871f92b9ee933c848007455f1e26f6bc901f03e3576b507332f2a
-T dbg line 23: counts = [Ok(2), Ok(6), Err(#NotFound{path: "missing.txt"})]
 T
 C concurrency.md:L31
 E 0
@@ -326,13 +326,19 @@ N 0
 H c31b6ae62ff1f91268d14d0e4b44d9f8d44d51dca1a08675df3af07e09d6cd15
 T dbg line 15: total = 120
 T
-C concurrency.md:L389
+C concurrency.md:L332
+E 0
+N 0
+H 9efd7d4231a871f92b9ee933c848007455f1e26f6bc901f03e3576b507332f2a
+T dbg line 23: counts = [Ok(2), Ok(6), Err(#NotFound{path: "missing.txt"})]
+T
+C concurrency.md:L431
 E 0
 N 0
 H a863eda0833fa93e145d571d5dbb459b9a44a775bbff5d2031874287e59d30da
 T dbg line 22: outcome = Cancelled
 T
-C concurrency.md:L504
+C concurrency.md:L546
 E 0
 N 0
 H daf67897ba4a63cc77d1260d20a68e49a1bf3dcb5864bc498d510432a94d2b74

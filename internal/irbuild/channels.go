@@ -112,11 +112,18 @@ type channelFn struct {
 // channelFuncs is the lowered surface, and it is the WHOLE surface std declares:
 // two constructors on the pair and three operations on the halves.
 var channelFuncs = map[string]channelFn{
-	"Channel.buffered":   {owner: "Channel", rtCall: "rt.ChannelBuffered", args: 1, explicitTypeArg: true},
-	"Channel.unbuffered": {owner: "Channel", rtCall: "rt.ChannelUnbuffered", args: 0, explicitTypeArg: true},
-	"Sender.send":        {owner: "Sender", rtCall: "rt.SenderSend", args: 2, frame: true},
-	"Sender.close":       {owner: "Sender", rtCall: "rt.SenderClose", args: 1},
-	"Receiver.receive":   {owner: "Receiver", rtCall: "rt.ReceiverReceive", args: 1, frame: true},
+	"Channel.buffered":        {owner: "Channel", rtCall: "rt.ChannelBuffered", args: 1, explicitTypeArg: true},
+	"Channel.unbuffered":      {owner: "Channel", rtCall: "rt.ChannelUnbuffered", args: 0, explicitTypeArg: true},
+	"Sender.send":             {owner: "Sender", rtCall: "rt.SenderSend", args: 2, frame: true},
+	"Sender.close":            {owner: "Sender", rtCall: "rt.SenderClose", args: 1},
+	"Receiver.receive":        {owner: "Receiver", rtCall: "rt.ReceiverReceive", args: 1, frame: true},
+	"Receiver.receive_within": {owner: "Receiver", rtCall: "rt.ReceiverReceiveWithin", args: 2, frame: true},
+	// `Channel.select` and its three arm constructors. The select waits, so
+	// it takes the frame; building an arm does not.
+	"Channel.select": {owner: "Channel", rtCall: "rt.Select", args: 1, frame: true},
+	"Arm.receive":    {owner: "Arm", rtCall: "rt.SelectReceive", args: 2},
+	"Arm.send":       {owner: "Arm", rtCall: "rt.SelectSend", args: 3},
+	"Arm.after":      {owner: "Arm", rtCall: "rt.SelectAfter", args: 2},
 }
 
 // channelSpec is the `Channel` row of the generic-std-struct table, resolved by
@@ -150,6 +157,8 @@ func channelElem(k kind) (elem kind, owner string, ok bool) {
 		return args[0], "Sender", true
 	case receiverSpec:
 		return args[0], "Receiver", true
+	case armSpec:
+		return args[0], "Arm", true
 	}
 	return kindInvalid, "", false
 }

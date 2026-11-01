@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 641
-declared-cases 3710
+records 642
+declared-cases 3723
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3245,6 +3245,25 @@ T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a messag
 T test result: ok. 4 passed, 0 failed
 T --- stderr ---
 T nomi: background task errored (attempt 1): line 104: division by zero — retrying in <jitter>
+T
+C 16-concurrency/select_test.nomi
+E 0
+N 13
+H 2fb63220a510e7379831b85997882e9e52111eff9f8782a65338acec653c75d3
+T ok <root>/tests/16-concurrency/select_test.nomi :: the first listed ready arm wins
+T ok <root>/tests/16-concurrency/select_test.nomi :: arms over channels of different element types share one result
+T ok <root>/tests/16-concurrency/select_test.nomi :: a closed channel is ready with None, a send on one with ChannelClosed
+T ok <root>/tests/16-concurrency/select_test.nomi :: a send arm waits for room in the buffer
+T ok <root>/tests/16-concurrency/select_test.nomi :: a zero timer listed last makes a select that never waits
+T ok <root>/tests/16-concurrency/select_test.nomi :: receive_within tells a value, a closed channel and a timeout apart
+T ok <root>/tests/16-concurrency/select_test.nomi :: a select with no arms is a fault
+T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / a timer fires when nothing else is ready
+T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / a value that arrives first beats the timer
+T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / the shorter of two timers fires
+T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / receive_within waits out its duration
+T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / a task waiting in a select is cancelled with its block
+T ok <root>/tests/16-concurrency/select_test.nomi :: rotating the arms serves both channels
+T test result: ok. 13 passed, 0 failed
 T
 C 16-concurrency/supervisors/app.nomi
 E 0

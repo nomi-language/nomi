@@ -1606,6 +1606,10 @@
 16-concurrency/message_loop/counter_app.nomi:main	ran
 16-concurrency/message_loop/counter_app.nomi:serve	ran
 16-concurrency/message_loop/counter_app.nomi:start	ran
+16-concurrency/select_test.nomi:fill	ran
+16-concurrency/select_test.nomi:seconds_since	ran
+16-concurrency/select_test.nomi:send_later	ran
+16-concurrency/select_test.nomi:take_rotating	ran
 16-concurrency/supervisors/app.nomi:Config.inspect	ran
 16-concurrency/supervisors/app.nomi:boot	ran
 16-concurrency/supervisors/app.nomi:boot failure	ran

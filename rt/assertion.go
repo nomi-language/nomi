@@ -434,6 +434,9 @@ func InspectUnit(Unit) string { return "Unit" }
 // them, so rendering an operand would change the program's behaviour.
 func ChannelInspectText() string { return "<channel>" }
 
+// ArmInspectText is how a `Channel.select` arm reads in a `values:` row.
+func ArmInspectText() string { return "<arm>" }
+
 // TaskInspectText is how a `Task<T>` reads in a `values:` row, and it is the
 // only spelling of it: the VM's task values answer it as their OpaqueText.
 //

@@ -979,6 +979,7 @@ var stdIntrinsicTypes = []struct{ origin, nomi string }{
 	{"std/channels", "Channel"},
 	{"std/channels", "Sender"},
 	{"std/channels", "Receiver"},
+	{"std/channels", "Arm"},
 	{"std/supervisors", "Supervisor"},
 	// Only `Reader.from_chunks` and `Reader.from_text_chunks` are
 	// intrinsics; every other Reader call takes the ordinary route.
@@ -1038,7 +1039,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		return bl.namedIntrinsicCall(t, fa)
 	}
 	if fa, qualified := t.Func.(*ast.FieldAccess); qualified && fa.Field != nil {
-		if owner := bl.stdIntrinsicOwner(fa); owner == "Channel" || owner == "Sender" || owner == "Receiver" {
+		if owner := bl.stdIntrinsicOwner(fa); owner == "Channel" || owner == "Sender" || owner == "Receiver" || owner == "Arm" {
 			// Channel calls take the checker's solved signature, including a
 			// constructor's explicit type argument. Inside a grouped case's
 			// assertion subject its rows are recorded after it, as for any

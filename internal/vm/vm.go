@@ -442,6 +442,14 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"List.concat":          listHost("List.concat"),
 		"List.contains":        listContainsHost,
 		"List.remove_at":       listRemoveAtHost,
+
+		// Waiting on several channel operations at once (channelselect).
+		"Channel.select":          channelSelectHost,
+		"Arm.receive":             channelHost("Arm.receive"),
+		"Arm.send":                channelHost("Arm.send"),
+		"Arm.after":               channelHost("Arm.after"),
+		"Receiver.receive_within": channelHost("Receiver.receive_within"),
+
 		// A call the builder lowered as unreachable: a bound dispatch on a type
 		// argument it filled itself (irbuild's holeBoundCall). It faults with
 		// the builder's text if control ever arrives.

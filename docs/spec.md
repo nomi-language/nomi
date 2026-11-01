@@ -5608,7 +5608,7 @@ Debug`, then `derive Debug`, then the synthesized impl.
 | `host type` | an impl | the bare type name, `T` |
 | interface value | the held value's | the held value's |
 | function or builtin value | none | `<function>` |
-| `Task`, `Sender`, `Receiver` | none | `<task>`, `<channel>` |
+| `Task`, `Sender`, `Receiver`, `Arm` | none | `<task>`, `<channel>`, `<arm>` |
 | `Context` | none | `<context>` |
 | lazy `Iter` (an adapter or constructor result, before materializing) | none | `<iter>` |
 
@@ -6677,7 +6677,7 @@ Taught in [Concurrency](/concurrency/#channels).
 A channel is a typed FIFO queue between tasks, held as two halves. `std/channels` declares `Channel<T>`, a struct of a `Sender<T>` (`ch.sender`) and a `Receiver<T>` (`ch.receiver`). A function that takes one half can use only that direction; nothing at run time keeps the halves apart.
 
 - `Sender.send` returns an `Err` once the channel is closed, and `Receiver.receive` returns `None` once it is closed and drained. Only a `Sender` closes it. [std/channels](/reference/channels/) has the functions.
-- A `send` or `receive` blocked when its context is cancelled unwinds like any cancelled wait.
+- A `send`, `receive` or `select` blocked when its context is cancelled unwinds like any cancelled wait.
 - A channel belongs to no block. It may be made in one block, returned, and used in a later one, and its memory is reclaimed when nothing refers to it.
 
 ```nomi
@@ -6720,7 +6720,37 @@ fn main() -> Unit {
 }
 ```
 
-Waiting on several sources through one channel is in [std/channels](/reference/channels/#multiplexing).
+#### Waiting on several channels
+
+`Channel.select(arms)` waits until one of a list of arms can finish, runs that arm's handler and answers its result. An arm is an `Arm<R>`: `Arm.receive(receiver, handle)` passes `handle` the received `Maybe<T>`, `Arm.send(sender, value, handle)` passes it the send's `Result<Unit, ChannelClosed>`, and `Arm.after(wait, handle)` calls it with nothing once `wait` has passed. The arms may be on channels of different element types; every handler returns the one type `R`.
+
+```nomi
+import {
+    std/channels.{Arm, Channel}
+    std/duration.Duration
+}
+
+fn main() {
+    inbox = Channel.buffered<String>(1)
+
+    reply = Channel.select([
+        Arm.receive(inbox.receiver, fn message -> Maybe.with_default(message, "closed")),
+        Arm.after(Duration.seconds(0), fn -> "nothing yet"),
+    ])
+
+    dbg reply // "nothing yet"
+}
+```
+
+- **The first listed ready arm wins.** When several arms can finish as the `select` starts, the first one in the list finishes and the others take and send nothing, so a run repeats exactly. An arm that is always ready therefore starves the arms listed after it; a loop that serves several channels fairly rotates its arms. While the `select` waits, the first arm to become ready wins.
+- **Closed channels are ready.** A receive arm on a closed and drained channel finishes at once with `None`, and a send arm on a closed channel with `Err(ChannelClosed)`. So a `select` whose channels are all closed runs its first listed channel arm.
+- **Timers count on the clock in force** from the start of the `select`: under `clock Clock.Virtual` a timer fires as soon as every task is waiting, with no real wait. A timer of zero or less is ready at once, so `Arm.after` of zero listed last makes a `select` that never waits.
+- **An empty list of arms** is the fault `Channel.select: needs at least one arm`.
+- **A waiting `select` is cancellable**: when its context is cancelled it unwinds like any cancelled wait, and no handler runs.
+
+`Receiver.receive_within(receiver, wait)` is the one-channel case: `Ok(Some(value))`, `Ok(None)` when the channel is closed and drained, or `Err(TimedOut)` when `wait` runs out first. A value already waiting is received even when `wait` is zero.
+
+Fan-in from producers that share one message type needs no `select`: they send on one channel of a tagged enum, as [std/channels](/reference/channels/#multiplexing) shows. `select` is for timeouts, sends that must not block, and channels of different types or owners.
 
 ### Supervision
 
