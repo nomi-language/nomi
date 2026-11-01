@@ -37,6 +37,7 @@ import {
     lists.List
     maps.Map
     maybe.Maybe.{self, None, Some}
+    net
     path
     results.Result.{self, Err, Ok}
     strings.String
@@ -354,6 +355,33 @@ impl Headers {
             |> Iter.to_list()
         )
     }
+
+    /// Writes the headers in wire format, `Name: value` lines each ending
+    /// in CRLF, sorted by name, leaving out the names in `except`: Go's
+    /// `Header.Write` and `WriteSubset`.
+    //! import std/http.Headers
+    //! import std/io.Writer
+    //!
+    //! #(_, written) = Writer.collect(fn w -> Headers.write_to(Headers[#("b", "2"), #("A", "1")], w))
+    //! assert Bytes.to_string(written) == Ok("A: 1\r\nB: 2\r\n")
+    //
+    pub fn write_to(
+        headers: Headers,
+        w: io.Writer,
+        except: List<String> = [],
+    ) -> Result<Unit, io.Error> {
+        Headers(fields) = headers
+        skipped = except |> Iter.map(Headers.canonical_key) |> Iter.to_list()
+
+        lines =
+            fields
+            |> Iter.map(fn #(name, value) -> #(Headers.canonical_key(name), value))
+            |> Iter.filter(fn #(name, _) -> not (skipped |> Iter.any(fn s -> s == name)))
+            |> Iter.sort_by(fn #(name, _) -> name)
+            |> Iter.map(fn #(name, value) -> "${name}: ${value}\r\n")
+
+        io.Writer.write_text(w, String.join(lines))
+    }
 }
 
 /// A request's or response's body.
@@ -574,6 +602,31 @@ impl Protocol {
     //
     pub fn at_least(protocol: Protocol, major: Int, minor: Int) -> Bool {
         protocol.major > major or protocol.major == major and protocol.minor >= minor
+    }
+
+    /// Reads an HTTP version, `HTTP/1.1`: Go's `ParseHTTPVersion`.
+    //! import std/http.Protocol
+    //!
+    //! assert Protocol.parse("HTTP/2.0") == Some(#Protocol{major: 2, minor: 0})
+    //! assert Protocol.parse("HTTP/x") == None
+    //
+    pub fn parse(text: String) -> Maybe<Protocol> {
+        case String.strip_prefix(text, "HTTP/") {
+            Some(rest) ->
+                case String.split(rest, ".") {
+                    [a, b] ->
+                        String.to_int(a)
+                        |> Maybe.flat_map(fn major -> {
+                            String.to_int(b) |> Maybe.map(fn minor -> #Protocol{major, minor})
+                        })
+
+                    _ ->
+                        None
+                }
+
+            None ->
+                None
+        }
     }
 }
 
@@ -2485,5 +2538,217 @@ impl CookieJar {
             |> Iter.map(Cookie.parts)
             |> Iter.to_list(),
         )
+    }
+}
+
+/// What a server's connection is doing: Go's `ConnState`.
+pub enum ConnState {
+    New
+    Active
+    Idle
+    Hijacked
+    Closed
+}
+
+derive Equatable for ConnState
+
+impl Display for ConnState {
+    //! import std/http.ConnState
+    //!
+    //! assert "${ConnState.Idle}" == "idle"
+    //
+    fn to_string(state: ConnState) -> String {
+        case state {
+            .New -> "new"
+            .Active -> "active"
+            .Idle -> "idle"
+            .Hijacked -> "hijacked"
+            .Closed -> "closed"
+        }
+    }
+}
+
+/// Answers each request `listener` receives with `handler`, each as a task
+/// of a `concurrent` block of its own, and returns once the listener shuts
+/// down and every request it took is answered. For a server with no
+/// supervisor, as in a test; a program's server uses `serve` and a
+/// supervisor, whose `max_running` bounds the requests in flight.
+pub fn serve_here(listener: Listener, handler: (Request) -> Response) -> Unit {
+    concurrent {
+        _ = Task.await_all(take_requests(listener, handler, []))
+    }
+}
+
+fn take_requests(
+    listener: Listener,
+    handler: (Request) -> Response,
+    taken: List<Task<Unit>>,
+) -> List<Task<Unit>> {
+    case http_host.next(listener.handle) {
+        Some(incoming) -> {
+            task = Task.spawn(fn -> answer(listener, incoming, handler))
+            take_requests(listener, handler, [task, ..taken])
+        }
+
+        None ->
+            taken
+    }
+}
+
+/// The request a reverse proxy received and the request it will send, for
+/// its `rewrite` function: Go's `ProxyRequest`.
+pub struct ProxyRequest {
+    incoming: Request
+    outgoing: Request
+}
+
+impl ProxyRequest {
+    /// Sends the outgoing request to `target`: its scheme and host, its
+    /// path joined before the request's, its query before the request's.
+    /// The `Host` sent is the target's. Go's `SetURL`.
+    pub fn set_url(proxy: ProxyRequest, target: Url) -> ProxyRequest {
+        out = proxy.outgoing
+        incoming_url = out.url
+
+        query = case #(target.query, incoming_url.query) {
+            #(Some(a), Some(b)) when a != "" and b != "" -> Some("${a}&${b}")
+            #(Some(a), _) when a != "" -> Some(a)
+            #(_, b) -> b
+        }
+
+        url = #{
+            ..incoming_url,
+            scheme: target.scheme,
+            host: target.host,
+            path: join_paths(target.path, incoming_url.path),
+            raw_path: None,
+            query,
+        }
+
+        #{..proxy, outgoing: #{..out, url, host: None}}
+    }
+
+    /// Sets `X-Forwarded-For` to the client's address (added to what an
+    /// earlier proxy set), `X-Forwarded-Host` to the host it asked for and
+    /// `X-Forwarded-Proto` to `http` or `https`. Go's `SetXForwarded`.
+    pub fn set_x_forwarded(proxy: ProxyRequest) -> ProxyRequest {
+        incoming = proxy.incoming
+
+        client =
+            net.split_host_port(incoming.remote_address)
+            |> Result.map(fn #(host, _) -> host)
+            |> Result.with_default(incoming.remote_address)
+
+        prior = Headers.values(incoming.headers, "X-Forwarded-For")
+        forwarded = String.join([..prior, client], ", ")
+
+        headers =
+            proxy.outgoing.headers
+            |> Headers.set("X-Forwarded-For", forwarded)
+            |> Headers.set("X-Forwarded-Host", Maybe.with_default(incoming.host, incoming.url.host))
+            |> Headers.set(
+                "X-Forwarded-Proto",
+                if incoming.url.scheme == "https" {
+                    "https"
+                } else {
+                    "http"
+                },
+            )
+
+        #{..proxy, outgoing: #{..proxy.outgoing, headers}}
+    }
+}
+
+fn join_paths(a: String, b: String) -> String {
+    case #(String.ends_with(a, "/"), String.starts_with(b, "/")) {
+        #(True, True) -> a + String.drop(b, 1)
+        #(False, False) -> "${a}/${b}"
+        _ -> a + b
+    }
+}
+
+/// How a reverse proxy forwards: Go's `ReverseProxy`. `rewrite` turns each
+/// request it receives into the one it sends.
+pub struct ReverseProxy {
+    rewrite: (ProxyRequest) -> ProxyRequest
+    /// The client that sends the outgoing request.
+    client: Client = default_client()
+    /// Changes each response before it goes back; an `Err` answers as
+    /// `on_error` does.
+    modify_response: Maybe<(Response) -> Result<Response, Error>> = None
+    /// Answers when the request fails; `None` answers 502 Bad Gateway.
+    on_error: Maybe<(Request, Error) -> Response> = None
+}
+
+impl ReverseProxy {
+    /// A proxy to one host: each request goes to `target`, its path joined
+    /// after the target's, with `X-Forwarded-*` set. Go's
+    /// `NewSingleHostReverseProxy`.
+    pub fn to(target: Url) -> ReverseProxy {
+        #ReverseProxy{
+            rewrite: fn p -> ProxyRequest.set_url(p, target) |> ProxyRequest.set_x_forwarded(),
+        }
+    }
+}
+
+/// The headers that describe one connection, which a proxy does not pass
+/// on (RFC 9110, section 7.6.1).
+once hop_headers = [
+    "Connection",
+    "Proxy-Connection",
+    "Keep-Alive",
+    "Proxy-Authenticate",
+    "Proxy-Authorization",
+    "Te",
+    "Trailer",
+    "Transfer-Encoding",
+    "Upgrade",
+]
+
+fn without_hop_headers(headers: Headers) -> Headers {
+    named =
+        Headers.values(headers, "Connection")
+        |> Iter.flat_map(fn v -> String.split(v, ","))
+        |> Iter.map(String.trim)
+        |> Iter.to_list()
+
+    [..hop_headers, ..named] |> Iter.reduce(headers, fn h, name -> Headers.remove(h, name))
+}
+
+/// A handler that forwards each request as `options` says and answers
+/// with the response, its connection headers removed: Go's
+/// `ReverseProxy.ServeHTTP`. The response body is read whole before it is
+/// answered, within the client's `max_body`.
+pub fn reverse_proxy(options: ReverseProxy) -> (Request) -> Response {
+    fn request -> {
+        outgoing = #{
+            ..request,
+            headers: without_hop_headers(request.headers),
+            request_uri: "",
+            host: request.host,
+        }
+
+        rewritten = options.rewrite(#ProxyRequest{incoming: request, outgoing})
+
+        answered =
+            Client.fetch(options.client, rewritten.outgoing)
+            |> Result.map(fn r -> #{..r, headers: without_hop_headers(r.headers)})
+            |> Result.flat_map(fn r -> {
+                case options.modify_response {
+                    Some(modify) -> modify(r)
+                    None -> Ok(r)
+                }
+            })
+
+        case answered {
+            Ok(response) ->
+                response
+
+            Err(error) ->
+                case options.on_error {
+                    Some(on_error) -> on_error(request, error)
+                    None -> #Response{status: Status.bad_gateway, body: Body.Empty}
+                }
+        }
     }
 }

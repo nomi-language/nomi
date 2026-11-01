@@ -5,8 +5,11 @@
 //#
 //# ```nomi
 //# conn = net.dial("example.com:7")?
+//#
 //# _ = Writer.write_text(Connection.writer(conn), "ping\n")
+//#
 //# reply = Reader.read_line(Connection.reader(conn))
+//#
 //# Connection.close(conn)
 //# ```
 //#

@@ -673,7 +673,7 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 		"conn_deadline", "tls_state", "tls_peer_certificates", "tls_verified_chains", "tls_verify_hostname",
 		"net_listen_with", "tls_listen", "net_listener_address", "net_accept", "net_listener_close",
 		"net_listener_deadline", "conn_close_read", "conn_no_delay", "conn_linger", "conn_keep_alive",
-		"conn_multipath", "pipe", "split_host_port", "join_host_port", "lookup"} {
+		"conn_multipath", "pipe", "split_host_port", "join_host_port", "lookup", "test_certificate"} {
 		elsewhere["http_host."+k] = true
 	}
 	var missing []string

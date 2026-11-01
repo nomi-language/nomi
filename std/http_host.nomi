@@ -453,3 +453,7 @@ pub host fn listen_tls(
 
 /// A client sharing `client`'s options that uses `config` for TLS.
 pub host fn with_tls(client: Client, config: TlsConfig) -> Client
+
+/// A self-signed certificate for 127.0.0.1, ::1 and localhost, and its
+/// key, as PEM text: what `http_testing.with_server` serves TLS with.
+pub host fn test_certificate() -> List<String>

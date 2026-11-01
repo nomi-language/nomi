@@ -1,11 +1,19 @@
 package stdhttp
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"math/big"
+	"net"
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/nomi-language/nomi/rt"
 )
@@ -258,4 +266,39 @@ func tlsErrorParts(err error) []string {
 		return []string{"NotTls", record.Msg}
 	}
 	return []string{"Handshake", err.Error()}
+}
+
+// TestCertificate is `http_host.test_certificate`: a self-signed
+// certificate for 127.0.0.1, ::1 and localhost, valid for a day, and its
+// key, as PEM text: what Go's httptest serves TLS with, made fresh.
+func TestCertificate() *rt.List[string] {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		rt.Trap("tls: " + err.Error())
+	}
+	now := time.Now()
+	tmpl := &x509.Certificate{
+		SerialNumber:          big.NewInt(now.UnixNano()),
+		Subject:               pkix.Name{Organization: []string{"Nomi test server"}},
+		NotBefore:             now.Add(-time.Hour),
+		NotAfter:              now.Add(24 * time.Hour),
+		KeyUsage:              x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign,
+		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		BasicConstraintsValid: true,
+		IsCA:                  true,
+		DNSNames:              []string{"localhost"},
+		IPAddresses:           []net.IP{net.IPv4(127, 0, 0, 1), net.IPv6loopback},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		rt.Trap("tls: " + err.Error())
+	}
+	keyDER, err := x509.MarshalECPrivateKey(key)
+	if err != nil {
+		rt.Trap("tls: " + err.Error())
+	}
+	return listOf([]string{
+		string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})),
+		string(pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER})),
+	})
 }

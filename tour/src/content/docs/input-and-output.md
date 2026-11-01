@@ -285,7 +285,7 @@ cancelled task stops it.
 ## Serving HTTP
 
 A handler is a function from a `Request` to a `Response`.
-[`Router`](/reference/http/#type-router) picks the handler for each request
+[`Router`](/reference/http/#struct-router) picks the handler for each request
 by Go's `ServeMux` patterns: `"GET /users/{id}"` matches a `GET` of
 `/users/7`, and `Request.path_value` reads what `{id}` matched. A request
 no pattern matches gets a 404. Since a handler is a plain function, a test
@@ -337,5 +337,9 @@ fn main() -> Result<Unit, http.Error> {
     Ok(Unit)
 }
 ```
+
+`#Server{address: ":8443", tls: Some(#ServerConfig{certificates: [certificate]})}`
+serves HTTPS instead, with a [`tls.Certificate`](/reference/tls/) loaded
+from PEM files.
 
 [Concurrency](/concurrency/) is next. It runs several tasks at once.

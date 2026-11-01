@@ -6,7 +6,11 @@
 //#
 //# ```nomi
 //# certificate = Certificate.load("cert.pem", "key.pem")?
-//# listener = http.listen(#Server{address: ":8443", tls: Some(#ServerConfig{certificates: [certificate]})})?
+//#
+//# listener = http.listen(#Server{
+//#     address: ":8443",
+//#     tls: Some(#ServerConfig{certificates: [certificate]}),
+//# })?
 //# ```
 //#
 //# A config's defaults are Go's: the system's roots, TLS 1.2 at least, and

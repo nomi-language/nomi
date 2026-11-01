@@ -13,13 +13,17 @@
 //# tested together with no network.
 
 import {
+    bool.Bool.{self, False}
     http
-    http.{Error, Method, Request, Response}
+    http.{Client, ClientOptions, Error, Listener, Method, Request, Response, Server}
     http_host
     iter.Iter
     lists.List
+    maybe.Maybe.{self, None, Some}
     results.Result.{self, Ok}
     strings.String
+    tasks.Task
+    tls.{Certificate, CertificateInfo, ClientConfig, Roots, ServerConfig}
     url.Url
 }
 
@@ -63,4 +67,67 @@ pub fn run<T>(answer: (Request) -> Result<Response, Error>, body: () -> T) -> Ra
 pub fn request(method: Method, target: String) -> Request {
     url = Url.resolve_text(Url`http://example.com/`, target)!
     #Request{method, url}
+}
+
+/// A server `with_server` runs for its body: where it listens, a client
+/// that trusts it, and the certificate it serves TLS with.
+pub struct TestServer {
+    /// `http://127.0.0.1:<port>`, or `https://` when it serves TLS.
+    url: Url
+    /// A client that trusts the server's certificate.
+    client: Client
+    certificate: Maybe<CertificateInfo>
+}
+
+/// Runs `body` while a real server answers on 127.0.0.1 with `handler`,
+/// then shuts it down: Go's `httptest.NewServer`. With `tls`, it serves
+/// HTTPS with a certificate made for it, which `TestServer.client` trusts
+/// (`NewTLSServer`). `server` configures it (`NewUnstartedServer`); its
+/// address is replaced.
+//! import std/http.{Body, Client, Response}
+//! import std/http_testing
+//!
+//! said = http_testing.with_server(fn _ -> #Response{body: Body.Text("hi")}, fn server -> {
+//!     response = Client.get(server.client, server.url)!
+//!     Response.text(response)!
+//! })
+//!
+//! assert said == "hi"
+//
+pub fn with_server<T>(
+    handler: (Request) -> Response,
+    tls: Bool = False,
+    server: Server = #Server{},
+    body: (TestServer) -> T,
+) -> T {
+    #(config, client, info) = if tls {
+        made = http_host.test_certificate()
+
+        #(cert, key) = case made {
+            [c, k] -> #(c, k)
+            _ -> #("", "")
+        }
+
+        certificate = Certificate.from_pem(cert, key)!
+
+        #(
+            Some(#ServerConfig{certificates: [certificate]}),
+            Client.new(#ClientOptions{tls: Some(#ClientConfig{roots: Roots.Pem(cert)})}),
+            Some(Certificate.info(certificate)),
+        )
+    } else {
+        #(None, Client.new(), None)
+    }
+
+    listener = http.listen(#{..server, address: "127.0.0.1:0", tls: config})!
+    scheme = if tls { "https" } else { "http" }
+    url = Url.parse("${scheme}://${Listener.address(listener)}")!
+
+    concurrent {
+        serving = Task.spawn(fn -> http.serve_here(listener, handler))
+        result = body(#TestServer{url, client, certificate: info})
+        Listener.shutdown(listener)
+        Task.await(serving)
+        result
+    }
 }

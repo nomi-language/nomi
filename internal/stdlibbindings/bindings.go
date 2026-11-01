@@ -596,6 +596,7 @@ func RtFuncs() []Binding {
 		{Name: "http_host.listen", Fn: stdhttp.Listen, Class: ClassListen},
 		{Name: "http_host.listen_tls", Fn: stdhttp.ListenTLS, Class: ClassListen},
 		{Name: "http_host.with_tls", Fn: stdhttp.WithTLS},
+		{Name: "http_host.test_certificate", Fn: stdhttp.TestCertificate},
 		{Name: "http_host.certificate_from_pem", Fn: stdhttp.CertificateFromPEM},
 		{Name: "http_host.certificate_load", Fn: stdhttp.CertificateLoad, Class: ClassFiles},
 		{Name: "http_host.certificate_info", Fn: stdhttp.CertificateInfo},
