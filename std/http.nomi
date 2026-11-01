@@ -36,6 +36,7 @@ import {
     maybe.Maybe.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
+    supervisors.Supervisor
     unit.Unit
     url.{Query, Url}
 }
@@ -364,6 +365,11 @@ pub enum Body {
     Form Query
     /// A stream, read once. `with_response`'s response body is one.
     Stream Reader
+    /// A response body a function writes as the client reads it, for
+    /// streaming and server-sent events: what it writes is sent each time
+    /// the writer passes bytes on, at `Writer.flush` or when its buffer
+    /// fills. A server's response only; a request refuses it.
+    Produce (io.Writer) -> Result<Unit, io.Error>
 }
 
 impl Body {
@@ -395,6 +401,7 @@ impl Body {
             .Json(value) -> String.to_bytes(Json.encode(value))
             .Form(query) -> String.to_bytes(Query.encode(query))
             .Stream(_) -> String.to_bytes("")
+            .Produce(_) -> String.to_bytes("")
         }
     }
 }
@@ -574,6 +581,8 @@ pub enum Error {
     ContentLength
     HandlerTimeout
     Body {error: io.Error}
+    /// A server could not listen on `address`.
+    Listen {address: String, reason: String}
     /// The target has no network.
     Unsupported {reason: String}
 }
@@ -621,6 +630,9 @@ impl Error {
             ["Protocol", reason] ->
                 #Error.Protocol{reason}
 
+            ["Listen", address, reason] ->
+                #Error.Listen{address, reason}
+
             _ ->
                 #Error.Protocol{reason: String.join(parts, ": ")}
         }
@@ -644,6 +656,7 @@ impl Display for Error {
             .ContentLength -> "the body's length is not its Content-Length"
             .HandlerTimeout -> "the handler timed out"
             #.Body{error} -> "reading the body: ${error}"
+            #.Listen{address, reason} -> "listening on ${address}: ${reason}"
             #.Unsupported{reason} -> reason
         }
     }
@@ -852,28 +865,12 @@ fn send(
     stream: Bool,
     max_body: Maybe<Int>,
 ) -> Result<http_host.Exchange, Error> {
-    content_type = case request.body {
-        .Text(_) -> Some("text/plain; charset=utf-8")
-        .Json(_) -> Some("application/json")
-        .Form(_) -> Some("application/x-www-form-urlencoded")
-        _ -> None
-    }
-
-    headers = case content_type {
-        Some(t) ->
-            if Headers.has(request.headers, "Content-Type") {
-                request.headers
-            } else {
-                Headers.add(request.headers, "Content-Type", t)
-            }
-
-        None ->
-            request.headers
-    }
+    headers = typed(request.headers, request.body)
 
     #(kind, data, input) = case request.body {
         .Empty -> #(0, String.to_bytes(""), Reader.from_bytes(String.to_bytes("")))
         .Stream(r) -> #(2, String.to_bytes(""), r)
+        .Produce(_) -> return Err(#Error.InvalidRequest{reason: "a request body cannot be Body.Produce"})
         other -> #(1, Body.bytes_of(other), Reader.from_bytes(String.to_bytes("")))
     }
 
@@ -893,6 +890,28 @@ fn send(
         Maybe.with_default(max_body, -1),
     )
     |> Result.map_err(Error.from_parts)
+}
+
+// headers with the Content-Type body implies, unless they set one.
+fn typed(headers: Headers, body: Body) -> Headers {
+    content_type = case body {
+        .Text(_) -> Some("text/plain; charset=utf-8")
+        .Json(_) -> Some("application/json")
+        .Form(_) -> Some("application/x-www-form-urlencoded")
+        _ -> None
+    }
+
+    case content_type {
+        Some(t) ->
+            if Headers.has(headers, "Content-Type") {
+                headers
+            } else {
+                Headers.add(headers, "Content-Type", t)
+            }
+
+        None ->
+            headers
+    }
 }
 
 fn pairs(flat: List<String>) -> List<#(String, String)> {
@@ -922,4 +941,167 @@ fn response_of(exchange: http_host.Exchange, body: Body) -> Response {
         close: http_host.closes(exchange),
         uncompressed: http_host.uncompressed(exchange),
     }
+}
+
+/// How a server listens and answers. A timeout of `None` is none.
+pub struct Server {
+    /// The address to listen on, `host:port`. Port 0 picks a free one,
+    /// which `Listener.address` reports.
+    address: String = ":8080"
+    /// The longest a client may take to send a whole request.
+    read_timeout: Maybe<Duration> = None
+    /// The longest a client may take to send a request's headers.
+    read_header_timeout: Maybe<Duration> = None
+    /// The longest writing a response may take.
+    write_timeout: Maybe<Duration> = None
+    /// The longest a kept-alive connection waits for its next request.
+    idle_timeout: Maybe<Duration> = None
+    /// The largest request header, in bytes; `None` is Go's 1 MB.
+    max_header_bytes: Maybe<Int> = None
+    /// Whether connections are kept open between requests.
+    keep_alives: Bool = True
+    /// A deadline for each request's handler, on its context.
+    request_timeout: Maybe<Duration> = None
+    /// How long `serve` waits for requests in flight when it stops.
+    shutdown_timeout: Duration = Duration.seconds(5)
+}
+
+/// A server listening for requests: `listen` binds it, and `serve` answers
+/// what arrives.
+pub struct Listener {
+    handle: http_host.Listener
+    server: Server
+}
+
+impl Listener {
+    /// The address the server is bound to, with the port it picked when
+    /// its address asked for port 0.
+    pub fn address(listener: Listener) -> String {
+        http_host.address(listener.handle)
+    }
+
+    /// Stops the server as Go's `Server.Shutdown` does: it stops accepting,
+    /// waits up to the server's `shutdown_timeout` for the requests it is
+    /// answering, then closes every connection. A second call does nothing.
+    pub fn shutdown(listener: Listener) -> Unit {
+        http_host.shutdown(listener.handle, Duration.as_nanos(listener.server.shutdown_timeout))
+    }
+}
+
+/// Binds the server's address. The server accepts connections from here
+/// on; `serve` answers the requests they send.
+pub fn listen(server: Server = #Server{}) -> Result<Listener, Error> {
+    handle = http_host.listen(
+        server.address,
+        nanos(server.read_timeout),
+        nanos(server.read_header_timeout),
+        nanos(server.write_timeout),
+        nanos(server.idle_timeout),
+        Maybe.with_default(server.max_header_bytes, 0),
+        server.keep_alives,
+    )
+    |> Result.map_err(Error.from_parts)?
+
+    Ok(#Listener{handle, server})
+}
+
+/// Answers each request `listener` receives with `handler`, each as a task
+/// of `supervisor`, so its `max_running` bounds the requests answered at
+/// once. Returns when the calling task is stopped, as at shutdown, after
+/// shutting the listener down.
+///
+/// A handler runs under the request's context: the context in force here,
+/// with the server's `request_timeout` as a deadline. The app's `Context`
+/// field reads it while the handler runs, and `request.context` holds it.
+/// The handler's task is stopped when the client goes away. A handler that
+/// traps answers a 500. Use a supervisor that does not restart its tasks
+/// (`Restart.Temporary`, the default); a restarted handler answers nothing.
+pub fn serve(listener: Listener, handler: (Request) -> Response, supervisor: Supervisor) -> Unit {
+    defer Listener.shutdown(listener)
+    accept(listener, handler, supervisor)
+}
+
+fn accept(listener: Listener, handler: (Request) -> Response, supervisor: Supervisor) -> Unit {
+    case http_host.next(listener.handle) {
+        Some(incoming) -> {
+            _ = Supervisor.spawn(supervisor, fn -> answer(listener, incoming, handler))
+            accept(listener, handler, supervisor)
+        }
+
+        None ->
+            Unit
+    }
+}
+
+fn answer(listener: Listener, incoming: http_host.Incoming, handler: (Request) -> Response) -> Unit {
+    if http_host.answered_already(incoming) { return Unit }
+    defer http_host.finish(incoming, [])
+    timeout = listener.server.request_timeout |> Maybe.map(Duration.as_nanos) |> Maybe.with_default(-1)
+    http_host.run_request(incoming, timeout, fn context -> respond(incoming, handler(request_of(incoming, context))))
+}
+
+fn request_of(incoming: http_host.Incoming, context: Context) -> Request {
+    #(major, minor) = case http_host.in_protocol(incoming) {
+        [a, b] -> #(a, b)
+        _ -> #(1, 1)
+    }
+
+    length = http_host.in_content_length(incoming)
+
+    #Request{
+        method: Method.parse(http_host.in_method(incoming)),
+        url: Url.parse(http_host.in_url(incoming))!,
+        headers: Headers(pairs(http_host.in_headers(incoming))),
+        body: Body.Stream(http_host.in_body(incoming)),
+        host: Some(http_host.in_host(incoming)),
+        content_length: if length < 0 { None } else { Some(length) },
+        transfer_encoding: http_host.in_transfer_encoding(incoming),
+        close: http_host.in_close(incoming),
+        protocol: #Protocol{major, minor},
+        remote_address: http_host.in_remote(incoming),
+        request_uri: http_host.in_target(incoming),
+        context,
+    }
+}
+
+fn respond(incoming: http_host.Incoming, response: Response) -> Unit {
+    status = Status.code(response.status)
+    headers = flat(typed(response.headers, response.body))
+    empty = String.to_bytes("")
+
+    case response.body {
+        .Produce(produce) -> {
+            Headers(trailers) = response.trailers
+            names = trailers |> Iter.map(fn #(k, _) -> k) |> Iter.to_list()
+            writer = http_host.produce(incoming, status, headers, names)
+            _ = produce(writer)
+            _ = io.Writer.close(writer)
+            http_host.finish(incoming, flat(response.trailers))
+        }
+
+        .Empty -> {
+            _ = http_host.respond(incoming, status, headers, flat(response.trailers), 0, empty, Reader.from_bytes(empty), length_of(response))
+        }
+
+        .Stream(r) -> {
+            _ = http_host.respond(incoming, status, headers, flat(response.trailers), 2, empty, r, length_of(response))
+        }
+
+        other -> {
+            _ = http_host.respond(
+                incoming,
+                status,
+                headers,
+                flat(response.trailers),
+                1,
+                Body.bytes_of(other),
+                Reader.from_bytes(empty),
+                length_of(response),
+            )
+        }
+    }
+}
+
+fn length_of(response: Response) -> Int {
+    Maybe.with_default(response.content_length, -1)
 }

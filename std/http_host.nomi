@@ -12,7 +12,9 @@ import {
     maybe.Maybe.{self, None, Some}
     results.Result
     strings.String
+    io.Writer
     unit.Unit
+    context.Context
 }
 
 /// A client: Go's `http.Client` with its connection pool.
@@ -91,6 +93,86 @@ pub host fn canonical_key(name: String) -> String
 
 /// Go's `StatusText`: "" for a code it does not name.
 pub host fn status_text(code: Int) -> String
+
+/// A server listening for requests.
+pub host type Listener
+
+/// One request a server received, waiting for its response.
+pub host type Incoming
+
+/// Binds `address` and starts serving. A duration is in nanoseconds and 0
+/// is Go's default (none); `max_header_bytes` 0 is Go's default. An `Err`
+/// is an `http.Error` variant's name and its fields.
+pub host fn listen(
+    address: String,
+    read_timeout: Int,
+    read_header_timeout: Int,
+    write_timeout: Int,
+    idle_timeout: Int,
+    max_header_bytes: Int,
+    keep_alives: Bool,
+) -> Result<Listener, List<String>>
+
+/// The address the listener is bound to.
+pub host fn address(listener: Listener) -> String
+
+/// The next request, or `None` once the server has shut down or the task
+/// is stopped.
+pub host fn next(listener: Listener) -> Maybe<Incoming>
+
+/// Go's `Server.Shutdown`, waiting up to `timeout` nanoseconds.
+pub host fn shutdown(listener: Listener, timeout: Int) -> Unit
+
+pub host fn in_method(incoming: Incoming) -> String
+pub host fn in_url(incoming: Incoming) -> String
+pub host fn in_host(incoming: Incoming) -> String
+pub host fn in_remote(incoming: Incoming) -> String
+pub host fn in_target(incoming: Incoming) -> String
+pub host fn in_protocol(incoming: Incoming) -> List<Int>
+pub host fn in_headers(incoming: Incoming) -> List<String>
+pub host fn in_trailers(incoming: Incoming) -> List<String>
+pub host fn in_content_length(incoming: Incoming) -> Int
+pub host fn in_transfer_encoding(incoming: Incoming) -> List<String>
+pub host fn in_close(incoming: Incoming) -> Bool
+pub host fn in_body(incoming: Incoming) -> Reader
+
+/// Writes the whole response. `headers` and `trailers` alternate name and
+/// value; `body_kind` is 0 for none, 1 for `data`, 2 for `input`; a
+/// negative `content_length` is unknown.
+pub host fn respond(
+    incoming: Incoming,
+    status: Int,
+    headers: List<String>,
+    trailers: List<String>,
+    body_kind: Int,
+    data: Bytes,
+    input: Reader,
+    content_length: Int,
+) -> Result<Unit, List<String>>
+
+/// Writes the status and headers, announcing the trailers named, and
+/// answers a writer over the body that sends what it passes on at once.
+pub host fn produce(incoming: Incoming, status: Int, headers: List<String>, trailer_names: List<String>) -> Writer
+
+/// The program has answered: sets the trailers, and answers a 500 when
+/// nothing was written.
+pub host fn finish(incoming: Incoming, trailers: List<String>) -> Unit
+
+/// Whether `finish` has run.
+pub host fn answered_already(incoming: Incoming) -> Bool
+
+/// Go's `DetectContentType`.
+pub host fn detect_content_type(data: Bytes) -> String
+
+/// Runs `body` as the handler of `incoming`, giving it the request's
+/// context: the context in force, with a deadline `timeout` nanoseconds
+/// away when `timeout` is not negative. The app's `Context` field reads it
+/// while `body` runs, and the task stops when the client goes away.
+pub fn run_request<T>(incoming: Incoming, timeout: Int, body: (Context) -> T) -> T {
+    request_on(incoming, timeout, body, fn v -> v)
+}
+
+host fn request_on<T, R>(incoming: Incoming, timeout: Int, body: (Context) -> T, finish: (T) -> R) -> R
 
 /// Runs `body` with `answer` answering every request std/http sends in it,
 /// and in the tasks it starts.

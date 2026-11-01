@@ -163,3 +163,58 @@ fn main() -> Result<Unit, io.Error> {
 		}
 	}
 }
+
+// A WebAssembly module cannot serve: a build for js/wasm or wasip1 refuses
+// a program that listens, while a js/wasm build of a program that only sends
+// requests is allowed, since the browser's fetch answers them.
+func TestCheckTarget_WebAssemblyRefusesAServerAndKeepsTheClient(t *testing.T) {
+	load := func(src string) *vmhost.Program {
+		t.Helper()
+		path := filepath.Join(t.TempDir(), "build.nomi")
+		if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		p, err := vmhost.Load(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	server := load(`import std/http
+
+fn main() -> Result<Unit, http.Error> {
+    listener = http.listen()?
+    dbg listener.server.address
+    Ok(Unit)
+}
+`)
+	client := load(`import {
+    std/http
+    std/url.Url
+}
+
+fn main() -> Result<Unit, http.Error> {
+    _ = http.get(Url.parse("https://example.com")!)?
+    Ok(Unit)
+}
+`)
+	if refused := client.CheckTarget("nomi build --target js/wasm", "js", "wasm", false, nil); refused != nil {
+		t.Fatalf("js/wasm refuses a program that only sends requests:\n%s", refused.Error())
+	}
+	for _, target := range [][2]string{{"js", "wasm"}, {"wasip1", "wasm"}} {
+		command := "nomi build --target " + target[0] + "/" + target[1]
+		refused := server.CheckTarget(command, target[0], target[1], false, nil)
+		if refused == nil {
+			t.Fatalf("%s builds a program that listens", command)
+		}
+		var report strings.Builder
+		refused.Write(&report)
+		if !strings.Contains(report.String(), "this program serves network requests") ||
+			!strings.Contains(report.String(), "`http.listen` calls `http_host.listen`") {
+			t.Errorf("%s: report:\n%s", command, report.String())
+		}
+	}
+	if refused := server.CheckTarget("nomi build --target linux/amd64", "linux", "amd64", false, nil); refused != nil {
+		t.Fatalf("linux/amd64 can serve, and the build is refused:\n%s", refused.Error())
+	}
+}

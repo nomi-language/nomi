@@ -132,6 +132,10 @@ const ClassProcesses = "processes"
 // network as a client: a browser has it through fetch, and wasip1 does not.
 const ClassNetwork = "network"
 
+// ClassListen is the capability class of a function that accepts network
+// connections, as a server does. A js/wasm or wasip1 module lacks it.
+const ClassListen = "listen"
+
 // Classes is the capability class of every host function that has one, by
 // its key.
 func Classes() map[string]string {
@@ -589,6 +593,27 @@ func RtFuncs() []Binding {
 		{Name: "http_host.final_url", Fn: stdhttp.FinalURL},
 		{Name: "http_host.canonical_key", Fn: stdhttp.CanonicalKey},
 		{Name: "http_host.status_text", Fn: stdhttp.StatusText},
+		{Name: "http_host.listen", Fn: stdhttp.Listen, Class: ClassListen},
+		{Name: "http_host.address", Fn: stdhttp.Address},
+		{Name: "http_host.next", Fn: stdhttp.Next},
+		{Name: "http_host.shutdown", Fn: stdhttp.Shutdown},
+		{Name: "http_host.in_method", Fn: stdhttp.InMethod},
+		{Name: "http_host.in_url", Fn: stdhttp.InURL},
+		{Name: "http_host.in_host", Fn: stdhttp.InHost},
+		{Name: "http_host.in_remote", Fn: stdhttp.InRemote},
+		{Name: "http_host.in_target", Fn: stdhttp.InTarget},
+		{Name: "http_host.in_protocol", Fn: stdhttp.InProtocol},
+		{Name: "http_host.in_headers", Fn: stdhttp.InHeaders},
+		{Name: "http_host.in_trailers", Fn: stdhttp.InTrailers},
+		{Name: "http_host.in_content_length", Fn: stdhttp.InContentLength},
+		{Name: "http_host.in_transfer_encoding", Fn: stdhttp.InTransferEncoding},
+		{Name: "http_host.in_close", Fn: stdhttp.InClose},
+		{Name: "http_host.in_body", Fn: stdhttp.InBody},
+		{Name: "http_host.respond", Fn: stdhttp.Respond},
+		{Name: "http_host.produce", Fn: stdhttp.Produce},
+		{Name: "http_host.finish", Fn: stdhttp.Finish},
+		{Name: "http_host.answered_already", Fn: stdhttp.Answered},
+		{Name: "http_host.detect_content_type", Fn: stdhttp.DetectContentType},
 		{Name: "process_host.start", Fn: stdprocess.Start, Class: ClassProcesses},
 		{Name: "process_host.child_stdin", Fn: stdprocess.Stdin},
 		{Name: "process_host.child_stdout", Fn: stdprocess.Stdout},

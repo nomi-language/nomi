@@ -107,3 +107,28 @@ func (bl *irScalarBuilder) recordedOn(t *ast.Call, key string) (ir.Temp, kind, b
 	}
 	return bl.concHostEmit(t, key, funcResult(found), args.temps...)
 }
+
+// requestOn lowers std/http_host's private `request_on(incoming, timeout,
+// body, finish)`, the one call `http_host.run_request` makes, as a crossing
+// the VM answers (internal/vm/network.go): body takes the request's context
+// and runs on a frame under it, and finish takes its value on the caller's
+// frame.
+func (bl *irScalarBuilder) requestOn(t *ast.Call, key string) (ir.Temp, kind, bool, bool) {
+	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
+	if namedArgNode(t.Args) != nil || len(t.Args) != 4 {
+		return no()
+	}
+	args := bl.irQualLowerArgs(t)
+	if !args.ok {
+		return no()
+	}
+	body, finish := args.kinds[2], args.kinds[3]
+	if body.tag != tagFunc || body.comp == nil || len(funcParams(body)) != 1 {
+		return no()
+	}
+	if finish.tag != tagFunc || finish.comp == nil || len(funcParams(finish)) != 1 ||
+		funcParams(finish)[0] != funcResult(body) {
+		return no()
+	}
+	return bl.concHostEmit(t, key, funcResult(finish), args.temps...)
+}

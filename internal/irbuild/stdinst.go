@@ -948,6 +948,10 @@ func (bl *irScalarBuilder) stdGenericSiblingCall(t *ast.Call, name string) (ir.T
 		v, k, mobile, ok := bl.runOnFiles(t, "http_host.run_on")
 		return v, k, mobile, ok, true
 	}
+	if g.stdModule == "http_host" && name == "request_on" {
+		v, k, mobile, ok := bl.requestOn(t, "http_host.request_on")
+		return v, k, mobile, ok, true
+	}
 	if g.stdModule == "http_host" && name == "answer_on" {
 		v, k, mobile, ok := bl.answerOn(t, "http_host.answer_on")
 		return v, k, mobile, ok, true

@@ -340,6 +340,8 @@ var stdHostSpecs = []stdHostSpec{
 	// answered: rt's structs over what internal/stdhttp builds (rt/network.go).
 	{origin: "std/http_host", nomi: "Client", goType: reflect.TypeFor[rt.HTTPClient]()},
 	{origin: "std/http_host", nomi: "Exchange", goType: reflect.TypeFor[rt.HTTPExchange]()},
+	{origin: "std/http_host", nomi: "Listener", goType: reflect.TypeFor[rt.HTTPListener]()},
+	{origin: "std/http_host", nomi: "Incoming", goType: reflect.TypeFor[rt.HTTPIncoming]()},
 	{origin: "std/process_host", nomi: "Fake", goType: reflect.TypeFor[rt.ProcessFake]()},
 }
 

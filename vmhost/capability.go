@@ -37,6 +37,9 @@ const ClassProcesses = stdlibbindings.ClassProcesses
 // client.
 const ClassNetwork = stdlibbindings.ClassNetwork
 
+// ClassListen is the class of a function that accepts network connections.
+const ClassListen = stdlibbindings.ClassListen
+
 // TargetLacks is the capability classes a build for goos/goarch cannot
 // provide, sorted: a WebAssembly module, for the browser or for WASI,
 // cannot start a process.
@@ -49,8 +52,8 @@ func TargetLacks(goos, goarch string) []string {
 
 // targetLacks is each real target that lacks a class, with the classes.
 var targetLacks = map[string][]string{
-	"js/wasm":     {ClassProcesses},
-	"wasip1/wasm": {ClassProcesses, ClassNetwork},
+	"js/wasm":     {ClassListen, ClassProcesses},
+	"wasip1/wasm": {ClassListen, ClassNetwork, ClassProcesses},
 }
 
 // testTargets are targets only tests build for, each with the classes it
@@ -223,6 +226,10 @@ func classDoing(class string) string {
 		return "reads or writes files"
 	case ClassProcesses:
 		return "starts programs"
+	case ClassNetwork:
+		return "sends network requests"
+	case ClassListen:
+		return "serves network requests"
 	}
 	return "uses " + class
 }

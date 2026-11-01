@@ -523,6 +523,7 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		networkFakeKey:     networkFakeHost,
 		networkAnswerKey:   networkAnswerHost,
 		networkRecordedKey: networkRecordedHost,
+		networkRequestKey:  networkRequestHost,
 		// `dbg` is `rt.DbgText(w, line, expr, rendered)`: rt's layout and
 		// colour rule, called rather than transcribed. See dbg.go in this
 		// package for the two facts that are this consumer's own: which
