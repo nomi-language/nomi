@@ -8,6 +8,7 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
+	"errors"
 	"math/big"
 	"net"
 	"os"
@@ -38,12 +39,32 @@ func certificateOf(c rt.TLSCertificate) *certificate {
 	return x
 }
 
-func configOf(c rt.TLSConfig) *tls.Config {
-	x, ok := c.Value().(*tls.Config)
+// tlsConf is what std/http_host's `TlsConfig` wraps: Go's configuration,
+// and the broker its hooks (certificate_for, verify, key_log) run through.
+// The listener, client or handshake that uses the configuration sets b to
+// the broker it serves while Go works.
+type tlsConf struct {
+	c *tls.Config
+	b *broker
+}
+
+func confOf(c rt.TLSConfig) *tlsConf {
+	x, ok := c.Value().(*tlsConf)
 	if !ok {
 		rt.Trap("tls: a TlsConfig holds no configuration")
 	}
 	return x
+}
+
+func configOf(c rt.TLSConfig) *tls.Config { return confOf(c).c }
+
+// hook runs f through the configuration's broker, waiting for it until
+// stop closes; false when no task serves the broker.
+func (t *tlsConf) hook(stop <-chan struct{}, f func(*rt.Frame)) bool {
+	if t.b == nil {
+		return false
+	}
+	return t.b.call(stop, f)
 }
 
 func newCertificate(c tls.Certificate, err error) rt.Result[rt.TLSCertificate, *rt.List[string]] {
@@ -178,7 +199,10 @@ func roots(kind int64, pem string, files *rt.List[string]) (*x509.CertPool, []st
 func TLSConfig(server bool, rootsKind int64, rootsPEM string, rootsFiles *rt.List[string], serverName string,
 	insecure bool, nextProtos *rt.List[string], minVersion, maxVersion int64, ciphers *rt.List[int64],
 	hasCiphers bool, curves *rt.List[string], hasCurves bool, sessionTickets bool, sessionCache int64,
-	renegotiation, clientAuth int64) rt.Result[rt.TLSConfig, *rt.List[string]] {
+	renegotiation, clientAuth int64,
+	certificateFor func(*rt.Frame, rt.HTTPHandle) rt.Maybe[rt.TLSCertificate], hasCertificateFor bool,
+	verify func(*rt.Frame, *rt.List[*rt.List[string]]) string, hasVerify bool,
+	keyLog rt.Writer, hasKeyLog bool) rt.Result[rt.TLSConfig, *rt.List[string]] {
 	pool, fail := roots(rootsKind, rootsPEM, rootsFiles)
 	if fail != nil {
 		return rt.Err[rt.TLSConfig](listOf(fail))
@@ -213,7 +237,124 @@ func TLSConfig(server bool, rootsKind int64, rootsPEM string, rootsFiles *rt.Lis
 	if sessionCache > 0 {
 		c.ClientSessionCache = tls.NewLRUClientSessionCache(int(sessionCache))
 	}
-	return rt.Ok[rt.TLSConfig, *rt.List[string]](rt.NewTLSConfig(c))
+	conf := &tlsConf{c: c}
+	if hasCertificateFor {
+		c.GetCertificate = func(hello *tls.ClientHelloInfo) (*tls.Certificate, error) {
+			var chosen *tls.Certificate
+			ran := conf.hook(hello.Context().Done(), func(fr *rt.Frame) {
+				if m := certificateFor(fr, rt.NewHTTPHandle(hello)); m.Tag == rt.TagSome {
+					cert := certificateOf(m.Some).c
+					chosen = &cert
+				}
+			})
+			if !ran {
+				return nil, errors.New("tls: no task ran certificate_for")
+			}
+			return chosen, nil
+		}
+	}
+	if hasVerify {
+		c.VerifyConnection = func(s tls.ConnectionState) error {
+			reason := ""
+			if !conf.hook(nil, func(fr *rt.Frame) { reason = verify(fr, stateParts(s)) }) {
+				return errors.New("tls: no task ran verify")
+			}
+			if reason != "" {
+				return errors.New(reason)
+			}
+			return nil
+		}
+	}
+	if hasKeyLog {
+		c.KeyLogWriter = keyLogWriter{conf: conf, w: keyLog}
+	}
+	return rt.Ok[rt.TLSConfig, *rt.List[string]](rt.NewTLSConfig(conf))
+}
+
+// keyLogWriter hands Go's key log lines to the program's Writer through
+// the configuration's broker.
+type keyLogWriter struct {
+	conf *tlsConf
+	w    rt.Writer
+}
+
+func (k keyLogWriter) Write(p []byte) (int, error) {
+	if k.conf.b == nil {
+		return len(p), nil
+	}
+	line := rt.Bytes(append([]byte(nil), p...))
+	k.conf.b.post(func(fr *rt.Frame) {
+		_ = rt.WriterWrite(fr, k.w, line)
+		_ = rt.WriterFlush(fr, k.w)
+	})
+	return len(p), nil
+}
+
+// stateParts is a connection state for std/tls's ConnectionState: the
+// version, handshake_complete, resumed, cipher suite, curve, protocol and
+// server name; the local certificate's info (empty for none); the peer's
+// certificates, each certInfo joined by newlines; then each verified chain
+// the same way.
+func stateParts(s tls.ConnectionState) *rt.List[*rt.List[string]] {
+	head := []string{strconv.FormatInt(versionNumber(s.Version), 10), strconv.FormatBool(s.HandshakeComplete),
+		strconv.FormatBool(s.DidResume), strconv.Itoa(int(s.CipherSuite)), curveName(s.CurveID), s.NegotiatedProtocol, s.ServerName}
+	var local []string
+	if len(s.LocalCertificate) > 0 {
+		if x, err := x509.ParseCertificate(s.LocalCertificate[0]); err == nil {
+			local = certInfo(x)
+		}
+	}
+	joined := func(xs []*x509.Certificate) []string {
+		out := []string{}
+		for _, x := range xs {
+			out = append(out, strings.Join(certInfo(x), "\n"))
+		}
+		return out
+	}
+	parts := []*rt.List[string]{listOf(head), listOf(local), listOf(joined(s.PeerCertificates))}
+	for _, chain := range s.VerifiedChains {
+		parts = append(parts, listOf(joined(chain)))
+	}
+	var out *rt.List[*rt.List[string]]
+	for i := len(parts) - 1; i >= 0; i-- {
+		out = rt.Cons(parts[i], out)
+	}
+	return out
+}
+
+func helloOf(h rt.HTTPHandle) *tls.ClientHelloInfo {
+	x, ok := h.Value().(*tls.ClientHelloInfo)
+	if !ok {
+		rt.Trap("tls: a ClientHello holds no hello")
+	}
+	return x
+}
+
+// HelloParts is `http_host.hello_parts`: a ClientHello's server name, the
+// protocols it offers, its versions (10 to 13) and its cipher suite IDs.
+func HelloParts(h rt.HTTPHandle) *rt.List[*rt.List[string]] {
+	x := helloOf(h)
+	var versions, suites []string
+	for _, v := range x.SupportedVersions {
+		if n := versionNumber(v); n != 0 {
+			versions = append(versions, strconv.FormatInt(n, 10))
+		}
+	}
+	for _, c := range x.CipherSuites {
+		suites = append(suites, strconv.Itoa(int(c)))
+	}
+	return rt.Cons(listOf([]string{x.ServerName}), rt.Cons(listOf(x.SupportedProtos),
+		rt.Cons(listOf(versions), rt.Cons(listOf(suites), (*rt.List[*rt.List[string]])(nil)))))
+}
+
+// HelloSupports is `http_host.hello_supports`: "" when the client can use
+// cert, as Go's SupportsCertificate finds, else why not.
+func HelloSupports(h rt.HTTPHandle, cert rt.TLSCertificate) string {
+	c := certificateOf(cert).c
+	if err := helloOf(h).SupportsCertificate(&c); err != nil {
+		return err.Error()
+	}
+	return ""
 }
 
 // TLSWithCertificate is `http_host.tls_with_certificate`: adds cert to the

@@ -155,7 +155,7 @@ func ListenWith(fr *rt.Frame, address string, kaEnabled bool, kaIdle, kaInterval
 	if err != nil {
 		return rt.Err[rt.NetListener](netErr("listen", address, err))
 	}
-	return rt.Ok[rt.NetListener, *rt.List[string]](rt.NewNetListener(serveListener(ln)))
+	return rt.Ok[rt.NetListener, *rt.List[string]](rt.NewNetListener(&listenerView{netListener: serveListener(ln)}))
 }
 
 func tcpOf(c rt.NetConn) *net.TCPConn {
@@ -317,8 +317,17 @@ func TLSDial(fr *rt.Frame, address string, timeout, keepAlive int64, local strin
 		return rt.Err[rt.NetConn](listOf(fail))
 	}
 	ctx := frameContext(fr)
-	td := &tls.Dialer{NetDialer: d, Config: configOf(cfg)}
-	c, err := td.DialContext(ctx, "tcp", address)
+	conf := confOf(cfg)
+	conf.b = newBroker()
+	td := &tls.Dialer{NetDialer: d, Config: conf.c}
+	var c net.Conn
+	var err error
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		c, err = td.DialContext(ctx, "tcp", address)
+	}()
+	conf.b.wait(fr, done)
 	if err != nil {
 		return rt.Err[rt.NetConn](netErr("dial", address, err))
 	}
@@ -328,17 +337,31 @@ func TLSDial(fr *rt.Frame, address string, timeout, keepAlive int64, local strin
 // TLSClient is `http_host.tls_client`: a TLS client over an open connection
 // (STARTTLS), its handshake finished before it answers.
 func TLSClient(fr *rt.Frame, c rt.NetConn, cfg rt.TLSConfig) rt.Result[rt.NetConn, *rt.List[string]] {
-	return handshake(fr, tls.Client(connOf(c).c, configOf(cfg)))
+	conf := confOf(cfg)
+	return handshake(fr, conf, tls.Client(connOf(c).c, conf.c))
 }
 
 // TLSServer is `http_host.tls_server`: the server side of TLSClient.
 func TLSServer(fr *rt.Frame, c rt.NetConn, cfg rt.TLSConfig) rt.Result[rt.NetConn, *rt.List[string]] {
-	return handshake(fr, tls.Server(connOf(c).c, configOf(cfg)))
+	conf := confOf(cfg)
+	return handshake(fr, conf, tls.Server(connOf(c).c, conf.c))
 }
 
-func handshake(fr *rt.Frame, t *tls.Conn) rt.Result[rt.NetConn, *rt.List[string]] {
+// handshake runs t's handshake while the calling task serves the
+// configuration's hooks.
+func handshake(fr *rt.Frame, conf *tlsConf, t *tls.Conn) rt.Result[rt.NetConn, *rt.List[string]] {
 	ctx := frameContext(fr)
-	if err := t.HandshakeContext(ctx); err != nil {
+	if conf.b == nil {
+		conf.b = newBroker()
+	}
+	var err error
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		err = t.HandshakeContext(ctx)
+	}()
+	conf.b.wait(fr, done)
+	if err != nil {
 		return rt.Err[rt.NetConn](listOf(tlsErrorParts(err)))
 	}
 	return rt.Ok[rt.NetConn, *rt.List[string]](newConn(ctx, t))
@@ -396,40 +419,14 @@ func ConnDeadline(c rt.NetConn, which, at int64) rt.Unit {
 	return rt.Unit{}
 }
 
-// TLSState is `http_host.tls_state`: a TLS connection's version (10 to 13),
-// whether its handshake is complete, whether it resumed, its cipher suite's
-// ID, its curve's name, the negotiated protocol and the server name; None
-// for a connection that is not TLS.
-func TLSState(c rt.NetConn) rt.Maybe[*rt.List[string]] {
+// TLSStateParts is `http_host.tls_state_parts`: a TLS connection's state
+// as stateParts lists it, or None for a connection that is not TLS.
+func TLSStateParts(c rt.NetConn) rt.Maybe[*rt.List[*rt.List[string]]] {
 	t, ok := connOf(c).c.(*tls.Conn)
 	if !ok {
-		return rt.None[*rt.List[string]]()
+		return rt.None[*rt.List[*rt.List[string]]]()
 	}
-	s := t.ConnectionState()
-	return rt.Some(listOf([]string{strconv.FormatInt(versionNumber(s.Version), 10), strconv.FormatBool(s.HandshakeComplete),
-		strconv.FormatBool(s.DidResume), strconv.Itoa(int(s.CipherSuite)), curveName(s.CurveID), s.NegotiatedProtocol, s.ServerName}))
-}
-
-// TLSPeerCertificates is `http_host.tls_peer_certificates`.
-func TLSPeerCertificates(c rt.NetConn) *rt.List[*rt.List[string]] {
-	if t, ok := connOf(c).c.(*tls.Conn); ok {
-		return certInfos(t.ConnectionState().PeerCertificates)
-	}
-	return nil
-}
-
-// TLSVerifiedChains is `http_host.tls_verified_chains`.
-func TLSVerifiedChains(c rt.NetConn) *rt.List[*rt.List[*rt.List[string]]] {
-	t, ok := connOf(c).c.(*tls.Conn)
-	if !ok {
-		return nil
-	}
-	chains := t.ConnectionState().VerifiedChains
-	var out *rt.List[*rt.List[*rt.List[string]]]
-	for i := len(chains) - 1; i >= 0; i-- {
-		out = rt.Cons(certInfos(chains[i]), out)
-	}
-	return out
+	return rt.Some(stateParts(t.ConnectionState()))
 }
 
 // TLSVerifyHostname is `http_host.tls_verify_hostname`: Go's
@@ -459,8 +456,17 @@ type netListener struct {
 	deadline time.Time
 }
 
-func netListenerOf(l rt.NetListener) *netListener {
-	x, ok := l.Value().(*netListener)
+// listenerView is what a TcpListener value holds: the listener, and the
+// TLS configuration its accepted connections take when it is a TLS one.
+type listenerView struct {
+	*netListener
+	tls *tlsConf
+}
+
+func netListenerOf(l rt.NetListener) *netListener { return viewOf(l).netListener }
+
+func viewOf(l rt.NetListener) *listenerView {
+	x, ok := l.Value().(*listenerView)
 	if !ok {
 		rt.Trap("net: a TcpListener holds no listener")
 	}
@@ -470,10 +476,10 @@ func netListenerOf(l rt.NetListener) *netListener {
 // TLSListen is `http_host.tls_listen`: NetListen, its connections TLS
 // servers with cfg.
 func TLSListen(address string, cfg rt.TLSConfig) rt.Result[rt.NetListener, *rt.List[string]] {
-	return startListener(address, configOf(cfg))
+	return startListener(address, confOf(cfg))
 }
 
-func startListener(address string, cfg *tls.Config) rt.Result[rt.NetListener, *rt.List[string]] {
+func startListener(address string, cfg *tlsConf) rt.Result[rt.NetListener, *rt.List[string]] {
 	if err := noSockets(); err != nil {
 		return rt.Err[rt.NetListener](netErr("listen", address, err))
 	}
@@ -481,10 +487,14 @@ func startListener(address string, cfg *tls.Config) rt.Result[rt.NetListener, *r
 	if err != nil {
 		return rt.Err[rt.NetListener](netErr("listen", address, err))
 	}
-	if cfg != nil {
-		ln = tls.NewListener(ln, cfg)
-	}
-	return rt.Ok[rt.NetListener, *rt.List[string]](rt.NewNetListener(serveListener(ln)))
+	return rt.Ok[rt.NetListener, *rt.List[string]](rt.NewNetListener(&listenerView{netListener: serveListener(ln), tls: cfg}))
+}
+
+// TLSWrapListener is `http_host.tls_wrap_listener`: the listener's
+// connections as TLS servers with cfg, as Go's tls.NewListener makes them.
+// It shares the listener: closing either closes both.
+func TLSWrapListener(l rt.NetListener, cfg rt.TLSConfig) rt.NetListener {
+	return rt.NewNetListener(&listenerView{netListener: netListenerOf(l), tls: confOf(cfg)})
 }
 
 // serveListener starts accepting ln's connections into a netListener.
@@ -522,10 +532,23 @@ func NetListenerAddress(l rt.NetListener) string { return netListenerOf(l).ln.Ad
 // NetAccept is `http_host.net_accept`: the next connection, Err Closed once
 // the listener is closed, or once the calling task is stopped.
 func NetAccept(fr *rt.Frame, l rt.NetListener) rt.Result[rt.NetConn, *rt.List[string]] {
-	x := netListenerOf(l)
+	v := viewOf(l)
+	x := v.netListener
 	ctx := frameContext(fr)
 	select {
 	case c := <-x.conns:
+		if v.tls != nil {
+			// The handshake runs here, so the configuration's hooks run on
+			// the accepting task; a failed one closes the connection, and
+			// the accept waits for the next.
+			t := tls.Server(c, v.tls.c)
+			r := handshake(fr, v.tls, t)
+			if r.Tag != rt.TagOk {
+				_ = c.Close()
+				return NetAccept(fr, l)
+			}
+			return r
+		}
 		return rt.Ok[rt.NetConn, *rt.List[string]](newConn(context.Background(), c))
 	case <-x.closed:
 	case <-ctx.Done():
@@ -576,7 +599,10 @@ func WithTLS(c rt.HTTPClient, cfg rt.TLSConfig) rt.HTTPClient {
 		rt.Trap("http: the client has no transport to configure")
 	}
 	tr = tr.Clone()
-	tr.TLSClientConfig = configOf(cfg)
+	conf := confOf(cfg)
+	b := clientOf(c).b
+	conf.b = b
+	tr.TLSClientConfig = conf.c
 	cl.Transport = tr
-	return rt.NewHTTPClient(&client{c: &cl})
+	return rt.NewHTTPClient(&client{c: &cl, b: b})
 }

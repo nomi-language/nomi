@@ -72,6 +72,17 @@ func NewHTTPJar(v any) HTTPJar { return HTTPJar{v: v} }
 // Value is what the value wraps.
 func (j HTTPJar) Value() any { return j.v }
 
+// HTTPHandle is std/http_host's `Handle`: one of the Go values std/http
+// keeps for a program, such as a TLS ClientHello, a request tracer or a
+// streaming multipart reader, behind a std struct of its own.
+type HTTPHandle struct{ v any }
+
+// NewHTTPHandle wraps v as a value.
+func NewHTTPHandle(v any) HTTPHandle { return HTTPHandle{v: v} }
+
+// Value is what the value wraps.
+func (h HTTPHandle) Value() any { return h.v }
+
 // HTTPMux is std/http_host's `Mux`: the Go ServeMux a Router matches with.
 type HTTPMux struct{ v any }
 

@@ -477,6 +477,11 @@ impl Listener {
     pub fn of_handle(handle: http_host.TcpListener) -> Listener {
         Listener{handle}
     }
+
+    /// For std/tls: the handle a listener holds.
+    pub fn handle_of(listener: Listener) -> http_host.TcpListener {
+        listener.handle
+    }
 }
 
 /// Binds `address`, `host:port`; port 0 picks a free one.

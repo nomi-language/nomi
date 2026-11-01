@@ -671,10 +671,18 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	for _, k := range []string{"listen_tls", "with_tls", "certificate_from_pem", "certificate_load", "certificate_info",
 		"tls_config", "tls_with_certificate", "cipher_suites", "cipher_suite_name", "dial_with", "tls_dial", "tls_client",
 		"tls_server", "conn_reader", "conn_writer", "conn_close", "conn_close_write", "conn_local", "conn_remote",
-		"conn_deadline", "tls_state", "tls_peer_certificates", "tls_verified_chains", "tls_verify_hostname",
+		"conn_deadline", "tls_state_parts", "tls_verify_hostname",
 		"net_listen_with", "tls_listen", "net_listener_address", "net_accept", "net_listener_close",
 		"net_listener_deadline", "conn_close_read", "conn_no_delay", "conn_linger", "conn_keep_alive",
 		"conn_multipath", "pipe", "split_host_port", "join_host_port", "lookup", "test_certificate"} {
+		elsewhere["http_host."+k] = true
+	}
+	// The hooks Go calls into a program, the TLS state a request or
+	// response carries, upgrades and the tracer need a server, a handshake
+	// or a request in flight; TestHooks_RunOnTheWaitingTask runs each
+	// through a Nomi program on 127.0.0.1.
+	for _, k := range []string{"hello_parts", "hello_supports", "tls_wrap_listener", "in_local", "in_tls",
+		"extend_read_deadline", "upgrade", "exchange_tls", "new_tracer", "tracer_events"} {
 		elsewhere["http_host."+k] = true
 	}
 	var missing []string

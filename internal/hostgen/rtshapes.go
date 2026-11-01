@@ -53,6 +53,7 @@ var rtHeld = map[string]string{
 	"http_host.Mux":          TypeKey(ReflectType(reflect.TypeFor[rt.HTTPMux]())),
 	"http_host.Jar":          TypeKey(ReflectType(reflect.TypeFor[rt.HTTPJar]())),
 	"process_host.Fake":      TypeKey(ReflectType(reflect.TypeFor[rt.ProcessFake]())),
+	"http_host.Handle":       TypeKey(ReflectType(reflect.TypeFor[rt.HTTPHandle]())),
 }
 
 // rtGenericBase is the generic type an rt instantiation instantiates, or "".

@@ -660,6 +660,17 @@ pub struct Request {
     pattern: Maybe<String> = None
     path_values: Map<String, String> = %{}
     context: Context = Context.root()
+    /// The server address the request came in on.
+    local_address: String = ""
+    /// What the TLS handshake of the connection agreed on; `None` over
+    /// plain HTTP.
+    tls: Maybe<tls.ConnectionState> = None
+    /// Records what happens while the client sends this request
+    /// (`Tracer.events`).
+    trace: Maybe<Tracer> = None
+    /// The server's hold on a request it received, for
+    /// `Request.extend_read_deadline`.
+    incoming: Maybe<http_host.Incoming> = None
 }
 
 impl Request {
@@ -861,6 +872,21 @@ impl Request {
     }
 
     /// The value a router matched for the wildcard `name`.
+    /// Lets the client take until `by` from now to send the rest of the
+    /// body, past the server's `read_timeout`. Go's
+    /// `ResponseController.SetReadDeadline`. An `Err` for a request no
+    /// server received.
+    pub fn extend_read_deadline(request: Request, by: Duration) -> Result<Unit, Error> {
+        case request.incoming {
+            Some(incoming) ->
+                http_host.extend_read_deadline(incoming, Duration.as_nanos(by))
+                |> Result.map_err(fn reason -> Error.Protocol{reason})
+
+            None ->
+                Err(Error.Protocol{reason: "the request was not received by a server"})
+        }
+    }
+
     pub fn path_value(request: Request, name: String) -> Maybe<String> {
         Map.get(request.path_values, name)
     }
@@ -886,9 +912,34 @@ pub struct Response {
     close: Bool = False
     /// The client asked for gzip and decompressed the body itself.
     uncompressed: Bool = False
+    /// What the TLS handshake of the connection agreed on; `None` over
+    /// plain HTTP.
+    tls: Maybe<tls.ConnectionState> = None
+    /// The longest writing this response may take, in place of the
+    /// server's `write_timeout`. Go's `ResponseController.SetWriteDeadline`.
+    write_timeout: Maybe<Duration> = None
+    /// Lets the handler read the request body while it writes the
+    /// response, as HTTP/1 servers otherwise refuse. Go's
+    /// `ResponseController.EnableFullDuplex`.
+    full_duplex: Bool = False
+    /// Set by `Response.upgrade`: the server answers, then hands the
+    /// connection to this function.
+    upgrade: Maybe<(net.Connection) -> Unit> = None
 }
 
 impl Response {
+    /// A response that answers `status` and `headers`, then hands the
+    /// connection to `on_connection`, which speaks another protocol over
+    /// it, as a WebSocket server does after `101 Switching Protocols`. The
+    /// connection is closed when `on_connection` returns. Go's `Hijack`.
+    pub fn upgrade(
+        status: Status = Status.switching_protocols,
+        headers: Headers,
+        on_connection: (net.Connection) -> Unit,
+    ) -> Response {
+        Response{status, headers, upgrade: Some(on_connection)}
+    }
+
     /// The cookies the response's `Set-Cookie` headers set, as Go's
     /// `Response.Cookies`; one that does not parse is left out.
     pub fn cookies(response: Response) -> List<Cookie> {
@@ -1198,6 +1249,99 @@ pub struct Transport {
     write_buffer_size: Maybe<Int> = None
     read_buffer_size: Maybe<Int> = None
     force_http2: Bool = True
+    /// The protocols the transport speaks; `None` is Go's choice, HTTP/1,
+    /// and HTTP/2 when `force_http2` is set.
+    protocols: Maybe<Protocols> = None
+    http2: Http2Options = Http2Options{}
+    /// Headers sent with each `CONNECT` to a proxy.
+    proxy_connect_headers: Headers = Headers[]
+    /// Sees each proxy's answer to `CONNECT`; an `Err` fails the request.
+    /// Go's `OnProxyConnectResponse`. It runs on the task sending.
+    on_proxy_connect: Maybe<(Url, Response) -> Result<Unit, Error>> = None
+}
+
+/// The HTTP protocols a server accepts or a transport speaks: Go's
+/// `Protocols`.
+pub struct Protocols {
+    http1: Bool = True
+    /// HTTP/2 over TLS.
+    http2: Bool = True
+    /// HTTP/2 over plain TCP (h2c).
+    unencrypted_http2: Bool = False
+}
+
+derive Equatable for Protocols
+
+impl Display for Protocols {
+    //! import std/http.Protocols
+    //!
+    //! assert "${Protocols{}}" == "{HTTP1,HTTP2}"
+    //
+    fn to_string(protocols: Protocols) -> String {
+        names = [
+            if protocols.http1 { Some("HTTP1") } else { None },
+            if protocols.http2 { Some("HTTP2") } else { None },
+            if protocols.unencrypted_http2 {
+                Some("UnencryptedHTTP2")
+            } else {
+                None
+            },
+        ]
+
+        "{${names |> Iter.flat_map(fn n -> n) |> String.join(",")}}"
+    }
+}
+
+fn protocol_flags(protocols: Maybe<Protocols>) -> List<Bool> {
+    p = Maybe.with_default(protocols, Protocols{})
+    [p.http1, p.http2, p.unencrypted_http2]
+}
+
+/// HTTP/2's limits and timeouts: Go's `HTTP2Config`. `None` and `False`
+/// are Go's defaults.
+pub struct Http2Options {
+    /// The streams a client may have open at once; servers only.
+    max_concurrent_streams: Maybe<Int> = None
+    /// Keep to the server's stream limit across connections rather than
+    /// opening another; transports only.
+    strict_max_concurrent_requests: Bool = False
+    max_decoder_header_table_size: Maybe<Int> = None
+    max_encoder_header_table_size: Maybe<Int> = None
+    max_read_frame_size: Maybe<Int> = None
+    max_receive_buffer_per_connection: Maybe<Int> = None
+    max_receive_buffer_per_stream: Maybe<Int> = None
+    /// Pings a connection that has been quiet this long.
+    send_ping_timeout: Maybe<Duration> = None
+    /// Closes a connection whose ping is not answered in this long.
+    ping_timeout: Maybe<Duration> = None
+    /// Closes a connection that accepts no bytes for this long.
+    write_byte_timeout: Maybe<Duration> = None
+    permit_prohibited_cipher_suites: Bool = False
+    /// Told the kind of each HTTP/2 error, as a metrics counter would be.
+    /// Go's `CountError`.
+    on_error_count: Maybe<(String) -> Unit> = None
+}
+
+fn http2_numbers(options: Http2Options) -> List<Int> {
+    [
+        Maybe.with_default(options.max_concurrent_streams, 0),
+        Maybe.with_default(options.max_decoder_header_table_size, 0),
+        Maybe.with_default(options.max_encoder_header_table_size, 0),
+        Maybe.with_default(options.max_read_frame_size, 0),
+        Maybe.with_default(options.max_receive_buffer_per_connection, 0),
+        Maybe.with_default(options.max_receive_buffer_per_stream, 0),
+        nanos(options.send_ping_timeout),
+        nanos(options.ping_timeout),
+        nanos(options.write_byte_timeout),
+    ]
+}
+
+fn http2_flags(options: Http2Options) -> List<Bool> {
+    [options.strict_max_concurrent_requests, options.permit_prohibited_cipher_suites]
+}
+
+fn ignore_text(_text: String) -> Unit {
+    Unit
 }
 
 impl Transport {
@@ -1265,6 +1409,30 @@ impl Client {
             Maybe.with_default(t.write_buffer_size, 0),
             Maybe.with_default(t.read_buffer_size, 0),
             t.force_http2,
+            protocol_flags(t.protocols),
+            Maybe.is_some(t.protocols),
+            http2_numbers(t.http2),
+            http2_flags(t.http2),
+            flat(t.proxy_connect_headers),
+            case t.on_proxy_connect {
+                Some(check) ->
+                    fn proxy_url, code, headers -> {
+                        answer = Response{status: Status(code), headers: Headers(pairs(headers))}
+
+                        case Url.parse(proxy_url)
+                        |> Result.map_err(fn e -> Error.InvalidUrl{url: proxy_url, reason: "${e}"})
+                        |> Result.flat_map(fn u -> check(u, answer)) {
+                            Ok(_) -> ""
+                            Err(error) -> "${error}"
+                        }
+                    }
+
+                None ->
+                    fn _, _, _ -> ""
+            },
+            Maybe.is_some(t.on_proxy_connect),
+            Maybe.with_default(t.http2.on_error_count, ignore_text),
+            Maybe.is_some(t.http2.on_error_count),
         )
 
         handle = case options.cookies {
@@ -1415,6 +1583,11 @@ fn send(
         flat(request.trailers),
         stream,
         Maybe.with_default(max_body, -1),
+        case request.trace {
+            Some(t) -> t.handle
+            None -> http_host.new_tracer()
+        },
+        Maybe.is_some(request.trace),
     )
     |> Result.map_err(Error.from_parts)
 }
@@ -1577,6 +1750,7 @@ fn response_of(exchange: http_host.Exchange, body: Body) -> Response {
         transfer_encoding: http_host.transfer_encoding(exchange),
         close: http_host.closes(exchange),
         uncompressed: http_host.uncompressed(exchange),
+        tls: http_host.exchange_tls(exchange) |> Maybe.map(tls.ConnectionState.of_parts),
     }
 }
 
@@ -1605,6 +1779,38 @@ pub struct Server {
     /// Serves HTTPS with this configuration, as Go's `ListenAndServeTLS`
     /// does, HTTP/2 included; `None` serves plain HTTP.
     tls: Maybe<tls.ServerConfig> = None
+    /// The most values one request header may hold: Go's
+    /// `DefaultMaxHeaderValueCount`, 500, when `None`.
+    max_header_value_count: Maybe<Int> = None
+    /// Answers `OPTIONS *` itself, as Go does; `False` hands it to the
+    /// handler.
+    answer_options_star: Bool = True
+    /// Honours the priorities HTTP/2 and HTTP/3 clients ask for.
+    client_priority: Bool = True
+    /// The protocols the server accepts; `None` is Go's choice, HTTP/1
+    /// and, over TLS, HTTP/2.
+    protocols: Maybe<Protocols> = None
+    http2: Http2Options = Http2Options{}
+    /// Told each connection's address as its state changes. Go's
+    /// `ConnState`. It runs on the task serving, in order.
+    on_connection_state: Maybe<(String, ConnState) -> Unit> = None
+    /// Told each error Go logs about the server's connections, a line at a
+    /// time; `None` writes them to standard error. Go's `ErrorLog`.
+    on_error: Maybe<(String) -> Unit> = None
+    /// Runs when the server starts shutting down, as for connections that
+    /// were upgraded, which the shutdown does not track. Go's
+    /// `RegisterOnShutdown`.
+    on_shutdown: Maybe<() -> Unit> = None
+}
+
+fn conn_state(code: Int) -> ConnState {
+    case code {
+        0 -> ConnState.New
+        1 -> ConnState.Active
+        2 -> ConnState.Idle
+        3 -> ConnState.Hijacked
+        _ -> ConnState.Closed
+    }
 }
 
 /// A server listening for requests: `listen` binds it, and `serve` answers
@@ -1632,18 +1838,46 @@ impl Listener {
 /// Binds the server's address. The server accepts connections from here
 /// on; `serve` answers the requests they send.
 pub fn listen(server: Server = Server{}) -> Result<Listener, Error> {
+    durations = [
+        nanos(server.read_timeout),
+        nanos(server.read_header_timeout),
+        nanos(server.write_timeout),
+        nanos(server.idle_timeout),
+        Duration.as_nanos(server.shutdown_timeout),
+    ]
+
+    limits = [server.max_header_bytes, Maybe.with_default(server.max_header_value_count, 0)]
+    flags = [server.keep_alives, server.answer_options_star, server.client_priority]
+
+    on_state = case server.on_connection_state {
+        Some(told) -> fn address: String, code: Int -> told(address, conn_state(code))
+        None -> fn _: String, _: Int -> Unit
+    }
+
+    on_error = Maybe.with_default(server.on_error, ignore_text)
+    on_shutdown = Maybe.with_default(server.on_shutdown, fn -> Unit)
+    on_count = Maybe.with_default(server.http2.on_error_count, ignore_text)
+
     handle =
         case server.tls {
             None ->
                 http_host.listen(
                     server.address,
-                    nanos(server.read_timeout),
-                    nanos(server.read_header_timeout),
-                    nanos(server.write_timeout),
-                    nanos(server.idle_timeout),
-                    server.max_header_bytes,
-                    server.keep_alives,
-                    Duration.as_nanos(server.shutdown_timeout),
+                    durations,
+                    limits,
+                    flags,
+                    protocol_flags(server.protocols),
+                    Maybe.is_some(server.protocols),
+                    http2_numbers(server.http2),
+                    http2_flags(server.http2),
+                    on_state,
+                    Maybe.is_some(server.on_connection_state),
+                    on_error,
+                    Maybe.is_some(server.on_error),
+                    on_shutdown,
+                    Maybe.is_some(server.on_shutdown),
+                    on_count,
+                    Maybe.is_some(server.http2.on_error_count),
                 )
 
             Some(config) -> {
@@ -1653,13 +1887,21 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error> {
 
                 http_host.listen_tls(
                     server.address,
-                    nanos(server.read_timeout),
-                    nanos(server.read_header_timeout),
-                    nanos(server.write_timeout),
-                    nanos(server.idle_timeout),
-                    server.max_header_bytes,
-                    server.keep_alives,
-                    Duration.as_nanos(server.shutdown_timeout),
+                    durations,
+                    limits,
+                    flags,
+                    protocol_flags(server.protocols),
+                    Maybe.is_some(server.protocols),
+                    http2_numbers(server.http2),
+                    http2_flags(server.http2),
+                    on_state,
+                    Maybe.is_some(server.on_connection_state),
+                    on_error,
+                    Maybe.is_some(server.on_error),
+                    on_shutdown,
+                    Maybe.is_some(server.on_shutdown),
+                    on_count,
+                    Maybe.is_some(server.http2.on_error_count),
                     host,
                 )
             }
@@ -1739,6 +1981,9 @@ fn request_of(incoming: http_host.Incoming, context: Context) -> Request {
         remote_address: http_host.in_remote(incoming),
         request_uri: http_host.in_target(incoming),
         context,
+        local_address: http_host.in_local(incoming),
+        tls: http_host.in_tls(incoming) |> Maybe.map(tls.ConnectionState.of_parts),
+        incoming: Some(incoming),
     }
 }
 
@@ -1746,12 +1991,32 @@ fn respond(incoming: http_host.Incoming, response: Response) -> Unit {
     status = Status.code(response.status)
     headers = flat(typed(response.headers, response.body))
     empty = String.to_bytes("")
+    write_timeout = nanos(response.write_timeout)
+
+    if Some(on_connection) = response.upgrade {
+        if Ok(conn) = http_host.upgrade(incoming, status, flat(response.headers)) {
+            connection = net.Connection.of_handle(conn)
+            defer net.Connection.close(connection)
+            on_connection(connection)
+        }
+
+        return http_host.finish(incoming, [])
+    }
 
     case response.body {
         .Produce(produce) -> {
             Headers(trailers) = response.trailers
             names = trailers |> Iter.map(fn #(k, _) -> k) |> Iter.to_list()
-            writer = http_host.produce(incoming, status, headers, names)
+
+            writer = http_host.produce(
+                incoming,
+                status,
+                headers,
+                names,
+                write_timeout,
+                response.full_duplex,
+            )
+
             _ = produce(writer)
             _ = io.Writer.close(writer)
             http_host.finish(incoming, flat(response.trailers))
@@ -1767,6 +2032,8 @@ fn respond(incoming: http_host.Incoming, response: Response) -> Unit {
                 empty,
                 Reader.from_bytes(empty),
                 length_of(response),
+                write_timeout,
+                response.full_duplex,
             )
         }
 
@@ -1780,6 +2047,8 @@ fn respond(incoming: http_host.Incoming, response: Response) -> Unit {
                 empty,
                 r,
                 length_of(response),
+                write_timeout,
+                response.full_duplex,
             )
         }
 
@@ -1793,6 +2062,8 @@ fn respond(incoming: http_host.Incoming, response: Response) -> Unit {
                 Body.bytes_of(other),
                 Reader.from_bytes(empty),
                 length_of(response),
+                write_timeout,
+                response.full_duplex,
             )
         }
     }
@@ -2803,6 +3074,128 @@ pub fn reverse_proxy(options: ReverseProxy) -> (Request) -> Response {
                     Some(on_error) -> on_error(request, error)
                     None -> Response{status: Status.bad_gateway, body: Body.Empty}
                 }
+        }
+    }
+}
+
+/// Records what Go's client reports while it sends the requests that name
+/// it in `Request.trace`: Go's `httptrace.ClientTrace`, as data rather than
+/// callbacks.
+pub struct Tracer {
+    handle: http_host.Handle
+}
+
+impl Tracer {
+    pub fn new() -> Tracer {
+        Tracer{handle: http_host.new_tracer()}
+    }
+
+    /// What happened so far, in order.
+    pub fn events(tracer: Tracer) -> List<TraceEvent> {
+        http_host.tracer_events(tracer.handle)
+        |> Iter.flat_map(TraceEvent.of_parts)
+        |> Iter.to_list()
+    }
+}
+
+/// One thing a client did while it sent a request: Go's `ClientTrace`
+/// hooks, each with its info's fields.
+pub enum TraceEvent {
+    /// It looked for a connection to `address` (`host:port`).
+    GetConnection {address: String}
+    /// It got one: reused from an earlier request, idle for `idle_time`.
+    GotConnection {reused: Bool, was_idle: Bool, idle_time: Duration}
+    /// It returned the connection to the idle pool, or failed to.
+    PutIdleConnection {error: Maybe<String>}
+    FirstResponseByte
+    /// The server answered `100 Continue`.
+    Continue
+    /// The server answered a 1xx status before the final one.
+    Informational {status: Status, headers: Headers}
+    DnsStart {host: String}
+    DnsDone {addresses: List<String>, error: Maybe<String>, coalesced: Bool}
+    ConnectStart {network: String, address: String}
+    ConnectDone {network: String, address: String, error: Maybe<String>}
+    TlsStart
+    TlsDone {state: tls.ConnectionState, error: Maybe<String>}
+    /// It wrote one header field.
+    WroteHeader {name: String, values: List<String>}
+    WroteHeaders
+    /// It waits for `100 Continue` before sending the body.
+    WaitContinue
+    WroteRequest {error: Maybe<String>}
+}
+
+impl TraceEvent {
+    fn of_parts(parts: List<List<String>>) -> Maybe<TraceEvent> {
+        error = fn text: String -> if text == "" { None } else { Some(text) }
+
+        case parts {
+            [["GetConnection", address]] ->
+                Some(TraceEvent.GetConnection{address})
+
+            [["GotConnection", reused, was_idle, idle]] ->
+                Some(TraceEvent.GotConnection{
+                    reused: reused == "true",
+                    was_idle: was_idle == "true",
+                    idle_time: Duration.nanoseconds(
+                        String.to_int(idle)
+                        |> Maybe.with_default(0)
+                    ),
+                })
+
+            [["PutIdleConnection", e]] ->
+                Some(TraceEvent.PutIdleConnection{error: error(e)})
+
+            [["FirstResponseByte"]] ->
+                Some(TraceEvent.FirstResponseByte)
+
+            [["Continue"]] ->
+                Some(TraceEvent.Continue)
+
+            [["Informational", code, ..headers]] ->
+                Some(TraceEvent.Informational{
+                    status: Status(
+                        String.to_int(code)
+                        |> Maybe.with_default(0)
+                    ),
+                    headers: Headers(pairs(headers)),
+                })
+
+            [["DnsStart", host]] ->
+                Some(TraceEvent.DnsStart{host})
+
+            [["DnsDone", coalesced, e, ..addresses]] ->
+                Some(TraceEvent.DnsDone{addresses, error: error(e), coalesced: coalesced == "true"})
+
+            [["ConnectStart", network, address]] ->
+                Some(TraceEvent.ConnectStart{network, address})
+
+            [["ConnectDone", network, address, e]] ->
+                Some(TraceEvent.ConnectDone{network, address, error: error(e)})
+
+            [["TlsStart"]] ->
+                Some(TraceEvent.TlsStart)
+
+            [["TlsDone", e], ..state] ->
+                Some(
+                    TraceEvent.TlsDone{state: tls.ConnectionState.of_parts(state), error: error(e)}
+                )
+
+            [["WroteHeader", name, ..values]] ->
+                Some(TraceEvent.WroteHeader{name, values})
+
+            [["WroteHeaders"]] ->
+                Some(TraceEvent.WroteHeaders)
+
+            [["WaitContinue"]] ->
+                Some(TraceEvent.WaitContinue)
+
+            [["WroteRequest", e]] ->
+                Some(TraceEvent.WroteRequest{error: error(e)})
+
+            _ ->
+                None
         }
     }
 }

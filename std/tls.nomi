@@ -23,6 +23,7 @@ import {
     http_host
     instant.Instant
     int.Int
+    io.{self, Writer}
     iter.Iter
     lists.List
     maybe.Maybe.{self, None, Some}
@@ -335,6 +336,14 @@ pub struct ClientConfig {
     /// How many sessions it keeps to resume; 0 keeps none.
     session_cache: Int = 0
     renegotiation: Renegotiation = Renegotiation.Never
+    /// Checks each handshake once Go has verified it, with what it agreed
+    /// on; an `Err` fails the handshake with its reason. Go's
+    /// `VerifyConnection`. It runs on the task making the connection.
+    verify: Maybe<(ConnectionState) -> Result<Unit, String>> = None
+    /// Where the handshake's secrets are written, in the NSS key log
+    /// format, so a tool such as Wireshark can read the traffic. Anyone who
+    /// reads it can read the connection. Go's `KeyLogWriter`.
+    key_log: Maybe<Writer> = None
 }
 
 /// What a server presents and how it checks clients.
@@ -351,6 +360,76 @@ pub struct ServerConfig {
     cipher_suites: Maybe<List<Int>> = None
     curves: Maybe<List<Curve>> = None
     session_tickets: Bool = True
+    /// Chooses the certificate for each handshake from what the client
+    /// asked for; `None` from it falls back to `certificates`. Go's
+    /// `GetCertificate`. It runs on the task serving the connections.
+    certificate_for: Maybe<(ClientHello) -> Maybe<Certificate>> = None
+    /// Checks each handshake once Go has verified it, as
+    /// `ClientConfig.verify` does.
+    verify: Maybe<(ConnectionState) -> Result<Unit, String>> = None
+    /// Where the handshake's secrets are written, as `ClientConfig.key_log`.
+    key_log: Maybe<Writer> = None
+}
+
+/// What a client asked for when it started a handshake: Go's
+/// `ClientHelloInfo`, for `ServerConfig.certificate_for`.
+pub struct ClientHello {
+    /// The host the client named (SNI); "" when it named none.
+    server_name: String
+    /// The application protocols it offers (ALPN).
+    protocols: List<String>
+    versions: List<Version>
+    cipher_suites: List<Int>
+    handle: http_host.Handle
+}
+
+impl ClientHello {
+    fn of_handle(handle: http_host.Handle) -> ClientHello {
+        #(name, protocols, versions, suites) = case http_host.hello_parts(handle) {
+            [n, p, v, c] -> #(List.head(n) |> Maybe.with_default(""), p, v, c)
+            _ -> #("", [], [], [])
+        }
+
+        ClientHello{
+            server_name: name,
+            protocols,
+            versions: versions
+            |> Iter.flat_map(fn v -> String.to_int(v) |> Maybe.flat_map(Version.of_number))
+            |> Iter.to_list(),
+            cipher_suites: suites |> Iter.flat_map(String.to_int) |> Iter.to_list(),
+            handle,
+        }
+    }
+
+    /// Whether the client can use `certificate`: its key, signature and
+    /// curves are ones the client offered. Go's `SupportsCertificate`.
+    pub fn supports(hello: ClientHello, certificate: Certificate) -> Bool {
+        http_host.hello_supports(hello.handle, certificate.handle) == ""
+    }
+}
+
+fn verify_hook(verify: Maybe<(ConnectionState) -> Result<Unit, String>>) -> (
+    List<List<String>>
+) -> String {
+    case verify {
+        Some(check) ->
+            fn parts -> {
+                case check(ConnectionState.of_parts(parts)) {
+                    Ok(_) ->
+                        ""
+
+                    Err(reason) ->
+                        if reason == "" {
+                            "the connection was refused"
+                        } else {
+                            reason
+                        }
+                }
+            }
+
+        None ->
+            fn _ -> ""
+    }
 }
 
 impl ClientConfig {
@@ -382,6 +461,12 @@ impl ClientConfig {
                     .FreelyAsClient -> 2
                 },
                 0,
+                fn _ -> None,
+                False,
+                verify_hook(config.verify),
+                Maybe.is_some(config.verify),
+                Maybe.with_default(config.key_log, io.stderr),
+                Maybe.is_some(config.key_log),
             )
             |> Result.map_err(Error.from_parts)?
 
@@ -414,6 +499,20 @@ impl ServerConfig {
                 0,
                 0,
                 ClientAuth.number(config.client_auth),
+                case config.certificate_for {
+                    Some(choose) ->
+                        fn hello -> {
+                            choose(ClientHello.of_handle(hello)) |> Maybe.map(fn c -> c.handle)
+                        }
+
+                    None ->
+                        fn _ -> None
+                },
+                Maybe.is_some(config.certificate_for),
+                verify_hook(config.verify),
+                Maybe.is_some(config.verify),
+                Maybe.with_default(config.key_log, io.stderr),
+                Maybe.is_some(config.key_log),
             )
             |> Result.map_err(Error.from_parts)?
 
@@ -470,8 +569,55 @@ pub struct ConnectionState {
     /// The application protocol both sides chose (ALPN).
     protocol: Maybe<String>
     server_name: String
+    /// The certificate this side presented, if any.
+    local_certificate: Maybe<CertificateInfo>
     peer_certificates: List<CertificateInfo>
     verified_chains: List<List<CertificateInfo>>
+}
+
+impl ConnectionState {
+    /// The state a crossing answers: the handshake's fields, the local
+    /// certificate's info, the peer's certificates, then each verified
+    /// chain.
+    pub fn of_parts(parts: List<List<String>>) -> ConnectionState {
+        #(head, local, peers, chains) = case parts {
+            [h, l, p, ..c] -> #(h, l, p, c)
+            _ -> #([], [], [], [])
+        }
+
+        #(version, complete, resumed, suite, curve, protocol, server_name) = case head {
+            [v, h, r, s, c, p, n] -> #(v, h, r, s, c, p, n)
+            _ -> #("12", "false", "false", "0", "", "", "")
+        }
+
+        id = String.to_int(suite) |> Maybe.with_default(0)
+        certificate = fn c: String -> CertificateInfo.of_parts(String.split(c, "\n"))
+
+        ConnectionState{
+            version: String.to_int(version)
+            |> Maybe.flat_map(Version.of_number)
+            |> Maybe.with_default(Version.Tls12),
+            handshake_complete: complete == "true",
+            resumed: resumed == "true",
+            cipher_suite: [..CipherSuite.secure(), ..CipherSuite.insecure()]
+            |> Iter.find(fn s -> s.id == id)
+            |> Maybe.with_default(
+                CipherSuite{id, name: CipherSuite.name_of(id), versions: [], insecure: False}
+            ),
+            curve: Curve.of_name(curve),
+            protocol: if protocol == "" { None } else { Some(protocol) },
+            server_name,
+            local_certificate: if local == [] {
+                None
+            } else {
+                Some(CertificateInfo.of_parts(local))
+            },
+            peer_certificates: peers |> Iter.map(certificate) |> Iter.to_list(),
+            verified_chains: chains
+            |> Iter.map(fn chain -> chain |> Iter.map(certificate) |> Iter.to_list())
+            |> Iter.to_list(),
+        }
+    }
 }
 
 /// Why TLS failed.
@@ -593,39 +739,18 @@ pub fn listen(address: String, config: ServerConfig) -> Result<net.Listener, net
 /// What the connection's handshake agreed on, or `None` when it is not a
 /// TLS connection.
 pub fn state(conn: Connection) -> Maybe<ConnectionState> {
-    handle = Connection.handle_of(conn)
+    http_host.tls_state_parts(Connection.handle_of(conn)) |> Maybe.map(ConnectionState.of_parts)
+}
 
-    http_host.tls_state(handle)
-    |> Maybe.map(fn parts -> {
-        #(version, complete, resumed, suite, curve, protocol, server_name) = case parts {
-            [v, h, r, s, c, p, n] -> #(v, h, r, s, c, p, n)
-            _ -> #("12", "false", "false", "0", "", "", "")
-        }
-
-        id = String.to_int(suite) |> Maybe.with_default(0)
-
-        ConnectionState{
-            version: String.to_int(version)
-            |> Maybe.flat_map(Version.of_number)
-            |> Maybe.with_default(Version.Tls12),
-            handshake_complete: complete == "true",
-            resumed: resumed == "true",
-            cipher_suite: [..CipherSuite.secure(), ..CipherSuite.insecure()]
-            |> Iter.find(fn s -> s.id == id)
-            |> Maybe.with_default(
-                CipherSuite{id, name: CipherSuite.name_of(id), versions: [], insecure: False}
-            ),
-            curve: Curve.of_name(curve),
-            protocol: if protocol == "" { None } else { Some(protocol) },
-            server_name,
-            peer_certificates: http_host.tls_peer_certificates(handle)
-            |> Iter.map(CertificateInfo.of_parts)
-            |> Iter.to_list(),
-            verified_chains: http_host.tls_verified_chains(handle)
-            |> Iter.map(fn chain -> chain |> Iter.map(CertificateInfo.of_parts) |> Iter.to_list())
-            |> Iter.to_list(),
-        }
-    })
+/// The listener's connections as TLS servers with `config`, each handshake
+/// done on the task that accepts it. It shares the listener: closing one
+/// closes both. Go's `NewListener`.
+pub fn wrap_listener(
+    listener: net.Listener,
+    config: ServerConfig,
+) -> Result<net.Listener, net.Error> {
+    host = ServerConfig.host(config) |> Result.map_err(net.Error.of_tls)?
+    Ok(net.Listener.of_handle(http_host.tls_wrap_listener(net.Listener.handle_of(listener), host)))
 }
 
 /// Whether the peer's certificate covers `host`: Go's `VerifyHostname`.

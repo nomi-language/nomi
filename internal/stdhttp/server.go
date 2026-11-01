@@ -1,12 +1,13 @@
 package stdhttp
 
 import (
+	"bufio"
 	"bytes"
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"net/url"
@@ -33,6 +34,8 @@ type listener struct {
 	incoming chan *incoming
 	closed   chan struct{}
 	once     sync.Once
+	// b runs the server's hooks on the task waiting in Next.
+	b *broker
 	// unhook removes the drain hook Listen registered.
 	unhook func()
 }
@@ -89,28 +92,147 @@ func (l *listener) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	in.mu.Unlock()
 }
 
-// Listen is `http_host.listen`: bind address and start serving on it. A
-// duration is in nanoseconds and 0 is Go's default (none); maxHeaderBytes 0
-// is Go's default. An Err is an http.Error variant's name and fields.
+// Hooks is a server's or transport's hooks into the program, each run on
+// the task serving its broker; a nil one is not set.
+type Hooks struct {
+	OnState      func(*rt.Frame, string, int64) rt.Unit
+	OnError      func(*rt.Frame, string) rt.Unit
+	OnShutdown   func(*rt.Frame) rt.Unit
+	OnCountError func(*rt.Frame, string) rt.Unit
+}
+
+// Listen is `http_host.listen`: bind address and start serving on it.
+// durations are the read, read-header, write, idle and shutdown timeouts
+// in nanoseconds, 0 for Go's default (none); limits are the most header
+// bytes and the most values one header may hold, 0 for Go's defaults.
+// flags are keep-alives, answering `OPTIONS *` itself, and honouring
+// client priority. protocols is HTTP/1, HTTP/2 and unencrypted HTTP/2,
+// used when hasProtocols; http2 and http2Flags are an Http2Options' parts
+// (http2Config). An Err is an http.Error variant's name and fields.
 //
 // When the program starts draining its supervisors, as at SIGTERM, the
-// server shuts down as Shutdown does with shutdownTimeout: it stops
+// server shuts down as Shutdown does with the shutdown timeout: it stops
 // accepting at once, and the requests it took finish inside the
 // supervisors' grace period (rt.OnDrain).
-func Listen(address string, readTimeout, readHeaderTimeout, writeTimeout, idleTimeout, maxHeaderBytes int64,
-	keepAlives bool, shutdownTimeout int64) rt.Result[rt.HTTPListener, *rt.List[string]] {
-	return listen(address, readTimeout, readHeaderTimeout, writeTimeout, idleTimeout, maxHeaderBytes, keepAlives, shutdownTimeout, nil)
+func Listen(address string, durations *rt.List[int64], limits *rt.List[int64], flags *rt.List[bool],
+	protocols *rt.List[bool], hasProtocols bool, http2 *rt.List[int64], http2Flags *rt.List[bool],
+	onState func(*rt.Frame, string, int64) rt.Unit, hasOnState bool,
+	onError func(*rt.Frame, string) rt.Unit, hasOnError bool,
+	onShutdown func(*rt.Frame) rt.Unit, hasOnShutdown bool,
+	onCountError func(*rt.Frame, string) rt.Unit, hasOnCountError bool) rt.Result[rt.HTTPListener, *rt.List[string]] {
+	return listen(address, durations, limits, flags, protocols, hasProtocols, http2, http2Flags,
+		hooks(onState, hasOnState, onError, hasOnError, onShutdown, hasOnShutdown, onCountError, hasOnCountError), nil)
 }
 
 // ListenTLS is `http_host.listen_tls`: Listen, serving HTTPS with cfg, as
 // Go's ListenAndServeTLS does (HTTP/2 included when cfg allows it).
-func ListenTLS(address string, readTimeout, readHeaderTimeout, writeTimeout, idleTimeout, maxHeaderBytes int64,
-	keepAlives bool, shutdownTimeout int64, cfg rt.TLSConfig) rt.Result[rt.HTTPListener, *rt.List[string]] {
-	return listen(address, readTimeout, readHeaderTimeout, writeTimeout, idleTimeout, maxHeaderBytes, keepAlives, shutdownTimeout, configOf(cfg))
+func ListenTLS(address string, durations *rt.List[int64], limits *rt.List[int64], flags *rt.List[bool],
+	protocols *rt.List[bool], hasProtocols bool, http2 *rt.List[int64], http2Flags *rt.List[bool],
+	onState func(*rt.Frame, string, int64) rt.Unit, hasOnState bool,
+	onError func(*rt.Frame, string) rt.Unit, hasOnError bool,
+	onShutdown func(*rt.Frame) rt.Unit, hasOnShutdown bool,
+	onCountError func(*rt.Frame, string) rt.Unit, hasOnCountError bool,
+	cfg rt.TLSConfig) rt.Result[rt.HTTPListener, *rt.List[string]] {
+	return listen(address, durations, limits, flags, protocols, hasProtocols, http2, http2Flags,
+		hooks(onState, hasOnState, onError, hasOnError, onShutdown, hasOnShutdown, onCountError, hasOnCountError), confOf(cfg))
 }
 
-func listen(address string, readTimeout, readHeaderTimeout, writeTimeout, idleTimeout, maxHeaderBytes int64,
-	keepAlives bool, shutdownTimeout int64, cfg *tls.Config) rt.Result[rt.HTTPListener, *rt.List[string]] {
+func hooks(onState func(*rt.Frame, string, int64) rt.Unit, hasOnState bool,
+	onError func(*rt.Frame, string) rt.Unit, hasOnError bool,
+	onShutdown func(*rt.Frame) rt.Unit, hasOnShutdown bool,
+	onCountError func(*rt.Frame, string) rt.Unit, hasOnCountError bool) Hooks {
+	var h Hooks
+	if hasOnState {
+		h.OnState = onState
+	}
+	if hasOnError {
+		h.OnError = onError
+	}
+	if hasOnShutdown {
+		h.OnShutdown = onShutdown
+	}
+	if hasOnCountError {
+		h.OnCountError = onCountError
+	}
+	return h
+}
+
+func ints(l *rt.List[int64]) []int64 {
+	var out []int64
+	for ; l != nil; l = l.Tail {
+		out = append(out, l.Head)
+	}
+	return out
+}
+
+func bools(l *rt.List[bool]) []bool {
+	var out []bool
+	for ; l != nil; l = l.Tail {
+		out = append(out, l.Head)
+	}
+	return out
+}
+
+// at is xs[i], or zero past its end.
+func at[T any](xs []T, i int) T {
+	var zero T
+	if i < len(xs) {
+		return xs[i]
+	}
+	return zero
+}
+
+// protocolsOf is Go's Protocols for HTTP/1, HTTP/2 and unencrypted HTTP/2.
+func protocolsOf(flags *rt.List[bool]) *http.Protocols {
+	fs := bools(flags)
+	p := &http.Protocols{}
+	p.SetHTTP1(at(fs, 0))
+	p.SetHTTP2(at(fs, 1))
+	p.SetUnencryptedHTTP2(at(fs, 2))
+	return p
+}
+
+// http2Config is Go's HTTP2Config for an Http2Options' parts: the most
+// concurrent streams, decoder and encoder header table sizes, read frame
+// size, receive buffers per connection and per stream, then the send-ping,
+// ping and write-byte timeouts in nanoseconds (0 for Go's default each);
+// flags are strict_max_concurrent_requests and
+// permit_prohibited_cipher_suites. countError, when set, runs through b.
+func http2Config(nums *rt.List[int64], flags *rt.List[bool], countError func(*rt.Frame, string) rt.Unit, b *broker) *http.HTTP2Config {
+	ns, fs := ints(nums), bools(flags)
+	c := &http.HTTP2Config{
+		MaxConcurrentStreams:          int(at(ns, 0)),
+		MaxDecoderHeaderTableSize:     int(at(ns, 1)),
+		MaxEncoderHeaderTableSize:     int(at(ns, 2)),
+		MaxReadFrameSize:              int(at(ns, 3)),
+		MaxReceiveBufferPerConnection: int(at(ns, 4)),
+		MaxReceiveBufferPerStream:     int(at(ns, 5)),
+		SendPingTimeout:               dur(at(ns, 6)),
+		PingTimeout:                   dur(at(ns, 7)),
+		WriteByteTimeout:              dur(at(ns, 8)),
+		StrictMaxConcurrentRequests:   at(fs, 0),
+		PermitProhibitedCipherSuites:  at(fs, 1),
+	}
+	if countError != nil {
+		c.CountError = func(kind string) { b.post(func(fr *rt.Frame) { countError(fr, kind) }) }
+	}
+	return c
+}
+
+// lineWriter hands each line Go's log writes to onError through b.
+type lineWriter struct {
+	b       *broker
+	onError func(*rt.Frame, string) rt.Unit
+}
+
+func (w lineWriter) Write(p []byte) (int, error) {
+	line := strings.TrimSuffix(string(p), "\n")
+	w.b.post(func(fr *rt.Frame) { w.onError(fr, line) })
+	return len(p), nil
+}
+
+func listen(address string, durations, limits *rt.List[int64], flags *rt.List[bool], protocols *rt.List[bool],
+	hasProtocols bool, h2 *rt.List[int64], h2Flags *rt.List[bool], h Hooks, cfg *tlsConf) rt.Result[rt.HTTPListener, *rt.List[string]] {
 	if err := noSockets(); err != nil {
 		return rt.Err[rt.HTTPListener](listOf([]string{"Listen", address, err.Error()}))
 	}
@@ -118,18 +240,40 @@ func listen(address string, readTimeout, readHeaderTimeout, writeTimeout, idleTi
 	if err != nil {
 		return rt.Err[rt.HTTPListener](listOf([]string{"Listen", address, err.Error()}))
 	}
-	l := &listener{ln: ln, incoming: make(chan *incoming), closed: make(chan struct{})}
+	ds, ls, fs := ints(durations), ints(limits), bools(flags)
+	l := &listener{ln: ln, incoming: make(chan *incoming), closed: make(chan struct{}), b: newBroker()}
 	l.srv = &http.Server{
-		Handler:           l,
-		ReadTimeout:       dur(readTimeout),
-		ReadHeaderTimeout: dur(readHeaderTimeout),
-		WriteTimeout:      dur(writeTimeout),
-		IdleTimeout:       dur(idleTimeout),
-		MaxHeaderBytes:    int(maxHeaderBytes),
+		Handler:                      l,
+		ReadTimeout:                  dur(at(ds, 0)),
+		ReadHeaderTimeout:            dur(at(ds, 1)),
+		WriteTimeout:                 dur(at(ds, 2)),
+		IdleTimeout:                  dur(at(ds, 3)),
+		MaxHeaderBytes:               int(at(ls, 0)),
+		MaxHeaderValueCount:          int(at(ls, 1)),
+		DisableGeneralOptionsHandler: !at(fs, 1),
+		DisableClientPriority:        !at(fs, 2),
+		HTTP2:                        http2Config(h2, h2Flags, h.OnCountError, l.b),
 	}
-	l.srv.SetKeepAlivesEnabled(keepAlives)
+	if hasProtocols {
+		l.srv.Protocols = protocolsOf(protocols)
+	}
+	l.srv.SetKeepAlivesEnabled(at(fs, 0))
+	if h.OnState != nil {
+		l.srv.ConnState = func(c net.Conn, s http.ConnState) {
+			remote := c.RemoteAddr().String()
+			l.b.post(func(fr *rt.Frame) { h.OnState(fr, remote, int64(s)) })
+		}
+	}
+	if h.OnError != nil {
+		l.srv.ErrorLog = log.New(lineWriter{b: l.b, onError: h.OnError}, "", 0)
+	}
+	if h.OnShutdown != nil {
+		l.srv.RegisterOnShutdown(func() { l.b.post(func(fr *rt.Frame) { h.OnShutdown(fr) }) })
+	}
+	shutdownTimeout := at(ds, 4)
 	if cfg != nil {
-		l.srv.TLSConfig = cfg
+		cfg.b = l.b
+		l.srv.TLSConfig = cfg.c
 		go func() { _ = l.srv.ServeTLS(ln, "", "") }()
 	} else {
 		go func() { _ = l.srv.Serve(ln) }()
@@ -150,13 +294,21 @@ func Next(fr *rt.Frame, l rt.HTTPListener) rt.Maybe[rt.HTTPIncoming] {
 	if fr != nil && fr.Context() != nil {
 		ctx = fr.Context()
 	}
-	select {
-	case in := <-ln.incoming:
-		return rt.Some(rt.NewHTTPIncoming(in, in.r.Context()))
-	case <-ln.closed:
-	case <-ctx.Done():
+	for {
+		select {
+		case in := <-ln.incoming:
+			return rt.Some(rt.NewHTTPIncoming(in, in.r.Context()))
+		case <-ln.b.ready:
+			ln.b.run(fr)
+			continue
+		case <-ln.closed:
+		case <-ctx.Done():
+		}
+		// The hooks Go called on the way down (on_shutdown, the last
+		// connection states) still run.
+		ln.b.run(fr)
+		return rt.None[rt.HTTPIncoming]()
 	}
-	return rt.None[rt.HTTPIncoming]()
 }
 
 // Shutdown is `http_host.shutdown`: Go's Server.Shutdown. The server stops
@@ -244,7 +396,7 @@ func trailerNames(trailers *rt.List[string]) *rt.List[string] {
 // body, 1 for data, 2 for input; a negative contentLength is unknown. An Err
 // is an http.Error variant's name and fields.
 func Respond(fr *rt.Frame, i rt.HTTPIncoming, status int64, headers, trailers *rt.List[string], kind int64,
-	data rt.Bytes, input rt.Reader, contentLength int64) rt.Result[rt.Unit, *rt.List[string]] {
+	data rt.Bytes, input rt.Reader, contentLength, writeTimeout int64, fullDuplex bool) rt.Result[rt.Unit, *rt.List[string]] {
 	in := incomingOf(i)
 	in.mu.Lock()
 	defer in.mu.Unlock()
@@ -254,6 +406,7 @@ func Respond(fr *rt.Frame, i rt.HTTPIncoming, status int64, headers, trailers *r
 	if in.wrote {
 		return rt.Err[rt.Unit](listOf([]string{"Protocol", "the response was already written"}))
 	}
+	in.control(writeTimeout, fullDuplex)
 	if contentLength >= 0 {
 		in.w.Header().Set("Content-Length", strconv.FormatInt(contentLength, 10))
 	} else if kind == bodyBytes {
@@ -278,9 +431,12 @@ func Respond(fr *rt.Frame, i rt.HTTPIncoming, status int64, headers, trailers *r
 // the trailers named, and answer a Writer over the body. Each time the
 // writer passes bytes on (when its buffer fills, or at Writer.flush), they
 // are sent to the client at once.
-func Produce(i rt.HTTPIncoming, status int64, headers, trailerNames *rt.List[string]) rt.Writer {
+func Produce(i rt.HTTPIncoming, status int64, headers, trailerNames *rt.List[string], writeTimeout int64, fullDuplex bool) rt.Writer {
 	in := incomingOf(i)
 	in.mu.Lock()
+	if !in.gone && !in.wrote {
+		in.control(writeTimeout, fullDuplex)
+	}
 	in.writeHead(status, headers, trailerNames)
 	in.mu.Unlock()
 	return rt.NewWriter(rt.WriteSink{Name: "<response>", W: responseWriter{in: in}})
@@ -551,3 +707,93 @@ func (l *limited) Read(p []byte) (int, error) {
 	}
 	return n, err
 }
+
+// InLocal is `http_host.in_local`: the server address the request came in
+// on, Go's LocalAddrContextKey.
+func InLocal(in rt.HTTPIncoming) string {
+	if a, ok := incomingOf(in).r.Context().Value(http.LocalAddrContextKey).(net.Addr); ok {
+		return a.String()
+	}
+	return ""
+}
+
+// InTLS is `http_host.in_tls`: the TLS state of the connection the request
+// came in on, as stateParts lists it; None over plain HTTP.
+func InTLS(in rt.HTTPIncoming) rt.Maybe[*rt.List[*rt.List[string]]] {
+	if s := incomingOf(in).r.TLS; s != nil {
+		return rt.Some(stateParts(*s))
+	}
+	return rt.None[*rt.List[*rt.List[string]]]()
+}
+
+// ExtendReadDeadline is `http_host.extend_read_deadline`: Go's
+// ResponseController.SetReadDeadline, by nanoseconds from now (0 for
+// none). An Err is the reason Go gives, as when the protocol cannot.
+func ExtendReadDeadline(i rt.HTTPIncoming, by int64) rt.Result[rt.Unit, string] {
+	in := incomingOf(i)
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	if in.gone {
+		return rt.Err[rt.Unit]("the request is finished")
+	}
+	var at time.Time
+	if by > 0 {
+		at = time.Now().Add(dur(by))
+	}
+	if err := http.NewResponseController(in.w).SetReadDeadline(at); err != nil {
+		return rt.Err[rt.Unit](err.Error())
+	}
+	return rt.Ok[rt.Unit, string](rt.Unit{})
+}
+
+// control applies a response's write timeout (nanoseconds, 0 for none) and
+// full duplex before its head is written. It holds in.mu.
+func (in *incoming) control(writeTimeout int64, fullDuplex bool) {
+	rc := http.NewResponseController(in.w)
+	if writeTimeout > 0 {
+		_ = rc.SetWriteDeadline(time.Now().Add(dur(writeTimeout)))
+	}
+	if fullDuplex {
+		_ = rc.EnableFullDuplex()
+	}
+}
+
+// Upgrade is `http_host.upgrade`: answer with status and headers, then
+// take the connection from the server, as Go's Hijack does, for the
+// handler to speak another protocol over. What the client sent after the
+// request is read first. An Err is an http.Error variant's name and fields.
+func Upgrade(i rt.HTTPIncoming, status int64, headers *rt.List[string]) rt.Result[rt.NetConn, *rt.List[string]] {
+	in := incomingOf(i)
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	if in.gone || in.wrote {
+		return rt.Err[rt.NetConn](listOf([]string{"Protocol", "the response was already written"}))
+	}
+	c, brw, err := http.NewResponseController(in.w).Hijack()
+	if err != nil {
+		return rt.Err[rt.NetConn](listOf([]string{"Protocol", err.Error()}))
+	}
+	in.wrote = true
+	head := &bytes.Buffer{}
+	fmt.Fprintf(head, "HTTP/1.1 %03d %s\r\n", status, http.StatusText(int(status)))
+	h := http.Header{}
+	for l := headers; l != nil && l.Tail != nil; l = l.Tail.Tail {
+		h.Add(l.Head, l.Tail.Head)
+	}
+	_ = h.Write(head)
+	head.WriteString("\r\n")
+	if _, err := c.Write(head.Bytes()); err != nil {
+		_ = c.Close()
+		return rt.Err[rt.NetConn](listOf([]string{"Protocol", err.Error()}))
+	}
+	return rt.Ok[rt.NetConn, *rt.List[string]](newConn(context.Background(), bufferedConn{Conn: c, r: brw.Reader}))
+}
+
+// bufferedConn is a hijacked connection whose reads take what Go's server
+// had already read first.
+type bufferedConn struct {
+	net.Conn
+	r *bufio.Reader
+}
+
+func (c bufferedConn) Read(p []byte) (int, error) { return c.r.Read(p) }

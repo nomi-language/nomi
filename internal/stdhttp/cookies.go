@@ -153,5 +153,5 @@ func JarSet(j rt.HTTPJar, target string, cookies *rt.List[*rt.List[string]]) rt.
 func WithJar(c rt.HTTPClient, j rt.HTTPJar) rt.HTTPClient {
 	cl := *clientOf(c).c
 	cl.Jar = jarOf(j)
-	return rt.NewHTTPClient(&client{c: &cl})
+	return rt.NewHTTPClient(&client{c: &cl, b: clientOf(c).b})
 }
