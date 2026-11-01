@@ -20,7 +20,7 @@ in the [standard library reference](/reference/). To install `nomi`, see
 | `nomi run <module>/<entry>` | Run a project's entry point ([Project mode](#project-mode-nomi-run-moduleentry)). |
 | `nomi run --web <file>` | Serve a browser build on localhost and rebuild it on a change ([A program in the browser](#a-program-in-the-browser)). |
 | `nomi test [path]` | Run tests ([Running tests](#running-tests)). |
-| `nomi check <path>` | Check a program without running it ([Checking](#checking-nomi-check)). |
+| `nomi check <path>` | Check a program without running it, as text or JSON ([Checking](#checking-nomi-check)). |
 | `nomi fmt [-w\|-l\|-d] <paths>` | Format source ([Formatting](#formatting)). |
 | `nomi` | The REPL ([The REPL](#the-repl)). |
 | `nomi build <file>` | Write an executable ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
@@ -51,6 +51,35 @@ its errors below it, and an error two programs share once.
 `--format short` prints each error as one `path:line:col: message` line
 instead of with its source lines (`--format full`, the default), as
 `NOMI_DIAGNOSTICS=short` does for every command.
+
+`--format json` writes JSON Lines on stdout for a tool or an agent to read,
+as `nomi test --format json` does: a record per error, a record per file
+checked, and a summary last.
+
+```json
+{"type":"diagnostic","file":"/abs/main.nomi","line":5,"col":12,"end_line":5,"end_col":15,"start_byte":54,"end_byte":57,"severity":"error","message":"List<Int> has no field 'len'","hints":["Nomi has no method calls: write `Iter.count(xs)`"],"fix":{"title":"Call `Iter.count`","edits":[{"line":5,"col":9,"end_line":5,"end_col":9,"start_byte":51,"end_byte":51,"text":"Iter.count("},{"line":5,"col":11,"end_line":5,"end_col":16,"start_byte":53,"end_byte":58,"text":""}]}}
+{"type":"file","file":"/abs/main.nomi","status":"failed"}
+{"type":"summary","files":1,"failed":1,"diagnostics":1}
+```
+
+- `file` is absolute, or `std/<module>.nomi` for an error in the standard
+  library. Lines and columns are 1-based, a column counts bytes, and an end
+  is one past the last byte; `start_byte` and `end_byte` are the same
+  points as 0-based byte offsets into the file. A span that is a point has
+  no end.
+- `severity` is `error`: every diagnostic stops the program. `code` names
+  a diagnostic's class when it has one (`unused-import`).
+- `hints` are the `help:` lines, and `related` the other places the error
+  names, each with its own `file`, span and `message`.
+- `fix`, when present, is the rewrite the error knows: its `edits` replace
+  each span's text with `text` (an empty span inserts), applied together.
+  Source written as another language writes it (`let x = 1`, `xs.len()`,
+  `match`, `Point{x: 1}`, `nil`) carries one; the editor offers the same
+  edits as a quick fix.
+- A `"type":"file"` record's `status` is `ok` or `failed`; a file checked
+  through an importer that loads it names it as `through`.
+
+The exit status is the same as in text mode.
 
 ### Tools: `nomi tool`
 

@@ -48,7 +48,7 @@ const usage = `usage:
                                         file the tests load, changes; a case that runs
                                         longer than --timeout (default 10s, 0 for none)
                                         is stopped and fails
-  nomi check [--format full|short] <path>
+  nomi check [--format full|short|json] <path>
                                         analyze and lower without running, test
                                         files and their cases included; short prints
                                         path:line:col: lines, not source snippets
@@ -285,18 +285,23 @@ func unknownFlag(cmd, arg, usage string) error {
 	return fmt.Errorf("%s: unknown flag %q\n%s", cmd, arg, usage)
 }
 
-// parseCheckArgs reads `nomi check [--format full|short] <path>`: exactly one
-// path, and the diagnostics format, which it selects for the process (and
-// any FFI wrapper it starts) through NOMI_DIAGNOSTICS.
+// checkJSONFormat is set by `nomi check --format json`: runCheck writes
+// JSON Lines records (check_json.go) instead of text.
+var checkJSONFormat bool
+
+// parseCheckArgs reads `nomi check [--format full|short|json] <path>`:
+// exactly one path, and the diagnostics format, which it selects for the
+// process (and any FFI wrapper it starts) through NOMI_DIAGNOSTICS, or
+// json, which runCheck writes itself.
 func parseCheckArgs(args []string) (string, error) {
-	const checkUsage = "usage: nomi check [--format full|short] <path>"
+	const checkUsage = "usage: nomi check [--format full|short|json] <path>"
 	var paths []string
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		value, isFormat := strings.CutPrefix(arg, "--format=")
 		if arg == "--format" {
 			if i+1 >= len(args) {
-				return "", fmt.Errorf("nomi check: --format needs full or short\n%s", checkUsage)
+				return "", fmt.Errorf("nomi check: --format needs full, short or json\n%s", checkUsage)
 			}
 			i++
 			value, isFormat = args[i], true
@@ -305,8 +310,11 @@ func parseCheckArgs(args []string) (string, error) {
 			switch value {
 			case "short", "full":
 				_ = os.Setenv(frontend.DiagnosticsFormatEnv, value)
+			case "json":
+				checkJSONFormat = true
+				_ = os.Setenv(frontend.DiagnosticsFormatEnv, "short")
 			default:
-				return "", fmt.Errorf("nomi check: unknown format %q; use full or short\n%s", value, checkUsage)
+				return "", fmt.Errorf("nomi check: unknown format %q; use full, short or json\n%s", value, checkUsage)
 			}
 			continue
 		}
@@ -325,6 +333,9 @@ func parseCheckArgs(args []string) (string, error) {
 }
 
 func runCheck(path string) error {
+	if checkJSONFormat {
+		return runCheckJSON(os.Stdout, path)
+	}
 	files, through, singleFile, err := discoverCheckFiles(path)
 	if err != nil {
 		return fmt.Errorf("nomi check: %w", pathError(path, err))
