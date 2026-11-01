@@ -31,6 +31,7 @@ const hasCheatSheet = existsSync(new URL('./src/content/docs/cheat-sheet.md', im
 const referenceItems = [
 	{ label: 'Standard Library', link: '/reference/' },
 	...[
+		'actors',
 		'add',
 		'assertions',
 		'base64',

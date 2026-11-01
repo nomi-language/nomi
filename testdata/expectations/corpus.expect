@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 645
-declared-cases 3736
+records 647
+declared-cases 3739
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -3187,9 +3187,9 @@ T
 C 15-app-and-defer/logging/orders_app.nomi
 E 0
 N 0
-H ce17094ccdf3f4d9be96496e88af458f80212e431cb9dd6b32226ec765aa89af
+H aa98fa7010b836353b8f0b0a0c93de00277166709bf97a4c3d7b489068c61abc
 T --- stderr ---
-T time=2026-11-01T23:15:51.314036+00:00 level=INFO msg="order placed" module=orders order=1 rush=false
+T time=2026-11-01T23:20:16.55283+00:00 level=INFO msg="order placed" module=orders order=1 rush=false
 T
 C 15-app-and-defer/os_env_boot_only_test.nomi
 E 0
@@ -3228,6 +3228,21 @@ T ok <root>/tests/15-app-and-defer/with_overrides/with_overrides_test.nomi :: wi
 T ok <root>/tests/15-app-and-defer/with_overrides/with_overrides_test.nomi :: with / a with in a branch ends with the branch
 T ok <root>/tests/15-app-and-defer/with_overrides/with_overrides_test.nomi :: with / a with in an assertion subject's arm ends with the arm
 T test result: ok. 5 passed, 0 failed
+T
+C 16-concurrency/actor/actor_test.nomi
+E 0
+N 3
+H d6f5729e5abf99439ecc0ad7b37b00faa441e28549a53032b441c01eecaa6285
+T ok <root>/tests/16-concurrency/actor/actor_test.nomi :: a counter actor / casts accumulate into state a call reads back
+T ok <root>/tests/16-concurrency/actor/actor_test.nomi :: a counter actor / a call nobody answers times out
+T ok <root>/tests/16-concurrency/actor/actor_test.nomi :: a counter actor / a stopped actor answers Stopped
+T test result: ok. 3 passed, 0 failed
+T
+C 16-concurrency/actor/counter_actor.nomi
+E 0
+N 0
+H 0c2509cd2e409c34a39df0e469abbbd27c728dc267791bbd372ed7934b35bbf6
+T count: Ok(2)
 T
 C 16-concurrency/concurrent_diagnostics/concurrent_diagnostics_test.nomi
 E 0
