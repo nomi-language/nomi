@@ -416,7 +416,7 @@ T
 C http
 E 0
 N 25
-H d5446460d0fa81cb54b3a7ada13aa765093bed6f9293c8cf3f887e77e20e7aa9
+H 52e335569d251d992be713249affe6150e1d9806c47b476dcbaf2441166cb2e8
 T ok <root>/std/http.nomi :: impl / text //! test lines 66-69
 T ok <root>/std/http.nomi :: impl / parse //! test lines 87-90
 T ok <root>/std/http.nomi :: impl / from_code //! test lines 186-189
@@ -434,14 +434,14 @@ T ok <root>/std/http.nomi :: impl / set_cookie //! test lines 583-590
 T ok <root>/std/http.nomi :: impl / error //! test lines 601-605
 T ok <root>/std/http.nomi :: impl / redirect //! test lines 623-627
 T ok <root>/std/http.nomi :: impl / content //! test lines 645-652
-T ok <root>/std/http.nomi :: Router //! test lines 1320-1340
-T ok <root>/std/http.nomi :: impl / new //! test lines 1351-1354
-T ok <root>/std/http.nomi :: strip_prefix //! test lines 1471-1475
-T ok <root>/std/http.nomi :: detect_content_type //! test line 1610
-T ok <root>/std/http.nomi :: format_time //! test lines 1618-1620
-T ok <root>/std/http.nomi :: impl / parse_header //! test lines 1683-1686
-T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 1696-1701
-T ok <root>/std/http.nomi :: impl / cookies //! test lines 1816-1825
+T ok <root>/std/http.nomi :: Router //! test lines 1448-1468
+T ok <root>/std/http.nomi :: impl / new //! test lines 1479-1482
+T ok <root>/std/http.nomi :: strip_prefix //! test lines 1599-1603
+T ok <root>/std/http.nomi :: detect_content_type //! test line 1738
+T ok <root>/std/http.nomi :: format_time //! test lines 1746-1748
+T ok <root>/std/http.nomi :: impl / parse_header //! test lines 1811-1814
+T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 1824-1829
+T ok <root>/std/http.nomi :: impl / cookies //! test lines 1944-1953
 T test result: ok. 25 passed, 0 failed
 T
 C http_testing

@@ -55,6 +55,12 @@ func server(t *testing.T) *httptest.Server {
 	mux.HandleFunc("/loop", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/loop", http.StatusFound)
 	})
+	mux.HandleFunc("/post-moved", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/echo", http.StatusSeeOther)
+	})
+	mux.HandleFunc("/post-kept", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/echo", http.StatusTemporaryRedirect)
+	})
 	mux.HandleFunc("/slow", func(w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-time.After(5 * time.Second):
@@ -155,6 +161,50 @@ fn main() {
 }
 `, "BASE", s.URL), "CLOSED", closed))
 	want := "200 OK hello moved Some(/hello)\n302 Found Some(/hello)\ntoo many 4\ntimeout True\ntoo large 10\nconnect\nstreamed 100\n"
+	if got != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// A Redirects.Decide function is asked before each redirect, with the
+// request it would send and the requests already sent; it can follow,
+// stop at the redirect response, or refuse. A 303 sends a GET with no
+// body, and a 307 sends the same method and body again.
+func TestClient_RedirectsDecide(t *testing.T) {
+	s := server(t)
+	got := run(t, strings.ReplaceAll(`import std/http
+import std/http.{Body, Client, ClientOptions, Redirect, Redirects, Request, Response, Status}
+import std/io
+import std/url.Url
+
+fn log_and_follow(next: Request, via: List<Request>) -> Redirect {
+    io.print("to ${next.method} ${next.url.path} after ${Iter.count(via)}")
+    Redirect.Follow
+}
+
+fn main() -> Result<Unit, http.Error> {
+    base = Url.parse("BASE")!
+    following = Client.new(#ClientOptions{redirects: Redirects.Decide(log_and_follow)})
+    r = Client.get(following, Url.join_path(base, ["moved"]))?
+    io.print(Response.text(r)?)
+    p = Client.post(following, Url.join_path(base, ["post-moved"]), Body.Text("x"))?
+    io.print(Response.text(p)?)
+    k = Client.post(following, Url.join_path(base, ["post-kept"]), Body.Text("x"))?
+    io.print(Response.text(k)?)
+    stopping = Client.new(#ClientOptions{redirects: Redirects.Decide(fn _, _ -> Redirect.Stop)})
+    stopped = Client.get(stopping, Url.join_path(base, ["moved"]))?
+    io.print("${Status.code(stopped.status)}")
+    refusing = Client.new(#ClientOptions{redirects: Redirects.Decide(fn _, via -> if Iter.count(via) < 3 { Redirect.Follow } else { Redirect.Refuse("too deep") })})
+    refused = case Client.get(refusing, Url.join_path(base, ["loop"])) {
+        Ok(_) -> "followed"
+        Err(e) -> "${e}"
+    }
+
+    io.print(refused)
+    Ok(Unit)
+}
+`, "BASE", s.URL))
+	want := "to GET /hello after 1\nhello moved\nto GET /echo after 1\nGET  \nto POST /echo after 1\nPOST text/plain; charset=utf-8 x\n302\nthe redirect to " + s.URL + "/loop was refused: too deep\n"
 	if got != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
 	}

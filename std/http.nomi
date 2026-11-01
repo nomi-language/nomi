@@ -722,6 +722,8 @@ pub enum Error {
     Timeout {during: String}
     Canceled
     TooManyRedirects {count: Int}
+    /// A `Redirects.Decide` function refused the redirect to `url`.
+    RedirectRefused {url: String, reason: String}
     Protocol {reason: String}
     BodyTooLarge {limit: Int}
     BodyNotAllowed
@@ -803,6 +805,7 @@ impl Display for Error {
             #.Timeout{during} -> "timed out during the ${during}"
             .Canceled -> "the request was canceled"
             #.TooManyRedirects{count} -> "stopped after ${count} redirects"
+            #.RedirectRefused{url, reason} -> "the redirect to ${url} was refused: ${reason}"
             #.Protocol{reason} -> reason
             #.BodyTooLarge{limit} -> "the body is larger than ${limit} bytes"
             .BodyNotAllowed -> "this request or response cannot have a body"
@@ -822,6 +825,21 @@ pub enum Redirects {
     Follow {max: Int = 10}
     /// Answer the redirect response itself.
     Never
+    /// Ask a function before each redirect, as Go's `CheckRedirect` does.
+    /// It gets the request the redirect would send and the requests
+    /// already sent, oldest first, and answers whether to send it. There
+    /// is no limit but the function's.
+    Decide (Request, List<Request>) -> Redirect
+}
+
+/// What a `Redirects.Decide` function answers for one redirect.
+pub enum Redirect {
+    /// Send the request.
+    Follow
+    /// Answer the redirect response itself, as Go's `ErrUseLastResponse`.
+    Stop
+    /// Fail the request with `Error.RedirectRefused` and `reason`.
+    Refuse String
 }
 
 /// Where a client's requests go through.
@@ -896,6 +914,7 @@ impl Client {
             case options.redirects {
                 #.Follow{max} -> max
                 .Never -> -1
+                .Decide(_) -> -1
             },
             proxy,
             proxy_url,
@@ -928,7 +947,7 @@ impl Client {
         if Some(answer) = faked { return answer }
         #Client{handle, options} = client
         if Some(round_trip) = options.round_trip { return round_trip(request) }
-        exchange = send(handle, request, False, options.max_body)?
+        exchange = send_following(handle, request, False, options.max_body, options.redirects, [])?
         Ok(response_of(exchange, Body.Bytes(http_host.body_bytes(exchange))))
     }
 
@@ -943,7 +962,7 @@ impl Client {
         if Some(answer) = faked { return answer |> Result.map(body) }
         #Client{handle, options} = client
         if Some(round_trip) = options.round_trip { return round_trip(request) |> Result.map(body) }
-        exchange = send(handle, request, True, None)?
+        exchange = send_following(handle, request, True, None, options.redirects, [])?
         defer http_host.close_body(exchange)
         Ok(body(response_of(exchange, Body.Stream(http_host.body_reader(exchange)))))
     }
@@ -1088,6 +1107,115 @@ fn pairs(flat: List<String>) -> List<#(String, String)> {
         [k, v, ..rest] -> [#(k, v), ..pairs(rest)]
         _ -> []
     }
+}
+
+/// Sends `request`, and with `Redirects.Decide` follows its redirects here,
+/// asking the function before each. Go follows the others itself.
+fn send_following(
+    handle: http_host.Client,
+    request: Request,
+    stream: Bool,
+    max_body: Maybe<Int>,
+    redirects: Redirects,
+    via: List<Request>,
+) -> Result<http_host.Exchange, Error> {
+    exchange = send(handle, request, stream, max_body)?
+
+    decide = case redirects {
+        .Decide(f) -> f
+        _ -> return Ok(exchange)
+    }
+
+    following = case redirected(request, response_of(exchange, Body.Empty))? {
+        Some(next) -> next
+        None -> return Ok(exchange)
+    }
+
+    sent = [..via, request]
+
+    case decide(following, sent) {
+        .Follow -> {
+            http_host.close_body(exchange)
+            send_following(handle, following, stream, max_body, redirects, sent)
+        }
+
+        .Stop ->
+            Ok(exchange)
+
+        .Refuse(reason) -> {
+            http_host.close_body(exchange)
+            Err(#Error.RedirectRefused{url: "${following.url}", reason})
+        }
+    }
+}
+
+/// The request a redirect response sends next, by Go's rules: a 301 or
+/// 302 turns a `POST` into a `GET`, a 303 turns anything but `GET` and
+/// `HEAD` into a `GET`, and either drops the body; a 307 or 308 sends the
+/// same method and body again, unless the body is a stream, which cannot
+/// be sent twice. Headers that carry credentials are dropped when the host
+/// changes. `None` for any other response, as for one with no `Location`.
+fn redirected(request: Request, response: Response) -> Result<Maybe<Request>, Error> {
+    target = case Response.location(response)? {
+        Some(url) -> url
+        None -> return Ok(None)
+    }
+
+    code = Status.code(response.status)
+    method = request.method
+
+    #(next_method, keeps_body) = if code == 301 or code == 302 {
+        #(
+            if method == Method.Post {
+                Method.Get
+            } else {
+                method
+            },
+            False,
+        )
+    } else if code == 303 {
+        #(
+            if method == Method.Get or method == Method.Head {
+                method
+            } else {
+                Method.Get
+            },
+            False,
+        )
+    } else if code == 307 or code == 308 {
+        #(method, True)
+    } else {
+        return Ok(None)
+    }
+
+    if keeps_body { if Body.Stream(_) = request.body { return Ok(None) } }
+
+    headers = if keeps_body {
+        request.headers
+    } else {
+        Headers.remove(request.headers, "Content-Type")
+    }
+
+    headers = if Url.hostname(target) == Url.hostname(request.url) {
+        headers
+    } else {
+        ["Authorization", "Www-Authenticate", "Cookie", "Cookie2"]
+        |> Iter.reduce(headers, Headers.remove)
+    }
+
+    Ok(Some(#{
+            ..request,
+            method: next_method,
+            url: target,
+            headers,
+            body: if keeps_body { request.body } else { Body.Empty },
+            content_length: if keeps_body {
+                request.content_length
+            } else {
+                None
+            },
+            host: None,
+        }))
 }
 
 fn response_of(exchange: http_host.Exchange, body: Body) -> Response {

@@ -16,7 +16,7 @@ AllowQuerySemicolons | covered | phase 4 | `http.allow_query_semicolons: Middlew
 CanonicalHeaderKey | covered | phase 2 | `Headers.canonical_key(name)`
 Client | mapped | phase 2 | `Client`, an opaque handle (it owns the connection pool) made by `Client.new(#ClientOptions{...})`
 Client.Transport | covered | phase 2 | `ClientOptions.transport: Transport` (options), or `ClientOptions.round_trip` to replace the transport
-Client.CheckRedirect | covered | phase 2 | `ClientOptions.redirects: Redirects` (`.Follow{max}`, `.Never`; a `.Decide` callback is phase 3)
+Client.CheckRedirect | covered | phase 2 | `ClientOptions.redirects: Redirects` (`.Follow{max}`, `.Never`, and `.Decide`, a callback, from phase 4)
 Client.Jar | covered | phase 3 | `ClientOptions.cookies: Maybe<CookieJar>`
 Client.Timeout | covered | phase 2 | `ClientOptions.timeout: Maybe<Duration>`
 Client.Get | covered | phase 2 | `Client.get(client, url)`
@@ -83,7 +83,7 @@ ErrServerClosed | mapped | phase 3 | `http.serve` returns `Unit` once its task i
 ErrShortBody | covered | phase 3 | `Error.Protocol{reason}`
 ErrSkipAltProtocol | skipped | Part of `Transport.RegisterProtocol`, skipped.
 ErrUnexpectedTrailer | covered | phase 2 | `Error.Protocol{reason}`
-ErrUseLastResponse | covered | phase 4 | `RedirectDecision.Stop` from a `Redirects.Decide` callback
+ErrUseLastResponse | covered | phase 4 | `Redirect.Stop` from a `Redirects.Decide` callback
 ErrWriteAfterFlush | skipped | Deprecated in Go and no longer returned.
 Error | covered | phase 3 | `Response.error(status, message) -> Response` (plain text with `nosniff`, as Go writes it)
 FS | mapped | phase 3 | std/fs's backend is the file system, so no adapter is needed
