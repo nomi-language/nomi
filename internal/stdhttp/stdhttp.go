@@ -6,4 +6,4 @@ package stdhttp
 // LandedPhase is the last phase of docs/design/http.md's order of work that
 // std holds. TestGoInventoryIsComplete requires every covered row of a phase
 // up to it to name a declaration std has.
-const LandedPhase = 2
+const LandedPhase = 3

@@ -63,6 +63,15 @@ func NewHTTPListener(v any) HTTPListener { return HTTPListener{v: v} }
 // Value is what the value wraps.
 func (l HTTPListener) Value() any { return l.v }
 
+// HTTPJar is std/http_host's `Jar`: a cookie jar.
+type HTTPJar struct{ v any }
+
+// NewHTTPJar wraps v as a value.
+func NewHTTPJar(v any) HTTPJar { return HTTPJar{v: v} }
+
+// Value is what the value wraps.
+func (j HTTPJar) Value() any { return j.v }
+
 // HTTPMux is std/http_host's `Mux`: the Go ServeMux a Router matches with.
 type HTTPMux struct{ v any }
 

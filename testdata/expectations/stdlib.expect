@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 61
-declared-cases 713
+declared-cases 718
 failing 0
 C assertions
 E 0
@@ -415,8 +415,8 @@ T test result: ok. 2 passed, 0 failed
 T
 C http
 E 0
-N 20
-H 1fb0ac533bf2e5dc176260b960d027789ced4924deee6722cec81681565f720b
+N 25
+H 3aeef355b6d506edcc55fa8f1fe7e2d8d27f3745177c9df54f73c6324cb7b699
 T ok <root>/std/http.nomi :: impl / text //! test lines 66-69
 T ok <root>/std/http.nomi :: impl / parse //! test lines 87-90
 T ok <root>/std/http.nomi :: impl / from_code //! test lines 186-189
@@ -428,16 +428,21 @@ T ok <root>/std/http.nomi :: impl / get //! test lines 282-286
 T ok <root>/std/http.nomi :: impl / set //! test lines 310-313
 T ok <root>/std/http.nomi :: impl / read_all //! test lines 388-390
 T ok <root>/std/http.nomi :: impl / at_least //! test lines 422-425
-T ok <root>/std/http.nomi :: impl / basic_auth //! test lines 481-485
-T ok <root>/std/http.nomi :: impl / error //! test lines 539-543
-T ok <root>/std/http.nomi :: impl / redirect //! test lines 561-565
-T ok <root>/std/http.nomi :: impl / content //! test lines 583-590
-T ok <root>/std/http.nomi :: Router //! test lines 1243-1263
-T ok <root>/std/http.nomi :: impl / new //! test lines 1274-1277
-T ok <root>/std/http.nomi :: strip_prefix //! test lines 1394-1398
-T ok <root>/std/http.nomi :: detect_content_type //! test line 1533
-T ok <root>/std/http.nomi :: format_time //! test lines 1541-1543
-T test result: ok. 20 passed, 0 failed
+T ok <root>/std/http.nomi :: impl / cookies //! test lines 466-470
+T ok <root>/std/http.nomi :: impl / basic_auth //! test lines 518-522
+T ok <root>/std/http.nomi :: impl / set_cookie //! test lines 583-590
+T ok <root>/std/http.nomi :: impl / error //! test lines 601-605
+T ok <root>/std/http.nomi :: impl / redirect //! test lines 623-627
+T ok <root>/std/http.nomi :: impl / content //! test lines 645-652
+T ok <root>/std/http.nomi :: Router //! test lines 1314-1334
+T ok <root>/std/http.nomi :: impl / new //! test lines 1345-1348
+T ok <root>/std/http.nomi :: strip_prefix //! test lines 1465-1469
+T ok <root>/std/http.nomi :: detect_content_type //! test line 1604
+T ok <root>/std/http.nomi :: format_time //! test lines 1612-1614
+T ok <root>/std/http.nomi :: impl / parse_header //! test lines 1677-1680
+T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 1690-1695
+T ok <root>/std/http.nomi :: impl / cookies //! test lines 1810-1819
+T test result: ok. 25 passed, 0 failed
 T
 C http_testing
 E 0

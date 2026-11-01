@@ -52,7 +52,7 @@ func irStreamKind(k kind) bool {
 		k == stdHostOriginKind("std/process_host", "Child") || k == stdHostOriginKind("std/process_host", "Fake") ||
 		k == stdHostOriginKind("std/http_host", "Client") || k == stdHostOriginKind("std/http_host", "Exchange") ||
 		k == stdHostOriginKind("std/http_host", "Listener") || k == stdHostOriginKind("std/http_host", "Incoming") ||
-		k == stdHostOriginKind("std/http_host", "Mux")
+		k == stdHostOriginKind("std/http_host", "Mux") || k == stdHostOriginKind("std/http_host", "Jar")
 }
 
 // supervisorSpawn lowers `Supervisor.spawn(sup, body)`: a supervisor, a

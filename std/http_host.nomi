@@ -208,6 +208,24 @@ pub host fn parse_time(text: String) -> Result<Int, String>
 /// A reader over `r` that fails past `max` bytes.
 pub host fn limit_body(r: Reader, max: Int) -> Reader
 
+/// A cookie jar: Go's net/http/cookiejar.
+pub host type Jar
+
+/// A cookie crosses as its fields as strings: name, value, quoted, path,
+/// domain, expires (nanoseconds, or ""), raw_expires, max_age ("" unset,
+/// "-1" delete now, else seconds), secure, http_only, same_site ("",
+/// "default", "lax", "strict", "none"), partitioned, raw, then each
+/// unparsed attribute.
+pub host fn cookie_text(cookie: List<String>) -> String
+
+pub host fn cookie_valid(cookie: List<String>) -> String
+pub host fn parse_cookie(text: String) -> Result<List<List<String>>, String>
+pub host fn parse_set_cookie(text: String) -> Result<List<String>, String>
+pub host fn new_jar() -> Jar
+pub host fn jar_cookies(jar: Jar, target: String) -> List<List<String>>
+pub host fn jar_set(jar: Jar, target: String, cookies: List<List<String>>) -> Unit
+pub host fn with_jar(client: Client, jar: Jar) -> Client
+
 /// Go's `DetectContentType`.
 pub host fn detect_content_type(data: Bytes) -> String
 

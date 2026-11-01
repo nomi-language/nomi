@@ -461,6 +461,43 @@ pub struct Request {
 }
 
 impl Request {
+    /// The cookies the request's `Cookie` headers send, as Go's
+    /// `Request.Cookies`; one that does not parse is left out.
+    //! import std/http.{Cookie, Method, Request}
+    //! import std/http_testing
+    //!
+    //! r = Request.add_cookie(http_testing.request(Method.Get, "/"), #Cookie{name: "a", value: "1"})
+    //! assert Request.cookie(r, "a") |> Maybe.map(fn c -> c.value) == Some("1")
+    //
+    pub fn cookies(request: Request) -> List<Cookie> {
+        Headers.values(request.headers, "Cookie")
+        |> Iter.flat_map(fn line -> Cookie.parse_header(line) |> Result.with_default([]))
+        |> Iter.to_list()
+    }
+
+    /// The cookies named `name`, as Go's `Request.CookiesNamed`.
+    pub fn cookies_named(request: Request, name: String) -> List<Cookie> {
+        Request.cookies(request) |> Iter.filter(fn c -> c.name == name) |> Iter.to_list()
+    }
+
+    /// The first cookie named `name`, as Go's `Request.Cookie`.
+    pub fn cookie(request: Request, name: String) -> Maybe<Cookie> {
+        Request.cookies_named(request, name) |> List.head()
+    }
+
+    /// The request with `cookie` added to its `Cookie` header, as Go's
+    /// `Request.AddCookie`: only its name and value are sent.
+    pub fn add_cookie(request: Request, cookie: Cookie) -> Request {
+        pair = "${cookie.name}=${cookie.value}"
+
+        headers = case Headers.get(request.headers, "Cookie") {
+            Some(existing) -> Headers.set(request.headers, "Cookie", "${existing}; ${pair}")
+            None -> Headers.set(request.headers, "Cookie", pair)
+        }
+
+        #{..request, headers}
+    }
+
     /// The request with a body that fails past `max` bytes, as Go's
     /// `MaxBytesReader`: reading it then answers an `io.Error`.
     pub fn limit_body(request: Request, max: Int) -> Request {
@@ -533,6 +570,31 @@ pub struct Response {
 }
 
 impl Response {
+    /// The cookies the response's `Set-Cookie` headers set, as Go's
+    /// `Response.Cookies`; one that does not parse is left out.
+    pub fn cookies(response: Response) -> List<Cookie> {
+        Headers.values(response.headers, "Set-Cookie")
+        |> Iter.flat_map(fn line -> Cookie.parse_set_cookie(line) |> Result.to_maybe())
+        |> Iter.to_list()
+    }
+
+    /// The response with a `Set-Cookie` header for `cookie`, as Go's
+    /// `SetCookie`; a cookie Go cannot write is left out.
+    //! import std/http.{Cookie, Response, SameSite}
+    //!
+    //! r = Response.set_cookie(
+    //!     #Response{},
+    //!     #Cookie{name: "id", value: "7", http_only: True, same_site: SameSite.Lax},
+    //! )
+    //!
+    //! assert Headers.get(r.headers, "Set-Cookie") == Some("id=7; HttpOnly; SameSite=Lax")
+    //
+    pub fn set_cookie(response: Response, cookie: Cookie) -> Response {
+        text = "${cookie}"
+        if text == "" { return response }
+        #{..response, headers: Headers.add(response.headers, "Set-Cookie", text)}
+    }
+
     /// A plain-text response with `status` and `message`, as Go's `Error`
     /// writes it: `text/plain; charset=utf-8`, `X-Content-Type-Options:
     /// nosniff`, and the message and a newline.
@@ -806,6 +868,9 @@ pub struct ClientOptions {
     /// `fetch` refuses a body past this many bytes (`Error.BodyTooLarge`);
     /// `with_response` streams any size.
     max_body: Maybe<Int> = Some(67_108_864)
+    /// Where the client keeps cookies: it sends a jar's cookies with each
+    /// request and stores those each response sets. `None` keeps none.
+    cookies: Maybe<CookieJar> = None
 }
 
 /// A client: its options and its connection pool. Make one with
@@ -848,6 +913,11 @@ impl Client {
             Maybe.with_default(t.read_buffer_size, 0),
             t.force_http2,
         )
+
+        handle = case options.cookies {
+            Some(jar) -> http_host.with_jar(handle, jar.handle)
+            None -> handle
+        }
 
         #Client{handle, options}
     }
@@ -1044,9 +1114,10 @@ fn response_of(exchange: http_host.Exchange, body: Body) -> Response {
 
 /// How a server listens and answers. A timeout of `None` is none.
 pub struct Server {
-    /// The address to listen on, `host:port`. Port 0 picks a free one,
+    /// The address to listen on, `host:port`, as Go's `Server.Addr`:
+    /// `:http` is port 80 on every interface. Port 0 picks a free one,
     /// which `Listener.address` reports.
-    address: String = ":8080"
+    address: String = ":http"
     /// The longest a client may take to send a whole request.
     read_timeout: Maybe<Duration> = None
     /// The longest a client may take to send a request's headers.
@@ -1055,8 +1126,8 @@ pub struct Server {
     write_timeout: Maybe<Duration> = None
     /// The longest a kept-alive connection waits for its next request.
     idle_timeout: Maybe<Duration> = None
-    /// The largest request header, in bytes; `None` is Go's 1 MB.
-    max_header_bytes: Maybe<Int> = None
+    /// The largest request header, in bytes: Go's `DefaultMaxHeaderBytes`.
+    max_header_bytes: Int = 1_048_576
     /// Whether connections are kept open between requests.
     keep_alives: Bool = True
     /// A deadline for each request's handler, on its context.
@@ -1097,7 +1168,7 @@ pub fn listen(server: Server = #Server{}) -> Result<Listener, Error> {
             nanos(server.read_header_timeout),
             nanos(server.write_timeout),
             nanos(server.idle_timeout),
-            Maybe.with_default(server.max_header_bytes, 0),
+            server.max_header_bytes,
             server.keep_alives,
         )
         |> Result.map_err(Error.from_parts)?
@@ -1551,4 +1622,214 @@ pub fn parse_time(text: String) -> Result<Instant, Error> {
     http_host.parse_time(text)
     |> Result.map(Instant.from_nanos)
     |> Result.map_err(fn reason -> #Error.Protocol{reason})
+}
+
+/// A cookie's `SameSite` attribute.
+pub enum SameSite {
+    /// No attribute.
+    Unset
+    /// `SameSite` with no value.
+    Default
+    Lax
+    Strict
+    /// `SameSite=None`, which browsers accept only with `secure`.
+    None
+}
+
+derive Equatable for SameSite
+
+/// A cookie's `Max-Age`, in place of Go's 0 and negative codes.
+pub enum MaxAge {
+    /// No `Max-Age` attribute.
+    Unset
+    /// `Max-Age=0`: delete the cookie now.
+    DeleteNow
+    Seconds Int
+}
+
+derive Equatable for MaxAge
+
+/// An HTTP cookie, as Go's `http.Cookie`: what a `Set-Cookie` header sets
+/// or a `Cookie` header sends. `raw_expires`, `raw` and `unparsed` are set
+/// by parsing only.
+pub struct Cookie {
+    name: String
+    value: String
+    /// Whether the value was or is to be written in double quotes.
+    quoted: Bool = False
+    path: Maybe<String> = None
+    domain: Maybe<String> = None
+    expires: Maybe<Instant> = None
+    raw_expires: Maybe<String> = None
+    max_age: MaxAge = MaxAge.Unset
+    secure: Bool = False
+    http_only: Bool = False
+    same_site: SameSite = SameSite.Unset
+    partitioned: Bool = False
+    raw: Maybe<String> = None
+    unparsed: List<String> = []
+}
+
+derive Equatable for Cookie
+
+impl Cookie {
+    /// The cookies of a `Cookie` header's value, as Go's `ParseCookie`.
+    //! import std/http.Cookie
+    //!
+    //! names = Cookie.parse_header("a=1; b=2")! |> Iter.map(fn c -> c.name) |> Iter.to_list()
+    //! assert names == ["a", "b"]
+    //
+    pub fn parse_header(text: String) -> Result<List<Cookie>, Error> {
+        http_host.parse_cookie(text)
+        |> Result.map(fn all -> all |> Iter.map(Cookie.of_parts) |> Iter.to_list())
+        |> Result.map_err(fn reason -> #Error.Protocol{reason})
+    }
+
+    /// The cookie of a `Set-Cookie` header's value, as Go's
+    /// `ParseSetCookie`.
+    //! import std/http.{Cookie, MaxAge}
+    //!
+    //! c = Cookie.parse_set_cookie("id=7; Path=/; Max-Age=60; Secure")!
+    //! assert c.path == Some("/")
+    //! assert c.max_age == MaxAge.Seconds(60)
+    //! assert c.secure
+    //
+    pub fn parse_set_cookie(text: String) -> Result<Cookie, Error> {
+        http_host.parse_set_cookie(text)
+        |> Result.map(Cookie.of_parts)
+        |> Result.map_err(fn reason -> #Error.Protocol{reason})
+    }
+
+    /// Whether Go would write the cookie, as its `Cookie.Valid`.
+    pub fn validate(cookie: Cookie) -> Result<Unit, Error> {
+        reason = http_host.cookie_valid(Cookie.parts(cookie))
+
+        if reason == "" {
+            Ok(Unit)
+        } else {
+            Err(#Error.Protocol{reason})
+        }
+    }
+
+    fn parts(cookie: Cookie) -> List<String> {
+        text = fn m: Maybe<String> -> Maybe.with_default(m, "")
+
+        max_age = case cookie.max_age {
+            .Unset -> ""
+            .DeleteNow -> "-1"
+            .Seconds(n) -> "${n}"
+        }
+
+        same_site = case cookie.same_site {
+            .Unset -> ""
+            .Default -> "default"
+            .Lax -> "lax"
+            .Strict -> "strict"
+            .None -> "none"
+        }
+
+        [cookie.name, cookie.value, "${cookie.quoted}", text(cookie.path), text(
+            cookie.domain
+        ), cookie.expires
+        |> Maybe.map(fn at -> "${Instant.as_nanos(at)}")
+        |> Maybe.with_default(""), text(
+            cookie.raw_expires
+        ), max_age, "${cookie.secure}", "${cookie.http_only}", same_site, "${cookie.partitioned}", text(
+            cookie.raw
+        ), ..cookie.unparsed]
+    }
+
+    fn of_parts(parts: List<String>) -> Cookie {
+        case parts {
+            [name, value, quoted, path, domain, expires, raw_expires, max_age, secure, http_only, same_site, partitioned, raw, ..unparsed] -> {
+                some = fn t: String -> if t == "" { None } else { Some(t) }
+
+                #Cookie{
+                    name,
+                    value,
+                    quoted: quoted == "true",
+                    path: some(path),
+                    domain: some(domain),
+                    expires: String.to_int(expires) |> Maybe.map(Instant.from_nanos),
+                    raw_expires: some(raw_expires),
+                    max_age: case max_age {
+                        "" ->
+                            MaxAge.Unset
+
+                        "-1" ->
+                            MaxAge.DeleteNow
+
+                        n ->
+                            MaxAge.Seconds(
+                                String.to_int(n)
+                                |> Maybe.with_default(0)
+                            )
+                    },
+                    secure: secure == "true",
+                    http_only: http_only == "true",
+                    same_site: case same_site {
+                        "default" -> SameSite.Default
+                        "lax" -> SameSite.Lax
+                        "strict" -> SameSite.Strict
+                        "none" -> SameSite.None
+                        _ -> SameSite.Unset
+                    },
+                    partitioned: partitioned == "true",
+                    raw: some(raw),
+                    unparsed,
+                }
+            }
+
+            _ ->
+                #Cookie{name: "", value: ""}
+        }
+    }
+}
+
+/// The `Set-Cookie` value, as Go's `Cookie.String`: "" for a cookie Go
+/// cannot write.
+impl Display for Cookie {
+    fn to_string(cookie: Cookie) -> String {
+        http_host.cookie_text(Cookie.parts(cookie))
+    }
+}
+
+/// Where a client keeps cookies: Go's net/http/cookiejar, with no public
+/// suffix list. Give it to a client with `ClientOptions.cookies`.
+pub struct CookieJar {
+    handle: http_host.Jar
+}
+
+impl CookieJar {
+    /// An empty jar.
+    pub fn new() -> CookieJar {
+        #CookieJar{handle: http_host.new_jar()}
+    }
+
+    /// The cookies the jar would send with a request to `url`.
+    //! import std/http.{Cookie, CookieJar}
+    //! import std/url.Url
+    //!
+    //! jar = CookieJar.new()
+    //! CookieJar.set_cookies(jar, Url`https://example.com/`, [#Cookie{name: "a", value: "1"}])
+    //!
+    //! sent =
+    //!     CookieJar.cookies(jar, Url`https://example.com/x`) |> Iter.map(fn c -> c.name) |> Iter.to_list()
+    //!
+    //! assert sent == ["a"]
+    //
+    pub fn cookies(jar: CookieJar, url: Url) -> List<Cookie> {
+        http_host.jar_cookies(jar.handle, "${url}") |> Iter.map(Cookie.of_parts) |> Iter.to_list()
+    }
+
+    /// Stores `cookies`, as received in a response from `url`.
+    pub fn set_cookies(jar: CookieJar, url: Url, cookies: List<Cookie>) -> Unit {
+        http_host.jar_set(
+            jar.handle,
+            "${url}",
+            cookies
+            |> Iter.map(Cookie.parts)
+            |> Iter.to_list(),
+        )
+    }
 }

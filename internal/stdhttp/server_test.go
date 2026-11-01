@@ -8,7 +8,7 @@ import (
 // serverProgram serves handle on 127.0.0.1, port 0, under a supervisor boot
 // makes, and runs main's requests against it with std/http's own client.
 const serverProgram = `import std/http
-import std/http.{Body, Headers, Listener, Request, Response, Server, Status}
+import std/http.{Body, Client, ClientOptions, Cookie, CookieJar, Headers, Listener, Request, Response, Server, Status}
 import std/duration.Duration
 import std/io.{self, Writer}
 import std/supervisors.Supervisor
@@ -49,6 +49,12 @@ fn handle(request: Request) -> Response {
         "/trap" ->
             todo
 
+        "/login" ->
+            Response.set_cookie(#Response{body: Body.Text("in")}, #Cookie{name: "user", value: "ann", path: Some("/")})
+
+        "/whoami" ->
+            #Response{body: Body.Text(Request.cookie(request, "user") |> Maybe.map(fn c -> c.value) |> Maybe.with_default("nobody"))}
+
         _ ->
             #Response{status: Status.not_found, body: Body.Text("no ${request.url.path}")}
     }
@@ -70,6 +76,11 @@ fn main() {
     io.print(get(base, "/deadline"))
     io.print(get(base, "/trap"))
     io.print(get(base, "/nope"))
+    client = Client.new(#ClientOptions{cookies: Some(CookieJar.new())})
+    _ = Client.get(client, Url.parse("${base}/login")!)!
+    who = Client.get(client, Url.parse("${base}/whoami")!)!
+    io.print("cookie ${Response.text(who)!}")
+    io.print(get(base, "/whoami"))
     Listener.shutdown(listener)
 }
 `
@@ -86,6 +97,8 @@ func TestServer_AnswersWithAHandler(t *testing.T) {
 		"200 True True",
 		"500 Internal Server Error",
 		"404 no /nope",
+		"cookie ann",
+		"200 nobody",
 	}
 	for _, w := range want {
 		if !strings.Contains(got, w) {
