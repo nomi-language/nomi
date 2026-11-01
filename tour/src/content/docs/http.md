@@ -109,7 +109,7 @@ When the program shuts down, at a signal or when `main` returns, the
 server stops accepting at once, and the requests it already took finish
 within its `shutdown_timeout`:
 
-```nomi-run no-run
+```nomi
 import {
     std/http.{self, Body, Request, Response, Route, Router, Server}
     std/supervisors.Supervisor
@@ -145,7 +145,7 @@ A test that needs a real connection, for a client's redirects, cookies or
 timeouts, runs a server with `http_testing.with_server`. It answers with a
 handler on a free port of 127.0.0.1 while its body runs, then shuts down:
 
-```nomi-run no-run
+```nomi
 import {
     std/http.{Body, Client, Request, Response}
     std/http_testing

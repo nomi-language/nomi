@@ -98,6 +98,9 @@ func isTLSError(err error) bool {
 }
 
 func dialer(timeout, keepAlive int64, local string) (*net.Dialer, []string) {
+	if err := noSockets(); err != nil {
+		return nil, strsOf(netErr("dial", local, err))
+	}
 	d := &net.Dialer{Timeout: dur(timeout), KeepAlive: dur(keepAlive)}
 	if local != "" {
 		a, err := net.ResolveTCPAddr("tcp", local)
@@ -145,6 +148,9 @@ func ListenWith(fr *rt.Frame, address string, kaEnabled bool, kaIdle, kaInterval
 		lc.KeepAlive = -1
 	}
 	lc.SetMultipathTCP(multipath)
+	if err := noSockets(); err != nil {
+		return rt.Err[rt.NetListener](netErr("listen", address, err))
+	}
 	ln, err := lc.Listen(frameContext(fr), "tcp", address)
 	if err != nil {
 		return rt.Err[rt.NetListener](netErr("listen", address, err))
@@ -468,6 +474,9 @@ func TLSListen(address string, cfg rt.TLSConfig) rt.Result[rt.NetListener, *rt.L
 }
 
 func startListener(address string, cfg *tls.Config) rt.Result[rt.NetListener, *rt.List[string]] {
+	if err := noSockets(); err != nil {
+		return rt.Err[rt.NetListener](netErr("listen", address, err))
+	}
 	ln, err := net.Listen("tcp", address)
 	if err != nil {
 		return rt.Err[rt.NetListener](netErr("listen", address, err))

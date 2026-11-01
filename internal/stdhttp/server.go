@@ -111,6 +111,9 @@ func ListenTLS(address string, readTimeout, readHeaderTimeout, writeTimeout, idl
 
 func listen(address string, readTimeout, readHeaderTimeout, writeTimeout, idleTimeout, maxHeaderBytes int64,
 	keepAlives bool, shutdownTimeout int64, cfg *tls.Config) rt.Result[rt.HTTPListener, *rt.List[string]] {
+	if err := noSockets(); err != nil {
+		return rt.Err[rt.HTTPListener](listOf([]string{"Listen", address, err.Error()}))
+	}
 	ln, err := net.Listen("tcp", address)
 	if err != nil {
 		return rt.Err[rt.HTTPListener](listOf([]string{"Listen", address, err.Error()}))
