@@ -9350,7 +9350,7 @@ func positionalNamedConflicts(args []ast.Node, slots []int, paramNames []string,
 // when they disagree, the analyzer checks the argument against one
 // parameter and the call passes it to another.
 func routesAsTrailingFunc(arg ast.Node, params []Type, currentSlot int) bool {
-	if _, ok := arg.(*ast.Ident); !ok {
+	if _, ok := ungroupedArg(arg).(*ast.Ident); !ok {
 		return false
 	}
 	if len(params) == 0 {
@@ -9366,12 +9366,26 @@ func routesAsTrailingFunc(arg ast.Node, params []Type, currentSlot int) bool {
 	return !currentTakesFunc
 }
 
+// ungroupedArg is a call argument without the parentheses around it.
+// Routing goes by what an argument is, so `(double)` and `(fn n -> n * 2)`
+// route as `double` and `fn n -> n * 2` do, and `nomi fmt` dropping the
+// parentheses does not move the argument to another parameter.
+func ungroupedArg(n ast.Node) ast.Node {
+	for {
+		g, ok := n.(*ast.GroupedExpr)
+		if !ok || g.Expr == nil {
+			return n
+		}
+		n = g.Expr
+	}
+}
+
 // isLambdaArg reports whether a call-site arg is a lambda (or block, used
 // as an implicit-`it` lambda in some forms). A field accessor `.name` and a
 // capture (`&(&1 * 2)`, `&String.length(&1)`) are functions written in
 // place, and route as a lambda does (`Iter.sort_by(users, .name)`).
 func isLambdaArg(n ast.Node) bool {
-	switch n.(type) {
+	switch ungroupedArg(n).(type) {
 	case *ast.Lambda, *ast.FieldAccessor, *ast.Capture:
 		return true
 	case *ast.Block:
