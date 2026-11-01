@@ -1980,6 +1980,12 @@ impl Listener {
     pub fn shutdown(listener: Listener) -> Unit {
         http_host.shutdown(listener.handle, Duration.as_nanos(listener.server.shutdown_timeout))
     }
+
+    /// Closes every connection the server holds, idle or busy; the server
+    /// goes on accepting.
+    pub fn close_connections(listener: Listener) -> Unit {
+        http_host.close_connections(listener.handle)
+    }
 }
 
 /// Binds the server's address. The server accepts connections from here
@@ -3150,6 +3156,14 @@ pub struct ReverseProxy {
     modify_response: Maybe<(Response) -> Result<Response, Error>> = None
     /// Answers when the request fails; `None` answers 502 Bad Gateway.
     on_error: Maybe<(Request, Error) -> Response> = None
+    /// How often the response is flushed to the client while it streams:
+    /// `None` flushes it as it arrives only for a response of unknown
+    /// length or an event stream, and otherwise at its end; zero flushes
+    /// after each write. Go's `FlushInterval`.
+    flush_interval: Maybe<Duration> = None
+    /// Told each error the proxy meets: a request that failed, a copy that
+    /// broke. `None` writes them to standard error. Go's `ErrorLog`.
+    on_error_log: Maybe<(String) -> Unit> = None
 }
 
 impl ReverseProxy {
@@ -3189,8 +3203,8 @@ fn without_hop_headers(headers: Headers) -> Headers {
 
 /// A handler that forwards each request as `options` says and answers
 /// with the response, its connection headers removed: Go's
-/// `ReverseProxy.ServeHTTP`. The response body is read whole before it is
-/// answered, within the client's `max_body`.
+/// `ReverseProxy.ServeHTTP`. The response streams to the client as it
+/// arrives, flushed as `flush_interval` says.
 pub fn reverse_proxy(options: ReverseProxy) -> (Request) -> Response {
     fn request -> {
         outgoing = #{
@@ -3203,7 +3217,7 @@ pub fn reverse_proxy(options: ReverseProxy) -> (Request) -> Response {
         rewritten = options.rewrite(ProxyRequest{incoming: request, outgoing})
 
         answered =
-            Client.fetch(options.client, rewritten.outgoing)
+            forward(options, rewritten.outgoing)
             |> Result.map(fn r -> #{..r, headers: without_hop_headers(r.headers)})
             |> Result.flat_map(fn r -> {
                 case options.modify_response {
@@ -3216,11 +3230,86 @@ pub fn reverse_proxy(options: ReverseProxy) -> (Request) -> Response {
             Ok(response) ->
                 response
 
-            Err(error) ->
+            Err(error) -> {
+                proxy_log(options, "${error}")
+
                 case options.on_error {
                     Some(on_error) -> on_error(request, error)
                     None -> Response{status: Status.bad_gateway, body: Body.Empty}
                 }
+            }
+        }
+    }
+}
+
+fn proxy_log(options: ReverseProxy, text: String) -> Unit {
+    case options.on_error_log {
+        Some(told) ->
+            told(text)
+
+        None -> {
+            _ = io.Writer.write_text(io.stderr, "http: proxy error: ${text}\n")
+        }
+    }
+}
+
+// The upstream response with a body that streams to the client: sent once,
+// following no redirect, as Go's Transport does for a ReverseProxy. A faked
+// or round-tripped client answers whole.
+fn forward(options: ReverseProxy, outgoing: Request) -> Result<Response, Error> {
+    faked: Maybe<Result<Response, Error>> = http_host.answered(outgoing)
+    if Some(answer) = faked { return answer }
+    Client{handle, options: client_options} = options.client
+    if Some(round_trip) = client_options.round_trip { return round_trip(outgoing) }
+    exchange = send(handle, outgoing, True, None)?
+    reader = http_host.body_reader(exchange)
+    head = response_of(exchange, Body.Empty)
+
+    content_type = Headers.get(head.headers, "Content-Type") |> Maybe.with_default("")
+
+    streaming = Maybe.is_none(head.content_length)
+        or String.starts_with(content_type, "text/event-stream")
+
+    every = case options.flush_interval {
+        Some(d) -> Some(d)
+        None when streaming -> Some(Duration.nanoseconds(0))
+        None -> None
+    }
+
+    Ok(#{
+        ..head,
+        body: Body.Produce(fn w -> {
+            defer http_host.close_body(exchange)
+
+            pump(reader, w, every, Instant.now())
+            |> Result.map_err(fn e -> {
+                proxy_log(options, "${e}")
+                e
+            })
+        }),
+    })
+}
+
+fn pump(r: Reader, w: Writer, every: Maybe<Duration>, flushed: Instant) -> Result<Unit, io.Error> {
+    case Reader.read(r)? {
+        None ->
+            Writer.flush(w)
+
+        Some(chunk) -> {
+            Writer.write(w, chunk)?
+            now = Instant.now()
+
+            due = case every {
+                Some(d) -> Duration.as_nanos(Instant.between(flushed, now)) >= Duration.as_nanos(d)
+                None -> False
+            }
+
+            if due {
+                Writer.flush(w)?
+                pump(r, w, every, now)
+            } else {
+                pump(r, w, every, flushed)
+            }
         }
     }
 }

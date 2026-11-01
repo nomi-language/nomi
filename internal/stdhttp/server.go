@@ -36,6 +36,9 @@ type listener struct {
 	once     sync.Once
 	// b runs the server's hooks on the task waiting in Next.
 	b *broker
+	// open is each connection the server holds, for CloseConnections.
+	mu   sync.Mutex
+	open map[net.Conn]struct{}
 	// unhook removes the drain hook Listen registered.
 	unhook func()
 }
@@ -258,8 +261,17 @@ func listen(address string, durations, limits *rt.List[int64], flags *rt.List[bo
 		l.srv.Protocols = protocolsOf(protocols)
 	}
 	l.srv.SetKeepAlivesEnabled(at(fs, 0))
-	if h.OnState != nil {
-		l.srv.ConnState = func(c net.Conn, s http.ConnState) {
+	l.open = map[net.Conn]struct{}{}
+	l.srv.ConnState = func(c net.Conn, s http.ConnState) {
+		l.mu.Lock()
+		switch s {
+		case http.StateNew:
+			l.open[c] = struct{}{}
+		case http.StateHijacked, http.StateClosed:
+			delete(l.open, c)
+		}
+		l.mu.Unlock()
+		if h.OnState != nil {
 			remote := c.RemoteAddr().String()
 			l.b.post(func(fr *rt.Frame) { h.OnState(fr, remote, int64(s)) })
 		}
@@ -797,3 +809,20 @@ type bufferedConn struct {
 }
 
 func (c bufferedConn) Read(p []byte) (int, error) { return c.r.Read(p) }
+
+// CloseConnections is `http_host.close_connections`: close every
+// connection the server holds, idle or busy, as httptest's
+// CloseClientConnections does. The server goes on accepting.
+func CloseConnections(l rt.HTTPListener) rt.Unit {
+	ln := listenerOf(l)
+	ln.mu.Lock()
+	open := make([]net.Conn, 0, len(ln.open))
+	for c := range ln.open {
+		open = append(open, c)
+	}
+	ln.mu.Unlock()
+	for _, c := range open {
+		_ = c.Close()
+	}
+	return rt.Unit{}
+}

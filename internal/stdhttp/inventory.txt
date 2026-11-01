@@ -29,7 +29,7 @@ ClientConn | skipped | One connection driven by hand, below the pool. Programs u
 ClientConn.* | skipped | Part of `ClientConn`, skipped above.
 CloseNotifier | skipped | Deprecated in Go; the request's context replaces it.
 CloseNotifier.CloseNotify | skipped | Deprecated in Go.
-ConnState | covered | phase 5 | `ConnState` enum: `New`, `Active`, `Idle`, `Hijacked`, `Closed` (a server reports none yet: `Server.on_connection_state` is phase 6)
+ConnState | covered | phase 5 | `ConnState` enum: `New`, `Active`, `Idle`, `Hijacked`, `Closed`; a server reports each with `Server.on_connection_state`
 ConnState.String | covered | phase 5 | `Display for ConnState`
 Cookie | covered | phase 3 | `Cookie` struct
 Cookie.Name | covered | phase 3 | `Cookie.name: String`
@@ -400,7 +400,7 @@ Values.Clone | mapped | phase 1 | Values are immutable; nothing to copy
 Values.Encode | covered | phase 1 | `Query.encode(query) -> String` (sorted by key, as Go does)
 
 @ net/http/httptest
-DefaultRemoteAddr | covered | phase 6 | The `remote_address` of `http_testing.request` (`"192.0.2.1:1234"`)
+DefaultRemoteAddr | covered | phase 6 | `http_testing.request`'s `remote_address`, `"192.0.2.1:1234"`
 NewRecorder | mapped | phase 3 | A handler returns a `Response`; a test reads it directly
 NewRequest | covered | phase 3 | `http_testing.request(method, target: String) -> Request`
 NewRequestWithContext | covered | phase 3 | `http_testing.request`; the context in force applies
@@ -422,7 +422,7 @@ ResponseRecorder.Result | mapped | phase 3 | The `Response` value itself
 Server | covered | phase 5 | `TestServer` struct given to `with_server`'s body
 Server.URL | covered | phase 5 | `TestServer.url: Url`
 Server.Listener | mapped | phase 5 | Managed by `with_server`
-Server.EnableHTTP2 | covered | phase 6 | `with_server(..., http2: True)`
+Server.EnableHTTP2 | covered | phase 6 | `http_testing.with_server(..., http2: True)`: HTTP/2 over TLS, or h2c without it
 Server.TLS | covered | phase 5 | `http_testing.with_server(..., tls: True)`
 Server.Config | covered | phase 5 | `http_testing.with_server(..., server: #Server{...})`
 Server.Start | mapped | phase 5 | `with_server` starts it before the body
@@ -480,7 +480,7 @@ PublicSuffixList.PublicSuffix | mapped | phase 3 | Calling that function
 PublicSuffixList.String | skipped | Names the list for debugging; a function needs no name.
 
 @ net/http/httptrace
-ClientTrace | mapped | phase 6 | `http.with_trace(body: () -> T) -> #(T, List<TraceEvent>)` records every request `body` makes, as data, in place of Go's callbacks
+ClientTrace | mapped | phase 6 | `Tracer` records Go's trace events as data (`Request.trace`, `Tracer.events`), in place of its callbacks
 ClientTrace.GetConn | covered | phase 6 | `TraceEvent.GetConnection{address}`
 ClientTrace.GotConn | covered | phase 6 | `TraceEvent.GotConnection{reused, was_idle, idle_time}`
 ClientTrace.PutIdleConn | covered | phase 6 | `TraceEvent.PutIdleConnection{error}`
@@ -497,21 +497,21 @@ ClientTrace.WroteHeaderField | covered | phase 6 | `TraceEvent.WroteHeader{name,
 ClientTrace.WroteHeaders | covered | phase 6 | `TraceEvent.WroteHeaders`
 ClientTrace.Wait100Continue | covered | phase 6 | `TraceEvent.WaitContinue`
 ClientTrace.WroteRequest | covered | phase 6 | `TraceEvent.WroteRequest{error}`
-ContextClientTrace | mapped | phase 6 | `http.with_trace` records into its own list; nothing to fetch from a context
-WithClientTrace | covered | phase 6 | `http.with_trace`
+ContextClientTrace | mapped | phase 6 | A request names its `Tracer` (`Request.trace`); nothing is fetched from a context
+WithClientTrace | covered | phase 6 | `Request.trace: Maybe<Tracer>`
 DNSDoneInfo | covered | phase 6 | `TraceEvent.DnsDone`'s fields
-DNSDoneInfo.Addrs | covered | phase 6 | `addresses: List<String>`
-DNSDoneInfo.Err | covered | phase 6 | `error: Maybe<String>`
-DNSDoneInfo.Coalesced | covered | phase 6 | `coalesced: Bool`
+DNSDoneInfo.Addrs | covered | phase 6 | `TraceEvent.DnsDone{addresses}`
+DNSDoneInfo.Err | covered | phase 6 | `TraceEvent.DnsDone{error}`
+DNSDoneInfo.Coalesced | covered | phase 6 | `TraceEvent.DnsDone{coalesced}`
 DNSStartInfo | covered | phase 6 | `TraceEvent.DnsStart`'s fields
-DNSStartInfo.Host | covered | phase 6 | `host: String`
+DNSStartInfo.Host | covered | phase 6 | `TraceEvent.DnsStart{host}`
 GotConnInfo | covered | phase 6 | `TraceEvent.GotConnection`'s fields
 GotConnInfo.Conn | skipped | The raw connection; the event carries its addresses.
-GotConnInfo.Reused | covered | phase 6 | `reused: Bool`
-GotConnInfo.WasIdle | covered | phase 6 | `was_idle: Bool`
-GotConnInfo.IdleTime | covered | phase 6 | `idle_time: Duration`
+GotConnInfo.Reused | covered | phase 6 | `TraceEvent.GotConnection{reused}`
+GotConnInfo.WasIdle | covered | phase 6 | `TraceEvent.GotConnection{was_idle}`
+GotConnInfo.IdleTime | covered | phase 6 | `TraceEvent.GotConnection{idle_time}`
 WroteRequestInfo | covered | phase 6 | `TraceEvent.WroteRequest`'s fields
-WroteRequestInfo.Err | covered | phase 6 | `error: Maybe<String>`
+WroteRequestInfo.Err | covered | phase 6 | `TraceEvent.WroteRequest{error}`
 
 @ mime/multipart
 ErrMessageTooLarge | covered | phase 4 | `http.Error.BodyTooLarge{limit}`
@@ -526,18 +526,18 @@ Form | covered | phase 4 | `MultipartForm` struct
 Form.Value | covered | phase 4 | `MultipartForm.values: Query`
 Form.File | covered | phase 4 | `MultipartForm.files: Map<String, List<FormFile>>`
 Form.RemoveAll | mapped | phase 4 | A form is read into memory (`Request.multipart_form`), so nothing is left to remove
-NewReader | covered | phase 6 | `Multipart.parts(r: Reader, boundary) -> Iter<Result<Part, Error>>`
-NewWriter | covered | phase 4 | `Body.Multipart(parts)` for a request; a streaming writer is phase 5
+NewReader | covered | phase 6 | `http.multipart_parts(r: Reader, boundary) -> Iter<Result<Part, Error>>`
+NewWriter | covered | phase 4 | `Body.Multipart(parts)` for a request; `http.write_multipart(w, boundary, parts)` streams one to a Writer (phase 6)
 Part | covered | phase 6 | `Part` struct
 Part.Header | covered | phase 6 | `Part.headers: Headers`
 Part.FormName | covered | phase 6 | `Part.form_name(part) -> Maybe<String>`
 Part.FileName | covered | phase 6 | `Part.file_name(part) -> Maybe<String>`
 Part.Read | covered | phase 6 | `Part.body: Reader`
 Part.Close | mapped | phase 6 | The next part closes the one before
-Reader | mapped | phase 6 | `Multipart.parts`' iterator
-Reader.ReadForm | covered | phase 6 | `Multipart.read_form(r, boundary, max_memory) -> Result<MultipartForm, Error>`
-Reader.NextPart | mapped | phase 6 | The next element of `Multipart.parts`
-Reader.NextRawPart | covered | phase 6 | `Multipart.raw_parts(r, boundary)` (no quoted-printable decoding)
+Reader | mapped | phase 6 | The iterator `http.multipart_parts` answers
+Reader.ReadForm | covered | phase 6 | `http.read_multipart_form(r, boundary, max_memory) -> Result<MultipartForm, Error>`
+Reader.NextPart | mapped | phase 6 | The next element of `http.multipart_parts`
+Reader.NextRawPart | covered | phase 6 | `http.multipart_raw_parts(r, boundary)` (no quoted-printable decoding)
 Writer | mapped | phase 4 | `Body.Multipart(parts)` and `FormPart.encode(parts)`
 Writer.Boundary | mapped | phase 4 | `FormPart.encode` answers the `Content-Type`, which names the boundary: a digest of the parts
 Writer.SetBoundary | mapped | phase 4 | The boundary is a digest of the parts (`FormPart.encode`), so a body and its `Content-Type` always agree
@@ -546,7 +546,7 @@ Writer.CreatePart | covered | phase 4 | `FormPart.Raw{headers, content: Bytes}`
 Writer.CreateFormFile | covered | phase 4 | `FormPart.File{field, filename, content_type, content: Bytes}`
 Writer.CreateFormField | covered | phase 4 | `FormPart.Field{name, value}`
 Writer.WriteField | covered | phase 4 | `FormPart.Field{name, value}`
-Writer.Close | mapped | phase 6 | `Multipart.write` writes the closing boundary
+Writer.Close | mapped | phase 6 | `http.write_multipart` writes the closing boundary
 
 @ crypto/tls
 AlertError | covered | phase 5 | `tls.Error.Alert{code: Int, reason}`
@@ -600,7 +600,7 @@ Config.GetCertificate | covered | phase 6 | `ServerConfig.certificate_for: Maybe
 Config.GetClientCertificate | skipped | Picks a client certificate per request; `ClientConfig.certificates` covers the common case.
 Config.GetConfigForClient | skipped | Swaps the whole config per handshake; revisit with a use.
 Config.VerifyPeerCertificate | skipped | Raw-certificate callback; `verify` sees the parsed chain.
-Config.VerifyConnection | covered | phase 6 | `verify: Maybe<(ConnectionState) -> Result<Unit, String>>` on both configs
+Config.VerifyConnection | covered | phase 6 | `ClientConfig.verify` and `ServerConfig.verify: Maybe<(ConnectionState) -> Result<Unit, String>>`
 Config.RootCAs | covered | phase 5 | `ClientConfig.roots: Roots` (`.System`, `.Pem(String)`, `.Files(List<String>)`)
 Config.NextProtos | covered | phase 5 | `ClientConfig.next_protocols` and `ServerConfig.next_protocols`: `List<String>`
 Config.ServerName | covered | phase 5 | `ClientConfig.server_name: Maybe<String>`
@@ -619,7 +619,7 @@ Config.MaxVersion | covered | phase 5 | `ClientConfig.max_version` and `ServerCo
 Config.CurvePreferences | covered | phase 5 | `ClientConfig.curves` and `ServerConfig.curves`: `Maybe<List<Curve>>`
 Config.DynamicRecordSizingDisabled | skipped | A performance knob; revisit with a measurement.
 Config.Renegotiation | covered | phase 5 | `ClientConfig.renegotiation: Renegotiation`
-Config.KeyLogWriter | covered | phase 6 | `key_log: Maybe<Writer>` on both configs (for Wireshark)
+Config.KeyLogWriter | covered | phase 6 | `ClientConfig.key_log` and `ServerConfig.key_log: Maybe<Writer>` (for Wireshark)
 Config.EncryptedClientHelloConfigList | skipped | Encrypted Client Hello; revisit when browsers settle on it.
 Config.EncryptedClientHelloRejectionVerify | skipped | Encrypted Client Hello.
 Config.GetEncryptedClientHelloKeys | skipped | Encrypted Client Hello.

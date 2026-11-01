@@ -650,6 +650,7 @@ func RtFuncs() []Binding {
 		{Name: "http_host.part_form_name", Fn: stdhttp.PartFormName},
 		{Name: "http_host.part_file_name", Fn: stdhttp.PartFileName},
 		{Name: "http_host.multipart_write", Fn: stdhttp.MultipartWrite},
+		{Name: "http_host.close_connections", Fn: stdhttp.CloseConnections},
 		{Name: "http_host.tls_verify_hostname", Fn: stdhttp.TLSVerifyHostname},
 		{Name: "http_host.net_listen_with", Fn: stdhttp.ListenWith, Class: ClassListen},
 		{Name: "http_host.net_listener_deadline", Fn: stdhttp.NetListenerDeadline},

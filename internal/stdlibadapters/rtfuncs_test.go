@@ -691,7 +691,7 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	// Nomi programs.
 	for _, k := range []string{"wire_read_request", "wire_read_response", "wire_parts", "wire_body", "wire_request",
 		"wire_response", "chunked_reader", "chunked_writer", "multipart_reader", "next_part", "part_headers",
-		"part_reader", "part_form_name", "part_file_name", "multipart_write"} {
+		"part_reader", "part_form_name", "part_file_name", "multipart_write", "close_connections"} {
 		elsewhere["http_host."+k] = true
 	}
 	var missing []string

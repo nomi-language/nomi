@@ -24,7 +24,7 @@ fn boot(_startup: Startup) -> Result<App, String> {
 }
 
 fn who(request: Request) -> Response {
-    secure = request.tls |> Maybe.map(fn s -> s.server_name) |> Maybe.with_default("plain")
+    secure = request.tls |> Maybe.map(fn s -> "${s.server_name} ${Maybe.is_some(s.local_certificate)}") |> Maybe.with_default("plain")
     extended = Request.extend_read_deadline(request, Duration.seconds(5)) |> Result.is_ok()
     Response{body: Body.Text("${secure} ${request.local_address != ""} ${extended}")}
 }
@@ -106,7 +106,8 @@ fn main() {
     _ = Supervisor.spawn(App.web, fn -> net.serve(secure, fn c: Connection -> {
         _ = Writer.write_text(Connection.writer(c), "wrapped\n")
     }, App.web))
-    sconn = tls.dial(net.Listener.address(secure), #{..trusted, server_name: Some("localhost")})!
+    #(sconn, keys) = Writer.collect(fn log -> tls.dial(net.Listener.address(secure), #{..trusted, server_name: Some("localhost"), key_log: Some(log)})!)
+    io.print("key log ${String.contains(Bytes.to_string(keys)!, "SECRET")}")
     io.print("wrap ${Reader.read_line(Connection.reader(sconn))! |> Maybe.with_default("-")}")
     Connection.close(sconn)
     net.Listener.close(secure)
@@ -122,7 +123,7 @@ func TestHooks_RunOnTheWaitingTask(t *testing.T) {
 	src := strings.ReplaceAll(strings.ReplaceAll(hooksProgram, `"CERT"`, `"`+certPath+`"`), `"KEY"`, `"`+keyPath+`"`)
 	got := run(t, src)
 	for _, w := range []string{
-		"served localhost True True",
+		"served localhost True True True",
 		"response tls Some(True)",
 		"traced True True",
 		"refused Err(True)",
@@ -130,6 +131,7 @@ func TestHooks_RunOnTheWaitingTask(t *testing.T) {
 		"shutdown seen True",
 		"upgrade HTTP/1.1 101 Switching Protocols",
 		"over it upgraded ping",
+		"key log True",
 		"wrap wrapped",
 	} {
 		if !strings.Contains(got, w) {

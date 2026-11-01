@@ -613,3 +613,7 @@ pub host fn part_file_name(part: Handle) -> String
 /// Parts, as `encode_multipart` takes them, written to `w` as they go,
 /// then the closing boundary.
 pub host fn multipart_write(w: Writer, boundary: String, parts: List<Bytes>) -> Result<Unit, String>
+
+/// Closes every connection the server holds, as httptest's
+/// `CloseClientConnections` does.
+pub host fn close_connections(listener: Listener) -> Unit

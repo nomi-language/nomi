@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 63
-declared-cases 748
+declared-cases 749
 failing 0
 C assertions
 E 0
@@ -416,7 +416,7 @@ T
 C http
 E 0
 N 43
-H 217743ccab4798467a388709438878e70922c6efaf3fcd862315019909828ba3
+H bccceaca001a4ae3fbdc3f1c68a8707864f218d16dbcbc3376aba7f147422a2b
 T ok <root>/std/http.nomi :: impl / text //! test lines 71-74
 T ok <root>/std/http.nomi :: impl / parse //! test lines 92-95
 T ok <root>/std/http.nomi :: impl / from_code //! test lines 191-194
@@ -444,32 +444,33 @@ T ok <root>/std/http.nomi :: impl / error //! test lines 1118-1122
 T ok <root>/std/http.nomi :: impl / redirect //! test lines 1140-1144
 T ok <root>/std/http.nomi :: impl / content //! test lines 1162-1169
 T ok <root>/std/http.nomi :: impl / to_string //! test lines 1423-1425
-T ok <root>/std/http.nomi :: Route //! test lines 2229-2231
-T ok <root>/std/http.nomi :: impl / parse //! test lines 2241-2243
-T ok <root>/std/http.nomi :: Router //! test lines 2283-2303
-T ok <root>/std/http.nomi :: impl / new //! test lines 2316-2319
-T ok <root>/std/http.nomi :: strip_prefix //! test lines 2436-2440
-T ok <root>/std/http.nomi :: allow_query_semicolons //! test lines 2458-2467
-T ok <root>/std/http.nomi :: timeout //! test lines 2486-2500
-T ok <root>/std/http.nomi :: impl / check //! test lines 2545-2559
-T ok <root>/std/http.nomi :: detect_content_type //! test line 2783
-T ok <root>/std/http.nomi :: format_time //! test lines 2791-2793
-T ok <root>/std/http.nomi :: impl / parse_header //! test lines 2856-2859
-T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 2869-2874
-T ok <root>/std/http.nomi :: impl / cookies //! test lines 2989-2998
-T ok <root>/std/http.nomi :: impl / to_string //! test lines 3028-3030
-T ok <root>/std/http.nomi :: chunked_reader //! test lines 3407-3411
-T ok <root>/std/http.nomi :: multipart_parts //! test lines 3453-3464
+T ok <root>/std/http.nomi :: Route //! test lines 2235-2237
+T ok <root>/std/http.nomi :: impl / parse //! test lines 2247-2249
+T ok <root>/std/http.nomi :: Router //! test lines 2289-2309
+T ok <root>/std/http.nomi :: impl / new //! test lines 2322-2325
+T ok <root>/std/http.nomi :: strip_prefix //! test lines 2442-2446
+T ok <root>/std/http.nomi :: allow_query_semicolons //! test lines 2464-2473
+T ok <root>/std/http.nomi :: timeout //! test lines 2492-2506
+T ok <root>/std/http.nomi :: impl / check //! test lines 2551-2565
+T ok <root>/std/http.nomi :: detect_content_type //! test line 2789
+T ok <root>/std/http.nomi :: format_time //! test lines 2797-2799
+T ok <root>/std/http.nomi :: impl / parse_header //! test lines 2862-2865
+T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 2875-2880
+T ok <root>/std/http.nomi :: impl / cookies //! test lines 2995-3004
+T ok <root>/std/http.nomi :: impl / to_string //! test lines 3034-3036
+T ok <root>/std/http.nomi :: chunked_reader //! test lines 3496-3500
+T ok <root>/std/http.nomi :: multipart_parts //! test lines 3542-3553
 T test result: ok. 43 passed, 0 failed
 T
 C http_testing
 E 0
-N 3
-H b8a8e8a78fe31cd5128edc219d76e700124f02bc8a446ea940941fe562e7bb34
-T ok <root>/std/http_testing.nomi :: run //! test lines 38-50
-T ok <root>/std/http_testing.nomi :: request //! test lines 62-65
-T ok <root>/std/http_testing.nomi :: with_server //! test lines 87-95
-T test result: ok. 3 passed, 0 failed
+N 4
+H aa85775487712cca9bfa55de99234b3c5a67005a37b3998e9963c785bb97e97b
+T ok <root>/std/http_testing.nomi :: run //! test lines 55-67
+T ok <root>/std/http_testing.nomi :: request //! test lines 79-82
+T ok <root>/std/http_testing.nomi :: chunks //! test lines 93-105
+T ok <root>/std/http_testing.nomi :: with_server //! test lines 168-176
+T test result: ok. 4 passed, 0 failed
 T
 C instant
 E 0
