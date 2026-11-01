@@ -447,7 +447,6 @@ with messages. [`std/actors`](/reference/actors/) does this:
 ```nomi-run
 import {
     std/actors.{Actor, CallError, Reply}
-    std/duration.Duration
     std/io
     std/supervisors.{Restart, Supervisor}
     std/testing.Clock
@@ -481,7 +480,7 @@ fn boot() -> Result<Config, String> {
 }
 
 fn get() -> Result<Int, CallError> {
-    Actor.call(Config.counter, Duration.seconds(1), fn reply -> .Get{reply})
+    Actor.call(Config.counter, fn reply -> .Get{reply})
 }
 
 fn main() {
@@ -515,7 +514,8 @@ are needed.
 
 `Actor.cast` returns as soon as its message is queued. `Actor.call` builds
 its message around a new `Reply`, which the handler answers with
-`Reply.send`, and waits for the answer up to the timeout it is given. Each call has its own `Reply`, so two callers can't get each
+`Reply.send`, and waits for the answer up to a timeout, five seconds unless
+the call gives another (`timeout: Duration.seconds(1)`). Each call has its own `Reply`, so two callers can't get each
 other's answers, and a call that gets none answers `Err(CallError.TimedOut)`.
 
 Each read costs two channel operations and a switch between tasks. If the

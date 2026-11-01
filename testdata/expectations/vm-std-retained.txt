@@ -523,6 +523,7 @@ http_host.nomi:Certificate.inspect	ran
 http_host.nomi:Client.inspect	ran
 http_host.nomi:Conn.inspect	ran
 http_host.nomi:Exchange.inspect	ran
+http_host.nomi:Handle.inspect	ran
 http_host.nomi:Incoming.inspect	ran
 http_host.nomi:Jar.inspect	ran
 http_host.nomi:Listener.inspect	ran

@@ -2,7 +2,6 @@
 
 import {
     std/actors.{Actor, CallError, Reply}
-    std/duration.Duration
     std/io
     std/supervisors.{Restart, Supervisor}
 }
@@ -39,7 +38,7 @@ pub fn boot() -> Result<App, String> {
 }
 
 pub fn get() -> Result<Int, CallError> {
-    Actor.call(App.counter, Duration.seconds(1), fn reply -> .Get{reply})
+    Actor.call(App.counter, fn reply -> .Get{reply})
 }
 
 fn main() {

@@ -518,13 +518,14 @@ synthesized `impl Debug` headers; the unused-import check counts such a
 header as a use of an imported interface.
 
 An actor is a task under the caller's supervisor that loops over
-`Receiver.receive` on a 64-message inbox, folding each message into its
-state, and ends when the inbox is closed. `Actor.call` sends a message built
-around a one-slot reply channel and waits with `Receiver.receive_within`.
-Its timeout is a required argument and the inbox size is fixed: a call to
-a per-program std module's generic impl function that leaves out a
-defaulted parameter before a trailing function is refused by the builder
-(`irClosedDefaults` fills only trailing defaults, and only literal ones).
+`Receiver.receive` on its inbox (64 messages unless `Actor.start` is given
+another size), folding each message into its state, and ends when the
+inbox is closed. `Actor.call` sends a message built around a one-slot reply
+channel and waits with `Receiver.receive_within`, five seconds unless the
+call gives a timeout. Both defaults sit before the trailing function, so a
+call that leaves them out is filled as any call into another file is: the
+callback goes to the last slot, and std/actors' accessor for the instance
+fills the default (`slottedOperands`, `methodInstAccessors`).
 
 ## Processes
 

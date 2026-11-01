@@ -2,11 +2,13 @@
 //# counter server as a helper. `Actor.start(supervisor, state, handle)`
 //# starts a task under the supervisor that folds each message into its
 //# state with `handle`, one message at a time, so nothing else touches the
-//# state and no locks are needed.
+//# state and no locks are needed. Its inbox holds 64 messages unless the
+//# call gives another size (`inbox: 256`).
 //#
 //# `Actor.cast` sends a message and returns at once. `Actor.call` sends a
 //# message that carries a `Reply`, which the handler answers with
-//# `Reply.send`, and waits for the answer, up to a timeout. A message type
+//# `Reply.send`, and waits for the answer up to a timeout, five seconds
+//# unless the call gives another (`timeout: Duration.seconds(1)`). A message type
 //# is an enum, and a variant that expects an answer holds the `Reply` for
 //# it, so each kind of call has its own answer type:
 //#
@@ -30,7 +32,7 @@
 //#
 //# _ = Actor.cast(counter, .Add(2))
 //#
-//# n = Actor.call(counter, Duration.seconds(1), fn reply -> .Get{reply})?
+//# n = Actor.call(counter, fn reply -> .Get{reply})?
 //# ```
 //#
 //# Messages are handled in the order they are sent. A handler that traps
@@ -89,10 +91,16 @@ impl Display for CallError {
 impl Actor<M> {
     /// Starts a task under `supervisor` that holds `state` and folds each
     /// message into it with `handle`, whose result is the next state. The
-    /// inbox holds 64 messages; a cast or call waits while it is
-    /// full. Called during `boot`, where a program builds its supervisors.
-    pub fn start<S>(supervisor: Supervisor, state: S, handle: (S, M) -> S) -> Actor<M> {
-        inbox = Channel.buffered<M>(64)
+    /// inbox holds `inbox` messages, 64 unless the call says otherwise; a
+    /// cast or call waits while it is full. Called during `boot`, where a
+    /// program builds its supervisors.
+    pub fn start<S>(
+        supervisor: Supervisor,
+        state: S,
+        inbox: Int = 64,
+        handle: (S, M) -> S,
+    ) -> Actor<M> {
+        inbox = Channel.buffered<M>(inbox)
         _ = Supervisor.spawn(supervisor, fn -> serve(inbox.receiver, state, handle))
         Actor{inbox}
     }
@@ -104,11 +112,12 @@ impl Actor<M> {
     }
 
     /// Sends the message `message` builds around a fresh `Reply`, and waits
-    /// up to `timeout` for the handler's `Reply.send`: `Err(TimedOut)` when
-    /// no answer comes in time, `Err(Stopped)` when the actor has stopped.
+    /// up to `timeout`, five seconds unless the call says otherwise, for the
+    /// handler's `Reply.send`: `Err(TimedOut)` when no answer comes in time,
+    /// `Err(Stopped)` when the actor has stopped.
     pub fn call<R>(
         actor: Actor<M>,
-        timeout: Duration,
+        timeout: Duration = Duration.seconds(5),
         message: (Reply<R>) -> M,
     ) -> Result<R, CallError> {
         answer = Channel.buffered<R>(1)
