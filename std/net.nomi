@@ -15,6 +15,7 @@
 //# over the same `Connection`.
 
 import {
+    bool.Bool.{self, False, True}
     display.Display
     duration.Duration
     equatable.Equatable
@@ -22,8 +23,9 @@ import {
     instant.Instant
     int.Int
     io.{Reader, Writer}
+    iter.Iter
     lists.List
-    maybe.Maybe.{self, None}
+    maybe.Maybe.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
     supervisors.Supervisor
@@ -81,6 +83,44 @@ impl Connection {
         http_host.conn_deadline(conn.handle, 2, unix(at))
     }
 
+    /// Closes the receiving direction of a TCP connection.
+    pub fn close_read(conn: Connection) -> Unit {
+        http_host.conn_close_read(conn.handle)
+    }
+
+    /// Whether small writes go out at once (`True`, Go's default) or wait
+    /// to be combined (Nagle's algorithm).
+    pub fn set_no_delay(conn: Connection, on: Bool) -> Unit {
+        http_host.conn_no_delay(conn.handle, on)
+    }
+
+    /// How long `close` waits to send what is unsent: `None` is the
+    /// system's default, zero discards it.
+    pub fn set_linger(conn: Connection, wait: Maybe<Duration>) -> Unit {
+        http_host.conn_linger(
+            conn.handle,
+            wait
+            |> Maybe.map(Duration.as_seconds)
+            |> Maybe.with_default(-1),
+        )
+    }
+
+    /// The connection's keep-alive probes.
+    pub fn set_keep_alive(conn: Connection, keep_alive: KeepAlive) -> Unit {
+        http_host.conn_keep_alive(
+            conn.handle,
+            keep_alive.enabled,
+            nanos(keep_alive.idle),
+            nanos(keep_alive.interval),
+            Maybe.with_default(keep_alive.count, 0),
+        )
+    }
+
+    /// Whether the connection runs Multipath TCP.
+    pub fn is_multipath(conn: Connection) -> Bool {
+        http_host.conn_multipath(conn.handle)
+    }
+
     /// For std/tls: the connection a handle holds.
     pub fn of_handle(handle: http_host.Conn) -> Connection {
         #Connection{handle}
@@ -96,24 +136,59 @@ fn unix(at: Maybe<Instant>) -> Int {
     at |> Maybe.map(Instant.as_nanos) |> Maybe.with_default(0)
 }
 
+/// TCP keep-alive probes on a connection.
+pub struct KeepAlive {
+    enabled: Bool = True
+    /// How long a connection is idle before the first probe; `None` is
+    /// Go's 15 seconds.
+    idle: Maybe<Duration> = None
+    /// How long between probes; `None` is Go's 15 seconds.
+    interval: Maybe<Duration> = None
+    /// How many probes go unanswered before the connection is dropped;
+    /// `None` is Go's 9.
+    count: Maybe<Int> = None
+}
+
 /// How `dial` connects.
 pub struct DialOptions {
     /// The longest connecting may take; the context's deadline applies too.
     timeout: Maybe<Duration> = None
-    /// How often TCP keep-alive probes go out; `None` is Go's 15 seconds.
-    keep_alive: Maybe<Duration> = None
+    keep_alive: KeepAlive = #KeepAlive{}
     /// The local address to connect from, `host:port`.
     local_address: Maybe<String> = None
+    /// How long to wait for IPv6 before trying IPv4 too ("Happy
+    /// Eyeballs"); `None` is Go's 300 milliseconds.
+    fallback_delay: Maybe<Duration> = None
+    /// Asks for Multipath TCP where the system has it.
+    multipath: Bool = False
+}
+
+/// How `listen` binds.
+pub struct ListenOptions {
+    /// Keep-alive for the connections it accepts.
+    keep_alive: KeepAlive = #KeepAlive{}
+    multipath: Bool = False
 }
 
 /// Why a connection could not be made or used.
 pub enum Error {
-    Dial {address: String, reason: String}
-    Listen {address: String, reason: String}
+    /// Nothing listens at `address`.
+    Refused {address: String}
+    Unreachable {address: String}
+    /// The peer closed the connection under a read or write.
+    Reset {address: String}
+    AddressInUse {address: String}
+    /// A deadline passed: the context's, an option's or the connection's.
     Timeout {address: String}
     /// The listener or connection is closed, or the task waiting was
     /// stopped.
     Closed
+    /// An address that does not parse.
+    InvalidAddress {address: String, reason: String}
+    /// A name the resolver could not answer.
+    Dns {host: String, reason: String, server: Maybe<String>, not_found: Bool}
+    /// Any other failure of `op` (`dial`, `listen`, `lookup`) on `address`.
+    Other {op: String, address: String, reason: String}
     Tls {error: tls.Error}
 }
 
@@ -124,11 +199,44 @@ impl Error {
     /// tls.Error's.
     pub fn from_parts(parts: List<String>) -> Error {
         case parts {
-            ["Dial", address, reason] -> #Error.Dial{address, reason}
-            ["Listen", address, reason] -> #Error.Listen{address, reason}
-            ["Timeout", address] -> #Error.Timeout{address}
-            ["Closed"] -> Error.Closed
-            _ -> #Error.Tls{error: tls.Error.from_parts(parts)}
+            ["Refused", address] ->
+                #Error.Refused{address}
+
+            ["Unreachable", address] ->
+                #Error.Unreachable{address}
+
+            ["Reset", address] ->
+                #Error.Reset{address}
+
+            ["AddressInUse", address] ->
+                #Error.AddressInUse{address}
+
+            ["Timeout", address] ->
+                #Error.Timeout{address}
+
+            ["Closed"] ->
+                Error.Closed
+
+            ["InvalidAddress", address, reason] ->
+                #Error.InvalidAddress{address, reason}
+
+            ["Dns", host, reason, server, not_found, timeout] ->
+                if timeout == "true" {
+                    #Error.Timeout{address: host}
+                } else {
+                    #Error.Dns{
+                        host,
+                        reason,
+                        server: if server == "" { None } else { Some(server) },
+                        not_found: not_found == "true",
+                    }
+                }
+
+            ["Other", op, address, reason] ->
+                #Error.Other{op, address, reason}
+
+            _ ->
+                #Error.Tls{error: tls.Error.from_parts(parts)}
         }
     }
 
@@ -136,17 +244,30 @@ impl Error {
     pub fn of_tls(error: tls.Error) -> Error {
         #Error.Tls{error}
     }
+
+    /// Whether the error is a timeout, as Go's `Timeout()` answers.
+    pub fn is_timeout(error: Error) -> Bool {
+        case error {
+            #.Timeout{address: _} -> True
+            _ -> False
+        }
+    }
 }
 
 impl Display for Error {
-    //! assert "${#Error.Dial{address: "a:1", reason: "refused"}}" == "dialing a:1: refused"
+    //! assert "${#Error.Refused{address: "a:1"}}" == "connection refused by a:1"
     //
     fn to_string(error: Error) -> String {
         case error {
-            #.Dial{address, reason} -> "dialing ${address}: ${reason}"
-            #.Listen{address, reason} -> "listening on ${address}: ${reason}"
+            #.Refused{address} -> "connection refused by ${address}"
+            #.Unreachable{address} -> "${address} is unreachable"
+            #.Reset{address} -> "the connection to ${address} was reset"
+            #.AddressInUse{address} -> "${address} is already in use"
             #.Timeout{address} -> "timed out on ${address}"
             .Closed -> "the connection is closed"
+            #.InvalidAddress{address, reason} -> "invalid address ${address}: ${reason}"
+            #.Dns{host, reason, server: _, not_found: _} -> "looking up ${host}: ${reason}"
+            #.Other{op, address, reason} -> "${op} ${address}: ${reason}"
             #.Tls{error} -> "${error}"
         }
     }
@@ -154,20 +275,169 @@ impl Display for Error {
 
 /// A TCP connection to `address`, `host:port`.
 pub fn dial(address: String, options: DialOptions = #DialOptions{}) -> Result<Connection, Error> {
+    k = options.keep_alive
+
     handle =
-        http_host.dial(
+        http_host.dial_with(
             address,
             nanos(options.timeout),
-            nanos(options.keep_alive),
             Maybe.with_default(options.local_address, ""),
+            nanos(options.fallback_delay),
+            k.enabled,
+            nanos(k.idle),
+            nanos(k.interval),
+            Maybe.with_default(k.count, 0),
+            options.multipath,
         )
         |> Result.map_err(Error.from_parts)?
 
     Ok(#Connection{handle})
 }
 
-fn nanos(d: Maybe<Duration>) -> Int {
+/// For std/tls: a duration in nanoseconds, 0 for `None`.
+pub fn nanos(d: Maybe<Duration>) -> Int {
     d |> Maybe.map(Duration.as_nanos) |> Maybe.with_default(0)
+}
+
+/// Two connections joined in memory, each end's writes the other's
+/// reads, with no buffer: Go's `net.Pipe`. For tests of code that talks
+/// over a connection.
+//! #(a, b) = net.pipe()
+//! _ = Connection.close(a)
+//! assert Connection.remote_address(b) == "pipe"
+//
+pub fn pipe() -> #(Connection, Connection) {
+    case http_host.pipe() {
+        [a, b] -> #(#Connection{handle: a}, #Connection{handle: b})
+        _ -> todo
+    }
+}
+
+/// Splits `host:port` (or `[host]:port`) into its host and port: Go's
+/// `SplitHostPort`.
+//! assert net.split_host_port("[::1]:80") == Ok(#("::1", "80"))
+//
+pub fn split_host_port(address: String) -> Result<#(String, String), Error> {
+    case (http_host.split_host_port(address) |> Result.map_err(Error.from_parts)?) {
+        [host, port] -> Ok(#(host, port))
+        _ -> Err(#Error.InvalidAddress{address, reason: "no host and port"})
+    }
+}
+
+/// Joins a host and port into an address, bracketing an IPv6 host: Go's
+/// `JoinHostPort`.
+//! assert net.join_host_port("::1", "80") == "[::1]:80"
+//
+pub fn join_host_port(host: String, port: String) -> String {
+    http_host.join_host_port(host, port)
+}
+
+/// A mail exchanger a domain names.
+pub struct Mx {
+    host: String
+    preference: Int
+}
+
+/// A service location a domain names.
+pub struct Srv {
+    target: String
+    port: Int
+    priority: Int
+    weight: Int
+}
+
+fn lookup(kind: String, name: String) -> Result<List<String>, Error> {
+    http_host.lookup(kind, name) |> Result.map_err(Error.from_parts)
+}
+
+fn int(text: String) -> Int {
+    String.to_int(text) |> Maybe.with_default(0)
+}
+
+/// The addresses of `host`, as the system resolver answers.
+//! assert net.lookup_host("localhost")
+//! |> Result.map(fn xs -> Iter.any(xs, fn a -> a == "127.0.0.1" or a == "::1")) == Ok(True)
+//
+pub fn lookup_host(host: String) -> Result<List<String>, Error> {
+    lookup("host", host)
+}
+
+/// The IP addresses of `host`.
+pub fn lookup_ip(host: String) -> Result<List<String>, Error> {
+    lookup("ip", host)
+}
+
+/// The names that map to the address `ip`.
+pub fn lookup_address(ip: String) -> Result<List<String>, Error> {
+    lookup("address", ip)
+}
+
+/// The canonical name of `host`.
+pub fn lookup_cname(host: String) -> Result<String, Error> {
+    case lookup("cname", host)? {
+        [name] -> Ok(name)
+        _ -> Ok("")
+    }
+}
+
+/// The name servers of `domain`.
+pub fn lookup_ns(domain: String) -> Result<List<String>, Error> {
+    lookup("ns", domain)
+}
+
+/// The TXT records of `domain`.
+pub fn lookup_txt(domain: String) -> Result<List<String>, Error> {
+    lookup("txt", domain)
+}
+
+/// The mail exchangers of `domain`, most preferred first.
+pub fn lookup_mx(domain: String) -> Result<List<Mx>, Error> {
+    Ok(mx_records(lookup("mx", domain)?))
+}
+
+fn mx_records(parts: List<String>) -> List<Mx> {
+    case parts {
+        [host, preference, ..rest] -> [#Mx{host, preference: int(preference)}, ..mx_records(rest)]
+        _ -> []
+    }
+}
+
+/// The port number of a TCP service name, such as `"http"`.
+//! assert net.lookup_port("http") == Ok(80)
+//
+pub fn lookup_port(service: String) -> Result<Int, Error> {
+    case lookup("port", service)? {
+        [port] -> Ok(int(port))
+        _ -> Ok(0)
+    }
+}
+
+/// The SRV records for `_service._protocol.domain`, with the canonical
+/// name they were found under.
+pub fn lookup_srv(
+    service: String,
+    protocol: String,
+    domain: String,
+) -> Result<#(String, List<Srv>), Error> {
+    case lookup("srv", "${service} ${protocol} ${domain}")? {
+        [cname, ..rest] -> Ok(#(cname, srv_records(rest)))
+        [] -> Ok(#("", []))
+    }
+}
+
+fn srv_records(parts: List<String>) -> List<Srv> {
+    case parts {
+        [target, port, priority, weight, ..rest] ->
+            [#Srv{
+                target,
+                port: int(port),
+                priority: int(priority),
+                weight: int(weight),
+            }, ..srv_records(rest)]
+
+        _ ->
+            []
+    }
 }
 
 /// A listening socket. Close it with `Listener.close`; a program that is
@@ -189,6 +459,12 @@ impl Listener {
         Ok(#Connection{handle})
     }
 
+    /// An `accept` still waiting at `at` fails with `Error.Timeout`;
+    /// `None` clears it.
+    pub fn set_deadline(listener: Listener, at: Maybe<Instant>) -> Unit {
+        http_host.net_listener_deadline(listener.handle, unix(at))
+    }
+
     /// Stops listening. A connection already accepted stays open.
     pub fn close(listener: Listener) -> Unit {
         http_host.net_listener_close(listener.handle)
@@ -201,8 +477,23 @@ impl Listener {
 }
 
 /// Binds `address`, `host:port`; port 0 picks a free one.
-pub fn listen(address: String) -> Result<Listener, Error> {
-    handle = http_host.net_listen(address) |> Result.map_err(Error.from_parts)?
+pub fn listen(
+    address: String,
+    options: ListenOptions = #ListenOptions{},
+) -> Result<Listener, Error> {
+    k = options.keep_alive
+
+    handle =
+        http_host.net_listen_with(
+            address,
+            k.enabled,
+            nanos(k.idle),
+            nanos(k.interval),
+            Maybe.with_default(k.count, 0),
+            options.multipath,
+        )
+        |> Result.map_err(Error.from_parts)?
+
     Ok(#Listener{handle})
 }
 

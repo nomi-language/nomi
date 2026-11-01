@@ -340,13 +340,19 @@ pub host fn cipher_suites(insecure: Bool) -> List<List<String>>
 /// Go's `CipherSuiteName`.
 pub host fn cipher_suite_name(id: Int) -> String
 
-/// A TCP connection to `address`. A duration is in nanoseconds, 0 Go's
-/// default; `local` is "" for any.
-pub host fn dial(
+/// A TCP connection to `address`, with std/net's DialOptions. A duration
+/// is in nanoseconds, 0 Go's default; `local` is "" for any. An `Err` is a
+/// `net.Error` variant's name and fields.
+pub host fn dial_with(
     address: String,
     timeout: Int,
-    keep_alive: Int,
     local: String,
+    fallback_delay: Int,
+    keep_alive: Bool,
+    keep_alive_idle: Int,
+    keep_alive_interval: Int,
+    keep_alive_count: Int,
+    multipath: Bool,
 ) -> Result<Conn, List<String>>
 
 /// `dial`, then a TLS client handshake.
@@ -385,8 +391,41 @@ pub host fn tls_verified_chains(conn: Conn) -> List<List<List<String>>>
 /// "" when `host` matches the peer's certificate, else why not.
 pub host fn tls_verify_hostname(conn: Conn, host: String) -> String
 
-/// A TCP listener on `address`.
-pub host fn net_listen(address: String) -> Result<TcpListener, List<String>>
+/// A TCP listener on `address`, with std/net's ListenOptions.
+pub host fn net_listen_with(
+    address: String,
+    keep_alive: Bool,
+    keep_alive_idle: Int,
+    keep_alive_interval: Int,
+    keep_alive_count: Int,
+    multipath: Bool,
+) -> Result<TcpListener, List<String>>
+
+/// An accept waiting past `at` (Unix nanoseconds, 0 for none) times out.
+pub host fn net_listener_deadline(listener: TcpListener, at: Int) -> Unit
+
+pub host fn conn_close_read(conn: Conn) -> Unit
+pub host fn conn_no_delay(conn: Conn, on: Bool) -> Unit
+
+/// Seconds, -1 for the system's default.
+pub host fn conn_linger(conn: Conn, seconds: Int) -> Unit
+
+pub host fn conn_keep_alive(conn: Conn, enabled: Bool, idle: Int, interval: Int, count: Int) -> Unit
+pub host fn conn_multipath(conn: Conn) -> Bool
+
+/// Two connected ends in memory: Go's `net.Pipe`.
+pub host fn pipe() -> List<Conn>
+
+/// `[host, port]`, or an `Err`'s parts.
+pub host fn split_host_port(address: String) -> Result<List<String>, List<String>>
+
+pub host fn join_host_port(host: String, port: String) -> String
+
+/// The system resolver's answer for `kind` (host, ip, address, cname, ns,
+/// txt, mx, port, srv) about `name`, flat: mx as host and preference
+/// pairs, srv as its cname then target, port, priority and weight; for
+/// srv, `name` is "service protocol domain".
+pub host fn lookup(kind: String, name: String) -> Result<List<String>, List<String>>
 
 /// A TCP listener whose connections are TLS servers.
 pub host fn tls_listen(address: String, config: TlsConfig) -> Result<TcpListener, List<String>>

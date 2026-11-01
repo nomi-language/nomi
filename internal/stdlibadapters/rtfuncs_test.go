@@ -668,10 +668,12 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	// handshakes; TestTLS_HTTPSAndTCPEndToEnd runs each through a Nomi
 	// program on 127.0.0.1 with a certificate made for the test.
 	for _, k := range []string{"listen_tls", "with_tls", "certificate_from_pem", "certificate_load", "certificate_info",
-		"tls_config", "tls_with_certificate", "cipher_suites", "cipher_suite_name", "dial", "tls_dial", "tls_client",
+		"tls_config", "tls_with_certificate", "cipher_suites", "cipher_suite_name", "dial_with", "tls_dial", "tls_client",
 		"tls_server", "conn_reader", "conn_writer", "conn_close", "conn_close_write", "conn_local", "conn_remote",
 		"conn_deadline", "tls_state", "tls_peer_certificates", "tls_verified_chains", "tls_verify_hostname",
-		"net_listen", "tls_listen", "net_listener_address", "net_accept", "net_listener_close"} {
+		"net_listen_with", "tls_listen", "net_listener_address", "net_accept", "net_listener_close",
+		"net_listener_deadline", "conn_close_read", "conn_no_delay", "conn_linger", "conn_keep_alive",
+		"conn_multipath", "pipe", "split_host_port", "join_host_port", "lookup"} {
 		elsewhere["http_host."+k] = true
 	}
 	var missing []string

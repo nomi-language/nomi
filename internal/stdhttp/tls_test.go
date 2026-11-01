@@ -61,6 +61,8 @@ import std/net.{self, Connection}
 import std/supervisors.Supervisor
 import std/tls.{self, Certificate, ClientConfig, Roots, ServerConfig, Version}
 import std/url.Url
+import std/duration.Duration
+import std/instant.Instant
 
 struct App {
     web: Supervisor
@@ -114,6 +116,21 @@ fn main() {
     net.Listener.close(starttls)
     io.print("bad pem ${Certificate.from_pem("x", "y") |> Result.is_err()}")
 
+    tuned = net.listen("127.0.0.1:0", #net.ListenOptions{keep_alive: #net.KeepAlive{enabled: False}})!
+    tuned_address = net.Listener.address(tuned)
+    net.Listener.set_deadline(tuned, Some(Instant.now()))
+    io.print("accept deadline ${net.Listener.accept(tuned) |> Result.map(fn _ -> "accepted") |> Result.map_err(net.Error.is_timeout)}")
+    net.Listener.set_deadline(tuned, None)
+    client_conn = net.dial(tuned_address, #net.DialOptions{keep_alive: #net.KeepAlive{interval: Some(Duration.seconds(5))}})!
+    Connection.set_no_delay(client_conn, False)
+    Connection.set_linger(client_conn, Some(Duration.seconds(0)))
+    Connection.set_keep_alive(client_conn, #net.KeepAlive{idle: Some(Duration.seconds(30))})
+    Connection.close_read(client_conn)
+    io.print("tuned ${Connection.is_multipath(client_conn)}")
+    Connection.close(client_conn)
+    net.Listener.close(tuned)
+    io.print("refused ${net.dial(tuned_address) |> Result.map(fn _ -> "connected")}")
+
     secure = tls.listen("127.0.0.1:0", #ServerConfig{certificates: [certificate], next_protocols: ["echo/1"]})!
     _ = Supervisor.spawn(App.web, fn -> net.serve(secure, echo, App.web))
     sconn = tls.dial(net.Listener.address(secure), #{..trusted, next_protocols: ["echo/1"]})!
@@ -146,6 +163,9 @@ func TestTLS_HTTPSAndTCPEndToEnd(t *testing.T) {
 		"addresses True True",
 		"upgraded echo starttls 1",
 		"bad pem True",
+		"accept deadline Err(True)",
+		"tuned False",
+		"refused Err(connection refused by 127.0.0.1:",
 		"tls echo pong",
 		"state TLS 1.3 Some(echo/1) True 1",
 		"hostname True False",

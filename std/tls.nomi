@@ -15,7 +15,6 @@
 import {
     bool.Bool.{self, False, True}
     display.Display
-    duration.Duration
     equatable.Equatable
     http_host
     instant.Instant
@@ -453,10 +452,6 @@ fn roots_files(roots: Roots) -> List<String> {
     }
 }
 
-fn nanos(d: Maybe<Duration>) -> Int {
-    d |> Maybe.map(Duration.as_nanos) |> Maybe.with_default(0)
-}
-
 fn curve_names(curves: Maybe<List<Curve>>) -> List<String> {
     curves |> Maybe.with_default([]) |> Iter.map(Curve.name) |> Iter.to_list()
 }
@@ -551,8 +546,8 @@ pub fn dial(
     handle =
         http_host.tls_dial(
             address,
-            nanos(options.timeout),
-            nanos(options.keep_alive),
+            net.nanos(options.timeout),
+            net.nanos(options.keep_alive.interval),
             Maybe.with_default(options.local_address, ""),
             host,
         )

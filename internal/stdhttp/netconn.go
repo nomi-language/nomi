@@ -7,7 +7,9 @@ import (
 	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/nomi-language/nomi/rt"
@@ -54,17 +56,38 @@ func newConn(ctx context.Context, c net.Conn) rt.NetConn {
 	return rt.NewNetConn(x)
 }
 
-func netErr(kind, address string, err error) *rt.List[string] {
+// netErr is err, from operation op on address, as a net.Error variant's
+// parts: a TLS failure as tls.Error's, else Go's error sorted by what
+// happened.
+func netErr(op, address string, err error) *rt.List[string] {
 	if isTLSError(err) {
 		return listOf(tlsErrorParts(err))
 	}
-	if ne, ok := err.(net.Error); ok && ne.Timeout() {
+	var dns *net.DNSError
+	var addr *net.AddrError
+	var parse *net.ParseError
+	var timeout interface{ Timeout() bool }
+	switch {
+	case errors.As(err, &dns):
+		return listOf([]string{"Dns", dns.Name, dns.Err, dns.Server, strconv.FormatBool(dns.IsNotFound), strconv.FormatBool(dns.IsTimeout)})
+	case errors.As(err, &addr):
+		return listOf([]string{"InvalidAddress", addr.Addr, addr.Err})
+	case errors.As(err, &parse):
+		return listOf([]string{"InvalidAddress", parse.Text, parse.Type})
+	case errors.Is(err, net.ErrClosed):
+		return listOf([]string{"Closed"})
+	case errors.Is(err, syscall.ECONNREFUSED):
+		return listOf([]string{"Refused", address})
+	case errors.Is(err, syscall.ENETUNREACH), errors.Is(err, syscall.EHOSTUNREACH):
+		return listOf([]string{"Unreachable", address})
+	case errors.Is(err, syscall.ECONNRESET), errors.Is(err, syscall.EPIPE):
+		return listOf([]string{"Reset", address})
+	case errors.Is(err, syscall.EADDRINUSE):
+		return listOf([]string{"AddressInUse", address})
+	case errors.As(err, &timeout) && timeout.Timeout(), errors.Is(err, context.DeadlineExceeded):
 		return listOf([]string{"Timeout", address})
 	}
-	if errors.Is(err, net.ErrClosed) {
-		return listOf([]string{"Closed"})
-	}
-	return listOf([]string{kind, address, err.Error()})
+	return listOf([]string{"Other", op, address, err.Error()})
 }
 
 func isTLSError(err error) bool {
@@ -74,31 +97,210 @@ func isTLSError(err error) bool {
 	return errors.As(err, &alert) || errors.As(err, &verify) || errors.As(err, &record)
 }
 
-// Dial is `http_host.dial`: a TCP connection to address, under the calling
-// task's context. A duration is in nanoseconds and 0 is Go's default.
-func Dial(fr *rt.Frame, address string, timeout, keepAlive int64, local string) rt.Result[rt.NetConn, *rt.List[string]] {
-	d, fail := dialer(timeout, keepAlive, local)
-	if fail != nil {
-		return rt.Err[rt.NetConn](listOf(fail))
-	}
-	ctx := frameContext(fr)
-	c, err := d.DialContext(ctx, "tcp", address)
-	if err != nil {
-		return rt.Err[rt.NetConn](netErr("Dial", address, err))
-	}
-	return rt.Ok[rt.NetConn, *rt.List[string]](newConn(ctx, c))
-}
-
 func dialer(timeout, keepAlive int64, local string) (*net.Dialer, []string) {
 	d := &net.Dialer{Timeout: dur(timeout), KeepAlive: dur(keepAlive)}
 	if local != "" {
 		a, err := net.ResolveTCPAddr("tcp", local)
 		if err != nil {
-			return nil, []string{"Dial", local, err.Error()}
+			return nil, strsOf(netErr("dial", local, err))
 		}
 		d.LocalAddr = a
 	}
 	return d, nil
+}
+
+// keepAliveConfig is Go's KeepAliveConfig for std/net's KeepAlive: a
+// duration in nanoseconds, a count, 0 for Go's default.
+func keepAliveConfig(enabled bool, idle, interval, count int64) net.KeepAliveConfig {
+	return net.KeepAliveConfig{Enable: enabled, Idle: dur(idle), Interval: dur(interval), Count: int(count)}
+}
+
+// DialWith is `http_host.dial_with`: Dial with every option std/net's
+// DialOptions has.
+func DialWith(fr *rt.Frame, address string, timeout int64, local string, fallback int64, kaEnabled bool,
+	kaIdle, kaInterval, kaCount int64, multipath bool) rt.Result[rt.NetConn, *rt.List[string]] {
+	d, fail := dialer(timeout, 0, local)
+	if fail != nil {
+		return rt.Err[rt.NetConn](listOf(fail))
+	}
+	d.FallbackDelay = dur(fallback)
+	d.KeepAliveConfig = keepAliveConfig(kaEnabled, kaIdle, kaInterval, kaCount)
+	if !kaEnabled {
+		d.KeepAlive = -1
+	}
+	d.SetMultipathTCP(multipath)
+	ctx := frameContext(fr)
+	c, err := d.DialContext(ctx, "tcp", address)
+	if err != nil {
+		return rt.Err[rt.NetConn](netErr("dial", address, err))
+	}
+	return rt.Ok[rt.NetConn, *rt.List[string]](newConn(ctx, c))
+}
+
+// ListenWith is `http_host.net_listen_with`: NetListen with std/net's
+// ListenOptions.
+func ListenWith(fr *rt.Frame, address string, kaEnabled bool, kaIdle, kaInterval, kaCount int64, multipath bool) rt.Result[rt.NetListener, *rt.List[string]] {
+	lc := &net.ListenConfig{KeepAliveConfig: keepAliveConfig(kaEnabled, kaIdle, kaInterval, kaCount)}
+	if !kaEnabled {
+		lc.KeepAlive = -1
+	}
+	lc.SetMultipathTCP(multipath)
+	ln, err := lc.Listen(frameContext(fr), "tcp", address)
+	if err != nil {
+		return rt.Err[rt.NetListener](netErr("listen", address, err))
+	}
+	return rt.Ok[rt.NetListener, *rt.List[string]](rt.NewNetListener(serveListener(ln)))
+}
+
+func tcpOf(c rt.NetConn) *net.TCPConn {
+	switch x := connOf(c).c.(type) {
+	case *net.TCPConn:
+		return x
+	case *tls.Conn:
+		t, _ := x.NetConn().(*net.TCPConn)
+		return t
+	}
+	return nil
+}
+
+// ConnCloseRead is `http_host.conn_close_read`: shuts the receiving half of
+// a TCP connection.
+func ConnCloseRead(c rt.NetConn) rt.Unit {
+	if t := tcpOf(c); t != nil {
+		_ = t.CloseRead()
+	}
+	return rt.Unit{}
+}
+
+// ConnNoDelay is `http_host.conn_no_delay`: Go's SetNoDelay.
+func ConnNoDelay(c rt.NetConn, on bool) rt.Unit {
+	if t := tcpOf(c); t != nil {
+		_ = t.SetNoDelay(on)
+	}
+	return rt.Unit{}
+}
+
+// ConnLinger is `http_host.conn_linger`: Go's SetLinger, seconds, -1 for
+// the system's default.
+func ConnLinger(c rt.NetConn, seconds int64) rt.Unit {
+	if t := tcpOf(c); t != nil {
+		_ = t.SetLinger(int(seconds))
+	}
+	return rt.Unit{}
+}
+
+// ConnKeepAlive is `http_host.conn_keep_alive`: Go's SetKeepAliveConfig.
+func ConnKeepAlive(c rt.NetConn, enabled bool, idle, interval, count int64) rt.Unit {
+	if t := tcpOf(c); t != nil {
+		_ = t.SetKeepAliveConfig(keepAliveConfig(enabled, idle, interval, count))
+	}
+	return rt.Unit{}
+}
+
+// ConnMultipath is `http_host.conn_multipath`: whether the connection runs
+// Multipath TCP.
+func ConnMultipath(c rt.NetConn) bool {
+	if t := tcpOf(c); t != nil {
+		on, err := t.MultipathTCP()
+		return err == nil && on
+	}
+	return false
+}
+
+// Pipe is `http_host.pipe`: Go's net.Pipe, two connected ends in memory.
+func Pipe() *rt.List[rt.NetConn] {
+	a, b := net.Pipe()
+	return rt.Cons(newConn(context.Background(), a), rt.Cons(newConn(context.Background(), b), (*rt.List[rt.NetConn])(nil)))
+}
+
+// SplitHostPort is `http_host.split_host_port`: [host, port] or an Err's parts.
+func SplitHostPort(address string) rt.Result[*rt.List[string], *rt.List[string]] {
+	host, port, err := net.SplitHostPort(address)
+	if err != nil {
+		return rt.Err[*rt.List[string]](netErr("split", address, err))
+	}
+	return rt.Ok[*rt.List[string], *rt.List[string]](listOf([]string{host, port}))
+}
+
+// JoinHostPort is `http_host.join_host_port`: Go's JoinHostPort.
+func JoinHostPort(host, port string) string { return net.JoinHostPort(host, port) }
+
+func lookup[T any](fr *rt.Frame, name string, f func(context.Context) (T, error), parts func(T) *rt.List[string]) rt.Result[*rt.List[string], *rt.List[string]] {
+	v, err := f(frameContext(fr))
+	if err != nil {
+		return rt.Err[*rt.List[string]](netErr("lookup", name, err))
+	}
+	return rt.Ok[*rt.List[string], *rt.List[string]](parts(v))
+}
+
+// Lookup is `http_host.lookup`: the system resolver's answer for kind
+// (host, ip, address, cname, ns, txt, mx, port, srv) about name, flat:
+// mx as host and preference pairs, srv as its cname then target, port,
+// priority and weight quads, port as one number. For srv, name is
+// "service protocol domain".
+func Lookup(fr *rt.Frame, kind, name string) rt.Result[*rt.List[string], *rt.List[string]] {
+	r := net.DefaultResolver
+	same := func(xs []string) *rt.List[string] { return listOf(xs) }
+	switch kind {
+	case "host":
+		return lookup(fr, name, func(ctx context.Context) ([]string, error) { return r.LookupHost(ctx, name) }, same)
+	case "ip":
+		return lookup(fr, name, func(ctx context.Context) ([]string, error) {
+			ips, err := r.LookupIP(ctx, "ip", name)
+			out := make([]string, len(ips))
+			for i, ip := range ips {
+				out[i] = ip.String()
+			}
+			return out, err
+		}, same)
+	case "address":
+		return lookup(fr, name, func(ctx context.Context) ([]string, error) { return r.LookupAddr(ctx, name) }, same)
+	case "cname":
+		return lookup(fr, name, func(ctx context.Context) ([]string, error) {
+			c, err := r.LookupCNAME(ctx, name)
+			return []string{c}, err
+		}, same)
+	case "txt":
+		return lookup(fr, name, func(ctx context.Context) ([]string, error) { return r.LookupTXT(ctx, name) }, same)
+	case "ns":
+		return lookup(fr, name, func(ctx context.Context) ([]string, error) {
+			ns, err := r.LookupNS(ctx, name)
+			out := make([]string, len(ns))
+			for i, n := range ns {
+				out[i] = n.Host
+			}
+			return out, err
+		}, same)
+	case "mx":
+		return lookup(fr, name, func(ctx context.Context) ([]string, error) {
+			mx, err := r.LookupMX(ctx, name)
+			var out []string
+			for _, m := range mx {
+				out = append(out, m.Host, strconv.Itoa(int(m.Pref)))
+			}
+			return out, err
+		}, same)
+	case "port":
+		return lookup(fr, name, func(ctx context.Context) ([]string, error) {
+			p, err := r.LookupPort(ctx, "tcp", name)
+			return []string{strconv.Itoa(p)}, err
+		}, same)
+	case "srv":
+		var service, proto, domain string
+		if parts := strings.Fields(name); len(parts) == 3 {
+			service, proto, domain = parts[0], parts[1], parts[2]
+		}
+		return lookup(fr, domain, func(ctx context.Context) ([]string, error) {
+			cname, srvs, err := r.LookupSRV(ctx, service, proto, domain)
+			out := []string{cname}
+			for _, s := range srvs {
+				out = append(out, s.Target, strconv.Itoa(int(s.Port)), strconv.Itoa(int(s.Priority)), strconv.Itoa(int(s.Weight)))
+			}
+			return out, err
+		}, same)
+	}
+	rt.Trap("net: no lookup of kind " + kind)
+	return rt.Result[*rt.List[string], *rt.List[string]]{}
 }
 
 // TLSDial is `http_host.tls_dial`: Dial, then a TLS client handshake with
@@ -112,7 +314,7 @@ func TLSDial(fr *rt.Frame, address string, timeout, keepAlive int64, local strin
 	td := &tls.Dialer{NetDialer: d, Config: configOf(cfg)}
 	c, err := td.DialContext(ctx, "tcp", address)
 	if err != nil {
-		return rt.Err[rt.NetConn](netErr("Dial", address, err))
+		return rt.Err[rt.NetConn](netErr("dial", address, err))
 	}
 	return rt.Ok[rt.NetConn, *rt.List[string]](newConn(ctx, c))
 }
@@ -246,6 +448,9 @@ type netListener struct {
 	closed chan struct{}
 	once   sync.Once
 	unhook func()
+
+	mu       sync.Mutex
+	deadline time.Time
 }
 
 func netListenerOf(l rt.NetListener) *netListener {
@@ -254,11 +459,6 @@ func netListenerOf(l rt.NetListener) *netListener {
 		rt.Trap("net: a TcpListener holds no listener")
 	}
 	return x
-}
-
-// NetListen is `http_host.net_listen`: a TCP listener on address.
-func NetListen(address string) rt.Result[rt.NetListener, *rt.List[string]] {
-	return startListener(address, nil)
 }
 
 // TLSListen is `http_host.tls_listen`: NetListen, its connections TLS
@@ -270,11 +470,16 @@ func TLSListen(address string, cfg rt.TLSConfig) rt.Result[rt.NetListener, *rt.L
 func startListener(address string, cfg *tls.Config) rt.Result[rt.NetListener, *rt.List[string]] {
 	ln, err := net.Listen("tcp", address)
 	if err != nil {
-		return rt.Err[rt.NetListener](listOf([]string{"Listen", address, err.Error()}))
+		return rt.Err[rt.NetListener](netErr("listen", address, err))
 	}
 	if cfg != nil {
 		ln = tls.NewListener(ln, cfg)
 	}
+	return rt.Ok[rt.NetListener, *rt.List[string]](rt.NewNetListener(serveListener(ln)))
+}
+
+// serveListener starts accepting ln's connections into a netListener.
+func serveListener(ln net.Listener) *netListener {
 	x := &netListener{ln: ln, conns: make(chan net.Conn), closed: make(chan struct{})}
 	go func() {
 		for {
@@ -292,7 +497,7 @@ func startListener(address string, cfg *tls.Config) rt.Result[rt.NetListener, *r
 		}
 	}()
 	x.unhook = rt.OnDrain(x.close)
-	return rt.Ok[rt.NetListener, *rt.List[string]](rt.NewNetListener(x))
+	return x
 }
 
 func (x *netListener) close() {
@@ -315,8 +520,34 @@ func NetAccept(fr *rt.Frame, l rt.NetListener) rt.Result[rt.NetConn, *rt.List[st
 		return rt.Ok[rt.NetConn, *rt.List[string]](newConn(context.Background(), c))
 	case <-x.closed:
 	case <-ctx.Done():
+	case <-x.deadlineC():
+		return rt.Err[rt.NetConn](listOf([]string{"Timeout", x.ln.Addr().String()}))
 	}
 	return rt.Err[rt.NetConn](listOf([]string{"Closed"}))
+}
+
+// deadlineC fires at the listener's accept deadline, or never.
+func (x *netListener) deadlineC() <-chan time.Time {
+	x.mu.Lock()
+	at := x.deadline
+	x.mu.Unlock()
+	if at.IsZero() {
+		return nil
+	}
+	return time.After(time.Until(at))
+}
+
+// NetListenerDeadline is `http_host.net_listener_deadline`: an accept
+// waiting past at (Unix nanoseconds; 0 for none) fails with a timeout.
+func NetListenerDeadline(l rt.NetListener, at int64) rt.Unit {
+	x := netListenerOf(l)
+	x.mu.Lock()
+	x.deadline = time.Time{}
+	if at != 0 {
+		x.deadline = time.Unix(0, at)
+	}
+	x.mu.Unlock()
+	return rt.Unit{}
 }
 
 // NetListenerClose is `http_host.net_listener_close`.

@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 63
-declared-cases 731
+declared-cases 736
 failing 0
 C assertions
 E 0
@@ -762,10 +762,15 @@ T test result: ok. 18 passed, 0 failed
 T
 C net
 E 0
-N 1
-H 6b7f20984063f46669495a1a77a0d74697ea732afe3eb3e0efdd0e8fd6ac73a1
-T ok <root>/std/net.nomi :: impl / to_string //! test line 142
-T test result: ok. 1 passed, 0 failed
+N 6
+H cfea6440824d0dd8f28fec7a482d9b8a698b4fcfdd391055a5eb1bef4d4fdde2
+T ok <root>/std/net.nomi :: impl / to_string //! test line 258
+T ok <root>/std/net.nomi :: pipe //! test lines 305-307
+T ok <root>/std/net.nomi :: split_host_port //! test line 318
+T ok <root>/std/net.nomi :: join_host_port //! test line 329
+T ok <root>/std/net.nomi :: lookup_host //! test lines 358-359
+T ok <root>/std/net.nomi :: lookup_port //! test line 406
+T test result: ok. 6 passed, 0 failed
 T
 C path
 E 0
@@ -1034,12 +1039,12 @@ T
 C tls
 E 0
 N 5
-H d1efa050fc16fe1931d46df33a31efe275a79a0bee26260c23a45446c32677bf
-T ok <root>/std/tls.nomi :: impl / to_string //! test line 64
-T ok <root>/std/tls.nomi :: impl / to_string //! test line 121
-T ok <root>/std/tls.nomi :: impl / secure //! test line 272
-T ok <root>/std/tls.nomi :: impl / name_of //! test line 285
-T ok <root>/std/tls.nomi :: impl / to_string //! test lines 528-529
+H 9ac8da8c828b1ff21ed053b27495359334d53a68049fdad20b7f34a96cae5432
+T ok <root>/std/tls.nomi :: impl / to_string //! test line 63
+T ok <root>/std/tls.nomi :: impl / to_string //! test line 120
+T ok <root>/std/tls.nomi :: impl / secure //! test line 271
+T ok <root>/std/tls.nomi :: impl / name_of //! test line 284
+T ok <root>/std/tls.nomi :: impl / to_string //! test lines 523-524
 T test result: ok. 5 passed, 0 failed
 T
 C toml
