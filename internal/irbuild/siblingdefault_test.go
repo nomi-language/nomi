@@ -139,3 +139,37 @@ func TestSiblingDefaults_AssertionSubjectRecordsWrittenArguments(t *testing.T) {
 			got.exit, got.stdout, got.stderr, rows)
 	}
 }
+
+// A call that leaves out a defaulted parameter before its trailing callback
+// runs (testdata/sibling_callback_defaults): the callback goes to the last
+// slot, as the checker routes it, and the skipped slot takes its default.
+// For another file's generic member the default calls that file's private
+// `pause`, not the caller's function of the same name, through an accessor
+// the declaring file builds for the instance; for a member of another file's
+// generic type the defaults are a literal and an expression over an earlier
+// parameter; and a same-file member fills its own. The written arguments
+// run before any default.
+func TestSiblingDefaults_ADefaultBeforeATrailingCallbackFills(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	want := "" +
+		"caller pause\n" +
+		// Box.apply(arg(3), f): arg first, then boxes.nomi's pause.
+		"arg 3\n" +
+		"default pause\n" +
+		"wait 5s\n" +
+		"4\n" +
+		// Box.grow(arg(4), f): by = 1, step = by * 10.
+		"arg 4\n" +
+		"15\n" +
+		// Box.grow(b, 2, f): step = 20.
+		"26\n" +
+		// Counter.bump(c, f): by = 2.
+		"30\n"
+	got := vmReference(fixture("sibling_callback_defaults/main.nomi"))
+	if got.stdout != want || got.stderr != "" || got.exit != 0 {
+		t.Fatalf("VM run (exit %d):\n--- stdout ---\n%s--- stderr ---\n%s--- want ---\n%s",
+			got.exit, got.stdout, got.stderr, want)
+	}
+}

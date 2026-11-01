@@ -367,15 +367,9 @@ func (bl *irScalarBuilder) implDefaultArgs(t *ast.Call, args irQualArgs, it *imp
 	if fd == nil || len(fd.Params) != len(it.params) {
 		return args, false
 	}
-	for i, k := range args.kinds {
-		if k != it.params[i] || !irCallOperandKind(k) {
-			return args, false
-		}
-	}
-	temps := make([]ir.Temp, len(it.params))
-	copy(temps, args.temps)
-	for i := len(args.temps); i < len(temps); i++ {
-		temps[i] = ir.NoTemp
+	temps, _, _, ok := slottedOperands(t, args, it.params, fd.Params)
+	if !ok {
+		return args, false
 	}
 	if !bl.callDefaults(&fnSig{decl: fd, params: it.params}, temps) {
 		return args, false
@@ -1388,22 +1382,28 @@ func (bl *irScalarBuilder) siblingDefaultArgs(t *ast.Call, args irQualArgs, site
 	if len(f.params0) != len(params) || owning.fa == nil || g.fa == nil {
 		return args, false
 	}
-	for i, k := range args.kinds {
-		if k != params[i] || !irCallOperandKind(k) {
-			return args, false
-		}
-	}
-	var slots []int
-	for i := len(args.temps); i < len(params); i++ {
-		slots = append(slots, i)
+	temps, slots, mobile, ok := slottedOperands(t, args, params, f.params0)
+	if !ok {
+		return args, false
 	}
 	if !bl.siblingDefaultsAgree(f, owning, slots) {
-		return bl.siblingAccessorArgs(t, args, site, params, owning)
-	}
-	temps := make([]ir.Temp, len(params))
-	copy(temps, args.temps)
-	for i := len(args.temps); i < len(temps); i++ {
-		temps[i] = ir.NoTemp
+		// A default naming what this file cannot (the declaring file's
+		// private function, a type it never imported, or a name meaning
+		// something else here): filled by the declaring file's accessor
+		// for each omitted slot, never lowered here.
+		switch {
+		case site.accessorDefaults():
+			ok = bl.siblingImplFill(t, site, owning, params, temps, mobile)
+		case site.instAccessors != nil:
+			callee := site.instAccessors()
+			ok = callee != nil && bl.siblingFill(t, owning, callee, &ast.FuncDef{Name: site.symName, Params: f.params0}, params, temps, mobile)
+		default:
+			ok = false
+		}
+		if !ok {
+			return args, false
+		}
+		return irQualArgs{temps: temps, kinds: append([]kind(nil), params...), mobile: make([]bool, len(temps)), ok: true}, true
 	}
 	// The defaults are the declaring file's nodes, so what the checker
 	// recorded of them (a bare `None`'s type) is in its analysis: their
@@ -1415,6 +1415,47 @@ func (bl *irScalarBuilder) siblingDefaultArgs(t *ast.Call, args irQualArgs, site
 		return args, false
 	}
 	return irQualArgs{temps: temps, kinds: append([]kind(nil), params...), mobile: make([]bool, len(temps)), ok: true}, true
+}
+
+// slottedOperands places a short call's written operands, already lowered
+// in written order (irQualLowerArgs), at the parameter slots a direct call
+// gives them (argSlotPlan): positionally, except that a trailing callback
+// goes to the last slot past defaulted parameters, as in
+// `Actor.call(actor, fn reply -> .Get{reply})` skipping `timeout`. A slot no
+// operand fills is ir.NoTemp, for callDefaults; omitted lists those slots.
+// ok is false when an operand's kind is not its slot's.
+func slottedOperands(t *ast.Call, args irQualArgs, params []kind, decl []ast.Param) (temps []ir.Temp, omitted []int, mobile []bool, ok bool) {
+	if !args.ok || len(args.temps) != len(t.Args) || len(decl) != len(params) {
+		return nil, nil, nil, false
+	}
+	names := make([]string, len(decl))
+	for i, p := range decl {
+		names[i] = p.Name
+	}
+	plan, planned := argSlotPlan(t.Args, params, names)
+	if !planned {
+		return nil, nil, nil, false
+	}
+	temps = make([]ir.Temp, len(params))
+	mobile = make([]bool, len(params))
+	for i := range temps {
+		temps[i] = ir.NoTemp
+	}
+	for i, slot := range plan.slots {
+		if slot < 0 || args.kinds[i] != params[slot] || !irCallOperandKind(args.kinds[i]) {
+			return nil, nil, nil, false
+		}
+		temps[slot] = args.temps[i]
+		if i < len(args.mobile) {
+			mobile[slot] = args.mobile[i]
+		}
+	}
+	for i, tmp := range temps {
+		if tmp == ir.NoTemp {
+			omitted = append(omitted, i)
+		}
+	}
+	return temps, omitted, mobile, true
 }
 
 // siblingDefaultsAgree reports whether each of slots of f, a sibling file's
