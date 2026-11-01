@@ -57,14 +57,18 @@ func parsePort(s string) (int, error) {
 
 ```nomi-run
 fn count_words(text: String) -> Map<String, Int> {
-    String.words(text)
+    text
+    |> String.words()
     |> Iter.reduce(%{}, fn counts: Map<String, Int>, word -> {
         Map.update(counts, String.lowercase(word), 0, &(&1 + 1))
     })
 }
 
 fn parse_port(text: String) -> Result<Int, String> {
-    n = String.to_int(text) |> Maybe.to_result("not a number: ${text}")?
+    n =
+        text
+        |> String.to_int()
+        |> Maybe.to_result("not a number: ${text}")?
 
     if n < 1 or n > 65535 {
         Err("out of range: ${n}")
