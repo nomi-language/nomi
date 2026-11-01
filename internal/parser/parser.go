@@ -4509,8 +4509,8 @@ func (p *Parser) parseSubtestsRest(tok token.Token, rows ast.Node) (*ast.Subtest
 
 // atSubtestsStage reports whether the cursor, just after a `|>`, is at a
 // `subtests` stage: the word, then after a space a pattern on its line.
-// `x |> subtests(y)` and a bare `x |> subtests` stay ordinary stages, where
-// `subtests` is a name.
+// `x |> subtests(y)`, a bare `x |> subtests` and `x |> subtests % 2` stay
+// ordinary stages, where `subtests` is a name.
 func (p *Parser) atSubtestsStage() bool {
 	if p.atEnd() {
 		return false
@@ -4521,6 +4521,13 @@ func (p *Parser) atSubtestsStage() bool {
 	}
 	if next.Line != tok.Line || next.Col == tok.Col+len(tok.Lexeme) || !canStartPatternAssertion(next.Type) {
 		return false
+	}
+	if next.Type == token.PERCENT {
+		// `%` starts a map or set pattern only against its opener or type
+		// name (`%{`, `%[`, `%Kvs{`); `subtests % 2` is a remainder.
+		after := p.peekAt(2)
+		return after.Line == next.Line && after.Col == next.Col+1 &&
+			(after.Type == token.LBRACE || after.Type == token.LBRACKET || after.Type == token.TYPE_IDENT)
 	}
 	return next.Type != token.MINUS && next.Type != token.DOT
 }

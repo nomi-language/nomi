@@ -215,9 +215,13 @@ func TestParseSubtestsStage(t *testing.T) {
 }
 
 // After a `|>`, `subtests` is the stage's keyword only when a pattern
-// follows it after a space; a call or a bare name stays an ordinary stage.
+// follows it after a space; a call, a bare name or a remainder (`%` with no
+// map or set pattern against it) stays an ordinary stage.
 func TestParseSubtestsStageIsAContextualKeyword(t *testing.T) {
-	stmts := parse(t, "fn f() {\n  x |> subtests(y)\n  x |> subtests\n}")[0].(*ast.FuncDef).Body.Stmts
+	stmts := parse(t, "fn f() {\n  x |> subtests(y)\n  x |> subtests\n  x |> subtests % 2\n  x |> subtests%2\n}")[0].(*ast.FuncDef).Body.Stmts
+	if len(stmts) != 4 {
+		t.Fatalf("%d statements, want 4", len(stmts))
+	}
 	for i, s := range stmts {
 		es, ok := s.(*ast.ExprStmt)
 		if !ok {
@@ -225,6 +229,16 @@ func TestParseSubtestsStageIsAContextualKeyword(t *testing.T) {
 		}
 		if pipe, ok := es.Expr.(*ast.Binary); !ok || pipe.Op != "|>" {
 			t.Errorf("statement %d: %#v, want a pipeline", i, es.Expr)
+		}
+	}
+}
+
+// A map or set pattern after the word makes it the stage's keyword.
+func TestParseSubtestsStageTakesAMapOrSetPattern(t *testing.T) {
+	src := "test \"t\" {\n  xs |> subtests %{\"a\" => n} {\n    assert n > 0\n  }\n  xs |> subtests %[n] {\n    assert n > 0\n  }\n}"
+	for i, s := range parse(t, src)[0].(*ast.TestDecl).Body.Stmts {
+		if st, ok := s.(*ast.Subtests); !ok || !st.Piped {
+			t.Errorf("statement %d: %#v, want a piped *ast.Subtests", i, s)
 		}
 	}
 }
