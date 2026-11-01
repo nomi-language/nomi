@@ -3032,12 +3032,9 @@ Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators
 `+`, `-`, `*`, `/` and `%`, and prefix `-`.
 
 - `Int`, `Float` and `Decimal` have `+`, `-`, `*` and prefix `-` over two
-  operands of one type. `Int` and `Float` have `/`. `Int` alone has `%`.
-  <!-- OPEN: Float `%`. `fn f(a: Float, b: Float) -> Float { a % b }` passes
-  `nomi check`, and `f(5.0, 2.0)` traps at run time with `line 2: modulo not
-  supported on floats`; the checker's message for a Byte operand says `%
-  operands must be Int or Float`. Decide whether Float has `%` (and make it
-  work) or the checker refuses it. -->
+  operands of one type. `Int` and `Float` have `/`. `Int` alone has `%`:
+  `a % b` on two Floats is ``modulo is not defined on Float; `%` takes two
+  Int operands``, at the `%`.
 
 - The numeric types never mix. `1 + 2.0`, `1 + 1.50d`, `1 < 2.0` and `1 ==
   1.0` are compile errors (`binary + type mismatch: Int vs Float`, `equality

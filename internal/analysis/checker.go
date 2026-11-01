@@ -6848,13 +6848,12 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			leftResolved = tv.Resolved
 		}
 		if n.Op == "%" {
-			// Modulo is defined only on Int/Float — never on Decimal (no `%`
-			// by design, like Float-only modulo). The mixed-operand check
-			// above already rejected Int-vs-Decimal etc.; this rejects a
-			// Decimal % Decimal explicitly.
-			if leftResolved != TypeInt && leftResolved != TypeFloat {
+			// Modulo is defined only on Int (spec §11 *Integer division and
+			// remainder*): Float and Decimal have no `%`. The mixed-operand
+			// check above already rejected Int vs Float.
+			if leftResolved != TypeInt {
 				c.addError(n.Line, n.Col, fmt.Sprintf(
-					"modulo is not defined on %s; %% operands must be Int or Float", left))
+					"modulo is not defined on %s; `%%` takes two Int operands", left))
 			}
 		} else if leftResolved != TypeInt && leftResolved != TypeFloat && leftResolved != TypeDecimal {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
