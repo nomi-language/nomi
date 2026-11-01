@@ -41,6 +41,8 @@ var rtHeld = map[string]string{
 	"io.Writer":              TypeKey(ReflectType(reflect.TypeFor[rt.Writer]())),
 	"io.File":                TypeKey(ReflectType(reflect.TypeFor[rt.File]())),
 	"fs_host.FileSystem":     TypeKey(ReflectType(reflect.TypeFor[rt.FileSystem]())),
+	"process_host.Child":     TypeKey(ReflectType(reflect.TypeFor[rt.ChildProcess]())),
+	"process_host.Fake":      TypeKey(ReflectType(reflect.TypeFor[rt.ProcessFake]())),
 }
 
 // rtGenericBase is the generic type an rt instantiation instantiates, or "".

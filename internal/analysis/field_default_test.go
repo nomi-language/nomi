@@ -614,10 +614,12 @@ fn main() {
 // top-level struct `Game` and two on the record variant `Shape.Box`, which a
 // derived FromJson fills when the JSON object lacks the key.
 //
-// `std` reads 22: std/assertions 5, std/compiler 2, std/fs_testing 7
+// `std` reads 36: std/assertions 5, std/compiler 2, std/fs_testing 7
 // (`Sandbox`'s files, directories, links and failures, empty by default, so
-// `#Sandbox{}` is an empty file system), std/json 2, std/process 2,
-// std/startup 2 (`Startup` declares `env` and `args` with empty defaults, so
+// `#Sandbox{}` is an empty file system), std/json 2, std/process 7 (the two
+// of its exit fields and `Command`'s args, env, clear_env, dir and stdin, so
+// `#Command{program: "ls"}` runs it with no arguments), std/process_testing
+// 9 (`Answer`'s and `Call`'s optional fields), std/startup 2 (`Startup` declares `env` and `args` with empty defaults, so
 // `#Startup{}` is an empty Startup) and std/supervisors 2 (the fields of the
 // `Backoff.Exponential` record variant).
 //
@@ -637,7 +639,7 @@ fn main() {
 // three, on the top-level struct `Config` (deployment, database_url,
 // max_connections), its development defaults.
 var fieldDefaultDenominator = map[string]int{
-	"std":             22,
+	"std":             36,
 	"tests":           62,
 	"tour (nomi-run)": 22,
 	"tour (nomi)":     0,

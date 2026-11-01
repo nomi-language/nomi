@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 642
-declared-cases 3723
+records 643
+declared-cases 3733
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -358,6 +358,22 @@ T ok <root>/tests/02-testing/io_capture_test.nomi :: a replay ignores what the p
 T ok <root>/tests/02-testing/io_capture_test.nomi :: an inner capture keeps its own errors
 T ok <root>/tests/02-testing/io_capture_test.nomi :: a stream read before a capture writes into the capture
 T test result: ok. 11 passed, 0 failed
+T
+C 02-testing/process_fake_test.nomi
+E 0
+N 10
+H 63cf44552856b24a260b5e1028f82056ad839f9f631e504fdbdd226d4f35d5b4
+T ok <root>/tests/02-testing/process_fake_test.nomi :: the fake answers the command and records it
+T ok <root>/tests/02-testing/process_fake_test.nomi :: an answer for other arguments does not match
+T ok <root>/tests/02-testing/process_fake_test.nomi :: a non-zero exit is a status, not an error
+T ok <root>/tests/02-testing/process_fake_test.nomi :: an answer with an error fails the start
+T ok <root>/tests/02-testing/process_fake_test.nomi :: the call records the directory, the environment and the input
+T ok <root>/tests/02-testing/process_fake_test.nomi :: a reader as input is read to its end
+T ok <root>/tests/02-testing/process_fake_test.nomi :: run writes the answer's output to the program's own
+T ok <root>/tests/02-testing/process_fake_test.nomi :: with_spawned streams the answer and records what the body wrote
+T ok <root>/tests/02-testing/process_fake_test.nomi :: tasks started inside the run reach its fake
+T ok <root>/tests/02-testing/process_fake_test.nomi :: a nested run takes over for its own call
+T test result: ok. 10 passed, 0 failed
 T
 C 02-testing/setup_semantics_test.nomi
 E 0

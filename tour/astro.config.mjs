@@ -74,6 +74,7 @@ const referenceItems = [
 		'path',
 		'plural',
 		'process',
+		'process_testing',
 		'productable',
 		'random',
 		'ranges',

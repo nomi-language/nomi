@@ -485,6 +485,36 @@ replace the backend for their body, and tasks inherit it as they inherit
 tests run it against both. A test that touches the disk does it inside
 `fs.with_temp_dir` or a Go `t.TempDir()`.
 
+## Processes
+
+`std/process` and `std/process_testing` are lowered with each program.
+Their crossings go through the internal module `std/process_host`
+(`processes` class) to `internal/stdprocess`, whose one `start` takes the
+program, its arguments, environment and directory, and a mode for each
+stream: null, the running program's own, captured in memory, or piped.
+`process.output` captures stdout and stderr, `process.run` sends them to
+the program's own output (through `io.capture` when one is in force), and
+`process.with_spawned` pipes all three, as `os.Pipe` files the child holds
+directly, so its readers outlive the wait. `Child.wait` closes the piped
+input and waits once; `with_spawned` defers `process_host.kill`, which
+kills and reaps a child still running, so a body that returns, traps or is
+cancelled leaves no process behind. A child is started under its frame's
+context, so a cancelled task or a passed deadline kills it, and the wait
+then unwinds as the cancellation does. A relative `dir` resolves against
+the program's working directory, which `nomi test` puts at the module root
+without changing the process's.
+
+`process_testing.run` installs a recording fake on the frame
+(`rt.EnterProcesses`, `process_host.run_on`, a VM intrinsic beside
+`fs_host.run_on`), which tasks inherit as they inherit the file system.
+`start` asks the frame first: under the fake it records the call and
+answers from the first matching `Answer`, never the operating system.
+`internal/stdprocess`'s tests run one program against the test binary as a
+helper and against the fake, and require the same transcript.
+
+A js/wasm or wasip1 build lacks the class (`vmhost.TargetLacks`); built
+anyway, `start` answers `Unsupported`.
+
 ## Locale data
 
 `std/locale`, `std/plural` and the locale-aware formatting and parsing read

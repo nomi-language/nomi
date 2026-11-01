@@ -91,6 +91,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdlocale"
 	"github.com/nomi-language/nomi/internal/stdmessageformat"
 	"github.com/nomi-language/nomi/internal/stdplural"
+	"github.com/nomi-language/nomi/internal/stdprocess"
 	"github.com/nomi-language/nomi/internal/stdrandom"
 	"github.com/nomi-language/nomi/internal/stdregex"
 	"github.com/nomi-language/nomi/internal/stdstrings"
@@ -121,6 +122,10 @@ type Binding struct {
 // ClassFiles is the capability class of a function that reads or writes the
 // file system. A js/wasm module lacks it.
 const ClassFiles = "files"
+
+// ClassProcesses is the capability class of a function that starts a
+// program. A js/wasm or wasip1 module lacks it.
+const ClassProcesses = "processes"
 
 // Classes is the capability class of every host function that has one, by
 // its key.
@@ -547,6 +552,21 @@ func RtFuncs() []Binding {
 		{Name: "fs_host.sandbox_files", Fn: stdio.SandboxFiles},
 		{Name: "fs_host.sandbox_log", Fn: stdio.SandboxLog},
 		{Name: "fs_host.sandbox_open", Fn: stdio.SandboxOpen},
+		{Name: "process_host.start", Fn: stdprocess.Start, Class: ClassProcesses},
+		{Name: "process_host.child_stdin", Fn: stdprocess.Stdin},
+		{Name: "process_host.child_stdout", Fn: stdprocess.Stdout},
+		{Name: "process_host.child_stderr", Fn: stdprocess.Stderr},
+		{Name: "process_host.wait", Fn: stdprocess.Wait},
+		{Name: "process_host.captured", Fn: stdprocess.Captured},
+		{Name: "process_host.kill", Fn: stdprocess.Kill},
+		{Name: "process_host.new_fake", Fn: stdprocess.NewFake},
+		{Name: "process_host.fake_answer", Fn: stdprocess.FakeAnswer},
+		{Name: "process_host.fake_refuse", Fn: stdprocess.FakeRefuse},
+		{Name: "process_host.fake_calls", Fn: stdprocess.FakeCalls},
+		{Name: "process_host.fake_command", Fn: stdprocess.FakeCommand},
+		{Name: "process_host.fake_dir", Fn: stdprocess.FakeDir},
+		{Name: "process_host.fake_env", Fn: stdprocess.FakeEnv},
+		{Name: "process_host.fake_input", Fn: stdprocess.FakeInput},
 	}
 	for i := range rows {
 		rows[i].PanicsPropagate = true

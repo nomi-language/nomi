@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 338
+records 339
 declared-cases 163
 failing 0
 C app-fields.md:L105
@@ -1853,6 +1853,13 @@ T hello
 T no newline, so this continues the line
 T #{langs: ["en", "fr"], name: "Ada"}
 T #(1, x)
+T
+C input-and-output.md:L193
+E 0
+N 0
+H 1d092ccd6008fd92cb775ba7ffc0c4a598ba3abb56dabacb67b62dbf50b6f606
+T dbg line 14: ran.value = Ok("main")
+T dbg line 15: ran.calls = [#Call{program: "git", args: ["branch", "--show-current"], dir: None, env: %{}, input: <<>>}]
 T
 C input-and-output.md:L53
 E 0

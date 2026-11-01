@@ -198,6 +198,7 @@ var hostPackages = [...]struct{ path, local string }{
 	{compilerHostPath, "stdcompiler"},
 	{compilerRunHostPath, "stdcompilerrun"},
 	{ioHostPath, "stdio"},
+	{processHostPath, "stdprocess"},
 	{stringsHostPath, "stdstrings"},
 	{regexHostPath, "stdregex"},
 	{randomHostPath, "stdrandom"},
@@ -260,6 +261,10 @@ const compilerHostsPath = "github.com/nomi-language/nomi/internal/compilerhosts"
 // Outside rt because rt is linked by every runner, and real filesystem effect
 // must not be entrenched in it. See nomi/stdio's package comment.
 const ioHostPath = "github.com/nomi-language/nomi/internal/stdio"
+
+// processHostPath is std/process_host's implementation: starting programs,
+// for the reason ioHostPath is outside rt.
+const processHostPath = "github.com/nomi-language/nomi/internal/stdprocess"
 
 // stringsHostPath is std/strings' host implementation for the operations that
 // need a dependency rt does not carry.

@@ -97,7 +97,8 @@ the same in the background. Details:
   [stdlib](docs/implementation-notes.md#stdlib),
   [std and lib](docs/implementation-notes.md#std-and-lib),
   [host functions](docs/implementation-notes.md#host-functions),
-  [files](docs/implementation-notes.md#files).
+  [files](docs/implementation-notes.md#files),
+  [processes](docs/implementation-notes.md#processes).
 - **Locale data and collation.** CLDR data from `internal/cldrgen` in
   `internal/cldrfull`, cut per program to its listed locales;
   `internal/collation` is a UCA collator over it. Details:

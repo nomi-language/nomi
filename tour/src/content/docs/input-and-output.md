@@ -176,4 +176,43 @@ There is no function that exits on the spot. Returning an `Exit`, through
 `?` from deep in the program if needed, ends the program as returning from
 `main` does: deferred calls run and supervised tasks finish first.
 
+## Running other programs
+
+A [`Command`](/reference/process/) names a program and its arguments, with
+no shell in between, so `"a b"` reaches the program as one argument.
+`process.output` runs it and answers its status and what it wrote;
+`process.run` lets it write to the program's own output; and
+`process.with_spawned` runs a body while the program runs, with its input
+to write and its output to read. A non-zero exit is a `Status`, not an
+error. An `Err` means the program could not be started.
+
+The page cannot start programs, so this example runs under
+[`process_testing`](/reference/process_testing/)'s fake, which answers
+each command from a list and records it. A test uses it the same way:
+
+```nomi-run
+import {
+    std/io
+    std/process.{self, Command}
+    std/process_testing.{self, Answer}
+}
+
+fn branch() -> Result<String, io.Error> {
+    out = process.output(#Command{program: "git", args: ["branch", "--show-current"]})?
+    Ok(String.trim(Bytes.to_string(out.stdout)!))
+}
+
+fn main() {
+    ran = process_testing.run([#Answer{program: "git", stdout: "main\n"}], fn -> branch())
+    dbg ran.value
+    dbg ran.calls
+}
+```
+<!-- expect
+dbg line 14: ran.value = Ok("main")
+dbg line 15: ran.calls = [#Call{program: "git", args: ["branch", "--show-current"], dir: None, env: %{}, input: <<>>}]
+-->
+
+`nomi build` refuses a WebAssembly target for a program that starts one.
+
 [Concurrency](/concurrency/) is next. It runs several tasks at once.

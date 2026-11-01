@@ -63,7 +63,7 @@ type buildArgs struct {
 }
 
 // capabilityClasses are the classes --allow-unsupported names.
-var capabilityClasses = []string{vmhost.ClassFiles}
+var capabilityClasses = []string{vmhost.ClassFiles, vmhost.ClassProcesses}
 
 func parseBuildArgs(args []string) (buildArgs, error) {
 	var b buildArgs

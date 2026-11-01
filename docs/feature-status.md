@@ -40,13 +40,14 @@ match each item above.
 Parts of a shipped feature that are not built. Each line is open work.
 
 - **Streams.** `io.is_terminal` and `Writer.from_fn`. Deadlines on pollable reads: a file read runs to completion, and only a read of standard input can be cancelled.
-- **Capability classes.** No real target lacks `files` yet, so no build refuses; `--web` prints a note when a program uses files. `nomi check --target` and a `[build] targets` list for the language server are not built. A refusal names a call's opening parenthesis as its column.
+- **Capability classes.** No real target lacks `files` yet; `--web` prints a note when a program uses files. `nomi check --target` and a `[build] targets` list for the language server are not built. A refusal names a call's opening parenthesis as its column.
 - **Recursion check.** Mutual recursion, calls inside lambdas and interface default bodies are not checked for calling themselves forever.
 - **`io.replay`.** `Replayed` is not generic, so it does not carry `run`'s value.
 - **Numbers and lists.** Compact and scientific notation, and ICU's contextual list words (Spanish `y`/`e`). `String.join_list` takes a `List<String>`, not an `Iter`, because a std function cannot take an `Iter<T>` unless it is generic, and a generic one's defaults cannot be left out.
 - **Money.** Accounting patterns (`(€12.50)`), cash rounding (CHF's 0.05), `Currency.name`, and currency spacing beyond CLDR's `alphaNextToNumber` patterns. Names are carried only for currencies some region uses today; a historical currency's name is its code.
 - **Dates and times.** Time zone names (a `Full` or `Long` time writes the GMT offset), flexible day periods (`B` is written as AM/PM), quarter and week names and fields, `OffsetDateTime.format`, `DateTime.parse_in`, `parse_in` of a `NaiveDateTime`, CLDR's `appendItems` (a skeleton field no available format has is appended after a space), and calendars other than the Gregorian.
 - **Collation and case.** The `search`, `searchjl`, `unihan`, `zhuyin`, `eor` and `emoji` collation types and `alt` variants, `en-US-POSIX`'s rules, `maxVariable`, `-u-kr-` and `-u-kv-`, and Greek upper-casing without accents.
+- **Processes.** A started program's standard input from `Stdin.Inherit` or `Stdin.From` is copied through the running program, so the child sees a pipe rather than the terminal, and so do its output and error under `process.run`. No process groups and no signal but a kill; a program is looked up on the running program's `PATH`, not on one the command's `env` sets; and `with_spawned` does not use the command's `stdin`.
 - **Hashing and encodings.** A digest of a stream (a file is hashed whole, as `Bytes`), base32, and SHA-1 or MD5 for formats that still name them.
 - **Messages and nouns.** Nouns built from data at run time. A noun declared in a source locale whose language has genders is refused. No quick fix adds a missing noun translation from its declaration, and none accepts every locale's stale entry at once. A message parameter whose type is an alias of `Int`, `Float`, `Decimal` or `String` must be written as that type. A stale entry rejected by `Catalog.load` shows the declaration's text in canonical MF2, not as written.
 - **Locales in the browser.** The wasip1 reactor cannot load `.nomil` files through `nomi-wasi.js`. `nomi run --web` and `--watch` do not rebuild when only a catalog changes.
@@ -131,7 +132,7 @@ Not yet implemented:
 ## Builds and targets
 
 - `nomi build` writes a native executable, cross-compiled with `--target goos/goarch`. It refuses a program with a `todo` or a `dbg`.
-- `--target js/wasm` and `--target wasip1/wasm` write a WebAssembly module. A wasip1 program's compiled image may be at most 4 MiB. A js/wasm build caps call depth at 1,000.
+- `--target js/wasm` and `--target wasip1/wasm` write a WebAssembly module, and refuse a program that starts a process (`--allow-unsupported processes` builds it, and the start answers `Unsupported`). A wasip1 program's compiled image may be at most 4 MiB. A js/wasm build caps call depth at 1,000.
 - A wasip1 program with an `export fn` builds as a WASI reactor, with `nomi-wasi.js` beside it to call its exports from browsers and Node.
 - `--web` writes a folder a static host serves, with typed `call`s for exported functions; `nomi run --web` serves it on localhost and reloads on each change.
 - `--no-vm` writes a `.nomic` compiled program, which needs no Go toolchain. `nomi build-vm` (`--compiler`, `--reactor`) writes a runner for `.nomic` files.

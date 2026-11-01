@@ -14,6 +14,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdlocale"
 	"github.com/nomi-language/nomi/internal/stdmessageformat"
 	"github.com/nomi-language/nomi/internal/stdplural"
+	"github.com/nomi-language/nomi/internal/stdprocess"
 	"github.com/nomi-language/nomi/internal/stdrandom"
 	"github.com/nomi-language/nomi/internal/stdregex"
 	"github.com/nomi-language/nomi/internal/stdstrings"
@@ -547,6 +548,21 @@ func Names() []string {
 		"fs_host.sandbox_files",
 		"fs_host.sandbox_log",
 		"fs_host.sandbox_open",
+		"process_host.start",
+		"process_host.child_stdin",
+		"process_host.child_stdout",
+		"process_host.child_stderr",
+		"process_host.wait",
+		"process_host.captured",
+		"process_host.kill",
+		"process_host.new_fake",
+		"process_host.fake_answer",
+		"process_host.fake_refuse",
+		"process_host.fake_calls",
+		"process_host.fake_command",
+		"process_host.fake_dir",
+		"process_host.fake_env",
+		"process_host.fake_input",
 	}
 }
 
@@ -1018,6 +1034,21 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"fs_host.sandbox_files":                b.fn523,
 		"fs_host.sandbox_log":                  b.fn525,
 		"fs_host.sandbox_open":                 b.fn526,
+		"process_host.start":                   b.fn527,
+		"process_host.child_stdin":             b.fn532,
+		"process_host.child_stdout":            b.fn534,
+		"process_host.child_stderr":            b.fn535,
+		"process_host.wait":                    b.fn536,
+		"process_host.captured":                b.fn537,
+		"process_host.kill":                    b.fn538,
+		"process_host.new_fake":                b.fn539,
+		"process_host.fake_answer":             b.fn541,
+		"process_host.fake_refuse":             b.fn543,
+		"process_host.fake_calls":              b.fn544,
+		"process_host.fake_command":            b.fn545,
+		"process_host.fake_dir":                b.fn546,
+		"process_host.fake_env":                b.fn547,
+		"process_host.fake_input":              b.fn549,
 	}, nil
 }
 
@@ -10487,6 +10518,418 @@ func (b *bound) fn526(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	v0, err := b.out189(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("fs_host.sandbox_open", err)
+	}
+	return v0, nil
+}
+
+// out529 builds a Child from Go rt.ChildProcess.
+func (b *bound) out529(v rt.ChildProcess) (rt.Value, error) {
+	return v, nil
+}
+
+// out528 builds a Result<Child, Error> from Go rt.Result[rt.ChildProcess, rt.IOError].
+func (b *bound) out528(v rt.Result[rt.ChildProcess, rt.IOError]) (rt.Value, error) {
+	switch v.Tag {
+	case rt.TagOk:
+		r := b.d31.NewVariant(0)
+		w530, err := b.out529(v.Ok)
+		if err != nil {
+			return nil, fmt.Errorf("Ok: %w", err)
+		}
+		r.R[0] = w530
+		return r, nil
+	case rt.TagErr:
+		r := b.d31.NewVariant(1)
+		w531, err := b.out417(v.Err)
+		if err != nil {
+			return nil, fmt.Errorf("Err: %w", err)
+		}
+		r.R[0] = w531
+		return r, nil
+	}
+	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
+}
+
+// fn527 adapts process_host.start: start(program: String, args: List<String>, env: Map<String, String>, clear_env: Bool, dir: String, stdin: Int, input: Reader, stdout: Int, stderr: Int) -> Result<Child, Error>
+func (b *bound) fn527(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 9 {
+		return nil, hostadapt.Arity("process_host.start", 9, len(args))
+	}
+	a0, err := b.in38(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.start", 0, "process_host.start", "program", err)
+	}
+	a1, err := b.in520(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.start", 1, "process_host.start", "args", err)
+	}
+	a2, err := b.in521(fr, args[2])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.start", 2, "process_host.start", "env", err)
+	}
+	a3, err := b.in50(fr, args[3])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.start", 3, "process_host.start", "clear_env", err)
+	}
+	a4, err := b.in38(fr, args[4])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.start", 4, "process_host.start", "dir", err)
+	}
+	a5, err := b.in37(fr, args[5])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.start", 5, "process_host.start", "stdin", err)
+	}
+	a6, err := b.in425(fr, args[6])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.start", 6, "process_host.start", "input", err)
+	}
+	a7, err := b.in37(fr, args[7])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.start", 7, "process_host.start", "stdout", err)
+	}
+	a8, err := b.in37(fr, args[8])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.start", 8, "process_host.start", "stderr", err)
+	}
+	r0 := stdprocess.Start(fr, a0, a1, a2, a3, a4, a5, a6, a7, a8)
+	v0, err := b.out528(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("process_host.start", err)
+	}
+	return v0, nil
+}
+
+// in533 reads a Child as Go rt.ChildProcess.
+func (b *bound) in533(fr *rt.Frame, v rt.Value) (out rt.ChildProcess, err error) {
+	x, ok := v.(rt.ChildProcess)
+	if !ok {
+		return out, hostadapt.Want("Child", v)
+	}
+	return x, nil
+}
+
+// fn532 adapts process_host.child_stdin: child_stdin(child: Child) -> Writer
+func (b *bound) fn532(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("process_host.child_stdin", 1, len(args))
+	}
+	a0, err := b.in533(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.child_stdin", 0, "process_host.child_stdin", "child", err)
+	}
+	r0 := stdprocess.Stdin(a0)
+	v0, err := b.out422(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("process_host.child_stdin", err)
+	}
+	return v0, nil
+}
+
+// fn534 adapts process_host.child_stdout: child_stdout(child: Child) -> Reader
+func (b *bound) fn534(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("process_host.child_stdout", 1, len(args))
+	}
+	a0, err := b.in533(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.child_stdout", 0, "process_host.child_stdout", "child", err)
+	}
+	r0 := stdprocess.Stdout(a0)
+	v0, err := b.out420(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("process_host.child_stdout", err)
+	}
+	return v0, nil
+}
+
+// fn535 adapts process_host.child_stderr: child_stderr(child: Child) -> Reader
+func (b *bound) fn535(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("process_host.child_stderr", 1, len(args))
+	}
+	a0, err := b.in533(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.child_stderr", 0, "process_host.child_stderr", "child", err)
+	}
+	r0 := stdprocess.Stderr(a0)
+	v0, err := b.out420(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("process_host.child_stderr", err)
+	}
+	return v0, nil
+}
+
+// fn536 adapts process_host.wait: wait(child: Child) -> Result<List<Int>, Error>
+func (b *bound) fn536(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("process_host.wait", 1, len(args))
+	}
+	a0, err := b.in533(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.wait", 0, "process_host.wait", "child", err)
+	}
+	r0 := stdprocess.Wait(fr, a0)
+	v0, err := b.out485(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("process_host.wait", err)
+	}
+	return v0, nil
+}
+
+// fn537 adapts process_host.captured: captured(child: Child, stream: Int) -> Bytes
+func (b *bound) fn537(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("process_host.captured", 2, len(args))
+	}
+	a0, err := b.in533(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.captured", 0, "process_host.captured", "child", err)
+	}
+	a1, err := b.in37(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.captured", 1, "process_host.captured", "stream", err)
+	}
+	r0 := stdprocess.Captured(a0, a1)
+	v0, err := b.out99(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("process_host.captured", err)
+	}
+	return v0, nil
+}
+
+// fn538 adapts process_host.kill: kill(child: Child) -> Unit
+func (b *bound) fn538(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("process_host.kill", 1, len(args))
+	}
+	a0, err := b.in533(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.kill", 0, "process_host.kill", "child", err)
+	}
+	r0 := stdprocess.Kill(a0)
+	v0, err := b.out135(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("process_host.kill", err)
+	}
+	return v0, nil
+}
+
+// out540 builds a Fake from Go rt.ProcessFake.
+func (b *bound) out540(v rt.ProcessFake) (rt.Value, error) {
+	return v, nil
+}
+
+// fn539 adapts process_host.new_fake: new_fake() -> Fake
+func (b *bound) fn539(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 0 {
+		return nil, hostadapt.Arity("process_host.new_fake", 0, len(args))
+	}
+	r0 := stdprocess.NewFake()
+	v0, err := b.out540(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("process_host.new_fake", err)
+	}
+	return v0, nil
+}
+
+// in542 reads a Fake as Go rt.ProcessFake.
+func (b *bound) in542(fr *rt.Frame, v rt.Value) (out rt.ProcessFake, err error) {
+	x, ok := v.(rt.ProcessFake)
+	if !ok {
+		return out, hostadapt.Want("Fake", v)
+	}
+	return x, nil
+}
+
+// fn541 adapts process_host.fake_answer: fake_answer(fake: Fake, program: String, args: List<String>, any_args: Bool, code: Int, stdout: Bytes, stderr: Bytes) -> Unit
+func (b *bound) fn541(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 7 {
+		return nil, hostadapt.Arity("process_host.fake_answer", 7, len(args))
+	}
+	a0, err := b.in542(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_answer", 0, "process_host.fake_answer", "fake", err)
+	}
+	a1, err := b.in38(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_answer", 1, "process_host.fake_answer", "program", err)
+	}
+	a2, err := b.in520(fr, args[2])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_answer", 2, "process_host.fake_answer", "args", err)
+	}
+	a3, err := b.in50(fr, args[3])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_answer", 3, "process_host.fake_answer", "any_args", err)
+	}
+	a4, err := b.in37(fr, args[4])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_answer", 4, "process_host.fake_answer", "code", err)
+	}
+	a5, err := b.in211(fr, args[5])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_answer", 5, "process_host.fake_answer", "stdout", err)
+	}
+	a6, err := b.in211(fr, args[6])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_answer", 6, "process_host.fake_answer", "stderr", err)
+	}
+	r0 := stdprocess.FakeAnswer(a0, a1, a2, a3, a4, a5, a6)
+	v0, err := b.out135(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("process_host.fake_answer", err)
+	}
+	return v0, nil
+}
+
+// fn543 adapts process_host.fake_refuse: fake_refuse(fake: Fake, program: String, args: List<String>, any_args: Bool, error: Error) -> Unit
+func (b *bound) fn543(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 5 {
+		return nil, hostadapt.Arity("process_host.fake_refuse", 5, len(args))
+	}
+	a0, err := b.in542(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_refuse", 0, "process_host.fake_refuse", "fake", err)
+	}
+	a1, err := b.in38(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_refuse", 1, "process_host.fake_refuse", "program", err)
+	}
+	a2, err := b.in520(fr, args[2])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_refuse", 2, "process_host.fake_refuse", "args", err)
+	}
+	a3, err := b.in50(fr, args[3])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_refuse", 3, "process_host.fake_refuse", "any_args", err)
+	}
+	a4, err := b.in451(fr, args[4])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_refuse", 4, "process_host.fake_refuse", "error", err)
+	}
+	r0 := stdprocess.FakeRefuse(a0, a1, a2, a3, a4)
+	v0, err := b.out135(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("process_host.fake_refuse", err)
+	}
+	return v0, nil
+}
+
+// fn544 adapts process_host.fake_calls: fake_calls(fake: Fake) -> Int
+func (b *bound) fn544(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 1 {
+		return nil, hostadapt.Arity("process_host.fake_calls", 1, len(args))
+	}
+	a0, err := b.in542(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_calls", 0, "process_host.fake_calls", "fake", err)
+	}
+	r0 := stdprocess.FakeCalls(a0)
+	v0, err := b.out3(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("process_host.fake_calls", err)
+	}
+	return v0, nil
+}
+
+// fn545 adapts process_host.fake_command: fake_command(fake: Fake, i: Int) -> List<String>
+func (b *bound) fn545(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("process_host.fake_command", 2, len(args))
+	}
+	a0, err := b.in542(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_command", 0, "process_host.fake_command", "fake", err)
+	}
+	a1, err := b.in37(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_command", 1, "process_host.fake_command", "i", err)
+	}
+	r0 := stdprocess.FakeCommand(a0, a1)
+	v0, err := b.out189(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("process_host.fake_command", err)
+	}
+	return v0, nil
+}
+
+// fn546 adapts process_host.fake_dir: fake_dir(fake: Fake, i: Int) -> String
+func (b *bound) fn546(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("process_host.fake_dir", 2, len(args))
+	}
+	a0, err := b.in542(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_dir", 0, "process_host.fake_dir", "fake", err)
+	}
+	a1, err := b.in37(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_dir", 1, "process_host.fake_dir", "i", err)
+	}
+	r0 := stdprocess.FakeDir(a0, a1)
+	v0, err := b.out5(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("process_host.fake_dir", err)
+	}
+	return v0, nil
+}
+
+// out548 builds a Map<String, String> from Go rt.Map[string, string].
+func (b *bound) out548(v rt.Map[string, string]) (rt.Value, error) {
+	ents := rt.MapEntries(v)
+	conv := make([]rt.MapEntry[any, any], len(ents))
+	for i, e := range ents {
+		k, err := b.out5(e.Key)
+		if err != nil {
+			return nil, fmt.Errorf("key %d: %w", i, err)
+		}
+		x, err := b.out5(e.Val)
+		if err != nil {
+			return nil, fmt.Errorf("value %d: %w", i, err)
+		}
+		conv[i] = rt.MapEntry[any, any]{Key: k, Val: x}
+	}
+	return rt.MapOf(rt.Hash, rt.Equal, conv), nil
+}
+
+// fn547 adapts process_host.fake_env: fake_env(fake: Fake, i: Int) -> Map<String, String>
+func (b *bound) fn547(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("process_host.fake_env", 2, len(args))
+	}
+	a0, err := b.in542(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_env", 0, "process_host.fake_env", "fake", err)
+	}
+	a1, err := b.in37(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_env", 1, "process_host.fake_env", "i", err)
+	}
+	r0 := stdprocess.FakeEnv(a0, a1)
+	v0, err := b.out548(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("process_host.fake_env", err)
+	}
+	return v0, nil
+}
+
+// fn549 adapts process_host.fake_input: fake_input(fake: Fake, i: Int) -> Bytes
+func (b *bound) fn549(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("process_host.fake_input", 2, len(args))
+	}
+	a0, err := b.in542(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_input", 0, "process_host.fake_input", "fake", err)
+	}
+	a1, err := b.in37(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Param("process_host.fake_input", 1, "process_host.fake_input", "i", err)
+	}
+	r0 := stdprocess.FakeInput(a0, a1)
+	v0, err := b.out99(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("process_host.fake_input", err)
 	}
 	return v0, nil
 }

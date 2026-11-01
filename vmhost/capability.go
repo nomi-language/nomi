@@ -15,7 +15,7 @@ import (
 //
 // Every std host function that acts outside the machine in a way some
 // target cannot carries a class on its binding row (stdlibbindings.Classes):
-// `files` today, `processes` and `network` later. `nomi build` walks what
+// `files` and `processes` today, `network` later. `nomi build` walks what
 // the program reaches, as it does to prune the image, and refuses a target
 // that lacks a class a reached call needs, naming each call. The walk
 // over-approximates (a call in a branch the program never takes counts), so
@@ -30,11 +30,23 @@ import (
 // ClassFiles is the class of a function that reads or writes files.
 const ClassFiles = stdlibbindings.ClassFiles
 
+// ClassProcesses is the class of a function that starts a program.
+const ClassProcesses = stdlibbindings.ClassProcesses
+
 // TargetLacks is the capability classes a build for goos/goarch cannot
-// provide, sorted. None lacks one yet: `processes` will be the first,
-// which js/wasm and wasip1 lack.
+// provide, sorted: a WebAssembly module, for the browser or for WASI,
+// cannot start a process.
 func TargetLacks(goos, goarch string) []string {
-	return testTargets[goos+"/"+goarch]
+	if lacks, ok := testTargets[goos+"/"+goarch]; ok {
+		return lacks
+	}
+	return targetLacks[goos+"/"+goarch]
+}
+
+// targetLacks is each real target that lacks a class, with the classes.
+var targetLacks = map[string][]string{
+	"js/wasm":     {ClassProcesses},
+	"wasip1/wasm": {ClassProcesses},
 }
 
 // testTargets are targets only tests build for, each with the classes it
@@ -205,6 +217,8 @@ func classDoing(class string) string {
 	switch class {
 	case ClassFiles:
 		return "reads or writes files"
+	case ClassProcesses:
+		return "starts programs"
 	}
 	return "uses " + class
 }

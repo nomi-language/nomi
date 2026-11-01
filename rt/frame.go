@@ -124,8 +124,13 @@ type Frame struct {
 	// replaced it (`fs_testing.run`, `fs.within`: an rt.FileSystem), or nil
 	// for the machine's own. Dynamic
 	// context like capture, and carried the same way. See files.go.
-	files   any
-	startup *Startup
+	files any
+	// processes is the fake std/process reaches from this lineage when
+	// `process_testing.run` installed one (an rt.ProcessFake), or nil for
+	// the operating system's. Dynamic context like files, and carried the
+	// same way. See processes.go.
+	processes any
+	startup   *Startup
 	// debug is a debugger's record of the thread this lineage runs on, or
 	// nil (internal/vm's debug.go). Every child frame on the same goroutine
 	// carries it; a task's frame starts without one, because a task is
