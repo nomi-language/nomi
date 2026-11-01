@@ -112,13 +112,13 @@ func TestTourDoctests(t *testing.T) {
 				t.Run(name, func(t *testing.T) { checkTourErrorBlock(t, b) })
 				continue
 			}
-			if b.HasInfo(doctest.InfoNoRun) {
+			if b.CompilesOnly() {
 				t.Run(name, func(t *testing.T) {
 					if msg := tourCompileError(t, b.Code); msg != "" {
-						t.Fatalf("a no-run tour block must compile:\n%s\n\nerror:\n%s", b.Code, msg)
+						t.Fatalf("a no-run or compile-only tour block must compile:\n%s\n\nerror:\n%s", b.Code, msg)
 					}
 					if b.Expected != nil {
-						t.Fatalf("a no-run tour block is never run, so it has no <!-- expect ... --> block:\n%s", b.Code)
+						t.Fatalf("a no-run or compile-only tour block is never run by a doctest, so it has no <!-- expect ... --> block:\n%s", b.Code)
 					}
 				})
 				continue
@@ -301,8 +301,8 @@ func checkTourErrorBlock(t *testing.T, b doctest.Block) {
 // expect block, which it must have.
 func checkTourToolBlock(t *testing.T, b doctest.Block, tools []doctest.Tool) {
 	t.Helper()
-	if b.HasInfo(doctest.InfoNoRun) {
-		t.Fatalf("a tool runs before the block's run, so a block with a tool: word is run; drop `no-run`:\n%s", b.Code)
+	if b.CompilesOnly() {
+		t.Fatalf("a tool runs before the block's run, so a block with a tool: word is run; drop `no-run` or `compile-only`:\n%s", b.Code)
 	}
 	tourModule := func(name string) bool {
 		return slices.ContainsFunc(tourgo.Modules, func(m tourgo.Module) bool { return m.Name == name })

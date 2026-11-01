@@ -268,6 +268,15 @@ export default function rehypeShiki() {
             node.children[i] = consoleBlock(textContent(code).replace(/\n+$/, ""));
             continue;
           } else if (
+            hasClass(code, "language-nomi-run") &&
+            String(code.data?.meta || "").split(/\s+/).includes("compile-only")
+          ) {
+            // ```nomi-run compile-only: the doctest compiles it, and the
+            // page shows it as a plain ```nomi block, highlighted with no
+            // editor, run or output, since the browser cannot run it.
+            code.properties = { ...(code.properties || {}), className: ["language-nomi"] };
+            setCodeLabel(child, "Nomi");
+          } else if (
             hasClass(code, "language-nomi") ||
             hasClass(code, "language-nomi-run") ||
             hasClass(code, "language-nomi-test")
