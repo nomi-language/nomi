@@ -200,7 +200,7 @@ fn nearest(x: Float) -> Maybe<Int> {
 }
 
 // FILE: piecing_it_together_test.nomi
-import piecing_it_together.{Clues, Error, Jigsaw, jigsaw_data}
+import piecing_it_together.{Clues, Jigsaw, jigsaw_data}
 
 test "jigsaw data" {
     cases: List<#(String, Clues, Jigsaw)> = [
@@ -279,7 +279,7 @@ test "jigsaw data" {
 test "puzzle with insufficient data" {
     clues = Clues{pieces: Some(1500), format: Some(.Landscape)}
 
-    assert jigsaw_data(clues) == Err(Error.InsufficientData)
+    assert jigsaw_data(clues) == Err(.InsufficientData)
 }
 
 test "puzzle with contradictory data" {

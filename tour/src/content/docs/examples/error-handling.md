@@ -75,7 +75,6 @@ import {
     std/io.{self, Reader}
     std/tasks.Task
     error_handling
-    error_handling.Error
 }
 
 /// Whether `reader` has been closed: reading from it again is refused.
@@ -90,7 +89,7 @@ test "a missing answer is None" {
 
 test "a failure the caller handles is an Err" {
     assert error_handling.parse("1") == Ok(1)
-    assert error_handling.parse("a") == Err(Error.NotANumber{text: "a"})
+    assert error_handling.parse("a") == Err(.NotANumber{text: "a"})
 }
 
 test "a broken promise traps" {

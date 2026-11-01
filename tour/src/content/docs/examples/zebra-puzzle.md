@@ -156,10 +156,10 @@ fn is_next_to(one: Int, other: Int) -> Bool {
 }
 
 // FILE: zebra_puzzle_test.nomi
-import zebra_puzzle.{self, Nationality}
+import zebra_puzzle
 
 test "resident who drinks water" {
-    assert zebra_puzzle.drinks_water() == Nationality.Norwegian
+    assert zebra_puzzle.drinks_water() == .Norwegian
 }
 
 test "resident who owns zebra" {
