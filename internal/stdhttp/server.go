@@ -236,8 +236,8 @@ func (w lineWriter) Write(p []byte) (int, error) {
 
 func listen(address string, durations, limits *rt.List[int64], flags *rt.List[bool], protocols *rt.List[bool],
 	hasProtocols bool, h2 *rt.List[int64], h2Flags *rt.List[bool], h Hooks, cfg *tlsConf) rt.Result[rt.HTTPListener, *rt.List[string]] {
-	if err := noSockets(); err != nil {
-		return rt.Err[rt.HTTPListener](listOf([]string{"Listen", address, err.Error()}))
+	if !hasSockets {
+		return rt.Err[rt.HTTPListener](listOf([]string{"Listen", address, noSocketsMessage}))
 	}
 	ln, err := net.Listen("tcp", address)
 	if err != nil {
@@ -333,6 +333,9 @@ func Shutdown(l rt.HTTPListener, timeout int64) rt.Unit {
 }
 
 func (ln *listener) shutdown(timeout int64) {
+	if !hasSockets {
+		return // no listener exists here
+	}
 	ln.once.Do(func() {
 		if ln.unhook != nil {
 			ln.unhook()

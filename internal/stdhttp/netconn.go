@@ -98,8 +98,8 @@ func isTLSError(err error) bool {
 }
 
 func dialer(timeout, keepAlive int64, local string) (*net.Dialer, []string) {
-	if err := noSockets(); err != nil {
-		return nil, strsOf(netErr("dial", local, err))
+	if !hasSockets {
+		return nil, strsOf(netErr("dial", local, errors.New(noSocketsMessage)))
 	}
 	d := &net.Dialer{Timeout: dur(timeout), KeepAlive: dur(keepAlive)}
 	if local != "" {
@@ -122,6 +122,9 @@ func keepAliveConfig(enabled bool, idle, interval, count int64) net.KeepAliveCon
 // DialOptions has.
 func DialWith(fr *rt.Frame, address string, timeout int64, local string, fallback int64, kaEnabled bool,
 	kaIdle, kaInterval, kaCount int64, multipath bool) rt.Result[rt.NetConn, *rt.List[string]] {
+	if !hasSockets {
+		return rt.Err[rt.NetConn](netErr("dial", address, errors.New(noSocketsMessage)))
+	}
 	d, fail := dialer(timeout, 0, local)
 	if fail != nil {
 		return rt.Err[rt.NetConn](listOf(fail))
@@ -143,14 +146,14 @@ func DialWith(fr *rt.Frame, address string, timeout int64, local string, fallbac
 // ListenWith is `http_host.net_listen_with`: NetListen with std/net's
 // ListenOptions.
 func ListenWith(fr *rt.Frame, address string, kaEnabled bool, kaIdle, kaInterval, kaCount int64, multipath bool) rt.Result[rt.NetListener, *rt.List[string]] {
+	if !hasSockets {
+		return rt.Err[rt.NetListener](netErr("listen", address, errors.New(noSocketsMessage)))
+	}
 	lc := &net.ListenConfig{KeepAliveConfig: keepAliveConfig(kaEnabled, kaIdle, kaInterval, kaCount)}
 	if !kaEnabled {
 		lc.KeepAlive = -1
 	}
 	lc.SetMultipathTCP(multipath)
-	if err := noSockets(); err != nil {
-		return rt.Err[rt.NetListener](netErr("listen", address, err))
-	}
 	ln, err := lc.Listen(frameContext(fr), "tcp", address)
 	if err != nil {
 		return rt.Err[rt.NetListener](netErr("listen", address, err))
@@ -312,6 +315,9 @@ func Lookup(fr *rt.Frame, kind, name string) rt.Result[*rt.List[string], *rt.Lis
 // TLSDial is `http_host.tls_dial`: Dial, then a TLS client handshake with
 // cfg, its server name the address's host when cfg names none.
 func TLSDial(fr *rt.Frame, address string, timeout, keepAlive int64, local string, cfg rt.TLSConfig) rt.Result[rt.NetConn, *rt.List[string]] {
+	if !hasSockets {
+		return rt.Err[rt.NetConn](netErr("dial", address, errors.New(noSocketsMessage)))
+	}
 	d, fail := dialer(timeout, keepAlive, local)
 	if fail != nil {
 		return rt.Err[rt.NetConn](listOf(fail))
@@ -480,8 +486,8 @@ func TLSListen(address string, cfg rt.TLSConfig) rt.Result[rt.NetListener, *rt.L
 }
 
 func startListener(address string, cfg *tlsConf) rt.Result[rt.NetListener, *rt.List[string]] {
-	if err := noSockets(); err != nil {
-		return rt.Err[rt.NetListener](netErr("listen", address, err))
+	if !hasSockets {
+		return rt.Err[rt.NetListener](netErr("listen", address, errors.New(noSocketsMessage)))
 	}
 	ln, err := net.Listen("tcp", address)
 	if err != nil {
@@ -537,7 +543,7 @@ func NetAccept(fr *rt.Frame, l rt.NetListener) rt.Result[rt.NetConn, *rt.List[st
 	ctx := frameContext(fr)
 	select {
 	case c := <-x.conns:
-		if v.tls != nil {
+		if hasSockets && v.tls != nil {
 			// The handshake runs here, so the configuration's hooks run on
 			// the accepting task; a failed one closes the connection, and
 			// the accept waits for the next.
