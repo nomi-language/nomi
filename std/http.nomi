@@ -24,8 +24,10 @@ import {
     display.Display
     duration.Duration
     equatable.Equatable
+    fs
     hashable.Hashable
     http_host
+    instant.Instant
     int.Int
     io
     io.Reader
@@ -34,11 +36,12 @@ import {
     lists.List
     maps.Map
     maybe.Maybe.{self, None, Some}
+    path
     results.Result.{self, Err, Ok}
     strings.String
     supervisors.Supervisor
     unit.Unit
-    url.{Query, Url}
+    url.{self, Query, Url}
 }
 
 /// A request method. `Other` holds any method Go sends as written.
@@ -458,6 +461,12 @@ pub struct Request {
 }
 
 impl Request {
+    /// The request with a body that fails past `max` bytes, as Go's
+    /// `MaxBytesReader`: reading it then answers an `io.Error`.
+    pub fn limit_body(request: Request, max: Int) -> Request {
+        #{..request, body: Body.Stream(http_host.limit_body(Body.reader(request.body), max))}
+    }
+
     /// The `User-Agent` header.
     pub fn user_agent(request: Request) -> Maybe<String> {
         Headers.get(request.headers, "User-Agent")
@@ -524,6 +533,82 @@ pub struct Response {
 }
 
 impl Response {
+    /// A plain-text response with `status` and `message`, as Go's `Error`
+    /// writes it: `text/plain; charset=utf-8`, `X-Content-Type-Options:
+    /// nosniff`, and the message and a newline.
+    //! import std/http.{Response, Status}
+    //!
+    //! r = Response.error(Status.forbidden, "no")
+    //! assert Response.text(r) == Ok("no\n")
+    //! assert Headers.get(r.headers, "x-content-type-options") == Some("nosniff")
+    //
+    pub fn error(status: Status, message: String) -> Response {
+        headers =
+            Headers[]
+            |> Headers.set("Content-Type", "text/plain; charset=utf-8")
+            |> Headers.set("X-Content-Type-Options", "nosniff")
+
+        #Response{status, headers, body: Body.Text("${message}\n")}
+    }
+
+    /// Go's `NotFound`: a 404 with `404 page not found`.
+    pub fn not_found() -> Response {
+        Response.error(Status.not_found, "404 page not found")
+    }
+
+    /// Go's `Redirect`: a redirect to `to`, which may be relative to the
+    /// request's path, with a short HTML body for a `GET` or `HEAD`.
+    //! import std/http.{Method, Response, Status}
+    //! import std/http_testing
+    //!
+    //! r = Response.redirect(http_testing.request(Method.Get, "/a/b"), "c", Status.found)
+    //! assert Headers.get(r.headers, "Location") == Some("/a/c")
+    //
+    pub fn redirect(request: Request, to: String, status: Status) -> Response {
+        from_go(
+            http_host.answer_redirect(
+                Method.text(request.method),
+                "${request.url}",
+                flat(request.headers),
+                to,
+                Status.code(status),
+            )
+        )
+    }
+
+    /// Go's `ServeContent`: `data` as the response to `request`, named
+    /// `name` for its `Content-Type` when no header sets one, answering a
+    /// `Range` with 206 and the `If-*` conditional headers against
+    /// `modified` and an `ETag` header the response does not set here.
+    //! import std/http.{Method, Response, Status}
+    //! import std/http_testing
+    //!
+    //! request = http_testing.request(Method.Get, "/f")
+    //! ranged = #{..request, headers: Headers.set(request.headers, "Range", "bytes=1-2")}
+    //! r = Response.content(ranged, "f.txt", None, String.to_bytes("hello"))
+    //! assert r.status == Status.partial_content
+    //! assert Response.text(r) == Ok("el")
+    //
+    pub fn content(
+        request: Request,
+        name: String,
+        modified: Maybe<Instant>,
+        data: Bytes,
+    ) -> Response {
+        from_go(
+            http_host.answer_content(
+                Method.text(request.method),
+                "${request.url}",
+                flat(request.headers),
+                name,
+                modified
+                |> Maybe.map(Instant.as_nanos)
+                |> Maybe.with_default(-1),
+                data,
+            )
+        )
+    }
+
     /// The whole body as text.
     pub fn text(response: Response) -> Result<String, Error> {
         Body.read_all(response.body)?
@@ -875,10 +960,17 @@ fn send(
     headers = typed(request.headers, request.body)
 
     #(kind, data, input) = case request.body {
-        .Empty -> #(0, String.to_bytes(""), Reader.from_bytes(String.to_bytes("")))
-        .Stream(r) -> #(2, String.to_bytes(""), r)
-        .Produce(_) -> return Err(#Error.InvalidRequest{reason: "a request body cannot be Body.Produce"})
-        other -> #(1, Body.bytes_of(other), Reader.from_bytes(String.to_bytes("")))
+        .Empty ->
+            #(0, String.to_bytes(""), Reader.from_bytes(String.to_bytes("")))
+
+        .Stream(r) ->
+            #(2, String.to_bytes(""), r)
+
+        .Produce(_) ->
+            return Err(#Error.InvalidRequest{reason: "a request body cannot be Body.Produce"})
+
+        other ->
+            #(1, Body.bytes_of(other), Reader.from_bytes(String.to_bytes("")))
     }
 
     http_host.send(
@@ -998,16 +1090,17 @@ impl Listener {
 /// Binds the server's address. The server accepts connections from here
 /// on; `serve` answers the requests they send.
 pub fn listen(server: Server = #Server{}) -> Result<Listener, Error> {
-    handle = http_host.listen(
-        server.address,
-        nanos(server.read_timeout),
-        nanos(server.read_header_timeout),
-        nanos(server.write_timeout),
-        nanos(server.idle_timeout),
-        Maybe.with_default(server.max_header_bytes, 0),
-        server.keep_alives,
-    )
-    |> Result.map_err(Error.from_parts)?
+    handle =
+        http_host.listen(
+            server.address,
+            nanos(server.read_timeout),
+            nanos(server.read_header_timeout),
+            nanos(server.write_timeout),
+            nanos(server.idle_timeout),
+            Maybe.with_default(server.max_header_bytes, 0),
+            server.keep_alives,
+        )
+        |> Result.map_err(Error.from_parts)?
 
     Ok(#Listener{handle, server})
 }
@@ -1040,11 +1133,20 @@ fn accept(listener: Listener, handler: (Request) -> Response, supervisor: Superv
     }
 }
 
-fn answer(listener: Listener, incoming: http_host.Incoming, handler: (Request) -> Response) -> Unit {
+fn answer(
+    listener: Listener,
+    incoming: http_host.Incoming,
+    handler: (Request) -> Response,
+) -> Unit {
     if http_host.answered_already(incoming) { return Unit }
     defer http_host.finish(incoming, [])
-    timeout = listener.server.request_timeout |> Maybe.map(Duration.as_nanos) |> Maybe.with_default(-1)
-    http_host.run_request(incoming, timeout, fn context -> respond(incoming, handler(request_of(incoming, context))))
+
+    timeout =
+        listener.server.request_timeout |> Maybe.map(Duration.as_nanos) |> Maybe.with_default(-1)
+
+    http_host.run_request(incoming, timeout, fn context -> {
+        respond(incoming, handler(request_of(incoming, context)))
+    })
 }
 
 fn request_of(incoming: http_host.Incoming, context: Context) -> Request {
@@ -1087,11 +1189,29 @@ fn respond(incoming: http_host.Incoming, response: Response) -> Unit {
         }
 
         .Empty -> {
-            _ = http_host.respond(incoming, status, headers, flat(response.trailers), 0, empty, Reader.from_bytes(empty), length_of(response))
+            _ = http_host.respond(
+                incoming,
+                status,
+                headers,
+                flat(response.trailers),
+                0,
+                empty,
+                Reader.from_bytes(empty),
+                length_of(response),
+            )
         }
 
         .Stream(r) -> {
-            _ = http_host.respond(incoming, status, headers, flat(response.trailers), 2, empty, r, length_of(response))
+            _ = http_host.respond(
+                incoming,
+                status,
+                headers,
+                flat(response.trailers),
+                2,
+                empty,
+                r,
+                length_of(response),
+            )
         }
 
         other -> {
@@ -1124,14 +1244,22 @@ fn length_of(response: Response) -> Int {
 //! import std/http_testing
 //!
 //! router = Router.new([
-//!     #("GET /users/{id}", fn r -> #Response{body: Body.Text("user ${Request.path_value(r, "id")!}")}),
+//!     #(
+//!         "GET /users/{id}",
+//!         fn r -> #Response{body: Body.Text("user ${Request.path_value(r, "id")!}")},
+//!     ),
 //!     #("/files/{path...}", fn r -> #Response{body: Body.Text(Request.path_value(r, "path")!)}),
 //! ])!
 //!
 //! user = Router.serve(router, http_testing.request(Method.Get, "/users/7"))
 //! assert Response.text(user) == Ok("user 7")
-//! assert Response.text(Router.serve(router, http_testing.request(Method.Get, "/files/a/b.txt"))) == Ok("a/b.txt")
-//! assert Router.serve(router, http_testing.request(Method.Post, "/users/7")).status == Status.method_not_allowed
+//!
+//! assert Response.text(Router.serve(router, http_testing.request(Method.Get, "/files/a/b.txt")))
+//!     == Ok("a/b.txt")
+//!
+//! assert Router.serve(router, http_testing.request(Method.Post, "/users/7")).status
+//!     == Status.method_not_allowed
+//!
 //! assert Router.serve(router, http_testing.request(Method.Get, "/nope")).status == Status.not_found
 //
 pub struct Router {
@@ -1175,7 +1303,13 @@ impl Router {
         case Router.route(router, request) {
             ["match", index, pattern, ..values] -> {
                 handler = String.to_int(index) |> Maybe.flat_map(fn i -> nth(router.handlers, i))
-                found = #{..request, pattern: Some(pattern), path_values: pairs(values) |> Iter.to_map()}
+
+                found = #{
+                    ..request,
+                    pattern: Some(pattern),
+                    path_values: pairs(values) |> Iter.to_map(),
+                }
+
                 case handler {
                     Some(h) -> h(found)
                     None -> #Response{status: Status.not_found}
@@ -1184,7 +1318,10 @@ impl Router {
 
             ["answer", code, body, ..headers] ->
                 #Response{
-                    status: Status(String.to_int(code) |> Maybe.with_default(500)),
+                    status: Status(
+                        String.to_int(code)
+                        |> Maybe.with_default(500)
+                    ),
                     headers: Headers(pairs(headers)),
                     body: Body.Text(body),
                 }
@@ -1200,8 +1337,12 @@ impl Router {
     }
 
     fn route(router: Router, request: Request) -> List<String> {
-        target = if request.request_uri == "" { "${request.url}" } else { request.request_uri }
-        http_host.route(router.mux, Method.text(request.method), Maybe.with_default(request.host, ""), target)
+        http_host.route(
+            router.mux,
+            Method.text(request.method),
+            Maybe.with_default(request.host, ""),
+            "${request.url}",
+        )
     }
 }
 
@@ -1209,7 +1350,205 @@ impl Router {
 // struct (vmhost's gapIterGetOfAFunctionOverAStruct).
 fn nth(handlers: List<(Request) -> Response>, index: Int) -> Maybe<(Request) -> Response> {
     case handlers {
-        [first, ..rest] -> if index == 0 { Some(first) } else { nth(rest, index - 1) }
-        [] -> None
+        [first, ..rest] ->
+            if index == 0 {
+                Some(first)
+            } else {
+                nth(rest, index - 1)
+            }
+
+        [] ->
+            None
     }
+}
+
+fn from_go(parts: List<String>) -> Response {
+    case parts {
+        ["answer", code, body, ..headers] ->
+            #Response{
+                status: Status(
+                    String.to_int(code)
+                    |> Maybe.with_default(500)
+                ),
+                headers: Headers(pairs(headers)),
+                body: Body.Text(body),
+            }
+
+        _ ->
+            #Response{status: Status.internal_server_error}
+    }
+}
+
+/// Go's `NotFoundHandler`: answers every request with `Response.not_found`.
+pub fn not_found(_request: Request) -> Response {
+    Response.not_found()
+}
+
+/// Go's `RedirectHandler`: a handler that redirects every request to `to`.
+pub fn redirect_to(to: String, status: Status) -> (Request) -> Response {
+    fn request -> Response.redirect(request, to, status)
+}
+
+/// Go's `StripPrefix`: middleware that removes `prefix` from the request's
+/// path before `handler` sees it, and answers 404 to a path without it.
+//! import std/http.{Body, Method, Request, Response}
+//! import std/http_testing
+//!
+//! show = http.strip_prefix("/static")(fn r -> #Response{body: Body.Text(r.url.path)})
+//! assert Response.text(show(http_testing.request(Method.Get, "/static/a.css"))) == Ok("/a.css")
+//
+pub fn strip_prefix(prefix: String) -> ((Request) -> Response) -> (Request) -> Response {
+    fn handler -> {
+        fn request -> {
+            case String.strip_prefix(request.url.path, prefix) {
+                Some(rest) ->
+                    handler(#{..request, url: #{..request.url, path: rest, raw_path: None}})
+
+                None ->
+                    Response.not_found()
+            }
+        }
+    }
+}
+
+/// Go's `MaxBytesHandler`: middleware that limits each request's body to
+/// `max` bytes (`Request.limit_body`).
+pub fn limit_body(max: Int) -> ((Request) -> Response) -> (Request) -> Response {
+    fn handler -> fn request -> handler(Request.limit_body(request, max))
+}
+
+/// Go's `ServeFile`: the file at `path` as the response to `request`,
+/// with ranges and conditional requests (`Response.content`). A directory
+/// is redirected to its path with a trailing slash, then answered with its
+/// `index.html` or a listing of its entries; a request for `.../index.html`
+/// is redirected to `./`. A missing file is a 404 and one that cannot be
+/// read a 403 or 500. Files come through std/fs, so `fs_testing.run` and
+/// `fs.within` apply.
+pub fn serve_file(request: Request, file: String) -> Response {
+    asked = request.url.path
+
+    if String.ends_with(asked, "/index.html") {
+        return Response.redirect(request, "./", Status.moved_permanently)
+    }
+
+    case fs.metadata(file) {
+        Ok(meta) ->
+            case meta.kind {
+                fs.Kind.Directory ->
+                    if not String.ends_with(asked, "/") {
+                        Response.redirect(request, "${path.base(asked)}/", Status.moved_permanently)
+                    } else {
+                        directory(request, file)
+                    }
+
+                _ ->
+                    case fs.read(file) {
+                        Ok(data) ->
+                            Response.content(request, path.base(file), Some(meta.modified), data)
+
+                        Err(e) ->
+                            failed(e)
+                    }
+            }
+
+        Err(e) ->
+            failed(e)
+    }
+}
+
+/// Go's `FileServer`: a handler that answers each request with the file
+/// under `root` its cleaned path names (`serve_file`).
+pub fn file_server(root: String) -> (Request) -> Response {
+    fn request -> {
+        asked = if String.starts_with(request.url.path, "/") {
+            request.url.path
+        } else {
+            "/${request.url.path}"
+        }
+
+        serve_file(request, path.join(root, path.clean(asked)))
+    }
+}
+
+fn directory(request: Request, dir: String) -> Response {
+    index = path.join(dir, "index.html")
+
+    case fs.metadata(index) {
+        Ok(_) ->
+            case fs.read(index) {
+                Ok(data) -> Response.content(request, "index.html", None, data)
+                Err(e) -> failed(e)
+            }
+
+        Err(_) ->
+            case fs.list(dir) {
+                Ok(entries) -> {
+                    links =
+                        entries
+                        |> Iter.map(fn e -> {
+                            name = case e.kind {
+                                fs.Kind.Directory -> "${e.name}/"
+                                _ -> e.name
+                            }
+
+                            "<a href=\"${html_escape(
+                                url.escape_path_segment(name)
+                            )}\">${html_escape(name)}</a>\n"
+                        })
+                        |> String.join("")
+
+                    html = "<!doctype html>\n<meta name=\"viewport\" content=\"width=device-width\">\n<pre>\n${links}</pre>\n"
+
+                    #Response{
+                        headers: Headers.set(Headers[], "Content-Type", "text/html; charset=utf-8"),
+                        body: Body.Text(html),
+                    }
+                }
+
+                Err(e) ->
+                    failed(e)
+            }
+    }
+}
+
+fn failed(error: io.Error) -> Response {
+    case error {
+        #.NotFound{path: _} -> Response.not_found()
+        #.PermissionDenied{path: _} -> Response.error(Status.forbidden, "403 Forbidden")
+        _ -> Response.error(Status.internal_server_error, "500 Internal Server Error")
+    }
+}
+
+fn html_escape(text: String) -> String {
+    text
+    |> String.replace("&", "&amp;")
+    |> String.replace("<", "&lt;")
+    |> String.replace(">", "&gt;")
+    |> String.replace("\"", "&#34;")
+    |> String.replace("'", "&#39;")
+}
+
+/// Go's `DetectContentType`: the media type of `data` from at most its
+/// first 512 bytes, `application/octet-stream` when nothing matches.
+//! assert http.detect_content_type(String.to_bytes("<html>")) == "text/html; charset=utf-8"
+//
+pub fn detect_content_type(data: Bytes) -> String {
+    http_host.detect_content_type(data)
+}
+
+/// Go's `TimeFormat` of `at`, as HTTP headers write dates:
+/// `Mon, 02 Jan 2006 15:04:05 GMT`.
+//! import std/instant.Instant
+//!
+//! assert http.format_time(Instant.from_seconds(0)) == "Thu, 01 Jan 1970 00:00:00 GMT"
+//
+pub fn format_time(at: Instant) -> String {
+    http_host.format_time(Instant.as_nanos(at))
+}
+
+/// Go's `ParseTime`: a date in any of the three formats HTTP allows.
+pub fn parse_time(text: String) -> Result<Instant, Error> {
+    http_host.parse_time(text)
+    |> Result.map(Instant.from_nanos)
+    |> Result.map_err(fn reason -> #Error.Protocol{reason})
 }

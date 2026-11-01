@@ -93,3 +93,52 @@ func TestServer_AnswersWithAHandler(t *testing.T) {
 		}
 	}
 }
+
+// http.file_server answers from std/fs, so a sandbox's files are what it
+// serves: a file with its type, a range, a directory's redirect to its
+// slashed path, index.html and a listing, and a 404. /docs and
+// /docs/index.html both redirect to /docs/, as Go's FileServer does.
+func TestServer_FileServerReadsThroughStdFs(t *testing.T) {
+	got := run(t, `import std/fs_testing.{self, Sandbox}
+import std/http
+import std/http.{Headers, Method, Response, Status}
+import std/http_testing
+import std/io
+
+fn show(r: Response) -> String {
+    "${Status.code(r.status)} ${Headers.get(r.headers, "Content-Type") |> Maybe.with_default("-")} ${Headers.get(r.headers, "Location") |> Maybe.with_default("-")} ${Response.text(r) |> Result.with_default("?")}"
+}
+
+fn main() {
+    files = %{"site/a.txt" => "hello", "site/docs/index.html" => "<p>docs</p>", "site/pics/x.png" => "png", "site/pics/y z.txt" => "y"}
+    ran = fs_testing.run(#Sandbox{files}, fn -> {
+        serve = http.file_server("site")
+        get = fn target: String -> show(serve(http_testing.request(Method.Get, target)))
+        ranged = http_testing.request(Method.Get, "/a.txt")
+        [
+            get("/a.txt"),
+            show(serve(#{..ranged, headers: Headers.set(ranged.headers, "Range", "bytes=1-3")})),
+            get("/docs"),
+            get("/docs/"),
+            get("/docs/index.html"),
+            get("/pics/"),
+            get("/missing.txt"),
+        ]
+    })
+    Iter.each(ran.value, fn line -> io.print(line))
+}
+`)
+	for _, w := range []string{
+		"200 text/plain; charset=utf-8 - hello",
+		"206 text/plain; charset=utf-8 - ell",
+		"301 text/html; charset=utf-8 /docs/ <a href=\"/docs/\">Moved Permanently</a>",
+		"200 text/html; charset=utf-8 - <p>docs</p>",
+		`<a href="x.png">x.png</a>`,
+		`<a href="y%20z.txt">y z.txt</a>`,
+		"404 text/plain; charset=utf-8 - 404 page not found",
+	} {
+		if !strings.Contains(got, w) {
+			t.Errorf("output lacks %q:\n%s", w, got)
+		}
+	}
+}

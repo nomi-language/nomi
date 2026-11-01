@@ -6,15 +6,15 @@
 import {
     bool.Bool
     bytes.Bytes
+    context.Context
     int.Int
     io.Reader
+    io.Writer
     lists.List
     maybe.Maybe.{self, None, Some}
     results.Result
     strings.String
-    io.Writer
     unit.Unit
-    context.Context
 }
 
 /// A client: Go's `http.Client` with its connection pool.
@@ -152,7 +152,12 @@ pub host fn respond(
 
 /// Writes the status and headers, announcing the trailers named, and
 /// answers a writer over the body that sends what it passes on at once.
-pub host fn produce(incoming: Incoming, status: Int, headers: List<String>, trailer_names: List<String>) -> Writer
+pub host fn produce(
+    incoming: Incoming,
+    status: Int,
+    headers: List<String>,
+    trailer_names: List<String>,
+) -> Writer
 
 /// The program has answered: sets the trailers, and answers a 500 when
 /// nothing was written.
@@ -173,6 +178,36 @@ pub host fn new_mux(patterns: List<String>) -> Result<Mux, List<String>>
 /// ...]` for what the mux answers itself.
 pub host fn route(mux: Mux, method: String, host: String, target: String) -> List<String>
 
+/// Go's `ServeContent` for `data` named `name`, modified at `modified`
+/// nanoseconds (negative for unknown): `["answer", status, body, name,
+/// value, ...]`.
+pub host fn answer_content(
+    method: String,
+    target: String,
+    headers: List<String>,
+    name: String,
+    modified: Int,
+    data: Bytes,
+) -> List<String>
+
+/// Go's `Redirect` to `to`, as `answer_content` answers.
+pub host fn answer_redirect(
+    method: String,
+    target: String,
+    headers: List<String>,
+    to: String,
+    status: Int,
+) -> List<String>
+
+/// Go's `TimeFormat` of an instant in nanoseconds.
+pub host fn format_time(nanos: Int) -> String
+
+/// Go's `ParseTime`, in nanoseconds.
+pub host fn parse_time(text: String) -> Result<Int, String>
+
+/// A reader over `r` that fails past `max` bytes.
+pub host fn limit_body(r: Reader, max: Int) -> Reader
+
 /// Go's `DetectContentType`.
 pub host fn detect_content_type(data: Bytes) -> String
 
@@ -184,7 +219,12 @@ pub fn run_request<T>(incoming: Incoming, timeout: Int, body: (Context) -> T) ->
     request_on(incoming, timeout, body, fn v -> v)
 }
 
-host fn request_on<T, R>(incoming: Incoming, timeout: Int, body: (Context) -> T, finish: (T) -> R) -> R
+host fn request_on<T, R>(
+    incoming: Incoming,
+    timeout: Int,
+    body: (Context) -> T,
+    finish: (T) -> R,
+) -> R
 
 /// Runs `body` with `answer` answering every request std/http sends in it,
 /// and in the tasks it starts.

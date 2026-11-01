@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/nomi-language/nomi/rt"
 )
@@ -398,4 +399,99 @@ func Route(m rt.HTTPMux, method, host, target string) *rt.List[string] {
 		}
 	}
 	return listOf(out)
+}
+
+// synthetic is a request Go's helpers can answer: the method, target and
+// headers of a Nomi Request.
+func synthetic(method, target string, headers *rt.List[string]) (*http.Request, bool) {
+	u, err := url.Parse(target)
+	if err != nil {
+		return nil, false
+	}
+	req := &http.Request{Method: method, URL: u, Host: u.Host, RequestURI: u.RequestURI(), Header: http.Header{},
+		Proto: "HTTP/1.1", ProtoMajor: 1, ProtoMinor: 1}
+	for l := headers; l != nil && l.Tail != nil; l = l.Tail.Tail {
+		req.Header.Add(l.Head, l.Tail.Head)
+	}
+	return req, true
+}
+
+// answered is what a Go helper wrote: ["answer", status, body, name, value, ...].
+func answered(rec *matchRecorder) *rt.List[string] {
+	out := []string{"answer", strconv.Itoa(rec.status), rec.body.String()}
+	for name, values := range rec.header {
+		for _, v := range values {
+			out = append(out, name, v)
+		}
+	}
+	return listOf(out)
+}
+
+func badTarget() *rt.List[string] { return listOf([]string{"answer", "400", "invalid request URL\n"}) }
+
+// AnswerContent is `http_host.answer_content`: Go's ServeContent for data
+// named name, modified at modified nanoseconds (negative for unknown),
+// answering the ranges and conditional headers of the request.
+func AnswerContent(method, target string, headers *rt.List[string], name string, modified int64, data rt.Bytes) *rt.List[string] {
+	req, ok := synthetic(method, target, headers)
+	if !ok {
+		return badTarget()
+	}
+	var mod time.Time
+	if modified >= 0 {
+		mod = time.Unix(0, modified)
+	}
+	rec := &matchRecorder{header: http.Header{}, status: http.StatusOK}
+	http.ServeContent(rec, req, name, mod, bytes.NewReader([]byte(data)))
+	return answered(rec)
+}
+
+// AnswerRedirect is `http_host.answer_redirect`: Go's Redirect to to, which
+// may be relative to the request's path.
+func AnswerRedirect(method, target string, headers *rt.List[string], to string, status int64) *rt.List[string] {
+	req, ok := synthetic(method, target, headers)
+	if !ok {
+		return badTarget()
+	}
+	rec := &matchRecorder{header: http.Header{}, status: http.StatusOK}
+	http.Redirect(rec, req, to, int(status))
+	return answered(rec)
+}
+
+// FormatTime is `http_host.format_time`: Go's TimeFormat in UTC.
+func FormatTime(nanos int64) string { return time.Unix(0, nanos).UTC().Format(http.TimeFormat) }
+
+// ParseTime is `http_host.parse_time`: Go's ParseTime, in nanoseconds.
+func ParseTime(text string) rt.Result[int64, string] {
+	t, err := http.ParseTime(text)
+	if err != nil {
+		return rt.Err[int64](err.Error())
+	}
+	return rt.Ok[int64, string](t.UnixNano())
+}
+
+// LimitBody is `http_host.limit_body`: a reader over r that fails once more
+// than max bytes are read, as Go's MaxBytesReader does.
+func LimitBody(fr *rt.Frame, r rt.Reader, max int64) rt.Reader {
+	return rt.NewReader(rt.ReadSource{Name: "<request>", R: &limited{r: readerInput{fr: fr, r: r}, left: max}})
+}
+
+type limited struct {
+	r    io.Reader
+	left int64
+}
+
+func (l *limited) Read(p []byte) (int, error) {
+	if l.left < 0 {
+		return 0, errors.New("http: request body too large")
+	}
+	if int64(len(p)) > l.left+1 {
+		p = p[:l.left+1]
+	}
+	n, err := l.r.Read(p)
+	l.left -= int64(n)
+	if l.left < 0 {
+		return n + int(l.left), errors.New("http: request body too large")
+	}
+	return n, err
 }
