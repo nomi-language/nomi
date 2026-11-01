@@ -441,7 +441,14 @@ func spawnScopeTask[T any](fr *Frame, s *Scope, sem chan struct{}, body func(*Fr
 		// spawn. A block task keeps the spawner's deadline,
 		// unlike a supervised one, because the block joins it — see
 		// supervisorEnrol.
-		t.value = body(&Frame{ctx: ctx, forcing: fr.forcing, scopedFields: fr.scopedFields, scopedContext: fr.scopedContext, booted: fr.booted, inTask: true, stop: stopFlag(ctx), park: fr.park, capture: fr.capture, files: fr.files})
+		//
+		// `scope` is the block's: the body runs in the block's dynamic
+		// extent, so a spawn inside it, directly or through a helper,
+		// enrols in the same block (spec §16 *Static guarantees*, rule 1).
+		// Such a task is the block's like any other: its context is the
+		// block's, so cancelling the task that spawned it does not reach it,
+		// and the block cancels and waits for it on exit.
+		t.value = body(&Frame{ctx: ctx, forcing: fr.forcing, scopedFields: fr.scopedFields, scopedContext: fr.scopedContext, booted: fr.booted, scope: s, inTask: true, stop: stopFlag(ctx), park: fr.park, capture: fr.capture, files: fr.files})
 		t.tag = TagCompleted
 	}()
 	return Task[T]{t: t}
