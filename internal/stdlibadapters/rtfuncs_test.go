@@ -454,6 +454,7 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"url_host.query_pairs":                unary(queries...),
 		"url_host.query_error":                unary(queries...),
 		"http_host.canonical_key":             unary(hStr("content-type"), hStr("X-REQUEST-ID"), hStr("bad key"), hStr("")),
+		"http_host.check_pattern":             unary(hStr("GET /users/{id}"), hStr("/a/{x}/{x}"), hStr("/f/{rest...}/x"), hStr("GET users"), hStr("")),
 		"http_host.status_text":               unary(hInt(200), hInt(404), hInt(418), hInt(599), hInt(0)),
 		"http_host.file_content_disposition":  pairs(hStr("doc"), hStr("a \"b\".txt")),
 		"url_host.query_encode":               unary(strList(), strList("b", "x y", "a", "1", "b", "&"), strList("odd")),

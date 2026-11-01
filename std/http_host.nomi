@@ -172,6 +172,11 @@ pub host fn answered_already(incoming: Incoming) -> Bool
 /// Go's `ServeMux` over a router's patterns.
 pub host type Mux
 
+/// Why Go's `ServeMux` refuses `pattern`, or `""` when it takes it. It
+/// reads and changes nothing outside its own mux, so a typed literal may
+/// call it.
+pub host fn check_pattern(pattern: String) -> String
+
 /// A mux with `patterns` registered in order. An `Err` is `["Pattern",
 /// pattern, reason]` for a pattern Go refuses or one that conflicts.
 pub host fn new_mux(patterns: List<String>) -> Result<Mux, List<String>>

@@ -293,7 +293,7 @@ calls it, or the router, with a request and no network:
 
 ```nomi-run
 import {
-    std/http.{Body, Method, Request, Response, Router}
+    std/http.{Body, Method, Request, Response, Route, Router}
     std/http_testing
 }
 
@@ -303,7 +303,7 @@ fn show(request: Request) -> Response {
 }
 
 fn main() {
-    router = Router.new([#("GET /users/{id}", show)])!
+    router = Router.new([#(Route`GET /users/{id}`, show)])!
     found = Router.serve(router, http_testing.request(Method.Get, "/users/7"))
     dbg Response.text(found)
     missing = Router.serve(router, http_testing.request(Method.Get, "/teams/1"))
@@ -331,7 +331,7 @@ fn boot(_startup: Startup) -> Result<App, String> {
 }
 
 fn main() -> Result<Unit, http.Error> {
-    router = Router.new([#("GET /users/{id}", show)])?
+    router = Router.new([#(Route`GET /users/{id}`, show)])?
     listener = http.listen(Server{address: ":8080"})?
     http.serve(listener, Router.handler(router), App.web)
     Ok(Unit)

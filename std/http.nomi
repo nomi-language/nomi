@@ -35,6 +35,7 @@ import {
     iter.Iter
     json.Json
     lists.List
+    literals.{Fragment, Literal}
     maps.Map
     maybe.Maybe.{self, None, Some}
     net
@@ -1801,6 +1802,59 @@ fn length_of(response: Response) -> Int {
     Maybe.with_default(response.content_length, -1)
 }
 
+/// A pattern a `Router` routes by, as Go's `ServeMux` reads it:
+/// `[METHOD ][HOST]/PATH`, where a path segment `{name}` matches one
+/// segment, a last `{name...}` the rest of the path, and `{$}` only the
+/// end. ``Route`GET /users/{id}` `` is checked when the program is
+/// checked, so a pattern Go refuses is a compile error at the literal. A
+/// pattern built at run time goes through `Route.parse`.
+//! assert "${Route`GET /users/{id}`}" == "GET /users/{id}"
+//! assert Route.parse("GET /a/{x}/{x}") |> Result.is_err()
+//! assert Route.parse("/files/{rest...}/more") |> Result.is_err()
+//
+pub opaque type Route String
+
+derive Equatable for Route
+derive Hashable for Route
+
+impl Route {
+    /// The route `text` names, or `Error.Pattern` with Go's reason when
+    /// its `ServeMux` refuses it.
+    //! assert Route.parse("POST /orders") == Ok(Route`POST /orders`)
+    //! assert Err(Error.Pattern{reason}) = Route.parse("GET users")
+    //! assert String.contains(reason, "/")
+    //
+    pub fn parse(text: String) -> Result<Route, Error> {
+        reason = http_host.check_pattern(text)
+
+        if reason == "" {
+            Ok(Route(text))
+        } else {
+            Err(Error.Pattern{pattern: text, reason})
+        }
+    }
+}
+
+impl Literal for Route {
+    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Route, Error> {
+        text = Iter.reduce(fragments, "", fn acc, frag -> {
+            case frag {
+                .Static(s) -> acc + s
+                .Dynamic(v) -> acc + v
+            }
+        })
+
+        Route.parse(text)
+    }
+}
+
+impl Display for Route {
+    fn to_string(route: Route) -> String {
+        Route(text) = route
+        text
+    }
+}
+
 /// Routes requests to handlers by pattern, with the rules of Go's
 /// `ServeMux`: `[METHOD ][HOST]/PATH`, where a path segment `{name}`
 /// matches one segment, a last `{name...}` the rest of the path, and
@@ -1808,15 +1862,15 @@ fn length_of(response: Response) -> Int {
 /// `HEAD`. A request whose path is not clean, or that lacks a trailing
 /// slash a pattern has, is redirected; one whose path matches only under
 /// another method answers 405 with `Allow`; anything else answers 404.
-//! import std/http.{Body, Method, Request, Response, Router, Status}
+//! import std/http.{Body, Method, Request, Response, Route, Router, Status}
 //! import std/http_testing
 //!
 //! router = Router.new([
 //!     #(
-//!         "GET /users/{id}",
+//!         Route`GET /users/{id}`,
 //!         fn r -> Response{body: Body.Text("user ${Request.path_value(r, "id")!}")},
 //!     ),
-//!     #("/files/{path...}", fn r -> Response{body: Body.Text(Request.path_value(r, "path")!)}),
+//!     #(Route`/files/{path...}`, fn r -> Response{body: Body.Text(Request.path_value(r, "path")!)}),
 //! ])!
 //!
 //! user = Router.serve(router, http_testing.request(Method.Get, "/users/7"))
@@ -1837,15 +1891,17 @@ pub struct Router {
 
 impl Router {
     /// A router over `routes`, each a pattern and its handler, in order.
-    /// A pattern Go refuses, or one that conflicts with an earlier one,
-    /// is `Error.Pattern`, where Go's `Handle` panics.
-    //! import std/http.{Error, Response, Router}
+    /// A pattern that conflicts with an earlier one, matching the same
+    /// requests with neither more specific, is `Error.Pattern`, where Go's
+    /// `Handle` panics. Each pattern on its own was checked when it became
+    /// a `Route`.
+    //! import std/http.{Error, Response, Route, Router}
     //!
-    //! conflict = Router.new([#("/a/{x}", fn _ -> Response{}), #("/a/{y}", fn _ -> Response{})])
+    //! conflict = Router.new([#(Route`/a/{x}`, fn _ -> Response{}), #(Route`/a/{y}`, fn _ -> Response{})])
     //! assert Result.is_err(conflict)
     //
-    pub fn new(routes: List<#(String, (Request) -> Response)>) -> Result<Router, Error> {
-        patterns = routes |> Iter.map(fn #(p, _) -> p) |> Iter.to_list()
+    pub fn new(routes: List<#(Route, (Request) -> Response)>) -> Result<Router, Error> {
+        patterns = routes |> Iter.map(fn #(p, _) -> "${p}") |> Iter.to_list()
         mux = http_host.new_mux(patterns) |> Result.map_err(Error.from_parts)?
         Ok(Router{mux, handlers: routes |> Iter.map(fn #(_, h) -> h) |> Iter.to_list()})
     }
@@ -2057,7 +2113,7 @@ pub struct CrossOrigin {
     /// Origins, `scheme://host[:port]`, whose requests pass.
     trusted_origins: List<String> = []
     /// `Router` patterns whose requests pass unchecked.
-    bypass_patterns: List<String> = []
+    bypass_patterns: List<Route> = []
     /// The handler a refused request goes to; `None` answers `403
     /// Forbidden`.
     deny: Maybe<(Request) -> Response> = None

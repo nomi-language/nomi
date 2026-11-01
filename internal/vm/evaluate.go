@@ -294,6 +294,7 @@ var pureCrossings = map[string]bool{
 	"hash.hmac_sha256": true, "hash.hmac_sha512": true, "hash.equal_in_constant_time": true,
 	"base64.standard": true, "base64.decode": true, "base64.url_safe": true, "base64.decode_url": true,
 	"hex.encode": true, "hex.decode": true,
+	"http_host.check_pattern": true,
 	"url_host.escape_query": true, "url_host.unescape_query": true,
 	"url_host.escape_path_segment": true, "url_host.unescape_path_segment": true,
 	"url_host.parse_parts": true, "url_host.format_parts": true, "url_host.redacted_parts": true,

@@ -53,7 +53,7 @@ CookieJar.Cookies | covered | phase 3 | `CookieJar.cookies(jar, url) -> List<Coo
 CookieJar.SetCookies | covered | phase 3 | `CookieJar.set_cookies(jar, url, cookies)`
 CrossOriginProtection | covered | phase 4 | `CrossOrigin` options struct, made into middleware by `http.cross_origin_protection`
 CrossOriginProtection.AddTrustedOrigin | covered | phase 4 | `CrossOrigin.trusted_origins: List<String>`
-CrossOriginProtection.AddInsecureBypassPattern | covered | phase 4 | `CrossOrigin.bypass_patterns: List<String>`
+CrossOriginProtection.AddInsecureBypassPattern | covered | phase 4 | `CrossOrigin.bypass_patterns: List<Route>`
 CrossOriginProtection.SetDenyHandler | covered | phase 4 | `CrossOrigin.deny: Maybe<(Request) -> Response>`
 CrossOriginProtection.Check | covered | phase 4 | `CrossOrigin.check(options, request) -> Result<Unit, Error>`
 CrossOriginProtection.Handler | covered | phase 4 | `http.cross_origin_protection(options)`, which answers a function that wraps a handler
@@ -142,7 +142,7 @@ NewFileTransportFS | skipped | Same as `NewFileTransport`.
 NewRequest | mapped | phase 2 | A `#Request{...}` literal; `Url"..."` checks the URL
 NewRequestWithContext | mapped | phase 2 | A `#Request{...}` literal; the call runs under the context in force
 NewResponseController | mapped | phase 3 | Its operations are fields of `Response` or functions on `Request`, below
-NewServeMux | covered | phase 3 | `Router.new(routes) -> Result<Router, Error>`; a bad or conflicting pattern is `Error.Pattern{pattern, reason}`, where Go panics
+NewServeMux | covered | phase 3 | `Router.new(routes) -> Result<Router, Error>`; each pattern is a `Route`, checked when it is written (``Route`GET /users/{id}` `` at compile time, `Route.parse` at run time), and a conflicting pair is `Error.Pattern{pattern, reason}`, where Go panics
 NoBody | covered | phase 3 | `Body.Empty`
 NotFound | covered | phase 3 | `Response.not_found() -> Response`
 NotFoundHandler | covered | phase 3 | `http.not_found: Handler`
@@ -258,8 +258,8 @@ ServeFileFS | covered | phase 3 | `http.serve_file(request, path)` (std/fs's bac
 ServeMux | covered | phase 3 | `Router`
 ServeMux.Handler | covered | phase 3 | `Router.find(router, request) -> Maybe<#(Handler, String)>`
 ServeMux.ServeHTTP | covered | phase 3 | `Router.handler(router) -> Handler`
-ServeMux.Handle | covered | phase 3 | `Router.new`, whose `#(pattern, handler)` rows are Go's Handle calls
-ServeMux.HandleFunc | covered | phase 3 | `Router.new`, whose `#(pattern, handler)` rows are Go's HandleFunc calls
+ServeMux.Handle | covered | phase 3 | `Router.new`, whose `#(route, handler)` rows are Go's Handle calls
+ServeMux.HandleFunc | covered | phase 3 | `Router.new`, whose `#(route, handler)` rows are Go's HandleFunc calls
 ServeTLS | covered | phase 5 | `http.listen` with `Server.tls: Some(...)`
 Server | covered | phase 3 | `Server` options struct
 Server.Addr | covered | phase 3 | `Server.address: String = ":http"`

@@ -658,6 +658,7 @@ func RtFuncs() []Binding {
 		{Name: "http_host.answered_already", Fn: stdhttp.Answered},
 		{Name: "http_host.detect_content_type", Fn: stdhttp.DetectContentType},
 		{Name: "http_host.new_mux", Fn: stdhttp.NewMux},
+		{Name: "http_host.check_pattern", Fn: stdhttp.CheckPattern},
 		{Name: "http_host.route", Fn: stdhttp.Route},
 		{Name: "http_host.answer_content", Fn: stdhttp.AnswerContent},
 		{Name: "http_host.answer_redirect", Fn: stdhttp.AnswerRedirect},

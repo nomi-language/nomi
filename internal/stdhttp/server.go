@@ -395,11 +395,32 @@ func NewMux(patterns *rt.List[string]) (res rt.Result[rt.HTTPMux, *rt.List[strin
 			return ""
 		}()
 		if failed != "" {
-			return rt.Err[rt.HTTPMux](listOf([]string{"Pattern", pattern, strings.TrimPrefix(failed, "http: ")}))
+			return rt.Err[rt.HTTPMux](listOf([]string{"Pattern", pattern, patternReason(pattern, failed)}))
 		}
 		x.patterns = append(x.patterns, pattern)
 	}
 	return rt.Ok[rt.HTTPMux, *rt.List[string]](rt.NewHTTPMux(x))
+}
+
+// CheckPattern is `http_host.check_pattern`: why Go's ServeMux refuses
+// pattern, or "" when it takes it. It registers the pattern in a mux of its
+// own, so it reads and changes nothing else, and a typed literal may call it.
+func CheckPattern(pattern string) (reason string) {
+	defer func() {
+		if r := recover(); r != nil {
+			reason = patternReason(pattern, fmt.Sprint(r))
+		}
+	}()
+	http.NewServeMux().HandleFunc(pattern, func(http.ResponseWriter, *http.Request) {})
+	return ""
+}
+
+// patternReason is Go's panic message for pattern without what the
+// error around it already says: the `http: ` package prefix and the
+// `parsing "<pattern>": ` that names the pattern again.
+func patternReason(pattern, panicked string) string {
+	reason := strings.TrimPrefix(panicked, "http: ")
+	return strings.TrimPrefix(reason, fmt.Sprintf("parsing %q: ", pattern))
 }
 
 // Route is `http_host.route`: match a request against the mux as its
