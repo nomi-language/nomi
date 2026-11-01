@@ -165,7 +165,12 @@ function it holds.
 In a binding position, `_` and a name that starts with a single `_`
 (`_unused`) are discard names. A discard name matches any value and binds
 nothing; `_name` only labels the value for the reader. Read as a value, `_`
-is the error `` `_` is a discard name, not a value ``. A name that starts
+is the error `` `_` is a discard name, not a value ``. That error makes `_`
+a typed hole: where the place it stands in expects a type, its help names
+the type and the values in scope that have it, nearest binding first, as
+in `` as a hole, it stands for a value of type `String` `` and
+`` in scope with that type: `label`, `fallback` ``. A program with a hole
+does not run. A name that starts
 with two underscores (`__x`) is not a discard name; it is an ordinary
 binding.
 

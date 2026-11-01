@@ -1,6 +1,9 @@
 package analysis_test
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 const discardValueMsg = "`_` is a discard name, not a value\nhelp: a capture's parameter is written `&1`, as in `Iter.map(xs, &(&1 * 2))`"
 
@@ -45,7 +48,8 @@ func TestDiscard_ReadAsAValueIsRejected(t *testing.T) {
 			var msgs []string
 			for _, e := range errs {
 				msgs = append(msgs, diagText(e))
-				if diagText(e) == discardValueMsg {
+				// A typed hole's help may follow (holes.go).
+				if strings.HasPrefix(diagText(e), discardValueMsg) {
 					return
 				}
 			}
@@ -77,7 +81,8 @@ func TestDiscard_TheOldPlaceholderSpellingsSayToNumber(t *testing.T) {
 			hits := 0
 			for _, e := range errs {
 				msgs = append(msgs, diagText(e))
-				if diagText(e) == tc.want {
+				// A typed hole's help may follow (holes.go).
+				if diagText(e) == tc.want || strings.HasPrefix(diagText(e), tc.want+"\nhelp: as a hole") {
 					hits++
 				}
 			}

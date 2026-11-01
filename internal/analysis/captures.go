@@ -389,7 +389,7 @@ func (c *checker) checkDiscardRead(n *ast.Ident) Type {
 			hint = "number the capture's parameters `&1`, `&2`, ... in the order they are written: `" + written + "`"
 		}
 	}
-	c.report(errAt(n, "`_` is a discard name, not a value").WithHint(hint))
+	c.report(c.holeHints(errAt(n, "`_` is a discard name, not a value").WithHint(hint), n))
 	return nil
 }
 
