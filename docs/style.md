@@ -651,6 +651,20 @@ top of an expression also says what is being built before the fields do, so
 keep it on an unannotated binding (`home = Address{...}`), where `#{...}`
 would make an anonymous struct instead.
 
+The same holds for a variant. Where the expected type already names its enum
+(a return type, a parameter, a `case` subject, the list's first element, a
+constructor's payload), write `.Accounting`, not `CurrencySign.Accounting`,
+and drop the enum's import once nothing else names it:
+
+```nomi
+fn sign(style: Style) -> CurrencySign {
+    case style {
+        .American -> .Accounting
+        .Dutch -> .Standard
+    }
+}
+```
+
 ### 17. Use a tuple for a local pairing and a struct once it travels
 
 Use a tuple, `#(a, b)`, for a small, local pairing whose positions are

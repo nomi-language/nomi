@@ -14,7 +14,7 @@ such as a refused connection or a timeout:
 
 ```nomi-run
 import {
-    std/http.{self, Body, Response, Status}
+    std/http.{self, Response, Status}
     std/http_testing
     std/url.Url
 }
@@ -27,7 +27,7 @@ fn greeting(name: String) -> Result<String, http.Error> {
 
 fn main() {
     ran = http_testing.run(fn request -> {
-        Ok(Response{body: Body.Text("hello from ${request.url.path}")})
+        Ok(Response{body: .Text("hello from ${request.url.path}")})
     }, fn -> {
         greeting("ann b")
     })
@@ -59,20 +59,20 @@ no network:
 
 ```nomi-run
 import {
-    std/http.{Body, Method, Request, Response, Route, Router}
+    std/http.{Request, Response, Route, Router}
     std/http_testing
 }
 
 fn show(request: Request) -> Response {
     id = Request.path_value(request, "id") |> Maybe.with_default("?")
-    Response{body: Body.Text("user ${id}")}
+    Response{body: .Text("user ${id}")}
 }
 
 fn main() {
     router = Router.new([#(Route`GET /users/{id}`, show)])!
-    found = Router.serve(router, http_testing.request(Method.Get, "/users/7"))
+    found = Router.serve(router, http_testing.request(.Get, "/users/7"))
     dbg Response.text(found)
-    missing = Router.serve(router, http_testing.request(Method.Get, "/teams/1"))
+    missing = Router.serve(router, http_testing.request(.Get, "/teams/1"))
     dbg missing.status
 }
 ```
@@ -111,7 +111,7 @@ within its `shutdown_timeout`:
 
 ```nomi-run compile-only
 import {
-    std/http.{self, Body, Request, Response, Route, Router, Server}
+    std/http.{self, Request, Response, Route, Router, Server}
     std/supervisors.Supervisor
 }
 
@@ -125,7 +125,7 @@ fn boot(_startup: Startup) -> Result<App, String> {
 
 fn show(request: Request) -> Response {
     id = Request.path_value(request, "id") |> Maybe.with_default("?")
-    Response{body: Body.Text("user ${id}")}
+    Response{body: .Text("user ${id}")}
 }
 
 fn main() -> Result<Unit, http.Error> {
@@ -147,12 +147,12 @@ handler on a free port of 127.0.0.1 while its body runs, then shuts down:
 
 ```nomi-run compile-only
 import {
-    std/http.{Body, Client, Request, Response}
+    std/http.{Client, Request, Response}
     std/http_testing
 }
 
 fn hello(_request: Request) -> Response {
-    Response{body: Body.Text("hi")}
+    Response{body: .Text("hi")}
 }
 
 test "a client reaches the server" {

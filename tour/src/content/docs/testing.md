@@ -80,10 +80,10 @@ This is a good way to check for a particular enum variant, such as one kind of
 error:
 
 ```nomi-run
-import std/calendar.{Date, Error}
+import std/calendar.Date
 
 test "assert can match an error variant" {
-    assert Err(Error.InvalidFormat(_)) = Date.parse("not-a-date")
+    assert Err(.InvalidFormat(_)) = Date.parse("not-a-date")
 }
 ```
 <!-- expect

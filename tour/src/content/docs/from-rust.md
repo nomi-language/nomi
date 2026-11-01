@@ -88,14 +88,14 @@ fn parse_square(text: String) -> Result<Shape, String> {
         |> String.to_int()
         |> Maybe.to_result("not a number: ${text}")?
 
-    Ok(Shape.Square{side})
+    Ok(.Square{side})
 }
 
 test "the same program" {
     shapes = [Shape.Circle{radius: 1}, .Square{side: 2}]
 
     assert total_area(shapes) == 7
-    assert parse_square(" 3 ") == Ok(Shape.Square{side: 3})
+    assert parse_square(" 3 ") == Ok(.Square{side: 3})
     assert parse_square("x") == Err("not a number: x")
 }
 ```

@@ -206,8 +206,8 @@ import {
 fn main() {
     [-1, 3, -3]
     |> Iter.each(fn n -> {
-        en = TimeUnit.format_relative(n, Locale`en-US`, TimeUnit.Day)
-        pl = TimeUnit.format_relative(n, Locale`pl`, TimeUnit.Day)
+        en = TimeUnit.format_relative(n, Locale`en-US`, .Day)
+        pl = TimeUnit.format_relative(n, Locale`pl`, .Day)
         io.print("${n}: ${en} | ${pl}")
     })
 

@@ -302,7 +302,7 @@ fn closes(c: Codepoint) -> Bool {
 }
 
 fn main() {
-    blocks = [Block.Item("milk"), Block.Text("note"), Block.Item("eggs")]
+    blocks = [Block.Item("milk"), .Text("note"), .Item("eggs")]
     dbg blocks |> Iter.filter(&(&1 is .Item(_))) |> Iter.count()
     dbg closes(']')
     dbg not Some(3) is None
