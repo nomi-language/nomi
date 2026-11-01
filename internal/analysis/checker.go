@@ -10006,7 +10006,12 @@ func needsExpectedType(node ast.Node) bool {
 	case *ast.StructLit:
 		// A brace literal builds the nominal struct its slot expects
 		// (`Some(#{street: …, city: …})` under `Maybe<Address>`), and only
-		// the call's expected type can say which.
+		// the call's expected type can say which. So does a dot-leading
+		// struct variant (`Ok(.Square{side})` under `Result<Shape, E>`),
+		// as the call form `.Tagged(1)` does.
+		if _, dot := v.TypeName.(*ast.DotVariantType); dot {
+			return true
+		}
 		return v.TypeName == nil && v.Spread == nil
 	case *ast.ListSpreadLit:
 		if callArgsNeedExpectedType(v.Items) {

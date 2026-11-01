@@ -291,3 +291,29 @@ fn demo() -> Int {
   1
 }`), "argument 1: expected (Int) -> Int, got (Int) -> String")
 }
+
+// A dot-leading struct variant inside a constructor's argument takes the
+// enum from the call's expected type, as the call form `.Tagged(1)` does:
+// `Ok(.Square{side})` in a function returning `Result<Shape, String>`.
+func TestExpectedTypeSeed_DotStructVariantInAConstructor(t *testing.T) {
+	src := `pub enum Shape {
+  Circle {radius: Int}
+  Square {side: Int}
+}
+pub enum Holder {
+  Holds(Shape)
+}
+fn ok(side: Int) -> Result<Shape, String> {
+  Ok(.Square{side})
+}
+fn err() -> Result<Int, Shape> {
+  Err(.Circle{radius: 1})
+}
+fn some() -> Maybe<Shape> {
+  Some(.Square{side: 1})
+}
+fn held() -> Holder {
+  .Holds(.Circle{radius: 2})
+}`
+	expectNoErrorsT(t, checkWithStdlib(src))
+}
