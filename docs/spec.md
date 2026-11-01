@@ -2974,7 +2974,8 @@ Values cross as `ToJson` writes them and `FromJson` reads them:
 
 | Nomi | JSON | JavaScript |
 |---|---|---|
-| `Int`, `Float` | number | `number` |
+| `Int` | number, its exact digits at any size | `number`, or a `BigInt` past `Number.MAX_SAFE_INTEGER` |
+| `Float` | number | `number` |
 | `String`, `Bool` | string, boolean | `string`, `boolean` |
 | `List<T>`, `Vector<T>`, `Set<T>` | array | array |
 | `Map<String, V>` | object | object |
@@ -2984,9 +2985,10 @@ Values cross as `ToJson` writes them and `FromJson` reads them:
 | `Unit` (a result only) | nothing | `undefined` |
 
 A `Float` parameter reads a whole number too, since JavaScript writes `2.0`
-as `2`. An `Int` result outside ±2⁵³
-fails the call rather than rounding:
-``the result of `f` holds the Int 9007199254740993, outside ±2^53: a JSON number cannot hold it exactly``.
+as `2`. An `Int` crosses exactly in both directions: the loaders read an
+integer past `Number.MAX_SAFE_INTEGER` from its own digits as a `BigInt`, and
+write a `BigInt` argument as its digits, so `9007199254740993` arrives as
+`9007199254740993n` rather than rounded to `9007199254740992`.
 
 ## 8. Expressions
 

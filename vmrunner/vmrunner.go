@@ -378,7 +378,7 @@ func WriteBlocked(w io.Writer, label string, reasons []string) {
 func WriteFailure(w io.Writer, err error) {
 	var exit *vm.Exit
 	if errors.As(err, &exit) {
-		// `Err(#Exit{...})` from main: its message alone, and nothing when
+		// `Err(Exit{...})` from main: its message alone, and nothing when
 		// it is empty.
 		if exit.Message != "" {
 			fmt.Fprintln(w, exit.Message)
