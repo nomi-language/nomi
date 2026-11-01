@@ -102,20 +102,6 @@ fn main() {
 }
 `,
 	},
-	{
-		name: "gapCovariantTypeArgumentToAnInterface",
-		fix: "checker or builder: the checker accepts `Maybe<Int>` where `Maybe<Display>` is " +
-			"expected (and `List<Int>` for `List<Display>`), which the spec's assignability rule " +
-			"refuses (an open design question, docs/spec.md §5 Assignability); the builder then has " +
-			"no Display box for the payload",
-		reason: "stdlib instance maybe.Maybe.inspect<Display>",
-		src: `fn main() {
-    x: Maybe<Int> = Some(1)
-    y: Maybe<Display> = x
-    dbg y
-}
-`,
-	},
 }
 
 // knownGapFor is the known gap every one of reasons matches, or nil.

@@ -7424,6 +7424,36 @@ func (c *checker) seedFromPartlyGenericExpected(expected, resultTy Type, ft *Fun
 	}
 }
 
+// expectsInterfaceArgument reports whether expected holds an interface as a
+// generic type's or collection's type argument (`Maybe<Display>`), at any
+// depth.
+// Those compare exactly (spec §5 *Assignability*), so a generic call written
+// there, `Some(1)` under a `Maybe<Display>`, takes its type arguments from
+// the expected type first and checks each argument against them, where the
+// argument becomes an interface value; solved from the arguments alone it
+// would be a `Maybe<Int>`, which is not a `Maybe<Display>`.
+func expectsInterfaceArgument(expected Type) bool {
+	var args []Type
+	switch t := resolveTV(expected).(type) {
+	case *ListType:
+		args = []Type{t.Elem}
+	case *MapType:
+		args = []Type{t.Key, t.Val}
+	case *TupleType:
+		args = t.Elems
+	case *StructType:
+		args = t.TypeArgs
+	case *EnumType:
+		args = t.TypeArgs
+	}
+	for _, a := range args {
+		if iface, ok := resolveTV(a).(*InterfaceType); ok && !isStdIterType(iface) || expectsInterfaceArgument(a) {
+			return true
+		}
+	}
+	return false
+}
+
 func concreteExpected(expected Type) bool {
 	return expected != nil && !ContainsTypeParam(expected) && !containsTypeVar(expected)
 }
@@ -7439,7 +7469,7 @@ func (c *checker) seedPipeFromExpected(ft *FuncType, args []ast.Node, expected T
 	if expected == nil || !ContainsTypeParam(ft.Return) {
 		return
 	}
-	if concreteExpected(expected) && (callArgsNeedExpectedType(args) || byteLiteralsTakeExpected(args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(args)) {
+	if concreteExpected(expected) && (callArgsNeedExpectedType(args) || byteLiteralsTakeExpected(args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(args) || expectsInterfaceArgument(expected)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
 		for k, v := range subs {
 			trial[k] = v
@@ -10243,7 +10273,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		argSolved[tp] = true
 	}
 	if concreteExpected(expected) && !skipReturnInfer &&
-		ContainsTypeParam(resultTy) && (flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || byteLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args)) {
+		ContainsTypeParam(resultTy) && (flatVariant || callArgsNeedExpectedType(n.Args) && !unitSeedsOnlyLambdas(n.Args, expected) || byteLiteralsTakeExpected(n.Args, expected) || !isUnitLike(expected) && c.argsTakeExpectedType(n.Args) || expectsInterfaceArgument(expected)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
 		for k, v := range subs {
 			trial[k] = v

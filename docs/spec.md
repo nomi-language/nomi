@@ -1828,7 +1828,17 @@ A value of type `S` may stand where type `T` is expected when:
 
 There is no other implicit conversion (*No Implicit Conversion*).
 
-<!-- OPEN: the checker accepts `y: Maybe<Display> = x` with `x: Maybe<Int>`, and `y: List<Display> = x` with `x: List<Int>`, which the rule here (type arguments compare exactly, except an Iter's element inside a function type) rejects; the IR builder then declines both bodies ("its body is not supported yet"). It also accepts `f: (Iter<Int>) -> Int = count` with `fn count(xs: Iter<Display>) -> Int`, which the rule allows, and the builder declines that too. Decide whether an interface conversion reaches type arguments, then make the checker and the builder agree with the rule. -->
+An interface conversion does not reach a generic type's or a collection's
+type argument: a `Maybe<Int>` is not a `Maybe<Display>`, nor a `List<Int>`
+a `List<Display>`, so `y: Maybe<Display> = x` with `x: Maybe<Int>` is
+`type mismatch: expected Maybe<Display>, got Maybe<Int>`. A value built
+where the container is expected converts each element as it is built:
+`y: Maybe<Display> = Some(1)` and `ys: List<Display> = [1, 2]`. `Iter` is
+the exception, since an `Iter` only hands its elements out: a `List<Int>`
+passes where an `Iter<Display>` is expected, and a `List<List<Int>>` where
+a `List<Iter<Int>>` is. A tuple's elements and a record's fields convert
+as the value does: `#(1, p)` is a `#(Int, Named)` when `p`'s type
+implements `Named`.
 
 A function of type `(P1) -> R1` fits where `(P2) -> R2` is expected when
 each `P2` fits its `P1` and `R1` fits `R2`: parameters are contravariant and
